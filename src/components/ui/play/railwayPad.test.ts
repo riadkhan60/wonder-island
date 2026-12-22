@@ -107,8 +107,8 @@ describe("in the cab", () => {
   });
 
   it("calls the engine an engine on the button for hopping in and out", () => {
-    expect(playButton("kart-in", { engine: true })).toEqual({ icon: "engineIn", tone: "sun", label: "Hop in the engine" });
-    expect(playButton("kart-out", { engine: true })).toEqual({ icon: "engineOut", tone: "sun", label: "Hop out of the engine" });
+    expect(playButton("kart-in", { vehicle: "engine" })).toEqual({ icon: "engineIn", tone: "sun", label: "Hop in the engine" });
+    expect(playButton("kart-out", { vehicle: "engine" })).toEqual({ icon: "engineOut", tone: "sun", label: "Hop out of the engine" });
     expect(playButton("job", { job: "polish" })?.icon).toBe("bell");
   });
 });

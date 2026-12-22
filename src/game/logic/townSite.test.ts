@@ -2,13 +2,15 @@ import { describe, expect, it } from "vitest";
 import { PLAYER } from "@/game/config/player";
 import { BRIDGE_RAIL_INSET, bridgeLocal } from "@/game/world/props";
 import { WORLD } from "@/game/world/town/config";
-import { BRIDGES, RAMP, ROAD_BOLLARDS, ROAD_FENCES, SAND_PILE, SCALE, TRUCK } from "@/game/world/town/layout";
-import { CRANE_PLOT, NEW_ROAD, PIPE_YARD, QUARRY, RAMP_RUN, SCALE_YARD, type LevelRect } from "@/game/world/town/sites";
+import { BRIDGES, RAMP, ROAD_BOLLARDS, ROAD_FENCES, SAND_PILE, SCALE, TRUCK, YARD_PIPES } from "@/game/world/town/layout";
+import { CRANE_PLOT, NEW_ROAD, PIPE_YARD, QUARRY, RAMP_RUN, SCALE_YARD, SQUARE, STREETS, type LevelRect } from "@/game/world/town/sites";
 import { BASE_HEIGHT } from "@/game/world/town/terrain";
 import { BRIDGING, along, ditchRounds, startBridge } from "./bridgeBuilder";
+import { STACKING, startStack } from "./craneStack";
 import { scoopDig, startDig, tickDig } from "./diggerDig";
 import { KART, stepKart, type Kart, type KartInput, type KartWorld, type Round } from "./kart";
-import { CONTROL_SPOTS, TOWN_BRIDGE, TOWN_DIG, TOWN_ROADS } from "./townSite";
+import { PIPING, joined, startPipes } from "./pipeTunnels";
+import { CONTROL_SPOTS, TOWN_BRIDGE, TOWN_DIG, TOWN_REST, TOWN_ROADS } from "./townSite";
 
 const STEP = 1 / 60;
 const GO: KartInput = { steer: 0, throttle: 1, brake: 0 };
@@ -228,6 +230,69 @@ describe("the road bridge's railings", () => {
       const { s, w } = local(thing);
       const overDeck = Math.abs(s) <= road.length / 2 && Math.abs(w) - thing.reach < line;
       expect(overDeck, `the thing at ${thing.x.toFixed(1)}, ${thing.z.toFixed(1)}`).toBe(false);
+    }
+  });
+});
+
+describe("what waits at the crane's plot and in the pipe yard while no game is on", () => {
+  it("sets out the first round of Crane Stack, dealt and not yet played: every block in the yard, nothing built, the hook empty", () => {
+    const { stacking } = TOWN_REST;
+    const first = STACKING.rounds[0];
+    expect(stacking.round).toBe(1);
+    expect(stacking.phase).toBe("build");
+    expect(stacking.yard).toHaveLength(first.heights.reduce((sum, height) => sum + height, 0) + first.spare);
+    expect(stacking.yard.every((block) => block !== null)).toBe(true);
+    expect(stacking.pad).toEqual(first.heights.map(() => []));
+    expect(stacking.hook).toEqual({ stop: 0, holding: null, from: null, busy: 0 });
+    expect([stacking.right, stacking.played, stacking.lit]).toEqual([0, 0, false]);
+    // It is a deal of the rules' own, so a game that starts on it would play like any other.
+    expect(stacking).toEqual(startStack(1, stacking.seed, 0));
+  });
+
+  it("lays the first yard of Pipe Tunnels, dealt and not yet turned: the water has still to be let through to the fountain", () => {
+    const { piping } = TOWN_REST;
+    const first = PIPING.rounds[0];
+    expect(piping.round).toBe(1);
+    expect(piping.phase).toBe("turn");
+    expect(piping.board.tiles).toHaveLength(first.across * first.down);
+    expect(joined(piping.board)).toBe(false);
+    expect([piping.right, piping.played, piping.lit]).toEqual([0, 0, false]);
+    expect(piping).toEqual(startPipes(1, piping.seed, 0));
+    // The yard lies where the game's own yards do, in the square.
+    expect(inside(PIPE_YARD.ground, { x: PIPE_YARD.x, z: PIPE_YARD.z })).toBe(true);
+  });
+
+  it("keeps the digger off the pipes that lie in the square, and leaves it a way across the square past them", () => {
+    const { board } = TOWN_REST.piping;
+    const pipes = TOWN_ROADS.obstacles.filter((thing) => thing.x === YARD_PIPES.x && thing.z === YARD_PIPES.z);
+    expect(pipes).toEqual([{ x: YARD_PIPES.x, z: YARD_PIPES.z, reach: YARD_PIPES.radius }]);
+    // Every corner of the waiting yard is inside that round, with the tap off its west edge and the outlet off its east edge.
+    const west = PIPE_YARD.x - (board.across * PIPE_YARD.cell) / 2;
+    const north = PIPE_YARD.z - (board.down * PIPE_YARD.cell) / 2;
+    const [east, south] = [west + board.across * PIPE_YARD.cell, north + board.down * PIPE_YARD.cell];
+    const row = (cell: number) => north + (Math.floor(cell / board.across) + 0.5) * PIPE_YARD.cell;
+    const ends = [
+      { x: west, z: north },
+      { x: east, z: north },
+      { x: east, z: south },
+      { x: west, z: south },
+      ...[-0.2, 0.2].map((aside) => ({ x: west - 0.35, z: row(board.from.cell) + aside })),
+      ...[-0.2, 0.2].map((aside) => ({ x: east + 0.35, z: row(board.to.cell) + aside })),
+    ];
+    for (const end of ends) expect(apart(YARD_PIPES, end), `the yard at ${end.x}, ${end.z}`).toBeLessThanOrEqual(YARD_PIPES.radius);
+    // It does not reach out of the trench the pipes lie in, to stop a digger that is nowhere near them.
+    expect(YARD_PIPES.radius).toBeLessThanOrEqual(Math.max(...ends.map((end) => apart(YARD_PIPES, end))) + 0.25);
+    // From the end of the main street the digger still gets past, either side of the pipes, to the street that leaves the square's far corner.
+    const street = STREETS.find((each) => each[each.length - 1].x === 0 && each[each.length - 1].z === SQUARE.south);
+    const onward = STREETS.find((each) => inside(SQUARE, each[0], 0.01) && each[0].z < PIPE_YARD.z);
+    expect(street).toBeDefined();
+    expect(onward).toBeDefined();
+    const [from, to] = [street![street!.length - 1], onward![0]];
+    for (const side of [-1, 1]) {
+      const round = { x: PIPE_YARD.x + side * (YARD_PIPES.radius + KART.radius + 0.6), z: PIPE_YARD.z };
+      for (const spot of [...between(from, round), ...between(round, { x: side * Math.abs(to.x), z: to.z })]) {
+        expect(room(spot), `the way round at ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}`).toBeGreaterThan(KART.radius);
+      }
     }
   });
 });

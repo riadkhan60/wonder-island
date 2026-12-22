@@ -14,7 +14,7 @@ import { propMaterial } from "../../lib/materials";
 import { CONFETTI, frameStep, gameOn } from "../canyon/inPlay";
 import { PIPEWORK } from "./palette";
 import { buildOutlet, buildPipeCursor, buildPipeTile, buildPipeWater, buildSpray, buildTap, PIPE_TILE } from "./pieces";
-import { tileAt, tileSpot, tileTurn, wet } from "./playKit";
+import { tileAt, tileSpot, tileTurn, wet, yardShown } from "./playKit";
 import { townView } from "./townView";
 
 /** The kinds of tile, and those that carry water. */
@@ -43,13 +43,15 @@ const spot = { x: 0, z: 0 };
 const SPLASH = [PIPEWORK.spray, PIPEWORK.sprayFoot, "#ffffff"] as const;
 
 /**
- * Pipe Tunnels' pieces while the game is on: the yard's tiles, each turned
- * the way the rules have it and turning a quarter at a time; the water in
- * the pipes it has run into, tile by tile from the tap; the tap and the
- * outlet at the yard's two ends; the frame round the tile the keys are on;
- * the tile lit up to help, in gold; and the fountain's spray once the water
- * is through. A tap or click on a tile turns it: a pointer that moved on the
- * way is a drag of the view and turns nothing.
+ * Pipe Tunnels' pieces. The yard's tiles lie in the square whether a game
+ * is on or not, with the tap and the outlet at the yard's two ends: between
+ * games the yard that waits to be turned, dry; while the game is on its own
+ * yards, each tile turned the way the rules have it and turning a quarter at
+ * a time, with the water in the pipes it has run into, tile by tile from the
+ * tap; the frame round the tile the keys are on; the tile lit up to help, in
+ * gold; and the fountain's spray once the water is through. A tap or click
+ * on a tile turns it while the game is on: a pointer that moved on the way
+ * is a drag of the view and turns nothing.
  */
 export function PipePieces() {
   const kit = useMemo(
@@ -102,44 +104,42 @@ export function PipePieces() {
   useFrame((_, rawDelta) => {
     const h = held.current;
     const game = gameOn("piping");
-    const board = game?.board;
+    const board = yardShown(game);
     const dt = frameStep(rawDelta);
     const { water } = townView;
 
-    // A new yard is laid as the rules deal it: its tiles do not spin into place.
-    if (board && h.path !== board.path) {
+    // A new yard is laid as the rules deal it, and so is the waiting one when the game is over: its tiles do not spin into place.
+    if (h.path !== board.path) {
       h.path = board.path;
       for (let cell = 0; cell < board.tiles.length; cell++) h.turns[cell] = board.tiles[cell].turn;
     }
-    if (!board) h.path = null;
 
     const glowing = game ? pipeGlow(game) : null;
     const counts: Partial<Record<PipeKind, number>> = {};
     const wetCounts: Partial<Record<PipeKind, number>> = {};
-    if (board) {
-      for (let cell = 0; cell < board.tiles.length; cell++) {
-        const tile = board.tiles[cell];
-        h.turns[cell] = tileTurn(h.turns[cell], tile.turn, dt);
-        tileSpot(board, cell, spot);
-        matrix.makeTranslation(spot.x, GROUND, spot.z).multiply(turned.makeRotationY((-h.turns[cell] * Math.PI) / 2));
-        if (cell === glowing) {
-          // The tile to turn is drawn in gold, in the plain one's place.
-          if (lit.current) {
-            lit.current.geometry = kit.glow[tile.kind];
-            matrix.decompose(lit.current.position, lit.current.quaternion, lit.current.scale);
-          }
-        } else {
-          const mesh = tiles.current[tile.kind];
-          const at = counts[tile.kind] ?? 0;
-          if (mesh) mesh.setMatrixAt(at, matrix);
-          counts[tile.kind] = at + 1;
+    for (let cell = 0; cell < board.tiles.length; cell++) {
+      const tile = board.tiles[cell];
+      h.turns[cell] = tileTurn(h.turns[cell], tile.turn, dt);
+      tileSpot(board, cell, spot);
+      matrix.makeTranslation(spot.x, GROUND, spot.z).multiply(turned.makeRotationY((-h.turns[cell] * Math.PI) / 2));
+      if (cell === glowing) {
+        // The tile to turn is drawn in gold, in the plain one's place.
+        if (lit.current) {
+          lit.current.geometry = kit.glow[tile.kind];
+          matrix.decompose(lit.current.position, lit.current.quaternion, lit.current.scale);
         }
-        if (tile.kind !== "blank" && water.path === board.path && wet(water, cell)) {
-          const mesh = waters.current[tile.kind];
-          const at = wetCounts[tile.kind] ?? 0;
-          if (mesh) mesh.setMatrixAt(at, matrix);
-          wetCounts[tile.kind] = at + 1;
-        }
+      } else {
+        const mesh = tiles.current[tile.kind];
+        const at = counts[tile.kind] ?? 0;
+        if (mesh) mesh.setMatrixAt(at, matrix);
+        counts[tile.kind] = at + 1;
+      }
+      // Water runs only in a game's own pipes.
+      if (game && tile.kind !== "blank" && water.path === board.path && wet(water, cell)) {
+        const mesh = waters.current[tile.kind];
+        const at = wetCounts[tile.kind] ?? 0;
+        if (mesh) mesh.setMatrixAt(at, matrix);
+        wetCounts[tile.kind] = at + 1;
       }
     }
     for (const kind of KINDS) {
@@ -153,30 +153,26 @@ export function PipePieces() {
         mesh.instanceMatrix.needsUpdate = true;
       }
     }
-    if (lit.current) lit.current.visible = board !== undefined && glowing !== null;
+    if (lit.current) lit.current.visible = glowing !== null;
 
     // The frame round the tile the keys are on, while there are pipes to turn.
     if (cursor.current) {
       cursor.current.visible = game !== null && game.phase === "turn";
-      if (game && board) {
+      if (game) {
         tileSpot(board, game.cursor, spot);
         cursor.current.position.set(spot.x, GROUND, spot.z);
       }
     }
     // The tap at the way in and the outlet at the way out.
     if (tap.current) {
-      tap.current.visible = board !== undefined;
-      if (board) {
-        tileSpot(board, board.from.cell, spot);
-        tap.current.position.set(spot.x - PIPE_YARD.cell / 2, GROUND, spot.z);
-      }
+      tap.current.visible = true;
+      tileSpot(board, board.from.cell, spot);
+      tap.current.position.set(spot.x - PIPE_YARD.cell / 2, GROUND, spot.z);
     }
     if (outlet.current) {
-      outlet.current.visible = board !== undefined;
-      if (board) {
-        tileSpot(board, board.to.cell, spot);
-        outlet.current.position.set(spot.x + PIPE_YARD.cell / 2, GROUND, spot.z);
-      }
+      outlet.current.visible = true;
+      tileSpot(board, board.to.cell, spot);
+      outlet.current.position.set(spot.x + PIPE_YARD.cell / 2, GROUND, spot.z);
     }
     // The fountain plays once the water is through.
     if (spray.current) {

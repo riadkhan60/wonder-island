@@ -7,6 +7,7 @@ import {
   makeBoard,
   openings,
   pipeGlow,
+  pipeLever,
   pipesResult,
   pressPipes,
   startPipes,
@@ -622,5 +623,51 @@ describe("how far the water has to run", () => {
         if (joined(board)) expect(flowTime(board)).toBeCloseTo(PIPING.flow * steps[board.to.cell], 9);
       }
     }
+  });
+});
+
+describe("the button lit to help in the pipe yard", () => {
+  /** A yard with its light on, as after forty seconds. */
+  const lit = (round: number, seed = 7): PipeState => ({ ...tickPipes(startPipes(round, seed, 0), STEP).state, lit: true });
+
+  it("is none until the light is on", () => {
+    expect(pipeLever(tickPipes(startPipes(1, 7, 0), STEP).state)).toBeNull();
+  });
+
+  it("leads the cursor to the lit pipe, across first and then up or down, and lights Go once it is there", () => {
+    for (const round of [1, 2, 3]) {
+      const yard = lit(round);
+      const cell = pipeGlow(yard);
+      if (cell === null) throw new Error("no pipe is lit");
+      const { across, tiles } = yard.board;
+      for (let cursor = 0; cursor < tiles.length; cursor++) {
+        const col = (cursor % across) - (cell % across);
+        const row = Math.floor(cursor / across) - Math.floor(cell / across);
+        const want = col < 0 ? "right" : col > 0 ? "left" : row < 0 ? "down" : row > 0 ? "up" : "go";
+        expect(pipeLever({ ...yard, cursor }), `round ${round}, cursor on ${cursor}`).toBe(want);
+      }
+    }
+  });
+
+  it("gets the cursor to the lit pipe by following the lit button, and never off the yard", () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      let yard = lit(3, seed);
+      const cell = pipeGlow(yard);
+      for (let presses = 0; yard.cursor !== cell; presses++) {
+        if (presses > 8) throw new Error("the lit button never gets there");
+        const lever = pipeLever(yard);
+        if (lever === null || lever === "go") throw new Error("no way is lit");
+        const moved = pressPipes(yard, lever).state;
+        expect(moved.cursor, `seed ${seed}`).not.toBe(yard.cursor);
+        yard = moved;
+      }
+      expect(pipeLever(yard)).toBe("go");
+    }
+  });
+
+  it("is none while the water runs, and once the round is over", () => {
+    const yard = lit(1);
+    expect(pipeLever({ ...yard, phase: "flow" })).toBeNull();
+    expect(pipeLever({ ...yard, phase: "finish" })).toBeNull();
   });
 });

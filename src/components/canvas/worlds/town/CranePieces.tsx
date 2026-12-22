@@ -12,7 +12,7 @@ import { spawnBurst } from "../../effects/particleBus";
 import { propMaterial } from "../../lib/materials";
 import { CONFETTI, GOLD, gameOn, haloPulse, newHaloMaterial } from "../canyon/inPlay";
 import { BLOCK_SIZE, buildBlock, buildCable, buildHook, buildJib, buildPlanBoard, buildPlanPicture, buildStopMark, buildTrolley, HOOK, JIB, stackHeight, TROLLEY } from "./pieces";
-import { blocksNow, CARRY, hookAt, hookNow, newCraneMemory, newHookNow, planBoardSpot, rockBlock, shapesOf, stopSpot, watchCrane, type BlockPlace } from "./playKit";
+import { blocksNow, CARRY, craneAtRest, hookAt, hookNow, newCraneMemory, newHookNow, planBoardSpot, rockBlock, shapesOf, stackShown, stopSpot, watchCrane, type BlockPlace } from "./playKit";
 import { buildCraneCab, CAB_PLACE } from "./works";
 
 /** The most blocks a round has, and the most spots in the yard and towers on the pad. */
@@ -41,13 +41,15 @@ function groundAt(stop: number): number {
 
 /**
  * The crane's cab, jib, trolley, cable and hook, which stand over the plot
- * whether a game is on or not, at rest over the first spot of the yard. While
- * Crane Stack is on the jib swings and the hook comes down as the levers
- * tell it; the blocks stand in the yard, hang from the hook and go up on the
- * pad, the last one set down wobbling a little; every stop has its mark on
- * the ground; the picture to build stands on its board behind the yard; and
- * the block wanted next and the place it goes are haloed while the way is lit
- * up to help. What is built stays built until the round is over.
+ * whether a game is on or not. Between games the crane rests over the first
+ * spot of the yard with a block held up on its hook, out of reach, and the
+ * stops of the round that waits are marked on the ground. While Crane Stack
+ * is on the jib swings and the hook comes down as the levers tell it; the
+ * blocks stand in the yard, hang from the hook and go up on the pad, the
+ * last one set down wobbling a little; every stop has its mark on the
+ * ground; the picture to build stands on its board behind the yard; and the
+ * block wanted next and the place it goes are haloed while the way is lit up
+ * to help. What is built stays built until the round is over.
  */
 export function CranePieces() {
   const kit = useMemo(
@@ -144,12 +146,13 @@ export function CranePieces() {
     // --- The marks on the ground and the picture on its board, set out afresh for each picture. ---
     const yard = yardMarks.current;
     const pad = padMarks.current;
-    if (yard) yard.visible = game !== null;
-    if (pad) pad.visible = game !== null;
+    const shown = stackShown(game);
+    if (yard) yard.visible = true;
+    if (pad) pad.visible = true;
     if (board.current) board.current.visible = game !== null;
-    if (game && h.plan !== game.plan) {
-      h.plan = game.plan;
-      const spots = game.yard.length;
+    if (h.plan !== shown.plan) {
+      h.plan = shown.plan;
+      const spots = shown.yard.length;
       if (yard) {
         for (let i = 0; i < spots; i++) {
           stopSpot(i, CRANE_PLOT, spot);
@@ -159,25 +162,28 @@ export function CranePieces() {
         yard.instanceMatrix.needsUpdate = true;
       }
       if (pad) {
-        for (let i = 0; i < game.pad.length; i++) {
+        for (let i = 0; i < shown.pad.length; i++) {
           stopSpot(spots + i, CRANE_PLOT, spot);
           pad.setMatrixAt(i, matrix.makeTranslation(spot.x, groundAt(spots + i), spot.z));
         }
-        pad.count = game.pad.length;
+        pad.count = shown.pad.length;
         pad.instanceMatrix.needsUpdate = true;
       }
-      planBoardSpot(game, CRANE_PLOT, boardAt);
-      if (board.current) {
-        board.current.position.set(boardAt.x, TOWN_ROADS.support(boardAt.x, boardAt.z), boardAt.z);
-        board.current.rotation.y = boardAt.yaw;
+      // The picture stands on its board only while its game is played: between games nothing stands on the plot to be walked through.
+      if (game) {
+        planBoardSpot(game, CRANE_PLOT, boardAt);
+        if (board.current) {
+          board.current.position.set(boardAt.x, TOWN_ROADS.support(boardAt.x, boardAt.z), boardAt.z);
+          board.current.rotation.y = boardAt.yaw;
+        }
+        h.picture?.dispose();
+        h.picture = buildPlanPicture(game.plan);
+        if (picture.current) picture.current.geometry = h.picture;
       }
-      h.picture?.dispose();
-      h.picture = buildPlanPicture(game.plan);
-      if (picture.current) picture.current.geometry = h.picture;
     }
 
-    // --- The blocks: in the yard, under the hook and on the pad. ---
-    const count = game ? blocksNow(h.memory, game, h.now, h.places) : 0;
+    // --- The blocks: in the yard, under the hook and on the pad; and between games the one the crane holds up. ---
+    const count = game ? blocksNow(h.memory, game, h.now, h.places) : craneAtRest(h.places);
     for (let i = 0; i < MOST.blocks; i++) {
       const mesh = blockMeshes.current[i];
       if (!mesh) continue;

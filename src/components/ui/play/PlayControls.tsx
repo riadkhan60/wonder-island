@@ -182,8 +182,9 @@ export function PlayControls() {
 
   const friend = world.npcs.find((npc) => npc.id === nearby)?.name.split(" ")[0];
   const job = world.job.spots.some((spot) => spot.id === nearbyJob) ? world.job.kind : null;
-  const engine = vehicleIn(world.id)?.kind === "engine";
-  const button = playButton(action, { friend, job, tune, cable: nearCable, engine });
+  const vehicle = vehicleIn(world.id)?.kind;
+  const engine = vehicle === "engine";
+  const button = playButton(action, { friend, job, tune, cable: nearCable, vehicle });
   // Pressed to get out of a moving kart, the button stays down while the kart pulls up to set him down.
   const pressed = leaving && action === "kart-out" ? "" : undefined;
 

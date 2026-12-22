@@ -2290,6 +2290,297 @@ function LittleCowbell({ x, y, size = 1 }: { x: number; y: number; size?: number
   );
 }
 
+/** One of Bea's kits: a small brown beaver sitting up, with a pale muzzle, two front teeth and a flat dark tail behind. */
+function BeaverKit() {
+  return (
+    <>
+      <ellipse cx="36.6" cy="42" rx="8.6" ry="3.6" fill="#4f3f38" transform="rotate(-14 36.6 42)" />
+      <path d="M31.6 41.6 41.6 39.2M33 44 42.6 41.6M36 39.4 38.4 45" fill="none" stroke="#6b5850" strokeWidth="0.7" strokeLinecap="round" />
+      <ellipse cx="24" cy="38.6" rx="10" ry="8" fill="#a8714c" />
+      <ellipse cx="24" cy="40.4" rx="5.6" ry="5.2" fill="#e6c3a0" />
+      <ellipse cx="18.4" cy="46" rx="3.3" ry="1.7" fill="#8b5a3a" />
+      <ellipse cx="29.6" cy="46" rx="3.3" ry="1.7" fill="#8b5a3a" />
+      <circle cx="12.2" cy="13.4" r="4" fill="#8b5a3a" />
+      <circle cx="35.8" cy="13.4" r="4" fill="#8b5a3a" />
+      <circle cx="12.4" cy="13.6" r="2" fill="#c99a78" />
+      <circle cx="35.6" cy="13.6" r="2" fill="#c99a78" />
+      <ellipse cx="24" cy="21.6" rx="13.6" ry="12" fill="#a8714c" />
+      <ellipse cx="24" cy="26.4" rx="7.8" ry="5.8" fill="#e6c3a0" />
+      <path d="M21.6 26.8h4.8v3.8Q26.4 31.8 25.2 31.8H22.8Q21.6 31.8 21.6 30.6Z" fill="#fff4dc" stroke="#c9a877" strokeWidth="0.6" strokeLinejoin="round" />
+      <path d="M24 27v4.8" fill="none" stroke="#c9a877" strokeWidth="0.6" />
+      <ellipse cx="24" cy="24.2" rx="2.7" ry="1.9" fill="#3b2622" />
+      <circle cx="18.6" cy="19.6" r="2.4" fill="#3b2a33" />
+      <circle cx="29.4" cy="19.6" r="2.4" fill="#3b2a33" />
+      <circle cx="19.4" cy="18.8" r="0.85" fill="#fff" />
+      <circle cx="30.2" cy="18.8" r="0.85" fill="#fff" />
+      <circle cx="13.8" cy="25.2" r="1.9" fill="#ffa8a0" opacity="0.9" />
+      <circle cx="34.2" cy="25.2" r="1.9" fill="#ffa8a0" opacity="0.9" />
+    </>
+  );
+}
+
+/** The town's yellow digger from the side, facing right: tracks, a cab with a window, and its arm bent over to the bucket. (x, y) is the middle of the ground under it. */
+function DiggerSide({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${size})`}>
+      <path d="M4.6-11.4 10.4-26.6 18-18.2" fill="none" stroke="#c98f00" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4.6-11.4 10.4-26.6 18-18.2" fill="none" stroke="#f2b705" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="10.4" cy="-26.6" r="1.1" fill="#3b3f46" />
+      <path d="M14.2-18.6h7.4q.4 5-4.6 6.2Z" fill="#f2b705" stroke="#c98f00" strokeWidth="0.9" strokeLinejoin="round" />
+      <rect x="-9.4" y="-5.8" width="18.8" height="5.8" rx="2.9" fill="#2f3238" />
+      <circle cx="-6.2" cy="-2.9" r="1.35" fill="#8d939b" />
+      <circle cx="0" cy="-2.9" r="1.35" fill="#8d939b" />
+      <circle cx="6.2" cy="-2.9" r="1.35" fill="#8d939b" />
+      <rect x="-8.4" y="-12.4" width="15" height="7" rx="1.6" fill="#f2b705" />
+      <path d="M-8.4-8H6.6V-7Q6.6-5.4 5-5.4H-6.8Q-8.4-5.4-8.4-7Z" fill="#c98f00" />
+      <path d="M-7-12V-19Q-7-20.4-5.6-20.4H-.4Q.8-20.4 1.2-19.2L3.2-12Z" fill="#f2b705" />
+      <path d="M-5.2-13.6V-18.6H-.9L.6-13.6Z" fill="#9fd3ea" />
+      <rect x="-4" y="-22" width="2.4" height="1.8" rx="0.7" fill="#f07c1e" />
+    </g>
+  );
+}
+
+/** The digger tipping a scoop of sand into the blue lorry, under a board with the number of scoops asked for. Digby's Digger Dig. */
+function DiggerDig() {
+  return (
+    <>
+      <path d="M0 41.4Q24 38.6 48 41.4V48H0Z" fill="#dcc088" />
+      <rect x="33.6" y="2.6" width="12" height="11.4" rx="2.2" fill="#fff8ee" stroke="#3d86f0" strokeWidth="1.5" />
+      <text x="39.6" y="11.6" textAnchor="middle" fontSize="8.6" fontWeight="800" fill="#2b2738">
+        5
+      </text>
+      {/* The lorry: its grey bed heaped with sand, its blue cab, and two fat tyres. */}
+      <path d="M26 34.6Q32.4 28.4 38.8 34.6Z" fill="#ecd08c" />
+      <rect x="25.4" y="34.4" width="14" height="4.8" fill="#8d939b" />
+      <path d="M39.4 39.2V31.4Q39.4 30.2 40.6 30.2H43.2Q44.2 30.2 44.7 31.1L46.5 34.4Q47 35.2 47 36V39.2Z" fill="#3d7fd0" />
+      <path d="M41 31.6h2l1.5 2.8H41Z" fill="#cfe9f5" />
+      <rect x="25.4" y="38.8" width="21.6" height="1.8" fill="#2f62a8" />
+      <circle cx="30" cy="41.6" r="2.8" fill="#2f3238" />
+      <circle cx="30" cy="41.6" r="1" fill="#c9ccd1" />
+      <circle cx="42.4" cy="41.6" r="2.8" fill="#2f3238" />
+      <circle cx="42.4" cy="41.6" r="1" fill="#c9ccd1" />
+      {/* Sand falling from the bucket. */}
+      <circle cx="30.4" cy="31.2" r="0.8" fill="#d9b25c" />
+      <circle cx="31.8" cy="32.8" r="0.7" fill="#d9b25c" />
+      <DiggerSide x={12.6} y={42.2} />
+    </>
+  );
+}
+
+/** The yellow tower crane lowering a red block onto a tower of two: Nell's Crane Stack. */
+function CraneStack() {
+  return (
+    <>
+      <ellipse cx="26" cy="44.2" rx="21" ry="2.8" fill="#cdc8bf" />
+      <path d="M10.6 2.4 3.4 7M10.6 2.4 40 7" fill="none" stroke="#c98f00" strokeWidth="0.9" />
+      <rect x="8.6" y="2" width="4" height="41" fill="#f2b705" />
+      <path d="M8.6 12.6l4 5.4-4 5.4 4 5.4-4 5.4 4 5.4" fill="none" stroke="#c98f00" strokeWidth="0.9" />
+      <rect x="5.6" y="42" width="10" height="2.6" rx="0.8" fill="#3b3f46" />
+      <rect x="2" y="6.4" width="42.4" height="3.4" rx="1.2" fill="#f2b705" />
+      <path d="M14 8.1h29" fill="none" stroke="#c98f00" strokeWidth="0.8" strokeDasharray="2.4 1.6" />
+      <rect x="1.4" y="9.4" width="5.8" height="5.2" rx="0.8" fill="#3b3f46" />
+      <rect x="12.4" y="9.8" width="5.8" height="5.6" rx="1" fill="#f2b705" stroke="#c98f00" strokeWidth="0.6" />
+      <rect x="13.6" y="10.9" width="3.4" height="2.6" rx="0.5" fill="#9fd3ea" />
+      {/* The trolley, its cable, and the block on the hook. */}
+      <rect x="28.8" y="9.6" width="4.4" height="1.8" rx="0.5" fill="#3b3f46" />
+      <path d="M31 11.4v5.4" fill="none" stroke="#3b3f46" strokeWidth="1" />
+      <path d="M29.4 16.6h3.2l-.4 1.8h-2.4Z" fill="#3b3f46" />
+      <rect x="25.2" y="18.2" width="11.6" height="7.4" rx="1.3" fill="#d8343c" />
+      <rect x="25.2" y="23.4" width="11.6" height="2.2" rx="1.1" fill="#aa2630" />
+      <path d="M27.2 20.2h4" fill="none" stroke="#fff" strokeWidth="1" strokeLinecap="round" opacity="0.6" />
+      {/* The tower so far. */}
+      <rect x="25.2" y="28.6" width="11.6" height="7.4" rx="1.3" fill="#3fae58" />
+      <rect x="25.2" y="33.8" width="11.6" height="2.2" rx="1.1" fill="#2c8743" />
+      <rect x="25.2" y="36" width="11.6" height="7.4" rx="1.3" fill="#3a82e0" />
+      <rect x="25.2" y="41.2" width="11.6" height="2.2" rx="1.1" fill="#2b62b2" />
+      <path d="M39.6 20.4v3.6M38.2 22.6l1.4 1.6 1.4-1.6" fill="none" stroke="#7b8194" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  );
+}
+
+/** A plank laid across a ditch with water in it, and the red and white measuring rod over the gap: Hazel's Bridge Builder. */
+function BridgeBuilder() {
+  const lengths = [0, 1, 2, 3, 4, 5];
+  return (
+    <>
+      <path d="M15 39.6Q19.5 37.8 24 39.6T33 39.6V48H15Z" fill="#5fc0e2" />
+      <path d="M17.6 43.6q2-1 4 0M26.4 44.6q2-1 4 0" fill="none" stroke="#e4f6fc" strokeWidth="1" strokeLinecap="round" />
+      <path d="M0 28H13.6Q15 28 15 29.4V48H0Z" fill="#6a4c33" />
+      <path d="M48 28H34.4Q33 28 33 29.4V48H48Z" fill="#6a4c33" />
+      <path d="M0 26.6H13.8Q15.6 26.6 15.6 28.4V31H0Z" fill="#86c95a" />
+      <path d="M48 26.6H34.2Q32.4 26.6 32.4 28.4V31H48Z" fill="#86c95a" />
+      <rect x="9.6" y="23.4" width="28.8" height="4" rx="1" fill="#f0d096" stroke="#a97c45" strokeWidth="0.8" />
+      <path d="M19.2 23.8v3.2M28.8 23.8v3.2" fill="none" stroke="#d9b06c" strokeWidth="0.9" />
+      {/* The measuring rod over the gap, with a mark at each end of it. */}
+      <path d="M15 8.6v9.6M33 8.6v9.6" fill="none" stroke="#3b3f46" strokeWidth="1.1" strokeLinecap="round" />
+      {lengths.map((i) => (
+        <rect key={i} x={15 + i * 3} y="11.6" width="3" height="3.6" fill={i % 2 === 0 ? "#d8342c" : "#fbfaf5"} />
+      ))}
+      <rect x="15" y="11.6" width="18" height="3.6" fill="none" stroke="#8a2a25" strokeWidth="0.6" />
+    </>
+  );
+}
+
+/** The big yellow balance with its beam level: sacks in one pan and weights in the other, just the same. Mabel's Weighbridge. */
+function Weighbridge() {
+  return (
+    <>
+      <ellipse cx="24" cy="45" rx="15" ry="1.8" fill="#1d2a55" opacity="0.12" />
+      <path d="M16 44.4Q24 37.6 32 44.4Z" fill="#c98f00" />
+      <rect x="13.4" y="43.4" width="21.2" height="2.4" rx="1.2" fill="#3b3f46" />
+      <rect x="22.5" y="15" width="3" height="27" fill="#f2b705" />
+      <path d="M8.4 16 3.6 30M8.4 16 13.2 30M39.6 16 34.8 30M39.6 16 44.4 30" fill="none" stroke="#7b8088" strokeWidth="0.9" />
+      <rect x="5.4" y="12.8" width="37.2" height="3.4" rx="1.7" fill="#f2b705" stroke="#c98f00" strokeWidth="0.7" />
+      <circle cx="24" cy="14.5" r="2.7" fill="#f07c1e" />
+      {/* Two sacks in the pan on the left. */}
+      <path d="M4.2 30Q3 25.6 5 24.6Q4.6 23.6 5.6 23.4H7.2Q8.2 23.6 7.8 24.6Q9.8 25.6 8.6 30Z" fill="#b8935c" />
+      <path d="M8.6 30Q7.4 25 9.4 24Q9 23 10 22.8H11.6Q12.6 23 12.2 24Q14.2 25 13 30Z" fill="#b8935c" />
+      <path d="M5 24.6h2.8M9.4 24h2.8" fill="none" stroke="#6a4a28" strokeWidth="0.8" strokeLinecap="round" />
+      <path d="M1.8 30h13.2q-.8 3.8-6.6 3.8T1.8 30Z" fill="#c3c8cf" />
+      {/* Two weights in the pan on the right. */}
+      <rect x="35.2" y="25.4" width="4.2" height="4.6" rx="0.7" fill="#5b6068" />
+      <rect x="40" y="25.4" width="4.2" height="4.6" rx="0.7" fill="#5b6068" />
+      <path d="M36.4 25.4q.9-1.6 1.8 0M41.2 25.4q.9-1.6 1.8 0" fill="none" stroke="#5b6068" strokeWidth="0.9" />
+      <path d="M33 30h13.2q-.8 3.8-6.6 3.8T33 30Z" fill="#c3c8cf" />
+      <path d="M20.6 4.4h6.8M20.6 7.6h6.8" fill="none" stroke="#3fae58" strokeWidth="1.9" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** A blue barrel rolling down a timber ramp towards the yellow cart waiting for it: Sprout's Ramp Roll. */
+function RampRoll() {
+  return (
+    <>
+      <path d="M0 41.4Q24 38.8 48 41.4V48H0Z" fill="#dcc088" />
+      <path d="M8.4 40.6V27M15.6 40.6V33.4" fill="none" stroke="#b8864e" strokeWidth="1.2" />
+      <path d="M2.6 40.6V17.6L27.4 40.6Z" fill="#d9a868" stroke="#b8864e" strokeWidth="1" strokeLinejoin="round" />
+      <path d="M3.2 18.2 26.6 40" fill="none" stroke="#f0d096" strokeWidth="1.3" strokeLinecap="round" />
+      {/* The barrel on its way down, end on: blue, with its end in white and dark quarters. */}
+      <path d="M3.6 8.6q2.6-1.6 4.8-.6M1.8 12.4q1.8-1 3.2-.6" fill="none" stroke="#8fb4e6" strokeWidth="1.3" strokeLinecap="round" />
+      <g transform="rotate(24 11.6 17.4)">
+        <circle cx="11.6" cy="17.4" r="5.6" fill="#3d7fd0" stroke="#2f62a8" strokeWidth="1" />
+        <circle cx="11.6" cy="17.4" r="3.6" fill="#2c4a72" />
+        <path d="M11.6 17.4V13.8A3.6 3.6 0 0 1 15.2 17.4ZM11.6 17.4V21A3.6 3.6 0 0 1 8 17.4Z" fill="#fbfaf5" />
+      </g>
+      <path d="M27.6 38.4h4.6" fill="none" stroke="#8fb4e6" strokeWidth="1.5" strokeDasharray="0.1 2.6" strokeLinecap="round" />
+      {/* The cart, open at the top, and an arrow down into it. */}
+      <path d="M33.6 29.6V36Q33.6 37.6 35.2 37.6H44.4Q46 37.6 46 36V29.6" fill="none" stroke="#f2b705" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M34.6 33.6H45V36Q45 36.8 44.2 36.8H35.4Q34.6 36.8 34.6 36Z" fill="#c98f00" />
+      <circle cx="36.8" cy="40.4" r="2.3" fill="#2f3238" />
+      <circle cx="36.8" cy="40.4" r="0.85" fill="#c9ccd1" />
+      <circle cx="42.8" cy="40.4" r="2.3" fill="#2f3238" />
+      <circle cx="42.8" cy="40.4" r="0.85" fill="#c9ccd1" />
+      <path d="M39.8 17.4v7M36.8 21.6l3 3 3-3" fill="none" stroke="#3fae58" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  );
+}
+
+/** Orange pipes joined up from the tap to the fountain, which is spraying: Wilf's Pipe Tunnels. */
+function PipeTunnels() {
+  return (
+    <>
+      <rect x="2.6" y="5" width="34" height="30" rx="3.6" fill="#cdc8bf" />
+      <path d="M2.6 20H36.6M19.6 5V35" fill="none" stroke="#b7b1a6" strokeWidth="0.8" />
+      {/* The pipes: along from the tap, down, and along again. */}
+      <path d="M8 12.6H16Q19.6 12.6 19.6 16.2V23.8Q19.6 27.4 23.2 27.4H36.6Q38 27.4 38 28.8V34" fill="none" stroke="#c8600f" strokeWidth="6.4" strokeLinejoin="round" />
+      <path d="M8 12.6H16Q19.6 12.6 19.6 16.2V23.8Q19.6 27.4 23.2 27.4H36.6Q38 27.4 38 28.8V34" fill="none" stroke="#f07c1e" strokeWidth="4.8" strokeLinejoin="round" />
+      <path d="M12.4 9.4v6.4M28.4 24.2v6.4" fill="none" stroke="#c8600f" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M16.4 20h6.4" fill="none" stroke="#c8600f" strokeWidth="1.8" strokeLinecap="round" />
+      {/* The tap, with its red wheel. */}
+      <circle cx="7.4" cy="12.6" r="4.8" fill="#4f7fb8" />
+      <circle cx="7.4" cy="12.6" r="2.9" fill="#d8342c" />
+      <circle cx="7.4" cy="12.6" r="0.9" fill="#fbfaf5" />
+      {/* The fountain: a brick basin of water, and the spray. */}
+      <path d="M38 33.6V22.4M38 25.4Q37.6 18.6 32.6 19.6M38 25.4Q38.4 18.6 43.4 19.6" fill="none" stroke="#2f9be8" strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="31.4" cy="22.6" r="0.9" fill="#2f9be8" />
+      <circle cx="44.6" cy="22.6" r="0.9" fill="#2f9be8" />
+      <circle cx="38" cy="19.4" r="0.9" fill="#2f9be8" />
+      <path d="M29 36.4H47L45.4 44.6Q45.2 45.6 44.2 45.6H31.8Q30.8 45.6 30.6 44.6Z" fill="#b4432f" />
+      <ellipse cx="38" cy="36.4" rx="9" ry="2.2" fill="#cdc8bf" />
+      <ellipse cx="38" cy="36.4" rx="7.4" ry="1.5" fill="#5fc0e2" />
+    </>
+  );
+}
+
+/** A little traffic cone: orange, with a white band and a dark foot. (x, y) is the middle of its foot, and it stands `size` tall. */
+function LittleCone({ x, y, size }: { x: number; y: number; size: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${size / 10})`}>
+      <rect x="-4" y="-1.5" width="8" height="1.5" rx="0.6" fill="#3b3f46" />
+      <path d="M-2.9-1.5-0.8-9.4Q0-10.4 0.8-9.4L2.9-1.5Z" fill="#f07c1e" />
+      <path d="M-2.05-4.7h4.1l-.6-2.3h-2.9Z" fill="#fbfaf5" />
+    </g>
+  );
+}
+
+/** A brick house half built, with the yellow tower crane swinging a roof beam over it, and a cone by the door: Builder's Town. */
+function Town() {
+  return (
+    <>
+      <path d="M33.4 13.2a3.4 3.4 0 0 1 6.4-1.4 2.8 2.8 0 0 1 4.4 2.6 2.4 2.4 0 0 1-.6 4.6H34a2.9 2.9 0 0 1-.6-5.8Z" fill="#fff" />
+      <path d="M0 39.4Q24 35.8 48 39.4V48H0Z" fill="#86c95a" />
+      <path d="M0 42.6Q24 39.6 48 42.6V48H0Z" fill="#cdc8bf" />
+      {/* The crane: its mast, its long jib over the house, and the beam on its hook. */}
+      <path d="M9.8 1.6 2.8 6.4M9.8 1.6 39 6.4" fill="none" stroke="#c98f00" strokeWidth="0.9" />
+      <rect x="7.8" y="1.4" width="4" height="39.4" fill="#f2b705" stroke="#c98f00" strokeWidth="0.6" />
+      <path d="M7.8 11.6l4 5.2-4 5.2 4 5.2-4 5.2 4 5.2" fill="none" stroke="#c98f00" strokeWidth="0.9" />
+      <rect x="1.6" y="5.8" width="42" height="3.4" rx="1.2" fill="#f2b705" stroke="#c98f00" strokeWidth="0.6" />
+      <rect x="1" y="8.8" width="5.6" height="5" rx="0.8" fill="#3b3f46" />
+      <rect x="11.6" y="9.2" width="5.6" height="5.4" rx="1" fill="#f2b705" stroke="#c98f00" strokeWidth="0.6" />
+      <rect x="12.8" y="10.2" width="3.2" height="2.6" rx="0.5" fill="#9fd3ea" />
+      <path d="M30 9.2v6.2" fill="none" stroke="#3b3f46" strokeWidth="1" />
+      <rect x="23.4" y="15.2" width="13.2" height="2.6" rx="0.8" fill="#d9a868" stroke="#b8864e" strokeWidth="0.6" />
+      {/* The house: brick walls going up, a yellow door and a window. */}
+      <path d="M21.4 41V25.4H27V22.6H33V25.4H38.6V41Z" fill="#b9574a" />
+      <path d="M21.4 30.6H38.6M21.4 35.8H38.6M27 25.4v5.2M33 30.6v5.2M25 35.8V41M35.4 35.8V41" fill="none" stroke="#9c3a2a" strokeWidth="0.7" />
+      <rect x="27.6" y="32" width="5" height="9" rx="0.6" fill="#f2b705" stroke="#c98f00" strokeWidth="0.6" />
+      <circle cx="31.4" cy="36.8" r="0.6" fill="#3b3f46" />
+      <rect x="34.2" y="27.6" width="3.2" height="3.4" fill="#cfe9f5" stroke="#fbfaf5" strokeWidth="0.7" />
+      <LittleCone x={43} y={44.4} size={8.4} />
+      <LittleCone x={16.6} y={44.6} size={6.4} />
+    </>
+  );
+}
+
+/** A new door on its trestles, half painted, with the open pot of blue paint beside it and the brush across the top: a door painted. */
+function PaintPot() {
+  return (
+    <>
+      <ellipse cx="24" cy="44.4" rx="19" ry="2.4" fill="#1d2a55" opacity="0.12" />
+      {/* The door, standing up behind: bare timber below, fresh blue above, with a drip running down. */}
+      <rect x="4.4" y="4" width="17.6" height="38.4" rx="1.6" fill="#e6c591" stroke="#b8864e" strokeWidth="0.9" />
+      <path d="M5 4.8Q5 4.6 6 4.6H20.4Q21.4 4.6 21.4 5.6V24.4Q19.4 26.4 17.6 24.6Q15.6 22.6 13.6 25V29.6Q13.6 30.8 12.4 30.8Q11.2 30.8 11.2 29.6V24.6Q8.4 22.8 5 25Z" fill="#3a82e0" />
+      <rect x="7.4" y="8" width="11.6" height="10.6" rx="1" fill="none" stroke="#2b62b2" strokeWidth="0.9" />
+      <rect x="7.4" y="31.6" width="11.6" height="7.4" rx="1" fill="none" stroke="#c9a877" strokeWidth="0.9" />
+      <circle cx="18.6" cy="23" r="1.1" fill="#ffd43b" stroke="#c98f00" strokeWidth="0.5" />
+      {/* The pot, with paint down its side, and the brush lying across it. */}
+      <path d="M27.4 26.8a8.6 8.6 0 0 1 17.2 0" fill="none" stroke="#8d939b" strokeWidth="1.2" />
+      <path d="M26 28.4H46V41Q46 43.4 43.6 43.4H28.4Q26 43.4 26 41Z" fill="#c3c8cf" />
+      <path d="M26 28.4H46V31.6H26Z" fill="#9aa0a8" />
+      <ellipse cx="36" cy="28.4" rx="10" ry="2.6" fill="#8d939b" />
+      <ellipse cx="36" cy="28.4" rx="8.4" ry="1.8" fill="#3a82e0" />
+      <path d="M31.6 30V37.4Q31.6 38.8 30.4 38.8Q29.2 38.8 29.2 37.4V30Z" fill="#3a82e0" />
+      <g transform="rotate(-24 36 22)">
+        <rect x="23.6" y="19.6" width="14.4" height="3.4" rx="1.7" fill="#d9a868" stroke="#b8864e" strokeWidth="0.6" />
+        <rect x="37.6" y="18.6" width="3.2" height="5.4" rx="0.6" fill="#c9ccd1" />
+        <path d="M40.8 18.4H46.6Q48 21.3 46.6 24.2H40.8Z" fill="#3a82e0" />
+      </g>
+    </>
+  );
+}
+
+/** One of the town's singing pipes: the round top of an orange pipe standing in the ground, with the colour of its note inside. (x, y) is the middle of its top. */
+function LittlePipe({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${size})`}>
+      <path d="M-5 0V4.4Q-5 6.6 0 6.6Q5 6.6 5 4.4V0Z" fill="#c8600f" />
+      <ellipse cx="0" cy="0" rx="5" ry="2.4" fill="#f07c1e" />
+      <ellipse cx="0" cy="0" rx="3.6" ry="1.6" fill="#2e3138" />
+      <ellipse cx="0" cy="0.3" rx="2.6" ry="1" fill="#ffd84a" />
+    </g>
+  );
+}
+
 /** A musical note: a round head tipped a little, a stem and a flag. (x, y) is the middle of its head. */
 function MusicNote({ x, y, size = 1, fill }: { x: number; y: number; size?: number; fill: string }) {
   return (
@@ -2373,6 +2664,7 @@ const LITTLE_ART: Record<LittleKind, ReactNode> = {
   seafoal: <Seafoal />,
   cub: <Cub />,
   kit: <Kit />,
+  beaverkit: <BeaverKit />,
   fawn: <Fawn />,
 };
 
@@ -2420,6 +2712,12 @@ const PUZZLE_ART: Record<PuzzleId, ReactNode> = {
   parcels: <ParcelPost />,
   parking: <ParkIt />,
   skittles: <KartSkittles />,
+  digging: <DiggerDig />,
+  stacking: <CraneStack />,
+  bridging: <BridgeBuilder />,
+  weighing: <Weighbridge />,
+  rolling: <RampRoll />,
+  piping: <PipeTunnels />,
   ...RAILWAY_GAME_ART,
 };
 
@@ -2444,6 +2742,7 @@ const WORLD_ART: Record<WorldId, { tone: string; art: ReactNode }> = {
   peaks: { tone: "#ffd3df", art: <Peaks /> },
   // The canyon's own colour is the lilac of a desert sky at dusk, so its red rock stands out and it is not taken for the savanna's orange.
   canyon: { tone: "#e4d6ff", art: <Canyon /> },
+  town: { tone: "#fff38a", art: <Town /> },
   // The railway's own colour is the pale gold of its brass and lamplight, so the green engine and hill stand out against it.
   railway: { tone: "#fff0b8", art: <Junction /> },
 };
@@ -2479,6 +2778,7 @@ const JOB_ART: Record<JobKind, ReactNode> = {
   wake: <WokenClam />,
   fly: <Kite />,
   raise: <RaceFlag />,
+  paint: <PaintPot />,
   polish: <ShinyBell />,
 };
 
@@ -3023,6 +3323,44 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "canyon-champion": { tone: "#e4d6ff", art: <Canyon /> },
   "canyon-flags": { tone: "#d6f0ff", art: <RaceFlag /> },
   "canyon-tunes": { tone: "#ffe9b8", art: <Tunes world="canyon" motif={<LittleBarrel x={8} y={14} />} /> },
+  "town-star": {
+    tone: "#d9ecff",
+    art: (
+      <>
+        <Star y={27} size={15.5} />
+        <LittleCone x={8.4} y={15.6} size={11} />
+        <LittleCone x={40.2} y={13.6} size={9} />
+        <LittleCone x={40} y={45} size={7.4} />
+      </>
+    ),
+  },
+  "lodge-helper": {
+    tone: "#d8f0c8",
+    art: (
+      <>
+        <BeaverKit />
+        <Heart x={40.4} y={8.4} size={0.26} />
+      </>
+    ),
+  },
+  "digger-driver": { tone: "#d6f0ff", art: <DiggerDig /> },
+  "crane-captain": { tone: "#e6dcff", art: <CraneStack /> },
+  "bridge-builder": { tone: "#fff0c2", art: <BridgeBuilder /> },
+  "just-the-same": { tone: "#cdeff5", art: <Weighbridge /> },
+  "barrel-roller": { tone: "#ffe0ea", art: <RampRoll /> },
+  "pipe-fitter": { tone: "#d4f4e2", art: <PipeTunnels /> },
+  "town-gems": {
+    tone: "#ffe3d6",
+    art: (
+      <>
+        <path d="M6 44.5Q12 36.5 24 37Q36 36.5 42 44.5Z" fill="#cdc8bf" />
+        <ellipse cx="13.6" cy="42" rx="2.4" ry="0.9" fill="#a8a297" />
+        <SmallGem />
+        <LittleCone x={9.4} y={16} size={11} />
+        <Sparkle x={40.5} y={12.5} size={3.8} />
+      </>
+    ),
+  },
   "railway-star": {
     tone: "#d4f4e2",
     art: (
@@ -3059,6 +3397,9 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
       </>
     ),
   },
+  "town-champion": { tone: "#fff38a", art: <Town /> },
+  "town-doors": { tone: "#ffe6cc", art: <PaintPot /> },
+  "town-tunes": { tone: "#d6f0ff", art: <Tunes world="town" motif={<LittlePipe x={8} y={12} />} /> },
   "railway-champion": { tone: "#fff0b8", art: <Junction /> },
   "railway-bells": { tone: "#ffe0ea", art: <ShinyBell /> },
   "railway-tunes": { tone: "#d6f0ff", art: <Tunes world="railway" motif={<LittleSleeper x={8} y={14} />} /> },
@@ -3073,7 +3414,6 @@ interface BadgeStickerProps {
 
 /** A round sticker for the sticker book. */
 export function BadgeSticker({ id, earned = true, className }: BadgeStickerProps) {
-  const { tone, art } = BADGE_ART[id];
   if (!earned) {
     return (
       <span className={cx("badge badge--empty", className)} aria-hidden="true">
@@ -3081,6 +3421,7 @@ export function BadgeSticker({ id, earned = true, className }: BadgeStickerProps
       </span>
     );
   }
+  const { tone, art } = BADGE_ART[id];
   return (
     <span className={cx("badge", className)} style={{ backgroundColor: tone }} aria-hidden="true">
       <Sticker>{art}</Sticker>

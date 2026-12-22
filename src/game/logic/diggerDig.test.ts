@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DIGGING, digGlow, digResult, scoopDig, startDig, tickDig, type DigCourse, type DigEvent, type DigState } from "./diggerDig";
+import { DIGGING, digGlow, digResult, scoopDig, scoopWould, startDig, tickDig, type DigCourse, type DigEvent, type DigState } from "./diggerDig";
 import { IDLE, KART, parkedKart, type KartInput, type KartWorld } from "./kart";
 
 const FPS = 60;
@@ -359,5 +359,46 @@ describe("Digger Dig", () => {
     expect(told(playRound(2, 11).events)).toEqual(told(playRound(2, 11).events));
     const dealt = (seed: number) => asks(playRound(2, seed).events).map((ask) => ask.boxes).join(",");
     expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(dealt)).size).toBeGreaterThan(1);
+  });
+});
+
+describe("what Scoop would do where the digger stands", () => {
+  it("fills the bucket at the sand pile while it is empty, and tips it into the truck while it is full", () => {
+    const start = begun();
+    expect(scoopWould(at(start, COURSE.pile), COURSE)).toBe("scoop");
+    expect(scoopWould(at(filled(start), COURSE.truck), COURSE)).toBe("tip");
+  });
+
+  it("does nothing away from both, at the pile with the bucket full, or at the truck with it empty", () => {
+    const start = begun();
+    expect(scoopWould(at(start, AWAY), COURSE)).toBeNull();
+    expect(scoopWould(at(start, COURSE.truck), COURSE)).toBeNull();
+    const full = filled(start);
+    expect(scoopWould(full, COURSE)).toBeNull();
+    expect(scoopWould(at(full, AWAY), COURSE)).toBeNull();
+  });
+
+  it("does nothing while the bucket moves, while a full truck drives away, or once the round is over", () => {
+    const start = begun();
+    expect(scoopWould(press(at(start, COURSE.pile)).state, COURSE)).toBeNull();
+    const full = at(filled(start), COURSE.truck);
+    expect(scoopWould({ ...full, truck: { ...full.truck, leaving: full.played } }, COURSE)).toBeNull();
+    expect(scoopWould({ ...at(start, COURSE.pile), phase: "finish" }, COURSE)).toBeNull();
+  });
+
+  it("says just what a press then does, wherever the digger stands and whatever its bucket holds", () => {
+    const start = begun();
+    const full = filled(start);
+    const leaving = { ...full, truck: { ...full.truck, leaving: full.played } };
+    let seen = 0;
+    for (const state of [start, full, leaving, press(at(start, COURSE.pile)).state]) {
+      for (const spot of [COURSE.pile, COURSE.truck, AWAY]) {
+        const there = at(state, spot);
+        const did = press(there).events.find((event) => event.type === "scoop" || event.type === "tip");
+        expect(scoopWould(there, COURSE), `${state.bucket} bucket at ${spot.x}, ${spot.z}`).toBe(did ? did.type : null);
+        seen += did ? 1 : 0;
+      }
+    }
+    expect(seen).toBe(2);
   });
 });

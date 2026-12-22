@@ -7,6 +7,7 @@
 import type { CableStop } from "@/game/logic/cableRide";
 import { jobAction, musicAction } from "@/game/logic/narration";
 import type { TunePhase } from "@/game/logic/tunes";
+import type { VehicleKind } from "@/game/logic/vehicles";
 import type { PlayAction } from "@/game/state/gameStore";
 import type { JobKind } from "@/game/world/types";
 import type { ButtonTone } from "../kit/Button";
@@ -29,8 +30,8 @@ export interface Nearby {
   tune?: TunePhase | null;
   /** The cable car's stop he is standing at. */
   cable?: CableStop | null;
-  /** Whether what he drives in this world is the steam engine. */
-  engine?: boolean;
+  /** What there is to drive in this world: the kart, where nothing says otherwise. */
+  vehicle?: VehicleKind | null;
 }
 
 /** The button for each helping job: what it is done with, in a colour of its own. */
@@ -46,15 +47,24 @@ const JOB_BUTTONS: Record<JobKind, { icon: IconName; tone: ButtonTone }> = {
   wake: { icon: "clam", tone: "lilac" },
   fly: { icon: "kite", tone: "sky" },
   raise: { icon: "flag", tone: "coral" },
+  paint: { icon: "brush", tone: "coral" },
   polish: { icon: "bell", tone: "sun" },
+};
+
+/** The button for getting into each thing Milo drives, and out of it: its picture with an arrow, and its name. */
+const VEHICLE_BUTTONS: Record<VehicleKind, { in: IconName; out: IconName; name: string }> = {
+  kart: { in: "kartIn", out: "kartOut", name: "kart" },
+  digger: { in: "diggerIn", out: "diggerOut", name: "digger" },
+  engine: { in: "engineIn", out: "engineOut", name: "engine" },
 };
 
 /**
  * The button for what the action does now, or null when there is none to
  * show. The music box's is there while pressing it does something: to start
- * a tune, or to hear again the one being copied. Milo's kart has the same
- * sunshine yellow both ways, clear of the red brake and green go pedals it
- * sits over at the wheel; its arrow shows which way he hops.
+ * a tune, or to hear again the one being copied. What Milo drives has the
+ * same sunshine yellow both ways, clear of the red brake and green go pedals
+ * it sits over at the wheel; its arrow shows which way he hops, and it is
+ * drawn and named as what it is: his kart, or the digger in Builder's Town.
  */
 export function playButton(action: PlayAction | null, near: Nearby): PlayButton | null {
   switch (action) {
@@ -71,11 +81,13 @@ export function playButton(action: PlayAction | null, near: Nearby): PlayButton 
       return { icon: "cable", tone: "coral", label: near.cable === "bottom" ? "Ride the cable car up" : "Ride the cable car down" };
     case "balloon":
       return { icon: "balloon", tone: "sun", label: "Balloon ride" };
-    case "kart-in":
-      if (near.engine) return { icon: "engineIn", tone: "sun", label: "Hop in the engine" };
-      return { icon: "kartIn", tone: "sun", label: "Hop in the kart" };
-    case "kart-out":
-      if (near.engine) return { icon: "engineOut", tone: "sun", label: "Hop out of the engine" };
-      return { icon: "kartOut", tone: "sun", label: "Hop out of the kart" };
+    case "kart-in": {
+      const vehicle = VEHICLE_BUTTONS[near.vehicle ?? "kart"];
+      return { icon: vehicle.in, tone: "sun", label: `Hop in the ${vehicle.name}` };
+    }
+    case "kart-out": {
+      const vehicle = VEHICLE_BUTTONS[near.vehicle ?? "kart"];
+      return { icon: vehicle.out, tone: "sun", label: `Hop out of the ${vehicle.name}` };
+    }
   }
 }
