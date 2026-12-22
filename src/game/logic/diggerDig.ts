@@ -269,6 +269,18 @@ export function scoopDig(state: DigState, course: DigCourse): Played {
   return dug({ ...state, truck: { ...state.truck, load } }, "tipping", DIGGING.tipTime, { type: "tip", load, boxes: state.truck.boxes });
 }
 
+/**
+ * What Scoop would do where the digger stands: go in for sand, tip into the
+ * truck, or neither. The Scoop button on screen glows by it while the way is
+ * lit, so a child led to the pile or the truck sees the moment to press.
+ */
+export function scoopWould(state: DigState, course: DigCourse): "scoop" | "tip" | null {
+  if (state.phase !== "dig" || moving(state.bucket)) return null;
+  if (state.bucket === "empty") return near(state.kart, course.pile) ? "scoop" : null;
+  if (!near(state.kart, course.truck)) return null;
+  return state.truck.leaving !== null || state.truck.load >= state.truck.boxes ? null : "tip";
+}
+
 /** How the round went: trucks filled, trucks needed, and whether that was all of them. */
 export function digResult(state: DigState): { right: number; need: number; passed: boolean } {
   return { right: state.right, need: state.need, passed: state.right >= state.need };

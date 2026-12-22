@@ -386,3 +386,20 @@ export function pipesResult(state: PipeState): { right: number; need: number; pa
 export function pipeGlow(state: PipeState): number | null {
   return state.lit ? wrongPipe(state.board) : null;
 }
+
+/**
+ * The button to light while a pipe is lit: the arrow that brings the cursor
+ * to it, across first and then up or down, and Go once the cursor is on it.
+ * None while the water runs or the round is over, when no press is taken.
+ */
+export function pipeLever(state: PipeState): PipePress | null {
+  if (state.phase !== "turn") return null;
+  const cell = pipeGlow(state);
+  if (cell === null) return null;
+  const { across } = state.board;
+  const col = (state.cursor % across) - (cell % across);
+  if (col !== 0) return col < 0 ? "right" : "left";
+  const row = Math.floor(state.cursor / across) - Math.floor(cell / across);
+  if (row !== 0) return row < 0 ? "down" : "up";
+  return "go";
+}

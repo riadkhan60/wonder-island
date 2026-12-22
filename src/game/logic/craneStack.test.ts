@@ -3,6 +3,7 @@ import {
   STACKING,
   nextNeeded,
   pressStack,
+  stackGlow,
   stackResult,
   startStack,
   stopCount,
@@ -431,5 +432,62 @@ describe("Crane Stack", () => {
     const pictures = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((seed) => JSON.stringify(startStack(2, seed, 0).plan)));
     expect(yards.size).toBeGreaterThan(1);
     expect(pictures.size).toBeGreaterThan(1);
+  });
+});
+
+describe("the lever lit to help at the crane", () => {
+  /** The game with its light on, as after two slips. */
+  const lit = (state: StackState): StackState => ({ ...state, lit: true });
+
+  it("is none until the light is on", () => {
+    expect(stackGlow(begun())).toBeNull();
+  });
+
+  it("leads the empty hook to the lit block a stop at a time, then lowers it", () => {
+    const start = lit(begun(2));
+    const next = nextNeeded(start);
+    if (!next || next.from === null) throw new Error("the first block should wait in the yard");
+    for (let stop = 0; stop < stopCount(start); stop++) {
+      const there = { ...start, hook: { ...start.hook, stop } };
+      expect(stackGlow(there), `hook at stop ${stop}`).toBe(stop < next.from ? "right" : stop > next.from ? "left" : "down");
+    }
+  });
+
+  it("leads the block on the hook to the tower that wants it, then lowers it on", () => {
+    const start = begun(2);
+    const first = nextNeeded(start);
+    if (!first || first.from === null) throw new Error("the first block should wait in the yard");
+    const holding = lit(act(goTo(start, first.from).state, "down").state);
+    expect(holding.hook.holding).toEqual(first.block);
+    const tower = padStop(holding, first.place);
+    expect(stackGlow(holding)).toBe("right");
+    expect(stackGlow(goTo(holding, tower).state)).toBe("down");
+    expect(stackGlow({ ...holding, hook: { ...holding.hook, stop: stopCount(holding) - 1 } })).toBe(tower === stopCount(holding) - 1 ? "down" : "left");
+  });
+
+  it("leads a block no tower wants yet back to the spot it came from", () => {
+    const start = begun(1);
+    // The top of the one tower: the picture wants two others under it first.
+    const top = start.plan[0][start.plan[0].length - 1];
+    const from = yardOf(start, top);
+    const holding = lit(act(goTo(start, from).state, "down").state);
+    expect(holding.hook.holding).toEqual(top);
+    expect(stackGlow(holding)).toBe("down");
+    const away = goTo(holding, padStop(holding, 0)).state;
+    expect(stackGlow(away)).toBe("left");
+  });
+
+  it("is none once the picture is built", () => {
+    const start = lit(begun());
+    expect(stackGlow({ ...start, phase: "finish" })).toBeNull();
+    expect(stackGlow({ ...start, pad: start.plan, right: start.need })).toBeNull();
+  });
+
+  it("never leads off either end of the crane's reach", () => {
+    for (const round of [1, 2, 3]) {
+      const start = lit(begun(round, 11));
+      expect(stackGlow({ ...start, hook: { ...start.hook, stop: 0 } }), `round ${round}`).not.toBe("left");
+      expect(stackGlow({ ...start, hook: { ...start.hook, stop: stopCount(start) - 1 } }), `round ${round}`).not.toBe("right");
+    }
   });
 });

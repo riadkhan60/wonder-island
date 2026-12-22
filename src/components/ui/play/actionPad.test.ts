@@ -1,18 +1,27 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { createRng, pick } from "@/game/core/rng";
+import { pressesFor, type PressKeys } from "@/game/logic/actionInput";
 import { climbAskLine, flightCallLine, jumpAskLine, parcelAskLine, raceCallLine, skittleAskLine } from "@/game/logic/actionWords";
-import { answerActivity, FLIGHT_COURSE, pickActivityHold, startActivity, tickActivity, type ActivityEvent, type ActivityGame } from "@/game/logic/activities";
+import { answerActivity, FLIGHT_COURSE, pickActivityHold, pressActivity, startActivity, tickActivity, type ActivityEvent, type ActivityGame, type ActivityPress } from "@/game/logic/activities";
+import { BRIDGING } from "@/game/logic/bridgeBuilder";
+import { nextNeeded, stopCount } from "@/game/logic/craneStack";
+import { DIGGING } from "@/game/logic/diggerDig";
 import { upcomingSite } from "@/game/logic/eagleFlight";
-import { IDLE, type KartInput } from "@/game/logic/kart";
+import { IDLE, parkedKart, type KartInput } from "@/game/logic/kart";
 import { SKITTLES } from "@/game/logic/kartSkittles";
 import { lapsFor } from "@/game/logic/lapRace";
 import { JUMP, padLabel } from "@/game/logic/longJump";
 import { PARCELS } from "@/game/logic/parcelPost";
 import { PARKING } from "@/game/logic/parkIt";
+import { PIPING, pipeGlow } from "@/game/logic/pipeTunnels";
+import { ROLLING } from "@/game/logic/rampRoll";
 import { GATES } from "@/game/logic/sumGates";
+import { TOWN_BRIDGE, TOWN_DIG } from "@/game/logic/townSite";
+import { WEIGHING } from "@/game/logic/weighbridge";
 import type { ActivitySession } from "@/game/state/gameStore";
-import { ACTION_GAMES, DRIVING_GAMES } from "@/game/world/types";
-import { activityView, answerButtons, callCard, climbStrip, freeDriveHints, holdButtons, keyHints, lambTokens, lapLine, padKind, padNow, pedalsFor, placeWord, raceCard, roundChoices, shotHeading, sumLine, talkByButtons, tally, taskCard, wayTurn } from "./actionPad";
+import { ACTION_GAMES, BUILDING_GAMES, DRIVING_GAMES, type BuildingGameId } from "@/game/world/types";
+import { activityView, answerButtons, callCard, climbStrip, freeDriveHints, holdButtons, keyHints, lambTokens, lapLine, leverButtons, padKind, padNow, pedalsFor, placeWord, plankButtons, raceCard, roundChoices, shotHeading, sumLine, talkByButtons, tally, taskCard, wayTurn } from "./actionPad";
 
 const STEP = 1 / 60;
 const FAR = { x: 0, z: -400 };
@@ -320,6 +329,8 @@ describe("everything the overlay shows at once", () => {
       answers: null,
       race: null,
       tally: null,
+      levers: null,
+      planks: null,
       choices: [],
     });
   });
@@ -774,6 +785,8 @@ describe("everything the overlay shows at once in a driving game", () => {
       answers: answerButtons(game.state),
       race: null,
       tally: tally(game),
+      levers: null,
+      planks: null,
       choices: [],
     });
   });
@@ -811,3 +824,545 @@ describe("the key card while Milo drives his kart about between the games", () =
     expect(freeDriveHints("kart-out")).toHaveLength(4);
   });
 });
+
+// ---------------------------------------------------------------------------
+// The machine games of Builder's Town
+// ---------------------------------------------------------------------------
+
+type TownGame<Id extends BuildingGameId> = Extract<ActivityGame, { id: Id }>;
+
+/** A town game a moment after it starts, once its friend has said what to do. */
+function townGame<Id extends BuildingGameId>(id: Id, round = 1, seed = 4): TownGame<Id> {
+  const game = tickActivity(startActivity(id, round, seed, 0), STEP, { ...IDLE, milo: FAR }).game;
+  if (game.id !== id) throw new Error(`not ${id}`);
+  return game as TownGame<Id>;
+}
+
+/** The same game with some of its state as given, as if it had been played to there. */
+function withState<G extends ActivityGame>(game: G, state: Partial<G["state"]>): G {
+  return { ...game, state: { ...game.state, ...state } };
+}
+
+/** Digger Dig with the digger standing at a spot, as if the child had driven it there. */
+const digAt = (game: TownGame<"digging">, spot: { x: number; z: number }, more: Partial<TownGame<"digging">["state"]> = {}) =>
+  withState(game, { kart: parkedKart({ x: spot.x, z: spot.z, yaw: 0 }, TOWN_DIG.world), ...more });
+
+/** Well away from both the sand pile and the truck. */
+const NOWHERE = { x: TOWN_DIG.pile.x + 40, z: TOWN_DIG.pile.z + 40 };
+
+/** Bridge Builder with the digger driven up the new road to the first ditch, and Hazel's planks offered. */
+function choosing(round: number, seed = 4): { game: TownGame<"bridging">; time: number } {
+  const { game, time } = drive(startActivity("bridging", round, seed, 0), GO, (g) => g.id === "bridging" && g.state.phase === "choose");
+  if (game.id !== "bridging") throw new Error("not the bridge");
+  return { game, time };
+}
+
+/** A press of a lever, and the game after it. */
+const pressed = (game: ActivityGame, press: ActivityPress) => pressActivity(game, press).game;
+
+/** The presses of the levers that glow. */
+const glowing = (game: ActivityGame) => (leverButtons(game) ?? []).filter((button) => button.glow).map((button) => button.press);
+
+/** The presses of the levers that can be pressed. */
+const readyOnes = (game: ActivityGame) => (leverButtons(game) ?? []).filter((button) => button.ready).map((button) => button.press);
+
+const LEVER_GAMES = ["stacking", "weighing", "rolling", "piping"] as const;
+
+describe("how each town game is worked on screen", () => {
+  it("gives each town game its own pad and the digger games their pedals", () => {
+    expect(padKind("digging")).toBe("dig");
+    expect(padKind("bridging")).toBe("drive");
+    expect(padKind("stacking")).toBe("crane");
+    expect(padKind("weighing")).toBe("scale");
+    expect(padKind("rolling")).toBe("ramp");
+    expect(padKind("piping")).toBe("pipes");
+    expect(pedalsFor("dig")).toEqual(["brake", "go"]);
+    expect(pedalsFor(padKind("bridging"))).toEqual(["brake", "go"]);
+    for (const kind of ["crane", "scale", "ramp", "pipes"] as const) expect(pedalsFor(kind), kind).toEqual([]);
+  });
+
+  it("names the digger's driving keys with Space to scoop, and the same driving keys on the new road", () => {
+    expect(keyHints("digging")).toEqual([...keyHints("laps"), { keys: ["Space"], what: "Scoop" }]);
+    expect(keyHints("bridging")).toEqual(keyHints("laps"));
+  });
+
+  it("names the keys that swing and lower the crane, load the scale, set the ramp and let go, and pick and turn a pipe", () => {
+    expect(keyHints("stacking")).toEqual([
+      { keys: ["←", "→"], what: "Swing" },
+      { keys: ["↓", "Space"], what: "Lower" },
+    ]);
+    expect(keyHints("weighing")).toEqual([
+      { keys: ["↑"], what: "Add a brick" },
+      { keys: ["↓"], what: "Take one off" },
+    ]);
+    expect(keyHints("rolling")).toEqual([
+      { keys: ["↑"], what: "Higher" },
+      { keys: ["↓"], what: "Lower" },
+      { keys: ["Space"], what: "Let go" },
+    ]);
+    expect(keyHints("piping")).toEqual([
+      { keys: ["←", "↑", "↓", "→"], what: "Pick a pipe" },
+      { keys: ["Space"], what: "Turn it" },
+    ]);
+  });
+
+  it("names on each machine's card just the keys its game takes a press from, so no key on the card does nothing", () => {
+    const signs: Record<keyof PressKeys, string> = { left: "←", right: "→", up: "↑", down: "↓", jump: "Space" };
+    const none: PressKeys = { left: false, right: false, up: false, down: false, jump: false };
+    for (const id of LEVER_GAMES) {
+      const onCard = keyHints(id).flatMap((hint) => hint.keys);
+      for (const key of Object.keys(signs) as (keyof PressKeys)[]) {
+        const taken = pressesFor(id, { ...none, [key]: true }, none).length > 0;
+        expect(onCard.includes(signs[key]), `${id} ${key}`).toBe(taken);
+      }
+    }
+    // In the digger the arrows drive; Space is the one key that presses a button.
+    expect(pressesFor("digging", { ...none, jump: true }, none)).toEqual(["scoop"]);
+  });
+
+  it("hands out a fresh card each time", () => {
+    for (const id of BUILDING_GAMES) {
+      const card = keyHints(id);
+      const before = JSON.stringify(card);
+      card[0].keys.push("W");
+      card.pop();
+      expect(JSON.stringify(keyHints(id)), id).toBe(before);
+    }
+  });
+});
+
+describe("the lever buttons of the town's machines", () => {
+  const named = (id: BuildingGameId) => leverButtons(townGame(id))?.map(({ press, label, icon }) => ({ press, label, icon }));
+
+  it("labels the crane's buttons Swing and Lower, the scale's Add a brick and Take one off, the ramp's Higher, Lower and Let go", () => {
+    expect(named("stacking")).toEqual([
+      { press: "left", label: "Swing left", icon: "left" },
+      { press: "right", label: "Swing right", icon: "right" },
+      { press: "down", label: "Lower", icon: "down" },
+    ]);
+    expect(named("weighing")).toEqual([
+      { press: "up", label: "Add a brick", icon: "up" },
+      { press: "down", label: "Take one off", icon: "down" },
+    ]);
+    expect(named("rolling")).toEqual([
+      { press: "up", label: "Higher", icon: "up" },
+      { press: "down", label: "Lower", icon: "down" },
+      { press: "go", label: "Let go", icon: "go" },
+    ]);
+  });
+
+  it("gives the pipe yard four arrows to pick a pipe and a button to turn it, and the digger its Scoop", () => {
+    expect(named("piping")).toEqual([
+      { press: "left", label: "Left", icon: "left" },
+      { press: "right", label: "Right", icon: "right" },
+      { press: "up", label: "Up", icon: "up" },
+      { press: "down", label: "Down", icon: "down" },
+      { press: "go", label: "Turn it", icon: "go" },
+    ]);
+    expect(named("digging")).toEqual([{ press: "scoop", label: "Scoop", icon: "scoop" }]);
+  });
+
+  it("has none on the new road, where the digger is only driven, nor in the games of the other worlds", () => {
+    const withLevers: readonly string[] = [...LEVER_GAMES, "digging"];
+    for (const id of ACTION_GAMES.filter((game) => !withLevers.includes(game))) expect(leverButtons(startActivity(id, 1, 4, 0)), id).toBeNull();
+  });
+
+  it("gives each button a name of its own, short enough to stand under it", () => {
+    for (const id of [...LEVER_GAMES, "digging"] as const) {
+      const labels = (leverButtons(townGame(id)) ?? []).map((button) => button.label);
+      expect(new Set(labels).size, id).toBe(labels.length);
+      for (const label of labels) expect(label.length, label).toBeLessThanOrEqual(12);
+    }
+  });
+
+  it("lights nothing until the rules light the way", () => {
+    for (const id of [...LEVER_GAMES, "digging"] as const) expect(glowing(townGame(id)), id).toEqual([]);
+    const digger = townGame("digging");
+    expect(glowing(digAt(digger, TOWN_DIG.pile))).toEqual([]);
+  });
+
+  it("lights the lever the rules light", () => {
+    // The scale: a brick more while Mabel's side is heavier, one off while the truck's is, and nothing once it is level.
+    const scale = townGame("weighing");
+    const { weight } = scale.state;
+    expect(glowing(withState(scale, { lit: true, bricks: 0 }))).toEqual(["up"]);
+    expect(glowing(withState(scale, { lit: true, bricks: weight + 2 }))).toEqual(["down"]);
+    expect(glowing(withState(scale, { lit: true, bricks: weight }))).toEqual([]);
+    // The ramp: higher or lower towards the cart's notch, and Let go once it is there.
+    const ramp = townGame("rolling", 2);
+    expect(glowing(withState(ramp, { lit: true, notch: 2, target: 4 }))).toEqual(["up"]);
+    expect(glowing(withState(ramp, { lit: true, notch: 5, target: 4 }))).toEqual(["down"]);
+    expect(glowing(withState(ramp, { lit: true, notch: 4, target: 4 }))).toEqual(["go"]);
+    expect(glowing(withState(ramp, { lit: true, notch: 4, target: 4, phase: "roll" }))).toEqual([]);
+  });
+
+  it("lights the crane's lever that brings the hook to the lit block, then the one that lowers it", () => {
+    const crane = withState(townGame("stacking", 2), { lit: true });
+    const next = nextNeeded(crane.state);
+    if (!next || next.from === null) throw new Error("the first block should wait in the yard");
+    let seen = 0;
+    for (let stop = 0; stop < stopCount(crane.state); stop++) {
+      const there = withState(crane, { hook: { ...crane.state.hook, stop } });
+      expect(glowing(there), `hook at stop ${stop}`).toEqual([stop < next.from ? "right" : stop > next.from ? "left" : "down"]);
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(3);
+  });
+
+  it("lights the pipe yard's arrow that brings the cursor to the lit pipe, then the button that turns it", () => {
+    const yard = withState(townGame("piping", 3), { lit: true });
+    const cell = pipeGlow(yard.state);
+    if (cell === null) throw new Error("no pipe is lit");
+    const { across, tiles } = yard.state.board;
+    const lit = new Set<ActivityPress>();
+    for (let cursor = 0; cursor < tiles.length; cursor++) {
+      const col = (cursor % across) - (cell % across);
+      const row = Math.floor(cursor / across) - Math.floor(cell / across);
+      const want: ActivityPress = col < 0 ? "right" : col > 0 ? "left" : row < 0 ? "down" : row > 0 ? "up" : "go";
+      expect(glowing(withState(yard, { cursor })), `cursor on ${cursor}`).toEqual([want]);
+      lit.add(want);
+    }
+    expect(lit.has("go")).toBe(true);
+    expect(lit.size).toBeGreaterThanOrEqual(3);
+  });
+
+  it("lights Scoop where it would work while the way is lit: at the pile with the bucket empty, at the truck with it full", () => {
+    const digger = townGame("digging");
+    expect(glowing(digAt(digger, TOWN_DIG.pile, { lit: true }))).toEqual(["scoop"]);
+    expect(glowing(digAt(digger, TOWN_DIG.truck, { lit: true, bucket: "full" }))).toEqual(["scoop"]);
+    // Led there, not there yet: the light on the ground shows the way, and the button waits.
+    expect(glowing(digAt(digger, NOWHERE, { lit: true }))).toEqual([]);
+    expect(glowing(digAt(digger, TOWN_DIG.truck, { lit: true }))).toEqual([]);
+    expect(glowing(digAt(digger, TOWN_DIG.pile, { lit: true, bucket: "full" }))).toEqual([]);
+  });
+
+  it("is ready just when its game would take the press, through a long go at each machine", () => {
+    for (const id of LEVER_GAMES) {
+      const rng = createRng(11);
+      let game: ActivityGame = townGame(id, 2);
+      let time = STEP;
+      const seen = { ready: 0, resting: 0 };
+      for (let step = 0; step < 600; step++) {
+        const buttons = leverButtons(game);
+        if (!buttons) throw new Error("no levers");
+        for (const button of buttons) {
+          const after = pressActivity(game, button.press);
+          const taken = after.game !== game || after.events.length > 0;
+          expect(button.ready, `${id} ${button.press} at step ${step}`).toBe(taken);
+          seen[taken ? "ready" : "resting"]++;
+        }
+        // A press now and then, and the game left to run between them.
+        if (rng() < 0.4) game = pressed(game, pick(rng, buttons).press);
+        time += pick(rng, [STEP, 0.1, 0.1]);
+        game = tickActivity(game, time, { ...IDLE, milo: FAR }).game;
+      }
+      expect(seen.ready, id).toBeGreaterThan(100);
+      expect(seen.resting, id).toBeGreaterThan(20);
+    }
+  });
+
+  it("rests the crane's swing at either end of its reach", () => {
+    const crane = townGame("stacking");
+    expect(readyOnes(withState(crane, { hook: { ...crane.state.hook, stop: 0 } }))).toEqual(["right", "down"]);
+    expect(readyOnes(withState(crane, { hook: { ...crane.state.hook, stop: stopCount(crane.state) - 1 } }))).toEqual(["left", "down"]);
+    expect(readyOnes(withState(crane, { hook: { ...crane.state.hook, stop: 1 } }))).toEqual(["left", "right", "down"]);
+  });
+
+  it("keeps Scoop ready wherever the digger stands, for a press away from the pile is how Digby comes to help, and rests it only while the bucket moves", () => {
+    const digger = townGame("digging");
+    for (const spot of [TOWN_DIG.pile, TOWN_DIG.truck, NOWHERE]) {
+      expect(readyOnes(digAt(digger, spot)), `${spot.x}, ${spot.z}`).toEqual(["scoop"]);
+      expect(readyOnes(digAt(digger, spot, { bucket: "full" })), `${spot.x}, ${spot.z}`).toEqual(["scoop"]);
+    }
+    const scooping = pressed(digAt(digger, TOWN_DIG.pile), "scoop");
+    if (scooping.id !== "digging") throw new Error("not the digger");
+    expect(scooping.state.bucket).toBe("scooping");
+    expect(readyOnes(scooping)).toEqual([]);
+    const full = tickActivity(scooping, STEP + DIGGING.scoopTime + 0.05, { ...IDLE, milo: FAR }).game;
+    expect(readyOnes(full)).toEqual([]);
+    const settled = drive(scooping, IDLE, (g) => g.id === "digging" && g.state.bucket === "full", STEP, 5).game;
+    expect(readyOnes(settled)).toEqual(["scoop"]);
+  });
+
+  it("rests every lever once the round is over", () => {
+    for (const id of [...LEVER_GAMES, "digging"] as const) {
+      for (const phase of ["finish", "done"] as const) {
+        expect(readyOnes({ ...townGame(id), state: { ...townGame(id).state, phase, lit: true } } as ActivityGame), `${id} ${phase}`).toEqual([]);
+        expect(glowing({ ...townGame(id), state: { ...townGame(id).state, phase, lit: true } } as ActivityGame), `${id} ${phase}`).toEqual([]);
+      }
+    }
+  });
+});
+
+describe("Hazel's planks", () => {
+  it("are not there until she has measured the ditch", () => {
+    const start = townGame("bridging");
+    expect(plankButtons(start.state)).toBeNull();
+    const measuring = drive(start, GO, (g) => g.id === "bridging" && g.state.phase === "measure", STEP).game;
+    if (measuring.id !== "bridging") throw new Error("not the bridge");
+    expect(plankButtons(measuring.state)).toBeNull();
+  });
+
+  it("offer her planks in the order they lie, each ready to lay", () => {
+    const { game } = choosing(1);
+    expect(game.state.choices).toHaveLength(BRIDGING.choices);
+    expect(plankButtons(game.state)).toEqual(game.state.choices.map((length) => ({ length, numbered: true, look: "plain", ready: true })));
+  });
+
+  it("shows the planks with numbers in the first round and only notches after", () => {
+    expect(plankButtons(choosing(1).game.state)?.map((plank) => plank.numbered)).toEqual([true, true, true]);
+    for (const round of [2, 3]) expect(plankButtons(choosing(round).game.state)?.map((plank) => plank.numbered), `round ${round}`).toEqual([false, false, false]);
+  });
+
+  it("set a plank that did not fit aside, so it is not pressed again, and light the one that fits after two", () => {
+    const { game } = choosing(1);
+    const { choices } = game.state;
+    const fits = game.state.ditches[game.state.at].width;
+    const others = choices.filter((length) => length !== fits);
+    expect(others).toHaveLength(2);
+    let g = answerActivity(game, others[0]).game;
+    if (g.id !== "bridging") throw new Error("not the bridge");
+    expect(plankButtons(g.state)).toEqual(choices.map((length) => ({ length, numbered: true, look: length === others[0] ? "tried" : "plain", ready: length !== others[0] })));
+    g = answerActivity(g, others[1]).game;
+    if (g.id !== "bridging") throw new Error("not the bridge");
+    expect(plankButtons(g.state)).toEqual(choices.map((length) => ({ length, numbered: true, look: length === fits ? "glow" : "tried", ready: length === fits })));
+  });
+
+  it("go while a plank is laid, and come back for the rest of a ditch that takes two", () => {
+    const { game, time } = choosing(3);
+    const laid = answerActivity(game, game.state.choices[0]).game;
+    if (laid.id !== "bridging") throw new Error("not the bridge");
+    expect(laid.state.phase).toBe("lay");
+    expect(plankButtons(laid.state)).toBeNull();
+    const again = drive(laid, IDLE, (g) => g.id === "bridging" && g.state.phase === "choose", time, 10).game;
+    if (again.id !== "bridging") throw new Error("not the bridge");
+    expect(plankButtons(again.state)).toHaveLength(BRIDGING.choices);
+  });
+
+  it("go once the round is over", () => {
+    const { game } = choosing(1);
+    for (const phase of ["finish", "done"] as const) expect(plankButtons({ ...game.state, phase }), phase).toBeNull();
+  });
+});
+
+describe("the task on screen in a town game", () => {
+  const TRUCK = { boxes: 3, already: 0, load: 0, leaving: null };
+
+  it("is the truck to fill, with its scoops written big, and in the last round the sum that counts on to ten", () => {
+    const digger = townGame("digging");
+    expect(taskCard(withState(digger, { truck: TRUCK }))).toEqual({ who: "digby", words: "Fill the truck!", sum: "3 scoops", way: false });
+    expect(taskCard(withState(digger, { truck: { ...TRUCK, boxes: 1 } }))?.sum).toBe("1 scoop");
+    expect(taskCard(withState(digger, { truck: { boxes: 10, already: 4, load: 4, leaving: null } }))).toEqual({ who: "digby", words: "Fill the truck!", sum: "4 + ? = 10", way: false });
+    // As the rounds deal them: a few scoops at first, and counting on to ten in the last.
+    for (const round of [1, 2]) {
+      const { boxes, already } = townGame("digging", round).state.truck;
+      expect(already).toBe(0);
+      expect(taskCard(townGame("digging", round))?.sum, `round ${round}`).toBe(`${boxes} scoop${boxes === 1 ? "" : "s"}`);
+    }
+    const last = townGame("digging", 3).state.truck;
+    expect(taskCard(townGame("digging", 3))?.sum).toBe(`${last.already} + ? = 10`);
+  });
+
+  it("keeps the truck's number as the scoops go in, for the boxes on the truck show how many are in", () => {
+    const digger = townGame("digging");
+    expect(taskCard(withState(digger, { truck: { ...TRUCK, load: 2 } }))?.sum).toBe("3 scoops");
+    expect(taskCard(withState(digger, { truck: { boxes: 10, already: 4, load: 7, leaving: null } }))?.sum).toBe("4 + ? = 10");
+  });
+
+  it("goes while a full truck drives away, and is there again for the next", () => {
+    const digger = townGame("digging");
+    expect(taskCard(withState(digger, { truck: { ...TRUCK, load: 3, leaving: 2 } }))).toBeNull();
+    expect(taskCard(withState(digger, { truck: { ...TRUCK, boxes: 2 } }))?.sum).toBe("2 scoops");
+  });
+
+  it("is to build what the picture shows, at the crane", () => {
+    for (const round of [1, 2, 3]) {
+      expect(taskCard(townGame("stacking", round)), `round ${round}`).toEqual({ who: "nell", words: "Build what is in the picture!", sum: null, way: false });
+    }
+  });
+
+  it("is how wide Hazel has measured the ditch, once she has, and after a first plank how much of it is left", () => {
+    expect(taskCard(townGame("bridging"))).toBeNull();
+    const { game } = choosing(1);
+    const ditch = game.state.ditches[game.state.at];
+    expect(taskCard(game)).toEqual({ who: "hazel", words: null, sum: `${ditch.width} steps wide`, way: false });
+    expect(taskCard(withState(game, { phase: "measure" }))).toEqual(taskCard(game));
+    const part = (laid: number[]) => withState(game, { ditches: game.state.ditches.map((each, i) => (i === game.state.at ? { ...each, width: 8, laid } : each)) });
+    expect(taskCard(part([]))?.sum).toBe("8 steps wide");
+    expect(taskCard(part([5]))?.sum).toBe("3 more steps");
+    expect(taskCard(part([7]))?.sum).toBe("1 more step");
+  });
+
+  it("goes while the digger drives to a ditch, lays a plank or crosses, when there is nothing to measure", () => {
+    const { game } = choosing(1);
+    for (const phase of ["drive", "lay", "finish", "done"] as const) expect(taskCard(withState(game, { phase })), phase).toBeNull();
+  });
+
+  it("is Mabel's load to match, written big, and what a big block weighs once the loads are big blocks", () => {
+    const scale = townGame("weighing");
+    expect(taskCard(withState(scale, { show: "bricks", count: 3, weight: 3 }))).toEqual({ who: "mabel", words: "Make it level!", sum: "3 bricks", way: false });
+    expect(taskCard(withState(scale, { show: "bricks", count: 1, weight: 1 }))?.sum).toBe("1 brick");
+    expect(taskCard(withState(scale, { show: "sack", count: 1, weight: 6 }))).toEqual({ who: "mabel", words: "Make it level!", sum: "1 sack", way: false });
+    expect(taskCard(withState(scale, { show: "blocks", count: 2, weight: 4 }))).toEqual({ who: "mabel", words: "A big block weighs 2 bricks", sum: "2 big blocks", way: false });
+    expect(taskCard(withState(scale, { show: "blocks", count: 1, weight: 2 }))?.sum).toBe("1 big block");
+    // The sack never tells its weight: finding it is the game.
+    for (const seed of [1, 2, 3]) expect(taskCard(townGame("weighing", 2, seed))?.sum, `seed ${seed}`).toBe("1 sack");
+  });
+
+  it("goes while the scale rests level, and is there again for the next load", () => {
+    const scale = townGame("weighing");
+    expect(taskCard(withState(scale, { phase: "level" }))).toBeNull();
+    expect(taskCard(scale)).not.toBeNull();
+  });
+
+  it("is to roll the barrel into the cart, with the notch the ramp is set at written big", () => {
+    const ramp = townGame("rolling", 2);
+    expect(taskCard(ramp)).toEqual({ who: "sprout", words: "Roll it into the yellow cart!", sum: "Notch 1", way: false });
+    const higher = pressed(pressed(ramp, "up"), "up");
+    expect(taskCard(higher)?.sum).toBe("Notch 3");
+    // The barrel on its way, and on its way back, is still from that notch.
+    expect(taskCard(pressed(higher, "go"))).toEqual(taskCard(higher));
+    if (higher.id !== "rolling") throw new Error("not the ramp");
+    expect(taskCard(withState(higher, { phase: "back" }))).toEqual(taskCard(higher));
+  });
+
+  it("is to join the tap to the fountain, until the water runs", () => {
+    const yard = townGame("piping");
+    expect(taskCard(yard)).toEqual({ who: "wilf", words: "Join the tap to the fountain!", sum: null, way: false });
+    expect(taskCard(withState(yard, { phase: "flow" }))).toBeNull();
+  });
+
+  it("is not there before the friend has spoken, nor once the round is over", () => {
+    for (const id of BUILDING_GAMES) {
+      expect(taskCard(startActivity(id, 1, 4, 0)), `${id} at the start`).toBeNull();
+      for (const phase of ["finish", "done"] as const) {
+        expect(taskCard({ ...townGame(id), state: { ...townGame(id).state, phase } } as ActivityGame), `${id} ${phase}`).toBeNull();
+      }
+    }
+  });
+
+  it("is short enough for one line of a small screen held sideways", () => {
+    const cards = [
+      ...([1, 2, 3] as const).flatMap((round) => BUILDING_GAMES.filter((id) => id !== "bridging").map((id) => taskCard(townGame(id, round)))),
+      ...([1, 2, 3] as const).map((round) => taskCard(choosing(round).game)),
+    ];
+    expect(cards).toHaveLength(18);
+    for (const card of cards) {
+      if (!card) throw new Error("no card");
+      expect((card.words ?? "").length, card.words ?? "").toBeLessThanOrEqual(30);
+      expect((card.sum ?? "").length, card.sum ?? "").toBeLessThanOrEqual(14);
+    }
+  });
+});
+
+describe("the count of what is done in a town game", () => {
+  it("tallies trucks, blocks, ditches, loads, targets and yards, towards the number that finishes the round", () => {
+    const need: Record<BuildingGameId, number> = {
+      digging: DIGGING.trucks,
+      stacking: 3,
+      bridging: TOWN_BRIDGE.ditches.length,
+      weighing: WEIGHING.loads,
+      rolling: ROLLING.targets,
+      piping: PIPING.rounds[0].boards,
+    };
+    for (const id of BUILDING_GAMES) {
+      const game = startActivity(id, 1, 4, 0);
+      expect(tally(game), id).toEqual({ done: 0, need: need[id] });
+      expect(tally({ ...game, state: { ...game.state, right: 2 } } as ActivityGame), id).toEqual({ done: 2, need: need[id] });
+    }
+    expect(Object.values(need)).toEqual([3, 3, 3, 3, 3, 3]);
+  });
+
+  it("counts every block of the picture at the crane, and the fewer, bigger yards of the last round of pipes", () => {
+    expect(tally(startActivity("stacking", 2, 4, 0))).toEqual({ done: 0, need: 5 });
+    expect(tally(startActivity("stacking", 3, 4, 0))).toEqual({ done: 0, need: 7 });
+    expect(tally(startActivity("piping", 3, 4, 0))).toEqual({ done: 0, need: 2 });
+  });
+});
+
+describe("the buttons under the thumbs in a town game", () => {
+  const session = (game: ActivityGame, status: ActivitySession["status"] = "playing"): ActivitySession => ({ id: game.id, round: 1, game, status, leaving: false });
+
+  it("are the wheel and pedals on the new road, give way to Hazel's planks while she offers them, and come back to drive across", () => {
+    const { game, time } = choosing(1);
+    expect(padNow(activityView(session(townGame("bridging")), true))).toBe("drive");
+    expect(padNow(activityView(session(game), true))).toBeNull();
+    const fits = game.state.ditches[game.state.at].width;
+    const across = drive(answerActivity(game, fits).game, IDLE, (g) => g.id === "bridging" && g.state.phase === "drive", time, 10).game;
+    expect(padNow(activityView(session(across), true))).toBe("drive");
+  });
+
+  it("stay through a machine's round, whatever it is doing, so no button jumps out from under a thumb", () => {
+    for (const id of [...LEVER_GAMES, "digging"] as const) {
+      const rng = createRng(5);
+      let game: ActivityGame = townGame(id, 1);
+      let time = STEP;
+      for (let step = 0; step < 200; step++) {
+        const view = activityView(session(game), true);
+        expect(padNow(view), `${id} at step ${step}`).toBe(padKind(id));
+        expect(view.levers?.map((button) => button.press), `${id} at step ${step}`).toEqual(leverButtons(townGame(id))?.map((button) => button.press));
+        if (rng() < 0.4 && view.levers) game = pressed(game, pick(rng, view.levers).press);
+        time += 0.1;
+        game = tickActivity(game, time, { ...IDLE, milo: FAR }).game;
+        if (game.state.phase === "finish" || game.state.phase === "done") break;
+      }
+    }
+  });
+});
+
+describe("everything the overlay shows at once in a town game", () => {
+  const session = (game: ActivityGame, round: number, status: ActivitySession["status"] = "playing"): ActivitySession => ({ id: game.id, round, game, status, leaving: false });
+
+  it("puts the levers in with the task and the count at a machine, and nothing that belongs to another game", () => {
+    const game = townGame("weighing");
+    expect(activityView(session(game, 1), true)).toEqual({
+      id: "weighing",
+      round: 1,
+      rounds: 3,
+      status: "playing",
+      leaving: false,
+      card: null,
+      holds: null,
+      holdRow: 0,
+      strip: null,
+      lambs: null,
+      task: taskCard(game),
+      answers: null,
+      race: null,
+      tally: tally(game),
+      levers: leverButtons(game),
+      planks: null,
+      choices: [],
+    });
+    expect(leverButtons(game)).toHaveLength(2);
+  });
+
+  it("puts Hazel's planks in while she offers them, and the digger's Scoop in Digger Dig", () => {
+    const { game } = choosing(2);
+    expect(activityView(session(game, 2), true)).toMatchObject({ task: taskCard(game), levers: null, planks: plankButtons(game.state), tally: tally(game) });
+    expect(plankButtons(game.state)).toHaveLength(3);
+    const digger = townGame("digging");
+    expect(activityView(session(digger, 1), true)).toMatchObject({ levers: [{ press: "scoop", label: "Scoop", icon: "scoop", glow: false, ready: true }], planks: null });
+  });
+
+  it("keeps every town game's view word-for-word the same between frames, so the screen is not redrawn every frame", () => {
+    for (const id of BUILDING_GAMES) {
+      const game = townGame(id);
+      const on = tickActivity(game, STEP + 0.05, { ...GO, milo: FAR }).game;
+      expect(on, id).not.toBe(game);
+      expect(JSON.stringify(activityView(session(on, 1), true)), id).toBe(JSON.stringify(activityView(session(game, 1), true)));
+    }
+  });
+
+  it("stays the same, word for word, while the digger drives about the quarry and up the new road", () => {
+    for (const id of ["digging", "bridging"] as const) {
+      let game: ActivityGame = townGame(id);
+      const first = JSON.stringify(activityView(session(game, 1), true));
+      for (let frame = 2; frame <= 60; frame++) {
+        game = tickActivity(game, frame * STEP, { ...GO, milo: FAR }).game;
+        expect(JSON.stringify(activityView(session(game, 1), true)), `${id} frame ${frame}`).toBe(first);
+      }
+    }
+  });
+});
+
