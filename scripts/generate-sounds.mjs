@@ -1952,6 +1952,357 @@ const sounds = {
     );
     return normalize(b, 0.5);
   },
+
+  // -------------------------------------------------------------------------
+  // Builder's Town
+  // -------------------------------------------------------------------------
+
+  /** Bea the beaver's hello: two flat pats of her tail, "pat-pat", and a pleased little chirrup. */
+  tailslap() {
+    const b = buffer(0.72);
+    [0, 0.16].forEach((at, i) => {
+      tone(b, {
+        at,
+        dur: 0.12,
+        freq: (t) => 170 - 60 * (t / 0.12),
+        gain: 0.5,
+        attack: 0.002,
+        decay: 0.04,
+        wave: "triangle",
+        partials: [[1, 1], [2, 0.5], [3, 0.2]],
+      });
+      noise(b, { at, dur: 0.08, gain: 0.32, attack: 0.002, decay: 0.028, lowpass: 2400, highpass: 250, seed: 701 + i });
+    });
+    tone(b, {
+      at: 0.38,
+      dur: 0.24,
+      freq: (t) => 640 + 240 * Math.sin((t / 0.24) * Math.PI * 0.8),
+      gain: 0.3,
+      attack: 0.02,
+      release: 0.08,
+      partials: [[1, 1], [2, 0.3], [3, 0.08]],
+      vibrato: { rate: 24, depth: 0.025 },
+    });
+    return normalize(b, 0.5);
+  },
+
+  /** Digby the badger's hello: two gruff, friendly huffs through his nose, "hff, hff", and a low, kind hum. */
+  huff() {
+    const b = buffer(0.85);
+    [0, 0.2].forEach((at, i) => {
+      noise(b, { at, dur: 0.14, gain: 0.4, attack: 0.02, decay: 0.06, lowpass: 1500, highpass: 350, seed: 705 + i });
+      tone(b, {
+        at,
+        dur: 0.12,
+        freq: (t) => 210 - 40 * (t / 0.12),
+        gain: 0.2,
+        attack: 0.015,
+        decay: 0.06,
+        wave: "triangle",
+        partials: [[1, 1], [2, 0.5], [3, 0.3]],
+      });
+    });
+    tone(b, {
+      at: 0.44,
+      dur: 0.34,
+      freq: (t) => 190 + 35 * Math.sin((t / 0.34) * Math.PI),
+      gain: 0.42,
+      attack: 0.04,
+      release: 0.14,
+      partials: [[1, 1], [2, 0.55], [3, 0.3], [4, 0.12]],
+      vibrato: { rate: 6, depth: 0.012 },
+    });
+    return normalize(b, 0.5);
+  },
+
+  /** Nell the pelican's hello: her big beak claps twice, hollow as a wooden box, "clop-clop", and a soft, throaty "gwah". */
+  beakclap() {
+    const b = buffer(0.8);
+    [0, 0.14].forEach((at, i) => {
+      tone(b, { at, dur: 0.12, freq: 300 - i * 30, gain: 0.5, attack: 0.001, decay: 0.03, partials: [[1, 1], [2.7, 0.35], [5.1, 0.1]] });
+      noise(b, { at, dur: 0.025, gain: 0.2, attack: 0.001, decay: 0.008, lowpass: 2800, highpass: 500, seed: 709 + i });
+    });
+    tone(b, {
+      at: 0.36,
+      dur: 0.32,
+      freq: (t) => 330 - 90 * (t / 0.32),
+      gain: 0.36,
+      attack: 0.03,
+      release: 0.14,
+      wave: "triangle",
+      partials: [[1, 1], [2, 0.6], [3, 0.4], [4, 0.2]],
+      tremolo: { rate: 26, depth: 0.35 },
+    });
+    return normalize(b, 0.5);
+  },
+
+  /** Hazel the woodpecker's hello: a quick roll of her beak on a tree trunk, "trrrrt", and a cheery two-note call. */
+  rattat() {
+    const b = buffer(0.8);
+    for (let i = 0; i < 9; i++) {
+      const at = i * 0.042;
+      tone(b, { at, dur: 0.05, freq: 560 + (i % 2) * 25, gain: 0.5 - i * 0.03, attack: 0.001, decay: 0.012, partials: MARIMBA });
+      noise(b, { at, dur: 0.012, gain: 0.14, attack: 0.001, decay: 0.004, lowpass: 3200, highpass: 800, seed: 713 + i });
+    }
+    [[0.48, 1250], [0.6, 1500]].forEach(([at, from]) =>
+      tone(b, {
+        at,
+        dur: 0.1,
+        freq: (t) => from + 260 * Math.sin((t / 0.1) * Math.PI),
+        gain: 0.26,
+        attack: 0.012,
+        release: 0.04,
+        partials: [[1, 1], [2, 0.2]],
+      }),
+    );
+    return normalize(b, 0.5);
+  },
+
+  /** Mabel the pig's hello: two round, snuffly oinks, the second a little higher, "oink-oink!". */
+  oink() {
+    const b = buffer(0.7);
+    [0, 0.26].forEach((at, i) => {
+      tone(b, {
+        at,
+        dur: 0.2,
+        freq: (t) => 250 + i * 30 + 110 * (t / 0.2) ** 2,
+        gain: 0.45,
+        attack: 0.02,
+        release: 0.06,
+        wave: "triangle",
+        partials: [[1, 1], [2, 0.7], [3, 0.5], [4, 0.3], [5, 0.15]],
+        // The snuffle in it.
+        tremolo: { rate: 34, depth: 0.45 },
+      });
+      noise(b, { at, dur: 0.16, gain: 0.1, attack: 0.02, decay: 0.07, lowpass: 1600, highpass: 400, seed: 725 + i });
+    });
+    return normalize(b, 0.5);
+  },
+
+  /** Sprout the hamster's hello: a quick nibble-nibble-nibble, then a tiny, happy squeak. */
+  nibble() {
+    const b = buffer(0.62);
+    for (let i = 0; i < 5; i++) {
+      const at = i * 0.055;
+      noise(b, { at, dur: 0.02, gain: 0.3, attack: 0.001, decay: 0.006, lowpass: 4200, highpass: 1400, seed: 729 + i });
+      tone(b, { at, dur: 0.025, freq: 1500 + (i % 2) * 180, gain: 0.14, attack: 0.001, decay: 0.008 });
+    }
+    tone(b, {
+      at: 0.36,
+      dur: 0.16,
+      freq: (t) => 1700 + 650 * Math.sin((t / 0.16) * Math.PI * 0.7),
+      gain: 0.3,
+      attack: 0.015,
+      release: 0.06,
+      partials: [[1, 1], [2, 0.18]],
+    });
+    return normalize(b, 0.45);
+  },
+
+  /** Wilf the mole's hello: three quick little sniffs at the air, each a touch higher, and a soft, sleepy "mm". */
+  sniff() {
+    const b = buffer(0.85);
+    [0, 0.13, 0.26].forEach((at, i) =>
+      noise(b, {
+        at,
+        dur: 0.09,
+        gain: 0.42 - i * 0.04,
+        attack: 0.025,
+        decay: 0.035,
+        lowpass: (t) => 1500 + i * 250 + 9000 * t,
+        highpass: 600,
+        seed: 735 + i,
+      }),
+    );
+    tone(b, {
+      at: 0.46,
+      dur: 0.3,
+      freq: (t) => 300 + 45 * Math.sin((t / 0.3) * Math.PI),
+      gain: 0.34,
+      attack: 0.05,
+      release: 0.14,
+      partials: [[1, 1], [2, 0.3], [3, 0.1]],
+      vibrato: { rate: 5.5, depth: 0.01 },
+    });
+    return normalize(b, 0.45);
+  },
+
+  /** The digger's bucket bites into the sand: a soft crunch that slides as the bucket fills. */
+  scoop() {
+    const b = buffer(0.5);
+    tone(b, { dur: 0.1, freq: (t) => 160 - 500 * t, gain: 0.14, attack: 0.003, decay: 0.03 });
+    noise(b, { dur: 0.12, gain: 0.36, attack: 0.004, decay: 0.035, lowpass: 2600, highpass: 500, seed: 741 });
+    // The sand slides up into the bucket.
+    noise(b, { at: 0.06, dur: 0.42, gain: 0.46, attack: 0.05, decay: 0.17, lowpass: (t) => 1500 + 3500 * t, highpass: 600, seed: 743 });
+    return normalize(b, 0.5);
+  },
+
+  /** A bucket of sand pours into the truck: a long, soft "shhhh" of grains, and a pat as the heap settles. */
+  sandpour() {
+    const b = buffer(0.95);
+    noise(b, { dur: 0.75, gain: 0.4, attack: 0.07, decay: 0.3, lowpass: (t) => 5200 - 3200 * t, highpass: 1300, seed: 747 });
+    noise(b, { at: 0.05, dur: 0.6, gain: 0.16, attack: 0.1, decay: 0.25, lowpass: 1400, highpass: 300, seed: 749 });
+    // A few grains patter down after the rest.
+    [0.52, 0.6, 0.66, 0.74].forEach((at, i) =>
+      noise(b, { at, dur: 0.025, gain: 0.16 - i * 0.03, attack: 0.001, decay: 0.008, lowpass: 4500, highpass: 1500, seed: 751 + i }),
+    );
+    tone(b, { at: 0.72, dur: 0.1, freq: (t) => 170 - 500 * t, gain: 0.22, attack: 0.003, decay: 0.03 });
+    return normalize(b, 0.45);
+  },
+
+  /** The crane's little motor turns: a soft, even whirr that winds up, runs and winds down. */
+  winch() {
+    const b = buffer(0.6);
+    const run = (t) => 190 + 90 * Math.min(1, t / 0.14) - 70 * Math.max(0, (t - 0.38) / 0.2);
+    tone(b, {
+      dur: 0.58,
+      freq: run,
+      gain: 0.4,
+      attack: 0.06,
+      release: 0.18,
+      wave: "triangle",
+      partials: [[1, 1], [2, 0.5], [3, 0.35], [4, 0.15]],
+      tremolo: { rate: 38, depth: 0.4 },
+    });
+    // The cog ticks round a little higher.
+    tone(b, { dur: 0.58, freq: (t) => 3.02 * run(t), gain: 0.07, attack: 0.08, release: 0.2, tremolo: { rate: 19, depth: 0.7 } });
+    noise(b, { dur: 0.55, gain: 0.07, attack: 0.08, decay: 0.3, lowpass: 1800, highpass: 500, seed: 757 });
+    return normalize(b, 0.4);
+  },
+
+  /** A wooden block is set down on the pile: one round, hollow "clonk". */
+  stack() {
+    const b = buffer(0.3);
+    tone(b, { dur: 0.2, freq: 340, gain: 0.55, attack: 0.001, decay: 0.045, partials: MARIMBA });
+    tone(b, { dur: 0.14, freq: (t) => 170 - 200 * t, gain: 0.28, attack: 0.002, decay: 0.04, wave: "triangle", partials: [[1, 1], [2, 0.4]] });
+    noise(b, { dur: 0.03, gain: 0.2, attack: 0.001, decay: 0.008, lowpass: 2600, highpass: 400, seed: 761 });
+    return normalize(b, 0.5);
+  },
+
+  /** A plank is laid across the gap: a woody "clack", and a smaller one as its other end comes down. */
+  plank() {
+    const b = buffer(0.42);
+    [[0, 430, 0.55], [0.11, 520, 0.3]].forEach(([at, freq, gain], i) => {
+      tone(b, { at, dur: 0.14, freq, gain, attack: 0.001, decay: 0.03, partials: [[1, 1], [2.8, 0.3], [5.4, 0.08]] });
+      noise(b, { at, dur: 0.03, gain: gain * 0.45, attack: 0.001, decay: 0.009, lowpass: 3600, highpass: 700, seed: 765 + i });
+    });
+    tone(b, { at: 0.11, dur: 0.16, freq: (t) => 150 - 250 * t, gain: 0.22, attack: 0.003, decay: 0.05, wave: "triangle" });
+    return normalize(b, 0.5);
+  },
+
+  /** The beam of the scales swings over: a slow, woody creak, "eee-urr", like a see-saw. */
+  creak() {
+    const b = buffer(0.62);
+    tone(b, {
+      dur: 0.56,
+      freq: (t) => 430 + 150 * Math.sin((t / 0.56) * Math.PI) - 90 * (t / 0.56),
+      gain: 0.3,
+      attack: 0.06,
+      release: 0.2,
+      wave: "triangle",
+      partials: [[1, 1], [2, 0.5], [3, 0.3], [4.1, 0.12]],
+      // The wood catches and lets go as it turns.
+      tremolo: { rate: 23, depth: 0.6 },
+      vibrato: { rate: 23, depth: 0.015 },
+    });
+    noise(b, { dur: 0.5, gain: 0.05, attack: 0.08, decay: 0.3, lowpass: 2200, highpass: 600, seed: 771 });
+    tone(b, { at: 0.5, dur: 0.1, freq: (t) => 190 - 300 * t, gain: 0.2, attack: 0.003, decay: 0.035, wave: "triangle" });
+    return normalize(b, 0.4);
+  },
+
+  /** A barrel rolls down the ramp: its staves knock round and round, quicker and quicker, over a low rumble. */
+  rumble() {
+    const b = buffer(1.15);
+    let at = 0;
+    for (let i = 0; i < 11; i++) {
+      tone(b, { at, dur: 0.09, freq: 210 + (i % 3) * 18, gain: 0.3 + i * 0.012, attack: 0.002, decay: 0.028, partials: [[1, 1], [2.6, 0.3], [4.3, 0.1]] });
+      noise(b, { at, dur: 0.05, gain: 0.12, attack: 0.002, decay: 0.018, lowpass: 1400, highpass: 250, seed: 775 + i });
+      at += 0.13 - i * 0.006;
+    }
+    tone(b, {
+      dur: 1.05,
+      freq: (t) => 95 + 30 * (t / 1.05),
+      gain: 0.3,
+      attack: 0.12,
+      release: 0.25,
+      wave: "triangle",
+      partials: [[1, 1], [2, 0.6], [3, 0.4]],
+      tremolo: { rate: 11, depth: 0.5 },
+    });
+    noise(b, { dur: 1.05, gain: 0.1, attack: 0.15, decay: 0.6, lowpass: 700, highpass: 120, seed: 789 });
+    return normalize(b, 0.45);
+  },
+
+  /** Water runs along the pipes: a bubbling gurgle that climbs as the pipes fill. */
+  gurgle() {
+    const b = buffer(0.85);
+    noise(b, { dur: 0.8, gain: 0.14, attack: 0.1, decay: 0.45, lowpass: 2000, highpass: 400, seed: 791 });
+    for (let i = 0; i < 8; i++) {
+      tone(b, {
+        at: i * 0.085 + (i % 2) * 0.012,
+        dur: 0.09,
+        freq: (t) => 260 + i * 38 + (i % 3) * 30 + 1300 * t,
+        gain: 0.3,
+        attack: 0.006,
+        decay: 0.035,
+        partials: [[1, 1], [2, 0.25]],
+      });
+    }
+    return normalize(b, 0.45);
+  },
+
+  /** A piece of pipe turns a quarter of the way round: a soft "k-tick", and a tiny ring from the pipe. */
+  twist() {
+    const b = buffer(0.24);
+    [0, 0.055].forEach((at, i) => {
+      noise(b, { at, dur: 0.02, gain: 0.3 + i * 0.1, attack: 0.001, decay: 0.006, lowpass: 3800, highpass: 1100, seed: 795 + i });
+      tone(b, { at, dur: 0.03, freq: 700 + i * 240, gain: 0.2, attack: 0.001, decay: 0.01, partials: MARIMBA });
+    });
+    tone(b, { at: 0.055, dur: 0.18, freq: 1180, gain: 0.24, attack: 0.002, decay: 0.06, partials: [[1, 1], [2.76, 0.3]] });
+    return normalize(b, 0.5);
+  },
+
+  /** The fountain springs up: a rush of water rising, drops pattering back down, and a sparkle on top. */
+  fountain() {
+    const b = buffer(1.5);
+    noise(b, { dur: 0.7, gain: 0.34, attack: 0.16, decay: 0.3, lowpass: (t) => 900 + 6000 * t, highpass: 500, seed: 801 });
+    tone(b, { dur: 0.32, freq: (t) => 300 + 1500 * t, gain: 0.14, attack: 0.05, release: 0.1, partials: [[1, 1], [2, 0.2]] });
+    // The drops come down again.
+    [0.42, 0.5, 0.57, 0.66, 0.73, 0.82].forEach((at, i) =>
+      tone(b, { at, dur: 0.07, freq: (t) => 900 + ((i * 5) % 4) * 170 + 2400 * t, gain: 0.16 - i * 0.012, attack: 0.004, decay: 0.028 }),
+    );
+    [N.G5, N.C6, N.E6, N.G6].forEach((f, i) => bell(b, 0.6 + i * 0.09, f, 0.2, 0.26));
+    echo(b, 0.12, 0.16);
+    return normalize(b, 0.55);
+  },
+
+  /** The counting box on the truck clicks over by one: a small, round "tock". */
+  tock() {
+    const b = buffer(0.18);
+    tone(b, { dur: 0.14, freq: 560, gain: 0.5, attack: 0.001, decay: 0.04, partials: MARIMBA });
+    noise(b, { dur: 0.015, gain: 0.16, attack: 0.001, decay: 0.005, lowpass: 3000, highpass: 700, seed: 811 });
+    return normalize(b, 0.5);
+  },
+
+  /** Swish, swish goes the paintbrush, up and down the door, then a happy little run of bells. */
+  brush() {
+    const b = buffer(1.45);
+    [[0, 1], [0.2, -1], [0.4, 1]].forEach(([at, way], i) =>
+      noise(b, {
+        at,
+        dur: 0.17,
+        gain: 0.42,
+        attack: 0.03,
+        decay: 0.07,
+        lowpass: (t) => (way > 0 ? 1700 + 12000 * t : 3600 - 11000 * t),
+        highpass: 700,
+        seed: 815 + i,
+      }),
+    );
+    [N.D6, N.G6, N.B6].forEach((f, i) => bell(b, 0.62 + i * 0.09, f, 0.22, 0.26));
+    echo(b, 0.12, 0.18);
+    return normalize(b, 0.55);
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -3213,6 +3564,122 @@ function canyonMusic() {
 }
 
 // ---------------------------------------------------------------------------
+// Music for Builder's Town: a busy, cheerful work tune on a toy xylophone,
+// "tap-tap TOK" like a hammer, over a plucked oom-pah bass and soft marimba
+// chords, with two woodblocks going tick-tock like builders at work
+// ---------------------------------------------------------------------------
+
+const TOWN_BPM = 128;
+const TOWN_BEAT = 60 / TOWN_BPM;
+const TOWN_BARS = 16;
+export const TOWN_LOOP_SECONDS = TOWN_BARS * 4 * TOWN_BEAT;
+
+/** A toy xylophone: brighter and shorter than the marimba, but still round. */
+const XYLOPHONE = [[1, 1], [3, 0.2], [6.1, 0.04]];
+
+function townMusic() {
+  const loop = buffer(TOWN_LOOP_SECONDS);
+  // F major, with a B natural once on the way to the half-way cadence.
+  const [F4, G4, A4, Bb4, B4, C5, D5, E5, F5, G5, A5] = [-4, -2, 0, 1, 2, 3, 5, 7, 8, 10, 12].map(note);
+  // [beats, note] per bar: the hammer's "tap-tap TOK" climbs a little higher each time, like a wall going up;
+  // the second half comes down again like the crane's hook, and the hammer has the last word.
+  const melody = [
+    [[0.5, F4], [0.5, F4], [1, A4], [0.5, F4], [0.5, F4], [1, C5]],
+    [[0.5, A4], [0.5, A4], [1, C5], [2, F5]],
+    [[0.5, Bb4], [0.5, Bb4], [1, D5], [0.5, Bb4], [0.5, Bb4], [1, F5]],
+    [[1, D5], [0.5, C5], [0.5, A4], [2, C5]],
+    [[0.5, F4], [0.5, F4], [1, A4], [0.5, F4], [0.5, F4], [1, C5]],
+    [[0.5, A4], [0.5, A4], [1, D5], [2, F5]],
+    [[1, G5], [1, F5], [1, D5], [1, B4]],
+    [[0.5, C5], [0.5, D5], [1, E5], [2, G5]],
+    [[1, A5], [0.5, G5], [0.5, F5], [1, C5], [1, F5]],
+    [[1, A5], [0.5, G5], [0.5, F5], [2, C5]],
+    [[1, D5], [0.5, F5], [0.5, D5], [1, Bb4], [1, D5]],
+    [[1, C5], [0.5, A4], [0.5, C5], [2, F5]],
+    [[0.5, D5], [0.5, D5], [1, F5], [0.5, D5], [0.5, D5], [1, Bb4]],
+    [[0.5, C5], [0.5, C5], [1, F5], [0.5, C5], [0.5, C5], [1, A4]],
+    [[0.5, G4], [0.5, A4], [0.5, Bb4], [0.5, C5], [1, E5], [1, G5]],
+    [[1, F5], [0.5, C5], [0.5, A4], [2, F4]],
+  ];
+  // Each chord's "oom" (its root, then its fifth) and its "pah" (three notes in the middle).
+  const F = { oom: [note(-28), note(-21)], pah: [note(-12), note(-9), F4] };
+  const Bb = { oom: [note(-23), note(-28)], pah: [note(-11), note(-7), F4] };
+  const Dm = { oom: [note(-19), note(-24)], pah: [note(-12), note(-7), F4] };
+  const G7 = { oom: [note(-26), note(-19)], pah: [note(-10), note(-7), F4] };
+  const C = { oom: [note(-21), note(-26)], pah: [note(-14), note(-9), note(-5)] };
+  const chords = [F, F, Bb, F, F, Dm, G7, C, F, F, Bb, F, Bb, F, C, F];
+
+  let seed = 900;
+  for (let bar = 0; bar < TOWN_BARS; bar++) {
+    const barStart = bar * 4 * TOWN_BEAT;
+    const chord = chords[bar];
+
+    let beat = 0;
+    for (const [length, freq] of melody[bar]) {
+      const at = barStart + beat * TOWN_BEAT;
+      tone(loop, {
+        at,
+        dur: 0.6,
+        freq,
+        gain: length >= 2 ? 0.26 : 0.22,
+        decay: length >= 2 ? 0.2 : 0.11,
+        attack: 0.002,
+        partials: XYLOPHONE,
+        wrap: true,
+      });
+      // The second half is doubled an octave up on a toy glockenspiel, very softly.
+      if (bar >= 8 && length >= 1) bell(loop, at, freq * 2, 0.035, 0.16, true);
+      beat += length;
+    }
+
+    for (let half = 0; half < 2; half++) {
+      const at = barStart + half * 2 * TOWN_BEAT;
+      // Oom: a round, low plucked note, like a toy tuba.
+      pluck(loop, { at, dur: TOWN_BEAT * 0.95, freq: chord.oom[half], gain: 0.5, damp: 0.997, bright: 0.25, seed: seed++, wrap: true });
+      // Pah: a soft marimba chord on the beat after it.
+      for (const freq of chord.pah) {
+        tone(loop, { at: at + TOWN_BEAT, dur: 0.22, freq, gain: 0.05, attack: 0.002, decay: 0.06, partials: MARIMBA, wrap: true });
+      }
+    }
+
+    // The builders' hammers: a high woodblock and a low one, "tick ... tock", between the beats.
+    for (const [at, freq, gain] of [[0.5, 1040, 0.04], [1.5, 780, 0.05], [2.5, 1040, 0.04], [3.5, 780, 0.05]]) {
+      tone(loop, {
+        at: barStart + at * TOWN_BEAT,
+        dur: 0.08,
+        freq,
+        gain,
+        attack: 0.001,
+        decay: 0.02,
+        partials: [[1, 1], [2.7, 0.3]],
+        wrap: true,
+      });
+    }
+    // Sandpaper on every beat, very softly, and a little louder on the "pah".
+    for (let i = 0; i < 4; i++) {
+      noise(loop, {
+        at: barStart + i * TOWN_BEAT,
+        dur: 0.06,
+        gain: i % 2 === 1 ? 0.03 : 0.012,
+        attack: 0.004,
+        decay: 0.02,
+        lowpass: 7000,
+        highpass: 3000,
+        seed: seed++,
+      });
+    }
+    // A job done: a little bell at the end of each half.
+    if (bar === 7 || bar === 15) bell(loop, barStart + 3 * TOWN_BEAT, bar === 7 ? N.G6 : N.C7, 0.05, 0.3, true);
+  }
+  echo(loop, TOWN_BEAT * 0.75, 0.1, true);
+  // A xylophone is all edge: its loudest moments are rounded off, so the tune sits as loud as the other worlds' tunes.
+  normalize(loop, 1);
+  for (let i = 0; i < loop.length; i++) loop[i] = Math.tanh(1.3 * loop[i]);
+  normalize(loop, 0.5);
+  return padLoop(loop);
+}
+
+// ---------------------------------------------------------------------------
 // The kart's engine: a soft, low putter on a seamless loop, which the game
 // plays faster and louder as the kart speeds up
 // ---------------------------------------------------------------------------
@@ -3314,6 +3781,7 @@ function main() {
       { name: "music-reef", samples: reefMusic(), quality: "6" },
       { name: "music-peaks", samples: peaksMusic(), quality: "6" },
       { name: "music-canyon", samples: canyonMusic(), quality: "6" },
+      { name: "music-town", samples: townMusic(), quality: "6" },
       { name: "engine", samples: engine(), quality: "5" },
     ];
     for (const job of jobs) {
@@ -3333,9 +3801,9 @@ function main() {
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
-  console.log(`\n${Object.keys(sounds).length + 12} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
+  console.log(`\n${Object.keys(sounds).length + 13} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
   console.log(
-    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon)`,
+    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon), ${TOWN_LOOP_SECONDS} s (music-town)`,
   );
   console.log(`the engine loops after ${ENGINE_PAD_SECONDS} s of lead-in: ${ENGINE_LOOP_SECONDS} s`);
 }

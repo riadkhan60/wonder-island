@@ -121,7 +121,26 @@ export type SfxId =
   | "beep"
   | "dingdong"
   | "park"
-  | "skittle";
+  | "skittle"
+  | "tailslap"
+  | "huff"
+  | "beakclap"
+  | "rattat"
+  | "oink"
+  | "nibble"
+  | "sniff"
+  | "scoop"
+  | "sandpour"
+  | "winch"
+  | "stack"
+  | "plank"
+  | "creak"
+  | "rumble"
+  | "gurgle"
+  | "twist"
+  | "fountain"
+  | "tock"
+  | "brush";
 
 /** Mix level of each effect, relative to the sound volume setting. */
 const SFX_LEVELS: Record<SfxId, number> = {
@@ -230,6 +249,27 @@ const SFX_LEVELS: Record<SfxId, number> = {
   dingdong: 0.75,
   park: 0.7,
   skittle: 0.55,
+  // Builder's Town. Its friends' hellos sit with the other friends'; the machines' sounds come with every press
+  // of a lever, so they are softer; nothing here is louder than the canyon's loudest.
+  tailslap: 0.7,
+  huff: 0.75,
+  beakclap: 0.7,
+  rattat: 0.65,
+  oink: 0.7,
+  nibble: 0.65,
+  sniff: 0.75,
+  scoop: 0.65,
+  sandpour: 0.6,
+  winch: 0.5,
+  stack: 0.6,
+  plank: 0.6,
+  creak: 0.55,
+  rumble: 0.6,
+  gurgle: 0.65,
+  twist: 0.6,
+  fountain: 0.75,
+  tock: 0.6,
+  brush: 0.75,
 };
 
 /** Every effect, each of which plays once when something happens. */
@@ -247,7 +287,8 @@ export type MusicId =
   | "music-moon"
   | "music-reef"
   | "music-peaks"
-  | "music-canyon";
+  | "music-canyon"
+  | "music-town";
 
 /**
  * Each music file has one second of lead-in, then a seamless loop:
@@ -265,6 +306,7 @@ const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
   "music-reef": [1000, 24000, true],
   "music-peaks": [1000, 24000, true],
   "music-canyon": [1000, 25600, true],
+  "music-town": [1000, 30000, true],
 };
 
 /**

@@ -1,7 +1,7 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { AudioManager, SFX_IDS, SOUND_NAMES, type AudioBrowser, type Player } from "./audio";
+import { AudioManager, SFX_IDS, SOUND_NAMES, type AudioBrowser, type Player, type SfxId } from "./audio";
 import { soundUrl } from "./soundFiles";
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -71,10 +71,57 @@ function fakeBrowser({ engine = true }: { engine?: boolean } = {}) {
 
 const everySoundInside = Object.fromEntries(SOUND_NAMES.map((name) => [name, dataOf(name)]));
 
+/**
+ * How long an MP3 file plays, in milliseconds. Its first frame says how many samples a second the sound has and
+ * carries a count of the frames that follow, each of 1,152 samples; a tag called "ID3" may stand before that
+ * frame, with its own length written as four numbers of seven bits.
+ */
+function playingTime(file: string): number {
+  const bytes = readFileSync(file);
+  const start =
+    bytes.toString("latin1", 0, 3) === "ID3"
+      ? 10 + ((bytes.readUInt8(6) << 21) | (bytes.readUInt8(7) << 14) | (bytes.readUInt8(8) << 7) | bytes.readUInt8(9))
+      : 0;
+  const header = bytes.readUInt32BE(start);
+  // Bits 19 and 20 of the frame's first four bytes are both set for MPEG 1 sound, which is what every file here is.
+  if (((header >> 19) & 3) !== 3) throw new Error(`${file} is not MPEG 1 sound`);
+  const rate = [44100, 48000, 32000][(header >> 10) & 3];
+  const head = bytes.toString("latin1", start, start + 256);
+  const count = Math.max(head.indexOf("Xing"), head.indexOf("Info"));
+  if (rate === undefined || count < 0) throw new Error(`${file} does not say how long it is`);
+  return (bytes.readUInt32BE(start + count + 8) * 1152 * 1000) / rate;
+}
+
 describe("the sounds of the game", () => {
   it("have a file each", () => {
     for (const name of SOUND_NAMES) {
       expect(existsSync(join(process.cwd(), "public", soundUrl(name))), name).toBe(true);
+    }
+  });
+
+  it("keep each tune's loop, and the engine's, in the middle of its file: as much after it as before it", () => {
+    // Where each looping sound is told to loop, as the players hear it.
+    const loops = new Map<string, [number, number, boolean]>();
+    const browser: AudioBrowser = {
+      read: () => Promise.resolve(null),
+      createPlayer(data, options) {
+        const loop = options?.sprite?.loop;
+        if (loop) loops.set(data.slice("data:".length), loop);
+        return fakePlayer([], data);
+      },
+      mute: () => undefined,
+    };
+    const audio = new AudioManager(browser);
+    audio.embed(everySoundInside);
+    audio.prepare();
+    audio.load();
+    const looping = SOUND_NAMES.filter((name) => name.startsWith("music") || name === "engine");
+    expect([...loops.keys()].sort()).toEqual([...looping].sort());
+    for (const [name, [leadIn, length]] of loops) {
+      const after = playingTime(join(process.cwd(), "public", soundUrl(name))) - leadIn - length;
+      // The file runs on after the loop for as long as its lead-in, and an MP3 adds a few hundredths of a second.
+      expect(after, name).toBeGreaterThanOrEqual(leadIn);
+      expect(after, name).toBeLessThan(leadIn + 100);
     }
   });
 });
@@ -221,6 +268,36 @@ describe("playing", () => {
     expect(log).toEqual(["star play", "star volume 0.72 #1"]);
   });
 
+  it("plays none of Builder's Town's sounds louder than the canyon's loudest", async () => {
+    const { audio, log } = await ready();
+    const town: SfxId[] = [
+      "tailslap",
+      "huff",
+      "beakclap",
+      "rattat",
+      "oink",
+      "nibble",
+      "sniff",
+      "scoop",
+      "sandpour",
+      "winch",
+      "stack",
+      "plank",
+      "creak",
+      "rumble",
+      "gurgle",
+      "twist",
+      "fountain",
+      "tock",
+      "brush",
+    ];
+    for (const name of town) audio.play(name);
+    const volumes = log.filter((line) => line.includes(" volume ")).map((line) => Number(line.split(" ")[2]));
+    expect(volumes).toHaveLength(town.length);
+    // The canyon's loudest effect sits at 0.75 in the mix, and the sound volume is 0.8.
+    expect(Math.max(...volumes)).toBeLessThanOrEqual(0.6);
+  });
+
   it("plays an effect softer and at another speed when asked", async () => {
     const { audio, log } = await ready();
     audio.play("step", { volume: 0.75, rate: 1.1 });
@@ -277,6 +354,18 @@ describe("playing", () => {
     expect(log).toEqual(["music volume 0.55"]);
     audio.applySettings({ music: 1, sound: 0.8, musicOn: false, soundOn: true });
     expect(log).toEqual(["music volume 0.55", "music stop"]);
+  });
+
+  it("plays Builder's Town's tune on its loop", async () => {
+    const { audio, log } = await ready();
+    audio.setMusic("music-town");
+    audio.startMusic();
+    expect(log).toEqual([
+      "music-town stop",
+      "music-town volume 0",
+      "music-town play loop",
+      "music-town fade 0 to 0.275 in 1500",
+    ]);
   });
 
   it("plays the tune of the world Milo is in", async () => {
