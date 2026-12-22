@@ -6,8 +6,8 @@
  * an arrow for each set of points in turn (Left, Up for straight on, and
  * Right), takes the last one back with Down, and when the arrows are laid
  * sends the train with Go. It does just what the arrows say: that is what a
- * plan is. At another halt than the parcel's it comes back, and the child
- * plans again.
+ * plan is. At another halt than the parcel's it comes back, and the plan is
+ * there to be changed.
  *
  * In the first round the first arrow is laid already; in the second the
  * child lays them all; and in the last one of the lines is closed, and the
@@ -49,8 +49,8 @@ export type RouteEvent =
   | { type: "ask"; halt: number; shut: boolean; first: boolean }
   | { type: "lay"; lever: Lever; left: number }
   | { type: "undo" }
-  /** There is no line that way; the line that way is closed; the plan is whole already; it is not whole yet; or there is no arrow to take back. */
-  | { type: "nudge"; why: "no-way" | "shut" | "whole" | "short" | "empty" }
+  /** There is no line that way; the line that way is closed; the plan is whole already; it is whole, and was tried and went astray; it is not whole yet; or there is no arrow to take back. */
+  | { type: "nudge"; why: "no-way" | "shut" | "whole" | "change" | "short" | "empty" }
   | { type: "send" }
   | { type: "right"; halt: number; right: number; need: number }
   /** The train came to another halt than the parcel's. */
@@ -66,15 +66,19 @@ const lines = (shut: string | null) => ({ graph: RAILS, shut: shut ? [shut] : []
 const waysFrom = (edge: string, shut: string | null): PointsWay[] => pointsAhead(standingEngine({ edge, along: 0 }), lines(shut));
 
 /** The stretches a plan takes the train over, the way up from the loop first. */
-export function routeOf(arrows: readonly Lever[], shut: string | null = null): string[] {
+export function routeOf(arrows: readonly Lever[], shut: string | null = null): readonly string[] {
+  // The pictures ask for the same plan many times a frame, so the last one worked out is kept.
+  if (kept && kept.arrows === arrows && kept.shut === shut) return kept.route;
   const route: string[] = [ROUTE_START];
   for (const arrow of arrows) {
     const way = waysFrom(route[route.length - 1], shut).find((one) => one.lever === arrow);
     if (!way) break;
     route.push(way.edge);
   }
+  kept = { arrows, shut, route };
   return route;
 }
+let kept: { arrows: readonly Lever[]; shut: string | null; route: readonly string[] } | null = null;
 
 /** The points a plan has come to, as a node, and the ways on from there: none once it has come to a halt. */
 export function planEnd(state: Pick<RouteState, "arrows" | "shut">): { node: string; ways: PointsWay[] } {
@@ -174,8 +178,8 @@ function step(state: RouteState, dt: number, events: RouteEvent[]): RouteState {
       return { ...state, ...next, phase: "plan", run: 0, since: state.played, slips: 0, asked: [...state.asked, next.halt] };
     }
     case "lost":
-      // Back at the loop, with the arrows cleared for a new plan.
-      return lasted(state, ROUTE.stand) ? step({ ...state, phase: "plan", run: 0, arrows: state.arrows.slice(0, state.given), since: state.played }, dt, events) : state;
+      // Back at the loop, with the plan still laid, to be changed.
+      return lasted(state, ROUTE.stand) ? step({ ...state, phase: "plan", run: 0, since: state.played }, dt, events) : state;
     case "finish":
       if (!lasted(state, ROUND.cheer)) return state;
       events.push({ type: "done", passed: true });
@@ -230,7 +234,7 @@ export function pressRoute(state: RouteState, press: RoutePress): { state: Route
     if (s.arrows.length <= s.given) return nudge("empty");
     return { state: { ...s, arrows: s.arrows.slice(0, -1) }, events: [{ type: "undo" }] };
   }
-  if (ways.length === 0) return nudge("whole");
+  if (ways.length === 0) return nudge(s.slips > 0 ? "change" : "whole");
   const lever = ARROWS[press];
   if (!ways.some((way) => way.lever === lever)) {
     const open = waysFrom(routeOf(s.arrows, s.shut)[s.arrows.length], null).some((way) => way.lever === lever);

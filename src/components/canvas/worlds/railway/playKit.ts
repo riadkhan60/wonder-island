@@ -135,11 +135,13 @@ const CROWD = { west: PLATFORM.west + 1.4, east: PLATFORM.east - 1.6, north: 33.
  * and five deep, just as they will sit in a coach, with a gap after every ten.
  * One group waits at the clock's end, the other at the crossing's.
  */
-export function crowdPlace(i: number, count: number, end: "clock" | "crossing"): { x: number; z: number } {
+export function crowdPlace(i: number, count: number, end: "clock" | "crossing", out = { x: 0, z: 0 }): { x: number; z: number } {
   const blocks = Math.ceil(count / 10);
   const start = end === "clock" ? CROWD.west : CROWD.east - (blocks - 1) * CROWD.block - CROWD.across;
   const at = i % 10;
-  return { x: start + Math.floor(i / 10) * CROWD.block + (at % 2) * CROWD.across, z: CROWD.north + Math.floor(at / 2) * CROWD.down };
+  out.x = start + Math.floor(i / 10) * CROWD.block + (at % 2) * CROWD.across;
+  out.z = CROWD.north + Math.floor(at / 2) * CROWD.down;
+  return out;
 }
 
 // ---------------------------------------------------------------------------

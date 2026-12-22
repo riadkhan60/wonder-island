@@ -7,10 +7,10 @@
  */
 import type { WorldId } from "@/game/world/types";
 import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
-import { hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
+import { hopIn, hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
 import type { KartWorld } from "./kart";
 import { DIGGER_HOME, TOWN_ROADS } from "./townSite";
-import { hopDown, tickEngine, waitingEngine, type EngineLine } from "./railDrive";
+import { climbIn, hopDown, tickEngine, waitingEngine, type EngineLine } from "./railDrive";
 import type { EngineInput } from "./railEngine";
 import { ENGINE_LINE, RAILWAY_GROUND } from "./railwaySite";
 
@@ -75,6 +75,11 @@ export function leftStanding(drive: DriveState, vehicle: Vehicle, now: number): 
 /** Moves a vehicle on to `now`; `input` is null while the child's hands are busy with something else. */
 export function tickVehicle(drive: DriveState, now: number, input: EngineInput | null, vehicle: Vehicle): { state: DriveState; events: DriveEvent[] } {
   return vehicle.line ? tickEngine(drive, now, input, vehicle.line) : tickDrive(drive, now, input, vehicle.roads, vehicle.gear);
+}
+
+/** Milo gets into a vehicle that is waiting for him. */
+export function boardVehicle(drive: DriveState, vehicle: Vehicle, now: number): { state: DriveState; events: DriveEvent[] } {
+  return vehicle.line ? climbIn(drive, vehicle.line, now) : hopIn(drive, now);
 }
 
 /** The child asks to get out of a vehicle. */

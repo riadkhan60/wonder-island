@@ -7,7 +7,9 @@ import { WHISTLE_BOARDS, raceGlow } from "@/game/logic/loopRace";
 import { lineMarks, stopGlow } from "@/game/logic/numberStop";
 import { truckOut, YARD, yardGlow } from "@/game/logic/tenYard";
 import { haltNumber } from "@/game/logic/routePlan";
+import { pointsShown } from "@/game/logic/railwaySite";
 import { gameEvents } from "@/game/state/events";
+import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { CLOCK_TOWER, NUMBER_LINE } from "@/game/world/railway/sites";
 import { BASE_HEIGHT } from "@/game/world/railway/terrain";
@@ -87,6 +89,10 @@ function eachTrain(visit: (train: PlatformTrain, past: number, leaving: boolean,
   if (going) visit(going, trainPast(going, true).past, true, stop);
 }
 
+const standing = { x: 0, z: 0 };
+const SEATS = Array.from({ length: COACH.seats }, (_, i) => coachSeat(i));
+const TRUCK_SEAT = [0, SMALL_TRUCK.seatY, 0] as const;
+
 /** Maggie's coaches and little trucks behind their engines, the friends waiting on the platform in tens and ones, and the same friends in their seats as the train pulls out. */
 function PlatformTrains() {
   const kit = useKit(() => ({ coach: buildCoach(), truck: buildSmallTruck(), friend: buildPassenger() }));
@@ -104,7 +110,7 @@ function PlatformTrains() {
     if (tens?.phase === "build") {
       for (const [count, end] of [[tens.waiting, "clock"], [tens.aboard, "crossing"]] as const) {
         for (let i = 0; i < count; i++) {
-          const { x, z } = crowdPlace(i, count, end);
+          const { x, z } = crowdPlace(i, count, end, standing);
           // Each gives a little hop now and then, not all together.
           const hop = Math.max(0, Math.sin(runtime.time * 2.2 + i * 1.7)) ** 8 * 0.12;
           put(x, BASE_HEIGHT + hop, z, 0.1 * Math.sin(i * 2.1), 1.35, 0, PASSENGERS[who++ % PASSENGERS.length]);
@@ -119,7 +125,7 @@ function PlatformTrains() {
         const sin = Math.sin(at.yaw);
         const cos = Math.cos(at.yaw);
         for (let i = 0; i < (one.kind === "coach" ? COACH.seats : 1); i++) {
-          const [x, y, z] = one.kind === "coach" ? coachSeat(i) : [0, SMALL_TRUCK.seatY, 0];
+          const [x, y, z] = one.kind === "coach" ? SEATS[i] : TRUCK_SEAT;
           put(at.x + x * cos + z * sin, RAIL_TOP + y, at.z - x * sin + z * cos, at.yaw, 1, 0, PASSENGERS[who++ % PASSENGERS.length]);
         }
       }
@@ -383,6 +389,10 @@ function RoutePieces() {
         fill={(put) => {
           const state = gameOn("routing");
           if (state) for (const at of arrowPlaces(state)) put(at.x, RAIL_TOP + 0.12, at.z, at.yaw, 2.2);
+          // Driving about between the games, the way the points ahead are set.
+          const { drive, activity } = useGameStore.getState();
+          const points = !activity && drive?.engine && drive.mode === "driving" ? pointsShown(drive.engine) : null;
+          if (points) put(points.x, RAIL_TOP + 0.12, points.z, points.yaw, 1.8);
         }}
       />
       <Moving

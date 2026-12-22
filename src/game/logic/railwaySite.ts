@@ -8,9 +8,10 @@ import { solids } from "@/game/world/clearance";
 import { WORLD } from "@/game/world/railway/config";
 import { BALLOON, BELLS, FERN_BED, HOME, MAILBAGS, MUSIC_BOX, NPCS, SIGNPOST, STEPS, supportHeight } from "@/game/world/railway/layout";
 import { BRANCH_AT, INNER_LOOP, RAILS, SHED_AT } from "@/game/world/railway/tracks";
+import { poseAt } from "@/game/world/track";
 import type { KartWorld, Round } from "./kart";
 import type { EngineLine } from "./railDrive";
-import type { Engine, Rails } from "./railEngine";
+import { chosenWay, pointsAhead, type Engine, type Lever, type Rails } from "./railEngine";
 
 /** How far the small things standing about reach. */
 const FRIEND_REACH = 0.8;
@@ -75,4 +76,36 @@ export function loopAlong(engine: Pick<Engine, "edge" | "along">): number | null
 export const ENGINE_HOME = { ...onLoop(-9), way: 1 as const };
 
 /** All that driving the engine needs to know of the railway. */
-export const ENGINE_LINE: EngineLine = { rails: RAILWAY_LINES, ground: RAILWAY_GROUND, home: ENGINE_HOME };
+export const ENGINE_LINE: EngineLine = { rails: RAILWAY_LINES, ground: RAILWAY_GROUND, home: ENGINE_HOME, backToFront: (engine) => engine.way === -1 && loopAlong(engine) !== null };
+
+/** Where the arrow of the points ahead is drawn, and which way the lever is set. */
+export interface PointsShown {
+  lever: Lever;
+  /** The stretch the engine will take. */
+  edge: string;
+  x: number;
+  z: number;
+  yaw: number;
+}
+
+/** How far past the points their arrow lies, where the lines have parted. */
+const ARROW_PAST = 6.5;
+
+/** The way the next points will take an engine that is driven about; null where there is only one way on. It is asked for every frame, so the last answer is kept until something changes. */
+export function pointsShown(engine: Engine): PointsShown | null {
+  const back = engine.speed < 0;
+  if (!shown || shown.edge !== engine.edge || shown.way !== engine.way || shown.back !== back || shown.lever !== engine.lever) {
+    shown = { edge: engine.edge, way: engine.way, back, lever: engine.lever, points: pointsFor(engine) };
+  }
+  return shown.points;
+}
+let shown: { edge: string; way: 1 | -1; back: boolean; lever: Lever; points: PointsShown | null } | null = null;
+
+function pointsFor(engine: Engine): PointsShown | null {
+  const on = pointsAhead(engine, RAILWAY_LINES).length > 1 ? chosenWay(engine, RAILWAY_LINES) : null;
+  if (!on) return null;
+  const { track } = RAILS.edges[on.edge];
+  const past = Math.min(ARROW_PAST, track.length * 0.42);
+  const at = poseAt(track, on.way === 1 ? past : track.length - past);
+  return { lever: on.lever, edge: on.edge, x: at.x, z: at.z, yaw: Math.atan2(at.dirX * on.way, at.dirZ * on.way) };
+}

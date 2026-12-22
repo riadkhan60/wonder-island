@@ -16,8 +16,7 @@ export const TENS = {
   need: 3,
   /** The most coaches and trucks there are: nine of each make any number up to 99. */
   most: 9,
-  /** How long a coach or a truck takes to couple on or off, how long a look at the seats takes, and the train to leave. */
-  couple: 0.35,
+  /** How long a look at the seats takes, and the train to leave. */
   look: 1.2,
   away: 3.6,
 } as const;
@@ -139,7 +138,7 @@ export function pressTensTrain(state: TensTrainState, press: TensPress): { state
   const key = what === "coach" ? "coaches" : "trucks";
   const count = s[key] + by;
   if (count < 0 || count > TENS.most) return { state: s, events: [{ type: "nudge", what, why: count < 0 ? "empty" : "full" }] };
-  const moved = { ...s, [key]: count, busy: s.played + TENS.couple };
+  const moved = { ...s, [key]: count };
   return { state: moved, events: [{ type: "couple", what, on: by > 0, seats: seatsOf(moved) }] };
 }
 

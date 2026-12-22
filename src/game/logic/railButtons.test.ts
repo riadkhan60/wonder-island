@@ -109,6 +109,13 @@ describe("the seats of the Tens and Ones Train", () => {
     }
   });
 
+  it("counts every press, however quickly they come", () => {
+    let s = startTensTrain(2, 1, 0);
+    for (let i = 0; i < 5; i++) s = pressTensTrain(s, "up").state;
+    for (let i = 0; i < 3; i++) s = pressTensTrain(s, "right").state;
+    expect([s.coaches, s.trucks]).toEqual([5, 3]);
+  });
+
   it("counts a coach as ten and a truck as one, and says whether seats are too few or too many", () => {
     let s: TensTrainState = { ...startTensTrain(1, 3, 0), waiting: 12 };
     const push = (p: Parameters<typeof pressTensTrain>[1]) => {
@@ -186,6 +193,19 @@ describe("the times of the Station Clock", () => {
     }
   });
 
+  it("counts every turn, however quickly the button is pressed, and the hands never jump", () => {
+    let s: StationClockState = { ...startStationClock(1, 1, 0), played: 10 };
+    const from = s.minutes;
+    let shown = handsAt(s);
+    for (let i = 0; i < 4; i++) {
+      s = pressStationClock(s, "up").state;
+      expect(Math.abs(handsAt(s) - shown)).toBeLessThan(1);
+      s = tickStationClock(s, s.time + 0.05).state;
+      shown = handsAt(s);
+    }
+    expect((s.minutes - from + 720) % 720).toBe(240);
+  });
+
   it("turns the hands the short way round, back past twelve too", () => {
     let s: StationClockState = { ...startStationClock(3, 1, 0), played: 10 };
     s = pressStationClock(s, "left").state;
@@ -227,8 +247,12 @@ describe("the plans of Plan the Route", () => {
     const astray: RouteState = { ...startRoute(2, 1, 0), halt: "halt-1", arrows: [1, 0] };
     const lost = play(pressRoute(astray, "go").state, tickRoute as never, pressRoute as never, () => null, 40, (x: RouteState) => x.phase === "plan");
     expect(lost.events).toContainEqual({ type: "slip", at: 7, halt: 1 });
-    expect(lost.s.arrows).toEqual([]);
+    // The plan is there still, to be changed.
+    expect(lost.s.arrows).toEqual([1, 0]);
     expect(lost.s.run).toBe(0);
+    expect(pressRoute(lost.s, "left").events).toEqual([{ type: "nudge", why: "change" }]);
+    expect(routeGlow({ ...lost.s, lit: true })).toBe("down");
+    expect(pressRoute(lost.s, "down").state.arrows).toEqual([1]);
   });
 
   it("takes arrows back, but not the one that was laid for the child, and says why an arrow cannot be laid", () => {

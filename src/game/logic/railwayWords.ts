@@ -108,7 +108,7 @@ function stopWords(event: NumberStopEvent): ActionWords | null {
 function yardWords(event: TenYardEvent): ActionWords | null {
   switch (event.type) {
     case "ask":
-      return { line: `${some(event.front, "crate")} here. Which truck makes ${event.goal}?`, tone: "call" };
+      return { line: `My truck has ${event.front}. Which truck makes ${event.goal}?`, tone: "call" };
     case "move":
       return { line: `${event.truck}!`, tone: "count" };
     case "roll":
@@ -168,6 +168,7 @@ const ROUTE_NUDGES: Readonly<Record<Extract<RouteEvent, { type: "nudge" }>["why"
   "no-way": "There is grass that way. Try another arrow!",
   shut: "That track is closed today. Go round another way!",
   whole: "Your plan is ready. Send the train!",
+  change: "Take an arrow back first, then lay a new one!",
   short: "The plan needs another arrow first!",
   empty: "Lay an arrow for the train to follow!",
 };
@@ -186,7 +187,7 @@ function routeWords(event: RouteEvent): ActionWords | null {
     case "right":
       return { line: `Halt ${event.halt}! The parcel is there!`, tone: "good" };
     case "slip":
-      return { line: `That plan went to halt ${event.at}. Let's plan for halt ${event.halt}!`, tone: "oops" };
+      return { line: `That plan went to halt ${event.at}. Change an arrow for halt ${event.halt}!`, tone: "oops" };
     case "glow":
       return { line: ROUTE_HELP[event.press], tone: "help" };
     case "finish":

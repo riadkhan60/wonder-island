@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { INNER_LOOP } from "@/game/world/railway/tracks";
 import { RACE, WHISTLE_BOARDS, raceGlow, rivalAlong, startLoopRace, tickLoopRace, type LoopRaceEvent, type LoopRaceState } from "./loopRace";
-import { ENGINE, type EngineInput } from "./railEngine";
+import { ENGINE, bendSpeed, type EngineInput } from "./railEngine";
+import { LOOP_LINE, onLoop } from "./railwaySite";
 
 const GO: EngineInput = { steer: 0, throttle: 1, brake: 0 };
 const NOTHING: EngineInput = { steer: 0, throttle: 0, brake: 0 };
@@ -59,6 +60,30 @@ describe("Loop Line Race", () => {
       expect(good.types).not.toContain("wobble");
       expect(hasty.types).toContain("wobble");
     }
+  });
+
+  it("is not won in the later rounds by one who never brakes for a bend, and never whistles", () => {
+    expect(race(2, () => GO).s.place).toBeGreaterThan(1);
+    expect(race(3, () => GO).s.place).toBeGreaterThan(1);
+  });
+
+  it("asks for the brake before the bend by the tunnel and for the whistle after, and clears the line only once the bend is behind", () => {
+    const { events, s } = race(1, careful, 60, (x) => x.whistled === "tunnel");
+    expect(s.whistled).toBe("tunnel");
+    expect(events.map((e) => e.type)).not.toContain("wobble");
+    // From the tunnel's board there is only straight line ahead, all the way through.
+    for (let on = 1; on < 30; on += 1) {
+      const at = onLoop(WHISTLE_BOARDS[0].at + on);
+      expect(bendSpeed(LOOP_LINE.graph, at.edge, at.along), `${on} past the board`).toBe(Infinity);
+    }
+    // The whistle never lights up in place of the brake: the brake for that bend has been and gone.
+    let braked = false;
+    race(1, (x) => {
+      if (raceGlow(x) === "brake" && x.run > INNER_LOOP.length / 2) braked = true;
+      if (x.board === "tunnel") expect(braked).toBe(true);
+      return careful(x);
+    }, 60, (x) => x.whistled === "tunnel");
+    expect(braked).toBe(true);
   });
 
   it("stays a race: the cousins are never far away, ahead or behind", () => {

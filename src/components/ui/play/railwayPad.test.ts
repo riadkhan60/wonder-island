@@ -98,6 +98,8 @@ describe("in the cab", () => {
   });
 
   it("says its keys, with the points between the games and the way out while E is one", () => {
+    // In the first round of the clock these keys turn whole hours too.
+    expect(JSON.stringify(keyHints("chiming"))).not.toContain("inutes");
     for (const id of RAILWAY_GAMES) expect(keyHints(id).length, id).toBeGreaterThan(1);
     expect(engineKeys(false).map((hint) => hint.what)).toContain("Pick a track");
     expect(engineKeys(false).map((hint) => hint.what)).not.toContain("Hop out");

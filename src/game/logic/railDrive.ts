@@ -4,7 +4,7 @@
  * out at any moment (it is pulled up first), and it stays where it stopped.
  * What differs is that it runs on rails, so where it is comes from them.
  */
-import { setDownSpot, type DriveEvent, type DriveState } from "./freeDrive";
+import { hopIn, setDownSpot, type DriveEvent, type DriveState } from "./freeDrive";
 import { parkedKart, type Kart, type KartWorld } from "./kart";
 import { engineAtRest, enginePose, haltingEngine, standingEngine, stepEngine, type Engine, type EngineInput, type Rails } from "./railEngine";
 
@@ -13,6 +13,8 @@ export interface EngineLine {
   rails: Rails;
   ground: KartWorld;
   home: { edge: string; along: number; way: 1 | -1 };
+  /** Whether an engine faces the way from which none of the points can be taken, so that it could only go round and round. */
+  backToFront?: (engine: Engine) => boolean;
 }
 
 /** Where an engine is, in the terms the rest of the game knows a vehicle by: its place on the ground, the way it points and its speed. */
@@ -26,9 +28,18 @@ export function waitingEngine(line: EngineLine, now: number, engine: Engine = st
   return { kart: engineKart(still, line), mode: "parked", time: now, engine: still };
 }
 
-/** An engine with Milo already at its levers: the one a game has just left him in. */
-export function drivenEngine(engine: Engine, line: EngineLine, now: number): DriveState {
+/** An engine with Milo already at its levers: the one a game has just left him in, facing the way he can drive it anywhere. */
+export function drivenEngine(given: Engine, line: EngineLine, now: number): DriveState {
+  const engine: Engine = line.backToFront?.(given) ? { ...given, way: -given.way as 1 | -1, speed: 0 } : given;
   return { kart: engineKart(engine, line), mode: "driving", time: now, engine };
+}
+
+/** Milo climbs in. An engine that stands back to front turns itself round first, just as on the turntable. */
+export function climbIn(state: DriveState, line: EngineLine, now: number): { state: DriveState; events: DriveEvent[] } {
+  const step = hopIn(state, now);
+  const { engine } = step.state;
+  if (step.events.length === 0 || !engine || !line.backToFront?.(engine)) return step;
+  return { state: { ...step.state, engine: { ...engine, turn: 0.001 } }, events: [...step.events, { type: "engine", event: { type: "turning" } }] };
 }
 
 function steppedDown(state: DriveState, line: EngineLine, events: DriveEvent[]): DriveState {

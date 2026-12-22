@@ -3,9 +3,9 @@ import { INNER_LOOP, RAILS } from "@/game/world/railway/tracks";
 import { BASE_HEIGHT } from "@/game/world/railway/terrain";
 import { poseAt } from "@/game/world/track";
 import { DRIVE, hopIn, type DriveEvent, type DriveState } from "./freeDrive";
-import { hopDown, tickEngine, waitingEngine, type EngineLine } from "./railDrive";
-import { standingEngine, type EngineInput } from "./railEngine";
-import { ENGINE_HOME, LOOP_LINE, RAILWAY_GROUND, RAILWAY_LINES, loopAlong, onLoop } from "./railwaySite";
+import { climbIn, drivenEngine, hopDown, tickEngine, waitingEngine, type EngineLine } from "./railDrive";
+import { ENGINE, standingEngine, type EngineInput } from "./railEngine";
+import { ENGINE_HOME, ENGINE_LINE, LOOP_LINE, RAILWAY_GROUND, RAILWAY_LINES, loopAlong, onLoop, pointsShown } from "./railwaySite";
 
 const LINE: EngineLine = { rails: RAILWAY_LINES, ground: RAILWAY_GROUND, home: ENGINE_HOME };
 const GO: EngineInput = { steer: 0, throttle: 1, brake: 0 };
@@ -47,6 +47,42 @@ describe("driving the engine about", () => {
     expect(kart.z).toBeCloseTo(38, 1);
     expect(kart.y).toBeCloseTo(BASE_HEIGHT, 2);
     expect(Math.sin(kart.yaw)).toBeCloseTo(1, 3);
+  });
+
+  it("turns round as Milo climbs in if it stands the wrong way round the loop, where no points could be taken", () => {
+    const back = waitingEngine(ENGINE_LINE, 0, standingEngine({ edge: "loop-far", along: 50, way: -1 }));
+    const seated = climbIn(back, ENGINE_LINE, 1);
+    expect(seated.events).toEqual([{ type: "in" }, { type: "engine", event: { type: "turning" } }]);
+    const { state, events } = drive(seated.state, ENGINE.turnTime + 0.5, GO);
+    expect(events).toContainEqual({ type: "engine", event: { type: "turned" } });
+    expect(state.engine!.way).toBe(1);
+    // The right way round, or off the loop, it is left as it stands.
+    for (const at of [{ edge: "loop-far", along: 50, way: 1 as const }, { edge: "shed", along: 10, way: -1 as const }]) {
+      const left = climbIn(waitingEngine(ENGINE_LINE, 0, standingEngine(at)), ENGINE_LINE, 1);
+      expect(left.events).toEqual([{ type: "in" }]);
+      expect(left.state.engine!.turn).toBe(0);
+    }
+  });
+
+  it("is handed over by a game facing the way round that reaches every halt", () => {
+    const given = drivenEngine({ ...standingEngine({ edge: "loop-far", along: 50, way: -1 }), speed: 3 }, ENGINE_LINE, 0).engine!;
+    expect(given).toMatchObject({ way: 1, speed: 0, edge: "loop-far", along: 50 });
+  });
+
+  it("shows the way the points ahead will take it, on the line it will take, and nothing where there is one way on", () => {
+    const before = { ...standingEngine(onLoop(-9)), lever: 0 as const };
+    const on = pointsShown(before)!;
+    expect(on).toMatchObject({ lever: 0, edge: "loop-far" });
+    const left = pointsShown({ ...before, lever: -1 })!;
+    expect(left).toMatchObject({ lever: -1, edge: "stem" });
+    // Past the points and pointing on along the line.
+    const pose = poseAt(RAILS.edges.stem.track, 6);
+    expect(Math.hypot(left.x - pose.x, left.z - pose.z)).toBeLessThan(3);
+    expect(Math.sin(left.yaw) * pose.dirX + Math.cos(left.yaw) * pose.dirZ).toBeGreaterThan(0.9);
+    expect(pointsShown(standingEngine({ edge: "loop-far", along: 50, way: -1 }))).toBeNull();
+    // Nothing is worked out again while nothing about it changes.
+    const again = pointsShown({ ...before, lever: -1 });
+    expect(pointsShown({ ...before, along: before.along + 0.5, lever: -1 })).toBe(again);
   });
 
   it("never creeps while nobody is in it", () => {

@@ -26,7 +26,7 @@ import {
 import { rideOver, startCableRide, type CableRide, type CableStop } from "@/game/logic/cableRide";
 import { celebrationFromRewards, type Celebration } from "@/game/logic/celebrations";
 import { npcDialog, type DialogScript } from "@/game/logic/dialogs";
-import { drivenKart, hopIn, nearKart as withinReach, type DriveEvent, type DriveState } from "@/game/logic/freeDrive";
+import { drivenKart, nearKart as withinReach, type DriveEvent, type DriveState } from "@/game/logic/freeDrive";
 import type { Kart } from "@/game/logic/kart";
 import { MINIGAMES, buildRound, feedbackLine, pickUpLine } from "@/game/logic/minigames";
 import {
@@ -60,7 +60,7 @@ import {
 import { drivenEngine } from "@/game/logic/railDrive";
 import type { EngineInput } from "@/game/logic/railEngine";
 import { ENGINE_LINE } from "@/game/logic/railwaySite";
-import { leaveVehicle, leftStanding, tickVehicle, vehicleIn, waitingVehicle } from "@/game/logic/vehicles";
+import { boardVehicle, leaveVehicle, leftStanding, tickVehicle, vehicleIn, waitingVehicle } from "@/game/logic/vehicles";
 import { CABIN_PATH, CABLE_CAR } from "@/game/world/peaks/courses";
 import {
   WORLD_IDS,
@@ -846,7 +846,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       // Not while a friend is talking or a card is up; and in one of the world's games the kart is the game's.
       if (!drive || !vehicle || isInputBlocked(state)) return;
       if (drive.mode === "parked" && !state.nearKart) return;
-      const step = drive.mode === "parked" ? hopIn(drive, runtime.time) : leaveVehicle(drive, vehicle);
+      const step = drive.mode === "parked" ? boardVehicle(drive, vehicle, runtime.time) : leaveVehicle(drive, vehicle);
       // In his kart Milo is no longer by the music box's barrels: a tune he was copying stops.
       if (drive.mode === "parked") stopTune();
       set({ drive: step.state, nearKart: false });

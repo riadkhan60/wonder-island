@@ -50,7 +50,8 @@ describe("Stop at the Number", () => {
   });
 
   it("says which number it is at when the engine stops elsewhere, once, and lights the place after two slips", () => {
-    const start = startNumberStop(1, 4, 0);
+    // One with room on both sides of its number.
+    const start = { ...startNumberStop(1, 4, 0), target: 50, asked: [50] };
     const miss = play(start, to((s) => s.target - 8), 60, (s) => s.slips > 0);
     const slip = miss.events.find((e) => e.type === "slip")!;
     expect(slip).toMatchObject({ target: start.target, side: "before" });
@@ -89,6 +90,27 @@ describe("Stop at the Number", () => {
     const bottom = play(startNumberStop(1, 1, 0), () => BRAKE, 20).s;
     expect(engineNumber(bottom.engine)).toBeGreaterThan(-NUMBER_STOP.spare - 0.1);
     expect(engineNumber(play(top, () => BRAKE, 5).s.engine)).toBeLessThan(97);
+  });
+
+  it("counts an engine that has run on past 100 as being at 100, as there is nothing further on", () => {
+    let hundred: NumberStopState | null = null;
+    for (let seed = 1; !hundred; seed++) if (startNumberStop(1, seed, 0).target === 100) hundred = startNumberStop(1, seed, 0);
+    const { types } = play(hundred, () => GO, 40, (s) => s.right > 0 || s.slips > 0);
+    expect(types).toContain("right");
+    expect(types).not.toContain("slip");
+  });
+
+  it("notices when a little push brings the engine to the number", () => {
+    const start = startNumberStop(3, 4, 0);
+    const near = NUMBER_STOP.near[2];
+    const short = play(start, to((s) => s.target - near - 0.3), 60, (s) => s.slips > 0).s;
+    expect(short.slips).toBe(1);
+    // Put just inside, less than one number from where it was.
+    const at = engineNumber(short.engine);
+    const on = (short.target - near + 0.05 - at) * NUMBER_STEP;
+    expect(on / NUMBER_STEP).toBeLessThan(NUMBER_STOP.moved);
+    const nudged = { ...short, stood: null, engine: { ...short.engine, along: short.engine.along + on * short.engine.way } };
+    expect(play(nudged, () => NOTHING, 3, (s) => s.right > 0).types).toContain("right");
   });
 
   it("asks for tens, then the fives between, then any other number, with fewer numbers to read", () => {

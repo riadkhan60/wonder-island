@@ -1192,7 +1192,7 @@ export const MINIGAMES: Record<PuzzleId, MinigameInfo> = {
     title: "Ten Truck Yard",
     skill: "making-ten",
     practice: "pairs of numbers that make ten, and pairs that make twenty",
-    instruction: "Find the truck that makes ten with mine, and send it out!",
+    instruction: "Find the truck that goes with mine, and send it out!",
     rounds: PUZZLE_ROUNDS,
     itemNoun: "truck",
     targetNoun: "track",

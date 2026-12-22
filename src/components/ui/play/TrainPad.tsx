@@ -7,6 +7,7 @@
  * turn, lay and send. The cab's push the same input the keys push, for as
  * long as a thumb is on them.
  */
+import { pointsShown } from "@/game/logic/railwaySite";
 import { useGameStore } from "@/game/state/gameStore";
 import { Button } from "../kit/Button";
 import { cx } from "../kit/cx";
@@ -35,7 +36,7 @@ function WhistleGlyph() {
   );
 }
 
-function Lever({ kind, glow }: { kind: LeverKind; glow: boolean }) {
+function Lever({ kind, glow = false, set }: { kind: LeverKind; glow?: boolean; set?: boolean }) {
   const { push, word, name } = LEVERS[kind];
   const hold = useHold(push);
   const pedal = kind === "go" || kind === "brake";
@@ -44,6 +45,7 @@ function Lever({ kind, glow }: { kind: LeverKind; glow: boolean }) {
       type="button"
       className={cx("btn", pedal ? `pedal pedal--${kind}` : kind === "whistle" ? "btn--round steer steer--whistle" : `btn--round steer steer--${kind}`)}
       aria-label={name === word ? undefined : name}
+      aria-pressed={set}
       data-glow={glow ? "" : undefined}
       {...hold}
     >
@@ -53,18 +55,24 @@ function Lever({ kind, glow }: { kind: LeverKind; glow: boolean }) {
   );
 }
 
+/** Left and right for the points: the one the points ahead are set to is lit, as their arrow on the track is. */
+function PointsLever() {
+  const set = useGameStore((state) => (state.drive?.engine ? (pointsShown(state.drive.engine)?.lever ?? 0) : 0));
+  return (
+    <div className="drives__points">
+      <Lever kind="left" set={set === -1} />
+      <Lever kind="right" set={set === 1} />
+    </div>
+  );
+}
+
 /** The cab's levers under two thumbs. The points' lever is there only while there are points to choose: between the games. */
 export function TrainPad({ points = false, glow = null }: { points?: boolean; glow?: LeverKind | null }) {
   return (
     <div className="drives drives--train" data-points={points ? "" : undefined}>
       <div className="drives__wheel" role="group" aria-label="Whistle and points">
         <Lever kind="whistle" glow={glow === "whistle"} />
-        {points && (
-          <div className="drives__points">
-            <Lever kind="left" glow={false} />
-            <Lever kind="right" glow={false} />
-          </div>
-        )}
+        {points && <PointsLever />}
       </div>
       <div className="drives__pedals" role="group" aria-label="Go and brake">
         <Lever kind="brake" glow={glow === "brake"} />

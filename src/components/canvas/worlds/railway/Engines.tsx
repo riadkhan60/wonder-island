@@ -80,9 +80,19 @@ function Steam() {
   const puff = useMemo(() => paintGradient(ball(1, 1), STEAM.shade, STEAM.light), []);
   useEffect(() => () => puff.dispose(), [puff]);
   const steam = useRef(newSteam());
-  useEffect(() => gameEvents.on("engine-event", (event) => {
-    if (event.type === "whistle") steam.current.whistle = 0.5;
-  }), []);
+  useEffect(() => {
+    // Between the games, and in the two that are driven.
+    const between = gameEvents.on("engine-event", (event) => {
+      if (event.type === "whistle") steam.current.whistle = 0.5;
+    });
+    const inGame = gameEvents.on("activity-event", ({ game, event }) => {
+      if ((game === "steaming" || game === "stopping") && event.type === "whistle") steam.current.whistle = 0.5;
+    });
+    return () => {
+      between();
+      inGame();
+    };
+  }, []);
   const fill = (put: Put, delta: number) => {
     stepSteam(steam.current, railView.engines, frameStep(delta), decorDensity);
     for (const one of steam.current.puffs) if (one.age < one.life) put(one.x, one.y, one.z, one.x + runtime.time * 0.2, puffSize(one));

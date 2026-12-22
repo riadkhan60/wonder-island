@@ -152,8 +152,9 @@ function step(state: NumberStopState, dt: number, input: EngineInput, events: Nu
 function stopped(state: NumberStopState, events: NumberStopEvent[]): NumberStopState {
   if (state.stood === null || state.played - state.stood < NUMBER_STOP.stand) return state;
   const at = engineNumber(state.engine);
-  if (Math.abs(at - state.looked) < NUMBER_STOP.moved) return state;
-  if (Math.abs(at - state.target) <= NUMBER_STOP.near[state.round - 1]) {
+  // Run on a little past either end, it is at that end: there is nothing further on.
+  const reads = Math.max(0, Math.min(100, at));
+  if (Math.abs(reads - state.target) <= NUMBER_STOP.near[state.round - 1]) {
     const right = state.right + 1;
     events.push({ type: "right", number: state.target, right, need: state.need });
     const on = { ...state, right, looked: at, lit: false, since: state.played };
@@ -161,7 +162,9 @@ function stopped(state: NumberStopState, events: NumberStopEvent[]): NumberStopS
     events.push({ type: "finish" });
     return { ...on, phase: "finish" };
   }
-  const nearest = Math.max(0, Math.min(100, Math.round(at)));
+  // Standing on, or shuffling about where it was, is not said again.
+  if (Math.abs(at - state.looked) < NUMBER_STOP.moved) return state;
+  const nearest = Math.round(reads);
   events.push({ type: "slip", at: nearest, target: state.target, side: at < state.target ? "before" : "past" });
   return { ...state, looked: at, slips: state.slips + 1 };
 }

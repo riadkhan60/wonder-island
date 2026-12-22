@@ -144,13 +144,14 @@ export function handsAt(state: StationClockState): number {
   return state.from + ahead(state.from, state.minutes) * share;
 }
 
+/** Every press turns the hands, from wherever they have got to. */
 export function pressStationClock(state: StationClockState, press: ClockPress): { state: StationClockState; events: StationClockEvent[] } {
   if (state.phase !== "set" || state.played < state.busy) return { state, events: [] };
   const s = { ...state, since: state.played };
   if (press === "go") return rung(s);
   const by = press === "up" ? 60 : press === "down" ? -60 : CLOCK.turn[s.round - 1] * (press === "right" ? 1 : -1);
   const minutes = (s.minutes + by + ROUND_CLOCK) % ROUND_CLOCK;
-  return { state: { ...s, minutes, from: s.minutes, turned: s.played, busy: s.played + CLOCK.hands * 0.8 }, events: [{ type: "turn", minutes }] };
+  return { state: { ...s, minutes, from: handsAt(s), turned: s.played }, events: [{ type: "turn", minutes }] };
 }
 
 function rung(state: StationClockState): { state: StationClockState; events: StationClockEvent[] } {

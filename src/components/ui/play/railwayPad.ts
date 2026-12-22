@@ -210,7 +210,7 @@ export function railwayKeys(id: RailwayGameId): KeyHint[] {
     case "chiming":
       return [
         { keys: ["↑", "↓"], what: "Hours" },
-        { keys: ["→", "←"], what: "Minutes" },
+        { keys: ["→", "←"], what: "Turn the hands" },
         { keys: ["Space"], what: "Ring the bell" },
       ];
     case "routing":

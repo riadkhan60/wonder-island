@@ -22,7 +22,7 @@ import { ROUND, lasted, sinceTick, startClock, type RoundClock } from "./railRou
 export const RACE = {
   /** Laps in each round, and how fast the cousins go on the straights. */
   laps: [2, 2, 3],
-  pace: [7.6, 8.2, 8.8],
+  pace: [7.6, 9.2, 9.5],
   /** How much slower they go round a bend, and how quickly they gather speed. */
   bendPace: 0.86,
   accel: 2.2,
@@ -52,7 +52,8 @@ export type BoardPlace = "crossing" | "tunnel";
 
 /** The two whistle boards, by how far round the loop each stands: a whistle counts from `reach` before it. */
 export const WHISTLE_BOARDS: readonly { place: BoardPlace; at: number }[] = [
-  { place: "tunnel", at: nearestOnTrack(INNER_LOOP, -36, -46)!.along },
+  // At the end of the bend before the tunnel, so that a clear line is a straight one.
+  { place: "tunnel", at: nearestOnTrack(INNER_LOOP, -54, -31)!.along },
   { place: "crossing", at: nearestOnTrack(INNER_LOOP, -18, 38)!.along },
 ];
 
@@ -239,13 +240,12 @@ function raced(state: LoopRaceState, dt: number, events: LoopRaceEvent[]): LoopR
 }
 
 /**
- * What the child might do now, lit up on the screen: whistle at a board,
- * brake in good time for a bend, or pull Go when nothing has been touched for
+ * What the child might do now, lit up on the screen: brake in good time for a
+ * bend before anything else, whistle at a board, or pull Go when nothing has been touched for
  * a while.
  */
 export function raceGlow(state: LoopRaceState): "go" | "brake" | "whistle" | null {
   if (state.phase !== "ready" && state.phase !== "race") return null;
-  if (state.board && state.whistled !== state.board && state.phase === "race") return "whistle";
   const { engine } = state;
   if (engine.speed > 0) {
     // As far ahead as it would take to slow for the bend, and a moment's thought more.
@@ -253,5 +253,6 @@ export function raceGlow(state: LoopRaceState): "go" | "brake" | "whistle" | nul
     const ahead = Math.min(track.length, engine.along + engine.speed * 0.5 + 5);
     if (engine.speed > bendSpeed(LOOP_LINE.graph, engine.edge, ahead) + 0.3) return "brake";
   }
+  if (state.board && state.whistled !== state.board && state.phase === "race") return "whistle";
   return engine.speed < 0.5 && state.played - state.since >= RACE.idle ? "go" : null;
 }
