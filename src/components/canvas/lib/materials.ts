@@ -1,0 +1,331 @@
+/**
+ * Shared materials. Almost everything in the world is drawn with one of three
+ * tiny shader programs, which keeps loading fast and memory low on phones:
+ *
+ *  - `solidMaterial`   for the ground and the characters
+ *  - `propMaterial`    for single models that could block the view (house, bridges, ...)
+ *  - `sceneryMaterial` for instanced scenery (trees, flowers, grass, ...),
+ *                      with a per-instance tint and a gentle breeze
+ *
+ * Props and scenery are "see-through": whatever gets between the camera and
+ * Milo, or right in front of the lens, melts away in a soft dither so a small
+ * child never loses sight of the bunny behind a tree.
+ */
+import * as THREE from "three";
+import { clamp } from "@/game/core/math";
+import { GLASS, STAR } from "./palette";
+
+/** Uniforms shared by every animated material; updated once per frame. */
+export const sharedUniforms = {
+  uTime: { value: 0 },
+  /** Strength of the breeze: 1 normally, 0 on the lowest graphics setting. */
+  uSway: { value: 1 },
+  /**
+   * What the camera is watching: x, y are its place on screen in drawing-buffer
+   * pixels and z is its distance in front of the camera.
+   */
+  uFocus: { value: new THREE.Vector3(0, 0, 1e6) },
+  /** Radius, in pixels, of the window kept clear around the focus. 0 switches it off. */
+  uFocusRadius: { value: 0 },
+  /** Height of the ground under the focus. Anything lower never hides it, so it stays solid. */
+  uFocusFloor: { value: 0 },
+};
+
+/**
+ * The share of the window, from its middle outwards, in which scenery is all
+ * but gone. From there to the window's edge it comes back by and by.
+ */
+export const SEE_THROUGH_CORE = 0.5;
+
+type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
+
+/** Dithers away fragments that are in front of the lens or hiding the focus. */
+function addSeeThrough(shader: Shader): void {
+  shader.uniforms.uFocus = sharedUniforms.uFocus;
+  shader.uniforms.uFocusRadius = sharedUniforms.uFocusRadius;
+  shader.uniforms.uFocusFloor = sharedUniforms.uFocusFloor;
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      "#include <common>",
+      /* glsl */ `#include <common>
+      varying float vSeeHeight;`,
+    )
+    .replace(
+      "#include <project_vertex>",
+      /* glsl */ `#include <project_vertex>
+      {
+        vec4 seeWorld = vec4( transformed, 1.0 );
+        #ifdef USE_INSTANCING
+          seeWorld = instanceMatrix * seeWorld;
+        #endif
+        vSeeHeight = ( modelMatrix * seeWorld ).y;
+      }`,
+    );
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      "#include <common>",
+      /* glsl */ `#include <common>
+      uniform vec3 uFocus;
+      uniform float uFocusRadius;
+      uniform float uFocusFloor;
+      varying float vSeeHeight;`,
+    )
+    .replace(
+      "#include <clipping_planes_fragment>",
+      /* glsl */ `#include <clipping_planes_fragment>
+      {
+        float depth = vViewPosition.z;
+        // Anything right in front of the lens melts away...
+        float visible = smoothstep( 1.4, 4.0, depth );
+        // ...and so does anything standing between the camera and its subject.
+        float between = 1.0 - smoothstep( uFocus.z - 2.8, uFocus.z - 1.3, depth );
+        if ( uFocusRadius > 0.0 ) {
+          float window = 1.0 - smoothstep( uFocusRadius * ${SEE_THROUGH_CORE.toFixed(3)}, uFocusRadius, distance( gl_FragCoord.xy, uFocus.xy ) );
+          // Paths, mats and bridge decks lie under the subject's feet and never hide it.
+          float above = smoothstep( uFocusFloor + 0.2, uFocusFloor + 0.7, vSeeHeight );
+          visible = min( visible, 1.0 - between * window * above * 0.94 );
+        }
+        float grain = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+        if ( visible <= grain ) discard;
+      }`,
+    );
+}
+
+export const solidMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+solidMaterial.name = "solid";
+
+/**
+ * What roads and paint on the ground are drawn with: the ground's own
+ * material, pulled a hair nearer the eye than the ground it lies on, so that
+ * from far off, where the two are too close together to tell apart, it is
+ * always the road that shows.
+ */
+export const roadMaterial = solidMaterial.clone();
+roadMaterial.name = "road";
+roadMaterial.polygonOffset = true;
+roadMaterial.polygonOffsetFactor = -1;
+roadMaterial.polygonOffsetUnits = -1;
+
+export const propMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+propMaterial.name = "prop";
+propMaterial.onBeforeCompile = addSeeThrough;
+propMaterial.customProgramCacheKey = () => "prop-see-through-2";
+
+export const sceneryMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+sceneryMaterial.name = "scenery";
+sceneryMaterial.onBeforeCompile = (shader) => {
+  addSeeThrough(shader);
+  shader.uniforms.uTime = sharedUniforms.uTime;
+  shader.uniforms.uSway = sharedUniforms.uSway;
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      "#include <common>",
+      /* glsl */ `#include <common>
+      // x: how much the instance colour tints this vertex, y: how far it sways.
+      attribute vec2 traits;
+      uniform float uTime;
+      uniform float uSway;`,
+    )
+    .replace(
+      "#include <color_vertex>",
+      /* glsl */ `
+      #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
+        vColor = vec4( 1.0 );
+      #endif
+      #ifdef USE_COLOR
+        vColor.rgb *= color;
+      #endif
+      #ifdef USE_INSTANCING_COLOR
+        vColor.rgb *= mix( vec3( 1.0 ), instanceColor.rgb, traits.x );
+      #endif`,
+    )
+    .replace(
+      "#include <begin_vertex>",
+      /* glsl */ `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        float breeze = uTime * 1.7 + instanceMatrix[ 3 ].x * 0.37 + instanceMatrix[ 3 ].z * 0.29;
+        transformed.x += sin( breeze ) * traits.y * uSway;
+        transformed.z += cos( breeze * 0.83 ) * traits.y * uSway * 0.7;
+      #endif`,
+    );
+};
+sceneryMaterial.customProgramCacheKey = () => "scenery-tint-sway-see-through-2";
+
+/** Unlit and always bright: signs above friends' heads and mini-game highlights. */
+export const signMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
+signMaterial.name = "sign";
+
+/** Stars glow a little even in the shade. */
+export const starMaterial = new THREE.MeshLambertMaterial({
+  color: STAR.body,
+  emissive: STAR.edge,
+  emissiveIntensity: 0.55,
+});
+starMaterial.name = "star";
+
+let glowTexture: THREE.Texture | null = null;
+
+/** A soft round gradient, drawn once on a small canvas. Used for halos and blob shadows. */
+export function getGlowTexture(): THREE.Texture {
+  if (glowTexture) return glowTexture;
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext("2d")!;
+  const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gradient.addColorStop(0, "rgba(255,255,255,1)");
+  gradient.addColorStop(0.35, "rgba(255,255,255,0.55)");
+  gradient.addColorStop(0.7, "rgba(255,255,255,0.14)");
+  gradient.addColorStop(1, "rgba(255,255,255,0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+  glowTexture = new THREE.CanvasTexture(canvas);
+  glowTexture.colorSpace = THREE.SRGBColorSpace;
+  return glowTexture;
+}
+
+/**
+ * A white picture, as big as `size` pixels square, as solid at each point as
+ * `shade` says there, from 0 (clear) to 1 (solid): `shade` is given the point
+ * as (u, v), each from -1 at one edge of the picture to 1 at the other, u
+ * across it and v up it. Tinted by the colour of the material it is on, it
+ * makes a soft shadow of a shape of its own.
+ */
+export function shadeTexture(shade: (u: number, v: number) => number, size = 64): THREE.Texture {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext("2d")!;
+  const image = context.createImageData(size, size);
+  for (let row = 0; row < size; row++) {
+    for (let column = 0; column < size; column++) {
+      const i = (row * size + column) * 4;
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = 255;
+      image.data[i + 3] = Math.round(clamp(shade(((column + 0.5) / size) * 2 - 1, 1 - ((row + 0.5) / size) * 2), 0, 1) * 255);
+    }
+  }
+  context.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+let haloMaterial: THREE.MeshBasicMaterial | null = null;
+
+/** Additive glow for stars and sparkles. */
+export function getHaloMaterial(): THREE.MeshBasicMaterial {
+  if (!haloMaterial) {
+    haloMaterial = new THREE.MeshBasicMaterial({
+      map: getGlowTexture(),
+      color: STAR.glow,
+      transparent: true,
+      opacity: 0.6,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+    });
+    haloMaterial.name = "halo";
+  }
+  return haloMaterial;
+}
+
+let blobShadowMaterial: THREE.MeshBasicMaterial | null = null;
+
+/** How far above the ground a blob shadow lies: over anything painted on the ground, such as a road. */
+export const BLOB_SHADOW_LIFT = 0.04;
+
+/** How strongly a blob shadow's colour lies over the ground at its darkest, in its middle. */
+export const BLOB_SHADOW_OPACITY = 0.38;
+
+/**
+ * How big a blob shadow is, as a share of its size on the ground, under
+ * something `height` metres up: smaller the higher it goes, down to a little
+ * over half its size four metres up, and no smaller.
+ */
+export function blobSize(height: number): number {
+  return 1 - clamp(height / 4, 0, 1) * 0.45;
+}
+
+/** A soft dark spot under characters; the only shadow on the lowest graphics setting. */
+export function getBlobShadowMaterial(): THREE.MeshBasicMaterial {
+  if (!blobShadowMaterial) {
+    blobShadowMaterial = new THREE.MeshBasicMaterial({
+      map: getGlowTexture(),
+      color: "#24503a",
+      transparent: true,
+      opacity: BLOB_SHADOW_OPACITY,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    blobShadowMaterial.name = "blob-shadow";
+  }
+  return blobShadowMaterial;
+}
+
+let glassMaterial: THREE.ShaderMaterial | null = null;
+
+/**
+ * Clear glass, drawn like a bubble in a picture book: all but invisible where
+ * it faces the eye, and from its edge inwards a thin blue outline, a band of
+ * white light, a curved streak of light along the top left and a small round
+ * window of light, wherever the camera is. Milo's bubble helmet is made of
+ * it. It is drawn after everything solid and never hides what is behind it.
+ */
+export function getGlassMaterial(): THREE.ShaderMaterial {
+  if (!glassMaterial) {
+    glassMaterial = new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([
+        THREE.UniformsLib.fog,
+        {
+          uTint: { value: new THREE.Color(GLASS.tint) },
+          uEdge: { value: new THREE.Color(GLASS.edge) },
+          uRim: { value: new THREE.Color(GLASS.rim) },
+          uShine: { value: new THREE.Color(GLASS.shine) },
+        },
+      ]),
+      vertexShader: /* glsl */ `
+        #include <common>
+        #include <fog_pars_vertex>
+        varying vec3 vNormal;
+        varying vec3 vToEye;
+        void main() {
+          vec4 mvPosition = modelViewMatrix * vec4( position, 1.0 );
+          vNormal = normalize( normalMatrix * normal );
+          vToEye = -mvPosition.xyz;
+          gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uTint;
+        uniform vec3 uEdge;
+        uniform vec3 uRim;
+        uniform vec3 uShine;
+        #include <common>
+        #include <fog_pars_fragment>
+        varying vec3 vNormal;
+        varying vec3 vToEye;
+        void main() {
+          vec3 normal = normalize( vNormal );
+          // 1 where the glass faces the eye, 0 at its edge.
+          float facing = clamp( dot( normal, normalize( vToEye ) ), 0.0, 1.0 );
+          float edge = 1.0 - smoothstep( 0.22, 0.32, facing );
+          float band = 1.0 - smoothstep( 0.32, 0.62, facing );
+          float streak = smoothstep( 0.8, 0.88, dot( normal, normalize( vec3( -0.6, 0.72, 0.36 ) ) ) ) * ( 1.0 - smoothstep( 0.55, 0.72, facing ) );
+          float spot = smoothstep( 0.962, 0.978, dot( normal, normalize( vec3( -0.36, 0.42, 0.83 ) ) ) );
+          float shine = max( streak, spot );
+          vec3 colour = mix( mix( mix( uTint, uRim, band ), uEdge, edge ), uShine, shine );
+          float alpha = max( max( 0.05, 0.5 * band ), max( 0.85 * edge, 0.9 * shine ) );
+          gl_FragColor = vec4( colour, alpha );
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          #include <fog_fragment>
+        }`,
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+    });
+    glassMaterial.name = "glass";
+  }
+  return glassMaterial;
+}

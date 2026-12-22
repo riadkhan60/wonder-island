@@ -1,0 +1,355 @@
+import type { ReactNode } from "react";
+import { cx } from "./cx";
+
+/**
+ * The game's own line of chunky, single-colour symbols. They take the colour
+ * of the text around them, so they work on every button.
+ */
+export type IconName =
+  | "play"
+  | "pause"
+  | "close"
+  | "check"
+  | "next"
+  | "home"
+  | "gear"
+  | "music"
+  | "sound"
+  | "talk"
+  | "picture"
+  | "restart"
+  | "jump"
+  | "book"
+  | "expand"
+  | "family"
+  | "look"
+  | "leaf"
+  | "balloon"
+  | "lock"
+  | "can"
+  | "lantern"
+  | "castle"
+  | "sprout"
+  | "spade"
+  | "jug"
+  | "birdhouse"
+  | "rocket"
+  | "clam"
+  | "kite"
+  | "cable"
+  | "flag"
+  | "kartIn"
+  | "kartOut"
+  | "swimUp";
+
+const stroke = {
+  fill: "none",
+  stroke: "currentColor",
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const;
+
+/** Filled shapes get a matching outline so their corners come out soft and round. */
+const soft = { fill: "currentColor", stroke: "currentColor", strokeLinejoin: "round", strokeWidth: 3 } as const;
+
+/** Milo's kart from the side, facing right and low to the ground: the big back wheel, the seat's back, the steering wheel and the nose. */
+const kart = (
+  <>
+    <path d="M2.2 20.4c0-1.3 1-2.3 2.3-2.3h5.4l1.9 2.7h7.9l7.4-2.5c1.5-.5 3 .6 3 2.2v3.4H2.2Z" {...soft} strokeWidth={2} />
+    <path d="M6.9 18.1 8.6 11.6" {...stroke} strokeWidth={3.8} />
+    <path d="M20.6 19.4 22.7 14M20.7 13.2 25.6 15.2" {...stroke} strokeWidth={2.9} />
+    <circle cx="7.6" cy="25.4" r="5" fill="currentColor" />
+    <circle cx="7.6" cy="25.4" r="1.9" fill="var(--icon-cut, #fff)" />
+    <circle cx="25.2" cy="25.8" r="4.4" fill="currentColor" />
+    <circle cx="25.2" cy="25.8" r="1.7" fill="var(--icon-cut, #fff)" />
+  </>
+);
+
+const ICONS: Record<IconName, ReactNode> = {
+  play: <path d="M12 8.5 25 16 12 23.5Z" {...soft} strokeWidth={5} />,
+  pause: (
+    <>
+      <rect x="7.5" y="6" width="6.5" height="20" rx="3.25" fill="currentColor" />
+      <rect x="18" y="6" width="6.5" height="20" rx="3.25" fill="currentColor" />
+    </>
+  ),
+  close: <path d="M9 9 23 23M23 9 9 23" {...stroke} strokeWidth={5} />,
+  check: <path d="M7 17.5 13.5 23.5 25 10" {...stroke} strokeWidth={5} />,
+  next: <path d="M7 16H24M17 8.5 24.5 16 17 23.5" {...stroke} strokeWidth={5} />,
+  home: (
+    <>
+      <path d="M4.5 15.5 16 5.5 27.5 15.5" {...stroke} strokeWidth={4.5} />
+      <path
+        fillRule="evenodd"
+        fill="currentColor"
+        d="M8.5 15.5 16 9l7.5 6.5V25a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2ZM13.5 19.5V27h5v-7.5Z"
+      />
+    </>
+  ),
+  gear: (
+    <>
+      <circle cx="16" cy="16" r="10.2" {...stroke} strokeLinecap="butt" strokeWidth={6} strokeDasharray="4.4 3.61" />
+      <path
+        fillRule="evenodd"
+        fill="currentColor"
+        d="M16 7.3a8.7 8.7 0 1 0 0 17.4 8.7 8.7 0 0 0 0-17.4Zm0 5.1a3.6 3.6 0 1 1 0 7.2 3.6 3.6 0 0 1 0-7.2Z"
+      />
+    </>
+  ),
+  music: (
+    <>
+      <path d="M12.5 22.5V8.2l12-3v14.3" {...stroke} strokeWidth={3.6} />
+      <ellipse cx="9.2" cy="22.8" rx="4.3" ry="3.5" fill="currentColor" />
+      <ellipse cx="21.2" cy="19.8" rx="4.3" ry="3.5" fill="currentColor" />
+    </>
+  ),
+  sound: (
+    <>
+      <path d="M5.5 13h4.5l6.5-5.5v17L10 19H5.5Z" {...soft} />
+      <path d="M21.5 12a6 6 0 0 1 0 8M25 8.3a11 11 0 0 1 0 15.4" {...stroke} strokeWidth={3.2} />
+    </>
+  ),
+  talk: (
+    <>
+      <path d="M7 6.5h18a3.5 3.5 0 0 1 3.5 3.5v9a3.5 3.5 0 0 1-3.5 3.5H16.5L10 27.5v-5H7A3.5 3.5 0 0 1 3.5 19v-9A3.5 3.5 0 0 1 7 6.5Z" {...soft} strokeWidth={2} />
+      <g fill="var(--icon-cut, #fff)">
+        <circle cx="10.5" cy="14.5" r="2.1" />
+        <circle cx="16" cy="14.5" r="2.1" />
+        <circle cx="21.5" cy="14.5" r="2.1" />
+      </g>
+    </>
+  ),
+  picture: (
+    <>
+      <rect x="4.5" y="6.5" width="23" height="19" rx="4.5" {...stroke} strokeWidth={3.4} />
+      <circle cx="11.5" cy="13" r="2.6" fill="currentColor" />
+      <path d="M7.5 22.5 14 16l4.5 4.5 2.5-2.5 4.5 4.5Z" {...soft} strokeWidth={2} />
+    </>
+  ),
+  restart: (
+    <>
+      <path d="M24.5 16.5a8.5 8.5 0 1 1-3-6.5" {...stroke} strokeWidth={4.2} />
+      <path d="M22.5 4.5v6.5H16" {...stroke} strokeWidth={4.2} />
+    </>
+  ),
+  jump: <path d="M16 6 25.5 16.5H20V24a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-7.5H6.5Z" {...soft} />,
+  // The jump arrow under the sea, with bubbles rising beside it: holding the button paddles Milo upwards.
+  swimUp: (
+    <>
+      <path d="M12.5 6 21 15.5h-4.5V24a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-8.5H4Z" {...soft} />
+      <circle cx="25.2" cy="22.6" r="2.8" {...stroke} strokeWidth={2.2} />
+      <circle cx="26.4" cy="14" r="2" {...stroke} strokeWidth={2} />
+      <circle cx="23.8" cy="7.4" r="1.5" fill="currentColor" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M5 8.5a3 3 0 0 1 3-3h6.5v20H8a3 3 0 0 0-3 2Z" {...soft} strokeWidth={2} />
+      <path d="M27 8.5a3 3 0 0 0-3-3h-6.5v20H24a3 3 0 0 1 3 2Z" {...soft} strokeWidth={2} />
+    </>
+  ),
+  expand: <path d="M6 12.5V6h6.5M19.5 6H26v6.5M26 19.5V26h-6.5M12.5 26H6v-6.5" {...stroke} strokeWidth={4.4} />,
+  family: (
+    <>
+      <circle cx="11" cy="9.5" r="4.7" fill="currentColor" />
+      <path d="M3.5 26.5V22a7.5 7.5 0 0 1 15 0v4.5Z" fill="currentColor" />
+      <circle cx="23.3" cy="14.8" r="3.4" fill="currentColor" />
+      <path d="M17.8 26.5v-2.3a5.5 5.5 0 0 1 11 0v2.3Z" fill="currentColor" />
+    </>
+  ),
+  look: (
+    <>
+      <circle cx="16" cy="16" r="4" fill="currentColor" />
+      <path d="M9 10.5 3.5 16 9 21.5M23 10.5 28.5 16 23 21.5" {...stroke} strokeWidth={4} />
+    </>
+  ),
+  leaf: <path d="M6 26C5 14 12 6 26 6c1 13-6 20-17 19.5M6 26l9-9" {...stroke} strokeWidth={3.6} />,
+  // A hot-air balloon: the envelope with one dark stripe down the middle, two ropes and the basket.
+  balloon: (
+    <>
+      <path
+        d="M16 3.2c-5.9 0-10 4-10 8.9 0 4.2 3.2 7.2 6 9.4h8c2.8-2.2 6-5.2 6-9.4 0-4.9-4.1-8.9-10-8.9Z"
+        {...stroke}
+        strokeWidth={2.8}
+      />
+      <path d="M16 3.2c-2.5 2.7-3.7 5.6-3.7 8.9 0 3.2 1 6.3 2 9.4h3.4c1-3.1 2-6.2 2-9.4 0-3.3-1.2-6.2-3.7-8.9Z" fill="currentColor" />
+      <path d="M12.8 22.5l0.9 2.5M19.2 22.5l-0.9 2.5" {...stroke} strokeWidth={2} />
+      <rect x="12.2" y="25" width="7.6" height="4.8" rx="1.5" fill="currentColor" />
+    </>
+  ),
+  lock: (
+    <>
+      <path d="M10.5 14v-3.5a5.5 5.5 0 0 1 11 0V14" {...stroke} strokeWidth={3.6} />
+      <rect x="6.5" y="13.5" width="19" height="14" rx="3.8" fill="currentColor" />
+    </>
+  ),
+  // The helping jobs, one picture each: what Milo does them with, or what he makes.
+  // A watering can with its handle over the top, the spout up to the right, and two drops falling.
+  can: (
+    <>
+      <path d="M9 13.5V12a4.5 4.5 0 0 1 9 0v1.5" {...stroke} strokeWidth={3} />
+      <path d="M5.5 14h14a2 2 0 0 1 2 2v8a3 3 0 0 1-3 3h-10a3 3 0 0 1-3-3Z" {...soft} strokeWidth={2} />
+      <path d="M21 18.5 26.5 12.5" {...stroke} strokeWidth={3.2} />
+      <path d="M24.8 10.2 29 14" {...stroke} strokeWidth={3} />
+      <circle cx="28.4" cy="18.6" r="1.5" fill="currentColor" />
+      <circle cx="26.2" cy="22.4" r="1.5" fill="currentColor" />
+    </>
+  ),
+  // A lantern with a flame inside: the glass is an outline, so the flame shows through it.
+  lantern: (
+    <>
+      <path d="M13 7a3 3 0 0 1 6 0" {...stroke} strokeWidth={2.6} />
+      <rect x="9.5" y="7.5" width="13" height="3.8" rx="1.6" fill="currentColor" />
+      <path d="M11 11.5h10l1 12.5H10Z" {...stroke} strokeWidth={2.6} />
+      <path d="M16 13.8c2.3 2.3 3.1 4 3.1 5.6a3.1 3.1 0 0 1-6.2 0c0-1.6.8-3.3 3.1-5.6Z" fill="currentColor" />
+      <rect x="8.5" y="24" width="15" height="3.8" rx="1.6" fill="currentColor" />
+    </>
+  ),
+  // A sandcastle: two walls and a tall keep, a door, and a flag on top.
+  castle: (
+    <>
+      <path d="M16 3.5V10" {...stroke} strokeWidth={2.2} />
+      <path d="M16.8 3.6 22.5 5.6 16.8 7.6Z" {...soft} strokeWidth={1.6} />
+      <path
+        fillRule="evenodd"
+        d="M4.5 27.5v-10h3v2h2.5v-2h3V10h2v2h2v-2h2v7.5h3v2h2.5v-2h3v10ZM14 27.5v-4a2 2 0 0 1 4 0v4Z"
+        {...soft}
+        strokeWidth={1.6}
+      />
+    </>
+  ),
+  // A sprout with two leaves, coming up out of a little mound of earth.
+  sprout: (
+    <>
+      <path d="M16 25V14.5" {...stroke} strokeWidth={3} />
+      <path d="M15.6 16.5C14.8 11.6 11 8.8 5.5 9.2c-.1 5.1 3.9 8 10.1 7.3Z" {...soft} strokeWidth={1.6} />
+      <path d="M16.4 13.6c.7-4.5 4.4-7.1 9.6-6.7.1 4.7-3.6 7.4-9.6 6.7Z" {...soft} strokeWidth={1.6} />
+      <path d="M5 27.5c2.6-3 6.4-4.6 11-4.6s8.4 1.6 11 4.6Z" {...soft} strokeWidth={1.6} />
+    </>
+  ),
+  // A spade: a T handle, a shaft and a round-ended blade.
+  spade: (
+    <>
+      <path d="M11.5 5h9" {...stroke} strokeWidth={3.4} />
+      <path d="M16 5v11.5" {...stroke} strokeWidth={3.4} />
+      <path d="M10.5 16h11v5.5a5.5 5.5 0 0 1-11 0Z" {...soft} strokeWidth={2} />
+    </>
+  ),
+  // A pitcher tipped over to pour, its water running from the spout down to the water below. The
+  // handle stands well clear of the jug, so the gap shows even on the smallest button.
+  jug: (
+    <>
+      <g transform="translate(13 13) rotate(45) scale(0.85)">
+        <path
+          d="M-5 9H5C6.6 6.4 7 2.6 6.2-0.6 5.6-3 4.6-4.6 4.6-6.4L8.8-9.4H-4.8L-4.6-6.4C-4.6-4.6-5.6-3-6.2-0.6-7 2.6-6.6 6.4-5 9Z"
+          {...soft}
+          strokeWidth={2}
+        />
+        <path d="M-4.6-7C-11.5-7.5-12 2.8-6.6 3.2" {...stroke} strokeWidth={2.6} />
+      </g>
+      <path d="M24.2 14.4c1.2 2.6 1.4 5.6 1 8.6" {...stroke} strokeWidth={2.4} />
+      <path d="M13.5 26.4c2.6-1.8 5.2-1.8 7.8 0s5.2 1.8 7.8 0" {...stroke} strokeWidth={2.6} />
+    </>
+  ),
+  // A birdhouse hanging by its string: a pointed roof over a box with a round door in it.
+  birdhouse: (
+    <>
+      <path d="M16 2.8v4.6" {...stroke} strokeWidth={2.4} />
+      <path d="M4.6 15.6 16 7.6l11.4 8" {...stroke} strokeWidth={3.4} />
+      <path
+        fillRule="evenodd"
+        d="M8 15.4h16v10.8a2.6 2.6 0 0 1-2.6 2.6H10.6A2.6 2.6 0 0 1 8 26.2ZM16 17.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 1 0 0-7.6Z"
+        {...soft}
+        strokeWidth={1.6}
+      />
+    </>
+  ),
+  // A toy rocket standing ready: a plump body with a pointed nose and a round window, a fin on each side and its fire below.
+  rocket: (
+    <>
+      <path
+        fillRule="evenodd"
+        d="M16 3.4c4.4 3.6 6 8.4 6 13.2v5.2H10v-5.2c0-4.8 1.6-9.6 6-13.2ZM16 9.8a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 1 0 0-6.8Z"
+        {...soft}
+        strokeWidth={1.6}
+      />
+      <path d="M9.4 18 5.4 23.6h4Z" {...soft} strokeWidth={1.8} />
+      <path d="M22.6 18l4 5.6h-4Z" {...soft} strokeWidth={1.8} />
+      <path d="M16 25.4v3.8M12.2 25.4v1.8M19.8 25.4v1.8" {...stroke} strokeWidth={2.4} />
+    </>
+  ),
+  // A clam awake: its upper shell open like a fan, its pearl in the middle, and the round lower shell under it.
+  clam: (
+    <>
+      <path d="M5.4 17.2Q6 5.6 16 4.6Q26 5.6 26.6 17.2Z" {...stroke} strokeWidth={2.6} />
+      <path d="M16 13.2V6M16 13.2 10.6 7.8M16 13.2l5.4-5.4M16 13.2 8 12.4M16 13.2l8-.8" {...stroke} strokeWidth={1.8} />
+      <circle cx="16" cy="14.6" r="3.6" fill="currentColor" />
+      <path d="M3.8 19.8Q4.8 28.2 16 28.2Q27.2 28.2 28.2 19.8Z" {...soft} strokeWidth={2} />
+    </>
+  ),
+  // A kite in the breeze: a diamond with two of its panels filled in and its spars crossing, and its tail waving under it.
+  kite: (
+    <>
+      <path d="M17 2.6 25.8 11.6 17 21.8 8.2 11.6Z" {...stroke} strokeWidth={2.6} />
+      <path d="M17 2.6V11.6H8.2ZM17 11.6H25.8L17 21.8Z" {...soft} strokeWidth={1.4} />
+      <path d="M17 2.6V21.8M8.2 11.6H25.8" {...stroke} strokeWidth={1.8} />
+      <path d="M17 21.8c-3.8 1.4-.8 4.2-4.2 5.6s-3 1.2-5.2 2.2" {...stroke} strokeWidth={2.2} />
+    </>
+  ),
+  // A cable car's cabin, hanging from the rope by its arm: a window band across it and a door.
+  cable: (
+    <>
+      <path d="M3.5 8.2 28.5 3.6" {...stroke} strokeWidth={2.4} />
+      <path d="M16 6v5.2" {...stroke} strokeWidth={2.6} />
+      <path d="M9.6 11.2h12.8c1.6 0 2.8 1.2 2.8 2.8v10.8c0 1.6-1.2 2.8-2.8 2.8H9.6c-1.6 0-2.8-1.2-2.8-2.8V14c0-1.6 1.2-2.8 2.8-2.8Z" {...stroke} strokeWidth={2.8} />
+      <path d="M9.8 14.6h12.4v4.6H9.8Z" {...soft} strokeWidth={1.4} />
+      <path d="M16 19.2v8.4" {...stroke} strokeWidth={2.2} />
+    </>
+  ),
+  // A race flag on its pole: chequered, every other square filled in, flying from the top of the pole.
+  flag: (
+    <>
+      <path d="M8 28.4V4" {...stroke} strokeWidth={2.8} />
+      <path d="M8 5.2h18v12.6H8Z" {...stroke} strokeWidth={2.2} />
+      <path d="M8 5.2h4.5v4.2H8ZM17 5.2h4.5v4.2H17ZM12.5 9.4H17v4.2h-4.5ZM21.5 9.4H26v4.2h-4.5ZM8 13.6h4.5v4.2H8ZM17 13.6h4.5v4.2H17Z" fill="currentColor" />
+    </>
+  ),
+  // Milo's kart with an arrow down into its seat: hop in.
+  kartIn: (
+    <>
+      {kart}
+      <path d="M14.6 2.4v10.2M10.2 8.4l4.4 4.4 4.4-4.4" {...stroke} strokeWidth={3.4} />
+    </>
+  ),
+  // And with the arrow up out of the seat: hop out.
+  kartOut: (
+    <>
+      {kart}
+      <path d="M14.6 13V2.8M10.2 7.2l4.4-4.4 4.4 4.4" {...stroke} strokeWidth={3.4} />
+    </>
+  ),
+};
+
+interface IconProps {
+  name: IconName;
+  className?: string;
+  /** Extra label for the rare icon that stands alone; otherwise icons are decoration. */
+  title?: string;
+}
+
+export function Icon({ name, className, title }: IconProps) {
+  return (
+    <svg
+      className={cx("icon", className)}
+      viewBox="0 0 32 32"
+      width="32"
+      height="32"
+      role={title ? "img" : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+      focusable="false"
+    >
+      {ICONS[name]}
+    </svg>
+  );
+}

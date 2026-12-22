@@ -1,0 +1,59 @@
+"use client";
+
+import { useId } from "react";
+import { deviceStorage } from "@/game/state/deviceStorage";
+import { useGameStore } from "@/game/state/gameStore";
+import { useProgressStore } from "@/game/state/progressStore";
+import { useTouchMode } from "../hooks/useTouchMode";
+import { KeyboardHints, TouchHints } from "../kit/Bits";
+import { Button } from "../kit/Button";
+import { Icon } from "../kit/Icon";
+import { Modal, ModalCard } from "../kit/Modal";
+
+/** The pause card. Esc, Back or a tap outside goes straight back to the game. */
+export function PauseMenu() {
+  const resume = useGameStore((state) => state.resume);
+  const openPanel = useGameStore((state) => state.openPanel);
+  const quitToMenu = useGameStore((state) => state.quitToMenu);
+  const world = useProgressStore((state) => state.world);
+  const touch = useTouchMode();
+  const titleId = useId();
+
+  const onClose = (choice: string) => {
+    if (choice === "book") openPanel("goals");
+    else if (choice === "settings") openPanel("settings");
+    else if (choice === "menu") quitToMenu();
+    else resume();
+  };
+
+  return (
+    <Modal titleId={titleId} wide onClose={onClose}>
+      <ModalCard titleId={titleId} title="Paused" icon="pause" tone="sky">
+        <form method="dialog" className="sheet__actions sheet__actions--grid">
+          <Button type="submit" value="resume" tone="leaf" size="lg" className="sheet__primary" data-autofocus>
+            <Icon name="play" />
+            Keep playing
+          </Button>
+          <Button type="submit" value="book" tone="sun">
+            <Icon name="book" />
+            Sticker book
+          </Button>
+          <Button type="submit" value="settings" tone="sky">
+            <Icon name="gear" />
+            Settings
+          </Button>
+          <Button type="submit" value="menu" tone="cloud" className="sheet__last">
+            <Icon name="home" />
+            Main menu
+          </Button>
+        </form>
+        <div className="sheet__help">{touch ? <TouchHints world={world} /> : <KeyboardHints world={world} />}</div>
+        <p className="sheet__note">
+          {deviceStorage.keepsAfterClosing
+            ? "Stars and stickers are saved as you play."
+            : "Stars and stickers are kept until this page is closed."}
+        </p>
+      </ModalCard>
+    </Modal>
+  );
+}

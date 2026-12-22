@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { ALL_WORLDS } from "@/game/world/worlds";
+import { CUP_FIELD, familyOf, passengers, racerName } from "./cupField";
+import { completeMission, createProgress, findLittleOne } from "./progression";
+import { MARMOTS } from "./sledRace";
+
+describe("who races in the Canyon Cup", () => {
+  it("is every friend from every world, then Skip, Pepper and Monty, then the three marmots of the sled run", () => {
+    const friends = ALL_WORLDS.flatMap((world) => world.npcs.map((npc) => npc.id));
+    expect(friends).toHaveLength(56);
+    expect(CUP_FIELD).toEqual([...friends, "skip", "pepper", "monty", ...MARMOTS.map((marmot) => marmot.id)]);
+    expect(new Set(CUP_FIELD).size).toBe(CUP_FIELD.length);
+    expect(CUP_FIELD).toHaveLength(62);
+  });
+
+  it("calls each racer by their first name", () => {
+    expect(racerName("hattie")).toBe("Hattie");
+    expect(racerName("gigi")).toBe("Gigi");
+    expect(racerName("zola")).toBe("Zola");
+    expect(racerName("skip")).toBe("Skip");
+    expect(racerName("monty")).toBe("Monty");
+    expect(racerName("bramble")).toBe("Bramble");
+    for (const id of CUP_FIELD) expect(racerName(id), id).toMatch(/^[A-Z][a-z]+$/);
+  });
+});
+
+describe("who rides along in a racer's kart", () => {
+  it("is a grown-up's own little ones, all of them, once Milo has brought them home", () => {
+    let progress = createProgress();
+    expect(passengers("dottie", progress)).toBeNull();
+    for (const little of ALL_WORLDS.find((world) => world.id === "forest")!.mission.littleOnes) progress = findLittleOne(progress, little.id);
+    // Found, but not yet home with her: still nobody in her kart.
+    expect(passengers("dottie", progress)).toBeNull();
+    progress = completeMission(progress, "forest");
+    expect(passengers("dottie", progress)).toEqual({ kind: "duckling", count: 3 });
+  });
+
+  it("is nobody for a racer who has no little ones", () => {
+    const progress = everyoneHome();
+    for (const id of ["olive", "bruno", "gigi", "zola", "skip", "pepper", "monty", "pip", "bramble", "clover"] as const) expect(passengers(id, progress), id).toBeNull();
+  });
+
+  it("is a grown-up's family, found or not yet, so that it can be got ready to ride before it does", () => {
+    const progress = createProgress();
+    expect(familyOf("juno")).toEqual({ kind: "kit", count: 5 });
+    expect(familyOf("dottie")).toEqual({ kind: "duckling", count: 3 });
+    for (const id of ["olive", "zola", "skip", "pip"] as const) expect(familyOf(id), id).toBeNull();
+    for (const id of CUP_FIELD) {
+      expect(passengers(id, progress), id).toBeNull();
+      expect(passengers(id, everyoneHome()), id).toEqual(familyOf(id));
+    }
+  });
+
+  it("is every family in the island once every rescue is done: twelve karts with little ones in, fifty-two little ones in all", () => {
+    const families = CUP_FIELD.map((id) => passengers(id, everyoneHome())).filter((family) => family !== null);
+    expect(families).toHaveLength(12);
+    expect(families.reduce((sum, family) => sum + family.count, 0)).toBe(52);
+    expect(passengers("juno", everyoneHome())).toEqual({ kind: "kit", count: 5 });
+  });
+
+  it("seats Bea's five kits in her kart once they are home", () => {
+    expect(familyOf("bea")).toEqual({ kind: "beaverkit", count: 5 });
+    let progress = createProgress();
+    for (const little of ALL_WORLDS.find((world) => world.id === "town")!.mission.littleOnes) progress = findLittleOne(progress, little.id);
+    // Found, but not yet home at the lodge: still nobody in her kart.
+    expect(passengers("bea", progress)).toBeNull();
+    progress = completeMission(progress, "town");
+    expect(passengers("bea", progress)).toEqual({ kind: "beaverkit", count: 5 });
+  });
+});
+
+/** Progress with every world's little ones found and home. */
+function everyoneHome() {
+  let progress = createProgress();
+  for (const world of ALL_WORLDS) {
+    for (const little of world.mission.littleOnes) progress = findLittleOne(progress, little.id);
+    progress = completeMission(progress, world.id);
+  }
+  return progress;
+}

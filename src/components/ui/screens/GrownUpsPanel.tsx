@@ -1,0 +1,169 @@
+"use client";
+
+import { useId } from "react";
+import { ABOUT, practices, unlockSummary, worldSummary } from "@/game/config/about";
+import { numberWord } from "@/game/logic/narration";
+import { deviceStorage } from "@/game/state/deviceStorage";
+import { useGameStore } from "@/game/state/gameStore";
+import { hasSavedProgress, useProgressStore } from "@/game/state/progressStore";
+import { useSettingsStore } from "@/game/state/settingsStore";
+import { ALL_WORLDS } from "@/game/world/worlds";
+import { WorldSticker, worldTone } from "../art/Stickers";
+import { KeyboardHints, TouchHints } from "../kit/Bits";
+import { Button } from "../kit/Button";
+import { Switch } from "../kit/Fields";
+import { Icon } from "../kit/Icon";
+import { Modal, ModalCard } from "../kit/Modal";
+
+// Said as a word: "five worlds".
+const HOW_MANY_WORLDS = numberWord(ALL_WORLDS.length);
+
+/** Plain facts for parents and teachers: what the game is, what it does not do, and how to reset it. */
+export function GrownUpsPanel() {
+  const closePanel = useGameStore((state) => state.closePanel);
+  const openPanel = useGameStore((state) => state.openPanel);
+  const hasProgress = useProgressStore((state) => hasSavedProgress(state.progress));
+  const openWorlds = useSettingsStore((state) => state.openWorlds);
+  const updateSettings = useSettingsStore((state) => state.update);
+  const titleId = useId();
+  const openWorldsId = useId();
+  const openWorldsHintId = useId();
+
+  return (
+    <Modal titleId={titleId} wide onClose={closePanel}>
+      <ModalCard titleId={titleId} title="For grown-ups" icon="family" tone="lilac">
+        <div className="sheet__body prose">
+          <p>
+            Wonder Island is a calm exploring game for children aged {ABOUT.ages}. Milo the bunny explores {HOW_MANY_WORLDS}{" "}
+            worlds. In each one he finds stars, looks for little ones who have wandered off, and plays learning games
+            with the animals who live there.
+          </p>
+          {/* Read from the worlds themselves, so a new world is never left out. */}
+          <ul className="world-facts">
+            {ALL_WORLDS.map((world) => (
+              <li key={world.id} className="world-fact">
+                <span className="world-fact__picture" style={{ backgroundColor: worldTone(world.id) }} aria-hidden="true">
+                  <WorldSticker world={world.id} />
+                </span>
+                <p>
+                  <b>{world.name}:</b> {worldSummary(world)}
+                </p>
+              </li>
+            ))}
+          </ul>
+
+          <h2 className="sheet__heading">Safe by design</h2>
+          <ul className="ticks">
+            <li>No adverts, no purchases and no links that leave the game.</li>
+            <li>No accounts, and nothing personal is asked for or collected.</li>
+            <li>Nothing is sent anywhere. Progress and settings stay in this browser, on this device.</li>
+            <li>No timers, no losing and nobody gets hurt. Every puzzle can be tried as often as a child likes.</li>
+            <li>Reading aloud uses only the voice built into this device.</li>
+          </ul>
+
+          <h2 className="sheet__heading">What children practise</h2>
+          <ul className="dots">
+            {practices().map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p>
+            And all along the way: finding their way around, and helping others. A gentle hint appears after two
+            tries that do not fit.
+          </p>
+
+          <h2 className="sheet__heading">The {HOW_MANY_WORLDS} worlds</h2>
+          <p>
+            {unlockSummary(ALL_WORLDS)} The hot-air balloon in each world flies to the others, and so does the Worlds
+            button on the title screen. Each world keeps its own stars; levels and stickers count for all{" "}
+            {HOW_MANY_WORLDS}.
+          </p>
+          <div className="setting setting--boxed">
+            <label className="setting__name" htmlFor={openWorldsId}>
+              <span className="setting__icon setting__icon--sky">
+                <Icon name="balloon" />
+              </span>
+              <span className="setting__label">Open every world now</span>
+            </label>
+            <Switch
+              id={openWorldsId}
+              checked={openWorlds}
+              describedBy={openWorldsHintId}
+              onChange={(on) => updateSettings({ openWorlds: on })}
+            />
+            <p id={openWorldsHintId} className="setting__hint">
+              Lets the balloon fly anywhere straight away, without collecting stars first.
+            </p>
+          </div>
+
+          <h2 className="sheet__heading">How to play</h2>
+          <KeyboardHints />
+          <TouchHints />
+          <p>In Sparkle Reef Milo swims: hold Space or the jump button to swim up, and let go to sink slowly.</p>
+          <p>The game pauses by itself when the screen is switched off or another app is opened.</p>
+
+          <h2 className="sheet__heading">Saved adventure</h2>
+          {deviceStorage.keepsAfterClosing ? (
+            <p>
+              Stars, stickers and settings are remembered on this device. Clearing the browser&rsquo;s site data also
+              clears them.
+            </p>
+          ) : (
+            <p>
+              This browser is not letting the game save, so stars, stickers and settings are kept only until this
+              page is closed. Private windows and blocked site data are the usual reasons.
+            </p>
+          )}
+          <Button tone="cloud" disabled={!hasProgress} onClick={() => openPanel("confirm-reset")}>
+            <Icon name="restart" />
+            Start over
+          </Button>
+        </div>
+
+        <form method="dialog" className="sheet__actions">
+          <Button type="submit" value="done" tone="leaf" size="lg" data-autofocus>
+            <Icon name="check" />
+            Done
+          </Button>
+        </form>
+      </ModalCard>
+    </Modal>
+  );
+}
+
+/** Asked before the saved adventure is wiped. The safe answer comes first and has the focus. */
+export function ConfirmReset() {
+  const openPanel = useGameStore((state) => state.openPanel);
+  const resetProgress = useGameStore((state) => state.resetProgress);
+  const quitToMenu = useGameStore((state) => state.quitToMenu);
+  const titleId = useId();
+
+  const onClose = (choice: string) => {
+    if (choice !== "reset") {
+      openPanel("grownups");
+      return;
+    }
+    // A fresh adventure begins where the first one did: at Milo's house in Rainbow Forest.
+    resetProgress();
+    quitToMenu();
+  };
+
+  return (
+    <Modal titleId={titleId} dismiss="closerequest" onClose={onClose}>
+      <ModalCard titleId={titleId} title="Start over?" icon="restart" tone="coral">
+        <p className="sheet__text">
+          Every star and sticker goes back to the island, and Milo starts from the beginning. This cannot be undone.
+        </p>
+        <form method="dialog" className="sheet__actions">
+          <Button type="submit" value="keep" tone="leaf" size="lg" data-autofocus>
+            Keep my adventure
+          </Button>
+          <Button type="submit" value="reset" tone="cloud">
+            <Icon name="restart" />
+            Start over
+          </Button>
+        </form>
+      </ModalCard>
+    </Modal>
+  );
+}

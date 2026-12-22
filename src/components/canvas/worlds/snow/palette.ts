@@ -1,0 +1,94 @@
+/**
+ * The colours of Snowflake Hills: a pink winter morning over blue-white snow.
+ * The snow is never pure white, so hills and drifts keep their shape in the sun.
+ */
+
+export const SKY = {
+  top: "#6f9df2",
+  middle: "#b9d2ff",
+  horizon: "#ffe8f1",
+  sun: "#fff4d6",
+  // The same as the horizon, so the far sea melts into the sky.
+  fog: "#ffe8f1",
+} as const;
+
+export const LIGHT = {
+  sun: "#fff2dc",
+  skyBounce: "#d3e4ff",
+  // Snow throws the light of the sky back up.
+  groundBounce: "#c5d9f4",
+} as const;
+
+export const GROUND = {
+  snow: "#eaf2fd",
+  snowCool: "#cfdff5",
+  snowWarm: "#fff7ee",
+  /** Trodden snow on the trails. */
+  trail: "#bfd0ea",
+  shade: "#b3c8e8",
+  ice: "#a9dcf2",
+  iceLight: "#d9f3fc",
+  iceRim: "#8ccbe8",
+  shore: "#cfe6f4",
+  wetShore: "#a3d3e8",
+  seaBed: "#5f9fcf",
+} as const;
+
+export const WATER = {
+  shallow: "#a6e3f2",
+  deep: "#3d86cc",
+  foam: "#ffffff",
+} as const;
+
+export const PINE = {
+  needle: "#5dbb9a",
+  needleDark: "#3f9d83",
+  tall: "#4aa6a0",
+  tallDark: "#337f86",
+  snow: "#ffffff",
+  snowShade: "#dbe8f8",
+} as const;
+
+/** Round trees wear a coat of frost in one of these colours. */
+export const FROST = ["#bfe3ff", "#d9c8ff", "#ffc8e0", "#bff0e0", "#ffffff"] as const;
+
+/** Ice crystals grow in clusters of one colour. */
+export const CRYSTAL = ["#7fdcff", "#b3a4ff", "#ff9fd0", "#8fecc4", "#e8f7ff"] as const;
+
+export const ROCK = { light: "#b9c3da", dark: "#96a2bf" } as const;
+
+export const ICE = {
+  deep: "#7cc4ea",
+  light: "#d4f1ff",
+  floe: "#f4fbff",
+  floeEdge: "#a9d8ee",
+} as const;
+
+export const IGLOO = {
+  block: "#f5f9ff",
+  blockShade: "#d5e4f6",
+  seam: "#bcd2ec",
+  door: "#ff7a66",
+  doorDark: "#ec6452",
+  window: "#ffe59a",
+  frame: "#ffffff",
+  sled: "#ff8f8f",
+} as const;
+
+/** Stripes and seat of the three snow tubes. */
+export const TUBES = [
+  { stripe: "#ff7a8a", seat: "#5fc9d8" },
+  { stripe: "#8fb2ff", seat: "#ffd45a" },
+  { stripe: "#9fe58c", seat: "#ff9fcc" },
+] as const;
+
+export const SNOWMAN = {
+  snow: "#ffffff",
+  snowShade: "#d8e6f7",
+  coal: "#3b3f55",
+  carrot: "#ff9a4d",
+  twig: "#9c6f4d",
+} as const;
+
+/** Curtains of light in the northern sky. */
+export const AURORA = ["#8ff5c8", "#7fdcff", "#d9a8ff", "#ff9fd0"] as const;

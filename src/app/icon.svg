@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Wonder Island</title>
+  <rect width="512" height="512" rx="116" fill="#74c8ff"/>
+  <path d="M0 372c70-44 150-56 256-30s190 8 256-34v204H0z" fill="#6fd56b"/>
+  <path d="M0 418c80-34 170-34 256-14s180 6 256-26v134H0z" fill="#36a34a"/>
+  <circle cx="104" cy="118" r="34" fill="#fff"/>
+  <circle cx="150" cy="128" r="26" fill="#fff"/>
+  <circle cx="70" cy="132" r="22" fill="#fff"/>
+  <polygon points="277.1,95.3 318.3,202.9 428.7,236.0 339.0,308.5 341.7,423.7 245.0,360.9 136.2,399.0 166.2,287.7 96.3,196.0 211.5,190.1" fill="#fff" stroke="#fff" stroke-width="44" stroke-linejoin="round"/>
+  <polygon points="274.0,121.1 307.0,215.0 403.2,241.1 324.0,301.5 329.0,401.0 247.0,344.5 153.9,379.9 182.4,284.5 119.9,206.9 219.5,204.5" fill="#ffd84a" stroke="#f0a202" stroke-width="30" stroke-linejoin="round"/>
+  <polygon points="272.2,136.0 301.9,220.5 388.5,244.0 317.2,298.4 321.7,387.9 247.9,337.0 164.1,368.9 189.8,283.0 133.5,213.2 223.1,211.0" fill="#ffd84a"/>
+  <polygon points="256.0,183.5 273.5,229.4 320.6,243.5 282.4,274.4 283.5,323.5 242.3,296.7 196.0,313.0 208.7,265.5 179.0,226.5 228.0,223.9" fill="#ffec99"/>
+  <circle cx="222" cy="284" r="13" fill="#2b2a5e"/>
+  <circle cx="296" cy="276" r="13" fill="#2b2a5e"/>
+  <circle cx="226" cy="279" r="4.5" fill="#fff"/>
+  <circle cx="300" cy="271" r="4.5" fill="#fff"/>
+  <path d="M242 314q20 20 40 -4" fill="none" stroke="#2b2a5e" stroke-width="9" stroke-linecap="round"/>
+</svg>

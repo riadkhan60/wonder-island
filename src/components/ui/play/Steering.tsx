@@ -1,0 +1,143 @@
+"use client";
+
+/**
+ * The big buttons a thumb steers and drives with: the arrows that steer the
+ * sled and Skye, and a kart's wheel and pedals. They push the same input the
+ * keys and the stick push, straight into it and never through React, so the
+ * game reads them every frame as it reads the keys.
+ */
+import { useEffect, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { holdJump, input } from "@/game/input/input";
+import { Icon } from "../kit/Icon";
+import { pedalsFor, type Arrow, type Pedal } from "./actionPad";
+
+/** What a button pushes while it is held: one way on the stick, or the brake, which is the jump key's too. */
+type Push = Arrow | "brake";
+
+/** The ways held down on the buttons right now. Both sides at once cancel out, as on a stick. */
+const held = new Set<Arrow>();
+/** A button pressed with the keyboard lets go by itself after a moment. */
+const keyLetGo = new Map<Push, number>();
+/** How long a press from the keyboard holds, in milliseconds: about as long as a quick tap. */
+const KEY_HOLD_MS = 600;
+
+function push(what: Push, down: boolean): void {
+  // The brake goes through the jump key's hold, so the brake and the go pedal held together brake, as the arrow keys do.
+  if (what === "brake") {
+    holdJump(down);
+    return;
+  }
+  if (down) held.add(what);
+  else held.delete(what);
+  input.stick.x = (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0);
+  input.stick.y = (held.has("up") ? 1 : 0) - (held.has("down") ? 1 : 0);
+}
+
+function letGo(what: Push): void {
+  window.clearTimeout(keyLetGo.get(what));
+  keyLetGo.delete(what);
+  push(what, false);
+}
+
+/**
+ * What every held button does: it pushes for as long as a thumb is on it,
+ * even if the thumb slides off, until the thumb lifts. Pressed with the
+ * keyboard, it pushes for a moment, as a tap would. When it goes, with the
+ * round or the kart, a thumb still on it must not keep pushing.
+ */
+function useHold(what: Push) {
+  useEffect(() => () => letGo(what), [what]);
+
+  const lift = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    event.currentTarget.removeAttribute("data-pressed");
+    push(what, false);
+  };
+
+  return {
+    onPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      // No focus ring, text selection or long-press menu from a thumb held down.
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      event.currentTarget.setAttribute("data-pressed", "");
+      push(what, true);
+    },
+    onPointerUp: lift,
+    onPointerCancel: lift,
+    onLostPointerCapture: lift,
+    onContextMenu(event: ReactMouseEvent<HTMLButtonElement>) {
+      event.preventDefault();
+    },
+    onClick(event: ReactMouseEvent<HTMLButtonElement>) {
+      if (event.detail !== 0) return;
+      letGo(what);
+      push(what, true);
+      keyLetGo.set(
+        what,
+        window.setTimeout(() => letGo(what), KEY_HOLD_MS),
+      );
+    },
+  };
+}
+
+const STEER_WORDS: Record<Arrow, string> = {
+  left: "Steer left",
+  right: "Steer right",
+  up: "Fly up",
+  down: "Fly down",
+};
+
+/** A big round steering button, with an arrow the way it steers. It glows when it is the one to press and a child needs the help. */
+export function SteerButton({ way, glow = false }: { way: Arrow; glow?: boolean }) {
+  const hold = useHold(way);
+  return (
+    <button
+      type="button"
+      className={`btn btn--xl btn--round steer steer--${way}`}
+      aria-label={STEER_WORDS[way]}
+      data-glow={glow ? "" : undefined}
+      {...hold}
+    >
+      <Icon name="next" />
+    </button>
+  );
+}
+
+/** Each pedal: what it pushes, the word on it, and its name, which starts with that word. */
+const PEDALS: Record<Pedal, { push: Push; word: string; name: string }> = {
+  go: { push: "up", word: "Go", name: "Go" },
+  brake: { push: "brake", word: "Brake", name: "Brake, then back up" },
+};
+
+/** A tall pedal with its word on it: the go pedal pushes the stick forward, and the brake brakes, then backs the kart up. */
+function PedalButton({ pedal }: { pedal: Pedal }) {
+  const { push: what, word, name } = PEDALS[pedal];
+  const hold = useHold(what);
+  return (
+    <button type="button" className={`btn pedal pedal--${pedal}`} aria-label={name === word ? undefined : name} {...hold}>
+      <Icon name="next" />
+      <span className="pedal__word">{word}</span>
+    </button>
+  );
+}
+
+/**
+ * A kart's controls under two thumbs: the wheel, as two steering buttons,
+ * in the bottom corner on one side, and the pedals in the other. At the Long
+ * Jump, where the kart is stopped for the child, the go pedal stands alone.
+ */
+export function DrivePad({ kind }: { kind: "drive" | "aim" }) {
+  return (
+    <div className="drives" data-kind={kind}>
+      <div className="drives__wheel" role="group" aria-label="Steering wheel">
+        <SteerButton way="left" />
+        <SteerButton way="right" />
+      </div>
+      <div className="drives__pedals" role="group" aria-label="Pedals">
+        {pedalsFor(kind).map((pedal) => (
+          <PedalButton key={pedal} pedal={pedal} />
+        ))}
+      </div>
+    </div>
+  );
+}

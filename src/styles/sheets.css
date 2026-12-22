@@ -1,0 +1,2232 @@
+/* Cards that interrupt the game: pause, settings, sticker book, rewards. */
+
+@layer components {
+  /* The <dialog> itself is invisible; it only places and animates the card. */
+  .sheet {
+    margin: auto;
+    padding: 2.75rem 0 0.9rem;
+    inline-size: min(30rem, calc(100vw - 1.5rem));
+    max-inline-size: none;
+    max-block-size: none;
+    border: 0;
+    background: transparent;
+    color: var(--color-ink);
+    font-size: 1.125rem;
+    line-height: 1.4;
+    overflow: visible;
+    pointer-events: auto;
+
+    opacity: 0;
+    transition-property: opacity, display, overlay;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
+    /* On its own line, so older browsers keep the rest of the transition. */
+    transition-behavior: allow-discrete;
+  }
+
+  .sheet--wide {
+    inline-size: min(38rem, calc(100vw - 1.5rem));
+  }
+
+  /* `display` is only set while the card is open; set always, it would show a closed dialog. */
+  .sheet[open] {
+    display: block;
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  /*
+   * The card pops into place. The movement is on the card and not on the
+   * dialog: a transformed dialog would trap the confetti, which is laid over
+   * the whole screen.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet__card {
+      transition:
+        scale 0.34s var(--ease-pop),
+        translate 0.34s var(--ease-pop);
+    }
+
+    .sheet[open] .sheet__card {
+      @starting-style {
+        scale: 0.88;
+        translate: 0 1.5rem;
+      }
+    }
+  }
+
+  /* Without these two rules, scrolling over the dimmed world would scroll the page behind. */
+  .sheet:modal {
+    overscroll-behavior: contain;
+  }
+
+  .sheet::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgb(43 42 94 / 0);
+    transition-property: background-color, display, overlay;
+    transition-duration: 0.3s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  .sheet[open]::backdrop {
+    background-color: rgb(43 42 94 / 0.52);
+
+    @starting-style {
+      background-color: rgb(43 42 94 / 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet::backdrop {
+      transition-duration: 0.1s;
+    }
+  }
+
+  .sheet__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    max-block-size: calc(100dvh - 5.25rem);
+    padding: 3.1rem 1.5rem 1.4rem;
+    border-radius: 2.25rem;
+    background: #fff;
+    box-shadow:
+      0 10px 0 #c9cdee,
+      0 26px 44px rgb(var(--shadow-ink) / 0.42);
+  }
+
+  .sheet__medallion {
+    position: absolute;
+    inset-block-start: -2.75rem;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    display: grid;
+    place-items: center;
+    inline-size: 5.25rem;
+    block-size: 5.25rem;
+    border: 5px solid #fff;
+    border-radius: 50%;
+    background: var(--color-sun);
+    box-shadow: 0 5px 0 rgb(var(--shadow-ink) / 0.16);
+  }
+
+  .sheet__medallion .icon {
+    inline-size: 2.6rem;
+    block-size: 2.6rem;
+  }
+
+  .sheet__medallion--leaf {
+    background: var(--color-leaf);
+  }
+  .sheet__medallion--sky {
+    background: var(--color-sky);
+  }
+  .sheet__medallion--coral {
+    background: var(--color-coral);
+  }
+  .sheet__medallion--teal {
+    background: var(--color-teal);
+  }
+  .sheet__medallion--lilac {
+    background: var(--color-lilac);
+  }
+
+  .sheet__title {
+    flex: none;
+    margin: 0 0 0.9rem;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  .sheet__heading {
+    margin: 1.4rem 0 0.6rem;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  /*
+   * The part that scrolls when a card is taller than the screen. Its last
+   * stretch fades out, which shows there is more below; the padding at the
+   * end keeps that fade off the final line once everything is scrolled up.
+   */
+  .sheet__body {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    margin: 0 -0.5rem;
+    padding: 0.25rem 0.5rem 1.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: #b9bee6 transparent;
+    mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
+  }
+
+  .sheet__body + .sheet__actions {
+    margin-block-start: 0.25rem;
+  }
+
+  .sheet__text {
+    margin: 0;
+    text-align: center;
+    text-wrap: pretty;
+  }
+
+  .sheet__actions {
+    flex: none;
+    display: grid;
+    gap: 0.9rem;
+    margin-block-start: 1.25rem;
+  }
+
+  .sheet__help {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    margin-block-start: 1.1rem;
+    padding: 0.8rem 1rem;
+    border-radius: 1.25rem;
+    background: var(--color-mist);
+  }
+
+  .sheet__help .hints {
+    justify-content: center;
+  }
+
+  .sheet__note {
+    flex: none;
+    margin: 0.8rem 0 0;
+    color: var(--color-ink-soft);
+    font-size: 1rem;
+    text-align: center;
+  }
+
+  /* Pause: the main choice across the top, the others side by side when there is room. */
+  @media (min-width: 34rem) {
+    .sheet__actions--grid {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .sheet__actions--grid .sheet__primary,
+    .sheet__actions--grid .sheet__last:nth-child(even) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* Phones held sideways: little height, so everything tightens up. */
+  @media (max-height: 31rem) {
+    .sheet {
+      padding-block: 1.9rem 0.7rem;
+    }
+
+    .sheet__card {
+      max-block-size: calc(100dvh - 3.4rem);
+      padding: 2rem 1.25rem 0.9rem;
+      border-radius: 1.75rem;
+    }
+
+    .sheet__medallion {
+      inset-block-start: -1.9rem;
+      inline-size: 3.6rem;
+      block-size: 3.6rem;
+    }
+
+    .sheet__medallion .icon {
+      inline-size: 1.8rem;
+      block-size: 1.8rem;
+    }
+
+    .sheet__title {
+      margin-block-end: 0.5rem;
+      font-size: 1.5rem;
+    }
+
+    .sheet__actions {
+      gap: 0.6rem 0.8rem;
+      margin-block-start: 0.7rem;
+    }
+
+    .sheet__actions .btn {
+      min-block-size: 3.25rem;
+      font-size: 1.25rem;
+    }
+
+    .sheet__help,
+    .sheet__note {
+      display: none;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Settings rows: picture, name, switch; anything wider goes underneath.
+   * --------------------------------------------------------------------- */
+  .setting {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.4rem 0.9rem;
+    padding-block: 0.45rem;
+  }
+
+  /*
+   * The picture and the name together. For a switch they are its label, so a
+   * small finger can press anywhere on them instead of aiming at the switch.
+   */
+  .setting__name {
+    display: grid;
+    grid-column: 1 / 3;
+    grid-template-columns: subgrid;
+    align-items: center;
+    min-block-size: 3.5rem;
+  }
+
+  label.setting__name {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* A switch that cannot be used on this device: its name does not pretend otherwise. */
+  label.setting__name:has(+ .switch:disabled) {
+    cursor: default;
+  }
+
+  /* Older browsers: the two keep their places in the row and are still pressable. */
+  @supports not (grid-template-columns: subgrid) {
+    .setting__name {
+      display: contents;
+    }
+  }
+
+  .setting + .setting {
+    border-block-start: 3px dotted #d5d9f3;
+  }
+
+  .setting__icon {
+    display: grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    border-radius: 50%;
+    background: var(--color-sun);
+  }
+
+  .setting__icon .icon {
+    inline-size: 1.7rem;
+    block-size: 1.7rem;
+  }
+
+  .setting__icon--lilac {
+    background: var(--color-lilac);
+  }
+  .setting__icon--teal {
+    background: var(--color-teal);
+  }
+  .setting__icon--leaf {
+    background: var(--color-leaf);
+  }
+  .setting__icon--coral {
+    background: var(--color-coral);
+  }
+  .setting__icon--sky {
+    background: var(--color-sky);
+  }
+
+  .setting__label {
+    font-size: 1.3rem;
+    font-weight: 600;
+  }
+
+  .setting .slider,
+  .setting__wide,
+  .setting__hint {
+    grid-column: 1 / -1;
+  }
+
+  .setting__hint {
+    margin: 0;
+    color: var(--color-ink-soft);
+    font-size: 1rem;
+    text-wrap: pretty;
+  }
+
+  /* A single switch among paragraphs, set apart on a little card of its own. */
+  .setting--boxed {
+    margin-block: 0.25rem 0.75rem;
+    padding: 0.5rem 0.9rem 0.8rem;
+    border-radius: 1.25rem;
+    background: var(--color-mist);
+  }
+
+  .prose .setting__hint {
+    margin: 0;
+  }
+
+  /* With room to spare, a volume slider or a row of choices sits beside its name. */
+  @media (min-width: 40rem) {
+    .setting--volume {
+      grid-template-columns: auto 6.5rem auto 1fr;
+    }
+
+    .setting--volume .slider {
+      grid-column: auto;
+    }
+
+    .setting--choice {
+      grid-template-columns: auto auto 1fr;
+    }
+
+    .setting--choice .setting__wide {
+      grid-column: 3;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * The balloon's card: one ticket for every world.
+   * --------------------------------------------------------------------- */
+
+  /* A card whose buttons close it from among its content: the form takes the card's place in the layout. */
+  .sheet__form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  /* An upright screen: the tickets in a list, one below the other. */
+  .sheet--worlds {
+    inline-size: min(34rem, calc(100vw - 1.5rem));
+  }
+
+  /*
+   * A screen that is wider than it is tall has the width for all of them in
+   * one row, and seldom the height for a list: the card is as wide as eleven
+   * tickets need to keep their words. (Without container queries the tickets
+   * stay a list, and a list reads better in the narrower card.)
+   */
+  @supports (container-type: inline-size) {
+    @media (min-width: 60rem), (orientation: landscape) {
+      .sheet--worlds {
+        inline-size: min(86rem, calc(100vw - 1.5rem));
+      }
+    }
+  }
+
+  /* An upright tablet: a wider card, for the tickets to stand two by two. */
+  @supports (container-type: inline-size) {
+    @media (orientation: portrait) and (min-width: 44rem) and (max-width: 59.99rem) {
+      .sheet--worlds {
+        inline-size: min(50rem, calc(100vw - 3rem));
+      }
+    }
+  }
+
+  /* The box the tickets stand in. Its width, not the screen's, says how many fit side by side. */
+  .worlds-box {
+    container: worlds / inline-size;
+  }
+
+  .worlds {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Upright phones: the question stays on one line, which leaves the room to the tickets. */
+  @media (orientation: portrait) {
+    .sheet--worlds .sheet__title {
+      font-size: min(2rem, 7.2vw);
+    }
+  }
+
+  /* Each ticket is a container too: its own width says how its parts are laid out, and how big they are. */
+  .world {
+    container: ticket / inline-size;
+    padding: 0.9rem;
+    border-radius: 1.5rem;
+    background: var(--color-mist);
+  }
+
+  /* The world Milo is standing in is the warm one. */
+  .world[data-state="here"] {
+    background: var(--color-cream);
+  }
+
+  /*
+   * The layout to start from, and the one a browser without container queries
+   * keeps: the picture beside the name, the button below both.
+   */
+  .world__ticket {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "picture name"
+      "picture stars"
+      "action action";
+    align-items: center;
+    gap: 0.1rem 0.9rem;
+    block-size: 100%;
+  }
+
+  /* There is nothing to press on the ticket of the world Milo is in: it is one line, with Milo at its end. */
+  .world[data-state="here"] .world__ticket {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "picture name action"
+      "picture stars action";
+  }
+
+  /* A narrow ticket has a smaller picture, which leaves the name its room. */
+  .world__picture {
+    grid-area: picture;
+    display: grid;
+    place-items: center;
+    inline-size: 4.75rem;
+    inline-size: clamp(3.25rem, 22cqi, 4.75rem);
+    block-size: 4.75rem;
+    block-size: clamp(3.25rem, 22cqi, 4.75rem);
+    border: 4px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 4px 0 rgb(var(--shadow-ink) / 0.16);
+  }
+
+  .world__picture .sticker {
+    inline-size: 80%;
+    block-size: 80%;
+  }
+
+  /* Sized by the ticket, so the longest name stays on one line even with Milo's face at the end of it. */
+  .world__name {
+    grid-area: name;
+    align-self: end;
+    margin: 0;
+    font-size: 1.4rem;
+    font-size: clamp(1rem, 9.8cqi - 0.6rem, 1.4rem);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .world__stars {
+    grid-area: stars;
+    align-self: start;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .world__stars .sticker {
+    inline-size: 1.8rem;
+    block-size: 1.8rem;
+  }
+
+  .world__fly,
+  .world__note {
+    grid-area: action;
+    margin-block-start: 0.65rem;
+  }
+
+  /* As tall as the button it stands in for, so the tickets line up. */
+  .world__note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-block-size: calc(4.5rem + 7px);
+    margin-block-end: 0;
+    padding: 0.4rem 0.9rem;
+    border-radius: 1.5rem;
+    background: #fff;
+    font-weight: 600;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .world__note .icon {
+    flex: none;
+    inline-size: 1.7rem;
+    block-size: 1.7rem;
+    color: var(--color-lilac-deep);
+  }
+
+  .world__note .face {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-width: 3px;
+  }
+
+  /* At the end of the one-line ticket Milo's face says it; the words stay for screen readers. */
+  .world__note--here {
+    min-block-size: 0;
+    margin-block-start: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .world__here {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /*
+   * A ticket with the width for it is one line: the picture, the name with
+   * its stars below it, and at the end the button or Milo. They make the
+   * list of an upright screen, and the two columns of a small phone held
+   * sideways.
+   */
+  @container ticket (min-width: 10.5rem) {
+    .world__ticket {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        "picture name action"
+        "picture stars action";
+      column-gap: 0.6rem;
+    }
+
+    .world__picture {
+      inline-size: 3.25rem;
+      block-size: 3.25rem;
+    }
+
+    /* The longest name keeps to one line beside the button on all but the narrowest phones. */
+    .world__name {
+      font-size: clamp(0.95rem, 12.4cqi - 1.25rem, 1.3rem);
+      text-wrap: balance;
+    }
+
+    .world__stars {
+      white-space: nowrap;
+    }
+
+    .world__stars .sticker {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+    }
+
+    .world__fly,
+    .world__note {
+      align-self: center;
+      margin-block-start: 0;
+    }
+
+    .world__fly {
+      --drop: 6px;
+      gap: 0.3em;
+      min-block-size: 3.5rem;
+      padding-inline: 0.6em;
+      border-radius: 1.4rem;
+      font-size: 1.15rem;
+    }
+
+    /*
+     * A world that is still closed has nothing to press and no stars to
+     * count yet: the lock, and what opens it, go below the name instead.
+     */
+    .world[data-state="closed"] .world__ticket {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas:
+        "picture name"
+        "picture action";
+    }
+
+    /* Still there for screen readers. */
+    .world[data-state="closed"] .world__stars {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .world__note:not(.world__note--here) {
+      align-self: start;
+      justify-content: start;
+      gap: 0.35rem;
+      min-block-size: 0;
+      margin-block-start: 0.15rem;
+      padding: 0;
+      border-radius: 0;
+      background: none;
+      color: var(--color-ink-soft);
+      font-size: 1rem;
+      line-height: 1.2;
+    }
+
+    .world__note:not(.world__note--here) .icon {
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+    }
+  }
+
+  /* Beside a long name the button has room for one word. A screen reader always hears both. */
+  @container ticket (min-width: 10.5rem) and (max-width: 24.5rem) {
+    .world__fly-more {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* An upright tablet: the same list, with everything a size bigger. */
+  @container ticket (min-width: 24.5rem) {
+    .world__ticket {
+      column-gap: 0.9rem;
+    }
+
+    .world__picture {
+      inline-size: 4rem;
+      block-size: 4rem;
+    }
+
+    .world__name {
+      font-size: 1.5rem;
+    }
+
+    .world__stars {
+      font-size: 1.2rem;
+    }
+
+    .world__stars .sticker {
+      inline-size: 1.8rem;
+      block-size: 1.8rem;
+    }
+
+    .world__fly {
+      min-block-size: 4rem;
+      padding-inline: 0.9em;
+      font-size: 1.4rem;
+    }
+
+    .world__note:not(.world__note--here) {
+      font-size: 1.1rem;
+    }
+
+    .world__note--here .face {
+      inline-size: 3.25rem;
+      block-size: 3.25rem;
+    }
+  }
+
+  /*
+   * A narrow ticket has everything one above the other, and the button at its
+   * foot: that is a ticket in the row. (A ticket of the list or of the
+   * two columns is never this narrow, and one in the row never as wide as a
+   * line needs.)
+   */
+  @container ticket (max-width: 10.49rem) {
+    .world__ticket,
+    .world[data-state="here"] .world__ticket {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto auto 1fr;
+      grid-template-areas:
+        "picture"
+        "name"
+        "stars"
+        "action";
+      justify-items: center;
+      gap: 0.2rem;
+      text-align: center;
+    }
+
+    /* A narrow ticket has a smaller picture. */
+    .world__picture {
+      inline-size: clamp(3rem, 46cqi, 4.75rem);
+      block-size: clamp(3rem, 46cqi, 4.75rem);
+    }
+
+    .world__name {
+      align-self: center;
+      margin-block-start: 0.3rem;
+      /* The longest name fills the ticket's width and no more; on the narrowest tickets it takes two lines. */
+      font-size: clamp(0.95rem, 12.2cqi, 1.4rem);
+      text-wrap: balance;
+    }
+
+    .world__stars {
+      align-self: center;
+    }
+
+    .world__fly,
+    .world__note {
+      align-self: end;
+      inline-size: 100%;
+      margin-block-start: 0.5rem;
+    }
+
+    .world__fly {
+      padding-inline: 0.4em;
+      font-size: clamp(1.1rem, 11cqi, 1.625rem);
+    }
+
+    .world__note {
+      padding-inline: 0.5rem;
+      font-size: clamp(0.85rem, 8.2cqi, 1.05rem);
+    }
+
+    .world__note:not(.world__note--here) .icon {
+      inline-size: 1.3rem;
+      block-size: 1.3rem;
+    }
+
+    /* Here there is room to say it in words too. */
+    .world__note--here {
+      flex-direction: column;
+      gap: 0.15rem;
+      min-block-size: calc(4.5rem + 7px);
+      padding: 0.3rem 0.5rem;
+      background: #fff;
+      line-height: 1.1;
+    }
+
+    .world__here {
+      position: static;
+      inline-size: auto;
+      block-size: auto;
+      margin: 0;
+      overflow: visible;
+      clip-path: none;
+    }
+  }
+
+  /*
+   * All of them in one row, in the order Milo meets them, where the box has
+   * the width for it. (The row takes as many tickets as there are worlds:
+   * the widths here are the ones eleven tickets need.)
+   */
+  @media (orientation: landscape) {
+    /* On a screen that is wider than tall, as soon as each ticket is as wide as its button... */
+    @container worlds (min-width: 48.5rem) {
+      .worlds {
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+      }
+    }
+
+    /* ...and on a phone or a window too small for that, two side by side: one-line tickets, with room for the names... */
+    @container worlds (min-width: 24rem) and (max-width: 48.49rem) {
+      .worlds {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .world {
+        grid-column: span 2;
+      }
+
+      /* Two to a row on a grid of four, so the last of an odd number can stand in the middle of its row. */
+      .world:last-child:nth-child(odd) {
+        grid-column: 2 / span 2;
+      }
+    }
+
+    /* ...or three, where the box has the width for three: four rows, where two to a row would need six. */
+    @container worlds (min-width: 35.5rem) and (max-width: 48.49rem) {
+      .worlds {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+
+      .world,
+      .world:last-child:nth-child(odd) {
+        grid-column: span 2;
+      }
+
+      /* Three to a row on a grid of six, so a last row of one or two can stand in the middle. */
+      .world:last-child:nth-child(3n + 1) {
+        grid-column: 3 / span 2;
+      }
+
+      .world:nth-last-child(2):nth-child(3n + 1) {
+        grid-column: 2 / span 2;
+      }
+    }
+  }
+
+  /*
+   * An upright screen has the height for a list, so the row waits for a very
+   * wide box: a small tablet and a big one have the tickets two by two,
+   * one-line tickets with the room for their names.
+   */
+  @media (orientation: portrait) {
+    @container worlds (min-width: 72rem) {
+      .worlds {
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+      }
+    }
+
+    @container worlds (min-width: 29rem) and (max-width: 71.99rem) {
+      .worlds {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .world {
+        grid-column: span 2;
+      }
+
+      .world:last-child:nth-child(odd) {
+        grid-column: 2 / span 2;
+      }
+    }
+  }
+
+  /*
+   * Little height (a phone held either way, a small window), and every upright
+   * screen whose tickets stand in a list, however tall: smaller tickets, so
+   * all of them still show. A screen held sideways with its tickets two or
+   * three to a row has six rows or four to fit, so it has them however tall
+   * it is.
+   */
+  @media (max-height: 40rem),
+    (orientation: landscape) and (max-width: 52.99rem),
+    (orientation: portrait) and (max-height: 55rem),
+    (orientation: portrait) and (max-width: 33.49rem) {
+    .worlds {
+      gap: 0.5rem;
+    }
+
+    .world {
+      padding: 0.5rem 0.6rem;
+      border-radius: 1.25rem;
+    }
+
+    .world__ticket {
+      column-gap: 0.7rem;
+    }
+
+    .world__picture {
+      inline-size: 3rem;
+      block-size: 3rem;
+      border-width: 3px;
+    }
+
+    .world__name {
+      font-size: 1.2rem;
+    }
+
+    .world__stars .sticker {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+    }
+
+    .world__fly,
+    .world__note {
+      margin-block-start: 0.35rem;
+    }
+
+    .world__fly {
+      --drop: 6px;
+      min-block-size: 3rem;
+      font-size: 1.25rem;
+    }
+
+    .world__note {
+      min-block-size: calc(3rem + 6px);
+      font-size: 1rem;
+    }
+
+    .world__note .face {
+      inline-size: 2.4rem;
+      block-size: 2.4rem;
+    }
+
+    .world__note--here {
+      margin-block-start: 0;
+    }
+
+    /* The list of an upright phone. */
+    @container ticket (min-width: 10.5rem) {
+      .world__ticket {
+        column-gap: 0.5rem;
+      }
+
+      .world__name {
+        font-size: clamp(0.95rem, 12.4cqi - 1.2rem, 1.2rem);
+      }
+
+      .world__stars {
+        font-size: 1.125rem;
+      }
+
+      .world__fly,
+      .world__note {
+        margin-block-start: 0;
+      }
+
+      .world__fly {
+        padding-inline: 0.6em;
+        border-radius: 1.25rem;
+        font-size: 1.15rem;
+      }
+
+      .world__note:not(.world__note--here) {
+        min-block-size: 0;
+        margin-block-start: 0.15rem;
+        font-size: 0.95rem;
+      }
+
+      .world__note:not(.world__note--here) .icon {
+        inline-size: 1.15rem;
+        block-size: 1.15rem;
+      }
+    }
+
+    /* The row of a phone held sideways. */
+    @container ticket (max-width: 10.49rem) {
+      .world__name {
+        margin-block-start: 0.15rem;
+        font-size: clamp(0.95rem, 12.2cqi, 1.2rem);
+      }
+
+      .world__fly {
+        font-size: clamp(1.05rem, 11cqi, 1.25rem);
+      }
+
+      .world__note {
+        font-size: clamp(0.8rem, 8.2cqi, 0.95rem);
+        line-height: 1.15;
+      }
+
+      .world__note--here {
+        min-block-size: calc(3rem + 6px);
+        margin-block-start: 0.35rem;
+      }
+
+      .world__note--here .face {
+        inline-size: 1.9rem;
+        block-size: 1.9rem;
+        border-width: 2px;
+      }
+    }
+
+    /* The way out is a smaller button here, and the tickets get what it leaves. */
+    .sheet--worlds .sheet__actions .btn {
+      --drop: 6px;
+      min-block-size: 3.25rem;
+      font-size: 1.25rem;
+    }
+  }
+
+  /*
+   * Short screens: the pictures speak without the question above them, and
+   * the tickets get its room. On the narrowest phones the names take two
+   * lines, so there it goes sooner. (So does each of the steps below on an
+   * upright phone no wider than 19.5rem, for the same reason; and the last
+   * four sooner again on one no wider than 18.5rem, where the note on the
+   * ticket of a world not yet open takes two lines as well.)
+   */
+  @media (max-height: 26rem),
+    (orientation: landscape) and (max-width: 41.49rem) and (max-height: 37rem),
+    (orientation: portrait) and (max-height: 60.1rem),
+    (orientation: portrait) and (max-width: 21rem) and (max-height: 61.3rem) {
+    /* Still there for screen readers, and the balloon reads it aloud. */
+    .sheet--worlds .sheet__title {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  @media (orientation: portrait) and (max-height: 57.4rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 59rem) {
+    .world {
+      padding-block: 0.4rem;
+    }
+  }
+
+  /* A short phone held upright, one with the browser's bars showing, or a very narrow one: the tickets close up. */
+  @media (orientation: portrait) and (max-height: 53.2rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 55.4rem), (max-width: 18.5rem) {
+    .worlds {
+      gap: 0.4rem;
+    }
+
+    .world {
+      padding-block: 0.4rem;
+    }
+
+    /* A shorter fade: it still says "there is more" if the list ever has to scroll. */
+    .sheet--worlds .sheet__body {
+      padding-block-end: 0.5rem;
+      mask-image: linear-gradient(#000 calc(100% - 0.5rem), transparent);
+    }
+
+    .sheet--worlds .sheet__actions .btn {
+      min-block-size: 3rem;
+    }
+  }
+
+  /*
+   * An upright phone of everyday height, a narrow window a little taller, and
+   * a screen held sideways with its tickets two or three to a row: eleven
+   * tickets fit when each is a little slimmer and they all but touch, their
+   * pictures and buttons no smaller than a finger still finds easily. (With every world
+   * open each ticket has a button, the tallest of them. The widths are those
+   * of the widest screens whose box is too narrow for the row: the card's own
+   * edges are thinner on a short screen, so there are two of them.)
+   */
+  @media (orientation: portrait) and (max-height: 62rem),
+    (orientation: portrait) and (max-width: 33.49rem) and (max-height: 71.5rem),
+    (orientation: landscape) and (max-width: 52.35rem) and (max-height: 31rem),
+    (orientation: landscape) and (max-width: 52.99rem) and (min-height: 31.01rem) and (max-height: 44rem) {
+    .worlds {
+      gap: 0.25rem;
+    }
+
+    .world {
+      padding-block: 0.25rem;
+    }
+
+    .world__picture {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+
+    .world__fly {
+      --drop: 5px;
+      min-block-size: 2.75rem;
+      padding-block: 0.25em;
+    }
+
+    @container ticket (min-width: 10.5rem) {
+      .world__stars .sticker {
+        inline-size: 1.3rem;
+        block-size: 1.3rem;
+      }
+    }
+  }
+
+  /* The way out on the ticket of the world Milo is in, for the screens below that have no room for it under the tickets. */
+  .world__stay {
+    display: none;
+  }
+
+  /*
+   * An upright phone with its browser's bars showing, a phone or a small
+   * window held sideways with its tickets two or three to a row, and the
+   * shortest phones held sideways: the row under the tickets goes, and the
+   * ticket of the world Milo is in says "Stay" with his face, where the others
+   * say "Fly".
+   */
+  @media (orientation: portrait) and (max-height: 57.4rem),
+    (orientation: portrait) and (max-width: 19.5rem) and (max-height: 59rem),
+    (orientation: landscape) and (max-width: 57.5rem) and (max-height: 20.5rem),
+    (orientation: landscape) and (max-width: 52.35rem) and (max-height: 31rem),
+    (orientation: landscape) and (max-width: 52.99rem) and (min-height: 31.01rem) and (max-height: 44rem) {
+    .sheet--worlds .sheet__actions,
+    .world__note--here {
+      display: none;
+    }
+
+    /* No taller than the Fly buttons, so its ticket is no taller than theirs. */
+    .world__stay {
+      --drop: 5px;
+      display: inline-flex;
+      grid-area: action;
+      align-self: center;
+      gap: 0.3em;
+      min-block-size: 2.75rem;
+      padding: 0.05em 0.7em 0.05em 0.3em;
+      border-radius: 1.25rem;
+      font-size: 1.15rem;
+    }
+
+    .world__stay .face {
+      inline-size: 2rem;
+      block-size: 2rem;
+      border-width: 2px;
+      box-shadow: none;
+    }
+  }
+
+  /* The very shortest screens, where a browser's bars take their share: the buttons go down to the smallest size a finger still finds. */
+  @media (max-height: 19.5rem), (orientation: portrait) and (max-height: 49rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 51.5rem), (orientation: portrait) and (max-width: 18.5rem) and (max-height: 53rem) {
+    .world__fly,
+    .world__stay {
+      --drop: 4px;
+    }
+
+    .world__fly {
+      min-block-size: 2.75rem;
+      padding-block: 0.25em;
+    }
+
+    .world__note {
+      min-block-size: calc(2.75rem + 4px);
+    }
+
+    @container ticket (min-width: 10.5rem) {
+      .world__note:not(.world__note--here) {
+        min-block-size: 0;
+      }
+    }
+
+    @container ticket (max-width: 10.49rem) {
+      .world__note--here {
+        min-block-size: calc(2.75rem + 4px);
+      }
+    }
+  }
+
+  /* Short upright phones: a smaller balloon on top, as on a phone held sideways, and a taller card under it. */
+  @media (orientation: portrait) and (max-height: 52.2rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 54.7rem), (orientation: portrait) and (max-width: 18.5rem) and (max-height: 56.3rem) {
+    .sheet--worlds {
+      padding-block: 1.9rem 0.7rem;
+    }
+
+    .sheet--worlds .sheet__card {
+      max-block-size: calc(100dvh - 3.4rem);
+      padding-block: 2rem 1.1rem;
+    }
+
+    .sheet--worlds .sheet__medallion {
+      inset-block-start: -1.9rem;
+      inline-size: 3.6rem;
+      block-size: 3.6rem;
+    }
+
+    .sheet--worlds .sheet__actions .btn {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  /*
+   * A short upright phone with its browser's bars showing: the balloon on top
+   * smaller still, the card a little taller, and the tickets as close as a
+   * finger allows, so that the eleventh still shows.
+   */
+  @media (orientation: portrait) and (max-height: 49rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 51.5rem), (orientation: portrait) and (max-width: 18.5rem) and (max-height: 53rem) {
+    .worlds {
+      gap: 0.15rem;
+    }
+
+    .world {
+      padding-block: 0.15rem;
+    }
+
+    .sheet--worlds .sheet__body {
+      padding-block-end: 0.3rem;
+      mask-image: linear-gradient(#000 calc(100% - 0.3rem), transparent);
+    }
+
+    .sheet--worlds {
+      padding-block-start: 1.6rem;
+    }
+
+    .sheet--worlds .sheet__card {
+      max-block-size: calc(100dvh - 3.1rem);
+      padding-block: 1.6rem 0.8rem;
+    }
+
+    .sheet--worlds .sheet__medallion {
+      inset-block-start: -1.6rem;
+      inline-size: 3rem;
+      block-size: 3rem;
+      border-width: 4px;
+    }
+
+    .sheet--worlds .sheet__medallion .sticker {
+      inline-size: 2.3rem;
+      block-size: 2.3rem;
+    }
+  }
+
+  /* The shortest upright screens of all have no room for the balloon on top: the tickets say it. */
+  @media (orientation: portrait) and (max-height: 43.9rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 46.7rem), (orientation: portrait) and (max-width: 18.5rem) and (max-height: 48.6rem) {
+    /* Closer to the screen's edges too. */
+    .sheet--worlds {
+      padding-block: 0.5rem;
+    }
+
+    .sheet--worlds .sheet__card {
+      max-block-size: calc(100dvh - 1rem);
+      padding-block: 0.7rem 0.6rem;
+    }
+
+    .sheet--worlds .sheet__medallion {
+      display: none;
+    }
+  }
+
+  /*
+   * A phone with its browser's bars showing has the height for eleven tickets
+   * and no more: they touch, each no taller than its button, and the card
+   * comes closer still to the screen's edges. Shorter still, the list
+   * scrolls, and opens with the ticket of the world Milo is in in view.
+   */
+  @media (orientation: portrait) and (max-height: 40.7rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 43.5rem), (orientation: portrait) and (max-width: 18.5rem) and (max-height: 45.5rem) {
+    .worlds {
+      gap: 0.1rem;
+    }
+
+    .world {
+      padding-block: 0;
+    }
+
+    .sheet--worlds {
+      padding-block: 0.4rem;
+    }
+
+    .sheet--worlds .sheet__card {
+      max-block-size: calc(100dvh - 0.8rem);
+    }
+  }
+
+  @media (max-height: 19.5rem) {
+    .world {
+      padding-block: 0.4rem;
+    }
+
+    @container ticket (max-width: 10.49rem) {
+      .world__ticket,
+      .world[data-state="here"] .world__ticket {
+        row-gap: 0.1rem;
+      }
+
+      .world__picture {
+        inline-size: 2.5rem;
+        block-size: 2.5rem;
+      }
+    }
+  }
+
+  /* The row on a screen that is only just wide enough: the tickets stand closer, and keep their width for the words. */
+  @media (orientation: landscape) {
+    @container worlds (min-width: 48.5rem) and (max-width: 62rem) {
+      .worlds {
+        gap: 0.5rem;
+      }
+
+      .world {
+        padding-inline: 0.5rem;
+      }
+    }
+
+    /* Closer still where each of the eleven is only as wide as its count of stars. */
+    @container worlds (min-width: 48.5rem) and (max-width: 50rem) {
+      .worlds {
+        gap: 0.4rem;
+      }
+    }
+  }
+
+  /*
+   * The list of a narrow phone: a smaller picture and face leave the name more
+   * of its line, and the balloon alone is the button, so that every name
+   * keeps to one line and all the tickets still fit. A screen reader always
+   * hears the words.
+   */
+  @container ticket (min-width: 10.5rem) and (max-width: 15.5rem) {
+    .world__ticket {
+      column-gap: 0.5rem;
+    }
+
+    .world__fly {
+      min-inline-size: 3rem;
+      padding-inline: 0.3em;
+    }
+
+    .world__fly-words {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .world__picture {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+
+    .world__stars {
+      font-size: 1rem;
+    }
+
+    .world__stars .sticker {
+      inline-size: 1.3rem;
+      block-size: 1.3rem;
+    }
+
+    .world__note--here .face {
+      inline-size: 2.2rem;
+      block-size: 2.2rem;
+    }
+  }
+
+  /* Beside a name that would need a second line, Milo's face alone is the button to stay. */
+  @container ticket (min-width: 10.5rem) and (max-width: 17rem) {
+    .world__stay {
+      padding-inline: 0.3em;
+    }
+
+    .world__stay-words {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* The narrowest screens of all: a smaller picture and name, and Milo's button no wider than his face needs. */
+  @container ticket (min-width: 10.5rem) and (max-width: 12.5rem) {
+    .world__ticket {
+      column-gap: 0.4rem;
+    }
+
+    .world__stay {
+      min-inline-size: 3rem;
+    }
+
+    .world__picture {
+      inline-size: 2.5rem;
+      block-size: 2.5rem;
+    }
+
+    .world__name {
+      font-size: 0.9rem;
+    }
+
+    .world__note--here .face {
+      inline-size: 2rem;
+      block-size: 2rem;
+    }
+  }
+
+  /* Narrow tickets in the row: the words of the button and of the note need all of the width. */
+  @container ticket (max-width: 7.4rem) {
+    .world__fly .icon {
+      display: none;
+    }
+
+    .world__note {
+      gap: 0.35rem;
+    }
+  }
+
+  /* The narrowest tickets, all in a row on a phone held sideways or a small tablet: fewer words, and smaller ones. */
+  @container ticket (max-width: 6.7rem) {
+    .world__name {
+      font-size: 0.85rem;
+    }
+
+    /* The count stays on one line. */
+    .world__stars {
+      gap: 0.2rem;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    .world__stars .sticker {
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+    }
+
+    /* The balloon and one word say it. */
+    .world__fly .icon {
+      display: block;
+    }
+
+    .world__fly-more,
+    .world__here {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /* The lock goes in front of the first word, and the words wrap under it. */
+    .world__note:not(.world__note--here) {
+      display: block;
+      align-content: center;
+      padding-inline: 0.25rem;
+      text-align: center;
+    }
+
+    .world__note:not(.world__note--here) .icon {
+      display: inline-block;
+      inline-size: 1rem;
+      block-size: 1rem;
+      margin-inline-end: 0.2em;
+      vertical-align: -0.14em;
+    }
+  }
+
+  /*
+   * Eleven tickets in a row on a window only just wide enough for it: the
+   * balloon alone is the button, and the count is a little smaller, so both
+   * stay on their ticket. A screen reader always hears the words.
+   */
+  @container ticket (max-width: 4rem) {
+    .world__fly {
+      min-inline-size: 0;
+      padding-inline: 0.2em;
+    }
+
+    .world__fly-words {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .world__stars {
+      gap: 0.1rem;
+      font-size: 0.85rem;
+    }
+
+    .world__stars .sticker {
+      inline-size: 0.95rem;
+      block-size: 0.95rem;
+    }
+  }
+
+  /* A phone held sideways: the way out moves to the card's corner, like a tab, and the tickets take the whole card. */
+  @media (max-height: 26rem), (orientation: landscape) and (max-height: 29rem) {
+    .sheet--worlds .sheet__actions {
+      position: absolute;
+      inset-block-start: -1.5rem;
+      inset-inline-end: 1.1rem;
+      margin: 0;
+    }
+
+    .sheet--worlds .sheet__actions .btn {
+      min-block-size: 2.75rem;
+      padding-inline: 1.1em;
+      font-size: 1.1rem;
+    }
+
+    .sheet--worlds .sheet__body {
+      padding-block-end: 0.6rem;
+      mask-image: none;
+    }
+  }
+
+  @media (max-height: 19.5rem) {
+    .sheet--worlds .sheet__body {
+      padding-block-end: 0.3rem;
+    }
+  }
+
+  /*
+   * A phone held sideways: six rows of two seldom fit, so the tickets stand
+   * three across where the box is wide enough for three one-line tickets,
+   * eleven in four rows with the last two in the middle, and on a big phone
+   * too, until the row has the width for all eleven. Three across or two, they close up as far as a finger allows.
+   * Where a name would need a second line beside the word "Fly", the
+   * balloon alone is the button.
+   */
+  @media (orientation: landscape) and (max-height: 29rem) {
+    @container worlds (max-width: 53.99rem) {
+      .worlds {
+        gap: 0.15rem;
+      }
+
+      .world {
+        padding-block: 0.15rem;
+      }
+
+      .world__fly,
+      .world__stay {
+        --drop: 4px;
+      }
+
+      .world__fly {
+        min-block-size: 2.75rem;
+      }
+    }
+
+    @container worlds (min-width: 48.5rem) and (max-width: 53.99rem) {
+      .worlds {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-auto-flow: row;
+      }
+
+      .world,
+      .world:last-child:nth-child(odd) {
+        grid-column: span 2;
+      }
+
+      .world:last-child:nth-child(3n + 1) {
+        grid-column: 3 / span 2;
+      }
+
+      .world:nth-last-child(2):nth-child(3n + 1) {
+        grid-column: 2 / span 2;
+      }
+    }
+
+    @container ticket (min-width: 10.5rem) and (max-width: 15.6rem) {
+      .world__fly {
+        min-inline-size: 3rem;
+        padding-inline: 0.3em;
+      }
+
+      .world__fly-words {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    }
+  }
+
+  /* The narrowest tickets three across, on any screen held sideways: a little less room round the balloon and the star, so that the name and the count keep to the ticket. */
+  @media (orientation: landscape) {
+    @container ticket (min-width: 10.5rem) and (max-width: 12.5rem) {
+      .world__ticket {
+        column-gap: 0.3rem;
+      }
+
+      .world__fly {
+        min-inline-size: 2.75rem;
+      }
+
+      .world__stars .sticker {
+        inline-size: 1.15rem;
+        block-size: 1.15rem;
+      }
+    }
+  }
+
+  /* A short phone held sideways, most often with its browser's bar showing: a smaller balloon on top and a taller card under it. */
+  @media (orientation: landscape) and (max-height: 23rem) {
+    .sheet--worlds {
+      padding-block: 1.6rem 0.5rem;
+    }
+
+    .sheet--worlds .sheet__card {
+      max-block-size: calc(100dvh - 2.6rem);
+      padding-block: 1.6rem 0.6rem;
+    }
+
+    .sheet--worlds .sheet__medallion {
+      inset-block-start: -1.6rem;
+      inline-size: 3rem;
+      block-size: 3rem;
+      border-width: 4px;
+    }
+
+    .sheet--worlds .sheet__medallion .sticker {
+      inline-size: 2.3rem;
+      block-size: 2.3rem;
+    }
+
+    .sheet--worlds .sheet__body {
+      padding-block-end: 0.3rem;
+    }
+  }
+
+  /*
+   * A screen held sideways with the width for two tickets to a row, or only
+   * just three, and a short phone held sideways, whose way out is on Milo's
+   * ticket: their rows need the room of the balloon on top, as the shortest
+   * upright phones do, so the tickets say it, and the card comes closer to
+   * the edges. (A phone a little taller keeps the balloon, and the room above
+   * the card where its way out sits, in the card's corner.)
+   */
+  @media (orientation: landscape) and (max-width: 41.49rem) and (max-height: 37rem),
+    (orientation: landscape) and (max-width: 52.35rem) and (max-height: 21rem),
+    (orientation: landscape) and (max-width: 57.5rem) and (max-height: 20.5rem) {
+    .sheet--worlds {
+      padding-block: 0.5rem;
+    }
+
+    .sheet--worlds .sheet__card {
+      max-block-size: calc(100dvh - 1rem);
+      padding-block: 0.7rem 0.6rem;
+    }
+
+    .sheet--worlds .sheet__medallion {
+      display: none;
+    }
+
+    .sheet--worlds .sheet__body {
+      padding-block-end: 0.3rem;
+    }
+  }
+
+  /* The shortest of those, most often with the browser's bars showing: the card's edges thinner still, so that four rows of tickets fit. */
+  @media (orientation: landscape) and (max-width: 57.5rem) and (max-height: 18rem) {
+    .sheet--worlds {
+      padding-block: 0.3rem;
+    }
+
+    .sheet--worlds .sheet__card {
+      max-block-size: calc(100dvh - 0.6rem);
+      padding-block: 0.4rem 0.3rem;
+    }
+
+    .sheet--worlds .sheet__body {
+      padding-block: 0.1rem 0.2rem;
+    }
+  }
+
+  /*
+   * A small window held sideways, a little taller than a phone: its four rows
+   * of three need the snug card that phones held sideways have, with its
+   * smaller balloon on top, smaller question and thinner edges above and
+   * below. (Not at the sides: the box keeps its width, and with it three
+   * tickets to a row.)
+   * From 35rem high the full-sized card has the room.
+   */
+  @media (orientation: landscape) and (min-width: 41.5rem) and (max-width: 52.99rem) and (min-height: 31.01rem) and (max-height: 35rem) {
+    .sheet--worlds {
+      padding-block: 1.9rem 0.7rem;
+    }
+
+    .sheet--worlds .sheet__card {
+      max-block-size: calc(100dvh - 3.4rem);
+      padding-block: 2rem 0.9rem;
+      border-radius: 1.75rem;
+    }
+
+    .sheet--worlds .sheet__medallion {
+      inset-block-start: -1.9rem;
+      inline-size: 3.6rem;
+      block-size: 3.6rem;
+    }
+
+    .sheet--worlds .sheet__title {
+      margin-block-end: 0.5rem;
+      font-size: 1.5rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Sticker book.
+   * --------------------------------------------------------------------- */
+  .level-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.6rem 0.9rem;
+    padding: 0.9rem 1.1rem 1.1rem;
+    border-radius: 1.5rem;
+    background: var(--color-cream);
+  }
+
+  .level-card p {
+    margin: 0;
+  }
+
+  .level-card__title {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .level-card__sub {
+    color: var(--color-ink-soft);
+    font-weight: 500;
+  }
+
+  .meter {
+    grid-column: 1 / -1;
+    block-size: 1rem;
+    border-radius: 999px;
+    background: #f3ddb0;
+    overflow: hidden;
+  }
+
+  .meter span {
+    display: block;
+    block-size: 100%;
+    min-inline-size: 1rem;
+    border-radius: 999px;
+    background: var(--color-sun-deep);
+    transition: inline-size 500ms ease-out;
+  }
+
+  .goals,
+  .hints,
+  .stickers,
+  .ticks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .goals {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  @media (min-width: 40rem) {
+    .goals {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .goal {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.25rem 0.8rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 1.25rem;
+    background: var(--color-mist);
+  }
+
+  .goal .sticker {
+    grid-row: span 2;
+    inline-size: 3rem;
+    block-size: 3rem;
+  }
+
+  .goal__label {
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .goal__count {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .goal__done {
+    display: grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 50%;
+    background: var(--color-leaf-deep);
+    color: #fff;
+  }
+
+  .goal__done .icon {
+    inline-size: 1.3rem;
+    block-size: 1.3rem;
+  }
+
+  .goal .pips {
+    grid-column: 2 / -1;
+  }
+
+  .goal[data-done] {
+    background: #dcf5d6;
+  }
+
+  /* The treasure map: one line per hidden treasure. Each line is a button that reads its hint aloud. */
+  .hints {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  @media (min-width: 40rem) {
+    .hints {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .hint {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.7rem;
+    inline-size: 100%;
+    min-block-size: 3.5rem;
+    padding: 0.45rem 0.9rem 0.45rem 0.6rem;
+    border: 0;
+    border-radius: 1.25rem;
+    background: var(--color-mist);
+    color: inherit;
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .hint .sticker {
+    inline-size: 2.4rem;
+    block-size: 2.4rem;
+  }
+
+  .hint__words {
+    text-wrap: pretty;
+  }
+
+  .hint[data-found] {
+    background: #dcf5d6;
+  }
+
+  @media (hover: hover) {
+    .hint:hover {
+      filter: brightness(0.97);
+    }
+  }
+
+  .hint:active {
+    scale: 0.985;
+  }
+
+  .stickers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+    gap: 1rem 0.5rem;
+  }
+
+  .stickers li {
+    display: grid;
+    justify-items: center;
+    gap: 0.35rem;
+    color: var(--color-ink-soft);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .stickers li[data-earned] {
+    color: var(--color-ink);
+  }
+
+  .stickers .badge {
+    inline-size: 4.75rem;
+    block-size: 4.75rem;
+  }
+
+  /* ------------------------------------------------------------------------
+   * For grown-ups: the one place with paragraphs to read.
+   * --------------------------------------------------------------------- */
+  .prose {
+    max-inline-size: 60ch;
+    font-size: 1.05rem;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  .prose p {
+    margin: 0 0 0.75rem;
+    text-wrap: pretty;
+  }
+
+  .prose .hints {
+    margin-block-end: 0.75rem;
+  }
+
+  .prose .btn {
+    margin-block-start: 0.25rem;
+  }
+
+  /* Every world in a line of its own: its picture, its name, and what it holds. */
+  .world-facts {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0 0 0.9rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .world-fact {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .world-fact__picture {
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: 50%;
+    box-shadow: 0 3px 0 rgb(var(--shadow-ink) / 0.16);
+  }
+
+  .world-fact__picture .sticker {
+    inline-size: 80%;
+    block-size: 80%;
+  }
+
+  .world-fact p {
+    margin: 0;
+  }
+
+  .world-fact b {
+    font-weight: 700;
+  }
+
+  /* A list of short things, two side by side where there is room. */
+  .dots {
+    display: grid;
+    gap: 0.3rem 1.5rem;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 40rem) {
+    .dots {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .dots li {
+    position: relative;
+    padding-inline-start: 1.2rem;
+    text-wrap: pretty;
+  }
+
+  .dots li::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0.15rem;
+    inset-block-start: 0.55em;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-lilac-deep);
+  }
+
+  .ticks {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .ticks li {
+    position: relative;
+    padding-inline-start: 1.9rem;
+    text-wrap: pretty;
+  }
+
+  .ticks li::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0.2em;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    border-radius: 50%;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M8 17l6 5.500L24.500 11' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+        center / 80% no-repeat,
+      var(--color-leaf-deep);
+  }
+
+  /* ------------------------------------------------------------------------
+   * The reward card. This is the one place the interface throws a party.
+   * --------------------------------------------------------------------- */
+  .sheet--party {
+    padding-block-start: 4.5rem;
+  }
+
+  .party {
+    align-items: center;
+    padding-block-start: 5.25rem;
+    text-align: center;
+  }
+
+  .party__prize {
+    position: absolute;
+    inset-block-start: -4.5rem;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    display: grid;
+    place-items: center;
+    inline-size: 9rem;
+    block-size: 9rem;
+  }
+
+  .party__prize > :not(.party__rays) {
+    position: relative;
+  }
+
+  .badge--hero {
+    inline-size: 8.5rem;
+    block-size: 8.5rem;
+    border-width: 7px;
+    box-shadow: 0 7px 0 rgb(var(--shadow-ink) / 0.2);
+  }
+
+  .level-ring--hero {
+    inline-size: 8.5rem;
+    block-size: 8.5rem;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 7px #fff,
+      0 7px 0 7px rgb(var(--shadow-ink) / 0.2);
+  }
+
+  .level-ring--hero b {
+    font-size: 4rem;
+  }
+
+  .party__rays {
+    position: absolute;
+    inset: -2.6rem;
+    border-radius: 50%;
+    background: repeating-conic-gradient(rgb(255 210 63 / 0.85) 0 15deg, transparent 15deg 30deg);
+    mask-image: radial-gradient(closest-side, #000 45%, transparent 100%);
+  }
+
+  .party__subtitle {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 500;
+    text-wrap: balance;
+  }
+
+  .party__stickers {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-weight: 600;
+  }
+
+  .party__stickers li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .party__stickers .badge {
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+    border-width: 3px;
+  }
+
+  .party .sheet__actions {
+    align-self: stretch;
+  }
+
+  .confetti {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .confetti i {
+    position: absolute;
+    inset-block-start: -1.5rem;
+    inset-inline-start: var(--left);
+    inline-size: 0.7rem;
+    block-size: 1.1rem;
+    border-radius: 0.2rem;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet--party[open] .badge--hero,
+    .sheet--party[open] .level-ring--hero {
+      animation: prize-in 700ms var(--ease-bounce) 120ms both;
+    }
+
+    .sheet--party[open] .party__rays {
+      animation: rays-turn 24s linear infinite;
+    }
+
+    .sheet--party[open] .confetti i {
+      animation: confetti-fall 2.4s cubic-bezier(0.3, 0.1, 0.6, 1) var(--delay) both;
+    }
+  }
+
+  @keyframes prize-in {
+    from {
+      scale: 0.2;
+      rotate: -25deg;
+    }
+  }
+
+  @keyframes rays-turn {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  @keyframes confetti-fall {
+    0% {
+      opacity: 1;
+      translate: 0 0;
+      rotate: var(--turn);
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      translate: 0 105vh;
+      rotate: calc(var(--turn) + 540deg);
+    }
+  }
+
+  @media (max-height: 31rem) {
+    .sheet--party {
+      padding-block-start: 2.6rem;
+    }
+
+    .party {
+      padding-block-start: 3.2rem;
+    }
+
+    .party__prize {
+      inset-block-start: -2.6rem;
+      inline-size: 5.5rem;
+      block-size: 5.5rem;
+    }
+
+    .badge--hero,
+    .level-ring--hero {
+      inline-size: 5.25rem;
+      block-size: 5.25rem;
+      border-width: 5px;
+    }
+
+    .level-ring--hero b {
+      font-size: 2.5rem;
+    }
+
+    .party__rays {
+      inset: -1.75rem;
+    }
+
+    .party__subtitle {
+      font-size: 1.15rem;
+    }
+  }
+}

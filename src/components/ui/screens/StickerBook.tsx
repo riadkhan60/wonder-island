@@ -1,0 +1,213 @@
+"use client";
+
+import { useId, type ReactNode } from "react";
+import { BADGES, BADGE_ORDER, allTunesCopied, computeXp, earnedBadges, goals, levelProgress, type Goal } from "@/game/logic/progression";
+import { useGameStore } from "@/game/state/gameStore";
+import { useProgressStore, useWorld } from "@/game/state/progressStore";
+import { voice } from "@/game/audio/voice";
+import type { JobKind, TreasureKind, World } from "@/game/world/types";
+import { GEM_RAINBOW } from "../../canvas/lib/palette";
+import {
+  BadgeSticker,
+  GemMark,
+  JobSticker,
+  LittleSticker,
+  MusicSticker,
+  PuzzleSticker,
+  StarSticker,
+  TreasureSticker,
+} from "../art/Stickers";
+import { LevelRing, Pips } from "../kit/Bits";
+import { Button } from "../kit/Button";
+import { Icon } from "../kit/Icon";
+import { Modal, ModalCard } from "../kit/Modal";
+
+/** The little picture in front of something to do. */
+function goalArt(goal: Goal, world: World): ReactNode {
+  if (goal.id === "stars") return <StarSticker />;
+  if (goal.id === "rescue") return <LittleSticker kind={world.mission.kind} />;
+  if (goal.id === "hunt") return world.hunt ? <TreasureSticker kind={world.hunt.kind} /> : null;
+  if (goal.id === "job") return <JobSticker kind={world.job.kind} />;
+  if (goal.id === "tunes") return <MusicSticker world={world.id} />;
+  return <PuzzleSticker id={goal.id} />;
+}
+
+/** The words for a list of places: its heading, what is said of a place already done, and what a check mark means. */
+interface ClueWords {
+  heading: string;
+  done: string;
+  mark: string;
+}
+
+const TREASURE_MAP: Record<TreasureKind, ClueWords> = {
+  gem: { heading: "Where the gems hide", done: "You found this one!", mark: "Found" },
+};
+
+const JOB_MAP: Record<JobKind, ClueWords> = {
+  water: { heading: "Where the flowers are thirsty", done: "These flowers are blooming!", mark: "Watered" },
+  light: { heading: "Where the lanterns are dark", done: "This lantern is glowing!", mark: "Lit" },
+  build: { heading: "Where to build sandcastles", done: "You built a sandcastle here!", mark: "Built" },
+  plant: { heading: "Where to plant the seeds", done: "A pumpkin is growing here!", mark: "Planted" },
+  dig: { heading: "Where the fossils are buried", done: "You dug this one up!", mark: "Dug up" },
+  fill: { heading: "Where the pools are dry", done: "This pool is full of water!", mark: "Filled" },
+  hang: { heading: "Where the birdhouses fell", done: "This birdhouse is up again!", mark: "Hung up" },
+  launch: { heading: "Where the toy rockets wait", done: "This rocket flew up to the stars!", mark: "Launched" },
+  wake: { heading: "Where the clams are sleeping", done: "This clam is awake! See its pearl!", mark: "Woken up" },
+  fly: { heading: "Where the kites are lying", done: "This kite is flying high in the breeze!", mark: "Flying" },
+  raise: { heading: "Where the race flags are down", done: "This race flag is flying by the track!", mark: "Raised" },
+};
+
+const MUSIC_MAP: ClueWords = { heading: "Where the music box is", done: "You copied all its tunes!", mark: "All tunes copied" };
+
+interface Clue {
+  id: string;
+  hint: string;
+  done: boolean;
+  picture: ReactNode;
+}
+
+/**
+ * A hint for every place to go: each hidden treasure, in the colour it has
+ * out there, or each place that needs help. Tapping a hint reads it aloud,
+ * for children who cannot read yet.
+ */
+function Clues({ words, clues }: { words: ClueWords; clues: readonly Clue[] }) {
+  return (
+    <>
+      <h2 className="sheet__heading">{words.heading}</h2>
+      <ul className="hints">
+        {clues.map((clue) => (
+          <li key={clue.id}>
+            <button
+              type="button"
+              className="hint"
+              data-found={clue.done || undefined}
+              onClick={() => voice.speak(clue.done ? `${words.done} ${clue.hint}` : clue.hint)}
+            >
+              {clue.picture}
+              <span className="hint__words">{clue.hint}</span>
+              {clue.done && (
+                <span className="goal__done">
+                  <Icon name="check" />
+                  <span className="sr-only">{words.mark}</span>
+                </span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/**
+ * Milo's sticker book: his level, the things to do in the world he is in, a
+ * hint for each of its hidden treasures, for each place that needs his help
+ * and for its music box, and every sticker to earn on the whole island.
+ */
+export function StickerBook() {
+  const progress = useProgressStore((state) => state.progress);
+  const world = useWorld();
+  const closePanel = useGameStore((state) => state.closePanel);
+  const titleId = useId();
+
+  const level = levelProgress(computeXp(progress));
+  const earned = new Set(earnedBadges(progress));
+  const page = progress[world.id];
+
+  return (
+    <Modal titleId={titleId} wide onClose={closePanel}>
+      <ModalCard titleId={titleId} title="Milo's sticker book" icon="book" tone="sun">
+        <div className="sheet__body">
+          <div className="level-card">
+            <LevelRing level={level.level} fraction={level.fraction} className="level-ring--big" />
+            <div className="level-card__words">
+              <p className="level-card__title">{level.title}</p>
+              <p className="level-card__sub">
+                Level {level.level}
+                {level.needed === null ? ", the very top!" : null}
+              </p>
+            </div>
+            <div
+              className="meter"
+              role="img"
+              aria-label={
+                level.needed === null
+                  ? "Top level reached"
+                  : `${level.current} of ${level.needed} points to the next level`
+              }
+            >
+              <span style={{ inlineSize: `${Math.round(level.fraction * 100)}%` }} />
+            </div>
+          </div>
+
+          <h2 className="sheet__heading">Things to do in {world.name}</h2>
+          <ul className="goals">
+            {goals(progress, world.id).map((goal) => (
+              <li key={goal.id} className="goal" data-done={goal.done || undefined}>
+                {goalArt(goal, world)}
+                <span className="goal__label">{goal.label}</span>
+                {goal.done ? (
+                  <span className="goal__done">
+                    <Icon name="check" />
+                    <span className="sr-only">Done</span>
+                  </span>
+                ) : (
+                  <span className="goal__count">
+                    {goal.current} / {goal.total}
+                  </span>
+                )}
+                <Pips current={goal.current} total={goal.total} />
+              </li>
+            ))}
+          </ul>
+
+          {world.hunt && (
+            <Clues
+              words={TREASURE_MAP[world.hunt.kind]}
+              clues={world.hunt.items.map((item, index) => ({
+                id: item.id,
+                hint: item.hint,
+                done: page.treasures.includes(item.id),
+                picture: <GemMark color={GEM_RAINBOW[index % GEM_RAINBOW.length]} />,
+              }))}
+            />
+          )}
+
+          <Clues
+            words={JOB_MAP[world.job.kind]}
+            clues={world.job.spots.map((spot) => ({
+              id: spot.id,
+              hint: spot.hint,
+              done: page.jobs.includes(spot.id),
+              picture: <JobSticker kind={world.job.kind} />,
+            }))}
+          />
+
+          <Clues
+            words={MUSIC_MAP}
+            clues={[{ id: "music", hint: world.music.hint, done: allTunesCopied(progress, world.id), picture: <MusicSticker world={world.id} /> }]}
+          />
+
+          <h2 className="sheet__heading">Stickers</h2>
+          <ul className="stickers">
+            {BADGE_ORDER.map((id) => (
+              <li key={id} data-earned={earned.has(id) || undefined}>
+                <BadgeSticker id={id} earned={earned.has(id)} />
+                <span>{BADGES[id].title}</span>
+                {!earned.has(id) && <span className="sr-only"> (not earned yet)</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <form method="dialog" className="sheet__actions">
+          <Button type="submit" value="done" tone="leaf" size="lg" data-autofocus>
+            <Icon name="check" />
+            Done
+          </Button>
+        </form>
+      </ModalCard>
+    </Modal>
+  );
+}

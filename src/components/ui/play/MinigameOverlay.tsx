@@ -1,0 +1,112 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { MINIGAMES } from "@/game/logic/minigames";
+import { worldOfPuzzle } from "@/game/logic/progression";
+import { minigameWords, useGameStore } from "@/game/state/gameStore";
+import { runtime } from "@/game/state/runtime";
+import type { WorldId } from "@/game/world/types";
+import { PuzzleSticker } from "../art/Stickers";
+import { Button } from "../kit/Button";
+import { Icon } from "../kit/Icon";
+
+/** On the button that ends a game: back to where the play mat lies. */
+const WAY_BACK: Record<WorldId, string> = {
+  forest: "Back to the forest",
+  snow: "Back to the snow",
+  beach: "Back to the beach",
+  meadow: "Back to the meadow",
+  valley: "Back to the valley",
+  savanna: "Back to the savanna",
+  jungle: "Back to the jungle",
+  moon: "Back to the moon",
+  reef: "Back to the reef",
+  peaks: "Back to the mountain",
+  canyon: "Back to the canyon",
+};
+
+/** Lines longer than this are set a little smaller on a phone, so they still fit in two lines (see hud.css). */
+const LONG_LINE = 40;
+
+/**
+ * Words around the play mat: which game this is, how far along it is, the
+ * name of a thing that was just picked up, a kind word after every try, and a
+ * button for the next round. There is no clock and no score to lose; a child
+ * can try as often as they like.
+ */
+export function MinigameOverlay() {
+  const session = useGameStore((state) => state.minigame);
+  const nextRound = useGameStore((state) => state.nextRound);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const plateRef = useRef<HTMLElement>(null);
+  const cheerRef = useRef<HTMLParagraphElement>(null);
+  const open = session !== null;
+
+  // Tell the camera how much of the screen these words cover, so it can fit the play mat between them.
+  useEffect(() => {
+    const root = rootRef.current;
+    const plate = plateRef.current;
+    const cheer = cheerRef.current;
+    if (!open || !root || !plate || !cheer) return;
+    const measure = () => {
+      const height = root.clientHeight || 1;
+      const style = getComputedStyle(root);
+      // On short screens the kind words sit in a corner and leave the middle free (see hud.css).
+      const cheerInTheMiddle = style.getPropertyValue("--cheer-in-the-middle").trim() !== "0";
+      const cheerHeight = cheerInTheMiddle ? parseFloat(getComputedStyle(cheer).minHeight) || 0 : 0;
+      runtime.stageInsets.top = (plate.offsetTop + plate.offsetHeight) / height;
+      runtime.stageInsets.bottom = ((parseFloat(style.paddingBottom) || 0) + cheerHeight) / height;
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    observer.observe(plate);
+    return () => observer.disconnect();
+  }, [open]);
+
+  if (!session) return null;
+  const info = MINIGAMES[session.id];
+  const roundDone = session.status !== "playing";
+  const finished = session.status === "finished";
+  const rounds = Array.from({ length: info.rounds }, (_, i) => i + 1);
+  const words = minigameWords(session);
+
+  return (
+    <div ref={rootRef} className="minigame">
+      <header ref={plateRef} className="plate">
+        <div className="plate__title">
+          <PuzzleSticker id={session.id} />
+          <h2>{info.title}</h2>
+          <ol className="plate__rounds" aria-label={`Round ${session.round} of ${info.rounds}`}>
+            {rounds.map((round) => (
+              <li
+                key={round}
+                data-state={round < session.round || (round === session.round && roundDone) ? "done" : round === session.round ? "now" : "todo"}
+              >
+                {round}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <p className="plate__how">{info.instruction}</p>
+      </header>
+
+      <div className="minigame__foot">
+        <p ref={cheerRef} className="cheer" aria-live="polite">
+          {words && (
+            // The key replays the pop for every new line, even when the words repeat.
+            <span key={words.serial} data-result={words.tone} data-long={words.line.length > LONG_LINE ? "" : undefined}>
+              {words.line}
+            </span>
+          )}
+        </p>
+        {roundDone && (
+          <Button tone="leaf" size="lg" className="minigame__next" onClick={nextRound}>
+            {finished ? WAY_BACK[worldOfPuzzle(session.id)] : "Next round"}
+            <Icon name="next" />
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

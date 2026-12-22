@@ -1,0 +1,181 @@
+/**
+ * Fast-changing state that is read and written every frame: where Milo is,
+ * where the camera points. Kept out of React and Zustand on purpose so the
+ * game loop never triggers a re-render.
+ */
+import { CAMERA } from "@/game/config/player";
+import type { NpcId, World } from "@/game/world/types";
+import { activeWorld } from "@/game/world/worlds";
+
+export interface PlayerRuntime {
+  /** Position of Milo's feet. */
+  x: number;
+  y: number;
+  z: number;
+  /** Direction Milo faces (0 = +z). */
+  yaw: number;
+  /** Horizontal speed in units per second. */
+  speed: number;
+  verticalSpeed: number;
+  grounded: boolean;
+  /** Feet are in shallow water. */
+  inWater: boolean;
+  running: boolean;
+  /** Seconds since the last jump, landing and bounce; drive squash and stretch. */
+  sinceJump: number;
+  sinceLand: number;
+  /** Seconds since Milo last paddled upwards in the water; drives his swimming kick. */
+  sincePaddle: number;
+  landImpact: number;
+  /** Total distance walked on the ground. */
+  distance: number;
+  /** Footsteps taken so far (fractional); drives the walk cycle and footstep sounds. */
+  stride: number;
+}
+
+export interface CameraRuntime {
+  /** Direction the camera looks along the ground (same convention as Milo's yaw). */
+  yaw: number;
+  pitch: number;
+  distance: number;
+}
+
+/** Where Milo is drawn this frame: his physics position, smoothed between steps. */
+export interface ViewRuntime {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** How Milo holds himself while the game carries him. */
+export type CarryPose = "stand" | "sit" | "ride" | "climb";
+
+/** A point in Milo's own frame: y up, z the way he faces, and x across him. */
+export type CarryGrip = [x: number, y: number, z: number];
+
+/**
+ * Milo while the game carries him: on his sled, on Skye's back, up the
+ * climbing rock or in a cable-car cabin. The controller puts him exactly here
+ * instead of walking him about, and he holds himself the way `pose` says.
+ */
+export interface CarryRuntime {
+  /** Where his feet are, or, when he sits or rides, the seat under him. */
+  x: number;
+  y: number;
+  z: number;
+  /** How he is turned: yaw as everywhere, then pitch (nose down above 0), then roll (right side down above 0). */
+  yaw: number;
+  pitch: number;
+  roll: number;
+  pose: CarryPose;
+  /** Steering, from -1 (left) to 1 (right): he leans with it. */
+  steer: number;
+  /** How fast he is going, in metres a second: his ears stream back with it. */
+  speed: number;
+  /** Where his paws hold on, in his own frame: the paw on his -x side first. Standing, he holds nothing. */
+  grips: [CarryGrip, CarryGrip];
+}
+
+/** A shot a game asks the camera for: where it is, and the point it looks at. */
+export interface ShotRuntime {
+  x: number;
+  y: number;
+  z: number;
+  lookX: number;
+  lookY: number;
+  lookZ: number;
+}
+
+export interface TeleportRequest {
+  x: number;
+  z: number;
+  /** Feet height; defaults to the ground. */
+  y?: number;
+  yaw?: number;
+}
+
+const START = activeWorld().spawn;
+
+export const runtime = {
+  player: {
+    x: START.x,
+    y: 0,
+    z: START.z,
+    yaw: START.yaw,
+    speed: 0,
+    verticalSpeed: 0,
+    grounded: true,
+    inWater: false,
+    running: false,
+    sinceJump: 10,
+    sinceLand: 10,
+    sincePaddle: 10,
+    landImpact: 0,
+    distance: 0,
+    stride: 0,
+  } as PlayerRuntime,
+  camera: {
+    /** Camera sits behind Milo: looking the way he faces at the start. */
+    yaw: START.yaw,
+    pitch: CAMERA.pitch,
+    distance: CAMERA.distance,
+  } as CameraRuntime,
+  view: { x: START.x, y: 0, z: START.z } as ViewRuntime,
+  /** Set to move Milo instantly; the controller consumes it on the next step. */
+  teleport: null as TeleportRequest | null,
+  /** Set while the game carries Milo, every frame before the physics steps; null on his own feet. */
+  carry: null as CarryRuntime | null,
+  /** Set while a game frames its own shot, as Milo races, flies or climbs; null for the usual camera. */
+  shot: null as ShotRuntime | null,
+  /**
+   * Whether scenery in front of Milo melts away to keep him in view in a
+   * game's own shot. Off for a shot of something else, such as skittles to
+   * be counted with Milo's kart beyond them.
+   */
+  shotKeepsMilo: true,
+  /** A friend a game is drawing somewhere else just now (Skye, while she flies Milo about), so not in their usual place. */
+  away: null as NpcId | null,
+  /** Whether every friend of this world is off racing in the Canyon Cup, their little ones riding with them: drawn on the track, not in their usual places. */
+  racing: false,
+  /** Seconds of play time, paused with the game. */
+  time: 0,
+  /**
+   * Shares of the screen's height that a mini-game's words cover, top and
+   * bottom. The interface measures them; the camera frames the play mat between.
+   */
+  stageInsets: { top: 0.18, bottom: 0.12 },
+};
+
+export function requestTeleport(request: TeleportRequest): void {
+  runtime.teleport = request;
+}
+
+/**
+ * Stands Milo at a world's starting point, with the camera behind him. Used
+ * when a world is first shown, so nothing has to glide over from the last one.
+ */
+export function placeAtSpawn(world: World): void {
+  const { spawn } = world;
+  const p = runtime.player;
+  p.x = spawn.x;
+  p.y = world.groundHeight(spawn.x, spawn.z);
+  p.z = spawn.z;
+  p.yaw = spawn.yaw;
+  p.speed = 0;
+  p.verticalSpeed = 0;
+  p.grounded = true;
+  p.inWater = false;
+  p.running = false;
+  runtime.view.x = p.x;
+  runtime.view.y = p.y;
+  runtime.view.z = p.z;
+  runtime.camera.yaw = spawn.yaw;
+  // The moon has a sky worth looking at: there the camera starts a little lower, looking up more.
+  runtime.camera.pitch = world.cameraPitch ?? CAMERA.pitch;
+  runtime.teleport = null;
+  runtime.carry = null;
+  runtime.shot = null;
+  runtime.shotKeepsMilo = true;
+  runtime.away = null;
+  runtime.racing = false;
+}

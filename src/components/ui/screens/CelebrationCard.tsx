@@ -1,0 +1,118 @@
+"use client";
+
+import { useId, type CSSProperties, type MouseEvent } from "react";
+import { BADGES } from "@/game/logic/progression";
+import { useGameStore, type QueuedCelebration } from "@/game/state/gameStore";
+import { BadgeSticker, BalloonSticker, WorldSticker, worldTone } from "../art/Stickers";
+import { LevelRing } from "../kit/Bits";
+import { Button } from "../kit/Button";
+import { Icon } from "../kit/Icon";
+import { Modal } from "../kit/Modal";
+import { useArmed } from "../kit/useArmed";
+
+const CONFETTI_TONES = ["#ff6b6b", "#ffd43b", "#5fd068", "#4dabf7", "#9d7bff", "#f783ac"] as const;
+
+/** Paper pieces, scattered the same way every time (no dice needed for a party). */
+const CONFETTI = Array.from({ length: 18 }, (_, i) => ({
+  left: (i * 37 + 11) % 100,
+  delay: (i % 6) * 0.07,
+  turn: (i * 73) % 360,
+  tone: CONFETTI_TONES[i % CONFETTI_TONES.length],
+}));
+
+/**
+ * The reward card: a new sticker, a new level, a world finished, or a new
+ * world to fly to. It waits for the child for as long as they like.
+ */
+export function CelebrationCard({ celebration }: { celebration: QueuedCelebration }) {
+  const dismissCelebration = useGameStore((state) => state.dismissCelebration);
+  const takeOff = useGameStore((state) => state.takeOff);
+  const titleId = useId();
+  // A child mid-tap should not wave the card away before seeing it.
+  const armed = useArmed();
+  const { kind, level, badges, world } = celebration;
+
+  const onClose = (choice: string) => {
+    dismissCelebration();
+    if (choice === "fly" && world) takeOff(world);
+  };
+  const holdUntilArmed = (event: MouseEvent<HTMLButtonElement>) => {
+    if (!armed()) event.preventDefault();
+  };
+
+  return (
+    <Modal titleId={titleId} className="sheet--party" canDismiss={armed} onClose={onClose}>
+      <div className="confetti" aria-hidden="true">
+        {CONFETTI.map((piece, i) => (
+          <i
+            key={i}
+            style={
+              {
+                "--left": `${piece.left}%`,
+                "--delay": `${piece.delay}s`,
+                "--turn": `${piece.turn}deg`,
+                backgroundColor: piece.tone,
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
+
+      <div className="sheet__card party">
+        <div className="party__prize">
+          <span className="party__rays" aria-hidden="true" />
+          {kind === "world-complete" && world ? (
+            <span className="badge badge--hero" style={{ backgroundColor: worldTone(world) }} aria-hidden="true">
+              <WorldSticker world={world} />
+            </span>
+          ) : kind === "world-open" ? (
+            <span className="badge badge--hero" style={{ backgroundColor: "#bfe6ff" }} aria-hidden="true">
+              <BalloonSticker />
+            </span>
+          ) : kind === "level-up" && level ? (
+            <LevelRing level={level.level} fraction={1} className="level-ring--hero" />
+          ) : (
+            badges[0] && <BadgeSticker id={badges[0]} className="badge--hero" />
+          )}
+        </div>
+
+        <h1 id={titleId} className="sheet__title">
+          {celebration.title}
+        </h1>
+        <p className="party__subtitle">{celebration.subtitle}</p>
+
+        {/* Stickers earned by the same deed, beyond the one already in the spotlight. */}
+        {(kind === "badge" ? badges.slice(1) : badges).length > 0 && (
+          <ul className="party__stickers" aria-label="New stickers">
+            {(kind === "badge" ? badges.slice(1) : badges).map((id) => (
+              <li key={id}>
+                <BadgeSticker id={id} />
+                {BADGES[id].title}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {kind === "world-open" && world ? (
+          <form method="dialog" className="sheet__actions">
+            <Button type="submit" value="fly" tone="leaf" size="lg" data-autofocus onClick={holdUntilArmed}>
+              <Icon name="balloon" />
+              Fly there now
+            </Button>
+            <Button type="submit" value="stay" tone="cloud" onClick={holdUntilArmed}>
+              <Icon name="play" />
+              Keep playing here
+            </Button>
+          </form>
+        ) : (
+          <form method="dialog" className="sheet__actions">
+            <Button type="submit" value="ok" tone="leaf" size="lg" data-autofocus onClick={holdUntilArmed}>
+              <Icon name="play" />
+              Keep playing
+            </Button>
+          </form>
+        )}
+      </div>
+    </Modal>
+  );
+}

@@ -1,0 +1,562 @@
+/**
+ * Sound effects and music. Every sound is a tiny synthesized MP3 (see
+ * scripts/generate-sounds.mjs), played with Howler.
+ *
+ * Two rules keep the sound dependable. Both are about what Howler would
+ * otherwise do by itself:
+ *
+ * - A player is only made from a sound the game already holds as data, so
+ *   Howler never fetches a file. When a fetch of its own fails (a page opened
+ *   straight from a disk, a frame without an origin, a network hiccup) it
+ *   quietly plays that sound through an <audio> element instead.
+ * - A player is only kept if it runs on the Web Audio engine.
+ *
+ * Played through <audio> elements, a volume or speed set right after play()
+ * lands in a queue that nothing empties: effects stay at full volume and
+ * finished players are never used again. So where the data or the engine is
+ * missing the game stays silent, and Settings says so.
+ */
+import { Howl, Howler } from "howler";
+import { soundUrl, toDataAddress } from "./soundFiles";
+
+export type SfxId =
+  | "star"
+  | "jump"
+  | "land"
+  | "step"
+  | "splash"
+  | "tap"
+  | "pick"
+  | "correct"
+  | "tryagain"
+  | "win"
+  | "levelup"
+  | "peep"
+  | "quack"
+  | "hoot"
+  | "bear"
+  | "honk"
+  | "yip"
+  | "grunt"
+  | "bounce"
+  | "bubble"
+  | "crunch"
+  | "whoosh"
+  | "sand"
+  | "hum"
+  | "click"
+  | "ook"
+  | "rustle"
+  | "snuffle"
+  | "chitter"
+  | "churr"
+  | "toot"
+  | "coo"
+  | "rawr"
+  | "low"
+  | "knock"
+  | "gem"
+  | "chime"
+  | "pour"
+  | "glow"
+  | "pat"
+  | "sprout"
+  | "dig"
+  | "trumpet"
+  | "munch"
+  | "blub"
+  | "whinny"
+  | "chirp"
+  | "glug"
+  | "squeak"
+  | "blink"
+  | "squawk"
+  | "ribbit"
+  | "yawn"
+  | "tweet"
+  | "patter"
+  | "purr"
+  | "woof"
+  | "moo"
+  | "baa"
+  | "liftoff"
+  | "neigh"
+  | "eep"
+  | "bloop"
+  | "whistle"
+  | "puff"
+  | "pearl"
+  | "paddle"
+  | "kee"
+  | "twitter"
+  | "chuff"
+  | "maa"
+  | "hmm"
+  | "flutter"
+  | "swish"
+  | "boop"
+  | "callout"
+  | "flap"
+  | "clack"
+  | "wobble"
+  | "ding"
+  | "slide"
+  | "jingle"
+  | "clunk"
+  | "chatter"
+  | "cheep"
+  | "boom"
+  | "cluck"
+  | "grumble"
+  | "heehaw"
+  | "snort"
+  | "hoist"
+  | "rev"
+  | "putter"
+  | "bonk"
+  | "zoom"
+  | "thump"
+  | "lap"
+  | "nyoom"
+  | "beep"
+  | "dingdong"
+  | "park"
+  | "skittle";
+
+/** Mix level of each effect, relative to the sound volume setting. */
+const SFX_LEVELS: Record<SfxId, number> = {
+  star: 0.9,
+  jump: 0.55,
+  land: 0.5,
+  step: 0.35,
+  splash: 0.45,
+  tap: 0.6,
+  pick: 0.6,
+  correct: 0.85,
+  tryagain: 0.6,
+  win: 0.9,
+  levelup: 0.9,
+  peep: 0.7,
+  quack: 0.7,
+  hoot: 0.75,
+  bear: 0.8,
+  honk: 0.7,
+  yip: 0.7,
+  grunt: 0.8,
+  bounce: 0.75,
+  bubble: 0.7,
+  crunch: 0.4,
+  whoosh: 0.7,
+  sand: 0.4,
+  hum: 0.8,
+  click: 0.65,
+  ook: 0.7,
+  rustle: 0.4,
+  snuffle: 0.75,
+  chitter: 0.65,
+  churr: 0.75,
+  toot: 0.7,
+  coo: 0.75,
+  rawr: 0.7,
+  low: 0.8,
+  knock: 0.7,
+  gem: 0.9,
+  chime: 0.75,
+  pour: 0.8,
+  glow: 0.8,
+  pat: 0.8,
+  sprout: 0.8,
+  dig: 0.8,
+  trumpet: 0.7,
+  munch: 0.7,
+  blub: 0.85,
+  whinny: 0.7,
+  chirp: 0.65,
+  glug: 0.8,
+  squeak: 0.65,
+  blink: 0.75,
+  squawk: 0.65,
+  ribbit: 0.75,
+  yawn: 0.7,
+  tweet: 0.8,
+  patter: 0.65,
+  purr: 0.8,
+  woof: 0.7,
+  moo: 0.8,
+  baa: 0.7,
+  liftoff: 0.8,
+  neigh: 0.7,
+  eep: 0.65,
+  bloop: 0.75,
+  whistle: 0.65,
+  puff: 0.75,
+  pearl: 0.8,
+  // Milo paddles three times a second while the button is held: a soft swish, like a footstep.
+  paddle: 0.3,
+  kee: 0.7,
+  twitter: 0.65,
+  chuff: 0.75,
+  maa: 0.7,
+  hmm: 0.75,
+  flutter: 0.8,
+  // The mountain games' own sounds come every few seconds while a game is on: a little softer than a one-off.
+  swish: 0.55,
+  boop: 0.6,
+  callout: 0.45,
+  flap: 0.6,
+  clack: 0.6,
+  wobble: 0.6,
+  ding: 0.85,
+  slide: 0.6,
+  jingle: 0.7,
+  clunk: 0.75,
+  chatter: 0.7,
+  cheep: 0.7,
+  boom: 0.75,
+  cluck: 0.75,
+  grumble: 0.75,
+  heehaw: 0.65,
+  snort: 0.75,
+  hoist: 0.8,
+  // The kart's own sounds come often while Milo drives: a little softer than a one-off.
+  rev: 0.6,
+  putter: 0.55,
+  bonk: 0.55,
+  zoom: 0.55,
+  thump: 0.55,
+  lap: 0.7,
+  nyoom: 0.5,
+  beep: 0.6,
+  dingdong: 0.75,
+  park: 0.7,
+  skittle: 0.55,
+};
+
+/** Every effect, each of which plays once when something happens. */
+export const SFX_IDS = Object.keys(SFX_LEVELS) as SfxId[];
+
+/** One tune per world. */
+export type MusicId =
+  | "music"
+  | "music-snow"
+  | "music-beach"
+  | "music-meadow"
+  | "music-valley"
+  | "music-savanna"
+  | "music-jungle"
+  | "music-moon"
+  | "music-reef"
+  | "music-peaks"
+  | "music-canyon";
+
+/**
+ * Each music file has one second of lead-in, then a seamless loop:
+ * [start, length, repeat] in milliseconds (see scripts/generate-sounds.mjs).
+ */
+const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
+  music: [1000, 20000, true],
+  "music-snow": [1000, 24000, true],
+  "music-beach": [1000, 19200, true],
+  "music-meadow": [1000, 24000, true],
+  "music-valley": [1000, 28800, true],
+  "music-savanna": [1000, 24000, true],
+  "music-jungle": [1000, 24000, true],
+  "music-moon": [1000, 24000, true],
+  "music-reef": [1000, 24000, true],
+  "music-peaks": [1000, 24000, true],
+  "music-canyon": [1000, 25600, true],
+};
+
+/**
+ * The kart's engine hums all the while Milo drives: a quarter of a second of
+ * lead-in, then a seamless loop, [start, length, repeat] in milliseconds (see
+ * scripts/generate-sounds.mjs).
+ */
+const ENGINE_LOOP: [number, number, boolean] = [250, 1280, true];
+
+/** The engine's place in the mix at full speed: it hums on and on, so it sits under everything else. */
+const ENGINE_LEVEL = 0.3;
+
+/** How the kart's engine sounds: how fast its hum plays (1 is as it was made) and how loud it is, from 0 to 1. */
+export interface EngineSound {
+  rate: number;
+  volume: number;
+}
+
+type SoundName = SfxId | MusicId | "engine";
+
+const isMusic = (name: SoundName): name is MusicId => name in MUSIC_LOOPS;
+
+/** Every sound the game has: the effects, the music and the kart's engine. */
+export const SOUND_NAMES: readonly SoundName[] = [...SFX_IDS, ...(Object.keys(MUSIC_LOOPS) as MusicId[]), "engine"];
+
+const MUSIC_LEVEL = 0.55;
+const MUSIC_FADE_MS = 1500;
+
+export interface AudioSettings {
+  music: number;
+  sound: number;
+  musicOn: boolean;
+  soundOn: boolean;
+}
+
+export interface PlayOptions {
+  /** Extra volume factor, 0..1. */
+  volume?: number;
+  /** Playback speed; small random changes keep repeated sounds fresh. */
+  rate?: number;
+}
+
+/** The part of a Howler player the game uses. */
+export interface Player {
+  /** Starts the sound, or the named part of it. The number stands for this one playing of it. */
+  play(part?: string): number;
+  stop(): unknown;
+  volume(volume: number, playing?: number): unknown;
+  rate(rate: number, playing: number): unknown;
+  fade(from: number, to: number, ms: number): unknown;
+}
+
+interface PlayerOptions {
+  volume?: number;
+  sprite?: Record<string, [number, number, boolean]>;
+}
+
+/** What the sound needs from the browser. The tests hand in a stand-in. */
+export interface AudioBrowser {
+  /** A sound file as a data address, or null where this page cannot read it. */
+  read(url: string): Promise<string | null>;
+  /** A player for a sound held as data, or null where the browser has no Web Audio engine. */
+  createPlayer(data: string, options?: PlayerOptions): Player | null;
+  /** Silences or restores everything at once. */
+  mute(muted: boolean): void;
+}
+
+const webBrowser: AudioBrowser = {
+  async read(url) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return null;
+      return toDataAddress(new Uint8Array(await response.arrayBuffer()));
+    } catch {
+      // Opened straight from a disk, shown in a frame without an origin, or the network has gone.
+      return null;
+    }
+  },
+  createPlayer(data, options) {
+    // No engine at all: say so before Howler reaches for an <audio> element.
+    if (typeof AudioContext === "undefined" && !("webkitAudioContext" in window)) return null;
+    const howl = new Howl({ src: [data], format: ["mp3"], preload: true, ...options });
+    if (Howler.usingWebAudio) return howl;
+    // The engine is there but would not start.
+    howl.unload();
+    return null;
+  },
+  mute(muted) {
+    Howler.mute(muted);
+  },
+};
+
+export class AudioManager {
+  private readonly browser: AudioBrowser;
+  /** The sounds the game holds as data, each ready to become a player. */
+  private data = new Map<SoundName, string>();
+  private players = new Map<SoundName, Player>();
+  /** How many files are still being read. */
+  private reading = 0;
+  private prepared = false;
+  /** Browsers only allow sound, and so players, once the player has touched the page. */
+  private touched = false;
+  /** False once the browser has turned out to have no Web Audio engine. */
+  private engine = true;
+  private listeners = new Set<() => void>();
+  /** The tune that belongs to the world Milo is in. */
+  private tune: MusicId = "music";
+  /** The tune that is sounding right now, if any. */
+  private playingTune: MusicId | null = null;
+  private musicWanted = false;
+  /** How the kart's engine should sound, or null while nobody drives. */
+  private engineWanted: EngineSound | null = null;
+  /** The one playing of the engine's hum, while it hums. */
+  private engineHum: number | null = null;
+  private settings: AudioSettings = { music: 0.5, sound: 0.8, musicOn: true, soundOn: true };
+
+  constructor(browser: AudioBrowser = webBrowser) {
+    this.browser = browser;
+  }
+
+  /**
+   * False where the game has to stay silent: not one sound could be read, or
+   * the browser has no Web Audio engine. True for as long as that is not known.
+   */
+  get available(): boolean {
+    if (!this.engine) return false;
+    return this.data.size > 0 || !this.prepared || this.reading > 0;
+  }
+
+  /** Calls back whenever `available` may have changed. Returns a function that ends the calls. */
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  /** Takes sounds that travel inside the script (the plain-files build): data addresses by name. */
+  embed(sounds: Readonly<Record<string, string>>): void {
+    for (const name of SOUND_NAMES) {
+      const data = sounds[name];
+      if (data !== undefined) this.hold(name, data);
+    }
+  }
+
+  /**
+   * Reads the sound files the game does not hold yet. This makes no sound, so
+   * it need not wait for a touch, and the first tap can already be heard.
+   * Safe to call more than once.
+   */
+  prepare(): void {
+    if (this.prepared) return;
+    this.prepared = true;
+    for (const name of SOUND_NAMES) {
+      if (this.data.has(name)) continue;
+      this.reading++;
+      void this.browser.read(soundUrl(name)).then((data) => {
+        this.reading--;
+        if (data === null) this.announce();
+        else this.hold(name, data);
+      });
+    }
+  }
+
+  /** Makes the players, at the first touch of the page. Safe to call more than once. */
+  load(): void {
+    if (this.touched) return;
+    this.touched = true;
+    this.prepare();
+    for (const name of this.data.keys()) this.makePlayer(name);
+  }
+
+  play(id: SfxId, options: PlayOptions = {}): void {
+    if (!this.settings.soundOn || this.settings.sound <= 0) return;
+    // Not here yet, or no sound on this page at all: an effect that would come late is better left out.
+    const player = this.players.get(id);
+    if (!player) return;
+    const playing = player.play();
+    player.volume(SFX_LEVELS[id] * this.settings.sound * (options.volume ?? 1), playing);
+    if (options.rate !== undefined) player.rate(options.rate, playing);
+  }
+
+  /** Starts (or keeps) the background music, if music is switched on. */
+  startMusic(): void {
+    this.musicWanted = true;
+    this.syncMusic();
+  }
+
+  stopMusic(): void {
+    this.musicWanted = false;
+    this.syncMusic();
+  }
+
+  /** Chooses the tune. If music is playing, the old tune stops and the new one fades in. */
+  setMusic(tune: MusicId): void {
+    if (tune === this.tune) return;
+    this.tune = tune;
+    this.syncMusic();
+  }
+
+  /** Hums the kart's engine as fast and as loud as asked, the same hum from one call to the next, or stops it with null. */
+  setEngine(engine: EngineSound | null): void {
+    this.engineWanted = engine;
+    this.syncEngine();
+  }
+
+  applySettings(settings: AudioSettings): void {
+    this.settings = { ...settings };
+    this.syncMusic();
+    this.syncEngine();
+  }
+
+  /** Silences everything while the tab is hidden. */
+  setSuspended(suspended: boolean): void {
+    this.browser.mute(suspended);
+  }
+
+  private hold(name: SoundName, data: string): void {
+    this.data.set(name, data);
+    if (this.touched) this.makePlayer(name);
+    this.announce();
+  }
+
+  private makePlayer(name: SoundName): void {
+    if (!this.engine || this.players.has(name)) return;
+    const data = this.data.get(name);
+    if (data === undefined) return;
+    const player = this.browser.createPlayer(
+      data,
+      isMusic(name)
+        ? { volume: 0, sprite: { loop: MUSIC_LOOPS[name] } }
+        : name === "engine"
+          ? { sprite: { loop: ENGINE_LOOP } }
+          : undefined,
+    );
+    if (player === null) {
+      this.engine = false;
+      this.announce();
+      return;
+    }
+    this.players.set(name, player);
+    // The music, or the engine, may have been asked for before its sound was here.
+    if (isMusic(name)) this.syncMusic();
+    if (name === "engine") this.syncEngine();
+  }
+
+  private announce(): void {
+    for (const listener of this.listeners) listener();
+  }
+
+  private musicVolume(): number {
+    return this.settings.musicOn ? this.settings.music * MUSIC_LEVEL : 0;
+  }
+
+  private syncEngine(): void {
+    const player = this.players.get("engine");
+    // Not here yet: this runs again when its sound arrives.
+    if (!player) return;
+    const wanted = this.settings.soundOn && this.settings.sound > 0 ? this.engineWanted : null;
+    if (wanted === null) {
+      if (this.engineHum !== null) player.stop();
+      this.engineHum = null;
+      return;
+    }
+    this.engineHum ??= player.play("loop");
+    player.volume(ENGINE_LEVEL * this.settings.sound * wanted.volume, this.engineHum);
+    player.rate(wanted.rate, this.engineHum);
+  }
+
+  private syncMusic(): void {
+    const wanted = this.musicWanted && this.musicVolume() > 0 ? this.tune : null;
+
+    // Another tune, or none at all: the one that is sounding stops first.
+    if (this.playingTune !== null && this.playingTune !== wanted) {
+      this.players.get(this.playingTune)?.stop();
+      this.playingTune = null;
+    }
+    if (wanted === null) return;
+
+    const music = this.players.get(wanted);
+    // Not here yet: this runs again when its sound arrives.
+    if (!music) return;
+    if (this.playingTune === wanted) {
+      music.volume(this.musicVolume());
+      return;
+    }
+    this.playingTune = wanted;
+    music.stop();
+    music.volume(0);
+    music.play("loop");
+    music.fade(0, this.musicVolume(), MUSIC_FADE_MS);
+  }
+}
+
+export const audio = new AudioManager();

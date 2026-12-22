@@ -1,0 +1,122 @@
+/**
+ * A tiny typed event bus. Game logic announces what happened here; sound,
+ * voice and particle effects listen. Logic never calls presentation code.
+ */
+import type { ActivityEvent } from "@/game/logic/activities";
+import type { CableStop } from "@/game/logic/cableRide";
+import type { KartEvent } from "@/game/logic/kart";
+import type { ActionGameId, JobKind, LittleKind, NpcId, PuzzleId, Surface, TreasureKind, WorldId } from "@/game/world/types";
+
+export interface GameEventMap {
+  /** `count` of `total` stars found in the star's own world. */
+  "star-collected": { id: string; count: number; total: number };
+  /** A duckling or a chick starts following Milo. */
+  "little-one-found": { id: string; name: string; kind: LittleKind; count: number; total: number };
+  /** `count` of `total` hidden treasures found in the treasure's own world. */
+  "treasure-collected": { id: string; kind: TreasureKind; count: number; total: number };
+  /** Milo has come up to a place where the world's job is waiting. */
+  "job-near": { id: string; kind: JobKind };
+  /** The job is done at one more place: `count` of `total` in the world it belongs to. */
+  "job-done": { id: string; kind: JobKind; count: number; total: number };
+  /** Milo has stepped on a singing stone. `note` counts up the scale from 0. */
+  chime: { id: string; note: number };
+  /** Milo has come up to the music box, with no tune going; `done` once all its tunes are copied. */
+  "music-near": { world: WorldId; done: boolean };
+  /** The music box starts a tune of `length` notes, or plays it `again` from the beginning. */
+  "tune-start": { round: number; length: number; again: boolean };
+  /** The music box plays one note of its tune, on the stone `id`. */
+  "tune-note": { id: string; note: number; index: number };
+  /** The tune has been played: Milo's turn to copy it. */
+  "tune-turn": { length: number; world: WorldId };
+  /** Milo hopped on the right stone: note `index` of `length`. */
+  "tune-right": { note: number; index: number; length: number };
+  /** Milo hopped on another stone: the box plays the same tune again. */
+  "tune-wrong": { note: number };
+  /** A whole tune copied: `count` of `total` tunes in this world, or one more just for fun. */
+  "tune-copied": { round: number; count: number; total: number; forFun: boolean };
+  /** The music box has played its last tune for now. */
+  "tune-end": Record<string, never>;
+  /** Milo wandered off, and the tune stopped. */
+  "tune-stop": Record<string, never>;
+  "rescue-complete": { world: WorldId };
+  /** The balloon has landed in another world. */
+  travel: { world: WorldId };
+  "dialog-line": { speaker: NpcId; text: string };
+  "dialog-closed": Record<string, never>;
+  "minigame-started": { id: PuzzleId; round: number; instruction: string };
+  /** A piece was picked up. `line` names it, in the games where hearing its name is part of the game. */
+  "minigame-select": { itemId: string; line: string | null };
+  "minigame-result": {
+    id: PuzzleId;
+    result: "correct" | "wrong";
+    itemId: string;
+    targetId: string;
+    line: string;
+  };
+  "minigame-round-complete": { id: PuzzleId; round: number; finished: boolean };
+  /** Something happened in one of Breezy Peaks' games out in the world: a call, a whoosh, a lamb trotting in. */
+  "activity-event": ActivityEvent;
+  /** A mountain game's round is over without being done: it is played again, with nothing lost. */
+  "activity-again": { id: ActionGameId; round: number };
+  /** Milo has left a mountain game. */
+  "activity-ended": { id: ActionGameId };
+  /** Milo has hopped into his kart, between the canyon's games. */
+  "kart-in": Record<string, never>;
+  /** Milo has hopped out of his kart, and stands beside it. */
+  "kart-out": Record<string, never>;
+  /** Something happened to the kart as Milo drove it about: a soft bump, a splash, a hop off a ramp. */
+  "kart-event": KartEvent;
+  /** Milo has got into the cable car, which is taking him up or down the mountain. */
+  "cable-boarded": { from: CableStop; to: CableStop };
+  /** The cable car has stopped at a station, and Milo steps out. */
+  "cable-arrived": { at: CableStop };
+  celebration: { kind: "badge" | "level-up" | "world-open" | "world-complete"; title: string; subtitle: string };
+  /** Physical things Milo does, reported by the character controller. */
+  jump: Record<string, never>;
+  /** Milo kicked upwards in the middle of the water. */
+  paddle: Record<string, never>;
+  land: { speed: number };
+  step: { surface: Surface; running: boolean };
+  bounce: Record<string, never>;
+  rescued: Record<string, never>;
+  /** A UI button was pressed. */
+  "ui-tap": Record<string, never>;
+  /** Say something aloud (if voice is on). */
+  say: { text: string };
+}
+
+type Handler<T> = (payload: T) => void;
+
+export interface Emitter<Events> {
+  on<K extends keyof Events>(type: K, handler: Handler<Events[K]>): () => void;
+  emit<K extends keyof Events>(type: K, payload: Events[K]): void;
+  /** Removes every listener. */
+  clear(): void;
+}
+
+export function createEmitter<Events>(): Emitter<Events> {
+  const handlers = new Map<keyof Events, Set<Handler<never>>>();
+  return {
+    on(type, handler) {
+      let set = handlers.get(type);
+      if (!set) {
+        set = new Set();
+        handlers.set(type, set);
+      }
+      set.add(handler as Handler<never>);
+      return () => {
+        set.delete(handler as Handler<never>);
+      };
+    },
+    emit(type, payload) {
+      const set = handlers.get(type);
+      if (!set) return;
+      for (const handler of [...set]) (handler as Handler<typeof payload>)(payload);
+    },
+    clear() {
+      handlers.clear();
+    },
+  };
+}
+
+export const gameEvents = createEmitter<GameEventMap>();

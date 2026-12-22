@@ -1,0 +1,115 @@
+/**
+ * How a child steers the mountain's games, with the joystick, the arrow keys
+ * or the buttons on screen: left and right on the sled; up and down on Skye's
+ * back, where the jump button lifts her too; and on the climbing rock a push
+ * left, up or right for the three holds of each row, or jump for the middle.
+ * How the same keys, stick and buttons drive a kart in Turbo Canyon and the
+ * digger in Builder's Town; and how the keys press the buttons of the
+ * town's machines.
+ */
+import type { MoveInput } from "@/game/input/input";
+import type { ActionGameId } from "@/game/world/types";
+import type { ActivityPress } from "./activities";
+import type { KartInput } from "./kart";
+
+/** How far the stick has to be pushed to pick a hold. */
+export const PICK_PUSH = 0.5;
+
+const clamp1 = (value: number) => Math.max(-1, Math.min(1, value));
+
+/** The steering a game is given this frame: the sled's -1 left to 1 right, or Skye's -1 down to 1 up. */
+export function steerFor(id: ActionGameId, move: MoveInput, jumpHeld: boolean): number {
+  switch (id) {
+    case "racing":
+      return clamp1(move.x);
+    case "flying":
+      return clamp1(move.y + (jumpHeld ? 1 : 0));
+    default:
+      return 0;
+  }
+}
+
+/** Which hold the stick or the keys point at: 0 the left one, 1 the one above, 2 the right one; or none. */
+export function holdDirection(move: MoveInput): 0 | 1 | 2 | null {
+  if (move.magnitude < PICK_PUSH) return null;
+  if (Math.abs(move.x) >= Math.abs(move.y)) return move.x < 0 ? 0 : 2;
+  return move.y > 0 ? 1 : null;
+}
+
+/**
+ * The hold picked this frame: the one pointed at, if it was not already
+ * pointed at the frame before; otherwise the middle one for a press of jump.
+ */
+export function newPick(now: 0 | 1 | 2 | null, before: 0 | 1 | 2 | null, jumped: boolean): number | null {
+  if (now !== null && now !== before) return now;
+  return jumped ? 1 : null;
+}
+
+/** The four ways of the arrow keys, each held or not. */
+export interface DriveKeys {
+  up: boolean;
+  down: boolean;
+  left: boolean;
+  right: boolean;
+}
+
+/**
+ * A kart's wheel and pedals this frame, from the arrow keys and from the
+ * stick, which the buttons on screen push too: left and right turn the
+ * wheel, forward is the go pedal and back is the brake, as far as each is
+ * pushed. The jump key or button is a brake as well, but for in Digger Dig,
+ * where it is the digger's Scoop. The wheel and the pedals do not share one
+ * push, as the two ways of walking do: going flat out and steering hard at
+ * once is what two thumbs are for.
+ */
+export function driveFor(keys: DriveKeys, stick: { x: number; y: number }, brakeHeld: boolean, game?: ActionGameId | null): KartInput {
+  const jumpBrakes = brakeHeld && game !== "digging";
+  return {
+    steer: clamp1((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + stick.x),
+    throttle: Math.min(1, (keys.up ? 1 : 0) + Math.max(0, stick.y)),
+    brake: Math.min(1, (keys.down || jumpBrakes ? 1 : 0) + Math.max(0, -stick.y)),
+  };
+}
+
+/** The arrow keys and the jump key, each held or not. */
+export interface PressKeys {
+  left: boolean;
+  right: boolean;
+  up: boolean;
+  down: boolean;
+  jump: boolean;
+}
+
+/**
+ * Which button of each town game a key presses: the crane's levers, with
+ * Space to lower the hook; the scale's buttons for a brick more or less; the
+ * ramp's higher and lower, with Space to let the barrel go; the pipe yard's
+ * arrows, with Space to turn a pipe; and Scoop in the digger, whose arrows
+ * drive it. A game with no keys here takes no presses from them.
+ */
+const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, ActivityPress>>>> = {
+  stacking: { left: "left", right: "right", down: "down", jump: "down" },
+  weighing: { up: "up", down: "down" },
+  rolling: { up: "up", down: "down", jump: "go" },
+  piping: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  digging: { jump: "scoop" },
+};
+
+/** The order presses come in when keys go down together. */
+const KEY_ORDER: readonly (keyof PressKeys)[] = ["left", "right", "up", "down", "jump"];
+
+/**
+ * The buttons pressed this frame in one of the town's games: one press for
+ * each key that has just gone down, and none more however long it is held.
+ * Two keys going down together for the same button press it once.
+ */
+export function pressesFor(id: ActionGameId, keys: PressKeys, before: PressKeys): ActivityPress[] {
+  const buttons = PRESS_KEYS[id];
+  if (!buttons) return [];
+  const presses: ActivityPress[] = [];
+  for (const key of KEY_ORDER) {
+    const press = buttons[key];
+    if (press && keys[key] && !before[key] && !presses.includes(press)) presses.push(press);
+  }
+  return presses;
+}

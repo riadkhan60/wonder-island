@@ -1,0 +1,466 @@
+/* The title screen and the veil shown while the island wakes up. */
+
+@layer components {
+  /* ------------------------------------------------------------------------
+   * Loading veil.
+   * --------------------------------------------------------------------- */
+  .veil {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.4rem;
+    padding: 1.5rem;
+    background: linear-gradient(#bfe6ff, #e9f7ff 55%, #fff6e2);
+    color: var(--color-ink);
+    text-align: center;
+    pointer-events: auto;
+    transition:
+      opacity 500ms ease-out,
+      visibility 0s linear 0s;
+  }
+
+  .veil[data-hidden] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 500ms ease-out,
+      visibility 0s linear 500ms;
+  }
+
+  .veil__star {
+    inline-size: 6rem;
+    block-size: 6rem;
+  }
+
+  .veil__title {
+    margin: 0.6rem 0 0;
+    font-size: clamp(2.25rem, 8vmin, 3.5rem);
+    font-weight: 700;
+    line-height: 1.05;
+  }
+
+  .veil__text {
+    margin: 0;
+    color: var(--color-ink-soft);
+    font-size: 1.35rem;
+    font-weight: 500;
+  }
+
+  .veil__text--problem {
+    max-inline-size: 30ch;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .veil:not([data-hidden]) .veil__star {
+      animation: veil-bob 1.4s ease-in-out infinite alternate;
+    }
+  }
+
+  /* The balloon on its way to another world: bigger, and it drifts instead of twinkling. */
+  .veil__star--balloon {
+    inline-size: 7.5rem;
+    block-size: 7.5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .veil:not([data-hidden]) .veil__star--balloon {
+      animation: balloon-drift 2.2s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes balloon-drift {
+    from {
+      translate: -0.7rem 0.6rem;
+      rotate: -5deg;
+    }
+    to {
+      translate: 0.7rem -0.6rem;
+      rotate: 5deg;
+    }
+  }
+
+  @keyframes veil-bob {
+    from {
+      translate: 0 0.5rem;
+      rotate: -9deg;
+    }
+    to {
+      translate: 0 -0.5rem;
+      rotate: 9deg;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Title screen. The island turns slowly behind it.
+   * --------------------------------------------------------------------- */
+  .menu {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    /* One row exactly as tall as the screen: the column never grows past it. */
+    grid-template-rows: minmax(0, 1fr);
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  }
+
+  .menu__lockup {
+    /* The name of the game is sized from the width of this column. */
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    text-align: center;
+  }
+
+  /* Wide screens: the name on the left, the island on the right. */
+  @media (orientation: landscape) {
+    .menu {
+      align-items: center;
+      padding-inline-start: max(var(--safe-left), 5vw);
+    }
+
+    .menu__lockup {
+      justify-self: start;
+      inline-size: min(44vw, 34rem);
+      max-block-size: 100%;
+    }
+  }
+
+  /* Tall screens: the name at the top, the Play button under the thumbs. */
+  @media (orientation: portrait) {
+    .menu__lockup {
+      padding-block: 5.75rem 1.25rem;
+    }
+
+    .menu__go {
+      margin-block-start: auto;
+    }
+  }
+
+  /*
+   * The name of the game takes the height the column has left over, up to its full size, so the
+   * buttons and chips under it always fit on the screen. Its full size follows the screen and is
+   * never wider than the column (the name is 4 times as wide as its letters are tall), not even
+   * in the narrowest sideways windows, where the column is too narrow for its usual smallest size.
+   */
+  .menu__brand {
+    --logo-size: min(clamp(3rem, min(19vmin, 15vh), 7.5rem), 23cqi);
+    container-type: size;
+    flex: 0 1 calc(var(--logo-size) * 1.88);
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    min-block-size: 0;
+  }
+
+  /* The name of the game, one sticker letter at a time: two lines of 0.94, so 1.88 times its size. */
+  .logo {
+    display: grid;
+    justify-items: center;
+    margin: 0;
+    font-size: min(var(--logo-size), 100cqb / 1.88);
+    font-weight: 700;
+    line-height: 0.94;
+    filter: drop-shadow(0 0.07em 0 rgb(var(--shadow-ink) / 0.3));
+  }
+
+  .logo__word {
+    display: block;
+    white-space: nowrap;
+  }
+
+  .logo__word:first-of-type {
+    translate: -0.2em 0;
+  }
+
+  .logo__word:last-of-type {
+    translate: 0.2em 0;
+  }
+
+  .logo__letter {
+    position: relative;
+    display: inline-block;
+    margin-inline: 0.035em;
+    color: var(--tone);
+  }
+
+  /* The white edge of the sticker: the same letter again, drawn fatter, underneath. */
+  .logo__letter::before {
+    content: attr(data-char);
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    color: #fff;
+    -webkit-text-stroke: 0.22em #fff;
+  }
+
+  .logo__letter:nth-child(odd) {
+    rotate: -4deg;
+  }
+
+  .logo__letter:nth-child(even) {
+    rotate: 3deg;
+    translate: 0 0.03em;
+  }
+
+  .ribbon {
+    margin: 0.2rem 0 0.9rem;
+    padding: 0.3em 1.8em 0.34em;
+    background: var(--color-ink);
+    color: #fff;
+    font-size: clamp(1.15rem, 4.4vmin, 1.7rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+    rotate: -2deg;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 50%, 100% 100%, 0 100%, 0.6em 50%);
+  }
+
+  /* The big Play button, and under it the way to the other worlds. */
+  .menu__go {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  /* Never wider than the column it stands in, so it cannot slide off the screen. */
+  .menu__play {
+    min-inline-size: min(17rem, 78vw, 100cqi);
+  }
+
+  .menu__summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .menu__corner {
+    position: absolute;
+    inset-block-start: var(--safe-top);
+    inset-inline-end: var(--safe-right);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .menu__hints {
+    position: absolute;
+    inset-block-end: var(--safe-bottom);
+    inset-inline-end: var(--safe-right);
+    justify-content: flex-end;
+    max-inline-size: min(42rem, 62vw);
+    padding: 0.65rem 1.1rem;
+    border-radius: 1.25rem;
+    background: rgb(255 255 255 / 0.9);
+    box-shadow: 0 4px 0 rgb(var(--shadow-ink) / 0.14);
+  }
+
+  /*
+   * No card of keys where it would run into the column: on short screens, and on windows narrower
+   * than 53rem, where the column reaches past the card's left edge. The keys show again while Milo
+   * takes his first steps, and in the pause menu.
+   */
+  @media (orientation: portrait), (max-height: 31rem), (max-width: 52.99rem) {
+    .menu__hints {
+      display: none;
+    }
+  }
+
+  @media (max-height: 31rem) {
+    .menu__lockup {
+      gap: 0.3rem;
+    }
+
+    .ribbon {
+      margin-block-end: 0.45rem;
+    }
+
+    .menu__play {
+      --drop: 7px;
+      min-block-size: 4.5rem;
+      font-size: 1.75rem;
+      white-space: nowrap;
+    }
+
+    /*
+     * No room for two rows of buttons: the balloon moves next to Play and keeps only its picture.
+     * On the smallest phones the pair is wider than the name above it; "safe" then lines it up
+     * with the left edge instead of letting Play slide off the screen.
+     */
+    .menu__go {
+      flex-direction: row;
+      align-self: safe center;
+      gap: 0.7rem;
+    }
+
+    .menu__worlds {
+      --drop: 7px;
+      min-block-size: 4.5rem;
+      min-inline-size: 4.5rem;
+      padding: 0;
+      border-radius: 50%;
+    }
+
+    .menu__worlds span {
+      display: none;
+    }
+
+    .menu__worlds .icon {
+      inline-size: 2.4rem;
+      block-size: 2.4rem;
+    }
+  }
+
+  /*
+   * Short screens, and windows where the three chips would wrap onto two or three rows under the
+   * name: one row only, stars and level. The sticker count waits in the sticker book. The level's
+   * name may take two lines inside its chip, so the row fits a narrow column.
+   */
+  @media (max-height: 31rem),
+    (orientation: portrait) and (max-height: 40rem),
+    (orientation: landscape) and (max-height: 35rem) and (max-width: 73rem) {
+    /*
+     * In the narrowest sideways windows the row is wider than the column: "safe" starts it at the
+     * column's left edge, so it reaches out over the island instead of off the screen.
+     */
+    .menu__summary {
+      flex-wrap: nowrap;
+      justify-content: safe center;
+      gap: 0.4rem;
+      max-inline-size: 100%;
+      margin-block-start: 0.3rem;
+    }
+
+    .menu__summary .chip {
+      min-block-size: 2.5rem;
+      font-size: 0.9375rem;
+      line-height: 1.1;
+      text-wrap: balance;
+    }
+
+    .menu__summary .chip:first-child {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .menu__summary .chip > :is(.sticker, .level-ring) {
+      flex-shrink: 0;
+    }
+
+    .menu__summary .chip:nth-child(n + 3) {
+      display: none;
+    }
+  }
+
+  /* "Keep playing" is the long word; the short one shows only where the long one leaves no room. */
+  .menu__play-short {
+    display: none;
+  }
+
+  @media (max-height: 31rem) and (max-width: 25rem) {
+    /* As wide as the row allows once the round Worlds button and the gap beside it are counted. */
+    .menu__play {
+      min-inline-size: min(17rem, 100vw - 7rem);
+    }
+
+    .menu__play-long {
+      display: none;
+    }
+
+    .menu__play-short {
+      display: inline;
+    }
+  }
+
+  /*
+   * Sideways windows narrower than 40rem: the corner keeps only the pictures, so the name of the
+   * game keeps clear of it. The button is still called Grown-ups for screen readers.
+   */
+  @media (orientation: landscape) and (max-width: 39.99rem) {
+    .menu__grownups {
+      padding: 0;
+      border-radius: 50%;
+      aspect-ratio: 1;
+    }
+
+    .menu__grownups .icon {
+      inline-size: 55%;
+      block-size: 55%;
+    }
+
+    .menu__grownups-label {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* The narrowest phones: "Keep playing" still sits on one line. */
+  @media (max-width: 22.5rem) {
+    .menu__play {
+      padding-inline: 1em;
+      font-size: 1.625rem;
+      white-space: nowrap;
+    }
+  }
+
+  /* A phone held sideways: a little more room for the name and the big button. */
+  @media (orientation: landscape) and (max-height: 31rem) {
+    .menu__lockup {
+      inline-size: min(50vw, 34rem);
+    }
+  }
+
+  /*
+   * The one staged moment: the letters hop in one after another, then the
+   * Play button lands and keeps breathing gently so small eyes find it.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .logo__letter {
+      animation:
+        fade-in 180ms ease-out calc(var(--i) * 60ms + 150ms) backwards,
+        letter-hop 700ms var(--ease-bounce) calc(var(--i) * 60ms + 150ms) backwards;
+    }
+
+    .ribbon {
+      animation: fade-in 300ms ease-out 900ms backwards;
+    }
+
+    .menu__play {
+      animation:
+        fade-in 160ms ease-out 1000ms backwards,
+        pop-in 560ms var(--ease-bounce) 1000ms backwards,
+        play-breathe 2.6s ease-in-out 2.2s infinite;
+    }
+
+    .menu__worlds {
+      animation: fade-in 300ms ease-out 1300ms backwards;
+    }
+  }
+
+  @keyframes letter-hop {
+    from {
+      translate: 0 0.7em;
+      scale: 0.5;
+    }
+  }
+
+  @keyframes play-breathe {
+    50% {
+      scale: 1.045;
+    }
+  }
+}

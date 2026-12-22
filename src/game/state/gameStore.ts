@@ -1,0 +1,1041 @@
+/**
+ * The flow of the game: menu, playing, paused, conversations, mini-games and
+ * celebrations. Nothing here knows about rendering or sound; it only changes
+ * state and announces what happened on the event bus.
+ */
+import { create } from "zustand";
+import {
+  DROP_OFF,
+  SKY_STAR_IDS,
+  activityKart,
+  activityOutcome,
+  answerActivity,
+  pickActivityHold,
+  pressActivity,
+  startActivity,
+  stopActivity,
+  tapActivity,
+  tickActivity,
+  tryActivityAgain,
+  type ActivityEvent,
+  type ActivityGame,
+  type ActivityInput,
+  type ActivityPress,
+} from "@/game/logic/activities";
+import { rideOver, startCableRide, type CableRide, type CableStop } from "@/game/logic/cableRide";
+import { celebrationFromRewards, type Celebration } from "@/game/logic/celebrations";
+import { npcDialog, type DialogScript } from "@/game/logic/dialogs";
+import { drivenKart, hopIn, hopOut, nearKart as withinReach, tickDrive, waitingKart, type DriveEvent, type DriveState } from "@/game/logic/freeDrive";
+import type { Kart, KartInput } from "@/game/logic/kart";
+import { MINIGAMES, buildRound, feedbackLine, pickUpLine } from "@/game/logic/minigames";
+import {
+  allFound,
+  allTunesCopied,
+  collectStar,
+  collectTreasure,
+  completeMission,
+  copyTune,
+  doJob,
+  completePuzzleRound,
+  findLittleOne,
+  isWorldOpen,
+  nextPuzzleRound,
+  startMission,
+  type Progress,
+  type PuzzleId,
+  type RewardEvent,
+} from "@/game/logic/progression";
+import { attemptPlace, createSortState, hintFor, isRoundComplete, type SortState } from "@/game/logic/sortingGame";
+import {
+  TUNE_REACH,
+  TUNE_ROUNDS,
+  replayTune,
+  startTune,
+  stepOnStone,
+  tickTune,
+  type TuneEvent,
+  type TuneState,
+} from "@/game/logic/tunes";
+import { vehicleIn } from "@/game/logic/vehicles";
+import { CABIN_PATH, CABLE_CAR } from "@/game/world/peaks/courses";
+import {
+  WORLD_IDS,
+  isActionGame,
+  type ActionGameId,
+  type JobKind,
+  type LittleKind,
+  type MatPuzzleId,
+  type NpcId,
+  type TreasureKind,
+  type World,
+  type WorldId,
+} from "@/game/world/types";
+import { getWorld, worldOfNpc } from "@/game/world/worlds";
+import { gameEvents } from "./events";
+import { useProgressStore } from "./progressStore";
+import { placeAtSpawn, requestTeleport, runtime } from "./runtime";
+import { useSettingsStore } from "./settingsStore";
+
+export type Phase = "menu" | "playing" | "paused";
+
+/** "worlds" is the balloon's card: where shall we fly? */
+export type Panel = "settings" | "grownups" | "goals" | "confirm-reset" | "worlds";
+
+export interface QueuedCelebration extends Celebration {
+  id: number;
+}
+
+/** Which little picture a pick-up note shows. */
+export type ToastIcon = "star" | LittleKind | TreasureKind | JobKind | "music";
+
+export interface Toast {
+  id: number;
+  icon: ToastIcon;
+  text: string;
+}
+
+export interface MinigameFeedback {
+  /** Increases with every placement so effects can react to repeats. */
+  serial: number;
+  result: "correct" | "wrong";
+  itemId: string;
+  targetId: string;
+  line: string;
+}
+
+export interface MinigameSession {
+  id: MatPuzzleId;
+  /** 1-based round number. */
+  round: number;
+  sort: SortState;
+  /** The item the child is holding (tap-to-select). */
+  selected: string | null;
+  status: "playing" | "round-complete" | "finished";
+  hint: { itemId: string; targetId: string } | null;
+  feedback: MinigameFeedback | null;
+  /**
+   * The name of the piece that was picked up last, in the games that say it.
+   * Its serial comes from the same counter as the feedback's, so whichever is
+   * higher holds the newest words.
+   */
+  caption: { serial: number; line: string } | null;
+}
+
+/**
+ * One of Breezy Peaks' games, played out in the world rather than on a mat:
+ * the sled race, the flight with Skye, the climbing rock or the lamb round-up.
+ */
+export interface ActivitySession {
+  id: ActionGameId;
+  /** 1-based round number. */
+  round: number;
+  game: ActivityGame;
+  /** "again" when the round is over without being done, to be played once more. */
+  status: "playing" | "round-complete" | "finished" | "again";
+  /** The child asked to stop: Skye is flying Milo home, and the game ends once she lands. */
+  leaving: boolean;
+}
+
+interface GameState {
+  phase: Phase;
+  /** True once the 3D world and physics are up. */
+  worldReady: boolean;
+  /** A card shown on top of the menu, the pause screen or the game. */
+  panel: Panel | null;
+  dialog: { script: DialogScript; index: number } | null;
+  minigame: MinigameSession | null;
+  /** The mountain game being played out in the world, if any. */
+  activity: ActivitySession | null;
+  /** The friend Milo is standing next to, if any. */
+  nearbyNpc: NpcId | null;
+  /** The place Milo is standing by where the world's job is still waiting, if any. */
+  nearbyJob: string | null;
+  /** Milo is standing by the hot-air balloon. */
+  nearBalloon: boolean;
+  /** Milo is standing by the music box. */
+  nearMusic: boolean;
+  /** The music box's tune, while one is being played, copied or cheered. */
+  tune: TuneState | null;
+  /** The cable-car station whose stop Milo is standing at, if any. */
+  nearCable: CableStop | null;
+  /** The cable car's ride while Milo is in a cabin; null on his feet. */
+  ride: CableRide | null;
+  /**
+   * Milo's kart in Turbo Canyon, between the canyon's games: standing parked,
+   * or with him at the wheel. Null in every other world, and until the canyon
+   * has had its first moment. While one of the driving games is on, the game
+   * has the kart: this is where it was before, and is not moved.
+   */
+  drive: DriveState | null;
+  /** Milo is on his feet beside his parked kart, near enough to hop in. */
+  nearKart: boolean;
+  /** Where the balloon is heading while Milo is up in the air; null on the ground. */
+  flight: WorldId | null;
+  celebrations: QueuedCelebration[];
+  toasts: Toast[];
+
+  setWorldReady: (ready: boolean) => void;
+  play: () => void;
+  pause: () => void;
+  resume: () => void;
+  quitToMenu: () => void;
+  openPanel: (panel: Panel) => void;
+  closePanel: () => void;
+
+  setNearbyNpc: (npc: NpcId | null) => void;
+  setNearbyJob: (spotId: string | null) => void;
+  setNearBalloon: (near: boolean) => void;
+  setNearMusic: (near: boolean) => void;
+  setNearCable: (stop: CableStop | null) => void;
+  /**
+   * The one big action button: talk, do the job here, play the music box, ride
+   * the cable car, climb into the balloon, or move a conversation along; and,
+   * with none of those to do, hop into the kart or out of it.
+   */
+  interact: () => void;
+  advanceDialog: () => void;
+
+  collectStar: (starId: string) => void;
+  /** Milo has touched one of a world's hidden treasures. */
+  collectTreasure: (treasureId: string) => void;
+  /** Milo has done the world's job at one of its places. */
+  doJob: (spotId: string) => void;
+  /** A duckling, a chick or a little turtle has noticed Milo. */
+  findLittleOne: (littleId: string) => void;
+  /** The music box starts its next tune or, during Milo's turn, plays the one he is copying again. `now` is the game clock. */
+  playMusicBox: (now: number) => void;
+  /** Moves the tune along to `now`, with Milo `distance` from the box: it stops if he wanders off. */
+  tickTune: (now: number, distance: number) => void;
+  /**
+   * Milo is on the singing stone that sings `note`, `still` once he stands on
+   * it rather than passing over it. True once the step has counted, or never
+   * can: the stone need not ask again until he steps off and on.
+   */
+  singStone: (note: number, now: number, still?: boolean) => boolean;
+  /** Called when Milo reaches the little ones' grown-up; opens the reunion once they all follow. */
+  reuniteLittleOnes: () => boolean;
+  /**
+   * A balloon ride has three beats, so the screen can hide the change of
+   * scenery: `takeOff`, then `travel` once nothing is on show, then `land`.
+   * Milo climbs in here, if that world is open. True when the balloon lifted off.
+   */
+  takeOff: (world: WorldId) => boolean;
+  /** Swaps the world under the balloon, if it is open. True when Milo went. */
+  travel: (world: WorldId) => boolean;
+  /** The balloon has set Milo down, and he can run about again. */
+  land: () => void;
+
+  startMinigame: (id: PuzzleId) => void;
+  /** Moves the mountain game along to `now` (the game clock), with the child's steering and where Milo is. */
+  tickActivity: (now: number, input: ActivityInput) => void;
+  /** The child picks a hold on Gus's climbing rock: 0, 1 or 2, left to right. */
+  pickHold: (column: number) => void;
+  /** The child taps one of the numbers Arlo offers as the answer to his skittle question, or one of Hazel's planks. */
+  answerActivity: (number: number) => void;
+  /** The child presses one of the big buttons of a town game: a lever, Lower, Let go, Turn or Scoop. */
+  pressActivity: (press: ActivityPress) => void;
+  /** The child taps one of the pipes at Pipe Tunnels, by its place on the board. */
+  tapActivity: (cell: number) => void;
+  /** After a mountain game's round: on to the next one, the same one again, or away once the game is finished. */
+  nextActivity: () => void;
+  /** The child would like to stop a mountain game: at once, or once Skye has flown Milo home. */
+  leaveActivity: () => void;
+  /** Moves the cable car along to `now` (the game clock): Milo steps out once it has stopped at the other station. */
+  tickRide: (now: number) => void;
+  /**
+   * Moves Milo's kart along to `now` (the game clock) between the canyon's
+   * games, with the child's pedals and wheel and where Milo is. A kart with
+   * nobody in it only stands; one whose driver is listening to a friend or
+   * looking at a card pulls up by itself.
+   */
+  tickDrive: (now: number, input: KartInput, milo: { x: number; z: number }) => void;
+  /** Milo hops into the kart he is standing by or, at the wheel, out of it: at once, or as soon as it has been pulled up. */
+  hopKart: () => void;
+  selectItem: (itemId: string | null) => void;
+  placeItem: (itemId: string, targetId: string) => void;
+  nextRound: () => void;
+  exitMinigame: () => void;
+
+  dismissCelebration: () => void;
+  dismissToast: (id: number) => void;
+  resetProgress: () => void;
+}
+
+let serial = 0;
+const nextId = () => ++serial;
+
+function applyProgress(change: Parameters<ReturnType<typeof useProgressStore.getState>["apply"]>[0]): RewardEvent[] {
+  return useProgressStore.getState().apply(change);
+}
+
+function currentProgress(): Progress {
+  return useProgressStore.getState().progress;
+}
+
+function currentWorld(): World {
+  return getWorld(useProgressStore.getState().world);
+}
+
+/** The world whose page differs between two snapshots of progress. */
+function changedWorld(before: Progress, after: Progress): World | null {
+  for (const id of WORLD_IDS) {
+    if (before[id] !== after[id]) return getWorld(id);
+  }
+  return null;
+}
+
+/** The balloon flies to any world but the one it is in, once that world is open. */
+function canFlyTo(world: WorldId): boolean {
+  const { world: from, progress } = useProgressStore.getState();
+  return world !== from && isWorldOpen(progress, world, useSettingsStore.getState().openWorlds);
+}
+
+/** What is left behind whenever Milo leaves a world. */
+const NOTHING_IN_FLIGHT = {
+  dialog: null,
+  minigame: null,
+  activity: null,
+  nearbyNpc: null,
+  nearbyJob: null,
+  nearBalloon: false,
+  nearMusic: false,
+  tune: null,
+  nearCable: null,
+  ride: null,
+  nearKart: false,
+  panel: null,
+  toasts: [],
+};
+
+export const useGameStore = create<GameState>()((set, get) => {
+  /** The newest card whose fanfare and words have been played (cards are numbered in the order they come). */
+  let cheered = 0;
+
+  function celebrate(rewards: RewardEvent[]): void {
+    // A world that was open anyway, or that Milo is standing in, is no news to him.
+    const here = useProgressStore.getState().world;
+    const everythingOpen = useSettingsStore.getState().openWorlds;
+    const news = rewards.filter((reward) => reward.type !== "world-open" || (!everythingOpen && reward.world !== here));
+    const celebration = celebrationFromRewards(news);
+    if (!celebration) return;
+    set((state) => ({ celebrations: [...state.celebrations, { ...celebration, id: nextId() }] }));
+    cheerCardUp();
+  }
+
+  /**
+   * Plays the fanfare and words of the card that has just come up, once. Cards
+   * come up one at a time, oldest first, so what is said is always what is shown.
+   */
+  function cheerCardUp(): void {
+    const state = get();
+    const card = state.celebrations[0];
+    if (!card || card.id <= cheered || !celebrationUp(state)) return;
+    cheered = card.id;
+    gameEvents.emit("celebration", { kind: card.kind, title: card.title, subtitle: card.subtitle });
+  }
+
+  function toast(icon: ToastIcon, text: string): void {
+    set((state) => ({ toasts: [...state.toasts.slice(-2), { id: nextId(), icon, text }] }));
+  }
+
+  /** The music box falls quiet: its tune would play over whoever speaks next. */
+  function stopTune(): void {
+    if (!get().tune) return;
+    set({ tune: null });
+    gameEvents.emit("tune-stop", {});
+  }
+
+  function openDialog(script: DialogScript): void {
+    stopTune();
+    set({ dialog: { script, index: 0 } });
+    gameEvents.emit("dialog-line", { speaker: script.speaker, text: script.lines[0] });
+  }
+
+  /** Tells everyone what the music box and Milo just did, and saves a copied tune. */
+  function announceTune(events: readonly TuneEvent[], tune: TuneState | null): void {
+    const world = currentWorld();
+    for (const event of events) {
+      switch (event.type) {
+        case "note": {
+          const stone = world.chimes.find((chime) => chime.note === event.note);
+          if (stone) gameEvents.emit("tune-note", { id: stone.id, note: event.note, index: event.index });
+          break;
+        }
+        case "turn":
+          gameEvents.emit("tune-turn", { length: tune?.notes.length ?? 0, world: currentWorld().id });
+          break;
+        case "right":
+          gameEvents.emit("tune-right", { note: event.note, index: event.index, length: tune?.notes.length ?? 0 });
+          break;
+        case "wrong":
+          gameEvents.emit("tune-wrong", { note: event.note });
+          break;
+        case "copied": {
+          // The rounds that count are saved; a tune played just for fun afterwards changes nothing.
+          const forFun = event.round >= TUNE_ROUNDS;
+          const rewards = forFun ? [] : applyProgress((p) => copyTune(p, world.id, event.round));
+          const count = currentProgress()[world.id].tunes;
+          gameEvents.emit("tune-copied", { round: event.round, count, total: TUNE_ROUNDS, forFun });
+          if (!forFun) toast("music", `${count} / ${TUNE_ROUNDS}`);
+          celebrate(rewards);
+          break;
+        }
+        case "next":
+          gameEvents.emit("tune-start", { round: event.round, length: tune?.notes.length ?? 0, again: false });
+          break;
+        case "end":
+          gameEvents.emit("tune-end", {});
+          break;
+      }
+    }
+  }
+
+  const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+
+  function newActivity(id: ActionGameId, round: number): ActivitySession {
+    return { id, round, game: startActivity(id, round, newSeed(), runtime.time), status: "playing", leaving: false };
+  }
+
+  /** Tells everyone what just happened in a mountain game, and picks up the stars Skye flies past. */
+  function announceActivity(events: readonly ActivityEvent[]): void {
+    for (const event of events) {
+      gameEvents.emit("activity-event", event);
+      if (event.game === "flying" && event.event.type === "star") get().collectStar(SKY_STAR_IDS[event.event.index]);
+    }
+  }
+
+  /** Tells everyone what Milo and his kart just did, and puts him on his feet where he has got out. */
+  function announceDrive(events: readonly DriveEvent[]): void {
+    for (const event of events) {
+      if (event.type === "in") {
+        gameEvents.emit("kart-in", {});
+      } else if (event.type === "out") {
+        requestTeleport({ x: event.x, y: event.y, z: event.z, yaw: event.yaw });
+        gameEvents.emit("kart-out", {});
+      } else {
+        gameEvents.emit("kart-event", event.event);
+      }
+    }
+  }
+
+  /**
+   * The game is over. Milo is set down by the game's friend or, after a
+   * driving game, stays at the wheel of the kart just where the game left it.
+   */
+  function endActivity(): void {
+    const session = get().activity;
+    if (!session) return;
+    const kart = activityKart(session.game);
+    set(kart ? { activity: null, drive: drivenKart(kart, runtime.time) } : { activity: null });
+    const spot = DROP_OFF[session.id];
+    if (spot) requestTeleport(spot);
+    gameEvents.emit("activity-ended", { id: session.id });
+    cheerCardUp();
+  }
+
+  /** Once a mountain game's round is over: saved and cheered when it was done, or ready to play again. */
+  function settleActivity(): void {
+    const session = get().activity;
+    if (!session || session.status !== "playing") return;
+    const outcome = activityOutcome(session.game);
+    if (outcome === null) return;
+    if (outcome === "again") {
+      // Brought home early: away, with nothing lost.
+      if (session.leaving) {
+        endActivity();
+        return;
+      }
+      set({ activity: { ...session, status: "again" } });
+      gameEvents.emit("activity-again", { id: session.id, round: session.round });
+      cheerCardUp();
+      return;
+    }
+    const finished = session.round >= MINIGAMES[session.id].rounds;
+    set({ activity: { ...session, status: finished ? "finished" : "round-complete" } });
+    const rewards = applyProgress((p) => completePuzzleRound(p, session.id, session.round));
+    gameEvents.emit("minigame-round-complete", { id: session.id, round: session.round, finished });
+    celebrate(rewards);
+    // A card found during the round comes up now, after the round's own cheer.
+    cheerCardUp();
+  }
+
+  /** Milo gets into the cabin waiting at `stop`, and off it goes to the other station. */
+  function boardCable(stop: CableStop): void {
+    stopTune();
+    const ride = startCableRide(stop, runtime.time);
+    set({ ride });
+    gameEvents.emit("cable-boarded", { from: ride.from, to: ride.to });
+  }
+
+  function newSession(id: MatPuzzleId, round: number): MinigameSession {
+    return {
+      id,
+      round,
+      sort: createSortState(buildRound(id, round, Math.random)),
+      selected: null,
+      status: "playing",
+      hint: null,
+      feedback: null,
+      caption: null,
+    };
+  }
+
+  return {
+    phase: "menu",
+    worldReady: false,
+    panel: null,
+    dialog: null,
+    minigame: null,
+    activity: null,
+    nearbyNpc: null,
+    nearbyJob: null,
+    nearBalloon: false,
+    nearMusic: false,
+    tune: null,
+    nearCable: null,
+    ride: null,
+    drive: null,
+    nearKart: false,
+    flight: null,
+    celebrations: [],
+    toasts: [],
+
+    setWorldReady: (worldReady) => set({ worldReady }),
+
+    play: () => {
+      set({ phase: "playing", panel: null });
+      // A card still waiting from a game left for the menu comes up now.
+      cheerCardUp();
+    },
+
+    pause: () => {
+      if (get().phase === "playing") set({ phase: "paused" });
+    },
+
+    resume: () => {
+      if (get().phase === "paused") set({ phase: "playing", panel: null });
+    },
+
+    quitToMenu: () => {
+      const { activity, ride } = get();
+      // Milo is set down on his feet, rather than left on a sled, in the sky or in a cabin:
+      // by the game's friend, or at the station the cable car was taking him to.
+      const spot = activity ? DROP_OFF[activity.id] : ride ? CABLE_CAR[ride.to] : null;
+      set({ phase: "menu", panel: null, dialog: null, minigame: null, activity: null, ride: null, tune: null });
+      // Out of a driving game he stays in his kart, just where it was.
+      const kart = activity ? activityKart(activity.game) : null;
+      if (kart) set({ drive: drivenKart(kart, runtime.time) });
+      if (spot) requestTeleport({ x: spot.x, z: spot.z, yaw: spot.yaw });
+    },
+
+    openPanel: (panel) => set({ panel }),
+    closePanel: () => set({ panel: null }),
+
+    setNearbyNpc: (nearbyNpc) => {
+      if (get().nearbyNpc !== nearbyNpc) set({ nearbyNpc });
+    },
+
+    setNearbyJob: (nearbyJob) => {
+      if (get().nearbyJob === nearbyJob) return;
+      set({ nearbyJob });
+      if (nearbyJob !== null) gameEvents.emit("job-near", { id: nearbyJob, kind: currentWorld().job.kind });
+    },
+
+    setNearBalloon: (nearBalloon) => {
+      if (get().nearBalloon !== nearBalloon) set({ nearBalloon });
+    },
+
+    setNearMusic: (nearMusic) => {
+      if (get().nearMusic === nearMusic) return;
+      set({ nearMusic });
+      // Walking round the box while copying a tune is no news.
+      if (!nearMusic || get().tune) return;
+      const world = currentWorld().id;
+      gameEvents.emit("music-near", { world, done: allTunesCopied(currentProgress(), world) });
+    },
+
+    setNearCable: (nearCable) => {
+      if (get().nearCable !== nearCable) set({ nearCable });
+    },
+
+    interact: () => {
+      const state = get();
+      if (state.phase !== "playing" || state.flight !== null || state.ride !== null) return;
+      if (state.dialog) {
+        state.advanceDialog();
+        return;
+      }
+      if (state.panel !== null || state.celebrations.length > 0) return;
+      // Once a mountain game's round is over, E or Enter is its first choice: the next round, another go or the way back.
+      if (state.activity) {
+        if (state.activity.status !== "playing") state.nextActivity();
+        return;
+      }
+      if (state.minigame) return;
+      const action = actionNow(state);
+      if (action === "talk" && state.nearbyNpc) openDialog(npcDialog(state.nearbyNpc, currentProgress()));
+      else if (action === "job" && state.nearbyJob) state.doJob(state.nearbyJob);
+      else if (action === "music") state.playMusicBox(runtime.time);
+      else if (action === "cable" && state.nearCable) boardCable(state.nearCable);
+      else if (action === "balloon") set({ panel: "worlds" });
+      else if (action === "kart-in" || action === "kart-out") state.hopKart();
+    },
+
+    advanceDialog: () => {
+      const dialog = get().dialog;
+      if (!dialog) return;
+      const { script, index } = dialog;
+      if (index < script.lines.length - 1) {
+        set({ dialog: { script, index: index + 1 } });
+        gameEvents.emit("dialog-line", { speaker: script.speaker, text: script.lines[index + 1] });
+        return;
+      }
+
+      set({ dialog: null });
+      gameEvents.emit("dialog-closed", {});
+      const action = script.action;
+      if (!action) return;
+      // A mission belongs to the world of the friend who talks about it.
+      const world = worldOfNpc(script.speaker).id;
+      if (action.type === "start-rescue") {
+        applyProgress((p) => startMission(p, world));
+      } else if (action.type === "complete-rescue") {
+        const rewards = applyProgress((p) => completeMission(p, world));
+        if (currentProgress()[world].mission === "complete") gameEvents.emit("rescue-complete", { world });
+        celebrate(rewards);
+      } else {
+        get().startMinigame(action.puzzle);
+      }
+    },
+
+    collectStar: (starId) => {
+      const before = currentProgress();
+      const rewards = applyProgress((p) => collectStar(p, starId));
+      const world = changedWorld(before, currentProgress());
+      if (!world) return;
+      const count = currentProgress()[world.id].stars.length;
+      const total = world.stars.length;
+      gameEvents.emit("star-collected", { id: starId, count, total });
+      toast("star", `${count} / ${total}`);
+      celebrate(rewards);
+    },
+
+    collectTreasure: (treasureId) => {
+      const before = currentProgress();
+      const rewards = applyProgress((p) => collectTreasure(p, treasureId));
+      const world = changedWorld(before, currentProgress());
+      if (!world?.hunt) return;
+      const count = currentProgress()[world.id].treasures.length;
+      const total = world.hunt.items.length;
+      gameEvents.emit("treasure-collected", { id: treasureId, kind: world.hunt.kind, count, total });
+      toast(world.hunt.kind, `${count} / ${total}`);
+      celebrate(rewards);
+    },
+
+    doJob: (spotId) => {
+      const before = currentProgress();
+      const rewards = applyProgress((p) => doJob(p, spotId));
+      const world = changedWorld(before, currentProgress());
+      if (!world) return;
+      const { kind, spots } = world.job;
+      const count = currentProgress()[world.id].jobs.length;
+      // Nothing waits here any more.
+      if (get().nearbyJob === spotId) set({ nearbyJob: null });
+      gameEvents.emit("job-done", { id: spotId, kind, count, total: spots.length });
+      toast(kind, `${count} / ${spots.length}`);
+      celebrate(rewards);
+    },
+
+    findLittleOne: (littleId) => {
+      const before = currentProgress();
+      const rewards = applyProgress((p) => findLittleOne(p, littleId));
+      const world = changedWorld(before, currentProgress());
+      if (!world) return;
+      const { kind, littleOnes } = world.mission;
+      const count = currentProgress()[world.id].found.length;
+      const total = littleOnes.length;
+      const name = littleOnes.find((little) => little.id === littleId)?.name ?? `A ${kind}`;
+      gameEvents.emit("little-one-found", { id: littleId, name, kind, count, total });
+      toast(kind, `${name} found!  ${count} / ${total}`);
+      celebrate(rewards);
+    },
+
+    playMusicBox: (now) => {
+      const tune = get().tune;
+      if (tune) {
+        // Heard again from the beginning, while it is Milo's turn; never while the box is playing or cheering.
+        if (tune.phase !== "copy") return;
+        set({ tune: replayTune(tune, now) });
+        gameEvents.emit("tune-start", { round: tune.round, length: tune.notes.length, again: true });
+        return;
+      }
+      const world = currentWorld();
+      // The next tune to copy, or, once all are copied, one more just for fun.
+      const round = Math.min(currentProgress()[world.id].tunes, TUNE_ROUNDS);
+      const next = startTune(round, world.chimes.length, Math.floor(Math.random() * 2 ** 31), now);
+      set({ tune: next });
+      gameEvents.emit("tune-start", { round, length: next.notes.length, again: false });
+    },
+
+    tickTune: (now, distance) => {
+      const tune = get().tune;
+      if (!tune) return;
+      if (distance > TUNE_REACH) {
+        stopTune();
+        return;
+      }
+      const { state, events } = tickTune(tune, now, currentWorld().chimes.length);
+      if (state !== tune) set({ tune: state });
+      announceTune(events, state);
+    },
+
+    singStone: (note, now, still = true) => {
+      const tune = get().tune;
+      if (!tune) return true;
+      const { state, events, settled } = stepOnStone(tune, note, now, still);
+      if (state !== tune) set({ tune: state });
+      announceTune(events, state);
+      return settled;
+    },
+
+    reuniteLittleOnes: () => {
+      const state = get();
+      const progress = currentProgress();
+      const world = currentWorld();
+      if (progress[world.id].mission !== "active" || !allFound(progress, world.id)) return false;
+      if (state.phase !== "playing" || state.dialog || state.minigame || state.activity || state.ride) return false;
+      openDialog(npcDialog(world.mission.host, progress));
+      return true;
+    },
+
+    takeOff: (world) => {
+      const { flight, drive } = get();
+      if (flight !== null || !canFlyTo(world)) return false;
+      // A kart or a digger Milo was sitting in is left standing where it is, with nobody in it.
+      const vehicle = vehicleIn(currentWorld().id);
+      set({ ...NOTHING_IN_FLIGHT, flight: world, drive: drive && vehicle && waitingKart(drive.kart, vehicle.roads, runtime.time) });
+      return true;
+    },
+
+    travel: (world) => {
+      if (!canFlyTo(world)) return false;
+      useProgressStore.getState().travel(world);
+      placeAtSpawn(getWorld(world));
+      // The new world has to be built before anyone can stand on it. The kart is back in its bay whenever Milo comes back.
+      set({ ...NOTHING_IN_FLIGHT, worldReady: false, drive: null });
+      gameEvents.emit("travel", { world });
+      return true;
+    },
+
+    land: () => set({ flight: null }),
+
+    startMinigame: (id) => {
+      const progress = currentProgress();
+      const round = nextPuzzleRound(progress, id);
+      if (isActionGame(id)) {
+        stopTune();
+        set({ activity: newActivity(id, round), dialog: null });
+      } else {
+        set({ minigame: newSession(id, round), dialog: null });
+      }
+      gameEvents.emit("minigame-started", { id, round, instruction: MINIGAMES[id].instruction });
+    },
+
+    tickActivity: (now, input) => {
+      const session = get().activity;
+      if (!session || session.status !== "playing" || get().phase !== "playing") return;
+      const { game, events } = tickActivity(session.game, now, input);
+      if (game !== session.game) set({ activity: { ...session, game } });
+      announceActivity(events);
+      settleActivity();
+    },
+
+    pickHold: (column) => {
+      const session = get().activity;
+      if (!session || session.status !== "playing" || get().phase !== "playing") return;
+      const { game, events } = pickActivityHold(session.game, column, runtime.time);
+      if (game === session.game) return;
+      set({ activity: { ...session, game } });
+      announceActivity(events);
+    },
+
+    nextActivity: () => {
+      const session = get().activity;
+      if (!session) return;
+      if (session.status === "finished") {
+        endActivity();
+      } else if (session.status === "again") {
+        const game = tryActivityAgain(session.game, newSeed(), runtime.time);
+        set({ activity: { ...session, game, status: "playing", leaving: false } });
+        gameEvents.emit("minigame-started", { id: session.id, round: session.round, instruction: MINIGAMES[session.id].instruction });
+      } else if (session.status === "round-complete") {
+        const round = session.round + 1;
+        set({ activity: newActivity(session.id, round) });
+        gameEvents.emit("minigame-started", { id: session.id, round, instruction: `Round ${round}!` });
+      }
+    },
+
+    answerActivity: (number) => {
+      const session = get().activity;
+      if (!session || session.status !== "playing" || get().phase !== "playing") return;
+      const { game, events } = answerActivity(session.game, number);
+      if (game === session.game) return;
+      set({ activity: { ...session, game } });
+      announceActivity(events);
+    },
+
+    // A press that moves nothing can still be heard, as the crane's nudge
+    // when there is nowhere further to swing.
+    pressActivity: (press) => {
+      const session = get().activity;
+      if (!session || session.status !== "playing" || get().phase !== "playing") return;
+      const { game, events } = pressActivity(session.game, press);
+      if (game !== session.game) set({ activity: { ...session, game } });
+      announceActivity(events);
+    },
+
+    tapActivity: (cell) => {
+      const session = get().activity;
+      if (!session || session.status !== "playing" || get().phase !== "playing") return;
+      const { game, events } = tapActivity(session.game, cell);
+      if (game !== session.game) set({ activity: { ...session, game } });
+      announceActivity(events);
+    },
+
+    leaveActivity: () => {
+      const session = get().activity;
+      if (!session) return;
+      const stop = session.status === "playing" ? stopActivity(session.game, runtime.time) : null;
+      if (!stop) {
+        endActivity();
+        return;
+      }
+      set({ activity: { ...session, game: stop.game, leaving: true } });
+      announceActivity(stop.events);
+    },
+
+    tickDrive: (now, input, milo) => {
+      const state = get();
+      const vehicle = vehicleIn(currentWorld().id);
+      // Only where there is something to drive; and while one of the world's games is on, the game has it.
+      if (state.activity !== null || !vehicle) return;
+      // The kart or the digger is in its bay from the world's first moment, also behind the menu.
+      const drive = state.drive ?? waitingKart(vehicle.home, vehicle.roads, now);
+      if (state.phase !== "playing") {
+        if (drive !== state.drive) set({ drive });
+        return;
+      }
+      // Whenever Milo himself would have to stand and wait, the kart pulls up by itself.
+      const moved = drive.mode === "parked" ? { state: drive, events: [] } : tickDrive(drive, now, isInputBlocked(state) ? null : input, vehicle.roads, vehicle.gear);
+      const near = state.flight === null && withinReach(moved.state, milo);
+      // A kart that only stands wakes nobody who is watching it.
+      if (moved.state !== state.drive || near !== state.nearKart) set({ drive: moved.state, nearKart: near });
+      announceDrive(moved.events);
+    },
+
+    hopKart: () => {
+      const state = get();
+      const { drive } = state;
+      const vehicle = vehicleIn(currentWorld().id);
+      // Not while a friend is talking or a card is up; and in one of the world's games the kart is the game's.
+      if (!drive || !vehicle || isInputBlocked(state)) return;
+      if (drive.mode === "parked" && !state.nearKart) return;
+      const step = drive.mode === "parked" ? hopIn(drive, runtime.time) : hopOut(drive, vehicle.roads);
+      // In his kart Milo is no longer by the music box's barrels: a tune he was copying stops.
+      if (drive.mode === "parked") stopTune();
+      set({ drive: step.state, nearKart: false });
+      announceDrive(step.events);
+    },
+
+
+    tickRide: (now) => {
+      const { ride, phase } = get();
+      if (!ride || phase !== "playing" || !rideOver(ride, CABIN_PATH, now)) return;
+      set({ ride: null });
+      const stop = CABLE_CAR[ride.to];
+      requestTeleport({ x: stop.x, z: stop.z, yaw: stop.yaw });
+      gameEvents.emit("cable-arrived", { at: ride.to });
+    },
+    selectItem: (itemId) => {
+      const session = get().minigame;
+      if (!session || session.status !== "playing") return;
+      if (itemId === null || itemId === session.selected || itemId in session.sort.placed) {
+        if (session.selected !== null) set({ minigame: { ...session, selected: null } });
+        return;
+      }
+      const item = session.sort.round.items.find((candidate) => candidate.id === itemId);
+      if (!item) return;
+      const line = pickUpLine(session.id, item);
+      const caption = line === null ? session.caption : { serial: nextId(), line };
+      set({ minigame: { ...session, selected: itemId, caption } });
+      gameEvents.emit("minigame-select", { itemId, line });
+    },
+
+    placeItem: (itemId, targetId) => {
+      const session = get().minigame;
+      if (!session || session.status !== "playing") return;
+      const { state: sort, result } = attemptPlace(session.sort, itemId, targetId);
+      if (result === "ignored") return;
+
+      const item = sort.round.items.find((i) => i.id === itemId)!;
+      const target = sort.round.targets.find((t) => t.id === targetId)!;
+      const line = feedbackLine(session.id, result, {
+        itemKind: item.kind,
+        targetKind: target.kind,
+        itemShows: item.shows,
+        targetShows: target.shows,
+      });
+      const complete = isRoundComplete(sort);
+      const finished = complete && session.round >= MINIGAMES[session.id].rounds;
+
+      set({
+        minigame: {
+          ...session,
+          sort,
+          // After a miss the child keeps holding the item, ready to try another target.
+          selected: result === "correct" ? null : itemId,
+          hint: hintFor(sort),
+          feedback: { serial: nextId(), result, itemId, targetId, line },
+          status: complete ? (finished ? "finished" : "round-complete") : "playing",
+        },
+      });
+      gameEvents.emit("minigame-result", { id: session.id, result, itemId, targetId, line });
+
+      if (complete) {
+        const rewards = applyProgress((p) => completePuzzleRound(p, session.id, session.round));
+        gameEvents.emit("minigame-round-complete", { id: session.id, round: session.round, finished });
+        celebrate(rewards);
+      }
+    },
+
+    nextRound: () => {
+      const session = get().minigame;
+      if (!session) return;
+      if (session.status === "finished") {
+        get().exitMinigame();
+        return;
+      }
+      if (session.status !== "round-complete") return;
+      const round = session.round + 1;
+      set({ minigame: newSession(session.id, round) });
+      gameEvents.emit("minigame-started", { id: session.id, round, instruction: `Round ${round}!` });
+    },
+
+    exitMinigame: () => set({ minigame: null }),
+
+    dismissCelebration: () => {
+      set((state) => ({ celebrations: state.celebrations.slice(1) }));
+      cheerCardUp();
+    },
+
+    dismissToast: (id) => set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
+
+    resetProgress: () => {
+      const from = useProgressStore.getState().world;
+      useProgressStore.getState().reset();
+      const home = currentWorld();
+      set({ ...NOTHING_IN_FLIGHT, flight: null, drive: null, celebrations: [] });
+      if (home.id !== from) {
+        // Back in Rainbow Forest, which has to be built again first.
+        placeAtSpawn(home);
+        set({ worldReady: false });
+      } else {
+        requestTeleport({ x: home.spawn.x, z: home.spawn.z, yaw: home.spawn.yaw });
+      }
+    },
+  };
+});
+
+/** The words under a play mat: the name of a piece just picked up, or what was said about the last try. */
+export interface MinigameWords {
+  /** Changes with every new line, also when the same words are said again. */
+  serial: number;
+  line: string;
+  tone: "name" | MinigameFeedback["result"];
+}
+
+/** The newest words of a game, or null while nothing has been said in this round. */
+export function minigameWords(session: Pick<MinigameSession, "feedback" | "caption">): MinigameWords | null {
+  const { feedback, caption } = session;
+  if (caption && (!feedback || caption.serial > feedback.serial)) return { serial: caption.serial, line: caption.line, tone: "name" };
+  return feedback ? { serial: feedback.serial, line: feedback.line, tone: feedback.result } : null;
+}
+
+/**
+ * A card is up for the child to see: one is waiting, and no mountain game is
+ * on the move under it. A card found during a race, a flight, a climb or a
+ * round-up waits, with its fanfare and words, until the round is over or Milo
+ * is set down, so it never covers the game or talks over the friend playing it.
+ */
+export function celebrationUp(state: Pick<GameState, "activity" | "celebrations">): boolean {
+  return state.celebrations.length > 0 && state.activity?.status !== "playing";
+}
+
+/**
+ * The notes for things just found wait their turn while something else holds
+ * the screen: a menu, a card or a panel, or one of the mountain's games, whose
+ * name plate stays up, round after round, just where a note would go. A star
+ * found mid-race or flown past on Skye's back is cheered there and then; its
+ * note comes up once Milo is set down, and after any card waiting for him.
+ */
+export function notesWait(state: Pick<GameState, "phase" | "panel" | "activity" | "celebrations">): boolean {
+  return state.phase !== "playing" || state.panel !== null || state.activity !== null || celebrationUp(state);
+}
+
+/** The kart there is to see in the canyon: the one a driving game is being played in or, between the games, Milo's own. */
+export function kartNow(state: Pick<GameState, "activity" | "drive">): Kart | null {
+  const playing = state.activity ? activityKart(state.activity.game) : null;
+  return playing ?? state.drive?.kart ?? null;
+}
+
+/** Milo is sitting in his kart: in one of the canyon's driving games, or driving about between them. */
+export function atTheWheel(state: Pick<GameState, "activity" | "drive">): boolean {
+  if (state.activity) return activityKart(state.activity.game) !== null;
+  return state.drive !== null && state.drive.mode !== "parked";
+}
+
+/** What pressing E, Enter or the action button does while Milo is out and about. */
+export type PlayAction = "talk" | "job" | "music" | "cable" | "balloon" | "kart-in" | "kart-out";
+
+/**
+ * What the action does now, so that the button on screen always shows what E
+ * would do: a friend comes first, then a helping job, the music box, the cable
+ * car, the balloon and, last, Milo's kart, to hop into when he is beside it and
+ * out of from the seat. A tune is copied by hopping from one note to the next on
+ * foot, so from the seat the music box is passed over and the button lets him
+ * out instead. Once he has asked to get out of a moving kart it stays the way
+ * out until the kart has pulled up and set him down. Null when there is nothing
+ * to do, and whenever the button has other work: in a game, or with a card up.
+ */
+export function actionNow(
+  state: Pick<
+    GameState,
+    "phase" | "dialog" | "minigame" | "activity" | "ride" | "celebrations" | "panel" | "flight" | "nearbyNpc" | "nearbyJob" | "nearMusic" | "nearCable" | "nearBalloon" | "drive" | "nearKart"
+  >,
+): PlayAction | null {
+  if (isInputBlocked(state) || state.activity !== null) return null;
+  if (state.nearbyNpc) return "talk";
+  if (state.nearbyJob) return "job";
+  if (state.nearMusic && !atTheWheel(state)) return "music";
+  if (state.nearCable) return "cable";
+  if (state.nearBalloon) return "balloon";
+  if (state.drive?.mode === "parked") return state.nearKart ? "kart-in" : null;
+  return state.drive ? "kart-out" : null;
+}
+
+/** True whenever Milo should not respond to movement input. */
+export function isInputBlocked(
+  state: Pick<GameState, "phase" | "dialog" | "minigame" | "activity" | "ride" | "celebrations" | "panel" | "flight">,
+): boolean {
+  return (
+    state.phase !== "playing" ||
+    state.flight !== null ||
+    state.ride !== null ||
+    state.dialog !== null ||
+    state.minigame !== null ||
+    // Among the lambs Milo walks about himself; sledding, flying and climbing, the game moves him.
+    (state.activity !== null && (state.activity.id !== "herding" || state.activity.status !== "playing")) ||
+    state.panel !== null ||
+    celebrationUp(state)
+  );
+}

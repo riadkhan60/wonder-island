@@ -1,0 +1,30 @@
+/** How each world of Wonder Island is drawn. Only the scene itself should need this list. */
+import type { WorldId } from "@/game/world/types";
+import { BEACH_VIEW } from "./beach";
+import { CANYON_VIEW } from "./canyon";
+import { FOREST_VIEW } from "./forest";
+import { JUNGLE_VIEW } from "./jungle";
+import { MEADOW_VIEW } from "./meadow";
+import { MOON_VIEW } from "./moon";
+import { PEAKS_VIEW } from "./peaks";
+import { REEF_VIEW } from "./reef";
+import { SAVANNA_VIEW } from "./savanna";
+import { SNOW_VIEW } from "./snow";
+import { TOWN_VIEW } from "./town";
+import type { WorldView } from "./types";
+import { VALLEY_VIEW } from "./valley";
+
+export const WORLD_VIEWS: Record<WorldId, WorldView> = {
+  forest: FOREST_VIEW,
+  snow: SNOW_VIEW,
+  beach: BEACH_VIEW,
+  meadow: MEADOW_VIEW,
+  valley: VALLEY_VIEW,
+  savanna: SAVANNA_VIEW,
+  jungle: JUNGLE_VIEW,
+  moon: MOON_VIEW,
+  reef: REEF_VIEW,
+  peaks: PEAKS_VIEW,
+  canyon: CANYON_VIEW,
+  town: TOWN_VIEW,
+};

@@ -1,0 +1,67 @@
+/** How one world looks: its colours and the scenery only it has. */
+import type { ComponentType } from "react";
+import type * as THREE from "three";
+
+/** One point of the ground, as the painter sees it. */
+export interface GroundSample {
+  x: number;
+  z: number;
+  height: number;
+  /** 0 on flat ground, rising towards 1 on steep slopes. */
+  steepness: number;
+  /** How much soft shade falls here, from 0 to about 0.3. */
+  shade: number;
+}
+
+/** A round patch of soft shade baked into the ground, such as under a tree. */
+export interface ShadeSpot {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+export interface WorldLook {
+  sky: {
+    top: string;
+    middle: string;
+    horizon: string;
+    sun: string;
+    /** The same as the horizon, so the far sea melts into the sky. */
+    fog: string;
+  };
+  /** Where the haze starts, and where it hides everything. */
+  fogRange: readonly [near: number, far: number];
+  light: {
+    sun: string;
+    sunStrength: number;
+    skyBounce: string;
+    groundBounce: string;
+    bounceStrength: number;
+  };
+  water: {
+    shallow: string;
+    deep: string;
+    foam: string;
+  };
+  /** The colour of the clouds that drift round the island, or null where the sky has none. */
+  cloud: string | null;
+  /** The soft round shadow under characters on the lowest graphics setting. */
+  blobShadow: string;
+  shadeSpots(): readonly ShadeSpot[];
+  /** Colours one point of the ground. */
+  paintGround(out: THREE.Color, sample: GroundSample): void;
+  /**
+   * What the ground is drawn with, where a world's floor does something the
+   * shared one cannot: light that ripples over the sand of the sea bed. It is
+   * painted with `paintGround` like any other. Leave it out for the shared one.
+   */
+  groundMaterial?: THREE.Material;
+}
+
+export interface WorldView {
+  look: WorldLook;
+  /** Things that are only looked at: trees, flowers, weather. */
+  Scenery: ComponentType;
+  /** Things Milo can bump into or stand on; these live inside the physics world. */
+  Solids: ComponentType;
+}

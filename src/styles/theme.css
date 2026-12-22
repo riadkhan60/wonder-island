@@ -1,0 +1,102 @@
+/*
+ * The look of Wonder Island's interface: a sticker book laid over the island.
+ * Everything a child can press is a chunky sticker with a white edge; all text
+ * is "blueberry ink", which stays readable on every colour used here.
+ */
+
+@theme {
+  --font-sans: "Fredoka Variable", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+
+  --color-ink: #2b2a5e;
+  --color-ink-soft: #5d5c8d;
+  --color-cloud: #ffffff;
+  --color-cream: #fff6e2;
+  --color-mist: #e6eaff;
+  --color-sun: #ffd23f;
+  --color-sun-deep: #f0a202;
+  --color-leaf: #6fd56b;
+  --color-leaf-deep: #36a34a;
+  --color-sky: #74c8ff;
+  --color-sky-deep: #2f97e0;
+  --color-coral: #ff8a73;
+  --color-coral-deep: #e2573f;
+  --color-teal: #5fd3d0;
+  --color-teal-deep: #2ba5a8;
+  --color-lilac: #c9b8ff;
+  --color-lilac-deep: #8f77e8;
+
+  /* A soft landing with one small overshoot, for things that pop into place. */
+  --ease-pop: linear(0, 0.45 15%, 1.08 35%, 0.97 55%, 1.01 75%, 1);
+  /* A livelier bounce, kept for rewards. */
+  --ease-bounce: linear(0, 0.36 10%, 1.14 30%, 0.93 48%, 1.04 66%, 0.99 82%, 1);
+}
+
+:root {
+  /* The soft shadow every sticker casts on the world behind it. */
+  --shadow-ink: 43 42 94;
+  /* Space kept clear of notches and rounded screen corners. */
+  --safe-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  --safe-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  --safe-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  --safe-left: max(0.75rem, env(safe-area-inset-left, 0px));
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #bfe6ff;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* One clear focus ring everywhere, for children and grown-ups who use a keyboard. */
+  :where(button, input, a, summary, [tabindex]):focus-visible {
+    outline: 4px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  .game-root {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .game-canvas {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* The interface floats above the canvas; only its controls catch touches. */
+  .ui {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    font-size: 1.125rem;
+    line-height: 1.35;
+  }
+
+  .ui :where(button, input, label, a, [data-touchable]) {
+    pointer-events: auto;
+  }
+
+  .sticker {
+    display: block;
+    flex: none;
+  }
+}

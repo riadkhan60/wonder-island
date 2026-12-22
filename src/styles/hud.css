@@ -1,0 +1,2093 @@
+/* What stays on screen while playing: the top bar, the controls, speech bubbles, mini-game words and notes. */
+
+@layer components {
+  /* ------------------------------------------------------------------------
+   * Top bar: what Milo has found (left) and the pause button (right).
+   * --------------------------------------------------------------------- */
+  .hud {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+  }
+
+  /*
+   * While a game is on, its name plate sits between the Leave and the Pause
+   * button. The buttons get their widths from the same two numbers the plate
+   * keeps its distance by (see .minigame), so the two cannot drift apart.
+   */
+  .ui {
+    --leave-size: 10rem;
+    --pause-size: 3.75rem;
+  }
+
+  .hud .hud__leave {
+    inline-size: var(--leave-size);
+    padding-inline: 0;
+  }
+
+  .pill {
+    --drop: 5px;
+    /* The pill's measures by name, so that a narrower look only says what changes. */
+    --pill-ring: 3rem;
+    --pill-sticker: 2.3rem;
+    --pill-total: 1.15rem;
+    --pill-between: 0.85rem;
+    --pill-pair: 0.3rem;
+    --pill-end: 1.15rem;
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pill-between);
+    /* The pause button keeps its place whatever there is to count: sooner than push it off the screen, the pill gives way. */
+    min-inline-size: 0;
+    overflow: hidden;
+    min-block-size: 3.75rem;
+    margin-block-end: var(--drop);
+    padding: 0.35rem var(--pill-end) 0.35rem 0.4rem;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--color-ink);
+    font: 700 1.6rem / 1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    box-shadow:
+      0 var(--drop) 0 #b9bee6,
+      0 calc(var(--drop) + 5px) 12px rgb(var(--shadow-ink) / 0.3);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      translate 80ms ease-out,
+      box-shadow 80ms ease-out;
+  }
+
+  .pill:active {
+    translate: 0 calc(var(--drop) - 2px);
+    box-shadow:
+      0 2px 0 #b9bee6,
+      0 4px 6px rgb(var(--shadow-ink) / 0.3);
+  }
+
+  .pill .level-ring {
+    flex: none;
+    inline-size: var(--pill-ring);
+    block-size: var(--pill-ring);
+  }
+
+  .pill__count {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--pill-pair);
+  }
+
+  .pill__count .sticker {
+    inline-size: var(--pill-sticker);
+    block-size: var(--pill-sticker);
+  }
+
+  .pill__of {
+    color: var(--color-ink-soft);
+    font-size: var(--pill-total);
+    font-weight: 600;
+  }
+
+  /*
+   * Narrower looks. How early one is needed depends on how much there is to
+   * count: stars alone, stars and little ones (or gems), or all three, as in
+   * Dino Valley while the baby dinos are still out and a gem has been found.
+   */
+
+  /* Narrow phones: stars and little ones both still fit beside the pause button. */
+  @media (max-width: 24.49rem) {
+    .hud {
+      gap: 0.5rem;
+    }
+
+    .pill {
+      --pill-ring: 2.5rem;
+      --pill-sticker: 1.75rem;
+      --pill-total: 0.95rem;
+      --pill-between: 0.4rem;
+      --pill-pair: 0.15rem;
+      --pill-end: 0.75rem;
+
+      font-size: 1.35rem;
+    }
+  }
+
+  /* Three counters take that look on wider phones too… */
+  @media (max-width: 30.49rem) {
+    .pill[data-counts="3"] {
+      --pill-ring: 2.5rem;
+      --pill-sticker: 1.75rem;
+      --pill-total: 0.95rem;
+      --pill-between: 0.4rem;
+      --pill-pair: 0.15rem;
+      --pill-end: 0.75rem;
+
+      font-size: 1.35rem;
+    }
+  }
+
+  /* …are a little smaller still on the phones most children hold (352 to 383 px wide)… */
+  @media (min-width: 22rem) and (max-width: 23.99rem) {
+    .pill[data-counts="3"] {
+      --pill-ring: 2.25rem;
+      --pill-sticker: 1.55rem;
+      --pill-total: 0.875rem;
+      --pill-between: 0.35rem;
+      --pill-pair: 0.125rem;
+      --pill-end: 0.6rem;
+
+      font-size: 1.2rem;
+    }
+  }
+
+  /* …and below that say how many are found, not out of how many: the sticker book has the rest. */
+  @media (max-width: 21.99rem) {
+    .pill[data-counts="3"] .pill__of {
+      display: none;
+    }
+  }
+
+  /* The narrowest screens (a folded phone's cover): the same for two counters, and three leave the level to the sticker book. */
+  @media (max-width: 19.99rem) {
+    .pill[data-counts="2"] .pill__of,
+    .pill[data-counts="3"] .level-ring {
+      display: none;
+    }
+
+    .pill[data-counts="3"] {
+      padding-inline-start: 0.75rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Touch controls: the stick under the left thumb, the buttons under the right.
+   * --------------------------------------------------------------------- */
+  .pad {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 calc(var(--safe-right) + 0.6rem) calc(var(--safe-bottom) + 0.6rem) var(--safe-left);
+  }
+
+  /* A generous patch around the stick also counts, so a thumb need not land exactly. */
+  .stick {
+    --stick-size: clamp(7.25rem, 32vmin, 9.25rem);
+
+    display: grid;
+    place-items: center;
+    padding: 1.5rem 2rem 0.5rem 0.75rem;
+    touch-action: none;
+  }
+
+  .stick__base {
+    display: grid;
+    place-items: center;
+    inline-size: var(--stick-size);
+    block-size: var(--stick-size);
+    border: 4px solid rgb(255 255 255 / 0.92);
+    border-radius: 50%;
+    /* Four dots show the ways the stick can go. */
+    background:
+      radial-gradient(circle at 50% 11%, #fff 0 4.5%, transparent 5.5%),
+      radial-gradient(circle at 50% 89%, #fff 0 4.5%, transparent 5.5%),
+      radial-gradient(circle at 11% 50%, #fff 0 4.5%, transparent 5.5%),
+      radial-gradient(circle at 89% 50%, #fff 0 4.5%, transparent 5.5%),
+      rgb(255 255 255 / 0.3);
+    box-shadow: 0 6px 14px rgb(var(--shadow-ink) / 0.22);
+  }
+
+  .stick__knob {
+    inline-size: 46%;
+    block-size: 46%;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    background: var(--color-sky);
+    box-shadow:
+      0 5px 0 var(--color-sky-deep),
+      0 10px 10px rgb(var(--shadow-ink) / 0.3);
+  }
+
+  /* Let go, and the knob springs back to the middle. */
+  .stick:not([data-active]) .stick__knob {
+    transition: translate 160ms var(--ease-pop);
+  }
+
+  .stick[data-active] .stick__knob {
+    background: #9bd8ff;
+  }
+
+  .pad__actions {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.8rem;
+  }
+
+  /* Up and to the left of the jump button, where the thumb rolls to. */
+  .pad__talk {
+    margin-block-end: 4.25rem;
+  }
+
+  /* The narrowest phones have no room for three in a row: talk sits straight above jump. */
+  @media (max-width: 21.9rem) {
+    .pad__actions {
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .pad__talk {
+      margin-block-end: 0;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * With a keyboard: a talk prompt and, for the first steps, the keys to use.
+   * --------------------------------------------------------------------- */
+  .talk-prompt {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: calc(var(--safe-bottom) + 4.75rem);
+    inline-size: fit-content;
+    margin-inline: auto;
+  }
+
+  /* At the wheel of Milo's kart: the card of a kart's keys at the bottom and, standing on it, the prompt for anything else E does from the seat. */
+  .kart-keys {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: var(--safe-bottom);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .kart-keys > .talk-prompt,
+  .kart-keys > .hints--play {
+    position: static;
+  }
+
+  .hints--play {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: var(--safe-bottom);
+    justify-content: center;
+    inline-size: fit-content;
+    max-inline-size: calc(100% - var(--safe-left) - var(--safe-right));
+    margin-inline: auto;
+    padding: 0.65rem 1.1rem;
+    border-radius: 1.25rem;
+    background: rgb(255 255 255 / 0.9);
+    box-shadow: 0 4px 0 rgb(var(--shadow-ink) / 0.14);
+  }
+
+  /* ------------------------------------------------------------------------
+   * Speech bubble: who is talking, what they say, and one button.
+   * --------------------------------------------------------------------- */
+  .bubble {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: calc(var(--safe-bottom) + 10px);
+    inline-size: min(42rem, calc(100% - var(--safe-left) - var(--safe-right)));
+    margin-inline: auto;
+    padding: 2.2rem 1.4rem 1rem;
+    border-radius: 2rem;
+    background: #fff;
+    box-shadow:
+      0 10px 0 #c9cdee,
+      0 22px 30px rgb(var(--shadow-ink) / 0.35);
+    pointer-events: auto;
+  }
+
+  .bubble__face {
+    position: absolute;
+    inset-block-start: -3.1rem;
+    inset-inline-start: 1.1rem;
+    inline-size: 5rem;
+    block-size: 5rem;
+    border-width: 5px;
+  }
+
+  /* A name tag stuck on the top edge, next to the portrait. */
+  .bubble__name {
+    position: absolute;
+    inset-block-start: -1.2rem;
+    inset-inline-start: 6.5rem;
+    margin: 0;
+    padding: 0.25rem 1rem;
+    border: 4px solid #fff;
+    border-radius: 999px;
+    background: var(--color-sun);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+    rotate: -2deg;
+    box-shadow: 0 4px 0 rgb(var(--shadow-ink) / 0.16);
+  }
+
+  .bubble__line {
+    min-block-size: 2.6em;
+    margin: 0;
+    font-size: clamp(1.3rem, 3.4vmin, 1.6rem);
+    font-weight: 500;
+    line-height: 1.3;
+    text-wrap: pretty;
+  }
+
+  .bubble__line span {
+    display: block;
+    animation: fade-in 160ms ease-out backwards;
+  }
+
+  .bubble__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-block-start: 0.75rem;
+  }
+
+  .bubble__next {
+    min-inline-size: 9rem;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Mini-games: a name plate above the play mat, kind words below it.
+   * --------------------------------------------------------------------- */
+  .minigame {
+    /* Read by the camera's helper: do the kind words cover the middle of the bottom edge? */
+    --cheer-in-the-middle: 1;
+
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    /* Below the Leave and Pause buttons on narrow screens. */
+    padding: calc(var(--safe-top) + 4.9rem) var(--safe-right) calc(var(--safe-bottom) + 0.4rem) var(--safe-left);
+  }
+
+  .plate {
+    max-inline-size: 100%;
+    padding: 0.65rem 1.25rem 0.8rem;
+    border-radius: 1.75rem;
+    background: #fff;
+    text-align: center;
+    box-shadow:
+      0 6px 0 #c9cdee,
+      0 14px 20px rgb(var(--shadow-ink) / 0.3);
+  }
+
+  /*
+   * Between the two buttons when there is room: wide screens, and every screen
+   * with little height. Three columns: as wide as Leave, what is left, as wide
+   * as Pause. The plate is centred in the middle one and can be no wider than
+   * it, so it never slides under a button, however long its words are.
+   */
+  @media (min-width: 52rem), (max-height: 31rem) {
+    .minigame {
+      display: grid;
+      grid-template-columns: var(--leave-size) minmax(0, 1fr) var(--pause-size);
+      grid-template-rows: auto minmax(0, 1fr);
+      align-items: start;
+      padding-block-start: var(--safe-top);
+    }
+
+    .plate {
+      grid-area: 1 / 2;
+      justify-self: center;
+    }
+
+    .minigame__foot {
+      grid-area: 2 / 1 / auto / -1;
+      place-self: end center;
+    }
+  }
+
+  .plate__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem 0.6rem;
+  }
+
+  .plate__title .sticker {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+
+  .plate__title h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .plate__rounds {
+    display: inline-flex;
+    gap: 0.35rem;
+    margin: 0 0 0 0.35rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .plate__rounds li {
+    display: grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 50%;
+    background: var(--color-mist);
+    color: var(--color-ink-soft);
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .plate__rounds li[data-state="now"] {
+    background: var(--color-sun);
+    color: var(--color-ink);
+    box-shadow: 0 0 0 3px var(--color-ink);
+  }
+
+  .plate__rounds li[data-state="done"] {
+    background: var(--color-leaf);
+    color: var(--color-ink);
+  }
+
+  .plate__how {
+    margin: 0.3rem 0 0;
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  /* Narrow phones: small enough for the name and the round dots to share a line. */
+  @media (max-width: 26rem) {
+    .plate {
+      /* As wide as the screen allows, so the words inside can be sized by the plate itself. */
+      inline-size: 100%;
+      padding-inline: 0.9rem;
+      container-type: inline-size;
+    }
+
+    .plate__title .sticker {
+      inline-size: 2.25rem;
+      block-size: 2.25rem;
+    }
+
+    .plate__title h2 {
+      font-size: 1.3rem;
+      /* The picture and the dots take 9.4rem of the line; the longest name gets the rest. */
+      font-size: clamp(1rem, 12.8cqi - 1.2rem, 1.3rem);
+    }
+
+    .plate__rounds {
+      margin-inline-start: 0.1rem;
+    }
+
+    .plate__rounds li {
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
+      font-size: 0.95rem;
+    }
+
+    .plate__how {
+      font-size: 1.15rem;
+      font-size: clamp(1rem, 6cqi, 1.15rem);
+    }
+  }
+
+  /*
+   * On a phone, held either way, a game played out in the world keeps its
+   * plate to one row: the game's picture, the round dots and how far along
+   * the round is. Its name and what to do are still there for screen readers,
+   * and the friend said what to do as the game began. Drawn, they would wrap
+   * onto lines of their own, and the plate would reach down over the far
+   * road, where the gates and the bays are seen.
+   */
+  @media (max-width: 34rem), (max-height: 31rem) {
+    .activity .plate {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.15rem 0.6rem;
+      padding: 0.35rem 1rem 0.4rem;
+      border-radius: 1.4rem;
+    }
+
+    .activity .plate__title {
+      display: contents;
+    }
+
+    .activity .plate__title .sticker {
+      inline-size: 2rem;
+      block-size: 2rem;
+    }
+
+    .activity .plate__rounds {
+      margin: 0;
+    }
+
+    .activity .plate__rounds li {
+      inline-size: 1.7rem;
+      block-size: 1.7rem;
+      font-size: 0.95rem;
+    }
+
+    .activity :is(.plate__title h2, .plate__how) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .activity :is(.race, .tally) {
+      margin: 0;
+    }
+  }
+
+  /* The narrowest phones: the picture and the dots shrink too, and leave the name its room. */
+  @media (max-width: 22rem) {
+    .plate__title {
+      gap: 0.3rem 0.4rem;
+    }
+
+    .plate__title .sticker {
+      inline-size: 1.9rem;
+      block-size: 1.9rem;
+    }
+
+    .plate__title h2 {
+      font-size: clamp(1rem, 12.8cqi - 1rem, 1.3rem);
+    }
+
+    .plate__rounds {
+      gap: 0.25rem;
+    }
+
+    .plate__rounds li {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      font-size: 0.85rem;
+    }
+  }
+
+  .minigame__foot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .cheer {
+    display: grid;
+    place-items: center;
+    min-block-size: 3.4rem;
+    margin: 0;
+  }
+
+  :is(.cheer, .said) span {
+    display: inline-block;
+    padding: 0.5rem 1.4rem;
+    border: 4px solid #fff;
+    border-radius: 999px;
+    background: var(--color-cream);
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    text-wrap: balance;
+    box-shadow: 0 5px 0 rgb(var(--shadow-ink) / 0.18);
+    animation: fade-in 160ms ease-out backwards;
+  }
+
+  .cheer span[data-result="correct"] {
+    background: var(--color-leaf);
+  }
+
+  /* Up to here the words can wrap, so the play mat keeps two lines free for them. */
+  @media (max-width: 48rem) {
+    .cheer {
+      min-block-size: 4.85rem;
+    }
+  }
+
+  /* On a phone a long line is set a little smaller, so it still fits in those two lines. */
+  @media (max-width: 30rem) {
+    :is(.cheer, .said) span[data-long] {
+      font-size: clamp(1.05rem, 6vw - 0.15rem, 1.2rem);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Breezy Peaks' games, played out in the world: the name plate on top, the
+   * friend's call and the kind words under it, and along the bottom the
+   * buttons to steer or pick a letter with, or what to do once a round is over.
+   * --------------------------------------------------------------------- */
+  /* The steering buttons' size, and how far in from the edges they sit: in the games and, in the canyon, driving about between them. */
+  .activity,
+  .kart-pad {
+    /* Big enough for a small thumb to find without looking. */
+    --steer-size: clamp(5.5rem, 25vmin, 7rem);
+    --steer-edge: 0.85rem;
+  }
+
+  .activity {
+    /* Each way has its colour, on its button and on the arrow that points to it: */
+    /* red and blue like the flags down the sled run, up to the sun and down to the grass. */
+    --way-left: #ff5d5d;
+    --way-left-deep: #cf3b3b;
+    --way-right: #4b9cf5;
+    --way-right-deep: #236bc0;
+    --way-up: var(--color-sun);
+    --way-up-deep: var(--color-sun-deep);
+    --way-down: var(--color-leaf);
+    --way-down-deep: var(--color-leaf-deep);
+
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    /* Below the Leave and Pause buttons on narrow screens. */
+    padding: calc(var(--safe-top) + 4.9rem) var(--safe-right) calc(var(--safe-bottom) + 0.5rem) var(--safe-left);
+  }
+
+  /* The call and the kind words side by side where they fit. Either takes no room while it has nothing to show. */
+  .activity__talk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    max-inline-size: calc(100% - 1rem);
+  }
+
+  .said {
+    margin: 0;
+  }
+
+  .said span {
+    margin: 0.2rem 0.375rem;
+  }
+
+  .said span[data-tone="good"] {
+    background: var(--color-leaf);
+  }
+
+  .said span[data-tone="cheer"] {
+    background: var(--color-sun);
+  }
+
+  .said span[data-tone="count"] {
+    background: #c4e6ff;
+  }
+
+  .said span[data-tone="go"] {
+    background: #fff;
+  }
+
+  /* A quick "Go!" or "Whoosh!" fades after a while, so it is not still there when the next call comes. */
+  .said span[data-fade] {
+    animation:
+      fade-in 160ms ease-out backwards,
+      said-away 0.5s ease-in 3.2s forwards;
+  }
+
+  @keyframes said-away {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
+  .activity__foot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    max-inline-size: 100%;
+    margin-block-start: auto;
+  }
+
+  /* Between the Leave and Pause buttons when there is room, as for the play-mat games (see .minigame). */
+  @media (min-width: 52rem), (max-height: 31rem) {
+    .activity {
+      display: grid;
+      grid-template-columns: var(--leave-size) minmax(0, 1fr) var(--pause-size);
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      align-items: start;
+      padding-block-start: var(--safe-top);
+    }
+
+    .activity .plate {
+      grid-area: 1 / 2;
+      justify-self: center;
+    }
+
+    .activity__talk {
+      grid-area: 2 / 1 / auto / -1;
+      justify-self: center;
+    }
+
+    .activity__foot {
+      grid-area: 4 / 1 / auto / -1;
+      justify-self: center;
+      margin-block-start: 0;
+    }
+  }
+
+  /*
+   * On the climb the row of holds Gus asks about is in the middle of the
+   * picture, so his question and the kind words ride with the letter buttons
+   * instead: just over them on a narrow screen, and where there is room his
+   * question on their left and the kind words on their right, clear of Milo
+   * on the rock. The round's choices are wider, so over them the words go
+   * back on top.
+   */
+  @media (min-width: 40rem) {
+    .activity__foot:has(> .holds) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 0.6rem 0.5rem;
+      inline-size: 100%;
+    }
+
+    .activity__foot:has(> .holds) > .activity__talk {
+      display: contents;
+    }
+
+    /* The grid's gap spaces them here, so "Find A!" stays on one line on a small phone held sideways. */
+    .activity__foot:has(> .holds) :is(.call, .said span) {
+      margin-inline: 0;
+    }
+
+    .activity__foot:has(> .holds) .activity__call {
+      grid-area: 1 / 1;
+      justify-self: end;
+    }
+
+    .activity__foot:has(> .holds) .said {
+      grid-area: 1 / 3;
+      justify-self: start;
+    }
+
+    .activity__foot:has(> .holds) > .holds {
+      grid-area: 1 / 2;
+    }
+
+    .activity__foot:has(> .holds) > .hints--action {
+      grid-column: 1 / -1;
+      justify-self: center;
+    }
+  }
+
+  /* The letters up the rock, in ABC order. */
+  .abc {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.3rem;
+    margin: 0.45rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .abc li {
+    display: grid;
+    place-items: center;
+    inline-size: 2.1rem;
+    block-size: 2.1rem;
+    border-radius: 0.7rem;
+    background: var(--color-mist);
+    color: var(--color-ink-soft);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .abc li[data-state="done"] {
+    background: var(--color-leaf);
+    color: var(--color-ink);
+  }
+
+  .abc li[data-state="next"] {
+    background: var(--color-sun);
+    color: var(--color-ink);
+    box-shadow: 0 0 0 3px var(--color-ink);
+  }
+
+  /* Lola's lambs on a strip of sky, so their white wool shows: the ones home in full colour, the ones still out faintly. */
+  .lambs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.1rem 0.3rem;
+    max-inline-size: 100%;
+    margin-block-start: 0.4rem;
+    padding: 0.15rem 0.7rem;
+    border-radius: 999px;
+    background: #cfe9ff;
+  }
+
+  .lambs__one {
+    inline-size: 2.6rem;
+    opacity: 0.4;
+    filter: grayscale(1);
+  }
+
+  .lambs__one svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  .lambs__one[data-bell="blue"] {
+    color: #3f8ff2;
+  }
+
+  .lambs__one[data-bell="yellow"] {
+    color: #ffc21a;
+  }
+
+  .lambs__one[data-home] {
+    opacity: 1;
+    filter: none;
+  }
+
+  /* A friend's call: their face, the words, and an arrow in the colour of the button to press. */
+  .call {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0.2rem 0.375rem;
+    padding: 0.3rem 0.45rem 0.3rem 0.3rem;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow:
+      0 5px 0 #c9cdee,
+      0 12px 18px rgb(var(--shadow-ink) / 0.28);
+  }
+
+  .call__face {
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    box-shadow: none;
+  }
+
+  .call__word {
+    padding-inline: 0.15rem 0.35rem;
+    font-size: 1.7rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  .call__arrow {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+    margin-block-end: 4px;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    background: var(--arrow);
+    color: var(--color-ink);
+    box-shadow: 0 4px 0 var(--arrow-deep);
+  }
+
+  .call__arrow .icon {
+    inline-size: 62%;
+    block-size: 62%;
+  }
+
+  .call__arrow[data-way="left"] {
+    --arrow: var(--way-left);
+    --arrow-deep: var(--way-left-deep);
+  }
+
+  .call__arrow[data-way="right"] {
+    --arrow: var(--way-right);
+    --arrow-deep: var(--way-right-deep);
+  }
+
+  .call__arrow[data-way="up"] {
+    --arrow: var(--way-up);
+    --arrow-deep: var(--way-up-deep);
+  }
+
+  .call__arrow[data-way="down"] {
+    --arrow: var(--way-down);
+    --arrow-deep: var(--way-down-deep);
+  }
+
+  /* The arrows are all one drawing, pointing right, turned to point the other ways. */
+  :is(.call__arrow[data-way="left"], .steer--left) .icon {
+    rotate: 180deg;
+  }
+
+  :is(.call__arrow[data-way="up"], .steer--up) .icon {
+    rotate: -90deg;
+  }
+
+  :is(.call__arrow[data-way="down"], .steer--down) .icon {
+    rotate: 90deg;
+  }
+
+  /* A phone held sideways: a smaller call card, so it fits beside the letter buttons and covers less of the picture. */
+  @media (max-height: 31rem) {
+    .call__face {
+      inline-size: 3rem;
+      block-size: 3rem;
+    }
+
+    .call__word {
+      font-size: 1.45rem;
+    }
+  }
+
+  /* Left and right in the bottom corners, under the thumbs; up over down under the right thumb. */
+  .steers {
+    position: absolute;
+    inset-block-end: calc(var(--safe-bottom) + var(--steer-edge));
+    display: flex;
+    gap: 0.8rem;
+  }
+
+  .steers--x {
+    inset-inline: calc(var(--safe-left) + var(--steer-edge)) calc(var(--safe-right) + var(--steer-edge));
+    justify-content: space-between;
+  }
+
+  .steers--y {
+    inset-inline-end: calc(var(--safe-right) + var(--steer-edge));
+    flex-direction: column;
+  }
+
+  .btn.steer {
+    --drop: 8px;
+
+    inline-size: var(--steer-size);
+    min-inline-size: 0;
+    min-block-size: 0;
+    border-width: 5px;
+    color: var(--color-ink);
+    -webkit-touch-callout: none;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .btn.steer .icon {
+    inline-size: 50%;
+    block-size: 50%;
+  }
+
+  .btn.steer--left {
+    --face: var(--way-left);
+    --lip: var(--way-left-deep);
+  }
+
+  .btn.steer--right {
+    --face: var(--way-right);
+    --lip: var(--way-right-deep);
+  }
+
+  .btn.steer--up {
+    --face: var(--way-up);
+    --lip: var(--way-up-deep);
+  }
+
+  .btn.steer--down {
+    --face: var(--way-down);
+    --lip: var(--way-down-deep);
+  }
+
+  /*
+   * A kart's controls: the wheel's two buttons together in the bottom corner
+   * under the left thumb, both sky blue, since red is the brake's; the pedals
+   * under the right thumb, the brake beside the taller go pedal, both resting
+   * on the bottom edge as a driver's feet find them. On a narrow phone held
+   * upright there is no room for all four in a row: the brake goes over the
+   * go pedal.
+   */
+  .drives {
+    position: absolute;
+    inset-block-end: calc(var(--safe-bottom) + var(--steer-edge));
+    inset-inline: calc(var(--safe-left) + var(--steer-edge)) calc(var(--safe-right) + var(--steer-edge));
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .drives__wheel,
+  .drives__pedals {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.7rem;
+  }
+
+  .drives .btn.steer--left,
+  .drives .btn.steer--right {
+    --face: var(--color-sky);
+    --lip: var(--color-sky-deep);
+  }
+
+  .btn.pedal {
+    --drop: 8px;
+
+    flex-direction: column;
+    gap: 0.15rem;
+    inline-size: calc(var(--steer-size) * 0.95);
+    block-size: calc(var(--steer-size) * 0.9);
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: 0;
+    border-width: 5px;
+    border-radius: 1.5rem 1.5rem 1.1rem 1.1rem;
+    /* A pedal's grip: faint ridges across it, under the word. */
+    background-image: repeating-linear-gradient(to bottom, transparent 0 0.6rem, rgb(var(--shadow-ink) / 0.08) 0.6rem 0.85rem);
+    color: var(--color-ink);
+    font-size: clamp(1.35rem, 4.6vmin, 1.75rem);
+    font-weight: 700;
+    line-height: 1;
+    -webkit-touch-callout: none;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .btn.pedal .icon {
+    inline-size: 2.1rem;
+    block-size: 2.1rem;
+  }
+
+  .btn.pedal--go {
+    --face: var(--color-leaf);
+    --lip: var(--color-leaf-deep);
+
+    inline-size: calc(var(--steer-size) * 0.8);
+    block-size: calc(var(--steer-size) * 1.25);
+  }
+
+  .btn.pedal--go .icon {
+    rotate: -90deg;
+  }
+
+  .btn.pedal--brake {
+    --face: var(--color-coral);
+    --lip: var(--color-coral-deep);
+  }
+
+  .btn.pedal--brake .icon {
+    rotate: 90deg;
+  }
+
+  @media (max-width: 34rem) {
+    .drives__pedals {
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .btn.pedal--brake {
+      block-size: calc(var(--steer-size) * 0.8);
+    }
+  }
+
+  /*
+   * Driving Milo's kart about between the games on a touch screen: the games'
+   * wheel and pedals, and over the pedals, centred on them, the one button for
+   * what the action does now: to hop out, mostly, or to talk to a friend, raise
+   * a flag or climb into the balloon without getting out. It clears the top of
+   * the go pedal, and of the brake over it where the pedals stand in a column.
+   */
+  .kart-pad {
+    position: absolute;
+    inset: 0;
+  }
+
+  .btn.kart-pad__action {
+    position: absolute;
+    inset-inline-end: calc(var(--safe-right) + var(--steer-edge) + (0.8 * var(--steer-size) - 4.5rem) / 2);
+    inset-block-end: calc(var(--safe-bottom) + var(--steer-edge) + 1.25 * var(--steer-size) + 8px + 1.1rem);
+  }
+
+  @media (max-width: 34rem) {
+    .btn.kart-pad__action {
+      inset-inline-end: calc(var(--safe-right) + var(--steer-edge) + (0.95 * var(--steer-size) - 4.5rem) / 2);
+      inset-block-end: calc(var(--safe-bottom) + var(--steer-edge) + 2.05 * var(--steer-size) + 16px + 0.6rem + 1.1rem);
+    }
+  }
+
+  /* With nothing to steer in the middle, the key card sits between the buttons where there is room, and above them where there is not. */
+  .activity[data-steering] .activity__foot {
+    padding-inline: calc(var(--steer-size) + var(--steer-edge) + 0.5rem);
+  }
+
+  /* A kart's wheel is two buttons wide. */
+  .activity:is([data-steering="drive"], [data-steering="aim"]) .activity__foot {
+    padding-inline: calc(2 * var(--steer-size) + 0.7rem + var(--steer-edge) + 0.5rem);
+  }
+
+  @media (max-width: 40rem) {
+    .activity[data-steering] .activity__foot {
+      padding-inline: 0;
+    }
+
+    .activity[data-steering="steer-x"] .activity__foot {
+      padding-block-end: calc(var(--steer-size) + var(--steer-edge) + 0.75rem);
+    }
+
+    .activity[data-steering="steer-y"] .activity__foot {
+      padding-block-end: calc(2 * var(--steer-size) + var(--steer-edge) + 1.6rem);
+    }
+
+    .activity:is([data-steering="drive"], [data-steering="aim"]) .activity__foot {
+      padding-inline: 0;
+      padding-block-end: calc(1.25 * var(--steer-size) + var(--steer-edge) + 1.4rem);
+    }
+  }
+
+  @media (max-width: 34rem) {
+    .activity[data-steering="drive"] .activity__foot {
+      padding-block-end: calc(2.05 * var(--steer-size) + var(--steer-edge) + 2rem);
+    }
+  }
+
+  /* On a phone held sideways, the up and down buttons reach the words under the plate: those keep clear of them, still centred. */
+  @media (max-height: 31rem) {
+    .activity[data-steering="steer-y"] .activity__talk {
+      padding-inline: calc(var(--steer-size) + var(--steer-edge));
+    }
+  }
+
+  /*
+   * Where a driving game's words ride low (at Sum Gates, whose number boards
+   * are seen just under the plate all the way up to a row), they sit over the
+   * thumbs, out on the verges either side of the kart: the friend's card over
+   * the wheel, and the kind words over the pedals, a little higher, as the go
+   * pedal is taller. On a narrow phone the pedals stand in a column too tall
+   * to go over, so the words go over the card instead, clear of the pedals.
+   */
+  .activity[data-steering="drive"] .activity__foot > .activity__talk {
+    position: absolute;
+    inset-inline: calc(var(--safe-left) + var(--steer-edge)) calc(var(--safe-right) + var(--steer-edge));
+    inset-block-end: calc(var(--safe-bottom) + var(--steer-edge) + var(--steer-size) + 8px + 0.4rem);
+    /* Edge to edge, where the words under a wide plate would be centred as wide as they are. */
+    justify-self: stretch;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.3rem;
+    max-inline-size: none;
+  }
+
+  .activity[data-steering="drive"] .activity__foot > .activity__talk .said {
+    margin-block-end: calc(0.25 * var(--steer-size));
+    text-align: end;
+  }
+
+  @media (max-width: 34rem) {
+    .activity[data-steering="drive"] .activity__foot > .activity__talk {
+      inset-inline-end: calc(var(--safe-right) + var(--steer-edge) + 0.95 * var(--steer-size) + 0.5rem);
+      flex-direction: column-reverse;
+      align-items: flex-start;
+    }
+
+    .activity[data-steering="drive"] .activity__foot > .activity__talk .said {
+      margin-block-end: 0;
+      text-align: start;
+    }
+  }
+
+  /*
+   * On a short screen held sideways the words over the pedals are level with
+   * the kart, so a long line wraps rather than reaching in over it: the kart
+   * keeps the middle of the screen, and on these screens its lane, with room
+   * for it to swing out on a bend, is about 15% of the height either side.
+   */
+  @media (max-height: 31rem) {
+    .activity[data-steering="drive"] .activity__foot > .activity__talk .said {
+      max-inline-size: calc(50% - 15dvh);
+    }
+  }
+
+  /* On a phone, held either way, the words over the thumbs are set at the size a long line has on a phone, so a correction takes fewer lines. */
+  @media (max-width: 34rem), (max-height: 31rem) {
+    .activity[data-steering="drive"] .activity__foot > .activity__talk .said span {
+      font-size: clamp(1.05rem, 6vw - 0.15rem, 1.2rem);
+    }
+  }
+
+  /* The climb's letter buttons: like the holds on the rock, a pale plate with the letter on it, edged in the row's colour. */
+  .holds {
+    display: flex;
+    gap: clamp(0.6rem, 3vw, 1.1rem);
+  }
+
+  .btn.holds__letter {
+    --face: var(--hold-face);
+    --lip: color-mix(in oklab, var(--hold) 70%, var(--color-ink));
+    --drop: 8px;
+
+    /* A little smaller on a phone held sideways, so the rock above them stays in view. */
+    inline-size: clamp(4.75rem, min(25vw, 22vh), 6.25rem);
+    min-inline-size: 0;
+    min-block-size: 0;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 6px solid var(--hold);
+    border-radius: 1.6rem;
+    color: var(--color-ink);
+    font-size: clamp(2.5rem, min(11vw, 9.5vh), 3.25rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  /* While Milo climbs, the letter picked stays pressed and bright, and the others wait. */
+  .btn.holds__letter[data-pressed]:disabled {
+    opacity: 1;
+    filter: none;
+  }
+
+  /*
+   * What to do in a driving game, kept up while it is to be done: the
+   * friend's face, their words, and the sum written big on a board like the
+   * ones on Ozzie's gates and Daisy's bays.
+   */
+  .task {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    max-inline-size: 100%;
+    margin: 0.2rem 0.375rem;
+    padding: 0.35rem 1rem 0.35rem 0.35rem;
+    border-radius: 2rem;
+    background: #fff;
+    box-shadow:
+      0 5px 0 #c9cdee,
+      0 12px 18px rgb(var(--shadow-ink) / 0.28);
+  }
+
+  .task__face {
+    flex: none;
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    box-shadow: none;
+  }
+
+  .task__what {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    min-inline-size: 0;
+    margin: 0;
+    text-align: start;
+  }
+
+  .task__words {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .task__sum {
+    padding: 0.05rem 0.7rem 0.1rem;
+    border: 3px solid #3d86f0;
+    border-radius: 0.8rem;
+    background: #fff8ee;
+    color: #2b2738;
+    font-size: 2.1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    /* A long one wraps only after a joining word (see sumLine), into lines of even length. */
+    text-wrap: balance;
+  }
+
+  /*
+   * On Humphrey's card, once a house has been hard to find: a yellow arrow
+   * like the ones on the mountain friends' calls, turned round as the kart
+   * goes to point along the way to the house. The drawing points right, so a
+   * quarter turn back points it up, for straight on, and the way turns it on
+   * from there.
+   */
+  .task__way {
+    --turn: 0rad;
+
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    margin-block-end: 4px;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    background: var(--way-up);
+    color: var(--color-ink);
+    box-shadow: 0 4px 0 var(--way-up-deep);
+  }
+
+  .task__way .icon {
+    inline-size: 64%;
+    block-size: 64%;
+    rotate: calc(var(--turn) - 90deg);
+  }
+
+  /* With the arrow at its end, the card is as round there as at the face. */
+  .task:has(> .task__way) {
+    padding-inline-end: 0.35rem;
+  }
+
+  /* Arlo's answers: big number buttons like the climb's letters, bright until tried, and green once right. */
+  .answers {
+    display: flex;
+    gap: clamp(0.6rem, 3vw, 1.1rem);
+  }
+
+  .btn.answers__pick {
+    --face: #fff8ee;
+    --lip: #d9b98a;
+    --drop: 8px;
+
+    inline-size: clamp(4.75rem, min(25vw, 22vh), 6.25rem);
+    min-inline-size: 0;
+    min-block-size: 0;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 6px solid var(--color-sun);
+    border-radius: 1.6rem;
+    color: var(--color-ink);
+    font-size: clamp(2.5rem, min(11vw, 9.5vh), 3.25rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .btn.answers__pick[data-pressed] {
+    --face: var(--color-leaf);
+    --lip: var(--color-leaf-deep);
+
+    border-color: #fff;
+  }
+
+  /* While Arlo rests after the right answer, it stays pressed and bright, and the others wait. */
+  .btn.answers__pick[data-pressed]:disabled {
+    opacity: 1;
+    filter: none;
+  }
+
+  /* The race as it stands: the lap on a strip with a chequered flag, and Milo's place on a round badge. */
+  .race {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem 0.5rem;
+    margin: 0.45rem 0 0;
+  }
+
+  .race__lap,
+  .race__place {
+    display: inline-flex;
+    align-items: center;
+    block-size: 2.35rem;
+    border-radius: 999px;
+    background: var(--color-mist);
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .race__lap {
+    gap: 0.4rem;
+    padding-inline: 0.55rem 0.9rem;
+  }
+
+  .race__lap .icon {
+    inline-size: 1.45rem;
+    block-size: 1.45rem;
+  }
+
+  .race__place {
+    justify-content: center;
+    min-inline-size: 3.2rem;
+    padding-inline: 0.65rem;
+    box-shadow: inset 0 -3px 0 rgb(var(--shadow-ink) / 0.16);
+  }
+
+  /* Gold, silver and bronze for the podium places; the last one stays plain. */
+  .race__place[data-place="1"] {
+    background: var(--color-sun);
+  }
+
+  .race__place[data-place="2"] {
+    background: #d9e0ee;
+  }
+
+  .race__place[data-place="3"] {
+    background: #efb47e;
+  }
+
+  /* "of 56": for screen readers, so the place says how many karts it is among. */
+  .race__of {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* How much of the round is done: a square for each, ticked in green once done. */
+  .tally {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.3rem;
+    max-inline-size: 100%;
+    margin-block-start: 0.45rem;
+  }
+
+  .tally__one {
+    display: grid;
+    place-items: center;
+    inline-size: 1.85rem;
+    block-size: 1.85rem;
+    border-radius: 0.55rem;
+    background: var(--color-mist);
+    box-shadow: inset 0 0 0 2px #cfd4f2;
+    color: var(--color-ink);
+  }
+
+  .tally__one[data-done] {
+    background: var(--color-leaf);
+    box-shadow: inset 0 -3px 0 var(--color-leaf-deep);
+  }
+
+  .tally__one .icon {
+    inline-size: 70%;
+    block-size: 70%;
+  }
+
+  /* A narrow phone, or one held sideways: a smaller task card, so more of the road stays in view. */
+  @media (max-width: 30rem), (max-height: 31rem) {
+    .task {
+      gap: 0.5rem;
+      padding-inline-end: 0.8rem;
+    }
+
+    .task__face,
+    .task__way {
+      inline-size: 3rem;
+      block-size: 3rem;
+    }
+
+    .task__words {
+      font-size: 1.15rem;
+    }
+
+    .task__sum {
+      font-size: 1.75rem;
+    }
+  }
+
+  /* The button to press glows when a child needs the help: a golden ring that breathes, or stays still for less motion. */
+  .steer[data-glow],
+  .holds__letter[data-hint],
+  .answers__pick[data-hint] {
+    outline: 0.4rem solid var(--color-sun-deep);
+    outline-offset: 0.2rem;
+  }
+
+  @keyframes help-glow {
+    from {
+      outline-color: rgb(240 162 2 / 0.55);
+      outline-offset: 0.1rem;
+    }
+
+    to {
+      outline-color: var(--color-sun-deep);
+      outline-offset: 0.45rem;
+    }
+  }
+
+  /* What to do once a round is over. */
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1rem;
+    padding-inline: 0.75rem;
+  }
+
+  .hints--action {
+    max-inline-size: calc(100% - 1rem);
+    padding: 0.55rem 1.1rem;
+    border-radius: 1.25rem;
+    background: rgb(255 255 255 / 0.9);
+    box-shadow: 0 4px 0 rgb(var(--shadow-ink) / 0.14);
+  }
+
+  /* ------------------------------------------------------------------------
+   * Notes for things just found. They sit in the top layer and never take a touch.
+   * --------------------------------------------------------------------- */
+  .toast {
+    position: fixed;
+    inset: auto;
+    inset-block-start: calc(var(--safe-top) + 4.9rem + (var(--slot, 0) + var(--slot-shift, 0)) * 4.1rem);
+    inset-inline: 0;
+    align-items: center;
+    gap: 0.6rem;
+    inline-size: fit-content;
+    max-inline-size: calc(100vw - 1.5rem);
+    margin: 0 auto;
+    padding: 0.4rem 1.35rem 0.4rem 0.5rem;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--color-ink);
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    white-space: pre-wrap;
+    overflow: visible;
+    box-shadow:
+      0 5px 0 #c9cdee,
+      0 12px 18px rgb(var(--shadow-ink) / 0.3);
+    pointer-events: none;
+  }
+
+  .toast .sticker {
+    flex: none;
+    inline-size: 2.6rem;
+    block-size: 2.6rem;
+  }
+
+  /* "3 / 5" stays in one piece wherever the note has to break. */
+  .toast__count {
+    white-space: nowrap;
+  }
+
+  /*
+   * Level with the top bar when the screen is wide enough to fit between its
+   * ends: in the middle of the screen where the counters leave that free, and
+   * otherwise moved along just far enough to stay clear of them.
+   */
+  @media (min-width: 52rem) {
+    .toast {
+      /* Where the counters end (stars alone, here) with a little air, and the room the longest note needs. */
+      --bar-end: calc(var(--safe-left) + 13rem);
+      --note-room: 18.5rem;
+
+      inset-block-start: calc(var(--safe-top) + 0.3rem + var(--slot, 0) * 4.1rem);
+      inset-inline: var(--bar-end)
+        max(
+          var(--safe-right) + var(--pause-size) + 0.75rem,
+          min(var(--bar-end), 100vw - var(--bar-end) - var(--note-room))
+        );
+    }
+
+    /* Two things to count, or three: the strip is that much longer. */
+    .ui:has(.pill[data-counts="2"]) .toast {
+      --bar-end: calc(var(--safe-left) + 19rem);
+    }
+
+    .ui:has(.pill[data-counts="3"]) .toast {
+      --bar-end: calc(var(--safe-left) + 25.1rem);
+    }
+  }
+
+  /* Browsers without popovers simply show the note for as long as it exists. */
+  @supports not selector(:popover-open) {
+    .toast {
+      display: flex;
+    }
+  }
+
+  @supports selector(:popover-open) {
+    .toast {
+      opacity: 0;
+      transition-property: opacity, translate, display, overlay;
+      transition-duration: 0.28s;
+      transition-timing-function: ease-out;
+      /* On its own line, so older browsers keep the rest of the transition. */
+      transition-behavior: allow-discrete;
+    }
+
+    /* `display` is only ever set for the open state, or a closed note would stay on screen. */
+    .toast:popover-open {
+      display: flex;
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .toast {
+        translate: 0 -1.25rem;
+      }
+
+      .toast:popover-open {
+        translate: 0 0;
+
+        @starting-style {
+          translate: 0 -1.25rem;
+        }
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * The music box's tune: a dot for each note, lit in the colour of its stone
+   * as the box plays it, and again as Milo hops on the right stones.
+   * --------------------------------------------------------------------- */
+  .tune {
+    /* The sizes of the badge and of the dots, smaller where room is short. */
+    --tune-badge: 2.9rem;
+    --tune-dot: 2.25rem;
+    --tune-dot-gap: 0.55rem;
+
+    position: absolute;
+    inset-block-start: calc(var(--safe-top) + 4.9rem);
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    inline-size: fit-content;
+    max-inline-size: calc(100% - var(--safe-left) - var(--safe-right));
+    margin-inline: auto;
+    padding: 0.4rem 1.1rem 0.4rem 0.4rem;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow:
+      0 5px 0 #c9cdee,
+      0 12px 18px rgb(var(--shadow-ink) / 0.3);
+  }
+
+  /* Where notes sit below the bar, they make room for the tune while one is going. */
+  .ui:has(> .tune) .toast {
+    --slot-shift: 1;
+  }
+
+  /*
+   * A phone held sideways has no room for it under the bar, where it would
+   * cover Milo: it sits at the bottom instead, between the stick and the buttons.
+   */
+  @media (max-height: 31rem) {
+    .ui:has(> .pad) > .tune {
+      inset-block: auto calc(var(--safe-bottom) + 0.75rem);
+    }
+
+    .ui:has(> .pad):has(> .tune) .toast {
+      --slot-shift: 0;
+    }
+  }
+
+  /* On a narrow one, the longest tune would reach the buttons: the plate gets smaller. */
+  @media (max-height: 31rem) and (max-width: 42rem) {
+    .ui:has(> .pad) > .tune {
+      --tune-badge: 2.4rem;
+      --tune-dot: 1.9rem;
+      --tune-dot-gap: 0.4rem;
+
+      gap: 0.5rem;
+      padding: 0.3rem 0.8rem 0.3rem 0.3rem;
+    }
+  }
+
+  .tune__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--tune-badge);
+    block-size: var(--tune-badge);
+    border-radius: 50%;
+    background: var(--color-lilac-deep);
+    color: #fff;
+  }
+
+  .tune__icon .icon {
+    inline-size: calc(var(--tune-badge) * 0.6);
+    block-size: calc(var(--tune-badge) * 0.6);
+  }
+
+  /* On Milo's turn the badge turns green: go! */
+  .tune[data-phase="copy"] .tune__icon {
+    background: var(--color-leaf-deep);
+  }
+
+  .tune[data-phase="cheer"] .tune__icon {
+    background: var(--color-sun-deep);
+  }
+
+  .tune__notes {
+    display: flex;
+    gap: var(--tune-dot-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A note still to come: an empty ring. */
+  .tune__note {
+    inline-size: var(--tune-dot);
+    block-size: var(--tune-dot);
+    border: 3px dashed #c9cdee;
+    border-radius: 50%;
+    background: #f3f4fc;
+  }
+
+  /* The next stone to hop on: a firm ring, so a child sees which note they are on. */
+  .tune__note[data-next] {
+    border-style: solid;
+    border-color: var(--color-leaf-deep);
+  }
+
+  /* After a few goes, it shows the colour of that stone too, faintly. */
+  .tune__note[data-hint] {
+    background: color-mix(in srgb, var(--note) 45%, #fff);
+  }
+
+  .tune__note[data-lit] {
+    border: 3px solid #fff;
+    background: var(--note);
+    box-shadow:
+      0 0 0 2px var(--note),
+      0 3px 0 2px rgb(var(--shadow-ink) / 0.18);
+  }
+
+  /* ------------------------------------------------------------------------
+   * Arrivals. Things slide and pop only for players who have not asked for less motion.
+   * --------------------------------------------------------------------- */
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes rise-in {
+    from {
+      translate: 0 1.25rem;
+    }
+  }
+
+  @keyframes drop-in {
+    from {
+      translate: 0 -1.25rem;
+    }
+  }
+
+  @keyframes pop-in {
+    from {
+      scale: 0.5;
+    }
+  }
+
+  @keyframes tune-next {
+    50% {
+      scale: 1.12;
+    }
+  }
+
+  @keyframes tune-cheer {
+    30% {
+      translate: 0 -0.45rem;
+    }
+
+    60% {
+      translate: 0 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bubble {
+      animation:
+        fade-in 160ms ease-out backwards,
+        rise-in 380ms var(--ease-pop) backwards;
+    }
+
+    .bubble__line span {
+      animation:
+        fade-in 160ms ease-out backwards,
+        rise-in 260ms ease-out backwards;
+    }
+
+    .talk-prompt,
+    .pad__talk,
+    .kart-pad__action,
+    .minigame__next,
+    .call,
+    .task,
+    .steer,
+    .pedal,
+    .holds__letter,
+    .answers__pick,
+    .choices__pick {
+      animation:
+        fade-in 120ms ease-out backwards,
+        pop-in 340ms var(--ease-pop) backwards;
+    }
+
+    .abc li[data-state="next"],
+    .lambs__one[data-home],
+    .tally__one[data-done],
+    .task__way {
+      animation: pop-in 300ms var(--ease-bounce) backwards;
+    }
+
+    .steer[data-glow] {
+      animation: help-glow 0.9s ease-in-out infinite alternate;
+    }
+
+    /* A letter or an answer that glows to help still pops in with its row first. */
+    .holds__letter[data-hint],
+    .answers__pick[data-hint] {
+      animation:
+        fade-in 120ms ease-out backwards,
+        pop-in 340ms var(--ease-pop) backwards,
+        help-glow 0.9s ease-in-out 340ms infinite alternate;
+    }
+
+    .plate,
+    .tune {
+      animation:
+        fade-in 160ms ease-out backwards,
+        drop-in 380ms var(--ease-pop) backwards;
+    }
+
+    .tune__note[data-lit] {
+      animation: pop-in 300ms var(--ease-bounce) backwards;
+    }
+
+    .tune__note[data-next] {
+      animation: tune-next 1.1s ease-in-out infinite;
+    }
+
+    .tune[data-phase="cheer"] .tune__note {
+      animation: tune-cheer 0.9s var(--ease-bounce) infinite;
+    }
+
+    .tune[data-phase="cheer"] .tune__note:nth-child(2) {
+      animation-delay: 0.08s;
+    }
+
+    .tune[data-phase="cheer"] .tune__note:nth-child(3) {
+      animation-delay: 0.16s;
+    }
+
+    .tune[data-phase="cheer"] .tune__note:nth-child(4) {
+      animation-delay: 0.24s;
+    }
+
+    .cheer span {
+      animation:
+        fade-in 120ms ease-out backwards,
+        rise-in 280ms var(--ease-pop) backwards;
+    }
+
+    .cheer span[data-result="correct"] {
+      animation:
+        fade-in 120ms ease-out backwards,
+        pop-in 480ms var(--ease-bounce) backwards;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Phones held sideways: little height, so everything tightens up.
+   * --------------------------------------------------------------------- */
+  @media (max-height: 31rem) {
+    .bubble {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      column-gap: 1rem;
+      padding: 1.5rem 1.1rem 0.7rem 1.25rem;
+      border-radius: 1.75rem;
+    }
+
+    .bubble__face {
+      inset-block-start: -2.6rem;
+      inline-size: 4rem;
+      block-size: 4rem;
+    }
+
+    .bubble__name {
+      inset-inline-start: 5.4rem;
+      font-size: 1.1rem;
+    }
+
+    .bubble__line {
+      align-self: center;
+      min-block-size: 0;
+    }
+
+    .bubble__foot {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.4rem;
+      margin-block-start: 0;
+    }
+
+    .bubble__next {
+      min-block-size: 3.75rem;
+      font-size: 1.375rem;
+    }
+
+    /*
+     * The name plate shrinks to one line: picture, round dots, what to do.
+     * The game's name is still there for screen readers, just not drawn.
+     */
+    .plate {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.15rem 0.6rem;
+      padding: 0.35rem 1rem 0.4rem;
+      border-radius: 1.4rem;
+    }
+
+    .plate__title {
+      display: contents;
+    }
+
+    .plate__title .sticker {
+      inline-size: 2rem;
+      block-size: 2rem;
+    }
+
+    .plate__title h2 {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .plate__rounds {
+      margin: 0;
+    }
+
+    .plate__rounds li {
+      inline-size: 1.7rem;
+      block-size: 1.7rem;
+      font-size: 0.95rem;
+    }
+
+    .plate__how {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .race,
+    .tally {
+      margin: 0;
+    }
+
+    /*
+     * Leave becomes a round button like Pause, which leaves the plate more of
+     * the line. Its word is still there for screen readers.
+     */
+    .ui {
+      --leave-size: 3.75rem;
+    }
+
+    .hud .hud__leave {
+      border-radius: 50%;
+    }
+
+    .hud .hud__leave .icon {
+      inline-size: 55%;
+      block-size: 55%;
+    }
+
+    .hud__leave-word {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /*
+     * The kind words move up under the Leave button, off the front row of
+     * pieces, and the Next button into the bottom corner. The first row is as
+     * tall as the buttons or the plate, whichever is taller, so the words
+     * start below both.
+     */
+    .minigame {
+      --cheer-in-the-middle: 0;
+
+      grid-template-rows: auto auto minmax(0, 1fr);
+      row-gap: calc(0.75rem + 6px);
+    }
+
+    .minigame::before {
+      content: "";
+      grid-area: 1 / 1;
+      block-size: 3.75rem;
+    }
+
+    /* The same in a game played out in the world, whose plate here is a single row, not as tall as the buttons. */
+    .activity::before {
+      content: "";
+      grid-area: 1 / 1;
+      block-size: 3.75rem;
+    }
+
+    .minigame__foot {
+      display: contents;
+    }
+
+    .cheer {
+      grid-area: 2 / 1 / auto / -1;
+      justify-self: start;
+      place-items: start;
+      max-inline-size: min(14rem, 27vw);
+      min-block-size: 0;
+    }
+
+    .cheer span {
+      padding: 0.35rem 1rem;
+      border-radius: 1.4rem;
+      font-size: 1.15rem;
+      text-align: start;
+    }
+
+    .minigame__next {
+      grid-area: 3 / 1 / auto / -1;
+      place-self: end;
+      min-block-size: 3.75rem;
+      font-size: 1.375rem;
+    }
+  }
+}

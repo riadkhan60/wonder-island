@@ -1,0 +1,7 @@
+/* Tailwind first, then the game's own look, one file per part of the interface. */
+@import "tailwindcss";
+@import "../styles/theme.css";
+@import "../styles/controls.css";
+@import "../styles/sheets.css";
+@import "../styles/hud.css";
+@import "../styles/menu.css";

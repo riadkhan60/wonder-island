@@ -1,0 +1,429 @@
+/**
+ * The games that are played out in the world rather than on a play mat: the
+ * four of Breezy Peaks (Yuki's sled race, the flight with Skye, Gus's
+ * climbing rock and Lola's lamb round-up); the six of Turbo Canyon, all
+ * driven in Milo's kart (the Canyon Cup, Sum Gates, the Long Jump, Parcel
+ * Post, Park It! and Kart Skittles); and the six of Builder's Town, two
+ * driven in the digger (Digger Dig and Bridge Builder) and four played at a
+ * machine's controls (Crane Stack, Weighbridge, Ramp Roll and Pipe Tunnels).
+ *
+ * Each game has rules of its own. This is one way to start, move along,
+ * finish and try again any of them, on the courses of its own world, so the
+ * store and the 3D view can run whichever is being played without knowing
+ * its rules. Every event says which game it came from.
+ */
+import { PADDOCK, SKY_CORRIDOR, SKY_JOIN, SKY_SITES, SKY_STAR_SHARES, SKY_TRACK } from "@/game/world/peaks/courses";
+import { homeLength } from "@/game/world/peaks/skyPath";
+import { FORK_MARKERS, MEADOW_GATE, NPCS as PEAKS_NPCS } from "@/game/world/peaks/layout";
+import { RUN_FINISH, RUN_FORKS, RUN_TRACK, runHalfWidth } from "@/game/world/peaks/run";
+import { NPCS as TOWN_NPCS } from "@/game/world/town/layout";
+import { ACTION_GAMES, type ActionGameId, type NpcId, type NpcSpec } from "@/game/world/types";
+import { pickHold, startClimb, tickClimb, type ClimbEvent, type ClimbState } from "./abcClimb";
+import { chooseBridge, startBridge, tickBridge, type BridgeEvent, type BridgeState } from "./bridgeBuilder";
+import { CANYON_CUP, CANYON_GATES, CANYON_JUMP, CANYON_PARK, CANYON_POST, CANYON_SKITTLES } from "./canyonDriving";
+import { pressStack, startStack, tickStack, type StackEvent, type StackState } from "./craneStack";
+import { scoopDig, startDig, tickDig, type DigEvent, type DigState } from "./diggerDig";
+import { flightComplete, landNow, startFlight, tickFlight, type FlightCourse, type FlightEvent, type FlightState } from "./eagleFlight";
+import type { Kart, KartInput } from "./kart";
+import { chooseSkittles, startSkittles, tickSkittles, type SkittlesEvent, type SkittlesState } from "./kartSkittles";
+import { startHerd, tickHerd, type HerdEvent, type HerdField, type HerdState, type Lamb } from "./lambRoundUp";
+import { cupResult, rematch as raceCupAgain, startCup, tickCup, type CupEvent, type CupState } from "./lapRace";
+import { startJump, tickJump, type JumpEvent, type JumpState } from "./longJump";
+import { MINIGAMES } from "./minigames";
+import { startPost, tickPost, type PostEvent, type PostState } from "./parcelPost";
+import { startPark, tickPark, type ParkEvent, type ParkState } from "./parkIt";
+import { pressPipes, startPipes, tapPipes, tickPipes, type PipeEvent, type PipeState } from "./pipeTunnels";
+import { pressRoll, startRoll, tickRoll, type RollEvent, type RollState } from "./rampRoll";
+import { raceResult, rematch, startRace, tickRace, type RaceCourse, type RaceEvent, type RaceState } from "./sledRace";
+import { startGates, tickGates, type GatesEvent, type GatesState } from "./sumGates";
+import { TOWN_BRIDGE, TOWN_DIG } from "./townSite";
+import { pressWeigh, startWeigh, tickWeigh, type WeighEvent, type WeighState } from "./weighbridge";
+
+// ---------------------------------------------------------------------------
+// The mountain's courses
+// ---------------------------------------------------------------------------
+
+/** The sled run, from the start gate on the crest down to Yuki in the meadow. */
+export const RACE_COURSE: RaceCourse = {
+  length: RUN_TRACK.length,
+  finish: RUN_FINISH,
+  forks: RUN_FORKS,
+  markerRadius: FORK_MARKERS[0].radius,
+  halfWidth: runHalfWidth,
+};
+
+/** Skye's loop round the mountain, measured from where a flight from her nest joins it. */
+export const FLIGHT_COURSE: FlightCourse = {
+  length: SKY_TRACK.length,
+  sites: SKY_SITES.map((site) => ({ ...site, at: (site.at - SKY_JOIN + SKY_TRACK.length) % SKY_TRACK.length })),
+  stars: SKY_STAR_SHARES.map((share) => SKY_TRACK.length * share),
+  up: SKY_CORRIDOR.up,
+  down: SKY_CORRIDOR.down,
+  home: homeLength,
+};
+
+/** The stars in the sky on Skye's loop, in the order she passes them. */
+export const SKY_STAR_IDS: readonly string[] = ["peaks-star-sky-crag", "peaks-star-sky-meadow", "peaks-star-sky-north"];
+
+/** The lambs' meadow: blue-belled lambs sleep in the west pen, yellow-belled ones in the east. */
+export const HERD_FIELD: HerdField = {
+  x: PADDOCK.x,
+  z: PADDOCK.z,
+  halfWidth: PADDOCK.halfWidth,
+  halfDepth: PADDOCK.halfDepth,
+  pens: PADDOCK.pens.map((pen) => ({ ...pen, bell: pen.x < PADDOCK.x ? ("blue" as const) : ("yellow" as const) })),
+  gate: MEADOW_GATE,
+};
+
+/**
+ * Lola's lambs graze in the same spots in every round of her round-up, so
+ * the round-up can start with them just where they were seen grazing before
+ * it began. Each round has spots of its own.
+ */
+const HERD_SEED = 20_240_517;
+
+/** Lola's lambs grazing out on the meadow before a round of the round-up, just where that round starts. */
+export function meadowLambs(round: number): readonly Lamb[] {
+  return startHerd(round, HERD_SEED, 0, HERD_FIELD).lambs;
+}
+
+/** Whose game each is. */
+export const ACTIVITY_HOSTS = Object.fromEntries(ACTION_GAMES.map((id) => [id, MINIGAMES[id].host])) as Readonly<Record<ActionGameId, NpcId>>;
+
+/** How far in front of a friend Milo is set down. */
+const DROP_DISTANCE = 2.6;
+
+/** In front of a game's friend, among the friends of the game's world, facing them. */
+function inFrontOf(game: ActionGameId, friends: readonly NpcSpec[]): { x: number; z: number; yaw: number } {
+  const host = friends.find((npc) => npc.id === ACTIVITY_HOSTS[game])!;
+  return {
+    x: host.x + Math.sin(host.yaw) * DROP_DISTANCE,
+    z: host.z + Math.cos(host.yaw) * DROP_DISTANCE,
+    yaw: Math.atan2(-Math.sin(host.yaw), -Math.cos(host.yaw)),
+  };
+}
+
+/**
+ * Where Milo stands once he leaves a game: in front of its friend, facing
+ * them. Among the lambs he walks about himself, so he stays where he is; and
+ * after a game driven in the kart or the digger he stays at its wheel,
+ * wherever it has stopped.
+ */
+export const DROP_OFF: Readonly<Record<ActionGameId, { x: number; z: number; yaw: number } | null>> = {
+  racing: inFrontOf("racing", PEAKS_NPCS),
+  flying: inFrontOf("flying", PEAKS_NPCS),
+  climbing: inFrontOf("climbing", PEAKS_NPCS),
+  herding: null,
+  laps: null,
+  gates: null,
+  jumps: null,
+  parcels: null,
+  parking: null,
+  skittles: null,
+  digging: null,
+  stacking: inFrontOf("stacking", TOWN_NPCS),
+  bridging: null,
+  weighing: inFrontOf("weighing", TOWN_NPCS),
+  rolling: inFrontOf("rolling", TOWN_NPCS),
+  piping: inFrontOf("piping", TOWN_NPCS),
+};
+
+// ---------------------------------------------------------------------------
+// Any of the sixteen
+// ---------------------------------------------------------------------------
+
+export type ActivityGame =
+  | { id: "racing"; state: RaceState }
+  | { id: "flying"; state: FlightState }
+  | { id: "climbing"; state: ClimbState }
+  | { id: "herding"; state: HerdState }
+  | { id: "laps"; state: CupState }
+  | { id: "gates"; state: GatesState }
+  | { id: "jumps"; state: JumpState }
+  | { id: "parcels"; state: PostState }
+  | { id: "parking"; state: ParkState }
+  | { id: "skittles"; state: SkittlesState }
+  | { id: "digging"; state: DigState }
+  | { id: "stacking"; state: StackState }
+  | { id: "bridging"; state: BridgeState }
+  | { id: "weighing"; state: WeighState }
+  | { id: "rolling"; state: RollState }
+  | { id: "piping"; state: PipeState };
+
+export type ActivityEvent =
+  | { game: "racing"; event: RaceEvent }
+  | { game: "flying"; event: FlightEvent }
+  | { game: "climbing"; event: ClimbEvent }
+  | { game: "herding"; event: HerdEvent }
+  | { game: "laps"; event: CupEvent }
+  | { game: "gates"; event: GatesEvent }
+  | { game: "jumps"; event: JumpEvent }
+  | { game: "parcels"; event: PostEvent }
+  | { game: "parking"; event: ParkEvent }
+  | { game: "skittles"; event: SkittlesEvent }
+  | { game: "digging"; event: DigEvent }
+  | { game: "stacking"; event: StackEvent }
+  | { game: "bridging"; event: BridgeEvent }
+  | { game: "weighing"; event: WeighEvent }
+  | { game: "rolling"; event: RollEvent }
+  | { game: "piping"; event: PipeEvent };
+
+/**
+ * What moves a game along: the steering (1 right or up, -1 left or down),
+ * the go pedal and brake of the kart or the digger (each from 0 to 1), and
+ * where Milo is walking. A game takes what it is played with and leaves the
+ * rest; the machines' games take nothing but the time.
+ */
+export interface ActivityInput extends KartInput {
+  milo: { x: number; z: number };
+  /** Whether the Canyon Cup is to wait at its first word: the other karts are not all there to be seen yet. */
+  waiting?: boolean;
+}
+
+export interface ActivityStep {
+  game: ActivityGame;
+  events: ActivityEvent[];
+}
+
+/** Sets a game up for a round, ready to start. The lambs need no dice: they start where they graze. */
+export function startActivity(id: ActionGameId, round: number, seed: number, now: number): ActivityGame {
+  switch (id) {
+    case "racing":
+      return { id, state: startRace(round, 1, seed, now, RACE_COURSE) };
+    case "flying":
+      return { id, state: startFlight(round, seed, now, FLIGHT_COURSE) };
+    case "climbing":
+      return { id, state: startClimb(round, seed, now) };
+    case "herding":
+      return { id, state: startHerd(round, HERD_SEED, now, HERD_FIELD) };
+    case "laps":
+      return { id, state: startCup(round, 1, seed, now, CANYON_CUP) };
+    case "gates":
+      return { id, state: startGates(round, seed, now, CANYON_GATES) };
+    case "jumps":
+      return { id, state: startJump(round, seed, now, CANYON_JUMP) };
+    case "parcels":
+      return { id, state: startPost(round, seed, now, CANYON_POST) };
+    case "parking":
+      return { id, state: startPark(round, seed, now, CANYON_PARK) };
+    case "skittles":
+      return { id, state: startSkittles(round, seed, now, CANYON_SKITTLES) };
+    case "digging":
+      return { id, state: startDig(round, seed, now, TOWN_DIG) };
+    case "stacking":
+      return { id, state: startStack(round, seed, now) };
+    case "bridging":
+      return { id, state: startBridge(round, seed, now, TOWN_BRIDGE) };
+    case "weighing":
+      return { id, state: startWeigh(round, seed, now) };
+    case "rolling":
+      return { id, state: startRoll(round, seed, now) };
+    case "piping":
+      return { id, state: startPipes(round, seed, now) };
+  }
+}
+
+/** Milo's kart in a driving game, or the digger in a digger game, as it is now; the other games have none. */
+export function activityKart(game: ActivityGame): Kart | null {
+  switch (game.id) {
+    case "laps":
+      return game.state.milo.kart;
+    case "gates":
+    case "jumps":
+    case "parcels":
+    case "parking":
+    case "skittles":
+    case "digging":
+    case "bridging":
+      return game.state.kart;
+    default:
+      return null;
+  }
+}
+
+/** Moves a game on to `now`. */
+export function tickActivity(game: ActivityGame, now: number, input: ActivityInput): ActivityStep {
+  switch (game.id) {
+    case "racing": {
+      const { state, events } = tickRace(game.state, now, input.steer, RACE_COURSE);
+      return { game: { id: "racing", state }, events: events.map((event) => ({ game: "racing", event })) };
+    }
+    case "flying": {
+      const { state, events } = tickFlight(game.state, now, input.steer, FLIGHT_COURSE);
+      return { game: { id: "flying", state }, events: events.map((event) => ({ game: "flying", event })) };
+    }
+    case "climbing": {
+      const { state, events } = tickClimb(game.state, now);
+      if (state === game.state) return { game, events: [] };
+      return { game: { id: "climbing", state }, events: events.map((event) => ({ game: "climbing", event })) };
+    }
+    case "herding": {
+      const { state, events } = tickHerd(game.state, now, input.milo, HERD_FIELD);
+      return { game: { id: "herding", state }, events: events.map((event) => ({ game: "herding", event })) };
+    }
+    case "laps": {
+      const { state, events } = tickCup(game.state, now, input, CANYON_CUP, input.waiting);
+      return { game: { id: "laps", state }, events: events.map((event) => ({ game: "laps", event })) };
+    }
+    case "gates": {
+      const { state, events } = tickGates(game.state, now, input, CANYON_GATES);
+      return { game: { id: "gates", state }, events: events.map((event) => ({ game: "gates", event })) };
+    }
+    case "jumps": {
+      const { state, events } = tickJump(game.state, now, input, CANYON_JUMP);
+      return { game: { id: "jumps", state }, events: events.map((event) => ({ game: "jumps", event })) };
+    }
+    case "parcels": {
+      const { state, events } = tickPost(game.state, now, input, CANYON_POST);
+      return { game: { id: "parcels", state }, events: events.map((event) => ({ game: "parcels", event })) };
+    }
+    case "parking": {
+      const { state, events } = tickPark(game.state, now, input, CANYON_PARK);
+      return { game: { id: "parking", state }, events: events.map((event) => ({ game: "parking", event })) };
+    }
+    case "skittles": {
+      const { state, events } = tickSkittles(game.state, now, input, CANYON_SKITTLES);
+      return { game: { id: "skittles", state }, events: events.map((event) => ({ game: "skittles", event })) };
+    }
+    case "digging": {
+      const { state, events } = tickDig(game.state, now, input, TOWN_DIG);
+      return { game: { id: "digging", state }, events: events.map((event) => ({ game: "digging", event })) };
+    }
+    case "stacking": {
+      const { state, events } = tickStack(game.state, now);
+      return { game: { id: "stacking", state }, events: events.map((event) => ({ game: "stacking", event })) };
+    }
+    case "bridging": {
+      const { state, events } = tickBridge(game.state, now, input, TOWN_BRIDGE);
+      return { game: { id: "bridging", state }, events: events.map((event) => ({ game: "bridging", event })) };
+    }
+    case "weighing": {
+      const { state, events } = tickWeigh(game.state, now);
+      return { game: { id: "weighing", state }, events: events.map((event) => ({ game: "weighing", event })) };
+    }
+    case "rolling": {
+      const { state, events } = tickRoll(game.state, now);
+      return { game: { id: "rolling", state }, events: events.map((event) => ({ game: "rolling", event })) };
+    }
+    case "piping": {
+      const { state, events } = tickPipes(game.state, now);
+      return { game: { id: "piping", state }, events: events.map((event) => ({ game: "piping", event })) };
+    }
+  }
+}
+
+/** The child picks a hold on the climbing rock. Nothing happens in the other games. */
+export function pickActivityHold(game: ActivityGame, column: number, now: number): ActivityStep {
+  if (game.id !== "climbing") return { game, events: [] };
+  const { state, events } = pickHold(game.state, column, now);
+  if (state === game.state) return { game, events: [] };
+  return { game: { id: "climbing", state }, events: events.map((event) => ({ game: "climbing", event })) };
+}
+
+/**
+ * The child presses an answer button: one of the numbers offered at the
+ * skittle lane, or one of the planks offered at a ditch on the new road, by
+ * its length. Nothing happens in the other games.
+ */
+export function answerActivity(game: ActivityGame, number: number): ActivityStep {
+  if (game.id === "bridging") {
+    const { state, events } = chooseBridge(game.state, number);
+    if (state === game.state) return { game, events: [] };
+    return { game: { id: "bridging", state }, events: events.map((event) => ({ game: "bridging", event })) };
+  }
+  if (game.id !== "skittles") return { game, events: [] };
+  const { state, events } = chooseSkittles(game.state, number);
+  if (state === game.state) return { game, events: [] };
+  return { game: { id: "skittles", state }, events: events.map((event) => ({ game: "skittles", event })) };
+}
+
+/** A button pressed in one of the town's games: the arrows, Go, or Scoop in the digger. */
+export type ActivityPress = "left" | "right" | "up" | "down" | "go" | "scoop";
+
+/**
+ * The child presses a button: the crane's levers (left, right and down to
+ * lower the hook), the scale's buttons for a brick more or less (up and
+ * down), the ramp's higher, lower and let go (up, down and go), the pipe
+ * yard's arrows and turn (go), or Scoop in the digger. A press a game has no
+ * button for does nothing. A press that changes nothing leaves the very same
+ * game, though what the game says of it, a nudge, still comes.
+ */
+export function pressActivity(game: ActivityGame, press: ActivityPress): ActivityStep {
+  switch (game.id) {
+    case "stacking": {
+      if (press !== "left" && press !== "right" && press !== "down") return { game, events: [] };
+      const { state, events } = pressStack(game.state, press);
+      return { game: state === game.state ? game : { id: "stacking", state }, events: events.map((event) => ({ game: "stacking", event })) };
+    }
+    case "weighing": {
+      if (press !== "up" && press !== "down") return { game, events: [] };
+      const { state, events } = pressWeigh(game.state, press);
+      return { game: state === game.state ? game : { id: "weighing", state }, events: events.map((event) => ({ game: "weighing", event })) };
+    }
+    case "rolling": {
+      if (press !== "up" && press !== "down" && press !== "go") return { game, events: [] };
+      const { state, events } = pressRoll(game.state, press);
+      return { game: state === game.state ? game : { id: "rolling", state }, events: events.map((event) => ({ game: "rolling", event })) };
+    }
+    case "piping": {
+      if (press === "scoop") return { game, events: [] };
+      const { state, events } = pressPipes(game.state, press);
+      return { game: state === game.state ? game : { id: "piping", state }, events: events.map((event) => ({ game: "piping", event })) };
+    }
+    case "digging": {
+      if (press !== "scoop") return { game, events: [] };
+      const { state, events } = scoopDig(game.state, TOWN_DIG);
+      return { game: state === game.state ? game : { id: "digging", state }, events: events.map((event) => ({ game: "digging", event })) };
+    }
+    default:
+      return { game, events: [] };
+  }
+}
+
+/** The child taps a pipe in the yard at Pipe Tunnels, by its place on the board, to turn it. Nothing happens in the other games. */
+export function tapActivity(game: ActivityGame, cell: number): ActivityStep {
+  if (game.id !== "piping") return { game, events: [] };
+  const { state, events } = tapPipes(game.state, cell);
+  return { game: state === game.state ? game : { id: "piping", state }, events: events.map((event) => ({ game: "piping", event })) };
+}
+
+/**
+ * How a game came out once it is over: "passed" finishes the round, "again"
+ * is played again. Null while it is still going.
+ *
+ * A sled race needs enough of Yuki's calls followed, a flight all the places
+ * its round asks, and the Canyon Cup a place among the first three home. The
+ * other games always finish: they go on until they are done.
+ */
+export function activityOutcome(game: ActivityGame): "passed" | "again" | null {
+  if (game.state.phase !== "done") return null;
+  switch (game.id) {
+    case "racing":
+      return raceResult(game.state).passed ? "passed" : "again";
+    case "flying":
+      return flightComplete(game.state, FLIGHT_COURSE) ? "passed" : "again";
+    case "laps":
+      return cupResult(game.state).passed ? "passed" : "again";
+    default:
+      return "passed";
+  }
+}
+
+/** The same round once more: a race again with a little more help, the others from the start. */
+export function tryActivityAgain(game: ActivityGame, seed: number, now: number): ActivityGame {
+  if (game.id === "racing") return { id: "racing", state: rematch(game.state, seed, now, RACE_COURSE) };
+  if (game.id === "laps") return { id: "laps", state: raceCupAgain(game.state, seed, now, CANYON_CUP) };
+  return startActivity(game.id, game.state.round, seed, now);
+}
+
+/**
+ * The child would like to stop. Null when Milo can simply leave, as he can
+ * from every game on the ground; in the sky, Skye first flies him home to
+ * her nest, and the game ends once she lands.
+ */
+export function stopActivity(game: ActivityGame, now: number): ActivityStep | null {
+  if (game.id !== "flying" || game.state.phase === "done") return null;
+  const { state, events } = landNow(game.state, now, FLIGHT_COURSE);
+  if (state === game.state) return { game, events: [] };
+  return { game: { id: "flying", state }, events: events.map((event) => ({ game: "flying", event })) };
+}

@@ -1,0 +1,76 @@
+/**
+ * The one big action button while Milo is out and about: what it shows for
+ * whatever the action does now, as the game store decides it. The same
+ * picture, colour and words go on the round button on a touch screen and on
+ * the prompt shown with a keyboard.
+ */
+import type { CableStop } from "@/game/logic/cableRide";
+import { jobAction, musicAction } from "@/game/logic/narration";
+import type { TunePhase } from "@/game/logic/tunes";
+import type { PlayAction } from "@/game/state/gameStore";
+import type { JobKind } from "@/game/world/types";
+import type { ButtonTone } from "../kit/Button";
+import type { IconName } from "../kit/Icon";
+
+/** What the button shows: its picture, its colour, and what it says or, with no words on it, its name. */
+export interface PlayButton {
+  icon: IconName;
+  tone: ButtonTone;
+  label: string;
+}
+
+/** What is near Milo, as far as the button needs to know to say it. */
+export interface Nearby {
+  /** The first name of the friend close by, when they are one of this world's. */
+  friend?: string;
+  /** The helping job beside him, when it is one of this world's. */
+  job?: JobKind | null;
+  /** How far the tune being copied has got, while there is one. */
+  tune?: TunePhase | null;
+  /** The cable car's stop he is standing at. */
+  cable?: CableStop | null;
+}
+
+/** The button for each helping job: what it is done with, in a colour of its own. */
+const JOB_BUTTONS: Record<JobKind, { icon: IconName; tone: ButtonTone }> = {
+  water: { icon: "can", tone: "sky" },
+  light: { icon: "lantern", tone: "sun" },
+  build: { icon: "castle", tone: "coral" },
+  plant: { icon: "sprout", tone: "leaf" },
+  dig: { icon: "spade", tone: "lilac" },
+  fill: { icon: "jug", tone: "sky" },
+  hang: { icon: "birdhouse", tone: "teal" },
+  launch: { icon: "rocket", tone: "coral" },
+  wake: { icon: "clam", tone: "lilac" },
+  fly: { icon: "kite", tone: "sky" },
+  raise: { icon: "flag", tone: "coral" },
+};
+
+/**
+ * The button for what the action does now, or null when there is none to
+ * show. The music box's is there while pressing it does something: to start
+ * a tune, or to hear again the one being copied. Milo's kart has the same
+ * sunshine yellow both ways, clear of the red brake and green go pedals it
+ * sits over at the wheel; its arrow shows which way he hops.
+ */
+export function playButton(action: PlayAction | null, near: Nearby): PlayButton | null {
+  switch (action) {
+    case null:
+      return null;
+    case "talk":
+      return near.friend ? { icon: "talk", tone: "teal", label: `Talk to ${near.friend}` } : null;
+    case "job":
+      return near.job ? { ...JOB_BUTTONS[near.job], label: jobAction(near.job) } : null;
+    case "music":
+      return !near.tune || near.tune === "copy" ? { icon: "music", tone: "lilac", label: musicAction(near.tune === "copy") } : null;
+    case "cable":
+      if (!near.cable) return null;
+      return { icon: "cable", tone: "coral", label: near.cable === "bottom" ? "Ride the cable car up" : "Ride the cable car down" };
+    case "balloon":
+      return { icon: "balloon", tone: "sun", label: "Balloon ride" };
+    case "kart-in":
+      return { icon: "kartIn", tone: "sun", label: "Hop in the kart" };
+    case "kart-out":
+      return { icon: "kartOut", tone: "sun", label: "Hop out of the kart" };
+  }
+}

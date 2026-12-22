@@ -1,0 +1,62 @@
+/**
+ * Long work done a step at a time, so that the game never stops for it:
+ * work written as a generator that yields after each short step, taken a few
+ * steps at a time, in tasks of their own or between frames.
+ */
+
+/**
+ * Takes steps of `work` until `budget` milliseconds of `clock` have gone by,
+ * and at least one, however little the budget. True once the work is done.
+ */
+export function workFor(work: Iterator<unknown, unknown, undefined>, budget: number, clock: () => number = () => performance.now()): boolean {
+  const start = clock();
+  for (;;) {
+    if (work.next().done) return true;
+    if (clock() - start >= budget) return false;
+  }
+}
+
+/** Does all of `work` at once, and gives what it makes. */
+export function finish<T>(work: Iterator<unknown, T, undefined>): T {
+  for (;;) {
+    const step = work.next();
+    if (step.done) return step.value;
+  }
+}
+
+/** The browser's scheduler, where it has one. */
+interface Scheduler {
+  postTask(task: () => void, options: { priority: "user-visible"; signal: AbortSignal }): Promise<unknown>;
+}
+
+/**
+ * Takes `turn` after turn, each in a task of its own that the browser fits in
+ * between drawing frames and answering a child's taps (at the priority of
+ * what is soon to be seen where it has a scheduler, after whatever is already
+ * queued where it has not), until a turn says the work is done, then calls
+ * `done`. Each turn should take a few milliseconds at most. Gives a way to
+ * stop before then.
+ *
+ * Not at the browser's background priority: that waits for the page to have
+ * nothing else to do, which a page busy drawing every frame may never have.
+ */
+export function inBackground(turn: () => boolean, done?: () => void): () => void {
+  const stopping = new AbortController();
+  const { signal } = stopping;
+  const scheduler = (globalThis as { scheduler?: Partial<Scheduler> }).scheduler;
+  const next = () => {
+    if (scheduler?.postTask) {
+      // A task stopped before it ran is turned away by the browser: nothing to be done about that.
+      scheduler.postTask(take, { priority: "user-visible", signal }).catch(() => undefined);
+    } else {
+      setTimeout(take, 0);
+    }
+  };
+  const take = () => {
+    if (signal.aborted) return;
+    if (turn()) done?.();
+    else next();
+  };
+  next();
+  return () => stopping.abort();
+}

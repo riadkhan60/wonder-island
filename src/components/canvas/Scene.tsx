@@ -1,0 +1,219 @@
+"use client";
+
+import { PerformanceMonitor } from "@react-three/drei";
+import { useFrame, useThree } from "@react-three/fiber";
+import { Physics } from "@react-three/rapier";
+import { Suspense, useEffect, useMemo } from "react";
+import * as THREE from "three";
+import { PLAYER } from "@/game/config/player";
+import { registerDebugView } from "@/game/debug/debugBridge";
+import { useGameStore } from "@/game/state/gameStore";
+import { useProgressStore } from "@/game/state/progressStore";
+import { runtime } from "@/game/state/runtime";
+import { useSettingsStore } from "@/game/state/settingsStore";
+import { getWorld } from "@/game/world/worlds";
+import { CameraControls } from "./camera/CameraControls";
+import { CameraRig } from "./camera/CameraRig";
+import { FriendColliders, Friends } from "./characters/Friends";
+import { LittleOnes } from "./characters/LittleOnes";
+import { Player } from "./characters/Player";
+import { Stars } from "./collectibles/Stars";
+import { Treasures } from "./collectibles/Treasures";
+import { BlobShadow } from "./effects/BlobShadow";
+import { Particles } from "./effects/Particles";
+import { sharedUniforms } from "./lib/materials";
+import { SceneWorldProvider } from "./lib/sceneWorld";
+import { usePerformanceStore, useQuality } from "./lib/useQuality";
+import { MinigameStage } from "./minigames/MinigameStage";
+import { Balloon } from "./world/Balloon";
+import { Chimes } from "./world/Chimes";
+import { JobColliders, Jobs } from "./world/Jobs";
+import { Lights } from "./world/Lights";
+import { MusicBox, MusicBoxCollider } from "./world/MusicBox";
+import { PlayMats } from "./world/PlayMats";
+import { Signpost } from "./world/Signpost";
+import { Sky } from "./world/Sky";
+import { Terrain } from "./world/Terrain";
+import { Water } from "./world/Water";
+import { WORLD_VIEWS } from "./worlds";
+import type { WorldView } from "./worlds/types";
+
+/** Physics runs at a fixed 60 steps per second, whatever the screen's refresh rate. */
+const PHYSICS_STEP = 1 / 60;
+
+/** Advances game time. Runs before everything else each frame, and stops while paused. */
+function GameClock() {
+  const { animatedNature } = useQuality();
+
+  useEffect(() => {
+    sharedUniforms.uSway.value = animatedNature ? 1 : 0;
+  }, [animatedNature]);
+
+  useFrame((_, delta) => {
+    if (useGameStore.getState().phase === "paused") return;
+    runtime.time += Math.min(delta, 0.1);
+    sharedUniforms.uTime.value = runtime.time;
+  }, -100);
+
+  return null;
+}
+
+/** Shaders and shadow maps are still being prepared for the first few seconds; slow frames then do not count. */
+const WARM_UP_SECONDS = 6;
+
+/**
+ * While picture quality is on "auto", watches the frame rate and steps down a
+ * tier when the device cannot keep up. It never steps back up by itself, so
+ * the picture does not flicker between two looks.
+ */
+function AutoQuality() {
+  const auto = useSettingsStore((state) => state.quality === "auto");
+  const atLowest = usePerformanceStore((state) => state.drop >= 2);
+  if (!auto || atLowest) return null;
+  return (
+    <PerformanceMonitor
+      bounds={() => [38, 60]}
+      onDecline={() => {
+        if (runtime.time > WARM_UP_SECONDS) usePerformanceStore.getState().stepDown();
+      }}
+    />
+  );
+}
+
+const projected = new THREE.Vector3();
+
+/** Lets automated play-tests find things on screen. Does nothing on its own. */
+function DebugView() {
+  const camera = useThree((state) => state.camera);
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  useEffect(() => {
+    registerDebugView({
+      project: (x, y, z) => {
+        const rect = gl.domElement.getBoundingClientRect();
+        projected.set(x, y, z).project(camera);
+        return { x: rect.left + ((projected.x + 1) / 2) * rect.width, y: rect.top + ((1 - projected.y) / 2) * rect.height };
+      },
+      stats: () => ({
+        pixelRatio: gl.getPixelRatio(),
+        shadows: gl.shadowMap.enabled,
+        drawCalls: gl.info.render.calls,
+        triangles: gl.info.render.triangles,
+        geometries: gl.info.memory.geometries,
+        textures: gl.info.memory.textures,
+      }),
+      breakdown: () => {
+        const list: { name: string; triangles: number; meshes: number }[] = [];
+        scene.traverseVisible((object) => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          const geometry = mesh.geometry;
+          const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+          const name = `${mesh.name || geometry.name || geometry.type} (${material?.name || "?"})`;
+          const batch = object as THREE.BatchedMesh;
+          if (batch.isBatchedMesh) {
+            // A batch holds many shapes, and draws just those of the copies shown, each its own.
+            let triangles = 0;
+            let copies = 0;
+            for (let i = 0; i < batch.instanceCount; i++) {
+              if (!batch.getVisibleAt(i)) continue;
+              triangles += Math.round(batch.getGeometryRangeAt(batch.getGeometryIdAt(i)).count / 3);
+              copies++;
+            }
+            list.push({ name, triangles, meshes: copies });
+            return;
+          }
+          const corners = geometry.index ? geometry.index.count : (geometry.getAttribute("position")?.count ?? 0);
+          const copies = (mesh as unknown as THREE.InstancedMesh).isInstancedMesh ? (mesh as unknown as THREE.InstancedMesh).count : 1;
+          const each = Math.round(corners / 3);
+          // One line for each mesh: what it is made of, and how many copies of how many triangles.
+          list.push({ name, triangles: each * copies, meshes: copies });
+        });
+        return list.sort((a, b) => b.triangles - a.triangles);
+      },
+    });
+    return () => registerDebugView(null);
+  }, [camera, gl, scene]);
+  return null;
+}
+
+/** Tells the rest of the game once the island is solid enough to stand on. */
+function WorldReady() {
+  const setWorldReady = useGameStore((state) => state.setWorldReady);
+  useEffect(() => {
+    setWorldReady(true);
+    return () => setWorldReady(false);
+  }, [setWorldReady]);
+  return null;
+}
+
+/** One world, from its sky down to the stars hidden in it. */
+function WorldScene({ view }: { view: WorldView }) {
+  const paused = useGameStore((state) => state.phase === "paused");
+  const { shadows } = useQuality();
+  const { look, Scenery, Solids } = view;
+
+  return (
+    <>
+      <color attach="background" args={[look.sky.horizon]} />
+      <fog attach="fog" args={[look.sky.fog, look.fogRange[0], look.fogRange[1]]} />
+      <Lights />
+      <Sky />
+      <Water />
+      <Scenery />
+      <Suspense fallback={null}>
+        <Physics
+          timeStep={PHYSICS_STEP}
+          gravity={[0, -PLAYER.gravity, 0]}
+          paused={paused}
+          interpolate
+          updatePriority={-50}
+        >
+          <Terrain />
+          <Solids />
+          <PlayMats />
+          <Signpost />
+          <Balloon />
+          <FriendColliders />
+          <JobColliders />
+          <MusicBoxCollider />
+          <Player />
+          <WorldReady />
+        </Physics>
+      </Suspense>
+      <Friends />
+      <LittleOnes />
+      <MinigameStage />
+      <Stars />
+      <Treasures />
+      <Jobs />
+      <MusicBox />
+      <Chimes />
+      <Particles />
+      {!shadows && <BlobShadow source={runtime.view} />}
+      <CameraRig />
+    </>
+  );
+}
+
+/**
+ * The 3D picture. Whichever world Milo is in is built from scratch when he
+ * arrives and cleared away when he leaves, so only one world is ever in memory.
+ */
+export function Scene() {
+  const worldId = useProgressStore((state) => state.world);
+  const view = WORLD_VIEWS[worldId];
+  const scene = useMemo(() => ({ world: getWorld(worldId), look: view.look }), [worldId, view]);
+
+  return (
+    <>
+      <GameClock />
+      <AutoQuality />
+      <DebugView />
+      <SceneWorldProvider key={worldId} value={scene}>
+        <WorldScene view={view} />
+      </SceneWorldProvider>
+      <CameraControls />
+    </>
+  );
+}

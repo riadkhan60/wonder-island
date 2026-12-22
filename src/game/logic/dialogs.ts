@@ -1,0 +1,641 @@
+/**
+ * What the animal friends say. Lines are short and simple so they work both
+ * as speech bubbles and read aloud to children who cannot read yet.
+ */
+import type { NpcId, WorldId } from "@/game/world/types";
+import { getWorld, worldOfNpc } from "@/game/world/worlds";
+import { minigameOfHost } from "./minigames";
+import { allFound, isPuzzleComplete, type Progress, type PuzzleId } from "./progression";
+
+export type DialogAction =
+  /** The speaker's mission begins. */
+  | { type: "start-rescue" }
+  /** The little ones are home: the speaker's mission is done. */
+  | { type: "complete-rescue" }
+  | { type: "start-puzzle"; puzzle: PuzzleId };
+
+export interface DialogScript {
+  speaker: NpcId;
+  lines: string[];
+  /** What happens when the child finishes listening. */
+  action?: DialogAction;
+  /** Label of the big button on the last line. */
+  actionLabel?: string;
+}
+
+/** Where each little one likes to be, as a gentle spoken hint. */
+const HIDING_HINTS: Record<string, string> = {
+  pip: "Pip loves the flowers in the meadow south of here.",
+  pop: "Pop likes the mushrooms in the north woods, over the bridge.",
+  puddle: "Puddle loves the quiet beach in the west.",
+  flip: "Flip likes to hide behind the blocks of ice, east of the trail.",
+  flap: "Flap loves the far side of the frozen lake.",
+  flop: "Flop likes the snowman in the north-west, behind the little hill.",
+  bubble: "Bubble loves the sandcastles, south of here.",
+  pebble: "Pebble likes the little boat on the sand, past the lighthouse.",
+  ripple: "Ripple likes the shade of the parasol in the south-west.",
+  prickle: "Prickle loves the cart of pumpkins, over the bridge.",
+  tickle: "Tickle likes the stacks of hay, south of here.",
+  pickle: "Pickle likes to peek out from the apple trees in the east.",
+  zig: "Zig likes the stone steps, just north-west of here.",
+  zag: "Zag loves the singing stones, over in the east.",
+  zip: "Zip likes to splash by the lake in the north-west.",
+  zap: "Zap hides in the giant ferns, far in the north-east.",
+  zoom: "Zoom runs on the beach in the south-east, past Rory.",
+  peanut: "Peanut climbed right up to the top of Table Rock, in the north-west.",
+  biscuit: "Biscuit loves the singing drums, just west of here.",
+  tumble: "Tumble likes to splash at the watering hole, up in the north-east.",
+  popcorn: "Popcorn hides in the tall grass in the north, near Gigi.",
+  button: "Button naps by your grass hut, down by the sea.",
+  splish: "Splish climbed right up to the top of the waterfall, near Toby.",
+  splash: "Splash loves the singing logs, just west of here.",
+  drip: "Drip likes to paddle in the pool under the waterfall.",
+  drop: "Drop hides under the giant leaves, just north of Fern.",
+  sploosh: "Sploosh naps on the beach, just behind your hut.",
+  nibble: "Nibble hopped into the Big Crater, far in the north, to play with Cosmo.",
+  squeak: "Squeak loves the singing crystals, over in the west.",
+  whisker: "Whisker paddles on the far side of the Star Pool, just east of here.",
+  crumb: "Crumb hides among the giant crystals, far in the north-east, past Nova.",
+  cheddar: "Cheddar naps by the sea of stars, just behind your rocket.",
+  fizz: "Fizz plays right by the front of the sunken ship.",
+  curly: "Curly loves the singing shells, over in the west.",
+  wiggle: "Wiggle loves the giant clam and its pearl, just east of here.",
+  twirl: "Twirl hides among the giant anemones, far in the north-east, past Della.",
+  swish: "Swish hides in the tall kelp forest, far in the north-west.",
+  ginger: "Ginger plays far in the west, just past the mountain lake.",
+  nutmeg: "Nutmeg plays far in the east, just past Gus and his climbing rock.",
+  toffee: "Toffee naps in the grass, just south of the lambs' meadow.",
+  cocoa: "Cocoa loves to watch the sleds come in, just past the end of the sled run.",
+  fudge: "Fudge went up to the top of the mountain. Take the zigzag trail, or the cable car!",
+  dash: "Dash loves to paddle at the oasis pool, over in the east.",
+  scoot: "Scoot hides behind the house in the east, across the race track.",
+  rally: "Rally plays behind the house in the south-west, past the garage.",
+  bolt: "Bolt hides behind the house in the north, by the canyon wall.",
+  whizz: "Whizz loves the big bouncy tyre, just west of Arlo and his skittles.",
+  birch: "Birch plays just past the digger shed, west of your hut.",
+  willow: "Willow plays far in the west, past the sand pile in the quarry.",
+  rowan: "Rowan plays across the stream, east of the singing pipes.",
+  alder: "Alder watches Hazel's new road, just over its east fence.",
+  acorn: "Acorn plays just south-east of Mabel's weighbridge.",
+};
+
+const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five"] as const;
+
+/** The lines only one friend would say. Everything else about a mission or a game is the same for all. */
+interface MissionLines {
+  ask: string[];
+  askLabel: string;
+  stillOut: string;
+  reunion: string[];
+  thanks: string[];
+}
+
+interface PuzzleLines {
+  invite: string[];
+  again: string[];
+}
+
+const MISSIONS: Partial<Record<NpcId, MissionLines>> = {
+  dottie: {
+    ask: [
+      "Quack! Hello, Milo!",
+      "My three little ducklings wandered off into the forest.",
+      "Can you find Pip, Pop and Puddle and bring them home?",
+    ],
+    askLabel: "I will help!",
+    stillOut: "My three ducklings are still out there.",
+    reunion: ["Quack, quack! My babies! You found them all!", "Thank you, Milo. You are a true friend!"],
+    thanks: ["Thank you for bringing my ducklings home, Milo!", "Come and splash with us any time."],
+  },
+  penny: {
+    ask: [
+      "Hello, Milo! Brr, what a snowy day!",
+      "My three chicks are playing hide-and-seek, and supper is ready.",
+      "Can you find Flip, Flap and Flop for me?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My three chicks are still hiding.",
+    reunion: ["There you are, my little ones! Supper is ready!", "Thank you, Milo. You are a super seeker!"],
+    thanks: ["Thank you for finding my chicks, Milo!", "Come and slide on the ice with us any time."],
+  },
+  tilly: {
+    ask: [
+      "Hello, Milo! What a lovely sunny day!",
+      "My three little turtles went exploring on the sand.",
+      "Can you find Bubble, Pebble and Ripple and bring them back?",
+    ],
+    askLabel: "I will bring them!",
+    stillOut: "My three little turtles are still exploring.",
+    reunion: ["There you are, my little ones! Into the water we go!", "Thank you, Milo. You are a true beach hero!"],
+    thanks: ["Thank you for bringing my little turtles back, Milo!", "Come and paddle in the lagoon any time."],
+  },
+  hattie: {
+    ask: [
+      "Snuffle, snuffle! Hello, Milo!",
+      "My three little hoglets rolled off to play in the leaves.",
+      "Can you find Prickle, Tickle and Pickle and bring them home?",
+    ],
+    askLabel: "I will look!",
+    stillOut: "My three hoglets are still out playing.",
+    reunion: ["There you are, my prickly little ones! Time for a nap!", "Thank you, Milo. You are a true helper!"],
+    thanks: ["Thank you for bringing my hoglets home, Milo!", "Come and jump in the leaves with us any time."],
+  },
+  tessa: {
+    ask: [
+      "Honk, honk! Hello, Milo! Welcome to Dino Valley!",
+      "My five little ones ran off to play, all over the valley.",
+      "Can you find Zig, Zag, Zip, Zap and Zoom and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five little ones are still out playing.",
+    reunion: ["Honk, honk! All five! Back into the nest you go!", "Thank you, Milo. You are a true dino friend!"],
+    thanks: ["Thank you for bringing my little ones home, Milo!", "Come and play in our valley any time."],
+  },
+  ellie: {
+    ask: [
+      "Toot, toot! Hello, Milo! Welcome to Sunny Savanna!",
+      "My five calves wandered off to explore, all over the savanna.",
+      "Can you find Peanut, Biscuit, Tumble, Popcorn and Button and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five calves are still out exploring.",
+    reunion: ["Toot, toot! All five! Into the mud pool you go!", "Thank you, Milo. You are a true savanna friend!"],
+    thanks: ["Thank you for bringing my calves home, Milo!", "Come and splash in the mud pool any time."],
+  },
+  lulu: {
+    ask: [
+      "Squeak, squeak! Hello, Milo! Welcome to Jungle Falls!",
+      "My five pups went off to play, all over the jungle.",
+      "Can you find Splish, Splash, Drip, Drop and Sploosh and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five pups are still out playing.",
+    reunion: ["Squeak, squeak! All five! Into the warm pool you go!", "Thank you, Milo. You are a true jungle friend!"],
+    thanks: ["Thank you for bringing my pups home, Milo!", "Come and soak in the warm pool any time."],
+  },
+  mimi: {
+    ask: [
+      "Pitter, patter! Hello, Milo! Welcome to Stardust Moon!",
+      "My five baby mice hopped away, just before our cheese picnic.",
+      "Can you find Nibble, Squeak, Whisker, Crumb and Cheddar and bring them back?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five baby mice are still out hopping.",
+    reunion: ["Pitter, patter! All five! Sit down, the cheese is ready!", "Thank you, Milo. You are a true moon friend!"],
+    thanks: ["Thank you for bringing my baby mice back, Milo!", "Come and share our cheese picnic any time."],
+  },
+  simon: {
+    ask: [
+      "Blub, blub! Hello, Milo! Welcome to Sparkle Reef!",
+      "I am a seahorse dad. My five babies drifted off, just before nap time.",
+      "Can you find Fizz, Curly, Wiggle, Twirl and Swish and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five babies are still out on the reef.",
+    reunion: ["Blub, blub! All five! Into your cradles, little ones!", "Thank you, Milo. You are a true reef friend!"],
+    thanks: ["Thank you for bringing my babies home, Milo!", "Come and rock in the nursery any time."],
+  },
+  ruby: {
+    ask: [
+      "Huff, huff! Hello, Milo! Welcome to Breezy Peaks!",
+      "My five cubs went off to play, all over the mountain.",
+      "Can you find Ginger, Nutmeg, Toffee, Cocoa and Fudge and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five cubs are still out playing.",
+    reunion: ["Huff, huff! All five! Into the bamboo for a cuddle!", "Thank you, Milo. You are a true mountain friend!"],
+    thanks: ["Thank you for bringing my cubs home, Milo!", "Come and munch bamboo with us any time."],
+  },
+  juno: {
+    ask: [
+      "Yap, yap! Hello, Milo! Welcome to Turbo Canyon!",
+      "My five kits ran off to watch the karts, all round the island.",
+      "Can you find Dash, Scoot, Rally, Bolt and Whizz and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five kits are still out watching the karts.",
+    reunion: ["Yap, yap! All five! Into the den, my little racers!", "Thank you, Milo. You are a true canyon friend!"],
+    thanks: ["Thank you for bringing my kits home, Milo!", "Come and nap in our cool den any time."],
+  },
+  bea: {
+    ask: [
+      "Slap, slap! Hello, Milo! Welcome to Builder's Town!",
+      "My five kits wandered off to watch the builders, all over town.",
+      "Can you find Birch, Willow, Rowan, Alder and Acorn and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five kits are still out watching the builders.",
+    reunion: ["Slap, slap! All five! Into the lodge, my little builders!", "Thank you, Milo. You are a true town friend!"],
+    thanks: ["Thank you for bringing my kits home, Milo!", "Come and splash in our pond any time."],
+  },
+};
+
+const PUZZLES: Partial<Record<NpcId, PuzzleLines>> = {
+  olive: {
+    invite: [
+      "Hoo-hoo! Hello, Milo!",
+      "Oh dear, my rainbow berries are all mixed up.",
+      "Can you put each berry in the basket with the same color?",
+    ],
+    again: ["Hoo-hoo! You are a color wizard, Milo!", "Do you want to sort the berries again?"],
+  },
+  bruno: {
+    invite: [
+      "Hello, little friend!",
+      "I have a shape puzzle, but my paws are too big.",
+      "Can you fit each shape into the hole that looks the same?",
+    ],
+    again: ["You are a shape master, Milo!", "Do you want to do my puzzle again?"],
+  },
+  finn: {
+    invite: [
+      "Yip, yip! Hello, Milo!",
+      "I picked winter berries, but I lost count.",
+      "Can you count each plate and put it on the same number?",
+    ],
+    again: ["Yip! You are a counting star, Milo!", "Do you want to count my berries again?"],
+  },
+  wally: {
+    invite: [
+      "Ho ho! Hello, little bunny!",
+      "I caught small fish, medium fish and big fish.",
+      "Can you put each fish in the bucket that is the same size?",
+    ],
+    again: ["Ho ho! You are a super sorter, Milo!", "Do you want to sort my fish again?"],
+  },
+  coral: {
+    invite: [
+      "Click, clack! Hello, Milo!",
+      "I lay my shells in rows, but every row is missing one.",
+      "Can you look at each row and add the shell that comes next?",
+    ],
+    again: ["Click, clack! You are a pattern pro, Milo!", "Do you want to finish my rows again?"],
+  },
+  mango: {
+    invite: [
+      "Ooh-ooh! Hello, Milo!",
+      "I put my coconuts on leaves, in two little piles.",
+      "Can you count both piles and put each leaf on its number?",
+    ],
+    again: ["Ooh-ooh! You are an adding ace, Milo!", "Do you want to add my coconuts again?"],
+  },
+  sadie: {
+    invite: [
+      "Chitter, chatter! Hello, Milo!",
+      "I found so many things, and every one starts with a letter.",
+      "Can you put each thing on the card with its first letter?",
+    ],
+    again: ["Chitter, chatter! You are a letter whiz, Milo!", "Do you want to match my letters again?"],
+  },
+  rosie: {
+    invite: [
+      "Churr, churr! Hello, Milo!",
+      "My pumpkins count along in rows, but one is missing from every row.",
+      "Can you count along each row and add the missing pumpkin?",
+    ],
+    again: ["Churr, churr! You are a number detective, Milo!", "Do you want to find my missing pumpkins again?"],
+  },
+  stella: {
+    invite: [
+      "Swish, swish! Hello, Milo!",
+      "The babies have hatched, and every eggshell is in two halves.",
+      "Can you find the top half that matches each bottom half?",
+    ],
+    again: ["Swish, swish! You are an egg expert, Milo!", "Do you want to match my eggshells again?"],
+  },
+  rory: {
+    invite: [
+      "Rawr! Hello, Milo! I only roar to say hello.",
+      "The sun is making shadows of all my dinosaur friends.",
+      "Can you put each dinosaur on the shadow with the same shape?",
+    ],
+    again: ["Rawr! You are a shadow spotter, Milo!", "Do you want to match my shadows again?"],
+  },
+  benny: {
+    invite: [
+      "Munch, munch! Hello down there, Milo!",
+      "I nibbled some leaves off my branches. Yum!",
+      "Can you count the leaves that are left and find their number?",
+    ],
+    again: ["Munch, munch! You are a take-away ace, Milo!", "Do you want to count my leaves again?"],
+  },
+  annie: {
+    invite: [
+      "Thump, thump! Hello, Milo!",
+      "I love to paint. Two paints together make a new color!",
+      "Can you put each pair of paints on the pot they make?",
+    ],
+    again: ["Thump, thump! You are a color mixer, Milo!", "Do you want to mix my colors again?"],
+  },
+  gigi: {
+    invite: [
+      "Hum, hum! Hello, Milo! Look up here!",
+      "My giraffe friends each want a tree to nibble, just as tall as they are.",
+      "Can you put each giraffe by the tree that is just as tall?",
+    ],
+    again: ["Hum, hum! You are a height hero, Milo!", "Do you want to match my giraffes again?"],
+  },
+  hugo: {
+    invite: [
+      "Splish, splosh! Hello, Milo!",
+      "I put melons on trays for my friends. A full tray holds five.",
+      "Can you count the empty holes and find the plate that fills them?",
+    ],
+    again: ["Splish, splosh! You are a five finder, Milo!", "Do you want to fill my melon trays again?"],
+  },
+  zara: {
+    invite: [
+      "Clip, clop! Hello, Milo!",
+      "My friends walked through the mud and left their footprints.",
+      "Can you look at the tracks and find the animal that made them?",
+    ],
+    again: ["Clip, clop! You are a track detective, Milo!", "Do you want to match the tracks again?"],
+  },
+  mika: {
+    invite: [
+      "Peep, peep! Hello, Milo!",
+      "I love shapes! A ball is a sphere, and a present is a cube.",
+      "Can you put each block by the thing that has the same shape?",
+    ],
+    again: ["Peep, peep! You are a shape hunter, Milo!", "Do you want to hunt for shapes again?"],
+  },
+  cleo: {
+    invite: [
+      "Blink, blink! Hello, Milo!",
+      "I can turn light or dark. Light and dark are opposites!",
+      "Can you put each picture on the card that shows its opposite?",
+    ],
+    again: ["Blink, blink! You are an opposite ace, Milo!", "Do you want to pair my opposites again?"],
+  },
+  toby: {
+    invite: [
+      "Squawk! Hello, Milo! I fly all over the island.",
+      "Some days are sunny, some are rainy, some are snowy or windy.",
+      "Can you put each thing by the weather it is for?",
+    ],
+    again: ["Squawk! You are a weather watcher, Milo!", "Do you want to get ready for the weather again?"],
+  },
+  fern: {
+    invite: [
+      "Ribbit! Hello, Milo!",
+      "Things grow and change. I was a tiny tadpole once, and now I am a frog!",
+      "Can you add the picture that is missing from each row?",
+    ],
+    again: ["Ribbit! You are a growing guide, Milo!", "Do you want to finish my rows again?"],
+  },
+  sasha: {
+    invite: [
+      "Yaaawn! Hello, Milo!",
+      "I nap so much that I never know what time it is.",
+      "Can you put each number by the clock whose short hand points to it?",
+    ],
+    again: ["Yaaawn! You are a time teller, Milo!", "Do you want to read my clocks again?"],
+  },
+  luna: {
+    invite: [
+      "Purr, purr! Hello, Milo!",
+      "From your island, the moon looks different each night. It grows, then it shrinks!",
+      "Can you add the moon that is missing from each row?",
+    ],
+    again: ["Purr, purr! You are a moon watcher, Milo!", "Do you want to finish my rows of moons again?"],
+  },
+  cosmo: {
+    invite: [
+      "Woof, woof! Hello, Milo!",
+      "Left, right, up or down? My moon buggies do not know which way to drive!",
+      "Can you give each buggy the arrow that points to its flag?",
+    ],
+    again: ["Woof, woof! You are a way finder, Milo!", "Do you want to point the way for my buggies again?"],
+  },
+  nova: {
+    invite: [
+      "Moo, moo! Hello, Milo!",
+      "I jump so high that I can count the stars! First ten, and then some more.",
+      "Can you count on from ten and put each card of stars on its number?",
+    ],
+    again: ["Moo, moo! You are a twenty counter, Milo!", "Do you want to count my stars again?"],
+  },
+  dusty: {
+    invite: [
+      "Baa, baa! Hello, Milo!",
+      "Every big letter has a small letter that goes with it. Big A and small a!",
+      "Can you put each small letter on its big letter?",
+    ],
+    again: ["Baa, baa! You are a letter matcher, Milo!", "Do you want to match my letters again?"],
+  },
+  otis: {
+    invite: [
+      "Chirp, chirp! Hello, Milo!",
+      "I float on my back all day! Some things float like me, and some things sink.",
+      "Can you put each thing where it ends up: up on the water, or down on the sand?",
+    ],
+    again: ["Chirp, chirp! You are a float finder, Milo!", "Do you want to try my float test again?"],
+  },
+  opal: {
+    invite: [
+      "Bloop, bloop! Hello, Milo!",
+      "I have eight arms, so I count in twos: two, four, six, eight!",
+      "Can you count the pearls two by two and put each tray on its number?",
+    ],
+    again: ["Bloop, bloop! You are a pair counter, Milo!", "Do you want to count my pearls again?"],
+  },
+  della: {
+    invite: [
+      "Wheee! Hello, Milo!",
+      "My fish friends love to race! Who is first? Who is second? Who is third?",
+      "Count from the flag, and give the orange fish the rosette for its place!",
+    ],
+    again: ["Wheee! You are a race judge, Milo!", "Do you want to judge my fish races again?"],
+  },
+  polly: {
+    invite: [
+      "Puff, puff! Hello, Milo!",
+      "Which has more, the starfish or the shells? Two little lines mean just as many!",
+      "Can you count both heaps and put each tray by its sign?",
+    ],
+    again: ["Puff, puff! You are a more spotter, Milo!", "Do you want to compare my trays again?"],
+  },
+  yuki: {
+    invite: [
+      "Chuff, chuff! Hello, Milo! Let's race the marmots down the mountain on our sleds!",
+      "The run splits in two, here and there. Before each split I will call left or right.",
+      "Steer the way I call, and your sled will get a big whoosh!",
+    ],
+    again: ["Chuff, chuff! You are a super sledder, Milo!", "Do you want to race down the mountain again?"],
+  },
+  skye: {
+    invite: [
+      "Kree, kree! Hello, Milo! Hop on my back, and we will fly round the mountain!",
+      "I will tell you where to go: the high hoop or the low one, over the cloud or under it.",
+      "Steer me up or down, and I will fly that way. I will wait for you!",
+    ],
+    again: ["Kree, kree! You are a sky flyer, Milo!", "Do you want to fly round the mountain again?"],
+  },
+  gus: {
+    invite: [
+      "Maa, maa! Hello, Milo! Let's climb my big rock together!",
+      "Every hold on the rock has a letter on it.",
+      "Climb from letter to letter in ABC order: A, B, C, all the way to the top!",
+    ],
+    again: ["Maa, maa! You are an ABC climber, Milo!", "Do you want to climb my rock again?"],
+  },
+  lola: {
+    invite: [
+      "Hmm, hmm! Hello, Milo! My lambs are out on the meadow, and it is bedtime.",
+      "Lambs walk away from you. Walk behind a lamb, and it will walk ahead, into its pen.",
+      "Can you help them all in? We will count them as they go!",
+    ],
+    again: ["Hmm, hmm! You are a lamb helper, Milo!", "Do you want to help my lambs in again?"],
+  },
+  // The canyon's games are driven, and the pedals are new: each friend says
+  // what to drive to, and Zola, whom a child meets first, names the pedals.
+  zola: {
+    invite: [
+      "Vroom, vroom! Hello, Milo! Your friends from every world are racing in the Canyon Cup!",
+      "Press GO to drive, and BRAKE to slow down for the bends. Steer left and right!",
+      "Drive over every stripe on the road and count your laps. Come in the first three!",
+    ],
+    again: ["Vroom, vroom! You are a cup racer, Milo!", "Do you want to race the Canyon Cup again?"],
+  },
+  ozzie: {
+    invite: [
+      "Boom, boom! Hello, Milo! I love sums, and I love to run!",
+      "I will show you a sum. Three gates stand across the road, each with a number.",
+      "Work out the answer, and drive your kart through the gate that has it!",
+    ],
+    again: ["Boom, boom! You are a sum driver, Milo!", "Do you want to drive my sum gates again?"],
+  },
+  roxy: {
+    invite: [
+      "Boing, boing! Hello, Milo! Come and jump your kart off my ramp!",
+      "The start lines have numbers. From a line further back, your kart flies further!",
+      "I will call a landing pad. Pick your line, press GO, and land right on it!",
+    ],
+    again: ["Boing, boing! You are a long jumper, Milo!", "Do you want to jump off my ramp again?"],
+  },
+  humphrey: {
+    invite: [
+      "Harrumph! Hello, Milo! I am the postman, and I have parcels to send.",
+      "Eight houses stand round my post office: north, east, south, west and in between.",
+      "I will say which house. Look at the compass, and drive the parcel to its mailbox!",
+    ],
+    again: ["Harrumph! That was a special delivery, Milo!", "Do you want to post my parcels again?"],
+  },
+  daisy: {
+    invite: [
+      "Hee-haw! Hello, Milo! Welcome to my car park!",
+      "Every bay has a number on its sign. I will ask you a number puzzle.",
+      "Find the bay with the answer. Drive in slowly, and stop inside the lines!",
+    ],
+    again: ["Hee-haw! You are a neat parker, Milo!", "Do you want to park in my bays again?"],
+  },
+  arlo: {
+    invite: [
+      "Roly-poly! Hello, Milo! Do you want to play skittles with your kart?",
+      "Drive down the lane and bump the skittles over. You get two goes!",
+      "Then tell me: how many fell, and how many are left? Tap the number!",
+    ],
+    again: ["Roly-poly! You are a skittle striker, Milo!", "Do you want to bowl at my skittles again?"],
+  },
+  digby: {
+    invite: [
+      "Dig, dig! Hello, Milo! Hop in my digger, and help me fill the trucks with sand!",
+      "Press GO to drive to the sand pile, and SCOOP to fill the bucket.",
+      "Then drive to the truck and SCOOP again to tip it in. Count every scoop!",
+    ],
+    again: ["Dig, dig! You are a digger driver, Milo!", "Do you want to fill my trucks again?"],
+  },
+  nell: {
+    invite: [
+      "Gulp, gulp! Hello, Milo! I work the big crane. Will you build with me?",
+      "SWING the hook along, and LOWER it to pick up a block or put it down.",
+      "Look at the picture, and build it block by block, from the bottom up!",
+    ],
+    again: ["Gulp, gulp! You are a crane captain, Milo!", "Do you want to build with my crane again?"],
+  },
+  hazel: {
+    invite: [
+      "Rat-a-tat! Hello, Milo! I am building a new road, but three ditches cross it.",
+      "Drive the digger up the road. At each ditch, I will measure how wide it is.",
+      "Then tap the plank that fits right across, and drive over your bridge!",
+    ],
+    again: ["Rat-a-tat! You are a bridge builder, Milo!", "Do you want to bridge my ditches again?"],
+  },
+  mabel: {
+    invite: [
+      "Oink, oink! Hello, Milo! Come and help me with my big balance scale!",
+      "My load goes on one side, and the truck on the other. The heavier side goes down.",
+      "ADD A BRICK or TAKE ONE OFF until the scale is level, just the same!",
+    ],
+    again: ["Oink, oink! Just the same, every load! Well done, Milo!", "Do you want to balance my scale again?"],
+  },
+  sprout: {
+    invite: [
+      "Whirr, whirr! Hello, Milo! Let's roll barrels down my ramp into the cart!",
+      "Press HIGHER or LOWER to set the ramp. The higher it is, the further it rolls!",
+      "When you think it is just right, press LET GO and watch it roll!",
+    ],
+    again: ["Whirr, whirr! You are a barrel roller, Milo!", "Do you want to roll my barrels again?"],
+  },
+  wilf: {
+    invite: [
+      "Sniff, sniff! Hello, Milo! The fountain needs water from my tap.",
+      "Tap a pipe to turn it. The water runs as far as the pipes join up.",
+      "Can you join the tap to the fountain, all the way across?",
+    ],
+    again: ["Sniff, sniff! You are a pipe fitter, Milo!", "Do you want to join my pipes again?"],
+  },
+};
+
+function missionDialog(speaker: NpcId, lines: MissionLines, world: WorldId, progress: Progress): DialogScript {
+  const page = progress[world];
+  if (page.mission === "complete") return { speaker, lines: lines.thanks };
+  if (allFound(progress, world)) {
+    return { speaker, lines: lines.reunion, action: { type: "complete-rescue" }, actionLabel: "Hooray!" };
+  }
+  if (page.mission === "active") {
+    const littleOnes = getWorld(world).mission.littleOnes;
+    const found = page.found.length;
+    const stillOut = littleOnes.find((little) => !page.found.includes(little.id));
+    const count =
+      found === 0
+        ? lines.stillOut
+        : `You found ${NUMBER_WORDS[found]}! Only ${NUMBER_WORDS[littleOnes.length - found]} more to find.`;
+    return { speaker, lines: [count, stillOut ? HIDING_HINTS[stillOut.id] : "Keep looking, Milo!"] };
+  }
+  return { speaker, lines: lines.ask, action: { type: "start-rescue" }, actionLabel: lines.askLabel };
+}
+
+/** What a friend says right now, given how far the player has come. */
+export function npcDialog(npc: NpcId, progress: Progress): DialogScript {
+  const mission = MISSIONS[npc];
+  if (mission) return missionDialog(npc, mission, worldOfNpc(npc).id, progress);
+
+  const puzzle = minigameOfHost(npc)!;
+  const lines = PUZZLES[npc]!;
+  const done = isPuzzleComplete(progress, puzzle);
+  return {
+    speaker: npc,
+    lines: done ? lines.again : lines.invite,
+    action: { type: "start-puzzle", puzzle },
+    actionLabel: done ? "Play again!" : "Let's play!",
+  };
+}
+
+/**
+ * How a friend feels right now, shown as a little sign above their head:
+ * "asking" when they have something new for Milo, "waiting" while he is busy
+ * helping them, and "happy" once their task is done.
+ */
+export type NpcMood = "asking" | "waiting" | "happy";
+
+export function npcMood(npc: NpcId, progress: Progress): NpcMood {
+  const puzzle = minigameOfHost(npc);
+  if (puzzle) return isPuzzleComplete(progress, puzzle) ? "happy" : "asking";
+
+  const world = worldOfNpc(npc).id;
+  const { mission } = progress[world];
+  if (mission === "complete") return "happy";
+  if (mission === "active" && !allFound(progress, world)) return "waiting";
+  return "asking";
+}
