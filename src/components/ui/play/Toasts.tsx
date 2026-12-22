@@ -24,8 +24,17 @@ const JOB_COUNTS: Record<JobKind, string> = {
   wake: "Clams woken up: ",
   fly: "Kites flown: ",
   raise: "Flags raised: ",
+  paint: "Doors painted: ",
   prop: "Seedlings propped up: ",
 };
+
+/** What a screen reader says before a note, so that its count means something: nothing before the name of a little one. */
+export function noteLead(icon: ToastIcon): string {
+  if (icon === "star") return "Stars: ";
+  if (icon === "gem") return "Hidden gems: ";
+  if (icon === "music") return "Music box tunes: ";
+  return isJob(icon) ? JOB_COUNTS[icon] : "";
+}
 
 /** How long a note stays, and how long it takes to slip away again. */
 const NOTE_MS = 2800;
@@ -46,18 +55,7 @@ function Note({ toast, slot }: { toast: Toast; slot: number }) {
     } catch {
       // Shown already, or popovers are unavailable: the note is visible either way.
     }
-    const icon = toast.icon;
-    const what =
-      icon === "star"
-        ? "Stars: "
-        : icon === "gem"
-          ? "Hidden gems: "
-          : icon === "music"
-            ? "Music box tunes: "
-            : isJob(icon)
-              ? JOB_COUNTS[icon]
-              : "";
-    announce(what + speakableText(toast.text));
+    announce(noteLead(toast.icon) + speakableText(toast.text));
 
     const leave = window.setTimeout(() => {
       try {

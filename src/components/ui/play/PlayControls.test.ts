@@ -1,0 +1,99 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { hopIn, waitingKart } from "@/game/logic/freeDrive";
+import { vehicleIn } from "@/game/logic/vehicles";
+import type { WorldId } from "@/game/world/types";
+import { getWorld } from "@/game/world/worlds";
+import { PlayControls } from "./PlayControls";
+
+/**
+ * Rendered to text, the stores answer with the state they started with, so
+ * what the game holds, the world Milo is in and the kind of screen are handed
+ * to the controls here instead.
+ */
+const shown = vi.hoisted(() => ({ world: "forest", touch: false, game: {} as Record<string, unknown> }));
+
+vi.mock("@/game/state/progressStore", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/game/state/progressStore")>();
+  const { getWorld: worldOf } = await import("@/game/world/worlds");
+  return { ...real, useWorld: () => worldOf(shown.world as WorldId) };
+});
+
+vi.mock("@/game/state/gameStore", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/game/state/gameStore")>();
+  type State = ReturnType<typeof real.useGameStore.getInitialState>;
+  const held = (): State => ({ ...real.useGameStore.getInitialState(), phase: "playing", ...shown.game }) as State;
+  const useGameStore = Object.assign(<T>(pick: (state: State) => T): T => pick(held()), real.useGameStore);
+  return { ...real, useGameStore };
+});
+
+vi.mock("../hooks/useTouchMode", () => ({ useTouchMode: () => shown.touch }));
+
+/** The controls as text: in a world, on a touch screen or with a keyboard, with the game holding what is given. */
+function controls(world: WorldId, touch: boolean, game: Record<string, unknown>): string {
+  shown.world = world;
+  shown.touch = touch;
+  shown.game = game;
+  return renderToStaticMarkup(createElement(PlayControls));
+}
+
+/** The world's vehicle standing in its bay, with Milo on his feet beside it. */
+function beside(world: WorldId): Record<string, unknown> {
+  const vehicle = vehicleIn(world);
+  if (!vehicle) throw new Error(`nothing to drive in ${world}`);
+  return { drive: waitingKart(vehicle.home, vehicle.roads, 0), nearKart: true };
+}
+
+/** The world's vehicle with Milo in its seat. */
+function seated(world: WorldId): Record<string, unknown> {
+  const parked = beside(world).drive as ReturnType<typeof waitingKart>;
+  return { drive: hopIn(parked, 0).state, nearKart: false };
+}
+
+/** What a round button with these words holds, or null when no such button is on the screen. */
+function inside(html: string, label: string): string | null {
+  const found = new RegExp(`<button[^>]*aria-label="${label}"[^>]*>(.*?)</button>`).exec(html);
+  return found ? found[1] : null;
+}
+
+describe("the play controls", () => {
+  it("offers the digger beside the digger in Builder's Town, and the kart beside the kart in Turbo Canyon", () => {
+    const town = controls("town", false, beside("town"));
+    expect(town).toContain("Hop in the digger");
+    expect(town).not.toContain("kart");
+    const canyon = controls("canyon", false, beside("canyon"));
+    expect(canyon).toContain("Hop in the kart");
+    expect(canyon).not.toContain("digger");
+  });
+
+  it("says the same on a touch screen, where the round button carries a picture of the machine", () => {
+    const town = controls("town", true, beside("town"));
+    expect(inside(town, "Hop in the digger")).toContain("<path");
+    expect(inside(town, "Hop in the kart")).toBeNull();
+    const canyon = controls("canyon", true, beside("canyon"));
+    expect(inside(canyon, "Hop in the kart")).toContain("<path");
+    expect(inside(canyon, "Hop in the digger")).toBeNull();
+    // Each machine has its own picture.
+    expect(inside(town, "Hop in the digger")).not.toBe(inside(canyon, "Hop in the kart"));
+  });
+
+  it("lets Milo out of the machine he is in, by its name", () => {
+    const town = controls("town", true, seated("town"));
+    expect(inside(town, "Hop out of the digger")).toContain("<path");
+    expect(inside(town, "Hop out of the kart")).toBeNull();
+    const canyon = controls("canyon", true, seated("canyon"));
+    expect(inside(canyon, "Hop out of the kart")).toContain("<path");
+    expect(inside(canyon, "Hop out of the digger")).toBeNull();
+  });
+
+  it("gives every world's helping job a round button with a picture on it", () => {
+    for (const world of ["forest", "canyon", "town"] as const) {
+      const html = controls(world, true, { nearbyJob: getWorld(world).job.spots[0].id });
+      const buttons = [...html.matchAll(/<button[^>]*class="[^"]*pad__talk[^"]*"[^>]*>(.*?)<\/button>/g)];
+      expect(buttons, world).toHaveLength(1);
+      expect(buttons[0][1], world).toContain("<path");
+    }
+    expect(inside(controls("town", true, { nearbyJob: getWorld("town").job.spots[0].id }), "Paint the door")).toContain("<path");
+  });
+});

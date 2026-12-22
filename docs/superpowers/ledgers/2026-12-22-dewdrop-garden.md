@@ -37,3 +37,4 @@ fresh checkout needs: without it there is one more, for `LayoutProps`).
 - Task 24: Ruling: the picture stand-ins used to look at the balloon's list and the sticker book are not committed — the town's pictures are the town's — if wrong, two lines in `Stickers.tsx`.
 - Trial, not committed: the garden added to `CUP_WORLD_IDS` with a plum kart. All seven friends and Lacey's family pass every kart test; five other tests fail, listed in the handover.
 - Finished: `origin/main` merged. `npx vitest run --maxWorkers=3` 7588 passed in 216 files, 0 failed; `npx eslint .` clean; 17 type errors, all the base's town ones.
+- After the handover: `origin/main` (7cea8d4, the town's pictures) merged; eight files clashed, all lists with an entry from each side, both kept. The garden's ticket is now a fresh leaf green, `#c4e38f`, as the old gold was too near the town's yellow and the beach's sand; a test holds it more than 0.05 from every other world's.

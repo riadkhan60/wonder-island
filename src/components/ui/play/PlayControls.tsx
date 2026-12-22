@@ -3,6 +3,7 @@
 import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { holdJump, queueJump } from "@/game/input/input";
 import { jumpAction } from "@/game/logic/narration";
+import { vehicleIn } from "@/game/logic/vehicles";
 import { actionNow, atTheWheel, isInputBlocked, onWings, useGameStore } from "@/game/state/gameStore";
 import { useWorld } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
@@ -106,7 +107,7 @@ export function PlayControls() {
 
   const friend = world.npcs.find((npc) => npc.id === nearby)?.name.split(" ")[0];
   const job = world.job.spots.some((spot) => spot.id === nearbyJob) ? world.job.kind : null;
-  const button = playButton(action, { friend, job, tune, cable: nearCable });
+  const button = playButton(action, { friend, job, tune, cable: nearCable, vehicle: vehicleIn(world.id)?.kind });
   // Pressed to get out of a moving kart, the button stays down while the kart pulls up to set him down.
   const pressed = leaving && action === "kart-out" ? "" : undefined;
 

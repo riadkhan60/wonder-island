@@ -41,6 +41,8 @@ Entries for the garden, added after the others:
 - `src/components/ui/`: `art/Faces.tsx`, `art/Stickers.tsx`, `kit/Icon.tsx`, `play/Toasts.tsx`,
   `play/MinigameOverlay.tsx`, `screens/StickerBook.tsx`; `src/app/globals.css` (one import)
 - `src/game/audio/audio.ts`, `scripts/generate-sounds.mjs` and sixteen new files in `public/audio`
+- `Stickers.test.ts` and `playButton.test.ts`: the town's stickers end where the garden's begin, and
+  there are thirteen kinds of job; the garden's stickers and ticket are held to the same rules
 - the counts in tests of the whole island: 13 worlds, 63 friends, 50 games, 130 badges, 68 levels
 
 More than entries:
@@ -72,8 +74,8 @@ browser made that size with touch; **no real phone or tablet has been tried**.
   Wings and Beat and Rest at 844×390.
 - Pond Laps with touch: all three rounds at 360×640, the first round at 844×390 and 640×360.
 - At all four sizes: the balloon's list with the garden's ticket, flying there by its button, and
-  arriving. The sticker book at 1280×720, 844×390 and 360×640. Both needed stand-ins for the town's
-  missing pictures (see below), which are not committed.
+  arriving. The sticker book at 1280×720, 844×390 and 360×640. The list and the book were looked at
+  again at 1280×720 and 360×640 once the town's own pictures were in, with the ticket's new colour.
 - The answer to a first try that is not it: Seed Rows, Double Dew, Matching Wings and Petal Cake.
   Beat and Rest's was not looked at in a picture; its rules and words have tests.
 
@@ -156,12 +158,9 @@ Any other world that joins at the same time adds to the first four.
 
 ## Unfinished or doubtful
 
-- **The balloon's list and the sticker book stop the page** until Builder's Town has its picture and
-  its badges in `Stickers.tsx`. It is the same on `main`, and it is not the garden's, but until then
-  a child cannot fly to the garden by the balloon.
 - A rule for `.hints` in `src/styles/sheets.css` lays out the key cards of the action games as well
   as the help sheet's. The garden has its own class to stay clear of it; other worlds' key cards are
   still affected.
-- Seventeen type errors are left, all the town's, as on `main`.
+- Seven type errors are left, all the town's, as on `main` (`actionPad.ts` 2, `director.ts` 5).
 - On a narrow ticket at 1280×720 with thirteen worlds, the names in the balloon's list are small.
   The layout is the coordinator's.
