@@ -416,7 +416,6 @@ function RoutePieces() {
       <Moving
         geometry={kit.truck}
         most={1}
-        castShadow
         fill={(put) => {
           const at = behind();
           if (at) put(at.x, RAIL_TOP, at.z, at.yaw);
@@ -425,7 +424,6 @@ function RoutePieces() {
       <Moving
         geometry={kit.parcel}
         most={1}
-        castShadow
         fill={(put) => {
           const at = behind();
           if (at) put(at.x, RAIL_TOP + GOODS.floor, at.z, at.yaw, 1.4);

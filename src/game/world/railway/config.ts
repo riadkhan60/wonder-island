@@ -8,7 +8,7 @@ import type { WorldConfig } from "../types";
  */
 export const WORLD = {
   size: 224,
-  segments: 192,
+  segments: 160,
   seaLevel: 0,
   islandRadius: 88,
   deepWaterLimit: -0.75,

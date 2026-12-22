@@ -147,7 +147,7 @@ export function Engines() {
       {IDS.map((id) => (
         <OneEngine key={id} id={id} />
       ))}
-      <Moving geometry={kit.axle} most={IDS.length * 2} fill={axles} castShadow />
+      <Moving geometry={kit.axle} most={IDS.length * 2} fill={axles} />
       <Moving geometry={kit.rods} most={IDS.length} fill={pins} />
       <Steam />
       <Table />
