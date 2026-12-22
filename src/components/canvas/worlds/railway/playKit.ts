@@ -251,7 +251,9 @@ export function standingShot(game: ActivityGame, trains: TrainsMemory, aspect: n
     }
     default: {
       const halts = HALT_BOARDS.flatMap((halt) => [at(halt.x - 2, 0, halt.z), at(halt.x + 2, 5, halt.z)]);
-      return fitShot([...halts, at(10, 0, 31), at(24, 0, 31)], [], aspect, { yaw: NORTH, pitch: wide ? 0.62 : 0.95, across: 0.97, top: band.top - 0.14, bottom: Math.max(band.bottom - 0.12, -0.55) }, out);
+      // On a wide screen the parcel's card is at the side, and the halts may come up to the plate; the train waits clear of the buttons.
+      const top = wide ? 0.5 : band.top - 0.14;
+      return fitShot([...halts, at(10, 0, wide ? 38 : 31), at(24, 0, wide ? 38 : 31)], [], aspect, { yaw: NORTH, pitch: wide ? 0.62 : 0.95, across: 0.97, top, bottom: wide ? -0.38 : band.bottom - 0.12 }, out);
     }
   }
 }

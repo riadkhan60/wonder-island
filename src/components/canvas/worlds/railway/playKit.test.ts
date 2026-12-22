@@ -182,6 +182,8 @@ describe("the cameras", () => {
       expect(Math.abs(p.x)).toBeLessThan(0.98);
       expect(Math.abs(p.y)).toBeLessThan(0.74);
     }
+    // The sum hangs at the top right of a wide screen, clear of the last truck.
+    if (aspect > 1) expect(onScreen(shot, aspect, YARD_LINES.sidings[YARD_LINES.sidings.length - 1] + 0.9, 1.4, YARD_LINES.standZ).x).toBeLessThan(0.4);
   });
 
   it.each(SCREENS)("keep every halt and the train in view, on a screen %f as wide as it is high", (aspect) => {
@@ -192,6 +194,14 @@ describe("the cameras", () => {
       expect(Math.abs(p.x)).toBeLessThan(1);
       expect(Math.abs(p.y)).toBeLessThan(0.74);
     }
+    // No halt's number is behind the plate at the top or, on a wide screen, the parcel's card in the left quarter.
+    for (const board of HALT_BOARDS) {
+      const p = onScreen(shot, aspect, board.x, 5.3, board.z);
+      expect(p.y).toBeLessThan(aspect > 1 ? 0.54 : 0.34);
+      if (aspect > 1) expect(p.x).toBeGreaterThan(-0.48);
+    }
+    // And the train is seen as it waits, over the buttons.
+    if (aspect > 1) expect(onScreen(shot, aspect, train.x, 0, train.z).y).toBeGreaterThan(-0.4);
   });
 
   it.each(SCREENS)("reads the numbers from left to right as the engine goes up them, on a screen %f as wide as it is high", (aspect) => {

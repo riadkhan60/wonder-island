@@ -164,13 +164,35 @@
     }
   }
 
-  /* A phone held sideways: the station clock fills the middle of the screen, so what was asked goes beside it. */
-  @media (min-aspect-ratio: 1/1) and (max-height: 32rem) {
-    .activity[data-game="chiming"] .activity__talk {
-      flex-direction: column;
+  /* On a screen wider than it is high, the clock, the halts' numbers and the trucks to pick from are all in the middle, just under the plate, so what was asked goes beside them. */
+  @media (min-aspect-ratio: 1/1) {
+    .activity:is([data-game="chiming"], [data-game="routing"], [data-game="shunting"]) .activity__talk {
+      flex-flow: column nowrap;
       align-items: flex-start;
+      justify-content: flex-start;
+      align-self: flex-start;
       justify-self: start;
-      max-inline-size: 33%;
+      max-inline-size: 30%;
+      /* However many lines it runs to, it never pushes the buttons down. */
+      block-size: 0;
+    }
+  }
+
+  /* In the yard the empty side is the right, over Pippa's own truck. */
+  @media (min-aspect-ratio: 1/1) {
+    .activity[data-game="shunting"] .activity__talk {
+      align-items: flex-end;
+      justify-self: end;
+    }
+  }
+
+  /* On a phone held sideways the words are a little smaller, so that the longest still end above the buttons. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 32rem) {
+    .activity:is([data-game="chiming"], [data-game="routing"], [data-game="shunting"]) :is(.said span, .call) {
+      padding: 0.3rem 0.7rem;
+      font-size: 0.9rem;
+      line-height: 1.15;
+      border-radius: 1rem;
     }
   }
 

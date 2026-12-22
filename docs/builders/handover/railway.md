@@ -59,18 +59,20 @@ chip: no real phone or tablet has been used.
 - **The whole world**, 1280x720, on foot: every star, gem, fawn and bell reached, three tunes copied, every
   friend spoken to, the last sticker, a flight away and back, and a reload, with everything kept.
 - **Games through all three rounds.** Keys at 1280x720: the race, Stop at the Number, the clock, the route.
-  Touch at 360x640: Tens and Ones, the yard, the race. Touch at 768x1024: the clock and the route. Touch at
-  800x360: the clock and Tens and Ones.
-- After the review's changes these were played again: the race, Stop at the Number, the clock, the route and
-  Tens and Ones. The yard, where only words changed, was not.
-- The route was played with its help lit from the start; a plan going astray is covered by tests only.
+  Touch at 360x640: Tens and Ones, the yard, the race, Stop at the Number. Touch at 768x1024: the clock and
+  the route. Touch at 800x360: the clock, Tens and Ones, the yard and the route.
+- Late on, the cards of the clock, the yard and the route moved to the side of wide screens, because they
+  covered halts, trucks and the 12. The yard and the route were played again after that, by touch at 800x360.
+  The clock was only looked at.
+- A route plan going astray, and a truck that does not fit, with what the friend says, at 800x360, 667x375
+  and 1280x720; the route also at 1024x768. The engine turning itself round as Milo climbs in, at 1280x720.
 - Free driving, the points and hopping in and out, by keys at 1280x720 and with the touch buttons at 800x360;
   the sticker book, travel ticket and pause menu.
 
 ## Measurements
 
 High graphics, 1280x720, `tools/play/scenarios/railway-cost.js`: at most 372,284 triangles. Plan the Route
-takes 153 draw calls, a little over the brief's "about 150"; everywhere else measured took 138 or fewer.
+takes 159 draw calls, over the brief's "about 150"; everywhere else measured took 138 or fewer.
 
 Tests: 7712 pass, none fail. Lint is clean. Five type errors, all in `director.ts`, for the town's sounds.
 
@@ -78,9 +80,8 @@ Tests: 7712 pass, none fail. Lint is clean. Five type errors, all in `director.t
 
 - **Nobody has listened to the sounds.** They were measured against the others for loudness, brightness and
   sudden starts. Someone should hear them, the steam and the whistle first.
-- Stop at the Number has not been played through all three rounds by touch: only round 1, at 800x360.
-- The engine turning itself round as Milo climbs in, and the whistle's steam inside the two driven games, were
-  not looked at. The first has tests; the second has none.
+- Plan the Route is over the draw call budget, as above. Its view from high up has the whole island in it.
+- `stepTrains` and `arrowPlaces` still make a few small arrays each frame.
 - Speed on a real mid-range phone is not known.
 - `README.md` does not mention this world yet; it was not mine to change.
 
@@ -186,6 +187,8 @@ The full list:
 - Task 31: the ground is a grid of 160, not 192; small things beside the line cast no shadow; pebbles
   and grass are not drawn during Plan the Route — it cost up to 431,000 triangles and 162 draw calls on
   the high setting — if wrong, config.ts and Decor.tsx.
+- Task 31: on a screen wider than it is high, what was asked stands at the left for the clock and the route,
+  and at the right for the yard, not under the plate, where it covered halts, trucks and the 12.
 
 ## For the coordinator: the Canyon Cup
 
