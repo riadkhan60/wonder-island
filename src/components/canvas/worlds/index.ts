@@ -7,6 +7,7 @@ import { JUNGLE_VIEW } from "./jungle";
 import { MEADOW_VIEW } from "./meadow";
 import { MOON_VIEW } from "./moon";
 import { PEAKS_VIEW } from "./peaks";
+import { RAILWAY_VIEW } from "./railway";
 import { REEF_VIEW } from "./reef";
 import { SAVANNA_VIEW } from "./savanna";
 import { SNOW_VIEW } from "./snow";
@@ -27,4 +28,5 @@ export const WORLD_VIEWS: Record<WorldId, WorldView> = {
   peaks: PEAKS_VIEW,
   canyon: CANYON_VIEW,
   town: TOWN_VIEW,
+  railway: RAILWAY_VIEW,
 };

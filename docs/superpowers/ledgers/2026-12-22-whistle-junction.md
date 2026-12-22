@@ -25,3 +25,11 @@ Task 12: Ruling: the railway's words are in `railwayWords.ts`, not in `actionWor
 Task 12: Ruling: numbers in the railway's words are figures — a child of six is matching them to the figures on the coaches, the line and the trucks — if wrong, `numberWord` spells up to twenty.
 Task 13: Ruling: `cupField.joining.test.ts` now expects the newcomer and Whistle Junction to be the two worlds outside the cup — the race itself is untouched — if wrong, put the 1 back when the railway joins.
 Task 13: done — 130 stickers, 68 levels, 6005 XP, 63 friends, 50 games; breaks caught.
+Task 14: Ruling: the tracks, sidings, crossing boards, pit and buffers are one mesh made by a small flat-face builder (`mason.ts`) — thousands of faces in one draw call — if wrong, only the drawing changes
+Task 14: done — palette, look, rails, world view registered
+Task 15: done — oaks, poplars, bushes, churns, crates, stacks of sleepers; under 110,000 triangles in all
+Task 16: Ruling: the hill beside the tunnel cannot be climbed (rounds as high as the hill) — a child can never be stuck on top of it — if wrong, solids.ts alone changes
+Task 16: Ruling: the platform lies level with the ground, no step — trains, prams and small bunnies alike walk on; Milo can never be trapped below it — if wrong, a taller platform needs its own solid
+Task 16: done — landmarks and what stops Milo; looked at from fourteen places at 1280x720, 40 to 88 draw calls, about 250,000 triangles with shadows, before the engine and the games
+Task 17: done — seven friends and the fawn, looked at in the model viewer and in the running game
+Task 18: done — singing sleepers and brass bells
