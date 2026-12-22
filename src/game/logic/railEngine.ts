@@ -191,9 +191,13 @@ export function onTurntable(engine: Engine, rails: Rails): boolean {
 /** Whether an engine has come to rest. */
 export const engineAtRest = (engine: Engine): boolean => engine.speed === 0 && engine.turn === 0;
 
-/** The levers of an engine being pulled up by itself: on the brake, and off it before it would back up. */
-export function haltingEngine(engine: Engine): EngineInput {
-  return { steer: 0, throttle: 0, brake: engine.speed === 0 ? 0 : 1 };
+/**
+ * The levers that pull an engine up by itself, whichever way it is rolling:
+ * the brake while it goes forwards and the go lever while it backs, since an
+ * engine that backs with its brake held only backs on.
+ */
+export function haltingEngine(engine: Pick<Engine, "speed">): EngineInput {
+  return { steer: 0, throttle: engine.speed < 0 ? 1 : 0, brake: engine.speed > 0 ? 1 : 0 };
 }
 
 const toward = (value: number, target: number, by: number) => (value < target ? Math.min(target, value + by) : Math.max(target, value - by));

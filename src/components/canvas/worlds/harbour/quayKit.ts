@@ -171,9 +171,16 @@ function shareThings(state: ShareState): Thing[] {
 // Measure the berth
 // ---------------------------------------------------------------------------
 
-/** One crate's length, and where the boats and the rows beside them lie: the nearest to the wharf first. */
-const BERTH = { x: WHARF_EAST.x, unit: 1.15, boats: [19.6, 17.5], rows: [22.85, 23.75] } as const;
-const berthTop = WHARF_EAST.startHeight;
+/**
+ * One crate's length; where the boats lie, the nearest to the wharf first;
+ * and how far on the near side of a boat's middle the rows float: crates
+ * right beside it, and the boxes of the last round beside the crates. They
+ * lie low in the water, as the boat does: laid on the wharf they would be so
+ * much nearer to the child's eye that a row as long as the boat looked longer.
+ */
+const BERTH = { x: WHARF_EAST.x, unit: 1.15, boats: [18.6, 15.45], rows: [1.45, 2.31], afloat: -0.25 } as const;
+/** The poles stand in the water at the front of the rows, each with a rope to its end of the boat: how far in front, how far down, and how high the rope is tied. */
+const POLE = { front: 0.52, foot: -0.4, tie: 0.72 } as const;
 
 /** Where every boat's stern and every row begin: so that the longest lies in the middle of the wharf's edge. */
 export const berthStart = (boats: readonly number[]) => BERTH.x - (Math.max(...boats) * BERTH.unit) / 2;
@@ -186,36 +193,38 @@ function berthThings(state: BerthState): Thing[] {
     things.push(...boatThings(`boat-${turn}-${b}`, lengths, { x: start, y: 0, z: BERTH.boats[b] }, Math.PI / 2, BERTH.unit, [BOAT_COLOURS.teacup, "#ef7f6c"][b]));
   });
   const now = state.boats[state.boat];
+  // The row being laid: its middle, so far on the near side of the boat.
+  const laying = BERTH.boats[state.boat] + BERTH.rows[state.round === 3 ? 1 : 0];
   for (const [i, x] of [start, start + now * BERTH.unit].entries()) {
-    const z = WHARF_EAST.z - 2.28;
-    things.push({ key: `pole-${i}`, kind: "pole", x, y: berthTop, z });
+    const z = laying + POLE.front;
+    things.push({ key: `pole-${i}`, kind: "pole", x, y: POLE.foot, z });
     // A rope from the pole straight across to that end of the boat, so that it is plain which end the pole stands for.
-    const down = berthTop + 1.1 - WHARF_BOAT.rim;
+    const down = POLE.tie - WHARF_BOAT.rim * BERTH.unit;
     const across = z - BERTH.boats[state.boat];
-    things.push({ key: `line-${i}`, kind: "line", x, y: berthTop + 1.1, z, yaw: NORTH, tip: Math.atan2(down, across), long: Math.hypot(down, across) });
+    things.push({ key: `line-${i}`, kind: "line", x, y: POLE.tie, z, yaw: NORTH, tip: Math.atan2(down, across), long: Math.hypot(down, across) });
   }
   const row = (key: string, kind: "crate" | "box", count: number, z: number) => {
     const long = kind === "crate" ? BERTH.unit : BERTH.unit / BERTHS.boxes;
     for (let i = 0; i < count; i++) {
       const x = start + (i + 0.5) * long;
-      things.push({ key: `${key}-${turn}-${i}`, kind, x, y: berthTop, z, size: BERTH.unit, from: { x, y: berthTop + 1.1, z } });
+      things.push({ key: `${key}-${turn}-${i}`, kind, x, y: BERTH.afloat, z, size: BERTH.unit, from: { x, y: BERTH.afloat + 1.6, z } });
     }
   };
   if (state.round === 3) {
-    row("known", "crate", state.boats[0], BERTH.rows[0]);
-    row("laid-0", "box", state.laid, BERTH.rows[1]);
+    row("known", "crate", state.boats[0], BERTH.boats[0] + BERTH.rows[0]);
+    row("laid-0", "box", state.laid, laying);
   } else {
     // A boat that has been measured keeps its row while the next is measured, so that the two can be seen together.
     state.boats.forEach((_, b) => {
       const count = b === state.boat ? state.laid : (state.measured[b] ?? 0);
-      if (b <= state.boat) row(`laid-${b}`, "crate", count, BERTH.rows[b]);
+      if (b <= state.boat) row(`laid-${b}`, "crate", count, BERTH.boats[b] + BERTH.rows[0]);
     });
   }
   const help = berthHelp(state);
   if (help && help.do !== "answer") {
     const long = state.unit === "crate" ? BERTH.unit : BERTH.unit / BERTHS.boxes;
     const along = help.do === "measured" ? now * BERTH.unit : (state.laid + (help.do === "lay" ? 0.5 : -0.5)) * long;
-    things.push({ key: "pointer", kind: "pointer", x: start + along, y: berthTop + 1.1, z: BERTH.rows[state.round === 3 ? 1 : state.boat], size: 0.7 });
+    things.push({ key: "pointer", kind: "pointer", x: start + along, y: 1.3, z: laying, size: 0.7 });
   }
   return things;
 }
@@ -304,7 +313,7 @@ export function miloAt(game: QuayGame): Point3 & { yaw: number } {
     case "sharing":
       return stand(WHARF_WEST.x - 4.6, WHARF_WEST.z - 0.6, NORTH - 0.6);
     case "mooring":
-      return stand(BERTH.x - 6.2, WHARF_EAST.z - 0.2, NORTH - 0.7);
+      return stand(BERTH.x - 6.2, WHARF_EAST.z - 1.6, NORTH - 0.7);
     case "tallying":
       return stand(TALLY_AT.x + 3.5, TALLY_AT.z - 1.4, -0.6);
   }
@@ -331,7 +340,8 @@ function bandOf(id: QuayGame["id"], aspect: number, height: number): { top: numb
 const FRAMES: Readonly<Record<QuayGame["id"], { yaw: number; pitch: number }>> = {
   paying: { yaw: 0, pitch: 0.36 },
   sharing: { yaw: NORTH, pitch: 0.98 },
-  mooring: { yaw: NORTH, pitch: 0.95 },
+  // From high up, so that the boat and the row beside it are measured by eye as truly as they lie.
+  mooring: { yaw: NORTH, pitch: 1.3 },
   tallying: { yaw: 0, pitch: 0.16 },
 };
 
@@ -357,7 +367,8 @@ export function sightsOf(game: QuayGame): { played: Point3[]; also: Point3[] } {
       const start = berthStart(game.state.boats);
       const most = Math.max(...game.state.boats) + BERTHS.extra;
       const far = BERTH.boats[game.state.boats.length - 1] - 1;
-      return { played: [p(start - 0.4, 0.6, far), p(start + most * BERTH.unit, 0.6, far), p(start - 0.4, berthTop, BERTH.rows[1] + 0.4), p(start + most * BERTH.unit, berthTop, BERTH.rows[1] + 0.4)], also };
+      const near = BERTH.boats[0] + BERTH.rows[game.state.round === 3 ? 1 : 0] + POLE.front + 0.15;
+      return { played: [p(start - 0.4, 0.6, far), p(start + most * BERTH.unit, 0.6, far), p(start - 0.4, 0.5, near), p(start + most * BERTH.unit, 0.5, near)], also };
     }
     case "tallying": {
       const { x, y, z } = TALLY_AT;

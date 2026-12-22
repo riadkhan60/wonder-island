@@ -127,6 +127,16 @@ describe("the sounds of Puffin Harbour", () => {
     for (const game of ["paying", "sharing", "mooring", "tallying"] as const) expect(heard({ game, event: { type: "finish" } })).toEqual(["shipbell"]);
   });
 
+  it("a press that can do nothing just now still answers, softly", () => {
+    for (const [game, whys] of [["paying", ["full", "empty"]], ["sharing", ["wharf", "full", "empty"]], ["mooring", ["full", "empty"]]] as const) {
+      playing(game);
+      for (const why of whys) {
+        expect(heard({ game, event: { type: "nudge", why } } as ActivityEvent), `${game} ${why}`).toEqual(["boop"]);
+        expect(play.mock.calls[0][1]!.volume!).toBeLessThan(1);
+      }
+    }
+  });
+
   it("the fifth mark, which crosses the other four, sounds longer and lower", () => {
     playing("tallying");
     heard({ game: "tallying", event: { type: "mark", item: "shell", marks: 4 } });

@@ -25,30 +25,28 @@ const PLACES = ["", "first", "second", "third", "fourth"] as const;
 
 /** What the shop sells, with the word that goes before it. */
 const WARES: Record<Ware, string> = { bread: "the bread", apple: "the apples", hat: "the hat", bucket: "the bucket", lantern: "the lantern", rope: "the rope" };
-/** What comes ashore: one of it, and all of it. */
-export const CATCH_NAMES: Record<Catch, { one: string; many: string }> = {
-  biscuit: { one: "a fish biscuit", many: "fish biscuits" },
-  shell: { one: "a shell", many: "shells" },
-  weed: { one: "some seaweed", many: "seaweed" },
+/** What comes ashore: one of it, all of it, and what is counted of it. */
+export const CATCH_NAMES: Record<Catch, { one: string; many: string; counted: string }> = {
+  biscuit: { one: "a fish biscuit", many: "fish biscuits", counted: "fish biscuits" },
+  shell: { one: "a shell", many: "shells", counted: "shells" },
+  weed: { one: "some seaweed", many: "seaweed", counted: "pieces of seaweed" },
 };
 const CATCHES: readonly Catch[] = ["biscuit", "shell", "weed"];
 
 const legWords = (leg: Leg) => `${leg.count} ${leg.point}`;
 
-/** Sylvie's clue: the square by its name, or the way to it. */
+/** Sylvie's clue: the square by its name, or the way to it from another. The clue stays up while the boat sails, so the square it starts from is named even where the boat lies in it. */
 export function compassAskLine(clue: CompassClue): string {
   if (!clue.from) return `Sail to ${squareName(clue.square)}, and stop there!`;
   const way = clue.legs.map(legWords);
-  // In the second round the way starts from where the boat is; in the last from a square that is named.
-  if (way.length === 2) return `From here: ${way[0]}, then ${way[1]}!`;
   return `From ${squareName(clue.from)}: ${way.slice(0, -1).join(", ")}, then ${way[way.length - 1]}!`;
 }
 
-/** The same said aloud, with the squares counted in words. */
+/** The same said aloud, with the squares counted in words. In the second round the way starts from where the boat is. */
 function compassAskSay(clue: CompassClue): string | undefined {
   if (!clue.from) return undefined;
   const way = clue.legs.map((leg) => `${count(leg.count, "square")} ${leg.point}`).join(", then ");
-  return clue.legs.length === 2 ? `From where you are, sail ${way}, and stop there!` : `Start from ${squareName(clue.from)} on the chart. Go ${way}. Which square is it? Sail there!`;
+  return clue.legs.length === 2 ? `You are in ${squareName(clue.from)}. From there, sail ${way}, and stop!` : `Start from ${squareName(clue.from)} on the chart. Go ${way}. Which square is it? Sail there!`;
 }
 
 export function shopAskLine(task: ShopTask, ware: Ware, price: number, paid: number | null): string {
@@ -67,9 +65,9 @@ export function tallyQuestionLine(question: TallyQuestion): string {
     case "fewest":
       return "Look at the chart. Which are there fewest of?";
     case "many":
-      return `How many ${CATCH_NAMES[CATCHES[question.of]].many}? Count the pictures!`;
+      return `How many ${CATCH_NAMES[CATCHES[question.of]].counted}? Count the pictures!`;
     case "more":
-      return `How many more ${CATCH_NAMES[CATCHES[question.of]].many} than ${CATCH_NAMES[CATCHES[question.than]].many}?`;
+      return `How many more ${CATCH_NAMES[CATCHES[question.of]].counted} than ${CATCH_NAMES[CATCHES[question.than]].counted}?`;
   }
 }
 
@@ -94,7 +92,8 @@ export function harbourWords(activity: ActivityEvent, game: ActivityGame): Actio
         case "astray":
           return { line: `That is buoy ${event.at}. Buoy ${event.next} is to the ${event.point}!`, tone: "oops" };
         case "home":
-          return { line: `${BOAT_NAMES[event.boat]} is home! Sail on, Milo!`, tone: "go" };
+          // Once Milo is home too, the cheer is his.
+          return game.state.phase !== "race" ? null : { line: `${BOAT_NAMES[event.boat]} is home! Sail on, Milo!`, tone: "go" };
         case "finish":
           return { line: event.placing === 1 ? "First home! Hooray for Milo!" : `Home in ${PLACES[event.placing]} place! Hooray for Milo!`, tone: "cheer" };
         case "place":

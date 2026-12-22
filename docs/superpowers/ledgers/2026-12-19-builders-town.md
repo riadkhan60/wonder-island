@@ -662,3 +662,33 @@ Worlds 13–15: Ruling: in the action games the card of keys keeps to one row wh
 Worlds 13–15: Ruling: once Winnie or Hector asks "How many?", the card of keys says how to pick a number instead of how to move a crate, and at the shop Space is "Give the change" when it is change that is given — the card told of keys that did something else by then — if wrong, `hintsOf` in `harbourPad.ts`. harbourPad.test.ts RED → GREEN. The other worlds' pads were read for the same fault: the garden's cards change with the round already, and the railway's and the town's games have no question at the end.
 Worlds 13–15: Ruling: a test may take twenty seconds before it counts as stuck, in place of Vitest's five — three that drive a kart or a digger from a hundred places take two to four seconds alone and went over five while browsers were running beside them — if wrong, `testTimeout` in `vitest.config.mts`.
 Worlds 13–15: #326 checks so far: 8,695 tests in 266 files, all passed but one that ran over five seconds with two browsers beside it (passed alone, and has more time now); tsc and eslint exit 0.
+
+## The final review of the three new worlds (#329)
+
+Two fresh reviewers read the join, each in a checkout of its own at 06c479e: one Puffin Harbour and the code all worlds share, one Dewdrop Garden, the 84-kart Cup and the balloon's card. Whistle Junction had had its own review in its own session (12 findings, 11 mended).
+Final: Ruling: two reviewers in place of one, and the railway not read again — the join is 60,000 lines and no one reader takes that in — if wrong, a fault in the railway that its own review missed is still there.
+
+Puffin Harbour and the shared code: verdict "ready to merge with fixes", one Critical, three Important, five Minor. Graded again by what a child gets; all nine are mended, since the five small ones either touch what is learnt or were cheap.
+Final: fixed (Critical) a child who gets out of the steam engine while it backs up was stuck in it for good, as the brake only drove it further back — `railDrive.test.ts` "is pulled up just as well while it backs…" RED→GREEN.
+Final: fixed (Important, found by the measuring game's picture and raised by the reviewer too) crates laid in a right row looked longer than the boat they were measured against — they float beside it now and are looked at from high up — `quayKit.test.ts` "mooring: a row just as long as the boat looks just as long…" and "…floats beside its own boat…" RED→GREEN.
+Final: fixed (Important) Sylvie's "From here: 2 north…" was untrue as soon as the boat had left the square — both rounds name the square and the chart rings it — `harbourGames.test.ts`, `harbourPad.test.ts` RED→GREEN.
+Final: fixed (Important) a stop just past the chart's edge got no answer, on 22% of the bay's water — it counts for the square beside it, where the chart shows the boat — `sailingGames.test.ts` RED→GREEN.
+Final: fixed (Important) a rival coming home could speak over Milo's own cheer — `harbourGames.test.ts` RED→GREEN.
+Final: fixed (Minor) "How many seaweed?" is "How many pieces of seaweed?" — `harbourGames.test.ts` RED→GREEN.
+Final: fixed (Minor) from hard up against a jetty the boat sailed itself home through it (160 of 7,658 places tried) — it takes a step off first and, where no short way is clear, is given a way over the whole water: none of the 7,658 comes nearer to anything than it lay — `harbourSite.test.ts` RED→GREEN.
+Final: fixed (Minor, raised to learning) the biggest of three numbers offered was never the right one, at the quay and at Seed Rows — `quayGames.test.ts`, `seedRows.test.ts` RED→GREEN.
+Final: fixed (Minor, raised to learning) the picture that names a row of the tally chart looked like one more to count — it lies on a pale plaque — `quayKit.test.ts` RED→GREEN.
+Final: fixed (Minor) a press that can do nothing on the quay was silent — the soft sound of the town and the railway — `harbourSounds.test.ts` RED→GREEN.
+Final: fixed (own finding) at Beat and Rest the words spoke of "the light on a drum" while a flower and a ring hang on the string — `gardenHub.test.ts` RED→GREEN.
+Final: these fixes broken on purpose 34 times: 33 caught at once; the drum's two hints swapped were not, and are now.
+Final: Ruling: Measure the Berth's crates float in the water and the game is looked at from almost straight above — laid on the wharf they were so much nearer to the eye that six crates looked as long as 4.4 to 5.1 — if wrong, put `BERTH`, the poles, `sightsOf` and the pitch in `quayKit.ts` back.
+Final: Ruling: every stop on the bay counts for the nearest square — nothing sailable is more than 8 m past the chart — if wrong, limit it in `captainsCompass.ts`.
+Final: Ruling: a friend's waiting call may still be read out on the pause card or the title screen — the same in every world since the first, and a sentence ends by itself — it stands — if wrong, one rule in `director.ts`.
+Final: Ruling: the regatta's words name the way straight to the buoy while the arrow leads round what is between — both are true, and the arrow is the one that is followed — if wrong, the words take the arrow's way.
+Final: Ruling: a buoy may be rounded on either side and any place wins the round — nothing is lost and nobody is told they are wrong — if wrong, the race asks for more.
+Final: Ruling: the boat has the kart's hum and start-up sound — they are soft and it has a motor — if wrong, two sounds of its own.
+Final: Ruling: "Which berth is 5 crates long?" holds its own number — what is practised is the measuring, not the number — if wrong, ask with the boat alone.
+Final: Ruling: the boat's trip home cannot be broken off — nine seconds at most, and the child asked for it — if wrong, a press takes the wheel back.
+Final: Ruling: "There is one more each!" is said while more than one each is left — it is true of the next step, which is all that is asked — if wrong, the words count what is left.
+Final: Ruling: the chart's glow goes on pulsing where the device asks for less motion — only its colour changes and nothing moves — if wrong, one rule in `harbour.css`.
+Final: suite after the harbour's fixes: 8,707 of 8,707 in 266 files; types and lint clean.

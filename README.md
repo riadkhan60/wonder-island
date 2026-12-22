@@ -1,29 +1,43 @@
 # Wonder Island
 
 A gentle 3D browser game for children aged 4 to 9. The player is Milo, a small bunny, who explores
-twelve little worlds: Rainbow Forest, Snowflake Hills, Seashell Bay, Maple Meadow, Dino Valley,
-Sunny Savanna, Jungle Falls, Stardust Moon, Sparkle Reef, Breezy Peaks, Turbo Canyon and Builder's
-Town. In each one he collects stars, helps an animal family, plays games with the friends who live
-there, looks for hidden gems, lends a hand at six places around the island and copies the tunes of
-a music box by hopping on singing stones. A hot-air balloon flies him from one world to another.
-The last eight are the big ones, each with twenty stars, five animal friends, four games and eight
-hidden gems (Turbo Canyon and Builder's Town have seven friends and six games): Dino Valley is
-about twice the size of the first four worlds, Sunny Savanna is bigger still, Jungle Falls,
-Stardust Moon, Sparkle Reef and Breezy Peaks are bigger again, Builder's Town, the newest, is a
-little bigger than those, and Turbo Canyon is the biggest of all. On the moon
-Milo jumps twice as high and floats down slowly, and on the reef, at the bottom of a warm sea, he
-swims. On Breezy Peaks, a mountain with snow on top, the games leave the play mats behind: Milo
-races a sled down the snow, flies round the mountain on an eagle's back, climbs a rock of letters
-and rounds up lambs, and a cable car carries him up to the summit. Turbo Canyon, a red desert
-island with a kart circuit laid round it, is for children a little older, about six to nine.
-Milo drives his own kart there, with a go pedal, a brake and a steering wheel, and every game is
-driven: a lap race, sums answered by driving through the right gate, a long jump off a ramp,
-parcels delivered by the compass, a car park of numbered bays and a lane of skittles. Builder's
-Town, a green island where a new town is going up, is for the same children. Milo has a digger of
-his own to drive there, and its six games are played with the builders' machines: filling trucks
-with the digger, stacking blocks with a tower crane, bridging ditches with planks of the right
-length, balancing a big scale, setting a ramp for a rolling barrel and turning pipes until the
-water reaches the fountain.
+fifteen little worlds: Rainbow Forest, Snowflake Hills, Seashell Bay, Maple Meadow, Dino Valley,
+Sunny Savanna, Jungle Falls, Stardust Moon, Sparkle Reef, Breezy Peaks, Turbo Canyon, Builder's
+Town, Whistle Junction, Puffin Harbour and Dewdrop Garden. In each one he collects stars, helps an
+animal family, plays games with the friends who live there, looks for hidden gems, lends a hand at
+six places around the island and copies the tunes of a music box by hopping on singing stones. A
+hot-air balloon flies him from one world to another.
+
+The last eleven are the big ones, each with twenty stars, five animal friends, four games and eight
+hidden gems (seven friends and six games from Turbo Canyon on). Dino Valley is about twice the size
+of the first four worlds, Sunny Savanna is bigger still, and Jungle Falls, Stardust Moon, Sparkle
+Reef and Breezy Peaks are bigger again. Builder's Town and the three newest, Whistle Junction,
+Puffin Harbour and Dewdrop Garden, are a little wider than those, and Turbo Canyon is the biggest of
+all. On the moon Milo jumps twice as high and floats down slowly, and on the reef, at the bottom of
+a warm sea, he swims. On Breezy Peaks, a mountain with snow on top, the games leave the play mats
+behind: Milo races a sled down the snow, flies round the mountain on an eagle's back, climbs a rock
+of letters and rounds up lambs, and a cable car carries him up to the summit.
+
+The last five worlds are for children a little older, about six to nine, and in each of them Milo
+has something of his own to drive, sail or fly:
+
+- **Turbo Canyon**, a red desert island with a kart circuit laid round it, has a kart with a go
+  pedal, a brake and a steering wheel, and every game is driven: a lap race, sums answered by
+  driving through the right gate, a long jump off a ramp, parcels delivered by the compass, a car
+  park of numbered bays and a lane of skittles.
+- **Builder's Town**, a green island where a new town is going up, has a digger, and its games are
+  played with the builders' machines: filling trucks with the digger, stacking blocks with a tower
+  crane, bridging ditches with planks of the right length, balancing a big scale, setting a ramp for
+  a rolling barrel and turning pipes until the water reaches the fountain.
+- **Whistle Junction**, a heathery island with a little country railway laid round it, has a steam
+  engine: a race round the loop, trains made up of tens and ones, stopping at numbers along the
+  line, trucks that make ten, a station clock to set and a way to plan through the points.
+- **Puffin Harbour**, a ring of land round a wide bay, has a boat: a regatta round the buoys and
+  squares of a chart to sail to, and on the quays a shop to pay in, crates to share out fairly,
+  boats to measure and a catch to tally.
+- **Dewdrop Garden**, a garden as big to Milo as it is to a bug, has a dragonfly to ride: laps
+  through rings over the pond, seeds planted in rows, dewdrops doubled and halved, wings to paint
+  the same on both sides, cakes to cut into halves and quarters and rhythms to drum.
 
 Every model, sound and picture is made by code in this repository: there are no downloaded 3D
 models, textures or audio samples.
@@ -216,9 +230,9 @@ site of your own, and the folder when the game has to live somewhere that only t
 | Swim up (Sparkle Reef) | Hold `Space`; let go to sink slowly | Hold the same button, called Swim up there |
 | Talk, next line | `E` or `Enter` | Talk button, then Next in the speech bubble |
 | Balloon ride | `E` next to the balloon | Balloon button, shown next to the balloon |
-| Help out (water, light, build, plant, dig, fill, hang up, launch, wake, fly, raise, paint) | `E` next to the place | The button shown next to it |
+| Help out (water, light, build, plant, dig, fill, hang up, launch, wake, fly, raise, paint, polish, mend, prop up) | `E` next to the place | The button shown next to it |
 | Music box: play a tune, hear it again | `E` next to the box | Music button, shown next to the box |
-| Copy a tune | Walk or hop onto the stones (the little drums in Sunny Savanna, the logs in Jungle Falls, the crystals on Stardust Moon, the shells in Sparkle Reef, the stones under the cowbells on Breezy Peaks, the barrels in Turbo Canyon, the pipes in Builder's Town) | Same |
+| Copy a tune | Walk or hop onto the stones (the little drums in Sunny Savanna, the logs in Jungle Falls, the crystals on Stardust Moon, the shells in Sparkle Reef, the stones under the cowbells on Breezy Peaks, the barrels in Turbo Canyon, the pipes in Builder's Town, the sleepers at Whistle Junction, the glass floats in Puffin Harbour, the toadstools in Dewdrop Garden) | Same |
 | Steer the sled (Breezy Peaks) | Hold `←` or `→` (or `A`, `D`) | Hold the arrow buttons in the bottom corners |
 | Fly up or down with Skye (Breezy Peaks) | `↑` or `↓` (or `W`, `S`) | The up and down buttons at the side |
 | Pick a hold on the climb (Breezy Peaks) | `←`, `↑` or `→` for the left, middle or right hold, or click its letter | Tap its letter |
@@ -234,6 +248,13 @@ site of your own, and the folder when the game has to live somewhere that only t
 | Set the ramp and let the barrel go (Builder's Town) | `↑` higher, `↓` lower, `Space` to let go | The up and down buttons bottom left, Let go bottom right |
 | Pick a plank in Bridge Builder (Builder's Town) | Click the plank | Tap the plank |
 | Turn a pipe in Pipe Tunnels (Builder's Town) | The arrow keys to pick a pipe and `Space` to turn it, or click it | Tap the pipe |
+| Hop in or out of the engine (Whistle Junction) | `E` next to the engine, and `E` again to hop out at any moment | Hop in the engine button, shown next to it, and Hop out of the engine while driving |
+| Drive the engine (Whistle Junction) | Hold `↑` to go and `↓` to brake, then back up; `Space` for the whistle; `←` or `→` for the track to take at the next points | Go and Brake pedals bottom right; the whistle, and an arrow button for each track, bottom left |
+| Hop in or out of the boat (Puffin Harbour) | `E` next to the boat, and `E` again to be sailed to the nearest landing | Hop in the boat button, shown next to it, and Hop out of the boat while sailing |
+| Sail the boat (Puffin Harbour) | The kart's keys: `↑` to go, `↓` to brake, then back up, `←` `→` to steer | The kart's steering buttons and pedals |
+| Hop on Shimmer the dragonfly, or land (Dewdrop Garden) | `E` next to her, and `E` again to land at any moment | Hop on Shimmer button, shown next to her, and Land while flying |
+| Fly Shimmer (Dewdrop Garden) | Hold `↑` to fly and `←` or `→` to turn; `Space` for up and `↓` for down | Joystick, and the up and down buttons at the right |
+| The games played standing (Whistle Junction, Puffin Harbour, Dewdrop Garden) | The arrow keys to choose and `Space` to do it; each game shows its keys on a card | The buttons along the bottom of the screen, each with its name; a butterfly's squares are touched themselves |
 | Look around | Drag with the mouse, or `Z` and `X` | Drag on the picture |
 | Zoom | Mouse wheel | Pinch |
 | Pause | `Esc` or `P` | Pause button, top right |
@@ -248,7 +269,9 @@ there, and Arlo's questions at the skittles are answered with the number buttons
 In Builder's Town two games are driven in the digger, with a Scoop button added at the sand pile,
 and the other four are worked from where Milo stands, with two or three big round buttons in the
 bottom corners of the screen for the crane, the scale and the ramp. The planks and the pipes are
-simply tapped.
+simply tapped. In the three newest worlds one or two games are played at the controls of the engine,
+the boat or the dragonfly, just as Milo drives, sails or flies between the games, and the others
+with a few big named buttons: "Whistle!", "Send it!", "Pay!", "All fair!", "Plant", "Shine".
 
 ## What is in the game
 
@@ -257,8 +280,9 @@ In every world:
 - **Milo**, with walking, running, jumping, landing and idle animations. He slows down and splashes
   in shallow water, glides a little on ice, on the moon jumps twice as high and floats down
   slowly, under the sea puts on a bubble helmet and swims, and on the mountain sits in a sled, rides
-  on an eagle's back, climbs and rides in a cable car, in the canyon drives his own kart and in
-  the town his own digger.
+  on an eagle's back, climbs and rides in a cable car, in the canyon drives his own kart, in
+  the town his own digger and at the junction his own steam engine, in the harbour sails his own
+  boat and in the garden rides on a dragonfly.
 - **Hidden gems** that float a little above the ground, with no beam of light to give them away.
   The sticker book has a clue for each one ("Behind the igloo.", "Beside the little rowing boat.")
   and reads it aloud when it is pressed.
@@ -268,19 +292,21 @@ In every world:
   drinking pools fill with water for the birds, fallen birdhouses go back up on their posts, toy
   rockets whoosh up among the stars, sleepy clams yawn open to show their pearls, kites lying in
   the grass climb into the breeze, race flags that have slid down their poles fly at the top
-  again and new front doors of bare wood get their coat of paint. A sparkle now and then shows
+  again, new front doors of bare wood get their coat of paint, dull brass bells shine, torn fishing
+  nets are made whole and drooping seedlings stand up tall. A sparkle now and then shows
   where help is still needed, and the sticker book has a clue for each place.
 - **A music box** with five singing stones in an arc behind it (eight in Dino Valley, eight little
   drums in Sunny Savanna, eight hollow logs in Jungle Falls, eight crystals on Stardust Moon, eight
   scallop shells in Sparkle Reef, eight round stones under cowbells on Breezy Peaks, eight
-  painted barrels in Turbo Canyon and eight concrete pipes in Builder's Town). It plays a short
-  tune, lighting up each stone as its note sounds, and then it is Milo's turn: he walks or hops
-  onto the same stones in the same order. A
-  row of dots on the screen shows the tune, and fills in with each right stone. There are three
-  tunes, of two, three and four notes, each starting like the one before. Copying all three earns
-  the world's music sticker; after that the box plays new tunes just for fun.
-- **Rewards**: a hundred and eighteen stickers, sixty-two levels (Little Hopper to Hero of
-  Builder's Town) and a sticker book that shows what has been found in the world Milo is in and
+  painted barrels in Turbo Canyon, eight concrete pipes in Builder's Town, eight sleepers at Whistle
+  Junction, eight glass floats in Puffin Harbour and eight toadstools in Dewdrop Garden). It plays a
+  short tune, lighting up each stone as its note sounds, and then it is Milo's turn: he walks or
+  hops onto the same stones in the same order. A row of dots on the screen shows the tune, and fills
+  in with each right stone. There are three tunes, of two, three and four notes, each starting like
+  the one before. Copying all three earns the world's music sticker; after that the box plays new
+  tunes just for fun.
+- **Rewards**: a hundred and fifty-four stickers, eighty levels (Little Hopper to Hero of Dewdrop
+  Garden) and a sticker book that shows what has been found in the world Milo is in and
   what is still waiting.
 - **Menus**: title screen, pause, settings (music, sounds, voice, picture quality, full screen), a
   page for grown-ups and a "start over" that asks first.
@@ -588,24 +614,25 @@ In every world:
   off to watch the karts, all round the island. Find them, they follow Milo home, and they curl up
   in their den.
 - **Six games**, three rounds each, all driven in the kart:
-  - **The Canyon Cup**, with Zola the cheetah. Every friend from all twelve worlds races Milo,
+  - **The Canyon Cup**, with Zola the cheetah. Every friend from all fifteen worlds races Milo,
     Zola and Juno among them, with the canyon's own racers, Skip the jackrabbit, Pepper the
-    meerkat and Monty the tortoise, and the three marmots from the sled run in Breezy Peaks: 63
-    karts, four abreast on a grid sixteen rows deep. A grown-up whose little ones Milo has
-    brought home takes them along, in wicker baskets on the sides and nose of the kart; little
-    ones still lost stay lost until they are found, Juno's kits too, and the lambs stay in their
-    meadow. It is two laps in the first round and three after that, with the kart the child's to
-    drive all the way round. Every race is drawn afresh. Each racer gets a pace of their own for
-    that race, so any of them can be the quickest, and they line up roughly in that order, the
-    quicker nearer the front but each up to twelve places either way of it, so that the friends
-    have one another to get past as well. Milo starts somewhere between 27 and 54 per cent of the
-    way back, with a crowd in front of him. Each racer's pace comes and goes through the race, a
-    spell a little quicker and then a little gentler, so the order keeps changing. Zola starts
-    each race with "Ready… Steady… Go!". A lap is counted by the white stripes painted across the
-    road, crossed in turn, so there is no short way round; a child who misses one is told which,
-    and can go back for it. Coming in the first three finishes the round, and a place gained in
-    the first three is always said. Further back Milo often gets past several friends in a row, so
-    the friend he has just got past is named ("You passed Juno!") at most once every five
+    meerkat and Monty the tortoise, and the three marmots from the sled run in Breezy Peaks: 84
+    karts, four abreast on a grid twenty-one rows deep that reaches back round the last bend. A
+    grown-up whose little ones Milo has brought home takes them along, in wicker baskets on the
+    sides and nose of the kart; little ones still lost stay lost until they are found, Juno's kits
+    too, and the lambs stay in their meadow. It is two laps in the first round and three after that,
+    with the kart the child's to drive all the way round. Every race is drawn afresh. Each racer
+    gets a pace of their own for that race, so any of them can be the quickest, and they line up
+    roughly in that order, the quicker nearer the front but each up to twelve places either way of
+    it, so that the friends have one another to get past as well. Milo starts with somewhere between
+    seventeen and thirty-four of them in front of him and all the rest behind. Each racer's pace
+    comes and goes through the race, a spell a little quicker and then a little gentler, so the
+    order keeps changing, and one who falls a long way behind him picks up speed, so as not to be
+    lapped. Zola starts each race with "Ready… Steady… Go!". A lap is counted by the white stripes
+    painted across the road, crossed in turn, so there is no short way round; a child who misses one
+    is told which, and can go back for it. Coming in the first three finishes the round, and a place
+    gained in the first three is always said. Further back Milo often gets past several friends in a
+    row, so the friend he has just got past is named ("You passed Juno!") at most once every five
     seconds, and only while nothing else is being said. On the screen the race shows only the lap
     and the place, never a time.
   - **Sum Gates**, with Ozzie the ostrich. Rows of three numbered gates stand across the circuit.
@@ -728,25 +755,202 @@ In every world:
 - **Six new doors** lie on trestles on the porches of the half-built houses, still bare wood.
   Milo paints each one, and it keeps its bright new colour for good.
 
+### Whistle Junction
+
+- **A level, heathery island with a little country railway laid all round it**, for the same
+  slightly older children, and a little wider than Builder's Town. Two tracks run side by side right
+  round the island, over a viaduct above a stream and through a tunnel in a hill. Inside them are
+  the station, a level crossing, a clock tower, an engine shed with a turntable, a goods yard, a
+  signal box, and a branch line that forks and forks again to seven little halts. The numbers from 0
+  to 100 stand along the line in the north. There is a heather hill to walk up, a heap of soft
+  mailbags to bounce on and a stack of travelling trunks to hop up. Milo's home is a railway
+  carriage.
+- **Milo's own steam engine**, small, heavy and apple green, waits at the station. Standing next to
+  it, Milo can hop in. Go sets it rolling, slowly at first, and it rolls on a good way once Go is
+  let go; Brake stops it, and backs it up once it stands; and the whistle is a child's to blow
+  whenever they like. It runs on rails, so it cannot get lost: in place of a wheel there is a lever
+  for the points ahead, and an arrow stands over them to show which way they are set. A bend taken
+  too fast slows it down with a wobble, and at the end of a line it stops by itself. Hopping out is
+  allowed at any moment, as with the kart and the digger.
+- **Twenty stars**, among them one high above the mailbags, one on top of the trunks, one on the
+  viaduct, one inside the tunnel, one on the turntable and one on top of the heather hill.
+- **A rescue**: the five fawns of Daphne the deer, Dapple, Thistle, Heather, Conker and Bracken,
+  have wandered off along the line. Find them, they follow Milo home, and they lie down in their bed
+  of ferns.
+- **Six games**, three rounds each. In all but the race, after two tries that did not come out, or a
+  quiet while, the thing to press or the place to stop lights up:
+  - **Loop Line Race**, with Freddie the ferret. Milo drives his engine round the inner track, and
+    two of Freddie's cousins race him on the outer one, Tansy in the yellow Marigold and Teasel in
+    the blue Bluebell: two laps in the first two rounds and three in the last. A heavy engine takes
+    a bend well only if it is slowed in good time, and at two whistle boards, before the tunnel and
+    before the level crossing, a whistle gets a clear line and a burst of steam. Without one the
+    engine eases off until it has seen that the way is clear. The cousins wait a little for an
+    engine that has fallen behind and hurry a little after one that is ahead. Driving all the laps
+    finishes the round, and whoever comes last is cheered as loudly as whoever comes first.
+  - **Tens and Ones Train**, with Maggie the magpie. So many friends are waiting on the platform,
+    and the train is to have just enough seats: a coach has ten and a little truck has one. The
+    child adds and takes off coaches and trucks and blows the whistle to see if it fits. Up to 29 in
+    the first round, up to 99 in the second, and in the third some friends are aboard already, so
+    the seats are for them and those waiting together. Three trains make a round.
+  - **Stop at the Number**, with Clyde the horse. Clyde asks for the engine at a number on the line,
+    and the child drives it there and stops, braking in good time, for a heavy engine rolls on. Tens
+    in the first round, the fives between them in the second, and in the third any number, with only
+    0, 50 and 100 written on the line. Near is near enough, a little less so in each round, and
+    wherever the engine stops, Clyde says which number it is at.
+  - **Ten Truck Yard**, with Pippa the porcupine. A truck stands in front with some crates in it,
+    and four more wait in the sidings: which one makes ten with it? The crates can be counted in the
+    first round, the trucks have numbers on in the second, and in the third they are to make twenty.
+    A truck that does not make it rolls gently home, and Pippa says what the two came to.
+  - **Station Clock**, with Gilbert the rooster. The tower clock has stopped, and Gilbert has the
+    timetable: the child turns the hands to the time it says and rings the bell, and in comes the
+    train. O'clock in the first round, half past in the second, quarter past and quarter to in the
+    third, four trains in each. The clock tells a time and never counts one down.
+  - **Plan the Route**, with Angus the moose. A parcel is waiting to go to one of the seven halts.
+    From the signal box the child lays an arrow for each set of points, left, straight on or right,
+    and then sends the train, which does just what the arrows say. If it comes to another halt it
+    comes back, and the plan is still there to be mended. The first arrow is laid already in the
+    first round; the child lays them all in the second; and in the third one of the lines is closed,
+    so the train has to go another way round.
+- **Eight hidden gems**, part of the railway from the start, most of them tucked behind something a
+  child can name: Milo's carriage, the station house, the clock tower, the signal box, the water
+  tower. One lies beside the end of the viaduct.
+- **Eight singing sleepers**, laid in the grass past the signal box, with the music box beside them.
+- **Six brass bells** along the line have gone dull. Milo polishes each one, and it shines for good.
+
+### Puffin Harbour
+
+- **A ring of green land round a wide bay**, as wide as Whistle Junction, and the first world with a
+  boat of Milo's own. Milo starts in the south, where stone quays hold a clock tower, Lottie's shop
+  under its striped awning and the fish market; a row of painted cottages climbs a hill in the
+  south-west; the harbour office and the boatyard are in the east and the chart room in the west. In
+  the north a drawbridge crosses the harbour mouth, and a footbridge leads from the west shore to
+  Puffin Rock, out in the bay. There are stacks of crates to hop up and a big life-ring to bounce
+  on. Milo's house is an upside-down boat.
+- **The boat, the *Bobbin***, lies at the harbour jetty, with the same Go, Brake and wheel as the
+  kart. A boat gathers way slowly, glides a long way once Go is let go, and turns in wide curves.
+  Shore, quays and drawbridge keep it in the bay, and every bump is soft. Milo cannot get out in
+  deep water, so when he is asked out, the boat sails itself to the nearest of the five landings,
+  ties up and sets him down on the jetty, in nine seconds at most, wherever it was.
+- **Twenty stars**, among them one high above the life-ring, one on top of the crates, one in the
+  middle of the drawbridge, one on Puffin Rock and three out on the water, caught only from the
+  boat.
+- **A rescue**: the five pufflings of Marnie the puffin, Sprat, Minnow, Shrimp, Winkle and Cockle,
+  have wandered off round the harbour. Find them, they follow Milo home, and they settle down at
+  Marnie's burrow.
+- **Six games**, three rounds each. Wrong answers are answered with what happened and what to try,
+  and after two of them, or a quiet while, the next thing to do lights up:
+  - **Harbour Regatta**, with Gulliver the albatross. Milo sails laps round numbered buoys, in
+    order, with a few little boats for company: Teacup, Custard and Plum, each with a gull at the
+    tiller. Two laps of four buoys against two boats in the first round, two laps of six against
+    three in the second and three laps in the third. The next buoy is always lit, an arrow points to
+    it, and Gulliver says which way it lies: "Buoy 3! Now 4, to the north-east!". The other boats
+    ease off when they get well ahead, and whatever place Milo comes in is cheered.
+  - **Captain's Compass**, with Sylvie the heron. The bay is laid out in squares like the chart on
+    Sylvie's wall, A to D across and 1 to 4 up. Milo sails to the square he is asked for and stops
+    there: "Sail to C2" in the first round, "From C1: 1 east, then 1 north!" in the second, and in
+    the third a way of three legs. The square the way starts from is ringed on the chart. Three
+    squares make a round. After two stops in other squares, or a minute, the right square lights up,
+    and a little later an arrow leads there.
+  - **Harbour Shop**, with Lottie the lobster. Something has a price on it, and Milo pays for it in
+    the island's play coins of 1, 2, 5, 10 and 20. Any coins that make the price will do in the
+    first round; in the second they should be as few as can be; and in the third Milo keeps the shop
+    and gives the change. There are always coins enough. When those on the counter come to something
+    else, Lottie says what they come to and whether to put some more or take some back.
+  - **Fair Shares**, with Winnie the manatee. A pile of crates waits on the wharf, and Milo shares
+    it out so that every boat has the same: two boats in the first round, three in the second and
+    three or four in the last. Then Winnie asks how many each boat got, and in the last round how
+    many are left over. A crate can always be taken back out of a boat.
+  - **Measure the Berth**, with Hector the seal. A boat lies along the wharf, and Milo lays crates
+    end to end beside it until the row is just as long, then picks the berth that is that many
+    crates long. In the second round he measures two boats and says how much longer one is; in the
+    third he measures the same boat again with boxes half as long, and it takes twice as many,
+    though the boat has not grown.
+  - **Tally the Catch**, with Flora the flamingo. Things come ashore at the fish market one at a
+    time, fish-shaped biscuits, shells and seaweed, and Milo makes a mark for each beside its
+    picture, every fifth mark across the four before it. Then the tallies turn into a picture chart,
+    and Flora asks two things about it: which there are most of, which fewest, or how many more.
+- **Eight hidden gems**, part of the harbour from the start: behind Milo's boat house, the fish
+  market, the harbour office, the boatyard and Marnie's burrow, on Puffin Rock, at the foot of the
+  hill and across the drawbridge.
+- **Eight glass floats** that sing, in an arc on the east shore, with the music box beside them.
+- **Six torn fishing nets** hang on racks round the harbour. Milo mends each one, and it stays
+  whole.
+
+### Dewdrop Garden
+
+- **A garden in the early morning, seen from a bug's height**, everything hung with dew. Giant
+  paving stones lead north from Milo's teapot house to a pond with lily pads to hop across. A
+  vegetable patch lies west of them and a village of flowerpots east, with a watering can as big as
+  a house; beside the pond lie a fallen apple and a ring of toadstools under a mossy hill, and over
+  the stream hangs a bridge of spider silk, strung with dew. There are pots to climb and a giant
+  dewdrop to bounce on.
+- **Shimmer**, a big gentle dragonfly, carries Milo about: forward, turning, and up and down. Let go
+  of everything and she comes level and hovers, so there is nothing to keep up and no way to fall.
+  Stems and petals are only brushed, and the sky has a soft top and soft edges. When Milo hops off
+  she carries him down to the nearest place he can stand, and when he walks a long way off she flies
+  over to the landing leaf nearest him, so she is never out of reach.
+- **Twenty stars**, among them one high above the dewdrop, one on the top pot of the four, one on a
+  lily pad, one on the silk bridge and three on tall pots that only Shimmer can reach.
+- **A rescue**: the five buglets of Lacey the ladybird, Fleck, Freckle, Smudge, Pippin and Polka,
+  have wandered off among the stems. Find them, they follow Milo home, and they snuggle down in
+  their nest of dandelion fluff.
+- **Six games**, three rounds each. Something that did not come out is answered with what it is and
+  what to try, and after two tries, or a quiet while, a button lights up to help:
+  - **Pond Laps**, with Darcy the dragonfly. Milo flies Shimmer round the pond through rings of bent
+    reed, with two or three friendly damselflies for company, Glint, Twizzle and Sunbeam. The rings
+    hang at one height in the first round and high and low in the second, and the third has a lap
+    and a flyer more. A ring gives a little puff of speed, and one that is missed costs nothing:
+    after two of those the next few glow, Darcy calls which way each is, and they draw Shimmer
+    gently in. Whoever flies all the laps has finished the round, whatever the place.
+  - **Seed Rows**, with Anton the ant. Anton asks for "3 rows of 5", the child makes the rows longer
+    and shorter, more and fewer, and plants them, and each row is counted as it is watered: "5, 10,
+    15!". In the second round a patch is planted already, and how many seeds is that? In the third
+    Anton has a handful of seeds and says how many go in a row, and the child finds how many rows
+    that makes.
+  - **Double Dew**, with Ember the firefly. Two leaves lie side by side by the pond. In the first
+    round the child puts as many drops on the second as there are on the first, and hears the
+    double; in the second the leaves are the same already, and how many drops are there on both? In
+    the third every drop is on one leaf, and the child rolls them across until each leaf has half.
+  - **Matching Wings**, with Bert the beetle. One wing of a big paper butterfly is painted in
+    squares, and the child paints the other to match it across the middle. The wings grow from two
+    squares by three in one color to three by four in three colors. When they match, the butterfly
+    flaps away by itself.
+  - **Petal Cake**, with Barnaby the bee. The child slides a cutter along a round cake, a square one
+    and one like a leaf, and cuts each into two halves; then turns it for the second cut, for four
+    quarters; and then serves what is asked for, one quarter, two quarters, which is a half, or
+    three. Parts that are not the same size are laid side by side to see which is bigger, and then
+    the cake is whole again: there is always more cake.
+  - **Beat and Rest**, with Griff the grasshopper. Griff taps a row of beats and rests on his leaf
+    drum, and the child taps it back as a light runs along it: four places in the first round, eight
+    and twice as quick in the second. In the third the child makes up two rows of their own and
+    hears the whole band play them. The light waits for the first tap as long as a child likes, it
+    goes a little slower at each new try, and after three it waits at every beat, so every row comes
+    out in the end.
+- **Eight hidden gems**, part of the garden from the start: behind Milo's teapot, Lacey's leaf
+  house, a flowerpot house, the watering can and the toadstools, beside the apple, at a corner of
+  the vegetable patch and on the islet in the pond.
+- **Eight singing toadstools** in a ring under the mossy hill, with the music box beside them.
+- **Six seedlings** have drooped. Milo props each one up with a twig, and it stands tall from then
+  on.
+
 ### From one world to another
 
 - A **hot-air balloon** stands next to Milo's home in each world. Snowflake Hills opens once Milo
   has found five stars, Seashell Bay at twelve, Maple Meadow at twenty, Dino Valley at thirty,
   Sunny Savanna at forty-five, Jungle Falls at sixty, Stardust Moon at seventy-five, Sparkle Reef
-  at ninety, Breezy Peaks at a hundred and five, Turbo Canyon at a hundred and twenty and
-  Builder's Town at a hundred and thirty-five, counted over all worlds; a card says so the moment
-  it happens and offers the first flight.
-- The **Worlds** button on the title screen opens the same card as the balloon: a ticket for every
-  world with its stars, and either a Fly here button or how many stars are still missing. All
-  twelve tickets stand in a row on a wide screen, two by two on an upright tablet, three across in
-  four rows on a phone or a small window held sideways (two by two on one too narrow for three),
-  and one below the other on a phone held upright. On a
-  short screen the tickets get slimmer, the Stay button moves onto the ticket of the world Milo is
-  in and the card itself grows snugger, with a smaller badge and question; on the shortest the
-  question above the tickets and the round badge on top of the card make way, and the tickets
-  touch, each as tall as its button, so that all twelve still fit. Only on the very shortest
-  screens does the list scroll a little, and then it opens with the ticket of the world Milo is
-  in, and its Stay button, in view.
+  at ninety, Breezy Peaks at a hundred and five, Turbo Canyon at a hundred and twenty,
+  Builder's Town at a hundred and thirty-five, Whistle Junction at a hundred and fifty, Puffin
+  Harbour at a hundred and sixty-five and Dewdrop Garden at a hundred and eighty, counted over all
+  worlds; a card says so the moment it happens and offers the first flight.
+- The **Worlds** button on the title screen opens the same card as the balloon, a page of a sticker
+  book with a place for every world. A world that is open is a sticker, with its picture, its name
+  and the stars found there, and touching it flies there. One that is not open yet is the faint
+  outline its sticker will go in, with the number of stars it still wants. The world Milo is in is
+  golden, with his face in its corner, and stays put when it is touched, as the Stay here button
+  does. All fifteen are in view at once at every screen size measured, with nothing to scroll: five
+  to a row on a wide screen or a phone held sideways, where the balloon and its question move to the
+  side, and three to a row on an upright one. The rows share out whatever height there is, and on a
+  small screen a sticker says only how many stars, "20" for "20 / 20".
 - Each world keeps its own stars, little ones, gems, game rounds, places helped at and tunes
   copied. Levels and stickers count for all of them.
 - The page for grown-ups has a switch, **Open every world now**, for a child who wants to start on
@@ -769,73 +973,86 @@ So they are a bonus:
   them after the world's own goals, with a clue for each gem and each place to help and one for
   the music box.
 
-Sunny Savanna, Jungle Falls, Stardust Moon, Sparkle Reef, Breezy Peaks, Turbo Canyon and Builder's
-Town came after all of this and have their gems, their jobs and their music boxes from the start.
-Their gems belong to them as Dino Valley's do; their jobs and music boxes, as in every world, earn
-stickers of their own (Pool Filler and Savanna Music Maker, Birdhouse Helper and Jungle Music
-Maker, Rocket Launcher and Moon Music Maker, Clam Waker and Reef Music Maker, Kite Flyer and Peaks
-Music Maker, Flag Raiser and Canyon Music Maker, Door Painter and Town Music Maker) and are never
-needed to finish them.
+Sunny Savanna, Jungle Falls, Stardust Moon, Sparkle Reef, Breezy Peaks, Turbo Canyon, Builder's
+Town, Whistle Junction, Puffin Harbour and Dewdrop Garden came after all of this and have their
+gems, their jobs and their music boxes from the start. Their gems belong to them as Dino Valley's
+do; their jobs and music boxes, as in every world, earn stickers of their own (Pool Filler and
+Savanna Music Maker, Birdhouse Helper and Jungle Music Maker, Rocket Launcher and Moon Music Maker,
+Clam Waker and Reef Music Maker, Kite Flyer and Peaks Music Maker, Flag Raiser and Canyon Music
+Maker, Door Painter and Town Music Maker, Bell Polisher and Railway Music Maker, Net Mender and
+Harbour Music Maker, Seedling Helper and Garden Music Maker) and are never needed to finish them.
 
 ## Made for young children
 
 - Nothing can hurt Milo. He cannot fall off an island or lose anything. Under the sea he wears a
   bubble helmet and never needs air, nothing there stings or bites, and when he stops swimming he
   only sinks slowly back to the sand. On the mountain he never slips off the climbing rock, Skye
-  flies well clear of every hoop, rainbow and cloud, and the sleds never bump: Milo rides the
-  middle of the run and the marmots its outer lanes.
-- No timers and no countdowns anywhere, not even for the toy rockets on the moon: each one takes
-  off the moment Milo launches it. The sled race has no clock either: the marmots pace themselves
-  by Milo, a sled that comes to a fork waits there until the child has chosen a way, and a race
-  with too few whooshes is simply run again. Skye hovers in front of each place in the sky until
-  the child has chosen, and the lambs wait in their meadow for as long as it takes. None of the
-  six games in Builder's Town has a clock either: the help that comes after a long quiet while is
-  never shown counting.
+  flies well clear of every hoop, rainbow and cloud, and the sleds never bump: Milo rides the middle
+  of the run and the marmots its outer lanes.
+- No timers and no countdowns anywhere, not even for the toy rockets on the moon: each one takes off
+  the moment Milo launches it. The sled race has no clock either: the marmots pace themselves by
+  Milo, a sled that comes to a fork waits there until the child has chosen a way, and a race with
+  too few whooshes is simply run again. Skye hovers in front of each place in the sky until the
+  child has chosen, and the lambs wait in their meadow for as long as it takes. None of the games in
+  Builder's Town and the three worlds after it has a clock either: the help that comes after a long
+  quiet while is never shown counting, Gilbert's station clock tells a time and counts nothing down,
+  a race waits for whoever is behind, and the light on Griff's row of beats waits for a child's
+  first tap for as long as it takes.
 - In Turbo Canyon karts only ever touch softly: each is slowed by its own share of a bump and no
-  more, so nobody is shoved off the road, and the other karts never push Milo at all. The Canyon
-  Cup has no clock and never shows a time, and a race starts with "Ready… Steady… Go!", never a
-  count of numbers. The whole field eases off together while the leader is far ahead of Milo, so
-  that he can catch them, and the race waits for him for as long as a child likes after the others
-  are home. Each time it is raced again the others go a little more gently: all but the two
-  quickest go no quicker than Milo managed last time, spread out one behind another so that they
-  never make a wall he cannot get through, and he starts nearer the front, so a child who came
-  well down the field has the first three to aim for. A friend Milo gets past may be named; one who
-  gets past him never is, and a place lost is never mentioned. A child going the wrong way round is
-  told after a moment to turn round and follow the arrows painted on the road, and reminded every
-  few seconds while they still are. A kart whose driver is busy with something else, a friend's
-  words or a card on the screen, pulls up by itself, and Milo can hop out at any moment: he is never
-  set down inside anything, in deep water or out of reach of his kart.
+  more, so nobody is shoved off the road, and the other karts never push Milo at all. The Canyon Cup
+  has no clock and never shows a time, and a race starts with "Ready… Steady… Go!", never a count of
+  numbers. The whole field eases off together while the leader is far ahead of Milo, so that he can
+  catch them, and the race waits for him for as long as a child likes after the others are home.
+  Each time it is raced again the others go a little more gently: all but the two quickest go no
+  quicker than Milo managed last time, spread out one behind another so that they never make a wall
+  he cannot get through, and he starts nearer the front, so a child who came well down the field has
+  the first three to aim for. A friend Milo gets past may be named; one who gets past him never is,
+  and a place lost is never mentioned. A child going the wrong way round is told after a moment to
+  turn round and follow the arrows painted on the road, and reminded every few seconds while they
+  still are. A kart whose driver is busy with something else, a friend's words or a card on the
+  screen, pulls up by itself, and Milo can hop out at any moment: he is never set down inside
+  anything, in deep water or out of reach of his kart.
 - In Builder's Town nothing is dropped and nothing falls on anyone: the crane sets each block down
-  on its place or carries it back to its spot in the yard, a barrel that misses its cart rests
-  where it stopped and then comes back up to the top of the ramp, and the scale only tips one way
-  or the other. The digger is a steady machine, a good deal slower than the kart, and bumps softly
-  off whatever is in its way. Until a ditch on the new road is bridged, a row of posts stands
-  across the road in front of it, so the digger stops at the edge and cannot drive in. Milo can hop
-  out of the digger at any moment, onto dry ground wherever there is some beside it, and what he
-  has built stays built.
-- Every puzzle can be tried as often as the child likes. A wrong answer gets a friendly hint such
-  as "That basket is red. Try another one!", "That is the number two. Count again and try another
-  one!" or, for a row of shells, the row said aloud by its colors: "Pink, blue, pink, blue, pink…
-  Try another one!". The piece stays in hand for the next try. On the mountain a turn the other way
-  at a fork gets "Yuki said right! Next one!", a wrong hold on the climb only wobbles while Gus says
+  on its place or carries it back to its spot in the yard, a barrel that misses its cart rests where
+  it stopped and then comes back up to the top of the ramp, and the scale only tips one way or the
+  other. The digger is a steady machine, a good deal slower than the kart, and bumps softly off
+  whatever is in its way. Until a ditch on the new road is bridged, a row of posts stands across the
+  road in front of it, so the digger stops at the edge and cannot drive in. Milo can hop out of the
+  digger at any moment, onto dry ground wherever there is some beside it, and what he has built
+  stays built.
+- Milo's engine keeps to its rails: a bend taken too fast only makes it wobble and slow right down,
+  and it stops by itself before the end of a line. His boat is turned softly aside by shores,
+  jetties and buoys and never tips, it can always back out of wherever it is, and it lets him out
+  only at a landing. Shimmer hovers as soon as nothing is pressed, so there is no way to fall, and
+  sets him down only where he can stand. In all three a game can be left at any moment, and what
+  Milo rides is never out of reach: it waits where he left it, or comes to him.
+- Every puzzle can be tried as often as the child likes. A wrong answer gets a friendly hint such as
+  "That basket is red. Try another one!", "That is the number two. Count again and try another one!"
+  or, for a row of shells, the row said aloud by its colors: "Pink, blue, pink, blue, pink… Try
+  another one!". The piece stays in hand for the next try. On the mountain a turn the other way at a
+  fork gets "Yuki said right! Next one!", a wrong hold on the climb only wobbles while Gus says
   which letter it is and which one comes next, and a lamb that goes into the other pen is turned
   gently out again. In Turbo Canyon a gate, a bay, a house or an answer that is not the one asked
-  for is only marked, and the same question stays to be tried again; after two such tries the
-  right one lights up, and in Parcel Post, after three, an arrow on Humphrey's card shows a way to
-  drive there, round whatever stands in between. At the Long Jump a missed pad is shown after one
-  try, the right start line lights up after two, and after three the kart is put on it. In
-  Builder's Town a block the picture does not want yet is carried back to the yard while Nell says
-  which one it does want ("The picture has the red cube there. Let's find it!"), a plank that does
-  not fit stays off the ditch ("That plank is a bit short. Try a longer one!"), a barrel that
-  misses its cart gets "It stopped short. Try one notch higher!", and the scale says which side is
-  heavier and what to do about it. After a few such tries, or a long quiet while, the thing to try
-  next lights up: the block and its place, the plank that fits, the button to press, the pipe to
-  turn, or the way to the sand pile with an arrow on Digby's card.
+  for is only marked, and the same question stays to be tried again; after two such tries the right
+  one lights up, and in Parcel Post, after three, an arrow on Humphrey's card shows a way to drive
+  there, round whatever stands in between. At the Long Jump a missed pad is shown after one try, the
+  right start line lights up after two, and after three the kart is put on it. In Builder's Town a
+  block the picture does not want yet is carried back to the yard while Nell says which one it does
+  want ("The picture has the red cube there. Let's find it!"), a plank that does not fit stays off
+  the ditch ("That plank is a bit short. Try a longer one!"), a barrel that misses its cart gets "It
+  stopped short. Try one notch higher!", and the scale says which side is heavier and what to do
+  about it. After a few such tries, or a long quiet while, the thing to try next lights up: the
+  block and its place, the plank that fits, the button to press, the pipe to turn, or the way to the
+  sand pile with an arrow on Digby's card. In the three newest worlds whatever a child tries is
+  answered with what it is and what might help: "This is 30. Go on to 40!", "7 and 2 make 9.", "This
+  is C2. Look at the chart and sail on!", "That makes
+  6. Put a little more!", "The left part is bigger. Move the cutter that way!". After a few tries
+     the thing to press, the place to stop or the square to paint lights up there as well.
 - The music box never hurries a child. Milo's turn lasts as long as he likes, a wrong stone only
-  means hearing the same tune again, and after the third time the next stone to hop on glows
-  softly. A stone he only walks across on his way to another just sings: it counts against the
-  tune only if he stops on it. Going back onto the stone he has just hopped on never counts
-  either, since a tune never asks for the same stone twice in a row.
+  means hearing the same tune again, and after the third time the next stone to hop on glows softly.
+  A stone he only walks across on his way to another just sings: it counts against the tune only if
+  he stops on it. Going back onto the stone he has just hopped on never counts either, since a tune
+  never asks for the same stone twice in a row.
 - No advertisements, purchases, links to other sites, accounts or chat.
 - No personal data. The game stores two entries in the browser's LocalStorage, on the device only:
   `wonder-island/progress` (for each world its stars, little ones, gems, game rounds, the places
@@ -846,8 +1063,8 @@ needed to finish them.
 - If the browser will not let the game save (a private window, blocked site data, some pages that
   show the game in a frame), the game still plays. Progress is then kept until the page is closed,
   and the pause card and the page for grown-ups say so instead of promising a save.
-- If a page cannot play the game's sounds, the game plays without them, and Settings shows the
-  music and sound switches as off with a line that says so.
+- If a page cannot play the game's sounds, the game plays without them, and Settings shows the music
+  and sound switches as off with a line that says so.
 - If the browser cannot start the 3D picture (WebGL is switched off or missing), the child sees a
   calm card, "The island is still asleep", with a Try again button, instead of a blank page.
 - No requests to other servers. The font and all sounds are served with the game. Spoken
@@ -868,15 +1085,18 @@ src/
     world/                What a world is (types.ts), the list of worlds (worlds.ts), where music
                           boxes and their stones stand (music.ts)
       forest/ snow/ beach/ meadow/ valley/ savanna/ jungle/ moon/ reef/ peaks/ canyon/ town/
+      railway/ harbour/ garden/
                           One folder per world: terrain height, where everything stands, scenery,
                           on the mountain the courses of its games and the cable car's line, in
-                          the canyon the circuit and the grounds its games are driven on, and in
-                          the town its streets and the sites of its six games
+                          the canyon the circuit and the grounds its games are driven on, in the
+                          town its streets and the sites of its six games, and at the junction its
+                          tracks and the points that join them
     logic/                Movement and swimming, progress and levels, the twenty-eight games on
-                          play mats, the four played on the mountain, the six driven in the
-                          canyon and the six built in the town, who races in the Canyon Cup, the
-                          kart and how it finds a way round things, the digger, the cable car,
-                          the music box's tunes, conversations, spoken lines
+                          play mats, the four played on the mountain and the six in each of the
+                          five worlds after it, who races in the Canyon Cup, the kart, the digger,
+                          the steam engine, the boat and the dragonfly, how a kart or a boat finds
+                          a way round things, the cable car, the music box's tunes, conversations,
+                          spoken lines
     input/                Keyboard, joystick, camera gestures, multi-touch taps
     state/                Zustand stores, the save format, browser storage, a small event bus
     audio/                Sound effects and music (Howler), how sounds load, spoken instructions
@@ -908,8 +1128,18 @@ src/
                           the road bridge, the digger, and the machines and pieces of the six
                           building games: the sand pile and its truck, the tower crane, the
                           ditches and planks, the weighbridge, the barrel ramp and the pipe yard)
-      characters/         Milo and his bubble helmet, the fifty-six friends, the little ones, the
-                          player controller
+      worlds/railway/     (the junction's: its rails and sleepers, the viaduct, the tunnel and the
+                          station, the clock tower, the signal box and the engine shed, the
+                          engines, coaches and trucks with their steam, and the pieces of its games)
+      worlds/harbour/     (the harbour's: its quays, jetties, footbridge and drawbridge, the
+                          cottages, the shop, the fish market and the boatyard, every boat, the
+                          buoys, and the crates, coins and boards of the games on the quay)
+      worlds/garden/      (the garden's: the teapot, the leaf house and the flowerpot village, the
+                          watering can, the apple, the silk bridge, Shimmer and the damselflies,
+                          the rings, the vegetable patch, the dew leaves, the paper butterfly, the
+                          cakes and the drum)
+      characters/         Milo and his bubble helmet, the seventy-seven friends, the little ones,
+                          the player controller
       camera/             Follow camera and its controls
       collectibles/       Stars and gems
       minigames/          The play mat and its pieces
@@ -936,8 +1166,9 @@ A few choices worth knowing about:
   a pull of its own (the moon's is half the usual, which is all it takes for Milo to jump twice as
   high there) and water to swim in (Sparkle Reef's, with a ceiling below the waves). The rules,
   the save, the interface and the shared parts of the 3D scene ask the world Milo is in for these
-  instead of importing one particular world. That is what let eleven more worlds arrive without
-  rewriting how Rainbow Forest plays.
+  instead of importing one particular world. That is what let fourteen more worlds arrive without
+  rewriting how Rainbow Forest plays, and let the last three be built side by side, each on a branch
+  of its own, and joined afterwards.
 - **Swimming is a jump held down.** Where a world has water to swim in, `logic/locomotion.ts`
   turns a held jump button into a kick upwards every so often, wherever Milo is in the water, and
   lets him sink under the world's own pull between kicks; he never rises faster than would carry
@@ -988,16 +1219,36 @@ A few choices worth knowing about:
   straight up on the card is straight ahead on the screen.
 - **The digger is the kart in a low gear, and the town's machines are plain maths.**
   `logic/vehicles.ts` says what there is to drive in each world, on which ground and in which
-  gear: the kart in the canyon, and in the town a digger whose go pedal is worth six tenths of the
-  kart's. Getting in and out, the pedals, the camera behind and the soft bumps are the kart's own
-  code, and `logic/townSite.ts` is the town as a place to drive, as the canyon's driving ground is
-  for the kart. `logic/activities.ts` runs the six building games as it runs the others, each with
-  its own module of rules (`diggerDig.ts`, `craneStack.ts`, `bridgeBuilder.ts`, `weighbridge.ts`,
-  `rampRoll.ts`, `pipeTunnels.ts`). Where the crane's hook hangs, how far the scale's beam tilts,
-  where the barrel is on its ramp and how far the water has run through the pipes are worked out
-  from the rules' states in `worlds/town/playKit.ts`, with nothing drawn there, so the tests check
-  every machine's movement without a browser. Digby's arrow to the sand pile or the truck is
-  Parcel Post's arrow given another place to point at (`wayGuide` in `actionPad.ts`).
+  gear: the kart in the canyon, in the town a digger whose go pedal is worth six tenths of the
+  kart's, at the junction the engine and in the harbour the boat. Getting in and out, the pedals,
+  the camera behind and the soft bumps are the kart's own code, and `logic/townSite.ts` is the town
+  as a place to drive, as the canyon's driving ground is for the kart. `logic/activities.ts` runs
+  the six building games as it runs the others, each with its own module of rules (`diggerDig.ts`,
+  `craneStack.ts`, `bridgeBuilder.ts`, `weighbridge.ts`, `rampRoll.ts`, `pipeTunnels.ts`). Where the
+  crane's hook hangs, how far the scale's beam tilts, where the barrel is on its ramp and how far
+  the water has run through the pipes are worked out from the rules' states in
+  `worlds/town/playKit.ts`, with nothing drawn there, so the tests check every machine's movement
+  without a browser. Digby's arrow to the sand pile or the truck is Parcel Post's arrow given
+  another place to point at (`wayGuide` in `actionPad.ts`).
+- **The engine runs on a graph, and the boat is a kart that glides.** The junction's railway is
+  stretches of track joined end to end (`game/world/railway/graph.ts`), so `logic/railEngine.ts`
+  only has to know how far along which stretch the engine is; at a set of points the lever picks the
+  stretch that comes next, and the rails do the steering. The train in Plan the Route runs over the
+  same graph, which is why it does just what the arrows say. `logic/boat.ts` answers to the kart's
+  pedals and wheel and is a kart to the camera, the wheel on the screen and the rules for getting in
+  and out, but it gathers way slowly, glides on and slides a little in its turns. The arrows of the
+  two sailed games point along `logic/seaWay.ts`, which finds a way over the water as `kartWay.ts`
+  finds one over the sand, so nobody is led nose on into a jetty.
+- **Shimmer is flown, not driven.** `logic/dragonflyFlight.ts` moves her in all three directions
+  among the stems, petals and pots that `logic/gardenAir.ts` lists, and works out where she can set
+  Milo down. Free flying and Pond Laps go by the same rules.
+- **The games of the last three worlds share their patience.** What every game of a world does alike
+  is written once (`logic/railRound.ts` for the junction, `logic/quayGame.ts` for the quay): a clock
+  that stops while the game is paused, the help that lights up after a try or two or a quiet while,
+  the count of what has come out and the cheer at the end. Where the pieces of each game stand at a
+  moment is plain numbers again (`playKit.ts`, `quayKit.ts` and `play.ts` in the worlds' folders
+  under `components/canvas`), so a finger always lands on what is drawn and the tests need no
+  browser.
 - **The voice takes turns.** `audio/director.ts` decides when each line is said. A friend's call
   waits for whatever is being said; what is said of the child's answer follows straight after the
   call it answers; a call the child has already answered is never said late; a quick word that
@@ -1039,7 +1290,8 @@ A few choices worth knowing about:
   everything Milo can climb, such as stumps, blocks of ice, sandcastles, stone pillars, Table Rock
   and the tiers of the moon towers; under the sea, the sunken ship's hull, walls, mast and decks,
   the submarine, the table corals, the giant clam, the stone arch, the anchor and the treasure
-  chest.
+  chest; and in the five worlds after the mountain the buildings, machines, walls, wharves and tall
+  stems that stand on them.
 - **Styling** uses Tailwind CSS 4 for the reset, the design tokens (`@theme` in
   `src/styles/theme.css`) and its layers. Buttons, cards and the like are named classes in the
   components layer, so the markup stays short and each look is defined once.
@@ -1058,23 +1310,24 @@ A few choices worth knowing about:
    friends in `characters/friendParts.ts` and its game pieces in `minigames/pieces.ts`.
 4. Pictures and sound: stickers and faces in `ui/art`, a music loop in
    `scripts/generate-sounds.mjs`.
-5. The balloon's card (`styles/sheets.css`): a new world gets its ticket by itself, but the widths
-   at which all tickets stand in one row, and the heights at which they get slimmer, were chosen
-   for twelve. With twelve the list on an upright phone is full: every world open fits from 579 px
-   high, the tickets touching, with nothing to spare, and on a shorter screen the list scrolls,
-   opening with the ticket of the world Milo is in in view. A thirteenth ticket needs those looked
-   at again, and a few more need another layout: fifteen as a list would be 705 to 784 px high, and
-   fifteen in a row would need a card about 116rem wide.
-6. The Canyon Cup: a new world's friends join its field, so their karts need their world's colour
-   in `KART_TEAMS` (`worlds/canyon/palette.ts`), and the tests in `worlds/canyon/karts.test.ts`
-   check that each new friend sits in a kart properly. The grid has 64 places and 63 karts stand on
-   it: with more racers than that it needs more rows (`GRID` in `game/world/canyon/circuit.ts`), or
-   those listed last stay out. Far off the whole field may come to 60,000 triangles and no more
-   (a test holds it to that), and 62 racers already come to about 57,000.
+5. The balloon's card (`styles/balloon.css`): a new world gets its place on it by itself, and the
+   rows are counted from the worlds, five places to a row on a wide or sideways screen and three on
+   an upright one. A sixteenth world starts a new row on both, so run
+   `tools/play/scenarios/balloon-card.js`, which measures the card at 1,820 sizes: it says so if a
+   name no longer fits, a place is smaller than a child's finger needs or anything has to scroll.
+6. The Canyon Cup: a new world's friends join its field once the world is in the list at the top of
+   `logic/cupField.ts`. Their karts need their world's colour in `KART_TEAMS`
+   (`worlds/canyon/palette.ts`), and the tests in `worlds/canyon/karts.test.ts` check that each new
+   friend sits in a kart properly. The grid has a place for each of today's 84 karts and no more:
+   with more racers it needs more rows (`GRID` in `game/world/canyon/circuit.ts`), and it already
+   reaches back round the last bend.
 7. A game that sizes its buttons by the height of the screen should read `--seen-vh`, set on
    `.activity` in `styles/hud.css`, which is the height a phone's browser leaves when its bars are
-   showing; `tools/play/scenarios/town-fit.js` measures a game's screen at 118 sizes and is made
-   to be copied for a new world's games.
+   showing. `tools/play/scenarios/games-fit.js` measures the screens of the games at more than 250
+   sizes, each with the longest line its friend ever says: play the new games with `HUD=<a file>`,
+   which keeps a copy of every screen, and hand it that file.
+8. Everybody has a name of their own: a test in `worlds.test.ts` holds the friends, the little ones,
+   the racers, the boats and the engines to that.
 
 ## Performance
 
@@ -1092,8 +1345,14 @@ The target is a mid-range Android phone.
   the snow spray behind the sleds, the canyon's cacti, prickly pears, pebbles, tufts, crags, mesas
   and walls of tyres, the posts of Ozzie's gates, Arlo's skittles, the racing karts' wheels, the
   town's trees, bushes, boulders, traffic cones, pallets and stacks of bricks and pipes, its
-  singing pipes, the tiles of Wilf's pipe yard and the places Milo helps at, before and after, are
-  drawn as instanced meshes: a few draw calls for hundreds of objects.
+  singing pipes, the tiles of Wilf's pipe yard, the railway's oaks, poplars, hedges, milk churns,
+  crates and stacks of old sleepers, its wheels, coaches and trucks, the friends who ride in them
+  and the steam from its chimneys, the harbour's pines, round trees, thrift, barrels, crates and
+  coils of rope, its racing boats, gulls, wakes and buoys and the goods on its quays, the garden's
+  flower stems and flower heads, grass, reeds, clover and paving stones, its dragonflies, their
+  wings and the rings they fly through, the seeds, drops, squares and lights of its games, and the
+  places Milo helps at in every world, before and after, are drawn as instanced meshes: a few draw
+  calls for hundreds of objects.
 - Geometries and materials are created once and shared (`components/canvas/lib`).
 - What is both scattered about and shown up close has two models. Each shell has a detailed one
   for Coral's game (530 to 1,280 triangles) and a plain one of the same shape and color (100 to
@@ -1125,14 +1384,13 @@ The target is a mid-range Android phone.
   world held exactly as many models and textures on its third visit as on its second.
 - Real shadows are drawn only in a square about 76 m wide that moves with Milo, a little ahead of
   where the camera looks. Dino Valley has about twice the ground of the first four worlds, Sunny
-  Savanna about two and a half times, Jungle Falls, Stardust Moon, Sparkle Reef, Breezy Peaks and
-  Builder's Town about three times and Turbo Canyon about four times, but their shadows cost the
-  same.
+  Savanna about two and a half times, Turbo Canyon about four times and all the other later worlds
+  about three times, but their shadows cost the same.
 - Almost everything is colored through vertex colors on a few shared, cheap (Lambert) materials,
   so the game uses only a handful of tiny generated textures.
 - The falling snow and the falling leaves are one draw call each: every flake or leaf is a point
   that the graphics chip moves by itself.
-- Sounds are synthesized by a script and stored as small MP3 files: 134 files, about 2.7 MB
+- Sounds are synthesized by a script and stored as small MP3 files: 184 files, about 3.6 MB
   together.
 - Picture quality has three levels plus Auto:
 
@@ -1273,27 +1531,28 @@ The target is a mid-range Android phone.
   the switches and sliders are 44 to 48 px, and a switch also flips when its picture or name is
   pressed.
 - Nothing is cut off down to a screen 320 px wide: on the narrowest phones the counters shrink, the
-  talk button moves above the jump button and the balloon's card gets smaller tickets. On the
-  narrowest tickets the Fly button shows only its balloon and the Stay button only Milo's face;
-  both keep their words for screen readers. On the title screen the name of the game shrinks to
-  the room the buttons leave, and on sideways windows narrower than 640 px the Grown-ups button
-  shows only its picture and keeps its name for screen readers.
-- In a game the instructions have a column of their own between the Leave and the Pause button,
-  so they cannot slide under either, however long they are. Where there is little height, as on a
-  phone held sideways, Leave becomes a round button with a cross (its name stays for screen
-  readers) and the kind words move below it.
-- Under the sea the jump button is called Swim up, for screen readers too, and the cards of keys
-  on the title screen and in the pause menu say that Space swims Milo up. Swimming up only needs
-  it held down: tapping fast never makes Milo rise faster, so a child who cannot tap quickly swims
-  just as high as one who can.
+  talk button moves above the jump button and the places on the balloon's card get smaller. Each
+  place there is one big button, at least 68 px high and 70 px across at every size measured; where
+  it is narrow it leaves out "more" and how many stars there are in all, which screen readers still
+  hear. On the title screen the name of the game shrinks to the room the buttons leave, and on
+  sideways windows narrower than 640 px the Grown-ups button shows only its picture and keeps its
+  name for screen readers.
+- In a game the instructions have a column of their own between the Leave and the Pause button, so
+  they cannot slide under either, however long they are. Where there is little height, as on a phone
+  held sideways, Leave becomes a round button with a cross (its name stays for screen readers) and
+  the kind words move below it.
+- Under the sea the jump button is called Swim up, for screen readers too, and the cards of keys on
+  the title screen and in the pause menu say that Space swims Milo up. Swimming up only needs it
+  held down: tapping fast never makes Milo rise faster, so a child who cannot tap quickly swims just
+  as high as one who can.
 - The mountain's games have bigger buttons still: the steering arrows are 88 to 112 px and the
-  climb's letter buttons 76 to 100 px, each named for screen readers ("Steer left", "Fly up", or
-  the letter itself). A steering button keeps steering for as long as a thumb is held down, even
-  if the thumb slides off it, and pressed from the keyboard it gives one short push. None of the
-  games asks for speed: a sled waits at a fork and Skye hovers in front of a place until the child
-  chooses, and the way to go is said again every few seconds. With the voice off, the card always
-  shows an arrow for the way to go, so the games can be played without sound. The round-up's
-  counter tells screen readers how many lambs are home.
+  climb's letter buttons 76 to 100 px, each named for screen readers ("Steer left", "Fly up", or the
+  letter itself). A steering button keeps steering for as long as a thumb is held down, even if the
+  thumb slides off it, and pressed from the keyboard it gives one short push. None of the games asks
+  for speed: a sled waits at a fork and Skye hovers in front of a place until the child chooses, and
+  the way to go is said again every few seconds. With the voice off, the card always shows an arrow
+  for the way to go, so the games can be played without sound. The round-up's counter tells screen
+  readers how many lambs are home.
 - The canyon's kart is driven with big buttons too: two steering arrows of the same 88 to 112 px in
   one bottom corner, and in the other a green Go pedal 110 to 140 px tall and a red Brake pedal,
   which backs the kart up once it has stopped and is named "Brake, then back up" for screen readers.
@@ -1308,15 +1567,28 @@ The target is a mid-range Android phone.
   "Let go"), with the crane's two swing buttons under one thumb and Lower under the other. A lever
   sends its press as the thumb lands, once for each tap, is marked as resting while its machine
   moves, and glows when it is the one that helps. The digger has the kart's wheel and pedals and a
-  Scoop button above them; on a short upright phone the whole pad comes down in size with the
-  height the browser's bars leave, to pedals no smaller than 51 px. Hazel's planks are buttons 56
-  to 60 px high, drawn to scale with a notch for each step and named by their length ("A plank 3
-  steps long"). Wilf's pipes are tapped in the picture itself, at their smallest (four by four on
-  a 360×640 phone) 52 px across, so a screen reader finds no buttons for them; on the keyboard the
+  Scoop button above them; on a short upright phone the whole pad comes down in size with the height
+  the browser's bars leave, to pedals no smaller than 51 px. Hazel's planks are buttons 56 to 60 px
+  high, drawn to scale with a notch for each step and named by their length ("A plank 3 steps
+  long"). Wilf's pipes are tapped in the picture itself, at their smallest (four by four on a
+  360×640 phone) 52 px across, so a screen reader finds no buttons for them; on the keyboard the
   arrow keys move a frame from pipe to pipe and Space turns the one inside it. The arrow keys and
   Space work every lever too. Nothing there asks for speed: every machine waits for as long as a
   child likes, and a block carried back, a plank that did not fit or a barrel that missed loses
   nothing.
+- The engine and the boat have a wheel or a whistle under one thumb and the pedals under the other,
+  as the kart has, and Shimmer has the joystick and two round buttons, Fly up and Fly down, of 88 to
+  112 px. For screen readers the engine's pads are two groups, "Whistle and points" and "Go and
+  brake". On the keyboard the arrow keys drive the engine and sail the boat as they drive the kart,
+  and Space blows the whistle; on Shimmer's back the up arrow flies on, Space rises and the down
+  arrow sinks. The other games of Whistle Junction, Puffin Harbour and Dewdrop Garden stand still: a
+  child chooses with the arrow keys and Space, or with buttons of 54 to 100 px, each named for what
+  it does ("On one hour", "Add a coach of ten", "Take one back"; on a phone 320 px wide the four
+  that set Anton's rows are 48 px). The chart at Captain's Compass is a picture for screen readers,
+  "Sylvie's chart, with north at the top", and she says every square aloud. Beat and Rest is the one
+  game in Wonder Island that is about tapping in time. It waits for the first tap before it begins,
+  takes a tap that is a little early or late, and after three tries waits at every beat until the
+  child has tapped it; nothing else asks for speed.
 - With "reduce motion" switched on in the operating system, menus fade instead of bouncing and
   confetti is left out.
 - Spoken instructions can be switched off, and sound and music have separate switches and volumes.
@@ -1326,14 +1598,14 @@ The target is a mid-range Android phone.
 ## Testing
 
 - `pnpm test` runs 7,424 unit tests in 203 files. Most of them cover the rules in `src/game`:
-  movement (how much higher Milo jumps where a world pulls less, and how he swims under the sea:
-  a paddle up for as long as jump is held, never above the water's ceiling, and a slow sink when
-  it is let go), the ground of all twelve worlds and where everything stands on it, the hidden gems,
-  the helping jobs, the music boxes and their tunes, progress and levels across worlds, the
-  twenty-eight games on play mats, conversations, balloon flights, both versions of the save format
-  and saves from before each newer world, storage that refuses to save, keyboard, joystick, camera
-  and multi-touch input (and whether the jump button is still held), quality detection, how sounds
-  are loaded and played, the text handed to the voice, and what the game calls itself. The baby
+  movement (how much higher Milo jumps where a world pulls less, and how he swims under the sea: a
+  paddle up for as long as jump is held, never above the water's ceiling, and a slow sink when it is
+  let go), the ground of all fifteen worlds and where everything stands on it, the hidden gems, the
+  helping jobs, the music boxes and their tunes, progress and levels across worlds, the twenty-eight
+  games on play mats, conversations, balloon flights, both versions of the save format and saves
+  from before each newer world, storage that refuses to save, keyboard, joystick, camera and
+  multi-touch input (and whether the jump button is still held), quality detection, how sounds are
+  loaded and played, the text handed to the voice, and what the game calls itself. The baby
   seahorses have tests of their own: one that follows Milo swims level with him when he swims up,
   never sinks into the sand and never goes higher than he can. So do the reef's shoals of fish,
   which swim round the ship, the mast, the arch and everything else tall, never hide a star and
@@ -1363,34 +1635,33 @@ The target is a mid-range Android phone.
   bush, hay bale or tree crown is in the way, and that each one lies where its clue says.
   `jobs.test.ts` and `music.test.ts` check the same for the six places of each job, each music box
   and every one of its stones: dry, level ground off the footpaths, nothing standing on them or
-  hanging over them, out of the way of friends, stars, gems and play mats, and all of them in
-  reach from where Milo starts. `tunes.test.ts` follows the tune game step by step: a tune never
-  asks for the same stone twice in a row, a wrong stone plays the same tune again and loses
-  nothing, and a stone Milo only crosses on his way to the right one does not count.
+  hanging over them, out of the way of friends, stars, gems and play mats, and all of them in reach
+  from where Milo starts. `tunes.test.ts` follows the tune game step by step: a tune never asks for
+  the same stone twice in a row, a wrong stone plays the same tune again and loses nothing, and a
+  stone Milo only crosses on his way to the right one does not count.
 - The mountain's four games have tests of their own in `src/game/logic`, and none of them has a
   clock. The sled race says "Ready, steady, go!" in words and never counts down in numbers, calls
   every fork once and well before the sled gets there, gives a whoosh for each fork passed on the
-  side Yuki called, says the other way only gently, waits at a fork for a child who has not
-  steered, never lets a sled run into the snowman, the rock or the pine or bump into another sled,
-  and is simply raced again, as often as it takes, when it ends with fewer than two whooshes. The
-  flight asks well ahead of each place, hovers in front of every place for a child who has not
-  chosen, keeps the height a child chose after one short push, goes cleanly through the middle of
-  a hoop or well over or under a rainbow or cloud however it is steered, brings a missed place
-  round again with more help, and comes home whenever a child wants, from anywhere on its loop.
-  The climb offers three different letters on each row, only wobbles a wrong hold while Gus names
-  its letter and the one he wants, and makes the right hold glow after two wrong picks. In the
-  round-up the lambs trot away from Milo when he walks up behind them, stay inside the meadow and
-  clear of every fence, never bump into each other, are counted in one by one, and a lamb that
-  goes into the wrong pen is gently turned out, uncounted, to be walked round to its own; every
-  lamb can be brought home in every round. Each game gives the most help in its first round and less
-  in the next; the race and the flight give more again after a miss. The cable car leaves and stops
-  gently, follows its cable over the towers and takes about a quarter of a minute. Without a browser
-  the models are checked too: Ruby and her cubs, Yuki, Skye, Gus and Lola, the lambs, the marmots
-  and their sleds, Milo riding on a sled, on Skye's back and in a cabin, the lettered holds, the
-  deck and the bell at the top of the rock, the pen gates and the kites. So is the voice, which
-  takes turns: a quick word never cuts off a friend's call, a call the child has already answered is
-  never said, only the newest of the calls that waited is said, and the end of a round is always
-  said.
+  side Yuki called, says the other way only gently, waits at a fork for a child who has not steered,
+  never lets a sled run into the snowman, the rock or the pine or bump into another sled, and is
+  simply raced again, as often as it takes, when it ends with fewer than two whooshes. The flight
+  asks well ahead of each place, hovers in front of every place for a child who has not chosen,
+  keeps the height a child chose after one short push, goes cleanly through the middle of a hoop or
+  well over or under a rainbow or cloud however it is steered, brings a missed place round again
+  with more help, and comes home whenever a child wants, from anywhere on its loop. The climb offers
+  three different letters on each row, only wobbles a wrong hold while Gus names its letter and the
+  one he wants, and makes the right hold glow after two wrong picks. In the round-up the lambs trot
+  away from Milo when he walks up behind them, stay inside the meadow and clear of every fence,
+  never bump into each other, are counted in one by one, and a lamb that goes into the wrong pen is
+  gently turned out, uncounted, to be walked round to its own; every lamb can be brought home in
+  every round. Each game gives the most help in its first round and less in the next; the race and
+  the flight give more again after a miss. The cable car leaves and stops gently, follows its cable
+  over the towers and takes about a quarter of a minute. Without a browser the models are checked
+  too: Ruby and her cubs, Yuki, Skye, Gus and Lola, the lambs, the marmots and their sleds, Milo
+  riding on a sled, on Skye's back and in a cabin, the lettered holds, the deck and the bell at the
+  top of the rock, the pen gates and the kites. So is the voice, which takes turns: a quick word
+  never cuts off a friend's call, a call the child has already answered is never said, only the
+  newest of the calls that waited is said, and the end of a round is always said.
 - The canyon's kart and its six games have tests of their own in `src/game/logic`, and none of them
   has a clock either. The kart goes as fast as the go pedal is pressed, rolls to a stop when both
   pedals are let go, lets the brake win when both are pressed, backs up slowly and only once it has
@@ -1403,152 +1674,197 @@ The target is a mid-range Android phone.
   while later, when they are going the wrong way. It never ends by itself and can be raced again as
   often as a child likes. The racers drive round Milo without touching him. Each time a round is
   raced again they go more gently, all but the two quickest no quicker than Milo managed last time
-  and spread out down from there, so that a child who came well down the field has someone to
-  beat; that is all the race keeps his time for, and it never shows it. The whole field of 63 is
-  raced in the tests too. A child who drives well comes in the first three from any draw, and
-  often wins; a steady one still comes in the first three from part-way down the grid; a slow one
-  comes well down the field, then in the first three the next time, driving no better, crossing
-  the line with more than forty of the others still racing: beaten on the road, not waved through,
-  and never walled in behind a field all at one pace. A friend Milo gets past is
-  named no more often than every five seconds however many he gets past, and the whole field
-  finishes the same on a phone that manages thirty frames a second. At Sum Gates a gate with another
-  number is marked on every row and the same sum stays to be tried; after two slips the right gate
-  lights up on every row. The Long Jump flies the kart from each line to the middle of the pad of
-  the same number, says whether a jump was too short or too far, and after misses shows the pad,
-  then lights the line, then puts the kart on it. Parcel Post never sends two parcels of a game to
-  the same house, lights the house up after two stops at others and, after three, shows an arrow
-  along a way a kart can drive, round fences and walls, from every house to every other. Park It!
-  puts a different number on each of its five signs and counts a kart parked nose in, backed in or
-  right across the bay. In Kart Skittles a kart that is never steered always knocks something over
-  and never everything, and after two misses the set is stood in the middle of the lane. Each game
-  with a question can be finished by a child who does not yet know the answers: by driving down the
-  middle at Sum Gates, pressing go at the Long Jump, driving from house to house, parking in one bay
-  after another or trying Arlo's answers in turn. All six play the same on a phone that manages
-  thirty frames a second, and go on from where they were after a long pause in the background.
-  Getting in and out of the kart has tests too: Milo hops in only from beside it, a moving kart is
-  pulled up before he is set down, and he is set down clear of everything, on dry ground, on
-  whichever side has room. Without a browser the models are checked as well: Juno and her kits,
-  Zola, Ozzie, Roxy, Humphrey, Daisy and Arlo, the karts and the racers Skip, Pepper and Monty, Milo
-  at the wheel, the number gates, skittles, parcels, bay signs and pad markers, the village and its
-  mailboxes, the post office, the garage, the start gantry, the jump ramp, the mesas and the arch of
-  rock. So is every racer of the Canyon Cup: each sits in a kart of their own, facing forward with
-  both eyes up over the front of it and, wherever their arms can reach, their hands on the
-  handlebars, about as big in it as the canyon's own racers are in theirs and never wider than it;
-  each little one sits in a basket of its own, clear of its grown-up and the wheels; and each
-  simpler shape for far off is drawn from where it takes over and may change no more than a
-  twenty-fifth of the picture. So is what the friends say: the end of a round waits for the friend's
-  last words, and a star or gem found in the middle of a game waits its turn.
-- Builder's Town's digger and its six games have tests of their own in `src/game/logic` as well,
-  and none of them has a clock either. The digger keeps to its gear in the games as out of them,
-  bumps softly off the houses, fences, friends and everything else solid, is stopped by the pond's
-  deep water and by the road bridge's railings from end to end, cannot get onto the footbridge, and
-  finds every street free to drive along. Digger Dig fills the bucket only at the sand pile and
-  only while it is empty, tips one scoop at a time, counts it on from what the truck held, sends a
-  full truck off at once and never asks for the same number of scoops twice running. Scoop pressed
-  anywhere else gets a word about where to go and nothing more; after two of those, or twenty-five
-  seconds without a scoop, the way lights up and the card's arrow heads for the pile or the truck
-  from wherever the digger stands, whichever way it is turned. Crane Stack draws pictures a child
-  can read (every block different, none on one of its own colour, arches only at the bottom, roofs
-  only on top), always has the blocks the picture needs in the yard, mixed up with a spare or two,
-  never swings past either end, carries a block the picture did not want back to the yard and says
-  which one it wanted. Bridge Builder stops the digger at the edge of every open ditch, behind
-  posts too close-set to squeeze through however it is steered, measures a ditch only from the
-  road, always offers the plank that fits and keeps one too short or too long off the ditch. The
-  Weighbridge counts a big block as two small bricks, never loads fewer than none or more than
-  twelve, tips the heavier side down after every press and never asks for the same load twice in a
-  round. Ramp Roll rolls the barrel one step further for every notch higher, slows it to a gentle
-  stop, says by how many notches it was short or long and keeps the ramp where the child set it.
-  Pipe Tunnels never deals a yard that is already joined, always lays a way from the tap to the
-  fountain, and runs the water only as far as the pipes are joined. In each of them the help lights
-  up after the slips or the quiet while its rules name, presses are ignored while the machine is
-  moving, the same seed deals the same round, and a long pause in the background is made up by no
-  more than a tenth of a second. Without a browser the models are checked as well: Bea and her
-  kits, Digby, Nell, Hazel, Mabel, Sprout and Wilf, the digger with Milo in its cab (under 3,200
-  triangles, its arm lifting, tipping and folding again), the trucks, blocks, planks, bricks,
-  barrels and pipes of the games, the half-built houses, the crane, the weighbridge and the ramp,
-  the views that keep each machine clear of the buttons and the friend's words on every shape of
-  screen, and the town's colours. So are the sounds each game asks for, and what the six friends
-  say.
+  and spread out down from there, so that a child who came well down the field has someone to beat;
+  that is all the race keeps his time for, and it never shows it. The whole field of 84 is raced in
+  the tests too. A child who drives well comes in the first three from any draw, and often wins; a
+  steady one still comes in the first three from part-way down the grid; a slow one comes well down
+  the field, then in the first three the next time, driving no better, crossing the line with more
+  than forty of the others still racing: beaten on the road, not waved through, and never walled in
+  behind a field all at one pace; and the back of the field is never so far behind that the front
+  comes round to lap it. A friend Milo gets past is named no more often than every five seconds
+  however many he gets past, and the whole field finishes the same on a phone that manages thirty
+  frames a second. At Sum Gates a gate with another number is marked on every row and the same sum
+  stays to be tried; after two slips the right gate lights up on every row. The Long Jump flies the
+  kart from each line to the middle of the pad of the same number, says whether a jump was too short
+  or too far, and after misses shows the pad, then lights the line, then puts the kart on it. Parcel
+  Post never sends two parcels of a game to the same house, lights the house up after two stops at
+  others and, after three, shows an arrow along a way a kart can drive, round fences and walls, from
+  every house to every other. Park It! puts a different number on each of its five signs and counts
+  a kart parked nose in, backed in or right across the bay. In Kart Skittles a kart that is never
+  steered always knocks something over and never everything, and after two misses the set is stood
+  in the middle of the lane. Each game with a question can be finished by a child who does not yet
+  know the answers: by driving down the middle at Sum Gates, pressing go at the Long Jump, driving
+  from house to house, parking in one bay after another or trying Arlo's answers in turn. All six
+  play the same on a phone that manages thirty frames a second, and go on from where they were after
+  a long pause in the background. Getting in and out of the kart has tests too: Milo hops in only
+  from beside it, a moving kart is pulled up before he is set down, and he is set down clear of
+  everything, on dry ground, on whichever side has room. Without a browser the models are checked as
+  well: Juno and her kits, Zola, Ozzie, Roxy, Humphrey, Daisy and Arlo, the karts and the racers
+  Skip, Pepper and Monty, Milo at the wheel, the number gates, skittles, parcels, bay signs and pad
+  markers, the village and its mailboxes, the post office, the garage, the start gantry, the jump
+  ramp, the mesas and the arch of rock. So is every racer of the Canyon Cup: each sits in a kart of
+  their own, facing forward with both eyes up over the front of it and, wherever their arms can
+  reach, their hands on the handlebars, about as big in it as the canyon's own racers are in theirs
+  and never wider than it; each little one sits in a basket of its own, clear of its grown-up and
+  the wheels; and each simpler shape for far off is drawn from where it takes over and may change no
+  more than a twenty-fifth of the picture. So is what the friends say: the end of a round waits for
+  the friend's last words, and a star or gem found in the middle of a game waits its turn.
+- Builder's Town's digger and its six games have tests of their own in `src/game/logic` as well, and
+  none of them has a clock either. The digger keeps to its gear in the games as out of them, bumps
+  softly off the houses, fences, friends and everything else solid, is stopped by the pond's deep
+  water and by the road bridge's railings from end to end, cannot get onto the footbridge, and finds
+  every street free to drive along. Digger Dig fills the bucket only at the sand pile and only while
+  it is empty, tips one scoop at a time, counts it on from what the truck held, sends a full truck
+  off at once and never asks for the same number of scoops twice running. Scoop pressed anywhere
+  else gets a word about where to go and nothing more; after two of those, or twenty-five seconds
+  without a scoop, the way lights up and the card's arrow heads for the pile or the truck from
+  wherever the digger stands, whichever way it is turned. Crane Stack draws pictures a child can
+  read (every block different, none on one of its own colour, arches only at the bottom, roofs only
+  on top), always has the blocks the picture needs in the yard, mixed up with a spare or two, never
+  swings past either end, carries a block the picture did not want back to the yard and says which
+  one it wanted. Bridge Builder stops the digger at the edge of every open ditch, behind posts too
+  close-set to squeeze through however it is steered, measures a ditch only from the road, always
+  offers the plank that fits and keeps one too short or too long off the ditch. The Weighbridge
+  counts a big block as two small bricks, never loads fewer than none or more than twelve, tips the
+  heavier side down after every press and never asks for the same load twice in a round. Ramp Roll
+  rolls the barrel one step further for every notch higher, slows it to a gentle stop, says by how
+  many notches it was short or long and keeps the ramp where the child set it. Pipe Tunnels never
+  deals a yard that is already joined, always lays a way from the tap to the fountain, and runs the
+  water only as far as the pipes are joined. In each of them the help lights up after the slips or
+  the quiet while its rules name, presses are ignored while the machine is moving, the same seed
+  deals the same round, and a long pause in the background is made up by no more than a tenth of a
+  second. Without a browser the models are checked as well: Bea and her kits, Digby, Nell, Hazel,
+  Mabel, Sprout and Wilf, the digger with Milo in its cab (under 3,200 triangles, its arm lifting,
+  tipping and folding again), the trucks, blocks, planks, bricks, barrels and pipes of the games,
+  the half-built houses, the crane, the weighbridge and the ramp, the views that keep each machine
+  clear of the buttons and the friend's words on every shape of screen, and the town's colours. So
+  are the sounds each game asks for, and what the six friends say.
+- The engine, the boat and Shimmer have tests of their own in `src/game/logic`. The engine gathers
+  speed slowly and takes a while to stop, wobbles once and slows right down in a bend taken too
+  fast, takes a branch only when the lever says so, stops by itself short of every buffer, can
+  always back out again and finishes any turn it begins on the turntable; Milo gets down only once
+  it stands still, onto level ground clear of its wheels. The boat never leaves the water whatever
+  is done with its wheel and pedals, gets well away within a few seconds from anywhere on the bay,
+  whichever way it points, and sails itself to a landing from anywhere on it. Shimmer is flown every
+  way through the real garden and is never inside anything, never stuck against a stem and never
+  under the ground or the water, and a place to set Milo down is found from anywhere over the island
+  and the sea.
+- So have the eighteen games of Whistle Junction, Puffin Harbour and Dewdrop Garden. Every round of
+  every game can be finished: in the fifteen that are not races, by a child who only follows what
+  lights up, and in the three races however slowly it is driven, sailed or flown. The Loop Race is
+  passed whoever drives; its later rounds are won by a driver who brakes before the bends and
+  whistles at the boards, and not by one who only pulls Go. In the Harbour Regatta the arrow leads
+  round a jetty or the Rock to the next buoy from wherever Milo has strayed. At Pond Laps a missed
+  ring costs nothing, and after two the next one lights up and draws Shimmer in, up or down as well.
+  In all three the others are never far off: they wait for a child who dawdles. In every game a try
+  that comes to something else is answered with what it is and what might help, and takes nothing
+  away; the help lights up after the tries or the quiet while its rules name; and a pause in the
+  background is not played through. The numbers are checked too: the plans of Plan the Route do just
+  what the arrows say, the fewest coins are known for every price, exactly one truck of four fits
+  the one in front, no double, price or square of the chart is asked for twice in a round, and only
+  a cut through the middle makes two equal parts of a cake. The words of all eighteen are short and
+  never say that a child is wrong.
+- Without a browser the three worlds' models are checked as well: the twenty-one new friends, each
+  in a kart of their own in the Cup too, and the fawns, pufflings and buglets; the rails, which join
+  smoothly and run level, the tunnel an engine and its steam fit through, and the hands and numbers
+  of the station clock; the boats, which keep the sea out however they ride, the numbers on the
+  buoys, the coins, and the crates laid beside a boat, which come to just its length; the flowers,
+  which sway from feet that stay put, the paving stones, Shimmer with Milo in her saddle, and the
+  parts of the cakes; what stops Milo at each building; and the views of the games, which keep what
+  a child plays with in sight on every shape of screen. So are the sounds each world asks for, and
+  what each friend says.
 - Each world was played from start to finish by a script in Chromium on a 1280×720 screen (Turbo
   Canyon and Builder's Town on a 960×540 one), in the production build, once its job and music box
-  were finished:
-  Dino Valley a second time after the change that let its box hear Milo from all of its stones,
-  Sunny Savanna on the final build with six worlds, Jungle Falls on the final build with seven,
-  Stardust Moon on the final build with eight, Sparkle Reef on the final build with nine, Breezy
-  Peaks on a build with ten, Turbo Canyon on a build with eleven and Builder's Town on a build
-  with twelve.
-  The script finds every star, little one and gem, helps at all six places of the job, copies the
-  three tunes of the music box, plays every game and reads every card on the way. It puts Milo near
-  each goal, steers him the rest of the way through the joystick input, and talks, taps and drags
-  with real key presses and mouse events. In every game it makes one wrong move on purpose and
-  checks that nothing is lost; at each music box it stops once on a wrong stone, and the box plays
-  the same tune again. For Stardust Moon it starts with seventy-four stars, finds the
+  were finished: Dino Valley a second time after the change that let its box hear Milo from all of
+  its stones, Sunny Savanna on the final build with six worlds, Jungle Falls on the final build with
+  seven, Stardust Moon on the final build with eight, Sparkle Reef on the final build with nine,
+  Breezy Peaks on a build with ten, Turbo Canyon on a build with eleven and Builder's Town on a
+  build with twelve. The script finds every star, little one and gem, helps at all six places of the
+  job, copies the three tunes of the music box, plays every game and reads every card on the way. It
+  puts Milo near each goal, steers him the rest of the way through the joystick input, and talks,
+  taps and drags with real key presses and mouse events. In every game it makes one wrong move on
+  purpose and checks that nothing is lost; at each music box it stops once on a wrong stone, and the
+  box plays the same tune again. For Stardust Moon it starts with seventy-four stars, finds the
   seventy-fifth in Rainbow Forest and flies from the card that opens; on the moon it bounces on
-  every trampoline and climbs both towers one tier at a time, for the star on top of one and the
-  gem on top of the other. Stardust Moon was also played from start to finish with touch events
-  on a phone held upright (390×844) and on one held sideways (844×390), both in the development
-  build. Sparkle Reef starts the same way, with eighty-nine stars and the ninetieth in Rainbow
-  Forest. There the script swims as a child would: for each of the five stars high in the water
-  (on top of the mast, among the jellyfish, in the hoops, under the arch and over the kelp) it
-  holds the jump key down until Milo is level with the star, steers him to it and lets go, and he
-  sinks back to the sand; it swims from one table coral up to the next and hops onto the giant
-  clam for its pearl. The five baby seahorses follow him at his own height all the way to their
-  nursery. Sparkle Reef was played from start to finish three times, all in the production build:
-  with the keyboard at 1280×720, and with touch events on a phone held upright (390×844) and on
-  one held sideways (844×390), where a finger held on the Swim up button does the swimming.
-  Breezy Peaks was played from start to finish three times too, in the same ways, and on the
-  phones the buttons on the screen do the playing: the arrows that steer the sled, the up and
-  down buttons of the flight and the big letter buttons of the climb. The script finds every
-  star, gem and kite, copies the three tunes and brings Ruby's cubs home. It races the first
-  round of the sled race the other way at every fork on purpose and then races again, picks a
-  wrong letter on the rock once, finds all three sky stars on the flight's first lap, walks the
-  lambs home the way the rules' own test does and rides the cable car up and down. On the
-  keyboard run the script's own way of herding stood still against a fence, just out of reach of
-  a waiting lamb, in the round-up's third round; once the script was mended, the round-up, the
-  cable car and the end were played again. Nothing in the game had to change.
-  Turbo Canyon was played from start to finish with the keyboard: the arrow keys, E, and clicks on
-  the answer buttons. The script finds every star, gem and race flag, copies the three tunes,
-  stopping once on a wrong barrel, and brings Juno's kits home. It hops into the kart, drives off,
-  brakes and backs up, then drives off the jump ramp for the star that hangs in the air past it,
-  which only the kart can reach, and hops out again. It plays all three rounds of all six games with
-  the same keys. In the Canyon Cup a pilot inside the page works out which arrow keys a driver would
-  hold and presses them, about a thousand times over the three races; when only Skip, Pepper and
-  Monty raced Milo, it came second in each, which is enough to go on. Once every friend had joined
-  the Cup, the Cup alone was played again on the production build in a 960 × 540 window, with the
-  save set so that the little ones of the ten other worlds were home already; Juno's kits were found
-  on the way, so every family rode along. From 18th of the 56 karts there were then, Milo came third
-  in the first race, won the second and came second in the third, and the pilot never once stood
-  stuck against a kart or a wall. In the first round of each of the other five games the script
-  makes one wrong move on purpose (through a gate with another number, off a line too far back, to
-  another house, into another bay, and a wrong answer to Arlo) and checks that nothing is lost. At
-  the end each friend has something new to say to Milo, the sticker book shows everything done, and
-  the title screen shows 20 / 20 stars.
-  Builder's Town was played from start to finish with the keyboard and the mouse: the arrow keys,
-  Space and E, and clicks on the planks and the pipes. It was played three times, twice while the
-  town was being finished and once more when it was done, after which only a rule of the balloon
-  card's styles changed; each run took about 24 minutes, with no error in the console, no request to
-  any other site, and Milo never stuck. With 134 stars the script finds the 135th in Turbo Canyon
-  and flies from the card that opens. It finds every star and gem, paints the six doors, copies the
-  three tunes, stopping once on a wrong pipe, and brings Bea's kits home. It hops into the digger,
-  drives it up the main street and back, and hops out. It plays all three rounds of all six games,
-  and in each first round it makes the moves a child might: Scoop pressed out in the open and again
-  with the bucket full, a block set on a tower that did not want it, a plank too long, a brick taken
-  off the empty truck and one too many put on, Higher at the top notch and a barrel let go a notch
-  out, and a pipe that lay right turned away. Each got a kind word about what to try, and nothing
-  was lost. Then it races the Canyon Cup with all 63 karts: from 18th or 19th of 63 on the grid Milo
-  came second in the race each run plays, and the pilot never once stood stuck against a kart or a
-  wall. At the end each friend has something new to say, the sticker book shows everything done, and
-  the title screen shows 20 / 20 stars.
-- Walking from stone to stone, a child often crosses other stones on the way. In Rainbow Forest
-  and Dino Valley Milo was walked, and then run, straight from one stone to one two or three
-  further along: the stones between chimed but never counted as a wrong note, and every tune was
-  copied. In Dino Valley, whose arc is the widest, Milo was then put on each of the eight stones,
-  in the middle and on the far edge, while a tune was going: the box could be asked to play it
-  again from every one of them, and from none of them before it had been started. Seashell Bay's
-  job and music box were also played on a phone held upright (390×844) with touch events,
-  pressing the same round button that talks to friends.
-- In the production build the balloon was flown thirty-six times in a row, three rounds through
-  all twelve worlds, reading what the renderer held after every landing (see Performance). With five
+  every trampoline and climbs both towers one tier at a time, for the star on top of one and the gem
+  on top of the other. Stardust Moon was also played from start to finish with touch events on a
+  phone held upright (390×844) and on one held sideways (844×390), both in the development build.
+  Sparkle Reef starts the same way, with eighty-nine stars and the ninetieth in Rainbow Forest.
+  There the script swims as a child would: for each of the five stars high in the water (on top of
+  the mast, among the jellyfish, in the hoops, under the arch and over the kelp) it holds the jump
+  key down until Milo is level with the star, steers him to it and lets go, and he sinks back to the
+  sand; it swims from one table coral up to the next and hops onto the giant clam for its pearl. The
+  five baby seahorses follow him at his own height all the way to their nursery. Sparkle Reef was
+  played from start to finish three times, all in the production build: with the keyboard at
+  1280×720, and with touch events on a phone held upright (390×844) and on one held sideways
+  (844×390), where a finger held on the Swim up button does the swimming. Breezy Peaks was played
+  from start to finish three times too, in the same ways, and on the phones the buttons on the
+  screen do the playing: the arrows that steer the sled, the up and down buttons of the flight and
+  the big letter buttons of the climb. The script finds every star, gem and kite, copies the three
+  tunes and brings Ruby's cubs home. It races the first round of the sled race the other way at
+  every fork on purpose and then races again, picks a wrong letter on the rock once, finds all three
+  sky stars on the flight's first lap, walks the lambs home the way the rules' own test does and
+  rides the cable car up and down. On the keyboard run the script's own way of herding stood still
+  against a fence, just out of reach of a waiting lamb, in the round-up's third round; once the
+  script was mended, the round-up, the cable car and the end were played again. Nothing in the game
+  had to change. Turbo Canyon was played from start to finish with the keyboard: the arrow keys, E,
+  and clicks on the answer buttons. The script finds every star, gem and race flag, copies the three
+  tunes, stopping once on a wrong barrel, and brings Juno's kits home. It hops into the kart, drives
+  off, brakes and backs up, then drives off the jump ramp for the star that hangs in the air past
+  it, which only the kart can reach, and hops out again. It plays all three rounds of all six games
+  with the same keys. In the Canyon Cup a pilot inside the page works out which arrow keys a driver
+  would hold and presses them, about a thousand times over the three races; when only Skip, Pepper
+  and Monty raced Milo, it came second in each, which is enough to go on. Once every friend had
+  joined the Cup, the Cup alone was played again on the production build in a 960 × 540 window, with
+  the save set so that the little ones of the ten other worlds were home already; Juno's kits were
+  found on the way, so every family rode along. From 18th of the 56 karts there were then, Milo came
+  third in the first race, won the second and came second in the third, and the pilot never once
+  stood stuck against a kart or a wall. In the first round of each of the other five games the
+  script makes one wrong move on purpose (through a gate with another number, off a line too far
+  back, to another house, into another bay, and a wrong answer to Arlo) and checks that nothing is
+  lost. At the end each friend has something new to say to Milo, the sticker book shows everything
+  done, and the title screen shows 20 / 20 stars. Builder's Town was played from start to finish
+  with the keyboard and the mouse: the arrow keys, Space and E, and clicks on the planks and the
+  pipes. It was played three times, twice while the town was being finished and once more when it
+  was done, after which only a rule of the balloon card's styles changed; each run took about 24
+  minutes, with no error in the console, no request to any other site, and Milo never stuck. With
+  134 stars the script finds the 135th in Turbo Canyon and flies from the card that opens. It finds
+  every star and gem, paints the six doors, copies the three tunes, stopping once on a wrong pipe,
+  and brings Bea's kits home. It hops into the digger, drives it up the main street and back, and
+  hops out. It plays all three rounds of all six games, and in each first round it makes the moves a
+  child might: Scoop pressed out in the open and again with the bucket full, a block set on a tower
+  that did not want it, a plank too long, a brick taken off the empty truck and one too many put on,
+  Higher at the top notch and a barrel let go a notch out, and a pipe that lay right turned away.
+  Each got a kind word about what to try, and nothing was lost. Then it races the Canyon Cup with
+  all 63 karts: from 18th or 19th of 63 on the grid Milo came second in the race each run plays, and
+  the pilot never once stood stuck against a kart or a wall. At the end each friend has something
+  new to say, the sticker book shows everything done, and the title screen shows 20 / 20 stars.
+- Whistle Junction, Puffin Harbour and Dewdrop Garden were played from start to finish in the
+  production build with all fifteen worlds, by scripts that are in the repository (in
+  `tools/play/scenarios`: `railway-whole.js` and `railway-rounds.js`, `harbour-world.js` and
+  `harbour-play.js`, `garden-all.js`, `garden-games.js` and `garden-fly.js`). With the keyboard at
+  1280×720 they find every star, little one and gem, help at all six places of each job, copy the
+  three tunes, talk to every friend, fly away with the balloon and back, load the page again and
+  find everything kept. Three of Puffin Harbour's stars are out in the bay, and Milo sails to them;
+  six of Dewdrop Garden's are high up among the flowers, and he flies to them on Shimmer. All three
+  rounds of all eighteen games were played three times over: with the keyboard at 1280×720, and with
+  touches on the buttons on a phone held upright (390×844, or 360×640 at Whistle Junction) and on
+  one held sideways (844×390). There was no error in the console and no request to any other site.
+  One more script, `other-tries.js`, makes a mistake on purpose in each of the fifteen games that
+  ask for something, in seven of them after something has been done right, so that there is
+  something to lose. Where a try comes to something else the friend says what it came to and what
+  might help ("2 and 7 make 9. Try a truck with more!"); in all fifteen the game goes on, and what
+  was done before still counts.
+- Walking from stone to stone, a child often crosses other stones on the way. In Rainbow Forest and
+  Dino Valley Milo was walked, and then run, straight from one stone to one two or three further
+  along: the stones between chimed but never counted as a wrong note, and every tune was copied. In
+  Dino Valley, whose arc is the widest, Milo was then put on each of the eight stones, in the middle
+  and on the far edge, while a tune was going: the box could be asked to play it again from every
+  one of them, and from none of them before it had been started. Seashell Bay's job and music box
+  were also played on a phone held upright (390×844) with touch events, pressing the same round
+  button that talks to friends.
+- In the production build the balloon was flown thirty-six times in a row, three rounds through all
+  twelve worlds, reading what the renderer held after every landing (see Performance). With five
   worlds, a save written by the game as it was before the jobs and music boxes, as if a child had
   finished the first two worlds and found some gems, was loaded too: nothing in it was lost, every
   world started with no place helped and no tune copied, the voice told of the six thirsty flower
@@ -1556,94 +1872,59 @@ The target is a mid-range Android phone.
   and the music box with a clue for each. Watering one bed and copying one tune brought no reward
   card and changed neither the level nor the number of stickers, and both were still there after a
   reload.
-- The balloon's card with all nine tickets was measured in the production build at 24 sizes, from
-  280×653 and 320×460 up to 1920×1080, with only the first world open, with some open, with most
-  open and with all of them: no ticket, name or button is cut off, and no button is smaller than 44
-  px. On three of the smallest screens, 320×460, 360×520 (once a second world is open) and a phone
-  held sideways at 480×320, the list needs scrolling; there it fades out at the bottom edge to show
-  there is more. To find where else it scrolls, the card was then measured at about 4,500 sizes in
-  between, from 280×460 to 1920×1100 in steps of 8 to 60 px of height: nothing is cut off or too
-  small at any of them. From 320 px wide, the list on an upright phone scrolls only on a screen
-  under about 540 px high. With the tickets two by two on a phone held sideways it scrolls only at
-  296 and 308 px high, and on a screen just 480 px wide at heights up to 356 px. Narrower than 320
-  px, where some names take two lines, the list scrolls at more heights (though not at 280×653). The
-  sweep also found windows held sideways, about 500 to 535 px high and 530 to 850 px wide, where
-  nine tickets in rows of two did not fit at first, though eight had. On windows like these, up to
-  560 px high, the card now keeps the snug edges, smaller balloon and smaller question it has on a
-  phone held sideways, and measured again at 468 sizes there, all nine fit with at least 16 px to
-  spare. At fourteen of the sizes where it scrolls, with one, some and all of the worlds open, every
-  button could be scrolled fully into view with nothing lying over it. The counters at the top were
-  measured at 22 sizes from 280 px wide to 844×390, in Rainbow Forest with stars, ducklings and
-  gems, in Sunny Savanna with stars, calves and gems, in Jungle Falls with stars, pups and gems, on
-  Stardust Moon with stars, baby mice and gems, in Sparkle Reef with stars, baby seahorses and gems,
-  in Breezy Peaks with stars, red panda cubs and gems, in Turbo Canyon with stars, fennec kits and
-  gems and in Builder's Town with stars, beaver kits and gems: they never reach the Pause button or
-  leave the screen.
-- With ten tickets the card no longer fitted. On an upright phone the list was a ticket too long
-  at nearly every height under 900 px: 272 of 460 sizes from 320×500 to 412×940, with one, some,
-  most and all of the worlds open. On a phone held sideways at 667×375 and 740×360 the fourth row
-  of three was cut off, and at 844×390 ten tickets in a row were so narrow that their Fly buttons
-  stood out over their edges. Each height at which the tickets get slimmer, the question makes
-  way and the Stay button moves onto Milo's ticket now comes about one ticket later, and under
-  about 600 px high the tickets touch, each as tall as its button. A phone held sideways keeps
-  three across, in four rows, until ten tickets in a row can each be as wide as their buttons
-  (from about 930 px wide), and where ten stand in a row on a window only just wide enough, the
-  balloon alone is the button. Measured again in the production build at 620 upright sizes, from
-  320×500 to 412×1100, the list now scrolls only under 540 px high; at 32 more sizes, from 568×320
-  to 1920×1080, held sideways, on tablets both ways and on desktops, nothing is cut off or leaves
-  its ticket, and the list never scrolls by more than a pixel. Where it does scroll, under 540 px
-  upright and on a phone 480 px wide held sideways, every button could be brought fully into view
-  and pressed.
-- With eleven tickets the card no longer fitted again. In the production build an upright phone's
-  list was too long at most heights under about 940 px; held sideways, 667×320, 896×296 and
-  844×440 had their last row of three cut off; a small window held sideways, such as 768×720, had
-  six rows of two to fit; and at 848×600 eleven tickets in a row were too narrow for their counts
-  of stars. Each upright step now comes about one ticket later again, and later still on the
-  narrowest phones, where the names and the notes of the worlds not yet open take two lines. Held
-  sideways, the tickets stand three across from a box 568 px wide, so a window like 768×720 has
-  four rows of three rather than six of two; on the shortest phones held sideways the balloon on
-  top makes way and Stay moves onto Milo's ticket; and in a row of eleven the stars of each count
-  are a little smaller and closer, so that it keeps to its ticket from 848 px wide. Measured again
-  in the production build at 1,250 sizes from 280×460 to 1920×1100, with every world open, some
-  and none, and once more at the 168 sizes 280 and 296 px wide after a last change for them,
-  nothing is cut off or leaves its ticket, and the list scrolls only on an upright screen under
-  600 px high (under 640 to 660 px on one 280 to 296 px wide) and on a phone 568 px wide held
-  sideways. Where it scrolls, it opens with the ticket of the world Milo is in, and its Stay
-  button, in view, and every button can be brought fully into view.
-- With twelve tickets the card no longer fitted once more: of 1,208 sizes measured with eleven and
-  then with twelve, 798 that had been right were worse. A row of twelve needs a wider card, so the
-  row now starts at a box 53rem wide on a screen wider than tall, and each upright step comes at a
-  taller screen again, with heights of their own for the narrowest phones. Measured again at 4,796
-  sizes against the card with eleven, none is worse, 103 that scrolled with eleven now fit, and 307
-  scroll with both: short screens, where the list scrolls to every ticket and button. No star
-  count takes two lines anywhere and no button is under 44 px. With every world open, twelve
-  tickets fit an upright phone 320 to 500 px wide from 579 px of height (eleven had needed 587).
-  It still scrolls on upright phones shorter than that, on phones 480 px wide held sideways up to
-  412 px high, and on ones 568 and 600 px wide up to 364 px high. With Milo standing in Builder's
-  Town, the last ticket, the card opens scrolled to his ticket and its Stay button. The sweep also
-  found, and the change mended, faults the card had had with eleven: three stacked tickets at 640
-  px wide and 504 to 632 px high, and a scroll of 3 to 5 px at 640×292 and 667×292. Measured
-  once more on the production build, the same sizes showed twelve faults that a late change had
-  brought: on phones 915 and 932 px wide held sideways the card scrolled by 4 to 13 px, because
-  the rule that gives every name in the row the height of two lines had reached the tickets three
-  across too. The names there have their own height again, and those sizes and 640 more around
-  them fit.
-- The town's six games were measured by touch on 118 screen sizes each: seven widths from 320 to
-  540 px with heights from 504 to 915, which covers what a browser's bars leave of a phone's
-  screen, phones held sideways from 568×320 to 932×430, and tablets. Each was measured in its first
-  and third round with its friend's longest line on the screen, and Bridge Builder also at a ditch
-  with its three planks on offer. In the production build nothing overlaps, leaves the screen or is
+- The balloon's card shows every world at once and never scrolls. With up to twelve worlds it was a
+  list of tickets, and each new world made it too long again for some phones; with fifteen it is one
+  page of a sticker book, with a place for each. In the production build it was measured at 1,820
+  sizes, from 280×480 to 2560×1430, with only the first world open, with some, with most and with
+  all of them, and with every star found: 9,100 cards in all. On none of them is a world out of
+  view, a word or a picture cut off or covered, or a place under 70 px across or 68 px high, and the
+  smallest letters are 12.8 px. The check is a script in the repository
+  (`tools/play/scenarios/balloon-card.js`): it measures a copy of the card in a frame, a hundred
+  times faster than the game's own window, and then a few sizes in the game itself, which come out
+  the same. A second one, `balloon-press.js`, flies by pressing a place, by touch on a 360×640
+  screen and with the mouse and the keys at 1280×720.
+- The counters at the top were measured at 22 sizes from 280 px wide to 844×390, in Rainbow Forest
+  with stars, ducklings and gems, in Sunny Savanna with stars, calves and gems, in Jungle Falls with
+  stars, pups and gems, on Stardust Moon with stars, baby mice and gems, in Sparkle Reef with stars,
+  baby seahorses and gems, in Breezy Peaks with stars, red panda cubs and gems, in Turbo Canyon with
+  stars, fennec kits and gems and in Builder's Town with stars, beaver kits and gems: they never
+  reach the Pause button or leave the screen.
+- The town's six games were measured by touch on 118 screen sizes each: seven widths from 320 to 540
+  px with heights from 504 to 915, which covers what a browser's bars leave of a phone's screen,
+  phones held sideways from 568×320 to 932×430, and tablets. Each was measured in its first and
+  third round with its friend's longest line on the screen, and Bridge Builder also at a ditch with
+  its three planks on offer. In the production build nothing overlaps, leaves the screen or is
   smaller than 44 px at any of them. The check is a script in the repository
   (`tools/play/scenarios/town-fit.js`), and it was shown to notice: with three rules of the styles
   put back as they had been, it finds 46 of the 118 sizes at fault in Digger Dig. Before those
   rules, on a 375×667 phone in Safari, whose bars leave 553 px of height, the Scoop button reached
-  30 px up over Digby's card. The styles themselves have no unit tests, here as elsewhere in the
-  project.
+  30 px up over Digby's card. No unit test measures what the styles do on a screen, here as
+  elsewhere in the project.
+- The screens of all thirty-four games that are played out on the islands themselves, from the sled
+  race to Beat and Rest, were measured another way. A small script (`tools/play/hud-watch.js`) kept
+  a copy of every different screen each game puts up, 317 by touch and 308 with the keyboard: of the
+  eighteen games of the three newest worlds while they were played through, and of the sixteen
+  before them, which were played through when their worlds were made, while another script started
+  each round, drove off and ended it. A second one, `tools/play/scenarios/games-fit.js`, then laid
+  every copy out at the size of a great many screens, each with the line that was up and with the
+  longest line that friend has, and looked for parts that lie over each other, leave the screen, cut
+  off their words or are too small for a thumb: 265 sizes of phones, tablets and laptops for the
+  first, and 63 sizes of a computer's window for the second, 103,409 screens in all. At first it
+  found 3,372 of the 84,005 screens for touch at fault: 1,590 at Captain's Compass, where the chart
+  lay under the pedals, the words or the game's plate, and most of the others on small phones, where
+  the friend's card and words lay over the pedals or pushed the buttons off the bottom. Of the
+  19,404 for the keyboard it found 2,196, nearly all in small windows, where the card of keys lay
+  over what is pressed or ran off the bottom; there it steps aside now wherever what it names is
+  on the screen to press. Now none is at fault, no button is under 48 px, and the smallest letters
+  are the 13.6 px of the chart's own. Pictures of the games then showed what no measure had looked
+  for: words like "Turn the hands" broken over two lines on the card of keys, whose name in the
+  styles the sticker book's treasure clues had taken as well. The clues have a name of their own
+  now, and a test sees that no name is laid out in two of the style sheets.
 - Digger Dig's arrow was checked in the production build by a second script in the repository
-  (`tools/play/scenarios/town-dig-arrow.js`): one press of Scoop out in the open brings a word
-  about where to go and no arrow, the second lights the way and puts the arrow on Digby's card,
-  the arrow points up while the digger faces the sand pile and swings round as the digger turns,
-  and with the bucket full it led the digger to the truck.
+  (`tools/play/scenarios/town-dig-arrow.js`): one press of Scoop out in the open brings a word about
+  where to go and no arrow, the second lights the way and puts the arrow on Digby's card, the arrow
+  points up while the digger faces the sand pile and swings round as the digger turns, and with the
+  bucket full it led the digger to the truck.
 - The note for something just found ("Cheddar found! 5 / 5") sits beside the counters from a screen
   832 px wide. It used to sit in the middle whatever was being counted, and with stars, little ones
   and gems all on show it lay over part of the counters on screens up to about 1,100 px wide, in
@@ -1655,24 +1936,22 @@ The target is a mid-range Android phone.
   from Pause; on narrower screens it sits below the bar. With nine worlds the same 468 were measured
   again for Sparkle Reef and Dino Valley, and again none touches either; with ten, Breezy Peaks' 234
   were measured too, with eleven, Turbo Canyon's 234, and with twelve, Builder's Town's 234, and
-  none touches either. With a notch
-  imitated at both ends of a phone held sideways (47 px kept free at 844×390, in the development
-  build) the longest note has 12 px to either side and breaks onto two lines, after its words and
-  never inside its count.
+  none touches either. With a notch imitated at both ends of a phone held sideways (47 px kept free
+  at 844×390, in the development build) the longest note has 12 px to either side and breaks onto
+  two lines, after its words and never inside its count.
 - On Breezy Peaks a note for something just found could cover a mountain game's name plate. Those
   games are played out on the mountain itself, so a child can find something partway through one:
   the sled run's star in the middle of a race, the stars Skye flies past, or whatever Milo comes
-  across while he walks among the lambs. The note came up where it always does, under the top bar
-  on a phone and level with it on a wide screen, which is just where the game's plate sits, round
-  after round; the phone pictures of the race, taken with a thumb held on the arrow Yuki called,
-  showed it over the race's name. On the play mats this could not happen, since Milo stands still
-  there. Now notes wait while a mountain game is on, as they already waited behind a card or a
-  panel. A star still chimes at once, and the first, the half-way and the last are still cheered
-  in words; its note comes up once Milo is set down, after any card waiting for him. Two tests
-  check this, for a star found in the middle of a race and one found among the lambs. In the
-  production build the race was played again on a phone with the arrow held: the note stayed off
-  the screen all through the race and came up 90 px from the top once Yuki had set Milo down, with
-  no plate left to cover.
+  across while he walks among the lambs. The note came up where it always does, under the top bar on
+  a phone and level with it on a wide screen, which is just where the game's plate sits, round after
+  round; the phone pictures of the race, taken with a thumb held on the arrow Yuki called, showed it
+  over the race's name. On the play mats this could not happen, since Milo stands still there. Now
+  notes wait while a mountain game is on, as they already waited behind a card or a panel. A star
+  still chimes at once, and the first, the half-way and the last are still cheered in words; its
+  note comes up once Milo is set down, after any card waiting for him. Two tests check this, for a
+  star found in the middle of a race and one found among the lambs. In the production build the race
+  was played again on a phone with the arrow held: the note stayed off the screen all through the
+  race and came up 90 px from the top once Yuki had set Milo down, with no plate left to cover.
 - At Sum Gates, Ozzie's sum hid the numbers it asks about. The card with the sum and the line of
   what he says sat at the top in the middle, just under the game's plate, which is where the camera
   behind the kart shows the next row of gates. Measured every tenth of a second while a script drove
@@ -1689,57 +1968,54 @@ The target is a mid-range Android phone.
   fifths of one, in 10 of 205 and 16 of 197. One thing is still in the way on a 16:9 phone held
   upright (360×640 or 375×667): when Ozzie says which number a wrong gate had, his two lines cover
   the kart's back wheels while they show.
-- The title screen was measured in the production build for a child coming back after finding
-  every star (level 19, Mountain Master, with 11 stickers), and again with the widest words a child
-  can see there: 20 / 20, 84 stickers and, at each size, the level name that takes the most room in
-  its chip. Of 2,292 window sizes, upright from 280×440 to 820×1000 and sideways from 480×300 to
-  1440×760, 510 had something cut off or overlapping before this change (558 with the widest
-  words), in every world and not only Sparkle Reef. On upright phones less than about 600 px high
-  the last chip ran off the bottom (an iPhone SE in Safari is 375×548), and so it did on sideways
-  windows 800 to 930 px wide and less than about 530 px high; on sideways windows narrower than
-  about 850 px the chips ran into the card of keys; on nearly square windows the name of the game
-  reached past the left edge, and on narrow sideways windows it slid under the corner buttons; on
-  the narrowest short phones the round Worlds button was cut off. Now the name of the game takes the
-  height the buttons leave, up to its full size, and is never wider than its column, and neither
-  is Keep playing. On short screens the chips keep to one row: the level's name may take two lines
-  inside its chip, and the sticker count waits in the sticker book. The card of keys steps aside
-  on windows narrower than 848 px (the keys still show while Milo takes his first steps, and in the
-  pause menu), the narrowest short phones say Play instead of Keep playing, and on sideways windows
-  narrower than 640 px the Grown-ups button keeps only its picture, and its name for screen
-  readers. Measured again at the same 2,292 sizes, at 462 small windows down to 280×256, at 225
-  large ones up to 1920×1440, at 56 sizes of phones (upright, sideways and split in two), tablets
-  and desktop windows, and for a first visit at 1,080 sizes from 280×300 to 1440×1000, 7,150
-  measurements in all, nothing is cut off, overlapping or smaller than 44 px except on 15 windows
-  no bigger than 316×292, smaller than any phone screen, where the world's ribbon (once, the name
-  of the game) touches the corner buttons or the chips run up to 20 px off the bottom. On a screen
-  280 px wide, the outer screen of some folding phones, the Grown-ups button breaks onto two
-  lines; it still fits.
+- The title screen was measured in the production build for a child coming back after finding every
+  star (level 19, Mountain Master, with 11 stickers), and again with the widest words a child can
+  see there: 20 / 20, 84 stickers and, at each size, the level name that takes the most room in its
+  chip. Of 2,292 window sizes, upright from 280×440 to 820×1000 and sideways from 480×300 to
+  1440×760, 510 had something cut off or overlapping before this change (558 with the widest words),
+  in every world and not only Sparkle Reef. On upright phones less than about 600 px high the last
+  chip ran off the bottom (an iPhone SE in Safari is 375×548), and so it did on sideways windows 800
+  to 930 px wide and less than about 530 px high; on sideways windows narrower than about 850 px the
+  chips ran into the card of keys; on nearly square windows the name of the game reached past the
+  left edge, and on narrow sideways windows it slid under the corner buttons; on the narrowest short
+  phones the round Worlds button was cut off. Now the name of the game takes the height the buttons
+  leave, up to its full size, and is never wider than its column, and neither is Keep playing. On
+  short screens the chips keep to one row: the level's name may take two lines inside its chip, and
+  the sticker count waits in the sticker book. The card of keys steps aside on windows narrower than
+  848 px (the keys still show while Milo takes his first steps, and in the pause menu), the
+  narrowest short phones say Play instead of Keep playing, and on sideways windows narrower than 640
+  px the Grown-ups button keeps only its picture, and its name for screen readers. Measured again at
+  the same 2,292 sizes, at 462 small windows down to 280×256, at 225 large ones up to 1920×1440, at
+  56 sizes of phones (upright, sideways and split in two), tablets and desktop windows, and for a
+  first visit at 1,080 sizes from 280×300 to 1440×1000, 7,150 measurements in all, nothing is cut
+  off, overlapping or smaller than 44 px except on 15 windows no bigger than 316×292, smaller than
+  any phone screen, where the world's ribbon (once, the name of the game) touches the corner buttons
+  or the chips run up to 20 px off the bottom. On a screen 280 px wide, the outer screen of some
+  folding phones, the Grown-ups button breaks onto two lines; it still fits.
 - The dots of a tune were measured with the longest tune at 1280×720, on a phone held upright
-  (390×844) and on four held sideways (640×360, 667×375, 800×360 and 915×412). Held sideways,
-  they sit at the bottom between the joystick and the buttons, at least 19 px from the nearest
-  button.
-- Each of the twenty gems added to the first four worlds was photographed from three sides at
-  about Milo's height, and the pictures were looked at: every gem can be seen from at least one
-  side, and the only ones out of sight from the way a child first comes are those behind a house
-  or the windmill, as their clues say.
-- Earlier, with three worlds, more was run that has not been repeated since: Seashell Bay from
-  start to finish on a phone held upright (390×844) with touch events, the first and last round of
-  the first six games sideways at 740×360, the game's buttons measured against each other at
-  sixteen sizes, two saves from before Snowflake Hills and Seashell Bay existed loaded in the
-  production build, the plain-files build inside a sandboxed frame with a strict content security
-  policy and straight from a disk, storage refused, and two cases where sound cannot work. Those
-  parts of the code have changed since, as each newer world was added.
+  (390×844) and on four held sideways (640×360, 667×375, 800×360 and 915×412). Held sideways, they
+  sit at the bottom between the joystick and the buttons, at least 19 px from the nearest button.
+- Each of the twenty gems added to the first four worlds was photographed from three sides at about
+  Milo's height, and the pictures were looked at: every gem can be seen from at least one side, and
+  the only ones out of sight from the way a child first comes are those behind a house or the
+  windmill, as their clues say.
+- Earlier, with three worlds, more was run that has not been repeated since: Seashell Bay from start
+  to finish on a phone held upright (390×844) with touch events, the first and last round of the
+  first six games sideways at 740×360, the game's buttons measured against each other at sixteen
+  sizes, two saves from before Snowflake Hills and Seashell Bay existed loaded in the production
+  build, the plain-files build inside a sandboxed frame with a strict content security policy and
+  straight from a disk, storage refused, and two cases where sound cannot work. Those parts of the
+  code have changed since, as each newer world was added.
 - Adding `?debug` to the address exposes `window.__WONDER__`, a small set of hooks used by those
   scripts (read the game state, move Milo to a spot, read rendering statistics). In development it
   is always on.
 
 Not tested yet: real phones and tablets, Safari and Firefox. The automated runs used Chromium with
 software rendering, so they say nothing reliable about frame rates on real hardware, nor about how
-long the Canyon Cup's field takes to be ready there. Nobody has
-listened to the sounds or the voice either: the scripts only confirmed which sounds and spoken
-lines the game asks the browser to play, and that switching them off stops them. Screens smaller
-than 568×320 held sideways are not covered: at 480×320 the longest hint of the counting game runs
-past the bottom edge.
+long the Canyon Cup's field takes to be ready there. Nobody has listened to the sounds or the voice
+either: the scripts only confirmed which sounds and spoken lines the game asks the browser to play,
+and that switching them off stops them. Screens smaller than 568×320 held sideways are not covered:
+at 480×320 the longest hint of the counting game runs past the bottom edge.
 
 Two warnings appear in the browser console when the game starts. Both come from libraries, not from
 this code: Three.js says its `Clock` class is deprecated (React Three Fiber still uses it), and the
@@ -1755,7 +2031,7 @@ mesh simplifier inside Three.js is part of the meshoptimizer library, under the 
 (`scripts/notices.ts`, tested in `scripts/notices.test.ts`). The list comes from the bundler's own
 record of what went into the build, so it stays right when dependencies change.
 
-## Twelve worlds
+## Fifteen worlds
 
 Wonder Island was planned as five worlds; Sunny Savanna came as a sixth, Jungle Falls as a seventh,
 Stardust Moon as an eighth, the first where Milo's jump itself is different, Sparkle Reef as a
@@ -1763,6 +2039,9 @@ ninth, the first where he swims, Breezy Peaks as a tenth, the first whose games 
 the island itself, by steering, flying, climbing and walking, instead of on play mats, Turbo
 Canyon as an eleventh, the first made for children a little older, where Milo drives a kart of his
 own and every game is driven, and Builder's Town as a twelfth, where he drives a digger and works
-the builders' machines, and every game is something to count, measure, weigh or join. Each was
-added without changing how the earlier ones play, but for the Canyon Cup, which the friends of
-every newer world join, and "Adding a world" above lists what another one would need.
+the builders' machines, and every game is something to count, measure, weigh or join. The last three
+came together: Whistle Junction, where he drives a steam engine and the rails do the steering,
+Puffin Harbour, where he sails a boat by the compass, and Dewdrop Garden, where he is as small as a
+beetle and flies on a dragonfly's back. Each was added without changing how the earlier ones play,
+but for the Canyon Cup, which the friends of every newer world join, and "Adding a world" above
+lists what another one would need.

@@ -286,6 +286,27 @@ describe("Captain's Compass", () => {
     expect(run(s, 200, pilot).state.right).toBeGreaterThan(0);
   });
 
+  it("takes a stop past the chart's edge for one in the square beside it, where the chart shows the boat", () => {
+    const [west, east] = [course.columns[0], course.columns[3]].map((x, i) => x + (i ? 1 : -1) * (course.size / 2));
+    const [south, north] = [course.rows[0], course.rows[3]].map((z, i) => z + (i ? -1 : 1) * (course.size / 2));
+    const near = (middles: readonly number[], at: number) => middles.reduce((best, m, i) => (Math.abs(at - m) < Math.abs(at - middles[best]) ? i : best), 0);
+    let past = 0;
+    for (let x = -46; x <= 46; x += 2) {
+      for (let z = -56; z <= 26; z += 2) {
+        if (course.water.edge(x, z) > -BOAT.reach || (x >= west && x <= east && z >= north && z <= south)) continue;
+        past++;
+        const beside = { col: near(course.columns, x), row: near(course.rows, z) };
+        const start = startCompass(1, 3, 0, course);
+        const { state, events } = run({ ...start, boat: { ...start.boat, x, z, speed: 0 }, spent: null }, 1.5, () => IDLE);
+        const told = events.filter((e) => e.type === "reached" || e.type === "other");
+        expect(told, `${x},${z}`).toEqual([expect.objectContaining({ type: sameSquare(beside, start.clue.square) ? "reached" : "other", square: beside })]);
+        if (told[0].type === "other") expect(squareLook(state, beside)).toBe("tried");
+      }
+    }
+    // A good fifth of the water lies past the chart's edge.
+    expect(past).toBeGreaterThan(200);
+  });
+
   it("takes no notice of a boat held up against something with the pedal down", () => {
     const start = startCompass(1, 3, 0, course);
     // Beside Puffin Rock, nose to it.

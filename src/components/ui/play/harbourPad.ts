@@ -184,7 +184,7 @@ export function regattaCard(state: RegattaState): RaceCard {
 export interface ChartSquare {
   name: string;
   look: "plain" | "glow" | "tried" | "done" | "shut";
-  /** Where the way in the clue starts. */
+  /** Where the way in the clue starts, also once the boat has left it. */
   from: boolean;
 }
 
@@ -204,8 +204,7 @@ export function chartView(game: ActivityGame): ChartView | null {
       squares.push({
         name: squareName({ col, row }),
         look: shut.some((s) => s.col === col && s.row === row) ? "shut" : squareLook(state, { col, row }),
-        // In the second round the way starts where the boat is, which the chart shows anyway.
-        from: state.round === 3 && from !== null && from.col === col && from.row === row,
+        from: from !== null && from.col === col && from.row === row,
       });
     }
   }

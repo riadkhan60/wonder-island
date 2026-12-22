@@ -60,7 +60,7 @@ const LONGEST = {
   doubling: 'Seven here and eight there. Make them the same on both!',
   mirroring: 'Look at the other wing. That spot is one square higher!',
   slicing: 'The left part is bigger. Move the cutter that way!',
-  drumming: 'Tap when the light is on a drum. Let\'s hear it again!',
+  drumming: 'One tap for every flower. Let\'s hear it again!',
 };
 /** The longest question over the buttons at a round's end. */
 const AGAIN = 'What a climb! Shall we climb again?';

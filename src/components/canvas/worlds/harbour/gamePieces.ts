@@ -241,16 +241,22 @@ function tail(): THREE.Shape {
   return shape;
 }
 
-/** Flora's tally board, looking along +z with its foot on the ground: its size, and the height of each of its three rows. */
+/**
+ * Flora's tally board, looking along +z with its foot on the ground: its size,
+ * and the height of each of its three rows. The picture that names a row lies
+ * on a pale plaque, as on the button for it, so that it is not taken for one
+ * of those to be counted.
+ */
 export const TALLY_BOARD = { half: 2.7, low: 0.55, high: 3.05, rows: [2.63, 1.8, 0.97], first: -2.2, icon: 0.66 } as const;
 export function buildTallyBoard(): Geo {
-  const { half, low, high, rows } = TALLY_BOARD;
+  const { half, low, high, rows, first } = TALLY_BOARD;
   const middle = (low + high) / 2;
   return merge([
     part(box(half * 2 + 0.2, high - low + 0.2, 0.12), PLANKS.dark, { p: [0, middle, 0] }),
     part(box(half * 2, high - low, 0.14), "#33545a", { p: [0, middle, 0.01] }),
     ...[(rows[0] + rows[1]) / 2, (rows[1] + rows[2]) / 2].map((y) => part(box(half * 2 - 0.1, 0.03, 0.02), "#6f9296", { p: [0, y, 0.085] })),
     part(box(0.03, high - low - 0.1, 0.02), "#6f9296", { p: [-1.72, middle, 0.085] }),
+    ...rows.map((y) => part(softBox(0.9, 0.78, 0.05, 0.02, 1), PAINT.cream, { p: [first, y, 0.085] })),
     ...[-1, 1].map((side) => part(box(0.16, high + 0.35, 0.16), PLANKS.dark, { p: [side * (half + 0.12), high / 2, -0.02] })),
   ]);
 }

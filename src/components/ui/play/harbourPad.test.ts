@@ -181,11 +181,16 @@ describe("Sylvie's chart on the screen", () => {
     expect(chartSpot({ x: 999, z: -999 })).toEqual({ across: 1, down: 0 });
   });
 
-  it("never gives the answer away before help is wanted, and marks in the last round where the way starts", () => {
+  it("never gives the answer away before help is wanted, and marks where the way starts for as long as it is looked for", () => {
     for (const round of [1, 2, 3]) {
       const chart = chartView(compass(round))!;
       expect(chart.squares.some((s) => s.look === "glow")).toBe(false);
-      expect(chart.squares.filter((s) => s.from)).toHaveLength(round === 3 ? 1 : 0);
+      expect(chart.squares.filter((s) => s.from)).toHaveLength(round === 1 ? 0 : 1);
+      const game = compass(round);
+      if (round === 1 || game.id !== "charting") continue;
+      const { from } = game.state.clue;
+      const away = chartView({ ...game, state: { ...game.state, boat: { ...game.state.boat, x: COMPASS_COURSE.columns[3], z: COMPASS_COURSE.rows[3] } } })!;
+      expect(away.squares.find((s) => s.from)!.name).toBe(`${"ABCD"[from!.col]}${from!.row + 1}`);
     }
   });
 });

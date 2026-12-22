@@ -194,7 +194,7 @@ function drumWords(event: DrumEvent, state: DrumState): ActionWords | null {
     case "right":
       return { line: state.round === 3 ? "What a band!" : "You kept the beat!", tone: "good" };
     case "other":
-      return { line: event.why === "rest" ? "There is a rest there. Shh! Let's hear it again!" : "Tap when the light is on a drum. Let's hear it again!", tone: "oops" };
+      return { line: event.why === "rest" ? "A ring is a rest. Shh! Let's hear it again!" : "One tap for every flower. Let's hear it again!", tone: "oops" };
     case "nudge":
       return { line: event.why === "no-beat" ? "Put in a beat first!" : "Take one beat out, to make a rest!", tone: "oops" };
     case "finish":

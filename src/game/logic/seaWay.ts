@@ -146,6 +146,37 @@ function joinAt(water: BoatWater, sea: Sea, far: Float64Array, from: Spot): numb
   return best;
 }
 
+/** How far every square is from `spots[index]`, worked out once for each spot sailed to. */
+function farFrom(sea: Sea, spot: Spot, within: number): Float64Array {
+  const name = `${spot.x},${spot.z},${within}`;
+  let far = sea.far.get(name);
+  if (!far) sea.far.set(name, (far = spread(sea, spot, within)));
+  return far;
+}
+
+/** The squares on the way from one of them, `most` at the most: each the nearest to the spot of those round the last. */
+function squaresOn(sea: Sea, far: Float64Array, start: number, most: number): number[] {
+  const way = [start];
+  while (way.length < most && far[way[way.length - 1]] > 0) {
+    let next = way[way.length - 1];
+    around(sea, next, (n) => {
+      if (far[n] < far[next]) next = n;
+    });
+    if (next === way[way.length - 1]) break;
+    way.push(next);
+  }
+  return way;
+}
+
+/** The whole way by water from `from` to `spots[index]`, square by square, from the one and to the other; nothing where there is none. */
+export function seaPath(water: BoatWater, spots: readonly Spot[], index: number, within: number, from: Spot): Spot[] {
+  const sea = seaOf(water, spots);
+  const far = farFrom(sea, spots[index], within);
+  const start = joinAt(water, sea, far, from);
+  if (start < 0) return [];
+  return [{ x: from.x, z: from.z }, ...squaresOn(sea, far, start, Infinity).map((k) => middle(sea, k)), { x: spots[index].x, z: spots[index].z }];
+}
+
 /**
  * Which way to head from `from` for `spots[index]`, which is reached once
  * `within` of it: straight for it when nothing is in between, or else for the
@@ -157,20 +188,10 @@ export function seaYaw(water: BoatWater, spots: readonly Spot[], index: number, 
   const heading = (to: Spot) => Math.atan2(to.x - from.x, to.z - from.z);
   if (clear(water, from, spot, within)) return heading(spot);
   const sea = seaOf(water, spots);
-  const name = `${spot.x},${spot.z},${within}`;
-  let far = sea.far.get(name);
-  if (!far) sea.far.set(name, (far = spread(sea, spot, within)));
+  const far = farFrom(sea, spot, within);
   const start = joinAt(water, sea, far, from);
   if (start < 0) return heading(spot);
-  const way = [start];
-  while (way.length < SEA_WAY.look && far[way[way.length - 1]] > 0) {
-    let next = way[way.length - 1];
-    around(sea, next, (n) => {
-      if (far[n] < far[next]) next = n;
-    });
-    if (next === way[way.length - 1]) break;
-    way.push(next);
-  }
+  const way = squaresOn(sea, far, start, SEA_WAY.look);
   for (let i = way.length - 1; i > 0; i--) if (clear(water, from, middle(sea, way[i]), 0)) return heading(middle(sea, way[i]));
   return heading(middle(sea, start));
 }

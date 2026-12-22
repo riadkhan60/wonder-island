@@ -13,6 +13,9 @@ type HarbourEvent = Extract<ActivityEvent, { game: "sailing" | "charting" | "pay
 /** The bigger the coin, the lower it clinks. */
 const CLINK = { 1: 1.3, 2: 1.18, 5: 1.06, 10: 0.94, 20: 0.84 } as const;
 
+/** For a press that can do nothing just now: the same soft sound as in the town and on the railway. */
+const NUDGE: Sound[] = [["boop", { rate: 0.75, volume: 0.7 }]];
+
 const vary = (amount: number) => 1 + (Math.random() - 0.5) * 2 * amount;
 
 /** `knocks` says what the boat sounds like as it bumps into something, or into another boat this fast: as the kart does. */
@@ -68,6 +71,8 @@ export function harbourSounds(activity: HarbourEvent, knocks: { kart: (event: Ka
           return [["coin", { rate: CLINK[event.coin] }]];
         case "back":
           return [["coin", { rate: CLINK[event.coin], volume: 0.6 }]];
+        case "nudge":
+          return NUDGE;
         case "off":
         case "many":
           return [["tryagain"]];
@@ -87,6 +92,8 @@ export function harbourSounds(activity: HarbourEvent, knocks: { kart: (event: Ka
           return [["stow", { rate: vary(0.06) }]];
         case "unload":
           return [["stow", { rate: 0.85 * vary(0.04), volume: 0.8 }]];
+        case "nudge":
+          return NUDGE;
         case "uneven":
         case "again":
         case "other":
@@ -108,6 +115,8 @@ export function harbourSounds(activity: HarbourEvent, knocks: { kart: (event: Ka
           return [["stow", { rate: vary(0.06) }]];
         case "lift":
           return [["stow", { rate: 0.85 * vary(0.04), volume: 0.8 }]];
+        case "nudge":
+          return NUDGE;
         case "short":
         case "long":
         case "other":

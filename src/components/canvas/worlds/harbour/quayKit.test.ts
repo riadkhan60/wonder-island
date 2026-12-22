@@ -10,9 +10,10 @@ import { SHOP, WHARF_EAST, WHARF_WEST, supportHeight } from "@/game/world/harbou
 import { apart } from "@/test/colours";
 import { bounds, corners, paintedIn, ready, reads, triangles } from "@/test/models";
 import { newShot } from "../peaks/shots";
-import { buildCatch, buildCatchTable, buildCoin, buildCoinTray, buildEndPole, buildMark, buildPriceBoard, buildTallyBoard, buildUnit, buildWare, standingText } from "./gamePieces";
+import { WHARF_BOAT } from "./boats";
+import { buildCatch, buildCatchTable, buildCoin, buildCoinTray, buildEndPole, buildMark, buildPriceBoard, buildTallyBoard, buildUnit, buildWare, standingText, TALLY_BOARD } from "./gamePieces";
 import { COIN_LOOK, PAINT } from "./palette";
-import { berthStart, boatTapped, isQuayGame, miloAt, mostOf, quayShot, SHARE_WATER, shareBoatX, quayThings, sightsOf, type QuayGame, type Thing } from "./quayKit";
+import { berthStart, boatTapped, isQuayGame, miloAt, mostOf, quayShot, SHARE_WATER, shareBoatX, quayThings, sightsOf, TALLY_AT, type QuayGame, type Thing } from "./quayKit";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 const begin = (id: QuayGame["id"], round: number, seed: number): QuayGame => {
@@ -191,6 +192,37 @@ describe("the pieces", () => {
     }
   });
 
+  it("name each row of the tally board by a picture on a pale plaque, and count nothing on one, so that it is not counted too", () => {
+    const { rows, first, icon } = TALLY_BOARD;
+    const pale = paintedIn(buildTallyBoard(), PAINT.cream);
+    const plaques = rows.map((up) => {
+      const own = pale.filter((c) => Math.abs(c.y - up) < 0.415);
+      const [xs, ys] = [own.map((c) => c.x), own.map((c) => c.y)];
+      return { left: Math.min(...xs), right: Math.max(...xs), low: Math.min(...ys), high: Math.max(...ys) };
+    });
+    for (const [r, plaque] of plaques.entries()) {
+      // As wide and as high as the picture that names the row, and a little more all round.
+      const picture = bounds(corners(buildCatch(CATCH[r])));
+      expect(plaque.left).toBeLessThan(first + picture.min.x * icon - 0.03);
+      expect(plaque.right).toBeGreaterThan(first + picture.max.x * icon + 0.03);
+      expect(plaque.low).toBeLessThan(rows[r] + picture.min.y * icon - 0.02);
+      expect(plaque.high).toBeGreaterThan(rows[r] + picture.max.y * icon + 0.02);
+      if (r > 0) expect(plaque.high).toBeLessThan(plaques[r - 1].low - 0.03);
+    }
+    const widest = Math.max(...CATCH.map((item) => -bounds(corners(buildCatch(item))).min.x));
+    for (const round of [1, 2, 3]) {
+      for (const seed of SEEDS) {
+        for (const game of played("tallying", round, seed)) {
+          for (const thing of quayThings(game)) {
+            if (!thing.key.startsWith("chart-") && !thing.key.startsWith("mark-")) continue;
+            const half = thing.kind === "mark" ? 0.1 : widest * thing.size!;
+            expect(TALLY_AT.x - thing.x - half, thing.key).toBeGreaterThan(plaques[0].right);
+          }
+        }
+      }
+    }
+  });
+
   it("have coins of five sizes and colours, each with its own number the right way round", () => {
     COINS.forEach((coin, i) => {
       const ink = paintedIn(buildCoin(coin), PAINT.navy);
@@ -306,6 +338,63 @@ describe("how the quay's games are looked at", () => {
             expect(at.y, what).toBeGreaterThan(screen.words);
             expect(at.x, what).toBeGreaterThan(0);
             expect(at.x, what).toBeLessThan(screen.width);
+          }
+        }
+      }
+    }
+  });
+
+  it("mooring: a row just as long as the boat looks just as long, on every screen and all of it in sight", () => {
+    let looked = 0;
+    for (const round of [1, 2, 3]) {
+      for (const seed of SEEDS) {
+        for (const game of played("mooring", round, seed)) {
+          if (game.id !== "mooring" || berthHelp({ ...game.state, lit: true })?.do !== "measured") continue;
+          const { state } = game;
+          const things = quayThings(game);
+          const hull = things.filter((t) => t.key.startsWith(`boat-${state.dealt.length}-${state.boat}-`));
+          const row = of(things, state.unit).filter((t) => t.key.startsWith(`laid-${round === 3 ? 0 : state.boat}`));
+          const size = row[0].size!;
+          const [long, tall] = state.unit === "crate" ? [size, size * 0.62] : [size / 2, size * 0.42];
+          const ends = (all: readonly Thing[], half: number) => [Math.min(...all.map((t) => t.x)) - half, Math.max(...all.map((t) => t.x)) + half];
+          for (const screen of SCREENS) {
+            const camera = eye(game, screen);
+            const across = (x: number, y: number, z: number) => pixel(camera, screen, { x, y, z }).x;
+            const boat = ends(hull, hull[0].size! / 2).map((x) => across(x, hull[0].y + WHARF_BOAT.rim * hull[0].size!, hull[0].z));
+            const laid = ends(row, long / 2).map((x) => across(x, row[0].y + tall, row[0].z));
+            const one = Math.abs(laid[1] - laid[0]) / row.length;
+            const what = `${row.length} ${state.unit}, ${screen.width}x${screen.height}`;
+            // Never as much as a quarter of a crate or a box out at either end: any other number of them looks wrong.
+            for (const i of [0, 1]) expect(Math.abs(boat[i] - laid[i]) / one, what).toBeLessThan(0.25);
+            // Over the wharf's kerb the water is seen from as near as the front of the crates.
+            const front = row[0].z + size * 0.35;
+            const kerb = WHARF_EAST.z - WHARF_EAST.width / 2;
+            expect(front, what).toBeLessThan(kerb);
+            const over = tall / 2 + row[0].y + ((camera.position.y - tall / 2 - row[0].y) * (kerb - front)) / (camera.position.z - front);
+            expect(over, what).toBeGreaterThan(WHARF_EAST.startHeight + 0.2);
+            looked++;
+          }
+        }
+      }
+    }
+    expect(looked).toBeGreaterThan(200);
+  });
+
+  it("mooring: every row floats beside its own boat, clear of both boats and of the other row", () => {
+    for (const round of [1, 2, 3]) {
+      for (const seed of SEEDS) {
+        for (const game of played("mooring", round, seed)) {
+          const things = quayThings(game);
+          const deep = { hull: WHARF_BOAT.half * 1.15, unit: 0.35 * 1.15 };
+          const hulls = things.filter((t) => t.key.startsWith("boat-"));
+          const units = things.filter((t) => t.kind === "crate" || t.kind === "box");
+          for (const u of units) for (const h of hulls) if (Math.abs(u.x - h.x) < 1) expect(Math.abs(u.z - h.z)).toBeGreaterThan(deep.hull + deep.unit);
+          const rows = [...new Set(units.map((u) => u.z))];
+          for (const [i, a] of rows.entries()) for (const b of rows.slice(i + 1)) expect(Math.abs(a - b)).toBeGreaterThan(2 * deep.unit);
+          // They lie low in the water: neither under it nor standing on it.
+          for (const u of units) {
+            expect(u.y).toBeLessThan(0);
+            expect(u.y + u.size! * (u.kind === "crate" ? 0.62 : 0.42)).toBeGreaterThan(0.2);
           }
         }
       }

@@ -11,6 +11,7 @@ import { lerp } from "@/game/core/math";
 import { BOAT, mooredBoat, stepBoat, type BoatWater } from "./boat";
 import type { DriveEvent, DriveState } from "./freeDrive";
 import { halting, wrapYaw, type Kart, type KartInput } from "./kart";
+import { seaPath } from "./seaWay";
 
 /** Where a boat can tie up, and where Milo then stands. */
 export interface Mooring {
@@ -30,8 +31,14 @@ export const HOMING = {
   settleFrom: 0.6,
   /** The room it needs past its own reach along a straight run to a landing. */
   room: 0.05,
+  /** The room it gets itself first when it lies up against something, by at most so many steps, each so long. */
+  off: 0.4,
+  steps: 8,
+  step: 0.4,
   /** How far past a landing's berth, straight on out into the bay, a boat behind a jetty goes round. */
   round: 6,
+  /** How near a berth a way that is looked for over the whole water comes before it goes straight in. */
+  near: 4,
 } as const;
 
 type Spot = { x: number; z: number };
@@ -58,24 +65,63 @@ function clearRun(water: BoatWater, from: Spot, to: Spot): boolean {
   return true;
 }
 
+/** The way off for a boat that lies up against something: a step at a time to where there is more room, until it has enough to set off. */
+function wayOff(water: BoatWater, from: Spot): Spot[] {
+  const way = [from];
+  while (way.length <= HOMING.steps) {
+    const at = way[way.length - 1];
+    const edge = water.edge(at.x, at.z);
+    if (edge <= -(BOAT.reach + HOMING.off)) break;
+    const round = Array.from({ length: 16 }, (_, k) => ({ x: at.x + Math.sin((k * Math.PI) / 8) * HOMING.step, z: at.z + Math.cos((k * Math.PI) / 8) * HOMING.step }));
+    const best = round.reduce((a, b) => (water.edge(b.x, b.z) < water.edge(a.x, a.z) ? b : a));
+    if (water.edge(best.x, best.z) >= edge) break;
+    way.push(best);
+  }
+  return way;
+}
+
 const length = (way: readonly Spot[]) => way.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - way[i].x, p.z - way[i].z), 0);
+
+/** A way with every corner cut that can be: from each spot on it straight on to the farthest there is a clear run to. */
+function straightened(water: BoatWater, way: readonly Spot[]): Spot[] {
+  const out = [way[0]];
+  for (let i = 0; i < way.length - 1; ) {
+    let next = way.length - 1;
+    while (next > i + 1 && !clearRun(water, way[i], way[next])) next--;
+    out.push(way[next]);
+    i = next;
+  }
+  return out;
+}
 
 /**
  * The shortest way to a landing: straight there where nothing is in between,
- * or round the end of one jetty. `clear` is false if there is something in the
- * way of every one, and then it is simply the nearest.
+ * or round the end of one jetty. From behind more corners than that, as in the
+ * cove by the west jetty, it is looked for over the whole water. `clear` is
+ * false if there is something in the way of every one, and then it is simply
+ * the nearest.
  */
 export function wayHome(boat: Spot, water: BoatWater, moorings: readonly Mooring[]): { index: number; way: readonly Spot[]; clear: boolean } {
-  const from = { x: boat.x, z: boat.z };
+  const off = wayOff(water, { x: boat.x, z: boat.z });
+  const from = off[off.length - 1];
+  const lead = off.slice(0, -1);
   const straight = moorings.map((m, index) => ({ index, way: [from, m.boat] as readonly Spot[] })).sort((a, b) => length(a.way) - length(b.way));
   const open = straight.find((run) => clearRun(water, from, run.way[1]));
-  if (open) return { ...open, clear: true };
+  if (open) return { index: open.index, way: [...lead, ...open.way], clear: true };
   const ends = moorings.map((m) => ({ x: m.boat.x + Math.sin(m.boat.yaw) * HOMING.round, z: m.boat.z + Math.cos(m.boat.yaw) * HOMING.round })).filter((end) => clearRun(water, from, end));
   const round = ends
     .flatMap((end) => moorings.map((m, index) => ({ index, way: [from, end, m.boat] as readonly Spot[] })))
     .filter((run) => clearRun(water, run.way[1], run.way[2]))
     .sort((a, b) => length(a.way) - length(b.way))[0];
-  return round ? { ...round, clear: true } : { ...straight[0], clear: false };
+  if (round) return { index: round.index, way: [...lead, ...round.way], clear: true };
+  const berths = moorings.map((m) => m.boat);
+  const found = moorings
+    .map((_, index) => ({ index, way: seaPath(water, berths, index, HOMING.near, from) }))
+    .filter((run) => run.way.length > 0)
+    .map((run) => ({ ...run, way: straightened(water, run.way) }))
+    .sort((a, b) => length(a.way) - length(b.way))[0];
+  const run = found ?? straight[0];
+  return { index: run.index, way: [...lead, ...run.way], clear: found !== undefined };
 }
 
 /** The point so far along a way, and which way it leads there. */

@@ -236,12 +236,35 @@ describe("the words of a harbour game", () => {
 
   it("say where to sail, what to pay and what to read as a child would hear it", () => {
     expect(compassAskLine({ square: { col: 2, row: 1 }, from: null, legs: [] })).toBe("Sail to C2, and stop there!");
-    expect(compassAskLine({ square: { col: 1, row: 2 }, from: { col: 0, row: 0 }, legs: [{ count: 2, point: "north" }, { count: 1, point: "east" }] })).toBe("From here: 2 north, then 1 east!");
+    expect(compassAskLine({ square: { col: 1, row: 2 }, from: { col: 0, row: 0 }, legs: [{ count: 2, point: "north" }, { count: 1, point: "east" }] })).toBe("From A1: 2 north, then 1 east!");
     expect(compassAskLine({ square: { col: 1, row: 3 }, from: { col: 0, row: 0 }, legs: [{ count: 1, point: "north" }, { count: 1, point: "east" }, { count: 2, point: "north" }] })).toBe("From A1: 1 north, 1 east, then 2 north!");
     expect(shopAskLine("pay", "hat", 7, null)).toBe("Put down 7 for the hat!");
     expect(shopAskLine("change", "hat", 7, 10)).toBe("7 for the hat. Here is 10! Give the change!");
-    expect(tallyQuestionLine({ what: "more", of: 1, than: 2 })).toBe("How many more shells than seaweed?");
+    expect(tallyQuestionLine({ what: "more", of: 1, than: 2 })).toBe("How many more shells than pieces of seaweed?");
+    expect(tallyQuestionLine({ what: "more", of: 2, than: 0 })).toBe("How many more pieces of seaweed than fish biscuits?");
+    expect(tallyQuestionLine({ what: "many", of: 2 })).toBe("How many pieces of seaweed? Count the pictures!");
     expect(new Set(HARBOUR_GAMES.map((id) => againWords(id).line)).size).toBe(6);
+  });
+
+  it("name the square a way starts from, in the clue and aloud, so that the clue stays true once the boat has left it", () => {
+    let ways = 0;
+    for (const [event, game] of everyEvent()) {
+      if (event.game !== "charting" || event.event.type !== "ask" || !event.event.clue.from) continue;
+      const { line, say } = activityWords(event, game)!;
+      const start = `${"ABCD"[event.event.clue.from.col]}${event.event.clue.from.row + 1}`;
+      expect(line).toContain(`From ${start}: `);
+      expect(say).toContain(start);
+      ways++;
+    }
+    expect(ways).toBeGreaterThan(10);
+  });
+
+  it("tell of a boat that is home while Milo is still racing, and leave him his cheer once he is home himself", () => {
+    const game = startActivity("sailing", 1, 1, 0);
+    if (game.id !== "sailing") throw new Error("not the regatta");
+    const event: ActivityEvent = { game: "sailing", event: { type: "home", boat: game.state.rivals[0].id, placing: 2 } };
+    expect(activityWords(event, { ...game, state: { ...game.state, phase: "race" } })?.line).toMatch(/is home! Sail on, Milo!$/);
+    for (const phase of ["finish", "done"] as const) expect(activityWords(event, { ...game, state: { ...game.state, phase } })).toBeNull();
   });
 
   it("never name a thing the island does not have, in a friend's own talk, before and after", () => {

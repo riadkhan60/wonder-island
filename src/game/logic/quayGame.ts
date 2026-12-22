@@ -4,7 +4,7 @@
  * after two tries or a quiet while. Nothing hurries the child, nothing is
  * lost, and a round always ends with everything done.
  */
-import { shuffle, type Rng } from "@/game/core/rng";
+import { randInt, type Rng } from "@/game/core/rng";
 
 export const QUAY = {
   /** Tries at one thing that did not come out, and quiet seconds, that light the next step. */
@@ -114,9 +114,12 @@ export const turnDone = <S extends QuayState>(state: S): S => ({ ...stirred(stat
 /** The next step of the same turn: tries and light start afresh. */
 export const stepDone = <S extends QuayState>(state: S): S => ({ ...stirred(state), tries: 0, lit: false, pick: 0 });
 
-/** Three numbers to choose from, the right one among them: the others as near it as can be, and none under `least`. */
+/**
+ * Three numbers in a row to choose from, the right one among them and none
+ * under `least`. It is as often the smallest or the biggest as the one
+ * between, so that a child cannot come to pick it by its place.
+ */
 export function numberChoices(rng: Rng, right: number, least = 0): number[] {
-  const near = [1, -1, 2, -2, 3].map((by) => right + by).filter((n) => n >= least);
-  const others = shuffle(rng, near.slice(0, 3)).slice(0, 2);
-  return [right, ...others].sort((a, b) => a - b);
+  const first = right - randInt(rng, 0, Math.min(2, right - least));
+  return [first, first + 1, first + 2];
 }

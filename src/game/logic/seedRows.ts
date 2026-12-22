@@ -106,11 +106,10 @@ function dealt(round: number, seed: number, n: number, asked: readonly number[])
     for (const each of round === 3 ? PLANTING.shareEach : PLANTING.askEach) if (!asked.includes(key({ rows, each }))) asks.push({ rows, each });
   }
   const ask = pick(rng, asks);
-  const total = ask.rows * ask.each;
   if (round === 2) {
-    // One row more, and one less or two more: numbers that come of losing count of the rows.
-    const others = [total + ask.each, ask.rows > 2 || rng() < 0.5 ? total - ask.each : total + 2 * ask.each];
-    return { ask, rows: ask.rows, each: ask.each, choices: shuffle(rng, [total, ...others]) };
+    // A row or two more or less: numbers that come of losing count of the rows, as often all more or all less as one of each.
+    const least = ask.rows - randInt(rng, 0, Math.min(2, ask.rows - 1));
+    return { ask, rows: ask.rows, each: ask.each, choices: shuffle(rng, [least, least + 1, least + 2].map((rows) => rows * ask.each)) };
   }
   // The patch starts with one row, short of the seeds in it that are asked for, so there is always something to do.
   return { ask, rows: 1, each: round === 3 ? ask.each : Math.max(1, ask.each - randInt(rng, 1, 2)), choices: [] };

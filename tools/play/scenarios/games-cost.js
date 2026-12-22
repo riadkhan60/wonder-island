@@ -20,7 +20,8 @@ module.exports = async (page, h) => {
     for (let i = 0; i < 6; i++) { await h.wait(500); const s = await W(() => window.__WONDER__.stats()); calls = Math.max(calls, s.drawCalls); triangles = Math.max(triangles, s.triangles); }
     return `${calls} calls, ${triangles} triangles`;
   };
-  const riding = () => W(() => { const g = window.__WONDER__.game.getState(); const v = g.shimmer || g.drive; return !!v && v.mode !== 'parked'; });
+  // Shimmer flying in by herself is not a ride: the E of getting off would then start a talk with the friend close by.
+  const riding = () => W(() => { const g = window.__WONDER__.game.getState(); const v = g.shimmer || g.drive; return !!v && ['driving', 'flying', 'landing'].includes(v.mode); });
   const hopOut = async () => { if (await riding()) { await page.keyboard.press('KeyE', { delay: 80 }); await until(() => { const g = window.__WONDER__.game.getState(); const v = g.shimmer || g.drive; return v.mode === 'parked'; }, null, 25000); await h.wait(500); } };
   for (const quality of (process.env.LEVELS || 'low,high').split(',')) {
     await W((level) => window.__WONDER__.settings.getState().update({ quality: level }), quality);

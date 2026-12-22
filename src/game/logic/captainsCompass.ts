@@ -108,7 +108,11 @@ export function squareAt(course: Pick<CompassCourse, "columns" | "rows" | "size"
   return col < 0 || row < 0 ? null : { col, row };
 }
 
-/** The square nearest a point: where the boat is, for a way that starts from it, also just off the chart's edge. */
+/**
+ * The square nearest a point: where the boat is said to be, also just off
+ * the chart's edge. The bay reaches up to half a square past the chart on
+ * every side, and there the chart on the screen shows the boat at its edge.
+ */
 function nearestSquare(course: CompassCourse, x: number, z: number): Square {
   const near = (middles: readonly number[], at: number) => middles.reduce((best, middle, i) => (Math.abs(at - middle) < Math.abs(at - middles[best]) ? i : best), 0);
   return { col: near(course.columns, x), row: near(course.rows, z) };
@@ -188,7 +192,7 @@ export function startCompass(round: number, seed: number, now: number, course: C
     stops: 0,
     still: 0,
     // Lying where it starts is no stop.
-    spent: squareAt(course, boat.x, boat.z),
+    spent: nearestSquare(course, boat.x, boat.z),
   };
 }
 
@@ -251,10 +255,10 @@ function step(state: CompassState, dt: number, input: KartInput, course: Compass
   }
 
   const still = input.throttle <= 0 && Math.abs(boat.speed) < COMPASS_GAME.slow ? state.still + dt : 0;
-  const at = squareAt(course, boat.x, boat.z);
+  const at = nearestSquare(course, boat.x, boat.z);
   const spent = sameSquare(at, state.spent) ? state.spent : null;
   const on: CompassState = { ...state, played, boat, still, spent };
-  if (!at || spent !== null || still < COMPASS_GAME.settle) return helped(state, on, events);
+  if (spent !== null || still < COMPASS_GAME.settle) return helped(state, on, events);
 
   if (!sameSquare(at, state.clue.square)) {
     const stops = state.stops + 1;

@@ -150,6 +150,17 @@ describe("numbers to choose from", () => {
       }
     }
   });
+
+  it("have the right one as often the smallest or the biggest as the one between, so that its place gives nothing away", () => {
+    for (let n = 3; n < 12; n++) {
+      const places = [0, 0, 0];
+      for (let seed = 0; seed < 600; seed++) places[numberChoices(createRng(seed * 7919 + n), n, 1).indexOf(n)]++;
+      for (const [place, times] of places.entries()) expect(times, `${n} in place ${place}`).toBeGreaterThan(150);
+    }
+    // Where there is no smaller number to offer, it can only be the smallest.
+    for (let seed = 0; seed < 20; seed++) expect(numberChoices(createRng(seed), 0)).toEqual([0, 1, 2]);
+    expect(new Set(Array.from({ length: 40 }, (_, seed) => numberChoices(createRng(seed), 2, 1).indexOf(2)))).toEqual(new Set([0, 1]));
+  });
 });
 
 describe("Harbour Shop", () => {

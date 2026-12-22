@@ -165,6 +165,15 @@ describe("the words of the garden's games", () => {
     }
   });
 
+  it("call what hangs on Griff's string by what it is: a flower for each beat, a ring for each rest", () => {
+    const game = startActivity("drumming", 1, 1, 0);
+    const [beat, rest] = (["beat", "rest"] as const).map((why) => activityWords({ game: "drumming", event: { type: "other", why } }, game)!.line);
+    expect(beat).toMatch(/\bflower\b/);
+    expect(beat).not.toMatch(/\b(ring|rest|drum)\b/);
+    expect(rest).toMatch(/\bring is a rest\b/);
+    expect(rest).not.toMatch(/\b(flower|drum)\b/);
+  });
+
   it("say the sums just as they are", () => {
     const text = lines().map(({ words }) => words.line);
     const has = (pattern: RegExp) => expect(text.some((line) => pattern.test(line)), String(pattern)).toBe(true);

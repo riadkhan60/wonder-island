@@ -103,6 +103,24 @@ describe("Seed Rows", () => {
     }
   });
 
+  it("has the right number as often the smallest or the biggest as the one between, so that its size gives nothing away", () => {
+    const places = new Map<number, number[]>();
+    for (let seed = 0; seed < 900; seed++) {
+      const { ask, choices } = begin(2, seed * 7919);
+      const at = [...choices].sort((a, b) => a - b).indexOf(ask.rows * ask.each);
+      const row = places.get(ask.rows) ?? [0, 0, 0];
+      row[at]++;
+      places.set(ask.rows, row);
+    }
+    for (const [rows, times] of places) {
+      const all = times[0] + times[1] + times[2];
+      // Of two rows there is only one row less to offer, so it cannot be the biggest of the three.
+      const can = rows > 2 ? [0, 1, 2] : [0, 1];
+      for (const place of can) expect(times[place] / all, `${rows} rows, place ${place}`).toBeGreaterThan(0.75 / can.length);
+    }
+    expect([...places.keys()].sort()).toEqual([2, 3, 4, 5].filter((rows) => rows >= PLANTING.askRows[0] && rows <= PLANTING.askRows[1]));
+  });
+
   it("counts the rows together after another number, and does not ask that number again", () => {
     const s = begin(2);
     const total = s.ask.rows * s.ask.each;

@@ -122,6 +122,34 @@ describe("driving the engine about", () => {
     expect(hopDown({ ...state, mode: "driving" }, LINE).events).toHaveLength(1);
   });
 
+  it("is pulled up just as well while it backs, wherever it is and however slow the phone, for a child who gets down or is busy", () => {
+    const BACK: EngineInput = { steer: 0, throttle: 0, brake: 1 };
+    let backed = 0;
+    for (const edge of Object.values(RAILS.edges)) {
+      for (const share of [0.3, 0.7]) {
+        for (const way of [1, -1] as const) {
+          const from = hopIn(waitingEngine(LINE, 0, standingEngine({ edge: edge.id, along: edge.track.length * share, way })), 0).state;
+          const backing = drive(from, 1.5, BACK).state;
+          if (backing.kart.speed >= 0) continue;
+          backed++;
+          for (const frames of [8, 30, 120]) {
+            const what = `${edge.id} ${share} ${way} at ${frames} a second`;
+            let down = hopDown(backing, LINE).state;
+            let busy = backing;
+            for (let i = 1; i <= frames * 2; i++) {
+              down = tickEngine(down, backing.time + i / frames, BACK, LINE).state;
+              busy = tickEngine(busy, backing.time + i / frames, null, LINE).state;
+            }
+            expect(down.mode, what).toBe("parked");
+            expect(busy, what).toMatchObject({ mode: "driving", engine: { speed: 0 } });
+          }
+        }
+      }
+    }
+    // Only an engine up against the end of its line has nowhere to back to.
+    expect(backed).toBeGreaterThan(Object.values(RAILS.edges).length * 2);
+  });
+
   it("finishes its turn on the turntable before he gets down", () => {
     const table = { ...standingEngine({ edge: "shed", along: RAILS.edges.shed.track.length }) };
     const turning = drive(hopIn(waitingEngine(LINE, 0, table), 0).state, 1, GO).state;

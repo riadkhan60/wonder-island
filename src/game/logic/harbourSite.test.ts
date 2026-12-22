@@ -132,6 +132,34 @@ describe("getting in and out of the boat", () => {
     expect(furthest).toBeLessThan(10);
   });
 
+  it("never sails itself through a jetty or over land, though it lay hard up against one when Milo asked to get out", () => {
+    let boats = 0;
+    for (let x = -42; x <= 42; x += 6) {
+      for (let z = -52; z <= 22; z += 6) {
+        if (!open(x, z)) continue;
+        for (let h = 0; h < 12; h++) {
+          // Sailed straight on until it is up against something, and held there a little longer.
+          let boat = mooredBoat({ x, z, yaw: (h * Math.PI) / 6 });
+          let held = 0;
+          for (let k = 0; k < 30 * 8 && held < 15; k++) {
+            boat = stepBoat(boat, GO, 1 / 30, HARBOUR_WATER).kart;
+            if (held > 0 || waterEdge(boat.x, boat.z) > -(BOAT.reach + 0.05)) held++;
+          }
+          if (held < 15) continue;
+          boats++;
+          const nearest = Math.max(-BOAT.reach, waterEdge(boat.x, boat.z)) + 0.1;
+          let s = leaveBoat({ ...aboard(boat), kart: boat }, HARBOUR_WATER, MOORINGS).state;
+          while (s.mode !== "parked") {
+            s = tickSail(s, s.time + 1 / 30, null, HARBOUR_WATER, MOORINGS).state;
+            expect(waterEdge(s.kart.x, s.kart.z), `from ${boat.x.toFixed(1)},${boat.z.toFixed(1)}, at ${s.kart.x.toFixed(1)},${s.kart.z.toFixed(1)}`).toBeLessThan(nearest);
+          }
+          expect(s.time).toBeLessThan(10);
+        }
+      }
+    }
+    expect(boats).toBeGreaterThan(1000);
+  }, 60_000);
+
   it("turns smoothly on its way in, never with a jump", () => {
     let s = leaveBoat(aboard({ x: 20, z: -30, yaw: 2.8 }), HARBOUR_WATER, MOORINGS).state;
     while (s.mode !== "parked") {
