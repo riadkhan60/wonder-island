@@ -7,10 +7,12 @@ import { BALLOON, BRIDGES, CUSHIONS, DOORS, HOME, KIT_NEST, MUSIC_BOX, NPCS, SIG
 import { DIGGER_BAY, POND, STREET, STREETS } from "@/game/world/town/sites";
 import { BASE_HEIGHT } from "@/game/world/town/terrain";
 import { WORLD_IDS } from "@/game/world/types";
+import { getWorld } from "@/game/world/worlds";
 import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
 import { hopIn, hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
 import { KART, type KartInput } from "./kart";
 import { DIGGER_HOME, TOWN_ROADS } from "./townSite";
+import { ENGINE_HOME } from "./railwaySite";
 import { DIGGER, vehicleIn } from "./vehicles";
 
 const STEP = 1 / 60;
@@ -35,7 +37,7 @@ function drive(state: DriveState, seconds: number, input: KartInput, look: (stat
 }
 
 describe("the vehicles of the worlds", () => {
-  it("gives the canyon its kart and the town its digger, and no other world a vehicle", () => {
+  it("gives the canyon its kart and the town its digger, the railway its engine, and no other world a vehicle", () => {
     const kart = vehicleIn("canyon")!;
     expect(kart.kind).toBe("kart");
     expect(kart.roads).toBe(CANYON_ROADS);
@@ -48,7 +50,14 @@ describe("the vehicles of the worlds", () => {
     expect(digger.gear).toBe(DIGGER.gear);
     // A steady machine, a good deal slower than the kart.
     expect(DIGGER.gear).toBe(0.6);
-    for (const world of WORLD_IDS) if (world !== "canyon" && world !== "town") expect(vehicleIn(world), world).toBeNull();
+    const engine = vehicleIn("railway")!;
+    expect(engine.kind).toBe("engine");
+    expect(engine.line!.home).toEqual(ENGINE_HOME);
+    // A short walk from where Milo starts, so the engine is the first thing a child finds.
+    expect(apart(engine.home, getWorld("railway").spawn)).toBeLessThan(26);
+    expect(kart.line).toBeUndefined();
+    expect(digger.line).toBeUndefined();
+    for (const world of WORLD_IDS) if (world !== "canyon" && world !== "town" && world !== "railway") expect(vehicleIn(world), world).toBeNull();
   });
 });
 

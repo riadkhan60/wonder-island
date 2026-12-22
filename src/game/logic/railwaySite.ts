@@ -1,0 +1,74 @@
+/**
+ * Whistle Junction as a place to drive the engine: the lines it runs on,
+ * where it waits for Milo, and what stands beside the rails, so that he is
+ * never set down inside anything. The rules of driving and of the games know
+ * nothing of the island; this is where they meet.
+ */
+import { solids } from "@/game/world/clearance";
+import { WORLD } from "@/game/world/railway/config";
+import { BALLOON, BELLS, FERN_BED, HOME, MAILBAGS, MUSIC_BOX, NPCS, SIGNPOST, STEPS, supportHeight } from "@/game/world/railway/layout";
+import { BRANCH_AT, INNER_LOOP, RAILS, SHED_AT } from "@/game/world/railway/tracks";
+import type { KartWorld, Round } from "./kart";
+import type { Engine, Rails } from "./railEngine";
+
+/** How far the small things standing about reach. */
+const FRIEND_REACH = 0.8;
+const SMALL_REACH = 0.6;
+const BASKET_REACH = 1.6;
+
+let standing: Round[] | null = null;
+
+/** Everything that stands still beside the rails, worked out the first time it is needed. */
+function thingsStanding(): Round[] {
+  return [
+    ...solids("railway"),
+    { x: HOME.x, z: HOME.z, reach: HOME.radius },
+    { x: BALLOON.x, z: BALLOON.z, reach: BASKET_REACH },
+    { x: FERN_BED.x, z: FERN_BED.z, reach: FERN_BED.radius },
+    ...STEPS.map((step) => ({ x: step.x, z: step.z, reach: step.radius })),
+    ...MAILBAGS.map((bags) => ({ x: bags.x, z: bags.z, reach: bags.capRadius })),
+    ...NPCS.map((npc) => ({ x: npc.x, z: npc.z, reach: FRIEND_REACH })),
+    ...[SIGNPOST, MUSIC_BOX, ...BELLS].map((thing) => ({ x: thing.x, z: thing.z, reach: SMALL_REACH })),
+  ];
+}
+
+/** The ground beside the rails, for setting Milo down on. The viaduct's deck is high and dry over the stream. */
+export const RAILWAY_GROUND: KartWorld = {
+  support: supportHeight,
+  ground: supportHeight,
+  surface: (x, z) => (supportHeight(x, z) < WORLD.seaLevel + 0.05 ? "water" : "road"),
+  deepWater: WORLD.deepWaterLimit,
+  get obstacles() {
+    standing ??= thingsStanding();
+    return standing;
+  },
+};
+
+/** Every line there is, for driving about between the games. */
+export const RAILWAY_LINES: Rails = { graph: RAILS };
+
+/** The loop by itself, with the branch and the shed line shut off, for the games played on it. */
+export const LOOP_LINE: Rails = { graph: RAILS, shut: ["stem", "shed"] };
+
+/** How far round the loop each of its two stretches begins, and how much of it each is. */
+const LAP = INNER_LOOP.length;
+const FAR_LAP = SHED_AT - BRANCH_AT;
+
+/** The place a distance round the loop from the level crossing, on the stretch of line that is there. */
+export function onLoop(along: number): { edge: string; along: number } {
+  // Measured from the branch, where the first of the two stretches begins.
+  const at = (((along - BRANCH_AT) % LAP) + LAP) % LAP;
+  // A stretch is a hair shorter than its share of the loop, being cut into straight pieces of its own.
+  if (at < FAR_LAP) return { edge: "loop-far", along: (at / FAR_LAP) * RAILS.edges["loop-far"].track.length };
+  return { edge: "loop-near", along: ((at - FAR_LAP) / (LAP - FAR_LAP)) * RAILS.edges["loop-near"].track.length };
+}
+
+/** How far round the loop from the level crossing an engine on it is, from 0 to a whole lap; null for one that is not on the loop. */
+export function loopAlong(engine: Pick<Engine, "edge" | "along">): number | null {
+  if (engine.edge === "loop-far") return (BRANCH_AT + (engine.along / RAILS.edges["loop-far"].track.length) * FAR_LAP) % LAP;
+  if (engine.edge === "loop-near") return (SHED_AT + (engine.along / RAILS.edges["loop-near"].track.length) * (LAP - FAR_LAP)) % LAP;
+  return null;
+}
+
+/** Where the engine waits for Milo: at the station, by the platform, just short of the crossing and pointing over it. */
+export const ENGINE_HOME = { ...onLoop(-9), way: 1 as const };

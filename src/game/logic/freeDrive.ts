@@ -15,6 +15,7 @@
  * pulls up by itself; and Milo is never set down inside anything, in deep
  * water, or out of reach of his kart.
  */
+import type { Engine, EngineEvent } from "./railEngine";
 import { halting, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
 
 /** How getting in and out goes, in metres. */
@@ -37,6 +38,8 @@ export interface DriveState {
   mode: DriveMode;
   /** The game clock when the kart was last moved on. */
   time: number;
+  /** Set for the steam engine: where it is on the rails. Its `kart` is then only where that puts it on the ground. */
+  engine?: Engine;
 }
 
 export type DriveEvent =
@@ -45,7 +48,9 @@ export type DriveEvent =
   /** Milo has hopped out, and stands here. */
   | { type: "out"; x: number; y: number; z: number; yaw: number }
   /** Something happened to the kart, for the sound of it. */
-  | { type: "kart"; event: KartEvent };
+  | { type: "kart"; event: KartEvent }
+  /** Something happened to the steam engine, for the sound of it. */
+  | { type: "engine"; event: EngineEvent };
 
 /** The kart standing parked at a spot, waiting for Milo. */
 export function waitingKart(spot: { x: number; z: number; yaw: number }, world: Pick<KartWorld, "support">, now: number): DriveState {

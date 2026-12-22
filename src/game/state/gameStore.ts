@@ -25,8 +25,8 @@ import {
 import { rideOver, startCableRide, type CableRide, type CableStop } from "@/game/logic/cableRide";
 import { celebrationFromRewards, type Celebration } from "@/game/logic/celebrations";
 import { npcDialog, type DialogScript } from "@/game/logic/dialogs";
-import { drivenKart, hopIn, hopOut, nearKart as withinReach, tickDrive, waitingKart, type DriveEvent, type DriveState } from "@/game/logic/freeDrive";
-import type { Kart, KartInput } from "@/game/logic/kart";
+import { drivenKart, hopIn, nearKart as withinReach, type DriveEvent, type DriveState } from "@/game/logic/freeDrive";
+import type { Kart } from "@/game/logic/kart";
 import { MINIGAMES, buildRound, feedbackLine, pickUpLine } from "@/game/logic/minigames";
 import {
   allFound,
@@ -56,7 +56,8 @@ import {
   type TuneEvent,
   type TuneState,
 } from "@/game/logic/tunes";
-import { vehicleIn } from "@/game/logic/vehicles";
+import type { EngineInput } from "@/game/logic/railEngine";
+import { leaveVehicle, leftStanding, tickVehicle, vehicleIn, waitingVehicle } from "@/game/logic/vehicles";
 import { CABIN_PATH, CABLE_CAR } from "@/game/world/peaks/courses";
 import {
   WORLD_IDS,
@@ -248,7 +249,7 @@ interface GameState {
    * nobody in it only stands; one whose driver is listening to a friend or
    * looking at a card pulls up by itself.
    */
-  tickDrive: (now: number, input: KartInput, milo: { x: number; z: number }) => void;
+  tickDrive: (now: number, input: EngineInput, milo: { x: number; z: number }) => void;
   /** Milo hops into the kart he is standing by or, at the wheel, out of it: at once, or as soon as it has been pulled up. */
   hopKart: () => void;
   selectItem: (itemId: string | null) => void;
@@ -412,6 +413,8 @@ export const useGameStore = create<GameState>()((set, get) => {
       } else if (event.type === "out") {
         requestTeleport({ x: event.x, y: event.y, z: event.z, yaw: event.yaw });
         gameEvents.emit("kart-out", {});
+      } else if (event.type === "engine") {
+        gameEvents.emit("engine-event", event.event);
       } else {
         gameEvents.emit("kart-event", event.event);
       }
@@ -713,7 +716,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (flight !== null || !canFlyTo(world)) return false;
       // A kart or a digger Milo was sitting in is left standing where it is, with nobody in it.
       const vehicle = vehicleIn(currentWorld().id);
-      set({ ...NOTHING_IN_FLIGHT, flight: world, drive: drive && vehicle && waitingKart(drive.kart, vehicle.roads, runtime.time) });
+      set({ ...NOTHING_IN_FLIGHT, flight: world, drive: drive && vehicle && leftStanding(drive, vehicle, runtime.time) });
       return true;
     },
 
@@ -820,13 +823,13 @@ export const useGameStore = create<GameState>()((set, get) => {
       // Only where there is something to drive; and while one of the world's games is on, the game has it.
       if (state.activity !== null || !vehicle) return;
       // The kart or the digger is in its bay from the world's first moment, also behind the menu.
-      const drive = state.drive ?? waitingKart(vehicle.home, vehicle.roads, now);
+      const drive = state.drive ?? waitingVehicle(vehicle, now);
       if (state.phase !== "playing") {
         if (drive !== state.drive) set({ drive });
         return;
       }
       // Whenever Milo himself would have to stand and wait, the kart pulls up by itself.
-      const moved = drive.mode === "parked" ? { state: drive, events: [] } : tickDrive(drive, now, isInputBlocked(state) ? null : input, vehicle.roads, vehicle.gear);
+      const moved = drive.mode === "parked" ? { state: drive, events: [] } : tickVehicle(drive, now, isInputBlocked(state) ? null : input, vehicle);
       const near = state.flight === null && withinReach(moved.state, milo);
       // A kart that only stands wakes nobody who is watching it.
       if (moved.state !== state.drive || near !== state.nearKart) set({ drive: moved.state, nearKart: near });
@@ -840,7 +843,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       // Not while a friend is talking or a card is up; and in one of the world's games the kart is the game's.
       if (!drive || !vehicle || isInputBlocked(state)) return;
       if (drive.mode === "parked" && !state.nearKart) return;
-      const step = drive.mode === "parked" ? hopIn(drive, runtime.time) : hopOut(drive, vehicle.roads);
+      const step = drive.mode === "parked" ? hopIn(drive, runtime.time) : leaveVehicle(drive, vehicle);
       // In his kart Milo is no longer by the music box's barrels: a tune he was copying stops.
       if (drive.mode === "parked") stopTune();
       set({ drive: step.state, nearKart: false });

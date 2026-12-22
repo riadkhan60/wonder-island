@@ -10,3 +10,12 @@ Base: 7205 tests pass, lint clean, 18 type errors: the 17 that name the town, an
 Task 1: Ruling: the branch's forks moved a few units (L 4,4; R 36,4; N1 -10,-10; N2 4,-10; halts x -24, -10, 4, 12, 20, 28, 36) — so every bend is two equal arcs of radius 7 or more — if wrong, only coordinates in `tracks.ts` change.
 Task 1: done — `npx vitest run src/game/world/railway/tracks.test.ts` 12 passed; breaks caught.
 Task 2: done — `npx vitest run src/game/world` all but one (the friends' games, which come with Task 11); breaks caught.
+Task 3: done — `railEngine.test.ts` 17 passed; breaks caught.
+Task 4: Ruling: the engine shares the kart's store entry (`drive`), with its place on the rails beside it, and `vehicles.ts` picks the wheels' rules or the rails' — so every rule about vehicles (one at a time, left where it stands, no jobs from the seat) holds for it unasked — if wrong, `vehicles.ts` is the one place to change.
+Task 4: done — `railDrive`, `vehicles`, `gameStore` tests; breaks caught.
+Task 5: Ruling: round 1 and 2 are two laps and round 3 is three, about 80 to 130 seconds; a driver who only pulls Go still finishes, a few seconds later — if wrong, change `RACE.laps`.
+Task 6: Ruling: near enough is 3, 2.4 and 2 numbers either side (about 2, 1.7 and 1.4 metres) — a stop from full speed is easily two metres out for small thumbs, and it never reaches the next number written — if wrong, change `NUMBER_STOP.near`.
+Task 6: Ruling: the engine slows by itself a little past 0 and 100 — so the child stays where the numbers are — if wrong, take the limit out of `rolled`.
+Task 9: Ruling: up and down turn the clock a whole hour in every round, left and right the round's own step — if wrong, change `CLOCK.turn`.
+Task 10: Ruling: a train sent to another halt comes back and the plan is cleared, all but the arrow that was given — a fresh plan is easier to think about than a half-wrong one — if wrong, keep the arrows in `step`, phase `lost`.
+Tasks 5 to 10: done — `loopRace`, `numberStop`, `railButtons` tests pass; every break caught (four gaps found by breaking were closed: the burst of steam, the easing off, the cousins' waiting, the soft stop at the ends of the numbers).
