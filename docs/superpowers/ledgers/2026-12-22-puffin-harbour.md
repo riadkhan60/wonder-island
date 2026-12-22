@@ -65,3 +65,18 @@ Task 24: Ruling: the boats' way over the water is a file of its own, `seaWay.ts`
 Task 24: Ruling: the regatta's words still name the compass way straight to the buoy, while the arrow shows the way round — the words teach where it is, the arrow how to get there — if wrong, one line of words.
 Task 24: Ruling: on a short screen Sylvie's words go to the top left, under the way out — if wrong, one block of CSS.
 Breaks caught: straight, corner, badge. Two breaks showed a rule nobody needed, which was taken out.
+
+## Phase F: looked at again, with fresh eyes
+
+Merged `origin/main` (68cc322): the town's levers, planks and Scoop. Two clashes, in `Icon.tsx` and `ActivityOverlay.tsx`, where both sides had added lines in one place: both kept, the harbour's after the town's. The words and buttons of the harbour's games still stand on the same pixels, measured at ten sizes.
+Task 25: found and mended, all in the harbour's own files: the water's edge and the sand ran in saw-teeth at the bay's corners, and the quay's stone and the road's dark bed did so at the turns; the road's setts lay over one another at bends, and the lane stopped dead at Milo's feet; at Fair Shares on a computer the second row of crates was behind the buttons; on a low laptop window the words touched the boat at Measure the Berth; a pine filled the picture as Milo walked up to Lottie.
+Task 25: done — every test, in two halves: 3681 and 4063 passed, none failed; `npx eslint .` clean; `npx tsc --noEmit -p .` gives the base's 5 errors, all in `director.ts`.
+Task 25: played again: a round of all four quay games by keys or touch, of both boat games by touch on the merged game; Milo waded in from four shores of the bay and from the Rock, and walked out again; every friend walked up to with the keys. The four quay games looked at on windows of 1280×720, 1366×650, 1024×600 and 1920×1080, and with touch Fair Shares at 640×360, Harbour Shop and Tally the Catch at 390×844.
+Task 25: measured again, from seven of the eight places: at most 106 draw calls and 357,782 triangles (at Milo's house).
+Task 25: Ruling: the bank is two smooth curves that meet at the waterline, as steep there as each other, and the water's edge stays where it was — the ground is drawn in flat squares 1.15 m wide, and a bend at the waterline showed as teeth — if wrong, the four numbers of `BANK`.
+Task 25: Ruling: beach, quay and road bed are painted by how far they are from the shore or the road, each fading over 2.4 to 3.8 m; by height only on the outer coast — any quicker, and the edge has teeth — if wrong, `SHORE`, `quayShare` and `roadShare` in `look.ts`.
+Task 25: Ruling: the setts of the road are cut where two ways meet, a lane stops at the road it comes into, and an end that leads nowhere is finished with a half round of setts — if wrong, `roads.ts` alone.
+Task 25: Ruling: the four quay games are framed by where the words and buttons were measured to stand, in pixels, not by a share of the screen — on a low window the same words take more of it — if wrong, `WORDS` and `BUTTONS` in `quayKit.ts`.
+Task 25: Ruling: the crates of Fair Shares wait in two rows by the water's edge, and the camera takes in the second row, not the whole wharf — if wrong, `PILE` in `quayKit.ts`.
+Task 25: Ruling: no tree stands within 5.4 m of a friend; the one that did is left out, and nothing else moves — if wrong, `FRIEND_ROOM` in `scenery.ts`.
+Breaks caught: 22 of 23. Setting the crates further back harms nothing, for the camera goes with them. A steep bed under the water was not noticed until a test was added: Milo can walk out from everywhere he can wade to.

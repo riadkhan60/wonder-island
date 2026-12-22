@@ -70,11 +70,22 @@ By a script that presses real keys and touches the real buttons, with the pictur
 - The sticker book at 1280×720 and 360×640, empty and full.
 - No request went to any other site in any of these runs.
 
+Then looked at again with fresh eyes, and mended: saw-teeth along the water, the sand, the quay and the road; setts that lay
+over one another at bends, and a lane that stopped dead at Milo's feet; crates hidden behind the buttons at Fair Shares on
+a computer; words that touched the boat on a low laptop window; a pine in the way of Lottie. After that:
+
+- The four quay games looked at on windows of 1280×720, 1366×650, 1024×600 and 1920×1080, Fair Shares with 10, 12 and 15
+  crates; with touch, Fair Shares at 640×360, Harbour Shop and Tally the Catch at 390×844. A round of each played by keys
+  or touch.
+- Both boat games sailed for a round by touch, at 844×390 and 640×360, after main's levers and pedals were merged in.
+- Milo waded in from the west, the east and both northern corners of the bay and from the Rock, and walked out each time.
+
 ## What was measured
 
-- Drawing at 1280×720 on high graphics, from eight places looking eight ways: at most 111 draw calls and 362,038
-  triangles, at Milo's house, against 150 and 400,000. While a game is played: at most 66 and 217,242.
-- Every test: 7,678 passed. Lint clean. 5 type errors, all the base's, in `director.ts`.
+- Drawing at 1280×720 on high graphics, from seven places looking eight ways: at most 106 draw calls and 357,782
+  triangles, at Milo's house, against 150 and 400,000. While a game is played: at most 66 and 217,242, measured before the
+  last mending.
+- Every test: 7,744 passed. Lint clean. 5 type errors, all the base's, in `director.ts`.
 
 ## Every ruling
 
@@ -109,6 +120,12 @@ By a script that presses real keys and touches the real buttons, with the pictur
 - (Task 24) the boats' way over the water is a file of its own, `seaWay.ts`, not the karts' `kartWay.ts`, which keeps metres off anything deep and so gave up near a jetty — if wrong, one file goes and two calls change.
 - (Task 24) the regatta's words still name the compass way straight to the buoy, while the arrow shows the way round — the words teach where it is, the arrow how to get there — if wrong, one line of words.
 - (Task 24) on a short screen Sylvie's words go to the top left, under the way out — if wrong, one block of CSS.
+- (Task 25) the bank is two smooth curves that meet at the waterline, as steep there as each other, and the water's edge stays where it was — the ground is drawn in flat squares 1.15 m wide, and a bend at the waterline showed as teeth — if wrong, the four numbers of `BANK`.
+- (Task 25) beach, quay and road bed are painted by how far they are from the shore or the road, each fading over 2.4 to 3.8 m; by height only on the outer coast — any quicker, and the edge has teeth — if wrong, `SHORE`, `quayShare` and `roadShare` in `look.ts`.
+- (Task 25) the setts of the road are cut where two ways meet, a lane stops at the road it comes into, and an end that leads nowhere is finished with a half round of setts — if wrong, `roads.ts` alone.
+- (Task 25) the four quay games are framed by where the words and buttons were measured to stand, in pixels, not by a share of the screen — on a low window the same words take more of it — if wrong, `WORDS` and `BUTTONS` in `quayKit.ts`.
+- (Task 25) the crates of Fair Shares wait in two rows by the water's edge, and the camera takes in the second row, not the whole wharf — if wrong, `PILE` in `quayKit.ts`.
+- (Task 25) no tree stands within 5.4 m of a friend; the one that did is left out, and nothing else moves — if wrong, `FRIEND_ROOM` in `scenery.ts`.
 
 ## Unfinished or doubtful
 

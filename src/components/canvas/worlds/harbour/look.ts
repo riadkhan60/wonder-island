@@ -15,13 +15,24 @@ const road = new THREE.Color(ROAD.joint);
 const stone = new THREE.Color();
 const bed = new THREE.Color();
 
+/*
+ * The ground is painted at points more than a metre apart, so each colour runs
+ * into the next over a few metres: any quicker, and its edge has teeth like a
+ * saw.
+ */
+
 /** The stone quays run along the south shore: this far back from the water, and as far along as this from the middle. */
 const QUAY = { back: 9.5, half: 46, north: 14 } as const;
 
 /** How much of the ground at a point is quay: all of it by the water in the south, none of it in the grass. */
 export function quayShare(x: number, z: number): number {
   const shore = shoreDistance(x, z);
-  return smoothstep(QUAY.back + 1.2, QUAY.back - 0.6, shore) * smoothstep(QUAY.north, QUAY.north + 5, z) * smoothstep(QUAY.half + 5, QUAY.half, Math.abs(x));
+  return smoothstep(QUAY.back + 2.2, QUAY.back - 1.6, shore) * smoothstep(QUAY.north, QUAY.north + 5, z) * smoothstep(QUAY.half + 5, QUAY.half, Math.abs(x));
+}
+
+/** How much of the ground at a point is the dark bed of the road, so that no grass shows through the joints between its setts. */
+export function roadShare(x: number, z: number): number {
+  return smoothstep(ROAD_HALF + 1.1, ROAD_HALF - 1.3, pathDistance(x, z));
 }
 
 /** How far out towards the open sea a point is: none of the way on the land round the bay, all of it on the outer shore. */
@@ -30,9 +41,7 @@ const outwards = (x: number, z: number) => smoothstep(0.84, 0.92, Math.hypot(x, 
 /**
  * The bank as it is painted, from so far back from the shore to so far out:
  * from grass into shingle, from shingle into wet shingle, and from that into
- * the bed. The ground is painted at points more than a metre apart, so each
- * runs into the next over a few metres: any quicker, and its edge has teeth
- * like a saw.
+ * the bed.
  */
 const SHORE = { shingle: [3.9, 0.3], wet: [1, -1.4], bed: [-0.8, -3.6] } as const;
 
@@ -58,8 +67,7 @@ function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSampl
     stone.lerp(colour.grassShade, Math.min(0.35, shade));
     color.lerp(stone, quay);
   }
-  // Dark under the setts of the road, so that no grass shows through their joints.
-  color.lerp(road, smoothstep(ROAD_HALF + 0.1, ROAD_HALF - 0.7, pathDistance(x, z)) * smoothstep(1.1, 1.4, h));
+  color.lerp(road, roadShare(x, z) * smoothstep(1.1, 1.4, h));
 
   // Down at the water: shingle, then wet shingle, then the bed.
   const outside = outwards(x, z);
