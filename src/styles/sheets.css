@@ -407,14 +407,14 @@
 
   /*
    * A screen that is wider than it is tall has the width for all of them in
-   * one row, and seldom the height for a list: the card is as wide as eleven
+   * one row, and seldom the height for a list: the card is as wide as twelve
    * tickets need to keep their words. (Without container queries the tickets
    * stay a list, and a list reads better in the narrower card.)
    */
   @supports (container-type: inline-size) {
     @media (min-width: 60rem), (orientation: landscape) {
       .sheet--worlds {
-        inline-size: min(86rem, calc(100vw - 1.5rem));
+        inline-size: min(93.6rem, calc(100vw - 1.5rem));
       }
     }
   }
@@ -814,19 +814,30 @@
   /*
    * All of them in one row, in the order Milo meets them, where the box has
    * the width for it. (The row takes as many tickets as there are worlds:
-   * the widths here are the ones eleven tickets need.)
+   * the widths here are the ones twelve tickets need.)
    */
   @media (orientation: landscape) {
     /* On a screen that is wider than tall, as soon as each ticket is as wide as its button... */
-    @container worlds (min-width: 48.5rem) {
+    @container worlds (min-width: 53rem) {
       .worlds {
         grid-auto-columns: minmax(0, 1fr);
         grid-auto-flow: column;
       }
+
+      /*
+       * Some names take one line in the row and some two: each has the
+       * height of two, a short one in the middle of it, so that the star
+       * counts below them stand level from ticket to ticket.
+       */
+      .world__name {
+        display: grid;
+        align-content: center;
+        min-block-size: 2.2em;
+      }
     }
 
     /* ...and on a phone or a window too small for that, two side by side: one-line tickets, with room for the names... */
-    @container worlds (min-width: 24rem) and (max-width: 48.49rem) {
+    @container worlds (min-width: 24rem) and (max-width: 52.99rem) {
       .worlds {
         grid-template-columns: repeat(4, minmax(0, 1fr));
       }
@@ -842,7 +853,7 @@
     }
 
     /* ...or three, where the box has the width for three: four rows, where two to a row would need six. */
-    @container worlds (min-width: 35.5rem) and (max-width: 48.49rem) {
+    @container worlds (min-width: 35.5rem) and (max-width: 52.99rem) {
       .worlds {
         grid-template-columns: repeat(6, minmax(0, 1fr));
       }
@@ -864,19 +875,49 @@
   }
 
   /*
+   * A window taller than a phone held sideways has its tickets a hair
+   * further apart, and at the very least width for three each would be a
+   * hair too narrow to be a one-line ticket: there they stay two to a row.
+   */
+  @media (orientation: landscape) and (min-height: 29.01rem) {
+    @container worlds (min-width: 35.5rem) and (max-width: 35.69rem) {
+      .worlds {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .world,
+      .world:last-child:nth-child(3n + 1),
+      .world:nth-last-child(2):nth-child(3n + 1) {
+        grid-column: span 2;
+      }
+
+      .world:last-child:nth-child(odd) {
+        grid-column: 2 / span 2;
+      }
+    }
+  }
+
+  /*
    * An upright screen has the height for a list, so the row waits for a very
    * wide box: a small tablet and a big one have the tickets two by two,
    * one-line tickets with the room for their names.
    */
   @media (orientation: portrait) {
-    @container worlds (min-width: 72rem) {
+    @container worlds (min-width: 78.6rem) {
       .worlds {
         grid-auto-columns: minmax(0, 1fr);
         grid-auto-flow: column;
       }
+
+      /* As in the row of a screen wider than tall: every name has the height of two lines. */
+      .world__name {
+        display: grid;
+        align-content: center;
+        min-block-size: 2.2em;
+      }
     }
 
-    @container worlds (min-width: 29rem) and (max-width: 71.99rem) {
+    @container worlds (min-width: 29rem) and (max-width: 78.59rem) {
       .worlds {
         grid-template-columns: repeat(4, minmax(0, 1fr));
       }
@@ -899,7 +940,7 @@
    * it is.
    */
   @media (max-height: 40rem),
-    (orientation: landscape) and (max-width: 52.99rem),
+    (orientation: landscape) and (max-width: 57.49rem),
     (orientation: portrait) and (max-height: 55rem),
     (orientation: portrait) and (max-width: 33.49rem) {
     .worlds {
@@ -1030,16 +1071,21 @@
 
   /*
    * Short screens: the pictures speak without the question above them, and
-   * the tickets get its room. On the narrowest phones the names take two
-   * lines, so there it goes sooner. (So does each of the steps below on an
-   * upright phone no wider than 19.5rem, for the same reason; and the last
-   * four sooner again on one no wider than 18.5rem, where the note on the
-   * ticket of a world not yet open takes two lines as well.)
+   * the tickets get its room. An upright screen no wider than 33.49rem has
+   * its tickets in a list, twelve of them one below the other, and needs
+   * this step, and each of those below, at a greater height than a screen
+   * with its tickets two by two: that is the second height each step
+   * names. On the narrowest phones some words take two lines, so there
+   * each step comes sooner again: on an upright phone no wider than
+   * 19.99rem, where the name on Milo's own ticket can, and sooner still on
+   * one no wider than 17.6rem, where the note on the ticket of a world not
+   * yet open goes under its name.
    */
   @media (max-height: 26rem),
-    (orientation: landscape) and (max-width: 41.49rem) and (max-height: 37rem),
+    (orientation: landscape) and (max-width: 41.49rem) and (max-height: 37.2rem),
     (orientation: portrait) and (max-height: 60.1rem),
-    (orientation: portrait) and (max-width: 21rem) and (max-height: 61.3rem) {
+    (orientation: portrait) and (max-width: 33.49rem) and (max-height: 64.5rem),
+    (orientation: portrait) and (max-width: 17.6rem) and (max-height: 66.4rem) {
     /* Still there for screen readers, and the balloon reads it aloud. */
     .sheet--worlds .sheet__title {
       position: absolute;
@@ -1052,14 +1098,20 @@
     }
   }
 
-  @media (orientation: portrait) and (max-height: 57.4rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 59rem) {
+  @media (orientation: portrait) and (max-height: 57.4rem),
+    (orientation: portrait) and (max-width: 33.49rem) and (max-height: 61.3rem),
+    (orientation: portrait) and (max-width: 17.6rem) and (max-height: 64.1rem) {
     .world {
       padding-block: 0.4rem;
     }
   }
 
   /* A short phone held upright, one with the browser's bars showing, or a very narrow one: the tickets close up. */
-  @media (orientation: portrait) and (max-height: 53.2rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 55.4rem), (max-width: 18.5rem) {
+  @media (orientation: portrait) and (max-height: 53.2rem),
+    (orientation: portrait) and (max-width: 33.49rem) and (max-height: 57.2rem),
+    (orientation: portrait) and (max-width: 19.99rem) and (max-height: 57.6rem),
+    (orientation: portrait) and (max-width: 17.6rem) and (max-height: 60.6rem),
+    (max-width: 18.5rem) {
     .worlds {
       gap: 0.4rem;
     }
@@ -1081,7 +1133,7 @@
 
   /*
    * An upright phone of everyday height, a narrow window a little taller, and
-   * a screen held sideways with its tickets two or three to a row: eleven
+   * a screen held sideways with its tickets two or three to a row: twelve
    * tickets fit when each is a little slimmer and they all but touch, their
    * pictures and buttons no smaller than a finger still finds easily. (With every world
    * open each ticket has a button, the tallest of them. The widths are those
@@ -1089,9 +1141,9 @@
    * edges are thinner on a short screen, so there are two of them.)
    */
   @media (orientation: portrait) and (max-height: 62rem),
-    (orientation: portrait) and (max-width: 33.49rem) and (max-height: 71.5rem),
-    (orientation: landscape) and (max-width: 52.35rem) and (max-height: 31rem),
-    (orientation: landscape) and (max-width: 52.99rem) and (min-height: 31.01rem) and (max-height: 44rem) {
+    (orientation: portrait) and (max-width: 33.49rem) and (max-height: 76.6rem),
+    (orientation: landscape) and (max-width: 56.99rem) and (max-height: 31rem),
+    (orientation: landscape) and (max-width: 57.49rem) and (min-height: 31.01rem) and (max-height: 44rem) {
     .worlds {
       gap: 0.25rem;
     }
@@ -1132,10 +1184,11 @@
    * say "Fly".
    */
   @media (orientation: portrait) and (max-height: 57.4rem),
-    (orientation: portrait) and (max-width: 19.5rem) and (max-height: 59rem),
-    (orientation: landscape) and (max-width: 57.5rem) and (max-height: 20.5rem),
-    (orientation: landscape) and (max-width: 52.35rem) and (max-height: 31rem),
-    (orientation: landscape) and (max-width: 52.99rem) and (min-height: 31.01rem) and (max-height: 44rem) {
+    (orientation: portrait) and (max-width: 33.49rem) and (max-height: 61.3rem),
+    (orientation: portrait) and (max-width: 17.6rem) and (max-height: 64.1rem),
+    (orientation: landscape) and (max-width: 62.99rem) and (max-height: 20.5rem),
+    (orientation: landscape) and (max-width: 56.99rem) and (max-height: 31rem),
+    (orientation: landscape) and (max-width: 57.49rem) and (min-height: 31.01rem) and (max-height: 44rem) {
     .sheet--worlds .sheet__actions,
     .world__note--here {
       display: none;
@@ -1163,7 +1216,11 @@
   }
 
   /* The very shortest screens, where a browser's bars take their share: the buttons go down to the smallest size a finger still finds. */
-  @media (max-height: 19.5rem), (orientation: portrait) and (max-height: 49rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 51.5rem), (orientation: portrait) and (max-width: 18.5rem) and (max-height: 53rem) {
+  @media (max-height: 19.5rem),
+    (orientation: portrait) and (max-height: 49rem),
+    (orientation: portrait) and (max-width: 33.49rem) and (max-height: 52.9rem),
+    (orientation: portrait) and (max-width: 19.99rem) and (max-height: 53.4rem),
+    (orientation: portrait) and (max-width: 17.6rem) and (max-height: 57.3rem) {
     .world__fly,
     .world__stay {
       --drop: 4px;
@@ -1192,7 +1249,10 @@
   }
 
   /* Short upright phones: a smaller balloon on top, as on a phone held sideways, and a taller card under it. */
-  @media (orientation: portrait) and (max-height: 52.2rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 54.7rem), (orientation: portrait) and (max-width: 18.5rem) and (max-height: 56.3rem) {
+  @media (orientation: portrait) and (max-height: 52.2rem),
+    (orientation: portrait) and (max-width: 33.49rem) and (max-height: 56.2rem),
+    (orientation: portrait) and (max-width: 19.99rem) and (max-height: 56.6rem),
+    (orientation: portrait) and (max-width: 17.6rem) and (max-height: 60.6rem) {
     .sheet--worlds {
       padding-block: 1.9rem 0.7rem;
     }
@@ -1216,9 +1276,12 @@
   /*
    * A short upright phone with its browser's bars showing: the balloon on top
    * smaller still, the card a little taller, and the tickets as close as a
-   * finger allows, so that the eleventh still shows.
+   * finger allows, so that the twelfth still shows.
    */
-  @media (orientation: portrait) and (max-height: 49rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 51.5rem), (orientation: portrait) and (max-width: 18.5rem) and (max-height: 53rem) {
+  @media (orientation: portrait) and (max-height: 49rem),
+    (orientation: portrait) and (max-width: 33.49rem) and (max-height: 52.9rem),
+    (orientation: portrait) and (max-width: 19.99rem) and (max-height: 53.4rem),
+    (orientation: portrait) and (max-width: 17.6rem) and (max-height: 57.3rem) {
     .worlds {
       gap: 0.15rem;
     }
@@ -1255,7 +1318,10 @@
   }
 
   /* The shortest upright screens of all have no room for the balloon on top: the tickets say it. */
-  @media (orientation: portrait) and (max-height: 43.9rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 46.7rem), (orientation: portrait) and (max-width: 18.5rem) and (max-height: 48.6rem) {
+  @media (orientation: portrait) and (max-height: 43.9rem),
+    (orientation: portrait) and (max-width: 33.49rem) and (max-height: 47.4rem),
+    (orientation: portrait) and (max-width: 19.99rem) and (max-height: 48rem),
+    (orientation: portrait) and (max-width: 17.6rem) and (max-height: 52.6rem) {
     /* Closer to the screen's edges too. */
     .sheet--worlds {
       padding-block: 0.5rem;
@@ -1272,12 +1338,14 @@
   }
 
   /*
-   * A phone with its browser's bars showing has the height for eleven tickets
-   * and no more: they touch, each no taller than its button, and the card
-   * comes closer still to the screen's edges. Shorter still, the list
-   * scrolls, and opens with the ticket of the world Milo is in in view.
+   * A phone with its browser's bars showing has the height for twelve tickets
+   * and little more: they touch, each no taller than its button, and the
+   * card comes closer still to the screen's edges.
    */
-  @media (orientation: portrait) and (max-height: 40.7rem), (orientation: portrait) and (max-width: 19.5rem) and (max-height: 43.5rem), (orientation: portrait) and (max-width: 18.5rem) and (max-height: 45.5rem) {
+  @media (orientation: portrait) and (max-height: 40.7rem),
+    (orientation: portrait) and (max-width: 33.49rem) and (max-height: 44.2rem),
+    (orientation: portrait) and (max-width: 19.99rem) and (max-height: 44.8rem),
+    (orientation: portrait) and (max-width: 17.6rem) and (max-height: 49.4rem) {
     .worlds {
       gap: 0.1rem;
     }
@@ -1292,6 +1360,46 @@
 
     .sheet--worlds .sheet__card {
       max-block-size: calc(100dvh - 0.8rem);
+    }
+  }
+
+  /*
+   * The last step, for a list of twelve on the shortest phones: the tickets
+   * stand right against each other, the card reaches almost to the screen's
+   * edges, its own edges are as thin as its round corners allow, and each
+   * button's lower edge is a little flatter. Every button is still as tall
+   * as a finger needs. Shorter than this the list scrolls, and opens with
+   * the ticket of the world Milo is in in view.
+   */
+  @media (orientation: portrait) and (max-width: 33.49rem) and (max-height: 39.9rem),
+    (orientation: portrait) and (max-width: 19.99rem) and (max-height: 40.5rem),
+    (orientation: portrait) and (max-width: 17.6rem) and (max-height: 45.1rem) {
+    .worlds {
+      gap: 0;
+    }
+
+    .world__fly,
+    .world__stay {
+      --drop: 3px;
+    }
+
+    /* On a wider ticket the star count sits under the name: its line no taller than the button beside them. */
+    .world__stars {
+      line-height: 1.3;
+    }
+
+    .sheet--worlds {
+      padding-block: 0.1rem;
+    }
+
+    .sheet--worlds .sheet__card {
+      max-block-size: calc(100dvh - 0.2rem);
+      padding-block: 0.25rem 0.2rem;
+    }
+
+    .sheet--worlds .sheet__body {
+      padding-block: 0.1rem 0.2rem;
+      mask-image: linear-gradient(#000 calc(100% - 0.2rem), transparent);
     }
   }
 
@@ -1315,7 +1423,7 @@
 
   /* The row on a screen that is only just wide enough: the tickets stand closer, and keep their width for the words. */
   @media (orientation: landscape) {
-    @container worlds (min-width: 48.5rem) and (max-width: 62rem) {
+    @container worlds (min-width: 53rem) and (max-width: 67.7rem) {
       .worlds {
         gap: 0.5rem;
       }
@@ -1325,11 +1433,28 @@
       }
     }
 
-    /* Closer still where each of the eleven is only as wide as its count of stars. */
-    @container worlds (min-width: 48.5rem) and (max-width: 50rem) {
+    /* Closer still where each of the twelve is only as wide as its count of stars. */
+    @container worlds (min-width: 53rem) and (max-width: 54.6rem) {
       .worlds {
         gap: 0.4rem;
       }
+    }
+  }
+
+  /*
+   * A wide window only a little taller than a phone held sideways: the
+   * tallest tickets of a row (a world not yet open, on a ticket so narrow
+   * that its note takes four lines) need the last of the card's height, so
+   * the fade under the row is shorter and the card's lower edge thinner.
+   */
+  @media (orientation: landscape) and (min-width: 57.5rem) and (min-height: 31.01rem) and (max-height: 33rem) {
+    .sheet--worlds .sheet__body {
+      padding-block-end: 0.5rem;
+      mask-image: linear-gradient(#000 calc(100% - 0.5rem), transparent);
+    }
+
+    .sheet--worlds .sheet__card {
+      padding-block-end: 1rem;
     }
   }
 
@@ -1396,8 +1521,14 @@
     }
   }
 
-  /* The narrowest screens of all: a smaller picture and name, and Milo's button no wider than his face needs. */
-  @container ticket (min-width: 10.5rem) and (max-width: 12.5rem) {
+  /*
+   * The narrowest one-line tickets, on a narrow phone held upright or three
+   * across on one held sideways: a smaller picture and name, and Milo's
+   * button no wider than his face needs. Up to this width the longest names
+   * would need a second line at full size, and twelve tickets seldom have
+   * the height for that.
+   */
+  @container ticket (min-width: 10.5rem) and (max-width: 13.5rem) {
     .world__ticket {
       column-gap: 0.4rem;
     }
@@ -1418,6 +1549,26 @@
     .world__note--here .face {
       inline-size: 2rem;
       block-size: 2rem;
+    }
+  }
+
+  /*
+   * The narrowest upright phones of all, such as a folding phone's outer
+   * screen: thinner edges to each ticket, its parts a little closer and its
+   * name a little smaller, so that every world's name stays on one line and
+   * twelve tickets need no more height than they do on a wider phone.
+   */
+  @media (orientation: portrait) and (max-width: 18.4rem) {
+    .world {
+      padding-inline: 0.4rem;
+    }
+
+    .world__ticket {
+      column-gap: 0.3rem;
+    }
+
+    .world__name {
+      font-size: 0.85rem;
     }
   }
 
@@ -1484,7 +1635,7 @@
   }
 
   /*
-   * Eleven tickets in a row on a window only just wide enough for it: the
+   * Twelve tickets in a row on a window only just wide enough for it: the
    * balloon alone is the button, and the count is a little smaller, so both
    * stay on their ticket. A screen reader always hears the words.
    */
@@ -1545,13 +1696,13 @@
   /*
    * A phone held sideways: six rows of two seldom fit, so the tickets stand
    * three across where the box is wide enough for three one-line tickets,
-   * eleven in four rows with the last two in the middle, and on a big phone
-   * too, until the row has the width for all eleven. Three across or two, they close up as far as a finger allows.
+   * twelve in four rows of three, and on a big phone too, until the row has
+   * the width for all twelve. Three across or two, they close up as far as a finger allows.
    * Where a name would need a second line beside the word "Fly", the
    * balloon alone is the button.
    */
   @media (orientation: landscape) and (max-height: 29rem) {
-    @container worlds (max-width: 53.99rem) {
+    @container worlds (max-width: 58.99rem) {
       .worlds {
         gap: 0.15rem;
       }
@@ -1570,7 +1721,7 @@
       }
     }
 
-    @container worlds (min-width: 48.5rem) and (max-width: 53.99rem) {
+    @container worlds (min-width: 53rem) and (max-width: 58.99rem) {
       .worlds {
         grid-template-columns: repeat(6, minmax(0, 1fr));
         grid-auto-flow: row;
@@ -1610,7 +1761,7 @@
 
   /* The narrowest tickets three across, on any screen held sideways: a little less room round the balloon and the star, so that the name and the count keep to the ticket. */
   @media (orientation: landscape) {
-    @container ticket (min-width: 10.5rem) and (max-width: 12.5rem) {
+    @container ticket (min-width: 10.5rem) and (max-width: 13.5rem) {
       .world__ticket {
         column-gap: 0.3rem;
       }
@@ -1662,9 +1813,9 @@
    * the edges. (A phone a little taller keeps the balloon, and the room above
    * the card where its way out sits, in the card's corner.)
    */
-  @media (orientation: landscape) and (max-width: 41.49rem) and (max-height: 37rem),
-    (orientation: landscape) and (max-width: 52.35rem) and (max-height: 21rem),
-    (orientation: landscape) and (max-width: 57.5rem) and (max-height: 20.5rem) {
+  @media (orientation: landscape) and (max-width: 41.49rem) and (max-height: 37.2rem),
+    (orientation: landscape) and (max-width: 56.99rem) and (max-height: 21rem),
+    (orientation: landscape) and (max-width: 62.99rem) and (max-height: 20.5rem) {
     .sheet--worlds {
       padding-block: 0.5rem;
     }
@@ -1684,7 +1835,7 @@
   }
 
   /* The shortest of those, most often with the browser's bars showing: the card's edges thinner still, so that four rows of tickets fit. */
-  @media (orientation: landscape) and (max-width: 57.5rem) and (max-height: 18rem) {
+  @media (orientation: landscape) and (max-width: 62.99rem) and (max-height: 18.75rem) {
     .sheet--worlds {
       padding-block: 0.3rem;
     }
@@ -1707,7 +1858,7 @@
    * tickets to a row.)
    * From 35rem high the full-sized card has the room.
    */
-  @media (orientation: landscape) and (min-width: 41.5rem) and (max-width: 52.99rem) and (min-height: 31.01rem) and (max-height: 35rem) {
+  @media (orientation: landscape) and (min-width: 41.5rem) and (max-width: 57.49rem) and (min-height: 31.01rem) and (max-height: 35rem) {
     .sheet--worlds {
       padding-block: 1.9rem 0.7rem;
     }
