@@ -177,8 +177,8 @@ export function buildShop(): Geo {
     ...Array.from({ length: 12 }, (_, i) =>
       part(cylinder(0.09, 0.1, 0.24, 7), [PAINT.mustard, PAINT.mint, PAINT.sky, PAINT.red][i % 4], { p: [-1.45 + (i % 6) * 0.58, i < 6 ? 1.65 : 2.2, deep + 0.1] }),
     ),
-    ...put(awning(4.4, 1.7, [PAINT.red, PAINT.white]), 0, 2.85, deep + 0.05),
-    ...[-1, 1].map((x) => paint(rod([x * 2.1, 0, deep + 1.68], [x * 2.1, 2.3, deep + 1.68], 0.05, 6), PAINT.white)),
+    ...put(awning(4.4, 1.15, [PAINT.red, PAINT.white]), 0, 3, deep + 0.05),
+    ...[-1, 1].map((x) => paint(rod([x * 2.1, 0, deep + 1.14], [x * 2.1, 2.42, deep + 1.14], 0.05, 6), PAINT.white)),
     // The counter, with a shelf of planks for the coins.
     part(box(counter.half * 2, counter.top - 0.1, counter.halfDeep * 2 - 0.1), PAINT.sky, { p: [0, (counter.top - 0.1) / 2, counter.out] }),
     ...Array.from({ length: 5 }, (_, i) => part(box(0.08, counter.top - 0.16, 0.05), PAINT.white, { p: [(i - 2) * 0.88, (counter.top - 0.1) / 2, counter.out + counter.halfDeep - 0.04] })),

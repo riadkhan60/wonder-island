@@ -8,8 +8,10 @@ import { BOATYARD, BURROW, CARGO_CRANE, CHART_ROOM, CLOCK_TOWER, COTTAGES, HOME,
 import { CARGO_SIZE, getScenery, TREE_SIZE } from "@/game/world/harbour/scenery";
 import { terrainHeight } from "@/game/world/harbour/terrain";
 import { beside, block, drum, rooted, type Solid } from "../../lib/solids";
+import { CATCH_TABLE, TALLY_BOARD } from "./gamePieces";
 import { BEACON, SIZES } from "./landmarks";
 import { CARGO_TOP } from "./models";
+import { TABLE_AT, TALLY_AT } from "./quayKit";
 
 /** How far up the mound of the burrow Milo may climb: a stack of drums, each a step up from the last. */
 const MOUND_STEPS = 6;
@@ -38,6 +40,9 @@ export function buildSolids(): Solid[] {
     ...COTTAGES.map((c) => block(c.id, c, 0, 0, cottage.half, cottage.deep, cottage.wall + 0.6)),
     block("milo's-boat-house", HOME, -0.2, 0, home.long - 0.35, home.half - 0.15, home.height),
     block("milo's-boat-house", HOME, 0, home.half * 0.94 - 0.3, 0.65, 0.5, 2),
+    // Flora's board and the little table beside it.
+    block("tally-board", TALLY_AT, 0, 0, TALLY_BOARD.half + 0.2, 0.12, TALLY_BOARD.high),
+    block("catch-table", TABLE_AT, 0, 0, CATCH_TABLE.half, CATCH_TABLE.half * 0.85, CATCH_TABLE.top),
     drum("beacon", BEACON, beacon.radius + 0.15, beacon.height),
   ];
 }

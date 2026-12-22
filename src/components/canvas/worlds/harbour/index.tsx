@@ -4,23 +4,28 @@ import { useMemo } from "react";
 import { getScenery } from "@/game/world/harbour/scenery";
 import { BoulderColliders, SolidBodies } from "../../world/Colliders";
 import type { WorldView } from "../types";
+import { BoatPieces } from "./BoatPieces";
 import { Decor } from "./Decor";
+import { HarbourGames } from "./HarbourGames";
 import { HARBOUR_LOOK } from "./look";
 import { HarbourProps } from "./Props";
+import { QuayPieces } from "./QuayPieces";
 import { Roadway } from "./Roadway";
 import { buildScenerySolids } from "./solids";
 
-/** What is drawn outside the physics world: the road, and what grows and lies about. */
+/** What is drawn outside the physics world: the road, what grows and lies about, the boats, and what the six games are played with. */
 function Scenery() {
   return (
     <>
       <Roadway />
       <Decor />
+      <BoatPieces />
+      <QuayPieces />
     </>
   );
 }
 
-/** What stands inside the physics world: the trees, the cargo and the boulders, and the buildings and decks with what stops Milo at each. */
+/** What stands inside the physics world: the trees, the cargo and the boulders, the buildings and decks with what stops Milo at each, and the running of the games and the boat, each frame before Milo's own. */
 function Solids() {
   const boulders = useMemo(() => getScenery().rocks.filter((rock) => rock.solid), []);
   return (
@@ -28,6 +33,7 @@ function Solids() {
       <SolidBodies build={buildScenerySolids} />
       <BoulderColliders rocks={boulders} />
       <HarbourProps />
+      <HarbourGames />
     </>
   );
 }
