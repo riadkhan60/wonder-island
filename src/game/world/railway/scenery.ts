@@ -26,7 +26,7 @@ import {
   STEPS,
   buildClearZones,
 } from "./layout";
-import { STREAM } from "./sites";
+import { OPEN_VIEWS, STREAM } from "./sites";
 import { coastRadius, outsideRect, pathDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
 import { RAIL_CLEAR, trackDistance } from "./tracks";
 
@@ -135,6 +135,7 @@ function standsClear(zones: readonly ClearZone[], placed: readonly Round[], x: n
   if (inZones(zones, x, z, reach)) return false;
   if (trackDistance(x, z) - spread < RAIL_CLEAR + 0.5) return false;
   if (pavedDistance(x, z) - reach < 1) return false;
+  if (OPEN_VIEWS.some((view) => outsideRect(view, x, z) < spread)) return false;
   if (pathDistance(x, z) - reach < 1.5) return false;
   if (polylineDistance(STREAM.points, x, z) - reach < STREAM.halfWidth + STREAM.bank) return false;
   return hasRoom(placed, x, z, reach);

@@ -5,8 +5,11 @@ import { getScenery } from "@/game/world/railway/scenery";
 import { BoulderColliders, SolidBodies } from "../../world/Colliders";
 import type { WorldView } from "../types";
 import { Decor } from "./Decor";
+import { Engines } from "./Engines";
+import { GamePieces } from "./GamePieces";
 import { RAILWAY_LOOK } from "./look";
 import { RailwayProps } from "./Props";
+import { RailwayGames } from "./RailwayGames";
 import { buildScenerySolids } from "./solids";
 import { Trackway } from "./Trackway";
 
@@ -16,6 +19,8 @@ function Scenery() {
     <>
       <Trackway />
       <Decor />
+      <Engines />
+      <GamePieces />
     </>
   );
 }
@@ -29,6 +34,7 @@ function Solids() {
       <SolidBodies build={buildScenerySolids} />
       <BoulderColliders rocks={boulders} />
       <RailwayProps />
+      <RailwayGames />
     </>
   );
 }

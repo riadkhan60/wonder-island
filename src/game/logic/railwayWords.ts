@@ -49,7 +49,7 @@ function raceWords(event: LoopRaceEvent): ActionWords | null {
 
 /** Maggie's words for the friends to be seated: those waiting, and those aboard already. */
 export function seatsAskLine(waiting: number, aboard: number): string {
-  if (aboard > 0) return `${aboard} are on the train, and ${waiting} more are waiting!`;
+  if (aboard > 0) return `${waiting} are by the clock, and ${aboard} more are by the crossing!`;
   return `${waiting} friends are waiting! Make ${waiting} seats!`;
 }
 

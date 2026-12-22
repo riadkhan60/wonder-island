@@ -114,12 +114,18 @@ export const TRUNKS = { x: 33, z: 57 } as const;
 /** The heather hill in the south-west. */
 export const HEATHER_HILL = { x: -35, z: 62, radius: 13, height: 5 } as const;
 
+/** Open grass in front of the number line and the goods yard, where the cameras of their games stand: nothing tall grows there to hide the numbers. */
+export const OPEN_VIEWS: readonly LevelRect[] = [
+  { west: -44, east: 44, north: -44, south: -31 },
+  { west: -47, east: -28, north: 21, south: 32 },
+];
+
 /** Where each friend waits. */
 export const FRIEND_SPOTS = {
   daphne: { x: -31, z: -23 },
   freddie: { x: 5, z: 30 },
   maggie: { x: -7.5, z: 29.5 },
-  clyde: { x: -33, z: -37 },
+  clyde: { x: -41, z: -40 },
   gilbert: { x: -25.5, z: 26.5 },
   pippa: { x: -25, z: 14 },
   angus: { x: 25, z: 28.5 },

@@ -33,3 +33,9 @@ Task 16: Ruling: the platform lies level with the ground, no step — trains, pr
 Task 16: done — landmarks and what stops Milo; looked at from fourteen places at 1280x720, 40 to 88 draw calls, about 250,000 triangles with shadows, before the engine and the games
 Task 17: done — seven friends and the fawn, looked at in the model viewer and in the running game
 Task 18: done — singing sleepers and brass bells
+Task 19: Ruling: the engines' cabs have no roof — Milo is seen from the camera behind him, and his ears fit — if wrong, train.ts alone changes
+Task 19: Ruling: Milo's own engine is out of sight while a game is played standing by the line; Marigold and Bluebell pull the trains there — one engine is never in two places — if wrong, RailwayGames.tsx alone
+Task 20: Ruling: in the last round of Tens and Ones, the second group of friends stands by the crossing and Maggie says so, where the plan had them on the train already — an empty train cannot seat them, and words must match the picture — if wrong, `seatsAskLine` and `crowdPlace`
+Task 21: Ruling: Clyde waits at the west end of the number line, and nothing tall grows in front of the line or the yard (`OPEN_VIEWS`) — he and the trees stood before the numbers — if wrong, sites.ts
+Task 22: Ruling: big numbers stand over the halts only while Plan the Route is on — the halts' own signs cannot be read from so far — if wrong, GamePieces.tsx
+Task 19-22: done — looked at all six games in the running game at 1280x720, 800x360 and 360x640; up to 113 draw calls and 268,000 triangles; breaks caught
