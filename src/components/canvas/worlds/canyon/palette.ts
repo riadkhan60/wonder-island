@@ -6,7 +6,7 @@
  * roof of its own colour.
  */
 import type { CompassPoint } from "@/game/world/compass";
-import type { WorldId } from "@/game/world/types";
+import type { CupWorldId } from "@/game/logic/cupField";
 
 export const SKY = {
   top: "#2f7fd9",
@@ -216,7 +216,7 @@ export const KARTS = {
  * reef's bright sea blue, the mountain's chalet brown and the canyon's own
  * racing blue. None of them is red, so Milo's kart is the one red one.
  */
-export const KART_TEAMS: Record<WorldId, { color: string; dark: string }> = {
+export const KART_TEAMS: Record<CupWorldId, { color: string; dark: string }> = {
   forest: { color: "#ff8ec4", dark: "#e0649e" },
   snow: { color: "#f2f7ff", dark: "#c3d6ec" },
   beach: { color: "#ff9a3c", dark: "#e0771e" },

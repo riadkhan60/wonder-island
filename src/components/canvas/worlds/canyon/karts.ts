@@ -17,10 +17,9 @@
  */
 import * as THREE from "three";
 import { clamp } from "@/game/core/math";
-import type { RacerId } from "@/game/logic/cupField";
+import { CUP_WORLDS, type RacerId } from "@/game/logic/cupField";
 import type { MarmotId } from "@/game/logic/sledRace";
 import type { LittleKind, Species } from "@/game/world/types";
-import { ALL_WORLDS } from "@/game/world/worlds";
 import { getFriendModel, getLittleOneGeometry, type FriendModel } from "../../characters/friendParts";
 import { at, ball, box, clipBelow, cylinder, disc, dome, merge, mirrored, paintGradient, part, rod, softBox, torus, tube, turnTo, twoSided, type Vec3 } from "../../lib/geometry";
 import { finish } from "../../lib/background";
@@ -44,8 +43,8 @@ type CanyonRacer = "skip" | "pepper" | "monty";
 const isCanyonRacer = (driver: Driver): driver is CanyonRacer => driver === "skip" || driver === "pepper" || driver === "monty";
 const isMarmot = (driver: Driver): driver is MarmotId => driver !== "milo" && driver in SLED_COLOURS;
 
-/** Every friend of every world: the world they come from, and what kind of animal they are. */
-const HOMES = new Map(ALL_WORLDS.flatMap((world) => world.npcs.map((npc) => [npc.id as RacerId, { world: world.id, species: npc.species }] as const)));
+/** Every friend of every world that has joined the Cup: the world they come from, and what kind of animal they are. */
+const HOMES = new Map(CUP_WORLDS.flatMap((world) => world.npcs.map((npc) => [npc.id as RacerId, { world: world.id, species: npc.species }] as const)));
 
 function homeOf(id: RacerId): { world: keyof typeof KART_TEAMS; species: Species } {
   const home = HOMES.get(id);

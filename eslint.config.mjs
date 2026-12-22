@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // The build without Next.js (pnpm build:standalone):
     "dist/**",
+    // Helpers for playing the running game and proving tests; not part of the game:
+    "tools/**",
   ]),
 ]);
 

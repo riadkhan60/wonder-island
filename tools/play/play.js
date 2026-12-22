@@ -1,0 +1,66 @@
+// Plays the running game in a headless browser and takes pictures of it.
+//
+//   node tools/play/play.js <scenario.js> [width] [height] [query]
+//
+// A scenario exports `async (page, h) => { ... }`. `page` is Playwright's page; `h` has:
+//   h.shot(name)      a picture, saved as tools/play/shots/<name>.png
+//   h.snap()          the game's own snapshot of where Milo is and what is going on
+//   h.wait(ms)        wait
+//   h.hold(key, ms)   hold a key down for a while
+//   h.eval(fn, arg)   run a function in the page
+//   h.log(...)        print
+//
+// Settings, as environment variables:
+//   URL=http://localhost:3000/   where the game is served (the default)
+//   TOUCH=1                      a touch screen, as on a phone
+//   DSF=2                        device pixel ratio, for a picture a person will look at
+//   LOGS=80                      how many lines of the page's console to print at the end
+//
+// Playwright and its browser come with the cloud container: never install them.
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+(async () => {
+  const [scenarioFile, w = '1280', h = '720', query = ''] = process.argv.slice(2);
+  if (!scenarioFile) throw new Error('usage: node tools/play/play.js <scenario.js> [width] [height] [query]');
+  const touch = process.env.TOUCH === '1';
+  const shots = path.join(__dirname, 'shots');
+  fs.mkdirSync(shots, { recursive: true });
+  // The container has no graphics card: these switches draw WebGL in software.
+  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+  const context = await browser.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +(process.env.DSF || 1), hasTouch: touch, isMobile: touch });
+  const page = await context.newPage();
+  const logs = [];
+  page.on('console', (m) => { const t = m.text(); if (!/GPU stall|THREE.Clock|deprecated parameters|React DevTools|\[HMR\]|Fast Refresh/.test(t)) logs.push(`[${m.type()}] ${t}`); });
+  page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}\n${(e.stack || '').split('\n').slice(0, 6).join('\n')}`));
+  page.on('requestfailed', (r) => logs.push(`[requestfailed] ${r.url()} ${r.failure()?.errorText}`));
+  // The game must never talk to another site: any request that is not to this machine is reported.
+  const external = new Set();
+  page.on('request', (r) => { const u = new URL(r.url()); if (!['localhost', '127.0.0.1'].includes(u.hostname) && !u.hostname.endsWith('.localhost') && u.protocol.startsWith('http')) external.add(u.origin); });
+  const base = process.env.URL || 'http://localhost:3000/';
+  await page.goto(base + query, { waitUntil: 'load' });
+  // The game's test hooks (src/game/debug/debugBridge.ts) are on in development, or with ?debug in the address.
+  await page.waitForFunction(() => window.__WONDER__ && window.__WONDER__.game.getState().worldReady, null, { timeout: 120000 });
+  const helpers = {
+    shot: (name) => page.screenshot({ path: path.join(shots, name + '.png') }),
+    snap: () => page.evaluate(() => window.__WONDER__.snapshot()),
+    wait: (ms) => page.waitForTimeout(ms),
+    hold: async (key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); },
+    eval: (fn, arg) => page.evaluate(fn, arg),
+    log: (...a) => console.log(...a),
+    logs,
+  };
+  let failed = false;
+  try {
+    await require(path.resolve(scenarioFile))(page, helpers);
+  } catch (e) {
+    failed = true;
+    console.log('SCENARIO ERROR:', e.message);
+    await helpers.shot('error');
+  }
+  if (logs.length) console.log('--- console ---\n' + logs.slice(0, +(process.env.LOGS || 40)).join('\n'));
+  if (external.size) console.log('EXTERNAL REQUESTS:', [...external].join(', '));
+  await browser.close();
+  if (failed) process.exit(1);
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ALL_WORLDS } from "@/game/world/worlds";
-import { CUP_FIELD, familyOf, passengers, racerName } from "./cupField";
+import { CUP_FIELD, CUP_WORLDS, familyOf, passengers, racerName } from "./cupField";
 import { completeMission, createProgress, findLittleOne } from "./progression";
 import { MARMOTS } from "./sledRace";
 
 describe("who races in the Canyon Cup", () => {
-  it("is every friend from every world, then Skip, Pepper and Monty, then the three marmots of the sled run", () => {
-    const friends = ALL_WORLDS.flatMap((world) => world.npcs.map((npc) => npc.id));
+  it("is every friend from every world that has joined the Cup, then Skip, Pepper and Monty, then the three marmots of the sled run", () => {
+    expect(CUP_WORLDS.map((world) => world.id)).toEqual(["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town"]);
+    const friends = CUP_WORLDS.flatMap((world) => world.npcs.map((npc) => npc.id));
     expect(friends).toHaveLength(56);
     expect(CUP_FIELD).toEqual([...friends, "skip", "pepper", "monty", ...MARMOTS.map((marmot) => marmot.id)]);
     expect(new Set(CUP_FIELD).size).toBe(CUP_FIELD.length);

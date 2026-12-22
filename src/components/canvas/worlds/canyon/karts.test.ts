@@ -1,9 +1,8 @@
 import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import { KART } from "@/game/logic/kart";
-import { CUP_FIELD, type RacerId } from "@/game/logic/cupField";
+import { CUP_FIELD, CUP_WORLDS, type RacerId } from "@/game/logic/cupField";
 import { MARMOTS } from "@/game/logic/sledRace";
-import { ALL_WORLDS } from "@/game/world/worlds";
 import { apart, lightness } from "@/test/colours";
 import { miloBody, skeleton } from "@/test/miloBody";
 import { difference, frameAround, picture } from "@/test/pictures";
@@ -42,8 +41,8 @@ const DRIVERS: Driver[] = ["milo", "skip", "pepper", "monty", "pip", "olive", "j
 /** The canyon's own racers, who sit in their karts in helmets. */
 const RACER_IDS = ["skip", "pepper", "monty"] as const;
 type CanyonRacer = (typeof RACER_IDS)[number];
-/** Every friend of every world, and the world they come from. */
-const FRIENDS = ALL_WORLDS.flatMap((world) => world.npcs.map((npc) => ({ id: npc.id as RacerId, world: world.id, species: npc.species })));
+/** Every friend of every world that has joined the Cup, and the world they come from. */
+const FRIENDS = CUP_WORLDS.flatMap((world) => world.npcs.map((npc) => ({ id: npc.id as RacerId, world: world.id, species: npc.species })));
 const WHEELS = ["front", "rear"] as const;
 
 const triangles = (geometry: THREE.BufferGeometry) => (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
@@ -290,7 +289,7 @@ describe("the karts", () => {
   it("paints the karts of each world's friends in their world's own colour, every world's unlike the others' and all of them unlike Milo's red", () => {
     for (const { id, world } of FRIENDS) expect(kartLook(id), id).toEqual(KART_TEAMS[world]);
     const teams = Object.entries(KART_TEAMS);
-    expect(teams.map(([world]) => world).sort()).toEqual(ALL_WORLDS.map((world) => world.id).sort());
+    expect(teams.map(([world]) => world).sort()).toEqual(CUP_WORLDS.map((world) => world.id).sort());
     for (const [world, { color, dark }] of teams) {
       // The trim is a shade darker, as it is on every kart.
       expect(lightness(dark), world).toBeLessThan(lightness(color) - 0.04);
@@ -544,7 +543,7 @@ describe("the whole field of the Canyon Cup", () => {
 });
 
 /** Every grown-up who has little ones: the kind of little ones they are and how many. */
-const FAMILIES = ALL_WORLDS.map((world) => ({ host: world.mission.host as RacerId, kind: world.mission.kind, count: world.mission.littleOnes.length }));
+const FAMILIES = CUP_WORLDS.map((world) => ({ host: world.mission.host as RacerId, kind: world.mission.kind, count: world.mission.littleOnes.length }));
 type Family = (typeof FAMILIES)[number];
 
 const riderModels = new Map<string, THREE.BufferGeometry>();

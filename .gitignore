@@ -23,6 +23,9 @@
 # the build without Next.js (pnpm build:standalone)
 /dist/
 
+# pictures taken by the play-through tool
+/tools/play/shots/
+
 # misc
 .DS_Store
 *.pem
