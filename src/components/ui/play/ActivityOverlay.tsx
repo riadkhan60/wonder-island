@@ -3,9 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { dampAngle } from "@/game/core/math";
 import { activityWords, againWords, type WordsTone } from "@/game/logic/actionWords";
-import { CANYON_POST } from "@/game/logic/canyonDriving";
 import { MINIGAMES } from "@/game/logic/minigames";
-import { postGuide } from "@/game/logic/parcelPost";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
@@ -28,6 +26,7 @@ import {
   shotHeading,
   sumLine,
   talkByButtons,
+  wayGuide,
   wayTurn,
   type ActivityView,
   type AnswerButton,
@@ -207,9 +206,9 @@ function LambCount({ lambs }: { lambs: LambToken[] }) {
 
 /**
  * What to do in a driving game, while it is to be done: the friend's face,
- * what they asked in words, the sum to work out written big, and on
- * Humphrey's card, once a house has been hard to find, the arrow that shows
- * the way to it.
+ * what they asked in words, the sum to work out written big, and the arrow
+ * that shows the way: on Humphrey's card, once a house has been hard to
+ * find, and on Digby's while the way to the sand pile or the truck is lit.
  */
 function TaskCardView({ task }: { task: TaskCard }) {
   return (
@@ -224,15 +223,15 @@ function TaskCardView({ task }: { task: TaskCard }) {
   );
 }
 
-/** How quickly the arrow on Humphrey's card swings round to a new way: a gentle turn, never a jump. */
+/** How quickly the arrow on a card swings round to a new way: a gentle turn, never a jump. */
 const WAY_SWING = 6;
 
 /**
- * The arrow on Humphrey's card, pointing along the way to the parcel's house
- * as the camera sees it: up for straight on, round to the side to turn to,
- * down for behind. The way turns as the kart goes, so the arrow is turned
- * every frame straight on the page, from the game and the camera, rather
- * than drawn again.
+ * The arrow on a card, pointing along the way to go as the camera sees it,
+ * to the parcel's house or to the digger's sand pile or truck: up for
+ * straight on, round to the side to turn to, down for behind. The way turns
+ * as the kart goes, so the arrow is turned every frame straight on the page,
+ * from the game and the camera, rather than drawn again.
  */
 function WayArrow() {
   const badge = useRef<HTMLSpanElement>(null);
@@ -244,7 +243,7 @@ function WayArrow() {
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
       last = now;
       const game = useGameStore.getState().activity?.game;
-      const guide = game?.id === "parcels" ? postGuide(game.state, CANYON_POST) : null;
+      const guide = game ? wayGuide(game) : null;
       if (guide && runtime.shot && badge.current) {
         way = way === null ? guide.yaw : dampAngle(way, guide.yaw, WAY_SWING, dt);
         badge.current.style.setProperty("--turn", `${wayTurn(way, shotHeading(runtime.shot)).toFixed(4)}rad`);

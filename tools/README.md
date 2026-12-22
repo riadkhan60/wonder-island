@@ -28,7 +28,30 @@ looks right.
 - `sheet.py <out> <columns> <cell width> <name>...` pastes several pictures into one.
 
 Sizes worth looking at every time: 1280×720 (laptop), 844×390 and 640×360 with `TOUCH=1` (phones
-held sideways), 360×640 with `TOUCH=1` (a phone held upright).
+held sideways), 360×640 with `TOUCH=1` (a phone held upright). A browser that keeps its own bars on
+the screen shows the game less high than the phone is: look at 375×553 and 390×664 as well.
+
+`scenarios/town-fit.js` measures instead of looking: it puts each of Builder's Town's games on 118
+sizes of touch screen with the friend's longest line showing, and lists whatever on the game's
+overlay overlaps, leaves the screen or is too small for a thumb. Run it after any change to the
+overlay or its styles (it takes about a minute for each game and round), and copy it for a new
+world's games:
+
+```bash
+TOUCH=1 node tools/play/play.js tools/play/scenarios/town-fit.js 960 540
+```
+
+`scenarios/town-dig-arrow.js` checks the one thing on that overlay no unit test can reach, the
+turning of the arrow on Digby's card in Digger Dig: with the way lit it stands the digger facing
+four ways, with the bucket empty and full, and compares the arrow's turn with the turn from the
+camera to the sand pile or the truck. Run it after any change to the arrow, the cards or the
+digger's camera:
+
+```bash
+node tools/play/play.js tools/play/scenarios/town-dig-arrow.js 960 540
+```
+
+Both end with an error, and so with exit status 1, when they find a fault.
 
 ### The game's test hooks
 

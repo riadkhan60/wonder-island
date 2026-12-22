@@ -31,6 +31,7 @@ import {
   machineShot,
   machineSights,
   marksReader,
+  notchesShown,
   newCraneMemory,
   newHookNow,
   newWater,
@@ -591,6 +592,20 @@ describe("the barrel in play", () => {
     expect(highest).toBeCloseTo(BARREL.radius + CART.floor, 9);
     // It came to rest on the ground, a mark past the cart.
     expect(barrelPose(state, rampTilt(state.notch)).y).toBeCloseTo(BARREL.radius, 9);
+  });
+
+  it("numbers the post with the notches a round has, and with every notch while no game is on", () => {
+    expect(notchesShown(null)).toBe(RAMP_FRAME.notches.length);
+    ROLLING.rounds.forEach((round, i) => {
+      expect(notchesShown(startRoll(i + 1, 3, 0)), `round ${i + 1}`).toBe(round.notches);
+    });
+    // The first round's ramp goes no higher than its third notch, and the post numbers no more than that: a 4 and a 5 up there would say otherwise.
+    const first = startRoll(1, 3, 0);
+    let top = first;
+    for (let i = 0; i < 6; i++) top = pressRoll(top, "up").state;
+    expect(top.notch).toBe(3);
+    expect(notchesShown(top)).toBe(top.notch);
+    expect(notchesShown(first)).toBeLessThan(RAMP_FRAME.notches.length);
   });
 });
 

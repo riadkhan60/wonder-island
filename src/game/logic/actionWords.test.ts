@@ -1465,14 +1465,16 @@ describe("the words of a town game", () => {
     expect(say({ type: "choose", ditch: 0, gap: 3, choices: [2, 3, 4] }, narrow)).toBe("Which plank is 3 steps long?");
   });
 
-  it("leads the way to the sand pile with an empty bucket, and to the truck with a full one", () => {
+  it("leads the way to the sand pile with an empty bucket, and to the truck with a full one, by the arrow that is always in sight", () => {
     const truck = started("digging");
     const lit = (bucket: "empty" | "full") => ({ ...truck, state: { ...truck.state, bucket, lit: true } });
     const glow = { game: "digging", event: { type: "glow" } } as const;
-    expect(activityWords(glow, lit("empty"))).toEqual({ line: "Follow the glow to the sand pile!", tone: "help" });
-    expect(activityWords(glow, lit("full"))).toEqual({ line: "Follow the glow to the truck!", tone: "help" });
+    expect(activityWords(glow, lit("empty"))).toEqual({ line: "Follow the arrow to the sand pile!", tone: "help" });
+    expect(activityWords(glow, lit("full"))).toEqual({ line: "Follow the arrow to the truck!", tone: "help" });
     expect(activityWords({ game: "digging", event: { type: "nudge", why: "far" } }, truck)?.line).toBe("Drive to the sand pile to scoop!");
-    expect(activityWords({ game: "digging", event: { type: "nudge", why: "bucketFull" } }, lit("full"))?.line).toBe("The bucket is full. Follow the glow to the truck!");
+    expect(activityWords({ game: "digging", event: { type: "nudge", why: "bucketFull" } }, lit("full"))?.line).toBe("The bucket is full. Follow the arrow to the truck!");
+    expect(activityWords({ game: "digging", event: { type: "nudge", why: "bucketEmpty" } }, lit("empty"))?.line).toBe("The bucket is empty. Follow the arrow to the sand pile!");
+    expect(activityWords({ game: "digging", event: { type: "nudge", why: "far" } }, lit("full"))?.line).toBe("Follow the arrow to the truck!");
   });
 
   it("cheers each balanced load as it looked on Mabel's plate", () => {

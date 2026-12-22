@@ -5,14 +5,15 @@ import { pressesFor, type PressKeys } from "@/game/logic/actionInput";
 import { climbAskLine, flightCallLine, jumpAskLine, parcelAskLine, raceCallLine, skittleAskLine } from "@/game/logic/actionWords";
 import { answerActivity, FLIGHT_COURSE, pickActivityHold, pressActivity, startActivity, tickActivity, type ActivityEvent, type ActivityGame, type ActivityPress } from "@/game/logic/activities";
 import { BRIDGING } from "@/game/logic/bridgeBuilder";
+import { CANYON_POST } from "@/game/logic/canyonDriving";
 import { nextNeeded, stopCount } from "@/game/logic/craneStack";
-import { DIGGING } from "@/game/logic/diggerDig";
+import { DIGGING, digGuide } from "@/game/logic/diggerDig";
 import { upcomingSite } from "@/game/logic/eagleFlight";
 import { IDLE, parkedKart, type KartInput } from "@/game/logic/kart";
 import { SKITTLES } from "@/game/logic/kartSkittles";
 import { lapsFor } from "@/game/logic/lapRace";
 import { JUMP, padLabel } from "@/game/logic/longJump";
-import { PARCELS } from "@/game/logic/parcelPost";
+import { PARCELS, postGuide } from "@/game/logic/parcelPost";
 import { PARKING } from "@/game/logic/parkIt";
 import { PIPING, pipeGlow } from "@/game/logic/pipeTunnels";
 import { ROLLING } from "@/game/logic/rampRoll";
@@ -21,7 +22,7 @@ import { TOWN_BRIDGE, TOWN_DIG } from "@/game/logic/townSite";
 import { WEIGHING } from "@/game/logic/weighbridge";
 import type { ActivitySession } from "@/game/state/gameStore";
 import { ACTION_GAMES, BUILDING_GAMES, DRIVING_GAMES, type BuildingGameId } from "@/game/world/types";
-import { activityView, answerButtons, callCard, climbStrip, freeDriveHints, holdButtons, keyHints, lambTokens, lapLine, leverButtons, padKind, padNow, pedalsFor, placeWord, plankButtons, raceCard, roundChoices, shotHeading, sumLine, talkByButtons, tally, taskCard, wayTurn } from "./actionPad";
+import { activityView, answerButtons, callCard, climbStrip, freeDriveHints, holdButtons, keyHints, lambTokens, lapLine, leverButtons, padKind, padNow, pedalsFor, placeWord, plankButtons, raceCard, roundChoices, shotHeading, sumLine, talkByButtons, tally, taskCard, wayGuide, wayTurn } from "./actionPad";
 
 const STEP = 1 / 60;
 const FAR = { x: 0, z: -400 };
@@ -1169,6 +1170,22 @@ describe("the task on screen in a town game", () => {
     expect(taskCard(withState(digger, { truck: { boxes: 10, already: 4, load: 7, leaving: null } }))?.sum).toBe("4 + ? = 10");
   });
 
+  it("gains the arrow that shows the way while the way to the sand pile or the truck is lit, and loses it when the light goes out", () => {
+    const digger = townGame("digging");
+    expect(taskCard(digger)?.way).toBe(false);
+    // One press that can do nothing lights nothing; the second lights the way, and the arrow comes with it.
+    const once = pressed(digAt(digger, NOWHERE), "scoop");
+    expect(taskCard(once)?.way).toBe(false);
+    const lit = pressed(once, "scoop");
+    if (lit.id !== "digging") throw new Error("not the digger's game");
+    expect(taskCard(lit)).toEqual({ who: "digby", words: "Fill the truck!", sum: `${lit.state.truck.boxes} scoop${lit.state.truck.boxes === 1 ? "" : "s"}`, way: true });
+    // To the truck too, with the bucket full.
+    expect(taskCard(withState(lit, { bucket: "full" }))?.way).toBe(true);
+    // A scoop puts the light out, and the arrow goes with it.
+    expect(taskCard(pressed(digAt(lit, TOWN_DIG.pile), "scoop"))?.way).toBe(false);
+    expect(taskCard(withState(lit, { lit: false }))?.way).toBe(false);
+  });
+
   it("goes while a full truck drives away, and is there again for the next", () => {
     const digger = townGame("digging");
     expect(taskCard(withState(digger, { truck: { ...TRUCK, load: 3, leaving: 2 } }))).toBeNull();
@@ -1252,6 +1269,53 @@ describe("the task on screen in a town game", () => {
       expect((card.words ?? "").length, card.words ?? "").toBeLessThanOrEqual(30);
       expect((card.sum ?? "").length, card.sum ?? "").toBeLessThanOrEqual(14);
     }
+  });
+});
+
+describe("the way the arrow on a card points", () => {
+  it("is the way to the lit sand pile while the digger's bucket is empty, and to the lit truck once it is full", () => {
+    const digger = townGame("digging");
+    expect(wayGuide(digger)).toBeNull();
+    for (const spot of [NOWHERE, { x: TOWN_DIG.pile.x - 9, z: TOWN_DIG.pile.z + 6 }]) {
+      const toPile = digAt(digger, spot, { lit: true });
+      expect(wayGuide(toPile)?.yaw).toBeCloseTo(Math.atan2(TOWN_DIG.pile.x - spot.x, TOWN_DIG.pile.z - spot.z), 9);
+      const toTruck = digAt(digger, spot, { lit: true, bucket: "full" });
+      expect(wayGuide(toTruck)?.yaw).toBeCloseTo(Math.atan2(TOWN_DIG.truck.x - spot.x, TOWN_DIG.truck.z - spot.z), 9);
+      expect(wayGuide(toTruck)).toEqual(digGuide(toTruck.state, TOWN_DIG));
+      expect(wayGuide(toTruck)?.yaw).not.toBeCloseTo(wayGuide(toPile)!.yaw, 2);
+    }
+  });
+
+  it("points straight up the card for a digger at its start, which faces the sand pile, and down it for the pile left behind", () => {
+    const lit = withState(townGame("digging"), { lit: true });
+    const { kart } = lit.state;
+    expect(wayTurn(wayGuide(lit)!.yaw, kart.yaw)).toBeCloseTo(0, 6);
+    expect(Math.abs(wayTurn(wayGuide(lit)!.yaw, kart.yaw + Math.PI))).toBeCloseTo(Math.PI, 6);
+  });
+
+  it("is on the digger's card just when there is a way to point", () => {
+    const digger = townGame("digging");
+    for (const game of [digger, withState(digger, { lit: true }), withState(digger, { lit: true, bucket: "full" }), withState(digger, { lit: true, bucket: "scooping" })]) {
+      expect(taskCard(game)?.way, `${game.state.bucket}, lit ${game.state.lit}`).toBe(wayGuide(game) !== null);
+    }
+  });
+
+  it("is Humphrey's lead to the parcel's house, once the help has come to that", () => {
+    const { game } = begun("parcels", 1);
+    if (game.id !== "parcels") throw new Error("not the post");
+    expect(wayGuide(game)).toBeNull();
+    const led: ActivityGame = { id: "parcels", state: { ...game.state, stops: PARCELS.leadAfter } };
+    if (led.id !== "parcels") throw new Error("not the post");
+    expect(wayGuide(led)).not.toBeNull();
+    expect(wayGuide(led)).toEqual(postGuide(led.state, CANYON_POST));
+  });
+
+  it("is no way in a game whose card has no arrow", () => {
+    for (const id of ACTION_GAMES) {
+      if (id === "parcels" || id === "digging") continue;
+      expect(wayGuide(startActivity(id, 1, 4, 0)), id).toBeNull();
+    }
+    for (const id of BUILDING_GAMES) if (id !== "digging") expect(wayGuide(townGame(id)), id).toBeNull();
   });
 });
 

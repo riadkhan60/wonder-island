@@ -116,6 +116,23 @@ describe("the digger's games on the screen", () => {
     expect(html).toMatch(/<button[^>]*class="[^"]*\blever--scoop\b[^"]*\bdrives__scoop\b/);
   });
 
+  it("puts the arrow on Digby's card while the way to the sand pile or the truck is lit, and never before", () => {
+    const asked = playing("digging");
+    if (asked.game.id !== "digging") throw new Error("not the digger's game");
+    const heard: ActivitySession = { ...asked, game: { ...asked.game, state: { ...asked.game.state, said: true } } };
+    const card = /<div[^>]*class="[^"]*\btask\b[^"]*"[^>]*>/;
+    expect(overlay(heard)).toMatch(card);
+    expect(overlay(heard)).not.toContain("task__way");
+    for (const bucket of ["empty", "full"] as const) {
+      const lit: ActivitySession = { ...heard, game: { ...asked.game, state: { ...asked.game.state, said: true, lit: true, bucket } } };
+      const html = overlay(lit);
+      expect(html, bucket).toMatch(card);
+      expect(html.match(/class="task__way"/g)?.length, bucket).toBe(1);
+    }
+    // No other town game has a way to show, whatever its state holds.
+    for (const id of ["stacking", "bridging", "weighing", "rolling", "piping"] as const) expect(overlay(playing(id)), id).not.toContain("task__way");
+  });
+
   it("keeps the room at the bottom that a kart's pad takes", () => {
     expect(overlay(playing("digging"))).toContain('data-steering="drive"');
     expect(overlay(playing("bridging"))).toContain('data-steering="drive"');

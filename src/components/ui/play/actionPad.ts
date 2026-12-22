@@ -14,7 +14,7 @@ import { ACTIVITY_HOSTS, FLIGHT_COURSE, HERD_FIELD, type ActivityGame, type Acti
 import { BRIDGING, bridgeResult, plankLook, type BridgeState } from "@/game/logic/bridgeBuilder";
 import { CANYON_POST } from "@/game/logic/canyonDriving";
 import { stackGlow, stackResult, stopCount, type StackState } from "@/game/logic/craneStack";
-import { digGlow, digResult, scoopWould, type DigState } from "@/game/logic/diggerDig";
+import { digGlow, digGuide, digResult, scoopWould, type DigState } from "@/game/logic/diggerDig";
 import { flightCue, upcomingSite } from "@/game/logic/eagleFlight";
 import { choiceLook, SKITTLES, skittlesResult, type SkittlesState } from "@/game/logic/kartSkittles";
 import type { Bell, HerdState } from "@/game/logic/lambRoundUp";
@@ -234,8 +234,24 @@ export interface TaskCard {
   who: NpcId;
   words: string | null;
   sum: string | null;
-  /** Whether an arrow on the card points the way to go: on Humphrey's, once a parcel's house has been hard to find. */
+  /**
+   * Whether an arrow on the card points the way to go: on Humphrey's, once a
+   * parcel's house has been hard to find, and on Digby's while the way to the
+   * sand pile or the truck is lit.
+   */
   way: boolean;
+}
+
+/**
+ * The way the arrow on a game's card points, as a heading over the ground,
+ * or nothing while the card has no arrow. Humphrey's leads round the walls
+ * to the parcel's house; Digby's points straight at the sand pile or the
+ * truck that is lit, which the digger may well have its back to.
+ */
+export function wayGuide(game: ActivityGame): { yaw: number } | null {
+  if (game.id === "parcels") return postGuide(game.state, CANYON_POST);
+  if (game.id === "digging") return digGuide(game.state, TOWN_DIG);
+  return null;
 }
 
 export function taskCard(game: ActivityGame): TaskCard | null {
@@ -253,7 +269,7 @@ export function taskCard(game: ActivityGame): TaskCard | null {
     case "parcels": {
       const { state } = game;
       // The arrow comes with the last of the help: after three stops at other houses, or two minutes with the parcel.
-      return state.phase === "drive" && state.said ? { who: ACTIVITY_HOSTS.parcels, words: parcelAskLine(state.clue, true), sum: null, way: postGuide(state, CANYON_POST) !== null } : null;
+      return state.phase === "drive" && state.said ? { who: ACTIVITY_HOSTS.parcels, words: parcelAskLine(state.clue, true), sum: null, way: wayGuide(game) !== null } : null;
     }
     case "skittles": {
       const { state } = game;
@@ -267,7 +283,8 @@ export function taskCard(game: ActivityGame): TaskCard | null {
       if (!state.said || state.phase !== "dig" || state.truck.leaving !== null) return null;
       const { boxes, already } = state.truck;
       const sum = already > 0 ? `${already} + ? = ${boxes}` : `${boxes} scoop${boxes === 1 ? "" : "s"}`;
-      return { who: ACTIVITY_HOSTS.digging, words: "Fill the truck!", sum, way: false };
+      // While the way is lit the arrow comes too: the light is only seen with the digger turned towards it.
+      return { who: ACTIVITY_HOSTS.digging, words: "Fill the truck!", sum, way: wayGuide(game) !== null };
     }
     case "stacking": {
       const { state } = game;

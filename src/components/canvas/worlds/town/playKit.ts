@@ -414,6 +414,15 @@ const ON_BOARD = RAMP_BOARD.thick + BARREL.radius;
 /** How far past the foot of the ramp the barrel comes down off the end of the board onto the ground, and how far inside each end of the cart it has climbed onto the floor. */
 const SETTLES = { ground: 0.5, cart: 0.15 } as const;
 
+/**
+ * How many of the post's notches are numbered: the ones the ramp can be set
+ * on in the round being played, and every one of them while no game is on.
+ */
+export function notchesShown(game: RollState | null): number {
+  const all = RAMP_FRAME.notches.length;
+  return game ? Math.min(all, ROLLING.rounds[game.round - 1].notches) : all;
+}
+
 /** The barrel in the ramp's frame: how high its middle is, how far along the run, and how far it has turned over, forwards above 0. */
 export interface BarrelPose {
   y: number;

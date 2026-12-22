@@ -1414,6 +1414,28 @@ describe("the barrel ramp's pieces", () => {
     expect(bounds(ink).max.y).toBeLessThan(panel.max.y - 0.02);
     expect(GAUGE_NUMBER.size + 2 * GAUGE_NUMBER.weight).toBeLessThan(RAMP_FRAME.notches[1] - RAMP_FRAME.notches[0] - 0.01);
   });
+
+  it("numbers only as many notches as a round has, on the same board", () => {
+    const whole = buildNotchGauge();
+    const short = buildNotchGauge(3);
+    ready(whole);
+    ready(short);
+    // The board is the same one: it is the numbers that a shorter round leaves off.
+    const full = bounds(paintedIn(whole, ROLL.gauge));
+    const panel = bounds(paintedIn(short, ROLL.gauge));
+    expect(panel.min.distanceTo(full.min)).toBeLessThan(1e-9);
+    expect(panel.max.distanceTo(full.max)).toBeLessThan(1e-9);
+    const ink = paintedIn(short, ROLL.ink);
+    NOTCHES.forEach((notch, i) => {
+      const mine = ink.filter((p) => Math.abs(p.y - RAMP_FRAME.notches[i]) < 0.1);
+      if (notch <= 3) expect(reads(mine, new THREE.Vector3(0, 0, 1), UP, String(notch), GAUGE_NUMBER), String(notch)).toBe(true);
+      // Nothing is painted beside a peg the ramp cannot be set on in this round.
+      else expect(mine, String(notch)).toHaveLength(0);
+    });
+    // Every number left is one of the whole gauge's own.
+    expect(ink.length).toBeGreaterThan(0);
+    expect(ink.length).toBeLessThan(paintedIn(whole, ROLL.ink).length);
+  });
 });
 
 // ---------------------------------------------------------------------------

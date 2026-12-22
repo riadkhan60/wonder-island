@@ -942,14 +942,20 @@ export const GAUGE = { wide: 0.18, thick: 0.03, low: 0.22, high: 1.28 } as const
 /** The numbers on the gauge. */
 export const GAUGE_NUMBER: SignSize = { size: 0.13, weight: 0.02 };
 
-/** The gauge that numbers the ramp's notches, in the ramp's own frame: a pale board on the outside of the post nearest Milo, each notch's number beside its pegs. */
-export function buildNotchGauge(): THREE.BufferGeometry {
+/**
+ * The gauge that numbers the ramp's notches, in the ramp's own frame: a pale
+ * board on the outside of the post nearest Milo, each notch's number beside
+ * its pegs. It numbers the lowest `count` notches and leaves the board bare
+ * above them, so that a round whose ramp goes no higher than its third notch
+ * does not show a 4 and a 5 it cannot be set on.
+ */
+export function buildNotchGauge(count: number = RAMP_FRAME.notches.length): THREE.BufferGeometry {
   const { across, post, notches } = RAMP_FRAME;
   const front = -across - post - GAUGE.thick;
   const along = -RAMP_RUN.foot / 2;
   return merge([
     part(box(GAUGE.thick, GAUGE.high - GAUGE.low, GAUGE.wide), ROLL.gauge, { p: [front + GAUGE.thick / 2, (GAUGE.low + GAUGE.high) / 2, along] }),
-    ...notches.map((height, i) => paint(centredAt(turnedBy(upright(String(i + 1), GAUGE_NUMBER), -Math.PI / 2), [front - PROUD, height, along]), ROLL.ink)),
+    ...notches.slice(0, count).map((height, i) => paint(centredAt(turnedBy(upright(String(i + 1), GAUGE_NUMBER), -Math.PI / 2), [front - PROUD, height, along]), ROLL.ink)),
   ]);
 }
 

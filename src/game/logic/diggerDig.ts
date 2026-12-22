@@ -293,3 +293,19 @@ export function digGlow(state: DigState): "pile" | "truck" | null {
   if (!state.lit || state.phase !== "dig") return null;
   return state.bucket === "full" ? "truck" : "pile";
 }
+
+/**
+ * The way to the place that is lit, from where the digger stands: its
+ * heading, as a kart's is, and how far off it is. The light itself is out of
+ * sight whenever the digger is turned away from it, so an arrow on Digby's
+ * card points along this way; there is none while nothing is lit. The site
+ * is open ground, so the way is a straight line.
+ */
+export function digGuide(state: DigState, course: DigCourse): { yaw: number; distance: number } | null {
+  const lit = digGlow(state);
+  if (!lit) return null;
+  const place = lit === "truck" ? course.truck : course.pile;
+  const x = place.x - state.kart.x;
+  const z = place.z - state.kart.z;
+  return { yaw: Math.atan2(x, z), distance: Math.hypot(x, z) };
+}

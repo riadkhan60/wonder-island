@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DIGGING, digGlow, digResult, scoopDig, scoopWould, startDig, tickDig, type DigCourse, type DigEvent, type DigState } from "./diggerDig";
+import { DIGGING, digGlow, digGuide, digResult, scoopDig, scoopWould, startDig, tickDig, type DigCourse, type DigEvent, type DigState } from "./diggerDig";
 import { IDLE, KART, parkedKart, type KartInput, type KartWorld } from "./kart";
 
 const FPS = 60;
@@ -400,5 +400,60 @@ describe("what Scoop would do where the digger stands", () => {
       }
     }
     expect(seen).toBe(2);
+  });
+});
+
+describe("the way to the place that is lit", () => {
+  /** The way lit by two presses that could do nothing, the digger left standing where they were made. */
+  const litAt = (state: DigState, spot: { x: number; z: number }): DigState => press(press(at(state, spot)).state).state;
+
+  it("is no way at all until the light comes on, and none again once a scoop has put it out or the round is over", () => {
+    const game = begun();
+    expect(digGuide(game, COURSE)).toBeNull();
+    expect(digGuide(press(at(game, AWAY)).state, COURSE)).toBeNull();
+    const lit = litAt(game, AWAY);
+    expect(digGlow(lit)).toBe("pile");
+    expect(digGuide(lit, COURSE)).not.toBeNull();
+    expect(digGuide(filled(lit), COURSE)).toBeNull();
+    for (const phase of ["finish", "done"] as const) expect(digGuide({ ...lit, phase }, COURSE), phase).toBeNull();
+  });
+
+  it("heads straight for the sand pile while the bucket is empty, from wherever the digger stands, and tells how far it is", () => {
+    const game = begun();
+    for (const spot of [AWAY, { x: 0, z: 0 }, { x: 31, z: 9 }, { x: 2, z: 18 }]) {
+      const guide = digGuide(litAt(game, spot), COURSE);
+      const label = `from ${spot.x}, ${spot.z}`;
+      expect(guide?.yaw, label).toBeCloseTo(Math.atan2(COURSE.pile.x - spot.x, COURSE.pile.z - spot.z), 9);
+      expect(guide?.distance, label).toBeCloseTo(Math.hypot(COURSE.pile.x - spot.x, COURSE.pile.z - spot.z), 9);
+    }
+    // The stub pile is due east of the middle, twenty metres off.
+    expect(digGuide(litAt(game, { x: 0, z: 0 }), COURSE)).toEqual({ yaw: EAST, distance: 20 });
+  });
+
+  it("heads for the truck instead once the bucket is full", () => {
+    const full = filled(begun());
+    for (const spot of [AWAY, { x: 0, z: 0 }, { x: 18, z: 3 }]) {
+      const lit = litAt(full, spot);
+      expect(digGlow(lit)).toBe("truck");
+      const guide = digGuide(lit, COURSE);
+      const label = `from ${spot.x}, ${spot.z}`;
+      expect(guide?.yaw, label).toBeCloseTo(Math.atan2(COURSE.truck.x - spot.x, COURSE.truck.z - spot.z), 9);
+      expect(guide?.distance, label).toBeCloseTo(Math.hypot(COURSE.truck.x - spot.x, COURSE.truck.z - spot.z), 9);
+    }
+    // The stub truck is twenty metres along heading nought from the middle, a quarter turn from the pile.
+    expect(digGuide(litAt(full, { x: 0, z: 0 }), COURSE)).toEqual({ yaw: 0, distance: 20 });
+  });
+
+  it("keeps to the lit place as the digger drives, whichever way the digger itself is turned", () => {
+    const lit = litAt(begun(), AWAY);
+    const before = digGuide(lit, COURSE);
+    for (const yaw of [0, 1.3, -2.6, Math.PI]) {
+      const turned = { ...lit, kart: { ...lit.kart, yaw } };
+      expect(digGuide(turned, COURSE), `turned ${yaw}`).toEqual(before);
+    }
+    const driven = run(lit, 1.5, GO).state;
+    expect(digGlow(driven)).toBe("pile");
+    expect(Math.hypot(driven.kart.x - lit.kart.x, driven.kart.z - lit.kart.z)).toBeGreaterThan(1);
+    expect(digGuide(driven, COURSE)?.yaw).toBeCloseTo(Math.atan2(COURSE.pile.x - driven.kart.x, COURSE.pile.z - driven.kart.z), 9);
   });
 });

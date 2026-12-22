@@ -470,9 +470,10 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
       if (game.id !== "digging") return null;
       const event = activity.event;
       const { state } = game;
-      // The light leads to the truck while the bucket is full, and otherwise to the sand pile.
+      // The light leads to the truck while the bucket is full, and otherwise to the sand pile. Digby names the arrow on his card
+      // and not the light: the arrow is always in sight, and the light only with the digger turned towards it.
       const lit = digGlow(state);
-      const glowTo = `Follow the glow to the ${lit === "truck" ? "truck" : "sand pile"}!`;
+      const arrowTo = `Follow the arrow to the ${lit === "truck" ? "truck" : "sand pile"}!`;
       switch (event.type) {
         case "ask":
           return { line: digAskLine(event.boxes, event.already), tone: "call" };
@@ -481,13 +482,13 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
         case "full":
           return { line: "Full! Off it goes!", tone: "good" };
         case "nudge":
-          if (event.why === "bucketFull") return { line: `The bucket is full. ${lit ? glowTo : "Drive to the truck!"}`, tone: "oops" };
-          if (event.why === "bucketEmpty") return { line: `The bucket is empty. ${lit ? glowTo : "Fill it at the sand pile!"}`, tone: "oops" };
-          if (lit) return { line: glowTo, tone: "oops" };
+          if (event.why === "bucketFull") return { line: `The bucket is full. ${lit ? arrowTo : "Drive to the truck!"}`, tone: "oops" };
+          if (event.why === "bucketEmpty") return { line: `The bucket is empty. ${lit ? arrowTo : "Fill it at the sand pile!"}`, tone: "oops" };
+          if (lit) return { line: arrowTo, tone: "oops" };
           return { line: state.bucket === "full" ? "Drive to the truck to tip it in!" : "Drive to the sand pile to scoop!", tone: "oops" };
         // A light that the second nudge brought is told of in the nudge's own words.
         case "glow":
-          return state.nudges < DIGGING.nudges ? { line: glowTo, tone: "help" } : null;
+          return state.nudges < DIGGING.nudges ? { line: arrowTo, tone: "help" } : null;
         case "finish":
           return { line: "Every truck filled! Hooray!", tone: "cheer" };
         case "scoop":
