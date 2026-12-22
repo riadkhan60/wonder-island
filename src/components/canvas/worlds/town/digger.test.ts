@@ -4,7 +4,7 @@ import { lerp } from "@/game/core/math";
 import { DIGGING, type Bucket } from "@/game/logic/diggerDig";
 import { KART } from "@/game/logic/kart";
 import { DIGGER_HOME, TOWN_DIG, TOWN_ROADS } from "@/game/logic/townSite";
-import { DIGGER_SHED, HOUSES, LODGE, SAND_PILE } from "@/game/world/town/layout";
+import { DIGGER_SHED, HOME, HOUSES, LODGE, SAND_PILE } from "@/game/world/town/layout";
 import { HUT } from "@/game/world/town/sites";
 import { lightness } from "@/test/colours";
 import { miloBody, skeleton } from "@/test/miloBody";
@@ -417,12 +417,12 @@ describe("the digger", () => {
       }
     }
     expect(inside).toEqual([]);
-    // Hopping in at the bay: the camera starts behind the digger, between it and its shed, and nowhere near the shed's roof.
+    // Hopping in at the bay: the camera starts its full way behind the digger, between it and Milo's hut, well clear of the hut and of the shed.
     const bay = { x: DIGGER_HOME.x, y: TOWN_ROADS.support(DIGGER_HOME.x, DIGGER_HOME.z), z: DIGGER_HOME.z };
     const shot = diggerShot(bay, DIGGER_HOME.yaw, TOWN_ROADS, newShot());
-    expect(Math.hypot(shot.x - DIGGER_SHED.x, shot.z - DIGGER_SHED.z)).toBeGreaterThan(DIGGER_SHED.radius);
-    expect(Math.hypot(shot.x - bay.x, shot.z - bay.z)).toBeGreaterThan(DIGGER_SHOT.nearest + 1);
-    expect(shot.x).toBeLessThan(bay.x);
+    for (const building of [HOME, DIGGER_SHED]) expect(Math.hypot(shot.x - building.x, shot.z - building.z)).toBeGreaterThan(building.radius + 1.5);
+    expect(Math.hypot(shot.x - bay.x, shot.z - bay.z)).toBeCloseTo(DIGGER_SHOT.back, 1);
+    expect(shot.z).toBeGreaterThan(bay.z);
   }, 60_000);
 
   it("lays a soft shadow under it when the sun casts none: dark under its tracks, fading to nothing just past its house", () => {

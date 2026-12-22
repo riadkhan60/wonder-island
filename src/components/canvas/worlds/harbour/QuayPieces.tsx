@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { expDamp } from "@/game/core/math";
@@ -9,10 +9,11 @@ import { CATCH } from "@/game/logic/tallyCatch";
 import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { sceneryMaterial } from "../../lib/materials";
+import { boatPress, sharingOut } from "../boards";
 import { buildBoatLength } from "./boats";
 import { buildCatch, buildCoin, buildCoinTray, buildEndPole, buildLine, buildMark, buildPointer, buildPriceBoard, buildUnit, buildWare, COIN_VALUES, standingText } from "./gamePieces";
 import { PAINT } from "./palette";
-import { boatTapped, isQuayGame, mostOf, quayThings, SHARE_WATER, type Thing, type ThingKind } from "./quayKit";
+import { isQuayGame, mostOf, quayThings, SHARE_WATER, type Thing, type ThingKind } from "./quayKit";
 
 /** How to make each kind of thing. */
 const MODELS: readonly (readonly [ThingKind, () => THREE.BufferGeometry])[] = [
@@ -31,24 +32,10 @@ const MODELS: readonly (readonly [ThingKind, () => THREE.BufferGeometry])[] = [
   ["pointer", buildPointer],
 ];
 
-/** How far a pointer may move and still have tapped, in pixels. */
-const TAP_SLOP = 8;
-
-/** Fair Shares, while there are crates to share out in it. */
-function sharing() {
+/** Whether there are crates to share out in the boats just now, at Fair Shares. */
+function sharing(): boolean {
   const { activity, phase } = useGameStore.getState();
-  const game = phase === "playing" ? activity?.game : undefined;
-  return game?.id === "sharing" && game.state.phase === "play" && game.state.step === "share" ? game.state : null;
-}
-
-function tapBoat(event: ThreeEvent<MouseEvent>) {
-  const state = sharing();
-  // A pointer that moved on its way is a drag of the view, not a tap.
-  if (!state || event.delta > TAP_SLOP) return;
-  const boat = boatTapped(state.boats.length, event.point.x);
-  if (boat < 0) return;
-  event.stopPropagation();
-  useGameStore.getState().tapActivity(boat);
+  return phase === "playing" && activity?.game.id === "sharing" && sharingOut(activity.game.state);
 }
 
 /** How quickly a thing glides to where it belongs, and grows to its size, as rates per second. */
@@ -155,7 +142,7 @@ export function QuayPieces() {
         position={[SHARE_WATER.x, SHARE_WATER.y, SHARE_WATER.z]}
         rotation={[-Math.PI / 2, 0, 0]}
         visible={false}
-        onClick={tapBoat}
+        {...boatPress}
         onPointerOver={() => {
           if (sharing()) document.body.style.cursor = "pointer";
         }}

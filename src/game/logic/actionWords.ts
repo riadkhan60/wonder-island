@@ -584,6 +584,8 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
         // A plank that the second slip lit up is told of in the slip's own words.
         case "glow":
           return state.slips < BRIDGING.glowAfter ? { line: "Look for the glowing plank!", tone: "help" } : null;
+        case "way":
+          return { line: `Follow the arrow ${event.over ? "over the bridge" : "to the ditch"}!`, tone: "help" };
         case "finish":
           return { line: "Every ditch bridged! Hooray!", tone: "cheer" };
         case "kart":

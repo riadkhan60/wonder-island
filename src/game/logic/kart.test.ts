@@ -459,6 +459,22 @@ describe("hills", () => {
     const letGo = drive(climbing, IDLE, 6, slope(0.45));
     expect(letGo.kart.speed).toBe(0);
     for (const kart of letGo.path) expect(kart.speed).toBeGreaterThanOrEqual(0);
+    // With no pedal held it is the hill's to stop, however slowly it was going: it rolls less far up one than along the flat.
+    const rolling = (grade: number) => drive(start({ speed: KART.crawl }), IDLE, 3, slope(grade)).kart.z;
+    expect(rolling(0.45)).toBeLessThan(rolling(0) * 0.6);
+  });
+
+  it("can be backed out of, and driven on up, however steep it is: a pedal held down always keeps a crawl", () => {
+    for (const grade of [0.6, 1, 1.4]) {
+      // Nose down the hill at a standstill, and the brake held.
+      const backing = drive(start({ yaw: Math.PI }), STOP, 3, slope(grade)).kart;
+      expect(backing.z, `backing up ${grade}`).toBeGreaterThan(3);
+      expect(backing.speed, `backing up ${grade}`).toBeLessThanOrEqual(-KART.crawl);
+      const going = drive(start(), GO, 3, slope(grade)).kart;
+      expect(going.z, `going up ${grade}`).toBeGreaterThan(3);
+      // It is the pedal that does it: let go, it stops where it is.
+      expect(Math.abs(drive(backing, IDLE, 1, slope(grade)).kart.speed), `let go on ${grade}`).toBe(0);
+    }
   });
 });
 

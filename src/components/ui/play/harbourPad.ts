@@ -5,7 +5,7 @@
  */
 import type { ActivityGame, ActivityPress } from "@/game/logic/activities";
 import { ACTIVITY_HOSTS } from "@/game/logic/activities";
-import { COMPASS_GAME, compassGuide, squareLook, squareName } from "@/game/logic/captainsCompass";
+import { compassGuide, squareLook, squareName } from "@/game/logic/captainsCompass";
 import { sharesHelp } from "@/game/logic/fairShares";
 import { COMPASS_COURSE, REGATTA_COURSES } from "@/game/logic/harbourSite";
 import { shopHelp, type Coin } from "@/game/logic/harbourShop";
@@ -14,7 +14,7 @@ import { berthHelp } from "@/game/logic/measureBerth";
 import { lapNow, nextBuoy, pointTowards, regattaGuide, type RegattaState } from "@/game/logic/regatta";
 import { byPicture, CATCH, tallyHelp, type Catch } from "@/game/logic/tallyCatch";
 import type { IconName } from "../kit/Icon";
-import type { KeyHint, RaceCard, Tally, TaskCard } from "./actionPad";
+import type { KeyHint, RaceCard, TaskCard } from "./actionPad";
 
 /** One button on the quay: a coin, a number, a picture, or something to do. */
 export interface QuayButton {
@@ -156,20 +156,6 @@ export function harbourWay(game: ActivityGame): number | null {
   if (game.id === "sailing") return regattaGuide(game.state, REGATTA_COURSES[game.state.round - 1])?.yaw ?? null;
   if (game.id === "charting") return compassGuide(game.state, COMPASS_COURSE)?.yaw ?? null;
   return null;
-}
-
-export function harbourTally(game: ActivityGame): Tally | null {
-  switch (game.id) {
-    case "charting":
-      return { done: game.state.right, need: COMPASS_GAME.need };
-    case "paying":
-    case "sharing":
-    case "mooring":
-    case "tallying":
-      return { done: game.state.right, need: game.state.need };
-    default:
-      return null;
-  }
 }
 
 /** The regatta as it stands: the lap, and Milo's place among the boats; once he is home, the place he came in. */

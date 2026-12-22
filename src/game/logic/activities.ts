@@ -30,7 +30,7 @@ import { ACTION_GAMES, type ActionGameId, type NpcId, type NpcSpec } from "@/gam
 import { pickHold, startClimb, tickClimb, type ClimbEvent, type ClimbState } from "./abcClimb";
 import { chooseBridge, startBridge, tickBridge, type BridgeEvent, type BridgeState } from "./bridgeBuilder";
 import { CANYON_CUP, CANYON_GATES, CANYON_JUMP, CANYON_PARK, CANYON_POST, CANYON_SKITTLES } from "./canyonDriving";
-import { startCompass, tickCompass, type CompassEvent, type CompassState } from "./captainsCompass";
+import { COMPASS_GAME, startCompass, tickCompass, type CompassEvent, type CompassState } from "./captainsCompass";
 import { pressStack, startStack, tickStack, type StackEvent, type StackState } from "./craneStack";
 import { scoopDig, startDig, tickDig, type DigEvent, type DigState } from "./diggerDig";
 import { flightComplete, landNow, startFlight, tickFlight, type FlightCourse, type FlightEvent, type FlightState } from "./eagleFlight";
@@ -38,16 +38,16 @@ import { answerShares, loadBoat, pressShares, startShares, tickShares, type Shar
 import { pressShop, putCoin, startShop, tickShop, type ShopEvent, type ShopState } from "./harbourShop";
 import { COMPASS_COURSE, REGATTA_COURSES } from "./harbourSite";
 import type { Kart, KartInput } from "./kart";
-import { chooseSkittles, startSkittles, tickSkittles, type SkittlesEvent, type SkittlesState } from "./kartSkittles";
+import { chooseSkittles, skittlesResult, startSkittles, tickSkittles, type SkittlesEvent, type SkittlesState } from "./kartSkittles";
 import { startHerd, tickHerd, type HerdEvent, type HerdField, type HerdState, type Lamb } from "./lambRoundUp";
 import { cupResult, rematch as raceCupAgain, startCup, tickCup, type CupEvent, type CupState } from "./lapRace";
 import { startLoopRace, tickLoopRace, type LoopRaceEvent, type LoopRaceState } from "./loopRace";
-import { startJump, tickJump, type JumpEvent, type JumpState } from "./longJump";
+import { jumpResult, startJump, tickJump, type JumpEvent, type JumpState } from "./longJump";
 import { answerBerth, pressBerth, startBerth, tickBerth, type BerthEvent, type BerthState } from "./measureBerth";
 import { MINIGAMES } from "./minigames";
 import { startNumberStop, tickNumberStop, type NumberStopEvent, type NumberStopState } from "./numberStop";
-import { startPost, tickPost, type PostEvent, type PostState } from "./parcelPost";
-import { startPark, tickPark, type ParkEvent, type ParkState } from "./parkIt";
+import { postResult, startPost, tickPost, type PostEvent, type PostState } from "./parcelPost";
+import { parkResult, startPark, tickPark, type ParkEvent, type ParkState } from "./parkIt";
 import { pressPipes, startPipes, tapPipes, tickPipes, type PipeEvent, type PipeState } from "./pipeTunnels";
 import { engineKart } from "./railDrive";
 import type { Engine } from "./railEngine";
@@ -57,7 +57,7 @@ import { pressRoute, startRoute, tickRoute, type RouteEvent, type RouteState } f
 import { startRegatta, tickRegatta, type RegattaCourse, type RegattaEvent, type RegattaState } from "./regatta";
 import { raceResult, rematch, startRace, tickRace, type RaceCourse, type RaceEvent, type RaceState } from "./sledRace";
 import { pressStationClock, startStationClock, tickStationClock, type StationClockEvent, type StationClockState } from "./stationClock";
-import { startGates, tickGates, type GatesEvent, type GatesState } from "./sumGates";
+import { gatesResult, startGates, tickGates, type GatesEvent, type GatesState } from "./sumGates";
 import { pressTensTrain, startTensTrain, tickTensTrain, type TensTrainEvent, type TensTrainState } from "./tensTrain";
 import { pressTenYard, startTenYard, tickTenYard, type TenYardEvent, type TenYardState } from "./tenYard";
 import { pressTally, startTally, steerTally, tickTally, type TallyEvent, type TallyState } from "./tallyCatch";
@@ -69,7 +69,7 @@ import type { FlightHands, ShimmerState } from "./dragonflyFlight";
 import { GARDEN_AIR } from "./gardenAir";
 import { pressWings, startWings, tapWings, tickWings, type WingEvent, type WingState } from "./matchingWings";
 import { pressSlicing, startSlicing, tickSlicing, type SliceEvent, type SliceState } from "./petalCake";
-import { startLaps, tickLaps, type LapsEvent, type LapsState } from "./pondLaps";
+import { LAPS, POND_TRACK, startLaps, tickLaps, type LapsEvent, type LapsState } from "./pondLaps";
 import { choosePlanting, pressPlanting, startPlanting, tickPlanting, type PlantEvent, type PlantState } from "./seedRows";
 
 // ---------------------------------------------------------------------------
@@ -711,6 +711,95 @@ export function tapActivity(game: ActivityGame, cell: number): ActivityStep {
   return { game: state === game.state ? game : { id: "piping", state }, events: events.map((event) => ({ game: "piping", event })) };
 }
 
+/** How much of a round is done, out of the number that finishes it. */
+export interface RoundCount {
+  done: number;
+  need: number;
+}
+
+/**
+ * How far a round has come in the games that are counted in turns: the sums,
+ * pads, parcels, bays or questions of a driving game; the trucks filled,
+ * blocks placed, ditches crossed, loads balanced, barrels in the cart and
+ * yards joined in the town; the trains, numbers, clocks and routes of the
+ * railway; the turns of the harbour's and the garden's games, and the laps
+ * of the pond. Nothing in the others: the races tell of a lap and a place,
+ * and the flight, the climb and the round-up show it in the world.
+ */
+export function roundCount(game: ActivityGame): RoundCount | null {
+  const of = (result: { right: number; need: number }): RoundCount => ({ done: result.right, need: result.need });
+  switch (game.id) {
+    case "gates":
+      return of(gatesResult(game.state));
+    case "jumps":
+      return of(jumpResult(game.state));
+    case "parcels":
+      return of(postResult(game.state));
+    case "parking":
+      return of(parkResult(game.state));
+    case "skittles":
+      return of(skittlesResult(game.state));
+    case "digging":
+    case "stacking":
+    case "bridging":
+    case "weighing":
+    case "rolling":
+    case "piping":
+    case "coupling":
+    case "stopping":
+    case "shunting":
+    case "chiming":
+    case "routing":
+    case "paying":
+    case "sharing":
+    case "mooring":
+    case "tallying":
+    case "planting":
+    case "slicing":
+    case "drumming":
+      return of(game.state);
+    case "charting":
+      return { done: game.state.right, need: COMPASS_GAME.need };
+    case "doubling":
+      return { done: game.state.done, need: game.state.need };
+    case "mirroring":
+      return { done: game.state.flown, need: game.state.need };
+    case "skimming": {
+      const need = LAPS.laps[game.state.round - 1];
+      return { done: Math.max(0, Math.min(need, Math.floor(game.state.progress / POND_TRACK.length))), need };
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Whether the round is won: the child has done all it asks, though the last
+ * block may still be going on, the water still running, or the friend still
+ * cheering. Nothing can undo it, so the round is the child's to keep from
+ * this moment on, whatever they do next.
+ */
+export function roundWon(game: ActivityGame): boolean {
+  const { phase } = game.state;
+  switch (game.id) {
+    case "racing":
+      return (phase === "finish" || phase === "done") && raceResult(game.state).passed;
+    case "flying":
+      return flightComplete(game.state, FLIGHT_COURSE);
+    case "climbing":
+      return phase === "top" || phase === "down" || phase === "done";
+    case "herding":
+      return phase === "cheer" || phase === "done";
+    case "laps":
+      return cupResult(game.state).passed;
+    default: {
+      // The other games go on until they are done, so one that is over is always won.
+      const count = roundCount(game);
+      return phase === "done" || (count === null ? phase === "finish" : count.done >= count.need);
+    }
+  }
+}
+
 /**
  * How a game came out once it is over: "passed" finishes the round, "again"
  * is played again. Null while it is still going.
@@ -721,16 +810,7 @@ export function tapActivity(game: ActivityGame, cell: number): ActivityStep {
  */
 export function activityOutcome(game: ActivityGame): "passed" | "again" | null {
   if (game.state.phase !== "done") return null;
-  switch (game.id) {
-    case "racing":
-      return raceResult(game.state).passed ? "passed" : "again";
-    case "flying":
-      return flightComplete(game.state, FLIGHT_COURSE) ? "passed" : "again";
-    case "laps":
-      return cupResult(game.state).passed ? "passed" : "again";
-    default:
-      return "passed";
-  }
+  return roundWon(game) ? "passed" : "again";
 }
 
 /** The same round once more: a race again with a little more help, the others from the start. */

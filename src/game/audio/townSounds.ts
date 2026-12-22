@@ -142,6 +142,7 @@ export function townSounds(activity: TownEvent, game: ActivityGame | undefined, 
         case "kart":
           return kart(event.event);
         case "glow":
+        case "way":
         case "finish":
         case "done":
           return [];

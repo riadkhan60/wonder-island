@@ -944,11 +944,11 @@ const GO: ActivityInput = { steer: 0, throttle: 1, brake: 0, milo: FAR };
 const moodOf = (seed: number): Mood => (seed === 1 ? "quiet" : seed % 2 === 0 ? "muddled" : "careful");
 
 /** A town game's round played from its start to its end, with every event it gave and the game just after each. */
-function playTown(start: ActivityGame, child: Child, input: ActivityInput): Heard[] {
+function playTown(start: ActivityGame, child: Child, input: (game: ActivityGame) => ActivityInput): Heard[] {
   const heard: Heard[] = [];
   let game = start;
   for (let t = TOWN_TICK; t < 400; t += TOWN_TICK) {
-    const ticked = tickActivity(game, t, input);
+    const ticked = tickActivity(game, t, input(game));
     game = ticked.game;
     for (const event of ticked.events) heard.push([event, game]);
     if (activityOutcome(game) !== null) return heard;
@@ -1069,7 +1069,11 @@ function crane(mood: Mood): Child {
   };
 }
 
-/** Drives up the road, Go held all the way, and taps the plank that fits; muddling, it first taps two that do not, on each ditch's last plank. */
+/** Go held all the way up the new road; or, waiting for the help, not until the way is shown. */
+const upTheRoad = (mood: Mood) => (game: ActivityGame): ActivityInput =>
+  mood === "quiet" && game.id === "bridging" && game.state.phase === "drive" && !game.state.lit ? { ...STILL, brake: 1 } : GO;
+
+/** Is driven up the road, and taps the plank that fits; muddling, it first taps two that do not, on each ditch's last plank. */
 function bridger(mood: Mood): Child {
   let waited = mood !== "quiet";
   return (game) => {
@@ -1221,7 +1225,7 @@ function everyTownEvent(): Heard[] {
   for (const id of BUILDING_GAMES) {
     for (let round = 1; round <= 3; round++) {
       for (let seed = 1; seed <= 10; seed++) {
-        heard.push(...playTown(startActivity(id, round, seed, 0), TOWN_CHILDREN[id](moodOf(seed)), id === "bridging" ? GO : STILL));
+        heard.push(...playTown(startActivity(id, round, seed, 0), TOWN_CHILDREN[id](moodOf(seed)), id === "bridging" ? upTheRoad(moodOf(seed)) : () => STILL));
       }
     }
   }
@@ -1229,12 +1233,13 @@ function everyTownEvent(): Heard[] {
   return heard;
 }
 
-/** The way an event's words can turn: why a nudge came, which way the beam tipped, which button lit, how a barrel stopped, how a load looks, or whether a truck comes part full. */
+/** The way an event's words can turn: why a nudge came, which way the beam tipped, which button lit, how a barrel stopped, how a load looks, whether a truck comes part full, or whether the way is to a ditch or over it. */
 function turnOf(event: ActivityEvent): string | null {
   const e: Record<string, unknown> = { ...event.event };
   let detail = e.why ?? e.side ?? e.press ?? e.show;
   if (e.type === "stop") detail = e.hit ? "hit" : e.short ? "short" : "long";
   if (event.game === "digging" && e.type === "ask") detail = e.already ? "part full" : "empty";
+  if (e.type === "way") detail = e.over ? "over" : "to";
   return detail === undefined ? null : `${event.game} ${String(e.type)} ${String(detail)}`;
 }
 
@@ -1269,7 +1274,7 @@ describe("the words of a town game", () => {
     const games: Record<BuildingGameId, string[]> = {
       digging: ["ask", "scoop", "tip", "full", "nudge", "glow", "finish", "done"],
       stacking: ["ask", "swing", "lift", "placed", "slip", "back", "nudge", "glow", "finish", "done"],
-      bridging: ["ask", "measure", "choose", "laid", "slip", "across", "glow", "finish", "done"],
+      bridging: ["ask", "measure", "choose", "laid", "slip", "across", "glow", "way", "finish", "done"],
       weighing: ["ask", "add", "take", "tip", "balanced", "nudge", "glow", "finish", "done"],
       rolling: ["ask", "set", "roll", "stop", "hit", "nudge", "glow", "finish", "done"],
       piping: ["ask", "move", "turn", "joined", "glow", "finish", "done"],
@@ -1282,6 +1287,8 @@ describe("the words of a town game", () => {
         "digging nudge far",
         "digging nudge bucketFull",
         "digging nudge bucketEmpty",
+        "bridging way to",
+        "bridging way over",
         "stacking nudge empty",
         "stacking nudge finished",
         "stacking nudge taken",
@@ -1362,7 +1369,7 @@ describe("the words of a town game", () => {
       if (type === "ask" || kind === "bridging choose") expect(words.tone, label).toBe("call");
       else expect(words.tone, label).not.toBe("call");
       if (type === "finish") expect(words.tone, label).toBe("cheer");
-      if (type === "glow") expect(words.tone, label).toBe("help");
+      if (type === "glow" || type === "way") expect(words.tone, label).toBe("help");
       if (type === "slip" || type === "nudge") expect(words.tone, label).toBe("oops");
       if (words.say !== undefined) expect(words.say.length, label).toBeGreaterThan(words.line.length);
     }
@@ -1475,6 +1482,12 @@ describe("the words of a town game", () => {
     expect(activityWords({ game: "digging", event: { type: "nudge", why: "bucketFull" } }, lit("full"))?.line).toBe("The bucket is full. Follow the arrow to the truck!");
     expect(activityWords({ game: "digging", event: { type: "nudge", why: "bucketEmpty" } }, lit("empty"))?.line).toBe("The bucket is empty. Follow the arrow to the sand pile!");
     expect(activityWords({ game: "digging", event: { type: "nudge", why: "far" } }, lit("full"))?.line).toBe("Follow the arrow to the truck!");
+  });
+
+  it("leads the way to the ditch, and over the bridge once there is one, by the arrow on Hazel's card", () => {
+    const road = started("bridging");
+    expect(activityWords({ game: "bridging", event: { type: "way", ditch: 0, over: false } }, road)).toEqual({ line: "Follow the arrow to the ditch!", tone: "help" });
+    expect(activityWords({ game: "bridging", event: { type: "way", ditch: 0, over: true } }, road)).toEqual({ line: "Follow the arrow over the bridge!", tone: "help" });
   });
 
   it("cheers each balanced load as it looked on Mabel's plate", () => {

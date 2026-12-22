@@ -6,10 +6,9 @@
  */
 import { ACTIVITY_HOSTS, type ActivityGame, type ActivityPress } from "@/game/logic/activities";
 import { dewGlow, type DewState } from "@/game/logic/doubleDew";
-import { LAPS, POND_TRACK } from "@/game/logic/pondLaps";
 import { sliceGlow } from "@/game/logic/petalCake";
 import { plantGlow } from "@/game/logic/seedRows";
-import type { AnswerButton, KeyHint, Tally, TaskCard } from "./actionPad";
+import type { AnswerButton, KeyHint, TaskCard } from "./actionPad";
 
 export interface PadButton {
   press: ActivityPress;
@@ -151,26 +150,6 @@ export function gardenTask(game: ActivityGame): TaskCard | null {
       if (phase === "listen") return card("Listen!");
       // "Your turn!" is said, and the big button lights up: a card would hold the words over the lights.
       return phase === "make" ? card("Tap to change a beat") : phase === "band" ? card("Here is your band!") : phase === "rest" ? card("Listen!") : null;
-    }
-    default:
-      return null;
-  }
-}
-
-/** How much of one of the garden's rounds is done: patches, leaves, butterflies, cakes or rows of beats, or laps of the pond. */
-export function gardenTally(game: ActivityGame): Tally | null {
-  switch (game.id) {
-    case "planting":
-    case "slicing":
-    case "drumming":
-      return { done: game.state.right, need: game.state.need };
-    case "doubling":
-      return { done: game.state.done, need: game.state.need };
-    case "mirroring":
-      return { done: game.state.flown, need: game.state.need };
-    case "skimming": {
-      const need = LAPS.laps[game.state.round - 1];
-      return { done: Math.max(0, Math.min(need, Math.floor(game.state.progress / POND_TRACK.length))), need };
     }
     default:
       return null;

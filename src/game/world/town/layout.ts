@@ -33,6 +33,7 @@ import {
   CRANE_PLOT,
   CUSHION,
   DIGGER_BAY,
+  DIGGER_BAY_GROUND,
   DIGGER_SHED as SHED_SITE,
   FOUNTAIN as FOUNTAIN_SITE,
   FRIEND_SPOTS,
@@ -52,6 +53,7 @@ import {
   SCALE_YARD,
   SIGNPOST as SIGNPOST_SITE,
   SPAWN,
+  SQUARE,
   STREET,
   STREETS,
 } from "./sites";
@@ -123,7 +125,7 @@ export const DOORS: readonly JobSpotSpec[] = HOUSES.map((house, i) => ({
 }));
 
 /** The digger's shed, its big door open onto the bay where the digger waits. */
-export const DIGGER_SHED: LandmarkSpec = landmark(SHED_SITE.x, SHED_SITE.z, SHED_SITE.radius, facing(SHED_SITE, DIGGER_BAY));
+export const DIGGER_SHED: LandmarkSpec = landmark(SHED_SITE.x, SHED_SITE.z, SHED_SITE.radius, facing(SHED_SITE, { x: DIGGER_BAY.x, z: SHED_SITE.z }));
 
 /** Bea's lodge of sticks and mud on the bank of her pond, its door towards the kits' nest. */
 export const LODGE: LandmarkSpec = landmark(LODGE_SITE.x, LODGE_SITE.z, LODGE_SITE.radius, facing(LODGE_SITE, NEST_SITE));
@@ -479,6 +481,8 @@ export function buildClearZones(): ClearZone[] {
       }
     }
   }
+  // The digger's way out of its bay, straight on up to the square.
+  for (let z = DIGGER_BAY_GROUND.north; z >= SQUARE.south; z -= 2) zones.push({ x: DIGGER_BAY.x, z, radius: 2.6 });
   // Both bridges, from end to end, and the banks either side of them.
   for (const bridge of BRIDGES) {
     const steps = Math.ceil(bridge.length / 2);

@@ -168,6 +168,15 @@ describe("the land of Builder's Town", () => {
     expect(WORLD.size / 2).toBeGreaterThan(WORLD.islandRadius + 18);
   });
 
+  it("has no step in it anywhere along the coast, where the stream runs out to sea as much as on the beaches", () => {
+    for (let i = 0; i < 7200; i++) {
+      const angle = (i * Math.PI) / 3600;
+      const coast = coastRadius(angle);
+      const at = (from: number) => terrainHeight(Math.cos(angle) * from, Math.sin(angle) * from);
+      expect(Math.abs(at(coast + 0.01) - at(coast - 0.01)), `at ${(i / 20).toFixed(2)} degrees`).toBeLessThan(0.1);
+    }
+  });
+
   it("measures how far a spot is from the nearest street or footpath", () => {
     const [start] = STREETS[0];
     expect(pathDistance(start.x, start.z)).toBeCloseTo(0, 9);

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BRIDGING,
   along,
+  bridgeGuide,
   bridgeResult,
   chooseBridge,
   ditchRounds,
@@ -27,6 +28,7 @@ const COURSE: BridgeCourse = {
   start: { x: 0, z: -4, yaw: 0 },
   road: { x: 0, z: 0, yaw: 0, halfWidth: 3.5 },
   ditches: [16, 32, 48],
+  area: { minX: -30, minZ: -30, maxX: 30, maxZ: 80 },
 };
 
 interface Played {
@@ -428,6 +430,81 @@ describe("Bridge Builder", () => {
     expect(laid.lit).toBe(false);
     expect(laid.slips).toBe(0);
     expect(laid.tried).toEqual([]);
+  });
+
+  it("shows the way to the ditch after twenty-five seconds on the way to it, and once more on the way to each of the others", () => {
+    const start = begun(1, 7);
+    expect(bridgeGuide(start, COURSE)).toBeNull();
+    // Off the road a little way, and standing about.
+    const strayed = { ...start, kart: { ...start.kart, x: -9, z: 6, yaw: -1.5 } };
+    const before = run(strayed, BRIDGING.wayTime - 0.2);
+    expect(told(before.events)).toEqual([]);
+    expect(bridgeGuide(before.state, COURSE)).toBeNull();
+    const after = run(before.state, 0.4);
+    expect(told(after.events)).toEqual([{ type: "way", ditch: 0, over: false }]);
+    // The stub is open ground, so the way is straight to the middle of the road, just short of the ditch.
+    const guide = bridgeGuide(after.state, COURSE)!;
+    const edge = COURSE.ditches[0] - guide.distance * Math.cos(guide.yaw) - after.state.kart.z;
+    expect(after.state.kart.x + Math.sin(guide.yaw) * guide.distance).toBeCloseTo(0, 6);
+    expect(edge).toBeGreaterThan(0);
+    expect(edge).toBeLessThanOrEqual(BRIDGING.edge);
+    // Told once; the arrow stays for as long as it is wanted.
+    const later = run(after.state, 60);
+    expect(told(later.events)).toEqual([]);
+    expect(bridgeGuide(later.state, COURSE)).toEqual(guide);
+
+    // At the ditch it goes out: no plank is lit by it, and the next ditch starts afresh.
+    const measured = until({ ...later.state, kart: start.kart }, GO, (state) => state.phase === "measure").state;
+    expect(bridgeGuide(measured, COURSE)).toBeNull();
+    const offered = until(measured, IDLE, (state) => state.phase === "choose").state;
+    expect(offered.choices.map((length) => plankLook(offered, length))).toEqual(["plain", "plain", "plain"]);
+    const over = until(bridgeIt(offered).state, GO, (_, events) => events.some((event) => event.type === "across")).state;
+    expect(told(run(over, BRIDGING.wayTime - 0.2, BRAKE).events)).toEqual([]);
+    expect(told(run(over, BRIDGING.wayTime + 0.2, BRAKE).events)).toEqual([{ type: "way", ditch: 1, over: false }]);
+  });
+
+  it("has the way ready before it is wanted, a little of the work at a time, so that the digger never stops to think", () => {
+    let looks = 0;
+    const world: KartWorld = { ...FLAT, support: () => (looks++, 0) };
+    const course: BridgeCourse = { ...COURSE, world, area: { minX: -90, minZ: -90, maxX: 90, maxZ: 90 } };
+    let state = startBridge(1, 7, 0, course);
+    // Dealing the round looks at the ground under the digger, and no more.
+    expect(looks).toBeLessThan(20);
+    let most = 0;
+    for (let frame = 1; frame <= BRIDGING.wayTime * 30; frame++) {
+      looks = 0;
+      state = tickBridge(state, frame / 30, IDLE, course).state;
+      most = Math.max(most, looks);
+    }
+    expect(most).toBeGreaterThan(20);
+    expect(most).toBeLessThan(500);
+    looks = 0;
+    state = run(state, 0.2, IDLE, course).state;
+    expect(bridgeGuide(state, course)).not.toBeNull();
+    expect(looks).toBeLessThan(200);
+  });
+
+  it("shows the way over a ditch that is bridged to a digger that stays on the near side of it", () => {
+    for (const ditch of [0, 1, 2]) {
+      let state = begun(3, 5);
+      for (let at = 0; at < ditch; at++) state = until(bridgeIt(toChoose(state).state).state, GO, (_, events) => events.some((event) => event.type === "across")).state;
+      const bridged = bridgeIt(toChoose(state).state).state;
+      // The drive over it is timed from when the bridge is ready, not from when its last plank was let go.
+      const ready = until(bridged, IDLE, (now) => now.phase === "drive").state;
+      expect(told(run(ready, BRIDGING.wayTime - 0.2).events), `${ditch}`).toEqual([]);
+      const late = run(ready, BRIDGING.wayTime + 0.2);
+      expect(told(late.events), `${ditch}`).toEqual([{ type: "way", ditch, over: true }]);
+      const guide = bridgeGuide(late.state, COURSE)!;
+      expect(Math.abs(guide.yaw), `${ditch}`).toBeLessThan(0.05);
+      // On past the far side of the widest ditch, where the digger is counted across.
+      const far = COURSE.ditches[ditch] + bridged.ditches[ditch].width + KART.radius;
+      expect(where(late.state) + guide.distance, `${ditch}`).toBeGreaterThan(far);
+      const across = until(late.state, GO, (_, events) => events.some((event) => event.type === "across"));
+      expect(told(across.events)[0], `${ditch}`).toMatchObject({ type: "across", ditch });
+      // Once over, the help is put away: the way to the next ditch is the child's to find first.
+      expect(across.state.lit, `${ditch}`).toBe(false);
+      expect(bridgeGuide(across.state, COURSE), `${ditch}`).toBeNull();
+    }
   });
 
   it("makes up no more than a tenth of a second for a long pause", () => {

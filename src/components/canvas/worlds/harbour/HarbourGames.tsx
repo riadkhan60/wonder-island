@@ -85,7 +85,7 @@ export function HarbourGames() {
     game = useGameStore.getState();
     const played = game.activity?.game;
 
-    // --- Where the boat is drawn. ---
+    // --- Where the boat is drawn. It is out of sight while a game is played on the quay. ---
     const boat = kartNow(game);
     harbourView.shown = boat !== null;
     if (boat) {

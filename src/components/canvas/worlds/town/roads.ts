@@ -424,13 +424,13 @@ function paintGroundMarks(brush: Brush): void {
 function paintDiggerBay(brush: Brush): void {
   const g = DIGGER_BAY_GROUND;
   brush.rect(g.west, g.east, g.north, g.south, TARMAC_TOP, ROAD.paving);
-  // The digger faces east, towards the street: a line behind it and one down each side, and the front left open to drive out of.
+  // The digger faces north, towards the lane: a line behind it and one down each side, and the front left open to drive out of.
   const { halfLength, halfWidth, line } = BAY_BOX;
-  const back = DIGGER_BAY.x - halfLength;
-  brush.rect(back - line / 2, back + line / 2, DIGGER_BAY.z - halfWidth - line / 2, DIGGER_BAY.z + halfWidth + line / 2, PAINT_TOP, ROAD.mark);
+  const back = DIGGER_BAY.z + halfLength;
+  brush.rect(DIGGER_BAY.x - halfWidth - line / 2, DIGGER_BAY.x + halfWidth + line / 2, back - line / 2, back + line / 2, PAINT_TOP, ROAD.mark);
   for (const side of [-1, 1]) {
-    const middle = DIGGER_BAY.z + side * halfWidth;
-    brush.rect(back + line / 2, DIGGER_BAY.x + halfLength, middle - line / 2, middle + line / 2, PAINT_TOP, ROAD.mark);
+    const middle = DIGGER_BAY.x + side * halfWidth;
+    brush.rect(middle - line / 2, middle + line / 2, DIGGER_BAY.z - halfLength, back - line / 2, PAINT_TOP, ROAD.mark);
   }
 }
 

@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { createRng, pick } from "@/game/core/rng";
 import { pressesFor, type PressKeys } from "@/game/logic/actionInput";
 import { climbAskLine, flightCallLine, jumpAskLine, parcelAskLine, raceCallLine, skittleAskLine } from "@/game/logic/actionWords";
-import { answerActivity, FLIGHT_COURSE, pickActivityHold, pressActivity, startActivity, tickActivity, type ActivityEvent, type ActivityGame, type ActivityPress } from "@/game/logic/activities";
-import { BRIDGING } from "@/game/logic/bridgeBuilder";
+import { answerActivity, FLIGHT_COURSE, pickActivityHold, pressActivity, roundCount, startActivity, tickActivity, type ActivityEvent, type ActivityGame, type ActivityPress } from "@/game/logic/activities";
+import { BRIDGING, bridgeGuide } from "@/game/logic/bridgeBuilder";
 import { CANYON_POST } from "@/game/logic/canyonDriving";
 import { nextNeeded, stopCount } from "@/game/logic/craneStack";
 import { DIGGING, digGuide } from "@/game/logic/diggerDig";
@@ -22,7 +22,7 @@ import { TOWN_BRIDGE, TOWN_DIG } from "@/game/logic/townSite";
 import { WEIGHING } from "@/game/logic/weighbridge";
 import type { ActivitySession } from "@/game/state/gameStore";
 import { ACTION_GAMES, BUILDING_GAMES, DRIVING_GAMES, type BuildingGameId } from "@/game/world/types";
-import { activityView, answerButtons, callCard, climbStrip, freeDriveHints, holdButtons, keyHints, lambTokens, lapLine, leverButtons, padKind, padNow, pedalsFor, placeWord, plankButtons, raceCard, roundChoices, shotHeading, sumLine, talkByButtons, tally, taskCard, wayGuide, wayTurn } from "./actionPad";
+import { activityView, answerButtons, callCard, climbStrip, freeDriveHints, holdButtons, keyHints, lambTokens, lapLine, leverButtons, padKind, padNow, pedalsFor, placeWord, plankButtons, raceCard, roundChoices, shotHeading, sumLine, talkByButtons, taskCard, wayGuide, wayTurn } from "./actionPad";
 
 const STEP = 1 / 60;
 const FAR = { x: 0, z: -400 };
@@ -750,13 +750,13 @@ describe("the count of what is done in a driving game", () => {
     const need = { gates: GATES.need, jumps: JUMP.need, parcels: PARCELS.need, parking: PARKING.need, skittles: SKITTLES.need } as const;
     for (const id of ["gates", "jumps", "parcels", "parking", "skittles"] as const) {
       const game = startActivity(id, 1, 4, 0);
-      expect(tally(game), id).toEqual({ done: 0, need: need[id] });
-      expect(tally({ ...game, state: { ...game.state, right: 2 } } as ActivityGame), id).toEqual({ done: 2, need: need[id] });
+      expect(roundCount(game), id).toEqual({ done: 0, need: need[id] });
+      expect(roundCount({ ...game, state: { ...game.state, right: 2 } } as ActivityGame), id).toEqual({ done: 2, need: need[id] });
     }
   });
 
   it("is not there in the race, which counts laps, nor in the mountain games", () => {
-    for (const id of ["laps", "racing", "flying", "climbing", "herding"] as const) expect(tally(startActivity(id, 1, 4, 0)), id).toBeNull();
+    for (const id of ["laps", "racing", "flying", "climbing", "herding"] as const) expect(roundCount(startActivity(id, 1, 4, 0)), id).toBeNull();
   });
 });
 
@@ -792,7 +792,7 @@ describe("everything the overlay shows at once in a driving game", () => {
       task: taskCard(game),
       answers: answerButtons(game.state),
       race: null,
-      tally: tally(game),
+      tally: roundCount(game),
       levers: null,
       planks: null,
       quay: null,
@@ -1224,6 +1224,17 @@ describe("the task on screen in a town game", () => {
     for (const phase of ["drive", "lay", "finish", "done"] as const) expect(taskCard(withState(game, { phase })), phase).toBeNull();
   });
 
+  it("is back with the arrow on it while the way to the ditch is shown, and over the bridge once there is one", () => {
+    const off = withState(townGame("bridging"), { lit: true });
+    expect(taskCard(off)).toEqual({ who: "hazel", words: "Drive to the ditch!", sum: null, way: true });
+    expect(taskCard(withState(off, { lit: false }))).toBeNull();
+    const bridged = withState(off, { ditches: off.state.ditches.map((ditch, i) => (i === 0 ? { ...ditch, laid: [ditch.width] } : ditch)) });
+    expect(taskCard(bridged)).toEqual({ who: "hazel", words: "Drive across the bridge!", sum: null, way: true });
+    // At the ditch the light is on a plank instead, and the card is what Hazel measured.
+    const { game } = choosing(1);
+    expect(taskCard(withState(game, { lit: true }))).toEqual(taskCard(game));
+  });
+
   it("is Mabel's load to match, written big, and what a big block weighs once the loads are big blocks", () => {
     const scale = townGame("weighing");
     expect(taskCard(withState(scale, { show: "bricks", count: 3, weight: 3 }))).toEqual({ who: "mabel", words: "Make it level!", sum: "3 bricks", way: false });
@@ -1268,11 +1279,14 @@ describe("the task on screen in a town game", () => {
   });
 
   it("is short enough for one line of a small screen held sideways", () => {
+    const led = withState(townGame("bridging"), { lit: true });
     const cards = [
       ...([1, 2, 3] as const).flatMap((round) => BUILDING_GAMES.filter((id) => id !== "bridging").map((id) => taskCard(townGame(id, round)))),
       ...([1, 2, 3] as const).map((round) => taskCard(choosing(round).game)),
+      taskCard(led),
+      taskCard(withState(led, { ditches: led.state.ditches.map((ditch) => ({ ...ditch, laid: [ditch.width] })) })),
     ];
-    expect(cards).toHaveLength(18);
+    expect(cards).toHaveLength(20);
     for (const card of cards) {
       if (!card) throw new Error("no card");
       expect((card.words ?? "").length, card.words ?? "").toBeLessThanOrEqual(30);
@@ -1319,6 +1333,20 @@ describe("the way the arrow on a card points", () => {
     expect(wayGuide(led)).toEqual(postGuide(led.state, CANYON_POST));
   });
 
+  it("is the way up the new road to the ditch, or over it, while Hazel shows it, and up the card for a digger at its start", () => {
+    const road = townGame("bridging");
+    expect(wayGuide(road)).toBeNull();
+    const lit = withState(road, { lit: true });
+    expect(wayGuide(lit)).toEqual(bridgeGuide(lit.state, TOWN_BRIDGE));
+    expect(Math.abs(wayTurn(wayGuide(lit)!.yaw, lit.state.kart.yaw))).toBeLessThan(0.05);
+    // Beside the road, outside its fence, the way is not straight at the ditch but back round the end of the fence.
+    const { road: strip, ditches } = TOWN_BRIDGE;
+    const spot = { x: strip.x - 14, z: strip.z - ditches[0], yaw: Math.PI / 2 };
+    const outside = withState(lit, { kart: parkedKart(spot, TOWN_BRIDGE.world) });
+    expect(Math.abs(wayTurn(wayGuide(outside)!.yaw, Math.PI / 2))).toBeGreaterThan(0.4);
+    for (const game of [road, lit, outside]) expect(taskCard(game)?.way ?? false).toBe(wayGuide(game) !== null);
+  });
+
   it("is no way in a game whose card has no arrow", () => {
     for (const id of ACTION_GAMES) {
       if (id === "parcels" || id === "digging") continue;
@@ -1340,16 +1368,16 @@ describe("the count of what is done in a town game", () => {
     };
     for (const id of BUILDING_GAMES) {
       const game = startActivity(id, 1, 4, 0);
-      expect(tally(game), id).toEqual({ done: 0, need: need[id] });
-      expect(tally({ ...game, state: { ...game.state, right: 2 } } as ActivityGame), id).toEqual({ done: 2, need: need[id] });
+      expect(roundCount(game), id).toEqual({ done: 0, need: need[id] });
+      expect(roundCount({ ...game, state: { ...game.state, right: 2 } } as ActivityGame), id).toEqual({ done: 2, need: need[id] });
     }
     expect(Object.values(need)).toEqual([3, 3, 3, 3, 3, 3]);
   });
 
   it("counts every block of the picture at the crane, and the fewer, bigger yards of the last round of pipes", () => {
-    expect(tally(startActivity("stacking", 2, 4, 0))).toEqual({ done: 0, need: 5 });
-    expect(tally(startActivity("stacking", 3, 4, 0))).toEqual({ done: 0, need: 7 });
-    expect(tally(startActivity("piping", 3, 4, 0))).toEqual({ done: 0, need: 2 });
+    expect(roundCount(startActivity("stacking", 2, 4, 0))).toEqual({ done: 0, need: 5 });
+    expect(roundCount(startActivity("stacking", 3, 4, 0))).toEqual({ done: 0, need: 7 });
+    expect(roundCount(startActivity("piping", 3, 4, 0))).toEqual({ done: 0, need: 2 });
   });
 });
 
@@ -1402,7 +1430,7 @@ describe("everything the overlay shows at once in a town game", () => {
       task: taskCard(game),
       answers: null,
       race: null,
-      tally: tally(game),
+      tally: roundCount(game),
       levers: leverButtons(game),
       planks: null,
       quay: null,
@@ -1414,7 +1442,7 @@ describe("everything the overlay shows at once in a town game", () => {
 
   it("puts Hazel's planks in while she offers them, and the digger's Scoop in Digger Dig", () => {
     const { game } = choosing(2);
-    expect(activityView(session(game, 2), true)).toMatchObject({ task: taskCard(game), levers: null, planks: plankButtons(game.state), tally: tally(game) });
+    expect(activityView(session(game, 2), true)).toMatchObject({ task: taskCard(game), levers: null, planks: plankButtons(game.state), tally: roundCount(game) });
     expect(plankButtons(game.state)).toHaveLength(3);
     const digger = townGame("digging");
     expect(activityView(session(digger, 1), true)).toMatchObject({ levers: [{ press: "scoop", label: "Scoop", icon: "scoop", glow: false, ready: true }], planks: null });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PLAYER } from "@/game/config/player";
 import { solids } from "@/game/world/clearance";
 import { polylineDistance } from "@/game/world/curves";
 import { BRIDGE_RAIL_INSET, bridgeLocal } from "@/game/world/props";
@@ -14,7 +15,7 @@ import { BOAT_HOME, HARBOUR_WATER } from "./harbourSite";
 import { KART, type KartInput } from "./kart";
 import { DIGGER_HOME, TOWN_ROADS } from "./townSite";
 import { ENGINE_HOME } from "./railwaySite";
-import { DIGGER, vehicleIn } from "./vehicles";
+import { boardVehicle, DIGGER, tickVehicle, vehicleIn, waitingVehicle } from "./vehicles";
 
 const STEP = 1 / 60;
 const GO: KartInput = { steer: 0, throttle: 1, brake: 0 };
@@ -69,6 +70,24 @@ describe("the vehicles of the worlds", () => {
     expect(engine.own).toBeUndefined();
     expect(boat.line).toBeUndefined();
     for (const world of WORLD_IDS) if (world !== "canyon" && world !== "town" && world !== "railway" && world !== "harbour") expect(vehicleIn(world), world).toBeNull();
+  });
+
+  it("points each of them down a clear way: a child who climbs in and only holds Go rolls thirty-five metres without a bump, and never into the reach of the balloon or a friend, whose offer would take the button from the way out", () => {
+    for (const world of WORLD_IDS) {
+      const vehicle = vehicleIn(world);
+      if (!vehicle) continue;
+      const { balloon, npcs } = getWorld(world);
+      let state = boardVehicle(waitingVehicle(vehicle, 0), vehicle, 0).state;
+      for (let frame = 1; apart(state.kart, vehicle.home) < 35; frame++) {
+        if (frame > 15 / STEP) throw new Error(`the ${vehicle.kind} never gets thirty-five metres`);
+        const step = tickVehicle(state, frame * STEP, GO, vehicle);
+        state = step.state;
+        const at = `the ${vehicle.kind} at ${state.kart.x.toFixed(1)}, ${state.kart.z.toFixed(1)}`;
+        expect(step.events.filter((event) => event.type === "kart" && event.event.type === "bump"), at).toEqual([]);
+        expect(apart(state.kart, balloon), `${at}: the balloon`).toBeGreaterThan(balloon.radius);
+        for (const npc of npcs) expect(apart(state.kart, npc), `${at}: ${npc.id}`).toBeGreaterThan(PLAYER.interactRadius);
+      }
+    }
   });
 });
 

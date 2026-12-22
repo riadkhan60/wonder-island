@@ -176,10 +176,15 @@ export const RAMP_RUN = {
   foot: 2.4,
 } as const;
 
-/** The digger's shed, south of the ramp lane, and the bay in front of it where the digger waits, pointing east at the main street. */
+/**
+ * The digger's shed, south of the ramp lane, and the bay in front of it where
+ * the digger waits: a paved corner between the lane and the main street, open
+ * to both. The digger points north, over the lane and up through the town, so
+ * that a child who climbs in and only holds Go has a long clear way ahead.
+ */
 export const DIGGER_SHED = { x: -18, z: 54, radius: 4 } as const;
-export const DIGGER_BAY = { x: -8, z: 54, yaw: Math.PI / 2 } as const;
-export const DIGGER_BAY_GROUND: LevelRect = { west: -14, east: -3, north: 50, south: 58 };
+export const DIGGER_BAY = { x: -8, z: 51, yaw: Math.PI } as const;
+export const DIGGER_BAY_GROUND: LevelRect = { west: -14, east: -3, north: 47, south: 58 };
 
 /** Milo's site hut, its door facing where he starts, with the balloon and the signpost across the main street from it. */
 export const HUT = { x: -8.2, z: 63, radius: 2.8 } as const;

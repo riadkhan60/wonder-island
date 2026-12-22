@@ -26,11 +26,12 @@ import { DIGGER_HOME, TOWN_DIG, TOWN_ROADS } from "@/game/logic/townSite";
 import { TUNE_REACH, TUNE_ROUNDS, TUNE_TIMING } from "@/game/logic/tunes";
 import { WEIGHING } from "@/game/logic/weighbridge";
 import type { EngineInput } from "@/game/logic/railEngine";
-import { DIGGER, vehicleIn } from "@/game/logic/vehicles";
+import { DIGGER, vehicleIn, waitingVehicle } from "@/game/logic/vehicles";
 import { CABIN_PATH, CABLE_CAR } from "@/game/world/peaks/courses";
 import { POND } from "@/game/world/town/sites";
-import type { BuildingGameId, NpcId } from "@/game/world/types";
+import { isActionGame, WORLD_IDS, type BuildingGameId, type NpcId } from "@/game/world/types";
 import { activeWorld, getWorld } from "@/game/world/worlds";
+import { invited as invitedTo } from "@/test/townGames";
 import { gameEvents, type GameEventMap } from "./events";
 import { actionNow, atTheWheel, celebrationUp, isInputBlocked, kartNow, minigameWords, notesWait, useGameStore } from "./gameStore";
 import { useProgressStore } from "./progressStore";
@@ -3105,9 +3106,9 @@ describe("Milo's kart in Turbo Canyon", () => {
 describe("Milo's digger in Builder's Town", () => {
   const STEP = 1 / 60;
   const GO: KartInput = { steer: 0, throttle: 1, brake: 0 };
-  // The bay points east, so Milo comes up beside the digger's cab from the south.
-  const AT_BAY = { x: DIGGER_HOME.x, z: DIGGER_HOME.z + 1.5 };
-  const FAR_AWAY = { x: DIGGER_HOME.x, z: DIGGER_HOME.z - 30 };
+  // The bay points north, so Milo comes up beside the digger's cab from the east, where the main street is.
+  const AT_BAY = { x: DIGGER_HOME.x + 1.5, z: DIGGER_HOME.z };
+  const FAR_AWAY = { x: DIGGER_HOME.x + 30, z: DIGGER_HOME.z };
 
   /** Where Milo is: in the digger while he is at its wheel, and otherwise at `onFoot`. */
   const miloNow = (onFoot: { x: number; z: number }) => {
@@ -3144,9 +3145,9 @@ describe("Milo's digger in Builder's Town", () => {
       fastest = Math.max(fastest, game().drive!.kart.speed);
     }
     const digger = game().drive!.kart;
-    // Out of the bay to the east, the way x rises, at a steady machine's pace.
-    expect(digger.x).toBeGreaterThan(DIGGER_HOME.x + 5);
-    expect(Math.abs(digger.z - DIGGER_HOME.z)).toBeLessThan(0.5);
+    // Out of the bay to the north, the way z falls, at a steady machine's pace.
+    expect(digger.z).toBeLessThan(DIGGER_HOME.z - 5);
+    expect(Math.abs(digger.x - DIGGER_HOME.x)).toBeLessThan(0.5);
     expect(fastest).toBeLessThanOrEqual(DIGGER.gear * KART.top + 0.01);
     expect(fastest).toBeGreaterThan(0.9 * DIGGER.gear * KART.top);
   });
@@ -3375,6 +3376,38 @@ describe("the town's building games, played from the store", () => {
     game().tapActivity(cell);
     expect(game().activity!.game).toEqual({ id: "piping", state: theirs.state });
     expect(seen).toEqual(theirs.events.map((event) => ({ game: "piping", event })));
+  });
+});
+
+describe("a vehicle left standing somewhere while a game is on", () => {
+  const PLACES = WORLD_IDS.filter((world) => vehicleIn(world) !== null);
+
+  it("is out of sight in every game Milo plays standing up, so that it hides nothing of the game, and is just where it was left when the game is over", () => {
+    let standing = 0;
+    for (const world of PLACES) {
+      const vehicle = vehicleIn(world)!;
+      for (const id of getWorld(world).puzzles) {
+        if (!isActionGame(id)) continue;
+        runtime.time = 0;
+        useGameStore.setState({ activity: null, dialog: null, celebrations: [], drive: null });
+        useProgressStore.setState({ progress: createProgress(), world });
+        game().play();
+        useGameStore.setState({ drive: waitingVehicle(vehicle, 0) });
+        const left = game().drive!;
+        expect(kartNow(game()), `${id}: before`).toBe(left.kart);
+        invitedTo(id);
+        const own = activityKart(game().activity!.game);
+        expect(kartNow(game()), `${id}: during`).toEqual(own);
+        if (own) continue;
+        standing++;
+        game().leaveActivity();
+        expect(game().activity, id).toBeNull();
+        expect(game().drive, `${id}: after`).toBe(left);
+        expect(kartNow(game()), `${id}: after`).toBe(left.kart);
+      }
+    }
+    // Four machines in the town, four games by the line at the railway and four on the quay.
+    expect(standing).toBe(12);
   });
 });
 

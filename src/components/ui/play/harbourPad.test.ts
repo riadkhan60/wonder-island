@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerActivity, pressActivity, type ActivityGame } from "@/game/logic/activities";
+import { answerActivity, pressActivity, roundCount, type ActivityGame } from "@/game/logic/activities";
 import { startCompass } from "@/game/logic/captainsCompass";
 import { startShares } from "@/game/logic/fairShares";
 import { COMPASS_COURSE, REGATTA_COURSES } from "@/game/logic/harbourSite";
@@ -7,8 +7,8 @@ import { startShop } from "@/game/logic/harbourShop";
 import { startBerth } from "@/game/logic/measureBerth";
 import { nextBuoy, startRegatta } from "@/game/logic/regatta";
 import { startTally } from "@/game/logic/tallyCatch";
-import { activityView, keyHints, padKind, tally, talkByButtons, taskCard, wayGuide } from "./actionPad";
-import { chartSpot, chartView, harbourTally, harbourTask, harbourWay, quayPad, regattaCard, type QuayButton } from "./harbourPad";
+import { activityView, keyHints, padKind, talkByButtons, taskCard, wayGuide } from "./actionPad";
+import { chartSpot, chartView, harbourTask, harbourWay, quayPad, regattaCard, type QuayButton } from "./harbourPad";
 
 const shop = (round: number, seed = 1): ActivityGame => ({ id: "paying", state: { ...startShop(round, seed, 0), said: true } });
 const shares = (round: number, seed = 1): ActivityGame => ({ id: "sharing", state: { ...startShares(round, seed, 0), said: true } });
@@ -152,13 +152,13 @@ describe("what the harbour's friends ask, kept up on a card", () => {
 describe("how much is done", () => {
   it("counts turns, squares and answers out of what finishes the round, and laps in the regatta", () => {
     for (const game of [shop(1), shares(1), berth(1), catching(1), compass(1)]) {
-      expect(harbourTally(game)!.done).toBe(0);
-      expect(harbourTally(game)!.need).toBeGreaterThan(1);
-      expect(tally(game)).toEqual(harbourTally(game));
+      expect(roundCount(game)!.done).toBe(0);
+      expect(roundCount(game)!.need).toBeGreaterThan(1);
+      expect(roundCount({ ...game, state: { ...game.state, right: 2 } } as ActivityGame)!.done).toBe(2);
     }
     const game = regatta(3);
     if (game.id !== "sailing") return;
-    expect(harbourTally(game)).toBeNull();
+    expect(roundCount(game)).toBeNull();
     expect(regattaCard(game.state)).toEqual({ lap: 1, laps: 3, place: 4, karts: 4, home: false });
     expect(regattaCard({ ...game.state, phase: "finish", place: 2, milo: { ...game.state.milo, home: 2 } })).toMatchObject({ place: 2, home: true });
   });

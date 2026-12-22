@@ -174,12 +174,16 @@ export const TOWN_DIG: DigCourse = {
   truck: { x: TRUCK.x, z: TRUCK.z, yaw: QUARRY.truck.yaw, reach: armsLength(TRUCK) },
 };
 
+/** How far the island reaches from its middle, its shallows and all: nothing stops the digger from being driven anywhere on it. */
+const ISLAND = WORLD.islandRadius + 14;
+
 /** Bridge Builder up the new road: the digger starts a metre short of where the road begins, facing up it, with its three ditches ahead. */
 export const TOWN_BRIDGE: BridgeCourse = {
   world: TOWN_ROADS,
   start: { x: NEW_ROAD.x - Math.sin(NEW_ROAD.yaw), z: NEW_ROAD.z - Math.cos(NEW_ROAD.yaw), yaw: NEW_ROAD.yaw },
   road: { x: NEW_ROAD.x, z: NEW_ROAD.z, yaw: NEW_ROAD.yaw, halfWidth: NEW_ROAD.halfWidth },
   ditches: NEW_ROAD.ditches,
+  area: { minX: -ISLAND, minZ: -ISLAND, maxX: ISLAND, maxZ: ISLAND },
 };
 
 // ---------------------------------------------------------------------------

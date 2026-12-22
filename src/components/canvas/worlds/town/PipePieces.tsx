@@ -1,20 +1,20 @@
 "use client";
 
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { PIPING, pipeGlow, type PipeKind } from "@/game/logic/pipeTunnels";
 import { TOWN_ROADS } from "@/game/logic/townSite";
 import { gameEvents } from "@/game/state/events";
-import { useGameStore } from "@/game/state/gameStore";
 import { FOUNTAIN } from "@/game/world/town/layout";
 import { PIPE_YARD } from "@/game/world/town/sites";
 import { spawnBurst } from "../../effects/particleBus";
 import { propMaterial } from "../../lib/materials";
+import { tilePress } from "../boards";
 import { CONFETTI, frameStep, gameOn } from "../canyon/inPlay";
 import { PIPEWORK } from "./palette";
 import { buildOutlet, buildPipeCursor, buildPipeTile, buildPipeWater, buildSpray, buildTap, PIPE_TILE } from "./pieces";
-import { tileAt, tileSpot, tileTurn, wet, yardShown } from "./playKit";
+import { tileSpot, tileTurn, wet, yardShown } from "./playKit";
 import { townView } from "./townView";
 
 /** The kinds of tile, and those that carry water. */
@@ -23,9 +23,6 @@ const PIPED = KINDS.filter((kind): kind is Exclude<PipeKind, "blank"> => kind !=
 
 /** The most tiles a yard has. */
 const MOST = Math.max(...PIPING.rounds.map((round) => round.across * round.down));
-
-/** How far a pointer may move between going down and coming up and still be a tap on a tile: further is a drag of the view. */
-const TAP_SLOP = 8;
 
 /** How fast the fountain's spray turns, in turns a second. */
 const SPRAY_TURN = 0.06;
@@ -49,9 +46,8 @@ const SPLASH = [PIPEWORK.spray, PIPEWORK.sprayFoot, "#ffffff"] as const;
  * yards, each tile turned the way the rules have it and turning a quarter at
  * a time, with the water in the pipes it has run into, tile by tile from the
  * tap; the frame round the tile the keys are on; the tile lit up to help, in
- * gold; and the fountain's spray once the water is through. A tap or click
- * on a tile turns it while the game is on: a pointer that moved on the way
- * is a drag of the view and turns nothing.
+ * gold; and the fountain's spray once the water is through. A finger or the
+ * mouse landing on a tile turns it while the game is on.
  */
 export function PipePieces() {
   const kit = useMemo(
@@ -181,18 +177,6 @@ export function PipePieces() {
     }
   });
 
-  const onTap = (event: ThreeEvent<MouseEvent>) => {
-    const store = useGameStore.getState();
-    const game = gameOn("piping");
-    if (!game || store.phase !== "playing") return;
-    // A pointer that moved on its way is a drag of the view, not a tap.
-    if (event.delta > TAP_SLOP) return;
-    const cell = tileAt(game.board, event.point.x, event.point.z);
-    if (cell < 0) return;
-    event.stopPropagation();
-    store.tapActivity(cell);
-  };
-
   return (
     <>
       {KINDS.map((kind) => (
@@ -231,7 +215,7 @@ export function PipePieces() {
         geometry={kit.yard}
         position={[(YARD.west + YARD.east) / 2, GROUND + TAPPED_AT, (YARD.north + YARD.south) / 2]}
         visible={false}
-        onClick={onTap}
+        {...tilePress}
         onPointerOver={() => {
           if (gameOn("piping")) document.body.style.cursor = "pointer";
         }}

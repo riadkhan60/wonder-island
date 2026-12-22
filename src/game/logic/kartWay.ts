@@ -93,6 +93,9 @@ const STEPS: readonly (readonly [number, number])[] = [
 /** How much finer than a square the ground between two middles is looked at, for a step too tall for the wheels. */
 const CLOSER = 8;
 
+/** How many solid things are looked at in one go, when a map is worked out a little at a time. */
+const FEW = 40;
+
 /** The square a spot is in, or -1 off the map. */
 function squareAt(map: WayMap, x: number, z: number): number {
   const i = Math.floor((x - map.minX) / WAYS.cell);
@@ -148,6 +151,19 @@ function inSight(map: WayMap, a: { x: number; z: number }, b: { x: number; z: nu
 
 /** Works out which squares of an area of a world a kart can go in, and which it can drive straight between. */
 export function wayMap(world: KartWorld, area: WayArea): WayMap {
+  const work = mapWays(world, area);
+  for (;;) {
+    const go = work.next();
+    if (go.done) return go.value;
+  }
+}
+
+/**
+ * The same, a little at a time: each go works on one row of squares, or on a
+ * few of the solid things, and the last gives the map. A game with a wide area
+ * to map spreads the goes over many frames, so that none is held up by it.
+ */
+export function* mapWays(world: KartWorld, area: WayArea): Generator<void, WayMap> {
   const minX = area.minX;
   const minZ = area.minZ;
   const cols = Math.max(1, Math.ceil((area.maxX - minX) / WAYS.cell));
@@ -157,6 +173,7 @@ export function wayMap(world: KartWorld, area: WayArea): WayMap {
   const height = new Float64Array(size);
   const deep = new Uint8Array(size);
   for (let k = 0; k < size; k++) {
+    if (k % cols === 0) yield;
     const m = middleOf(grid, k);
     height[k] = world.support(m.x, m.z);
     deep[k] = world.ground(m.x, m.z) < world.deepWater ? 1 : 0;
@@ -165,6 +182,7 @@ export function wayMap(world: KartWorld, area: WayArea): WayMap {
   const rough = new Uint8Array(size);
   // Deep water, and a shore round it.
   for (let k = 0; k < size; k++) {
+    if (k % cols === 0) yield;
     if (!deep[k]) continue;
     const i = k % cols;
     const j = Math.floor(k / cols);
@@ -174,11 +192,14 @@ export function wayMap(world: KartWorld, area: WayArea): WayMap {
   }
   // Ground too steep between two middles, side by side or corner to corner, or with a step in it too tall for the wheels: rough on both sides.
   for (let k = 0; k < size; k++) {
+    if (k % cols === 0) yield;
     const i = k % cols;
     const j = Math.floor(k / cols);
     for (const [di, dj] of [STEPS[0], STEPS[1], STEPS[4], STEPS[5]]) {
       if (i + di < 0 || i + di >= cols || j + dj >= rows) continue;
       const n = k + dj * cols + di;
+      // Two squares already rough need no closer look: out at sea there are a great many.
+      if (rough[k] && rough[n]) continue;
       const rise = Math.abs(height[n] - height[k]);
       if (rise <= KART.climb) continue;
       const across = WAYS.cell * Math.hypot(di, dj);
@@ -199,7 +220,8 @@ export function wayMap(world: KartWorld, area: WayArea): WayMap {
   // Squares too near anything solid, and the solid things near enough to each square to bar a straight run across it.
   const shut = rough.slice();
   const near: number[][] = Array.from({ length: size }, () => []);
-  world.obstacles.forEach((thing, index) => {
+  for (const [index, thing] of world.obstacles.entries()) {
+    if (index % FEW === 0) yield;
     const closed = thing.reach + KART.radius + WAYS.room;
     // Any spot of a run looked at is within half a step of a spot looked at, and that is within half a square's diagonal of its square's middle.
     const reach = thing.reach + KART.radius + WAYS.clear + WAYS.step / 2 + (WAYS.cell * Math.SQRT2) / 2;
@@ -216,11 +238,12 @@ export function wayMap(world: KartWorld, area: WayArea): WayMap {
         if (apart < reach) near[k].push(index);
       }
     }
-  });
+  }
 
   const map: WayMap = { world, minX, minZ, cols, rows, rough, shut, near, joins: new Uint8Array(size) };
   // Joins between open squares, side by side and corner to corner, wherever a kart can drive straight from middle to middle.
   for (let k = 0; k < size; k++) {
+    if (k % cols === 0) yield;
     if (shut[k]) continue;
     const i = k % cols;
     const j = Math.floor(k / cols);
@@ -236,7 +259,7 @@ export function wayMap(world: KartWorld, area: WayArea): WayMap {
   return map;
 }
 
-/** Works out the way to a spot from every square of a map: how far, and which square is next. */
+/** Works out the way to a spot from every square of a map: how far, and which square is next. `within` is at least half a square's diagonal, or no square may be in reach. */
 export function wayTo(map: WayMap, spot: { x: number; z: number }, within: number): Way {
   const size = map.cols * map.rows;
   const next = new Int32Array(size).fill(-1);

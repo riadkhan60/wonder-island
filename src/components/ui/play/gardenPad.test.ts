@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { startActivity, type ActivityGame } from "@/game/logic/activities";
+import { roundCount, startActivity, type ActivityGame } from "@/game/logic/activities";
 import { getWorld } from "@/game/world/worlds";
-import { activityView, keyHints, padKind, padNow, tally, taskCard, wingsHints } from "./actionPad";
+import { activityView, keyHints, padKind, padNow, taskCard, wingsHints } from "./actionPad";
 import { gardenAnswers, gardenPad, gardenTask, type GardenPad } from "./gardenPad";
 import { playButton } from "./playButton";
 
@@ -128,10 +128,10 @@ describe("the card of what is to be done", () => {
     expect(padKind("skimming")).toBe("wings");
     for (const id of STANDING) expect(padKind(id)).toBe("garden");
     expect(keyHints("skimming").flatMap((hint) => hint.keys)).toEqual(["↑", "←", "→", "Space", "↓"]);
-    expect(tally(game("planting", 1, { right: 1 }))).toEqual({ done: 1, need: 3 });
-    expect(tally(game("doubling", 1, { done: 2 }))).toEqual({ done: 2, need: 3 });
-    expect(tally(game("mirroring", 1, { flown: 1 }))).toEqual({ done: 1, need: 3 });
-    expect(tally(game("skimming", 3))).toEqual({ done: 0, need: 3 });
+    expect(roundCount(game("planting", 1, { right: 1 }))).toEqual({ done: 1, need: 3 });
+    expect(roundCount(game("doubling", 1, { done: 2 }))).toEqual({ done: 2, need: 3 });
+    expect(roundCount(game("mirroring", 1, { flown: 1 }))).toEqual({ done: 1, need: 3 });
+    expect(roundCount(game("skimming", 3))).toEqual({ done: 0, need: 3 });
     const view = activityView({ id: "planting", round: 1, game: game("planting", 1), status: "playing", leaving: false }, true);
     expect(view.pad).toEqual(pad(game("planting", 1)));
     expect(padNow(view)).toBe("garden");

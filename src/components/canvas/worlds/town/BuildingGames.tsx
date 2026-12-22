@@ -111,7 +111,7 @@ export function BuildingGames() {
     const session = game.activity;
     const played = session?.game;
 
-    // --- Where the digger is drawn: where the rules have it, its tip and lean settled smoothly after the ground. ---
+    // --- Where the digger is drawn: where the rules have it, its tip and lean settled smoothly after the ground. It is out of sight while a machine is worked. ---
     const digger = kartNow(game);
     const drawn = townView.digger;
     drawn.shown = digger !== null;

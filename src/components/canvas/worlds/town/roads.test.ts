@@ -364,6 +364,12 @@ describe("the streets", () => {
       expect(SEGMENTS.filter((segment) => segmentDistance(segment, cx, cz) < 1e-9)).toHaveLength(2);
       for (const sx of [-1, 1]) {
         for (const sz of [-1, 1]) {
+          // The corner of the main street and the ramp lane that the digger's bay fills is open to both of them.
+          if (cz === 44 && sx < 0 && sz > 0) {
+            expect(inside(DIGGER_BAY_GROUND, cx - R, cz + R)).toBe(true);
+            for (const out of [KERB_AT, LINE_AT]) expect([ROAD.kerb, ROAD.line], "in the mouth of the bay").not.toContain(colourAt(paint, cx - out, cz + out));
+            continue;
+          }
           expect(colourAt(paint, cx + sx * KERB_AT, cz + sz * KERB_AT), `the kerb round the corner at (${cx}, ${cz})`).toBe(ROAD.kerb);
           expect(colourAt(paint, cx + sx * GAP_AT, cz + sz * GAP_AT), `inside the kerb at (${cx}, ${cz})`).toBe(ROAD.tarmac);
           expect(colourAt(paint, cx + sx * LINE_AT, cz + sz * LINE_AT), `the line round the corner at (${cx}, ${cz})`).toBe(ROAD.line);
@@ -487,16 +493,22 @@ describe("the streets", () => {
     }
   });
 
-  it("opens the main street into the digger's bay along the whole of its side", () => {
-    const edge = DIGGER_BAY_GROUND.east;
-    for (let z = DIGGER_BAY_GROUND.north + 0.2; z <= DIGGER_BAY_GROUND.south - 0.2; z += 0.4) {
-      expect(colourAt(paint, edge + 0.05, z), "beside the bay").toBe(ROAD.tarmac);
-      expect(colourAt(paint, -LINE_AT, z), "where the line would be").toBe(ROAD.tarmac);
+  it("opens the main street and the lane to the ramp into the digger's bay along the whole of its two sides", () => {
+    const { west, east, north, south } = DIGGER_BAY_GROUND;
+    const lane = STREETS[3][0].z;
+    for (let z = north + 0.2; z <= south - 0.2; z += 0.4) {
+      expect(colourAt(paint, east + 0.05, z), "beside the bay").toBe(ROAD.tarmac);
+      expect(colourAt(paint, -LINE_AT, z), "where the main street's line would be").toBe(ROAD.tarmac);
     }
-    for (const z of [DIGGER_BAY_GROUND.north - 2, DIGGER_BAY_GROUND.south + 2]) {
-      expect(colourAt(paint, -KERB_AT, z), "the kerb past the bay").toBe(ROAD.kerb);
-      expect(colourAt(paint, -LINE_AT, z), "the line past the bay").toBe(ROAD.line);
+    for (let x = west + 0.2; x <= east - 0.2; x += 0.4) {
+      expect(colourAt(paint, x, north - 0.05), "in front of the bay").toBe(ROAD.tarmac);
+      expect(colourAt(paint, x, lane + LINE_AT), "where the lane's line would be").toBe(ROAD.tarmac);
     }
+    // Past the bay each street has its kerb and its line again: the main street to the south, and the lane to the west.
+    expect(colourAt(paint, -KERB_AT, south + 2), "the main street's kerb").toBe(ROAD.kerb);
+    expect(colourAt(paint, -LINE_AT, south + 2), "the main street's line").toBe(ROAD.line);
+    expect(colourAt(paint, west - 2, lane + KERB_AT), "the lane's kerb").toBe(ROAD.kerb);
+    expect(colourAt(paint, west - 2, lane + LINE_AT), "the lane's line").toBe(ROAD.line);
   });
 });
 
@@ -569,26 +581,26 @@ describe("the grounds of the games", () => {
 describe("the digger's bay", () => {
   const paint = painter(buildDiggerBay());
 
-  it("paves the bay and marks where the digger waits: a yellow line behind it and down each side, open at the front, towards the street", () => {
-    // The digger waits facing east, towards the main street.
-    expect(DIGGER_BAY.yaw).toBeCloseTo(Math.PI / 2, 9);
+  it("paves the bay and marks where the digger waits: a yellow line behind it and down each side, open at the front, towards the lane", () => {
+    // The digger waits facing north, towards the lane to the ramp.
+    expect(DIGGER_BAY.yaw).toBeCloseTo(Math.PI, 9);
     // Room round the digger, which keeps within a round 0.95 across its middle.
     expect(BAY_BOX.halfLength).toBeGreaterThanOrEqual(0.95 + 0.6);
     expect(BAY_BOX.halfWidth).toBeGreaterThanOrEqual(0.95 + 0.3);
-    expect(DIGGER_BAY.x - BAY_BOX.halfLength).toBeGreaterThan(DIGGER_BAY_GROUND.west + 0.5);
-    expect(DIGGER_BAY.x + BAY_BOX.halfLength).toBeLessThan(DIGGER_BAY_GROUND.east - 0.5);
-    expect(DIGGER_BAY.z - BAY_BOX.halfWidth).toBeGreaterThan(DIGGER_BAY_GROUND.north + 0.5);
-    expect(DIGGER_BAY.z + BAY_BOX.halfWidth).toBeLessThan(DIGGER_BAY_GROUND.south - 0.5);
+    expect(DIGGER_BAY.x - BAY_BOX.halfWidth).toBeGreaterThan(DIGGER_BAY_GROUND.west + 0.5);
+    expect(DIGGER_BAY.x + BAY_BOX.halfWidth).toBeLessThan(DIGGER_BAY_GROUND.east - 0.5);
+    expect(DIGGER_BAY.z - BAY_BOX.halfLength).toBeGreaterThan(DIGGER_BAY_GROUND.north + 0.5);
+    expect(DIGGER_BAY.z + BAY_BOX.halfLength).toBeLessThan(DIGGER_BAY_GROUND.south - 0.5);
     expect(colourAt(paint, DIGGER_BAY.x, DIGGER_BAY.z)).toBe(ROAD.paving);
-    for (const across of [-1, 0, 1]) expect(colourAt(paint, DIGGER_BAY.x - BAY_BOX.halfLength, DIGGER_BAY.z + across), "behind the digger").toBe(ROAD.mark);
+    for (const across of [-1, 0, 1]) expect(colourAt(paint, DIGGER_BAY.x + across, DIGGER_BAY.z + BAY_BOX.halfLength), "behind the digger").toBe(ROAD.mark);
     for (const side of [-1, 1]) {
-      for (const ahead of [-1.2, 0, 1.2]) expect(colourAt(paint, DIGGER_BAY.x + ahead, DIGGER_BAY.z + side * BAY_BOX.halfWidth), "beside the digger").toBe(ROAD.mark);
+      for (const ahead of [-1.2, 0, 1.2]) expect(colourAt(paint, DIGGER_BAY.x + side * BAY_BOX.halfWidth, DIGGER_BAY.z - ahead), "beside the digger").toBe(ROAD.mark);
     }
     // Nothing painted across the front, on the box's edge or just either side of it.
     for (const ahead of [BAY_BOX.halfLength - BAY_BOX.line / 2, BAY_BOX.halfLength, BAY_BOX.halfLength + BAY_BOX.line]) {
-      for (const across of [-1, 0, 1]) expect(colourAt(paint, DIGGER_BAY.x + ahead, DIGGER_BAY.z + across), "in front of the digger").toBe(ROAD.paving);
+      for (const across of [-1, 0, 1]) expect(colourAt(paint, DIGGER_BAY.x + across, DIGGER_BAY.z - ahead), "in front of the digger").toBe(ROAD.paving);
     }
-    expect(paint(DIGGER_BAY.x - BAY_BOX.halfLength, DIGGER_BAY.z)!.height).toBeCloseTo(PAINT_TOP, 5);
+    expect(paint(DIGGER_BAY.x, DIGGER_BAY.z + BAY_BOX.halfLength)!.height).toBeCloseTo(PAINT_TOP, 5);
     // The whole bay is paved, right to its edges.
     for (const [x, z] of [
       [DIGGER_BAY_GROUND.west + 0.1, DIGGER_BAY_GROUND.north + 0.1],

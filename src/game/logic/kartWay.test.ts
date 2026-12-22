@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KART, type KartWorld, type Round } from "./kart";
-import { aimAlong, wayMap, wayTo, type Way } from "./kartWay";
+import { aimAlong, mapWays, wayMap, wayTo, WAYS, type Way } from "./kartWay";
 
 const AREA = { minX: -40, minZ: -40, maxX: 40, maxZ: 40 };
 const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -172,6 +172,65 @@ describe("finding the way for a kart", () => {
     // And from a kart shut in, to a spot outside.
     const out = wayTo(wayMap(flat(fenced), AREA), { x: 25, z: 0 }, 4);
     expect(aimAlong(out, 0, 0)).toEqual({ x: 25, z: 0 });
+  });
+
+  it("can be worked out a little at a time, a row of squares or a few posts at each go, and comes out the same", () => {
+    // A lake, a slope too steep to drive, and a great many posts.
+    const lake = (x: number, z: number) => (Math.hypot(x + 20, z - 10) < 8 ? -3 : 0);
+    const bank = (x: number, z: number) => lake(x, z) + (z < -20 ? (-20 - z) * 1.2 : 0);
+    let looks = 0;
+    const ground = { support: (x: number, z: number) => (looks++, bank(x, z)), ground: lake };
+    const posts = [...ring(10, 10, 6), ...fence(-30, -10, 30, -10), ...Array.from({ length: 300 }, (_, i) => ({ x: -39 + (i % 20) * 4, z: 8 + Math.floor(i / 20) * 2, reach: 0.2 }))];
+    const seen = new Set<Round>();
+    const world = flat(
+      posts.map((post) => ({
+        get x() {
+          seen.add(post);
+          return post.x;
+        },
+        z: post.z,
+        reach: post.reach,
+      })),
+      ground,
+    );
+    const work = mapWays(world, AREA);
+    const across = (AREA.maxX - AREA.minX) / WAYS.cell;
+    let goes = 0;
+    let most = 0;
+    let mostPosts = 0;
+    let done = work.next();
+    while (!done.done) {
+      goes++;
+      looks = 0;
+      seen.clear();
+      done = work.next();
+      most = Math.max(most, looks);
+      mostPosts = Math.max(mostPosts, seen.size);
+    }
+    // No go looks at more ground than one row of squares and the ways out of it.
+    expect(most).toBeLessThanOrEqual(across * 4 * 8);
+    expect(most).toBeGreaterThan(0);
+    // Nor at more than a part of the posts.
+    expect(mostPosts).toBeGreaterThan(0);
+    expect(mostPosts).toBeLessThan(posts.length / 2);
+    expect(goes).toBeGreaterThan(3 * across);
+    const whole = wayMap(world, AREA);
+    for (const part of ["rough", "shut", "joins"] as const) expect([...done.value[part]], part).toEqual([...whole[part]]);
+    expect(done.value.near).toEqual(whole.near);
+    expect(whole.rough.some((square) => square === 1)).toBe(true);
+    expect(whole.rough.some((square) => square === 0)).toBe(true);
+  });
+
+  it("looks no closer at the bottom of the sea, where nothing drives, than once for each square", () => {
+    let looks = 0;
+    // A sea bed that slopes gently, but by more than the wheels roll up between one square and the next: on land that would want a closer look.
+    const slope = (KART.climb * 1.5) / WAYS.cell;
+    const bed = (x: number) => -30 + x * slope;
+    wayMap(flat([], { support: (x) => (looks++, bed(x)), ground: bed }), AREA);
+    expect(looks).toBe(((AREA.maxX - AREA.minX) / WAYS.cell) * ((AREA.maxZ - AREA.minZ) / WAYS.cell));
+    looks = 0;
+    wayMap(flat([], { support: (x) => (looks++, 40 + bed(x)), ground: (x) => 40 + bed(x) }), AREA);
+    expect(looks).toBeGreaterThan(((AREA.maxX - AREA.minX) / WAYS.cell) * ((AREA.maxZ - AREA.minZ) / WAYS.cell) * 2);
   });
 
   it("gives the same arrow from the same spot, whatever was asked before", () => {

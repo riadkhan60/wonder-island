@@ -10,7 +10,7 @@ import { useGameStore } from "@/game/state/gameStore";
 import { getGlowTexture } from "../../lib/materials";
 
 /** The state of each game, by its name. */
-type GameStates = { [G in ActivityGame as G["id"]]: G["state"] };
+export type GameStates = { [G in ActivityGame as G["id"]]: G["state"] };
 
 /** The state of a game of the hub, if it is the one on just now. */
 export function gameOn<K extends ActivityGame["id"]>(id: K): GameStates[K] | null {

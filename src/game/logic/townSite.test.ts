@@ -3,14 +3,15 @@ import { PLAYER } from "@/game/config/player";
 import { BRIDGE_RAIL_INSET, bridgeLocal } from "@/game/world/props";
 import { WORLD } from "@/game/world/town/config";
 import { BRIDGES, RAMP, ROAD_BOLLARDS, ROAD_FENCES, SAND_PILE, SCALE, TRUCK, YARD_PIPES } from "@/game/world/town/layout";
-import { CRANE_PLOT, NEW_ROAD, PIPE_YARD, QUARRY, RAMP_RUN, SCALE_YARD, SQUARE, STREETS, type LevelRect } from "@/game/world/town/sites";
+import { CRANE_PLOT, NEW_ROAD, PIPE_YARD, QUARRY, RAMP_RUN, SCALE_YARD, SQUARE, STREAM, STREETS, type LevelRect } from "@/game/world/town/sites";
 import { BASE_HEIGHT } from "@/game/world/town/terrain";
-import { BRIDGING, along, ditchRounds, startBridge } from "./bridgeBuilder";
+import { BRIDGING, along, bridgeGuide, ditchRounds, startBridge, tickBridge, type BridgeState } from "./bridgeBuilder";
 import { STACKING, startStack } from "./craneStack";
 import { scoopDig, startDig, tickDig } from "./diggerDig";
-import { KART, stepKart, type Kart, type KartInput, type KartWorld, type Round } from "./kart";
+import { IDLE, KART, parkedKart, stepKart, type Kart, type KartInput, type KartWorld, type Round } from "./kart";
 import { PIPING, joined, startPipes } from "./pipeTunnels";
 import { CONTROL_SPOTS, TOWN_BRIDGE, TOWN_DIG, TOWN_REST, TOWN_ROADS } from "./townSite";
+import { DIGGER } from "./vehicles";
 
 const STEP = 1 / 60;
 const GO: KartInput = { steer: 0, throttle: 1, brake: 0 };
@@ -154,6 +155,40 @@ describe("Bridge Builder on the new road", () => {
     }
   });
 
+  it("leads a digger anywhere in the town back to the road and up to the first ditch: a child who follows the arrow gets there", () => {
+    const begin = tickBridge(startBridge(1, 3, 0, TOWN_BRIDGE), STEP, IDLE, TOWN_BRIDGE).state;
+    let led = 0;
+    for (let x = -76; x <= 86; x += 9) {
+      for (let z = -80; z <= 82; z += 9) {
+        const dry = TOWN_ROADS.ground(x, z) > 0.3 && room({ x, z }) > KART.radius + 0.5;
+        // On the road past the open ditch it cannot be.
+        const beyond = along(TOWN_BRIDGE, x, z) > TOWN_BRIDGE.ditches[0] && Math.abs(x - NEW_ROAD.x) < NEW_ROAD.halfWidth + 1;
+        if (!dry || beyond) continue;
+        led++;
+        // Lost for a long while already, and facing away from the road.
+        let state: BridgeState = { ...begin, kart: parkedKart({ x, z, yaw: -Math.PI / 2 }, TOWN_ROADS), played: BRIDGING.wayTime, since: 0 };
+        let time = state.time;
+        const until = time + 60;
+        let stuck = 0;
+        while (state.phase === "drive" && time < until) {
+          time += STEP;
+          const guide = bridgeGuide(state, TOWN_BRIDGE);
+          // The wheel turned towards the arrow, more the further round it points, and the go pedal down once it points ahead.
+          const off = guide ? Math.atan2(Math.sin(state.kart.yaw - guide.yaw), Math.cos(state.kart.yaw - guide.yaw)) : 0;
+          const steer = Math.max(-1, Math.min(1, off * 2));
+          // Up against something for a moment, it backs off for a second and a half with the wheel the other way.
+          const before = state.kart;
+          const back = stuck > 0.5;
+          ({ state } = tickBridge(state, time, back ? { steer: -Math.sign(steer), throttle: 0, brake: 1 } : { steer, throttle: Math.abs(off) < 0.6 ? 1 : 0.35, brake: 0 }, TOWN_BRIDGE));
+          if (back) stuck = stuck > 2 ? 0 : stuck + STEP;
+          else stuck = apart(before, state.kart) < 0.2 * STEP ? stuck + STEP : 0;
+        }
+        expect(state.phase, `from ${x}, ${z}: at ${state.kart.x.toFixed(1)}, ${state.kart.z.toFixed(1)}`).toBe("measure");
+      }
+    }
+    expect(led).toBeGreaterThan(60);
+  });
+
   it("keeps the digger on its side of an open ditch, however it is steered off the road to get round it", () => {
     const game = startBridge(3, 7, 0, TOWN_BRIDGE);
     const world: KartWorld = { ...TOWN_ROADS, obstacles: [...TOWN_ROADS.obstacles, ...ditchRounds(game, TOWN_BRIDGE)] };
@@ -169,6 +204,69 @@ describe("Bridge Builder on the new road", () => {
           kart = stepKart(kart, { steer, throttle: low, brake: 0 }, STEP, world).kart;
           expect(along(TOWN_BRIDGE, kart.x, kart.z), `steered ${side} for ${turning} s, at ${t.toFixed(2)} s`).toBeLessThanOrEqual(first);
         }
+      }
+    }
+  });
+});
+
+describe("the digger at the water", () => {
+  /** The go pedal flat down, in the digger's own gear. */
+  const ON: KartInput = { steer: 0, throttle: DIGGER.gear, brake: 0 };
+  const BACK: KartInput = { steer: 0, throttle: 0, brake: 1 };
+  const hold = (from: Kart, input: KartInput, seconds: number, each: (kart: Kart) => void = () => {}): Kart => {
+    let kart = from;
+    for (let t = 0; t < seconds; t += STEP) {
+      ({ kart } = stepKart(kart, input, STEP, TOWN_ROADS));
+      each(kart);
+    }
+    return kart;
+  };
+  const free = (spot: Spot) => TOWN_ROADS.ground(spot.x, spot.z) >= TOWN_ROADS.deepWater && room(spot) >= KART.radius;
+
+  it("backs out of the stream on the Back pedal alone, wherever and however squarely it was driven in", () => {
+    let driven = 0;
+    for (let i = 0; i + 1 < STREAM.points.length; i++) {
+      const a = STREAM.points[i];
+      const b = STREAM.points[i + 1];
+      const length = apart(a, b);
+      const alongX = (b.x - a.x) / length;
+      const alongZ = (b.z - a.z) / length;
+      for (let s = 1; s < length; s += 3) {
+        for (const side of [-1, 1]) {
+          const spot = { x: a.x + alongX * s - alongZ * side * 9, z: a.z + alongZ * s + alongX * side * 9 };
+          if (!free(spot)) continue;
+          for (const slant of [-0.6, -0.3, 0, 0.3, 0.6]) {
+            const yaw = Math.atan2(alongZ * side, -alongX * side) + slant;
+            const wet = hold(parkedKart({ ...spot, yaw }, TOWN_ROADS), ON, 5);
+            // Only those the water stopped.
+            if (TOWN_ROADS.ground(wet.x, wet.z) > -0.5) continue;
+            driven++;
+            const out = hold(wet, BACK, 4);
+            expect(apart(out, wet), `in at ${wet.x.toFixed(1)}, ${wet.z.toFixed(1)}, ${slant} off square`).toBeGreaterThan(3);
+          }
+        }
+      }
+    }
+    expect(driven).toBeGreaterThan(80);
+  });
+
+  it("stays on its wheels where the stream runs out to sea, and out of water too deep to drive in", () => {
+    // Along the shore towards the stream's mouth and out over it, from both sides.
+    for (const from of [
+      { x: 58, z: -46 },
+      { x: 64, z: -44 },
+      { x: 70, z: -46 },
+      { x: 58, z: -72 },
+      { x: 56, z: -66 },
+    ]) {
+      expect(free(from), `${from.x}, ${from.z}`).toBe(true);
+      for (let i = 0; i < 32; i++) {
+        const yaw = (i * Math.PI) / 16;
+        hold(parkedKart({ ...from, yaw }, TOWN_ROADS), ON, 7, (kart) => {
+          const where = `from ${from.x}, ${from.z} facing ${yaw.toFixed(2)}: at ${kart.x.toFixed(1)}, ${kart.z.toFixed(1)}`;
+          expect(kart.y - TOWN_ROADS.support(kart.x, kart.z), where).toBeLessThan(0.5);
+          expect(TOWN_ROADS.ground(kart.x, kart.z), where).toBeGreaterThanOrEqual(TOWN_ROADS.deepWater);
+        });
       }
     }
   });

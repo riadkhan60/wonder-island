@@ -1,0 +1,55 @@
+/**
+ * The boards of the action games that a child presses right in the scene: the
+ * tiles of the pipe yard, the boats that crates are shared out in, the wing to
+ * paint and the row on the leaf drum. A press is taken the moment a finger
+ * lands, as on the play mats and on the machines' levers, so a small finger
+ * that slides a little before it lifts is answered too. The camera stands
+ * still at these games, so there is no turning the view that a press could be
+ * taken for.
+ */
+import type { ActivityGame } from "@/game/logic/activities";
+import { useGameStore } from "@/game/state/gameStore";
+import type { Point3 } from "@/game/world/types";
+import { gameOn, type GameStates } from "./canyon/inPlay";
+import { placeAt, squareAt } from "./garden/play";
+import { boatTapped } from "./harbour/quayKit";
+import { tileAt } from "./town/playKit";
+
+/** What a board needs to know of a finger, a pen or the mouse landing on it. */
+interface Landing {
+  pointerType: string;
+  button: number;
+  /** Where in the world it landed. */
+  point: Point3;
+  stopPropagation(): void;
+}
+
+/** What makes a mesh the board of a game, spread on it: `placeAt` tells which of the board's places a spot is in, and gives -1 for a spot in none. */
+function boardPress<Id extends ActivityGame["id"]>(id: Id, placeAt: (state: GameStates[Id], at: Point3) => number) {
+  return {
+    onPointerDown(event: Landing) {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      const store = useGameStore.getState();
+      const state = store.phase === "playing" ? gameOn(id) : null;
+      const place = state ? placeAt(state, event.point) : -1;
+      if (place < 0) return;
+      event.stopPropagation();
+      store.tapActivity(place);
+    },
+  };
+}
+
+/** The pipe yard: a press turns the tile it lands on. */
+export const tilePress = boardPress("piping", (state, at) => tileAt(state.board, at.x, at.z));
+
+/** Whether there are crates to share out just now. */
+export const sharingOut = (state: GameStates["sharing"]): boolean => state.phase === "play" && state.step === "share";
+
+/** The water the boats lie on: a press puts a crate in the boat it lands on, while there are crates to share out. */
+export const boatPress = boardPress("sharing", (state, at) => (sharingOut(state) ? boatTapped(state.boats.length, at.x) : -1));
+
+/** Bert's board: a press paints the square of the child's wing it lands on. */
+export const wingPress = boardPress("mirroring", (state, at) => squareAt(state.rows, state.cols, at.x, at.y));
+
+/** Griff's row: a press turns the place it lands on from a rest to a beat, or back. */
+export const rowPress = boardPress("drumming", (state, at) => placeAt(state.row.length, at.x, at.y));

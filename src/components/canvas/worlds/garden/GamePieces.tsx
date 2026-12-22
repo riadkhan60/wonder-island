@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { expDamp } from "@/game/core/math";
@@ -10,13 +10,13 @@ import { wingGlow } from "@/game/logic/matchingWings";
 import { SLICING, type CakeShape } from "@/game/logic/petalCake";
 import { PLANTING } from "@/game/logic/seedRows";
 import { gameEvents } from "@/game/state/events";
-import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { CAKE_TABLE, DEW_LEAVES, DRUM, PAINTING } from "@/game/world/garden/sites";
 import { terrainHeight } from "@/game/world/garden/terrain";
 import type { Point3 } from "@/game/world/types";
 import { spawnBurst } from "../../effects/particleBus";
 import { propMaterial, sceneryMaterial } from "../../lib/materials";
+import { rowPress, wingPress } from "../boards";
 import { CONFETTI, frameStep, gameOn, GOLD } from "../canyon/inPlay";
 import { shapesOf } from "../town/playKit";
 import { PAINTS, PLAY } from "./palette";
@@ -55,20 +55,16 @@ import {
   halvesOf,
   MOST_SEEDS,
   MOST_SQUARES,
-  placeAt,
   placeShown,
   placeSpot,
   quartersOf,
   ROW,
   seedSpot,
   sightsOf,
-  squareAt,
   squareSpot,
   type StandingGame,
 } from "./play";
 
-/** How far a pointer may move and still be a tap, in pixels: further, and it is a drag of the view. */
-const TAP_SLOP = 8;
 /** How quickly pieces pop up and slide, as rates per second. */
 const POP = 9;
 
@@ -254,16 +250,6 @@ function Butterfly() {
     show(f, framed);
   });
 
-  const onTap = (event: ThreeEvent<MouseEvent>) => {
-    const store = useGameStore.getState();
-    const game = gameOn("mirroring");
-    if (!game || store.phase !== "playing" || event.delta > TAP_SLOP) return;
-    const cell = squareAt(game.rows, game.cols, event.point.x, event.point.y);
-    if (cell < 0) return;
-    event.stopPropagation();
-    store.tapActivity(cell);
-  };
-
   return (
     <>
       <mesh geometry={kit.board} material={sceneryMaterial} position={[BOARD.x, terrainHeight(PAINTING.x, PAINTING.z), BOARD.z]} castShadow receiveShadow />
@@ -282,7 +268,7 @@ function Butterfly() {
       ))}
       <instancedMesh name="the squares" ref={squares} args={[kit.square, propMaterial, MOST_SQUARES * 2]} frustumCulled={false} visible={false} />
       <instancedMesh name="the frames" ref={frames} args={[kit.frame, propMaterial, 2]} frustumCulled={false} visible={false} />
-      <mesh name="where the board is tapped" geometry={kit.tap} position={[BOARD.x, BOARD.y, BOARD.z + BOARD.face + 0.12]} visible={false} onClick={onTap} />
+      <mesh name="where the board is tapped" geometry={kit.tap} position={[BOARD.x, BOARD.y, BOARD.z + BOARD.face + 0.12]} visible={false} {...wingPress} />
     </>
   );
 }
@@ -455,16 +441,6 @@ function LeafDrum() {
     show(l, count[3]);
   });
 
-  const onTap = (event: ThreeEvent<MouseEvent>) => {
-    const store = useGameStore.getState();
-    const game = gameOn("drumming");
-    if (!game || store.phase !== "playing" || event.delta > TAP_SLOP) return;
-    const place = placeAt(game.row.length, event.point.x, event.point.y);
-    if (place < 0) return;
-    event.stopPropagation();
-    store.tapActivity(place);
-  };
-
   const ground = terrainHeight(DRUM.x, DRUM.z);
   return (
     <>
@@ -488,7 +464,7 @@ function LeafDrum() {
           castShadow
         />
       ))}
-      <mesh name="where the row is tapped" geometry={kit.tap} position={[DRUM.x, ROW.y, DRUM.z - ROW.back + 0.2]} visible={false} onClick={onTap} />
+      <mesh name="where the row is tapped" geometry={kit.tap} position={[DRUM.x, ROW.y, DRUM.z - ROW.back + 0.2]} visible={false} {...rowPress} />
     </>
   );
 }

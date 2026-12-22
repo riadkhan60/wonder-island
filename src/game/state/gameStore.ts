@@ -14,6 +14,7 @@ import {
   answerActivity,
   pickActivityHold,
   pressActivity,
+  roundWon,
   startActivity,
   stopActivity,
   tapActivity,
@@ -481,7 +482,18 @@ export const useGameStore = create<GameState>()((set, get) => {
     cheerCardUp();
   }
 
-  /** Once a mountain game's round is over: saved and cheered when it was done, or ready to play again. */
+  /**
+   * A round is kept the moment it is won, while the friend still cheers, so a
+   * child who leaves in the cheer, or closes the page, has it all the same.
+   * Any card it brings waits its turn until the round is over.
+   */
+  function keepWonRound(): void {
+    const session = get().activity;
+    if (!session || !roundWon(session.game)) return;
+    celebrate(applyProgress((p) => completePuzzleRound(p, session.id, session.round)));
+  }
+
+  /** Once a mountain game's round is over: cheered when it was done, or ready to play again. */
   function settleActivity(): void {
     const session = get().activity;
     if (!session || session.status !== "playing") return;
@@ -500,10 +512,8 @@ export const useGameStore = create<GameState>()((set, get) => {
     }
     const finished = session.round >= MINIGAMES[session.id].rounds;
     set({ activity: { ...session, status: finished ? "finished" : "round-complete" } });
-    const rewards = applyProgress((p) => completePuzzleRound(p, session.id, session.round));
     gameEvents.emit("minigame-round-complete", { id: session.id, round: session.round, finished });
-    celebrate(rewards);
-    // A card found during the round comes up now, after the round's own cheer.
+    // A card found during the round, or brought by it, comes up now, after the round's own cheer.
     cheerCardUp();
   }
 
@@ -805,6 +815,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const { game, events } = tickActivity(session.game, now, input);
       if (game !== session.game) set({ activity: { ...session, game } });
       announceActivity(events);
+      keepWonRound();
       settleActivity();
     },
 
@@ -1073,13 +1084,18 @@ function drivenOn(game: ActivityGame, kart: Kart): DriveState {
   return engine ? drivenEngine(engine, ENGINE_LINE, runtime.time) : drivenKart(kart, runtime.time);
 }
 
-/** The kart there is to see in the canyon: the one a driving game is being played in or, between the games, Milo's own. */
+/**
+ * What there is to drive in a world as it is to be seen: the kart, digger,
+ * engine or boat a game is being played in or, between the games, Milo's own.
+ * None while a game is played standing up, at the crane or on the quay: one
+ * left near there would hide what the game is played with, so it is out of
+ * sight until the game is over, and then just where it was left.
+ */
 export function kartNow(state: Pick<GameState, "activity" | "drive">): Kart | null {
-  const playing = state.activity ? activityKart(state.activity.game) : null;
-  return playing ?? state.drive?.kart ?? null;
+  return state.activity ? activityKart(state.activity.game) : (state.drive?.kart ?? null);
 }
 
-/** Milo is sitting in his kart: in one of the canyon's driving games, or driving about between them. */
+/** Milo is sitting in what he drives: in a game that is played in it, or driving about between the games. */
 export function atTheWheel(state: Pick<GameState, "activity" | "drive">): boolean {
   if (state.activity) return activityKart(state.activity.game) !== null;
   return state.drive !== null && state.drive.mode !== "parked";

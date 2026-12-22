@@ -104,7 +104,9 @@ function groundHeight(x: number, z: number): number {
   const distance = Math.hypot(x, z);
   const coastT = distance / coastRadius(Math.atan2(z, x));
   if (coastT >= 1) {
-    return Math.max(SEABED_MIN, SHELF_HEIGHT - (coastT - 1) * SEABED_FALLOFF);
+    // The sea's bed, with the stream's channel running out over it: were it to end at the coast,
+    // the bed would rise there like a wall, and throw a digger that comes down the stream into the air.
+    return channelled(Math.max(SEABED_MIN, SHELF_HEIGHT - (coastT - 1) * SEABED_FALLOFF), polylineDistance(STREAM.points, x, z));
   }
 
   let h = BASE_HEIGHT;
@@ -130,10 +132,13 @@ function groundHeight(x: number, z: number): number {
   const fromStream = polylineDistance(STREAM.points, x, z);
   const bank = smoothstep(STREAM.halfWidth + STREAM.bank, STREAM.halfWidth, fromStream);
   if (bank > 0) h = Math.min(h, lerp(h, WORLD.seaLevel, bank));
-  const channel = smoothstep(STREAM.halfWidth, STREAM.halfWidth - 1, fromStream);
-  if (channel > 0) h = Math.min(h, lerp(h, STREAM.bed, channel));
+  return channelled(h, fromStream);
+}
 
-  return h;
+/** Ground with the stream's channel cut into it, so far from the middle of the stream. Carving only ever lowers the ground. */
+function channelled(ground: number, fromStream: number): number {
+  const channel = smoothstep(STREAM.halfWidth, STREAM.halfWidth - 1, fromStream);
+  return channel > 0 ? Math.min(ground, lerp(ground, STREAM.bed, channel)) : ground;
 }
 
 /** Steepness of the ground in degrees (0 = flat). */

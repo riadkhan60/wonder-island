@@ -102,11 +102,11 @@ export function RailwayGames() {
     const { milo: green, marigold, bluebell } = railView.engines;
     const standing = session && isStandingGame(session.id) ? session.id : null;
 
-    // --- Milo's engine, wherever the rules have it. It is out of the way while a game is played standing by the line. ---
+    // --- Milo's engine, wherever the rules have it. It is out of sight while a game is played standing by the line. ---
     const kart = kartNow(game);
     const engine = played ? activityEngine(played) : (game.drive?.engine ?? null);
     green.shown = false;
-    if (kart && !standing) {
+    if (kart) {
       const burst = played?.id === "steaming" && played.state.burst > played.state.played;
       run(green, kart, kart.speed, dt, burst);
       // Too fast into a bend: it rocks from side to side until it has slowed down.

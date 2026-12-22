@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { dampAngle } from "@/game/core/math";
 import { activityWords, againWords, type WordsTone } from "@/game/logic/actionWords";
+import type { RoundCount } from "@/game/logic/activities";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
@@ -37,7 +38,6 @@ import {
   type RaceCard,
   type RoundAction,
   type StripLetter,
-  type Tally,
   type TaskCard,
 } from "./actionPad";
 import { GardenButtons } from "./GardenButtons";
@@ -211,7 +211,8 @@ function LambCount({ lambs }: { lambs: LambToken[] }) {
  * What to do in a driving game, while it is to be done: the friend's face,
  * what they asked in words, the sum to work out written big, and the arrow
  * that shows the way: on Humphrey's card, once a house has been hard to
- * find, and on Digby's while the way to the sand pile or the truck is lit.
+ * find, on Digby's while the way to the sand pile or the truck is lit, and
+ * on Hazel's while the way to a ditch is shown.
  */
 function TaskCardView({ task }: { task: TaskCard }) {
   return (
@@ -231,8 +232,8 @@ const WAY_SWING = 6;
 
 /**
  * The arrow on a card, pointing along the way to go as the camera sees it,
- * to the parcel's house or to the digger's sand pile or truck: up for
- * straight on, round to the side to turn to, down for behind. The way turns
+ * to the parcel's house, to the digger's sand pile or truck, or to the next
+ * ditch: up for straight on, round to the side to turn to, down for behind. The way turns
  * as the kart goes, so the arrow is turned every frame straight on the page,
  * from the game and the camera, rather than drawn again.
  */
@@ -308,7 +309,7 @@ function RaceStrip({ race }: { race: RaceCard }) {
 }
 
 /** How much of the round is done: a tick for each sum, pad, parcel, bay or question, out of the number that finishes it. */
-function TallyStrip({ tally }: { tally: Tally }) {
+function TallyStrip({ tally }: { tally: RoundCount }) {
   return (
     <div className="tally" role="img" aria-label={`${tally.done} of ${tally.need} done`}>
       {Array.from({ length: tally.need }, (_, i) => {

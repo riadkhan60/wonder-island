@@ -81,7 +81,7 @@ export const KART = {
   hop: 0.12,
   /** The share of its speed it keeps when it bumps into something head on. */
   bumpKeep: 0.3,
-  /** How quickly pushing against something takes its speed away, and the crawl it keeps so that it can steer round. */
+  /** How quickly pushing against something takes its speed away, and the crawl it keeps so that it can steer round, or get up a steep bank. */
   scrub: 30,
   crawl: 1.5,
   /** A touch gentler than this makes no bump worth telling of. */
@@ -339,14 +339,16 @@ function driven(kart: Kart, input: KartInput, dt: number, world: KartWorld, even
   const held = pedals.held;
   let speed = pedals.speed;
 
-  // A hill slows the way up it; nothing ever rolls a kart back down.
+  // A hill slows the way up it, but never below the crawl a pedal held down keeps: the
+  // steepest bank can be backed out of. Nothing ever rolls a kart back down.
   if (speed !== 0) {
     const way = Math.sign(speed);
     const hx = Math.sin(kart.yaw) * way;
     const hz = Math.cos(kart.yaw) * way;
     const probe = 0.6;
     const grade = clamp((world.support(kart.x + hx * probe, kart.z + hz * probe) - world.support(kart.x - hx * probe, kart.z - hz * probe)) / (2 * probe), 0, 1);
-    if (grade > 0) speed = way * Math.max(0, Math.abs(speed) - KART.slopePull * grade * dt);
+    const least = pressingOn(speed, input) ? Math.min(Math.abs(speed), KART.crawl) : 0;
+    if (grade > 0) speed = way * Math.max(least, Math.abs(speed) - KART.slopePull * grade * dt);
   }
 
   const way = Math.sign(speed);

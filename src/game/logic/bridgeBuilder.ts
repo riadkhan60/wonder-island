@@ -13,7 +13,9 @@
  *
  * There is no clock and nothing to lose. A plank too short or too long stays
  * off the ditch, which only says which it was; and after two of those, or a
- * long while without a plank laid, the plank that fits lights up.
+ * long while without a plank laid, the plank that fits lights up. The digger
+ * may be driven off the road and all over the town: after a long while on the
+ * way to a ditch, the way there is shown, round whatever stands in it.
  *
  * Until a ditch is bridged, a row of posts stands across the road at its near
  * edge, so the digger stops there and cannot drive in. The ground under a
@@ -22,19 +24,22 @@
  */
 import { createRng, pick, shuffle, type Rng } from "@/game/core/rng";
 import { KART, halting, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld, type Round } from "./kart";
+import { aimAlong, mapWays, wayTo, type Way, type WayArea, type WayMap } from "./kartWay";
 
 /**
  * Where the game is played: ground to drive on, where the digger starts, the
  * new road (its start, the way it runs, and how far its paving reaches either
  * side of its middle), and how far along it each ditch's near edge is. Pass
- * the same course every tick: the posts and the ground with them are made
- * once for it and kept.
+ * the same course every tick: the posts, the ground with them and the ways
+ * over it are made once for it and kept.
  */
 export interface BridgeCourse {
   world: KartWorld;
   start: { x: number; z: number; yaw: number };
   road: { x: number; z: number; yaw: number; halfWidth: number };
   ditches: readonly number[];
+  /** The ground the way to a ditch is found over: everywhere the digger may be driven to. */
+  area: WayArea;
 }
 
 /** How the game is played, in metres and seconds. */
@@ -67,6 +72,8 @@ export const BRIDGING = {
   /** Planks tried that do not fit, and seconds with the planks offered, that light the plank that fits. */
   glowAfter: 2,
   glowTime: 40,
+  /** How long on the way to a ditch, or to the far side of a bridged one, before the way is shown. */
+  wayTime: 25,
   /** How long the cheer lasts after the last ditch is crossed, before the game is done. */
   cheer: 2.4,
 } as const;
@@ -89,7 +96,7 @@ export interface BridgeState {
   time: number;
   /** Seconds played: the clock, less any long pause. */
   played: number;
-  /** When the digger stopped at the ditch, the planks were offered, a plank went down or the last ditch was crossed: measuring, choosing, laying and the cheer count from it. */
+  /** When the digger set off for the ditch or over it, stopped at it, the planks were offered, a plank went down or the last ditch was crossed: the drive, measuring, choosing, laying and the cheer count from it. */
   since: number;
   kart: Kart;
   ditches: readonly Ditch[];
@@ -107,7 +114,7 @@ export interface BridgeState {
   need: number;
   /** Whether the first ditch has been told of. */
   said: boolean;
-  /** Whether the plank that fits is lit. */
+  /** Whether help is on: the plank that fits lit, or, on the way to a ditch, the way shown. */
   lit: boolean;
 }
 
@@ -125,6 +132,8 @@ export type BridgeEvent =
   /** The digger is over a bridged ditch: `right` crossed of the `need`. */
   | { type: "across"; ditch: number; right: number; need: number }
   | { type: "glow" }
+  /** The way is shown: to this ditch, or, once it is bridged, over it. */
+  | { type: "way"; ditch: number; over: boolean }
   | { type: "kart"; event: KartEvent }
   | { type: "finish" }
   | { type: "done"; passed: true };
@@ -312,7 +321,8 @@ function step(state: BridgeState, dt: number, input: KartInput, course: BridgeCo
     case "finish":
       return cheered(on, events);
     default:
-      return crossed(stopped(on, course, events), course, events);
+      readied(course);
+      return led(crossed(stopped(on, course, events), course, events), events);
   }
 }
 
@@ -324,7 +334,14 @@ function stopped(state: BridgeState, course: BridgeCourse, events: BridgeEvent[]
   if (ahead < ditch.along - BRIDGING.edge || ahead > ditch.along) return state;
   if (Math.abs(aside(course, state.kart.x, state.kart.z)) > course.road.halfWidth + BEYOND) return state;
   events.push({ type: "measure", ditch: state.at, width: ditch.width, gap: gapOf(ditch) });
-  return { ...state, phase: "measure", since: state.played };
+  return { ...state, phase: "measure", since: state.played, lit: false };
+}
+
+/** The way shown, after a long while on the way to a ditch or over it. */
+function led(state: BridgeState, events: BridgeEvent[]): BridgeState {
+  if (state.phase !== "drive" || state.lit || state.played - state.since < BRIDGING.wayTime) return state;
+  events.push({ type: "way", ditch: state.at, over: gapOf(state.ditches[state.at]) <= 0 });
+  return { ...state, lit: true };
 }
 
 /** The ditch measured: the planks are offered, and the glow counts from now. */
@@ -346,7 +363,7 @@ function helped(state: BridgeState, events: BridgeEvent[]): BridgeState {
 function bridged(state: BridgeState, events: BridgeEvent[]): BridgeState {
   if (state.played - state.since < BRIDGING.lay) return state;
   const ditch = state.ditches[state.at];
-  if (gapOf(ditch) <= 0) return { ...state, phase: "drive" };
+  if (gapOf(ditch) <= 0) return { ...state, phase: "drive", since: state.played };
   events.push({ type: "measure", ditch: state.at, width: ditch.width, gap: gapOf(ditch) });
   return { ...state, phase: "measure", since: state.played };
 }
@@ -360,10 +377,10 @@ function crossed(state: BridgeState, course: BridgeCourse, events: BridgeEvent[]
   events.push({ type: "across", ditch: state.at, right, need: state.need });
   if (right < state.need) {
     events.push({ type: "ask", ditch: state.at + 1, first: false });
-    return { ...state, right, at: state.at + 1 };
+    return { ...state, right, at: state.at + 1, since: state.played, lit: false };
   }
   events.push({ type: "finish" });
-  return { ...state, right, phase: "finish", since: state.played };
+  return { ...state, right, phase: "finish", since: state.played, lit: false };
 }
 
 function cheered(state: BridgeState, events: BridgeEvent[]): BridgeState {
@@ -400,6 +417,60 @@ export function chooseBridge(state: BridgeState, length: number): Played {
 /** How the round went: ditches crossed, ditches needed, and whether that was all of them. */
 export function bridgeResult(state: BridgeState): { right: number; need: number; passed: boolean } {
   return { right: state.right, need: state.need, passed: state.right >= state.need };
+}
+
+/** How near its end a way leads: near enough for the digger to be on the road there, short of the ditch. */
+const WAY_WITHIN = 1.5;
+
+/** What the digger can drive over on a course, once it is worked out, or the work on it still to do; and the ways up the road found so far, to the edge of each ditch in turn and past the last. */
+interface Ways {
+  map: WayMap | null;
+  work: Generator<void, WayMap>;
+  to: Map<number, Way>;
+}
+
+const WAYS_OVER = new WeakMap<BridgeCourse, Ways>();
+
+/** A little more of the work on a course's ways done, if there is any left: a whole town is a lot to work out at once, so it is spread over the drive to the first ditch. */
+function readied(course: BridgeCourse): Ways {
+  let ways = WAYS_OVER.get(course);
+  if (!ways) {
+    ways = { map: null, work: mapWays(course.world, course.area), to: new Map() };
+    WAYS_OVER.set(course, ways);
+  }
+  if (!ways.map) {
+    const go = ways.work.next();
+    if (go.done) ways.map = go.value;
+  }
+  return ways;
+}
+
+/** The way up the road to the edge of a ditch, or, for the one after the last, to where the digger is clear of the last however wide it was dug. */
+function wayUp(course: BridgeCourse, ditch: number): Way {
+  let ways = readied(course);
+  while (!ways.map) ways = readied(course);
+  let way = ways.to.get(ditch);
+  if (!way) {
+    const widest = Math.max(...BRIDGING.rounds.map((round) => round.widths[1]));
+    const end = ditch < course.ditches.length ? course.ditches[ditch] - BRIDGING.edge / 2 : course.ditches[ditch - 1] + widest + KART.radius + WAY_WITHIN;
+    way = wayTo(ways.map, spot(course, end, 0), WAY_WITHIN);
+    ways.to.set(ditch, way);
+  }
+  return way;
+}
+
+/**
+ * The way on, once it is shown: which way to head to follow a way the digger
+ * can drive (straight there when nothing stands in between), and how far off
+ * its end is. It ends in the middle of the road: just short of the ditch while
+ * that is open, and once it is bridged, on its far side, short of the next.
+ */
+export function bridgeGuide(state: BridgeState, course: BridgeCourse): { yaw: number; distance: number } | null {
+  if (!state.lit || state.phase !== "drive") return null;
+  const way = wayUp(course, gapOf(state.ditches[state.at]) > 0 ? state.at : state.at + 1);
+  const { kart } = state;
+  const aim = aimAlong(way, kart.x, kart.z);
+  return { yaw: Math.atan2(aim.x - kart.x, aim.z - kart.z), distance: Math.hypot(way.spot.x - kart.x, way.spot.z - kart.z) };
 }
 
 /** How a plank on offer looks: marked once tried and found not to fit, lit while the plank that fits is lit, and plain otherwise. */

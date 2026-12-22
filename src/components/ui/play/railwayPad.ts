@@ -169,20 +169,6 @@ export function engineRace(game: ActivityGame): RaceCard | null {
   return { lap: Math.min(laps, right + 1), laps, place, karts: rivals.length + 1, home: right >= need || phase === "finish" || phase === "done" };
 }
 
-/** How many of a railway game's questions are done, of those that finish the round. The race shows its laps instead. */
-export function railwayTally(game: ActivityGame): { right: number; need: number } | null {
-  switch (game.id) {
-    case "coupling":
-    case "stopping":
-    case "shunting":
-    case "chiming":
-    case "routing":
-      return { right: game.state.right, need: game.state.need };
-    default:
-      return null;
-  }
-}
-
 /** The cab's keys. Between the games the lever for the points is worked too. */
 const CAB_KEYS: readonly KeyHint[] = [
   { keys: ["↑"], what: "Go" },

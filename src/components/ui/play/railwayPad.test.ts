@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { pressActivity, startActivity, type ActivityGame } from "@/game/logic/activities";
+import { pressActivity, roundCount, startActivity, type ActivityGame } from "@/game/logic/activities";
 import { RAILWAY_GAMES, type RailwayGameId } from "@/game/world/types";
 import { activityView, keyHints, padKind } from "./actionPad";
 import { playButton } from "./playButton";
-import { engineKeys, engineRace, leverGlow, pressPad, railwayTally, railwayTask } from "./railwayPad";
+import { engineKeys, engineRace, leverGlow, pressPad, railwayTask } from "./railwayPad";
 
 /** One of the railway's games at a round, with some of what its rules hold changed. */
 function game(id: RailwayGameId, round = 1, change: Record<string, unknown> = {}): ActivityGame {
@@ -74,8 +74,8 @@ describe("what was asked, kept up on a card", () => {
   });
 
   it("counts what is done, and the race by its laps", () => {
-    expect(railwayTally(game("shunting", 1, { right: 2 }))).toEqual({ right: 2, need: 4 });
-    expect(railwayTally(game("steaming"))).toBeNull();
+    expect(roundCount(game("shunting", 1, { right: 2 }))).toEqual({ done: 2, need: 4 });
+    expect(roundCount(game("steaming"))).toBeNull();
     expect(engineRace(game("steaming", 1, { place: 2 }))).toEqual({ lap: 1, laps: 2, place: 2, karts: 3, home: false });
     expect(engineRace(game("steaming", 1, { right: 2 }))).toMatchObject({ lap: 2, home: true });
     expect(engineRace(game("shunting"))).toBeNull();

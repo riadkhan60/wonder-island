@@ -10,31 +10,29 @@
 import { angleDelta } from "@/game/core/math";
 import { climbAskLine, flightCallLine, jumpAskLine, parcelAskLine, raceCallLine, skittleAskLine, wantGoesUp } from "@/game/logic/actionWords";
 import { climbHint, type ClimbState } from "@/game/logic/abcClimb";
-import { ACTIVITY_HOSTS, FLIGHT_COURSE, HERD_FIELD, type ActivityGame, type ActivityPress } from "@/game/logic/activities";
-import { BRIDGING, bridgeResult, plankLook, type BridgeState } from "@/game/logic/bridgeBuilder";
+import { ACTIVITY_HOSTS, FLIGHT_COURSE, HERD_FIELD, roundCount, type ActivityGame, type ActivityPress, type RoundCount } from "@/game/logic/activities";
+import { BRIDGING, bridgeGuide, plankLook, type BridgeState } from "@/game/logic/bridgeBuilder";
 import { CANYON_POST } from "@/game/logic/canyonDriving";
-import { stackGlow, stackResult, stopCount, type StackState } from "@/game/logic/craneStack";
-import { digGlow, digGuide, digResult, scoopWould, type DigState } from "@/game/logic/diggerDig";
+import { stackGlow, stopCount, type StackState } from "@/game/logic/craneStack";
+import { digGlow, digGuide, scoopWould, type DigState } from "@/game/logic/diggerDig";
 import { flightCue, upcomingSite } from "@/game/logic/eagleFlight";
-import { choiceLook, SKITTLES, skittlesResult, type SkittlesState } from "@/game/logic/kartSkittles";
+import { choiceLook, SKITTLES, type SkittlesState } from "@/game/logic/kartSkittles";
 import type { Bell, HerdState } from "@/game/logic/lambRoundUp";
 import type { CupState } from "@/game/logic/lapRace";
-import { JUMP, jumpResult, padLabel } from "@/game/logic/longJump";
+import { JUMP, padLabel } from "@/game/logic/longJump";
 import { MINIGAMES } from "@/game/logic/minigames";
-import { postGuide, postResult } from "@/game/logic/parcelPost";
-import { parkResult } from "@/game/logic/parkIt";
-import { pipeLever, pipesResult, type PipeState } from "@/game/logic/pipeTunnels";
-import { rollGlow, rollResult, type RollState } from "@/game/logic/rampRoll";
-import { gatesResult } from "@/game/logic/sumGates";
-import { TOWN_DIG } from "@/game/logic/townSite";
-import { weighGlow, weighResult, type WeighState } from "@/game/logic/weighbridge";
+import { postGuide } from "@/game/logic/parcelPost";
+import { pipeLever, type PipeState } from "@/game/logic/pipeTunnels";
+import { rollGlow, type RollState } from "@/game/logic/rampRoll";
+import { TOWN_BRIDGE, TOWN_DIG } from "@/game/logic/townSite";
+import { weighGlow, type WeighState } from "@/game/logic/weighbridge";
 import type { ActivitySession, PlayAction } from "@/game/state/gameStore";
 import type { ShotRuntime } from "@/game/state/runtime";
 import type { ActionGameId, NpcId } from "@/game/world/types";
 import { worldOfNpc } from "@/game/world/worlds";
-import { engineRace, leverGlow, pressPad, railwayKeys, railwayTally, railwayTask, type LeverKind, type PressPad } from "./railwayPad";
-import { chartView, harbourTally, harbourTask, harbourWay, quayKeys, quayPad, regattaCard, type ChartView, type QuayPad } from "./harbourPad";
-import { gardenAnswers, gardenPad, gardenTally, gardenTask, type GardenPad } from "./gardenPad";
+import { engineRace, leverGlow, pressPad, railwayKeys, railwayTask, type LeverKind, type PressPad } from "./railwayPad";
+import { chartView, harbourTask, harbourWay, quayKeys, quayPad, regattaCard, type ChartView, type QuayPad } from "./harbourPad";
+import { gardenAnswers, gardenPad, gardenTask, type GardenPad } from "./gardenPad";
 
 /**
  * Two big arrows across the bottom, two stacked on one side, three letter
@@ -304,8 +302,9 @@ export interface TaskCard {
   sum: string | null;
   /**
    * Whether an arrow on the card points the way to go: on Humphrey's, once a
-   * parcel's house has been hard to find, and on Digby's while the way to the
-   * sand pile or the truck is lit.
+   * parcel's house has been hard to find, on Digby's while the way to the
+   * sand pile or the truck is lit, and on Hazel's once the digger has been a
+   * long while on its way to a ditch.
    */
   way: boolean;
 }
@@ -313,14 +312,16 @@ export interface TaskCard {
 /**
  * The way the arrow on a game's card points, as a heading over the ground,
  * or nothing while the card has no arrow. Humphrey's leads round the walls
- * to the parcel's house; Digby's points straight at the sand pile or the
- * truck that is lit, which the digger may well have its back to; and in
- * Puffin Harbour it points to the next buoy, or to a square on the chart
- * that has been hard to find.
+ * to the parcel's house, and Hazel's round the fences of the new road to the
+ * ditch, or over it; Digby's points straight at the sand pile or the truck
+ * that is lit, which the digger may well have its back to; and in Puffin
+ * Harbour it points to the next buoy, or to a square on the chart that has
+ * been hard to find.
  */
 export function wayGuide(game: ActivityGame): { yaw: number } | null {
   if (game.id === "parcels") return postGuide(game.state, CANYON_POST);
   if (game.id === "digging") return digGuide(game.state, TOWN_DIG);
+  if (game.id === "bridging") return bridgeGuide(game.state, TOWN_BRIDGE);
   const sea = harbourWay(game);
   return sea === null ? null : { yaw: sea };
 }
@@ -362,11 +363,12 @@ export function taskCard(game: ActivityGame): TaskCard | null {
       return state.said && state.phase === "build" ? { who: ACTIVITY_HOSTS.stacking, words: "Build what is in the picture!", sum: null, way: false } : null;
     }
     case "bridging": {
-      // Only what Hazel has measured: the whole ditch, or what is left of it after a first plank. There is no card on the way to a ditch.
+      // What Hazel has measured: the whole ditch, or what is left of it after a first plank. On the way to a ditch there is a card only once the way is shown.
       const { state } = game;
-      if (state.phase !== "measure" && state.phase !== "choose") return null;
       const ditch = state.ditches[state.at];
       const gap = ditch.laid.reduce((left, length) => left - length, ditch.width);
+      if (wayGuide(game)) return { who: ACTIVITY_HOSTS.bridging, words: gap > 0 ? "Drive to the ditch!" : "Drive across the bridge!", sum: null, way: true };
+      if (state.phase !== "measure" && state.phase !== "choose") return null;
       const steps = `${gap} step${gap === 1 ? "" : "s"}`;
       return { who: ACTIVITY_HOSTS.bridging, words: null, sum: ditch.laid.length === 0 ? `${steps} wide` : `${gap} more step${gap === 1 ? "" : "s"}`, way: false };
     }
@@ -475,49 +477,6 @@ export function placeWord(place: number): string {
 /** The lap Milo is on, of the round's laps; once he is over the line, that he has finished, whatever his place. */
 export function lapLine(race: RaceCard): string {
   return race.home ? "Finished!" : `Lap ${race.lap} of ${race.laps}`;
-}
-
-/**
- * How much of a game is done, out of the number that finishes the round: the
- * sums, pads, parcels, bays or questions of a driving game; in the town, the
- * trucks filled, blocks placed, ditches crossed, loads balanced, barrels in
- * the cart and yards joined.
- */
-export interface Tally {
-  done: number;
-  need: number;
-}
-
-export function tally(game: ActivityGame): Tally | null {
-  const result = (() => {
-    switch (game.id) {
-      case "gates":
-        return gatesResult(game.state);
-      case "jumps":
-        return jumpResult(game.state);
-      case "parcels":
-        return postResult(game.state);
-      case "parking":
-        return parkResult(game.state);
-      case "skittles":
-        return skittlesResult(game.state);
-      case "digging":
-        return digResult(game.state);
-      case "stacking":
-        return stackResult(game.state);
-      case "bridging":
-        return bridgeResult(game.state);
-      case "weighing":
-        return weighResult(game.state);
-      case "rolling":
-        return rollResult(game.state);
-      case "piping":
-        return pipesResult(game.state);
-      default:
-        return railwayTally(game);
-    }
-  })();
-  return result ? { done: result.right, need: result.need } : (harbourTally(game) ?? gardenTally(game));
 }
 
 /**
@@ -770,7 +729,7 @@ export interface ActivityView {
   /** The buttons of the garden's standing games; nothing for the others. */
   pad?: GardenPad;
   race: RaceCard | null;
-  tally: Tally | null;
+  tally: RoundCount | null;
   /** The buttons that work a town machine, and Scoop in the digger. */
   levers: LeverButton[] | null;
   /** Hazel's planks, while she offers them. */
@@ -801,7 +760,7 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     answers: game.id === "skittles" ? answerButtons(game.state) : gardenAnswers(game),
     pad: gardenPad(game) ?? undefined,
     race: game.id === "laps" ? raceCard(game.state) : game.id === "sailing" ? regattaCard(game.state) : engineRace(game),
-    tally: tally(game),
+    tally: roundCount(game),
     levers: leverButtons(game),
     planks: game.id === "bridging" ? plankButtons(game.state) : null,
     presses: pressPad(game) ?? undefined,

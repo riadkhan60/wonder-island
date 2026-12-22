@@ -56,6 +56,7 @@ import {
   SCALE_YARD,
   SPAWN,
   STREAM,
+  SQUARE,
   STREET,
   STREETS,
   type LevelRect,
@@ -197,18 +198,25 @@ describe("the buildings, machines and things to climb in Builder's Town", () => 
     expect(FOUNTAIN.z).toBeLessThan(PIPE_YARD.ground.north);
   });
 
-  it("parks the digger in its bay beside the shed, opening onto a street", () => {
+  it("parks the digger in its bay beside the shed, in the corner of two streets and open to both, pointing out over the ramp lane and up through the town", () => {
     expect(rectDistance(DIGGER_BAY_GROUND, DIGGER_BAY)).toBe(0);
     expect(apart(DIGGER_BAY, DIGGER_SHED) - DIGGER_SHED.radius).toBeGreaterThan(1.5);
-    // The shed's door opens onto the bay, and the digger points out of it, east, at the main street.
-    expect(Math.cos(DIGGER_SHED.yaw - facing(DIGGER_SHED, DIGGER_BAY))).toBeCloseTo(1, 6);
-    expect(Math.sin(DIGGER_BAY.yaw)).toBeCloseTo(1, 6);
-    // The bay runs right up to the main street's tarmac, with nothing in the way.
+    // The shed's door opens square onto the bay.
+    expect(DIGGER_SHED.yaw).toBeCloseTo(Math.PI / 2, 6);
+    expect(DIGGER_SHED.z).toBeGreaterThan(DIGGER_BAY_GROUND.north);
+    expect(DIGGER_SHED.z).toBeLessThan(DIGGER_BAY_GROUND.south);
+    // The digger points north, away from the hut and the balloon.
+    expect(Math.cos(DIGGER_BAY.yaw)).toBeCloseTo(-1, 6);
+    // The bay runs right up to the tarmac of the main street and of the lane to the ramp.
+    const lane = STREETS[3][0].z;
     expect(DIGGER_BAY_GROUND.east).toBeGreaterThan(-STREET.halfWidth);
     expect(streetDistance({ x: 0, z: DIGGER_BAY.z })).toBeLessThan(0.01);
+    expect(DIGGER_BAY_GROUND.north).toBeLessThan(lane + STREET.halfWidth);
+    expect(streetDistance({ x: DIGGER_BAY.x, z: lane })).toBeLessThan(0.01);
+    // Nothing is in the way: not over the lane, nor over the grass to the cross street, nor between the houses beyond it.
     const inTheWay = [...STANDING, ...NPCS.map((n) => ({ x: n.x, z: n.z, radius: 0.8 })), { x: SIGNPOST.x, z: SIGNPOST.z, radius: 0.3 }, BALLOON];
-    for (let x = DIGGER_BAY.x; x <= 0; x += 0.5) {
-      for (const thing of inTheWay) expect(apart({ x, z: DIGGER_BAY.z }, thing) - thing.radius, `at ${x}`).toBeGreaterThan(1.5);
+    for (let z = DIGGER_BAY.z; z >= SQUARE.south; z -= 0.5) {
+      for (const thing of inTheWay) expect(apart({ x: DIGGER_BAY.x, z }, thing) - thing.radius, `at ${z}`).toBeGreaterThan(1.5);
     }
   });
 
