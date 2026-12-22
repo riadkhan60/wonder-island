@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { NpcId } from "@/game/world/types";
 import { cx } from "../kit/cx";
 import { spikePoints } from "./points";
+import { ANGUS, CLYDE, DAPHNE, FREDDIE, GILBERT, MAGGIE, PIPPA } from "./railwayArt";
 
 /** Portraits of Milo and his friends, in the same colours as their 3D models. */
 export type FaceId = NpcId | "milo";
@@ -1396,6 +1397,13 @@ const FACES: Record<FaceId, { backdrop: string; art: ReactNode }> = {
       </>
     ),
   },
+  daphne: { backdrop: "#dff2d0", art: DAPHNE },
+  freddie: { backdrop: "#ffe3d6", art: FREDDIE },
+  maggie: { backdrop: "#d6ebff", art: MAGGIE },
+  clyde: { backdrop: "#ddefc4", art: CLYDE },
+  pippa: { backdrop: "#e4d6ff", art: PIPPA },
+  gilbert: { backdrop: "#d3f0ee", art: GILBERT },
+  angus: { backdrop: "#fff0c2", art: ANGUS },
   milo: {
     backdrop: "#c8f0d0",
     art: (

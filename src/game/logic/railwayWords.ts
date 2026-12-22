@@ -96,7 +96,7 @@ function stopWords(event: NumberStopEvent): ActionWords | null {
       if (event.side === "before") return { line: `This is ${event.at}. Go on to ${event.target}!`, tone: "oops" };
       return { line: `This is ${event.at}. Hold BRAKE to back up to ${event.target}!`, tone: "oops" };
     case "glow":
-      return { line: `Look for the lamp at ${event.number}!`, tone: "help" };
+      return { line: `Look for the glow at ${event.number}!`, tone: "help" };
     case "finish":
       return { line: "Every stop just right! Hooray!", tone: "cheer" };
     case "whistle":

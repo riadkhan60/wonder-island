@@ -4,6 +4,7 @@ import type { JobKind, LittleKind, PuzzleId, TreasureKind, WorldId } from "@/gam
 import { MUSIC_BOX_COLOURS, MUSIC_GOLD } from "../../canvas/lib/palette";
 import { cx } from "../kit/cx";
 import { spikePoints } from "./points";
+import { Fawn, Junction, LittleSleeper, RAILWAY_GAME_ART, ShinyBell } from "./railwayArt";
 
 /**
  * Little colour pictures drawn for this game: the things Milo collects and
@@ -2372,6 +2373,7 @@ const LITTLE_ART: Record<LittleKind, ReactNode> = {
   seafoal: <Seafoal />,
   cub: <Cub />,
   kit: <Kit />,
+  fawn: <Fawn />,
 };
 
 /** One of the little ones Milo helps to find: a duckling in the forest, a chick in the snow, a baby turtle on the beach, a hoglet in the meadow, a baby triceratops in the valley, an elephant calf on the savanna, a capybara pup in the jungle, a baby mouse on the moon, a baby seahorse on the reef, a red panda cub on the peaks, a fennec kit in the canyon. */
@@ -2418,6 +2420,7 @@ const PUZZLE_ART: Record<PuzzleId, ReactNode> = {
   parcels: <ParcelPost />,
   parking: <ParkIt />,
   skittles: <KartSkittles />,
+  ...RAILWAY_GAME_ART,
 };
 
 /** The picture of a mini-game: what it is played with. */
@@ -2441,6 +2444,8 @@ const WORLD_ART: Record<WorldId, { tone: string; art: ReactNode }> = {
   peaks: { tone: "#ffd3df", art: <Peaks /> },
   // The canyon's own colour is the lilac of a desert sky at dusk, so its red rock stands out and it is not taken for the savanna's orange.
   canyon: { tone: "#e4d6ff", art: <Canyon /> },
+  // The railway's own colour is the pale gold of its brass and lamplight, so the green engine and hill stand out against it.
+  railway: { tone: "#fff0b8", art: <Junction /> },
 };
 
 /** The colour that goes behind a world's picture. */
@@ -2474,6 +2479,7 @@ const JOB_ART: Record<JobKind, ReactNode> = {
   wake: <WokenClam />,
   fly: <Kite />,
   raise: <RaceFlag />,
+  polish: <ShinyBell />,
 };
 
 /** What a helping job makes: flowers in bloom, a glowing lantern, a sandcastle, a pumpkin, a fossil, a pool of water, a birdhouse hung up, a toy rocket lifting off, a clam awake with its pearl, a kite up in the breeze, a race flag raised by the track. */
@@ -3017,6 +3023,45 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "canyon-champion": { tone: "#e4d6ff", art: <Canyon /> },
   "canyon-flags": { tone: "#d6f0ff", art: <RaceFlag /> },
   "canyon-tunes": { tone: "#ffe9b8", art: <Tunes world="canyon" motif={<LittleBarrel x={8} y={14} />} /> },
+  "railway-star": {
+    tone: "#d4f4e2",
+    art: (
+      <>
+        <Star y={22} size={15.5} />
+        <path d="M8 40.5v3.4M16 40.5v3.4M24 40.5v3.4M32 40.5v3.4M40 40.5v3.4" stroke="#6e4e38" strokeWidth="3.6" strokeLinecap="round" />
+        <path d="M4 41.2H44" stroke="#8d95a3" strokeWidth="2" strokeLinecap="round" />
+      </>
+    ),
+  },
+  "fern-helper": {
+    tone: "#dff2d0",
+    art: (
+      <>
+        <Fawn />
+        <Heart x={24} y={4.6} size={0.22} />
+      </>
+    ),
+  },
+  "engine-driver": { tone: "#d6f0ff", art: RAILWAY_GAME_ART.steaming },
+  "train-builder": { tone: "#ffe9b8", art: RAILWAY_GAME_ART.coupling },
+  "super-stopper": { tone: "#e6dcff", art: RAILWAY_GAME_ART.stopping },
+  "truck-matcher": { tone: "#d4f4e2", art: RAILWAY_GAME_ART.shunting },
+  "clock-setter": { tone: "#d9ecff", art: RAILWAY_GAME_ART.chiming },
+  "route-planner": { tone: "#dff2d0", art: RAILWAY_GAME_ART.routing },
+  "railway-gems": {
+    tone: "#d9ccff",
+    art: (
+      <>
+        <path d="M6 44.5Q12 36.5 24 37Q36 36.5 42 44.5Z" fill="#8fc95c" />
+        <SmallGem />
+        <Sparkle x={8.5} y={12} size={4.2} />
+        <Sparkle x={40.5} y={12.5} size={3.8} />
+      </>
+    ),
+  },
+  "railway-champion": { tone: "#fff0b8", art: <Junction /> },
+  "railway-bells": { tone: "#ffe0ea", art: <ShinyBell /> },
+  "railway-tunes": { tone: "#d6f0ff", art: <Tunes world="railway" motif={<LittleSleeper x={8} y={14} />} /> },
 };
 
 interface BadgeStickerProps {

@@ -1,0 +1,174 @@
+/* Whistle Junction's own controls: the cab's levers, and the buttons pressed beside the line. */
+
+@layer components {
+  /* The whistle under the left thumb, and between the games the points' two buttons under it. */
+  .drives--train .drives__wheel {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+
+  .drives__points {
+    display: flex;
+    gap: 0.6rem;
+  }
+
+  .drives--train[data-points] {
+    --steer-size: clamp(4.5rem, 21vmin, 5.75rem);
+  }
+
+  .btn.steer--whistle {
+    --face: var(--color-sun);
+    --lip: var(--color-sun-deep);
+
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    font-size: clamp(0.95rem, 3.4vmin, 1.2rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .btn.steer--whistle .icon {
+    inline-size: 46%;
+    block-size: 46%;
+  }
+
+  .pedal[data-glow],
+  .presses__one[data-hint] {
+    outline: 0.4rem solid var(--color-sun-deep);
+    outline-offset: 0.2rem;
+  }
+
+  /* One side, the ready button, the other side. */
+  .presses {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    grid-template-areas: "one go two";
+    align-items: end;
+    justify-content: center;
+    gap: 0.6rem clamp(0.6rem, 3vw, 2rem);
+  }
+
+  .presses[data-groups="1"] {
+    grid-template-columns: auto auto;
+    grid-template-areas: "one go";
+  }
+
+  .presses__group:first-child {
+    grid-area: one;
+  }
+
+  .presses__group:nth-child(2) {
+    grid-area: two;
+  }
+
+  .presses__group {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+  }
+
+  .presses__row {
+    display: flex;
+    gap: 0.6rem;
+  }
+
+  .presses__caption {
+    padding: 0.05rem 0.7rem 0.1rem;
+    border-radius: 999px;
+    background: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .btn.presses__one {
+    --drop: 7px;
+
+    inline-size: clamp(4rem, min(19vw, 20vh), 5.75rem);
+    block-size: clamp(4rem, min(19vw, 20vh), 5.75rem);
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: 0;
+    border-width: 5px;
+    border-radius: 1.4rem;
+    color: var(--color-ink);
+    font-size: clamp(1.6rem, min(7vw, 7.5vh), 2.2rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    touch-action: manipulation;
+  }
+
+  .btn.presses__go {
+    grid-area: go;
+    inline-size: auto;
+    min-inline-size: 7.5rem;
+    padding-inline: 1rem;
+    font-size: clamp(1.4rem, min(6vw, 6.5vh), 1.9rem);
+  }
+
+  .presses__way {
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .presses__way .icon {
+    inline-size: 55%;
+    block-size: 55%;
+  }
+
+  /* While everybody watches the train the buttons wait, a little paler. */
+  .presses[data-waiting] .btn {
+    opacity: 0.6;
+  }
+
+  /* A phone held upright: the ready button goes over the others. */
+  @media (max-width: 40rem) {
+    .presses {
+      grid-template-columns: auto auto;
+      grid-template-areas: "go go" "one two";
+      justify-content: space-evenly;
+      justify-items: center;
+      inline-size: 100%;
+    }
+
+    .presses[data-groups="1"] {
+      grid-template-areas: "go go" "one one";
+    }
+
+    .presses__row {
+      gap: 0.4rem;
+    }
+  }
+
+  /* The cab's pad is as wide as its whistle on the left, and its two pedals on the right. */
+  .activity[data-steering="train"] .activity__foot {
+    padding-inline: calc(2 * var(--steer-size) + var(--steer-edge) + 0.5rem);
+  }
+
+  @media (max-width: 40rem) {
+    .activity[data-steering="train"] .activity__foot {
+      padding-inline: 0;
+      padding-block-end: calc(2.05 * var(--steer-size) + var(--steer-edge) + 2rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .presses__one,
+    .pedal[data-glow] {
+      animation:
+        fade-in 120ms ease-out backwards,
+        pop-in 340ms var(--ease-pop) backwards;
+    }
+
+    .presses__one[data-hint],
+    .pedal[data-glow] {
+      animation: help-glow 0.9s ease-in-out infinite alternate;
+    }
+  }
+}

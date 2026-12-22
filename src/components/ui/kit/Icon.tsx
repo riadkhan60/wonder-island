@@ -40,6 +40,9 @@ export type IconName =
   | "flag"
   | "kartIn"
   | "kartOut"
+  | "engineIn"
+  | "engineOut"
+  | "bell"
   | "swimUp";
 
 const stroke = {
@@ -62,6 +65,18 @@ const kart = (
     <circle cx="7.6" cy="25.4" r="1.9" fill="var(--icon-cut, #fff)" />
     <circle cx="25.2" cy="25.8" r="4.4" fill="currentColor" />
     <circle cx="25.2" cy="25.8" r="1.7" fill="var(--icon-cut, #fff)" />
+  </>
+);
+
+/** Milo's steam engine from the side: a boiler with its funnel, an open cab and two big wheels. */
+const engine = (
+  <>
+    <path d="M10.5 15.4h15.8c1.3 0 2.3 1 2.3 2.3v4.4H3.4v-7.8h7.1Z" {...soft} strokeWidth={2} />
+    <path d="M23.4 15v-4.6M21.2 10h4.4" {...stroke} strokeWidth={3} />
+    <circle cx="9.4" cy="25" r="4.4" fill="currentColor" />
+    <circle cx="9.4" cy="25" r="1.6" fill="var(--icon-cut, #fff)" />
+    <circle cx="22.4" cy="25" r="4.4" fill="currentColor" />
+    <circle cx="22.4" cy="25" r="1.6" fill="var(--icon-cut, #fff)" />
   </>
 );
 
@@ -326,6 +341,27 @@ const ICONS: Record<IconName, ReactNode> = {
     <>
       {kart}
       <path d="M14.6 13V2.8M10.2 7.2l4.4-4.4 4.4 4.4" {...stroke} strokeWidth={3.4} />
+    </>
+  ),
+  // Milo's steam engine, with the same two arrows over its cab.
+  engineIn: (
+    <>
+      {engine}
+      <path d="M10.4 2.2v9M6.4 7.4l4 4 4-4" {...stroke} strokeWidth={3.2} />
+    </>
+  ),
+  engineOut: (
+    <>
+      {engine}
+      <path d="M10.4 11.4v-9M6.4 6.2l4-4 4 4" {...stroke} strokeWidth={3.2} />
+    </>
+  ),
+  // A brass bell, shining.
+  bell: (
+    <>
+      <path d="M16 5.5c5 0 7.4 3.7 7.4 8.2 0 5 2 6.6 2.8 8H5.8c.8-1.4 2.8-3 2.8-8 0-4.5 2.4-8.2 7.4-8.2Z" {...soft} strokeWidth={2.4} />
+      <path d="M13 25.4a3.2 3.2 0 0 0 6 0" {...stroke} strokeWidth={2.8} />
+      <path d="M26.6 4.4v4.8M24.2 6.8H29" {...stroke} strokeWidth={2.2} />
     </>
   ),
 };

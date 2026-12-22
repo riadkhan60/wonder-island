@@ -24,6 +24,7 @@ const JOB_COUNTS: Record<JobKind, string> = {
   wake: "Clams woken up: ",
   fly: "Kites flown: ",
   raise: "Flags raised: ",
+  polish: "Bells polished: ",
 };
 
 /** How long a note stays, and how long it takes to slip away again. */

@@ -24,14 +24,16 @@ import type { ActivitySession, PlayAction } from "@/game/state/gameStore";
 import type { ShotRuntime } from "@/game/state/runtime";
 import type { ActionGameId, NpcId } from "@/game/world/types";
 import { worldOfNpc } from "@/game/world/worlds";
+import { engineRace, leverGlow, pressPad, railwayKeys, railwayTally, railwayTask, type LeverKind, type PressPad } from "./railwayPad";
 
 /**
  * Two big arrows across the bottom, two stacked on one side, three letter
  * buttons, or the joystick as usual; in a kart, the wheel on one side and
  * the pedals on the other, and at the Long Jump, where the kart is stopped
- * for the child, the wheel to pick a start line and the go pedal alone.
+ * for the child, the wheel to pick a start line and the go pedal alone. In
+ * the steam engine, its levers; and beside the railway line, big buttons.
  */
-export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim";
+export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "train" | "press";
 
 export function padKind(id: ActionGameId): PadKind {
   switch (id) {
@@ -51,6 +53,14 @@ export function padKind(id: ActionGameId): PadKind {
       return "drive";
     case "jumps":
       return "aim";
+    case "steaming":
+    case "stopping":
+      return "train";
+    case "coupling":
+    case "shunting":
+    case "chiming":
+    case "routing":
+      return "press";
   }
 }
 
@@ -89,6 +99,13 @@ export function keyHints(id: ActionGameId): KeyHint[] {
         { keys: ["←", "→"], what: "Pick a start line" },
         { keys: ["↑"], what: "Zoom off!" },
       ];
+    case "steaming":
+    case "coupling":
+    case "stopping":
+    case "shunting":
+    case "chiming":
+    case "routing":
+      return railwayKeys(id);
   }
 }
 
@@ -204,7 +221,7 @@ export function taskCard(game: ActivityGame): TaskCard | null {
       return { who: ACTIVITY_HOSTS.skittles, words: skittleAskLine(state.pins.length - state.sum.answer, about), sum: state.sum.text, way: false };
     }
     default:
-      return null;
+      return railwayTask(game);
   }
 }
 
@@ -311,7 +328,7 @@ export function tally(game: ActivityGame): Tally | null {
       case "skittles":
         return skittlesResult(game.state);
       default:
-        return null;
+        return railwayTally(game);
     }
   })();
   return result && { done: result.right, need: result.need };
@@ -435,6 +452,9 @@ export interface ActivityView {
   answers: AnswerButton[] | null;
   race: RaceCard | null;
   tally: Tally | null;
+  /** The buttons of a railway game played beside the line, and the lever that glows in the cab. */
+  presses?: PressPad;
+  lever?: LeverKind;
   choices: RoundChoice[];
 }
 
@@ -453,8 +473,10 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     lambs: game.id === "herding" ? lambTokens(game.state) : null,
     task: taskCard(game),
     answers: game.id === "skittles" ? answerButtons(game.state) : null,
-    race: game.id === "laps" ? raceCard(game.state) : null,
+    race: game.id === "laps" ? raceCard(game.state) : engineRace(game),
     tally: tally(game),
+    presses: pressPad(game) ?? undefined,
+    lever: leverGlow(game) ?? undefined,
     choices: roundChoices(session),
   };
 }

@@ -23,6 +23,7 @@ const WAY_BACK: Record<WorldId, string> = {
   reef: "Back to the reef",
   peaks: "Back to the mountain",
   canyon: "Back to the canyon",
+  railway: "Back to the railway",
 };
 
 /** Lines longer than this are set a little smaller on a phone, so they still fit in two lines (see hud.css). */

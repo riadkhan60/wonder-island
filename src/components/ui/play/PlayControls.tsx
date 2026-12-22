@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { holdJump, input, queueJump } from "@/game/input/input";
 import { stickFromOffset } from "@/game/input/joystick";
 import { jumpAction } from "@/game/logic/narration";
+import { vehicleIn } from "@/game/logic/vehicles";
 import { actionNow, atTheWheel, isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { useWorld } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
@@ -15,7 +16,9 @@ import { Key } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
 import { freeDriveHints } from "./actionPad";
 import { playButton } from "./playButton";
+import { engineKeys } from "./railwayPad";
 import { DrivePad } from "./Steering";
+import { TrainPad } from "./TrainPad";
 
 /** The knob may travel this fraction of the base's radius. */
 const STICK_TRAVEL = 0.62;
@@ -179,7 +182,8 @@ export function PlayControls() {
 
   const friend = world.npcs.find((npc) => npc.id === nearby)?.name.split(" ")[0];
   const job = world.job.spots.some((spot) => spot.id === nearbyJob) ? world.job.kind : null;
-  const button = playButton(action, { friend, job, tune, cable: nearCable });
+  const engine = vehicleIn(world.id)?.kind === "engine";
+  const button = playButton(action, { friend, job, tune, cable: nearCable, engine });
   // Pressed to get out of a moving kart, the button stays down while the kart pulls up to set him down.
   const pressed = leaving && action === "kart-out" ? "" : undefined;
 
@@ -202,7 +206,7 @@ export function PlayControls() {
     if (seated) {
       return (
         <div className="kart-pad">
-          <DrivePad kind="drive" />
+          {engine ? <TrainPad points /> : <DrivePad kind="drive" />}
           {round}
         </div>
       );
@@ -231,7 +235,7 @@ export function PlayControls() {
     return (
       <div className="kart-keys">
         {prompt}
-        <KeyCard className="hints--play" hints={freeDriveHints(action)} />
+        <KeyCard className="hints--play" hints={engine ? engineKeys(action === "kart-out") : freeDriveHints(action)} />
       </div>
     );
   }

@@ -29,6 +29,8 @@ export interface Nearby {
   tune?: TunePhase | null;
   /** The cable car's stop he is standing at. */
   cable?: CableStop | null;
+  /** Whether what he drives in this world is the steam engine. */
+  engine?: boolean;
 }
 
 /** The button for each helping job: what it is done with, in a colour of its own. */
@@ -44,6 +46,7 @@ const JOB_BUTTONS: Record<JobKind, { icon: IconName; tone: ButtonTone }> = {
   wake: { icon: "clam", tone: "lilac" },
   fly: { icon: "kite", tone: "sky" },
   raise: { icon: "flag", tone: "coral" },
+  polish: { icon: "bell", tone: "sun" },
 };
 
 /**
@@ -69,8 +72,10 @@ export function playButton(action: PlayAction | null, near: Nearby): PlayButton 
     case "balloon":
       return { icon: "balloon", tone: "sun", label: "Balloon ride" };
     case "kart-in":
+      if (near.engine) return { icon: "engineIn", tone: "sun", label: "Hop in the engine" };
       return { icon: "kartIn", tone: "sun", label: "Hop in the kart" };
     case "kart-out":
+      if (near.engine) return { icon: "engineOut", tone: "sun", label: "Hop out of the engine" };
       return { icon: "kartOut", tone: "sun", label: "Hop out of the kart" };
   }
 }

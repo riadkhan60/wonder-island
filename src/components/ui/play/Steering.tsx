@@ -12,7 +12,7 @@ import { Icon } from "../kit/Icon";
 import { pedalsFor, type Arrow, type Pedal } from "./actionPad";
 
 /** What a button pushes while it is held: one way on the stick, or the brake, which is the jump key's too. */
-type Push = Arrow | "brake";
+export type Push = Arrow | "brake";
 
 /** The ways held down on the buttons right now. Both sides at once cancel out, as on a stick. */
 const held = new Set<Arrow>();
@@ -45,7 +45,7 @@ function letGo(what: Push): void {
  * keyboard, it pushes for a moment, as a tap would. When it goes, with the
  * round or the kart, a thumb still on it must not keep pushing.
  */
-function useHold(what: Push) {
+export function useHold(what: Push) {
   useEffect(() => () => letGo(what), [what]);
 
   const lift = (event: ReactPointerEvent<HTMLButtonElement>) => {
