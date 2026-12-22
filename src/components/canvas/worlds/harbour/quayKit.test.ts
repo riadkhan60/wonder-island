@@ -9,9 +9,9 @@ import { SHOP, WHARF_EAST, WHARF_WEST, supportHeight } from "@/game/world/harbou
 import { apart } from "@/test/colours";
 import { bounds, corners, paintedIn, ready, reads, triangles } from "@/test/models";
 import { newShot } from "../peaks/shots";
-import { buildCatch, buildCatchTable, buildCoin, buildCoinTray, buildEndPole, buildMark, buildPriceBoard, buildTallyBoard, buildUnit, buildWare, COIN_LOOK, standingText } from "./gamePieces";
-import { PAINT } from "./palette";
-import { berthStart, isQuayGame, miloAt, mostOf, quayShot, quayThings, sightsOf, type QuayGame, type Thing } from "./quayKit";
+import { buildCatch, buildCatchTable, buildCoin, buildCoinTray, buildEndPole, buildMark, buildPriceBoard, buildTallyBoard, buildUnit, buildWare, standingText } from "./gamePieces";
+import { COIN_LOOK, PAINT } from "./palette";
+import { berthStart, boatTapped, isQuayGame, miloAt, mostOf, quayShot, SHARE_WATER, shareBoatX, quayThings, sightsOf, type QuayGame, type Thing } from "./quayKit";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 const begin = (id: QuayGame["id"], round: number, seed: number): QuayGame => {
@@ -214,14 +214,29 @@ describe("the pieces", () => {
   });
 });
 
+describe("tapping a boat at Fair Shares", () => {
+  it("finds the boat under the finger, or the nearest one a little beside it, and none far from them all", () => {
+    for (const count of [2, 3, 4]) {
+      for (let b = 0; b < count; b++) {
+        const x = shareBoatX(b, count);
+        for (const beside of [0, -0.9, 0.9]) expect(boatTapped(count, x + beside)).toBe(b);
+        expect(Math.abs(x - SHARE_WATER.x) + 1).toBeLessThan(SHARE_WATER.width / 2);
+      }
+      expect(boatTapped(count, shareBoatX(0, count) - 3)).toBe(-1);
+      expect(boatTapped(count, shareBoatX(count - 1, count) + 3)).toBe(-1);
+    }
+  });
+});
+
 describe("how the quay's games are looked at", () => {
-  const SCREENS = [1280 / 720, 844 / 390, 640 / 360, 360 / 640];
+  const SCREENS = [[1280, 720], [844, 390], [640, 360], [360, 640]] as const;
   it.each(IDS)("%s: everything it is played with is on every screen, clear of the plate and the buttons", (id) => {
     for (const round of [1, 2, 3]) {
       for (const seed of SEEDS) {
         const game = begin(id, round, seed);
-        for (const aspect of SCREENS) {
-          const shot = quayShot(game, aspect, newShot());
+        for (const [width, height] of SCREENS) {
+          const aspect = width / height;
+          const shot = quayShot(game, width, height, newShot());
           const camera = new THREE.PerspectiveCamera(aspect < 1 ? 60 : 50, aspect, 0.1, 400);
           camera.position.set(shot.x, shot.y, shot.z);
           camera.lookAt(shot.lookX, shot.lookY, shot.lookZ);
@@ -230,8 +245,9 @@ describe("how the quay's games are looked at", () => {
           for (const p of sightsOf(game).played) {
             const seen = new THREE.Vector3(p.x, p.y, p.z).project(camera);
             expect(Math.abs(seen.x), `${id} ${aspect}`).toBeLessThan(1);
-            expect(seen.y).toBeLessThan(0.7);
-            expect(seen.y).toBeGreaterThan(-0.75);
+            // The friend's words reach down to about a third of the way from the middle to the top, and the buttons up to half way from the bottom.
+            expect(seen.y, `${id} ${width}`).toBeLessThan(0.33);
+            expect(seen.y, `${id} ${width}`).toBeGreaterThan(-0.53);
           }
         }
       }

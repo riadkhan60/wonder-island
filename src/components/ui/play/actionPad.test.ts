@@ -320,6 +320,8 @@ describe("everything the overlay shows at once", () => {
       answers: null,
       race: null,
       tally: null,
+      quay: null,
+      chart: null,
       choices: [],
     });
   });
@@ -721,8 +723,13 @@ describe("where the friend's words go", () => {
     expect(talkByButtons("gates")).toBe(true);
   });
 
+  it("go down by the pedals in the harbour's boat, clear of the number over the next buoy and of the squares ahead", () => {
+    for (const id of ["sailing", "charting"] as const) expect(talkByButtons(id)).toBe(true);
+  });
+
   it("stay under the name plate in every other game", () => {
-    for (const id of ACTION_GAMES.filter((game) => game !== "climbing" && game !== "gates")) expect(talkByButtons(id), id).toBe(false);
+    const low = ["climbing", "gates", "sailing", "charting"];
+    for (const id of ACTION_GAMES.filter((game) => !low.includes(game))) expect(talkByButtons(id), id).toBe(false);
   });
 });
 
@@ -774,6 +781,8 @@ describe("everything the overlay shows at once in a driving game", () => {
       answers: answerButtons(game.state),
       race: null,
       tally: tally(game),
+      quay: null,
+      chart: null,
       choices: [],
     });
   });

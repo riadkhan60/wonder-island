@@ -4,6 +4,8 @@
  * stone quays, silvery old planks, and painted houses in ice-cream colours
  * that a sailor could tell apart from the far side of the bay.
  */
+import type { Coin } from "@/game/logic/harbourShop";
+
 export const SKY = {
   top: "#4b9fdc",
   middle: "#a6d8f0",
@@ -82,3 +84,12 @@ export const CARGO = { stave: "#b27a48", staveDark: "#93613a", hoop: METAL.iron,
 export const RING = { band: PAINT.red, body: PAINT.white, rope: ROPE.light } as const;
 /** Cork floats across the harbour mouth. */
 export const CORK = { orange: "#f2863c", white: PAINT.white } as const;
+
+/** Each play coin: how big it is, and its two colours. They are the harbour's own, like no real money. */
+export const COIN_LOOK: Readonly<Record<Coin, { radius: number; face: string; rim: string }>> = {
+  1: { radius: 0.15, face: "#e39a62", rim: "#b86f3c" },
+  2: { radius: 0.17, face: "#8fd0b4", rim: "#4f9c80" },
+  5: { radius: 0.19, face: "#9cc6ee", rim: "#5587bd" },
+  10: { radius: 0.21, face: "#ffd45c", rim: "#d79a1d" },
+  20: { radius: 0.23, face: "#e6a4d2", rim: "#ae5f97" },
+};

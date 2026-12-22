@@ -24,6 +24,7 @@ import type { ActivitySession, PlayAction } from "@/game/state/gameStore";
 import type { ShotRuntime } from "@/game/state/runtime";
 import type { ActionGameId, NpcId } from "@/game/world/types";
 import { worldOfNpc } from "@/game/world/worlds";
+import { chartView, harbourTally, harbourTask, quayKeys, quayPad, regattaCard, type ChartView, type QuayPad } from "./harbourPad";
 
 /**
  * Two big arrows across the bottom, two stacked on one side, three letter
@@ -31,7 +32,7 @@ import { worldOfNpc } from "@/game/world/worlds";
  * the pedals on the other, and at the Long Jump, where the kart is stopped
  * for the child, the wheel to pick a start line and the go pedal alone.
  */
-export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim";
+export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "quay";
 
 export function padKind(id: ActionGameId): PadKind {
   switch (id) {
@@ -51,6 +52,14 @@ export function padKind(id: ActionGameId): PadKind {
       return "drive";
     case "jumps":
       return "aim";
+    case "sailing":
+    case "charting":
+      return "drive";
+    case "paying":
+    case "sharing":
+    case "mooring":
+    case "tallying":
+      return "quay";
   }
 }
 
@@ -89,6 +98,14 @@ export function keyHints(id: ActionGameId): KeyHint[] {
         { keys: ["←", "→"], what: "Pick a start line" },
         { keys: ["↑"], what: "Zoom off!" },
       ];
+    case "sailing":
+    case "charting":
+      return DRIVING_KEYS.map((hint) => ({ keys: [...hint.keys], what: hint.what }));
+    case "paying":
+    case "sharing":
+    case "mooring":
+    case "tallying":
+      return quayKeys(id);
   }
 }
 
@@ -204,7 +221,7 @@ export function taskCard(game: ActivityGame): TaskCard | null {
       return { who: ACTIVITY_HOSTS.skittles, words: skittleAskLine(state.pins.length - state.sum.answer, about), sum: state.sum.text, way: false };
     }
     default:
-      return null;
+      return harbourTask(game);
   }
 }
 
@@ -314,7 +331,7 @@ export function tally(game: ActivityGame): Tally | null {
         return null;
     }
   })();
-  return result && { done: result.right, need: result.need };
+  return result ? { done: result.right, need: result.need } : harbourTally(game);
 }
 
 /** One of the climb's three buttons: its hold's letter, whether it glows to help, was picked, and can be pressed. */
@@ -435,6 +452,9 @@ export interface ActivityView {
   answers: AnswerButton[] | null;
   race: RaceCard | null;
   tally: Tally | null;
+  /** The buttons of a game on Puffin Harbour's quay, and Sylvie's chart. */
+  quay: QuayPad | null;
+  chart: ChartView | null;
   choices: RoundChoice[];
 }
 
@@ -453,8 +473,10 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     lambs: game.id === "herding" ? lambTokens(game.state) : null,
     task: taskCard(game),
     answers: game.id === "skittles" ? answerButtons(game.state) : null,
-    race: game.id === "laps" ? raceCard(game.state) : null,
+    race: game.id === "laps" ? raceCard(game.state) : game.id === "sailing" ? regattaCard(game.state) : null,
     tally: tally(game),
+    quay: quayPad(game),
+    chart: chartView(game),
     choices: roundChoices(session),
   };
 }
@@ -465,10 +487,11 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
  * what they ask about: on the climb, the row of holds Gus asks about, in
  * the middle of the picture; at Sum Gates, the number boards over Ozzie's
  * gates, which hang a little above the chase camera and so, all the way up
- * to a row, are seen just under the plate.
+ * to a row, are seen just under the plate; and in the harbour's boat, the
+ * number over the next buoy and the squares ahead.
  */
 export function talkByButtons(id: ActionGameId): boolean {
-  return id === "climbing" || id === "gates";
+  return id === "climbing" || id === "gates" || id === "sailing" || id === "charting";
 }
 
 /**

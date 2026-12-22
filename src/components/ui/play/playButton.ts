@@ -29,6 +29,8 @@ export interface Nearby {
   tune?: TunePhase | null;
   /** The cable car's stop he is standing at. */
   cable?: CableStop | null;
+  /** What he drives here is a boat. */
+  boat?: boolean;
 }
 
 /** The button for each helping job: what it is done with, in a colour of its own. */
@@ -44,6 +46,7 @@ const JOB_BUTTONS: Record<JobKind, { icon: IconName; tone: ButtonTone }> = {
   wake: { icon: "clam", tone: "lilac" },
   fly: { icon: "kite", tone: "sky" },
   raise: { icon: "flag", tone: "coral" },
+  mend: { icon: "net", tone: "teal" },
 };
 
 /**
@@ -69,8 +72,8 @@ export function playButton(action: PlayAction | null, near: Nearby): PlayButton 
     case "balloon":
       return { icon: "balloon", tone: "sun", label: "Balloon ride" };
     case "kart-in":
-      return { icon: "kartIn", tone: "sun", label: "Hop in the kart" };
+      return near.boat ? { icon: "boatIn", tone: "sun", label: "Hop in the boat" } : { icon: "kartIn", tone: "sun", label: "Hop in the kart" };
     case "kart-out":
-      return { icon: "kartOut", tone: "sun", label: "Hop out of the kart" };
+      return near.boat ? { icon: "boatOut", tone: "sun", label: "Hop out of the boat" } : { icon: "kartOut", tone: "sun", label: "Hop out of the kart" };
   }
 }

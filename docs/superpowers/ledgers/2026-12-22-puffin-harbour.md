@@ -34,3 +34,12 @@ Task 19: Ruling: the camera is higher and further back in Captain's Compass, so 
 Task 20: Ruling: Flora's board and table always stand by the market; the coins, crates and boats of the other three games are there only while they are played — if wrong, `quayKit.ts`.
 Task 20: Ruling: poles with ropes to the boat mark its two ends on the wharf, for the boat lies lower and further off than the crates and would look shorter than it is — if wrong, two kinds of piece go.
 Tasks 18–20: complete — `boats.test.ts` 12, `quayKit.test.ts` 17 green; breaks floor, wake, lean, unit, spare, digit, band caught; looked at 1280×720, 844×390 (touch) and 360×640 (touch); at most 66 draw calls and 217,242 triangles while sailing.
+
+## Phase C: the screen over the games
+
+Task 22 (first part): done — `npx vitest run src/components/ui src/components/canvas/worlds/harbour`: all pass; breaks light, way, flip, home and short caught. Seen in the running game at 1280×720, 844×390, 640×360 and 360×640.
+Task 22: Ruling: the rules of the harbour's buttons, cards and chart are in `harbourPad.ts`, their drawing in `HarbourPads.tsx` and their look in `src/styles/harbour.css`, so the shared overlay only gains one entry for each — if wrong, three files move into three others.
+Task 22: Ruling: the words of the two boat games ride low, by the steering, as at Sum Gates, to keep the number over the next buoy clear — if wrong, one line in `talkByButtons`.
+Task 22: Ruling: the regatta's card names the compass way to the next buoy ("Buoy 1: east!") beside the arrow, so that Captain's Compass finds the words already heard — if wrong, one line of words.
+Task 22: Ruling: on a phone held sideways the quay's buttons are smaller (never under 54 pixels) and in one row, and the friend's words sit close under the plate, so that the boats are seen — if wrong, one block of CSS.
+Task 22: Ruling: tapping a boat at Fair Shares puts a crate in it, besides the buttons — if wrong, one hidden mesh goes.

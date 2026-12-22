@@ -103,7 +103,7 @@ export function HarbourGames() {
     } else if (quay) {
       const spot = miloAt(quay);
       carryInCabin({ x: spot.x, y: spot.y, z: spot.z, facing: spot.yaw }, h.carry);
-      quayShot(quay, three.size.width / three.size.height, h.target);
+      quayShot(quay, three.size.width, three.size.height, h.target);
     }
     const framed = seated || quay !== null;
     runtime.carry = framed ? h.carry : null;

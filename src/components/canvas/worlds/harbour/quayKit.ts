@@ -113,6 +113,15 @@ const TIED: readonly string[] = [BOAT_COLOURS.teacup, "#ef7f6c", BOAT_COLOURS.ma
 
 export const shareBoatX = (index: number, count: number) => SHARE.x + (index - (count - 1) / 2) * SHARE.apart;
 
+/** The water the boats of Fair Shares lie on, where a tap puts a crate in the boat under it. */
+export const SHARE_WATER = { x: SHARE.x, y: 0.7, z: SHARE.z, width: SHARE.apart * 4 + 1, depth: SHARE.long + 0.6 } as const;
+
+/** The boat a tap at `x` on that water is meant for, or -1 when it is beside them all. */
+export function boatTapped(count: number, x: number): number {
+  const index = Math.floor((x - SHARE.x) / SHARE.apart + count / 2);
+  return index >= 0 && index < count ? index : -1;
+}
+
 /** A boat so many lengths long, from its stern to its bow. */
 function boatThings(key: string, lengths: number, stern: Point3, yaw: number, unit: number, colour: string): Thing[] {
   return Array.from({ length: lengths }, (_, i) => {
@@ -299,8 +308,13 @@ export function miloAt(game: QuayGame): Point3 & { yaw: number } {
   }
 }
 
-/** Under the game's plate and over the row of buttons, on a screen wider than it is tall and on one taller than it is wide. */
-const BAND = { wide: { top: 0.4, bottom: -0.5 }, tall: { top: 0.42, bottom: -0.3 } } as const;
+/** A screen no higher than this, in pixels, is a phone held sideways: what is written on it takes up more of it. */
+const SHORT = 500;
+/**
+ * Under the game's plate and what the friend asks, and over the row of
+ * buttons: on a wide screen, on a phone held sideways, and on one held upright.
+ */
+const BAND = { wide: { top: 0.3, bottom: -0.5 }, short: { top: 0.26, bottom: -0.47 }, tall: { top: 0.3, bottom: -0.34 } } as const;
 const FRAMES: Readonly<Record<QuayGame["id"], { yaw: number; pitch: number }>> = {
   paying: { yaw: 0, pitch: 0.36 },
   sharing: { yaw: NORTH, pitch: 0.98 },
@@ -338,11 +352,12 @@ export function sightsOf(game: QuayGame): { played: Point3[]; also: Point3[] } {
 }
 
 /** Looks at a quay game from the child's side, near enough to see everything it is played with. */
-export function quayShot(game: QuayGame, aspect: number, out: ShotRuntime): ShotRuntime {
+export function quayShot(game: QuayGame, width: number, height: number, out: ShotRuntime): ShotRuntime {
+  const aspect = width / height;
   const { played, also } = sightsOf(game);
   const tall = aspect < 1;
   // The shop is looked at from a little further off: what is right in front of the lens melts away.
-  const frame: Frame = { ...FRAMES[game.id], across: game.id === "paying" && !tall ? 0.52 : 0.92, ...(tall ? BAND.tall : BAND.wide) };
+  const frame: Frame = { ...FRAMES[game.id], across: game.id === "paying" && !tall ? 0.52 : 0.92, ...(tall ? BAND.tall : height < SHORT ? BAND.short : BAND.wide) };
   return fitShot(played, tall ? [] : also, aspect, frame, out);
 }
 

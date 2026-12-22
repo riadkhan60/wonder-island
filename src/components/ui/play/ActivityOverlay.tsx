@@ -41,6 +41,8 @@ import {
   type Tally,
   type TaskCard,
 } from "./actionPad";
+import { harbourWay } from "./harbourPad";
+import { QuayButtons, SeaChart } from "./HarbourPads";
 import { DrivePad, SteerButton } from "./Steering";
 
 /**
@@ -243,9 +245,9 @@ function WayArrow() {
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
       last = now;
       const game = useGameStore.getState().activity?.game;
-      const guide = game?.id === "parcels" ? postGuide(game.state, CANYON_POST) : null;
-      if (guide && runtime.shot && badge.current) {
-        way = way === null ? guide.yaw : dampAngle(way, guide.yaw, WAY_SWING, dt);
+      const guide = game?.id === "parcels" ? (postGuide(game.state, CANYON_POST)?.yaw ?? null) : game ? harbourWay(game) : null;
+      if (guide !== null && runtime.shot && badge.current) {
+        way = way === null ? guide : dampAngle(way, guide, WAY_SWING, dt);
         badge.current.style.setProperty("--turn", `${wayTurn(way, shotHeading(runtime.shot)).toFixed(4)}rad`);
       }
       frame = requestAnimationFrame(turn);
@@ -442,10 +444,13 @@ export function ActivityOverlay() {
           <AnswerButtons answers={view.answers} />
         ) : pad === "holds" && view.holds ? (
           <HoldButtons holds={view.holds} row={view.holdRow} />
+        ) : view.quay ? (
+          <QuayButtons pad={view.quay} />
         ) : null}
         {!touch && pad && hints.length > 0 && <KeyCard className="hints--action" hints={hints} />}
       </div>
 
+      {view.chart && <SeaChart chart={view.chart} />}
       {(steering === "steer-x" || steering === "steer-y") && <SteerPad kind={steering} card={view.card} />}
       {(steering === "drive" || steering === "aim") && <DrivePad kind={steering} />}
     </div>

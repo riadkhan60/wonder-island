@@ -44,4 +44,9 @@ describe("the action button", () => {
     expect(playButton("kart-in", {})).toEqual({ icon: "kartIn", tone: "sun", label: "Hop in the kart" });
     expect(playButton("kart-out", {})).toEqual({ icon: "kartOut", tone: "sun", label: "Hop out of the kart" });
   });
+
+  it("says boat, with a picture of one, where what he drives is a boat", () => {
+    expect(playButton("kart-in", { boat: true })).toEqual({ icon: "boatIn", tone: "sun", label: "Hop in the boat" });
+    expect(playButton("kart-out", { boat: true })).toEqual({ icon: "boatOut", tone: "sun", label: "Hop out of the boat" });
+  });
 });

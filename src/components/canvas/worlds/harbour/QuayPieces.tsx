@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { expDamp } from "@/game/core/math";
@@ -12,7 +12,7 @@ import { sceneryMaterial } from "../../lib/materials";
 import { buildBoatLength } from "./boats";
 import { buildCatch, buildCoin, buildCoinTray, buildEndPole, buildLine, buildMark, buildPointer, buildPriceBoard, buildUnit, buildWare, COIN_VALUES, standingText } from "./gamePieces";
 import { PAINT } from "./palette";
-import { isQuayGame, mostOf, quayThings, type Thing, type ThingKind } from "./quayKit";
+import { boatTapped, isQuayGame, mostOf, quayThings, SHARE_WATER, type Thing, type ThingKind } from "./quayKit";
 
 /** How to make each kind of thing. */
 const MODELS: readonly (readonly [ThingKind, () => THREE.BufferGeometry])[] = [
@@ -30,6 +30,26 @@ const MODELS: readonly (readonly [ThingKind, () => THREE.BufferGeometry])[] = [
   ...CATCH.map((item) => [item, () => buildCatch(item)] as const),
   ["pointer", buildPointer],
 ];
+
+/** How far a pointer may move and still have tapped, in pixels. */
+const TAP_SLOP = 8;
+
+/** Fair Shares, while there are crates to share out in it. */
+function sharing() {
+  const { activity, phase } = useGameStore.getState();
+  const game = phase === "playing" ? activity?.game : undefined;
+  return game?.id === "sharing" && game.state.phase === "play" && game.state.step === "share" ? game.state : null;
+}
+
+function tapBoat(event: ThreeEvent<MouseEvent>) {
+  const state = sharing();
+  // A pointer that moved on its way is a drag of the view, not a tap.
+  if (!state || event.delta > TAP_SLOP) return;
+  const boat = boatTapped(state.boats.length, event.point.x);
+  if (boat < 0) return;
+  event.stopPropagation();
+  useGameStore.getState().tapActivity(boat);
+}
 
 /** How quickly a thing glides to where it belongs, and grows to its size, as rates per second. */
 const GLIDE = 11;
@@ -130,6 +150,21 @@ export function QuayPieces() {
           receiveShadow
         />
       ))}
+      <mesh
+        name="where the boats are tapped"
+        position={[SHARE_WATER.x, SHARE_WATER.y, SHARE_WATER.z]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        visible={false}
+        onClick={tapBoat}
+        onPointerOver={() => {
+          if (sharing()) document.body.style.cursor = "pointer";
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = "";
+        }}
+      >
+        <planeGeometry args={[SHARE_WATER.width, SHARE_WATER.depth]} />
+      </mesh>
     </group>
   );
 }

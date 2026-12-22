@@ -3,6 +3,7 @@ import type { BadgeId } from "@/game/logic/progression";
 import type { JobKind, LittleKind, PuzzleId, TreasureKind, WorldId } from "@/game/world/types";
 import { MUSIC_BOX_COLOURS, MUSIC_GOLD } from "../../canvas/lib/palette";
 import { cx } from "../kit/cx";
+import { Anchor, BerthArt, CompassArt, GlassFloat, HarbourArt, NetArt, PufflingArt, RegattaArt, SharesArt, ShopArt, TallyArt } from "./harbourArt";
 import { spikePoints } from "./points";
 
 /**
@@ -2372,6 +2373,7 @@ const LITTLE_ART: Record<LittleKind, ReactNode> = {
   seafoal: <Seafoal />,
   cub: <Cub />,
   kit: <Kit />,
+  puffling: <PufflingArt />,
 };
 
 /** One of the little ones Milo helps to find: a duckling in the forest, a chick in the snow, a baby turtle on the beach, a hoglet in the meadow, a baby triceratops in the valley, an elephant calf on the savanna, a capybara pup in the jungle, a baby mouse on the moon, a baby seahorse on the reef, a red panda cub on the peaks, a fennec kit in the canyon. */
@@ -2418,6 +2420,12 @@ const PUZZLE_ART: Record<PuzzleId, ReactNode> = {
   parcels: <ParcelPost />,
   parking: <ParkIt />,
   skittles: <KartSkittles />,
+  sailing: <RegattaArt />,
+  charting: <CompassArt />,
+  paying: <ShopArt />,
+  sharing: <SharesArt />,
+  mooring: <BerthArt />,
+  tallying: <TallyArt />,
 };
 
 /** The picture of a mini-game: what it is played with. */
@@ -2441,6 +2449,8 @@ const WORLD_ART: Record<WorldId, { tone: string; art: ReactNode }> = {
   peaks: { tone: "#ffd3df", art: <Peaks /> },
   // The canyon's own colour is the lilac of a desert sky at dusk, so its red rock stands out and it is not taken for the savanna's orange.
   canyon: { tone: "#e4d6ff", art: <Canyon /> },
+  // The harbour's own colour is the pale green of shallow water, so its picture is not taken for the reef's or the forest's.
+  harbour: { tone: "#c8f2e6", art: <HarbourArt /> },
 };
 
 /** The colour that goes behind a world's picture. */
@@ -2474,6 +2484,7 @@ const JOB_ART: Record<JobKind, ReactNode> = {
   wake: <WokenClam />,
   fly: <Kite />,
   raise: <RaceFlag />,
+  mend: <NetArt />,
 };
 
 /** What a helping job makes: flowers in bloom, a glowing lantern, a sandcastle, a pumpkin, a fossil, a pool of water, a birdhouse hung up, a toy rocket lifting off, a clam awake with its pearl, a kite up in the breeze, a race flag raised by the track. */
@@ -3017,6 +3028,45 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "canyon-champion": { tone: "#e4d6ff", art: <Canyon /> },
   "canyon-flags": { tone: "#d6f0ff", art: <RaceFlag /> },
   "canyon-tunes": { tone: "#ffe9b8", art: <Tunes world="canyon" motif={<LittleBarrel x={8} y={14} />} /> },
+  "harbour-star": {
+    tone: "#c4ecf5",
+    art: (
+      <>
+        <Star y={21.5} size={15} />
+        <Anchor x={9.5} y={36} size={0.75} />
+        <Anchor x={38.5} y={36} size={0.75} />
+      </>
+    ),
+  },
+  "burrow-helper": {
+    tone: "#d9f2cf",
+    art: (
+      <>
+        <PufflingArt />
+        <Heart x={40.4} y={9.4} size={0.26} />
+      </>
+    ),
+  },
+  "regatta-sailor": { tone: "#ffe9b8", art: <RegattaArt /> },
+  "chart-captain": { tone: "#d6e4ff", art: <CompassArt /> },
+  "super-shopkeeper": { tone: "#ffe0e4", art: <ShopArt /> },
+  "fair-sharer": { tone: "#fff0c2", art: <SharesArt /> },
+  "master-measurer": { tone: "#e6dcff", art: <BerthArt /> },
+  "tally-champion": { tone: "#d4f4e2", art: <TallyArt /> },
+  "harbour-gems": {
+    tone: "#cfe6ff",
+    art: (
+      <>
+        <path d="M3.5 40q3.4-2.600 6.800 0t6.800 0 6.800 0 6.800 0 6.800 0 6.800 0" fill="none" stroke="#2f9fc4" strokeWidth="3" strokeLinecap="round" />
+        <SmallGem />
+        <GlassFloat x={8.6} y={13.6} size={0.75} />
+        <Sparkle x={40.5} y={12.5} size={3.8} />
+      </>
+    ),
+  },
+  "harbour-champion": { tone: "#c8f2e6", art: <HarbourArt /> },
+  "harbour-nets": { tone: "#ffe3d6", art: <NetArt /> },
+  "harbour-tunes": { tone: "#e4d6ff", art: <Tunes world="harbour" motif={<GlassFloat x={8.5} y={16.5} />} /> },
 };
 
 interface BadgeStickerProps {
