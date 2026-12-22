@@ -93,7 +93,8 @@ describe("what was asked, kept up on a card", () => {
 describe("in the cab", () => {
   it("lights the lever the race wants next, and none in the other games", () => {
     expect(leverGlow(game("stopping", 1, { lit: true }))).toBeNull();
-    expect(leverGlow(game("steaming", 1, { lit: true }))).toBe("go");
+    expect(leverGlow(game("steaming", 1, { played: 2, since: 0 }))).toBeNull();
+    expect(leverGlow(game("steaming", 1, { played: 9, since: 0 }))).toBe("go");
   });
 
   it("says its keys, with the points between the games and the way out while E is one", () => {
