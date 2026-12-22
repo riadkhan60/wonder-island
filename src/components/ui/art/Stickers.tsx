@@ -2743,8 +2743,8 @@ const WORLD_ART: Record<WorldId, { tone: string; art: ReactNode }> = {
   // The canyon's own colour is the lilac of a desert sky at dusk, so its red rock stands out and it is not taken for the savanna's orange.
   canyon: { tone: "#e4d6ff", art: <Canyon /> },
   town: { tone: "#fff38a", art: <Town /> },
-  // The railway's own colour is the pale gold of its brass and lamplight, so the green engine and hill stand out against it.
-  railway: { tone: "#fff0b8", art: <Junction /> },
+  // The railway's own colour is the warm coral of its engine shed's brick, so the green engine and hill stand out against it.
+  railway: { tone: "#ffbfa8", art: <Junction /> },
 };
 
 /** The colour that goes behind a world's picture. */
@@ -3400,7 +3400,7 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "town-champion": { tone: "#fff38a", art: <Town /> },
   "town-doors": { tone: "#ffe6cc", art: <PaintPot /> },
   "town-tunes": { tone: "#d6f0ff", art: <Tunes world="town" motif={<LittlePipe x={8} y={12} />} /> },
-  "railway-champion": { tone: "#fff0b8", art: <Junction /> },
+  "railway-champion": { tone: "#ffbfa8", art: <Junction /> },
   "railway-bells": { tone: "#ffe0ea", art: <ShinyBell /> },
   "railway-tunes": { tone: "#d6f0ff", art: <Tunes world="railway" motif={<LittleSleeper x={8} y={14} />} /> },
 };

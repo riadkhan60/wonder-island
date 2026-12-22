@@ -70,6 +70,15 @@ describe("the pictures of the worlds", () => {
     }
   });
 
+  it("puts Whistle Junction on a colour of its own, a ticket nobody takes for another world's", () => {
+    const railway = worldTone("railway");
+    expect(lightness(railway)).toBeGreaterThan(0.85);
+    for (const world of WORLD_IDS) {
+      if (world !== "railway") expect(apart(railway, worldTone(world)), world).toBeGreaterThan(0.05);
+    }
+    expect(tone(badge("railway-champion"))).toBe(railway);
+  });
+
   it("has a music box for every world", () => {
     const boxes = WORLD_IDS.map((world) => drawn(renderToStaticMarkup(createElement(MusicSticker, { world }))));
     for (const box of boxes) expect(box).not.toBe("");

@@ -74,7 +74,7 @@ chip: no real phone or tablet has been used.
 High graphics, 1280x720, `tools/play/scenarios/railway-cost.js`: at most 372,284 triangles. Plan the Route
 takes 159 draw calls, over the brief's "about 150"; everywhere else measured took 138 or fewer.
 
-Tests: 7712 pass, none fail. Lint is clean. Five type errors, all in `director.ts`, for the town's sounds.
+Tests: 7713 pass, none fail. Lint is clean. Five type errors, all in `director.ts`, for the town's sounds.
 
 ## Unfinished or doubtful
 
@@ -198,4 +198,6 @@ The full list:
 3. The seven racers are Daphne, Freddie, Maggie, Clyde, Pippa, Gilbert and Angus. **None has been tried in a
    kart.** Look first at Angus (antlers, and broad), Clyde and Daphne (long legs) and Maggie (a long tail).
 4. The family that rides along is the five fawns: Dapple, Thistle, Heather, Conker and Bracken.
-5. Renumber the levels when the three worlds come together; mine are one block after the town's.
+5. `vehicles.ts`: four store calls were agreed for the join with the harbour; there is a fifth, `boardVehicle`, for
+   getting in. It needs the same `own`, then `line`, then wheels order.
+6. Renumber the levels when the three worlds come together; mine are one block after the town's.
