@@ -43,6 +43,7 @@ import {
 } from "./actionPad";
 import { harbourWay } from "./harbourPad";
 import { QuayButtons, SeaChart } from "./HarbourPads";
+import { Lever, LeverPad, PlankButtons } from "./LeverPad";
 import { DrivePad, SteerButton } from "./Steering";
 
 /**
@@ -365,7 +366,10 @@ export function ActivityOverlay() {
   const info = MINIGAMES[view.id];
   // Nothing to steer once a round is over, while Skye flies Milo home, or while Arlo waits for an answer.
   const pad = padNow(view);
-  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" ? pad : null;
+  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" ? pad : null;
+  // A machine of Builder's Town, worked from a fixed view: with its levers or, at the pipes, by tapping the pipes themselves.
+  const machine = pad === "crane" || pad === "scale" || pad === "ramp" || pad === "pipes" ? pad : null;
+  const scoop = view.levers?.find((lever) => lever.press === "scoop");
   const roundDone = view.status === "round-complete" || view.status === "finished";
   const hints = keyHints(view.id);
   const rounds = Array.from({ length: view.rounds }, (_, i) => i + 1);
@@ -393,7 +397,13 @@ export function ActivityOverlay() {
   );
 
   return (
-    <div className="activity" data-game={view.id} data-steering={steering ?? undefined}>
+    <div
+      className="activity"
+      data-game={view.id}
+      // The digger's pad takes the room a kart's takes.
+      data-steering={steering === "dig" ? "drive" : (steering ?? undefined)}
+      data-machine={machine ?? undefined}
+    >
       <header className="plate">
         <div className="plate__title">
           <PuzzleSticker id={view.id} />
@@ -442,6 +452,8 @@ export function ActivityOverlay() {
           </div>
         ) : view.answers ? (
           <AnswerButtons answers={view.answers} />
+        ) : view.planks ? (
+          <PlankButtons planks={view.planks} />
         ) : pad === "holds" && view.holds ? (
           <HoldButtons holds={view.holds} row={view.holdRow} />
         ) : view.quay ? (
@@ -453,6 +465,8 @@ export function ActivityOverlay() {
       {view.chart && <SeaChart chart={view.chart} />}
       {(steering === "steer-x" || steering === "steer-y") && <SteerPad kind={steering} card={view.card} />}
       {(steering === "drive" || steering === "aim") && <DrivePad kind={steering} />}
+      {steering === "dig" && <DrivePad kind="dig">{scoop && <Lever lever={scoop} look="scoop" className="drives__scoop" />}</DrivePad>}
+      {machine && machine !== "pipes" && view.levers && <LeverPad kind={machine} levers={view.levers} />}
     </div>
   );
 }

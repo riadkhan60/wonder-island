@@ -24,7 +24,7 @@ import { FOUNTAIN } from "@/game/world/town/layout";
 import { CRANE_PLOT, PIPE_YARD, RAMP_RUN, SCALE_YARD } from "@/game/world/town/sites";
 import type { Point2, Point3 } from "@/game/world/types";
 import { carryInCabin } from "../peaks/carry";
-import { BARREL, BLOCK_SIZE, CART, DITCH, HOOK, PLAN_BOARD, RAMP_BOARD, rampTilt } from "./pieces";
+import { BARREL, BLOCK_SIZE, CART, DITCH, HOOK, PIPE_TILE, PLAN_BOARD, RAMP_BOARD, rampTilt } from "./pieces";
 import { RAMP_FRAME, SCALE_FRAME } from "./works";
 
 const DEGREE = Math.PI / 180;
@@ -785,14 +785,18 @@ export interface Sights {
 
 /**
  * The band of the screen a machine is played in. On a screen wider than it
- * is tall that is under the game's plate and over a row of buttons in the
- * bottom corners; on one taller than it is wide the friend's words take more
- * of the top, and the buttons more of the bottom.
+ * is tall that is under the friend's card, which is under the game's plate
+ * in the middle of the screen, and over a row of buttons in the bottom
+ * corners; on one taller than it is wide the friend's words take more of
+ * the top, and the buttons more of the bottom.
  */
 const BAND = {
-  wide: { top: 0.55, bottom: -0.45 },
+  wide: { top: 0.42, bottom: -0.45 },
   tall: { top: 0.3, bottom: -0.5 },
 } as const;
+
+/** How far up a wide screen a machine may reach where the friend's card is not in its way: to under the game's plate. */
+const BESIDE_CARD = 0.55;
 
 /**
  * How each machine is looked at, on a screen wider than it is tall and on
@@ -804,12 +808,19 @@ const BAND = {
  * high up, so that no pipe hides another and each is big under a finger; it
  * is tapped, not worked with buttons, so on a wide screen it may reach
  * further down.
+ *
+ * On a wide screen the crane and the barrel's run keep under the card: the
+ * hook carries its block across the middle of the picture, where the card
+ * is, and the far end of the run, where the cart may stand, reaches up
+ * behind it. The scale's highest points are the two ends of its beam, out
+ * to either side of the card, and the pipes' card is at the bottom, so
+ * those two reach up as far as the plate and are drawn the bigger for it.
  */
 const FRAMES: Readonly<Record<MachineGame, { wide: Frame; tall: Frame }>> = {
   stacking: { wide: { yaw: Math.PI, pitch: 0.3, across: 0.9, ...BAND.wide }, tall: { yaw: Math.PI, pitch: 0.3, across: 0.92, ...BAND.tall } },
-  weighing: { wide: { yaw: Math.PI, pitch: 0.3, across: 0.86, ...BAND.wide }, tall: { yaw: Math.PI, pitch: 0.3, across: 0.9, ...BAND.tall } },
+  weighing: { wide: { yaw: Math.PI, pitch: 0.3, across: 0.86, ...BAND.wide, top: BESIDE_CARD }, tall: { yaw: Math.PI, pitch: 0.3, across: 0.9, ...BAND.tall } },
   rolling: { wide: { yaw: RAMP_RUN.yaw + 1, pitch: 0.42, across: 0.9, ...BAND.wide }, tall: { yaw: RAMP_RUN.yaw + 0.3, pitch: 0.42, across: 0.9, ...BAND.tall } },
-  piping: { wide: { yaw: Math.PI, pitch: 1, across: 0.9, top: BAND.wide.top, bottom: -0.6 }, tall: { yaw: Math.PI, pitch: 1, across: 0.92, ...BAND.tall } },
+  piping: { wide: { yaw: Math.PI, pitch: 1, across: 0.9, top: BESIDE_CARD, bottom: -0.6 }, tall: { yaw: Math.PI, pitch: 1, across: 0.92, ...BAND.tall } },
 };
 
 const at = (x: number, y: number, z: number): Point3 => ({ x, y, z });
@@ -880,7 +891,9 @@ function sightsOf(id: MachineGame, round: number, done: boolean): Sights {
   // The tiles, with the tap to the west of them and the outlet to the east.
   const reach = (across * PIPE_YARD.cell) / 2 + 0.9;
   const deep = (down * PIPE_YARD.cell) / 2;
-  const yard = [at(PIPE_YARD.x - reach, ground, PIPE_YARD.z - deep), at(PIPE_YARD.x + reach, ground, PIPE_YARD.z - deep), at(PIPE_YARD.x - reach, ground, PIPE_YARD.z + deep), at(PIPE_YARD.x + reach, ground, PIPE_YARD.z + deep)];
+  // The pipes stand up from their tiles: along the far edge the yard is taken as high as the collars round them, so that the far row's pipes too are under the game's plate and not behind it.
+  const crown = ground + PIPE_TILE.high + PIPE_TILE.collar;
+  const yard = [at(PIPE_YARD.x - reach, crown, PIPE_YARD.z - deep), at(PIPE_YARD.x + reach, crown, PIPE_YARD.z - deep), at(PIPE_YARD.x - reach, ground, PIPE_YARD.z + deep), at(PIPE_YARD.x + reach, ground, PIPE_YARD.z + deep)];
   // Once the water is through, the fountain it runs to, from rim to rim and to the top of its spray. It stands behind the middle of the yard, where the game's plate is on the screen, so it too must be in the band under the plate to be seen.
   const fountain = [at(FOUNTAIN.x - FOUNTAIN.radius, ground, FOUNTAIN.z), at(FOUNTAIN.x + FOUNTAIN.radius, ground, FOUNTAIN.z), at(FOUNTAIN.x, ground + SPRAY_TOP, FOUNTAIN.z)];
   return { played: done ? [...yard, ...fountain] : yard, also: [] };
@@ -936,8 +949,18 @@ export function machineShot(id: MachineGame, round: number, aspect: number, out:
   return fitShot(sights.played, sights.also, aspect, aspect >= 1 ? FRAMES[id].wide : FRAMES[id].tall, out);
 }
 
-/** How the camera looks down on a ditch: up the road, tipped well down, the ditch between the card and the planks to choose from. */
-const DITCH_FRAME = { pitch: 0.85, across: 0.9, top: 0.55, bottom: -0.45 } as const;
+/**
+ * How the camera looks down on a ditch: up the road, tipped well down, with
+ * the ditch in the part of the screen between Hazel's card and words and the
+ * planks to choose from. On a screen wider than it is tall the words are
+ * beside the card and the planks are one row along the bottom; on one taller
+ * than it is wide the words are under the card and the planks one over
+ * another, which leaves the ditch a band not far below the middle.
+ */
+const DITCH_FRAME = {
+  wide: { pitch: 0.85, across: 0.9, top: 0.32, bottom: -0.5 },
+  tall: { pitch: 0.85, across: 0.9, top: 0.15, bottom: -0.25 },
+} as const;
 
 /**
  * The camera over a ditch while Hazel measures it and the planks are chosen
@@ -952,7 +975,7 @@ export function ditchShot(course: BridgeCourse, ditch: Ditch, aspect: number, ou
   const acrossZ = Math.sin(course.road.yaw) * DITCH.half;
   const played = [at(near.x - acrossX, near.y, near.z - acrossZ), at(near.x + acrossX, near.y, near.z + acrossZ), at(far.x - acrossX, far.y, far.z - acrossZ), at(far.x + acrossX, far.y, far.z + acrossZ)];
   const also = [at(digger.x - acrossX, digger.y, digger.z - acrossZ), at(digger.x + acrossX, digger.y, digger.z + acrossZ)];
-  return fitShot(played, also, aspect, { yaw: course.road.yaw, ...DITCH_FRAME }, out);
+  return fitShot(played, also, aspect, { yaw: course.road.yaw, ...(aspect >= 1 ? DITCH_FRAME.wide : DITCH_FRAME.tall) }, out);
 }
 
 // ---------------------------------------------------------------------------

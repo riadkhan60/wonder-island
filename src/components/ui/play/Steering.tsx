@@ -6,22 +6,29 @@
  * keys and the stick push, straight into it and never through React, so the
  * game reads them every frame as it reads the keys.
  */
-import { useEffect, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { holdJump, input } from "@/game/input/input";
 import { Icon } from "../kit/Icon";
 import { pedalsFor, type Arrow, type Pedal } from "./actionPad";
 
-/** What a button pushes while it is held: one way on the stick, or the brake, which is the jump key's too. */
-type Push = Arrow | "brake";
+/**
+ * What a button pushes while it is held: one way on the stick; the brake,
+ * which is the jump key's too; or the digger's own brake in Digger Dig,
+ * which pulls the stick right back, as the jump key is its Scoop there.
+ */
+export type Push = Arrow | "brake" | "back";
+
+/** A kart's pad, the Long Jump's, where only the go pedal is left, and the digger's in Digger Dig. */
+export type DriveKind = "drive" | "aim" | "dig";
 
 /** The ways held down on the buttons right now. Both sides at once cancel out, as on a stick. */
-const held = new Set<Arrow>();
+const held = new Set<Arrow | "back">();
 /** A button pressed with the keyboard lets go by itself after a moment. */
 const keyLetGo = new Map<Push, number>();
 /** How long a press from the keyboard holds, in milliseconds: about as long as a quick tap. */
 const KEY_HOLD_MS = 600;
 
-function push(what: Push, down: boolean): void {
+export function push(what: Push, down: boolean): void {
   // The brake goes through the jump key's hold, so the brake and the go pedal held together brake, as the arrow keys do.
   if (what === "brake") {
     holdJump(down);
@@ -30,7 +37,8 @@ function push(what: Push, down: boolean): void {
   if (down) held.add(what);
   else held.delete(what);
   input.stick.x = (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0);
-  input.stick.y = (held.has("up") ? 1 : 0) - (held.has("down") ? 1 : 0);
+  // The digger's brake wins over its go pedal while both are held, as a kart's brake does.
+  input.stick.y = held.has("back") ? -1 : (held.has("up") ? 1 : 0) - (held.has("down") ? 1 : 0);
 }
 
 function letGo(what: Push): void {
@@ -103,16 +111,26 @@ export function SteerButton({ way, glow = false }: { way: Arrow; glow?: boolean 
   );
 }
 
-/** Each pedal: what it pushes, the word on it, and its name, which starts with that word. */
-const PEDALS: Record<Pedal, { push: Push; word: string; name: string }> = {
-  go: { push: "up", word: "Go", name: "Go" },
-  brake: { push: "brake", word: "Brake", name: "Brake, then back up" },
+/** Each pedal: the word on it, and its name, which starts with that word. */
+const PEDALS: Record<Pedal, { word: string; name: string }> = {
+  go: { word: "Go", name: "Go" },
+  brake: { word: "Brake", name: "Brake, then back up" },
 };
 
+/**
+ * What a pedal pushes on each pad: go pushes the stick forward, and the brake
+ * goes through the jump key's hold. In Digger Dig the jump key is the
+ * digger's Scoop, so there the brake pulls the stick back instead.
+ */
+export function pedalPush(kind: DriveKind, pedal: Pedal): Push {
+  if (pedal === "go") return "up";
+  return kind === "dig" ? "back" : "brake";
+}
+
 /** A tall pedal with its word on it: the go pedal pushes the stick forward, and the brake brakes, then backs the kart up. */
-function PedalButton({ pedal }: { pedal: Pedal }) {
-  const { push: what, word, name } = PEDALS[pedal];
-  const hold = useHold(what);
+function PedalButton({ kind, pedal }: { kind: DriveKind; pedal: Pedal }) {
+  const { word, name } = PEDALS[pedal];
+  const hold = useHold(pedalPush(kind, pedal));
   return (
     <button type="button" className={`btn pedal pedal--${pedal}`} aria-label={name === word ? undefined : name} {...hold}>
       <Icon name="next" />
@@ -125,8 +143,9 @@ function PedalButton({ pedal }: { pedal: Pedal }) {
  * A kart's controls under two thumbs: the wheel, as two steering buttons,
  * in the bottom corner on one side, and the pedals in the other. At the Long
  * Jump, where the kart is stopped for the child, the go pedal stands alone.
+ * What is handed in stands in the pad too: the digger's Scoop, over its pedals.
  */
-export function DrivePad({ kind }: { kind: "drive" | "aim" }) {
+export function DrivePad({ kind, children }: { kind: DriveKind; children?: ReactNode }) {
   return (
     <div className="drives" data-kind={kind}>
       <div className="drives__wheel" role="group" aria-label="Steering wheel">
@@ -135,9 +154,10 @@ export function DrivePad({ kind }: { kind: "drive" | "aim" }) {
       </div>
       <div className="drives__pedals" role="group" aria-label="Pedals">
         {pedalsFor(kind).map((pedal) => (
-          <PedalButton key={pedal} pedal={pedal} />
+          <PedalButton key={pedal} kind={kind} pedal={pedal} />
         ))}
       </div>
+      {children}
     </div>
   );
 }

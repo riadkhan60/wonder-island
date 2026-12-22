@@ -14,7 +14,7 @@ import { CRANE_PLOT, NEW_ROAD, PIPE_YARD, RAMP_RUN, SCALE_YARD } from "@/game/wo
 import { newCarry } from "../peaks/carry";
 import { newShot } from "../peaks/shots";
 import { ARM, CAB, DIGGER_SEAT } from "./digger";
-import { BARREL, BLOCK_SIZE, CART, DITCH, HOOK, JIB, PLAN_BOARD, RAMP_BOARD, ROLL_MARKS, SPRAY, TAP, rampTilt, stackHeight } from "./pieces";
+import { BARREL, BLOCK_SIZE, CART, DITCH, HOOK, JIB, PIPE_TILE, PLAN_BOARD, RAMP_BOARD, ROLL_MARKS, SPRAY, TAP, rampTilt, stackHeight } from "./pieces";
 import {
   atWork,
   barrelPose,
@@ -1085,6 +1085,25 @@ function lens(shot: { x: number; y: number; z: number; lookX: number; lookY: num
 /** How high the ground is at a place in the town. */
 const floor = (x: number, z: number) => TOWN_ROADS.support(x, z);
 
+/**
+ * The part of the screen left clear at a ditch, in pixels down from the top
+ * edge, as measured in the running game: from the foot of Hazel's card and
+ * words to the top of the planks to choose from.
+ *
+ * On a screen held upright the words are under the card and take two lines
+ * at their longest, down to 267, and the three planks are one over another
+ * in the last 234 of the height. On one held sideways the words are beside
+ * the card and the planks are one row, in the last 87 of the height. There
+ * the words' foot is at 120 on a phone (a plate of one row, and small words
+ * on two lines), 143 on a screen less than 720 high (the same plate, with
+ * words of full size on two lines) and 231 under the plate with the game's
+ * name and what to do.
+ */
+function ditchRoom(width: number, height: number): { top: number; bottom: number } {
+  if (width < height) return { top: 267, bottom: height - 234 };
+  return { top: height <= 496 ? 120 : height < 720 ? 143 : 231, bottom: height - 87 };
+}
+
 /** What a child must be able to see of each machine in a round, measured from the town's own data and the pieces' sizes. */
 function mustSee(id: MachineGame, round: number): [number, number, number][] {
   if (id === "stacking") {
@@ -1154,14 +1173,56 @@ function mustSee(id: MachineGame, round: number): [number, number, number][] {
 /**
  * The part of the screen left clear for what is played with, the middle of
  * the screen at 0 and its edges at 1: under the game's plate and the
- * friend's words at the top, and over the buttons at the bottom. The pipes
- * are tapped, not worked with buttons, so on a wide screen they may reach
- * further down.
+ * friend's card at the top, and over the buttons at the bottom. On a wide
+ * screen the card is in the middle, under the plate. The crane's hook
+ * carries its block across there and the barrel's run reaches up behind it,
+ * so both keep below the card. The scale's highest points are the ends of
+ * its beam, out to either side of the card, and the pipes' card is at the
+ * bottom, so those two may reach up beside it, as far as the plate. The
+ * pipes are tapped, not worked with buttons, so on a wide screen they may
+ * reach further down too.
  */
 function clear(id: MachineGame, aspect: number): { top: number; bottom: number } {
   if (aspect < 1) return { top: 0.32, bottom: -0.52 };
-  return { top: 0.57, bottom: id === "piping" ? -0.62 : -0.47 };
+  return { top: id === "stacking" || id === "rolling" ? 0.44 : 0.57, bottom: id === "piping" ? -0.62 : -0.47 };
 }
+
+/**
+ * How far down a screen held sideways the friend's card reaches, in pixels,
+ * as measured in the running game: 104 under a plate of one row, which is
+ * what a screen less than 720 high has at a machine, and 208 under the
+ * plate with the game's name and what to do, on a higher one.
+ */
+const cardFoot = (height: number) => (height < 720 ? 104 : 208);
+
+/**
+ * On a screen held upright, where the friend's card ends and where the
+ * friend's words over the levers begin, in pixels down from the top edge,
+ * as measured in the running game at a lever machine: a card of two lines
+ * under the plate, and words of two lines (of one on the tablet, which is
+ * wide enough for the longest). The levers and the words are sized by the
+ * screen's height on a phone (see hud.css), so the words begin three
+ * quarters of the way down a short one and lower than that on a taller one;
+ * a tablet has the plate with the game's name over the card.
+ */
+const UPRIGHT: readonly { width: number; height: number; card: number; words: number }[] = [
+  { width: 360, height: 640, card: 223, words: 480 },
+  { width: 360, height: 672, card: 223, words: 504 },
+  { width: 375, height: 667, card: 223, words: 500 },
+  { width: 360, height: 740, card: 223, words: 562 },
+  { width: 360, height: 800, card: 223, words: 622 },
+  { width: 390, height: 844, card: 223, words: 659 },
+  { width: 412, height: 915, card: 223, words: 701 },
+  { width: 768, height: 1024, card: 328, words: 815 },
+];
+
+/**
+ * From its second round the crane's game has more boxes on its plate than a
+ * phone held upright has room for in one row, and the plate takes a second:
+ * the friend's card then ends this much lower than the two lines above
+ * (235 px on a 360 by 640 phone in round 3).
+ */
+const PLATE_ROW = 12;
 
 /**
  * How big things must be on the screen, in pixels: a block, a pan of the
@@ -1214,6 +1275,39 @@ describe("the cameras at the machines and the ditches", () => {
           nearest = Math.min(nearest, Math.hypot(shot.x - middle.x, shot.y, shot.z - middle.z));
         }
         expect(nearest).toBeGreaterThan(3);
+      }
+    }
+  });
+
+  it("keeps the block the crane carries and the cart at the far end of the run out from behind the friend's card on a screen held sideways", () => {
+    // The sizes the game is looked at in, and two between them: a small laptop's window and a small tablet.
+    for (const [width, height] of [...SCREENS, [1366, 650], [1024, 600]] as const) {
+      if (width < height) continue;
+      const aspect = width / height;
+      for (const id of ["stacking", "rolling"] as const) {
+        for (const round of [1, 2, 3]) {
+          const see = lens(machineShot(id, round, aspect, newShot()), aspect);
+          // Down the screen from its top edge, in pixels.
+          const highest = Math.min(...mustSee(id, round).map(([x, y, z]) => ((1 - see(x, y, z).y) / 2) * height));
+          expect(highest, `${id} round ${round} at ${width}x${height}`).toBeGreaterThanOrEqual(cardFoot(height));
+        }
+      }
+    }
+  });
+
+  it("keeps each lever machine between the friend's card and the words over the levers on a screen held upright", () => {
+    for (const { width, height, card, words } of UPRIGHT) {
+      const aspect = width / height;
+      for (const id of ["stacking", "weighing", "rolling"] as const) {
+        for (const round of [1, 2, 3]) {
+          const see = lens(machineShot(id, round, aspect, newShot()), aspect);
+          // Down the screen from its top edge, in pixels.
+          const down = mustSee(id, round).map(([x, y, z]) => ((1 - see(x, y, z).y) / 2) * height);
+          const foot = id === "stacking" && round > 1 && width < 600 ? card + PLATE_ROW : card;
+          expect(Math.min(...down), `${id} round ${round} at ${width}x${height}`).toBeGreaterThanOrEqual(foot);
+          // Half a pixel's leave: on a short phone the words begin just where the machine's part of the screen ends.
+          expect(Math.max(...down), `${id} round ${round} at ${width}x${height}`).toBeLessThanOrEqual(words + 0.5);
+        }
       }
     }
   });
@@ -1323,6 +1417,28 @@ describe("the cameras at the machines and the ditches", () => {
     }
   });
 
+  it("keeps the far row's pipes, which stand up from their tiles, out from under the plate with the game's name on a screen held sideways", () => {
+    // Where the plate and the lip under it end, in pixels down from the top edge, as measured in the running game: the plate of one row on a short screen, and the big one with the game's name from 720 px of height.
+    const plateFoot = (height: number) => (height < 720 ? 56 : 151) + 7;
+    for (const [width, height] of [[1280, 720], [1366, 768], [1024, 768], [1024, 600], [844, 390], [640, 360]]) {
+      const aspect = width / height;
+      for (const round of [1, 2, 3]) {
+        const board = PIPING.rounds[round - 1];
+        const ground = floor(PIPE_YARD.x, PIPE_YARD.z);
+        const half = PIPE_YARD.cell / 2;
+        const first = tileSpot(board, 0);
+        const last = tileSpot(board, board.across * board.down - 1);
+        const see = lens(machineShot("piping", round, aspect, newShot()), aspect);
+        // The collar round a pipe that runs off the far row to the north is the highest thing on a tile, and so the furthest up the screen.
+        const crown = ground + PIPE_TILE.high + PIPE_TILE.collar;
+        for (const x of [first.x - half, last.x + half]) {
+          const down = ((1 - see(x, crown, first.z - half).y) / 2) * height;
+          expect(down, `round ${round} at ${width}x${height}`).toBeGreaterThanOrEqual(plateFoot(height));
+        }
+      }
+    }
+  });
+
   it("draws back to show the fountain and its spray once the water is through, under the game's plate and the friend's words", () => {
     const ground = floor(FOUNTAIN.x, FOUNTAIN.z);
     for (const round of [1, 2, 3]) {
@@ -1372,6 +1488,31 @@ describe("the cameras at the machines and the ditches", () => {
     expect(see(FOUNTAIN.x, ground + FOUNTAIN_SIZE.top + SPRAY.rise, FOUNTAIN.z).y).toBeGreaterThan(1);
     const back = machineShot("piping", 1, 844 / 390, newShot(), true);
     expect(back.y).toBeGreaterThan(machineShot("piping", 1, 844 / 390, newShot()).y + 0.5);
+  });
+
+  it("frames a ditch between Hazel's words and the planks to choose from, on every screen", () => {
+    // The sizes the game is looked at in, and some between them: a small laptop's window, a small tablet, and two more phones held upright.
+    for (const [width, height] of [...SCREENS, [1366, 650], [1024, 600], [375, 667], [390, 844]] as const) {
+      const aspect = width / height;
+      const room = ditchRoom(width, height);
+      for (const round of [1, 2, 3]) {
+        for (const ditch of startBridge(round, 5, 0, TOWN_BRIDGE).ditches) {
+          const label = `round ${round}, ditch at ${ditch.along}, ${width}x${height}`;
+          const see = lens(ditchShot(TOWN_BRIDGE, ditch, aspect, newShot()), aspect);
+          // The gap itself, from bank to bank and fence to fence: what the planks are measured against.
+          for (const bank of [ditchFrame(TOWN_BRIDGE, ditch.along), ditchFrame(TOWN_BRIDGE, ditch.along + ditch.width)]) {
+            for (const side of [-1, 1]) {
+              const at = see(bank.x - side * Math.cos(TOWN_BRIDGE.road.yaw) * DITCH.half, bank.y, bank.z + side * Math.sin(TOWN_BRIDGE.road.yaw) * DITCH.half);
+              // Down the screen from its top edge, in pixels.
+              const down = ((1 - at.y) / 2) * height;
+              expect(down, label).toBeGreaterThanOrEqual(room.top);
+              expect(down, label).toBeLessThanOrEqual(room.bottom);
+              expect(Math.abs(at.x), label).toBeLessThanOrEqual(0.9);
+            }
+          }
+        }
+      }
+    }
   });
 
   it("looks down on a ditch from behind the digger, with the whole gap and the rod in view", () => {
