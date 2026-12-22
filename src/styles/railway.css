@@ -13,7 +13,7 @@
     gap: 0.6rem;
   }
 
-  .drives--train[data-points] {
+  .drives--train[data-points] .drives__wheel {
     --steer-size: clamp(4.5rem, 21vmin, 5.75rem);
   }
 
