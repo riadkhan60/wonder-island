@@ -13,8 +13,10 @@ import { CRANE, FOUNTAIN } from "@/game/world/town/layout";
 import { CRANE_PLOT, NEW_ROAD, PIPE_YARD, RAMP_RUN, SCALE_YARD } from "@/game/world/town/sites";
 import { newCarry } from "../peaks/carry";
 import { newShot } from "../peaks/shots";
+import { ARM, DIGGER_SEAT } from "./digger";
 import { BARREL, BLOCK_SIZE, CART, DITCH, HOOK, JIB, PLAN_BOARD, RAMP_BOARD, ROLL_MARKS, SPRAY, TAP, rampTilt, stackHeight } from "./pieces";
 import {
+  atWork,
   barrelPose,
   beamTilt,
   blockWobble,
@@ -51,6 +53,10 @@ import {
   waterReach,
   watchCrane,
   wet,
+  WOBBLE,
+  WORK_VIEW,
+  workHeading,
+  workSide,
   type BlockPlace,
   type HookNow,
   type MachineGame,
@@ -194,6 +200,15 @@ describe("the crane's hook in play", () => {
       before = each.hang;
     });
     expect(before).toBe(CARRY.hang);
+    /** Where a block is drawn just now. */
+    const drawnAt = (block: Block) => {
+      const places: BlockPlace[] = [];
+      const count = blocksNow(game.memory, game.state(), game.look(), places);
+      return places.slice(0, count).find((each) => named(each.block) === named(block))!;
+    };
+    // Carried, the block hangs under the hook's plate: its top at the plate, its foot its own height below.
+    expect(drawnAt(next.block).base).toBeCloseTo(CARRY.hang - high, 9);
+    expect(drawnAt(next.block).stop).toBe(next.from);
 
     // Over the tower, it comes down with the block, lets it go on the pad, and goes up empty.
     const tower = game.state().yard.length + next.place;
@@ -232,6 +247,11 @@ describe("the crane's hook in play", () => {
     expect(lowest).toBeCloseTo(high + BLOCK_SIZE.high[second.block.shape], 1);
     expect(lowest).toBeGreaterThanOrEqual(high + BLOCK_SIZE.high[second.block.shape] - 1e-9);
     expect(game.memory.landed).toMatchObject({ place: next.place, level: 1 });
+    // Drawn, the first stands on the pad and the second right on top of it: not in it, and not in the air over it.
+    game.run(WOBBLE.time + DT);
+    expect(drawnAt(next.block)).toMatchObject({ stop: tower, base: 0 });
+    expect(drawnAt(second.block).stop).toBe(tower);
+    expect(drawnAt(second.block).base).toBeCloseTo(high, 9);
   });
 
   it("carries a block that is not the next one back to its spot, and draws every block once all the while", () => {
@@ -611,6 +631,43 @@ describe("the water in the pipes", () => {
     expect([0, 1, 2].map((cell) => wet(water, cell))).toEqual([true, false, false]);
   });
 
+  it("lets the water fall back to a pipe as it is turned, and run on from there again when the pipe still carries it", () => {
+    // A tee under the tap that carries the water east at two turns running: turned from one to the other, it never stops carrying.
+    const first = TURNS.find((turn) => [turn, (turn + 1) % 4].every((each) => [0, 1].every((side) => openings({ kind: "tee", turn: each as PipeTile["turn"] }).includes(side as 0 | 1))))!;
+    expect(first).toBeDefined();
+    const path = [0, 1];
+    const yard = (tee: number): PipeBoard => ({
+      across: 2,
+      down: 1,
+      tiles: [
+        { kind: "tee", turn: (tee % 4) as PipeTile["turn"] },
+        { kind: "straight", turn: EAST_WEST },
+      ],
+      from: { cell: 0, side: 0 },
+      to: { cell: 1, side: 1 },
+      path,
+    });
+    const before = yard(first);
+    const turned = yard(first + 1);
+    expect(waterSteps(before)).toEqual([1, 2]);
+    expect(waterSteps(turned)).toEqual([1, 2]);
+    let water = newWater();
+    for (let t = 0; t < 3; t += DT) water = waterReach(water, before, DT);
+    expect([0, 1].map((cell) => wet(water, cell))).toEqual([true, true]);
+    expect(sprayOn(water, before)).toBe(true);
+
+    // Turned: the water is back before the tee at once, and the fountain stops...
+    water = waterReach(water, turned, DT);
+    expect([0, 1].map((cell) => wet(water, cell))).toEqual([false, false]);
+    expect(sprayOn(water, turned)).toBe(false);
+    // ...and then it runs through again, a tile at a time.
+    for (let t = 0; t < PIPING.flow; t += DT) water = waterReach(water, turned, DT);
+    expect([0, 1].map((cell) => wet(water, cell))).toEqual([true, false]);
+    for (let t = 0; t < PIPING.flow; t += DT) water = waterReach(water, turned, DT);
+    expect([0, 1].map((cell) => wet(water, cell))).toEqual([true, true]);
+    expect(sprayOn(water, turned)).toBe(true);
+  });
+
   it("turns a tile a quarter turn clockwise at a time, and never back", () => {
     // From its first way to one quarter turn on, in the time the rules give a turn.
     let drawn = 0;
@@ -860,6 +917,53 @@ describe("the digger's arm, the truck and the sand in play", () => {
     // The digger can stand clear of both at once: no place is within reach of the two.
     expect(Math.hypot(pile.x - truck.x, pile.z - truck.z)).toBeGreaterThan(pile.reach + truck.reach);
     expect(KART.radius).toBeLessThan(pile.reach);
+  });
+
+  it("turns the camera to one side of the arm while the digger works, to show the bucket past the cab, and leaves it behind the tracks to drive by", () => {
+    const { pile, truck } = TOWN_DIG;
+    const byPile = { x: pile.x + pile.reach - 0.3, z: pile.z, yaw: 1 };
+    const byTruck = { x: truck.x, z: truck.z + truck.reach - 0.3, yaw: 1 };
+    const between = { x: (pile.x + truck.x) / 2, z: (pile.z + truck.z) / 2, yaw: 1 };
+    for (const bucket of ["empty", "full"] as const) {
+      // Standing within reach of the sand or of the truck it is at work, whatever is in the bucket: the arm is the thing to see.
+      expect(atWork({ ...byPile, speed: 0 }, bucket, TOWN_DIG)).toBe(true);
+      expect(atWork({ ...byTruck, speed: 0 }, bucket, TOWN_DIG)).toBe(true);
+      expect(atWork({ ...byPile, speed: WORK_VIEW.slow - 0.01 }, bucket, TOWN_DIG)).toBe(true);
+      expect(atWork({ ...byTruck, speed: -(WORK_VIEW.slow - 0.01) }, bucket, TOWN_DIG)).toBe(true);
+      // Driving past, forwards or backing up, it is not: the camera stays behind the tracks to steer by.
+      expect(atWork({ ...byPile, speed: WORK_VIEW.slow + 0.01 }, bucket, TOWN_DIG)).toBe(false);
+      expect(atWork({ ...byTruck, speed: -(WORK_VIEW.slow + 0.01) }, bucket, TOWN_DIG)).toBe(false);
+      // Nor out in the open, however still it stands.
+      expect(atWork({ ...between, speed: 0 }, bucket, TOWN_DIG)).toBe(false);
+      expect(atWork({ x: pile.x + pile.reach + 0.1, z: pile.z, speed: 0 }, bucket, TOWN_DIG)).toBe(false);
+    }
+    // While the bucket is in the sand or over the truck it is at work even if the digger is still rolling.
+    expect(atWork({ ...byPile, speed: 3 }, "scooping", TOWN_DIG)).toBe(true);
+    expect(atWork({ ...byTruck, speed: -3 }, "tipping", TOWN_DIG)).toBe(true);
+    // A crawl counts as standing, but nothing like the digger's driving speed does.
+    expect(WORK_VIEW.slow).toBeGreaterThanOrEqual(0.5);
+    expect(WORK_VIEW.slow).toBeLessThanOrEqual(1.5);
+
+    for (const yaw of [0, 1, -2, 3]) {
+      for (let slew = -Math.PI; slew <= Math.PI; slew += Math.PI / 16) {
+        for (const side of [-1, 1] as const) {
+          // The camera looks at the digger from `WORK_VIEW.side` round from the way the arm points: on the left of it for 1, on the right for -1.
+          const heading = workHeading(yaw, slew, side);
+          expect(Math.sin(yaw + slew - heading)).toBeCloseTo(Math.sin(side * WORK_VIEW.side), 9);
+          expect(Math.cos(yaw + slew - heading)).toBeCloseTo(Math.cos(WORK_VIEW.side), 9);
+        }
+        // Of the two sides it takes the one that turns it less far from behind the tracks.
+        const turn = (side: -1 | 1) => Math.abs(Math.atan2(Math.sin(workHeading(yaw, slew, side) - yaw), Math.cos(workHeading(yaw, slew, side) - yaw)));
+        const side = workSide(slew);
+        expect(turn(side)).toBeLessThanOrEqual(turn(side === 1 ? -1 : 1) + 1e-9);
+      }
+    }
+    expect(workSide(0.4)).toBe(1);
+    expect(workSide(-0.4)).toBe(-1);
+    // From there the arm, on its pin in front of the cab, shows well clear of Milo in his seat (he is some 0.3 wide from the middle, the arm 0.1)...
+    expect((ARM.pivot.z - DIGGER_SEAT.z) * Math.sin(WORK_VIEW.side)).toBeGreaterThan(0.45);
+    // ...and the tracks still point up the picture more than across it, so that driving off is no surprise.
+    expect(WORK_VIEW.side).toBeLessThan(Math.PI / 4);
   });
 
   it("fills a box when the sand has poured, not when the bucket starts to tip", () => {
@@ -1176,7 +1280,7 @@ describe("the cameras at the machines and the ditches", () => {
     }
   });
 
-  it("draws back to show the fountain and its spray once the water is through", () => {
+  it("draws back to show the fountain and its spray once the water is through, under the game's plate and the friend's words", () => {
     const ground = floor(FOUNTAIN.x, FOUNTAIN.z);
     for (const round of [1, 2, 3]) {
       const { across, down } = PIPING.rounds[round - 1];
@@ -1186,7 +1290,7 @@ describe("the cameras at the machines and the ditches", () => {
         const play = machineShot("piping", round, aspect, newShot());
         const done = machineShot("piping", round, aspect, newShot(), true);
         const see = lens(done, aspect);
-        // The fountain from rim to rim, and up to the top of its spray.
+        // The fountain from rim to rim, and up to the top of its spray: it stands in the middle of the picture, where the plate is, so it must be under the plate to be seen.
         for (const [x, y] of [
           [FOUNTAIN.x - FOUNTAIN_SIZE.rim, FOUNTAIN_SIZE.coping],
           [FOUNTAIN.x + FOUNTAIN_SIZE.rim, FOUNTAIN_SIZE.coping],
@@ -1195,7 +1299,8 @@ describe("the cameras at the machines and the ditches", () => {
           const at = see(x, ground + y, FOUNTAIN.z);
           expect(at.ahead, label).toBe(true);
           expect(Math.abs(at.x), label).toBeLessThanOrEqual(0.97);
-          expect(Math.abs(at.y), label).toBeLessThanOrEqual(0.97);
+          expect(at.y, label).toBeLessThanOrEqual(clear("piping", aspect).top);
+          expect(at.y, label).toBeGreaterThanOrEqual(-0.97);
         }
         // The pipes the water came through are still all in the picture.
         const half = PIPE_YARD.cell / 2;

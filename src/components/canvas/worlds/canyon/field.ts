@@ -9,9 +9,18 @@
 import * as THREE from "three";
 import { familyOf, passengers, type RacerId } from "@/game/logic/cupField";
 import type { Progress } from "@/game/logic/progression";
+import { GRID } from "@/game/world/canyon/circuit";
 import type { LittleKind } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { familySteps, racerSteps, wheelSteps, type KART_WHEELS } from "./karts";
+
+/**
+ * The room there is to draw karts in: one for every place on the Cup's grid,
+ * which is as many as a race can ever have (Milo's and one for each racer who
+ * finds a place), two wheels of each size on every one of them, and a soft
+ * shadow under each. The grid growing makes the room grow with it.
+ */
+export const FIELD_ROOM = { karts: GRID.length, wheels: GRID.length * 2, shadows: GRID.length } as const;
 
 /** A family of little ones: what kind they are, and how many. */
 export interface Family {

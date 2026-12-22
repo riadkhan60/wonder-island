@@ -261,7 +261,7 @@ export function buildTruckBoard(text: string): THREE.BufferGeometry {
 }
 
 /** How the sand lies in the digger's bucket: how far short of the mouth's two edges and of the side plates it stops, how deep inside the mouth its edge is, and how far out of the mouth it is heaped. */
-const SCOOPED = { inset: 0.008, clear: 0.01, sunk: 0.01, heaped: 0.05, steps: 4 } as const;
+const SCOOPED = { inset: 0.008, clear: 0.01, sunk: 0.01, heaped: 0.14, steps: 4 } as const;
 
 /** The sand in the digger's bucket when it is full: a heap over its mouth, in the bucket's own frame, to be drawn with the bucket. */
 export function buildBucketSand(): THREE.BufferGeometry {

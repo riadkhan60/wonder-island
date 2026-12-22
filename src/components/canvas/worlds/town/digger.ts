@@ -41,8 +41,13 @@ export const DIGGER_HANDS: Vec3 = [0.27, 0.945, 0.06];
  */
 export const CAB = { floor: 0.605, roof: 2.375, posts: { x: 0.47, front: 0.02, back: -0.7, radius: 0.035 } } as const;
 
-/** The arm: the pin it turns on at the front of the house, and how far it is from there to the bucket's pin at its top. */
-export const ARM = { pivot: { y: 0.5, z: 0.48 }, length: 1.7 } as const;
+/**
+ * The arm: the pin it turns on at the front of the house, and how far it is
+ * from there to the bucket's pin at its top. Standing up, it is taller than
+ * the cab, so that a full bucket folded back at its top is carried over the
+ * roof, where its sand shows from behind the digger.
+ */
+export const ARM = { pivot: { y: 0.5, z: 0.48 }, length: 2.1 } as const;
 
 /** As the bucket tips its sand, all of it that is out beyond the digger stays higher than this: a truck it tips into must be lower. */
 export const DIGGER_TIP = { clear: 1.25 } as const;
@@ -208,7 +213,7 @@ function buildArm(): THREE.BufferGeometry {
  * at `to`; it is `half` either side of the middle across, closed at each
  * side by a plate `side` thick.
  */
-export const SCOOP = { centre: [0.1785, -0.065], outer: 0.19, inner: 0.165, from: (115 * Math.PI) / 180, to: (410 * Math.PI) / 180, half: 0.18, side: 0.02 } as const;
+export const SCOOP = { centre: [0.1785, -0.065], outer: 0.19, inner: 0.165, from: (115 * Math.PI) / 180, to: (410 * Math.PI) / 180, half: 0.25, side: 0.02 } as const;
 
 /** Drawn as seen from the side (u, v, and across), where they are in the bucket's own frame: across, u, v. */
 export const SIDE_ON = new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1);
@@ -251,7 +256,7 @@ function buildBucket(): THREE.BufferGeometry {
   const lugs = [-1, 1].map((across) => part(box(0.12, 0.12, 0.02), DIGGER.body, { p: [0, 0, across * 0.095] }));
   const lip = [cu + Math.cos(to) * middle, cv + Math.sin(to) * middle];
   const ahead = new THREE.Vector3(-Math.sin(to), Math.cos(to), 0);
-  const teeth = [-0.12, -0.04, 0.04, 0.12].map((across) =>
+  const teeth = [-0.18, -0.06, 0.06, 0.18].map((across) =>
     part(cone(0.022, 0.06, 6), DIGGER.teeth, { r: turnTo(ahead, new THREE.Vector3(0, 1, 0)), p: [lip[0] + ahead.x * 0.03, lip[1] + ahead.y * 0.03, across] }),
   );
 
@@ -282,10 +287,10 @@ export interface ArmPose {
 }
 
 /** How far the arm swings down to scoop: until the back of the bucket digs just under the ground ahead. */
-const DIG_LIFT = 1.666;
+const DIG_LIFT = 1.648;
 
-/** How far the arm swings out to tip: out as far as it can and still hold the bucket over a truck's sides. */
-const TIP_LIFT = Math.PI / 4;
+/** How far the arm swings out to tip: out as far as it can and still hold the bucket over a truck's sides, short of the number board on the truck's bed. */
+const TIP_LIFT = 0.75;
 
 /**
  * The ways the bucket can point from its pin, as how far it is turned
@@ -301,7 +306,7 @@ const BACK = (3 * Math.PI) / 2;
  * Where the arm and the bucket are, `busy` seconds before the bucket stops
  * moving. Folded up empty, the arm stands straight up with the bucket
  * pointing ahead of it, mouth down; folded up full, the bucket points back
- * over the cab, mouth up, holding the sand in. A scoop swings the arm down
+ * towards the cab, above its roof, mouth up, holding the sand in. A scoop swings the arm down
  * to the ground ahead, curls the bucket up full through the sand, and folds
  * the arm up again; a tip swings the arm out high, turns the bucket's mouth
  * down to pour the sand out, and folds it up again empty. Each starts and

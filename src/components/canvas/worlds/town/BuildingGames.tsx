@@ -13,7 +13,7 @@ import { newCarry } from "../peaks/carry";
 import type { Place } from "../peaks/rides";
 import { dampShot, newShot } from "../peaks/shots";
 import { armPose, carryInDigger, diggerShot } from "./digger";
-import { carryAtControls, ditchShot, machineShot, sandInBucket, slewFor, sprayOn, waterReach, type MachineGame } from "./playKit";
+import { atWork, carryAtControls, ditchShot, machineShot, sandInBucket, slewFor, sprayOn, waterReach, workHeading, workSide, type MachineGame } from "./playKit";
 import { townView } from "./townView";
 
 /** How quickly the digger's tip and lean settle after the ground under its tracks, and its house swings round to what it scoops or tips into, as rates per second. */
@@ -44,7 +44,8 @@ const aimed: Place = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
  * It tells Milo's controller where he is: in the digger's cab, a paw on
  * each lever, turned with its house as the arm swings round to the sand or
  * the truck; or standing at a machine's controls. It tells the camera what
- * to look at: the digger from behind and above; a ditch from over the
+ * to look at: the digger from behind and above, or from one side of its arm
+ * while it works at the sand or the truck; a ditch from over the
  * digger while it is measured and bridged; or a machine and everything its
  * round is played with, drawn back to the fountain once the pipes are
  * joined. And every frame it tells the drawing where the digger is, how its
@@ -60,6 +61,8 @@ export function BuildingGames() {
     framed: false,
     /** The way the chase camera looks, turning after the digger's. */
     heading: 0,
+    /** Which side of the arm the camera looks from while the digger is at work in Digger Dig: chosen as the work begins and kept until it is over; 0 between whiles. */
+    side: 0 as -1 | 0 | 1,
     /** Whether the digger was drawn last frame: one drawn afresh starts tipped just as the ground under it is. */
     drawn: false,
     /** The keys that were down last frame: a press is a key that has just gone down. */
@@ -112,6 +115,7 @@ export function BuildingGames() {
     const digger = kartNow(game);
     const drawn = townView.digger;
     drawn.shown = digger !== null;
+    const dig = played?.id === "digging" ? played.state : null;
     if (digger) {
       kartPlace(digger, TOWN_ROADS, aimed);
       const { place } = drawn;
@@ -122,7 +126,6 @@ export function BuildingGames() {
       place.pitch = h.drawn ? expDamp(place.pitch, aimed.pitch, SETTLE.tilt, dt) : aimed.pitch;
       place.roll = h.drawn ? expDamp(place.roll, aimed.roll, SETTLE.tilt, dt) : aimed.roll;
       // In Digger Dig its house swings round to the sand or the truck when one is within reach, and its arm scoops and tips.
-      const dig = played?.id === "digging" ? played.state : null;
       const busy = dig ? Math.max(0, dig.busy - dig.played) : 0;
       const swung = dig ? slewFor(digger, dig.bucket, TOWN_DIG) : 0;
       drawn.slew = h.drawn ? dampAngle(drawn.slew, swung, SETTLE.slew, dt) : swung;
@@ -144,7 +147,12 @@ export function BuildingGames() {
     const machine = session && isMachine(session.id) ? session.id : null;
     if (seated) {
       carryInDigger(drawn.place, digger, h.carry, drawn.slew);
-      h.heading = h.framed ? followHeading(h.heading, digger.yaw, dt) : digger.yaw;
+      // The camera looks from behind the tracks; but while the digger works in Digger Dig, from one side of its arm, where the bucket shows past the cab.
+      const working = dig !== null && atWork(digger, dig.bucket, TOWN_DIG);
+      if (!dig || !working) h.side = 0;
+      else if (h.side === 0) h.side = workSide(slewFor(digger, dig.bucket, TOWN_DIG));
+      const look = h.side === 0 ? digger.yaw : workHeading(digger.yaw, drawn.slew, h.side);
+      h.heading = h.framed ? followHeading(h.heading, look, dt) : look;
       // While a ditch is measured and bridged, the camera rises over the digger to show the whole of it.
       const bridge = played?.id === "bridging" ? played.state : null;
       const ditch = bridge && (bridge.phase === "measure" || bridge.phase === "choose" || bridge.phase === "lay") ? bridge.ditches[bridge.at] : undefined;
