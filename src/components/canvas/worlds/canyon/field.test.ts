@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { CUP_FIELD, type RacerId } from "@/game/logic/cupField";
+import { CUP_FIELD, familyOf, type RacerId } from "@/game/logic/cupField";
 import { completeMission, createProgress, findLittleOne } from "@/game/logic/progression";
+import { GRID } from "@/game/world/canyon/circuit";
 import { ALL_WORLDS } from "@/game/world/worlds";
 import { finish } from "../../lib/background";
 import { simplifierReady } from "../../lib/simplify";
-import { batchField, familiesToReady, fieldWork, newFieldShapes, readyField, type FieldBatch, type FieldReady, type FieldShapes } from "./field";
+import { batchField, familiesToReady, FIELD_ROOM, fieldWork, newFieldShapes, readyField, type Family, type FieldBatch, type FieldReady, type FieldShapes } from "./field";
 import { KART_DETAIL } from "./karts";
 
 /** Two racers, the first with her ducklings riding along, the second with nobody. */
@@ -103,6 +104,49 @@ describe("getting the whole field ready to draw", () => {
     expect(batch.mesh.frustumCulled).toBe(false);
     expect(batch.mesh.perObjectFrustumCulled).toBe(true);
     expect(batch.mesh.castShadow).toBe(true);
+  });
+});
+
+describe("the room there is to draw the field in", () => {
+  it("makes room in the batch for 64 karts, their wheels, riders and shadows", () => {
+    // A kart for every place on the grid, which is as many as a race can ever have: Milo's and one for each racer.
+    expect(GRID.length).toBe(64);
+    expect(FIELD_ROOM.karts).toBe(GRID.length);
+    expect(FIELD_ROOM.karts).toBeGreaterThanOrEqual(CUP_FIELD.length + 1);
+    // Two wheels of each size on every one of them, and a soft shadow under each.
+    expect(FIELD_ROOM.wheels).toBe(FIELD_ROOM.karts * 2);
+    expect(FIELD_ROOM.shadows).toBe(FIELD_ROOM.karts);
+
+    // The whole field as it is today, with every family there is riding along: all in one batch, each in it once.
+    const families = new Map<RacerId, Family>();
+    for (const id of CUP_FIELD) {
+      const family = familyOf(id);
+      if (family) families.set(id, family);
+    }
+    expect(CUP_FIELD.length).toBe(62);
+    expect(families.size).toBe(12);
+    const whole = newFieldShapes();
+    finish(fieldWork(CUP_FIELD, families, true, whole));
+    const models = [...whole.racers.values(), ...whole.families.values()];
+    expect(models).toHaveLength(CUP_FIELD.length + families.size);
+    const field = finish(batchField(whole, new THREE.MeshLambertMaterial({ vertexColors: true })));
+    expect(field.mesh.instanceCount).toBe(CUP_FIELD.length + families.size);
+    expect(field.mesh.geometry.attributes.position.count).toBe(sum(models.flat().map(corners)));
+    expect(field.levels).toBe(KART_DETAIL.length);
+
+    // Every one of them drawn at once, each racer in a place of their own with their family beside them.
+    field.begin();
+    CUP_FIELD.forEach((id, i) => field.show(id, placed(i * 3, 0), 0, true));
+    field.end();
+    const shown = drawn(field.mesh);
+    expect(shown).toHaveLength(CUP_FIELD.length + families.size);
+    const places = shown.map((each) => each.at.x);
+    expect(new Set(places).size).toBe(CUP_FIELD.length);
+    for (const id of families.keys()) {
+      const at = CUP_FIELD.indexOf(id) * 3;
+      expect(places.filter((x) => x === at), id).toHaveLength(2);
+    }
+    field.dispose();
   });
 });
 

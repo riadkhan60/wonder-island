@@ -12,8 +12,8 @@ import { CRANE, RAMP, ROAD_FENCES, SAND_PILE, TRUCK } from "@/game/world/town/la
 import { CRANE_PLOT, NEW_ROAD, PIPE_YARD, RAMP_RUN } from "@/game/world/town/sites";
 import { bounds, corners, facesOf, frontAt, out, paintedBetween, paintedIn, reach, reads, ready, rightOf, triangles, undersideAt, UP } from "@/test/models";
 import { topAt } from "../../lib/geometry";
-import { armPose, buildDigger, DIGGER_TIP, placeArm, SCOOP, SIDE_ON } from "./digger";
-import { FOUNTAIN_SIZE } from "./landmarks";
+import { armPose, buildDigger, CAB, DIGGER_SHOT, DIGGER_TIP, placeArm, SCOOP, SIDE_ON } from "./digger";
+import { FOUNTAIN_SIZE, SHED_SIZE } from "./landmarks";
 import { BLOCKS, BRICKS, DITCHES, LORRY, MACHINE, PIPEWORK, PLAN, PLANKS, ROD, ROLL, SANDS, SIGNS, WEIGH } from "./palette";
 import {
   BARREL,
@@ -58,6 +58,7 @@ import {
   FLAT,
   GAUGE,
   GAUGE_NUMBER,
+  heapHeight,
   HOOK,
   JIB,
   PAN_TRUCK,
@@ -73,6 +74,7 @@ import {
   ROLL_MARKS,
   ROLL_NUMBER,
   RULER,
+  SAND_HEAP,
   stackHeight,
   STOP_MARK,
   TROLLEY,
@@ -167,6 +169,19 @@ function tippingFloor(): { under: (ahead: number) => number; far: number } {
 
 describe("the sand pile", () => {
   const pile = buildSandPile();
+
+  it("says how high its smooth shape is at any distance from its middle, and nothing beyond its foot", () => {
+    for (const [out, high] of SAND_HEAP) expect(heapHeight(out), `${out} out`).toBeCloseTo(high, 9);
+    // Between two points of the shape, a straight slope.
+    for (let i = 1; i < SAND_HEAP.length; i++) {
+      const [far, low] = SAND_HEAP[i - 1];
+      const [near, high] = SAND_HEAP[i];
+      expect(heapHeight((far + near) / 2), `between ${near} and ${far} out`).toBeCloseTo((low + high) / 2, 9);
+      expect(heapHeight(near + (far - near) / 4), `a quarter of the way from ${near} to ${far} out`).toBeCloseTo(high + (low - high) / 4, 9);
+    }
+    expect(heapHeight(SAND_HEAP[0][0] + 0.01)).toBe(0);
+    expect(heapHeight(10)).toBe(0);
+  });
 
   it("is one heap of pale sand on the ground, paler at its top, inside its round", () => {
     ready(pile);
@@ -442,12 +457,44 @@ describe("the truck", () => {
       }
       expect(Math.abs(p.z)).toBeLessThan(inner);
     }
-    expect(bulge).toBeGreaterThan(0.03);
-    expect(bulge).toBeLessThan(0.08);
+    expect(bulge).toBeGreaterThan(0.1);
+    expect(bulge).toBeLessThan(0.2);
     // It covers the mouth: nearly from edge to edge, and nearly from plate to plate.
     const reachAlong = drawn.map((p) => new THREE.Vector2(p.x, p.y).sub(from).dot(along));
     expect(Math.max(...reachAlong) - Math.min(...reachAlong)).toBeGreaterThan(from.distanceTo(to) * 0.85);
     expect(bounds(drawn).max.z - bounds(drawn).min.z).toBeGreaterThan(2 * inner * 0.85);
+  });
+
+  it("carries a full bucket up over the cab's roof, wide and heaped, where its sand shows from behind the digger", () => {
+    const digger = buildDigger();
+    const armAt = new THREE.Matrix4();
+    const bucketAt = new THREE.Matrix4();
+    placeArm(armPose("full", 0), armAt, bucketAt);
+    const sand = corners(buildBucketSand().applyMatrix4(bucketAt));
+    const bucket = corners(digger.bucket.clone().applyMatrix4(bucketAt));
+    // The front edge of the roof's top, which the camera behind and above the digger looks over.
+    const roof = corners(digger.body).filter((corner) => corner.y > CAB.roof + 0.001 && corner.z > CAB.posts.front - 0.1);
+    const edge = { y: Math.max(...roof.map((corner) => corner.y)), z: Math.max(...roof.map((corner) => corner.z)) };
+    const camera = { y: DIGGER_SHOT.up, z: -DIGGER_SHOT.back };
+    /** How far a point ahead of the roof's edge is above the line of sight that just clears that edge. */
+    const over = (point: THREE.Vector3) => point.y - (camera.y + ((edge.y - camera.y) * (point.z - camera.z)) / (edge.z - camera.z));
+    // All of the sand shows, clear of the roof, and most of the bucket under it.
+    for (const corner of sand) {
+      expect(corner.z).toBeGreaterThan(edge.z);
+      expect(over(corner)).toBeGreaterThan(0.1);
+    }
+    const shown = bucket.filter((corner) => corner.z > edge.z && over(corner) > 0).length;
+    expect(shown / bucket.length).toBeGreaterThan(0.6);
+    // To be made out from a digger's length away on a small screen, the bucket is half a metre wide and the sand
+    // stands well up out of its mouth.
+    expect(2 * SCOOP.half).toBeGreaterThanOrEqual(0.5);
+    expect(Math.max(...sand.map((corner) => corner.y)) - Math.max(...bucket.map((corner) => corner.y))).toBeGreaterThan(0.08);
+    // Folded up, full or empty, it still goes under the lintel of its shed's doorway.
+    for (const state of ["full", "empty"] as const) {
+      placeArm(armPose(state, 0), armAt, bucketAt);
+      const top = Math.max(...corners(digger.bucket.clone().applyMatrix4(bucketAt)).map((corner) => corner.y));
+      expect(top, state).toBeLessThan(SHED_SIZE.door.height);
+    }
   });
 });
 
