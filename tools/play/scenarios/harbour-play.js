@@ -25,8 +25,9 @@ module.exports = async (page, h) => {
       for (const n of on) await page.keyboard.down(KEYS[n]);
     } else {
       for (const n of on) spots[n] = await point(n);
-      if (off.length) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: held.filter((n) => names.includes(n)).map((n) => spots[n]) });
-      if (on.length) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: names.map((n) => spots[n]) });
+      // Lifting one finger of two cannot be said in one message, so all are lifted and those still wanted put down again.
+      if (off.length) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      if (names.length && (on.length || off.length)) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: names.map((n) => spots[n]) });
     }
     held = names;
   };
