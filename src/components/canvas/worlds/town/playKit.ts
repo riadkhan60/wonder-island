@@ -584,6 +584,39 @@ export function slewFor(digger: { x: number; z: number; yaw: number }, bucket: B
   return wrapAngle(Math.atan2(dx, dz) - digger.yaw);
 }
 
+/**
+ * The work view. From behind its tracks the digger's cab hides its own arm,
+ * so while it works the camera stands `side` round from behind the arm
+ * instead, where the bucket shows past the cab. The digger is at work while
+ * its bucket is in the sand or over the truck, and while it stands, or
+ * crawls slower than `slow`, within reach of either of them.
+ */
+export const WORK_VIEW = { side: 0.7, slow: 1 } as const;
+
+const inReach = (digger: { x: number; z: number }, place: { x: number; z: number; reach: number }) => Math.hypot(place.x - digger.x, place.z - digger.z) <= place.reach;
+
+/** Whether the digger is at work, and its arm the thing to show: see `WORK_VIEW`. */
+export function atWork(digger: { x: number; z: number; speed: number }, bucket: Bucket, course: DigCourse): boolean {
+  if (bucket === "scooping" || bucket === "tipping") return true;
+  if (Math.abs(digger.speed) >= WORK_VIEW.slow) return false;
+  return inReach(digger, course.pile) || inReach(digger, course.truck);
+}
+
+/**
+ * The way the camera looks at the digger at work, its tracks pointing `yaw`
+ * and its house turned `slew` on them: `WORK_VIEW.side` round from the way
+ * the arm points, from the arm's left with `side` 1 and from its right
+ * with -1.
+ */
+export function workHeading(yaw: number, slew: number, side: -1 | 1): number {
+  return wrapAngle(yaw + slew - side * WORK_VIEW.side);
+}
+
+/** The side of the arm to look from that turns the camera less far from behind the tracks. */
+export function workSide(slew: number): -1 | 1 {
+  return slew >= 0 ? 1 : -1;
+}
+
 /** The share of a scoop by which the bucket has curled up full through the sand, and of a tip by which it has poured out. */
 export const POUR = 0.55;
 
@@ -823,11 +856,10 @@ function sightsOf(id: MachineGame, round: number, done: boolean): Sights {
   // The tiles, with the tap to the west of them and the outlet to the east.
   const reach = (across * PIPE_YARD.cell) / 2 + 0.9;
   const deep = (down * PIPE_YARD.cell) / 2;
-  return {
-    played: [at(PIPE_YARD.x - reach, ground, PIPE_YARD.z - deep), at(PIPE_YARD.x + reach, ground, PIPE_YARD.z - deep), at(PIPE_YARD.x - reach, ground, PIPE_YARD.z + deep), at(PIPE_YARD.x + reach, ground, PIPE_YARD.z + deep)],
-    // Once the water is through, the fountain it runs to, from rim to rim and to the top of its spray.
-    also: done ? [at(FOUNTAIN.x - FOUNTAIN.radius, ground, FOUNTAIN.z), at(FOUNTAIN.x + FOUNTAIN.radius, ground, FOUNTAIN.z), at(FOUNTAIN.x, ground + SPRAY_TOP, FOUNTAIN.z)] : [],
-  };
+  const yard = [at(PIPE_YARD.x - reach, ground, PIPE_YARD.z - deep), at(PIPE_YARD.x + reach, ground, PIPE_YARD.z - deep), at(PIPE_YARD.x - reach, ground, PIPE_YARD.z + deep), at(PIPE_YARD.x + reach, ground, PIPE_YARD.z + deep)];
+  // Once the water is through, the fountain it runs to, from rim to rim and to the top of its spray. It stands behind the middle of the yard, where the game's plate is on the screen, so it too must be in the band under the plate to be seen.
+  const fountain = [at(FOUNTAIN.x - FOUNTAIN.radius, ground, FOUNTAIN.z), at(FOUNTAIN.x + FOUNTAIN.radius, ground, FOUNTAIN.z), at(FOUNTAIN.x, ground + SPRAY_TOP, FOUNTAIN.z)];
+  return { played: done ? [...yard, ...fountain] : yard, also: [] };
 }
 
 const SIGHTS = new Map<string, Sights>();

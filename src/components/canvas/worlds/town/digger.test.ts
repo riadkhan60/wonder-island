@@ -22,6 +22,7 @@ import {
   DIGGER_SEAT,
   DIGGER_SHOT,
   DIGGER_TIP,
+  SCOOP,
   armPose,
   buildDigger,
   carryInDigger,
@@ -316,7 +317,7 @@ describe("the digger", () => {
     expect(Math.min(...deepest.map((corner) => corner.y))).toBeGreaterThan(-0.1);
     for (const corner of deepest) {
       expect(corner.z).toBeGreaterThan(KART.radius + 0.7);
-      expect(Math.abs(corner.x)).toBeLessThan(0.25);
+      expect(Math.abs(corner.x)).toBeLessThan(SCOOP.half + SCOOP.side);
     }
     // At the pile the digger's middle can be as far as `reach` from the pile's middle: the bucket reaches its foot.
     expect(Math.max(...deepest.map((corner) => corner.z))).toBeGreaterThan(TOWN_DIG.pile.reach - SAND_PILE.radius);
