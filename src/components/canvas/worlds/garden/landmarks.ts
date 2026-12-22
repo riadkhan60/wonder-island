@@ -98,7 +98,7 @@ export function buildTeapot(): THREE.BufferGeometry {
     paintGradient(tube([{ p: [2.1, 1.25, 0], r: 0.6 }, { p: [2.95, 1.95, 0], r: 0.4 }, { p: [3.35, 3.1, 0], r: 0.28 }], 12, 5), CHINA.shade, CHINA.body),
     part(torus(0.28, 0.07, 12, 5), CHINA.blue, { p: [3.36, 3.12, 0], r: [Math.PI / 2, 0.25, 0] }),
     part(tube([{ p: [-2.1, 2.85, 0], r: 0.17 }, { p: [-3.05, 2.95, 0], r: 0.17 }, { p: [-3.25, 2.0, 0], r: 0.17 }, { p: [-2.45, 1.3, 0], r: 0.17 }], 9, 5), CHINA.blue),
-    at(door(1.15, 1.8, CHINA.blue, { back: 0.9 }), { p: [0, 0, 2.46] }),
+    at(door(1.15, 1.8, CHINA.blue, { back: 1 }), { p: [0, 0, 2.57] }),
     onWall(roundWindow(0.38, CHINA.blue), TEAPOT_LINE, 0.62, 1.75, 0.02),
     part(softBox(1.5, 0.12, 0.7, 0.05), CHINA.shade, { p: [0, 0.05, 2.75] }),
   ]);

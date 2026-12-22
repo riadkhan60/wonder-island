@@ -86,9 +86,9 @@ has listened to them**: this machine has no ears. Someone should, the waltz abov
 
 High graphics, 1280×720, 176 views on the ground and in the air: at most **149 draw calls and
 394,673 triangles** (by the balloon, looking a little west of north; the five dearest places were
-looked at in 24 directions each). The limits are about 150 and 400,000, so there is hardly any room:
-whatever is added to the garden has to be paid for. How smoothly it runs on a mid-range phone has
-not been measured.
+looked at in 24 directions each), and 148 and 388,227 in the air. The limits are about 150 and
+400,000, so there is hardly any room: whatever is added to the garden has to be paid for. How
+smoothly it runs on a mid-range phone has not been measured.
 
 ## Rulings
 

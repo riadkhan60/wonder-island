@@ -130,6 +130,11 @@ describe("the landmarks of Dewdrop Garden", () => {
     const trim = "#3fa7c4";
     const tall = 1.94;
     for (const [house, frame, widest, wall] of [[buildPotHouse(trim), trim, 0.74, 0.4], [buildTeapot(), CHINA.blue, 0.715, 0.9]] as const) {
+      // All the way over the arch, from right in front, the wall never pokes through the frame.
+      for (let a = -1.5; a <= 1.51; a += 0.25) {
+        const [right, up] = [Math.sin(a) * (widest - 0.07), tall - widest + Math.cos(a) * (widest - 0.07)];
+        expect(near(seenAt(house, 0, right, up), frame), `${frame} arch at ${a}`).toBe(true);
+      }
       for (const y of [0.15, 0.6, 1, 1.3, 1.6, 1.8]) {
         // Half as wide as the frame is at this height: the same all the way up to where its arch begins.
         const half = Math.sqrt(widest ** 2 - Math.max(0, y - (tall - widest)) ** 2);
