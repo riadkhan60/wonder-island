@@ -139,7 +139,7 @@ describe("a world in one sentence, for the grown-ups' page", () => {
 describe("when the worlds open", () => {
   it("names the world that is open from the start, and the stars each of the others takes", () => {
     expect(unlockSummary(ALL_WORLDS)).toBe(
-      "Rainbow Forest is open from the start. Snowflake Hills opens once a child has found 5 stars, Seashell Bay at 12, Maple Meadow at 20, Dino Valley at 30, Sunny Savanna at 45, Jungle Falls at 60, Stardust Moon at 75, Sparkle Reef at 90, Breezy Peaks at 105, Turbo Canyon at 120 and Builder's Town at 135.",
+      "Rainbow Forest is open from the start. Snowflake Hills opens once a child has found 5 stars, Seashell Bay at 12, Maple Meadow at 20, Dino Valley at 30, Sunny Savanna at 45, Jungle Falls at 60, Stardust Moon at 75, Sparkle Reef at 90, Breezy Peaks at 105, Turbo Canyon at 120, Builder's Town at 135 and Whistle Junction at 150.",
     );
   });
 
@@ -164,8 +164,9 @@ describe("what children practise", () => {
     expect(lines[31]).toBe("Counting lambs into pens, and sorting them by their bells");
     expect(lines[37]).toBe("Number bonds to ten and to twenty: how many fell, and how many are left");
     expect(lines[38]).toBe("Counting scoops one at a time, and counting on to fill a truck of ten");
-    expect(lines[lines.length - 1]).toBe("Turning pieces a quarter turn at a time to join a path from one side to the other");
-    expect(lines).toHaveLength(44);
+    expect(lines[43]).toBe("Turning pieces a quarter turn at a time to join a path from one side to the other");
+    expect(lines[lines.length - 1]).toBe("Planning a route one step at a time before setting off, and trying another way round");
+    expect(lines).toHaveLength(50);
     games.forEach((id, index) => expect(lines[index].toLowerCase(), id).toBe(MINIGAMES[id].practice.toLowerCase()));
   });
 

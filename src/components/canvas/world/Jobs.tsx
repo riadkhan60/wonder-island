@@ -46,6 +46,7 @@ const JOB_LOOKS: Record<JobKind, { mark: string; burst: readonly string[] }> = {
   fly: { mark: "#e6f6ff", burst: ["#ff6b6b", "#ffd43b", "#7cc7ff", "#ffffff"] },
   raise: { mark: "#fff0c9", burst: ["#ffffff", "#ffd43b", "#ff7b54", "#7cc7ff"] },
   paint: { mark: "#fff4d6", burst: ["#ff6b6b", "#ffd43b", "#5aa9ff", "#ffffff"] },
+  polish: { mark: "#fff0b8", burst: ["#ffd43b", "#fff6c2", "#ffb22e", "#ffffff"] },
 };
 
 /** A lit lantern's glow. */

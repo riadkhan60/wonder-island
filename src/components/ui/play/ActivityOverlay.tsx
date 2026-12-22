@@ -42,6 +42,7 @@ import {
 } from "./actionPad";
 import { Lever, LeverPad, PlankButtons } from "./LeverPad";
 import { DrivePad, SteerButton } from "./Steering";
+import { PressButtons, TrainPad } from "./TrainPad";
 
 /**
  * What the overlay shows, read from the game as it runs. The game changes
@@ -363,7 +364,7 @@ export function ActivityOverlay() {
   const info = MINIGAMES[view.id];
   // Nothing to steer once a round is over, while Skye flies Milo home, or while Arlo waits for an answer.
   const pad = padNow(view);
-  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" ? pad : null;
+  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" || pad === "train" ? pad : null;
   // A machine of Builder's Town, worked from a fixed view: with its levers or, at the pipes, by tapping the pipes themselves.
   const machine = pad === "crane" || pad === "scale" || pad === "ramp" || pad === "pipes" ? pad : null;
   const scoop = view.levers?.find((lever) => lever.press === "scoop");
@@ -453,6 +454,8 @@ export function ActivityOverlay() {
           <PlankButtons planks={view.planks} />
         ) : pad === "holds" && view.holds ? (
           <HoldButtons holds={view.holds} row={view.holdRow} />
+        ) : pad === "press" && view.presses ? (
+          <PressButtons pad={view.presses} />
         ) : null}
         {!touch && pad && hints.length > 0 && <KeyCard className="hints--action" hints={hints} />}
       </div>
@@ -461,6 +464,7 @@ export function ActivityOverlay() {
       {(steering === "drive" || steering === "aim") && <DrivePad kind={steering} />}
       {steering === "dig" && <DrivePad kind="dig">{scoop && <Lever lever={scoop} look="scoop" className="drives__scoop" />}</DrivePad>}
       {machine && machine !== "pipes" && view.levers && <LeverPad kind={machine} levers={view.levers} />}
+      {steering === "train" && <TrainPad glow={view.lever} />}
     </div>
   );
 }

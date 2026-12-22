@@ -35,6 +35,7 @@ import {
   type Vec3,
 } from "../lib/geometry";
 import { FRIENDS, MILO, WOOD } from "../lib/palette";
+import { buildDeer, buildFawn, buildFerret, buildHorse, buildMagpie, buildMoose, buildPorcupine, buildRooster } from "./railwayFriends";
 
 const EYE = MILO.eye;
 
@@ -64,7 +65,7 @@ export interface FriendModel {
   hover?: number;
 }
 
-function eyePair(spread: number, forward: number, radius: number): THREE.BufferGeometry {
+export function eyePair(spread: number, forward: number, radius: number): THREE.BufferGeometry {
   const shine = radius * 0.36;
   return merge([
     part(ball(radius, 2), EYE, { p: [-spread, 0, forward], s: [1, 1.15, 0.55] }),
@@ -562,12 +563,12 @@ function buildMonkey(): FriendModel {
 // ---------------------------------------------------------------------------
 
 /** A stretched ball, by its middle and how far it reaches along each axis. */
-interface Egg {
+export interface Egg {
   centre: Vec3;
   radii: Vec3;
 }
 
-function egg({ centre, radii }: Egg, detail: number): THREE.BufferGeometry {
+export function egg({ centre, radii }: Egg, detail: number): THREE.BufferGeometry {
   return at(ball(1, detail), { p: centre, s: radii });
 }
 
@@ -840,7 +841,7 @@ function buildRaccoon(): FriendModel {
 // ---------------------------------------------------------------------------
 
 /** How far forward the skin of an egg is at (x, y): where eyes, cheeks and noses sit. */
-function skinZ({ centre, radii }: Egg, x: number, y: number): number {
+export function skinZ({ centre, radii }: Egg, x: number, y: number): number {
   const inside = 1 - ((x - centre[0]) / radii[0]) ** 2 - ((y - centre[1]) / radii[1]) ** 2;
   return centre[2] + radii[2] * Math.sqrt(Math.max(0, inside));
 }
@@ -890,7 +891,7 @@ function dinoFace(face: Egg, y: number, smile: number, cheek: string): THREE.Buf
 }
 
 /** The top of a model, to the nearest centimetre: where the sign over a friend's head floats. */
-function topOf(body: THREE.BufferGeometry): number {
+export function topOf(body: THREE.BufferGeometry): number {
   body.computeBoundingBox();
   return Math.round(body.boundingBox!.max.y * 100) / 100;
 }
@@ -1385,7 +1386,7 @@ function patchAt(p: THREE.Vector3, n: THREE.Vector3, size: number, spin: number,
  * the ground `length` below. `rings` is how many rings the leg has from top to
  * bottom; `coat` paints it, knowing where its top and bottom rings are.
  */
-function longLeg(
+export function longLeg(
   length: number,
   radius: number,
   rings: number,
@@ -5154,6 +5155,14 @@ const builders: Record<Species, () => FriendModel> = {
   pig: buildPig,
   hamster: buildHamster,
   mole: buildMole,
+  // The friends of the railway are in a file of their own, and are asked for only once both files are loaded.
+  deer: () => buildDeer(),
+  moose: () => buildMoose(),
+  magpie: () => buildMagpie(),
+  horse: () => buildHorse(),
+  rooster: () => buildRooster(),
+  porcupine: () => buildPorcupine(),
+  ferret: () => buildFerret(),
 };
 const models = new Map<Species, FriendModel>();
 
@@ -5597,6 +5606,7 @@ const littleBuilders: Record<LittleKind, () => THREE.BufferGeometry> = {
   cub: buildCub,
   kit: buildKit,
   beaverkit: buildBeaverKit,
+  fawn: () => buildFawn(),
 };
 const littleOnes = new Map<LittleKind, THREE.BufferGeometry>();
 

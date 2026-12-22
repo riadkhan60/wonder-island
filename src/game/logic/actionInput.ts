@@ -11,6 +11,7 @@ import type { MoveInput } from "@/game/input/input";
 import type { ActionGameId } from "@/game/world/types";
 import type { ActivityPress } from "./activities";
 import type { KartInput } from "./kart";
+import type { EngineInput } from "./railEngine";
 
 /** How far the stick has to be pushed to pick a hold. */
 export const PICK_PUSH = 0.5;
@@ -71,6 +72,15 @@ export function driveFor(keys: DriveKeys, stick: { x: number; y: number }, brake
   };
 }
 
+/**
+ * The steam engine's levers this frame, from the same keys, stick and buttons:
+ * forward is Go, back is the brake, left and right push the lever for the
+ * points ahead, and the jump key or button pulls the whistle's cord.
+ */
+export function leversFor(keys: DriveKeys, stick: { x: number; y: number }, whistleHeld: boolean): EngineInput {
+  return { ...driveFor(keys, stick, false), whistle: whistleHeld };
+}
+
 /** The arrow keys and the jump key, each held or not. */
 export interface PressKeys {
   left: boolean;
@@ -85,7 +95,8 @@ export interface PressKeys {
  * Space to lower the hook; the scale's buttons for a brick more or less; the
  * ramp's higher and lower, with Space to let the barrel go; the pipe yard's
  * arrows, with Space to turn a pipe; and Scoop in the digger, whose arrows
- * drive it. A game with no keys here takes no presses from them.
+ * drive it. In the railway's games the arrows couple coaches and trucks, pick
+ * a siding, turn the clock and lay the plan, and Space is Go. A game with no keys here takes no presses from them.
  */
 const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, ActivityPress>>>> = {
   stacking: { left: "left", right: "right", down: "down", jump: "down" },
@@ -93,6 +104,10 @@ const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, A
   rolling: { up: "up", down: "down", jump: "go" },
   piping: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   digging: { jump: "scoop" },
+  coupling: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  shunting: { left: "left", right: "right", jump: "go" },
+  chiming: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  routing: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
 };
 
 /** The order presses come in when keys go down together. */

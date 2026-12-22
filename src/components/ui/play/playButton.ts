@@ -48,12 +48,14 @@ const JOB_BUTTONS: Record<JobKind, { icon: IconName; tone: ButtonTone }> = {
   fly: { icon: "kite", tone: "sky" },
   raise: { icon: "flag", tone: "coral" },
   paint: { icon: "brush", tone: "coral" },
+  polish: { icon: "bell", tone: "sun" },
 };
 
 /** The button for getting into each thing Milo drives, and out of it: its picture with an arrow, and its name. */
 const VEHICLE_BUTTONS: Record<VehicleKind, { in: IconName; out: IconName; name: string }> = {
   kart: { in: "kartIn", out: "kartOut", name: "kart" },
   digger: { in: "diggerIn", out: "diggerOut", name: "digger" },
+  engine: { in: "engineIn", out: "engineOut", name: "engine" },
 };
 
 /**

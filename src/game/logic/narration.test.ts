@@ -24,8 +24,8 @@ import {
 } from "./narration";
 import { TUNE_ROUNDS } from "./tunes";
 
-const WORLDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town"] as const;
-const JOBS = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint"] as const;
+const WORLDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway"] as const;
+const JOBS = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish"] as const;
 
 describe("numberWord", () => {
   it("writes the numbers a child can count to as words", () => {
@@ -184,6 +184,7 @@ describe("welcomeLine", () => {
       peaks: "Welcome back to Breezy Peaks! Six kites are lying in the grass. Can you fly them?",
       canyon: "Welcome back to Turbo Canyon! Six race flags have slid down. Can you raise them?",
       town: "Welcome back to Builder's Town! Six new doors are still bare wood. Can you paint them?",
+      railway: "Welcome back to Whistle Junction! Six brass bells have gone dull. Can you polish them?",
     };
     for (const world of WORLDS) {
       const back = startMission(createProgress(), world);
@@ -302,7 +303,7 @@ describe("jumpAction and jumpHint", () => {
   });
 
   it("calls it Jump in every world on land, and in the menus where no world is in play", () => {
-    for (const world of ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "peaks", "canyon", "town"] as const) {
+    for (const world of ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "peaks", "canyon", "town", "railway"] as const) {
       expect(jumpAction(world), world).toBe("Jump");
       expect(jumpHint(world), world).toBe("Tap to jump");
     }
@@ -387,7 +388,7 @@ describe("lockedLine", () => {
 describe("balloonLine", () => {
   /** That many stars: Rainbow Forest's first, then those of each world after it in turn, as far as Sparkle Reef's. */
   const withStars = (count: number) =>
-    (["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef"] as const)
+    (["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks"] as const)
       .flatMap((world) => getWorld(world).stars)
       .slice(0, count)
       .reduce((progress, star) => collectStar(progress, star.id), createProgress());
@@ -450,9 +451,14 @@ describe("balloonLine", () => {
     expect(balloonLine(withStars(134), false)).toBe("Where shall we fly? Find 1 more star to fly to Builder's Town.");
   });
 
+  it("says what Whistle Junction still needs once Builder's Town is open", () => {
+    expect(balloonLine(withStars(135), false)).toBe("Where shall we fly? Find 15 more stars to fly to Whistle Junction.");
+    expect(balloonLine(withStars(149), false)).toBe("Where shall we fly? Find 1 more star to fly to Whistle Junction.");
+  });
+
   it("only asks where to go once every world is open", () => {
-    expect(balloonLine(withStars(135), false)).toBe("Where shall we fly?");
-    expect(balloonLine(withStars(140), false)).toBe("Where shall we fly?");
+    expect(balloonLine(withStars(150), false)).toBe("Where shall we fly?");
+    expect(balloonLine(withStars(155), false)).toBe("Where shall we fly?");
   });
 
   it("asks where to go when a grown-up has opened every world", () => {

@@ -28,11 +28,11 @@ describe("the action button", () => {
   });
 
   it("gives every job kind an icon of its own", () => {
-    expect(JOB_KINDS).toHaveLength(12);
+    expect(JOB_KINDS).toHaveLength(13);
     const icons = JOB_KINDS.map((kind) => playButton("job", { job: kind })?.icon);
     // A kind with no button of its own would have no icon at all, which is not an icon of its own.
     for (const icon of icons) expect(typeof icon).toBe("string");
-    expect(new Set(icons).size).toBe(12);
+    expect(new Set(icons).size).toBe(13);
     // The town's doors are painted with a brush, on a button the red of a pot of paint.
     expect(playButton("job", { job: "paint" })).toEqual({ icon: "brush", tone: "coral", label: "Paint the door" });
   });

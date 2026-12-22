@@ -53,7 +53,7 @@ function letGo(what: Push): void {
  * keyboard, it pushes for a moment, as a tap would. When it goes, with the
  * round or the kart, a thumb still on it must not keep pushing.
  */
-function useHold(what: Push) {
+export function useHold(what: Push) {
   useEffect(() => () => letGo(what), [what]);
 
   const lift = (event: ReactPointerEvent<HTMLButtonElement>) => {

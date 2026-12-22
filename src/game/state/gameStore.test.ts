@@ -24,7 +24,8 @@ import type { SortRound } from "@/game/logic/sortingGame";
 import { DIGGER_HOME, TOWN_DIG, TOWN_ROADS } from "@/game/logic/townSite";
 import { TUNE_REACH, TUNE_ROUNDS, TUNE_TIMING } from "@/game/logic/tunes";
 import { WEIGHING } from "@/game/logic/weighbridge";
-import { DIGGER } from "@/game/logic/vehicles";
+import type { EngineInput } from "@/game/logic/railEngine";
+import { DIGGER, vehicleIn } from "@/game/logic/vehicles";
 import { CABIN_PATH, CABLE_CAR } from "@/game/world/peaks/courses";
 import { POND } from "@/game/world/town/sites";
 import type { BuildingGameId, NpcId } from "@/game/world/types";
@@ -3373,5 +3374,83 @@ describe("the town's building games, played from the store", () => {
     game().tapActivity(cell);
     expect(game().activity!.game).toEqual({ id: "piping", state: theirs.state });
     expect(seen).toEqual(theirs.events.map((event) => ({ game: "piping", event })));
+  });
+});
+
+describe("the steam engine at Whistle Junction, driven from the store", () => {
+  const FRAME = 1 / 30;
+  const HOME = vehicleIn("railway")!.home;
+
+  function driveOn(seconds: number, input: EngineInput, onFoot = { x: 0, z: 60 }): void {
+    for (let frame = 0; frame < Math.round(seconds / FRAME); frame++) {
+      runtime.time += FRAME;
+      const kart = game().drive?.kart;
+      game().tickDrive(runtime.time, input, atTheWheel(game()) && kart ? kart : onFoot);
+    }
+  }
+  const go: EngineInput = { steer: 0, throttle: 1, brake: 0 };
+  const idle: EngineInput = { steer: 0, throttle: 0, brake: 0 };
+
+  beforeEach(() => {
+    runtime.time = 0;
+    runtime.teleport = null;
+    useSettingsStore.getState().update({ openWorlds: true });
+    useProgressStore.setState({ progress: createProgress(), world: "railway" });
+    game().play();
+  });
+
+  it("waits at the station, takes Milo in, whistles, and goes where the rails go", () => {
+    driveOn(FRAME, idle, { x: HOME.x, z: HOME.z - 2 });
+    expect(game().nearKart).toBe(true);
+    expect(actionNow(game())).toBe("kart-in");
+    const heard: string[] = [];
+    const off = gameEvents.on("engine-event", (event) => heard.push(event.type));
+    game().hopKart();
+    driveOn(4, { ...go, whistle: true });
+    off();
+    expect(heard[0]).toBe("whistle");
+    expect(game().drive!.kart.x).toBeGreaterThan(HOME.x + 10);
+    expect(game().drive!.kart.z).toBeCloseTo(38, 1);
+    expect(actionNow(game())).toBe("kart-out");
+    game().hopKart();
+    driveOn(5, idle);
+    expect(game().drive!.mode).toBe("parked");
+    expect(runtime.teleport).not.toBeNull();
+  });
+
+  it("stays standing on its rail when Milo flies away, and is home again when he comes back", () => {
+    driveOn(FRAME, idle, { x: HOME.x, z: HOME.z - 2 });
+    game().hopKart();
+    driveOn(3, go);
+    const { edge, along } = game().drive!.engine!;
+    expect(game().takeOff("forest")).toBe(true);
+    expect(game().drive).toMatchObject({ mode: "parked", engine: { edge, along, speed: 0 }, kart: { speed: 0 } });
+    game().travel("forest");
+    expect(game().drive).toBeNull();
+    game().land();
+    game().travel("railway");
+    driveOn(FRAME, idle);
+    expect(game().drive!.kart.x).toBeCloseTo(HOME.x, 5);
+  });
+
+  it("leaves Milo in the engine, just where it stands on the rails, when he leaves a game or goes to the menu", () => {
+    for (const leave of [() => game().leaveActivity(), () => game().quitToMenu()]) {
+      game().play();
+      game().startMinigame("stopping");
+      for (let i = 0; i < 90; i++) {
+        runtime.time += FRAME;
+        game().tickActivity(runtime.time, { ...go, milo: { x: 0, z: 0 } });
+      }
+      const played = game().activity!.game;
+      if (played.id !== "stopping") throw new Error("not Clyde's game");
+      expect(played.state.engine.along).not.toBe(HOME.x);
+      leave();
+      expect(game().activity).toBeNull();
+      expect(game().drive).toMatchObject({ mode: "driving", engine: { edge: played.state.engine.edge, along: played.state.engine.along } });
+      // And it drives on from there.
+      game().play();
+      driveOn(2, go);
+      expect(game().drive!.engine!.along).not.toBe(played.state.engine.along);
+    }
   });
 });

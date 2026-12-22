@@ -6,10 +6,10 @@
  */
 import type { HeightGrid } from "./heights";
 
-export type WorldId = "forest" | "snow" | "beach" | "meadow" | "valley" | "savanna" | "jungle" | "moon" | "reef" | "peaks" | "canyon" | "town";
+export type WorldId = "forest" | "snow" | "beach" | "meadow" | "valley" | "savanna" | "jungle" | "moon" | "reef" | "peaks" | "canyon" | "town" | "railway";
 
 /** In the order a child meets them. */
-export const WORLD_IDS: readonly WorldId[] = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town"];
+export const WORLD_IDS: readonly WorldId[] = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway"];
 
 export type NpcId =
   | "olive"
@@ -67,7 +67,14 @@ export type NpcId =
   | "hazel"
   | "mabel"
   | "sprout"
-  | "wilf";
+  | "wilf"
+  | "daphne"
+  | "angus"
+  | "maggie"
+  | "clyde"
+  | "gilbert"
+  | "pippa"
+  | "freddie";
 export type Species =
   | "owl"
   | "duck"
@@ -124,7 +131,14 @@ export type Species =
   | "woodpecker"
   | "pig"
   | "hamster"
-  | "mole";
+  | "mole"
+  | "deer"
+  | "moose"
+  | "magpie"
+  | "horse"
+  | "rooster"
+  | "porcupine"
+  | "ferret";
 export type PuzzleId =
   | "colors"
   | "shapes"
@@ -180,8 +194,18 @@ export type DrivingGameId = "laps" | "gates" | "jumps" | "parcels" | "parking" |
  */
 export type BuildingGameId = "digging" | "stacking" | "bridging" | "weighing" | "rolling" | "piping";
 
+/**
+ * The games of Whistle Junction, played on the railway: two at the regulator
+ * of the engine (laps of the loop line, and stopping at a number on a track
+ * marked from 0 to 100) and four with big buttons (coupling coaches of ten
+ * and trucks of one, shunting trucks that make ten, setting the station
+ * clock, and planning a route through the points). Three rounds each, like
+ * every other game.
+ */
+export type RailwayGameId = "steaming" | "coupling" | "stopping" | "shunting" | "chiming" | "routing";
+
 /** A game played out in the world instead of on a play mat. */
-export type ActionGameId = PeaksGameId | DrivingGameId | BuildingGameId;
+export type ActionGameId = PeaksGameId | DrivingGameId | BuildingGameId | RailwayGameId;
 
 /** The games driven in the kart, in the order their friends are met. */
 export const DRIVING_GAMES: readonly DrivingGameId[] = ["laps", "gates", "jumps", "parcels", "parking", "skittles"];
@@ -202,8 +226,24 @@ export function isDiggerGame(id: PuzzleId): boolean {
   return (DIGGER_GAMES as readonly string[]).includes(id);
 }
 
+/** The games of the railway, in the order their friends are met. */
+export const RAILWAY_GAMES: readonly RailwayGameId[] = ["steaming", "coupling", "stopping", "shunting", "chiming", "routing"];
+
+/** The railway games driven by the child, at the engine's regulator and brake. */
+export const TRAIN_GAMES: readonly RailwayGameId[] = ["steaming", "stopping"];
+
+/** True for a game of the railway. */
+export function isRailwayGame(id: PuzzleId): id is RailwayGameId {
+  return (RAILWAY_GAMES as readonly string[]).includes(id);
+}
+
+/** True for a railway game driven at the engine's regulator. */
+export function isTrainGame(id: PuzzleId): boolean {
+  return (TRAIN_GAMES as readonly string[]).includes(id);
+}
+
 /** Every game played out in the world, in the order their friends are met. */
-export const ACTION_GAMES: readonly ActionGameId[] = ["racing", "flying", "climbing", "herding", ...DRIVING_GAMES, ...BUILDING_GAMES];
+export const ACTION_GAMES: readonly ActionGameId[] = ["racing", "flying", "climbing", "herding", ...DRIVING_GAMES, ...BUILDING_GAMES, ...RAILWAY_GAMES];
 
 /** True for a game driven in the kart. */
 export function isDrivingGame(id: PuzzleId): id is DrivingGameId {
@@ -218,7 +258,7 @@ export function isActionGame(id: PuzzleId): id is ActionGameId {
 /** A game played on a play mat. */
 export type MatPuzzleId = Exclude<PuzzleId, ActionGameId>;
 /** The little animals a mission is about. */
-export type LittleKind = "duckling" | "chick" | "hatchling" | "hoglet" | "trike" | "calf" | "pup" | "mouseling" | "seafoal" | "cub" | "kit" | "beaverkit";
+export type LittleKind = "duckling" | "chick" | "hatchling" | "hoglet" | "trike" | "calf" | "pup" | "mouseling" | "seafoal" | "cub" | "kit" | "beaverkit" | "fawn";
 /** What a treasure hunt is about. */
 export type TreasureKind = "gem";
 /** What Milo walks on, away from water and ice. */
@@ -407,10 +447,10 @@ export interface HuntSpec {
 }
 
 /** A world's helping job: what Milo does at a handful of places, each of which changes for good once he has. */
-export type JobKind = "water" | "light" | "build" | "plant" | "dig" | "fill" | "hang" | "launch" | "wake" | "fly" | "raise" | "paint";
+export type JobKind = "water" | "light" | "build" | "plant" | "dig" | "fill" | "hang" | "launch" | "wake" | "fly" | "raise" | "paint" | "polish";
 
 /** Every kind of helping job: one to a world. */
-export const JOB_KINDS: readonly JobKind[] = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint"];
+export const JOB_KINDS: readonly JobKind[] = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish"];
 
 /** One place where the job is waiting: a bed of thirsty flowers, a dark lantern, a pile of sand... */
 export interface JobSpotSpec {
@@ -544,7 +584,7 @@ export interface WorldDef {
   /** Musical stepping stones. */
   chimes: readonly ChimeSpec[];
   /** What a child hears them called: "stones" in most worlds, "drums" where they are little drums, "logs" where they are hollow logs, "crystals" on the moon, "shells" under the sea, "bells" in the mountains, "barrels" in the canyon. */
-  chimeWord: "stones" | "drums" | "logs" | "crystals" | "shells" | "bells" | "barrels" | "pipes";
+  chimeWord: "stones" | "drums" | "logs" | "crystals" | "shells" | "bells" | "barrels" | "pipes" | "sleepers";
   /** The music box that plays tunes for Milo to copy on the stones. */
   music: MusicSpec;
   bridges: readonly BridgeSpec[];

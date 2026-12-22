@@ -446,6 +446,18 @@ describe("playing", () => {
       expect(log).toEqual(["engine volume 0.24 #1", "engine rate 1.6 #1"]);
     });
 
+    it("chuffs as the steam engine when it is one, and one engine stops before another starts", async () => {
+      const { audio, log } = await ready();
+      audio.setEngine({ id: "engine-steam", rate: 1.2, volume: 0.5 });
+      expect(log).toEqual(["engine-steam play loop", "engine-steam volume 0.12 #1", "engine-steam rate 1.2 #1"]);
+      log.length = 0;
+      audio.setEngine({ rate: 1, volume: 0.5 });
+      expect(log).toEqual(["engine-steam stop", "engine play loop", "engine volume 0.12 #1", "engine rate 1 #1"]);
+      log.length = 0;
+      audio.setEngine(null);
+      expect(log).toEqual(["engine stop"]);
+    });
+
     it("stops when Milo hops out, and hums afresh when he hops in again", async () => {
       const { audio, log } = await ready();
       audio.setEngine({ rate: 0.8, volume: 0.4 });
@@ -486,6 +498,8 @@ describe("playing", () => {
 
     it("is never played as a one-off effect, nor as a world's tune", () => {
       expect(SFX_IDS).not.toContain("engine");
+      expect(SFX_IDS).not.toContain("engine-steam");
+      expect(SOUND_NAMES).toContain("engine-steam");
       expect(SOUND_NAMES).toContain("engine");
     });
   });

@@ -26,6 +26,8 @@ const FIRST_WELCOME: Record<WorldId, string> = {
   canyon: "Welcome to Turbo Canyon! Hop in the kart and drive. Find the stars and gems, and race!",
   // The town is for building: the digger is the child's to drive, and Bea's kits are out watching.
   town: "Welcome to Builder's Town! Hop in the digger and help build. Find stars, gems and Bea's kits!",
+  // The railway is for driving on: the engine waits at the station, just over the crossing.
+  railway: "Welcome to Whistle Junction! Hop in the engine and blow the whistle. Find the stars and gems!",
 };
 
 /**
@@ -195,6 +197,14 @@ const JOB_WORDS: Record<
     first: (n) => `What a bright new door! Can you paint all ${n}?`,
     half: (n) => `${n} doors painted! You are half way there!`,
     last: (n) => `All ${n} doors are painted! The houses look lovely!`,
+  },
+  polish: {
+    waiting: (n) => `${n} brass bells have gone dull. Can you polish them?`,
+    ask: "This brass bell has gone dull. Can you polish it?",
+    action: "Polish the bell",
+    first: (n) => `What a shiny bell! Can you polish all ${n}?`,
+    half: (n) => `${n} bells polished! You are half way there!`,
+    last: (n) => `All ${n} bells are shining! Hear them ring along the line!`,
   },
 };
 

@@ -8,6 +8,7 @@ import { GEM_RAINBOW } from "../lib/palette";
 import { HOUSE_SIZE } from "../worlds/town/landmarks";
 import { FLAG_HOIST, FLAG_RISE, flagMatrix } from "./flag";
 import {
+  BELL_STAND,
   BIRDHOUSE,
   buildJobModels,
   CLAM,
@@ -1472,4 +1473,37 @@ describe("the new doors of the town", () => {
     // The sparkle over a bare door floats over its face.
     expect(job.focus).toBeCloseTo(face, 6);
   });
+});
+
+describe("the brass bells of the railway", () => {
+  const { base, before, after } = buildJobModels("polish");
+  const lightness = (colors: readonly THREE.Color[]) => colors.reduce((sum, c) => sum + c.r + c.g + c.b, 0) / colors.length;
+
+  it("hang each bell from a beam between two posts, clear of the ground and of the posts", () => {
+    const stand = bounds(base);
+    for (const bell of [before, after]) {
+      const box = bounds(bell);
+      expect(box.max.y).toBeLessThan(stand.max.y);
+      expect(box.min.y).toBeGreaterThan(0.2);
+      expect(box.max.x).toBeLessThan(BELL_STAND.post - 0.04);
+    }
+  });
+
+  it("are dull before Milo helps and shine like gold after, the same bell in the same place", () => {
+    const dull = paintedCorners(before, BELL_STAND.dull);
+    const bright = paintedCorners(after, BELL_STAND.bright);
+    expect(dull.length).toBeGreaterThan(60);
+    expect(bright.length).toBe(dull.length);
+    expect(lightness(bright.map(({ color }) => color))).toBeGreaterThan(lightness(dull.map(({ color }) => color)) * 1.8);
+    expect(new THREE.Box3().setFromPoints(bright.map(({ at }) => at)).equals(new THREE.Box3().setFromPoints(dull.map(({ at }) => at)))).toBe(true);
+  });
+
+  it("tie a bow in the place's own colour over a polished bell, and none over a dull one", () => {
+    expect(corners(before).some(({ tint }) => tint > 0.5)).toBe(false);
+    const bow = corners(after).filter(({ tint }) => tint > 0.5);
+    expect(bow.length).toBeGreaterThan(20);
+    for (const { at } of bow) expect(at.y).toBeGreaterThan(standTop - 0.36);
+  });
+
+  const standTop = bounds(base).max.y;
 });

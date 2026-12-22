@@ -5,6 +5,7 @@
 import type { ActivityEvent } from "@/game/logic/activities";
 import type { CableStop } from "@/game/logic/cableRide";
 import type { KartEvent } from "@/game/logic/kart";
+import type { EngineEvent } from "@/game/logic/railEngine";
 import type { ActionGameId, JobKind, LittleKind, NpcId, PuzzleId, Surface, TreasureKind, WorldId } from "@/game/world/types";
 
 export interface GameEventMap {
@@ -66,6 +67,8 @@ export interface GameEventMap {
   "kart-out": Record<string, never>;
   /** Something happened to the kart as Milo drove it about: a soft bump, a splash, a hop off a ramp. */
   "kart-event": KartEvent;
+  /** Something happened to the steam engine as Milo drove it about: a whistle, a wobble, the turntable turning. */
+  "engine-event": EngineEvent;
   /** Milo has got into the cable car, which is taking him up or down the mountain. */
   "cable-boarded": { from: CableStop; to: CableStop };
   /** The cable car has stopped at a station, and Milo steps out. */

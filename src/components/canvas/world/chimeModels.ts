@@ -3,9 +3,10 @@
  * little drums sunk in the ground in Sunny Savanna, hollow logs lying on the
  * grass in Jungle Falls, flat crystals set in the dust of the Stardust Moon,
  * scallop shells laid in the sand of Sparkle Reef, steel barrels sunk to
- * their lids in the sand of Turbo Canyon, and the ends of concrete pipes
- * stood upright in the grass of Builder's Town. Each is about one unit wide;
- * its top is painted white and takes the colour of its note.
+ * their lids in the sand of Turbo Canyon, the ends of concrete pipes stood
+ * upright in the grass of Builder's Town, and old wooden sleepers laid in the
+ * grass of Whistle Junction. Each is about one unit wide; its top is painted
+ * white and takes the colour of its note.
  */
 import * as THREE from "three";
 import type { ChimeSpec, WorldDef } from "@/game/world/types";
@@ -292,6 +293,30 @@ function buildPipeTop(): THREE.BufferGeometry {
   ]);
 }
 
+/** An old railway sleeper laid in the grass, its length along z: half its size, how far its painted top lies in from its edges, and where the iron chairs that held the rails sit. */
+const SLEEPER = { halfLength: 0.98, halfWidth: 0.4, inset: 0.07, chair: 0.68 } as const;
+
+/**
+ * An old railway sleeper: a squared beam of dark wood sunk in the grass, its
+ * top painted white to take the colour of its note, with an iron chair near
+ * each end where a rail once lay, held by two bolts.
+ */
+function buildSleeper(): THREE.BufferGeometry {
+  const { halfLength, halfWidth, inset, chair } = SLEEPER;
+  const parts: THREE.BufferGeometry[] = [
+    paintGradient(box(halfWidth * 2, 0.3, halfLength * 2).translate(0, -0.15, 0), "#5a3d2a", "#8a6243"),
+    paint(box((halfWidth - inset) * 2, 0.02, (halfLength - inset) * 2).translate(0, 0.005, 0), "#ffffff", 1),
+  ];
+  for (const end of [-1, 1]) {
+    parts.push(part(box(0.42, 0.016, 0.2), "#4d5563", { p: [0, 0.023, end * chair] }));
+    for (const side of [-1, 1]) {
+      parts.push(part(box(0.06, 0.022, 0.2), "#5f6878", { p: [side * 0.09, 0.039, end * chair] }));
+      parts.push(part(cylinder(0.035, 0.035, 0.02, 6), "#a3abb8", { p: [side * 0.165, 0.037, end * chair] }));
+    }
+  }
+  return merge(parts);
+}
+
 /** One of a world's singing toys. */
 export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "drums") return buildLittleDrum();
@@ -300,5 +325,6 @@ export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "shells") return buildScallop();
   if (word === "barrels") return buildSunkBarrel();
   if (word === "pipes") return buildPipeTop();
+  if (word === "sleepers") return buildSleeper();
   return buildStone();
 }

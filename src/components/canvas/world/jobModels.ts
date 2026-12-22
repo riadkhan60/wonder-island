@@ -10,7 +10,8 @@
  * race flag and a new door are there before and after: a kite lies in the
  * grass and then flies, a race flag has slid down its pole and then flies
  * from the top, and a door lies bare on its trestles and then shines in its
- * new paint. Every part is one geometry, so the six places of a world cost
+ * new paint. A brass bell hangs on its stand all along, dull and then
+ * shining. Every part is one geometry, so the six places of a world cost
  * three draw calls.
  */
 import * as THREE from "three";
@@ -120,6 +121,8 @@ export const JOB_SOLIDS: Record<JobKind, JobSolid | null> = {
   // A new door on its trestles: a box as long and as wide as the door (NEW_DOOR), up to its face.
   // He walks through the little tin of paint beside it.
   paint: { radius: 0.5, height: 0.55, length: 0.975 },
+  // A bell on its stand, up to its beam: round, a little inside its posts, as he can brush past their ends.
+  polish: { radius: 0.4, height: 1.05 },
 };
 
 const SOIL = "#7a5235";
@@ -1562,6 +1565,86 @@ function newDoor(): JobModels {
   };
 }
 
+// ---------------------------------------------------------------------------
+// The brass bells of the railway
+// ---------------------------------------------------------------------------
+
+/** A bell on its stand: how far out its posts are, how high its beam is, and the colours of the wood, of dull brass and of brass that shines. */
+export const BELL_STAND = {
+  post: 0.42,
+  beam: 1.02,
+  wood: "#a5683c",
+  woodDark: "#7f4c2a",
+  iron: "#5a6170",
+  dull: "#6f6a50",
+  dullDark: "#57533f",
+  bright: "#ffc93c",
+  brightDark: "#e09a1f",
+  shine: "#fff6cf",
+} as const;
+
+/** The outside of a bell, from its lip up to its crown, and the thick lip round its foot. */
+const BELL_OUTLINE: readonly (readonly [radius: number, height: number])[] = [
+  [0.0, 0.42],
+  [0.27, 0.42],
+  [0.3, 0.45],
+  [0.25, 0.53],
+  [0.2, 0.68],
+  [0.17, 0.8],
+  [0.1, 0.87],
+  [0, 0.89],
+];
+
+/** A bell hanging from the beam by an iron ring, with its clapper showing under it. */
+function hangingBell(metal: string, dark: string): THREE.BufferGeometry[] {
+  return [
+    part(turned(BELL_OUTLINE, 16), metal),
+    part(torus(0.215, 0.014, 16, 4), dark, { p: [0, 0.645, 0], r: [Math.PI / 2, 0, 0] }),
+    part(ball(0.065, 1), dark, { p: [0, 0.39, 0] }),
+    part(torus(0.045, 0.015, 10, 5), BELL_STAND.iron, { p: [0, 0.925, 0] }),
+  ];
+}
+
+/**
+ * A brass bell by the line, on a wooden stand of two posts and a beam. Before,
+ * it has gone dull, with dust on its shoulders; after, it shines like gold,
+ * with a glint down its side and a bow in its place's own colour over it.
+ */
+function brassBell(): JobModels {
+  const { post, beam, wood, woodDark, dull, dullDark, bright, brightDark, shine } = BELL_STAND;
+  const leg = (side: number) => [
+    paintGradient(at(box(0.1, beam, 0.12), { p: [side * post, beam / 2, 0] }), woodDark, wood),
+    part(box(0.16, 0.1, 0.6), woodDark, { p: [side * post, 0.02, 0] }),
+    part(rod([side * post, 0.32, 0.0], [side * post, 0.05, 0.25], 0.03, 5), wood),
+    part(rod([side * post, 0.32, 0.0], [side * post, 0.05, -0.25], 0.03, 5), wood),
+  ];
+  const loop = (side: number) => paint(at(ball(1, 1), { p: [side * 0.085, 0.93, 0.085], r: [0, 0, side * 0.5], s: [0.085, 0.05, 0.03] }), "#ffffff", 1);
+  const ribbon = (side: number) => paint(at(box(0.04, 0.16, 0.012), { p: [side * 0.05, 0.86, 0.125], r: [-0.35, 0, side * 0.3] }), "#ffffff", 1);
+  return {
+    base: merge([
+      ...leg(-1),
+      ...leg(1),
+      part(box(post * 2 + 0.24, 0.11, 0.14), wood, { p: [0, beam + 0.04, 0] }),
+      part(ball(0.06, 1), woodDark, { p: [-post - 0.13, beam + 0.04, 0] }),
+      part(ball(0.06, 1), woodDark, { p: [post + 0.13, beam + 0.04, 0] }),
+    ]),
+    before: merge([
+      ...hangingBell(dull, dullDark),
+      ...[0.4, 1.9, 3.3, 4.8].map((angle) => part(ball(0.05, 0), "#a39c86", { p: [Math.cos(angle) * 0.15, 0.8, Math.sin(angle) * 0.15], s: [1.3, 0.45, 1.3] })),
+    ]),
+    after: merge([
+      ...hangingBell(bright, brightDark),
+      ...[0, Math.PI].map((turn) => part(ball(1, 1), shine, { p: [Math.sin(turn + 0.5) * 0.205, 0.7, Math.cos(turn + 0.5) * 0.205], r: [0, turn + 0.5, 0], s: [0.025, 0.1, 0.012] })),
+      loop(-1),
+      loop(1),
+      ribbon(-1),
+      ribbon(1),
+      paint(at(ball(0.035, 1), { p: [0, 0.93, 0.1] }), "#ffffff", 1),
+    ]),
+    focus: 0.65,
+  };
+}
+
 const BUILDERS: Record<JobKind, () => JobModels> = {
   water: flowerBed,
   light: iceLantern,
@@ -1575,6 +1658,7 @@ const BUILDERS: Record<JobKind, () => JobModels> = {
   fly: kitePeg,
   raise: flagPole,
   paint: newDoor,
+  polish: brassBell,
 };
 
 export function buildJobModels(kind: JobKind): JobModels {

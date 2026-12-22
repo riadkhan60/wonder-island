@@ -6,6 +6,9 @@ import { waitingKart, type DriveMode } from "@/game/logic/freeDrive";
 import { KART, parkedKart, type KartEvent } from "@/game/logic/kart";
 import { SKITTLES } from "@/game/logic/kartSkittles";
 import type { RacerId } from "@/game/logic/lapRace";
+import { waitingEngine } from "@/game/logic/railDrive";
+import { ENGINE, type EngineEvent } from "@/game/logic/railEngine";
+import { ENGINE_LINE } from "@/game/logic/railwaySite";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { starLine } from "@/game/logic/narration";
 import { collectStar, collectTreasure, createProgress, doJob } from "@/game/logic/progression";
@@ -116,6 +119,13 @@ describe("friends", () => {
       ["mabel", "oink"],
       ["sprout", "nibble"],
       ["wilf", "sniff"],
+      ["daphne", "bleat"],
+      ["freddie", "dook"],
+      ["maggie", "rattle"],
+      ["clyde", "nicker"],
+      ["pippa", "mumble"],
+      ["gilbert", "crow"],
+      ["angus", "bellow"],
     ];
     for (const [speaker, sound] of sounds) {
       play.mockClear();
@@ -249,6 +259,7 @@ describe("the helping jobs", () => {
       ["fly", "flutter"],
       ["raise", "hoist"],
       ["paint", "brush"],
+      ["polish", "polish"],
     ];
     for (const [kind, sound] of sounds) {
       play.mockClear();
@@ -1790,6 +1801,115 @@ describe("the kart", () => {
       expect(played(), knock.game).toEqual([knock.game === "skittles" ? "splash" : "bonk"]);
       if (knock.game !== "skittles") expect(volumes()[0], knock.game).toBe(free);
     }
+  });
+});
+
+describe("the railway", () => {
+  const engine = (speed: number, mode: DriveMode = "driving") =>
+    useGameStore.setState({ phase: "playing", activity: null, drive: { ...parked(speed), mode } });
+  const parked = (speed: number) => {
+    const waiting = waitingEngine(ENGINE_LINE, 0);
+    return { ...waiting, kart: { ...waiting.kart, speed } };
+  };
+
+  beforeEach(() => {
+    useProgressStore.getState().travel("railway");
+    play.mockClear();
+    speak.mockClear();
+  });
+
+  afterEach(() => {
+    useGameStore.setState({ phase: "menu", activity: null, drive: null });
+    useProgressStore.getState().travel("forest");
+  });
+
+  it("has a tune of its own", () => {
+    expect(setMusic.mock.lastCall).toEqual(["music-railway"]);
+  });
+
+  it("raises steam as Milo climbs into the cab and lets it go as he climbs down, with nothing of the kart's", () => {
+    gameEvents.emit("kart-in", {});
+    gameEvents.emit("kart-out", {});
+    expect(played()).toEqual(["steamUp", "steamDown"]);
+  });
+
+  it("chuffs faster and louder the faster the engine runs, either way, and is quiet while it stands", () => {
+    const hum = () => setEngine.mock.lastCall?.[0];
+    engine(0);
+    expect(hum()).toBeNull();
+    const at = (speed: number) => {
+      engine(speed);
+      return hum()!;
+    };
+    const [slow, half, top] = [at(1), at(ENGINE.top / 2), at(ENGINE.top)];
+    expect([slow.id, half.id, top.id]).toEqual(["engine-steam", "engine-steam", "engine-steam"]);
+    expect(slow.rate).toBeLessThan(half.rate);
+    expect(half.rate).toBeLessThan(top.rate);
+    expect(slow.volume).toBeLessThan(top.volume);
+    expect(top.volume).toBeLessThanOrEqual(1);
+    expect(at(-3)).toEqual(at(3));
+    useGameStore.setState({ drive: parked(0) });
+    expect(hum()).toBeNull();
+  });
+
+  it("clacks over the points, clunks as the lever moves, and rumbles as the turntable turns", () => {
+    const heard = (event: EngineEvent) => {
+      play.mockClear();
+      gameEvents.emit("engine-event", event);
+      return played();
+    };
+    expect(heard({ type: "whistle" })).toEqual(["railWhistle"]);
+    expect(heard({ type: "points" })).toEqual(["joints"]);
+    expect(heard({ type: "lever", lever: -1 })).toEqual(["clunk"]);
+    expect(heard({ type: "wobble" })).toEqual(["wobble"]);
+    expect(heard({ type: "end", node: "halt-1" })).toEqual(["hiss"]);
+    expect(heard({ type: "turning" })).toEqual(["turntable"]);
+    expect(heard({ type: "turned" })).toEqual(["coupling"]);
+    expect(said()).toEqual([]);
+  });
+
+  it("chimes for each thing done right in its games, and never for a slip, which has only the gentle sound", () => {
+    const right: ActivityEvent[] = [
+      { game: "steaming", event: { type: "clear", place: "tunnel" } },
+      { game: "coupling", event: { type: "right", seats: 23, right: 1, need: 3 } },
+      { game: "stopping", event: { type: "right", number: 40, right: 1, need: 3 } },
+      { game: "shunting", event: { type: "right", front: 6, truck: 4, goal: 10, right: 1, need: 4 } },
+      { game: "chiming", event: { type: "right", minutes: 180, right: 1, need: 4 } },
+      { game: "routing", event: { type: "right", halt: 2, right: 1, need: 3 } },
+    ];
+    const slips: ActivityEvent[] = [
+      { game: "coupling", event: { type: "slip", seats: 20, friends: 23, why: "few" } },
+      { game: "stopping", event: { type: "slip", at: 30, target: 40, side: "before" } },
+      { game: "shunting", event: { type: "slip", front: 6, truck: 3, makes: 9, goal: 10 } },
+      { game: "chiming", event: { type: "slip", minutes: 120, target: 180 } },
+      { game: "routing", event: { type: "slip", at: 1, halt: 2 } },
+    ];
+    for (const event of [...right, ...slips]) {
+      const good = right.includes(event);
+      playing(event.game);
+      play.mockClear();
+      happen(event);
+      expect(played().includes("correct"), event.game).toBe(good);
+      expect(played().includes("tryagain"), event.game).toBe(!good);
+    }
+  });
+
+  it("says a question again only while it is still to be answered: a slip leaves it waiting, and the right answer does not", () => {
+    vi.useFakeTimers();
+    const ask: ActivityEvent = { game: "shunting", event: { type: "ask", front: 6, goal: 10, first: false } };
+    const said1 = (last: ActivityEvent) => {
+      const game = playing("shunting");
+      speak.mockClear();
+      gameEvents.emit("minigame-started", { id: "shunting", instruction: "Send the truck that makes the number!" } as never);
+      happen(ask);
+      happen(last);
+      vi.advanceTimersByTime(60_000);
+      gameEvents.emit("activity-ended", { id: "shunting" });
+      return said().includes(activityWords(ask, game)!.line);
+    };
+    expect(said1({ game: "shunting", event: { type: "slip", front: 6, truck: 3, makes: 9, goal: 10 } })).toBe(true);
+    expect(said1({ game: "shunting", event: { type: "right", front: 6, truck: 4, goal: 10, right: 1, need: 4 } })).toBe(false);
+    vi.useRealTimers();
   });
 });
 

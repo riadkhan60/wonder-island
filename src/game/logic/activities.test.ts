@@ -5,7 +5,7 @@ import { MEADOW_GATE, NPCS } from "@/game/world/peaks/layout";
 import { RUN_FINISH, RUN_FORKS, RUN_TRACK } from "@/game/world/peaks/run";
 import { NPCS as TOWN_NPCS } from "@/game/world/town/layout";
 import { poseAt } from "@/game/world/track";
-import { ACTION_GAMES, DRIVING_GAMES, isBuildingGame, isDiggerGame, isDrivingGame, type ActionGameId, type DrivingGameId } from "@/game/world/types";
+import { ACTION_GAMES, DRIVING_GAMES, isBuildingGame, isRailwayGame, isTrainGame, isDiggerGame, isDrivingGame, type ActionGameId, type DrivingGameId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import {
   ACTIVITY_HOSTS,
@@ -127,7 +127,7 @@ describe("the mountain's courses", () => {
   });
 
   it("set Milo down by the friend of each game when he leaves it, except among the lambs, where he walks", () => {
-    for (const id of ACTION_GAMES.filter((game) => !isDrivingGame(game) && !isBuildingGame(game))) {
+    for (const id of ACTION_GAMES.filter((game) => !isDrivingGame(game) && !isBuildingGame(game) && !isRailwayGame(game))) {
       const spot = DROP_OFF[id];
       if (id === "herding") {
         expect(spot).toBeNull();
@@ -145,7 +145,7 @@ describe("the mountain's courses", () => {
   });
 });
 
-describe("playing any of the sixteen games the same way", () => {
+describe("playing any of the games the same way", () => {
   it("starts each game at the round asked for, and says which game it is", () => {
     for (const id of ACTION_GAMES) {
       const game = startActivity(id, 2, 7, 0);
@@ -172,6 +172,12 @@ describe("playing any of the sixteen games the same way", () => {
       weighing: "ask",
       rolling: "ask",
       piping: "ask",
+      steaming: "ready",
+      coupling: "ask",
+      stopping: "ask",
+      shunting: "ask",
+      chiming: "ask",
+      routing: "ask",
     };
     for (const id of ACTION_GAMES) {
       const { events } = play(startActivity(id, 1, 7, 0), 3);
@@ -210,10 +216,10 @@ describe("the canyon's driving games", () => {
     return kart;
   };
 
-  it("are sixteen games in all with the mountain's and the town's, each with the friend on its card", () => {
-    expect(ACTION_GAMES).toHaveLength(16);
+  it("are twenty-two games in all with the mountain's, the town's and the railway's, each with the friend on its card", () => {
+    expect(ACTION_GAMES).toHaveLength(22);
     for (const id of ACTION_GAMES) expect(ACTIVITY_HOSTS[id], id).toBe(MINIGAMES[id].host);
-    expect(new Set(ACTION_GAMES.map((id) => ACTIVITY_HOSTS[id])).size).toBe(16);
+    expect(new Set(ACTION_GAMES.map((id) => ACTIVITY_HOSTS[id])).size).toBe(22);
   });
 
   it("leave Milo in his kart, where it stands, once a game is over or left", () => {
@@ -241,8 +247,8 @@ describe("the canyon's driving games", () => {
     }
   });
 
-  it("have a kart only in the canyon's games, and the digger in the town's digger games: the others have none", () => {
-    for (const id of ACTION_GAMES) expect(activityKart(startActivity(id, 1, 7, 0)) !== null, id).toBe(isDrivingGame(id) || isDiggerGame(id));
+  it("have a kart only in the canyon's games, the digger in the town's digger games and the engine in the railway's driving games: the others have none", () => {
+    for (const id of ACTION_GAMES) expect(activityKart(startActivity(id, 1, 7, 0)) !== null, id).toBe(isDrivingGame(id) || isDiggerGame(id) || isTrainGame(id));
   });
 
   it("drive the kart with the go pedal, the brake and the wheel", () => {
@@ -524,7 +530,8 @@ describe("the town's building games", () => {
   });
 
   it("routes each press to the game that uses it and leaves every other game as it was", () => {
-    for (const id of ACTION_GAMES) {
+    // The railway's games have tests of their own, in `railwayGames.test.ts`.
+    for (const id of ACTION_GAMES.filter((game) => !isRailwayGame(game))) {
       const game = underway(id);
       for (const press of PRESSES) {
         const theirs = own(game, press);

@@ -32,6 +32,7 @@ import type { ActivitySession, PlayAction } from "@/game/state/gameStore";
 import type { ShotRuntime } from "@/game/state/runtime";
 import type { ActionGameId, NpcId } from "@/game/world/types";
 import { worldOfNpc } from "@/game/world/worlds";
+import { engineRace, leverGlow, pressPad, railwayKeys, railwayTally, railwayTask, type LeverKind, type PressPad } from "./railwayPad";
 
 /**
  * Two big arrows across the bottom, two stacked on one side, three letter
@@ -40,9 +41,10 @@ import { worldOfNpc } from "@/game/world/worlds";
  * for the child, the wheel to pick a start line and the go pedal alone. In
  * the town: the digger's wheel and pedals with Scoop beside them, and the
  * levers of the crane, the scale, the ramp and the pipe yard. Bridge Builder
- * is driven like a kart.
+ * is driven like a kart. In the railway: the levers of the steam engine and,
+ * beside the line, big buttons.
  */
-export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes";
+export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press";
 
 export function padKind(id: ActionGameId): PadKind {
   switch (id) {
@@ -73,6 +75,14 @@ export function padKind(id: ActionGameId): PadKind {
       return "ramp";
     case "piping":
       return "pipes";
+    case "steaming":
+    case "stopping":
+      return "train";
+    case "coupling":
+    case "shunting":
+    case "chiming":
+    case "routing":
+      return "press";
   }
 }
 
@@ -142,6 +152,13 @@ export function keyHints(id: ActionGameId): KeyHint[] {
         { keys: ["←", "↑", "↓", "→"], what: "Pick a pipe" },
         { keys: ["Space"], what: "Turn it" },
       ];
+    case "steaming":
+    case "coupling":
+    case "stopping":
+    case "shunting":
+    case "chiming":
+    case "routing":
+      return railwayKeys(id);
   }
 }
 
@@ -319,7 +336,7 @@ export function taskCard(game: ActivityGame): TaskCard | null {
       return state.said && state.phase === "turn" ? { who: ACTIVITY_HOSTS.piping, words: "Join the tap to the fountain!", sum: null, way: false } : null;
     }
     default:
-      return null;
+      return railwayTask(game);
   }
 }
 
@@ -443,7 +460,7 @@ export function tally(game: ActivityGame): Tally | null {
       case "piping":
         return pipesResult(game.state);
       default:
-        return null;
+        return railwayTally(game);
     }
   })();
   return result && { done: result.right, need: result.need };
@@ -702,6 +719,9 @@ export interface ActivityView {
   levers: LeverButton[] | null;
   /** Hazel's planks, while she offers them. */
   planks: PlankButton[] | null;
+  /** The buttons of a railway game played beside the line, and the lever that glows in the cab. */
+  presses?: PressPad;
+  lever?: LeverKind;
   choices: RoundChoice[];
 }
 
@@ -720,10 +740,12 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     lambs: game.id === "herding" ? lambTokens(game.state) : null,
     task: taskCard(game),
     answers: game.id === "skittles" ? answerButtons(game.state) : null,
-    race: game.id === "laps" ? raceCard(game.state) : null,
+    race: game.id === "laps" ? raceCard(game.state) : engineRace(game),
     tally: tally(game),
     levers: leverButtons(game),
     planks: game.id === "bridging" ? plankButtons(game.state) : null,
+    presses: pressPad(game) ?? undefined,
+    lever: leverGlow(game) ?? undefined,
     choices: roundChoices(session),
   };
 }

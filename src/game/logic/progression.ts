@@ -310,6 +310,12 @@ export const LEVELS: readonly LevelInfo[] = [
   { level: 60, title: "Plank Measurer", xp: 5165 },
   { level: 61, title: "Site Boss", xp: 5270 },
   { level: 62, title: "Hero of Builder's Town", xp: 5375 },
+  { level: 63, title: "Ticket Puncher", xp: 5485 },
+  { level: 64, title: "Bell Ringer", xp: 5585 },
+  { level: 65, title: "Train Spotter", xp: 5690 },
+  { level: 66, title: "Points Changer", xp: 5790 },
+  { level: 67, title: "Station Boss", xp: 5895 },
+  { level: 68, title: "Hero of Whistle Junction", xp: 6000 },
 ];
 
 export function levelForXp(xp: number): LevelInfo {
@@ -491,7 +497,19 @@ export type BadgeId =
   | "town-gems"
   | "town-champion"
   | "town-doors"
-  | "town-tunes";
+  | "town-tunes"
+  | "railway-star"
+  | "fern-helper"
+  | "engine-driver"
+  | "train-builder"
+  | "super-stopper"
+  | "truck-matcher"
+  | "clock-setter"
+  | "route-planner"
+  | "railway-gems"
+  | "railway-champion"
+  | "railway-bells"
+  | "railway-tunes";
 
 export interface BadgeInfo {
   id: BadgeId;
@@ -1054,6 +1072,78 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
     description: "You copied all three singing pipe tunes!",
     icon: "🎵",
   },
+  "railway-star": {
+    id: "railway-star",
+    title: "Railway Star",
+    description: "All twenty railway stars found!",
+    icon: "🚉",
+  },
+  "fern-helper": {
+    id: "fern-helper",
+    title: "Fern Helper",
+    description: "You brought the fawns home to their ferns!",
+    icon: "🦌",
+  },
+  "engine-driver": {
+    id: "engine-driver",
+    title: "Engine Driver",
+    description: "You drove the loop, and braked for every bend!",
+    icon: "🚂",
+  },
+  "train-builder": {
+    id: "train-builder",
+    title: "Train Builder",
+    description: "You made a seat for everyone, with tens and ones!",
+    icon: "🚃",
+  },
+  "super-stopper": {
+    id: "super-stopper",
+    title: "Super Stopper",
+    description: "You stopped at every number on the line!",
+    icon: "🛑",
+  },
+  "truck-matcher": {
+    id: "truck-matcher",
+    title: "Truck Matcher",
+    description: "You found every pair that makes ten and twenty!",
+    icon: "🔟",
+  },
+  "clock-setter": {
+    id: "clock-setter",
+    title: "Clock Setter",
+    description: "You set the station clock for every train!",
+    icon: "🕰️",
+  },
+  "route-planner": {
+    id: "route-planner",
+    title: "Route Planner",
+    description: "You planned the way to every halt!",
+    icon: "🗺️",
+  },
+  "railway-gems": {
+    id: "railway-gems",
+    title: "Railway Gem Finder",
+    description: "You found all eight gems at Whistle Junction!",
+    icon: "💎",
+  },
+  "railway-champion": {
+    id: "railway-champion",
+    title: "Whistle Junction Champion",
+    description: "You finished everything at Whistle Junction!",
+    icon: "🛤️",
+  },
+  "railway-bells": {
+    id: "railway-bells",
+    title: "Bell Polisher",
+    description: "You polished every brass bell along the line!",
+    icon: "🔔",
+  },
+  "railway-tunes": {
+    id: "railway-tunes",
+    title: "Railway Music Maker",
+    description: "You copied all three singing sleeper tunes!",
+    icon: "🎵",
+  },
 };
 
 /** Every badge, in the order they are usually earned. */
@@ -1181,6 +1271,18 @@ export function earnedBadges(progress: Progress): BadgeId[] {
   if (isWorldComplete(progress, "town")) badges.push("town-champion");
   if (allJobsDone(progress, "town")) badges.push("town-doors");
   if (allTunesCopied(progress, "town")) badges.push("town-tunes");
+  if (progress.railway.stars.length >= getWorld("railway").stars.length) badges.push("railway-star");
+  if (progress.railway.mission === "complete") badges.push("fern-helper");
+  if (isPuzzleComplete(progress, "steaming")) badges.push("engine-driver");
+  if (isPuzzleComplete(progress, "coupling")) badges.push("train-builder");
+  if (isPuzzleComplete(progress, "stopping")) badges.push("super-stopper");
+  if (isPuzzleComplete(progress, "shunting")) badges.push("truck-matcher");
+  if (isPuzzleComplete(progress, "chiming")) badges.push("clock-setter");
+  if (isPuzzleComplete(progress, "routing")) badges.push("route-planner");
+  if (allTreasuresFound(progress, "railway")) badges.push("railway-gems");
+  if (isWorldComplete(progress, "railway")) badges.push("railway-champion");
+  if (allJobsDone(progress, "railway")) badges.push("railway-bells");
+  if (allTunesCopied(progress, "railway")) badges.push("railway-tunes");
   return badges;
 }
 
@@ -1209,6 +1311,7 @@ export const LITTLE_ONES: Record<LittleKind, string> = {
   cub: "red panda cubs",
   kit: "fennec kits",
   beaverkit: "beaver kits",
+  fawn: "fawns",
 };
 
 /** What the treasures of a hunt are called. */
@@ -1229,6 +1332,7 @@ const MISSION_GOALS: Record<LittleKind, { label: string; icon: string }> = {
   cub: { label: "Bring the cubs home", icon: "🎋" },
   kit: { label: "Bring the kits home", icon: "🦊" },
   beaverkit: { label: "Bring the beaver kits home", icon: "🦫" },
+  fawn: { label: "Bring the fawns home", icon: "🦌" },
 };
 
 const PUZZLE_GOALS: Record<PuzzleId, { label: string; icon: string }> = {
@@ -1276,6 +1380,12 @@ const PUZZLE_GOALS: Record<PuzzleId, { label: string; icon: string }> = {
   weighing: { label: "Balance Mabel's scale", icon: "⚖️" },
   rolling: { label: "Roll Sprout's barrels", icon: "🛢️" },
   piping: { label: "Join Wilf's pipes", icon: "🚰" },
+  steaming: { label: "Race Freddie's cousins", icon: "🚂" },
+  coupling: { label: "Fill Maggie's train", icon: "🚃" },
+  stopping: { label: "Stop at Clyde's numbers", icon: "🛑" },
+  shunting: { label: "Match Pippa's trucks", icon: "🔟" },
+  chiming: { label: "Set Gilbert's clock", icon: "🕰️" },
+  routing: { label: "Plan Angus's routes", icon: "🗺️" },
 };
 
 const HUNT_GOALS: Record<TreasureKind, { label: string; icon: string }> = {
@@ -1295,6 +1405,7 @@ const JOB_GOALS: Record<JobKind, { label: string; icon: string }> = {
   fly: { label: "Fly the kites", icon: "🪁" },
   raise: { label: "Raise the race flags", icon: "🚩" },
   paint: { label: "Paint the new doors", icon: "🎨" },
+  polish: { label: "Polish the brass bells", icon: "🔔" },
 };
 
 /**

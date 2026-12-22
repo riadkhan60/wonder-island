@@ -20,7 +20,7 @@ function tone(html: string): string {
 
 const badge = (id: (typeof BADGE_ORDER)[number], earned = true) => renderToStaticMarkup(createElement(BadgeSticker, { id, earned }));
 const game = (id: Parameters<typeof PuzzleSticker>[0]["id"]) => renderToStaticMarkup(createElement(PuzzleSticker, { id }));
-const TOWN_STICKERS = BADGE_ORDER.slice(BADGE_ORDER.indexOf("town-star"));
+const TOWN_STICKERS = BADGE_ORDER.slice(BADGE_ORDER.indexOf("town-star"), BADGE_ORDER.indexOf("railway-star"));
 
 describe("the stickers to earn", () => {
   it("has a picture of its own for every sticker on the island, on a colour", () => {
@@ -68,6 +68,15 @@ describe("the pictures of the worlds", () => {
     for (const world of WORLD_IDS) {
       if (world !== "town") expect(apart(town, worldTone(world)), world).toBeGreaterThan(0.05);
     }
+  });
+
+  it("puts Whistle Junction on a colour of its own, a ticket nobody takes for another world's", () => {
+    const railway = worldTone("railway");
+    expect(lightness(railway)).toBeGreaterThan(0.85);
+    for (const world of WORLD_IDS) {
+      if (world !== "railway") expect(apart(railway, worldTone(world)), world).toBeGreaterThan(0.05);
+    }
+    expect(tone(badge("railway-champion"))).toBe(railway);
   });
 
   it("has a music box for every world", () => {

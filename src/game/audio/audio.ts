@@ -140,7 +140,25 @@ export type SfxId =
   | "twist"
   | "fountain"
   | "tock"
-  | "brush";
+  | "brush"
+  | "bleat"
+  | "dook"
+  | "rattle"
+  | "nicker"
+  | "mumble"
+  | "crow"
+  | "bellow"
+  | "polish"
+  | "railWhistle"
+  | "steamUp"
+  | "steamDown"
+  | "hiss"
+  | "joints"
+  | "turntable"
+  | "coupling"
+  | "shunt"
+  | "tick"
+  | "bong";
 
 /** Mix level of each effect, relative to the sound volume setting. */
 const SFX_LEVELS: Record<SfxId, number> = {
@@ -270,6 +288,25 @@ const SFX_LEVELS: Record<SfxId, number> = {
   fountain: 0.75,
   tock: 0.6,
   brush: 0.75,
+  bleat: 0.7,
+  dook: 0.7,
+  rattle: 0.65,
+  nicker: 0.75,
+  mumble: 0.75,
+  crow: 0.6,
+  bellow: 0.8,
+  polish: 0.8,
+  // The engine's own sounds come often while Milo drives it: a little softer than a one-off.
+  railWhistle: 0.6,
+  steamUp: 0.6,
+  steamDown: 0.55,
+  hiss: 0.45,
+  joints: 0.4,
+  turntable: 0.5,
+  coupling: 0.6,
+  shunt: 0.55,
+  tick: 0.55,
+  bong: 0.75,
 };
 
 /** Every effect, each of which plays once when something happens. */
@@ -288,7 +325,8 @@ export type MusicId =
   | "music-reef"
   | "music-peaks"
   | "music-canyon"
-  | "music-town";
+  | "music-town"
+  | "music-railway";
 
 /**
  * Each music file has one second of lead-in, then a seamless loop:
@@ -307,6 +345,7 @@ const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
   "music-peaks": [1000, 24000, true],
   "music-canyon": [1000, 25600, true],
   "music-town": [1000, 30000, true],
+  "music-railway": [1000, 24000, true],
 };
 
 /**
@@ -316,21 +355,28 @@ const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
  */
 const ENGINE_LOOP: [number, number, boolean] = [250, 1280, true];
 
+/** The engines there are to hear: the kart's hum, and the steam engine's chuffs, made alike. */
+export type EngineId = "engine" | "engine-steam";
+const ENGINES: readonly EngineId[] = ["engine", "engine-steam"];
+
 /** The engine's place in the mix at full speed: it hums on and on, so it sits under everything else. */
 const ENGINE_LEVEL = 0.3;
 
 /** How the kart's engine sounds: how fast its hum plays (1 is as it was made) and how loud it is, from 0 to 1. */
 export interface EngineSound {
+  /** Which engine it is: the kart's, unless it says so. */
+  id?: EngineId;
   rate: number;
   volume: number;
 }
 
-type SoundName = SfxId | MusicId | "engine";
+type SoundName = SfxId | MusicId | EngineId;
 
 const isMusic = (name: SoundName): name is MusicId => name in MUSIC_LOOPS;
+const isEngine = (name: SoundName): name is EngineId => (ENGINES as readonly SoundName[]).includes(name);
 
-/** Every sound the game has: the effects, the music and the kart's engine. */
-export const SOUND_NAMES: readonly SoundName[] = [...SFX_IDS, ...(Object.keys(MUSIC_LOOPS) as MusicId[]), "engine"];
+/** Every sound the game has: the effects, the music and the engines. */
+export const SOUND_NAMES: readonly SoundName[] = [...SFX_IDS, ...(Object.keys(MUSIC_LOOPS) as MusicId[]), ...ENGINES];
 
 const MUSIC_LEVEL = 0.55;
 const MUSIC_FADE_MS = 1500;
@@ -419,8 +465,8 @@ export class AudioManager {
   private musicWanted = false;
   /** How the kart's engine should sound, or null while nobody drives. */
   private engineWanted: EngineSound | null = null;
-  /** The one playing of the engine's hum, while it hums. */
-  private engineHum: number | null = null;
+  /** The engine that is humming, and the one playing of its hum, while it hums. */
+  private engineHum: { id: EngineId; playing: number } | null = null;
   private settings: AudioSettings = { music: 0.5, sound: 0.8, musicOn: true, soundOn: true };
 
   constructor(browser: AudioBrowser = webBrowser) {
@@ -538,7 +584,7 @@ export class AudioManager {
       data,
       isMusic(name)
         ? { volume: 0, sprite: { loop: MUSIC_LOOPS[name] } }
-        : name === "engine"
+        : isEngine(name)
           ? { sprite: { loop: ENGINE_LOOP } }
           : undefined,
     );
@@ -550,7 +596,7 @@ export class AudioManager {
     this.players.set(name, player);
     // The music, or the engine, may have been asked for before its sound was here.
     if (isMusic(name)) this.syncMusic();
-    if (name === "engine") this.syncEngine();
+    if (isEngine(name)) this.syncEngine();
   }
 
   private announce(): void {
@@ -562,18 +608,19 @@ export class AudioManager {
   }
 
   private syncEngine(): void {
-    const player = this.players.get("engine");
-    // Not here yet: this runs again when its sound arrives.
-    if (!player) return;
     const wanted = this.settings.soundOn && this.settings.sound > 0 ? this.engineWanted : null;
-    if (wanted === null) {
-      if (this.engineHum !== null) player.stop();
+    const id = wanted?.id ?? "engine";
+    // No engine, or another one: the one that is humming stops first.
+    if (this.engineHum !== null && (wanted === null || this.engineHum.id !== id)) {
+      this.players.get(this.engineHum.id)?.stop();
       this.engineHum = null;
-      return;
     }
-    this.engineHum ??= player.play("loop");
-    player.volume(ENGINE_LEVEL * this.settings.sound * wanted.volume, this.engineHum);
-    player.rate(wanted.rate, this.engineHum);
+    const player = this.players.get(id);
+    // Not here yet: this runs again when its sound arrives.
+    if (wanted === null || !player) return;
+    this.engineHum ??= { id, playing: player.play("loop") };
+    player.volume(ENGINE_LEVEL * this.settings.sound * wanted.volume, this.engineHum.playing);
+    player.rate(wanted.rate, this.engineHum.playing);
   }
 
   private syncMusic(): void {
