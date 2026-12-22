@@ -3,11 +3,12 @@
  * place where game logic and audio meet.
  */
 import { activityWords, againWords, type WordsTone } from "@/game/logic/actionWords";
-import type { ActivityEvent } from "@/game/logic/activities";
+import type { ActivityEvent, ActivityGame } from "@/game/logic/activities";
 import { chimeRate } from "@/game/logic/chimes";
 import { KART, type KartEvent } from "@/game/logic/kart";
 import type { Bell } from "@/game/logic/lambRoundUp";
 import { CUP } from "@/game/logic/lapRace";
+import { MINIGAMES } from "@/game/logic/minigames";
 import {
   jobAsk,
   jobLine,
@@ -21,12 +22,14 @@ import {
   tuneStartLine,
   welcomeLine,
 } from "@/game/logic/narration";
+import { vehicleIn } from "@/game/logic/vehicles";
 import { gameEvents } from "@/game/state/events";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import type { JobKind, LittleKind, Species, Surface, WorldId } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { audio, type EngineSound, type MusicId, type PlayOptions, type SfxId } from "./audio";
+import { answersTownCall, diggerHum, DIGGER_STARTS, settlesTownCall, townSounds, type Sound } from "./townSounds";
 import { voice } from "./voice";
 
 const GREETINGS: Record<Species, SfxId> = {
@@ -79,14 +82,21 @@ const GREETINGS: Record<Species, SfxId> = {
   camel: "grumble",
   donkey: "heehaw",
   armadillo: "snort",
+  beaver: "tailslap",
+  badger: "huff",
+  pelican: "beakclap",
+  woodpecker: "rattat",
+  pig: "oink",
+  hamster: "nibble",
+  mole: "sniff",
 };
 
 /**
  * Every little one peeps, each at its own pitch: a baby mouse, the smallest of
- * them, highest, then a baby seahorse, a chick, a fennec kit, a red panda cub, a hoglet a
- * little above a duckling, a capybara pup just below, a baby dinosaur a little
- * lower, then a baby turtle, and an elephant calf, the biggest baby of all,
- * lowest.
+ * them, highest, then a baby seahorse, a chick, a fennec kit, a red panda cub, a hoglet, a
+ * beaver kit a little above a duckling, a capybara pup just below, a baby
+ * dinosaur a little lower, then a baby turtle, and an elephant calf, the
+ * biggest baby of all, lowest.
  */
 const PEEPS: Record<LittleKind, number> = {
   duckling: 1,
@@ -100,6 +110,7 @@ const PEEPS: Record<LittleKind, number> = {
   seafoal: 1.28,
   cub: 1.16,
   kit: 1.19,
+  beaverkit: 1.04,
 };
 
 /** Each helping job sounds like its work, and every one of them ends in a little sparkle. */
@@ -115,6 +126,7 @@ const JOB_SOUNDS: Record<JobKind, SfxId> = {
   wake: "pearl",
   fly: "flutter",
   raise: "hoist",
+  paint: "brush",
 };
 
 const TUNES: Record<WorldId, MusicId> = {
@@ -129,6 +141,7 @@ const TUNES: Record<WorldId, MusicId> = {
   reef: "music-reef",
   peaks: "music-peaks",
   canyon: "music-canyon",
+  town: "music-town",
 };
 
 /**
@@ -152,8 +165,6 @@ const BELLS: Record<Bell, number> = { blue: 1, yellow: 1.19 };
 
 /** A lamb's baa: the sheep's own, higher. */
 const LAMB = 1.3;
-
-type Sound = [SfxId, PlayOptions?];
 
 /** A kart's knock against something: louder the harder it hits, but always a soft bonk, never a crash. */
 function knock(speed: number): Sound {
@@ -179,10 +190,18 @@ function kartSounds(event: KartEvent): Sound[] {
  * is rung in, so a child looks up to hear it; doing it right chimes as in every
  * other game, and going the other way makes the same gentle sound as ever. In
  * the canyon a horn toots for every game finished, and the kart sounds the
- * same in a game as it does between the games.
+ * same in a game as it does between the games. The town's games have a file
+ * of their own; `game` is the game as it stands once the thing has happened.
  */
-function activitySounds(activity: ActivityEvent): Sound[] {
+function activitySounds(activity: ActivityEvent, game?: ActivityGame): Sound[] {
   switch (activity.game) {
+    case "digging":
+    case "stacking":
+    case "bridging":
+    case "weighing":
+    case "rolling":
+    case "piping":
+      return townSounds(activity, game, kartSounds);
     case "racing": {
       const event = activity.event;
       switch (event.type) {
@@ -420,18 +439,77 @@ function activitySounds(activity: ActivityEvent): Sound[] {
 /** The parts of the game's state that say whether, and how fast, Milo is driving. */
 type AtTheWheel = Pick<ReturnType<typeof useGameStore.getState>, "phase" | "activity" | "drive">;
 
+/** Whether the machine Milo drives in the world he is in is the town's digger. */
+const digs = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "digger";
+
 /**
  * The hum of the kart's engine while Milo is at the wheel and the game is
  * going on, or null for none: a low, soft idle at rest, rising in pitch and
  * loudness with the kart's speed, forwards or backwards. It is rounded, so it
- * changes only every so often as the kart speeds up or slows down.
+ * changes only every so often as the kart speeds up or slows down. The
+ * town's digger hums lower and softer.
  */
 function engineSound(state: AtTheWheel): EngineSound | null {
   if (state.phase !== "playing" || !atTheWheel(state)) return null;
   const kart = kartNow(state);
   if (!kart) return null;
+  if (digs()) return diggerHum(kart.speed);
   const pace = Math.min(1, Math.abs(kart.speed) / KART.top);
   return { rate: Math.round((0.8 + 0.8 * pace) * 50) / 50, volume: Math.round((0.4 + 0.6 * pace) * 20) / 20 };
+}
+
+/**
+ * Sounds heard a moment after what brought them: a block clonks as the hook
+ * lets it go, not as its button is pressed. Each waits its time out while the
+ * game is being played. While the game is paused the wait stands still, as
+ * the picture does, and a sound still to come is dropped when its game is
+ * left.
+ */
+function soundsToCome() {
+  interface Coming {
+    play: () => void;
+    /** Milliseconds still to wait, as of `from`. */
+    left: number;
+    from: number;
+    timer: ReturnType<typeof setTimeout> | undefined;
+  }
+  let coming: Coming[] = [];
+  let held = false;
+
+  const start = (sound: Coming) => {
+    sound.from = Date.now();
+    sound.timer = setTimeout(() => {
+      coming = coming.filter((other) => other !== sound);
+      sound.play();
+    }, sound.left);
+  };
+
+  return {
+    add(play: () => void, after: number): void {
+      const sound: Coming = { play, left: after, from: Date.now(), timer: undefined };
+      coming.push(sound);
+      if (!held) start(sound);
+    },
+    /** The game is paused: every wait stands still. */
+    hold(): void {
+      if (held) return;
+      held = true;
+      for (const sound of coming) {
+        clearTimeout(sound.timer);
+        sound.left = Math.max(0, sound.left - (Date.now() - sound.from));
+      }
+    },
+    /** The game is played again: every wait goes on from where it stood. */
+    carryOn(): void {
+      if (!held) return;
+      held = false;
+      for (const sound of coming) start(sound);
+    },
+    clear(): void {
+      for (const sound of coming) clearTimeout(sound.timer);
+      coming = [];
+    },
+  };
 }
 
 /** How long a line takes to say, near enough, in milliseconds: a moment to start, then each letter. */
@@ -591,6 +669,13 @@ function answersCall(activity: ActivityEvent): boolean {
       return activity.event.type === "parked" || activity.event.type === "slip";
     case "skittles":
       return activity.event.type === "right" || activity.event.type === "slip" || activity.event.type === "spare" || activity.event.type === "miss";
+    case "digging":
+    case "stacking":
+    case "bridging":
+    case "weighing":
+    case "rolling":
+    case "piping":
+      return answersTownCall(activity);
   }
 }
 
@@ -612,6 +697,13 @@ function settlesCall(activity: ActivityEvent): boolean {
       return activity.event.type === "delivered";
     case "parking":
       return activity.event.type === "parked";
+    case "digging":
+    case "stacking":
+    case "bridging":
+    case "weighing":
+    case "rolling":
+    case "piping":
+      return settlesTownCall(activity);
     default:
       return answersCall(activity);
   }
@@ -625,12 +717,20 @@ function settlesCall(activity: ActivityEvent): boolean {
  * next call, so its chirp and the words on screen tell of it. In the Canyon
  * Cup the overtakes come thick and fast, so a friend named as Milo gets past
  * them is a word in passing: a lap, a place in the first three or a reminder
- * matters more.
+ * matters more. What Hazel measures at a ditch is a call of its own: the
+ * question that follows it asks for the number she counted, so it waits to be
+ * heard and no quick word cuts it off. Her call to drive up to the first
+ * ditch only repeats the game's instruction, so in a round that began with
+ * that instruction (`told`) it is said only when nothing else is: said after
+ * the instruction, it would still be going as she measures, and her measuring
+ * would go unheard. A round that began with no more than its number has it.
  */
-function sayingTurn(activity: ActivityEvent, tone: WordsTone): Turn | null {
+function sayingTurn(activity: ActivityEvent, tone: WordsTone, told: boolean): Turn | null {
   if (activity.game === "racing" && activity.event.type === "overtake") return null;
   if (activity.game === "laps" && activity.event.type === "place" && activity.event.place > CUP.podium) return "aside";
   if (activity.game === "climbing" && activity.event.type === "nope") return "call";
+  if (activity.game === "bridging" && activity.event.type === "measure") return "call";
+  if (activity.game === "bridging" && activity.event.type === "ask" && activity.event.first && told) return "aside";
   if (answersCall(activity)) return "answer";
   return tone === "call" ? "call" : "word";
 }
@@ -645,6 +745,11 @@ export function connectAudio(): () => void {
   let lastSpeaker: string | null = null;
   let lastAsked: string | null = null;
   const turns = speechTurns();
+  const later = soundsToCome();
+  /** Whether the round being played began with its game's instruction in full, not just with the round's number. */
+  let toldInFull = false;
+  /** Plays a sound now, or when its moment comes. */
+  const sound = ([id, options, after]: Sound) => (after ? later.add(() => audio.play(id, options), after) : audio.play(id, options));
   const inActionGame = () => useGameStore.getState().activity !== null;
   /** Something found is cheered at once; during a game it is a quick word, which waits its turn behind the friends' words. */
   const cheer = (line: string) => (inActionGame() ? turns.say(line, "word") : voice.speak(line));
@@ -661,6 +766,10 @@ export function connectAudio(): () => void {
       if (state.world !== before.world) audio.setMusic(TUNES[state.world]);
     }),
     useGameStore.subscribe((state) => {
+      // Sounds still to come wait while the game is paused, and go with a game given up for the title screen.
+      if (state.phase === "paused") later.hold();
+      else if (state.phase === "playing") later.carryOn();
+      else later.clear();
       const now = engineSound(state);
       if (now?.rate === engine?.rate && now?.volume === engine?.volume) return;
       engine = now;
@@ -736,7 +845,8 @@ export function connectAudio(): () => void {
       lastSpeaker = null;
       voice.stop();
     }),
-    gameEvents.on("minigame-started", ({ instruction }) => {
+    gameEvents.on("minigame-started", ({ id, instruction }) => {
+      toldInFull = instruction === MINIGAMES[id].instruction;
       audio.play("pick");
       turns.say(instruction, "round");
     }),
@@ -755,20 +865,23 @@ export function connectAudio(): () => void {
     }),
     // The action games: their sounds, and the very words shown on screen, read aloud as they are said.
     gameEvents.on("activity-event", (activity) => {
-      for (const [id, options] of activitySounds(activity)) audio.play(id, options);
-      if (settlesCall(activity)) turns.answered();
       const game = useGameStore.getState().activity?.game;
+      for (const heard of activitySounds(activity, game)) sound(heard);
+      if (settlesCall(activity)) turns.answered();
       const words = game ? activityWords(activity, game) : null;
-      const turn = words ? sayingTurn(activity, words.tone) : null;
+      const turn = words ? sayingTurn(activity, words.tone, toldInFull) : null;
       if (words && turn) turns.say(words.say ?? words.line, turn);
     }),
     gameEvents.on("activity-again", ({ id }) => turns.say(againWords(id).line, "end")),
-    gameEvents.on("activity-ended", () => turns.clear()),
-    // Milo's kart between the games: it starts up as he hops in, and putters to a stop as he hops out.
-    gameEvents.on("kart-in", () => audio.play("rev")),
-    gameEvents.on("kart-out", () => audio.play("putter")),
+    gameEvents.on("activity-ended", () => {
+      turns.clear();
+      later.clear();
+    }),
+    // Milo's kart between the games: it starts up as he hops in, and putters to a stop as he hops out. The digger does the same, lower.
+    gameEvents.on("kart-in", () => audio.play("rev", digs() ? DIGGER_STARTS : undefined)),
+    gameEvents.on("kart-out", () => audio.play("putter", digs() ? DIGGER_STARTS : undefined)),
     gameEvents.on("kart-event", (event) => {
-      for (const [id, options] of kartSounds(event)) audio.play(id, options);
+      for (const heard of kartSounds(event)) sound(heard);
     }),
     gameEvents.on("cable-boarded", () => audio.play("clunk")),
     gameEvents.on("cable-arrived", () => audio.play("clunk")),
@@ -798,6 +911,7 @@ export function connectAudio(): () => void {
   return () => {
     for (const off of unsubscribe) off();
     turns.clear();
+    later.clear();
     voice.stop();
     audio.setEngine(null);
   };

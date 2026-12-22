@@ -561,8 +561,8 @@ export function ditchFrame(course: BridgeCourse, along: number, out: RoadSpot = 
   return out;
 }
 
-/** By what share of her measuring Hazel has the whole gap measured. */
-const RODDED = 0.8;
+/** By what share of her measuring Hazel has the whole gap measured: the rules', so that each band is heard as it shows. */
+const RODDED = BRIDGING.rodded;
 
 /**
  * Hazel's rod over the ditch the digger is at: how much of the ditch is
@@ -582,8 +582,8 @@ export function rodNow(state: BridgeState, out: { covered: number; bands: number
   return out;
 }
 
-/** How a plank goes down: from how high over its place, and by what share of the laying it is down. */
-const PLANK_DROP = { from: 1.6, by: 0.6 } as const;
+/** How a plank goes down: from how high over its place, and by what share of the laying it is down (the rules', so that it is heard as it lies). */
+const PLANK_DROP = { from: 1.6, by: BRIDGING.lands } as const;
 
 /** How high over its place a plank still is, `since` seconds after it was chosen: lowered gently, and lying for good well before the digger may drive on. */
 export function plankDrop(since: number): number {
@@ -641,8 +641,8 @@ export function workSide(slew: number): -1 | 1 {
   return slew >= 0 ? 1 : -1;
 }
 
-/** The share of a scoop by which the bucket has curled up full through the sand, and of a tip by which it has poured out. */
-export const POUR = 0.55;
+/** The share of a scoop by which the bucket has curled up full through the sand, and of a tip by which it has poured out: the rules', so that the sand is heard as it lands. */
+export const POUR = DIGGING.pour;
 
 /** How many of a truck's boxes are drawn full, `busy` seconds before the bucket stops moving: the rules count a scoop as soon as the bucket starts to tip, and the box fills when the sand pours. */
 export function shownLoad(truck: DigTruck, bucket: Bucket, busy: number): number {

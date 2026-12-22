@@ -44,6 +44,8 @@ export const DIGGING = {
   /** How long the bucket takes to come up full from the pile, and to tip into the truck. */
   scoopTime: 0.8,
   tipTime: 0.8,
+  /** The share of a scoop by which the bucket has come up full, and of a tip by which the sand is in the truck: what is drawn and what is heard both keep to it. */
+  pour: 0.55,
   /** How long a full truck takes to drive away before the next one is there. */
   leave: 2.2,
   /** How long without a scoop before the way lights up. */

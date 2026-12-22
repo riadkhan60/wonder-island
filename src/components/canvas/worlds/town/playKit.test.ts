@@ -923,6 +923,21 @@ describe("the ditches, the rod and the planks in play", () => {
     expect(down).toBeGreaterThan(BRIDGING.lay * 0.4);
     expect(plankDrop(BRIDGING.lay)).toBe(0);
   });
+
+  it("shows each band of the rod, and the plank lying, at the moments the rules name: Hazel's taps and the plank's clack are heard then", () => {
+    const state = toTheDitch(startBridge(3, 5, 0, TOWN_BRIDGE));
+    const gap = state.ditches[0].width;
+    const after = (seconds: number): BridgeState => ({ ...state, played: state.since + seconds });
+    expect(rodNow(after(0)).bands).toBe(1);
+    for (let band = 1; band < gap; band++) {
+      const shows = (band * BRIDGING.measure * BRIDGING.rodded) / gap;
+      expect(rodNow(after(shows - 0.005)).bands, `band ${band + 1}`).toBe(band);
+      expect(rodNow(after(shows + 0.005)).bands, `band ${band + 1}`).toBe(band + 1);
+    }
+    const lies = BRIDGING.lay * BRIDGING.lands;
+    expect(plankDrop(lies - 0.01)).toBeGreaterThan(0);
+    expect(plankDrop(lies)).toBe(0);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1014,20 +1029,22 @@ describe("the digger's arm, the truck and the sand in play", () => {
     expect(shownLoad(truck, "empty", 0)).toBe(3);
     expect(shownLoad(truck, "full", 0)).toBe(3);
     expect(shownLoad(truck, "scooping", DIGGING.scoopTime)).toBe(3);
-    // The rules count the scoop as soon as the bucket starts to tip; the box fills as it pours.
+    // The rules count the scoop as soon as the bucket starts to tip; the box fills as it pours, at the share of the
+    // tip the rules name, which is when the sand is heard to land.
     expect(shownLoad(truck, "tipping", DIGGING.tipTime)).toBe(2);
-    expect(shownLoad(truck, "tipping", DIGGING.tipTime * (1 - POUR) + 0.01)).toBe(2);
-    expect(shownLoad(truck, "tipping", DIGGING.tipTime * (1 - POUR) - 0.01)).toBe(3);
+    expect(shownLoad(truck, "tipping", DIGGING.tipTime * (1 - DIGGING.pour) + 0.01)).toBe(2);
+    expect(shownLoad(truck, "tipping", DIGGING.tipTime * (1 - DIGGING.pour) - 0.01)).toBe(3);
     expect(shownLoad(truck, "tipping", 0)).toBe(3);
     // The sand is in the bucket from when it has curled up through the pile until it pours out.
     expect(sandInBucket("empty", 0)).toBe(false);
     expect(sandInBucket("full", 0)).toBe(true);
     expect(sandInBucket("scooping", DIGGING.scoopTime)).toBe(false);
-    expect(sandInBucket("scooping", DIGGING.scoopTime * (1 - POUR) + 0.01)).toBe(false);
-    expect(sandInBucket("scooping", DIGGING.scoopTime * (1 - POUR) - 0.01)).toBe(true);
+    expect(sandInBucket("scooping", DIGGING.scoopTime * (1 - DIGGING.pour) + 0.01)).toBe(false);
+    expect(sandInBucket("scooping", DIGGING.scoopTime * (1 - DIGGING.pour) - 0.01)).toBe(true);
     expect(sandInBucket("tipping", DIGGING.tipTime)).toBe(true);
-    expect(sandInBucket("tipping", DIGGING.tipTime * (1 - POUR) + 0.01)).toBe(true);
-    expect(sandInBucket("tipping", DIGGING.tipTime * (1 - POUR) - 0.01)).toBe(false);
+    expect(sandInBucket("tipping", DIGGING.tipTime * (1 - DIGGING.pour) + 0.01)).toBe(true);
+    expect(sandInBucket("tipping", DIGGING.tipTime * (1 - DIGGING.pour) - 0.01)).toBe(false);
+    expect(POUR).toBe(DIGGING.pour);
     expect(POUR).toBeGreaterThan(0.4);
     expect(POUR).toBeLessThan(0.7);
   });

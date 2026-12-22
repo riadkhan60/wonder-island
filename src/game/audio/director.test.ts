@@ -109,6 +109,13 @@ describe("friends", () => {
       ["humphrey", "grumble"],
       ["daisy", "heehaw"],
       ["arlo", "snort"],
+      ["bea", "tailslap"],
+      ["digby", "huff"],
+      ["nell", "beakclap"],
+      ["hazel", "rattat"],
+      ["mabel", "oink"],
+      ["sprout", "nibble"],
+      ["wilf", "sniff"],
     ];
     for (const [speaker, sound] of sounds) {
       play.mockClear();
@@ -241,6 +248,7 @@ describe("the helping jobs", () => {
       ["wake", "pearl"],
       ["fly", "flutter"],
       ["raise", "hoist"],
+      ["paint", "brush"],
     ];
     for (const [kind, sound] of sounds) {
       play.mockClear();
@@ -354,6 +362,26 @@ describe("fennec kits", () => {
     expect(kitRate).toBeGreaterThan(cubRate);
     expect(kitRate).toBeLessThan(chickRate);
     expect(said()[1]).toBe("You found Dash! Dash will follow you now.");
+  });
+});
+
+describe("beaver kits", () => {
+  it("peep a little higher than a capybara pup, but lower than a baby hedgehog", () => {
+    gameEvents.emit("little-one-found", { id: "p", name: "Coco", kind: "pup", count: 1, total: 5 });
+    gameEvents.emit("little-one-found", { id: "b", name: "Twig", kind: "beaverkit", count: 1, total: 5 });
+    gameEvents.emit("little-one-found", { id: "h", name: "Pip", kind: "hoglet", count: 1, total: 3 });
+    expect(played()).toEqual(["peep", "peep", "peep"]);
+    const [pupRate, kitRate, hogletRate] = rates();
+    expect(kitRate).toBeGreaterThan(pupRate);
+    expect(kitRate).toBeLessThan(hogletRate);
+    expect(said()[1]).toBe("You found Twig! Twig will follow you now.");
+  });
+
+  it("peep in a voice no other little one has", () => {
+    const kinds = ["duckling", "chick", "hatchling", "hoglet", "trike", "calf", "pup", "mouseling", "seafoal", "cub", "kit", "beaverkit"] as const;
+    for (const kind of kinds) gameEvents.emit("little-one-found", { id: kind, name: "Dot", kind, count: 1, total: 5 });
+    expect(played()).toEqual(kinds.map(() => "peep"));
+    expect(new Set(rates()).size).toBe(kinds.length);
   });
 });
 
@@ -609,6 +637,8 @@ describe("the music", () => {
     expect(setMusic.mock.lastCall).toEqual(["music-peaks"]);
     useProgressStore.getState().travel("canyon");
     expect(setMusic.mock.lastCall).toEqual(["music-canyon"]);
+    useProgressStore.getState().travel("town");
+    expect(setMusic.mock.lastCall).toEqual(["music-town"]);
     useProgressStore.getState().reset();
     expect(setMusic.mock.lastCall).toEqual(["music"]);
   });

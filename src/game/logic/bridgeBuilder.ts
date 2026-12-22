@@ -61,6 +61,9 @@ export const BRIDGING = {
   /** How long Hazel takes to measure, and the digger to lay a plank. */
   measure: 2.2,
   lay: 1.6,
+  /** The share of her measuring by which Hazel has the whole gap measured, and of a plank's laying by which it lies in its place: what is drawn and what is heard both keep to them. */
+  rodded: 0.8,
+  lands: 0.6,
   /** Planks tried that do not fit, and seconds with the planks offered, that light the plank that fits. */
   glowAfter: 2,
   glowTime: 40,
