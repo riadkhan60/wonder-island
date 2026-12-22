@@ -3,6 +3,8 @@
 // all three tunes copied, every friend spoken to; then flies away by balloon
 // and back, and loads the page again, to see that everything was kept. The
 // six games are played by `railway-rounds.js`; here their rounds are given.
+//
+//   SKIP=story,stars,gems ONLY=friends node tools/play/play.js tools/play/scenarios/railway-whole.js 1280 720
 module.exports = async (page, h) => {
   const { toWorld, W, teleport, until } = require('../common')(page, h);
   await toWorld('railway');
@@ -13,9 +15,10 @@ module.exports = async (page, h) => {
   });
   h.log('to do:', Object.entries(world).map(([k, v]) => `${k} ${Array.isArray(v) ? v.length : ''}`).join(', '));
   const progress = () => W(() => window.__WONDER__.progress.getState().progress.railway);
+  // Thanks for a card, and stays: some offer a flight to a world that has just opened.
   const clear = async () => {
     for (let i = 0; i < 8; i++) {
-      const more = await page.evaluate(() => { const b = document.querySelector('dialog[open].sheet--party .btn--leaf'); if (b) b.click(); return !!b; });
+      const more = await page.evaluate(() => { const all = [...document.querySelectorAll('dialog[open].sheet--party button')]; const b = all.find((one) => /keep playing|stay|not now/i.test(one.textContent)) ?? all.find((one) => !/fly/i.test(one.textContent)); if (b) b.click(); return !!b; });
       if (!more) return;
       await h.wait(450);
     }
@@ -43,7 +46,8 @@ module.exports = async (page, h) => {
     while (left.length) {
       const spot = await near(left); left.splice(left.indexOf(spot), 1);
       const how = await reach(spot, async () => { if (act) await act(spot); return got(spot); }, act ? 1.6 : 0.5);
-      if (how === null) missed.push(spot.id); else if (how >= 0) round.push(spot.id);
+      if (how === null) { missed.push(spot.id); const t = await W(() => { const x = window.__WONDER__.snapshot(); delete x.progress; return x; }); h.log('  missed', spot.id, 'at', spot.x.toFixed(1), spot.y.toFixed(1), spot.z.toFixed(1), JSON.stringify(t)); await h.shot(`rw-missed-${missed.length}`); } else if (how >= 0) round.push(spot.id);
+      if (process.env.FEW && missed.length >= +process.env.FEW) break;
     }
     h.log(`${what}: ${list.length - missed.length}/${list.length}`, round.length ? `going round for ${round.join(', ')}` : '', missed.length ? `MISSED ${missed.join(', ')}` : '');
   };
@@ -53,7 +57,9 @@ module.exports = async (page, h) => {
     while (lines < 14 && (await W(() => window.__WONDER__.game.getState().dialog !== null))) { lines++; await page.keyboard.press('e', { delay: 90 }); await h.wait(500); }
     return lines;
   };
+  const skip = (process.env.SKIP ?? '').split(',');
   // The story: Daphne asks, the fawns are found and follow, and she is told.
+  if (!skip.includes('story')) {
   const daphne = world.npcs.find((n) => n.id === 'daphne');
   await reach(daphne, async () => (await W(() => window.__WONDER__.game.getState().nearbyNpc)) === 'daphne', 2.2);
   h.log('Daphne says', await chat(), 'lines; mission', (await progress()).mission);
@@ -62,8 +68,9 @@ module.exports = async (page, h) => {
   await reach(daphne, async () => (await progress()).mission === 'complete' || W(() => window.__WONDER__.game.getState().dialog !== null), 1.8);
   h.log('home:', await chat(), 'lines; mission', (await progress()).mission);
   await h.wait(1500); await h.shot('rw-home'); await clear();
-  await tour('stars', world.stars, async (s) => (await progress()).stars.includes(s.id));
-  await tour('gems', world.gems, async (s) => (await progress()).treasures.includes(s.id));
+  }
+  if (!skip.includes('stars')) await tour('stars', world.stars, async (s) => (await progress()).stars.includes(s.id));
+  if (!skip.includes('gems')) await tour('gems', world.gems, async (s) => (await progress()).treasures.includes(s.id));
   // The other friends: spoken to, and their game left at once.
   for (const npc of world.npcs) {
     if (npc.id === 'daphne') continue;
@@ -71,8 +78,11 @@ module.exports = async (page, h) => {
     const lines = await chat(); await h.wait(800);
     const began = await W(() => window.__WONDER__.game.getState().activity?.id ?? null);
     await W(() => window.__WONDER__.game.getState().leaveActivity()); await h.wait(700);
+    // A driving game leaves Milo in the engine: down he gets.
+    await W(() => { const g = window.__WONDER__.game.getState(); if (g.drive?.mode === 'driving') g.hopKart(); }); await h.wait(2500);
     h.log(npc.id, there === null ? 'NOT REACHED' : 'spoken to', lines, 'lines; begins', began);
   }
+  if (process.env.ONLY === 'friends') return;
   const bells = world.bells.slice();
   const last = bells.pop();
   const polish = async () => { await page.keyboard.press('e', { delay: 90 }); await h.wait(700); await clear(); };
@@ -100,7 +110,7 @@ module.exports = async (page, h) => {
   await W(() => window.__WONDER__.progress.getState().apply((p) => ({ ...p, railway: { ...p.railway, puzzles: Object.fromEntries(Object.keys(p.railway.puzzles).map((id) => [id, 3])) } })));
   await h.wait(800); await clear();
   await reach(last, async () => { if ((await progress()).jobs.includes(last.id)) return true; await page.keyboard.press('e', { delay: 90 }); await h.wait(1600); await h.shot('rw-last'); return (await progress()).jobs.includes(last.id); }, 1.6);
-  for (let i = 0; i < 6 && (await W(() => window.__WONDER__.game.getState().celebrations.length)); i++) { await h.shot(`rw-last-${i}`); await page.evaluate(() => document.querySelector('dialog[open].sheet--party .btn--leaf')?.click()); await h.wait(700); }
+  for (let i = 0; i < 6 && (await W(() => window.__WONDER__.game.getState().celebrations.length)); i++) { await h.shot(`rw-last-${i}`); await clear(); }
   const all = JSON.stringify(await progress());
   h.log('at the end:', all.slice(0, 900));
   // Away by balloon, and back.
