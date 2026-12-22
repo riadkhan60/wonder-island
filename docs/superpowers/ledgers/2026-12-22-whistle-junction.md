@@ -39,3 +39,11 @@ Task 20: Ruling: in the last round of Tens and Ones, the second group of friends
 Task 21: Ruling: Clyde waits at the west end of the number line, and nothing tall grows in front of the line or the yard (`OPEN_VIEWS`) — he and the trees stood before the numbers — if wrong, sites.ts
 Task 22: Ruling: big numbers stand over the halts only while Plan the Route is on — the halts' own signs cannot be read from so far — if wrong, GamePieces.tsx
 Task 19-22: done — looked at all six games in the running game at 1280x720, 800x360 and 360x640; up to 113 draw calls and 268,000 triangles; breaks caught
+Task 23: done — phase B gate: main merged, looked at in the running game
+Task 24: Ruling: `Push` and `useHold` are exported from Steering.tsx for the cab's levers; Go and Brake held together coast, as they cancel on the stick — one way of holding a pedal, not two — if wrong, TrainPad.tsx
+Task 24: Ruling: in the first round of Station Clock only the hour buttons are shown, as only whole hours are asked — if wrong, `pressPad`
+Task 25: Ruling: the railway's controls have a style file of their own, railway.css — other worlds' work goes on in hud.css — if wrong, move the rules there
+Task 25: Ruling: held sideways, a phone shows the clock's card beside the clock — it hid the 12 — if wrong, railway.css
+Task 26: Ruling: the faces and sticker pictures are in a file of their own, art/railwayArt.tsx, and the shared lists only name them — if wrong, nothing but where they are
+Task 27: done — a script played all six games through three rounds with what a child has: by touch at 360x640 coupling, shunting and the race; with keys at 1280x720 chiming, routing and stopping (routing with its help lit at once). Hopped in, drove, hopped out and polished a bell by touch and by keys. Seen on the base: the sticker book cannot open while the town's stickers are missing (`BADGE_ART`), looked at with stand-ins that were not committed.
+Phase C gate: 7604 tests pass, lint clean, 17 type errors (the town's; in director.ts also the railway's sounds, phase D)

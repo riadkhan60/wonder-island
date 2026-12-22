@@ -29,6 +29,9 @@ module.exports = async (page, h) => {
   const panel = (name) => W((p) => window.__WONDER__.game.getState().openPanel(p), name);
   await panel('goals'); await h.wait(1500); await h.shot('rd-book');
   await W(() => { const b = document.querySelector('.sheet__body, dialog[open] [class*=scroll], dialog[open]'); b?.scrollTo(0, 99999); }); await h.wait(500); await h.shot('rd-book2');
-  await W(() => window.__WONDER__.game.getState().closePanel?.()); await h.wait(700);
+  await W(() => window.__WONDER__.game.getState().closePanel());
+  await panel('worlds'); await h.wait(1500);
+  await W(() => document.querySelector('dialog[open] [data-world="railway"], dialog[open] [class*=ticket]:last-child')?.scrollIntoView({ block: 'center' })); await h.wait(600); await h.shot('rd-ticket');
+  await W(() => window.__WONDER__.game.getState().closePanel()); await h.wait(700);
   await W(() => window.__WONDER__.game.getState().pause?.()); await h.wait(900); await h.shot('rd-pause');
 };
