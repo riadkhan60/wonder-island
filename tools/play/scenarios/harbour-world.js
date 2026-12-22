@@ -37,7 +37,7 @@ module.exports = async (page, h) => {
   await clear();
   await W(() => window.__WONDER__.game.getState().openPanel('worlds'));
   await h.wait(1500);
-  const ticket = page.locator('.world__fly[value="harbour"]');
+  const ticket = page.locator('button.world__tile[value="harbour"]');
   h.log('ticket', await ticket.count(), (await ticket.innerText().catch(() => '')).replace(/\s+/g, ' '), 'usable', await ticket.isEnabled().catch(() => null));
   await ticket.scrollIntoViewIfNeeded().catch(() => {});
   await h.wait(400);
@@ -176,7 +176,7 @@ module.exports = async (page, h) => {
   await put(balloon.x + 2.5, balloon.z); h.log('by the balloon', (await wonder()).balloon);
   await act(); await h.wait(1200); await h.shot('world-balloon');
   const back = async (id) => {
-    const t = page.locator(`.world__fly[value="${id}"]`);
+    const t = page.locator(`button.world__tile[value="${id}"]`);
     await t.scrollIntoViewIfNeeded().catch(() => {});
     if (touch) await t.tap(); else await t.click();
     await until((w) => window.__WONDER__.world.id === w && window.__WONDER__.game.getState().worldReady && window.__WONDER__.game.getState().phase === 'playing', id, 200000);

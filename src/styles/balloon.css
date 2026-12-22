@@ -1,0 +1,465 @@
+/* The balloon's card: a page of a sticker book with a place on it for every world. */
+
+@layer components {
+  /*
+   * Every world is in view at once, however small the screen: three to a row
+   * on an upright one, five to a row on one held sideways. A row is as high as
+   * the screen allows, which is what the balloon, the question and the card's
+   * edges leave of it, shared out between the rows. The rows are counted from
+   * the worlds, so a new world needs nothing here.
+   *
+   * The screen's height is counted in --seen-vh, the height that is left when
+   * a phone's browser shows its bars, or in plain vh on a browser that cannot
+   * tell. (A length in a unit the browser does not know would undo every rule
+   * that reads it, so the unit is chosen here and not where it is used.)
+   */
+  .sheet--worlds {
+    --seen-vh: 1vh;
+    --gap: 0.6rem;
+    /* What is not for the worlds: beside them, and above and below them. */
+    --beside: 3rem;
+    --around: 18.2rem;
+    --card: min(100vw - 1.5rem, 43rem);
+
+    inline-size: var(--card);
+  }
+
+  @supports (height: 1dvh) {
+    .sheet--worlds {
+      --seen-vh: 1dvh;
+    }
+  }
+
+  .sheet--worlds .sheet__card {
+    background: #e8f4ff;
+    box-shadow:
+      0 10px 0 #a9cdec,
+      0 26px 44px rgb(var(--shadow-ink) / 0.42);
+  }
+
+  .sheet--worlds .sheet__medallion .sticker {
+    inline-size: 76%;
+    block-size: 76%;
+  }
+
+  /* There is nothing further down to scroll to, so the last row is not faded. The room round the edge is for the lips and the focus ring. */
+  .sheet--worlds .sheet__body {
+    padding-block: 0.3rem 0.55rem;
+    mask-image: none;
+  }
+
+  .sheet--worlds .sheet__actions {
+    justify-items: center;
+  }
+
+  .sheet--worlds .sheet__actions .btn {
+    min-inline-size: 12rem;
+  }
+
+  .worlds {
+    --across: 3;
+    --down: var(--rows-of-three);
+    --wide: calc((var(--card) - var(--beside) - (var(--across) - 1) * var(--gap)) / var(--across));
+    --high: calc((100 * var(--seen-vh) - var(--around) - (var(--down) - 1) * var(--gap)) / var(--down));
+
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A hair narrower than its share, so that rounding never sends the last of a row to the next one. */
+  .world {
+    container: place / size;
+    inline-size: calc(var(--wide) - 0.1px);
+    block-size: clamp(3.75rem, var(--high), min(10rem, 1.3 * var(--wide)));
+  }
+
+  @media (orientation: landscape) {
+    .sheet--worlds {
+      --card: min(100vw - 1.5rem, 66rem);
+    }
+
+    .worlds {
+      --across: 5;
+      --down: var(--rows-of-five);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * A phone, or a low window: the balloon and the question make room.
+   * --------------------------------------------------------------------- */
+
+  /* Held upright, the balloon peeks over the card's corner with the question beside it. */
+  @media (orientation: portrait) and (max-width: 35.99rem), (orientation: portrait) and (max-height: 50.99rem) {
+    .sheet--worlds {
+      --beside: 1.6rem;
+      --around: 10.9rem;
+
+      padding-block: 0.9rem 0.6rem;
+    }
+
+    .sheet--worlds .sheet__card {
+      max-block-size: calc(100 * var(--seen-vh) - 1.5rem);
+      padding: 0.7rem 0.8rem 0.45rem;
+    }
+
+    .sheet--worlds .sheet__medallion {
+      inset-block-start: -0.7rem;
+      inset-inline-start: 0.5rem;
+      translate: none;
+      inline-size: 3.4rem;
+      block-size: 3.4rem;
+      border-width: 4px;
+    }
+
+    .sheet--worlds .sheet__title {
+      display: grid;
+      align-content: center;
+      min-block-size: 2.1rem;
+      margin-block-end: 0.45rem;
+      padding-inline: 3.4rem 0.4rem;
+      /* On one line, down to the outer screen of a folding phone. */
+      font-size: min(1.4rem, (100vw - 7rem) / 8.9);
+    }
+  }
+
+  /* On a short one the button below makes room as well: the place Milo is in is the way out. */
+  @media (orientation: portrait) and (max-height: 47.99rem) {
+    .sheet--worlds {
+      --around: 6.4rem;
+    }
+
+    .sheet--worlds .sheet__actions {
+      display: none;
+    }
+  }
+
+  /* Held sideways, the balloon, the question and the way out stand beside the worlds, which have the whole height. */
+  @media (orientation: landscape) and (max-height: 41.99rem) {
+    .sheet--worlds {
+      --side: 6.75rem;
+      --beside: calc(var(--side) + 2.7rem);
+      --around: 3.1rem;
+
+      padding-block: 0.6rem 1rem;
+    }
+
+    .sheet--worlds .sheet__card {
+      display: grid;
+      grid-template: auto auto 1fr / var(--side) minmax(0, 1fr);
+      column-gap: 0.9rem;
+      max-block-size: calc(100 * var(--seen-vh) - 1.6rem);
+      padding: 0.45rem 0.9rem 0.2rem;
+    }
+
+    .sheet--worlds .sheet__form {
+      display: contents;
+    }
+
+    .sheet--worlds .sheet__medallion {
+      position: static;
+      translate: none;
+      justify-self: center;
+      margin-block-start: 0.4rem;
+      inline-size: clamp(4.4rem, 20 * var(--seen-vh), 6.5rem);
+      block-size: clamp(4.4rem, 20 * var(--seen-vh), 6.5rem);
+    }
+
+    .sheet--worlds .sheet__title {
+      grid-area: 2 / 1;
+      margin-block: 0.6rem 0;
+      font-size: 1.35rem;
+    }
+
+    .sheet--worlds .sheet__actions {
+      grid-area: 3 / 1;
+      align-self: end;
+      margin-block: 0 0.3rem;
+    }
+
+    .sheet--worlds .sheet__actions .btn {
+      inline-size: 100%;
+      min-inline-size: 0;
+      min-block-size: 3rem;
+      padding-inline: 0.2em;
+      font-size: 1.15rem;
+    }
+
+    .sheet--worlds .sheet__body {
+      grid-area: 1 / 2 / -1 / auto;
+    }
+  }
+
+  /* A small old phone held sideways has room for the worlds and nothing else. The question is still read out. */
+  @media (orientation: landscape) and (max-height: 41.99rem) and (max-width: 39.99rem) {
+    .sheet--worlds {
+      --beside: 1.8rem;
+    }
+
+    .sheet--worlds .sheet__card {
+      display: block;
+    }
+
+    .sheet--worlds :is(.sheet__medallion, .sheet__actions) {
+      display: none;
+    }
+
+    .sheet--worlds .sheet__title {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * A place: the picture on its own colour, what there is to say about it
+   * over the picture's lower edge, and the name.
+   * --------------------------------------------------------------------- */
+  .world__tile {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0;
+    border: 3px solid #fff;
+    border-radius: 1.1rem;
+    background: #fff;
+    color: var(--color-ink);
+    font: 600 0.8rem / 1.05 var(--font-sans);
+    text-align: center;
+  }
+
+  /* A world to fly to is a sticker to press: it stands up from the page, and sinks under a finger. */
+  button.world__tile {
+    --lip: #a9b8e8;
+    box-shadow:
+      0 4px 0 var(--lip),
+      0 7px 9px rgb(var(--shadow-ink) / 0.22);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      translate 80ms ease-out,
+      box-shadow 80ms ease-out,
+      filter 150ms ease-out;
+  }
+
+  @media (hover: hover) {
+    button.world__tile:hover {
+      filter: brightness(1.05) saturate(1.08);
+    }
+  }
+
+  button.world__tile:active {
+    translate: 0 3px;
+    box-shadow:
+      0 1px 0 var(--lip),
+      0 2px 4px rgb(var(--shadow-ink) / 0.22);
+  }
+
+  button.world__tile:focus-visible {
+    outline-offset: 1px;
+  }
+
+  .world__scene {
+    grid-area: 1 / 1;
+    display: grid;
+    min-block-size: 0;
+    padding: 0.2rem 0.2rem 0.8rem;
+    border-radius: 0.85rem 0.85rem 0.4rem 0.4rem;
+    background: var(--tone);
+  }
+
+  .world__picture {
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+  }
+
+  .world__name {
+    grid-area: 2 / 1;
+    justify-self: center;
+    padding: 0.2rem 0 0.25rem;
+    /* Every name is two words, one above the other. */
+    inline-size: min-content;
+  }
+
+  .world__stars,
+  .world__need,
+  .world__stay {
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2em;
+    margin-block-end: -0.1rem;
+    padding: 0.12em 0.5em;
+    border-radius: 999px;
+    background: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .world__stars .sticker,
+  .world__need .sticker {
+    inline-size: 1.15em;
+    block-size: 1.15em;
+  }
+
+  .world__need .icon {
+    inline-size: 0.9em;
+    block-size: 0.9em;
+  }
+
+  /* Every star of the world found. */
+  .world__stars[data-full] {
+    background: var(--color-sun);
+  }
+
+  .world__of {
+    display: none;
+  }
+
+  /* The place Milo is in has the colour of the button that is always the main one, and Milo looking out of it. */
+  .world[data-state="here"] .world__tile {
+    --lip: var(--color-sun-deep);
+    border-color: var(--color-sun);
+    background: var(--color-sun);
+  }
+
+  .world__milo {
+    position: relative;
+    grid-area: 1 / 1;
+    justify-self: start;
+    margin: 0.15rem;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-width: 2px;
+    box-shadow: none;
+  }
+
+  /* A closed world is the dotted place that its sticker goes in. */
+  .world[data-state="closed"] .world__tile {
+    border: 3px dashed #a3b4dc;
+    background: transparent;
+    color: var(--color-ink-soft);
+  }
+
+  .world[data-state="closed"] .world__scene {
+    background: transparent;
+  }
+
+  .world[data-state="closed"] .world__picture {
+    opacity: 0.45;
+    filter: grayscale(0.7);
+  }
+
+  .world__need {
+    color: var(--color-ink);
+  }
+
+  /* The bigger the place, the bigger its words. */
+  @supports (container-type: size) {
+    .world__tile {
+      font-size: clamp(0.8rem, min(14.5cqi, 14cqb), 1.15rem);
+    }
+
+    .world__stars,
+    .world__need,
+    .world__stay {
+      font-size: clamp(0.8rem, min(12cqi, 13cqb), 1.05rem);
+    }
+
+    .world__milo {
+      inline-size: clamp(1.6rem, 27cqb, 2.6rem);
+      block-size: clamp(1.6rem, 27cqb, 2.6rem);
+    }
+  }
+
+  /* A place with the width for it has its name on one line, and says how many stars there are to find. */
+  @container place (min-width: 8.75rem) {
+    .world__tile {
+      font-size: clamp(0.8rem, min(10.5cqi, 14cqb), 1.25rem);
+    }
+
+    .world__name {
+      inline-size: auto;
+      padding-block: 0.3rem 0.35rem;
+      white-space: nowrap;
+    }
+
+    .world__of {
+      display: inline;
+      font-weight: 500;
+    }
+  }
+
+  /* A narrow one leaves the "more" to the voice: a lock, a number and a star. */
+  @container place (max-width: 5.99rem) {
+    .world__more {
+      display: none;
+    }
+
+    .world__stay {
+      padding-inline: 0.3em;
+    }
+  }
+
+  /*
+   * A low one, on a small phone or one with its browser's bars showing: the
+   * picture and what there is to say about it stand side by side, and "Stay
+   * here" takes the name's place.
+   */
+  @container place (max-height: 5.74rem) {
+    .world__scene {
+      justify-items: start;
+      padding: 0.1rem 0.2rem;
+    }
+
+    .world__picture {
+      inline-size: auto;
+      aspect-ratio: 1;
+    }
+
+    .world__stars,
+    .world__need {
+      align-self: center;
+      justify-self: end;
+      margin: 0 0.15rem;
+      padding-inline: 0.3em;
+    }
+
+    .world__name,
+    .world__stay {
+      padding-block: 0.1rem 0.15rem;
+    }
+
+    .world[data-state="here"] .world__name {
+      display: none;
+    }
+
+    .world__stay {
+      grid-area: 2 / 1;
+      margin: 0;
+      background: none;
+      font-weight: 600;
+    }
+
+    .world__milo {
+      align-self: center;
+      justify-self: end;
+    }
+  }
+}

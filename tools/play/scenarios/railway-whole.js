@@ -114,19 +114,19 @@ module.exports = async (page, h) => {
   const all = JSON.stringify(await progress());
   h.log('at the end:', all.slice(0, 900));
   // Away by balloon, and back.
-  const fly = async (name, id) => {
+  const fly = async (id) => {
     const b = await W((i) => { const w = window.__WONDER__.worlds.find((one) => one.id === i); return { x: w.balloon.x, z: w.balloon.z }; }, await W(() => window.__WONDER__.world.id));
     await reach(b, async () => W(() => window.__WONDER__.game.getState().nearBalloon), 2.4);
     await page.keyboard.press('e', { delay: 90 }); await h.wait(1500);
     await h.shot(`rw-ticket-${id}`);
-    await page.locator('dialog[open] button', { hasText: 'Fly' }).nth(name).click({ force: true, timeout: 5000 }).catch(async () => W((to) => { const g = window.__WONDER__.game.getState(); g.closePanel(); return g.takeOff(to); }, id));
+    await page.locator(`button.world__tile[value="${id}"]`).click({ timeout: 5000 }).catch(async () => W((to) => { const g = window.__WONDER__.game.getState(); g.closePanel(); return g.takeOff(to); }, id));
     const there = await until((to) => window.__WONDER__.world.id === to && window.__WONDER__.game.getState().worldReady && window.__WONDER__.game.getState().phase === 'playing' && !window.__WONDER__.game.getState().flight, id, 120000);
     await h.wait(2500); await clear();
     h.log('flew to', id, there);
   };
   await W(() => window.__WONDER__.settings.setState({ openWorlds: true }));
-  await fly(0, 'forest'); await h.shot('rw-forest');
-  await fly(-1, 'railway'); await h.shot('rw-back');
+  await fly('forest'); await h.shot('rw-forest');
+  await fly('railway'); await h.shot('rw-back');
   h.log('kept after flying:', JSON.stringify(await progress()) === all);
   await page.reload(); await page.waitForFunction(() => window.__WONDER__ && window.__WONDER__.game.getState().worldReady, null, { timeout: 120000 });
   h.log('kept after loading the page again:', JSON.stringify(await progress()) === all, 'in', await W(() => window.__WONDER__.progress.getState().world));

@@ -2784,7 +2784,12 @@ export function worldTone(world: WorldId): string {
   return WORLD_ART[world].tone;
 }
 
-/** The picture that stands for a world: a rainbow for the forest, a snowman for the hills, a seashell for the bay, maple leaves for the meadow, a dinosaur for the valley, an acacia tree at sunset for the savanna, a waterfall for the jungle, a little moon with a rocket on it for the moon, a coral with a fish for the reef, snowy peaks with a kite for the peaks, red mesas and a cactus by the circuit for the canyon. */
+/**
+ * The picture that stands for a world: a rainbow for the forest, a snowman for the hills, a seashell for the bay, maple leaves for the meadow, a
+ * dinosaur for the valley, an acacia tree at sunset for the savanna, a waterfall for the jungle, a little moon with a rocket on it for the moon, a
+ * coral with a fish for the reef, snowy peaks with a kite for the peaks, red mesas and a cactus by the circuit for the canyon, a crane over a
+ * half-built house for the town, an engine by its shed for the junction, a lighthouse and a boat for the harbour, a tulip with a dragonfly for the garden.
+ */
 export function WorldSticker({ world, className }: StickerProps & { world: WorldId }) {
   return <Sticker className={className}>{WORLD_ART[world].art}</Sticker>;
 }
