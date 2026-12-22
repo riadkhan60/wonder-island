@@ -55,8 +55,8 @@ function shellTop() {
   return { triangles, face, height, hinge };
 }
 
-describe("the singing stones, the little drums, the singing logs, the singing crystals, the singing shells, the singing barrels and the singing pipes", () => {
-  for (const word of ["stones", "drums", "logs", "crystals", "shells", "barrels", "pipes"] as const) {
+describe("the singing stones, the little drums, the singing logs, the singing crystals, the singing shells, the singing barrels, the singing pipes and the singing sleepers", () => {
+  for (const word of ["stones", "drums", "logs", "crystals", "shells", "barrels", "pipes", "sleepers"] as const) {
     it(`makes one of the singing ${word} about one unit across, with its top where it is drawn and its foot in the ground`, () => {
       const chime = buildChime(word);
       expect(reach(chime)).toBeGreaterThan(0.95);
@@ -72,6 +72,18 @@ describe("the singing stones, the little drums, the singing logs, the singing cr
       expect(coloured).toBeGreaterThan(plain - 0.04);
     });
   }
+
+  it("makes a singing sleeper a squared beam, more than twice as long as it is wide, with an iron chair for a rail near each end", () => {
+    const sleeper = buildChime("sleepers");
+    const box = bounds(sleeper);
+    expect(box.max.z - box.min.z).toBeGreaterThan((box.max.x - box.min.x) * 2);
+    // The chairs are the only dark things standing over its painted top, one near each end.
+    const { coloured } = tops(sleeper);
+    const iron = corners(sleeper).filter((corner) => !corner.coloured && corner.at.y > coloured + 0.01);
+    expect(iron.length).toBeGreaterThan(20);
+    for (const corner of iron) expect(Math.abs(corner.at.z)).toBeGreaterThan(0.45);
+    expect(iron.some((corner) => corner.at.z > 0) && iron.some((corner) => corner.at.z < 0)).toBe(true);
+  });
 
   it("makes a singing log a log lying along the ground, longer than it is wide", () => {
     const box = bounds(buildChime("logs"));
