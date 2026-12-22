@@ -294,9 +294,9 @@ describe("coming to Milo", () => {
 describe("Bert's painting board", () => {
   it("is flown over or round, never through, wherever along it she comes", () => {
     for (const across of [-2.9, -2, -1, 0, 1, 2, 2.9]) {
-      for (const [from, yaw] of [[7, Math.PI], [-7, 0]]) {
+      for (const [from, yaw, up] of [[7, Math.PI, 2.4], [-7, 0, 2.4], [7, Math.PI, 3.8], [-7, 0, 3.8]]) {
         const board = { x: 32, z: 38 };
-        let s = aloft({ x: board.x + across, y: terrainHeight(board.x, board.z) + 2.4, z: board.z + from, yaw });
+        let s = aloft({ x: board.x + across, y: terrainHeight(board.x, board.z) + up, z: board.z + from, yaw });
         for (let t = 0; t < 4; t += FRAME) {
           const before = s;
           s = fly(s, FRAME, { ...STILL, go: 1 }, GARDEN_AIR).state;

@@ -54,6 +54,16 @@ describe("the garden's sounds", () => {
     }
   });
 
+  it("squeak for a buglet, the smallest of all the little ones, higher than for any other", () => {
+    const rate = (kind: "mouseling" | "buglet") => {
+      play.mockClear();
+      gameEvents.emit("little-one-found", { id: "x", name: "Dot", kind, count: 1, total: 5 });
+      expect(played()).toEqual(["peep"]);
+      return play.mock.lastCall?.[1]?.rate ?? 1;
+    };
+    expect(rate("buglet")).toBeGreaterThan(rate("mouseling"));
+  });
+
   it("have a tune of their own", () => {
     useProgressStore.getState().travel("garden");
     expect(setMusic.mock.lastCall).toEqual(["music-garden"]);

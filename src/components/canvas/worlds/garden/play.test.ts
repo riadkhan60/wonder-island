@@ -288,6 +288,8 @@ describe("Shimmer", () => {
       return Math.max(...lifts) - Math.min(...lifts);
     };
     expect(spread(0, 1)).toBeGreaterThan(0.6);
+    // Never so far that a wing folds over Milo or under her.
+    expect(spread(0, 1)).toBeLessThan(1.1);
     expect(spread(0, 0)).toBeLessThan(0.25);
     expect(Math.sign(wingLift(0.07, 0, 1) - 0.1)).toBe(-Math.sign(wingLift(0.07, 1, 1) - 0.1));
   });
