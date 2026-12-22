@@ -10,7 +10,7 @@ import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { sceneryMaterial } from "../../lib/materials";
 import { buildBoatLength } from "./boats";
-import { buildCatch, buildCoin, buildCoinTray, buildEndPole, buildMark, buildPointer, buildPriceBoard, buildUnit, buildWare, COIN_VALUES, standingText } from "./gamePieces";
+import { buildCatch, buildCoin, buildCoinTray, buildEndPole, buildLine, buildMark, buildPointer, buildPriceBoard, buildUnit, buildWare, COIN_VALUES, standingText } from "./gamePieces";
 import { PAINT } from "./palette";
 import { isQuayGame, mostOf, quayThings, type Thing, type ThingKind } from "./quayKit";
 
@@ -25,6 +25,7 @@ const MODELS: readonly (readonly [ThingKind, () => THREE.BufferGeometry])[] = [
   ["box", () => buildUnit("box")],
   ...(["bow", "middle", "stern"] as const).map((which) => [which, () => buildBoatLength(which)] as const),
   ["pole", buildEndPole],
+  ["line", buildLine],
   ["mark", buildMark],
   ...CATCH.map((item) => [item, () => buildCatch(item)] as const),
   ["pointer", buildPointer],
@@ -99,7 +100,7 @@ export function QuayPieces() {
       const pointing = thing.kind === "pointer";
       const yaw = pointing ? Math.atan2(camera.position.x - on.x, camera.position.z - on.z) : (thing.yaw ?? 0);
       const bob = pointing ? Math.sin(runtime.time * 3.4) * 0.08 : 0;
-      matrix.compose(position.set(on.x, on.y + bob, on.z), quaternion.setFromEuler(euler.set(thing.tip ?? 0, yaw, thing.lean ?? 0)), scale.setScalar(on.size));
+      matrix.compose(position.set(on.x, on.y + bob, on.z), quaternion.setFromEuler(euler.set(thing.tip ?? 0, yaw, thing.lean ?? 0)), scale.set(on.size, on.size, on.size * (thing.long ?? 1)));
       mesh.setMatrixAt(mesh.count, matrix);
       mesh.setColorAt(mesh.count, tint.set(thing.colour ?? "#ffffff"));
       mesh.count++;

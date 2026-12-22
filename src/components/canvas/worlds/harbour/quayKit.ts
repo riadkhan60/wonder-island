@@ -22,7 +22,7 @@ export type QuayGame = Extract<ActivityGame, { id: "paying" | "sharing" | "moori
 export const isQuayGame = (game: ActivityGame): game is QuayGame => game.id === "paying" || game.id === "sharing" || game.id === "mooring" || game.id === "tallying";
 
 /** Every kind of thing the quay's games are played with; each is drawn in one go. */
-export type ThingKind = `coin-${Coin}` | `ware-${Ware}` | "price" | "tray" | `digit-${number}` | "crate" | "box" | "bow" | "middle" | "stern" | "pole" | "mark" | Catch | "pointer";
+export type ThingKind = `coin-${Coin}` | `ware-${Ware}` | "price" | "tray" | "line" | `digit-${number}` | "crate" | "box" | "bow" | "middle" | "stern" | "pole" | "mark" | Catch | "pointer";
 
 export interface Thing {
   /** Which one it is from one moment to the next, so that it can glide from where it was. */
@@ -37,6 +37,8 @@ export interface Thing {
   /** Leaned over to the side, as the fifth mark of a tally is. */
   lean?: number;
   size?: number;
+  /** For a rope: how long it is. */
+  long?: number;
   colour?: string;
   /** Where it comes from when it first shows, if not from where it stands. */
   from?: Point3;
@@ -139,7 +141,7 @@ function shareThings(state: ShareState): Thing[] {
         kind: "crate",
         x: x + (i % 2 ? 0.39 : -0.39),
         y: WHARF_BOAT.floor,
-        z: SHARE.z + 0.92 - Math.floor(i / 2) * 0.62,
+        z: SHARE.z + 0.66 - Math.floor(i / 2) * 0.62,
         yaw: Math.PI,
         size: SHARE.crate,
         from: { x: SHARE.x, y: wharfTop + 1, z: WHARF_WEST.z - 1.5 },
@@ -173,7 +175,14 @@ function berthThings(state: BerthState): Thing[] {
     things.push(...boatThings(`boat-${turn}-${b}`, lengths, { x: start, y: 0, z: BERTH.boats[b] }, Math.PI / 2, BERTH.unit, [BOAT_COLOURS.teacup, "#ef7f6c"][b]));
   });
   const now = state.boats[state.boat];
-  for (const [i, x] of [start, start + now * BERTH.unit].entries()) things.push({ key: `pole-${i}`, kind: "pole", x, y: berthTop, z: WHARF_EAST.z - 2.28 });
+  for (const [i, x] of [start, start + now * BERTH.unit].entries()) {
+    const z = WHARF_EAST.z - 2.28;
+    things.push({ key: `pole-${i}`, kind: "pole", x, y: berthTop, z });
+    // A rope from the pole straight across to that end of the boat, so that it is plain which end the pole stands for.
+    const down = berthTop + 1.1 - WHARF_BOAT.rim;
+    const across = z - BERTH.boats[state.boat];
+    things.push({ key: `line-${i}`, kind: "line", x, y: berthTop + 1.1, z, yaw: NORTH, tip: Math.atan2(down, across), long: Math.hypot(down, across) });
+  }
   const row = (key: string, kind: "crate" | "box", count: number, z: number) => {
     const long = kind === "crate" ? BERTH.unit : BERTH.unit / BERTHS.boxes;
     for (let i = 0; i < count; i++) {
@@ -182,8 +191,8 @@ function berthThings(state: BerthState): Thing[] {
     }
   };
   if (state.round === 3) {
-    row("known", "crate", state.boats[0], BERTH.rows[1]);
-    row("laid-0", "box", state.laid, BERTH.rows[0]);
+    row("known", "crate", state.boats[0], BERTH.rows[0]);
+    row("laid-0", "box", state.laid, BERTH.rows[1]);
   } else {
     // A boat that has been measured keeps its row while the next is measured, so that the two can be seen together.
     state.boats.forEach((_, b) => {
@@ -195,7 +204,7 @@ function berthThings(state: BerthState): Thing[] {
   if (help && help.do !== "answer") {
     const long = state.unit === "crate" ? BERTH.unit : BERTH.unit / BERTHS.boxes;
     const along = help.do === "measured" ? now * BERTH.unit : (state.laid + (help.do === "lay" ? 0.5 : -0.5)) * long;
-    things.push({ key: "pointer", kind: "pointer", x: start + along, y: berthTop + 1.1, z: BERTH.rows[state.round === 3 ? 0 : state.boat], size: 0.7 });
+    things.push({ key: "pointer", kind: "pointer", x: start + along, y: berthTop + 1.1, z: BERTH.rows[state.round === 3 ? 1 : state.boat], size: 0.7 });
   }
   return things;
 }
@@ -291,7 +300,7 @@ export function miloAt(game: QuayGame): Point3 & { yaw: number } {
 }
 
 /** Under the game's plate and over the row of buttons, on a screen wider than it is tall and on one taller than it is wide. */
-const BAND = { wide: { top: 0.56, bottom: -0.36 }, tall: { top: 0.42, bottom: -0.3 } } as const;
+const BAND = { wide: { top: 0.4, bottom: -0.5 }, tall: { top: 0.42, bottom: -0.3 } } as const;
 const FRAMES: Readonly<Record<QuayGame["id"], { yaw: number; pitch: number }>> = {
   paying: { yaw: 0, pitch: 0.36 },
   sharing: { yaw: NORTH, pitch: 0.98 },
@@ -332,7 +341,8 @@ export function sightsOf(game: QuayGame): { played: Point3[]; also: Point3[] } {
 export function quayShot(game: QuayGame, aspect: number, out: ShotRuntime): ShotRuntime {
   const { played, also } = sightsOf(game);
   const tall = aspect < 1;
-  const frame: Frame = { ...FRAMES[game.id], across: 0.92, ...(tall ? BAND.tall : BAND.wide) };
+  // The shop is looked at from a little further off: what is right in front of the lens melts away.
+  const frame: Frame = { ...FRAMES[game.id], across: game.id === "paying" && !tall ? 0.52 : 0.92, ...(tall ? BAND.tall : BAND.wide) };
   return fitShot(played, tall ? [] : also, aspect, frame, out);
 }
 

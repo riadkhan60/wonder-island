@@ -200,6 +200,9 @@ export function buildEndPole(): Geo {
   return merge([0, 1, 2, 3, 4].map((i) => part(cylinder(0.05, 0.05, 0.3, 7), i % 2 ? PAINT.white : PAINT.red, { p: [0, 0.15 + i * 0.3, 0] })));
 }
 
+/** A rope one long, from the origin along +z. */
+export const buildLine = (): Geo => paint(rod([0, 0, 0], [0, 0, 1], 0.035, 5), ROPE.light);
+
 /** One mark of a tally: a stroke of chalk as tall as one, standing up. */
 export const buildMark = (): Geo => part(capsule(0.09, 0.82, 6, 2), "#fdf9ee");
 

@@ -24,3 +24,13 @@ Task 11: Ruling: the harbour's words are in a file of their own, `harbourWords.t
 Task 11: complete — `harbourGames`, `dialogs`, `narration`, `minigames`, `celebrations` green.
 Task 12: Ruling: `cupField.joining.test.ts` counts every world on the island (`WORLD_IDS`) rather than the Cup's worlds plus one, for the harbour is on the island and has not joined the Cup — if wrong, one line.
 Task 12: complete — `progression`, `save`, `about` green; breaks caught.
+Task 13: Ruling: a red-and-white beacon stands on the Rock, so that the shut square of the chart is seen to be shut — if wrong, one landmark and one solid go.
+Task 14: Ruling: the wharves are open on the land side and railed or kerbed towards the water with keep-in walls, and the jetties are railed all round, even by the boat, for Milo is set down in the boat and on the jetty rather than walking there — if wrong, one wall each.
+Task 14: Ruling: the crane's crate hangs still — a moving load over a child's head would need its own rules — if wrong, one animated piece.
+Tasks 13–15: complete — `landmarks.test.ts` 38 green; breaks rail and vane caught; looked at from eleven places at 1280×720; 82 draw calls and 238,132 triangles from the quay.
+Tasks 16–17: complete — friend, job, chime and music box model tests green; the net in place was seen only from a distance so far.
+Task 18: Ruling: a boat has a wheel on a post, not a tiller, so that Milo's paws, the steering buttons and the way it turns agree — if wrong, `boats.ts` alone.
+Task 19: Ruling: the camera is higher and further back in Captain's Compass, so that the squares are seen from the boat — if wrong, one shot.
+Task 20: Ruling: Flora's board and table always stand by the market; the coins, crates and boats of the other three games are there only while they are played — if wrong, `quayKit.ts`.
+Task 20: Ruling: poles with ropes to the boat mark its two ends on the wharf, for the boat lies lower and further off than the crates and would look shorter than it is — if wrong, two kinds of piece go.
+Tasks 18–20: complete — `boats.test.ts` 12, `quayKit.test.ts` 17 green; breaks floor, wake, lean, unit, spare, digit, band caught; looked at 1280×720, 844×390 (touch) and 360×640 (touch); at most 66 draw calls and 217,242 triangles while sailing.
