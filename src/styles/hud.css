@@ -944,15 +944,15 @@
   }
 
   /* The arrows are all one drawing, pointing right, turned to point the other ways. */
-  :is(.call__arrow[data-way="left"], .steer--left) .icon {
+  :is(.call__arrow[data-way="left"], .steer--left, .lever--left) .icon {
     rotate: 180deg;
   }
 
-  :is(.call__arrow[data-way="up"], .steer--up) .icon {
+  :is(.call__arrow[data-way="up"], .steer--up, .lever--up) .icon {
     rotate: -90deg;
   }
 
-  :is(.call__arrow[data-way="down"], .steer--down) .icon {
+  :is(.call__arrow[data-way="down"], .steer--down, .lever--down) .icon {
     rotate: 90deg;
   }
 
@@ -986,7 +986,8 @@
     flex-direction: column;
   }
 
-  .btn.steer {
+  .btn.steer,
+  .btn.lever {
     --drop: 8px;
 
     inline-size: var(--steer-size);
@@ -999,7 +1000,8 @@
     touch-action: none;
   }
 
-  .btn.steer .icon {
+  .btn.steer .icon,
+  .btn.lever .icon {
     inline-size: 50%;
     block-size: 50%;
   }
@@ -1140,6 +1142,80 @@
     }
   }
 
+  /*
+   * The machines of Builder's Town: big round levers in the bottom corners,
+   * where a kart's wheel and pedals stand. What sets the machine is sky blue
+   * under the left thumb, like the wheel; what does the job is green under
+   * the right, like the go pedal. Each is pressed once for a move, so no
+   * thumb has to stay on it.
+   */
+  .levers {
+    position: absolute;
+    inset-block-end: calc(var(--safe-bottom) + var(--steer-edge));
+    inset-inline: calc(var(--safe-left) + var(--steer-edge)) calc(var(--safe-right) + var(--steer-edge));
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .levers__side {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.7rem;
+  }
+
+  .levers__side--left .btn.lever,
+  .levers .btn.lever--take {
+    --face: var(--color-sky);
+    --lip: var(--color-sky-deep);
+  }
+
+  .levers__side--right .btn.lever:not(.lever--take) {
+    --face: var(--color-leaf);
+    --lip: var(--color-leaf-deep);
+  }
+
+  /* The pictures that are not arrows fill a little more of the button. */
+  .btn:is(.lever--add, .lever--take, .lever--scoop) .icon {
+    inline-size: 60%;
+    block-size: 60%;
+  }
+
+  /* A lever rests while its machine moves, and at the end of the crane's reach: paler, and it does not sink, but it keeps its place. */
+  .btn.lever[aria-disabled="true"] {
+    cursor: default;
+    opacity: 0.6;
+    filter: saturate(0.4);
+  }
+
+  .btn.lever[aria-disabled="true"]:active {
+    translate: none;
+    box-shadow:
+      0 var(--drop) 0 var(--lip),
+      0 calc(var(--drop) + 5px) 12px rgb(var(--shadow-ink) / 0.3);
+  }
+
+  /*
+   * The digger's Scoop in Digger Dig: sun yellow, over the pedals on their
+   * outer edge, where the button to hop out is when driving about. It clears
+   * the top of the go pedal, and of the brake over it where the pedals stand
+   * in a column. Beside the pedals it would reach in over the digger.
+   */
+  .btn.drives__scoop {
+    --face: var(--color-sun);
+    --lip: var(--color-sun-deep);
+
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: calc(1.25 * var(--steer-size) + 8px + 0.9rem);
+  }
+
+  @media (max-width: 34rem) {
+    .btn.drives__scoop {
+      inset-block-end: calc(2.05 * var(--steer-size) + 16px + 0.6rem + 0.9rem);
+    }
+  }
+
   /* With nothing to steer in the middle, the key card sits between the buttons where there is room, and above them where there is not. */
   .activity[data-steering] .activity__foot {
     padding-inline: calc(var(--steer-size) + var(--steer-edge) + 0.5rem);
@@ -1237,6 +1313,352 @@
   @media (max-width: 34rem), (max-height: 31rem) {
     .activity[data-steering="drive"] .activity__foot > .activity__talk .said span {
       font-size: clamp(1.05rem, 6vw - 0.15rem, 1.2rem);
+    }
+  }
+
+  /*
+   * At a machine of Builder's Town the view stands still, with the machine
+   * set just under the plate, so the kind words do not go under the friend's
+   * card as in other games, where they would cover the crane's picture or the
+   * scale's beam. They sit down by the levers instead: over them on a phone
+   * held upright, and between them where the screen is wider than it is tall.
+   */
+  .activity[data-machine] {
+    /* How many levers stand in each bottom corner. */
+    --levers-left: 2;
+    --levers-right: 1;
+    /* The room they take at either side, with a little air. */
+    --clear-left: calc(var(--levers-left) * (var(--steer-size) + 0.7rem) + var(--steer-edge));
+    --clear-right: calc(var(--levers-right) * (var(--steer-size) + 0.7rem) + var(--steer-edge));
+  }
+
+  /* Both of the scale's levers are on the right; the words keep to the middle all the same, under its post and between the pans. */
+  .activity[data-machine="scale"] {
+    --levers-left: 2;
+    --levers-right: 2;
+  }
+
+  /* No levers at the pipes, which are tapped themselves. */
+  .activity[data-machine="pipes"] {
+    --clear-left: 0px;
+    --clear-right: 0px;
+  }
+
+  /* The card and the words part company here: the overlay lays each out itself. */
+  .activity[data-machine] .activity__talk {
+    display: contents;
+  }
+
+  .activity[data-machine] .activity__call {
+    grid-area: 2 / 1 / auto / -1;
+    justify-self: center;
+  }
+
+  .activity[data-machine] .said {
+    grid-area: 3 / 1 / auto / -1;
+    justify-self: center;
+    margin-block-start: auto;
+  }
+
+  /* The words, and the key card under them, stay over the levers. */
+  .activity[data-machine] .activity__foot {
+    margin-block-start: 0;
+    padding-block-end: calc(var(--steer-size) + var(--steer-edge));
+  }
+
+  .activity[data-machine="pipes"] .activity__foot {
+    padding-block-end: 0;
+  }
+
+  @media (min-aspect-ratio: 1/1) {
+    .activity[data-machine] .said {
+      margin-inline: var(--clear-left) var(--clear-right);
+    }
+
+    .activity[data-machine] .activity__foot {
+      padding-block-end: 0;
+      padding-inline: var(--clear-left) var(--clear-right);
+    }
+
+    /* The card keeps to one line where it can, its words and then its count, so it stays over the machine and not on it. */
+    .activity[data-machine] .task__what {
+      flex-flow: row wrap;
+      align-items: center;
+      gap: 0.15rem 0.6rem;
+    }
+
+    /*
+     * The pipe yard reaches up under the plate, with no levers under it, so
+     * there the card comes down with the words: side by side under the yard.
+     */
+    .activity[data-machine="pipes"] .activity__talk {
+      grid-area: 3 / 1 / auto / -1;
+      display: flex;
+      flex-wrap: nowrap;
+      margin-block-start: auto;
+    }
+
+    .activity[data-machine="pipes"] .said {
+      margin-block-start: 0;
+    }
+  }
+
+  /* On a phone, held either way, the words by the levers are set at the size a long line has on a phone, so a kind correction takes fewer lines. */
+  @media (max-width: 34rem), (max-height: 31rem) {
+    .activity[data-machine] .said span {
+      padding: 0.4rem 1.1rem;
+      font-size: clamp(1.05rem, 6vw - 0.15rem, 1.2rem);
+    }
+  }
+
+  /*
+   * Where the screen is wider than it is tall, a machine has what lies
+   * between the friend's card and the levers, and the camera frames it to
+   * just that (see FRAMES in playKit.ts): the crane's hook and the far end
+   * of the barrel's run come up as far as the foot of the card. So the card
+   * is one low line here, whatever it says, and starts close under the plate.
+   */
+  @media (min-aspect-ratio: 1/1) {
+    .activity[data-machine]:not([data-machine="pipes"]) .activity__call {
+      margin-block-start: -0.2rem;
+    }
+
+    .activity[data-machine] .task {
+      gap: 0.45rem;
+      padding: 0.2rem 0.8rem 0.2rem 0.2rem;
+    }
+
+    .activity[data-machine] .task__face {
+      inline-size: 2.5rem;
+      block-size: 2.5rem;
+    }
+
+    .activity[data-machine] .task__words {
+      font-size: 1.2rem;
+    }
+
+    .activity[data-machine] .task__sum {
+      padding-inline: 0.55rem;
+      border-width: 2px;
+      font-size: 1.5rem;
+    }
+  }
+
+  /*
+   * Lower than a tablet held sideways (a phone, or a small laptop's window)
+   * the plate with the game's name and what to do, and a card under that,
+   * would take a third of the height before the machine began. So there the
+   * six games of Builder's Town keep the plate to its one row, as every game
+   * does on a phone (see .activity .plate above), set between Leave and
+   * Pause; and the card is at its smallest and starts right under the plate,
+   * in the plate's own column. Other games hold the first row open as tall
+   * as the buttons, so that words reaching right across start below them.
+   * A window that is wider than it is tall but too narrow for the big plate
+   * between the buttons is laid out the same way, whatever its height.
+   */
+  @media (min-aspect-ratio: 1/1) and (max-height: 44.99rem), (min-aspect-ratio: 1/1) and (max-width: 51.99rem) {
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) {
+      display: grid;
+      grid-template-columns: var(--leave-size) minmax(0, 1fr) var(--pause-size);
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      align-items: start;
+      padding-block-start: var(--safe-top);
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"])::before {
+      content: none;
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .plate {
+      grid-area: 1 / 2;
+      justify-self: center;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.15rem 0.6rem;
+      padding: 0.35rem 1rem 0.4rem;
+      border-radius: 1.4rem;
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .plate__title {
+      display: contents;
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .plate__title .sticker {
+      inline-size: 2rem;
+      block-size: 2rem;
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .plate__rounds {
+      margin: 0;
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .plate__rounds li {
+      inline-size: 1.7rem;
+      block-size: 1.7rem;
+      font-size: 0.95rem;
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) :is(.plate__title h2, .plate__how) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .tally {
+      margin: 0;
+    }
+
+    /* Where the card and the words are a row of their own, they reach right across; at a machine each has its own place (see above). */
+    .activity:where([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .activity__talk {
+      grid-area: 2 / 1 / auto / -1;
+      justify-self: center;
+    }
+
+    .activity[data-machine]:not([data-machine="pipes"]) .activity__call {
+      grid-column: 2;
+    }
+
+    /* The digger's and the bridge's card and words keep to the plate's column, so they may start beside the buttons. */
+    .activity:is([data-game="digging"], [data-game="bridging"]) .activity__talk {
+      grid-area: 2 / 2;
+      max-inline-size: 100%;
+      margin-block-start: -0.2rem;
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .activity__foot {
+      grid-area: 4 / 1 / auto / -1;
+      justify-self: center;
+      margin-block-start: 0;
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .task {
+      gap: 0.4rem;
+      padding: 0.19rem 0.75rem 0.19rem 0.19rem;
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .task__face {
+      inline-size: 2rem;
+      block-size: 2rem;
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .task__words {
+      font-size: 1.05rem;
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .task__sum {
+      padding-inline: 0.5rem;
+      border-width: 2px;
+      font-size: 1.4rem;
+    }
+  }
+
+  /*
+   * The levers keep below the machine too. On a phone held sideways they are
+   * the size of a big thumb and no more, and sit close in to the corners; a
+   * little higher than that they grow with the screen until they are the
+   * size they have everywhere else.
+   */
+  @media (min-aspect-ratio: 1/1) and (min-height: 31.01rem) and (max-height: 44.99rem) {
+    .activity[data-machine] {
+      --steer-size: min(7rem, 27.5vh - 2.1rem);
+    }
+  }
+
+  @media (max-height: 31rem) {
+    .activity[data-machine] {
+      --steer-size: 4.5rem;
+      --steer-edge: 0.45rem;
+      /* The words by the levers are low too, and sit right down on the bottom edge. */
+      padding-block-end: var(--safe-bottom);
+    }
+
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .said span {
+      padding: 0.3rem 0.9rem;
+      border-width: 3px;
+      font-size: 1.05rem;
+    }
+
+    /*
+     * A window this low, on a computer with no touch screen, has no room
+     * for the card of keys as well: it would stand on the pipes' near row
+     * and over the road. Every lever, pedal and plank is on the screen to
+     * press, with its arrow drawn on it.
+     */
+    .activity:is([data-game="digging"], [data-game="stacking"], [data-game="bridging"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]) .hints--action {
+      display: none;
+    }
+  }
+
+  /*
+   * On a phone held upright the machine has what lies between the card and
+   * the words over the levers, and the camera gives it down to three
+   * quarters of the height (see BAND in playKit.ts). Levers and words of
+   * full size leave that much clear only on the tallest phones and on
+   * tablets. On other phones the words are set smaller and close over the
+   * levers, and on a short one, or in a browser that keeps its own bars on
+   * the screen, the levers come down in size with the height as well, as far
+   * as a big thumb's width and no further.
+   */
+  @media (max-aspect-ratio: 1/1) and (max-height: 55.99rem) {
+    .activity[data-machine]:not([data-machine="pipes"]) {
+      --steer-size: clamp(4.5rem, 25vh - 5.5rem, clamp(5.5rem, 25vmin, 7rem));
+      --steer-edge: 0.45rem;
+      gap: 0.4rem;
+    }
+
+    .activity[data-machine]:not([data-machine="pipes"]) .said span {
+      margin-block: 0;
+      padding: 0.3rem 0.9rem;
+      border-width: 3px;
+      font-size: 1.05rem;
+    }
+  }
+
+  /*
+   * The two games of Builder's Town that are driven keep the friend's card
+   * and words under the plate, like every other game, with two things of
+   * their own on a screen held sideways. The words stay beside the card, on
+   * two lines if they must: a line of their own under it would lie across
+   * the ditch Hazel has measured, or over the digger's cab. And the digger's
+   * Scoop stands over the pedals, as high up the screen as the card: the
+   * card and the words keep to the left of it.
+   */
+  @media (min-aspect-ratio: 1/1) {
+    /* The card keeps its place at the top of the row, however many lines the words beside it take. */
+    .activity:is([data-game="digging"], [data-game="bridging"]) .activity__talk {
+      flex-wrap: nowrap;
+      align-items: flex-start;
+    }
+
+    .activity:is([data-game="digging"], [data-game="bridging"]) .activity__call {
+      flex: none;
+    }
+
+    .activity[data-game="digging"] .activity__talk {
+      grid-column: 2;
+      margin-inline-end: calc(var(--steer-edge) + var(--steer-size) + 0.15rem - var(--pause-size));
+    }
+  }
+
+  /*
+   * On a small phone held upright the Scoop comes up beside the friend's
+   * words: they keep to the left of it, and are set at the size a long line
+   * has, so they take no more lines for being narrower.
+   */
+  @media (max-width: 34rem) and (max-height: 41rem) {
+    .activity[data-game="digging"] .said {
+      margin-inline-end: calc(var(--steer-size) + 0.75rem);
+    }
+
+    .activity:is([data-game="digging"], [data-game="bridging"]) .said span {
+      padding: 0.3rem 0.9rem;
+      border-width: 3px;
+      font-size: 1.05rem;
     }
   }
 
@@ -1400,6 +1822,82 @@
     filter: none;
   }
 
+  /*
+   * Hazel's planks: each button draws its plank as long as it is, in steps to
+   * count, and all three to one scale. They lie in a row where the screen is
+   * wide, and one over another on a narrow phone, where a row would make the
+   * steps too small to count.
+   */
+  .planks {
+    /* The longest plank a button has room for: its width, less its edges and the number beside the plank. */
+    --plank-room: calc((min(100vw, 52rem) - 2.5rem) / 3 - 5.25rem);
+
+    display: flex;
+    justify-content: center;
+    gap: 0.6rem;
+    inline-size: min(100vw - 1rem, 52rem);
+    max-inline-size: 100%;
+  }
+
+  .btn.planks__pick {
+    --face: #fff8ee;
+    --lip: #d9b98a;
+    --drop: 7px;
+
+    flex: 1 1 0;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    min-block-size: 3.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 5px solid var(--color-sun);
+    border-radius: 1.4rem;
+    color: var(--color-ink);
+    font-size: 2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  /* A plank of pale wood, with a darker line between one step and the next. */
+  .plank {
+    display: flex;
+    block-size: 1.75rem;
+    border: 3px solid #96602c;
+    border-radius: 0.5rem;
+    background: #e9bd7c;
+    overflow: hidden;
+  }
+
+  .plank__step {
+    box-sizing: border-box;
+    inline-size: min(2.5rem, var(--plank-room) / var(--plank-most));
+    border-inline-start: 3px solid #96602c;
+  }
+
+  .plank__step:first-child {
+    border-inline-start: 0;
+  }
+
+  /* The number stands at the button's far end, so the planks all start from the same edge. */
+  .plank__count {
+    margin-inline-start: auto;
+  }
+
+  @media (max-width: 34rem) {
+    .planks {
+      --plank-room: calc(min(100vw, 24rem) - 7rem);
+
+      flex-direction: column;
+      inline-size: min(100vw - 1.7rem, 24rem);
+    }
+
+    .btn.planks__pick {
+      flex: none;
+      min-block-size: 3.5rem;
+    }
+  }
+
   /* The race as it stands: the lap on a strip with a chequered flag, and Milo's place on a round badge. */
   .race {
     display: flex;
@@ -1517,8 +2015,10 @@
 
   /* The button to press glows when a child needs the help: a golden ring that breathes, or stays still for less motion. */
   .steer[data-glow],
+  .lever[data-glow],
   .holds__letter[data-hint],
-  .answers__pick[data-hint] {
+  .answers__pick[data-hint],
+  .planks__pick[data-hint] {
     outline: 0.4rem solid var(--color-sun-deep);
     outline-offset: 0.2rem;
   }
@@ -1847,8 +2347,10 @@
     .task,
     .steer,
     .pedal,
+    .lever,
     .holds__letter,
     .answers__pick,
+    .planks__pick,
     .choices__pick {
       animation:
         fade-in 120ms ease-out backwards,
@@ -1862,13 +2364,15 @@
       animation: pop-in 300ms var(--ease-bounce) backwards;
     }
 
-    .steer[data-glow] {
+    .steer[data-glow],
+    .lever[data-glow] {
       animation: help-glow 0.9s ease-in-out infinite alternate;
     }
 
     /* A letter or an answer that glows to help still pops in with its row first. */
     .holds__letter[data-hint],
-    .answers__pick[data-hint] {
+    .answers__pick[data-hint],
+    .planks__pick[data-hint] {
       animation:
         fade-in 120ms ease-out backwards,
         pop-in 340ms var(--ease-pop) backwards,

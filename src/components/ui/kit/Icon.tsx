@@ -43,7 +43,10 @@ export type IconName =
   | "brush"
   | "diggerIn"
   | "diggerOut"
-  | "swimUp";
+  | "swimUp"
+  | "scoop"
+  | "brickAdd"
+  | "brickTake";
 
 const stroke = {
   fill: "none",
@@ -83,6 +86,15 @@ const digger = (
     />
     <path d="M17.6 18.6 22.4 9.4 27.4 16.4" {...stroke} strokeWidth={3} />
     <path d="M24.2 16.8h6.4c.2 3.4-1.4 5.6-4.8 6.2Z" {...soft} strokeWidth={1.6} />
+  </>
+);
+
+/** A building brick seen from a corner, its top face light, low on the left: room is left over it for a plus or a minus. */
+const brick = (
+  <>
+    <path d="M1.8 20 7 14.8h12.6v8l-5.2 5.2H1.8Z" {...soft} strokeWidth={1.6} />
+    <path d="M8 16.2h8.4l-2.6 2.6H5.4Z" fill="var(--icon-cut, #fff)" />
+    <path d="M14.4 21.4v5.2" fill="none" stroke="var(--icon-cut, #fff)" strokeWidth={1.3} strokeLinecap="round" />
   </>
 );
 
@@ -372,6 +384,29 @@ const ICONS: Record<IconName, ReactNode> = {
     <>
       {digger}
       <path d="M8.5 9.6V2M5 5.5 8.5 2 12 5.5" {...stroke} strokeWidth={3.2} />
+    </>
+  ),
+  // The digger's bent arm, with its joint, and the bucket on the end over a heap of sand: Scoop.
+  scoop: (
+    <>
+      <path d="M2.8 15.5 9 4.8 18.5 8.8" {...stroke} strokeWidth={3.6} />
+      <circle cx="9" cy="4.8" r="2.3" fill="var(--icon-cut, #fff)" stroke="currentColor" strokeWidth={1.7} />
+      <path d="M14.5 8.4 28.5 11.2c-.5 6.6-4.3 10.6-11.2 11.6Z" {...soft} strokeWidth={2.2} />
+      <path d="M4 30.2c2.4-4 6-6 10.6-6s8.2 2 10.6 6Z" {...soft} strokeWidth={1.4} />
+    </>
+  ),
+  // A brick with a plus over it: one more on the truck.
+  brickAdd: (
+    <>
+      {brick}
+      <path d="M25 3.5v11M19.5 9h11" {...stroke} strokeWidth={4} />
+    </>
+  ),
+  // And with a minus: one off again.
+  brickTake: (
+    <>
+      {brick}
+      <path d="M19.5 9h11" {...stroke} strokeWidth={4} />
     </>
   ),
 };
