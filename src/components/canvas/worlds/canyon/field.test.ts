@@ -7,7 +7,7 @@ import { ALL_WORLDS } from "@/game/world/worlds";
 import { finish } from "../../lib/background";
 import { simplifierReady } from "../../lib/simplify";
 import { batchField, familiesToReady, FIELD_ROOM, fieldWork, newFieldShapes, readyField, type Family, type FieldBatch, type FieldReady, type FieldShapes } from "./field";
-import { KART_DETAIL } from "./karts";
+import { KART_DETAIL, SMALL_LEVELS } from "./karts";
 
 /** Two racers, the first with her ducklings riding along, the second with nobody. */
 const RACERS: readonly RacerId[] = ["dottie", "skip"];
@@ -41,11 +41,12 @@ function drawn(mesh: THREE.BatchedMesh): { corners: number; at: THREE.Vector3 }[
 const placed = (x: number, z: number) => new THREE.Matrix4().makeTranslation(x, 0, z);
 
 describe("getting the whole field ready to draw", () => {
-  it("builds every shape there is to draw: both wheels, each racer, and the family riding with one of them, each at every level of detail", () => {
+  it("builds every shape there is to draw: each racer at every level of detail, and the family riding with one of them and both wheels at all but the last", () => {
     expect([...shapes.racers.keys()]).toEqual(RACERS);
     expect([...shapes.families.keys()]).toEqual(["dottie"]);
     expect([...shapes.wheels.keys()].sort()).toEqual(["front", "rear"]);
-    for (const levels of [...shapes.racers.values(), ...shapes.families.values(), ...shapes.wheels.values()]) expect(levels).toHaveLength(KART_DETAIL.length);
+    for (const levels of shapes.racers.values()) expect(levels).toHaveLength(KART_DETAIL.length);
+    for (const levels of [...shapes.families.values(), ...shapes.wheels.values()]) expect(levels).toHaveLength(SMALL_LEVELS);
   });
 
   it("builds just the shapes as made where the browser cannot make them simpler", () => {
@@ -108,9 +109,9 @@ describe("getting the whole field ready to draw", () => {
 });
 
 describe("the room there is to draw the field in", () => {
-  it("makes room in the batch for 64 karts, their wheels, riders and shadows", () => {
+  it("makes room in the batch for 84 karts, their wheels, riders and shadows", () => {
     // A kart for every place on the grid, which is as many as a race can ever have: Milo's and one for each racer.
-    expect(GRID.length).toBe(64);
+    expect(GRID.length).toBe(84);
     expect(FIELD_ROOM.karts).toBe(GRID.length);
     expect(FIELD_ROOM.karts).toBeGreaterThanOrEqual(CUP_FIELD.length + 1);
     // Two wheels of each size on every one of them, and a soft shadow under each.
@@ -123,8 +124,8 @@ describe("the room there is to draw the field in", () => {
       const family = familyOf(id);
       if (family) families.set(id, family);
     }
-    expect(CUP_FIELD.length).toBe(62);
-    expect(families.size).toBe(12);
+    expect(CUP_FIELD.length).toBe(83);
+    expect(families.size).toBe(15);
     const whole = newFieldShapes();
     finish(fieldWork(CUP_FIELD, families, true, whole));
     const models = [...whole.racers.values(), ...whole.families.values()];

@@ -112,7 +112,7 @@ export const ROAD_MARKS = {
  * how thick an arm is along the road.
  */
 export const CIRCUIT_ARROWS = {
-  along: [16, 51, 79, 114, 149, 174, 209, 240, 275, 302, 337, 372, 405],
+  along: [16, 51, 79, 114, 149, 174, 209, 240, 275, 302, 337, 372],
   lane: 2.15,
   back: 1.8,
   out: 1.2,

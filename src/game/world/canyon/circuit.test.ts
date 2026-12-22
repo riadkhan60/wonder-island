@@ -131,15 +131,16 @@ describe("finding the road", () => {
 
 describe("the starting grid", () => {
   it("lines up a kart for everyone in the Cup behind the start line: four abreast, row behind row, the front row first", () => {
-    // Sixty-two friends and racers, and Milo.
-    expect(GRID.length).toBeGreaterThanOrEqual(63);
+    // Seventy-seven friends, six racers, and Milo.
+    expect(GRID.length).toBeGreaterThanOrEqual(84);
     expect(GRID.length % 4).toBe(0);
     for (let row = 0; row < GRID.length / 4; row++) {
       const slots = GRID.slice(row * 4, row * 4 + 4);
       expect(new Set(slots.map((slot) => slot.along)).size, `row ${row}`).toBe(1);
       // Left to right across the road, evenly, with the middle of the road between the middle two.
       expect(slots.map((slot) => slot.side)).toEqual(GRID_ACROSS);
-      if (row > 0) expect(GRID[(row - 1) * 4].along - slots[0].along, `row ${row}`).toBeGreaterThanOrEqual(3);
+      // A kart's own length from nose to tail, and about half of it again to the row in front.
+      if (row > 0) expect(GRID[(row - 1) * 4].along - slots[0].along, `row ${row}`).toBeGreaterThanOrEqual(2.8);
     }
     expect(GRID[0].along).toBeLessThan(-3);
     expect(GRID[0].along).toBeGreaterThan(-6);
@@ -147,13 +148,15 @@ describe("the starting grid", () => {
     expect(GRID_ACROSS[1] + GRID_ACROSS[2]).toBeCloseTo(0, 9);
   });
 
-  it("keeps every kart on the tarmac, with room to steer either side, and the last row no further back than the end of the last bend", () => {
+  it("keeps every kart on the tarmac, with room to steer either side, and the last row in the last bend, clear of the stripe in the middle of it", () => {
     for (const [i, slot] of GRID.entries()) {
       // A kart reaches 0.9 from its middle, and keeps a little more in from the edge.
       expect(Math.abs(slot.side) + 0.9 + 0.3, `slot ${i}`).toBeLessThanOrEqual(CIRCUIT.halfWidth);
       const spot = gridSpot(i);
       expect(onRoad(spot.x, spot.z), `slot ${i}`).toBe(true);
-      expect(slot.along, `slot ${i}`).toBeGreaterThan(-50);
+      // How far the stripe is in front of the line, going back.
+      const stripe = LAP_MARKS[LAP_MARKS.length - 1] - LAP_LENGTH;
+      expect(slot.along - 0.9 - stripe, `slot ${i}`).toBeGreaterThan(1);
     }
   });
 

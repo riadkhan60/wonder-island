@@ -6,18 +6,21 @@ import { MARMOTS } from "./sledRace";
 
 describe("who races in the Canyon Cup", () => {
   it("is every friend from every world that has joined the Cup, then Skip, Pepper and Monty, then the three marmots of the sled run", () => {
-    expect(CUP_WORLDS.map((world) => world.id)).toEqual(["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town"]);
+    expect(CUP_WORLDS.map((world) => world.id)).toEqual(["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden"]);
     const friends = CUP_WORLDS.flatMap((world) => world.npcs.map((npc) => npc.id));
-    expect(friends).toHaveLength(56);
+    expect(friends).toHaveLength(77);
     expect(CUP_FIELD).toEqual([...friends, "skip", "pepper", "monty", ...MARMOTS.map((marmot) => marmot.id)]);
     expect(new Set(CUP_FIELD).size).toBe(CUP_FIELD.length);
-    expect(CUP_FIELD).toHaveLength(62);
+    expect(CUP_FIELD).toHaveLength(83);
   });
 
   it("calls each racer by their first name", () => {
     expect(racerName("hattie")).toBe("Hattie");
     expect(racerName("gigi")).toBe("Gigi");
     expect(racerName("zola")).toBe("Zola");
+    expect(racerName("freddie")).toBe("Freddie");
+    expect(racerName("gulliver")).toBe("Gulliver");
+    expect(racerName("darcy")).toBe("Darcy");
     expect(racerName("skip")).toBe("Skip");
     expect(racerName("monty")).toBe("Monty");
     expect(racerName("bramble")).toBe("Bramble");
@@ -52,21 +55,29 @@ describe("who rides along in a racer's kart", () => {
     }
   });
 
-  it("is every family in the island once every rescue is done: twelve karts with little ones in, fifty-two little ones in all", () => {
+  it("is every family in the island once every rescue is done: fifteen karts with little ones in, sixty-seven little ones in all", () => {
     const families = CUP_FIELD.map((id) => passengers(id, everyoneHome())).filter((family) => family !== null);
-    expect(families).toHaveLength(12);
-    expect(families.reduce((sum, family) => sum + family.count, 0)).toBe(52);
+    expect(families).toHaveLength(15);
+    expect(families.reduce((sum, family) => sum + family.count, 0)).toBe(67);
     expect(passengers("juno", everyoneHome())).toEqual({ kind: "kit", count: 5 });
   });
 
-  it("seats Bea's five kits in her kart once they are home", () => {
-    expect(familyOf("bea")).toEqual({ kind: "beaverkit", count: 5 });
-    let progress = createProgress();
-    for (const little of ALL_WORLDS.find((world) => world.id === "town")!.mission.littleOnes) progress = findLittleOne(progress, little.id);
-    // Found, but not yet home at the lodge: still nobody in her kart.
-    expect(passengers("bea", progress)).toBeNull();
-    progress = completeMission(progress, "town");
-    expect(passengers("bea", progress)).toEqual({ kind: "beaverkit", count: 5 });
+  it("seats the five little ones of each of the newer worlds in their grown-up's kart once they are home", () => {
+    const newer = [
+      { world: "town", host: "bea", kind: "beaverkit" },
+      { world: "railway", host: "daphne", kind: "fawn" },
+      { world: "harbour", host: "marnie", kind: "puffling" },
+      { world: "garden", host: "lacey", kind: "buglet" },
+    ] as const;
+    for (const { world, host, kind } of newer) {
+      expect(familyOf(host), host).toEqual({ kind, count: 5 });
+      let progress = createProgress();
+      for (const little of ALL_WORLDS.find(({ id }) => id === world)!.mission.littleOnes) progress = findLittleOne(progress, little.id);
+      // Found, but not yet home: still nobody in the grown-up's kart.
+      expect(passengers(host, progress), host).toBeNull();
+      progress = completeMission(progress, world);
+      expect(passengers(host, progress), host).toEqual({ kind, count: 5 });
+    }
   });
 });
 

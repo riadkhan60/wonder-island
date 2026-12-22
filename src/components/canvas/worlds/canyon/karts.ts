@@ -452,6 +452,8 @@ const FIT = {
   /** How far in front of a shoulder the grip must be, and how much forward rather than up or down, for the arm to reach for it. */
   ahead: 0.08,
   forward: 0.35,
+  /** How far past the grip a paw may come: an arm any longer than that, like a horse's front leg, is drawn up smaller. */
+  past: 0.05,
 } as const;
 
 /** How a friend sits in their kart. */
@@ -517,8 +519,9 @@ function fitFriend(model: FriendModel): { seat: FriendSeat; parts: THREE.BufferG
     const ahead = KART_HANDS[2] - KART_SEAT.z - from.z;
     const reaches = from.y > KART_TUB.top - KART_SEAT.y && ahead > FIT.ahead && ahead / Math.hypot(up, ahead) > FIT.forward;
     if (!reaches) return resting.clone().translate(...shoulder);
-    // Swing the arm forward about its shoulder until its end points at the grip.
-    turn.makeRotationX(Math.atan2(ahead, up) - Math.atan2(end.z, end.y));
+    // Swing the arm forward about its shoulder until its end points at the grip, drawn up if it would come out past it.
+    const long = Math.min(1, (Math.hypot(up, ahead) + FIT.past) / (Math.hypot(end.y, end.z) * scale));
+    turn.makeRotationX(Math.atan2(ahead, up) - Math.atan2(end.z, end.y)).scale(new THREE.Vector3(long, long, long));
     reaching.push({ shoulder: from, hand: inKart(end.applyMatrix4(turn).add(new THREE.Vector3(...shoulder))) });
     return resting.clone().applyMatrix4(turn).translate(...shoulder);
   });
@@ -734,20 +737,27 @@ export function buildFamily(kind: LittleKind, count: number): THREE.BufferGeomet
  * are made, at each level of detail, nearest first: none close up (see
  * `simplified` and `detailFor`).
  */
-export const KART_DETAIL = [0, 0.008, 0.03] as const;
+export const KART_DETAIL = [0, 0.008, 0.03, 0.05] as const;
+
+/**
+ * How many of those levels the little ones' baskets and the karts' wheels
+ * come in: all but the last. They are down to very little by then, and any
+ * simpler a whole family of the smallest would lose its shape.
+ */
+export const SMALL_LEVELS = KART_DETAIL.length - 1;
 
 /** What the whole field is drawn with: where each corner is, how it is lit and its colour. */
 const FIELD_ATTRIBUTES = ["position", "normal", "color"] as const;
 
 /**
- * A model at each level of detail, nearest first, each corner shared by the
- * triangles that meet there, a level at a step; just as it is made where the
- * browser cannot make models `simpler`.
+ * A model at each of so many levels of detail, nearest first, each corner
+ * shared by the triangles that meet there, a level at a step; just as it is
+ * made where the browser cannot make models `simpler`.
  */
-function* levelSteps(model: THREE.BufferGeometry, simpler: boolean): Generator<void, THREE.BufferGeometry[], void> {
+function* levelSteps(model: THREE.BufferGeometry, simpler: boolean, levels: number = KART_DETAIL.length): Generator<void, THREE.BufferGeometry[], void> {
   const joined = welded(model, FIELD_ATTRIBUTES);
   const shapes = [joined];
-  for (const error of simpler ? KART_DETAIL.slice(1) : []) {
+  for (const error of simpler ? KART_DETAIL.slice(1, levels) : []) {
     yield;
     shapes.push(simplified(joined, error));
   }
@@ -781,13 +791,13 @@ export function racerShapes(id: RacerId): THREE.BufferGeometry[] {
   return finish(racerSteps(id));
 }
 
-/** A family riding with their grown-up, in kart space, at each level of detail, nearest first, a step at a time as `racerSteps`. */
+/** A family riding with their grown-up, in kart space, at each of the levels of detail it comes in, nearest first, a step at a time as `racerSteps`. */
 export function* familySteps(kind: LittleKind, count: number, simpler = true): Generator<void, THREE.BufferGeometry[], void> {
   riderOf(kind);
   yield;
   const family = buildFamily(kind, count);
   yield;
-  return yield* levelSteps(family, simpler);
+  return yield* levelSteps(family, simpler, SMALL_LEVELS);
 }
 
 /** `familySteps` all at once. */
@@ -795,11 +805,11 @@ export function familyShapes(kind: LittleKind, count: number): THREE.BufferGeome
   return finish(familySteps(kind, count));
 }
 
-/** A wheel at each level of detail, nearest first, a step at a time as `racerSteps`. */
+/** A wheel at each of the levels of detail it comes in, nearest first, a step at a time as `racerSteps`. */
 export function* wheelSteps(which: keyof typeof KART_WHEELS, simpler = true): Generator<void, THREE.BufferGeometry[], void> {
   const wheel = buildWheel(which);
   yield;
-  return yield* levelSteps(wheel, simpler);
+  return yield* levelSteps(wheel, simpler, SMALL_LEVELS);
 }
 
 /** `wheelSteps` all at once. */

@@ -126,7 +126,7 @@ export class FieldBatch {
     readonly mesh: THREE.BatchedMesh,
     private readonly karts: ReadonlyMap<RacerId, Drawn>,
     private readonly riders: ReadonlyMap<RacerId, Drawn>,
-    /** How many levels of detail each shape has: one, where the browser could not make them simpler. */
+    /** How many levels of detail the racers have, which is the most that any shape has: one, where the browser could not make them simpler. */
     readonly levels: number,
   ) {
     // A shadow shows nothing of a racer that the simplest shape of them lacks, so the sun's view of the field is
@@ -233,5 +233,5 @@ export function* batchField(shapes: FieldShapes, material: THREE.Material, most 
   for (const [id, levels] of shapes.racers) karts.set(id, yield* add(levels));
   const riders = new Map<RacerId, Drawn>();
   for (const [id, levels] of shapes.families) riders.set(id, yield* add(levels));
-  return new FieldBatch(mesh, karts, riders, Math.min(...models.map((levels) => levels.length)));
+  return new FieldBatch(mesh, karts, riders, Math.max(...models.map((levels) => levels.length)));
 }

@@ -102,6 +102,8 @@ const ALONGSIDE = 0.5;
 const BESIDE = 2.5;
 /** Things this close together along the road are gone round together, all on the same side. */
 const TOGETHER = 6;
+/** How far a kart goes, at most, between the moment its place on the road is worked out and the moment another driver looks at it, and as much again to spare. */
+const STALE = 1;
 /** How hard it will brake for what is in its way, how far back it waits, and how gently it closes the last of the gap. */
 const HARD = 10;
 const STAND_OFF = 1;
@@ -187,6 +189,53 @@ interface Sighting {
   off: number;
 }
 
+/** How far ahead, nose to tail, a driver takes notice of something going at `pace`: the further the faster it is catching it. */
+const noticed = (speed: number, pace: number) => Math.max(TAIL, (speed - pace) * REACT);
+
+/**
+ * How far off, in a straight line, something going at `pace` along the road
+ * could still matter to the driver of a kart: of anything further off it
+ * would take no notice, so it need not be shown it. `side` and `otherSide`
+ * are how far to the side of the middle of the road the kart and the other
+ * thing are.
+ */
+function mindsWithin(speed: number, side: number, pace: number, reach: number, otherSide: number): number {
+  // The way along the road from one to the other is never shorter than the straight line between their places on it.
+  return noticed(speed, pace) + reach + KART.radius + Math.abs(side) + Math.abs(otherSide) + STALE;
+}
+
+/**
+ * Who could matter to each driver in a crowd of karts: for the kart at `who`,
+ * those of the others near enough for it to take notice of. A race asks this
+ * of every kart in it at every step, and most of them are nowhere near each
+ * other, so it is quick to say so.
+ */
+export function nearEnough(karts: readonly Kart[], seen: readonly Seen[], sides: readonly number[]): (who: number) => number[] {
+  let slowest = 0;
+  let widest = 0;
+  let reach = 0;
+  for (let i = 0; i < seen.length; i++) {
+    slowest = Math.min(slowest, seen[i].pace ?? 0);
+    widest = Math.max(widest, Math.abs(sides[i]));
+    reach = Math.max(reach, seen[i].reach);
+  }
+  return (who) => {
+    const { x, z, speed } = karts[who];
+    const side = sides[who];
+    // Nobody further off than this one way or the other matters to it, whoever they are.
+    const most = mindsWithin(speed, side, slowest, reach, widest);
+    const near: number[] = [];
+    for (let i = 0; i < seen.length; i++) {
+      const toX = seen[i].x - x;
+      const toZ = seen[i].z - z;
+      if (toX > most || toX < -most || toZ > most || toZ < -most || i === who) continue;
+      const far = mindsWithin(speed, side, seen[i].pace ?? 0, seen[i].reach, sides[i]);
+      if (toX * toX + toZ * toZ <= far * far) near.push(i);
+    }
+    return near;
+  };
+}
+
 /** Which of the things it can see matter just now: those close ahead, those it is catching, and those beside it. */
 function sightings(kart: Kart, along: number, track: Track, seen: readonly Seen[]): Sighting[] {
   const out: Sighting[] = [];
@@ -195,7 +244,7 @@ function sightings(kart: Kart, along: number, track: Track, seen: readonly Seen[
   for (const thing of seen) {
     const reach = thing.reach + KART.radius;
     const pace = thing.pace ?? 0;
-    const sight = Math.max(TAIL, (kart.speed - pace) * REACT);
+    const sight = noticed(kart.speed, pace);
     const at = thing.along !== undefined && thing.side !== undefined ? thing : nearestNear(track, thing.x, thing.z, along, SIGHT);
     const gap = aheadAlong(track, along, at.along!);
     if (gap < -(BESIDE + thing.reach) || gap - reach > sight) continue;

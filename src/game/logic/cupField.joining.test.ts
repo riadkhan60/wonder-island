@@ -17,7 +17,6 @@ describe("a world that has not joined the Canyon Cup", () => {
   const nobody = "nobody" as RacerId;
 
   it("is on the island all the same", () => {
-    // Whistle Junction, Puffin Harbour and Dewdrop Garden have not joined the race yet either.
     expect(ALL_WORLDS.map((world) => world.id as string)).toContain("newcomer");
     expect(ALL_WORLDS).toHaveLength(WORLD_IDS.length + 1);
   });
@@ -25,7 +24,7 @@ describe("a world that has not joined the Canyon Cup", () => {
   it("sends nobody to the race, so the field is who it was", () => {
     expect(CUP_WORLDS.map((world) => world.id)).toEqual([...CUP_WORLD_IDS]);
     expect(CUP_FIELD).not.toContain(nobody);
-    expect(CUP_FIELD).toHaveLength(62);
+    expect(CUP_FIELD).toHaveLength(83);
   });
 
   it("has no family riding in any kart, whether or not its little ones are home", () => {

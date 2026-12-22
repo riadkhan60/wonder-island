@@ -213,8 +213,10 @@ export const KARTS = {
  * colour of its own, with trim a shade darker: the forest's pink, the snowy
  * hills' white, the bay's orange, the meadow's lime, the valley's lavender,
  * the savanna's teal, the jungle's leaf green, the moon's night blue, the
- * reef's bright sea blue, the mountain's chalet brown and the canyon's own
- * racing blue. None of them is red, so Milo's kart is the one red one.
+ * reef's bright sea blue, the mountain's chalet brown, the canyon's own
+ * racing blue, the town's yellow, the railway's engine green, the harbour's
+ * mint and the garden's plum. None of them is red, so Milo's kart is the one
+ * red one.
  */
 export const KART_TEAMS: Record<CupWorldId, { color: string; dark: string }> = {
   forest: { color: "#ff8ec4", dark: "#e0649e" },
@@ -230,6 +232,12 @@ export const KART_TEAMS: Record<CupWorldId, { color: string; dark: string }> = {
   canyon: { color: "#2d63e8", dark: "#1f49b8" },
   // The builders' safety yellow, warmed a touch so it stays apart from the beach's orange and the meadow's lime.
   town: { color: "#fec218", dark: "#d4a31b" },
+  // The deep green of an old steam engine, far darker than the jungle's and Monty's.
+  railway: { color: "#17603a", dark: "#0f4a2c" },
+  // The pale green of shallow water over sand.
+  harbour: { color: "#8fe6c4", dark: "#62c3a0" },
+  // A ripe plum.
+  garden: { color: "#a3228f", dark: "#7f1a70" },
 };
 
 /** The pieces of the driving games. */

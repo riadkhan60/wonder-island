@@ -107,6 +107,12 @@ describe("the friends of Puffin Harbour", () => {
     expect(reach(corners(puffling))).toBeLessThan(0.5);
   });
 
+  it("sets a puffling's pale face well proud of its fluff, so it still shows once the puffling is drawn more simply far off", () => {
+    const puffling = buildPuffling();
+    const front = (colour: string) => Math.max(...paintedIn(puffling, colour).filter((corner) => corner.y > 0.4 && Math.abs(corner.x) < 0.06).map((corner) => corner.z));
+    expect(front(FRIENDS.puffling.face) - front(FRIENDS.puffling.body)).toBeGreaterThan(0.012);
+  });
+
   it("have skins that face outwards: nothing is lit from inside", () => {
     for (const [who, model] of Object.entries(ALL)) {
       const faces = facesOf(model.body);

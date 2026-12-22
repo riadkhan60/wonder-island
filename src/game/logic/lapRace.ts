@@ -3,7 +3,7 @@
  *
  * Milo races every friend he has made on the island: the friends from every
  * world, Skip, Pepper and Monty, and the three marmots from Breezy Peaks,
- * sixty-three karts in all. They drive laps of the circuit: two in the first
+ * eighty-four karts in all. They drive laps of the circuit: two in the first
  * round, three after that. Milo's kart is the child's to drive, all the way
  * round: go, brake and the wheel. The others drive themselves, with the same
  * pedals and the same kart.
@@ -20,17 +20,18 @@
  * at an easy pace, out of the way of those still racing.
  *
  * There is no clock and nothing to lose. The racers ahead ease off so that
- * Milo can catch them, the race waits for him for as long as a child likes
- * after the others are home, and every time it is raced again the others go
- * a little more gently. Karts only ever touch softly: each is slowed by its
- * own share of a bump and no more, so nobody is shoved off the road, and the
- * others never push Milo at all.
+ * Milo can catch them, and those a long way behind him pick up, so that they
+ * are not lapped and in everybody's way. The race waits for him for as long as
+ * a child likes after the others are home, and every time it is raced again
+ * the others go a little more gently. Karts only ever touch softly: each is
+ * slowed by its own share of a bump and no more, so nobody is shoved off the
+ * road, and the others never push Milo at all.
  */
 import { createRng, randInt, randRange, shuffle } from "@/game/core/rng";
 import { aheadAlong, nearestNear, poseAt, wrapAlong, type Track } from "@/game/world/track";
 import { CUP_FIELD, type RacerId } from "./cupField";
 import { KART, meetKarts, parkedKart, pressingOn, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
-import { driverInput, newDriver, type Driver, type DriverPlan, type DriverRoad, type Seen } from "./kartDriver";
+import { driverInput, nearEnough, newDriver, type Driver, type DriverPlan, type DriverRoad, type Seen } from "./kartDriver";
 import { FOLLOW, crossed, pastMarks, roadPlace, spotOn, type RoadSlot } from "./roadMarks";
 
 /** The circuit a cup is raced on. */
@@ -59,7 +60,7 @@ export const CUP = {
    */
   quickest: 0.88,
   gentlest: 0.5,
-  spread: 0.6,
+  spread: 0.46,
   /** However often a round is raced again, the quickest never goes more gently than this, nor the gentlest than this, and those between in between. */
   floorQuickest: 0.6,
   floorGentlest: 0.4,
@@ -72,18 +73,19 @@ export const CUP = {
   /**
    * How far down the grid Milo starts: somewhere between these shares of the
    * way back, which with the whole field puts from seventeen to thirty-four of
-   * the others in front of him.
+   * the others in front of him: as many as a child who drives well can get
+   * past in two laps. The rest of the field starts behind him.
    */
-  miloFrom: 0.27,
-  miloTo: 0.54,
+  miloFrom: 0.205,
+  miloTo: 0.405,
   /**
    * Raced again with the others held under his pace, he starts nearer the
    * front: between these shares of the way back, with from six to fourteen of
    * the whole field in front of him, so that he is not long in the crowd
    * behind them in the first bends.
    */
-  againFrom: 0.1,
-  againTo: 0.22,
+  againFrom: 0.072,
+  againTo: 0.168,
   /** The others line up in roughly the order of their pace, the quicker towards the front: each is drawn up to this many places either way of where its pace would put it. */
   gridShuffle: 12,
   /**
@@ -113,6 +115,16 @@ export const CUP = {
   /** With Milo this far in front of them all, or further, every racer drives this much quicker, but never at more than this share of the kart's best. */
   hurry: 0.06,
   hurryOver: 40,
+  /**
+   * A racer further than this behind Milo picks up, more and more until it is
+   * this far behind, where it drives this much quicker than its own pace: so
+   * many karts are strung out so far round the circuit that the last of them
+   * would be a lap behind by the end, and in the way of whoever is racing for
+   * the line. None of them can be seen back there until they are close.
+   */
+  rally: 0.25,
+  rallyFrom: 40,
+  rallyBy: 160,
   ceiling: 0.97,
   /** A stripe counts for a kart within this of the middle of the road, and a kart is at a stripe within this far along the road of it. */
   markReach: 10,
@@ -311,6 +323,17 @@ export function bandedPace(base: number, gap: number): number {
 }
 
 /**
+ * The pace a racer whose own pace is `base` drives at `behind` metres back
+ * from Milo (ahead of him, if less than nothing), where it would go at
+ * `usual` beside him: the same until it is a long way back, and then quicker
+ * and quicker, though never the kart's very best.
+ */
+export function ralliedPace(base: number, usual: number, behind: number): number {
+  const share = Math.max(0, Math.min(1, (behind - CUP.rallyFrom) / (CUP.rallyBy - CUP.rallyFrom)));
+  return share === 0 ? usual : Math.min(CUP.ceiling, usual + (base * (1 + CUP.rally) - usual) * share);
+}
+
+/**
  * Sets up a race on the grid: Milo part-way down it, and the racers of
  * `field` in the other places, as many as there is room for. The order of
  * their pace is drawn afresh, and they line up in roughly that order, the
@@ -450,7 +473,7 @@ function planFor(state: CupState, who: number, t: number, course: CupCourse, lea
   const rival = state.rivals[who - 1];
   if (rival.home === null) {
     const own = racerPlan(rival, t - state.went);
-    return { lane: own.lane, pace: bandedPace(own.pace, lead) };
+    return { lane: own.lane, pace: ralliedPace(own.pace, bandedPace(own.pace, lead), state.milo.progress - rival.progress) };
   }
   if (rival.home <= CUP.podium) return pullUp(rival.driver.along, course.home[rival.home - 1], track);
   return { lane: CUP.cruiseLane, pace: CUP.cruisePace };
@@ -511,6 +534,7 @@ function step(state: CupState, t: number, dt: number, input: KartInput, course: 
   const parking = [state.placing !== null, ...state.rivals.map((rival) => rival.home !== null && rival.home <= CUP.podium)];
 
   // What each kart is to the drivers of the others: where it is, how fast it is going along the road, and, on the road, how far along and across it.
+  const sides: number[] = [];
   const sight: Seen[] = entrants.map((entrant) => {
     const { x, z, yaw, speed } = entrant.kart;
     const along = entrant.driver.along;
@@ -518,11 +542,13 @@ function step(state: CupState, t: number, dt: number, input: KartInput, course: 
     const withRoad = Math.sin(yaw) * pose.dirX + Math.cos(yaw) * pose.dirZ;
     // The right of the way the road runs is (-dirZ, dirX).
     const side = (z - pose.z) * pose.dirX - (x - pose.x) * pose.dirZ;
-    const seen: Seen = { x, z, reach: KART.radius, pace: speed * withRoad };
-    return Math.abs(side) <= halfWidth ? { ...seen, along, side } : seen;
+    sides.push(side);
+    const known = Math.abs(side) <= halfWidth;
+    return { x, z, reach: KART.radius, pace: speed * withRoad, along: known ? along : undefined, side: known ? side : undefined };
   });
-  /** What the driver of a kart sees. One that is pulling up takes no notice of the others pulling up. */
-  const seenBy = (who: number) => sight.filter((_, other) => other !== who && !(parking[who] && parking[other]));
+  /** What the driver of a kart sees: whoever is near enough to matter to it. One that is pulling up takes no notice of the others pulling up. */
+  const mindedBy = nearEnough(entrants.map((entrant) => entrant.kart), sight, sides);
+  const seenBy = (who: number) => mindedBy(who).filter((other) => !(parking[who] && parking[other])).map((other) => sight[other]);
 
   // Every kart is driven on a moment: Milo's by the child until he is over the line, the others by themselves.
   const lead = leaderGap(state);

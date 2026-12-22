@@ -46,21 +46,29 @@ export function at(geometry: THREE.BufferGeometry, { p, r, s }: Transform): THRE
 // Primitives (all without UVs; all smooth unless made `faceted`)
 // ---------------------------------------------------------------------------
 
+/** The corners of a ball a metre in radius, and the triangles that share them, for each detail asked for so far. */
+const roundBalls = new Map<number, { corners: Float32Array; triangles: THREE.BufferAttribute }>();
+
+/** The corners and triangles of a ball a metre in radius: worked out once for each detail, as models are made of a great many balls. */
+function roundBall(detail: number) {
+  const made = roundBalls.get(detail);
+  if (made) return made;
+  const raw = clean(new THREE.IcosahedronGeometry(1, detail));
+  raw.deleteAttribute("normal");
+  const joined = mergeVertices(raw, 1e-4);
+  const ball = { corners: joined.attributes.position.array as Float32Array, triangles: joined.index! };
+  roundBalls.set(detail, ball);
+  return ball;
+}
+
 /** A round ball with evenly sized triangles. Detail 0 = 20 faces, 1 = 80, 2 = 180, 3 = 320. */
 export function ball(radius = 1, detail = 2): THREE.BufferGeometry {
-  const raw = clean(new THREE.IcosahedronGeometry(radius, detail));
-  raw.deleteAttribute("normal");
-  const geometry = mergeVertices(raw, 1e-4);
+  const { corners, triangles } = roundBall(detail);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(corners.map((value) => value * radius), 3));
   // Exact sphere normals, so scaled balls still shade like soft blobs.
-  const positions = geometry.attributes.position;
-  const normals = new Float32Array(positions.count * 3);
-  for (let i = 0; i < positions.count; i++) {
-    position.fromBufferAttribute(positions, i).normalize();
-    normals[i * 3] = position.x;
-    normals[i * 3 + 1] = position.y;
-    normals[i * 3 + 2] = position.z;
-  }
-  geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+  geometry.setAttribute("normal", new THREE.BufferAttribute(corners.slice(), 3));
+  geometry.setIndex(triangles.clone());
   return geometry;
 }
 
@@ -510,13 +518,6 @@ export function mirrored(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
   return turnRound(geometry.clone().applyMatrix4(matrix.makeScale(-1, 1, 1)));
 }
 
-/** A corner of a triangle cut along a level: one of its own, or a new one partway along the edge from `from` to `to`. */
-interface CutCorner {
-  from: number;
-  to: number;
-  along: number;
-}
-
 /**
  * A geometry cut off flat at height `y`, keeping what is above it: a friend
  * sitting down in a kart, the legs inside it left out. A triangle the cut goes
@@ -525,40 +526,59 @@ interface CutCorner {
  */
 export function clipBelow(geometry: THREE.BufferGeometry, y: number): THREE.BufferGeometry {
   const flat = geometry.index ? geometry.toNonIndexed() : geometry;
-  const names = Object.keys(flat.attributes);
-  const sources = names.map((name) => flat.attributes[name] as THREE.BufferAttribute);
-  const kept: number[][] = names.map(() => []);
   const heights = flat.attributes.position;
-  const add = ({ from, to, along }: CutCorner) => {
-    sources.forEach((source, k) => {
-      const size = source.itemSize;
-      for (let c = 0; c < size; c++) {
-        const a = source.array[from * size + c];
-        kept[k].push(a + (source.array[to * size + c] - a) * along);
-      }
-    });
+  // The corners kept, each partway along the edge from one of the geometry's own to another: none of the way, for one of its own.
+  // Two for each there was is room for them all, as a cut leaves no more than two triangles of one.
+  const froms = new Uint32Array(heights.count * 2);
+  const tos = new Uint32Array(heights.count * 2);
+  const alongs = new Float64Array(heights.count * 2);
+  let kept = 0;
+  // The corners of what is left of one triangle.
+  const from = [0, 0, 0, 0];
+  const to = [0, 0, 0, 0];
+  const along = [0, 0, 0, 0];
+  const keep = (corner: number) => {
+    froms[kept] = from[corner];
+    tos[kept] = to[corner];
+    alongs[kept] = along[corner];
+    kept++;
   };
-  const corners: CutCorner[] = [];
   for (let first = 0; first + 2 < heights.count; first += 3) {
-    corners.length = 0;
+    let corners = 0;
     // Walk round the triangle, keeping the corners above the cut and adding one wherever an edge crosses it.
     for (let k = 0; k < 3; k++) {
-      const from = first + k;
-      const to = first + ((k + 1) % 3);
-      const here = heights.getY(from);
-      const there = heights.getY(to);
-      if (here >= y) corners.push({ from, to: from, along: 0 });
-      if (here >= y !== there >= y) corners.push({ from, to, along: (y - here) / (there - here) });
+      const next = first + ((k + 1) % 3);
+      const here = heights.getY(first + k);
+      const there = heights.getY(next);
+      if (here >= y) {
+        from[corners] = to[corners] = first + k;
+        along[corners++] = 0;
+      }
+      if (here >= y !== there >= y) {
+        from[corners] = first + k;
+        to[corners] = next;
+        along[corners++] = (y - here) / (there - here);
+      }
     }
     // What is left is a triangle or a four-sided piece, which splits into two.
-    for (let k = 1; k + 1 < corners.length; k++) {
-      add(corners[0]);
-      add(corners[k]);
-      add(corners[k + 1]);
+    for (let k = 1; k + 1 < corners; k++) {
+      keep(0);
+      keep(k);
+      keep(k + 1);
     }
   }
   const cut = new THREE.BufferGeometry();
-  sources.forEach((source, k) => cut.setAttribute(names[k], new THREE.Float32BufferAttribute(kept[k], source.itemSize)));
+  for (const [name, source] of Object.entries(flat.attributes)) {
+    const { array, itemSize: size } = source as THREE.BufferAttribute;
+    const values = new Float32Array(kept * size);
+    for (let i = 0; i < kept; i++) {
+      for (let c = 0; c < size; c++) {
+        const a = array[froms[i] * size + c];
+        values[i * size + c] = a + (array[tos[i] * size + c] - a) * alongs[i];
+      }
+    }
+    cut.setAttribute(name, new THREE.BufferAttribute(values, size));
+  }
   // A normal partway between two is a little short of a whole one.
   const normals = cut.attributes.normal as THREE.BufferAttribute | undefined;
   if (normals) {

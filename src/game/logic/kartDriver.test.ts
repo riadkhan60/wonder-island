@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { createRng, randRange } from "@/game/core/rng";
 import { CIRCUIT_TRACK, LAP_LENGTH, roadSpot } from "@/game/world/canyon/circuit";
 import { CIRCUIT } from "@/game/world/canyon/sites";
 import { bendAt } from "@/game/world/track";
 import { CANYON_ROADS, CIRCUIT_ROAD, circuitPlace, withRounds } from "./canyonDriving";
 import { KART, parkedKart, stepKart, turnRate, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
-import { cornerSpeed, driverInput, newDriver, type Driver, type DriverPlan, type Seen } from "./kartDriver";
+import { cornerSpeed, driverInput, nearEnough, newDriver, type Driver, type DriverPlan, type Seen } from "./kartDriver";
 
 const FPS = 60;
 
@@ -721,6 +722,54 @@ describe("a driver among other karts", () => {
       const between = path.filter((at) => at.along > 20 && at.along < 100);
       expect(Math.min(...between.map((at) => at.kart.speed))).toBeGreaterThan(13);
     }
+  });
+
+  it("drives just the same when it is shown only what is near enough to matter, which in a crowd strung out along the road is only a few of them", () => {
+    const rng = createRng(84);
+    let shown = 0;
+    let all = 0;
+    let minded = 0;
+    for (let i = 0; i < 1500; i++) {
+      const along = randRange(rng, 0, LAP_LENGTH);
+      const side = randRange(rng, -6, 6);
+      const spot = roadSpot(along, side);
+      const kart: Kart = { ...parkedKart({ x: spot.x, z: spot.z, yaw: spot.yaw + randRange(rng, -0.7, 0.7) }, CANYON_ROADS), speed: randRange(rng, -2, KART.top) };
+      // A crowd all up and down the road from it, or only a few: some with their place on the road known, some out past its edges, and
+      // some coming the other way, where there are few of them as fast as a child can who is driving the wrong way round.
+      const few = i % 2 === 0;
+      const crowd = Array.from({ length: few ? 3 : 24 }, () => {
+        const [ahead, across] = [randRange(rng, -70, 90), randRange(rng, -9, 9)];
+        const { x, z } = roadSpot(along + ahead, across);
+        const seen: Seen = { x, z, reach: KART.radius, pace: randRange(rng, few ? -KART.top : -4, KART.top) };
+        return { side: across, seen: Math.abs(across) <= CIRCUIT.halfWidth ? { ...seen, along: (along + ahead + LAP_LENGTH) % LAP_LENGTH, side: across } : seen };
+      });
+      // The kart itself is one of the crowd, as in a race.
+      const me: Seen = { x: kart.x, z: kart.z, reach: KART.radius, pace: kart.speed, along, side };
+      const mine = few ? 1 : 9;
+      const everyone = [...crowd.slice(0, mine).map((thing) => thing.seen), me, ...crowd.slice(mine).map((thing) => thing.seen)];
+      const across = [...crowd.slice(0, mine).map((thing) => thing.side), side, ...crowd.slice(mine).map((thing) => thing.side)];
+      const near = nearEnough(everyone.map((seen) => (seen === me ? kart : { ...kart, x: seen.x, z: seen.z })), everyone, across)(mine);
+      expect(near).not.toContain(mine);
+      const plan: DriverPlan = { lane: randRange(rng, -3, 3), pace: randRange(rng, 0.4, 1) };
+      const drive = (seen: readonly Seen[]) => driverInput(kart, newDriver(along), 1 / FPS, CIRCUIT_ROAD, plan, seen);
+      const whole = drive(crowd.map((thing) => thing.seen));
+      expect(drive(near.map((k) => everyone[k])), `crowd ${i}`).toEqual(whole);
+      shown += near.length;
+      all += crowd.length;
+      // Often enough the crowd does change what it does, or this would show nothing.
+      if (JSON.stringify(whole) !== JSON.stringify(drive([]))) minded++;
+    }
+    expect(minded).toBeGreaterThan(350);
+    expect(shown / all).toBeLessThan(0.4);
+  });
+
+  it("is shown a kart level with it however far apart the two are across the road, one at each side of it", () => {
+    const [mine, other] = [roadSpot(20, -CIRCUIT.halfWidth), roadSpot(20, CIRCUIT.halfWidth + 3)];
+    const karts = [mine, other].map((spot) => parkedKart(spot, CANYON_ROADS));
+    const seen: Seen[] = karts.map(({ x, z }) => ({ x, z, reach: KART.radius, pace: 0 }));
+    const near = nearEnough(karts, seen, [-CIRCUIT.halfWidth, CIRCUIT.halfWidth + 3]);
+    expect(near(0)).toEqual([1]);
+    expect(near(1)).toEqual([0]);
   });
 
   it("keeps out of the way of a kart beside it", () => {

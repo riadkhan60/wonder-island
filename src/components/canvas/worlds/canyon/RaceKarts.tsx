@@ -16,7 +16,7 @@ import { useQuality } from "../../lib/useQuality";
 import { kartShade, kartShadow, wheelTurn } from "./drive";
 import { drivingView, type DrawnKart } from "./drivingView";
 import { familiesToReady, FIELD_ROOM, newFieldShapes, readyField, type FieldReady } from "./field";
-import { KART_DETAIL, KART_WHEELS, buildKart, buildWheel } from "./karts";
+import { KART_DETAIL, KART_WHEELS, SMALL_LEVELS, buildKart, buildWheel } from "./karts";
 
 /**
  * How long a turn at getting the field ready goes on for, in milliseconds: a
@@ -48,8 +48,9 @@ function placeKart({ place }: DrawnKart): THREE.Matrix4 {
   return kartMatrix.compose(position.set(x, y, z), quaternion.setFromEuler(turned.set(pitch, yaw, roll, "YXZ")), unscaled);
 }
 
-/** How many wheels of each size are drawn at each level of detail this frame. */
-const wheelCounts = KART_DETAIL.map(() => 0);
+/** The levels of detail the wheels come in, and how many wheels of each size are drawn at each this frame. */
+const wheelLevels = Array.from({ length: SMALL_LEVELS }, (_, level) => level);
+const wheelCounts = wheelLevels.map(() => 0);
 
 const shadowMatrix = new THREE.Matrix4();
 
@@ -222,13 +223,14 @@ export function RaceKarts() {
         level = detailFor(errors, camera.position.distanceTo(position), sight.current, batch.levelOf(kart.driver));
         batch.show(kart.driver, kartMatrix, level, passengers(kart.driver, progress) !== null);
       }
-      const front = fronts.current[level];
-      const rear = rears.current[level];
+      const round = Math.min(level, SMALL_LEVELS - 1);
+      const front = fronts.current[round];
+      const rear = rears.current[round];
       if (!front || !rear) continue;
       for (const side of [-1, 1]) {
-        front.setMatrixAt(wheels[level], wheelAt(side, KART_WHEELS.front, wheelTurn(kart.steer), kart.front));
-        rear.setMatrixAt(wheels[level], wheelAt(side, KART_WHEELS.rear, 0, kart.rear));
-        wheels[level]++;
+        front.setMatrixAt(wheels[round], wheelAt(side, KART_WHEELS.front, wheelTurn(kart.steer), kart.front));
+        rear.setMatrixAt(wheels[round], wheelAt(side, KART_WHEELS.rear, 0, kart.rear));
+        wheels[round]++;
       }
     }
     batch?.end();
@@ -246,7 +248,7 @@ export function RaceKarts() {
     <>
       <mesh name="Milo's kart" ref={milo} geometry={geometries.milo} material={solidMaterial} visible={false} castShadow />
       <group name="the field" ref={holder} />
-      {KART_DETAIL.map((_, level) => (
+      {wheelLevels.map((level) => (
         <group key={level}>
           <instancedMesh
             name={`kart front wheels, level ${level}`}

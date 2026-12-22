@@ -177,16 +177,16 @@ export const GRID_ACROSS: readonly number[] = [-3.15, -1.05, 1.05, 3.15];
 
 /** How far back from the line the front row waits, and how far behind each row the next. */
 const GRID_FRONT = -4;
-const GRID_ROW = 3;
+const GRID_ROW = 2.85;
 
 /**
- * A place for everyone in the Cup: sixty-two friends and racers, and Milo,
- * and one place to spare at the very back. Four abreast, row behind row, the
- * front row first and left to right across each row. The start straight
- * reaches forty metres back from the line, so the last three rows wait round
- * the end of the last bend.
+ * A place for everyone in the Cup: seventy-seven friends, six racers, and
+ * Milo. Four abreast, row behind row, the front row first and left to right
+ * across each row. The start straight reaches forty metres back from the
+ * line, so the last eight rows wait round the last bend, the very last just
+ * in front of the stripe in the middle of it.
  */
-export const GRID: readonly GridSlot[] = Array.from({ length: 64 }, (_, i) => ({
+export const GRID: readonly GridSlot[] = Array.from({ length: 84 }, (_, i) => ({
   along: GRID_FRONT - Math.floor(i / GRID_ACROSS.length) * GRID_ROW,
   side: GRID_ACROSS[i % GRID_ACROSS.length],
 }));

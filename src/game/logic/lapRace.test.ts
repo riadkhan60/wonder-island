@@ -13,6 +13,7 @@ import {
   cupResult,
   lapsFor,
   racerPlan,
+  ralliedPace,
   rankPace,
   rematch,
   startCup,
@@ -25,6 +26,8 @@ import {
 } from "./lapRace";
 
 const FPS = 60;
+/** How many karts are in the whole field's race: everyone who races, and Milo. */
+const KARTS = CUP_FIELD.length + 1;
 const GO: KartInput = { steer: 0, throttle: 1, brake: 0 };
 
 /**
@@ -175,16 +178,16 @@ const setDown = (rival: Rival, along: number, side: number, pace = rival.pace, s
 const pairOf = (a: number, b: number, karts: number) => a * karts - (a * (a + 1)) / 2 + (b - a - 1);
 
 describe("the field of the Canyon Cup", () => {
-  it("is every friend from every world, with Skip, Pepper, Monty and the marmots: sixty-three karts on the grid with Milo's, each in a place of its own", () => {
+  it("is every friend from every world, with Skip, Pepper, Monty and the marmots: eighty-four karts on the grid with Milo's, each in a place of its own", () => {
     const state = startCup(1, 1, 7, 100, CANYON_CUP);
     expect(state.phase).toBe("ready");
     expect(state.rivals.map((rival) => rival.id)).toEqual(CUP_FIELD);
-    expect(state.rivals).toHaveLength(62);
-    expect(GRID).toHaveLength(64);
+    expect(state.rivals).toHaveLength(83);
+    expect(GRID).toHaveLength(84);
     const entrants = [state.milo, ...state.rivals];
     const slots = entrants.map((entrant) => slotOf(entrant.kart));
     expect(Math.min(...slots)).toBe(0);
-    expect(new Set(slots).size).toBe(63);
+    expect(new Set(slots).size).toBe(84);
     for (const [i, entrant] of entrants.entries()) {
       expect(entrant.kart.speed).toBe(0);
       expect(entrant.progress).toBe(GRID[slots[i]].along);
@@ -195,7 +198,7 @@ describe("the field of the Canyon Cup", () => {
     expect(state.placing).toBeNull();
     expect(state.homes).toBe(0);
     // Every pair of karts is kept an eye on, for whether they are touching.
-    expect(state.touching).toHaveLength((63 * 62) / 2);
+    expect(state.touching).toHaveLength((84 * 83) / 2);
   });
 
   it("starts Milo part-way down the grid, with racers in front of him and behind him: his place counts the karts in front", () => {
@@ -213,8 +216,8 @@ describe("the field of the Canyon Cup", () => {
     }
     // And somewhere different from race to race.
     expect(rows.size).toBeGreaterThanOrEqual(4);
-    // With the whole field, from seventeen to thirty-four of the others in front of him.
-    expect([Math.round(63 * CUP.miloFrom), Math.round(63 * CUP.miloTo)]).toEqual([17, 34]);
+    // With the whole field, from seventeen to thirty-four of the others in front of him, and all the rest behind.
+    expect([Math.round(KARTS * CUP.miloFrom), Math.round(KARTS * CUP.miloTo)]).toEqual([17, 34]);
   });
 
   it("starts Milo nearer the front when the others are held under his pace, raced again: never on the front row, with racers to get past", () => {
@@ -222,20 +225,20 @@ describe("the field of the Canyon Cup", () => {
     for (let seed = 1; seed <= 30; seed++) {
       const state = startCup(1, 2, seed, 0, CANYON_CUP, CUP_FIELD, 0.5);
       const mine = slotOf(state.milo.kart);
-      expect(mine, `${seed}`).toBeGreaterThanOrEqual(Math.round(63 * CUP.againFrom));
-      expect(mine, `${seed}`).toBeLessThanOrEqual(Math.round(63 * CUP.againTo));
+      expect(mine, `${seed}`).toBeGreaterThanOrEqual(Math.round(KARTS * CUP.againFrom));
+      expect(mine, `${seed}`).toBeLessThanOrEqual(Math.round(KARTS * CUP.againTo));
       expect(state.place, `${seed}`).toBe(mine + 1);
       rows.add(Math.floor(mine / GRID_ACROSS.length));
       // Raced again with nobody held, after a race he never finished, he starts as far back as ever.
       const back = slotOf(startCup(1, 2, seed, 0, CANYON_CUP).milo.kart);
-      expect(back, `${seed}`).toBeGreaterThanOrEqual(Math.round(63 * CUP.miloFrom));
-      expect(back, `${seed}`).toBeLessThanOrEqual(Math.round(63 * CUP.miloTo));
+      expect(back, `${seed}`).toBeGreaterThanOrEqual(Math.round(KARTS * CUP.miloFrom));
+      expect(back, `${seed}`).toBeLessThanOrEqual(Math.round(KARTS * CUP.miloTo));
     }
     expect(rows.size).toBeGreaterThanOrEqual(3);
-    expect(Math.round(63 * CUP.againFrom)).toBeGreaterThanOrEqual(GRID_ACROSS.length);
+    expect(Math.round(KARTS * CUP.againFrom)).toBeGreaterThanOrEqual(GRID_ACROSS.length);
     expect(CUP.againTo).toBeLessThanOrEqual(CUP.miloFrom);
     // With the whole field, from six to fourteen of the others in front of him: not long in the crowd behind them in the first bends.
-    expect([Math.round(63 * CUP.againFrom), Math.round(63 * CUP.againTo)]).toEqual([6, 14]);
+    expect([Math.round(KARTS * CUP.againFrom), Math.round(KARTS * CUP.againTo)]).toEqual([6, 14]);
   });
 
   it("draws a new grid for every race, and the same one for the same race", () => {
@@ -259,7 +262,7 @@ describe("the field of the Canyon Cup", () => {
     for (let seed = 1; seed <= 12; seed++) {
       const state = startCup(1, 1, seed, 0, CANYON_CUP);
       expect(state.rivals.map((rival) => rival.rank).sort((a, b) => a - b)).toEqual(state.rivals.map((_, i) => i));
-      for (const rival of state.rivals) expect(Math.abs(rival.pace - rankPace(rival.rank, 62, 1, 1)), rival.id).toBeLessThanOrEqual(CUP.paceWobble + 1e-12);
+      for (const rival of state.rivals) expect(Math.abs(rival.pace - rankPace(rival.rank, CUP_FIELD.length, 1, 1)), rival.id).toBeLessThanOrEqual(CUP.paceWobble + 1e-12);
       quickest.add(state.rivals.find((rival) => rival.rank === 0)!.id);
     }
     expect(quickest.size).toBeGreaterThanOrEqual(8);
@@ -277,10 +280,10 @@ describe("the field of the Canyon Cup", () => {
         for (const behind of order.slice(place + 1)) if (behind.rank < rival.rank) unordered++;
       }
       // Plenty of them start in front of someone quicker.
-      expect(unordered, `${seed}`).toBeGreaterThan(62);
+      expect(unordered, `${seed}`).toBeGreaterThan(CUP_FIELD.length);
       // The front three rows are mostly the quick ones, and the back three mostly the gentle ones.
       expect(mean(order.slice(0, 12)), `${seed}`).toBeLessThan(14);
-      expect(mean(order.slice(-12)), `${seed}`).toBeGreaterThan(47);
+      expect(mean(order.slice(-12)), `${seed}`).toBeGreaterThan(CUP_FIELD.length - 15);
       poles.add(order.findIndex((rival) => rival.rank === 0));
     }
     // The quickest does not always start at the very front.
@@ -1053,7 +1056,7 @@ describe("Milo's place in the race", () => {
 
 describe("the other racers' pace", () => {
   it("is spread from the quickest to the gentlest, a different pace for each place in the order, quicker in each round, and never the kart's best", () => {
-    for (const count of [3, 62]) {
+    for (const count of [3, CUP_FIELD.length]) {
       expect(rankPace(0, count, 1, 1)).toBe(CUP.quickest);
       expect(rankPace(count - 1, count, 1, 1)).toBeCloseTo(CUP.gentlest, 12);
       for (const round of [1, 2, 3]) {
@@ -1068,14 +1071,19 @@ describe("the other racers' pace", () => {
     // A racer on its own is the quickest.
     expect(rankPace(0, 1, 1, 1)).toBe(CUP.quickest);
     // A few quick ones at the front, and more and more of the field nearer the gentlest: plenty of karts for a child to pass, and a race for the first three.
-    expect(rankPace(30, 62, 1, 1)).toBeLessThan((CUP.quickest + CUP.gentlest) / 2);
-    expect(rankPace(2, 62, 1, 1)).toBeGreaterThan(0.8);
+    expect(rankPace(Math.round(CUP_FIELD.length / 2), CUP_FIELD.length, 1, 1)).toBeLessThan((CUP.quickest + CUP.gentlest) / 2);
+    expect(rankPace(2, CUP_FIELD.length, 1, 1)).toBeGreaterThan(0.8);
+    // And few enough quick ones for a child to get past in two laps, however many race: no more than there were in a field of sixty-two.
+    const quickerThan = (pace: number) => CUP_FIELD.filter((_, rank) => rankPace(rank, CUP_FIELD.length, 1, 1) > pace).length;
+    expect(quickerThan(0.8)).toBeLessThanOrEqual(5);
+    expect(quickerThan(0.7)).toBeLessThanOrEqual(18);
+    expect(quickerThan(0.7)).toBeGreaterThanOrEqual(12);
     expect(CUP.quickest).toBeLessThan(0.9);
     expect(CUP.gentlest).toBeLessThanOrEqual(0.5);
   });
 
   it("is gentler every time a child races the round again, down to a pace anyone can beat", () => {
-    for (const count of [3, 62]) {
+    for (const count of [3, CUP_FIELD.length]) {
       for (let rank = 0; rank < count; rank++) {
         const floor = CUP.floorQuickest - ((CUP.floorQuickest - CUP.floorGentlest) * rank) / (count - 1);
         for (let tries = 2; tries <= 12; tries++) {
@@ -1101,7 +1109,7 @@ describe("the other racers' pace", () => {
       const state = startCup(1, 1, 7, 0, CANYON_CUP);
       return { ...state, phase: "done", placing: 40, took: (state.laps * LAP_LENGTH) / (pace * KART.top) };
     };
-    const usual = (rival: Rival) => rankPace(rival.rank, 62, 1, 2);
+    const usual = (rival: Rival) => rankPace(rival.rank, CUP_FIELD.length, 1, 2);
     const near = (rival: Rival) => expect(Math.abs(rival.pace - usual(rival)), rival.id).toBeLessThanOrEqual(CUP.paceWobble + 1e-12);
     /** The racers Milo has to get past to come in the first three, from the quickest of them to the gentlest. */
     const toPass = (rivals: readonly Rival[]) => rivals.filter((rival) => rival.rank >= CUP.podium - 1).sort((a, b) => a.rank - b.rank);
@@ -1128,7 +1136,7 @@ describe("the other racers' pace", () => {
     expect(CUP.slowest).toBeLessThan(CUP.floorGentlest);
     // And it lasts only for the race after: it is what Milo managed last time that counts.
     for (const rival of startCup(1, 3, 8, 900, CANYON_CUP).rivals) {
-      expect(Math.abs(rival.pace - rankPace(rival.rank, 62, 1, 3)), rival.id).toBeLessThanOrEqual(CUP.paceWobble + 1e-12);
+      expect(Math.abs(rival.pace - rankPace(rival.rank, CUP_FIELD.length, 1, 3)), rival.id).toBeLessThanOrEqual(CUP.paceWobble + 1e-12);
     }
   });
 
@@ -1191,6 +1199,35 @@ describe("the other racers' pace", () => {
     // It leads those he has to beat, so it hardly waits at all to begin with.
     expect(top).toBeGreaterThan(own * (1 - CUP.ease) + 1);
   });
+
+  it("picks up for a racer a long way behind Milo, more the further back it is, though never to the kart's best: the back of the field keeps with the rest", () => {
+    // Anywhere near him it drives as it would beside him, easing off or hurrying with the others.
+    for (const usual of [0.35, 0.5, 0.53]) for (const behind of [-300, 0, CUP.rallyFrom]) expect(ralliedPace(0.5, usual, behind)).toBe(usual);
+    // Far back, it goes as much quicker than its own pace as it ever does, however much the others are easing off just then.
+    for (const usual of [0.35, 0.5, 0.53]) for (const behind of [CUP.rallyBy, 400]) expect(ralliedPace(0.5, usual, behind)).toBeCloseTo(0.5 * (1 + CUP.rally), 12);
+    // Steadily: the further back, the quicker, with no jumps.
+    for (let behind = 0; behind < 200; behind += 1) {
+      expect(ralliedPace(0.5, 0.35, behind + 1)).toBeGreaterThanOrEqual(ralliedPace(0.5, 0.35, behind));
+      expect(ralliedPace(0.5, 0.35, behind + 1) - ralliedPace(0.5, 0.35, behind)).toBeLessThan(0.01);
+    }
+    expect(ralliedPace(0.88, 0.88, 400)).toBe(CUP.ceiling);
+    // Only out of his sight behind him: whoever he can see back there is not suddenly quicker for it.
+    expect(CUP.rallyFrom).toBeGreaterThanOrEqual(30);
+  });
+
+  it("keeps the back of the field from being lapped: nobody near the front comes up behind karts a lap down on their way to the line", () => {
+    // Two draws where the leaders used to run into the back of the field on the last bend.
+    for (const seed of [2, 4]) {
+      let furthest = 0;
+      play(away(1, 1, seed, CUP_FIELD), driving(), 200, (state) => {
+        const front = Math.max(state.milo.progress, ...state.rivals.map((rival) => rival.progress));
+        furthest = Math.max(furthest, front - Math.min(...state.rivals.map((rival) => rival.progress)));
+        return state.placing !== null || state.rivals.some((rival) => rival.home !== null);
+      });
+      expect(furthest, `${seed}`).toBeGreaterThan(100);
+      expect(furthest, `${seed}`).toBeLessThan(LAP_LENGTH - 30);
+    }
+  }, 120_000);
 
   it("really is how they drive: down the straight, slower than their own pace with Milo left far behind, and quicker with him ahead", () => {
     const begun = away();
@@ -1270,7 +1307,7 @@ describe("the other racers' pace", () => {
     const lanes: number[] = [];
     for (let seed = 1; seed <= 8; seed++) {
       for (const rival of startCup(1, 1, seed, 0, CANYON_CUP).rivals) {
-        paces.push(rival.pace - rankPace(rival.rank, 62, 1, 1));
+        paces.push(rival.pace - rankPace(rival.rank, CUP_FIELD.length, 1, 1));
         lanes.push(rival.lane - GRID[slotOf(rival.kart)].side);
       }
     }
@@ -1449,15 +1486,20 @@ describe("touching another racer", () => {
   });
 
   it("tells nothing of what the other racers bump into: a post nobody saw, right in front of one of them on the grid", () => {
-    // A racer on its own, so that nobody else racing away from Milo has it wait for him.
-    const start = away(1, 1, 7, ["skip"]);
-    const slot = GRID[slotOf(start.rivals[0].kart)];
+    // A racer on its own, so that nobody else racing away from Milo has it wait for him, with the width of the road between the two of them.
+    const begun = put(away(1, 1, 7, ["skip"]), GRID[0].along, GRID[0].side);
+    const slot = GRID[GRID_ACROSS.length - 1];
+    const start = { ...begun, rivals: [setDown(begun.rivals[0], slot.along, slot.side)] };
     const post = roadSpot(slot.along + 3, slot.side);
     const course: CupCourse = { ...CANYON_CUP, world: withRounds(CANYON_CUP.world, [{ x: post.x, z: post.z, reach: 0.4 }]) };
     let pastAt = Infinity;
+    let met = false;
     const race = play(start, idle, 12, undefined, (state) => {
-      if (state.rivals[0].progress > 4) pastAt = Math.min(pastAt, state.time - start.time);
+      const { kart, progress } = state.rivals[0];
+      met ||= Math.hypot(kart.x - post.x, kart.z - post.z) < 0.4 + KART.radius + 0.02;
+      if (progress > 4) pastAt = Math.min(pastAt, state.time - start.time);
     }, FPS, course);
+    expect(met).toBe(true);
     expect(of(race.events, "kart")).toEqual([]);
     expect(of(race.events, "nudge")).toEqual([]);
     // It remembers that it ran into something there, and finds its way round.

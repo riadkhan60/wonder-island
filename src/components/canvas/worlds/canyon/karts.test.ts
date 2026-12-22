@@ -17,6 +17,7 @@ import {
   KART_SEAT,
   KART_TUB,
   KART_WHEELS,
+  SMALL_LEVELS,
   buildBaskets,
   buildDriver,
   buildFamily,
@@ -518,9 +519,11 @@ describe("the whole field of the Canyon Cup", () => {
         expect(hand.z, id).toBeGreaterThan(shoulder.z + 0.05);
         // Pointing at the grips: the paw comes forward and to the height of the grips as far as the arm is long.
         const grip = handFromSeat(Math.sign(shoulder.x));
-        const toGrip = grip.clone().sub(shoulder).setX(0).normalize();
-        const along = hand.clone().sub(shoulder).setX(0).normalize();
-        expect(along.dot(toGrip), id).toBeGreaterThan(0.95);
+        const toGrip = grip.clone().sub(shoulder).setX(0);
+        const along = hand.clone().sub(shoulder).setX(0);
+        expect(along.clone().normalize().dot(toGrip.clone().normalize()), id).toBeGreaterThan(0.95);
+        // And no further: a long front leg is drawn up, so its hoof comes to rest on the handlebars, not in the air in front of its owner's nose.
+        expect(along.length(), id).toBeLessThan(toGrip.length() + 0.09);
       }
     }
     expect(reaching).toBeGreaterThan(FRIENDS.length * 0.8);
@@ -722,14 +725,15 @@ const SIGHTS = [new THREE.Vector3(0, 0.3, -1), new THREE.Vector3(-0.7, 0.3, -0.7
 /**
  * Each level further off looks just as the model does close up from where it takes over: seen against the
  * road from every side, a pixel twice its error across, as it is from the distance it is first drawn at (see
- * `detailFor`), no more than one pixel in 25 shows a colour that pixel or one beside it does not show close up.
+ * `detailFor`), no more than one pixel in 25 shows a colour that pixel or one beside it does not show close up:
+ * one in 16 at the last level, where a racer is no more than two or three hundred pixels in all.
  */
 function looksTheSame(levels: THREE.BufferGeometry[], name: string) {
   for (const from of SIGHTS) {
     for (let i = 1; i < levels.length; i++) {
       const frame = frameAround(levels[0], from, 2 * KART_DETAIL[i]);
       const changed = difference(picture(levels[0], frame, GROUND.tarmac), picture(levels[i], frame, GROUND.tarmac));
-      expect(changed, `${name} level ${i} from ${from.toArray()}`).toBeLessThan(1 / 25);
+      expect(changed, `${name} level ${i} from ${from.toArray()}`).toBeLessThan(i < SMALL_LEVELS ? 1 / 25 : 1 / 16);
     }
   }
 }
@@ -776,7 +780,8 @@ describe("the field far off: each racer and family drawn simpler the further off
       asMade(levels[0], buildRacerKart(id), id);
       expect(triangles(levels[1]), id).toBeLessThan(0.8 * triangles(levels[0]));
       expect(triangles(levels[2]), id).toBeLessThan(triangles(levels[0]) / 3);
-      field += triangles(levels[2]);
+      expect(triangles(levels[3]), id).toBeLessThan(triangles(levels[2]));
+      field += triangles(levels[3]);
     }
     expect(field).toBeLessThan(60_000);
   }, 60_000);
@@ -788,18 +793,35 @@ describe("the field far off: each racer and family drawn simpler the further off
     }
   }, 60_000);
 
-  it("flies the whip and its pennant whole at every level, however far off, so every racer's colour still flies high over the field", () => {
+  it("flies the whip and its pennant at every level, however far off, so every racer's colour still flies high over the field", () => {
     for (const id of ["skip", "pepper", "monty", "pip", "olive", "juno", "ruby"] as const) {
       const levels = levelsOf(id);
-      // Everything up over the drivers' heads, where only the whip's top and its pennant are, just as it is close up.
-      const top = (level: THREE.BufferGeometry) =>
-        corners(level)
-          .map((corner, i) => (corner.y > 1.9 ? `${corner.toArray().map((value) => value.toFixed(5))} ${colourAt(level, i).getHexString()}` : ""))
-          .filter(Boolean)
-          .sort();
-      expect(painted(levels[0], kartLook(id).color).filter((corner) => corner.y > 1.9).length, id).toBeGreaterThanOrEqual(3);
+      // Up over the drivers' heads, where only the whip's top and its pennant are: how much of the pennant there is, both sides of it, and how far it reaches.
+      const pennant = (level: THREE.BufferGeometry) => {
+        const points = corners(level);
+        const order: number[] = [];
+        const index = level.index!;
+        for (let k = 0; k < index.count; k += 3) {
+          const triangle = [index.getX(k), index.getX(k + 1), index.getX(k + 2)];
+          if (triangle.every((corner) => points[corner].y > 1.9 && same(colourAt(level, corner), kartLook(id).color))) order.push(...triangle);
+        }
+        const box = new THREE.Box3();
+        let area = 0;
+        for (let k = 0; k < order.length; k += 3) {
+          const [a, b, c] = [points[order[k]], points[order[k + 1]], points[order[k + 2]]];
+          for (const corner of [a, b, c]) box.expandByPoint(corner);
+          area += new THREE.Triangle(a, b, c).getArea();
+        }
+        return { area, box };
+      };
+      const close = pennant(levels[0]);
+      expect(close.area, id).toBeGreaterThan(0.02);
       levels.forEach((level, i) => {
-        expect(top(level), `${id} level ${i}`).toEqual(top(levels[0]));
+        const { area, box } = pennant(level);
+        // Whole while it can still be made out, and most of it even where it is only a speck of colour two dots across.
+        expect(area, `${id} level ${i}`).toBeGreaterThan((i < SMALL_LEVELS ? 0.95 : 0.75) * close.area);
+        const moved = Math.max(box.min.distanceTo(close.box.min), box.max.distanceTo(close.box.max));
+        expect(moved, `${id} level ${i}`).toBeLessThan(i < SMALL_LEVELS ? 0.03 : 2 * KART_DETAIL[i]);
         // And the whip all the way up to it: at every height, a cream triangle of it reaching across that height.
         const { x, z } = middleOf(painted(level, KART_TRIM.cream).filter((corner) => corner.y > 1.9));
         const points = corners(level);
@@ -835,9 +857,11 @@ describe("the field far off: each racer and family drawn simpler the further off
   });
 
   it("rolls each kart on wheels drawn simpler far off as well, the same size and looking just the same from where each simpler wheel takes over", () => {
+    // Down to very little already at the last but one of the racers' levels, and drawn no simpler than that.
+    expect(SMALL_LEVELS).toBe(KART_DETAIL.length - 1);
     for (const which of WHEELS) {
       const levels = wheelShapes(which);
-      expect(levels.length, which).toBe(KART_DETAIL.length);
+      expect(levels.length, which).toBe(SMALL_LEVELS);
       asMade(levels[0], buildWheel(which), which);
       expect(triangles(levels[2]), which).toBeLessThan(0.6 * triangles(levels[0]));
       keepsItsSize(levels, which);
@@ -884,7 +908,7 @@ describe("the field far off: each racer and family drawn simpler the further off
     const basket = [KART_BASKET.wicker, KART_BASKET.weave, KART_BASKET.blanket];
     for (const family of FAMILIES) {
       const levels = familyShapes(family.kind, family.count);
-      expect(levels.length, family.host).toBe(KART_DETAIL.length);
+      expect(levels.length, family.host).toBe(SMALL_LEVELS);
       asMade(levels[0], buildFamily(family.kind, family.count), family.host);
       expect(triangles(levels[1]), family.host).toBeLessThan(0.5 * triangles(levels[0]));
       expect(triangles(levels[2]), family.host).toBeLessThan(triangles(levels[0]) / 6);

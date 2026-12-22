@@ -510,18 +510,19 @@ export function buildFlamingo(): FriendModel {
 /** A puffling: a ball of grey fluff with a pale face and a small beak, orange only at its tip. */
 export function buildPuffling(): THREE.BufferGeometry {
   const c = FRIENDS.puffling;
+  // Its face stands proud of its fluff, so it still shows once the puffling is drawn more simply far off.
   return merge([
     paintGradient(at(ball(0.2, 2), { p: [0, 0.21, -0.01], s: [1, 1.05, 0.98] }), c.shade, c.body),
     part(ball(0.15, 2), c.belly, { p: [0, 0.19, 0.075], s: [1, 1.05, 0.88] }),
     part(ball(0.165, 2), c.body, { p: [0, 0.48, 0.03] }),
-    part(ball(0.13, 2), c.face, { p: [0, 0.475, 0.088], s: [1.08, 0.95, 0.85] }),
+    part(ball(0.13, 2), c.face, { p: [0, 0.475, 0.1], s: [1.08, 0.95, 0.85] }),
     // A tuft of fluff that never lies down.
     ...[-1, 0, 1].map((i) => part(cone(0.024, 0.1, 5), c.shade, { p: [i * 0.03, 0.655 - Math.abs(i) * 0.012, 0.01], r: [-0.2, 0, -i * 0.4] })),
-    part(ball(1, 1), c.beak, { p: [0, 0.455, 0.215], s: [0.028, 0.05, 0.055] }),
-    part(ball(1, 1), c.beakTip, { p: [0, 0.445, 0.255], s: [0.02, 0.034, 0.03] }),
+    part(ball(1, 1), c.beak, { p: [0, 0.455, 0.227], s: [0.028, 0.05, 0.055] }),
+    part(ball(1, 1), c.beakTip, { p: [0, 0.445, 0.267], s: [0.02, 0.034, 0.03] }),
     ...[-1, 1].flatMap((side) => [
-      part(ball(0.026, 1), EYE, { p: [side * 0.066, 0.505, 0.186] }),
-      part(ball(0.026, 1), c.cheek, { p: [side * 0.105, 0.455, 0.162], s: [1, 0.7, 0.4] }),
+      part(ball(0.026, 1), EYE, { p: [side * 0.066, 0.505, 0.198] }),
+      part(ball(0.026, 1), c.cheek, { p: [side * 0.105, 0.455, 0.174], s: [1, 0.7, 0.4] }),
       part(ball(0.085, 1), c.shade, { p: [side * 0.195, 0.22, -0.01], s: [0.35, 1.1, 0.9] }),
       part(ball(0.05, 1), c.feet, { p: [side * 0.08, 0.02, 0.06], s: [1.2, 0.4, 1.5] }),
     ]),

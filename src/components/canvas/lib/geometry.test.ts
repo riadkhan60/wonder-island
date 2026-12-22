@@ -22,6 +22,52 @@ function volume(geometry: THREE.BufferGeometry): number {
   return sum;
 }
 
+describe("a ball", () => {
+  it("is round whatever its size: each corner on it once, shared by the triangles that meet there, and lit straight outwards", () => {
+    for (const [detail, faces] of [20, 80, 180, 320].entries()) {
+      for (const radius of [0.02, 0.35, 1, 12]) {
+        const name = `${radius} at ${detail}`;
+        const round = ball(radius, detail);
+        const points = corners(round);
+        expect(round.index!.count, name).toBe(faces * 3);
+        // A closed ball of triangles has half as many corners as it has faces, and two more.
+        expect(points.length, name).toBe(faces / 2 + 2);
+        const normal = new THREE.Vector3();
+        points.forEach((point, i) => {
+          expect(point.length() / radius, name).toBeCloseTo(1, 5);
+          normal.fromBufferAttribute(round.attributes.normal, i);
+          expect(normal.length(), name).toBeCloseTo(1, 5);
+          expect(normal.dot(point) / radius, name).toBeCloseTo(1, 5);
+        });
+        // No two corners in one place, and its faces all about the same size.
+        const nearest = Math.min(...points.slice(1).map((point) => point.distanceTo(points[0])));
+        expect(nearest / radius, name).toBeGreaterThan(0.2);
+        const areas = each(round).map(([a, b, c]) => new THREE.Triangle(a, b, c).getArea() / (radius * radius));
+        expect(Math.max(...areas) / Math.min(...areas), name).toBeLessThan(2.2);
+        expect(room(round) / radius ** 3, name).toBeGreaterThan(2.5);
+        expect(Object.keys(round.attributes).sort(), name).toEqual(["normal", "position"]);
+      }
+    }
+  });
+
+  it("is a new one each time: squashing one, or turning it inside out, leaves the next round", () => {
+    const first = ball(0.5, 1);
+    const triangles = [...first.index!.array];
+    const squashed = at(first, { p: [0, 3, 0], s: [1, 0.2, 1] });
+    squashed.index!.array.reverse();
+    squashed.attributes.normal.setXYZ(0, 9, 9, 9);
+    const next = ball(0.5, 1);
+    expect([...next.index!.array]).toEqual(triangles);
+    expect(room(next)).toBeGreaterThan(2.5 * 0.125);
+    const normal = new THREE.Vector3();
+    corners(next).forEach((point, i) => {
+      expect(point.length()).toBeCloseTo(0.5, 6);
+      expect(normal.fromBufferAttribute(next.attributes.normal, i).dot(point)).toBeCloseTo(0.5, 6);
+    });
+    expect(boundsOf(next).max.y).toBeLessThan(0.51);
+  });
+});
+
 describe("a tube: a neck, a tail, a trunk", () => {
   const straight = tube(
     [

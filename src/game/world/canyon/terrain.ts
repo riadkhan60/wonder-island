@@ -124,6 +124,8 @@ export function terrainHeight(x: number, z: number): number {
 }
 
 function groundHeight(x: number, z: number): number {
+  // On the road, quickly, for everyone driving on it asks at every step: it is dead level all the way round.
+  if (roadWithin(x, z, CIRCUIT.halfWidth)) return BASE_HEIGHT;
   const distance = Math.hypot(x, z);
   const coastT = distance / coastRadius(Math.atan2(z, x));
   if (coastT >= 1) {
