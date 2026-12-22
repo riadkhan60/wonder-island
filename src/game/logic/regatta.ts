@@ -17,6 +17,7 @@ import { createRng, randRange, shuffle } from "@/game/core/rng";
 import { COMPASS, type CompassPoint } from "@/game/world/compass";
 import { mooredBoat, partBoats, stepBoat, type Boat, type BoatWater } from "./boat";
 import { IDLE, halting, wrapYaw, type KartEvent, type KartInput } from "./kart";
+import { readySea, seaYaw } from "./seaWay";
 
 /** The boats that sail along, each with a gull at the tiller. */
 export const REGATTA_BOATS = ["teacup", "marigold", "thistle"] as const;
@@ -139,6 +140,7 @@ function sailedSoFar(course: RegattaCourse, sailor: RegattaSailor): number {
 }
 
 export function startRegatta(round: number, seed: number, now: number, course: RegattaCourse): RegattaState {
+  readySea(course.water, course.buoys);
   const played = Math.max(1, Math.min(3, Math.round(round)));
   const rng = createRng(seed);
   const count = REGATTA.boats[played - 1];
@@ -185,11 +187,14 @@ function steerFor(boat: Boat, to: Point, pace: number): KartInput {
   return { steer, throttle: pace * (Math.abs(off) > 1.2 ? 0.6 : 1), brake: 0 };
 }
 
-/** Which way the next buoy lies from Milo's boat, and how far, for the arrow. */
+/** The arrow goes for a buoy to well within where passing it rounds it. */
+const ARROW_WITHIN = REGATTA.reach - 2;
+
+/** Which way to head for the next buoy, round whatever is in between, and how far off it is, for the arrow. */
 export function regattaGuide(state: RegattaState, course: RegattaCourse): { yaw: number; distance: number } | null {
   if (state.phase !== "race") return null;
-  const to = course.buoys[nextBuoy(state, state.milo)];
-  return { yaw: Math.atan2(to.x - state.milo.boat.x, to.z - state.milo.boat.z), distance: apart(state.milo.boat, to) };
+  const index = nextBuoy(state, state.milo);
+  return { yaw: seaYaw(course.water, course.buoys, index, ARROW_WITHIN, state.milo.boat), distance: apart(state.milo.boat, course.buoys[index]) };
 }
 
 export function tickRegatta(state: RegattaState, now: number, input: KartInput, course: RegattaCourse): { state: RegattaState; events: RegattaEvent[] } {

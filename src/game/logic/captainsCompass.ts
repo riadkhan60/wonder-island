@@ -16,7 +16,7 @@ import { createRng, pick, randInt } from "@/game/core/rng";
 import type { CompassPoint } from "@/game/world/compass";
 import { mooredBoat, stepBoat, type Boat, type BoatWater } from "./boat";
 import { IDLE, type KartEvent, type KartInput } from "./kart";
-import { aimAlong, wayMap, wayTo, type Way, type WayMap } from "./kartWay";
+import { readySea, seaYaw } from "./seaWay";
 
 /** A square of the chart: its column and its row, each counted from 0, from the west and from the south. */
 export interface Square {
@@ -171,7 +171,7 @@ export function startCompass(round: number, seed: number, now: number, course: C
   const boat = mooredBoat(course.start);
   const clue = posed(played, seed, [], boat, course);
   // Worked out now, so that an arrow later shows without a pause.
-  waysOver(course);
+  readySea(course.water, middlesOf(course));
   return {
     phase: "sail",
     round: played,
@@ -207,17 +207,13 @@ export function squareLook(state: CompassState, square: Square): "plain" | "glow
   return state.tried.some((s) => sameSquare(s, square)) ? "tried" : "plain";
 }
 
-const WAYS_TO = new WeakMap<CompassCourse, { map: WayMap; to: Map<string, Way> }>();
+/** The middles of the chart's squares row by row, for the arrow, worked out once for each course. */
+const MIDDLES = new WeakMap<CompassCourse, { x: number; z: number }[]>();
 
-function waysOver(course: CompassCourse): { map: WayMap; to: Map<string, Way> } {
-  let ways = WAYS_TO.get(course);
-  if (!ways) {
-    const half = course.size / 2 + 8;
-    const area = { minX: Math.min(...course.columns) - half, minZ: Math.min(...course.rows) - half, maxX: Math.max(...course.columns) + half, maxZ: Math.max(...course.rows) + half };
-    ways = { map: wayMap(course.water, area), to: new Map() };
-    WAYS_TO.set(course, ways);
-  }
-  return ways;
+function middlesOf(course: CompassCourse): { x: number; z: number }[] {
+  let middles = MIDDLES.get(course);
+  if (!middles) MIDDLES.set(course, (middles = course.rows.flatMap((z) => course.columns.map((x) => ({ x, z })))));
+  return middles;
 }
 
 /** The arrow, once it shows: which way to head for the right square, and how far off its middle is. */
@@ -225,12 +221,8 @@ export function compassGuide(state: CompassState, course: CompassCourse): { yaw:
   if (compassHelp(state) < 2) return null;
   const { square } = state.clue;
   const spot = { x: course.columns[square.col], z: course.rows[square.row] };
-  const ways = waysOver(course);
-  const name = squareName(square);
-  let way = ways.to.get(name);
-  if (!way) ways.to.set(name, (way = wayTo(ways.map, spot, COMPASS_GAME.within)));
-  const aim = aimAlong(way, state.boat.x, state.boat.z);
-  return { yaw: Math.atan2(aim.x - state.boat.x, aim.z - state.boat.z), distance: Math.hypot(spot.x - state.boat.x, spot.z - state.boat.z) };
+  const index = square.row * course.columns.length + square.col;
+  return { yaw: seaYaw(course.water, middlesOf(course), index, COMPASS_GAME.within, state.boat), distance: Math.hypot(spot.x - state.boat.x, spot.z - state.boat.z) };
 }
 
 export function tickCompass(state: CompassState, now: number, input: KartInput, course: CompassCourse): { state: CompassState; events: CompassEvent[] } {

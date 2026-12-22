@@ -31,11 +31,14 @@ module.exports = async (page, h) => {
     }
     held = names;
   };
+  // The arrow on the friend's card, as a child sees it: which way to turn, from straight on. Null while there is none.
+  const arrow = () => W(() => { const el = document.querySelector('.task__way'); const v = el && parseFloat(el.style.getPropertyValue('--turn')); return Number.isFinite(v) ? v : null; });
   const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   let stuck = 0;
   let last = null;
   const steerTo = async (boat, to, stop) => {
-    const way = turn(Math.atan2(to.x - boat.x, to.z - boat.z) - boat.yaw);
+    const shown = await arrow();
+    const way = shown === null ? turn(Math.atan2(to.x - boat.x, to.z - boat.z) - boat.yaw) : -turn(shown);
     const far = Math.hypot(to.x - boat.x, to.z - boat.z);
     if (last && Math.hypot(last.x - boat.x, last.z - boat.z) < 0.08) stuck++; else stuck = Math.max(0, stuck - 1);
     last = { x: boat.x, z: boat.z };
@@ -92,7 +95,7 @@ module.exports = async (page, h) => {
       while (Date.now() - began < 420000) {
         const s = await state(id);
         if (!s) { out = 'the game closed'; break; }
-        for (const t of await page.locator('.said span').allTextContents()) if (t.trim()) seen.add(t.trim());
+        for (const t of await page.locator('.said span').allTextContents()) if (t.trim()) { if (process.env.SEEN && /This is/.test(t) && !seen.has(t.trim())) await h.shot(`said-${id}`); seen.add(t.trim()); }
         if (s.status !== 'playing') { out = s.status; break; }
         if (id === 'sailing') {
           if (s.phase !== 'race') { await hold(s.phase === 'ready' ? [] : held); await h.wait(150); continue; }

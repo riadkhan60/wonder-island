@@ -67,6 +67,24 @@ describe("Harbour Regatta", () => {
     expect(state.played / laps).toBeLessThan(75);
   });
 
+  it("leads round a jetty or the Rock to the next buoy, from wherever on the water Milo has strayed", () => {
+    const course = REGATTA_COURSES[2];
+    for (const [index, buoy] of course.buoys.entries()) {
+      for (let x = -44; x <= 44; x += 8) {
+        for (let z = -50; z <= 16; z += 6) {
+          if (waterEdge(x, z) > -BOAT.reach) continue;
+          // Nose on to the buoy, as a child who went straight for it would be: the hardest way to be stuck behind something.
+          let state = startRegatta(3, 1, 0, course);
+          const yaw = Math.atan2(buoy.x - x, buoy.z - z);
+          state = { ...state, phase: "race", rivals: [], touching: [], milo: { ...state.milo, rounded: index, boat: { ...state.milo.boat, x, z, yaw } } };
+          let i = 0;
+          for (; i < 45 / STEP && state.milo.rounded === index; i++) state = tickRegatta(state, state.time + STEP, skilled(state), course).state;
+          expect(state.milo.rounded, `buoy ${index + 1} from ${x},${z}`).toBe(index + 1);
+        }
+      }
+    }
+  }, 60000);
+
   it("can be won, and can be lost, and both are finished", () => {
     const placings = [1, 2, 3, 4, 5, 6].map((seed) => sail(1, seed, skilled, 400).state.milo.home);
     expect(placings.filter((p) => p === 1).length).toBeGreaterThanOrEqual(3);
@@ -145,6 +163,33 @@ describe("Harbour Regatta", () => {
     expect(lapNow({ ...s, milo: { ...s.milo, rounded: 8 } })).toBe(2);
     expect(nextBuoy(s, { rounded: 4 })).toBe(0);
   });
+});
+
+describe("the arrow of Captain's Compass", () => {
+  it("leads to every square from wherever on the water Milo is, round the Rock and the jetties", () => {
+    const course = COMPASS_COURSE;
+    for (const col of [0, 1, 2, 3]) {
+      for (const row of [0, 1, 2, 3]) {
+        if (course.shut.some((s) => s.col === col && s.row === row)) continue;
+        const square = { col, row };
+        const to = { x: course.columns[col], z: course.rows[row] };
+        for (let x = -44; x <= 44; x += 11) {
+          for (let z = -50; z <= 16; z += 6) {
+            if (waterEdge(x, z) > -BOAT.reach) continue;
+            let state = startCompass(1, 1, 0, course);
+            state = { ...state, said: true, stops: 3, clue: { ...state.clue, square }, boat: { ...state.boat, x, z, yaw: Math.atan2(to.x - x, to.z - z) } };
+            let far = Infinity;
+            for (let i = 0; i < 45 / STEP && far > COMPASS_GAME.within; i++) {
+              const guide = compassGuide(state, course)!;
+              far = guide.distance;
+              state = tickCompass(state, state.time + STEP, follow(state.boat, guide.yaw), course).state;
+            }
+            expect(far, `${squareName(square)} from ${x},${z}`).toBeLessThanOrEqual(COMPASS_GAME.within);
+          }
+        }
+      }
+    }
+  }, 60000);
 });
 
 describe("Captain's Compass", () => {
