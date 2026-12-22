@@ -1,6 +1,11 @@
 // Looks at the places of Dewdrop Garden one after another and prints what each costs to draw.
 //
 //   PLACES=start,village node tools/play/play.js tools/play/scenarios/garden-look.js 1280 720
+//
+// The camera keeps looking north unless it is turned, as it is for a player who stands still. To look
+// any way from anywhere, name the spots yourself, each with where Milo stands and what to look towards:
+//
+//   SPOTS='{"door":[-2,61,-8.2,62.5]}' node tools/play/play.js tools/play/scenarios/garden-look.js 1280 720
 const PLACES = {
   start: [0, 58, Math.PI],
   teapot: [-2, 66, -Math.PI / 2 - 0.4],
@@ -20,9 +25,27 @@ const PLACES = {
 };
 module.exports = async (page, h) => {
   const { toWorld, teleport, W } = require('../common')(page, h);
+  /** Turns the camera to look a way. It goes back to where a player last turned it, so it is turned as a drag would. */
+  const turnTo = (yaw) => W((to) => {
+    const { runtime, input } = window.__WONDER__;
+    const left = Math.atan2(Math.sin(to - runtime.camera.yaw), Math.cos(to - runtime.camera.yaw));
+    input.cameraDragX = -left / 0.006;
+    runtime.camera.yaw = to;
+  }, yaw);
   // The best graphics, whatever this computer can manage.
   await W(() => window.__WONDER__.settings.setState({ quality: 'high' }));
   await toWorld('garden');
+  if (process.env.SPOTS) {
+    for (const [name, [x, z, toX, toZ]] of Object.entries(JSON.parse(process.env.SPOTS))) {
+      const yaw = Math.atan2(toX - x, toZ - z);
+      await teleport(x, z, yaw);
+      await turnTo(yaw);
+      await h.wait(1200);
+      await h.shot(`garden-${name}`);
+      h.log(name, JSON.stringify(await W(() => window.__WONDER__.stats())));
+    }
+    return;
+  }
   for (const name of (process.env.PLACES || Object.keys(PLACES).join(',')).split(',')) {
     const [x, z, yaw] = PLACES[name];
     await teleport(x, z, yaw);

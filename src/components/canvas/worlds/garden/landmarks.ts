@@ -11,14 +11,18 @@ import { APPLE, BUGLET_BEDS, FLUFF_NEST, HOME, LEAF_HOUSE, POT_HOUSES, WATERING_
 import { PATCH } from "@/game/world/garden/sites";
 import { terrainHeight } from "@/game/world/garden/terrain";
 import type { BouncerSpec, BridgeSpec, Point3, StepSpec } from "@/game/world/types";
-import { at, ball, capsule, circleShape, cone, cylinder, dome, extrude, insideOut, merge, paint, paintGradient, part, rod, sheet, skin, softBox, torus, tube, turned, type Vec3 } from "../../lib/geometry";
+import { at, ball, capsule, circleShape, cone, cylinder, dome, extrude, faceted, insideOut, merge, paint, paintGradient, part, rod, sheet, skin, softBox, torus, tube, turned, type Vec3 } from "../../lib/geometry";
 import { blade, dewdrop } from "./models";
-import { APPLE_PAINT, CAN, CHINA, DEW, DOOR, FLOWER, FLUFF, GROUND, LANDING, LEAFY, PAD, POT, POT_TRIMS, SILK, TWIG } from "./palette";
+import { APPLE_PAINT, CAN, CHINA, CLOVER, DEW, DOOR, FLOWER, FLUFF, GROUND, LANDING, LEAFY, PAD, POT, POT_TRIMS, SILK, TWIG } from "./palette";
 
 const standing = (geometry: THREE.BufferGeometry, place: Point3 & { yaw: number }) => at(geometry, { p: [place.x, place.y, place.z], r: [0, place.yaw, 0] });
 
-/** A round-topped door with its frame, its foot on the origin, looking along +z. */
-function door(wide: number, tall: number, frame: string, wood: string = DOOR.wood): THREE.BufferGeometry {
+/**
+ * A round-topped door with its frame, its foot on the origin, looking along
+ * +z. `back` is how far its frame reaches back into the house, for a wall that
+ * leans or curves away behind it.
+ */
+function door(wide: number, tall: number, frame: string, { wood = DOOR.wood, back = 0 }: { wood?: string; back?: number } = {}): THREE.BufferGeometry {
   const arch = (half: number, high: number) => {
     const shape = new THREE.Shape();
     shape.moveTo(-half, 0);
@@ -28,7 +32,7 @@ function door(wide: number, tall: number, frame: string, wood: string = DOOR.woo
     return shape;
   };
   return merge([
-    part(extrude(arch(wide / 2 + 0.14, tall + 0.14), 0.16, 0.02), frame),
+    part(extrude(arch(wide / 2 + 0.14, tall + 0.14), 0.16 + back, 0.02), frame, { p: [0, 0, -back / 2] }),
     part(extrude(arch(wide / 2, tall), 0.1, 0.02), wood, { p: [0, 0, 0.12] }),
     ...[-0.25, 0.25].map((x) => part(softBox(0.05, tall * 0.68, 0.04, 0.01), DOOR.woodLight, { p: [x * wide, tall * 0.4, 0.23] })),
     part(ball(0.09, 1), DOOR.knob, { p: [wide * 0.33, tall * 0.45, 0.27] }),
@@ -45,8 +49,27 @@ function roundWindow(radius: number, frame: string): THREE.BufferGeometry {
   ]);
 }
 
+/** A round dot of paint, a little proud of what it is painted on, looking along +z. */
+const dot = (radius: number, colour: string) => part(turned([[radius, -0.02], [radius, 0.014], [radius * 0.72, 0.036], [0, 0.045]], 14), colour, { r: [Math.PI / 2, 0, 0] });
+
+/** The outline of something round, as `turned` takes it: how wide it is at each height, from the foot upward. */
+type Outline = readonly (readonly [radius: number, height: number])[];
+
+/**
+ * Sets a window or a dot, made looking along +z, on the outside of a round
+ * house at a height, `turn` of the way round it. It leans as the wall leans
+ * there, so no part of it is sunk in the wall, and stands `proud` of it.
+ */
+function onWall(thing: THREE.BufferGeometry, wall: Outline, turn: number, y: number, proud = 0): THREE.BufferGeometry {
+  const i = wall.findIndex(([, height], k) => k > 0 && height >= y);
+  const [[low, foot], [high, top]] = [wall[i - 1], wall[i]];
+  const out = low + ((high - low) * (y - foot)) / (top - foot) + proud;
+  // Leaned back first, while it still looks along +z, and only then turned to its place.
+  return at(at(thing, { r: [-Math.atan2(low - high, top - foot), 0, 0] }), { p: [Math.sin(turn) * out, y, Math.cos(turn) * out], r: [0, turn, 0] });
+}
+
 /** The teapot's outline: how wide it is at each height. */
-const TEAPOT_LINE: readonly [number, number][] = [
+const TEAPOT_LINE: Outline = [
   [1.75, 0],
   [1.9, 0.12],
   [2.35, 0.6],
@@ -58,11 +81,11 @@ const TEAPOT_LINE: readonly [number, number][] = [
 
 /** Milo's house: an old china teapot, with a door in its side, a window, a spout for a porch lamp and a lid for a roof. */
 export function buildTeapot(): THREE.BufferGeometry {
-  const dots = [0.75, 1.5, 2.35, 3.95, 4.7, 5.45].map((a, i) => {
-    const y = i % 2 ? 2.2 : 1.3;
-    const r = i % 2 ? 2.5 : 2.58;
-    return part(ball(0.3, 1), i % 2 ? CHINA.blueLight : CHINA.blue, { p: [Math.sin(a) * r, y, Math.cos(a) * r], r: [0, a, 0], s: [1, 1, 0.16] });
-  });
+  // Pale dots on the shoulder and deep blue ones below the belly, all in the open: none behind the spout, the handle or the door.
+  const dots = [
+    ...[1.08, 2.7, 4.0, 5.5].map((turn) => onWall(dot(0.3, CHINA.blueLight), TEAPOT_LINE, turn, 2.475)),
+    ...[2.1, 3.35, 5.1].map((turn) => onWall(dot(0.3, CHINA.blue), TEAPOT_LINE, turn, 1)),
+  ];
   return merge([
     paintGradient(turned(TEAPOT_LINE, 28), CHINA.shade, CHINA.body),
     part(torus(1.82, 0.09, 28, 6), CHINA.blue, { p: [0, 0.1, 0], r: [Math.PI / 2, 0, 0] }),
@@ -75,8 +98,8 @@ export function buildTeapot(): THREE.BufferGeometry {
     paintGradient(tube([{ p: [2.1, 1.25, 0], r: 0.6 }, { p: [2.95, 1.95, 0], r: 0.4 }, { p: [3.35, 3.1, 0], r: 0.28 }], 12, 5), CHINA.shade, CHINA.body),
     part(torus(0.28, 0.07, 12, 5), CHINA.blue, { p: [3.36, 3.12, 0], r: [Math.PI / 2, 0.25, 0] }),
     part(tube([{ p: [-2.1, 2.85, 0], r: 0.17 }, { p: [-3.05, 2.95, 0], r: 0.17 }, { p: [-3.25, 2.0, 0], r: 0.17 }, { p: [-2.45, 1.3, 0], r: 0.17 }], 9, 5), CHINA.blue),
-    at(door(1.15, 1.8, CHINA.blue), { p: [0, 0, 2.38] }),
-    at(roundWindow(0.38, CHINA.blue), { p: [Math.sin(0.62) * 2.52, 2.1, Math.cos(0.62) * 2.52], r: [-0.1, 0.62, 0] }),
+    at(door(1.15, 1.8, CHINA.blue, { back: 0.9 }), { p: [0, 0, 2.46] }),
+    onWall(roundWindow(0.38, CHINA.blue), TEAPOT_LINE, 0.62, 1.75, 0.02),
     part(softBox(1.5, 0.12, 0.7, 0.05), CHINA.shade, { p: [0, 0.05, 2.75] }),
   ]);
 }
@@ -124,7 +147,7 @@ export function buildLeafHouse(): THREE.BufferGeometry {
     part(extrude(wall, 0.12, 0.02), LEAFY.wall, { p: [0, 0, 1.75] }),
     part(extrude(wall, 0.12, 0.02), LEAFY.wall, { p: [0, 0, -2.1], s: [0.8, 0.8, 1] }),
     // A red door with a spot on it: a ladybird lives here.
-    at(door(1.15, 1.8, "#ec4a3c", "#ff7d63"), { p: [0, 0, 1.85] }),
+    at(door(1.15, 1.8, "#ec4a3c", { wood: "#ff7d63" }), { p: [0, 0, 1.85] }),
     ...[-1, 1].map((side) => at(roundWindow(0.3, "#ec4a3c"), { p: [side * 1.35, 1.5, 1.92] })),
     dewdrop(0.24, [0.5, 4.05, 1.2]),
     dewdrop(0.16, [-0.9, 3.45, 0.2]),
@@ -152,10 +175,13 @@ export function dandelionSeed(): THREE.BufferGeometry {
   ]);
 }
 
+/** The outline of a flowerpot upside down, above its rim. */
+const potLine = (top: number, high: number, foot: number, rim: number): Outline => [[foot * 0.97, rim * 0.9], [top, high - 0.06], [top - 0.07, high], [0, high]];
+
 /** A flowerpot upside down: its rim on the ground, its flat bottom on top. `top` is how far the top reaches; it is `high`. */
 function upturnedPot(top: number, high: number, foot: number, rim: number): THREE.BufferGeometry[] {
   return [
-    paintGradient(turned([[foot * 0.97, rim * 0.9], [top, high - 0.06], [top - 0.07, high], [0, high]], 26), POT.clayShade, POT.clay),
+    paintGradient(turned(potLine(top, high, foot, rim), 26), POT.clayShade, POT.clay),
     paint(turned([[foot, 0], [foot, rim], [foot * 0.93, rim + 0.05]], 26), POT.rim),
     part(cylinder(top - 0.12, top - 0.12, 0.01, 22), POT.top, { p: [0, high - 0.002, 0] }),
   ];
@@ -163,14 +189,16 @@ function upturnedPot(top: number, high: number, foot: number, rim: number): THRE
 
 /** A pot house: a flowerpot upside down with a door, two windows, a chimney out of its drain hole and a flower box. */
 export function buildPotHouse(trim: string): THREE.BufferGeometry {
+  const size = [1.95, 4.2, 2.7, 0.85] as const;
+  const wall = potLine(...size);
   return merge([
-    ...upturnedPot(1.95, 4.2, 2.7, 0.85),
-    at(door(1.2, 1.8, trim), { p: [0, 0, 2.55] }),
-    ...[-1, 1].map((side) => at(roundWindow(0.38, trim), { p: [Math.sin(side * 0.75) * 2.26, 2.35, Math.cos(0.75) * 2.26], r: [-0.17, side * 0.75, 0] })),
+    ...upturnedPot(...size),
+    at(door(1.2, 1.8, trim, { back: 0.3 }), { p: [0, 0, 2.55] }),
+    ...[-1, 1].map((side) => onWall(roundWindow(0.38, trim), wall, side * 0.75, 2.35, 0.02)),
     part(cylinder(0.3, 0.34, 0.75, 10), POT.hole, { p: [0, 4.4, 0] }),
     part(cone(0.55, 0.36, 12), trim, { p: [0, 4.92, 0] }),
     // Three dots of paint over the door.
-    ...[-0.5, 0, 0.5].map((a) => part(ball(0.15, 1), trim, { p: [Math.sin(a) * 2.09, 3.25, Math.cos(a) * 2.09], s: [1, 1, 0.5] })),
+    ...[-0.5, 0, 0.5].map((a) => onWall(dot(0.15, trim), wall, a, 3.25)),
   ]);
 }
 
@@ -236,11 +264,32 @@ export function buildLilyPad(step: StepSpec): THREE.BufferGeometry {
   return merge(parts);
 }
 
-/** The giant dewdrop: a wobbly round drop resting on a dark leaf. */
+/**
+ * A round leaf of lady's mantle, the plant that gathers the morning's dew:
+ * pleated like a fan, with nine lobes round its edge and a pale rim. It lies
+ * on the ground, dark enough to show on the grass; its middle, `under` across,
+ * is left out, as whatever lies on it hides that.
+ */
+function mantleLeaf(under: number, reach: number): THREE.BufferGeometry {
+  const lobes = 9;
+  const ring = (dip: number, tip: number, low: number, high: number) =>
+    Array.from({ length: lobes * 2 + 1 }, (_, i): Vec3 => {
+      const a = (i / (lobes * 2)) * Math.PI * 2;
+      const out = i % 2 ? tip : dip;
+      return [Math.sin(a) * out, i % 2 ? high : low, Math.cos(a) * out];
+    });
+  const edge = ring(reach * 0.86, reach * 0.96, 0.03, 0.13);
+  return merge([
+    paint(faceted(skin([ring(under, under, 0.03, 0.07), edge])), FLOWER.stemFoot),
+    paint(faceted(skin([edge, ring(reach * 0.89, reach, 0.03, 0.12)])), CLOVER.mark),
+  ]);
+}
+
+/** The giant dewdrop: a wobbly round drop resting on a dark, pleated leaf. */
 export function buildGiantDewdrop(spec: BouncerSpec): THREE.BufferGeometry {
   const { capRadius: r, capHeight: h } = spec;
   return merge([
-    ...[0, 1, 2].map((i) => at(paint(blade([[-0.2, 0.03, 0.3], [r * 0.8, 0.06, 1.0], [r * 1.35, 0.05, 0.75], [r * 1.75, 0.03, 0]], 0.02), i ? FLOWER.leafShade : FLOWER.leaf), { r: [0, i * 2.1, 0] })),
+    mantleLeaf(r * 0.8, r * 1.75),
     paintGradient(turned([[r * 0.86, 0.02], [r, h * 0.3], [r * 0.93, h * 0.62], [r * 0.66, h * 0.88], [r * 0.32, h * 0.98], [0, h]], 24), DEW.low, DEW.high),
     part(ball(0.2, 1), DEW.shine, { p: [-r * 0.45, h * 0.86, r * 0.42], r: [0.5, 0, 0.5], s: [1.5, 0.35, 0.9] }),
     part(ball(0.09, 1), DEW.shine, { p: [-r * 0.1, h * 0.93, r * 0.55], s: [1, 0.5, 1] }),

@@ -73,6 +73,23 @@ describe("the singing stones, the little drums, the singing logs, the singing cr
     });
   }
 
+  it("dots the cap of a singing toadstool with spots that stay white whatever its note, and leaves most of the cap to the colour of the note", () => {
+    const all = corners(buildChime("toadstools"));
+    const area = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => Math.abs((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)) / 2;
+    let [cap, spots] = [0, 0];
+    for (let i = 0; i + 2 < all.length; i += 3) {
+      const [a, b, c] = all.slice(i, i + 3);
+      if (Math.min(a.at.y, b.at.y, c.at.y) < 0.015) continue;
+      if (a.coloured) cap += area(a.at, b.at, c.at);
+      else if (Math.max(Math.hypot(a.at.x, a.at.z), Math.hypot(b.at.x, b.at.z)) < 0.85) {
+        spots += area(a.at, b.at, c.at);
+        expect(a.shade).toBeGreaterThan(2.4);
+      }
+    }
+    expect(spots).toBeGreaterThan(cap * 0.1);
+    expect(spots).toBeLessThan(cap * 0.3);
+  });
+
   it("makes a singing log a log lying along the ground, longer than it is wide", () => {
     const box = bounds(buildChime("logs"));
     expect(box.max.x - box.min.x).toBeGreaterThan((box.max.z - box.min.z) * 1.4);
