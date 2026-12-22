@@ -87,7 +87,7 @@ const townGemIds = town.hunt!.items.map((g) => g.id);
 const SMALL_WORLDS = ["forest", "snow", "beach", "meadow"] as const;
 const GEM_STICKERS = { forest: "forest-gems", snow: "snow-gems", beach: "beach-gems", meadow: "meadow-gems" } as const;
 /** Every world, each with the helping job added to it in a later update, and its sticker. */
-const WORLDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town"] as const;
+const WORLDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway"] as const;
 const JOB_STICKERS = {
   forest: "forest-flowers",
   snow: "snow-lanterns",
@@ -101,6 +101,7 @@ const JOB_STICKERS = {
   peaks: "peaks-kites",
   canyon: "canyon-flags",
   town: "town-doors",
+  railway: "railway-bells",
 } as const;
 /** Every world's music box, which came after its helping job, and the sticker for copying its three tunes. */
 const TUNE_STICKERS = {
@@ -116,6 +117,7 @@ const TUNE_STICKERS = {
   peaks: "peaks-tunes",
   canyon: "canyon-tunes",
   town: "town-tunes",
+  railway: "railway-tunes",
 } as const;
 
 function withStars(count: number, base: Progress = createProgress()): Progress {
@@ -308,6 +310,15 @@ describe("fresh progress", () => {
         found: [],
         mission: "not-started",
         puzzles: { digging: 0, stacking: 0, bridging: 0, weighing: 0, rolling: 0, piping: 0 },
+        treasures: [],
+        jobs: [],
+        tunes: 0,
+      },
+      railway: {
+        stars: [],
+        found: [],
+        mission: "not-started",
+        puzzles: { steaming: 0, coupling: 0, stopping: 0, shunting: 0, chiming: 0, routing: 0 },
         treasures: [],
         jobs: [],
         tunes: 0,
@@ -729,7 +740,12 @@ describe("levels", () => {
     [5270, 61],
     [5374, 61],
     [5375, 62],
-    [9999, 62],
+    [5484, 62],
+    [5485, 63],
+    [5895, 67],
+    [5999, 67],
+    [6000, 68],
+    [9999, 68],
   ])("%i xp is level %i", (xp, level) => {
     expect(levelForXp(xp).level).toBe(level);
   });
@@ -847,7 +863,7 @@ describe("levels", () => {
   });
 
   it("has six levels to reach in Builder's Town, the last for doing nearly all of it", () => {
-    expect(LEVELS.slice(56).map((l) => l.title)).toEqual([
+    expect(LEVELS.slice(56, 62).map((l) => l.title)).toEqual([
       "Hard Hat",
       "Brick Layer",
       "Crane Spotter",
@@ -855,7 +871,7 @@ describe("levels", () => {
       "Site Boss",
       "Hero of Builder's Town",
     ]);
-    expect(LEVELS.slice(56).map((l) => l.xp)).toEqual([4860, 4960, 5065, 5165, 5270, 5375]);
+    expect(LEVELS.slice(56, 62).map((l) => l.xp)).toEqual([4860, 4960, 5065, 5165, 5270, 5375]);
   });
 
   it("gives every level a name of its own, each needing more than the one before", () => {
@@ -867,7 +883,9 @@ describe("levels", () => {
   });
 
   it("shows a full bar at the top level", () => {
-    expect(levelProgress(5380)).toMatchObject({ level: 62, needed: null, fraction: 1 });
+    expect(levelProgress(6005)).toMatchObject({ level: 68, needed: null, fraction: 1 });
+    // Twelve finished worlds are no longer the top: there is a bar to fill again.
+    expect(levelProgress(5380)).toMatchObject({ level: 62, current: 5, needed: 110 });
     // Eleven finished worlds are no longer the top: there is a bar to fill again.
     expect(levelProgress(4755)).toMatchObject({ level: 56, current: 5, needed: 110 });
     // Ten finished worlds are no longer the top: there is a bar to fill again.
@@ -888,7 +906,7 @@ describe("levels", () => {
     expect(levelProgress(490)).toMatchObject({ level: 8, current: 30, needed: 80 });
   });
 
-  it("has a level to reach in every world, and the top one for finishing all twelve", () => {
+  it("has a level to reach in every world, and the top one for finishing all thirteen", () => {
     expect(levelForXp(computeXp(finish("forest"))).title).toBe("Wonder Hero");
     const two = finish("snow", finish("forest"));
     expect(levelForXp(computeXp(two)).title).toBe("Island Champion");
@@ -912,8 +930,13 @@ describe("levels", () => {
     expect(levelForXp(computeXp(eleven)).title).toBe("Legend of the Canyon");
     const twelve = finish("town", eleven);
     expect(levelForXp(computeXp(twelve)).title).toBe("Hero of Builder's Town");
-    expect(levelForXp(computeXp(twelve)).level).toBe(LEVELS.length);
-    expect(LEVELS).toHaveLength(62);
+    const thirteen = finish("railway", twelve);
+    expect(computeXp(thirteen)).toBe(6005);
+    expect(levelForXp(computeXp(thirteen)).title).toBe("Hero of Whistle Junction");
+    expect(levelForXp(computeXp(thirteen)).level).toBe(LEVELS.length);
+    expect(LEVELS).toHaveLength(68);
+    expect(LEVELS[62].xp).toBeGreaterThan(computeXp(twelve));
+    expect(LEVELS[67].xp).toBeGreaterThan(computeXp(thirteen) - 30);
     // The levels of a world can only be reached once the worlds before it are done.
     expect(LEVELS[8].xp).toBeGreaterThan(computeXp(two));
     expect(LEVELS[11].xp).toBeGreaterThan(computeXp(three));
@@ -1255,12 +1278,12 @@ describe("badges", () => {
       "town-tunes",
     ]);
     expect(badges).toHaveLength(118);
-    expect(badges).toEqual(BADGE_ORDER);
+    expect(badges).toEqual(BADGE_ORDER.slice(0, 118));
   });
 
   it("gives the town badges for town deeds only", () => {
     const badges = earnedBadges(finishEleven());
-    const townBadges = BADGE_ORDER.slice(106);
+    const townBadges = BADGE_ORDER.slice(106, 118);
     for (const badge of townBadges) expect(badges).not.toContain(badge);
     const kits = beaverKitIds.reduce((p, id) => findLittleOne(p, id), createProgress());
     expect(earnedBadges(kits)).toEqual([]);
@@ -1289,7 +1312,7 @@ describe("badges", () => {
   });
 
   it("says what every town badge is for, in words of its own", () => {
-    const townBadges = BADGE_ORDER.slice(106);
+    const townBadges = BADGE_ORDER.slice(106, 118);
     expect(townBadges).toHaveLength(12);
     for (const badge of townBadges) {
       expect(BADGES[badge].id).toBe(badge);
@@ -1953,7 +1976,7 @@ describe("goals", () => {
   });
 
   it("lists the helping job of every world after its games and gems, done once all six places are seen to", () => {
-    const words = { forest: /flower/i, snow: /lantern/i, beach: /sandcastle/i, meadow: /pumpkin/i, valley: /fossil/i, savanna: /pool/i, jungle: /birdhouse/i, moon: /rocket/i, reef: /clam/i, peaks: /kite/i, canyon: /flag/i, town: /door/i };
+    const words = { forest: /flower/i, snow: /lantern/i, beach: /sandcastle/i, meadow: /pumpkin/i, valley: /fossil/i, savanna: /pool/i, jungle: /birdhouse/i, moon: /rocket/i, reef: /clam/i, peaks: /kite/i, canyon: /flag/i, town: /door/i, railway: /bell/i };
     for (const world of WORLDS) {
       const spots = getWorld(world).job.spots.map((s) => s.id);
       const job = (p: Progress) => goals(p, world).at(-2)!;
@@ -2532,10 +2555,10 @@ describe("helping jobs", () => {
   const spotsOf = (world: WorldId) => getWorld(world).job.spots.map((s) => s.id);
 
   it("gives every world one job, done at six places, each with an id of its own", () => {
-    expect(WORLDS.map((world) => getWorld(world).job.kind)).toEqual(["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint"]);
+    expect(WORLDS.map((world) => getWorld(world).job.kind)).toEqual(["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish"]);
     const all = WORLDS.flatMap(spotsOf);
-    expect(all).toHaveLength(72);
-    expect(new Set(all).size).toBe(72);
+    expect(all).toHaveLength(78);
+    expect(new Set(all).size).toBe(78);
     const elsewhere = WORLDS.flatMap((world) => {
       const def = getWorld(world);
       return [...def.stars, ...def.mission.littleOnes, ...(def.hunt?.items ?? [])].map((thing) => thing.id);
@@ -2677,12 +2700,12 @@ describe("the music box tunes", () => {
     }
   });
 
-  it("files each tune sticker straight after the world's job sticker, with Builder's Town's last of all", () => {
+  it("files each tune sticker straight after the world's job sticker, with Whistle Junction's last of all", () => {
     for (const world of WORLDS) {
       expect(BADGE_ORDER.indexOf(TUNE_STICKERS[world]), world).toBe(BADGE_ORDER.indexOf(JOB_STICKERS[world]) + 1);
       expect(BADGES[TUNE_STICKERS[world]].title, world).toMatch(/music/i);
     }
-    expect(BADGE_ORDER.at(-1)).toBe("town-tunes");
+    expect(BADGE_ORDER.at(-1)).toBe("railway-tunes");
   });
 
   it("counts as having started a world", () => {

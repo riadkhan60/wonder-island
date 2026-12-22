@@ -170,6 +170,15 @@ describe("sanitizeProgress", () => {
         jobs: [doorIds[1], doorIds[5]],
         tunes: 2,
       },
+      railway: {
+        stars: ["railway-star-mailbags"],
+        found: ["conker", "dapple"],
+        mission: "active",
+        puzzles: { steaming: 1, coupling: 3, stopping: 2, shunting: 0, chiming: 3, routing: 1 },
+        treasures: [],
+        jobs: ["railway-bell-2", "railway-bell-6"],
+        tunes: 1,
+      },
     };
     expect(sanitizeProgress(save)).toEqual(save);
   });
@@ -213,7 +222,7 @@ describe("sanitizeProgress", () => {
   it("stores nothing personal: only the known worlds and their seven fields survive", () => {
     const save = { ...withPage("forest", { name: "Sam", age: 6 }), location: "home" };
     const clean = sanitizeProgress(save);
-    expect(Object.keys(clean).sort()).toEqual(["beach", "canyon", "forest", "jungle", "meadow", "moon", "peaks", "reef", "savanna", "snow", "town", "valley"]);
+    expect(Object.keys(clean).sort()).toEqual(["beach", "canyon", "forest", "jungle", "meadow", "moon", "peaks", "railway", "reef", "savanna", "snow", "town", "valley"]);
     for (const world of Object.keys(clean) as WorldId[]) {
       expect(Object.keys(clean[world]).sort(), world).toEqual(["found", "jobs", "mission", "puzzles", "stars", "treasures", "tunes"]);
     }

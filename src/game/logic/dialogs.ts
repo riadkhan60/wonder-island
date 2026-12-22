@@ -77,6 +77,11 @@ const HIDING_HINTS: Record<string, string> = {
   rowan: "Rowan plays across the stream, east of the singing pipes.",
   alder: "Alder watches Hazel's new road, just over its east fence.",
   acorn: "Acorn plays just south-east of Mabel's weighbridge.",
+  dapple: "Dapple loves the quiet shore in the west, past the goods yard.",
+  thistle: "Thistle hides in the east, between the halts and the big bend.",
+  heather: "Heather plays by the heather hill, in the south-west.",
+  conker: "Conker went far to the north, across both the tracks.",
+  bracken: "Bracken naps by the sea in the east, past the singing sleepers.",
 };
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five"] as const;
@@ -227,6 +232,17 @@ const MISSIONS: Partial<Record<NpcId, MissionLines>> = {
     stillOut: "My five kits are still out watching the builders.",
     reunion: ["Slap, slap! All five! Into the lodge, my little builders!", "Thank you, Milo. You are a true town friend!"],
     thanks: ["Thank you for bringing my kits home, Milo!", "Come and splash in our pond any time."],
+  },
+  daphne: {
+    ask: [
+      "Tippy-tap! Hello, Milo! Welcome to Whistle Junction!",
+      "My five fawns wandered off to watch the trains, all along the line.",
+      "Can you find Dapple, Thistle, Heather, Conker and Bracken and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five fawns are still out watching the trains.",
+    reunion: ["Tippy-tap! All five! Into the ferns, my little ones!", "Thank you, Milo. You are a true railway friend!"],
+    thanks: ["Thank you for bringing my fawns home, Milo!", "Come and rest in our ferns any time."],
   },
 };
 
@@ -584,6 +600,54 @@ const PUZZLES: Partial<Record<NpcId, PuzzleLines>> = {
       "Can you join the tap to the fountain, all the way across?",
     ],
     again: ["Sniff, sniff! You are a pipe fitter, Milo!", "Do you want to join my pipes again?"],
+  },
+  freddie: {
+    invite: [
+      "Dook, dook! Hello, Milo! My cousins Tansy and Teasel want to race you round the loop!",
+      "Press GO to set off, and BRAKE before the bends. An engine is heavy, and rolls on!",
+      "When you see a whistle board, press WHISTLE for a clear line and a burst of steam!",
+    ],
+    again: ["Dook, dook! You are an engine driver, Milo!", "Do you want to race round the loop again?"],
+  },
+  maggie: {
+    invite: [
+      "Chack, chack! Hello, Milo! So many friends want to ride on the train!",
+      "A blue coach has ten seats. A little yellow truck has one.",
+      "Add coaches and trucks until everyone has a seat. Then blow the whistle!",
+    ],
+    again: ["Chack, chack! You are a train builder, Milo!", "Do you want to seat my friends again?"],
+  },
+  clyde: {
+    invite: [
+      "Neigh, neigh! Hello, Milo! My track is a number line, from 0 to 100.",
+      "I will call a number. Press GO to drive there, and BRAKE to stop.",
+      "If you roll past, hold BRAKE and the engine will back up!",
+    ],
+    again: ["Neigh, neigh! You are a super stopper, Milo!", "Do you want to stop at my numbers again?"],
+  },
+  pippa: {
+    invite: [
+      "Rustle, rustle! Hello, Milo! My trucks like to go in pairs.",
+      "One truck is waiting. Find the truck that makes ten with it!",
+      "Move along with the arrows, and press SEND IT to roll it out!",
+    ],
+    again: ["Rustle, rustle! You are a truck matcher, Milo!", "Do you want to match my trucks again?"],
+  },
+  gilbert: {
+    invite: [
+      "Cock-a-doodle-doo! Hello, Milo! My station clock has stopped!",
+      "I will tell you when the next train comes. Turn the hands to that time.",
+      "Then ring the bell, and in comes the train!",
+    ],
+    again: ["Cock-a-doodle-doo! You are a clock setter, Milo!", "Do you want to set my clock again?"],
+  },
+  angus: {
+    invite: [
+      "Maroo, maroo! Hello, Milo! I send parcels to the seven little halts.",
+      "The track splits and splits again. Lay an arrow for each turn: left, straight on or right.",
+      "Then send the train. It does just what your plan says!",
+    ],
+    again: ["Maroo, maroo! You are a route planner, Milo!", "Do you want to plan my routes again?"],
   },
 };
 

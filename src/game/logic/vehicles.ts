@@ -12,7 +12,7 @@ import type { KartWorld } from "./kart";
 import { DIGGER_HOME, TOWN_ROADS } from "./townSite";
 import { hopDown, tickEngine, waitingEngine, type EngineLine } from "./railDrive";
 import type { EngineInput } from "./railEngine";
-import { ENGINE_HOME, RAILWAY_GROUND, RAILWAY_LINES } from "./railwaySite";
+import { ENGINE_LINE, RAILWAY_GROUND } from "./railwaySite";
 
 export type VehicleKind = "kart" | "digger" | "engine";
 
@@ -35,7 +35,6 @@ const KART: Vehicle = { kind: "kart", roads: CANYON_ROADS, home: KART_HOME, gear
 const DIGGER_VEHICLE: Vehicle = { kind: "digger", roads: TOWN_ROADS, home: DIGGER_HOME, gear: DIGGER.gear };
 
 /** The steam engine: it goes where the rails go, so its home is a place on them. */
-const ENGINE_LINE: EngineLine = { rails: RAILWAY_LINES, ground: RAILWAY_GROUND, home: ENGINE_HOME };
 const { x: engineX, z: engineZ, yaw: engineYaw } = waitingEngine(ENGINE_LINE, 0).kart;
 const ENGINE_VEHICLE: Vehicle = {
   kind: "engine",

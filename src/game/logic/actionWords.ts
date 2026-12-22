@@ -7,7 +7,8 @@
  * asking about his skittles. In the town: Digby counting each scoop into his
  * trucks, Nell showing the picture to build, Hazel measuring her ditches,
  * Mabel weighing her loads, Sprout sending barrels to the cart, and Wilf
- * asking for his pipes to be joined. The same words are shown on screen and
+ * asking for his pipes to be joined. The friends of the railway have a file of
+ * their own, `railwayWords.ts`. The same words are shown on screen and
  * read aloud, so a child who has the voice turned off misses nothing.
  *
  * Nothing here ever says a child got it wrong: a miss is met with the way it
@@ -29,6 +30,7 @@ import { JUMP, padLabel } from "./longJump";
 import { numberWord } from "./narration";
 import { PARCELS, houseLook, postGuide, type Clue, type Turn } from "./parcelPost";
 import { PARKING, bayLook } from "./parkIt";
+import { railwayWords } from "./railwayWords";
 import { MARMOTS, type Side } from "./sledRace";
 import { gateLook } from "./sumGates";
 import type { Sum } from "./sums";
@@ -108,6 +110,12 @@ const AGAIN: Record<ActionGameId, string> = {
   weighing: "Just the same! Shall we weigh again?",
   rolling: "What rolling! Shall we roll again?",
   piping: "What a splash! Shall we play again?",
+  steaming: "What a drive! Shall we race again?",
+  coupling: "What a train! Shall we play again?",
+  stopping: "What stopping! Shall we drive again?",
+  shunting: "What a yard! Shall we match again?",
+  chiming: "What a clock! Shall we set it again?",
+  routing: "What a plan! Shall we plan again?",
 };
 
 export function againWords(id: ActionGameId): ActionWords {
@@ -647,6 +655,13 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
       }
       break;
     }
+    case "steaming":
+    case "coupling":
+    case "stopping":
+    case "shunting":
+    case "chiming":
+    case "routing":
+      return railwayWords(activity, game);
   }
   return null;
 }

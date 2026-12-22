@@ -9,6 +9,7 @@ import { WORLD } from "@/game/world/railway/config";
 import { BALLOON, BELLS, FERN_BED, HOME, MAILBAGS, MUSIC_BOX, NPCS, SIGNPOST, STEPS, supportHeight } from "@/game/world/railway/layout";
 import { BRANCH_AT, INNER_LOOP, RAILS, SHED_AT } from "@/game/world/railway/tracks";
 import type { KartWorld, Round } from "./kart";
+import type { EngineLine } from "./railDrive";
 import type { Engine, Rails } from "./railEngine";
 
 /** How far the small things standing about reach. */
@@ -72,3 +73,6 @@ export function loopAlong(engine: Pick<Engine, "edge" | "along">): number | null
 
 /** Where the engine waits for Milo: at the station, by the platform, just short of the crossing and pointing over it. */
 export const ENGINE_HOME = { ...onLoop(-9), way: 1 as const };
+
+/** All that driving the engine needs to know of the railway. */
+export const ENGINE_LINE: EngineLine = { rails: RAILWAY_LINES, ground: RAILWAY_GROUND, home: ENGINE_HOME };

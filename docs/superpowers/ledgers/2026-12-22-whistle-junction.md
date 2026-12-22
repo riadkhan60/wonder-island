@@ -19,3 +19,9 @@ Task 6: Ruling: the engine slows by itself a little past 0 and 100 — so the ch
 Task 9: Ruling: up and down turn the clock a whole hour in every round, left and right the round's own step — if wrong, change `CLOCK.turn`.
 Task 10: Ruling: a train sent to another halt comes back and the plan is cleared, all but the arrow that was given — a fresh plan is easier to think about than a half-wrong one — if wrong, keep the arrows in `step`, phase `lost`.
 Tasks 5 to 10: done — `loopRace`, `numberStop`, `railButtons` tests pass; every break caught (four gaps found by breaking were closed: the burst of steam, the easing off, the cousins' waiting, the soft stop at the ends of the numbers).
+Task 11: Ruling: the engine's keys have a function of their own, `leversFor`, and `driveFor` is left as it was — the jump key is the whistle in the engine and a brake everywhere else — if wrong, join the two.
+Task 11: done — cards, keys, presses and store; `railwayGames.test.ts` 12 passed.
+Task 12: Ruling: the railway's words are in `railwayWords.ts`, not in `actionWords.ts` — that file is long and shared by three worlds being built at once — if wrong, move them.
+Task 12: Ruling: numbers in the railway's words are figures — a child of six is matching them to the figures on the coaches, the line and the trucks — if wrong, `numberWord` spells up to twenty.
+Task 13: Ruling: `cupField.joining.test.ts` now expects the newcomer and Whistle Junction to be the two worlds outside the cup — the race itself is untouched — if wrong, put the 1 back when the railway joins.
+Task 13: done — 130 stickers, 68 levels, 6005 XP, 63 friends, 50 games; breaks caught.

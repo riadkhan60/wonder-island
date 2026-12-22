@@ -3432,4 +3432,25 @@ describe("the steam engine at Whistle Junction, driven from the store", () => {
     driveOn(FRAME, idle);
     expect(game().drive!.kart.x).toBeCloseTo(HOME.x, 5);
   });
+
+  it("leaves Milo in the engine, just where it stands on the rails, when he leaves a game or goes to the menu", () => {
+    for (const leave of [() => game().leaveActivity(), () => game().quitToMenu()]) {
+      game().play();
+      game().startMinigame("stopping");
+      for (let i = 0; i < 90; i++) {
+        runtime.time += FRAME;
+        game().tickActivity(runtime.time, { ...go, milo: { x: 0, z: 0 } });
+      }
+      const played = game().activity!.game;
+      if (played.id !== "stopping") throw new Error("not Clyde's game");
+      expect(played.state.engine.along).not.toBe(HOME.x);
+      leave();
+      expect(game().activity).toBeNull();
+      expect(game().drive).toMatchObject({ mode: "driving", engine: { edge: played.state.engine.edge, along: played.state.engine.along } });
+      // And it drives on from there.
+      game().play();
+      driveOn(2, go);
+      expect(game().drive!.engine!.along).not.toBe(played.state.engine.along);
+    }
+  });
 });

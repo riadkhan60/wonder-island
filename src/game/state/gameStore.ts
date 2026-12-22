@@ -7,6 +7,7 @@ import { create } from "zustand";
 import {
   DROP_OFF,
   SKY_STAR_IDS,
+  activityEngine,
   activityKart,
   activityOutcome,
   answerActivity,
@@ -56,7 +57,9 @@ import {
   type TuneEvent,
   type TuneState,
 } from "@/game/logic/tunes";
+import { drivenEngine } from "@/game/logic/railDrive";
 import type { EngineInput } from "@/game/logic/railEngine";
+import { ENGINE_LINE } from "@/game/logic/railwaySite";
 import { leaveVehicle, leftStanding, tickVehicle, vehicleIn, waitingVehicle } from "@/game/logic/vehicles";
 import { CABIN_PATH, CABLE_CAR } from "@/game/world/peaks/courses";
 import {
@@ -429,7 +432,7 @@ export const useGameStore = create<GameState>()((set, get) => {
     const session = get().activity;
     if (!session) return;
     const kart = activityKart(session.game);
-    set(kart ? { activity: null, drive: drivenKart(kart, runtime.time) } : { activity: null });
+    set(kart ? { activity: null, drive: drivenOn(session.game, kart) } : { activity: null });
     const spot = DROP_OFF[session.id];
     if (spot) requestTeleport(spot);
     gameEvents.emit("activity-ended", { id: session.id });
@@ -527,7 +530,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       set({ phase: "menu", panel: null, dialog: null, minigame: null, activity: null, ride: null, tune: null });
       // Out of a driving game he stays in his kart, just where it was.
       const kart = activity ? activityKart(activity.game) : null;
-      if (kart) set({ drive: drivenKart(kart, runtime.time) });
+      if (activity && kart) set({ drive: drivenOn(activity.game, kart) });
       if (spot) requestTeleport({ x: spot.x, z: spot.z, yaw: spot.yaw });
     },
 
@@ -983,6 +986,12 @@ export function celebrationUp(state: Pick<GameState, "activity" | "celebrations"
  */
 export function notesWait(state: Pick<GameState, "phase" | "panel" | "activity" | "celebrations">): boolean {
   return state.phase !== "playing" || state.panel !== null || state.activity !== null || celebrationUp(state);
+}
+
+/** What Milo sits in as a driving game leaves him, just where it is: the engine on its rails, or the kart. */
+function drivenOn(game: ActivityGame, kart: Kart): DriveState {
+  const engine = activityEngine(game);
+  return engine ? drivenEngine(engine, ENGINE_LINE, runtime.time) : drivenKart(kart, runtime.time);
 }
 
 /** The kart there is to see in the canyon: the one a driving game is being played in or, between the games, Milo's own. */

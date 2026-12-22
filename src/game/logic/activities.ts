@@ -5,7 +5,10 @@
  * driven in Milo's kart (the Canyon Cup, Sum Gates, the Long Jump, Parcel
  * Post, Park It! and Kart Skittles); and the six of Builder's Town, two
  * driven in the digger (Digger Dig and Bridge Builder) and four played at a
- * machine's controls (Crane Stack, Weighbridge, Ramp Roll and Pipe Tunnels).
+ * machine's controls (Crane Stack, Weighbridge, Ramp Roll and Pipe Tunnels);
+ * and the six of Whistle Junction, two driven in the steam engine (Loop Line
+ * Race and Stop at the Number) and four played with big buttons (Tens and
+ * Ones Train, Ten Truck Yard, Station Clock and Plan the Route).
  *
  * Each game has rules of its own. This is one way to start, move along,
  * finish and try again any of them, on the courses of its own world, so the
@@ -17,6 +20,7 @@ import { homeLength } from "@/game/world/peaks/skyPath";
 import { FORK_MARKERS, MEADOW_GATE, NPCS as PEAKS_NPCS } from "@/game/world/peaks/layout";
 import { RUN_FINISH, RUN_FORKS, RUN_TRACK, runHalfWidth } from "@/game/world/peaks/run";
 import { NPCS as TOWN_NPCS } from "@/game/world/town/layout";
+import { NPCS as RAILWAY_NPCS } from "@/game/world/railway/layout";
 import { ACTION_GAMES, type ActionGameId, type NpcId, type NpcSpec } from "@/game/world/types";
 import { pickHold, startClimb, tickClimb, type ClimbEvent, type ClimbState } from "./abcClimb";
 import { chooseBridge, startBridge, tickBridge, type BridgeEvent, type BridgeState } from "./bridgeBuilder";
@@ -28,14 +32,23 @@ import type { Kart, KartInput } from "./kart";
 import { chooseSkittles, startSkittles, tickSkittles, type SkittlesEvent, type SkittlesState } from "./kartSkittles";
 import { startHerd, tickHerd, type HerdEvent, type HerdField, type HerdState, type Lamb } from "./lambRoundUp";
 import { cupResult, rematch as raceCupAgain, startCup, tickCup, type CupEvent, type CupState } from "./lapRace";
+import { startLoopRace, tickLoopRace, type LoopRaceEvent, type LoopRaceState } from "./loopRace";
 import { startJump, tickJump, type JumpEvent, type JumpState } from "./longJump";
 import { MINIGAMES } from "./minigames";
+import { startNumberStop, tickNumberStop, type NumberStopEvent, type NumberStopState } from "./numberStop";
 import { startPost, tickPost, type PostEvent, type PostState } from "./parcelPost";
 import { startPark, tickPark, type ParkEvent, type ParkState } from "./parkIt";
 import { pressPipes, startPipes, tapPipes, tickPipes, type PipeEvent, type PipeState } from "./pipeTunnels";
+import { engineKart } from "./railDrive";
+import type { Engine } from "./railEngine";
+import { ENGINE_LINE } from "./railwaySite";
 import { pressRoll, startRoll, tickRoll, type RollEvent, type RollState } from "./rampRoll";
+import { pressRoute, startRoute, tickRoute, type RouteEvent, type RouteState } from "./routePlan";
 import { raceResult, rematch, startRace, tickRace, type RaceCourse, type RaceEvent, type RaceState } from "./sledRace";
+import { pressStationClock, startStationClock, tickStationClock, type StationClockEvent, type StationClockState } from "./stationClock";
 import { startGates, tickGates, type GatesEvent, type GatesState } from "./sumGates";
+import { pressTensTrain, startTensTrain, tickTensTrain, type TensTrainEvent, type TensTrainState } from "./tensTrain";
+import { pressTenYard, startTenYard, tickTenYard, type TenYardEvent, type TenYardState } from "./tenYard";
 import { TOWN_BRIDGE, TOWN_DIG } from "./townSite";
 import { pressWeigh, startWeigh, tickWeigh, type WeighEvent, type WeighState } from "./weighbridge";
 
@@ -126,10 +139,16 @@ export const DROP_OFF: Readonly<Record<ActionGameId, { x: number; z: number; yaw
   weighing: inFrontOf("weighing", TOWN_NPCS),
   rolling: inFrontOf("rolling", TOWN_NPCS),
   piping: inFrontOf("piping", TOWN_NPCS),
+  steaming: null,
+  coupling: inFrontOf("coupling", RAILWAY_NPCS),
+  stopping: null,
+  shunting: inFrontOf("shunting", RAILWAY_NPCS),
+  chiming: inFrontOf("chiming", RAILWAY_NPCS),
+  routing: inFrontOf("routing", RAILWAY_NPCS),
 };
 
 // ---------------------------------------------------------------------------
-// Any of the sixteen
+// Any of them
 // ---------------------------------------------------------------------------
 
 export type ActivityGame =
@@ -148,7 +167,13 @@ export type ActivityGame =
   | { id: "bridging"; state: BridgeState }
   | { id: "weighing"; state: WeighState }
   | { id: "rolling"; state: RollState }
-  | { id: "piping"; state: PipeState };
+  | { id: "piping"; state: PipeState }
+  | { id: "steaming"; state: LoopRaceState }
+  | { id: "coupling"; state: TensTrainState }
+  | { id: "stopping"; state: NumberStopState }
+  | { id: "shunting"; state: TenYardState }
+  | { id: "chiming"; state: StationClockState }
+  | { id: "routing"; state: RouteState };
 
 export type ActivityEvent =
   | { game: "racing"; event: RaceEvent }
@@ -166,7 +191,13 @@ export type ActivityEvent =
   | { game: "bridging"; event: BridgeEvent }
   | { game: "weighing"; event: WeighEvent }
   | { game: "rolling"; event: RollEvent }
-  | { game: "piping"; event: PipeEvent };
+  | { game: "piping"; event: PipeEvent }
+  | { game: "steaming"; event: LoopRaceEvent }
+  | { game: "coupling"; event: TensTrainEvent }
+  | { game: "stopping"; event: NumberStopEvent }
+  | { game: "shunting"; event: TenYardEvent }
+  | { game: "chiming"; event: StationClockEvent }
+  | { game: "routing"; event: RouteEvent };
 
 /**
  * What moves a game along: the steering (1 right or up, -1 left or down),
@@ -178,6 +209,8 @@ export interface ActivityInput extends KartInput {
   milo: { x: number; z: number };
   /** Whether the Canyon Cup is to wait at its first word: the other karts are not all there to be seen yet. */
   waiting?: boolean;
+  /** Whether the whistle's cord is pulled, in the games driven in the engine. */
+  whistle?: boolean;
 }
 
 export interface ActivityStep {
@@ -220,10 +253,22 @@ export function startActivity(id: ActionGameId, round: number, seed: number, now
       return { id, state: startRoll(round, seed, now) };
     case "piping":
       return { id, state: startPipes(round, seed, now) };
+    case "steaming":
+      return { id, state: startLoopRace(round, seed, now) };
+    case "coupling":
+      return { id, state: startTensTrain(round, seed, now) };
+    case "stopping":
+      return { id, state: startNumberStop(round, seed, now) };
+    case "shunting":
+      return { id, state: startTenYard(round, seed, now) };
+    case "chiming":
+      return { id, state: startStationClock(round, seed, now) };
+    case "routing":
+      return { id, state: startRoute(round, seed, now) };
   }
 }
 
-/** Milo's kart in a driving game, or the digger in a digger game, as it is now; the other games have none. */
+/** Milo's kart in a driving game, the digger in a digger game or the engine on its rails, as it is now; the other games have none. */
 export function activityKart(game: ActivityGame): Kart | null {
   switch (game.id) {
     case "laps":
@@ -236,9 +281,17 @@ export function activityKart(game: ActivityGame): Kart | null {
     case "digging":
     case "bridging":
       return game.state.kart;
+    case "steaming":
+    case "stopping":
+      return engineKart(game.state.engine, ENGINE_LINE);
     default:
       return null;
   }
+}
+
+/** Milo's steam engine in the railway's driving games, with its place on the rails; the other games have none. */
+export function activityEngine(game: ActivityGame): Engine | null {
+  return game.id === "steaming" || game.id === "stopping" ? game.state.engine : null;
 }
 
 /** Moves a game on to `now`. */
@@ -309,6 +362,30 @@ export function tickActivity(game: ActivityGame, now: number, input: ActivityInp
       const { state, events } = tickPipes(game.state, now);
       return { game: { id: "piping", state }, events: events.map((event) => ({ game: "piping", event })) };
     }
+    case "steaming": {
+      const { state, events } = tickLoopRace(game.state, now, input);
+      return { game: { id: "steaming", state }, events: events.map((event) => ({ game: "steaming", event })) };
+    }
+    case "coupling": {
+      const { state, events } = tickTensTrain(game.state, now);
+      return { game: { id: "coupling", state }, events: events.map((event) => ({ game: "coupling", event })) };
+    }
+    case "stopping": {
+      const { state, events } = tickNumberStop(game.state, now, input);
+      return { game: { id: "stopping", state }, events: events.map((event) => ({ game: "stopping", event })) };
+    }
+    case "shunting": {
+      const { state, events } = tickTenYard(game.state, now);
+      return { game: { id: "shunting", state }, events: events.map((event) => ({ game: "shunting", event })) };
+    }
+    case "chiming": {
+      const { state, events } = tickStationClock(game.state, now);
+      return { game: { id: "chiming", state }, events: events.map((event) => ({ game: "chiming", event })) };
+    }
+    case "routing": {
+      const { state, events } = tickRoute(game.state, now);
+      return { game: { id: "routing", state }, events: events.map((event) => ({ game: "routing", event })) };
+    }
   }
 }
 
@@ -337,7 +414,7 @@ export function answerActivity(game: ActivityGame, number: number): ActivityStep
   return { game: { id: "skittles", state }, events: events.map((event) => ({ game: "skittles", event })) };
 }
 
-/** A button pressed in one of the town's games: the arrows, Go, or Scoop in the digger. */
+/** A button pressed in one of the town's or the railway's games: the arrows, Go, or Scoop in the digger. */
 export type ActivityPress = "left" | "right" | "up" | "down" | "go" | "scoop";
 
 /**
@@ -369,6 +446,26 @@ export function pressActivity(game: ActivityGame, press: ActivityPress): Activit
       if (press === "scoop") return { game, events: [] };
       const { state, events } = pressPipes(game.state, press);
       return { game: state === game.state ? game : { id: "piping", state }, events: events.map((event) => ({ game: "piping", event })) };
+    }
+    case "coupling": {
+      if (press === "scoop") return { game, events: [] };
+      const { state, events } = pressTensTrain(game.state, press);
+      return { game: state === game.state ? game : { id: "coupling", state }, events: events.map((event) => ({ game: "coupling", event })) };
+    }
+    case "shunting": {
+      if (press === "scoop" || press === "up" || press === "down") return { game, events: [] };
+      const { state, events } = pressTenYard(game.state, press);
+      return { game: state === game.state ? game : { id: "shunting", state }, events: events.map((event) => ({ game: "shunting", event })) };
+    }
+    case "chiming": {
+      if (press === "scoop") return { game, events: [] };
+      const { state, events } = pressStationClock(game.state, press);
+      return { game: state === game.state ? game : { id: "chiming", state }, events: events.map((event) => ({ game: "chiming", event })) };
+    }
+    case "routing": {
+      if (press === "scoop") return { game, events: [] };
+      const { state, events } = pressRoute(game.state, press);
+      return { game: state === game.state ? game : { id: "routing", state }, events: events.map((event) => ({ game: "routing", event })) };
     }
     case "digging": {
       if (press !== "scoop") return { game, events: [] };
