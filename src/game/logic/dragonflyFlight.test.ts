@@ -290,3 +290,20 @@ describe("coming to Milo", () => {
     expect(state.x).toBe(78);
   });
 });
+
+describe("Bert's painting board", () => {
+  it("is flown over or round, never through, wherever along it she comes", () => {
+    for (const across of [-2.9, -2, -1, 0, 1, 2, 2.9]) {
+      for (const [from, yaw] of [[7, Math.PI], [-7, 0]]) {
+        const board = { x: 32, z: 38 };
+        let s = aloft({ x: board.x + across, y: terrainHeight(board.x, board.z) + 2.4, z: board.z + from, yaw });
+        for (let t = 0; t < 4; t += FRAME) {
+          const before = s;
+          s = fly(s, FRAME, { ...STILL, go: 1 }, GARDEN_AIR).state;
+          const crossed = (before.z - 37.7) * (s.z - 37.7) <= 0;
+          if (crossed) expect(Math.abs(s.x - board.x) > 3.1 || s.y > terrainHeight(board.x, board.z) + 4.4, `${across} ${yaw}`).toBe(true);
+        }
+      }
+    }
+  });
+});

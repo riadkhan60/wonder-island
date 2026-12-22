@@ -17,6 +17,7 @@ import {
   supportHeight,
 } from "@/game/world/garden/layout";
 import { FLOWER_SIZE, GRASS_SIZE, REED_SIZE, getScenery } from "@/game/world/garden/scenery";
+import { PAINTING } from "@/game/world/garden/sites";
 import { coastRadius, terrainHeight, terrainSlopeDegrees } from "@/game/world/garden/terrain";
 import type { AirRound, AirWorld } from "./dragonflyFlight";
 
@@ -31,6 +32,8 @@ const standing = (at: { x: number; y: number; z: number }, radius: number, heigh
 
 /** How tall the things of the games stand: the painting board, the cake table, the dew leaves and the drum. */
 const THING_HEIGHT = 2.4;
+/** Bert's painting board, from side to side and to its top: it is far wider than its feet, so it is a row of rounds. */
+const BOARD = { across: [-2.7, -1.8, -0.9, 0, 0.9, 1.8, 2.7], back: 0.3, radius: 0.6, height: 4.6 } as const;
 /** The basket of the balloon, and the balloon over it. */
 const BASKET = { radius: 1.4, height: 2 };
 const ENVELOPE = { bottom: 3.6, top: 12 };
@@ -51,6 +54,7 @@ function gardenRounds(): AirRound[] {
     ...rocks.filter((r) => r.solid).map((r) => standing(r, r.scale, r.scale * r.squash)),
     ...LANDMARKS.map((thing) => standing(thing, thing.radius, thing.height)),
     ...Object.values(GAME_THINGS).map((thing) => standing({ ...thing, y: terrainHeight(thing.x, thing.z) }, thing.radius, THING_HEIGHT)),
+    ...BOARD.across.map((x) => standing({ x: PAINTING.x + x, z: PAINTING.z - BOARD.back, y: terrainHeight(PAINTING.x, PAINTING.z) }, BOARD.radius, BOARD.height)),
     ...[...STAIR_POTS, ...LANDING_POTS].map((pot) => standing(pot, pot.radius, pot.height)),
     ...NPCS.map((friend) => standing(friend, 0.7, 2.2)),
     standing(HOME, HOME.radius, 4.4),

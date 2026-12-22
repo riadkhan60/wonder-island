@@ -30,7 +30,9 @@ module.exports = async (page, h) => {
     h.log('something stays up', JSON.stringify(await W(() => { const g = window.__WONDER__.game.getState(); return [g.celebrations.length, !!g.dialog, !!g.activity]; })));
   };
   const beside = async (o, off = 1.7) => { await teleport(o.x, o.z + off, Math.PI); await h.wait(1300); };
-  if (parts.includes('talk')) for (const npc of world.npcs) {
+  // FRIENDS=anton,bert talks to those friends alone.
+  const chosen = process.env.FRIENDS ? process.env.FRIENDS.split(',') : null;
+  if (parts.includes('talk')) for (const npc of world.npcs.filter((n) => !chosen || chosen.includes(n.id))) {
     await beside(npc, 2);
     await tap('KeyE', 80);
     await h.wait(900);

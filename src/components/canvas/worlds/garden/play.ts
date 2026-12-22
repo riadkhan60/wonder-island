@@ -216,7 +216,7 @@ export function carryAtGame(id: StandingGame, out: CarryRuntime): CarryRuntime {
 }
 
 /** The band of the screen a game is seen in: under the plate, the friend's card and, on a phone held upright, the kind words under that, and over the buttons at the bottom. */
-export const BAND = { wide: { top: 0.27, bottom: -0.62 }, short: { top: 0.16, bottom: -0.82 }, shorter: { top: 0.16, bottom: -0.36 }, tall: { top: 0.18, bottom: -0.36 } } as const;
+export const BAND = { wide: { top: 0.27, bottom: -0.62 }, short: { top: 0.16, bottom: -0.82 }, shorter: { top: 0.16, bottom: -0.36 }, underTall: { top: 0.05, bottom: -0.88 }, underTallMiddle: { top: 0.05, bottom: -0.42 }, tall: { top: 0.18, bottom: -0.36 } } as const;
 type Screen = keyof typeof BAND;
 /** A phone held sideways, on which the card and the buttons take more of the screen: as high as this many pixels, as in the styles (31rem). */
 const SHORT = 496;
@@ -224,6 +224,8 @@ const framed = (pitch: number, across = 0.9): Record<Screen, Frame> => ({
   wide: { yaw: Math.PI, pitch, across: Math.min(across, 0.8), ...BAND.wide },
   short: { yaw: Math.PI, pitch, across: Math.min(across, 0.8), ...BAND.short },
   shorter: { yaw: Math.PI, pitch, across: Math.min(across, 0.8), ...BAND.shorter },
+  underTall: { yaw: Math.PI, pitch, across: Math.min(across, 0.8), ...BAND.underTall },
+  underTallMiddle: { yaw: Math.PI, pitch, across: Math.min(across, 0.8), ...BAND.underTallMiddle },
   tall: { yaw: Math.PI, pitch, across, ...BAND.tall },
 });
 const FRAMES: Readonly<Record<StandingGame, Record<Screen, Frame>>> = {
@@ -281,7 +283,10 @@ export function sightsOf(id: StandingGame, round: number, { rows, each }: Plante
 export function gameShot(id: StandingGame, round: number, aspect: number, out: ShotRuntime, planted?: Planted, high = 720): ShotRuntime {
   // On a phone held sideways the buttons stand in the two corners, out of the way, but for the numbers to choose from and a second pair of buttons; and Ember's two leaves are so wide that a corner would cover drops.
   const middle = id === "doubling" || (id === "planting" && round < 3);
-  const screen: Screen = aspect < 1 ? "tall" : high > SHORT ? "wide" : middle ? "shorter" : "short";
+  // The third rounds of the two games that ask for a number say it on a taller card, and what is counted stands clear under it.
+  const under = round === 3 && (id === "doubling" || id === "planting");
+  const sideways: Screen = under ? (middle ? "underTallMiddle" : "underTall") : middle ? "shorter" : "short";
+  const screen: Screen = aspect < 1 ? "tall" : high > SHORT ? "wide" : sideways;
   return fitShot(sightsOf(id, round, planted), [], aspect, FRAMES[id][screen], out);
 }
 

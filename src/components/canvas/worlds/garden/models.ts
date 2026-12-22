@@ -57,8 +57,8 @@ export function buildFlowerHead(kind: FlowerKind): THREE.BufferGeometry {
   if (kind === "daisy") {
     const petal = (long: number, lift: number) => () => blade([[0.4, 0, 0.22], [long * 0.55, lift, 0.44], [long * 0.85, lift * 0.8, 0.38], [long, lift * 0.3, 0.1]], 0.12);
     return merge([
-      ...petalRing(10, 0, petal(reach * 0.98, 0.16), "#ffffff"),
-      ...petalRing(8, 0.2, petal(reach * 0.84, 0.36), "#e9e9e9"),
+      ...petalRing(9, 0, petal(reach * 0.98, 0.16), "#ffffff"),
+      ...petalRing(7, 0.2, petal(reach * 0.84, 0.36), "#e9e9e9"),
       paintGradient(at(ball(0.78, 1), { p: [0, 0.18, 0], s: [1, 0.5, 1] }), FLOWER.heartShade, FLOWER.heart, 0, SWAY.flower),
       // The green cup under it, that Milo sees from below.
       part(cone(0.7, 0.4, 10), FLOWER.leaf, { p: [0, -0.18, 0], r: [Math.PI, 0, 0] }, 0, SWAY.flower),

@@ -142,7 +142,7 @@ export function Flyers() {
     <>
       <instancedMesh ref={bodies} args={[kit.body, sceneryMaterial, MOST]} frustumCulled={false} castShadow />
       <instancedMesh ref={flaps} args={[kit.wing, sceneryMaterial, MOST * WINGS]} frustumCulled={false} castShadow />
-      <instancedMesh ref={saddle} args={[kit.saddle, sceneryMaterial, 1]} frustumCulled={false} castShadow />
+      <instancedMesh ref={saddle} args={[kit.saddle, sceneryMaterial, 1]} frustumCulled={false} />
       <instancedMesh ref={rings} args={[kit.ring, sceneryMaterial, RING_COUNT]} frustumCulled={false} castShadow />
       <instancedMesh ref={arrow} args={[kit.arrow, sceneryMaterial, 1]} frustumCulled={false} />
     </>

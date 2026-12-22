@@ -469,7 +469,7 @@ function LeafDrum() {
   return (
     <>
       <mesh name="the leaf drum" ref={drum} geometry={kit.drum} material={sceneryMaterial} position={[DRUM.x, ground, DRUM.z]} castShadow receiveShadow />
-      <mesh geometry={kit.line} material={sceneryMaterial} position={[DRUM.x, ground, DRUM.z - ROW.back]} castShadow />
+      <mesh geometry={kit.line} material={sceneryMaterial} position={[DRUM.x, ground, DRUM.z - ROW.back]} />
       <instancedMesh name="the beats" ref={beats} args={[kit.beat, propMaterial, MOST_PLACES]} frustumCulled={false} visible={false} />
       <instancedMesh name="the rests" ref={rests} args={[kit.rest, propMaterial, MOST_PLACES]} frustumCulled={false} visible={false} />
       <instancedMesh name="the buds" ref={buds} args={[kit.bud, propMaterial, MOST_PLACES]} frustumCulled={false} visible={false} />
