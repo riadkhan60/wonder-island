@@ -85,7 +85,9 @@ export interface PressKeys {
  * Space to lower the hook; the scale's buttons for a brick more or less; the
  * ramp's higher and lower, with Space to let the barrel go; the pipe yard's
  * arrows, with Space to turn a pipe; and Scoop in the digger, whose arrows
- * drive it. A game with no keys here takes no presses from them.
+ * drive it. On the harbour's quay the arrows go along what there is to choose
+ * from and put things down or take them back, and Space is the big button. A
+ * game with no keys here takes no presses from them.
  */
 const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, ActivityPress>>>> = {
   stacking: { left: "left", right: "right", down: "down", jump: "down" },
@@ -93,6 +95,10 @@ const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, A
   rolling: { up: "up", down: "down", jump: "go" },
   piping: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   digging: { jump: "scoop" },
+  paying: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  sharing: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  mooring: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  tallying: { left: "left", right: "right", jump: "go" },
 };
 
 /** The order presses come in when keys go down together. */

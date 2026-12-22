@@ -244,8 +244,8 @@ export interface LevelInfo {
  * so have Sunny Savanna, Jungle Falls, the Stardust Moon, Sparkle Reef and
  * Breezy Peaks, worth 525 each. Turbo Canyon has six games where they have
  * four, so it is worth 625, and its six levels are a little further apart;
- * so is Builder's Town, which has six games too: 5380 for the whole of
- * Wonder Island. Names a child has already earned never change.
+ * so are Builder's Town and Puffin Harbour, which have six games too: 6005
+ * for the whole of Wonder Island. Names a child has already earned never change.
  */
 export const LEVELS: readonly LevelInfo[] = [
   { level: 1, title: "Little Hopper", xp: 0 },
@@ -310,6 +310,12 @@ export const LEVELS: readonly LevelInfo[] = [
   { level: 60, title: "Plank Measurer", xp: 5165 },
   { level: 61, title: "Site Boss", xp: 5270 },
   { level: 62, title: "Hero of Builder's Town", xp: 5375 },
+  { level: 63, title: "Deck Hand", xp: 5485 },
+  { level: 64, title: "Rope Coiler", xp: 5585 },
+  { level: 65, title: "Buoy Spotter", xp: 5690 },
+  { level: 66, title: "Chart Reader", xp: 5790 },
+  { level: 67, title: "Harbour Pilot", xp: 5895 },
+  { level: 68, title: "Hero of Puffin Harbour", xp: 6000 },
 ];
 
 export function levelForXp(xp: number): LevelInfo {
@@ -491,7 +497,19 @@ export type BadgeId =
   | "town-gems"
   | "town-champion"
   | "town-doors"
-  | "town-tunes";
+  | "town-tunes"
+  | "harbour-star"
+  | "burrow-helper"
+  | "regatta-sailor"
+  | "chart-captain"
+  | "super-shopkeeper"
+  | "fair-sharer"
+  | "master-measurer"
+  | "tally-champion"
+  | "harbour-gems"
+  | "harbour-champion"
+  | "harbour-nets"
+  | "harbour-tunes";
 
 export interface BadgeInfo {
   id: BadgeId;
@@ -1054,6 +1072,78 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
     description: "You copied all three singing pipe tunes!",
     icon: "🎵",
   },
+  "harbour-star": {
+    id: "harbour-star",
+    title: "Harbour Star",
+    description: "All twenty harbour stars found!",
+    icon: "⚓",
+  },
+  "burrow-helper": {
+    id: "burrow-helper",
+    title: "Burrow Helper",
+    description: "You brought the pufflings home to the burrow!",
+    icon: "🐧",
+  },
+  "regatta-sailor": {
+    id: "regatta-sailor",
+    title: "Regatta Sailor",
+    description: "You sailed round every buoy in order!",
+    icon: "⛵",
+  },
+  "chart-captain": {
+    id: "chart-captain",
+    title: "Chart Captain",
+    description: "You found every square on the chart!",
+    icon: "🗺️",
+  },
+  "super-shopkeeper": {
+    id: "super-shopkeeper",
+    title: "Super Shopkeeper",
+    description: "You made every price and gave the right change!",
+    icon: "🪙",
+  },
+  "fair-sharer": {
+    id: "fair-sharer",
+    title: "Fair Sharer",
+    description: "You shared the crates so every boat had the same!",
+    icon: "🤝",
+  },
+  "master-measurer": {
+    id: "master-measurer",
+    title: "Master Measurer",
+    description: "You measured every boat from end to end!",
+    icon: "📏",
+  },
+  "tally-champion": {
+    id: "tally-champion",
+    title: "Tally Champion",
+    description: "You counted the catch in fives and read the chart!",
+    icon: "📊",
+  },
+  "harbour-gems": {
+    id: "harbour-gems",
+    title: "Harbour Gem Finder",
+    description: "You found all eight gems in Puffin Harbour!",
+    icon: "💎",
+  },
+  "harbour-champion": {
+    id: "harbour-champion",
+    title: "Puffin Harbour Champion",
+    description: "You finished everything in Puffin Harbour!",
+    icon: "🏆",
+  },
+  "harbour-nets": {
+    id: "harbour-nets",
+    title: "Net Mender",
+    description: "You mended every fishing net!",
+    icon: "🎣",
+  },
+  "harbour-tunes": {
+    id: "harbour-tunes",
+    title: "Harbour Music Maker",
+    description: "You copied all three singing float tunes!",
+    icon: "🎵",
+  },
 };
 
 /** Every badge, in the order they are usually earned. */
@@ -1181,6 +1271,18 @@ export function earnedBadges(progress: Progress): BadgeId[] {
   if (isWorldComplete(progress, "town")) badges.push("town-champion");
   if (allJobsDone(progress, "town")) badges.push("town-doors");
   if (allTunesCopied(progress, "town")) badges.push("town-tunes");
+  if (progress.harbour.stars.length >= getWorld("harbour").stars.length) badges.push("harbour-star");
+  if (progress.harbour.mission === "complete") badges.push("burrow-helper");
+  if (isPuzzleComplete(progress, "sailing")) badges.push("regatta-sailor");
+  if (isPuzzleComplete(progress, "charting")) badges.push("chart-captain");
+  if (isPuzzleComplete(progress, "paying")) badges.push("super-shopkeeper");
+  if (isPuzzleComplete(progress, "sharing")) badges.push("fair-sharer");
+  if (isPuzzleComplete(progress, "mooring")) badges.push("master-measurer");
+  if (isPuzzleComplete(progress, "tallying")) badges.push("tally-champion");
+  if (allTreasuresFound(progress, "harbour")) badges.push("harbour-gems");
+  if (isWorldComplete(progress, "harbour")) badges.push("harbour-champion");
+  if (allJobsDone(progress, "harbour")) badges.push("harbour-nets");
+  if (allTunesCopied(progress, "harbour")) badges.push("harbour-tunes");
   return badges;
 }
 
@@ -1209,6 +1311,7 @@ export const LITTLE_ONES: Record<LittleKind, string> = {
   cub: "red panda cubs",
   kit: "fennec kits",
   beaverkit: "beaver kits",
+  puffling: "pufflings",
 };
 
 /** What the treasures of a hunt are called. */
@@ -1229,6 +1332,7 @@ const MISSION_GOALS: Record<LittleKind, { label: string; icon: string }> = {
   cub: { label: "Bring the cubs home", icon: "🎋" },
   kit: { label: "Bring the kits home", icon: "🦊" },
   beaverkit: { label: "Bring the beaver kits home", icon: "🦫" },
+  puffling: { label: "Bring the pufflings home", icon: "🐧" },
 };
 
 const PUZZLE_GOALS: Record<PuzzleId, { label: string; icon: string }> = {
@@ -1276,6 +1380,12 @@ const PUZZLE_GOALS: Record<PuzzleId, { label: string; icon: string }> = {
   weighing: { label: "Balance Mabel's scale", icon: "⚖️" },
   rolling: { label: "Roll Sprout's barrels", icon: "🛢️" },
   piping: { label: "Join Wilf's pipes", icon: "🚰" },
+  sailing: { label: "Sail Gulliver's regatta", icon: "⛵" },
+  charting: { label: "Find Sylvie's squares", icon: "🧭" },
+  paying: { label: "Pay at Lottie's shop", icon: "🪙" },
+  sharing: { label: "Share Winnie's crates", icon: "📦" },
+  mooring: { label: "Measure Hector's boats", icon: "📏" },
+  tallying: { label: "Tally Flora's catch", icon: "📊" },
 };
 
 const HUNT_GOALS: Record<TreasureKind, { label: string; icon: string }> = {
@@ -1295,14 +1405,15 @@ const JOB_GOALS: Record<JobKind, { label: string; icon: string }> = {
   fly: { label: "Fly the kites", icon: "🪁" },
   raise: { label: "Raise the race flags", icon: "🚩" },
   paint: { label: "Paint the new doors", icon: "🎨" },
+  mend: { label: "Mend the fishing nets", icon: "🎣" },
 };
 
 /**
  * The things to do in a world, for the sticker book: seven in a small world
  * (its bonus gems, its helping job and its music box last), nine in each of
  * the six big ones (Dino Valley, Sunny Savanna, Jungle Falls, the Stardust
- * Moon, Sparkle Reef and Breezy Peaks), and eleven in Turbo Canyon and in
- * Builder's Town, which have six games each.
+ * Moon, Sparkle Reef and Breezy Peaks), and eleven in Turbo Canyon, in
+ * Builder's Town and in Puffin Harbour, which have six games each.
  */
 export function goals(progress: Progress, world: WorldId): Goal[] {
   const def = getWorld(world);

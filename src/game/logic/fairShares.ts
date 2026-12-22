@@ -12,7 +12,7 @@
  * least; after two such tries, or a quiet while, the next move lights up.
  */
 import { createRng, pick, randInt } from "@/game/core/rng";
-import { TURN_SPREAD, newQuay, numberChoices, stepDone, stirred, tickQuay, tried, turnDone, type QuayEvent, type QuayState } from "./quayGame";
+import { TURN_SPREAD, movedPick, newQuay, numberChoices, stepDone, stirred, tickQuay, tried, turnDone, type QuayEvent, type QuayPress, type QuayState } from "./quayGame";
 
 export const SHARING = {
   turns: 3,
@@ -100,15 +100,6 @@ export function unloadBoat(state: ShareState, boat: number): Played {
   return { state: on, events: [{ type: "unload", boat, crates: on.boats[boat], left: on.left }] };
 }
 
-/** The arrows: along the boats, a crate in, a crate out. */
-export function steerShares(state: ShareState, press: "left" | "right" | "up" | "down"): Played {
-  if (!sharing(state)) return { state, events: [] };
-  if (press === "up") return loadBoat(state, state.at);
-  if (press === "down") return unloadBoat(state, state.at);
-  const at = Math.max(0, Math.min(state.boats.length - 1, state.at + (press === "right" ? 1 : -1)));
-  return { state: { ...stirred(state), at }, events: at === state.at ? [] : [{ type: "at", boat: at }] };
-}
-
 function question(state: ShareState, what: "each" | "over"): Played {
   const rng = createRng(state.seed + state.right * TURN_SPREAD + (what === "each" ? 31 : 57));
   const choices = numberChoices(rng, what === "each" ? state.boats[0] : state.left, what === "each" ? 1 : 0);
@@ -155,4 +146,18 @@ export function sharesHelp(state: ShareState): { do: "load" | "unload"; boat: nu
   if (over >= 0) return { do: "unload", boat: over };
   const under = state.boats.findIndex((n) => n < each);
   return under >= 0 ? { do: "load", boat: under } : { do: "fair" };
+}
+
+/** The buttons: along the boats, a crate in, a crate out, and "All fair!"; and once Winnie asks how many, along the numbers and the answer. */
+export function pressShares(state: ShareState, press: QuayPress): Played {
+  if (state.phase !== "play") return { state, events: [] };
+  if (state.step !== "share") {
+    if (press === "left" || press === "right") return { state: movedPick(state, press, state.choices.length), events: [] };
+    return press === "go" ? answerShares(state, state.choices[state.pick]) : { state, events: [] };
+  }
+  if (press === "up") return loadBoat(state, state.at);
+  if (press === "down") return unloadBoat(state, state.at);
+  if (press === "go") return sayFair(state);
+  const at = Math.max(0, Math.min(state.boats.length - 1, state.at + (press === "right" ? 1 : -1)));
+  return at === state.at ? { state, events: [] } : { state: { ...stirred(state), at }, events: [{ type: "at", boat: at }] };
 }

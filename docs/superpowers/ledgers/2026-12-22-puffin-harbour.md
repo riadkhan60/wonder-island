@@ -18,3 +18,9 @@ Task 5: Ruling: a stop counts only with the go pedal let go, so bumping along th
 Task 5: complete — same file, green; breaks caught.
 Tasks 6–9: Ruling: what the four quay games share (turns, rest, help after two tries or 25 quiet seconds, always finished) is in one file, `quayGame.ts`, with one test file `quayGames.test.ts` — if wrong, it can be split.
 Tasks 6–9: complete — `quayGames.test.ts` green; breaks caught (one gap, crates enough for one more each, closed).
+Task 10: Ruling: all four quay games can be played with the arrows and Space alone as well as by tapping: left and right pick, up and down put and take back, Space is the big button — if wrong, only `actionInput.ts` and each game's `press…`.
+Task 10: complete — `activities`, `harbourGames` and `gameStore` tests green.
+Task 11: Ruling: the harbour's words are in a file of their own, `harbourWords.ts`, which `actionWords.ts` hands over to — so the other worlds' sessions and this one do not write in the same long switch — if wrong, they move.
+Task 11: complete — `harbourGames`, `dialogs`, `narration`, `minigames`, `celebrations` green.
+Task 12: Ruling: `cupField.joining.test.ts` counts every world on the island (`WORLD_IDS`) rather than the Cup's worlds plus one, for the harbour is on the island and has not joined the Cup — if wrong, one line.
+Task 12: complete — `progression`, `save`, `about` green; breaks caught.

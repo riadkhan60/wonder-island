@@ -26,6 +26,8 @@ const FIRST_WELCOME: Record<WorldId, string> = {
   canyon: "Welcome to Turbo Canyon! Hop in the kart and drive. Find the stars and gems, and race!",
   // The town is for building: the digger is the child's to drive, and Bea's kits are out watching.
   town: "Welcome to Builder's Town! Hop in the digger and help build. Find stars, gems and Bea's kits!",
+  // The harbour is for sailing: the boat is tied up at the jetty in front of the quay, and Marnie's pufflings are out looking at the boats.
+  harbour: "Welcome to Puffin Harbour! Hop in the boat and sail. Find stars, gems and Marnie's pufflings!",
 };
 
 /**
@@ -195,6 +197,14 @@ const JOB_WORDS: Record<
     first: (n) => `What a bright new door! Can you paint all ${n}?`,
     half: (n) => `${n} doors painted! You are half way there!`,
     last: (n) => `All ${n} doors are painted! The houses look lovely!`,
+  },
+  mend: {
+    waiting: (n) => `${n} fishing nets have holes in them. Can you mend them?`,
+    ask: "This fishing net has a hole in it. Can you mend it?",
+    action: "Mend the net",
+    first: (n) => `Good as new! Can you mend all ${n} nets?`,
+    half: (n) => `${n} nets mended! You are half way there!`,
+    last: (n) => `All ${n} nets are mended! The harbour says thank you!`,
   },
 };
 

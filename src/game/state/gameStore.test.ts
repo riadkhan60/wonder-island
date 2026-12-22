@@ -4,6 +4,7 @@ import { rideDuration } from "@/game/logic/cableRide";
 import { CANYON_ROADS, KART_HOME } from "@/game/logic/canyonDriving";
 import { FLIGHT, isUp, upcomingSite } from "@/game/logic/eagleFlight";
 import { DRIVE, drivenKart, hopIn, waitingKart } from "@/game/logic/freeDrive";
+import { BOAT_HOME, MOORINGS } from "@/game/logic/harbourSite";
 import { IDLE, KART, parkedKart, type KartInput } from "@/game/logic/kart";
 import { MINIGAMES, SHELL_COLOR_WORDS, type ShellKind } from "@/game/logic/minigames";
 import { tapPipes } from "@/game/logic/pipeTunnels";
@@ -3373,5 +3374,88 @@ describe("the town's building games, played from the store", () => {
     game().tapActivity(cell);
     expect(game().activity!.game).toEqual({ id: "piping", state: theirs.state });
     expect(seen).toEqual(theirs.events.map((event) => ({ game: "piping", event })));
+  });
+});
+
+describe("Milo's boat in Puffin Harbour", () => {
+  const STEP = 1 / 60;
+  const GO: KartInput = { steer: 0, throttle: 1, brake: 0 };
+  const JETTY = MOORINGS[0].stand;
+
+  /** Lets so much game time go by, frame by frame, with the pedals and the wheel held as they are; Milo is in the boat while he is at its wheel. */
+  function sailOn(seconds: number, input: KartInput = GO): void {
+    for (let frame = 0; frame < Math.round(seconds / STEP); frame++) {
+      runtime.time += STEP;
+      const { drive } = game();
+      game().tickDrive(runtime.time, input, drive && drive.mode !== "parked" ? drive.kart : JETTY);
+      if (game().activity) game().tickActivity(runtime.time, { ...input, milo: JETTY });
+    }
+  }
+
+  beforeEach(() => {
+    runtime.time = 0;
+    runtime.teleport = null;
+    useProgressStore.setState({ progress: createProgress(), world: "harbour" });
+    game().play();
+  });
+
+  it("waits at the jetty, takes Milo out on the bay, and sails itself to a landing when he hops out", () => {
+    sailOn(STEP, IDLE);
+    expect(game().drive!.kart).toMatchObject(BOAT_HOME);
+    expect(game().nearKart).toBe(true);
+    expect(actionNow({ ...game() })).toBe("kart-in");
+    game().hopKart();
+    sailOn(5);
+    const out = game().drive!.kart;
+    expect(Math.hypot(out.x - BOAT_HOME.x, out.z - BOAT_HOME.z)).toBeGreaterThan(15);
+    expect(atTheWheel(game())).toBe(true);
+    game().hopKart();
+    // Still aboard while the boat brings him in: he is never set down in the water.
+    expect(game().drive!.mode).toBe("stopping");
+    expect(runtime.teleport).toBeNull();
+    sailOn(10, IDLE);
+    expect(game().drive!.mode).toBe("parked");
+    expect(MOORINGS.map((m) => m.stand)).toContainEqual(runtime.teleport);
+    expect(atTheWheel(game())).toBe(false);
+  });
+
+  it("glides to a stop while a friend's words or a card hold the screen, and is still Milo's afterwards", () => {
+    sailOn(STEP, IDLE);
+    game().hopKart();
+    sailOn(3);
+    game().openPanel("goals");
+    sailOn(4);
+    expect(game().drive!.kart.speed).toBe(0);
+    game().closePanel();
+    sailOn(2);
+    expect(game().drive!.kart.speed).toBeGreaterThan(3);
+  });
+
+  it("is his to sail on after a sailing game, wherever that ended", () => {
+    game().startMinigame("sailing");
+    sailOn(6);
+    const { activity } = game();
+    if (activity?.game.id !== "sailing") throw new Error("not the regatta");
+    const { boat } = activity.game.state.milo;
+    game().leaveActivity();
+    expect(game().activity).toBeNull();
+    expect(game().drive).toMatchObject({ mode: "driving", kart: { x: boat.x, z: boat.z } });
+    game().hopKart();
+    sailOn(10, IDLE);
+    expect(game().drive!.mode).toBe("parked");
+  });
+
+  it("waits at its jetty again when Milo flies off and comes back", () => {
+    useSettingsStore.getState().update({ openWorlds: true });
+    sailOn(STEP, IDLE);
+    game().hopKart();
+    sailOn(4);
+    expect(game().takeOff("forest")).toBe(true);
+    expect(game().drive!.mode).toBe("parked");
+    game().travel("forest");
+    game().travel("harbour");
+    game().play();
+    sailOn(STEP, IDLE);
+    expect(game().drive!.kart).toMatchObject(BOAT_HOME);
   });
 });

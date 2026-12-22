@@ -5,7 +5,10 @@
  * driven in Milo's kart (the Canyon Cup, Sum Gates, the Long Jump, Parcel
  * Post, Park It! and Kart Skittles); and the six of Builder's Town, two
  * driven in the digger (Digger Dig and Bridge Builder) and four played at a
- * machine's controls (Crane Stack, Weighbridge, Ramp Roll and Pipe Tunnels).
+ * machine's controls (Crane Stack, Weighbridge, Ramp Roll and Pipe Tunnels);
+ * and the six of Puffin Harbour, two sailed in the boat (Harbour Regatta and
+ * Captain's Compass) and four played on the quay (Harbour Shop, Fair Shares,
+ * Measure the Berth and Tally the Catch).
  *
  * Each game has rules of its own. This is one way to start, move along,
  * finish and try again any of them, on the courses of its own world, so the
@@ -16,26 +19,34 @@ import { PADDOCK, SKY_CORRIDOR, SKY_JOIN, SKY_SITES, SKY_STAR_SHARES, SKY_TRACK 
 import { homeLength } from "@/game/world/peaks/skyPath";
 import { FORK_MARKERS, MEADOW_GATE, NPCS as PEAKS_NPCS } from "@/game/world/peaks/layout";
 import { RUN_FINISH, RUN_FORKS, RUN_TRACK, runHalfWidth } from "@/game/world/peaks/run";
+import { NPCS as HARBOUR_NPCS } from "@/game/world/harbour/layout";
 import { NPCS as TOWN_NPCS } from "@/game/world/town/layout";
 import { ACTION_GAMES, type ActionGameId, type NpcId, type NpcSpec } from "@/game/world/types";
 import { pickHold, startClimb, tickClimb, type ClimbEvent, type ClimbState } from "./abcClimb";
 import { chooseBridge, startBridge, tickBridge, type BridgeEvent, type BridgeState } from "./bridgeBuilder";
 import { CANYON_CUP, CANYON_GATES, CANYON_JUMP, CANYON_PARK, CANYON_POST, CANYON_SKITTLES } from "./canyonDriving";
+import { startCompass, tickCompass, type CompassEvent, type CompassState } from "./captainsCompass";
 import { pressStack, startStack, tickStack, type StackEvent, type StackState } from "./craneStack";
 import { scoopDig, startDig, tickDig, type DigEvent, type DigState } from "./diggerDig";
 import { flightComplete, landNow, startFlight, tickFlight, type FlightCourse, type FlightEvent, type FlightState } from "./eagleFlight";
+import { answerShares, loadBoat, pressShares, startShares, tickShares, type ShareEvent, type ShareState } from "./fairShares";
+import { pressShop, putCoin, startShop, tickShop, type ShopEvent, type ShopState } from "./harbourShop";
+import { COMPASS_COURSE, REGATTA_COURSES } from "./harbourSite";
 import type { Kart, KartInput } from "./kart";
 import { chooseSkittles, startSkittles, tickSkittles, type SkittlesEvent, type SkittlesState } from "./kartSkittles";
 import { startHerd, tickHerd, type HerdEvent, type HerdField, type HerdState, type Lamb } from "./lambRoundUp";
 import { cupResult, rematch as raceCupAgain, startCup, tickCup, type CupEvent, type CupState } from "./lapRace";
 import { startJump, tickJump, type JumpEvent, type JumpState } from "./longJump";
+import { answerBerth, pressBerth, startBerth, tickBerth, type BerthEvent, type BerthState } from "./measureBerth";
 import { MINIGAMES } from "./minigames";
 import { startPost, tickPost, type PostEvent, type PostState } from "./parcelPost";
 import { startPark, tickPark, type ParkEvent, type ParkState } from "./parkIt";
 import { pressPipes, startPipes, tapPipes, tickPipes, type PipeEvent, type PipeState } from "./pipeTunnels";
 import { pressRoll, startRoll, tickRoll, type RollEvent, type RollState } from "./rampRoll";
+import { startRegatta, tickRegatta, type RegattaCourse, type RegattaEvent, type RegattaState } from "./regatta";
 import { raceResult, rematch, startRace, tickRace, type RaceCourse, type RaceEvent, type RaceState } from "./sledRace";
 import { startGates, tickGates, type GatesEvent, type GatesState } from "./sumGates";
+import { pressTally, startTally, steerTally, tickTally, type TallyEvent, type TallyState } from "./tallyCatch";
 import { TOWN_BRIDGE, TOWN_DIG } from "./townSite";
 import { pressWeigh, startWeigh, tickWeigh, type WeighEvent, type WeighState } from "./weighbridge";
 
@@ -106,7 +117,7 @@ function inFrontOf(game: ActionGameId, friends: readonly NpcSpec[]): { x: number
 /**
  * Where Milo stands once he leaves a game: in front of its friend, facing
  * them. Among the lambs he walks about himself, so he stays where he is; and
- * after a game driven in the kart or the digger he stays at its wheel,
+ * after a game driven in the kart, the digger or the boat he stays at its wheel,
  * wherever it has stopped.
  */
 export const DROP_OFF: Readonly<Record<ActionGameId, { x: number; z: number; yaw: number } | null>> = {
@@ -126,10 +137,16 @@ export const DROP_OFF: Readonly<Record<ActionGameId, { x: number; z: number; yaw
   weighing: inFrontOf("weighing", TOWN_NPCS),
   rolling: inFrontOf("rolling", TOWN_NPCS),
   piping: inFrontOf("piping", TOWN_NPCS),
+  sailing: null,
+  charting: null,
+  paying: inFrontOf("paying", HARBOUR_NPCS),
+  sharing: inFrontOf("sharing", HARBOUR_NPCS),
+  mooring: inFrontOf("mooring", HARBOUR_NPCS),
+  tallying: inFrontOf("tallying", HARBOUR_NPCS),
 };
 
 // ---------------------------------------------------------------------------
-// Any of the sixteen
+// Any of them
 // ---------------------------------------------------------------------------
 
 export type ActivityGame =
@@ -148,7 +165,13 @@ export type ActivityGame =
   | { id: "bridging"; state: BridgeState }
   | { id: "weighing"; state: WeighState }
   | { id: "rolling"; state: RollState }
-  | { id: "piping"; state: PipeState };
+  | { id: "piping"; state: PipeState }
+  | { id: "sailing"; state: RegattaState }
+  | { id: "charting"; state: CompassState }
+  | { id: "paying"; state: ShopState }
+  | { id: "sharing"; state: ShareState }
+  | { id: "mooring"; state: BerthState }
+  | { id: "tallying"; state: TallyState };
 
 export type ActivityEvent =
   | { game: "racing"; event: RaceEvent }
@@ -166,7 +189,13 @@ export type ActivityEvent =
   | { game: "bridging"; event: BridgeEvent }
   | { game: "weighing"; event: WeighEvent }
   | { game: "rolling"; event: RollEvent }
-  | { game: "piping"; event: PipeEvent };
+  | { game: "piping"; event: PipeEvent }
+  | { game: "sailing"; event: RegattaEvent }
+  | { game: "charting"; event: CompassEvent }
+  | { game: "paying"; event: ShopEvent }
+  | { game: "sharing"; event: ShareEvent }
+  | { game: "mooring"; event: BerthEvent }
+  | { game: "tallying"; event: TallyEvent };
 
 /**
  * What moves a game along: the steering (1 right or up, -1 left or down),
@@ -183,6 +212,11 @@ export interface ActivityInput extends KartInput {
 export interface ActivityStep {
   game: ActivityGame;
   events: ActivityEvent[];
+}
+
+/** The buoys the regatta is sailed round in a round of it. */
+export function regattaCourse(round: number): RegattaCourse {
+  return REGATTA_COURSES[Math.max(1, Math.min(REGATTA_COURSES.length, round)) - 1];
 }
 
 /** Sets a game up for a round, ready to start. The lambs need no dice: they start where they graze. */
@@ -220,10 +254,22 @@ export function startActivity(id: ActionGameId, round: number, seed: number, now
       return { id, state: startRoll(round, seed, now) };
     case "piping":
       return { id, state: startPipes(round, seed, now) };
+    case "sailing":
+      return { id, state: startRegatta(round, seed, now, regattaCourse(round)) };
+    case "charting":
+      return { id, state: startCompass(round, seed, now, COMPASS_COURSE) };
+    case "paying":
+      return { id, state: startShop(round, seed, now) };
+    case "sharing":
+      return { id, state: startShares(round, seed, now) };
+    case "mooring":
+      return { id, state: startBerth(round, seed, now) };
+    case "tallying":
+      return { id, state: startTally(round, seed, now) };
   }
 }
 
-/** Milo's kart in a driving game, or the digger in a digger game, as it is now; the other games have none. */
+/** Milo's kart in a driving game, the digger in a digger game or the boat in a sailing game, as it is now; the other games have none. */
 export function activityKart(game: ActivityGame): Kart | null {
   switch (game.id) {
     case "laps":
@@ -236,6 +282,10 @@ export function activityKart(game: ActivityGame): Kart | null {
     case "digging":
     case "bridging":
       return game.state.kart;
+    case "sailing":
+      return game.state.milo.boat;
+    case "charting":
+      return game.state.boat;
     default:
       return null;
   }
@@ -309,6 +359,30 @@ export function tickActivity(game: ActivityGame, now: number, input: ActivityInp
       const { state, events } = tickPipes(game.state, now);
       return { game: { id: "piping", state }, events: events.map((event) => ({ game: "piping", event })) };
     }
+    case "sailing": {
+      const { state, events } = tickRegatta(game.state, now, input, regattaCourse(game.state.round));
+      return { game: { id: "sailing", state }, events: events.map((event) => ({ game: "sailing", event })) };
+    }
+    case "charting": {
+      const { state, events } = tickCompass(game.state, now, input, COMPASS_COURSE);
+      return { game: { id: "charting", state }, events: events.map((event) => ({ game: "charting", event })) };
+    }
+    case "paying": {
+      const { state, events } = tickShop(game.state, now);
+      return { game: { id: "paying", state }, events: events.map((event) => ({ game: "paying", event })) };
+    }
+    case "sharing": {
+      const { state, events } = tickShares(game.state, now);
+      return { game: { id: "sharing", state }, events: events.map((event) => ({ game: "sharing", event })) };
+    }
+    case "mooring": {
+      const { state, events } = tickBerth(game.state, now);
+      return { game: { id: "mooring", state }, events: events.map((event) => ({ game: "mooring", event })) };
+    }
+    case "tallying": {
+      const { state, events } = tickTally(game.state, now);
+      return { game: { id: "tallying", state }, events: events.map((event) => ({ game: "tallying", event })) };
+    }
   }
 }
 
@@ -323,7 +397,8 @@ export function pickActivityHold(game: ActivityGame, column: number, now: number
 /**
  * The child presses an answer button: one of the numbers offered at the
  * skittle lane, or one of the planks offered at a ditch on the new road, by
- * its length. Nothing happens in the other games.
+ * its length; and on the harbour's quay a coin for the counter, by what it is
+ * worth, or an answer to a question. Nothing happens in the other games.
  */
 export function answerActivity(game: ActivityGame, number: number): ActivityStep {
   if (game.id === "bridging") {
@@ -331,13 +406,29 @@ export function answerActivity(game: ActivityGame, number: number): ActivityStep
     if (state === game.state) return { game, events: [] };
     return { game: { id: "bridging", state }, events: events.map((event) => ({ game: "bridging", event })) };
   }
+  if (game.id === "paying") {
+    const { state, events } = putCoin(game.state, number);
+    return { game: state === game.state ? game : { id: "paying", state }, events: events.map((event) => ({ game: "paying", event })) };
+  }
+  if (game.id === "sharing") {
+    const { state, events } = answerShares(game.state, number);
+    return { game: state === game.state ? game : { id: "sharing", state }, events: events.map((event) => ({ game: "sharing", event })) };
+  }
+  if (game.id === "mooring") {
+    const { state, events } = answerBerth(game.state, number);
+    return { game: state === game.state ? game : { id: "mooring", state }, events: events.map((event) => ({ game: "mooring", event })) };
+  }
+  if (game.id === "tallying") {
+    const { state, events } = pressTally(game.state, number);
+    return { game: state === game.state ? game : { id: "tallying", state }, events: events.map((event) => ({ game: "tallying", event })) };
+  }
   if (game.id !== "skittles") return { game, events: [] };
   const { state, events } = chooseSkittles(game.state, number);
   if (state === game.state) return { game, events: [] };
   return { game: { id: "skittles", state }, events: events.map((event) => ({ game: "skittles", event })) };
 }
 
-/** A button pressed in one of the town's games: the arrows, Go, or Scoop in the digger. */
+/** A button pressed in one of the town's games, or on the harbour's quay: the arrows, Go, or Scoop in the digger. */
 export type ActivityPress = "left" | "right" | "up" | "down" | "go" | "scoop";
 
 /**
@@ -375,13 +466,37 @@ export function pressActivity(game: ActivityGame, press: ActivityPress): Activit
       const { state, events } = scoopDig(game.state, TOWN_DIG);
       return { game: state === game.state ? game : { id: "digging", state }, events: events.map((event) => ({ game: "digging", event })) };
     }
+    case "paying": {
+      if (press === "scoop") return { game, events: [] };
+      const { state, events } = pressShop(game.state, press);
+      return { game: state === game.state ? game : { id: "paying", state }, events: events.map((event) => ({ game: "paying", event })) };
+    }
+    case "sharing": {
+      if (press === "scoop") return { game, events: [] };
+      const { state, events } = pressShares(game.state, press);
+      return { game: state === game.state ? game : { id: "sharing", state }, events: events.map((event) => ({ game: "sharing", event })) };
+    }
+    case "mooring": {
+      if (press === "scoop") return { game, events: [] };
+      const { state, events } = pressBerth(game.state, press);
+      return { game: state === game.state ? game : { id: "mooring", state }, events: events.map((event) => ({ game: "mooring", event })) };
+    }
+    case "tallying": {
+      if (press === "scoop") return { game, events: [] };
+      const { state, events } = steerTally(game.state, press);
+      return { game: state === game.state ? game : { id: "tallying", state }, events: events.map((event) => ({ game: "tallying", event })) };
+    }
     default:
       return { game, events: [] };
   }
 }
 
-/** The child taps a pipe in the yard at Pipe Tunnels, by its place on the board, to turn it. Nothing happens in the other games. */
+/** The child taps a pipe in the yard at Pipe Tunnels, by its place on the board, to turn it; or a boat at Fair Shares, to put a crate in it. Nothing happens in the other games. */
 export function tapActivity(game: ActivityGame, cell: number): ActivityStep {
+  if (game.id === "sharing") {
+    const { state, events } = loadBoat(game.state, cell);
+    return { game: state === game.state ? game : { id: "sharing", state }, events: events.map((event) => ({ game: "sharing", event })) };
+  }
   if (game.id !== "piping") return { game, events: [] };
   const { state, events } = tapPipes(game.state, cell);
   return { game: state === game.state ? game : { id: "piping", state }, events: events.map((event) => ({ game: "piping", event })) };

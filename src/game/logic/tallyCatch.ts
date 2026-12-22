@@ -13,7 +13,7 @@
  * tries, or a quiet while, the right button lights up.
  */
 import { createRng, randInt, shuffle } from "@/game/core/rng";
-import { newQuay, numberChoices, stepDone, stirred, tickQuay, tried, turnDone, type QuayEvent, type QuayState } from "./quayGame";
+import { movedPick, newQuay, numberChoices, stepDone, tickQuay, tried, turnDone, type QuayEvent, type QuayPress, type QuayState } from "./quayGame";
 
 /** What comes ashore. */
 export const CATCH = ["biscuit", "shell", "weed"] as const;
@@ -119,7 +119,7 @@ export const byPicture = (question: TallyQuestion): boolean => question.what ===
 function asked(state: TallyState, index: number): { state: TallyState; event: TallyEvent } {
   const question = state.questions[index];
   const choices = byPicture(question) ? [0, 1, 2] : numberChoices(createRng(state.seed + 101 * (index + 1)), tallyAnswer(question, state.marks), 1);
-  return { state: { ...state, asking: index, choices }, event: { type: "question", question, choices } };
+  return { state: { ...state, asking: index, choices, pick: 0 }, event: { type: "question", question, choices } };
 }
 
 export function tickTally(state: TallyState, now: number): Played {
@@ -155,7 +155,7 @@ function mark(state: TallyState, kind: number): Played {
     return { state: on, events: [{ type: "other", item, pressed }, ...events] };
   }
   const marks = state.marks.map((n, i) => (i === kind ? n + 1 : n));
-  const on: TallyState = { ...stepDone(state), marks, marked: state.marked + 1, ready: state.played + TALLYING.along };
+  const on: TallyState = { ...stepDone(state), pick: state.pick, marks, marked: state.marked + 1, ready: state.played + TALLYING.along };
   const events: TallyEvent[] = [{ type: "mark", item, marks: marks[kind] }];
   const next = onTable(on);
   if (next) return { state: on, events: [...events, { type: "next", item: next }] };
@@ -169,4 +169,12 @@ export function tallyHelp(state: TallyState): number | null {
   if (state.asking !== null) return tallyAnswer(state.questions[state.asking], state.marks);
   const item = onTable(state);
   return item ? CATCH.indexOf(item) : null;
+}
+
+/** The buttons: along the pictures or the numbers, and the big one for a mark or the answer. */
+export function steerTally(state: TallyState, press: QuayPress): Played {
+  if (state.phase !== "play") return { state, events: [] };
+  if (press === "left" || press === "right") return { state: movedPick(state, press, CATCH.length), events: [] };
+  if (press !== "go") return { state, events: [] };
+  return pressTally(state, state.asking === null ? state.pick : state.choices[state.pick]);
 }

@@ -46,6 +46,10 @@ const townStarIds = getWorld("town").stars.map((s) => s.id);
 const beaverKitIds = getWorld("town").mission.littleOnes.map((k) => k.id);
 const townGemIds = getWorld("town").hunt!.items.map((g) => g.id);
 const doorIds = getWorld("town").job.spots.map((s) => s.id);
+const harbourStarIds = getWorld("harbour").stars.map((s) => s.id);
+const pufflingIds = getWorld("harbour").mission.littleOnes.map((p) => p.id);
+const harbourGemIds = getWorld("harbour").hunt!.items.map((g) => g.id);
+const netIds = getWorld("harbour").job.spots.map((s) => s.id);
 
 /** Fresh progress with some fields of one world's page replaced. */
 function withPage(world: WorldId, page: Record<string, unknown>): Record<string, unknown> {
@@ -170,6 +174,15 @@ describe("sanitizeProgress", () => {
         jobs: [doorIds[1], doorIds[5]],
         tunes: 2,
       },
+      harbour: {
+        stars: [harbourStarIds[11], harbourStarIds[4]],
+        found: [pufflingIds[3], pufflingIds[1]],
+        mission: "active",
+        puzzles: { sailing: 2, charting: 3, paying: 1, sharing: 0, mooring: 3, tallying: 1 },
+        treasures: [harbourGemIds[6]],
+        jobs: [netIds[2], netIds[0]],
+        tunes: 1,
+      },
     };
     expect(sanitizeProgress(save)).toEqual(save);
   });
@@ -213,7 +226,7 @@ describe("sanitizeProgress", () => {
   it("stores nothing personal: only the known worlds and their seven fields survive", () => {
     const save = { ...withPage("forest", { name: "Sam", age: 6 }), location: "home" };
     const clean = sanitizeProgress(save);
-    expect(Object.keys(clean).sort()).toEqual(["beach", "canyon", "forest", "jungle", "meadow", "moon", "peaks", "reef", "savanna", "snow", "town", "valley"]);
+    expect(Object.keys(clean).sort()).toEqual(["beach", "canyon", "forest", "harbour", "jungle", "meadow", "moon", "peaks", "reef", "savanna", "snow", "town", "valley"]);
     for (const world of Object.keys(clean) as WorldId[]) {
       expect(Object.keys(clean[world]).sort(), world).toEqual(["found", "jobs", "mission", "puzzles", "stars", "treasures", "tunes"]);
     }

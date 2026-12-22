@@ -39,7 +39,12 @@ export interface QuayState {
   /** Tries at this step that did not come out, and whether the next step is lit. */
   tries: number;
   lit: boolean;
+  /** Which of the things there are to choose from is picked out, counting from 0: the arrow keys move it along, and the go button chooses it. */
+  pick: number;
 }
+
+/** The buttons of the quay games: the four ways, and the big one. */
+export type QuayPress = "left" | "right" | "up" | "down" | "go";
 
 export type QuayEvent = { type: "glow" } | { type: "finish" } | { type: "done"; passed: true };
 
@@ -47,7 +52,7 @@ export type QuayEvent = { type: "glow" } | { type: "finish" } | { type: "done"; 
 export const playedRound = (round: number): 1 | 2 | 3 => Math.max(1, Math.min(3, Math.round(round))) as 1 | 2 | 3;
 
 export function newQuay(round: number, seed: number, now: number, need: number): QuayState {
-  return { phase: "play", round: playedRound(round), seed, time: now, played: 0, since: 0, said: false, right: 0, need, tries: 0, lit: false };
+  return { phase: "play", round: playedRound(round), seed, time: now, played: 0, since: 0, said: false, right: 0, need, tries: 0, lit: false, pick: 0 };
 }
 
 /**
@@ -77,7 +82,7 @@ export function tickQuay<S extends QuayState, E>(
       events.push({ type: "finish" });
       s = { ...s, phase: "finish", since: s.played };
     } else {
-      s = { ...next(s), phase: "play", since: s.played, tries: 0, lit: false };
+      s = { ...next(s), phase: "play", since: s.played, tries: 0, lit: false, pick: 0 };
       events.push(ask(s, false));
     }
   } else if (s.phase === "finish" && quiet >= QUAY.cheer) {
@@ -90,6 +95,12 @@ export function tickQuay<S extends QuayState, E>(
 /** The child has done something: the quiet while starts again. */
 export const stirred = <S extends QuayState>(state: S): S => ({ ...state, since: state.played });
 
+/** What is picked out moved one along, to the left or to the right, of `count` things; it stops at each end. */
+export function movedPick<S extends QuayState>(state: S, press: "left" | "right", count: number): S {
+  const pick = Math.max(0, Math.min(count - 1, state.pick + (press === "right" ? 1 : -1)));
+  return pick === state.pick ? state : { ...stirred(state), pick };
+}
+
 /** A try that did not come out: after two, the next step lights up. */
 export function tried<S extends QuayState>(state: S): { state: S; events: QuayEvent[] } {
   const tries = state.tries + 1;
@@ -101,7 +112,7 @@ export function tried<S extends QuayState>(state: S): { state: S; events: QuayEv
 export const turnDone = <S extends QuayState>(state: S): S => ({ ...stirred(state), phase: "rest", right: state.right + 1, tries: 0, lit: false });
 
 /** The next step of the same turn: tries and light start afresh. */
-export const stepDone = <S extends QuayState>(state: S): S => ({ ...stirred(state), tries: 0, lit: false });
+export const stepDone = <S extends QuayState>(state: S): S => ({ ...stirred(state), tries: 0, lit: false, pick: 0 });
 
 /** Three numbers to choose from, the right one among them: the others as near it as can be, and none under `least`. */
 export function numberChoices(rng: Rng, right: number, least = 0): number[] {

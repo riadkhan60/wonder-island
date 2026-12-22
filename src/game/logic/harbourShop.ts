@@ -12,7 +12,7 @@
  * whether to put some more or take some back.
  */
 import { createRng, pick, randInt } from "@/game/core/rng";
-import { TURN_SPREAD, newQuay, stirred, tickQuay, tried, turnDone, type QuayEvent, type QuayState } from "./quayGame";
+import { TURN_SPREAD, movedPick, newQuay, stirred, tickQuay, tried, turnDone, type QuayEvent, type QuayPress, type QuayState } from "./quayGame";
 
 /** The island's play coins. */
 export const COINS = [1, 2, 5, 10, 20] as const;
@@ -159,4 +159,20 @@ export function shopHelp(state: ShopState): Coin | "back" | "pay" | null {
     for (const coin of [...COINS].reverse()) if (state.counter.filter((c) => c === coin).length < want.filter((c) => c === coin).length) return coin;
   }
   return [...state.purse].reverse().find((coin) => coin <= left) ?? "back";
+}
+
+/** The buttons: along the coins, the one picked out put down, the last one taken back, and paying. */
+export function pressShop(state: ShopState, press: QuayPress): Played {
+  if (state.phase !== "play") return { state, events: [] };
+  switch (press) {
+    case "left":
+    case "right":
+      return { state: movedPick(state, press, state.purse.length), events: [] };
+    case "up":
+      return putCoin(state, state.purse[state.pick]);
+    case "down":
+      return takeCoin(state);
+    case "go":
+      return handOver(state);
+  }
 }

@@ -14,7 +14,7 @@
  * next move lights up.
  */
 import { createRng, randInt, shuffle } from "@/game/core/rng";
-import { TURN_SPREAD, newQuay, numberChoices, stepDone, stirred, tickQuay, tried, turnDone, type QuayEvent, type QuayState } from "./quayGame";
+import { TURN_SPREAD, movedPick, newQuay, numberChoices, stepDone, stirred, tickQuay, tried, turnDone, type QuayEvent, type QuayPress, type QuayState } from "./quayGame";
 
 export const BERTHS = {
   turns: 2,
@@ -166,4 +166,16 @@ export function berthHelp(state: BerthState): { do: "lay" | "lift" | "measured" 
   if (state.steps[state.step].kind !== "lay") return { do: "answer", answer: wanted(state) };
   const length = lengthNow(state);
   return { do: state.laid < length ? "lay" : state.laid > length ? "lift" : "measured" };
+}
+
+/** The buttons: one more laid, the last one picked up, and "Just as long!"; and once Hector asks, along the numbers and the answer. */
+export function pressBerth(state: BerthState, press: QuayPress): Played {
+  if (state.phase !== "play") return { state, events: [] };
+  if (!laying(state)) {
+    if (press === "left" || press === "right") return { state: movedPick(state, press, state.choices.length), events: [] };
+    return press === "go" ? answerBerth(state, state.choices[state.pick]) : { state, events: [] };
+  }
+  if (press === "right" || press === "up") return layUnit(state);
+  if (press === "left" || press === "down") return liftUnit(state);
+  return sayMeasured(state);
 }

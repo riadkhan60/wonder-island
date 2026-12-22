@@ -94,3 +94,11 @@ export const COMPASS_COURSE: CompassCourse = {
   shut: [{ col: 0, row: 2 }],
   start: BOAT_HOME,
 };
+
+/** Where Milo stands to play each game of the quay: at the shop's counter, on the west wharf by the crates, on the east wharf by its boat, and at the market table. */
+export const QUAY_SPOTS: Readonly<Record<"paying" | "sharing" | "mooring" | "tallying", { x: number; z: number; yaw: number }>> = {
+  paying: { x: 22, z: 31.8, yaw: 0 },
+  sharing: { x: -24, z: 24.6, yaw: Math.PI },
+  mooring: { x: 26, z: 24.6, yaw: Math.PI },
+  tallying: { x: 40, z: 32, yaw: 0 },
+};

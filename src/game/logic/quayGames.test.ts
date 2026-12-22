@@ -1,11 +1,11 @@
 /** The four games of Puffin Harbour's quay: the shop, the shares, the berths and the tally. */
 import { describe, expect, it } from "vitest";
 import { createRng, pick, randInt } from "@/game/core/rng";
-import { SHARING, answerShares, loadBoat, sayFair, sharesHelp, startShares, steerShares, tickShares, unloadBoat, type ShareEvent, type ShareState } from "./fairShares";
-import { COINS, SHOPPING, fewestCoins, handOver, onCounter, putCoin, shopHelp, startShop, takeCoin, tickShop, type ShopEvent, type ShopState } from "./harbourShop";
-import { answerBerth, berthHelp, layUnit, lengthNow, liftUnit, sayMeasured, startBerth, tickBerth, type BerthEvent, type BerthState } from "./measureBerth";
+import { SHARING, answerShares, loadBoat, pressShares, sayFair, sharesHelp, startShares, tickShares, unloadBoat, type ShareEvent, type ShareState } from "./fairShares";
+import { COINS, SHOPPING, fewestCoins, handOver, onCounter, pressShop, putCoin, shopHelp, startShop, takeCoin, tickShop, type ShopEvent, type ShopState } from "./harbourShop";
+import { answerBerth, berthHelp, layUnit, lengthNow, liftUnit, pressBerth, sayMeasured, startBerth, tickBerth, type BerthEvent, type BerthState } from "./measureBerth";
 import { QUAY, numberChoices, type QuayState } from "./quayGame";
-import { CATCH, onTable, pressTally, startTally, tallyAnswer, tallyHelp, tickTally, type TallyEvent, type TallyState } from "./tallyCatch";
+import { CATCH, onTable, pressTally, startTally, steerTally, tallyAnswer, tallyHelp, tickTally, type TallyEvent, type TallyState } from "./tallyCatch";
 
 const STEP = 0.1;
 type Tick<S, E> = (state: S, now: number) => { state: S; events: E[] };
@@ -101,7 +101,7 @@ describe.each([1, 2, 3])("round %i of every quay game", (round) => {
           pick(rng, [
             (s: ShareState) => loadBoat(s, randInt(rng, -1, 5)),
             (s: ShareState) => unloadBoat(s, randInt(rng, 0, 3)),
-            (s: ShareState) => steerShares(s, pick(rng, ["left", "right", "up", "down"] as const)),
+            (s: ShareState) => pressShares(s, pick(rng, ["left", "right", "up", "down"] as const)),
             sayFair,
             (s: ShareState) => answerShares(s, randInt(rng, 0, 9)),
           ])(shares).state,
@@ -259,15 +259,46 @@ describe("Fair Shares", () => {
     expect(what(3)).toEqual(["each", "over", "each", "over", "each", "over"]);
   });
 
+  it("can be played with the arrows and the big button alone, as every quay game can", () => {
+    // The press that brings what help would light nearer: along to it, and then the button for it.
+    const along = (at: number, to: number) => (at < to ? "right" : at > to ? "left" : null);
+    for (const round of [1, 2, 3]) {
+      const shop = finish(tickShop, startShop(round, 7, 0), (s) => {
+        const next = shopHelp(s)!;
+        return pressShop(s, next === "pay" ? "go" : next === "back" ? "down" : (along(s.pick, s.purse.indexOf(next)) ?? "up"));
+      });
+      expect(shop.state.phase).toBe("done");
+      const shares = finish(tickShares, startShares(round, 7, 0), (s) => {
+        const next = sharesHelp(s)!;
+        if (next.do === "fair") return pressShares(s, "go");
+        if (next.do === "answer") return pressShares(s, along(s.pick, s.choices.indexOf(next.answer)) ?? "go");
+        return pressShares(s, along(s.at, next.boat) ?? (next.do === "load" ? "up" : "down"));
+      });
+      expect(shares.state.phase).toBe("done");
+      const berth = finish(tickBerth, startBerth(round, 7, 0), (s) => {
+        const next = berthHelp(s)!;
+        if (next.do === "answer") return pressBerth(s, along(s.pick, s.choices.indexOf(next.answer)) ?? "go");
+        return pressBerth(s, next.do === "lay" ? "right" : next.do === "lift" ? "left" : "go");
+      });
+      expect(berth.state.phase).toBe("done");
+      const tally = finish(tickTally, startTally(round, 7, 0), (s) => {
+        const to = s.asking === null ? tallyHelp(s)! : s.choices.indexOf(tallyHelp(s)!);
+        return steerTally(s, along(s.pick, to) ?? "go");
+      });
+      expect(tally.state.phase).toBe("done");
+      for (const { events } of [shop, shares, berth, tally]) expect((events as { type: string }[]).some((e) => ["off", "other", "wrong", "uneven", "short", "long", "nudge"].includes(e.type))).toBe(false);
+    }
+  });
+
   it("goes along the boats with the arrows and loads the one it is at", () => {
     let s = startShares(2, 2, 0);
-    s = steerShares(s, "left").state;
+    s = pressShares(s, "left").state;
     expect(s.at).toBe(0);
-    s = steerShares(steerShares(s, "right").state, "up").state;
+    s = pressShares(pressShares(s, "right").state, "up").state;
     expect(s.boats).toEqual([0, 1, 0]);
-    s = steerShares(s, "down").state;
+    s = pressShares(s, "down").state;
     expect(s.boats).toEqual([0, 0, 0]);
-    expect(steerShares(s, "down").events).toEqual([{ type: "nudge", why: "empty" }]);
+    expect(pressShares(s, "down").events).toEqual([{ type: "nudge", why: "empty" }]);
   });
 });
 

@@ -77,6 +77,11 @@ const HIDING_HINTS: Record<string, string> = {
   rowan: "Rowan plays across the stream, east of the singing pipes.",
   alder: "Alder watches Hazel's new road, just over its east fence.",
   acorn: "Acorn plays just south-east of Mabel's weighbridge.",
+  sprat: "Sprat plays far in the east, between the harbour office and the boatyard.",
+  minnow: "Minnow plays far in the north-east, past the singing floats.",
+  shrimp: "Shrimp plays just south of Sylvie's chart room, over in the west.",
+  winkle: "Winkle plays in the grass, just south of Lottie's shop.",
+  cockle: "Cockle plays on the north shore, just west of the drawbridge.",
 };
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five"] as const;
@@ -227,6 +232,17 @@ const MISSIONS: Partial<Record<NpcId, MissionLines>> = {
     stillOut: "My five kits are still out watching the builders.",
     reunion: ["Slap, slap! All five! Into the lodge, my little builders!", "Thank you, Milo. You are a true town friend!"],
     thanks: ["Thank you for bringing my kits home, Milo!", "Come and splash in our pond any time."],
+  },
+  marnie: {
+    ask: [
+      "Arr, arr! Hello, Milo! Welcome to Puffin Harbour!",
+      "My five pufflings toddled off to look at the boats, all round the bay.",
+      "Can you find Sprat, Minnow, Shrimp, Winkle and Cockle and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five pufflings are still out looking at the boats.",
+    reunion: ["Arr, arr! All five! Into the burrow, my little sailors!", "Thank you, Milo. You are a true harbour friend!"],
+    thanks: ["Thank you for bringing my pufflings home, Milo!", "Come and share a fish biscuit with us any time."],
   },
 };
 
@@ -584,6 +600,54 @@ const PUZZLES: Partial<Record<NpcId, PuzzleLines>> = {
       "Can you join the tap to the fountain, all the way across?",
     ],
     again: ["Sniff, sniff! You are a pipe fitter, Milo!", "Do you want to join my pipes again?"],
+  },
+  gulliver: {
+    invite: [
+      "Ahoy, ahoy! Hello, Milo! Will you sail in my regatta?",
+      "Press GO to sail, and turn the wheel. Boats turn slowly, so start early!",
+      "Sail close by each buoy, in the order of the numbers. The arrow shows the way!",
+    ],
+    again: ["Ahoy, ahoy! You are a regatta sailor, Milo!", "Do you want to sail round my buoys again?"],
+  },
+  sylvie: {
+    invite: [
+      "Kraak, kraak! Hello, Milo! This is my chart of the whole bay.",
+      "Letters go along the bottom, and numbers go up the side. North is at the top!",
+      "I will tell you a square. Can you sail there, let go, and stop?",
+    ],
+    again: ["Kraak, kraak! You are a chart captain, Milo!", "Do you want to find my squares again?"],
+  },
+  lottie: {
+    invite: [
+      "Snip, snap! Hello, Milo! Come and help me in the harbour shop!",
+      "Every coin has a number on it. Tap the coins to put them on the counter.",
+      "When they make the price, press PAY. You can always take one back!",
+    ],
+    again: ["Snip, snap! You are a super shopkeeper, Milo!", "Do you want to count my coins again?"],
+  },
+  winnie: {
+    invite: [
+      "Mmmm, mmmm! Hello, Milo! These boats are waiting for their crates.",
+      "Tap a boat to put a crate in it. Every boat should get just the same!",
+      "When it is fair, press ALL FAIR. Then tell me how many each boat got!",
+    ],
+    again: ["Mmmm, mmmm! You are a fair sharer, Milo!", "Do you want to share my crates again?"],
+  },
+  hector: {
+    invite: [
+      "Arf, arf! Hello, Milo! I need to know how long each boat is.",
+      "Lay crates along the wharf, end to end, from one end of the boat to the other.",
+      "When the row is just as long, tell me! Then we will find a berth that fits.",
+    ],
+    again: ["Arf, arf! You are a master measurer, Milo!", "Do you want to measure my boats again?"],
+  },
+  flora: {
+    invite: [
+      "Tra-la-la! Hello, Milo! So many things are coming ashore today!",
+      "For each one, tap its picture to make a mark. The fifth mark goes across!",
+      "Then the marks turn into a chart, and I will ask you about it.",
+    ],
+    again: ["Tra-la-la! You are a tally champion, Milo!", "Do you want to count my catch again?"],
   },
 };
 
