@@ -1396,6 +1396,210 @@ const FACES: Record<FaceId, { backdrop: string; art: ReactNode }> = {
       </>
     ),
   },
+  bea: {
+    backdrop: "#d8f0c8",
+    art: (
+      <>
+        {/* Small round ears, low at the sides under her hat. */}
+        <circle cx="9.6" cy="21.6" r="4.4" fill="#7d4c2e" />
+        <circle cx="38.4" cy="21.6" r="4.4" fill="#7d4c2e" />
+        <circle cx="9.8" cy="21.8" r="2.3" fill="#c8936c" />
+        <circle cx="38.2" cy="21.8" r="2.3" fill="#c8936c" />
+        {/* Her round brown face, with a pale muzzle. */}
+        <ellipse cx="24" cy="28.4" rx="15.4" ry="14.6" fill="#9a6340" />
+        <ellipse cx="24" cy="34" rx="9.4" ry="7" fill="#d9b48f" />
+        {/* Her two big front teeth, under a broad dark nose. */}
+        <path d="M20.8 34.4h6.4v5.2Q27.2 41 25.8 41H22.2Q20.8 41 20.8 39.6Z" fill="#fff4dc" stroke="#c9a877" strokeWidth="0.7" strokeLinejoin="round" />
+        <path d="M24 34.6V41" fill="none" stroke="#c9a877" strokeWidth="0.7" />
+        <path d="M19.4 33.6Q24 36.4 28.6 33.6" fill="none" stroke="#7d4c2e" strokeWidth="1.2" strokeLinecap="round" />
+        <ellipse cx="24" cy="30.6" rx="3.5" ry="2.5" fill="#3b2622" />
+        <ellipse cx="23" cy="29.8" rx="1.1" ry="0.6" fill="#fff" opacity="0.5" />
+        <Eyes y={25.4} gap={6.6} />
+        <circle cx="12.6" cy="31.6" r="2.3" fill="#ffa8a0" opacity="0.85" />
+        <circle cx="35.4" cy="31.6" r="2.3" fill="#ffa8a0" opacity="0.85" />
+        {/* Her yellow hard hat: the dome with its ridge, and the brim all round. */}
+        <path d="M11.2 19.4Q11 5.8 24 5.4Q37 5.8 36.8 19.4Z" fill="#f2b705" />
+        <path d="M21.6 5.6Q24 4.6 26.4 5.6V18.6H21.6Z" fill="#d99c00" />
+        <path d="M14.6 16.4Q15 10.4 18.8 8" fill="none" stroke="#ffe27a" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M7.6 19.6Q24 14.8 40.4 19.6Q41.2 22.6 39.2 22.6Q24 18.6 8.8 22.6Q6.8 22.6 7.6 19.6Z" fill="#d99c00" />
+      </>
+    ),
+  },
+  digby: {
+    backdrop: "#e6dcff",
+    art: (
+      <>
+        {/* His grey shoulders, with his dark front between them. */}
+        <path d="M8.4 48Q9.6 39.6 24 39.2Q38.4 39.6 39.6 48Z" fill="#9a9aa3" />
+        <path d="M17.2 48Q18 41.6 24 41.4Q30 41.6 30.8 48Z" fill="#4e4b56" />
+        {/* His white face: wide at the cheeks, and long down to his nose. */}
+        <path d="M9.6 24Q9.6 10.4 24 10Q38.4 10.4 38.4 24Q38.4 31 33 35.6Q29 39.4 24 39.6Q19 39.4 15 35.6Q9.6 31 9.6 24Z" fill="#f7f5f0" />
+        {/* The two dark stripes, from his nose up through each eye and over his head. */}
+        <path d="M21.6 34.2Q16.4 30 13.6 24.4Q12.2 17.6 15.6 11.8Q18.6 10.4 20.6 10.2Q19.6 18 20.8 24.6Q21.8 30 23 33.6Z" fill="#55525c" />
+        <path d="M26.4 34.2Q31.6 30 34.4 24.4Q35.8 17.6 32.4 11.8Q29.4 10.4 27.4 10.2Q28.4 18 27.2 24.6Q26.2 30 25 33.6Z" fill="#55525c" />
+        <circle cx="17.4" cy="24.2" r="3.3" fill="#f7f5f0" />
+        <circle cx="30.6" cy="24.2" r="3.3" fill="#f7f5f0" />
+        <Eyes y={24.2} gap={6.6} size={2.2} />
+        <ellipse cx="24" cy="34.6" rx="3.4" ry="2.5" fill="#1f1c20" />
+        <ellipse cx="23" cy="33.8" rx="1.1" ry="0.6" fill="#fff" opacity="0.45" />
+        <path d="M24 37v1.2M20.8 39Q24 41 27.2 39" fill="none" stroke="#55525c" strokeWidth="1.1" strokeLinecap="round" />
+        <circle cx="13" cy="31" r="2.2" fill="#ffa8a0" opacity="0.8" />
+        <circle cx="35" cy="31" r="2.2" fill="#ffa8a0" opacity="0.8" />
+        {/* His orange ear defenders: the band over his head and a cup on each ear. */}
+        <path d="M8.8 20.6Q9.4 5.4 24 5Q38.6 5.4 39.2 20.6" fill="none" stroke="#3b3f46" strokeWidth="2.8" strokeLinecap="round" />
+        <rect x="3.6" y="16.4" width="8.4" height="12.8" rx="4" fill="#f07c1e" />
+        <rect x="36" y="16.4" width="8.4" height="12.8" rx="4" fill="#f07c1e" />
+        <path d="M6.2 19.6v6.4M41.8 19.6v6.4" fill="none" stroke="#ffb066" strokeWidth="1.5" strokeLinecap="round" />
+      </>
+    ),
+  },
+  nell: {
+    backdrop: "#bfe3ff",
+    art: (
+      <>
+        {/* Her white shoulders, with the dark tips of her wings. */}
+        <path d="M7.6 48Q8.6 36.6 24 36.2Q39.4 36.6 40.4 48Z" fill="#e4e6ea" />
+        <path d="M7.6 48Q7.8 42.6 10.6 39.6L13.4 48ZM40.4 48Q40.2 42.6 37.4 39.6L34.6 48Z" fill="#3c4048" />
+        {/* Her round white head. */}
+        <circle cx="24" cy="21.6" r="13" fill="#f8f9fb" />
+        {/* Her pouch, and the long beak folded down her chest over it. */}
+        <path d="M16.6 26.4Q24 23.6 31.4 26.4Q32.4 38.6 24 45.6Q15.6 38.6 16.6 26.4Z" fill="#ff9a3c" />
+        <path d="M19.2 24.6Q24 22.4 28.8 24.6L26.4 43.2Q24 45.6 21.6 43.2Z" fill="#ffb347" />
+        <path d="M21.9 41h4.2l-.3 2.2Q24 45.6 22.2 43.2Z" fill="#e8762f" />
+        <path d="M24 25.6V40.4" fill="none" stroke="#e8762f" strokeWidth="0.9" strokeLinecap="round" />
+        <Eyes y={20.6} gap={6.4} />
+        <circle cx="14.4" cy="25.8" r="2.2" fill="#ffb0a8" opacity="0.85" />
+        <circle cx="33.6" cy="25.8" r="2.2" fill="#ffb0a8" opacity="0.85" />
+        {/* Her crane driver's cap: the blue crown, its dark band and peak, and a gold button. */}
+        <path d="M11.4 13.2Q11.6 3.8 24 3.4Q36.4 3.8 36.6 13.2Z" fill="#3d73c4" />
+        <path d="M11.4 11.4h25.2v2.6H11.4Z" fill="#2c5591" />
+        <path d="M12.6 13.8Q24 18.8 35.4 13.8Q33 17 24 17.2Q15 17 12.6 13.8Z" fill="#2c5591" stroke="#2c5591" strokeWidth="0.8" strokeLinejoin="round" />
+        <circle cx="24" cy="7.4" r="1.9" fill="#ffd43b" />
+      </>
+    ),
+  },
+  hazel: {
+    backdrop: "#fff0bf",
+    art: (
+      <>
+        {/* The pencil tucked behind her crest: yellow, with a pink rubber at one end and its point at the other. */}
+        <g transform="rotate(-28 36 11)">
+          <rect x="28" y="9.2" width="11.6" height="3.6" fill="#ffd43b" />
+          <path d="M39.6 9.2 44.4 11 39.6 12.8Z" fill="#f2c48d" />
+          <path d="M42.8 10.4 44.4 11 42.8 11.6Z" fill="#4a4550" />
+          <rect x="26.2" y="9.2" width="1.8" height="3.6" fill="#c0c4cc" />
+          <rect x="23.8" y="9.2" width="2.4" height="3.6" rx="0.8" fill="#ff8fab" />
+        </g>
+        {/* Her dark shoulders with their white spots, and her white chest. */}
+        <path d="M8.6 48Q9.6 38.6 24 38.2Q38.4 38.6 39.4 48Z" fill="#3a3f4a" />
+        <path d="M17.4 48Q18.2 40.4 24 40.2Q29.8 40.4 30.6 48Z" fill="#fbfbf8" />
+        <circle cx="12.4" cy="43.6" r="1.1" fill="#f2f2ee" />
+        <circle cx="15.2" cy="46.4" r="1.1" fill="#f2f2ee" />
+        <circle cx="35.6" cy="43.6" r="1.1" fill="#f2f2ee" />
+        <circle cx="32.8" cy="46.4" r="1.1" fill="#f2f2ee" />
+        {/* Her red crest, swept up and back. */}
+        <path d="M15.4 14.6Q13.6 6.4 18.6 2.6Q19 6.4 21 8Q21.6 2.6 26.4 1.4Q26 5.6 27.8 7.6Q30 4.2 33.6 4.6Q33.4 10 31.6 14.6Z" fill="#e63946" stroke="#e63946" strokeWidth="1" strokeLinejoin="round" />
+        {/* Her dark head, and her white face in the middle of it. */}
+        <ellipse cx="24" cy="24.6" rx="14.2" ry="13.6" fill="#3a3f4a" />
+        <path d="M13.6 26.4Q13.6 16.6 24 16.4Q34.4 16.6 34.4 26.4Q34.4 36 24 36.4Q13.6 36 13.6 26.4Z" fill="#fbfbf8" />
+        {/* Her long pointed beak. */}
+        <path d="M20.6 27.6Q24 26.2 27.4 27.6L24 40.6Z" fill="#5b6270" stroke="#5b6270" strokeWidth="0.8" strokeLinejoin="round" />
+        <path d="M24 28.6V37.6" fill="none" stroke="#8a919e" strokeWidth="0.9" strokeLinecap="round" />
+        <Eyes y={23.6} gap={5.8} />
+        <circle cx="16.6" cy="29.6" r="2.1" fill="#ffb0a8" opacity="0.85" />
+        <circle cx="31.4" cy="29.6" r="2.1" fill="#ffb0a8" opacity="0.85" />
+      </>
+    ),
+  },
+  mabel: {
+    backdrop: "#cdeff5",
+    art: (
+      <>
+        {/* Her high-vis vest over her shoulders, with a silver band down each side. */}
+        <path d="M7.8 48Q9 39 24 38.6Q39 39 40.2 48Z" fill="#d7f23b" />
+        <path d="M13.2 41.6l1.6 6.4h3.4l-1.6-7.4ZM34.8 41.6l-1.6 6.4h-3.4l1.6-7.4Z" fill="#dfe3e8" />
+        <path d="M19.2 39.4 24 46.4 28.8 39.4Z" fill="#f7b0c0" />
+        {/* Her round pink face. */}
+        <ellipse cx="24" cy="25.6" rx="16.4" ry="15" fill="#f7b0c0" />
+        {/* Ears that flop forward: each hangs from the top of her head down beside her eye, with a pale crease where it folds. */}
+        <path d="M20.8 9.8Q14 5 9.2 9.2Q5.4 14.6 7.6 22.2Q12.6 20.4 15 15.8Q17.2 11.8 20.8 9.8Z" fill="#e8919f" />
+        <path d="M27.2 9.8Q34 5 38.8 9.2Q42.6 14.6 40.4 22.2Q35.4 20.4 33 15.8Q30.8 11.8 27.2 9.8Z" fill="#e8919f" />
+        <path d="M18.4 9.6Q13.6 7.6 10.6 10.8M29.6 9.6Q34.4 7.6 37.4 10.8" fill="none" stroke="#f39cb0" strokeWidth="1.3" strokeLinecap="round" />
+        {/* Her flat round snout. */}
+        <ellipse cx="24" cy="31" rx="7.2" ry="5.4" fill="#f48aa0" />
+        <ellipse cx="21.3" cy="31" rx="1.3" ry="1.9" fill="#b85a70" />
+        <ellipse cx="26.7" cy="31" rx="1.3" ry="1.9" fill="#b85a70" />
+        <path d="M20.6 37.8Q24 40 27.4 37.8" fill="none" stroke="#9c4058" strokeWidth="1.2" strokeLinecap="round" />
+        <Eyes y={23} gap={6.8} />
+        <circle cx="12" cy="30.6" r="2.6" fill="#ff8fa3" opacity="0.75" />
+        <circle cx="36" cy="30.6" r="2.6" fill="#ff8fa3" opacity="0.75" />
+      </>
+    ),
+  },
+  sprout: {
+    backdrop: "#ffe0ea",
+    art: (
+      <>
+        {/* His golden shoulders and pale tummy, with his tool belt across them. */}
+        <path d="M8.4 48Q9.6 39.4 24 39Q38.4 39.4 39.6 48Z" fill="#e8a54b" />
+        <path d="M17 48Q17.8 41.4 24 41.2Q30.2 41.4 31 48Z" fill="#fff4e2" />
+        <path d="M8.8 44.2Q24 46.8 39.2 44.2L39.6 48H8.4Z" fill="#7a4a2b" />
+        <rect x="21.8" y="44.6" width="4.4" height="3.4" rx="0.6" fill="#ffd43b" />
+        {/* Little round ears. */}
+        <circle cx="11.4" cy="11.6" r="4.8" fill="#cf8a33" />
+        <circle cx="36.6" cy="11.6" r="4.8" fill="#cf8a33" />
+        <circle cx="11.6" cy="12" r="2.6" fill="#f7b8c0" />
+        <circle cx="36.4" cy="12" r="2.6" fill="#f7b8c0" />
+        {/* His wide golden face, and his pale cheeks puffed right out. */}
+        <ellipse cx="24" cy="24.6" rx="17" ry="14.6" fill="#e8a54b" />
+        <path d="M24 26.2Q19.6 21.6 13.6 23.4Q6.6 26.4 8.6 32.6Q11 38.6 18 38.4Q22 38.2 24 36.4Q26 38.2 30 38.4Q37 38.6 39.4 32.6Q41.4 26.4 34.4 23.4Q28.4 21.6 24 26.2Z" fill="#fff4e2" />
+        <ellipse cx="24" cy="27.6" rx="2" ry="1.5" fill="#f59fb0" />
+        <path d="M24 29.2v1.6M21.2 32Q24 34.2 26.8 32" fill="none" stroke="#8a5a3c" strokeWidth="1.1" strokeLinecap="round" />
+        <Eyes y={20.6} gap={6.6} />
+        <circle cx="12.4" cy="31.6" r="2.4" fill="#ffa8a0" opacity="0.85" />
+        <circle cx="35.6" cy="31.6" r="2.4" fill="#ffa8a0" opacity="0.85" />
+        {/* His hammer, held up beside him. */}
+        <g transform="rotate(18 38 38)">
+          <rect x="36.9" y="31.4" width="2.4" height="14.6" rx="1" fill="#d9a868" />
+          <rect x="33.4" y="28.2" width="9.4" height="4.6" rx="1.1" fill="#5a5e66" />
+          <rect x="33.4" y="28.2" width="2.2" height="4.6" rx="0.8" fill="#7d828b" />
+        </g>
+      </>
+    ),
+  },
+  wilf: {
+    backdrop: "#ffe6cc",
+    art: (
+      <>
+        {/* His big pink digging paws, held up, each with three pale claws. */}
+        <ellipse cx="9.6" cy="41.6" rx="5.4" ry="4.4" fill="#f7b2c0" />
+        <ellipse cx="38.4" cy="41.6" rx="5.4" ry="4.4" fill="#f7b2c0" />
+        <path d="M5.2 39.4 4.6 35.4 7.6 37.8ZM8.6 37.6 9.6 33.6 11.4 37.4ZM12.2 38.2 14.6 35 14.6 39.2Z" fill="#fff3e6" stroke="#d9b494" strokeWidth="0.7" strokeLinejoin="round" />
+        <path d="M42.8 39.4 43.4 35.4 40.4 37.8ZM39.4 37.6 38.4 33.6 36.6 37.4ZM35.8 38.2 33.4 35 33.4 39.2Z" fill="#fff3e6" stroke="#d9b494" strokeWidth="0.7" strokeLinejoin="round" />
+        {/* His soft grey-violet head, coming down to a long snout. */}
+        <path d="M8.8 24Q8.8 9.6 24 9.2Q39.2 9.6 39.2 24Q39.2 30.4 33.6 34.6Q30.4 37 29.6 39.6Q28.2 43.6 24 43.8Q19.8 43.6 18.4 39.6Q17.6 37 14.4 34.6Q8.8 30.4 8.8 24Z" fill="#7a7284" />
+        <path d="M17.8 32.4Q24 28.6 30.2 32.4Q30.4 37.6 28.8 40.4Q27.2 43.2 24 43.4Q20.8 43.2 19.2 40.4Q17.6 37.6 17.8 32.4Z" fill="#fff" opacity="0.2" />
+        <ellipse cx="24" cy="39.6" rx="3.2" ry="2.7" fill="#f5a3b5" />
+        <ellipse cx="23" cy="38.8" rx="1" ry="0.7" fill="#fff" opacity="0.65" />
+        <path d="M20.4 35.4Q24 37 27.6 35.4" fill="none" stroke="#655e70" strokeWidth="0.9" strokeLinecap="round" opacity="0.7" />
+        {/* His round gold glasses, with his small eyes behind them. */}
+        <circle cx="17" cy="24.4" r="5.4" fill="#fff" opacity="0.32" />
+        <circle cx="31" cy="24.4" r="5.4" fill="#fff" opacity="0.32" />
+        <circle cx="17" cy="24.4" r="5.4" fill="none" stroke="#e8b23a" strokeWidth="1.7" />
+        <circle cx="31" cy="24.4" r="5.4" fill="none" stroke="#e8b23a" strokeWidth="1.7" />
+        <path d="M22.4 24Q24 22.6 25.6 24" fill="none" stroke="#e8b23a" strokeWidth="1.7" strokeLinecap="round" />
+        <Eyes y={24.6} gap={7} size={1.8} />
+        <circle cx="12.4" cy="31.6" r="2" fill="#ffa8a0" opacity="0.8" />
+        <circle cx="35.6" cy="31.6" r="2" fill="#ffa8a0" opacity="0.8" />
+        {/* His head torch: the strap round his brow, and the lamp shining in the middle. */}
+        <path d="M9.8 18.4Q24 11.6 38.2 18.4" fill="none" stroke="#3b3f46" strokeWidth="2.8" strokeLinecap="round" />
+        <circle cx="24" cy="12.6" r="4.6" fill="#3b3f46" />
+        <circle cx="24" cy="12.6" r="3.4" fill="#ffd43b" />
+        <circle cx="24" cy="12.6" r="1.9" fill="#fff8d6" />
+        <path d="M24 5.6V3.2M17.8 7.6 16.2 5.8M30.2 7.6 31.8 5.8" fill="none" stroke="#ffd43b" strokeWidth="1.5" strokeLinecap="round" />
+      </>
+    ),
+  },
   milo: {
     backdrop: "#c8f0d0",
     art: (

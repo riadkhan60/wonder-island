@@ -40,6 +40,9 @@ export type IconName =
   | "flag"
   | "kartIn"
   | "kartOut"
+  | "brush"
+  | "diggerIn"
+  | "diggerOut"
   | "swimUp";
 
 const stroke = {
@@ -62,6 +65,24 @@ const kart = (
     <circle cx="7.6" cy="25.4" r="1.9" fill="var(--icon-cut, #fff)" />
     <circle cx="25.2" cy="25.8" r="4.4" fill="currentColor" />
     <circle cx="25.2" cy="25.8" r="1.7" fill="var(--icon-cut, #fff)" />
+  </>
+);
+
+/** The town's digger from the side, facing right: its tracks on three wheels, its cab at the back with a window, and its arm reaching out in front to the bucket. */
+const digger = (
+  <>
+    <rect x="2.4" y="23.8" width="19.6" height="6" rx="3" fill="currentColor" />
+    <circle cx="6" cy="26.8" r="1.4" fill="var(--icon-cut, #fff)" />
+    <circle cx="12.2" cy="26.8" r="1.4" fill="var(--icon-cut, #fff)" />
+    <circle cx="18.4" cy="26.8" r="1.4" fill="var(--icon-cut, #fff)" />
+    <path
+      fillRule="evenodd"
+      d="M4 22.4V14.8c0-.9.7-1.6 1.6-1.6h5.8c.9 0 1.6.7 1.6 1.6v3.6h5.4c.9 0 1.6.7 1.6 1.6v2.4ZM6.4 15.6v3.2h4.2v-3.2Z"
+      {...soft}
+      strokeWidth={1.4}
+    />
+    <path d="M17.6 18.6 22.4 9.4 27.4 16.4" {...stroke} strokeWidth={3} />
+    <path d="M24.2 16.8h6.4c.2 3.4-1.4 5.6-4.8 6.2Z" {...soft} strokeWidth={1.6} />
   </>
 );
 
@@ -326,6 +347,31 @@ const ICONS: Record<IconName, ReactNode> = {
     <>
       {kart}
       <path d="M14.6 13V2.8M10.2 7.2l4.4-4.4 4.4 4.4" {...stroke} strokeWidth={3.4} />
+    </>
+  ),
+  // A paintbrush held at a slant, its bristles down: the handle, the band round the bristles, and under it the stroke of paint it has just laid.
+  brush: (
+    <>
+      <g transform="translate(1.6 -1.8) rotate(45 16 16)">
+        <path d="M16 1v10.4" {...stroke} strokeWidth={3.6} />
+        <rect x="12.6" y="12" width="6.8" height="3.4" rx="0.8" {...stroke} strokeWidth={2} />
+        <path d="M12.6 17.4h6.8v2.8c0 2.6-1.3 4.4-3.4 5.6-2.1-1.2-3.4-3-3.4-5.6Z" {...soft} strokeWidth={1.6} />
+      </g>
+      <path d="M3.6 26.6c3.2 2.2 7 2.4 10.6.6s6.8-1.8 9.8-.2" {...stroke} strokeWidth={3} />
+    </>
+  ),
+  // The digger with an arrow down into its cab: hop in.
+  diggerIn: (
+    <>
+      {digger}
+      <path d="M8.5 1.8v7.4M5 5.8l3.5 3.5L12 5.8" {...stroke} strokeWidth={3.2} />
+    </>
+  ),
+  // And with the arrow up out of the cab: hop out.
+  diggerOut: (
+    <>
+      {digger}
+      <path d="M8.5 9.6V2M5 5.5 8.5 2 12 5.5" {...stroke} strokeWidth={3.2} />
     </>
   ),
 };
