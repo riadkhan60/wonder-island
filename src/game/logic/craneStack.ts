@@ -347,3 +347,21 @@ export function nextNeeded(state: StackState): { block: Block; from: number | nu
   const from = held !== null && same(held, block) ? null : state.yard.findIndex((each) => each !== null && same(each, block));
   return { block, from, place: next.place, height: next.height };
 }
+
+/**
+ * The lever to light while the way is lit: the one that swings the hook
+ * towards the lit block, or carries the block it holds towards the tower
+ * that wants it, and Lower once the hook hangs over the place. A block on
+ * the hook that no tower wants yet is led back to the yard spot it was
+ * lifted from, to be set down again.
+ */
+export function stackGlow(state: StackState): StackPress | null {
+  if (!state.lit) return null;
+  const next = nextNeeded(state);
+  if (next === null) return null;
+  const { hook, yard } = state;
+  const to = next.from === null ? yard.length + next.place : hook.holding === null ? next.from : (hook.from ?? yard.indexOf(null));
+  if (to < 0) return null;
+  if (hook.stop === to) return "down";
+  return hook.stop < to ? "right" : "left";
+}
