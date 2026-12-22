@@ -23,6 +23,7 @@ const WAY_BACK: Record<WorldId, string> = {
   reef: "Back to the reef",
   peaks: "Back to the mountain",
   canyon: "Back to the canyon",
+  town: "Back to the building site",
   harbour: "Back to the harbour",
 };
 

@@ -1,0 +1,118 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { BADGE_ORDER } from "@/game/logic/progression";
+import { BUILDING_GAMES, JOB_KINDS, WORLD_IDS } from "@/game/world/types";
+import { getWorld } from "@/game/world/worlds";
+import { apart, blueness, lightness } from "@/test/colours";
+import { BadgeSticker, JobSticker, LittleSticker, MusicSticker, PuzzleSticker, WorldSticker, worldTone } from "./Stickers";
+
+/** What is drawn inside a sticker's frame: nothing at all for a picture that was never drawn. */
+function drawn(html: string): string {
+  const start = html.indexOf(">", html.indexOf("<svg")) + 1;
+  return html.slice(start, html.lastIndexOf("</svg>"));
+}
+
+/** The colour a sticker is stuck on. */
+function tone(html: string): string {
+  return /background-color:(#[0-9a-f]{6})/.exec(html)?.[1] ?? "";
+}
+
+const badge = (id: (typeof BADGE_ORDER)[number], earned = true) => renderToStaticMarkup(createElement(BadgeSticker, { id, earned }));
+const game = (id: Parameters<typeof PuzzleSticker>[0]["id"]) => renderToStaticMarkup(createElement(PuzzleSticker, { id }));
+const stickersFrom = (first: (typeof BADGE_ORDER)[number]) => BADGE_ORDER.slice(BADGE_ORDER.indexOf(first), BADGE_ORDER.indexOf(first) + 12);
+const TOWN_STICKERS = stickersFrom("town-star");
+const HARBOUR_STICKERS = stickersFrom("harbour-star");
+
+describe("the stickers to earn", () => {
+  it("has a picture of its own for every sticker on the island, on a colour", () => {
+    const pictures = new Map<string, string>();
+    for (const id of BADGE_ORDER) {
+      const html = badge(id);
+      expect(drawn(html), id).not.toBe("");
+      expect(tone(html), id).toMatch(/^#[0-9a-f]{6}$/);
+      expect(pictures.get(drawn(html)), `${id} has the picture of another sticker`).toBeUndefined();
+      pictures.set(drawn(html), id);
+    }
+  });
+
+  it("shows a sticker not yet earned as a question mark, whichever it is", () => {
+    for (const id of BADGE_ORDER) expect(badge(id, false), id).toContain("?");
+  });
+
+  it("needs no picture for a sticker not yet earned, so one still to be drawn cannot stop the page", () => {
+    expect(badge("not-drawn-yet" as (typeof BADGE_ORDER)[number], false)).toContain("?");
+  });
+
+  it("has twelve for Builder's Town, each on a colour light enough for its picture to show", () => {
+    expect(TOWN_STICKERS).toHaveLength(12);
+    for (const id of TOWN_STICKERS) expect(lightness(tone(badge(id))), id).toBeGreaterThan(0.85);
+    // The whole town's own sticker is on the colour of its ticket.
+    expect(tone(badge("town-champion"))).toBe(worldTone("town"));
+  });
+
+  it("has twelve for Puffin Harbour, the last on the island, as light, its champion's on the colour of its ticket", () => {
+    expect(HARBOUR_STICKERS).toHaveLength(12);
+    expect(HARBOUR_STICKERS[11]).toBe("harbour-tunes");
+    for (const id of HARBOUR_STICKERS) expect(lightness(tone(badge(id))), id).toBeGreaterThan(0.85);
+    expect(tone(badge("harbour-champion"))).toBe(worldTone("harbour"));
+  });
+});
+
+describe("the pictures of the worlds", () => {
+  it("has a picture and a colour for every world, no two the same", () => {
+    const pictures = WORLD_IDS.map((world) => drawn(renderToStaticMarkup(createElement(WorldSticker, { world }))));
+    for (const picture of pictures) expect(picture).not.toBe("");
+    expect(new Set(pictures).size).toBe(WORLD_IDS.length);
+    const tones = WORLD_IDS.map((world) => worldTone(world));
+    for (const colour of tones) expect(colour).toMatch(/^#[0-9a-f]{6}$/);
+    expect(new Set(tones).size).toBe(WORLD_IDS.length);
+  });
+
+  it("puts Builder's Town on a pale yellow that is not taken for the beach's sand or the meadow's green", () => {
+    const town = worldTone("town");
+    expect(lightness(town)).toBeGreaterThan(0.9);
+    // Yellow: well to the yellow side of grey, and neither red nor green with it.
+    expect(blueness(town)).toBeLessThan(-0.09);
+    for (const world of WORLD_IDS) {
+      if (world !== "town") expect(apart(town, worldTone(world)), world).toBeGreaterThan(0.05);
+    }
+  });
+
+  it("has a music box for every world", () => {
+    const boxes = WORLD_IDS.map((world) => drawn(renderToStaticMarkup(createElement(MusicSticker, { world }))));
+    for (const box of boxes) expect(box).not.toBe("");
+  });
+});
+
+describe("the pictures of the games, the little ones and the helping jobs", () => {
+  it("has a picture of its own for every game on the island", () => {
+    const pictures = new Map<string, string>();
+    for (const world of WORLD_IDS) {
+      for (const id of getWorld(world).puzzles) {
+        const picture = drawn(game(id));
+        expect(picture, id).not.toBe("");
+        expect(pictures.get(picture), `${id} has the picture of another game`).toBeUndefined();
+        pictures.set(picture, id);
+      }
+    }
+  });
+
+  it("draws the six games of Builder's Town", () => {
+    expect(getWorld("town").puzzles).toEqual(BUILDING_GAMES);
+    for (const id of BUILDING_GAMES) expect(drawn(game(id)).length, id).toBeGreaterThan(200);
+  });
+
+  it("has a picture of its own for every kind of little one", () => {
+    const kinds = WORLD_IDS.map((world) => getWorld(world).mission.kind);
+    const pictures = kinds.map((kind) => drawn(renderToStaticMarkup(createElement(LittleSticker, { kind }))));
+    for (const picture of pictures) expect(picture).not.toBe("");
+    expect(new Set(pictures).size).toBe(new Set(kinds).size);
+  });
+
+  it("has a picture of its own for every kind of helping job", () => {
+    const pictures = JOB_KINDS.map((kind) => drawn(renderToStaticMarkup(createElement(JobSticker, { kind }))));
+    for (const picture of pictures) expect(picture).not.toBe("");
+    expect(new Set(pictures).size).toBe(JOB_KINDS.length);
+  });
+});

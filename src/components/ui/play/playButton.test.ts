@@ -1,6 +1,10 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { jobAction, musicAction } from "@/game/logic/narration";
+import { vehicleIn } from "@/game/logic/vehicles";
 import { JOB_KINDS } from "@/game/world/types";
+import { Icon } from "../kit/Icon";
 import { playButton } from "./playButton";
 
 describe("the action button", () => {
@@ -21,6 +25,16 @@ describe("the action button", () => {
     expect(new Set(icons).size).toBe(JOB_KINDS.length);
     for (const kind of JOB_KINDS) expect(playButton("job", { job: kind })?.label).toBe(jobAction(kind));
     expect(playButton("job", {})).toBeNull();
+  });
+
+  it("gives every job kind an icon of its own", () => {
+    expect(JOB_KINDS).toHaveLength(13);
+    const icons = JOB_KINDS.map((kind) => playButton("job", { job: kind })?.icon);
+    // A kind with no button of its own would have no icon at all, which is not an icon of its own.
+    for (const icon of icons) expect(typeof icon).toBe("string");
+    expect(new Set(icons).size).toBe(13);
+    // The town's doors are painted with a brush, on a button the red of a pot of paint.
+    expect(playButton("job", { job: "paint" })).toEqual({ icon: "brush", tone: "coral", label: "Paint the door" });
   });
 
   it("plays the music box, and the tune being copied again, but is not there while the box plays or cheers", () => {
@@ -46,7 +60,34 @@ describe("the action button", () => {
   });
 
   it("says boat, with a picture of one, where what he drives is a boat", () => {
-    expect(playButton("kart-in", { boat: true })).toEqual({ icon: "boatIn", tone: "sun", label: "Hop in the boat" });
-    expect(playButton("kart-out", { boat: true })).toEqual({ icon: "boatOut", tone: "sun", label: "Hop out of the boat" });
+    const boat = { vehicle: vehicleIn("harbour")?.kind };
+    expect(playButton("kart-in", boat)).toEqual({ icon: "boatIn", tone: "sun", label: "Hop in the boat" });
+    expect(playButton("kart-out", boat)).toEqual({ icon: "boatOut", tone: "sun", label: "Hop out of the boat" });
+  });
+
+  it("says digger in Builder's Town and kart in Turbo Canyon", () => {
+    const town = { vehicle: vehicleIn("town")?.kind };
+    const canyon = { vehicle: vehicleIn("canyon")?.kind };
+    expect(playButton("kart-in", town)).toEqual({ icon: "diggerIn", tone: "sun", label: "Hop in the digger" });
+    expect(playButton("kart-out", town)).toEqual({ icon: "diggerOut", tone: "sun", label: "Hop out of the digger" });
+    expect(playButton("kart-in", canyon)).toEqual({ icon: "kartIn", tone: "sun", label: "Hop in the kart" });
+    expect(playButton("kart-out", canyon)).toEqual({ icon: "kartOut", tone: "sun", label: "Hop out of the kart" });
+  });
+
+  it("has a picture drawn for every button it can show", () => {
+    const buttons = [
+      playButton("talk", { friend: "Bea" }),
+      ...JOB_KINDS.map((kind) => playButton("job", { job: kind })),
+      playButton("music", {}),
+      playButton("cable", { cable: "bottom" }),
+      playButton("balloon", {}),
+      ...(["kart", "digger", "boat"] as const).flatMap((vehicle) => [playButton("kart-in", { vehicle }), playButton("kart-out", { vehicle })]),
+    ];
+    for (const button of buttons) {
+      if (!button) throw new Error("a button that should be there is not");
+      // A picture that was never drawn comes out as an empty frame: a blank button on a touch screen.
+      const drawn = renderToStaticMarkup(createElement(Icon, { name: button.icon }));
+      expect(drawn, button.label).toMatch(/<(path|circle|rect|ellipse|g)\b/);
+    }
   });
 });

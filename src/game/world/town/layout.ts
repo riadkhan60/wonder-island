@@ -168,6 +168,14 @@ export const TRUCK: LandmarkSpec = landmark(QUARRY.truck.x, QUARRY.truck.z, 2.2,
 /** The heap of sand in the quarry that the digger scoops from. */
 export const SAND_PILE: LandmarkSpec = landmark(QUARRY.pile.x, QUARRY.pile.z, 2.5, 0);
 
+/**
+ * The pipes that lie in Wilf's yard between games: the first round's yard,
+ * three tiles by two about the yard's middle, with its tap off its west edge
+ * and its outlet off its east edge. Milo walks over them; the digger keeps
+ * off them.
+ */
+export const YARD_PIPES: LandmarkSpec = landmark(PIPE_YARD.x, PIPE_YARD.z, 3, 0);
+
 /** Where the new road ends, far up it to the north. */
 const ROAD_END = NEW_ROAD.z - NEW_ROAD.length;
 
@@ -487,7 +495,7 @@ export function buildClearZones(): ClearZone[] {
   for (const s of STEPS) zones.push({ x: s.x, z: s.z, radius: s.radius + 2.2 });
   for (const c of CHIMES) zones.push({ x: c.x, z: c.z, radius: 2.2 });
   for (const npc of NPCS) zones.push({ x: npc.x, z: npc.z, radius: 4.5 });
-  for (const thing of [...HOUSES, DIGGER_SHED, LODGE, FOUNTAIN, CRANE, SCALE, RAMP, TRUCK, SAND_PILE]) {
+  for (const thing of [...HOUSES, DIGGER_SHED, LODGE, FOUNTAIN, CRANE, SCALE, RAMP, TRUCK, SAND_PILE, YARD_PIPES]) {
     zones.push({ x: thing.x, z: thing.z, radius: thing.radius + 2 });
   }
   return zones;
