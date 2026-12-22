@@ -29,8 +29,10 @@ import { DIGGER_BAY, NEW_ROAD, QUARRY } from "@/game/world/town/sites";
 import { drivingSurface, terrainHeight } from "@/game/world/town/terrain";
 import type { BridgeSpec } from "@/game/world/types";
 import type { BridgeCourse } from "./bridgeBuilder";
+import { startStack } from "./craneStack";
 import type { DigCourse } from "./diggerDig";
 import { KART, type DriveSurface, type KartWorld, type Round } from "./kart";
+import { startPipes } from "./pipeTunnels";
 
 /** How far a friend, the signpost and the other small things reach, for a digger that bumps into them. */
 const FRIEND_REACH = 0.8;
@@ -109,8 +111,9 @@ function railings(): Round[] {
 
 /**
  * Everything in the town that stands still and is solid to the digger. Bea's
- * lodge is among the town's solids already; the singing pipes are sunk level
- * with the grass, so the digger rolls over them.
+ * lodge is among the town's solids already, and so are the pipes that lie in
+ * Wilf's yard; the singing pipes are sunk level with the grass, so the digger
+ * rolls over them.
  */
 function standing(): Round[] {
   return [
@@ -178,6 +181,29 @@ export const TOWN_BRIDGE: BridgeCourse = {
   road: { x: NEW_ROAD.x, z: NEW_ROAD.z, yaw: NEW_ROAD.yaw, halfWidth: NEW_ROAD.halfWidth },
   ditches: NEW_ROAD.ditches,
 };
+
+// ---------------------------------------------------------------------------
+// Between games
+// ---------------------------------------------------------------------------
+
+/**
+ * The seed of the deals that wait between games. It never changes, so the
+ * town looks the same on every visit; this one deals a cube first to the
+ * crane, which shows better on its hook than a flat brick would.
+ */
+const REST_SEED = 7;
+
+/**
+ * What waits at the crane's plot and in the pipe yard while no game is on:
+ * the first round of each, dealt by its own rules and not yet played. The
+ * crane's stops are marked on the ground for it and the crane holds the
+ * first block its picture wants; the pipes lie in the square, still to be
+ * turned. A game that is started deals its own.
+ */
+export const TOWN_REST = {
+  stacking: startStack(1, REST_SEED, 0),
+  piping: startPipes(1, REST_SEED, 0),
+} as const;
 
 // ---------------------------------------------------------------------------
 // The machines' controls

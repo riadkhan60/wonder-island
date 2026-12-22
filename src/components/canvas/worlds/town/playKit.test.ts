@@ -1,19 +1,19 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { viewAngle } from "@/game/config/player";
+import { PLAYER, viewAngle } from "@/game/config/player";
 import { BRIDGING, along, chooseBridge, startBridge, tickBridge, type BridgeState } from "@/game/logic/bridgeBuilder";
 import { STACKING, nextNeeded, pressStack, startStack, tickStack, type Block, type StackPress, type StackState } from "@/game/logic/craneStack";
 import { DIGGING, type DigTruck } from "@/game/logic/diggerDig";
 import { IDLE, KART } from "@/game/logic/kart";
-import { PIPING, joined, openings, waterSteps, type PipeBoard, type PipeTile } from "@/game/logic/pipeTunnels";
+import { PIPING, joined, openings, startPipes, waterSteps, type PipeBoard, type PipeTile } from "@/game/logic/pipeTunnels";
 import { ROLLING, barrelAt, pressRoll, rollDistance, startRoll, tickRoll, type RollState } from "@/game/logic/rampRoll";
-import { CONTROL_SPOTS, TOWN_BRIDGE, TOWN_DIG, TOWN_ROADS } from "@/game/logic/townSite";
+import { CONTROL_SPOTS, TOWN_BRIDGE, TOWN_DIG, TOWN_REST, TOWN_ROADS } from "@/game/logic/townSite";
 import { WEIGHING } from "@/game/logic/weighbridge";
 import { CRANE, FOUNTAIN } from "@/game/world/town/layout";
 import { CRANE_PLOT, NEW_ROAD, PIPE_YARD, RAMP_RUN, SCALE_YARD } from "@/game/world/town/sites";
 import { newCarry } from "../peaks/carry";
 import { newShot } from "../peaks/shots";
-import { ARM, DIGGER_SEAT } from "./digger";
+import { ARM, CAB, DIGGER_SEAT } from "./digger";
 import { BARREL, BLOCK_SIZE, CART, DITCH, HOOK, JIB, PLAN_BOARD, RAMP_BOARD, ROLL_MARKS, SPRAY, TAP, rampTilt, stackHeight } from "./pieces";
 import {
   atWork,
@@ -23,6 +23,7 @@ import {
   blocksNow,
   CARRY,
   carryAtControls,
+  craneAtRest,
   ditchFrame,
   ditchShot,
   hookAt,
@@ -57,6 +58,8 @@ import {
   WORK_VIEW,
   workHeading,
   workSide,
+  stackShown,
+  yardShown,
   type BlockPlace,
   type HookNow,
   type MachineGame,
@@ -392,6 +395,46 @@ describe("the crane's hook in play", () => {
 // ---------------------------------------------------------------------------
 // Weighbridge
 // ---------------------------------------------------------------------------
+
+describe("the crane while no game is on", () => {
+  it("holds the first block of the waiting picture up on its hook over the first spot of the yard, out of everyone's reach", () => {
+    const places: BlockPlace[] = [];
+    expect(craneAtRest(places)).toBe(1);
+    const [held] = places;
+    const wanted = nextNeeded(TOWN_REST.stacking);
+    expect(held.block).toEqual(wanted?.block);
+    expect(held.block).toEqual(TOWN_REST.stacking.plan[0][0]);
+    // It hangs under the plate at its riding height, straight and still.
+    expect(held.stop).toBe(0);
+    expect(held.base).toBeCloseTo(CARRY.hang - BLOCK_SIZE.high[held.block.shape], 9);
+    expect(held.lean).toBe(0);
+    // A block as tall as it is wide, to be seen from across the plot, rather than a flat brick or a roof.
+    expect(BLOCK_SIZE.high[held.block.shape]).toBeGreaterThanOrEqual(BLOCK_SIZE.wide);
+    // Milo cannot jump up to it, ears and all, and the digger's roof and folded arm pass under it.
+    const jump = PLAYER.jumpSpeed ** 2 / (2 * PLAYER.gravity);
+    expect(held.base).toBeGreaterThan(2 * PLAYER.centerHeight + jump + 0.5);
+    expect(held.base).toBeGreaterThan(Math.max(CAB.roof, ARM.pivot.y + ARM.length) + 1);
+    // Asked again it writes over the same place rather than making another.
+    expect(craneAtRest(places)).toBe(1);
+    expect(places).toHaveLength(1);
+    expect(places[0]).toBe(held);
+  });
+
+  it("marks the ground for the round that waits, and for the game's own once one is on", () => {
+    expect(stackShown(null)).toBe(TOWN_REST.stacking);
+    const game = startStack(2, 7, 0);
+    expect(stackShown(game)).toBe(game);
+  });
+});
+
+describe("the pipe yard while no game is on", () => {
+  it("lays the yard that waits, and the game's own once one is on", () => {
+    expect(yardShown(null)).toBe(TOWN_REST.piping.board);
+    const game = startPipes(2, 7, 0);
+    expect(yardShown(game)).toBe(game.board);
+    expect(yardShown(game)).not.toBe(TOWN_REST.piping.board);
+  });
+});
 
 describe("the weighbridge's beam in play", () => {
   it("tilts the beam towards the heavier side and levels it when the sides weigh the same", () => {
