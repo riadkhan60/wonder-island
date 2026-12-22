@@ -1,13 +1,16 @@
 // Builder's Town, looked at place by place: Milo stands at each viewpoint and the camera is turned (as a drag
-// turns it) to look at the place.   TAG=d (suffix of the pictures' names)   ONLY=quarry,crane (just these)
+// turns it) to look at the place; then the digger parked, with Milo in its seat, driving and set down.
+//
+//   TAG=d ONLY=quarry,crane node tools/play/play.js tools/play/scenarios/town-look.js 1280 720
+//   TAG is the suffix of the pictures' names (town-<place>-<TAG>); ONLY takes just these places.
 module.exports = async (page, h) => {
-  const { W, until, toTown } = require('./t21-common')(page, h);
+  const { W, until, toWorld } = require('../common')(page, h);
   const tag = process.env.TAG || 'd';
   const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
   const wanted = (name) => !only || only.includes(name);
-  const shot = (name) => h.shot(`t23-${name}-${tag}`);
+  const shot = (name) => h.shot(`town-${name}-${tag}`);
   await W(() => window.__WONDER__.settings.getState().update({ quality: 'medium', openWorlds: true, voice: false, musicOn: false, soundOn: false }));
-  await toTown();
+  await toWorld('town');
   const closeCards = async () => {
     for (let i = 0; i < 6; i++) {
       await h.wait(350);

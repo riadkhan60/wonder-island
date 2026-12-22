@@ -1,13 +1,16 @@
 // Builder's Town between games: the crane holding a block over its marked yard, the pipes lying in the square,
-// Milo walking over the pipes, and the digger kept off them.   TAG=d (suffix of the pictures' names)
+// Milo walking over the pipes, and the digger kept off them.
+//
+//   TAG=d ONLY=walk,digger node tools/play/play.js tools/play/scenarios/town-between-games.js 1280 720
+//   TAG is the suffix of the pictures' names (town-rest-<what>-<TAG>); ONLY takes just these parts.
 module.exports = async (page, h) => {
-  const { W, until, toTown } = require('./t21-common')(page, h);
+  const { W, until, toWorld } = require('../common')(page, h);
   const tag = process.env.TAG || 'd';
   const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
   const wanted = (name) => !only || only.includes(name);
-  const shot = (name) => h.shot(`t23-rest-${name}-${tag}`);
+  const shot = (name) => h.shot(`town-rest-${name}-${tag}`);
   await W(() => window.__WONDER__.settings.getState().update({ quality: 'medium', openWorlds: true, voice: false, musicOn: false, soundOn: false }));
-  await toTown();
+  await toWorld('town');
   const closeCards = async () => {
     for (let i = 0; i < 6; i++) {
       await h.wait(350);
@@ -102,5 +105,4 @@ module.exports = async (page, h) => {
     await page.keyboard.press('KeyE');
     await h.wait(1500);
   }
-  h.log('errors on the page:', JSON.stringify(h.errors ? h.errors() : 'n/a').slice(0, 600));
 };
