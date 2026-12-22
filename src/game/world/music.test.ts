@@ -19,6 +19,7 @@ import { CHIME_ARC as MOON_ARC } from "./moon/layout";
 import { CHIME_ARC as REEF_ARC } from "./reef/layout";
 import { BELL_ARC } from "./peaks/layout";
 import { PIPE_ARC } from "./town/layout";
+import { FLOAT_ARC } from "./harbour/layout";
 import { CHIME_ARC as SAVANNA_ARC } from "./savanna/layout";
 import { CHIME_ARC as VALLEY_ARC } from "./valley/layout";
 import { getWorld } from "./worlds";
@@ -127,6 +128,7 @@ const STONES: Record<WorldId, { count: number; prefix: string }> = {
   peaks: { count: 8, prefix: "peaks-bell-" },
   canyon: { count: 8, prefix: "canyon-barrel-" },
   town: { count: 8, prefix: "town-pipe-" },
+  harbour: { count: 8, prefix: "harbour-float-" },
 };
 
 describe("standing by a music box", () => {
@@ -251,7 +253,7 @@ describe.each(WORLD_IDS.map((id) => [getWorld(id).name, getWorld(id)] as const))
 
   it("is never in the way of a friend, a star, a gem, a job or anything else to play with", () => {
     // The arcs of the big worlds' stones, and the star in the middle of each, were put there for them.
-    const middleStars = ["valley-star-chimes", "savanna-star-little-drums", "jungle-star-logs", "moon-star-crystals", "reef-star-shells", "peaks-star-bells", "canyon-star-barrels", "town-star-pipes"];
+    const middleStars = ["valley-star-chimes", "savanna-star-little-drums", "jungle-star-logs", "moon-star-crystals", "reef-star-shells", "peaks-star-bells", "canyon-star-barrels", "town-star-pipes", "harbour-star-floats"];
     const own = (of: unknown) =>
       of === box ||
       of === VALLEY_ARC ||
@@ -262,6 +264,7 @@ describe.each(WORLD_IDS.map((id) => [getWorld(id).name, getWorld(id)] as const))
       of === BELL_ARC ||
       of === BARREL_ARC ||
       of === PIPE_ARC ||
+      of === FLOAT_ARC ||
       stones.includes(of as ChimeSpec) ||
       middleStars.includes((of as { id?: string }).id ?? "");
     const rooms = roomNeeded(world).filter((room) => !own(room.of));

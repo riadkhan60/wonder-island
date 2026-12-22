@@ -7,6 +7,7 @@
 import { BEACH } from "./beach";
 import { CANYON } from "./canyon";
 import { FOREST } from "./forest";
+import { HARBOUR } from "./harbour";
 import { buildHeightGrid, sampleHeightGrid, type HeightGrid } from "./heights";
 import { JUNGLE } from "./jungle";
 import { MEADOW } from "./meadow";
@@ -54,6 +55,7 @@ const WORLDS: Record<WorldId, World> = {
   peaks: createWorld(PEAKS),
   canyon: createWorld(CANYON),
   town: createWorld(TOWN),
+  harbour: createWorld(HARBOUR),
 };
 
 export function getWorld(id: WorldId): World {

@@ -106,6 +106,8 @@ import {
   TRUCK,
 } from "./town/layout";
 import { BUSH_SIZE as TOWN_BUSH_SIZE, CLUTTER_SIZE, TREE_SIZE as TOWN_TREE_SIZE, getScenery as townScenery } from "./town/scenery";
+import { BUILDINGS as HARBOUR_BUILDINGS } from "./harbour/layout";
+import { BUSH_SIZE as HARBOUR_BUSH_SIZE, CARGO_SIZE, TREE_SIZE as HARBOUR_TREE_SIZE, getScenery as harbourScenery } from "./harbour/scenery";
 import type { FenceRun, WorldId } from "./types";
 
 /** Something round, and how far it reaches from its middle. */
@@ -330,6 +332,17 @@ function townSolids(): Reach[] {
   ];
 }
 
+function harbourSolids(): Reach[] {
+  const { trees, bushes, rocks, cargo } = harbourScenery();
+  return [
+    ...trees.map((t) => ({ x: t.x, z: t.z, reach: HARBOUR_TREE_SIZE[t.kind].trunk * t.scale })),
+    ...bushes.map((b) => ({ x: b.x, z: b.z, reach: HARBOUR_BUSH_SIZE.reach * b.scale })),
+    ...rocks.filter((r) => r.solid).map((r) => ({ x: r.x, z: r.z, reach: r.scale })),
+    ...cargo.map((c) => ({ x: c.x, z: c.z, reach: CARGO_SIZE[c.kind] * c.scale })),
+    ...HARBOUR_BUILDINGS.map((thing) => ({ x: thing.x, z: thing.z, reach: thing.radius })),
+  ];
+}
+
 /** Everything solid in a world, with how far each thing reaches from its middle. Pebbles and snow drifts are not solid. */
 export function solids(world: WorldId): Reach[] {
   switch (world) {
@@ -357,6 +370,8 @@ export function solids(world: WorldId): Reach[] {
       return canyonSolids();
     case "town":
       return townSolids();
+    case "harbour":
+      return harbourSolids();
   }
 }
 
@@ -435,5 +450,7 @@ export function crowns(world: WorldId): Reach[] {
     }
     case "town":
       return townScenery().trees.map((t) => ({ x: t.x, z: t.z, reach: TOWN_TREE_SIZE[t.kind].reach * t.scale }));
+    case "harbour":
+      return harbourScenery().trees.map((t) => ({ x: t.x, z: t.z, reach: HARBOUR_TREE_SIZE[t.kind].reach * t.scale }));
   }
 }
