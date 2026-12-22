@@ -4,11 +4,24 @@
 //
 // It plays with the arrow keys and Space, and chooses numbers by the buttons on the screen. OTHER=1
 // first does something in each game that is not what was asked for, to see what is said then.
+// TAP=1 (with TOUCH=1) plays by touching the buttons, the board and the row instead of pressing keys.
 module.exports = async (page, h) => {
   const { toWorld, start, state, tap, W, until } = require('../common')(page, h);
   await toWorld('garden');
   const KEY = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', go: 'Space' };
-  const press = (button) => tap(KEY[button], 120);
+  const byKey = (button) => tap(KEY[button], 120);
+  // The buttons on the screen, by what they are called.
+  const LABEL = { planting: { up: 'One more row', down: 'One row less', right: 'One more seed in each row', left: 'One seed less in each row' }, doubling: { up: 'One more drop', down: 'One drop less', right: 'Roll a drop to the right', left: 'Roll a drop to the left' }, slicing: { up: 'One more quarter', down: 'One quarter less', right: /cutter (to the )?right/, left: /cutter (to the )?left/ } };
+  let playing = null;
+  const byTouch = async (button) => {
+    const label = LABEL[playing] && LABEL[playing][button];
+    const at = label ? page.getByLabel(label) : page.locator('.garden-pad__go');
+    await at.first().tap({ timeout: 4000 }).catch((e) => h.log('no button', playing, button, e.message.split('\n')[0]));
+    await h.wait(60);
+  };
+  const press = process.env.TAP ? byTouch : byKey;
+  /** Touches a point of the world. */
+  const touchAt = async (x, y, z) => { const p = await W((o) => window.__WONDER__.project(o.x, o.y, o.z), { x, y, z }); await page.touchscreen.tap(p.x, p.y); await h.wait(150); };
   const size = `${page.viewportSize().width}`;
   const shot = (name) => h.shot(`garden-${name}-${size}`);
   const phase = async (id, not, ms = 30000) => {
@@ -39,6 +52,11 @@ module.exports = async (page, h) => {
     },
     mirroring: async (s) => {
       const cell = s.pattern.findIndex((c, i) => c !== s.wing[i]);
+      if (process.env.TAP) {
+        // The middle of the square on the child's wing (see squareSpot in play.ts).
+        const ground = await W(() => window.__WONDER__.world.terrainHeight(32, 38));
+        return touchAt(32 + 0.3 + ((cell % s.cols) + 0.5) * 0.84, ground + 2.55 + ((s.rows - 1) / 2 - Math.floor(cell / s.cols)) * 0.84, 38 - 0.16);
+      }
       const [r, c, ar, ac] = [Math.floor(cell / s.cols), cell % s.cols, Math.floor(s.at / s.cols), s.at % s.cols];
       if (r !== ar) return press(r > ar ? 'down' : 'up');
       if (c !== ac) return press(c > ac ? 'right' : 'left');
@@ -57,7 +75,8 @@ module.exports = async (page, h) => {
       const want = [1, 0, 1, 1, 1, 0, 1, 0];
       const at = want.findIndex((beat, i) => !!beat !== s.row[i]);
       if (at < 0) return press('up');
-      await W((i) => window.__WONDER__.game.getState().tapActivity(i), at);
+      if (process.env.TAP) await touchAt(29.57 + at * 0.98, 4.24, -58.7);
+      else await W((i) => window.__WONDER__.game.getState().tapActivity(i), at);
       return h.wait(60);
     }
     if (s.phase !== 'turn') return h.wait(150);
@@ -72,6 +91,7 @@ module.exports = async (page, h) => {
     });
   };
   for (const id of (process.env.GAMES || 'planting,doubling,mirroring,slicing,drumming').split(',')) {
+    playing = id;
     await start(id);
     for (const round of (process.env.ROUNDS || '1,2,3').split(',').map(Number)) {
       await h.wait(1500);

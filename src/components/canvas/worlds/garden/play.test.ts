@@ -239,7 +239,8 @@ describe("Milo at the garden's standing games", () => {
       const shot = gameShot(id, round, 844 / 390, newShot(), undefined, high);
       return Math.hypot(shot.x - shot.lookX, shot.y - shot.lookY, shot.z - shot.lookZ);
     };
-    expect(farAway("doubling", 2, 390)).toBeGreaterThan(farAway("doubling", 1, 390) * 1.3);
+    // Drops may never lie behind a button: they are there to be counted.
+    for (const round of [1, 2, 3]) expect(farAway("doubling", round, 390)).toBeGreaterThan(farAway("doubling", round, 720) * 1.3);
     expect(farAway("planting", 2, 390)).toBeGreaterThan(farAway("planting", 3, 390) * 1.3);
     expect(farAway("planting", 1, 390)).toBeCloseTo(farAway("planting", 2, 390), 3);
   });

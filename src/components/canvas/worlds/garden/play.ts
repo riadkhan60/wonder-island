@@ -279,8 +279,8 @@ export function sightsOf(id: StandingGame, round: number, { rows, each }: Plante
 
 /** Where the camera is for a game on a screen of a shape, `high` pixels high. */
 export function gameShot(id: StandingGame, round: number, aspect: number, out: ShotRuntime, planted?: Planted, high = 720): ShotRuntime {
-  // On a phone held sideways the buttons stand in the two corners, out of the way, but for the numbers to choose from and a second pair of buttons.
-  const middle = (round === 2 && (id === "planting" || id === "doubling")) || (round === 1 && id === "planting");
+  // On a phone held sideways the buttons stand in the two corners, out of the way, but for the numbers to choose from and a second pair of buttons; and Ember's two leaves are so wide that a corner would cover drops.
+  const middle = id === "doubling" || (id === "planting" && round < 3);
   const screen: Screen = aspect < 1 ? "tall" : high > SHORT ? "wide" : middle ? "shorter" : "short";
   return fitShot(sightsOf(id, round, planted), [], aspect, FRAMES[id][screen], out);
 }
