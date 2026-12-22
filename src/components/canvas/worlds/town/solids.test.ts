@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { PLAYER } from "@/game/config/player";
 import { keepOnLand } from "@/game/logic/locomotion";
-import { CONTROL_SPOTS } from "@/game/logic/townSite";
+import { openings, type Side4 } from "@/game/logic/pipeTunnels";
+import { CONTROL_SPOTS, TOWN_REST } from "@/game/logic/townSite";
 import { FENCE_REACH } from "@/game/world/clearance";
 import {
   BALLOON,
@@ -30,9 +31,10 @@ import {
   STARS,
   STEPS,
   TRUCK,
+  YARD_PIPES,
 } from "@/game/world/town/layout";
 import { getScenery, TREE_SIZE } from "@/game/world/town/scenery";
-import { CRANE_PLOT, DIGGER_BAY_GROUND, NEW_ROAD_GROUND, PAVED, QUARRY, RAMP_RUN, SCALE_YARD, SPAWN, SQUARE, STREET, STREETS, type LevelRect } from "@/game/world/town/sites";
+import { CRANE_PLOT, DIGGER_BAY_GROUND, NEW_ROAD_GROUND, PAVED, PIPE_YARD, QUARRY, RAMP_RUN, SCALE_YARD, SPAWN, SQUARE, STREET, STREETS, type LevelRect } from "@/game/world/town/sites";
 import { terrainHeight } from "@/game/world/town/terrain";
 import { getWorld } from "@/game/world/worlds";
 import { bounds, corners } from "@/test/models";
@@ -40,7 +42,8 @@ import { topAt } from "../../lib/geometry";
 import type { Solid } from "../../lib/solids";
 import { CABIN_SIZE, DAM_PLACE, DAM_SIZE, FOUNTAIN_SIZE, HOUSE_SIZE, LODGE_SIZE, SHED_SIZE } from "./landmarks";
 import { buildBrickStack, buildCone, buildPallet, buildPipeStack, PALLET_HEIGHT } from "./models";
-import { buildSandPile, CRATE, TRUCK_SIZE } from "./pieces";
+import { buildSandPile, CRATE, OUTLET, PIPE_TILE, TAP, TRUCK_SIZE } from "./pieces";
+import { tileSpot } from "./playKit";
 import { buildScenerySolids, buildSolids, FOOT } from "./solids";
 import { RAMP_FRAME, SCALE_FRAME } from "./works";
 
@@ -134,12 +137,13 @@ const ROUNDS: Record<string, { x: number; z: number; radius: number }> = {
   ramp: RAMP,
   truck: TRUCK,
   "sand-pile": SAND_PILE,
+  pipes: YARD_PIPES,
   ...Object.fromEntries(ROAD_BOLLARDS.map((bollard, i) => [`bollard-${i}`, bollard])),
 };
 
 /** What stands on each paved ground and belongs there: Milo walks round it, not through it. */
 const BELONGS: { ground: LevelRect; what: { x: number; z: number; radius: number }[] }[] = [
-  { ground: SQUARE, what: [FOUNTAIN] },
+  { ground: SQUARE, what: [FOUNTAIN, YARD_PIPES] },
   { ground: QUARRY.ground, what: [TRUCK, SAND_PILE] },
   { ground: CRANE_PLOT.ground, what: [CRANE] },
   { ground: NEW_ROAD_GROUND, what: [...ROAD_BOLLARDS] },
@@ -338,6 +342,64 @@ describe("what stops Milo among the landmarks of Builder's Town", () => {
       const angle = (k / 8) * Math.PI * 2;
       expect(free(SAND_PILE.x + Math.cos(angle) * (SAND_PILE.radius + ROOM), SAND_PILE.z + Math.sin(angle) * (SAND_PILE.radius + ROOM)), `round the pile at ${k}`).toBe(true);
     }
+  });
+
+  it("lets Milo walk over the pipes that lie in the square, stepping up onto each, and round their tap", () => {
+    const { board } = TOWN_REST.piping;
+    const ground = YARD_PIPES.y;
+    const { half, high, pipe, reach } = PIPE_TILE;
+    const crown = high + pipe;
+    /** Which way each side of a tile is: north, east, south, west. */
+    const OUT: Record<Side4, readonly [x: number, z: number]> = { 0: [0, -1], 1: [1, 0], 2: [0, 1], 3: [-1, 0] };
+    const at = { x: 0, z: 0 };
+    let arms = 0;
+    board.tiles.forEach((tile, cell) => {
+      tileSpot(board, cell, at);
+      const what = `tile ${cell}`;
+      // The slab is a floor under his feet, right out to its corners, where no pipe runs.
+      for (const [across, out] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const [x, z] = [at.x + across * (half - 0.08), at.z + out * (half - 0.08)];
+        expect(stops(x, ground + high - 0.02, z), `${what}: its slab`).toBe(true);
+        expect(stops(x, ground + high + 0.02, z), `${what}: over its slab`).toBe(false);
+      }
+      // Every pipe is a ridge as high as its crown all along its arm, from the middle of the tile out to its edge.
+      for (const side of openings(tile)) {
+        arms++;
+        const [dx, dz] = OUT[side];
+        for (const along of [0.1, reach / 2, reach - 0.05]) {
+          const [x, z] = [at.x + dx * along, at.z + dz * along];
+          expect(stops(x, ground + crown - 0.02, z), `${what}: its pipe to side ${side} at ${along}`).toBe(true);
+          expect(stops(x, ground + crown + 0.02, z), `${what}: over its pipe to side ${side} at ${along}`).toBe(false);
+        }
+        // The ridge is narrower than the pipe, so that he never stands in the air beside it.
+        const [x, z] = [at.x + dx * (reach / 2) + dz * (pipe + 0.02), at.z + dz * (reach / 2) + dx * (pipe + 0.02)];
+        expect(stops(x, ground + crown - 0.02, z), `${what}: beside its pipe to side ${side}`).toBe(false);
+      }
+    });
+    expect(arms).toBeGreaterThanOrEqual(board.path.length * 2);
+    // Nothing of the pipes on the ground is more than a step he takes in his stride (0.4 m: see Player), with room to spare.
+    const pipes = solids.filter((solid) => solid.of === "pipes");
+    const low = pipes.filter((solid) => solid.shape === "block");
+    expect(low.length).toBe(arms + 2);
+    for (const solid of low) expect(top(solid) - ground).toBeLessThanOrEqual(crown + 1e-9);
+    expect(crown).toBeLessThan(0.3);
+    // The outlet's short pipe, off the east edge, is a ridge like the others.
+    tileSpot(board, board.to.cell, at);
+    const mouth = at.x + PIPE_YARD.cell / 2 + OUTLET.bend / 2;
+    expect(stops(mouth, ground + crown - 0.02, at.z), "the outlet").toBe(true);
+    expect(stops(mouth, ground + crown + 0.02, at.z), "over the outlet").toBe(false);
+    // The tap is the one thing that stands in his way: a post as thick as its wheel, up to the wheel's top, and nothing over it.
+    tileSpot(board, board.from.cell, at);
+    const post = at.x - PIPE_YARD.cell / 2 + TAP.stand;
+    const taps = pipes.filter((solid) => solid.shape === "drum");
+    expect(taps).toHaveLength(1);
+    expect([taps[0].x, taps[0].z]).toEqual([post, at.z]);
+    expect(stops(post, ground + TAP.high, at.z), "the tap").toBe(true);
+    expect(stops(post + TAP.wheel - 0.01, ground + MIDDLE, at.z), "the tap's wheel").toBe(true);
+    expect(stops(post, ground + TAP.high + 0.25, at.z), "over the tap").toBe(false);
+    expect(free(post - TAP.wheel - ROOM - 0.02, at.z), "beside the tap").toBe(true);
+    // And all of it keeps inside the trench the pipes lie in.
+    for (const solid of pipes) for (const p of patch(solid)) expect(Math.abs(p.x - PIPE_YARD.x) <= PIPE_YARD.ground.east && p.z >= PIPE_YARD.ground.north && p.z <= PIPE_YARD.ground.south).toBe(true);
   });
 
   it("leaves free every other place a child must be able to stand", () => {

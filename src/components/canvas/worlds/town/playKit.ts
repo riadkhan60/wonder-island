@@ -12,12 +12,12 @@ import type * as THREE from "three";
 import { viewAngle } from "@/game/config/player";
 import { TAU, clamp, lerp, smoothstep, wrapAngle } from "@/game/core/math";
 import { BRIDGING, type BridgeCourse, type BridgeState, type Ditch } from "@/game/logic/bridgeBuilder";
-import { STACKING, type Block, type Hook, type StackState } from "@/game/logic/craneStack";
+import { STACKING, nextNeeded, type Block, type Hook, type StackState } from "@/game/logic/craneStack";
 import { DIGGING, type Bucket, type DigCourse, type DigTruck } from "@/game/logic/diggerDig";
 import { KART } from "@/game/logic/kart";
-import { PIPING, joined, waterSteps, type PipeBoard } from "@/game/logic/pipeTunnels";
+import { PIPING, joined, waterSteps, type PipeBoard, type PipeState } from "@/game/logic/pipeTunnels";
 import { ROLLING, barrelAt, rollDistance, type RollState } from "@/game/logic/rampRoll";
-import { CONTROL_SPOTS, TOWN_ROADS } from "@/game/logic/townSite";
+import { CONTROL_SPOTS, TOWN_REST, TOWN_ROADS } from "@/game/logic/townSite";
 import { WEIGHING } from "@/game/logic/weighbridge";
 import type { CarryRuntime, ShotRuntime } from "@/game/state/runtime";
 import { FOUNTAIN } from "@/game/world/town/layout";
@@ -335,6 +335,25 @@ export function blocksNow(memory: CraneMemory, state: StackState, now: HookNow, 
   return count;
 }
 
+/** The round whose stops are marked on the crane's ground: the game's own while Crane Stack is on, and between games the one that waits. */
+export function stackShown(game: StackState | null): StackState {
+  return game ?? TOWN_REST.stacking;
+}
+
+/**
+ * The crane between games, written into `out` as the one block there is to
+ * draw; the count is handed back. It holds the first block the waiting
+ * picture wants, under the plate at the height it travels at, over the first
+ * spot of the yard: too high for Milo to jump to, and over the digger's roof.
+ * The blocks of a game stand in the yard only while it is played, where
+ * nobody walks: at rest nothing stands on the plot to be walked through.
+ */
+export function craneAtRest(out: BlockPlace[]): number {
+  const wanted = nextNeeded(TOWN_REST.stacking);
+  if (!wanted) return 0;
+  return putBlock(out, 0, wanted.block, 0, CARRY.hang - BLOCK_SIZE.high[wanted.block.shape], 0);
+}
+
 /** How far north of the hook's row the board with the picture stands. */
 const PLAN_BACK = 2.6;
 
@@ -429,6 +448,11 @@ export function barrelPose(state: RollState, tilt: number = rampTilt(state.notch
 // ---------------------------------------------------------------------------
 // Pipe Tunnels: the tiles and the water
 // ---------------------------------------------------------------------------
+
+/** The yard of pipes that lies in the square: the game's own while Pipe Tunnels is on, and between games the one that waits to be turned. */
+export function yardShown(game: Pick<PipeState, "board"> | null): PipeBoard {
+  return game ? game.board : TOWN_REST.piping.board;
+}
 
 /** Where the middle of a tile lies: the yard square about its own middle, the first tile at the north-west corner, a row running east. */
 export function tileSpot(board: Pick<PipeBoard, "across" | "down">, cell: number, out: Point2 = { x: 0, z: 0 }): Point2 {

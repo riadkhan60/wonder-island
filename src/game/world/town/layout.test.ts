@@ -32,6 +32,7 @@ import {
   STARS,
   STEPS,
   TRUCK,
+  YARD_PIPES,
   buildClearZones,
   supportHeight,
 } from "./layout";
@@ -119,12 +120,13 @@ const STANDING = [
   RAMP,
   TRUCK,
   SAND_PILE,
+  YARD_PIPES,
   { ...HOME },
   ...STEPS,
   ...CUSHIONS.map((c) => ({ x: c.x, z: c.z, radius: c.capRadius })),
 ];
 /** What stands on a game's ground on purpose, because the game is played with it. */
-const MACHINES = new Set<unknown>([CRANE, SCALE, RAMP, TRUCK, SAND_PILE]);
+const MACHINES = new Set<unknown>([CRANE, SCALE, RAMP, TRUCK, SAND_PILE, YARD_PIPES]);
 
 describe("the houses of Builder's Town", () => {
   it("builds six half-built houses along the streets, each with a door to paint facing the street", () => {
@@ -164,7 +166,7 @@ describe("the houses of Builder's Town", () => {
 
 describe("the buildings, machines and things to climb in Builder's Town", () => {
   it("stands every building and machine on the ground, off the streets and their verges, and off the games' ground unless the game is played with it", () => {
-    for (const thing of [...HOUSES, DIGGER_SHED, LODGE, FOUNTAIN, CRANE, SCALE, RAMP, TRUCK, SAND_PILE, HOME]) {
+    for (const thing of [...HOUSES, DIGGER_SHED, LODGE, FOUNTAIN, CRANE, SCALE, RAMP, TRUCK, SAND_PILE, YARD_PIPES, HOME]) {
       expect(thing.y).toBeCloseTo(terrainHeight(thing.x, thing.z), 6);
     }
     for (const thing of STANDING) {
@@ -181,6 +183,10 @@ describe("the buildings, machines and things to climb in Builder's Town", () => 
     for (const machine of [TRUCK, SAND_PILE]) expect(rectDistance(QUARRY.ground, machine) + machine.radius).toBeLessThan(machine.radius + 1e-9);
     expect(rectDistance(CRANE_PLOT.ground, CRANE)).toBe(0);
     expect(rectDistance(SCALE_YARD.ground, SCALE)).toBe(0);
+    // The pipes that lie in the square between games keep to the middle of their yard, all of them inside its trench.
+    expect(apart(YARD_PIPES, PIPE_YARD)).toBe(0);
+    const trench = PIPE_YARD.ground;
+    expect(Math.min(YARD_PIPES.x - trench.west, trench.east - YARD_PIPES.x, YARD_PIPES.z - trench.north, trench.south - YARD_PIPES.z)).toBeGreaterThanOrEqual(YARD_PIPES.radius);
     // The ramp runs down from where the barrel waits, the way it rolls.
     expect(RAMP.yaw).toBe(RAMP_RUN.yaw);
     expect(RAMP.x).toBeCloseTo(RAMP_RUN.x + (Math.sin(RAMP_RUN.yaw) * RAMP_RUN.foot) / 2, 6);

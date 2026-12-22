@@ -104,6 +104,7 @@ import {
   SAND_PILE,
   SCALE,
   TRUCK,
+  YARD_PIPES,
 } from "./town/layout";
 import { BUSH_SIZE as TOWN_BUSH_SIZE, CLUTTER_SIZE, TREE_SIZE as TOWN_TREE_SIZE, getScenery as townScenery } from "./town/scenery";
 import { GAME_THINGS as GARDEN_GAME_THINGS, LANDMARKS as GARDEN_LANDMARKS } from "./garden/layout";
@@ -323,7 +324,7 @@ function townSolids(): Reach[] {
     ...pallets.map((p) => ({ x: p.x, z: p.z, reach: CLUTTER_SIZE.pallet * p.scale })),
     ...bricks.map((b) => ({ x: b.x, z: b.z, reach: CLUTTER_SIZE.bricks * b.scale })),
     ...pipes.map((p) => ({ x: p.x, z: p.z, reach: CLUTTER_SIZE.pipes * p.scale })),
-    ...[...TOWN_HOUSES, DIGGER_SHED, LODGE, TOWN_FOUNTAIN, CRANE, SCALE, BARREL_RAMP, TRUCK, SAND_PILE, ...ROAD_BOLLARDS].map((thing) => ({
+    ...[...TOWN_HOUSES, DIGGER_SHED, LODGE, TOWN_FOUNTAIN, CRANE, SCALE, BARREL_RAMP, TRUCK, SAND_PILE, YARD_PIPES, ...ROAD_BOLLARDS].map((thing) => ({
       x: thing.x,
       z: thing.z,
       reach: thing.radius,

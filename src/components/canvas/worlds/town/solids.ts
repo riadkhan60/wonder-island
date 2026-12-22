@@ -6,19 +6,24 @@
  * is not stopped by these: its own rules know the same rounds (see townSite).
  * The truck and the sand pile of the quarry are among them, though the game
  * draws them (see DigPieces): they stand there whether it is on or not.
+ * So are the pipes that lie in Wilf's yard between games (see PipePieces):
+ * low enough to be walked over, a step up onto each.
  * The brick steps, the cushion and the bridges bring their own (see Props).
  * The scattered trees and the builders' things get a solid each here too; the
  * boulders are domes of their own (see the town's index).
  */
-import { CRANE, DIGGER_SHED, FOUNTAIN, HOME, HOUSES, LODGE, RAMP, ROAD_BOLLARDS, ROAD_FENCES, SAND_PILE, SCALE, TRUCK } from "@/game/world/town/layout";
+import { openings, type Side4 } from "@/game/logic/pipeTunnels";
+import { TOWN_REST } from "@/game/logic/townSite";
+import { CRANE, DIGGER_SHED, FOUNTAIN, HOME, HOUSES, LODGE, RAMP, ROAD_BOLLARDS, ROAD_FENCES, SAND_PILE, SCALE, TRUCK, YARD_PIPES } from "@/game/world/town/layout";
 import { WORLD } from "@/game/world/town/config";
 import { getScenery, TREE_SIZE } from "@/game/world/town/scenery";
-import { RAMP_RUN } from "@/game/world/town/sites";
+import { PIPE_YARD, RAMP_RUN } from "@/game/world/town/sites";
 import { terrainHeight } from "@/game/world/town/terrain";
 import { bedded as beddedOn, beside, block, drum, FOOT, rooted as rootedOn, type Place, type Solid } from "../../lib/solids";
 import { BOLLARD_SIZE, CABIN_SIZE, DAM_PLACE, DAM_SIZE, FENCE_SIZE, FOUNTAIN_SIZE, HOUSE_SIZE, LODGE_SIZE, SHED_SIZE } from "./landmarks";
 import { BRICK_STACK_SIZE, CONE_SIZE, PALLET_HEIGHT, PALLET_SIZE, PIPE_STACK_SIZE } from "./models";
-import { CRATE, heapHeight, TRUCK_SIZE } from "./pieces";
+import { CRATE, heapHeight, OUTLET, PIPE_TILE, TAP, TRUCK_SIZE } from "./pieces";
+import { tileSpot } from "./playKit";
 import { CRANE_SIZE, RAMP_FRAME, SCALE_FRAME } from "./works";
 
 export { FOOT, type Solid };
@@ -87,6 +92,46 @@ function machines(): Solid[] {
   ];
 }
 
+/** Which way each side of a pipe tile is on the map: north, east, south, west. */
+const SIDE_OUT: Record<Side4, readonly [x: number, z: number]> = { 0: [0, -1], 1: [1, 0], 2: [0, 1], 3: [-1, 0] };
+
+/** How much of a pipe's width is solid: its crown, so that Milo stands on the pipe and never in the air beside it. */
+const PIPE_CROWN = 0.8;
+
+/** How far over its standpipe the tap's wheel and spindle reach. */
+const TAP_HEAD = 0.12;
+
+/**
+ * The pipes that lie in Wilf's yard between games: the slabs are one floor,
+ * every pipe is a ridge on it from the middle of its tile to the edge, low
+ * enough for Milo to step up onto in his stride, and so is the outlet's
+ * short pipe; the tap is a post to walk round. A game deals its own pipes,
+ * turned its own way, over these: nobody walks there while it is played.
+ */
+function pipes(): Solid[] {
+  const { board } = TOWN_REST.piping;
+  const { half, high, pipe, reach } = PIPE_TILE;
+  const crown = high + pipe;
+  const narrow = pipe * PIPE_CROWN;
+  const spot = { x: 0, z: 0 };
+  const gap = reach - half;
+  const made: Solid[] = [block("pipes", YARD_PIPES, 0, 0, (board.across * PIPE_YARD.cell) / 2 - gap, (board.down * PIPE_YARD.cell) / 2 - gap, high)];
+  board.tiles.forEach((tile, cell) => {
+    tileSpot(board, cell, spot);
+    for (const side of openings(tile)) {
+      const [dx, dz] = SIDE_OUT[side];
+      const [across, out] = [spot.x - YARD_PIPES.x + (dx * reach) / 2, spot.z - YARD_PIPES.z + (dz * reach) / 2];
+      made.push(block("pipes", YARD_PIPES, across, out, dx === 0 ? narrow : reach / 2, dz === 0 ? narrow : reach / 2, crown));
+    }
+  });
+  tileSpot(board, board.to.cell, spot);
+  const run = (OUTLET.bend + pipe) / 2;
+  made.push(block("pipes", YARD_PIPES, spot.x + PIPE_YARD.cell / 2 + run - YARD_PIPES.x, spot.z - YARD_PIPES.z, run, narrow, crown));
+  tileSpot(board, board.from.cell, spot);
+  made.push(drum("pipes", { x: spot.x - PIPE_YARD.cell / 2 + TAP.stand, y: YARD_PIPES.y, z: spot.z }, TAP.wheel, TAP.high + TAP_HEAD));
+  return made;
+}
+
 /**
  * The sand pile as steps to walk up: how far out the lowest is, how far in
  * each next one is, and how far under the smooth shape of the heap each
@@ -131,7 +176,7 @@ function road(): Solid[] {
 
 /** Everything that stops Milo among the town's landmarks. */
 export function buildSolids(): Solid[] {
-  return [...houses(), ...buildings(), ...rounds(), ...dam(), ...machines(), ...quarry(), ...road()];
+  return [...houses(), ...buildings(), ...rounds(), ...dam(), ...machines(), ...pipes(), ...quarry(), ...road()];
 }
 
 /** A post on the town's sloping ground: its foot goes down past the lowest ground anywhere round it. */
