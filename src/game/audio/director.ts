@@ -32,6 +32,7 @@ import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { engineSounds, railwaySounds, steamSound } from "./railwaySounds";
 import { audio, type EngineSound, type MusicId, type PlayOptions, type SfxId } from "./audio";
 import { answersTownCall, diggerHum, DIGGER_STARTS, settlesTownCall, townSounds, type Sound } from "./townSounds";
+import { answersHarbourCall, harbourSounds, settlesHarbourCall } from "./harbourSounds";
 import { voice } from "./voice";
 
 const GREETINGS: Record<Species, SfxId> = {
@@ -98,6 +99,13 @@ const GREETINGS: Record<Species, SfxId> = {
   porcupine: "mumble",
   rooster: "crow",
   moose: "bellow",
+  puffin: "arrr",
+  albatross: "ahoy",
+  heron: "craw",
+  lobster: "snip",
+  manatee: "hoom",
+  seal: "ork",
+  flamingo: "gabble",
 };
 
 /**
@@ -121,6 +129,7 @@ const PEEPS: Record<LittleKind, number> = {
   kit: 1.19,
   beaverkit: 1.04,
   fawn: 0.9,
+  puffling: 0.95,
 };
 
 /** Each helping job sounds like its work, and every one of them ends in a little sparkle. */
@@ -138,6 +147,7 @@ const JOB_SOUNDS: Record<JobKind, SfxId> = {
   raise: "hoist",
   paint: "brush",
   polish: "polish",
+  mend: "mend",
 };
 
 const TUNES: Record<WorldId, MusicId> = {
@@ -154,6 +164,7 @@ const TUNES: Record<WorldId, MusicId> = {
   canyon: "music-canyon",
   town: "music-town",
   railway: "music-railway",
+  harbour: "music-harbour",
 };
 
 /**
@@ -451,6 +462,13 @@ function activitySounds(activity: ActivityEvent, game?: ActivityGame): Sound[] {
     case "chiming":
     case "routing":
       return railwaySounds(activity);
+    case "sailing":
+    case "charting":
+    case "paying":
+    case "sharing":
+    case "mooring":
+    case "tallying":
+      return harbourSounds(activity, { kart: kartSounds, nudge: knock });
   }
   return [];
 }
@@ -478,7 +496,9 @@ function engineSound(state: AtTheWheel): EngineSound | null {
   if (digs()) return diggerHum(kart.speed);
   if (steams()) return steamSound(kart.speed);
   const pace = Math.min(1, Math.abs(kart.speed) / KART.top);
-  return { rate: Math.round((0.8 + 0.8 * pace) * 50) / 50, volume: Math.round((0.4 + 0.6 * pace) * 20) / 20 };
+  // Out on the water the hum is lower and softer: a little boat puttering along.
+  const [pitch, loud] = vehicleIn(useProgressStore.getState().world)?.kind === "boat" ? [0.72, 0.65] : [1, 1];
+  return { rate: Math.round((0.8 + 0.8 * pace) * pitch * 50) / 50, volume: Math.round((0.4 + 0.6 * pace) * loud * 20) / 20 };
 }
 
 /**
@@ -708,6 +728,13 @@ function answersCall(activity: ActivityEvent): boolean {
     case "chiming":
     case "routing":
       return activity.event.type === "right" || activity.event.type === "slip";
+    case "sailing":
+    case "charting":
+    case "paying":
+    case "sharing":
+    case "mooring":
+    case "tallying":
+      return answersHarbourCall(activity);
   }
 }
 
@@ -741,6 +768,13 @@ function settlesCall(activity: ActivityEvent): boolean {
     case "rolling":
     case "piping":
       return settlesTownCall(activity);
+    case "sailing":
+    case "charting":
+    case "paying":
+    case "sharing":
+    case "mooring":
+    case "tallying":
+      return settlesHarbourCall(activity);
     default:
       return answersCall(activity);
   }

@@ -49,7 +49,10 @@ export type IconName =
   | "swimUp"
   | "scoop"
   | "brickAdd"
-  | "brickTake";
+  | "brickTake"
+  | "net"
+  | "boatIn"
+  | "boatOut";
 
 const stroke = {
   fill: "none",
@@ -110,6 +113,15 @@ const engine = (
     <circle cx="9.4" cy="25" r="1.6" fill="var(--icon-cut, #fff)" />
     <circle cx="22.4" cy="25" r="4.4" fill="currentColor" />
     <circle cx="22.4" cy="25" r="1.6" fill="var(--icon-cut, #fff)" />
+  </>
+);
+
+/** Milo's boat from the side on its waves, facing right, with its pennant. */
+const boat = (
+  <>
+    <path d="M3 18.6h26c-1 4.6-3.2 7-6.6 7H9.400C5.8 25.6 3.8 23.2 3 18.600Z" {...soft} strokeWidth={2} />
+    <path d="M2.6 29.600q2.3-2 4.6 0t4.5 0 4.5 0 4.5 0 4.5 0 4.4 0" {...stroke} strokeWidth={2} />
+    <path d="M25 17V8.500l-5 2.6 5 2.2" {...stroke} strokeWidth={2.2} />
   </>
 );
 
@@ -443,6 +455,28 @@ const ICONS: Record<IconName, ReactNode> = {
       <path d="M16 5.5c5 0 7.4 3.7 7.4 8.2 0 5 2 6.6 2.8 8H5.8c.8-1.4 2.8-3 2.8-8 0-4.5 2.4-8.2 7.4-8.2Z" {...soft} strokeWidth={2.4} />
       <path d="M13 25.4a3.2 3.2 0 0 0 6 0" {...stroke} strokeWidth={2.8} />
       <path d="M26.6 4.4v4.8M24.2 6.8H29" {...stroke} strokeWidth={2.2} />
+    </>
+  ),
+  // A fishing net with a needle of twine: mend it.
+  net: (
+    <>
+      <path d="M4 7.500q12 4 24 0M4 7.500v13q12 8 24 0v-13" {...stroke} strokeWidth={2.6} />
+      <path d="M9.5 9 25 23M16 9.7 27.5 19.500M22.5 9 7 23M16 9.7 4.5 19.5" {...stroke} strokeWidth={1.9} />
+      <path d="M16 13.500v7M12.5 17h7" stroke="var(--icon-cut, #fff)" strokeWidth={5.4} strokeLinecap="round" />
+      <path d="M16 13.500v7M12.5 17h7" {...stroke} strokeWidth={2.8} />
+    </>
+  ),
+  // Milo's boat with an arrow down into it, and one up out of it.
+  boatIn: (
+    <>
+      {boat}
+      <path d="M12.5 2.400v10.800M8 8.900l4.5 4.5 4.5-4.5" {...stroke} strokeWidth={3.4} />
+    </>
+  ),
+  boatOut: (
+    <>
+      {boat}
+      <path d="M12.5 13.600V3M8 7.400l4.5-4.5 4.5 4.5" {...stroke} strokeWidth={3.4} />
     </>
   ),
 };

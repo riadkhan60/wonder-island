@@ -57,6 +57,7 @@ const JOB_MAP: Record<JobKind, ClueWords> = {
   raise: { heading: "Where the race flags are down", done: "This race flag is flying by the track!", mark: "Raised" },
   paint: { heading: "Where the new doors are bare", done: "This door has its bright new paint!", mark: "Painted" },
   polish: { heading: "Where the brass bells are dull", done: "This bell shines and rings again!", mark: "Polished" },
+  mend: { heading: "Where the nets need mending", done: "This net is as good as new!", mark: "Mended" },
 };
 
 const MUSIC_MAP: ClueWords = { heading: "Where the music box is", done: "You copied all its tunes!", mark: "All tunes copied" };

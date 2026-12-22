@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOUSES, OASIS, TYRES } from "@/game/world/canyon/sites";
 import { COMPASS } from "@/game/world/compass";
+import { BOATYARD, CHART_ROOM, DRAWBRIDGE, MUSIC_BOX, OFFICE, SHOP } from "@/game/world/harbour/layout";
 import { DIGGER_SHED, HUT, MUSIC_CORNER, NEW_ROAD, QUARRY, SCALE_YARD, STREAM } from "@/game/world/town/sites";
 import { BUILDING_GAMES } from "@/game/world/types";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
@@ -663,6 +664,43 @@ function allTownKits(): Progress {
   return [birch, willow, rowan, alder, acorn].reduce((p, id) => findLittleOne(p, id), createProgress());
 }
 
+describe("Marnie the Puffin", () => {
+  const { littleOnes } = getWorld("harbour").mission;
+  const after = (found: readonly string[]) => npcDialog("marnie", found.reduce((p, id) => findLittleOne(p, id), startMission(createProgress(), "harbour")));
+
+  it("asks for her pufflings, counts them, and is thankful", () => {
+    const first = npcDialog("marnie", createProgress());
+    expect(first.action).toEqual({ type: "start-rescue" });
+    for (const little of littleOnes) expect(first.lines.join(" ")).toContain(little.name);
+    expect(after([]).lines[0]).toBe("My five pufflings are still out looking at the boats.");
+    const all = after(littleOnes.map((p) => p.id));
+    expect(all.action).toEqual({ type: "complete-rescue" });
+    const done = completeMission(littleOnes.reduce((p, l) => findLittleOne(p, l.id), startMission(createProgress(), "harbour")), "harbour");
+    expect(npcDialog("marnie", done).lines[0]).toContain("Thank you");
+  });
+
+  it("tells the truth about where each puffling is", () => {
+    const at = Object.fromEntries(littleOnes.map((p) => [p.id, p]));
+    const hint = (id: string) => after(littleOnes.filter((p) => p.id !== id).map((p) => p.id)).lines[1];
+    // North is the way z falls, and east the way x rises.
+    expect(hint("sprat")).toContain("between the harbour office and the boatyard");
+    expect(at.sprat.z).toBeLessThan(OFFICE.z);
+    expect(at.sprat.z).toBeGreaterThan(BOATYARD.z);
+    expect(hint("minnow")).toContain("north-east, past the singing floats");
+    expect(at.minnow.z).toBeLessThan(MUSIC_BOX.z);
+    expect(at.minnow.x).toBeGreaterThan(30);
+    expect(hint("shrimp")).toContain("south of Sylvie's chart room");
+    expect(at.shrimp.z).toBeGreaterThan(CHART_ROOM.z);
+    expect(Math.hypot(at.shrimp.x - CHART_ROOM.x, at.shrimp.z - CHART_ROOM.z)).toBeLessThan(18);
+    expect(hint("winkle")).toContain("south of Lottie's shop");
+    expect(at.winkle.z).toBeGreaterThan(SHOP.z);
+    expect(Math.hypot(at.winkle.x - SHOP.x, at.winkle.z - SHOP.z)).toBeLessThan(18);
+    expect(hint("cockle")).toContain("north shore, just west of the drawbridge");
+    expect(at.cockle.x).toBeLessThan(DRAWBRIDGE.x);
+    expect(Math.hypot(at.cockle.x - DRAWBRIDGE.x, at.cockle.z - DRAWBRIDGE.z)).toBeLessThan(20);
+  });
+});
+
 describe("Bea the Beaver", () => {
   const after = (found: string[]) =>
     npcDialog("bea", found.reduce((p, id) => findLittleOne(p, id), startMission(createProgress(), "town")));
@@ -1189,7 +1227,7 @@ describe("the friends with a game", () => {
     }
   });
 
-  it.each(["reef", "peaks", "canyon", "town", "railway"] as const)("in %s greet Milo each with a sound of their own", (world) => {
+  it.each(["reef", "peaks", "canyon", "town", "railway", "harbour"] as const)("in %s greet Milo each with a sound of their own", (world) => {
     const here = (npc: string) => getWorld(world).npcs.some((friend) => friend.id === npc);
     const sound = (npc: (typeof ALL_FRIENDS)[number]) => npcDialog(npc, createProgress()).lines[0].split("!")[0];
     const sounds = ALL_FRIENDS.filter(here).map(sound);

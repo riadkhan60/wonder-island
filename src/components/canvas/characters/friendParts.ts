@@ -36,6 +36,7 @@ import {
 } from "../lib/geometry";
 import { FRIENDS, MILO, WOOD } from "../lib/palette";
 import { buildDeer, buildFawn, buildFerret, buildHorse, buildMagpie, buildMoose, buildPorcupine, buildRooster } from "./railwayFriends";
+import { buildAlbatross, buildFlamingo, buildHeron, buildLobster, buildManatee, buildPuffin, buildPuffling, buildSeal } from "./harbourFriends";
 
 const EYE = MILO.eye;
 
@@ -5163,6 +5164,13 @@ const builders: Record<Species, () => FriendModel> = {
   rooster: () => buildRooster(),
   porcupine: () => buildPorcupine(),
   ferret: () => buildFerret(),
+  puffin: buildPuffin,
+  albatross: buildAlbatross,
+  heron: buildHeron,
+  lobster: buildLobster,
+  manatee: buildManatee,
+  seal: buildSeal,
+  flamingo: buildFlamingo,
 };
 const models = new Map<Species, FriendModel>();
 
@@ -5607,6 +5615,7 @@ const littleBuilders: Record<LittleKind, () => THREE.BufferGeometry> = {
   kit: buildKit,
   beaverkit: buildBeaverKit,
   fawn: () => buildFawn(),
+  puffling: buildPuffling,
 };
 const littleOnes = new Map<LittleKind, THREE.BufferGeometry>();
 

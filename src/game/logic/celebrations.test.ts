@@ -172,6 +172,15 @@ describe("celebrationFromRewards", () => {
     }
   });
 
+  it("says 'a' before every one of Puffin Harbour's level names", () => {
+    const harbour = LEVELS.slice(68, 74);
+    expect(harbour.map((level) => level.title)).toEqual(["Deck Hand", "Rope Coiler", "Buoy Spotter", "Chart Reader", "Harbour Pilot", "Hero of Puffin Harbour"]);
+    for (const level of harbour) {
+      const card = celebrationFromRewards([{ type: "level-up", level: level.level, title: level.title }])!;
+      expect(card.subtitle, level.title).toBe(`You are now a ${level.title}!`);
+    }
+  });
+
   it("gives every world a picture of its own on its card", () => {
     const icons = WORLD_IDS.map((world) => celebrationFromRewards([{ type: "world-complete", world }])!.icon);
     for (const icon of icons) expect(icon).toBeTruthy();

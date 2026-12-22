@@ -40,6 +40,7 @@ import {
   type Tally,
   type TaskCard,
 } from "./actionPad";
+import { QuayButtons, SeaChart } from "./HarbourPads";
 import { Lever, LeverPad, PlankButtons } from "./LeverPad";
 import { DrivePad, SteerButton } from "./Steering";
 import { PressButtons, TrainPad } from "./TrainPad";
@@ -456,10 +457,13 @@ export function ActivityOverlay() {
           <HoldButtons holds={view.holds} row={view.holdRow} />
         ) : pad === "press" && view.presses ? (
           <PressButtons pad={view.presses} />
+        ) : view.quay ? (
+          <QuayButtons pad={view.quay} />
         ) : null}
         {!touch && pad && hints.length > 0 && <KeyCard className="hints--action" hints={hints} />}
       </div>
 
+      {view.chart && <SeaChart chart={view.chart} />}
       {(steering === "steer-x" || steering === "steer-y") && <SteerPad kind={steering} card={view.card} />}
       {(steering === "drive" || steering === "aim") && <DrivePad kind={steering} />}
       {steering === "dig" && <DrivePad kind="dig">{scoop && <Lever lever={scoop} look="scoop" className="drives__scoop" />}</DrivePad>}

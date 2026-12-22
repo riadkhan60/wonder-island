@@ -8,7 +8,8 @@
  * trucks, Nell showing the picture to build, Hazel measuring her ditches,
  * Mabel weighing her loads, Sprout sending barrels to the cart, and Wilf
  * asking for his pipes to be joined. The friends of the railway have a file of
- * their own, `railwayWords.ts`. The same words are shown on screen and
+ * their own, `railwayWords.ts`, and the harbour's friends have theirs in
+ * `harbourWords.ts`. The same words are shown on screen and
  * read aloud, so a child who has the voice turned off misses nothing.
  *
  * Nothing here ever says a child got it wrong: a miss is met with the way it
@@ -23,6 +24,7 @@ import { STACKING } from "./craneStack";
 import { racerName } from "./cupField";
 import { DIGGING, digGlow } from "./diggerDig";
 import type { SkyKind, Want } from "./eagleFlight";
+import { harbourWords } from "./harbourWords";
 import { SKITTLES, choiceLook } from "./kartSkittles";
 import type { Bell } from "./lambRoundUp";
 import { READY_WORDS } from "./lapRace";
@@ -116,6 +118,12 @@ const AGAIN: Record<ActionGameId, string> = {
   shunting: "What a yard! Shall we match again?",
   chiming: "What a clock! Shall we set it again?",
   routing: "What a plan! Shall we plan again?",
+  sailing: "What a sail! Shall we race again?",
+  charting: "What a voyage! Shall we sail again?",
+  paying: "What a shop! Shall we play again?",
+  sharing: "All fair! Shall we share again?",
+  mooring: "All tied up! Shall we measure again?",
+  tallying: "What a catch! Shall we count again?",
 };
 
 export function againWords(id: ActionGameId): ActionWords {
@@ -663,6 +671,14 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
     case "chiming":
     case "routing":
       return railwayWords(activity, game);
+    // The harbour's friends have their words in a file of their own.
+    case "sailing":
+    case "charting":
+    case "paying":
+    case "sharing":
+    case "mooring":
+    case "tallying":
+      return harbourWords(activity, game);
   }
   return null;
 }

@@ -50,6 +50,7 @@ import { GROUND, WATER } from "../worlds/savanna/palette";
 import { SITE, TIMBER } from "../worlds/town/palette";
 import { FLAG_HOIST, flagMatrix } from "./flag";
 import { KITE_LINE } from "./kite";
+import { buildNetRack, NET } from "./netModel";
 
 export interface JobModels {
   /** Always there. */
@@ -123,6 +124,8 @@ export const JOB_SOLIDS: Record<JobKind, JobSolid | null> = {
   paint: { radius: 0.5, height: 0.55, length: 0.975 },
   // A bell on its stand, up to its beam: round, a little inside its posts, as he can brush past their ends.
   polish: { radius: 0.4, height: 1.05 },
+  // A net on its rack: a thin fence as long as the rack.
+  mend: { radius: 0.12, height: 1.1, length: NET.half },
 };
 
 const SOIL = "#7a5235";
@@ -1659,6 +1662,7 @@ const BUILDERS: Record<JobKind, () => JobModels> = {
   raise: flagPole,
   paint: newDoor,
   polish: brassBell,
+  mend: buildNetRack,
 };
 
 export function buildJobModels(kind: JobKind): JobModels {

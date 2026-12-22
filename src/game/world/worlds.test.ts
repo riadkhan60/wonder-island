@@ -4,7 +4,7 @@ import { bounceHeightIn, jumpHeightIn, tuningIn } from "@/game/logic/locomotion"
 import { STAGE_FRIEND, STAGE_MILO, minigameOfHost } from "@/game/logic/minigames";
 import { slopeDegrees } from "./heights";
 import { nearestOnTrack, poseAt, skyLoop } from "./track";
-import { BUILDING_GAMES, DRIVING_GAMES, RAILWAY_GAMES, WORLD_IDS, isActionGame, type WorldId } from "./types";
+import { BUILDING_GAMES, DRIVING_GAMES, RAILWAY_GAMES, HARBOUR_GAMES, WORLD_IDS, isActionGame, type WorldId } from "./types";
 import { ALL_WORLDS, activeWorld, getWorld, isWorldId, setActiveWorld, worldOfNpc } from "./worlds";
 
 afterEach(() => setActiveWorld("forest"));
@@ -22,6 +22,7 @@ afterEach(() => setActiveWorld("forest"));
  * Builder's Town is a little smaller than the canyon, with as many friends
  * and games: a green island with a town being built on it. Whistle Junction
  * is as big as the town, and nearly as level, because rails do not like hills.
+ * Puffin Harbour is as big again, a ring of land round a bay to sail on.
  */
 const SIZES: Record<WorldId, { stars: number; friends: number; littleOnes: number; gems: number; highest: number }> = {
   forest: { stars: 10, friends: 3, littleOnes: 3, gems: 5, highest: 9 },
@@ -37,6 +38,7 @@ const SIZES: Record<WorldId, { stars: number; friends: number; littleOnes: numbe
   canyon: { stars: 20, friends: 7, littleOnes: 5, gems: 8, highest: 12 },
   town: { stars: 20, friends: 7, littleOnes: 5, gems: 8, highest: 12 },
   railway: { stars: 20, friends: 7, littleOnes: 5, gems: 8, highest: 12 },
+  harbour: { stars: 20, friends: 7, littleOnes: 5, gems: 8, highest: 12 },
 };
 
 describe("the worlds", () => {
@@ -55,6 +57,7 @@ describe("the worlds", () => {
     expect(ALL_WORLDS[10].name).toBe("Turbo Canyon");
     expect(ALL_WORLDS[11].name).toBe("Builder's Town");
     expect(ALL_WORLDS[12].name).toBe("Whistle Junction");
+    expect(ALL_WORLDS[12].name).toBe("Puffin Harbour");
   });
 
   it("makes the fifth world about twice as big as the ones before it", () => {
@@ -144,20 +147,20 @@ describe("the worlds", () => {
     expect(peaks.chimes.length).toBe(reef.chimes.length);
   });
 
-  it("makes the eleventh world the widest of all, and gives the eleventh, twelfth and thirteenth six games and seven friends each", () => {
+  it("makes the eleventh world the widest of all, and gives every world from it on six games and seven friends", () => {
     const canyon = getWorld("canyon");
     const town = getWorld("town");
     const railway = getWorld("railway");
+    const harbour = getWorld("harbour");
     for (const world of ALL_WORLDS) {
       if (world === canyon) continue;
       expect(canyon.config.islandRadius, world.id).toBeGreaterThan(world.config.islandRadius);
-      if (world === town) continue;
-      if (world === railway) continue;
+      if (world === town || world === railway || world === harbour) continue;
       expect(world.puzzles.length, world.id).toBeLessThan(6);
       expect(world.npcs.length, world.id).toBeLessThan(7);
     }
     const peaks = getWorld("peaks");
-    for (const big of [canyon, town, railway]) {
+    for (const big of [canyon, town, railway, harbour]) {
       expect(big.puzzles, big.id).toHaveLength(6);
       expect(big.npcs, big.id).toHaveLength(7);
       // As much else to do as in the big worlds before them.
@@ -194,6 +197,12 @@ describe("the worlds", () => {
       } else if (world.id === "railway") {
         // Every one of them is played on the rails or beside them.
         expect(out).toEqual([...RAILWAY_GAMES]);
+        expect(world.puzzles).toEqual(out);
+        expect(world.courses, world.id).toBeUndefined();
+        expect(world.drive, world.id).toBeUndefined();
+      } else if (world.id === "harbour") {
+        // Two are sailed in the boat, and four played on the quay.
+        expect(out).toEqual([...HARBOUR_GAMES]);
         expect(world.puzzles).toEqual(out);
         expect(world.courses, world.id).toBeUndefined();
         expect(world.drive, world.id).toBeUndefined();
@@ -268,7 +277,7 @@ describe("the worlds", () => {
       // Added in a later update, when these worlds could already be finished: finishing one never depends on them.
       expect(hunt?.bonus, id).toBe(true);
     }
-    for (const id of ["valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway"] as const) {
+    for (const id of ["valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour"] as const) {
       expect(getWorld(id).hunt?.kind, id).toBe("gem");
       expect(getWorld(id).hunt?.bonus, id).toBeUndefined();
     }
@@ -293,6 +302,7 @@ describe("the worlds", () => {
     expect(isWorldId("canyon")).toBe(true);
     expect(isWorldId("town")).toBe(true);
     expect(isWorldId("railway")).toBe(true);
+    expect(isWorldId("harbour")).toBe(true);
     expect(isWorldId("mars")).toBe(false);
     expect(isWorldId(7)).toBe(false);
   });
@@ -323,6 +333,7 @@ describe("the worlds", () => {
     expect(getWorld("canyon").ground).toBe("sand");
     expect(getWorld("town").ground).toBe("grass");
     expect(getWorld("railway").ground).toBe("grass");
+    expect(getWorld("harbour").ground).toBe("grass");
   });
 
   it("knows where the ground changes underfoot, in the one world where it does", () => {
@@ -361,6 +372,8 @@ describe("the worlds", () => {
     expect(worldOfNpc("wilf").id).toBe("town");
     expect(worldOfNpc("daphne").id).toBe("railway");
     expect(worldOfNpc("freddie").id).toBe("railway");
+    expect(worldOfNpc("marnie").id).toBe("harbour");
+    expect(worldOfNpc("winnie").id).toBe("harbour");
     expect(() => getWorld("forest").npc("penny")).toThrow();
   });
 });
@@ -448,11 +461,18 @@ describe.each(ALL_WORLDS.map((world) => [world.name, world] as const))("%s", (_n
     });
 
     it("keeps every star above walkable ground, never out at sea", () => {
-      for (const star of stars) expect(h(star.x, star.z), star.id).toBeGreaterThan(world.config.deepWaterLimit);
+      // A star that is caught from a boat hangs over the water: the sailing test below looks after those. A jetty over deep water is as good as ground.
+      for (const star of stars) if (star.ride !== "sailing") expect(world.supportHeight(star.x, star.z), star.id).toBeGreaterThan(world.config.deepWaterLimit);
+    });
+
+    it("hangs stars over the water only in the harbour, where there is a boat to catch them from", () => {
+      const sailed = stars.filter((star) => star.ride === "sailing");
+      expect(sailed).toHaveLength(world.id === "harbour" ? 3 : 0);
+      for (const star of sailed) expect(h(star.x, star.z), star.id).toBeLessThan(world.config.deepWaterLimit - 0.5);
     });
 
     it("floats every star above whatever Milo stands on there", () => {
-      for (const star of stars) expect(star.y - world.supportHeight(star.x, star.z), star.id).toBeGreaterThan(0.9);
+      for (const star of stars) expect(star.y - (star.ride === "sailing" ? 0 : world.supportHeight(star.x, star.z)), star.id).toBeGreaterThan(0.9);
     });
 
     it("makes every star reachable by standing, jumping or bouncing, or, under the sea, by swimming", () => {

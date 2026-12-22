@@ -33,6 +33,7 @@ import type { ShotRuntime } from "@/game/state/runtime";
 import type { ActionGameId, NpcId } from "@/game/world/types";
 import { worldOfNpc } from "@/game/world/worlds";
 import { engineRace, leverGlow, pressPad, railwayKeys, railwayTally, railwayTask, type LeverKind, type PressPad } from "./railwayPad";
+import { chartView, harbourTally, harbourTask, harbourWay, quayKeys, quayPad, regattaCard, type ChartView, type QuayPad } from "./harbourPad";
 
 /**
  * Two big arrows across the bottom, two stacked on one side, three letter
@@ -44,7 +45,7 @@ import { engineRace, leverGlow, pressPad, railwayKeys, railwayTally, railwayTask
  * is driven like a kart. In the railway: the levers of the steam engine and,
  * beside the line, big buttons.
  */
-export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press";
+export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay";
 
 export function padKind(id: ActionGameId): PadKind {
   switch (id) {
@@ -83,6 +84,14 @@ export function padKind(id: ActionGameId): PadKind {
     case "chiming":
     case "routing":
       return "press";
+    case "sailing":
+    case "charting":
+      return "drive";
+    case "paying":
+    case "sharing":
+    case "mooring":
+    case "tallying":
+      return "quay";
   }
 }
 
@@ -159,6 +168,14 @@ export function keyHints(id: ActionGameId): KeyHint[] {
     case "chiming":
     case "routing":
       return railwayKeys(id);
+    case "sailing":
+    case "charting":
+      return DRIVING_KEYS.map((hint) => ({ keys: [...hint.keys], what: hint.what }));
+    case "paying":
+    case "sharing":
+    case "mooring":
+    case "tallying":
+      return quayKeys(id);
   }
 }
 
@@ -263,12 +280,15 @@ export interface TaskCard {
  * The way the arrow on a game's card points, as a heading over the ground,
  * or nothing while the card has no arrow. Humphrey's leads round the walls
  * to the parcel's house; Digby's points straight at the sand pile or the
- * truck that is lit, which the digger may well have its back to.
+ * truck that is lit, which the digger may well have its back to; and in
+ * Puffin Harbour it points to the next buoy, or to a square on the chart
+ * that has been hard to find.
  */
 export function wayGuide(game: ActivityGame): { yaw: number } | null {
   if (game.id === "parcels") return postGuide(game.state, CANYON_POST);
   if (game.id === "digging") return digGuide(game.state, TOWN_DIG);
-  return null;
+  const sea = harbourWay(game);
+  return sea === null ? null : { yaw: sea };
 }
 
 export function taskCard(game: ActivityGame): TaskCard | null {
@@ -336,7 +356,7 @@ export function taskCard(game: ActivityGame): TaskCard | null {
       return state.said && state.phase === "turn" ? { who: ACTIVITY_HOSTS.piping, words: "Join the tap to the fountain!", sum: null, way: false } : null;
     }
     default:
-      return railwayTask(game);
+      return railwayTask(game) ?? harbourTask(game);
   }
 }
 
@@ -463,7 +483,7 @@ export function tally(game: ActivityGame): Tally | null {
         return railwayTally(game);
     }
   })();
-  return result && { done: result.right, need: result.need };
+  return result ? { done: result.right, need: result.need } : harbourTally(game);
 }
 
 /**
@@ -722,6 +742,9 @@ export interface ActivityView {
   /** The buttons of a railway game played beside the line, and the lever that glows in the cab. */
   presses?: PressPad;
   lever?: LeverKind;
+  /** The buttons of a game on Puffin Harbour's quay, and Sylvie's chart. */
+  quay: QuayPad | null;
+  chart: ChartView | null;
   choices: RoundChoice[];
 }
 
@@ -740,12 +763,14 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     lambs: game.id === "herding" ? lambTokens(game.state) : null,
     task: taskCard(game),
     answers: game.id === "skittles" ? answerButtons(game.state) : null,
-    race: game.id === "laps" ? raceCard(game.state) : engineRace(game),
+    race: game.id === "laps" ? raceCard(game.state) : game.id === "sailing" ? regattaCard(game.state) : engineRace(game),
     tally: tally(game),
     levers: leverButtons(game),
     planks: game.id === "bridging" ? plankButtons(game.state) : null,
     presses: pressPad(game) ?? undefined,
     lever: leverGlow(game) ?? undefined,
+    quay: quayPad(game),
+    chart: chartView(game),
     choices: roundChoices(session),
   };
 }
@@ -756,10 +781,11 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
  * what they ask about: on the climb, the row of holds Gus asks about, in
  * the middle of the picture; at Sum Gates, the number boards over Ozzie's
  * gates, which hang a little above the chase camera and so, all the way up
- * to a row, are seen just under the plate.
+ * to a row, are seen just under the plate; and in the harbour's boat, the
+ * number over the next buoy and the squares ahead.
  */
 export function talkByButtons(id: ActionGameId): boolean {
-  return id === "climbing" || id === "gates";
+  return id === "climbing" || id === "gates" || id === "sailing" || id === "charting";
 }
 
 /**

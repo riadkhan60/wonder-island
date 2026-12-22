@@ -1,20 +1,22 @@
 /**
  * What there is to drive about in each world between its games: the kart in
  * Turbo Canyon and the digger in Builder's Town, each with the ground it
- * drives on, the bay it waits in and its gear; and the steam engine at
- * Whistle Junction, with the lines it runs on. Every other world has nothing
- * to drive.
+ * drives on, the bay it waits in and its gear; the steam engine at Whistle
+ * Junction, with the lines it runs on; and the boat in Puffin Harbour, with
+ * the water it sails on. Every other world has nothing to drive.
  */
 import type { WorldId } from "@/game/world/types";
 import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
 import { hopIn, hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
-import type { KartWorld } from "./kart";
+import { leaveBoat, tickSail } from "./freeSail";
+import { BOAT_HOME, HARBOUR_WATER, MOORINGS } from "./harbourSite";
+import type { KartInput, KartWorld } from "./kart";
 import { DIGGER_HOME, TOWN_ROADS } from "./townSite";
 import { climbIn, hopDown, tickEngine, waitingEngine, type EngineLine } from "./railDrive";
 import type { EngineInput } from "./railEngine";
 import { ENGINE_LINE, RAILWAY_GROUND } from "./railwaySite";
 
-export type VehicleKind = "kart" | "digger" | "engine";
+export type VehicleKind = "kart" | "digger" | "engine" | "boat";
 
 export interface Vehicle {
   kind: VehicleKind;
@@ -26,6 +28,11 @@ export interface Vehicle {
   gear: number;
   /** Set for the steam engine, which runs on rails: the lines it runs on and where on them it waits. */
   line?: EngineLine;
+  /** For something that does not go on wheels: its own way of moving on, and of letting Milo out. Without it, it goes as the kart does. */
+  own?: {
+    tick(state: DriveState, now: number, input: KartInput | null): { state: DriveState; events: DriveEvent[] };
+    hopOut(state: DriveState): { state: DriveState; events: DriveEvent[] };
+  };
 }
 
 /** The digger: a steady machine, a good deal slower than the kart. */
@@ -44,6 +51,17 @@ const ENGINE_VEHICLE: Vehicle = {
   line: ENGINE_LINE,
 };
 
+const BOAT_VEHICLE: Vehicle = {
+  kind: "boat",
+  roads: HARBOUR_WATER,
+  home: BOAT_HOME,
+  gear: 1,
+  own: {
+    tick: (state, now, input) => tickSail(state, now, input, HARBOUR_WATER, MOORINGS),
+    hopOut: (state) => leaveBoat(state, HARBOUR_WATER, MOORINGS),
+  },
+};
+
 /** What Milo can drive about in a world, or null where there is nothing to drive. */
 export function vehicleIn(world: WorldId): Vehicle | null {
   switch (world) {
@@ -53,16 +71,18 @@ export function vehicleIn(world: WorldId): Vehicle | null {
       return DIGGER_VEHICLE;
     case "railway":
       return ENGINE_VEHICLE;
+    case "harbour":
+      return BOAT_VEHICLE;
     default:
       return null;
   }
 }
 
 // ---------------------------------------------------------------------------
-// Driving any of them: by the wheels' rules, or by the rails'
+// Driving any of them: by the wheels' rules, by the rails', or in a way of its own
 // ---------------------------------------------------------------------------
 
-/** A world's vehicle waiting for Milo at its home. */
+/** A world's vehicle waiting for Milo at its home. The boat waits at its mooring as a kart waits in its bay. */
 export function waitingVehicle(vehicle: Vehicle, now: number): DriveState {
   return vehicle.line ? waitingEngine(vehicle.line, now) : waitingKart(vehicle.home, vehicle.roads, now);
 }
@@ -74,6 +94,7 @@ export function leftStanding(drive: DriveState, vehicle: Vehicle, now: number): 
 
 /** Moves a vehicle on to `now`; `input` is null while the child's hands are busy with something else. */
 export function tickVehicle(drive: DriveState, now: number, input: EngineInput | null, vehicle: Vehicle): { state: DriveState; events: DriveEvent[] } {
+  if (vehicle.own) return vehicle.own.tick(drive, now, input);
   return vehicle.line ? tickEngine(drive, now, input, vehicle.line) : tickDrive(drive, now, input, vehicle.roads, vehicle.gear);
 }
 
@@ -84,5 +105,6 @@ export function boardVehicle(drive: DriveState, vehicle: Vehicle, now: number): 
 
 /** The child asks to get out of a vehicle. */
 export function leaveVehicle(drive: DriveState, vehicle: Vehicle): { state: DriveState; events: DriveEvent[] } {
+  if (vehicle.own) return vehicle.own.hopOut(drive);
   return vehicle.line ? hopDown(drive, vehicle.line) : hopOut(drive, vehicle.roads);
 }

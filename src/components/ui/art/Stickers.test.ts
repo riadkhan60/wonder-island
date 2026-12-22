@@ -20,7 +20,9 @@ function tone(html: string): string {
 
 const badge = (id: (typeof BADGE_ORDER)[number], earned = true) => renderToStaticMarkup(createElement(BadgeSticker, { id, earned }));
 const game = (id: Parameters<typeof PuzzleSticker>[0]["id"]) => renderToStaticMarkup(createElement(PuzzleSticker, { id }));
-const TOWN_STICKERS = BADGE_ORDER.slice(BADGE_ORDER.indexOf("town-star"), BADGE_ORDER.indexOf("railway-star"));
+const stickersFrom = (first: (typeof BADGE_ORDER)[number]) => BADGE_ORDER.slice(BADGE_ORDER.indexOf(first), BADGE_ORDER.indexOf(first) + 12);
+const TOWN_STICKERS = stickersFrom("town-star");
+const HARBOUR_STICKERS = stickersFrom("harbour-star");
 
 describe("the stickers to earn", () => {
   it("has a picture of its own for every sticker on the island, on a colour", () => {
@@ -47,6 +49,13 @@ describe("the stickers to earn", () => {
     for (const id of TOWN_STICKERS) expect(lightness(tone(badge(id))), id).toBeGreaterThan(0.85);
     // The whole town's own sticker is on the colour of its ticket.
     expect(tone(badge("town-champion"))).toBe(worldTone("town"));
+  });
+
+  it("has twelve for Puffin Harbour, the last on the island, as light, its champion's on the colour of its ticket", () => {
+    expect(HARBOUR_STICKERS).toHaveLength(12);
+    expect(HARBOUR_STICKERS[11]).toBe("harbour-tunes");
+    for (const id of HARBOUR_STICKERS) expect(lightness(tone(badge(id))), id).toBeGreaterThan(0.85);
+    expect(tone(badge("harbour-champion"))).toBe(worldTone("harbour"));
   });
 });
 

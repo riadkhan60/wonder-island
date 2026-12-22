@@ -230,7 +230,7 @@ describe("the friends of the railway", () => {
 });
 
 describe("the railway's stickers and levels", () => {
-  const MINE = BADGE_ORDER.slice(118);
+  const MINE = BADGE_ORDER.slice(118, 130);
 
   it("are twelve, each for its own deed", () => {
     expect(MINE).toHaveLength(12);
@@ -247,12 +247,12 @@ describe("the railway's stickers and levels", () => {
       expect(BADGES[badge].id).toBe(badge);
       expect(BADGES[badge].description.length, badge).toBeGreaterThan(15);
     }
-    expect(new Set(BADGE_ORDER.map((badge) => BADGES[badge].title)).size).toBe(130);
+    expect(new Set(BADGE_ORDER.map((badge) => BADGES[badge].title)).size).toBe(BADGE_ORDER.length);
   });
 
   it("give six levels, the last for doing nearly all of it", () => {
-    expect(LEVELS.slice(62).map((level) => level.title)).toEqual(["Ticket Puncher", "Bell Ringer", "Train Spotter", "Points Changer", "Station Boss", "Hero of Whistle Junction"]);
-    expect(LEVELS.slice(62).map((level) => level.xp)).toEqual([5485, 5585, 5690, 5790, 5895, 6000]);
-    expect(ACTION_GAMES.slice(-6)).toEqual([...RAILWAY_GAMES]);
+    expect(LEVELS.slice(62, 68).map((level) => level.title)).toEqual(["Ticket Puncher", "Bell Ringer", "Train Spotter", "Points Changer", "Station Boss", "Hero of Whistle Junction"]);
+    expect(LEVELS.slice(62, 68).map((level) => level.xp)).toEqual([5485, 5585, 5690, 5790, 5895, 6000]);
+    expect(ACTION_GAMES.slice(16, 22)).toEqual([...RAILWAY_GAMES]);
   });
 });

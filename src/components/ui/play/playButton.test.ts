@@ -59,6 +59,12 @@ describe("the action button", () => {
     expect(playButton("kart-out", {})).toEqual({ icon: "kartOut", tone: "sun", label: "Hop out of the kart" });
   });
 
+  it("says boat, with a picture of one, where what he drives is a boat", () => {
+    const boat = { vehicle: vehicleIn("harbour")?.kind };
+    expect(playButton("kart-in", boat)).toEqual({ icon: "boatIn", tone: "sun", label: "Hop in the boat" });
+    expect(playButton("kart-out", boat)).toEqual({ icon: "boatOut", tone: "sun", label: "Hop out of the boat" });
+  });
+
   it("says digger in Builder's Town and kart in Turbo Canyon", () => {
     const town = { vehicle: vehicleIn("town")?.kind };
     const canyon = { vehicle: vehicleIn("canyon")?.kind };
@@ -75,7 +81,7 @@ describe("the action button", () => {
       playButton("music", {}),
       playButton("cable", { cable: "bottom" }),
       playButton("balloon", {}),
-      ...(["kart", "digger"] as const).flatMap((vehicle) => [playButton("kart-in", { vehicle }), playButton("kart-out", { vehicle })]),
+      ...(["kart", "digger", "boat"] as const).flatMap((vehicle) => [playButton("kart-in", { vehicle }), playButton("kart-out", { vehicle })]),
     ];
     for (const button of buttons) {
       if (!button) throw new Error("a button that should be there is not");

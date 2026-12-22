@@ -8,6 +8,7 @@ import * as beach from "@/game/world/beach/layout";
 import * as canyon from "@/game/world/canyon/layout";
 import { solids } from "@/game/world/clearance";
 import * as forest from "@/game/world/forest/layout";
+import * as harbour from "@/game/world/harbour/layout";
 import * as jungle from "@/game/world/jungle/layout";
 import * as meadow from "@/game/world/meadow/layout";
 import * as moon from "@/game/world/moon/layout";
@@ -24,7 +25,7 @@ export type Spot = { x: number; z: number };
 
 export const apart = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export const LAYOUTS: Record<WorldId, Record<string, unknown>> = { forest, snow, beach, meadow, valley, savanna, jungle, moon, reef, peaks, canyon, town, railway };
+export const LAYOUTS: Record<WorldId, Record<string, unknown>> = { forest, snow, beach, meadow, valley, savanna, jungle, moon, reef, peaks, canyon, town, railway, harbour };
 
 /** A thing that needs room around it, how much, and what it is; `of` is the thing itself. */
 export type Room = Spot & { room: number; what: string; of: unknown };

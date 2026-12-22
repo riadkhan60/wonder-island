@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { WORLD_IDS } from "@/game/world/types";
 import { ALL_WORLDS } from "@/game/world/worlds";
 import { CUP_FIELD, CUP_WORLD_IDS, CUP_WORLDS, familyOf, passengers, type RacerId } from "./cupField";
 import { completeMission, createProgress, findLittleOne, type Progress } from "./progression";
@@ -16,9 +17,9 @@ describe("a world that has not joined the Canyon Cup", () => {
   const nobody = "nobody" as RacerId;
 
   it("is on the island all the same", () => {
-    // Whistle Junction has not joined the race yet either.
+    // Whistle Junction and Puffin Harbour have not joined the race yet either.
     expect(ALL_WORLDS.map((world) => world.id as string)).toContain("newcomer");
-    expect(ALL_WORLDS).toHaveLength(CUP_WORLD_IDS.length + 2);
+    expect(ALL_WORLDS).toHaveLength(WORLD_IDS.length + 1);
   });
 
   it("sends nobody to the race, so the field is who it was", () => {
