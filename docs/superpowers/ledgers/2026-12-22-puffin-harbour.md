@@ -53,3 +53,15 @@ Task 23: done — `npx vitest run src/game/audio`: all pass; breaks clink, cross
 Task 23: Ruling: the harbour's sounds are worked out in `harbourSounds.ts`, and the director only hands over to it — if wrong, one function moves.
 Task 23: Ruling: the tune is a jig in F on a tin whistle and plucked strings, 24 seconds long, as loud as the other tunes (mean -19 dB, as theirs) — if wrong, one function in the generator.
 Task 23: Ruling: Milo's boat has the kart's own hum, played lower and softer, rather than a file of its own — if wrong, one line and a file.
+
+## Phase E: played through
+
+Merged `origin/main` twice (7cea8d4 and 19e9fb8): the town's pictures, `VEHICLE_BUTTONS` with the boat as one row, the town's levers.
+Task 24: done — every test, in two halves: 3628 and 4050 passed, none failed; `npx eslint .` clean; `npx tsc --noEmit -p .` gives the base's 5 errors, all in `director.ts`.
+Task 24: played in the running game with real keys and real touches: all six games through three rounds each way; every star, gem, puffling and net; the reunion; the boat out and back; three tunes; to the forest and back with everything kept.
+Task 24: measured at 1280×720 on high graphics, from eight places looking eight ways: at most 111 draw calls and 362,038 triangles (at Milo's house). The arrow's way over the water takes about 0.05 ms a frame here, 3.4 ms at worst; looking the water over takes 15 ms once as a game begins, and about 4 ms the first time each buoy is headed for.
+Task 24: found and mended: the arrows of the two sailed games pointed through jetties when the boat was near one, and a boat that followed them could be stuck; at 640×360 the chart covered Sylvie's words.
+Task 24: Ruling: the boats' way over the water is a file of its own, `seaWay.ts`, not the karts' `kartWay.ts`, which keeps metres off anything deep and so gave up near a jetty — if wrong, one file goes and two calls change.
+Task 24: Ruling: the regatta's words still name the compass way straight to the buoy, while the arrow shows the way round — the words teach where it is, the arrow how to get there — if wrong, one line of words.
+Task 24: Ruling: on a short screen Sylvie's words go to the top left, under the way out — if wrong, one block of CSS.
+Breaks caught: straight, corner, badge. Two breaks showed a rule nobody needed, which was taken out.
