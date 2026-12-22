@@ -5,7 +5,7 @@ import { CLUTTER_SIZE, getScenery, TREE_SIZE } from "@/game/world/railway/scener
 import { CROSSING, PLATFORM, SPAWN, TUNNEL, TURNTABLE } from "@/game/world/railway/sites";
 import { terrainHeight } from "@/game/world/railway/terrain";
 import type { Solid } from "../../lib/solids";
-import { hillHeight } from "./landmarks";
+import { hillHeight, WING, wingFront } from "./landmarks";
 import { buildScenerySolids, buildSolids } from "./solids";
 
 const { CLOCK_TOWER, ENGINE_SHED, GATE_POSTS, HALTS, HOME, SIGNAL_BOX, STATION, TUNNEL_WALLS, WATER_TOWER, NPCS, BELLS, STARS, GEMS, FAWN_PLACES, SIGNPOST, MUSIC_BOX } = LAYOUT;
@@ -67,6 +67,10 @@ describe("what stops Milo at Whistle Junction", () => {
       // And no gap through its sides to get lost in.
       if (Math.abs(z - TUNNEL.z) < TUNNEL.halfLength - 0.2) for (const side of [-1, 1]) expect(stops(TUNNEL.x + side * (TUNNEL.halfBore + 1), z), `the side at ${z}`).toBe(true);
     }
+  });
+
+  it("stops Milo before the walls at each side of the tunnel's mouth, so that he never walks into them", () => {
+    for (const end of [-1, 1]) for (const side of [-1, 1]) for (let x = WING.from; x <= WING.to; x += 0.2) expect(stops(TUNNEL.x + side * x, TUNNEL.z + end * (wingFront(x) - 0.1), PLAYER.radius), `${side * x}, ${end}`).toBe(true);
   });
 
   it("leaves free every place a child must be able to stand", () => {

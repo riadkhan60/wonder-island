@@ -10,7 +10,7 @@ import { runtime } from "@/game/state/runtime";
 import { CLOCK_TOWER } from "@/game/world/railway/layout";
 import { TURNTABLE } from "@/game/world/railway/sites";
 import { BASE_HEIGHT } from "@/game/world/railway/terrain";
-import { solidMaterial } from "../../lib/materials";
+import { signMaterial, solidMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
 import { frameStep } from "../canyon/inPlay";
 import { buildHand, TOWER_SIZE } from "./landmarks";
@@ -105,7 +105,7 @@ function Steam() {
 /** How high the sign over the points stands, from how far off it is shown, and how far the arrow leans for left and right. */
 const SIGN = { y: BASE_HEIGHT + 5.4, near: 48, lean: 1.2, size: 1.5 } as const;
 
-/** A big arrow over the points in front of Milo's engine, while he drives it about: left, straight on or right, as the lever is set. */
+/** A big arrow over the points in front of Milo's engine, while he drives it about: left, straight on or right, as the lever is set. Bright from every side, sun or shade. */
 function PointsSign() {
   // Stood up on its tail, its painted side to the cab.
   const geometry = useMemo(() => buildArrow().rotateX(-Math.PI / 2), []);
@@ -121,7 +121,7 @@ function PointsSign() {
     mesh.position.set(points.sign.x, SIGN.y, points.sign.z);
     mesh.rotation.set(0, points.sign.yaw, points.lever * SIGN.lean, "YXZ");
   });
-  return <mesh ref={ref} geometry={geometry} material={solidMaterial} scale={SIGN.size} visible={false} />;
+  return <mesh ref={ref} geometry={geometry} material={signMaterial} scale={SIGN.size} visible={false} />;
 }
 
 /** Everything that moves on the railway whether a game is on or not: the engines, their wheels and rods and steam, the turntable and the clock's hands. */

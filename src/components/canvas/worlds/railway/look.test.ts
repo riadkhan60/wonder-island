@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { polylineDistance } from "@/game/world/curves";
+import { WORLD } from "@/game/world/railway/config";
 import { getScenery, TREE_SIZE } from "@/game/world/railway/scenery";
-import { FERN_BED, GOODS_YARD, HEATHER_HILL, NUMBER_LINE, PLATFORM, POND, STREAM, TURNTABLE, type LevelRect } from "@/game/world/railway/sites";
+import { FERN_BED, GOODS_YARD, HEATHER_HILL, NUMBER_LINE, PATHS, PLATFORM, POND, STREAM, TURNTABLE, type LevelRect } from "@/game/world/railway/sites";
 import { coastRadius, outsideRect, pathDistance, terrainHeight } from "@/game/world/railway/terrain";
 import { RAILS, trackDistance } from "@/game/world/railway/tracks";
 import { apart, blueness, lightness } from "@/test/colours";
@@ -31,8 +32,8 @@ function inside(rect: LevelRect, by: number): { x: number; z: number }[] {
 const openGrass: { x: number; z: number }[] = [];
 for (let x = -90; x <= 90; x += 3.1) {
   for (let z = -90; z <= 90; z += 3.1) {
-    if (coastward(x, z) > 0.72 || trackDistance(x, z) < 2 || pathDistance(x, z) < 2.5 || YARDS.some((r) => outsideRect(r, x, z) < 1.8)) continue;
-    if (Math.hypot(x - HEATHER_HILL.x, z - HEATHER_HILL.z) < HEATHER_HILL.radius + 6 || Math.hypot(x - FERN_BED.x, z - FERN_BED.z) < 4 || Math.hypot(x - TURNTABLE.x, z - TURNTABLE.z) < 6) continue;
+    if (coastward(x, z) > 0.72 || trackDistance(x, z) < 2 || pathDistance(x, z) < 3 || YARDS.some((r) => outsideRect(r, x, z) < 2.6)) continue;
+    if (Math.hypot(x - HEATHER_HILL.x, z - HEATHER_HILL.z) < HEATHER_HILL.radius + 6 || Math.hypot(x - FERN_BED.x, z - FERN_BED.z) < 4 || Math.hypot(x - TURNTABLE.x, z - TURNTABLE.z) < 7.5) continue;
     if (Math.hypot(x - POND.x, z - POND.z) < POND.radius + POND.shore + 2 || polylineDistance(STREAM.points, x, z) < STREAM.halfWidth + STREAM.bank + 1.5) continue;
     openGrass.push({ x, z });
   }
@@ -46,15 +47,49 @@ describe("the paint on the ground of Whistle Junction", () => {
     expect(mean(openGrass.filter((p) => trackDistance(p.x, p.z) < 4))).toBeGreaterThan(mean(openGrass.filter((p) => trackDistance(p.x, p.z, 30) > 16)) + 0.03);
   });
 
-  it("lays stones under the middle of every track, and none of them out on the grass beside it", () => {
+  it("paints no stones under a track: they are the track's own, and the ground's squares are too wide to paint them without spilling onto the grass", () => {
+    let seen = 0;
     for (const { track, id } of Object.values(RAILS.edges)) {
       for (let i = 0; i < track.xs.length; i += 6) {
         const [x, z] = [track.xs[i], track.zs[i]];
-        if (terrainHeight(x, z) < 1.4) continue;
-        expect(apart(painted(x, z), GROUND.ballast), `${id} at ${x}, ${z}`).toBeLessThan(0.02);
+        // Where the line crosses open grass.
+        if (terrainHeight(x, z) < 1.4 || pathDistance(x, z) < 3 || YARDS.some((r) => outsideRect(r, x, z) < 2.6) || Math.hypot(x - TURNTABLE.x, z - TURNTABLE.z) < 7.5) continue;
+        if (polylineDistance(STREAM.points, x, z) < STREAM.halfWidth + STREAM.bank + 1.5) continue;
+        expect(nearestApart(painted(x, z), ...GRASSES), `${id} at ${x}, ${z}`).toBeLessThan(0.06);
+        seen++;
       }
     }
-    for (const { x, z } of openGrass) if (trackDistance(x, z) < 2.6) expect(apart(painted(x, z), GROUND.ballast)).toBeGreaterThan(0.08);
+    expect(seen).toBeGreaterThan(60);
+  });
+
+  it("softens the edges of the footpaths and the cinders over more than a square of the ground, so that none shows as a row of teeth", () => {
+    const square = WORLD.size / WORLD.segments;
+    /** The most the paint changes over one square along a line out from the middle of something to the grass. */
+    const steepest = (x: number, z: number, dx: number, dz: number, far: number) => {
+      const grass = painted(x + dx * far, z + dz * far);
+      const most = apart(painted(x, z), grass);
+      const paint = (out: number) => apart(painted(x + dx * out, z + dz * out), grass) / most;
+      let steep = 0;
+      for (let out = 0; out + square <= far; out += 0.1) steep = Math.max(steep, paint(out) - paint(out + square));
+      return steep;
+    };
+    let seen = 0;
+    for (const path of PATHS) {
+      for (let i = 0; i + 1 < path.length; i++) {
+        const [a, b] = [path[i], path[i + 1]];
+        const long = Math.hypot(b.x - a.x, b.z - a.z);
+        const [dx, dz] = [(b.z - a.z) / long, -(b.x - a.x) / long];
+        const [x, z] = [(a.x + b.x) / 2, (a.z + b.z) / 2];
+        const clear = (out: number) => trackDistance(x + dx * out, z + dz * out) > 2 && YARDS.every((r) => outsideRect(r, x + dx * out, z + dz * out) > 2.6) && Math.abs(pathDistance(x + dx * out, z + dz * out) - out) < 0.1;
+        if (![0, 1, 2, 3, 3.6].every(clear) || terrainHeight(x, z) < 1.4 || Math.hypot(x - HEATHER_HILL.x, z - HEATHER_HILL.z) < HEATHER_HILL.radius + 5) continue;
+        expect(steepest(x, z, dx, dz, 3.6), `the path at ${x}, ${z}`).toBeLessThan(0.78);
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(3);
+    // Out from the west side of the yard, half way down it.
+    const { west, north, south } = GOODS_YARD.ground;
+    expect(steepest(west, (north + south) / 2, -1, 0, 3.6)).toBeLessThan(0.85);
   });
 
   it("paves the platform, gravels the number line and lays cinders on the yard", () => {

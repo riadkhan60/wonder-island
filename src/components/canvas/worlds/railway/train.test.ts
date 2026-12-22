@@ -2,9 +2,10 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { RAILWAY_GROUND } from "@/game/logic/railwaySite";
 import { GAUGE } from "@/game/world/railway/tracks";
+import { corners, frontAt, paintedIn } from "@/test/models";
 import { newCarry } from "../peaks/carry";
 import { newShot } from "../peaks/shots";
-import { ENGINES } from "./palette";
+import { ENGINES, WHISTLE_SIGN } from "./palette";
 import { BORE } from "./landmarks";
 import { RAIL_TOP } from "./rails";
 import {
@@ -91,6 +92,39 @@ describe("what runs on the rails", () => {
     rodPlace(Math.PI / 2, place);
     expect(place.z).toBeCloseTo(ENGINE_SIZE.crank);
     expect(place.y).toBeCloseTo(ENGINE_SIZE.wheel);
+  });
+});
+
+describe("the whistle board", () => {
+  const board = buildWhistleBoard();
+  const sides = [["front", board], ["back", board.clone().rotateY(Math.PI)]] as const;
+
+  it.each(sides)("shows its whole picture on its %s, with nothing of the post standing before it", (_side, seen) => {
+    const { y, face } = WHISTLE_SIGN;
+    const plain = frontAt(seen, -face * 0.8, y - 0.1)!;
+    for (let down = 0.3; down < face; down += 0.04) expect(frontAt(seen, 0, y - down), `${down} under its middle`).toBeCloseTo(plain, 5);
+  });
+
+  it.each(sides)("draws the very whistle that is on the button on its %s: a round body with a hole in it, and a mouth as thick as it is long", (_side, seen) => {
+    const { y } = WHISTLE_SIGN;
+    const ink = paintedIn(seen, WHISTLE_SIGN.ink).filter((p) => p.z > 0);
+    const hole = paintedIn(seen, WHISTLE_SIGN.hole).filter((p) => p.z > 0);
+    expect(hole.length).toBeGreaterThan(8);
+    const middle = { x: hole.reduce((sum, p) => sum + p.x, 0) / hole.length, y: hole.reduce((sum, p) => sum + p.y, 0) / hole.length };
+    // The body goes all round the hole, and the hole lies on top of it.
+    for (const [dx, dy] of [[-1, 0], [0, -1], [-0.7, -0.7], [0.7, -0.7]]) expect(ink.some((p) => (p.x - middle.x) * dx + (p.y - middle.y) * dy > 0.17)).toBe(true);
+    expect(frontAt(seen, middle.x, middle.y)!).toBeGreaterThan(frontAt(seen, middle.x - 0.15, middle.y)!);
+    // The mouth: how far it comes out past the body, against how thick it is. The breath stands over it, higher than this.
+    const body = Math.max(...ink.filter((p) => p.y < middle.y - 0.02).map((p) => p.x));
+    const mouth = ink.filter((p) => p.x > body + 0.02 && p.y < y + 0.13 && p.y > middle.y);
+    const thick = Math.max(...mouth.map((p) => p.y)) - Math.min(...mouth.map((p) => p.y));
+    expect(Math.max(...mouth.map((p) => p.x)) - body).toBeLessThan(thick * 1.25);
+    // All of it on the board.
+    for (const p of ink) expect(Math.hypot(p.x, p.y - y)).toBeLessThan(WHISTLE_SIGN.face);
+  });
+
+  it("stands on the ground", () => {
+    expect(Math.min(...corners(board).map((p) => p.y))).toBeCloseTo(0, 5);
   });
 });
 

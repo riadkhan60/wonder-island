@@ -7,7 +7,7 @@ import { HOME } from "@/game/world/railway/layout";
 import { BUSH_SIZE, TREE_SIZE, getScenery } from "@/game/world/railway/scenery";
 import { CLOCK_TOWER, ENGINE_SHED, FERN_BED, GOODS_YARD, HEATHER_HILL, NUMBER_LINE, PLATFORM, SIGNAL_BOX, STATION, TURNTABLE, WATER_TOWER } from "@/game/world/railway/sites";
 import { coastRadius, outsideRect, pathDistance } from "@/game/world/railway/terrain";
-import { BALLAST, trackDistance } from "@/game/world/railway/tracks";
+import { trackDistance } from "@/game/world/railway/tracks";
 import type { GroundSample, ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -44,22 +44,21 @@ function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSampl
   // Soft shade under the trees, the bushes and the boulders, and round the buildings.
   color.lerp(paints.grassShade, Math.min(1, shade * 1.8));
 
-  // Footpaths of beaten earth.
-  color.lerp(paints.path, smoothstep(1.6, 0.8, pathDistance(x, z)));
+  // Footpaths of beaten earth. Their edges, and those of the cinders, are
+  // softer than a square of the ground is wide: any sharper, and each square
+  // they cross at a slant would show as a tooth.
+  color.lerp(paints.path, smoothstep(2.9, 0.1, pathDistance(x, z)));
 
   // The bed of ferns lies in dark, leafy earth.
   color.lerp(paints.fern, smoothstep(FERN_BED.radius + 0.9, FERN_BED.radius - 0.1, Math.hypot(x - FERN_BED.x, z - FERN_BED.z)));
 
   // Cinders on the yard and round the turntable, darker where the wheels go.
-  const cinders = smoothstep(1.1, 0.3, fromCinders(x, z));
+  const cinders = smoothstep(2.4, 0, fromCinders(x, z));
   if (cinders > 0) color.lerp(mix.copy(paints.cinders).lerp(paints.cindersDark, smoothstep(0.45, 0.6, fbm2D(x * 0.2 - 3, z * 0.2 + 7, WORLD.seed + 31, 2))), cinders);
 
   // Fine gravel beside the number line, and pale stone under the platform.
   color.lerp(paints.gravel, smoothstep(1, 0.2, outsideRect(NUMBER_LINE.ground, x, z)));
   color.lerp(paints.paving, smoothstep(0.9, 0.1, outsideRect(PLATFORM, x, z)));
-
-  // Stones under the ballast of every track, gone before its edge, so that none of it spreads onto the grass.
-  color.lerp(paints.ballast, smoothstep(BALLAST - 0.1, BALLAST - 0.9, toLine));
 
   // Down at the water: a muddy edge to the pond and the stream, a beach by
   // the sea, and the bed under the water, blue-green in the pond and deep

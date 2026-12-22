@@ -13,7 +13,7 @@ import { at, ball, box, cone, cylinder, merge, paint, paintGradient, part, rod, 
 import { chaseShot } from "../canyon/drive";
 import { PROUD, turnedBy, upright } from "../canyon/landmarks";
 import { lidless } from "../town/models";
-import { ENGINE_PARTS, ENGINES, LUGGAGE, PAINT, SIGNALS, TENS_PAINT, TRACK, YARD_PAINT, type EnginePaint } from "./palette";
+import { ENGINE_PARTS, ENGINES, LUGGAGE, PAINT, SIGNALS, TENS_PAINT, TRACK, WHISTLE_SIGN, YARD_PAINT, type EnginePaint } from "./palette";
 import { RAIL_TOP } from "./rails";
 
 type Piece = THREE.BufferGeometry;
@@ -286,17 +286,25 @@ export function buildParcel(): Piece {
   ]);
 }
 
-/** A whistle board beside the line: a round white sign with a picture of a whistle, on a post. */
+/** A whistle board beside the line: a round yellow sign on a post, with the whistle that is on the button drawn on both its sides. */
 export function buildWhistleBoard(): Piece {
-  const y = 1.9;
+  const { y, face, board, rim, ink, hole, post } = WHISTLE_SIGN;
+  const edge = face + 0.12;
+  // The post ends under the sign, so that it never stands before the picture.
+  const foot = y - edge + 0.04;
+  /** A flat round on one side of the sign, its middle across and up from the sign's own. */
+  const round = (radius: number, colour: string, side: number, across: number, up: number, out: number) =>
+    part(cylinder(radius, radius, 0.02, 18), colour, { p: [across * side, y + up, side * out], r: [QUARTER, 0, 0] });
   return merge([
-    part(cylinder(0.07, 0.09, y, 8), PAINT.white, { p: [0, y / 2, 0] }),
-    part(cylinder(0.62, 0.62, 0.08, 20), PAINT.red, { p: [0, y, 0], r: [QUARTER, 0, 0] }),
-    part(cylinder(0.5, 0.5, 0.12, 20), PAINT.white, { p: [0, y, 0], r: [QUARTER, 0, 0] }),
-    ...both((z) => [
-      part(ball(0.17, 1), PAINT.ink, { p: [-0.1 * z, y - 0.04, z * 0.07], s: [1, 1, 0.15] }),
-      part(box(0.34, 0.12, 0.02), PAINT.ink, { p: [0.12 * z, y + 0.06, z * 0.07] }),
-      ...[-0.5, 0, 0.5].map((a) => part(box(0.035, 0.13, 0.02), PAINT.red, { p: [(-0.1 - Math.sin(a) * 0.28) * z, y - 0.04 + Math.cos(a) * 0.29, z * 0.07], r: [0, 0, a * z] })),
+    part(cylinder(0.08, 0.1, foot, 8), post, { p: [0, foot / 2, 0] }),
+    part(cylinder(edge, edge, 0.08, 24), rim, { p: [0, y, 0], r: [QUARTER, 0, 0] }),
+    part(cylinder(face, face, 0.12, 24), board, { p: [0, y, 0], r: [QUARTER, 0, 0] }),
+    ...both((side) => [
+      round(0.21, ink, side, -0.08, -0.1, 0.06),
+      part(box(0.36, 0.17, 0.02), ink, { p: [0.1 * side, y + 0.025, side * 0.06] }),
+      round(0.085, hole, side, -0.08, -0.1, 0.064),
+      // Its breath: three short lines over it, spread like a fan.
+      ...[-0.6, 0, 0.6].map((a) => part(box(0.05, 0.13, 0.02), ink, { p: [(-0.08 + Math.sin(a) * 0.33) * side, y - 0.1 + Math.cos(a) * 0.33 + 0.02, side * 0.06], r: [0, 0, -a * side] })),
     ]),
   ]);
 }

@@ -68,6 +68,9 @@ chip: no real phone or tablet has been used.
   and 1280x720; the route also at 1024x768. The engine turning itself round as Milo climbs in, at 1280x720.
 - Free driving, the points and hopping in and out, by keys at 1280x720 and with the touch buttons at 800x360;
   the sticker book, travel ticket and pause menu.
+- Last of all, the world was looked at closely again, from behind things too. The whistle boards, the tunnel's
+  mouth, the edges of the paths and the arrow over the points were put right, and looked at again: at 1280x720
+  on high, walking, riding and in the race; at 640x360 on medium and 360x640 on low, on foot.
 
 ## Measurements
 
@@ -96,6 +99,7 @@ Each is in the ledger with its reason and what to change if it is wrong. Those m
 - The whole railway is level, and the hill with the tunnel cannot be climbed.
 - An engine at rest makes no sound.
 - Small things beside the line cast no shadow.
+- The whistle boards are the yellow of the whistle's button, with the same whistle on them.
 
 The full list:
 
@@ -189,6 +193,16 @@ The full list:
   the high setting — if wrong, config.ts and Decor.tsx.
 - Task 31: on a screen wider than it is high, what was asked stands at the left for the clock and the route,
   and at the right for the yard, not under the plate, where it covered halts, trucks and the 12.
+- Last look: a whistle board is the yellow of the whistle's button, with the button's own whistle on it — the
+  old one, black in a red ring, could be taken for a pistol, and its post stood before the picture — if wrong,
+  `WHISTLE_SIGN` and `buildWhistleBoard`.
+- Last look: the tunnel's mouth is a ring of stones down to the ground, with a lower wall at each side that goes
+  down with the hill, and none of it has a back or a side — loose stones hung in the air when the camera was
+  inside the hill — if wrong, `layMouth` in landmarks.ts.
+- Last look: the edges of the paths and of the cinders are softer than a square of the ground, and no stones are
+  painted under the tracks — sharper edges showed as rows of teeth — if wrong, `paintGround` in look.ts.
+- Last look: the big arrow over the points is bright whatever the light — it stood in its own shade, grey on a
+  pale sky; only the picture shows this, no test does — if wrong, `PointsSign` in Engines.tsx.
 
 ## For the coordinator: the Canyon Cup
 

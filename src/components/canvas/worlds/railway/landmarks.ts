@@ -19,6 +19,7 @@ import {
   STATION,
   WATER_TOWER,
 } from "@/game/world/railway/layout";
+import { lerp, smoothstep } from "@/game/core/math";
 import { PLATFORM, TUNNEL } from "@/game/world/railway/sites";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/railway/terrain";
 import type { BouncerSpec, BridgeSpec, Point3, StepSpec } from "@/game/world/types";
@@ -379,11 +380,20 @@ export function hillHeight(x: number, z: number): number {
   const { halfWidth, height } = TUNNEL;
   const across = Math.min(1, Math.abs(x) / halfWidth);
   const crown = height * (1 - across ** 2.4);
-  // Straight down to the portal wall over the tracks, and a slope down to the grass beside it.
+  // Down to the wall over the tracks, then lower and lower behind the walls beside it, and right down to the grass past them.
   const past = Math.max(0, (Math.abs(x) - PORTAL.half) / (halfWidth - PORTAL.half));
   const along = Math.min(1, Math.abs(z) / hillReach(x));
-  return crown * (1 - along ** (14 - 11 * Math.min(1, past * 2)) * (past > 0 ? 1 : 0.22));
+  return crown * (1 - along ** (14 - 11 * Math.min(1, past * 2)) * lerp(0.22, 1, smoothstep(0, 0.62, past)));
 }
+
+/** The walls that hold the hill back at each side of the tunnel's mouth: from the side of the wall over the tracks out to where the hill has gone down to the grass, and how much of their thickness shows at the top before the turf begins. */
+export const WING = { from: PORTAL.half + 0.3, to: 10.4, thick: 0.2 } as const;
+
+/** Where the face of such a wall is along the tracks, this far out from the middle: it goes round with the end of the hill. */
+export const wingFront = (x: number): number => hillReach(x) + PORTAL.inset;
+
+/** How high its top is there: a little over the hill behind it. */
+export const wingTop = (x: number): number => hillHeight(x, TUNNEL.halfLength) + 0.45;
 
 /** The line of the vault, from the ground on one side over to the ground on the other. */
 export const vault = (): readonly (readonly [x: number, y: number])[] => {
@@ -395,9 +405,129 @@ export const vault = (): readonly (readonly [x: number, y: number])[] => {
   return [[-w, -0.1], ...arch, [w, -0.1]];
 };
 
+/** The two colours of the vault's stone, in bands along the tunnel. */
+export const VAULT_STONE = ["#ded2bd", "#cfc2ab"] as const;
+
+/** A few stones of the walls that show a little darker or lighter than the rest: the middle of each across and up from the middle of the tracks, and how wide and high it is. Those of the curved walls at the sides are narrow, so that none sinks into the curve. */
+export const ODD_STONES: readonly (readonly [x: number, y: number, wide: number, high: number])[] = [
+  [6.55, 0.62, 0.95, 0.44],
+  [6.4, 2.75, 0.8, 0.42],
+  [6.05, 4.35, 0.75, 0.4],
+  [3.7, 6.35, 0.95, 0.42],
+  [8.15, 1.6, 0.56, 0.38],
+  [9.1, 0.5, 0.52, 0.36],
+  [-6.4, 1.7, 0.85, 0.42],
+  [-6.65, 3.75, 0.8, 0.44],
+  [-5.2, 5.35, 0.85, 0.4],
+  [-1.75, 7.0, 0.95, 0.4],
+  [-7.95, 0.65, 0.56, 0.38],
+  [-8.5, 1.75, 0.52, 0.36],
+];
+
+/** The stones round the tunnel's mouth: how wide their ring is, how far it stands out from the wall, how much of each is given up to the joints round it, how many go over the arch, and how many up each side of it. */
+const RING = { wide: 0.78, out: 0.13, joint: 0.07, arch: 15, courses: 4 } as const;
+
+/** The grass of the hill, in four tints. */
+const TURF = ["#80c257", "#7bbd54", "#76b851", "#7cc056"] as const;
+
+/**
+ * One mouth of the tunnel, at the end of the hill `end` is on: a wall over
+ * the tracks with a ring of red and cream stones round its arch, and a lower
+ * wall at each side that holds the hill back. All of it is made of faces that
+ * look outwards or up, and nothing has a back: a camera inside the hill looks
+ * straight through them, as it does through the hill itself, and nothing is
+ * left hanging in the air before it.
+ */
+function layMouth(m: Mason, end: number, line: ReturnType<typeof vault>): void {
+  const front = TUNNEL.halfLength;
+  /** A face laid as at the south end, its corners going round anticlockwise as seen from outside; at the north end it is turned to match. */
+  const face = (a: Vec3, b: Vec3, c: Vec3, d: Vec3, colour: string) => {
+    const [p, q, r, s] = [a, b, c, d].map(([x, y, z]): Vec3 => [x, y, z * end]);
+    if (end > 0) m.face(p, q, r, s, colour);
+    else m.face(q, p, s, r, colour);
+  };
+
+  // The wall over the tracks: strips from the line of the vault up to its top.
+  const top = (x: number) => hillHeight(Math.min(Math.abs(x), PORTAL.half), 0) + 0.45 - Math.max(0, Math.abs(x) - TUNNEL.halfBore) * 0.3;
+  const strips = [
+    { x0: -WING.from, x1: -TUNNEL.halfBore, y0: -0.1, y1: -0.1 },
+    ...line.slice(1).map(([x1, y1], i) => ({ x0: line[i][0], x1, y0: line[i][1], y1 })),
+    { x0: TUNNEL.halfBore, x1: WING.from, y0: -0.1, y1: -0.1 },
+  ];
+  for (const { x0, x1, y0, y1 } of strips) if (x1 - x0 > 0.01) face([x0, y0, front], [x1, y1, front], [x1, top(x1), front], [x0, top(x0), front], STONE.light);
+
+  /** The outer side of a wall, from its face back into the hill, between two heights. */
+  const flank = (x: number, z: number, thick: number, low: number, high: number) => {
+    const [a, b] = x > 0 ? [z, z - thick] : [z - thick, z];
+    face([x, low, a], [x, low, b], [x, high, b], [x, high, a], STONE.dark);
+  };
+  for (const side of [-1, 1]) flank(side * WING.from, front, 0.35, wingTop(WING.from) - 0.3, top(WING.from));
+
+  /** A course of flat stones along the top of a wall, a little proud of it, and turf from behind them down into the hill. */
+  const coping = (points: readonly Vec3[], thick: number, turf: number) => {
+    /** Where the turf goes into the hill: well under the lumps of its grass. */
+    const under = ([x, , z]: Vec3): Vec3 => [x, hillHeight(x, z - thick - turf) - 0.2, z - thick - turf];
+    for (let i = 0; i + 1 < points.length; i++) {
+      const [[x0, y0, z0], [x1, y1, z1]] = [points[i], points[i + 1]];
+      face([x0, y0 - 0.26, z0 + 0.1], [x1, y1 - 0.26, z1 + 0.1], [x1, y1, z1 + 0.1], [x0, y0, z0 + 0.1], PAINT.cream);
+      face([x0, y0, z0 + 0.1], [x1, y1, z1 + 0.1], [x1, y1, z1 - thick], [x0, y0, z0 - thick], PAINT.cream);
+      face([x0, y0, z0 - thick], [x1, y1, z1 - thick], under(points[i + 1]), under(points[i]), TURF[i % TURF.length]);
+    }
+  };
+  coping(Array.from({ length: 13 }, (_, i): Vec3 => { const x = -WING.from + (i / 12) * 2 * WING.from; return [x, top(x), front]; }), 0.35, 2.4);
+
+  // The walls at each side, going round and down with the hill.
+  for (const side of [-1, 1]) {
+    const row = Array.from({ length: 8 }, (_, i): Vec3 => { const x = WING.from + (i / 7) * (WING.to - WING.from); return [side * x, wingTop(x), wingFront(x)]; });
+    if (side < 0) row.reverse();
+    for (let i = 0; i + 1 < row.length; i++) {
+      const [[x0, y0, z0], [x1, y1, z1]] = [row[i], row[i + 1]];
+      face([x0, -0.1, z0], [x1, -0.1, z1], [x1, y1, z1], [x0, y0, z0], STONE.light);
+    }
+    coping(row, WING.thick, 1);
+    flank(side * WING.to, wingFront(WING.to), WING.thick, -0.1, wingTop(WING.to));
+  }
+
+  // The odd stones, a hair in front of the walls they are in.
+  ODD_STONES.forEach(([x, y, wide, high], i) => {
+    const at = (dx: number, dy: number): Vec3 => {
+      const across = x + dx * wide;
+      return [across, y + dy * high, (Math.abs(across) > WING.from ? wingFront(Math.abs(across)) : front) + 0.02];
+    };
+    face(at(-0.5, -0.5), at(0.5, -0.5), at(0.5, 0.5), at(-0.5, 0.5), i % 3 ? "#bfb39f" : "#ded4c3");
+  });
+
+  /** A stone of the ring: its corners across and up, anticlockwise as seen from outside, with a joint of dark mortar round it. */
+  const stone = (shape: readonly (readonly [number, number])[], colour: string) => {
+    const [cx, cy] = [0, 1].map((k) => shape.reduce((sum, p) => sum + p[k], 0) / shape.length);
+    const lay = (joint: number, z: number, paint: string) => {
+      const [a, b, c, d] = shape.map(([x, y]): Vec3 => [lerp(x, cx, joint), lerp(y, cy, joint), z]);
+      face(a, b, c, d, paint);
+    };
+    lay(0, front + RING.out - 0.02, STONE.mortar);
+    lay(RING.joint, front + RING.out, colour);
+  };
+  const [w, rise] = [TUNNEL.halfBore, BORE.top - BORE.spring];
+  const round = (angle: number, out: number) => [-Math.cos(angle) * (w + out), BORE.spring + Math.sin(angle) * (rise + out)] as const;
+  for (let i = 0; i < RING.arch; i++) {
+    const [a, b] = [(i / RING.arch) * Math.PI, ((i + 1) / RING.arch) * Math.PI];
+    // The key stone in the middle is the biggest.
+    const wide = RING.wide + (i === (RING.arch - 1) / 2 ? 0.3 : 0);
+    stone([round(a, 0), round(b, 0), round(b, wide), round(a, wide)], i % 2 ? PAINT.cream : BRICK.light);
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < RING.courses; i++) {
+      const [low, high] = [i === 0 ? -0.1 : (i / RING.courses) * BORE.spring, ((i + 1) / RING.courses) * BORE.spring];
+      const [near, far] = [side * w, side * (w + RING.wide + (i % 2 ? 0 : 0.35))];
+      const [left, right] = side > 0 ? [near, far] : [far, near];
+      stone([[left, low], [right, low], [right, high], [left, high]], i % 2 ? BRICK.light : PAINT.cream);
+    }
+  }
+}
+
 /**
  * The hill with the tunnel through it: a long grassy mound with heather on
- * top, a stone wall with a big round arch at either end, and a pale vault
+ * top, a stone mouth with a big round arch at either end, and a pale vault
  * inside, bright enough to be friendly, with a row of lamps along its top.
  */
 export function buildTunnel(): Piece {
@@ -412,64 +542,29 @@ export function buildTunnel(): Piece {
     const h = hillHeight(x, z);
     return [x, h < 0.15 ? h - 0.12 : h + lumpy(x, z) * Math.min(1, h / 2), z];
   };
-  const tints = ["#80c257", "#7bbd54", "#76b851", "#7cc056"];
   for (let i = 0; i + 1 < xs.length; i++) {
     for (let k = 0; k + 1 < ts.length; k++) {
       const across = (xs[i] + xs[i + 1]) / 2;
       const middle = hillHeight(across, ((ts[k] + ts[k + 1]) / 2) * hillReach(across));
       if (middle < 0.02) continue;
       const pick = (i * 7 + k * 5) % 11;
-      const colour = middle > 6.2 && pick < 6 ? (pick % 2 ? GROUND.heather : GROUND.heatherDeep) : tints[pick % 4];
+      const colour = middle > 6.2 && pick < 6 ? (pick % 2 ? GROUND.heather : GROUND.heatherDeep) : TURF[pick % 4];
       m.face(p(xs[i], ts[k + 1]), p(xs[i + 1], ts[k + 1]), p(xs[i + 1], ts[k]), p(xs[i], ts[k]), colour);
     }
   }
-  // Inside: the vault, seen from within, in bands of pale stone.
+  // Inside: the vault, seen from within, in bands of pale stone, out to the stones round its mouths.
   const line = vault();
   const bands = 9;
+  const deep = halfLength + RING.out - 0.02;
   for (let b = 0; b < bands; b++) {
-    const [z0, z1] = [-halfLength + (b / bands) * 2 * halfLength, -halfLength + ((b + 1) / bands) * 2 * halfLength];
+    const [z0, z1] = [-deep + (b / bands) * 2 * deep, -deep + ((b + 1) / bands) * 2 * deep];
     for (let i = 0; i + 1 < line.length; i++) {
       const [[x0, y0], [x1, y1]] = [line[i], line[i + 1]];
-      m.face([x0, y0, z1], [x0, y0, z0], [x1, y1, z0], [x1, y1, z1], b % 2 ? "#ded2bd" : "#cfc2ab");
+      m.face([x0, y0, z1], [x0, y0, z0], [x1, y1, z0], [x1, y1, z1], VAULT_STONE[(b + 1) % 2]);
     }
   }
+  for (const end of [-1, 1]) layMouth(m, end, line);
   const parts: Piece[] = [];
-  for (const end of [-1, 1]) {
-    // The wall round the arch: strips from the line of the vault up to the wall's top, on its outer face and its top.
-    const z = end * halfLength;
-    const back = end * (halfLength - 0.7);
-    const top = (x: number) => hillHeight(Math.min(Math.abs(x), PORTAL.half), 0) + 0.45 - Math.max(0, Math.abs(x) - TUNNEL.halfBore) * 0.3;
-    const outline = [...line.map(([x, y]) => ({ x, y }))];
-    const strips = [{ x0: -PORTAL.half - 0.3, x1: -TUNNEL.halfBore, y0: -0.1, y1: -0.1 }, ...outline.slice(1).map((q, i) => ({ x0: outline[i].x, x1: q.x, y0: outline[i].y, y1: q.y })), { x0: TUNNEL.halfBore, x1: PORTAL.half + 0.3, y0: -0.1, y1: -0.1 }];
-    strips.forEach(({ x0, x1, y0, y1 }, i) => {
-      if (x1 - x0 < 0.01) return;
-      const [a, b, c, d]: Vec3[] = [[x0, y0, z], [x1, y1, z], [x1, top(x1), z], [x0, top(x0), z]];
-      if (end > 0) m.face(a, b, c, d, i % 2 ? STONE.light : "#c8bca8");
-      else m.face(b, a, d, c, i % 2 ? STONE.light : "#c8bca8");
-      m.face(end > 0 ? [x0, top(x0), z] : [x1, top(x1), z], end > 0 ? [x1, top(x1), z] : [x0, top(x0), z], end > 0 ? [x1, top(x1), back] : [x0, top(x0), back], end > 0 ? [x0, top(x0), back] : [x1, top(x1), back], STONE.dark);
-    });
-    // Its back, which shows over the top of the hill from the other side.
-    const rows = Array.from({ length: 13 }, (_, i) => -PORTAL.half - 0.3 + (i / 12) * 2 * (PORTAL.half + 0.3));
-    rows.slice(1).forEach((x1, i) => {
-      const x0 = rows[i];
-      const [a, b, c, d]: Vec3[] = [[x0, BORE.top, back], [x1, BORE.top, back], [x1, Math.max(BORE.top, top(x1)), back], [x0, Math.max(BORE.top, top(x0)), back]];
-      if (end > 0) m.face(b, a, d, c, STONE.dark);
-      else m.face(a, b, c, d, STONE.dark);
-    });
-    for (const side of [-1, 1]) {
-      const x = side * (PORTAL.half + 0.3);
-      const [a, b]: [Vec3, Vec3] = [[x, -0.1, z], [x, -0.1, back]];
-      const [c, d]: [Vec3, Vec3] = [[x, top(x), back], [x, top(x), z]];
-      if (side * end > 0) m.face(a, b, c, d, STONE.dark);
-      else m.face(b, a, d, c, STONE.dark);
-    }
-    // The stones of the arch, with a big one at its crown.
-    for (let i = 0; i <= 14; i++) {
-      const angle = (i / 14) * Math.PI;
-      const [x, y] = [-Math.cos(angle) * (TUNNEL.halfBore + 0.22), BORE.spring + Math.sin(angle) * (BORE.top - BORE.spring + 0.2)];
-      parts.push(part(box(i === 7 ? 0.75 : 0.62, i === 7 ? 0.85 : 0.55, 0.2), i % 2 ? STONE.dark : PAINT.cream, { p: [x, y, z + end * 0.06], r: [0, 0, QUARTER - angle + Math.PI] }));
-    }
-  }
   for (const z of [-6, -2, 2, 6]) parts.push(part(ball(0.2, 1), GLASS.lit, { p: [0, BORE.top - 0.32, z] }), part(cylinder(0.05, 0.05, 0.3, 5), IRON.dark, { p: [0, BORE.top - 0.08, z] }));
   return merge([m.build(), ...parts]);
 }

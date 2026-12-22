@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { apart, blueness, lightness, seen, strength } from "@/test/colours";
 import { MILO, MUSIC_BOX_COLOURS } from "../../lib/palette";
-import { BUSHES, CLOCK_FACE, ENGINES, GROUND, LEAVES, LIGHT, PAINT, SIGNALS, SKY, TENS_PAINT, TRACK, WATER, YARD_PAINT } from "./palette";
+import { BUSHES, CLOCK_FACE, ENGINES, GROUND, LEAVES, LIGHT, PAINT, SIGNALS, SKY, TENS_PAINT, TRACK, WATER, WHISTLE_SIGN, YARD_PAINT } from "./palette";
 
 const greenness = (colour: string) => -seen(colour)[1];
 const GRASSES = [GROUND.grass, GROUND.grassDeep, GROUND.grassShade];
@@ -19,7 +19,7 @@ describe("the colours of Whistle Junction", () => {
   });
 
   it("shows every laid and trodden ground plainly on the grass", () => {
-    for (const ground of [GROUND.ballast, GROUND.paving, GROUND.cinders, GROUND.gravel, GROUND.path, GROUND.heather]) {
+    for (const ground of [TRACK.ballast, GROUND.paving, GROUND.cinders, GROUND.gravel, GROUND.path, GROUND.heather]) {
       for (const grass of GRASSES) expect(apart(ground, grass), `${ground} on ${grass}`).toBeGreaterThan(0.1);
     }
   });
@@ -28,7 +28,6 @@ describe("the colours of Whistle Junction", () => {
     expect(apart(TRACK.sleeper, TRACK.ballast)).toBeGreaterThan(0.2);
     expect(apart(TRACK.rail, TRACK.ballast)).toBeGreaterThan(0.1);
     expect(apart(TRACK.rail, TRACK.sleeper)).toBeGreaterThan(0.3);
-    expect(TRACK.ballast).toBe(GROUND.ballast);
   });
 
   it("paints the three engines in colours nobody mixes up, all plain on the grass, the ballast and the sky", () => {
@@ -56,8 +55,16 @@ describe("the colours of Whistle Junction", () => {
     expect(apart(YARD_PAINT.goal.body, YARD_PAINT.other.body)).toBeGreaterThan(0.25);
   });
 
+  it("paints the whistle boards the yellow of the whistle's button, which asks for it, and not the red ring that forbids", () => {
+    // `--color-sun` in src/styles/theme.css, which the button is painted with.
+    expect(WHISTLE_SIGN.board).toBe("#ffd23f");
+    expect(apart(WHISTLE_SIGN.ink, WHISTLE_SIGN.board)).toBeGreaterThan(0.5);
+    expect(greenness(WHISTLE_SIGN.rim)).toBeGreaterThan(0.04);
+    for (const behind of [...GRASSES, GROUND.paving]) expect(apart(WHISTLE_SIGN.board, behind), behind).toBeGreaterThan(0.1);
+  });
+
   it("lights help in a colour seen on everything it may shine on", () => {
-    for (const behind of [GROUND.ballast, GROUND.cinders, GROUND.gravel, GROUND.grass, TENS_PAINT.coach.body]) expect(apart(SIGNALS.glow, behind), behind).toBeGreaterThan(0.12);
+    for (const behind of [TRACK.ballast, GROUND.cinders, GROUND.gravel, GROUND.grass, TENS_PAINT.coach.body]) expect(apart(SIGNALS.glow, behind), behind).toBeGreaterThan(0.12);
   });
 
   it("has a soft blue sky over a warm sun, and a sea the same blue as its bed", () => {

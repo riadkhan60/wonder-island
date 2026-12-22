@@ -31,8 +31,6 @@ export const GROUND = {
   /** Heather on the hill in the south-west. */
   heather: "#b58ac6",
   heatherDeep: "#8f6ab0",
-  /** Under the ballast of the tracks. */
-  ballast: "#b9b2a6",
   /** The platform's pale slabs, and under them. */
   paving: "#e4d8c2",
   /** Cinders on the goods yard and round the turntable: a warm grey. */
@@ -71,7 +69,7 @@ export const PAINT = {
 /** What it is built of: warm red brick, slate, stone and timber, each with a darker shade. */
 export const BRICK = { light: "#c26a4e", dark: "#a55540" } as const;
 export const SLATE = { light: "#66718a", dark: "#525c74" } as const;
-export const STONE = { light: "#d0c5b2", dark: "#aca08d" } as const;
+export const STONE = { light: "#d0c5b2", dark: "#aca08d", mortar: "#84796a" } as const;
 export const TIMBER = { light: "#b98352", dark: "#8e5f39" } as const;
 export const IRON = { light: "#8d95a3", dark: "#444b58" } as const;
 
@@ -177,6 +175,13 @@ export const YARD_PAINT = {
 
 /** Lights and signs in the games: what glows to help, an arrow on the ground, a lamp, a line closed for mending. */
 export const SIGNALS = { glow: "#ffbf14", arrow: "#ffffff", arrowEdge: "#1f6b4a", go: "#3fc06a", closed: "#f78a1c", closedBand: "#fffdf6", target: "#ff7fb0" } as const;
+
+/**
+ * The boards that ask for a whistle: the yellow, the whistle and the hole in
+ * it are the button's own, so a child sees at once what to press. Where its
+ * middle is over the ground, and how far its yellow face reaches.
+ */
+export const WHISTLE_SIGN = { board: "#ffd23f", rim: PAINT.green, ink: PAINT.ink, hole: "#fff4c9", post: PAINT.white, y: 1.9, face: 0.52 } as const;
 
 /** The clock's face: ink on cream, its hour hand short and red and its minute hand long and blue, as Gilbert says. */
 export const CLOCK_FACE = { face: "#fffaf0", rim: PAINT.brass, ink: "#2c3440", hour: "#dd4238", minute: "#2f6fd0", hub: PAINT.brass, quarter: "#fbe3a8" } as const;

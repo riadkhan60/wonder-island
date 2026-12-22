@@ -4,13 +4,13 @@ import { BRIDGE_RAIL_INSET } from "@/game/world/props";
 import { BRIDGES, CLOCK_TOWER, ENGINE_SHED, HALTS, HOME, MAILBAGS, SIGNAL_BOX, STATION, STEPS, WATER_TOWER } from "@/game/world/railway/layout";
 import { FERN_BED, PLATFORM, TUNNEL } from "@/game/world/railway/sites";
 import { BASE_HEIGHT } from "@/game/world/railway/terrain";
-import { bounds, corners, out, paintedIn, reach, reads, ready, standingAt, triangles } from "@/test/models";
+import { bounds, corners, facesOf, frontAt, out, paintedIn, reach, reads, ready, standingAt, triangles } from "@/test/models";
 import { topAt } from "../../lib/geometry";
 import {
   BORE, buildBarrier, buildCarriageHome, buildClockFace, buildClockTower, buildEngineShed, buildFernBed, buildHalt, buildHand, buildLandmarks, buildMailbags, buildPlatform,
-  buildSignalBox, buildStation, buildTrunks, buildTunnel, buildViaduct, buildWaterTower, HALT_SIGN, hillHeight, SPAN, TOWER_SIZE,
+  buildSignalBox, buildStation, buildTrunks, buildTunnel, buildViaduct, buildWaterTower, HALT_SIGN, hillHeight, ODD_STONES, SPAN, TOWER_SIZE, VAULT_STONE, WING, wingFront, wingTop,
 } from "./landmarks";
-import { CARRIAGE, CLOCK_FACE, PAINT } from "./palette";
+import { CARRIAGE, CLOCK_FACE, GLASS, IRON, PAINT } from "./palette";
 
 const [viaduct] = BRIDGES;
 const FRONT = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)] as const;
@@ -112,6 +112,80 @@ describe("the platform, the tunnel and the viaduct", () => {
   it("slopes the hill down to the ground all round", () => {
     expect(hillHeight(0, 0)).toBeCloseTo(TUNNEL.height, 5);
     for (const [x, z] of [[TUNNEL.halfWidth, 0], [-TUNNEL.halfWidth, 3], [TUNNEL.halfWidth, -8]]) expect(hillHeight(x, z)).toBeLessThan(0.05);
+  });
+
+  it("builds the mouth of the tunnel of stones that fit together, from the ground on one side over to the ground on the other", () => {
+    for (const mouth of [buildTunnel(), buildTunnel().rotateY(Math.PI)]) {
+      const wall = TUNNEL.halfLength + 0.03;
+      const proud: boolean[] = [];
+      // Along the middle of the ring of stones, over the arch and down both its sides.
+      for (let a = 0.02; a < Math.PI; a += 0.02) proud.push(frontAt(mouth, -Math.cos(a) * (TUNNEL.halfBore + 0.35), BORE.spring + Math.sin(a) * (BORE.top - BORE.spring + 0.35))! > wall);
+      for (let y = 0.05; y < BORE.spring; y += 0.05) for (const side of [-1, 1]) proud.push(frontAt(mouth, side * (TUNNEL.halfBore + 0.35), y)! > wall);
+      expect(proud.filter(Boolean).length / proud.length).toBeGreaterThan(0.98);
+      // The vault comes right out to them, so that no gap shows round its edge.
+      const vaulted = VAULT_STONE.flatMap((stone) => paintedIn(mouth, stone));
+      expect(Math.max(...vaulted.map((p) => p.z))).toBeGreaterThan(frontAt(mouth, -TUNNEL.halfBore - 0.35, 1)! - 0.03);
+    }
+  });
+
+  it("leaves nothing hanging in the air for a camera inside the hill, which looks out through the backs of things", () => {
+    const { halfLength } = TUNNEL;
+    // All but the vault and its lamps, which are there to be seen from inside.
+    const faces = facesOf(buildTunnel()).filter((face) => ![...VAULT_STONE, GLASS.lit, IRON.dark].some(face.is));
+    expect(faces.length).toBeGreaterThan(400);
+    const seen = new Set<string>();
+    for (const end of [-1, 1]) {
+      for (const x of [-4.5, -2, 0, 2, 4.5]) for (const y of [3, 4, 5]) for (const deep of [0.6, 2, 3.5, 6]) {
+        const eye = new THREE.Vector3(x, y, end * (halfLength - deep));
+        for (const { middle, looks } of faces) {
+          const ahead = (middle.z - eye.z) * end;
+          // What is out of the side of a wide screen's picture does not matter.
+          if (ahead < 0.05 || Math.abs(middle.x - eye.x) > ahead) continue;
+          if (looks.dot(eye.clone().sub(middle).normalize()) > 0.02) seen.add(`from ${x}, ${y}, ${eye.z}: ${[middle.x, middle.y, middle.z].map((n) => n.toFixed(1))}`);
+        }
+      }
+    }
+    expect([...seen].slice(0, 5)).toEqual([]);
+  });
+
+  it("shows a few odd stones in the walls, all of them on the wall itself: none behind the ring, none over the top", () => {
+    expect(ODD_STONES.length).toBeGreaterThan(8);
+    const tunnel = buildTunnel();
+    // The north mouth is the south one in a mirror, so turned round to be looked at, its left is the other's right.
+    for (const [mouth, turned] of [[tunnel, 1], [tunnel.clone().rotateY(Math.PI), -1]] as const) {
+      for (const [x, y, wide, high] of ODD_STONES) {
+        for (const [dx, dy] of [[0, 0], [-0.4, 0.4], [0.4, 0.4], [0.4, -0.4], [-0.4, -0.4]]) {
+          const across = x + dx * wide;
+          const wall = Math.abs(across) > WING.from ? wingFront(Math.abs(across)) : TUNNEL.halfLength;
+          const proud = frontAt(mouth, across * turned, y + dy * high)! - wall;
+          expect(proud, `${x}, ${y}`).toBeGreaterThan(0.008);
+          expect(proud, `${x}, ${y}`).toBeLessThan(0.03);
+        }
+      }
+    }
+  });
+
+  it("holds the hill back with a wall at each side of the mouth, going down with it to the grass, and leaves no trench between them", () => {
+    const tunnel = buildTunnel();
+    for (const end of [-1, 1]) {
+      for (const side of [-1, 1]) {
+        let last = Infinity;
+        for (let x = WING.from + 0.1; x < WING.to; x += 0.3) {
+          const top = topAt(tunnel, side * x, end * (wingFront(x) - WING.thick / 2))!;
+          expect(top, `the wall at ${side * x}`).toBeCloseTo(wingTop(x), 1);
+          expect(top).toBeLessThan(last);
+          last = top;
+          // Just behind it the hill is nearly as high as the wall, and goes up from there.
+          const behind = topAt(tunnel, side * x, end * (wingFront(x) - WING.thick - 0.15))!;
+          expect(behind, `behind the wall at ${side * x}`).toBeGreaterThan(top - 0.75);
+          expect(topAt(tunnel, side * x, end * (wingFront(x) - 2.5))!).toBeGreaterThan(behind);
+        }
+        expect(last).toBeLessThan(0.9);
+      }
+    }
+    // It starts below the shoulder of the wall over the tracks.
+    expect(wingTop(WING.from)).toBeLessThan(5.2);
+    expect(wingTop(WING.from)).toBeGreaterThan(3.5);
   });
 
   it("decks the viaduct at the height Milo walks at, with its walls where he is stopped", () => {
