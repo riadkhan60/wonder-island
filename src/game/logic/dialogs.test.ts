@@ -1189,7 +1189,7 @@ describe("the friends with a game", () => {
     }
   });
 
-  it.each(["reef", "peaks", "canyon", "town"] as const)("in %s greet Milo each with a sound of their own", (world) => {
+  it.each(["reef", "peaks", "canyon", "town", "garden"] as const)("in %s greet Milo each with a sound of their own", (world) => {
     const here = (npc: string) => getWorld(world).npcs.some((friend) => friend.id === npc);
     const sound = (npc: (typeof ALL_FRIENDS)[number]) => npcDialog(npc, createProgress()).lines[0].split("!")[0];
     const sounds = ALL_FRIENDS.filter(here).map(sound);
@@ -1295,7 +1295,7 @@ describe("npcMood", () => {
   const fresh = createProgress();
 
   it("shows that every friend has something to ask at the start", () => {
-    expect(ALL_FRIENDS).toHaveLength(56);
+    expect(ALL_FRIENDS).toHaveLength(63);
     for (const npc of ALL_FRIENDS) expect(npcMood(npc, fresh)).toBe("asking");
   });
 

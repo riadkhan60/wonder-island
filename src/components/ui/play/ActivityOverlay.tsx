@@ -41,7 +41,8 @@ import {
   type Tally,
   type TaskCard,
 } from "./actionPad";
-import { DrivePad, SteerButton } from "./Steering";
+import { GardenButtons } from "./GardenButtons";
+import { DrivePad, SteerButton, WingsPad } from "./Steering";
 
 /**
  * What the overlay shows, read from the game as it runs. The game changes
@@ -363,9 +364,9 @@ export function ActivityOverlay() {
   const info = MINIGAMES[view.id];
   // Nothing to steer once a round is over, while Skye flies Milo home, or while Arlo waits for an answer.
   const pad = padNow(view);
-  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" ? pad : null;
+  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "wings" ? pad : null;
   const roundDone = view.status === "round-complete" || view.status === "finished";
-  const hints = keyHints(view.id);
+  const hints = view.pad?.hints ?? keyHints(view.id);
   const rounds = Array.from({ length: view.rounds }, (_, i) => i + 1);
   const low = talkByButtons(view.id);
   const talk = (
@@ -442,12 +443,15 @@ export function ActivityOverlay() {
           <AnswerButtons answers={view.answers} />
         ) : pad === "holds" && view.holds ? (
           <HoldButtons holds={view.holds} row={view.holdRow} />
+        ) : pad === "garden" && view.pad ? (
+          <GardenButtons pad={view.pad} />
         ) : null}
-        {!touch && pad && hints.length > 0 && <KeyCard className="hints--action" hints={hints} />}
+        {!touch && pad && hints.length > 0 && <KeyCard className={pad === "garden" || pad === "wings" ? "hints--action hints--garden" : "hints--action"} hints={hints} />}
       </div>
 
       {(steering === "steer-x" || steering === "steer-y") && <SteerPad kind={steering} card={view.card} />}
       {(steering === "drive" || steering === "aim") && <DrivePad kind={steering} />}
+      {steering === "wings" && touch && <WingsPad />}
     </div>
   );
 }

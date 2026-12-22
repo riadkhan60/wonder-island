@@ -3,6 +3,19 @@ import type { BadgeId } from "@/game/logic/progression";
 import type { JobKind, LittleKind, PuzzleId, TreasureKind, WorldId } from "@/game/world/types";
 import { MUSIC_BOX_COLOURS, MUSIC_GOLD } from "../../canvas/lib/palette";
 import { cx } from "../kit/cx";
+import {
+  BeatAndRest,
+  Buglet,
+  DoubleDew,
+  Garden,
+  LittleFlower,
+  MatchingWings,
+  PetalCake,
+  PondLaps,
+  ProppedSeedling,
+  SeedRows,
+  Toadstool,
+} from "./gardenArt";
 import { spikePoints } from "./points";
 
 /**
@@ -2372,6 +2385,7 @@ const LITTLE_ART: Record<LittleKind, ReactNode> = {
   seafoal: <Seafoal />,
   cub: <Cub />,
   kit: <Kit />,
+  buglet: <Buglet />,
 };
 
 /** One of the little ones Milo helps to find: a duckling in the forest, a chick in the snow, a baby turtle on the beach, a hoglet in the meadow, a baby triceratops in the valley, an elephant calf on the savanna, a capybara pup in the jungle, a baby mouse on the moon, a baby seahorse on the reef, a red panda cub on the peaks, a fennec kit in the canyon. */
@@ -2418,6 +2432,12 @@ const PUZZLE_ART: Record<PuzzleId, ReactNode> = {
   parcels: <ParcelPost />,
   parking: <ParkIt />,
   skittles: <KartSkittles />,
+  skimming: <PondLaps />,
+  planting: <SeedRows />,
+  doubling: <DoubleDew />,
+  mirroring: <MatchingWings />,
+  slicing: <PetalCake />,
+  drumming: <BeatAndRest />,
 };
 
 /** The picture of a mini-game: what it is played with. */
@@ -2441,6 +2461,8 @@ const WORLD_ART: Record<WorldId, { tone: string; art: ReactNode }> = {
   peaks: { tone: "#ffd3df", art: <Peaks /> },
   // The canyon's own colour is the lilac of a desert sky at dusk, so its red rock stands out and it is not taken for the savanna's orange.
   canyon: { tone: "#e4d6ff", art: <Canyon /> },
+  // The garden's own colour is the pale gold of just after sunrise, so its flower and its grass stand out from the forest's sky and the canyon's dusk.
+  garden: { tone: "#fff0b0", art: <Garden /> },
 };
 
 /** The colour that goes behind a world's picture. */
@@ -2474,6 +2496,7 @@ const JOB_ART: Record<JobKind, ReactNode> = {
   wake: <WokenClam />,
   fly: <Kite />,
   raise: <RaceFlag />,
+  prop: <ProppedSeedling />,
 };
 
 /** What a helping job makes: flowers in bloom, a glowing lantern, a sandcastle, a pumpkin, a fossil, a pool of water, a birdhouse hung up, a toy rocket lifting off, a clam awake with its pearl, a kite up in the breeze, a race flag raised by the track. */
@@ -3017,6 +3040,46 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "canyon-champion": { tone: "#e4d6ff", art: <Canyon /> },
   "canyon-flags": { tone: "#d6f0ff", art: <RaceFlag /> },
   "canyon-tunes": { tone: "#ffe9b8", art: <Tunes world="canyon" motif={<LittleBarrel x={8} y={14} />} /> },
+  "garden-star": {
+    tone: "#dff5c8",
+    art: (
+      <>
+        <Star y={27} size={15.5} />
+        <LittleFlower x={9} y={9.5} size={6.4} />
+        <LittleFlower x={40} y={11} size={5.2} fill="#b99cff" />
+        <LittleFlower x={39.5} y={39.5} size={4.6} />
+      </>
+    ),
+  },
+  "buglet-friend": {
+    tone: "#dff2c8",
+    art: (
+      <>
+        <Buglet />
+        <Heart x={40.4} y={8.4} size={0.26} />
+      </>
+    ),
+  },
+  "pond-flyer": { tone: "#d0efff", art: <PondLaps /> },
+  "row-planter": { tone: "#fff0c2", art: <SeedRows /> },
+  "double-dazzler": { tone: "#e4dcff", art: <DoubleDew /> },
+  "mirror-painter": { tone: "#ffe3d6", art: <MatchingWings /> },
+  "fair-sharer": { tone: "#cfeef0", art: <PetalCake /> },
+  "beat-keeper": { tone: "#ffe0ee", art: <BeatAndRest /> },
+  "garden-gems": {
+    tone: "#d9ecff",
+    art: (
+      <>
+        <path d="M6 44.5Q12 36.5 24 37Q36 36.5 42 44.5Z" fill="#6cc85f" />
+        <SmallGem />
+        <Toadstool x={9.4} y={17} size={12} />
+        <Sparkle x={40.5} y={12.5} size={3.8} />
+      </>
+    ),
+  },
+  "garden-champion": { tone: "#fff0b0", art: <Garden /> },
+  "garden-seedlings": { tone: "#d6f0ff", art: <ProppedSeedling /> },
+  "garden-tunes": { tone: "#f6d9f0", art: <Tunes world="garden" motif={<Toadstool x={8} y={18} size={13} />} /> },
 };
 
 interface BadgeStickerProps {

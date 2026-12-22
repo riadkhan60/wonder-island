@@ -19,6 +19,7 @@ import {
   placeTurn,
   POOL,
   RACE_FLAG,
+  SEEDLING,
   TOY_ROCKET,
 } from "./jobModels";
 import { KITE_LINE, KITE_RISE, placeKite } from "./kite";
@@ -1471,5 +1472,31 @@ describe("the new doors of the town", () => {
     for (const { tint } of corners(job.base)) expect(tint).toBe(0);
     // The sparkle over a bare door floats over its face.
     expect(job.focus).toBeCloseTo(face, 6);
+  });
+});
+
+describe("the seedlings of the garden", () => {
+  const { before, after } = buildJobModels("prop");
+  /** The corners that take the place's own colour: the bud, and then the open flower. */
+  const flower = (geometry: THREE.BufferGeometry) => corners(geometry).filter(({ tint }) => tint > 0.5).map(({ at }) => at);
+  const box = (points: readonly THREE.Vector3[]) => new THREE.Box3().setFromPoints([...points]);
+
+  it("hang their heads before Milo helps, with a twig lying on the ground beside them", () => {
+    expect(box(flower(before)).max.y).toBeLessThan(0.5);
+    expect(box(painted(before, SEEDLING.limp)).max.y).toBeGreaterThan(box(flower(before)).max.y);
+    expect(box(painted(before, SEEDLING.twig)).max.y).toBeLessThan(0.25);
+  });
+
+  it("stand straight once propped, tied to the twig, with their flower open at the top in its place's own colour", () => {
+    expect(box(flower(after)).min.y).toBeGreaterThan(SEEDLING.tall - 0.15);
+    expect(box(flower(after)).max.x - box(flower(after)).min.x).toBeGreaterThan(0.4);
+    const twig = box(painted(after, SEEDLING.twig));
+    expect(twig.max.y - twig.min.y).toBeGreaterThan(0.8);
+    expect(painted(after, SEEDLING.string).length).toBeGreaterThan(20);
+    expect(painted(after, SEEDLING.limp)).toHaveLength(0);
+  });
+
+  it("stop Milo nowhere: he brushes past them", () => {
+    expect(JOB_SOLIDS.prop).toBeNull();
   });
 });

@@ -292,6 +292,25 @@ function buildPipeTop(): THREE.BufferGeometry {
   ]);
 }
 
+/**
+ * A little toadstool grown just out of the grass, its cap flat enough to step
+ * onto. The cap takes the colour of its note, with a paler spot or two sunk
+ * level into it; round it runs a cream frill, and a stout stalk goes down
+ * into the ground.
+ */
+function buildToadstool(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [
+    // The cap: up from under its edge, and flat across the top.
+    paint(turned([[0.8, -0.1], [0.96, -0.02], [0.93, 0.02], [0, 0.03]], 18), "#ffffff", 1),
+    part(torus(0.97, 0.045, 20, 5), "#fff3df", { p: [0, -0.02, 0], r: [-Math.PI / 2, 0, 0] }),
+    paintGradient(cylinder(0.62, 0.7, 0.3, 12, true).translate(0, -0.18, 0), "#d9c6a4", "#fff3df"),
+  ];
+  for (const [x, z, r] of [[0.5, 0.42, 0.13], [-0.58, 0.2, 0.11], [0.1, -0.62, 0.12]] as const) {
+    parts.push(part(cylinder(r, r, 0.01, 10), "#dedede", { p: [x, 0.032, z] }, 1));
+  }
+  return merge(parts);
+}
+
 /** One of a world's singing toys. */
 export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "drums") return buildLittleDrum();
@@ -300,5 +319,6 @@ export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "shells") return buildScallop();
   if (word === "barrels") return buildSunkBarrel();
   if (word === "pipes") return buildPipeTop();
+  if (word === "toadstools") return buildToadstool();
   return buildStone();
 }

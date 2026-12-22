@@ -9,6 +9,7 @@ import {
   SKY_STAR_IDS,
   activityKart,
   activityOutcome,
+  activityShimmer,
   answerActivity,
   pickActivityHold,
   pressActivity,
@@ -26,6 +27,18 @@ import { rideOver, startCableRide, type CableRide, type CableStop } from "@/game
 import { celebrationFromRewards, type Celebration } from "@/game/logic/celebrations";
 import { npcDialog, type DialogScript } from "@/game/logic/dialogs";
 import { drivenKart, hopIn, hopOut, nearKart as withinReach, tickDrive, waitingKart, type DriveEvent, type DriveState } from "@/game/logic/freeDrive";
+import {
+  hopOffShimmer,
+  hopOnShimmer,
+  nearShimmer as besideShimmer,
+  restShimmer,
+  startShimmer,
+  tickShimmer,
+  type FlightHands,
+  type ShimmerEvent,
+  type ShimmerState,
+} from "@/game/logic/dragonflyFlight";
+import { GARDEN_AIR } from "@/game/logic/gardenAir";
 import type { Kart, KartInput } from "@/game/logic/kart";
 import { MINIGAMES, buildRound, feedbackLine, pickUpLine } from "@/game/logic/minigames";
 import {
@@ -169,6 +182,14 @@ interface GameState {
   drive: DriveState | null;
   /** Milo is on his feet beside his parked kart, near enough to hop in. */
   nearKart: boolean;
+  /**
+   * Shimmer the dragonfly in Dewdrop Garden, between its games: waiting for
+   * Milo, or with him on her back. Null in every other world. In Pond Laps
+   * the game has her, and this is not moved.
+   */
+  shimmer: ShimmerState | null;
+  /** Milo is on his feet beside Shimmer, near enough to hop on. */
+  nearShimmer: boolean;
   /** Where the balloon is heading while Milo is up in the air; null on the ground. */
   flight: WorldId | null;
   celebrations: QueuedCelebration[];
@@ -251,6 +272,10 @@ interface GameState {
   tickDrive: (now: number, input: KartInput, milo: { x: number; z: number }) => void;
   /** Milo hops into the kart he is standing by or, at the wheel, out of it: at once, or as soon as it has been pulled up. */
   hopKart: () => void;
+  /** Moves Shimmer along to `now` between the garden's games, with the child's hands and where Milo is. */
+  tickShimmer: (now: number, hands: FlightHands, milo: { x: number; y: number; z: number }) => void;
+  /** Milo hops onto Shimmer, or asks her to set him down. */
+  hopShimmer: () => void;
   selectItem: (itemId: string | null) => void;
   placeItem: (itemId: string, targetId: string) => void;
   nextRound: () => void;
@@ -303,6 +328,7 @@ const NOTHING_IN_FLIGHT = {
   nearCable: null,
   ride: null,
   nearKart: false,
+  nearShimmer: false,
   panel: null,
   toasts: [],
 };
@@ -418,6 +444,20 @@ export const useGameStore = create<GameState>()((set, get) => {
     }
   }
 
+  /** Tells everyone what Milo and Shimmer just did, and puts him on his feet where she has set him down. */
+  function announceShimmer(events: readonly ShimmerEvent[]): void {
+    for (const event of events) {
+      if (event.type === "in") {
+        gameEvents.emit("wings-in", {});
+      } else if (event.type === "out") {
+        requestTeleport({ x: event.x, y: event.y, z: event.z, yaw: event.yaw });
+        gameEvents.emit("wings-out", {});
+      } else {
+        gameEvents.emit("wings-event", event);
+      }
+    }
+  }
+
   /**
    * The game is over. Milo is set down by the game's friend or, after a
    * driving game, stays at the wheel of the kart just where the game left it.
@@ -426,7 +466,9 @@ export const useGameStore = create<GameState>()((set, get) => {
     const session = get().activity;
     if (!session) return;
     const kart = activityKart(session.game);
+    const shimmer = activityShimmer(session.game);
     set(kart ? { activity: null, drive: drivenKart(kart, runtime.time) } : { activity: null });
+    if (shimmer) set({ shimmer: { ...shimmer, time: runtime.time } });
     const spot = DROP_OFF[session.id];
     if (spot) requestTeleport(spot);
     gameEvents.emit("activity-ended", { id: session.id });
@@ -496,6 +538,8 @@ export const useGameStore = create<GameState>()((set, get) => {
     ride: null,
     drive: null,
     nearKart: false,
+    shimmer: null,
+    nearShimmer: false,
     flight: null,
     celebrations: [],
     toasts: [],
@@ -525,6 +569,8 @@ export const useGameStore = create<GameState>()((set, get) => {
       // Out of a driving game he stays in his kart, just where it was.
       const kart = activity ? activityKart(activity.game) : null;
       if (kart) set({ drive: drivenKart(kart, runtime.time) });
+      const shimmer = activity ? activityShimmer(activity.game) : null;
+      if (shimmer) set({ shimmer: { ...shimmer, time: runtime.time } });
       if (spot) requestTeleport({ x: spot.x, z: spot.z, yaw: spot.yaw });
     },
 
@@ -579,6 +625,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       else if (action === "cable" && state.nearCable) boardCable(state.nearCable);
       else if (action === "balloon") set({ panel: "worlds" });
       else if (action === "kart-in" || action === "kart-out") state.hopKart();
+      else if (action === "wings-in" || action === "wings-out") state.hopShimmer();
     },
 
     advanceDialog: () => {
@@ -709,11 +756,13 @@ export const useGameStore = create<GameState>()((set, get) => {
     },
 
     takeOff: (world) => {
-      const { flight, drive } = get();
+      const { flight, drive, shimmer } = get();
       if (flight !== null || !canFlyTo(world)) return false;
       // A kart or a digger Milo was sitting in is left standing where it is, with nobody in it.
       const vehicle = vehicleIn(currentWorld().id);
       set({ ...NOTHING_IN_FLIGHT, flight: world, drive: drive && vehicle && waitingKart(drive.kart, vehicle.roads, runtime.time) });
+      // Shimmer flies no further than the garden: she waits on the nearest leaf.
+      if (shimmer) set({ shimmer: restShimmer(shimmer, runtime.time, GARDEN_AIR) });
       return true;
     },
 
@@ -722,7 +771,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       useProgressStore.getState().travel(world);
       placeAtSpawn(getWorld(world));
       // The new world has to be built before anyone can stand on it. The kart is back in its bay whenever Milo comes back.
-      set({ ...NOTHING_IN_FLIGHT, worldReady: false, drive: null });
+      set({ ...NOTHING_IN_FLIGHT, worldReady: false, drive: null, shimmer: null });
       gameEvents.emit("travel", { world });
       return true;
     },
@@ -735,6 +784,9 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (isActionGame(id)) {
         stopTune();
         set({ activity: newActivity(id, round), dialog: null });
+        // Milo plays the garden's other games on his feet, so Shimmer flies off to a leaf to wait.
+        const { shimmer } = get();
+        if (shimmer && shimmer.mode !== "parked") set({ shimmer: restShimmer(shimmer, runtime.time, GARDEN_AIR) });
       } else {
         set({ minigame: newSession(id, round), dialog: null });
       }
@@ -847,6 +899,33 @@ export const useGameStore = create<GameState>()((set, get) => {
       announceDrive(step.events);
     },
 
+    tickShimmer: (now, hands, milo) => {
+      const state = get();
+      if (state.activity !== null || currentWorld().id !== "garden") return;
+      // She waits on her own leaf from the garden's first moment, also behind the menu.
+      const shimmer = state.shimmer ?? startShimmer(GARDEN_AIR.landings[0], now);
+      if (state.phase !== "playing") {
+        if (shimmer !== state.shimmer) set({ shimmer });
+        return;
+      }
+      const { state: moved, events } = tickShimmer(shimmer, now, isInputBlocked(state) ? null : hands, GARDEN_AIR, milo);
+      const near = state.flight === null && besideShimmer(moved, milo);
+      // While she only waits, nobody who is watching her is woken.
+      const waiting = shimmer === state.shimmer && moved.mode === "parked" && shimmer.mode === "parked";
+      if (!waiting || near !== state.nearShimmer) set({ shimmer: moved, nearShimmer: near });
+      announceShimmer(events);
+    },
+
+    hopShimmer: () => {
+      const state = get();
+      const { shimmer } = state;
+      if (!shimmer || isInputBlocked(state)) return;
+      if (shimmer.mode === "parked" && !state.nearShimmer) return;
+      const step = shimmer.mode === "parked" ? hopOnShimmer(shimmer, runtime.time) : hopOffShimmer(shimmer, GARDEN_AIR);
+      if (shimmer.mode === "parked") stopTune();
+      set({ shimmer: step.state, nearShimmer: false });
+      announceShimmer(step.events);
+    },
 
     tickRide: (now) => {
       const { ride, phase } = get();
@@ -934,7 +1013,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const from = useProgressStore.getState().world;
       useProgressStore.getState().reset();
       const home = currentWorld();
-      set({ ...NOTHING_IN_FLIGHT, flight: null, drive: null, celebrations: [] });
+      set({ ...NOTHING_IN_FLIGHT, flight: null, drive: null, shimmer: null, celebrations: [] });
       if (home.id !== from) {
         // Back in Rainbow Forest, which has to be built again first.
         placeAtSpawn(home);
@@ -994,8 +1073,20 @@ export function atTheWheel(state: Pick<GameState, "activity" | "drive">): boolea
   return state.drive !== null && state.drive.mode !== "parked";
 }
 
+/** Shimmer as she is to be seen in the garden: the one Pond Laps is being flown on or, between the games, the one about the garden. */
+export function shimmerNow(state: Pick<GameState, "activity" | "shimmer">): ShimmerState | null {
+  const playing = state.activity ? activityShimmer(state.activity.game) : null;
+  return playing ?? state.shimmer;
+}
+
+/** Milo is on Shimmer's back: in Pond Laps, or flying about between the games. */
+export function onWings(state: Pick<GameState, "activity" | "shimmer">): boolean {
+  if (state.activity) return activityShimmer(state.activity.game) !== null;
+  return state.shimmer !== null && (state.shimmer.mode === "flying" || state.shimmer.mode === "landing");
+}
+
 /** What pressing E, Enter or the action button does while Milo is out and about. */
-export type PlayAction = "talk" | "job" | "music" | "cable" | "balloon" | "kart-in" | "kart-out";
+export type PlayAction = "talk" | "job" | "music" | "cable" | "balloon" | "kart-in" | "kart-out" | "wings-in" | "wings-out";
 
 /**
  * What the action does now, so that the button on screen always shows what E
@@ -1010,15 +1101,17 @@ export type PlayAction = "talk" | "job" | "music" | "cable" | "balloon" | "kart-
 export function actionNow(
   state: Pick<
     GameState,
-    "phase" | "dialog" | "minigame" | "activity" | "ride" | "celebrations" | "panel" | "flight" | "nearbyNpc" | "nearbyJob" | "nearMusic" | "nearCable" | "nearBalloon" | "drive" | "nearKart"
+    "phase" | "dialog" | "minigame" | "activity" | "ride" | "celebrations" | "panel" | "flight" | "nearbyNpc" | "nearbyJob" | "nearMusic" | "nearCable" | "nearBalloon" | "drive" | "nearKart" | "shimmer" | "nearShimmer"
   >,
 ): PlayAction | null {
   if (isInputBlocked(state) || state.activity !== null) return null;
   if (state.nearbyNpc) return "talk";
   if (state.nearbyJob) return "job";
-  if (state.nearMusic && !atTheWheel(state)) return "music";
+  if (state.nearMusic && !atTheWheel(state) && !onWings(state)) return "music";
   if (state.nearCable) return "cable";
   if (state.nearBalloon) return "balloon";
+  if (onWings(state)) return "wings-out";
+  if (state.nearShimmer) return "wings-in";
   if (state.drive?.mode === "parked") return state.nearKart ? "kart-in" : null;
   return state.drive ? "kart-out" : null;
 }

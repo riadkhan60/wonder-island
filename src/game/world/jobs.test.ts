@@ -45,6 +45,7 @@ const JOBS: Record<WorldId, { kind: JobKind; prefix: string }> = {
   peaks: { kind: "fly", prefix: "peaks-kite-" },
   canyon: { kind: "raise", prefix: "canyon-flag-" },
   town: { kind: "paint", prefix: "town-door-" },
+  garden: { kind: "prop", prefix: "garden-seedling-" },
 };
 
 describe("the helping jobs", () => {

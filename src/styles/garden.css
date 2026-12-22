@@ -1,0 +1,212 @@
+/* Dewdrop Garden: the buttons its games are played with, and flying Shimmer about. */
+
+@layer components {
+  /* What is changed, between a button for less and one for more; and the big button beside it. */
+  .garden-pad {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem clamp(0.6rem, 3vw, 1.6rem);
+    padding-inline: 0.5rem;
+  }
+
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.4rem;
+    border-radius: 2.4rem;
+    background: rgb(255 255 255 / 0.92);
+    box-shadow: 0 4px 0 rgb(var(--shadow-ink) / 0.14);
+  }
+
+  .stepper .btn {
+    position: relative;
+    flex: none;
+    inline-size: 4rem;
+    block-size: 4rem;
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: 0;
+  }
+
+  .stepper .btn .icon {
+    inline-size: 56%;
+    block-size: 56%;
+  }
+
+  /* The arrow is drawn pointing right. */
+  .stepper__less[data-look="slide"] .icon {
+    rotate: 180deg;
+  }
+
+  .stepper .btn .kbd {
+    position: absolute;
+    inset-block-end: -0.55rem;
+    inset-inline-end: -0.45rem;
+    scale: 0.82;
+  }
+
+  .stepper__what {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-inline-size: 3.6rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  .stepper__value {
+    font-size: 2rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .btn.garden-pad__go {
+    min-block-size: 4.6rem;
+    padding-block: 0.3rem;
+    font-size: 1.75rem;
+  }
+
+  /* The drum: a big round pad to tap. */
+  .btn.garden-pad__go[data-drum] {
+    inline-size: clamp(9rem, 40vw, 13rem);
+    min-block-size: 5.6rem;
+    border-radius: 999px;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .garden-pad .btn[data-hint] {
+    outline: 0.4rem solid var(--color-sun-deep);
+    outline-offset: 0.2rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .garden-pad .btn[data-hint] {
+      animation: help-glow 0.9s ease-in-out infinite alternate;
+    }
+  }
+
+  /*
+   * A phone held sideways: the buttons stand in the two bottom corners, under
+   * the thumbs, and leave the middle to the patch, the cake or the drum.
+   */
+  @media (max-height: 31rem) {
+    .activity__foot:has(> .garden-pad) {
+      justify-self: stretch;
+      align-items: stretch;
+      pointer-events: none;
+    }
+
+    .garden-pad {
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      padding-inline: 0.75rem;
+    }
+
+    .garden-pad > * {
+      pointer-events: auto;
+    }
+
+    .garden-pad[data-steppers="0"] {
+      justify-content: flex-end;
+    }
+
+    .stepper .btn {
+      inline-size: 3.5rem;
+      block-size: 3.5rem;
+    }
+
+    .stepper__value {
+      font-size: 1.7rem;
+    }
+  }
+
+  /* A narrow phone held upright: two steppers side by side, and the big button over the whole width under them. */
+  @media (max-width: 34rem) {
+    .garden-pad {
+      gap: 0.6rem 0.35rem;
+      padding-inline: 0;
+    }
+
+    .garden-pad[data-steppers="2"] .stepper {
+      gap: 0.1rem;
+      padding: 0.25rem;
+    }
+
+    .garden-pad[data-steppers="2"] .stepper .btn {
+      inline-size: 3.4rem;
+      block-size: 3.4rem;
+    }
+
+    .stepper__what {
+      min-inline-size: 3rem;
+      font-size: 0.95rem;
+    }
+
+    /* Two side by side leave little room for words: "In a row" goes on two lines. */
+    .garden-pad[data-steppers="2"] .stepper__what {
+      inline-size: 2.8rem;
+      min-inline-size: 0;
+      font-size: 0.85rem;
+    }
+  }
+
+  /* The garden's cards of keys: one line where there is room for it, so that a card hides as little of the garden as it can. */
+  .hints.hints--garden {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  @media (min-width: 52rem) {
+    .hints.hints--garden {
+      flex-wrap: nowrap;
+      max-inline-size: none;
+    }
+
+    /* With a keyboard there are no buttons at the sides to keep clear of. */
+    .activity[data-steering="wings"] .activity__foot:has(> .hints--garden) {
+      padding-inline: 0;
+    }
+  }
+
+  .hints--garden li {
+    white-space: nowrap;
+  }
+
+  /* On Shimmer's back between the games, up and down are the yellow and the green they are in a game (see .activity). */
+  .kart-pad:has(> .wings-pad__stick) {
+    --way-up: var(--color-sun);
+    --way-up-deep: var(--color-sun-deep);
+    --way-down: var(--color-leaf);
+    --way-down-deep: var(--color-leaf-deep);
+  }
+
+  /* The joystick stands where it stands when Milo walks. */
+  .wings-pad__stick {
+    position: absolute;
+    inset-block-end: calc(var(--safe-bottom) + 0.6rem);
+    inset-inline-start: var(--safe-left);
+  }
+
+  /* And the button to land, or for what is beside her, over the two that go up and down. */
+  .btn.wings-pad__action {
+    position: absolute;
+    inset-inline-end: calc(var(--safe-right) + var(--steer-edge) + (var(--steer-size) - 4.5rem) / 2);
+    inset-block-end: calc(var(--safe-bottom) + var(--steer-edge) + 2 * var(--steer-size) + 2.7rem);
+  }
+
+  /* On a phone held sideways there is no room over them, so it stands beside them. */
+  @media (max-height: 31rem) {
+    .btn.wings-pad__action {
+      inset-inline-end: calc(var(--safe-right) + var(--steer-edge) + var(--steer-size) + 1rem);
+      inset-block-end: calc(var(--safe-bottom) + var(--steer-edge));
+    }
+  }
+}

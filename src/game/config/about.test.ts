@@ -49,8 +49,8 @@ describe("a few sentences a search reads", () => {
     expect(ABOUT.search.length).toBeLessThan(600);
   });
 
-  it("says what Milo does in the two newest worlds: races a kart, drives a digger and builds with a crane", () => {
-    expect(ABOUT.search).toContain("races a kart, drives a digger, builds with a crane and plays");
+  it("says what Milo does in the newest worlds: races a kart, drives a digger, builds with a crane and flies a dragonfly", () => {
+    expect(ABOUT.search).toContain("races a kart, drives a digger, builds with a crane, flies a dragonfly and plays");
   });
 
   it("counts the worlds and the games the island really has", () => {
@@ -126,6 +126,12 @@ describe("a world in one sentence, for the grown-ups' page", () => {
     );
   });
 
+  it("calls Dewdrop Garden's singing stones what they are: toadstools, and names all six of its games", () => {
+    expect(worldSummary(getWorld("garden"))).toBe(
+      "20 stars, 5 buglets and 8 hidden gems to find, a music box with 8 singing toadstools, and flying, rows, doubles, symmetry, fractions and rhythm games.",
+    );
+  });
+
   it.each(ALL_WORLDS.map((world) => [world.name, world] as const))("counts what %s really holds", (_name, world) => {
     const summary = worldSummary(world);
     expect(summary).toContain(`${world.stars.length} stars`);
@@ -139,7 +145,7 @@ describe("a world in one sentence, for the grown-ups' page", () => {
 describe("when the worlds open", () => {
   it("names the world that is open from the start, and the stars each of the others takes", () => {
     expect(unlockSummary(ALL_WORLDS)).toBe(
-      "Rainbow Forest is open from the start. Snowflake Hills opens once a child has found 5 stars, Seashell Bay at 12, Maple Meadow at 20, Dino Valley at 30, Sunny Savanna at 45, Jungle Falls at 60, Stardust Moon at 75, Sparkle Reef at 90, Breezy Peaks at 105, Turbo Canyon at 120 and Builder's Town at 135.",
+      "Rainbow Forest is open from the start. Snowflake Hills opens once a child has found 5 stars, Seashell Bay at 12, Maple Meadow at 20, Dino Valley at 30, Sunny Savanna at 45, Jungle Falls at 60, Stardust Moon at 75, Sparkle Reef at 90, Breezy Peaks at 105, Turbo Canyon at 120, Builder's Town at 135 and Dewdrop Garden at 180.",
     );
   });
 
@@ -164,8 +170,9 @@ describe("what children practise", () => {
     expect(lines[31]).toBe("Counting lambs into pens, and sorting them by their bells");
     expect(lines[37]).toBe("Number bonds to ten and to twenty: how many fell, and how many are left");
     expect(lines[38]).toBe("Counting scoops one at a time, and counting on to fill a truck of ten");
-    expect(lines[lines.length - 1]).toBe("Turning pieces a quarter turn at a time to join a path from one side to the other");
-    expect(lines).toHaveLength(44);
+    expect(lines[43]).toBe("Turning pieces a quarter turn at a time to join a path from one side to the other");
+    expect(lines[lines.length - 1]).toBe("Beats and rests: hearing a pattern, tapping it back in time, and making one up");
+    expect(lines).toHaveLength(50);
     games.forEach((id, index) => expect(lines[index].toLowerCase(), id).toBe(MINIGAMES[id].practice.toLowerCase()));
   });
 

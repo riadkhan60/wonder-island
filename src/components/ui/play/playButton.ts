@@ -44,6 +44,7 @@ const JOB_BUTTONS: Record<JobKind, { icon: IconName; tone: ButtonTone }> = {
   wake: { icon: "clam", tone: "lilac" },
   fly: { icon: "kite", tone: "sky" },
   raise: { icon: "flag", tone: "coral" },
+  prop: { icon: "stake", tone: "leaf" },
 };
 
 /**
@@ -72,5 +73,10 @@ export function playButton(action: PlayAction | null, near: Nearby): PlayButton 
       return { icon: "kartIn", tone: "sun", label: "Hop in the kart" };
     case "kart-out":
       return { icon: "kartOut", tone: "sun", label: "Hop out of the kart" };
+    // Shimmer's button is lilac, as she is, and the music box's is never up at the same time: it is not played from her back.
+    case "wings-in":
+      return { icon: "wingsIn", tone: "lilac", label: "Hop on Shimmer" };
+    case "wings-out":
+      return { icon: "wingsOut", tone: "lilac", label: "Land" };
   }
 }

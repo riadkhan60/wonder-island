@@ -26,6 +26,8 @@ const FIRST_WELCOME: Record<WorldId, string> = {
   canyon: "Welcome to Turbo Canyon! Hop in the kart and drive. Find the stars and gems, and race!",
   // The town is for building: the digger is the child's to drive, and Bea's kits are out watching.
   town: "Welcome to Builder's Town! Hop in the digger and help build. Find stars, gems and Bea's kits!",
+  // The garden is for flying: Shimmer is the child's to ride from the first moment.
+  garden: "Welcome to Dewdrop Garden! Hop on Shimmer the dragonfly and fly. Find stars and gems!",
 };
 
 /**
@@ -195,6 +197,14 @@ const JOB_WORDS: Record<
     first: (n) => `What a bright new door! Can you paint all ${n}?`,
     half: (n) => `${n} doors painted! You are half way there!`,
     last: (n) => `All ${n} doors are painted! The houses look lovely!`,
+  },
+  prop: {
+    waiting: (n) => `${n} seedlings are drooping. Can you prop them up?`,
+    ask: "This seedling is drooping. Can you give it a twig to lean on?",
+    action: "Prop up the seedling",
+    first: (n) => `Up it stands, with a flower on top! Can you prop up all ${n}?`,
+    half: (n) => `${n} seedlings standing tall! You are half way there!`,
+    last: (n) => `All ${n} seedlings are standing tall! What a pretty garden!`,
   },
 };
 

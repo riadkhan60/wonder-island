@@ -106,6 +106,8 @@ import {
   TRUCK,
 } from "./town/layout";
 import { BUSH_SIZE as TOWN_BUSH_SIZE, CLUTTER_SIZE, TREE_SIZE as TOWN_TREE_SIZE, getScenery as townScenery } from "./town/scenery";
+import { GAME_THINGS as GARDEN_GAME_THINGS, LANDMARKS as GARDEN_LANDMARKS } from "./garden/layout";
+import { FLOWER_SIZE, GRASS_SIZE, REED_SIZE, getScenery as gardenScenery } from "./garden/scenery";
 import type { FenceRun, WorldId } from "./types";
 
 /** Something round, and how far it reaches from its middle. */
@@ -330,6 +332,17 @@ function townSolids(): Reach[] {
   ];
 }
 
+function gardenSolids(): Reach[] {
+  const { flowers, grass, reeds, rocks } = gardenScenery();
+  return [
+    ...flowers.map((f) => ({ x: f.x, z: f.z, reach: FLOWER_SIZE[f.kind].stem * f.scale })),
+    ...grass.map((g) => ({ x: g.x, z: g.z, reach: GRASS_SIZE.foot * g.scale })),
+    ...reeds.map((r) => ({ x: r.x, z: r.z, reach: REED_SIZE.stem * r.scale })),
+    ...rocks.filter((r) => r.solid).map((r) => ({ x: r.x, z: r.z, reach: r.scale })),
+    ...[...GARDEN_LANDMARKS, ...Object.values(GARDEN_GAME_THINGS)].map((thing) => ({ x: thing.x, z: thing.z, reach: thing.radius })),
+  ];
+}
+
 /** Everything solid in a world, with how far each thing reaches from its middle. Pebbles and snow drifts are not solid. */
 export function solids(world: WorldId): Reach[] {
   switch (world) {
@@ -357,6 +370,8 @@ export function solids(world: WorldId): Reach[] {
       return canyonSolids();
     case "town":
       return townSolids();
+    case "garden":
+      return gardenSolids();
   }
 }
 
@@ -435,5 +450,12 @@ export function crowns(world: WorldId): Reach[] {
     }
     case "town":
       return townScenery().trees.map((t) => ({ x: t.x, z: t.z, reach: TOWN_TREE_SIZE[t.kind].reach * t.scale }));
+    case "garden": {
+      const { flowers, grass } = gardenScenery();
+      return [
+        ...flowers.map((f) => ({ x: f.x, z: f.z, reach: FLOWER_SIZE[f.kind].reach * f.scale })),
+        ...grass.map((g) => ({ x: g.x, z: g.z, reach: GRASS_SIZE.reach * g.scale })),
+      ];
+    }
   }
 }

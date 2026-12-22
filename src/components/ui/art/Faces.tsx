@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { NpcId } from "@/game/world/types";
 import { cx } from "../kit/cx";
+import { GARDEN_FACES } from "./gardenArt";
 import { spikePoints } from "./points";
 
 /** Portraits of Milo and his friends, in the same colours as their 3D models. */
@@ -1396,6 +1397,7 @@ const FACES: Record<FaceId, { backdrop: string; art: ReactNode }> = {
       </>
     ),
   },
+  ...GARDEN_FACES,
   milo: {
     backdrop: "#c8f0d0",
     art: (

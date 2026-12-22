@@ -40,7 +40,12 @@ export type IconName =
   | "flag"
   | "kartIn"
   | "kartOut"
-  | "swimUp";
+  | "swimUp"
+  | "stake"
+  | "wingsIn"
+  | "wingsOut"
+  | "less"
+  | "more";
 
 const stroke = {
   fill: "none",
@@ -62,6 +67,17 @@ const kart = (
     <circle cx="7.6" cy="25.4" r="1.9" fill="var(--icon-cut, #fff)" />
     <circle cx="25.2" cy="25.8" r="4.4" fill="currentColor" />
     <circle cx="25.2" cy="25.8" r="1.7" fill="var(--icon-cut, #fff)" />
+  </>
+);
+
+/** Shimmer the dragonfly from the side, low in the picture: two wings up, a round head and a long tail. */
+const dragonfly = (
+  <>
+    <path d="M3 25.8h13" {...stroke} strokeWidth={3.6} />
+    <ellipse cx="18.5" cy="25.2" rx="5.6" ry="3.8" fill="currentColor" />
+    <circle cx="25.6" cy="23.6" r="4" fill="currentColor" />
+    <circle cx="26.6" cy="22.8" r="1.2" fill="var(--icon-cut, #fff)" />
+    <path d="M17 21.5 9.5 14.5M20.5 21.2 23.5 14.5" {...stroke} strokeWidth={3.6} />
   </>
 );
 
@@ -328,6 +344,33 @@ const ICONS: Record<IconName, ReactNode> = {
       <path d="M14.6 13V2.8M10.2 7.2l4.4-4.4 4.4 4.4" {...stroke} strokeWidth={3.4} />
     </>
   ),
+  // A seedling tied to a straight twig, to prop it up.
+  stake: (
+    <>
+      <path d="M21 27V5" {...stroke} strokeWidth={3} />
+      <path d="M13.5 26.5C12.6 20 12.8 15 14.5 10.5" {...stroke} strokeWidth={3} />
+      <path d="M13 21C8.5 21.5 5.5 19.2 5 15c4.2-.3 7.4 1.8 8 6Z" {...soft} strokeWidth={1.6} />
+      <circle cx="14.8" cy="8" r="4" fill="currentColor" />
+      <path d="M13.5 16.5c2.5 1.6 5 1.6 7.5 0" {...stroke} strokeWidth={2.2} />
+      <path d="M6 28h20" {...stroke} strokeWidth={3} />
+    </>
+  ),
+  // Shimmer with an arrow down onto her back: hop on.
+  wingsIn: (
+    <>
+      {dragonfly}
+      <path d="M15.5 2.2v8.6M11.3 7l4.2 4.2L19.7 7" {...stroke} strokeWidth={3.4} />
+    </>
+  ),
+  // And over the ground she comes down to: land.
+  wingsOut: (
+    <g transform="translate(0 -7)">
+      {dragonfly}
+      <path d="M4 37h24" {...stroke} strokeWidth={3.2} />
+    </g>
+  ),
+  less: <path d="M7 16h18" {...stroke} strokeWidth={5.4} />,
+  more: <path d="M7 16h18M16 7v18" {...stroke} strokeWidth={5.4} />,
 };
 
 interface IconProps {

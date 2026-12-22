@@ -56,7 +56,7 @@ function shellTop() {
 }
 
 describe("the singing stones, the little drums, the singing logs, the singing crystals, the singing shells, the singing barrels and the singing pipes", () => {
-  for (const word of ["stones", "drums", "logs", "crystals", "shells", "barrels", "pipes"] as const) {
+  for (const word of ["stones", "drums", "logs", "crystals", "shells", "barrels", "pipes", "toadstools"] as const) {
     it(`makes one of the singing ${word} about one unit across, with its top where it is drawn and its foot in the ground`, () => {
       const chime = buildChime(word);
       expect(reach(chime)).toBeGreaterThan(0.95);

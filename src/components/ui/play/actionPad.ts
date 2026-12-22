@@ -24,14 +24,17 @@ import type { ActivitySession, PlayAction } from "@/game/state/gameStore";
 import type { ShotRuntime } from "@/game/state/runtime";
 import type { ActionGameId, NpcId } from "@/game/world/types";
 import { worldOfNpc } from "@/game/world/worlds";
+import { gardenAnswers, gardenPad, gardenTally, gardenTask, type GardenPad } from "./gardenPad";
 
 /**
  * Two big arrows across the bottom, two stacked on one side, three letter
  * buttons, or the joystick as usual; in a kart, the wheel on one side and
  * the pedals on the other, and at the Long Jump, where the kart is stopped
- * for the child, the wheel to pick a start line and the go pedal alone.
+ * for the child, the wheel to pick a start line and the go pedal alone. On
+ * Shimmer's back, the joystick and two buttons to go up and down; at the
+ * garden's other games, the buttons gardenPad.ts gives.
  */
-export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim";
+export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "wings" | "garden";
 
 export function padKind(id: ActionGameId): PadKind {
   switch (id) {
@@ -51,6 +54,14 @@ export function padKind(id: ActionGameId): PadKind {
       return "drive";
     case "jumps":
       return "aim";
+    case "skimming":
+      return "wings";
+    case "planting":
+    case "doubling":
+    case "mirroring":
+    case "slicing":
+    case "drumming":
+      return "garden";
   }
 }
 
@@ -66,6 +77,20 @@ const DRIVING_KEYS: readonly KeyHint[] = [
   { keys: ["↓"], what: "Brake, then back up" },
   { keys: ["←", "→"], what: "Steer" },
 ];
+
+/** The keys Shimmer is flown with. */
+const WINGS_KEYS: readonly KeyHint[] = [
+  { keys: ["↑"], what: "Fly" },
+  { keys: ["←", "→"], what: "Turn" },
+  { keys: ["Space"], what: "Up" },
+  { keys: ["↓"], what: "Down" },
+];
+
+/** The card of keys while a child flies Shimmer about between the games; with E to land while that is what E does. */
+export function wingsHints(action: PlayAction | null): KeyHint[] {
+  const card = WINGS_KEYS.map((hint) => ({ keys: [...hint.keys], what: hint.what }));
+  return action === "wings-out" ? [...card, { keys: ["E"], what: "Land" }] : card;
+}
 
 /** The keys that steer or drive a game, on the card shown with a keyboard. Among the lambs the usual keys do. */
 export function keyHints(id: ActionGameId): KeyHint[] {
@@ -89,6 +114,15 @@ export function keyHints(id: ActionGameId): KeyHint[] {
         { keys: ["←", "→"], what: "Pick a start line" },
         { keys: ["↑"], what: "Zoom off!" },
       ];
+    case "skimming":
+      return wingsHints(null);
+    // Their keys are on their buttons, and on a card for what has no button (see gardenPad.ts).
+    case "planting":
+    case "doubling":
+    case "mirroring":
+    case "slicing":
+    case "drumming":
+      return [];
   }
 }
 
@@ -204,7 +238,7 @@ export function taskCard(game: ActivityGame): TaskCard | null {
       return { who: ACTIVITY_HOSTS.skittles, words: skittleAskLine(state.pins.length - state.sum.answer, about), sum: state.sum.text, way: false };
     }
     default:
-      return null;
+      return gardenTask(game);
   }
 }
 
@@ -314,7 +348,7 @@ export function tally(game: ActivityGame): Tally | null {
         return null;
     }
   })();
-  return result && { done: result.right, need: result.need };
+  return result ? { done: result.right, need: result.need } : gardenTally(game);
 }
 
 /** One of the climb's three buttons: its hold's letter, whether it glows to help, was picked, and can be pressed. */
@@ -433,6 +467,8 @@ export interface ActivityView {
   lambs: LambToken[] | null;
   task: TaskCard | null;
   answers: AnswerButton[] | null;
+  /** The buttons of the garden's standing games; nothing for the others. */
+  pad?: GardenPad;
   race: RaceCard | null;
   tally: Tally | null;
   choices: RoundChoice[];
@@ -452,7 +488,8 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     strip: game.id === "climbing" ? climbStrip(game.state) : null,
     lambs: game.id === "herding" ? lambTokens(game.state) : null,
     task: taskCard(game),
-    answers: game.id === "skittles" ? answerButtons(game.state) : null,
+    answers: game.id === "skittles" ? answerButtons(game.state) : gardenAnswers(game),
+    pad: gardenPad(game) ?? undefined,
     race: game.id === "laps" ? raceCard(game.state) : null,
     tally: tally(game),
     choices: roundChoices(session),

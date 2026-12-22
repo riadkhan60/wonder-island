@@ -202,6 +202,11 @@ function nearestLanding(to: { x: number; z: number }, world: AirWorld): Place {
   return world.landings.reduce((best, leaf) => (far(leaf) < far(best) ? leaf : best));
 }
 
+/** Shimmer left waiting on the landing leaf nearest to where she is: when Milo goes off to play a game, or to the balloon. */
+export function restShimmer(state: ShimmerState, now: number, world: AirWorld): ShimmerState {
+  return startShimmer(nearestLanding(state, world), now, state.yaw);
+}
+
 /** Moves Shimmer on to `now`. `hands` is null while the child's hands are busy with something else, when she hovers. */
 export function tickShimmer(state: ShimmerState, now: number, hands: FlightHands | null, world: AirWorld, milo: { x: number; z: number }): Flown {
   const dt = Math.min(now - state.time, MAX_GAP);

@@ -885,6 +885,97 @@ export const FRIENDS = {
     earInside: "#c99a78",
     cheek: "#ffa8a0",
   },
+  // The friends of Dewdrop Garden: bright, round insects with dark, friendly eyes.
+  ladybird: {
+    shell: "#ec4a3c",
+    shellShade: "#c93a30",
+    spot: "#3a2f3a",
+    hood: "#4a3d4b",
+    face: "#ffe9d2",
+    belly: "#ffdcbf",
+    feelerTip: "#ff8f7a",
+    cheek: "#ff9d9d",
+    mouth: "#a34a4a",
+  },
+  dragonfly: {
+    body: "#2fb6c4",
+    bodyShade: "#1f8fa6",
+    belly: "#c6f2ee",
+    ring: "#ffd75e",
+    wing: "#d9f3ff",
+    wingTip: "#ff9ac2",
+    goggle: "#ffb52e",
+    lens: "#fff3c8",
+    feelerTip: "#ffd75f",
+    cheek: "#ff9db4",
+    mouth: "#14586a",
+  },
+  ant: {
+    body: "#b5643c",
+    shade: "#8f4a2c",
+    dungarees: "#3f8f6b",
+    button: "#ffd75e",
+    hat: "#f3d88b",
+    feelerTip: "#e98d5a",
+    cheek: "#ff9a86",
+    mouth: "#5c2c1c",
+  },
+  firefly: {
+    body: "#a274d2",
+    shade: "#7d54ad",
+    glow: "#ffe45c",
+    glowBand: "#ffc93c",
+    wing: "#e4dbff",
+    scarf: "#ff9f5a",
+    feelerTip: "#ffe88a",
+    cheek: "#ffa1c0",
+    mouth: "#3f2f66",
+  },
+  beetle: {
+    shell: "#3d6fd6",
+    shellShade: "#2f55a8",
+    shine: "#a9c8ff",
+    face: "#8fb2f0",
+    belly: "#dbe6fb",
+    beret: "#f27aa8",
+    paintA: "#ffd23f",
+    paintB: "#ff7a5c",
+    paintC: "#5cc98a",
+    feelerTip: "#f9a6c4",
+    cheek: "#ffa6b8",
+    mouth: "#23376b",
+  },
+  bee: {
+    fluff: "#ffc93d",
+    shade: "#eba826",
+    stripe: "#6b4327",
+    wing: "#eaf6ff",
+    hat: "#fffaf0",
+    hatBand: "#f4e6cf",
+    feelerTip: "#8a5a36",
+    cheek: "#ff9a7a",
+    mouth: "#5a341c",
+  },
+  grasshopper: {
+    body: "#a5d63a",
+    shade: "#7aae2c",
+    belly: "#ecf7bf",
+    knee: "#ffb64a",
+    band: "#e0559a",
+    feelerTip: "#ffc56a",
+    cheek: "#ff9f9a",
+    mouth: "#456b18",
+  },
+  // Their mum's red, a shade nearer orange, so they show in the grass.
+  buglet: {
+    shell: "#f4593f",
+    shellShade: "#d64530",
+    spot: "#3a2f3a",
+    hood: "#4a3d4b",
+    face: "#ffe9d2",
+    feelerTip: "#ffab8a",
+    cheek: "#ff9d9d",
+  },
 } as const;
 
 /** The colour that stands for each friend: their arrow on the signpost. */
@@ -945,6 +1036,13 @@ export const FRIEND_SIGNS: Record<NpcId, string> = {
   mabel: FRIENDS.pig.vest,
   sprout: FRIENDS.hamster.belt,
   wilf: FRIENDS.mole.nose,
+  lacey: FRIENDS.ladybird.shell,
+  darcy: FRIENDS.dragonfly.body,
+  anton: FRIENDS.ant.shade,
+  ember: FRIENDS.firefly.body,
+  bert: FRIENDS.beetle.shell,
+  barnaby: FRIENDS.bee.fluff,
+  griff: FRIENDS.grasshopper.body,
 };
 
 /** Rim, middle and dots of the play mat of each friend who hosts a mini-game. */
@@ -1001,6 +1099,8 @@ export const MUSIC_BOX_COLOURS: Record<WorldId, readonly [bottom: string, top: s
   canyon: ["#2447b0", "#3d6ff0"],
   // Painted charcoal, like the builders' tools: its gold shows on it, and it shows on the fresh grass.
   town: ["#2f3540", "#4a5262"],
+  // Painted plum, like the garden's ripest fruit: no leaf or flower near it is so deep.
+  garden: ["#6d2a5e", "#94407f"],
 };
 
 /** The music box's gold: its feet, bands, crank and star. */

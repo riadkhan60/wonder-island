@@ -6,10 +6,10 @@
  */
 import type { HeightGrid } from "./heights";
 
-export type WorldId = "forest" | "snow" | "beach" | "meadow" | "valley" | "savanna" | "jungle" | "moon" | "reef" | "peaks" | "canyon" | "town";
+export type WorldId = "forest" | "snow" | "beach" | "meadow" | "valley" | "savanna" | "jungle" | "moon" | "reef" | "peaks" | "canyon" | "town" | "garden";
 
 /** In the order a child meets them. */
-export const WORLD_IDS: readonly WorldId[] = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town"];
+export const WORLD_IDS: readonly WorldId[] = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "garden"];
 
 export type NpcId =
   | "olive"
@@ -67,7 +67,14 @@ export type NpcId =
   | "hazel"
   | "mabel"
   | "sprout"
-  | "wilf";
+  | "wilf"
+  | "lacey"
+  | "darcy"
+  | "anton"
+  | "barnaby"
+  | "griff"
+  | "bert"
+  | "ember";
 export type Species =
   | "owl"
   | "duck"
@@ -124,7 +131,14 @@ export type Species =
   | "woodpecker"
   | "pig"
   | "hamster"
-  | "mole";
+  | "mole"
+  | "ladybird"
+  | "dragonfly"
+  | "ant"
+  | "bee"
+  | "grasshopper"
+  | "beetle"
+  | "firefly";
 export type PuzzleId =
   | "colors"
   | "shapes"
@@ -180,14 +194,30 @@ export type DrivingGameId = "laps" | "gates" | "jumps" | "parcels" | "parking" |
  */
 export type BuildingGameId = "digging" | "stacking" | "bridging" | "weighing" | "rolling" | "piping";
 
+/**
+ * The games of Dewdrop Garden: laps of the pond flown on a dragonfly, and
+ * five at a bench of the garden's own, worked with big buttons (seeds in
+ * rows, dewdrops to double, a wing to match, a cake to share and a drum).
+ * Three rounds each, like every other game.
+ */
+export type GardenGameId = "skimming" | "planting" | "doubling" | "mirroring" | "slicing" | "drumming";
+
 /** A game played out in the world instead of on a play mat. */
-export type ActionGameId = PeaksGameId | DrivingGameId | BuildingGameId;
+export type ActionGameId = PeaksGameId | DrivingGameId | BuildingGameId | GardenGameId;
 
 /** The games driven in the kart, in the order their friends are met. */
 export const DRIVING_GAMES: readonly DrivingGameId[] = ["laps", "gates", "jumps", "parcels", "parking", "skittles"];
 
 /** The games of the building site, in the order their friends are met. */
 export const BUILDING_GAMES: readonly BuildingGameId[] = ["digging", "stacking", "bridging", "weighing", "rolling", "piping"];
+
+/** The games of the garden, in the order their friends are met. */
+export const GARDEN_GAMES: readonly GardenGameId[] = ["skimming", "planting", "doubling", "mirroring", "slicing", "drumming"];
+
+/** True for a game of the garden. */
+export function isGardenGame(id: PuzzleId): id is GardenGameId {
+  return (GARDEN_GAMES as readonly string[]).includes(id);
+}
 
 /** The building-site games played in the digger. */
 export const DIGGER_GAMES: readonly BuildingGameId[] = ["digging", "bridging"];
@@ -203,7 +233,7 @@ export function isDiggerGame(id: PuzzleId): boolean {
 }
 
 /** Every game played out in the world, in the order their friends are met. */
-export const ACTION_GAMES: readonly ActionGameId[] = ["racing", "flying", "climbing", "herding", ...DRIVING_GAMES, ...BUILDING_GAMES];
+export const ACTION_GAMES: readonly ActionGameId[] = ["racing", "flying", "climbing", "herding", ...DRIVING_GAMES, ...BUILDING_GAMES, ...GARDEN_GAMES];
 
 /** True for a game driven in the kart. */
 export function isDrivingGame(id: PuzzleId): id is DrivingGameId {
@@ -218,7 +248,7 @@ export function isActionGame(id: PuzzleId): id is ActionGameId {
 /** A game played on a play mat. */
 export type MatPuzzleId = Exclude<PuzzleId, ActionGameId>;
 /** The little animals a mission is about. */
-export type LittleKind = "duckling" | "chick" | "hatchling" | "hoglet" | "trike" | "calf" | "pup" | "mouseling" | "seafoal" | "cub" | "kit" | "beaverkit";
+export type LittleKind = "duckling" | "chick" | "hatchling" | "hoglet" | "trike" | "calf" | "pup" | "mouseling" | "seafoal" | "cub" | "kit" | "beaverkit" | "buglet";
 /** What a treasure hunt is about. */
 export type TreasureKind = "gem";
 /** What Milo walks on, away from water and ice. */
@@ -314,6 +344,8 @@ export interface StepSpec {
   y: number;
   radius: number;
   height: number;
+  /** Set for one far too high to jump onto: Milo lands on it from the back of a dragonfly, and hops down off it. */
+  ride?: "flying";
 }
 
 /** Something springy that sends Milo flying (gently): a big mushroom, a snow tube, a beach ball, a pile of leaves. */
@@ -407,10 +439,10 @@ export interface HuntSpec {
 }
 
 /** A world's helping job: what Milo does at a handful of places, each of which changes for good once he has. */
-export type JobKind = "water" | "light" | "build" | "plant" | "dig" | "fill" | "hang" | "launch" | "wake" | "fly" | "raise" | "paint";
+export type JobKind = "water" | "light" | "build" | "plant" | "dig" | "fill" | "hang" | "launch" | "wake" | "fly" | "raise" | "paint" | "prop";
 
 /** Every kind of helping job: one to a world. */
-export const JOB_KINDS: readonly JobKind[] = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint"];
+export const JOB_KINDS: readonly JobKind[] = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "prop"];
 
 /** One place where the job is waiting: a bed of thirsty flowers, a dark lantern, a pile of sand... */
 export interface JobSpotSpec {
@@ -544,7 +576,7 @@ export interface WorldDef {
   /** Musical stepping stones. */
   chimes: readonly ChimeSpec[];
   /** What a child hears them called: "stones" in most worlds, "drums" where they are little drums, "logs" where they are hollow logs, "crystals" on the moon, "shells" under the sea, "bells" in the mountains, "barrels" in the canyon. */
-  chimeWord: "stones" | "drums" | "logs" | "crystals" | "shells" | "bells" | "barrels" | "pipes";
+  chimeWord: "stones" | "drums" | "logs" | "crystals" | "shells" | "bells" | "barrels" | "pipes" | "toadstools";
   /** The music box that plays tunes for Milo to copy on the stones. */
   music: MusicSpec;
   bridges: readonly BridgeSpec[];

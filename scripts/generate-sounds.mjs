@@ -1952,6 +1952,158 @@ const sounds = {
     );
     return normalize(b, 0.5);
   },
+
+  /** Lacey the ladybird's hello: a tickly little trill that skips up and back. */
+  tickle() {
+    const b = buffer(0.75);
+    [N.G5, N.B5, N.D6, N.B5, N.D6, N.G6].forEach((f, i) =>
+      tone(b, { at: i * 0.075, dur: 0.11, freq: f, gain: 0.32, attack: 0.008, decay: 0.05, partials: [[1, 1], [2, 0.2]] }),
+    );
+    return normalize(b, 0.5);
+  },
+
+  /** Darcy the dragonfly's hello: four soft wings whirr up, hover, and settle. */
+  whir() {
+    const b = buffer(0.85);
+    tone(b, {
+      dur: 0.8,
+      freq: (t) => 210 + 90 * Math.sin((Math.PI * t) / 0.8),
+      gain: 0.4,
+      attack: 0.12,
+      release: 0.3,
+      wave: "triangle",
+      partials: [[1, 1], [2, 0.35], [3, 0.12]],
+      tremolo: { rate: 24, depth: 0.6 },
+    });
+    return normalize(b, 0.5);
+  },
+
+  /** Anton the ant's hello: six neat feet marching up, "tic-tac-tic-tac", and a bright "yip". */
+  tictac() {
+    const b = buffer(0.85);
+    [0, 1, 2, 3].forEach((i) => tone(b, { at: i * 0.1, dur: 0.07, freq: i % 2 ? 620 : 780, gain: 0.35, decay: 0.02, partials: MARIMBA }));
+    tone(b, { at: 0.46, dur: 0.2, freq: (t) => 620 + 900 * t, gain: 0.4, attack: 0.012, release: 0.08, partials: [[1, 1], [2, 0.3]] });
+    return normalize(b, 0.5);
+  },
+
+  /** Ember the firefly's hello: three glassy notes that come on and go out like her light. */
+  twinkle() {
+    const b = buffer(1.1);
+    [N.E5, N.B5, N.G5].forEach((f, i) =>
+      tone(b, { at: i * 0.22, dur: 0.5, freq: f, gain: 0.32, attack: 0.09, release: 0.25, partials: [[1, 1], [2, 0.22], [3, 0.06]], tremolo: { rate: 7, depth: 0.25 } }),
+    );
+    echo(b, 0.13, 0.2);
+    return normalize(b, 0.5);
+  },
+
+  /** Bert the beetle's hello: a round, comfortable "brrrm-bm". */
+  brrm() {
+    const b = buffer(0.85);
+    tone(b, { dur: 0.42, freq: (t) => 165 - 30 * t, gain: 0.5, attack: 0.03, release: 0.12, wave: "triangle", partials: [[1, 1], [2, 0.5], [3, 0.22]], tremolo: { rate: 17, depth: 0.5 } });
+    tone(b, { at: 0.5, dur: 0.24, freq: 196, gain: 0.5, attack: 0.015, release: 0.12, wave: "triangle", partials: [[1, 1], [2, 0.5], [3, 0.2]] });
+    return normalize(b, 0.55);
+  },
+
+  /** Barnaby the bee's hello: he hums as he works, round and warm, up a little and down again. Never a buzz by the ear. */
+  bumble() {
+    const b = buffer(1);
+    tone(b, {
+      dur: 0.95,
+      freq: (t) => 220 * 2 ** ((t < 0.3 ? 0 : t < 0.6 ? 4 : 2) / 12),
+      gain: 0.4,
+      attack: 0.08,
+      release: 0.25,
+      partials: [[1, 1], [2, 0.45], [3, 0.2], [4, 0.07]],
+      vibrato: { rate: 6, depth: 0.012 },
+      tremolo: { rate: 13, depth: 0.25 },
+    });
+    return normalize(b, 0.5);
+  },
+
+  /** Griff the grasshopper's hello, and his string in the band: a quick double strum on something small and dry. */
+  zither() {
+    const b = buffer(0.55);
+    [0, 0.13].forEach((at, i) =>
+      [N.G4, N.D5, N.G5].forEach((f, k) => pluck(b, { at: at + k * 0.014, dur: 0.32, freq: f, gain: 0.4, damp: 0.985, bright: 0.5, seed: 701 + i * 3 + k })),
+    );
+    return normalize(b, 0.5);
+  },
+
+  /** Milo hops onto Shimmer: her wings start slowly, quicken, and lift. */
+  liftwings() {
+    const b = buffer(1.05);
+    let at = 0;
+    for (let i = 0; i < 14; i++) {
+      noise(b, { at, dur: 0.07, gain: 0.26, attack: 0.02, decay: 0.03, lowpass: 900 + i * 90, highpass: 180, seed: 721 + i });
+      at += 0.11 - i * 0.006;
+    }
+    [N.D5, N.G5, N.B5].forEach((f, i) => bell(b, 0.42 + i * 0.1, f, 0.16, 0.2));
+    return normalize(b, 0.5);
+  },
+
+  /** And hops off: the wings slow and fold, with two notes down. */
+  foldwings() {
+    const b = buffer(0.95);
+    let at = 0;
+    for (let i = 0; i < 8; i++) {
+      noise(b, { at, dur: 0.07, gain: 0.24 - i * 0.02, attack: 0.02, decay: 0.03, lowpass: 1700 - i * 110, highpass: 180, seed: 741 + i });
+      at += 0.05 + i * 0.013;
+    }
+    [N.B5, N.G5].forEach((f, i) => bell(b, 0.2 + i * 0.13, f, 0.16, 0.2));
+    return normalize(b, 0.45);
+  },
+
+  /** A row of seeds pressed into soft earth and counted: a pat, with a warm wooden note in it. */
+  seed() {
+    const b = buffer(0.36);
+    noise(b, { dur: 0.09, gain: 0.3, decay: 0.025, lowpass: 800, highpass: 90, seed: 761 });
+    tone(b, { dur: 0.3, freq: N.D5, gain: 0.42, decay: 0.08, partials: MARIMBA });
+    return normalize(b, 0.5);
+  },
+
+  /** A dewdrop lands on a leaf, or rolls across to the other: a small round "plip". */
+  drip() {
+    const b = buffer(0.28);
+    tone(b, { dur: 0.13, freq: (t) => 640 + 3400 * t, gain: 0.45, attack: 0.004, decay: 0.04 });
+    tone(b, { at: 0.06, dur: 0.18, freq: N.D6, gain: 0.14, decay: 0.05 });
+    return normalize(b, 0.5);
+  },
+
+  /** A dab of paint on a butterfly's wing: a wet little brush. */
+  dab() {
+    const b = buffer(0.22);
+    noise(b, { dur: 0.12, gain: 0.35, attack: 0.012, decay: 0.035, lowpass: (t) => 2600 - 9000 * t, highpass: 250, seed: 771 });
+    tone(b, { at: 0.01, dur: 0.14, freq: (t) => 420 + 700 * t, gain: 0.3, attack: 0.008, decay: 0.05 });
+    return normalize(b, 0.45);
+  },
+
+  /** The cutter goes down through a soft cake: "fff-pup", on to the plate. */
+  slice() {
+    const b = buffer(0.5);
+    noise(b, { dur: 0.26, gain: 0.3, attack: 0.05, decay: 0.12, lowpass: 1900, highpass: 350, seed: 781 });
+    tone(b, { at: 0.24, dur: 0.2, freq: (t) => 300 - 260 * t, gain: 0.45, attack: 0.005, decay: 0.06, partials: [[1, 1], [2, 0.2]] });
+    return normalize(b, 0.5);
+  },
+
+  /** A tap on Griff's drum, a leaf stretched over a nutshell: low, round and quick to stop, so that a rest is quiet. */
+  drum() {
+    const b = buffer(0.3);
+    tone(b, { dur: 0.28, freq: (t) => 178 + 70 * Math.exp(-t / 0.02), gain: 0.7, attack: 0.002, decay: 0.07, partials: [[1, 1], [1.6, 0.28], [2.3, 0.1]] });
+    noise(b, { dur: 0.05, gain: 0.14, decay: 0.012, lowpass: 1500, seed: 791 });
+    return normalize(b, 0.6);
+  },
+
+  /** A seedling tied to a twig: string goes round and round, is pulled snug, and the seedling stands up with a sparkle. */
+  twine() {
+    const b = buffer(1.5);
+    [0, 0.16, 0.32].forEach((at, i) =>
+      noise(b, { at, dur: 0.14, gain: 0.26, attack: 0.04, decay: 0.05, lowpass: 2200 + i * 400, highpass: 600, seed: 801 + i }),
+    );
+    tone(b, { at: 0.52, dur: 0.12, freq: (t) => 330 + 900 * t, gain: 0.3, attack: 0.01, decay: 0.05, wave: "triangle" });
+    [N.D5, N.G5, N.B5, N.D6].forEach((f, i) => bell(b, 0.7 + i * 0.09, f, 0.22, 0.22));
+    echo(b, 0.12, 0.15);
+    return normalize(b, 0.55);
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -3213,6 +3365,78 @@ function canyonMusic() {
 }
 
 // ---------------------------------------------------------------------------
+// Music for Dewdrop Garden: a light waltz on a thumb piano, a reed pipe a long
+// way off, and dew dripping from leaf to leaf
+// ---------------------------------------------------------------------------
+
+const GARDEN_BPM = 96;
+const GARDEN_BEAT = 60 / GARDEN_BPM;
+const GARDEN_BARS = 16;
+export const GARDEN_LOOP_SECONDS = GARDEN_BARS * 3 * GARDEN_BEAT;
+
+function gardenMusic() {
+  const loop = buffer(GARDEN_LOOP_SECONDS);
+  // D major.
+  const [A4, B4, Cs5, D5, E5, Fs5, G5, A5, B5] = [0, 2, 4, 5, 7, 9, 10, 12, 14].map(note);
+  // [beats, note] per bar: it climbs a stem, looks about, and wanders back down.
+  const melody = [
+    [[1, A4], [0.5, D5], [0.5, E5], [1, Fs5]],
+    [[2, A5], [1, Fs5]],
+    [[1, B4], [0.5, D5], [0.5, G5], [1, Fs5]],
+    [[3, E5]],
+    [[1, Fs5], [0.5, E5], [0.5, D5], [1, B4]],
+    [[2, D5], [1, B4]],
+    [[0.5, E5], [0.5, G5], [1, Fs5], [1, E5]],
+    [[2, Cs5], [1, A4]],
+    [[0.5, D5], [0.5, Fs5], [1, A5], [1, B5]],
+    [[2, B5], [1, G5]],
+    [[1, Fs5], [0.5, A5], [0.5, Fs5], [1, D5]],
+    [[3, E5]],
+    [[1, G5], [0.5, Fs5], [0.5, E5], [1, D5]],
+    [[1, Fs5], [1, D5], [1, A4]],
+    [[0.5, B4], [0.5, Cs5], [1, E5], [1, Cs5]],
+    [[3, D5]],
+  ];
+  // Each chord's bass note, then the two notes that rock above it on the second and third beats.
+  const D = [note(-19), note(-7), note(-3)];
+  const G = [note(-26), note(-7), note(-2)];
+  const A = [note(-24), note(-8), note(-5)];
+  const Bm = [note(-22), note(-7), note(-3)];
+  const Em = [note(-17), note(-10), note(-2)];
+  const chords = [D, D, G, A, Bm, G, Em, A, D, G, D, Em, G, D, A, D];
+
+  let seed = 820;
+  for (let bar = 0; bar < GARDEN_BARS; bar++) {
+    const barStart = bar * 3 * GARDEN_BEAT;
+    let beat = 0;
+    for (const [length, freq] of melody[bar]) {
+      kalimba(loop, barStart + beat * GARDEN_BEAT, freq, 0.4, true);
+      beat += length;
+    }
+    const [bass, low, high] = chords[bar];
+    tone(loop, { at: barStart, dur: GARDEN_BEAT * 1.6, freq: bass, gain: 0.26, attack: 0.012, release: 0.25, decay: 0.6, wave: "triangle", partials: [[1, 1], [2, 0.3]], wrap: true });
+    kalimba(loop, barStart + GARDEN_BEAT, low, 0.13, true);
+    kalimba(loop, barStart + 2 * GARDEN_BEAT, high, 0.13, true);
+
+    // The reed pipe holds one long note over each pair of bars in the second half.
+    if (bar >= 8 && bar % 2 === 0) {
+      tone(loop, { at: barStart, dur: GARDEN_BEAT * 5.6, freq: high * 2, gain: 0.07, attack: 0.35, release: 0.8, partials: [[1, 1], [2, 0.2], [3, 0.08]], vibrato: { rate: 4.6, depth: 0.004 }, wrap: true });
+    }
+    // A drop of dew in every other bar, never on the beat.
+    if (bar % 2 === 1) {
+      const at = barStart + GARDEN_BEAT * (bar % 4 === 1 ? 1.5 : 2.5);
+      const pitch = bar % 4 === 1 ? 1480 : 1180;
+      tone(loop, { at, dur: 0.12, freq: (t) => pitch + 2600 * t, gain: 0.06, attack: 0.004, decay: 0.035, wrap: true });
+    }
+    // A brushed leaf on the second and third beats.
+    for (const b of [1, 2]) noise(loop, { at: barStart + b * GARDEN_BEAT, dur: 0.06, gain: 0.02, attack: 0.008, decay: 0.02, lowpass: 5000, highpass: 2200, seed: seed++ });
+  }
+  echo(loop, GARDEN_BEAT * 1.5, 0.18, true);
+  normalize(loop, 0.5);
+  return padLoop(loop);
+}
+
+// ---------------------------------------------------------------------------
 // The kart's engine: a soft, low putter on a seamless loop, which the game
 // plays faster and louder as the kart speeds up
 // ---------------------------------------------------------------------------
@@ -3314,6 +3538,7 @@ function main() {
       { name: "music-reef", samples: reefMusic(), quality: "6" },
       { name: "music-peaks", samples: peaksMusic(), quality: "6" },
       { name: "music-canyon", samples: canyonMusic(), quality: "6" },
+      { name: "music-garden", samples: gardenMusic(), quality: "6" },
       { name: "engine", samples: engine(), quality: "5" },
     ];
     for (const job of jobs) {
@@ -3333,9 +3558,9 @@ function main() {
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
-  console.log(`\n${Object.keys(sounds).length + 12} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
+  console.log(`\n${Object.keys(sounds).length + 13} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
   console.log(
-    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon)`,
+    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon), ${GARDEN_LOOP_SECONDS} s (music-garden)`,
   );
   console.log(`the engine loops after ${ENGINE_PAD_SECONDS} s of lead-in: ${ENGINE_LOOP_SECONDS} s`);
 }
