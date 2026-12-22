@@ -43,3 +43,13 @@ Task 22: Ruling: the words of the two boat games ride low, by the steering, as a
 Task 22: Ruling: the regatta's card names the compass way to the next buoy ("Buoy 1: east!") beside the arrow, so that Captain's Compass finds the words already heard — if wrong, one line of words.
 Task 22: Ruling: on a phone held sideways the quay's buttons are smaller (never under 54 pixels) and in one row, and the friend's words sit close under the plate, so that the boats are seen — if wrong, one block of CSS.
 Task 22: Ruling: tapping a boat at Fair Shares puts a crate in it, besides the buttons — if wrong, one hidden mesh goes.
+Task 21: done — drawn on one sheet and looked at: seven faces, twelve badges, the puffling, six game pictures, the net, three icons. `npx vitest run src/components/ui`: all pass.
+Task 21: Ruling: the harbour's portraits and pictures are in files of their own (`harbourFaces.tsx`, `harbourArt.tsx`), and the shared records gain one line each — if wrong, they are pasted in.
+
+## Phase D: sound
+
+Merged `origin/main` (962d873) at the start: no clashes.
+Task 23: done — `npx vitest run src/game/audio`: all pass; breaks clink, cross, putter and settle caught (settle only after a test was added for it). Every sound file that was there before came out byte for byte the same.
+Task 23: Ruling: the harbour's sounds are worked out in `harbourSounds.ts`, and the director only hands over to it — if wrong, one function moves.
+Task 23: Ruling: the tune is a jig in F on a tin whistle and plucked strings, 24 seconds long, as loud as the other tunes (mean -19 dB, as theirs) — if wrong, one function in the generator.
+Task 23: Ruling: Milo's boat has the kart's own hum, played lower and softer, rather than a file of its own — if wrong, one line and a file.

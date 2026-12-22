@@ -1952,6 +1952,173 @@ const sounds = {
     );
     return normalize(b, 0.5);
   },
+
+  // --- Puffin Harbour ---
+
+  /** A low, soft, rolling "arrr", like a creaky door a long way off: Marnie the puffin says hello. */
+  arrr() {
+    const b = buffer(0.95);
+    tone(b, {
+      dur: 0.8,
+      freq: (t) => 205 + 60 * Math.sin(Math.min(1, t / 0.8) * Math.PI) - 25 * t,
+      gain: 0.42,
+      attack: 0.09,
+      release: 0.25,
+      wave: "triangle",
+      partials: [[1, 1], [2, 0.7], [3, 0.4], [4, 0.22], [5, 0.1]],
+      // The roll in it.
+      tremolo: { rate: 19, depth: 0.5 },
+    });
+    return normalize(b, 0.5);
+  },
+
+  /** Two clear, rising notes, "a-hoy!", with a soft clap of the beak before them: Gulliver the albatross says hello. */
+  ahoy() {
+    const b = buffer(1);
+    [0, 0.07].forEach((at) => tone(b, { at, dur: 0.05, freq: 520, gain: 0.22, attack: 0.001, decay: 0.014, partials: MARIMBA }));
+    const CALL = [[1, 1], [2, 0.4], [3, 0.18], [4, 0.06]];
+    tone(b, { at: 0.18, dur: 0.16, freq: 523, gain: 0.36, attack: 0.02, release: 0.05, wave: "triangle", partials: CALL });
+    tone(b, { at: 0.35, dur: 0.5, freq: (t) => 784 - 70 * t, gain: 0.42, attack: 0.03, release: 0.3, wave: "triangle", partials: CALL, vibrato: { rate: 6, depth: 0.012 } });
+    echo(b, 0.12, 0.15);
+    return normalize(b, 0.5);
+  },
+
+  /** A gentle, throaty "craw, craw": Sylvie the heron says hello. */
+  craw() {
+    const b = buffer(0.8);
+    [0, 0.33].forEach((at, i) => {
+      tone(b, {
+        at,
+        dur: 0.24,
+        freq: (t) => 330 - i * 30 - 180 * t,
+        gain: 0.4,
+        attack: 0.03,
+        release: 0.1,
+        wave: "triangle",
+        partials: [[1, 1], [2, 0.6], [3, 0.35], [5, 0.12]],
+        tremolo: { rate: 34, depth: 0.45 },
+      });
+      noise(b, { at, dur: 0.18, gain: 0.07, attack: 0.03, decay: 0.07, lowpass: 1800, highpass: 500, seed: 701 + i });
+    });
+    return normalize(b, 0.48);
+  },
+
+  /** "Snip-snip, snip!" go two claws, over a little bubble: Lottie the lobster says hello. */
+  snip() {
+    const b = buffer(0.75);
+    [0, 0.13, 0.33].forEach((at, i) => {
+      tone(b, { at, dur: 0.07, freq: 980 + i * 130, gain: 0.42, attack: 0.001, decay: 0.02, partials: MARIMBA });
+      noise(b, { at: at + 0.02, dur: 0.05, gain: 0.12, attack: 0.002, decay: 0.012, lowpass: 5200, highpass: 1600, seed: 711 + i });
+    });
+    tone(b, { at: 0.48, dur: 0.12, freq: (t) => 480 + 2100 * t, gain: 0.26, attack: 0.004, decay: 0.045, partials: [[1, 1], [2, 0.15]] });
+    return normalize(b, 0.48);
+  },
+
+  /** A long, warm "hoo-oom" from deep under a woolly scarf: Winnie the manatee says hello. */
+  hoom() {
+    const b = buffer(1.15);
+    tone(b, {
+      dur: 1,
+      freq: (t) => 175 + 50 * Math.sin(Math.min(1, t / 0.55) * Math.PI) - 18 * t,
+      gain: 0.45,
+      attack: 0.14,
+      release: 0.35,
+      partials: [[1, 1], [2, 0.6], [3, 0.3], [4, 0.1]],
+      vibrato: { rate: 4.5, depth: 0.012 },
+    });
+    return normalize(b, 0.44);
+  },
+
+  /** A cheerful, round "ork, ork, ork!": Hector the seal says hello. */
+  ork() {
+    const b = buffer(0.8);
+    [0, 0.2, 0.4].forEach((at, i) =>
+      tone(b, {
+        at,
+        dur: 0.15,
+        freq: (t) => 310 + i * 28 + 130 * Math.sin(Math.min(1, t / 0.15) * Math.PI),
+        gain: 0.42,
+        attack: 0.015,
+        release: 0.05,
+        wave: "triangle",
+        partials: [[1, 1], [2, 0.75], [3, 0.35], [4, 0.15]],
+        tremolo: { rate: 40, depth: 0.25 },
+      }),
+    );
+    return normalize(b, 0.5);
+  },
+
+  /** Quick, chatty little honks up and down, like someone reading out a list: Flora the flamingo says hello. */
+  gabble() {
+    const b = buffer(0.85);
+    [0, 0.11, 0.22, 0.33, 0.47].forEach((at, i) =>
+      tone(b, {
+        at,
+        dur: i === 4 ? 0.2 : 0.085,
+        freq: (t) => [470, 540, 450, 560, 620][i] * (1 + 0.5 * t),
+        gain: 0.36,
+        attack: 0.008,
+        release: 0.03,
+        wave: "triangle",
+        partials: [[1, 1], [2, 0.5], [3, 0.3], [4, 0.1]],
+      }),
+    );
+    return normalize(b, 0.48);
+  },
+
+  /** Twine is drawn through the net in three soft pulls, then a little sparkle: a net is mended. */
+  mend() {
+    const b = buffer(1.5);
+    [0, 0.24, 0.48].forEach((at, i) => {
+      noise(b, { at, dur: 0.2, gain: 0.3, attack: 0.05, decay: 0.07, lowpass: (t) => 1500 + i * 300 + 5000 * t, highpass: 600, seed: 721 + i });
+      tone(b, { at: at + 0.13, dur: 0.1, freq: [392, 440, 523][i], gain: 0.3, attack: 0.003, decay: 0.04, partials: MARIMBA });
+    });
+    [N.G5, N.C6, N.E6].forEach((f, i) => bell(b, 0.75 + i * 0.07, f, 0.26, 0.13));
+    return normalize(b, 0.6);
+  },
+
+  /** A play coin on a wooden counter: a small, round clink. */
+  coin() {
+    const b = buffer(0.4);
+    tone(b, { dur: 0.3, freq: 1180, gain: 0.34, attack: 0.002, decay: 0.06, partials: [[1, 1], [2.3, 0.25], [3.8, 0.06]] });
+    tone(b, { at: 0.055, dur: 0.25, freq: 1330, gain: 0.2, attack: 0.002, decay: 0.05, partials: [[1, 1], [2.3, 0.2]] });
+    tone(b, { dur: 0.06, freq: 330, gain: 0.26, attack: 0.001, decay: 0.02, partials: MARIMBA });
+    return normalize(b, 0.42);
+  },
+
+  /** A crate set down on planks: a hollow double knock. */
+  stow() {
+    const b = buffer(0.35);
+    tone(b, { dur: 0.13, freq: (t) => 235 - 300 * t, gain: 0.55, attack: 0.002, decay: 0.045, partials: [[1, 1], [2.4, 0.4], [4.1, 0.1]] });
+    tone(b, { at: 0.075, dur: 0.1, freq: 290, gain: 0.26, attack: 0.002, decay: 0.03, partials: [[1, 1], [2.4, 0.35]] });
+    noise(b, { dur: 0.05, gain: 0.12, attack: 0.002, decay: 0.014, lowpass: 2200, highpass: 300, seed: 731 });
+    return normalize(b, 0.5);
+  },
+
+  /** One short, soft stroke of chalk on a board. */
+  chalk() {
+    const b = buffer(0.28);
+    tone(b, { dur: 0.05, freq: 640, gain: 0.2, attack: 0.001, decay: 0.012, partials: MARIMBA });
+    noise(b, { at: 0.01, dur: 0.18, gain: 0.32, attack: 0.02, decay: 0.07, lowpass: 3600, highpass: 1300, seed: 741 });
+    return normalize(b, 0.38);
+  },
+
+  /** A bell on a bobbing buoy, "ding, dong", soft over the water. */
+  buoy() {
+    const b = buffer(1.2);
+    bell(b, 0, N.G5, 0.36, 0.17);
+    bell(b, 0.2, N.D5, 0.3, 0.2);
+    noise(b, { at: 0.05, dur: 0.5, gain: 0.06, attack: 0.12, decay: 0.16, lowpass: 1300, highpass: 300, seed: 751 });
+    return normalize(b, 0.5);
+  },
+
+  /** A small brass ship's bell, rung in two pairs: a harbour game is finished. */
+  shipbell() {
+    const b = buffer(1.9);
+    [0, 0.2, 0.55, 0.75].forEach((at, i) => bell(b, at, i % 2 ? N.C6 : N.A5, 0.32, 0.2));
+    echo(b, 0.14, 0.15);
+    return normalize(b, 0.55);
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -3213,6 +3380,98 @@ function canyonMusic() {
 }
 
 // ---------------------------------------------------------------------------
+// Music for Puffin Harbour: a skipping sailors' jig on a tin whistle, over a
+// plucked bass and strum, with a buoy's bell and slow waves
+// ---------------------------------------------------------------------------
+
+/** Three eighths to a beat and two beats to a bar: a jig. */
+const HARBOUR_EIGHTH = 0.25;
+const HARBOUR_BAR = HARBOUR_EIGHTH * 6;
+const HARBOUR_BARS = 16;
+export const HARBOUR_LOOP_SECONDS = HARBOUR_BARS * HARBOUR_BAR;
+
+function harbourMusic() {
+  const loop = buffer(HARBOUR_LOOP_SECONDS);
+  // F major, so that it is told at once from the two worlds before it.
+  const [F4, G4, A4, Bb4, C5, D5, E5, F5, G5, A5, Bb5] = [-4, -2, 0, 1, 3, 5, 7, 8, 10, 12, 13].map(note);
+  // [eighths, note] per bar: a tune that rocks like a boat, an answer, a climb to the crow's nest, and home.
+  const melody = [
+    [[2, C5], [1, A4], [2, C5], [1, F5]],
+    [[2, E5], [1, D5], [3, C5]],
+    [[2, D5], [1, Bb4], [2, D5], [1, F5]],
+    [[2, G5], [1, F5], [3, E5]],
+    [[2, C5], [1, F5], [2, A5], [1, F5]],
+    [[2, G5], [1, E5], [3, D5]],
+    [[1, C5], [1, D5], [1, E5], [2, G5], [1, E5]],
+    [[5, F5], [1, C5]],
+    [[2, A5], [1, A5], [1, G5], [1, F5], [1, A5]],
+    [[2, G5], [1, E5], [3, C5]],
+    [[2, F5], [1, F5], [1, E5], [1, D5], [1, F5]],
+    [[2, E5], [1, C5], [3, G4]],
+    [[1, Bb4], [1, C5], [1, D5], [2, F5], [1, Bb5]],
+    [[2, A5], [1, F5], [3, C5]],
+    [[1, D5], [1, E5], [1, F5], [2, G5], [1, E5]],
+    [[6, F5]],
+  ];
+  // Each chord's bass (the root, then the fifth, never too low for a phone speaker) and its strum.
+  const F = { bass: [note(-16), note(-21)], strum: [F4, A4, C5] };
+  const C = { bass: [note(-21), note(-14)], strum: [G4, C5, E5] };
+  const B = { bass: [note(-11), note(-16)], strum: [F4, Bb4, D5] };
+  const Dm = { bass: [note(-19), note(-12)], strum: [F4, A4, D5] };
+  const chords = [F, C, B, C, F, Dm, C, F, F, C, Dm, C, B, F, C, F];
+
+  const WHISTLE = [[1, 1], [2, 0.22], [3, 0.06]];
+  let seed = 760;
+  for (let bar = 0; bar < HARBOUR_BARS; bar++) {
+    const barStart = bar * HARBOUR_BAR;
+    let eighth = 0;
+    for (const [length, freq] of melody[bar]) {
+      const at = barStart + eighth * HARBOUR_EIGHTH;
+      const dur = length * HARBOUR_EIGHTH * 0.92;
+      // The whistle, with a breath at the front of each note, and a soft plucked string along with it.
+      tone(loop, { at, dur, freq, gain: 0.15, attack: 0.025, release: 0.07, partials: WHISTLE, vibrato: { rate: 5.2, depth: length > 2 ? 0.006 : 0.002 }, wrap: true });
+      pluck(loop, { at, dur, freq: freq / 2, gain: 0.3, damp: 0.995, bright: 0.45, seed: seed++, wrap: true });
+      eighth += length;
+    }
+    const chord = chords[bar];
+    for (let beat = 0; beat < 2; beat++) {
+      const at = barStart + beat * 3 * HARBOUR_EIGHTH;
+      pluck(loop, { at, dur: HARBOUR_EIGHTH * 2, freq: chord.bass[beat], gain: 0.42, damp: 0.998, bright: 0.35, seed: seed++, wrap: true });
+      // "Pom, tiddy": a light strum on the last eighth of every beat.
+      chord.strum.forEach((freq, i) =>
+        pluck(loop, { at: at + 2 * HARBOUR_EIGHTH + i * 0.01, dur: 0.16, freq, gain: 0.1, damp: 0.99, bright: 0.35, seed: seed++, wrap: true }),
+      );
+    }
+  }
+
+  // A buoy's bell away over the water, every fourth bar.
+  for (let bar = 3; bar < HARBOUR_BARS; bar += 4) {
+    bell(loop, bar * HARBOUR_BAR + 3 * HARBOUR_EIGHTH, note(15), 0.045, 0.3, true);
+    bell(loop, bar * HARBOUR_BAR + 4.5 * HARBOUR_EIGHTH, note(10), 0.04, 0.3, true);
+  }
+  // And a slow wave on the shore every four bars, dying away before the loop comes round.
+  for (let bar = 0; bar < HARBOUR_BARS; bar += 4) {
+    noise(loop, {
+      at: bar * HARBOUR_BAR + 0.6,
+      dur: 4.4,
+      gain: 0.05,
+      attack: 1.5,
+      decay: 1.6,
+      lowpass: (t) => 450 + 900 * Math.sin(Math.min(1, t / 4.4) * Math.PI),
+      highpass: 180,
+      seed: 791 + bar,
+    });
+  }
+
+  echo(loop, HARBOUR_EIGHTH * 3, 0.14, true);
+  // As with the canyon's guitar, the loudest edges are rounded off, so that it sits as loud as the other tunes.
+  normalize(loop, 1);
+  for (let i = 0; i < loop.length; i++) loop[i] = Math.tanh(1.3 * loop[i]);
+  normalize(loop, 0.36);
+  return padLoop(loop);
+}
+
+// ---------------------------------------------------------------------------
 // The kart's engine: a soft, low putter on a seamless loop, which the game
 // plays faster and louder as the kart speeds up
 // ---------------------------------------------------------------------------
@@ -3314,6 +3573,7 @@ function main() {
       { name: "music-reef", samples: reefMusic(), quality: "6" },
       { name: "music-peaks", samples: peaksMusic(), quality: "6" },
       { name: "music-canyon", samples: canyonMusic(), quality: "6" },
+      { name: "music-harbour", samples: harbourMusic(), quality: "6" },
       { name: "engine", samples: engine(), quality: "5" },
     ];
     for (const job of jobs) {
@@ -3333,9 +3593,9 @@ function main() {
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
-  console.log(`\n${Object.keys(sounds).length + 12} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
+  console.log(`\n${Object.keys(sounds).length + 13} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
   console.log(
-    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon)`,
+    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon), ${HARBOUR_LOOP_SECONDS} s (music-harbour)`,
   );
   console.log(`the engine loops after ${ENGINE_PAD_SECONDS} s of lead-in: ${ENGINE_LOOP_SECONDS} s`);
 }

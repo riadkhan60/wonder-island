@@ -8,6 +8,7 @@ import { chimeRate } from "@/game/logic/chimes";
 import { KART, type KartEvent } from "@/game/logic/kart";
 import type { Bell } from "@/game/logic/lambRoundUp";
 import { CUP } from "@/game/logic/lapRace";
+import { vehicleIn } from "@/game/logic/vehicles";
 import {
   jobAsk,
   jobLine,
@@ -27,6 +28,7 @@ import { useProgressStore } from "@/game/state/progressStore";
 import type { JobKind, LittleKind, Species, Surface, WorldId } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { audio, type EngineSound, type MusicId, type PlayOptions, type SfxId } from "./audio";
+import { answersHarbourCall, harbourSounds, settlesHarbourCall } from "./harbourSounds";
 import { voice } from "./voice";
 
 const GREETINGS: Record<Species, SfxId> = {
@@ -79,6 +81,13 @@ const GREETINGS: Record<Species, SfxId> = {
   camel: "grumble",
   donkey: "heehaw",
   armadillo: "snort",
+  puffin: "arrr",
+  albatross: "ahoy",
+  heron: "craw",
+  lobster: "snip",
+  manatee: "hoom",
+  seal: "ork",
+  flamingo: "gabble",
 };
 
 /**
@@ -100,6 +109,7 @@ const PEEPS: Record<LittleKind, number> = {
   seafoal: 1.28,
   cub: 1.16,
   kit: 1.19,
+  puffling: 0.95,
 };
 
 /** Each helping job sounds like its work, and every one of them ends in a little sparkle. */
@@ -115,6 +125,7 @@ const JOB_SOUNDS: Record<JobKind, SfxId> = {
   wake: "pearl",
   fly: "flutter",
   raise: "hoist",
+  mend: "mend",
 };
 
 const TUNES: Record<WorldId, MusicId> = {
@@ -129,6 +140,7 @@ const TUNES: Record<WorldId, MusicId> = {
   reef: "music-reef",
   peaks: "music-peaks",
   canyon: "music-canyon",
+  harbour: "music-harbour",
 };
 
 /**
@@ -413,6 +425,13 @@ function activitySounds(activity: ActivityEvent): Sound[] {
       }
       break;
     }
+    case "sailing":
+    case "charting":
+    case "paying":
+    case "sharing":
+    case "mooring":
+    case "tallying":
+      return harbourSounds(activity, { kart: kartSounds, nudge: knock });
   }
   return [];
 }
@@ -431,7 +450,9 @@ function engineSound(state: AtTheWheel): EngineSound | null {
   const kart = kartNow(state);
   if (!kart) return null;
   const pace = Math.min(1, Math.abs(kart.speed) / KART.top);
-  return { rate: Math.round((0.8 + 0.8 * pace) * 50) / 50, volume: Math.round((0.4 + 0.6 * pace) * 20) / 20 };
+  // Out on the water the hum is lower and softer: a little boat puttering along.
+  const [pitch, loud] = vehicleIn(useProgressStore.getState().world)?.kind === "boat" ? [0.72, 0.65] : [1, 1];
+  return { rate: Math.round((0.8 + 0.8 * pace) * pitch * 50) / 50, volume: Math.round((0.4 + 0.6 * pace) * loud * 20) / 20 };
 }
 
 /** How long a line takes to say, near enough, in milliseconds: a moment to start, then each letter. */
@@ -591,6 +612,13 @@ function answersCall(activity: ActivityEvent): boolean {
       return activity.event.type === "parked" || activity.event.type === "slip";
     case "skittles":
       return activity.event.type === "right" || activity.event.type === "slip" || activity.event.type === "spare" || activity.event.type === "miss";
+    case "sailing":
+    case "charting":
+    case "paying":
+    case "sharing":
+    case "mooring":
+    case "tallying":
+      return answersHarbourCall(activity);
   }
 }
 
@@ -612,6 +640,13 @@ function settlesCall(activity: ActivityEvent): boolean {
       return activity.event.type === "delivered";
     case "parking":
       return activity.event.type === "parked";
+    case "sailing":
+    case "charting":
+    case "paying":
+    case "sharing":
+    case "mooring":
+    case "tallying":
+      return settlesHarbourCall(activity);
     default:
       return answersCall(activity);
   }
