@@ -79,6 +79,9 @@ describe("driving the engine about", () => {
     const pose = poseAt(RAILS.edges.stem.track, 6);
     expect(Math.hypot(left.x - pose.x, left.z - pose.z)).toBeLessThan(3);
     expect(Math.sin(left.yaw) * pose.dirX + Math.cos(left.yaw) * pose.dirZ).toBeGreaterThan(0.9);
+    // Its sign stands at the points themselves, square to the cab.
+    expect(Math.hypot(left.sign.x - RAILS.nodes.branch.x, left.sign.z - RAILS.nodes.branch.z)).toBeLessThan(0.01);
+    expect(Math.sin(left.sign.yaw)).toBeCloseTo(1, 1);
     expect(pointsShown(standingEngine({ edge: "loop-far", along: 50, way: -1 }))).toBeNull();
     // Nothing is worked out again while nothing about it changes.
     const again = pointsShown({ ...before, lever: -1 });

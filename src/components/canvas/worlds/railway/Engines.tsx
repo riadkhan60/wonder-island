@@ -3,7 +3,9 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { pointsShown } from "@/game/logic/railwaySite";
 import { gameEvents } from "@/game/state/events";
+import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { CLOCK_TOWER } from "@/game/world/railway/layout";
 import { TURNTABLE } from "@/game/world/railway/sites";
@@ -17,7 +19,7 @@ import { buildTurntable, RAIL_TOP } from "./rails";
 import { railView } from "./railView";
 import { Moving, type Put } from "./Moving";
 import { newSteam, stepSteam, puffSize, PUFFS } from "./steam";
-import { buildAxle, buildCousin, buildEngine, buildRods, ENGINE_SIZE, rodPlace, type EngineId } from "./train";
+import { buildArrow, buildAxle, buildCousin, buildEngine, buildRods, ENGINE_SIZE, rodPlace, type EngineId } from "./train";
 import { ball, merge, paintGradient } from "../../lib/geometry";
 
 const IDS = Object.keys(ENGINES) as EngineId[];
@@ -100,6 +102,28 @@ function Steam() {
   return <Moving geometry={puff} most={PUFFS} fill={fill} />;
 }
 
+/** How high the sign over the points stands, from how far off it is shown, and how far the arrow leans for left and right. */
+const SIGN = { y: BASE_HEIGHT + 5.4, near: 48, lean: 1.2, size: 1.5 } as const;
+
+/** A big arrow over the points in front of Milo's engine, while he drives it about: left, straight on or right, as the lever is set. */
+function PointsSign() {
+  // Stood up on its tail, its painted side to the cab.
+  const geometry = useMemo(() => buildArrow().rotateX(-Math.PI / 2), []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const { drive, activity } = useGameStore.getState();
+    const points = !activity && drive?.engine && drive.mode === "driving" ? pointsShown(drive.engine) : null;
+    mesh.visible = points !== null && Math.hypot(points.sign.x - drive!.kart.x, points.sign.z - drive!.kart.z) < SIGN.near;
+    if (!points || !mesh.visible) return;
+    mesh.position.set(points.sign.x, SIGN.y, points.sign.z);
+    mesh.rotation.set(0, points.sign.yaw, points.lever * SIGN.lean, "YXZ");
+  });
+  return <mesh ref={ref} geometry={geometry} material={solidMaterial} scale={SIGN.size} visible={false} />;
+}
+
 /** Everything that moves on the railway whether a game is on or not: the engines, their wheels and rods and steam, the turntable and the clock's hands. */
 export function Engines() {
   const kit = useMemo(() => ({ axle: buildAxle(), rods: buildRods() }), []);
@@ -127,6 +151,7 @@ export function Engines() {
       <Moving geometry={kit.rods} most={IDS.length} fill={pins} />
       <Steam />
       <Table />
+      <PointsSign />
       <ClockHands />
     </>
   );

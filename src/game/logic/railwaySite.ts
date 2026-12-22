@@ -86,6 +86,8 @@ export interface PointsShown {
   x: number;
   z: number;
   yaw: number;
+  /** Where the sign over the points stands, and the way the cab will face there. */
+  sign: { x: number; z: number; yaw: number };
 }
 
 /** How far past the points their arrow lies, where the lines have parted. */
@@ -107,5 +109,14 @@ function pointsFor(engine: Engine): PointsShown | null {
   const { track } = RAILS.edges[on.edge];
   const past = Math.min(ARROW_PAST, track.length * 0.42);
   const at = poseAt(track, on.way === 1 ? past : track.length - past);
-  return { lever: on.lever, edge: on.edge, x: at.x, z: at.z, yaw: Math.atan2(at.dirX * on.way, at.dirZ * on.way) };
+  const here = RAILS.edges[engine.edge].track;
+  const end = poseAt(here, engine.way * (engine.speed < 0 ? -1 : 1) === 1 ? here.length : 0);
+  return {
+    lever: on.lever,
+    edge: on.edge,
+    x: at.x,
+    z: at.z,
+    yaw: Math.atan2(at.dirX * on.way, at.dirZ * on.way),
+    sign: { x: end.x, z: end.z, yaw: Math.atan2(end.dirX * engine.way, end.dirZ * engine.way) },
+  };
 }
