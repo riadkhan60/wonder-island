@@ -14,8 +14,6 @@ import { BANK, BAY, HILL, LEVEL_DISCS, MOUTH, PATHS, ROAD_HALF, ROCK } from "./s
 
 /** The height of the level land. */
 export const BASE_HEIGHT = 1.6;
-/** Height of the ground at the foot of the bank, just out of the water. */
-const FOOT_HEIGHT = 0.3;
 /** How much the grass rolls, from the bottom of a dip to the top of a rise, and how many rolls to a unit of ground. */
 const ROLL_HEIGHT = 0.3;
 const ROLL_FREQUENCY = 0.08;
@@ -53,11 +51,24 @@ export function shoreDistance(x: number, z: number): number {
   return Math.max(Math.min(bayDistance(x, z), mouth), rock);
 }
 
-/** The height of the bank at a distance from the water's edge. */
+/** A smooth curve over a width, from one height to another, that climbs so much a metre where it starts and where it ends. `t` goes from 0 to 1 along it. */
+function curve(t: number, width: number, from: number, climbFrom: number, to: number, climbTo: number): number {
+  const s = 1 - t;
+  return s * s * (1 + 2 * t) * from + t * t * (3 - 2 * t) * to + t * s * width * (s * climbFrom - t * climbTo);
+}
+
+/**
+ * The height of the bank at a distance from the shore. It is all but
+ * straight where the water meets it: the ground is drawn in squares of two
+ * flat triangles, and any bend there would show as saw-teeth along the edge
+ * of the water.
+ */
 function bankHeight(d: number): number {
-  if (d >= BANK.level) return BASE_HEIGHT;
-  if (d >= BANK.foot) return lerp(FOOT_HEIGHT, BASE_HEIGHT, smoothstep(BANK.foot, BANK.level, d));
-  return lerp(BANK.depth, FOOT_HEIGHT, smoothstep(BANK.bed, BANK.foot, d));
+  const { level, water, rise, bed, depth } = BANK;
+  if (d >= level) return BASE_HEIGHT;
+  if (d >= water) return curve((d - water) / (level - water), level - water, WORLD.seaLevel, rise, BASE_HEIGHT, 0);
+  if (d <= bed) return depth;
+  return curve((d - bed) / (water - bed), water - bed, depth, 0, WORLD.seaLevel, rise);
 }
 
 /** How much the grass rolls at a point: not at all along the shore, on a road or round anything that stands; fully a few steps away from all of them. */

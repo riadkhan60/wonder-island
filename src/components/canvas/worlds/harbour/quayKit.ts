@@ -107,7 +107,9 @@ function shopThings(state: ShopState): Thing[] {
 // ---------------------------------------------------------------------------
 
 /** The boats lie side by side off the west wharf, their bows to the bay. */
-const SHARE = { x: WHARF_WEST.x, z: 18.5, apart: 4.4, crate: 0.72, pile: 0.84, long: 4 } as const;
+const SHARE = { x: WHARF_WEST.x, z: 18.5, apart: 4.4, crate: 0.72, long: 4 } as const;
+/** The crates that wait on the wharf: so many in a row, so far apart, the first row right behind the kerb. */
+const PILE = { row: 8, apart: 0.84, rows: [22.85, 23.67] } as const;
 const wharfTop = WHARF_WEST.startHeight;
 const TIED: readonly string[] = [BOAT_COLOURS.teacup, "#ef7f6c", BOAT_COLOURS.marigold, BOAT_COLOURS.thistle];
 
@@ -135,9 +137,9 @@ function shareThings(state: ShareState): Thing[] {
   const count = state.boats.length;
   const things: Thing[] = [];
   const spare = (i: number, of: number): Point3 => {
-    const row = Math.floor(i / 8);
-    const inRow = Math.min(8, of - row * 8);
-    return { x: SHARE.x + ((i % 8) - (inRow - 1) / 2) * SHARE.pile, y: wharfTop, z: WHARF_WEST.z - 1.3 + row * 0.85 };
+    const row = Math.floor(i / PILE.row);
+    const inRow = Math.min(PILE.row, of - row * PILE.row);
+    return { x: SHARE.x + ((i % PILE.row) - (inRow - 1) / 2) * PILE.apart, y: wharfTop, z: PILE.rows[row] };
   };
   for (let i = 0; i < state.left; i++) things.push({ key: `spare-${turn}-${i}`, kind: "crate", ...spare(i, state.left), size: SHARE.crate });
   state.boats.forEach((crates, b) => {
@@ -153,7 +155,7 @@ function shareThings(state: ShareState): Thing[] {
         z: SHARE.z + 0.66 - Math.floor(i / 2) * 0.62,
         yaw: Math.PI,
         size: SHARE.crate,
-        from: { x: SHARE.x, y: wharfTop + 1, z: WHARF_WEST.z - 1.5 },
+        from: { x: SHARE.x, y: wharfTop + 1, z: PILE.rows[0] },
       });
     }
   });
@@ -310,11 +312,22 @@ export function miloAt(game: QuayGame): Point3 & { yaw: number } {
 
 /** A screen no higher than this, in pixels, is a phone held sideways: what is written on it takes up more of it. */
 const SHORT = 500;
+/** Under the game's plate and what the friend asks, and over the row of buttons: on a phone held sideways, and on one held upright. */
+const BAND = { short: { top: 0.26, bottom: -0.47 }, tall: { top: 0.3, bottom: -0.34 } } as const;
 /**
- * Under the game's plate and what the friend asks, and over the row of
- * buttons: on a wide screen, on a phone held sideways, and on one held upright.
+ * On a wide screen, what is written takes the same room however high the
+ * window is, and a laptop's is often not very high: so many pixels at the top
+ * for the plate and what the friend asks, and so many at the bottom for each
+ * game's buttons with the card of keys under them.
  */
-const BAND = { wide: { top: 0.3, bottom: -0.5 }, short: { top: 0.26, bottom: -0.47 }, tall: { top: 0.3, bottom: -0.34 } } as const;
+const WORDS = 245;
+const BUTTONS: Readonly<Record<QuayGame["id"], number>> = { paying: 231, sharing: 231, mooring: 202, tallying: 191 };
+/** The part of the screen a game is seen in, from its middle at 0 to its edges at 1. */
+function bandOf(id: QuayGame["id"], aspect: number, height: number): { top: number; bottom: number } {
+  if (aspect < 1) return BAND.tall;
+  if (height < SHORT) return BAND.short;
+  return { top: 1 - (2 * WORDS) / height, bottom: (2 * BUTTONS[id]) / height - 1 };
+}
 const FRAMES: Readonly<Record<QuayGame["id"], { yaw: number; pitch: number }>> = {
   paying: { yaw: 0, pitch: 0.36 },
   sharing: { yaw: NORTH, pitch: 0.98 },
@@ -336,7 +349,9 @@ export function sightsOf(game: QuayGame): { played: Point3[]; also: Point3[] } {
     case "sharing": {
       const half = ((game.state.boats.length - 1) / 2) * SHARE.apart + 1;
       const [west, east] = [SHARE.x - Math.max(half, 3.6), SHARE.x + Math.max(half, 3.6)];
-      return { played: [p(west, 0.5, SHARE.z - 2.2), p(east, 0.5, SHARE.z - 2.2), p(west, 2.3, SHARE.z), p(east, 2.3, SHARE.z), p(west, wharfTop, WHARF_WEST.z), p(east, wharfTop, WHARF_WEST.z)], also };
+      // The front of the crates nearest the child.
+      const front = PILE.rows[1] + SHARE.crate / 2 + 0.05;
+      return { played: [p(west, 0.5, SHARE.z - 2.2), p(east, 0.5, SHARE.z - 2.2), p(west, 2.3, SHARE.z), p(east, 2.3, SHARE.z), p(west, wharfTop, front), p(east, wharfTop, front)], also };
     }
     case "mooring": {
       const start = berthStart(game.state.boats);
@@ -357,7 +372,7 @@ export function quayShot(game: QuayGame, width: number, height: number, out: Sho
   const { played, also } = sightsOf(game);
   const tall = aspect < 1;
   // The shop is looked at from a little further off: what is right in front of the lens melts away.
-  const frame: Frame = { ...FRAMES[game.id], across: game.id === "paying" && !tall ? 0.52 : 0.92, ...(tall ? BAND.tall : height < SHORT ? BAND.short : BAND.wide) };
+  const frame: Frame = { ...FRAMES[game.id], across: game.id === "paying" && !tall ? 0.52 : 0.92, ...bandOf(game.id, aspect, height) };
   return fitShot(played, tall ? [] : also, aspect, frame, out);
 }
 

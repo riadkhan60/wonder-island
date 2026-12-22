@@ -5,7 +5,7 @@ import { fbm2D } from "@/game/core/noise";
 import { WORLD } from "@/game/world/harbour/config";
 import { BUILDINGS, HOME } from "@/game/world/harbour/layout";
 import { BUSH_SIZE, getScenery, TREE_SIZE } from "@/game/world/harbour/scenery";
-import { BANK, ROAD_HALF } from "@/game/world/harbour/sites";
+import { ROAD_HALF } from "@/game/world/harbour/sites";
 import { coastRadius, pathDistance, shoreDistance } from "@/game/world/harbour/terrain";
 import type { GroundSample, ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, ROAD, SKY, WATER } from "./palette";
@@ -22,6 +22,24 @@ const QUAY = { back: 9.5, half: 46, north: 14 } as const;
 export function quayShare(x: number, z: number): number {
   const shore = shoreDistance(x, z);
   return smoothstep(QUAY.back + 1.2, QUAY.back - 0.6, shore) * smoothstep(QUAY.north, QUAY.north + 5, z) * smoothstep(QUAY.half + 5, QUAY.half, Math.abs(x));
+}
+
+/** How far out towards the open sea a point is: none of the way on the land round the bay, all of it on the outer shore. */
+const outwards = (x: number, z: number) => smoothstep(0.84, 0.92, Math.hypot(x, z) / coastRadius(Math.atan2(z, x)));
+
+/**
+ * The bank as it is painted, from so far back from the shore to so far out:
+ * from grass into shingle, from shingle into wet shingle, and from that into
+ * the bed. The ground is painted at points more than a metre apart, so each
+ * runs into the next over a few metres: any quicker, and its edge has teeth
+ * like a saw.
+ */
+const SHORE = { shingle: [3.9, 0.3], wet: [1, -1.4], bed: [-0.8, -3.6] } as const;
+
+/** How much of the ground at a point is shingle: all of it by the water, and none a few steps back from the bank. */
+export function shingleShare(x: number, z: number, h: number): number {
+  const bank = smoothstep(SHORE.shingle[0], SHORE.shingle[1], shoreDistance(x, z));
+  return outwards(x, z) > 0 ? Math.max(bank, smoothstep(1.25, 0.8, h)) : bank;
 }
 
 function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSample): void {
@@ -44,11 +62,11 @@ function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSampl
   color.lerp(road, smoothstep(ROAD_HALF + 0.1, ROAD_HALF - 0.7, pathDistance(x, z)) * smoothstep(1.1, 1.4, h));
 
   // Down at the water: shingle, then wet shingle, then the bed.
-  const outside = smoothstep(0.84, 0.92, Math.hypot(x, z) / coastRadius(Math.atan2(z, x)));
-  color.lerp(colour.shingle, smoothstep(1.25, 0.8, h) * (shore < BANK.level + 1 || outside > 0 ? 1 : 0));
-  color.lerp(colour.wetShingle, smoothstep(0.25, -0.05, h));
+  const outside = outwards(x, z);
+  color.lerp(colour.shingle, shingleShare(x, z, h));
+  color.lerp(colour.wetShingle, Math.max(smoothstep(SHORE.wet[0], SHORE.wet[1], shore), outside > 0 ? smoothstep(0.25, -0.05, h) : 0));
   bed.copy(colour.bayBed).lerp(colour.seaBed, outside);
-  color.lerp(bed, smoothstep(-0.3, -1.2, h));
+  color.lerp(bed, Math.max(smoothstep(SHORE.bed[0], SHORE.bed[1], shore), outside > 0 ? smoothstep(-0.3, -1.2, h) : 0));
 }
 
 function shadeSpots(): ShadeSpot[] {

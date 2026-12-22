@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildClearZones } from "./layout";
+import { buildClearZones, NPCS } from "./layout";
 import { BUSH_SIZE, CARGO_SIZE, TREE_SIZE, generateScenery, getScenery } from "./scenery";
 import { ROAD_HALF } from "./sites";
 import { pathDistance, shoreDistance, terrainHeight } from "./terrain";
@@ -39,6 +39,12 @@ describe("the scenery of Puffin Harbour", () => {
       expect(pathDistance(a.x, a.z) - a.reach).toBeGreaterThan(ROAD_HALF);
       for (const zone of zones) expect(Math.hypot(a.x - zone.x, a.z - zone.z), `${a.x},${a.z}`).toBeGreaterThanOrEqual(zone.radius + a.reach);
       for (const b of hard.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z) - a.reach - b.reach).toBeGreaterThan(1.8);
+    }
+  });
+
+  it("keeps trees back from the friends, so that none fills the picture as Milo walks up to one", () => {
+    for (const friend of NPCS) {
+      for (const tree of trees) expect(Math.hypot(tree.x - friend.x, tree.z - friend.z), friend.id).toBeGreaterThan(5.4);
     }
   });
 

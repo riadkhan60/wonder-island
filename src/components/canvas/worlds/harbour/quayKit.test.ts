@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { viewAngle } from "@/game/config/player";
 import { answerActivity, pressActivity, tickActivity, type ActivityGame } from "@/game/logic/activities";
 import { sharesHelp, startShares } from "@/game/logic/fairShares";
 import { COINS, shopHelp, startShop, WARES } from "@/game/logic/harbourShop";
@@ -229,25 +230,82 @@ describe("tapping a boat at Fair Shares", () => {
 });
 
 describe("how the quay's games are looked at", () => {
-  const SCREENS = [[1280, 720], [844, 390], [640, 360], [360, 640]] as const;
+  /**
+   * Screens, and what is written on them in pixels: how far down the friend's
+   * words reach, and how far up from the bottom each game's buttons do. On a
+   * computer the card of keys lies under them, and takes the same room
+   * however small the window is.
+   */
+  const keys = { words: 231, buttons: { paying: 219, sharing: 219, mooring: 190, tallying: 179 } } as const;
+  const touch = (words: number, buttons: number, two = buttons) => ({ words, buttons: { paying: two, sharing: two, mooring: buttons, tallying: buttons } });
+  const SCREENS = [
+    { width: 1280, height: 720, ...keys },
+    { width: 1366, height: 650, ...keys },
+    { width: 1024, height: 600, ...keys },
+    { width: 1920, height: 1080, ...keys },
+    { width: 1024, height: 768, ...touch(231, 120) },
+    { width: 844, height: 390, ...touch(114, 98) },
+    { width: 640, height: 360, ...touch(114, 92) },
+    { width: 360, height: 640, ...touch(206, 111, 192) },
+    { width: 390, height: 844, ...touch(206, 111, 197) },
+    { width: 768, height: 1024, ...touch(309, 120) },
+  ] as const;
+
+  /** The camera a game is looked at with on a screen. */
+  function eye(game: QuayGame, { width, height }: { width: number; height: number }): THREE.PerspectiveCamera {
+    const aspect = width / height;
+    const shot = quayShot(game, width, height, newShot());
+    expect(shot.y).toBeGreaterThan(supportHeight(shot.x, shot.z) + 1);
+    const camera = new THREE.PerspectiveCamera(viewAngle(aspect), aspect, 0.1, 400);
+    camera.position.set(shot.x, shot.y, shot.z);
+    camera.lookAt(shot.lookX, shot.lookY, shot.lookZ);
+    camera.updateMatrixWorld();
+    return camera;
+  }
+  /** Where a point is on a screen, in pixels from its left and its top. */
+  const pixel = (camera: THREE.Camera, { width, height }: { width: number; height: number }, p: { x: number; y: number; z: number }) => {
+    const seen = new THREE.Vector3(p.x, p.y, p.z).project(camera);
+    return { x: ((seen.x + 1) / 2) * width, y: ((1 - seen.y) / 2) * height };
+  };
+
   it.each(IDS)("%s: everything it is played with is on every screen, clear of the plate and the buttons", (id) => {
     for (const round of [1, 2, 3]) {
       for (const seed of SEEDS) {
         const game = begin(id, round, seed);
-        for (const [width, height] of SCREENS) {
-          const aspect = width / height;
-          const shot = quayShot(game, width, height, newShot());
-          const camera = new THREE.PerspectiveCamera(aspect < 1 ? 60 : 50, aspect, 0.1, 400);
-          camera.position.set(shot.x, shot.y, shot.z);
-          camera.lookAt(shot.lookX, shot.lookY, shot.lookZ);
-          camera.updateMatrixWorld();
-          expect(shot.y).toBeGreaterThan(supportHeight(shot.x, shot.z) + 1);
+        for (const screen of SCREENS) {
+          const camera = eye(game, screen);
           for (const p of sightsOf(game).played) {
-            const seen = new THREE.Vector3(p.x, p.y, p.z).project(camera);
-            expect(Math.abs(seen.x), `${id} ${aspect}`).toBeLessThan(1);
-            // The friend's words reach down to about a third of the way from the middle to the top, and the buttons up to half way from the bottom.
-            expect(seen.y, `${id} ${width}`).toBeLessThan(0.33);
-            expect(seen.y, `${id} ${width}`).toBeGreaterThan(-0.53);
+            const at = pixel(camera, screen, p);
+            const what = `${id} ${screen.width}x${screen.height}`;
+            expect(at.x, what).toBeGreaterThan(0);
+            expect(at.x, what).toBeLessThan(screen.width);
+            expect(at.y, what).toBeGreaterThan(screen.words);
+            expect(at.y, what).toBeLessThan(screen.height - screen.buttons[id]);
+          }
+        }
+      }
+    }
+  });
+
+  it("sharing: every crate that waits on the wharf can be seen and counted over the buttons, however many there are", () => {
+    for (const [round, most] of [[1, 10], [2, 12], [3, 15]] as const) {
+      // The biggest pile the round can ask for.
+      const seed = Array.from({ length: 400 }, (_, i) => i + 1).find((s) => startShares(round, s, 0).crates === most);
+      expect(seed, `round ${round}`).toBeDefined();
+      const game = begin("sharing", round, seed!);
+      const pile = quayThings(game).filter((t) => t.key.startsWith("spare-"));
+      expect(pile).toHaveLength(most);
+      for (const screen of SCREENS) {
+        const camera = eye(game, screen);
+        for (const crate of pile) {
+          for (const [x, y, z] of [[-1, 0, 1], [1, 0, 1], [-1, 1, -1], [1, 1, -1]]) {
+            const half = crate.size! / 2;
+            const at = pixel(camera, screen, { x: crate.x + x * half, y: crate.y + y * half * 1.24, z: crate.z + z * half });
+            const what = `${most} crates, ${screen.width}x${screen.height}`;
+            expect(at.y, what).toBeLessThan(screen.height - screen.buttons.sharing);
+            expect(at.y, what).toBeGreaterThan(screen.words);
+            expect(at.x, what).toBeGreaterThan(0);
+            expect(at.x, what).toBeLessThan(screen.width);
           }
         }
       }

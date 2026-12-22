@@ -55,6 +55,20 @@ describe("the land of Puffin Harbour", () => {
     }
   });
 
+  it("lets Milo walk back out of the water from everywhere he can wade to", () => {
+    let wet = 0;
+    for (let x = -60; x <= 60; x += 0.7) {
+      for (let z = -70; z <= 40; z += 0.7) {
+        const height = terrainHeight(x, z);
+        if (height > 0.3 || height < WORLD.deepWaterLimit - 0.2) continue;
+        wet++;
+        // He can climb a slope of 52 degrees.
+        expect(terrainSlopeDegrees(x, z), `${x},${z}`).toBeLessThan(45);
+      }
+    }
+    expect(wet).toBeGreaterThan(500);
+  });
+
   it("opens the bay to the sea in the north and nowhere else", () => {
     for (let z = -50; z > -105; z -= 1) expect(terrainHeight(0, z), `${z}`).toBeLessThanOrEqual(WORLD.deepWaterLimit);
     // Walk out from the middle in every other direction: dry land lies between the bay and the sea.

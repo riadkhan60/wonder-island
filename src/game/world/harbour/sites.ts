@@ -20,11 +20,11 @@ export const MOUTH = { x: 0, halfWidth: 8, from: -45 } as const;
 export const ROCK = { x: -25.5, z: -23.5, radius: 7.5 } as const;
 
 /**
- * The bank all round the water: how far back from the water's edge the land
- * is level, how far back its steeper part starts, how far out the bed is
- * reached, and how deep it is.
+ * The bank all round the water: how far back from the shore the land is
+ * level, where the water comes up to and how much the bank rises there for
+ * every metre, how far out the bed is reached, and how deep it is.
  */
-export const BANK = { level: 3.2, foot: 0.5, bed: -3.2, depth: -2 } as const;
+export const BANK = { level: 3.2, water: -0.34, rise: 0.7, bed: -4, depth: -2 } as const;
 
 /** The chart: four squares by four, each this wide. Columns A to D run from west to east, rows 1 to 4 from south to north. */
 export const CHART = { size: 17, columns: [-25.5, -8.5, 8.5, 25.5], rows: [10.5, -6.5, -23.5, -40.5] } as const;

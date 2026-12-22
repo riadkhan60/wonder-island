@@ -117,6 +117,8 @@ const towardsCoast = (x: number, z: number) => Math.hypot(x, z) / coastRadius(Ma
 const firmGround = (x: number, z: number, lowest: number, steepest: number) => terrainHeight(x, z) > lowest && terrainSlopeDegrees(x, z) < steepest;
 
 const TREE_COUNT = 78;
+/** The least distance from a friend to a tree: the camera comes up behind Milo as he walks to them, and any nearer a tree fills the picture. */
+const FRIEND_ROOM = 5.4;
 const BUSH_COUNT = 58;
 const BOULDER_COUNT = 24;
 const PEBBLE_COUNT = 70;
@@ -137,7 +139,7 @@ function growTrees(rng: Rng, seed: number, zones: readonly ClearZone[], placed: 
     placed.push({ x, z, reach });
     trees.push({ x, y: terrainHeight(x, z), z, yaw: rng() * Math.PI * 2, scale, kind, tint: randInt(rng, 0, TREE_TINTS - 1) });
   }
-  return trees;
+  return trees.filter((tree) => NPCS.every((friend) => Math.hypot(tree.x - friend.x, tree.z - friend.z) > FRIEND_ROOM));
 }
 
 function growBushes(rng: Rng, zones: readonly ClearZone[], placed: Round[]): BushInstance[] {
