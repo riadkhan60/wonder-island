@@ -1,8 +1,13 @@
-// The Canyon Cup's whole grid of 63: who stands where, and pictures of the karts behind Milo as they come past him.
+// The Canyon Cup's whole grid: who stands where, and pictures of the karts behind Milo as they come
+// past him while he waits on the grid. Every family rides (every world's little ones are home).
+//
+//   WATCH=bea,digby node tools/play/play.js tools/play/scenarios/canyon-cup-grid.js 1280 720
+//
+// WATCH names the racers whose places on the grid are pointed out (the town's friends unless given).
 module.exports = async (page, h) => {
   const W = (fn, arg) => h.eval(fn, arg);
   const until = async (fn, arg, ms) => { try { await page.waitForFunction(fn, arg, { timeout: ms, polling: 100 }); return true; } catch { return false; } };
-  const TOWN = (process.env.TOWN || 'bea,basil,percy,hazel,penny,hugo,morris').split(',');
+  const WATCH = (process.env.WATCH || 'bea,digby,nell,hazel,mabel,sprout,wilf').split(',');
   const closeCards = async () => {
     for (let i = 0; i < 8; i++) {
       await h.wait(400);
@@ -39,8 +44,8 @@ module.exports = async (page, h) => {
   const grid = await order();
   h.log('on the grid: Milo at', grid.milo, 'place', grid.place, 'of', grid.rivals.length + 1);
   h.log('rows from the front:', grid.rivals.map((r) => `${r.id} ${r.at}`).join(', '));
-  h.log('the town\'s friends:', grid.rivals.filter((r) => TOWN.includes(r.id)).map((r) => `${r.id} ${r.at} (${r.at > grid.milo ? 'in front of' : 'behind'} Milo)`).join(', '));
-  await h.shot('t22-grid');
+  h.log('watched:', grid.rivals.filter((r) => WATCH.includes(r.id)).map((r) => `${r.id} ${r.at} (${r.at > grid.milo ? 'in front of' : 'behind'} Milo)`).join(', '));
+  await h.shot('cup-grid');
   await until(() => window.__WONDER__.game.getState().activity?.game.state.phase === 'race', null, 30000);
   // Milo waits on the grid: everyone behind him comes past.
   for (let i = 1; i <= 12; i++) {
@@ -48,7 +53,7 @@ module.exports = async (page, h) => {
     const now = await order();
     const near = now.rivals.filter((r) => Math.abs(r.at - now.milo) < 9).map((r) => `${r.id} ${(r.at - now.milo).toFixed(1)}`);
     h.log(`shot ${i}: place ${now.place}; near Milo: ${near.join(', ')}`);
-    await h.shot(`t22-pass-${i}`);
+    await h.shot(`cup-pass-${i}`);
   }
   const after = await order();
   h.log('after waiting: place', after.place, '; behind Milo still:', after.rivals.filter((r) => r.at < after.milo).map((r) => r.id).join(', ') || 'nobody');
