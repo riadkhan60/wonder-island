@@ -1952,6 +1952,228 @@ const sounds = {
     );
     return normalize(b, 0.5);
   },
+
+  /** Daphne the deer's hello: a small, soft bleat, "meh-eh", like a fawn's but lower. */
+  bleat() {
+    const b = buffer(0.6);
+    tone(b, {
+      dur: 0.5,
+      freq: (t) => 470 + 60 * Math.sin((t / 0.5) * Math.PI) - 50 * (t / 0.5),
+      gain: 0.42,
+      attack: 0.04,
+      release: 0.14,
+      wave: "triangle",
+      partials: [[1, 1], [2, 0.45], [3, 0.2]],
+      tremolo: { rate: 11, depth: 0.45 },
+      vibrato: { rate: 11, depth: 0.012 },
+    });
+    return normalize(b, 0.5);
+  },
+
+  /** Freddie the ferret's hello: the chuckle of a happy ferret, "dook-dook-dook-dook". */
+  dook() {
+    const b = buffer(0.75);
+    [0, 0.13, 0.25, 0.36].forEach((at, i) =>
+      tone(b, {
+        at,
+        dur: 0.1,
+        freq: (t) => 330 + i * 28 + 150 * Math.sin((t / 0.1) * Math.PI),
+        gain: 0.45,
+        attack: 0.01,
+        release: 0.03,
+        decay: 0.09,
+        wave: "triangle",
+        partials: [[1, 1], [2, 0.3], [3, 0.12]],
+      }),
+    );
+    return normalize(b, 0.5);
+  },
+
+  /** Maggie the magpie's hello: a quick, woody rattle, "chacka-chacka-chack!" */
+  rattle() {
+    const b = buffer(0.7);
+    for (let i = 0; i < 7; i++) {
+      const at = i * 0.072;
+      const strong = i % 2 === 0;
+      tone(b, { at, dur: 0.05, freq: (t) => (strong ? 1020 : 880) - 2600 * t, gain: strong ? 0.34 : 0.24, attack: 0.005, decay: 0.022, wave: "triangle", partials: [[1, 1], [1.5, 0.4], [2, 0.3]] });
+      noise(b, { at, dur: 0.04, gain: 0.12, attack: 0.004, decay: 0.016, lowpass: 3200, highpass: 900, seed: 701 + i });
+    }
+    return normalize(b, 0.45);
+  },
+
+  /** Clyde the horse's hello: a low, friendly flutter through his nose, "hrr-rr-rr". */
+  nicker() {
+    const b = buffer(0.95);
+    tone(b, {
+      dur: 0.8,
+      freq: (t) => 175 + 75 * Math.exp(-t / 0.22),
+      gain: 0.45,
+      attack: 0.05,
+      release: 0.25,
+      wave: "triangle",
+      partials: [[1, 1], [2, 0.7], [3, 0.4], [4, 0.25], [5, 0.12]],
+      tremolo: { rate: 15, depth: 0.75 },
+    });
+    noise(b, { dur: 0.8, gain: 0.08, attack: 0.08, decay: 0.35, lowpass: 1200, highpass: 250, seed: 711 });
+    return normalize(b, 0.5);
+  },
+
+  /** Pippa the porcupine's hello: a contented little mutter with her mouth shut, "mm-mm-hmm?" */
+  mumble() {
+    const b = buffer(0.8);
+    const hums = [
+      [0, 0.17, 300, 285],
+      [0.19, 0.15, 265, 255],
+      [0.38, 0.3, 270, 385],
+    ];
+    for (const [at, dur, from, to] of hums) {
+      tone(b, { at, dur, freq: (t) => from + (to - from) * (t / dur), gain: 0.45, attack: 0.03, release: 0.06, wave: "triangle", partials: [[1, 1], [2, 0.5], [3, 0.14]] });
+    }
+    return normalize(b, 0.5);
+  },
+
+  /** Gilbert the rooster's hello: "cock-a-doodle-doo", but only as loud as a bird indoors. */
+  crow() {
+    const b = buffer(1.35);
+    const calls = [
+      [0, 0.11, 520, 560],
+      [0.14, 0.09, 600, 620],
+      [0.26, 0.26, 700, 790],
+      [0.55, 0.62, 800, 560],
+    ];
+    for (const [at, dur, from, to] of calls) {
+      tone(b, {
+        at,
+        dur,
+        freq: (t) => from + (to - from) * (t / dur) ** 1.5,
+        gain: 0.38,
+        attack: 0.025,
+        release: Math.min(0.22, dur * 0.4),
+        wave: "triangle",
+        partials: [[1, 1], [2, 0.4], [3, 0.2]],
+        vibrato: { rate: 9, depth: 0.012 },
+      });
+    }
+    return normalize(b, 0.45);
+  },
+
+  /** Angus the moose's hello: a long, low, sleepy call through his big nose, "mwoooh". */
+  bellow() {
+    const b = buffer(1.2);
+    tone(b, {
+      dur: 1.05,
+      freq: (t) => 140 + 65 * Math.sin(Math.min(1, t / 0.9) * Math.PI) - 14 * t,
+      gain: 0.5,
+      attack: 0.12,
+      release: 0.35,
+      wave: "triangle",
+      partials: [[1, 1], [2, 0.75], [3, 0.45], [4, 0.2]],
+    });
+    return normalize(b, 0.5);
+  },
+
+  /** A brass bell is polished: a cloth goes round and round, "squeaky-squeak", and then it rings, clear and warm. */
+  polish() {
+    const b = buffer(2.1);
+    for (let i = 0; i < 5; i++) {
+      const at = i * 0.13;
+      noise(b, { at, dur: 0.11, gain: 0.2, attack: 0.03, decay: 0.05, lowpass: 3600, highpass: 1200, seed: 721 + i });
+      tone(b, { at: at + 0.02, dur: 0.08, freq: (t) => 900 + (i % 2 ? -900 : 900) * t + i * 60, gain: 0.07, attack: 0.02, release: 0.03 });
+    }
+    // The bell: a deep brass voice, struck twice.
+    const BRASS = [[1, 1], [2, 0.5], [2.4, 0.28], [3, 0.2], [4.5, 0.08]];
+    tone(b, { at: 0.74, dur: 1.3, freq: N.G5, gain: 0.4, attack: 0.003, release: 0.2, decay: 0.4, partials: BRASS });
+    tone(b, { at: 1.06, dur: 1.0, freq: N.G5, gain: 0.26, attack: 0.003, release: 0.2, decay: 0.36, partials: BRASS });
+    return normalize(b, 0.55);
+  },
+
+  /** The engine's whistle: three soft notes together with a breath of steam, "peeeep", that swells and dies away. */
+  railWhistle() {
+    const b = buffer(0.95);
+    for (const [freq, gain] of [[523, 0.3], [659, 0.26], [784, 0.2]]) {
+      tone(b, { dur: 0.8, freq: (t) => freq * (1 - 0.05 * Math.exp(-t / 0.05)), gain, attack: 0.06, release: 0.28, partials: [[1, 1], [2, 0.18], [3, 0.06]], vibrato: { rate: 5.5, depth: 0.004 } });
+    }
+    noise(b, { dur: 0.8, gain: 0.07, attack: 0.05, decay: 0.4, lowpass: 3000, highpass: 700, seed: 731 });
+    return normalize(b, 0.4);
+  },
+
+  /** Milo climbs into the cab: the steam comes up, "psshh", and the wheels turn over once, "chuff... chuff". */
+  steamUp() {
+    const b = buffer(1.35);
+    noise(b, { dur: 0.6, gain: 0.3, attack: 0.12, decay: 0.2, lowpass: 1500, highpass: 300, seed: 741 });
+    [0.58, 0.92].forEach((at, i) => {
+      noise(b, { at, dur: 0.24, gain: 0.5, attack: 0.02, decay: 0.07, lowpass: 1300 + i * 200, highpass: 130, seed: 743 + i });
+      tone(b, { at, dur: 0.14, freq: 95, gain: 0.25, attack: 0.012, decay: 0.05, partials: [[1, 1], [2, 0.5], [3, 0.3]] });
+    });
+    return normalize(b, 0.5);
+  },
+
+  /** Milo climbs down: one last slow chuff, and the steam sighs away. */
+  steamDown() {
+    const b = buffer(1.3);
+    noise(b, { dur: 0.24, gain: 0.5, attack: 0.02, decay: 0.07, lowpass: 1200, highpass: 130, seed: 747 });
+    noise(b, { at: 0.26, dur: 1.0, gain: 0.28, attack: 0.08, decay: 0.32, lowpass: (t) => 1200 - 700 * t, highpass: 200, seed: 749 });
+    return normalize(b, 0.45);
+  },
+
+  /** The engine comes to a stand: a short, soft sigh of steam. */
+  hiss() {
+    const b = buffer(0.7);
+    noise(b, { dur: 0.65, gain: 0.4, attack: 0.06, decay: 0.18, lowpass: (t) => 1300 - 1200 * t, highpass: 260, seed: 751 });
+    return normalize(b, 0.38);
+  },
+
+  /** Wheels go over a set of points: "clickety-clack". */
+  joints() {
+    const b = buffer(0.5);
+    [0, 0.075, 0.2, 0.275].forEach((at, i) => {
+      tone(b, { at, dur: 0.07, freq: i % 2 ? 330 : 390, gain: 0.35, attack: 0.002, decay: 0.022, wave: "triangle", partials: [[1, 1], [2.7, 0.4], [4.3, 0.12]] });
+      noise(b, { at, dur: 0.04, gain: 0.14, attack: 0.002, decay: 0.012, lowpass: 2600, highpass: 350, seed: 753 + i });
+    });
+    return normalize(b, 0.42);
+  },
+
+  /** The turntable goes round: a slow, wooden rumble with the pawl ticking over its teeth. */
+  turntable() {
+    const b = buffer(3.0);
+    tone(b, { dur: 2.9, freq: 72, gain: 0.3, attack: 0.3, release: 0.5, wave: "triangle", partials: [[1, 1], [2, 0.7], [3, 0.4], [4, 0.2]], tremolo: { rate: 7, depth: 0.35 } });
+    noise(b, { dur: 2.9, gain: 0.12, attack: 0.3, decay: 1.6, lowpass: 600, highpass: 90, seed: 761 });
+    for (let i = 0; i < 9; i++) tone(b, { at: 0.2 + i * 0.29, dur: 0.05, freq: 520, gain: 0.13, attack: 0.002, decay: 0.014, partials: MARIMBA });
+    return normalize(b, 0.4);
+  },
+
+  /** A coach or a truck is coupled on: two buffers meet, "clink-clunk", and a chain drops over its hook. */
+  coupling() {
+    const b = buffer(0.55);
+    tone(b, { dur: 0.16, freq: 210, gain: 0.45, attack: 0.003, decay: 0.05, wave: "triangle", partials: [[1, 1], [2.3, 0.5], [3.9, 0.25]] });
+    noise(b, { dur: 0.08, gain: 0.18, attack: 0.002, decay: 0.02, lowpass: 2000, highpass: 200, seed: 771 });
+    [0.13, 0.19].forEach((at, i) => tone(b, { at, dur: 0.2, freq: 880 + i * 190, gain: 0.14, attack: 0.002, decay: 0.045, partials: [[1, 1], [2.76, 0.35], [5.4, 0.1]] }));
+    return normalize(b, 0.48);
+  },
+
+  /** A truck rolls down out of its siding: a low rumble on the rails that comes nearer. */
+  shunt() {
+    const b = buffer(1.0);
+    tone(b, { dur: 0.95, freq: (t) => 88 + 26 * t, gain: 0.3, attack: 0.25, release: 0.2, wave: "triangle", partials: [[1, 1], [2, 0.6], [3, 0.4], [4, 0.2]], tremolo: { rate: 13, depth: 0.4 } });
+    noise(b, { dur: 0.95, gain: 0.16, attack: 0.25, decay: 0.7, lowpass: 900, highpass: 120, seed: 781 });
+    [0.3, 0.52, 0.7].forEach((at) => tone(b, { at, dur: 0.05, freq: 360, gain: 0.14, attack: 0.002, decay: 0.015, wave: "triangle", partials: [[1, 1], [2.7, 0.4]] }));
+    return normalize(b, 0.42);
+  },
+
+  /** The station clock's hands are turned: a cog clicks round, "tick-tock". */
+  tick() {
+    const b = buffer(0.26);
+    tone(b, { dur: 0.06, freq: 760, gain: 0.4, attack: 0.002, decay: 0.016, partials: MARIMBA });
+    tone(b, { at: 0.12, dur: 0.08, freq: 570, gain: 0.35, attack: 0.002, decay: 0.02, partials: MARIMBA });
+    return normalize(b, 0.4);
+  },
+
+  /** The station's bell is rung: one round, deep "bong". */
+  bong() {
+    const b = buffer(1.7);
+    tone(b, { dur: 1.65, freq: N.C5 / 2, gain: 0.45, attack: 0.008, release: 0.3, decay: 0.5, partials: [[1, 1], [2, 0.6], [2.4, 0.3], [3, 0.25], [4.2, 0.1]] });
+    return normalize(b, 0.5);
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -3213,6 +3435,93 @@ function canyonMusic() {
 }
 
 // ---------------------------------------------------------------------------
+// Music for Whistle Junction: a skipping country jig on a tin whistle, over a
+// plucked fiddle and the wheels going round, "clickety-clack"
+// ---------------------------------------------------------------------------
+
+/** A jig goes in threes: six quick steps in a bar, two beats of three. */
+const RAILWAY_STEP = 0.2;
+const RAILWAY_BARS = 20;
+export const RAILWAY_LOOP_SECONDS = RAILWAY_BARS * 6 * RAILWAY_STEP;
+
+function railwayMusic() {
+  const loop = buffer(RAILWAY_LOOP_SECONDS);
+  const [D5, E5, Fs5, G5, A5, B5, Cs6, D6, E6, Fs6] = [5, 7, 9, 10, 12, 14, 16, 17, 19, 21].map(note);
+  // [steps, note] per bar, null for a breath: five lines of four bars, the first come back to at the end.
+  const setOff = [
+    [[2, D5], [1, Fs5], [2, A5], [1, Fs5]],
+    [[2, B5], [1, A5], [3, Fs5]],
+    [[2, G5], [1, B5], [2, D6], [1, B5]],
+  ];
+  const melody = [
+    ...setOff,
+    [[2, A5], [1, Fs5], [3, E5]],
+    ...setOff,
+    [[2, A5], [1, E5], [3, D5]],
+    [[2, D6], [1, D6], [2, Cs6], [1, A5]],
+    [[2, B5], [1, Cs6], [3, D6]],
+    [[1, E6], [1, D6], [1, B5], [2, G5], [1, B5]],
+    [[2, A5], [1, B5], [3, Cs6]],
+    [[2, D6], [1, Fs6], [2, E6], [1, D6]],
+    [[2, B5], [1, D6], [3, A5]],
+    [[2, G5], [1, A5], [1, B5], [1, A5], [1, G5]],
+    [[3, Fs5], [2, E5], [1, null]],
+    ...setOff,
+    [[2, A5], [1, E5], [2, D5], [1, null]],
+  ];
+  const D = { low: [note(-19), note(-12)], high: [note(-7), note(-3), note(0)] };
+  const G = { low: [note(-14), note(-19)], high: [note(-7), note(-2), note(2)] };
+  const A = { low: [note(-12), note(-17)], high: [note(-8), note(-5), note(0)] };
+  const chords = [D, D, G, A, D, D, G, D, D, G, G, A, D, G, G, A, D, D, G, D];
+
+  let seed = 800;
+  for (let bar = 0; bar < RAILWAY_BARS; bar++) {
+    const barStart = bar * 6 * RAILWAY_STEP;
+    let step = 0;
+    for (const [length, freq] of melody[bar]) {
+      if (freq !== null) {
+        tone(loop, {
+          at: barStart + step * RAILWAY_STEP,
+          dur: length * RAILWAY_STEP * 0.92,
+          freq,
+          gain: 0.17,
+          attack: 0.025,
+          release: 0.06,
+          // A tin whistle: nearly a pure note, with a little air in it.
+          partials: [[1, 1], [2, 0.22], [3, 0.08]],
+          vibrato: { rate: 5.2, depth: 0.004 },
+          wrap: true,
+        });
+      }
+      step += length;
+    }
+    const chord = chords[bar];
+    for (let half = 0; half < 2; half++) {
+      const at = barStart + half * 3 * RAILWAY_STEP;
+      pluck(loop, { at, dur: RAILWAY_STEP * 1.9, freq: chord.low[half], gain: 0.5, damp: 0.997, bright: 0.35, seed: seed++, wrap: true });
+      chord.high.forEach((freq, i) =>
+        pluck(loop, { at: at + 2 * RAILWAY_STEP + i * 0.01, dur: 0.16, freq, gain: 0.13, damp: 0.99, bright: 0.3, seed: seed++, wrap: true }),
+      );
+      // The wheels over the rails: "clickety-clack", quiet and wooden.
+      [[0, 0.045], [2, 0.03], [2.5, 0.024]].forEach(([when, gain]) =>
+        tone(loop, { at: at + when * RAILWAY_STEP, dur: 0.05, freq: when === 0 ? 420 : 520, gain, attack: 0.003, decay: 0.016, partials: MARIMBA, wrap: true }),
+      );
+      // And the engine far away in front.
+      noise(loop, { at, dur: 0.18, gain: 0.05, attack: 0.02, decay: 0.06, lowpass: 1500, highpass: 200, seed: seed++ });
+    }
+  }
+  // Somewhere over the hill a whistle answers, twice in all.
+  for (const bar of [7, 15]) {
+    for (const freq of [note(5), note(9), note(12)]) {
+      tone(loop, { at: (bar * 6 + 3) * RAILWAY_STEP, dur: 0.75, freq, gain: 0.022, attack: 0.12, release: 0.35, partials: [[1, 1], [2, 0.12]], wrap: true });
+    }
+  }
+  echo(loop, RAILWAY_STEP * 3, 0.14, true);
+  normalize(loop, 0.5);
+  return padLoop(loop);
+}
+
+// ---------------------------------------------------------------------------
 // The kart's engine: a soft, low putter on a seamless loop, which the game
 // plays faster and louder as the kart speeds up
 // ---------------------------------------------------------------------------
@@ -3259,6 +3568,34 @@ function engine() {
       hum += gain * (Math.sin(TAU * HUM * multiple * t) + 0.5 * Math.sin(TAU * HIGHER * multiple * t));
     }
     loop[i] = (hum * 0.25 + rumble[i] * 5) * (0.35 + 0.65 * putt);
+  }
+  normalize(loop, 0.5);
+  return padLoop(loop, ENGINE_PAD_SECONDS);
+}
+
+/**
+ * The steam engine running: four soft chuffs to a loop as long as the kart's,
+ * the first of them a little stronger, as the wheels go round once. The game
+ * plays it faster as the engine speeds up.
+ */
+function steamEngine() {
+  const loop = new Float32Array(Math.round(ENGINE_LOOP_SECONDS * SR));
+  const rand = makeNoise(581);
+  const raw = Float32Array.from(loop, () => rand());
+  const lows = 1 - Math.exp((-TAU * 480) / SR);
+  const bass = 1 - Math.exp((-TAU * 110) / SR);
+  let low = 0;
+  let deep = 0;
+  // Run round twice, so that the end joins the start.
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < loop.length; i++) {
+      low += (raw[i] - low) * lows;
+      deep += (low - deep) * bass;
+      const turn = (i / loop.length) * 4;
+      const phase = turn % 1;
+      const chuff = phase < 0.14 ? Math.sin((phase / 0.14) * (Math.PI / 2)) ** 2 : Math.exp(-(phase - 0.14) * 7) * (1 - phase) ** 0.5;
+      loop[i] = (low - deep) * chuff * [1, 0.72, 0.85, 0.72][Math.floor(turn)];
+    }
   }
   normalize(loop, 0.5);
   return padLoop(loop, ENGINE_PAD_SECONDS);
@@ -3315,6 +3652,8 @@ function main() {
       { name: "music-peaks", samples: peaksMusic(), quality: "6" },
       { name: "music-canyon", samples: canyonMusic(), quality: "6" },
       { name: "engine", samples: engine(), quality: "5" },
+      { name: "music-railway", samples: railwayMusic(), quality: "6" },
+      { name: "engine-steam", samples: steamEngine(), quality: "5" },
     ];
     for (const job of jobs) {
       const wav = join(work, `${job.name}.wav`);
@@ -3333,9 +3672,9 @@ function main() {
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
-  console.log(`\n${Object.keys(sounds).length + 12} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
+  console.log(`\n${Object.keys(sounds).length + 14} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
   console.log(
-    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon)`,
+    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon), ${RAILWAY_LOOP_SECONDS} s (music-railway)`,
   );
   console.log(`the engine loops after ${ENGINE_PAD_SECONDS} s of lead-in: ${ENGINE_LOOP_SECONDS} s`);
 }

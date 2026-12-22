@@ -8,6 +8,7 @@ import { chimeRate } from "@/game/logic/chimes";
 import { KART, type KartEvent } from "@/game/logic/kart";
 import type { Bell } from "@/game/logic/lambRoundUp";
 import { CUP } from "@/game/logic/lapRace";
+import { vehicleIn } from "@/game/logic/vehicles";
 import {
   jobAsk,
   jobLine,
@@ -26,6 +27,7 @@ import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import type { JobKind, LittleKind, Species, Surface, WorldId } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
+import { engineSounds, railwaySounds, steamSound } from "./railwaySounds";
 import { audio, type EngineSound, type MusicId, type PlayOptions, type SfxId } from "./audio";
 import { voice } from "./voice";
 
@@ -79,6 +81,13 @@ const GREETINGS: Record<Species, SfxId> = {
   camel: "grumble",
   donkey: "heehaw",
   armadillo: "snort",
+  deer: "bleat",
+  ferret: "dook",
+  magpie: "rattle",
+  horse: "nicker",
+  porcupine: "mumble",
+  rooster: "crow",
+  moose: "bellow",
 };
 
 /**
@@ -100,6 +109,7 @@ const PEEPS: Record<LittleKind, number> = {
   seafoal: 1.28,
   cub: 1.16,
   kit: 1.19,
+  fawn: 0.9,
 };
 
 /** Each helping job sounds like its work, and every one of them ends in a little sparkle. */
@@ -115,6 +125,7 @@ const JOB_SOUNDS: Record<JobKind, SfxId> = {
   wake: "pearl",
   fly: "flutter",
   raise: "hoist",
+  polish: "polish",
 };
 
 const TUNES: Record<WorldId, MusicId> = {
@@ -129,6 +140,7 @@ const TUNES: Record<WorldId, MusicId> = {
   reef: "music-reef",
   peaks: "music-peaks",
   canyon: "music-canyon",
+  railway: "music-railway",
 };
 
 /**
@@ -413,9 +425,19 @@ function activitySounds(activity: ActivityEvent): Sound[] {
       }
       break;
     }
+    case "steaming":
+    case "coupling":
+    case "stopping":
+    case "shunting":
+    case "chiming":
+    case "routing":
+      return railwaySounds(activity);
   }
   return [];
 }
+
+/** Whether what Milo drives in the world he is in is a steam engine. */
+const steams = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "engine";
 
 /** The parts of the game's state that say whether, and how fast, Milo is driving. */
 type AtTheWheel = Pick<ReturnType<typeof useGameStore.getState>, "phase" | "activity" | "drive">;
@@ -430,6 +452,7 @@ function engineSound(state: AtTheWheel): EngineSound | null {
   if (state.phase !== "playing" || !atTheWheel(state)) return null;
   const kart = kartNow(state);
   if (!kart) return null;
+  if (steams()) return steamSound(kart.speed);
   const pace = Math.min(1, Math.abs(kart.speed) / KART.top);
   return { rate: Math.round((0.8 + 0.8 * pace) * 50) / 50, volume: Math.round((0.4 + 0.6 * pace) * 20) / 20 };
 }
@@ -591,6 +614,15 @@ function answersCall(activity: ActivityEvent): boolean {
       return activity.event.type === "parked" || activity.event.type === "slip";
     case "skittles":
       return activity.event.type === "right" || activity.event.type === "slip" || activity.event.type === "spare" || activity.event.type === "miss";
+    // In the race a board whistled at, or gone past without; in the rest what was asked, done or not yet.
+    case "steaming":
+      return activity.event.type === "clear" || activity.event.type === "ease";
+    case "coupling":
+    case "stopping":
+    case "shunting":
+    case "chiming":
+    case "routing":
+      return activity.event.type === "right" || activity.event.type === "slip";
   }
 }
 
@@ -607,6 +639,11 @@ function settlesCall(activity: ActivityEvent): boolean {
     case "gates":
     case "jumps":
     case "skittles":
+    case "coupling":
+    case "stopping":
+    case "shunting":
+    case "chiming":
+    case "routing":
       return activity.event.type === "right";
     case "parcels":
       return activity.event.type === "delivered";
@@ -662,7 +699,7 @@ export function connectAudio(): () => void {
     }),
     useGameStore.subscribe((state) => {
       const now = engineSound(state);
-      if (now?.rate === engine?.rate && now?.volume === engine?.volume) return;
+      if (now?.id === engine?.id && now?.rate === engine?.rate && now?.volume === engine?.volume) return;
       engine = now;
       audio.setEngine(now);
     }),
@@ -765,8 +802,11 @@ export function connectAudio(): () => void {
     gameEvents.on("activity-again", ({ id }) => turns.say(againWords(id).line, "end")),
     gameEvents.on("activity-ended", () => turns.clear()),
     // Milo's kart between the games: it starts up as he hops in, and putters to a stop as he hops out.
-    gameEvents.on("kart-in", () => audio.play("rev")),
-    gameEvents.on("kart-out", () => audio.play("putter")),
+    gameEvents.on("kart-in", () => audio.play(steams() ? "steamUp" : "rev")),
+    gameEvents.on("kart-out", () => audio.play(steams() ? "steamDown" : "putter")),
+    gameEvents.on("engine-event", (event) => {
+      for (const [id, options] of engineSounds(event)) audio.play(id, options);
+    }),
     gameEvents.on("kart-event", (event) => {
       for (const [id, options] of kartSounds(event)) audio.play(id, options);
     }),

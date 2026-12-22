@@ -47,3 +47,9 @@ Task 25: Ruling: held sideways, a phone shows the clock's card beside the clock 
 Task 26: Ruling: the faces and sticker pictures are in a file of their own, art/railwayArt.tsx, and the shared lists only name them — if wrong, nothing but where they are
 Task 27: done — a script played all six games through three rounds with what a child has: by touch at 360x640 coupling, shunting and the race; with keys at 1280x720 chiming, routing and stopping (routing with its help lit at once). Hopped in, drove, hopped out and polished a bell by touch and by keys. Seen on the base: the sticker book cannot open while the town's stickers are missing (`BADGE_ART`), looked at with stand-ins that were not committed.
 Phase C gate: 7604 tests pass, lint clean, 17 type errors (the town's; in director.ts also the railway's sounds, phase D)
+Task 28: Ruling: an engine at rest makes no sound, and running it chuffs on a loop of its own (`engine-steam`); `EngineSound` has an optional `id`, the kart's when left out — a steam engine does not idle like a kart — if wrong, `steamSound`
+Task 28: Ruling: the railway's sounds are chosen in railwaySounds.ts and the director only hands events to it — the director is long already — if wrong, nothing but where it is
+Task 28: Ruling: the whistle, not the canyon's horn, ends a game — if wrong, `HOORAY`
+Task 29: Ruling: the tune is a jig in D on a tin whistle, 20 bars, 24 s — no other world has a tune in threes with a whistle — if wrong, `railwayMusic`
+Task 28-29: done — 18 sounds, a tune and an engine loop; no other sound file changed by a byte. Measured, not heard: this machine has no loudspeaker. Peaks 0.35-0.55 like the rest, slow attacks, the steam softened twice to sit near the other noises. Someone should listen.
+Phase D gate: 7611 tests pass, lint clean, 17 type errors, all the base's; breaks caught
