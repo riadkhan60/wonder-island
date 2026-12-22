@@ -826,7 +826,13 @@ export const useGameStore = create<GameState>()((set, get) => {
         return;
       }
       // Whenever Milo himself would have to stand and wait, the kart pulls up by itself.
-      const moved = drive.mode === "parked" ? { state: drive, events: [] } : tickDrive(drive, now, isInputBlocked(state) ? null : input, vehicle.roads, vehicle.gear);
+      const hands = isInputBlocked(state) ? null : input;
+      const moved =
+        drive.mode === "parked"
+          ? { state: drive, events: [] }
+          : vehicle.own
+            ? vehicle.own.tick(drive, now, hands)
+            : tickDrive(drive, now, hands, vehicle.roads, vehicle.gear);
       const near = state.flight === null && withinReach(moved.state, milo);
       // A kart that only stands wakes nobody who is watching it.
       if (moved.state !== state.drive || near !== state.nearKart) set({ drive: moved.state, nearKart: near });
@@ -840,7 +846,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       // Not while a friend is talking or a card is up; and in one of the world's games the kart is the game's.
       if (!drive || !vehicle || isInputBlocked(state)) return;
       if (drive.mode === "parked" && !state.nearKart) return;
-      const step = drive.mode === "parked" ? hopIn(drive, runtime.time) : hopOut(drive, vehicle.roads);
+      const step = drive.mode === "parked" ? hopIn(drive, runtime.time) : vehicle.own ? vehicle.own.hopOut(drive) : hopOut(drive, vehicle.roads);
       // In his kart Milo is no longer by the music box's barrels: a tune he was copying stops.
       if (drive.mode === "parked") stopTune();
       set({ drive: step.state, nearKart: false });

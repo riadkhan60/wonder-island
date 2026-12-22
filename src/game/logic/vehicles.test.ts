@@ -9,6 +9,7 @@ import { BASE_HEIGHT } from "@/game/world/town/terrain";
 import { WORLD_IDS } from "@/game/world/types";
 import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
 import { hopIn, hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
+import { BOAT_HOME, HARBOUR_WATER } from "./harbourSite";
 import { KART, type KartInput } from "./kart";
 import { DIGGER_HOME, TOWN_ROADS } from "./townSite";
 import { DIGGER, vehicleIn } from "./vehicles";
@@ -35,7 +36,7 @@ function drive(state: DriveState, seconds: number, input: KartInput, look: (stat
 }
 
 describe("the vehicles of the worlds", () => {
-  it("gives the canyon its kart and the town its digger, and no other world a vehicle", () => {
+  it("gives the canyon its kart, the town its digger and the harbour its boat, and no other world a vehicle", () => {
     const kart = vehicleIn("canyon")!;
     expect(kart.kind).toBe("kart");
     expect(kart.roads).toBe(CANYON_ROADS);
@@ -48,7 +49,15 @@ describe("the vehicles of the worlds", () => {
     expect(digger.gear).toBe(DIGGER.gear);
     // A steady machine, a good deal slower than the kart.
     expect(DIGGER.gear).toBe(0.6);
-    for (const world of WORLD_IDS) if (world !== "canyon" && world !== "town") expect(vehicleIn(world), world).toBeNull();
+    const boat = vehicleIn("harbour")!;
+    expect(boat.kind).toBe("boat");
+    expect(boat.roads).toBe(HARBOUR_WATER);
+    expect(boat.home).toEqual(BOAT_HOME);
+    // It moves on, and lets Milo out, in ways of its own.
+    expect(boat.own).toBeDefined();
+    expect(kart.own).toBeUndefined();
+    expect(digger.own).toBeUndefined();
+    for (const world of WORLD_IDS) if (world !== "canyon" && world !== "town" && world !== "harbour") expect(vehicleIn(world), world).toBeNull();
   });
 });
 
