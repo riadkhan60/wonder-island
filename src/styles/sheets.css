@@ -1727,6 +1727,12 @@
         grid-auto-flow: row;
       }
 
+      /* A name beside its picture is as tall as its own words: the height of two lines is for the row. */
+      .world__name {
+        display: block;
+        min-block-size: 0;
+      }
+
       .world,
       .world:last-child:nth-child(odd) {
         grid-column: span 2;
