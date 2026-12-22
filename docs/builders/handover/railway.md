@@ -74,10 +74,10 @@ chip: no real phone or tablet has been used.
 
 ## Measurements
 
-High graphics, 1280x720, `tools/play/scenarios/railway-cost.js`: at most 372,284 triangles. Plan the Route
+High graphics, 1280x720, `tools/play/scenarios/railway-cost.js`: at most 372,420 triangles. Plan the Route
 takes 159 draw calls, over the brief's "about 150"; everywhere else measured took 138 or fewer.
 
-Tests: 7713 pass, none fail. Lint is clean. Five type errors, all in `director.ts`, for the town's sounds.
+Tests: 7725 pass, none fail. Lint is clean. Five type errors, all in `director.ts`, for the town's sounds.
 
 ## Unfinished or doubtful
 
