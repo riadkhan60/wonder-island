@@ -15,14 +15,8 @@ import { simplifierReady } from "../../lib/simplify";
 import { useQuality } from "../../lib/useQuality";
 import { kartShade, kartShadow, wheelTurn } from "./drive";
 import { drivingView, type DrawnKart } from "./drivingView";
-import { familiesToReady, newFieldShapes, readyField, type FieldReady } from "./field";
+import { familiesToReady, FIELD_ROOM, newFieldShapes, readyField, type FieldReady } from "./field";
 import { KART_DETAIL, KART_WHEELS, buildKart, buildWheel } from "./karts";
-
-/** Every kart there can be at once: Milo's, and one for each racer in the Canyon Cup. */
-const MOST_KARTS = CUP_FIELD.length + 1;
-
-/** Two wheels of each size on every kart there can be at once. */
-const MOST_WHEELS = MOST_KARTS * 2;
 
 /**
  * How long a turn at getting the field ready goes on for, in milliseconds: a
@@ -94,7 +88,7 @@ function KartShadows() {
     if (!mesh) return;
     let count = 0;
     for (const kart of drivingView.karts) {
-      if (count === MOST_KARTS) break;
+      if (count === FIELD_ROOM.shadows) break;
       // The racers' only once they are drawn.
       if (kart.driver !== "milo" && !drivingView.fieldShown) continue;
       mesh.setMatrixAt(count++, kartShadow(kart.place, CANYON_ROADS, shadowMatrix));
@@ -104,7 +98,7 @@ function KartShadows() {
     if (count > 0) mesh.instanceMatrix.needsUpdate = true;
   });
 
-  return <instancedMesh name="kart shadows" ref={shadows} args={[getBlobGeometry(), material, MOST_KARTS]} frustumCulled={false} visible={false} renderOrder={2} />;
+  return <instancedMesh name="kart shadows" ref={shadows} args={[getBlobGeometry(), material, FIELD_ROOM.shadows]} frustumCulled={false} visible={false} renderOrder={2} />;
 }
 
 /** The field as it is got ready while Milo is in the canyon: the work still to do, and whether it went wrong. */
@@ -259,7 +253,7 @@ export function RaceKarts() {
             ref={(mesh) => {
               fronts.current[level] = mesh;
             }}
-            args={[geometries.front, solidMaterial, MOST_WHEELS]}
+            args={[geometries.front, solidMaterial, FIELD_ROOM.wheels]}
             frustumCulled={false}
             visible={false}
             castShadow
@@ -269,7 +263,7 @@ export function RaceKarts() {
             ref={(mesh) => {
               rears.current[level] = mesh;
             }}
-            args={[geometries.rear, solidMaterial, MOST_WHEELS]}
+            args={[geometries.rear, solidMaterial, FIELD_ROOM.wheels]}
             frustumCulled={false}
             visible={false}
             castShadow
