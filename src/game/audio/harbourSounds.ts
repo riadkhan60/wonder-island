@@ -6,9 +6,8 @@
  */
 import type { ActivityEvent } from "@/game/logic/activities";
 import type { KartEvent } from "@/game/logic/kart";
-import type { PlayOptions, SfxId } from "./audio";
+import type { Sound } from "./townSounds";
 
-type Sound = [SfxId, PlayOptions?];
 type HarbourEvent = Extract<ActivityEvent, { game: "sailing" | "charting" | "paying" | "sharing" | "mooring" | "tallying" }>;
 
 /** The bigger the coin, the lower it clinks. */

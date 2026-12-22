@@ -6,9 +6,8 @@
 import type { ActivityEvent } from "@/game/logic/activities";
 import { ENGINE, type EngineEvent } from "@/game/logic/railEngine";
 import type { RailwayGameId } from "@/game/world/types";
-import type { EngineSound, PlayOptions, SfxId } from "./audio";
-
-type Sound = [SfxId, PlayOptions?];
+import type { EngineSound } from "./audio";
+import type { Sound } from "./townSounds";
 
 /** Any of the railway's games' events, with the game it belongs to. */
 export type RailwayEvent = Extract<ActivityEvent, { game: RailwayGameId }>;

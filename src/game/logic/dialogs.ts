@@ -767,7 +767,7 @@ const PUZZLES: Partial<Record<NpcId, PuzzleLines>> = {
       "Fair means just the same. Slide the cutter to the right place, and cut!",
       "Shall we cut some halves and quarters?",
     ],
-    again: ["Bumble, bumble! You are a fair sharer, Milo!", "Do you want to share my cakes again?"],
+    again: ["Bumble, bumble! You are a cake cutter, Milo!", "Do you want to share my cakes again?"],
   },
   griff: {
     invite: [

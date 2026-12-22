@@ -10,7 +10,6 @@ import type { ShimmerEvent } from "@/game/logic/dragonflyFlight";
 import type { Bell } from "@/game/logic/lambRoundUp";
 import { CUP } from "@/game/logic/lapRace";
 import { MINIGAMES } from "@/game/logic/minigames";
-import { vehicleIn } from "@/game/logic/vehicles";
 import {
   jobAsk,
   jobLine,
@@ -28,7 +27,7 @@ import { vehicleIn } from "@/game/logic/vehicles";
 import { gameEvents } from "@/game/state/events";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
-import type { JobKind, LittleKind, Species, Surface, WorldId } from "@/game/world/types";
+import type { GardenGameId, JobKind, LittleKind, Species, Surface, WorldId } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { engineSounds, railwaySounds, steamSound } from "./railwaySounds";
 import { audio, type EngineSound, type MusicId, type PlayOptions, type SfxId } from "./audio";
@@ -200,9 +199,6 @@ const BELLS: Record<Bell, number> = { blue: 1, yellow: 1.19 };
 
 /** A lamb's baa: the sheep's own, higher. */
 const LAMB = 1.3;
-
-/** Dewdrop Garden's six games. */
-type GardenGameId = "skimming" | "planting" | "doubling" | "mirroring" | "slicing" | "drumming";
 
 /** A kart's knock against something: louder the harder it hits, but always a soft bonk, never a crash. */
 function knock(speed: number): Sound {

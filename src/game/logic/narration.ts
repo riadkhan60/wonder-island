@@ -221,7 +221,7 @@ const JOB_WORDS: Record<
   prop: {
     waiting: (n) => `${n} seedlings are drooping. Can you prop them up?`,
     ask: "This seedling is drooping. Can you give it a twig to lean on?",
-    action: "Prop up the seedling",
+    action: "Prop it up",
     first: (n) => `Up it stands, with a flower on top! Can you prop up all ${n}?`,
     half: (n) => `${n} seedlings standing tall! You are half way there!`,
     last: (n) => `All ${n} seedlings are standing tall! What a pretty garden!`,

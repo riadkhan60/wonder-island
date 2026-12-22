@@ -99,7 +99,7 @@ describe("the sounds of the game", () => {
     }
   });
 
-  it("keep each tune's loop, and the engine's, in the middle of its file: as much after it as before it", () => {
+  it("keep each tune's loop, and each engine's, in the middle of its file: as much after it as before it", () => {
     // Where each looping sound is told to loop, as the players hear it.
     const loops = new Map<string, [number, number, boolean]>();
     const browser: AudioBrowser = {
@@ -115,7 +115,7 @@ describe("the sounds of the game", () => {
     audio.embed(everySoundInside);
     audio.prepare();
     audio.load();
-    const looping = SOUND_NAMES.filter((name) => name.startsWith("music") || name === "engine");
+    const looping = SOUND_NAMES.filter((name) => name.startsWith("music") || name.startsWith("engine"));
     expect([...loops.keys()].sort()).toEqual([...looping].sort());
     for (const [name, [leadIn, length]] of loops) {
       const after = playingTime(join(process.cwd(), "public", soundUrl(name))) - leadIn - length;

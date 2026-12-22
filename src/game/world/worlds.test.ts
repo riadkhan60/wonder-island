@@ -59,8 +59,8 @@ describe("the worlds", () => {
     expect(ALL_WORLDS[10].name).toBe("Turbo Canyon");
     expect(ALL_WORLDS[11].name).toBe("Builder's Town");
     expect(ALL_WORLDS[12].name).toBe("Whistle Junction");
-    expect(ALL_WORLDS[12].name).toBe("Puffin Harbour");
-    expect(ALL_WORLDS[12].name).toBe("Dewdrop Garden");
+    expect(ALL_WORLDS[13].name).toBe("Puffin Harbour");
+    expect(ALL_WORLDS[14].name).toBe("Dewdrop Garden");
   });
 
   it("makes the fifth world about twice as big as the ones before it", () => {
