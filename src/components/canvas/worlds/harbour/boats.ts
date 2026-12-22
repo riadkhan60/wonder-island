@@ -16,7 +16,7 @@ import { METAL, PAINT, PLANKS } from "./palette";
 type Geo = THREE.BufferGeometry;
 
 /** Each boat's colour: Milo's Bobbin is orange, and no other is near it. */
-export const BOAT_COLOURS: Readonly<Record<"bobbin" | RegattaBoatId, string>> = { bobbin: "#ff8a3c", teacup: "#4fb8c9", marigold: "#f4c431", thistle: "#9b6fd0" };
+export const BOAT_COLOURS: Readonly<Record<"bobbin" | RegattaBoatId, string>> = { bobbin: "#ff8a3c", teacup: "#4fb8c9", custard: "#f4c431", plum: "#9b6fd0" };
 
 /** Where Milo sits, and where his paw on the +x side holds the wheel. */
 export const BOAT_SEAT = { y: 0.31, z: -0.36 } as const;

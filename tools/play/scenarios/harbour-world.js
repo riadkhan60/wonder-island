@@ -1,6 +1,6 @@
 // Puffin Harbour from the balloon to the last sticker, all but its games: arrives by the balloon's own card, talks to
-// Marnie, walks to every star, gem, puffling and net, sails to the stars on the water, copies the three tunes,
-// brings the pufflings home, flies to the forest and back, and says what is kept.
+// Marnie and the six others, walks to every star, gem, puffling and net, sails to the stars on the water, copies the
+// three tunes, brings the pufflings home, flies to the forest and back, loads the page again, and says what is kept.
 module.exports = async (page, h) => {
   const { W, until, tap } = require('../common')(page, h);
   const touch = process.env.TOUCH === '1';
@@ -24,7 +24,8 @@ module.exports = async (page, h) => {
   const put = async (x, z, yaw = 0) => { await W((to) => window.__WONDER__.teleport(to), { x, z, yaw }); await h.wait(450); };
 
   const bits = process.env.ONLY === 'bits';
-  // ONLY=ticket stops on arriving; ONLY=bits does all but the walking to stars, gems, pufflings and nets.
+  // ONLY=ticket stops on arriving; ONLY=friends stops when everyone has been talked to and the page loaded again;
+  // ONLY=bits does all but the walking to stars, gems, pufflings and nets.
   // Enough stars to be let in, and then the balloon's own card.
   await W(() => window.__WONDER__.progress.setState((s) => {
     const progress = { ...s.progress };
@@ -62,6 +63,24 @@ module.exports = async (page, h) => {
   };
   await beside(marnie, 2.2); await act(); await h.shot('world-marnie'); await clear();
   h.log('mission', (await wonder()).mission);
+  // The six others each have something to say, and then their game begins; it is left again at once.
+  for (const npc of npcs.filter((n) => n.id !== 'marnie')) {
+    await beside(npc, 2.2); await act();
+    const words = await W(() => { const d = window.__WONDER__.game.getState().dialog; return d && [d.script.speaker, ...d.script.lines]; });
+    await clear();
+    await h.wait(900);
+    const begun = await W(() => { const g = window.__WONDER__.game.getState(); const id = g.activity && g.activity.id; if (id) g.leaveActivity(); return id; });
+    h.log('talk', npc.id, JSON.stringify(words), 'begins', begun);
+    await h.wait(900); await clear();
+    // After the regatta Milo is still in his boat: out he hops.
+    if (await W(() => window.__WONDER__.game.getState().drive?.mode === 'driving')) { await act(); await until(() => window.__WONDER__.game.getState().drive?.mode === 'parked', null, 20000); await h.wait(600); }
+  }
+  /** Loads the page again, and says whether everything was kept. */
+  const again = async (before) => {
+    await page.reload(); await page.waitForFunction(() => window.__WONDER__ && window.__WONDER__.game.getState().worldReady, null, { timeout: 120000 });
+    h.log('kept after loading the page again:', before === JSON.stringify(await W(() => window.__WONDER__.progress.getState().progress.harbour)), 'in', await W(() => window.__WONDER__.progress.getState().world));
+  };
+  if (process.env.ONLY === 'friends') { await again(JSON.stringify(await W(() => window.__WONDER__.progress.getState().progress.harbour))); return; }
 
   const collect = async (list, count, name) => {
     const missed = [];
@@ -188,4 +207,5 @@ module.exports = async (page, h) => {
   await back('harbour');
   h.log('in', (await wonder()).world, 'kept', kept === JSON.stringify(await W(() => window.__WONDER__.progress.getState().progress.harbour)));
   await W(() => window.__WONDER__.game.getState().openPanel('goals')); await h.wait(1500); await h.shot('world-book');
+  await again(kept);
 };

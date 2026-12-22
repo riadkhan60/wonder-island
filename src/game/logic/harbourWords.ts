@@ -20,7 +20,7 @@ const capitalised = (word: string) => word.charAt(0).toUpperCase() + word.slice(
 const count = (n: number, one: string, many = `${one}s`) => `${numberWord(n)} ${n === 1 ? one : many}`;
 
 /** What the boats of the regatta are called. */
-export const BOAT_NAMES: Record<RegattaBoatId, string> = { teacup: "Teacup", marigold: "Marigold", thistle: "Thistle" };
+export const BOAT_NAMES: Record<RegattaBoatId, string> = { teacup: "Teacup", custard: "Custard", plum: "Plum" };
 const PLACES = ["", "first", "second", "third", "fourth"] as const;
 
 /** What the shop sells, with the word that goes before it. */

@@ -1166,13 +1166,13 @@ describe("the driving games", () => {
       // Not said late, either: there will be another friend to name soon enough.
       vi.advanceTimersByTime(sayingTime("Last lap!"));
       expect(said()).toEqual(["Last lap!"]);
-      happen(past("pip", 19));
-      expect(said()).toEqual(["Last lap!", "You passed Pip!"]);
+      happen(past("barley", 19));
+      expect(said()).toEqual(["Last lap!", "You passed Barley!"]);
       happen({ game: "laps", event: { type: "place", place: 3, was: 4, passed: "skip" } });
-      expect(said()).toEqual(["Last lap!", "You passed Pip!", "Up to third place!"]);
+      expect(said()).toEqual(["Last lap!", "You passed Barley!", "Up to third place!"]);
       happen(past("bramble", 2));
       happen(past("dottie", 18));
-      expect(said()).toEqual(["Last lap!", "You passed Pip!", "Up to third place!", "Up to second place!"]);
+      expect(said()).toEqual(["Last lap!", "You passed Barley!", "Up to third place!", "Up to second place!"]);
     });
 
     it("is gentle, and softer than usual, about a stripe missed or the wrong way round", () => {

@@ -38,7 +38,7 @@ import {
 import { GROUND, JACKRABBIT, KART_BASKET, KART_TEAMS, KART_TRIM, KARTS, MEERKAT, TORTOISE } from "./palette";
 
 /** A kart of every kind: Milo's, the canyon's three racers', a marmot's, and a friend's from the first world and from the canyon. */
-const DRIVERS: Driver[] = ["milo", "skip", "pepper", "monty", "pip", "olive", "juno"];
+const DRIVERS: Driver[] = ["milo", "skip", "pepper", "monty", "barley", "olive", "juno"];
 /** The canyon's own racers, who sit in their karts in helmets. */
 const RACER_IDS = ["skip", "pepper", "monty"] as const;
 type CanyonRacer = (typeof RACER_IDS)[number];
@@ -57,6 +57,9 @@ function corners(geometry: THREE.BufferGeometry): THREE.Vector3[] {
   const positions = geometry.attributes.position;
   return Array.from({ length: positions.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(positions, i));
 }
+
+/** How far out from the middle of the kart any part of a model reaches, seen from above. */
+const farOut = (geometry: THREE.BufferGeometry) => corners(geometry).reduce((most, corner) => Math.max(most, Math.hypot(corner.x, corner.z)), 0);
 
 function same(color: THREE.Color, wanted: string): boolean {
   const other = new THREE.Color(wanted);
@@ -121,13 +124,13 @@ describe("the karts", () => {
   it("keeps every kart inside the reach of its bumpers, its body riding clear of the ground", () => {
     for (const driver of DRIVERS) {
       const kart = buildKart(driver);
-      for (const corner of corners(kart)) expect(Math.hypot(corner.x, corner.z), driver).toBeLessThanOrEqual(KART.radius + 1e-3);
+      expect(farOut(kart), driver).toBeLessThanOrEqual(KART.radius + 1e-3);
       expect(bounds(kart).min.y, driver).toBeGreaterThan(0.05);
     }
     for (const which of WHEELS) {
       for (const side of [-1, 1]) {
         const wheel = placed(which, side);
-        for (const corner of corners(wheel)) expect(Math.hypot(corner.x, corner.z), `${which} ${side}`).toBeLessThanOrEqual(KART.radius + 1e-3);
+        expect(farOut(wheel), `${which} ${side}`).toBeLessThanOrEqual(KART.radius + 1e-3);
         expect(Math.abs(bounds(wheel).min.y), `${which} ${side}`).toBeLessThan(0.005);
       }
     }
@@ -341,7 +344,7 @@ describe("the canyon's racers", () => {
       expect(sides(eyes).left, id).toBe(sides(eyes).right);
       const nose = painted(racer, COATS[id].nose);
       expect(Math.max(...nose.map((corner) => corner.z)), id).toBeGreaterThan(Math.max(...eyes.map((corner) => corner.z)));
-      for (const corner of corners(buildRacerKart(id))) expect(Math.hypot(corner.x, corner.z), id).toBeLessThanOrEqual(KART.radius + 1e-3);
+      expect(farOut(buildRacerKart(id)), id).toBeLessThanOrEqual(KART.radius + 1e-3);
     }
   });
 
@@ -487,7 +490,7 @@ describe("the whole field of the Canyon Cup", () => {
   it("keeps every racer inside the reach of their kart's bumpers, with room to spare, and none of them reaching down through the floor of its tub", () => {
     for (const id of CUP_FIELD) {
       const driver = seated(buildDriver(id));
-      for (const corner of corners(driver)) expect(Math.hypot(corner.x, corner.z), id).toBeLessThanOrEqual(KART.radius - 0.03);
+      expect(farOut(driver), id).toBeLessThanOrEqual(KART.radius - 0.03);
       // A friend sits down in the kart, legs and all inside it: what is cut off is hidden a little way down inside the tub.
       expect(bounds(driver).min.y, id).toBeGreaterThan(KART_TUB.top - 0.06);
     }
@@ -592,7 +595,7 @@ describe("the little ones riding in their grown-up's kart", () => {
     for (const family of FAMILIES) {
       const driver = corners(seated(buildDriver(family.host)));
       const kart = corners(buildKart(family.host));
-      for (const rider of riders(family)) for (const corner of corners(rider)) expect(Math.hypot(corner.x, corner.z), family.host).toBeLessThanOrEqual(KART.radius - 0.03);
+      for (const rider of riders(family)) expect(farOut(rider), family.host).toBeLessThanOrEqual(KART.radius - 0.03);
       const shown = riders(family).map((rider) => boxOf(showing(rider)));
       shown.forEach((box, i) => {
         const name = `${family.host} ${i}`;
@@ -794,7 +797,7 @@ describe("the field far off: each racer and family drawn simpler the further off
   }, 60_000);
 
   it("flies the whip and its pennant at every level, however far off, so every racer's colour still flies high over the field", () => {
-    for (const id of ["skip", "pepper", "monty", "pip", "olive", "juno", "ruby"] as const) {
+    for (const id of ["skip", "pepper", "monty", "barley", "olive", "juno", "ruby"] as const) {
       const levels = levelsOf(id);
       // Up over the drivers' heads, where only the whip's top and its pennant are: how much of the pennant there is, both sides of it, and how far it reaches.
       const pennant = (level: THREE.BufferGeometry) => {
@@ -886,7 +889,7 @@ describe("the field far off: each racer and family drawn simpler the further off
         for (const attribute of ["position", "normal", "color"]) expect(Array.from(shape.getAttribute(attribute).array), `${name} level ${i} ${attribute}`).toEqual(Array.from(b[i].getAttribute(attribute).array));
       });
     };
-    for (const id of ["olive", "skip", "pip"] as const) {
+    for (const id of ["olive", "skip", "barley"] as const) {
       const { shapes, steps } = stepped(racerSteps(id));
       expect(steps, id).toBeGreaterThanOrEqual(5);
       alike(shapes, levelsOf(id), id);

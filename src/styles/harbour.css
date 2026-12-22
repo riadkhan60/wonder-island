@@ -21,7 +21,7 @@
   }
 
   .btn.quay__pick {
-    --quay-size: clamp(3.75rem, min(17.5vw, 18vh), 5.5rem);
+    --quay-size: clamp(3.75rem, min(17.5vw, 18 * var(--seen-vh)), 5.5rem);
     --face: #fff8ee;
     --lip: #d9b98a;
     --drop: 6px;
@@ -36,7 +36,7 @@
     border: 4px solid #fff;
     border-radius: 1.4rem;
     color: var(--color-ink);
-    font-size: clamp(2.1rem, min(9.5vw, 8.5vh), 3rem);
+    font-size: clamp(2.1rem, min(9.5vw, 8.5 * var(--seen-vh)), 3rem);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1;
@@ -76,9 +76,9 @@
   }
 
   .btn.quay__do {
-    min-block-size: clamp(3.5rem, 15vh, 4.75rem);
+    min-block-size: clamp(3.5rem, 15 * var(--seen-vh), 4.75rem);
     padding-inline: clamp(1rem, 4vw, 1.75rem);
-    font-size: clamp(1.3rem, min(6vw, 6.4vh), 1.75rem);
+    font-size: clamp(1.3rem, min(6vw, 6.4 * var(--seen-vh)), 1.75rem);
     white-space: nowrap;
   }
 
@@ -94,7 +94,7 @@
     }
 
     .btn.quay__pick {
-      --quay-size: clamp(3.4rem, min(9.4vw, 17vh), 4.4rem);
+      --quay-size: clamp(3.4rem, min(9.4vw, 17 * var(--seen-vh)), 4.4rem);
     }
 
     .btn.quay__do {
@@ -149,7 +149,7 @@
 
   /* Sylvie's chart, under the Pause button. */
   .chart {
-    --chart-size: clamp(6.4rem, 32vh, 11.5rem);
+    --chart-size: clamp(6.4rem, 32 * var(--seen-vh), 11.5rem);
 
     position: absolute;
     inset-block-start: calc(var(--safe-top) + 5rem);
@@ -165,7 +165,7 @@
       0 4px 0 #d3b685,
       0 10px 16px rgb(var(--shadow-ink) / 0.28);
     color: #24405f;
-    font-size: clamp(0.85rem, 4.2vh, 1.2rem);
+    font-size: clamp(0.85rem, 4.2 * var(--seen-vh), 1.2rem);
     font-weight: 700;
     line-height: 1;
   }
@@ -264,32 +264,215 @@
     rotate: -90deg;
   }
 
-  /* On a phone held sideways, clear of the go pedal under it. */
-  @media (max-height: 31rem) {
-    .chart {
-      --chart-size: 26vh;
-
-      inset-block-start: calc(var(--safe-top) + 4.9rem);
-      padding-block: 0.3rem 0.1rem;
+  /*
+   * The chart and the pedals have the right side of the screen, so what
+   * Sylvie asks and says has the left: on a screen wider than it is high her
+   * words stand over her card, and the card over the wheel.
+   */
+  @media (min-aspect-ratio: 1/1) {
+    .activity[data-game="charting"][data-steering] .activity__foot > .activity__talk {
+      flex-direction: column-reverse;
+      align-items: flex-start;
     }
 
-    /* Over the pedals the friend's words would be behind the chart: they go at the top on the left, under the way out. */
-    .activity[data-steering="drive"]:has(.chart) .activity__foot > .activity__talk .said {
-      position: fixed;
-      inset-block-start: calc(var(--safe-top) + 4.2rem);
-      inset-inline-start: calc(var(--safe-left) + 0.75rem);
+    .activity[data-game="charting"][data-steering] .activity__foot > .activity__talk .said {
       margin-block-end: 0;
-      max-inline-size: calc(50vw - 18dvh);
+      max-inline-size: calc(50% - 15 * var(--seen-vh));
       text-align: start;
     }
   }
 
-  /* On a phone held upright, under the game's name plate. */
-  @media (max-width: 40rem) and (min-height: 31.01rem) {
+  /* On a tablet the plate with the game's name on it reaches as far as the corner: the chart goes under it. */
+  @media (min-width: 34.01rem) and (max-width: 51.99rem) and (max-aspect-ratio: 1/1) {
     .chart {
-      --chart-size: clamp(6.4rem, 31vw, 9rem);
+      inset-block-start: calc(var(--safe-top) + 13.7rem);
+    }
+  }
 
-      inset-block-start: calc(var(--safe-top) + 11.2rem);
+  /* In a small window that is almost square the plate is one row, so the chart moves up after it. */
+  @media (min-width: 34.01rem) and (max-width: 51.99rem) and (max-aspect-ratio: 1/1) and (max-height: 45rem) {
+    .chart {
+      inset-block-start: calc(var(--safe-top) + 8.3rem);
+    }
+  }
+
+  @media (min-width: 52rem) and (max-width: 72rem) and (min-height: 31.01rem) {
+    .chart {
+      inset-block-start: calc(var(--safe-top) + 8.8rem);
+    }
+  }
+
+  /* On a phone held sideways, close under Pause, and clear of the go pedal under it. */
+  @media (max-height: 31rem) {
+    .chart {
+      --chart-size: min(26 * var(--seen-vh), 100 * var(--seen-vh) - 15.3rem);
+
+      inset-block-start: calc(var(--safe-top) + 3.8rem);
+      padding-block: 0.3rem 0.1rem;
+    }
+
+    .activity[data-game="charting"][data-steering] {
+      .activity__foot > .activity__talk {
+        gap: 0.15rem;
+      }
+
+      .activity__foot > .activity__talk .said {
+        max-inline-size: max(50% - 0.5rem, 17.5rem);
+      }
+
+      .activity__call {
+        max-inline-size: max(50% - 0.5rem, 17.5rem);
+      }
+
+      .activity__foot > .activity__talk .said span {
+        margin-block: 0;
+        padding: 0.2rem 0.9rem;
+        border-width: 3px;
+        font-size: clamp(0.95rem, 4.6 * var(--seen-vh), 1.2rem);
+      }
+
+      .task {
+        gap: 0.4rem;
+        padding: 0.19rem 0.75rem 0.19rem 0.19rem;
+      }
+
+      .task__face {
+        inline-size: 2rem;
+        block-size: 2rem;
+      }
+
+      .task__words {
+        font-size: 1.05rem;
+      }
+    }
+  }
+
+  /*
+   * On a phone held upright the chart is under the plate with north written
+   * over it, and beside it is what Sylvie asks for. Only her words are down
+   * over the wheel, so the sea between them is clear.
+   */
+  @media (max-width: 34rem) and (min-height: 31.01rem) {
+    .chart {
+      --chart-size: clamp(5.1rem, min(31vw, 34 * var(--seen-vh) - 5.4rem), 9rem);
+
+      inset-block-start: calc(var(--safe-top) + 8.3rem);
+      grid-template-rows: auto var(--chart-size) auto;
+      padding-block-start: 0.2rem;
+    }
+
+    .chart__squares {
+      grid-area: 2 / 2;
+    }
+
+    .chart__side {
+      grid-area: 2 / 1;
+    }
+
+    .chart__foot {
+      grid-area: 3 / 2;
+    }
+
+    .chart__north {
+      position: static;
+      grid-area: 1 / 2;
+      display: flex;
+      justify-self: center;
+      align-items: center;
+      gap: 0.1rem;
+      inline-size: auto;
+      padding: 0;
+      background: none;
+      font-size: 1rem;
+    }
+
+    .chart__north .icon {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+
+    .activity[data-game="charting"][data-steering] {
+      .activity__foot > .activity__talk {
+        display: contents;
+      }
+
+      .activity__call {
+        position: absolute;
+        inset-block-start: calc(var(--safe-top) + 8.3rem);
+        inset-inline: calc(var(--safe-left) + 0.2rem) calc(var(--safe-right) + clamp(5.1rem, min(31vw, 34 * var(--seen-vh) - 5.4rem), 9rem) + 2.9rem);
+        text-align: start;
+      }
+
+      .activity__foot > .activity__talk .said {
+        position: absolute;
+        inset-inline: calc(var(--safe-left) + var(--steer-edge)) calc(var(--safe-right) + var(--steer-edge) + 0.95 * var(--steer-size) + 0.5rem);
+        inset-block-end: calc(var(--safe-bottom) + var(--steer-edge) + var(--steer-size) + 8px + 0.4rem);
+      }
+
+      .activity__foot > .activity__talk .said span {
+        padding: 0.3rem 0.9rem;
+        border-width: 3px;
+        font-size: 1.05rem;
+      }
+
+      .task {
+        gap: 0.4rem;
+        padding: 0.3rem 0.8rem 0.35rem 0.3rem;
+        border-radius: 1.4rem;
+      }
+
+      .task__face {
+        inline-size: 2.2rem;
+        block-size: 2.2rem;
+      }
+
+      .task__words {
+        font-size: 1.05rem;
+      }
+    }
+  }
+
+  /* On the smallest of them there is not the width for her face beside her words as well. */
+  @media (max-width: 23.9rem) and (min-height: 31.01rem) {
+    .activity[data-game="charting"][data-steering] .task {
+      padding-inline-start: 0.8rem;
+    }
+
+    .activity[data-game="charting"][data-steering] .task__face {
+      display: none;
+    }
+  }
+
+  /* And on a short one the wheel and the pedals come down in size with the height, so that the chart has its room over them. */
+  @media (max-width: 34rem) and (min-height: 31.01rem) and (max-height: 44rem) {
+    .activity[data-game="charting"][data-steering] {
+      --steer-size: clamp(4.5rem, 25 * var(--seen-vh) - 2.9rem, clamp(5.5rem, 25vmin, 7rem));
+    }
+  }
+
+  @media (max-width: 34rem) and (min-height: 31.01rem) and (max-height: 35rem) {
+    .activity[data-game="charting"][data-steering] .activity__foot > .activity__talk .said span {
+      font-size: 0.95rem;
+    }
+  }
+
+  /* The regatta's words are over the pedals, close under Pause on the shortest phones: narrow edges save them a line. */
+  @media (max-height: 31rem) {
+    .activity[data-game="sailing"] .activity__foot > .activity__talk .said span {
+      padding: 0.3rem 0.9rem;
+      border-width: 3px;
+    }
+  }
+
+  /* And on the narrowest phones Gulliver's card, with its arrow, has to end short of the pedals. */
+  @media (max-width: 22rem) {
+    .activity[data-game="sailing"] .task {
+      gap: 0.35rem;
+    }
+
+    .activity[data-game="sailing"] :is(.task__face, .task__way) {
+      inline-size: 2.4rem;
+      block-size: 2.4rem;
     }
   }
 }

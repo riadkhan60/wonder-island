@@ -726,7 +726,7 @@ describe("the finish", () => {
 });
 
 describe("the end of a race for the racers outside the first three", () => {
-  const FIVE: readonly RacerId[] = ["skip", "pepper", "monty", "pip", "bramble"];
+  const FIVE: readonly RacerId[] = ["skip", "pepper", "monty", "barley", "bramble"];
   const start = away(1, 1, 7, FIVE);
   const home = play(start, idle, 320, (state) => state.rivals.every((rival) => rival.home !== null && (rival.home > CUP.podium || rival.kart.speed === 0)));
   // Over a lap later: the first three still where they stopped, the others still going round. Once they have settled to it, how they go.
@@ -1184,7 +1184,7 @@ describe("the other racers' pace", () => {
   });
 
   it("waits for Milo by the leader of those he has to beat when the others are held under his pace, raced again: not by the two quickest, out of his reach far up the road", () => {
-    const begun = put(play(startCup(1, 2, 7, 0, CANYON_CUP, ["pepper", "monty", "pip"], 0.5), idle, 5, saw("go")).state, -30, 0);
+    const begun = put(play(startCup(1, 2, 7, 0, CANYON_CUP, ["pepper", "monty", "barley"], 0.5), idle, 5, saw("go")).state, -30, 0);
     const placed = (rival: Rival, along: number, side: number): Rival => ({ ...setDown(rival, along, side, 0.8), ahead: along > -30 });
     const third = begun.rivals.findIndex((rival) => rival.rank === CUP.podium - 1);
     const near = placed(begun.rivals[third], -24, 2.5);

@@ -41,14 +41,14 @@ describe("who rides along in a racer's kart", () => {
 
   it("is nobody for a racer who has no little ones", () => {
     const progress = everyoneHome();
-    for (const id of ["olive", "bruno", "gigi", "zola", "skip", "pepper", "monty", "pip", "bramble", "clover"] as const) expect(passengers(id, progress), id).toBeNull();
+    for (const id of ["olive", "bruno", "gigi", "zola", "skip", "pepper", "monty", "barley", "bramble", "clover"] as const) expect(passengers(id, progress), id).toBeNull();
   });
 
   it("is a grown-up's family, found or not yet, so that it can be got ready to ride before it does", () => {
     const progress = createProgress();
     expect(familyOf("juno")).toEqual({ kind: "kit", count: 5 });
     expect(familyOf("dottie")).toEqual({ kind: "duckling", count: 3 });
-    for (const id of ["olive", "zola", "skip", "pip"] as const) expect(familyOf(id), id).toBeNull();
+    for (const id of ["olive", "zola", "skip", "barley"] as const) expect(familyOf(id), id).toBeNull();
     for (const id of CUP_FIELD) {
       expect(passengers(id, progress), id).toBeNull();
       expect(passengers(id, everyoneHome()), id).toEqual(familyOf(id));

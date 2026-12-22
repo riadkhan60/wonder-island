@@ -67,7 +67,8 @@ const VEHICLE_BUTTONS: Record<VehicleKind, { in: IconName; out: IconName; name: 
  * a tune, or to hear again the one being copied. What Milo drives has the
  * same sunshine yellow both ways, clear of the red brake and green go pedals
  * it sits over at the wheel; its arrow shows which way he hops, and it is
- * drawn and named as what it is: his kart, the digger in Builder's Town, or his boat in Puffin Harbour.
+ * drawn and named as what it is: his kart, the digger in Builder's Town, the
+ * engine at Whistle Junction or his boat in Puffin Harbour.
  */
 export function playButton(action: PlayAction | null, near: Nearby): PlayButton | null {
   switch (action) {

@@ -442,7 +442,7 @@
   }
 
   .goals,
-  .hints,
+  .clues,
   .stickers,
   .ticks {
     margin: 0;
@@ -512,13 +512,13 @@
   }
 
   /* The treasure map: one line per hidden treasure. Each line is a button that reads its hint aloud. */
-  .hints {
+  .clues {
     display: grid;
     gap: 0.5rem;
   }
 
   @media (min-width: 40rem) {
-    .hints {
+    .clues {
       grid-template-columns: 1fr 1fr;
     }
   }

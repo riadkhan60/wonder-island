@@ -515,14 +515,14 @@
   }
 
   /*
-   * On a phone, held either way, a game played out in the world keeps its
-   * plate to one row: the game's picture, the round dots and how far along
-   * the round is. Its name and what to do are still there for screen readers,
-   * and the friend said what to do as the game began. Drawn, they would wrap
-   * onto lines of their own, and the plate would reach down over the far
-   * road, where the gates and the bays are seen.
+   * On a phone, held either way, and in a small window on a computer, a game
+   * played out in the world keeps its plate to one row: the game's picture,
+   * the round dots and how far along the round is. Its name and what to do
+   * are still there for screen readers, and the friend said what to do as the
+   * game began. Drawn, they would wrap onto lines of their own, and the plate
+   * would reach down over the far road, where the gates and the bays are seen.
    */
-  @media (max-width: 34rem), (max-height: 31rem) {
+  @media (max-width: 34rem), (max-height: 31rem), (min-aspect-ratio: 1/1) and (max-width: 51.99rem), (max-width: 51.99rem) and (max-height: 45rem) {
     .activity .plate {
       display: flex;
       flex-wrap: wrap;
@@ -749,8 +749,8 @@
     margin-block-start: auto;
   }
 
-  /* Between the Leave and Pause buttons when there is room, as for the play-mat games (see .minigame). */
-  @media (min-width: 52rem), (max-height: 31rem) {
+  /* Between the Leave and Pause buttons when there is room, as for the play-mat games (see .minigame); on one row there is, on any screen that is not a phone's or a tablet's held upright. */
+  @media (min-width: 52rem), (max-height: 31rem), (min-aspect-ratio: 1/1) {
     .activity {
       display: grid;
       grid-template-columns: var(--leave-size) minmax(0, 1fr) var(--pause-size);
@@ -777,14 +777,28 @@
   }
 
   /*
+   * A plate of one row is not as tall as the buttons beside it. The first row
+   * is held open as tall as they are, so that a friend's card or words
+   * reaching right across start below them.
+   */
+  @media (max-height: 31rem), (min-aspect-ratio: 1/1) and (max-width: 51.99rem) {
+    .activity::before {
+      content: "";
+      grid-area: 1 / 1;
+      block-size: var(--pause-size);
+    }
+  }
+
+  /*
    * On the climb the row of holds Gus asks about is in the middle of the
    * picture, so his question and the kind words ride with the letter buttons
    * instead: just over them on a narrow screen, and where there is room his
    * question on their left and the kind words on their right, clear of Milo
-   * on the rock. The round's choices are wider, so over them the words go
-   * back on top.
+   * on the rock. (A phone held sideways has no height to put them over the
+   * letters, so there they are beside them however narrow it is.) The round's
+   * choices are wider, so over them the words go back on top.
    */
-  @media (min-width: 40rem) {
+  @media (min-width: 43rem), (max-height: 31rem) and (min-aspect-ratio: 1/1) {
     .activity__foot:has(> .holds) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -975,8 +989,8 @@
     rotate: 90deg;
   }
 
-  /* A phone held sideways: a smaller call card, so it fits beside the letter buttons and covers less of the picture. */
-  @media (max-height: 31rem) {
+  /* A phone held sideways, or a small one held upright: a smaller call card, so it fits beside the letter buttons or over the steering ones, and covers less of the picture. */
+  @media (max-height: 31rem), (max-width: 34rem) and (max-height: 35rem) {
     .call__face {
       inline-size: 3rem;
       block-size: 3rem;
@@ -1090,7 +1104,8 @@
     /* A pedal's grip: faint ridges across it, under the word. */
     background-image: repeating-linear-gradient(to bottom, transparent 0 0.6rem, rgb(var(--shadow-ink) / 0.08) 0.6rem 0.85rem);
     color: var(--color-ink);
-    font-size: clamp(1.35rem, 4.6vmin, 1.75rem);
+    /* Where the pedals come down in size, on a short screen, their arrow and word come down with them. */
+    font-size: min(clamp(1.35rem, 4.6vmin, 1.75rem), var(--steer-size) * 0.245);
     font-weight: 700;
     line-height: 1;
     -webkit-touch-callout: none;
@@ -1099,8 +1114,8 @@
   }
 
   .btn.pedal .icon {
-    inline-size: 2.1rem;
-    block-size: 2.1rem;
+    inline-size: min(2.1rem, var(--steer-size) * 0.38);
+    block-size: min(2.1rem, var(--steer-size) * 0.38);
   }
 
   .btn.pedal--go {
@@ -1283,7 +1298,7 @@
 
   /* On a phone held sideways, the up and down buttons reach the words under the plate: those keep clear of them, still centred. */
   @media (max-height: 31rem) {
-    .activity[data-steering="steer-y"] .activity__talk {
+    .activity:is([data-steering="steer-y"], [data-steering="wings"]) .activity__talk {
       padding-inline: calc(var(--steer-size) + var(--steer-edge));
     }
   }
@@ -1324,6 +1339,28 @@
     .activity[data-steering="drive"] .activity__foot > .activity__talk .said {
       margin-block-end: 0;
       text-align: start;
+    }
+  }
+
+  /* On a phone less than 375 px wide the card itself has to be small to stand clear of the pedals, whatever the sum. */
+  @media (max-width: 23.4rem) {
+    .activity[data-steering="drive"] .activity__foot > .activity__talk {
+      .task {
+        gap: 0.4rem;
+        margin-inline: 0;
+        padding: 0.19rem 0.6rem 0.19rem 0.19rem;
+      }
+
+      .task__face {
+        inline-size: 2rem;
+        block-size: 2rem;
+      }
+
+      .task__sum {
+        padding-inline: 0.5rem;
+        border-width: 2px;
+        font-size: max(1.25rem, 6.25vw);
+      }
     }
   }
 
@@ -1549,6 +1586,11 @@
       justify-self: center;
     }
 
+    /* At a round's end there is no machine to leave room for: the words start below the buttons. */
+    .activity:is([data-game="stacking"], [data-game="weighing"], [data-game="rolling"], [data-game="piping"]):not([data-machine]) .activity__talk {
+      margin-block-start: 0.4rem;
+    }
+
     .activity[data-machine]:not([data-machine="pipes"]) .activity__call {
       grid-column: 2;
     }
@@ -1591,11 +1633,20 @@
    * The levers keep below the machine too. On a phone held sideways they are
    * the size of a big thumb and no more, and sit close in to the corners; a
    * little higher than that they grow with the screen until they are the
-   * size they have everywhere else.
+   * size they have everywhere else. In a window hardly wider than it is tall
+   * the words between them need their share of the width.
    */
   @media (min-aspect-ratio: 1/1) and (min-height: 31.01rem) and (max-height: 44.99rem) {
     .activity[data-machine] {
-      --steer-size: min(7rem, 27.5 * var(--seen-vh) - 2.1rem);
+      --steer-size: min(7rem, 27.5 * var(--seen-vh) - 2.1rem, max(4.5rem, 12.5vw));
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-width: 51.99rem) {
+    .activity[data-machine] .said span {
+      padding: 0.3rem 0.9rem;
+      border-width: 3px;
+      font-size: 1.05rem;
     }
   }
 
@@ -1709,6 +1760,93 @@
     }
   }
 
+  /* Lola's words lie between the lambs on the plate and the joystick, which on a phone held sideways are close together: they are set a little smaller. */
+  @media (max-height: 31rem) {
+    .activity[data-game="herding"] .said span {
+      padding: 0.3rem 0.9rem;
+      border-width: 3px;
+      font-size: 1.05rem;
+    }
+  }
+
+  /* On Skye's back the way up stands over the way down, as the digger's pedals do on the way to a bridge: on the shortest phones held upright the words keep to the left of them. */
+  @media (max-width: 34rem) and (max-height: 35rem) {
+    .activity:is([data-game="flying"], [data-game="bridging"]) .said {
+      margin-inline-end: calc(var(--steer-size) + 0.75rem);
+    }
+  }
+
+  /*
+   * In a small window on a computer the card of keys would lie over the
+   * friend's card or over a pedal, or push the buttons off the screen. Every
+   * pedal, wheel, lever and button there is on the screen to press, so the
+   * card of keys is what gives way. (At Wilf's pipes and on Shimmer's back
+   * there is nothing to press without a touch screen: there it stays.)
+   */
+  @media (max-width: 51.99rem) {
+    .activity:is([data-steering="steer-y"], [data-steering="drive"], [data-steering="aim"], [data-steering="train"], [data-machine]:not([data-machine="pipes"])) .hints--action {
+      display: none;
+    }
+  }
+
+  @media (max-height: 38rem), (max-width: 51.99rem) and (max-height: 48rem) {
+    .activity__foot:has(> :is(.presses, .quay, .garden-pad)) > .hints--action {
+      display: none;
+    }
+  }
+
+  /*
+   * In the driving games of Turbo Canyon and the games of Whistle Junction
+   * and Dewdrop Garden the friend's card and words are under the plate and
+   * what is pressed is along the bottom, and on a short screen the two would
+   * meet: a phone held sideways, or a small one held upright in a browser
+   * that keeps its own bars on the screen. There the card is one low line,
+   * and the words are set at the size a long line has on a phone.
+   */
+  @media (max-height: 31rem), (max-width: 34rem) and (max-height: 40rem) {
+    .activity:is(
+      [data-game="laps"], [data-game="gates"], [data-game="jumps"], [data-game="parcels"], [data-game="parking"],
+      [data-game="steaming"], [data-game="coupling"], [data-game="stopping"], [data-game="chiming"], [data-game="routing"],
+      [data-game="skimming"], [data-game="planting"], [data-game="doubling"], [data-game="mirroring"], [data-game="slicing"], [data-game="drumming"]
+    ) {
+      .activity__talk {
+        margin-block-start: -0.35rem;
+      }
+
+      .said span {
+        padding: 0.3rem 0.9rem;
+        border-width: 3px;
+        font-size: 1.05rem;
+      }
+
+      .task {
+        gap: 0.4rem;
+        padding: 0.19rem 0.75rem 0.19rem 0.19rem;
+      }
+
+      .task__face {
+        inline-size: 2rem;
+        block-size: 2rem;
+      }
+
+      .task__what {
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 0.1rem 0.5rem;
+      }
+
+      .task__words {
+        font-size: 1.05rem;
+      }
+
+      .task__sum {
+        padding-inline: 0.5rem;
+        border-width: 2px;
+        font-size: 1.4rem;
+      }
+    }
+  }
+
   /* The climb's letter buttons: like the holds on the rock, a pale plate with the letter on it, edged in the row's colour. */
   .holds {
     display: flex;
@@ -1732,6 +1870,35 @@
     font-size: clamp(2.5rem, min(11vw, 9.5vh), 3.25rem);
     font-weight: 700;
     line-height: 1;
+  }
+
+  /* On the narrowest phones held sideways the letters, the question and the kind words are all smaller, to stand side by side. */
+  @media (max-width: 39.99rem) and (max-height: 31rem) and (min-aspect-ratio: 1/1) {
+    .activity__foot:has(> .holds) {
+      .holds {
+        gap: 0.6rem;
+      }
+
+      .btn.holds__letter {
+        inline-size: 4.75rem;
+        font-size: 2.5rem;
+      }
+
+      .call__face {
+        inline-size: 2.5rem;
+        block-size: 2.5rem;
+      }
+
+      .call__word {
+        font-size: 1.2rem;
+      }
+
+      .said span {
+        padding: 0.3rem 0.8rem;
+        border-width: 3px;
+        font-size: 1.15rem;
+      }
+    }
   }
 
   /* While Milo climbs, the letter picked stays pressed and bright, and the others wait. */
@@ -2091,8 +2258,11 @@
     padding-inline: 0.75rem;
   }
 
+  /* The foot of the screen is as wide as what is in it, so what this card keeps clear at its sides has to be a margin: the foot counts that in, and the keys stay on one row wherever one fits. */
   .hints--action {
+    justify-content: center;
     max-inline-size: calc(100% - 1rem);
+    margin-inline: 0.5rem;
     padding: 0.55rem 1.1rem;
     border-radius: 1.25rem;
     background: rgb(255 255 255 / 0.9);
@@ -2603,13 +2773,6 @@
     }
 
     .minigame::before {
-      content: "";
-      grid-area: 1 / 1;
-      block-size: 3.75rem;
-    }
-
-    /* The same in a game played out in the world, whose plate here is a single row, not as tall as the buttons. */
-    .activity::before {
       content: "";
       grid-area: 1 / 1;
       block-size: 3.75rem;

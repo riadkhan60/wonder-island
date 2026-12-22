@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { PLAYER } from "@/game/config/player";
+import { CUP_FIELD, racerName } from "@/game/logic/cupField";
+import { BOAT_NAMES } from "@/game/logic/harbourWords";
 import { bounceHeightIn, jumpHeightIn, tuningIn } from "@/game/logic/locomotion";
+import { RACE } from "@/game/logic/loopRace";
 import { STAGE_FRIEND, STAGE_MILO, minigameOfHost } from "@/game/logic/minigames";
+import { RIVAL_NAMES } from "@/game/logic/pondLaps";
 import { slopeDegrees } from "./heights";
 import { nearestOnTrack, poseAt, skyLoop } from "./track";
 import { BUILDING_GAMES, DRIVING_GAMES, RAILWAY_GAMES, HARBOUR_GAMES, GARDEN_GAMES, WORLD_IDS, isActionGame, type WorldId } from "./types";
@@ -327,6 +331,17 @@ describe("the worlds", () => {
       ...w.chimes.map((c) => c.id),
     ]);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("calls no two of the friends, little ones, racers, boats and engines by the same name", () => {
+    const names = [
+      ...CUP_FIELD.map(racerName),
+      ...ALL_WORLDS.flatMap((w) => w.mission.littleOnes.map((little) => little.name)),
+      ...Object.values(BOAT_NAMES),
+      ...Object.values(RIVAL_NAMES),
+      ...RACE.rivals.map((engine) => engine.id),
+    ].map((name) => name.toLowerCase());
+    expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
   });
 
   it("knows what Milo walks on in each world", () => {

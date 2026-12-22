@@ -20,7 +20,7 @@ import { IDLE, halting, wrapYaw, type KartEvent, type KartInput } from "./kart";
 import { readySea, seaYaw } from "./seaWay";
 
 /** The boats that sail along, each with a gull at the tiller. */
-export const REGATTA_BOATS = ["teacup", "marigold", "thistle"] as const;
+export const REGATTA_BOATS = ["teacup", "custard", "plum"] as const;
 export type RegattaBoatId = (typeof REGATTA_BOATS)[number];
 
 interface Point {

@@ -372,7 +372,7 @@ export function ActivityOverlay() {
   const machine = pad === "crane" || pad === "scale" || pad === "ramp" || pad === "pipes" ? pad : null;
   const scoop = view.levers?.find((lever) => lever.press === "scoop");
   const roundDone = view.status === "round-complete" || view.status === "finished";
-  const hints = view.pad?.hints ?? keyHints(view.id);
+  const hints = view.pad?.hints ?? view.quay?.hints ?? keyHints(view.id);
   const rounds = Array.from({ length: view.rounds }, (_, i) => i + 1);
   const low = talkByButtons(view.id);
   const talk = (

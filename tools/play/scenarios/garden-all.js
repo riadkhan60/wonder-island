@@ -1,7 +1,8 @@
 // Plays Dewdrop Garden from the balloon to the last sticker, the learning games apart (garden-games.js and
 // garden-fly.js play those), and takes pictures: every friend is talked to, every little one found and
 // brought home, every star and gem reached on Milo's feet or on Shimmer's back, every seedling propped,
-// every tune copied, and another world visited and the garden come back to with everything kept.
+// every tune copied, and another world visited, the garden come back to and the page loaded again with
+// everything kept.
 //
 //   PARTS=talk,rescue,stars,jobs,tunes,trip,screens node tools/play/play.js tools/play/scenarios/garden-all.js 1280 720
 module.exports = async (page, h) => {
@@ -66,9 +67,14 @@ module.exports = async (page, h) => {
     const left = await missing();
     h.log('on foot', JSON.stringify(await got()), 'left for Shimmer', JSON.stringify(left.map((o) => [o.id, +o.x.toFixed(1), +o.y.toFixed(1), +o.z.toFixed(1)])));
     const mode = () => W(() => window.__WONDER__.game.getState().shimmer?.mode);
-    const s = await W(() => { const q = window.__WONDER__.game.getState().shimmer; return { x: q.x, z: q.z }; });
-    await teleport(s.x + 2.2, s.z + 1, -Math.PI / 2); await h.wait(1200);
-    await tap('KeyE'); await h.wait(1800); h.log('on her back:', await mode());
+    // She may be on her way to a leaf nearer to him: she is hopped on once she has landed.
+    for (let tries = 0; tries < 3 && (await mode()) !== 'flying'; tries++) {
+      await until(() => window.__WONDER__.game.getState().shimmer?.mode === 'parked', null, 40000);
+      const s = await W(() => { const q = window.__WONDER__.game.getState().shimmer; return { x: q.x, z: q.z }; });
+      await teleport(s.x + 2.2, s.z + 1, -Math.PI / 2); await h.wait(1200);
+      await tap('KeyE'); await h.wait(1800);
+    }
+    h.log('on her back:', await mode());
     for (const o of left) {
       await W((to) => {
         const keys = {};
@@ -140,6 +146,9 @@ module.exports = async (page, h) => {
     }
     h.log('everything kept after a trip:', before === JSON.stringify(await got()));
     await shot('back');
+    await page.reload(); await page.waitForFunction(() => window.__WONDER__ && window.__WONDER__.game.getState().worldReady, null, { timeout: 120000 });
+    h.log('everything kept after loading the page again:', before === JSON.stringify(await got()));
+    await page.locator('.menu__play').click({ force: true }); await h.wait(2500);
   }
   if (parts.includes('screens')) {
     await clear();

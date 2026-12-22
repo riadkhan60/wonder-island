@@ -38,6 +38,8 @@ export interface QuayButton {
 export interface QuayPad {
   picks: QuayButton[];
   acts: QuayButton[];
+  /** What the keys of a keyboard do just now. */
+  hints: KeyHint[];
 }
 
 const act = (key: string, label: string, press: ActivityPress, glow: boolean, icon?: IconName): QuayButton => ({ key, label, ...(icon ? { icon } : {}), does: { press }, glow, picked: false, ready: true });
@@ -56,13 +58,28 @@ export function quayPad(game: ActivityGame): QuayPad | null {
     default:
       return null;
   }
-  const pad = buttonsOf(game);
+  const { picks, acts } = buttonsOf(game);
   const playing = game.state.phase === "play";
-  if (!playing) for (const button of [...pad.picks, ...pad.acts]) button.ready = false;
-  return pad;
+  if (!playing) for (const button of [...picks, ...acts]) button.ready = false;
+  return { picks, acts, hints: hintsOf(game, picks) };
 }
 
-function buttonsOf(game: Extract<ActivityGame, { id: "paying" | "sharing" | "mooring" | "tallying" }>): QuayPad {
+type QuayGame = Extract<ActivityGame, { id: "paying" | "sharing" | "mooring" | "tallying" }>;
+
+/** With numbers to choose from the keys choose one, where a moment before they moved crates about. */
+function hintsOf(game: QuayGame, picks: QuayButton[]): KeyHint[] {
+  if (picks.some((button) => button.number !== undefined)) {
+    return [
+      { keys: ["←", "→"], what: "Pick a number" },
+      { keys: ["Space"], what: "Choose" },
+    ];
+  }
+  const hints = quayKeys(game.id);
+  const change = game.id === "paying" && game.state.task === "change";
+  return change ? hints.map((hint) => (hint.what === "Pay" ? { ...hint, what: "Give the change" } : hint)) : hints;
+}
+
+function buttonsOf(game: QuayGame): Omit<QuayPad, "hints"> {
   switch (game.id) {
     case "paying": {
       const { state } = game;
@@ -202,7 +219,7 @@ export function chartSpot(at: { x: number; z: number }): { across: number; down:
   return { across: share(at.x, columns[0] - size / 2, columns.length * size), down: share(at.z, rows[rows.length - 1] - size / 2, rows.length * size) };
 }
 
-/** The keys of the quay's games. */
+/** The keys of the quay's games, as each begins. */
 export function quayKeys(id: ActivityGame["id"]): KeyHint[] {
   switch (id) {
     case "paying":

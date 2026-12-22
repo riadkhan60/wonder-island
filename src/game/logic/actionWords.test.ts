@@ -373,7 +373,7 @@ describe("Zola at the Canyon Cup", () => {
     const cup = started("laps");
     const place = (now: number, was: number, passed: RacerId | null) => say({ game: "laps", event: { type: "place", place: now, was, passed } }, cup);
     expect(place(12, 13, "juno")).toEqual({ line: "You passed Juno!", tone: "good" });
-    expect(place(30, 31, "pip")).toEqual({ line: "You passed Pip!", tone: "good" });
+    expect(place(30, 31, "barley")).toEqual({ line: "You passed Barley!", tone: "good" });
     expect(place(4, 5, "skip")).toEqual({ line: "You passed Skip!", tone: "good" });
     expect(place(12, 13, null)).toBeNull();
     expect(place(11, 13, null)).toBeNull();

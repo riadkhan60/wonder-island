@@ -34,9 +34,12 @@ module.exports = async (page, h) => {
       }
       await clear();
       await walk(spot, within, side < 0 ? 40 : 10);
-      await h.wait(350);
-      await clear();
-      if (await done()) return side;
+      // A bounce takes a moment to carry Milo up to the star that hangs over the mailbags.
+      for (let i = 0; i < 6; i++) {
+        await h.wait(350);
+        await clear();
+        if (await done()) return side;
+      }
     }
     return null;
   };

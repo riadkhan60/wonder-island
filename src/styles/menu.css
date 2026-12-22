@@ -253,12 +253,13 @@
     gap: 0.75rem;
   }
 
+  /* Two columns, which leave the most room beside the name of the game, the buttons and the chips. */
   .menu__hints {
     position: absolute;
     inset-block-end: var(--safe-bottom);
     inset-inline-end: var(--safe-right);
-    justify-content: flex-end;
-    max-inline-size: min(42rem, 62vw);
+    display: grid;
+    grid-template-columns: auto auto;
     padding: 0.65rem 1.1rem;
     border-radius: 1.25rem;
     background: rgb(255 255 255 / 0.9);

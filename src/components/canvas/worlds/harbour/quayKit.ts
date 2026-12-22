@@ -111,7 +111,7 @@ const SHARE = { x: WHARF_WEST.x, z: 18.5, apart: 4.4, crate: 0.72, long: 4 } as 
 /** The crates that wait on the wharf: so many in a row, so far apart, the first row right behind the kerb. */
 const PILE = { row: 8, apart: 0.84, rows: [22.85, 23.67] } as const;
 const wharfTop = WHARF_WEST.startHeight;
-const TIED: readonly string[] = [BOAT_COLOURS.teacup, "#ef7f6c", BOAT_COLOURS.marigold, BOAT_COLOURS.thistle];
+const TIED: readonly string[] = [BOAT_COLOURS.teacup, "#ef7f6c", BOAT_COLOURS.custard, BOAT_COLOURS.plum];
 
 export const shareBoatX = (index: number, count: number) => SHARE.x + (index - (count - 1) / 2) * SHARE.apart;
 

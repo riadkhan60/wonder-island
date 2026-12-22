@@ -73,7 +73,7 @@ export const SLED_SEAT = { y: 0.26, z: -0.12 } as const;
  */
 export const SLED_HANDS: Record<Racer, Vec3> = {
   milo: [0.27, 0.58, 0.22],
-  pip: [0.15, 0.58, 0.2],
+  barley: [0.15, 0.58, 0.2],
   bramble: [0.15, 0.58, 0.2],
   clover: [0.15, 0.58, 0.2],
 };

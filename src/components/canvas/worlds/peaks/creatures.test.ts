@@ -8,7 +8,7 @@ import { SLED_HANDS, SLED_SEAT, buildLamb, buildMarmot, buildRacer, buildSled, t
 import { LAMB, LAMB_BELLS, MARMOT, RACERS, SLED_TRIM } from "./palette";
 
 const BELLS: Bell[] = ["blue", "yellow"];
-const RIDERS: Racer[] = ["milo", "pip", "bramble", "clover"];
+const RIDERS: Racer[] = ["milo", "barley", "bramble", "clover"];
 
 const triangles = (geometry: THREE.BufferGeometry) => (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
 
@@ -228,10 +228,10 @@ describe("the marmots of the race", () => {
   });
 
   it("makes the three marmots alike but for their colours", () => {
-    const [pip, ...others] = MARMOTS.map(({ id }) => buildRacer(id));
+    const [barley, ...others] = MARMOTS.map(({ id }) => buildRacer(id));
     for (const other of others) {
-      expect(other.attributes.position.count).toBe(pip.attributes.position.count);
-      expect(corners(other).every((corner, i) => corner.distanceTo(corners(pip)[i]) < 1e-6)).toBe(true);
+      expect(other.attributes.position.count).toBe(barley.attributes.position.count);
+      expect(corners(other).every((corner, i) => corner.distanceTo(corners(barley)[i]) < 1e-6)).toBe(true);
     }
   });
 

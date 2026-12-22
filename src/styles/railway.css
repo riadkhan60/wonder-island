@@ -93,15 +93,15 @@
   .btn.presses__one {
     --drop: 7px;
 
-    inline-size: clamp(4rem, min(19vw, 20vh), 5.75rem);
-    block-size: clamp(4rem, min(19vw, 20vh), 5.75rem);
+    inline-size: clamp(4rem, min(19vw, 20 * var(--seen-vh)), 5.75rem);
+    block-size: clamp(4rem, min(19vw, 20 * var(--seen-vh)), 5.75rem);
     min-inline-size: 0;
     min-block-size: 0;
     padding: 0;
     border-width: 5px;
     border-radius: 1.4rem;
     color: var(--color-ink);
-    font-size: clamp(1.6rem, min(7vw, 7.5vh), 2.2rem);
+    font-size: clamp(1.6rem, min(7vw, 7.5 * var(--seen-vh)), 2.2rem);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1;
@@ -113,7 +113,7 @@
     inline-size: auto;
     min-inline-size: 7.5rem;
     padding-inline: 1rem;
-    font-size: clamp(1.4rem, min(6vw, 6.5vh), 1.9rem);
+    font-size: clamp(1.4rem, min(6vw, 6.5 * var(--seen-vh)), 1.9rem);
   }
 
   .presses__way {
@@ -133,8 +133,8 @@
     opacity: 0.6;
   }
 
-  /* A phone held upright: the ready button goes over the others. */
-  @media (max-width: 40rem) {
+  /* A phone held upright: the ready button goes over the others. (A small one held sideways has the width for one row, and not the height for two.) */
+  @media (max-width: 40rem) and (max-aspect-ratio: 1/1) {
     .presses {
       grid-template-columns: auto auto;
       grid-template-areas: "go go" "one two";
@@ -186,8 +186,22 @@
     }
   }
 
-  /* On a phone held sideways the words are a little smaller, so that the longest still end above the buttons. */
-  @media (min-aspect-ratio: 1/1) and (max-height: 32rem) {
+  /* At the clock and over the plan of the track there is room on both sides of the picture on a phone held sideways: the card on the left, the words on the right. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
+    .activity:is([data-game="chiming"], [data-game="routing"]) .activity__talk {
+      flex-flow: row nowrap;
+      justify-content: space-between;
+      justify-self: stretch;
+      max-inline-size: none;
+    }
+
+    .activity:is([data-game="chiming"], [data-game="routing"]) :is(.activity__call, .said) {
+      max-inline-size: 30%;
+    }
+  }
+
+  /* On a phone held sideways, and in a low window, the words are a little smaller, so that the longest still end above the buttons. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 38rem) {
     .activity:is([data-game="chiming"], [data-game="routing"], [data-game="shunting"]) :is(.said span, .call) {
       padding: 0.3rem 0.7rem;
       font-size: 0.9rem;

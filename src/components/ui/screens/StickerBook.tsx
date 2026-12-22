@@ -79,7 +79,7 @@ function Clues({ words, clues }: { words: ClueWords; clues: readonly Clue[] }) {
   return (
     <>
       <h2 className="sheet__heading">{words.heading}</h2>
-      <ul className="hints">
+      <ul className="clues">
         {clues.map((clue) => (
           <li key={clue.id}>
             <button

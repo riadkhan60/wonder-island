@@ -15,11 +15,13 @@
 //   TOUCH=1                      a touch screen, as on a phone
 //   DSF=2                        device pixel ratio, for a picture a person will look at
 //   LOGS=80                      how many lines of the page's console to print at the end
+//   HUD=<file.json>              keep a copy of every screen the games show, for scenarios/games-fit.js
 //
 // Playwright and its browser come with the cloud container: never install them.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const hud = require('./hud-watch');
 
 (async () => {
   const [scenarioFile, w = '1280', h = '720', query = ''] = process.argv.slice(2);
@@ -38,6 +40,7 @@ const path = require('path');
   // The game must never talk to another site: any request that is not to this machine is reported.
   const external = new Set();
   page.on('request', (r) => { const u = new URL(r.url()); if (!['localhost', '127.0.0.1'].includes(u.hostname) && !u.hostname.endsWith('.localhost') && u.protocol.startsWith('http')) external.add(u.origin); });
+  if (process.env.HUD) await hud.start(page);
   const base = process.env.URL || 'http://localhost:3000/';
   await page.goto(base + query, { waitUntil: 'load' });
   // The game's test hooks (src/game/debug/debugBridge.ts) are on in development, or with ?debug in the address.
@@ -59,6 +62,7 @@ const path = require('path');
     console.log('SCENARIO ERROR:', e.message);
     await helpers.shot('error');
   }
+  if (process.env.HUD) console.log(`${await hud.save(page, process.env.HUD)} different screens kept in ${process.env.HUD}`);
   if (logs.length) console.log('--- console ---\n' + logs.slice(0, +(process.env.LOGS || 40)).join('\n'));
   if (external.size) console.log('EXTERNAL REQUESTS:', [...external].join(', '));
   await browser.close();

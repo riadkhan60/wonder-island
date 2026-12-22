@@ -207,4 +207,37 @@ describe("the overlay", () => {
     expect(talkByButtons("sailing")).toBe(true);
     expect(talkByButtons("paying")).toBe(false);
   });
+
+  it("tells on the card what the keys do just now: with numbers to choose from they choose one, and Space gives Lottie's change where it paid", () => {
+    /** The first moment of a game, following the light, when there are numbers on the buttons. */
+    const asked = (start: ActivityGame): ActivityGame => {
+      let game = start;
+      for (let i = 0; i < 60 && all(game).every((b) => b.number === undefined); i++) {
+        if (game.id === "tallying") game = { ...game, state: { ...game.state, played: game.state.played + 1 } };
+        const next = all(lit(game)).find((b) => b.glow);
+        if (!next) throw new Error("nothing glows");
+        game = press(game, next);
+        if (game.state.phase === "rest") game = { ...game, state: { ...game.state, phase: "play" } } as ActivityGame;
+      }
+      return game;
+    };
+    for (const start of [shares(1), berth(1)]) {
+      expect(quayPad(start)!.hints, start.id).toEqual(keyHints(start.id));
+      const question = asked(start);
+      const { picks, hints } = quayPad(question)!;
+      expect(hints, start.id).toEqual([
+        { keys: ["←", "→"], what: "Pick a number" },
+        { keys: ["Space"], what: "Choose" },
+      ]);
+      // And so they do: the arrows go along the numbers, and Space gives the one picked out.
+      expect(quayPad(pressActivity(question, "right").game)!.picks.map((b) => b.picked)).toEqual([false, true, false]);
+      const right = all(lit(question)).findIndex((b) => b.glow);
+      let there = question;
+      for (let i = picks.findIndex((b) => b.picked); i < right; i++) there = pressActivity(there, "right").game;
+      expect(pressActivity(there, "go").game, start.id).toEqual(answerActivity(there, picks[right].number!).game);
+    }
+    expect(quayPad(shop(1))!.hints).toEqual(keyHints("paying"));
+    expect(quayPad(shop(3))!.hints.map((h) => h.what)).toEqual(["Pick a coin", "Put, take back", "Give the change"]);
+    expect(quayPad(catching(1))!.hints).toEqual(keyHints("tallying"));
+  });
 });

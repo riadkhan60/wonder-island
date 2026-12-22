@@ -20,7 +20,7 @@
 import { createRng } from "@/game/core/rng";
 
 export type Side = "left" | "right";
-export type MarmotId = "pip" | "bramble" | "clover";
+export type MarmotId = "barley" | "bramble" | "clover";
 
 /** The run a race goes down. Distances are along its middle; `across` is to the right of the way down. */
 export interface RaceCourse {
@@ -93,7 +93,7 @@ export const PASS_WHOOSHES = 2;
  * lane, left or right of the run, from a little ahead of Milo at the start.
  */
 export const MARMOTS: readonly { id: MarmotId; name: string; lane: -1 | 1; start: number }[] = [
-  { id: "pip", name: "Pip", lane: -1, start: 0.4 },
+  { id: "barley", name: "Barley", lane: -1, start: 0.4 },
   { id: "bramble", name: "Bramble", lane: 1, start: 0.4 },
   { id: "clover", name: "Clover", lane: 1, start: 2.4 },
 ];

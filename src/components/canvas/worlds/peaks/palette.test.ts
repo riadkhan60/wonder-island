@@ -258,14 +258,14 @@ describe("the lambs and the racers of Breezy Peaks", () => {
 
   it("gives every racer a sled of their own colour, and each marmot a hat to match, plain on the run and from one another", () => {
     const racers = Object.keys(RACERS) as (keyof typeof RACERS)[];
-    expect([...racers].sort()).toEqual(["bramble", "clover", "milo", "pip"]);
+    expect([...racers].sort()).toEqual(["barley", "bramble", "clover", "milo"]);
     for (const racer of racers) {
       expect(apart(RACERS[racer].color, GROUND.run), racer).toBeGreaterThan(0.2);
       expect(lightness(RACERS[racer].dark), racer).toBeLessThan(lightness(RACERS[racer].color));
     }
     for (const a of racers) for (const b of racers) if (a < b) expect(apart(RACERS[a].color, RACERS[b].color), `${a} and ${b}`).toBeGreaterThan(0.2);
     // Each rider shows on their own sled: a golden marmot, or white Milo.
-    for (const marmot of ["pip", "bramble", "clover"] as const) expect(apart(RACERS[marmot].color, MARMOT.fur), marmot).toBeGreaterThan(0.15);
+    for (const marmot of ["barley", "bramble", "clover"] as const) expect(apart(RACERS[marmot].color, MARMOT.fur), marmot).toBeGreaterThan(0.15);
     expect(apart(RACERS.milo.color, MILO.fur)).toBeGreaterThan(0.25);
   });
 });

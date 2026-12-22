@@ -227,12 +227,12 @@ export const MARMOT = {
 
 /**
  * Every racer's own colour, a shade darker underneath: the colour of their
- * sled, and of the marmots' bobble hats. Milo's sled is red; Pip wears gold,
+ * sled, and of the marmots' bobble hats. Milo's sled is red; Barley wears gold,
  * Bramble purple and Clover green, so a child can call each one by name.
  */
 export const RACERS = {
   milo: { color: "#ff4f5e", dark: "#d93a4b" },
-  pip: { color: "#ffc21a", dark: "#e0a000" },
+  barley: { color: "#ffc21a", dark: "#e0a000" },
   bramble: { color: "#9a62e8", dark: "#7a47c6" },
   clover: { color: "#33b46a", dark: "#23914f" },
 } as const;

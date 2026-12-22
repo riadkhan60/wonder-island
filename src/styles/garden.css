@@ -157,15 +157,25 @@
     }
   }
 
+  /* On the narrowest phones the buttons of two side by side are a little smaller, no smaller than a thumb. */
+  @media (max-width: 22rem) {
+    .garden-pad[data-steppers="2"] .stepper .btn {
+      inline-size: 3rem;
+      block-size: 3rem;
+    }
+
+    .garden-pad[data-steppers="2"] .stepper__what {
+      inline-size: 2.5rem;
+    }
+  }
+
   /* The garden's cards of keys: one line where there is room for it, so that a card hides as little of the garden as it can. */
-  .hints.hints--garden {
-    display: flex;
-    flex-wrap: wrap;
+  .hints--garden {
     justify-content: center;
   }
 
   @media (min-width: 52rem) {
-    .hints.hints--garden {
+    .hints--garden {
       flex-wrap: nowrap;
       max-inline-size: none;
     }
