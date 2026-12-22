@@ -26,9 +26,10 @@ module.exports = async (page, h) => {
     let v = VIEWS[name];
     if (name === 'net') {
       const s = await W(() => window.__WONDER__.world.job.spots[0]);
-      v = [s.x - 3, s.y + 2.2, s.z - 3, s.x, s.y + 0.6, s.z];
+      v = [s.x + 1.6, s.y + 1.3, s.z + 1.6, s.x, s.y + 0.6, s.z];
     }
-    await page.evaluate(([x, y, z, lookX, lookY, lookZ]) => { window.__WONDER__.runtime.shot = { x, y, z, lookX, lookY, lookZ }; }, v);
+    // Held, for the harbour's own games put the usual camera back on every frame they are not played.
+    await page.evaluate(([x, y, z, lookX, lookY, lookZ]) => { Object.defineProperty(window.__WONDER__.runtime, 'shot', { configurable: true, get: () => ({ x, y, z, lookX, lookY, lookZ }), set() {} }); }, v);
     await h.wait(700);
     await h.shot(`harbour-${name}`);
   }
