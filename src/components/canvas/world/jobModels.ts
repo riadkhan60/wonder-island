@@ -126,6 +126,8 @@ export const JOB_SOLIDS: Record<JobKind, JobSolid | null> = {
   polish: { radius: 0.4, height: 1.05 },
   // A net on its rack: a thin fence as long as the rack.
   mend: { radius: 0.12, height: 1.1, length: NET.half },
+  // A seedling, and the twig beside it: he brushes past, as through a flower bed.
+  prop: null,
 };
 
 const SOIL = "#7a5235";
@@ -1648,6 +1650,59 @@ function brassBell(): JobModels {
   };
 }
 
+// ---------------------------------------------------------------------------
+// The drooping seedlings of the garden
+// ---------------------------------------------------------------------------
+
+/** A seedling of the garden: how high it stands once it is propped up, and the colours a test tells apart. */
+export const SEEDLING = { tall: 1.0, stem: "#6cb84f", limp: "#a9b55a", twig: "#9a7048", string: "#ff8f7a" } as const;
+
+/** A leaf of a seedling at a point: a flat round blade held out one way and tilted. */
+function seedlingLeaf(p: Vec3, turn: number, tilt: number, size: number, color: string, sway: number): THREE.BufferGeometry {
+  return at(at(part(ball(1, 1), color, { p: [size, 0, 0], s: [size, 0.02, size * 0.55] }, 0, sway), { r: [0, 0, tilt] }), { p, r: [0, turn, 0] });
+}
+
+/**
+ * A seedling in a round of dug earth. Before Milo helps, its stem has bent
+ * right over and its bud hangs its head, with a twig lying beside it. Once he
+ * has propped it up, it stands straight beside the twig, tied to it with a
+ * soft string, and its flower is open in its place's own colour.
+ */
+function droopingSeedling(): JobModels {
+  const base = merge([
+    paintGradient(at(dome(1, 14, 4), { s: [0.72, 0.12, 0.72] }), "#6f4d31", "#8a6243"),
+    ...[0.4, 1.7, 2.9, 4.2, 5.4].map((a, i) => part(ball(0.085 + (i % 2) * 0.03, 0), i % 2 ? "#c9c2b4" : "#b1aa9e", { p: [Math.cos(a) * 0.72, 0.02, Math.sin(a) * 0.72] })),
+  ]);
+  const { tall, stem, limp, twig, string } = SEEDLING;
+  const before = merge([
+    paint(tube([{ p: [0, 0, 0], r: 0.05 }, { p: [0.03, 0.42, 0], r: 0.045 }, { p: [0.26, 0.56, 0.02], r: 0.04 }, { p: [0.46, 0.34, 0.04], r: 0.035 }], 6, 4), limp),
+    part(ball(0.1, 1), "#ffffff", { p: [0.48, 0.25, 0.04], s: [0.85, 1.25, 0.85] }, 1),
+    part(cone(0.09, 0.1, 6), limp, { p: [0.47, 0.35, 0.04] }),
+    seedlingLeaf([0.02, 0.26, 0], 0.7, -0.85, 0.14, limp, 0),
+    seedlingLeaf([0.02, 0.34, 0], 3.6, -0.95, 0.13, limp, 0),
+    // The twig, waiting on the ground.
+    paint(rod([-0.55, 0.12, 0.42], [0.42, 0.12, 0.52], 0.035, 6), twig),
+    paint(rod([0.05, 0.12, 0.47], [0.2, 0.15, 0.62], 0.022, 5), twig),
+  ]);
+  const petals = Array.from({ length: 6 }, (_, k) => {
+    const a = (k / 6) * Math.PI * 2;
+    return part(ball(0.12, 0), "#ffffff", { p: [Math.cos(a) * 0.15, tall, Math.sin(a) * 0.15], r: [0, -a, 0.3], s: [1.1, 0.4, 0.75] }, 1, 0.02);
+  });
+  const after = merge([
+    // The twig stands beside it, forked at the top.
+    paint(rod([-0.13, 0, -0.03], [-0.1, 0.92, -0.03], 0.035, 6), twig),
+    paint(rod([-0.11, 0.66, -0.03], [-0.27, 0.86, -0.06], 0.022, 5), twig),
+    swayByHeight(paint(rod([0, 0, 0], [0, tall - 0.04, 0], 0.045, 6), stem), 0.02),
+    ...[0.38, 0.66].map((y) => part(torus(0.095, 0.022, 10, 4), string, { p: [-0.055, y, -0.015], r: [Math.PI / 2, 0, 0], s: [1.25, 1, 1] })),
+    seedlingLeaf([0, 0.28, 0], 0.7, 0.4, 0.17, stem, 0.004),
+    seedlingLeaf([0, 0.48, 0], 2.7, 0.45, 0.16, stem, 0.008),
+    seedlingLeaf([0, 0.62, 0], 5.0, 0.5, 0.14, stem, 0.012),
+    ...petals,
+    part(ball(0.095, 1), "#ffd43b", { p: [0, tall + 0.03, 0], s: [1, 0.7, 1] }, 0, 0.02),
+  ]);
+  return { base, before, after, focus: 0.6 };
+}
+
 const BUILDERS: Record<JobKind, () => JobModels> = {
   water: flowerBed,
   light: iceLantern,
@@ -1663,6 +1718,7 @@ const BUILDERS: Record<JobKind, () => JobModels> = {
   paint: newDoor,
   polish: brassBell,
   mend: buildNetRack,
+  prop: droopingSeedling,
 };
 
 export function buildJobModels(kind: JobKind): JobModels {

@@ -19,6 +19,7 @@ import { SAVANNA } from "./savanna";
 import { SNOW } from "./snow";
 import { TOWN } from "./town";
 import { RAILWAY } from "./railway";
+import { GARDEN } from "./garden";
 import { VALLEY } from "./valley";
 import { WORLD_IDS, type NpcId, type NpcSpec, type World, type WorldDef, type WorldId } from "./types";
 
@@ -58,6 +59,7 @@ const WORLDS: Record<WorldId, World> = {
   town: createWorld(TOWN),
   railway: createWorld(RAILWAY),
   harbour: createWorld(HARBOUR),
+  garden: createWorld(GARDEN),
 };
 
 export function getWorld(id: WorldId): World {

@@ -50,6 +50,7 @@ const JOB_BUTTONS: Record<JobKind, { icon: IconName; tone: ButtonTone }> = {
   paint: { icon: "brush", tone: "coral" },
   polish: { icon: "bell", tone: "sun" },
   mend: { icon: "net", tone: "teal" },
+  prop: { icon: "stake", tone: "leaf" },
 };
 
 /** The button for getting into each thing Milo drives, and out of it: its picture with an arrow, and its name. */
@@ -91,5 +92,10 @@ export function playButton(action: PlayAction | null, near: Nearby): PlayButton 
       const vehicle = VEHICLE_BUTTONS[near.vehicle ?? "kart"];
       return { icon: vehicle.out, tone: "sun", label: `Hop out of the ${vehicle.name}` };
     }
+    // Shimmer's button is lilac, as she is, and the music box's is never up at the same time: it is not played from her back.
+    case "wings-in":
+      return { icon: "wingsIn", tone: "lilac", label: "Hop on Shimmer" };
+    case "wings-out":
+      return { icon: "wingsOut", tone: "lilac", label: "Land" };
   }
 }

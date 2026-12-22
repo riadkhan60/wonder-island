@@ -40,9 +40,10 @@ import {
   type Tally,
   type TaskCard,
 } from "./actionPad";
+import { GardenButtons } from "./GardenButtons";
 import { QuayButtons, SeaChart } from "./HarbourPads";
 import { Lever, LeverPad, PlankButtons } from "./LeverPad";
-import { DrivePad, SteerButton } from "./Steering";
+import { DrivePad, SteerButton, WingsPad } from "./Steering";
 import { PressButtons, TrainPad } from "./TrainPad";
 
 /**
@@ -365,12 +366,12 @@ export function ActivityOverlay() {
   const info = MINIGAMES[view.id];
   // Nothing to steer once a round is over, while Skye flies Milo home, or while Arlo waits for an answer.
   const pad = padNow(view);
-  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" || pad === "train" ? pad : null;
+  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" || pad === "train" || pad === "wings" ? pad : null;
   // A machine of Builder's Town, worked from a fixed view: with its levers or, at the pipes, by tapping the pipes themselves.
   const machine = pad === "crane" || pad === "scale" || pad === "ramp" || pad === "pipes" ? pad : null;
   const scoop = view.levers?.find((lever) => lever.press === "scoop");
   const roundDone = view.status === "round-complete" || view.status === "finished";
-  const hints = keyHints(view.id);
+  const hints = view.pad?.hints ?? keyHints(view.id);
   const rounds = Array.from({ length: view.rounds }, (_, i) => i + 1);
   const low = talkByButtons(view.id);
   const talk = (
@@ -459,8 +460,10 @@ export function ActivityOverlay() {
           <PressButtons pad={view.presses} />
         ) : view.quay ? (
           <QuayButtons pad={view.quay} />
+        ) : pad === "garden" && view.pad ? (
+          <GardenButtons pad={view.pad} />
         ) : null}
-        {!touch && pad && hints.length > 0 && <KeyCard className="hints--action" hints={hints} />}
+        {!touch && pad && hints.length > 0 && <KeyCard className={pad === "garden" || pad === "wings" ? "hints--action hints--garden" : "hints--action"} hints={hints} />}
       </div>
 
       {view.chart && <SeaChart chart={view.chart} />}
@@ -469,6 +472,7 @@ export function ActivityOverlay() {
       {steering === "dig" && <DrivePad kind="dig">{scoop && <Lever lever={scoop} look="scoop" className="drives__scoop" />}</DrivePad>}
       {machine && machine !== "pipes" && view.levers && <LeverPad kind={machine} levers={view.levers} />}
       {steering === "train" && <TrainPad glow={view.lever} />}
+      {steering === "wings" && touch && <WingsPad />}
     </div>
   );
 }

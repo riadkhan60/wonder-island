@@ -244,8 +244,9 @@ export interface LevelInfo {
  * so have Sunny Savanna, Jungle Falls, the Stardust Moon, Sparkle Reef and
  * Breezy Peaks, worth 525 each. Turbo Canyon has six games where they have
  * four, so it is worth 625, and its six levels are a little further apart;
- * so are Builder's Town and Puffin Harbour, which have six games too: 6005
- * for the whole of Wonder Island. Names a child has already earned never change.
+ * so are Builder's Town, Whistle Junction, Puffin Harbour and Dewdrop
+ * Garden, which have six games too: 7255 for the whole of Wonder Island.
+ * Names a child has already earned never change.
  */
 export const LEVELS: readonly LevelInfo[] = [
   { level: 1, title: "Little Hopper", xp: 0 },
@@ -322,6 +323,12 @@ export const LEVELS: readonly LevelInfo[] = [
   { level: 72, title: "Chart Reader", xp: 6415 },
   { level: 73, title: "Harbour Pilot", xp: 6520 },
   { level: 74, title: "Hero of Puffin Harbour", xp: 6625 },
+  { level: 75, title: "Dew Catcher", xp: 6735 },
+  { level: 76, title: "Leaf Lander", xp: 6835 },
+  { level: 77, title: "Dragonfly Flyer", xp: 6940 },
+  { level: 78, title: "Row Counter", xp: 7040 },
+  { level: 79, title: "Drum Dancer", xp: 7145 },
+  { level: 80, title: "Hero of Dewdrop Garden", xp: 7250 },
 ];
 
 export function levelForXp(xp: number): LevelInfo {
@@ -527,7 +534,19 @@ export type BadgeId =
   | "harbour-gems"
   | "harbour-champion"
   | "harbour-nets"
-  | "harbour-tunes";
+  | "harbour-tunes"
+  | "garden-star"
+  | "buglet-friend"
+  | "pond-flyer"
+  | "row-planter"
+  | "double-dazzler"
+  | "mirror-painter"
+  | "cake-cutter"
+  | "beat-keeper"
+  | "garden-gems"
+  | "garden-champion"
+  | "garden-seedlings"
+  | "garden-tunes";
 
 export interface BadgeInfo {
   id: BadgeId;
@@ -1234,6 +1253,78 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
     description: "You copied all three singing float tunes!",
     icon: "🎵",
   },
+  "garden-star": {
+    id: "garden-star",
+    title: "Garden Star",
+    description: "All twenty garden stars found!",
+    icon: "🌼",
+  },
+  "buglet-friend": {
+    id: "buglet-friend",
+    title: "Buglet Friend",
+    description: "You brought the buglets home to their fluffy nest!",
+    icon: "🐞",
+  },
+  "pond-flyer": {
+    id: "pond-flyer",
+    title: "Pond Flyer",
+    description: "You flew every lap of the pond, up, down and round!",
+    icon: "🪷",
+  },
+  "row-planter": {
+    id: "row-planter",
+    title: "Row Planter",
+    description: "You planted equal rows and counted them in steps!",
+    icon: "🌱",
+  },
+  "double-dazzler": {
+    id: "double-dazzler",
+    title: "Double Dazzler",
+    description: "You made doubles and found halves in the dew!",
+    icon: "💧",
+  },
+  "mirror-painter": {
+    id: "mirror-painter",
+    title: "Mirror Painter",
+    description: "You painted wings to match, just like a mirror!",
+    icon: "🦋",
+  },
+  "cake-cutter": {
+    id: "cake-cutter",
+    title: "Cake Cutter",
+    description: "You cut halves and quarters that were just the same!",
+    icon: "🍰",
+  },
+  "beat-keeper": {
+    id: "beat-keeper",
+    title: "Beat Keeper",
+    description: "You kept the beat, and the rests, and made your own!",
+    icon: "🥁",
+  },
+  "garden-gems": {
+    id: "garden-gems",
+    title: "Garden Gem Finder",
+    description: "You found all eight gems in Dewdrop Garden!",
+    icon: "💎",
+  },
+  "garden-champion": {
+    id: "garden-champion",
+    title: "Dewdrop Garden Champion",
+    description: "You finished everything in Dewdrop Garden!",
+    icon: "🌻",
+  },
+  "garden-seedlings": {
+    id: "garden-seedlings",
+    title: "Seedling Helper",
+    description: "You propped up every drooping seedling!",
+    icon: "🌿",
+  },
+  "garden-tunes": {
+    id: "garden-tunes",
+    title: "Garden Music Maker",
+    description: "You copied all three toadstool tunes!",
+    icon: "🎵",
+  },
 };
 
 /** Every badge, in the order they are usually earned. */
@@ -1385,6 +1476,18 @@ export function earnedBadges(progress: Progress): BadgeId[] {
   if (isWorldComplete(progress, "harbour")) badges.push("harbour-champion");
   if (allJobsDone(progress, "harbour")) badges.push("harbour-nets");
   if (allTunesCopied(progress, "harbour")) badges.push("harbour-tunes");
+  if (progress.garden.stars.length >= getWorld("garden").stars.length) badges.push("garden-star");
+  if (progress.garden.mission === "complete") badges.push("buglet-friend");
+  if (isPuzzleComplete(progress, "skimming")) badges.push("pond-flyer");
+  if (isPuzzleComplete(progress, "planting")) badges.push("row-planter");
+  if (isPuzzleComplete(progress, "doubling")) badges.push("double-dazzler");
+  if (isPuzzleComplete(progress, "mirroring")) badges.push("mirror-painter");
+  if (isPuzzleComplete(progress, "slicing")) badges.push("cake-cutter");
+  if (isPuzzleComplete(progress, "drumming")) badges.push("beat-keeper");
+  if (allTreasuresFound(progress, "garden")) badges.push("garden-gems");
+  if (isWorldComplete(progress, "garden")) badges.push("garden-champion");
+  if (allJobsDone(progress, "garden")) badges.push("garden-seedlings");
+  if (allTunesCopied(progress, "garden")) badges.push("garden-tunes");
   return badges;
 }
 
@@ -1415,6 +1518,7 @@ export const LITTLE_ONES: Record<LittleKind, string> = {
   beaverkit: "beaver kits",
   fawn: "fawns",
   puffling: "pufflings",
+  buglet: "buglets",
 };
 
 /** What the treasures of a hunt are called. */
@@ -1437,6 +1541,7 @@ const MISSION_GOALS: Record<LittleKind, { label: string; icon: string }> = {
   beaverkit: { label: "Bring the beaver kits home", icon: "🦫" },
   fawn: { label: "Bring the fawns home", icon: "🦌" },
   puffling: { label: "Bring the pufflings home", icon: "🐧" },
+  buglet: { label: "Bring the buglets home", icon: "🐞" },
 };
 
 const PUZZLE_GOALS: Record<PuzzleId, { label: string; icon: string }> = {
@@ -1496,6 +1601,12 @@ const PUZZLE_GOALS: Record<PuzzleId, { label: string; icon: string }> = {
   sharing: { label: "Share Winnie's crates", icon: "📦" },
   mooring: { label: "Measure Hector's boats", icon: "📏" },
   tallying: { label: "Tally Flora's catch", icon: "📊" },
+  skimming: { label: "Fly Darcy's pond laps", icon: "🪷" },
+  planting: { label: "Plant Anton's rows", icon: "🌱" },
+  doubling: { label: "Double Ember's dew", icon: "💧" },
+  mirroring: { label: "Match Bert's wings", icon: "🦋" },
+  slicing: { label: "Share Barnaby's cake", icon: "🍰" },
+  drumming: { label: "Drum with Griff", icon: "🥁" },
 };
 
 const HUNT_GOALS: Record<TreasureKind, { label: string; icon: string }> = {
@@ -1517,14 +1628,15 @@ const JOB_GOALS: Record<JobKind, { label: string; icon: string }> = {
   paint: { label: "Paint the new doors", icon: "🎨" },
   polish: { label: "Polish the brass bells", icon: "🔔" },
   mend: { label: "Mend the fishing nets", icon: "🎣" },
+  prop: { label: "Prop up the seedlings", icon: "🌿" },
 };
 
 /**
  * The things to do in a world, for the sticker book: seven in a small world
  * (its bonus gems, its helping job and its music box last), nine in each of
  * the six big ones (Dino Valley, Sunny Savanna, Jungle Falls, the Stardust
- * Moon, Sparkle Reef and Breezy Peaks), and eleven in Turbo Canyon, in
- * Builder's Town and in Puffin Harbour, which have six games each.
+ * Moon, Sparkle Reef and Breezy Peaks), and eleven in Turbo Canyon and in
+ * every world after it, which have six games each.
  */
 export function goals(progress: Progress, world: WorldId): Goal[] {
   const def = getWorld(world);

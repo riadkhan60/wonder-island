@@ -87,7 +87,7 @@ const townGemIds = town.hunt!.items.map((g) => g.id);
 const SMALL_WORLDS = ["forest", "snow", "beach", "meadow"] as const;
 const GEM_STICKERS = { forest: "forest-gems", snow: "snow-gems", beach: "beach-gems", meadow: "meadow-gems" } as const;
 /** Every world, each with the helping job added to it in a later update, and its sticker. */
-const WORLDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour"] as const;
+const WORLDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden"] as const;
 const JOB_STICKERS = {
   forest: "forest-flowers",
   snow: "snow-lanterns",
@@ -103,6 +103,7 @@ const JOB_STICKERS = {
   town: "town-doors",
   railway: "railway-bells",
   harbour: "harbour-nets",
+  garden: "garden-seedlings",
 } as const;
 /** Every world's music box, which came after its helping job, and the sticker for copying its three tunes. */
 const TUNE_STICKERS = {
@@ -120,6 +121,7 @@ const TUNE_STICKERS = {
   town: "town-tunes",
   railway: "railway-tunes",
   harbour: "harbour-tunes",
+  garden: "garden-tunes",
 } as const;
 
 function withStars(count: number, base: Progress = createProgress()): Progress {
@@ -242,6 +244,11 @@ function finishThirteen(): Progress {
   return finish("railway", finishTwelve());
 }
 
+/** The first fourteen worlds, finished. */
+function finishFourteen(): Progress {
+  return finish("harbour", finishThirteen());
+}
+
 /** Every star of the six worlds before it, and the first few of Jungle Falls. */
 function withJungleStars(count: number): Progress {
   return jungleStarIds.slice(0, count).reduce((p, id) => collectStar(p, id), withSavannaStars(20));
@@ -340,6 +347,15 @@ describe("fresh progress", () => {
         found: [],
         mission: "not-started",
         puzzles: { sailing: 0, charting: 0, paying: 0, sharing: 0, mooring: 0, tallying: 0 },
+        treasures: [],
+        jobs: [],
+        tunes: 0,
+      },
+      garden: {
+        stars: [],
+        found: [],
+        mission: "not-started",
+        puzzles: { skimming: 0, planting: 0, doubling: 0, mirroring: 0, slicing: 0, drumming: 0 },
         treasures: [],
         jobs: [],
         tunes: 0,
@@ -617,7 +633,7 @@ describe("experience points", () => {
     expect(computeXp(withoutTunes(withoutJobs(finish("canyon"), "canyon"), "canyon"))).toBe(625);
   });
 
-  it("adds up to 625 for Builder's Town, which has six games too, and that makes 5380 for the whole of Wonder Island", () => {
+  it("adds up to 625 for Builder's Town, which has six games too, and that makes 5380 for the first twelve worlds", () => {
     // 20 stars, 5 beaver kits and their mission, 6 games and 8 gems.
     expect(computeXp(finish("town"))).toBe(200 + 25 + 30 + 300 + 70);
     expect(computeXp(finish("town", finishEleven()))).toBe(5380);
@@ -625,12 +641,20 @@ describe("experience points", () => {
     expect(computeXp(withoutTunes(withoutJobs(finish("town"), "town"), "town"))).toBe(625);
   });
 
-  it("adds up to 625 for Puffin Harbour, which has six games as well, and that makes 6630 for the whole of Wonder Island", () => {
+  it("adds up to 625 for Puffin Harbour, which has six games as well, and that makes 6630 with the thirteen worlds before it", () => {
     // 20 stars, 5 pufflings and their mission, 6 games and 8 gems.
     expect(computeXp(finish("harbour"))).toBe(200 + 25 + 30 + 300 + 70);
-    expect(computeXp(finish("harbour", finishThirteen()))).toBe(6630);
+    expect(computeXp(finishFourteen())).toBe(6630);
     // The nets and the float tunes add nothing, as in every world.
     expect(computeXp(withoutTunes(withoutJobs(finish("harbour"), "harbour"), "harbour"))).toBe(625);
+  });
+
+  it("adds up to 625 for Dewdrop Garden, which has six games as well, and that makes 7255 for the whole of Wonder Island", () => {
+    // 20 stars, 5 buglets and their mission, 6 games and 8 gems.
+    expect(computeXp(finish("garden"))).toBe(200 + 25 + 30 + 300 + 70);
+    expect(computeXp(finish("garden", finishFourteen()))).toBe(7255);
+    // The seedlings and the toadstool tunes add nothing, as in every world.
+    expect(computeXp(withoutTunes(withoutJobs(finish("garden"), "garden"), "garden"))).toBe(625);
   });
 
   it("adds up to 245 for each world and 980 for all four", () => {
@@ -771,6 +795,10 @@ describe("levels", () => {
     [5375, 62],
     [5484, 62],
     [5485, 63],
+    [5584, 63],
+    [5585, 64],
+    [5690, 65],
+    [5790, 66],
     [5895, 67],
     [5999, 67],
     [6000, 68],
@@ -779,7 +807,12 @@ describe("levels", () => {
     [6520, 73],
     [6624, 73],
     [6625, 74],
-    [9999, 74],
+    [6734, 74],
+    [6735, 75],
+    [7145, 79],
+    [7249, 79],
+    [7250, 80],
+    [9999, 80],
   ])("%i xp is level %i", (xp, level) => {
     expect(levelForXp(xp).level).toBe(level);
   });
@@ -918,6 +951,11 @@ describe("levels", () => {
     expect(LEVELS.slice(68, 74).map((l) => l.xp)).toEqual([6110, 6210, 6315, 6415, 6520, 6625]);
   });
 
+  it("has six levels to reach in Dewdrop Garden, the last for doing nearly all of it", () => {
+    expect(LEVELS.slice(74).map((l) => l.xp)).toEqual([6735, 6835, 6940, 7040, 7145, 7250]);
+    expect(LEVELS[74].xp).toBeGreaterThan(6630);
+  });
+
   it("gives every level a name of its own, each needing more than the one before", () => {
     expect(new Set(LEVELS.map((l) => l.title)).size).toBe(LEVELS.length);
     for (let i = 1; i < LEVELS.length; i++) {
@@ -927,10 +965,11 @@ describe("levels", () => {
   });
 
   it("shows a full bar at the top level", () => {
-    expect(levelProgress(6630)).toMatchObject({ level: 74, needed: null, fraction: 1 });
-    // Thirteen finished worlds are no longer the top either.
+    expect(levelProgress(7255)).toMatchObject({ level: 80, needed: null, fraction: 1 });
+    // Fourteen finished worlds are no longer the top, nor are thirteen: there is a bar to fill again.
+    expect(levelProgress(6630)).toMatchObject({ level: 74, current: 5, needed: 110 });
     expect(levelProgress(6005)).toMatchObject({ level: 68, current: 5, needed: 110 });
-    // Twelve finished worlds are no longer the top: there is a bar to fill again.
+    // Nor are twelve.
     expect(levelProgress(5380)).toMatchObject({ level: 62, current: 5, needed: 110 });
     // Eleven finished worlds are no longer the top: there is a bar to fill again.
     expect(levelProgress(4755)).toMatchObject({ level: 56, current: 5, needed: 110 });
@@ -952,7 +991,7 @@ describe("levels", () => {
     expect(levelProgress(490)).toMatchObject({ level: 8, current: 30, needed: 80 });
   });
 
-  it("has a level to reach in every world, and the top one for finishing all thirteen", () => {
+  it("has a level to reach in every world, and the top one for finishing all fifteen", () => {
     expect(levelForXp(computeXp(finish("forest"))).title).toBe("Wonder Hero");
     const two = finish("snow", finish("forest"));
     expect(levelForXp(computeXp(two)).title).toBe("Island Champion");
@@ -982,12 +1021,17 @@ describe("levels", () => {
     const fourteen = finish("harbour", thirteen);
     expect(computeXp(fourteen)).toBe(6630);
     expect(levelForXp(computeXp(fourteen)).title).toBe("Hero of Puffin Harbour");
-    expect(levelForXp(computeXp(fourteen)).level).toBe(LEVELS.length);
-    expect(LEVELS).toHaveLength(74);
+    const fifteen = finish("garden", fourteen);
+    expect(computeXp(fifteen)).toBe(7255);
+    expect(levelForXp(computeXp(fifteen)).title).toBe("Hero of Dewdrop Garden");
+    expect(levelForXp(computeXp(fifteen)).level).toBe(LEVELS.length);
+    expect(LEVELS).toHaveLength(80);
     expect(LEVELS[62].xp).toBeGreaterThan(computeXp(twelve));
     expect(LEVELS[67].xp).toBeGreaterThan(computeXp(thirteen) - 30);
     expect(LEVELS[68].xp).toBeGreaterThan(computeXp(thirteen));
     expect(LEVELS[73].xp).toBeGreaterThan(computeXp(fourteen) - 30);
+    expect(LEVELS[74].xp).toBeGreaterThan(computeXp(fourteen));
+    expect(LEVELS[79].xp).toBeGreaterThan(computeXp(fifteen) - 30);
     // The levels of a world can only be reached once the worlds before it are done.
     expect(LEVELS[8].xp).toBeGreaterThan(computeXp(two));
     expect(LEVELS[11].xp).toBeGreaterThan(computeXp(three));
@@ -1334,7 +1378,7 @@ describe("badges", () => {
 
   it("awards twelve more badges in Puffin Harbour, which makes a hundred and forty-two in all", () => {
     const badges = earnedBadges(finish("harbour", finishThirteen()));
-    expect(badges.slice(130)).toEqual([
+    expect(badges.slice(130, 142)).toEqual([
       "harbour-star",
       "burrow-helper",
       "regatta-sailor",
@@ -1349,9 +1393,9 @@ describe("badges", () => {
       "harbour-tunes",
     ]);
     expect(badges).toHaveLength(142);
-    expect(badges).toEqual(BADGE_ORDER);
+    expect(badges).toEqual(BADGE_ORDER.slice(0, 142));
     // And they are for harbour deeds only.
-    for (const badge of BADGE_ORDER.slice(130)) expect(earnedBadges(finishThirteen())).not.toContain(badge);
+    for (const badge of BADGE_ORDER.slice(130, 142)) expect(earnedBadges(finishThirteen())).not.toContain(badge);
   });
 
   it("gives the town badges for town deeds only", () => {
@@ -1421,6 +1465,49 @@ describe("badges", () => {
     expect(BADGES["town-champion"].description).toMatch(/everything in Builder's Town/);
     expect(BADGES["town-doors"].description).toMatch(/door/i);
     expect(BADGES["town-tunes"].description).toMatch(/pipe/i);
+  });
+
+  it("awards twelve more badges in Dewdrop Garden, which makes a hundred and fifty-four in all", () => {
+    const badges = earnedBadges(finish("garden", finishFourteen()));
+    expect(badges).toHaveLength(154);
+    expect(badges).toEqual(BADGE_ORDER);
+    const gardenBadges = BADGE_ORDER.slice(142);
+    expect(gardenBadges.map((badge) => BADGES[badge].title)).toEqual([
+      "Garden Star",
+      "Buglet Friend",
+      "Pond Flyer",
+      "Row Planter",
+      "Double Dazzler",
+      "Mirror Painter",
+      "Cake Cutter",
+      "Beat Keeper",
+      "Garden Gem Finder",
+      "Dewdrop Garden Champion",
+      "Seedling Helper",
+      "Garden Music Maker",
+    ]);
+    for (const badge of gardenBadges) {
+      expect(earnedBadges(finishFourteen())).not.toContain(badge);
+      expect(BADGES[badge].id).toBe(badge);
+      expect(BADGES[badge].description.length, badge).toBeGreaterThan(15);
+    }
+  });
+
+  it("gives the garden badges for garden deeds only, one for each", () => {
+    const garden = getWorld("garden");
+    const games = { skimming: "pond-flyer", planting: "row-planter", doubling: "double-dazzler", mirroring: "mirror-painter", slicing: "cake-cutter", drumming: "beat-keeper" } as const;
+    for (const [game, badge] of Object.entries(games) as [keyof typeof games, (typeof games)[keyof typeof games]][]) {
+      expect(earnedBadges(completePuzzleRound(createProgress(), game, 3)), game).toEqual([badge]);
+      expect(earnedBadges(completePuzzleRound(createProgress(), game, 2)), game).toEqual([]);
+    }
+    const buglets = garden.mission.littleOnes.reduce((p, little) => findLittleOne(p, little.id), createProgress());
+    expect(earnedBadges(completeMission(buglets, "garden"))).toEqual(["buglet-friend"]);
+    expect(earnedBadges(onlyGems("garden"))).toEqual(["garden-gems"]);
+    expect(earnedBadges(onlyJobs("garden"))).toEqual(["garden-seedlings"]);
+    expect(earnedBadges(onlyTunes("garden"))).toEqual(["garden-tunes"]);
+    const nineteen = garden.stars.slice(0, 19).reduce((p, star) => collectStar(p, star.id), createProgress());
+    expect(earnedBadges(nineteen)).not.toContain("garden-star");
+    expect(earnedBadges(collectStar(nineteen, garden.stars[19].id))).toContain("garden-star");
   });
 
   it("gives the mountain badges for mountain deeds only", () => {
@@ -2049,7 +2136,7 @@ describe("goals", () => {
   });
 
   it("lists the helping job of every world after its games and gems, done once all six places are seen to", () => {
-    const words = { forest: /flower/i, snow: /lantern/i, beach: /sandcastle/i, meadow: /pumpkin/i, valley: /fossil/i, savanna: /pool/i, jungle: /birdhouse/i, moon: /rocket/i, reef: /clam/i, peaks: /kite/i, canyon: /flag/i, town: /door/i, railway: /bell/i, harbour: /net/i };
+    const words = { forest: /flower/i, snow: /lantern/i, beach: /sandcastle/i, meadow: /pumpkin/i, valley: /fossil/i, savanna: /pool/i, jungle: /birdhouse/i, moon: /rocket/i, reef: /clam/i, peaks: /kite/i, canyon: /flag/i, town: /door/i, railway: /bell/i, harbour: /net/i, garden: /seedling/i };
     for (const world of WORLDS) {
       const spots = getWorld(world).job.spots.map((s) => s.id);
       const job = (p: Progress) => goals(p, world).at(-2)!;
@@ -2628,10 +2715,10 @@ describe("helping jobs", () => {
   const spotsOf = (world: WorldId) => getWorld(world).job.spots.map((s) => s.id);
 
   it("gives every world one job, done at six places, each with an id of its own", () => {
-    expect(WORLDS.map((world) => getWorld(world).job.kind)).toEqual(["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish", "mend"]);
+    expect(WORLDS.map((world) => getWorld(world).job.kind)).toEqual(["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish", "mend", "prop"]);
     const all = WORLDS.flatMap(spotsOf);
-    expect(all).toHaveLength(78);
-    expect(new Set(all).size).toBe(78);
+    expect(all).toHaveLength(90);
+    expect(new Set(all).size).toBe(90);
     const elsewhere = WORLDS.flatMap((world) => {
       const def = getWorld(world);
       return [...def.stars, ...def.mission.littleOnes, ...(def.hunt?.items ?? [])].map((thing) => thing.id);
@@ -2773,12 +2860,12 @@ describe("the music box tunes", () => {
     }
   });
 
-  it("files each tune sticker straight after the world's job sticker, with Puffin Harbour's last of all", () => {
+  it("files each tune sticker straight after the world's job sticker, with Dewdrop Garden's last of all", () => {
     for (const world of WORLDS) {
       expect(BADGE_ORDER.indexOf(TUNE_STICKERS[world]), world).toBe(BADGE_ORDER.indexOf(JOB_STICKERS[world]) + 1);
       expect(BADGES[TUNE_STICKERS[world]].title, world).toMatch(/music/i);
     }
-    expect(BADGE_ORDER.at(-1)).toBe("harbour-tunes");
+    expect(BADGE_ORDER.at(-1)).toBe("garden-tunes");
   });
 
   it("counts as having started a world", () => {

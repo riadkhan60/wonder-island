@@ -115,6 +115,11 @@ const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, A
   sharing: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   mooring: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   tallying: { left: "left", right: "right", jump: "go" },
+  planting: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  doubling: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  mirroring: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  slicing: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  drumming: { left: "left", right: "right", up: "up", jump: "go" },
 };
 
 /** The order presses come in when keys go down together. */

@@ -53,9 +53,8 @@ const HOW_MANY_GAMES = numberWord(ALL_WORLDS.flatMap((world) => world.puzzles).l
 /**
  * Who the game is for, said once so that every page agrees. The first worlds
  * are for four-year-olds upwards; Turbo Canyon, with its driving and its
- * sums, Builder's Town, with its digger and its measuring, and Puffin
- * Harbour, with its chart and its coins, are for children of about six to
- * nine.
+ * sums, and the worlds after it, with their measuring, tens, clocks, coins,
+ * charts, rows and halves, are for children of about six to nine.
  */
 const AGES = "4 to 9";
 const SHORT = `A gentle 3D adventure for children aged ${AGES}.`;
@@ -71,10 +70,10 @@ export const ABOUT = {
   description: `${SHORT} Explore ${WORLD_NAMES} with Milo the bunny, collect stars, help animal friends and play ${GAME_KINDS} games.`,
   /** For a search of hosted pages: what the page is, what a child does in it, how it looks and what else it may be called. */
   search: [
-    `A gentle 3D adventure game for children aged ${AGES}, played in the browser with a keyboard, a mouse or a touch joystick.`,
-    `Milo the bunny explores ${HOW_MANY_WORLDS} colorful worlds, collects stars, finds lost baby animals, helps animal friends, races a kart, drives a digger, builds with a crane, sails a boat and plays ${HOW_MANY_GAMES} short learning games about colors, shapes, counting, letters, sums, the compass and telling the time.`,
-    "The worlds are rounded low-poly cartoon scenes with cute animals in soft light.",
-    "People may also call it a kids' learning game, an educational game or a gentle open-world exploring game.",
+    `A gentle 3D adventure game for children aged ${AGES}, played in the browser with keyboard, mouse or touch.`,
+    `Milo the bunny explores ${HOW_MANY_WORLDS} colorful worlds, finds stars and lost baby animals, helps friends, races a kart, builds with a crane, drives a digger and a train, sails a boat, flies a dragonfly and plays ${HOW_MANY_GAMES} short learning games about colors, shapes, counting, letters, sums, the compass and telling the time.`,
+    "The worlds are low-poly cartoon scenes with cute animals in soft light.",
+    "People may also call it a kids' learning game, an educational game or an open-world exploring game.",
   ].join(" "),
   /** The colour a phone paints its own bars with: the sky. */
   themeColor: "#8fd3ff",

@@ -23,6 +23,8 @@ const game = (id: Parameters<typeof PuzzleSticker>[0]["id"]) => renderToStaticMa
 const stickersFrom = (first: (typeof BADGE_ORDER)[number]) => BADGE_ORDER.slice(BADGE_ORDER.indexOf(first), BADGE_ORDER.indexOf(first) + 12);
 const TOWN_STICKERS = stickersFrom("town-star");
 const HARBOUR_STICKERS = stickersFrom("harbour-star");
+/** And Dewdrop Garden's, after them. */
+const GARDEN_STICKERS = stickersFrom("garden-star");
 
 describe("the stickers to earn", () => {
   it("has a picture of its own for every sticker on the island, on a colour", () => {
@@ -57,9 +59,19 @@ describe("the stickers to earn", () => {
     for (const id of HARBOUR_STICKERS) expect(lightness(tone(badge(id))), id).toBeGreaterThan(0.85);
     expect(tone(badge("harbour-champion"))).toBe(worldTone("harbour"));
   });
+
+  it("has twelve for Dewdrop Garden as well, on colours as light", () => {
+    expect(GARDEN_STICKERS).toHaveLength(12);
+    for (const id of GARDEN_STICKERS) expect(lightness(tone(badge(id))), id).toBeGreaterThan(0.85);
+    expect(tone(badge("garden-champion"))).toBe(worldTone("garden"));
+  });
 });
 
 describe("the pictures of the worlds", () => {
+  it("puts the garden's ticket on a colour well apart from every other world's", () => {
+    for (const world of WORLD_IDS) if (world !== "garden") expect(apart(worldTone("garden"), worldTone(world)), world).toBeGreaterThan(0.05);
+  });
+
   it("has a picture and a colour for every world, no two the same", () => {
     const pictures = WORLD_IDS.map((world) => drawn(renderToStaticMarkup(createElement(WorldSticker, { world }))));
     for (const picture of pictures) expect(picture).not.toBe("");

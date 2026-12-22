@@ -30,6 +30,8 @@ const FIRST_WELCOME: Record<WorldId, string> = {
   railway: "Welcome to Whistle Junction! Hop in the engine and blow the whistle. Find the stars and gems!",
   // The harbour is for sailing: the boat is tied up at the jetty in front of the quay, and Marnie's pufflings are out looking at the boats.
   harbour: "Welcome to Puffin Harbour! Hop in the boat and sail. Find stars, gems and Marnie's pufflings!",
+  // The garden is for flying: Shimmer is the child's to ride from the first moment.
+  garden: "Welcome to Dewdrop Garden! Hop on Shimmer the dragonfly and fly. Find stars and gems!",
 };
 
 /**
@@ -215,6 +217,14 @@ const JOB_WORDS: Record<
     first: (n) => `Good as new! Can you mend all ${n} nets?`,
     half: (n) => `${n} nets mended! You are half way there!`,
     last: (n) => `All ${n} nets are mended! The harbour says thank you!`,
+  },
+  prop: {
+    waiting: (n) => `${n} seedlings are drooping. Can you prop them up?`,
+    ask: "This seedling is drooping. Can you give it a twig to lean on?",
+    action: "Prop up the seedling",
+    first: (n) => `Up it stands, with a flower on top! Can you prop up all ${n}?`,
+    half: (n) => `${n} seedlings standing tall! You are half way there!`,
+    last: (n) => `All ${n} seedlings are standing tall! What a pretty garden!`,
   },
 };
 

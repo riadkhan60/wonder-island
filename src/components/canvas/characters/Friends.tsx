@@ -140,7 +140,7 @@ function Friend({ npc, index }: { npc: NpcSpec; index: number }) {
       rest + Math.max(cheer, gesture, waveArc * 2.2) + Math.sin(t * 15) * 0.26 * waveArc * (1 - hopArc);
 
     // --- The sign above the head ---
-    const signVisible = game.phase === "playing" && !game.dialog && !game.minigame && !away;
+    const signVisible = game.phase === "playing" && !game.dialog && !game.minigame && !game.activity && !away;
     const canTalk = game.nearbyNpc === npc.id;
     const signSize = !signVisible ? 0 : mood === "asking" ? (canTalk ? 1.25 : 1) : mood === "waiting" ? 0.8 : 0.75;
     a.markerScale = expDamp(a.markerScale, signSize, 10, dt);

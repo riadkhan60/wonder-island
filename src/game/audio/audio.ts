@@ -171,7 +171,22 @@ export type SfxId =
   | "stow"
   | "chalk"
   | "buoy"
-  | "shipbell";
+  | "shipbell"
+  | "tickle"
+  | "whir"
+  | "tictac"
+  | "twinkle"
+  | "brrm"
+  | "bumble"
+  | "zither"
+  | "liftwings"
+  | "foldwings"
+  | "seed"
+  | "drip"
+  | "dab"
+  | "slice"
+  | "drum"
+  | "twine";
 
 /** Mix level of each effect, relative to the sound volume setting. */
 const SFX_LEVELS: Record<SfxId, number> = {
@@ -333,6 +348,21 @@ const SFX_LEVELS: Record<SfxId, number> = {
   chalk: 0.55,
   buoy: 0.65,
   shipbell: 0.75,
+  tickle: 0.65,
+  whir: 0.6,
+  tictac: 0.65,
+  twinkle: 0.7,
+  brrm: 0.75,
+  bumble: 0.7,
+  zither: 0.55,
+  liftwings: 0.65,
+  foldwings: 0.6,
+  seed: 0.6,
+  drip: 0.6,
+  dab: 0.55,
+  slice: 0.65,
+  drum: 0.75,
+  twine: 0.75,
 };
 
 /** Every effect, each of which plays once when something happens. */
@@ -353,7 +383,8 @@ export type MusicId =
   | "music-canyon"
   | "music-town"
   | "music-railway"
-  | "music-harbour";
+  | "music-harbour"
+  | "music-garden";
 
 /**
  * Each music file has one second of lead-in, then a seamless loop:
@@ -374,6 +405,7 @@ const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
   "music-town": [1000, 30000, true],
   "music-railway": [1000, 24000, true],
   "music-harbour": [1000, 24000, true],
+  "music-garden": [1000, 30000, true],
 };
 
 /**

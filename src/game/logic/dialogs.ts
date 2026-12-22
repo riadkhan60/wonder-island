@@ -87,6 +87,11 @@ const HIDING_HINTS: Record<string, string> = {
   shrimp: "Shrimp plays just south of Sylvie's chart room, over in the west.",
   winkle: "Winkle plays in the grass, just south of Lottie's shop.",
   cockle: "Cockle plays on the north shore, just west of the drawbridge.",
+  fleck: "Fleck plays in the grass, west of your teapot.",
+  freckle: "Freckle is by the sea in the west, north of the mossy hill.",
+  smudge: "Smudge plays in the east, between the apple and the stream.",
+  pippin: "Pippin went all the way round to the far side of the pond.",
+  polka: "Polka plays south of Bert's flowerpot village.",
 };
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five"] as const;
@@ -259,6 +264,17 @@ const MISSIONS: Partial<Record<NpcId, MissionLines>> = {
     stillOut: "My five pufflings are still out looking at the boats.",
     reunion: ["Arr, arr! All five! Into the burrow, my little sailors!", "Thank you, Milo. You are a true harbour friend!"],
     thanks: ["Thank you for bringing my pufflings home, Milo!", "Come and share a fish biscuit with us any time."],
+  },
+  lacey: {
+    ask: [
+      "Flitter, flutter! Hello, Milo! Welcome to Dewdrop Garden!",
+      "My five buglets wandered off among the tall stems.",
+      "Can you find Fleck, Freckle, Smudge, Pippin and Polka and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five buglets are still out among the stems.",
+    reunion: ["Flitter, flutter! All five! Into the fluffy nest, my little dots!", "Thank you, Milo. You are a true garden friend!"],
+    thanks: ["Thank you for bringing my buglets home, Milo!", "Come and rest in our leaf house any time."],
   },
 };
 
@@ -712,6 +728,54 @@ const PUZZLES: Partial<Record<NpcId, PuzzleLines>> = {
       "Then the marks turn into a chart, and I will ask you about it.",
     ],
     again: ["Tra-la-la! You are a tally champion, Milo!", "Do you want to count my catch again?"],
+  },
+  darcy: {
+    invite: [
+      "Whirry, whirry! Hello, Milo! My sister Shimmer would love to fly with you!",
+      "Go forward, turn left and right, and go up and down. Let go, and she hovers.",
+      "Fly laps of my pond through the rings of reed, with Glint and Twizzle beside you!",
+    ],
+    again: ["Whirry, whirry! You are a pond flyer, Milo!", "Do you want to fly my laps again?"],
+  },
+  anton: {
+    invite: [
+      "Tip, tap, tip, tap! Hello, Milo! I like my seeds in neat, straight rows.",
+      "Every row has just as many as the next, so we can count in steps!",
+      "I will say how many rows, and how many in each. Can you plant them?",
+    ],
+    again: ["Tip, tap, tip, tap! You are a row planter, Milo!", "Do you want to plant my rows again?"],
+  },
+  ember: {
+    invite: [
+      "Glimmer, glow! Hello, Milo! Look at the dew on my two leaves.",
+      "One leaf is like the other in a mirror. So the drops are doubled!",
+      "Can you make the leaves just the same, and count both?",
+    ],
+    again: ["Glimmer, glow! You are a double dazzler, Milo!", "Do you want to double my dew again?"],
+  },
+  bert: {
+    invite: [
+      "Trundle, trundle! Hello, Milo! I am making paper butterflies.",
+      "One wing is painted. The other must match, like a picture in a mirror.",
+      "Pick a square and dip the brush. When the wings match, away it flies!",
+    ],
+    again: ["Trundle, trundle! You are a mirror painter, Milo!", "Do you want to paint my wings again?"],
+  },
+  barnaby: {
+    invite: [
+      "Bumble, bumble! Hello, Milo! I bake petal cakes, and everyone gets a fair share.",
+      "Fair means just the same. Slide the cutter to the right place, and cut!",
+      "Shall we cut some halves and quarters?",
+    ],
+    again: ["Bumble, bumble! You are a fair sharer, Milo!", "Do you want to share my cakes again?"],
+  },
+  griff: {
+    invite: [
+      "Chirp-a-chirp! Hello, Milo! Come and drum with me on my leaf drum!",
+      "Some places have a beat, and some have a rest. A rest is a quiet place.",
+      "Listen first. Then tap the beats back as the light goes by!",
+    ],
+    again: ["Chirp-a-chirp! You are a beat keeper, Milo!", "Do you want to drum with me again?"],
   },
 };
 

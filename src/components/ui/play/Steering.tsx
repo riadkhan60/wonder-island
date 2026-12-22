@@ -2,22 +2,25 @@
 
 /**
  * The big buttons a thumb steers and drives with: the arrows that steer the
- * sled and Skye, and a kart's wheel and pedals. They push the same input the
+ * sled and Skye, a kart's wheel and pedals, and the two buttons that take
+ * Shimmer up and down beside the joystick. They push the same input the
  * keys and the stick push, straight into it and never through React, so the
  * game reads them every frame as it reads the keys.
  */
 import { useEffect, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { holdJump, input } from "@/game/input/input";
+import { wings } from "@/game/input/wings";
 import { Icon } from "../kit/Icon";
 import { pedalsFor, type Arrow, type Pedal } from "./actionPad";
+import { Joystick } from "./Joystick";
 
 /**
  * What a button pushes while it is held: one way on the stick; the brake,
- * which is the jump key's too; or the digger's own brake in Digger Dig,
- * which pulls the stick right back, as the jump key is its Scoop there.
+ * which is the jump key's too; the digger's own brake in Digger Dig, which
+ * pulls the stick right back, as the jump key is its Scoop there; or Shimmer
+ * up, the jump key's as well, or down.
  */
-export type Push = Arrow | "brake" | "back";
-
+export type Push = Arrow | "brake" | "back" | "rise" | "sink";
 /** A kart's pad, the Long Jump's, where only the go pedal is left, and the digger's in Digger Dig. */
 export type DriveKind = "drive" | "aim" | "dig";
 
@@ -30,8 +33,12 @@ const KEY_HOLD_MS = 600;
 
 export function push(what: Push, down: boolean): void {
   // The brake goes through the jump key's hold, so the brake and the go pedal held together brake, as the arrow keys do.
-  if (what === "brake") {
+  if (what === "brake" || what === "rise") {
     holdJump(down);
+    return;
+  }
+  if (what === "sink") {
+    wings.sinkHeld = down;
     return;
   }
   if (down) held.add(what);
@@ -159,5 +166,36 @@ export function DrivePad({ kind, children }: { kind: DriveKind; children?: React
       </div>
       {children}
     </div>
+  );
+}
+
+/** The two ways up and down, drawn as the arrows that steer Skye are. */
+const WINGS: readonly { push: "rise" | "sink"; way: Arrow; name: string }[] = [
+  { push: "rise", way: "up", name: "Fly up" },
+  { push: "sink", way: "down", name: "Fly down" },
+];
+
+function WingButton({ push: what, way, name }: (typeof WINGS)[number]) {
+  const hold = useHold(what);
+  return (
+    <button type="button" className={`btn btn--xl btn--round steer steer--${way}`} aria-label={name} {...hold}>
+      <Icon name="next" />
+    </button>
+  );
+}
+
+/** How Shimmer is flown with two thumbs: the joystick to go and to turn, and a button up and a button down. */
+export function WingsPad() {
+  return (
+    <>
+      <div className="wings-pad__stick">
+        <Joystick />
+      </div>
+      <div className="steers steers--y">
+        {WINGS.map((wing) => (
+          <WingButton key={wing.push} {...wing} />
+        ))}
+      </div>
+    </>
   );
 }

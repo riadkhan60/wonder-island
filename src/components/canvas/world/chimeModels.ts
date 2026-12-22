@@ -10,7 +10,7 @@
  */
 import * as THREE from "three";
 import type { ChimeSpec, WorldDef } from "@/game/world/types";
-import { at, ball, box, cylinder, dome, faceted, merge, paint, paintFaces, paintGradient, part, torus, turned } from "../lib/geometry";
+import { at, ball, box, cylinder, disc, dome, faceted, merge, paint, paintFaces, paintGradient, part, torus, turned } from "../lib/geometry";
 import { CONCRETE } from "../worlds/town/palette";
 
 /** A flat round stone: a pale rim, and a top that takes the stone's own colour. */
@@ -339,6 +339,25 @@ function buildGlassFloat(): THREE.BufferGeometry {
   ]);
 }
 
+/**
+ * A little toadstool grown just out of the grass, its cap flat enough to step
+ * onto. The cap takes the colour of its note, with round spots that stay
+ * white whatever the note, as on a real toadstool; round it runs a cream
+ * frill, and a stout stalk goes down into the ground.
+ */
+function buildToadstool(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [
+    // The cap: up from under its edge, and flat across the top.
+    paint(turned([[0.8, -0.1], [0.96, -0.02], [0.93, 0.02], [0, 0.03]], 18), "#ffffff", 1),
+    part(torus(0.97, 0.045, 20, 5), "#fff3df", { p: [0, -0.02, 0], r: [-Math.PI / 2, 0, 0] }),
+    paintGradient(cylinder(0.62, 0.7, 0.3, 12, true).translate(0, -0.18, 0), "#d9c6a4", "#fff3df"),
+  ];
+  for (const [x, z, r] of [[0.06, 0.05, 0.2], [0.55, 0.36, 0.15], [-0.1, 0.63, 0.13], [-0.6, 0.18, 0.16], [-0.36, -0.52, 0.13], [0.2, -0.6, 0.16], [0.66, -0.2, 0.11]] as const) {
+    parts.push(part(disc(r, 10), "#fffaf0", { p: [x, 0.036, z] }));
+  }
+  return merge(parts);
+}
+
 /** One of a world's singing toys. */
 export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "drums") return buildLittleDrum();
@@ -349,5 +368,6 @@ export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "pipes") return buildPipeTop();
   if (word === "sleepers") return buildSleeper();
   if (word === "floats") return buildGlassFloat();
+  if (word === "toadstools") return buildToadstool();
   return buildStone();
 }

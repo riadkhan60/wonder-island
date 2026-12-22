@@ -4,6 +4,19 @@ import type { JobKind, LittleKind, PuzzleId, TreasureKind, WorldId } from "@/gam
 import { MUSIC_BOX_COLOURS, MUSIC_GOLD } from "../../canvas/lib/palette";
 import { cx } from "../kit/cx";
 import { Anchor, BerthArt, CompassArt, GlassFloat, HarbourArt, NetArt, PufflingArt, RegattaArt, SharesArt, ShopArt, TallyArt } from "./harbourArt";
+import {
+  BeatAndRest,
+  Buglet,
+  DoubleDew,
+  Garden,
+  LittleFlower,
+  MatchingWings,
+  PetalCake,
+  PondLaps,
+  ProppedSeedling,
+  SeedRows,
+  Toadstool,
+} from "./gardenArt";
 import { spikePoints } from "./points";
 import { Fawn, Junction, LittleSleeper, RAILWAY_GAME_ART, ShinyBell } from "./railwayArt";
 
@@ -2668,6 +2681,7 @@ const LITTLE_ART: Record<LittleKind, ReactNode> = {
   beaverkit: <BeaverKit />,
   fawn: <Fawn />,
   puffling: <PufflingArt />,
+  buglet: <Buglet />,
 };
 
 /** One of the little ones Milo helps to find: a duckling in the forest, a chick in the snow, a baby turtle on the beach, a hoglet in the meadow, a baby triceratops in the valley, an elephant calf on the savanna, a capybara pup in the jungle, a baby mouse on the moon, a baby seahorse on the reef, a red panda cub on the peaks, a fennec kit in the canyon. */
@@ -2727,6 +2741,12 @@ const PUZZLE_ART: Record<PuzzleId, ReactNode> = {
   sharing: <SharesArt />,
   mooring: <BerthArt />,
   tallying: <TallyArt />,
+  skimming: <PondLaps />,
+  planting: <SeedRows />,
+  doubling: <DoubleDew />,
+  mirroring: <MatchingWings />,
+  slicing: <PetalCake />,
+  drumming: <BeatAndRest />,
 };
 
 /** The picture of a mini-game: what it is played with. */
@@ -2755,6 +2775,8 @@ const WORLD_ART: Record<WorldId, { tone: string; art: ReactNode }> = {
   railway: { tone: "#ffbfa8", art: <Junction /> },
   // The harbour's own colour is the pale green of shallow water, so its picture is not taken for the reef's or the forest's.
   harbour: { tone: "#c8f2e6", art: <HarbourArt /> },
+  // The garden's own colour is the green of a new leaf with the light through it, unlike any other world's.
+  garden: { tone: "#c4e38f", art: <Garden /> },
 };
 
 /** The colour that goes behind a world's picture. */
@@ -2791,6 +2813,7 @@ const JOB_ART: Record<JobKind, ReactNode> = {
   paint: <PaintPot />,
   polish: <ShinyBell />,
   mend: <NetArt />,
+  prop: <ProppedSeedling />,
 };
 
 /** What a helping job makes: flowers in bloom, a glowing lantern, a sandcastle, a pumpkin, a fossil, a pool of water, a birdhouse hung up, a toy rocket lifting off, a clam awake with its pearl, a kite up in the breeze, a race flag raised by the track. */
@@ -3354,6 +3377,26 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
       </>
     ),
   },
+  "garden-star": {
+    tone: "#dff5c8",
+    art: (
+      <>
+        <Star y={27} size={15.5} />
+        <LittleFlower x={9} y={9.5} size={6.4} />
+        <LittleFlower x={40} y={11} size={5.2} fill="#b99cff" />
+        <LittleFlower x={39.5} y={39.5} size={4.6} />
+      </>
+    ),
+  },
+  "buglet-friend": {
+    tone: "#dff2c8",
+    art: (
+      <>
+        <Buglet />
+        <Heart x={40.4} y={8.4} size={0.26} />
+      </>
+    ),
+  },
   "digger-driver": { tone: "#d6f0ff", art: <DiggerDig /> },
   "crane-captain": { tone: "#e6dcff", art: <CraneStack /> },
   "bridge-builder": { tone: "#fff0c2", art: <BridgeBuilder /> },
@@ -3444,6 +3487,23 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
       </>
     ),
   },
+  "pond-flyer": { tone: "#d0efff", art: <PondLaps /> },
+  "row-planter": { tone: "#fff0c2", art: <SeedRows /> },
+  "double-dazzler": { tone: "#e4dcff", art: <DoubleDew /> },
+  "mirror-painter": { tone: "#ffe3d6", art: <MatchingWings /> },
+  "cake-cutter": { tone: "#cfeef0", art: <PetalCake /> },
+  "beat-keeper": { tone: "#ffe0ee", art: <BeatAndRest /> },
+  "garden-gems": {
+    tone: "#d9ecff",
+    art: (
+      <>
+        <path d="M6 44.5Q12 36.5 24 37Q36 36.5 42 44.5Z" fill="#6cc85f" />
+        <SmallGem />
+        <Toadstool x={9.4} y={17} size={12} />
+        <Sparkle x={40.5} y={12.5} size={3.8} />
+      </>
+    ),
+  },
   "town-champion": { tone: "#fff38a", art: <Town /> },
   "town-doors": { tone: "#ffe6cc", art: <PaintPot /> },
   "town-tunes": { tone: "#d6f0ff", art: <Tunes world="town" motif={<LittlePipe x={8} y={12} />} /> },
@@ -3453,6 +3513,9 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "harbour-champion": { tone: "#c8f2e6", art: <HarbourArt /> },
   "harbour-nets": { tone: "#ffe3d6", art: <NetArt /> },
   "harbour-tunes": { tone: "#e4d6ff", art: <Tunes world="harbour" motif={<GlassFloat x={8.5} y={16.5} />} /> },
+  "garden-champion": { tone: "#c4e38f", art: <Garden /> },
+  "garden-seedlings": { tone: "#d6f0ff", art: <ProppedSeedling /> },
+  "garden-tunes": { tone: "#f6d9f0", art: <Tunes world="garden" motif={<Toadstool x={8} y={18} size={13} />} /> },
 };
 
 interface BadgeStickerProps {

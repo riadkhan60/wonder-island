@@ -6,6 +6,7 @@ import { activityWords, againWords, type WordsTone } from "@/game/logic/actionWo
 import type { ActivityEvent, ActivityGame } from "@/game/logic/activities";
 import { chimeRate } from "@/game/logic/chimes";
 import { KART, type KartEvent } from "@/game/logic/kart";
+import type { ShimmerEvent } from "@/game/logic/dragonflyFlight";
 import type { Bell } from "@/game/logic/lambRoundUp";
 import { CUP } from "@/game/logic/lapRace";
 import { MINIGAMES } from "@/game/logic/minigames";
@@ -106,6 +107,13 @@ const GREETINGS: Record<Species, SfxId> = {
   manatee: "hoom",
   seal: "ork",
   flamingo: "gabble",
+  ladybird: "tickle",
+  dragonfly: "whir",
+  ant: "tictac",
+  firefly: "twinkle",
+  beetle: "brrm",
+  bee: "bumble",
+  grasshopper: "zither",
 };
 
 /**
@@ -130,6 +138,8 @@ const PEEPS: Record<LittleKind, number> = {
   beaverkit: 1.04,
   fawn: 0.9,
   puffling: 0.95,
+  // Smaller than any of them, and squeakier: a baby ladybird.
+  buglet: 1.42,
 };
 
 /** Each helping job sounds like its work, and every one of them ends in a little sparkle. */
@@ -148,6 +158,7 @@ const JOB_SOUNDS: Record<JobKind, SfxId> = {
   paint: "brush",
   polish: "polish",
   mend: "mend",
+  prop: "twine",
 };
 
 const TUNES: Record<WorldId, MusicId> = {
@@ -165,6 +176,7 @@ const TUNES: Record<WorldId, MusicId> = {
   town: "music-town",
   railway: "music-railway",
   harbour: "music-harbour",
+  garden: "music-garden",
 };
 
 /**
@@ -189,6 +201,9 @@ const BELLS: Record<Bell, number> = { blue: 1, yellow: 1.19 };
 /** A lamb's baa: the sheep's own, higher. */
 const LAMB = 1.3;
 
+/** Dewdrop Garden's six games. */
+type GardenGameId = "skimming" | "planting" | "doubling" | "mirroring" | "slicing" | "drumming";
+
 /** A kart's knock against something: louder the harder it hits, but always a soft bonk, never a crash. */
 function knock(speed: number): Sound {
   return ["bonk", { volume: Math.min(1, 0.35 + speed / 12), rate: vary(0.08) }];
@@ -205,6 +220,87 @@ function kartSounds(event: KartEvent): Sound[] {
       return [["zoom"]];
     case "land":
       return [["thump"]];
+  }
+}
+
+/** What Shimmer sounds like in the air, in Pond Laps as between the games: getting on and off has a sound of its own. */
+function shimmerSounds(event: ShimmerEvent): Sound[] {
+  switch (event.type) {
+    case "brush":
+      return [["rustle", { rate: vary(0.08) }]];
+    case "edge":
+      return [["swish", { rate: 0.8 }]];
+    case "in":
+    case "out":
+    case "landing":
+    case "come":
+      return [];
+  }
+}
+
+/** A note a little higher for every step up from the first, along the five notes that always sound well together. */
+function rising(step: number): number {
+  const scale = [0, 2, 4, 7, 9];
+  const up = Math.max(0, Math.min(14, Math.round(step)));
+  return 2 ** ((scale[up % 5] + 12 * Math.floor(up / 5)) / 12);
+}
+
+/**
+ * The garden's six games: a seed patted in for each row that is counted, a
+ * drip for each drop, a dab of paint, a cut through soft cake and a leaf drum,
+ * which is never heard in a rest.
+ */
+function gardenSounds(activity: Extract<ActivityEvent, { game: GardenGameId }>): Sound[] {
+  switch (activity.game) {
+    case "skimming": {
+      const event = activity.event;
+      if (event.type === "fly") return shimmerSounds(event.event);
+      if (event.type === "ready") return [["boop"]];
+      if (event.type === "go") return [["boop", { rate: 2 }]];
+      if (event.type === "ring") return [["swish", { rate: vary(0.06) }], ["correct"]];
+      if (event.type === "miss") return [["swish", { rate: 0.85 }]];
+      return event.type === "lap" || event.type === "finish" ? [["ding"]] : [];
+    }
+    case "planting": {
+      const event = activity.event;
+      if (event.type === "set") return [["pick", { rate: vary(0.05) }]];
+      if (event.type === "nudge") return [["tap", { rate: 0.8 }]];
+      if (event.type === "plant") return [["pat"]];
+      if (event.type === "row") return [["seed", { rate: rising(event.row - 1) }]];
+      if (event.type === "right") return [["correct"]];
+      return event.type === "other" || event.type === "slip" ? [["tryagain"]] : [];
+    }
+    case "doubling": {
+      const event = activity.event;
+      if (event.type === "drop") return [["drip", { rate: 0.8 * rising((event.way === "left" ? event.left : event.right) - 1) }]];
+      if (event.type === "nudge") return [["tap", { rate: 0.8 }]];
+      if (event.type === "right") return [["glow"], ["correct"]];
+      return event.type === "other" || event.type === "slip" ? [["tryagain"]] : [];
+    }
+    case "mirroring": {
+      const event = activity.event;
+      if (event.type === "move") return [["tap"]];
+      if (event.type === "paint") return [["dab", { rate: event.same ? 1.12 : 0.92 }]];
+      return event.type === "match" ? [["flutter"], ["correct"]] : [];
+    }
+    case "slicing": {
+      const event = activity.event;
+      if (event.type === "set") return [["pick", { rate: vary(0.05) }]];
+      if (event.type === "nudge") return [["tap", { rate: 0.8 }]];
+      if (event.type === "cut") return [["slice"]];
+      if (event.type === "right") return [["correct"]];
+      return event.type === "other" ? [["tryagain"]] : [];
+    }
+    case "drumming": {
+      const event = activity.event;
+      if (event.type === "hear") return !event.beat ? [] : event.band ? [["drum"], ["zither", { rate: rising(event.place % 5), volume: 0.7 }]] : [["drum"]];
+      if (event.type === "tap") return [["drum", { rate: 1.12 }]];
+      if (event.type === "move") return [["tap"]];
+      if (event.type === "set") return event.beat ? [["drum", { rate: 1.12, volume: 0.7 }]] : [["pick", { rate: 0.8 }]];
+      if (event.type === "nudge") return [["tap", { rate: 0.8 }]];
+      if (event.type === "right") return [["correct"]];
+      return event.type === "other" ? [["tryagain"]] : [];
+    }
   }
 }
 
@@ -469,6 +565,13 @@ function activitySounds(activity: ActivityEvent, game?: ActivityGame): Sound[] {
     case "mooring":
     case "tallying":
       return harbourSounds(activity, { kart: kartSounds, nudge: knock });
+    case "skimming":
+    case "planting":
+    case "doubling":
+    case "mirroring":
+    case "slicing":
+    case "drumming":
+      return gardenSounds(activity);
   }
   return [];
 }
@@ -735,6 +838,16 @@ function answersCall(activity: ActivityEvent): boolean {
     case "mooring":
     case "tallying":
       return answersHarbourCall(activity);
+    // Each ring and each lap leads straight to the next, so there is nothing to answer.
+    case "skimming":
+      return false;
+    case "planting":
+    case "doubling":
+    case "slicing":
+    case "drumming":
+      return activity.event.type === "right" || activity.event.type === "other" || activity.event.type === "slip";
+    case "mirroring":
+      return activity.event.type === "match";
   }
 }
 
@@ -756,6 +869,10 @@ function settlesCall(activity: ActivityEvent): boolean {
     case "shunting":
     case "chiming":
     case "routing":
+    case "planting":
+    case "doubling":
+    case "slicing":
+    case "drumming":
       return activity.event.type === "right";
     case "parcels":
       return activity.event.type === "delivered";
@@ -956,6 +1073,12 @@ export function connectAudio(): () => void {
     }),
     gameEvents.on("kart-event", (event) => {
       for (const heard of kartSounds(event)) sound(heard);
+    }),
+    // And Shimmer: her wings whirr up as he hops on, and fold as he hops off.
+    gameEvents.on("wings-in", () => audio.play("liftwings")),
+    gameEvents.on("wings-out", () => audio.play("foldwings")),
+    gameEvents.on("wings-event", (event) => {
+      for (const heard of shimmerSounds(event)) sound(heard);
     }),
     gameEvents.on("cable-boarded", () => audio.play("clunk")),
     gameEvents.on("cable-arrived", () => audio.play("clunk")),

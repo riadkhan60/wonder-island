@@ -24,8 +24,8 @@ import {
 } from "./narration";
 import { TUNE_ROUNDS } from "./tunes";
 
-const WORLDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour"] as const;
-const JOBS = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish", "mend"] as const;
+const WORLDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden"] as const;
+const JOBS = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish", "mend", "prop"] as const;
 
 describe("numberWord", () => {
   it("writes the numbers a child can count to as words", () => {
@@ -186,6 +186,7 @@ describe("welcomeLine", () => {
       town: "Welcome back to Builder's Town! Six new doors are still bare wood. Can you paint them?",
       railway: "Welcome back to Whistle Junction! Six brass bells have gone dull. Can you polish them?",
       harbour: "Welcome back to Puffin Harbour! Six fishing nets have holes in them. Can you mend them?",
+      garden: "Welcome back to Dewdrop Garden! Six seedlings are drooping. Can you prop them up?",
     };
     for (const world of WORLDS) {
       const back = startMission(createProgress(), world);
@@ -304,7 +305,7 @@ describe("jumpAction and jumpHint", () => {
   });
 
   it("calls it Jump in every world on land, and in the menus where no world is in play", () => {
-    for (const world of ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "peaks", "canyon", "town", "railway", "harbour"] as const) {
+    for (const world of ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "peaks", "canyon", "town", "railway", "harbour", "garden"] as const) {
       expect(jumpAction(world), world).toBe("Jump");
       expect(jumpHint(world), world).toBe("Tap to jump");
     }
@@ -457,14 +458,19 @@ describe("balloonLine", () => {
     expect(balloonLine(withStars(149), false)).toBe("Where shall we fly? Find 1 more star to fly to Whistle Junction.");
   });
 
-  it("says what Puffin Harbour still needs once Builder's Town is open", () => {
-    expect(balloonLine(withStars(135), false)).toBe("Where shall we fly? Find 30 more stars to fly to Puffin Harbour.");
+  it("says what Puffin Harbour still needs once Whistle Junction is open", () => {
+    expect(balloonLine(withStars(150), false)).toBe("Where shall we fly? Find 15 more stars to fly to Puffin Harbour.");
     expect(balloonLine(withStars(164), false)).toBe("Where shall we fly? Find 1 more star to fly to Puffin Harbour.");
   });
 
+  it("says what Dewdrop Garden still needs once Puffin Harbour is open", () => {
+    expect(balloonLine(withStars(165), false)).toBe("Where shall we fly? Find 15 more stars to fly to Dewdrop Garden.");
+    expect(balloonLine(withStars(179), false)).toBe("Where shall we fly? Find 1 more star to fly to Dewdrop Garden.");
+  });
+
   it("only asks where to go once every world is open", () => {
-    expect(balloonLine(withStars(165), false)).toBe("Where shall we fly?");
-    expect(balloonLine(withStars(170), false)).toBe("Where shall we fly?");
+    expect(balloonLine(withStars(180), false)).toBe("Where shall we fly?");
+    expect(balloonLine(withStars(200), false)).toBe("Where shall we fly?");
   });
 
   it("asks where to go when a grown-up has opened every world", () => {

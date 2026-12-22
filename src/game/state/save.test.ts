@@ -50,6 +50,7 @@ const harbourStarIds = getWorld("harbour").stars.map((s) => s.id);
 const pufflingIds = getWorld("harbour").mission.littleOnes.map((p) => p.id);
 const harbourGemIds = getWorld("harbour").hunt!.items.map((g) => g.id);
 const netIds = getWorld("harbour").job.spots.map((s) => s.id);
+const gardenWorld = getWorld("garden");
 
 /** Fresh progress with some fields of one world's page replaced. */
 function withPage(world: WorldId, page: Record<string, unknown>): Record<string, unknown> {
@@ -192,6 +193,15 @@ describe("sanitizeProgress", () => {
         jobs: [netIds[2], netIds[0]],
         tunes: 1,
       },
+      garden: {
+        stars: [gardenWorld.stars[3].id, gardenWorld.stars[13].id],
+        found: ["smudge", "fleck"],
+        mission: "active",
+        puzzles: { skimming: 3, planting: 1, doubling: 0, mirroring: 2, slicing: 3, drumming: 1 },
+        treasures: [gardenWorld.hunt!.items[7].id],
+        jobs: [gardenWorld.job.spots[0].id, gardenWorld.job.spots[4].id],
+        tunes: 1,
+      },
     };
     expect(sanitizeProgress(save)).toEqual(save);
   });
@@ -235,7 +245,7 @@ describe("sanitizeProgress", () => {
   it("stores nothing personal: only the known worlds and their seven fields survive", () => {
     const save = { ...withPage("forest", { name: "Sam", age: 6 }), location: "home" };
     const clean = sanitizeProgress(save);
-    expect(Object.keys(clean).sort()).toEqual(["beach", "canyon", "forest", "harbour", "jungle", "meadow", "moon", "peaks", "railway", "reef", "savanna", "snow", "town", "valley"]);
+    expect(Object.keys(clean).sort()).toEqual(["beach", "canyon", "forest", "garden", "harbour", "jungle", "meadow", "moon", "peaks", "railway", "reef", "savanna", "snow", "town", "valley"]);
     for (const world of Object.keys(clean) as WorldId[]) {
       expect(Object.keys(clean[world]).sort(), world).toEqual(["found", "jobs", "mission", "puzzles", "stars", "treasures", "tunes"]);
     }
@@ -658,6 +668,11 @@ describe("saves from before Builder's Town", () => {
     for (const world of ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon"] as const) {
       expect(loaded[world], world).toEqual(elevenWorlds[world]);
     }
+  });
+
+  it("start Dewdrop Garden from the beginning too, with all six of its games", () => {
+    expect(sanitizeProgress(elevenWorlds).garden).toEqual(createProgress().garden);
+    expect(sanitizeProgress(elevenWorlds).garden.puzzles).toEqual({ skimming: 0, planting: 0, doubling: 0, mirroring: 0, slicing: 0, drumming: 0 });
   });
 
   it("start Builder's Town from the beginning, with all six of its games", () => {

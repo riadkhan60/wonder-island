@@ -17,7 +17,7 @@ describe("a world that has not joined the Canyon Cup", () => {
   const nobody = "nobody" as RacerId;
 
   it("is on the island all the same", () => {
-    // Whistle Junction and Puffin Harbour have not joined the race yet either.
+    // Whistle Junction, Puffin Harbour and Dewdrop Garden have not joined the race yet either.
     expect(ALL_WORLDS.map((world) => world.id as string)).toContain("newcomer");
     expect(ALL_WORLDS).toHaveLength(WORLD_IDS.length + 1);
   });

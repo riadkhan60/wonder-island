@@ -27,6 +27,7 @@ import type { SkyKind, Want } from "./eagleFlight";
 import { harbourWords } from "./harbourWords";
 import { SKITTLES, choiceLook } from "./kartSkittles";
 import type { Bell } from "./lambRoundUp";
+import { gardenWords } from "./gardenGameWords";
 import { READY_WORDS } from "./lapRace";
 import { JUMP, padLabel } from "./longJump";
 import { numberWord } from "./narration";
@@ -124,6 +125,12 @@ const AGAIN: Record<ActionGameId, string> = {
   sharing: "All fair! Shall we share again?",
   mooring: "All tied up! Shall we measure again?",
   tallying: "What a catch! Shall we count again?",
+  skimming: "What flying! Shall we go again?",
+  planting: "What a patch! Shall we plant again?",
+  doubling: "It shines! Shall we double again?",
+  mirroring: "Pretty wings! Shall we paint again?",
+  slicing: "What a cake! Shall we bake again?",
+  drumming: "What a beat! Shall we drum again?",
 };
 
 export function againWords(id: ActionGameId): ActionWords {
@@ -679,6 +686,13 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
     case "mooring":
     case "tallying":
       return harbourWords(activity, game);
+    case "skimming":
+    case "planting":
+    case "doubling":
+    case "mirroring":
+    case "slicing":
+    case "drumming":
+      return gardenWords(activity, game);
   }
   return null;
 }

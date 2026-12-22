@@ -18,6 +18,7 @@ import * as snow from "@/game/world/snow/layout";
 import * as savanna from "@/game/world/savanna/layout";
 import * as town from "@/game/world/town/layout";
 import * as railway from "@/game/world/railway/layout";
+import * as garden from "@/game/world/garden/layout";
 import type { World, WorldId } from "@/game/world/types";
 import * as valley from "@/game/world/valley/layout";
 
@@ -25,7 +26,7 @@ export type Spot = { x: number; z: number };
 
 export const apart = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export const LAYOUTS: Record<WorldId, Record<string, unknown>> = { forest, snow, beach, meadow, valley, savanna, jungle, moon, reef, peaks, canyon, town, railway, harbour };
+export const LAYOUTS: Record<WorldId, Record<string, unknown>> = { forest, snow, beach, meadow, valley, savanna, jungle, moon, reef, peaks, canyon, town, railway, harbour, garden };
 
 /** A thing that needs room around it, how much, and what it is; `of` is the thing itself. */
 export type Room = Spot & { room: number; what: string; of: unknown };

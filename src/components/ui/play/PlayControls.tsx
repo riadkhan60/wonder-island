@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { holdJump, input, queueJump } from "@/game/input/input";
-import { stickFromOffset } from "@/game/input/joystick";
+import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { holdJump, queueJump } from "@/game/input/input";
 import { jumpAction } from "@/game/logic/narration";
 import { vehicleIn } from "@/game/logic/vehicles";
-import { actionNow, atTheWheel, isInputBlocked, useGameStore } from "@/game/state/gameStore";
+import { actionNow, atTheWheel, isInputBlocked, onWings, useGameStore } from "@/game/state/gameStore";
 import { useWorld } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import type { WorldId } from "@/game/world/types";
@@ -14,87 +13,12 @@ import { jumpIcon, KeyboardHints, KeyCard } from "../kit/Bits";
 import { Button } from "../kit/Button";
 import { Key } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
-import { freeDriveHints } from "./actionPad";
+import { freeDriveHints, wingsHints } from "./actionPad";
+import { Joystick } from "./Joystick";
 import { playButton } from "./playButton";
 import { engineKeys } from "./railwayPad";
-import { DrivePad } from "./Steering";
+import { DrivePad, WingsPad } from "./Steering";
 import { TrainPad } from "./TrainPad";
-
-/** The knob may travel this fraction of the base's radius. */
-const STICK_TRAVEL = 0.62;
-
-/** The on-screen joystick. It writes straight into the shared input state, never through React. */
-function Joystick() {
-  const zoneRef = useRef<HTMLDivElement>(null);
-  const baseRef = useRef<HTMLDivElement>(null);
-  const knobRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const zone = zoneRef.current;
-    const base = baseRef.current;
-    const knob = knobRef.current;
-    if (!zone || !base || !knob) return;
-    let pointerId: number | null = null;
-
-    const follow = (event: PointerEvent) => {
-      const box = base.getBoundingClientRect();
-      const reading = stickFromOffset(
-        event.clientX - (box.left + box.width / 2),
-        event.clientY - (box.top + box.height / 2),
-        (box.width / 2) * STICK_TRAVEL,
-      );
-      input.stick.x = reading.x;
-      input.stick.y = reading.y;
-      knob.style.translate = `${reading.knobX}px ${reading.knobY}px`;
-    };
-
-    const release = () => {
-      pointerId = null;
-      input.stick.x = 0;
-      input.stick.y = 0;
-      knob.style.translate = "";
-      zone.removeAttribute("data-active");
-    };
-
-    const onDown = (event: PointerEvent) => {
-      if (event.pointerType === "mouse" && event.button !== 0) return;
-      // A new thumb always wins, in case an earlier lift was never reported.
-      pointerId = event.pointerId;
-      zone.setPointerCapture(event.pointerId);
-      zone.setAttribute("data-active", "");
-      follow(event);
-      event.preventDefault();
-    };
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerId === pointerId) follow(event);
-    };
-    const onUp = (event: PointerEvent) => {
-      if (event.pointerId === pointerId) release();
-    };
-
-    zone.addEventListener("pointerdown", onDown);
-    zone.addEventListener("pointermove", onMove);
-    zone.addEventListener("pointerup", onUp);
-    zone.addEventListener("pointercancel", onUp);
-    zone.addEventListener("lostpointercapture", onUp);
-    return () => {
-      zone.removeEventListener("pointerdown", onDown);
-      zone.removeEventListener("pointermove", onMove);
-      zone.removeEventListener("pointerup", onUp);
-      zone.removeEventListener("pointercancel", onUp);
-      zone.removeEventListener("lostpointercapture", onUp);
-      release();
-    };
-  }, []);
-
-  return (
-    <div ref={zoneRef} className="stick" data-touchable aria-hidden="true">
-      <div ref={baseRef} className="stick__base">
-        <div ref={knobRef} className="stick__knob" />
-      </div>
-    </div>
-  );
-}
 
 /**
  * Jumps the moment it is touched; waiting for the finger to lift would feel
@@ -160,6 +84,8 @@ function FirstStepsHints({ world }: { world: WorldId }) {
  * hop into Milo's kart. At the wheel of it, the stick and the jump button give
  * way to the driving games' wheel and pedals, with the action button over the
  * pedals, mostly to hop out; with a keyboard, a card of a kart's keys says so.
+ * On Shimmer's back they give way to the stick and two buttons to go up and
+ * down, with the button to land over them.
  * Among Lola's lambs only the stick and jump are left: the round-up's own words
  * and buttons are on screen instead.
  */
@@ -167,6 +93,7 @@ export function PlayControls() {
   const blocked = useGameStore(isInputBlocked);
   const action = useGameStore(actionNow);
   const seated = useGameStore(atTheWheel);
+  const flying = useGameStore(onWings);
   const leaving = useGameStore((state) => state.drive?.mode === "stopping");
   const nearby = useGameStore((state) => state.nearbyNpc);
   const nearbyJob = useGameStore((state) => state.nearbyJob);
@@ -196,7 +123,7 @@ export function PlayControls() {
         round
         size="lg"
         tone={button.tone}
-        className={seated ? "kart-pad__action" : "pad__talk"}
+        className={seated ? "kart-pad__action" : flying ? "wings-pad__action" : "pad__talk"}
         aria-label={button.label}
         data-pressed={pressed}
         onClick={interact}
@@ -208,6 +135,14 @@ export function PlayControls() {
       return (
         <div className="kart-pad">
           {engine ? <TrainPad points /> : <DrivePad kind="drive" />}
+          {round}
+        </div>
+      );
+    }
+    if (flying) {
+      return (
+        <div className="kart-pad">
+          <WingsPad />
           {round}
         </div>
       );
@@ -224,19 +159,19 @@ export function PlayControls() {
   }
 
   // At the wheel the way out is on the card of keys: anything else E does from the seat has its prompt, as on foot.
-  const prompt = button && !(seated && action === "kart-out") && (
+  const prompt = button && !(seated && action === "kart-out") && !(flying && action === "wings-out") && (
     <Button key={action} tone={button.tone} size="lg" className="talk-prompt" onClick={interact}>
       <Icon name={button.icon} />
       {button.label}
       <Key>E</Key>
     </Button>
   );
-  if (seated) {
+  if (seated || flying) {
     // The prompt stands on the card, however many rows the card takes.
     return (
       <div className="kart-keys">
         {prompt}
-        <KeyCard className="hints--play" hints={engine ? engineKeys(action === "kart-out") : freeDriveHints(action)} />
+        <KeyCard className={flying ? "hints--play hints--garden" : "hints--play"} hints={flying ? wingsHints(action) : engine ? engineKeys(action === "kart-out") : freeDriveHints(action)} />
       </div>
     );
   }

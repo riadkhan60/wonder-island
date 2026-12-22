@@ -25,6 +25,7 @@ import { RUN_FINISH, RUN_FORKS, RUN_TRACK, runHalfWidth } from "@/game/world/pea
 import { NPCS as HARBOUR_NPCS } from "@/game/world/harbour/layout";
 import { NPCS as TOWN_NPCS } from "@/game/world/town/layout";
 import { NPCS as RAILWAY_NPCS } from "@/game/world/railway/layout";
+import { NPCS as GARDEN_NPCS } from "@/game/world/garden/layout";
 import { ACTION_GAMES, type ActionGameId, type NpcId, type NpcSpec } from "@/game/world/types";
 import { pickHold, startClimb, tickClimb, type ClimbEvent, type ClimbState } from "./abcClimb";
 import { chooseBridge, startBridge, tickBridge, type BridgeEvent, type BridgeState } from "./bridgeBuilder";
@@ -62,6 +63,14 @@ import { pressTenYard, startTenYard, tickTenYard, type TenYardEvent, type TenYar
 import { pressTally, startTally, steerTally, tickTally, type TallyEvent, type TallyState } from "./tallyCatch";
 import { TOWN_BRIDGE, TOWN_DIG } from "./townSite";
 import { pressWeigh, startWeigh, tickWeigh, type WeighEvent, type WeighState } from "./weighbridge";
+import { pressDrumming, startDrumming, tapDrumming, tickDrumming, type DrumEvent, type DrumState } from "./beatAndRest";
+import { chooseDoubling, pressDoubling, startDoubling, tickDoubling, type DewEvent, type DewState } from "./doubleDew";
+import type { FlightHands, ShimmerState } from "./dragonflyFlight";
+import { GARDEN_AIR } from "./gardenAir";
+import { pressWings, startWings, tapWings, tickWings, type WingEvent, type WingState } from "./matchingWings";
+import { pressSlicing, startSlicing, tickSlicing, type SliceEvent, type SliceState } from "./petalCake";
+import { startLaps, tickLaps, type LapsEvent, type LapsState } from "./pondLaps";
+import { choosePlanting, pressPlanting, startPlanting, tickPlanting, type PlantEvent, type PlantState } from "./seedRows";
 
 // ---------------------------------------------------------------------------
 // The mountain's courses
@@ -162,6 +171,13 @@ export const DROP_OFF: Readonly<Record<ActionGameId, { x: number; z: number; yaw
   sharing: inFrontOf("sharing", HARBOUR_NPCS),
   mooring: inFrontOf("mooring", HARBOUR_NPCS),
   tallying: inFrontOf("tallying", HARBOUR_NPCS),
+  // After Pond Laps he stays on Shimmer's back, wherever she hovers.
+  skimming: null,
+  planting: inFrontOf("planting", GARDEN_NPCS),
+  doubling: inFrontOf("doubling", GARDEN_NPCS),
+  mirroring: inFrontOf("mirroring", GARDEN_NPCS),
+  slicing: inFrontOf("slicing", GARDEN_NPCS),
+  drumming: inFrontOf("drumming", GARDEN_NPCS),
 };
 
 // ---------------------------------------------------------------------------
@@ -196,7 +212,13 @@ export type ActivityGame =
   | { id: "paying"; state: ShopState }
   | { id: "sharing"; state: ShareState }
   | { id: "mooring"; state: BerthState }
-  | { id: "tallying"; state: TallyState };
+  | { id: "tallying"; state: TallyState }
+  | { id: "skimming"; state: LapsState }
+  | { id: "planting"; state: PlantState }
+  | { id: "doubling"; state: DewState }
+  | { id: "mirroring"; state: WingState }
+  | { id: "slicing"; state: SliceState }
+  | { id: "drumming"; state: DrumState };
 
 export type ActivityEvent =
   | { game: "racing"; event: RaceEvent }
@@ -226,7 +248,13 @@ export type ActivityEvent =
   | { game: "paying"; event: ShopEvent }
   | { game: "sharing"; event: ShareEvent }
   | { game: "mooring"; event: BerthEvent }
-  | { game: "tallying"; event: TallyEvent };
+  | { game: "tallying"; event: TallyEvent }
+  | { game: "skimming"; event: LapsEvent }
+  | { game: "planting"; event: PlantEvent }
+  | { game: "doubling"; event: DewEvent }
+  | { game: "mirroring"; event: WingEvent }
+  | { game: "slicing"; event: SliceEvent }
+  | { game: "drumming"; event: DrumEvent };
 
 /**
  * What moves a game along: the steering (1 right or up, -1 left or down),
@@ -240,6 +268,8 @@ export interface ActivityInput extends KartInput {
   waiting?: boolean;
   /** Whether the whistle's cord is pulled, in the games driven in the engine. */
   whistle?: boolean;
+  /** The hands that fly Shimmer in Pond Laps, or null while they are busy with something else. */
+  flight?: FlightHands | null;
 }
 
 export interface ActivityStep {
@@ -311,6 +341,18 @@ export function startActivity(id: ActionGameId, round: number, seed: number, now
       return { id, state: startBerth(round, seed, now) };
     case "tallying":
       return { id, state: startTally(round, seed, now) };
+    case "skimming":
+      return { id, state: startLaps(round, seed, now) };
+    case "planting":
+      return { id, state: startPlanting(round, seed, now) };
+    case "doubling":
+      return { id, state: startDoubling(round, seed, now) };
+    case "mirroring":
+      return { id, state: startWings(round, seed, now) };
+    case "slicing":
+      return { id, state: startSlicing(round, seed, now) };
+    case "drumming":
+      return { id, state: startDrumming(round, seed, now) };
   }
 }
 
@@ -342,6 +384,11 @@ export function activityKart(game: ActivityGame): Kart | null {
 /** Milo's steam engine in the railway's driving games, with its place on the rails; the other games have none. */
 export function activityEngine(game: ActivityGame): Engine | null {
   return game.id === "steaming" || game.id === "stopping" ? game.state.engine : null;
+}
+
+/** Shimmer as Pond Laps has her now, with Milo on her back; the other games have none. */
+export function activityShimmer(game: ActivityGame): ShimmerState | null {
+  return game.id === "skimming" ? game.state.flyer : null;
 }
 
 /** Moves a game on to `now`. */
@@ -460,6 +507,30 @@ export function tickActivity(game: ActivityGame, now: number, input: ActivityInp
       const { state, events } = tickTally(game.state, now);
       return { game: { id: "tallying", state }, events: events.map((event) => ({ game: "tallying", event })) };
     }
+    case "skimming": {
+      const { state, events } = tickLaps(game.state, now, input.flight ?? null, GARDEN_AIR);
+      return { game: { id: "skimming", state }, events: events.map((event) => ({ game: "skimming", event })) };
+    }
+    case "planting": {
+      const { state, events } = tickPlanting(game.state, now);
+      return { game: { id: "planting", state }, events: events.map((event) => ({ game: "planting", event })) };
+    }
+    case "doubling": {
+      const { state, events } = tickDoubling(game.state, now);
+      return { game: { id: "doubling", state }, events: events.map((event) => ({ game: "doubling", event })) };
+    }
+    case "mirroring": {
+      const { state, events } = tickWings(game.state, now);
+      return { game: { id: "mirroring", state }, events: events.map((event) => ({ game: "mirroring", event })) };
+    }
+    case "slicing": {
+      const { state, events } = tickSlicing(game.state, now);
+      return { game: { id: "slicing", state }, events: events.map((event) => ({ game: "slicing", event })) };
+    }
+    case "drumming": {
+      const { state, events } = tickDrumming(game.state, now);
+      return { game: { id: "drumming", state }, events: events.map((event) => ({ game: "drumming", event })) };
+    }
   }
 }
 
@@ -498,6 +569,14 @@ export function answerActivity(game: ActivityGame, number: number): ActivityStep
   if (game.id === "tallying") {
     const { state, events } = pressTally(game.state, number);
     return { game: state === game.state ? game : { id: "tallying", state }, events: events.map((event) => ({ game: "tallying", event })) };
+  }
+  if (game.id === "planting") {
+    const { state, events } = choosePlanting(game.state, number);
+    return { game: state === game.state ? game : { id: "planting", state }, events: events.map((event) => ({ game: "planting", event })) };
+  }
+  if (game.id === "doubling") {
+    const { state, events } = chooseDoubling(game.state, number);
+    return { game: state === game.state ? game : { id: "doubling", state }, events: events.map((event) => ({ game: "doubling", event })) };
   }
   if (game.id !== "skittles") return { game, events: [] };
   const { state, events } = chooseSkittles(game.state, number);
@@ -583,6 +662,31 @@ export function pressActivity(game: ActivityGame, press: ActivityPress): Activit
       const { state, events } = steerTally(game.state, press);
       return { game: state === game.state ? game : { id: "tallying", state }, events: events.map((event) => ({ game: "tallying", event })) };
     }
+    case "planting": {
+      if (press === "scoop") return { game, events: [] };
+      const { state, events } = pressPlanting(game.state, press);
+      return { game: state === game.state ? game : { id: "planting", state }, events: events.map((event) => ({ game: "planting", event })) };
+    }
+    case "doubling": {
+      if (press === "scoop") return { game, events: [] };
+      const { state, events } = pressDoubling(game.state, press);
+      return { game: state === game.state ? game : { id: "doubling", state }, events: events.map((event) => ({ game: "doubling", event })) };
+    }
+    case "mirroring": {
+      if (press === "scoop") return { game, events: [] };
+      const { state, events } = pressWings(game.state, press);
+      return { game: state === game.state ? game : { id: "mirroring", state }, events: events.map((event) => ({ game: "mirroring", event })) };
+    }
+    case "slicing": {
+      if (press === "scoop") return { game, events: [] };
+      const { state, events } = pressSlicing(game.state, press);
+      return { game: state === game.state ? game : { id: "slicing", state }, events: events.map((event) => ({ game: "slicing", event })) };
+    }
+    case "drumming": {
+      if (press === "scoop" || press === "down") return { game, events: [] };
+      const { state, events } = pressDrumming(game.state, press);
+      return { game: state === game.state ? game : { id: "drumming", state }, events: events.map((event) => ({ game: "drumming", event })) };
+    }
     default:
       return { game, events: [] };
   }
@@ -593,6 +697,14 @@ export function tapActivity(game: ActivityGame, cell: number): ActivityStep {
   if (game.id === "sharing") {
     const { state, events } = loadBoat(game.state, cell);
     return { game: state === game.state ? game : { id: "sharing", state }, events: events.map((event) => ({ game: "sharing", event })) };
+  }
+  if (game.id === "mirroring") {
+    const { state, events } = tapWings(game.state, cell);
+    return { game: state === game.state ? game : { id: "mirroring", state }, events: events.map((event) => ({ game: "mirroring", event })) };
+  }
+  if (game.id === "drumming") {
+    const { state, events } = tapDrumming(game.state, cell);
+    return { game: state === game.state ? game : { id: "drumming", state }, events: events.map((event) => ({ game: "drumming", event })) };
   }
   if (game.id !== "piping") return { game, events: [] };
   const { state, events } = tapPipes(game.state, cell);

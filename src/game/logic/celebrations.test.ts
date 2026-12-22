@@ -181,16 +181,25 @@ describe("celebrationFromRewards", () => {
     }
   });
 
+  it("says 'a' before every one of Dewdrop Garden's level names", () => {
+    const garden = LEVELS.slice(74, 80);
+    expect(garden.map((level) => level.title)).toEqual(["Dew Catcher", "Leaf Lander", "Dragonfly Flyer", "Row Counter", "Drum Dancer", "Hero of Dewdrop Garden"]);
+    for (const level of garden) {
+      const card = celebrationFromRewards([{ type: "level-up", level: level.level, title: level.title }])!;
+      expect(card.subtitle, level.title).toBe(`You are now a ${level.title}!`);
+    }
+  });
+
   it("gives every world a picture of its own on its card", () => {
     const icons = WORLD_IDS.map((world) => celebrationFromRewards([{ type: "world-complete", world }])!.icon);
     for (const icon of icons) expect(icon).toBeTruthy();
-    expect(icons).toHaveLength(13);
-    expect(new Set(icons).size).toBe(13);
+    expect(icons).toHaveLength(15);
+    expect(new Set(icons).size).toBe(15);
     expect(celebrationFromRewards([{ type: "world-complete", world: "town" }])!.icon).toBe("🏗️");
   });
 
   it("says 'a' before the level names of Seashell Bay and every world after it, and 'an' before the one with a vowel", () => {
-    expect(LEVELS.slice(8)).toHaveLength(60);
+    expect(LEVELS.slice(8)).toHaveLength(72);
     for (const level of LEVELS.slice(8)) {
       const card = celebrationFromRewards([{ type: "level-up", level: level.level, title: level.title }])!;
       expect(card.subtitle).toBe(level.title === "Eagle Flyer" ? "You are now an Eagle Flyer!" : `You are now a ${level.title}!`);

@@ -34,6 +34,7 @@ import type { ActionGameId, NpcId } from "@/game/world/types";
 import { worldOfNpc } from "@/game/world/worlds";
 import { engineRace, leverGlow, pressPad, railwayKeys, railwayTally, railwayTask, type LeverKind, type PressPad } from "./railwayPad";
 import { chartView, harbourTally, harbourTask, harbourWay, quayKeys, quayPad, regattaCard, type ChartView, type QuayPad } from "./harbourPad";
+import { gardenAnswers, gardenPad, gardenTally, gardenTask, type GardenPad } from "./gardenPad";
 
 /**
  * Two big arrows across the bottom, two stacked on one side, three letter
@@ -43,9 +44,11 @@ import { chartView, harbourTally, harbourTask, harbourWay, quayKeys, quayPad, re
  * the town: the digger's wheel and pedals with Scoop beside them, and the
  * levers of the crane, the scale, the ramp and the pipe yard. Bridge Builder
  * is driven like a kart. In the railway: the levers of the steam engine and,
- * beside the line, big buttons.
+ * beside the line, big buttons. On Shimmer's back, the joystick and two
+ * buttons to go up and down; at the garden's other games, the buttons
+ * gardenPad.ts gives.
  */
-export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay";
+export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay" | "wings" | "garden";
 
 export function padKind(id: ActionGameId): PadKind {
   switch (id) {
@@ -92,6 +95,14 @@ export function padKind(id: ActionGameId): PadKind {
     case "mooring":
     case "tallying":
       return "quay";
+    case "skimming":
+      return "wings";
+    case "planting":
+    case "doubling":
+    case "mirroring":
+    case "slicing":
+    case "drumming":
+      return "garden";
   }
 }
 
@@ -107,6 +118,20 @@ const DRIVING_KEYS: readonly KeyHint[] = [
   { keys: ["↓"], what: "Brake, then back up" },
   { keys: ["←", "→"], what: "Steer" },
 ];
+
+/** The keys Shimmer is flown with. */
+const WINGS_KEYS: readonly KeyHint[] = [
+  { keys: ["↑"], what: "Fly" },
+  { keys: ["←", "→"], what: "Turn" },
+  { keys: ["Space"], what: "Up" },
+  { keys: ["↓"], what: "Down" },
+];
+
+/** The card of keys while a child flies Shimmer about between the games; with E to land while that is what E does. */
+export function wingsHints(action: PlayAction | null): KeyHint[] {
+  const card = WINGS_KEYS.map((hint) => ({ keys: [...hint.keys], what: hint.what }));
+  return action === "wings-out" ? [...card, { keys: ["E"], what: "Land" }] : card;
+}
 
 /** A fresh copy of the kart's keys, so that whoever is handed the card may change it. */
 const drivingKeys = (): KeyHint[] => DRIVING_KEYS.map((hint) => ({ keys: [...hint.keys], what: hint.what }));
@@ -176,6 +201,15 @@ export function keyHints(id: ActionGameId): KeyHint[] {
     case "mooring":
     case "tallying":
       return quayKeys(id);
+    case "skimming":
+      return wingsHints(null);
+    // Their keys are on their buttons, and on a card for what has no button (see gardenPad.ts).
+    case "planting":
+    case "doubling":
+    case "mirroring":
+    case "slicing":
+    case "drumming":
+      return [];
   }
 }
 
@@ -356,7 +390,7 @@ export function taskCard(game: ActivityGame): TaskCard | null {
       return state.said && state.phase === "turn" ? { who: ACTIVITY_HOSTS.piping, words: "Join the tap to the fountain!", sum: null, way: false } : null;
     }
     default:
-      return railwayTask(game) ?? harbourTask(game);
+      return railwayTask(game) ?? harbourTask(game) ?? gardenTask(game);
   }
 }
 
@@ -483,7 +517,7 @@ export function tally(game: ActivityGame): Tally | null {
         return railwayTally(game);
     }
   })();
-  return result ? { done: result.right, need: result.need } : harbourTally(game);
+  return result ? { done: result.right, need: result.need } : (harbourTally(game) ?? gardenTally(game));
 }
 
 /**
@@ -733,6 +767,8 @@ export interface ActivityView {
   lambs: LambToken[] | null;
   task: TaskCard | null;
   answers: AnswerButton[] | null;
+  /** The buttons of the garden's standing games; nothing for the others. */
+  pad?: GardenPad;
   race: RaceCard | null;
   tally: Tally | null;
   /** The buttons that work a town machine, and Scoop in the digger. */
@@ -762,7 +798,8 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     strip: game.id === "climbing" ? climbStrip(game.state) : null,
     lambs: game.id === "herding" ? lambTokens(game.state) : null,
     task: taskCard(game),
-    answers: game.id === "skittles" ? answerButtons(game.state) : null,
+    answers: game.id === "skittles" ? answerButtons(game.state) : gardenAnswers(game),
+    pad: gardenPad(game) ?? undefined,
     race: game.id === "laps" ? raceCard(game.state) : game.id === "sailing" ? regattaCard(game.state) : engineRace(game),
     tally: tally(game),
     levers: leverButtons(game),
