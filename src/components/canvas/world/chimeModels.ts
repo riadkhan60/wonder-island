@@ -292,6 +292,28 @@ function buildPipeTop(): THREE.BufferGeometry {
   ]);
 }
 
+/** A singing glass float: how wide the glass is, how high its middle rises, and the ring of rope it sits in. */
+const FLOAT = { glass: 0.86, rise: 0.055, ring: 0.92, rope: 0.085 } as const;
+
+/**
+ * A fisherman's glass float sunk in the grass in a ring of old rope: a low
+ * round of glass that takes the colour of its note, with a paler glint to one
+ * side, and the rope twisted light and dark round it.
+ */
+function buildGlassFloat(): THREE.BufferGeometry {
+  const strands = 18;
+  return merge([
+    paintGradient(cylinder(0.96, 0.9, 0.3, 18, true).translate(0, -0.15, 0), "#7d6a45", "#b99b66"),
+    paint(at(dome(1, 20, 4), { s: [FLOAT.glass, FLOAT.rise, FLOAT.glass] }), "#ffffff", 1),
+    // The glint: a curved streak of light across the glass.
+    paint(at(torus(0.52, 0.05, 8, 4, 1.1), { p: [0, 0.028, 0], r: [-Math.PI / 2, 0, 0.5], s: [1, 1, 0.35] }), "#e4e4e4", 1),
+    ...Array.from({ length: strands }, (_, i) => {
+      const angle = (i / strands) * Math.PI * 2;
+      return part(ball(1, 0), i % 2 ? "#d8c49a" : "#b99b66", { p: [Math.cos(angle) * FLOAT.ring, 0, Math.sin(angle) * FLOAT.ring], r: [0, -angle + 0.35, 0], s: [FLOAT.rope, 0.06, 0.2] });
+    }),
+  ]);
+}
+
 /** One of a world's singing toys. */
 export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "drums") return buildLittleDrum();
@@ -300,5 +322,6 @@ export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "shells") return buildScallop();
   if (word === "barrels") return buildSunkBarrel();
   if (word === "pipes") return buildPipeTop();
+  if (word === "floats") return buildGlassFloat();
   return buildStone();
 }

@@ -885,6 +885,117 @@ export const FRIENDS = {
     earInside: "#c99a78",
     cheek: "#ffa8a0",
   },
+  // The friends of Puffin Harbour, dressed for the quay. Marnie's coat is a
+  // soft slate, not black, so that her dark eyes and wings still show.
+  puffin: {
+    coat: "#4a4f60",
+    shade: "#3a3e4d",
+    face: "#fbf8f1",
+    belly: "#fbf8f1",
+    beak: "#f4702f",
+    band: "#ffd257",
+    slate: "#5b7391",
+    feet: "#f58a3c",
+    cheek: "#ffb0a8",
+    shawl: "#7fc8b4",
+    fringe: "#5da994",
+  },
+  // A great white seabird with slate wings and a captain's cap.
+  albatross: {
+    body: "#fbfbf9",
+    shade: "#e2e6ea",
+    wing: "#69748a",
+    wingTip: "#4b5467",
+    beak: "#f6b7a4",
+    beakTip: "#e98d78",
+    feet: "#e3b8ad",
+    cheek: "#ffb0a8",
+    cap: "#fdfdfb",
+    capBand: "#2f4f86",
+    badge: "#ffd43b",
+  },
+  heron: {
+    body: "#9db3c9",
+    shade: "#7f97b0",
+    neck: "#e6ecf1",
+    streak: "#5d7590",
+    beak: "#f0b23e",
+    legs: "#b98f5a",
+    crest: "#3f5470",
+    wing: "#8aa2ba",
+    cheek: "#ffb0a8",
+    rims: "#8a4fb0",
+    satchel: "#a8693c",
+    strap: "#7d4a28",
+    chart: "#fbf1d8",
+  },
+  // A warm coral lobster, so she is never taken for a beetle.
+  lobster: {
+    shell: "#ec5a47",
+    shade: "#c94435",
+    belly: "#ffc9b2",
+    claw: "#f26a53",
+    clawTip: "#ffd9c7",
+    feeler: "#c94435",
+    cheek: "#ff9c93",
+    mouth: "#8c2c22",
+    apron: "#fbfaf5",
+    stripe: "#3f8fc9",
+    bow: "#3f8fc9",
+  },
+  manatee: {
+    skin: "#98a5b3",
+    shade: "#7e8b9a",
+    muzzle: "#c0cad3",
+    nostril: "#5d6876",
+    whisker: "#5d6876",
+    belly: "#b8c3cd",
+    cheek: "#ffaaa4",
+    mouth: "#56616e",
+    scarf: "#ffb62e",
+    scarfDark: "#e08e10",
+    hat: "#ffd34f",
+  },
+  // A silver seal with darker spots and a striped jersey.
+  seal: {
+    coat: "#c3cad4",
+    shade: "#9ea8b6",
+    spot: "#8792a3",
+    muzzle: "#eef1f4",
+    nose: "#2c3039",
+    whisker: "#69748a",
+    cheek: "#ffaaa4",
+    mouth: "#59606c",
+    jersey: "#fbfaf5",
+    stripe: "#2d6aa8",
+    cap: "#2d6aa8",
+    bobble: "#fbfaf5",
+  },
+  flamingo: {
+    body: "#ff9db4",
+    shade: "#f57f9c",
+    wing: "#ff86a2",
+    wingTip: "#e8587c",
+    legs: "#f2748f",
+    beak: "#fff1e6",
+    beakTip: "#4a4452",
+    cheek: "#ff7d98",
+    pencil: "#ffd43b",
+    lead: "#4a4550",
+    hat: "#f3dfae",
+    ribbon: "#37a3a0",
+  },
+  // Grey fluff, a pale face and a small dull beak: their bright ones come later.
+  puffling: {
+    body: "#7b8194",
+    shade: "#646a7c",
+    belly: "#f1eee8",
+    face: "#e9e6e2",
+    beak: "#6d7f96",
+    beakTip: "#f58a3c",
+    feet: "#f58a3c",
+    cheek: "#ffb0a8",
+  },
 } as const;
 
 /** The colour that stands for each friend: their arrow on the signpost. */
@@ -945,6 +1056,13 @@ export const FRIEND_SIGNS: Record<NpcId, string> = {
   mabel: FRIENDS.pig.vest,
   sprout: FRIENDS.hamster.belt,
   wilf: FRIENDS.mole.nose,
+  marnie: FRIENDS.puffin.beak,
+  gulliver: FRIENDS.albatross.capBand,
+  sylvie: FRIENDS.heron.body,
+  lottie: FRIENDS.lobster.shell,
+  winnie: FRIENDS.manatee.scarf,
+  hector: FRIENDS.seal.stripe,
+  flora: FRIENDS.flamingo.body,
 };
 
 /** Rim, middle and dots of the play mat of each friend who hosts a mini-game. */
@@ -1001,6 +1119,8 @@ export const MUSIC_BOX_COLOURS: Record<WorldId, readonly [bottom: string, top: s
   canyon: ["#2447b0", "#3d6ff0"],
   // Painted charcoal, like the builders' tools: its gold shows on it, and it shows on the fresh grass.
   town: ["#2f3540", "#4a5262"],
+  // Painted the deep green-blue of an old fishing boat.
+  harbour: ["#0d5f63", "#178a8c"],
 };
 
 /** The music box's gold: its feet, bands, crank and star. */

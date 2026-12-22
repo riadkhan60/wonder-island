@@ -388,7 +388,7 @@ describe("lockedLine", () => {
 describe("balloonLine", () => {
   /** That many stars: Rainbow Forest's first, then those of each world after it in turn, as far as Sparkle Reef's. */
   const withStars = (count: number) =>
-    (["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon"] as const)
+    (["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town"] as const)
       .flatMap((world) => getWorld(world).stars)
       .slice(0, count)
       .reduce((progress, star) => collectStar(progress, star.id), createProgress());

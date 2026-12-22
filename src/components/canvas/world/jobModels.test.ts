@@ -22,6 +22,7 @@ import {
   TOY_ROCKET,
 } from "./jobModels";
 import { KITE_LINE, KITE_RISE, placeKite } from "./kite";
+import { NET } from "./netModel";
 
 const triangles = (geometry: THREE.BufferGeometry) => (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
 
@@ -1463,7 +1464,7 @@ describe("the new doors of the town", () => {
     expect(solid.length).toBeCloseTo(length / 2, 2);
     expect(solid.radius).toBeCloseTo(width / 2, 2);
     expect(solid.height).toBeCloseTo(face, 2);
-    for (const kind of JOB_KINDS) if (kind !== "paint") expect(JOB_SOLIDS[kind]?.length, kind).toBeUndefined();
+    for (const kind of JOB_KINDS) if (kind !== "paint" && kind !== "mend") expect(JOB_SOLIDS[kind]?.length, kind).toBeUndefined();
   });
 
   it("keep still, and take no colour of their place in what is always there", () => {
@@ -1471,5 +1472,25 @@ describe("the new doors of the town", () => {
     for (const { tint } of corners(job.base)) expect(tint).toBe(0);
     // The sparkle over a bare door floats over its face.
     expect(job.focus).toBeCloseTo(face, 6);
+  });
+});
+
+describe("the torn nets of the harbour", () => {
+  const job = buildJobModels("mend");
+  const middle = (geometry: THREE.BufferGeometry) => corners(geometry).filter(({ at }) => Math.hypot(at.z, at.y - NET.hole.y) < NET.hole.radius * 0.75);
+
+  it("have a hole right through the middle until Milo mends it with new rope in his place's colour", () => {
+    expect(middle(job.before)).toHaveLength(0);
+    const mended = middle(job.after);
+    expect(mended.length).toBeGreaterThan(30);
+    for (const corner of mended) expect(corner.tint).toBe(1);
+    // The old rope and the rack keep their own colours.
+    for (const { tint } of [...corners(job.base), ...corners(job.before)]) expect(tint).toBe(0);
+  });
+
+  it("stop Milo at the rack from post to post, and nowhere in front of it", () => {
+    const solid = JOB_SOLIDS.mend!;
+    expect(solid.length).toBeCloseTo(NET.half, 6);
+    expect(solid.radius).toBeLessThan(0.2);
   });
 });

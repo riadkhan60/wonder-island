@@ -341,16 +341,20 @@ export const PUFFLINGS: readonly LittleOneSpec[] = [
 // The torn nets
 // ---------------------------------------------------------------------------
 
-const net = (id: string, x: number, z: number, turn: number, hint: string): JobSpotSpec => ({ ...jobSpot(terrainHeight, `harbour-net-${id}`, x, z, hint), turn });
+const net = (id: string, x: number, z: number, turn: number, hint: string): JobSpotSpec => ({
+  ...jobSpot(terrainHeight, `harbour-net-${id}`, x, z, hint),
+  // A rack is as long as its place is deep, so its net looks a quarter turn round from that.
+  turn: turn + Math.PI / 2,
+});
 
 /** Milo's helping job here: six fishing nets hung up on racks, each with a hole for him to mend. */
 export const NETS: readonly JobSpotSpec[] = [
   net("quay", -21, 39.5, 0.2, "By the west wharf, up from Winnie's boats."),
-  net("clock", 14, 45.5, -0.3, "Between the clock tower and the balloon."),
+  net("clock", 14, 45.5, -0.45, "Between the clock tower and the balloon."),
   net("office", 57, 8, -1.3, "On the east shore, near the harbour office."),
-  net("floats", 56.5, -51, -0.9, "North of the singing glass floats."),
+  net("floats", 56.5, -51, -2, "North of the singing glass floats."),
   net("north-east", 26, -73, Math.PI, "On the north shore, past the drawbridge."),
-  net("north-west", -31, -73.5, Math.PI, "On the north shore, behind the north jetty."),
+  net("north-west", -31, -73.5, 2.45, "On the north shore, behind the north jetty."),
 ];
 
 // ---------------------------------------------------------------------------

@@ -3419,6 +3419,18 @@ describe("Milo's boat in Puffin Harbour", () => {
     expect(atTheWheel(game())).toBe(false);
   });
 
+  it("sails itself to a landing just the same when he hops out of it lying still in the middle of the bay", () => {
+    sailOn(STEP, IDLE);
+    game().hopKart();
+    sailOn(5);
+    sailOn(12, IDLE);
+    expect(Math.abs(game().drive!.kart.speed)).toBeLessThan(0.05);
+    game().hopKart();
+    expect(runtime.teleport).toBeNull();
+    sailOn(10, IDLE);
+    expect(MOORINGS.map((m) => m.stand)).toContainEqual(runtime.teleport);
+  });
+
   it("glides to a stop while a friend's words or a card hold the screen, and is still Milo's afterwards", () => {
     sailOn(STEP, IDLE);
     game().hopKart();

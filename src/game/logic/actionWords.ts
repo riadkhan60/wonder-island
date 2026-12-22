@@ -113,7 +113,7 @@ const AGAIN: Record<ActionGameId, string> = {
   sailing: "What a sail! Shall we race again?",
   charting: "What a voyage! Shall we sail again?",
   paying: "What a shop! Shall we play again?",
-  sharing: "Fair and square! Shall we share again?",
+  sharing: "All fair! Shall we share again?",
   mooring: "All tied up! Shall we measure again?",
   tallying: "What a catch! Shall we count again?",
 };

@@ -35,6 +35,7 @@ import {
   type Vec3,
 } from "../lib/geometry";
 import { FRIENDS, MILO, WOOD } from "../lib/palette";
+import { buildAlbatross, buildFlamingo, buildHeron, buildLobster, buildManatee, buildPuffin, buildPuffling, buildSeal } from "./harbourFriends";
 
 const EYE = MILO.eye;
 
@@ -5154,6 +5155,13 @@ const builders: Record<Species, () => FriendModel> = {
   pig: buildPig,
   hamster: buildHamster,
   mole: buildMole,
+  puffin: buildPuffin,
+  albatross: buildAlbatross,
+  heron: buildHeron,
+  lobster: buildLobster,
+  manatee: buildManatee,
+  seal: buildSeal,
+  flamingo: buildFlamingo,
 };
 const models = new Map<Species, FriendModel>();
 
@@ -5597,6 +5605,7 @@ const littleBuilders: Record<LittleKind, () => THREE.BufferGeometry> = {
   cub: buildCub,
   kit: buildKit,
   beaverkit: buildBeaverKit,
+  puffling: buildPuffling,
 };
 const littleOnes = new Map<LittleKind, THREE.BufferGeometry>();
 
