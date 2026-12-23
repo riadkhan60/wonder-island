@@ -112,8 +112,8 @@ function level(x: number, z: number, up: number, angle: number, long: number, wi
 /** How far open a flower is to be. */
 const openness = (now: BeamState, i: number): number => (now.awake[i] ? 1 : now.glow[i] * DROWSY);
 
-/** Which of the petals' colours a flower has: in the first round one each, the sisters of the third both the same, and in the second a new one every time. */
-const colourOf = (now: BeamState, state: BeamState | null, i: number): THREE.Color => PETAL_TINTS[(state === null || now.board.together ? 0 : now.round === 1 ? i : now.turn) % PETAL_TINTS.length];
+/** Which of the petals' colours a flower has: in the first round one each, and after that a new one every time, the sisters of the third both the same. */
+const colourOf = (now: BeamState, i: number): THREE.Color => PETAL_TINTS[(now.round === 1 ? i : now.turn) % PETAL_TINTS.length];
 
 /** Says what there is to be seen of the court this frame: things by `put`, and light by `shine`. `state` is that of the game, if it is on; `time` is the clock of the scenery, and `still` keeps everything from moving by itself. */
 export function drawBeams(put: Put<BeamPiece>, shine: Put<LightPiece>, state: BeamState | null, view: BeamsView, dt: number, time: number, still = false): void {
@@ -193,7 +193,7 @@ export function drawBeams(put: Put<BeamPiece>, shine: Put<LightPiece>, state: Be
     turn.set(lerp(HANGS.asleep, HANGS.awake, open), ASIDE[i] * (1 - open) + sway, glad ? sway : 0, "YXZ");
     head.compose(spot.set(place.x, place.y, place.z), facing.setFromEuler(turn), size.setScalar(grown));
     turn.order = "XYZ";
-    const colour = colourOf(now, state, i);
+    const colour = colourOf(now, i);
     for (let k = 0; k < PETALS; k++) put("petal", petalPlace(k, open, petal).premultiply(head), colour);
     // In the bud there is only room for a small heart.
     const heart = 0.3 + 0.7 * open;

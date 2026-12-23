@@ -139,6 +139,10 @@ describe("the battery and the lamps", () => {
     const minus = paintedIn(battery, SPARK_PAINT.plusEnd).filter((p) => p.x < 0);
     expect(plus.every((p) => p.x > 0)).toBe(true);
     const cross = bounds(plus);
+    // The plus is at the end that has the little metal knob.
+    const knob = paintedIn(battery, BRASS.mid);
+    expect(knob.length).toBeGreaterThan(0);
+    expect(knob.every((p) => p.x > cross.max.x)).toBe(true);
     expect(cross.max.x - cross.min.x).toBeCloseTo(cross.max.y - cross.min.y, 2);
     expect(minus.length).toBeGreaterThan(0);
     const dash = bounds(minus);

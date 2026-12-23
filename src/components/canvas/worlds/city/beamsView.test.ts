@@ -332,9 +332,12 @@ describe("the flowers in the court", () => {
       return new Set(petals.map((petal) => petal.tint.getHexString()));
     };
     expect(colours(three).size).toBe(3);
-    expect(colours(startBeams(3, 9, 0)).size).toBe(1);
-    // All over again for a new one in the second round.
-    expect(colours(startBeams(2, 9, 0)).size).toBe(1);
+    // The next one to be woken has another, and so have the next two sisters.
+    for (const round of [2, 3]) {
+      const [first, second] = [0, 1].map((turn) => colours({ ...startBeams(round, 9, 0), turn }));
+      expect([first.size, second.size]).toEqual([1, 1]);
+      expect([...first]).not.toEqual([...second]);
+    }
   });
 
   it("do not stir by themselves for whoever wants less motion", () => {

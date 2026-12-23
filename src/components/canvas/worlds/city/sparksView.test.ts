@@ -273,6 +273,18 @@ describe("a spark on its way", () => {
     }
   });
 
+  it("leaves no glow behind on a lamp that is put away, for the next board that it is on", () => {
+    const view = newSparksView();
+    const done = run(solved(3, 8), () => {}, view);
+    const shone = done.board.wish!.filter((id) => id !== "lamp")[0];
+    const { x, y } = wireMiddle(done.board.lamps.find((lamp) => lamp.id === shone)!.edge);
+    const glows = (state: SparkState) => look(state, view, DT).lights.filter((light) => Math.hypot(light.x - x, light.y - y) < 1e-4);
+    expect(glows(done).length).toBeGreaterThan(0);
+    // The first round has the bulb alone.
+    look(startSparks(1, 3, 0), view, DT);
+    expect(glows(solved(3, 8))).toHaveLength(0);
+  });
+
   it("is set off by the lever, which goes over from the left to the right and comes back for the next board", () => {
     const start = solved(1, 3);
     const view = newSparksView();
