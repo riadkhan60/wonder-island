@@ -9,7 +9,7 @@ import type { RoundedCorner } from "../track";
 import type { Point2 } from "../types";
 
 /** Milo starts south of the fair, looking up the promenade over the run's starting line to the lake and the big wheel. */
-export const SPAWN = { x: -4, z: 73, yaw: Math.PI } as const;
+export const SPAWN = { x: -4, z: 76, yaw: Math.PI } as const;
 
 /** The lake in the middle of the fair, with the lanterns floating on it: its middle, how far it reaches, and how deep it is. */
 export const LAKE = { x: 0, z: 2, radius: 15, depth: -1.9 } as const;
@@ -68,7 +68,7 @@ export const RUN_HEIGHTS: readonly (Point2 & { y: number })[] = [
   { x: 24, z: -56.5, y: 5.1 },
   { x: 51.6, z: -42, y: 5.2 },
   { x: 60, z: -27, y: 4.2 },
-  { x: 70.5, z: -9, y: 1.7 },
+  { x: 70.5, z: -9, y: 1.95 },
   { x: 70, z: 4, y: 1.2 },
   { x: 60, z: 19, y: 1.2 },
   { x: 48.6, z: 36, y: 1.15 },
@@ -81,8 +81,8 @@ export const RUN_HEIGHTS: readonly (Point2 & { y: number })[] = [
 export const SHORT_HEIGHTS: readonly (Point2 & { y: number })[] = [
   { x: 51.6, z: -42, y: 5.2 },
   { x: 51.6, z: -35, y: 5.2 },
-  { x: 49.4, z: -17, y: 5.4 },
-  { x: 48.6, z: 0, y: 5.1 },
+  { x: 49.4, z: -17, y: 5.25 },
+  { x: 48.6, z: 0, y: 5 },
   { x: 48.6, z: 20, y: 1.8 },
   { x: 48.6, z: 34, y: 1.2 },
   { x: 48.4, z: 45, y: 1.12 },
@@ -106,15 +106,15 @@ export const HILLS: readonly (Point2 & { top: number; radius: number; height: nu
   { x: -56, z: -48, top: 8, radius: 56, height: 2.4 },
   { x: 6, z: -58, top: 10, radius: 34, height: 3 },
   { x: 54, z: -50, top: 14, radius: 40, height: 3.4 },
-  { x: 47, z: -10, top: 4, radius: 26, height: 2 },
+  { x: 47, z: -10, top: 4, radius: 26, height: 1.7 },
   { x: 43, z: 33, top: 11, radius: 34, height: 2.4 },
 ];
 
 /** The big dish in the meadow, for rolling round and round in: a hollow with a raised rim. Its rim is `rim` over the meadow and its bottom `deep` under it. */
 export const DISH = { x: -26.5, z: 35.5, radius: 9.5, rim: 1.1, deep: 1.1, meet: 5 } as const;
 
-/** The coaster: from its station in the west to its end in the east, over the valley the run goes down. */
-export const COASTER_SITE = { from: 27, to: 61, z: 35 } as const;
+/** The coaster: from its station in the west to its end in the east, over the valley the run goes down, with the foot of its hills at the height `deck`. */
+export const COASTER_SITE = { from: 27, to: 61, z: 35, deck: 5 } as const;
 
 /** Buildings and other big things: where each stands, how far it reaches, and which way its front looks. */
 export const WHEEL_SITE = { x: 0, z: -27, radius: 5.5 } as const;
@@ -123,13 +123,62 @@ export const CAROUSEL_SITE = { x: -29, z: 15, radius: 5.4 } as const;
 export const HOOPS_SITE = { x: 27.5, z: -14, radius: 5 } as const;
 export const GOLF_SITE = { x: 29, z: 9, radius: 6.5 } as const;
 export const HELTER_SITE = { x: -34, z: -38, radius: 3.6 } as const;
-export const HANGING_HOUSE_SITE = { x: 27, z: -38, radius: 3.2 } as const;
-export const HOME_SITE = { x: -16, z: 73, radius: 2.8 } as const;
-export const SIGNPOST_SITE = { x: 1.5, z: 69.5 } as const;
-export const BALLOON_SITE = { x: 8, z: 75 } as const;
+export const HANGING_HOUSE_SITE = { x: 28, z: -38.5, radius: 3.2 } as const;
+export const HOME_SITE = { x: -11.6, z: 76.6, radius: 2.8 } as const;
+export const SIGNPOST_SITE = { x: -0.8, z: 72.4 } as const;
+export const BALLOON_SITE = { x: 6.6, z: 71.6 } as const;
 
-/** The music corner on the south shore of the lake: the lanterns stand on an arc round this point, open to the south. */
-export const MUSIC_SITE = { x: 0, z: 28, radius: 4.5 } as const;
+/** The music corner, south of the lake: the singing lanterns stand on an arc round this point, open to the south, with the big wheel over the water behind them. */
+export const MUSIC_SITE = { x: 9.5, z: 33.5, radius: 4.5 } as const;
+
+/** The jetty at the end of the promenade: a deck from the bank out over the lake, `from` its foot `to` its end. */
+export const JETTY = { x: 0, from: 20.4, to: 8.6, width: 3 } as const;
+
+/** The rail the batlings hang from when they are home, in front of the Hanging House, and how far apart they hang. */
+export const RAIL = { x: 28, z: -33.4, gap: 0.95 } as const;
+
+/** The three show drums to climb, lowest first, between the stage and the carousel, and how high the top of each is over the grass at the first. */
+export const DRUMS = [
+  { x: -30.6, z: 1.6, radius: 1.5, top: 0.85 },
+  { x: -33.4, z: 1.2, radius: 1.35, top: 1.7 },
+  { x: -36, z: 2.2, radius: 1.3, top: 2.55 },
+] as const;
+
+/** The round jumping cloth, stretched on its ring, with a star far above it. */
+export const JUMPING_CLOTH = { x: 13.5, z: -40, radius: 1.7 } as const;
+
+/** The stalls round the lake, each looking at the way round it. */
+export const STALL_SPOTS: readonly (Point2 & { id: string })[] = [
+  { id: "apples", x: -10.6, z: 26.2 },
+  { id: "cocoa", x: -18.3, z: 21.6 },
+  { id: "kites", x: 13.2, z: -21.5 },
+  { id: "hats", x: -13.2, z: -21.5 },
+];
+
+/** The painted wagons the fair came in, drawn up in the south-west, and the old tree on the north hill that is hung with lanterns. */
+export const WAGON_SPOTS: readonly (Point2 & { yaw: number })[] = [
+  { x: -30, z: 73.5, yaw: 0.35 },
+  { x: -39, z: 71.5, yaw: -0.1 },
+  { x: -47.5, z: 74, yaw: -0.5 },
+];
+export const LANTERN_TREE_SITE = { x: 4, z: -73, radius: 1.3 } as const;
+
+/** Where the friends stand: Vera by the Hanging House, the others each by a game. */
+export const FRIEND_SITES = {
+  vera: { x: 22.8, z: -36.4 },
+  paco: { x: -14.6, z: 64.6 },
+  posy: { x: 21.4, z: 38.2 },
+  kiri: { x: 22.8, z: 15.4 },
+  tulip: { x: 21.4, z: -16.4 },
+  wallace: { x: 5.6, z: -22.6 },
+  nina: { x: -21.8, z: -11.6 },
+} as const satisfies Record<string, Point2>;
+
+/** Where Milo's ball waits when nobody has taken it anywhere: beside the promenade, above the run's starting line. */
+export const BALL_STAND = { x: -9.2, z: 66.2 } as const;
+
+/** The line the marble run starts at, along the run, and the poles of the arch over it. */
+export const START_ARCH = { x: -15, north: 49.4, south: 62.6 } as const;
 
 /** The paths: the promenade, the way round the lake, and a way from there to everything that stands further off. */
 const AROUND = 22;
@@ -139,10 +188,10 @@ const roundLake = Array.from({ length: 25 }, (_, i) => {
 });
 export const PATHS: readonly (readonly Point2[])[] = [
   [
-    { x: -4, z: 73 },
+    { x: -4, z: 76 },
     { x: -4, z: 46 },
     { x: 0, z: 38 },
-    { x: 0, z: 23 },
+    { x: 0, z: 20.4 },
   ],
   roundLake,
   [
@@ -153,12 +202,12 @@ export const PATHS: readonly (readonly Point2[])[] = [
   [
     { x: 15.6, z: -16.6 },
     { x: 20, z: -24 },
-    { x: 25, z: -33.5 },
+    { x: 26.4, z: -31.6 },
   ],
   [
     { x: 15, z: 17 },
-    { x: 19, z: 28 },
-    { x: 24, z: 39 },
+    { x: 19.5, z: 28 },
+    { x: 24.4, z: 39 },
   ],
 ];
 

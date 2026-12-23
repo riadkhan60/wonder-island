@@ -7,6 +7,7 @@ import { PLAYER } from "@/game/config/player";
 import { gameEvents } from "@/game/state/events";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
+import { springyThings } from "@/game/world/bouncers";
 import { starShape } from "../lib/geometry";
 import { GEM_RAINBOW } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
@@ -136,7 +137,7 @@ export function Particles() {
         // Under the sea, the world's own bubbles gush up instead.
         if (world.swim) return;
         const p = runtime.player;
-        const bouncer = world.bouncers.find((m) => Math.hypot(m.x - p.x, m.z - p.z) < m.capRadius + 0.5);
+        const bouncer = springyThings(world, useProgressStore.getState().progress[world.id].jobs).find((m) => Math.hypot(m.x - p.x, m.z - p.z) < m.capRadius + 0.5);
         if (bouncer) {
           spawnBurst({
             x: p.x,

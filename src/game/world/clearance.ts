@@ -113,6 +113,8 @@ import { BUILDINGS as HARBOUR_BUILDINGS } from "./harbour/layout";
 import { BUSH_SIZE as HARBOUR_BUSH_SIZE, CARGO_SIZE, TREE_SIZE as HARBOUR_TREE_SIZE, getScenery as harbourScenery } from "./harbour/scenery";
 import { GAME_THINGS as GARDEN_GAME_THINGS, LANDMARKS as GARDEN_LANDMARKS } from "./garden/layout";
 import { FLOWER_SIZE, GRASS_SIZE, REED_SIZE, getScenery as gardenScenery } from "./garden/scenery";
+import { LANTERN_TREE, STANDING as FAIR_THINGS } from "./funfair/layout";
+import { BUSH_SIZE as FAIR_BUSH_SIZE, LANTERN_TREE_REACH, TREE_SIZE as FAIR_TREE_SIZE, getScenery as fairScenery } from "./funfair/scenery";
 import type { FenceRun, WorldId } from "./types";
 
 /** Something round, and how far it reaches from its middle. */
@@ -370,6 +372,16 @@ function gardenSolids(): Reach[] {
   ];
 }
 
+function funfairSolids(): Reach[] {
+  const { trees, bushes, rocks } = fairScenery();
+  return [
+    ...trees.map((t) => ({ x: t.x, z: t.z, reach: FAIR_TREE_SIZE[t.kind].trunk * t.scale })),
+    ...bushes.map((b) => ({ x: b.x, z: b.z, reach: FAIR_BUSH_SIZE.reach * b.scale })),
+    ...rocks.filter((r) => r.solid).map((r) => ({ x: r.x, z: r.z, reach: r.scale })),
+    ...FAIR_THINGS.map((thing) => ({ x: thing.x, z: thing.z, reach: thing.radius })),
+  ];
+}
+
 /** Everything solid in a world, with how far each thing reaches from its middle. Pebbles and snow drifts are not solid. */
 export function solids(world: WorldId): Reach[] {
   switch (world) {
@@ -403,6 +415,8 @@ export function solids(world: WorldId): Reach[] {
       return harbourSolids();
     case "garden":
       return gardenSolids();
+    case "funfair":
+      return funfairSolids();
   }
 }
 
@@ -492,5 +506,10 @@ export function crowns(world: WorldId): Reach[] {
         ...grass.map((g) => ({ x: g.x, z: g.z, reach: GRASS_SIZE.reach * g.scale })),
       ];
     }
+    case "funfair":
+      return [
+        ...fairScenery().trees.map((t) => ({ x: t.x, z: t.z, reach: FAIR_TREE_SIZE[t.kind].reach * t.scale })),
+        { x: LANTERN_TREE.x, z: LANTERN_TREE.z, reach: LANTERN_TREE_REACH },
+      ];
   }
 }
