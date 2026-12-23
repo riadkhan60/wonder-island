@@ -55,6 +55,6 @@ pnpm dev                                  # the game at http://localhost:3000 (t
 npx vitest run <path>                     # some tests
 npx vitest run --maxWorkers=3             # every test (a few minutes)
 npx eslint .                              # lint: must be clean
-npx tsc --noEmit -p .                     # types: see the brief for the count the base starts with
+npx tsc --noEmit -p .                     # types: must be clean
 node tools/play/play.js <scenario> 1280 720   # play the running game and take pictures
 ```
