@@ -17,6 +17,7 @@ import {
   SORTING_HOUSE,
   TOWER,
   WHEELHOUSE,
+  WIND_ENGINE,
   WORKSHOP,
 } from "@/game/world/city/layout";
 import { terrainHeight } from "@/game/world/city/terrain";
@@ -26,6 +27,7 @@ import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSorting
 import { buildGardenFrame, buildHome, buildPan, buildTub } from "./homes";
 import type { Geo } from "./kit";
 import { buildBanner, buildCoping, buildEngine, buildFlags, buildFlowers, buildGearBoard, buildGearStands, buildLamp, buildPost, buildSparkBoard, LAMP_HIGH, MASTS } from "./street";
+import { buildDriveBelt, buildPavements, buildWheelStands, buildWindEngine } from "./works";
 
 /** A model put where it belongs, turned the way it faces. */
 const standing = (piece: Geo, place: { x: number; y: number; z: number; yaw: number }) => at(piece, { p: [place.x, place.y, place.z], r: [0, place.yaw, 0] });
@@ -39,7 +41,6 @@ export function districtOf({ x, z }: Point2): District {
   if (z < -10) return x < -8 ? "yard" : "north";
   return x < -19 ? "west" : x > 11.8 ? "east" : "middle";
 }
-
 
 /** One part of the city. */
 export function buildDistrict(district: District): Geo {
@@ -57,13 +58,13 @@ export function buildDistrict(district: District): Geo {
       pieces.push(standing(buildGardenFrame(), GLASS_GARDEN), ...GARDEN_TUBS.map((tub, i) => standing(buildTub(i, tub.radius), tub)));
       break;
     case "west":
-      pieces.push(standing(buildGearWorks(), GEAR_WORKS), buildGearBoard(), standing(buildWheelhouse(), WHEELHOUSE), buildFlowers(), buildGearStands(), buildCoping());
+      pieces.push(standing(buildGearWorks(), GEAR_WORKS), buildGearBoard(), standing(buildWheelhouse(), WHEELHOUSE), buildFlowers(), buildGearStands(), buildCoping(), buildWheelStands());
       break;
     case "middle":
-      pieces.push(standing(buildLetterHouse(), LETTER_HOUSE), buildSparkBoard(), buildEngine());
+      pieces.push(standing(buildLetterHouse(), LETTER_HOUSE), buildSparkBoard(), buildEngine(), buildDriveBelt(), buildPavements());
       break;
     case "east":
-      pieces.push(standing(buildSortingHouse(), SORTING_HOUSE));
+      pieces.push(standing(buildSortingHouse(), SORTING_HOUSE), standing(buildWindEngine(), WIND_ENGINE));
       break;
     case "yard":
       pieces.push(standing(buildWorkshop(), WORKSHOP));

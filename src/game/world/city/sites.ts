@@ -120,6 +120,8 @@ export const TUBE_POSTS: readonly Point2[] = [
 
 /** The big gear that lies flat in the east park, turning slowly with whoever stands on it: once in about eighteen seconds. */
 export const PARK_GEAR_SITE = { x: 27, z: 30, radius: 4.6, spin: 0.35 } as const;
+/** The little round house at its edge with the wheel in the wind on top, which turns it. */
+export const WIND_ENGINE_SITE = { x: 31.5, z: 34.5, radius: 1.35 } as const;
 /** The coil to bounce on. */
 export const COIL_SITE = { x: -27.5, z: 32.5 } as const;
 /** The green hill in the corner of the race road, to look out over the rooftops from. */
@@ -230,6 +232,7 @@ export const LEVEL_SITES: readonly LevelSite[] = [
   round(BAY, 5),
   round(LETTER_HOUSE_SITE, 5),
   round(PARK_GEAR_SITE, 7),
+  round(WIND_ENGINE_SITE, 2.5),
   round(COIL_SITE, 3.5),
   round(PAN_SITE, 3.4),
   round(MUSIC_SITE, 8),

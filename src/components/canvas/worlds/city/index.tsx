@@ -2,12 +2,18 @@
 
 import type { WorldView } from "../types";
 import { CITY_LOOK } from "./look";
+import { Machinery } from "./Machinery";
 import { CityProps } from "./Props";
 import { Roadway } from "./Roadway";
 
 /** What is drawn outside the physics world. */
 function Scenery() {
-  return <Roadway />;
+  return (
+    <>
+      <Roadway />
+      <Machinery />
+    </>
+  );
 }
 
 /** What stands inside the physics world: the buildings, with what stops Milo at each. */

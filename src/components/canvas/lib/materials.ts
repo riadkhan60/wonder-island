@@ -58,6 +58,9 @@ function addSeeThrough(shader: Shader): void {
         #ifdef USE_INSTANCING
           seeWorld = instanceMatrix * seeWorld;
         #endif
+        #ifdef USE_BATCHING
+          seeWorld = batchingMatrix * seeWorld;
+        #endif
         vSeeHeight = ( modelMatrix * seeWorld ).y;
       }`,
     );

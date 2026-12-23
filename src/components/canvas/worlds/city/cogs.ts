@@ -63,7 +63,7 @@ export function buildCog(teeth: number, tooth: number, look: CogLook): THREE.Buf
   shape.holes = holes(teeth, tooth, look.spokes);
   const flat = thick / 2 - 1e-4;
   const mark = look.mark;
-  const marked = (p: THREE.Vector3) => p.x > root * 0.985 && Math.abs(Math.atan2(p.y, p.x)) < Math.PI / teeth;
+  const marked = (p: THREE.Vector3) => p.x > root * 1.01 && Math.abs(Math.atan2(p.y, p.x)) < Math.PI / teeth;
   const hub = root * (look.spokes > 0 ? 0.24 : 0.36);
   return merge([
     paintFaces(extrude(shape, thick, 0), (p) => (mark && marked(p) ? mark : Math.abs(p.z) > flat ? look.face : look.side)),

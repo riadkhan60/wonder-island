@@ -38,7 +38,7 @@ import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSorting
 import { cogReach, COG_THICK } from "./cogs";
 import { buildDistrict, DISTRICTS } from "./districts";
 import { buildGardenFrame, buildHome, buildPan, buildTub, GLASS, POT } from "./homes";
-import { BRASS } from "./palette";
+import { BRASS, COPPER } from "./palette";
 import { buildRail, buildSolids } from "./solids";
 import { BANNER, buildBanner, buildCityBridge, buildCoil, buildCoping, buildEngine, buildFlags, buildGearBoard, buildGearStands, buildLamp, buildPost, buildReel, buildSparkBoard, LAMP_HIGH } from "./street";
 
@@ -188,12 +188,15 @@ describe("what stops Milo in the city", () => {
     }
   });
 
-  it("leaves the camera room to stand behind a child who walks along the streets of the works, with no wall round it", () => {
+  it("leaves the camera room behind a child who walks down the middle of the street of the works, or nearer to the works, looking at them", () => {
     const [back, up] = [Math.cos(CAMERA.pitch) * CAMERA.distance, CAMERA.targetHeight + Math.sin(CAMERA.pitch) * CAMERA.distance];
+    // Only what is wide enough to be a wall: a lamp or a post right at the camera is slim enough to melt away altogether.
+    const walls = solids.filter((solid) => (solid.shape === "drum" ? solid.radius : Math.min(solid.halfWide, solid.halfDeep)) > 0.6);
+    expect(walls.filter((solid) => solid.of.includes("house")).length).toBeGreaterThan(14);
     for (let x = -40; x <= 41; x++) {
       for (const z of [3, 4, 5]) {
         const y = terrainHeight(x, z) + up;
-        for (const solid of solids) if (y < solid.y + solid.half + 1.6 && y > solid.y - solid.half) expect(hits(solid, x, z + back, 0.1), `${solid.of} behind ${x}, ${z}`).toBe(false);
+        for (const solid of walls) if (y < solid.y + solid.half + 1.6 && y > solid.y - solid.half) expect(hits(solid, x, z + back, 0.1), `${solid.of} behind ${x}, ${z}`).toBe(false);
       }
     }
   });
@@ -259,7 +262,13 @@ describe("what stands along the streets", () => {
       expect(box.max.y - terrainHeight(0, 45)).toBeLessThan(LAMP_HIGH.mast);
     }
     expect(BANNER.x).toBeGreaterThan(4.28);
-    expect(new Set(facesOf(buildBanner()).map((face) => Math.sign(Math.round(face.looks.x * 4)))).has(-1)).toBe(true);
+    // Racers see it on their way up to the line, and Milo from the other side of it too.
+    const cloth = facesOf(buildBanner()).filter((face) => Math.abs(face.middle.x - BANNER.x) < 0.005);
+    const cogs = paintedIn(buildBanner(), BRASS.light);
+    for (const side of [-1, 1]) {
+      expect(cloth.filter((face) => face.looks.x * side > 0.9).length).toBeGreaterThan(200);
+      expect(cogs.filter((p) => (p.x - BANNER.x) * side > 0.01).length).toBeGreaterThan(60);
+    }
     expect(LAMPS).toHaveLength(13);
   });
 
@@ -281,9 +290,16 @@ describe("what stands along the streets", () => {
       const bearing = paintedIn(stands, BRASS.mid).filter((p) => Math.hypot(p.x - gear.x, p.y - gear.y) < 0.4);
       expect(bearing.length).toBeGreaterThan(10);
     }
-    // Each pole begins at a roof or a wall.
+    // Each pole begins at a plate on a roof, and ends at the bearing of a gear.
     const roofs = [6, 1.6 + SIZES.wheelhouse.wall];
-    for (const p of corners(stands).filter((q) => q.y < 6.6)) expect(Math.min(...roofs.map((roof) => Math.abs(p.y - roof)))).toBeLessThan(0.7);
+    const poles = paintedIn(stands, COPPER.dark);
+    const plates = paintedIn(stands, COPPER.deep);
+    expect(plates.length).toBeGreaterThan(GREAT_GEARS.length * 16);
+    for (const p of plates) {
+      expect(Math.min(...roofs.map((roof) => Math.abs(p.y - roof)))).toBeLessThan(0.2);
+      expect(poles.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.4 && Math.abs(q.y - p.y) < 0.2), `a pole on the plate at ${p.x.toFixed(1)}`).toBe(true);
+    }
+    for (const gear of GREAT_GEARS.slice(1)) expect(poles.filter((q) => Math.hypot(q.x - gear.x, q.y - gear.y) < 0.3).length).toBeGreaterThan(5);
     for (const p of corners(buildDistrict("west"))) {
       if (p.z < back || p.z > GEAR_TRAIN_Z + COG_THICK / 2 + 0.02) continue;
       for (const gear of GREAT_GEARS.slice(1)) expect(Math.hypot(p.x - gear.x, p.y - gear.y), `${p.x.toFixed(1)}, ${p.y.toFixed(1)}`).toBeGreaterThan(cogReach(gear.teeth, GREAT_TOOTH).tip);

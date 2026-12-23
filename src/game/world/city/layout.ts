@@ -62,6 +62,7 @@ import {
   TUBE_POSTS,
   WHEEL_SITE,
   WHEELHOUSE_SITE,
+  WIND_ENGINE_SITE,
   WORKSHOP_SITE,
   type HouseSite,
 } from "./sites";
@@ -109,6 +110,8 @@ export const WHEELHOUSE = landmark("wheelhouse", WHEELHOUSE_SITE);
 export const FLOWER_BOX = landmark("flower-box", FLOWER_BOX_SITE);
 /** The copper drum that turns the moving pavement. */
 export const ENGINE = landmark("engine", ENGINE_SITE);
+/** The little round house of the wheel in the wind that turns the big gear in the park, towards which it faces. */
+export const WIND_ENGINE = landmark("wind-engine", WIND_ENGINE_SITE, facing(WIND_ENGINE_SITE, PARK_GEAR_SITE));
 /** The Glass Garden: a glass dome on copper legs, open all round. It is the legs that are solid. */
 export const GLASS_GARDEN = landmark("glass-garden", GLASS_GARDEN_SITE);
 export const GARDEN_LEGS: readonly LandmarkSpec[] = Array.from({ length: 8 }, (_, i) => {
@@ -165,6 +168,7 @@ export const STANDING: readonly LandmarkSpec[] = [
   WHEELHOUSE,
   FLOWER_BOX,
   ENGINE,
+  WIND_ENGINE,
   ...WHEEL_ROUNDS,
   ...HOUSES,
   ...GARDEN_LEGS,

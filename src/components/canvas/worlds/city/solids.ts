@@ -19,6 +19,7 @@ import {
   SORTING_HOUSE,
   TOWER,
   WHEELHOUSE,
+  WIND_ENGINE,
   WORKSHOP,
 } from "@/game/world/city/layout";
 import { CANAL, GEAR_BOARD, SPARK_BOARD, WHEEL_SITE } from "@/game/world/city/sites";
@@ -28,6 +29,7 @@ import { beside, block, drum, type Solid } from "../../lib/solids";
 import { SIZES } from "./buildings";
 import { GLASS, POT } from "./homes";
 import { DRUM, FLOWERS, LAMP_HIGH, MASTS } from "./street";
+import { WHEEL_STAND } from "./works";
 
 /** How many straight pieces the rail round the tower's balcony is made of, all the way round. */
 const RAIL_PIECES = 26;
@@ -76,7 +78,8 @@ export function buildSolids(): Solid[] {
     block("flower-box", FLOWER_BOX, 0, 0, FLOWERS.half + 0.05, FLOWERS.deep + 0.05, 0.95),
     block("engine", ENGINE, 0, 0, 0.95, 1.1, DRUM.up + DRUM.radius),
     // The water wheel: where it is low enough to be walked into, and the canal under it.
-    block("water-wheel", { ...upright(WHEEL_SITE), y: CANAL.bed }, 0, 0, 3.6, WHEEL_SITE.halfWidth + 0.1, WHEEL_SITE.y + 2.5 - CANAL.bed),
+    block("water-wheel", { ...upright(WHEEL_SITE), y: CANAL.bed }, 0, 0, 3.6, WHEEL_STAND + 0.14, WHEEL_SITE.y + 2.5 - CANAL.bed),
+    drum("wind-engine", WIND_ENGINE, 1.3, 1.8),
     ...HOUSES.map((spec) => block(spec.id, spec, 0, 0, house.half, house.half, spec.height)),
     ...GARDEN_LEGS.map((leg) => drum(leg.id, leg, 0.3, GLASS.ring)),
     ...GARDEN_TUBS.map((tub) => drum(tub.id, tub, tub.radius, 0.8)),
