@@ -28,6 +28,7 @@ const JOB_COUNTS: Record<JobKind, string> = {
   polish: "Bells polished: ",
   mend: "Nets mended: ",
   prop: "Seedlings propped up: ",
+  wind: "Robots wound up: ",
 };
 
 /** What a screen reader says before a note, so that its count means something: nothing before the name of a little one. */

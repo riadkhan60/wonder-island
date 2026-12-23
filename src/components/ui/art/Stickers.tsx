@@ -17,6 +17,8 @@ import {
   SeedRows,
   Toadstool,
 } from "./gardenArt";
+import { City, HoverHop, LittleCog, MirrorBeam, RobotCards, SparkLoop, ThreeGears, TwoBoxes, WoundRobot } from "./cityArt";
+import { Joey } from "./cityFaces";
 import { spikePoints } from "./points";
 import { Fawn, Junction, LittleSleeper, RAILWAY_GAME_ART, ShinyBell } from "./railwayArt";
 
@@ -2682,6 +2684,7 @@ const LITTLE_ART: Record<LittleKind, ReactNode> = {
   fawn: <Fawn />,
   puffling: <PufflingArt />,
   buglet: <Buglet />,
+  joey: <Joey />,
 };
 
 /** One of the little ones Milo helps to find: a duckling in the forest, a chick in the snow, a baby turtle on the beach, a hoglet in the meadow, a baby triceratops in the valley, an elephant calf on the savanna, a capybara pup in the jungle, a baby mouse on the moon, a baby seahorse on the reef, a red panda cub on the peaks, a fennec kit in the canyon. */
@@ -2747,6 +2750,12 @@ const PUZZLE_ART: Record<PuzzleId, ReactNode> = {
   mirroring: <MatchingWings />,
   slicing: <PetalCake />,
   drumming: <BeatAndRest />,
+  hovering: <HoverHop />,
+  coding: <RobotCards />,
+  gearing: <ThreeGears />,
+  wiring: <SparkLoop />,
+  beaming: <MirrorBeam />,
+  sifting: <TwoBoxes />,
 };
 
 /** The picture of a mini-game: what it is played with. */
@@ -2777,6 +2786,8 @@ const WORLD_ART: Record<WorldId, { tone: string; art: ReactNode }> = {
   harbour: { tone: "#c8f2e6", art: <HarbourArt /> },
   // The garden's own colour is the green of a new leaf with the light through it, unlike any other world's.
   garden: { tone: "#c4e38f", art: <Garden /> },
+  // The city's own colour is the pale stone of its streets, which copper and teal stand out against.
+  city: { tone: "#e0d5c0", art: <City /> },
 };
 
 /** The colour that goes behind a world's picture. */
@@ -2788,7 +2799,7 @@ export function worldTone(world: WorldId): string {
  * The picture that stands for a world: a rainbow for the forest, a snowman for the hills, a seashell for the bay, maple leaves for the meadow, a
  * dinosaur for the valley, an acacia tree at sunset for the savanna, a waterfall for the jungle, a little moon with a rocket on it for the moon, a
  * coral with a fish for the reef, snowy peaks with a kite for the peaks, red mesas and a cactus by the circuit for the canyon, a crane over a
- * half-built house for the town, an engine by its shed for the junction, a lighthouse and a boat for the harbour, a tulip with a dragonfly for the garden.
+ * half-built house for the town, an engine by its shed for the junction, a lighthouse and a boat for the harbour, a tulip with a dragonfly for the garden, a great gear behind the roofs for the city.
  */
 export function WorldSticker({ world, className }: StickerProps & { world: WorldId }) {
   return <Sticker className={className}>{WORLD_ART[world].art}</Sticker>;
@@ -2819,6 +2830,7 @@ const JOB_ART: Record<JobKind, ReactNode> = {
   polish: <ShinyBell />,
   mend: <NetArt />,
   prop: <ProppedSeedling />,
+  wind: <WoundRobot />,
 };
 
 /** What a helping job makes: flowers in bloom, a glowing lantern, a sandcastle, a pumpkin, a fossil, a pool of water, a birdhouse hung up, a toy rocket lifting off, a clam awake with its pearl, a kite up in the breeze, a race flag raised by the track. */
@@ -3521,6 +3533,46 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "garden-champion": { tone: "#c4e38f", art: <Garden /> },
   "garden-seedlings": { tone: "#d6f0ff", art: <ProppedSeedling /> },
   "garden-tunes": { tone: "#f6d9f0", art: <Tunes world="garden" motif={<Toadstool x={8} y={18} size={13} />} /> },
+  "city-star": {
+    tone: "#cfeee8",
+    art: (
+      <>
+        <Star y={26.5} size={15.5} />
+        <LittleCog x={8.5} y={10} size={6} />
+        <LittleCog x={40} y={11} size={5} face="#e39a5f" side="#a15d30" />
+        <LittleCog x={40.5} y={39} size={4.4} />
+      </>
+    ),
+  },
+  "pocket-pal": {
+    tone: "#dff3d6",
+    art: (
+      <>
+        <Joey />
+        <Heart x={41} y={27} size={0.24} />
+      </>
+    ),
+  },
+  "canal-hopper": { tone: "#fff0c2", art: <HoverHop /> },
+  "robot-guide": { tone: "#d6ecff", art: <RobotCards /> },
+  "gear-master": { tone: "#e6dcff", art: <ThreeGears /> },
+  "lamp-lighter": { tone: "#ffe3d6", art: <SparkLoop /> },
+  "beam-bouncer": { tone: "#dcf3cf", art: <MirrorBeam /> },
+  "rule-finder": { tone: "#ffe0ea", art: <TwoBoxes /> },
+  "city-gems": {
+    tone: "#d9ecff",
+    art: (
+      <>
+        <path d="M6 44.5Q12 36.5 24 37Q36 36.5 42 44.5Z" fill="#d8c8a6" />
+        <SmallGem />
+        <LittleCog x={9} y={12} size={6.4} />
+        <Sparkle x={40.5} y={12.5} size={3.8} />
+      </>
+    ),
+  },
+  "city-champion": { tone: "#e0d5c0", art: <City /> },
+  "city-robots": { tone: "#d4f1ec", art: <WoundRobot /> },
+  "city-tunes": { tone: "#ffe9c4", art: <Tunes world="city" motif={<LittleCog x={8} y={13} size={7} />} /> },
 };
 
 interface BadgeStickerProps {
