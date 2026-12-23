@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CIRCUIT_TRACK, roadNearest } from "./circuit";
 import { WORLD } from "./config";
-import { CANAL, CIRCUIT, LEVEL_SITES, PATHS, SPAWN } from "./sites";
+import { CANAL, CIRCUIT, HILL, LEVEL_SITES, PATHS, SPAWN } from "./sites";
 import { BASE_HEIGHT, canalDistance, coastRadius, pathDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
 
 describe("the ground of Cogwheel City", () => {
@@ -29,11 +29,11 @@ describe("the ground of Cogwheel City", () => {
     }
   });
 
-  it("is level all over inside the race road, but for the canal, and rolls a little on the green outside it", () => {
+  it("is level all over inside the race road, but for the canal and the one hill, and rolls a little on the green outside it", () => {
     let rolls = 0;
     for (let x = -86; x <= 86; x += 1.7) {
       for (let z = -86; z <= 86; z += 1.7) {
-        if (Math.hypot(x, z) > 85 || canalDistance(x, z) < CANAL.bank) continue;
+        if (Math.hypot(x, z) > 85 || canalDistance(x, z) < CANAL.bank || Math.hypot(x - HILL.x, z - HILL.z) < HILL.radius) continue;
         const off = Math.abs(terrainHeight(x, z) - BASE_HEIGHT);
         // The race goes round with the city on its left.
         if (roadNearest(x, z).side < 0) expect(off, `${x},${z}`).toBeLessThan(1e-6);
@@ -42,6 +42,25 @@ describe("the ground of Cogwheel City", () => {
       }
     }
     expect(rolls).toBeGreaterThan(60);
+  });
+
+  it("has one round green hill to look out from, clear of the road and the streets, and gentle on every side", () => {
+    expect(terrainHeight(HILL.x, HILL.z)).toBeCloseTo(BASE_HEIGHT + HILL.height, 5);
+    for (let a = 0; a < 360; a += 10) {
+      const x = Math.cos((a * Math.PI) / 180);
+      const z = Math.sin((a * Math.PI) / 180);
+      let before = Infinity;
+      for (let r = 0; r <= HILL.radius; r += 0.3) {
+        const height = terrainHeight(HILL.x + x * r, HILL.z + z * r);
+        expect(height, `${a} at ${r}`).toBeLessThanOrEqual(before);
+        before = height;
+        expect(terrainSlopeDegrees(HILL.x + x * r, HILL.z + z * r), `${a} at ${r}`).toBeLessThan(35);
+      }
+      const foot = { x: HILL.x + x * HILL.radius, z: HILL.z + z * HILL.radius };
+      expect(terrainHeight(foot.x, foot.z)).toBeCloseTo(BASE_HEIGHT, 5);
+      expect(roadNearest(foot.x, foot.z).distance, `${a}`).toBeGreaterThan(CIRCUIT.halfWidth);
+      expect(pathDistance(foot.x, foot.z), `${a}`).toBeGreaterThan(0);
+    }
   });
 
   it("cuts a canal across the west, from the sea to the water wheel, that Milo can wade", () => {

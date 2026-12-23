@@ -1,15 +1,15 @@
 /**
  * The shape of Cogwheel City: a pure height function for a round, level
- * island with a canal cut into it from the west. The banks of the canal and
- * the shore all round slope gently, so whoever is in the water, walking or
- * hovering, can always come up out of it, on either side.
+ * island with a canal cut into it from the west and one green hill. The banks
+ * of the canal and the shore all round slope gently, so whoever is in the
+ * water, walking or hovering, can always come up out of it, on either side.
  */
 import { distanceToSegment2D, lerp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { slopeDegrees } from "../heights";
 import { roadNearest } from "./circuit";
 import { WORLD } from "./config";
-import { CANAL, CIRCUIT, LEVEL_SITES, PATHS } from "./sites";
+import { CANAL, CIRCUIT, HILL, LEVEL_SITES, PATHS } from "./sites";
 
 /** The height of the city's level ground. */
 export const BASE_HEIGHT = 1.6;
@@ -19,7 +19,7 @@ const ROLL_FREQUENCY = 0.09;
 const ROLL_FROM = CIRCUIT.halfWidth + 2.5;
 const ROLL_EASE = 5;
 /** Fraction of the coast radius where the land starts sloping to the sea. */
-const COAST_START = 0.955;
+const COAST_START = 0.95;
 /** Height of the underwater shelf at the coast radius. */
 const SHELF_HEIGHT = -0.6;
 const SEABED_MIN = -4;
@@ -87,6 +87,8 @@ export function terrainHeight(x: number, z: number): number {
   if (canal > CANAL.bank) {
     const roll = rolling(x, z) * smoothstep(CANAL.bank, CANAL.bank + ROLL_EASE, canal);
     if (roll > 0) h += (fbm2D(x * ROLL_FREQUENCY, z * ROLL_FREQUENCY, WORLD.seed, 2) - 0.5) * ROLL_HEIGHT * roll;
+    const hill = Math.hypot(x - HILL.x, z - HILL.z) / HILL.radius;
+    if (hill < 1) h += HILL.height * (1 - smoothstep(0, 1, hill));
   }
   if (coastT > COAST_START) h = Math.min(h, lerp(h, SHELF_HEIGHT, smoothstep(COAST_START, 1, coastT)));
   return h;

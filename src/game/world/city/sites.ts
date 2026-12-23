@@ -70,10 +70,15 @@ export const SWITCH_SITE = { x: 5.4, z: -0.6, radius: 0.8 } as const;
 /** The Gear Works, and Gordon's board of pegs on the front of it. */
 export const GEAR_WORKS_SITE = { x: -36, z: -8, radius: 5.2 } as const;
 export const GEAR_BOARD = { x: -36, z: -3.2, width: 8.4, height: 4.4, foot: 0.7 } as const;
-/** The water wheel at the end of the canal, turning about a line that runs north and south. */
-export const WHEEL_SITE = { x: -46.5, z: 4, y: 2.6, radius: 3.6, halfWidth: 1.3 } as const;
+/** The water wheel at the end of the canal, turning about a line that runs north and south, high enough to walk under. */
+export const WHEEL_SITE = { x: -48.5, z: 4, y: 3.65, radius: 4, halfWidth: 1.3 } as const;
+/** The wheelhouse, which the wheel's shaft runs through to the first of the gears, and the flower box in front of that gear. */
+export const WHEELHOUSE_SITE = { x: -48.5, z: 11.2, radius: 2.3 } as const;
+export const FLOWER_BOX_SITE = { x: -48.5, z: 14.4, radius: 1.4 } as const;
 /** The upright sheet of air that the gears over the rooftops turn in. */
 export const GEAR_TRAIN_Z = 13.5;
+/** The copper drum the last of the gears turns, which turns the moving pavement. */
+export const ENGINE_SITE = { x: -7.7, z: 14.6, radius: 1.2 } as const;
 
 /** The Sorting House, and the belt that runs along the front of it, from the east to the gate and the two boxes. */
 export const SORTING_SITE = { x: 32, z: -8, radius: 5.2 } as const;
@@ -84,14 +89,16 @@ export const ROBOT_YARD = { x: -33, z: -45, tile: 1.8, cols: 7, rows: 6 } as con
 /** Ada's workshop, beside the yard. */
 export const WORKSHOP_SITE = { x: -47.5, z: -37, radius: 3.4 } as const;
 
-/** The Tower of Mirrors, with its balcony, and the court in front of it where the lantern's light is bounced. */
-export const TOWER_SITE = { x: 0, z: -60.5, radius: 5.2, balcony: 8 } as const;
+/** The Tower of Mirrors: a wide drum with a balcony all round its top, `balcony` up, a narrower crown standing on the middle of that, and the court in front of it where the lantern's light is bounced. */
+export const TOWER_SITE = { x: 0, z: -60.5, radius: 5.2, balcony: 8, crown: 2.4 } as const;
 export const BEAM_COURT = { x: 0, z: -44, halfX: 10, halfZ: 7.4 } as const;
 
 /** South of the race road: the Copper Pot, the signpost, the balloon, the Glass Garden, and Jett's hangar with its pit lane. */
-export const HOME_SITE = { x: -11, z: 62.5, radius: 3 } as const;
-export const SIGNPOST_SITE = { x: 6.4, z: 56.5 } as const;
-export const BALLOON_SITE = { x: 14, z: 58.5 } as const;
+export const HOME_SITE = { x: -8.5, z: 62.4, radius: 3 } as const;
+export const SIGNPOST_SITE = { x: 5.8, z: 57.6 } as const;
+export const BALLOON_SITE = { x: 12.6, z: 58.8 } as const;
+/** The big copper pan beside the pot, with a cushion in it for each of the joeys. */
+export const PAN_SITE = { x: -14.6, z: 57.4, radius: 2 } as const;
 export const GLASS_GARDEN_SITE = { x: -36, z: 63.5, radius: 8.5 } as const;
 export const HANGAR_SITE = { x: 37, z: 64, radius: 6 } as const;
 /** Where the racer waits to be got into, on the pit lane, facing the way the race goes. */
@@ -99,13 +106,90 @@ export const BAY = { x: 30, z: 53, yaw: Math.PI / 2 } as const;
 
 /** The Letter House, where Milo gets into the letter tube. */
 export const LETTER_HOUSE_SITE = { x: -13.5, z: 32, radius: 2.8 } as const;
+/** The tall posts that carry the tube across the city. */
+export const TUBE_POSTS: readonly Point2[] = [
+  { x: 9.8, z: 11.6 },
+  { x: 11.6, z: -4.8 },
+  { x: 18.6, z: -22.6 },
+  { x: 20.6, z: -38 },
+  { x: 15.6, z: -56 },
+];
 
 /** The big gear that lies flat in the east park, turning slowly with whoever stands on it. */
 export const PARK_GEAR_SITE = { x: 27, z: 30, radius: 4.6 } as const;
 /** The coil to bounce on. */
-export const COIL_SITE = { x: -34, z: 31 } as const;
+export const COIL_SITE = { x: -27.5, z: 32.5 } as const;
+/** The green hill in the corner of the race road, to look out over the rooftops from. */
+export const HILL = { x: -41.5, z: 31.4, radius: 6.9, height: 2.9 } as const;
 /** The music corner: the singing cogs stand on an arc round this point. */
 export const MUSIC_SITE = { x: 32, z: -47, radius: 4.5 } as const;
+
+/** How far a little house reaches either side of its middle: every one is square. */
+export const HOUSE_HALF = 2.2;
+/** A little house: where it is, how high its walls are, and whether its roof is flat, to walk on, or stands up in a point. */
+export interface HouseSite extends Point2 {
+  height: number;
+  roof: "flat" | "point";
+}
+
+const house = (x: number, z: number, height: number, roof: HouseSite["roof"]): HouseSite => ({ x, z, height, roof });
+
+/** The row of houses under the gears, whose roofs hold them up. */
+export const GEAR_HOUSE_SITES: readonly HouseSite[] = [-39, -30.5, -22, -13.8].map((x) => house(x, GEAR_TRAIN_Z, 4.4, "flat"));
+/** The three houses with a walk across their roofs, in the order a child comes to them. */
+export const ROOF_HOUSE_SITES: readonly HouseSite[] = [house(13, -15, 4.4, "flat"), house(22, -16.5, 4.4, "flat"), house(31, -18.6, 4.4, "flat")];
+/** All the other houses. */
+export const OTHER_HOUSE_SITES: readonly HouseSite[] = [
+  house(-13, -15, 4.2, "point"),
+  house(-22, -16.4, 3.6, "point"),
+  house(-48, -22, 4, "point"),
+  house(14.5, 13, 3.8, "point"),
+  house(24, 13, 4.4, "point"),
+  house(33.5, 13, 3.6, "point"),
+  house(12.5, 32, 4, "point"),
+  house(44, 33, 4.2, "point"),
+];
+/** The three wooden reels of copper wire that are the way up to the roofs, the lowest first. */
+export const REEL_SITES = [
+  { x: 6.8, z: -15.4, height: 1.15 },
+  { x: 8.1, z: -17.6, height: 2.3 },
+  { x: 9.6, z: -15.4, height: 3.4 },
+] as const;
+
+/** Where the little bridge over the canal is, by the wheel. */
+export const FOOTBRIDGE_X = -54.6;
+/** The street lamps: at the four corners where the avenue crosses the race road, holding up the start banner between them, and along the streets. */
+export const LAMP_SITES: readonly Point2[] = [
+  { x: -6.4, z: 51.4 },
+  { x: 6.4, z: 51.4 },
+  { x: -6.4, z: 38.6 },
+  { x: 6.4, z: 38.6 },
+  { x: -6.4, z: 27.5 },
+  { x: 6.4, z: 27.5 },
+  { x: -18, z: 1 },
+  { x: 18, z: 1 },
+  { x: -4.4, z: -12 },
+  { x: -12, z: -23.4 },
+  { x: 27, z: -23.4 },
+  { x: -36, z: 25.2 },
+  { x: 38, z: 23.2 },
+];
+
+/** The ground a game is played on and the camera looks across: an upright box of it, where nothing may stand. */
+export interface GameRoom extends Point2 {
+  what: string;
+  halfX: number;
+  halfZ: number;
+}
+
+/** A room for each of the games that are not a race. Each is as wide as its board and reaches as far south as its camera stands. */
+export const GAME_ROOMS: readonly GameRoom[] = [
+  { what: "Bright Sparks", x: 0, z: 5.6, halfX: 6.6, halfZ: 6 },
+  { what: "Gear Train", x: GEAR_BOARD.x, z: 4, halfX: 6, halfZ: 6 },
+  { what: "the Sorting Machine", x: 31.4, z: 4, halfX: 7, halfZ: 5.6 },
+  { what: "Robot Orders", x: ROBOT_YARD.x, z: -38.6, halfX: 7.4, halfZ: 12.6 },
+  { what: "Bounce the Beam", x: BEAM_COURT.x, z: -38.6, halfX: 11, halfZ: 13 },
+];
 
 /** Where each friend waits. */
 export const FRIEND_SITES = {
@@ -144,6 +228,7 @@ export const LEVEL_SITES: readonly LevelSite[] = [
   round(LETTER_HOUSE_SITE, 5),
   round(PARK_GEAR_SITE, 7),
   round(COIL_SITE, 3.5),
+  round(PAN_SITE, 3.4),
   round(MUSIC_SITE, 8),
   ...Object.values(FRIEND_SITES).map((site) => round(site, 3)),
 ];

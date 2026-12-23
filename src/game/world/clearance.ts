@@ -113,6 +113,8 @@ import { BUILDINGS as HARBOUR_BUILDINGS } from "./harbour/layout";
 import { BUSH_SIZE as HARBOUR_BUSH_SIZE, CARGO_SIZE, TREE_SIZE as HARBOUR_TREE_SIZE, getScenery as harbourScenery } from "./harbour/scenery";
 import { GAME_THINGS as GARDEN_GAME_THINGS, LANDMARKS as GARDEN_LANDMARKS } from "./garden/layout";
 import { FLOWER_SIZE, GRASS_SIZE, REED_SIZE, getScenery as gardenScenery } from "./garden/scenery";
+import { STANDING as CITY_LANDMARKS } from "./city/layout";
+import { BUSH_SIZE as CITY_BUSH_SIZE, PARTS_SIZE, TREE_SIZE as CITY_TREE_SIZE, getScenery as cityScenery } from "./city/scenery";
 import type { FenceRun, WorldId } from "./types";
 
 /** Something round, and how far it reaches from its middle. */
@@ -370,6 +372,16 @@ function gardenSolids(): Reach[] {
   ];
 }
 
+function citySolids(): Reach[] {
+  const { trees, bushes, parts } = cityScenery();
+  return [
+    ...trees.map((t) => ({ x: t.x, z: t.z, reach: CITY_TREE_SIZE[t.kind].trunk * t.scale })),
+    ...bushes.map((b) => ({ x: b.x, z: b.z, reach: CITY_BUSH_SIZE.reach * b.scale })),
+    ...parts.map((c) => ({ x: c.x, z: c.z, reach: PARTS_SIZE[c.kind] * c.scale })),
+    ...CITY_LANDMARKS.map((thing) => ({ x: thing.x, z: thing.z, reach: thing.radius })),
+  ];
+}
+
 /** Everything solid in a world, with how far each thing reaches from its middle. Pebbles and snow drifts are not solid. */
 export function solids(world: WorldId): Reach[] {
   switch (world) {
@@ -403,6 +415,8 @@ export function solids(world: WorldId): Reach[] {
       return harbourSolids();
     case "garden":
       return gardenSolids();
+    case "city":
+      return citySolids();
   }
 }
 
@@ -492,5 +506,7 @@ export function crowns(world: WorldId): Reach[] {
         ...grass.map((g) => ({ x: g.x, z: g.z, reach: GRASS_SIZE.reach * g.scale })),
       ];
     }
+    case "city":
+      return cityScenery().trees.map((t) => ({ x: t.x, z: t.z, reach: CITY_TREE_SIZE[t.kind].reach * t.scale }));
   }
 }
