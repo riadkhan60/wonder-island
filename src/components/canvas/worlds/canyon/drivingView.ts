@@ -13,6 +13,8 @@ export interface DrawnKart {
   steer: number;
   front: number;
   rear: number;
+  /** How big it is drawn, as a share of its own size: 1, but nothing until it is ready to be drawn, and growing as it pops up on the grid. */
+  size: number;
 }
 
 export const drivingView = {
@@ -22,9 +24,10 @@ export const drivingView = {
   heading: 0,
   /**
    * Whether the racers can all be drawn yet: their shapes are got ready a
-   * little at a time once Milo is in the canyon, and a Cup waits at its first
-   * word until they are. True as well if getting them ready went wrong, so
-   * that a Cup never waits for nothing.
+   * little at a time once Milo is in the canyon, and a Cup waits with its
+   * first word until they are, with each of them on the grid as soon as they
+   * can be. True as well if getting them ready went wrong, so that a Cup
+   * never waits for nothing.
    */
   fieldShown: false,
 };

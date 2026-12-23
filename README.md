@@ -153,6 +153,39 @@ models, textures or audio samples.
 | ![Pipe Tunnels: water runs blue from the tap through three pipes, and one more pipe has to be turned to join it to the fountain](docs/screenshots/town-pipes-nearly.jpg) | ![The music box of Builder's Town plays its tune on eight painted pipe ends set in the grass](docs/screenshots/town-chimes.jpg) |
 | ![The title screen while Milo is in Builder's Town, the pipe yard, the crane and the half-built houses behind](docs/screenshots/town-title.jpg) | |
 
+**Whistle Junction**
+
+| | |
+| --- | --- |
+| ![Milo arrives in Whistle Junction: a path leads over the level crossing to the station, where the green engine waits; the first star is ahead, the signpost and the balloon on the right, and on the left the old carriage that is his house](docs/screenshots/railway.jpg) | ![Daphne the deer asks Milo to find her five fawns, with the numbered boards of the line along the track behind her](docs/screenshots/railway-friend.jpg) |
+| ![Milo walks up to the green steam engine in front of the station, and the Hop in the engine button appears](docs/screenshots/railway-engine.jpg) | ![Loop Line Race: Milo in the green engine has just got past Tansy in the yellow one, You are in front!, and the brake is ringed, for a bend is coming](docs/screenshots/railway-race.jpg) |
+| ![Tens and Ones Train: Maggie asks for 27 seats, and the train has two blue coaches of ten and six yellow trucks of one so far: 26!](docs/screenshots/railway-tens.jpg) | ![Stop at the Number: Clyde asks Milo to stop at 70, and his engine has just passed the board that says 0](docs/screenshots/railway-stop.jpg) |
+| ![Ten Truck Yard: the blue truck with nine boxes has rolled out to the red truck with one, and three more trucks wait on the sidings](docs/screenshots/railway-yard.jpg) | ![Station Clock: Gilbert asks for 3 o'clock, and the short red hand of the big clock still points to 1](docs/screenshots/railway-clock.jpg) |
+| ![Plan the Route: seen from high up, three white arrows lie on the track, one for each place where it divides, and lead the train to halt 2](docs/screenshots/railway-route.jpg) | ![The music box of Whistle Junction plays its tune on eight painted sleepers in the grass, the light blue one lit as it rings](docs/screenshots/railway-chimes.jpg) |
+| ![The title screen while Milo is in Whistle Junction, the station house and the level crossing behind](docs/screenshots/railway-title.jpg) | |
+
+**Puffin Harbour**
+
+| | |
+| --- | --- |
+| ![Milo arrives in Puffin Harbour: a paved street leads down to the bay, the first star ahead, the clock tower beyond it, the signpost and the balloon on the right, and on the left the upturned blue boat that is his house](docs/screenshots/harbour.jpg) | ![Marnie the puffin asks Milo to find her five pufflings, in front of her burrow with its red door](docs/screenshots/harbour-friend.jpg) |
+| ![Milo at the end of the jetty beside his little orange boat, and the Hop in the boat button appears](docs/screenshots/harbour-boat.jpg) | ![Harbour Regatta: Milo and two little boats close on buoy 1 together, and Gulliver's card says which way it lies, east](docs/screenshots/harbour-regatta.jpg) |
+| ![Captain's Compass: Sylvie asks Milo to sail to B1 and stop there; ropes on floats divide the water into squares with their letters on boards, and the chart in the corner shows the little boat in B1](docs/screenshots/harbour-compass.jpg) | ![Harbour Shop: the rope costs 8, a blue 5 lies on the counter so far, and there are coins of 1, 2 and 5 to put with it](docs/screenshots/harbour-shop.jpg) |
+| ![Fair Shares: six crates for two boats; three are in the first boat, and three still stand on the wharf](docs/screenshots/harbour-shares.jpg) | ![Measure the Berth: seen from above, four crates lie end to end along a boat and reach from its back to its front, and the game counts them, Four!](docs/screenshots/harbour-berth.jpg) |
+| ![Tally the Catch: the marks on Flora's board have turned into rows of pictures, four fish biscuits, three shells and one piece of seaweed, to read off which there is most of](docs/screenshots/harbour-tally.jpg) | ![The music box of Puffin Harbour plays its tune on eight glass floats ringed with rope, the violet one lit as it rings](docs/screenshots/harbour-chimes.jpg) |
+| ![The title screen while Milo is in Puffin Harbour, the jetty, the shops and the clock tower behind](docs/screenshots/harbour-title.jpg) | |
+
+**Dewdrop Garden**
+
+| | |
+| --- | --- |
+| ![Milo arrives in Dewdrop Garden, as small as a bug among grass as tall as trees: paving stones lead to the first star, Shimmer the dragonfly waits on her leaf on the left, in front of her stands the teapot that is Milo's house, and the signpost and the balloon are on the right](docs/screenshots/garden.jpg) | ![Lacey the ladybird asks Milo to find her five buglets, in front of her house under a rolled leaf](docs/screenshots/garden-friend.jpg) |
+| ![Milo beside Shimmer, a big purple dragonfly with a saddle, and the Hop on Shimmer button appears](docs/screenshots/garden-shimmer.jpg) | ![Pond Laps: Milo flies on Shimmer through a ring of reed over the pond, with two more dragonflies ahead of him](docs/screenshots/garden-laps.jpg) |
+| ![Seed Rows: three rows of five seedlings have come up in the bed, and the game says what they make: Three rows of five make fifteen!](docs/screenshots/garden-rows.jpg) | ![Double Dew: four dewdrops lie on one leaf and four on the other, just the same, and Shine is ready to press](docs/screenshots/garden-dew.jpg) |
+| ![Matching Wings: a butterfly's two wings of six squares, three yellow squares on the one and the same three on the other, as in a mirror](docs/screenshots/garden-wings.jpg) | ![Petal Cake: a round pink cake cut through the middle into two halves, just the same, with Barnaby the bee in his baker's hat beside it](docs/screenshots/garden-cake.jpg) |
+| ![Beat and Rest: three orange flowers and an empty ring hang on a string over a big leaf drum, three taps and a rest to listen to, and the light has just come to the rest](docs/screenshots/garden-drum.jpg) | ![The music box of Dewdrop Garden plays its tune on a ring of eight spotted toadstools](docs/screenshots/garden-chimes.jpg) |
+| ![The title screen while Milo is in Dewdrop Garden, the pond, the tall flowers and the flowerpot village behind](docs/screenshots/garden-title.jpg) | |
+
 **The balloon, gems, rewards and the sticker book**
 
 | | |
@@ -172,12 +205,14 @@ models, textures or audio samples.
 | ![A fallen birdhouse near Lulu's warm pool in Jungle Falls, with the Hang it up button](docs/screenshots/jungle-birdhouse.jpg) | ![A toy rocket on its launch pad on Stardust Moon, with the Launch the rocket button](docs/screenshots/moon-rocket.jpg) |
 | ![A sleepy clam shut tight on the sand of Sparkle Reef, by a treasure chest, with the Wake the clam button](docs/screenshots/reef-clam.jpg) | ![A kite lying on the grass by the lake in Breezy Peaks, tied to its peg beside Milo, with the Fly the kite button](docs/screenshots/peaks-kite.jpg) |
 | ![A race flag slid down to the foot of its pole by the oasis in Turbo Canyon, beside Milo, with the Raise the flag button](docs/screenshots/canyon-flag.jpg) | ![A half-built house in Builder's Town, its new door lying beside Milo waiting for paint, with the Paint the door button](docs/screenshots/town-door-1.jpg) |
+| ![A dull brass bell on its post by the tunnel at Whistle Junction, beside Milo, with the Polish the bell button](docs/screenshots/railway-bell.jpg) | ![A torn fishing net on its frame by the boatyard in Puffin Harbour, with the Mend the net button](docs/screenshots/harbour-net.jpg) |
+| ![A seedling lying on the ground in Dewdrop Garden, beside Milo, with the Prop it up button](docs/screenshots/garden-seedling.jpg) | |
 
 On a phone the same game gets a joystick and a jump button:
 
-<img src="docs/screenshots/phone-title.jpg" alt="Title screen on a phone" width="150"> <img src="docs/screenshots/phone-forest.jpg" alt="Rainbow Forest on a phone held upright" width="150"> <img src="docs/screenshots/phone-worlds.jpg" alt="The balloon's card on a phone: one ticket for each world" width="150"> <img src="docs/screenshots/phone-snow.jpg" alt="Snowflake Hills on a phone held upright" width="150"> <img src="docs/screenshots/phone-beach.jpg" alt="Seashell Bay on a phone held upright" width="150"> <img src="docs/screenshots/phone-valley.jpg" alt="Dino Valley on a phone held upright" width="150"> <img src="docs/screenshots/phone-savanna.jpg" alt="Sunny Savanna on a phone held upright" width="150"> <img src="docs/screenshots/phone-jungle.jpg" alt="Jungle Falls on a phone held upright" width="150"> <img src="docs/screenshots/phone-moon.jpg" alt="Stardust Moon on a phone held upright" width="150"> <img src="docs/screenshots/phone-reef.jpg" alt="Sparkle Reef on a phone held upright, the jump button showing an arrow and bubbles for swimming up" width="150"> <img src="docs/screenshots/phone-peaks.jpg" alt="Breezy Peaks on a phone held upright" width="150"> <img src="docs/screenshots/phone-peaks-race.jpg" alt="The sled race on a phone held upright: Yuki calls for a turn to the right, Milo has just passed a marmot, and a big arrow to steer with sits in each bottom corner" width="150"> <img src="docs/screenshots/phone-canyon.jpg" alt="Turbo Canyon on a phone held upright" width="150"> <img src="docs/screenshots/phone-canyon-race.jpg" alt="The Canyon Cup on a phone held upright: the whole field crossing the start line, the game's card cut down to its picture, round dots, lap and place, the friend Milo has just passed named below it, the steering arrows in the bottom left corner and the Brake and Go pedals in the bottom right" width="150"> <img src="docs/screenshots/phone-town.jpg" alt="Builder's Town on a phone held upright" width="150"> <img src="docs/screenshots/phone-town-dig-go-1.jpg" alt="Driving the digger to the sand on a phone held upright: the steering buttons on the left, Go, Brake and the Scoop on the right" width="150"> <img src="docs/screenshots/phone-music.jpg" alt="A music box playing, on a phone held upright" width="150">
+<img src="docs/screenshots/phone-title.jpg" alt="Title screen on a phone" width="150"> <img src="docs/screenshots/phone-forest.jpg" alt="Rainbow Forest on a phone held upright" width="150"> <img src="docs/screenshots/phone-worlds.jpg" alt="The balloon's card on a phone: a picture of each of the fifteen worlds, three in a row, the last two still waiting for stars" width="150"> <img src="docs/screenshots/phone-snow.jpg" alt="Snowflake Hills on a phone held upright" width="150"> <img src="docs/screenshots/phone-beach.jpg" alt="Seashell Bay on a phone held upright" width="150"> <img src="docs/screenshots/phone-valley.jpg" alt="Dino Valley on a phone held upright" width="150"> <img src="docs/screenshots/phone-savanna.jpg" alt="Sunny Savanna on a phone held upright" width="150"> <img src="docs/screenshots/phone-jungle.jpg" alt="Jungle Falls on a phone held upright" width="150"> <img src="docs/screenshots/phone-moon.jpg" alt="Stardust Moon on a phone held upright" width="150"> <img src="docs/screenshots/phone-reef.jpg" alt="Sparkle Reef on a phone held upright, the jump button showing an arrow and bubbles for swimming up" width="150"> <img src="docs/screenshots/phone-peaks.jpg" alt="Breezy Peaks on a phone held upright" width="150"> <img src="docs/screenshots/phone-peaks-race.jpg" alt="The sled race on a phone held upright: Yuki calls for a turn to the right, Milo has just passed a marmot, and a big arrow to steer with sits in each bottom corner" width="150"> <img src="docs/screenshots/phone-canyon.jpg" alt="Turbo Canyon on a phone held upright" width="150"> <img src="docs/screenshots/phone-canyon-race.jpg" alt="The Canyon Cup on a phone held upright: the whole field crossing the start line, the game's card cut down to its picture, round dots, lap and place, the friend Milo has just passed named below it, the steering arrows in the bottom left corner and the Brake and Go pedals in the bottom right" width="150"> <img src="docs/screenshots/phone-town.jpg" alt="Builder's Town on a phone held upright" width="150"> <img src="docs/screenshots/phone-town-dig-go-1.jpg" alt="Driving the digger to the sand on a phone held upright: the steering buttons on the left, Go, Brake and the Scoop on the right" width="150"> <img src="docs/screenshots/phone-railway.jpg" alt="Whistle Junction on a phone held upright" width="150"> <img src="docs/screenshots/phone-railway-race.jpg" alt="The Loop Line Race on a phone held upright: Milo is in front in the green engine, puffs of steam rising from its chimney, with Brake and Go on the right and the Whistle on the left" width="150"> <img src="docs/screenshots/phone-harbour.jpg" alt="Puffin Harbour on a phone held upright" width="150"> <img src="docs/screenshots/phone-harbour-regatta.jpg" alt="The Harbour Regatta on a phone held upright: buoy 1 is straight ahead under a yellow arrow, a boat sails on either side, and Gulliver's card says that the buoy is to the east and points the way" width="150"> <img src="docs/screenshots/phone-garden.jpg" alt="Dewdrop Garden on a phone held upright" width="150"> <img src="docs/screenshots/phone-garden-rings.jpg" alt="Pond Laps on a phone held upright: Milo on Shimmer flies in under the first ring, with a joystick on the left and an up and a down button on the right" width="150"> <img src="docs/screenshots/phone-music.jpg" alt="A music box playing, on a phone held upright" width="150">
 
-<img src="docs/screenshots/phone-landscape.jpg" alt="Rainbow Forest on a phone held sideways" width="260"> <img src="docs/screenshots/phone-snow-landscape.jpg" alt="Snowflake Hills on a phone held sideways" width="260"> <img src="docs/screenshots/phone-beach-landscape.jpg" alt="Seashell Bay on a phone held sideways" width="260"> <img src="docs/screenshots/phone-music-landscape.jpg" alt="Copying a tune on a phone held sideways: the dots sit at the bottom, between the joystick and the buttons" width="260"> <img src="docs/screenshots/phone-town-wide-scale-2.jpg" alt="The Weighbridge on a phone held sideways: three bricks on Mabel's pan, one on the truck, and the game says: Your side is lighter, so it went up. Add a brick!" width="260">
+<img src="docs/screenshots/phone-landscape.jpg" alt="Rainbow Forest on a phone held sideways" width="260"> <img src="docs/screenshots/phone-snow-landscape.jpg" alt="Snowflake Hills on a phone held sideways" width="260"> <img src="docs/screenshots/phone-beach-landscape.jpg" alt="Seashell Bay on a phone held sideways" width="260"> <img src="docs/screenshots/phone-music-landscape.jpg" alt="Copying a tune on a phone held sideways: the dots sit at the bottom, between the joystick and the buttons" width="260"> <img src="docs/screenshots/phone-town-wide-scale-2.jpg" alt="The Weighbridge on a phone held sideways: three bricks on Mabel's pan, one on the truck, and the game says: Your side is lighter, so it went up. Add a brick!" width="260"> <img src="docs/screenshots/phone-railway-landscape.jpg" alt="Whistle Junction on a phone held sideways" width="260"> <img src="docs/screenshots/phone-harbour-shop-wide.jpg" alt="The Harbour Shop on a phone held sideways: the lantern costs 9, a 5 and a 2 lie on the counter, and the game says Seven!" width="260"> <img src="docs/screenshots/phone-garden-wings-wide.jpg" alt="Matching Wings on a phone held sideways: two squares of the right wing are painted yellow to match the left" width="260">
 
 ## Run it
 
@@ -628,13 +663,15 @@ In every world:
     seventeen and thirty-four of them in front of him and all the rest behind. Each racer's pace
     comes and goes through the race, a spell a little quicker and then a little gentler, so the
     order keeps changing, and one who falls a long way behind him picks up speed, so as not to be
-    lapped. Zola starts each race with "Ready… Steady… Go!". A lap is counted by the white stripes
-    painted across the road, crossed in turn, so there is no short way round; a child who misses one
-    is told which, and can go back for it. Coming in the first three finishes the round, and a place
-    gained in the first three is always said. Further back Milo often gets past several friends in a
-    row, so the friend he has just got past is named ("You passed Juno!") at most once every five
-    seconds, and only while nothing else is being said. On the screen the race shows only the lap
-    and the place, never a time.
+    lapped. Zola starts each race with "Ready… Steady… Go!". Begun as soon as Milo has landed, it
+    finds the others still on their way: "Here come all our friends!", and one after another they
+    pop up in their places on the grid before the first word is said. A lap is counted by the white
+    stripes painted across the road, crossed in turn, so there is no short way round; a child who
+    misses one is told which, and can go back for it. Coming in the first three finishes the round,
+    and a place gained in the first three is always said. Further back Milo often gets past several
+    friends in a row, so the friend he has just got past is named ("You passed Juno!") at most once
+    every five seconds, and only while nothing else is being said. On the screen the race shows only
+    the lap and the place, never a time.
   - **Sum Gates**, with Ozzie the ostrich. Rows of three numbered gates stand across the circuit.
     A sum is asked, and Milo drives through the gate that shows its answer: adding within twenty
     in the first round, taking away within twenty in the second and the two, five and ten times
@@ -1009,9 +1046,13 @@ Harbour Music Maker, Seedling Helper and Garden Music Maker) and are never neede
   the first three to aim for. A friend Milo gets past may be named; one who gets past him never is,
   and a place lost is never mentioned. A child going the wrong way round is told after a moment to
   turn round and follow the arrows painted on the road, and reminded every few seconds while they
-  still are. A kart whose driver is busy with something else, a friend's words or a card on the
-  screen, pulls up by itself, and Milo can hop out at any moment: he is never set down inside
-  anything, in deep water or out of reach of his kart.
+  still are. One who gets no further is told how to: "Hold GO to drive on!" to a kart that stands
+  still, "Hold BRAKE to back up, then steer round!" to one that is held by something, each with its
+  pedal lit up, and "Follow the arrows round the road!" to one that drives about and gets nowhere.
+  That comes after eight seconds, and then no oftener than every fourteen, for a child who only
+  wants to sit and watch the others go by. A kart whose driver is busy with something else, a
+  friend's words or a card on the screen, pulls up by itself, and Milo can hop out at any moment: he
+  is never set down inside anything, in deep water or out of reach of his kart.
 - In Builder's Town nothing is dropped and nothing falls on anyone: the crane sets each block down
   on its place or carries it back to its spot in the yard, a barrel that misses its cart rests where
   it stopped and then comes back up to the top of the ramp, and the scale only tips one way or the
@@ -1357,30 +1398,33 @@ The target is a mid-range Android phone.
 - What is both scattered about and shown up close has two models. Each shell has a detailed one
   for Coral's game (530 to 1,280 triangles) and a plain one of the same shape and color (100 to
   140) for the 240 that lie on the sand.
-- The Canyon Cup's 62 racers are drawn as one. Each racer in their kart, and each family riding with
-  one, has three shapes: as made, for close up, and two simpler ones for further off, made with the
-  mesh simplifier that comes with three.js, which keeps how each corner it keeps is lit. All of them
-  sit in one batched mesh, and each frame every kart is given the shape for how far off it is, so
-  the whole field takes one draw call, one more for its shadow on Medium and High, and the wheels a
-  few more. Far off, the whole field comes to about 57,000 triangles instead of about 287,000, and
-  tests draw each simpler shape from where it takes over and allow it to change no more than a
-  twenty-fifth of the picture. Shadows are cast with the simplest shapes, which show all a shadow
-  can. The shapes are too many to make at once on a phone, so they are made a few milliseconds at a
-  time from the moment Milo lands in the canyon, in tasks of their own at the browser's priority for
-  what is soon to be seen. Its background priority waits for a moment with nothing else to do, which
-  a page drawing every frame may never have. A child who starts the Cup before the shapes are all
-  made sees Zola wait at "Ready…" while the rest are made in bigger steps, for twenty seconds at
-  most. Making all the shapes is about two and a half seconds of work on the machine the tests run
-  on, a tenth more than before Builder's Town's seven friends joined; how long that takes spread
-  between frames depends on how long the frames themselves take. In the production build in the
-  test browser, which draws without a graphics chip and took 100 to 130 ms over each frame of the
-  canyon, the field was ready 28 and 36 seconds after landing in two runs; started the moment Milo
-  landed, the Cup held Zola at "Ready…" for 9 seconds on Low and 16 on Medium. While the Cup is on,
-  the friends who stand about the canyon are hidden: they are out racing.
+- The Canyon Cup's 83 racers are drawn as one. Each racer in their kart has four shapes, and each
+  family riding with one has three: as made, for close up, and simpler ones for further off, made
+  with the mesh simplifier that comes with three.js, which keeps how each corner it keeps is lit.
+  All of them sit in one batched mesh, and each frame every kart is given the shape for how far off
+  it is, so the whole field takes one draw call, one more for its shadow on Medium and High, and the
+  wheels a few more. Far off, the 83 racers come to about 57,000 triangles instead of about 392,000,
+  and tests draw each simpler shape from where it takes over and allow it to change no more than a
+  twenty-fifth of the picture, or a sixteenth for the simplest of a racer's four, which takes over
+  where a kart is no more than twenty pixels high on High and forty on Low. Shadows are cast with
+  the simplest shapes, which show all a shadow can. The shapes are too many to make at once on a
+  phone, so they are made a few milliseconds at a time from the moment Milo lands in the canyon, in
+  tasks of their own at the browser's priority for what is soon to be seen. Its background priority
+  waits for a moment with nothing else to do, which a page drawing every frame may never have. A
+  child who starts the Cup before the shapes are all made hears "Here come all our friends!", and
+  the rest are made in bigger steps, those in view of Milo and those behind him by turns; each
+  friend pops up on the grid as soon as their own shape is there. Zola says "Ready…" once all of
+  them are, or after twenty seconds at most, and whoever is still missing then joins as the race
+  goes on. Making all the shapes is about two seconds of work on the machine the tests run on; how
+  long that takes spread between frames depends on how long the frames themselves take. In the
+  production build in the test browser, which draws without a graphics chip and took about 120 ms
+  over each frame of the canyon, the field was ready 40 seconds after landing; started the moment
+  Milo landed, the Cup waited 7 seconds for them on Low and 10 on Medium. While the Cup is on, the
+  friends who stand about the canyon are hidden: they are out racing.
 - Only the world Milo is in is built in 3D. Flying away releases the ground, water, trees,
   decorations and special effects of the world he leaves. The small models of the animal friends,
   their little ones and the game pieces are kept, so a return visit does not build them again.
-  Thirty-six flights in a row, three rounds through all twelve worlds, left nothing behind: every
+  Forty-five flights in a row, three rounds through all fifteen worlds, left nothing behind: every
   world held exactly as many models and textures on its third visit as on its second.
 - Real shadows are drawn only in a square about 76 m wide that moves with Milo, a little ahead of
   where the camera looks. Dino Valley has about twice the ground of the first four worlds, Sunny
@@ -1415,8 +1459,11 @@ The target is a mid-range Android phone.
   | Stardust Moon | 104 / about 141,000 | 138 / about 184,000 | 138 / about 189,000 |
   | Sparkle Reef | 97 / about 169,000 | 141 / about 241,000 | 141 / about 248,000 |
   | Breezy Peaks | 69 / about 181,000 | 132 / about 307,000 | 132 / about 313,000 |
-  | Turbo Canyon | 98 / about 250,000 | 144 / about 361,000 | 144 / about 365,000 |
-  | Builder's Town | 91 / about 166,000 | 135 / about 239,000 | 135 / about 242,000 |
+  | Turbo Canyon | 98 / about 251,000 | 144 / about 362,000 | 144 / about 365,000 |
+  | Builder's Town | 91 / about 166,000 | 134 / about 238,000 | 134 / about 241,000 |
+  | Whistle Junction | 105 / about 242,000 | 138 / about 345,000 | 138 / about 348,000 |
+  | Puffin Harbour | 73 / about 226,000 | 106 / about 356,000 | 106 / about 358,000 |
+  | Dewdrop Garden | 112 / about 256,000 | 145 / about 381,000 | 145 / about 391,000 |
 
   The big worlds were also measured from four places near the edge of the island, looking in, where
   most of each is in view: Dino Valley at most 102 draw calls and about 185,000 triangles on Low,
@@ -1426,37 +1473,43 @@ The target is a mid-range Android phone.
   most 102 and about 168,000 on Low, 140 and about 246,000 on High; Breezy Peaks at most 110 and
   about 221,000 on Low, 145 and about 316,000 on High; Turbo Canyon at most 112 and about 261,000 on
   Low, 137 and about 362,000 on High; Builder's Town at most 115 and about 176,000 on Low, 148 and
-  about 249,000 on High. Breezy Peaks was measured from its middle too, looking all
-  eight ways, since that is halfway up its mountain: looking down over the village it costs 150 draw
-  calls and about 333,000 triangles on High, the most draw calls of any view in any world. Turbo
-  Canyon was measured from its middle as well, by the post office, looking all eight ways: on High
-  it costs up to 140 draw calls and about 367,000 triangles there, more triangles than any view of
-  the other worlds. So was Builder's Town, where its two streets cross: 58 to 80 draw calls and up
-  to about 155,000 triangles on Low, 105 to 139 and up to about 240,000 on High. Of the first ten
-  worlds, Jungle Falls costs the most triangles because it is the
-  biggest and the greenest: its ground alone is about 72,000 triangles to the savanna's 62,000, and
-  it has 112 trees to the savanna's 87. Stardust Moon is just as big, with the same 72,000 triangles
-  of ground, and is still the lightest of the four, because nothing grows there: everything that is
-  scattered over it in many copies (spires of rock and crystal, rocks, little craters) comes to
-  about 20,000 triangles on Low, where the same in the jungle, trees and plants included, comes to
-  about 88,000. It asks for a few more draw calls than the jungle because more of what stands on it
-  is one of a kind (the rocket, the dish, the buggy, every standing stone and giant crystal): 42
-  single models on Low to the jungle's 34. Sparkle Reef, the same size again, lies between the two:
-  its corals, kelp, sea grass, rocks, shells and starfish are many but small, and a test keeps all
-  of them under 40,000 triangles, so most of its cost is the ground and the one-of-a-kind things on
-  it (the ship, its mast and decks, the submarine, the table corals, the giant clam, the arch, the
-  chest, the helmet and the anchor). Each kind of sea life, the shoals of fish, the rays, the whale,
-  the jellyfish, the bubbles and (on Medium and High) the shafts of sunlight, is one draw call,
-  however many of it there are. Breezy Peaks, as big again, costs the most. Its ground is the same
-  72,000 triangles as the jungle's, and what is scattered over it in many copies (firs, spruces and
-  birches, rocks, snow drifts, flowers, bamboo and the flags of the sled run) comes in its busiest
-  view on Low to about 88,000, just as in the jungle. What puts it ahead is all that stands on it
-  only once: in that view 66 single models come to about 55,000 triangles. 31 of them are the
-  friends, the cubs, the lambs and Milo, each friend and Milo made of several parts that move; the
-  rest are Milo's chalet, the cable car, the sled run's gates and fork markers, the meadow's fence
-  and pens, the climbing rock and the crystal grotto, whose seven tall rocks are a model each. That
-  view is from behind the mountain, and the slope hides most of the island, but what is behind it is
-  drawn all the same.
+  about 249,000 on High; Whistle Junction at most 105 and about 242,000 on Low, 139 and about
+  345,000 on High; Puffin Harbour at most 81 and about 230,000 on Low, 113 and about 365,000 on
+  High; Dewdrop Garden at most 111 and about 254,000 on Low, 150 and about 396,000 on High, more
+  triangles than any view of the other worlds. Breezy Peaks was measured from its middle too,
+  looking all eight ways, since that is halfway up its mountain: looking down over the village it
+  costs 150 draw calls and about 333,000 triangles on High, as many draw calls as the garden from
+  its edge, and more than any view of the rest. Turbo Canyon was measured from its middle as well,
+  by the post office, looking all eight ways: on High it costs up to 140 draw calls and about
+  367,000 triangles there. So was Builder's Town, where its two streets cross: 58 to 80 draw calls
+  and up to about 155,000 triangles on Low, 105 to 139 and up to about 240,000 on High. So were the
+  three newest: Whistle Junction, 51 to 76 and up to about 223,000 on Low, 86 to 117 and up to about
+  337,000 on High; Puffin Harbour, 38 to 77 and up to about 227,000 on Low, 69 to 104 and up to
+  about 356,000 on High; and Dewdrop Garden, 58 to 74 and up to about 228,000 on Low, 115 to 129 and
+  up to about 373,000 on High. Of the first nine worlds, Jungle Falls costs the most triangles
+  because it is the biggest and the greenest: its ground alone is about 72,000 triangles to the
+  savanna's 62,000, and it has 112 trees to the savanna's 87. Stardust Moon is just as big, with the
+  same 72,000 triangles of ground, and is still the lightest of the four, because nothing grows
+  there: everything that is scattered over it in many copies (spires of rock and crystal, rocks,
+  little craters) comes to about 20,000 triangles on Low, where the same in the jungle, trees and
+  plants included, comes to about 88,000. It asks for a few more draw calls than the jungle because
+  more of what stands on it is one of a kind (the rocket, the dish, the buggy, every standing stone
+  and giant crystal): 42 single models on Low to the jungle's 34. Sparkle Reef, the same size again,
+  lies between the two: its corals, kelp, sea grass, rocks, shells and starfish are many but small,
+  and a test keeps all of them under 40,000 triangles, so most of its cost is the ground and the
+  one-of-a-kind things on it (the ship, its mast and decks, the submarine, the table corals, the
+  giant clam, the arch, the chest, the helmet and the anchor). Each kind of sea life, the shoals of
+  fish, the rays, the whale, the jellyfish, the bubbles and (on Medium and High) the shafts of
+  sunlight, is one draw call, however many of it there are. Breezy Peaks, as big again, costs more
+  than any of those. Its ground is the same 72,000 triangles as the jungle's, and what is scattered
+  over it in many copies (firs, spruces and birches, rocks, snow drifts, flowers, bamboo and the
+  flags of the sled run) comes in its busiest view on Low to about 88,000, just as in the jungle.
+  What puts it ahead is all that stands on it only once: in that view 66 single models come to about
+  55,000 triangles. 31 of them are the friends, the cubs, the lambs and Milo, each friend and Milo
+  made of several parts that move; the rest are Milo's chalet, the cable car, the sled run's gates
+  and fork markers, the meadow's fence and pens, the climbing rock and the crystal grotto, whose
+  seven tall rocks are a model each. That view is from behind the mountain, and the slope hides most
+  of the island, but what is behind it is drawn all the same.
 
   Turbo Canyon costs more again, mostly because of its ground. It is the widest island, 260 m across
   to the mountain's 220, so a grid with squares the same size as the other big worlds' comes to
@@ -1478,6 +1531,21 @@ The target is a mid-range Android phone.
   the friends' signs; and what the six games are played with, the truck, the crane, the scale, the
   ramp and the tap and outlet of the pipe yard, in parts wherever the parts move.
 
+  The three newest worlds cost about what the canyon does, each for reasons of its own. Whistle
+  Junction has the lightest ground of the big worlds, about 51,000 triangles, because it is flat
+  enough for bigger squares; but its track, with every rail and sleeper, is another 26,000 in one
+  piece, and what is there in many copies (oaks, poplars, hedges, grass, milk churns, crates, stacks
+  of old sleepers, and the wheels, coaches and trucks of its trains) comes to about 99,000 in 26
+  draw calls. Puffin Harbour's ground is about 74,000 like the town's, and there is little scattered
+  over it, about 65,000. What weighs there is what stands once: the wharves, jetties and bridges,
+  about 28,000 in one piece, and the lighthouse, the market, the cottages and all the other
+  buildings, about 20,000 in another. That is also why it asks for the fewest draw calls of the
+  later worlds. Dewdrop Garden, on ground of the same 74,000, is the greenest of the three: its
+  flowers, grass, reeds, clover and paving stones come to about 100,000 triangles in 26 draw calls,
+  while the teapot, the flower-pot houses, the leaf house, the watering can and the apple are about
+  21,000 in one piece. In all three the friends, their little ones and Milo, in the parts that move,
+  make up most of the rest.
+
   The helping job and the music box add ten draw calls to a world on Low and about fifteen on
   Medium and High, where the parts that cast a shadow are drawn a second time for it: the box is
   three moving parts and the notes that rise from it, the job's six places are a base, a before,
@@ -1490,20 +1558,19 @@ The target is a mid-range Android phone.
   halfway up, 45 and about 159,000; walking about near Ruby costs 63 and about 174,000. On High the
   race is again the dearest, at 147 and about 342,000.
 
-  The canyon's games are driven on the island itself too. Measured at a moment in each, on Low,
-  Sum Gates with its first sum asked costs 81 draw calls and about 234,000 triangles, Parcel Post
-  with a parcel on its way 80 and about 227,000, Kart Skittles with the skittles standing 64 and
-  about 221,000, the Long Jump while a jump is aimed 49 and about 204,000 and Park It! 46 and about
+  The canyon's games are driven on the island itself too. Measured at a moment in each, on Low, Sum
+  Gates with its first sum asked costs 81 draw calls and about 234,000 triangles, Parcel Post with a
+  parcel on its way 80 and about 227,000, Kart Skittles with the skittles standing 64 and about
+  221,000, the Long Jump while a jump is aimed 49 and about 204,000 and Park It! 46 and about
   201,000; driving about the island costs 55 and about 211,000, and walking about near Juno 54 and
-  about 205,000. The Canyon Cup, with all 63 karts and every family riding, was measured on the
-  grid, as the field gets away and in the middle of the pack: on Low it costs 55 to 61 draw calls,
-  about what walking about costs, since the friends who stand about are hidden while they race,
-  and about 302,000 to 328,000 triangles; on Medium 100 to 104 and about 530,000 to 557,000; on
-  High 93 to 103 and about 497,000 to 560,000, still the most triangles of anything measured in
-  any world. How much of the field is close by on the grid depends on where Milo starts, which
-  changes from race to race: a second run on Low, from another place on the grid, cost 53 to 59
-  draw calls and about 316,000 to 356,000 triangles. On High, Sum Gates asks for the most draw
-  calls, 143.
+  about 205,000. The Canyon Cup, with all 84 karts and every family riding, was measured on the
+  grid, as the field gets away and in the middle of the pack: on Low it costs 50 to 59 draw calls,
+  less than walking about costs, since the friends who stand about are hidden while they race, and
+  about 258,000 to 344,000 triangles; on Medium 92 to 106 and about 460,000 to 563,000; on High 92
+  to 103 and about 486,000 to 606,000, still the most triangles of anything measured in any world.
+  How much of the field is close by on the grid depends on where Milo starts, which changes from
+  race to race: these are the ends of two runs, from two places on the grid. On High, Sum Gates asks
+  for the most draw calls, 143.
 
   The town's games are played on the island as well, two of them from the digger's seat. Measured
   at a moment in each, on Low, Ramp Roll costs 93 draw calls and about 162,000 triangles, the
@@ -1514,14 +1581,30 @@ The target is a mid-range Android phone.
   High the Weighbridge is the dearest, at 134 draw calls and about 233,000 triangles on High, under
   what the canyon's games ask for.
 
+  The games of the three newest worlds are played on their islands too. On Low, at Whistle Junction,
+  Plan the Route, which looks down on the whole railway from high up, costs 118 draw calls and about
+  251,000 triangles, the Loop Line Race 61 and about 226,000, the Tens and Ones Train 64 and about
+  222,000, the Station Clock 61 and about 213,000, Stop at the Number 51 and about 202,000 and the
+  Ten Truck Yard 41 and about 200,000; driving the engine about costs 53 to 72 and about 206,000 to
+  219,000, and walking about near Daphne 61 and about 206,000. In Puffin Harbour the regatta costs
+  69 and about 221,000, Captain's Compass 51 and about 205,000 and the four games on the quays 45 to
+  48 and about 193,000 to 198,000; sailing about costs 43 or 44 and about 200,000, and walking about
+  near Marnie 48 and about 204,000. In Dewdrop Garden Matching Wings costs 91 and about 242,000,
+  Pond Laps 57 and about 229,000, Petal Cake 54 and about 214,000, Double Dew 51 and about 211,000,
+  Seed Rows 35 and about 200,000 and Beat and Rest 51 and about 184,000; flying about on Shimmer
+  costs 42 to 53 and about 197,000 to 212,000, and walking about near Lacey 79 and about 232,000. On
+  High, Plan the Route asks for the most draw calls of anything in any world, 152 in one measure and
+  159 in another, and Pond Laps and Matching Wings for the most triangles of these games, about
+  389,000.
+
 - **Auto** picks a level from what the device reports (touch screen, processor cores, memory). If
   the frame rate stays low it steps down a level by itself, and Settings shows which level is in
   use.
-- The first visit to the Next.js build downloads about 4.5 MB compressed. The largest part is the
-  sounds of all twelve worlds (about 2.7 MB), then the physics engine (about 830 kB); Three.js,
-  React, the framework and the game itself come to about 890 kB.
-- The plain-files build is about 8.7 MB on disk, 8.6 MB of it the one script, which also holds the
-  sounds. Where the host compresses text it travels as about 4.2 MB.
+- The first visit to the Next.js build downloads about 5.5 MB compressed. The largest part is the
+  sounds of all fifteen worlds (about 3.6 MB), then the physics engine (about 830 kB); Three.js,
+  React, the framework and the game itself come to about 1,040 kB.
+- The plain-files build is about 10.6 MB on disk, 10.4 MB of it the one script, which also holds the
+  sounds. Where the host compresses text it travels as about 5.3 MB.
 
 ## Accessibility
 
@@ -1597,7 +1680,7 @@ The target is a mid-range Android phone.
 
 ## Testing
 
-- `pnpm test` runs 7,424 unit tests in 203 files. Most of them cover the rules in `src/game`:
+- `pnpm test` runs 8,768 unit tests in 267 files. Most of them cover the rules in `src/game`:
   movement (how much higher Milo jumps where a world pulls less, and how he swims under the sea: a
   paddle up for as long as jump is held, never above the water's ceiling, and a slow sink when it is
   let go), the ground of all fifteen worlds and where everything stands on it, the hidden gems, the
@@ -1670,8 +1753,11 @@ The target is a mid-range Android phone.
   steering round; no kart ever shunts another. The Canyon Cup is started with "Ready… Steady… Go!"
   in words and holds every kart on the grid until then. It counts a lap only when the stripes round
   the circuit have been crossed in turn, so a short cut over the sand from one leg of the hairpin to
-  the next is no lap; it tells a child once which stripe was missed, and says gently, and again a
-  while later, when they are going the wrong way. It never ends by itself and can be raced again as
+  the next is no lap; it tells a child which stripe was missed, and again if they have not been back
+  for it in a good while; it says gently, and again a while later, when they are going the wrong
+  way; and it tells a child who stands still, is held by something or drives about how to get on,
+  with the pedal lit until they do. It waits for the others to come to the grid before its first
+  word, though never for more than twenty seconds. It never ends by itself and can be raced again as
   often as a child likes. The racers drive round Milo without touching him. Each time a round is
   raced again they go more gently, all but the two quickest no quicker than Milo managed last time
   and spread out down from there, so that a child who came well down the field has someone to beat;
@@ -1680,35 +1766,37 @@ The target is a mid-range Android phone.
   steady one still comes in the first three from part-way down the grid; a slow one comes well down
   the field, then in the first three the next time, driving no better, crossing the line with more
   than forty of the others still racing: beaten on the road, not waved through, and never walled in
-  behind a field all at one pace; and the back of the field is never so far behind that the front
-  comes round to lap it. A friend Milo gets past is named no more often than every five seconds
-  however many he gets past, and the whole field finishes the same on a phone that manages thirty
-  frames a second. At Sum Gates a gate with another number is marked on every row and the same sum
-  stays to be tried; after two slips the right gate lights up on every row. The Long Jump flies the
-  kart from each line to the middle of the pad of the same number, says whether a jump was too short
-  or too far, and after misses shows the pad, then lights the line, then puts the kart on it. Parcel
-  Post never sends two parcels of a game to the same house, lights the house up after two stops at
-  others and, after three, shows an arrow along a way a kart can drive, round fences and walls, from
-  every house to every other. Park It! puts a different number on each of its five signs and counts
-  a kart parked nose in, backed in or right across the bay. In Kart Skittles a kart that is never
-  steered always knocks something over and never everything, and after two misses the set is stood
-  in the middle of the lane. Each game with a question can be finished by a child who does not yet
-  know the answers: by driving down the middle at Sum Gates, pressing go at the Long Jump, driving
-  from house to house, parking in one bay after another or trying Arlo's answers in turn. All six
-  play the same on a phone that manages thirty frames a second, and go on from where they were after
-  a long pause in the background. Getting in and out of the kart has tests too: Milo hops in only
-  from beside it, a moving kart is pulled up before he is set down, and he is set down clear of
-  everything, on dry ground, on whichever side has room. Without a browser the models are checked as
-  well: Juno and her kits, Zola, Ozzie, Roxy, Humphrey, Daisy and Arlo, the karts and the racers
-  Skip, Pepper and Monty, Milo at the wheel, the number gates, skittles, parcels, bay signs and pad
-  markers, the village and its mailboxes, the post office, the garage, the start gantry, the jump
-  ramp, the mesas and the arch of rock. So is every racer of the Canyon Cup: each sits in a kart of
-  their own, facing forward with both eyes up over the front of it and, wherever their arms can
-  reach, their hands on the handlebars, about as big in it as the canyon's own racers are in theirs
-  and never wider than it; each little one sits in a basket of its own, clear of its grown-up and
-  the wheels; and each simpler shape for far off is drawn from where it takes over and may change no
-  more than a twenty-fifth of the picture. So is what the friends say: the end of a round waits for
-  the friend's last words, and a star or gem found in the middle of a game waits its turn.
+  behind a field all at one pace; one who drives at a tenth of the kart's best, or stands still half
+  the time, is in the first three by the third time they race it again; and the back of the field is
+  never so far behind that the front comes round to lap it. A friend Milo gets past is named no more
+  often than every five seconds however many he gets past, and the whole field finishes the same on
+  a phone that manages thirty frames a second. At Sum Gates a gate with another number is marked on
+  every row and the same sum stays to be tried; after two slips the right gate lights up on every
+  row. The Long Jump flies the kart from each line to the middle of the pad of the same number, says
+  whether a jump was too short or too far, and after misses shows the pad, then lights the line,
+  then puts the kart on it. Parcel Post never sends two parcels of a game to the same house, lights
+  the house up after two stops at others and, after three, shows an arrow along a way a kart can
+  drive, round fences and walls, from every house to every other. Park It! puts a different number
+  on each of its five signs and counts a kart parked nose in, backed in or right across the bay. In
+  Kart Skittles a kart that is never steered always knocks something over and never everything, and
+  after two misses the set is stood in the middle of the lane. Each game with a question can be
+  finished by a child who does not yet know the answers: by driving down the middle at Sum Gates,
+  pressing go at the Long Jump, driving from house to house, parking in one bay after another or
+  trying Arlo's answers in turn. All six play the same on a phone that manages thirty frames a
+  second, and go on from where they were after a long pause in the background. Getting in and out of
+  the kart has tests too: Milo hops in only from beside it, a moving kart is pulled up before he is
+  set down, and he is set down clear of everything, on dry ground, on whichever side has room.
+  Without a browser the models are checked as well: Juno and her kits, Zola, Ozzie, Roxy, Humphrey,
+  Daisy and Arlo, the karts and the racers Skip, Pepper and Monty, Milo at the wheel, the number
+  gates, skittles, parcels, bay signs and pad markers, the village and its mailboxes, the post
+  office, the garage, the start gantry, the jump ramp, the mesas and the arch of rock. So is every
+  racer of the Canyon Cup: each sits in a kart of their own, facing forward with both eyes up over
+  the front of it and, wherever their arms can reach, their hands on the handlebars, about as big in
+  it as the canyon's own racers are in theirs and never wider than it; each little one sits in a
+  basket of its own, clear of its grown-up and the wheels; and each simpler shape for far off is
+  drawn from where it takes over and may change no more than a twenty-fifth of the picture, the
+  simplest of all a sixteenth. So is what the friends say: the end of a round waits for the friend's
+  last words, and a star or gem found in the middle of a game waits its turn.
 - Builder's Town's digger and its six games have tests of their own in `src/game/logic` as well, and
   none of them has a clock either. The digger keeps to its gear in the games as out of them, bumps
   softly off the houses, fences, friends and everything else solid, is stopped by the pond's deep
@@ -1768,65 +1856,65 @@ The target is a mid-range Android phone.
   in a kart of their own in the Cup too, and the fawns, pufflings and buglets; the rails, which join
   smoothly and run level, the tunnel an engine and its steam fit through, and the hands and numbers
   of the station clock; the boats, which keep the sea out however they ride, the numbers on the
-  buoys, the coins, and the crates laid beside a boat, which come to just its length; the flowers,
-  which sway from feet that stay put, the paving stones, Shimmer with Milo in her saddle, and the
-  parts of the cakes; what stops Milo at each building; and the views of the games, which keep what
-  a child plays with in sight on every shape of screen. So are the sounds each world asks for, and
-  what each friend says.
-- Each world was played from start to finish by a script in Chromium on a 1280×720 screen (Turbo
-  Canyon and Builder's Town on a 960×540 one), in the production build, once its job and music box
-  were finished: Dino Valley a second time after the change that let its box hear Milo from all of
-  its stones, Sunny Savanna on the final build with six worlds, Jungle Falls on the final build with
-  seven, Stardust Moon on the final build with eight, Sparkle Reef on the final build with nine,
-  Breezy Peaks on a build with ten, Turbo Canyon on a build with eleven and Builder's Town on a
-  build with twelve. The script finds every star, little one and gem, helps at all six places of the
-  job, copies the three tunes of the music box, plays every game and reads every card on the way. It
-  puts Milo near each goal, steers him the rest of the way through the joystick input, and talks,
-  taps and drags with real key presses and mouse events. In every game it makes one wrong move on
-  purpose and checks that nothing is lost; at each music box it stops once on a wrong stone, and the
-  box plays the same tune again. For Stardust Moon it starts with seventy-four stars, finds the
-  seventy-fifth in Rainbow Forest and flies from the card that opens; on the moon it bounces on
-  every trampoline and climbs both towers one tier at a time, for the star on top of one and the gem
-  on top of the other. Stardust Moon was also played from start to finish with touch events on a
-  phone held upright (390×844) and on one held sideways (844×390), both in the development build.
-  Sparkle Reef starts the same way, with eighty-nine stars and the ninetieth in Rainbow Forest.
-  There the script swims as a child would: for each of the five stars high in the water (on top of
-  the mast, among the jellyfish, in the hoops, under the arch and over the kelp) it holds the jump
-  key down until Milo is level with the star, steers him to it and lets go, and he sinks back to the
-  sand; it swims from one table coral up to the next and hops onto the giant clam for its pearl. The
-  five baby seahorses follow him at his own height all the way to their nursery. Sparkle Reef was
-  played from start to finish three times, all in the production build: with the keyboard at
-  1280×720, and with touch events on a phone held upright (390×844) and on one held sideways
-  (844×390), where a finger held on the Swim up button does the swimming. Breezy Peaks was played
-  from start to finish three times too, in the same ways, and on the phones the buttons on the
-  screen do the playing: the arrows that steer the sled, the up and down buttons of the flight and
-  the big letter buttons of the climb. The script finds every star, gem and kite, copies the three
-  tunes and brings Ruby's cubs home. It races the first round of the sled race the other way at
-  every fork on purpose and then races again, picks a wrong letter on the rock once, finds all three
-  sky stars on the flight's first lap, walks the lambs home the way the rules' own test does and
-  rides the cable car up and down. On the keyboard run the script's own way of herding stood still
-  against a fence, just out of reach of a waiting lamb, in the round-up's third round; once the
-  script was mended, the round-up, the cable car and the end were played again. Nothing in the game
-  had to change. Turbo Canyon was played from start to finish with the keyboard: the arrow keys, E,
-  and clicks on the answer buttons. The script finds every star, gem and race flag, copies the three
-  tunes, stopping once on a wrong barrel, and brings Juno's kits home. It hops into the kart, drives
-  off, brakes and backs up, then drives off the jump ramp for the star that hangs in the air past
-  it, which only the kart can reach, and hops out again. It plays all three rounds of all six games
-  with the same keys. In the Canyon Cup a pilot inside the page works out which arrow keys a driver
-  would hold and presses them, about a thousand times over the three races; when only Skip, Pepper
-  and Monty raced Milo, it came second in each, which is enough to go on. Once every friend had
-  joined the Cup, the Cup alone was played again on the production build in a 960 × 540 window, with
-  the save set so that the little ones of the ten other worlds were home already; Juno's kits were
-  found on the way, so every family rode along. From 18th of the 56 karts there were then, Milo came
-  third in the first race, won the second and came second in the third, and the pilot never once
-  stood stuck against a kart or a wall. In the first round of each of the other five games the
-  script makes one wrong move on purpose (through a gate with another number, off a line too far
-  back, to another house, into another bay, and a wrong answer to Arlo) and checks that nothing is
-  lost. At the end each friend has something new to say to Milo, the sticker book shows everything
-  done, and the title screen shows 20 / 20 stars. Builder's Town was played from start to finish
-  with the keyboard and the mouse: the arrow keys, Space and E, and clicks on the planks and the
-  pipes. It was played three times, twice while the town was being finished and once more when it
-  was done, after which only a rule of the balloon card's styles changed; each run took about 24
+  buoys, the coins, and the crates laid beside a boat, which come to just its length and look it;
+  the flowers, which sway from feet that stay put, the paving stones, Shimmer with Milo in her
+  saddle, and the parts of the cakes; what stops Milo at each building; and the views of the games,
+  which keep what a child plays with in sight on every shape of screen. So are the sounds each world
+  asks for, and what each friend says.
+- Each of the first twelve worlds was played from start to finish by a script in Chromium on a
+  1280×720 screen (Turbo Canyon and Builder's Town on a 960×540 one), in the production build, once
+  its job and music box were finished: Dino Valley a second time after the change that let its box
+  hear Milo from all of its stones, Sunny Savanna on the final build with six worlds, Jungle Falls
+  on the final build with seven, Stardust Moon on the final build with eight, Sparkle Reef on the
+  final build with nine, Breezy Peaks on a build with ten, Turbo Canyon on a build with eleven and
+  Builder's Town on a build with twelve. The script finds every star, little one and gem, helps at
+  all six places of the job, copies the three tunes of the music box, plays every game and reads
+  every card on the way. It puts Milo near each goal, steers him the rest of the way through the
+  joystick input, and talks, taps and drags with real key presses and mouse events. In every game it
+  makes one wrong move on purpose and checks that nothing is lost; at each music box it stops once
+  on a wrong stone, and the box plays the same tune again. For Stardust Moon it starts with
+  seventy-four stars, finds the seventy-fifth in Rainbow Forest and flies from the card that opens;
+  on the moon it bounces on every trampoline and climbs both towers one tier at a time, for the star
+  on top of one and the gem on top of the other. Stardust Moon was also played from start to finish
+  with touch events on a phone held upright (390×844) and on one held sideways (844×390), both in
+  the development build. Sparkle Reef starts the same way, with eighty-nine stars and the ninetieth
+  in Rainbow Forest. There the script swims as a child would: for each of the five stars high in the
+  water (on top of the mast, among the jellyfish, in the hoops, under the arch and over the kelp) it
+  holds the jump key down until Milo is level with the star, steers him to it and lets go, and he
+  sinks back to the sand; it swims from one table coral up to the next and hops onto the giant clam
+  for its pearl. The five baby seahorses follow him at his own height all the way to their nursery.
+  Sparkle Reef was played from start to finish three times, all in the production build: with the
+  keyboard at 1280×720, and with touch events on a phone held upright (390×844) and on one held
+  sideways (844×390), where a finger held on the Swim up button does the swimming. Breezy Peaks was
+  played from start to finish three times too, in the same ways, and on the phones the buttons on
+  the screen do the playing: the arrows that steer the sled, the up and down buttons of the flight
+  and the big letter buttons of the climb. The script finds every star, gem and kite, copies the
+  three tunes and brings Ruby's cubs home. It races the first round of the sled race the other way
+  at every fork on purpose and then races again, picks a wrong letter on the rock once, finds all
+  three sky stars on the flight's first lap, walks the lambs home the way the rules' own test does
+  and rides the cable car up and down. On the keyboard run the script's own way of herding stood
+  still against a fence, just out of reach of a waiting lamb, in the round-up's third round; once
+  the script was mended, the round-up, the cable car and the end were played again. Nothing in the
+  game had to change. Turbo Canyon was played from start to finish with the keyboard: the arrow
+  keys, E, and clicks on the answer buttons. The script finds every star, gem and race flag, copies
+  the three tunes, stopping once on a wrong barrel, and brings Juno's kits home. It hops into the
+  kart, drives off, brakes and backs up, then drives off the jump ramp for the star that hangs in
+  the air past it, which only the kart can reach, and hops out again. It plays all three rounds of
+  all six games with the same keys. In the Canyon Cup a pilot inside the page works out which arrow
+  keys a driver would hold and presses them, about a thousand times over the three races; when only
+  Skip, Pepper and Monty raced Milo, it came second in each, which is enough to go on. Once every
+  friend had joined the Cup, the Cup alone was played again on the production build in a 960 × 540
+  window, with the save set so that the little ones of the ten other worlds were home already;
+  Juno's kits were found on the way, so every family rode along. From 18th of the 56 karts there
+  were then, Milo came third in the first race, won the second and came second in the third, and the
+  pilot never once stood stuck against a kart or a wall. In the first round of each of the other
+  five games the script makes one wrong move on purpose (through a gate with another number, off a
+  line too far back, to another house, into another bay, and a wrong answer to Arlo) and checks that
+  nothing is lost. At the end each friend has something new to say to Milo, the sticker book shows
+  everything done, and the title screen shows 20 / 20 stars. Builder's Town was played from start to
+  finish with the keyboard and the mouse: the arrow keys, Space and E, and clicks on the planks and
+  the pipes. It was played three times, twice while the town was being finished and once more when
+  it was done, after which only a rule of the balloon card's styles changed; each run took about 24
   minutes, with no error in the console, no request to any other site, and Milo never stuck. With
   134 stars the script finds the 135th in Turbo Canyon and flies from the card that opens. It finds
   every star and gem, paints the six doors, copies the three tunes, stopping once on a wrong pipe,
@@ -1839,6 +1927,14 @@ The target is a mid-range Android phone.
   all 63 karts: from 18th or 19th of 63 on the grid Milo came second in the race each run plays, and
   the pilot never once stood stuck against a kart or a wall. At the end each friend has something
   new to say, the sticker book shows everything done, and the title screen shows 20 / 20 stars.
+- The Canyon Cup alone was raced again with all 84 karts, on Low in a 960×540 window, by the same
+  pilot (`canyon-cup-race.js`), with the little ones of every world home, so that every family rode
+  along. From 21st, 24th and 22nd of the 84 on the grid Milo came second in each of the three
+  races, at the first try, in 86 seconds for the two laps of the first and 112 and 110 for the three
+  of the others, and never once stood stuck. What a phone that cannot keep up would show was looked
+  at with the page slowed down six times (`canyon-cup-wait.js`): friend after friend popped up on
+  the grid, and when the longest wait was over, after twenty seconds, 71 of the 84 karts stood
+  there, Milo's among them, and the rest came in as the race went on.
 - Whistle Junction, Puffin Harbour and Dewdrop Garden were played from start to finish in the
   production build with all fifteen worlds, by scripts that are in the repository (in
   `tools/play/scenarios`: `railway-whole.js` and `railway-rounds.js`, `harbour-world.js` and
@@ -1863,8 +1959,8 @@ The target is a mid-range Android phone.
   one of them, and from none of them before it had been started. Seashell Bay's job and music box
   were also played on a phone held upright (390×844) with touch events, pressing the same round
   button that talks to friends.
-- In the production build the balloon was flown thirty-six times in a row, three rounds through all
-  twelve worlds, reading what the renderer held after every landing (see Performance). With five
+- In the production build the balloon was flown forty-five times in a row, three rounds through all
+  fifteen worlds, reading what the renderer held after every landing (see Performance). With five
   worlds, a save written by the game as it was before the jobs and music boxes, as if a child had
   finished the first two worlds and found some gems, was loaded too: nothing in it was lost, every
   world started with no place helped and no tune copied, the voice told of the six thirsty flower
@@ -1881,20 +1977,24 @@ The target is a mid-range Android phone.
   smallest letters are 12.8 px. The check is a script in the repository
   (`tools/play/scenarios/balloon-card.js`): it measures a copy of the card in a frame, a hundred
   times faster than the game's own window, and then a few sizes in the game itself, which come out
-  the same. A second one, `balloon-press.js`, flies by pressing a place, by touch on a 360×640
-  screen and with the mouse and the keys at 1280×720.
-- The counters at the top were measured at 22 sizes from 280 px wide to 844×390, in Rainbow Forest
-  with stars, ducklings and gems, in Sunny Savanna with stars, calves and gems, in Jungle Falls with
+  the same. With `NOTCH=1` it shows another 160 cards on phones held sideways that have a notch, on
+  either side: nothing of the card lies under it. A second one, `balloon-press.js`, flies by
+  pressing a place, by touch on a 360×640 screen and with the mouse and the keys at 1280×720.
+- The counters at the top were measured at 22 sizes from 280 px wide to 844×390 (with
+  `counters-fit.js`, one more of the scripts in `tools/play/scenarios`), in Rainbow Forest with
+  stars, ducklings and gems, in Sunny Savanna with stars, calves and gems, in Jungle Falls with
   stars, pups and gems, on Stardust Moon with stars, baby mice and gems, in Sparkle Reef with stars,
   baby seahorses and gems, in Breezy Peaks with stars, red panda cubs and gems, in Turbo Canyon with
-  stars, fennec kits and gems and in Builder's Town with stars, beaver kits and gems: they never
-  reach the Pause button or leave the screen.
+  stars, fennec kits and gems, in Builder's Town with stars, beaver kits and gems, in Whistle
+  Junction with stars, fawns and gems, in Puffin Harbour with stars, pufflings and gems and in
+  Dewdrop Garden with stars, buglets and gems: they never reach the Pause button or leave the
+  screen.
 - The town's six games were measured by touch on 118 screen sizes each: seven widths from 320 to 540
   px with heights from 504 to 915, which covers what a browser's bars leave of a phone's screen,
   phones held sideways from 568×320 to 932×430, and tablets. Each was measured in its first and
   third round with its friend's longest line on the screen, and Bridge Builder also at a ditch with
   its three planks on offer. In the production build nothing overlaps, leaves the screen or is
-  smaller than 44 px at any of them. The check is a script in the repository
+smaller than 44 px at any of them. The check is a script in the repository
   (`tools/play/scenarios/town-fit.js`), and it was shown to notice: with three rules of the styles
   put back as they had been, it finds 46 of the 118 sizes at fault in Digger Dig. Before those
   rules, on a 375×667 phone in Safari, whose bars leave 553 px of height, the Scoop button reached
@@ -1920,6 +2020,16 @@ The target is a mid-range Android phone.
   for: words like "Turn the hands" broken over two lines on the card of keys, whose name in the
   styles the sticker book's treasure clues had taken as well. The clues have a name of their own
   now, and a test sees that no name is laid out in two of the style sheets.
+- Those copies came from rounds in which everything went well, so none of them had Hazel's planks on
+  offer, nor the arrow that a friend's card gets once a child has been looking for the way: it can
+  come up at Parcel Post, Digger Dig, Bridge Builder and Captain's Compass. The town's own check
+  came upon it, with all fifteen worlds in: the last plank ran off the bottom of phones 504 px high.
+  So those screens are kept as well now (`games-keep.js`), 42 by touch and 41 with the keyboard, and
+  they showed more: in windows of 640×540 and 640×600 the cards of Digby and Hazel lay over the
+  Leave button, Digby's words over the Scoop, Hazel's over Pause and Sylvie's card over the go
+  pedal; on phones 320 px high Sylvie's words lay over Leave and Hazel's two pixels into the go
+  pedal; and on one of 430×504 Humphrey's words lay over the brake. A few rules of the styles mended
+  them all, and of the 11,130 screens for touch and 2,583 for the keyboard none is at fault now.
 - Digger Dig's arrow was checked in the production build by a second script in the repository
   (`tools/play/scenarios/town-dig-arrow.js`): one press of Scoop out in the open brings a word about
   where to go and no arrow, the second lights the way and puts the arrow on Digby's card, the arrow
@@ -1930,15 +2040,17 @@ The target is a mid-range Android phone.
   and gems all on show it lay over part of the counters on screens up to about 1,100 px wide, in
   every world; the moon's play-through on a phone held sideways showed it. Now it moves along just
   far enough to stay clear. In the production build the longest notes of Stardust Moon and Dino
-  Valley and a full star count were measured with one, two and three things counted at 39 sizes,
-  from 280×653 to 1920×1080 and every 16 px from 832 to 1,200 px wide: of 468 notes none touches a
-  counter or the Pause button. Beside the counters a note keeps at least 19 px from them and 57 px
-  from Pause; on narrower screens it sits below the bar. With nine worlds the same 468 were measured
-  again for Sparkle Reef and Dino Valley, and again none touches either; with ten, Breezy Peaks' 234
-  were measured too, with eleven, Turbo Canyon's 234, and with twelve, Builder's Town's 234, and
-  none touches either. With a notch imitated at both ends of a phone held sideways (47 px kept free
-  at 844×390, in the development build) the longest note has 12 px to either side and breaks onto
-  two lines, after its words and never inside its count.
+  Valley and a full star count were measured (with `notes-fit.js`) with one, two and three things
+  counted at 39 sizes, from 280×653 to 1920×1080 and every 16 px from 832 to 1,200 px wide: of 468
+  notes none touches a counter or the Pause button. Beside the counters a note keeps at least 19 px
+  from them and 57 px from Pause; on narrower screens it sits below the bar. With nine worlds the
+  same 468 were measured again for Sparkle Reef and Dino Valley, and again none touches either; with
+  ten, Breezy Peaks' 234 were measured too, with eleven, Turbo Canyon's 234, with twelve, Builder's
+  Town's 234, and with
+fifteen, 234 for each of the three newest worlds, and none touches either. With a notch imitated at
+both ends of a phone held
+  sideways (47 px kept free at 844×390, in the development build) the longest note has 12 px to
+  either side and breaks onto two lines, after its words and never inside its count.
 - On Breezy Peaks a note for something just found could cover a mountain game's name plate. Those
   games are played out on the mountain itself, so a child can find something partway through one:
   the sled run's star in the middle of a race, the stars Skye flies past, or whatever Milo comes
@@ -1991,7 +2103,13 @@ The target is a mid-range Android phone.
   off, overlapping or smaller than 44 px except on 15 windows no bigger than 316×292, smaller than
   any phone screen, where the world's ribbon (once, the name of the game) touches the corner buttons
   or the chips run up to 20 px off the bottom. On a screen 280 px wide, the outer screen of some
-  folding phones, the Grown-ups button breaks onto two lines; it still fits.
+  folding phones, the Grown-ups button breaks onto two lines; it still fits. The names of the newest
+  worlds' levels are longer ("Hero of Whistle Junction") and there are 154 stickers now, so with
+  fifteen worlds it was measured once more, with a script that takes the names from the game
+  (`title-fit.js`): in 800 computer windows from 848×497 to 1600×900, and on phones at 279 upright
+  sizes from 280×440 to 540×920 and 345 sideways ones from 480×280 to 928×500, with the words a
+  returning player sees every day and with the longest there are. Nothing touches anything else or
+  leaves the screen at any of them.
 - The dots of a tune were measured with the longest tune at 1280×720, on a phone held upright
   (390×844) and on four held sideways (640×360, 667×375, 800×360 and 915×412). Held sideways, they
   sit at the bottom between the joystick and the buttons, at least 19 px from the nearest button.

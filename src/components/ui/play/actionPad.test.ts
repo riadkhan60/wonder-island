@@ -11,7 +11,7 @@ import { DIGGING, digGuide } from "@/game/logic/diggerDig";
 import { upcomingSite } from "@/game/logic/eagleFlight";
 import { IDLE, parkedKart, type KartInput } from "@/game/logic/kart";
 import { SKITTLES } from "@/game/logic/kartSkittles";
-import { lapsFor } from "@/game/logic/lapRace";
+import { lapsFor, type CupState } from "@/game/logic/lapRace";
 import { JUMP, padLabel } from "@/game/logic/longJump";
 import { PARCELS, postGuide } from "@/game/logic/parcelPost";
 import { PARKING } from "@/game/logic/parkIt";
@@ -396,6 +396,29 @@ function asked(round: number, seed = 4) {
 
 /** The words, written with none of the letters a compass is written with: the houses wear those on their roofs. */
 const COMPASS_LETTERS = /(^|[^A-Za-z])(N|NE|E|SE|S|SW|W|NW)($|[^A-Za-z])/;
+
+describe("the pedal that lights up in the Cup", () => {
+  const session = (game: ActivityGame): ActivitySession => ({ id: game.id, round: 1, game, status: "playing", leaving: false });
+  /** The Cup with Milo told this to help him on. */
+  const cup = (helped: CupState["milo"]["helped"]): ActivityGame => {
+    const game = drive(startActivity("laps", 1, 4, 0), GO, called("go")).game;
+    if (game.id !== "laps") throw new Error("not the cup");
+    return { id: "laps", state: { ...game.state, milo: { ...game.state.milo, helped } } };
+  };
+
+  it("is the one a child is told to hold, and neither while there is nothing to tell", () => {
+    expect(activityView(session(cup("go")), true).pedal).toBe("go");
+    expect(activityView(session(cup("back")), true).pedal).toBe("brake");
+    expect(activityView(session(cup("arrows")), true).pedal).toBeUndefined();
+    expect(activityView(session(cup(null)), true).pedal).toBeUndefined();
+  });
+
+  it("is lit in no other driving game", () => {
+    for (const id of DRIVING_GAMES) {
+      if (id !== "laps") expect(activityView(session(startActivity(id, 1, 4, 0)), true).pedal, id).toBeUndefined();
+    }
+  });
+});
 
 describe("how each driving game is driven on screen", () => {
   it("has the wheel on one side and the pedals on the other, with no brake at the Long Jump, where the kart is stopped for the child", () => {
