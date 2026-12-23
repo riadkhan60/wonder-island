@@ -59,7 +59,7 @@ export const PONY = {
   backUp: 4,
   backWait: 0.35,
   /** How fast she turns at a stand and at the top of each gait, in radians a second, and how quickly she answers the rein. */
-  turn: { stand: 1.5, walk: 2.4, trot: 1.9, canter: 1.4, gallop: 0.95 },
+  turn: { stand: 1.5, walk: 2.4, trot: 1.9, canter: 1.4, gallop: 0.62 },
   answer: 7,
   /** How much of her pace a slope takes, for every metre it rises in a metre. */
   uphill: 0.45,
@@ -150,11 +150,13 @@ const MAX_GAP = 0.1;
 /** A contact gentler than this is no contact. */
 const GRAZE = 0.02;
 /** How far one stride of each gait carries her. */
-const STRIDE: Record<Gait, number> = { stand: 1.3, walk: 1.5, trot: 2.2, canter: 3.2, gallop: 4.4 };
+export const STRIDE: Readonly<Record<Gait, number>> = { stand: 1.3, walk: 1.5, trot: 2.2, canter: 3.2, gallop: 4.4 };
 /** How fast she may rise or sink with the ground, so that a step up never jerks. */
 const RISE = 9;
 /** How squarely she has to come at a jump to leap it: within sixty degrees of straight. */
 const SQUARE = 0.5;
+/** How far past its end she may still be pointing, for each metre she is away from it, and at most. */
+const AIM = { each: 0.2, most: 1.5 } as const;
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 const smooth = (from: number, to: number, value: number) => {
@@ -216,6 +218,8 @@ export function hurdleAhead(at: { x: number; z: number; yaw: number }, hurdles: 
   const headX = Math.sin(at.yaw);
   const headZ = Math.cos(at.yaw);
   let best: { hurdle: Hurdle; near: number; deep: number } | null = null;
+  // One that she is not quite pointing at yet, coming round a bend towards it: it counts if there is none straight ahead.
+  let nearly: { hurdle: Hurdle; near: number; deep: number } | null = null;
   for (const hurdle of hurdles) {
     const dx = at.x - hurdle.x;
     const dz = at.z - hurdle.z;
@@ -230,14 +234,17 @@ export function hurdleAhead(at: { x: number; z: number; yaw: number }, hurdles: 
     const deep = hurdle.deep / Math.abs(onward);
     const near = middle - deep / 2;
     const crossing = across + (headX * cos - headZ * sin) * middle;
-    if (near < 0 || near > most || Math.abs(crossing) > hurdle.half + 0.2) continue;
-    if (!best || near < best.near) best = { hurdle, near, deep };
+    if (near < 0 || near > most) continue;
+    const past = Math.abs(crossing) - hurdle.half - 0.2;
+    if (past <= 0) {
+      if (!best || near < best.near) best = { hurdle, near, deep };
+    } else if (past < Math.min(AIM.most, (near - 2) * AIM.each) && (!nearly || near < nearly.near)) nearly = { hurdle, near, deep };
   }
-  return best;
+  return best ?? nearly;
 }
 
 /** How fast she may still be going this far before the near edge of a jump she is going to step over. */
-const overPace = (near: number) => Math.sqrt(PONY.over.speed ** 2 + 2 * PONY.over.slow * Math.max(0, near - PONY.over.near));
+export const overPace = (near: number) => Math.sqrt(PONY.over.speed ** 2 + 2 * PONY.over.slow * Math.max(0, near - PONY.over.near));
 
 /** The best place to leave the ground, so many metres before the near edge of a jump: the top of the leap is then right over its middle. */
 function bestPlace(speed: number, near: number, deep: number): number {
@@ -291,6 +298,33 @@ function settledGait(gait: Gait, speed: number): Gait {
   return speed < topOf(below) - 0.25 || below === "stand" ? (below === "stand" ? gait : now) : gait;
 }
 
+/** The things in her way are laid out in squares, each with those she could touch from anywhere in it, so that only they are looked at. A short list is looked through whole. */
+const SQUARE_SIDE = 6;
+const FEW_THINGS = 24;
+const SQUARES = new WeakMap<readonly Round[], Map<number, Round[]>>();
+const squareAt = (v: number) => Math.floor(v / SQUARE_SIDE);
+const squareKey = (ix: number, iz: number) => ix * 4096 + iz;
+
+function thingsNear(things: readonly Round[], x: number, z: number): readonly Round[] {
+  if (things.length <= FEW_THINGS) return things;
+  let squares = SQUARES.get(things);
+  if (!squares) {
+    squares = new Map();
+    for (const thing of things) {
+      const far = thing.reach + 2 * PONY.radius;
+      for (let ix = squareAt(thing.x - far); ix <= squareAt(thing.x + far); ix++) {
+        for (let iz = squareAt(thing.z - far); iz <= squareAt(thing.z + far); iz++) {
+          const list = squares.get(squareKey(ix, iz));
+          if (list) list.push(thing);
+          else squares.set(squareKey(ix, iz), [thing]);
+        }
+      }
+    }
+    SQUARES.set(things, squares);
+  }
+  return squares.get(squareKey(squareAt(x), squareAt(z))) ?? [];
+}
+
 /** Out of everything round she has run into, looking twice over, and how squarely she came at it: 1 head on, 0 not at all. */
 function pushedOut(things: readonly Round[], fromX: number, fromZ: number, headX: number, headZ: number, way: number): { x: number; z: number; squarely: number } {
   let x = fromX;
@@ -326,7 +360,7 @@ function moved(kart: Kart, dx: number, dz: number, world: PonyWorld): { x: numbe
   const way = Math.sign(dx * headX + dz * headZ);
   const here = world.support(kart.x, kart.z);
   const shut = (x: number, z: number) => world.ground(x, z) < world.deepWater || world.support(x, z) - here > PONY.climb;
-  const out = pushedOut(world.obstacles, kart.x + dx, kart.z + dz, headX, headZ, way);
+  const out = pushedOut(thingsNear(world.obstacles, kart.x + dx, kart.z + dz), kart.x + dx, kart.z + dz, headX, headZ, way);
   let { x, z, squarely } = out;
   let wet = false;
   if (shut(x, z)) {

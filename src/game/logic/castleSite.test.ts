@@ -220,8 +220,8 @@ describe("the castle as a place to ride", () => {
     for (const { points } of BROOKS) {
       for (let i = 0; i + 1 < points.length; i++) {
         const [a, b] = [points[i], points[i + 1]];
-        const [x, z] = [(a.x + b.x) / 2, (a.z + b.z) / 2];
-        for (const side of [-1, 1]) {
+        for (const [side, share] of [-1, 1].flatMap((s) => [0.2, 0.35, 0.5, 0.65, 0.8].map((t) => [s, t]))) {
+          const [x, z] = [a.x + (b.x - a.x) * share, a.z + (b.z - a.z) * share];
           const across = Math.atan2((b.z - a.z) * side, -(b.x - a.x) * side);
           const from = { x: x - Math.sin(across) * 9, z: z - Math.cos(across) * 9, yaw: across };
           const to = { x: x + Math.sin(across) * 4, z: z + Math.cos(across) * 4 };
@@ -240,7 +240,7 @@ describe("the castle as a place to ride", () => {
         }
       }
     }
-    expect(leapt).toBeGreaterThanOrEqual(8);
+    expect(leapt).toBeGreaterThan(20);
   });
 
   it("brings Milo to each star over a hedge by a leap, at any gait from a walk to a gallop and from both sides", () => {

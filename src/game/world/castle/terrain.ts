@@ -73,7 +73,8 @@ export function courseNearest(x: number, z: number): TrackNearest | null {
   const list = STRETCHES.get(squareOf(x) * 128 + squareOf(z));
   if (!list) return null;
   const { xs, zs, along } = COURSE;
-  let distance = Infinity;
+  // Compared by their squares, which is much quicker: this is asked for every hoof on the ground.
+  let nearest = Infinity;
   let at = 0;
   let side = 0;
   for (const i of list) {
@@ -83,13 +84,14 @@ export function courseNearest(x: number, z: number): TrackNearest | null {
     const t = Math.min(1, Math.max(0, ((x - xs[i]) * ex + (z - zs[i]) * ez) / lengthSq));
     const dx = x - (xs[i] + ex * t);
     const dz = z - (zs[i] + ez * t);
-    const d = Math.hypot(dx, dz);
-    if (d >= distance) continue;
-    distance = d;
+    const squared = dx * dx + dz * dz;
+    if (squared >= nearest) continue;
+    nearest = squared;
     at = along[i] + (along[i + 1] - along[i]) * t;
     // Right of the way it runs: (-dirZ, dirX).
     side = (dx * -ez + dz * ex) / Math.sqrt(lengthSq);
   }
+  const distance = Math.sqrt(nearest);
   return distance > NEAR ? null : { along: at, distance, side };
 }
 

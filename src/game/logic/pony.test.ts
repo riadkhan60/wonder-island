@@ -83,8 +83,9 @@ describe("how Domino goes", () => {
     expect(trot).toBeLessThan(3);
     expect(canter).toBeGreaterThan(trot * 1.5);
     expect(canter).toBeLessThan(6.6);
-    expect(PONY.tops.gallop / turnPace(PONY.tops.gallop)).toBeGreaterThan(canter * 1.5);
-    expect(PONY.tops.gallop / turnPace(PONY.tops.gallop)).toBeLessThan(14);
+    // Flat out she needs half the width of a meadow, so easing off for a bend is worth it.
+    expect(PONY.tops.gallop / turnPace(PONY.tops.gallop)).toBeGreaterThan(canter * 2.5);
+    expect(PONY.tops.gallop / turnPace(PONY.tops.gallop)).toBeLessThan(22);
   });
 
   it("turns to the right when the reins are pulled right, going on, standing and stepping back alike", () => {
@@ -368,6 +369,11 @@ describe("how Domino jumps", () => {
     expect(hurdleAhead({ x: 0, z: 0, yaw: Math.PI }, [far, near], 40)).toBeNull();
     expect(hurdleAhead({ x: 7, z: 0, yaw: 0 }, [far, near], 40)).toBeNull();
     expect(hurdleAhead({ x: 0, z: 0, yaw: Math.PI / 2 }, [far, near], 40)).toBeNull();
+    // Coming round a bend towards one she is not pointing quite at it yet; but one straight ahead comes first.
+    const [bent, beyond] = [{ x: 6, z: 0, yaw: 0 }, hurdle("log", 14, { half: 9 })];
+    expect(hurdleAhead(bent, [near], 40)!.hurdle).toBe(near);
+    expect(hurdleAhead(bent, [near, beyond], 40)!.hurdle).toBe(beyond);
+    expect(hurdleAhead({ ...bent, z: 7 }, [near], 40)).toBeNull();
     // From the other side it is the same jump.
     expect(hurdleAhead({ x: 0, z: 20, yaw: Math.PI }, [near], 40)!.near).toBeCloseTo(9.55, 5);
   });
@@ -406,8 +412,10 @@ describe("what is in Domino's way", () => {
     let pony = standingPony({ x: 0, z: 0, yaw: 0 }, world);
     let reins: PonyInput = go;
     let still = 0;
-    let longest = 0;
+    let freed = 0;
     let where = pony.kart;
+    // Whatever holds her up, a child who turns, walks on or steps back is soon out of it.
+    const ways: PonyInput[] = [-1, 0, 1].flatMap((steer) => [{ ...go, steer }, { ...IDLE_REINS, brake: 1, steer }]);
     for (let i = 0; i < 60 * 120; i++) {
       // Now and then something else, as a small child's hands do.
       if (i % 40 === 0) reins = { throttle: rng() < 0.7 ? 1 : 0, brake: rng() < 0.2 ? 1 : 0, steer: randRange(rng, -1, 1), jump: rng() < 0.3 };
@@ -419,8 +427,12 @@ describe("what is in Domino's way", () => {
       if (Math.hypot(x - where.x, z - where.z) > 1) {
         where = pony.kart;
         still = 0;
-      } else longest = Math.max(longest, ++still);
+      } else if (++still % 120 === 0) {
+        const far = ways.map((way) => ride(pony, 4, way, world).pony.kart).map((to) => Math.hypot(to.x - x, to.z - z));
+        expect(Math.max(...far), `${x.toFixed(1)}, ${z.toFixed(1)}: ${far.map((f) => f.toFixed(1))}`).toBeGreaterThan(1.5);
+        freed++;
+      }
     }
-    expect(longest / 60).toBeLessThan(12);
+    expect(freed).toBeGreaterThan(5);
   });
 });

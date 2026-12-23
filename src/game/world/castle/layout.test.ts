@@ -5,6 +5,7 @@ import { solids } from "../clearance";
 import { bendAt, poseAt } from "../track";
 import { getWorld } from "../worlds";
 import {
+  ARCHES,
   BANNER_TOWER,
   BOOK_STACKS,
   BRIDGES,
@@ -39,7 +40,7 @@ import {
   hurdlesInRound,
   supportHeight,
 } from "./layout";
-import { BANK, BROOKS, CASTLE, COURSE_HALF, FORD, HALL_SITE, HILL, KITCHEN_GARDEN, LIBRARY_SITE, MAZE_SITE, MEADOW, POSTERN, SPAWN } from "./sites";
+import { BANK, BROOKS, CASTLE, COURSE_HALF, FORD, HALL_SITE, HILL, KITCHEN_GARDEN, LIBRARY_SITE, MAZE_SITE, MEADOW, PATH_HALF, POSTERN, SPAWN } from "./sites";
 import { COURSE, brookDistance, courseDistance, courseNearest, insideMoat, moatDistance, pathDistance, terrainHeight } from "./terrain";
 
 const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -224,6 +225,40 @@ describe("the jumps of Storybook Castle", () => {
       }
       for (let d = -run; d <= run; d += 0.5) {
         expect(terrainHeight(h.x + forwardX * d, h.z + forwardZ * d), `${h.id} at ${d}`).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it("puts an arch over the start and a pace on a banner before each sharp bend and after it, clear of the jumps and of everything else", () => {
+    expect(ARCHES[0]).toMatchObject({ along: 0, word: null });
+    const words = ARCHES.slice(1);
+    expect(words.map((a) => a.word)).toEqual(["canter", "gallop", "canter", "gallop", "canter", "gallop", "canter", "gallop"]);
+    const sharp = (s: number) => Math.abs(bendAt(COURSE, s)) > 1 / 17;
+    for (const arch of words) {
+      const on = Array.from({ length: 41 }, (_, i) => i * 0.5);
+      if (arch.word === "canter") {
+        // The bend it speaks of begins a moment further on, and it is a long one.
+        const to = on.find((d) => d > 1 && sharp(arch.along + d))!;
+        expect(to, arch.id).toBeGreaterThan(5);
+        expect(to, arch.id).toBeLessThan(19);
+        expect(on.filter((d) => sharp(arch.along + to + d)).length * 0.5, arch.id).toBeGreaterThan(12);
+      } else {
+        expect(on.some((d) => d < 6 && sharp(arch.along - d)), arch.id).toBe(true);
+        for (const d of on) if (d < 8) expect(sharp(arch.along + d), arch.id).toBe(false);
+      }
+    }
+    const things = solids("castle");
+    for (const arch of ARCHES) {
+      for (const h of COURSE_HURDLES) expect(apart(arch, h), `${arch.id}, ${h.id}`).toBeGreaterThan(7);
+      for (const npc of NPCS) expect(apart(arch, npc), arch.id).toBeGreaterThan(7);
+      for (const post of arch.posts) {
+        expect(courseDistance(post.x, post.z), arch.id).toBeGreaterThan(COURSE_HALF + 1);
+        expect(pathDistance(post.x, post.z), arch.id).toBeGreaterThan(PATH_HALF + 0.4);
+        expect(moatDistance(post.x, post.z), arch.id).toBeGreaterThan(1);
+        expect(brookDistance(post.x, post.z), arch.id).toBeGreaterThan(2.5);
+        // The post is hard itself, and nothing else is within a pony's width of it.
+        expect(things.filter((t) => apart(t, post) < 0.01), arch.id).toHaveLength(1);
+        for (const t of things) if (apart(t, post) > 0.01) expect(apart(t, post) - t.reach, arch.id).toBeGreaterThan(2 * 0.8 + 0.05);
       }
     }
   });

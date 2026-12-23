@@ -203,12 +203,13 @@ export function standingRounds(): (Point2 & { reach: number })[] {
     ...Object.values(MEADOW_THINGS).map((t) => ({ x: t.x, z: t.z, reach: t.radius })),
     ...AVENUE.map((t) => ({ x: t.x, z: t.z, reach: AVENUE_REACH })),
     ...BUBBLE_STOPS.map((stop) => ({ x: stop.x, z: stop.z, reach: 0.45 })),
+    ...ARCHES.flatMap((arch) => arch.posts.map((post) => ({ x: post.x, z: post.z, reach: ARCH.post }))),
   ];
 }
 
 /** Clipped bushes on both sides of the drive, and how far each reaches. */
 export const AVENUE_REACH = 0.6;
-export const AVENUE: readonly Point2[] = [61.5, 46.2, 39.4].flatMap((z) => [-3.6, 3.6].map((x) => ({ x, z })));
+export const AVENUE: readonly Point2[] = [62.4, 45.7, 39.4].flatMap((z) => [-3.6, 3.6].map((x) => ({ x, z })));
 
 // ---------------------------------------------------------------------------
 // Bridges and stepping stones
@@ -332,6 +333,37 @@ export const COURSE_HURDLES: readonly CourseHurdleSpec[] = COURSE_JUMPS.map(([al
 export function hurdlesInRound(round: number): readonly CourseHurdleSpec[] {
   return COURSE_HURDLES.filter((h) => h.from <= round);
 }
+
+/** A light arch over the course. Its banner says the pace to take from there: to canter before a sharp bend, to gallop after it. The first is the start, and has a horseshoe instead of a word. */
+export interface CourseArch extends Point2 {
+  id: string;
+  along: number;
+  word: "canter" | "gallop" | null;
+  /** Which way it is ridden through. */
+  yaw: number;
+  posts: readonly Point2[];
+}
+
+/** How far each post of an arch stands from the middle of the course, how thick it is, and how high the banner hangs. */
+export const ARCH = { half: COURSE_HALF + 1.3, post: 0.16, high: 5.2 } as const;
+
+const ARCH_WORDS = [
+  [0, null],
+  [27, "canter"],
+  [57.6, "gallop"],
+  [123, "canter"],
+  [158, "gallop"],
+  [225, "canter"],
+  [263.6, "gallop"],
+  [329.4, "canter"],
+  [365, "gallop"],
+] as const;
+
+export const ARCHES: readonly CourseArch[] = ARCH_WORDS.map(([along, word], i) => {
+  const { x, z, dirX, dirZ } = poseAt(COURSE, along);
+  const post = (side: number) => ({ x: x - dirZ * side * ARCH.half, z: z + dirX * side * ARCH.half });
+  return { id: `castle-arch-${i}`, along, word, x, z, yaw: Math.atan2(dirX, dirZ), posts: [post(-1), post(1)] };
+});
 
 /** Low hedges out in the park, each with a star high above it. */
 export const STAR_HURDLES: readonly HurdleSpec[] = STAR_HEDGE_SITES.map((site) => ({ ...site, id: `castle-hedge-${site.id}`, kind: "hedge" as const, half: 2, ...HURDLE_SIZE.hedge }));
@@ -502,6 +534,10 @@ export const NPCS: readonly NpcSpec[] = [
   friend("pandora", "Pandora the Panda", "panda", { x: 7, z: -10 }),
 ];
 
+/** The friends' ids, for the games they all play in. */
+export const CASTLE_FRIENDS = ["esme", "leo", "tabitha", "cordelia", "percy", "walter", "pandora"] as const;
+export type CastleFriendId = (typeof CASTLE_FRIENDS)[number];
+
 /** The dragonets' basket by the den's door, and a bed in it for each of them, in a ring. */
 export const DRAGONET_NEST = NEST_SITE;
 export const DRAGONET_BEDS: readonly Point2[] = Array.from({ length: 5 }, (_, i) => {
@@ -620,6 +656,7 @@ export function buildClearZones(): ClearZone[] {
   for (const stop of BUBBLE_STOPS) zones.push({ x: stop.x, z: stop.z, radius: 4 });
   for (const npc of NPCS) zones.push({ x: npc.x, z: npc.z, radius: 4.5 });
   for (const thing of LANDMARKS) zones.push({ x: thing.x, z: thing.z, radius: thing.radius + 2 });
+  for (const arch of ARCHES) for (const post of arch.posts) zones.push({ x: post.x, z: post.z, radius: 2.7 });
   // The springs, each a small basin of stones.
   for (const brook of BROOKS) zones.push({ x: brook.points[0].x, z: brook.points[0].z, radius: 2.6 });
   return zones;
