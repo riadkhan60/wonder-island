@@ -113,6 +113,8 @@ import { BUILDINGS as HARBOUR_BUILDINGS } from "./harbour/layout";
 import { BUSH_SIZE as HARBOUR_BUSH_SIZE, CARGO_SIZE, TREE_SIZE as HARBOUR_TREE_SIZE, getScenery as harbourScenery } from "./harbour/scenery";
 import { GAME_THINGS as GARDEN_GAME_THINGS, LANDMARKS as GARDEN_LANDMARKS } from "./garden/layout";
 import { FLOWER_SIZE, GRASS_SIZE, REED_SIZE, getScenery as gardenScenery } from "./garden/scenery";
+import { HURDLES as CASTLE_HURDLES, standingRounds as castleRounds } from "./castle/layout";
+import { BUSH_SIZE as CASTLE_BUSH_SIZE, TREE_SIZE as CASTLE_TREE_SIZE, getScenery as castleScenery } from "./castle/scenery";
 import type { FenceRun, WorldId } from "./types";
 
 /** Something round, and how far it reaches from its middle. */
@@ -370,6 +372,29 @@ function gardenSolids(): Reach[] {
   ];
 }
 
+/** What stands about the castle and its park and is no jump: a pony goes round these. */
+export function castleObstacles(): Reach[] {
+  const { trees, bushes, rocks } = castleScenery();
+  return [
+    ...trees.map((t) => ({ x: t.x, z: t.z, reach: CASTLE_TREE_SIZE[t.kind].trunk * t.scale })),
+    ...bushes.map((b) => ({ x: b.x, z: b.z, reach: CASTLE_BUSH_SIZE.reach * b.scale })),
+    ...rocks.filter((r) => r.solid).map((r) => ({ x: r.x, z: r.z, reach: r.scale })),
+    ...castleRounds(),
+  ];
+}
+
+function castleSolids(): Reach[] {
+  // On foot the jumps are in the way too, all but the brooks: a row of rounds along each.
+  const jumps = CASTLE_HURDLES.filter((h) => h.high > 0).flatMap((h) => {
+    const pieces = Math.ceil((2 * h.half) / 0.5);
+    return Array.from({ length: pieces + 1 }, (_, i) => {
+      const across = -h.half + (2 * h.half * i) / pieces;
+      return { x: h.x - Math.cos(h.yaw) * across, z: h.z + Math.sin(h.yaw) * across, reach: h.deep / 2 };
+    });
+  });
+  return [...castleObstacles(), ...jumps];
+}
+
 /** Everything solid in a world, with how far each thing reaches from its middle. Pebbles and snow drifts are not solid. */
 export function solids(world: WorldId): Reach[] {
   switch (world) {
@@ -403,6 +428,8 @@ export function solids(world: WorldId): Reach[] {
       return harbourSolids();
     case "garden":
       return gardenSolids();
+    case "castle":
+      return castleSolids();
   }
 }
 
@@ -492,5 +519,7 @@ export function crowns(world: WorldId): Reach[] {
         ...grass.map((g) => ({ x: g.x, z: g.z, reach: GRASS_SIZE.reach * g.scale })),
       ];
     }
+    case "castle":
+      return castleScenery().trees.map((t) => ({ x: t.x, z: t.z, reach: CASTLE_TREE_SIZE[t.kind].reach * t.scale }));
   }
 }

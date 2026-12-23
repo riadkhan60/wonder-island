@@ -21,7 +21,7 @@
 
 ## Decisions every task relies on
 
-**Ground.** `WORLD = {size 220, segments 192, islandRadius 88, deepWaterLimit -0.75, seed 20261223}`, level land at 1.6, North is −z. The moat is a ring between two rounded rectangles round (0, −8): outside half-widths 36 × 34, corner 14; inside 27 × 25, corner 10; bed −2, banks as the harbour's (level again 3.2 from the water). `moatDistance(x, z)` is negative in the water. The ford in the west (z = 3) has a bed of −0.45: stones across, and shallow enough to wade. Orchard Hill, middle (−8, −72), foot 14, 3.6 high. The park rolls gently away from the course, the moat and everything that stands.
+**Ground.** `WORLD = {size 220, segments 192, islandRadius 88, deepWaterLimit -0.75, seed 20261223}`, level land at 1.6, North is −z. The moat is a ring between two rounded rectangles round (0, −8): outside half-widths 36 × 34, corner 14; inside 27 × 25, corner 5; bed −2, banks as the harbour's (level again 3.2 from the water). `moatDistance(x, z)` is negative in the water. The ford in the west (z = 3) has a bed of −0.45: stones across, and shallow enough to wade. Orchard Hill, middle (−8, −72), foot 14, 3.6 high. The park rolls gently away from the course, the moat and everything that stands.
 
 **Course.** `COURSE = roundedLoop([(50,54,15), (61,14,24), (48,−14,15), (61,−44,13), (24,−63,16), (−8,−53,16), (−43,−63,13), (−61,−26,18), (−48,4,14), (−61,34,12), (−38,54,14)])`: 423 m, half-width 4.5, from the line at (2.9, 54) eastwards, so the castle is always on the left.
 
