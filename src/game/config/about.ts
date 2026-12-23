@@ -59,6 +59,8 @@ const HOW_MANY_GAMES = numberWord(ALL_WORLDS.flatMap((world) => world.puzzles).l
  */
 const AGES = "4 to 9";
 const SHORT = `A gentle 3D adventure for children aged ${AGES}.`;
+// How many worlds there are, and not all their names: a title has to fit a browser's tab and a list of pages.
+const IN_A_FEW_WORDS = `${HOW_MANY_WORLDS} 3D worlds with Milo the bunny`;
 
 /** How the game describes itself wherever a browser, a phone or a search engine asks. */
 export const ABOUT = {
@@ -66,8 +68,8 @@ export const ABOUT = {
   ages: AGES,
   /** The game in one short sentence, for a phone's home screen. */
   short: SHORT,
-  title: `Wonder Island – ${WORLD_NAMES}`,
-  heading: `Wonder Island: ${WORLD_NAMES}`,
+  title: `Wonder Island – ${IN_A_FEW_WORDS}`,
+  heading: `Wonder Island: ${IN_A_FEW_WORDS}`,
   description: `${SHORT} Explore ${WORLD_NAMES} with Milo the bunny, collect stars, help animal friends and play ${GAME_KINDS} games.`,
   /** For a search of hosted pages: what the page is, what a child does in it, how it looks and what else it may be called. */
   search: [

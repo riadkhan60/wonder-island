@@ -21,15 +21,21 @@ describe("a list written as words", () => {
 describe("how the game describes itself", () => {
   const names = ALL_WORLDS.map((world) => world.name);
 
-  it.each(names)("names %s in the title, the heading and the description", (name) => {
-    expect(ABOUT.title).toContain(name);
-    expect(ABOUT.heading).toContain(name);
+  it.each(names)("names %s in the description", (name) => {
     expect(ABOUT.description).toContain(name);
   });
 
   it("lists the worlds in the order a child meets them", () => {
-    expect(ABOUT.title).toBe(`Wonder Island – ${inWords(names)}`);
-    expect(ABOUT.heading).toBe(`Wonder Island: ${inWords(names)}`);
+    expect(ABOUT.description).toContain(`Explore ${inWords(names)} with Milo the bunny`);
+  });
+
+  // Every world's name used to stand in the title. Fifteen of them already filled a phone's screen, and with eighteen a
+  // list of pages cut the title off in the middle of a word.
+  it("has a title and a heading short enough for a browser's tab, however many worlds there are", () => {
+    const howMany = numberWord(ALL_WORLDS.length);
+    expect(ABOUT.title).toBe(`Wonder Island – ${howMany} 3D worlds with Milo the bunny`);
+    expect(ABOUT.heading).toBe(`Wonder Island: ${howMany} 3D worlds with Milo the bunny`);
+    expect(ABOUT.title.length).toBeLessThanOrEqual(60);
   });
 
   it("names a kind of learning for every game on the island", () => {
