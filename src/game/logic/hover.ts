@@ -87,6 +87,8 @@ export const HOVER = {
 
 /** How high the middle of Milo is above what the racer floats over: what he picks up stars with. */
 export const HOVER_SEAT = HOVER.float + HOVER.seat;
+/** How near his middle has to come to a star from here: the racer's side, half a star and a hand's breadth. What the racer touches is caught. */
+export const HOVER_STAR_REACH = HOVER.radius + 1;
 
 /** The wheel and the pedals, and whether Hop is held down. */
 export interface HoverInput extends KartInput {

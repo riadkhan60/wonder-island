@@ -18,7 +18,9 @@ import { KART, type KartInput } from "./kart";
 import { DOMINO_HOME } from "./castleSite";
 import { DIGGER_HOME, TOWN_ROADS } from "./townSite";
 import { ENGINE_HOME } from "./railwaySite";
-import { boardVehicle, DIGGER, tickVehicle, vehicleIn, waitingVehicle } from "./vehicles";
+import { startActivity } from "./activities";
+import { HOVER } from "./hover";
+import { boardVehicle, DIGGER, starReach, tickVehicle, vehicleIn, waitingVehicle } from "./vehicles";
 
 const STEP = 1 / 60;
 const GO: KartInput = { steer: 0, throttle: 1, brake: 0 };
@@ -108,6 +110,24 @@ describe("the vehicles of the worlds", () => {
         for (const npc of npcs) expect(apart(state.kart, npc), `${at}: ${npc.id}`).toBeGreaterThan(PLAYER.interactRadius);
       }
     }
+  });
+});
+
+describe("how near a star has to be", () => {
+  it("is a step, on foot and from every seat but one: in the hover racer, whose stars have to be hopped for, a touch of its side will do, driven about or in its race", () => {
+    const race = startActivity("hovering", 1, 1, 0);
+    for (const world of WORLD_IDS) {
+      const vehicle = vehicleIn(world);
+      const waiting = vehicle && waitingVehicle(vehicle, 0);
+      expect(starReach(world, waiting, null), `${world}, on foot`).toBe(PLAYER.collectRadius);
+      const seat = waiting && { ...waiting, mode: "driving" as const };
+      expect(starReach(world, seat, null), `${world}, driving`).toBe(world === "city" ? starReach("city", null, race) : PLAYER.collectRadius);
+    }
+    // Half a metre of star, and the metre from the racer's middle to its side; and well short of what would pull a star in from afar.
+    expect(starReach("city", null, race)).toBeGreaterThanOrEqual(HOVER.radius + 0.5);
+    expect(starReach("city", null, race)).toBeLessThanOrEqual(HOVER.radius + 1);
+    expect(starReach("city", null, startActivity("coding", 1, 1, 0))).toBe(PLAYER.collectRadius);
+    expect(starReach("canyon", null, startActivity("laps", 1, 1, 0))).toBe(PLAYER.collectRadius);
   });
 });
 

@@ -9,8 +9,10 @@
 // He walks from one thing to the next by the joystick; where something is in the way he starts again from another side
 // of it, and the log says so. With TOUCH=1 every button is pressed with a finger, the racer is driven with fingers held
 // down, and FINGER=1 first walks and hops with a finger on the joystick itself. HIGH=1 with PARTS=stars gets only the
-// stars that are up high. WAY=1 tells every few seconds where the racer is and what is held, OVER=<id> goes for one of the
-// stars over the road only, and UNDER=1 stops beneath it and hops straight up. QUALITY sets the graphics.
+// stars that are up high. WAY=1 tells every few seconds where the racer is and what is held, OVER=<id>[,<id>] goes for
+// those of the stars over the road only, and UNDER=1 stops beneath it and hops straight up. After each such star every
+// pass by it is told: how near and how far beside and above he came, how fast, and where he was to hop and did hop, in
+// metres before it. QUALITY sets the graphics: low is what a slow machine steers best on.
 const { line, edge } = require('./city-course.json');
 module.exports = async (page, h) => {
   const { W, until, teleport } = require('../common')(page, h);
@@ -285,6 +287,19 @@ module.exports = async (page, h) => {
         let aim = plan.to;
         if (!aim) { const at = nearest(k); const p = L[(at + Math.round(6 + 0.5 * Math.max(0, k.speed))) % N]; aim = { x: p[0], z: p[1] }; }
         const star = plan.star, far = star ? Math.hypot(star.x - k.x, star.z - k.z) : Infinity;
+        // Every pass by the star is written down: how near he came to it, how far to one side and how high, and where the hop began.
+        if (star) {
+          const passes = (window.__passes = window.__passes || []);
+          let pass = passes[passes.length - 1];
+          if (far < 16 && (!pass || pass.over)) passes.push((pass = { near: Infinity, hop: null, over: false }));
+          if (pass && !pass.over) {
+            const near = Math.hypot(far, star.y - k.y - 0.95);
+            if (near < pass.near) Object.assign(pass, { near: +near.toFixed(2), aside: +far.toFixed(2), high: +(k.y - 1.6).toFixed(2), speed: +k.speed.toFixed(1) });
+            if (pass.hop === null && k.y > 1.75) pass.hop = +far.toFixed(1);
+            if (held.hop && pass.asked === undefined) pass.asked = +far.toFixed(1);
+            if (far > 18) pass.over = true;
+          }
+        }
         if (star && far < 16 && Math.abs(wrap(Math.atan2(star.x - k.x, star.z - k.z) - k.yaw)) < 0.9) aim = star;
         // A press that arrives late is made for the way he will be facing by then.
         const now = performance.now();
@@ -298,7 +313,9 @@ module.exports = async (page, h) => {
         key('up', k.speed < want - 0.5); key('down', k.speed > want + (plan.under && far < 16 ? 0.4 : 2));
         if (plan.under) { key('hop', far < 0.9 && Math.abs(k.speed) < 1.2 && now % 1600 < 500); return; }
         // The top of a hop comes 0.62 seconds after the button. A finger's press takes a frame or two longer to arrive, and frames are long here.
-        key('hop', !!star && far < Math.max(1, k.speed) * (0.62 + late) + 0.4 && far > 0.8);
+        // Over the canal he hops from the bank, five metres before the star, however slowly he comes: there a press is kept until he is at it.
+        const lead = Math.max(1, k.speed) * (0.62 + late) + 0.4;
+        key('hop', !!star && far < (star.id === 'city-star-canal' ? Math.max(lead, 6.5 + 0.5 * k.speed) : lead) && far > 0.8);
       }, 40);
     }, { L: line, E: edge, tap: touch, late: touch ? 0.2 : 0 });
     const drive = async (plan, done, ms = 90000) => {
@@ -321,6 +338,7 @@ module.exports = async (page, h) => {
       let ok = !process.env.UNDER && (await drive({ star, pace: touch ? 10 : 15 }, () => isStar(star), 120000));
       if (!ok && id !== 'city-star-canal') { h.log('  not in passing: he stops beneath it'); ok = await drive({ star, pace: 9, under: true }, () => isStar(star), 200000); }
       await shot(id); h.log(id, ok, JSON.stringify(await where())); await clear();
+      h.log('  passes', JSON.stringify(await W(() => { const passes = window.__passes; window.__passes = []; return passes; })));
     }
     // Round to where the avenue crosses the road, up the avenue and at the star over it.
     const avenue = hopStars.find((o) => o.id === 'city-star-avenue');

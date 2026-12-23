@@ -8,7 +8,7 @@ import { BALLOON, COILS, FOOTBRIDGE, HOME, MUSIC_BOX, NPCS, PARK_GEAR, REELS, RO
 import { AVENUE, BAY, CANAL, CIRCUIT, PATHS } from "@/game/world/city/sites";
 import { canalDistance, coastRadius, terrainHeight } from "@/game/world/city/terrain";
 import { CITY_AIR, CITY_GROUND, RACER_HOME, CITY_CUP } from "./cityDriving";
-import { HOVER, HOVER_SEAT, asHover, restingHover, stepHover, type Hover, type HoverEvent, type HoverInput, type HoverWorld } from "./hover";
+import { HOVER, HOVER_SEAT, HOVER_STAR_REACH, asHover, restingHover, stepHover, type Hover, type HoverEvent, type HoverInput, type HoverWorld } from "./hover";
 import { HOVER_CUP } from "./hoverCup";
 import { wrapYaw } from "./kart";
 
@@ -334,7 +334,7 @@ describe("Cogwheel City as a place to drive a hover racer", () => {
       const from = at(star.x - Math.sin(yaw) * 20, star.z - Math.cos(yaw) * 20, yaw);
       let near = Infinity;
       fly(from, 5, () => GO, (now) => (near = Math.min(near, reach(now))));
-      expect(near, `${star.id} without a hop`).toBeGreaterThan(PLAYER.collectRadius + 0.2);
+      expect(near, `${star.id} without a hop`).toBeGreaterThan(HOVER_STAR_REACH + 0.5);
       // Hopping anywhere in a good stretch before it does it, so nobody has to be quick.
       let good = 0;
       for (let before = 2; before <= 16; before += 0.5) {
@@ -348,6 +348,33 @@ describe("Cogwheel City as a place to drive a hover racer", () => {
       let up = Infinity;
       fly(at(star.x + 0.8, star.z, yaw), 1.5, () => ({ steer: 0, throttle: 0, brake: 0, hop: true }), (now) => (up = Math.min(up, reach(now))));
       expect(up, `${star.id} from below`).toBeLessThan(PLAYER.collectRadius);
+    }
+  });
+
+  it("gives the star over the canal to a child whose hands are a fifth of a second late about nine times in ten: it is caught as soon as the racer's side touches it", () => {
+    const star = STARS.find((one) => one.id === "city-star-canal")!;
+    const { along } = roadNearest(star.x, star.z);
+    const LATE = Math.round(0.2 / STEP);
+    for (const pace of [10, HOVER.top]) {
+      let caught = 0;
+      for (let seed = 1; seed <= 150; seed++) {
+        const rng = createRng(seed);
+        const spot = roadSpot(along - randRange(rng, 30, 45), randRange(rng, -3, 3));
+        const from = { ...at(spot.x, spot.z, spot.yaw + randRange(rng, -0.3, 0.3)), speed: pace };
+        // Hop is pressed somewhere on the last fourteen metres before the water, and held for a moment.
+        const pressAt = along - HOP_LINE.edge + randRange(rng, 1, 14);
+        const wanted: HoverInput[] = [];
+        let pressed = Infinity, near = Infinity;
+        fly(from, 6, (now) => {
+          const frame = wanted.length;
+          const off = wrapYaw(Math.atan2(star.x - now.x, star.z - now.z) - now.yaw);
+          if (pressed === Infinity && apart(now, star) < pressAt) pressed = frame;
+          wanted.push({ steer: Math.abs(off) < 0.08 ? 0 : off > 0 ? -1 : 1, throttle: now.speed < pace ? 1 : 0, brake: 0, hop: frame >= pressed && frame < pressed + 20 });
+          return wanted[Math.max(0, frame - LATE)];
+        }, (now) => (near = Math.min(near, Math.hypot(now.x - star.x, now.y + HOVER_SEAT - star.y, now.z - star.z))));
+        if (near <= HOVER_STAR_REACH) caught++;
+      }
+      expect(caught / 150, `at ${pace} metres a second`).toBeGreaterThan(0.85);
     }
   });
 

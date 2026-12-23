@@ -8,7 +8,9 @@
  * gallops in; and the big clear ball at Lantern Fair, which Milo runs in.
  * Every other world has nothing to drive.
  */
+import { PLAYER } from "@/game/config/player";
 import type { WorldId } from "@/game/world/types";
+import type { ActivityGame } from "./activities";
 import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
 import { CITY_AIR, CITY_GROUND, RACER_HOME } from "./cityDriving";
 import { CASTLE_GROUND, CASTLE_PARK, DOMINO_HOME } from "./castleSite";
@@ -19,7 +21,7 @@ import { getDown, tickRiding } from "./freeRide";
 import { leaveBall, tickRoll } from "./freeRoll";
 import { leaveBoat, tickSail } from "./freeSail";
 import { BOAT_HOME, HARBOUR_WATER, MOORINGS } from "./harbourSite";
-import type { HoverInput } from "./hover";
+import { HOVER_STAR_REACH, type HoverInput } from "./hover";
 import type { KartWorld } from "./kart";
 import { DIGGER_HOME, TOWN_ROADS } from "./townSite";
 import { climbIn, hopDown, tickEngine, waitingEngine, type EngineLine } from "./railDrive";
@@ -128,6 +130,18 @@ export function vehicleIn(world: WorldId): Vehicle | null {
     default:
       return null;
   }
+}
+
+/**
+ * How near a star has to be for Milo to catch it: a step, on foot and from
+ * every seat but one. The stars that hang over a road or the canal have to be
+ * hopped for, so in the hover racer a touch of its side is enough, whether he
+ * drives about or races.
+ */
+export function starReach(world: WorldId, drive: DriveState | null, game: ActivityGame | null): number {
+  const racing = game?.id === "hovering";
+  const driving = drive?.mode === "driving" && vehicleIn(world)?.kind === "hover";
+  return racing || driving ? HOVER_STAR_REACH : PLAYER.collectRadius;
 }
 
 // ---------------------------------------------------------------------------

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { starsInReach } from "@/game/logic/proximity";
+import { starReach } from "@/game/logic/vehicles";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
@@ -104,7 +105,8 @@ export function Stars() {
       centre.x = p.x;
       centre.y = p.y + PLAYER.centerHeight;
       centre.z = p.z;
-      for (const id of starsInReach(centre, stars, collected, PLAYER.collectRadius)) game.collectStar(id);
+      const reach = starReach(world.id, game.drive, game.activity?.game ?? null);
+      for (const id of starsInReach(centre, stars, collected, reach)) game.collectStar(id);
     }
 
     // --- Draw ---
