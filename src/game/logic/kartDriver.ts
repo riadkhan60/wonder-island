@@ -458,9 +458,10 @@ export function driverInput(
   // And no faster than it can make the turn it is asking for.
   const target = Math.min(fastest, held, cornerSpeed(1 / Math.max(Math.abs(bend), 1e-6)));
 
-  const input: KartInput =
-    speed > target + OVER
-      ? { steer, throttle: 0, brake: clamp((speed - target - OVER) * BRAKE_GAIN, 0, 1) }
-      : { steer, throttle: clamp(target / KART.top, 0, 1), brake: 0 };
+  // It brakes for what it is over by. To stand still it only rolls the last of the way: a brake lighter than the
+  // kart's own slowing would hold it off, and with many frames a second it would creep on and never quite stop.
+  const brake = clamp((speed - target - OVER) * BRAKE_GAIN, 0, 1);
+  const braking = brake > 0 && (target > 0 || brake * KART.brake > KART.coast);
+  const input: KartInput = braking ? { steer, throttle: 0, brake } : { steer, throttle: clamp(target / KART.top, 0, 1), brake: 0 };
   return { input, driver: { along: place.along, stuck, backing: 0, swing, dodge, dodgeAt } };
 }

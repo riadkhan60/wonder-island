@@ -15,6 +15,7 @@
 //   SIZES=390x844,…      only these sizes, and a picture of every screen at each (as shots/fit-<screen>-<size>.png;
 //                        none with SHOTS=none)
 //   PARTS=1              also where each part of the screen is, at each of those sizes
+//   CSS=<file.css>       rules to try on top of the game's own, before they go into src/styles
 //
 // Use TOUCH=1 for copies made with TOUCH=1, and not for the others. The run ends with an error if anything is wrong.
 const fs = require('fs');
@@ -148,7 +149,7 @@ module.exports = async (page, h) => {
   const sizes = process.env.SIZES?.split(',').map((size) => size.split('x').map(Number)) || SIZES;
 
   // A page of the same site with nothing on it but a frame: the styles and letters come from the game itself.
-  const styles = await page.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"], style')].map((el) => el.outerHTML).join(''));
+  const styles = await page.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"], style')].map((el) => el.outerHTML).join('')) + (process.env.CSS ? `<style>${fs.readFileSync(process.env.CSS, 'utf8')}</style>` : '');
   await page.route('**/measure-the-screens', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta name="viewport" content="width=device-width"><style>body { margin: 0; background: #7fb069 } iframe { border: 0; display: block }</style>' }));
   await page.goto(new URL('/measure-the-screens', page.url()).href);
   await page.addScriptTag({ content: `window.__look = ${look}` });

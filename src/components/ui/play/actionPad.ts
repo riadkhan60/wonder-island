@@ -18,7 +18,7 @@ import { digGlow, digGuide, scoopWould, type DigState } from "@/game/logic/digge
 import { flightCue, upcomingSite } from "@/game/logic/eagleFlight";
 import { choiceLook, SKITTLES, type SkittlesState } from "@/game/logic/kartSkittles";
 import type { Bell, HerdState } from "@/game/logic/lambRoundUp";
-import type { CupState } from "@/game/logic/lapRace";
+import { cupGlow, type CupState } from "@/game/logic/lapRace";
 import { JUMP, padLabel } from "@/game/logic/longJump";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { postGuide } from "@/game/logic/parcelPost";
@@ -730,6 +730,8 @@ export interface ActivityView {
   pad?: GardenPad;
   race: RaceCard | null;
   tally: RoundCount | null;
+  /** The pedal that glows in the kart, to help. */
+  pedal?: Pedal;
   /** The buttons that work a town machine, and Scoop in the digger. */
   levers: LeverButton[] | null;
   /** Hazel's planks, while she offers them. */
@@ -761,6 +763,7 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     pad: gardenPad(game) ?? undefined,
     race: game.id === "laps" ? raceCard(game.state) : game.id === "sailing" ? regattaCard(game.state) : engineRace(game),
     tally: roundCount(game),
+    pedal: (game.id === "laps" && cupGlow(game.state)) || undefined,
     levers: leverButtons(game),
     planks: game.id === "bridging" ? plankButtons(game.state) : null,
     presses: pressPad(game) ?? undefined,

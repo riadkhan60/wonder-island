@@ -469,7 +469,7 @@ export function ActivityOverlay() {
 
       {view.chart && <SeaChart chart={view.chart} />}
       {(steering === "steer-x" || steering === "steer-y") && <SteerPad kind={steering} card={view.card} />}
-      {(steering === "drive" || steering === "aim") && <DrivePad kind={steering} />}
+      {(steering === "drive" || steering === "aim") && <DrivePad kind={steering} glow={view.pedal} />}
       {steering === "dig" && <DrivePad kind="dig">{scoop && <Lever lever={scoop} look="scoop" className="drives__scoop" />}</DrivePad>}
       {machine && machine !== "pipes" && view.levers && <LeverPad kind={machine} levers={view.levers} />}
       {steering === "train" && <TrainPad glow={view.lever} />}

@@ -36,8 +36,11 @@ module.exports = async (page, h) => {
   const look = (line) => W((line) => {
     const said = document.querySelector('.said');
     if (said) {
-      let span = said.querySelector('span');
-      if (!span) { span = document.createElement('span'); said.appendChild(span); }
+      // The game's own line is written over. One is put up only while there is none, and goes again as soon as the game has one: two never stand together.
+      const own = said.querySelector('span:not([data-added])');
+      let span = own || said.querySelector('span[data-added]');
+      if (own) said.querySelector('span[data-added]')?.remove();
+      if (!span) { span = document.createElement('span'); span.setAttribute('data-added', ''); said.appendChild(span); }
       span.setAttribute('data-tone', 'oops');
       span.removeAttribute('data-fade');
       if (line.length > 40) span.setAttribute('data-long', ''); else span.removeAttribute('data-long');

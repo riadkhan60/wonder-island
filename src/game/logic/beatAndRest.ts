@@ -323,7 +323,7 @@ export function pressDrumming(state: DrumState, press: DrumPress): Played {
   if (press === "up") {
     const wants = drumWants(state);
     if (wants !== "play") return { state: { ...state, since: state.played }, events: [{ type: "nudge", why: `no-${wants}` }] };
-    return { state: { ...state, phase: "band", since: state.played, at: -1, held: 0, lit: false }, events: [{ type: "band" }] };
+    return { state: { ...state, phase: "band", since: state.played, at: -1, lit: false }, events: [{ type: "band" }] };
   }
   const at = Math.max(0, Math.min(state.row.length - 1, state.at + (press === "right" ? 1 : -1)));
   if (at === state.at) return { state, events: [] };

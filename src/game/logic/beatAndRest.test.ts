@@ -69,8 +69,8 @@ describe("Beat and Rest", () => {
     expect(heard(DRUMMING.breath - DRUMMING.hush - 0.1)).toBeCloseTo(DRUMMING.breath, 1);
     for (const talk of [1, 3, 4.8, 7]) expect(heard(talk), `${talk}`).toBeCloseTo(talk + DRUMMING.hush, 1);
     expect(heard(1000)).toBeCloseTo(DRUMMING.longestHush + DRUMMING.hush, 1);
-    // The same for every row: a new one, and one to be heard again.
-    const row = toTurn(begin(1));
+    // The same for every row, a new one and one to be heard again, however long the one before it had to wait.
+    const row = run(startDrumming(1, 7, 0), 60, isTurn, (t) => t < 7).s;
     for (const places of [beatsOf(row), [0]]) {
       const after = run(drum(row, places).s, 10, (s) => s.phase === "listen").s;
       for (const talk of [1, 4]) expect(heard(talk, after)).toBeCloseTo(talk + DRUMMING.hush, 1);
@@ -87,6 +87,12 @@ describe("Beat and Rest", () => {
     // Words that come while it plays do not hold it up.
     const { s: over } = run(going, 60, (x) => x.phase !== "band", () => true);
     expect(over.time - going.time).toBeCloseTo(DRUMMING.places * DRUMMING.bandTimes * s.step, 1);
+    // The next row they make is waited for as long, whatever the first one waited.
+    let next = run(over, 20, (x) => x.phase === "make").s;
+    next = pressDrumming(tapDrumming(next, 1).state, "up").state;
+    expect(next.phase).toBe("band");
+    const { s: again } = run(next, 60, (x) => x.at === 0, () => true);
+    expect(again.time - next.time).toBeCloseTo(DRUMMING.longestHush + DRUMMING.hush, 1);
   });
 
   it("does nothing for a tap while Griff is tapping", () => {
@@ -234,6 +240,7 @@ describe("Beat and Rest", () => {
       const after = does(run(s, DRUMMING.remind - 1).s).state;
       expect(quiet(after, DRUMMING.remind - 0.5)).toEqual([]);
       expect(quiet(after, DRUMMING.remind + 0.5)).toHaveLength(1);
+      expect(does(reminded(s)).state.lit).toBe(false);
     }
     const nudged = pressDrumming(run(begin(3), DRUMMING.remind - 1).s, "up").state;
     expect(quiet(nudged, DRUMMING.remind - 0.5)).toEqual([]);

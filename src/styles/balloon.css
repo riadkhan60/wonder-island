@@ -19,7 +19,9 @@
     /* What is not for the worlds: beside them, and above and below them. */
     --beside: 3rem;
     --around: 18.2rem;
-    --card: min(100vw - 1.5rem, 43rem);
+    /* The card stands in the middle, so what a notch takes on one side is left free on the other too. */
+    --seen-vw: calc(100vw - 2 * max(var(--safe-left), var(--safe-right)));
+    --card: min(var(--seen-vw), 43rem);
 
     inline-size: var(--card);
   }
@@ -80,7 +82,7 @@
 
   @media (orientation: landscape) {
     .sheet--worlds {
-      --card: min(100vw - 1.5rem, 66rem);
+      --card: min(var(--seen-vw), 66rem);
     }
 
     .worlds {

@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { CANYON_ROADS } from "@/game/logic/canyonDriving";
 import { CUP_FIELD, passengers } from "@/game/logic/cupField";
+import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
+import { runtime } from "@/game/state/runtime";
 import { getBlobGeometry } from "../../effects/BlobShadow";
 import { inBackground, workFor } from "../../lib/background";
 import { DETAIL_TOLERANCE, detailFor, sightScale, type Sight } from "../../lib/detail";
@@ -15,13 +17,13 @@ import { simplifierReady } from "../../lib/simplify";
 import { useQuality } from "../../lib/useQuality";
 import { kartShade, kartShadow, wheelTurn } from "./drive";
 import { drivingView, type DrawnKart } from "./drivingView";
-import { familiesToReady, FIELD_ROOM, newFieldShapes, readyField, type FieldReady } from "./field";
+import { comingInTurn, Comings, disposeShapes, familiesToReady, FIELD_ROOM, FieldArrivals, newFieldShapes, readyField, type FieldReady } from "./field";
 import { KART_DETAIL, KART_WHEELS, SMALL_LEVELS, buildKart, buildWheel } from "./karts";
 
 /**
  * How long a turn at getting the field ready goes on for, in milliseconds: a
  * few at a time in the background while Milo is about the canyon, and a good
- * many more each frame while a Cup waits for it at its first word, with
+ * many more each frame while a Cup waits for it before its first word, with
  * everyone standing still on the grid.
  */
 const TURN = { background: 6, waiting: 30 } as const;
@@ -32,7 +34,7 @@ const step = new THREE.Matrix4();
 const position = new THREE.Vector3();
 const quaternion = new THREE.Quaternion();
 const turned = new THREE.Euler(0, 0, 0, "YXZ");
-const unscaled = new THREE.Vector3(1, 1, 1);
+const scale = new THREE.Vector3(1, 1, 1);
 
 /** A wheel on a kart: at its place under its arch, turned about the upright by `turn`, and rolled about its axle by `roll`. */
 function wheelAt(side: number, wheel: (typeof KART_WHEELS)[keyof typeof KART_WHEELS], turn: number, roll: number): THREE.Matrix4 {
@@ -42,10 +44,10 @@ function wheelAt(side: number, wheel: (typeof KART_WHEELS)[keyof typeof KART_WHE
   return wheelMatrix.multiply(step.makeRotationX(roll));
 }
 
-/** Where a kart is drawn, its body tipped with the ground. */
-function placeKart({ place }: DrawnKart): THREE.Matrix4 {
+/** Where a kart is drawn, its body tipped with the ground, at `size` of its own. */
+function placeKart({ place }: DrawnKart, size = 1): THREE.Matrix4 {
   const { x, y, z, yaw, pitch, roll } = place;
-  return kartMatrix.compose(position.set(x, y, z), quaternion.setFromEuler(turned.set(pitch, yaw, roll, "YXZ")), unscaled);
+  return kartMatrix.compose(position.set(x, y, z), quaternion.setFromEuler(turned.set(pitch, yaw, roll, "YXZ")), scale.setScalar(size));
 }
 
 /** The levels of detail the wheels come in, and how many wheels of each size are drawn at each this frame. */
@@ -90,9 +92,9 @@ function KartShadows() {
     let count = 0;
     for (const kart of drivingView.karts) {
       if (count === FIELD_ROOM.shadows) break;
-      // The racers' only once they are drawn.
-      if (kart.driver !== "milo" && !drivingView.fieldShown) continue;
-      mesh.setMatrixAt(count++, kartShadow(kart.place, CANYON_ROADS, shadowMatrix));
+      // The racers' only once they are drawn, and as big.
+      if (kart.size === 0) continue;
+      mesh.setMatrixAt(count++, kartShadow(kart.place, CANYON_ROADS, shadowMatrix).scale(scale.setScalar(kart.size)));
     }
     mesh.count = count;
     mesh.visible = count > 0;
@@ -102,10 +104,11 @@ function KartShadows() {
   return <instancedMesh name="kart shadows" ref={shadows} args={[getBlobGeometry(), material, FIELD_ROOM.shadows]} frustumCulled={false} visible={false} renderOrder={2} />;
 }
 
-/** The field as it is got ready while Milo is in the canyon: the work still to do, and whether it went wrong. */
+/** The field as it is got ready while Milo is in the canyon: the work still to do, whether it went wrong, and what draws whoever is ready until they all are. */
 interface Readying extends FieldReady {
   work: Generator<void, void, void> | null;
   failed: boolean;
+  arrivals: FieldArrivals;
 }
 
 /** Takes a turn of `budget` milliseconds at getting the field ready. True once it is ready, or getting it ready went wrong. */
@@ -115,15 +118,18 @@ function takeTurn(field: Readying, budget: number): boolean {
   try {
     return workFor(field.work, budget);
   } catch (error) {
-    // The race goes on without the others drawn rather than waiting for them for ever.
-    console.error("The racers of the Canyon Cup could not be got ready to draw.", error);
+    // The race goes on with whoever is ready, rather than waiting for the others for ever.
+    console.error("The racers of the Canyon Cup could not all be got ready to draw.", error);
     field.failed = true;
     return true;
   }
 }
 
 /** Nothing got ready yet. */
-const unready = (): Readying => ({ shapes: newFieldShapes(), batch: null, work: null, failed: false });
+function unready(): Readying {
+  const shapes = newFieldShapes();
+  return { shapes, batch: null, work: null, failed: false, arrivals: new FieldArrivals(shapes, solidMaterial) };
+}
 
 /**
  * Gets the whole field of the Canyon Cup ready to draw while Milo is in the
@@ -139,15 +145,16 @@ function useField(): RefObject<Readying> {
     void simplifierReady().then((simpler) => {
       if (left) return;
       const families = familiesToReady(CUP_FIELD, useProgressStore.getState().progress);
-      ready.work = readyField(CUP_FIELD, families, simpler, solidMaterial, ready);
+      ready.work = readyField(CUP_FIELD, families, simpler, solidMaterial, ready, comingInTurn(() => drivingView.karts));
       stop = inBackground(() => takeTurn(ready, TURN.background));
     });
     return () => {
       left = true;
       stop();
+      ready.arrivals.group.removeFromParent();
       ready.batch?.mesh.removeFromParent();
       ready.batch?.dispose();
-      for (const levels of ready.shapes.wheels.values()) for (const shape of levels) shape.dispose();
+      disposeShapes(ready.shapes);
       Object.assign(ready, unready());
       drivingView.fieldShown = false;
     };
@@ -160,10 +167,11 @@ function useField(): RefObject<Readying> {
  * in (the driving puts it there before he is carried, so he is right in its
  * seat), and in the Canyon Cup every racer's, with the family riding along in
  * any grown-up's kart whose little ones Milo has brought home. The racers are
- * drawn all together, each simpler the further off it is, once they are
- * ready (see `useField`). Each body tips with the ground; its wheels roll
- * with its speed and the front ones turn with its steering. When the sun
- * casts no shadows, each has a soft one of its own on the ground.
+ * drawn all together, each simpler the further off it is, once they are all
+ * ready (see `useField`); until then each pops up on the grid as soon as they
+ * can. Each body tips with the ground; its wheels roll with its speed and the
+ * front ones turn with its steering. When the sun casts no shadows, each has a
+ * soft one of its own on the ground.
  */
 export function RaceKarts() {
   const { shadows, tier } = useQuality();
@@ -182,33 +190,40 @@ export function RaceKarts() {
   const fronts = useRef<(THREE.InstancedMesh | null)[]>([]);
   const rears = useRef<(THREE.InstancedMesh | null)[]>([]);
   const sight = useRef<Sight>({ scale: 1, tolerance: 1 });
+  const comings = useMemo(() => new Comings(), []);
 
   useFrame((three) => {
     const karts = drivingView.karts;
     const ready = field.current;
-    // A Cup waiting at its first word for the racers to be ready gets them ready all the quicker.
-    if (karts.some((kart) => kart.driver !== "milo")) takeTurn(ready, TURN.waiting);
+    // A Cup waiting for the racers before its first word gets them ready all the quicker.
+    const game = useGameStore.getState().activity?.game;
+    const racing = game?.id === "laps";
+    if (racing && game.state.phase === "ready") takeTurn(ready, TURN.waiting);
     drivingView.fieldShown = ready.batch !== null || ready.failed;
-    const batch = ready.batch;
-    if (batch && holder.current && batch.mesh.parent !== holder.current) {
-      holder.current.add(batch.mesh);
-      // The wheels further off, now there are simpler shapes of them.
-      for (const [which, meshes] of [["front", fronts.current], ["rear", rears.current]] as const) {
-        const levels = ready.shapes.wheels.get(which) ?? [];
-        meshes.forEach((mesh, level) => {
-          if (mesh && level > 0 && levels[level]) mesh.geometry = levels[level];
-        });
-      }
+    // Everyone in one go once they are all ready, and until then whoever is, by themselves.
+    const drawing = ready.batch ?? ready.arrivals;
+    const drawn = ready.batch?.mesh ?? ready.arrivals.group;
+    if (holder.current && drawn.parent !== holder.current) {
+      holder.current.clear();
+      holder.current.add(drawn);
+    }
+    // The wheels further off have simpler shapes, the first to be ready.
+    for (let level = 1; level < SMALL_LEVELS; level++) {
+      const front = ready.shapes.wheels.get("front")?.[level];
+      const rear = ready.shapes.wheels.get("rear")?.[level];
+      if (front && fronts.current[level]) fronts.current[level]!.geometry = front;
+      if (rear && rears.current[level]) rears.current[level]!.geometry = rear;
     }
 
     const camera = three.camera as THREE.PerspectiveCamera;
     sight.current.scale = sightScale(three.gl.domElement.height, camera.fov);
     sight.current.tolerance = DETAIL_TOLERANCE[tier];
-    const errors = KART_DETAIL.slice(0, batch?.levels ?? 1);
+    const errors = KART_DETAIL.slice(0, drawing.levels);
     const progress = useProgressStore.getState().progress;
     const wheels = wheelCounts.fill(0);
     if (milo.current) milo.current.visible = false;
-    batch?.begin();
+    comings.begin(racing);
+    drawing.begin();
     for (const kart of karts) {
       placeKart(kart);
       let level = 0;
@@ -219,9 +234,12 @@ export function RaceKarts() {
         body.position.copy(position);
         body.quaternion.copy(quaternion);
       } else {
-        if (!batch) continue;
-        level = detailFor(errors, camera.position.distanceTo(position), sight.current, batch.levelOf(kart.driver));
-        batch.show(kart.driver, kartMatrix, level, passengers(kart.driver, progress) !== null);
+        level = detailFor(errors, camera.position.distanceTo(position), sight.current, drawing.levelOf(kart.driver));
+        kart.size = 0;
+        if (!drawing.show(kart.driver, kartMatrix, level, passengers(kart.driver, progress) !== null)) continue;
+        kart.size = comings.sizeOf(kart.driver, runtime.time);
+        // Somebody popping up is small to begin with, their wheels and all.
+        if (kart.size !== 1) drawing.show(kart.driver, placeKart(kart, kart.size), level, passengers(kart.driver, progress) !== null);
       }
       const round = Math.min(level, SMALL_LEVELS - 1);
       const front = fronts.current[round];
@@ -233,7 +251,7 @@ export function RaceKarts() {
         wheels[round]++;
       }
     }
-    batch?.end();
+    drawing.end();
     wheels.forEach((count, level) => {
       for (const mesh of [fronts.current[level], rears.current[level]]) {
         if (!mesh) continue;
