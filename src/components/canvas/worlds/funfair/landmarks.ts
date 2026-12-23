@@ -8,7 +8,7 @@
  */
 import * as THREE from "three";
 import { BRIDGE_RAIL_INSET, bridgeDeckHeight } from "@/game/world/props";
-import { BATLING_RAIL, CAROUSEL, COASTER_BOARDED, COASTER_LEGS, HANGING_HOUSE, HELTER, HOME, HOOP_STALL, LANTERN_TREE, STAGE_SHELL, STALLS, WAGONS, WHEEL, WINDMILL } from "@/game/world/funfair/layout";
+import { BATLING_RAIL, CAROUSEL, COASTER_BOARDED, COASTER_LEGS, HANGING_HOUSE, HELTER, HOME, HOOP_STALL, LANTERN_TREE, SHOW_DRUMS, STAGE_SHELL, STALLS, WAGONS, WHEEL, WINDMILL } from "@/game/world/funfair/layout";
 import { BASKET, CAROUSEL_KERB, SLIDE, SLIDE_CUSHION, SLIDE_LENGTH, slideAt } from "@/game/world/funfair/rides";
 import { COASTER_SITE, GOLF_SITE, RAIL, STAGE_SITE } from "@/game/world/funfair/sites";
 import { terrainHeight } from "@/game/world/funfair/terrain";
@@ -651,7 +651,7 @@ const stage = { x: STAGE_SITE.x, y: terrainHeight(STAGE_SITE.x, STAGE_SITE.z), z
 /** Everything that stands still, in a few lots, each of things that are seen together: what is out of the picture is not drawn. */
 export const PLACES: Record<string, () => Built> = {
   start: () => together(stood(buildMiloTent(), HOME), ...WAGONS.map((wagon, i) => stood(buildWagon(i), wagon))),
-  west: () => together(stood(buildCarouselStand(), CAROUSEL), stall("apples"), stall("cocoa")),
+  west: () => together(stood(buildCarouselStand(), CAROUSEL), stall("apples"), stall("cocoa"), ...SHOW_DRUMS.map((step) => stood(built([buildDrum(step)]), step))),
   northWest: () => together(stood(buildHelter(), HELTER), stood(buildStage(), stage), ...STAGE_SHELL.map((panel, i) => stood(buildShellPanel(i), panel))),
   north: () => together(stood(buildWheelStand(), WHEEL), stall("kites"), stall("hats"), stood(buildLanternTree(), LANTERN_TREE)),
   east: () => together(stood(buildHoopTent(), HOOP_STALL), stood(buildGolfGreen(), golf), stood(buildWindmill(), WINDMILL), stood(buildHangingHouse(), HANGING_HOUSE), buildRail()),

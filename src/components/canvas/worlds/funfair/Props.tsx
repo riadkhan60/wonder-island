@@ -1,15 +1,16 @@
 "use client";
 
+import { RigidBody } from "@react-three/rapier";
 import { useEffect, useMemo } from "react";
 import type * as THREE from "three";
 import { BRIDGES, JUMPING_CLOTHS, SHOW_DRUMS } from "@/game/world/funfair/layout";
 import { propMaterial, roadMaterial } from "../../lib/materials";
 import { ArchedBridge } from "../../world/ArchedBridge";
-import { Bouncer, Step } from "../../world/Climbables";
+import { Bouncer, StepCollider } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
 import { glowMaterial } from "./glow";
 import { gathered, joined, type Built } from "./kit";
-import { buildCloth, buildDrum, buildJetty, PLACES } from "./landmarks";
+import { buildCloth, buildJetty, PLACES } from "./landmarks";
 import { nearPartsShaded } from "./shade";
 import { buildSolids } from "./solids";
 
@@ -56,8 +57,11 @@ export function FairProps() {
     <>
       <Places />
       <SolidBodies build={buildSolids} />
+      {/* The show drums are drawn with the carousel beside them. */}
       {SHOW_DRUMS.map((step) => (
-        <Step key={step.id} step={step} build={buildDrum} />
+        <RigidBody key={step.id} type="fixed" colliders={false} position={[step.x, step.y, step.z]}>
+          <StepCollider step={step} />
+        </RigidBody>
       ))}
       {JUMPING_CLOTHS.map((spec) => (
         <Bouncer key={spec.id} spec={spec} build={buildCloth} />

@@ -27,16 +27,26 @@ module.exports = async (page, h) => {
   h.log('walked off:', JSON.stringify(off));
   await W((to) => window.__WONDER__.walkTo(to.x, to.z, { hop: false, timeout: 2.5, within: 0.4 }), animal);
   h.log('walking into it:', JSON.stringify(await milo()));
-  // A child runs at it and jumps: from each side in turn, he should land on its back and be bounced.
-  for (const [name, dx, dz] of [['south', 0, 3.4], ['east', 3.4, 0], ['north', 0, -3.4], ['west', -3.4, 0]]) {
-    await teleport(animal.x + dx, animal.z + dz, Math.atan2(-dx, -dz));
-    await h.wait(700);
-    await W((to) => { window.__bounced = 0; window.__stop = window.__WONDER__.events.on('bounce', () => { window.__bounced++; }); }, animal);
-    const going = W((to) => window.__WONDER__.walkTo(to.x, to.z, { hop: true, timeout: 4, within: 0.25 }), animal);
-    top = 0;
-    for (let i = 0; i < 30; i++) { const at = await milo(); top = Math.max(top, at.y - animal.y); await h.wait(80); }
-    await going;
-    h.log('running at it from the', name + ':', 'bounced', await W(() => { window.__stop(); return window.__bounced; }), 'times, highest', top.toFixed(2), JSON.stringify(await milo()));
+  // A child runs at it and jumps from so many metres before its middle, holding on all the way: he should land on its back and be bounced.
+  for (const [name, dx, dz] of [['south', 0, 1], ['east', 1, 0]]) {
+    for (const from of [3.6, 3, 2.4, 1.9]) {
+      await teleport(animal.x + dx * 7, animal.z + dz * 7, Math.atan2(-dx, -dz));
+      await h.wait(500);
+      await W((to) => {
+        const wonder = window.__WONDER__;
+        window.__bounced = 0;
+        window.__top = 0;
+        window.__stop = wonder.events.on('bounce', () => { window.__bounced++; });
+        let jumped = false;
+        window.__watch = setInterval(() => {
+          const { x, y, z } = wonder.runtime.player;
+          window.__top = Math.max(window.__top, y - to.y);
+          if (!jumped && Math.hypot(x - to.x, z - to.z) < to.from) { jumped = true; wonder.jump(); }
+        }, 4);
+      }, { ...animal, from });
+      await W((to) => window.__WONDER__.walkTo(to.x, to.z, { hop: false, timeout: 3, within: 0.25 }), animal);
+      await h.wait(400);
+      h.log('running at it from the', name, 'and jumping', from, 'm before its middle:', 'bounced', await W(() => { clearInterval(window.__watch); window.__stop(); return window.__bounced; }), 'times, highest', (await W(() => window.__top)).toFixed(2));
+    }
   }
-  await h.shot('funfair-pump-again');
 };

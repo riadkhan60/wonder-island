@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { useGameStore } from "@/game/state/gameStore";
 import { propMaterial } from "../../lib/materials";
 import { glowMaterial } from "./glow";
+import { NearBy } from "./NearBy";
 import { buildForkSign, FORK_SIGN, RopesDrawn } from "./ropes";
 
 /** Which round of the race is on, or null while none is. */
@@ -39,10 +40,10 @@ export function RaceRopes() {
     <>
       {round !== null && <Hung shut={round === 1} />}
       {round !== 1 && (
-        <group position={[FORK_SIGN.x, FORK_SIGN.y, FORK_SIGN.z]} rotation={[0, FORK_SIGN.yaw, 0]}>
+        <NearBy place={FORK_SIGN} within={90}>
           <mesh name="the sign at the fork" geometry={sign.solid} material={propMaterial} castShadow />
           <mesh name="its lantern" geometry={sign.glow} material={glowMaterial} />
-        </group>
+        </NearBy>
       )}
     </>
   );

@@ -77,7 +77,7 @@ describe("the landmarks of Lantern Fair", () => {
     expect(triangles(flat!)).toBe(sum(apart.map((thing) => thing.flat)));
   });
 
-  it("are painted and lit, whatever they are made of, and cost no more than thirty-nine thousand triangles together", () => {
+  it("are painted and lit, whatever they are made of, and cost no more than forty-two thousand triangles together", () => {
     let count = 0;
     for (const build of Object.values(PLACES)) {
       const { solid, glow, flat } = joined(build());
@@ -87,7 +87,7 @@ describe("the landmarks of Lantern Fair", () => {
         count += triangles(geometry);
       }
     }
-    expect(count).toBeLessThan(39_000);
+    expect(count).toBeLessThan(42_000);
   });
 
   describe("the helter-skelter", () => {
@@ -262,7 +262,9 @@ describe("the landmarks of Lantern Fair", () => {
   });
 
   it("stops Milo at everything that is drawn at his height, and nowhere else", () => {
-    const solids = buildSolids();
+    // The show drums are steps to hop onto, and stop him as every step does.
+    const steps = SHOW_DRUMS.map((step) => ({ shape: "drum" as const, x: step.x, y: step.y + step.height / 2, z: step.z, half: step.height / 2, radius: step.radius }));
+    const solids = [...buildSolids(), ...steps];
     /** How far a spot is from the nearest solid that is there between his ankles and his chest: under 0 inside one. */
     const nearest = (x: number, z: number, from: number, to: number) => {
       let best = Infinity;
