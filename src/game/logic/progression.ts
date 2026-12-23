@@ -329,6 +329,12 @@ export const LEVELS: readonly LevelInfo[] = [
   { level: 78, title: "Row Counter", xp: 7040 },
   { level: 79, title: "Drum Dancer", xp: 7145 },
   { level: 80, title: "Hero of Dewdrop Garden", xp: 7250 },
+  { level: 81, title: "Lantern Gazer", xp: 7360 },
+  { level: 82, title: "Slide Whizzer", xp: 7460 },
+  { level: 83, title: "Ball Runner", xp: 7565 },
+  { level: 84, title: "Coaster Rider", xp: 7665 },
+  { level: 85, title: "Wheel Watcher", xp: 7770 },
+  { level: 86, title: "Hero of Lantern Fair", xp: 7875 },
 ];
 
 export function levelForXp(xp: number): LevelInfo {
@@ -546,7 +552,19 @@ export type BadgeId =
   | "garden-gems"
   | "garden-champion"
   | "garden-seedlings"
-  | "garden-tunes";
+  | "garden-tunes"
+  | "funfair-star"
+  | "batling-friend"
+  | "marble-roller"
+  | "coaster-builder"
+  | "lantern-golfer"
+  | "hoop-tosser"
+  | "wheel-turner"
+  | "stage-tiler"
+  | "funfair-gems"
+  | "funfair-champion"
+  | "funfair-animals"
+  | "funfair-tunes";
 
 export interface BadgeInfo {
   id: BadgeId;
@@ -1325,6 +1343,78 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
     description: "You copied all three toadstool tunes!",
     icon: "🎵",
   },
+  "funfair-star": {
+    id: "funfair-star",
+    title: "Fair Star",
+    description: "All twenty stars of the fair found!",
+    icon: "🎪",
+  },
+  "batling-friend": {
+    id: "batling-friend",
+    title: "Batling Friend",
+    description: "You brought the batlings home to their sleeping rail!",
+    icon: "🦇",
+  },
+  "marble-roller": {
+    id: "marble-roller",
+    title: "Marble Roller",
+    description: "You rolled every race round the marble run!",
+    icon: "🌀",
+  },
+  "coaster-builder": {
+    id: "coaster-builder",
+    title: "Coaster Builder",
+    description: "You built coasters that go over every hill!",
+    icon: "🎢",
+  },
+  "lantern-golfer": {
+    id: "lantern-golfer",
+    title: "Lantern Golfer",
+    description: "You rolled the ball straight, off the wall and through the mill!",
+    icon: "⛳",
+  },
+  "hoop-tosser": {
+    id: "hoop-tosser",
+    title: "Hoop Tosser",
+    description: "You made every number with hoops, and more than one way!",
+    icon: "⭕",
+  },
+  "wheel-turner": {
+    id: "wheel-turner",
+    title: "Wheel Turner",
+    description: "You turned quarters, halves and whole turns!",
+    icon: "🎡",
+  },
+  "stage-tiler": {
+    id: "stage-tiler",
+    title: "Stage Tiler",
+    description: "You covered every floor and counted its squares!",
+    icon: "🧩",
+  },
+  "funfair-gems": {
+    id: "funfair-gems",
+    title: "Fair Gem Finder",
+    description: "You found all eight gems at Lantern Fair!",
+    icon: "💎",
+  },
+  "funfair-champion": {
+    id: "funfair-champion",
+    title: "Lantern Fair Champion",
+    description: "You finished everything at Lantern Fair!",
+    icon: "🎠",
+  },
+  "funfair-animals": {
+    id: "funfair-animals",
+    title: "Animal Pumper",
+    description: "You pumped up every soft animal!",
+    icon: "🎈",
+  },
+  "funfair-tunes": {
+    id: "funfair-tunes",
+    title: "Fair Music Maker",
+    description: "You copied all three lantern tunes!",
+    icon: "🎵",
+  },
 };
 
 /** Every badge, in the order they are usually earned. */
@@ -1488,6 +1578,18 @@ export function earnedBadges(progress: Progress): BadgeId[] {
   if (isWorldComplete(progress, "garden")) badges.push("garden-champion");
   if (allJobsDone(progress, "garden")) badges.push("garden-seedlings");
   if (allTunesCopied(progress, "garden")) badges.push("garden-tunes");
+  if (progress.funfair.stars.length >= getWorld("funfair").stars.length) badges.push("funfair-star");
+  if (progress.funfair.mission === "complete") badges.push("batling-friend");
+  if (isPuzzleComplete(progress, "marbling")) badges.push("marble-roller");
+  if (isPuzzleComplete(progress, "coasting")) badges.push("coaster-builder");
+  if (isPuzzleComplete(progress, "putting")) badges.push("lantern-golfer");
+  if (isPuzzleComplete(progress, "tossing")) badges.push("hoop-tosser");
+  if (isPuzzleComplete(progress, "wheeling")) badges.push("wheel-turner");
+  if (isPuzzleComplete(progress, "tiling")) badges.push("stage-tiler");
+  if (allTreasuresFound(progress, "funfair")) badges.push("funfair-gems");
+  if (isWorldComplete(progress, "funfair")) badges.push("funfair-champion");
+  if (allJobsDone(progress, "funfair")) badges.push("funfair-animals");
+  if (allTunesCopied(progress, "funfair")) badges.push("funfair-tunes");
   return badges;
 }
 
@@ -1519,6 +1621,7 @@ export const LITTLE_ONES: Record<LittleKind, string> = {
   fawn: "fawns",
   puffling: "pufflings",
   buglet: "buglets",
+  batling: "batlings",
 };
 
 /** What the treasures of a hunt are called. */
@@ -1542,6 +1645,7 @@ const MISSION_GOALS: Record<LittleKind, { label: string; icon: string }> = {
   fawn: { label: "Bring the fawns home", icon: "🦌" },
   puffling: { label: "Bring the pufflings home", icon: "🐧" },
   buglet: { label: "Bring the buglets home", icon: "🐞" },
+  batling: { label: "Bring the batlings home", icon: "🦇" },
 };
 
 const PUZZLE_GOALS: Record<PuzzleId, { label: string; icon: string }> = {
@@ -1607,6 +1711,12 @@ const PUZZLE_GOALS: Record<PuzzleId, { label: string; icon: string }> = {
   mirroring: { label: "Match Bert's wings", icon: "🦋" },
   slicing: { label: "Share Barnaby's cake", icon: "🍰" },
   drumming: { label: "Drum with Griff", icon: "🥁" },
+  marbling: { label: "Race on Paco's run", icon: "🌀" },
+  coasting: { label: "Build Posy's coaster", icon: "🎢" },
+  putting: { label: "Play Kiri's golf", icon: "⛳" },
+  tossing: { label: "Make Tulip's numbers", icon: "⭕" },
+  wheeling: { label: "Turn Wallace's wheel", icon: "🎡" },
+  tiling: { label: "Tile Nina's stage", icon: "🧩" },
 };
 
 const HUNT_GOALS: Record<TreasureKind, { label: string; icon: string }> = {
@@ -1629,6 +1739,7 @@ const JOB_GOALS: Record<JobKind, { label: string; icon: string }> = {
   polish: { label: "Polish the brass bells", icon: "🔔" },
   mend: { label: "Mend the fishing nets", icon: "🎣" },
   prop: { label: "Prop up the seedlings", icon: "🌿" },
+  pump: { label: "Pump up the soft animals", icon: "🎈" },
 };
 
 /**

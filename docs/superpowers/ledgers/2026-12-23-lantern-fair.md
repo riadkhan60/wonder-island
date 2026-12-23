@@ -58,3 +58,15 @@ Task 11: Ruling: right beside his ball (within 0.6 m of it) the button is for th
 Task 11: Ruling: E or the button does nothing for a ride while a card or a page is open over it — what is on top has the button, as everywhere — if wrong, one line in `actionNow`.
 Task 11: Shared tests changed beyond a count: `LeverPad.test.ts` (a type) and `actionPad.test.ts` (the two new keys, which no machine of the town takes).
 Task 11: complete — npx vitest run src/game/state src/game/logic/activities.test.ts src/game/logic/fairActivities.test.ts 0 failed; breaks 13 of 14 and 16 of 17, the two others showed a claim in a comment and a check that did nothing, both taken out.
+Task 11: Ruling (changed with Task 13): the two extra presses have a type of their own, `AnyPress`, and `ActivityPress` is the town's again — wider, it would have let the town's levers be asked for buttons they have no picture of — if wrong, the two types become one. So `LeverPad.test.ts` is back as it was on the base.
+
+Task 12: Ruling: the six games' words are a file of their own, `fairWords.ts`, joined to `actionWords.ts` by one case — two other worlds add theirs at the same time — if wrong, they move.
+Task 12: Ruling: nothing is said when the help lights up — the miss has just been explained, or the reminder was said a moment ago, and the reminder after it says to follow the light — if wrong, one line for `glow`.
+Task 12: Ruling: in the race only a place gained among the first three is told, as in the canyon; only the first friend home is named, and whoever comes home last hears "Home again! What a roll!" — a child is never told they lost — if wrong, `fairWords.ts` alone.
+Task 12: Ruling: "clockwise" and "anticlockwise" are said out loud, and the cards show an arrow too — those are the words the game teaches — if wrong, the words change in `turnWords`.
+Task 12: Ruling: the words promise what glows ("Press the glowing button!", "Pick the glowing tile!"): the pads and the pieces must light exactly that — `fairWords.test.ts` holds the words, Tasks 20 and 23 must hold the light — if wrong, a child looks for a light that is not there.
+Task 12: complete — npx vitest run fairWords, narration, dialogs, celebrations, actionWords and the store's tests: 0 failed; breaks caught: 18 of 18 and the hosts' one.
+
+Task 13: Ruling: the sentence a search reads is left as it is — with one more thing in it, it is over its own limit of 600 letters, and the two other worlds would each want one too — if wrong, the coordinator writes one sentence for all three.
+Task 13: Ruling: the island's totals here (16 worlds, 7,880 XP, 86 levels, 166 stickers, 68 games) are those of this branch — the coordinator sets them for eighteen worlds — nothing else reads them.
+Task 13: complete — npx vitest run progression, celebrations, about, narration and the store's tests: 0 failed; breaks caught: 5 of 5.
