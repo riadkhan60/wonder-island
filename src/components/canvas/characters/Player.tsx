@@ -19,6 +19,7 @@ import { consumeJump, input, readMove, wantsRun } from "@/game/input/input";
 import { bounceUp, createLocomotion, isLost, keepOnLand, stepLocomotion, tuningIn } from "@/game/logic/locomotion";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { STILL, carriedAt, legsDid } from "@/game/logic/movers";
+import { landOnSpringy } from "@/game/logic/springyLanding";
 import { gameEvents } from "@/game/state/events";
 import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
@@ -185,11 +186,14 @@ export function Player() {
       tuningIn(scene),
     );
     const fallSpeed = Math.max(0, -state.vy);
+    // Whoever hops over something springy comes down on it, and does not sail just over it.
+    const springy = springyThings(scene, useProgressStore.getState().progress[scene.id].jobs);
+    landOnSpringy(state, { x: position.x, y: position.y - PLAYER.centerHeight, z: position.z }, springy, tuningIn(scene));
 
     // --- The ground may move by itself, and take him along: a moving pavement, or a big gear lying flat ---
     const ground = wasGrounded ? carriedAt(scene.movers, position.x, position.z, position.y - PLAYER.centerHeight) : STILL;
     state.yaw += ground.spin * dt;
-    const [dx, dz] = [step.dx + ground.vx * dt, step.dz + ground.vz * dt];
+    const [dx, dz] = [(state.vx + ground.vx) * dt, (state.vz + ground.vz) * dt];
 
     // --- The sea is too deep for a little bunny: slide along the shore instead. A bridge's deck holds him up over deep water. ---
     const allowed = keepOnLand(position.x, position.z, dx, dz, scene.supportHeight, scene.config.deepWaterLimit);
@@ -212,7 +216,7 @@ export function Player() {
 
     // --- Bouncy mushrooms and snow tubes ---
     if (grounded && state.vy <= 0) {
-      for (const bouncer of springyThings(scene, useProgressStore.getState().progress[scene.id].jobs)) {
+      for (const bouncer of springy) {
         const onCap =
           Math.hypot(next.x - bouncer.x, next.z - bouncer.z) < bouncer.capRadius &&
           Math.abs(feet - (bouncer.y + bouncer.capHeight)) < 0.3;

@@ -19,6 +19,8 @@ export interface Locomotion {
   jumpBuffer: number;
   /** True from take-off until the next landing. */
   jumping: boolean;
+  /** True from being thrown up by something springy until the next landing: a flight, and not a hop of his own. */
+  thrown: boolean;
   /** Seconds since Milo last paddled, or pushed off the ground: the water lets him paddle only so often. */
   sincePaddle: number;
 }
@@ -129,7 +131,7 @@ export function bounceHeightIn(world: Pull, speed: number): number {
 }
 
 export function createLocomotion(yaw: number): Locomotion {
-  return { vx: 0, vz: 0, vy: 0, yaw, airTime: 0, jumpBuffer: 0, jumping: false, sincePaddle: 10 };
+  return { vx: 0, vz: 0, vy: 0, yaw, airTime: 0, jumpBuffer: 0, jumping: false, thrown: false, sincePaddle: 10 };
 }
 
 /**
@@ -147,6 +149,7 @@ export function stepLocomotion(
     state.airTime = 0;
     if (state.vy <= 0) {
       state.jumping = false;
+      state.thrown = false;
       // Standing: forget any falling speed, so it never builds up underfoot.
       state.vy = 0;
     }
@@ -222,6 +225,7 @@ export function stepLocomotion(
 export function bounceUp(state: Locomotion, speed: number): void {
   state.vy = speed;
   state.jumping = true;
+  state.thrown = true;
   state.jumpBuffer = 0;
 }
 
