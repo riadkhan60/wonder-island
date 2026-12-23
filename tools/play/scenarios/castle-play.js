@@ -11,6 +11,7 @@
 // play-<width>-<game>-<round>-<n>. QUALITY=low|medium|high (low by itself). HURRY=1 is a child who goes on before the
 // cheer is over. KEEP=<file> goes on from what an earlier play saved there (see keep-save.js). IDLE=50 is a child who does nothing at all for so many seconds at first: what lights up is printed
 // too, with a picture each time (idle-<width>-<game>-<n>), and the game is then left.
+// COST=1 prints the most that was drawn at once while each game was played (with QUALITY=high, on the built game).
 const path = require('path');
 const { buildSync } = require('esbuild');
 
@@ -37,7 +38,12 @@ module.exports = async (page, h) => {
   await W(() => {
     window.__SHOWN__ = [];
     window.__LIT__ = [];
+    window.__COST__ = { calls: 0, triangles: 0 };
     setInterval(() => {
+      if (window.__WONDER__.game.getState().activity) {
+        const { drawCalls, triangles } = window.__WONDER__.stats();
+        window.__COST__ = { calls: Math.max(window.__COST__.calls, drawCalls), triangles: Math.max(window.__COST__.triangles, triangles) };
+      }
       const lit = [...document.querySelectorAll('.activity [data-hint], .activity [data-glow], .kart-pad [data-glow]')].map((one) => one.getAttribute('aria-label') || one.textContent.trim()).join(' + ') || null;
       const was = window.__LIT__[window.__LIT__.length - 1];
       if (lit !== (was && was.to === null ? was.text : null)) {
@@ -191,6 +197,7 @@ module.exports = async (page, h) => {
 
   for (const id of (process.env.GAMES || 'spelling,rhyming,telling,shelving,reading,galloping').split(',')) {
     const from = Number(process.env.FROM || 1);
+    await W(() => { window.__COST__ = { calls: 0, triangles: 0 }; });
     await W(({ game, before }) => window.__WONDER__.progress.setState((s) => ({ progress: { ...s.progress, castle: { ...s.progress.castle, puzzles: { ...s.progress.castle.puzzles, [game]: before } } } })), { game: id, before: from - 1 });
     await ask(id);
     if (process.env.IDLE) {
@@ -240,6 +247,7 @@ module.exports = async (page, h) => {
     await h.wait(1300);
     if (touch) await W(() => { window.__WONDER__.input.stick.y = 0; }); else await page.keyboard.up('ArrowDown');
     const after = await at();
+    if (process.env.COST) h.log(`${id}: at most ${await W(() => `${window.__COST__.calls} draw calls, ${window.__COST__.triangles} triangles`)}`);
     h.log(`${id}: over; he goes on ${Math.hypot(after.x - before.x, after.z - before.z).toFixed(1)} m`, JSON.stringify(after));
     if (after.drive === 'driving') { await W(() => window.__WONDER__.game.getState().interact()); await h.wait(1200); }
   }
