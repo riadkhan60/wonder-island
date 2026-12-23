@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { QUALITY_PRESETS } from "@/game/config/quality";
 import { CUP_FIELD, familyOf, type RacerId } from "@/game/logic/cupField";
 import { completeMission, createProgress, findLittleOne } from "@/game/logic/progression";
 import { GRID } from "@/game/world/canyon/circuit";
@@ -15,8 +16,11 @@ import {
   FIELD_ROOM,
   FieldArrivals,
   fieldWork,
+  MILOS_WHEELS_ALONE,
   newFieldShapes,
   readyField,
+  softlyShadowed,
+  waitingTurn,
   type Family,
   type FieldBatch,
   type FieldReady,
@@ -342,6 +346,23 @@ describe("the field while it is still coming together", () => {
     batch.end();
   });
 
+  it("casts shadows or none, as it is told: whoever has come already and whoever comes later, and in the batch likewise", () => {
+    const arrivals = new FieldArrivals(shapes, material);
+    const casting = () => arrivals.group.children.map((mesh) => mesh.castShadow);
+    arrivals.castShadows(false);
+    arrivals.show("dottie", placed(3, 4), 0, true);
+    expect(casting()).toEqual([false, false]);
+    arrivals.castShadows(true);
+    arrivals.show("skip", placed(1, 1), 0, false);
+    expect(casting()).toEqual([true, true, true]);
+    arrivals.castShadows(false);
+    expect(casting()).toEqual([false, false, false]);
+    batch.castShadows(false);
+    expect(batch.mesh.castShadow).toBe(false);
+    batch.castShadows(true);
+    expect(batch.mesh.castShadow).toBe(true);
+  });
+
   it("lets everyone pop up quickly and smoothly, from small to their own size and no bigger for long", () => {
     expect(arrival(0)).toBeGreaterThan(0);
     expect(arrival(0)).toBeLessThan(0.4);
@@ -457,5 +478,46 @@ describe("drawing the field", () => {
     batch.show("olive", placed(0, 0), 0, true);
     batch.end();
     expect(drawn(batch.mesh)).toEqual([]);
+  });
+});
+
+describe("the karts' shadows", () => {
+  const { low, medium, high } = QUALITY_PRESETS;
+
+  it("are soft ones for everybody where the sun casts none, for the racers alone where they are too many for real ones, and for nobody where all have real ones", () => {
+    expect([low, medium, high].map((quality) => softlyShadowed("milo", quality))).toEqual([true, false, false]);
+    expect([low, medium, high].map((quality) => softlyShadowed("skip", quality))).toEqual([true, true, false]);
+  });
+
+  it("are cast by Milo's wheels alone where the racers cast none, and every wheel is there again to be seen", () => {
+    const wheels = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), FIELD_ROOM.wheels);
+    const { onBeforeShadow, onAfterShadow } = MILOS_WHEELS_ALONE;
+    for (const count of [30, 2]) {
+      wheels.count = count;
+      onBeforeShadow(null, wheels);
+      expect(wheels.count).toBe(2);
+      onAfterShadow(null, wheels);
+      expect(wheels.count).toBe(count);
+    }
+  });
+});
+
+describe("how long a turn at getting the field ready goes on for while a Cup waits", () => {
+  it("is a good part of every frame on a quick device", () => {
+    expect(waitingTurn(16.7, 0)).toBe(30);
+    expect(waitingTurn(46.7, 30)).toBe(30);
+  });
+
+  it("is as long as the rest of the frame takes on a slow one, so that half the time goes to it, and no longer from one frame to the next", () => {
+    let turn = 0;
+    for (let frame = 0; frame < 50; frame++) {
+      turn = waitingTurn(110 + turn, turn);
+      expect(turn).toBeCloseTo(110);
+    }
+  });
+
+  it("is never long enough for the picture to stand still, however long a frame took", () => {
+    expect(waitingTurn(10_000, 30)).toBe(200);
+    expect(waitingTurn(450, 200)).toBe(200);
   });
 });

@@ -12,6 +12,12 @@ export interface QualityPreset {
   maxDpr: number;
   /** Real-time shadows. When off, characters keep a cheap blob shadow. */
   shadows: boolean;
+  /**
+   * Whether a crowd casts real shadows as well: everything that does is drawn
+   * once more, and the Canyon Cup has a hundred racers. Where they do not,
+   * each has a cheap one.
+   */
+  crowdShadows: boolean;
   shadowMapSize: number;
   /** Fraction of flowers, grass and pebbles that are drawn. */
   decorDensity: number;
@@ -29,6 +35,7 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
     tier: "low",
     maxDpr: 1,
     shadows: false,
+    crowdShadows: false,
     shadowMapSize: 512,
     decorDensity: 0.35,
     animatedNature: false,
@@ -40,6 +47,7 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
     tier: "medium",
     maxDpr: 1.5,
     shadows: true,
+    crowdShadows: false,
     shadowMapSize: 1024,
     decorDensity: 0.7,
     animatedNature: true,
@@ -51,6 +59,7 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
     tier: "high",
     maxDpr: 2,
     shadows: true,
+    crowdShadows: true,
     shadowMapSize: 2048,
     decorDensity: 1,
     animatedNature: true,

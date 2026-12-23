@@ -620,6 +620,64 @@ describe("the balloon", () => {
     gameEvents.emit("travel", { world: "forest" });
     expect(said()).toEqual(["Welcome back to Rainbow Forest! Five gems are hidden here. Can you find them?"]);
   });
+
+  it("leaves unsaid what was still to come: the card that told him of the new island is old news once he is on it", () => {
+    vi.useFakeTimers();
+    try {
+      const open = { kind: "world-open", title: "Snowflake Hills is open!", subtitle: "The balloon is ready. Hop in to fly there!" } as const;
+      gameEvents.emit("minigame-round-complete", { id: "racing", round: 1, finished: false });
+      gameEvents.emit("celebration", open);
+      vi.advanceTimersByTime(500);
+      gameEvents.emit("travel", { world: "snow" });
+      vi.advanceTimersByTime(60_000);
+      expect(said()).toEqual(["Great job! Ready for the next one?", expect.stringContaining("Welcome to Snowflake Hills!")]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("leaving for the title screen", () => {
+  const instruction = MINIGAMES.racing.instruction;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    useGameStore.setState({ phase: "playing" });
+    playing("racing");
+    gameEvents.emit("minigame-started", { id: "racing", round: 1, instruction });
+    happen({ game: "racing", event: { type: "call", fork: 0, side: "left" } });
+  });
+
+  afterEach(() => {
+    useGameStore.setState({ phase: "menu", activity: null });
+    vi.useRealTimers();
+  });
+
+  it("ends what the friend is saying, and what was still to be said is never said there", () => {
+    useGameStore.getState().pause();
+    expect(voice.stop).not.toHaveBeenCalled();
+    useGameStore.getState().quitToMenu();
+    expect(voice.stop).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(60_000);
+    expect(said()).toEqual([instruction]);
+  });
+
+  it("leaves alone what is said there", () => {
+    useGameStore.getState().pause();
+    useGameStore.getState().quitToMenu();
+    gameEvents.emit("say", { text: "Rainbow Forest" });
+    useGameStore.getState().openPanel("settings");
+    useGameStore.getState().closePanel();
+    expect(voice.stop).toHaveBeenCalledTimes(1);
+    expect(said()).toEqual([instruction, "Rainbow Forest"]);
+  });
+
+  it("goes on with a call that was waiting when the game is only paused", () => {
+    useGameStore.getState().pause();
+    useGameStore.getState().resume();
+    vi.advanceTimersByTime(60_000);
+    expect(said()).toEqual([instruction, "Left!"]);
+  });
 });
 
 describe("the music", () => {

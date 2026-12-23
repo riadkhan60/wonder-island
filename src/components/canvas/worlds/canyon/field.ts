@@ -8,6 +8,7 @@
  * ready is drawn by themselves.
  */
 import * as THREE from "three";
+import type { QualityPreset } from "@/game/config/quality";
 import { familyOf, passengers, type RacerId } from "@/game/logic/cupField";
 import type { Progress } from "@/game/logic/progression";
 import { GRID } from "@/game/world/canyon/circuit";
@@ -193,8 +194,55 @@ export interface FieldDrawing {
   show(id: RacerId, matrix: THREE.Matrix4, level: number, riding: boolean): boolean;
   /** Ends a frame of drawing: whoever was not shown since `begin` is hidden. */
   end(): void;
+  /** Whether the racers and families cast shadows, which costs drawing every one of them once more. They do unless it is said. */
+  castShadows(cast: boolean): void;
   /** The level of detail racer `id` is drawn at now, or was last. */
   levelOf(id: RacerId): number;
+}
+
+/**
+ * Whether a kart has a soft shadow of its own on the ground, since the sun
+ * casts none for it: Milo's where nothing has a real one, and the racers'
+ * also where they are too many for that.
+ */
+export function softlyShadowed(driver: Driver, { shadows, crowdShadows }: Pick<QualityPreset, "shadows" | "crowdShadows">): boolean {
+  return driver === "milo" ? !shadows : !crowdShadows;
+}
+
+/** How many wheels of each size a kart has. */
+const PAIR = 2;
+
+/**
+ * For the wheels drawn in most detail, where the racers cast no shadows:
+ * they are drawn all together, Milo's first, and for the shadows just his.
+ */
+export const MILOS_WHEELS_ALONE = {
+  onBeforeShadow(_renderer: unknown, wheels: THREE.Object3D): void {
+    const mesh = wheels as THREE.InstancedMesh;
+    mesh.userData.seen = mesh.count;
+    mesh.count = Math.min(PAIR, mesh.count);
+  },
+  onAfterShadow(_renderer: unknown, wheels: THREE.Object3D): void {
+    const mesh = wheels as THREE.InstancedMesh;
+    mesh.count = mesh.userData.seen as number;
+  },
+};
+
+/** And where they do: for the shadows all the wheels there are. */
+export const EVERY_WHEEL = { onBeforeShadow(): void {}, onAfterShadow(): void {} };
+
+/** How long a turn at getting the field ready goes on for while a Cup waits, in milliseconds: at least this long, and never longer than that. */
+const WAITING = { least: 30, most: 200 } as const;
+
+/**
+ * How long the next turn at getting the field ready goes on for while a Cup
+ * waits for it, everyone standing still on the grid: as long as all the rest
+ * of the last frame took (`frame` milliseconds in all, `turn` of them the
+ * turn before), so that a slow phone, too, gives half its time to it, and a
+ * quick one a good deal more.
+ */
+export function waitingTurn(frame: number, turn: number): number {
+  return Math.min(WAITING.most, Math.max(WAITING.least, frame - turn));
 }
 
 /** How long a racer takes to pop up on the grid, in seconds; how small they start; and how far past their own size they spring. */
@@ -246,6 +294,7 @@ export class FieldArrivals implements FieldDrawing {
   private readonly racers = new Map<RacerId, THREE.Mesh>();
   private readonly families = new Map<RacerId, THREE.Mesh>();
   private readonly at = new Map<RacerId, number>();
+  private casting = true;
 
   constructor(
     private readonly shapes: FieldShapes,
@@ -275,6 +324,12 @@ export class FieldArrivals implements FieldDrawing {
 
   end(): void {}
 
+  castShadows(cast: boolean): void {
+    if (cast === this.casting) return;
+    this.casting = cast;
+    for (const mesh of this.group.children) mesh.castShadow = cast;
+  }
+
   levelOf(id: RacerId): number {
     return this.at.get(id) ?? 0;
   }
@@ -284,7 +339,7 @@ export class FieldArrivals implements FieldDrawing {
     if (!mesh) {
       mesh = new THREE.Mesh(levels[0], this.material);
       mesh.name = this.group.name;
-      mesh.castShadow = true;
+      mesh.castShadow = this.casting;
       mesh.matrixAutoUpdate = false;
       meshes.set(id, mesh);
       this.group.add(mesh);
@@ -349,6 +404,10 @@ export class FieldBatch implements FieldDrawing {
       const rider = this.riders.get(id);
       if (rider) this.mesh.setVisibleAt(rider.instance, false);
     }
+  }
+
+  castShadows(cast: boolean): void {
+    this.mesh.castShadow = cast;
   }
 
   levelOf(id: RacerId): number {

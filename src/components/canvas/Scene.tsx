@@ -23,7 +23,7 @@ import { BlobShadow } from "./effects/BlobShadow";
 import { Particles } from "./effects/Particles";
 import { sharedUniforms } from "./lib/materials";
 import { SceneWorldProvider } from "./lib/sceneWorld";
-import { usePerformanceStore, useQuality } from "./lib/useQuality";
+import { slowFramesCount, usePerformanceStore, useQuality } from "./lib/useQuality";
 import { MinigameStage } from "./minigames/MinigameStage";
 import { Balloon } from "./world/Balloon";
 import { Chimes } from "./world/Chimes";
@@ -58,9 +58,6 @@ function GameClock() {
   return null;
 }
 
-/** Shaders and shadow maps are still being prepared for the first few seconds; slow frames then do not count. */
-const WARM_UP_SECONDS = 6;
-
 /**
  * While picture quality is on "auto", watches the frame rate and steps down a
  * tier when the device cannot keep up. It never steps back up by itself, so
@@ -74,7 +71,7 @@ function AutoQuality() {
     <PerformanceMonitor
       bounds={() => [38, 60]}
       onDecline={() => {
-        if (runtime.time > WARM_UP_SECONDS) usePerformanceStore.getState().stepDown();
+        if (slowFramesCount(runtime.time, useGameStore.getState().activity?.game ?? null)) usePerformanceStore.getState().stepDown();
       }}
     />
   );

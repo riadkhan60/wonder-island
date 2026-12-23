@@ -10,23 +10,36 @@ import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { getBlobGeometry } from "../../effects/BlobShadow";
 import { inBackground, workFor } from "../../lib/background";
-import { DETAIL_TOLERANCE, detailFor, sightScale, type Sight } from "../../lib/detail";
+import { CROWD_TOLERANCE, detailFor, sightScale, type Sight } from "../../lib/detail";
 import { getBlobShadowMaterial, shadeTexture, solidMaterial } from "../../lib/materials";
 import { useWorldLook } from "../../lib/sceneWorld";
 import { simplifierReady } from "../../lib/simplify";
 import { useQuality } from "../../lib/useQuality";
 import { kartShade, kartShadow, wheelTurn } from "./drive";
 import { drivingView, type DrawnKart } from "./drivingView";
-import { comingInTurn, Comings, disposeShapes, familiesToReady, FIELD_ROOM, FieldArrivals, newFieldShapes, readyField, type FieldReady } from "./field";
+import {
+  comingInTurn,
+  Comings,
+  disposeShapes,
+  EVERY_WHEEL,
+  familiesToReady,
+  FIELD_ROOM,
+  FieldArrivals,
+  MILOS_WHEELS_ALONE,
+  newFieldShapes,
+  readyField,
+  softlyShadowed,
+  waitingTurn,
+  type FieldReady,
+} from "./field";
 import { KART_DETAIL, KART_WHEELS, SMALL_LEVELS, buildKart, buildWheel } from "./karts";
 
 /**
- * How long a turn at getting the field ready goes on for, in milliseconds: a
- * few at a time in the background while Milo is about the canyon, and a good
- * many more each frame while a Cup waits for it before its first word, with
- * everyone standing still on the grid.
+ * How long a turn at getting the field ready goes on for in the background,
+ * while Milo is about the canyon, in milliseconds. It is a good deal longer
+ * while a Cup waits for the field before its first word (see `waitingTurn`).
  */
-const TURN = { background: 6, waiting: 30 } as const;
+const BACKGROUND_TURN = 6;
 
 const kartMatrix = new THREE.Matrix4();
 const wheelMatrix = new THREE.Matrix4();
@@ -65,12 +78,13 @@ function kartShadowMaterial(): THREE.MeshBasicMaterial {
 }
 
 /**
- * The karts' soft shadows when the sun casts none, on the lowest graphics
- * setting: one under each kart drawn, as the characters have theirs, lying on
- * the ground under it however high it flies, so that a child can see where a
- * jump will land.
+ * The karts' soft shadows where the sun casts none for them (see
+ * `softlyShadowed`): one under each kart drawn, as the characters have
+ * theirs, lying on the ground under it however high it flies, so that a child
+ * can see where a jump will land.
  */
 function KartShadows() {
+  const quality = useQuality();
   const { blobShadow } = useWorldLook();
   const material = useMemo(() => kartShadowMaterial(), []);
   useEffect(
@@ -93,7 +107,7 @@ function KartShadows() {
     for (const kart of drivingView.karts) {
       if (count === FIELD_ROOM.shadows) break;
       // The racers' only once they are drawn, and as big.
-      if (kart.size === 0) continue;
+      if (kart.size === 0 || !softlyShadowed(kart.driver, quality)) continue;
       mesh.setMatrixAt(count++, kartShadow(kart.place, CANYON_ROADS, shadowMatrix).scale(scale.setScalar(kart.size)));
     }
     mesh.count = count;
@@ -146,7 +160,7 @@ function useField(): RefObject<Readying> {
       if (left) return;
       const families = familiesToReady(CUP_FIELD, useProgressStore.getState().progress);
       ready.work = readyField(CUP_FIELD, families, simpler, solidMaterial, ready, comingInTurn(() => drivingView.karts));
-      stop = inBackground(() => takeTurn(ready, TURN.background));
+      stop = inBackground(() => takeTurn(ready, BACKGROUND_TURN));
     });
     return () => {
       left = true;
@@ -170,11 +184,12 @@ function useField(): RefObject<Readying> {
  * drawn all together, each simpler the further off it is, once they are all
  * ready (see `useField`); until then each pops up on the grid as soon as they
  * can. Each body tips with the ground; its wheels roll with its speed and the
- * front ones turn with its steering. When the sun casts no shadows, each has a
- * soft one of its own on the ground.
+ * front ones turn with its steering. Whoever the sun casts no shadow for has a
+ * soft one of their own on the ground: where there are to be shadows, but not
+ * of a crowd, only Milo's kart has a real one.
  */
 export function RaceKarts() {
-  const { shadows, tier } = useQuality();
+  const { crowdShadows, tier } = useQuality();
   const field = useField();
   const geometries = useMemo(() => ({ milo: buildKart("milo"), front: buildWheel("front"), rear: buildWheel("rear") }), []);
   useEffect(
@@ -191,14 +206,17 @@ export function RaceKarts() {
   const rears = useRef<(THREE.InstancedMesh | null)[]>([]);
   const sight = useRef<Sight>({ scale: 1, tolerance: 1 });
   const comings = useMemo(() => new Comings(), []);
+  /** How long the last turn at getting the field ready was to go on for while a Cup waited, in milliseconds. */
+  const turn = useRef(0);
 
-  useFrame((three) => {
+  useFrame((three, delta) => {
     const karts = drivingView.karts;
     const ready = field.current;
     // A Cup waiting for the racers before its first word gets them ready all the quicker.
     const game = useGameStore.getState().activity?.game;
     const racing = game?.id === "laps";
-    if (racing && game.state.phase === "ready") takeTurn(ready, TURN.waiting);
+    turn.current = racing && game.state.phase === "ready" ? waitingTurn(delta * 1000, turn.current) : 0;
+    if (turn.current > 0) takeTurn(ready, turn.current);
     drivingView.fieldShown = ready.batch !== null || ready.failed;
     // Everyone in one go once they are all ready, and until then whoever is, by themselves.
     const drawing = ready.batch ?? ready.arrivals;
@@ -217,12 +235,13 @@ export function RaceKarts() {
 
     const camera = three.camera as THREE.PerspectiveCamera;
     sight.current.scale = sightScale(three.gl.domElement.height, camera.fov);
-    sight.current.tolerance = DETAIL_TOLERANCE[tier];
+    sight.current.tolerance = CROWD_TOLERANCE[tier];
     const errors = KART_DETAIL.slice(0, drawing.levels);
     const progress = useProgressStore.getState().progress;
     const wheels = wheelCounts.fill(0);
     if (milo.current) milo.current.visible = false;
     comings.begin(racing);
+    drawing.castShadows(crowdShadows);
     drawing.begin();
     for (const kart of karts) {
       placeKart(kart);
@@ -276,7 +295,8 @@ export function RaceKarts() {
             args={[geometries.front, solidMaterial, FIELD_ROOM.wheels]}
             frustumCulled={false}
             visible={false}
-            castShadow
+            castShadow={crowdShadows || level === 0}
+            {...(crowdShadows ? EVERY_WHEEL : MILOS_WHEELS_ALONE)}
           />
           <instancedMesh
             name={`kart back wheels, level ${level}`}
@@ -286,11 +306,12 @@ export function RaceKarts() {
             args={[geometries.rear, solidMaterial, FIELD_ROOM.wheels]}
             frustumCulled={false}
             visible={false}
-            castShadow
+            castShadow={crowdShadows || level === 0}
+            {...(crowdShadows ? EVERY_WHEEL : MILOS_WHEELS_ALONE)}
           />
         </group>
       ))}
-      {!shadows && <KartShadows />}
+      {!crowdShadows && <KartShadows />}
     </>
   );
 }

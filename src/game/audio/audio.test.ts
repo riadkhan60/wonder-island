@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { AudioManager, SFX_IDS, SOUND_NAMES, type AudioBrowser, type MusicId, type Player, type SfxId } from "./audio";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AudioManager, SFX_IDS, SOUND_NAMES, TUNE_AGAIN_MS, type AudioBrowser, type MusicId, type Player, type SfxId } from "./audio";
 import { soundUrl } from "./soundFiles";
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -323,6 +323,93 @@ describe("the tunes, which take the most room", () => {
     log.length = 0;
     await arrive("music-snow");
     expect(log.at(-1)).toBe("music-snow fade 0 to 0.44 in 1500");
+  });
+
+  describe("that could not be read, with the network gone for a moment", () => {
+    /** Lets the game see what has just come, or has turned out not to. */
+    const seen = async (what: Promise<void>) => {
+      await vi.advanceTimersByTimeAsync(0);
+      await what;
+    };
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("are asked for again every little while for as long as Milo is in their world, and start when they are here", async () => {
+      const { audio, reads, log, arrive, fail } = await begun();
+      vi.useFakeTimers();
+      audio.setMusic("music-snow");
+      for (let times = 1; times <= 3; times++) {
+        await seen(fail("music-snow"));
+        await vi.advanceTimersByTimeAsync(TUNE_AGAIN_MS - 1);
+        expect(reads).toHaveLength(times);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(reads).toHaveLength(times + 1);
+      }
+      log.length = 0;
+      await seen(arrive("music-snow"));
+      expect(log.at(-1)).toBe("music-snow fade 0 to 0.275 in 1500");
+      await vi.advanceTimersByTimeAsync(10 * TUNE_AGAIN_MS);
+      expect(reads).toHaveLength(4);
+    });
+
+    it("are left alone once Milo has flown on", async () => {
+      const { audio, reads, arrive, fail } = await begun();
+      vi.useFakeTimers();
+      audio.setMusic("music-snow");
+      await seen(fail("music-snow"));
+      audio.setMusic("music-beach");
+      await seen(arrive("music-beach"));
+      await vi.advanceTimersByTimeAsync(10 * TUNE_AGAIN_MS);
+      expect(reads).toEqual([soundUrl("music-snow"), soundUrl("music-beach")]);
+    });
+
+    it("are waited for once at a time, however often Milo flies to and fro", async () => {
+      const { audio, reads, fail } = await begun();
+      vi.useFakeTimers();
+      audio.setMusic("music-snow");
+      await seen(fail("music-snow"));
+      await vi.advanceTimersByTimeAsync(TUNE_AGAIN_MS / 3);
+      audio.setMusic("music");
+      audio.setMusic("music-snow");
+      await seen(fail("music-snow"));
+      expect(reads).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(TUNE_AGAIN_MS - 1);
+      expect(reads).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(reads).toHaveLength(3);
+    });
+
+    it("are not asked for while the music is switched off, and at once when it is switched on", async () => {
+      const { audio, reads, fail } = await begun();
+      vi.useFakeTimers();
+      audio.setMusic("music-snow");
+      await seen(fail("music-snow"));
+      audio.applySettings({ music: 0.5, sound: 0.8, musicOn: false, soundOn: true });
+      await vi.advanceTimersByTimeAsync(10 * TUNE_AGAIN_MS);
+      expect(reads).toHaveLength(1);
+      audio.applySettings({ music: 0.5, sound: 0.8, musicOn: true, soundOn: true });
+      expect(reads).toHaveLength(2);
+      await seen(fail("music-snow"));
+      await vi.advanceTimersByTimeAsync(TUNE_AGAIN_MS);
+      expect(reads).toHaveLength(3);
+    });
+
+    it("are not asked for again where no sound can be read at all", async () => {
+      const { browser, reads, fail } = fakeBrowser();
+      const audio = new AudioManager(browser);
+      audio.load();
+      audio.startMusic();
+      vi.useFakeTimers();
+      // The tune is the first to turn out not to come, with everything else still on its way.
+      await seen(fail("music"));
+      await seen(fail(...SHORT_SOUNDS));
+      expect(audio.available).toBe(false);
+      const asked = reads.length;
+      await vi.advanceTimersByTimeAsync(10 * TUNE_AGAIN_MS);
+      expect(reads).toHaveLength(asked);
+    });
   });
 });
 

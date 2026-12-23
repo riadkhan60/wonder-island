@@ -1115,7 +1115,12 @@ export function connectAudio(): () => void {
     useProgressStore.subscribe((state, before) => {
       if (state.world !== before.world) audio.setMusic(TUNES[state.world]);
     }),
-    useGameStore.subscribe((state) => {
+    useGameStore.subscribe((state, before) => {
+      // A friend left for the title screen is not heard there.
+      if (state.phase === "menu" && before.phase !== "menu") {
+        turns.clear();
+        voice.stop();
+      }
       // Sounds still to come wait while the game is paused, and go with a game given up for the title screen.
       if (state.phase === "paused") later.hold();
       else if (state.phase === "playing") later.carryOn();
@@ -1180,6 +1185,8 @@ export function connectAudio(): () => void {
       audio.play("peep", { rate: 1.1 });
     }),
     gameEvents.on("travel", ({ world }) => {
+      // What was still to be said on the island he has left is old news: so is a card that sent him here.
+      turns.clear();
       audio.play("whoosh");
       voice.speak(welcomeLine(world, useProgressStore.getState().progress));
     }),

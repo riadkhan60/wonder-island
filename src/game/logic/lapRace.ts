@@ -555,8 +555,8 @@ export function tickCup(state: CupState, now: number, input: KartInput, course: 
 function step(state: CupState, t: number, dt: number, input: KartInput, course: CupCourse, events: CupEvent[], waiting: boolean): CupState {
   if (state.phase === "done") return state;
   if (state.phase === "ready") {
-    // Waiting, the start's own clock stops just short of its first word, but only for so long.
-    const due = t - state.since - READY_AT[0];
+    // Waiting, the start's own clock stops just short of its first word, but only for so long. (Worked out just as below, or the word could slip out by a hair's breadth of rounding.)
+    const due = t - (state.since + READY_AT[0]);
     const hold = waiting || (state.gathering && state.waited < CUP.gatherFor);
     if (hold && state.said === 0 && due >= 0 && state.waited < CUP.longestWait) {
       if (!state.gathering) events.push({ type: "gather" });

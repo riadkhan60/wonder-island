@@ -592,6 +592,9 @@ export const SOUND_NAMES: readonly SoundName[] = [...SFX_IDS, ...(Object.keys(MU
 const MUSIC_LEVEL = 0.55;
 const MUSIC_FADE_MS = 1500;
 
+/** How long after a tune could not be read it is asked for again, in milliseconds. */
+export const TUNE_AGAIN_MS = 15_000;
+
 export interface AudioSettings {
   music: number;
   sound: number;
@@ -672,6 +675,8 @@ export class AudioManager {
   private players = new Map<SoundName, Player>();
   /** The files that are being read. */
   private reading = new Set<SoundName>();
+  /** Asks again for a tune that could not be read. */
+  private again: ReturnType<typeof setTimeout> | undefined;
   private prepared = false;
   /** True once every file asked for at the start has come or has turned out not to. */
   private settled = false;
@@ -799,14 +804,29 @@ export class AudioManager {
     void this.browser.read(soundUrl(name)).then((data) => {
       this.reading.delete(name);
       if (this.reading.size === 0) this.settled = true;
-      if (data === null) this.announce();
-      else this.hold(name, data);
+      if (data !== null) this.hold(name, data);
+      else {
+        this.announce();
+        if (name === this.tune) this.readTuneLater();
+      }
     });
   }
 
-  /** Reads the tune of the world Milo is in, unless the music is switched off. One that could not be read is tried again the next time. */
+  /** Reads the tune of the world Milo is in, unless the music is switched off. */
   private readTune(): void {
     if (this.prepared && this.musicVolume() > 0) this.read(this.tune);
+  }
+
+  /**
+   * Asks for the tune again after a while, for as long as Milo is in its
+   * world: the network may have been gone for no more than a moment. Not where
+   * no sound at all can be read, which asking again will not change.
+   */
+  private readTuneLater(): void {
+    clearTimeout(this.again);
+    this.again = setTimeout(() => {
+      if (this.available) this.readTune();
+    }, TUNE_AGAIN_MS);
   }
 
   private hold(name: SoundName, data: string): void {

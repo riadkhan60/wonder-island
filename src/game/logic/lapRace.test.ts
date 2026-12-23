@@ -306,6 +306,22 @@ describe("the start of the Canyon Cup", () => {
       expect(state.phase).toBe("race");
     });
 
+    it("waits on a slow device as well, whose every frame moves the game on by exactly a tenth of a second: at whatever moment it is started", () => {
+      let now = 0;
+      for (let from = 0; from < 300; from++) {
+        now += 0.1;
+        let state = startCup(1, 1, 7, now, CANYON_CUP, TRIO);
+        const said: string[] = [];
+        for (let frame = 0, at = now; frame < 8; frame++) {
+          at += 0.1;
+          const tick = tickCup(state, at, IDLE, CANYON_CUP, true);
+          state = tick.state;
+          said.push(...tick.events.map((event) => event.type));
+        }
+        expect(said, `started at ${now}`).toEqual(["gather"]);
+      }
+    });
+
     it("says nothing of it when they come before it has begun to speak, nor once it has", () => {
       expect(started(0.4, 4).said.slice(0, 3)).toEqual([
         ["ready", 0.5],

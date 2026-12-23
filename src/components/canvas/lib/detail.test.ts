@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DETAIL_TOLERANCE, detailFor, sightScale } from "./detail";
+import { QUALITY_PRESETS } from "@/game/config/quality";
+import { CROWD_TOLERANCE, DETAIL_TOLERANCE, detailFor, sightScale } from "./detail";
 
 /** A model as made and two simpler shapes of it, moving up to a centimetre and three centimetres from it on the whole. */
 const ERRORS = [0, 0.01, 0.03] as const;
@@ -58,5 +59,15 @@ describe("which shape to draw a model with, by how far off it is", () => {
     expect(DETAIL_TOLERANCE.medium).toBeGreaterThan(DETAIL_TOLERANCE.high);
     expect(DETAIL_TOLERANCE.high).toBeLessThanOrEqual(1);
     expect(DETAIL_TOLERANCE.high).toBeGreaterThan(0);
+  });
+
+  it("is a little more for a crowd, of which there is so much to draw, but never as much of what a child sees as on the setting below", () => {
+    const { low, medium, high } = QUALITY_PRESETS;
+    // Out by so much of a page's pixel, each of which is several of the screen's own on a sharper setting.
+    const [worst, middling, best] = [low, medium, high].map(({ tier, maxDpr }) => CROWD_TOLERANCE[tier] / maxDpr);
+    expect(best).toBeLessThan(middling);
+    expect(middling).toBeLessThan(worst);
+    expect(CROWD_TOLERANCE.medium).toBeGreaterThan(DETAIL_TOLERANCE.medium);
+    expect([CROWD_TOLERANCE.low, CROWD_TOLERANCE.high]).toEqual([DETAIL_TOLERANCE.low, DETAIL_TOLERANCE.high]);
   });
 });

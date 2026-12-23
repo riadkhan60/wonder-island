@@ -17,6 +17,14 @@ export interface Sight {
 /** How many of the screen's own pixels a simpler shape may be out by, on each graphics quality. */
 export const DETAIL_TOLERANCE: Record<QualityTier, number> = { low: 2, medium: 1.5, high: 1 };
 
+/**
+ * The same for a crowd, such as the hundred racers of the Canyon Cup. On the
+ * middle setting they take up most of what a phone can draw, and may be out by
+ * a little more than everything else: still less than on the lowest, where
+ * each pixel is half as big again.
+ */
+export const CROWD_TOLERANCE: Record<QualityTier, number> = { ...DETAIL_TOLERANCE, medium: 2.5 };
+
 /** How much further off than it need be a model goes before it is drawn simpler, so it never flickers between two shapes. */
 const LEEWAY = 1.1;
 

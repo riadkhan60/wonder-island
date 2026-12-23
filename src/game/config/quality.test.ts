@@ -51,3 +51,11 @@ describe("presets", () => {
     expect(medium.shadowMapSize).toBeLessThan(high.shadowMapSize);
   });
 });
+
+describe("the settings", () => {
+  it("let a crowd cast real shadows only on the highest, where everything does: each of a hundred racers is drawn once more for them", () => {
+    const presets = Object.values(QUALITY_PRESETS);
+    expect(presets.filter((preset) => preset.crowdShadows).map((preset) => preset.tier)).toEqual(["high"]);
+    expect(presets.filter((preset) => preset.shadows).map((preset) => preset.tier)).toEqual(["medium", "high"]);
+  });
+});
