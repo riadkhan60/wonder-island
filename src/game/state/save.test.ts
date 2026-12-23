@@ -52,6 +52,7 @@ const harbourGemIds = getWorld("harbour").hunt!.items.map((g) => g.id);
 const netIds = getWorld("harbour").job.spots.map((s) => s.id);
 const gardenWorld = getWorld("garden");
 const castleWorld = getWorld("castle");
+const fairWorld = getWorld("funfair");
 
 /** Fresh progress with some fields of one world's page replaced. */
 function withPage(world: WorldId, page: Record<string, unknown>): Record<string, unknown> {
@@ -212,6 +213,15 @@ describe("sanitizeProgress", () => {
         jobs: [castleWorld.job.spots[3].id, castleWorld.job.spots[1].id],
         tunes: 2,
       },
+      funfair: {
+        stars: [fairWorld.stars[0].id, fairWorld.stars[19].id],
+        found: ["echo", "dusky"],
+        mission: "active",
+        puzzles: { marbling: 2, coasting: 3, putting: 1, tossing: 0, wheeling: 3, tiling: 1 },
+        treasures: [fairWorld.hunt!.items[0].id, fairWorld.hunt!.items[7].id],
+        jobs: [fairWorld.job.spots[1].id, fairWorld.job.spots[5].id],
+        tunes: 2,
+      },
     };
     expect(sanitizeProgress(save)).toEqual(save);
   });
@@ -255,7 +265,7 @@ describe("sanitizeProgress", () => {
   it("stores nothing personal: only the known worlds and their seven fields survive", () => {
     const save = { ...withPage("forest", { name: "Sam", age: 6 }), location: "home" };
     const clean = sanitizeProgress(save);
-    expect(Object.keys(clean).sort()).toEqual(["beach", "canyon", "castle", "forest", "garden", "harbour", "jungle", "meadow", "moon", "peaks", "railway", "reef", "savanna", "snow", "town", "valley"]);
+    expect(Object.keys(clean).sort()).toEqual(["beach", "canyon", "castle", "forest", "funfair", "garden", "harbour", "jungle", "meadow", "moon", "peaks", "railway", "reef", "savanna", "snow", "town", "valley"]);
     for (const world of Object.keys(clean) as WorldId[]) {
       expect(Object.keys(clean[world]).sort(), world).toEqual(["found", "jobs", "mission", "puzzles", "stars", "treasures", "tunes"]);
     }
@@ -688,6 +698,11 @@ describe("saves from before Builder's Town", () => {
   it("start Storybook Castle from the beginning too, with all six of its games", () => {
     expect(sanitizeProgress(elevenWorlds).castle).toEqual(createProgress().castle);
     expect(sanitizeProgress(elevenWorlds).castle.puzzles).toEqual({ galloping: 0, reading: 0, spelling: 0, rhyming: 0, telling: 0, shelving: 0 });
+  });
+
+  it("start Lantern Fair from the beginning too, with all six of its games", () => {
+    expect(sanitizeProgress(elevenWorlds).funfair).toEqual(createProgress().funfair);
+    expect(sanitizeProgress(elevenWorlds).funfair.puzzles).toEqual({ marbling: 0, coasting: 0, putting: 0, tossing: 0, wheeling: 0, tiling: 0 });
   });
 
   it("start Builder's Town from the beginning, with all six of its games", () => {

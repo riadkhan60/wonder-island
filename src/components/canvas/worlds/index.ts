@@ -4,6 +4,7 @@ import { BEACH_VIEW } from "./beach";
 import { CANYON_VIEW } from "./canyon";
 import { CASTLE_VIEW } from "./castle";
 import { FOREST_VIEW } from "./forest";
+import { FUNFAIR_VIEW } from "./funfair";
 import { HARBOUR_VIEW } from "./harbour";
 import { GARDEN_VIEW } from "./garden";
 import { JUNGLE_VIEW } from "./jungle";
@@ -35,4 +36,5 @@ export const WORLD_VIEWS: Record<WorldId, WorldView> = {
   harbour: HARBOUR_VIEW,
   garden: GARDEN_VIEW,
   castle: CASTLE_VIEW,
+  funfair: FUNFAIR_VIEW,
 };

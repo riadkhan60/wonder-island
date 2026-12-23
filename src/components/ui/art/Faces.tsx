@@ -4,6 +4,7 @@ import { cx } from "../kit/cx";
 import { HARBOUR_FACES } from "./harbourFaces";
 import { GARDEN_FACES } from "./gardenArt";
 import { CASTLE_FACES } from "./castleArt";
+import { FUNFAIR_FACES } from "./funfairFaces";
 import { spikePoints } from "./points";
 import { ANGUS, CLYDE, DAPHNE, FREDDIE, GILBERT, MAGGIE, PIPPA } from "./railwayArt";
 
@@ -1614,6 +1615,7 @@ const FACES: Record<FaceId, { backdrop: string; art: ReactNode }> = {
   ...HARBOUR_FACES,
   ...GARDEN_FACES,
   ...CASTLE_FACES,
+  ...FUNFAIR_FACES,
   milo: {
     backdrop: "#c8f0d0",
     art: (

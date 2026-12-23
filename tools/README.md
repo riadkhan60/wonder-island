@@ -69,6 +69,11 @@ can be changed:
 be made ready, and what the whole field costs to draw on the grid, at "Go!" and on the way. Run it
 when a world's friends join the Cup.
 
+`scenarios/funfair-hear.js` listens in: it writes down every sound the browser really starts, when
+and how high, and every line that would be read aloud, at Lantern Fair. It ends with an error when
+something that should be heard is not, or when a sound comes so thick and fast that it rattles.
+Copy it for a new world: that is how a bonk thirty-six times in eight seconds was found.
+
 ### The game's test hooks
 
 In development (and with `?debug` in the address of a production build) the page has

@@ -5,6 +5,7 @@
  * the prompt shown with a keyboard.
  */
 import type { CableStop } from "@/game/logic/cableRide";
+import type { FairRideId } from "@/game/logic/fairRides";
 import { jobAction, musicAction } from "@/game/logic/narration";
 import type { TunePhase } from "@/game/logic/tunes";
 import type { VehicleKind } from "@/game/logic/vehicles";
@@ -30,6 +31,8 @@ export interface Nearby {
   tune?: TunePhase | null;
   /** The cable car's stop he is standing at. */
   cable?: CableStop | null;
+  /** The ride at Lantern Fair he could get on. */
+  ride?: FairRideId | null;
   /** What there is to drive in this world: the kart, where nothing says otherwise. */
   vehicle?: VehicleKind | null;
 }
@@ -52,6 +55,7 @@ const JOB_BUTTONS: Record<JobKind, { icon: IconName; tone: ButtonTone }> = {
   mend: { icon: "net", tone: "teal" },
   prop: { icon: "stake", tone: "leaf" },
   open: { icon: "shutters", tone: "lilac" },
+  pump: { icon: "pump", tone: "coral" },
 };
 
 /** The button for getting into each thing Milo drives, and out of it: its picture with an arrow, and its name. */
@@ -62,6 +66,13 @@ const VEHICLE_BUTTONS: Record<VehicleKind, { in: IconName; out: IconName; name: 
   boat: { in: "boatIn", out: "boatOut", name: "boat" },
   // Nobody hops in a pony: she is asked for a ride.
   pony: { in: "ponyIn", out: "ponyOut", name: "pony", says: { in: "Ride Domino", out: "Hop down" } },
+  ball: { in: "ballIn", out: "ballOut", name: "ball" },
+};
+
+/** The button for getting on each of the fair's rides. */
+const RIDE_BUTTONS: Record<FairRideId, { icon: IconName; label: string }> = {
+  helter: { icon: "slide", label: "Ride the big slide" },
+  carousel: { icon: "carousel", label: "Ride the carousel" },
 };
 
 /**
@@ -81,7 +92,8 @@ export function controlsNow(blocked: boolean, action: PlayAction | null): "all" 
  * same sunshine yellow both ways, clear of the red brake and green go pedals
  * it sits over at the wheel; its arrow shows which way he hops, and it is
  * drawn and named as what it is: his kart, the digger in Builder's Town, the
- * engine at Whistle Junction or his boat in Puffin Harbour.
+ * engine at Whistle Junction, his boat in Puffin Harbour or his big clear ball
+ * at Lantern Fair.
  */
 export function playButton(action: PlayAction | null, near: Nearby): PlayButton | null {
   switch (action) {
@@ -115,5 +127,9 @@ export function playButton(action: PlayAction | null, near: Nearby): PlayButton 
       return { icon: "bubble", tone: "lilac", label: "Ride the bubble" };
     case "bubble-down":
       return { icon: "bubbleDown", tone: "lilac", label: "Down, please" };
+    case "ride-in":
+      return near.ride ? { ...RIDE_BUTTONS[near.ride], tone: "coral" } : null;
+    case "ride-out":
+      return { icon: "hopOff", tone: "coral", label: "Hop off" };
   }
 }

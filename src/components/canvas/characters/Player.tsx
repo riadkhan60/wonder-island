@@ -20,7 +20,9 @@ import { bounceUp, createLocomotion, isLost, keepOnLand, stepLocomotion, tuningI
 import { MINIGAMES } from "@/game/logic/minigames";
 import { gameEvents } from "@/game/state/events";
 import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
+import { useProgressStore } from "@/game/state/progressStore";
 import { placeAtSpawn, runtime } from "@/game/state/runtime";
+import { springyThings } from "@/game/world/bouncers";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { Milo } from "./Milo";
 
@@ -204,7 +206,7 @@ export function Player() {
 
     // --- Bouncy mushrooms and snow tubes ---
     if (grounded && state.vy <= 0) {
-      for (const bouncer of scene.bouncers) {
+      for (const bouncer of springyThings(scene, useProgressStore.getState().progress[scene.id].jobs)) {
         const onCap =
           Math.hypot(next.x - bouncer.x, next.z - bouncer.z) < bouncer.capRadius &&
           Math.abs(feet - (bouncer.y + bouncer.capHeight)) < 0.3;

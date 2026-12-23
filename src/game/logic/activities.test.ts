@@ -5,7 +5,7 @@ import { MEADOW_GATE, NPCS } from "@/game/world/peaks/layout";
 import { RUN_FINISH, RUN_FORKS, RUN_TRACK } from "@/game/world/peaks/run";
 import { NPCS as TOWN_NPCS } from "@/game/world/town/layout";
 import { poseAt } from "@/game/world/track";
-import { ACTION_GAMES, DRIVING_GAMES, isBoatGame, isBuildingGame, isRailwayGame, isTrainGame, isDiggerGame, isDrivingGame, isCastleGame, isGardenGame, isHarbourGame, type ActionGameId, type DrivingGameId } from "@/game/world/types";
+import { ACTION_GAMES, DRIVING_GAMES, isBoatGame, isBuildingGame, isRailwayGame, isTrainGame, isDiggerGame, isDrivingGame, isCastleGame, isFunfairGame, isGardenGame, isHarbourGame, type ActionGameId, type DrivingGameId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import {
   ACTIVITY_HOSTS,
@@ -28,7 +28,7 @@ import {
   type ActivityEvent,
   type ActivityGame,
   type ActivityInput,
-  type ActivityPress,
+  type AnyPress,
 } from "./activities";
 import { chooseBridge } from "./bridgeBuilder";
 import { CANYON_CUP, CANYON_GATES, CANYON_JUMP, CANYON_PARK, CANYON_POST, CANYON_ROADS, CANYON_SKITTLES, CIRCUIT_ROAD } from "./canyonDriving";
@@ -127,7 +127,7 @@ describe("the mountain's courses", () => {
   });
 
   it("set Milo down by the friend of each game when he leaves it, except among the lambs, where he walks", () => {
-    for (const id of ACTION_GAMES.filter((game) => !isDrivingGame(game) && !isBuildingGame(game) && !isRailwayGame(game) && !isHarbourGame(game) && !isGardenGame(game) && !isCastleGame(game))) {
+    for (const id of ACTION_GAMES.filter((game) => !isDrivingGame(game) && !isBuildingGame(game) && !isRailwayGame(game) && !isHarbourGame(game) && !isGardenGame(game) && !isCastleGame(game) && !isFunfairGame(game))) {
       const spot = DROP_OFF[id];
       if (id === "herding") {
         expect(spot).toBeNull();
@@ -196,6 +196,12 @@ describe("playing any of the games the same way", () => {
       rhyming: "ask",
       telling: "ask",
       shelving: "ask",
+      marbling: "ready",
+      coasting: "ask",
+      putting: "ask",
+      tossing: "ask",
+      wheeling: "ask",
+      tiling: "ask",
     };
     for (const id of ACTION_GAMES) {
       const { events } = play(startActivity(id, 1, 7, 0), 3);
@@ -234,8 +240,8 @@ describe("the canyon's driving games", () => {
     return kart;
   };
 
-  it("are forty games in all with the mountain's, the town's, the railway's, the harbour's, the garden's and the castle's, each with the friend on its card", () => {
-    expect(ACTION_GAMES).toHaveLength(40);
+  it("are forty-six games in all with the mountain's, the town's, the railway's, the harbour's, the garden's, the castle's and the fair's, each with the friend on its card", () => {
+    expect(ACTION_GAMES).toHaveLength(46);
     for (const id of ACTION_GAMES) expect(ACTIVITY_HOSTS[id], id).toBe(MINIGAMES[id].host);
     expect(new Set(ACTION_GAMES.map((id) => ACTIVITY_HOSTS[id])).size).toBe(40);
   });
@@ -265,8 +271,11 @@ describe("the canyon's driving games", () => {
     }
   });
 
-  it("have a kart only in the canyon's games, the digger in the town's digger games, the engine in the railway's driving games the boat in the harbour's sailing games and the pony in the two of the castle's ridden on her: the others have none", () => {
-    for (const id of ACTION_GAMES) expect(activityKart(startActivity(id, 1, 7, 0)) !== null, id).toBe(isDrivingGame(id) || isDiggerGame(id) || isTrainGame(id) || isBoatGame(id) || id === "galloping" || id === "reading");
+  it("have a kart only in the canyon's games, the digger in the town's digger games, the engine in the railway's driving games, the boat in the harbour's sailing games, the pony in the two of the castle's ridden on her and the ball on the marble run: the others have none", () => {
+    for (const id of ACTION_GAMES)
+      expect(activityKart(startActivity(id, 1, 7, 0)) !== null, id).toBe(
+        isDrivingGame(id) || isDiggerGame(id) || isTrainGame(id) || isBoatGame(id) || id === "galloping" || id === "reading" || id === "marbling",
+      );
   });
 
   it("drive the kart with the go pedal, the brake and the wheel", () => {
@@ -361,8 +370,8 @@ describe("the canyon's driving games", () => {
   });
 
   it("have answer buttons only at the skittle lane and the new road's ditches, and holds to pick only on the climbing rock", () => {
-    // The castle's answer buttons are in castleHub.test.ts.
-    for (const id of ACTION_GAMES.filter((game) => game !== "skittles" && game !== "bridging" && !isCastleGame(game))) {
+    // The castle's answer buttons are in castleHub.test.ts, and the fair's answers in fairActivities.test.ts.
+    for (const id of ACTION_GAMES.filter((game) => game !== "skittles" && game !== "bridging" && !isCastleGame(game) && !isFunfairGame(game))) {
       const game = play(startActivity(id, 1, 7, 0), 2).game;
       const answered = answerActivity(game, 3);
       expect(answered.game, id).toBe(game);
@@ -462,10 +471,10 @@ describe("the canyon's driving games", () => {
 
 describe("the town's building games", () => {
   const GO = { throttle: 1, brake: 0 };
-  const PRESSES: readonly ActivityPress[] = ["left", "right", "up", "down", "go", "scoop"];
+  const PRESSES: readonly AnyPress[] = ["left", "right", "up", "down", "go", "scoop", "turn", "next"];
 
   /** What a game's own rules make of a press, or null for a press it does not take. */
-  function own(game: ActivityGame, press: ActivityPress): { state: unknown; events: readonly unknown[] } | null {
+  function own(game: ActivityGame, press: AnyPress): { state: unknown; events: readonly unknown[] } | null {
     switch (game.id) {
       case "stacking":
         return press === "left" || press === "right" || press === "down" ? pressStack(game.state, press) : null;
@@ -474,7 +483,7 @@ describe("the town's building games", () => {
       case "rolling":
         return press === "up" || press === "down" || press === "go" ? pressRoll(game.state, press) : null;
       case "piping":
-        return press === "scoop" ? null : pressPipes(game.state, press);
+        return press === "scoop" || press === "turn" || press === "next" ? null : pressPipes(game.state, press);
       case "digging":
         return press === "scoop" ? scoopDig(game.state, TOWN_DIG) : null;
       default:
@@ -549,8 +558,8 @@ describe("the town's building games", () => {
   });
 
   it("routes each press to the game that uses it and leaves every other game as it was", () => {
-    // The railway's games have tests of their own, in `railwayGames.test.ts`, and so have the harbour's and, in `gardenHub.test.ts` and `castleHub.test.ts`, the garden's and the castle's, which take presses of their own.
-    for (const id of ACTION_GAMES.filter((game) => !isRailwayGame(game) && !isHarbourGame(game) && !isGardenGame(game) && !isCastleGame(game))) {
+    // The railway's games have tests of their own, in `railwayGames.test.ts`, and so have the harbour's and, in `gardenHub.test.ts`, `castleHub.test.ts` and `fairActivities.test.ts`, the garden's, the castle's and the fair's, which take presses of their own.
+    for (const id of ACTION_GAMES.filter((game) => !isRailwayGame(game) && !isHarbourGame(game) && !isGardenGame(game) && !isCastleGame(game) && !isFunfairGame(game))) {
       const game = underway(id);
       for (const press of PRESSES) {
         const theirs = own(game, press);
@@ -580,8 +589,8 @@ describe("the town's building games", () => {
   });
 
   it("routes a tapped pipe only to Pipe Tunnels, and leaves the games before the harbour's as they were", () => {
-    // Taps on the garden's boards are in gardenHub.test.ts, and those at the castle in castleHub.test.ts.
-    for (const id of ACTION_GAMES.filter((game) => game !== "sharing" && !isGardenGame(game) && !isCastleGame(game))) {
+    // Taps on the garden's boards are in gardenHub.test.ts, those at the castle in castleHub.test.ts and touches at the fair in fairActivities.test.ts.
+    for (const id of ACTION_GAMES.filter((game) => game !== "sharing" && !isGardenGame(game) && !isCastleGame(game) && !isFunfairGame(game))) {
       const game = underway(id);
       if (game.id !== "piping") {
         const step = tapActivity(game, 0);

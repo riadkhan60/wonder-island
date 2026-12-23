@@ -35,6 +35,8 @@ const FIRST_WELCOME: Record<WorldId, string> = {
   garden: "Welcome to Dewdrop Garden! Hop on Shimmer the dragonfly and fly. Find stars and gems!",
   // The castle is for riding, and for reading: Domino waits by the stables, not far from where Milo lands.
   castle: "Welcome to Storybook Castle! Ride Domino the pony, and jump the hedges. Find stars and gems!",
+  // The fair is for rolling: the big see-through ball beside the way is the child's from the first moment.
+  funfair: "Welcome to Lantern Fair! Hop in your ball and roll. Find the stars, the gems and the batlings!",
 };
 
 /**
@@ -236,6 +238,14 @@ const JOB_WORDS: Record<
     first: (n) => `Good morning, window! Can you open all ${n}?`,
     half: (n) => `${n} windows open! You are half way there!`,
     last: (n) => `All ${n} windows are open! What a sunny castle!`,
+  },
+  pump: {
+    waiting: (n) => `${n} soft animals are lying flat. Can you pump them up?`,
+    ask: "This soft animal is lying flat. Can you pump it up?",
+    action: "Pump it up",
+    first: (n) => `Up it comes, and now you can bounce on it! Can you pump up all ${n}?`,
+    half: (n) => `${n} animals pumped up! You are half way there!`,
+    last: (n) => `All ${n} soft animals are up! Have a bounce on every one!`,
   },
 };
 

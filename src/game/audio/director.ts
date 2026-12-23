@@ -5,6 +5,7 @@
 import { activityWords, againWords, type WordsTone } from "@/game/logic/actionWords";
 import type { ActivityEvent, ActivityGame } from "@/game/logic/activities";
 import { byTheWay } from "@/game/logic/castleWords";
+import { rollSpeed } from "@/game/logic/ball";
 import { chimeRate } from "@/game/logic/chimes";
 import { KART, type KartEvent } from "@/game/logic/kart";
 import type { ShimmerEvent } from "@/game/logic/dragonflyFlight";
@@ -37,6 +38,7 @@ import { audio, type EngineSound, type MusicId, type PlayOptions, type SfxId } f
 import { answersTownCall, diggerHum, DIGGER_STARTS, settlesTownCall, townSounds, type Sound } from "./townSounds";
 import { answersHarbourCall, harbourSounds, settlesHarbourCall } from "./harbourSounds";
 import { answersCastleCall, castleSounds, GETS_DOWN, GETS_UP, Hooves, ponySounds, riddenNow, settlesCastleCall } from "./castleSounds";
+import { answersFairCall, ballRoll, fairSounds, fairTurn, rideSounds, settlesFairCall } from "./funfairSounds";
 import { voice } from "./voice";
 
 const GREETINGS: Record<Species, SfxId> = {
@@ -124,6 +126,13 @@ const GREETINGS: Record<Species, SfxId> = {
   peacock: "peeow",
   wolf: "awoo",
   panda: "mip",
+  bat: "flit",
+  pangolin: "skitter",
+  possum: "tutut",
+  kiwi: "keewee",
+  tapir: "wheeoo",
+  wombat: "chortle",
+  nightingale: "warble",
 };
 
 /**
@@ -152,6 +161,8 @@ const PEEPS: Record<LittleKind, number> = {
   buglet: 1.42,
   // Deep, for one so small: she will be a dragon one day.
   dragonet: 0.82,
+  // And the highest voice of them all, though not the smallest: a baby bat.
+  batling: 1.52,
 };
 
 /** Each helping job sounds like its work, and every one of them ends in a little sparkle. */
@@ -172,6 +183,7 @@ const JOB_SOUNDS: Record<JobKind, SfxId> = {
   mend: "mend",
   prop: "twine",
   open: "shutters",
+  pump: "inflate",
 };
 
 const TUNES: Record<WorldId, MusicId> = {
@@ -191,6 +203,7 @@ const TUNES: Record<WorldId, MusicId> = {
   harbour: "music-harbour",
   garden: "music-garden",
   castle: "music-castle",
+  funfair: "music-funfair",
 };
 
 /**
@@ -594,6 +607,13 @@ function activitySounds(activity: ActivityEvent, game?: ActivityGame): Sound[] {
     case "telling":
     case "shelving":
       return castleSounds(activity, rising);
+    case "marbling":
+    case "coasting":
+    case "putting":
+    case "tossing":
+    case "wheeling":
+    case "tiling":
+      return fairSounds(activity, { kart: kartSounds, nudge: knock });
   }
   return [];
 }
@@ -603,6 +623,9 @@ const steams = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind
 
 /** Whether it is Domino he rides there: a friend, who neither starts up nor hums. */
 const rides = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "pony";
+
+/** Whether it is the fair's big ball, which has no engine at all. */
+const rolls = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "ball";
 
 /** The parts of the game's state that say whether, and how fast, Milo is driving. */
 type AtTheWheel = Pick<ReturnType<typeof useGameStore.getState>, "phase" | "activity" | "drive">;
@@ -623,6 +646,7 @@ function engineSound(state: AtTheWheel): EngineSound | null {
   if (!kart) return null;
   if (digs()) return diggerHum(kart.speed);
   if (steams()) return steamSound(kart.speed);
+  if (rolls()) return ballRoll(rollSpeed(kart));
   const pace = Math.min(1, Math.abs(kart.speed) / KART.top);
   // Out on the water the hum is lower and softer: a little boat puttering along.
   const [pitch, loud] = vehicleIn(useProgressStore.getState().world)?.kind === "boat" ? [0.72, 0.65] : [1, 1];
@@ -892,6 +916,13 @@ function answersCall(activity: ActivityEvent): boolean {
       return activity.event.type === "right" || activity.event.type === "other" || activity.event.type === "slip";
     case "mirroring":
       return activity.event.type === "match";
+    case "marbling":
+    case "coasting":
+    case "putting":
+    case "tossing":
+    case "wheeling":
+    case "tiling":
+      return answersFairCall(activity);
   }
 }
 
@@ -945,6 +976,13 @@ function settlesCall(activity: ActivityEvent): boolean {
     case "telling":
     case "shelving":
       return settlesCastleCall(activity);
+    case "marbling":
+    case "coasting":
+    case "putting":
+    case "tossing":
+    case "wheeling":
+    case "tiling":
+      return settlesFairCall(activity);
     default:
       return answersCall(activity);
   }
@@ -976,6 +1014,8 @@ function sayingTurn(activity: ActivityEvent, tone: WordsTone, told: boolean): Tu
   if (activity.game === "bridging" && activity.event.type === "measure") return "call";
   if (activity.game === "bridging" && activity.event.type === "ask" && activity.event.first && told) return "aside";
   if (activity.game === "drumming" && activity.event.type === "ask" && activity.event.first && activity.event.round < 3 && told) return "aside";
+  const fair = fairTurn(activity, told);
+  if (fair) return fair;
   if (answersCall(activity)) return "answer";
   return tone === "call" ? "call" : "word";
 }
@@ -1147,13 +1187,14 @@ export function connectAudio(): () => void {
       later.clear();
     }),
     // Milo's kart between the games: it starts up as he hops in, and putters to a stop as he hops out. The digger does the same, lower, and the engine with steam.
+    // The fair's ball starts nothing: it wobbles as he steps in, and again as he steps out.
     gameEvents.on("kart-in", () => {
       if (rides()) hear(GETS_UP);
-      else audio.play(steams() ? "steamUp" : "rev", digs() ? DIGGER_STARTS : undefined);
+      else audio.play(rolls() ? "ballin" : steams() ? "steamUp" : "rev", digs() ? DIGGER_STARTS : undefined);
     }),
     gameEvents.on("kart-out", () => {
       if (rides()) hear(GETS_DOWN);
-      else audio.play(steams() ? "steamDown" : "putter", digs() ? DIGGER_STARTS : undefined);
+      else audio.play(rolls() ? "ballout" : steams() ? "steamDown" : "putter", digs() ? DIGGER_STARTS : undefined);
     }),
     gameEvents.on("pony-event", (event) => {
       for (const heard of ponySounds(event)) sound(heard);
@@ -1173,6 +1214,11 @@ export function connectAudio(): () => void {
     gameEvents.on("wings-out", () => audio.play("foldwings")),
     gameEvents.on("wings-event", (event) => {
       for (const heard of shimmerSounds(event)) sound(heard);
+    }),
+    // And the fair's two rides: what was still to be heard of the way goes with him as he gets off.
+    gameEvents.on("fair-ride", (ride) => {
+      if (ride.part === "off" || ride.part === "over") later.clear();
+      for (const heard of rideSounds(ride)) sound(heard);
     }),
     gameEvents.on("cable-boarded", () => audio.play("clunk")),
     gameEvents.on("cable-arrived", () => audio.play("clunk")),

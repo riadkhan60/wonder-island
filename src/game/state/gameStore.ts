@@ -24,11 +24,12 @@ import {
   type ActivityEvent,
   type ActivityGame,
   type ActivityInput,
-  type ActivityPress,
+  type AnyPress,
 } from "@/game/logic/activities";
 import { rideOver, startCableRide, type CableRide, type CableStop } from "@/game/logic/cableRide";
 import { bubbleStand, comeDown, earlyStop, startBubble, tickBubble, type BubbleRide, type BubbleStopId } from "@/game/logic/bubbleRide";
 import { readAloud } from "@/game/logic/castleWords";
+import { fairRideNear, fairRideOff, leaveCarousel, spinNow, startFairRide, tickFairRide, type CarouselSpin, type FairRide, type FairRideId } from "@/game/logic/fairRides";
 import { celebrationFromRewards, type Celebration } from "@/game/logic/celebrations";
 import { npcDialog, type DialogScript } from "@/game/logic/dialogs";
 import { drivenKart, nearKart as withinReach, type DriveEvent, type DriveState } from "@/game/logic/freeDrive";
@@ -181,6 +182,10 @@ interface GameState {
   nearCable: CableStop | null;
   /** The cable car's ride while Milo is in a cabin; null on his feet. */
   ride: CableRide | null;
+  /** The ride at Lantern Fair he could get on, and the one he is on; and how far the carousel there has been turned by his rides on it. */
+  nearFairRide: FairRideId | null;
+  fairRide: FairRide | null;
+  fairSpin: CarouselSpin;
   /**
    * Milo's kart in Turbo Canyon, between the canyon's games: standing parked,
    * or with him at the wheel. Null in every other world, and until the canyon
@@ -266,7 +271,7 @@ interface GameState {
   /** The child taps one of the numbers Arlo offers as the answer to his skittle question, or one of Hazel's planks. */
   answerActivity: (number: number) => void;
   /** The child presses one of the big buttons of a town game: a lever, Lower, Let go, Turn or Scoop. */
-  pressActivity: (press: ActivityPress) => void;
+  pressActivity: (press: AnyPress) => void;
   /** The child taps one of the pipes at Pipe Tunnels, by its place on the board. */
   tapActivity: (cell: number) => void;
   /** After a mountain game's round: on to the next one, the same one again, or away once the game is finished. */
@@ -277,6 +282,10 @@ interface GameState {
   tickRide: (now: number) => void;
   /** Moves Esme's bubble along to `now` (the game clock): it sets Milo down once it has come down at a hoop. */
   tickBubble: (now: number) => void;
+  /** Moves Milo's ride at the fair along to `now` and sets him down at its end; between rides, sees whether he stands at one. */
+  tickFairRide: (now: number, milo: { x: number; y: number; z: number }) => void;
+  /** Milo gets on the ride he stands at or, on one, off it at once. */
+  hopFairRide: () => void;
   /**
    * Moves Milo's kart along to `now` (the game clock) between the canyon's
    * games, with the child's pedals and wheel and where Milo is. A kart with
@@ -329,6 +338,9 @@ function canFlyTo(world: WorldId): boolean {
   return world !== from && isWorldOpen(progress, world, useSettingsStore.getState().openWorlds);
 }
 
+/** For so long after Milo gets on a ride at the fair a press does nothing: the second tap of a double tap is no wish to get off. */
+const RIDE_SETTLED = 0.5;
+
 /** What is left behind whenever Milo leaves a world. */
 const NOTHING_IN_FLIGHT = {
   dialog: null,
@@ -341,6 +353,8 @@ const NOTHING_IN_FLIGHT = {
   tune: null,
   nearCable: null,
   ride: null,
+  nearFairRide: null,
+  fairRide: null,
   nearKart: false,
   nearShimmer: false,
   bubble: null,
@@ -580,6 +594,9 @@ export const useGameStore = create<GameState>()((set, get) => {
     tune: null,
     nearCable: null,
     ride: null,
+    nearFairRide: null,
+    fairRide: null,
+    fairSpin: leaveCarousel(null, 0),
     drive: null,
     nearKart: false,
     shimmer: null,
@@ -607,11 +624,11 @@ export const useGameStore = create<GameState>()((set, get) => {
     },
 
     quitToMenu: () => {
-      const { activity, ride, bubble } = get();
+      const { activity, ride, bubble, fairRide } = get();
       // Milo is set down on his feet, rather than left on a sled, in the sky or in a cabin:
-      // by the game's friend, or at the station the cable car, or the hoop the bubble, was taking him to.
-      const spot = activity ? DROP_OFF[activity.id] : ride ? CABLE_CAR[ride.to] : bubble ? bubbleStand(bubble.to) : null;
-      set({ phase: "menu", panel: null, dialog: null, minigame: null, activity: null, ride: null, bubble: null, tune: null });
+      // by the game's friend, at the station the cable car or by the hoop the bubble was taking him to, or beside the fair's ride.
+      const spot = activity ? DROP_OFF[activity.id] : ride ? CABLE_CAR[ride.to] : bubble ? bubbleStand(bubble.to) : fairRide ? fairRideOff(fairRide, runtime.time) : null;
+      set({ phase: "menu", panel: null, dialog: null, minigame: null, activity: null, ride: null, bubble: null, fairRide: null, tune: null });
       // Out of a driving game he stays in his kart, just where it was.
       const kart = activity ? activityKart(activity.game) : null;
       if (activity && kart) set({ drive: drivenOn(activity.game, kart) });
@@ -657,6 +674,10 @@ export const useGameStore = create<GameState>()((set, get) => {
     interact: () => {
       const state = get();
       if (state.phase !== "playing" || state.flight !== null || state.ride !== null) return;
+      if (state.fairRide) {
+        if (actionNow(state) === "ride-out") state.hopFairRide();
+        return;
+      }
       if (state.dialog) {
         state.advanceDialog();
         return;
@@ -684,6 +705,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       else if (action === "music") state.playMusicBox(runtime.time);
       else if (action === "cable" && state.nearCable) boardCable(state.nearCable);
       else if (action === "bubble-in" && state.nearBubble) boardBubble(state.nearBubble);
+      else if (action === "ride-in") state.hopFairRide();
       else if (action === "balloon") set({ panel: "worlds" });
       else if (action === "kart-in" || action === "kart-out") state.hopKart();
       else if (action === "wings-in" || action === "wings-out") state.hopShimmer();
@@ -811,7 +833,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const progress = currentProgress();
       const world = currentWorld();
       if (progress[world.id].mission !== "active" || !allFound(progress, world.id)) return false;
-      if (state.phase !== "playing" || state.dialog || state.minigame || state.activity || state.ride || state.bubble) return false;
+      if (state.phase !== "playing" || state.dialog || state.minigame || state.activity || state.ride || state.bubble || state.fairRide) return false;
       openDialog(npcDialog(world.mission.host, progress));
       return true;
     },
@@ -1011,6 +1033,40 @@ export const useGameStore = create<GameState>()((set, get) => {
       requestTeleport({ x, z, yaw });
       gameEvents.emit("bubble-out", { at: bubble.to });
     },
+
+    tickFairRide: (now, milo) => {
+      const state = get();
+      const { fairRide } = state;
+      if (!fairRide) {
+        // In his ball, or right beside it, he is at the ball.
+        const near = currentWorld().id === "funfair" && state.flight === null ? fairRideNear(milo, state.drive?.kart) : null;
+        if (near !== state.nearFairRide) set({ nearFairRide: near });
+        return;
+      }
+      if (state.phase !== "playing") return;
+      const { ride, events } = tickFairRide(fairRide, now);
+      if (ride !== fairRide) set(ride || fairRide.id === "helter" ? { fairRide: ride } : { fairRide: ride, fairSpin: leaveCarousel(fairRide, now) });
+      for (const event of events) gameEvents.emit("fair-ride", { id: fairRide.id, part: event.type === "part" ? event.part : event.type });
+      if (!ride) requestTeleport(fairRideOff(fairRide, now));
+    },
+
+    hopFairRide: () => {
+      const state = get();
+      const { fairRide, nearFairRide } = state;
+      if (fairRide) {
+        if (state.phase !== "playing" || runtime.time - fairRide.since < RIDE_SETTLED) return;
+        set(fairRide.id === "helter" ? { fairRide: null } : { fairRide: null, fairSpin: leaveCarousel(fairRide, runtime.time) });
+        requestTeleport(fairRideOff(fairRide, runtime.time));
+        gameEvents.emit("fair-ride", { id: fairRide.id, part: "off" });
+        return;
+      }
+      if (nearFairRide === null || isInputBlocked(state)) return;
+      stopTune();
+      const ride = startFairRide(nearFairRide, runtime.player, runtime.time, spinNow(state.fairSpin, runtime.time));
+      set({ fairRide: ride, nearFairRide: null });
+      gameEvents.emit("fair-ride", { id: ride.id, part: ride.told });
+    },
+
     selectItem: (itemId) => {
       const session = get().minigame;
       if (!session || session.status !== "playing") return;
@@ -1181,32 +1237,35 @@ export function onWings(state: Pick<GameState, "activity" | "shimmer">): boolean
 }
 
 /** What pressing E, Enter or the action button does while Milo is out and about. */
-export type PlayAction = "talk" | "job" | "music" | "cable" | "balloon" | "kart-in" | "kart-out" | "wings-in" | "wings-out" | "bubble-in" | "bubble-down";
+export type PlayAction = "talk" | "job" | "music" | "cable" | "balloon" | "kart-in" | "kart-out" | "wings-in" | "wings-out" | "bubble-in" | "bubble-down" | "ride-in" | "ride-out";
 
 /**
  * What the action does now, so that the button on screen always shows what E
  * would do: a friend comes first, then a helping job, the music box, the cable
- * car, the balloon and, last, Milo's kart, to hop into when he is beside it and
+ * car, the fair's rides, the balloon and, last, Milo's kart, to hop into when he is beside it and
  * out of from the seat. A tune is copied by hopping from one note to the next on
  * foot, so from the seat the music box is passed over and the button lets him
  * out instead. Once he has asked to get out of a moving kart it stays the way
- * out until the kart has pulled up and set him down. Null when there is nothing
+ * out until the kart has pulled up and set him down. On a ride at the fair it is
+ * the way off, all the way. Null when there is nothing
  * to do, and whenever the button has other work: in a game, or with a card up.
  */
 export function actionNow(
   state: Pick<
     GameState,
-    "phase" | "dialog" | "minigame" | "activity" | "ride" | "celebrations" | "panel" | "flight" | "nearbyNpc" | "nearbyJob" | "nearMusic" | "nearCable" | "nearBalloon" | "drive" | "nearKart" | "shimmer" | "nearShimmer" | "bubble" | "nearBubble"
+    "phase" | "dialog" | "minigame" | "activity" | "ride" | "celebrations" | "panel" | "flight" | "nearbyNpc" | "nearbyJob" | "nearMusic" | "nearCable" | "nearBalloon" | "drive" | "nearKart" | "shimmer" | "nearShimmer" | "bubble" | "nearBubble" | "fairRide" | "nearFairRide"
   >,
 ): PlayAction | null {
   // Up in the bubble there is only one thing to ask for: to come down sooner, while there is a hoop on the way.
   if (state.bubble && !isInputBlocked({ ...state, bubble: null })) return earlyStop(state.bubble) ? "bubble-down" : null;
+  if (state.fairRide) return state.phase === "playing" && state.panel === null && !celebrationUp(state) ? "ride-out" : null;
   if (isInputBlocked(state) || state.activity !== null) return null;
   if (state.nearbyNpc) return "talk";
   if (state.nearbyJob) return "job";
   if (state.nearMusic && !atTheWheel(state) && !onWings(state)) return "music";
   if (state.nearCable) return "cable";
   if (state.nearBubble && !atTheWheel(state)) return "bubble-in";
+  if (state.nearFairRide) return "ride-in";
   if (state.nearBalloon) return "balloon";
   if (onWings(state)) return "wings-out";
   if (state.nearShimmer) return "wings-in";
@@ -1216,13 +1275,14 @@ export function actionNow(
 
 /** True whenever Milo should not respond to movement input. */
 export function isInputBlocked(
-  state: Pick<GameState, "phase" | "dialog" | "minigame" | "activity" | "ride" | "bubble" | "celebrations" | "panel" | "flight">,
+  state: Pick<GameState, "phase" | "dialog" | "minigame" | "activity" | "ride" | "bubble" | "fairRide" | "celebrations" | "panel" | "flight">,
 ): boolean {
   return (
     state.phase !== "playing" ||
     state.flight !== null ||
     state.ride !== null ||
     state.bubble !== null ||
+    state.fairRide !== null ||
     state.dialog !== null ||
     state.minigame !== null ||
     // Among the lambs Milo walks about himself; sledding, flying and climbing, the game moves him.

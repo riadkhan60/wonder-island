@@ -34,6 +34,7 @@ import { engineRace, leverGlow, pressPad, railwayKeys, railwayTask, type LeverKi
 import { chartView, harbourTask, harbourWay, quayKeys, quayPad, regattaCard, type ChartView, type QuayPad } from "./harbourPad";
 import { gardenAnswers, gardenPad, gardenTask, type GardenPad } from "./gardenPad";
 import { castleKeys, castleTask, castleView, gallopCard, ponyWay, type CastleView } from "./castlePad";
+import { fairCall, fairPad, fairPedal, fairRace, fairTask, type FairPad } from "./funfairPad";
 
 /**
  * Two big arrows across the bottom, two stacked on one side, three letter
@@ -48,7 +49,7 @@ import { castleKeys, castleTask, castleView, gallopCard, ponyWay, type CastleVie
  * gardenPad.ts gives. On Domino's back, the wheel, Whoa, Go and Jump; at the
  * castle's games of words, the buttons castlePad.ts gives.
  */
-export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay" | "wings" | "garden" | "pony" | "castle";
+export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay" | "wings" | "garden" | "pony" | "castle" | "fair";
 
 export function padKind(id: ActionGameId): PadKind {
   switch (id) {
@@ -111,6 +112,14 @@ export function padKind(id: ActionGameId): PadKind {
     case "telling":
     case "shelving":
       return "castle";
+    case "marbling":
+      return "drive";
+    case "coasting":
+    case "putting":
+    case "tossing":
+    case "wheeling":
+    case "tiling":
+      return "fair";
   }
 }
 
@@ -201,6 +210,8 @@ export function keyHints(id: ActionGameId): KeyHint[] {
     case "chiming":
     case "routing":
       return railwayKeys(id);
+    case "marbling":
+      return drivingKeys();
     case "sailing":
     case "charting":
       return DRIVING_KEYS.map((hint) => ({ keys: [...hint.keys], what: hint.what }));
@@ -225,6 +236,13 @@ export function keyHints(id: ActionGameId): KeyHint[] {
     case "telling":
     case "shelving":
       return castleKeys(id);
+    // And the fair's (see funfairPad.ts).
+    case "coasting":
+    case "putting":
+    case "tossing":
+    case "wheeling":
+    case "tiling":
+      return [];
   }
 }
 
@@ -300,7 +318,7 @@ export function callCard(game: ActivityGame, voice: boolean): CallCard | null {
       return game.state.phase === "choose" ? { who: ACTIVITY_HOSTS.climbing, word: climbAskLine(game.state), arrow: null, glow: false } : null;
     // The driving games' friends say what to do once, and it stays up on a card of its own.
     default:
-      return null;
+      return fairCall(game);
   }
 }
 
@@ -409,7 +427,7 @@ export function taskCard(game: ActivityGame): TaskCard | null {
       return state.said && state.phase === "turn" ? { who: ACTIVITY_HOSTS.piping, words: "Join the tap to the fountain!", sum: null, way: false } : null;
     }
     default:
-      return railwayTask(game) ?? harbourTask(game) ?? gardenTask(game) ?? castleTask(game);
+      return railwayTask(game) ?? harbourTask(game) ?? gardenTask(game) ?? castleTask(game) ?? fairTask(game);
   }
 }
 
@@ -747,6 +765,8 @@ export interface ActivityView {
   pad?: GardenPad;
   /** The buttons and the card of the castle's games; nothing for the others. */
   castle?: CastleView;
+  /** And those of the fair's. */
+  fair?: FairPad;
   race: RaceCard | null;
   tally: RoundCount | null;
   /** The pedal that glows in the kart, to help. */
@@ -781,9 +801,10 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     answers: game.id === "skittles" ? answerButtons(game.state) : gardenAnswers(game),
     pad: gardenPad(game) ?? undefined,
     castle: castleView(game, voice) ?? undefined,
-    race: game.id === "laps" ? raceCard(game.state) : game.id === "sailing" ? regattaCard(game.state) : game.id === "galloping" ? gallopCard(game.state) : engineRace(game),
+    fair: fairPad(game) ?? undefined,
+    race: game.id === "laps" ? raceCard(game.state) : game.id === "sailing" ? regattaCard(game.state) : game.id === "galloping" ? gallopCard(game.state) : (engineRace(game) ?? fairRace(game)),
     tally: game.id === "galloping" ? null : roundCount(game),
-    pedal: (game.id === "laps" && cupGlow(game.state)) || undefined,
+    pedal: (game.id === "laps" && cupGlow(game.state)) || fairPedal(game),
     levers: leverButtons(game),
     planks: game.id === "bridging" ? plankButtons(game.state) : null,
     presses: pressPad(game) ?? undefined,

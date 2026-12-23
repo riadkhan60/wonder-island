@@ -61,6 +61,12 @@ export type IconName =
   | "shutters"
   | "bubble"
   | "bubbleDown"
+  | "pump"
+  | "ballIn"
+  | "ballOut"
+  | "slide"
+  | "carousel"
+  | "hopOff"
   | "less"
   | "more";
 
@@ -102,6 +108,15 @@ const digger = (
     />
     <path d="M17.6 18.6 22.4 9.4 27.4 16.4" {...stroke} strokeWidth={3} />
     <path d="M24.2 16.8h6.4c.2 3.4-1.4 5.6-4.8 6.2Z" {...soft} strokeWidth={1.6} />
+  </>
+);
+
+/** The fair's big clear ball: round, with one of its open windows in the middle, and bars from the window's rim to its edge. */
+const bigBall = (
+  <>
+    <circle cx="16" cy="21.6" r="8.4" {...stroke} strokeWidth={2.8} />
+    <circle cx="16" cy="21.6" r="3.2" {...stroke} strokeWidth={2.2} />
+    <path d="M16 13.6v4.400M16 25.200v4.400M8 21.6h4.400M19.600 21.6h4.400" {...stroke} strokeWidth={2.2} />
   </>
 );
 
@@ -571,6 +586,57 @@ const ICONS: Record<IconName, ReactNode> = {
       <circle cx="16" cy="11" r="8.6" {...stroke} strokeWidth={3} />
       <path d="M11.2 10a5 5 0 0 1 3.6-3.9" {...stroke} strokeWidth={2.4} />
       <path d="M16 21v7.6M12 25.2l4 4 4-4" {...stroke} strokeWidth={3.2} />
+    </>
+  ),
+  // A pump: its handle pulled up out of the barrel, its foot on the ground, and a hose to the round thing it is filling.
+  pump: (
+    <>
+      <path d="M5.4 4.4h10.8M10.8 4.4v8" {...stroke} strokeWidth={3} />
+      <path d="M7.6 13.200h6.400v12.400H7.6Z" {...soft} strokeWidth={2} />
+      <path d="M4.4 28h12.8" {...stroke} strokeWidth={3} />
+      <path d="M14.600 23.6c5.400 1 3.400-5.400 7.400-7" {...stroke} strokeWidth={2.4} />
+      <circle cx="24.4" cy="11.6" r="5" fill="currentColor" />
+      <path d="M22.6 10.4c.3-.9 1-1.500 1.900-1.700" fill="none" stroke="var(--icon-cut, #fff)" strokeWidth={1.5} strokeLinecap="round" />
+    </>
+  ),
+  // The big ball with an arrow down into it: hop in.
+  ballIn: (
+    <>
+      {bigBall}
+      <path d="M16 1.900v7M12.100 5.200 16 9.100l3.900-3.900" {...stroke} strokeWidth={3.2} />
+    </>
+  ),
+  ballOut: (
+    <>
+      {bigBall}
+      <path d="M16 9.200V2.200M12.100 6.100 16 2.200l3.900 3.900" {...stroke} strokeWidth={3.2} />
+    </>
+  ),
+  // The helter-skelter: its pointed roof, its tower, and the slide that winds down round it and runs out at the bottom.
+  slide: (
+    <>
+      <path d="M15 2.6 9.600 8.800h10.800Z" {...soft} strokeWidth={2} />
+      <path d="M11.200 11.200h7.600l2 16.200H9.200Z" {...soft} strokeWidth={1.6} />
+      <path d="M9.600 16.200c3.600 1.900 7.400 1.500 10.400-1.200M8.800 22.600c4.200 2.200 8.600 1.700 12-1.400" fill="none" stroke="var(--icon-cut, #fff)" strokeWidth={2} strokeLinecap="round" />
+      <path d="M21.400 22.400c1 3.400 3.400 5.200 7 5.200" {...stroke} strokeWidth={3} />
+      <path d="M4.400 28.400h16" {...stroke} strokeWidth={2.600} />
+    </>
+  ),
+  // The carousel: its round roof, a pony on its pole to either side, and the boards they stand on.
+  carousel: (
+    <>
+      <path d="M16 3.400 4.400 10.400h23.200Z" {...soft} strokeWidth={2.4} />
+      <path d="M16 10.400v16M9 10.400v16M23 10.400v16" {...stroke} strokeWidth={2} />
+      <path d="M4.800 19.800c0-1.400 1-2.300 2.400-2.300h2.600l1.900-2.400c1.200.4 1.700 1.500 1.400 2.600l-.9 3.100c-.3 1-1.100 1.600-2.100 1.600H7.200c-1.400 0-2.400-1.100-2.400-2.600ZM18.800 21.400c0-1.400 1-2.300 2.400-2.300h2.600l1.900-2.400c1.200.4 1.700 1.500 1.400 2.600l-.9 3.100c-.3 1-1.100 1.600-2.100 1.600h-2.900c-1.400 0-2.400-1.100-2.400-2.600Z" fill="currentColor" />
+      <path d="M4 28h24" {...stroke} strokeWidth={3} />
+    </>
+  ),
+  // A hop over and down to the ground: get off.
+  hopOff: (
+    <>
+      <path d="M6.400 18.400C7.400 8 19 5.600 22.400 17.600" {...stroke} strokeWidth={3.4} />
+      <path d="M17.200 14.800 22.800 19.400l3.600-6.200" {...stroke} strokeWidth={3.4} />
+      <path d="M4.600 27.400h22.800" {...stroke} strokeWidth={3.2} />
     </>
   ),
   less: <path d="M7 16h18" {...stroke} strokeWidth={5.4} />,

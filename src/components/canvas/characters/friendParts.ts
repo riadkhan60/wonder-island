@@ -39,6 +39,7 @@ import { buildDeer, buildFawn, buildFerret, buildHorse, buildMagpie, buildMoose,
 import { buildAlbatross, buildFlamingo, buildHeron, buildLobster, buildManatee, buildPuffin, buildPuffling, buildSeal } from "./harbourFriends";
 import { GARDEN_FRIENDS, buildBuglet } from "./gardenFriends";
 import { CASTLE_FRIENDS_BY_ANIMAL, buildDragonet } from "./castleFriends";
+import { FUNFAIR_FRIENDS, buildBatling } from "./funfairFriends";
 
 const EYE = MILO.eye;
 
@@ -5175,6 +5176,7 @@ const builders: Record<Species, () => FriendModel> = {
   flamingo: buildFlamingo,
   ...GARDEN_FRIENDS,
   ...CASTLE_FRIENDS_BY_ANIMAL,
+  ...FUNFAIR_FRIENDS,
 };
 const models = new Map<Species, FriendModel>();
 
@@ -5622,6 +5624,7 @@ const littleBuilders: Record<LittleKind, () => THREE.BufferGeometry> = {
   puffling: buildPuffling,
   buglet: buildBuglet,
   dragonet: buildDragonet,
+  batling: buildBatling,
 };
 const littleOnes = new Map<LittleKind, THREE.BufferGeometry>();
 

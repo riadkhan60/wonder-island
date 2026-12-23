@@ -9,7 +9,7 @@
  */
 import type { MoveInput } from "@/game/input/input";
 import type { ActionGameId } from "@/game/world/types";
-import type { ActivityPress } from "./activities";
+import type { AnyPress } from "./activities";
 import type { KartInput } from "./kart";
 import type { PonyInput } from "./pony";
 import type { EngineInput } from "./railEngine";
@@ -87,13 +87,15 @@ export function reinsFor(keys: DriveKeys, stick: { x: number; y: number }, jumpH
   return { ...driveFor(keys, stick, false), jump: jumpHeld };
 }
 
-/** The arrow keys and the jump key, each held or not. */
+/** The arrow keys and the jump key, each held or not; and the two keys that turn a tile and take the next on the fair's stage. */
 export interface PressKeys {
   left: boolean;
   right: boolean;
   up: boolean;
   down: boolean;
   jump: boolean;
+  turn?: boolean;
+  next?: boolean;
 }
 
 /**
@@ -107,7 +109,7 @@ export interface PressKeys {
  * take them back, and Space is the big button. A game with no keys here takes
  * no presses from them.
  */
-const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, ActivityPress>>>> = {
+const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, AnyPress>>>> = {
   stacking: { left: "left", right: "right", down: "down", jump: "down" },
   weighing: { up: "up", down: "down" },
   rolling: { up: "up", down: "down", jump: "go" },
@@ -130,20 +132,25 @@ const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, A
   rhyming: { left: "left", right: "right", jump: "go" },
   telling: { left: "left", right: "right", jump: "go" },
   shelving: { left: "left", right: "right", jump: "go" },
+  coasting: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  putting: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  tossing: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  wheeling: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  tiling: { left: "left", right: "right", up: "up", down: "down", jump: "go", turn: "turn", next: "next" },
 };
 
 /** The order presses come in when keys go down together. */
-const KEY_ORDER: readonly (keyof PressKeys)[] = ["left", "right", "up", "down", "jump"];
+const KEY_ORDER: readonly (keyof PressKeys)[] = ["left", "right", "up", "down", "jump", "turn", "next"];
 
 /**
  * The buttons pressed this frame in one of the town's games: one press for
  * each key that has just gone down, and none more however long it is held.
  * Two keys going down together for the same button press it once.
  */
-export function pressesFor(id: ActionGameId, keys: PressKeys, before: PressKeys): ActivityPress[] {
+export function pressesFor(id: ActionGameId, keys: PressKeys, before: PressKeys): AnyPress[] {
   const buttons = PRESS_KEYS[id];
   if (!buttons) return [];
-  const presses: ActivityPress[] = [];
+  const presses: AnyPress[] = [];
   for (const key of KEY_ORDER) {
     const press = buttons[key];
     if (press && keys[key] && !before[key] && !presses.includes(press)) presses.push(press);

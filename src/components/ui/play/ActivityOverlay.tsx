@@ -43,6 +43,7 @@ import {
 } from "./actionPad";
 import { captions } from "./captions";
 import { CastleButtons, CastleCardView, PonyPad } from "./CastleButtons";
+import { FairButtons } from "./FairButtons";
 import { GardenButtons } from "./GardenButtons";
 import { QuayButtons, SeaChart } from "./HarbourPads";
 import { Lever, LeverPad, PlankButtons } from "./LeverPad";
@@ -380,7 +381,7 @@ export function ActivityOverlay() {
   const machine = pad === "crane" || pad === "scale" || pad === "ramp" || pad === "pipes" ? pad : null;
   const scoop = view.levers?.find((lever) => lever.press === "scoop");
   const roundDone = view.status === "round-complete" || view.status === "finished";
-  const hints = view.pad?.hints ?? view.quay?.hints ?? view.castle?.hints ?? keyHints(view.id);
+  const hints = view.pad?.hints ?? view.quay?.hints ?? view.castle?.hints ?? view.fair?.hints ?? keyHints(view.id);
   const rounds = Array.from({ length: view.rounds }, (_, i) => i + 1);
   const low = talkByButtons(view.id);
   const talk = (
@@ -474,6 +475,8 @@ export function ActivityOverlay() {
           <GardenButtons pad={view.pad} />
         ) : pad === "castle" && view.castle ? (
           <CastleButtons pad={view.castle.pad} />
+        ) : pad === "fair" && view.fair ? (
+          <FairButtons pad={view.fair} />
         ) : null}
         {!touch && pad && hints.length > 0 && <KeyCard className={pad === "garden" || pad === "wings" || pad === "castle" ? "hints--action hints--garden" : "hints--action"} hints={hints} />}
       </div>

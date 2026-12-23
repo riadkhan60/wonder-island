@@ -191,7 +191,7 @@ describe("celebrationFromRewards", () => {
   });
 
   it("says 'a' before every one of Storybook Castle's level names", () => {
-    const castle = LEVELS.slice(80);
+    const castle = LEVELS.slice(80, 86);
     expect(castle.map((level) => level.title)).toEqual(["Pony Rider", "Maze Walker", "Bubble Rider", "Story Teller", "Royal Guest", "Hero of Storybook Castle"]);
     for (const level of castle) {
       const card = celebrationFromRewards([{ type: "level-up", level: level.level, title: level.title }])!;
@@ -199,6 +199,14 @@ describe("celebrationFromRewards", () => {
     }
   });
 
+  it("says 'a' before every one of Lantern Fair's level names", () => {
+    const fair = LEVELS.slice(86, 92);
+    expect(fair.map((level) => level.title)).toEqual(["Lantern Gazer", "Slide Whizzer", "Ball Runner", "Coaster Rider", "Wheel Watcher", "Hero of Lantern Fair"]);
+    for (const level of fair) {
+      const card = celebrationFromRewards([{ type: "level-up", level: level.level, title: level.title }])!;
+      expect(card.subtitle, level.title).toBe(`You are now a ${level.title}!`);
+    }
+  });
   it("gives every world a picture of its own on its card", () => {
     const icons = WORLD_IDS.map((world) => celebrationFromRewards([{ type: "world-complete", world }])!.icon);
     for (const icon of icons) expect(icon).toBeTruthy();

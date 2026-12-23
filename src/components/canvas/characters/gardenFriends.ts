@@ -10,22 +10,22 @@ import { FRIENDS, MILO } from "../lib/palette";
 import type { FriendModel } from "./friendParts";
 
 /** A round body part: its middle, and how far it reaches across, up and forward. */
-interface Round {
+export interface Round {
   centre: Vec3;
   radii: Vec3;
 }
 
 const FORWARD = new THREE.Vector3(0, 0, 1);
 
-const lump = ({ centre, radii }: Round, detail = 3) => at(ball(1, detail), { p: centre, s: radii });
+export const lump = ({ centre, radii }: Round, detail = 3) => at(ball(1, detail), { p: centre, s: radii });
 
 /** How far forward a round part's front is at (x, y). */
-function frontOf({ centre, radii }: Round, x: number, y: number): number {
+export function frontOf({ centre, radii }: Round, x: number, y: number): number {
   return centre[2] + radii[2] * Math.sqrt(Math.max(0, 1 - ((x - centre[0]) / radii[0]) ** 2 - ((y - centre[1]) / radii[1]) ** 2));
 }
 
 /** A flat round spot on a round part, in the direction `way` from its middle. */
-function spot(on: Round, way: Vec3, size: number, color: string, detail = 1): THREE.BufferGeometry {
+export function spot(on: Round, way: Vec3, size: number, color: string, detail = 1): THREE.BufferGeometry {
   const w = new THREE.Vector3(...way).normalize();
   const p: Vec3 = [on.centre[0] + w.x * on.radii[0], on.centre[1] + w.y * on.radii[1], on.centre[2] + w.z * on.radii[2]];
   const out = new THREE.Vector3(w.x / on.radii[0], w.y / on.radii[1], w.z / on.radii[2]).normalize();
@@ -33,7 +33,7 @@ function spot(on: Round, way: Vec3, size: number, color: string, detail = 1): TH
 }
 
 /** Big dark eyes with a shine in each, centred on the eye line. */
-function bigEyes(across: number, forward: number, size: number): THREE.BufferGeometry {
+export function bigEyes(across: number, forward: number, size: number): THREE.BufferGeometry {
   return merge(
     [-1, 1].flatMap((side) => [
       part(ball(size, 2), MILO.eye, { p: [side * across, 0, forward], s: [1, 1.15, 0.5] }),
@@ -54,7 +54,7 @@ function feelers(foot: Vec3, end: Vec3, thick: number, color: string, tip: strin
 }
 
 /** Pink cheeks and a smile on a face. */
-function smile(face: Round, y: number, cheekX: number, cheek: string, mouth: string): THREE.BufferGeometry[] {
+export function smile(face: Round, y: number, cheekX: number, cheek: string, mouth: string): THREE.BufferGeometry[] {
   const [, middle, forward] = face.centre;
   return [
     ...[-1, 1].map((side) => {
@@ -67,14 +67,14 @@ function smile(face: Round, y: number, cheekX: number, cheek: string, mouth: str
   ];
 }
 
-const feet = (color: string, x = 0.19, z = 0.1) => [-1, 1].map((side) => part(ball(0.13, 2), color, { p: [side * x, 0.065, z], s: [1, 0.5, 1.35] }));
+export const feet = (color: string, x = 0.19, z = 0.1) => [-1, 1].map((side) => part(ball(0.13, 2), color, { p: [side * x, 0.065, z], s: [1, 0.5, 1.35] }));
 
 /** A soft arm with a round hand, or a mitten. */
-function softArm(color: string, hand: string, radius = 0.08): THREE.BufferGeometry {
+export function softArm(color: string, hand: string, radius = 0.08): THREE.BufferGeometry {
   return merge([part(capsule(radius, 0.26, 8, 3), color, { p: [0, -0.21, 0] }), part(ball(radius * 1.2, 2), hand, { p: [0, -0.4, 0.01] })]);
 }
 
-function friend(parts: THREE.BufferGeometry[], face: Round, eye: { x: number; y: number; size: number }, arm: THREE.BufferGeometry, shoulder: Vec3, radius = 0.62): FriendModel {
+export function friend(parts: THREE.BufferGeometry[], face: Round, eye: { x: number; y: number; size: number }, arm: THREE.BufferGeometry, shoulder: Vec3, radius = 0.62): FriendModel {
   const body = merge(parts);
   body.computeBoundingBox();
   return {

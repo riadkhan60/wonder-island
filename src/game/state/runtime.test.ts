@@ -22,6 +22,20 @@ describe("arriving in a world", () => {
     expect(runtime.teleport).toBeNull();
   });
 
+  it("forgets whatever a game or a ride of the last world was doing with him and with those who come along", () => {
+    runtime.shotKeepsMilo = false;
+    runtime.racing = true;
+    runtime.away = "vera";
+    runtime.waitAt = { x: 1, y: 2, z: 3 };
+    placeAtSpawn(getWorld("beach"));
+    expect(runtime.carry).toBeNull();
+    expect(runtime.shot).toBeNull();
+    expect(runtime.shotKeepsMilo).toBe(true);
+    expect(runtime.racing).toBe(false);
+    expect(runtime.away).toBeNull();
+    expect(runtime.waitAt).toBeNull();
+  });
+
   it("looks down at Milo the usual way on every island", () => {
     runtime.camera.pitch = 0.9;
     placeAtSpawn(getWorld("savanna"));

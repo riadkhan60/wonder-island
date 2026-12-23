@@ -1227,7 +1227,7 @@ describe("the friends with a game", () => {
     }
   });
 
-  it.each(["reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "castle"] as const)("in %s greet Milo each with a sound of their own", (world) => {
+  it.each(["reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "castle", "funfair"] as const)("in %s greet Milo each with a sound of their own", (world) => {
     const here = (npc: string) => getWorld(world).npcs.some((friend) => friend.id === npc);
     const sound = (npc: (typeof ALL_FRIENDS)[number]) => npcDialog(npc, createProgress()).lines[0].split("!")[0];
     const sounds = ALL_FRIENDS.filter(here).map(sound);

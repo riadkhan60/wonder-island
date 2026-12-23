@@ -25,6 +25,8 @@ const TOWN_STICKERS = stickersFrom("town-star");
 const HARBOUR_STICKERS = stickersFrom("harbour-star");
 /** And Dewdrop Garden's, after them. */
 const GARDEN_STICKERS = stickersFrom("garden-star");
+/** And Lantern Fair's, the last of all. */
+const FUNFAIR_STICKERS = stickersFrom("funfair-star");
 
 describe("the stickers to earn", () => {
   it("has a picture of its own for every sticker on the island, on a colour", () => {
@@ -65,11 +67,23 @@ describe("the stickers to earn", () => {
     for (const id of GARDEN_STICKERS) expect(lightness(tone(badge(id))), id).toBeGreaterThan(0.85);
     expect(tone(badge("garden-champion"))).toBe(worldTone("garden"));
   });
+
+  it("has twelve for Lantern Fair, on colours as light, no two of its games' alike", () => {
+    expect(FUNFAIR_STICKERS).toHaveLength(12);
+    expect(FUNFAIR_STICKERS[11]).toBe("funfair-tunes");
+    for (const id of FUNFAIR_STICKERS) expect(lightness(tone(badge(id))), id).toBeGreaterThan(0.85);
+    expect(new Set(FUNFAIR_STICKERS.map((id) => tone(badge(id)))).size).toBeGreaterThan(8);
+    expect(tone(badge("funfair-champion"))).toBe(worldTone("funfair"));
+  });
 });
 
 describe("the pictures of the worlds", () => {
   it("puts the garden's ticket on a colour well apart from every other world's", () => {
     for (const world of WORLD_IDS) if (world !== "garden") expect(apart(worldTone("garden"), worldTone(world)), world).toBeGreaterThan(0.05);
+  });
+
+  it("puts the fair's ticket on a dusky pink well apart from every other world's", () => {
+    for (const world of WORLD_IDS) if (world !== "funfair") expect(apart(worldTone("funfair"), worldTone(world)), world).toBeGreaterThan(0.07);
   });
 
   it("has a picture and a colour for every world, no two the same", () => {

@@ -52,6 +52,7 @@ import { FLAG_HOIST, flagMatrix } from "./flag";
 import { KITE_LINE } from "./kite";
 import { buildNetRack, NET } from "./netModel";
 import { buildSleepyWindow } from "./shutterModel";
+import { buildFlatAnimal, buildFullAnimal, buildPump } from "./softAnimals";
 
 export interface JobModels {
   /** Always there. */
@@ -131,6 +132,8 @@ export const JOB_SOLIDS: Record<JobKind, JobSolid | null> = {
   prop: null,
   // The wall a sleepy window is in: he walks round it, and its shutters swing open past him.
   open: { radius: 0.5, height: 0.95 },
+  // A soft animal lies flat, and he walks over it. Once it is full it is solid to him, which the fair sees to (PumpedAnimals).
+  pump: null,
 };
 
 const SOIL = "#7a5235";
@@ -1723,6 +1726,7 @@ const BUILDERS: Record<JobKind, () => JobModels> = {
   mend: buildNetRack,
   prop: droopingSeedling,
   open: buildSleepyWindow,
+  pump: () => ({ base: buildPump(), before: buildFlatAnimal(), after: buildFullAnimal(), focus: 0.7 }),
 };
 
 export function buildJobModels(kind: JobKind): JobModels {

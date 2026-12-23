@@ -87,7 +87,8 @@ function FirstStepsHints({ world }: { world: WorldId }) {
  * way to the driving games' wheel and pedals, with the action button over the
  * pedals, mostly to hop out; with a keyboard, a card of a kart's keys says so.
  * On Shimmer's back they give way to the stick and two buttons to go up and
- * down, with the button to land over them.
+ * down, with the button to land over them. On a ride at Lantern Fair there is
+ * nothing to steer, and one button to get off.
  * Among Lola's lambs only the stick and jump are left: the round-up's own words
  * and buttons are on screen instead.
  */
@@ -100,12 +101,15 @@ export function PlayControls() {
   const nearby = useGameStore((state) => state.nearbyNpc);
   const nearbyJob = useGameStore((state) => state.nearbyJob);
   const nearCable = useGameStore((state) => state.nearCable);
+  const nearRide = useGameStore((state) => state.nearFairRide);
   const inActivity = useGameStore((state) => state.activity !== null);
   const tune = useGameStore((state) => state.tune?.phase ?? null);
   const interact = useGameStore((state) => state.interact);
   const world = useWorld();
   const touch = useTouchMode();
 
+  // On one of the fair's rides Milo is carried along: the way off is all there is to press.
+  const riding = action === "ride-out";
   // Unmounting while a card is up also lets go of the joystick, the wheel and the pedals.
   const shown = controlsNow(blocked, action);
   if (shown === "none") return null;
@@ -115,9 +119,19 @@ export function PlayControls() {
   const vehicle = vehicleIn(world.id)?.kind;
   const engine = vehicle === "engine";
   const pony = vehicle === "pony";
-  const button = playButton(action, { friend, job, tune, cable: nearCable, vehicle });
+  const button = playButton(action, { friend, job, tune, cable: nearCable, ride: nearRide, vehicle });
   // Pressed to get out of a moving kart, the button stays down while the kart pulls up to set him down.
   const pressed = leaving && action === "kart-out" ? "" : undefined;
+
+  if (riding && button) {
+    return (
+      <Button tone={button.tone} size="lg" className="hop-off" onClick={interact}>
+        <Icon name={button.icon} />
+        {button.label}
+        {!touch && <Key>E</Key>}
+      </Button>
+    );
+  }
 
   if (touch) {
     // A new button for each new thing to do, so that it pops in afresh.

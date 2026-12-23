@@ -11,7 +11,8 @@
  * Ones Train, Ten Truck Yard, Station Clock and Plan the Route); and the six
  * of Puffin Harbour, two sailed in the boat (Harbour Regatta and Captain's
  * Compass) and four played on the quay (Harbour Shop, Fair Shares, Measure
- * the Berth and Tally the Catch).
+ * the Berth and Tally the Catch). Lantern Fair's six are joined on from a file
+ * of their own, `fairActivities.ts`.
  *
  * Each game has rules of its own. This is one way to start, move along,
  * finish and try again any of them, on the courses of its own world, so the
@@ -27,7 +28,8 @@ import { NPCS as TOWN_NPCS } from "@/game/world/town/layout";
 import { NPCS as RAILWAY_NPCS } from "@/game/world/railway/layout";
 import { NPCS as GARDEN_NPCS } from "@/game/world/garden/layout";
 import { NPCS as CASTLE_NPCS } from "@/game/world/castle/layout";
-import { ACTION_GAMES, type ActionGameId, type NpcId, type NpcSpec } from "@/game/world/types";
+import { NPCS as FUNFAIR_NPCS } from "@/game/world/funfair/layout";
+import { ACTION_GAMES, isFunfairGame, type ActionGameId, type NpcId, type NpcSpec } from "@/game/world/types";
 import { pickHold, startClimb, tickClimb, type ClimbEvent, type ClimbState } from "./abcClimb";
 import { chooseBridge, startBridge, tickBridge, type BridgeEvent, type BridgeState } from "./bridgeBuilder";
 import { CANYON_CUP, CANYON_GATES, CANYON_JUMP, CANYON_PARK, CANYON_POST, CANYON_SKITTLES } from "./canyonDriving";
@@ -84,6 +86,8 @@ import { pressWings, startWings, tapWings, tickWings, type WingEvent, type WingS
 import { pressSlicing, startSlicing, tickSlicing, type SliceEvent, type SliceState } from "./petalCake";
 import { LAPS, POND_TRACK, startLaps, tickLaps, type LapsEvent, type LapsState } from "./pondLaps";
 import { choosePlanting, pressPlanting, startPlanting, tickPlanting, type PlantEvent, type PlantState } from "./seedRows";
+import { answerFair, isFairActivity, pressFair, startFair, tapFair, tickFairActivity, type FairActivity, type FairActivityEvent } from "./fairActivities";
+import type { StagePress } from "./stageTiles";
 
 // ---------------------------------------------------------------------------
 // The mountain's courses
@@ -198,6 +202,13 @@ export const DROP_OFF: Readonly<Record<ActionGameId, { x: number; z: number; yaw
   rhyming: inFrontOf("rhyming", CASTLE_NPCS),
   telling: inFrontOf("telling", CASTLE_NPCS),
   shelving: inFrontOf("shelving", CASTLE_NPCS),
+  // After the marble run he stays in his ball.
+  marbling: null,
+  coasting: inFrontOf("coasting", FUNFAIR_NPCS),
+  putting: inFrontOf("putting", FUNFAIR_NPCS),
+  tossing: inFrontOf("tossing", FUNFAIR_NPCS),
+  wheeling: inFrontOf("wheeling", FUNFAIR_NPCS),
+  tiling: inFrontOf("tiling", FUNFAIR_NPCS),
 };
 
 // ---------------------------------------------------------------------------
@@ -239,7 +250,8 @@ export type ActivityGame =
   | { id: "mirroring"; state: WingState }
   | { id: "slicing"; state: SliceState }
   | { id: "drumming"; state: DrumState }
-  | CastleActivity;
+  | CastleActivity
+  | FairActivity;
 
 export type ActivityEvent =
   | { game: "racing"; event: RaceEvent }
@@ -276,7 +288,8 @@ export type ActivityEvent =
   | { game: "mirroring"; event: WingEvent }
   | { game: "slicing"; event: SliceEvent }
   | { game: "drumming"; event: DrumEvent }
-  | CastleActivityEvent;
+  | CastleActivityEvent
+  | FairActivityEvent;
 
 /**
  * What moves a game along: the steering (1 right or up, -1 left or down),
@@ -310,6 +323,7 @@ export function regattaCourse(round: number): RegattaCourse {
 
 /** Sets a game up for a round, ready to start. The lambs need no dice: they start where they graze. */
 export function startActivity(id: ActionGameId, round: number, seed: number, now: number): ActivityGame {
+  if (isFunfairGame(id)) return startFair(id, round, seed, now);
   switch (id) {
     case "racing":
       return { id, state: startRace(round, 1, seed, now, RACE_COURSE) };
@@ -389,7 +403,7 @@ export function startActivity(id: ActionGameId, round: number, seed: number, now
   }
 }
 
-/** Milo's kart in a driving game, the digger in a digger game, the engine on its rails or the boat in a sailing game, as it is now; the other games have none. */
+/** Milo's kart in a driving game, the digger in a digger game, the engine on its rails, the boat in a sailing game or the ball on the marble run, as it is now; the other games have none. */
 export function activityKart(game: ActivityGame): Kart | null {
   switch (game.id) {
     case "laps":
@@ -412,6 +426,8 @@ export function activityKart(game: ActivityGame): Kart | null {
     case "galloping":
     case "reading":
       return game.state.pony.kart;
+    case "marbling":
+      return game.state.milo.ball;
     default:
       return null;
   }
@@ -434,6 +450,7 @@ export function activityPony(game: ActivityGame): Pony | null {
 
 /** Moves a game on to `now`. */
 export function tickActivity(game: ActivityGame, now: number, input: ActivityInput): ActivityStep {
+  if (isFairActivity(game)) return tickFairActivity(game, now, input);
   switch (game.id) {
     case "racing": {
       const { state, events } = tickRace(game.state, now, input.steer, RACE_COURSE);
@@ -597,6 +614,7 @@ export function pickActivityHold(game: ActivityGame, column: number, now: number
  * worth, or an answer to a question. Nothing happens in the other games.
  */
 export function answerActivity(game: ActivityGame, number: number): ActivityStep {
+  if (isFairActivity(game)) return answerFair(game, number);
   if (game.id === "bridging") {
     const { state, events } = chooseBridge(game.state, number);
     if (state === game.state) return { game, events: [] };
@@ -636,6 +654,9 @@ export function answerActivity(game: ActivityGame, number: number): ActivityStep
 /** A button pressed in one of the town's or the railway's games, or on the harbour's quay: the arrows, Go, or Scoop in the digger. */
 export type ActivityPress = "left" | "right" | "up" | "down" | "go" | "scoop";
 
+/** Any button there is: on the fair's stage two more turn the tile in hand and take the next one. */
+export type AnyPress = ActivityPress | StagePress;
+
 /**
  * The child presses a button: the crane's levers (left, right and down to
  * lower the hook), the scale's buttons for a brick more or less (up and
@@ -644,7 +665,9 @@ export type ActivityPress = "left" | "right" | "up" | "down" | "go" | "scoop";
  * button for does nothing. A press that changes nothing leaves the very same
  * game, though what the game says of it, a nudge, still comes.
  */
-export function pressActivity(game: ActivityGame, press: ActivityPress): ActivityStep {
+export function pressActivity(game: ActivityGame, press: AnyPress): ActivityStep {
+  if (isFairActivity(game)) return pressFair(game, press);
+  if (press === "turn" || press === "next") return { game, events: [] };
   switch (game.id) {
     case "stacking": {
       if (press !== "left" && press !== "right" && press !== "down") return { game, events: [] };
@@ -744,6 +767,7 @@ export function pressActivity(game: ActivityGame, press: ActivityPress): Activit
 
 /** The child taps a pipe in the yard at Pipe Tunnels, by its place on the board, to turn it; or a boat at Fair Shares, to put a crate in it. Nothing happens in the other games. */
 export function tapActivity(game: ActivityGame, cell: number): ActivityStep {
+  if (isFairActivity(game)) return tapFair(game, cell);
   if (game.id === "sharing") {
     const { state, events } = loadBoat(game.state, cell);
     return { game: state === game.state ? game : { id: "sharing", state }, events: events.map((event) => ({ game: "sharing", event })) };
@@ -779,6 +803,7 @@ export interface RoundCount {
  */
 export function roundCount(game: ActivityGame): RoundCount | null {
   const of = (result: { right: number; need: number }): RoundCount => ({ done: result.right, need: result.need });
+  if (isFairActivity(game)) return game.id === "marbling" ? null : of(game.state);
   switch (game.id) {
     case "gates":
       return of(gatesResult(game.state));

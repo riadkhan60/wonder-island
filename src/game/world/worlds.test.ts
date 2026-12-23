@@ -8,7 +8,7 @@ import { STAGE_FRIEND, STAGE_MILO, minigameOfHost } from "@/game/logic/minigames
 import { RIVAL_NAMES } from "@/game/logic/pondLaps";
 import { slopeDegrees } from "./heights";
 import { nearestOnTrack, poseAt, skyLoop } from "./track";
-import { BUILDING_GAMES, DRIVING_GAMES, RAILWAY_GAMES, HARBOUR_GAMES, GARDEN_GAMES, CASTLE_GAMES, WORLD_IDS, isActionGame, type WorldId } from "./types";
+import { BUILDING_GAMES, DRIVING_GAMES, RAILWAY_GAMES, HARBOUR_GAMES, GARDEN_GAMES, CASTLE_GAMES, FUNFAIR_GAMES, WORLD_IDS, isActionGame, type WorldId } from "./types";
 import { ALL_WORLDS, activeWorld, getWorld, isWorldId, setActiveWorld, worldOfNpc } from "./worlds";
 
 afterEach(() => setActiveWorld("forest"));
@@ -29,6 +29,7 @@ afterEach(() => setActiveWorld("forest"));
  * Puffin Harbour is as big again, a ring of land round a bay to sail on.
  * Dewdrop Garden is as wide as the town, and has as much to do. Storybook
  * Castle is as big as the harbour, with a park to gallop in round its moat.
+ * Lantern Fair is as wide again, with room for a marble run right round it.
  */
 const SIZES: Record<WorldId, { stars: number; friends: number; littleOnes: number; gems: number; highest: number }> = {
   forest: { stars: 10, friends: 3, littleOnes: 3, gems: 5, highest: 9 },
@@ -47,6 +48,7 @@ const SIZES: Record<WorldId, { stars: number; friends: number; littleOnes: numbe
   harbour: { stars: 20, friends: 7, littleOnes: 5, gems: 8, highest: 12 },
   garden: { stars: 20, friends: 7, littleOnes: 5, gems: 8, highest: 12 },
   castle: { stars: 20, friends: 7, littleOnes: 5, gems: 8, highest: 12 },
+  funfair: { stars: 20, friends: 7, littleOnes: 5, gems: 8, highest: 12 },
 };
 
 describe("the worlds", () => {
@@ -164,15 +166,16 @@ describe("the worlds", () => {
     const harbour = getWorld("harbour");
     const garden = getWorld("garden");
     const castle = getWorld("castle");
+    const funfair = getWorld("funfair");
     for (const world of ALL_WORLDS) {
       if (world === canyon) continue;
       expect(canyon.config.islandRadius, world.id).toBeGreaterThan(world.config.islandRadius);
-      if (world === town || world === railway || world === harbour || world === garden || world === castle) continue;
+      if (world === town || world === railway || world === harbour || world === garden || world === castle || world === funfair) continue;
       expect(world.puzzles.length, world.id).toBeLessThan(6);
       expect(world.npcs.length, world.id).toBeLessThan(7);
     }
     const peaks = getWorld("peaks");
-    for (const big of [canyon, town, railway, harbour, garden, castle]) {
+    for (const big of [canyon, town, railway, harbour, garden, castle, funfair]) {
       expect(big.puzzles, big.id).toHaveLength(6);
       expect(big.npcs, big.id).toHaveLength(7);
       // As much else to do as in the big worlds before them.
@@ -227,6 +230,12 @@ describe("the worlds", () => {
       } else if (world.id === "castle") {
         // Two are ridden on the pony, and four played on foot about the castle.
         expect(out).toEqual([...CASTLE_GAMES]);
+        expect(world.puzzles).toEqual(out);
+        expect(world.courses, world.id).toBeUndefined();
+        expect(world.drive, world.id).toBeUndefined();
+      } else if (world.id === "funfair") {
+        // One is rolled in a ball round the marble run, and the others are played at the fair's own stands.
+        expect(out).toEqual([...FUNFAIR_GAMES]);
         expect(world.puzzles).toEqual(out);
         expect(world.courses, world.id).toBeUndefined();
         expect(world.drive, world.id).toBeUndefined();
@@ -301,7 +310,7 @@ describe("the worlds", () => {
       // Added in a later update, when these worlds could already be finished: finishing one never depends on them.
       expect(hunt?.bonus, id).toBe(true);
     }
-    for (const id of ["valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "castle"] as const) {
+    for (const id of ["valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "castle", "funfair"] as const) {
       expect(getWorld(id).hunt?.kind, id).toBe("gem");
       expect(getWorld(id).hunt?.bonus, id).toBeUndefined();
     }
@@ -328,6 +337,7 @@ describe("the worlds", () => {
     expect(isWorldId("railway")).toBe(true);
     expect(isWorldId("harbour")).toBe(true);
     expect(isWorldId("castle")).toBe(true);
+    expect(isWorldId("funfair")).toBe(true);
     expect(isWorldId("mars")).toBe(false);
     expect(isWorldId(7)).toBe(false);
   });
@@ -375,6 +385,7 @@ describe("the worlds", () => {
     expect(getWorld("harbour").ground).toBe("grass");
     expect(getWorld("garden").ground).toBe("grass");
     expect(getWorld("castle").ground).toBe("grass");
+    expect(getWorld("funfair").ground).toBe("grass");
   });
 
   it("knows where the ground changes underfoot, in the one world where it does", () => {
@@ -419,6 +430,8 @@ describe("the worlds", () => {
     expect(worldOfNpc("ember").id).toBe("garden");
     expect(worldOfNpc("esme").id).toBe("castle");
     expect(worldOfNpc("pandora").id).toBe("castle");
+    expect(worldOfNpc("vera").id).toBe("funfair");
+    expect(worldOfNpc("nina").id).toBe("funfair");
     expect(() => getWorld("forest").npc("penny")).toThrow();
   });
 });

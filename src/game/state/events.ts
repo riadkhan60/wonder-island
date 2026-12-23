@@ -8,6 +8,7 @@ import type { BubbleStopId } from "@/game/logic/bubbleRide";
 import type { KartEvent } from "@/game/logic/kart";
 import type { PonyEvent } from "@/game/logic/pony";
 import type { EngineEvent } from "@/game/logic/railEngine";
+import type { FairRideId, FairRidePart } from "@/game/logic/fairRides";
 import type { ShimmerEvent } from "@/game/logic/dragonflyFlight";
 import type { ActionGameId, JobKind, LittleKind, NpcId, PuzzleId, Surface, TreasureKind, WorldId } from "@/game/world/types";
 
@@ -78,6 +79,8 @@ export interface GameEventMap {
   "wings-in": Record<string, never>;
   "wings-out": Record<string, never>;
   "wings-event": ShimmerEvent;
+  /** Milo's ride at Lantern Fair begins its next part, is over, or he has got off before its end. */
+  "fair-ride": { id: FairRideId; part: FairRidePart | "over" | "off" };
   /** Milo has got into the cable car, which is taking him up or down the mountain. */
   "cable-boarded": { from: CableStop; to: CableStop };
   /** The cable car has stopped at a station, and Milo steps out. */

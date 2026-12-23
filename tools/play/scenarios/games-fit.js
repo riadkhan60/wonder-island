@@ -70,6 +70,13 @@ const LONGEST = {
   rhyming: 'Say each word aloud. Which sounds different at the end?',
   telling: 'If this one comes at last, tap it again to hang it up!',
   shelving: 'Do two start the same? Look at their second letters!',
+  // Lantern Fair
+  marbling: 'The long way was quicker! It is smooth!',
+  coasting: 'It can climb 5 here. This hill is 7! Tall ones first!',
+  putting: 'It rolled by beside the hole. Turn the arrow to the right!',
+  tossing: 'Those are the same hoops! Can you find another way?',
+  wheeling: 'Follow the cabins round with your finger, and pick a face!',
+  tiling: 'It would hang over the edge there. Try another place!',
 };
 /** The longest question over the buttons at a round's end. */
 const AGAIN = 'What a climb! Shall we climb again?';

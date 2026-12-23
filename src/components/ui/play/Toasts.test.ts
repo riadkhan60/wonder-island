@@ -15,6 +15,7 @@ describe("what a screen reader says before the count on a note", () => {
     expect(new Set(leads).size).toBe(JOB_KINDS.length);
     expect(noteLead("raise")).toBe("Flags raised: ");
     expect(noteLead("paint")).toBe("Doors painted: ");
+    expect(noteLead("pump")).toBe("Animals pumped up: ");
   });
 
   it("adds nothing before the name of a little one who was found", () => {

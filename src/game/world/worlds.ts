@@ -21,6 +21,7 @@ import { TOWN } from "./town";
 import { RAILWAY } from "./railway";
 import { GARDEN } from "./garden";
 import { CASTLE } from "./castle";
+import { FUNFAIR } from "./funfair";
 import { VALLEY } from "./valley";
 import { WORLD_IDS, type NpcId, type NpcSpec, type World, type WorldDef, type WorldId } from "./types";
 
@@ -62,6 +63,7 @@ const WORLDS: Record<WorldId, World> = {
   harbour: createWorld(HARBOUR),
   garden: createWorld(GARDEN),
   castle: createWorld(CASTLE),
+  funfair: createWorld(FUNFAIR),
 };
 
 export function getWorld(id: WorldId): World {

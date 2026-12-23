@@ -3406,8 +3406,8 @@ describe("a vehicle left standing somewhere while a game is on", () => {
         expect(kartNow(game()), `${id}: after`).toBe(left.kart);
       }
     }
-    // Four machines in the town, four games by the line at the railway, four on the quay and four at the castle.
-    expect(standing).toBe(16);
+    // Four machines in the town, four games by the line at the railway, four on the quay, four at the castle and five round the lake at the fair.
+    expect(standing).toBe(21);
   });
 });
 

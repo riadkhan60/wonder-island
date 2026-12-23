@@ -97,6 +97,11 @@ const HIDING_HINTS: Record<string, string> = {
   wisp: "Wisp plays outside the walls, between the moat and the stables.",
   cinder: "Cinder is in the hedge maze, far in the east.",
   waffle: "Waffle plays at the foot of Orchard Hill, far in the north.",
+  dusky: "Dusky watches the balls roll, right by the lantern arch.",
+  velvet: "Velvet plays in the grass, just west of the helter-skelter.",
+  echo: "Echo plays by the sea in the east, far past Tulip's hoops.",
+  inky: "Inky plays far in the west, past the big grassy dish.",
+  tinsel: "Tinsel plays in the grass, just south of the coaster.",
 };
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five"] as const;
@@ -291,6 +296,17 @@ const MISSIONS: Partial<Record<NpcId, MissionLines>> = {
     stillOut: "My five dragonets are still out, chasing my bubbles.",
     reunion: ["Bibble, bubble! All five! Into the warm nest, my little sparks!", "Thank you, Milo. You are a true castle friend!"],
     thanks: ["Thank you for bringing my dragonets home, Milo!", "Hop into my big bubble any time, and float over the castle!"],
+  },
+  vera: {
+    ask: [
+      "Swoop, swoop! Hello, Milo! Welcome to Lantern Fair!",
+      "My five batlings flew off to look at all the lights.",
+      "Can you find Dusky, Velvet, Echo, Inky and Tinsel and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five batlings are still out at the fair.",
+    reunion: ["Swoop, swoop! All five! Up on the rail you go, my little ones!", "Thank you, Milo. You are a true friend of the fair!"],
+    thanks: ["Thank you for bringing my batlings home, Milo!", "Come and see us at the Hanging House any time."],
   },
 };
 
@@ -840,6 +856,54 @@ const PUZZLES: Partial<Record<NpcId, PuzzleLines>> = {
       "If two books start the same, look at the second letter. Shall we tidy up?",
     ],
     again: ["Shh, shh! You are a book keeper, Milo!", "Do you want to tidy my shelf again?"],
+  },
+  paco: {
+    invite: [
+      "Rumble, tumble! Hello, Milo! I can curl up and roll, but you get a ball to run in!",
+      "Everybody at the fair has one. Come and race us round the marble run!",
+      "Downhill the ball gets quick all by itself. Let it roll, and steer!",
+    ],
+    again: ["Rumble, tumble! You are a marble roller, Milo!", "Do you want to roll with us again?"],
+  },
+  posy: {
+    invite: [
+      "Swing-a-ling! Hello, Milo! I am building a coaster, and I need a hand.",
+      "The car gets a little lower with every hill it goes over.",
+      "Can you put the hills where it gets over them all? Then we ride it!",
+    ],
+    again: ["Swing-a-ling! You are a coaster builder, Milo!", "Do you want to build with me again?"],
+  },
+  kiri: {
+    invite: [
+      "Kee-wee! Hello, Milo! My golf balls glow, so we can play as long as we like.",
+      "Point the arrow, count the rings to the hole, and push just that hard.",
+      "Then come the wall and the windmill. They send the ball round a corner!",
+    ],
+    again: ["Kee-wee! You are a lantern golfer, Milo!", "Do you want to play my green again?"],
+  },
+  tulip: {
+    invite: [
+      "Wuffle, wuffle! Hello, Milo! Every peg here has a number on it.",
+      "A hoop over a peg counts for that many. Two hoops count twice!",
+      "I say a number, and you toss hoops until they make just that many!",
+    ],
+    again: ["Wuffle, wuffle! You are a hoop tosser, Milo!", "Do you want to toss my hoops again?"],
+  },
+  wallace: {
+    invite: [
+      "Wom, wom! Hello, Milo! This lever turns the big wheel.",
+      "Everybody wants to come down to the platform, one after the other.",
+      "A quarter turn, a half turn, or right round? You tell me how far!",
+    ],
+    again: ["Wom, wom! You are a wheel turner, Milo!", "Do you want to turn my wheel again?"],
+  },
+  nina: {
+    invite: [
+      "Trill-a-lill! Hello, Milo! I sing here tonight, but my stage has a hole in its floor.",
+      "Turn the tiles and fit them in, side by side, until it is all covered.",
+      "Then we count the squares, to see how big it is!",
+    ],
+    again: ["Trill-a-lill! You are a stage tiler, Milo!", "Do you want to tile my stage again?"],
   },
 };
 
