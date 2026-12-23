@@ -165,8 +165,8 @@ describe("what is said in the castle's games", () => {
 
   it("says the word to be spelled aloud, and never writes it before it is spelled, nor names the letter that comes next", () => {
     for (const { event: { event }, game: { state }, words, label } of of("spelling")) {
-      const { word, parts, way } = state as LettersState;
-      if (event.type === "ask" || event.type === "remind") expect(says(words!.say!, word), label).toBe(true);
+      const { word, parts, way, lit } = state as LettersState;
+      if (event.type === "ask" || (event.type === "remind" && !lit)) expect(says(words!.say!, word), label).toBe(true);
       if (event.type === "spelled") {
         expect(says(words!.line, event.word), label).toBe(true);
         expect(words!.line.replace(/[^A-Z]/g, "").toLowerCase(), label).toContain(event.word);
@@ -314,7 +314,7 @@ describe("what is said in the castle's games", () => {
 
 describe("what stands on the screen after it has been said", () => {
   /** Whether each line that tells the child what to do still holds after what came next, for a game played on by `next`. */
-  const at = (game: ActivityGame["id"], state: object, event: object) => stillTrue({ game, event } as unknown as ActivityEvent, { id: game, state } as unknown as ActivityGame);
+  const at = (game: ActivityGame["id"], state: object, event: object, line = "") => stillTrue({ game, event } as unknown as ActivityEvent, { id: game, state } as unknown as ActivityGame, line);
 
   it("is taken away once it is no longer so: off she walks, back on the way, on to the next stone", () => {
     const race = startActivity("galloping", 1, 5, 0)!.state as GallopState;
@@ -337,19 +337,58 @@ describe("what stands on the screen after it has been said", () => {
     state = tapStone(tickLetters(plop.state, 2).state, state.stones[0].indexOf(state.parts[0])).state;
     expect(state.across).toBe(1);
     for (const event of [said, far, { type: "glow" }]) expect(at("spelling", state, event), event.type).toBe(false);
-    expect(at("spelling", state, { type: "remind" })).toBe(true);
+  });
+
+  it("is taken away, if it told the child again what to do, once that would be said in other words", () => {
+    const remind = { type: "remind" };
+    const told = (game: "spelling" | "rhyming" | "telling" | "shelving" | "reading", state: object) => activityWords({ game, event: remind } as ActivityEvent, { id: game, state } as unknown as ActivityGame)!.line;
+    // "What comes first?" until the first letter is there, and the one that glows until it glows no more.
+    const first = tickLetters(startLetters(1, 3, 0), 0.1).state;
+    expect(at("spelling", first, remind, told("spelling", first))).toBe(true);
+    expect(at("spelling", { ...first, across: 1 }, remind, told("spelling", first))).toBe(false);
+    for (const game of ["spelling", "rhyming", "telling", "shelving", "reading"] as const) {
+      const { state } = startActivity(game, 1, 5, 0)!;
+      const lit = { ...state, lit: true };
+      expect(at(game, lit, remind, told(game, lit)), game).toBe(true);
+      expect(at(game, { ...state, lit: false }, remind, told(game, lit)), game).toBe(false);
+    }
   });
 
   it("stays, for everything else, until something new is said: in the other games, in the other worlds, and once nothing is played", () => {
     for (const { event, game, words, label } of heard) {
       const { type } = event.event;
       if (words === null || ["waiting", "astray", "plop", "far", "glow"].includes(type)) continue;
-      expect(stillTrue(event as ActivityEvent, game as ActivityGame), label).toBe(true);
+      expect(stillTrue(event as ActivityEvent, game as ActivityGame, words.line), label).toBe(true);
     }
     // As they are said they are always so.
-    for (const { event, game, label } of heard) if (["waiting", "astray", "plop", "far"].includes(event.event.type)) expect(stillTrue(event as ActivityEvent, game as ActivityGame), label).toBe(true);
-    expect(stillTrue({ game: "skimming", event: { type: "astray" } } as ActivityEvent, startActivity("skimming", 1, 5, 0)!)).toBe(true);
-    expect(stillTrue({ game: "galloping", event: { type: "waiting" } }, null)).toBe(true);
+    for (const { event, game, words, label } of heard) if (["waiting", "astray", "plop", "far"].includes(event.event.type)) expect(stillTrue(event as ActivityEvent, game as ActivityGame, words!.line), label).toBe(true);
+    expect(stillTrue({ game: "skimming", event: { type: "astray" } } as ActivityEvent, startActivity("skimming", 1, 5, 0)!, "Over there!")).toBe(true);
+    for (const type of ["waiting", "remind"]) expect(stillTrue({ game: type === "remind" ? "spelling" : "galloping", event: { type } } as ActivityEvent, null, "Press Go!")).toBe(true);
+    // A reminder in another world is that world's own affair.
+    expect(stillTrue({ game: "racing", event: { type: "remind", fork: 0, side: "left" } } as ActivityEvent, startActivity("racing", 1, 5, 0)!, "Steer left!")).toBe(true);
+  });
+});
+
+describe("what a child who does nothing is told again and again", () => {
+  const WORDY = ["spelling", "rhyming", "telling", "shelving"] as const;
+  const said = (game: (typeof WORDY)[number], type: string, state: object) => activityWords({ game, event: { type } } as unknown as ActivityEvent, { id: game, state } as unknown as ActivityGame)!;
+
+  it("is where to look, for as long as something glows", () => {
+    for (const game of WORDY) for (const round of [1, 2, 3]) {
+      const { state } = startActivity(game, round, 7, 0)!;
+      const lit = { ...state, lit: true };
+      expect(said(game, "remind", lit), `${game} ${round}`).toEqual(said(game, "glow", lit));
+      expect(said(game, "remind", { ...state, lit: false }).line, `${game} ${round}`).not.toMatch(/glowing/);
+    }
+  });
+
+  it("asks what comes first while no letter is there yet, and what comes next after that", () => {
+    for (const round of [1, 2]) {
+      const { state } = startActivity("spelling", round, 7, 0)! as { state: LettersState };
+      expect(state.across).toBe(0);
+      expect(said("spelling", "remind", state)).toEqual({ line: "Say the word slowly. What comes first?", say: `Say it slowly: ${state.word}. What comes first?`, tone: "help" });
+      for (const across of [1, 2]) expect(said("spelling", "remind", { ...state, across }).line).toBe("Say the word slowly. What comes next?");
+    }
   });
 });
 

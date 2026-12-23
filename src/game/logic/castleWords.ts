@@ -92,7 +92,7 @@ function orderWords(event: OrdersEvent, state: OrdersState): ActionWords | null 
   }
 }
 
-function letterWords(event: LettersEvent, { word, round }: LettersState): ActionWords | null {
+function letterWords(event: LettersEvent, { word, round, across }: LettersState): ActionWords | null {
   switch (event.type) {
     case "ask":
       if (event.lead) return { line: "Which letters go in the middle?", say: `The word is ${word}. Which letters go in the middle?`, tone: "call" };
@@ -103,9 +103,11 @@ function letterWords(event: LettersEvent, { word, round }: LettersState): Action
       return { line: "One stone at a time! Hop to the next row!", tone: "oops" };
     case "spelled":
       return { line: `${event.parts.map(named).join(", ")} spells ${event.word}!`, tone: "good" };
-    case "remind":
+    case "remind": {
       if (round === 3) return { line: "Which letters go in the middle?", say: `Which letters go in the middle of ${word}?`, tone: "help" };
-      return { line: "Say the word slowly. What comes next?", say: `Say it slowly: ${word}. What comes next?`, tone: "help" };
+      const which = across === 0 ? "What comes first?" : "What comes next?";
+      return { line: `Say the word slowly. ${which}`, say: `Say it slowly: ${word}. ${which}`, tone: "help" };
+    }
     case "glow":
       return { line: "Look for the glowing stone!", tone: "help" };
     case "finish":
@@ -204,15 +206,18 @@ function libraryWords(event: LibraryEvent, { task }: LibraryState): ActionWords 
   }
 }
 
+/** While something glows, a child who is told again what there is to do is told to look for it. */
+const pointed = <E extends { type: string }>(event: E, { lit }: { lit: boolean }): E | { type: "glow" } => (event.type === "remind" && lit ? { type: "glow" } : event);
+
 /** The words for something that has just happened in one of the castle's games; null when nothing is said, and for the other worlds' games. */
 export function castleWords(activity: ActivityEvent, game: ActivityGame): ActionWords | null {
   if (!atCastle(game)) return null;
   if (activity.game === "galloping" && game.id === "galloping") return gallopWords(activity.event);
   if (activity.game === "reading" && game.id === "reading") return orderWords(activity.event, game.state);
-  if (activity.game === "spelling" && game.id === "spelling") return letterWords(activity.event, game.state);
-  if (activity.game === "rhyming" && game.id === "rhyming") return bannerWords(activity.event, game.state);
-  if (activity.game === "telling" && game.id === "telling") return tapestryWords(activity.event, game.state);
-  if (activity.game === "shelving" && game.id === "shelving") return libraryWords(activity.event, game.state);
+  if (activity.game === "spelling" && game.id === "spelling") return letterWords(pointed(activity.event, game.state), game.state);
+  if (activity.game === "rhyming" && game.id === "rhyming") return bannerWords(pointed(activity.event, game.state), game.state);
+  if (activity.game === "telling" && game.id === "telling") return tapestryWords(pointed(activity.event, game.state), game.state);
+  if (activity.game === "shelving" && game.id === "shelving") return libraryWords(pointed(activity.event, game.state), game.state);
   return null;
 }
 
@@ -221,8 +226,11 @@ export function castleWords(activity: ActivityEvent, game: ActivityGame): Action
  * now. A line stays on the screen until something new is said, and that can be
  * a good while: "Press Go!" is taken away as soon as she walks, and a stone
  * that was not the next letter is no more spoken of once he has hopped on.
+ * What a child was told again to do, in the words of `line`, holds for as long
+ * as it would be said in the same words.
  */
-export function stillTrue(activity: ActivityEvent, game: ActivityGame | null): boolean {
+export function stillTrue(activity: ActivityEvent, game: ActivityGame | null, line: string): boolean {
+  if (activity.event.type === "remind" && game && atCastle(game)) return castleWords(activity, game)?.line === line;
   if (activity.game === "galloping" && game?.id === "galloping") {
     if (activity.event.type === "waiting") return game.state.waiting;
     return activity.event.type !== "astray" || game.state.astray;

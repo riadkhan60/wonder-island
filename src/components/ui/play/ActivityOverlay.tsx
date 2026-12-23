@@ -104,7 +104,7 @@ function useSaid(): Said | null {
       stopRound();
     };
   }, []);
-  const holds = useGameStore((state) => !said?.of || stillTrue(said.of, state.activity?.game ?? null));
+  const holds = useGameStore((state) => !said?.of || stillTrue(said.of, state.activity?.game ?? null, said.line));
   return holds ? said : null;
 }
 
