@@ -613,6 +613,83 @@ describe("the castle's words, read aloud", () => {
       expect(said.slice(1).every(({ whole }) => whole)).toBe(true);
     });
 
+    describe("while a friend is still saying what to do", () => {
+      const QUESTION = { type: "ask", task: "hang", word: "king", offers: ["ring", "bug", "fan", "wing"], first: false };
+      const WORDS = "King. Ring, bug, fan, wing.";
+      /** Percy asks, and before he is done the child presses the speaker. */
+      const cutShort = () => {
+        begin("rhyming");
+        event("rhyming", QUESTION);
+        vi.advanceTimersByTime(300);
+        ask(WORDS);
+      };
+
+      it("has the friend say it again afterwards, whole: a child who cannot read would not know what to do", () => {
+        cutShort();
+        vi.advanceTimersByTime(20_000);
+        expect(lines()).toHaveLength(3);
+        expect(lines()[0]).toMatch(/rhyme with king/);
+        expect(lines().slice(1)).toEqual([WORDS, lines()[0]]);
+        expect(said.map(({ whole }) => whole)).toEqual([false, true, true]);
+      });
+
+      it("has what a game begins with said again too", () => {
+        begin("reading");
+        gameEvents.emit("minigame-started", { id: "reading", round: 1, instruction: MINIGAMES.reading.instruction });
+        vi.advanceTimersByTime(500);
+        ask("Trot to the well.");
+        vi.advanceTimersByTime(20_000);
+        expect(lines()).toEqual([MINIGAMES.reading.instruction, "Trot to the well.", MINIGAMES.reading.instruction]);
+      });
+
+      it("has what was waiting its turn said in its place: that is what is to be done now", () => {
+        begin("rhyming");
+        gameEvents.emit("minigame-started", { id: "rhyming", round: 1, instruction: MINIGAMES.rhyming.instruction });
+        event("rhyming", QUESTION);
+        vi.advanceTimersByTime(300);
+        ask(WORDS);
+        vi.advanceTimersByTime(20_000);
+        expect(lines().slice(0, 2)).toEqual([MINIGAMES.rhyming.instruction, WORDS]);
+        expect(lines()).toHaveLength(3);
+        expect(lines()[2]).toMatch(/rhyme with king/);
+      });
+
+      it("has it said only once more, however often the speaker is pressed", () => {
+        cutShort();
+        for (let i = 0; i < 3; i++) {
+          vi.advanceTimersByTime(300);
+          ask(WORDS);
+        }
+        vi.advanceTimersByTime(20_000);
+        expect(lines().slice(1)).toEqual([WORDS, WORDS, WORDS, WORDS, lines()[0]]);
+      });
+
+      it("does not have it said again once it has been heard, or once the child has done it", () => {
+        begin("rhyming");
+        event("rhyming", QUESTION);
+        vi.advanceTimersByTime(20_000);
+        ask(WORDS);
+        vi.advanceTimersByTime(20_000);
+        expect(lines()).toHaveLength(2);
+        said = [];
+        cutShort();
+        vi.advanceTimersByTime(300);
+        event("rhyming", { type: "right", word: "ring" });
+        vi.advanceTimersByTime(20_000);
+        expect(lines().filter((line) => /^Find two/.test(line))).toHaveLength(1);
+      });
+
+      it("lets go of what was only being said of an answer", () => {
+        begin("rhyming");
+        event("rhyming", { type: "up", word: "ring", with: "king", left: 1 });
+        vi.advanceTimersByTime(300);
+        ask(WORDS);
+        vi.advanceTimersByTime(20_000);
+        expect(lines()).toHaveLength(2);
+        expect(lines()[1]).toBe(WORDS);
+      });
+    });
+
     it("begins again when it is asked for again", () => {
       begin("rhyming");
       ask("Hat, dog, sun, bat.");

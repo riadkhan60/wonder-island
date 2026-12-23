@@ -768,11 +768,14 @@ const WEIGHT: Record<Turn, number> = { aside: 0, word: 1, answer: 1, call: 2, as
  * instruction takes over from them at once.
  * What a child asks to have read is read at once, whoever is talking, and
  * nobody talks over it: whatever a friend has to say meanwhile, or was
- * waiting to say, comes after it.
+ * waiting to say, comes after it. So does what a friend was just saying is
+ * to be done, once more and from its beginning: a child who cannot read
+ * would never hear it otherwise.
  */
 function speechTurns() {
   let busyUntil = 0;
   let busyWith: Turn = "word";
+  let saying = "";
   let waiting: { timer: ReturnType<typeof setTimeout>; line: string; turn: Turn } | undefined;
   /** A round's end, then the card that came up with it, held until everything before them has been said. */
   let held: { line: string; turn: Turn }[] = [];
@@ -793,6 +796,7 @@ function speechTurns() {
     voice.speak(line);
     busyUntil = Date.now() + sayingTime(line);
     busyWith = turn;
+    saying = line;
     sayHeld();
   };
 
@@ -843,7 +847,8 @@ function speechTurns() {
         return;
       }
       if (turn === "asked") {
-        const next = waiting;
+        const cutShort = Date.now() < busyUntil && (busyWith === "call" || busyWith === "round") ? { line: saying, turn: busyWith } : undefined;
+        const next = waiting ?? cutShort;
         sayNow(line, turn);
         if (next) sayAfter(next.line, next.turn);
         return;
