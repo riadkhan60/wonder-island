@@ -35,3 +35,6 @@ Task 6: complete — `npx vitest run src/game/logic/lanternGolf.test.ts` 35 pass
 Task 7: Ruling: every hoop lands on the peg it is thrown at, and the pegs hold any number of hoops — it is a game of adding, and anything a child has to be lucky at would be a fairground stall after all — if wrong, nothing.
 Task 7: Ruling: when the hoops come to too much, nothing more is thrown until one is taken back — the friend's words ("two too many: take one back") are then always the next thing to do — if wrong, one word in `throwHoop`.
 Task 7: complete — `npx vitest run src/game/logic/hoopToss.test.ts` 31 passed; breaks caught: 18 of 18 (one test tightened to do it).
+Task 8: Ruling: in the second round the turn is chosen from three cards, each a size and a way, and just one of them brings the friend down — with the size given and only the way to choose, half of all guesses would be right — if wrong, `cardsFor`.
+Task 8: Ruling: the wheel shows what an answer does, and goes back the shortest way to where it was, so that the same is asked again; in the last round, where the turn has then been seen, something new is asked from there — if wrong, one stage of `tickWheel`.
+Task 8: complete — `npx vitest run src/game/logic/bigWheel.test.ts` 30 passed; breaks caught: 19 of 19 (two tests tightened to do it).
