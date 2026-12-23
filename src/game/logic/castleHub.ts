@@ -66,20 +66,21 @@ export function startCastle(id: CastleGameId, round: number, seed: number, now: 
   }
 }
 
-export function tickCastleActivity(game: CastleActivity, now: number, reins: PonyInput): CastleActivityStep {
+/** `talking` is whether somebody is being heard to talk: the games of words go on when they have done. */
+export function tickCastleActivity(game: CastleActivity, now: number, reins: PonyInput, talking = false): CastleActivityStep {
   switch (game.id) {
     case "galloping":
       return stepOf(game, tickGallop(game.state, now, reins, courseGround(game.state.round - 1)));
     case "reading":
       return stepOf(game, tickOrders(game.state, now, reins, CASTLE_PARK));
     case "spelling":
-      return stepOf(game, tickLetters(game.state, now));
+      return stepOf(game, tickLetters(game.state, now, talking));
     case "rhyming":
-      return stepOf(game, tickBanners(game.state, now));
+      return stepOf(game, tickBanners(game.state, now, talking));
     case "telling":
-      return stepOf(game, tickTapestry(game.state, now));
+      return stepOf(game, tickTapestry(game.state, now, talking));
     case "shelving":
-      return stepOf(game, tickLibrary(game.state, now));
+      return stepOf(game, tickLibrary(game.state, now, talking));
   }
 }
 

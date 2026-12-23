@@ -578,7 +578,7 @@ export function tickActivity(game: ActivityGame, now: number, input: ActivityInp
     case "rhyming":
     case "telling":
     case "shelving":
-      return tickCastleActivity(game, now, { ...input, jump: input.jump ?? false });
+      return tickCastleActivity(game, now, { ...input, jump: input.jump ?? false }, input.talking);
   }
 }
 

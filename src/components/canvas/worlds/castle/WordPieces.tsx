@@ -8,10 +8,10 @@ import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { useTouchMode } from "../../../ui/hooks/useTouchMode";
 import { propMaterial, signMaterial } from "../../lib/materials";
-import { boardPress } from "../boards";
 import { frameStep } from "../canyon/inPlay";
-import { TAP_BOARDS, isWordGame, lineShown, tappedPlace, wordThings, type Thing, type WordGame } from "./castleKit";
+import { TAP_BOARDS, isWordGame, lineShown, wordThings, type Thing, type WordGame } from "./castleKit";
 import { flagThings } from "./flags";
+import { WORD_PRESS } from "./presses";
 import { castOnly, showAll } from "./shade";
 import { buildStage, stageOf, type Stage } from "./stages";
 import { windowThings } from "./windows";
@@ -19,14 +19,6 @@ import { WordField } from "./wordField";
 
 /** Children who ask their device for less motion get an arrow that holds still. */
 const lessMotion = typeof window !== "undefined" && "matchMedia" in window ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-
-/** A finger on the thing itself, in each of the games: on a stone, a banner, a picture or a book. */
-const PRESS = {
-  spelling: boardPress("spelling", (state, at) => tappedPlace({ id: "spelling", state }, at)),
-  rhyming: boardPress("rhyming", (state, at) => tappedPlace({ id: "rhyming", state }, at)),
-  telling: boardPress("telling", (state, at) => tappedPlace({ id: "telling", state }, at)),
-  shelving: boardPress("shelving", (state, at) => tappedPlace({ id: "shelving", state }, at)),
-} as const;
 
 /** The furniture of the game that is on: the board on the far bank, Percy's line, the tapestry or the shelf. */
 function Furniture({ stage }: { stage: Stage }) {
@@ -50,7 +42,7 @@ function TapBoard({ id }: { id: WordGame["id"] }) {
       position={[x, y, z]}
       rotation={[tip, yaw, 0, "YXZ"]}
       visible={false}
-      {...PRESS[id]}
+      {...WORD_PRESS[id]}
       onPointerOver={() => {
         document.body.style.cursor = "pointer";
       }}

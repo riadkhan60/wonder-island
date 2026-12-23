@@ -5,6 +5,7 @@ import { NPCS } from "@/game/world/castle/layout";
 import { terrainHeight } from "@/game/world/castle/terrain";
 import { ACTION_GAMES, CASTLE_GAMES, isCastleGame, type ActionGameId, type CastleGameId } from "@/game/world/types";
 import { ordersHands, skilled } from "@/test/castleGames";
+import { WORD_GAMES, playWords } from "@/test/castleWordGames";
 import {
   ACTIVITY_HOSTS,
   DROP_OFF,
@@ -27,8 +28,11 @@ import {
 import { driveFor, pressesFor, reinsFor, type PressKeys } from "./actionInput";
 import { bannersNext, type BannersState } from "./rhymeBanners";
 import { GALLOP } from "./gallopRace";
+import { pressCastle, tickCastleActivity, type CastleActivity } from "./castleHub";
+import type { CastleState } from "./castleGame";
 import { libraryNext } from "./castleLibrary";
 import { lettersNext } from "./moatLetters";
+import { IDLE_REINS } from "./pony";
 import { tapestryNext } from "./storyTapestry";
 
 const RIDDEN: readonly CastleGameId[] = ["galloping", "reading"];
@@ -145,6 +149,29 @@ describe("the castle's games in the hub", () => {
       expect(Math.cos(Math.atan2(host.x - spot.x, host.z - spot.z) - spot.yaw), id).toBeCloseTo(1, 4);
       expect(terrainHeight(spot.x, spot.z), id).toBeGreaterThan(0.3);
       for (const thing of castleObstacles()) expect(Math.hypot(thing.x - spot.x, thing.z - spot.z), id).toBeGreaterThan(thing.reach + PLAYER.radius);
+    }
+  });
+
+  it("rest until the friend has done talking, all four of them, and go on at once for a child who presses", () => {
+    for (const play of WORD_GAMES) {
+      const at = playWords(play, 1, 9, "deft", { most: 200 }).heard.findIndex(({ state }) => state.phase === "rest");
+      const from = playWords(play, 1, 9, "deft", { most: 200 }).heard[at].state;
+      const rested = (talk: number, press = Infinity): number => {
+        let game = { id: play.id, state: from } as CastleActivity;
+        for (let i = 1; i < 60 * 60; i++) {
+          const now = from.time + i / 20;
+          game = tickCastleActivity(game, now, IDLE_REINS, i / 20 < talk).game;
+          if (i / 20 >= press) game = pressCastle(game, "go").game;
+          if ((game.state as CastleState).phase !== "rest") return i / 20;
+        }
+        return Infinity;
+      };
+      const usual = rested(0);
+      expect(rested(usual + 3), play.id).toBeGreaterThan(usual + 3);
+      // A story waits before each of its pictures, and they are gone through one press at a time; a verse or a word is over at one.
+      if (play.id === "telling") continue;
+      expect(rested(usual + 3), play.id).toBeLessThan(usual + 3.5);
+      expect(rested(1000, 1.5), play.id).toBeLessThan(1.8);
     }
   });
 

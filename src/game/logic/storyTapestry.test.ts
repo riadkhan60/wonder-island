@@ -119,9 +119,74 @@ describe("The Story Tapestry", () => {
       s = step.state;
       for (const e of step.events) heard.push(e.type);
       // A child who wants to go on presses once a second.
-      if (Math.abs(seconds % 1) < 0.01 || Math.abs((seconds % 1) - 1) < 0.01) s = pressTapestry(s, "go").state;
+      if (Math.abs(seconds % 1) < 0.01 || Math.abs((seconds % 1) - 1) < 0.01) {
+        const on = pressTapestry(s, "go");
+        // Whatever was being said is over then.
+        if (on.state !== s) expect(on.events).toEqual([{ type: "onward" }]);
+        else expect(on.events).toEqual([]);
+        s = on.state;
+      }
     }
     expect(heard).toEqual(["tell", "tell", "tell", "ask"]);
     expect(seconds).toBeLessThan(7);
+  });
+
+  it("takes the two halves of a quick double press for one: no picture is gone past before it is seen", () => {
+    let s = woven(begun(3, 8));
+    const step = () => {
+      const { state, events } = tickTapestry(s, s.time + 0.05);
+      s = state;
+      return events.filter((e) => e.type === "tell").length;
+    };
+    while (step() === 0);
+    for (let i = 0; i < 20; i++) step();
+    // Both in one moment: told once, and one picture further.
+    const on = pressTapestry(s, "go");
+    expect(on.events).toHaveLength(1);
+    expect(pressTapestry(on.state, "go")).toEqual({ state: on.state, events: [] });
+    s = on.state;
+    expect(step()).toBe(1);
+    expect(s.telling).toBe(2);
+    // The second half comes a moment later, when the next picture is already there.
+    for (let i = 0; i < 4; i++) step();
+    expect(pressTapestry(s, "go")).toEqual({ state: s, events: [] });
+    for (let i = 0; i < 6; i++) step();
+    expect(pressTapestry(s, "go").events).toHaveLength(1);
+  });
+
+  it("does not begin the next sentence while somebody is still talking, and tells every one of them all the same", () => {
+    let s = woven(begun(2, 8));
+    const from = s.played;
+    const told: [number, string][] = [];
+    // Walter takes 3 seconds over the ending, and 6 over each sentence: longer than its picture has.
+    let busy = 3;
+    while (s.phase === "rest" && s.played - from < 60) {
+      const step = tickTapestry(s, s.time + 0.05, s.played - from < busy);
+      s = step.state;
+      for (const e of step.events) {
+        told.push([s.played - from, e.type]);
+        if (e.type === "tell") busy = s.played - from + 6;
+      }
+    }
+    expect(told.map(([, what]) => what)).toEqual(["tell", "tell", "tell", "tell", "ask"]);
+    expect(told[0][0]).toBeGreaterThanOrEqual(3);
+    expect(told[0][0]).toBeLessThan(3.5);
+    for (let i = 1; i < told.length; i++) {
+      expect(told[i][0] - told[i - 1][0], `the ${i + 1}th`).toBeGreaterThanOrEqual(6);
+      expect(told[i][0] - told[i - 1][0], `the ${i + 1}th`).toBeLessThan(6.8);
+    }
+  });
+
+  it("goes on telling though somebody never stops talking", () => {
+    let s = woven(begun(1, 8));
+    let tells = 0;
+    let seconds = 0;
+    for (; s.phase === "rest" && seconds < 200; seconds += 0.05) {
+      const step = tickTapestry(s, s.time + 0.05, true);
+      s = step.state;
+      tells += step.events.filter((e) => e.type === "tell").length;
+    }
+    expect(tells).toBe(3);
+    expect(seconds).toBeLessThan(90);
   });
 });

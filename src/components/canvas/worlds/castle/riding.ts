@@ -6,7 +6,7 @@
 import { angleDelta, clamp, expDamp, smoothstep } from "@/game/core/math";
 import { riderPose, type GallopState } from "@/game/logic/gallopRace";
 import type { Kart } from "@/game/logic/kart";
-import { stepOver, type Hurdle, type Pony } from "@/game/logic/pony";
+import { stepOver, THANKS, type Hurdle, type Pony } from "@/game/logic/pony";
 import type { CarryRuntime, ShotRuntime } from "@/game/state/runtime";
 import { hurdlesInRound, supportHeight, tallRounds } from "@/game/world/castle/layout";
 import { CHASE_SHOT, chaseShot, followHeading } from "../canyon/drive";
@@ -201,7 +201,7 @@ export function rideShot(kart: Pick<Kart, "x" | "y" | "z" | "yaw">, eye: RideEye
 // ---------------------------------------------------------------------------
 
 /** When Milo is down she is given an apple: how long it all takes, when she bites it, and when the hearts go up. */
-export const TREAT = { lasts: 3.6, bites: [0.8, 1.6, 2.4], sizes: [1, 0.78, 0.5, 0], hearts: [0.5, 1.7], heart: 1.5 } as const;
+export const TREAT = { lasts: 3.6, bites: THANKS.bites, sizes: [1, 0.78, 0.5, 0], hearts: [0.5, 1.7], heart: 1.5 } as const;
 
 export interface Treat {
   /** How much of the apple is left. */

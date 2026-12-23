@@ -12,7 +12,7 @@
  * that does lights up.
  */
 import { createRng, pick, shuffle } from "@/game/core/rng";
-import { hurriedOn, movedAmong, newCastle, pickedNext, pressedTwice, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
+import { goesOn, movedAmong, newCastle, pickedNext, pressedTwice, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
 import { TURN_SPREAD, stepDone, tried, type QuayPress } from "./quayGame";
 import { FAMILIES, rhymes } from "./storyWords";
 
@@ -88,7 +88,7 @@ export function startBanners(round: number, seed: number, now: number): BannersS
 
 const ask = (state: BannersState, first: boolean): BannersEvent => ({ type: "ask", task: state.task, word: state.word, offers: state.offers, first });
 
-export const tickBanners = (state: BannersState, now: number): Played => tickCastle<BannersState, BannersEvent>(state, now, ask, deal);
+export const tickBanners = (state: BannersState, now: number, talking = false): Played => tickCastle<BannersState, BannersEvent>(state, now, ask, deal, talking);
 
 /** The word an offer is, or makes with the ending of the tower's. */
 export const wordAt = (state: BannersState, place: number): string => (state.task === "change" ? state.offers[place] + state.family : state.offers[place]);
@@ -125,7 +125,7 @@ export function chooseBanner(state: BannersState, place: number): Played {
 }
 
 export function pressBanners(state: BannersState, press: QuayPress): Played {
-  if (state.phase !== "play") return { state: press === "go" ? hurriedOn(state) : state, events: [] };
+  if (state.phase !== "play") return press === "go" ? goesOn(state) : { state, events: [] };
   if (press === "go") return pressedTwice(state) ? { state, events: [] } : chooseBanner(state, state.pick);
   if (press === "up" || press === "down") return { state, events: [] };
   return { state: movedAmong(state, press, bannersOpen(state)), events: [] };

@@ -7,7 +7,7 @@
  */
 import type { CSSProperties, ReactNode } from "react";
 import { written } from "@/game/logic/lettering";
-import { gameEvents } from "@/game/state/events";
+import { answered } from "@/game/state/answered";
 import { useGameStore } from "@/game/state/gameStore";
 import { coverOf } from "../../canvas/worlds/castle/palette";
 import { Face } from "../art/Faces";
@@ -20,17 +20,6 @@ import type { CardPart, CastleCard, CastlePad, CastlePick } from "./castlePad";
 import type { PadButton } from "./gardenPad";
 import { leverHandlers } from "./LeverPad";
 import { SteerButton, useHold } from "./Steering";
-
-/** Presses something in the game. What comes of it has a sound of its own; a press that nothing comes of is answered with a soft tap. */
-export function answered(press: () => void): void {
-  let heard = false;
-  const off = gameEvents.on("activity-event", () => {
-    heard = true;
-  });
-  press();
-  off();
-  if (!heard) gameEvents.emit("ui-tap", {});
-}
 
 /** The presses of a button that counts as the finger lands on it. */
 const landing = (press: () => void) => leverHandlers({ press: "go", ready: true }, () => answered(press));

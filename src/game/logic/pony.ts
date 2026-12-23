@@ -144,6 +144,9 @@ export type PonyEvent =
   /** Deep water has turned her. */
   | { type: "shy"; x: number; z: number };
 
+/** What she is given when Milo gets down: a pat, and an apple. When she bites it, in seconds from then. */
+export const THANKS = { bites: [0.8, 1.6, 2.4] } as const;
+
 /** The longest step taken in one go, and the longest pause made up for. */
 const MAX_STEP = 1 / 60;
 const MAX_GAP = 0.1;

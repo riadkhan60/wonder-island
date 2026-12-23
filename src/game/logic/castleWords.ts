@@ -85,6 +85,7 @@ function orderWords(event: OrdersEvent, state: OrdersState): ActionWords | null 
     case "finish":
       return { line: "Every order done! Hooray!", tone: "cheer" };
     case "pony":
+    case "onward":
     case "done":
       return null;
   }
@@ -93,7 +94,7 @@ function orderWords(event: OrdersEvent, state: OrdersState): ActionWords | null 
 function letterWords(event: LettersEvent, { word, round }: LettersState): ActionWords | null {
   switch (event.type) {
     case "ask":
-      if (event.lead) return { line: "Which letters go in the middle?", say: `This is a ${word}. Which letters go in the middle?`, tone: "call" };
+      if (event.lead) return { line: "Which letters go in the middle?", say: `The word is ${word}. Which letters go in the middle?`, tone: "call" };
       return { line: event.first ? "Spell the word in the picture!" : "Here is a new word!", say: `${event.first ? "Spell the word" : "Now spell the word"} ${word}!`, tone: "call" };
     case "plop":
       return { line: `That stone says ${named(event.letters)}. Try another!`, say: `That stone says ${named(event.letters)}. Try another for ${word}!`, tone: "oops" };
@@ -110,6 +111,7 @@ function letterWords(event: LettersEvent, { word, round }: LettersState): Action
       return { line: "Every word spelled! Hooray!", tone: "cheer" };
     // Each letter rings as he lands on it.
     case "hop":
+    case "onward":
     case "done":
       return null;
   }
@@ -138,6 +140,7 @@ function bannerWords(event: BannersEvent, { task, word }: BannersState): ActionW
       return { line: task === "change" ? "Look for the glowing letter!" : "Look for the glowing banner!", tone: "help" };
     case "finish":
       return { line: "What a fine poem! Hooray!", tone: "cheer" };
+    case "onward":
     case "done":
       return null;
   }
@@ -148,13 +151,14 @@ function tapestryWords(event: TapestryEvent, { lines, hung }: TapestryState): Ac
     case "ask":
       return { line: event.first ? "Tap a picture to read it. Which comes first?" : "Here is another story! Which picture comes first?", tone: "call" };
     case "hang":
-      if (event.left === 0) return { line: "And that is how it ends!", tone: "good" };
+      // The whole story comes with the last one, and has its own word.
+      if (event.left === 0) return null;
       if (event.picture === 0) return { line: "That is how it starts! What comes then?", tone: "good" };
       return { line: event.left === 1 ? "Just so! What comes at last?" : "Just so! What comes after that?", tone: "good" };
     case "later":
       return { line: `That comes later. What comes ${event.hung === 0 ? "first" : "next"}?`, tone: "oops" };
     case "whole":
-      return { line: "The whole story! Now listen!", tone: "good" };
+      return { line: "And that is how it ends! Now listen!", tone: "good" };
     case "tell":
       return { line: event.line, tone: "call" };
     case "remind":
@@ -163,6 +167,7 @@ function tapestryWords(event: TapestryEvent, { lines, hung }: TapestryState): Ac
       return { line: "Look at the glowing picture!", tone: "help" };
     case "finish":
       return { line: "What lovely stories! Hooray!", tone: "cheer" };
+    case "onward":
     case "done":
       return null;
   }
@@ -192,6 +197,7 @@ function libraryWords(event: LibraryEvent, { task }: LibraryState): ActionWords 
       return { line: task === "gap" ? "Look for the glowing place!" : "Look for the glowing one!", tone: "help" };
     case "finish":
       return { line: "What a tidy library! Hooray!", tone: "cheer" };
+    case "onward":
     case "done":
       return null;
   }

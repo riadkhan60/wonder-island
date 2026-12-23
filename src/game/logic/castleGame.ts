@@ -5,7 +5,9 @@
  * nothing hurried and nothing lost.
  *
  * Here the child is told again what there is to do as well, every twelve
- * seconds for as long as nothing comes of it.
+ * seconds for as long as nothing comes of it. And as there are verses and
+ * stories to listen to, a rest lasts for as long as a friend is still being
+ * heard to talk, unless the child wants to go on.
  */
 import { randInt, shuffle, type Rng } from "@/game/core/rng";
 import { QUAY, newQuay, stirred, tickQuay, turnDone, type QuayEvent, type QuayState } from "./quayGame";
@@ -18,25 +20,37 @@ const NOT_BEFORE_HELP = 6;
 const CHEER_LEAST = 1;
 /** Young fingers press twice: for this long after a press has done something, one more on the same button is still part of it. */
 const STILL_DOWN = 0.4;
+/** Nothing new begins until this long after a friend has done talking; and nobody is waited for any longer than `most`, in seconds. */
+export const HUSH = { breath: 0.35, most: 12 } as const;
 
 export interface CastleState extends QuayState {
   /** When something was last said: the order itself, a reminder or the help. */
   told: number;
   /** When the last turn was done. */
   doneAt: number;
+  /** How long a friend who is talking has been waited for in this rest; without end once the child wants to go on, for then nobody is waited for. */
+  held: number;
 }
 
-/** The clockwork's own events: what to do is told again, and all of `QuayEvent`. */
-export type CastleEvent = QuayEvent | { type: "remind" };
+/** The clockwork's own events: what to do is told again, the child goes on before a rest is over, and all of `QuayEvent`. */
+export type CastleEvent = QuayEvent | { type: "remind" } | { type: "onward" };
 
-export const newCastle = (round: number, seed: number, now: number, need: number): CastleState => ({ ...newQuay(round, seed, now, need), told: 0, doneAt: 0 });
+export const newCastle = (round: number, seed: number, now: number, need: number): CastleState => ({ ...newQuay(round, seed, now, need), told: 0, doneAt: 0, held: 0 });
+
+/** Somebody is still talking of the last turn: its rest is not over until a breath after them. */
+function hushed<S extends CastleState>(state: S): S {
+  const since = state.played - QUAY.rest + HUSH.breath;
+  if (state.phase !== "rest" || state.since >= since || state.held >= HUSH.most) return state;
+  return { ...state, since, held: state.held + since - state.since };
+}
 
 /**
  * Moves a game on to `now`. `ask` tells of the turn in front of the child
  * (`first` for the round's first), and `next` deals the turn after this one.
+ * `talking` is whether somebody is being heard to talk.
  */
-export function tickCastle<S extends CastleState, E>(state: S, now: number, ask: (state: S, first: boolean) => E, next: (state: S) => S): { state: S; events: (E | CastleEvent)[] } {
-  const { state: s, events } = tickQuay(state, now, ask, next);
+export function tickCastle<S extends CastleState, E>(state: S, now: number, ask: (state: S, first: boolean) => E, next: (state: S) => S, talking = false): { state: S; events: (E | CastleEvent)[] } {
+  const { state: s, events } = tickQuay(talking ? hushed(state) : state, now, ask, next);
   if (events.length > 0) return { state: { ...s, told: s.played }, events };
   if (s.phase !== "play" || s.played - Math.max(s.told, s.since) < TOLD_AGAIN) return { state: s, events };
   if (!s.lit && QUAY.litTime - (s.played - s.since) < NOT_BEFORE_HELP) return { state: s, events };
@@ -44,11 +58,17 @@ export function tickCastle<S extends CastleState, E>(state: S, now: number, ask:
 }
 
 /** This turn is done, and rests for `seconds`: longer than usual where there is a verse to hear or a story to look at. */
-export const turnRests = <S extends CastleState>(state: S, seconds: number = QUAY.rest): S => ({ ...turnDone(state), doneAt: state.played, since: state.played + seconds - QUAY.rest });
+export const turnRests = <S extends CastleState>(state: S, seconds: number = QUAY.rest): S => ({ ...turnDone(state), doneAt: state.played, since: state.played + seconds - QUAY.rest, held: 0 });
 
 /** The child wants to go on: a rest is over now, once its cheer has been seen. */
 export const hurriedOn = <S extends CastleState>(state: S): S =>
-  state.phase === "rest" && state.played - state.doneAt >= CHEER_LEAST ? { ...state, since: state.played - QUAY.rest } : state;
+  state.phase === "rest" && state.held !== Infinity && state.played - state.doneAt >= CHEER_LEAST ? { ...state, since: state.played - QUAY.rest, held: Infinity } : state;
+
+/** The same as a press of the big button has it: whatever was being said of the last turn is over then. */
+export function goesOn<S extends CastleState>(state: S, on: (state: S) => S = hurriedOn): { state: S; events: CastleEvent[] } {
+  const next = on(state);
+  return { state: next, events: next === state ? [] : [{ type: "onward" }] };
+}
 
 /** Whether a press now is only the second half of the one that last moved something: what comes next is not to be chosen unread. */
 export const pressedTwice = ({ played, moved }: CastleState & { moved: number }): boolean => played - moved < STILL_DOWN;

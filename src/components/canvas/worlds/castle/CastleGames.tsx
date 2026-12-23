@@ -2,9 +2,10 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
+import { talking } from "@/game/audio/director";
 import { clamp, dampAngle } from "@/game/core/math";
 import { input } from "@/game/input/input";
-import { pressesFor, reinsFor, type PressKeys } from "@/game/logic/actionInput";
+import { reinsFor, type PressKeys } from "@/game/logic/actionInput";
 import { activityPony } from "@/game/logic/activities";
 import { bubbleStopNear } from "@/game/logic/bubbleRide";
 import { RESTING, type Pony } from "@/game/logic/pony";
@@ -16,6 +17,7 @@ import { dampShot, newShot } from "../peaks/shots";
 import { bubbleShot, floating, newFloatEye } from "./bubbleView";
 import { Leap, isWordGame, miloAt, wordShot, type Leaping } from "./castleKit";
 import { castleView } from "./castleView";
+import { pressKeys } from "./presses";
 import { MEADOW_SHOT, RIDE_SHOT, carryOnPony, dominoHow, lookAt, movePony, newNotice, newRideEye, notice, rideShot, treatAt } from "./riding";
 
 /** Before Milo's controller and the physics step, so he is carried to where Domino is this very frame. */
@@ -109,8 +111,8 @@ export function CastleGames() {
     keys.jump = input.jumpHeld;
     if (on) {
       if (on.status === "playing" && playing) {
-        game.tickActivity(now, { ...reins, milo });
-        for (const press of pressesFor(on.id, keys, before)) game.pressActivity(press);
+        game.tickActivity(now, { ...reins, milo, talking: talking() });
+        pressKeys(on.id, keys, before);
       }
     } else {
       game.tickDrive(now, reins, milo);

@@ -13,7 +13,7 @@
  * whole time: looking things up is what a library is for.
  */
 import { createRng, pick, randInt, shuffle, type Rng } from "@/game/core/rng";
-import { hurriedOn, mixedUp, movedAmong, newCastle, pickedNext, pressedTwice, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
+import { goesOn, mixedUp, movedAmong, newCastle, pickedNext, pressedTwice, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
 import { TURN_SPREAD, stepDone, tried, type QuayPress } from "./quayGame";
 import { TITLES } from "./storyWords";
 
@@ -96,7 +96,7 @@ const oneMore = (state: LibraryState): string => (state.task === "gap" ? (state.
 
 const ask = (state: LibraryState, first: boolean): LibraryEvent => ({ type: "ask", task: state.task, book: oneMore(state), first });
 
-export const tickLibrary = (state: LibraryState, now: number): Played => tickCastle<LibraryState, LibraryEvent>(state, now, ask, deal);
+export const tickLibrary = (state: LibraryState, now: number, talking = false): Played => tickCastle<LibraryState, LibraryEvent>(state, now, ask, deal, talking);
 
 /** The places to choose from: books on the trolley, or the gaps of the shelf, from before the first book to after the last. */
 export const libraryOpen = (state: LibraryState): boolean[] => (state.task === "gap" ? [...state.shelf, ""].map(() => state.trolley[0] !== null) : state.trolley.map((book) => book !== null));
@@ -133,7 +133,7 @@ export function chooseBook(state: LibraryState, place: number): Played {
 }
 
 export function pressLibrary(state: LibraryState, press: QuayPress): Played {
-  if (state.phase !== "play") return { state: press === "go" ? hurriedOn(state) : state, events: [] };
+  if (state.phase !== "play") return press === "go" ? goesOn(state) : { state, events: [] };
   if (press === "go") return pressedTwice(state) ? { state, events: [] } : chooseBook(state, state.pick);
   if (press === "up" || press === "down") return { state, events: [] };
   return { state: movedAmong(state, press, libraryOpen(state)), events: [] };

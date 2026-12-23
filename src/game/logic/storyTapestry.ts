@@ -11,8 +11,8 @@
  * be read: nobody says them until the child asks, or the story is played.
  */
 import { createRng, pick } from "@/game/core/rng";
-import { hurriedOn, mixedUp, movedAmong, newCastle, pickedNext, pressedTwice, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
-import { TURN_SPREAD, stepDone, stirred, tried, type QuayPress } from "./quayGame";
+import { HUSH, goesOn, hurriedOn, mixedUp, movedAmong, newCastle, pickedNext, pressedTwice, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
+import { QUAY, TURN_SPREAD, stepDone, stirred, tried, type QuayPress } from "./quayGame";
 import { STORIES, storyLines, type StoryLength } from "./storyWords";
 
 export const TAPESTRY = {
@@ -65,11 +65,21 @@ export function startTapestry(round: number, seed: number, now: number): Tapestr
 
 const ask = (state: TapestryState, first: boolean): TapestryEvent => ({ type: "ask", story: state.story, count: state.lines.length, first });
 
-export function tickTapestry(state: TapestryState, now: number): Played {
-  const { state: s, events } = tickCastle<TapestryState, TapestryEvent>(state, now, ask, deal);
-  if (s.phase !== "rest" || s.telling >= s.lines.length || s.played < s.tellAt) return { state: s, events };
+/** The game a moment on. A picture's sentence is not begun while somebody (`talking`) is still being heard to say something, and the rest goes on for as long as there is one to tell. */
+export function tickTapestry(state: TapestryState, now: number, talking = false): Played {
+  const untold = state.phase === "rest" && state.telling < state.lines.length;
+  const resting = untold ? { ...state, since: Math.max(state.since, state.played - QUAY.rest + TAPESTRY.each) } : state;
+  const { state: s, events } = tickCastle<TapestryState, TapestryEvent>(resting, now, ask, deal, talking);
+  if (!untold || s.played < s.tellAt) return { state: s, events };
+  if (talking && s.held < HUSH.most) {
+    const tellAt = s.played + HUSH.breath;
+    return { state: { ...s, tellAt, held: s.held + tellAt - s.tellAt }, events };
+  }
   const told: TapestryEvent = { type: "tell", picture: s.telling, line: s.lines[s.telling] };
-  return { state: { ...s, telling: s.telling + 1, tellAt: s.tellAt + TAPESTRY.each }, events: [...events, told] };
+  return {
+    state: { ...s, telling: s.telling + 1, tellAt: s.played + TAPESTRY.each, since: s.played + (s.lines.length - s.telling) * TAPESTRY.each - QUAY.rest, held: 0 },
+    events: [...events, told],
+  };
 }
 
 /** The places of the line that still have a picture. */
@@ -107,13 +117,13 @@ export function tapPicture(state: TapestryState, place: number): Played {
 /** Go on to the next picture of the telling, or on from the last. */
 function toldOn(state: TapestryState): TapestryState {
   if (state.phase !== "rest" || state.telling >= state.lines.length) return hurriedOn(state);
-  const sooner = Math.max(0, state.tellAt - state.played);
-  // The first is not skipped over before it has begun.
-  return state.telling === 0 ? state : { ...state, tellAt: state.tellAt - sooner, since: state.since - sooner };
+  // The first is not skipped over before it has begun, and the two halves of a double press are one.
+  const twice = state.held === Infinity || pressedTwice({ ...state, moved: state.tellAt - TAPESTRY.each });
+  return state.telling === 0 || twice ? state : { ...state, tellAt: state.played, held: Infinity };
 }
 
 export function pressTapestry(state: TapestryState, press: QuayPress): Played {
-  if (state.phase !== "play") return { state: press === "go" ? toldOn(state) : state, events: [] };
+  if (state.phase !== "play") return press === "go" ? goesOn(state, toldOn) : { state, events: [] };
   if (press === "go") return pressedTwice(state) ? { state, events: [] } : choosePicture(state, state.pick);
   if (press === "up" || press === "down") return { state, events: [] };
   return { state: movedAmong(state, press, tapestryOpen(state)), events: [] };

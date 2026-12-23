@@ -18,7 +18,7 @@ import { jobAsk, jobLine, joinedLine, welcomeLine } from "./narration";
 import { BADGES, completeMission, completePuzzleRound, createProgress, findLittleOne, startMission } from "./progression";
 import type { BannersState } from "./rhymeBanners";
 import { orderNow, orderText, startOrders, stepText, tickOrders, type OrdersState, type OrderStep } from "./royalOrders";
-import { verseOf } from "./storyWords";
+import { SPELLED, verseOf } from "./storyWords";
 import type { TapestryState } from "./storyTapestry";
 import { CASTLE_PARK } from "./castleSite";
 
@@ -181,6 +181,16 @@ describe("what is said in the castle's games", () => {
     }
   });
 
+  it("gives a word whose middle is missing whole, in a sentence that is right for every one of them: nobody says a rain", () => {
+    for (const { parts } of SPELLED[2]) {
+      const word = parts.join("");
+      const state: LettersState = { ...startLetters(3, 1, 0), word, parts };
+      const words = activityWords({ game: "spelling", event: { type: "ask", word, first: false, lead: parts } }, { id: "spelling", state })!;
+      expect(words.say).toBe(`The word is ${word}. Which letters go in the middle?`);
+      expect(words.line).not.toContain(word);
+    }
+  });
+
   it("says so when a stone further on is tapped: one at a time", () => {
     const { state } = tickLetters(startLetters(1, 3, 0), 0.05);
     const step = tapStone(state, 7);
@@ -200,6 +210,14 @@ describe("what is said in the castle's games", () => {
       }
       if (event.type === "verse") expect(words, label).toMatchObject({ line: verseOf(event.family), tone: "call" });
     }
+  });
+
+  it("has one thing to say when the last picture hangs: the word of the whole story", () => {
+    const game = startActivity("telling", 1, 1, 0);
+    const say = (event: Extract<CastleActivityEvent, { game: "telling" }>["event"]) => activityWords({ game: "telling", event }, game);
+    expect(say({ type: "hang", picture: 2, line: "", left: 0 })).toBeNull();
+    expect(say({ type: "whole", story: "hat", right: 1, left: 1 })!.line).toMatch(/how it ends.*listen/);
+    expect(say({ type: "hang", picture: 1, line: "", left: 1 })!.line).toMatch(/at last/);
   });
 
   it("leaves the story's sentences to be read until the tapestry tells them, one by one", () => {

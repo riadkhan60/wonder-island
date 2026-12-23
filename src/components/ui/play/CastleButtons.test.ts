@@ -3,10 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { startActivity, type ActivityGame } from "@/game/logic/activities";
 import type { CastleActivity } from "@/game/logic/castleHub";
-import { gameEvents } from "@/game/state/events";
 import { coverOf } from "../../canvas/worlds/castle/palette";
 import { Lettering } from "../art/WordPicture";
-import { CastleButtons, CastleCardView, PonyPad, answered } from "./CastleButtons";
+import { CastleButtons, CastleCardView, PonyPad } from "./CastleButtons";
 import { castleView } from "./castlePad";
 
 const shown = vi.hoisted(() => ({ touch: true }));
@@ -94,25 +93,6 @@ describe("the buttons of the castle's standing games", () => {
     expect(lit.map((b) => b.tag.includes("data-hint"))).toEqual([false, true, false, false]);
     expect(buttons("shelving", 1, { task: "first", phase: "rest" })).toBe("");
     expect(buttons("spelling", 1, { phase: "rest", across: 3 })).toBe("");
-  });
-
-  it("answers a press that nothing comes of with a soft tap, and leaves one that does something to its own sound", () => {
-    const taps = vi.fn();
-    gameEvents.on("ui-tap", taps);
-    answered(() => {});
-    expect(taps).toHaveBeenCalledTimes(1);
-    answered(() => gameEvents.emit("activity-event", { game: "rhyming", event: { type: "remind" } }));
-    expect(taps).toHaveBeenCalledTimes(1);
-    answered(() => {});
-    expect(taps).toHaveBeenCalledTimes(2);
-    // And it stops listening once the press is over: ten presses leave nobody behind who still does.
-    const off = vi.fn();
-    const on = vi.spyOn(gameEvents, "on").mockReturnValue(off);
-    for (let i = 0; i < 10; i++) answered(() => {});
-    expect(on).toHaveBeenCalledTimes(10);
-    expect(off).toHaveBeenCalledTimes(10);
-    on.mockRestore();
-    gameEvents.clear();
   });
 });
 
