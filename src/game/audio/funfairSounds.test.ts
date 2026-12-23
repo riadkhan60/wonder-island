@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createRng } from "@/game/core/rng";
 import type { ActivityEvent } from "@/game/logic/activities";
 import { roundWon } from "@/game/logic/activities";
 import { activityWords } from "@/game/logic/actionWords";
@@ -19,7 +20,7 @@ import { FUNFAIR_GAMES, type LittleKind, type NpcId, type Species } from "@/game
 import { ALL_WORLDS } from "@/game/world/worlds";
 import { fairMove } from "@/test/fairGames";
 import { audio, SFX_IDS, SOUND_NAMES, type SfxId } from "./audio";
-import { connectAudio, sayingTime, talking } from "./director";
+import { connectAudio, sayingTime } from "./director";
 import { answersFairCall, ballRoll, rideSounds, settlesFairCall } from "./funfairSounds";
 import { voice } from "./voice";
 
@@ -386,6 +387,24 @@ describe("whose turn it is to talk at the fair", () => {
   const answers = (event: ActivityEvent) => answersFairCall(event as Parameters<typeof answersFairCall>[0]);
   const settles = (event: ActivityEvent) => settlesFairCall(event as Parameters<typeof settlesFairCall>[0]);
 
+  it("the right answer ends the question it answers, and what the game is about: praise that waited for either would never be heard", () => {
+    const lines = heard("tossing", [
+      [0, { type: "ask", round: 1, first: false, total: 8, again: false }],
+      [0.5, { type: "right", pegs: [5, 3], total: 8, right: 1, need: 3 }],
+      [2.5, { type: "ask", round: 1, first: false, total: 13, again: false }],
+    ]);
+    expect(lines).toHaveLength(3);
+    expect(lines[1].at).toBeLessThan(550);
+    expect(lines[1].line).toMatch(/Just right/);
+    // Any other try leaves it to be heard, and is told of after it.
+    const over = heard("tossing", [
+      [0, { type: "ask", round: 1, first: false, total: 8, again: false }],
+      [0.5, { type: "over", sum: 10, by: 2 }],
+    ]);
+    expect(over).toHaveLength(2);
+    expect(over[1].at).toBeGreaterThanOrEqual(sayingTime(over[0].line));
+  });
+
   it("a question is old news once it is answered right, and still to be heard after any other try", () => {
     const right: ActivityEvent = { game: "tossing", event: { type: "right", pegs: [5, 2], total: 7, right: 1, need: 3 } };
     const over: ActivityEvent = { game: "tossing", event: { type: "over", sum: 9, by: 2 } };
@@ -473,7 +492,13 @@ describe("the fair's games with everything read aloud", () => {
     moves: number[];
   }
 
-  beforeEach(() => aloud.mockReturnValue(true));
+  /** Every test has its own boards, and the same ones whenever it is run. */
+  let boards = 0;
+  beforeEach(() => {
+    aloud.mockReturnValue(true);
+    vi.spyOn(Math, "random").mockImplementation(createRng(++boards));
+  });
+  afterEach(() => vi.mocked(Math.random).mockRestore());
 
   /** A child who steers along the middle of the run, by one way and then the other. */
   function steer(): KartInput {
@@ -503,10 +528,11 @@ describe("the fair's games with everything read aloud", () => {
     let quiet = 0;
     let tries = 0;
     let left = many;
-    for (let t = 0; t < 700 && left > 0; t += FRAME) {
+    // Three stages of many small tiles, five seconds a tile, take longest: a good ten minutes.
+    for (let t = 0; t < 1500 && left > 0; t += FRAME) {
       vi.advanceTimersByTime(FRAME * 1000);
       runtime.time += FRAME;
-      game().tickActivity(runtime.time, { ...(id === "marbling" ? steer() : { steer: 0, throttle: 0, brake: 0 }), milo: { x: 0, z: 0 }, talking: talking() });
+      game().tickActivity(runtime.time, { ...(id === "marbling" ? steer() : { steer: 0, throttle: 0, brake: 0 }), milo: { x: 0, z: 0 } });
       const session = game().activity!;
       if (session.status !== "playing") {
         left--;
@@ -562,6 +588,11 @@ describe("the fair's games with everything read aloud", () => {
     // It is said as soon as whoever is talking has finished. Only a child who is through with the next try before that hears no more of the last.
     const unheard = outcomes.filter(({ line, at }) => !told.lines.some((one) => one.line === line && one.full && one.from >= at - 1 && one.from < at + 6000));
     expect(unheard.length, `${unheard.map(({ line }) => line).join(" / ")} of ${outcomes.length}`).toBeLessThanOrEqual(Math.ceil(outcomes.length * 0.1));
+    // And what was right is praised before the next thing is asked, two seconds later, though the question was still being read: at once, or when what was said of the last try is over.
+    const right = told.events.filter(({ type }) => type === "right");
+    expect(right.length).toBeGreaterThan(5);
+    const unpraised = right.filter(({ line, at }) => !told.lines.some((one) => one.line === line && one.full && one.from >= at - 1 && one.from < at + 2000));
+    expect(unpraised.map(({ line }) => line)).toEqual([]);
   }, 60000);
 
   it.each(standing.map((id) => [id]))("%s: a child who does nothing is told what to do after a quiet while, and again, and never left in silence", (id) => {

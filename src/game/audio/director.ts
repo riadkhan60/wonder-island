@@ -31,7 +31,7 @@ import { gameEvents } from "@/game/state/events";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
-import type { GardenGameId, JobKind, LittleKind, Species, Surface, WorldId } from "@/game/world/types";
+import { isFunfairGame, type GardenGameId, type JobKind, type LittleKind, type Species, type Surface, type WorldId } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { engineSounds, railwaySounds, steamSound } from "./railwaySounds";
 import { audio, type EngineSound, type MusicId, type PlayOptions, type SfxId } from "./audio";
@@ -757,10 +757,13 @@ const WEIGHT: Record<Turn, number> = { aside: 0, word: 1, answer: 1, call: 2, as
  * word follows what is said of an answer. Any other quick word that would cut
  * off something that matters more, or go ahead of a line waiting its turn, is
  * left unsaid, and so is what is said of an answer that would go ahead of a
- * question: it is still shown on screen, and its sound still plays. A word in
- * passing is said only while nothing else is, and anything may cut it off. A reward card that comes
- * up as a round ends waits for the round's own words, and a newer card's
- * words take over from an older one's, so what is said is what is shown.
+ * question: it is still shown on screen, and its sound still plays. At the
+ * fair, where the next question comes without waiting for anybody's words,
+ * praise takes over at once from the question it answers. A word in passing is
+ * said only while nothing else is, and anything may cut it off. A reward card
+ * that comes up as a round ends waits for the round's own words, and a newer
+ * card's words take over from an older one's, so what is said is what is
+ * shown.
  * The round's end waits in its turn for the friends' last words: whatever is
  * being said, and a line still waiting its turn unless that is a call, which
  * is old news once the round is over. Until the round's end and its card have
@@ -867,9 +870,10 @@ function speechTurns() {
     },
     /** Whether something is being said. A line waiting its turn follows at once when it is over. */
     busy: (): boolean => Date.now() < busyUntil,
-    /** The child has settled a call: one still waiting to be said is old news. */
-    answered(): void {
+    /** The child has settled a call: one still waiting to be said is old news. Where the praise is to be heard at once, so is one being said, and what the game is about. */
+    answered(atOnce: boolean): void {
       if (waiting?.turn === "call") cancelWaiting();
+      if (atOnce && (busyWith === "call" || busyWith === "round")) busyUntil = 0;
     },
     clear(): void {
       cancelWaiting();
@@ -1226,7 +1230,8 @@ export function connectAudio(): () => void {
     gameEvents.on("activity-event", (activity) => {
       const game = useGameStore.getState().activity?.game;
       for (const heard of activitySounds(activity, game)) sound(heard);
-      if (settlesCall(activity)) turns.answered();
+      // The fair's friends ask the next thing two seconds after an answer, whoever is talking, and that would take the place of praise still waiting its turn.
+      if (settlesCall(activity)) turns.answered(isFunfairGame(activity.game));
       // A child who goes on has heard enough of the last turn.
       if (activity.event.type === "onward") turns.clear();
       const words = game ? activityWords(activity, game) : null;
