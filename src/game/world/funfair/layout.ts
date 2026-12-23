@@ -372,7 +372,7 @@ function batling(id: string, name: string, x: number, z: number): LittleOneSpec 
 /** Vera's five batlings, who fluttered off to see the lights in five directions. */
 export const BATLINGS: readonly LittleOneSpec[] = [
   batling("dusky", "Dusky", -18.6, 48),
-  batling("velvet", "Velvet", -43, -31),
+  batling("velvet", "Velvet", -43.6, -28),
   batling("echo", "Echo", 78, -18),
   batling("inky", "Inky", -66, 41),
   batling("tinsel", "Tinsel", 36, 42.4),

@@ -70,3 +70,6 @@ Task 12: complete — npx vitest run fairWords, narration, dialogs, celebrations
 Task 13: Ruling: the sentence a search reads is left as it is — with one more thing in it, it is over its own limit of 600 letters, and the two other worlds would each want one too — if wrong, the coordinator writes one sentence for all three.
 Task 13: Ruling: the island's totals here (16 worlds, 7,880 XP, 86 levels, 166 stickers, 68 games) are those of this branch — the coordinator sets them for eighteen worlds — nothing else reads them.
 Task 13: complete — npx vitest run progression, celebrations, about, narration and the store's tests: 0 failed; breaks caught: 5 of 5.
+
+Phase A: main merged in after Task 13 (four commits: the fifteen worlds finished). The whole suite, `bash tools/suite.sh <folder>`: 73 tests fail and 2 test files cannot start, out of 9,015 (115 after Task 2). All but one are lists that wait for the fair's models, faces, stickers and buttons (phases B and C). The one: the gem behind the helter-skelter had come to lie 1.8 m from Velvet when the helter-skelter was moved in Task 10; Velvet now plays 4.8 m from it, still just west of the helter-skelter as her hint says. World tests after it: 1,088 passed.
+Phase A: complete — 28 type errors left, each naming something still to be drawn or heard.
