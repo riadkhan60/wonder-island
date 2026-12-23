@@ -183,7 +183,7 @@ function board(site: { x: number; z: number; width: number; height: number; foot
 }
 
 /** The colours of the two big boards, behind what is played on them. */
-export const BOARD_PAINT = { gears: "#2d5866", sparks: "#fff4dc" } as const;
+export const BOARD_PAINT = { gears: "#356a78", sparks: "#fff4dc" } as const;
 export const buildGearBoard = (): Geo => merge(board(GEAR_BOARD, BOARD_PAINT.gears));
 /** Greta's board, with a little roof of its own. */
 export const buildSparkBoard = (): Geo => {

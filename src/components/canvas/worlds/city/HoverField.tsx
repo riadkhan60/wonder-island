@@ -106,7 +106,7 @@ function lightMaterial(): THREE.MeshBasicMaterial {
  * key goes round. Where the sun casts no shadows each has a soft one of its own.
  * An arrow floats round Milo while he has to be shown the way back to the road.
  */
-export function Racers() {
+export function HoverField() {
   const { shadows, tier } = useQuality();
   const field = useField();
   const made = useMemo(() => ({ milo: buildRacer("milo"), key: buildKey(), joey: buildJoeyRider(), way: buildWayArrow() }), []);

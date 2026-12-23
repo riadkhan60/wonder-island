@@ -42,6 +42,7 @@ import { buildGardenFrame, buildHome, buildPan, buildTub, GLASS, POT } from "./h
 import { BRASS, COPPER } from "./palette";
 import { buildRail, buildScenerySolids, buildSolids } from "./solids";
 import { BANNER, buildBanner, buildCityBridge, buildCoil, buildCoping, buildEngine, buildFlags, buildGearBoard, buildGearStands, buildLamp, buildPost, buildReel, buildSparkBoard, LAMP_HIGH } from "./street";
+import { drawYard, newYardView, YARD_PIECES } from "./yardView";
 
 type Geo = THREE.BufferGeometry;
 
@@ -150,7 +151,10 @@ describe("what stops Milo in the city", () => {
   const low = solids.filter(onGround);
   let city: THREE.Mesh;
   beforeAll(() => {
-    city = seen(merge(DISTRICTS.map(buildDistrict)));
+    // The yard as it stands while nobody plays is drawn piece by piece, and not with the rest.
+    const yard: Geo[] = [];
+    drawYard((piece, at) => yard.push(YARD_PIECES[piece].build().applyMatrix4(at)), null, newYardView(), 0, 0);
+    city = seen(merge([...DISTRICTS.map(buildDistrict), ...yard]));
   });
 
   it("puts nothing solid on a friend, a star, a gem, a joey or a robot, with room for Milo beside each", () => {
@@ -163,7 +167,7 @@ describe("what stops Milo in the city", () => {
   });
 
   it("keeps the streets, the race road and the rooms of the games free", () => {
-    const own: Record<string, string[]> = { "Bright Sparks": ["spark-board"], "Gear Train": ["gear-board"] };
+    const own: Record<string, string[]> = { "Bright Sparks": ["spark-board"], "Gear Train": ["gear-board"], "Robot Orders": ["tock", "tick", "crate"] };
     for (const solid of low) {
       if (solid.of === "water-wheel") continue;
       const reach = solid.shape === "drum" ? solid.radius : Math.hypot(solid.halfWide, solid.halfDeep);

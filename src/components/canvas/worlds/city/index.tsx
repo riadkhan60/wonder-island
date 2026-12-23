@@ -2,13 +2,14 @@
 
 import type { WorldView } from "../types";
 import { SolidBodies } from "../../world/Colliders";
-import { Decor } from "./Decor";
+import { BenchPieces } from "./BenchPieces";
 import { CityGames } from "./CityGames";
+import { Decor } from "./Decor";
 import { LetterTube } from "./LetterTube";
 import { CITY_LOOK } from "./look";
 import { Machinery } from "./Machinery";
 import { CityProps } from "./Props";
-import { Racers } from "./Racers";
+import { HoverField } from "./HoverField";
 import { Roadway } from "./Roadway";
 import { buildScenerySolids } from "./solids";
 
@@ -21,7 +22,8 @@ function Scenery() {
       <Decor />
       <LetterTube />
       <CityGames />
-      <Racers />
+      <BenchPieces />
+      <HoverField />
     </>
   );
 }

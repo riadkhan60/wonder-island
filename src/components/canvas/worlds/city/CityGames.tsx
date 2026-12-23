@@ -2,12 +2,14 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
+import { talking } from "@/game/audio/director";
 import { clamp } from "@/game/core/math";
 import { input } from "@/game/input/input";
 import { hoverFor, pressesFor, type PressKeys } from "@/game/logic/actionInput";
 import { CITY_AIR, CITY_CUP } from "@/game/logic/cityDriving";
 import { asHover, type Hover } from "@/game/logic/hover";
 import { hoverGuide } from "@/game/logic/hoverCup";
+import type { BenchState } from "@/game/logic/workbench";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { lessMotion } from "../../camera/CameraRig";
@@ -15,6 +17,7 @@ import { followHeading } from "../canyon/drive";
 import { newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
 import { cityView, type DrawnRacer } from "./cityView";
+import { benchShot, carryAtBench, isBench } from "./play";
 import { carryInRacer, closingShot, racerPlace, racerShot, rejoice } from "./hoverRide";
 import type { RacerDriver } from "./racers";
 
@@ -85,7 +88,8 @@ export function CityGames() {
     keys.jump = input.jumpHeld;
     if (on) {
       if (on.status === "playing" && playing) {
-        game.tickActivity(now, { ...hands, milo });
+        // At the benches the words and what is to be listened for wait for each other.
+        game.tickActivity(now, { ...hands, milo, talking: isBench(on.id) && talking() });
         for (const press of pressesFor(on.id, keys, before)) game.pressActivity(press);
       }
     } else {
@@ -110,8 +114,10 @@ export function CityGames() {
     cityView.way = played?.id === "hovering" ? (hoverGuide(played.state, CITY_CUP)?.yaw ?? null) : null;
     runtime.racing = runtime.foundRide = played?.id === "hovering";
 
-    // --- Milo at the wheel, and the camera behind him. ---
+    // --- Milo at the wheel, and the camera behind him; or beside what he plays with, and the camera on that. ---
     const seated = mine !== null && atTheWheel(game);
+    const session = game.activity;
+    const bench = session && isBench(session.id) ? session.id : null;
     cityView.driven = seated;
     if (mine && seated) {
       runtime.carry = carryInRacer(mine.place, mine.hover, h.carry);
@@ -122,13 +128,20 @@ export function CityGames() {
       // From the front of them all back behind him, for the next race or the way home, is a cut.
       runtime.shot = dampShot(h.shot, h.target, dt, !h.framed || (wasEnding && !ending) || (calm && ending));
       runtime.shotKeepsMilo = true;
+    } else if (session && bench) {
+      runtime.carry = carryAtBench(bench, h.carry);
+      const { phase, turn } = session.game.state as BenchState & { turn: number };
+      benchShot(bench, session.round, three.size.width, three.size.height, h.target, phase !== "play", turn);
+      runtime.shot = dampShot(h.shot, h.target, dt, !h.framed || (lessMotion?.matches ?? false));
+      // The view is of what is played with, not of Milo: nothing melts away round him.
+      runtime.shotKeepsMilo = false;
     } else if (h.framed) {
       // Once only: a ride through the letter tube carries him too, and says so itself.
       runtime.carry = null;
       runtime.shot = null;
       runtime.shotKeepsMilo = true;
     }
-    h.framed = seated;
+    h.framed = seated || bench !== null;
   }, BEFORE_THE_CONTROLLER);
 
   return null;

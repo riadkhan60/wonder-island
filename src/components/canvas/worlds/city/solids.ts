@@ -23,13 +23,15 @@ import {
   WORKSHOP,
 } from "@/game/world/city/layout";
 import { getScenery, PARTS_SIZE, TREE_SIZE } from "@/game/world/city/scenery";
-import { CANAL, GEAR_BOARD, SPARK_BOARD, WHEEL_SITE } from "@/game/world/city/sites";
+import { CANAL, GEAR_BOARD, ROBOT_REST, SPARK_BOARD, WHEEL_SITE } from "@/game/world/city/sites";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/city/terrain";
 import { TUBE } from "@/game/world/city/tube";
 import { beside, block, drum, rooted, type Solid } from "../../lib/solids";
 import { SIZES } from "./buildings";
 import { PARTS_TOP } from "./growth";
 import { GLASS, POT } from "./homes";
+import { tileSpot } from "./play";
+import { CRATE } from "./robots";
 import { DRUM, FLOWERS, LAMP_HIGH, MASTS } from "./street";
 import { WHEEL_STAND } from "./works";
 
@@ -90,6 +92,9 @@ export function buildSolids(): Solid[] {
     drum("copper-pot", HOME, POT.foot + 0.3, POT.high + 1),
     // The round of stone before its door.
     block("copper-pot", HOME, 0, POT.foot - 0.1, 0.9, 0.4, 2),
+    // Tock, Tick and their crates, as they stand in the yard while nobody plays.
+    ...(["tock", "tick"] as const).map((id) => drum(id, tileSpot(ROBOT_REST[id].col, ROBOT_REST[id].row), 0.62, 1.5)),
+    ...ROBOT_REST.crates.map(({ col, row }) => block("crate", upright(tileSpot(col, row)), 0, 0, CRATE.half, CRATE.half, CRATE.high)),
     block("spark-board", upright(SPARK_BOARD), 0, -0.1, SPARK_BOARD.width / 2 + 0.28, 0.17, SPARK_BOARD.foot + SPARK_BOARD.height),
   ];
 }

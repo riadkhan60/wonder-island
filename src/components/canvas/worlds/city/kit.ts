@@ -32,6 +32,13 @@ export function arched(width: number, height: number, depth: number, colour: str
   return [part(withoutBack(extrude(new THREE.Shape([new THREE.Vector2(-width / 2, 0), new THREE.Vector2(width / 2, 0), ...top]), depth, 0)), colour)];
 }
 
+/** A model of only these of its corners. */
+function onlyThese(flat: Geo, kept: readonly number[]): Geo {
+  const seen = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(flat.attributes)) seen.setAttribute(name, new THREE.Float32BufferAttribute(kept.flatMap((i) => Array.from({ length: attribute.itemSize }, (_, k) => attribute.getComponent(i, k))), attribute.itemSize));
+  return seen;
+}
+
 /** A model with only those of its triangles that `keep` says yes to, by how far towards +z their three corners lie. */
 function only(geometry: Geo, keep: (corners: number[], least: number, most: number) => boolean): Geo {
   const flat = geometry.index ? geometry.toNonIndexed() : geometry;
@@ -40,9 +47,7 @@ function only(geometry: Geo, keep: (corners: number[], least: number, most: numb
   const [least, most] = all.reduce(([low, high], z) => [Math.min(low, z), Math.max(high, z)], [Infinity, -Infinity]);
   const kept: number[] = [];
   for (let i = 0; i < position.count; i += 3) if (keep([all[i], all[i + 1], all[i + 2]], least, most)) kept.push(i, i + 1, i + 2);
-  const seen = new THREE.BufferGeometry();
-  for (const [name, attribute] of Object.entries(flat.attributes)) seen.setAttribute(name, new THREE.Float32BufferAttribute(kept.flatMap((i) => Array.from({ length: attribute.itemSize }, (_, k) => attribute.getComponent(i, k))), attribute.itemSize));
-  return seen;
+  return onlyThese(flat, kept);
 }
 
 /** A thing that hangs on a wall, without the side that nobody sees, against the wall (towards -z). */
@@ -50,6 +55,21 @@ export const withoutBack = (geometry: Geo): Geo => only(geometry, (corners, back
 
 /** Only the flat front of a thing (towards +z). */
 export const frontOf = (geometry: Geo): Geo => only(geometry, (corners, _, front) => corners.every((z) => z > front - 1e-4));
+
+/** A thing on a wall that is only ever seen from the front, without every side that looks at the wall (towards -z). */
+export function towardsUs(geometry: Geo): Geo {
+  const flat = geometry.index ? geometry.toNonIndexed() : geometry;
+  const { position } = flat.attributes;
+  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const kept: number[] = [];
+  for (let i = 0; i < position.count; i += 3) {
+    a.fromBufferAttribute(position, i);
+    b.fromBufferAttribute(position, i + 1).sub(a);
+    c.fromBufferAttribute(position, i + 2).sub(a);
+    if (b.cross(c).normalize().z > -0.5) kept.push(i, i + 1, i + 2);
+  }
+  return onlyThese(flat, kept);
+}
 
 /** A door with a round top in a copper frame, a little round window in it and a brass knob. */
 export function door(width: number, height: number, colour: string, frame: string = COPPER.dark): Geo[] {

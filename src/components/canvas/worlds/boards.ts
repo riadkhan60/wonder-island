@@ -11,6 +11,7 @@ import type { ActivityGame } from "@/game/logic/activities";
 import { useGameStore } from "@/game/state/gameStore";
 import type { Point3 } from "@/game/world/types";
 import { gameOn, type GameStates } from "./canyon/inPlay";
+import { pegAt } from "./city/play";
 import { placeAt, squareAt } from "./garden/play";
 import { boatTapped } from "./harbour/quayKit";
 import { tileAt } from "./town/playKit";
@@ -53,3 +54,7 @@ export const wingPress = boardPress("mirroring", (state, at) => squareAt(state.r
 
 /** Griff's row: a press turns the place it lands on from a rest to a beat, or back. */
 export const rowPress = boardPress("drumming", (state, at) => placeAt(state.row.length, at.x, at.y));
+
+// Cogwheel City.
+/** Gordon's board: a press picks out the peg it lands on. */
+export const pegPress = boardPress("gearing", (state, at) => pegAt(state.board, at));

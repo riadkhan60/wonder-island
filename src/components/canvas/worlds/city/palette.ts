@@ -117,3 +117,29 @@ export const RACER_TRIM = { ring: "#fff3dc", hull: COPPER.dark, seat: "#5b4a57",
 
 /** The light under a racer that keeps it up, and the warmer light while a boost strip pushes it along. */
 export const LIFT_LIGHT = { calm: "#6ff0e0", boost: "#ffd23f" } as const;
+
+/** Tock and Tick, the two robots of the yard: each its own coat, and all that they have alike. The coats are also the colours of their mats. */
+export const ROBOT_PAINT = {
+  tock: { coat: "#f08a3a", dark: "#bf6427" },
+  tick: { coat: "#4a85d8", dark: "#2f5ea6" },
+  face: "#fff6e2",
+  eye: "#2b3a4c",
+  shine: "#ffffff",
+  lamp: "#fff0a0",
+} as const;
+
+/** The way home that is painted over the yard's tiles, in three equal parts, and the dots that number them. */
+export const WAY_PAINT = { parts: ["#eeb022", "#e0628c", "#7a62c8"], dot: "#fffdf4" } as const;
+
+/** The gears of Gordon's board: a colour for each size, by its teeth, and the one tooth of each that the eyes can follow. */
+export const GEAR_PAINT = {
+  8: { face: "#ffc933", side: "#cf9620", mark: "#d8433a" },
+  12: { face: "#f2806a", side: "#bb5243", mark: "#fff3dc" },
+  16: { face: "#fff3dc", side: "#d3bd95", mark: "#d8433a" },
+  32: { face: "#8ecbf0", side: "#4f8fb8", mark: "#d8433a" },
+} as const;
+
+/** The round plates on the gears that say which way they turn: one that is so, and one that the child says. */
+export const BADGE_PAINT = { plain: { plate: "#22404d", ink: "#ffffff" }, said: { plate: "#ffd24a", ink: "#22404d" } } as const;
+/** The signs drawn on that board: one that is always there, one that has come true, and one that is still to. */
+export const SIGN_PAINT = { plain: "#ffffff", lit: "#ffd24a", unlit: "#7fabb6" } as const;

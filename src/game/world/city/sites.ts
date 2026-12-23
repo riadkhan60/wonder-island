@@ -89,6 +89,8 @@ export const SORT_BELT = { x: 32, z: -1.9, from: 37.4, gate: 30.2, height: 1.15 
 
 /** The Robot Yard: square tiles, `cols` across from the west and `rows` down from the north. */
 export const ROBOT_YARD = { x: -33, z: -45, tile: 1.8, cols: 7, rows: 6 } as const;
+/** The tiles on which Tock and Tick stand on their mats while nobody plays, from the first one at the back on the left, and those of the two crates that are there then. */
+export const ROBOT_REST = { tock: { col: 2, row: 2 }, tick: { col: 4, row: 2 }, crates: [{ col: 0, row: 0 }, { col: 6, row: 0 }] } as const;
 /** Ada's workshop, beside the yard. */
 export const WORKSHOP_SITE = { x: -47.5, z: -37, radius: 3.4 } as const;
 
