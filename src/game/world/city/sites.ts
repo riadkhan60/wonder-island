@@ -125,8 +125,8 @@ export const COURT_REST = {
 export const HOME_SITE = { x: -8.5, z: 62.4, radius: 3 } as const;
 export const SIGNPOST_SITE = { x: 5.8, z: 57.6 } as const;
 export const BALLOON_SITE = { x: 12.6, z: 58.8 } as const;
-/** The big copper pan beside the pot, with a cushion in it for each of the joeys. */
-export const PAN_SITE = { x: -14.6, z: 57.4, radius: 2 } as const;
+/** The pot's saucer, which lies beside it, with a cushion in it for each of the joeys. */
+export const SAUCER_SITE = { x: -14.6, z: 57.4, radius: 2 } as const;
 export const GLASS_GARDEN_SITE = { x: -36, z: 63.5, radius: 8.5 } as const;
 export const HANGAR_SITE = { x: 37, z: 64, radius: 6 } as const;
 /** Where the racer waits to be got into, on the pit lane, facing the way the race goes. */
@@ -179,11 +179,12 @@ export const OTHER_HOUSE_SITES: readonly HouseSite[] = [
   house(12.5, 32, 4, "point"),
   house(44, 33, 4.2, "point"),
 ];
-/** The three wooden reels of copper wire that are the way up to the roofs, the lowest first. */
+/** The four wooden reels of copper wire that are the way up to the roofs, the lowest first: winding stairs, with the lowest in front for a child who comes up the avenue. */
 export const REEL_SITES = [
-  { x: 6.8, z: -15.4, height: 1.15 },
-  { x: 8.1, z: -17.6, height: 2.3 },
-  { x: 9.6, z: -15.4, height: 3.4 },
+  { x: 7.4, z: -13.9, height: 0.9 },
+  { x: 6.5, z: -15.85, height: 1.8 },
+  { x: 8.3, z: -17, height: 2.7 },
+  { x: 9.68, z: -15.35, height: 3.6 },
 ] as const;
 
 /** Where the little bridge over the canal is, by the wheel. */
@@ -259,7 +260,7 @@ export const LEVEL_SITES: readonly LevelSite[] = [
   round(PARK_GEAR_SITE, 7),
   round(WIND_ENGINE_SITE, 2.5),
   round(COIL_SITE, 3.5),
-  round(PAN_SITE, 3.4),
+  round(SAUCER_SITE, 3.4),
   round(MUSIC_SITE, 8),
   ...Object.values(FRIEND_SITES).map((site) => round(site, 3)),
 ];

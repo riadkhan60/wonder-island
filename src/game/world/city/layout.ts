@@ -49,7 +49,7 @@ import {
   LETTER_HOUSE_SITE,
   MUSIC_SITE,
   OTHER_HOUSE_SITES,
-  PAN_SITE,
+  SAUCER_SITE,
   PARK_GEAR_SITE,
   PATHS,
   PAVEMENT,
@@ -238,7 +238,7 @@ export const MOVERS: readonly MoverSpec[] = [
   { id: PARK_GEAR.id, kind: "wheel", x: PARK_GEAR.x, z: PARK_GEAR.z, y: PARK_GEAR.y + PARK_GEAR.height, radius: PARK_GEAR.radius, spin: PARK_GEAR_SITE.spin },
 ];
 
-/** The three wooden reels of copper wire that go up to the roofs like stairs, the lowest first. */
+/** The four wooden reels of copper wire that go up to the roofs like stairs, the lowest first. */
 export const REELS: readonly StepSpec[] = REEL_SITES.map((site, i) => ({
   id: `city-reel-${i + 1}`,
   x: site.x,
@@ -346,11 +346,11 @@ export const HOME: HomeSpec = {
   radius: HOME_SITE.radius,
 };
 
-/** The big copper pan beside the pot, and a cushion in it for each of the joeys, in a ring. */
-export const PAN = PAN_SITE;
+/** The pot's saucer, which lies beside it, and a cushion in it for each of the joeys, in a ring. */
+export const SAUCER = SAUCER_SITE;
 export const JOEY_BEDS: readonly Point2[] = Array.from({ length: 5 }, (_, i) => {
   const angle = 0.3 + (i * Math.PI * 2) / 5;
-  return { x: PAN.x + Math.cos(angle) * 1.1, z: PAN.z + Math.sin(angle) * 1.1 };
+  return { x: SAUCER.x + Math.cos(angle) * 1.1, z: SAUCER.z + Math.sin(angle) * 1.1 };
 });
 
 const gem = (id: string, x: number, z: number, hint: string) => hideGem(supportHeight, `city-gem-${id}`, x, z, hint);
@@ -440,7 +440,7 @@ export function buildClearZones(): ClearZone[] {
   const zones: ClearZone[] = [
     { x: SPAWN.x, z: SPAWN.z, radius: 6.5 },
     { x: HOME.x, z: HOME.z, radius: HOME.radius + 2 },
-    { x: PAN.x, z: PAN.z, radius: PAN.radius + 1.6 },
+    { x: SAUCER.x, z: SAUCER.z, radius: SAUCER.radius + 1.6 },
     { x: SIGNPOST.x, z: SIGNPOST.z, radius: 1.8 },
     { x: BALLOON.x, z: BALLOON.z, radius: BALLOON.radius + 1.8 },
     { x: MUSIC_BOX.x, z: MUSIC_BOX.z, radius: 5.5 },

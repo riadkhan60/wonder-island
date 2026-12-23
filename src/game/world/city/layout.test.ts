@@ -19,7 +19,7 @@ import {
   MUSIC_BOX,
   NPCS,
   PARK_GEAR,
-  PAN,
+  SAUCER,
   REELS,
   ROBOTS,
   ROOFS,
@@ -113,10 +113,10 @@ describe("what is put by hand in Cogwheel City", () => {
     }
   });
 
-  it("puts a cushion for each joey in the pan beside the Copper Pot", () => {
+  it("puts a cushion for each joey in the saucer beside the Copper Pot", () => {
     expect(JOEY_BEDS).toHaveLength(5);
     for (const [i, bed] of JOEY_BEDS.entries()) {
-      expect(apart(bed, PAN)).toBeLessThan(PAN.radius - 0.4);
+      expect(apart(bed, SAUCER)).toBeLessThan(SAUCER.radius - 0.4);
       for (const other of JOEY_BEDS.slice(i + 1)) expect(apart(bed, other)).toBeGreaterThan(0.8);
     }
   });
@@ -132,22 +132,26 @@ describe("what is put by hand in Cogwheel City", () => {
 });
 
 describe("the walk over the roofs", () => {
-  it("goes up by reels of wire, each a hop from the one before, and from the last onto the first roof", () => {
-    expect(REELS).toHaveLength(3);
+  it("goes up by reels of wire that all but touch, each an easy hop from the one before, and from the last onto the first roof", () => {
+    expect(REELS).toHaveLength(4);
     const jump = (PLAYER.jumpSpeed * PLAYER.jumpSpeed) / (2 * PLAYER.gravity);
     let top = BASE_HEIGHT;
     let from: Spot & { radius: number } = { ...REELS[0], radius: REELS[0].radius };
     for (const reel of REELS) {
       expect(reel.y + reel.height - top, reel.id).toBeGreaterThan(0.5);
-      expect(reel.y + reel.height - top, reel.id).toBeLessThan(jump * 0.75);
-      expect(apart(reel, from) - reel.radius - from.radius, reel.id).toBeLessThan(1);
+      // As easy as the climbs of the other worlds: little more than half as high as he can hop, and no gap to fall into.
+      expect(reel.y + reel.height - top, reel.id).toBeLessThan(jump * 0.6);
+      expect(apart(reel, from) - reel.radius - from.radius, reel.id).toBeLessThan(0.2);
       top = reel.y + reel.height;
       from = reel;
     }
     const roof = ROOFS.find((r) => r.id === "city-roof-1")!;
     expect(roof.startHeight - top).toBeGreaterThan(0);
-    expect(roof.startHeight - top).toBeLessThan(jump * 0.75);
-    expect(Math.abs(from.x - roof.x) - from.radius - HOUSE_HALF).toBeLessThan(1);
+    expect(roof.startHeight - top).toBeLessThan(jump * 0.6);
+    expect(Math.abs(from.x - roof.x) - from.radius - HOUSE_HALF).toBeLessThan(0.2);
+    // None of them stands in another, nor in the wall.
+    for (const [i, reel] of REELS.entries()) for (const other of REELS.slice(i + 1)) expect(apart(reel, other), `${reel.id} and ${other.id}`).toBeGreaterThan(reel.radius + other.radius);
+    for (const reel of REELS) expect(roof.x - HOUSE_HALF - reel.x, reel.id).toBeGreaterThan(reel.radius);
     expect(Math.abs(from.z - roof.z)).toBeLessThan(HOUSE_HALF);
   });
 
@@ -248,10 +252,10 @@ describe("walking round Cogwheel City", () => {
     }
   });
 
-  it("reaches every friend, the music box, the joeys' pan, the reels, the coils, the racer and both ends of every bridge", () => {
+  it("reaches every friend, the music box, the joeys' saucer, the reels, the coils, the racer and both ends of every bridge", () => {
     for (const npc of NPCS) expect(near(npc, 2), npc.id).toBe(true);
     expect(near(MUSIC_BOX, 2.5)).toBe(true);
-    expect(near(PAN, PAN.radius + 1.5)).toBe(true);
+    expect(near(SAUCER, SAUCER.radius + 1.5)).toBe(true);
     expect(near(REELS[0], REELS[0].radius + 1.5)).toBe(true);
     for (const coil of COILS) expect(near(coil, coil.capRadius + 1.5), coil.id).toBe(true);
     expect(near(BAY)).toBe(true);

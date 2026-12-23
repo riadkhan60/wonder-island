@@ -12,7 +12,7 @@ import {
   HOUSES,
   LAMPS,
   LETTER_HOUSE,
-  PAN,
+  SAUCER,
   POSTS,
   SORTING_HOUSE,
   TOWER,
@@ -26,7 +26,7 @@ import type { Point2 } from "@/game/world/types";
 import { at, merge } from "../../lib/geometry";
 import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSortingHouse, buildTower, buildWheelhouse, buildWorkshop } from "./buildings";
 import { buildParts } from "./growth";
-import { buildGardenFrame, buildHome, buildPan, buildTub } from "./homes";
+import { buildGardenFrame, buildHome, buildSaucer, buildTub } from "./homes";
 import type { Geo } from "./kit";
 import { sorterSpot } from "./play";
 import { buildSorter } from "./sortPieces";
@@ -57,7 +57,7 @@ export function buildDistrict(district: District): Geo {
   ];
   switch (district) {
     case "south":
-      pieces.push(standing(buildHome(), HOME), standing(buildPan(), { ...PAN, y: terrainHeight(PAN.x, PAN.z), yaw: 0 }), standing(buildHangar(), HANGAR), buildBanner(), buildFlags());
+      pieces.push(standing(buildHome(), HOME), standing(buildSaucer(), { ...SAUCER, y: terrainHeight(SAUCER.x, SAUCER.z), yaw: 0 }), standing(buildHangar(), HANGAR), buildBanner(), buildFlags());
       break;
     case "garden":
       pieces.push(standing(buildGardenFrame(), GLASS_GARDEN), ...GARDEN_TUBS.map((tub, i) => standing(buildTub(i, tub.radius), tub)));

@@ -11,7 +11,7 @@ import { leavesRoomForMusic } from "../music";
 import type { ClearZone } from "../types";
 import { roadNearest } from "./circuit";
 import { WORLD } from "./config";
-import { BALLOON, BRIDGES, CHIMES, COILS, HOME, JOEYS, MUSIC_BOX, NPCS, PAN, ROBOTS, STANDING, STEPS, buildClearZones } from "./layout";
+import { BALLOON, BRIDGES, CHIMES, COILS, HOME, JOEYS, MUSIC_BOX, NPCS, SAUCER, ROBOTS, STANDING, STEPS, buildClearZones } from "./layout";
 import { pavedDistance } from "./paving";
 import { BAY, CANAL, CIRCUIT, GAME_ROOMS } from "./sites";
 import { canalDistance, coastRadius, terrainHeight, terrainSlopeDegrees } from "./terrain";
@@ -107,7 +107,7 @@ function hangsClear(x: number, z: number, reach: number): boolean {
 const THINGS: readonly Round[] = [
   ...STANDING.map((t) => ({ x: t.x, z: t.z, reach: t.radius })),
   { x: HOME.x, z: HOME.z, reach: HOME.radius },
-  { x: PAN.x, z: PAN.z, reach: PAN.radius },
+  { x: SAUCER.x, z: SAUCER.z, reach: SAUCER.radius },
   { x: BALLOON.x, z: BALLOON.z, reach: BALLOON.radius },
   { x: MUSIC_BOX.x, z: MUSIC_BOX.z, reach: 1.2 },
   { x: BAY.x, z: BAY.z, reach: 2.4 },

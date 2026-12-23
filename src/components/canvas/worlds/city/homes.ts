@@ -1,10 +1,10 @@
 /**
  * Where things live and grow in Cogwheel City: the Copper Pot, which is
  * Milo's house here (a gum tree in a giant flowerpot, with a round door in
- * the pot), the pan with a cushion in it for each joey, and the Glass Garden
+ * the pot), the saucer with a cushion in it for each joey, and the Glass Garden
  * with its copper frame and its four tubs.
  */
-import { GARDEN_LEGS, GLASS_GARDEN, JOEY_BEDS, PAN } from "@/game/world/city/layout";
+import { GARDEN_LEGS, GLASS_GARDEN, JOEY_BEDS, SAUCER } from "@/game/world/city/layout";
 import { ball, cylinder, dome, merge, paint, paintGradient, part, rod, sheet, torus, tube, turned, type Vec3 } from "../../lib/geometry";
 import { moved, porthole, type Geo } from "./kit";
 import { BRASS, COPPER, ENAMEL, LEAF, PANE, WALL, WOOD } from "./palette";
@@ -66,14 +66,14 @@ export function buildHome(): Geo {
 /** The colour of each joey's cushion. */
 const CUSHIONS = [ENAMEL.red, ENAMEL.yellow, ENAMEL.blue, ENAMEL.green, "#f08bb0"];
 
-/** The big copper pan by the Copper Pot, with a cushion in it for each of the joeys. Its handle points away from the pot. */
-export function buildPan(): Geo {
-  const { radius } = PAN;
+/** The Copper Pot's own saucer, which lies beside it: with a cream quilt in it, a nest for the joeys, and a cushion for each. */
+export function buildSaucer(): Geo {
+  const { radius } = SAUCER;
   return merge([
     paint(turned([[radius - 0.18, -0.2], [radius - 0.06, 0.04], [radius, 0.3], [radius - 0.07, 0.34], [radius - 0.16, 0.08], [0, 0.05]], 26), COPPER.mid),
-    part(torus(radius - 0.03, 0.05, 28, 5), COPPER.light, { p: [0, 0.32, 0], r: TO_SOUTH }),
-    paint(tube([{ p: [-radius + 0.1, 0.24, 0], r: 0.13 }, { p: [-radius - 0.6, 0.3, 0], r: 0.11 }, { p: [-radius - 1.5, 0.24, 0], r: 0.15 }], 8, 3), WOOD.dark),
-    ...JOEY_BEDS.map((bed, i) => part(ball(0.46, 1), CUSHIONS[i], { p: [bed.x - PAN.x, 0.09, bed.z - PAN.z], s: [1, 0.24, 1] })),
+    part(torus(radius - 0.04, 0.09, 28, 6), COPPER.light, { p: [0, 0.32, 0], r: TO_SOUTH }),
+    part(ball(radius - 0.14, 2), WALL.cream, { p: [0, 0.05, 0], s: [1, 0.06, 1] }),
+    ...JOEY_BEDS.map((bed, i) => part(ball(0.46, 1), CUSHIONS[i], { p: [bed.x - SAUCER.x, 0.09, bed.z - SAUCER.z], s: [1, 0.24, 1] })),
   ]);
 }
 

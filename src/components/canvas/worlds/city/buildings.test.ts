@@ -16,7 +16,7 @@ import {
   JOEY_BEDS,
   LAMPS,
   NPCS,
-  PAN,
+  SAUCER,
   POSTS,
   REELS,
   ROBOTS,
@@ -39,8 +39,8 @@ import { BEAM_PIECES, drawBeams, newBeamsView } from "./beamsView";
 import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSortingHouse, buildTower, buildWheelhouse, buildWorkshop, SIZES } from "./buildings";
 import { cogReach, COG_THICK } from "./cogs";
 import { buildDistrict, DISTRICTS } from "./districts";
-import { buildGardenFrame, buildHome, buildPan, buildTub, GLASS, POT } from "./homes";
-import { BRASS, COPPER, ENAMEL, SIGN_PAINT, SORT_PAINT } from "./palette";
+import { buildGardenFrame, buildHome, buildSaucer, buildTub, GLASS, POT } from "./homes";
+import { BRASS, COPPER, ENAMEL, SIGN_PAINT, SORT_PAINT, WALL } from "./palette";
 import { SORTER, sorterSpot, sparkSpot, SWITCH, TOY_SIZE } from "./play";
 import { buildRail, buildScenerySolids, buildSolids } from "./solids";
 import { drawSorting, newSortView, SORT_PIECES } from "./sortView";
@@ -61,7 +61,7 @@ const BUILDINGS: [string, () => Geo, reach: number][] = [
   ["flat house", () => buildHouse(0, 4.4, "flat"), 3.6],
   ["pointed house", () => buildHouse(7, 4, "point"), 3.8],
   ["Copper Pot", buildHome, 3.6],
-  ["pan", buildPan, 3.7],
+  ["saucer", buildSaucer, 2.2],
   ["Glass Garden", buildGardenFrame, 8.6],
   ["lamp", () => buildLamp(LAMP_HIGH.street), 0.6],
 ];
@@ -136,12 +136,27 @@ describe("the buildings of Cogwheel City", () => {
   });
 
   it("put a joey's cushion wherever a joey sleeps", () => {
-    const pan = buildPan();
+    const saucer = buildSaucer();
     for (const bed of JOEY_BEDS) {
-      const hit = new THREE.Raycaster(new THREE.Vector3(bed.x - PAN.x, 3, bed.z - PAN.z), new THREE.Vector3(0, -1, 0)).intersectObject(seen(pan))[0];
+      const hit = new THREE.Raycaster(new THREE.Vector3(bed.x - SAUCER.x, 3, bed.z - SAUCER.z), new THREE.Vector3(0, -1, 0)).intersectObject(seen(saucer))[0];
       expect(3 - hit.distance).toBeGreaterThan(0.12);
       expect(3 - hit.distance).toBeLessThan(0.3);
     }
+  });
+
+  it("make the joeys' nest the pot's own saucer: round, with no handle to it, and a cream quilt in it", () => {
+    const at = buildSaucer().getAttribute("position");
+    let [near, far] = [Infinity, 0];
+    // How far out it goes on every side.
+    const round = new Map<number, number>();
+    for (let i = 0; i < at.count; i++) {
+      const side = Math.round((Math.atan2(at.getZ(i), at.getX(i)) / (2 * Math.PI)) * 8);
+      round.set((side + 8) % 8, Math.max(round.get((side + 8) % 8) ?? 0, Math.hypot(at.getX(i), at.getZ(i))));
+    }
+    for (const reach of round.values()) [near, far] = [Math.min(near, reach), Math.max(far, reach)];
+    expect(round.size).toBe(8);
+    expect(far - near).toBeLessThan(0.1);
+    expect(paintedIn(buildSaucer(), WALL.cream).length).toBeGreaterThan(20);
   });
 
   it("make each flat roof level, at the height that is walked on, with nothing standing on it", () => {
@@ -272,7 +287,7 @@ describe("what stops Milo in the city", () => {
       if (asked.has(place)) continue;
       const up = p.y - terrainHeight(p.x, p.z);
       if (up < 0.45 || up > 1.5) continue;
-      if (Math.hypot(p.x - PAN.x, p.z - PAN.z) < PAN.radius + 2) continue;
+      if (Math.hypot(p.x - SAUCER.x, p.z - SAUCER.z) < SAUCER.radius + 2) continue;
       if (Math.hypot(p.x - TOWER.x, p.z - TOWER.z) < SIZES.tower.radius + 0.35) continue;
       asked.add(place);
       if (!stops.some((solid) => hits(solid, p.x, p.z, 0.3))) free.add(`${p.x.toFixed(1)}, ${up.toFixed(1)} up, ${p.z.toFixed(1)}`);
