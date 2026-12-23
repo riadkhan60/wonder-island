@@ -6,6 +6,7 @@
  */
 import type { CableStop } from "@/game/logic/cableRide";
 import { jobAction, musicAction } from "@/game/logic/narration";
+import type { RideLine } from "@/game/logic/rideLines";
 import type { TunePhase } from "@/game/logic/tunes";
 import type { VehicleKind } from "@/game/logic/vehicles";
 import type { PlayAction } from "@/game/state/gameStore";
@@ -28,8 +29,10 @@ export interface Nearby {
   job?: JobKind | null;
   /** How far the tune being copied has got, while there is one. */
   tune?: TunePhase | null;
-  /** The cable car's stop he is standing at. */
+  /** The cable car's stop he is standing at, or the end of the letter tube. */
   cable?: CableStop | null;
+  /** Which of the two this world has: the cable car, where nothing says otherwise. */
+  ride?: RideLine["kind"];
   /** What there is to drive in this world: the kart, where nothing says otherwise. */
   vehicle?: VehicleKind | null;
 }
@@ -51,6 +54,7 @@ const JOB_BUTTONS: Record<JobKind, { icon: IconName; tone: ButtonTone }> = {
   polish: { icon: "bell", tone: "sun" },
   mend: { icon: "net", tone: "teal" },
   prop: { icon: "stake", tone: "leaf" },
+  wind: { icon: "windKey", tone: "sun" },
 };
 
 /** The button for getting into each thing Milo drives, and out of it: its picture with an arrow, and its name. */
@@ -59,6 +63,7 @@ const VEHICLE_BUTTONS: Record<VehicleKind, { in: IconName; out: IconName; name: 
   digger: { in: "diggerIn", out: "diggerOut", name: "digger" },
   engine: { in: "engineIn", out: "engineOut", name: "engine" },
   boat: { in: "boatIn", out: "boatOut", name: "boat" },
+  hover: { in: "racerIn", out: "racerOut", name: "racer" },
 };
 
 /**
@@ -68,7 +73,8 @@ const VEHICLE_BUTTONS: Record<VehicleKind, { in: IconName; out: IconName; name: 
  * same sunshine yellow both ways, clear of the red brake and green go pedals
  * it sits over at the wheel; its arrow shows which way he hops, and it is
  * drawn and named as what it is: his kart, the digger in Builder's Town, the
- * engine at Whistle Junction or his boat in Puffin Harbour.
+ * engine at Whistle Junction, his boat in Puffin Harbour or his hover racer in
+ * Cogwheel City.
  */
 export function playButton(action: PlayAction | null, near: Nearby): PlayButton | null {
   switch (action) {
@@ -82,7 +88,9 @@ export function playButton(action: PlayAction | null, near: Nearby): PlayButton 
       return !near.tune || near.tune === "copy" ? { icon: "music", tone: "lilac", label: musicAction(near.tune === "copy") } : null;
     case "cable":
       if (!near.cable) return null;
-      return { icon: "cable", tone: "coral", label: near.cable === "bottom" ? "Ride the cable car up" : "Ride the cable car down" };
+      return near.ride === "tube"
+        ? { icon: "tube", tone: "teal", label: near.cable === "bottom" ? "Ride the letter tube up" : "Ride the letter tube down" }
+        : { icon: "cable", tone: "coral", label: near.cable === "bottom" ? "Ride the cable car up" : "Ride the cable car down" };
     case "balloon":
       return { icon: "balloon", tone: "sun", label: "Balloon ride" };
     case "kart-in": {

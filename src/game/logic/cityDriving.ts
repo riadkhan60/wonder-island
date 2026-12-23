@@ -13,7 +13,7 @@ import { terrainHeight } from "@/game/world/city/terrain";
 import { BRIDGE_RAIL_INSET, bridgeDeckHeight, bridgeLocal } from "@/game/world/props";
 import { poseAt } from "@/game/world/track";
 import { HOVER, type HoverWorld } from "./hover";
-import type { HoverCourse, HoverSlot } from "./hoverCup";
+import { HOVER_CUP, type HoverCourse, type HoverSlot } from "./hoverCup";
 import type { DriveSurface, KartWorld, Round } from "./kart";
 
 /** How far a friend, the signpost and the other small things reach, for a racer that bumps into them. */
@@ -125,8 +125,19 @@ const HEIGHTS: readonly number[] = Array.from({ length: Math.ceil(LAP_LENGTH * 2
   return Math.max(terrainHeight(x, z), WORLD.seaLevel);
 });
 
-/** Where the friends wait once they are home from a race: in two rows past the line, one on either side of the road, with room for Milo to glide in between. The first home go furthest on. */
-const HOME_ROWS: readonly HoverSlot[] = Array.from({ length: 8 }, (_, i) => ({ along: 36 - Math.floor(i / 2) * 5.5, side: (i % 2 === 0 ? -1 : 1) * 3.4 }));
+/** Where Milo is cheered at the end of a race: in the middle of the road past the line, just before the first boost strip. */
+const FRONT: HoverSlot = { along: 18.8, side: 0 };
+
+/**
+ * Where the friends wait once they are home: behind that place, the first home
+ * nearest to it, on either side of the road with room for Milo to glide
+ * through between them. Two by two they stand now further out and now further
+ * in, so that from the front every face is seen past the one before it.
+ */
+const HOME_ROWS: readonly HoverSlot[] = Array.from({ length: 8 }, (_, i) => {
+  const row = Math.floor(i / 2);
+  return { along: FRONT.along - 2.9 - row * (HOVER_CUP.behind + 0.06), side: (i % 2 === 0 ? -1 : 1) * (row % 2 === 0 ? 3.7 : 2.7) };
+});
 
 /** The race road as the Hover Cup is raced on it. */
 export const CITY_CUP: HoverCourse = {
@@ -141,6 +152,7 @@ export const CITY_CUP: HoverCourse = {
   strip: stripOn,
   grid: GRID,
   home: HOME_ROWS,
+  front: FRONT,
   calls: ROAD_CALLS,
   canal: HOP_LINE,
 };

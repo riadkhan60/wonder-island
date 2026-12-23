@@ -30,3 +30,12 @@ export function swimHeight(floor: number, leader: number | null, ceiling: number
   if (leader === null) return lowest;
   return Math.max(lowest, Math.min(leader, ceiling));
 }
+
+/**
+ * Whether a little one is out of the world for now and riding along in a
+ * race: those who are home with their grown-up, and where the race says so
+ * also those Milo has found and who still follow him.
+ */
+export function ridesAlong(mode: "hiding" | "following" | "home", race: { racing: boolean; foundRide: boolean }): boolean {
+  return race.racing && (mode === "home" || (mode === "following" && race.foundRide));
+}

@@ -5,7 +5,7 @@ import { useRef } from "react";
 import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { clamp, dampAngle, expDamp } from "@/game/core/math";
-import { restingSpot, swimHeight } from "@/game/logic/family";
+import { restingSpot, ridesAlong, swimHeight } from "@/game/logic/family";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
@@ -71,8 +71,8 @@ export function LittleOnes() {
 
       const order = followers.indexOf(spec.id);
       const mode = progress.mission === "complete" ? "home" : order >= 0 ? "following" : "hiding";
-      // Home with their mum, they ride in her kart while everyone races in the Canyon Cup.
-      mesh.visible = !(mode === "home" && runtime.racing);
+      // Home with their mum, they ride in her kart while everyone races.
+      mesh.visible = !ridesAlong(mode, runtime);
 
       // --- Where does this little one want to be? ---
       let targetX: number;

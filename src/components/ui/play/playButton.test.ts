@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { jobAction, musicAction } from "@/game/logic/narration";
+import { rideLine } from "@/game/logic/rideLines";
 import { vehicleIn } from "@/game/logic/vehicles";
 import { JOB_KINDS } from "@/game/world/types";
 import { Icon } from "../kit/Icon";
@@ -28,11 +29,11 @@ describe("the action button", () => {
   });
 
   it("gives every job kind an icon of its own", () => {
-    expect(JOB_KINDS).toHaveLength(15);
+    expect(JOB_KINDS).toHaveLength(16);
     const icons = JOB_KINDS.map((kind) => playButton("job", { job: kind })?.icon);
     // A kind with no button of its own would have no icon at all, which is not an icon of its own.
     for (const icon of icons) expect(typeof icon).toBe("string");
-    expect(new Set(icons).size).toBe(15);
+    expect(new Set(icons).size).toBe(16);
     // The town's doors are painted with a brush, on a button the red of a pot of paint.
     expect(playButton("job", { job: "paint" })).toEqual({ icon: "brush", tone: "coral", label: "Paint the door" });
   });
@@ -65,6 +66,20 @@ describe("the action button", () => {
     expect(playButton("kart-out", boat)).toEqual({ icon: "boatOut", tone: "sun", label: "Hop out of the boat" });
   });
 
+  it("says racer, with a picture of one, in Cogwheel City", () => {
+    const racer = { vehicle: vehicleIn("city")?.kind };
+    expect(playButton("kart-in", racer)).toEqual({ icon: "racerIn", tone: "sun", label: "Hop in the racer" });
+    expect(playButton("kart-out", racer)).toEqual({ icon: "racerOut", tone: "sun", label: "Hop out of the racer" });
+  });
+
+  it("rides the letter tube up and down in Cogwheel City, where there is no cable car", () => {
+    const ride = rideLine("city").kind;
+    expect(playButton("cable", { cable: "bottom", ride })).toEqual({ icon: "tube", tone: "teal", label: "Ride the letter tube up" });
+    expect(playButton("cable", { cable: "top", ride })).toEqual({ icon: "tube", tone: "teal", label: "Ride the letter tube down" });
+    expect(playButton("cable", { cable: "bottom", ride: rideLine("peaks").kind })?.label).toBe("Ride the cable car up");
+    expect(playButton("cable", { ride })).toBeNull();
+  });
+
   it("says digger in Builder's Town and kart in Turbo Canyon", () => {
     const town = { vehicle: vehicleIn("town")?.kind };
     const canyon = { vehicle: vehicleIn("canyon")?.kind };
@@ -80,8 +95,9 @@ describe("the action button", () => {
       ...JOB_KINDS.map((kind) => playButton("job", { job: kind })),
       playButton("music", {}),
       playButton("cable", { cable: "bottom" }),
+      playButton("cable", { cable: "bottom", ride: "tube" }),
       playButton("balloon", {}),
-      ...(["kart", "digger", "boat"] as const).flatMap((vehicle) => [playButton("kart-in", { vehicle }), playButton("kart-out", { vehicle })]),
+      ...(["kart", "digger", "engine", "boat", "hover"] as const).flatMap((vehicle) => [playButton("kart-in", { vehicle }), playButton("kart-out", { vehicle })]),
     ];
     for (const button of buttons) {
       if (!button) throw new Error("a button that should be there is not");

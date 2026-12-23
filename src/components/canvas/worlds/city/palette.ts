@@ -99,3 +99,21 @@ export const RACE = {
   /** The strip of pale grit along either side of it. */
   verge: "#d9c8a4",
 } as const;
+
+/** The hover racers, each in its driver's own colour, with trim a shade darker. Milo's is the only red one. */
+export const RACERS = {
+  milo: { color: "#f04a45", dark: "#c4322f" },
+  jett: { color: "#3b86ea", dark: "#2863b8" },
+  kora: { color: "#ff9a3d", dark: "#d9732a" },
+  ada: { color: "#ffd03f", dark: "#dba22a" },
+  gordon: { color: "#5bb651", dark: "#3f8d42" },
+  greta: { color: "#ff93b8", dark: "#dc6691" },
+  iris: { color: "#a271e0", dark: "#7a4fba" },
+  pascal: { color: "#35c4bd", dark: "#249490" },
+} as const;
+
+/** What every racer is made of besides its colour. */
+export const RACER_TRIM = { ring: "#fff3dc", hull: COPPER.dark, seat: "#5b4a57", grip: "#39455e", lamp: "#fff4c2", floor: "#3a4258" } as const;
+
+/** The light under a racer that keeps it up, and the warmer light while a boost strip pushes it along. */
+export const LIFT_LIGHT = { calm: "#6ff0e0", boost: "#ffd23f" } as const;

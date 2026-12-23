@@ -3,10 +3,12 @@
 import type { WorldView } from "../types";
 import { SolidBodies } from "../../world/Colliders";
 import { Decor } from "./Decor";
+import { CityGames } from "./CityGames";
 import { LetterTube } from "./LetterTube";
 import { CITY_LOOK } from "./look";
 import { Machinery } from "./Machinery";
 import { CityProps } from "./Props";
+import { Racers } from "./Racers";
 import { Roadway } from "./Roadway";
 import { buildScenerySolids } from "./solids";
 
@@ -18,6 +20,8 @@ function Scenery() {
       <Machinery />
       <Decor />
       <LetterTube />
+      <CityGames />
+      <Racers />
     </>
   );
 }

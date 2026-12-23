@@ -54,6 +54,10 @@ export type IconName =
   | "boatIn"
   | "boatOut"
   | "stake"
+  | "racerIn"
+  | "racerOut"
+  | "windKey"
+  | "tube"
   | "wingsIn"
   | "wingsOut"
   | "less"
@@ -118,6 +122,18 @@ const engine = (
     <circle cx="9.4" cy="25" r="1.6" fill="var(--icon-cut, #fff)" />
     <circle cx="22.4" cy="25" r="4.4" fill="currentColor" />
     <circle cx="22.4" cy="25" r="1.6" fill="var(--icon-cut, #fff)" />
+  </>
+);
+
+/** Milo's hover racer from the side, facing right: the soft ring round it, the tub inside, the key at its back, and the light it floats on. */
+const racer = (
+  <>
+    <path d="M8.6 17.6V15c0-.8.6-1.4 1.4-1.4h1.2l1.8 2.7h8.2l4.8-1.7c1-.3 1.9.4 1.9 1.4v1.6Z" {...soft} strokeWidth={1.6} />
+    <rect x="6.4" y="18.8" width="24" height="5.4" rx="2.7" fill="currentColor" />
+    <path d="M6.4 21.5H4" {...stroke} strokeWidth={2.2} />
+    <circle cx="3.1" cy="18.9" r="1.7" {...stroke} strokeWidth={1.8} />
+    <circle cx="3.1" cy="24.1" r="1.7" {...stroke} strokeWidth={1.8} />
+    <path d="M10.6 27.3h15.6M14.2 30.3h8.4" {...stroke} strokeWidth={2} />
   </>
 );
 
@@ -504,6 +520,38 @@ const ICONS: Record<IconName, ReactNode> = {
       <circle cx="14.8" cy="8" r="4" fill="currentColor" />
       <path d="M13.5 16.5c2.5 1.6 5 1.6 7.5 0" {...stroke} strokeWidth={2.2} />
       <path d="M6 28h20" {...stroke} strokeWidth={3} />
+    </>
+  ),
+  // The hover racer with an arrow down into its seat, and one up out of it.
+  racerIn: (
+    <>
+      {racer}
+      <path d="M17.2 2v9M12.9 6.9l4.3 4.3 4.3-4.3" {...stroke} strokeWidth={3.4} />
+    </>
+  ),
+  racerOut: (
+    <>
+      {racer}
+      <path d="M17.2 11.6V2.6M12.9 6.7l4.3-4.3 4.3 4.3" {...stroke} strokeWidth={3.4} />
+    </>
+  ),
+  // A wind-up key, standing on its shaft, with an arrow round it the way it is turned.
+  windKey: (
+    <>
+      <circle cx="9.8" cy="8.6" r="4.7" {...stroke} strokeWidth={3.6} />
+      <circle cx="22.2" cy="8.6" r="4.7" {...stroke} strokeWidth={3.6} />
+      <path d="M16 9.6v12.2" {...stroke} strokeWidth={4.4} />
+      <path d="M7 21.4c-.6 4 3.4 7.2 9 7.2 4.8 0 8.4-2.3 9-5.6M20.9 24.6l4.3-2 2.3 4.1" {...stroke} strokeWidth={2.8} />
+    </>
+  ),
+  // The letter tube, bending as it climbs, with a letter on its way through it.
+  tube: (
+    <>
+      <path d="M10.5 30V17.5c0-3.9 3.1-7 7-7H30" {...stroke} strokeLinecap="butt" strokeWidth={16.5} />
+      <path d="M10.5 30.6V17.5c0-3.9 3.1-7 7-7h13.1" {...stroke} stroke="var(--icon-cut, #fff)" strokeLinecap="butt" strokeWidth={11.5} />
+      <path d="M6.2 18.6h8.6v6.6H6.2Z" {...soft} strokeWidth={1.4} />
+      <path d="M6.7 19.3l3.8 3 3.8-3" {...stroke} stroke="var(--icon-cut, #fff)" strokeWidth={1.4} />
+      <path d="M20 10.5h6.6" {...stroke} strokeWidth={2.4} />
     </>
   ),
   // Shimmer with an arrow down onto her back: hop on.

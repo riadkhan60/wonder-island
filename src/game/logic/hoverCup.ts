@@ -58,7 +58,9 @@ export interface HoverCourse {
   strip(along: number, side: number): number;
   /** Where the racers line up, front first; and where the others wait once they are home, in the order they come. */
   grid: readonly HoverSlot[];
+  /** Where the friends wait who are home, in the order they come, and where Milo is cheered, in front of them all. */
   home: readonly HoverSlot[];
+  front: HoverSlot;
   /** The bends to call out on the first lap, in the order they come. */
   calls: readonly { along: number; way: HoverWay }[];
   /** The canal across the road: where its near bank falls away, and where the far bank is level again. */
@@ -71,8 +73,8 @@ export const HOVER_CUP = {
   laps: [2, 3, 3],
   /** When Jett says each of his words at the start: never a countdown in numbers. */
   readyAt: [0.5, 1.5, 2.5],
-  /** How many friends line up in front of Milo. */
-  miloFrom: 5,
+  /** How many friends line up in front of Milo: all of them, so that he sees the whole field, and nobody stands before the camera behind him. */
+  miloFrom: 7,
   /** The share of a racer's best that the quickest friend and the gentlest go at in the first round, and how much more in each round after. */
   quickest: 0.82,
   gentlest: 0.6,
@@ -103,11 +105,19 @@ export const HOVER_CUP = {
   /** How near the edge of the road a friend goes, and how quickly it moves over. */
   verge: 0.9,
   sidle: 3.4,
+  /** From standing still it floats over this quickly. */
+  sidleFrom: 1.1,
   sidleEase: 11,
-  /** The room a friend leaves beside another, and beside Milo; and how far behind one it stays that it cannot get past. */
+  /**
+   * The room a friend leaves beside another, and beside Milo; and how far
+   * behind one it stays that it cannot get past. Only one nearer than `nextTo`
+   * is beside it: one it waits behind must not seem now behind and now beside,
+   * or it would make for the one side and then the other, and never get by.
+   */
   clear: 2.3,
   clearMilo: 2.6,
   behind: 2.9,
+  nextTo: 2.5,
   /** How far ahead it looks for somebody in its way: so far, and so many seconds more for what it gains on them. */
   look: 5,
   lookFor: 1.8,
@@ -139,11 +149,23 @@ export const HOVER_CUP = {
   callFor: 2.1,
   callNear: 10,
   callFar: 42,
-  /** How hard a friend that is home slows for its place. */
+  /** How hard a racer that is home slows for its place; how fast Milo's glides on to his at the most; and how far ahead of itself it looks for the middle of the road. */
   homeBrake: 5,
-  /** How long Milo is cheered, at the least and at the most. */
+  homeSpeed: 11,
+  homeLook: 4,
+  /** How long Milo is cheered, at the least and, while he or a friend is still on the way in, at the most. */
   cheer: 2.6,
-  cheerMost: 5,
+  cheerMost: 6.8,
+  /**
+   * Whoever is still out when Milo comes home comes in right after him, so that
+   * they are all together at the end: at most so far behind him, each this much
+   * further back than the one before, on the side of the road where it will
+   * wait. That is behind the camera, where nobody sees them moved up.
+   */
+  after: 13,
+  afterStep: 2.6,
+  /** So far from the middle a friend keeps who comes in after him. */
+  aside: 3.4,
 } as const;
 
 /** Jett's words at the start. */
@@ -186,8 +208,9 @@ export interface HoverRival {
   lane: number;
   every: number;
   sway: number;
-  /** Its place at the finish once it is home, and how far on it waits then. */
+  /** Its place at the finish once it is home, and then where past the line it waits, and how far on that is as its race is counted. */
   home: number | null;
+  waits: HoverSlot | null;
   stop: number;
   /** When Milo last touched it. */
   touched: number;
@@ -287,6 +310,7 @@ export function startHoverCup(played: number, seed: number, now: number, course:
         every: randRange(rng, HOVER_CUP.moodFrom, HOVER_CUP.moodTo),
         sway: randRange(rng, 0, Math.PI * 2),
         home: null,
+        waits: null,
         stop: 0,
         touched: -Infinity,
       };
@@ -381,18 +405,57 @@ function step(state: HoverCupState, dt: number, input: HoverInput, course: Hover
   const on = homeward(milosWay(met, dt, moved.events, course, events), state.rivals, course, events);
   if (on.phase === "finish") {
     const cheered = on.clock - on.since;
-    if (cheered < HOVER_CUP.cheer || (on.milo.racer.speed > 1 && cheered < HOVER_CUP.cheerMost)) return on;
+    if (cheered < HOVER_CUP.cheer || (stillComing(on, course) && cheered < HOVER_CUP.cheerMost)) return state.phase === "race" ? movedUp(on, course) : on;
     events.push({ type: "done", placing: on.place, passed: true, boosts: on.milo.boosts });
     return { ...on, phase: "done" };
   }
   return told(called(placed(on, events), moved.events, course, events), dt, input, course, events);
 }
 
-/** The wheel and the brake for Milo's racer once he is home: it slows by itself, along the middle of the road, between his friends. */
+/** The places where friends wait that are still free, the furthest on first. */
+const stillFree = (rivals: readonly HoverRival[], course: HoverCourse) => course.home.filter((place) => !rivals.some((rival) => rival.waits === place));
+
+/** Milo has just come home: the friends who are still out are moved up behind him, in the order they are in. Not if he looks back and would see it. */
+function movedUp(state: HoverCupState, course: HoverCourse): HoverCupState {
+  const { racer, far } = state.milo;
+  if (Math.cos(wrapYaw(racer.yaw - course.spot(far, 0).yaw)) < -0.3) return state;
+  const out = state.rivals.filter((rival) => rival.home === null && rival.far < far).sort((a, b) => b.far - a.far);
+  const free = stillFree(state.rivals, course);
+  let last = far - HOVER_CUP.after + HOVER_CUP.afterStep;
+  const moved = new Map<HoverRacerId, HoverRival>();
+  out.forEach((rival, i) => {
+    const to = last - HOVER_CUP.afterStep;
+    last = Math.min(last, Math.max(rival.far, to));
+    if (rival.far >= to) return;
+    const { side } = free[i % free.length];
+    const speed = HOVER.top;
+    moved.set(rival.id, { ...rival, far: to, side, sidling: 0, racer: seated({ ...rival.racer, speed, boost: 0, airborne: false, lift: 0, y: course.height(to) }, to, side, 0, MAX_STEP, course) });
+  });
+  return { ...state, rivals: state.rivals.map((rival) => moved.get(rival.id) ?? rival) };
+}
+
+/** How far it is along the road to Milo's place at the front. */
+const leftToFront = ({ near }: Pick<HoverMilo, "near">, course: HoverCourse) => shorter(course.front.along - near.along, course.lap);
+
+/** Whether he, or a friend, is not in place yet. */
+const stillComing = ({ milo, rivals }: HoverCupState, course: HoverCourse) =>
+  Math.abs(milo.racer.speed) > 0.3 ||
+  leftToFront(milo, course) > 0.6 ||
+  rivals.some((rival) => rival.waits === null || rival.racer.speed > 0.5 || Math.abs(rival.side - rival.waits.side) > 0.3);
+
+/** The wheel and the pedals for Milo's racer once he is home: it glides by itself to his place at the front, along the middle of the road, between his friends. */
 function pullUp({ racer, near }: HoverMilo, course: HoverCourse): HoverInput {
-  const to = course.spot(near.along + 9, 0);
+  const left = leftToFront({ near }, course);
+  // The slower he goes the straighter he makes for the middle, and so gets round a friend who waits at the side; but at the end he comes to look along the road.
+  const look = left < 3 ? HOVER_CUP.homeLook : clamp((HOVER_CUP.homeLook * racer.speed) / 6, 0.6, HOVER_CUP.homeLook);
+  const to = course.spot(near.along + look, course.front.side);
   const off = wrapYaw(Math.atan2(to.x - racer.x, to.z - racer.z) - racer.yaw);
-  return { steer: racer.speed > 1 ? clamp(-off * 2, -1, 1) : 0, throttle: 0, brake: racer.speed > 0 ? 0.42 : 0 };
+  const steer = clamp(-off * 3, -1, 1);
+  // Looking the other way he turns round first, all but on the spot.
+  const wish = Math.abs(off) > 1.2 ? 2 : Math.min(HOVER_CUP.homeSpeed, Math.sqrt(2 * HOVER_CUP.homeBrake * Math.max(0, left)));
+  const over = racer.speed - wish;
+  if (left < 0.25) return { steer: Math.abs(off) > 0.1 ? steer : 0, throttle: 0, brake: racer.speed > 0 ? 1 : 0 };
+  return { steer, throttle: over < -0.3 ? 0.7 : 0, brake: over > 0.3 && racer.speed > 0 ? clamp(over / 2, 0.2, 1) : 0 };
 }
 
 /** A racer as another sees it: where it is on the lap, how fast it goes along it, and how much room it is left. */
@@ -424,7 +487,7 @@ function raced(rival: HoverRival, self: number, seen: readonly (Seen | null)[], 
   // Round the inside of a bend, a metre of its own way is more than a metre of the lap.
   const stretch = clamp(1 - bend * rival.side, 0.6, 1.5);
   // Once it is home it makes for its own place in the row, and stays there.
-  const place = rival.home === null ? null : course.home[(rival.home - 1) % course.home.length].side;
+  const place = rival.waits === null ? null : rival.waits.side;
   const left = rival.stop - rival.far;
   if (place !== null && left <= 0.02 && Math.abs(place - rival.side) < 0.1) return racer.speed === 0 ? rival : { ...rival, sidling: 0, racer: { ...racer, speed: 0, steer: 0, boost: 0 } };
 
@@ -437,6 +500,8 @@ function raced(rival: HoverRival, self: number, seen: readonly (Seen | null)[], 
   let want = course.line(along + racer.speed * 0.3) + rival.lane;
   // In the water of the canal.
   if (!racer.airborne && racer.y < course.height(0) - 1) wish = Math.min(wish, HOVER.top * 0.62);
+  // Milo is home already, in the middle of the road: past him on the side it is on.
+  if (state.phase === "finish") want = rival.side < 0 ? -HOVER_CUP.aside : HOVER_CUP.aside;
   if (place !== null) {
     wish = Math.min(wish, Math.sqrt(2 * HOVER_CUP.homeBrake * Math.max(0, left)) + 0.15);
     want = place;
@@ -446,7 +511,7 @@ function raced(rival: HoverRival, self: number, seen: readonly (Seen | null)[], 
 
   let { speed } = racer;
   if (!racer.airborne) speed = speed < wish ? Math.min(wish, speed + (boost > 0 ? HOVER.boostAccel : HOVER.accel) * dt) : Math.max(wish, speed - (way.most < speed ? HOVER.brake : HOVER.overspeed) * dt);
-  const quickest = Math.min(HOVER_CUP.sidle, 0.4 + speed * 0.3);
+  const quickest = Math.min(HOVER_CUP.sidle, HOVER_CUP.sidleFrom + speed * 0.3);
   const sidling = rival.sidling + clamp(clamp((way.side - rival.side) * 2.4, -quickest, quickest) - rival.sidling, -HOVER_CUP.sidleEase * dt, HOVER_CUP.sidleEase * dt);
   const reach = course.halfWidth - HOVER_CUP.verge;
   const side = clamp(rival.side + sidling * dt, -reach, reach);
@@ -466,7 +531,7 @@ function raced(rival: HoverRival, self: number, seen: readonly (Seen | null)[], 
 
 /** Its own pace, as it comes and goes, and as it waits for Milo or goes after him. */
 function paceOf(rival: HoverRival, state: HoverCupState): number {
-  if (rival.home !== null) return HOVER.top * rival.pace;
+  if (rival.home !== null || state.phase === "finish") return HOVER.top;
   const { easeFrom, easeStep, easeOver, ease, hurryFrom, hurryOver, hurry, mood } = HOVER_CUP;
   // How far on it is from where it begins to ease off.
   const on = rival.far - state.milo.far - easeFrom + easeStep * rival.rank;
@@ -516,7 +581,7 @@ function wayPast(me: Seen, want: number, until: number, stretch: number, seen: r
     if (ahead > until || ahead < -HOVER_CUP.behind || ahead > HOVER_CUP.look + Math.max(0, me.speed - other.speed) * HOVER_CUP.lookFor) return;
     const off = other.side - me.side;
     if (ahead > 0 && Math.abs(off) < other.clear - 0.1) most = Math.min(most, Math.max(0, other.speed + (ahead - HOVER_CUP.behind) * HOVER_CUP.closeBy));
-    if (ahead > HOVER_CUP.behind) taken.push([other.side - other.clear, other.side + other.clear]);
+    if (ahead > HOVER_CUP.nextTo) taken.push([other.side - other.clear, other.side + other.clear]);
     else if (off > 0 || (off === 0 && self > i)) high = Math.min(high, other.side - other.clear);
     else low = Math.max(low, other.side + other.clear);
   });
@@ -573,11 +638,12 @@ function together(state: HoverCupState, course: HoverCourse, events: HoverCupEve
     let velZ = headZ * racer.speed + headX * racer.drift;
     const theirs = Math.sin(other.yaw) * other.speed * outX + Math.cos(other.yaw) * other.speed * outZ;
     const his = velX * outX + velZ * outZ;
-    // Whoever came at the other gives the ground: Milo standing still is never moved.
-    const share = his > 0 ? his / (his + Math.max(0, -theirs)) : 0;
+    // Whoever came at the other gives the ground: Milo standing still is never moved. Once he is home it is only the friends who do, so that nobody waiting there holds him up.
+    const home = state.phase === "finish";
+    const share = his > 0 && !home ? his / (his + Math.max(0, -theirs)) : 0;
     const short = HOVER_CUP.touch - apart;
     const closing = his - theirs;
-    if (his > 0 && closing > 0) {
+    if (his > 0 && closing > 0 && !home) {
       velX -= outX * Math.min(his, closing) * 1.05;
       velZ -= outZ * Math.min(his, closing) * 1.05;
       racer = { ...racer, speed: velX * headX + velZ * headZ, drift: -velX * headZ + velZ * headX };
@@ -587,8 +653,7 @@ function together(state: HoverCupState, course: HoverCourse, events: HoverCupEve
     const { yaw } = course.spot(rivals[i].far, 0);
     const give = short * (1 - share * 0.5);
     move(i, (outX * Math.sin(yaw) + outZ * Math.cos(yaw)) * give, (outX * -Math.cos(yaw) + outZ * Math.sin(yaw)) * give);
-    const waiting = rivals[i].home !== null && rivals[i].racer.speed === 0;
-    if (closing > 0 && his > 0 && !waiting) rivals[i] = { ...rivals[i], racer: { ...rivals[i].racer, speed: Math.min(HOVER.top, rivals[i].racer.speed + closing * 0.3) } };
+    if (closing > 0 && his > 0 && rivals[i].waits === null) rivals[i] = { ...rivals[i], racer: { ...rivals[i].racer, speed: Math.min(HOVER.top, rivals[i].racer.speed + closing * 0.3) } };
     if (closing >= HOVER_CUP.nudgeQuiet && state.clock - rivals[i].touched > HOVER_CUP.nudgeEvery) events.push({ type: "nudge", racer: rivals[i].id, x: racer.x + outX, z: racer.z + outZ, speed: closing });
     rivals[i] = { ...rivals[i], touched: state.clock };
   }
@@ -632,11 +697,12 @@ function homeward(state: HoverCupState, before: readonly HoverRival[], course: H
   over.sort((a, b) => b.far - a.far);
   over.forEach((rival, i) => events.push({ type: "home", racer: rival.id, placing: state.homes + i + 1 }));
   if (!state.flag && state.phase === "race") events.push({ type: "flag" });
-  const rivals = state.rivals.map((rival): HoverRival => {
-    const at = over.indexOf(rival);
-    if (at < 0) return rival;
-    const home = state.homes + at + 1;
-    return { ...rival, home, stop: line(rival) * course.lap + course.home[(home - 1) % course.home.length].along };
+  const rivals = [...state.rivals];
+  over.forEach((rival, i) => {
+    // The furthest on of the places still free, on the side of the road it is on if there is one: so that nobody has to change sides with another.
+    const free = stillFree(rivals, course);
+    const waits = free.find((place) => place.side < 0 === rival.side < 0) ?? free[0];
+    rivals[rivals.indexOf(rival)] = { ...rival, home: state.homes + i + 1, waits, stop: line(rival) * course.lap + waits.along };
   });
   return { ...state, homes: state.homes + over.length, flag: true, rivals };
 }

@@ -59,6 +59,12 @@ const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math
 const clear = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 /** The same race with nobody in it but Milo, for what has nothing to do with the others. */
 const alone = (s: HoverCupState): HoverCupState => ({ ...s, rivals: [], place: 1 });
+/** The same race with Milo standing somewhere on the road, having got there by driving. */
+const standing = (s: HoverCupState, along: number, side: number, turned = 0): HoverCupState => {
+  const spot = roadSpot(along, side);
+  const there = put(s, spot.x, spot.z, spot.yaw + turned);
+  return { ...there, milo: { ...there.milo, far: along, near: roadNearest(spot.x, spot.z) } };
+};
 /** The same race with Milo put somewhere else on the way. */
 const put = (s: HoverCupState, x: number, z: number, yaw: number, speed = 0): HoverCupState => ({
   ...s,
@@ -66,7 +72,7 @@ const put = (s: HoverCupState, x: number, z: number, yaw: number, speed = 0): Ho
 });
 
 describe("the start of the Hover Cup", () => {
-  it("has all seven friends of the city in it, lined up on the road with Milo among them, near the back", () => {
+  it("has all seven friends of the city in it, lined up on the road in front of Milo, where he sees them all", () => {
     expect([...HOVER_RACERS].sort()).toEqual(NPCS.map((npc) => npc.id).sort());
     for (let seed = 1; seed <= 12; seed++) {
       const s = start(1, seed);
@@ -76,8 +82,9 @@ describe("the start of the Hover Cup", () => {
         expect(onRoad(a.x, a.z)).toBe(true);
         for (const b of all.slice(i + 1)) expect(apart(a, b)).toBeGreaterThan(2 * HOVER.radius + 0.5);
       }
-      expect(s.place).toBe(HOVER_CUP.miloFrom + 1);
-      expect(s.rivals.filter((r) => r.far > s.milo.far)).toHaveLength(HOVER_CUP.miloFrom);
+      // Nobody stands behind him, between him and the camera.
+      expect(s.place).toBe(8);
+      expect(s.rivals.filter((r) => r.far > s.milo.far)).toHaveLength(7);
       expect(new Set(s.rivals.map((r) => r.id)).size).toBe(7);
     }
   });
@@ -196,8 +203,8 @@ describe("a race of the Hover Cup", () => {
       expect(rival.racer.speed).toBe(0);
       expect(onRoad(rival.racer.x, rival.racer.z)).toBe(true);
       // Past the line, on either side of the road, with room for Milo to glide in between.
-      expect(((rival.far % L) + L) % L).toBeGreaterThan(8);
-      expect(Math.abs(rival.side)).toBeGreaterThan(3);
+      expect(((rival.far % L) + L) % L).toBeGreaterThan(3);
+      expect(Math.abs(rival.side)).toBeGreaterThan(HOVER_CUP.touch + 0.5);
     }
     const on = race(state, steady(), 90);
     expect(on.state.phase).toBe("done");
@@ -231,7 +238,7 @@ describe("a race of the Hover Cup", () => {
     // Going off over the grass and back on again a little further on is no short cut.
     const kerb = roadSpot(10, CIRCUIT.halfWidth + 5);
     const back = roadSpot(24, 0);
-    const near = race(put(race(put(off(1, 2), kerb.x, kerb.z, kerb.yaw), () => NONE, 0.1).state, back.x, back.z, back.yaw), () => NONE, 0.1);
+    const near = race(put(race(put(standing(off(1, 2), 2, 0), kerb.x, kerb.z, kerb.yaw), () => NONE, 0.1).state, back.x, back.z, back.yaw), () => NONE, 0.1);
     expect(near.state.milo.far).toBeCloseTo(24, 0);
     expect(of(near.events, "skipped")).toEqual([]);
   }, 30_000);
@@ -288,20 +295,26 @@ describe("the others in the race", () => {
     }
   }, 60_000);
 
-  it("go round Milo when he stands in the middle of the road, and never push him", () => {
-    for (const side of [-2.4, 0, 1.5]) {
-      let s = off(1, 7);
-      const spot = roadSpot(90, side);
-      s = put(s, spot.x, spot.z, spot.yaw + 0.6);
-      let far = 0;
-      const { state } = race(s, () => NONE, 40, (now) => {
-        far = Math.max(far, apart(now.milo.racer, spot));
-        for (const rival of now.rivals) expect(apart(rival.racer, now.milo.racer), rival.id).toBeGreaterThan(1.6);
-      });
-      expect(far, `at ${side}`).toBeLessThan(0.05);
-      for (const rival of state.rivals) expect(rival.far, `${rival.id} past ${side}`).toBeGreaterThan(130);
+  it("go round Milo when he stands in the middle of the road, without waiting behind him for long, and never push him", () => {
+    for (const seed of [7, 12, 20]) {
+      for (const side of [-2.4, 0, 1.5]) {
+        const spot = roadSpot(90, side);
+        let far = 0;
+        const behind = new Map<string, number>();
+        const { state } = race(standing(off(1, seed), 90, side, 0.6), () => NONE, 40, (now) => {
+          far = Math.max(far, apart(now.milo.racer, spot));
+          for (const rival of now.rivals) {
+            expect(apart(rival.racer, now.milo.racer), rival.id).toBeGreaterThan(1.6);
+            if (rival.far > 78 && rival.far < 90) behind.set(rival.id, (behind.get(rival.id) ?? 0) + STEP);
+          }
+        });
+        expect(far, `at ${side}`).toBeLessThan(0.05);
+        for (const rival of state.rivals) expect(rival.far, `${rival.id} past ${side}`).toBeGreaterThan(130);
+        // At the most as long as it takes to let the whole field go by first.
+        for (const [id, waited] of behind) expect(waited, `${id} behind him at ${side}, race ${seed}`).toBeLessThan(9.5);
+      }
     }
-  }, 30_000);
+  }, 60_000);
 
   it("give the ground themselves when one of them has come too near to Milo standing still", () => {
     for (const [along, side] of [
@@ -643,14 +656,139 @@ describe("the end of the race", () => {
       expect(of(events, "done")[0].boosts).toBe(of(events, "hover").filter((e) => e.event.type === "boost").length);
       expect(types.indexOf("done")).toBeGreaterThan(types.indexOf("finish"));
       expect(over).toBeGreaterThan(2.4);
-      expect(over).toBeLessThan(5.5);
+      expect(over).toBeLessThan(HOVER_CUP.cheerMost + 0.05);
       expect(onRoad(state.milo.racer.x, state.milo.racer.z)).toBe(true);
-      expect(state.milo.racer.speed).toBeLessThan(2);
+      expect(state.milo.racer.speed).toBeLessThan(0.5);
       expect(((state.milo.far % L) + L) % L).toBeLessThan(30);
       // Nothing more happens however long it is left.
       expect(tickHoverCup(state, state.time + 5, GO, CITY_CUP).events).toEqual([]);
     }
   }, 30_000);
+});
+
+describe("everybody coming home", () => {
+  /** Everybody as they are at the very end: Milo at the front in the middle of the road, and all seven at rest in their places behind him, on either side. */
+  function together(state: HoverCupState, what: string) {
+    const { racer, near } = state.milo;
+    expect(Math.abs(near.along - CITY_CUP.front.along), `${what}: Milo along the road`).toBeLessThan(1);
+    expect(Math.abs(near.side), `${what}: Milo from the middle`).toBeLessThan(1.2);
+    expect(Math.abs(racer.speed), `${what}: Milo's speed`).toBeLessThan(0.5);
+    expect(Math.abs(wrapYaw(racer.yaw - roadSpot(near.along, 0).yaw)), `${what}: Milo looks along the road`).toBeLessThan(0.3);
+    expect([...state.rivals.map((r) => r.home)].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8].filter((place) => place !== state.place));
+    for (const rival of state.rivals) {
+      expect(rival.racer.speed, `${what}: ${rival.id} at the end`).toBeLessThan(0.6);
+      const behind = near.along - (rival.far % L);
+      expect(behind, `${what}: ${rival.id} behind him`).toBeGreaterThan(1.4);
+      expect(behind, `${what}: ${rival.id} behind him`).toBeLessThan(CITY_CUP.front.along);
+      expect(Math.abs(rival.side), `${what}: ${rival.id} leaves the middle free`).toBeGreaterThan(2.2);
+      for (const other of state.rivals) if (other !== rival) expect(clear(rival.racer, other.racer), `${what}: ${rival.id} and ${other.id}`).toBeGreaterThan(2);
+    }
+    expect(Math.abs(state.rivals.filter((r) => r.side < 0).length - 3.5)).toBe(0.5);
+  }
+
+  /** The last metres of the last lap: Milo so far to the side, going so fast and turned so far, with so many friends home before him and the others on their way. */
+  function lastMetres(side: number, speed: number, turned: number, home: number): HoverCupState {
+    const s = off(1, 3);
+    const spot = roadSpot(2 * L - 2, side);
+    const racer = { ...restingHover({ ...spot, yaw: spot.yaw + turned }, CITY_AIR), speed };
+    const rivals = s.rivals.map((rival, i) => {
+      const at = i < home ? CITY_CUP.home[i] : { along: -40 * (i + 1 - home), side: i % 2 === 0 ? -1 : 1 };
+      const there = 2 * L + at.along;
+      return { ...rival, far: there, side: at.side, home: i < home ? i + 1 : null, waits: i < home ? CITY_CUP.home[i] : null, stop: i < home ? there : 0, racer: restingHover(roadSpot(there, at.side), CITY_AIR) };
+    });
+    return { ...s, laps: 2, lap: 2, homes: home, flag: home > 0, rivals, place: home + 1, milo: { ...s.milo, far: 2 * L - 2, near: roadNearest(spot.x, spot.z), racer } };
+  }
+
+  it("sees Milo glide to the front by himself, wherever and however he came over the line, past friends who are waiting there, touching nobody if he comes in straight and not on a boost, and seldom if he does not", () => {
+    let [all, touched] = [0, 0];
+    for (const home of [0, 1, 4, 7]) {
+      for (const side of [-4.2, -2, 0, 3, 4.6]) {
+        for (const speed of [2, 8, 15.5, 20.9]) {
+          for (const turned of [-0.35, 0, 0.35]) {
+            const what = `${home} home, ${side} to the side, ${speed} m/s, turned ${turned}`;
+            const { state, events } = race(lastMetres(side, speed, turned, home), (s) => ({ ...GO, steer: towards(s.milo.racer, 5, 45) }), 12);
+            expect(of(events, "finish")[0].placing, what).toBe(home + 1);
+            expect(state.phase, what).toBe("done");
+            expect(state.clock - state.since, what).toBeLessThan(HOVER_CUP.cheerMost - 0.1);
+            together(state, what);
+            const nudges = of(events, "nudge").length;
+            all++;
+            if (nudges > 0) touched++;
+            if (Math.abs(side) <= 2 && turned === 0 && speed > 2 && speed <= HOVER.top) expect(nudges, what).toBe(0);
+          }
+        }
+      }
+    }
+    expect(touched / all).toBeLessThan(0.3);
+  }, 90_000);
+
+  it("does not let one who waits there hold him up: it is the friend who gives the ground, all of it", () => {
+    for (const [ahead, aside] of [[1.6, 0.4], [1.4, -0.9], [0.5, 1.6]]) {
+      const alone = race(lastMetres(0, 9, 0, 0), () => GO, 0.6).state;
+      expect(alone.phase).toBe("finish");
+      const { far, racer } = alone.milo;
+      const spot = roadSpot(far + ahead, aside);
+      const beside = { ...alone, rivals: alone.rivals.map((r, i) => (i === 0 ? { ...r, far: far + ahead, side: aside, home: 1, waits: CITY_CUP.home[0], stop: far + ahead, racer: { ...r.racer, ...spot, speed: 0 } } : r)) };
+      const after = (s: HoverCupState) => tickHoverCup(s, s.time + 1 / 60, GO, CITY_CUP).state;
+      const [free, held] = [after(alone), after(beside)];
+      expect(apart(held.milo.racer, free.milo.racer), `${ahead} ahead, ${aside} to the side`).toBeLessThan(1e-9);
+      expect(held.milo.racer.speed).toBeCloseTo(free.milo.racer.speed, 9);
+      expect(apart(held.rivals[0].racer, held.milo.racer)).toBeGreaterThan(apart(spot, racer));
+    }
+  });
+
+  /** What is behind the camera, which flies this far behind Milo, nobody sees. */
+  const BEHIND = 9;
+
+  it("is soon after Milo, however far in front he was: they glide in from behind him, one after another, and are all in their places when it is done", () => {
+    for (const [round, seed] of [[1, 1], [2, 5], [3, 9], [1, 14]]) {
+      let finished = 0;
+      let before = off(round, seed);
+      const order: string[] = [];
+      const { state, events } = race(before, steady(1), 260, (s) => {
+        if (s.phase === "finish" && before.phase === "race") {
+          // In the order they were in.
+          order.push(...before.rivals.filter((r) => r.home === null).sort((a, b) => b.far - a.far).map((r) => r.id));
+        }
+        if (s.phase === "finish") finished += STEP;
+        for (const [i, rival] of s.rivals.entries()) {
+          const was = before.rivals[i];
+          // Whoever is moved on by more than a racer can go was out of sight, and still is.
+          if (rival.far - was.far > 0.5) {
+            expect(s.milo.far - was.far, `${rival.id} before`).toBeGreaterThan(BEHIND);
+            expect(s.milo.far - rival.far, `${rival.id} after`).toBeGreaterThan(BEHIND);
+          }
+          for (const other of s.rivals.slice(i + 1)) if (s.phase === "finish") expect(clear(rival.racer, other.racer), `${rival.id} and ${other.id}`).toBeGreaterThan(1.5);
+        }
+        before = s;
+      });
+      expect(finished).toBeLessThan(7);
+      together(state, `round ${round}, race ${seed}`);
+      const homes = of(events, "home").map((e) => e.racer);
+      expect(homes.filter((id) => order.includes(id))).toEqual(order);
+    }
+  }, 60_000);
+
+  it("does not keep a child waiting who comes in after everybody else", () => {
+    let finished = 0;
+    race(off(1, 3), steady(0.2), 400, (s) => {
+      if (s.phase === "finish") finished += STEP;
+    });
+    expect(finished).toBeGreaterThan(HOVER_CUP.cheer - 0.05);
+    expect(finished).toBeLessThan(HOVER_CUP.cheer + 1.5);
+  }, 60_000);
+
+  it("moves nobody he could see, should he slide over the line looking back", () => {
+    const on = race(off(1, 1), steady(1), 60, () => {}).state;
+    expect(on.phase === "done" || on.phase === "race").toBe(true);
+    const spot = roadSpot(L * 2 - 0.05, 0);
+    // Sliding over the line backwards, at the end of the last lap, with everybody far behind.
+    const s = off(1, 1);
+    const last = { ...s, laps: 2, lap: 2, milo: { ...s.milo, far: L * 2 - 0.05, near: roadNearest(spot.x, spot.z), racer: { ...restingHover({ x: spot.x, z: spot.z, yaw: spot.yaw + Math.PI }, CITY_AIR), speed: -4 } } };
+    const { state } = race(last, () => ({ ...NONE, brake: 1 }), 0.2);
+    expect(state.phase).toBe("finish");
+    for (const [i, rival] of state.rivals.entries()) expect(rival.far - last.rivals[i].far).toBeLessThan(3);
+  });
 });
 
 describe("the race's clock", () => {
@@ -660,7 +798,8 @@ describe("the race's clock", () => {
     for (const rate of [30, 90, 120, 144]) {
       const other = at(rate);
       expect(other.state.phase).toBe("done");
-      expect(Math.abs(other.t - usual.t), `${rate} a second`).toBeLessThan(1.2);
+      // When Milo is over the line: how long he is cheered goes by who is still coming in.
+      expect(Math.abs(other.state.since - usual.state.since), `${rate} a second`).toBeLessThan(1.2);
       expect(Math.abs(other.state.place - usual.state.place), `${rate} a second`).toBeLessThanOrEqual(1);
       expect(of(other.events, "lap")).toEqual(of(usual.events, "lap"));
     }

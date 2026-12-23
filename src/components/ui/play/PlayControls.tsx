@@ -3,6 +3,7 @@
 import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { holdJump, queueJump } from "@/game/input/input";
 import { jumpAction } from "@/game/logic/narration";
+import { rideLine } from "@/game/logic/rideLines";
 import { vehicleIn } from "@/game/logic/vehicles";
 import { actionNow, atTheWheel, isInputBlocked, onWings, useGameStore } from "@/game/state/gameStore";
 import { useWorld } from "@/game/state/progressStore";
@@ -80,8 +81,8 @@ function FirstStepsHints({ world }: { world: WorldId }) {
  * Everything the player steers with while exploring: joystick and buttons on
  * touch screens, key hints with a keyboard, and one button for whatever the
  * action does now, just as E would: talk to a friend, help at a place that
- * needs it, play the music box, ride the cable car, climb into the balloon or
- * hop into Milo's kart. At the wheel of it, the stick and the jump button give
+ * needs it, play the music box, ride the cable car or the letter tube, climb
+ * into the balloon or hop into Milo's kart. At the wheel of it, the stick and the jump button give
  * way to the driving games' wheel and pedals, with the action button over the
  * pedals, mostly to hop out; with a keyboard, a card of a kart's keys says so.
  * On Shimmer's back they give way to the stick and two buttons to go up and
@@ -111,7 +112,7 @@ export function PlayControls() {
   const job = world.job.spots.some((spot) => spot.id === nearbyJob) ? world.job.kind : null;
   const vehicle = vehicleIn(world.id)?.kind;
   const engine = vehicle === "engine";
-  const button = playButton(action, { friend, job, tune, cable: nearCable, vehicle });
+  const button = playButton(action, { friend, job, tune, cable: nearCable, ride: rideLine(world.id).kind, vehicle });
   // Pressed to get out of a moving kart, the button stays down while the kart pulls up to set him down.
   const pressed = leaving && action === "kart-out" ? "" : undefined;
 

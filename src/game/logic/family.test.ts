@@ -3,7 +3,7 @@ import { CUB_BED } from "@/game/world/peaks/layout";
 import { NEST } from "@/game/world/valley/layout";
 import { WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import { FLOAT_ABOVE, restingSpot, swimHeight } from "./family";
+import { FLOAT_ABOVE, restingSpot, swimHeight, ridesAlong } from "./family";
 
 /** Where every little one of a world ends up once its family is back together. */
 function spotsOf(id: (typeof WORLD_IDS)[number]) {
@@ -76,5 +76,22 @@ describe("how high a little one swims, in a world under the sea", () => {
 
   it("never swims higher than Milo can", () => {
     expect(swimHeight(1, 20, 14)).toBeCloseTo(14);
+  });
+});
+
+describe("who rides along in a race", () => {
+  it("is every little one that is home, in any world where everyone races", () => {
+    expect(ridesAlong("home", { racing: true, foundRide: false })).toBe(true);
+    expect(ridesAlong("home", { racing: true, foundRide: true })).toBe(true);
+    expect(ridesAlong("following", { racing: true, foundRide: false })).toBe(false);
+  });
+
+  it("is also one that has been found, where the race says so, and never one that still waits to be found", () => {
+    expect(ridesAlong("following", { racing: true, foundRide: true })).toBe(true);
+    expect(ridesAlong("hiding", { racing: true, foundRide: true })).toBe(false);
+  });
+
+  it("is nobody while there is no race", () => {
+    for (const mode of ["home", "following", "hiding"] as const) expect(ridesAlong(mode, { racing: false, foundRide: true })).toBe(false);
   });
 });

@@ -45,7 +45,7 @@ const stageFrame: StageFrame = { distance: 0, lookZ: 0 };
 /** How far from the middle of the screen the pieces of the game that is on reach, in screen heights. */
 let stageClear = 0;
 /** Players who ask their device for less motion get a title shot that holds still. */
-const lessMotion =
+export const lessMotion =
   typeof window !== "undefined" && typeof window.matchMedia === "function"
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
     : null;
