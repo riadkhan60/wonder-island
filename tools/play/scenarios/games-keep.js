@@ -4,7 +4,7 @@
 // the games named under FIRST and FURTHER what comes up later on; the scenarios that play the games see everything.
 //
 //   HUD=/tmp/canyon.json TOUCH=1 WORLD=canyon node tools/play/play.js tools/play/scenarios/games-keep.js 390 844 '?debug'
-//   WORLD=peaks|canyon|town|railway|harbour|garden   whose games
+//   WORLD=peaks|canyon|town|railway|harbour|garden|funfair   whose games
 //   GAMES=laps,gates                                 only these of them
 const OF = {
   peaks: ['racing', 'flying', 'climbing', 'herding'],
@@ -13,6 +13,7 @@ const OF = {
   railway: ['steaming', 'coupling', 'stopping', 'shunting', 'chiming', 'routing'],
   harbour: ['sailing', 'charting', 'paying', 'sharing', 'mooring', 'tallying'],
   garden: ['skimming', 'planting', 'doubling', 'mirroring', 'slicing', 'drumming'],
+  funfair: ['marbling', 'coasting', 'putting', 'tossing', 'wheeling', 'tiling'],
 };
 module.exports = async (page, h) => {
   const { W, until, toWorld, start, tap } = require('../common')(page, h);

@@ -5,6 +5,8 @@
  * The painted things are in a few strong colours with cream between them, and
  * whatever is lit is warm.
  */
+import type { TileKind } from "@/game/logic/stageShapes";
+
 export const SKY = {
   top: "#5d5bbd",
   middle: "#c49be2",
@@ -81,6 +83,10 @@ export const GOLD = "#f2b53a";
 export const ROPE = "#8b6a7a";
 /** The strong colours things are painted in, with cream between them. */
 export const PAINT = { rose: "#ef4f7d", orange: "#ff8a2e", sun: "#ffc93c", leaf: "#4fb06d", teal: "#16a0a6", blue: "#3f7fe4", violet: "#8a4fd6", plum: "#5b3f94" } as const;
+/** The colour of each peg of the hoop toss, the lowest number first, and of the board with what it counts. */
+export const PEG_COLOURS = [PAINT.rose, PAINT.teal, PAINT.orange, PAINT.violet] as const;
+/** Each kind of the stage's tiles has its own colour, as it has its own shape. */
+export const TILE_COLOURS: Readonly<Record<TileKind, string>> = { two: PAINT.teal, three: PAINT.sun, four: PAINT.rose, corner: PAINT.violet, half: PAINT.orange };
 /** Cloth: the inside of a tent roof, in its own shade but never dark. */
 export const CLOTH = { inside: "#f3cfa0", insideCool: "#cdb8ef" } as const;
 /** What is lit from inside. These are always as bright as this, by the sun or in the shade: a pale middle and a deeper rim. */

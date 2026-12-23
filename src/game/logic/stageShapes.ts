@@ -23,6 +23,18 @@ export interface Square {
   part: number;
 }
 
+/** The corners of a square that are there, going round to the right from its far left one: four of a whole one, three of a half. */
+export function cornersOf({ x, z, part }: Square): [x: number, z: number][] {
+  const corners: [number, number, number][] = [
+    [x, z, LEFT | FAR],
+    [x + 1, z, FAR | RIGHT],
+    [x + 1, z + 1, RIGHT | NEAR],
+    [x, z + 1, NEAR | LEFT],
+  ];
+  // The corner that is cut off is the one between the two sides that nothing touches.
+  return corners.filter(([, , sides]) => (part & sides) !== 0).map(([cx, cz]) => [cx, cz]);
+}
+
 export type TileKind = "two" | "three" | "four" | "corner" | "half";
 
 const row = (length: number): Square[] => Array.from({ length }, (_, x) => ({ x, z: 0, part: WHOLE }));

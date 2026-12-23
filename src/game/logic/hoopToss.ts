@@ -140,11 +140,17 @@ export function tickHoops(state: HoopState, now: number): Played {
   return { state: again.state, events: [...events, ...again.events] };
 }
 
+/** What keeps another hoop from being tossed, so that one has to be taken back first: they come to too many, or to the number already, or three are on where it is to be three. */
+export function tossStop(state: Pick<HoopState, "over" | "total" | "round">): "over" | "there" | "three" | null {
+  const sum = hoopTotal(state.over);
+  if (sum >= state.total) return sum === state.total ? "there" : "over";
+  return state.round === 2 && state.over.length >= HOOPS.three ? "three" : null;
+}
+
 /** A hoop thrown at a peg. */
 export function throwHoop(state: HoopState, peg: number): Played {
   if (!hoopsFree(state) || !PEGS.some((p) => p === peg)) return { state, events: [] };
-  const sum = hoopTotal(state.over);
-  const why = sum > state.total ? "over" : sum === state.total ? "there" : state.round === 2 && state.over.length >= HOOPS.three ? "three" : null;
+  const why = tossStop(state);
   if (why) return { state: stirred(state), events: [{ type: "nudge", why }] };
   return { state: { ...stirred(state), flying: { since: state.played, peg } }, events: [{ type: "throw", peg }] };
 }

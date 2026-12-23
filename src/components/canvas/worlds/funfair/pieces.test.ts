@@ -3,15 +3,17 @@ import * as THREE from "three";
 import { GREEN } from "@/game/logic/lanternGolf";
 import { COASTER } from "@/game/logic/coasterHills";
 import { TURNS, tileSquares, type TileKind } from "@/game/logic/stageShapes";
+import { apart } from "@/test/colours";
 import { bounds as around, corners, paintedIn, reach, triangles } from "@/test/models";
 import { GREEN_WALL } from "./landmarks";
-import { PAINT } from "./palette";
+import { CREAM, PAINT, STAGE, TILE_COLOURS } from "./palette";
 import {
   BALL_LOOK,
   buildAimArrow,
   buildCar,
   buildChute,
   buildDot,
+  buildEdge,
   buildFrame,
   buildGolfBall,
   buildHill,
@@ -236,6 +238,27 @@ describe("the stage's tiles", () => {
       const rim = bounds(buildRim(kind));
       expect(rim.max.x, kind).toBeGreaterThan(box.max.x);
       expect(triangles(buildRim(kind)), kind).toBeLessThan(120);
+    }
+  });
+
+  it("has a line to go round the tile in hand that is seen over every tile, over the dark holes and over the boards", () => {
+    for (const kind of TILES) {
+      const edge = buildEdge(kind);
+      const [box, tile] = [bounds(edge), bounds(buildTile(kind))];
+      // All of it that shows lies outside the tile, and it leaves the tile's face free.
+      for (const side of ["x", "z"] as const) {
+        expect(box.max[side] - tile.max[side], kind).toBeGreaterThan(0.08);
+        // The points of a triangle reach further, as points do.
+        expect(box.max[side] - tile.max[side], kind).toBeLessThan(kind === "half" ? 0.32 : 0.18);
+      }
+      const squares = tileSquares(kind, 0);
+      const middle = (n: number, of: "x" | "z") => (n + (kind === "half" ? 0.31 : 0.5) - (Math.max(...squares.map((s) => s[of])) + 1) / 2) * SQUARE;
+      for (const s of squares) expect(over(edge, middle(s.x, "x"), middle(s.z, "z")), kind).toBe(false);
+      expect(triangles(edge), kind).toBeLessThan(80);
+      // Pale next to the tile and dark round that: one of the two is seen on whatever lies below.
+      const [pale, dark] = [paintedIn(edge, CREAM), paintedIn(edge, PAINT.plum)];
+      expect(around(dark).max.x, kind).toBeGreaterThan(around(pale).max.x + 0.02);
+      for (const under of [...Object.values(TILE_COLOURS), "#4b3680", STAGE.board, STAGE.boardDeep]) expect(Math.max(apart(CREAM, under), apart(PAINT.plum, under)), `${kind} over ${under}`).toBeGreaterThan(0.25);
     }
   });
 

@@ -16,4 +16,678 @@
         pop-in 340ms var(--ease-pop) backwards;
     }
   }
+
+  /* ------------------------------------------------------------------------
+   * The buttons of the games that are played standing: what there is to pick
+   * from, what is set, and the big button that does it. On a screen held
+   * upright they stand along the bottom, under the game.
+   * --------------------------------------------------------------------- */
+  .fair-pad {
+    /* As wide as one thing to pick from may be. */
+    --pick: 5rem;
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem 0.5rem;
+    inline-size: min(100vw - 0.75rem, 29rem);
+  }
+
+  /* A finger that slides a little is still a press, and one that rests does not select the words. */
+  .fair-pad .btn {
+    position: relative;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .fair-pad .btn[data-hint] {
+    /* Over its neighbours, so that the ring is seen all the way round. */
+    z-index: 1;
+    outline: 0.35rem solid var(--color-sun-deep);
+    outline-offset: 0.1rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .fair-pad .btn[data-hint] {
+      animation: help-glow 0.9s ease-in-out infinite alternate;
+    }
+  }
+
+  .fair-pad__picks {
+    display: flex;
+    flex: 1 0 100%;
+    justify-content: center;
+    gap: 0.45rem;
+  }
+
+  .btn.fair-pad__pick {
+    --drop: 5px;
+
+    flex: 0 1 var(--pick);
+    min-inline-size: 0;
+    min-block-size: 0;
+    aspect-ratio: 1;
+    padding: 0.1rem;
+    border-radius: 1.2rem;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .btn.fair-pad__pick svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* A peg's number with a hoop round it, in the colour the peg has in the tent. */
+  .btn.fair-pad__pick--peg {
+    border: 0.55rem solid var(--peg);
+    border-radius: 50%;
+  }
+
+  .btn.fair-pad__pick--face {
+    border-radius: 50%;
+  }
+
+  .fair-pad__face {
+    inline-size: 100%;
+    block-size: 100%;
+    box-shadow: none;
+  }
+
+  .btn.fair-pad__pick--number {
+    font-size: 2.6rem;
+  }
+
+  /* Where the arrow keys have got to. A finger needs no such mark. */
+  @media (hover: hover) and (pointer: fine) {
+    .btn.fair-pad__pick[data-picked] {
+      box-shadow:
+        0 0 0 4px var(--color-ink),
+        0 calc(var(--drop) + 4px) 0 var(--color-ink);
+    }
+  }
+
+  /* The tile in Milo's paws is marked for everybody: a touch on it turns it. */
+  .btn.fair-pad__pick--tile[data-picked] {
+    --face: #fff0b3;
+
+    border-color: var(--color-ink);
+  }
+
+  /* One that is laid already: paler, with a tick. A touch takes it up again. */
+  .btn.fair-pad__pick--laid {
+    --face: var(--color-mist);
+  }
+
+  .btn.fair-pad__pick--laid > svg {
+    opacity: 0.45;
+  }
+
+  .fair-pad__laid {
+    position: absolute;
+    inset-block-start: -0.3rem;
+    inset-inline-end: -0.3rem;
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border-radius: 50%;
+    background: var(--color-leaf);
+  }
+
+  .btn .fair-pad__laid .icon {
+    inline-size: 70%;
+    block-size: 70%;
+  }
+
+  /* What the hoops come to, or the turn to think of. */
+  .fair-pad__note {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.3rem 0.9rem;
+    border-radius: 1.2rem;
+    background: rgb(255 255 255 / 0.94);
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .fair-pad__note:has(> .fair-pad__turn) {
+    padding: 0.2rem;
+  }
+
+  .fair-pad__before {
+    color: var(--color-ink-soft);
+    font-size: 1rem;
+  }
+
+  .fair-pad__turn {
+    display: block;
+    inline-size: 4rem;
+    block-size: 4rem;
+  }
+
+  .btn.fair-pad__slide.stepper__less .icon {
+    rotate: 180deg;
+  }
+
+  /* Wide enough that the ring round a lit button does not lie over the word. */
+  .fair-pad .stepper__what {
+    min-inline-size: 4.2rem;
+  }
+
+  .btn.fair-pad__act {
+    flex: 0 1 15rem;
+    gap: 0.4rem;
+    min-block-size: 3.75rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 1.75rem;
+    white-space: nowrap;
+  }
+
+  /* The hoops' sum and the button that takes one back share a row, over the pegs. */
+  .fair-pad[data-look="peg"] > .fair-pad__note {
+    flex: 1 1 10rem;
+  }
+
+  .btn.fair-pad__undo {
+    flex: none;
+    min-block-size: 3.25rem;
+    padding-inline: 0.8rem;
+    font-size: 1.15rem;
+  }
+
+  /* One thing to set, and the big button beside it. */
+  .fair-pad[data-steppers="1"] {
+    flex-wrap: nowrap;
+  }
+
+  /* The tiles in rows of three, with the button that turns them beside them; and the turn to think of beside the faces. */
+  .fair-pad:is([data-look="tile"], [data-look="face"]) {
+    flex-wrap: nowrap;
+  }
+
+  .fair-pad[data-look="face"] .fair-pad__picks {
+    flex: 1 1 14rem;
+  }
+
+  .fair-pad[data-look="tile"] .fair-pad__picks {
+    flex: 0 1 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, var(--pick)));
+  }
+
+  .fair-pad[data-look="tile"] .fair-pad__act {
+    flex: none;
+    flex-direction: column;
+    gap: 0.1rem;
+    inline-size: 5.25rem;
+    block-size: 5rem;
+    padding: 0;
+    font-size: 1.35rem;
+  }
+
+  /* A phone held upright: two things to set side by side, their buttons no smaller than a thumb; what there is to think of goes down beside the big button. */
+  @media (max-aspect-ratio: 1/1) and (max-width: 34rem) {
+    .fair-pad[data-steppers="1"] .stepper .btn {
+      inline-size: clamp(3rem, 15vw, 3.75rem);
+      block-size: clamp(3rem, 15vw, 3.75rem);
+    }
+
+    .fair-pad[data-steppers="1"] .stepper__what {
+      min-inline-size: 3.6rem;
+    }
+
+    .fair-pad[data-steppers="1"] .btn.fair-pad__go {
+      font-size: clamp(1.45rem, 7vw, 1.75rem);
+    }
+
+    .fair-pad[data-steppers="2"] .stepper {
+      gap: 0.1rem;
+      padding: 0.25rem;
+    }
+
+    .fair-pad[data-steppers="2"] .stepper .btn {
+      inline-size: clamp(3rem, 14.5vw, 3.4rem);
+      block-size: clamp(3rem, 14.5vw, 3.4rem);
+    }
+
+    .fair-pad[data-steppers="2"] .stepper__what {
+      inline-size: 3.1rem;
+      min-inline-size: 0;
+      font-size: 0.85rem;
+    }
+
+    .fair-pad[data-steppers="2"] > .fair-pad__note {
+      order: 1;
+    }
+
+    .fair-pad[data-steppers="2"] > .fair-pad__go {
+      order: 2;
+    }
+
+    .fair-pad[data-steppers="2"] .fair-pad__turn {
+      inline-size: 3.5rem;
+      block-size: 3.5rem;
+    }
+
+    .activity:is([data-game="coasting"], [data-game="putting"], [data-game="tossing"], [data-game="wheeling"], [data-game="tiling"]) {
+      gap: 0.35rem;
+
+      .activity__talk {
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+    }
+  }
+
+  /*
+   * On every phone, and in any other window no higher than one held upright is
+   * wide, the friend's card is low and what is said is set small, so that two
+   * lines of it still end over the game (see LAID_OVER in the fair's `play.ts`)
+   * and leave the buttons their room.
+   */
+  @media (max-aspect-ratio: 1/1) and (max-width: 34rem), (min-aspect-ratio: 1/1) and (max-height: 40rem) {
+    .activity:is([data-game="coasting"], [data-game="putting"], [data-game="tossing"], [data-game="wheeling"], [data-game="tiling"]) {
+      .task {
+        gap: 0.4rem;
+        margin: 0;
+        padding: 0.19rem 0.75rem 0.19rem 0.19rem;
+      }
+
+      .task__face {
+        inline-size: 2.2rem;
+        block-size: 2.2rem;
+      }
+
+      .task__what {
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 0.1rem 0.5rem;
+      }
+
+      .task__words {
+        font-size: 1.05rem;
+      }
+
+      .task__sum {
+        padding-inline: 0.5rem;
+        border-width: 2px;
+        font-size: 1.4rem;
+      }
+
+      .said span {
+        margin: 0;
+        padding: 0.25rem 0.8rem;
+        border-width: 3px;
+        border-radius: 1.4rem;
+        font-size: 1.05rem;
+      }
+    }
+  }
+
+  /* And a low phone held upright, or one whose browser keeps its own bars on the screen: all the tiles in one row, and everything a little smaller. */
+  @media (max-aspect-ratio: 1/1) and (max-width: 34rem) and (max-height: 40rem) {
+    .fair-pad {
+      --pick: 3.9rem;
+
+      gap: 0.35rem 0.5rem;
+    }
+
+    .btn.fair-pad__pick {
+      font-size: 1.75rem;
+    }
+
+    .fair-pad .btn.fair-pad__act {
+      min-block-size: 3.1rem;
+      font-size: 1.4rem;
+    }
+
+    .fair-pad .btn.fair-pad__undo {
+      font-size: 1.1rem;
+    }
+
+    .fair-pad__note {
+      font-size: 1rem;
+      line-height: 1.1;
+    }
+
+    .fair-pad__before {
+      font-size: 0.9rem;
+    }
+
+    .fair-pad .stepper .btn,
+    .fair-pad[data-steppers="1"] .stepper .btn {
+      inline-size: 3rem;
+      block-size: 3rem;
+    }
+
+    .fair-pad[data-steppers="2"] .fair-pad__turn {
+      inline-size: 2.9rem;
+      block-size: 2.9rem;
+    }
+
+    .fair-pad[data-look="tile"] {
+      flex-wrap: wrap;
+    }
+
+    .fair-pad[data-look="tile"] .fair-pad__picks {
+      display: flex;
+      flex: 1 0 100%;
+    }
+
+    .fair-pad[data-look="tile"] .btn.fair-pad__act {
+      flex: 0 1 15rem;
+      flex-direction: row;
+      block-size: auto;
+    }
+  }
+
+  /* The narrowest phones: two things to set still fit side by side, and the ring round the last face is on the screen. */
+  @media (max-aspect-ratio: 1/1) and (max-width: 22rem) {
+    .fair-pad[data-steppers="2"] .stepper .btn {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+
+    .fair-pad[data-look="face"] .fair-pad__picks {
+      flex-grow: 0;
+    }
+
+    .fair-pad[data-look="face"] .fair-pad__turn {
+      inline-size: 3.25rem;
+      block-size: 3.25rem;
+    }
+  }
+
+  /*
+   * On any other screen the big button is in the corner on the right, under
+   * the thumb: a picture over its word, and with a keyboard its key under it.
+   */
+  @media (min-aspect-ratio: 1/1) {
+    .activity .btn.fair-pad__act {
+      position: absolute;
+      inset-inline-end: var(--safe-right);
+      inset-block-end: calc(var(--safe-bottom) + 0.4rem);
+      flex-direction: column;
+      gap: 0.2rem;
+      inline-size: 7rem;
+      block-size: 6.5rem;
+      padding: 0;
+      font-size: 1.4rem;
+      line-height: 1;
+      white-space: normal;
+    }
+
+    .btn.fair-pad__act .icon {
+      inline-size: 2rem;
+      block-size: 2rem;
+    }
+
+    .btn.fair-pad__act .kbd {
+      scale: 0.9;
+    }
+
+    .fair-pad {
+      inline-size: auto;
+    }
+
+    .fair-pad:not([data-steppers]) {
+      flex-wrap: wrap;
+    }
+
+    /* The coaster goes right across the screen, and what sets its start is in the other corner. */
+    .activity[data-game="coasting"] .stepper {
+      position: absolute;
+      inset-inline-start: var(--safe-left);
+      inset-block-end: calc(var(--safe-bottom) + 0.4rem);
+    }
+
+    /*
+     * The other four stand to the right (see BESIDE in the fair's `play.ts`),
+     * and all there is to read and to press is in a column on their left, so
+     * that nothing lies over the game: the plate under the Leave button, the
+     * friend's card, what is said, and the buttons at the bottom.
+     */
+    .activity:is([data-game="putting"], [data-game="tossing"], [data-game="wheeling"], [data-game="tiling"]) {
+      --column: 36.5vw;
+
+      display: flex;
+      align-items: stretch;
+      gap: 0.6rem;
+      padding: calc(var(--safe-top) + 4.9rem) calc(100% - var(--column)) calc(var(--safe-bottom) + 0.4rem) var(--safe-left);
+
+      &::before {
+        content: none;
+      }
+
+      .plate {
+        align-self: center;
+      }
+
+      .plate__how {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .activity__talk {
+        align-self: center;
+        flex-direction: column;
+        gap: 0.4rem;
+        max-inline-size: 100%;
+      }
+
+      .activity__foot {
+        align-items: center;
+        margin-block-start: auto;
+      }
+
+      .task,
+      .said span {
+        margin: 0;
+      }
+
+      .said span {
+        border-radius: 1.6rem;
+      }
+
+      .fair-pad {
+        --pick: 6.4rem;
+
+        /* As wide as the column, or what there is to pick from would shrink to the width of its letters. */
+        inline-size: 100%;
+      }
+    }
+  }
+
+  /* In a low window there is less room in the column: two rows of tiles have what is left of its height, and the turn to think of stands under Pause, beside the game. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 40rem) {
+    .activity[data-game="tiling"] .fair-pad {
+      --pick: min(6.4rem, (100 * var(--seen-vh) - 24.2rem) / 2);
+    }
+
+    .fair-pad__note:has(> .fair-pad__turn) {
+      position: absolute;
+      inset-inline-end: var(--safe-right);
+      inset-block-start: calc(var(--safe-top) + var(--pause-size) + 0.75rem);
+    }
+  }
+
+  /* A phone held sideways: all of it smaller, and no higher than the round Leave button what stands beside it. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
+    .activity:is([data-game="coasting"], [data-game="putting"], [data-game="tossing"], [data-game="wheeling"], [data-game="tiling"]) {
+      .plate {
+        align-content: center;
+        min-block-size: calc(var(--pause-size) + 0.3rem);
+        padding: 0.1rem 0.5rem;
+      }
+
+      .plate__title .sticker {
+        display: none;
+      }
+
+      .plate__rounds li {
+        inline-size: 1.6rem;
+        block-size: 1.6rem;
+      }
+
+      .tally {
+        gap: 0.25rem;
+      }
+
+      .tally__one {
+        inline-size: 1.3rem;
+        block-size: 1.3rem;
+        border-radius: 0.35rem;
+      }
+
+    }
+
+    .activity:is([data-game="putting"], [data-game="tossing"], [data-game="wheeling"], [data-game="tiling"]) {
+      gap: 0.35rem;
+      padding-block: var(--safe-top) var(--safe-bottom);
+
+      .plate {
+        align-self: stretch;
+        margin-inline-start: calc(var(--leave-size) + 0.5rem);
+      }
+
+      .fair-pad {
+        /* Two rows of tiles have what the plate and the card leave of the height. */
+        --pick: min(5.25rem, (100 * var(--seen-vh) - var(--safe-top) - var(--safe-bottom) - 8.6rem) / 2);
+      }
+
+      /* After a round: both buttons on one line each, so that there is room for them under what is said. */
+      .choices {
+        gap: 0.6rem;
+      }
+
+      .btn.choices__pick {
+        min-block-size: 3.4rem;
+        padding: 0.4rem 0.7rem;
+        font-size: 1.2rem;
+        white-space: nowrap;
+      }
+    }
+
+    /*
+     * What is said has no room in the column. At the tent and on the stage it
+     * goes to the top, over the roof and the curtain, and on the green to the
+     * bottom, under the near edge: nothing is played with in any of them.
+     */
+    .activity:is([data-game="putting"], [data-game="tossing"], [data-game="tiling"]) .said {
+      position: absolute;
+      inset-block-start: var(--safe-top);
+      inset-inline: calc(var(--column) + 0.35rem) calc(var(--safe-right) + 5.6rem);
+      text-align: center;
+    }
+
+    .activity[data-game="putting"] .said {
+      inset-block: auto calc(var(--safe-bottom) - 0.5rem);
+    }
+
+    /* Four turns or four faces in two rows of two, where a single row would make them small and there is the height for it. */
+    @media (min-width: 37rem) and (max-width: 47rem) and (min-height: 21.6rem) {
+      .activity[data-game="wheeling"] .fair-pad__picks:has(> :nth-child(4)) {
+        --pick: min(5.25rem, (100 * var(--seen-vh) - var(--safe-top) - var(--safe-bottom) - 13.3rem) / 2);
+
+        display: grid;
+        grid-template-columns: repeat(2, var(--pick));
+      }
+    }
+
+    /* The coaster's plate and card go beside each other, and leave the sky to the numbers on the hills. */
+    .activity[data-game="coasting"] {
+      grid-template-columns: var(--leave-size) auto minmax(0, 1fr) var(--pause-size);
+      gap: 0.35rem 0.5rem;
+
+      .activity__talk {
+        display: contents;
+      }
+
+      .activity__call {
+        grid-area: 1 / 3;
+        place-self: center;
+      }
+
+      .said {
+        grid-area: 2 / 1 / auto / -1;
+        justify-self: center;
+      }
+    }
+
+    .fair-pad {
+      gap: 0.35rem;
+    }
+
+    .fair-pad__picks {
+      gap: 0.35rem;
+    }
+
+    .btn.fair-pad__pick {
+      font-size: 1.6rem;
+    }
+
+    .btn.fair-pad__pick--peg {
+      border-width: 0.4rem;
+    }
+
+    .fair-pad__note {
+      padding: 0.15rem 0.7rem;
+      font-size: 1.05rem;
+    }
+
+    .activity .btn.fair-pad__act {
+      inset-block-end: var(--safe-bottom);
+      inline-size: 5.25rem;
+      block-size: 4.6rem;
+      font-size: 1.1rem;
+    }
+
+    .btn.fair-pad__act .icon {
+      inline-size: 1.7rem;
+      block-size: 1.7rem;
+    }
+
+    /* With a keyboard its key takes the picture's place. */
+    .btn.fair-pad__act:has(.kbd) .icon {
+      display: none;
+    }
+
+    .activity[data-game="coasting"] .stepper {
+      inset-block-end: var(--safe-bottom);
+    }
+  }
+
+  /* On the lowest phones held upright there is no room over the pedals for a call and more words: while Paco calls out at the fork, what is said besides is only heard. */
+  @media (max-aspect-ratio: 1/1) and (max-height: 34rem) {
+    .activity[data-game="marbling"] .activity__talk:has(.call) .said {
+      display: none;
+    }
+  }
+
+  /* In a small window on a computer the card of keys gives way: all it names can be done with the buttons too. */
+  @media (max-height: 38rem), (max-width: 51.99rem) and (max-height: 48rem) {
+    .activity__foot:has(> .fair-pad) > .hints--action {
+      display: none;
+    }
+  }
+
+  /* The pegs with their sum and two rows of tiles take more of the column. */
+  @media (max-height: 44rem), (max-width: 60rem) and (max-height: 48rem) {
+    .activity__foot:has(> .fair-pad:is([data-look="peg"], [data-look="tile"])) > .hints--action {
+      display: none;
+    }
+  }
 }

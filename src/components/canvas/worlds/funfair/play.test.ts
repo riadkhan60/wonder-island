@@ -9,7 +9,7 @@ import { isFairActivity, pressFair, startFair, tapFair, tickFairActivity } from 
 import { hoopHelp, HOOPS, PEGS, type HoopState } from "@/game/logic/hoopToss";
 import { ballAt, GREEN, SIDES, type GolfState } from "@/game/logic/lanternGolf";
 import { hasRoom, WHOLE, tileSquares } from "@/game/logic/stageShapes";
-import { freeParts, FROM_TRAY, handLying, type StageState } from "@/game/logic/stageTiles";
+import { freeParts, FROM_TRAY, handLying, pressStage, stageHelp, touchOn, type StageState } from "@/game/logic/stageTiles";
 import { IDLE } from "@/game/logic/kart";
 import type { ShotRuntime } from "@/game/state/runtime";
 import { COASTER_LEGS, GEMS, HOOP_STALL, LANTERN_STRINGS, NPCS, STANDING, STARS, supportHeight, WHEEL, WINDMILL } from "@/game/world/funfair/layout";
@@ -27,6 +27,7 @@ import { buildHoopTent, buildWheelStand, buildWindmill } from "./landmarks";
 import { stringAt } from "./lanterns";
 import { BADGE, CAR_SEAT, HOOP, mostOf, NUMBER_RADIUS, PEG, pieceOf, SQUARE, TILE_HIGH } from "./pieces";
 import { aboard, BOARDS, carryAtFair, fairShot, fairThings, isFairGame, lookOf, restingThings, rideShot, screenOf, sightOf, standAt, TAPS, trackX, wheelRiders, type FairGame, type FairGameId, type Screen, type Thing } from "./play";
+import type { Room } from "./rooms";
 import { CABIN, cabinAt } from "./turning";
 
 const IDS: readonly FairGameId[] = ["coasting", "putting", "tossing", "wheeling", "tiling"];
@@ -608,6 +609,48 @@ describe("the stage", () => {
     }
   });
 
+  it("puts a pale line round the tile in hand, and one on the floor where it would lie, whether it fits there or not", () => {
+    let [fits, over, lit] = [0, 0, 0];
+    for (const [round, seed] of [[1, 2], [2, 2], [3, 3]]) {
+      // Whatever a child does, and then a round played by the way that is lit.
+      const states = [...played("tiling", round, seed)].map((game) => game.state as StageState);
+      let led: StageState = { ...first("tiling", round, seed), lit: true };
+      for (let i = 0; i < 40 && stageHelp(led); i++) {
+        states.push(led);
+        led = { ...pressStage(led, stageHelp(led)!.press).state, lit: true };
+      }
+      for (const state of states) {
+        const list = things("tiling", state);
+        const edges = named(list, "edge-").sort((a, b) => b.y - a.y);
+        const lying = state.step === "lay" ? handLying(state) : null;
+        if (!lying) {
+          expect(edges).toHaveLength(0);
+          continue;
+        }
+        const hand = named(list, "tile-").find((tile) => tile.key.endsWith(`-${state.hand}`))!;
+        const rims = named(list, "rim-");
+        // Where the way is lit, and the tile is over that place already, the light itself is the line.
+        const there = rims.some((rim) => rim.x === hand.x && rim.z === hand.z && rim.yaw === hand.yaw);
+        expect(edges, `${round} ${state.time}`).toHaveLength(there ? 1 : 2);
+        for (const edge of edges) expect([edge.kind, edge.x, edge.z, edge.yaw]).toEqual([`edge-${lying.kind}`, hand.x, hand.z, hand.yaw]);
+        // The first goes with the tile, no higher than its top.
+        expect(edges[0].y).toBeGreaterThan(hand.y - 0.05);
+        expect(edges[0].y).toBeLessThan(hand.y + TILE_HIGH - 0.04);
+        if (there) lit++;
+        else {
+          const room = hasRoom(state.floor, freeParts(state), lying);
+          // The other lies on the floor, or on top of the tiles that are in the way.
+          if (room) expect(edges[1].y - ground).toBeLessThan(0.08);
+          else expect(edges[1].y - ground).toBeGreaterThan(TILE_HIGH + 0.02);
+          expect(edges[1].y).toBeLessThan(hand.y - 0.2);
+          if (room) fits++;
+          else over++;
+        }
+      }
+    }
+    expect(Math.min(fits, over, lit)).toBeGreaterThan(5);
+  });
+
   it("lights the place for the tile, or the tile to take up again, and knows the square a finger is on", () => {
     const state = first("tiling", 1, 1);
     const lit = things("tiling", { ...state, lit: true });
@@ -615,7 +658,7 @@ describe("the stage", () => {
     expect(lit.filter((thing) => thing.halo).map((thing) => thing.kind.slice(0, 4))).toEqual(["rim-"]);
     expect(named(things("tiling", state), "rim-")).toHaveLength(0);
     const { wide, deep } = state.floor;
-    for (let z = 0; z < deep; z++) for (let x = 0; x < wide; x++) expect(TAPS.tiling(state, { x: STAGE_SITE.x + (x + 0.7 - wide / 2) * SQUARE, y: ground, z: STAGE_SITE.z + (z + 0.2 - deep / 2) * SQUARE })).toBe(z * wide + x);
+    for (let z = 0; z < deep; z++) for (let x = 0; x < wide; x++) expect(TAPS.tiling(state, { x: STAGE_SITE.x + (x + 0.7 - wide / 2) * SQUARE, y: ground, z: STAGE_SITE.z + (z + 0.2 - deep / 2) * SQUARE })).toBe(touchOn(z * wide + x, 0.7, 0.2));
     expect(TAPS.tiling(state, { x: STAGE_SITE.x - (wide / 2) * SQUARE - 0.4, y: ground, z: STAGE_SITE.z })).toBe(-1);
     expect(TAPS.tiling({ ...state, step: "count" }, { x: STAGE_SITE.x, y: ground, z: STAGE_SITE.z })).toBe(-1);
   });
@@ -703,6 +746,25 @@ describe("the camera at the fair's games", () => {
           }
         }
       }
+    }
+  });
+
+  it("leaves the card, two lines of words and the buttons their room on every phone held upright, however low it is", () => {
+    for (const id of IDS) {
+      let last: Room | null = null;
+      for (let high = 500; high <= 1200; high += 4) {
+        const { room } = lookOf(id, "tall", high);
+        const [over, under] = [((1 - room.top) / 2) * high, ((1 + room.bottom) / 2) * high];
+        // In pixels: a card and two lines are as high on a low phone as on a tall one.
+        expect(over, `${id} ${high}`).toBeGreaterThanOrEqual(235);
+        // The turns of the big wheel are a single row; everybody else has two.
+        expect(under, `${id} ${high}`).toBeGreaterThanOrEqual(id === "wheeling" ? 87 : 143);
+        expect(high - over - under, `${id} ${high}`).toBeGreaterThan(118);
+        // It grows with the phone, and never jumps.
+        if (last) for (const side of ["top", "bottom"] as const) expect(Math.abs(room[side] - last[side]), `${id} ${high}`).toBeLessThan(0.01);
+        last = room;
+      }
+      expect(lookOf(id, "tall", 1024).room, id).toEqual(lookOf(id, "tall", 1200).room);
     }
   });
 
@@ -803,7 +865,7 @@ describe("the camera at the fair's games", () => {
         seen.forEach((one, i) => {
           expect(Math.min(one.across, one.up), `${screen.join("x")}, round ${round}, ${numbers[i].kind}`).toBeGreaterThan(24);
           // All of it is in the game's part of the screen, clear of the card over it.
-          expect((one.y * 2 + one.up) / screen[1], `${screen.join("x")}, round ${round}, ${numbers[i].kind}`).toBeLessThan(lookOf("coasting", kind).room.top + 0.01);
+          expect((one.y * 2 + one.up) / screen[1], `${screen.join("x")}, round ${round}, ${numbers[i].kind}`).toBeLessThan(lookOf("coasting", kind, screen[1]).room.top + 0.01);
           for (const other of seen.slice(i + 1)) expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan((one.across + other.across) / 2);
         });
         // Each stands on top of its gate, however big it is.
@@ -874,7 +936,7 @@ describe("the camera at the fair's games", () => {
       const { floor } = state as StageState;
       return Array.from({ length: floor.wide * floor.deep }, (_, i): [string, Point3, number] => [
         `square ${i}`,
-        { x: STAGE_SITE.x + ((i % floor.wide) + 0.5 - floor.wide / 2) * SQUARE, y: supportHeight(STAGE_SITE.x, STAGE_SITE.z) + TILE_HIGH, z: STAGE_SITE.z + (Math.floor(i / floor.wide) + 0.5 - floor.deep / 2) * SQUARE },
+        { x: STAGE_SITE.x + ((i % floor.wide) + 0.3 - floor.wide / 2) * SQUARE, y: supportHeight(STAGE_SITE.x, STAGE_SITE.z) + TILE_HIGH, z: STAGE_SITE.z + (Math.floor(i / floor.wide) + 0.3 - floor.deep / 2) * SQUARE },
         i,
       ]);
     };
@@ -887,7 +949,8 @@ describe("the camera at the fair's games", () => {
           const shot = fairShot({ id, state } as FairGame, wide, high, newShot());
           for (const [what, point, place] of targets) {
             const at = landing(id, shot, point);
-            expect(at && (TAPS[id] as (state: unknown, at: Point3) => number)(state, at), `${id} ${round} on ${wide}x${high}: ${what}`).toBe(place);
+            // On the stage a touch says where in its square it is as well: what is behind the point.
+            expect(at && Math.floor((TAPS[id] as (state: unknown, at: Point3) => number)(state, at)), `${id} ${round} on ${wide}x${high}: ${what}`).toBe(place);
           }
         }
       }

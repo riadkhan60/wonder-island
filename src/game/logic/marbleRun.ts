@@ -90,6 +90,8 @@ export const MARBLES = {
   stillAgain: 14,
   /** Paco speaks of the fork this far before it. */
   forkAhead: 26,
+  /** So far past its beginning he has picked one of its ways. */
+  forkPicked: 12,
   /** Ways nearer to each other than this, in seconds, are as quick as each other. */
   same: 0.35,
   /** Going downhill as fast as this for the first time is worth a word. */
@@ -189,7 +191,7 @@ export type MarbleEvent =
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
 /** So far round one lap, from nothing up to its length. */
-const round = (course: MarbleCourse, far: number) => ((far % course.length) + course.length) % course.length;
+const round = (course: Pick<MarbleCourse, "length">, far: number) => ((far % course.length) + course.length) % course.length;
 
 /** The run as this round is rolled on it. */
 export const raceway = (state: Pick<MarbleState, "round">, course: MarbleCourse): Raceway => (state.round === 1 ? course.shut : course.open);
@@ -402,6 +404,22 @@ function lined(state: MarbleState, before: MarbleState, course: MarbleCourse, ev
   return state;
 }
 
+/** The only way he has been, once he has been one and not yet the other. */
+function onlyWay({ run, short }: MarbleState["took"]): RunWay | null {
+  if (run !== null && short === null) return "run";
+  return short !== null && run === null ? "short" : null;
+}
+
+/** What Paco has asked of the fork ahead, for as long as it is to be thought of: until Milo is into one of its two ways. `tried` is the only way he has been, if he has been one. */
+export function forkCall(state: MarbleState, course: Pick<MarbleCourse, "length" | "fork">): { tried: RunWay | null } | null {
+  const past = round(course, state.milo.far) - course.fork.in;
+  if (state.phase !== "race" || state.forkLap !== Math.floor(state.milo.far / course.length)) return null;
+  return past < -MARBLES.forkAhead - 1 || past > MARBLES.forkPicked ? null : { tried: onlyWay(state.took) };
+}
+
+/** Whether the go pedal is lit: from when he is told to hold it until he gets on. */
+export const marbleGlow = (state: MarbleState): boolean => state.phase === "race" && state.told > state.onAt;
+
 /** Milo at the fork: told of it ahead of time, and through it told how it went. */
 function forked(state: MarbleState, before: MarbleState, course: MarbleCourse, events: MarbleEvent[]): MarbleState {
   const { milo } = state;
@@ -411,8 +429,7 @@ function forked(state: MarbleState, before: MarbleState, course: MarbleCourse, e
   const was = round(course, before.milo.far);
   let next = state;
   if (!state.compared && state.forkLap < lap && at > course.fork.in - MARBLES.forkAhead && at < course.fork.in - 8) {
-    const { run, short } = state.took;
-    events.push({ type: "fork", tried: run !== null && short === null ? "run" : short !== null && run === null ? "short" : null });
+    events.push({ type: "fork", tried: onlyWay(state.took) });
     next = { ...next, forkLap: lap };
   }
   if (was < course.fork.in && at >= course.fork.in && at < course.fork.in + 10) next = { ...next, entered: state.played, by: null };

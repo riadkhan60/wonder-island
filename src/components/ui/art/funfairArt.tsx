@@ -2,9 +2,13 @@
  * The little pictures of Lantern Fair: a batling, what each of its six games
  * is played with, a soft animal pumped up, a paper lantern, and the fair
  * itself. Each fills a 48 by 48 sticker, in the colours of the 3D models;
- * `Stickers.tsx` puts them with the rest.
+ * `Stickers.tsx` puts them with the rest. Two more are drawn on the buttons of
+ * the games: a part of a turn, and a tile as it is turned.
  */
+import type { Turn } from "@/game/logic/bigWheel";
+import { WHOLE, cornersOf, tileSquares, type TileKind } from "@/game/logic/stageShapes";
 import { FRIENDS } from "../../canvas/lib/palette";
+import { TILE_COLOURS } from "../../canvas/worlds/funfair/palette";
 
 const EYE = "#3b2a33";
 const CREAM = "#fff3dc";
@@ -280,6 +284,57 @@ export function Fairground() {
       <PaperLantern x={6.5} y={5.7} size={0.56} fill="#ff9d5c" pale="#ffeeda" />
       <PaperLantern x={18.5} y={7.6} size={0.56} fill="#ffc845" pale="#fff6cf" />
       <PaperLantern x={43.5} y={3.2} size={0.56} fill="#5fd6d3" pale="#eafffb" />
+    </>
+  );
+}
+
+/** Where something is on the round of a clock, so far from its middle: `at` in whole turns from the top, to the right. */
+const onRound = (at: number, far: number): [number, number] => [24 + far * Math.sin(at * Math.PI * 2), 24 - far * Math.cos(at * Math.PI * 2)];
+const spot = ([x, y]: readonly [number, number]) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+
+/** A part of a turn, begun at the top like a clock: the piece of the round that is turned, and an arrow round it the way it goes. */
+export function TurnArt({ turn }: { turn: Turn }) {
+  const part = (turn.quarters / 4) * turn.way;
+  const [round, path] = [15.5, 20.2];
+  /** How much of a turn the arrow's head takes up, and what is left free at its beginning. */
+  const [head, gap] = [0.07 * turn.way, 0.02 * turn.way];
+  const sweep = turn.way === 1 ? 1 : 0;
+  return (
+    <>
+      <circle cx="24" cy="24" r={round} fill={CREAM} stroke={INK} strokeWidth="1.6" />
+      {turn.quarters === 4 ? (
+        <circle data-piece="" cx="24" cy="24" r={round} fill={VIOLET} stroke={INK} strokeWidth="1.6" />
+      ) : (
+        <path data-piece="" d={`M24 24L${spot(onRound(0, round))}A${round} ${round} 0 ${turn.quarters > 2 ? 1 : 0} ${sweep} ${spot(onRound(part, round))}Z`} fill={VIOLET} stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+      )}
+      {/* The four quarters, so that they can be counted. */}
+      <path d={`M24 ${24 - round}V${24 + round}M${24 - round} 24H${24 + round}`} stroke={INK} strokeWidth="1.2" strokeDasharray="2.4 2" />
+      <path d={`M${spot(onRound(gap, path))}A${path} ${path} 0 ${turn.quarters > 2 ? 1 : 0} ${sweep} ${spot(onRound(part - head * 0.8, path))}`} fill="none" stroke={ROSE} strokeWidth="3.2" strokeLinecap="round" />
+      <path data-tip="" d={`M${spot(onRound(part, path + 0.2))}L${spot(onRound(part - head, path + 3.4))}L${spot(onRound(part - head, path - 3.8))}Z`} fill={ROSE} stroke={ROSE} strokeWidth="1.4" strokeLinejoin="round" />
+    </>
+  );
+}
+
+/** One of the stage's tiles as it is turned, seen from above, with a star in each square. `across` is how many squares go across the picture, so that tiles beside each other are all to one scale. */
+export function TileArt({ kind, turn, across }: { kind: TileKind; turn: number; across: number }) {
+  const squares = tileSquares(kind, turn);
+  const unit = 42 / across;
+  const [wide, deep] = [Math.max(...squares.map((s) => s.x)) + 1, Math.max(...squares.map((s) => s.z)) + 1];
+  const at = (x: number, z: number) => `${24 + (x - wide / 2) * unit} ${24 + (z - deep / 2) * unit}`;
+  return (
+    <>
+      <path data-body="" d={squares.map((square) => `M${cornersOf(square).map(([x, z]) => at(x, z)).join("L")}Z`).join("")} fill={TILE_COLOURS[kind]} stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+      {squares.map((square) => {
+        // The middle of what is there: of a half square that is a third of the way in from its corner.
+        const corners = cornersOf(square);
+        const [x, z] = [0, 1].map((i) => corners.reduce((sum, corner) => sum + corner[i], 0) / corners.length);
+        const size = unit * (square.part === WHOLE ? 0.28 : 0.18);
+        const points = Array.from({ length: 10 }, (_, i) => {
+          const [far, way] = [i % 2 ? size * 0.5 : size, (i * Math.PI) / 5];
+          return `${(24 + (x - wide / 2) * unit + far * Math.sin(way)).toFixed(2)} ${(24 + (z - deep / 2) * unit - far * Math.cos(way)).toFixed(2)}`;
+        });
+        return <path key={`${square.x}:${square.z}`} d={`M${points.join("L")}Z`} fill={CREAM} />;
+      })}
     </>
   );
 }

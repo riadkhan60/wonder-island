@@ -15,6 +15,7 @@ import {
   startStage,
   tapStage,
   tickStage,
+  touchOn,
   type StageEvent,
   type StageState,
 } from "./stageTiles";
@@ -218,7 +219,16 @@ describe.each([1, 2, 3])("round %i of Tile the Stage", (round) => {
       while (byTouch.step === "lay" && steps < 60) {
         const next = stageHelp(byTouch)!;
         const { tile, place } = next;
-        if (tile !== null) byTouch = tapStage(byTouch, FROM_TRAY + tile).state;
+        if (tile !== null) {
+          // Wherever on the lit tile the touch lands it comes up, a half with room for another beside it too; and so it does from the tray.
+          const lying = byTouch.laid[tile]!;
+          for (const s of tileSquares(lying.kind, lying.turn)) {
+            const up = tapStage(byTouch, (lying.z + s.z) * byTouch.floor.wide + lying.x + s.x);
+            expect(typesOf(up.events), `${k} ${lying.kind}`).toEqual(["lift"]);
+            expect(up.state.hand).toBe(tile);
+          }
+          byTouch = tapStage(byTouch, FROM_TRAY + tile).state;
+        }
         else if (place!.turn % TURNS[place!.kind] !== handLying(byTouch)!.turn % TURNS[place!.kind]) byTouch = pressStage(byTouch, "turn").state;
         else {
           const s = tileSquares(place!.kind, place!.turn)[0];
@@ -313,6 +323,91 @@ describe("Tile the Stage", () => {
     expect(tapStage(small(["three", "two"], ["##.", "###"]), 2).events).toEqual([{ type: "nudge", why: "edge" }]);
   });
 
+  it("lays a tile where its own middle is touched, though the finger is a little off, and takes one up where its star is touched", () => {
+    let [tried, onAnother, lifted] = [0, 0, 0];
+    for (const round of [1, 2, 3]) {
+      for (let seed = 0; seed < 150; seed++) {
+        let state: StageState = { ...startStage(round, seed, 0), said: true };
+        const touch = (x: number, z: number) => tapStage(state, touchOn(Math.floor(z) * state.floor.wide + Math.floor(x), x % 1, z % 1));
+        for (let turn = 0; turn < 4; turn++) {
+          const { floor, hand } = state;
+          const kind = state.tiles[hand!];
+          const places = placesFor(floor, freeParts(state), kind).filter((place) => place.turn === state.turns[hand!]);
+          for (const place of places) {
+            const squares = tileSquares(place.kind, place.turn);
+            const middle = { x: place.x + (Math.max(...squares.map((s) => s.x)) + 1) / 2, z: place.z + (Math.max(...squares.map((s) => s.z)) + 1) / 2 };
+            for (const [dx, dz] of [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]]) {
+              const [x, z] = [middle.x + dx, middle.z + dz];
+              if (state.laid.some((tile) => tile && tileSquares(tile.kind, tile.turn).some((s) => tile.x + s.x === Math.floor(x) && tile.z + s.z === Math.floor(z)))) onAnother++;
+              tried++;
+              expect(touch(x, z).state.laid[hand!], `${floor.name}, ${JSON.stringify(place)}, touched at ${x},${z}`).toEqual(place);
+            }
+          }
+          for (const tile of state.laid) {
+            // Two halves may share a square, and then a touch is for the one in hand.
+            if (!tile || (kind === "half" && tile.kind === "half")) continue;
+            for (const s of tileSquares(tile.kind, tile.turn)) {
+              for (const [dx, dz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) {
+                lifted++;
+                expect(touch(tile.x + s.x + 0.5 + dx, tile.z + s.z + 0.5 + dz).events, `${floor.name}, ${JSON.stringify(tile)}`).toEqual([{ type: "lift", kind: tile.kind }]);
+              }
+            }
+          }
+          if (places.length === 0) break;
+          // One of them is laid, and the next tile comes to hand.
+          const { x, z } = places[seed % places.length];
+          state = waitOn(tickStage, { ...state, at: { x, z } }, 0.5).state;
+          state = waitOn(tickStage, tapStage(state, touchOn(z * floor.wide + x)).state, 1).state;
+          if (state.step !== "lay" || state.hand === null) break;
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(1500);
+    expect(onAnother).toBeGreaterThan(40);
+    expect(lifted).toBeGreaterThan(1500);
+  });
+
+  it("lays the tile on the lit place at a touch on the middle of that place, though another tile lies under the finger", () => {
+    let onAnother = 0;
+    for (const round of [1, 2, 3]) {
+      for (const seed of SEEDS) {
+        let state: StageState = { ...startStage(round, seed, 0), said: true };
+        for (let i = 0; i < 60 && state.step === "lay" && state.hand !== null; i++) {
+          const help = stageHelp({ ...state, lit: true })!;
+          if (help.place && help.press !== "turn") {
+            const squares = tileSquares(help.place.kind, help.place.turn);
+            const middle = { x: help.place.x + (Math.max(...squares.map((s) => s.x)) + 1) / 2, z: help.place.z + (Math.max(...squares.map((s) => s.z)) + 1) / 2 };
+            for (const [dx, dz] of [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]]) {
+              const [x, z] = [middle.x + dx, middle.z + dz];
+              if (!squares.some((s) => help.place!.x + s.x === Math.floor(x) && help.place!.z + s.z === Math.floor(z)) && state.laid.some((tile) => tile && tile.x <= x && tile.z <= z)) onAnother++;
+              expect(tapStage({ ...state, lit: true }, touchOn(Math.floor(z) * state.floor.wide + Math.floor(x), x % 1, z % 1)).state.laid[state.hand!]).toEqual(help.place);
+            }
+          }
+          state = waitOn(tickStage, pressStage(state, help.press).state, 0.5).state;
+        }
+      }
+    }
+    expect(onAnother).toBeGreaterThan(20);
+  });
+
+  it("knows a touch on a square without more as one on its middle, and one at its very edge as one on it", () => {
+    for (const square of [0, 7, 19]) {
+      expect(touchOn(square)).toBe(square);
+      for (const [across, deep] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]]) expect(Math.floor(touchOn(square, across, deep))).toBe(square);
+      expect(new Set([0.05, 0.5, 0.95].flatMap((x) => [0.05, 0.5, 0.95].map((z) => touchOn(square, x, z)))).size).toBe(9);
+    }
+    const state = small(["two", "two"], ["####"]);
+    for (const square of [0, 1, 2, 3]) expect(tapStage(state, touchOn(square)).state).toEqual(tapStage(state, touchOn(square, 0.5, 0.5)).state);
+  });
+
+  it("takes up what lies in the bend of a corner at a touch on it, rather than laying the corner round it", () => {
+    const bend = [0, 1, 2, 3].find((turn) => !tileSquares("corner", turn).some((s) => s.x === 1 && s.z === 1))!;
+    const first = tapStage(small(["half", "corner"], ["##", "##"]), 3).state;
+    const state = { ...first, hand: 1, turns: [first.turns[0], bend] };
+    expect(tapStage(state, 3).events).toEqual([{ type: "lift", kind: "half" }]);
+    expect(tapStage(state, 0).state.laid[1]).toEqual({ kind: "corner", turn: bend, x: 0, z: 0 });
+  });
+
   it("lets two halves share a square, and turns the second rather than taking up the first", () => {
     const state = small(["half", "half", "two"], ["###"]);
     const first = tapStage(state, 0).state;
@@ -357,6 +452,32 @@ describe("Tile the Stage", () => {
     const turned = pressStage(beside, "turn").state;
     expect(stageHelp({ ...turned, lit: true })).toEqual({ press: "go", place: null, tile: 0 });
     expect(pressStage(turned, "go").events).toEqual([{ type: "lift", kind: "half" }]);
+  });
+
+  it("has a half that is lit come up at a touch, though the other half in hand would go beside it", () => {
+    let met = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      const start = startStage(2, seed, 0);
+      const [one, other] = start.tiles.flatMap((kind, i) => (kind === "half" ? [i] : []));
+      if (one === undefined || other === undefined) continue;
+      const { floor } = start;
+      // The first half in a whole square, where it cannot stay, and the second one in hand.
+      const spot = floor.parts.indexOf(WHOLE);
+      const place = { kind: "half" as const, turn: 0, x: spot % floor.wide, z: Math.floor(spot / floor.wide) };
+      const laid = start.laid.map((tile, i) => (i === one ? place : tile));
+      const state: StageState = { ...start, said: true, lit: true, laid, order: [one], hand: other, turns: start.turns.map((turn, i) => (i === other ? 2 : turn)) };
+      if (stageHelp(state)!.tile !== one) continue;
+      met++;
+      const up = tapStage(state, spot);
+      expect(typesOf(up.events), floor.name).toEqual(["lift"]);
+      expect(up.state.hand, floor.name).toBe(one);
+      // A touch on another square is not meant for it.
+      const elsewhere = floor.parts.findIndex((part, i) => part === WHOLE && i !== spot);
+      expect(typesOf(tapStage(state, elsewhere).events), floor.name).not.toContain("lift");
+      // While nothing is lit two halves may well share a square.
+      expect(typesOf(tapStage({ ...state, lit: false }, spot).events)[0], floor.name).toBe("lay");
+    }
+    expect(met).toBeGreaterThan(10);
   });
 
   it("lights the way for one who keeps trying where nothing fits", () => {

@@ -223,6 +223,8 @@ describe("what is said in the fair's games", () => {
     for (const { game, type, words } of lines) {
       const label = `${game} ${type}: ${words.line}`;
       expect(words.line.length, label).toBeLessThanOrEqual(60);
+      // Whoever steers has their eyes on the run: what is shown there meanwhile is no longer than two short rows. (A call is shown on the friend's card.)
+      if (game === "marbling" && words.tone !== "call" && type !== "finish") expect(words.line.length, label).toBeLessThanOrEqual(40);
       for (const line of [words.line, words.say ?? words.line]) {
         expect(line, label).toMatch(/^[A-Z0-9]/);
         expect(line, label).toMatch(/[!?.…]$/);
@@ -395,5 +397,16 @@ describe("a quiet while", () => {
         expect(lines[1].line, `${id} ${round}`).not.toMatch(/glowing/);
       }
     }
+  });
+
+  it("asks for a hoop back as soon as no other can be tossed, and for one more while it can", () => {
+    const reminded = (round: number, total: number, over: readonly number[]) => {
+      const game = startActivity("tossing", round, 4, 0) as Extract<ActivityGame, { id: "tossing" }>;
+      return activityWords({ game: "tossing", event: { type: "remind" } }, { ...game, state: { ...game.state, total, over } })!.line;
+    };
+    // Too many; just as many, but not with three; and three that are too few.
+    for (const [round, total, over] of [[1, 7, [5, 5]], [2, 10, [10]], [2, 20, [5, 5, 5]]] as const) expect(reminded(round, total, over)).toBe("Take one back, and try another peg!");
+    expect(reminded(2, 20, [5, 5])).toBe("That is 10 so far, and we want 20!");
+    expect(reminded(1, 20, [5, 5, 5])).toBe("That is 15 so far, and we want 20!");
   });
 });

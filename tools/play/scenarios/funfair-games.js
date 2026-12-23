@@ -4,7 +4,7 @@
 //
 // It plays with the arrow keys, Space, Z (turn) and X (another tile). The next right move comes from the
 // games' own rules, as in the tests. OTHER=1 first does something in each game that is not what was asked
-// for, to see what is said then. TAP=1 (with TOUCH=1) plays by touching the scene and the buttons.
+// for, to see what is said then. TAP=1 (with TOUCH=1) plays with nothing but a finger, on the buttons and on the scene.
 // EVERY=1 takes a picture after every move. The pictures are tools/play/shots/fair-<game>-<round>-<what>-<width>.png.
 const path = require('path');
 
@@ -12,7 +12,8 @@ const path = require('path');
 function rules() {
   const root = path.join(__dirname, '../../..');
   const { outputFiles } = require('esbuild').buildSync({
-    stdin: { contents: 'export { fairMove } from "@/test/fairGames"; export { fairThings } from "@/components/canvas/worlds/funfair/play";', resolveDir: root, loader: 'ts' },
+    stdin: { contents: `export { fairMove } from "@/test/fairGames"; export { fairThings, BOARDS } from "@/components/canvas/worlds/funfair/play"; export { SQUARE } from "@/components/canvas/worlds/funfair/pieces";
+        export { stageHelp } from "@/game/logic/stageTiles"; export { tileSquares } from "@/game/logic/stageShapes";`, resolveDir: root, loader: 'ts' },
     bundle: true,
     write: false,
     platform: 'node',
@@ -27,7 +28,7 @@ function rules() {
 }
 
 module.exports = async (page, h) => {
-  const { fairMove, fairThings } = rules();
+  const { fairMove, fairThings, BOARDS, SQUARE, stageHelp, tileSquares } = rules();
   const { toWorld, start, state, tap, W } = require('../common')(page, h);
   await toWorld('funfair');
   const touching = !!process.env.TAP;
@@ -60,12 +61,24 @@ module.exports = async (page, h) => {
     else { h.log('no button for', id, button); await W((b) => window.__WONDER__.game.getState().pressActivity(b), button); }
     return h.wait(60);
   };
+  /** Lays the tile in hand, or takes one up, as a finger does it: by the button that turns it, and on the floor. */
+  const layTile = async (game) => {
+    const { state: s } = game;
+    if (s.step === 'count') return choose(game, s.choices.indexOf(s.floor.squares));
+    const { press: key, place, tile } = stageHelp({ ...s, lit: true });
+    if (place && key === 'turn') return press(game.id, 'turn');
+    const lying = place || s.laid[tile];
+    const squares = tileSquares(lying.kind, lying.turn);
+    // A tile is laid where its own middle is touched; one that lies there already is touched on a square of its own.
+    const across = (of) => (place ? (Math.max(...squares.map((q) => q[of])) + 1) / 2 : squares[0][of] + 0.5);
+    return touchAt({ x: BOARDS.tiling.x + (lying.x + across('x') - s.floor.wide / 2) * SQUARE, y: BOARDS.tiling.y, z: BOARDS.tiling.z + (lying.z + across('z') - s.floor.deep / 2) * SQUARE });
+  };
   /** Touches or walks the keys to a place, and takes it. */
   const choose = async (game, place) => {
     const { pick } = game.state;
     if (touching) {
-      const answer = page.locator(`[data-answer="${place}"]`).first();
-      if (await answer.count()) return answer.tap({ timeout: 3000 }).catch((e) => h.log('no answer', place, e.message.split('\n')[0]));
+      const button = page.locator(`[data-answer="${place}"], [data-tap="${place}"]`).first();
+      if (await button.count()) return button.tap({ timeout: 3000 }).catch((e) => h.log('no button for', place, e.message.split('\n')[0]));
       // The cards with turns of the wheel on them are buttons, and nowhere in the scene.
       if (game.id === 'wheeling' && game.state.ask.kind !== 'tell') { h.log('no card for', place); return W((i) => window.__WONDER__.game.getState().answerActivity(i), place); }
       return touchAt(placeOf(game, place));
@@ -109,7 +122,9 @@ module.exports = async (page, h) => {
           await h.wait(220);
           continue;
         }
-        if ('tap' in move) await choose(a.game, move.tap);
+        if ('answer' in move) await choose(a.game, move.answer);
+        else if (touching && a.game.id === 'tiling') await layTile(a.game);
+        else if ('tap' in move) await choose(a.game, move.tap);
         else await press(id, move.press);
         moves++;
         if (process.env.EVERY || moves === 3) { await h.wait(350); await shot(`${id}-${round}-m${moves}`); }

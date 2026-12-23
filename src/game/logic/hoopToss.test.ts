@@ -13,6 +13,7 @@ import {
   startHoops,
   takeHoop,
   tapHoops,
+  tossStop,
   throwHoop,
   tickHoops,
   type HoopEvent,
@@ -195,6 +196,20 @@ describe("Hoop Toss", () => {
     for (const seed of SEEDS) {
       for (const { total } of turnsOf(2, seed)) expect(PEGS.some((a) => PEGS.some((b) => PEGS.some((c) => a + b + c === total)))).toBe(true);
     }
+  });
+
+  it("tells what keeps another hoop from being tossed, just when one that is tossed is not taken", () => {
+    const rng = createRng(4);
+    const seen = new Set<string | null>();
+    for (let i = 0; i < 600; i++) {
+      const state = set(randInt(rng, 1, 3), randInt(rng, 4, 20), Array.from({ length: randInt(rng, 0, 4) }, () => pick(rng, PEGS)));
+      const why = tossStop(state);
+      seen.add(why);
+      const { events } = throwHoop(state, pick(rng, PEGS));
+      expect(events).toEqual(why === null ? [expect.objectContaining({ type: "throw" })] : [{ type: "nudge", why }]);
+      if (why !== null) expect(hoopHelp({ ...state, lit: true })).toEqual({ do: "take" });
+    }
+    expect([...seen].sort()).toEqual([null, "over", "there", "three"].sort());
   });
 
   it("wants the same number another way in the last round: other pegs, not the same in another order", () => {

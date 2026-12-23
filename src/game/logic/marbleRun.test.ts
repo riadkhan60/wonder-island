@@ -5,7 +5,7 @@ import { poseAt } from "@/game/world/track";
 import { BALL, meetBalls, rollSpeed, standingBall, stepBall } from "./ball";
 import { FAIR_GROUND, FORK, MARBLE_COURSE as COURSE, ROPE_OUT } from "./fairSite";
 import { wrapYaw, type KartInput } from "./kart";
-import { MARBLES, MARBLE_FRIENDS, marbleLap, raceway, startMarble, tickMarble, type MarbleEvent, type MarbleState } from "./marbleRun";
+import { MARBLES, MARBLE_FRIENDS, forkCall, marbleGlow, marbleLap, raceway, startMarble, tickMarble, type MarbleEvent, type MarbleState } from "./marbleRun";
 
 type Hand = (state: MarbleState, t: number) => KartInput;
 const GO: KartInput = { steer: 0, throttle: 1, brake: 0 };
@@ -323,6 +323,23 @@ describe("between the ropes", () => {
     expect(types(roll(begun(1), go, 40).events)).not.toContain("still");
   });
 
+  it("lights Go from when it is told until he gets on, and at no other time", () => {
+    let lit = 0;
+    let told = false;
+    roll(begun(1), (_, t) => (t < 30 ? REST : GO), 45, (state, events) => {
+      if (events.some((event) => event.type === "still")) told = true;
+      if (marbleGlow(state)) lit++;
+      expect(marbleGlow(state) && !told).toBe(false);
+      if (told && state.milo.far < state.best + 0.5 && rollSpeed(state.milo.ball) < 0.1) expect(marbleGlow(state)).toBe(true);
+    });
+    expect(lit / 30).toBeGreaterThan(15);
+    expect(lit / 30).toBeLessThan(25);
+    // Never for one who gets on, nor before the start and after the finish.
+    race(1, go, 77, (state) => expect(marbleGlow(state)).toBe(false));
+    const waited: MarbleState = { ...begun(1), told: 9, onAt: 3 };
+    expect((["ready", "race", "finish", "done"] as const).map((phase) => marbleGlow({ ...waited, phase }))).toEqual([false, true, false, false]);
+  }, 30000);
+
   it("finishes after three thousand presses of anything, once somebody plays it", () => {
     const rng = createRng(99);
     let state = begun(2);
@@ -362,6 +379,35 @@ describe("the fork", () => {
       for (let i = 0; i < 2; i++) expect(through[i].at - forks[i].at).toBeGreaterThan(8);
     }
   }, 60000);
+
+  it("keeps the question up from when it is asked until he has picked his way, on that lap and no other", () => {
+    let up = 0;
+    let asked: { lap: number; tried: "run" | "short" | null } | null = null;
+    const { events } = race(2, along(["run", "short", "run"]), 77, (state, step) => {
+      const call = forkCall(state, COURSE);
+      const lap = Math.floor(state.milo.far / LAP);
+      const past = (((state.milo.far % LAP) + LAP) % LAP) - COURSE.fork.in;
+      for (const event of step) {
+        if (event.type !== "fork") continue;
+        // What is asked is what stands there.
+        asked = { lap, tried: event.tried };
+        expect(call).toEqual({ tried: event.tried });
+      }
+      if (!call) return;
+      up++;
+      expect(asked).toEqual({ lap, tried: call.tried });
+      expect(past).toBeGreaterThan(-MARBLES.forkAhead - 2);
+      expect(past).toBeLessThan(14);
+    });
+    // Twice, for as long as it takes to come up to it: once he has been both ways there is nothing more to ask.
+    expect(types(events).filter((type) => type === "fork")).toHaveLength(2);
+    expect(up / 30).toBeGreaterThan(4);
+    expect(forkCall(startMarble(2, 5, 0, COURSE), COURSE)).toBeNull();
+    // It stands from where he is told to a little past the place where the ways part.
+    const race2: MarbleState = { ...begun(2), forkLap: 0 };
+    const stands = (past: number) => forkCall({ ...race2, milo: { ...race2.milo, far: COURSE.fork.in + past } }, COURSE) !== null;
+    expect([-30, -20, 0, 8, 14].map(stands)).toEqual([false, true, true, true, false]);
+  }, 30000);
 
   it("says the short way was quicker when for him it was, and that there was nothing in it when there was not", () => {
     // Two passages of the fork are timed by the game itself; what he hears follows from them and nothing else.

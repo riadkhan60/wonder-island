@@ -11,7 +11,7 @@ import { carAt, COASTER, coasterHelp, trackAt, type CoasterState } from "@/game/
 import { HOOPS, hoopHelp, PEGS, type HoopState } from "@/game/logic/hoopToss";
 import { ballAt, golfHelp, GREEN, type GolfState, type Putt, type Spot } from "@/game/logic/lanternGolf";
 import { TURNS, tileSquares, WHOLE, hasRoom, type Lying, type TileKind } from "@/game/logic/stageShapes";
-import { freeParts, handLying, stageHelp, type StageState } from "@/game/logic/stageTiles";
+import { freeParts, handLying, stageHelp, touchOn, type StageState } from "@/game/logic/stageTiles";
 import { lerp, smoothstep } from "@/game/core/math";
 import type { CarryRuntime, ShotRuntime } from "@/game/state/runtime";
 import { HOOP_STALL, supportHeight, WHEEL } from "@/game/world/funfair/layout";
@@ -20,8 +20,8 @@ import type { Point3 } from "@/game/world/types";
 import { ARMS_UP } from "../../characters/miloRide";
 import { carryInCabin } from "../peaks/carry";
 import { FELT, WHEEL_LEVER, WHEELWORK } from "./landmarks";
-import { LAMP, PAINT } from "./palette";
-import { CAR_SEAT, GATE, HILL_COLOURS, HOOP, NUMBER_RADIUS, PEG, PEG_COLOURS, ringsKind, SQUARE, type PieceKind } from "./pieces";
+import { LAMP, PAINT, PEG_COLOURS } from "./palette";
+import { CAR_SEAT, GATE, HILL_COLOURS, HOOP, NUMBER_RADIUS, PEG, ringsKind, SQUARE, TILE_HIGH, type PieceKind } from "./pieces";
 import { boxOf, shotInto, type Look, type Room } from "./rooms";
 import { CABIN, cabinAt } from "./turning";
 
@@ -67,7 +67,7 @@ export interface Drawing {
 const QUARTER = Math.PI / 2;
 
 /** How much bigger the numbers over the hills and the faces on the wheel are on a small screen. */
-const BIGGER = { number: { wide: 1, short: 1.3, tall: 2.3 }, badge: { wide: 1, short: 1.25, tall: 1.4 } } as const satisfies Record<string, Record<Screen, number>>;
+const BIGGER = { number: { wide: 1, short: 1.3, tall: 2.3 }, badge: { wide: 1, short: 1.25, tall: 1.65 } } as const satisfies Record<string, Record<Screen, number>>;
 
 // ---------------------------------------------------------------------------
 // The coaster
@@ -393,13 +393,17 @@ function stageThings(state: StageState): Thing[] {
     if (lying) things.push(tile(i, lying, 0.022));
   });
   const over = state.step === "lay" ? handLying(state) : null;
-  if (over && hand !== null) {
-    things.push(tile(hand, over, FLOAT));
-    // Where it would come to lie, as long as it fits there.
-    if (hasRoom(floor, freeParts(state), over)) things.push({ key: `pad-${turn}-${hand}`, kind: `pad-${over.kind}`, ...lyingAt(floor, over, 0.004), colour: PALE[tiles[hand]] });
-  }
   const help = stageHelp(state);
   const lit = help?.place ?? (help && help.tile !== null ? laid[help.tile] : null);
+  if (over && hand !== null) {
+    const fits = hasRoom(floor, freeParts(state), over);
+    const edge = (which: string, up: number): Thing => ({ key: `edge-${which}-${turn}-${hand}`, kind: `edge-${over.kind}`, ...lyingAt(floor, over, up) });
+    things.push(tile(hand, over, FLOAT), edge("up", FLOAT + 0.02));
+    // Where it would come to lie, as long as it fits there.
+    if (fits) things.push({ key: `pad-${turn}-${hand}`, kind: `pad-${over.kind}`, ...lyingAt(floor, over, 0.004), colour: PALE[tiles[hand]] });
+    // A line shows where it is over the floor, on top of the tiles if some are in its way. Where the way is lit the light is that line.
+    if (!(lit && lit.kind === over.kind && lit.turn === over.turn && lit.x === over.x && lit.z === over.z)) things.push(edge("down", fits ? 0.012 : TILE_HIGH + 0.03));
+  }
   if (lit) things.push({ key: `rim-${turn}-${lit.kind}-${lit.x}-${lit.z}-${lit.turn}`, kind: `rim-${lit.kind}`, ...lyingAt(floor, lit, help?.place ? 0.01 : 0.13), halo: { size: 4.2, up: 0.1 } });
   return things;
 }
@@ -520,9 +524,9 @@ export function sightOf(game: FairGame, screen: Screen): Point3[] {
 const SHORT = 496;
 export const screenOf = (width: number, height: number): Screen => (width < height ? "tall" : height > SHORT ? "wide" : "short");
 
-/** The part of the screen each game is shown in: beside the column of cards and buttons where the screen is wide, between them where it is tall; the coaster, long as it is, right across under the card. */
+/** The part of the screen each game is shown in: beside the column of cards and buttons where the screen is wide, between them where it is tall; the coaster, long as it is, right across under the card, and on a phone held sideways as far as the big button in the corner. */
 const BESIDE: Record<Screen, Room> = { wide: { left: -0.26, right: 0.86, bottom: -0.95, top: 0.95 }, short: { left: -0.28, right: 0.76, bottom: -0.95, top: 0.95 }, tall: { left: -0.96, right: 0.96, bottom: -0.5, top: 0.3 } };
-const ACROSS: Record<Screen, Room> = { wide: { left: -0.96, right: 0.96, bottom: -0.62, top: 0.27 }, short: { left: -0.97, right: 0.97, bottom: -0.82, top: 0.3 }, tall: { left: -0.97, right: 0.97, bottom: -0.5, top: 0.3 } };
+const ACROSS: Record<Screen, Room> = { wide: { left: -0.96, right: 0.96, bottom: -0.62, top: 0.27 }, short: { left: -0.97, right: 0.8, bottom: -0.52, top: 0.5 }, tall: { left: -0.97, right: 0.97, bottom: -0.5, top: 0.3 } };
 
 /** How far down the camera looks at each game, and how near it may come. */
 const LOOK: Record<FairGameId, { pitch: number; nearest: number }> = {
@@ -536,23 +540,30 @@ const LOOK: Record<FairGameId, { pitch: number; nearest: number }> = {
   tiling: { pitch: 1, nearest: 5 },
 };
 
-/** The look of a game on a screen. */
-export function lookOf(id: FairGameId, screen: Screen): Look {
+/** What lies over and under a game on a phone held upright, in pixels: Leave, the plate, the friend's card and two lines of what is said; and the buttons, in two rows, or the one row of the big wheel's. */
+const LAID_OVER = 236;
+const BUTTONS = { two: 144, one: 88 } as const;
+
+/** The look of a game on a screen, which is so many pixels high. */
+export function lookOf(id: FairGameId, screen: Screen, height: number): Look {
   const { pitch: down, nearest } = LOOK[id];
-  const room = (id === "coasting" ? ACROSS : BESIDE)[screen];
+  const share = (id === "coasting" ? ACROSS : BESIDE)[screen];
+  // The wheel is as high as it is wide, and its buttons are a single row.
+  const lowest = id === "wheeling" && screen === "tall" ? -0.72 : share.bottom;
+  const under = id === "wheeling" ? BUTTONS.one : BUTTONS.two;
+  // A low phone gives the game what the cards and the buttons leave: they are no smaller there.
+  const room = screen === "tall" ? { ...share, top: Math.min(share.top, 1 - (2 * LAID_OVER) / height), bottom: Math.max(lowest, (2 * under) / height - 1) } : share;
   // On a tall screen the coaster is seen from so far off that the camera has to look over the trees.
   if (id === "coasting" && screen === "tall") return { pitch: 0.42, nearest, room };
   // Milo is in the sight at the tent there, and stands nearer than anything of it.
   if (id === "tossing" && screen === "tall") return { pitch: 0.1, nearest: 4.3, room };
-  // The wheel is as high as it is wide.
-  if (id === "wheeling" && screen === "tall") return { pitch: down, nearest, room: { ...room, bottom: -0.72 } };
   return { pitch: down, nearest, room };
 }
 
 /** The camera at a game, on a screen of this size. */
 export function fairShot(game: FairGame, width: number, height: number, out: ShotRuntime): ShotRuntime {
   const screen = screenOf(width, height);
-  return shotInto(sightOf(game, screen), lookOf(game.id, screen), width / height, out);
+  return shotInto(sightOf(game, screen), lookOf(game.id, screen, height), width / height, out);
 }
 
 // ---------------------------------------------------------------------------
@@ -589,8 +600,10 @@ export const TAPS: { readonly [Id in FairGameId]: (state: StateOf<Id>, at: Point
   },
   tiling({ floor, step: doing }, { x, z }) {
     if (doing !== "lay") return -1;
-    const [col, row] = [Math.floor((x - STAGE_SITE.x) / SQUARE + floor.wide / 2), Math.floor((z - STAGE_SITE.z) / SQUARE + floor.deep / 2)];
-    return col >= 0 && col < floor.wide && row >= 0 && row < floor.deep ? row * floor.wide + col : -1;
+    const [across, deep] = [(x - STAGE_SITE.x) / SQUARE + floor.wide / 2, (z - STAGE_SITE.z) / SQUARE + floor.deep / 2];
+    const [col, row] = [Math.floor(across), Math.floor(deep)];
+    if (col < 0 || col >= floor.wide || row < 0 || row >= floor.deep) return -1;
+    return touchOn(row * floor.wide + col, across - col, deep - row);
   },
 };
 

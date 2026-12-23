@@ -14,7 +14,7 @@ import type { ActionWords } from "./actionWords";
 import type { ActivityEvent, ActivityGame } from "./activities";
 import type { Turn, WheelAsk, WheelEvent, WheelSpot, WheelState } from "./bigWheel";
 import { coasterHelp, tooTall, type CoasterEvent, type CoasterState } from "./coasterHills";
-import { hoopHelp, hoopTotal, type HoopEvent, type HoopState } from "./hoopToss";
+import { hoopHelp, hoopTotal, tossStop, type HoopEvent, type HoopState } from "./hoopToss";
 import { golfHelp, type GolfEvent, type GolfState, type Side } from "./lanternGolf";
 import { READY_WORDS } from "./lapRace";
 import type { MarbleEvent } from "./marbleRun";
@@ -48,7 +48,7 @@ function marbleWords(event: MarbleEvent): ActionWords | null {
       return { line: "Straight on over the grass, or left? Which is quicker?", tone: "call" };
     case "way":
       // It is only told once he has been both ways, and it is what his own two goes came to.
-      if (event.quicker === "run") return { line: "The long way was quicker! Smooth ways keep you rolling!", tone: "good" };
+      if (event.quicker === "run") return { line: "The long way was quicker! It is smooth!", tone: "good" };
       if (event.quicker === "short") return { line: "The short way was quicker for you!", tone: "good" };
       return event.quicker === "same" ? { line: "Both ways took you just as long!", tone: "good" } : null;
     case "still":
@@ -64,7 +64,7 @@ function marbleWords(event: MarbleEvent): ActionWords | null {
     case "home":
       return event.placing === 1 ? { line: `${named(event.who)} is home! Roll on, Milo!`, tone: "go" } : null;
     case "waiting":
-      return { line: "Everybody is waiting for you at the lantern arch!", tone: "go" };
+      return { line: "Everybody is waiting at the arch!", tone: "go" };
     case "finish":
       if (event.placing === 1) return { line: "First home! Hooray for Milo!", tone: "cheer" };
       return { line: event.placing === event.racers ? "Home again! What a roll! Hooray for Milo!" : `Home in ${PLACES[event.placing]} place! Hooray for Milo!`, tone: "cheer" };
@@ -219,9 +219,9 @@ const together = (pegs: readonly number[]): string => (pegs.length === 1 ? `${pe
 function hoopReminder(state: HoopState): string {
   const next = hoopHelp(state);
   if (next) return next.do === "take" ? "Take one back! Press the glowing button!" : "Toss a hoop over the glowing peg!";
+  if (tossStop(state)) return "Take one back, and try another peg!";
   const sum = hoopTotal(state.over);
-  if (sum === 0) return `Toss a hoop over a peg! We want ${state.total}!`;
-  return sum < state.total ? `That is ${sum} so far, and we want ${state.total}!` : "Take one back, and try another peg!";
+  return sum === 0 ? `Toss a hoop over a peg! We want ${state.total}!` : `That is ${sum} so far, and we want ${state.total}!`;
 }
 
 function hoopWords(event: HoopEvent, state: HoopState): ActionWords | null {

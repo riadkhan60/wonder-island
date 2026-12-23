@@ -25,6 +25,26 @@ export type StagePress = QuayPress | "turn" | "next";
 /** A touch on the tray is told apart from one on the floor by this: the first tile of the tray is just that, the next one more. */
 export const FROM_TRAY = 100;
 
+/**
+ * A touch on the floor as one number: the square it is on, counted row by row
+ * from the far left one, and behind the point which ninth of that square it is
+ * in, from the left and from the far side. So 4.28 is square 4, well to the left
+ * and nearly at its near side. Without anything behind the point it is the
+ * middle of the square, the same as 4.55.
+ */
+export function touchOn(square: number, across?: number, deep?: number): number {
+  if (across === undefined || deep === undefined) return square;
+  const ninth = (part: number) => Math.min(9, Math.max(1, Math.floor(part * 9) + 1));
+  return square + (ninth(across) * 10 + ninth(deep)) / 100;
+}
+
+/** Where in its square a touch is: 0 to 1 from the left, and from the far side. */
+function fingerIn(spot: number): { across: number; deep: number } {
+  const digits = Math.round((spot - Math.floor(spot)) * 100);
+  const part = (ninth: number) => (ninth === 0 ? 0.5 : (ninth - 0.5) / 9);
+  return { across: part(Math.floor(digits / 10)), deep: part(digits % 10) };
+}
+
 export const STAGING = {
   turns: 2,
   /** Every so many tries to lay a tile where it does not fit count as one that did not come out. */
@@ -231,12 +251,24 @@ function lift(state: StageState, tile: number): Played {
 
 /** The laid tile that covers a square, or part of it, the last laid first. */
 function tileOn(state: StageState, x: number, z: number): number | null {
-  for (let i = state.order.length - 1; i >= 0; i--) {
-    const tile = state.laid[state.order[i]]!;
-    if (tileSquares(tile.kind, tile.turn).some((s) => tile.x + s.x === x && tile.z + s.z === z)) return state.order[i];
-  }
+  for (let i = state.order.length - 1; i >= 0; i--) if (liesOn(state.laid[state.order[i]]!, x, z)) return state.order[i];
   return null;
 }
+
+/** How many squares a tile takes up across and deep, as it is turned. */
+function boxOf({ kind, turn }: Pick<Lying, "kind" | "turn">): { wide: number; deep: number } {
+  const squares = tileSquares(kind, turn);
+  return { wide: Math.max(...squares.map((s) => s.x)) + 1, deep: Math.max(...squares.map((s) => s.z)) + 1 };
+}
+
+/** Whether a square is among those, covered or not. */
+function inBox(tile: Lying, x: number, z: number): boolean {
+  const { wide, deep } = boxOf(tile);
+  return x >= tile.x && x < tile.x + wide && z >= tile.z && z < tile.z + deep;
+}
+
+/** Whether a laid tile covers a square, or some of it. */
+const liesOn = (tile: Lying, x: number, z: number): boolean => tileSquares(tile.kind, tile.turn).some((s) => tile.x + s.x === x && tile.z + s.z === z);
 
 /** Whether every square of a tile is over the floor, whatever else lies there. */
 const overFloor = (state: StageState, tile: Lying): boolean => hasRoom(state.floor, state.floor.parts, tile);
@@ -270,10 +302,10 @@ export function pressStage(state: StageState, press: StagePress): Played {
 }
 
 /**
- * A touch on a square of the floor, counted row by row from the far left one,
- * or on a tile of the tray. The tile in hand is laid over that square if it can
- * be, and a tile that covers it is taken up; one that is touched in the tray
- * comes to hand, from the floor too.
+ * A touch on the floor (see `touchOn`), or on a tile of the tray. The tile in
+ * hand is laid with its middle as near to the finger as can be, and a tile that
+ * covers the square is taken up; one that is touched in the tray comes to hand,
+ * from the floor too.
  */
 export function tapStage(state: StageState, spot: number): Played {
   if (!stageFree(state) || state.step !== "lay" || state.hand === null) return { state, events: [] };
@@ -283,28 +315,37 @@ export function tapStage(state: StageState, spot: number): Played {
     if (!(tile in state.tiles) || tile === hand) return { state, events: [] };
     return state.laid[tile] ? lift(state, tile) : { state: { ...stirred(state), hand: tile }, events: [{ type: "hold", kind: state.tiles[tile] }] };
   }
-  if (spot < 0 || spot >= floor.parts.length) return { state, events: [] };
-  const at = { x: spot % floor.wide, z: Math.floor(spot / floor.wide) };
+  const square = Math.floor(spot);
+  if (square < 0 || square >= floor.parts.length) return { state, events: [] };
+  const at = { x: square % floor.wide, z: Math.floor(square / floor.wide) };
+  const { across, deep } = fingerIn(spot);
+  const help = stageHelp(state);
+  // The tile that is lit to be taken up comes up, whatever else would fit in beside it.
+  if (help && help.tile !== null && liesOn(state.laid[help.tile]!, at.x, at.z)) return lift(state, help.tile);
   const kind = state.tiles[hand];
-  const free = freeParts(state);
-  // Every way it could lie over that square, its middle as near to it as can be.
-  const over = placesFor(floor, free, kind).filter((place) => tileSquares(kind, place.turn).some((s) => place.x + s.x === at.x && place.z + s.z === at.z));
+  const under = tileOn(state, at.x, at.z);
+  const places = placesFor(floor, freeParts(state), kind);
+  /** How far the middle of a place is from the finger. */
   const away = (place: Lying) => {
-    const middle = middleOf(kind, place.turn);
-    return Math.abs(place.x + middle.x - at.x) + Math.abs(place.z + middle.z - at.z);
+    const box = boxOf(place);
+    return Math.hypot(place.x + box.wide / 2 - at.x - across, place.z + box.deep / 2 - at.z - deep);
   };
-  // Where the way is lit a touch anywhere on it means just that place.
-  const lit = stageHelp(state)?.place;
-  const best = over.filter((place) => place.turn === state.turns[hand]).sort((a, b) => away(a) - away(b)).reduce<Lying | null>((first, place) => (lit && place.turn === lit.turn && place.x === lit.x && place.z === lit.z ? place : (first ?? place)), null);
+  const over = places.filter((place) => liesOn(place, at.x, at.z));
+  // Where nothing lies yet, the square in the bend of a corner is as good as the corner itself. Where something does, whichever is
+  // nearer to the finger is meant: the star of what lies there, or the middle of the place for the tile in hand.
+  const star = Math.hypot(across - 0.5, deep - 0.5);
+  const near = places.filter((place) => place.turn === state.turns[hand] && (over.includes(place) || (inBox(place, at.x, at.z) && (under === null || away(place) < star))));
+  // Where the way is lit a touch anywhere on it means just that place; otherwise the tile's own middle goes as near to the finger as can be.
+  const lit = near.find((place) => place.x === help?.place?.x && place.z === help.place.z && place.turn === help.place.turn);
+  const best = lit ?? near.reduce<Lying | null>((first, place) => (first === null || away(place) < away(first) - 1e-6 ? place : first), null);
   if (best) {
     const middle = middleOf(kind, best.turn);
     return lay({ ...state, at: { x: best.x + middle.x, z: best.z + middle.z } }, best);
   }
   const there = { ...state, at };
   if (over.length > 0) return misfit(there, "turn");
-  const under = tileOn(state, at.x, at.z);
   if (under !== null) return lift(state, under);
-  return misfit(there, floor.parts[spot] === 0 ? "edge" : "room");
+  return misfit(there, floor.parts[square] === 0 ? "edge" : "room");
 }
 
 /** One of the three numbers chosen. */

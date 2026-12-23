@@ -16,7 +16,7 @@ import { at, ball, box, cylinder, disc, extrude, merge, paint, paintFaces, part,
 import { FRIEND_SIGNS } from "../../lib/palette";
 import { flatGlyph } from "../../minigames/glyphs";
 import { archShape, bulbs, built, ring, sliceOf, star, stripedPole, type Built } from "./kit";
-import { CREAM, GOLD, GREEN as FELT_COLOURS, INSIDE, LAMP, PAINT, WOOD } from "./palette";
+import { CREAM, GOLD, GREEN as FELT_COLOURS, INSIDE, LAMP, PAINT, PEG_COLOURS, TILE_COLOURS, WOOD } from "./palette";
 
 type Geo = THREE.BufferGeometry;
 /** A point seen from above, across and towards Milo. */
@@ -326,8 +326,6 @@ export function buildSpin(way: 1 | -1): Geo {
 export const HOOP = { radius: 0.38, thick: 0.12 } as const;
 /** The pegs, from the middle of the tent: where along the bench, how far back, how high they begin, and how tall and thick each is. */
 export const PEG = { at: [-2.1, -0.7, 0.7, 2.1], z: -0.15, high: 1.16, tall: 1.2, thick: 0.07 } as const;
-/** The colour of each peg, and of the board with what it counts. */
-export const PEG_COLOURS = [PAINT.rose, PAINT.teal, PAINT.orange, PAINT.violet] as const;
 
 /** A hoop lying flat. Every other piece of it takes the colour it is given. */
 export function buildHoop(): Geo {
@@ -434,8 +432,6 @@ function aboveOnly(geometry: Geo, height: number): Geo {
 export const SQUARE = 1.3;
 /** How high a tile is. */
 export const TILE_HIGH = 0.13;
-/** Each kind of tile has its own colour, as it has its own shape. */
-export const TILE_COLOURS: Readonly<Record<TileKind, string>> = { two: PAINT.teal, three: PAINT.sun, four: PAINT.rose, corner: PAINT.violet, half: PAINT.orange };
 /** The outline of each kind as it lies before it is turned, in squares from its far left corner, going round to the right. */
 const OUTLINES: Readonly<Record<TileKind, readonly Flat[]>> = {
   two: [[0, 0], [2, 0], [2, 1], [0, 1]],
@@ -496,17 +492,27 @@ export function buildTile(kind: TileKind): Geo {
 /** The shape of a tile lying flat on the floor: where the one in Milo's paws would come to lie. */
 export const buildPad = (kind: TileKind): Geo => part(lying(drawnIn(kind, 0.1)), "#ffffff", { p: [0, 0.03, 0] });
 
-/** A band round the outside of a tile, which lights up to show the one to take up, or the place to lay one. */
-export function buildRim(kind: TileKind): Geo {
-  const [inner, outer] = [drawnIn(kind, 0.045), drawnIn(kind, -0.075)];
+/** A flat band that follows the outline of a tile, from so far in to so far in, or out when that is less than nothing. */
+function lineRound(kind: TileKind, from: number, to: number, up: number, colour: string): Geo {
+  const [inner, outer] = [drawnIn(kind, from), drawnIn(kind, to)];
   const triangles: Vec3[][] = [];
   inner.forEach((a, i) => {
     const next = (i + 1) % inner.length;
     const [p, q, r, s] = [outer[i], outer[next], inner[next], a].map(([x, z]): Vec3 => [x, 0, z]);
     triangles.push([p, r, q], [p, s, r]);
   });
-  return paint(at(faces(triangles), { p: [0, 0.045, 0] }), PAINT.sun);
+  return paint(at(faces(triangles), { p: [0, up, 0] }), colour);
 }
+
+/** A band round the outside of a tile, which lights up to show the one to take up, or the place to lay one. */
+export const buildRim = (kind: TileKind): Geo => lineRound(kind, 0.045, -0.075, 0.045, PAINT.sun);
+
+/**
+ * The line round the tile in hand, and round the place under it: pale next to
+ * the tile and dark outside that, so that it is seen over a tile of the very
+ * same colour, over the dark holes and over the boards.
+ */
+export const buildEdge = (kind: TileKind): Geo => merge([lineRound(kind, 0.045, -0.05, 0.03, CREAM), lineRound(kind, -0.05, -0.085, 0.03, PAINT.plum)]);
 
 /** A square of the floor that is missing, or half of one, its far left corner still there: dark, with a pale line round it. */
 export function buildSquare(half: boolean): Geo {
@@ -549,6 +555,7 @@ export type PieceKind =
   | `tile-${TileKind}`
   | `pad-${TileKind}`
   | `rim-${TileKind}`
+  | `edge-${TileKind}`
   | "square"
   | "half-square"
   | "pointer";
@@ -608,6 +615,8 @@ export function pieceOf(kind: PieceKind): Piece {
       return { solid: buildTile(which as TileKind) };
     case "pad":
       return { glow: buildPad(which as TileKind) };
+    case "edge":
+      return { glow: buildEdge(which as TileKind) };
     default:
       return { glow: buildRim(which as TileKind) };
   }
