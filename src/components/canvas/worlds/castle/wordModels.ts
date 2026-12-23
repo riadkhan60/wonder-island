@@ -16,7 +16,7 @@ import { storyPictureOf } from "@/game/world/castle/storyPictures";
 import { SHUTTER } from "../../world/shutterModel";
 import { at, box, heartShape, insideOut, moonShape, paint, starShape } from "../../lib/geometry";
 import { nameBoard } from "./castleModels";
-import { CLOTH, ROOF, TIMBER } from "./palette";
+import { CLOTH, ROOF, TIMBER, coverOf } from "./palette";
 import { LIFT, layered, pictureCard } from "./pictureModel";
 import { writing } from "./signs";
 
@@ -186,9 +186,6 @@ function middled(points: readonly number[], x: number, y: number): number[] {
   return points.map((p, i) => (i % 2 === 0 ? p - middle(xs) + x : p - middle(ys) + y));
 }
 
-const COVERS = [CLOTH.plum, CLOTH.rose, CLOTH.moss, CLOTH.sky, CLOTH.coral] as const;
-/** The colour of a book tells nothing: it goes by all the letters of its word together. */
-const coverOf = (word: string): string => COVERS[[...word].reduce((sum, letter, i) => sum + letter.charCodeAt(0) * (3 * i + 1), 0) % COVERS.length];
 const darker = (colour: string): string => `#${new THREE.Color(colour).multiplyScalar(0.62).getHexString()}`;
 
 /** A book that stands on the middle of its foot with its cover to the front, its spine to the left. */

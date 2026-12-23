@@ -78,7 +78,11 @@ describe("The Story Tapestry", () => {
     const first = tapPicture(s, at);
     expect(first.events).toEqual([]);
     expect(first.state).toMatchObject({ pick: at, hung: 0, tries: 0 });
-    expect(tapPicture(first.state, at)).toEqual(choosePicture(first.state, at));
+    // A tap that comes quickly after it is still the first one: nothing is hung unread.
+    const soon = { ...first.state, played: first.state.played + 0.2 };
+    expect(tapPicture(soon, at)).toEqual({ state: soon, events: [] });
+    const read = { ...first.state, played: first.state.played + 0.6 };
+    expect(tapPicture(read, at)).toEqual(choosePicture(read, at));
     expect(tapPicture(s, 7).state).toBe(s);
   });
 

@@ -122,7 +122,8 @@ describe("Moat Letters", () => {
     expect(two.pick).toBe(2);
     expect(pressLetters(two, "up").state.pick).toBe(1);
     expect(pressLetters(two, "left").state.pick).toBe(1);
-    expect(pressLetters(two, "go").state).toEqual(chooseStone(two, 2).state);
+    const looked = { ...two, played: two.played + 1 };
+    expect(pressLetters(looked, "go").state).toEqual(chooseStone(looked, 2).state);
   });
 
   it("answers a tap on a stone: in the next row he steps on it, further on he is told one at a time, behind him nothing", () => {

@@ -12,7 +12,7 @@
  * that does lights up.
  */
 import { createRng, pick, shuffle } from "@/game/core/rng";
-import { hurriedOn, movedAmong, newCastle, pickedNext, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
+import { hurriedOn, movedAmong, newCastle, pickedNext, pressedTwice, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
 import { TURN_SPREAD, stepDone, tried, type QuayPress } from "./quayGame";
 import { FAMILIES, rhymes } from "./storyWords";
 
@@ -125,7 +125,8 @@ export function chooseBanner(state: BannersState, place: number): Played {
 }
 
 export function pressBanners(state: BannersState, press: QuayPress): Played {
-  if (press === "go") return state.phase === "play" ? chooseBanner(state, state.pick) : { state: hurriedOn(state), events: [] };
-  if (state.phase !== "play" || press === "up" || press === "down") return { state, events: [] };
+  if (state.phase !== "play") return { state: press === "go" ? hurriedOn(state) : state, events: [] };
+  if (press === "go") return pressedTwice(state) ? { state, events: [] } : chooseBanner(state, state.pick);
+  if (press === "up" || press === "down") return { state, events: [] };
   return { state: movedAmong(state, press, bannersOpen(state)), events: [] };
 }

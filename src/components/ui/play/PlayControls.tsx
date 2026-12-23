@@ -14,6 +14,8 @@ import { Button } from "../kit/Button";
 import { Key } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
 import { freeDriveHints, wingsHints } from "./actionPad";
+import { PonyPad } from "./CastleButtons";
+import { ponyHints } from "./castlePad";
 import { Joystick } from "./Joystick";
 import { controlsNow, playButton } from "./playButton";
 import { engineKeys } from "./railwayPad";
@@ -112,6 +114,7 @@ export function PlayControls() {
   const job = world.job.spots.some((spot) => spot.id === nearbyJob) ? world.job.kind : null;
   const vehicle = vehicleIn(world.id)?.kind;
   const engine = vehicle === "engine";
+  const pony = vehicle === "pony";
   const button = playButton(action, { friend, job, tune, cable: nearCable, vehicle });
   // Pressed to get out of a moving kart, the button stays down while the kart pulls up to set him down.
   const pressed = leaving && action === "kart-out" ? "" : undefined;
@@ -124,7 +127,7 @@ export function PlayControls() {
         round
         size="lg"
         tone={button.tone}
-        className={seated ? "kart-pad__action" : flying ? "wings-pad__action" : "pad__talk"}
+        className={seated ? (pony ? "reins__action" : "kart-pad__action") : flying ? "wings-pad__action" : "pad__talk"}
         aria-label={button.label}
         data-pressed={pressed}
         onClick={interact}
@@ -135,7 +138,7 @@ export function PlayControls() {
     if (seated) {
       return (
         <div className="kart-pad">
-          {engine ? <TrainPad points /> : <DrivePad kind="drive" />}
+          {engine ? <TrainPad points /> : pony ? <PonyPad jump={false} /> : <DrivePad kind="drive" />}
           {round}
         </div>
       );
@@ -174,7 +177,7 @@ export function PlayControls() {
     return (
       <div className="kart-keys">
         {prompt}
-        <KeyCard className={flying ? "hints--play hints--garden" : "hints--play"} hints={flying ? wingsHints(action) : engine ? engineKeys(action === "kart-out") : freeDriveHints(action)} />
+        <KeyCard className={flying ? "hints--play hints--garden" : "hints--play"} hints={flying ? wingsHints(action) : engine ? engineKeys(action === "kart-out") : pony ? ponyHints(action) : freeDriveHints(action)} />
       </div>
     );
   }

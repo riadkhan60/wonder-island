@@ -17,7 +17,7 @@ import { MEADOW_FENCES, MEADOW_THINGS, supportHeight, type FenceSign } from "@/g
 import { MEADOW } from "@/game/world/castle/sites";
 import { TOLD_AGAIN, newCastle, tickCastle, type CastleEvent, type CastleState } from "./castleGame";
 import { halting } from "./kart";
-import { IDLE_REINS, standingPony, stepPony, type Pony, type PonyEvent, type PonyInput, type PonyWorld } from "./pony";
+import { hurdleAhead, IDLE_REINS, PONY, standingPony, stepPony, type Pony, type PonyEvent, type PonyInput, type PonyWorld } from "./pony";
 import { playedRound, stepDone, tried, turnDone } from "./quayGame";
 
 export const ORDERS = {
@@ -185,6 +185,15 @@ export function ordersGuide(s: OrdersState): { x: number; z: number } | null {
   const step = stepNow(s);
   const { x, z } = step.do === "jump" ? ORDER_FENCES[step.what] : ORDER_PLACES[step.where];
   return { x, z };
+}
+
+/** Whether the Jump button is lit: once the help is there, while a press will leap the fence that the order asks for. */
+export function orderJumpNow(s: OrdersState): boolean {
+  const step = stepNow(s);
+  const { kart, mind } = s.pony;
+  if (!s.lit || s.phase !== "play" || step.do !== "jump" || mind.leap || mind.asked) return false;
+  const ahead = hurdleAhead(kart, [ORDER_FENCES[step.what]], Math.max(PONY.close, kart.speed * PONY.ahead));
+  return ahead !== null && ahead.near > PONY.late;
 }
 
 const same = (a: OrderStep, b: OrderStep) => stepText(a) === stepText(b);

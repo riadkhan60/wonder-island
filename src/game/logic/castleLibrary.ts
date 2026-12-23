@@ -13,7 +13,7 @@
  * whole time: looking things up is what a library is for.
  */
 import { createRng, pick, randInt, shuffle, type Rng } from "@/game/core/rng";
-import { hurriedOn, mixedUp, movedAmong, newCastle, pickedNext, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
+import { hurriedOn, mixedUp, movedAmong, newCastle, pickedNext, pressedTwice, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
 import { TURN_SPREAD, stepDone, tried, type QuayPress } from "./quayGame";
 import { TITLES } from "./storyWords";
 
@@ -133,7 +133,8 @@ export function chooseBook(state: LibraryState, place: number): Played {
 }
 
 export function pressLibrary(state: LibraryState, press: QuayPress): Played {
-  if (press === "go") return state.phase === "play" ? chooseBook(state, state.pick) : { state: hurriedOn(state), events: [] };
-  if (state.phase !== "play" || press === "up" || press === "down") return { state, events: [] };
+  if (state.phase !== "play") return { state: press === "go" ? hurriedOn(state) : state, events: [] };
+  if (press === "go") return pressedTwice(state) ? { state, events: [] } : chooseBook(state, state.pick);
+  if (press === "up" || press === "down") return { state, events: [] };
   return { state: movedAmong(state, press, libraryOpen(state)), events: [] };
 }

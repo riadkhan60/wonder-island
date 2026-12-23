@@ -28,6 +28,7 @@ import {
 } from "@/game/logic/activities";
 import { rideOver, startCableRide, type CableRide, type CableStop } from "@/game/logic/cableRide";
 import { bubbleStand, comeDown, earlyStop, startBubble, tickBubble, type BubbleRide, type BubbleStopId } from "@/game/logic/bubbleRide";
+import { readAloud } from "@/game/logic/castleWords";
 import { celebrationFromRewards, type Celebration } from "@/game/logic/celebrations";
 import { npcDialog, type DialogScript } from "@/game/logic/dialogs";
 import { drivenKart, nearKart as withinReach, type DriveEvent, type DriveState } from "@/game/logic/freeDrive";
@@ -663,7 +664,13 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (state.panel !== null || state.celebrations.length > 0) return;
       // Once a mountain game's round is over, E or Enter is its first choice: the next round, another go or the way back.
       if (state.activity) {
-        if (state.activity.status !== "playing") state.nextActivity();
+        if (state.activity.status !== "playing") {
+          state.nextActivity();
+          return;
+        }
+        // While one of the castle's games is played, it reads aloud what is there to be read.
+        const text = readAloud(state.activity.game);
+        if (text) gameEvents.emit("say", { text });
         return;
       }
       if (state.minigame) return;

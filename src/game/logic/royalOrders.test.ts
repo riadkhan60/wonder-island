@@ -6,9 +6,12 @@ import { CASTLE_PARK } from "./castleSite";
 import { TOLD_AGAIN } from "./castleGame";
 import { IDLE_REINS, PONY, standingPony, stepOver, type PonyInput } from "./pony";
 import { QUAY } from "./quayGame";
-import { ORDERS, ORDERS_START, ORDER_FENCES, ORDER_PLACES, orderText, ordersGuide, placeAt, startOrders, stepNow, stepText, tickOrders, type Order, type OrderPlace, type OrderStep, type OrdersEvent, type OrdersState } from "./royalOrders";
+import { ORDERS, ORDERS_START, ORDER_FENCES, ORDER_PLACES, orderJumpNow, orderText, ordersGuide, placeAt, startOrders, stepNow, stepText, tickOrders, type Order, type OrderPlace, type OrderStep, type OrdersEvent, type OrdersState } from "./royalOrders";
 
 const PLACES = Object.keys(ORDER_PLACES) as OrderPlace[];
+const { sun, moon } = ORDER_FENCES;
+/** East of a fence, looking at it. */
+const before = (fence: { x: number; z: number }) => ({ x: fence.x + 7, z: fence.z, yaw: -Math.PI / 2 });
 const kinds = (events: readonly OrdersEvent[]) => events.map((e) => e.type);
 const go = (more: Partial<PonyInput> = {}): PonyInput => ({ ...IDLE_REINS, throttle: 1, ...more });
 
@@ -29,6 +32,7 @@ function hold(state: OrdersState, seconds: number, reins: PonyInput | ((s: Order
   }
   return { state: s, events };
 }
+const jumpOver = (state: OrdersState) => hold(state, 2.8, (s) => go({ throttle: 0.6, jump: s.played > 1.1 }));
 const answers = (events: readonly OrdersEvent[]) => events.filter((e) => ["step", "right", "other", "early"].includes(e.type));
 
 describe("the orders", () => {
@@ -143,11 +147,6 @@ describe("doing what an order says", () => {
     for (const h of CASTLE_PARK.hurdles) for (const back of [0, 1.1]) expect(stepOver(h, ORDERS_START.x - Math.sin(ORDERS_START.yaw) * back, ORDERS_START.z - Math.cos(ORDERS_START.yaw) * back), h.id).toBe(0);
   });
 
-  const { sun, moon } = ORDER_FENCES;
-  /** East of a fence, looking at it. */
-  const before = (fence: { x: number; z: number }) => ({ x: fence.x + 7, z: fence.z, yaw: -Math.PI / 2 });
-  const jumpOver = (state: OrdersState) => hold(state, 2.8, (s) => go({ throttle: 0.6, jump: s.played > 1.1 }));
-
   it("is jumping the fence it names, with a leap or by stepping over", () => {
     const order: OrderStep[] = [{ do: "jump", what: "moon" }];
     const leapt = jumpOver(given(order, before(moon)));
@@ -255,6 +254,30 @@ describe("help with an order", () => {
     expect(ordersGuide(jump)).toEqual({ x: ORDER_FENCES.moon.x, z: ORDER_FENCES.moon.z });
     const done = hold({ ...given([{ do: "stop", where: "arch" }], ORDER_PLACES.arch), lit: true }, 1.5);
     expect(ordersGuide(done.state)).toBeNull();
+  });
+
+  it("lights the word to jump once help is there, for as long as a press will leap the fence asked for", () => {
+    const moonward = (order: OrderStep, lit: boolean, at = before(moon)) => ({ ...given([order], at), lit });
+    const jump: OrderStep = { do: "jump", what: "moon" };
+    const seen: { near: boolean; lit: boolean }[] = [];
+    let state = moonward(jump, true);
+    for (let i = 1; i <= 240 && state.phase === "play"; i++) {
+      state = tickOrders(state, i / 60, go(), CASTLE_PARK).state;
+      seen.push({ near: Math.hypot(state.pony.kart.x - moon.x, state.pony.kart.z - moon.z) < 4, lit: orderJumpNow(state) });
+      if (!orderJumpNow(state) || state.pony.mind.leap) continue;
+      const pressed = tickOrders(state, state.time + 1 / 60, go({ jump: true }), CASTLE_PARK).state;
+      expect(pressed.pony.mind.asked?.id ?? pressed.pony.mind.leap?.hurdle?.id).toBe(moon.id);
+    }
+    expect(seen.some((s) => s.near && s.lit)).toBe(true);
+    // Over it, or stepping over it, there is no more to say.
+    expect(seen[seen.length - 1].lit).toBe(false);
+    // Not before the help is there, nor for another fence, nor when it is a place she is to stop at.
+    const almost = hold(moonward(jump, true), 1.2, go()).state;
+    expect(orderJumpNow(almost)).toBe(true);
+    expect(orderJumpNow({ ...almost, lit: false })).toBe(false);
+    expect(orderJumpNow({ ...almost, orders: [{ steps: [{ do: "jump", what: "sun" }] }] })).toBe(false);
+    expect(orderJumpNow({ ...almost, orders: [{ steps: [{ do: "stop", where: "arch" }] }] })).toBe(false);
+    expect(orderJumpNow({ ...almost, phase: "rest" })).toBe(false);
   });
 
   it("shows the way back to a child who has ridden far off, says so again, and leaves the order as it was", () => {

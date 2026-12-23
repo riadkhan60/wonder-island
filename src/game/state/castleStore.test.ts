@@ -15,6 +15,7 @@ import { useSettingsStore } from "./settingsStore";
 import { activityPony } from "@/game/logic/activities";
 import { hurdleAhead } from "@/game/logic/pony";
 import { courseGround } from "@/game/logic/castleSite";
+import { readAloud } from "@/game/logic/castleWords";
 import { skilled } from "@/test/castleGames";
 
 const CASTLE = getWorld("castle");
@@ -250,5 +251,39 @@ describe("Esme's bubble in the store", () => {
     game().closePanel();
     game().setNearbyNpc("esme");
     expect(actionNow(game())).toBe("talk");
+  });
+});
+
+describe("E while one of the castle's games is played", () => {
+  /** A round of a game, some seconds after it began, with nothing pressed. */
+  function begin(id: "reading" | "spelling" | "galloping" | "planting"): void {
+    game().startMinigame(id);
+    for (let t = 0; t < 4; t += STEP) {
+      runtime.time += STEP;
+      game().tickActivity(runtime.time, { throttle: 0, brake: 0, steer: 0, jump: false } as never);
+    }
+  }
+
+  it("reads aloud what there is to be read, as often as the child asks", () => {
+    begin("reading");
+    const said = record("say");
+    const before = game().activity;
+    game().interact();
+    game().interact();
+    const text = readAloud(game().activity!.game)!;
+    expect(text).toMatch(/^(Jump|Stop) /);
+    expect(said).toEqual([{ text }, { text }]);
+    // It costs nothing and changes nothing.
+    expect(game().activity).toBe(before);
+  });
+
+  it("stays quiet where there is nothing to read: in the Gallop, and in the games of other worlds", () => {
+    const said = record("say");
+    for (const id of ["galloping", "planting"] as const) {
+      begin(id);
+      game().interact();
+      game().leaveActivity();
+    }
+    expect(said).toEqual([]);
   });
 });

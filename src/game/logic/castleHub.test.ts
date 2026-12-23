@@ -44,6 +44,13 @@ function next(game: ActivityGame): number | null {
   return null;
 }
 
+/** A second later, for a child who has looked at what there is to choose from. */
+function looked(game: ActivityGame): ActivityGame {
+  const from = game.state.time;
+  for (let t = 0.05; t < 1; t += 0.05) game = tickActivity(game, from + t, STILL).game;
+  return game;
+}
+
 /** One round through the hub by a child who does it well. */
 function playHub(id: CastleGameId, round: number, seed: number): { game: ActivityGame; events: ActivityEvent[]; wonAt: number; doneAt: number } {
   const orders = ordersHands("deft");
@@ -170,7 +177,7 @@ describe("the castle's games in the hub", () => {
     if (picture === 0) story = pressActivity(story, "right").game;
     const read = tapActivity(story, picture);
     expect(read.events).toEqual([]);
-    expect(tapActivity(read.game, picture).events[0]).toMatchObject({ game: "telling", event: { type: "hang" } });
+    expect(tapActivity(looked(read.game), picture).events[0]).toMatchObject({ game: "telling", event: { type: "hang" } });
   });
 });
 
@@ -200,7 +207,7 @@ describe("the keys at the castle", () => {
 
   it("move what is picked out and choose it, through the hub", () => {
     for (const id of STANDING) {
-      let game = tickActivity(startActivity(id, 1, 7, 0), 0.05, STILL).game;
+      let game = looked(startActivity(id, 1, 7, 0));
       const right = next(game)!;
       const pick = () => (game.state as { pick: number }).pick;
       for (let i = 0; i < 9 && pick() < right; i++) game = pressActivity(game, "right").game;

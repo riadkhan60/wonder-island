@@ -40,6 +40,7 @@ import {
   type StripLetter,
   type TaskCard,
 } from "./actionPad";
+import { CastleButtons, CastleCardView, PonyPad } from "./CastleButtons";
 import { GardenButtons } from "./GardenButtons";
 import { QuayButtons, SeaChart } from "./HarbourPads";
 import { Lever, LeverPad, PlankButtons } from "./LeverPad";
@@ -367,7 +368,7 @@ export function ActivityOverlay() {
   const info = MINIGAMES[view.id];
   // Nothing to steer once a round is over, while Skye flies Milo home, or while Arlo waits for an answer.
   const pad = padNow(view);
-  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" || pad === "train" || pad === "wings" ? pad : null;
+  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" || pad === "train" || pad === "wings" || pad === "pony" ? pad : null;
   // A machine of Builder's Town, worked from a fixed view: with its levers or, at the pipes, by tapping the pipes themselves.
   const machine = pad === "crane" || pad === "scale" || pad === "ramp" || pad === "pipes" ? pad : null;
   const scoop = view.levers?.find((lever) => lever.press === "scoop");
@@ -380,6 +381,7 @@ export function ActivityOverlay() {
       <div className="activity__call" aria-live="polite">
         {view.card && <CallCardView card={view.card} />}
         {view.task && <TaskCardView task={view.task} />}
+        {view.castle?.card && <CastleCardView card={view.castle.card} arrow={view.castle.card.way && <WayArrow />} />}
       </div>
       <p className="said" aria-live="polite">
         {said && (
@@ -401,8 +403,8 @@ export function ActivityOverlay() {
     <div
       className="activity"
       data-game={view.id}
-      // The digger's pad takes the room a kart's takes.
-      data-steering={steering === "dig" ? "drive" : (steering ?? undefined)}
+      // The digger's pad and Domino's reins take the room a kart's takes.
+      data-steering={steering === "dig" || steering === "pony" ? "drive" : (steering ?? undefined)}
       data-machine={machine ?? undefined}
     >
       <header className="plate">
@@ -463,8 +465,10 @@ export function ActivityOverlay() {
           <QuayButtons pad={view.quay} />
         ) : pad === "garden" && view.pad ? (
           <GardenButtons pad={view.pad} />
+        ) : pad === "castle" && view.castle ? (
+          <CastleButtons pad={view.castle.pad} />
         ) : null}
-        {!touch && pad && hints.length > 0 && <KeyCard className={pad === "garden" || pad === "wings" ? "hints--action hints--garden" : "hints--action"} hints={hints} />}
+        {!touch && pad && hints.length > 0 && <KeyCard className={pad === "garden" || pad === "wings" || pad === "castle" ? "hints--action hints--garden" : "hints--action"} hints={hints} />}
       </div>
 
       {view.chart && <SeaChart chart={view.chart} />}
@@ -474,6 +478,7 @@ export function ActivityOverlay() {
       {machine && machine !== "pipes" && view.levers && <LeverPad kind={machine} levers={view.levers} />}
       {steering === "train" && <TrainPad glow={view.lever} />}
       {steering === "wings" && touch && <WingsPad />}
+      {steering === "pony" && <PonyPad jump={view.castle?.jump ?? false} />}
     </div>
   );
 }

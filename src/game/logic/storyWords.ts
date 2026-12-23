@@ -107,7 +107,8 @@ export const FAMILIES: readonly RhymeFamily[] = [
 ];
 
 /** Percy's two lines for a family, by its ending. */
-export const verseOf = (end: string): string => FAMILIES.find((f) => f.end === end)!.verse.join(" ");
+export const verseLines = (end: string): readonly string[] => FAMILIES.find((f) => f.end === end)!.verse;
+export const verseOf = (end: string): string => verseLines(end).join(" ");
 
 /** The family a word rhymes in, or null for one that has none here. */
 export const familyOf = (word: string): RhymeFamily | null => FAMILIES.find((f) => f.words.includes(word)) ?? null;

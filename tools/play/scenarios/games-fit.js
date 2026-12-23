@@ -62,6 +62,13 @@ const LONGEST = {
   mirroring: 'Look at the other wing. That spot is one square higher!',
   slicing: 'The left part is bigger. Move the cutter that way!',
   drumming: 'One tap for every flower. Let\'s hear it again!',
+  // Storybook Castle
+  galloping: 'That was a tight bend! Ease off before the next.',
+  reading: 'That was between the barrel and the hay. Read the order again!',
+  spelling: 'One stone at a time! Hop to the next row!',
+  rhyming: 'Say each word aloud. Which sounds different at the end?',
+  telling: 'Tap a picture to read it. Which comes at last?',
+  shelving: 'Do two start the same? Look at their second letters!',
 };
 /** The longest question over the buttons at a round's end. */
 const AGAIN = 'What a climb! Shall we climb again?';

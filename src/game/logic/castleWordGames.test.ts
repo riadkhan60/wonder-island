@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WORD_GAMES, playWords, type WordMood } from "@/test/castleWordGames";
-import { TOLD_AGAIN } from "./castleGame";
+import { TOLD_AGAIN, type CastleState } from "./castleGame";
 import { QUAY } from "./quayGame";
 
 const ROUNDS = [1, 2, 3] as const;
@@ -124,6 +124,31 @@ describe.each(WORD_GAMES.map((game) => [game.id, game] as const))("every game of
       expect(game.open(end)[end.pick]).toBe(true);
       expect(end.right).toBe(0);
     }
+  });
+
+  it("takes a quick second press for part of the first, so that nothing is chosen unread", () => {
+    const later = (state: CastleState, seconds: number) => {
+      const from = state.time;
+      for (let t = 0.05; t < seconds + 0.001; t += 0.05) state = game.tick(state, from + t).state;
+      return state;
+    };
+    let seen = 0;
+    for (const round of ROUNDS) for (const seed of SEEDS) {
+      let state = later(game.start(round, seed, 0), 1);
+      while (state.pick !== game.next(state)) state = game.press(state, state.pick < game.next(state)! ? "right" : "left").state;
+      const first = game.press(state, "go");
+      expect(first.events.length, `round ${round}, seed ${seed}`).toBeGreaterThan(0);
+      // The last thing of a turn is cheered, and there is nothing to choose for a while.
+      if (first.state.phase !== "play") continue;
+      seen++;
+      const again = game.press(later(first.state, 0.2), "go");
+      expect(again.events).toEqual([]);
+      expect(again.state.tries).toBe(0);
+      expect(game.next(again.state)).toBe(game.next(first.state));
+      const next = later(first.state, 0.6);
+      expect(game.press(next, "go").events.length).toBeGreaterThan(0);
+    }
+    expect(seen).toBeGreaterThan(3);
   });
 
   it("has the right place in each place as often as in any other", () => {

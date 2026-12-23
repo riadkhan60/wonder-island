@@ -7,9 +7,10 @@ import { getWorld } from "@/game/world/worlds";
 import { carryOut, rideRace, slow, skilled, eager } from "@/test/castleGames";
 import { WORD_GAMES, playWords } from "@/test/castleWordGames";
 import { activityWords, type ActionWords } from "./actionWords";
-import type { ActivityEvent, ActivityGame } from "./activities";
+import { startActivity, type ActivityEvent, type ActivityGame } from "./activities";
 import type { CastleActivity, CastleActivityEvent } from "./castleHub";
 import type { LibraryState } from "./castleLibrary";
+import { readAloud } from "./castleWords";
 import { npcDialog } from "./dialogs";
 import { MINIGAMES } from "./minigames";
 import { startLetters, tapStone, tickLetters, type LettersState } from "./moatLetters";
@@ -278,5 +279,69 @@ describe("what is said in the castle's games", () => {
     const home = [1, 2, 3, 4, 8].map((place) => activityWords({ game: "galloping", event: { type: "finish", place } }, game));
     expect(home.map((words) => words!.line.split(" ")[0])).toEqual(["First", "Second", "Third", "All", "All"]);
     for (const words of home) expect(words!.tone).toBe("cheer");
+  });
+});
+
+describe("what is read aloud when the child asks for it", () => {
+  type StateOf<I extends CastleActivity["id"]> = Extract<CastleActivity, { id: I }>["state"];
+  /** A round that has been asked about already, with some of its state changed. */
+  const asked = <I extends CastleActivity["id"]>(id: I, round: number, change: Partial<StateOf<I>> = {}, seed = 5): ActivityGame => {
+    const begun = startActivity(id, round, seed, 0);
+    return { ...begun, state: { ...begun.state, said: true, phase: "play", ...change } } as ActivityGame;
+  };
+  const stateOf = <I extends CastleActivity["id"]>(game: ActivityGame) => game.state as unknown as StateOf<I>;
+
+  it("reads an order just as it is written", () => {
+    for (const round of [1, 2, 3]) {
+      const game = asked("reading", round);
+      expect(readAloud(game)).toBe(orderText(orderNow(stateOf<"reading">(game))));
+    }
+  });
+
+  it("says the word of the picture that is to be spelled", () => {
+    const game = asked("spelling", 1, { word: "cat" });
+    expect(readAloud(game)).toBe("Cat!");
+    expect(readAloud(asked("spelling", 3, { word: "sheep" }))).toBe("Sheep!");
+  });
+
+  it("reads the banners: the tower's and those hung beside it, and then those still on the line", () => {
+    const hang = { task: "hang", family: "at", word: "cat", offers: ["dog", "hat", "sun", "bat"] } as const;
+    expect(readAloud(asked("rhyming", 1, { ...hang, done: [] }))).toBe("Cat. Dog, hat, sun, bat.");
+    expect(readAloud(asked("rhyming", 1, { ...hang, done: [3] }))).toBe("Cat, bat. Dog, hat, sun.");
+    expect(readAloud(asked("rhyming", 2, { task: "odd", family: "at", word: "", offers: ["bat", "hat", "pig", "cat"], done: [] }))).toBe("Bat, hat, pig, cat.");
+    expect(readAloud(asked("rhyming", 3, { task: "change", family: "og", word: "dog", offers: ["r", "l", "f", "s"], done: [] }))).toBe("Dog. Change the first letter. Make a new word!");
+    expect(readAloud(asked("rhyming", 1, { ...hang, done: [1, 3], phase: "rest" }))).toBe(verseOf("at"));
+  });
+
+  it("reads the sentence of the picture that is picked out, and of the one the tapestry is telling", () => {
+    const story = { story: "seed", lines: ["First Hen put a seed in a pot.", "Then a green shoot came up.", "At last a big yellow flower opened."], laid: [1, 2, 0], hung: 0 };
+    expect(readAloud(asked("telling", 1, { ...story, pick: 0 }))).toBe("Then a green shoot came up.");
+    expect(readAloud(asked("telling", 1, { ...story, pick: 2 }))).toBe("First Hen put a seed in a pot.");
+    expect(readAloud(asked("telling", 1, { ...story, hung: 3, phase: "rest", telling: 0 }))).toBe("The Seed.");
+    expect(readAloud(asked("telling", 1, { ...story, hung: 3, phase: "rest", telling: 2 }))).toBe("Then a green shoot came up.");
+  });
+
+  it("reads the books on the trolley, or the one more with those on the shelf", () => {
+    expect(readAloud(asked("shelving", 1, { task: "first", shelf: ["apple"], trolley: ["moon", null, "sun", "kite"] }))).toBe("Moon, sun, kite.");
+    expect(readAloud(asked("shelving", 2, { task: "gap", shelf: ["apple", "cat", "fox", "sun"], trolley: ["dog"] }))).toBe("Dog. On the shelf: apple, cat, fox, sun.");
+    expect(readAloud(asked("shelving", 2, { task: "gap", shelf: ["apple", "cat", "dog", "fox", "sun"], trolley: [null], phase: "rest" }))).toBe("Apple, cat, dog, fox, sun.");
+  });
+
+  it("has nothing to read in the Gallop, before anything is asked, once a round is over, or in another world", () => {
+    for (const id of CASTLE_GAMES) for (const round of [1, 2, 3]) {
+      expect(readAloud(startActivity(id, round, 5, 0)), id).toBeNull();
+      if (id === "galloping") expect(readAloud(asked(id, round, { phase: "race" }))).toBeNull();
+      else {
+        expect(readAloud(asked(id, round)), id).toMatch(/^[A-Z].*[.!]$/);
+        for (const phase of ["finish", "done"] as const) expect(readAloud(asked(id, round, { phase })), `${id}, ${phase}`).toBeNull();
+      }
+    }
+    expect(readAloud(startActivity("planting", 1, 5, 0))).toBeNull();
+  });
+
+  it("tells whoever can hear it that the speaker reads, and never writes of a speaker that may not be there", () => {
+    const words = activityWords({ game: "reading", event: { type: "remind" } }, asked("reading", 1))!;
+    expect(words.line).toBe("Read the order, and do what it says!");
+    expect(words.say).toMatch(/^Read the order.*speaker/);
   });
 });

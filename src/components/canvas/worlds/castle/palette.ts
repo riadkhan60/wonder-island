@@ -88,6 +88,10 @@ export const CLOTH = {
   ink: "#3d2f4d",
 } as const;
 
+const COVERS = [CLOTH.plum, CLOTH.rose, CLOTH.moss, CLOTH.sky, CLOTH.coral] as const;
+/** The cover of a book in Pandora's library, on the shelf and on the button that stands for it. It tells nothing about the book: it goes by all the letters of its word together. */
+export const coverOf = (word: string): string => COVERS[[...word].reduce((sum, letter, i) => sum + letter.charCodeAt(0) * (3 * i + 1), 0) % COVERS.length];
+
 /** What grows: clipped hedges, ivy, trees in three greens each, and what flowers. */
 export const LEAF = {
   hedge: "#4e8a4a",

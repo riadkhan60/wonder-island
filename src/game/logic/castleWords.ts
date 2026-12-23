@@ -9,17 +9,18 @@
  * that is the question, but it is never written until it has been spelled. As
  * everywhere, a try that is not it is met with what happened and what to try.
  */
+import { SHUTTERS } from "@/game/world/castle/layout";
 import type { ActionWords } from "./actionWords";
 import type { ActivityEvent, ActivityGame } from "./activities";
-import { atCastle } from "./castleHub";
+import { atCastle, type CastleActivity } from "./castleHub";
 import type { LibraryEvent, LibraryState } from "./castleLibrary";
 import type { GallopEvent } from "./gallopRace";
 import type { LettersEvent, LettersState } from "./moatLetters";
-import { numberWord } from "./narration";
+import { joinedLine, numberWord } from "./narration";
 import type { BannersEvent, BannersState } from "./rhymeBanners";
 import { orderNow, orderText, stepText, type OrderStep, type OrdersEvent, type OrdersState } from "./royalOrders";
-import { verseOf } from "./storyWords";
-import type { TapestryEvent, TapestryState } from "./storyTapestry";
+import { STORIES, verseOf } from "./storyWords";
+import { lineAt, type TapestryEvent, type TapestryState } from "./storyTapestry";
 
 const capitalised = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 /** The letters of a stone, or the first of a book, by their names. */
@@ -57,6 +58,7 @@ function gallopWords(event: GallopEvent): ActionWords | null {
   }
 }
 
+const ORDERED = "Read the order, and do what it says!";
 /** What was done, where the order asked for something else. */
 const deed = (step: OrderStep) => (step.do === "jump" ? `That was the ${step.what}` : `That was ${stepText(step).replace("stop ", "")}`);
 
@@ -64,7 +66,7 @@ function orderWords(event: OrdersEvent, state: OrdersState): ActionWords | null 
   const text = orderText(orderNow(state));
   switch (event.type) {
     case "order":
-      return { line: event.first ? "Read the order, and do what it says!" : "Here is another order!", tone: "call" };
+      return { line: event.first ? ORDERED : "Here is another order!", tone: "call" };
     case "step":
       return { line: "That was the first part! What comes then?", tone: "good" };
     case "right":
@@ -75,7 +77,7 @@ function orderWords(event: OrdersEvent, state: OrdersState): ActionWords | null 
       return { line: `${deed(event.did)}. That comes second!`, tone: "oops" };
     case "remind":
       // Once help is there, the order is read again; before that, the child is told how to hear it.
-      return state.lit ? { line: "Follow the arrow!", say: `${text} Follow the arrow!`, tone: "help" } : { line: "Read the order, or tap the speaker to hear it!", tone: "help" };
+      return state.lit ? { line: "Follow the arrow!", say: `${text} Follow the arrow!`, tone: "help" } : { line: ORDERED, say: `${ORDERED} Or tap the speaker, and I will read it to you!`, tone: "help" };
     case "glow":
       return { line: "Follow the arrow!", say: `${text} Follow the arrow!`, tone: "help" };
     case "astray":
@@ -205,4 +207,50 @@ export function castleWords(activity: ActivityEvent, game: ActivityGame): Action
   if (activity.game === "telling" && game.id === "telling") return tapestryWords(activity.event, game.state);
   if (activity.game === "shelving" && game.id === "shelving") return libraryWords(activity.event, game.state);
   return null;
+}
+
+/** Several words one after another, as a line to be said: "Dog, hat, sun." */
+const listed = (words: readonly string[]) => `${capitalised(words.join(", "))}.`;
+
+function wordsAt(game: CastleActivity): string | null {
+  switch (game.id) {
+    case "galloping":
+      return null;
+    case "reading":
+      return orderText(orderNow(game.state));
+    case "spelling":
+      return `${capitalised(game.state.word)}!`;
+    case "rhyming": {
+      const { task, word, offers, done, family, phase } = game.state;
+      if (phase === "rest") return verseOf(family);
+      if (task === "change") return `${listed([word])} Change the first letter. Make a new word!`;
+      const line = listed(offers.filter((_, at) => !done.includes(at)));
+      return task === "odd" ? line : `${listed([word, ...done.map((at) => offers[at])])} ${line}`;
+    }
+    case "telling": {
+      const { phase, story, lines, telling } = game.state;
+      if (phase === "play") return lineAt(game.state);
+      return telling > 0 ? lines[telling - 1] : `${STORIES.find((s) => s.id === story)!.title}.`;
+    }
+    case "shelving": {
+      const { task, shelf, trolley, phase } = game.state;
+      if (phase === "rest") return listed(shelf);
+      const books = trolley.filter((book): book is string => book !== null);
+      return task === "gap" ? `${listed(books)} On the shelf: ${shelf.join(", ")}.` : listed(books);
+    }
+  }
+}
+
+/** What is read aloud when the child asks for it, at the speaker or with E: what there is to be read on the card and the buttons. Null when there is nothing to read. */
+export function readAloud(game: ActivityGame): string | null {
+  if (!atCastle(game) || game.id === "galloping") return null;
+  const { said, phase } = game.state;
+  return !said || phase === "finish" || phase === "done" ? null : wordsAt(game);
+}
+
+/** What is read aloud at a window of the castle, for who asks: what stands on each of its shutters, and once they are open the word the two make. Null for every other job. */
+export function shutterLine(spotId: string, open: boolean): string | null {
+  const word = SHUTTERS.find((spot) => spot.id === spotId)?.word;
+  if (!word) return null;
+  return open ? joinedLine(spotId) : `${capitalised(word.left)}. ${capitalised(word.right)}.`;
 }

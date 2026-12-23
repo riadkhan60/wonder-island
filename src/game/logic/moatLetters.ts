@@ -13,7 +13,7 @@
  * each word (`storyWords.ts`), so that no way across spells anything unkind.
  */
 import { createRng, pick, shuffle } from "@/game/core/rng";
-import { movedAmong, newCastle, tickCastle, turnRests, hurriedOn, type CastleEvent, type CastleState } from "./castleGame";
+import { hurriedOn, movedAmong, newCastle, pressedTwice, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
 import { TURN_SPREAD, stepDone, stirred, tried, type QuayPress } from "./quayGame";
 import { SPELLED } from "./storyWords";
 
@@ -122,7 +122,7 @@ export function tapStone(state: LettersState, stone: number): Played {
 
 /** The stones of a row lie one behind the other, so up and down pick among them as well as left and right. */
 export function pressLetters(state: LettersState, press: QuayPress): Played {
-  if (press === "go") return state.phase === "play" ? chooseStone(state, state.pick) : { state: hurriedOn(state), events: [] };
-  if (state.phase !== "play") return { state, events: [] };
+  if (state.phase !== "play") return { state: press === "go" ? hurriedOn(state) : state, events: [] };
+  if (press === "go") return pressedTwice(state) ? { state, events: [] } : chooseStone(state, state.pick);
   return { state: movedAmong(state, press === "left" || press === "up" ? "left" : "right", lettersOpen(state)), events: [] };
 }

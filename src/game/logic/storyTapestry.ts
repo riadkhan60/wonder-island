@@ -11,7 +11,7 @@
  * be read: nobody says them until the child asks, or the story is played.
  */
 import { createRng, pick } from "@/game/core/rng";
-import { hurriedOn, mixedUp, movedAmong, newCastle, pickedNext, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
+import { hurriedOn, mixedUp, movedAmong, newCastle, pickedNext, pressedTwice, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
 import { TURN_SPREAD, stepDone, stirred, tried, type QuayPress } from "./quayGame";
 import { STORIES, storyLines, type StoryLength } from "./storyWords";
 
@@ -97,10 +97,11 @@ export function choosePicture(state: TapestryState, place: number): Played {
   return { state: whole, events: [hang, { type: "whole", story: state.story, right, left: state.need - right }] };
 }
 
-/** A tap picks a picture out, so that its sentence can be read; a tap on the one that is picked hangs it. */
+/** A tap picks a picture out, so that its sentence can be read; one more tap on it hangs it, but not the second of two quick ones. */
 export function tapPicture(state: TapestryState, place: number): Played {
   if (state.phase !== "play" || !tapestryOpen(state)[place]) return { state, events: [] };
-  return place === state.pick ? choosePicture(state, place) : { state: { ...stirred(state), pick: place }, events: [] };
+  if (place !== state.pick) return { state: { ...stirred(state), pick: place }, events: [] };
+  return pressedTwice({ ...state, moved: state.since }) ? { state, events: [] } : choosePicture(state, place);
 }
 
 /** Go on to the next picture of the telling, or on from the last. */
@@ -112,7 +113,8 @@ function toldOn(state: TapestryState): TapestryState {
 }
 
 export function pressTapestry(state: TapestryState, press: QuayPress): Played {
-  if (press === "go") return state.phase === "play" ? choosePicture(state, state.pick) : { state: toldOn(state), events: [] };
-  if (state.phase !== "play" || press === "up" || press === "down") return { state, events: [] };
+  if (state.phase !== "play") return { state: press === "go" ? toldOn(state) : state, events: [] };
+  if (press === "go") return pressedTwice(state) ? { state, events: [] } : choosePicture(state, state.pick);
+  if (press === "up" || press === "down") return { state, events: [] };
   return { state: movedAmong(state, press, tapestryOpen(state)), events: [] };
 }

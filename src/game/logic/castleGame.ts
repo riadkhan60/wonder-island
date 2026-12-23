@@ -16,6 +16,8 @@ export const TOLD_AGAIN = 12;
 const NOT_BEFORE_HELP = 6;
 /** A turn's cheer lasts at least this long, however soon the child wants to go on. */
 const CHEER_LEAST = 1;
+/** Young fingers press twice: for this long after a press has done something, one more on the same button is still part of it. */
+const STILL_DOWN = 0.4;
 
 export interface CastleState extends QuayState {
   /** When something was last said: the order itself, a reminder or the help. */
@@ -47,6 +49,9 @@ export const turnRests = <S extends CastleState>(state: S, seconds: number = QUA
 /** The child wants to go on: a rest is over now, once its cheer has been seen. */
 export const hurriedOn = <S extends CastleState>(state: S): S =>
   state.phase === "rest" && state.played - state.doneAt >= CHEER_LEAST ? { ...state, since: state.played - QUAY.rest } : state;
+
+/** Whether a press now is only the second half of the one that last moved something: what comes next is not to be chosen unread. */
+export const pressedTwice = ({ played, moved }: CastleState & { moved: number }): boolean => played - moved < STILL_DOWN;
 
 /** What is picked out moved along to the next of the places that are `open`; it stays where it is if there is none that way. */
 export function movedAmong<S extends CastleState>(state: S, press: "left" | "right", open: readonly boolean[]): S {
