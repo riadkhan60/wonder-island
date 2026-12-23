@@ -17,7 +17,7 @@ import { TOWN_VIEW } from "../town";
 import { VALLEY_VIEW } from "../valley";
 import { CITY_LOOK } from "./look";
 import { GROUND, PAVING, RACE, SKY } from "./palette";
-import { pavedDistance } from "./paving";
+import { pavedDistance } from "@/game/world/city/paving";
 
 const paint = (x: number, z: number, shade = 0) => {
   const colour = new THREE.Color();

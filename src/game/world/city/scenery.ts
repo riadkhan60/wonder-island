@@ -12,8 +12,9 @@ import type { ClearZone } from "../types";
 import { roadNearest } from "./circuit";
 import { WORLD } from "./config";
 import { BALLOON, BRIDGES, CHIMES, COILS, HOME, JOEYS, MUSIC_BOX, NPCS, PAN, ROBOTS, STANDING, STEPS, buildClearZones } from "./layout";
+import { pavedDistance } from "./paving";
 import { BAY, CANAL, CIRCUIT, GAME_ROOMS } from "./sites";
-import { canalDistance, coastRadius, pathDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
+import { canalDistance, coastRadius, terrainHeight, terrainSlopeDegrees } from "./terrain";
 
 /** A tree clipped round like a ball on a stem, and a tall narrow poplar. */
 export type TreeKind = "round" | "poplar";
@@ -72,7 +73,7 @@ export interface CityScenery {
 const LAND_EXTENT = WORLD.islandRadius + 4;
 /** The least open ground between any two hard things: room for Milo, and for the racer to squeeze by. */
 const ROOM = 2.6;
-/** The least ground between anything hard and the edge of the race road, and between anything hard and a street. */
+/** The least ground between anything hard and the edge of the race road, and between anything hard and a street or a yard. */
 const VERGE = 2;
 const KERB = 1.6;
 /** The least distance from a friend to a tree: the camera comes up behind Milo as he walks to them, and any nearer a tree fills the picture. */
@@ -89,15 +90,15 @@ type Round = Spot & { reach: number };
 
 /** True where something hard of a given reach may stand: outside every clear zone, back from the road, the streets and the water, with room all round. */
 function standsClear(zones: readonly ClearZone[], placed: readonly Round[], x: number, z: number, reach: number): boolean {
-  if (roadNearest(x, z).distance - reach < CIRCUIT.halfWidth + VERGE || pathDistance(x, z) - reach < KERB) return false;
+  if (roadNearest(x, z).distance - reach < CIRCUIT.halfWidth + VERGE || pavedDistance(x, z) - reach < KERB) return false;
   if (canalDistance(x, z) - reach < CANAL.bank + 0.4) return false;
   for (const zone of zones) if (Math.hypot(x - zone.x, z - zone.z) < zone.radius + reach) return false;
   return placed.every((other) => Math.hypot(other.x - x, other.z - z) - other.reach - reach >= ROOM);
 }
 
-/** True where a tree's crown, `reach` from its stem, hangs over nothing but grass: not over the race road, a game's room or the racer's bay. The clear zones keep it out of the houses. */
+/** True where a tree's crown, `reach` from its stem, hangs over nothing but grass: not over the race road, anything paved, a game's room or the racer's bay. The clear zones keep it out of the houses. */
 function hangsClear(x: number, z: number, reach: number): boolean {
-  if (roadNearest(x, z).distance - reach < CIRCUIT.halfWidth + 0.5) return false;
+  if (roadNearest(x, z).distance - reach < CIRCUIT.halfWidth + 0.5 || pavedDistance(x, z) - reach < 0.3) return false;
   if (Math.hypot(x - BAY.x, z - BAY.z) - reach < 2.4) return false;
   return GAME_ROOMS.every((room) => Math.hypot(Math.max(0, Math.abs(x - room.x) - room.halfX), Math.max(0, Math.abs(z - room.z) - room.halfZ)) - reach > 0.2);
 }
@@ -120,7 +121,7 @@ const THINGS: readonly Round[] = [
 
 /** True where a pebble or a tuft may lie: off the road and the streets, out of the games' rooms, and not under anything. */
 function lyingRoom(x: number, z: number): boolean {
-  if (pathDistance(x, z) < 0.4 || roadNearest(x, z).distance < CIRCUIT.halfWidth + 0.5) return false;
+  if (pavedDistance(x, z) < 0.4 || roadNearest(x, z).distance < CIRCUIT.halfWidth + 0.5) return false;
   if (GAME_ROOMS.some((room) => Math.abs(x - room.x) < room.halfX && Math.abs(z - room.z) < room.halfZ)) return false;
   return THINGS.every((thing) => Math.hypot(thing.x - x, thing.z - z) >= thing.reach + 0.5);
 }

@@ -20,18 +20,29 @@ export function moved(pieces: Geo[], x: number, y: number, z: number, turn = 0):
 /** A round window in a copper rim. */
 export function porthole(radius: number, glass: string = PANE.glass, rim: string = COPPER.mid): Geo[] {
   return [
-    part(cylinder(radius + 0.07, radius + 0.1, 0.14, 12), rim, { r: TO_SOUTH }),
-    part(cylinder(radius, radius, 0.18, 12), glass, { r: TO_SOUTH }),
+    part(withoutBack(cylinder(radius + 0.07, radius + 0.1, 0.14, 12).rotateX(Math.PI / 2)), rim),
+    part(withoutBack(cylinder(radius, radius, 0.18, 12).rotateX(Math.PI / 2)), glass),
   ];
 }
 
 /** Something flat with a round top: a door, a tall window. Its foot is at nothing. */
 export function arched(width: number, height: number, depth: number, colour: string): Geo[] {
   const straight = height - width / 2;
-  return [
-    part(box(width, straight, depth), colour, { p: [0, straight / 2, 0] }),
-    part(cylinder(width / 2, width / 2, depth, 12), colour, { p: [0, straight, 0], r: TO_SOUTH }),
-  ];
+  const top = Array.from({ length: 7 }, (_, i) => (i * Math.PI) / 6).map((a) => new THREE.Vector2((Math.cos(a) * width) / 2, straight + (Math.sin(a) * width) / 2));
+  return [part(withoutBack(extrude(new THREE.Shape([new THREE.Vector2(-width / 2, 0), new THREE.Vector2(width / 2, 0), ...top]), depth, 0)), colour)];
+}
+
+/** A thing that hangs on a wall, without the side that nobody sees, against the wall (towards -z). */
+export function withoutBack(geometry: Geo): Geo {
+  const flat = geometry.index ? geometry.toNonIndexed() : geometry;
+  const { position } = flat.attributes;
+  let back = Infinity;
+  for (let i = 0; i < position.count; i++) back = Math.min(back, position.getZ(i));
+  const kept: number[] = [];
+  for (let i = 0; i < position.count; i += 3) if ([0, 1, 2].some((k) => position.getZ(i + k) > back + 1e-4)) kept.push(i, i + 1, i + 2);
+  const seen = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(flat.attributes)) seen.setAttribute(name, new THREE.Float32BufferAttribute(kept.flatMap((i) => Array.from({ length: attribute.itemSize }, (_, k) => attribute.getComponent(i, k))), attribute.itemSize));
+  return seen;
 }
 
 /** A door with a round top in a copper frame, a little round window in it and a brass knob. */

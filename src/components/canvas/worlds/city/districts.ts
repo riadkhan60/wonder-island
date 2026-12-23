@@ -20,10 +20,12 @@ import {
   WIND_ENGINE,
   WORKSHOP,
 } from "@/game/world/city/layout";
+import { getScenery } from "@/game/world/city/scenery";
 import { terrainHeight } from "@/game/world/city/terrain";
 import type { Point2 } from "@/game/world/types";
 import { at, merge } from "../../lib/geometry";
 import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSortingHouse, buildTower, buildWheelhouse, buildWorkshop } from "./buildings";
+import { buildParts } from "./growth";
 import { buildGardenFrame, buildHome, buildPan, buildTub } from "./homes";
 import type { Geo } from "./kit";
 import { buildBanner, buildCoping, buildEngine, buildFlags, buildFlowers, buildGearBoard, buildGearStands, buildLamp, buildPost, buildSparkBoard, LAMP_HIGH, MASTS } from "./street";
@@ -49,6 +51,7 @@ export function buildDistrict(district: District): Geo {
     ...HOUSES.flatMap((house, i) => (here(house) ? [standing(buildHouse(i, house.height, house.roof), house)] : [])),
     ...LAMPS.filter(here).map((lamp) => standing(buildLamp(MASTS.includes(lamp) ? LAMP_HIGH.mast : LAMP_HIGH.street), lamp)),
     ...POSTS.flatMap((post, i) => (here(post) ? [buildPost(i)] : [])),
+    ...getScenery().parts.filter(here).map((thing) => at(buildParts(thing.kind, thing.tint), { p: [thing.x, thing.y, thing.z], r: [0, thing.yaw, 0], s: thing.scale })),
   ];
   switch (district) {
     case "south":

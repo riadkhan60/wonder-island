@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { roadNearest } from "./circuit";
 import { HOUSES, NPCS, buildClearZones } from "./layout";
+import { pavedDistance } from "./paving";
 import { BUSH_SIZE, PARTS_SIZE, TREE_SIZE, generateScenery, getScenery } from "./scenery";
 import { BAY, CANAL, CIRCUIT, GAME_ROOMS } from "./sites";
-import { canalDistance, pathDistance, terrainHeight } from "./terrain";
+import { canalDistance, terrainHeight } from "./terrain";
 
 describe("the scenery of Cogwheel City", () => {
   const scenery = getScenery();
@@ -41,7 +42,7 @@ describe("the scenery of Cogwheel City", () => {
     for (const [i, a] of hard.entries()) {
       expect(terrainHeight(a.x, a.z)).toBeGreaterThan(1.2);
       expect(roadNearest(a.x, a.z).distance - a.reach).toBeGreaterThan(CIRCUIT.halfWidth + 1.8);
-      expect(pathDistance(a.x, a.z) - a.reach).toBeGreaterThan(1.5);
+      expect(pavedDistance(a.x, a.z) - a.reach).toBeGreaterThan(1.5);
       expect(canalDistance(a.x, a.z) - a.reach).toBeGreaterThan(CANAL.bank);
       for (const zone of zones) expect(Math.hypot(a.x - zone.x, a.z - zone.z), `${a.x},${a.z}`).toBeGreaterThanOrEqual(zone.radius + a.reach);
       for (const b of hard.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z) - a.reach - b.reach).toBeGreaterThan(1.8);
@@ -68,12 +69,16 @@ describe("the scenery of Cogwheel City", () => {
     }
   });
 
+  it("leaves everything paved open to the sky, so that no crown comes between a child and where they are walking", () => {
+    for (const tree of trees) expect(pavedDistance(tree.x, tree.z) - TREE_SIZE[tree.kind].reach * tree.scale, `${tree.x.toFixed(1)}, ${tree.z.toFixed(1)}`).toBeGreaterThan(0.2);
+  });
+
   it("sits everything on the ground, and nothing small on a street, the road or in the canal", () => {
     for (const thing of [...trees, ...bushes, ...parts, ...pebbles, ...tufts]) expect(thing.y).toBeCloseTo(terrainHeight(thing.x, thing.z), 6);
     // Another two cities as well, so that it is no accident.
     const others = [generateScenery(7), generateScenery(8)].flatMap((city) => [...city.pebbles, ...city.tufts]);
     for (const thing of [...pebbles, ...tufts, ...others]) {
-      expect(pathDistance(thing.x, thing.z)).toBeGreaterThan(0.3);
+      expect(pavedDistance(thing.x, thing.z)).toBeGreaterThan(0.3);
       expect(roadNearest(thing.x, thing.z).distance).toBeGreaterThan(CIRCUIT.halfWidth + 0.3);
       expect(canalDistance(thing.x, thing.z)).toBeGreaterThan(0);
     }

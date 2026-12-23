@@ -56,6 +56,15 @@ export const WOOD = { light: "#e8c48f", mid: "#cf9f66", dark: "#9c6f43" } as con
 /** What grows in pots, tubs and boxes. */
 export const LEAF = { light: "#8fd06a", mid: "#57ad62", deep: "#3a8a5e", gum: "#8fb9a0", gumDeep: "#6b9c88" } as const;
 
+/** What grows in the parks, a few greens of each kind, and the pebbles by the sea. */
+export const GROWTH = {
+  leaves: ["#5cb574", "#76bd50", "#3f9f82"],
+  bushes: ["#5fae4e", "#3f9d6c", "#7dbd56"],
+  tufts: ["#77c069", "#a3d56f", "#5aad78"],
+  flowers: ["#ff8f3a", "#fff6dc", "#f0685a"],
+  stone: { light: "#efe3ca", dark: "#c3b293" },
+} as const;
+
 /** The honeycomb of the streets in three shades, and the paler and darker stone laid round it. */
 export const PAVING = {
   tiles: ["#eadfca", "#dfd1b7", "#f3ead9"],

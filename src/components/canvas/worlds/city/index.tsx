@@ -1,10 +1,13 @@
 "use client";
 
 import type { WorldView } from "../types";
+import { SolidBodies } from "../../world/Colliders";
+import { Decor } from "./Decor";
 import { CITY_LOOK } from "./look";
 import { Machinery } from "./Machinery";
 import { CityProps } from "./Props";
 import { Roadway } from "./Roadway";
+import { buildScenerySolids } from "./solids";
 
 /** What is drawn outside the physics world. */
 function Scenery() {
@@ -12,13 +15,19 @@ function Scenery() {
     <>
       <Roadway />
       <Machinery />
+      <Decor />
     </>
   );
 }
 
-/** What stands inside the physics world: the buildings, with what stops Milo at each. */
+/** What stands inside the physics world: the buildings, with what stops Milo at each, and what stops him at the trees and the odds and ends. */
 function Solids() {
-  return <CityProps />;
+  return (
+    <>
+      <CityProps />
+      <SolidBodies build={buildScenerySolids} />
+    </>
+  );
 }
 
 /**

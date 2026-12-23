@@ -39,7 +39,7 @@ import { cogReach, COG_THICK } from "./cogs";
 import { buildDistrict, DISTRICTS } from "./districts";
 import { buildGardenFrame, buildHome, buildPan, buildTub, GLASS, POT } from "./homes";
 import { BRASS, COPPER } from "./palette";
-import { buildRail, buildSolids } from "./solids";
+import { buildRail, buildScenerySolids, buildSolids } from "./solids";
 import { BANNER, buildBanner, buildCityBridge, buildCoil, buildCoping, buildEngine, buildFlags, buildGearBoard, buildGearStands, buildLamp, buildPost, buildReel, buildSparkBoard, LAMP_HIGH } from "./street";
 
 type Geo = THREE.BufferGeometry;
@@ -138,7 +138,7 @@ describe("the buildings of Cogwheel City", () => {
   it("keep all of it to a cost a phone can draw, in seven pieces", () => {
     const cost = DISTRICTS.map((district) => triangles(buildDistrict(district)));
     for (const each of cost) expect(each).toBeLessThan(12000);
-    expect(cost.reduce((sum, each) => sum + each, 0)).toBeLessThan(60000);
+    expect(cost.reduce((sum, each) => sum + each, 0)).toBeLessThan(62000);
   });
 });
 
@@ -234,12 +234,13 @@ describe("what stops Milo in the city", () => {
   });
 
   it("has nothing he could walk into that does not stop him", () => {
+    const stops = [...low, ...buildScenerySolids()];
     for (const p of corners(city.geometry)) {
       const up = p.y - terrainHeight(p.x, p.z);
       if (up < 0.45 || up > 1.5) continue;
       if (Math.hypot(p.x - PAN.x, p.z - PAN.z) < PAN.radius + 2) continue;
       if (Math.hypot(p.x - TOWER.x, p.z - TOWER.z) < SIZES.tower.radius + 0.35) continue;
-      expect(low.some((solid) => hits(solid, p.x, p.z, 0.3)), `${p.x.toFixed(1)}, ${up.toFixed(1)} up, ${p.z.toFixed(1)}`).toBe(true);
+      expect(stops.some((solid) => hits(solid, p.x, p.z, 0.3)), `${p.x.toFixed(1)}, ${up.toFixed(1)} up, ${p.z.toFixed(1)}`).toBe(true);
     }
   });
 });

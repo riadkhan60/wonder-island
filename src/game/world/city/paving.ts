@@ -3,8 +3,8 @@
  * courts in front of what is worked and played there. The honeycomb is laid
  * wherever this says so, and the ground under it is painted to match.
  */
-import { BEAM_COURT, GEAR_BOARD, GLASS_GARDEN_SITE, HANGAR_SITE, HOME_SITE, LETTER_HOUSE_SITE, MUSIC_SITE, PARK_GEAR_SITE, ROBOT_YARD, SORT_BELT, SQUARE_SITE, TOWER_SITE, WORKSHOP_SITE } from "@/game/world/city/sites";
-import { pathDistance } from "@/game/world/city/terrain";
+import { BEAM_COURT, GEAR_BOARD, GLASS_GARDEN_SITE, HANGAR_SITE, HOME_SITE, LETTER_HOUSE_SITE, MUSIC_SITE, PARK_GEAR_SITE, ROBOT_YARD, SORT_BELT, SQUARE_SITE, TOWER_SITE, WORKSHOP_SITE } from "./sites";
+import { pathDistance } from "./terrain";
 
 /** A paved patch: a round one, or an upright box of ground. */
 export type Yard = { x: number; z: number; radius: number } | { west: number; east: number; north: number; south: number };
@@ -32,6 +32,7 @@ export const YARDS: readonly Yard[] = [
   // From the end of the way north to the light's court, round the court, and on to the tower's door.
   box(-3, 3, COURTS.light.z + COURTS.light.halfZ - 0.4, -31),
   box(COURTS.light.x - COURTS.light.halfX - 1.4, COURTS.light.x + COURTS.light.halfX + 1.4, COURTS.light.z - COURTS.light.halfZ - 1.4, COURTS.light.z + COURTS.light.halfZ + 1.4),
+  box(-2, 2, TOWER_SITE.z + TOWER_SITE.radius, COURTS.light.z - COURTS.light.halfZ),
   { x: TOWER_SITE.x, z: TOWER_SITE.z, radius: TOWER_SITE.radius + 1.6 },
   // The singing cogs, and the way to them from North Street.
   { x: MUSIC_SITE.x, z: MUSIC_SITE.z, radius: MUSIC_SITE.radius + 1.6 },
@@ -63,9 +64,9 @@ export function courtDistance(x: number, z: number): number {
   return Math.min(...Object.values(COURTS).map((c) => toBox(x, z, c.x - c.halfX, c.x + c.halfX, c.z - c.halfZ, c.z + c.halfZ)));
 }
 
-/** How far a point is from anything paved: less than nothing on it. */
+/** How far a point is from anything paved: less than nothing on it. (The courts have yards all round and under them.) */
 export function pavedDistance(x: number, z: number): number {
-  let best = Math.min(pathDistance(x, z), courtDistance(x, z), Math.hypot(x - SQUARE_SITE.x, z - SQUARE_SITE.z) - SQUARE_SITE.radius);
+  let best = Math.min(pathDistance(x, z), Math.hypot(x - SQUARE_SITE.x, z - SQUARE_SITE.z) - SQUARE_SITE.radius);
   for (const yard of YARDS) best = Math.min(best, yardDistance(yard, x, z));
   return best;
 }

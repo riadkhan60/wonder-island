@@ -19,7 +19,7 @@ const PLACES = {
   roofs: [-24, 26, Math.PI],
   yard: [-33, -34, Math.PI],
   tower: [0, -33, Math.PI],
-  music: [30, -38, 2.7],
+  music: [32, -39, 3.1],
   park: [16, 34, 1.9],
   glass: [-26, 56, -1.2],
   hangar: [29, 51, 0.5],

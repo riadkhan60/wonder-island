@@ -13,7 +13,7 @@ import { pathDistance } from "@/game/world/city/terrain";
 import type { Point2 } from "@/game/world/types";
 import { FlatPaint, trimmed } from "./flatPaint";
 import { PAVING, RACE } from "./palette";
-import { BORDER, COURTS, YARDS, yardDistance } from "./paving";
+import { BORDER, COURTS, YARDS, yardDistance } from "@/game/world/city/paving";
 
 /** How far above the ground the stones and the race road lie, and what is painted on the road. */
 export const LIFT = { stone: 0.03, road: 0.025, paint: 0.04 } as const;

@@ -5,7 +5,7 @@ import { canalDistance, pathDistance, terrainHeight } from "@/game/world/city/te
 import type { Point2 } from "@/game/world/types";
 import { facesOf, triangles, type Face } from "@/test/models";
 import { PAVING, RACE } from "./palette";
-import { pavedDistance } from "./paving";
+import { pavedDistance } from "@/game/world/city/paving";
 import { ARROWS, buildRaceRoad, buildStreets, LIFT, TILE } from "./roads";
 
 const streets = buildStreets();

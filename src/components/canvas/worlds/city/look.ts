@@ -10,7 +10,7 @@ import { CIRCUIT, HILL } from "@/game/world/city/sites";
 import { canalDistance, coastRadius } from "@/game/world/city/terrain";
 import type { GroundSample, ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, PAVING, RACE, SKY, WATER } from "./palette";
-import { COURTS, pavedDistance } from "./paving";
+import { COURTS, pavedDistance } from "@/game/world/city/paving";
 
 const colour = Object.fromEntries(Object.entries(GROUND).map(([name, hex]) => [name, new THREE.Color(hex)])) as Record<keyof typeof GROUND, THREE.Color>;
 const joint = new THREE.Color(PAVING.joint);

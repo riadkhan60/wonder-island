@@ -22,11 +22,13 @@ import {
   WIND_ENGINE,
   WORKSHOP,
 } from "@/game/world/city/layout";
+import { getScenery, PARTS_SIZE, TREE_SIZE } from "@/game/world/city/scenery";
 import { CANAL, GEAR_BOARD, SPARK_BOARD, WHEEL_SITE } from "@/game/world/city/sites";
-import { BASE_HEIGHT } from "@/game/world/city/terrain";
+import { BASE_HEIGHT, terrainHeight } from "@/game/world/city/terrain";
 import { TUBE } from "@/game/world/city/tube";
-import { beside, block, drum, type Solid } from "../../lib/solids";
+import { beside, block, drum, rooted, type Solid } from "../../lib/solids";
 import { SIZES } from "./buildings";
+import { PARTS_TOP } from "./growth";
 import { GLASS, POT } from "./homes";
 import { DRUM, FLOWERS, LAMP_HIGH, MASTS } from "./street";
 import { WHEEL_STAND } from "./works";
@@ -89,5 +91,14 @@ export function buildSolids(): Solid[] {
     // The round of stone before its door.
     block("copper-pot", HOME, 0, POT.foot - 0.1, 0.9, 0.4, 2),
     block("spark-board", upright(SPARK_BOARD), 0, -0.1, SPARK_BOARD.width / 2 + 0.28, 0.17, SPARK_BOARD.foot + SPARK_BOARD.height),
+  ];
+}
+
+/** The stems of the trees, and the spare cogs, springs and barrels. */
+export function buildScenerySolids(): Solid[] {
+  const { trees, parts } = getScenery();
+  return [
+    ...trees.map((tree, i) => rooted(`tree-${i}`, tree, TREE_SIZE[tree.kind].trunk * tree.scale, TREE_SIZE[tree.kind].height * tree.scale, terrainHeight)),
+    ...parts.map((thing, i) => rooted(`${thing.kind}-${i}`, thing, PARTS_SIZE[thing.kind] * (thing.kind === "cogs" ? 0.8 : 1) * thing.scale, PARTS_TOP[thing.kind] * thing.scale, terrainHeight)),
   ];
 }
