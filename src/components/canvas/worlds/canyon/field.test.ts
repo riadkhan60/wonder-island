@@ -136,9 +136,9 @@ describe("getting the whole field ready to draw", () => {
 });
 
 describe("the room there is to draw the field in", () => {
-  it("makes room in the batch for 84 karts, their wheels, riders and shadows", () => {
+  it("makes room in the batch for 105 karts, their wheels, riders and shadows", () => {
     // A kart for every place on the grid, which is as many as a race can ever have: Milo's and one for each racer.
-    expect(GRID.length).toBe(84);
+    expect(GRID.length).toBe(105);
     expect(FIELD_ROOM.karts).toBe(GRID.length);
     expect(FIELD_ROOM.karts).toBeGreaterThanOrEqual(CUP_FIELD.length + 1);
     // Two wheels of each size on every one of them, and a soft shadow under each.
@@ -151,8 +151,8 @@ describe("the room there is to draw the field in", () => {
       const family = familyOf(id);
       if (family) families.set(id, family);
     }
-    expect(CUP_FIELD.length).toBe(83);
-    expect(families.size).toBe(15);
+    expect(CUP_FIELD.length).toBe(104);
+    expect(families.size).toBe(18);
     const whole = newFieldShapes();
     finish(fieldWork(CUP_FIELD, families, true, whole));
     const models = [...whole.racers.values(), ...whole.families.values()];

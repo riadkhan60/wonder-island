@@ -20,6 +20,7 @@ import { clamp } from "@/game/core/math";
 import { CUP_WORLDS, type RacerId } from "@/game/logic/cupField";
 import type { MarmotId } from "@/game/logic/sledRace";
 import type { LittleKind, Species } from "@/game/world/types";
+import { buildPeacock } from "../../characters/castleFriends";
 import { getFriendModel, getLittleOneGeometry, type FriendModel } from "../../characters/friendParts";
 import { at, ball, box, clipBelow, cylinder, disc, dome, merge, mirrored, paintGradient, part, rod, softBox, torus, tube, turnTo, twoSided, type Vec3 } from "../../lib/geometry";
 import { finish } from "../../lib/background";
@@ -528,9 +529,12 @@ function fitFriend(model: FriendModel): { seat: FriendSeat; parts: THREE.BufferG
   return { seat: { scale, sunk, forward, arms: reaching }, parts: [model.body, eyes, ...placed] };
 }
 
+/** A friend as they are when they drive: as they are at home, but for a peacock, who half closes the great fan of his tail; there is no room beside him for the whole of it. */
+const atTheWheel = (species: Species): FriendModel => (species === "peacock" ? buildPeacock("half") : getFriendModel(species));
+
 /** How a friend of this kind sits in their kart. */
 export function seatFriend(species: Species): FriendSeat {
-  return fitFriend(getFriendModel(species)).seat;
+  return fitFriend(atTheWheel(species)).seat;
 }
 
 /**
@@ -540,7 +544,7 @@ export function seatFriend(species: Species): FriendSeat {
  * handlebars where their shoulders are up over its top.
  */
 function buildFriendDriver(species: Species): THREE.BufferGeometry {
-  const { seat, parts } = fitFriend(getFriendModel(species));
+  const { seat, parts } = fitFriend(atTheWheel(species));
   const { scale, sunk, forward } = seat;
   return clipBelow(merge(parts), sunk - FIT.dip / scale)
     .translate(0, -sunk, 0)

@@ -6,12 +6,12 @@ import { MARMOTS } from "./sledRace";
 
 describe("who races in the Canyon Cup", () => {
   it("is every friend from every world that has joined the Cup, then Skip, Pepper and Monty, then the three marmots of the sled run", () => {
-    expect(CUP_WORLDS.map((world) => world.id)).toEqual(["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden"]);
+    expect(CUP_WORLDS.map((world) => world.id)).toEqual(["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "city", "castle", "funfair"]);
     const friends = CUP_WORLDS.flatMap((world) => world.npcs.map((npc) => npc.id));
-    expect(friends).toHaveLength(77);
+    expect(friends).toHaveLength(98);
     expect(CUP_FIELD).toEqual([...friends, "skip", "pepper", "monty", ...MARMOTS.map((marmot) => marmot.id)]);
     expect(new Set(CUP_FIELD).size).toBe(CUP_FIELD.length);
-    expect(CUP_FIELD).toHaveLength(83);
+    expect(CUP_FIELD).toHaveLength(104);
   });
 
   it("calls each racer by their first name", () => {
@@ -21,6 +21,9 @@ describe("who races in the Canyon Cup", () => {
     expect(racerName("freddie")).toBe("Freddie");
     expect(racerName("gulliver")).toBe("Gulliver");
     expect(racerName("darcy")).toBe("Darcy");
+    expect(racerName("kora")).toBe("Kora");
+    expect(racerName("percy")).toBe("Percy");
+    expect(racerName("vera")).toBe("Vera");
     expect(racerName("skip")).toBe("Skip");
     expect(racerName("monty")).toBe("Monty");
     expect(racerName("bramble")).toBe("Bramble");
@@ -55,10 +58,10 @@ describe("who rides along in a racer's kart", () => {
     }
   });
 
-  it("is every family in the island once every rescue is done: fifteen karts with little ones in, sixty-seven little ones in all", () => {
+  it("is every family in the island once every rescue is done: eighteen karts with little ones in, eighty-two little ones in all", () => {
     const families = CUP_FIELD.map((id) => passengers(id, everyoneHome())).filter((family) => family !== null);
-    expect(families).toHaveLength(15);
-    expect(families.reduce((sum, family) => sum + family.count, 0)).toBe(67);
+    expect(families).toHaveLength(18);
+    expect(families.reduce((sum, family) => sum + family.count, 0)).toBe(82);
     expect(passengers("juno", everyoneHome())).toEqual({ kind: "kit", count: 5 });
   });
 
@@ -68,6 +71,9 @@ describe("who rides along in a racer's kart", () => {
       { world: "railway", host: "daphne", kind: "fawn" },
       { world: "harbour", host: "marnie", kind: "puffling" },
       { world: "garden", host: "lacey", kind: "buglet" },
+      { world: "city", host: "kora", kind: "joey" },
+      { world: "castle", host: "esme", kind: "dragonet" },
+      { world: "funfair", host: "vera", kind: "batling" },
     ] as const;
     for (const { world, host, kind } of newer) {
       expect(familyOf(host), host).toEqual({ kind, count: 5 });

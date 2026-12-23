@@ -63,9 +63,9 @@ module.exports = async (page, h) => {
     should('Escape puts the card away', !(await now()).open && (await now()).world === open[1]);
   }
 
-  // Pressing beside the card puts it away too.
+  // Pressing beside the card puts it away too. (On a small screen there is little of anything beside it.)
   await openCard();
-  if (touch) await page.touchscreen.tap(4, 300); else await page.mouse.click(12, 300);
+  if (touch) await page.touchscreen.tap(4, 300); else await page.mouse.click(4, 300);
   await h.wait(600);
   should('pressing beside the card puts it away', !(await now()).open && (await now()).world === open[1]);
 

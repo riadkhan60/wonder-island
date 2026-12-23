@@ -580,8 +580,14 @@ export function buildSwan(): FriendModel {
 // quill, and a tail he spreads behind him like a sunrise
 // ---------------------------------------------------------------------------
 
-/** How Percy wears his tail: spread in a fan, or folded into a train behind him, which is how he rides. */
-export type PeacockTail = "fan" | "train";
+/** How Percy wears his tail: spread in a fan; half closed, which is how he drives a kart; or folded into a train behind him, which is how he rides. */
+export type PeacockTail = "fan" | "half" | "train";
+
+/** How far round to either side of straight up a fan reaches, how many feathers it has, always as far apart, and how many of its outermost on each side have no eye of the inner row between them. */
+const FANS = {
+  fan: { reach: 1.72, feathers: 13, bare: 2 },
+  half: { reach: 0.5733, feathers: 5, bare: 0 },
+} as const;
 
 /** The eye of a peacock's feather, facing along `n`: gold, with blue in it, and ink in that. */
 function featherEye(p: THREE.Vector3, r: Vec3, n: THREE.Vector3, size: number): THREE.BufferGeometry[] {
@@ -593,7 +599,7 @@ function featherEye(p: THREE.Vector3, r: Vec3, n: THREE.Vector3, size: number): 
   return [oval(size, 1.25, 0.008, c.eyeGold), oval(size * 0.7, 1.15, 0.018, c.eyeBlue), oval(size * 0.4, 1.05, 0.028, c.eyeInk)];
 }
 
-function peacockFan(): THREE.BufferGeometry[] {
+function peacockFan({ reach, feathers, bare }: (typeof FANS)[keyof typeof FANS]): THREE.BufferGeometry[] {
   const c = FRIENDS.peacock;
   const foot = new THREE.Vector3(0, 0.55, -0.3);
   const lean = -0.18;
@@ -603,8 +609,6 @@ function peacockFan(): THREE.BufferGeometry[] {
     // The fan leans back a little, and curls forward at its rim like a shell.
     return new THREE.Vector3(foot.x + Math.sin(a) * out, foot.y + up * Math.cos(lean), foot.z + up * Math.sin(lean) - 0.16 * Math.sin((out / 1.5) * Math.PI * 0.6) + forward);
   };
-  const reach = 1.72;
-  const feathers = 13;
   const rim = (k: number) => -reach + (2 * reach * k) / (feathers - 1);
   const across = (feathers - 1) * 4;
   const row = (out: number, scallop: number) =>
@@ -624,7 +628,7 @@ function peacockFan(): THREE.BufferGeometry[] {
     paint(sheet([row(0.98, 0), row(1.22, 0.02), row(1.38, 0.09)], "each"), c.fan),
     ...Array.from({ length: feathers }, (_, k) => paint(rod(place(rim(k), 0.2, 0.012).toArray() as Vec3, place(rim(k), 1.12, 0.012).toArray() as Vec3, 0.011, 4), c.rib)),
     ...Array.from({ length: feathers }, (_, k) => eyeAt(rim(k), 1.26, 0.105)).flat(),
-    ...Array.from({ length: feathers - 5 }, (_, k) => eyeAt(rim(k + 2) + reach / (feathers - 1), 0.86, 0.082)).flat(),
+    ...Array.from({ length: feathers - 1 - 2 * bare }, (_, k) => eyeAt(rim(k + bare) + reach / (feathers - 1), 0.86, 0.082)).flat(),
   ];
 }
 
@@ -675,7 +679,7 @@ export function buildPeacock(tail: PeacockTail = "fan"): FriendModel {
   const bowAt: Vec3 = [0, 1.0, 0.335];
   return friend({
     body: [
-      ...(tail === "fan" ? peacockFan() : peacockTrain()),
+      ...(tail === "train" ? peacockTrain() : peacockFan(FANS[tail])),
       paintGradient(egg(trunk), c.shade, c.body),
       ...BOTH.flatMap((side) => [
         part(cylinder(0.032, 0.034, 0.34, 7), c.feet, { p: [side * 0.13, 0.2, 0] }),

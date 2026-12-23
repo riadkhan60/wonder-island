@@ -649,29 +649,29 @@ In every world:
   off to watch the karts, all round the island. Find them, they follow Milo home, and they curl up
   in their den.
 - **Six games**, three rounds each, all driven in the kart:
-  - **The Canyon Cup**, with Zola the cheetah. Every friend from all fifteen worlds races Milo,
+  - **The Canyon Cup**, with Zola the cheetah. Every friend from all eighteen worlds races Milo,
     Zola and Juno among them, with the canyon's own racers, Skip the jackrabbit, Pepper the
-    meerkat and Monty the tortoise, and the three marmots from the sled run in Breezy Peaks: 84
-    karts, four abreast on a grid twenty-one rows deep that reaches back round the last bend. A
-    grown-up whose little ones Milo has brought home takes them along, in wicker baskets on the
-    sides and nose of the kart; little ones still lost stay lost until they are found, Juno's kits
-    too, and the lambs stay in their meadow. It is two laps in the first round and three after that,
-    with the kart the child's to drive all the way round. Every race is drawn afresh. Each racer
-    gets a pace of their own for that race, so any of them can be the quickest, and they line up
-    roughly in that order, the quicker nearer the front but each up to twelve places either way of
-    it, so that the friends have one another to get past as well. Milo starts with somewhere between
-    seventeen and thirty-four of them in front of him and all the rest behind. Each racer's pace
-    comes and goes through the race, a spell a little quicker and then a little gentler, so the
-    order keeps changing, and one who falls a long way behind him picks up speed, so as not to be
-    lapped. Zola starts each race with "Ready… Steady… Go!". Begun as soon as Milo has landed, it
-    finds the others still on their way: "Here come all our friends!", and one after another they
-    pop up in their places on the grid before the first word is said. A lap is counted by the white
-    stripes painted across the road, crossed in turn, so there is no short way round; a child who
-    misses one is told which, and can go back for it. Coming in the first three finishes the round,
-    and a place gained in the first three is always said. Further back Milo often gets past several
-    friends in a row, so the friend he has just got past is named ("You passed Juno!") at most once
-    every five seconds, and only while nothing else is being said. On the screen the race shows only
-    the lap and the place, never a time.
+    meerkat and Monty the tortoise, and the three marmots from the sled run in Breezy Peaks: 105
+    karts, in twenty-one rows of three with two more in the gaps behind each, on a grid that
+    reaches back round the last bend. A grown-up whose little ones Milo has brought home takes them
+    along, in wicker baskets on the sides and nose of the kart; little ones still lost stay lost
+    until they are found, Juno's kits too, and the lambs stay in their meadow. It is two laps in the
+    first round and three after that, with the kart the child's to drive all the way round. Every
+    race is drawn afresh. Each racer gets a pace of their own for that race, so any of them can be
+    the quickest, and they line up roughly in that order, the quicker nearer the front but each up
+    to eight places either way of it, so that the friends have one another to get past as well. Milo
+    starts with somewhere between sixteen and twenty-seven of them in front of him and all the rest
+    behind. Each racer's pace comes and goes through the race, a spell a little quicker and then a
+    little gentler, so the order keeps changing, and one who falls a long way behind him picks up
+    speed, so as not to be lapped. Zola starts each race with "Ready… Steady… Go!". Begun as soon as
+    Milo has landed, it finds the others still on their way: "Here come all our friends!", and one
+    after another they pop up in their places on the grid before the first word is said. A lap is
+    counted by the white stripes painted across the road, crossed in turn, so there is no short way
+    round; a child who misses one is told which, and can go back for it. Coming in the first three
+    finishes the round, and a place gained in the first three is always said. Further back Milo
+    often gets past several friends in a row, so the friend he has just got past is named ("You
+    passed Juno!") at most once every five seconds, and only while nothing else is being said. On
+    the screen the race shows only the lap and the place, never a time.
   - **Sum Gates**, with Ozzie the ostrich. Rows of three numbered gates stand across the circuit.
     A sum is asked, and Milo drives through the gate that shows its answer: adding within twenty
     in the first round, taking away within twenty in the second and the two, five and ten times
@@ -984,10 +984,11 @@ In every world:
   and the stars found there, and touching it flies there. One that is not open yet is the faint
   outline its sticker will go in, with the number of stars it still wants. The world Milo is in is
   golden, with his face in its corner, and stays put when it is touched, as the Stay here button
-  does. All fifteen are in view at once at every screen size measured, with nothing to scroll: five
+  does. All eighteen are in view at once at every screen size measured, with nothing to scroll: six
   to a row on a wide screen or a phone held sideways, where the balloon and its question move to the
-  side, and three to a row on an upright one. The rows share out whatever height there is, and on a
-  small screen a sticker says only how many stars, "20" for "20 / 20".
+  side, and three to a row on an upright one, or four on a very short one. The rows share out
+  whatever height there is, and on a small screen a sticker says only how many stars, "20" for
+  "20 / 20".
 - Each world keeps its own stars, little ones, gems, game rounds, places helped at and tunes
   copied. Levels and stickers count for all of them.
 - The page for grown-ups has a switch, **Open every world now**, for a child who wants to start on
@@ -1352,16 +1353,17 @@ A few choices worth knowing about:
 4. Pictures and sound: stickers and faces in `ui/art`, a music loop in
    `scripts/generate-sounds.mjs`.
 5. The balloon's card (`styles/balloon.css`): a new world gets its place on it by itself, and the
-   rows are counted from the worlds, five places to a row on a wide or sideways screen and three on
-   an upright one. A sixteenth world starts a new row on both, so run
+   rows are counted from the worlds, six places to a row on a wide or sideways screen and three on
+   an upright one, or four on a very short one. A nineteenth world starts a new row on both, so run
    `tools/play/scenarios/balloon-card.js`, which measures the card at 1,820 sizes: it says so if a
    name no longer fits, a place is smaller than a child's finger needs or anything has to scroll.
 6. The Canyon Cup: a new world's friends join its field once the world is in the list at the top of
    `logic/cupField.ts`. Their karts need their world's colour in `KART_TEAMS`
    (`worlds/canyon/palette.ts`), and the tests in `worlds/canyon/karts.test.ts` check that each new
-   friend sits in a kart properly. The grid has a place for each of today's 84 karts and no more:
-   with more racers it needs more rows (`GRID` in `game/world/canyon/circuit.ts`), and it already
-   reaches back round the last bend.
+   friend sits in a kart properly. The grid has a place for each of today's 105 karts and no more.
+   It is as wide as the road allows and reaches back round the last bend to the last of the white
+   stripes that count a lap (`GRID` in `game/world/canyon/circuit.ts`), so more racers would need a
+   longer circuit, or a second race.
 7. A game that sizes its buttons by the height of the screen should read `--seen-vh`, set on
    `.activity` in `styles/hud.css`, which is the height a phone's browser leaves when its bars are
    showing. `tools/play/scenarios/games-fit.js` measures the screens of the games at more than 250
@@ -1398,28 +1400,28 @@ The target is a mid-range Android phone.
 - What is both scattered about and shown up close has two models. Each shell has a detailed one
   for Coral's game (530 to 1,280 triangles) and a plain one of the same shape and color (100 to
   140) for the 240 that lie on the sand.
-- The Canyon Cup's 83 racers are drawn as one. Each racer in their kart has four shapes, and each
+- The Canyon Cup's 104 racers are drawn as one. Each racer in their kart has four shapes, and each
   family riding with one has three: as made, for close up, and simpler ones for further off, made
   with the mesh simplifier that comes with three.js, which keeps how each corner it keeps is lit.
   All of them sit in one batched mesh, and each frame every kart is given the shape for how far off
   it is, so the whole field takes one draw call, one more for its shadow on Medium and High, and the
-  wheels a few more. Far off, the 83 racers come to about 57,000 triangles instead of about 392,000,
-  and tests draw each simpler shape from where it takes over and allow it to change no more than a
-  twenty-fifth of the picture, or a sixteenth for the simplest of a racer's four, which takes over
-  where a kart is no more than twenty pixels high on High and forty on Low. Shadows are cast with
-  the simplest shapes, which show all a shadow can. The shapes are too many to make at once on a
-  phone, so they are made a few milliseconds at a time from the moment Milo lands in the canyon, in
-  tasks of their own at the browser's priority for what is soon to be seen. Its background priority
-  waits for a moment with nothing else to do, which a page drawing every frame may never have. A
-  child who starts the Cup before the shapes are all made hears "Here come all our friends!", and
-  the rest are made in bigger steps, those in view of Milo and those behind him by turns; each
-  friend pops up on the grid as soon as their own shape is there. Zola says "Ready…" once all of
-  them are, or after twenty seconds at most, and whoever is still missing then joins as the race
-  goes on. Making all the shapes is about two seconds of work on the machine the tests run on; how
-  long that takes spread between frames depends on how long the frames themselves take. In the
+  wheels a few more. Far off, the 104 racers come to about 73,000 triangles instead of about
+  500,000, and tests draw each simpler shape from where it takes over and allow it to change no more
+  than a twenty-fifth of the picture, or a sixteenth for the simplest of a racer's four, which takes
+  over where a kart is no more than twenty pixels high on High and forty on Low. Shadows are cast
+  with the simplest shapes, which show all a shadow can. The shapes are too many to make at once on
+  a phone, so they are made a few milliseconds at a time from the moment Milo lands in the canyon,
+  in tasks of their own at the browser's priority for what is soon to be seen. Its background
+  priority waits for a moment with nothing else to do, which a page drawing every frame may never
+  have. A child who starts the Cup before the shapes are all made hears "Here come all our
+  friends!", and the rest are made in bigger steps, those in view of Milo and those behind him by
+  turns; each friend pops up on the grid as soon as their own shape is there. Zola says "Ready…"
+  once all of them are, or after twenty seconds at most, and whoever is still missing then joins as
+  the race goes on. Making all the shapes is a few seconds of work on the machine the tests run on;
+  how long that takes spread between frames depends on how long the frames themselves take. In the
   production build in the test browser, which draws without a graphics chip and took about 120 ms
-  over each frame of the canyon, the field was ready 40 seconds after landing; started the moment
-  Milo landed, the Cup waited 7 seconds for them on Low and 10 on Medium. While the Cup is on, the
+  over each frame of the canyon, the field was ready 39 seconds after landing; started the moment
+  Milo landed, the Cup waited 7 seconds for them on Low and 11 on Medium. While the Cup is on, the
   friends who stand about the canyon are hidden: they are out racing.
 - Only the world Milo is in is built in 3D. Flying away releases the ground, water, trees,
   decorations and special effects of the world he leaves. The small models of the animal friends,
@@ -1563,14 +1565,13 @@ The target is a mid-range Android phone.
   parcel on its way 80 and about 227,000, Kart Skittles with the skittles standing 64 and about
   221,000, the Long Jump while a jump is aimed 49 and about 204,000 and Park It! 46 and about
   201,000; driving about the island costs 55 and about 211,000, and walking about near Juno 54 and
-  about 205,000. The Canyon Cup, with all 84 karts and every family riding, was measured on the
-  grid, as the field gets away and in the middle of the pack: on Low it costs 50 to 59 draw calls,
+  about 205,000. The Canyon Cup, with all 105 karts and every family riding, was measured on the
+  grid, as the field gets away and in the middle of the pack: on Low it costs 51 to 58 draw calls,
   less than walking about costs, since the friends who stand about are hidden while they race, and
-  about 258,000 to 344,000 triangles; on Medium 92 to 106 and about 460,000 to 563,000; on High 92
-  to 103 and about 486,000 to 606,000, still the most triangles of anything measured in any world.
+  about 279,000 to 370,000 triangles; on Medium 96 to 105 and about 468,000 to 601,000; on High 97
+  to 107 and about 494,000 to 616,000, still the most triangles of anything measured in any world.
   How much of the field is close by on the grid depends on where Milo starts, which changes from
-  race to race: these are the ends of two runs, from two places on the grid. On High, Sum Gates asks
-  for the most draw calls, 143.
+  race to race. On High, Sum Gates asks for the most draw calls, 143.
 
   The town's games are played on the island as well, two of them from the digger's seat. Measured
   at a moment in each, on Low, Ramp Roll costs 93 draw calls and about 162,000 triangles, the
@@ -1927,14 +1928,15 @@ The target is a mid-range Android phone.
   all 63 karts: from 18th or 19th of 63 on the grid Milo came second in the race each run plays, and
   the pilot never once stood stuck against a kart or a wall. At the end each friend has something
   new to say, the sticker book shows everything done, and the title screen shows 20 / 20 stars.
-- The Canyon Cup alone was raced again with all 84 karts, on Low in a 960×540 window, by the same
+- The Canyon Cup alone was raced again with all 105 karts, on Low in a 960×540 window, by the same
   pilot (`canyon-cup-race.js`), with the little ones of every world home, so that every family rode
-  along. From 21st, 24th and 22nd of the 84 on the grid Milo came second in each of the three
-  races, at the first try, in 86 seconds for the two laps of the first and 112 and 110 for the three
-  of the others, and never once stood stuck. What a phone that cannot keep up would show was looked
-  at with the page slowed down six times (`canyon-cup-wait.js`): friend after friend popped up on
-  the grid, and when the longest wait was over, after twenty seconds, 71 of the 84 karts stood
-  there, Milo's among them, and the rest came in as the race went on.
+  along. From 24th, 26th and 25th of the 105 on the grid Milo came second in each of the three
+  races, at the first try, in 94 seconds for the two laps of the first and 111 and 112 for the three
+  of the others, and never once had to back away from anything. What a phone that cannot keep up
+  would show was looked at with the page slowed down six times (`canyon-cup-wait.js`): friend after
+  friend popped up on the grid, those in front of Milo and beside him among the first, and when the
+  longest wait was over, after twenty seconds, 71 of the 105 karts stood there, Milo's among them,
+  and the rest came in as the race went on.
 - Whistle Junction, Puffin Harbour and Dewdrop Garden were played from start to finish in the
   production build with all fifteen worlds, by scripts that are in the repository (in
   `tools/play/scenarios`: `railway-whole.js` and `railway-rounds.js`, `harbour-world.js` and

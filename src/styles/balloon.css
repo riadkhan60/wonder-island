@@ -3,10 +3,11 @@
 @layer components {
   /*
    * Every world is in view at once, however small the screen: three to a row
-   * on an upright one, five to a row on one held sideways. A row is as high as
-   * the screen allows, which is what the balloon, the question and the card's
-   * edges leave of it, shared out between the rows. The rows are counted from
-   * the worlds, so a new world needs nothing here.
+   * on an upright one, or four on a short one, and six to a row on one held
+   * sideways. A row is as high as the screen allows, which is what the
+   * balloon, the question and the card's edges leave of it, shared out between
+   * the rows. The rows are counted from the worlds, so a new world needs
+   * nothing here.
    *
    * The screen's height is counted in --seen-vh, the height that is left when
    * a phone's browser shows its bars, or in plain vh on a browser that cannot
@@ -86,8 +87,8 @@
     }
 
     .worlds {
-      --across: 5;
-      --down: var(--rows-of-five);
+      --across: 6;
+      --down: var(--rows-of-six);
     }
   }
 
@@ -136,6 +137,26 @@
     }
 
     .sheet--worlds .sheet__actions {
+      display: none;
+    }
+  }
+
+  /* On one shorter still, a small phone with its browser's bars showing, rows of three would be too low to see a picture in. */
+  @media (orientation: portrait) and (max-height: 34.49rem) and (min-width: 20rem) {
+    .worlds {
+      --across: 4;
+      --down: var(--rows-of-four);
+    }
+  }
+
+  /* The narrowest has no room for four: the balloon and the question leave theirs to the worlds. */
+  @media (orientation: portrait) and (max-height: 34.49rem) and (max-width: 19.99rem) {
+    .sheet--worlds {
+      --gap: 0.3rem;
+      --around: 3.6rem;
+    }
+
+    .sheet--worlds .sheet__medallion {
       display: none;
     }
   }
@@ -196,7 +217,7 @@
     }
   }
 
-  /* A small old phone held sideways has room for the worlds and nothing else. The question is still read out. */
+  /* A small old phone held sideways has room for the worlds and nothing else. */
   @media (orientation: landscape) and (max-height: 41.99rem) and (max-width: 39.99rem) {
     .sheet--worlds {
       --beside: 1.8rem;
@@ -209,11 +230,15 @@
     .sheet--worlds :is(.sheet__medallion, .sheet__actions) {
       display: none;
     }
+  }
 
+  /* On both of the smallest the question is not written down. It is still read out. */
+  @media (orientation: portrait) and (max-height: 34.49rem) and (max-width: 19.99rem), (orientation: landscape) and (max-height: 41.99rem) and (max-width: 39.99rem) {
     .sheet--worlds .sheet__title {
       position: absolute;
       inline-size: 1px;
       block-size: 1px;
+      min-block-size: 0;
       margin: 0;
       overflow: hidden;
       clip-path: inset(50%);
@@ -409,7 +434,7 @@
   }
 
   /* A narrow one leaves the "more" to the voice: a lock, a number and a star. */
-  @container place (max-width: 5.99rem) {
+  @container place (max-width: 6.49rem) {
     .world__more {
       display: none;
     }
@@ -462,6 +487,27 @@
     .world__milo {
       align-self: center;
       justify-self: end;
+    }
+  }
+
+  /* One that is narrow as well has no room beside the picture for what a closed world still wants, which lies over the faded picture's lower edge; and "Stay here" takes both lines of the name. */
+  @container place (max-height: 5.74rem) and (max-width: 5.49rem) {
+    .world[data-state="closed"] .world__scene {
+      justify-items: center;
+    }
+
+    .world__need {
+      align-self: end;
+      justify-self: center;
+      margin: 0;
+      padding-inline: 0.25em;
+    }
+
+    .world__stay {
+      inline-size: min-content;
+      line-height: 1.05;
+      text-align: center;
+      white-space: normal;
     }
   }
 }

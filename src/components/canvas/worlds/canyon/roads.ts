@@ -171,17 +171,20 @@ function paintCircuit(brush: Brush): void {
       }),
     );
   }
+  // The dashes down the middle stop short of the starting grid, where karts stand down the middle as well.
+  const gridBack = LAP_LENGTH + GRID[GRID.length - 1].along - gridAhead;
   for (let k = 0; k < BLOCKS; k++) {
     const near = rows[k];
     // The last block ends exactly where the first began.
     const far = rows[(k + 1) % BLOCKS];
     const bend = bends(k);
+    const dash = k % 4 < 2 && (k + 1) * block < gridBack;
     const kerbColour = k % 2 === 0 ? ROAD.kerbRed : ROAD.kerbWhite;
     const colours = [
       bend ? kerbColour : ROAD.line,
       bend ? kerbColour : ROAD.tarmac,
       ROAD.tarmac,
-      k % 4 < 2 ? ROAD.dash : ROAD.tarmac,
+      dash ? ROAD.dash : ROAD.tarmac,
       ROAD.tarmac,
       bend ? kerbColour : ROAD.tarmac,
       bend ? kerbColour : ROAD.line,

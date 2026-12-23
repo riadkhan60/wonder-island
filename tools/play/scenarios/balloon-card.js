@@ -7,6 +7,7 @@
 //   ALL=1                               prints every size and not only the ones with something wrong
 //   SIZES=844x390,360x640               a picture at each of these sizes instead: tools/play/shots/card-<state>-<size>.png
 //                                       (with TOUCH=1 DSF=2 for a phone's)
+//   CSS=<file.css>                      rules to try on top of the game's own, before they go into src/styles
 //   NOTCH=1                             the phones with a notch or an island at the side instead, held sideways, with and
 //                                       without the browser's bars: is anything on the card under it?
 //
@@ -111,6 +112,7 @@ module.exports = async (page, h) => {
   const pictures = process.env.SIZES?.split(',').map((size) => size.split('x').map(Number));
   const states = (process.env.STATES || 'closed,part,most,all,done').split(',');
   await page.addScriptTag({ content: `window.__lookAtCard = ${look}` });
+  if (process.env.CSS) await page.addStyleTag({ content: require('fs').readFileSync(process.env.CSS, 'utf8') });
   await page.evaluate(() => window.__WONDER__.settings.getState().update({ quality: 'low', voice: false, musicOn: false, soundOn: false, openWorlds: false }));
   await page.evaluate(() => window.__WONDER__.progress.getState().reset());
   if (process.env.WORLD) {

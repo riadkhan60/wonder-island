@@ -130,22 +130,29 @@ describe("finding the road", () => {
 });
 
 describe("the starting grid", () => {
-  it("lines up a kart for everyone in the Cup behind the start line: four abreast, row behind row, the front row first", () => {
-    // Seventy-seven friends, six racers, and Milo.
-    expect(GRID.length).toBeGreaterThanOrEqual(84);
-    expect(GRID.length % 4).toBe(0);
-    for (let row = 0; row < GRID.length / 4; row++) {
-      const slots = GRID.slice(row * 4, row * 4 + 4);
-      expect(new Set(slots.map((slot) => slot.along)).size, `row ${row}`).toBe(1);
-      // Left to right across the road, evenly, with the middle of the road between the middle two.
-      expect(slots.map((slot) => slot.side)).toEqual(GRID_ACROSS);
-      // A kart's own length from nose to tail, and about half of it again to the row in front.
-      if (row > 0) expect(GRID[(row - 1) * 4].along - slots[0].along, `row ${row}`).toBeGreaterThanOrEqual(2.8);
+  it("lines up a kart for everyone in the Cup behind the start line: five lanes, every other one half a row further back, front first", () => {
+    // Ninety-eight friends, six racers, and Milo.
+    expect(GRID).toHaveLength(105);
+    const lanes = GRID_ACROSS.length;
+    expect(lanes).toBe(5);
+    for (let row = 0; row < GRID.length / lanes; row++) {
+      const slots = GRID.slice(row * lanes, row * lanes + lanes);
+      // Three in front, by either edge and in the middle of the road; and two behind them, each between two of those.
+      expect(slots.map((slot) => slot.side), `row ${row}`).toEqual([0, 2, 4, 1, 3].map((lane) => GRID_ACROSS[lane]));
+      expect(new Set(slots.slice(0, 3).map((slot) => slot.along)).size, `row ${row}`).toBe(1);
+      expect(new Set(slots.slice(3).map((slot) => slot.along)).size, `row ${row}`).toBe(1);
+      const next = GRID[(row + 1) * lanes];
+      // A kart's own length from nose to tail, and about half of it again to the one in front in its own lane.
+      if (next) expect(slots[0].along - next.along, `row ${row}`).toBeCloseTo(2.8, 9);
+      if (next) expect(slots[0].along - slots[3].along, `row ${row}`).toBeCloseTo((slots[0].along - next.along) / 2, 9);
     }
+    // Nobody comes before a kart that stands further forward.
+    for (let i = 1; i < GRID.length; i++) expect(GRID[i].along, `slot ${i}`).toBeLessThanOrEqual(GRID[i - 1].along);
     expect(GRID[0].along).toBeLessThan(-3);
     expect(GRID[0].along).toBeGreaterThan(-6);
-    for (let i = 1; i < GRID_ACROSS.length; i++) expect(GRID_ACROSS[i] - GRID_ACROSS[i - 1]).toBeCloseTo(2.1, 9);
-    expect(GRID_ACROSS[1] + GRID_ACROSS[2]).toBeCloseTo(0, 9);
+    // The lanes are left to right across the road, evenly, with the middle one in the middle of it.
+    for (let i = 1; i < lanes; i++) expect(GRID_ACROSS[i] - GRID_ACROSS[i - 1]).toBeCloseTo(1.75, 9);
+    expect(GRID_ACROSS[2]).toBe(0);
   });
 
   it("keeps every kart on the tarmac, with room to steer either side, and the last row in the last bend, clear of the stripe in the middle of it", () => {
@@ -172,7 +179,7 @@ describe("the starting grid", () => {
   });
 
   it("points the front row east, the way the race goes", () => {
-    for (let slot = 0; slot < 4; slot++) expect(gridSpot(slot).yaw).toBeCloseTo(Math.PI / 2, 9);
+    for (let slot = 0; slot < GRID_ACROSS.length; slot++) expect(gridSpot(slot).yaw).toBeCloseTo(Math.PI / 2, 9);
   });
 });
 

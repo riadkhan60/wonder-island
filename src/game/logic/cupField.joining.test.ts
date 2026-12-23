@@ -24,7 +24,7 @@ describe("a world that has not joined the Canyon Cup", () => {
   it("sends nobody to the race, so the field is who it was", () => {
     expect(CUP_WORLDS.map((world) => world.id)).toEqual([...CUP_WORLD_IDS]);
     expect(CUP_FIELD).not.toContain(nobody);
-    expect(CUP_FIELD).toHaveLength(83);
+    expect(CUP_FIELD).toHaveLength(104);
   });
 
   it("has no family riding in any kart, whether or not its little ones are home", () => {

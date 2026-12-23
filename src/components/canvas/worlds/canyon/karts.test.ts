@@ -532,6 +532,18 @@ describe("the whole field of the Canyon Cup", () => {
     expect(reaching).toBeGreaterThan(FRIENDS.length * 0.8);
   });
 
+  it("half closes Percy's fan while he drives, so that he sits as big at the wheel as the others, with his feathers up behind his head", () => {
+    // With his fan spread there would only be room for him at half the size of the rest.
+    const others = FRIENDS.filter(({ species }) => species !== "peacock").map(({ species }) => seatFriend(species).scale);
+    others.sort((a, b) => a - b);
+    expect(seatFriend("peacock").scale).toBeGreaterThanOrEqual(others[Math.floor(others.length / 2)] - 1e-9);
+    const percy = seated(buildDriver("percy"));
+    const { fan, fanShade, body } = FRIEND_COLOURS.peacock;
+    const top = (colour: string) => Math.max(...painted(percy, colour).map((corner) => corner.y));
+    expect(top(fan)).toBeGreaterThan(top(body));
+    expect(Math.max(...[fan, fanShade].flatMap((colour) => painted(percy, colour).map((corner) => Math.abs(corner.x))))).toBeLessThan(0.52);
+  });
+
   it("puts each marmot's paws on the grips of their handlebars, as on the rope of their sled", () => {
     for (const { id } of MARMOTS) {
       const marmot = buildDriver(id);
@@ -773,7 +785,7 @@ describe("the field far off: each racer and family drawn simpler the further off
     return made.get(id)!;
   };
 
-  it("draws each racer close up just as they are made, and simpler at each level further off: far off, in under a third of the triangles, the whole field in under 60,000", () => {
+  it("draws each racer close up just as they are made, and simpler at each level further off: far off, in under a third of the triangles, the whole field in under 75,000", () => {
     expect(KART_DETAIL[0]).toBe(0);
     for (let i = 1; i < KART_DETAIL.length; i++) expect(KART_DETAIL[i]).toBeGreaterThan(KART_DETAIL[i - 1]);
     let field = 0;
@@ -786,7 +798,7 @@ describe("the field far off: each racer and family drawn simpler the further off
       expect(triangles(levels[3]), id).toBeLessThan(triangles(levels[2]));
       field += triangles(levels[3]);
     }
-    expect(field).toBeLessThan(60_000);
+    expect(field).toBeLessThan(75_000);
   }, 60_000);
 
   it("keeps each racer's size, and draws them looking just as they do close up from where each simpler shape takes over", () => {

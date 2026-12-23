@@ -105,7 +105,8 @@ describe("the balloon's card", () => {
   it("makes as many rows as the worlds need, for a screen of either shape", () => {
     const html = renderToStaticMarkup(createElement(WorldPicker));
     expect(html).toContain(`--rows-of-three:${Math.ceil(ALL_WORLDS.length / 3)}`);
-    expect(html).toContain(`--rows-of-five:${Math.ceil(ALL_WORLDS.length / 5)}`);
+    expect(html).toContain(`--rows-of-four:${Math.ceil(ALL_WORLDS.length / 4)}`);
+    expect(html).toContain(`--rows-of-six:${Math.ceil(ALL_WORLDS.length / 6)}`);
   });
 
   it("always has a way out: the place Milo is in, and a button below", () => {

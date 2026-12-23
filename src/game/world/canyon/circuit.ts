@@ -172,24 +172,31 @@ export interface GridSlot {
   side: number;
 }
 
-/** Where across the road the karts of a row of the grid stand, left to right. */
-export const GRID_ACROSS: readonly number[] = [-3.15, -1.05, 1.05, 3.15];
+/** The lanes the karts line up in across the road, left to right. */
+export const GRID_ACROSS: readonly number[] = [-3.5, -1.75, 0, 1.75, 3.5];
 
-/** How far back from the line the front row waits, and how far behind each row the next. */
+/** How far back from the line the front row waits, and how far behind each kart the next in its lane. */
 const GRID_FRONT = -4;
-const GRID_ROW = 2.85;
+const GRID_ROW = 2.8;
+
+/** The lanes of a row in the order of its places: the three that stand in front, left to right, and then the two between them, half a row further back. */
+const ROW_LANES = [0, 2, 4, 1, 3] as const;
 
 /**
- * A place for everyone in the Cup: seventy-seven friends, six racers, and
- * Milo. Four abreast, row behind row, the front row first and left to right
- * across each row. The start straight reaches forty metres back from the
- * line, so the last eight rows wait round the last bend, the very last just
- * in front of the stripe in the middle of it.
+ * A place for everyone in the Cup: ninety-eight friends, six racers, and
+ * Milo. Five lanes of karts, every other lane half a row behind the ones
+ * beside it, as real racing karts line up: five lanes would be too close side
+ * by side, and this way every kart has as much room as four abreast would
+ * give it. The front comes first, and left to right across each row. The
+ * start straight reaches forty metres back from the line, so the last eight
+ * rows wait round the last bend, the very last just in front of the stripe
+ * in the middle of it.
  */
-export const GRID: readonly GridSlot[] = Array.from({ length: 84 }, (_, i) => ({
-  along: GRID_FRONT - Math.floor(i / GRID_ACROSS.length) * GRID_ROW,
-  side: GRID_ACROSS[i % GRID_ACROSS.length],
-}));
+export const GRID: readonly GridSlot[] = Array.from({ length: 105 }, (_, i) => {
+  const lane = ROW_LANES[i % ROW_LANES.length];
+  const back = Math.floor(i / ROW_LANES.length) + (lane % 2) / 2;
+  return { along: GRID_FRONT - back * GRID_ROW, side: GRID_ACROSS[lane] };
+});
 
 /** A place on the road: `side` to the right of its middle at `along`, facing the way the circuit is driven. */
 export function roadSpot(along: number, side: number): { x: number; z: number; yaw: number } {

@@ -538,10 +538,14 @@ describe("the circuit", () => {
         expect(at(slot.along + gridAhead + off, slot.side), "the bar").toBe(ROAD.line);
         for (const side of [-1, 1]) expect(at(slot.along + gridAhead - gridArm / 2, slot.side + side * gridHalf + off), "an arm, across").toBe(ROAD.line);
       }
-      // Clear of the chequers, of the dashes down the middle and of the lines and kerbs along the edges.
+      // Clear of the chequers, and of the lines and the kerbs along the edges.
       expect(slot.along + gridAhead).toBeLessThan(-ROAD_MARKS.chequer - 0.5);
-      expect(Math.abs(slot.side) - gridHalf - 0.1).toBeGreaterThan(ROAD_MARKS.dash / 2 + 0.3);
-      expect(Math.abs(slot.side) + gridHalf + 0.1).toBeLessThan(HALF - ROAD_MARKS.kerb - 0.3);
+      expect(Math.abs(slot.side) + gridHalf + 0.09).toBeLessThan(HALF - ROAD_MARKS.kerb - 0.05);
+    }
+    // There are karts down the middle of the road as well, so the dashes stop short of the grid, and there is nothing down the middle but the places.
+    for (let s = GRID_BACK; s < -ROAD_MARKS.chequer - 0.1; s += 0.1) {
+      const bar = GRID.some((slot) => slot.side === 0 && Math.abs(slot.along + gridAhead - s) < 0.12);
+      if (!bar) expect(at(s, 0), `down the middle at ${s.toFixed(1)}`).toBe(ROAD.tarmac);
     }
   });
 });

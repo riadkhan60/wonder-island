@@ -3,7 +3,7 @@
  *
  * Milo races every friend he has made on the island: the friends from every
  * world, Skip, Pepper and Monty, and the three marmots from Breezy Peaks,
- * eighty-four karts in all. They drive laps of the circuit: two in the first
+ * a hundred and five karts in all. They drive laps of the circuit: two in the first
  * round, three after that. Milo's kart is the child's to drive, all the way
  * round: go, brake and the wheel. The others drive themselves, with the same
  * pedals and the same kart.
@@ -60,7 +60,7 @@ export const CUP = {
    */
   quickest: 0.88,
   gentlest: 0.5,
-  spread: 0.46,
+  spread: 0.4,
   /** However often a round is raced again, the quickest never goes more gently than this, nor the gentlest than this, and those between in between. */
   floorQuickest: 0.6,
   floorGentlest: 0.4,
@@ -72,22 +72,28 @@ export const CUP = {
   laneWobble: 0.2,
   /**
    * How far down the grid Milo starts: somewhere between these shares of the
-   * way back, which with the whole field puts from seventeen to thirty-four of
+   * way back, which with the whole field puts from sixteen to twenty-seven of
    * the others in front of him: as many as a child who drives well can get
    * past in two laps. The rest of the field starts behind him.
    */
-  miloFrom: 0.205,
-  miloTo: 0.405,
+  miloFrom: 0.15,
+  miloTo: 0.26,
   /**
    * Raced again with the others held under his pace, he starts nearer the
-   * front: between these shares of the way back, with from six to fourteen of
+   * front: between these shares of the way back, with from five to twelve of
    * the whole field in front of him, so that he is not long in the crowd
    * behind them in the first bends.
    */
-  againFrom: 0.072,
-  againTo: 0.168,
-  /** The others line up in roughly the order of their pace, the quicker towards the front: each is drawn up to this many places either way of where its pace would put it. */
-  gridShuffle: 12,
+  againFrom: 0.05,
+  againTo: 0.114,
+  /**
+   * The others line up in roughly the order of their pace, the quicker
+   * towards the front: each is drawn up to this many places either way of
+   * where its pace would put it. Any more, and so many gentle ones stand in
+   * front of quick ones that the crowd keeps together, five abreast, with no
+   * way through it for a lap.
+   */
+  gridShuffle: 8,
   /**
    * Through a race each racer's pace comes and goes by up to this share of
    * itself, and its lane by up to this far either way, over a spell of

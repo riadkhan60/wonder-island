@@ -187,6 +187,10 @@ describe("the friends of Storybook Castle", () => {
     let rings = 0;
     for (let x = -1.2; x <= 1.2; x += 0.04) for (let y = 0.4; y <= 2; y += 0.04) if (isPaint(seen(ALL.peacock.body, x, y), c.eyeInk)) rings++;
     expect(rings).toBeGreaterThan(25);
+    // The inner row of eyes keeps to the upper feathers: the lowest ones are behind his wings.
+    const inner = paintedIn(ALL.peacock.body, c.eyeInk).filter((p) => p.z < 0 && Math.hypot(p.x, p.y - 0.55) < 1);
+    expect(inner.length).toBeGreaterThan(40);
+    expect(Math.min(...inner.map((p) => p.y))).toBeGreaterThan(0.85);
   });
 
   it("folds Percy's tail into a long train when he sits on a pony", () => {
@@ -198,6 +202,21 @@ describe("the friends of Storybook Castle", () => {
     expect(train.min.z).toBeLessThan(-0.9);
     expect(paintedIn(riding.body, c.eyeInk).length).toBeGreaterThan(20);
     expect(riding.rig).toEqual(ALL.peacock.rig);
+  });
+
+  it("half closes Percy's fan when he sits at the wheel of a kart: a sheaf of a few feathers up behind his head, no wider than his seat", () => {
+    const c = FRIENDS.peacock;
+    const driving = buildPeacock("half");
+    const sheaf = bounds(paintedIn(driving.body, c.fan, c.fanShade));
+    expect(sheaf.max.x - sheaf.min.x).toBeLessThan(1.6);
+    expect(sheaf.max.x + sheaf.min.x).toBeCloseTo(0, 3);
+    expect(sheaf.max.y).toBeGreaterThan(driving.rig.eyes[1] + 0.2);
+    // The eyes of its feathers are as big and as far apart as in the whole fan, and none lies over another.
+    for (const colour of [c.eyeGold, c.eyeBlue, c.eyeInk]) evenly(paintedIn(driving.body, colour).filter((p) => p.z < 0), 30);
+    let rings = 0;
+    for (let x = -0.8; x <= 0.8; x += 0.04) for (let y = 0.8; y <= 2; y += 0.04) if (isPaint(seen(driving.body, x, y), c.eyeInk)) rings++;
+    expect(rings).toBeGreaterThan(8);
+    expect(driving.rig).toEqual(ALL.peacock.rig);
   });
 
   it("crowns Percy with a crest of little plumes, and gives him a poet's bow and a quill", () => {
