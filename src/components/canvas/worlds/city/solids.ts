@@ -1,0 +1,90 @@
+/**
+ * What stops Milo among the buildings of Cogwheel City: plain drums and
+ * blocks, worked out here, away from the drawing, so that tests can walk
+ * round every one of them. The reels, the big flat gear, the tower's drum,
+ * the coil and the bridges bring their own (see Props).
+ */
+import {
+  ENGINE,
+  FLOWER_BOX,
+  GARDEN_LEGS,
+  GARDEN_TUBS,
+  GEAR_WORKS,
+  HANGAR,
+  HOME,
+  HOUSES,
+  LAMPS,
+  LETTER_HOUSE,
+  POSTS,
+  SORTING_HOUSE,
+  TOWER,
+  WHEELHOUSE,
+  WORKSHOP,
+} from "@/game/world/city/layout";
+import { CANAL, GEAR_BOARD, SPARK_BOARD, WHEEL_SITE } from "@/game/world/city/sites";
+import { BASE_HEIGHT } from "@/game/world/city/terrain";
+import { TUBE } from "@/game/world/city/tube";
+import { beside, block, drum, type Solid } from "../../lib/solids";
+import { SIZES } from "./buildings";
+import { GLASS, POT } from "./homes";
+import { DRUM, FLOWERS, LAMP_HIGH, MASTS } from "./street";
+
+/** How many straight pieces the rail round the tower's balcony is made of, all the way round. */
+const RAIL_PIECES = 26;
+
+/** The rail round the balcony, open where the letter tube comes in. */
+export function buildRail(): Solid[] {
+  const { radius, balcony, rail, gap } = SIZES.tower;
+  const floor = TOWER.y + balcony;
+  const reach = radius - 0.12;
+  const half = (Math.PI - gap) / RAIL_PIECES;
+  return Array.from({ length: RAIL_PIECES }, (_, i) => {
+    // From the edge of the opening, in the east, all the way round to its other edge.
+    const angle = gap + half * (2 * i + 1);
+    const place = { x: TOWER.x + Math.cos(angle) * reach, y: floor, z: TOWER.z + Math.sin(angle) * reach, yaw: Math.PI / 2 - angle };
+    return { shape: "block", of: "tower-rail", x: place.x, y: floor + rail / 2, z: place.z, halfWide: Math.tan(half) * reach + 0.02, halfDeep: 0.07, half: rail / 2, yaw: place.yaw } as const;
+  });
+}
+
+/** Everything that stops Milo among the city's buildings. */
+export function buildSolids(): Solid[] {
+  const { works, sorting, workshop, tower, letters, hangar, wheelhouse, house } = SIZES;
+  const upright = (site: { x: number; z: number }) => ({ x: site.x, y: BASE_HEIGHT, z: site.z, yaw: 0 });
+  /** A room that reaches from `back` to `front`. */
+  const room = (of: string, place: typeof GEAR_WORKS, size: { half: number; back: number; front: number }, height: number, spare = 0) =>
+    block(of, place, 0, (size.front + size.back) / 2, size.half + spare, (size.front - size.back) / 2 + spare, height);
+  const inside = hangar.half - hangar.skin / 2;
+  return [
+    room("gear-works", GEAR_WORKS, works, works.wall + works.rise * 0.8, 0.08),
+    // The fat pipe up its back wall.
+    drum("gear-works", beside(GEAR_WORKS, 3.4, works.back - 0.42), 0.36, 4),
+    block("gear-board", upright(GEAR_BOARD), 0, -0.1, GEAR_BOARD.width / 2 + 0.28, 0.17, GEAR_BOARD.foot + GEAR_BOARD.height),
+    room("sorting-house", SORTING_HOUSE, sorting, sorting.wall + 1, 0.08),
+    room("workshop", WORKSHOP, workshop, workshop.rise * 0.8, 0.04),
+    // The wide drum of the tower is a step with the balcony on top of it; here is only what stands on that.
+    { ...drum("tower-crown", { x: TOWER.x, y: TOWER.y + tower.balcony, z: TOWER.z }, tower.crown + 0.12, 5, 0) },
+    ...buildRail(),
+    drum("letter-house", LETTER_HOUSE, letters.radius + 0.1, letters.top),
+    block("letter-house", LETTER_HOUSE, 0, letters.radius + 0.1, TUBE.radius + 0.2, 0.3, TUBE.lip + TUBE.radius * 2),
+    // The hangar is open at the front: its two sides, its back, and the bench along that.
+    ...[-1, 1].map((side) => block("hangar", HANGAR, side * inside, (hangar.front + hangar.back) / 2, 0.14, (hangar.front - hangar.back) / 2 + 0.1, hangar.foot + 1.4)),
+    block("hangar", HANGAR, 0, hangar.back + 0.08, hangar.half, 0.14, hangar.foot + hangar.rise),
+    block("hangar", HANGAR, 0, hangar.back + 0.16 + hangar.bench / 2, hangar.half - 0.4, hangar.bench / 2, 1.04),
+    // One leaf of its door at either side, and the spare hover pads inside.
+    ...[-1, 1].flatMap((side) => [block("hangar", HANGAR, side * (hangar.half - 0.35), hangar.front + 0.1, 0.4, 0.1, 3.3), block("hangar", HANGAR, side * 3.75, -0.6, 0.2, 0.68, 1.3)]),
+    block("wheelhouse", WHEELHOUSE, 0, 0, wheelhouse.half + 0.1, wheelhouse.half + 0.1, wheelhouse.wall + 0.8),
+    block("flower-box", FLOWER_BOX, 0, 0, FLOWERS.half + 0.05, FLOWERS.deep + 0.05, 0.95),
+    block("engine", ENGINE, 0, 0, 0.95, 1.1, DRUM.up + DRUM.radius),
+    // The water wheel: where it is low enough to be walked into, and the canal under it.
+    block("water-wheel", { ...upright(WHEEL_SITE), y: CANAL.bed }, 0, 0, 3.6, WHEEL_SITE.halfWidth + 0.1, WHEEL_SITE.y + 2.5 - CANAL.bed),
+    ...HOUSES.map((spec) => block(spec.id, spec, 0, 0, house.half, house.half, spec.height)),
+    ...GARDEN_LEGS.map((leg) => drum(leg.id, leg, 0.3, GLASS.ring)),
+    ...GARDEN_TUBS.map((tub) => drum(tub.id, tub, tub.radius, 0.8)),
+    ...LAMPS.map((lamp) => drum(lamp.id, lamp, 0.22, MASTS.includes(lamp) ? LAMP_HIGH.mast : LAMP_HIGH.street)),
+    ...POSTS.map((post) => drum(post.id, post, 0.4, 9)),
+    drum("copper-pot", HOME, POT.foot + 0.3, POT.high + 1),
+    // The round of stone before its door.
+    block("copper-pot", HOME, 0, POT.foot - 0.1, 0.9, 0.4, 2),
+    block("spark-board", upright(SPARK_BOARD), 0, -0.1, SPARK_BOARD.width / 2 + 0.28, 0.17, SPARK_BOARD.foot + SPARK_BOARD.height),
+  ];
+}

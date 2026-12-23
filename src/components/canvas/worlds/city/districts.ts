@@ -1,0 +1,76 @@
+/**
+ * The buildings of Cogwheel City, each in its place, gathered into a handful
+ * of pieces by which part of the city they stand in: a piece that is out of
+ * sight is not drawn at all, and one that is in sight costs one draw call.
+ */
+import {
+  GARDEN_TUBS,
+  GEAR_WORKS,
+  GLASS_GARDEN,
+  HANGAR,
+  HOME,
+  HOUSES,
+  LAMPS,
+  LETTER_HOUSE,
+  PAN,
+  POSTS,
+  SORTING_HOUSE,
+  TOWER,
+  WHEELHOUSE,
+  WORKSHOP,
+} from "@/game/world/city/layout";
+import { terrainHeight } from "@/game/world/city/terrain";
+import type { Point2 } from "@/game/world/types";
+import { at, merge } from "../../lib/geometry";
+import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSortingHouse, buildTower, buildWheelhouse, buildWorkshop } from "./buildings";
+import { buildGardenFrame, buildHome, buildPan, buildTub } from "./homes";
+import type { Geo } from "./kit";
+import { buildBanner, buildCoping, buildEngine, buildFlags, buildFlowers, buildGearBoard, buildGearStands, buildLamp, buildPost, buildSparkBoard, LAMP_HIGH, MASTS } from "./street";
+
+/** A model put where it belongs, turned the way it faces. */
+const standing = (piece: Geo, place: { x: number; y: number; z: number; yaw: number }) => at(piece, { p: [place.x, place.y, place.z], r: [0, place.yaw, 0] });
+
+export type District = "south" | "garden" | "west" | "middle" | "east" | "yard" | "north";
+export const DISTRICTS: readonly District[] = ["south", "garden", "west", "middle", "east", "yard", "north"];
+
+/** Which part of the city a small thing stands in. */
+export function districtOf({ x, z }: Point2): District {
+  if (z > 36) return x < -20 ? "garden" : "south";
+  if (z < -10) return x < -8 ? "yard" : "north";
+  return x < -19 ? "west" : x > 11.8 ? "east" : "middle";
+}
+
+
+/** One part of the city. */
+export function buildDistrict(district: District): Geo {
+  const here = (thing: Point2) => districtOf(thing) === district;
+  const pieces: Geo[] = [
+    ...HOUSES.flatMap((house, i) => (here(house) ? [standing(buildHouse(i, house.height, house.roof), house)] : [])),
+    ...LAMPS.filter(here).map((lamp) => standing(buildLamp(MASTS.includes(lamp) ? LAMP_HIGH.mast : LAMP_HIGH.street), lamp)),
+    ...POSTS.flatMap((post, i) => (here(post) ? [buildPost(i)] : [])),
+  ];
+  switch (district) {
+    case "south":
+      pieces.push(standing(buildHome(), HOME), standing(buildPan(), { ...PAN, y: terrainHeight(PAN.x, PAN.z), yaw: 0 }), standing(buildHangar(), HANGAR), buildBanner(), buildFlags());
+      break;
+    case "garden":
+      pieces.push(standing(buildGardenFrame(), GLASS_GARDEN), ...GARDEN_TUBS.map((tub, i) => standing(buildTub(i, tub.radius), tub)));
+      break;
+    case "west":
+      pieces.push(standing(buildGearWorks(), GEAR_WORKS), buildGearBoard(), standing(buildWheelhouse(), WHEELHOUSE), buildFlowers(), buildGearStands(), buildCoping());
+      break;
+    case "middle":
+      pieces.push(standing(buildLetterHouse(), LETTER_HOUSE), buildSparkBoard(), buildEngine());
+      break;
+    case "east":
+      pieces.push(standing(buildSortingHouse(), SORTING_HOUSE));
+      break;
+    case "yard":
+      pieces.push(standing(buildWorkshop(), WORKSHOP));
+      break;
+    case "north":
+      pieces.push(standing(buildTower(), TOWER));
+      break;
+  }
+  return merge(pieces);
+}

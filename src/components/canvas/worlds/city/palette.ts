@@ -45,6 +45,17 @@ export const COPPER = { light: "#e39a5f", mid: "#c97b42", dark: "#a15d30", deep:
 export const BRASS = { light: "#ffd97a", mid: "#eeb544", dark: "#c78c2a" } as const;
 export const STEEL = { light: "#dfe5ea", mid: "#b4bfca", dark: "#7f8d9b" } as const;
 
+/** The walls: cream above all, and for the little houses a few pale colours beside it. */
+export const WALL = { cream: "#fdf1da", shade: "#ecd6b0", plinth: "#c9b48d", peach: "#fbd5b5", mint: "#cfe9d3", sky: "#c8e2ee", butter: "#fbe3a0", rose: "#f7c9c1" } as const;
+/** Bright enamel, for doors, roofs and signs. */
+export const ENAMEL = { red: "#e0523f", yellow: "#f7bb3c", blue: "#3f78c2", teal: "#2f9e99", green: "#58a566", cream: "#fff7e6" } as const;
+/** What is seen of the windows: teal glass, deep and pale, and a warm light behind some of it. */
+export const PANE = { glass: "#86dcd4", deep: "#3a9ba0", warm: "#ffe59b" } as const;
+/** The wood of the reels, the ladders and the plant tubs' stakes. */
+export const WOOD = { light: "#e8c48f", mid: "#cf9f66", dark: "#9c6f43" } as const;
+/** What grows in pots, tubs and boxes. */
+export const LEAF = { light: "#8fd06a", mid: "#57ad62", deep: "#3a8a5e", gum: "#8fb9a0", gumDeep: "#6b9c88" } as const;
+
 /** The honeycomb of the streets in three shades, and the paler and darker stone laid round it. */
 export const PAVING = {
   tiles: ["#eadfca", "#dfd1b7", "#f3ead9"],

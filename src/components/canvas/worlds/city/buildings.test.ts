@@ -1,0 +1,357 @@
+import * as THREE from "three";
+import { beforeAll, describe, expect, it } from "vitest";
+import { CAMERA } from "@/game/config/player";
+import { GREAT_GEARS, GREAT_TOOTH } from "@/game/world/city/greatGears";
+import {
+  COILS,
+  ENGINE,
+  FOOTBRIDGE,
+  GARDEN_TUBS,
+  GEMS,
+  GEAR_WORKS,
+  HANGAR,
+  HOME,
+  HOUSES,
+  JOEYS,
+  JOEY_BEDS,
+  LAMPS,
+  NPCS,
+  PAN,
+  POSTS,
+  REELS,
+  ROBOTS,
+  ROOFS,
+  ROOF_BRIDGES,
+  STANDING,
+  STARS,
+  supportHeight,
+  TOWER,
+} from "@/game/world/city/layout";
+import { AVENUE, CIRCUIT, GAME_ROOMS, GEAR_TRAIN_Z, PAVEMENT, SPAWN } from "@/game/world/city/sites";
+import { pathDistance, terrainHeight } from "@/game/world/city/terrain";
+import { TUBE, TUBE_LINE } from "@/game/world/city/tube";
+import { bridgeDeckHeight } from "@/game/world/props";
+import { bounds, corners, facesOf, paintedIn, triangles } from "@/test/models";
+import { merge } from "../../lib/geometry";
+import type { Solid } from "../../lib/solids";
+import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSortingHouse, buildTower, buildWheelhouse, buildWorkshop, SIZES } from "./buildings";
+import { cogReach, COG_THICK } from "./cogs";
+import { buildDistrict, DISTRICTS } from "./districts";
+import { buildGardenFrame, buildHome, buildPan, buildTub, GLASS, POT } from "./homes";
+import { BRASS } from "./palette";
+import { buildRail, buildSolids } from "./solids";
+import { BANNER, buildBanner, buildCityBridge, buildCoil, buildCoping, buildEngine, buildFlags, buildGearBoard, buildGearStands, buildLamp, buildPost, buildReel, buildSparkBoard, LAMP_HIGH } from "./street";
+
+type Geo = THREE.BufferGeometry;
+
+const BUILDINGS: [string, () => Geo, reach: number][] = [
+  ["Gear Works", buildGearWorks, 6.7],
+  ["Sorting House", buildSortingHouse, 8.8],
+  ["workshop", buildWorkshop, 3.8],
+  ["tower", buildTower, 5.6],
+  ["Letter House", buildLetterHouse, 3.4],
+  ["hangar", buildHangar, 6.7],
+  ["wheelhouse", buildWheelhouse, 2.9],
+  ["flat house", () => buildHouse(0, 4.4, "flat"), 3.6],
+  ["pointed house", () => buildHouse(7, 4, "point"), 3.8],
+  ["Copper Pot", buildHome, 3.6],
+  ["pan", buildPan, 3.7],
+  ["Glass Garden", buildGardenFrame, 8.6],
+  ["lamp", () => buildLamp(LAMP_HIGH.street), 0.6],
+];
+
+/** Looks at a model from outside along a line, and says how far off the first thing is and whether it is the side that is drawn. */
+function look(mesh: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3): { far: number; drawn: boolean } | null {
+  const way = to.clone().sub(from).normalize();
+  const hits = new THREE.Raycaster(from, way).intersectObject(mesh);
+  if (hits.length === 0) return null;
+  return { far: hits[0].distance, drawn: hits.filter((hit) => hit.distance < hits[0].distance + 2e-3).some((hit) => hit.face!.normal.dot(way) < 0) };
+}
+const seen = (geometry: Geo) => new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+
+describe("the buildings of Cogwheel City", () => {
+  it.each(BUILDINGS)("make the %s painted, standing in the ground, inside its patch and not too costly", (_, build, reach) => {
+    const model = build();
+    for (const name of ["color", "traits", "normal"]) expect(model.attributes[name], name).toBeDefined();
+    for (const value of model.attributes.position.array) expect(Number.isFinite(value)).toBe(true);
+    const box = bounds(corners(model));
+    expect(box.min.y).toBeLessThan(-0.05);
+    expect(box.min.y).toBeGreaterThan(-0.7);
+    for (const p of corners(model)) expect(Math.hypot(p.x, p.z)).toBeLessThan(reach);
+    expect(triangles(model)).toBeLessThan(5200);
+  });
+
+  it.each(BUILDINGS)("show the %s from every side the way it is meant to be seen, with no wall that is only there from inside", (_, build) => {
+    const mesh = seen(build());
+    const { min, max } = bounds(corners(mesh.geometry));
+    const middle = min.clone().add(max).multiplyScalar(0.5);
+    let looks = 0;
+    let wrong = 0;
+    for (let i = 0; i < 260; i++) {
+      // Points spread evenly over a big ball round it, the upper part and a little below the middle.
+      const up = 0.95 - (i / 260) * 1.05;
+      const angle = i * 2.39996;
+      const flat = Math.sqrt(1 - up * up);
+      const from = middle.clone().add(new THREE.Vector3(Math.cos(angle) * flat, up, Math.sin(angle) * flat).multiplyScalar(30));
+      const to = middle.clone().add(new THREE.Vector3(Math.sin(i * 1.7) * (max.x - min.x), Math.cos(i * 2.3) * (max.y - min.y), Math.sin(i * 3.1) * (max.z - min.z)).multiplyScalar(0.36));
+      const hit = look(mesh, from, to);
+      if (!hit) continue;
+      looks++;
+      if (!hit.drawn) wrong++;
+    }
+    expect(looks).toBeGreaterThan(40);
+    expect(wrong).toBe(0);
+  });
+
+  it("put a joey's cushion wherever a joey sleeps", () => {
+    const pan = buildPan();
+    for (const bed of JOEY_BEDS) {
+      const hit = new THREE.Raycaster(new THREE.Vector3(bed.x - PAN.x, 3, bed.z - PAN.z), new THREE.Vector3(0, -1, 0)).intersectObject(seen(pan))[0];
+      expect(3 - hit.distance).toBeGreaterThan(0.12);
+      expect(3 - hit.distance).toBeLessThan(0.3);
+    }
+  });
+
+  it("make each flat roof level, at the height that is walked on, with nothing standing on it", () => {
+    const model = buildHouse(4, 4.4, "flat");
+    expect(bounds(corners(model)).max.y).toBeCloseTo(4.4, 2);
+    for (const roof of ROOFS) expect(roof.startHeight).toBeCloseTo(HOUSES.find((house) => Math.hypot(house.x - roof.x, house.z - roof.z) < 0.1)!.y + 4.4, 5);
+  });
+
+  it("give the tower a balcony at its height, and a rail round it that is open to the east only, where the letter tube comes in", () => {
+    const model = buildTower();
+    const rail = paintedIn(model, BRASS.mid).filter((p) => p.y > SIZES.tower.balcony + 0.7);
+    const bearings = rail.map((p) => Math.atan2(p.z, p.x)).sort((a, b) => a - b);
+    const open = Math.min(...bearings.map(Math.abs));
+    // Wide enough for the tube's glass.
+    expect(Math.sin(open) * SIZES.tower.radius).toBeGreaterThan(TUBE.radius + 0.05);
+    for (let i = 1; i < bearings.length; i++) if (bearings[i] < 0 || bearings[i - 1] > 0) expect(bearings[i] - bearings[i - 1]).toBeLessThan(0.3);
+    const solid = buildRail();
+    for (let a = 0; a < Math.PI * 2; a += 0.05) {
+      const edge = { x: TOWER.x + Math.cos(a) * (SIZES.tower.radius - 0.12), z: TOWER.z + Math.sin(a) * (SIZES.tower.radius - 0.12) };
+      const off = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+      if (off > SIZES.tower.gap + 0.03) expect(solid.some((piece) => hits(piece, edge.x, edge.z, 0.01)), `${a}`).toBe(true);
+      if (off < SIZES.tower.gap - 0.03) expect(solid.some((piece) => hits(piece, edge.x, edge.z, 0.01)), `${a}`).toBe(false);
+    }
+  });
+
+  it("keep all of it to a cost a phone can draw, in seven pieces", () => {
+    const cost = DISTRICTS.map((district) => triangles(buildDistrict(district)));
+    for (const each of cost) expect(each).toBeLessThan(12000);
+    expect(cost.reduce((sum, each) => sum + each, 0)).toBeLessThan(60000);
+  });
+});
+
+/** True where a point on the map is inside a solid, with a little room round it. */
+function hits(solid: Solid, x: number, z: number, room: number): boolean {
+  const dx = x - solid.x;
+  const dz = z - solid.z;
+  if (solid.shape === "drum") return Math.hypot(dx, dz) < solid.radius + room;
+  const across = dx * Math.cos(solid.yaw) - dz * Math.sin(solid.yaw);
+  const out = dx * Math.sin(solid.yaw) + dz * Math.cos(solid.yaw);
+  return Math.hypot(Math.max(0, Math.abs(across) - solid.halfWide), Math.max(0, Math.abs(out) - solid.halfDeep)) <= room;
+}
+const onGround = (solid: Solid) => solid.y - solid.half < terrainHeight(solid.x, solid.z) + 0.5;
+
+describe("what stops Milo in the city", () => {
+  const solids = buildSolids();
+  const low = solids.filter(onGround);
+  let city: THREE.Mesh;
+  beforeAll(() => {
+    city = seen(merge(DISTRICTS.map(buildDistrict)));
+  });
+
+  it("puts nothing solid on a friend, a star, a gem, a joey or a robot, with room for Milo beside each", () => {
+    const things = [...NPCS, ...STARS.filter((s) => s.y < terrainHeight(s.x, s.z) + 2), ...GEMS.filter((g) => supportHeight(g.x, g.z) < terrainHeight(g.x, g.z) + 0.5), ...JOEYS, ...ROBOTS, SPAWN];
+    for (const thing of things) for (const solid of low) expect(hits(solid, thing.x, thing.z, 0.5), `${"id" in thing ? thing.id : "the start"} in ${solid.of}`).toBe(false);
+  });
+
+  it("stands every solid in the ground, with no gap under it", () => {
+    for (const solid of low) expect(solid.y - solid.half, solid.of).toBeLessThan(terrainHeight(solid.x, solid.z) - 0.05);
+  });
+
+  it("keeps the streets, the race road and the rooms of the games free", () => {
+    const own: Record<string, string[]> = { "Bright Sparks": ["spark-board"], "Gear Train": ["gear-board"] };
+    for (const solid of low) {
+      if (solid.of === "water-wheel") continue;
+      const reach = solid.shape === "drum" ? solid.radius : Math.hypot(solid.halfWide, solid.halfDeep);
+      const lamp = solid.of.startsWith("city-lamp");
+      for (let a = 0; a < 6.28; a += 0.2) {
+        const edge = { x: solid.x + Math.cos(a) * reach, z: solid.z + Math.sin(a) * reach };
+        if (!hits(solid, edge.x, edge.z, 0.02)) continue;
+        expect(pathDistance(edge.x, edge.z), `${solid.of} on a street`).toBeGreaterThan(lamp ? 0 : 0.2);
+        for (const room of GAME_ROOMS) {
+          const within = Math.abs(edge.x - room.x) < room.halfX && Math.abs(edge.z - room.z) < room.halfZ;
+          if (within) expect(own[room.what] ?? [], `${solid.of} in the room of ${room.what}`).toContain(solid.of);
+        }
+      }
+    }
+  });
+
+  it("leaves the camera room to stand behind a child who walks along the streets of the works, with no wall round it", () => {
+    const [back, up] = [Math.cos(CAMERA.pitch) * CAMERA.distance, CAMERA.targetHeight + Math.sin(CAMERA.pitch) * CAMERA.distance];
+    for (let x = -40; x <= 41; x++) {
+      for (const z of [3, 4, 5]) {
+        const y = terrainHeight(x, z) + up;
+        for (const solid of solids) if (y < solid.y + solid.half + 1.6 && y > solid.y - solid.half) expect(hits(solid, x, z + back, 0.1), `${solid.of} behind ${x}, ${z}`).toBe(false);
+      }
+    }
+  });
+
+  it("stops him at everything that stands", () => {
+    for (const thing of [...STANDING, { ...HOME, id: "the Copper Pot" }]) {
+      if (thing.id === HANGAR.id || thing.id === TOWER.id) continue;
+      expect(low.some((solid) => hits(solid, thing.x, thing.z, 0.01)), thing.id).toBe(true);
+    }
+  });
+
+  it("lets him walk into the hangar, up to the bench at the back of it", () => {
+    for (let z = HANGAR.z - 9; z < HANGAR.z + 2.4; z += 0.25) for (const x of [-1.5, 0, 1.5]) for (const solid of low) expect(hits(solid, HANGAR.x + x, z, 0.45), `${solid.of} at ${z}`).toBe(false);
+    expect(low.some((solid) => hits(solid, HANGAR.x, HANGAR.z + 3.4, 0))).toBe(true);
+  });
+
+  it("has a wall to be seen wherever he is stopped", () => {
+    for (const solid of low) {
+      if (solid.of === "water-wheel") continue;
+      const ground = terrainHeight(solid.x, solid.z);
+      const reach = solid.shape === "drum" ? solid.radius : 0;
+      const sides = solid.shape === "drum" ? [0, 1.57, 3.14, 4.71].map((a) => [Math.cos(a), Math.sin(a), reach]) : [0, 1, 2, 3].map((k) => [Math.sin(solid.yaw + (k * Math.PI) / 2), Math.cos(solid.yaw + (k * Math.PI) / 2), k % 2 ? solid.halfWide : solid.halfDeep]);
+      for (const [dx, dz, far] of sides) {
+        const from = new THREE.Vector3(solid.x + dx * (far + 0.6), 0, solid.z + dz * (far + 0.6));
+        // A side that is up against something else that stops him says nothing.
+        if (low.some((other) => other !== solid && hits(other, from.x, from.z, 0))) continue;
+        // At the height of his knees or of his eyes: a board on legs is seen over the gap under it.
+        const seenAt = [0.55, 1.2].map((up) => {
+          const y = ground + Math.min(up, solid.y + solid.half - ground - 0.12);
+          return look(city, from.clone().setY(y), new THREE.Vector3(solid.x, y, solid.z))?.far ?? Infinity;
+        });
+        expect(Math.min(...seenAt), `${solid.of} from ${dx.toFixed(1)}, ${dz.toFixed(1)}`).toBeLessThan(0.6 + 0.45);
+      }
+    }
+  });
+
+  it("has nothing he could walk into that does not stop him", () => {
+    for (const p of corners(city.geometry)) {
+      const up = p.y - terrainHeight(p.x, p.z);
+      if (up < 0.45 || up > 1.5) continue;
+      if (Math.hypot(p.x - PAN.x, p.z - PAN.z) < PAN.radius + 2) continue;
+      if (Math.hypot(p.x - TOWER.x, p.z - TOWER.z) < SIZES.tower.radius + 0.35) continue;
+      expect(low.some((solid) => hits(solid, p.x, p.z, 0.3)), `${p.x.toFixed(1)}, ${up.toFixed(1)} up, ${p.z.toFixed(1)}`).toBe(true);
+    }
+  });
+});
+
+describe("what stands along the streets", () => {
+  it("draws every thing that stands in one part of the city and only one", () => {
+    const all = DISTRICTS.map((district) => corners(buildDistrict(district)));
+    for (const thing of [...STANDING.filter((s) => !s.id.includes("water-wheel")), { ...HOME, id: "the Copper Pot" }]) {
+      const near = all.map((points) => points.filter((p) => Math.hypot(p.x - thing.x, p.z - thing.z) < Math.max(0.5, thing.radius) && p.y > thing.y + 0.3 && p.y < thing.y + 3).length);
+      expect(near.filter((count) => count > 8), thing.id).toHaveLength(1);
+    }
+  });
+
+  it("hangs the start banner over the whole of the race road, higher than a racer hops, and the little flags across from it", () => {
+    for (const model of [buildBanner(), buildFlags()]) {
+      const box = bounds(corners(model));
+      expect(box.min.y - terrainHeight(0, 45)).toBeGreaterThan(3.9);
+      expect(box.min.z).toBeLessThan(45 - CIRCUIT.halfWidth);
+      expect(box.max.z).toBeGreaterThan(45 + CIRCUIT.halfWidth);
+      expect(box.max.y - terrainHeight(0, 45)).toBeLessThan(LAMP_HIGH.mast);
+    }
+    expect(BANNER.x).toBeGreaterThan(4.28);
+    expect(new Set(facesOf(buildBanner()).map((face) => Math.sign(Math.round(face.looks.x * 4)))).has(-1)).toBe(true);
+    expect(LAMPS).toHaveLength(13);
+  });
+
+  it("carries the letter tube on posts that reach right up to the glass and never into it", () => {
+    POSTS.forEach((post, i) => {
+      const model = buildPost(i);
+      const near = TUBE_LINE.reduce((best, p) => (Math.hypot(p.x - post.x, p.z - post.z) < Math.hypot(best.x - post.x, best.z - post.z) ? p : best));
+      const top = Math.max(...corners(model).map((p) => p.y));
+      expect(top, post.id).toBeGreaterThan(near.y + TUBE.radius);
+      for (const p of corners(model)) for (const q of TUBE_LINE) if (Math.abs(q.x - p.x) < 2 && Math.abs(q.z - p.z) < 2) expect(Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z), post.id).toBeGreaterThan(TUBE.radius - 0.06);
+    });
+  });
+
+  it("holds each great gear up from behind, and keeps every stand, roof and chimney out of their way", () => {
+    const stands = buildGearStands();
+    const back = GEAR_TRAIN_Z - COG_THICK / 2 - 0.02;
+    for (const p of corners(stands)) expect(p.z).toBeLessThan(back);
+    for (const gear of GREAT_GEARS.slice(1)) {
+      const bearing = paintedIn(stands, BRASS.mid).filter((p) => Math.hypot(p.x - gear.x, p.y - gear.y) < 0.4);
+      expect(bearing.length).toBeGreaterThan(10);
+    }
+    // Each pole begins at a roof or a wall.
+    const roofs = [6, 1.6 + SIZES.wheelhouse.wall];
+    for (const p of corners(stands).filter((q) => q.y < 6.6)) expect(Math.min(...roofs.map((roof) => Math.abs(p.y - roof)))).toBeLessThan(0.7);
+    for (const p of corners(buildDistrict("west"))) {
+      if (p.z < back || p.z > GEAR_TRAIN_Z + COG_THICK / 2 + 0.02) continue;
+      for (const gear of GREAT_GEARS.slice(1)) expect(Math.hypot(p.x - gear.x, p.y - gear.y), `${p.x.toFixed(1)}, ${p.y.toFixed(1)}`).toBeGreaterThan(cogReach(gear.teeth, GREAT_TOOTH).tip);
+    }
+  });
+
+  it("makes the bridges to walk on just at the top of their planks, with room under the rails of the canal's", () => {
+    for (const bridge of [FOOTBRIDGE, ...ROOF_BRIDGES]) {
+      const mesh = seen(buildCityBridge(bridge));
+      for (let s = -bridge.length / 2 + 0.1; s < bridge.length / 2; s += 0.31) {
+        const hit = new THREE.Raycaster(new THREE.Vector3(0.1, 20, s), new THREE.Vector3(0, -1, 0)).intersectObject(mesh)[0];
+        if (hit) expect(Math.abs(20 - hit.distance - bridgeDeckHeight(bridge, s)), bridge.id).toBeLessThan(0.1);
+      }
+    }
+  });
+
+  it("makes the reels and the coil as high and as wide as what holds Milo up", () => {
+    for (const step of REELS) {
+      const box = bounds(corners(buildReel(step)));
+      expect(box.max.y).toBeCloseTo(step.height, 1);
+      expect(box.max.x).toBeCloseTo(step.radius, 1);
+      expect(triangles(buildReel(step))).toBeLessThan(1200);
+    }
+    const box = bounds(corners(buildCoil(COILS[0])));
+    expect(box.max.y).toBeCloseTo(COILS[0].capHeight, 1);
+    expect(box.max.x).toBeCloseTo(COILS[0].capRadius, 1);
+    expect(box.min.y).toBeLessThan(0.02);
+  });
+
+  it("brings the shaft of the drum to the end of the moving pavement, so low that Milo walks over it", () => {
+    const casing = corners(buildEngine()).filter((p) => p.x > ENGINE.x + 1.2);
+    const end = bounds(casing);
+    expect(Math.abs(end.max.x + PAVEMENT.x)).toBeLessThan(PAVEMENT.halfWidth + 0.3);
+    expect(end.max.z).toBeGreaterThan(PAVEMENT.to - 0.2);
+    expect(end.max.y - terrainHeight(ENGINE.x, ENGINE.z)).toBeLessThan(0.3);
+    expect(AVENUE.to).toBeLessThan(PAVEMENT.to);
+  });
+
+  it("lays the canal's coping level with its banks, and leaves the race road and the footbridge open", () => {
+    const stones = corners(buildCoping());
+    for (const p of stones) expect(p.y - terrainHeight(p.x, p.z)).toBeLessThan(0.35);
+    for (const p of stones) expect(Math.abs(p.x + 62)).toBeGreaterThan(CIRCUIT.halfWidth + 0.5);
+    for (const p of stones) expect(Math.abs(p.x - FOOTBRIDGE.x)).toBeGreaterThan(FOOTBRIDGE.width / 2);
+  });
+
+  it("stands the two boards in their frames, facing south", () => {
+    for (const model of [buildGearBoard(), buildSparkBoard()]) {
+      expect(triangles(model)).toBeLessThan(500);
+      expect(bounds(corners(model)).min.y).toBeLessThan(terrainHeight(GEAR_WORKS.x, GEAR_WORKS.z));
+    }
+  });
+});
+
+describe("where things live and grow", () => {
+  it("keeps the dome's ring over Milo's head and its plants under the glass", () => {
+    expect(GLASS.ring).toBeGreaterThan(3);
+    GARDEN_TUBS.forEach((tub, i) => {
+      const box = bounds(corners(buildTub(i, tub.radius)));
+      const out = Math.hypot(tub.x + 36, tub.z - 63.5) + 1.7;
+      const roof = GLASS.ring + Math.sqrt(Math.max(0, 1 - (out / GLASS.reach) ** 2)) * (GLASS.top - GLASS.ring);
+      expect(box.max.y, tub.id).toBeLessThan(roof);
+      expect(triangles(buildTub(i, tub.radius))).toBeLessThan(900);
+    });
+  });
+
+  it("gives the Copper Pot a round door at the height of the ground and a tree far taller than the pot", () => {
+    const model = buildHome();
+    expect(bounds(corners(model)).max.y).toBeGreaterThan(POT.high * 2.5);
+    expect(Math.abs(bounds(corners(model)).max.y - POT.tree)).toBeLessThan(0.4);
+  });
+});

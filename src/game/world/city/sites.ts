@@ -61,7 +61,7 @@ export const PATHS: readonly Street[] = [
   { points: [{ x: 11, z: 5 }, { x: 41, z: 5 }], half: 3 },
   { points: [{ x: -38, z: -27 }, { x: 36, z: -27 }], half: 2.6 },
   { points: [{ x: -52, z: 22 }, { x: -5, z: 22 }], half: 2 },
-  { points: [{ x: 5, z: 20 }, { x: 54, z: 20 }], half: 2 },
+  { points: [{ x: 5, z: 22 }, { x: 54, z: 22 }], half: 2 },
 ];
 
 /** Switch Square, in the middle of everything, with the city's big switch and Greta's board on its north side. */
@@ -76,12 +76,12 @@ export const GEAR_BOARD = { x: -36, z: -3.2, width: 8.4, height: 4.4, foot: 0.7 
 /** The water wheel at the end of the canal, turning about a line that runs north and south, high enough to walk under. */
 export const WHEEL_SITE = { x: -48.5, z: 4, y: 3.65, radius: 4, halfWidth: 1.3 } as const;
 /** The wheelhouse, which the wheel's shaft runs through to the first of the gears, and the flower box in front of that gear. */
-export const WHEELHOUSE_SITE = { x: -48.5, z: 11.2, radius: 2.3 } as const;
-export const FLOWER_BOX_SITE = { x: -48.5, z: 14.4, radius: 1.4 } as const;
-/** The upright sheet of air that the gears over the rooftops turn in. */
-export const GEAR_TRAIN_Z = 13.5;
+export const WHEELHOUSE_SITE = { x: -48.5, z: 13.9, radius: 2.3 } as const;
+export const FLOWER_BOX_SITE = { x: -48.5, z: 17.1, radius: 1.4 } as const;
+/** The upright sheet of air that the gears over the rooftops turn in, and the middle of the row of houses under them: far enough back from the street of the works that the camera stands before the houses, not in them. */
+export const GEAR_TRAIN_Z = 16.2;
 /** The copper drum the last of the gears turns, which turns the moving pavement. */
-export const ENGINE_SITE = { x: -7.7, z: 14.6, radius: 1.2 } as const;
+export const ENGINE_SITE = { x: -7.7, z: 17.3, radius: 1.2 } as const;
 
 /** The Sorting House, and the belt that runs along the front of it, from the east to the gate and the two boxes. */
 export const SORTING_SITE = { x: 32, z: -8, radius: 5.2 } as const;
@@ -146,9 +146,9 @@ export const OTHER_HOUSE_SITES: readonly HouseSite[] = [
   house(-13, -15, 4.2, "point"),
   house(-22, -16.4, 3.6, "point"),
   house(-48, -22, 4, "point"),
-  house(14.5, 13, 3.8, "point"),
-  house(24, 13, 4.4, "point"),
-  house(33.5, 13, 3.6, "point"),
+  house(14.5, 16.4, 3.8, "point"),
+  house(24, 16.4, 4.4, "point"),
+  house(33.5, 16.4, 3.6, "point"),
   house(12.5, 32, 4, "point"),
   house(44, 33, 4.2, "point"),
 ];
@@ -175,7 +175,7 @@ export const LAMP_SITES: readonly Point2[] = [
   { x: -12, z: -23.4 },
   { x: 27, z: -23.4 },
   { x: -36, z: 25.2 },
-  { x: 38, z: 23.2 },
+  { x: 38, z: 25.2 },
 ];
 
 /** The ground a game is played on and the camera looks across: an upright box of it, where nothing may stand. */
