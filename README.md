@@ -2117,13 +2117,18 @@ both ends of a phone held
   Milo's height, and the pictures were looked at: every gem can be seen from at least one side, and
   the only ones out of sight from the way a child first comes are those behind a house or the
   windmill, as their clues say.
+- The plain-files build of the fifteen worlds was tried in a strict frame of another page, where it
+  may load nothing but its own files (`plain-build.js` with `frame-host.js`): every world has its
+  place on the balloon's card, and Milo flies to each of the three newest, walks about, starts its
+  lap race, drives, sails or flies off and leaves again. It was tried in a frame that is refused any
+  storage as well, where only the typeface is missing and the device's own letters stand in for it,
+  and opened straight from a disk. The console had no error of the game's in any of them.
 - Earlier, with three worlds, more was run that has not been repeated since: Seashell Bay from start
   to finish on a phone held upright (390×844) with touch events, the first and last round of the
   first six games sideways at 740×360, the game's buttons measured against each other at sixteen
   sizes, two saves from before Snowflake Hills and Seashell Bay existed loaded in the production
-  build, the plain-files build inside a sandboxed frame with a strict content security policy and
-  straight from a disk, storage refused, and two cases where sound cannot work. Those parts of the
-  code have changed since, as each newer world was added.
+  build, and two cases where sound cannot work. Those parts of the code have changed since, as each
+  newer world was added.
 - Adding `?debug` to the address exposes `window.__WONDER__`, a small set of hooks used by those
   scripts (read the game state, move Milo to a spot, read rendering statistics). In development it
   is always on.

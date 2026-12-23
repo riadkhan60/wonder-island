@@ -63,6 +63,11 @@ can be changed:
 | `notes-fit.js` | the note for something just found, beside or below the bar | a little one's name, or those styles |
 | `title-fit.js` | the title screen, with the longest level name | a level's name, or the title screen |
 | `flights.js` | what the renderer holds after every landing, three times round all the worlds | how a world is put up and taken down |
+| `plain-build.js`, with `frame-host.js` | the plain-files build in a strict frame of another page: the card, three flights, three lap races | anything, before that build goes anywhere |
+
+`scenarios/canyon-cup-field.js` measures without judging: how long the Canyon Cup's racers take to
+be made ready, and what the whole field costs to draw on the grid, at "Go!" and on the way. Run it
+when a world's friends join the Cup.
 
 ### The game's test hooks
 
@@ -94,3 +99,9 @@ It changes the text (which must occur exactly once in the file), runs the one te
 `CAUGHT` or `NOT CAUGHT`, and always puts the file back. A break may change several places: give
 more `<file> <old> <new>` triples. `NOT CAUGHT` means a test is missing: write it, then run the
 break again. Do not run breaks while the whole suite or a development server is using the files.
+
+## The rest
+
+- `suite.sh <folder>` runs the whole test suite in three parts at the same time.
+- `first-visit.js <address>` lists what a first visit to the Next.js build downloads, by kind.
+- `readme-wrap.py` wraps the README's long lines again after a change to its words.
