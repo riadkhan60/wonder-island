@@ -1,0 +1,118 @@
+/**
+ * The Story Tapestry of Storybook Castle, in the great hall with Walter.
+ *
+ * The pictures of a little story hang on the line all mixed up, three of
+ * them, then four, then five. Each has its sentence, and Milo hangs them on
+ * the tapestry in the order they happened: *first*, *then*, *after that* and
+ * *at last*. When the last one hangs, the tapestry plays the story through.
+ *
+ * A picture that comes later goes back to its place; after two of those, or a
+ * quiet while, the one that comes next lights up. The sentences are there to
+ * be read: nobody says them until the child asks, or the story is played.
+ */
+import { createRng, pick } from "@/game/core/rng";
+import { hurriedOn, mixedUp, movedAmong, newCastle, pickedNext, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
+import { TURN_SPREAD, stepDone, stirred, tried, type QuayPress } from "./quayGame";
+import { STORIES, storyLines, type StoryLength } from "./storyWords";
+
+export const TAPESTRY = {
+  /** Stories in a round. */
+  turns: 2,
+  /** Seconds before the finished tapestry begins to tell, and for each of its pictures. */
+  before: 1.4,
+  each: 4.4,
+} as const;
+
+export interface TapestryState extends CastleState {
+  /** Which story (`STORIES`), and its sentences in their order. */
+  story: string;
+  lines: readonly string[];
+  /** Which picture of the story hangs at each place of the line. */
+  laid: readonly number[];
+  /** How many hang on the tapestry: the first so many of the story. */
+  hung: number;
+  /** When one was last hung, and which last went back to its place. */
+  moved: number;
+  shook: { place: number; at: number } | null;
+  /** While the tapestry tells the story: how many of its pictures have been told, and when the next one is. */
+  telling: number;
+  tellAt: number;
+  dealt: readonly string[];
+}
+
+export type TapestryEvent =
+  | { type: "ask"; story: string; count: number; first: boolean }
+  | { type: "hang"; picture: number; line: string; left: number }
+  /** This one comes later; `hung` of the story's `count` pictures hang already. */
+  | { type: "later"; line: string; hung: number; count: number }
+  | { type: "whole"; story: string; right: number; left: number }
+  /** The finished tapestry tells one of its pictures. */
+  | { type: "tell"; picture: number; line: string }
+  | CastleEvent;
+
+type Played = { state: TapestryState; events: TapestryEvent[] };
+
+function deal(state: TapestryState): TapestryState {
+  const rng = createRng(state.seed + state.right * TURN_SPREAD);
+  const story = pick(rng, STORIES.filter((s) => !state.dealt.includes(s.id)));
+  const lines = storyLines(story, (state.round + 2) as StoryLength);
+  return { ...state, story: story.id, lines, laid: mixedUp(rng, lines.length), hung: 0, moved: state.played, shook: null, telling: 0, tellAt: 0, dealt: [...state.dealt, story.id] };
+}
+
+export function startTapestry(round: number, seed: number, now: number): TapestryState {
+  return deal({ ...newCastle(round, seed, now, TAPESTRY.turns), story: "", lines: [], laid: [], hung: 0, moved: 0, shook: null, telling: 0, tellAt: 0, dealt: [] });
+}
+
+const ask = (state: TapestryState, first: boolean): TapestryEvent => ({ type: "ask", story: state.story, count: state.lines.length, first });
+
+export function tickTapestry(state: TapestryState, now: number): Played {
+  const { state: s, events } = tickCastle<TapestryState, TapestryEvent>(state, now, ask, deal);
+  if (s.phase !== "rest" || s.telling >= s.lines.length || s.played < s.tellAt) return { state: s, events };
+  const told: TapestryEvent = { type: "tell", picture: s.telling, line: s.lines[s.telling] };
+  return { state: { ...s, telling: s.telling + 1, tellAt: s.tellAt + TAPESTRY.each }, events: [...events, told] };
+}
+
+/** The places of the line that still have a picture. */
+export const tapestryOpen = (state: TapestryState): boolean[] => state.laid.map((picture) => picture >= state.hung);
+
+/** The place of the picture that comes next, or null when there is none to hang. */
+export const tapestryNext = (state: TapestryState): number | null => (state.phase === "play" ? state.laid.indexOf(state.hung) : null);
+
+/** The sentence of the picture that is picked out; "" when all of them hang. */
+export const lineAt = (state: TapestryState): string => (tapestryOpen(state)[state.pick] ? state.lines[state.laid[state.pick]] : "");
+
+export function choosePicture(state: TapestryState, place: number): Played {
+  if (state.phase !== "play" || !tapestryOpen(state)[place]) return { state, events: [] };
+  const picture = state.laid[place];
+  const count = state.lines.length;
+  if (picture !== state.hung) {
+    const step = tried({ ...state, pick: place, shook: { place, at: state.played } });
+    return { state: step.state, events: [{ type: "later", line: state.lines[picture], hung: state.hung, count }, ...step.events] };
+  }
+  const at: TapestryState = { ...state, hung: state.hung + 1, moved: state.played, shook: null };
+  const hang: TapestryEvent = { type: "hang", picture, line: state.lines[picture], left: count - at.hung };
+  if (at.hung < count) return { state: pickedNext({ ...stepDone(at), pick: place }, tapestryOpen(at)), events: [hang] };
+  const right = state.right + 1;
+  const whole = turnRests({ ...at, pick: place, tellAt: state.played + TAPESTRY.before }, TAPESTRY.before + count * TAPESTRY.each);
+  return { state: whole, events: [hang, { type: "whole", story: state.story, right, left: state.need - right }] };
+}
+
+/** A tap picks a picture out, so that its sentence can be read; a tap on the one that is picked hangs it. */
+export function tapPicture(state: TapestryState, place: number): Played {
+  if (state.phase !== "play" || !tapestryOpen(state)[place]) return { state, events: [] };
+  return place === state.pick ? choosePicture(state, place) : { state: { ...stirred(state), pick: place }, events: [] };
+}
+
+/** Go on to the next picture of the telling, or on from the last. */
+function toldOn(state: TapestryState): TapestryState {
+  if (state.phase !== "rest" || state.telling >= state.lines.length) return hurriedOn(state);
+  const sooner = Math.max(0, state.tellAt - state.played);
+  // The first is not skipped over before it has begun.
+  return state.telling === 0 ? state : { ...state, tellAt: state.tellAt - sooner, since: state.since - sooner };
+}
+
+export function pressTapestry(state: TapestryState, press: QuayPress): Played {
+  if (press === "go") return state.phase === "play" ? choosePicture(state, state.pick) : { state: toldOn(state), events: [] };
+  if (state.phase !== "play" || press === "up" || press === "down") return { state, events: [] };
+  return { state: movedAmong(state, press, tapestryOpen(state)), events: [] };
+}
