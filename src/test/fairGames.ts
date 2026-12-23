@@ -1,5 +1,5 @@
 /** Playing the fair's games the right way through the hub, for the tests that run any of them to its end. */
-import type { ActivityGame, ActivityPress } from "@/game/logic/activities";
+import type { ActivityGame, AnyPress } from "@/game/logic/activities";
 import { wheelHelp } from "@/game/logic/bigWheel";
 import { coasterHelp } from "@/game/logic/coasterHills";
 import { PEGS, hoopHelp } from "@/game/logic/hoopToss";
@@ -7,7 +7,7 @@ import type { KartInput } from "@/game/logic/kart";
 import { golfHelp } from "@/game/logic/lanternGolf";
 import { stageHelp } from "@/game/logic/stageTiles";
 
-export type FairMove = { press: ActivityPress } | { tap: number };
+export type FairMove = { press: AnyPress } | { tap: number };
 
 /** The next right move in a game that is played standing, as a press or a touch; null while there is nothing to do, and in the race. */
 export function fairMove(game: ActivityGame): FairMove | null {

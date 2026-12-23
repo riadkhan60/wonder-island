@@ -9,7 +9,7 @@
  */
 import type { MoveInput } from "@/game/input/input";
 import type { ActionGameId } from "@/game/world/types";
-import type { ActivityPress } from "./activities";
+import type { AnyPress } from "./activities";
 import type { KartInput } from "./kart";
 import type { EngineInput } from "./railEngine";
 
@@ -103,7 +103,7 @@ export interface PressKeys {
  * take them back, and Space is the big button. A game with no keys here takes
  * no presses from them.
  */
-const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, ActivityPress>>>> = {
+const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, AnyPress>>>> = {
   stacking: { left: "left", right: "right", down: "down", jump: "down" },
   weighing: { up: "up", down: "down" },
   rolling: { up: "up", down: "down", jump: "go" },
@@ -137,10 +137,10 @@ const KEY_ORDER: readonly (keyof PressKeys)[] = ["left", "right", "up", "down", 
  * each key that has just gone down, and none more however long it is held.
  * Two keys going down together for the same button press it once.
  */
-export function pressesFor(id: ActionGameId, keys: PressKeys, before: PressKeys): ActivityPress[] {
+export function pressesFor(id: ActionGameId, keys: PressKeys, before: PressKeys): AnyPress[] {
   const buttons = PRESS_KEYS[id];
   if (!buttons) return [];
-  const presses: ActivityPress[] = [];
+  const presses: AnyPress[] = [];
   for (const key of KEY_ORDER) {
     const press = buttons[key];
     if (press && keys[key] && !before[key] && !presses.includes(press)) presses.push(press);

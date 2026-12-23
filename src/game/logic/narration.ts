@@ -32,6 +32,8 @@ const FIRST_WELCOME: Record<WorldId, string> = {
   harbour: "Welcome to Puffin Harbour! Hop in the boat and sail. Find stars, gems and Marnie's pufflings!",
   // The garden is for flying: Shimmer is the child's to ride from the first moment.
   garden: "Welcome to Dewdrop Garden! Hop on Shimmer the dragonfly and fly. Find stars and gems!",
+  // The fair is for rolling: the big see-through ball beside the way is the child's from the first moment.
+  funfair: "Welcome to Lantern Fair! Hop in your ball and roll. Find the stars, the gems and the batlings!",
 };
 
 /**
@@ -225,6 +227,14 @@ const JOB_WORDS: Record<
     first: (n) => `Up it stands, with a flower on top! Can you prop up all ${n}?`,
     half: (n) => `${n} seedlings standing tall! You are half way there!`,
     last: (n) => `All ${n} seedlings are standing tall! What a pretty garden!`,
+  },
+  pump: {
+    waiting: (n) => `${n} soft animals are lying flat. Can you pump them up?`,
+    ask: "This soft animal is lying flat. Can you pump it up?",
+    action: "Pump it up",
+    first: (n) => `Up it comes, and now you can bounce on it! Can you pump up all ${n}?`,
+    half: (n) => `${n} animals pumped up! You are half way there!`,
+    last: (n) => `All ${n} soft animals are up! Have a bounce on every one!`,
   },
 };
 

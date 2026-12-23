@@ -19,7 +19,7 @@ import {
   tryActivityAgain,
   type ActivityEvent,
   type ActivityGame,
-  type ActivityPress,
+  type AnyPress,
 } from "./activities";
 import { pressesFor } from "./actionInput";
 import { MARBLE_COURSE } from "./fairSite";
@@ -104,7 +104,7 @@ describe("the fair's games in the hub", () => {
   it("leave the very same game when a press, a touch or an answer is not for it", () => {
     for (const id of FUNFAIR_GAMES) {
       const { game } = wait(startActivity(id, 1, 7, 0), 0.3);
-      const none: ActivityPress[] = id === "tiling" ? ["scoop"] : id === "marbling" ? ["scoop", "turn", "next", "left", "go"] : ["scoop", "turn", "next"];
+      const none: AnyPress[] = id === "tiling" ? ["scoop"] : id === "marbling" ? ["scoop", "turn", "next", "left", "go"] : ["scoop", "turn", "next"];
       for (const press of none) expect(pressActivity(game, press), `${id} ${press}`).toEqual({ game, events: [] });
       for (const press of none) expect(pressActivity(game, press).game).toBe(game);
       expect(tapActivity(game, 999).game, id).toBe(game);
@@ -118,7 +118,7 @@ describe("the fair's games in the hub", () => {
     let { game } = wait(startActivity("tiling", 1, 7, 0), 0.3);
     expect(pressActivity(game, "turn").events.map((e) => e.event.type)).toEqual(["turn"]);
     expect(pressActivity(game, "next").events.map((e) => e.event.type)).toEqual(["hold"]);
-    for (let i = 0; i < 200 && game.id === "tiling" && game.state.step === "lay"; i++) game = pressActivity(game, (fairMove(game) as { press: ActivityPress }).press).game;
+    for (let i = 0; i < 200 && game.id === "tiling" && game.state.step === "lay"; i++) game = pressActivity(game, (fairMove(game) as { press: AnyPress }).press).game;
     if (game.id !== "tiling") throw new Error("not the stage");
     const right = game.state.choices.indexOf(game.state.floor.squares);
     expect(answerActivity(game, right).events.map((e) => e.event.type)).toContain("right");

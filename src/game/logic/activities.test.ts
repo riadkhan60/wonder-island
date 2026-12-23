@@ -28,7 +28,7 @@ import {
   type ActivityEvent,
   type ActivityGame,
   type ActivityInput,
-  type ActivityPress,
+  type AnyPress,
 } from "./activities";
 import { chooseBridge } from "./bridgeBuilder";
 import { CANYON_CUP, CANYON_GATES, CANYON_JUMP, CANYON_PARK, CANYON_POST, CANYON_ROADS, CANYON_SKITTLES, CIRCUIT_ROAD } from "./canyonDriving";
@@ -462,10 +462,10 @@ describe("the canyon's driving games", () => {
 
 describe("the town's building games", () => {
   const GO = { throttle: 1, brake: 0 };
-  const PRESSES: readonly ActivityPress[] = ["left", "right", "up", "down", "go", "scoop", "turn", "next"];
+  const PRESSES: readonly AnyPress[] = ["left", "right", "up", "down", "go", "scoop", "turn", "next"];
 
   /** What a game's own rules make of a press, or null for a press it does not take. */
-  function own(game: ActivityGame, press: ActivityPress): { state: unknown; events: readonly unknown[] } | null {
+  function own(game: ActivityGame, press: AnyPress): { state: unknown; events: readonly unknown[] } | null {
     switch (game.id) {
       case "stacking":
         return press === "left" || press === "right" || press === "down" ? pressStack(game.state, press) : null;

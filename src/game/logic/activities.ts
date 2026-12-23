@@ -74,6 +74,7 @@ import { pressSlicing, startSlicing, tickSlicing, type SliceEvent, type SliceSta
 import { LAPS, POND_TRACK, startLaps, tickLaps, type LapsEvent, type LapsState } from "./pondLaps";
 import { choosePlanting, pressPlanting, startPlanting, tickPlanting, type PlantEvent, type PlantState } from "./seedRows";
 import { answerFair, isFairActivity, pressFair, startFair, tapFair, tickFairActivity, type FairActivity, type FairActivityEvent } from "./fairActivities";
+import type { StagePress } from "./stageTiles";
 
 // ---------------------------------------------------------------------------
 // The mountain's courses
@@ -603,8 +604,11 @@ export function answerActivity(game: ActivityGame, number: number): ActivityStep
   return { game: { id: "skittles", state }, events: events.map((event) => ({ game: "skittles", event })) };
 }
 
-/** A button pressed in one of the town's or the railway's games, or on the harbour's quay: the arrows, Go, or Scoop in the digger; and on the fair's stage, turning a tile and taking the next. */
-export type ActivityPress = "left" | "right" | "up" | "down" | "go" | "scoop" | "turn" | "next";
+/** A button pressed in one of the town's or the railway's games, or on the harbour's quay: the arrows, Go, or Scoop in the digger. */
+export type ActivityPress = "left" | "right" | "up" | "down" | "go" | "scoop";
+
+/** Any button there is: on the fair's stage two more turn the tile in hand and take the next one. */
+export type AnyPress = ActivityPress | StagePress;
 
 /**
  * The child presses a button: the crane's levers (left, right and down to
@@ -614,7 +618,7 @@ export type ActivityPress = "left" | "right" | "up" | "down" | "go" | "scoop" | 
  * button for does nothing. A press that changes nothing leaves the very same
  * game, though what the game says of it, a nudge, still comes.
  */
-export function pressActivity(game: ActivityGame, press: ActivityPress): ActivityStep {
+export function pressActivity(game: ActivityGame, press: AnyPress): ActivityStep {
   if (isFairActivity(game)) return pressFair(game, press);
   if (press === "turn" || press === "next") return { game, events: [] };
   switch (game.id) {

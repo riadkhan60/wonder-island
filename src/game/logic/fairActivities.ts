@@ -5,7 +5,7 @@
  * A step that changes nothing gives back the very same game.
  */
 import { isFunfairGame, type ActionGameId, type FunfairGameId } from "@/game/world/types";
-import type { ActivityInput, ActivityPress } from "./activities";
+import type { ActivityInput, AnyPress } from "./activities";
 import { answerWheel, pressWheel, startWheel, tapWheel, tickWheel, type WheelEvent, type WheelState } from "./bigWheel";
 import { pressCoaster, startCoaster, tapCoaster, tickCoaster, type CoasterEvent, type CoasterState } from "./coasterHills";
 import { MARBLE_COURSE } from "./fairSite";
@@ -80,7 +80,7 @@ export function tickFairActivity(game: FairActivity, now: number, input: Activit
 }
 
 /** A button pressed: the arrows and the big one, and on the stage the two that turn a tile and take the next. The marble run has none. */
-export function pressFair(game: FairActivity, press: ActivityPress): FairStep {
+export function pressFair(game: FairActivity, press: AnyPress): FairStep {
   if (press === "scoop" || game.id === "marbling") return { game, events: [] };
   if (game.id === "tiling") return named(game, pressStage(game.state, press));
   if (press === "turn" || press === "next") return { game, events: [] };

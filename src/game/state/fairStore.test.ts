@@ -1,6 +1,6 @@
 /** Lantern Fair in the store: Milo's ball between the games, the six games kept round by round, and the two rides. */
 import { beforeEach, describe, expect, it } from "vitest";
-import { DROP_OFF, roundCount, roundWon } from "@/game/logic/activities";
+import { ACTIVITY_HOSTS, DROP_OFF, roundCount, roundWon } from "@/game/logic/activities";
 import { BALL, rollSpeed, type Ball } from "@/game/logic/ball";
 import { FAIR_RIDES, fairRideAt, fairRideOff, fairRideTime, type FairRideId } from "@/game/logic/fairRides";
 import { BALL_HOME, FAIR_GROUND } from "@/game/logic/fairSite";
@@ -116,6 +116,19 @@ describe("Milo's ball at the fair", () => {
 });
 
 describe("the fair's games in the store", () => {
+  it("are each a friend's, who asks Milo to play, and starts the game when he says yes", () => {
+    for (const id of FUNFAIR_GAMES) {
+      game().setNearbyNpc(ACTIVITY_HOSTS[id]);
+      expect(actionNow(game()), id).toBe("talk");
+      for (let press = 0; press < 8 && !game().activity; press++) game().interact();
+      expect(game().activity?.game.id, id).toBe(id);
+      expect(game().activity?.game.state.round, id).toBe(1);
+      game().leaveActivity();
+      game().setNearbyNpc(null);
+      expect(game().activity, id).toBeNull();
+    }
+  });
+
   it("can each be started, left at once and started again, with nothing lost", () => {
     for (const id of FUNFAIR_GAMES) {
       game().startMinigame(id);

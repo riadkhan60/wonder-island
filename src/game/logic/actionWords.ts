@@ -8,8 +8,9 @@
  * trucks, Nell showing the picture to build, Hazel measuring her ditches,
  * Mabel weighing her loads, Sprout sending barrels to the cart, and Wilf
  * asking for his pipes to be joined. The friends of the railway have a file of
- * their own, `railwayWords.ts`, and the harbour's friends have theirs in
- * `harbourWords.ts`. The same words are shown on screen and
+ * their own, `railwayWords.ts`, the harbour's friends have theirs in
+ * `harbourWords.ts`, the garden's in `gardenGameWords.ts` and Lantern Fair's
+ * in `fairWords.ts`. The same words are shown on screen and
  * read aloud, so a child who has the voice turned off misses nothing.
  *
  * Nothing here ever says a child got it wrong: a miss is met with the way it
@@ -23,6 +24,7 @@ import { CANYON_POST } from "./canyonDriving";
 import { STACKING } from "./craneStack";
 import { racerName } from "./cupField";
 import { DIGGING, digGlow } from "./diggerDig";
+import { fairWords } from "./fairWords";
 import type { SkyKind, Want } from "./eagleFlight";
 import { harbourWords } from "./harbourWords";
 import { SKITTLES, choiceLook } from "./kartSkittles";
@@ -131,6 +133,12 @@ const AGAIN: Record<ActionGameId, string> = {
   mirroring: "Pretty wings! Shall we paint again?",
   slicing: "What a cake! Shall we bake again?",
   drumming: "What a beat! Shall we drum again?",
+  marbling: "What a whoosh! Shall we race again?",
+  coasting: "Over we go! Shall we build again?",
+  putting: "What a putt! Shall we play again?",
+  tossing: "What a toss! Shall we count again?",
+  wheeling: "What a view! Shall we turn again?",
+  tiling: "What a stage! Shall we tile again?",
 };
 
 export function againWords(id: ActionGameId): ActionWords {
@@ -695,6 +703,13 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
     case "slicing":
     case "drumming":
       return gardenWords(activity, game);
+    case "marbling":
+    case "coasting":
+    case "putting":
+    case "tossing":
+    case "wheeling":
+    case "tiling":
+      return fairWords(activity, game);
   }
   return null;
 }

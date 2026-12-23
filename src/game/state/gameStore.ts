@@ -23,7 +23,7 @@ import {
   type ActivityEvent,
   type ActivityGame,
   type ActivityInput,
-  type ActivityPress,
+  type AnyPress,
 } from "@/game/logic/activities";
 import { rideOver, startCableRide, type CableRide, type CableStop } from "@/game/logic/cableRide";
 import { fairRideNear, fairRideOff, startFairRide, tickFairRide, type FairRide, type FairRideId } from "@/game/logic/fairRides";
@@ -263,7 +263,7 @@ interface GameState {
   /** The child taps one of the numbers Arlo offers as the answer to his skittle question, or one of Hazel's planks. */
   answerActivity: (number: number) => void;
   /** The child presses one of the big buttons of a town game: a lever, Lower, Let go, Turn or Scoop. */
-  pressActivity: (press: ActivityPress) => void;
+  pressActivity: (press: AnyPress) => void;
   /** The child taps one of the pipes at Pipe Tunnels, by its place on the board. */
   tapActivity: (cell: number) => void;
   /** After a mountain game's round: on to the next one, the same one again, or away once the game is finished. */
