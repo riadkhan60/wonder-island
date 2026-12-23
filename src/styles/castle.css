@@ -393,10 +393,32 @@
     outline-offset: 0.2rem;
   }
 
+  /* The speaker stands close beside what is to be read: its ring is slimmer, and stays off the words. */
+  .castle-card .btn[data-hint] {
+    outline-width: 0.32rem;
+    outline-offset: 0.14rem;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     :is(.castle-pad, .castle-card) .btn[data-hint],
     .reins .btn[data-glow] {
       animation: help-glow 0.9s ease-in-out infinite alternate;
+    }
+
+    .castle-card .btn[data-hint] {
+      animation-name: card-glow;
+    }
+  }
+
+  @keyframes card-glow {
+    from {
+      outline-color: rgb(240 162 2 / 0.55);
+      outline-offset: 0;
+    }
+
+    to {
+      outline-color: var(--color-sun-deep);
+      outline-offset: 0.16rem;
     }
   }
 

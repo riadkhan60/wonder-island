@@ -211,5 +211,13 @@ export const STORIES: readonly Story[] = [
 /** Which of a story's five pictures tell it in `count`, in their order. */
 export const storyPictures = (story: Story, count: StoryLength): readonly number[] => (count === 3 ? story.short : count === 4 ? story.middle : [0, 1, 2, 3, 4]);
 
-/** The sentences of a story told in `count` pictures, each with the word that says when. */
-export const storyLines = (story: Story, count: StoryLength): string[] => storyPictures(story, count).map((at, i) => `${TELLING_WORDS[count][i]} ${story.lines[at]}`);
+/**
+ * The sentences of a story told in `count` pictures, each with the word that
+ * says when. A comma follows it, but for "Then": "After that Hen got up" could
+ * be read as that hen.
+ */
+export const storyLines = (story: Story, count: StoryLength): string[] =>
+  storyPictures(story, count).map((at, i) => {
+    const when = TELLING_WORDS[count][i];
+    return `${when}${when === "Then" ? "" : ","} ${story.lines[at]}`;
+  });

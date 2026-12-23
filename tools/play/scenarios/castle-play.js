@@ -9,7 +9,7 @@
 // FROM=2 begins at the second round. SAID=1 prints every line that is said, and when, and what stood on the screen for
 // how long, and how big. SHOTS=1 takes a picture of every turn and of every sixth second of a ride, called
 // play-<width>-<game>-<round>-<n>. QUALITY=low|medium|high (low by itself). HURRY=1 is a child who goes on before the
-// cheer is over. IDLE=50 is a child who does nothing at all for so many seconds at first: what lights up is printed
+// cheer is over. KEEP=<file> goes on from what an earlier play saved there (see keep-save.js). IDLE=50 is a child who does nothing at all for so many seconds at first: what lights up is printed
 // too, with a picture each time (idle-<width>-<game>-<n>), and the game is then left.
 const path = require('path');
 const { buildSync } = require('esbuild');
@@ -28,6 +28,7 @@ module.exports = async (page, h) => {
   const { W, toWorld, teleport, until } = require('../common')(page, h);
   const touch = process.env.TOUCH === '1';
   const { width } = page.viewportSize();
+  const keep = await require('../keep-save')(page);
   await W((quality) => window.__WONDER__.settings.setState({ quality }), process.env.QUALITY || 'low');
   await require('../pretend-voice')(page);
   await page.addScriptTag({ content: hands() });
@@ -242,4 +243,5 @@ module.exports = async (page, h) => {
     h.log(`${id}: over; he goes on ${Math.hypot(after.x - before.x, after.z - before.z).toFixed(1)} m`, JSON.stringify(after));
     if (after.drive === 'driving') { await W(() => window.__WONDER__.game.getState().interact()); await h.wait(1200); }
   }
+  await keep();
 };

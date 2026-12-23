@@ -385,9 +385,9 @@ describe("what is read aloud when the child asks for it", () => {
   });
 
   it("reads the sentence of the picture that is picked out, and of the one the tapestry is telling", () => {
-    const story = { story: "seed", lines: ["First Hen put a seed in a pot.", "Then a green shoot came up.", "At last a big yellow flower opened."], laid: [1, 2, 0], hung: 0 };
+    const story = { story: "seed", lines: ["First, Hen put a seed in a pot.", "Then a green shoot came up.", "At last, a big yellow flower opened."], laid: [1, 2, 0], hung: 0 };
     expect(readAloud(asked("telling", 1, { ...story, pick: 0 }))).toBe("Then a green shoot came up.");
-    expect(readAloud(asked("telling", 1, { ...story, pick: 2 }))).toBe("First Hen put a seed in a pot.");
+    expect(readAloud(asked("telling", 1, { ...story, pick: 2 }))).toBe("First, Hen put a seed in a pot.");
     expect(readAloud(asked("telling", 1, { ...story, hung: 3, phase: "rest", telling: 0 }))).toBe("The Seed.");
     expect(readAloud(asked("telling", 1, { ...story, hung: 3, phase: "rest", telling: 2 }))).toBe("Then a green shoot came up.");
   });

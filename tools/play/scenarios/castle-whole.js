@@ -5,7 +5,8 @@
 //
 //   PARTS=story,stars,books,gems,friends,windows,tunes,bubble,ride,end node tools/play/play.js tools/play/scenarios/castle-whole.js 1280 720
 //
-// Every part by itself, unless PARTS says so. SHOTS=1 takes a picture of each thing that is done (whole-<width>-<part>-<n>).
+// Every part one after another, unless PARTS says which. KEEP=<file> goes on from what castle-play.js saved there (see
+// keep-save.js), so that the two together go through everything there is. SHOTS=1 takes a picture of each thing that is done (whole-<width>-<part>-<n>).
 // What cannot be reached is named, with where Milo was.
 const path = require('path');
 const { buildSync } = require('esbuild');
@@ -14,7 +15,7 @@ const ROOT = path.join(__dirname, '../../..');
 /** Where the hedges stand that have a star over them, and the stair of giant books, from the layout itself. */
 const layout = () =>
   buildSync({
-    stdin: { contents: 'export { STAR_HURDLES, BOOK_STACKS, PONY_PLACE, BUBBLE_STOPS } from "@/game/world/castle/layout";', resolveDir: ROOT, loader: 'ts' },
+    stdin: { contents: 'export { STAR_HURDLES, BOOK_STACKS, PONY_PLACE, BUBBLE_STOPS } from "@/game/world/castle/layout"; export * from "@/game/logic/progression";', resolveDir: ROOT, loader: 'ts' },
     bundle: true, format: 'iife', globalName: '__LAYOUT__', write: false, tsconfig: path.join(ROOT, 'tsconfig.json'),
   }).outputFiles[0].text;
 
@@ -22,6 +23,7 @@ module.exports = async (page, h) => {
   const { toWorld, W, teleport, until } = require('../common')(page, h);
   const parts = (process.env.PARTS || 'story,stars,books,gems,friends,windows,tunes,bubble,ride,end').split(',');
   const { width } = page.viewportSize();
+  const keep = await require('../keep-save')(page);
   await W((quality) => window.__WONDER__.settings.setState({ quality }), process.env.QUALITY || 'low');
   await toWorld('castle');
   await page.addScriptTag({ content: layout() });
@@ -212,4 +214,11 @@ module.exports = async (page, h) => {
   await page.reload();
   await page.waitForFunction(() => window.__WONDER__ && window.__WONDER__.game.getState().worldReady, null, { timeout: 120000 });
   h.log('kept after loading the page again:', JSON.stringify(await progress()) === all, 'in', await W(() => window.__WONDER__.progress.getState().world));
+  await page.addScriptTag({ content: layout() });
+  h.log('what is left to do and the stickers:', JSON.stringify(await W(() => {
+    const { progress: mine } = window.__WONDER__.progress.getState();
+    const { goals, earnedBadges, isWorldComplete, levelForXp, computeXp } = window.__LAYOUT__;
+    return { left: goals(mine, 'castle').filter((goal) => !goal.done).map((goal) => goal.id ?? goal.label), complete: isWorldComplete(mine, 'castle'), stickers: earnedBadges(mine), level: levelForXp(computeXp(mine)).level };
+  })));
+  await keep();
 };

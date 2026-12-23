@@ -195,7 +195,8 @@ describe("the stories", () => {
       const lines = storyLines(story, count);
       expect(lines).toHaveLength(count);
       lines.forEach((line, i) => {
-        expect(line.startsWith(`${TELLING_WORDS[count][i]} `), line).toBe(true);
+        // A comma after each but "Then", so that nobody reads "that hen" in "After that, Hen got up on Fox."
+        expect(line.startsWith(`${TELLING_WORDS[count][i]}${TELLING_WORDS[count][i] === "Then" ? "" : ","} `), line).toBe(true);
         expect(line.endsWith("."), line).toBe(true);
         expect(line.length, line).toBeLessThan(60);
         // One sentence, in short words.
