@@ -55,8 +55,8 @@ function shellTop() {
   return { triangles, face, height, hinge };
 }
 
-describe("the singing stones, the little drums, the singing logs, the singing crystals, the singing shells, the singing barrels, the singing pipes, the singing sleepers, the singing floats and the singing toadstools", () => {
-  for (const word of ["stones", "drums", "logs", "crystals", "shells", "barrels", "pipes", "sleepers", "floats", "toadstools"] as const) {
+describe("the singing stones, the little drums, the singing logs, the singing crystals, the singing shells, the singing barrels, the singing pipes, the singing sleepers, the singing floats, the singing toadstools and the singing cushions", () => {
+  for (const word of ["stones", "drums", "logs", "crystals", "shells", "barrels", "pipes", "sleepers", "floats", "toadstools", "cushions"] as const) {
     it(`makes one of the singing ${word} about one unit across, with its top where it is drawn and its foot in the ground`, () => {
       const chime = buildChime(word);
       expect(reach(chime)).toBeGreaterThan(0.95);
@@ -100,6 +100,18 @@ describe("the singing stones, the little drums, the singing logs, the singing cr
     }
     expect(spots).toBeGreaterThan(cap * 0.1);
     expect(spots).toBeLessThan(cap * 0.3);
+  });
+
+  it("makes a singing cushion a round of plump velvet with a gold button in the middle, gold cord round its edge and a tassel at each of four sides", () => {
+    const all = corners(buildChime("cushions"));
+    const top = Math.max(...all.filter((c) => c.coloured).map((c) => c.at.y));
+    // Plump: highest half way out, and drawn in at the button.
+    const height = (from: number, to: number) => Math.max(...all.filter((c) => c.coloured && Math.hypot(c.at.x, c.at.z) >= from && Math.hypot(c.at.x, c.at.z) < to).map((c) => c.at.y));
+    expect(height(0.35, 0.65)).toBeGreaterThan(top - 0.006);
+    expect(height(0.88, 1)).toBeLessThan(top - 0.02);
+    const gold = all.filter((c) => !c.coloured && c.shade > 0.6);
+    expect(gold.some((c) => Math.hypot(c.at.x, c.at.z) < 0.12)).toBe(true);
+    for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) expect(gold.some((c) => c.at.x * x + c.at.z * z > 1)).toBe(true);
   });
 
   it("makes a singing log a log lying along the ground, longer than it is wide", () => {

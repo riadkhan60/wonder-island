@@ -51,6 +51,7 @@ const pufflingIds = getWorld("harbour").mission.littleOnes.map((p) => p.id);
 const harbourGemIds = getWorld("harbour").hunt!.items.map((g) => g.id);
 const netIds = getWorld("harbour").job.spots.map((s) => s.id);
 const gardenWorld = getWorld("garden");
+const castleWorld = getWorld("castle");
 
 /** Fresh progress with some fields of one world's page replaced. */
 function withPage(world: WorldId, page: Record<string, unknown>): Record<string, unknown> {
@@ -202,6 +203,15 @@ describe("sanitizeProgress", () => {
         jobs: [gardenWorld.job.spots[0].id, gardenWorld.job.spots[4].id],
         tunes: 1,
       },
+      castle: {
+        stars: [castleWorld.stars[2].id, castleWorld.stars[17].id],
+        found: ["waffle", "dimple"],
+        mission: "active",
+        puzzles: { galloping: 2, reading: 3, spelling: 0, rhyming: 1, telling: 3, shelving: 2 },
+        treasures: [castleWorld.hunt!.items[5].id],
+        jobs: [castleWorld.job.spots[3].id, castleWorld.job.spots[1].id],
+        tunes: 2,
+      },
     };
     expect(sanitizeProgress(save)).toEqual(save);
   });
@@ -245,7 +255,7 @@ describe("sanitizeProgress", () => {
   it("stores nothing personal: only the known worlds and their seven fields survive", () => {
     const save = { ...withPage("forest", { name: "Sam", age: 6 }), location: "home" };
     const clean = sanitizeProgress(save);
-    expect(Object.keys(clean).sort()).toEqual(["beach", "canyon", "forest", "garden", "harbour", "jungle", "meadow", "moon", "peaks", "railway", "reef", "savanna", "snow", "town", "valley"]);
+    expect(Object.keys(clean).sort()).toEqual(["beach", "canyon", "castle", "forest", "garden", "harbour", "jungle", "meadow", "moon", "peaks", "railway", "reef", "savanna", "snow", "town", "valley"]);
     for (const world of Object.keys(clean) as WorldId[]) {
       expect(Object.keys(clean[world]).sort(), world).toEqual(["found", "jobs", "mission", "puzzles", "stars", "treasures", "tunes"]);
     }
@@ -673,6 +683,11 @@ describe("saves from before Builder's Town", () => {
   it("start Dewdrop Garden from the beginning too, with all six of its games", () => {
     expect(sanitizeProgress(elevenWorlds).garden).toEqual(createProgress().garden);
     expect(sanitizeProgress(elevenWorlds).garden.puzzles).toEqual({ skimming: 0, planting: 0, doubling: 0, mirroring: 0, slicing: 0, drumming: 0 });
+  });
+
+  it("start Storybook Castle from the beginning too, with all six of its games", () => {
+    expect(sanitizeProgress(elevenWorlds).castle).toEqual(createProgress().castle);
+    expect(sanitizeProgress(elevenWorlds).castle.puzzles).toEqual({ galloping: 0, reading: 0, spelling: 0, rhyming: 0, telling: 0, shelving: 0 });
   });
 
   it("start Builder's Town from the beginning, with all six of its games", () => {

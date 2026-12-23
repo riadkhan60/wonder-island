@@ -3,6 +3,7 @@ import type { NpcId } from "@/game/world/types";
 import { cx } from "../kit/cx";
 import { HARBOUR_FACES } from "./harbourFaces";
 import { GARDEN_FACES } from "./gardenArt";
+import { CASTLE_FACES } from "./castleArt";
 import { spikePoints } from "./points";
 import { ANGUS, CLYDE, DAPHNE, FREDDIE, GILBERT, MAGGIE, PIPPA } from "./railwayArt";
 
@@ -1612,6 +1613,7 @@ const FACES: Record<FaceId, { backdrop: string; art: ReactNode }> = {
   angus: { backdrop: "#fff0c2", art: ANGUS },
   ...HARBOUR_FACES,
   ...GARDEN_FACES,
+  ...CASTLE_FACES,
   milo: {
     backdrop: "#c8f0d0",
     art: (

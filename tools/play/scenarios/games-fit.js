@@ -1,6 +1,7 @@
 // The action games' screens on hundreds of shapes of screen: does anything lie over anything else (the plate with
 // the game's name, the friend's card, the words said, the buttons, pads and charts, Leave and Pause), leave the
-// screen, get cut off, or come out too small for a thumb? And is the card of keys one row wherever one fits?
+// screen, get cut off, or come out too small for a thumb? Are the words said squeezed into a column with room at
+// either side? And is the card of keys one row wherever one fits?
 //
 // It measures copies of the screens, kept while the games were played (see tools/play/hud-watch.js), each with the
 // longest line its friend can say as well as with the one that was up. First play, then measure:
@@ -62,6 +63,13 @@ const LONGEST = {
   mirroring: 'Look at the other wing. That spot is one square higher!',
   slicing: 'The left part is bigger. Move the cutter that way!',
   drumming: 'One tap for every flower. Let\'s hear it again!',
+  // Storybook Castle
+  galloping: 'That was a tight bend! Ease off before the next.',
+  reading: 'That was between the barrel and the hay. Read it again!',
+  spelling: 'One stone at a time! Hop to the next row!',
+  rhyming: 'Say each word aloud. Which sounds different at the end?',
+  telling: 'If this one comes at last, tap it again to hang it up!',
+  shelving: 'Do two start the same? Look at their second letters!',
 };
 /** The longest question over the buttons at a round's end. */
 const AGAIN = 'What a climb! Shall we climb again?';
@@ -90,7 +98,7 @@ function look(win, line) {
   }
   const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
   const name = (el) => (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
-  const KINDS = { plate: '.plate', card: '.activity__call > *', words: '.said span', chart: '.chart', north: '.chart__north', keys: '.activity .hints', button: '.activity button, .hud button, .controls button', stick: '.stick, .joystick' };
+  const KINDS = { plate: '.plate', card: '.activity__call > *', words: '.said span', chart: '.chart', north: '.chart__north', keys: '.activity .hints', button: '.activity button, .hud button, .controls button', shelf: '.castle-pad__shelf', stick: '.stick, .joystick' };
   const parts = [];
   for (const [kind, where] of Object.entries(KINDS)) for (const el of doc.querySelectorAll(where)) {
     if (!seen(el)) continue;
@@ -109,6 +117,12 @@ function look(win, line) {
   for (const part of parts) {
     if (part.l < -0.75 || part.t < -0.75 || part.r > win.innerWidth + 0.75 || part.b > win.innerHeight + 0.75) flags.push(`off the screen: ${called(part)}`);
     if (part.kind === 'button' && (part.w < 43.5 || part.h < 43.5)) flags.push(`small: ${called(part)} ${Math.round(part.w)}x${Math.round(part.h)}`);
+    // Words written in strokes, as the castle's are: as big as the type around them, and inside the button or the book they are on.
+    for (const written of part.el.querySelectorAll('.lettering')) if (seen(written)) {
+      letters = Math.min(letters, parseFloat(win.getComputedStyle(written).fontSize));
+      const own = written.getBoundingClientRect(), on = (written.closest('.castle-pad__book, .btn') ?? part.el).getBoundingClientRect();
+      if (own.left < on.left + 1 || own.right > on.right - 1 || own.top < on.top - 4 || own.bottom > on.bottom + 4) flags.push(`words out of their ${called(part)}`);
+    }
     // Words that stick out of the part they are in, or are cut off by it. (A number drawn in a picture is not words to read.)
     const walk = doc.createTreeWalker(part.el, 4);
     for (let node = walk.nextNode(); node; node = walk.nextNode()) {
@@ -121,6 +135,14 @@ function look(win, line) {
       const rects = [...span.getClientRects()].filter((r) => r.width > 0.5);
       if (rects.some((r) => r.left < part.l - 1.5 || r.right > part.r + 1.5 || r.top < part.t - 4 || r.bottom > part.b + 4)) flags.push(`words out of their ${part.kind}: "${node.textContent.trim().slice(0, 24)}"`);
     }
+  }
+  // What is said may take twice the lines it would take across half of the screen, and one more, but not a line for every word.
+  for (const { el } of parts.filter((part) => part.kind === 'words')) {
+    const span = doc.createRange();
+    span.selectNodeContents(el);
+    const rects = [...span.getClientRects()].filter((r) => r.width > 0.5);
+    const whole = rects.reduce((sum, r) => sum + r.width, 0);
+    if (rects.length > 1 + 2 * Math.ceil(whole / (win.innerWidth / 2))) flags.push('the words are squeezed into a column');
   }
   // The card of keys is one row wherever the foot of the screen, between whatever is at its sides, has room for one.
   for (const { el } of parts.filter((part) => part.kind === 'keys')) {

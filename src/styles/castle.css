@@ -1,0 +1,903 @@
+/* Storybook Castle: what its games are played with, the cards with what is there to be read, and riding Domino. */
+
+@layer components {
+  /* Letters in the hand of the castle's signs, drawn as big as the type around them, and the pictures of its words. */
+  .lettering {
+    display: block;
+    flex: none;
+    overflow: visible;
+  }
+
+  .word-picture {
+    display: block;
+    flex: none;
+    border-radius: 12%;
+  }
+
+  /* ------------------------------------------------------------------------
+   * The card: who asks, what they ask, what there is to read, and the speaker.
+   * --------------------------------------------------------------------- */
+  .castle-card {
+    --apart: 0.7rem;
+
+    display: inline-grid;
+    grid-template-columns: auto minmax(0, auto) auto auto;
+    align-items: center;
+    max-inline-size: 100%;
+    margin: 0.2rem 0.375rem;
+    padding: 0.4rem 1.2rem 0.4rem 0.4rem;
+    border-radius: 2.1rem;
+    background: #fff;
+    box-shadow:
+      0 5px 0 #c9cdee,
+      0 12px 18px rgb(var(--shadow-ink) / 0.28);
+  }
+
+  /* The arrow and the speaker stand at its end, in columns of their own that take no room while they are empty. */
+  .castle-card__what {
+    grid-column: 2;
+    margin-inline-start: var(--apart);
+  }
+
+  .castle-card > .task__way {
+    grid-column: 3;
+    margin-inline-start: var(--apart);
+  }
+
+  .btn.castle-card__speaker {
+    grid-column: 4;
+    margin-inline-start: var(--apart);
+  }
+
+  .castle-card:has(> .task__way),
+  .castle-card[data-speaks] {
+    padding-inline-end: 0.4rem;
+  }
+
+  /* The alphabet under them is wider than the words are: what room it makes goes to the words. */
+  .castle-card[data-alphabet] {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+
+  .castle-card__face {
+    inline-size: 3.75rem;
+    block-size: 3.75rem;
+    box-shadow: none;
+  }
+
+  .castle-card__what {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem 1rem;
+    min-inline-size: 0;
+    text-align: start;
+  }
+
+  .castle-card__ask {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  /* What is there to be read: an order, a sentence of a story, a verse. Dark on white, and nothing moves behind it. */
+  .castle-card__line {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  /* Beside a question, the question is the smaller of the two. */
+  .castle-card__ask:has(+ .castle-card__line) {
+    color: var(--color-ink-soft);
+    font-size: 1.1rem;
+  }
+
+  .castle-card__line[data-done] {
+    color: var(--color-ink-soft);
+  }
+
+  .castle-card__line .icon {
+    display: inline-block;
+    inline-size: 1.1em;
+    block-size: 1.1em;
+    margin-inline-end: 0.2em;
+    border-radius: 50%;
+    background: var(--color-leaf);
+    color: var(--color-ink);
+    vertical-align: -0.2em;
+  }
+
+  .castle-card__word {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin: 0;
+    font-size: 2.5rem;
+  }
+
+  .castle-card__word .word-picture {
+    inline-size: 4rem;
+    block-size: 4rem;
+    margin-inline-end: 0.5rem;
+  }
+
+  /* The picture of a story that is told: only on a screen held upright, where the tapestry itself is seen small. */
+  .castle-card__page {
+    display: none;
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin-block: 0.4rem 0.2rem;
+  }
+
+  @media (max-aspect-ratio: 4/5) {
+    /* As with the alphabet, what room it makes goes to the words. */
+    .castle-card:has(> .castle-card__page) {
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+    }
+
+    .castle-card__page {
+      display: block;
+      inline-size: clamp(4.5rem, 50 * var(--seen-vh) - 10.6rem, min(60vw, 18rem));
+    }
+  }
+
+  .castle-card__part,
+  .castle-card__gap {
+    display: grid;
+    place-items: center;
+    min-block-size: 1.3em;
+    border: 3px solid transparent;
+    border-radius: 0.35em;
+  }
+
+  /* Letters that belong together stand close, as they do in a word. */
+  .castle-card__part:not([data-now]) {
+    margin-inline: -0.09em;
+  }
+
+  /* Room for letters that are still to be found. */
+  .castle-card__gap {
+    inline-size: calc(0.2em + 0.55em * var(--wide));
+    border-color: #c9cdee;
+    border-style: dashed;
+    background: var(--color-mist);
+  }
+
+  /* The place that is asked about. */
+  .castle-card :is(.castle-card__part, .castle-card__gap)[data-now] {
+    border-color: var(--color-sun-deep);
+    border-style: solid;
+    background: #fff3cf;
+  }
+
+  .castle-card__part[data-now] {
+    padding-inline: 0.05em;
+  }
+
+  .castle-card__alphabet {
+    display: grid;
+    grid-column: 2 / -1;
+    grid-template-columns: repeat(26, 1fr);
+    margin: 0.1rem 0.5rem 0 var(--apart);
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .castle-card__alphabet span {
+    min-inline-size: 1.15em;
+    border-radius: 0.35em;
+  }
+
+  .castle-card__alphabet span[data-marked] {
+    background: var(--color-sun);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 0.12em;
+    text-underline-offset: 0.12em;
+  }
+
+  .btn.castle-card__speaker {
+    --drop: 5px;
+
+    position: relative;
+    inline-size: 3.75rem;
+    block-size: 3.75rem;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  .castle-card__speaker .kbd {
+    position: absolute;
+    inset-block-end: -0.4rem;
+    inset-inline-end: -0.3rem;
+    scale: 0.82;
+  }
+
+  /* ------------------------------------------------------------------------
+   * What there is to press: letters, banners, pictures or books, and the big button beside them.
+   * --------------------------------------------------------------------- */
+  .castle-pad {
+    /* The side of a letter's button, and of a picture on one. */
+    --letter: clamp(4rem, min(20vw, 19 * var(--seen-vh)), 5.75rem);
+    --art: clamp(3rem, min(15vw, 14 * var(--seen-vh)), 5rem);
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem 1.4rem;
+    padding-inline: 0.5rem;
+  }
+
+  .castle-pad__picks {
+    display: flex;
+    justify-content: center;
+    gap: clamp(0.4rem, 1.6vw, 1rem);
+  }
+
+  .btn.castle-pad__pick {
+    position: relative;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: 0.3rem;
+    border-radius: 1.25rem;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .castle-pad__pick .word-picture {
+    inline-size: var(--art);
+    block-size: var(--art);
+  }
+
+  .castle-pad[data-kind="letters"] .castle-pad__pick {
+    inline-size: var(--letter);
+    block-size: var(--letter);
+    font-size: calc(var(--letter) * 0.6);
+  }
+
+  .castle-pad[data-kind="banners"] .castle-pad__pick {
+    inline-size: calc(var(--art) + 3.2rem);
+    font-size: 1.7rem;
+  }
+
+  .castle-pad[data-kind="books"] .castle-pad__pick {
+    min-inline-size: 7rem;
+    min-block-size: 4.2rem;
+    padding-inline: 1.6rem 0.8rem;
+    border-radius: 0.6rem 1rem 1rem 0.6rem;
+    background: linear-gradient(to right, var(--spine, transparent) 0.85rem, var(--face) 0.85rem);
+    font-size: 2rem;
+  }
+
+  /* Done with: it keeps its place, pale and with a tick. */
+  .castle-pad__pick[data-look="away"] {
+    background: rgb(255 255 255 / 0.55);
+    cursor: default;
+  }
+
+  .castle-pad__pick[data-look="away"] > :is(.word-picture, .lettering) {
+    opacity: 0.3;
+  }
+
+  .castle-pad__tick {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  .castle-pad__tick .icon {
+    inline-size: 2.4rem;
+    block-size: 2.4rem;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: var(--color-leaf);
+  }
+
+  /* What is picked out: a plum edge, and it stands a little higher than the others. */
+  .castle-pad__pick[data-picked]:not([data-look="away"]) {
+    border-color: #7d4687;
+    background-color: #f5e9f8;
+    translate: 0 -0.35rem;
+  }
+
+  .btn.castle-pad__go {
+    min-block-size: 4.6rem;
+    padding-block: 0.3rem;
+    font-size: 1.75rem;
+    touch-action: none;
+  }
+
+  .btn.castle-pad__along {
+    position: relative;
+    inline-size: 4.75rem;
+    block-size: 4.75rem;
+    min-inline-size: 0;
+    min-block-size: 0;
+    touch-action: none;
+  }
+
+  .castle-pad__go .kbd {
+    flex: none;
+  }
+
+  .castle-pad__along .kbd {
+    position: absolute;
+    inset-block-end: -0.55rem;
+    inset-inline-end: -0.45rem;
+    scale: 0.82;
+  }
+
+  /* The shelf in a row with its arrows and the big button; the letters on it are as big as there is room for. */
+  .castle-pad[data-kind="gaps"] {
+    --room: calc(100vw - var(--safe-left) - var(--safe-right) - 31rem);
+
+    display: grid;
+    grid-auto-flow: column;
+  }
+
+  /* Everything on it goes by the size of its letters: beside its word a book takes 0.7 of that, and the two ends with the book that is held 0.8. */
+  .castle-pad__shelf {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.05em;
+    padding-inline: 0.15em;
+    border-block-end: 0.5rem solid #a5683c;
+    border-radius: 0.3rem;
+    font-size: clamp(0.85rem, var(--room) / (var(--letters) + var(--books) * 0.7 + 0.8), 1.9rem);
+  }
+
+  .castle-pad__book {
+    display: grid;
+    padding: 0.25em 0.1em 0.25em 0.25em;
+    border-radius: 0.15em 0.25em 0.1em 0.1em;
+    background: var(--spine);
+    box-shadow: 0 3px 8px rgb(var(--shadow-ink) / 0.25);
+  }
+
+  .castle-pad__title {
+    display: grid;
+    padding: 0.05em 0.07em 0.12em;
+    border-radius: 0.12em;
+    background: #fdf4e0;
+  }
+
+  /* The book that is still in his hands: a little higher than the others, with a bright edge. */
+  .castle-pad__book[data-held] {
+    margin-inline: 0.2em;
+    outline: 0.2rem solid var(--color-sun-deep);
+    outline-offset: 0.05rem;
+    translate: 0 -0.7rem;
+  }
+
+  /* The arrow is drawn pointing right. */
+  .castle-pad__along--left .icon {
+    rotate: 180deg;
+  }
+
+  /* At the end of the shelf there is no further to go, and while no picture is picked out there is none to hang. */
+  .castle-pad :is(.castle-pad__along, .castle-pad__go)[aria-disabled] {
+    opacity: 0.55;
+    filter: saturate(0.3);
+  }
+
+  :is(.castle-pad, .castle-card, .shutter-card) .btn[data-hint],
+  .reins .btn[data-glow] {
+    outline: 0.4rem solid var(--color-sun-deep);
+    outline-offset: 0.2rem;
+  }
+
+  /* The speaker stands close beside what is to be read: its ring is slimmer, and stays off the words. */
+  .castle-card .btn[data-hint] {
+    outline-width: 0.32rem;
+    outline-offset: 0.14rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.castle-pad, .castle-card) .btn[data-hint],
+    .reins .btn[data-glow] {
+      animation: help-glow 0.9s ease-in-out infinite alternate;
+    }
+
+    .castle-card .btn[data-hint] {
+      animation-name: card-glow;
+    }
+  }
+
+  @keyframes card-glow {
+    from {
+      outline-color: rgb(240 162 2 / 0.55);
+      outline-offset: 0;
+    }
+
+    to {
+      outline-color: var(--color-sun-deep);
+      outline-offset: 0.16rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Domino's reins: a kart's wheel and pedals with her own words on them. The word to jump stands over the wheel, so
+   * that one thumb can keep asking her to go while the other one jumps; over the pedals it would lie on what is said.
+   * --------------------------------------------------------------------- */
+  .btn.reins__jump {
+    position: absolute;
+    inset-inline-start: calc(0.07 * var(--steer-size));
+    inset-block-end: calc(var(--steer-size) + 8px + 0.8rem);
+    flex-direction: column;
+    gap: 0;
+    inline-size: calc(var(--steer-size) * 0.86);
+    block-size: calc(var(--steer-size) * 0.86);
+    min-inline-size: 0;
+    min-block-size: 0;
+    font-size: calc(var(--steer-size) * 0.21);
+    line-height: 1;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .reins__jump .icon {
+    inline-size: 44%;
+    block-size: 44%;
+  }
+
+  /* ------------------------------------------------------------------------
+   * The words on a sleeping window's shutters.
+   * --------------------------------------------------------------------- */
+  .shutter-card {
+    position: absolute;
+    inset-block-start: calc(var(--safe-top) + 4.9rem);
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    inline-size: fit-content;
+    max-inline-size: calc(100% - var(--safe-left) - var(--safe-right) - 1rem);
+    margin-inline: auto;
+    padding: 0.4rem 0.5rem;
+    border-radius: 1.6rem;
+    background: #fff;
+    box-shadow:
+      0 5px 0 #c9cdee,
+      0 12px 18px rgb(var(--shadow-ink) / 0.3);
+  }
+
+  .shutter-card__words {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin: 0;
+    font-size: 2.1rem;
+  }
+
+  /* Each half on a leaf of its own, side by side as the shutters are. */
+  .shutter-card__leaf {
+    padding: 0.05em 0.35em 0.15em;
+    border-radius: 0.35em;
+    background: #e8dcf0;
+  }
+
+  .shutter-card__words .word-picture {
+    inline-size: 3.6rem;
+    block-size: 3.6rem;
+    margin-inline-end: 0.4rem;
+  }
+
+  .shutter-card__words .word-picture + .lettering {
+    margin-inline-end: 0.3rem;
+  }
+
+  .btn.shutter-card__speaker {
+    --drop: 5px;
+
+    flex: none;
+    inline-size: 3.4rem;
+    block-size: 3.4rem;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  /* The narrowest phone, and a small one held sideways, where the round button stands close over it: all of it a little smaller. */
+  @media (max-width: 22rem), (max-height: 31rem) and (max-width: 42rem) {
+    .shutter-card {
+      padding: 0.3rem 0.45rem;
+    }
+
+    .shutter-card__words {
+      font-size: 1.75rem;
+    }
+
+    .shutter-card__words .word-picture {
+      inline-size: 2.9rem;
+      block-size: 2.9rem;
+      margin-inline-end: 0.3rem;
+    }
+
+    .btn.shutter-card__speaker {
+      inline-size: 3.125rem;
+      block-size: 3.125rem;
+    }
+  }
+
+  /* The notes below the bar make room for it, and it is a little higher than one of them. */
+  .ui:has(> .shutter-card) .toast {
+    --slot-shift: 1.2;
+  }
+
+  /* ------------------------------------------------------------------------
+   * A phone held sideways: little height, so the question stands beside what
+   * it is about, and everything is in two low rows, over the picture and
+   * under it.
+   * --------------------------------------------------------------------- */
+  @media (max-height: 31rem) {
+    .castle-card {
+      --apart: 0.55rem;
+
+      margin-block: 0;
+      padding: 0.25rem 0.9rem 0.25rem 0.25rem;
+      border-radius: 1.8rem;
+    }
+
+    .castle-card:has(> .task__way),
+    .castle-card[data-speaks] {
+      padding-inline-end: 0.25rem;
+    }
+
+    .castle-card__face,
+    .castle-card .task__way,
+    .btn.castle-card__speaker {
+      inline-size: 3.1rem;
+      block-size: 3.1rem;
+    }
+
+    .castle-card__what:has(> .castle-card__word) {
+      flex-direction: row;
+      align-items: center;
+    }
+
+    .castle-card__ask {
+      font-size: 1.15rem;
+    }
+
+    .castle-card__line {
+      font-size: 1.35rem;
+    }
+
+    .castle-card__ask:has(+ .castle-card__line) {
+      font-size: 1rem;
+    }
+
+    .castle-card__word {
+      flex: none;
+      font-size: 1.9rem;
+    }
+
+    .castle-card__word .word-picture {
+      inline-size: 3rem;
+      block-size: 3rem;
+      margin-inline-end: 0.3rem;
+    }
+
+    .castle-card__alphabet {
+      margin-block: 0;
+      font-size: clamp(1rem, 2.75vw, 1.35rem);
+      line-height: 1.15;
+    }
+
+    .castle-card__alphabet span {
+      min-inline-size: 1em;
+    }
+
+    .castle-pad {
+      flex-wrap: nowrap;
+      gap: 1rem;
+    }
+
+    /* The word stands beside its picture, so that the buttons are low and the banners over them are seen. */
+    .castle-pad[data-kind="banners"] .castle-pad__pick {
+      --art: clamp(2.5rem, min(13 * var(--seen-vh), 14vw - 2rem), 3.5rem);
+
+      flex-direction: row;
+      gap: 0.4rem;
+      inline-size: auto;
+      padding-inline-end: 0.65rem;
+      font-size: clamp(1.15rem, 3.4vw, 1.75rem);
+    }
+
+    .castle-pad[data-kind="books"] .castle-pad__pick {
+      min-block-size: 3.6rem;
+      font-size: 1.8rem;
+    }
+
+    /* Up to five pictures and the big button share the row. */
+    .castle-pad[data-kind="pictures"] .castle-pad__picks {
+      --art: clamp(2.75rem, min(14 * var(--seen-vh), (100vw - 16.5rem - (var(--picks) - 1) * 1.6vw) / var(--picks) - 1.1rem), 5rem);
+    }
+
+    .castle-pad[data-kind="pictures"] .castle-pad__go {
+      padding-inline: 0.9rem;
+    }
+
+    .btn.castle-pad__go {
+      min-block-size: 4rem;
+      font-size: 1.5rem;
+    }
+
+    .castle-pad[data-kind="gaps"] {
+      --room: calc(100vw - var(--safe-left) - var(--safe-right) - 18.6rem);
+
+      gap: 0.6rem;
+    }
+
+    .castle-pad[data-kind="gaps"] .castle-pad__go {
+      padding-inline: 0.9rem;
+      font-size: 1.25rem;
+    }
+
+    .btn.castle-pad__along {
+      inline-size: 3.6rem;
+      block-size: 3.6rem;
+    }
+
+    /* No room for it under the bar, where it would cover Milo: it sits at the bottom, between the stick and the buttons. */
+    .ui:has(> .pad) > .shutter-card {
+      inset-block: auto calc(var(--safe-bottom) + 0.75rem);
+    }
+
+    .ui:has(> .pad):has(> .shutter-card) .toast {
+      --slot-shift: 0;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * A narrow phone held upright: words two by two so that they are big, and
+   * the alphabet in two rows over the whole width of the card.
+   * --------------------------------------------------------------------- */
+  @media (max-width: 34rem) {
+    .castle-card {
+      --apart: 0.5rem;
+
+      padding: 0.3rem 0.9rem 0.3rem 0.3rem;
+    }
+
+    .castle-card:has(> .task__way),
+    .castle-card[data-speaks] {
+      padding-inline-end: 0.3rem;
+    }
+
+    .castle-card__face,
+    .castle-card .task__way,
+    .btn.castle-card__speaker {
+      inline-size: 3.1rem;
+      block-size: 3.1rem;
+    }
+
+    /* The arrow with the way comes in place of the face: an order keeps its lines when help comes, and does not grow down over the reins. */
+    .castle-card:has(> .task__way) > .castle-card__face {
+      display: none;
+    }
+
+    .castle-card > .task__way {
+      grid-area: 1 / 1;
+      margin-inline-start: 0;
+    }
+
+    .castle-card__ask {
+      font-size: 1.15rem;
+    }
+
+    .castle-card__line {
+      font-size: 1.4rem;
+    }
+
+    .castle-card__word {
+      font-size: 2.1rem;
+    }
+
+    .castle-card__word .word-picture {
+      inline-size: 3.1rem;
+      block-size: 3.1rem;
+      margin-inline-end: 0.3rem;
+    }
+
+    .castle-card__alphabet {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(13, 1fr);
+      margin-inline: 0;
+      padding-inline: 0.4rem;
+      font-size: clamp(1rem, 5.2vw, 1.5rem);
+    }
+
+    .castle-card__alphabet span {
+      min-inline-size: 1em;
+    }
+
+    .castle-card[data-alphabet] {
+      inline-size: 100%;
+      margin-inline: 0;
+    }
+
+    .castle-pad {
+      flex-direction: column;
+      padding-inline: 0;
+    }
+
+    .castle-pad:is([data-kind="banners"], [data-kind="books"]) .castle-pad__picks {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 0.8rem 0.6rem;
+    }
+
+    /* The picture leaves room beside it for a word as long as "balloon". */
+    .castle-pad[data-kind="banners"] .castle-pad__pick {
+      --art: min(14vw, 3.4rem);
+
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 0.5rem;
+      inline-size: min(44vw, 11rem);
+      font-size: clamp(1.25rem, 6.4vw, 1.7rem);
+    }
+
+    /* Up to five pictures share the width. */
+    .castle-pad[data-kind="pictures"] .castle-pad__picks {
+      --art: min(5rem, (100vw - 1.2rem - (var(--picks) - 1) * 0.4rem) / var(--picks) - 1.1rem);
+
+      gap: 0.4rem;
+    }
+
+    .btn.castle-pad__go {
+      padding-inline: 0.9rem;
+      font-size: 1.5rem;
+    }
+  }
+
+  /* A tablet or a phone held upright, however short, or a small window: one row of the alphabet would run over the card's edge, and the shelf has a row to itself, over its buttons. */
+  @media (max-width: 53rem) and (min-height: 31.01rem), (max-width: 26rem) {
+    .castle-card__alphabet {
+      grid-template-columns: repeat(13, 1fr);
+    }
+
+    .castle-pad[data-kind="gaps"] {
+      --room: calc(100vw - var(--safe-left) - var(--safe-right) - 2rem);
+
+      gap: 0.9rem 0.6rem;
+    }
+
+    .castle-pad__shelf {
+      grid-column: 1 / 4;
+      grid-row: 1;
+      justify-self: center;
+    }
+
+    .castle-pad[data-kind="gaps"] > .btn {
+      grid-row: 2;
+    }
+  }
+
+  /* What is said keeps between the word to jump and the pedals, over Milo's head: the room there is reckoned from the screen, for what it stands in is only as wide as the words are. */
+  @media (min-width: 34.01rem) {
+    .activity:is([data-game="galloping"], [data-game="reading"]) .said {
+      max-inline-size: calc(100vw - var(--safe-left) - var(--safe-right) - 2 * (var(--steer-size) + var(--steer-edge) + 0.5rem));
+    }
+  }
+
+  /* A longer remark of the moment stays a little longer before it fades, as there is more of it to read. */
+  .activity:is([data-game="galloping"], [data-game="reading"]) .said span[data-fade][data-long] {
+    animation-delay: 0s, 5.2s;
+  }
+
+  /* On a phone the wheel, the pedals and the word to jump come down in size with the height, so that the order and what is said have room over them. */
+  @media (max-height: 31rem) {
+    .activity:is([data-game="galloping"], [data-game="reading"]) {
+      --steer-size: clamp(4rem, 30 * var(--seen-vh) - 2rem, clamp(5.5rem, 25vmin, 7rem));
+    }
+  }
+
+  @media (max-width: 34rem) {
+    .activity:is([data-game="galloping"], [data-game="reading"]) {
+      --steer-size: clamp(4rem, 32.8 * var(--seen-vh) - 6.5rem, clamp(5.5rem, 25vmin, 7rem));
+    }
+  }
+
+  @media (max-height: 31rem), (max-width: 34rem) and (max-height: 40rem) {
+    .activity:is([data-game="galloping"], [data-game="reading"], [data-game="spelling"], [data-game="rhyming"], [data-game="telling"], [data-game="shelving"]) .said span {
+      padding: 0.3rem 0.9rem;
+      border-width: 3px;
+      font-size: 1.05rem;
+    }
+  }
+
+  /* The shortest phones, held upright or in a browser that keeps its own bars on the screen: everything a little lower, so that the last button is still on it. */
+  @media (max-width: 34rem) and (max-height: 38rem) {
+    .castle-card__line {
+      font-size: 1.2rem;
+    }
+
+    .castle-pad {
+      gap: 0.5rem;
+    }
+
+    .castle-pad[data-kind="banners"] .castle-pad__pick {
+      --art: 2.6rem;
+
+      padding-block: 0.2rem;
+    }
+
+    .castle-pad[data-kind="pictures"] .castle-pad__picks {
+      --art: min(3.4rem, (100vw - 1.2rem - (var(--picks) - 1) * 0.4rem) / var(--picks) - 1.1rem);
+    }
+
+    .castle-pad[data-kind="books"] .castle-pad__pick {
+      min-block-size: 3.4rem;
+      font-size: 1.75rem;
+    }
+
+    .castle-pad:is([data-kind="banners"], [data-kind="books"]) .castle-pad__picks {
+      gap: 0.5rem;
+    }
+
+    .btn.castle-pad__go {
+      min-block-size: 3.75rem;
+    }
+  }
+
+  /* The smallest phone, with its browser's bars on the screen: the longest order and its answer end above the reins. */
+  @media (max-width: 22rem) and (max-height: 33rem) {
+    .castle-card {
+      padding-block: 0.2rem;
+    }
+
+    .castle-card__line {
+      font-size: 1.1rem;
+    }
+  }
+
+  @media (max-height: 21.5rem) {
+    .btn.reins__jump {
+      inset-block-end: calc(var(--steer-size) + 8px + 0.45rem);
+    }
+
+    .castle-card__line {
+      font-size: 1.15rem;
+    }
+
+    .castle-card__alphabet {
+      line-height: 1.05;
+    }
+
+    .castle-pad {
+      --art: 2.75rem;
+    }
+
+    .castle-pad[data-kind="books"] .castle-pad__pick {
+      min-block-size: 3rem;
+      font-size: 1.6rem;
+    }
+
+    .btn.castle-pad__go,
+    .btn.castle-pad__along {
+      min-block-size: 3.4rem;
+      block-size: 3.4rem;
+    }
+  }
+
+  /* In a small window on a computer the card of keys would push the buttons off the screen, or lie over the reins: it gives way, as for the other games. */
+  @media (max-height: 38rem), (max-width: 51.99rem) and (max-height: 48rem) {
+    .activity__foot:has(> .castle-pad) > .hints--action {
+      display: none;
+    }
+  }
+}

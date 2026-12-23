@@ -11,6 +11,7 @@ import type { MoveInput } from "@/game/input/input";
 import type { ActionGameId } from "@/game/world/types";
 import type { ActivityPress } from "./activities";
 import type { KartInput } from "./kart";
+import type { PonyInput } from "./pony";
 import type { EngineInput } from "./railEngine";
 
 /** How far the stick has to be pushed to pick a hold. */
@@ -81,6 +82,11 @@ export function leversFor(keys: DriveKeys, stick: { x: number; y: number }, whis
   return { ...driveFor(keys, stick, false), whistle: whistleHeld };
 }
 
+/** Domino's reins this frame, from the same keys, stick and buttons: forward asks her on, back is Whoa, and the jump key or button asks for a jump. */
+export function reinsFor(keys: DriveKeys, stick: { x: number; y: number }, jumpHeld: boolean): PonyInput {
+  return { ...driveFor(keys, stick, false), jump: jumpHeld };
+}
+
 /** The arrow keys and the jump key, each held or not. */
 export interface PressKeys {
   left: boolean;
@@ -120,6 +126,10 @@ const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, A
   mirroring: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   slicing: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   drumming: { left: "left", right: "right", up: "up", jump: "go" },
+  spelling: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  rhyming: { left: "left", right: "right", jump: "go" },
+  telling: { left: "left", right: "right", jump: "go" },
+  shelving: { left: "left", right: "right", jump: "go" },
 };
 
 /** The order presses come in when keys go down together. */

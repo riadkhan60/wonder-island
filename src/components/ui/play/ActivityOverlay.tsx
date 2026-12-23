@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { dampAngle } from "@/game/core/math";
 import { activityWords, againWords, type WordsTone } from "@/game/logic/actionWords";
-import type { RoundCount } from "@/game/logic/activities";
+import type { ActivityEvent, RoundCount } from "@/game/logic/activities";
+import { stillTrue } from "@/game/logic/castleWords";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
@@ -40,6 +41,8 @@ import {
   type StripLetter,
   type TaskCard,
 } from "./actionPad";
+import { captions } from "./captions";
+import { CastleButtons, CastleCardView, PonyPad } from "./CastleButtons";
 import { GardenButtons } from "./GardenButtons";
 import { QuayButtons, SeaChart } from "./HarbourPads";
 import { Lever, LeverPad, PlankButtons } from "./LeverPad";
@@ -67,23 +70,27 @@ interface Said {
   serial: number;
   line: string;
   tone: WordsTone;
+  /** What it was said of; nothing for the question at a round's end. */
+  of?: ActivityEvent;
 }
 
 /**
  * The last thing said about the game: a start, a whoosh, a lamb counted in, a
  * kind "not that one". Calls are left out; the call card shows those. A new
- * round starts with nothing said.
+ * round starts with nothing said, and at the castle a hint goes when it is no
+ * longer true.
  */
 function useSaid(): Said | null {
   const [said, setSaid] = useState<Said | null>(null);
   useEffect(() => {
     let serial = 0;
+    const screen = captions();
     const stopWords = gameEvents.on("activity-event", (event) => {
       const game = useGameStore.getState().activity?.game;
       const words = game ? activityWords(event, game) : null;
-      if (!words || words.tone === "call") return;
+      if (!words || words.tone === "call" || !screen.takes(event, words.line)) return;
       serial += 1;
-      setSaid({ serial, line: words.line, tone: words.tone });
+      setSaid({ serial, line: words.line, tone: words.tone, of: event });
     });
     // A round to be played again: a cheer for the ride, and the question the buttons under it answer.
     const stopAgain = gameEvents.on("activity-again", ({ id }) => {
@@ -97,7 +104,8 @@ function useSaid(): Said | null {
       stopRound();
     };
   }, []);
-  return said;
+  const holds = useGameStore((state) => !said?.of || stillTrue(said.of, state.activity?.game ?? null, said.line));
+  return holds ? said : null;
 }
 
 /** Quick words fade after a while; counts, kind corrections and the big hooray stay until something new is said. */
@@ -367,12 +375,12 @@ export function ActivityOverlay() {
   const info = MINIGAMES[view.id];
   // Nothing to steer once a round is over, while Skye flies Milo home, or while Arlo waits for an answer.
   const pad = padNow(view);
-  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" || pad === "train" || pad === "wings" ? pad : null;
+  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" || pad === "train" || pad === "wings" || pad === "pony" ? pad : null;
   // A machine of Builder's Town, worked from a fixed view: with its levers or, at the pipes, by tapping the pipes themselves.
   const machine = pad === "crane" || pad === "scale" || pad === "ramp" || pad === "pipes" ? pad : null;
   const scoop = view.levers?.find((lever) => lever.press === "scoop");
   const roundDone = view.status === "round-complete" || view.status === "finished";
-  const hints = view.pad?.hints ?? view.quay?.hints ?? keyHints(view.id);
+  const hints = view.pad?.hints ?? view.quay?.hints ?? view.castle?.hints ?? keyHints(view.id);
   const rounds = Array.from({ length: view.rounds }, (_, i) => i + 1);
   const low = talkByButtons(view.id);
   const talk = (
@@ -380,6 +388,7 @@ export function ActivityOverlay() {
       <div className="activity__call" aria-live="polite">
         {view.card && <CallCardView card={view.card} />}
         {view.task && <TaskCardView task={view.task} />}
+        {view.castle?.card && <CastleCardView card={view.castle.card} arrow={view.castle.card.way && <WayArrow />} />}
       </div>
       <p className="said" aria-live="polite">
         {said && (
@@ -401,8 +410,8 @@ export function ActivityOverlay() {
     <div
       className="activity"
       data-game={view.id}
-      // The digger's pad takes the room a kart's takes.
-      data-steering={steering === "dig" ? "drive" : (steering ?? undefined)}
+      // The digger's pad and Domino's reins take the room a kart's takes.
+      data-steering={steering === "dig" || steering === "pony" ? "drive" : (steering ?? undefined)}
       data-machine={machine ?? undefined}
     >
       <header className="plate">
@@ -463,8 +472,10 @@ export function ActivityOverlay() {
           <QuayButtons pad={view.quay} />
         ) : pad === "garden" && view.pad ? (
           <GardenButtons pad={view.pad} />
+        ) : pad === "castle" && view.castle ? (
+          <CastleButtons pad={view.castle.pad} />
         ) : null}
-        {!touch && pad && hints.length > 0 && <KeyCard className={pad === "garden" || pad === "wings" ? "hints--action hints--garden" : "hints--action"} hints={hints} />}
+        {!touch && pad && hints.length > 0 && <KeyCard className={pad === "garden" || pad === "wings" || pad === "castle" ? "hints--action hints--garden" : "hints--action"} hints={hints} />}
       </div>
 
       {view.chart && <SeaChart chart={view.chart} />}
@@ -474,6 +485,7 @@ export function ActivityOverlay() {
       {machine && machine !== "pipes" && view.levers && <LeverPad kind={machine} levers={view.levers} />}
       {steering === "train" && <TrainPad glow={view.lever} />}
       {steering === "wings" && touch && <WingsPad />}
+      {steering === "pony" && <PonyPad lit={view.castle?.rein} />}
     </div>
   );
 }

@@ -17,6 +17,7 @@
  */
 import type { Engine, EngineEvent } from "./railEngine";
 import { halting, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
+import type { PonyEvent, PonyMind } from "./pony";
 
 /** How getting in and out goes, in metres. */
 export const DRIVE = {
@@ -40,6 +41,8 @@ export interface DriveState {
   time: number;
   /** Set for the steam engine: where it is on the rails. Its `kart` is then only where that puts it on the ground. */
   engine?: Engine;
+  /** Set for the castle's pony: her gait, her leaps, and what she has been asked to jump. */
+  pony?: PonyMind;
 }
 
 export type DriveEvent =
@@ -50,7 +53,9 @@ export type DriveEvent =
   /** Something happened to the kart, for the sound of it. */
   | { type: "kart"; event: KartEvent }
   /** Something happened to the steam engine, for the sound of it. */
-  | { type: "engine"; event: EngineEvent };
+  | { type: "engine"; event: EngineEvent }
+  /** Something happened to the pony, for the sound of it. */
+  | { type: "pony"; event: PonyEvent };
 
 /** The kart standing parked at a spot, waiting for Milo. */
 export function waitingKart(spot: { x: number; z: number; yaw: number }, world: Pick<KartWorld, "support">, now: number): DriveState {

@@ -4,6 +4,7 @@
  */
 import { activityWords, againWords, type WordsTone } from "@/game/logic/actionWords";
 import type { ActivityEvent, ActivityGame } from "@/game/logic/activities";
+import { byTheWay } from "@/game/logic/castleWords";
 import { chimeRate } from "@/game/logic/chimes";
 import { KART, type KartEvent } from "@/game/logic/kart";
 import type { ShimmerEvent } from "@/game/logic/dragonflyFlight";
@@ -13,6 +14,7 @@ import { MINIGAMES } from "@/game/logic/minigames";
 import {
   jobAsk,
   jobLine,
+  joinedLine,
   littleOneLine,
   musicAsk,
   starLine,
@@ -27,12 +29,14 @@ import { vehicleIn } from "@/game/logic/vehicles";
 import { gameEvents } from "@/game/state/events";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
+import { runtime } from "@/game/state/runtime";
 import type { GardenGameId, JobKind, LittleKind, Species, Surface, WorldId } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { engineSounds, railwaySounds, steamSound } from "./railwaySounds";
 import { audio, type EngineSound, type MusicId, type PlayOptions, type SfxId } from "./audio";
 import { answersTownCall, diggerHum, DIGGER_STARTS, settlesTownCall, townSounds, type Sound } from "./townSounds";
 import { answersHarbourCall, harbourSounds, settlesHarbourCall } from "./harbourSounds";
+import { answersCastleCall, castleSounds, GETS_DOWN, GETS_UP, Hooves, ponySounds, riddenNow, settlesCastleCall } from "./castleSounds";
 import { voice } from "./voice";
 
 const GREETINGS: Record<Species, SfxId> = {
@@ -113,6 +117,13 @@ const GREETINGS: Record<Species, SfxId> = {
   beetle: "brrm",
   bee: "bumble",
   grasshopper: "zither",
+  dragon: "burble",
+  lion: "aroom",
+  tiger: "prrow",
+  swan: "whoop",
+  peacock: "peeow",
+  wolf: "awoo",
+  panda: "mip",
 };
 
 /**
@@ -139,6 +150,8 @@ const PEEPS: Record<LittleKind, number> = {
   puffling: 0.95,
   // Smaller than any of them, and squeakier: a baby ladybird.
   buglet: 1.42,
+  // Deep, for one so small: she will be a dragon one day.
+  dragonet: 0.82,
 };
 
 /** Each helping job sounds like its work, and every one of them ends in a little sparkle. */
@@ -158,6 +171,7 @@ const JOB_SOUNDS: Record<JobKind, SfxId> = {
   polish: "polish",
   mend: "mend",
   prop: "twine",
+  open: "shutters",
 };
 
 const TUNES: Record<WorldId, MusicId> = {
@@ -176,6 +190,7 @@ const TUNES: Record<WorldId, MusicId> = {
   railway: "music-railway",
   harbour: "music-harbour",
   garden: "music-garden",
+  castle: "music-castle",
 };
 
 /**
@@ -572,12 +587,22 @@ function activitySounds(activity: ActivityEvent, game?: ActivityGame): Sound[] {
     case "slicing":
     case "drumming":
       return gardenSounds(activity);
+    case "galloping":
+    case "reading":
+    case "spelling":
+    case "rhyming":
+    case "telling":
+    case "shelving":
+      return castleSounds(activity, rising);
   }
   return [];
 }
 
 /** Whether what Milo drives in the world he is in is a steam engine. */
 const steams = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "engine";
+
+/** Whether it is Domino he rides there: a friend, who neither starts up nor hums. */
+const rides = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "pony";
 
 /** The parts of the game's state that say whether, and how fast, Milo is driving. */
 type AtTheWheel = Pick<ReturnType<typeof useGameStore.getState>, "phase" | "activity" | "drive">;
@@ -593,7 +618,7 @@ const digs = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind =
  * town's digger hums lower and softer.
  */
 function engineSound(state: AtTheWheel): EngineSound | null {
-  if (state.phase !== "playing" || !atTheWheel(state)) return null;
+  if (state.phase !== "playing" || !atTheWheel(state) || rides()) return null;
   const kart = kartNow(state);
   if (!kart) return null;
   if (digs()) return diggerHum(kart.speed);
@@ -663,11 +688,11 @@ export function sayingTime(line: string): number {
   return 300 + 75 * line.length;
 }
 
-/** What a line is: a quick word, what is said of the child's answer to a call, a friend's call to act on, the start of a round, the end of one, or a reward card's words. */
-type Turn = "aside" | "word" | "answer" | "call" | "round" | "end" | "card";
+/** What a line is: a quick word, what is said of the child's answer to a call, a friend's call to act on, something the child has asked to have read, the start of a round, the end of one, or a reward card's words. */
+type Turn = "aside" | "word" | "answer" | "call" | "asked" | "round" | "end" | "card";
 
 /** How much each kind of line matters: one that matters as much or more may cut another off. */
-const WEIGHT: Record<Turn, number> = { aside: 0, word: 1, answer: 1, call: 2, round: 3, end: 3, card: 3 };
+const WEIGHT: Record<Turn, number> = { aside: 0, word: 1, answer: 1, call: 2, asked: 3, round: 3, end: 3, card: 3 };
 
 /**
  * Who has the voice. It says one line at a time, and a new line cuts off the
@@ -691,11 +716,14 @@ const WEIGHT: Record<Turn, number> = { aside: 0, word: 1, answer: 1, call: 2, ro
  * is old news once the round is over. Until the round's end and its card have
  * been said nothing more of the round is said, and the next round's
  * instruction takes over from them at once.
+ * What a child asks to have read is read at once, whoever is talking, and
+ * nobody talks over it: whatever a friend has to say meanwhile, or was
+ * waiting to say, comes after it.
  */
 function speechTurns() {
   let busyUntil = 0;
   let busyWith: Turn = "word";
-  let waiting: { timer: ReturnType<typeof setTimeout>; turn: Turn } | undefined;
+  let waiting: { timer: ReturnType<typeof setTimeout>; line: string; turn: Turn } | undefined;
   /** A round's end, then the card that came up with it, held until everything before them has been said. */
   let held: { line: string; turn: Turn }[] = [];
   let heldTimer: ReturnType<typeof setTimeout> | undefined;
@@ -744,7 +772,7 @@ function speechTurns() {
       waiting = undefined;
       speak(line, turn);
     }, busyUntil - Date.now());
-    waiting = { timer, turn };
+    waiting = { timer, line, turn };
   };
 
   return {
@@ -764,10 +792,17 @@ function speechTurns() {
         if (Date.now() >= busyUntil) sayNow(line, turn);
         return;
       }
+      if (turn === "asked") {
+        const next = waiting;
+        sayNow(line, turn);
+        if (next) sayAfter(next.line, next.turn);
+        return;
+      }
       if (turn === "word" && waiting) return;
       if (turn === "answer" && waiting?.turn === "call") return;
       const waits =
         turn === "call" ||
+        (busyWith === "asked" && turn !== "round") ||
         (turn === "answer" && (busyWith === "call" || busyWith === "answer")) ||
         (turn === "word" && busyWith === "answer") ||
         (turn === "card" && (busyWith === "round" || busyWith === "end"));
@@ -840,6 +875,13 @@ function answersCall(activity: ActivityEvent): boolean {
     case "mooring":
     case "tallying":
       return answersHarbourCall(activity);
+    case "galloping":
+    case "reading":
+    case "spelling":
+    case "rhyming":
+    case "telling":
+    case "shelving":
+      return answersCastleCall(activity);
     // Each ring and each lap leads straight to the next, so there is nothing to answer.
     case "skimming":
       return false;
@@ -896,6 +938,13 @@ function settlesCall(activity: ActivityEvent): boolean {
     case "mooring":
     case "tallying":
       return settlesHarbourCall(activity);
+    case "galloping":
+    case "reading":
+    case "spelling":
+    case "rhyming":
+    case "telling":
+    case "shelving":
+      return settlesCastleCall(activity);
     default:
       return answersCall(activity);
   }
@@ -909,7 +958,7 @@ function settlesCall(activity: ActivityEvent): boolean {
  * next call, so its chirp and the words on screen tell of it. In the Canyon
  * Cup the overtakes come thick and fast, so a friend named as Milo gets past
  * them is a word in passing: a lap, a place in the first three or a reminder
- * matters more. What Hazel measures at a ditch is a call of its own: the
+ * matters more. So it is in the Gallop, where Leo calls the jumps. What Hazel measures at a ditch is a call of its own: the
  * question that follows it asks for the number she counted, so it waits to be
  * heard and no quick word cuts it off. Her call to drive up to the first
  * ditch only repeats the game's instruction, so in a round that began with
@@ -922,6 +971,7 @@ function settlesCall(activity: ActivityEvent): boolean {
 function sayingTurn(activity: ActivityEvent, tone: WordsTone, told: boolean): Turn | null {
   if (activity.game === "racing" && activity.event.type === "overtake") return null;
   if (activity.game === "laps" && activity.event.type === "place" && activity.event.place > CUP.podium) return "aside";
+  if (byTheWay(activity)) return "aside";
   if (activity.game === "climbing" && activity.event.type === "nope") return "call";
   if (activity.game === "bridging" && activity.event.type === "measure") return "call";
   if (activity.game === "bridging" && activity.event.type === "ask" && activity.event.first && told) return "aside";
@@ -958,6 +1008,11 @@ export function connectAudio(): () => void {
   let toldInFull = false;
   /** Plays a sound now, or when its moment comes. */
   const sound = ([id, options, after]: Sound) => (after ? later.add(() => audio.play(id, options), after) : audio.play(id, options));
+  /** Milo gets on Domino or off her: what was still to be heard of the last time is let go. */
+  const hear = (heard: readonly Sound[]) => {
+    later.clear();
+    heard.forEach(sound);
+  };
   const inActionGame = () => useGameStore.getState().activity !== null;
   /** Something found is cheered at once; during a game it is a quick word, which waits its turn behind the friends' words. */
   const cheer = (line: string) => (inActionGame() ? turns.say(line, "word") : voice.speak(line));
@@ -968,6 +1023,8 @@ export function connectAudio(): () => void {
   // The kart's engine hums for as long as Milo is at the wheel, and is told only when its hum changes.
   let engine = engineSound(useGameStore.getState());
   audio.setEngine(engine);
+  // Domino's hooves are heard as she goes.
+  const hooves = new Hooves();
 
   const unsubscribe = [
     useProgressStore.subscribe((state, before) => {
@@ -978,6 +1035,7 @@ export function connectAudio(): () => void {
       if (state.phase === "paused") later.hold();
       else if (state.phase === "playing") later.carryOn();
       else later.clear();
+      for (const hoof of hooves.step(riddenNow(state), runtime.time)) sound(hoof);
       const now = engineSound(state);
       if (now?.id === engine?.id && now?.rate === engine?.rate && now?.volume === engine?.volume) return;
       engine = now;
@@ -999,9 +1057,10 @@ export function connectAudio(): () => void {
       lastAsked = id;
       voice.speak(jobAsk(kind));
     }),
-    gameEvents.on("job-done", ({ kind, count, total }) => {
+    gameEvents.on("job-done", ({ id, kind, count, total }) => {
       audio.play(JOB_SOUNDS[kind]);
-      const line = jobLine(kind, count, total);
+      // A window of the castle has a word to say first, in two halves and then whole.
+      const line = [joinedLine(id), jobLine(kind, count, total)].filter(Boolean).join(" ");
       if (line) voice.speak(line);
     }),
     // The stones only sing: nothing is said, so a child can play a tune without being talked over.
@@ -1076,6 +1135,8 @@ export function connectAudio(): () => void {
       const game = useGameStore.getState().activity?.game;
       for (const heard of activitySounds(activity, game)) sound(heard);
       if (settlesCall(activity)) turns.answered();
+      // A child who goes on has heard enough of the last turn.
+      if (activity.event.type === "onward") turns.clear();
       const words = game ? activityWords(activity, game) : null;
       const turn = words ? sayingTurn(activity, words.tone, toldInFull) : null;
       if (words && turn) turns.say(words.say ?? words.line, turn);
@@ -1086,8 +1147,21 @@ export function connectAudio(): () => void {
       later.clear();
     }),
     // Milo's kart between the games: it starts up as he hops in, and putters to a stop as he hops out. The digger does the same, lower, and the engine with steam.
-    gameEvents.on("kart-in", () => audio.play(steams() ? "steamUp" : "rev", digs() ? DIGGER_STARTS : undefined)),
-    gameEvents.on("kart-out", () => audio.play(steams() ? "steamDown" : "putter", digs() ? DIGGER_STARTS : undefined)),
+    gameEvents.on("kart-in", () => {
+      if (rides()) hear(GETS_UP);
+      else audio.play(steams() ? "steamUp" : "rev", digs() ? DIGGER_STARTS : undefined);
+    }),
+    gameEvents.on("kart-out", () => {
+      if (rides()) hear(GETS_DOWN);
+      else audio.play(steams() ? "steamDown" : "putter", digs() ? DIGGER_STARTS : undefined);
+    }),
+    gameEvents.on("pony-event", (event) => {
+      for (const heard of ponySounds(event)) sound(heard);
+    }),
+    // And Esme's bubble: it closes round him, is asked down and lets him out.
+    gameEvents.on("bubble-in", () => audio.play("bubbleon")),
+    gameEvents.on("bubble-down", () => audio.play("bloop", { volume: 0.7 })),
+    gameEvents.on("bubble-out", () => audio.play("bubbleoff")),
     gameEvents.on("engine-event", (event) => {
       for (const heard of engineSounds(event)) sound(heard);
     }),
@@ -1122,7 +1196,8 @@ export function connectAudio(): () => void {
     gameEvents.on("bounce", () => audio.play("bounce", { rate: vary(0.05) })),
     gameEvents.on("rescued", () => audio.play("bubble")),
     gameEvents.on("ui-tap", () => audio.play("tap")),
-    gameEvents.on("say", ({ text }) => voice.speak(text)),
+    // What a child asks to have read: in a game it has its turn before all others.
+    gameEvents.on("say", ({ text }) => (inActionGame() ? turns.say(text, "asked") : voice.speak(text))),
   ];
 
   return () => {

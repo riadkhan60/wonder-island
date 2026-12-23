@@ -2,12 +2,15 @@
  * What there is to drive about in each world between its games: the kart in
  * Turbo Canyon and the digger in Builder's Town, each with the ground it
  * drives on, the bay it waits in and its gear; the steam engine at Whistle
- * Junction, with the lines it runs on; and the boat in Puffin Harbour, with
- * the water it sails on. Every other world has nothing to drive.
+ * Junction, with the lines it runs on; the boat in Puffin Harbour, with
+ * the water it sails on; and Domino the pony in Storybook Castle, with the
+ * park she gallops in. Every other world has nothing to drive.
  */
 import type { WorldId } from "@/game/world/types";
 import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
+import { CASTLE_GROUND, CASTLE_PARK, DOMINO_HOME } from "./castleSite";
 import { hopIn, hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
+import { getDown, tickRiding } from "./freeRide";
 import { leaveBoat, tickSail } from "./freeSail";
 import { BOAT_HOME, HARBOUR_WATER, MOORINGS } from "./harbourSite";
 import type { KartInput, KartWorld } from "./kart";
@@ -16,7 +19,7 @@ import { climbIn, hopDown, tickEngine, waitingEngine, type EngineLine } from "./
 import type { EngineInput } from "./railEngine";
 import { ENGINE_LINE, RAILWAY_GROUND } from "./railwaySite";
 
-export type VehicleKind = "kart" | "digger" | "engine" | "boat";
+export type VehicleKind = "kart" | "digger" | "engine" | "boat" | "pony";
 
 export interface Vehicle {
   kind: VehicleKind;
@@ -62,6 +65,17 @@ const BOAT_VEHICLE: Vehicle = {
   },
 };
 
+const PONY_VEHICLE: Vehicle = {
+  kind: "pony",
+  roads: CASTLE_GROUND,
+  home: DOMINO_HOME,
+  gear: 1,
+  own: {
+    tick: (state, now, input) => tickRiding(state, now, input, CASTLE_PARK, CASTLE_GROUND),
+    hopOut: (state) => getDown(state, CASTLE_GROUND),
+  },
+};
+
 /** What Milo can drive about in a world, or null where there is nothing to drive. */
 export function vehicleIn(world: WorldId): Vehicle | null {
   switch (world) {
@@ -73,6 +87,8 @@ export function vehicleIn(world: WorldId): Vehicle | null {
       return ENGINE_VEHICLE;
     case "harbour":
       return BOAT_VEHICLE;
+    case "castle":
+      return PONY_VEHICLE;
     default:
       return null;
   }

@@ -51,6 +51,7 @@ import { SITE, TIMBER } from "../worlds/town/palette";
 import { FLAG_HOIST, flagMatrix } from "./flag";
 import { KITE_LINE } from "./kite";
 import { buildNetRack, NET } from "./netModel";
+import { buildSleepyWindow } from "./shutterModel";
 
 export interface JobModels {
   /** Always there. */
@@ -128,6 +129,8 @@ export const JOB_SOLIDS: Record<JobKind, JobSolid | null> = {
   mend: { radius: 0.12, height: 1.1, length: NET.half },
   // A seedling, and the twig beside it: he brushes past, as through a flower bed.
   prop: null,
+  // The wall a sleepy window is in: he walks round it, and its shutters swing open past him.
+  open: { radius: 0.5, height: 0.95 },
 };
 
 const SOIL = "#7a5235";
@@ -1719,6 +1722,7 @@ const BUILDERS: Record<JobKind, () => JobModels> = {
   polish: brassBell,
   mend: buildNetRack,
   prop: droopingSeedling,
+  open: buildSleepyWindow,
 };
 
 export function buildJobModels(kind: JobKind): JobModels {

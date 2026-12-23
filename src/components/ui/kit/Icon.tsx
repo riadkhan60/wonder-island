@@ -56,6 +56,11 @@ export type IconName =
   | "stake"
   | "wingsIn"
   | "wingsOut"
+  | "ponyIn"
+  | "ponyOut"
+  | "shutters"
+  | "bubble"
+  | "bubbleDown"
   | "less"
   | "more";
 
@@ -127,6 +132,18 @@ const boat = (
     <path d="M3 18.6h26c-1 4.6-3.2 7-6.6 7H9.400C5.8 25.6 3.8 23.2 3 18.600Z" {...soft} strokeWidth={2} />
     <path d="M2.6 29.600q2.3-2 4.6 0t4.5 0 4.5 0 4.5 0 4.5 0 4.4 0" {...stroke} strokeWidth={2} />
     <path d="M25 17V8.500l-5 2.6 5 2.2" {...stroke} strokeWidth={2.2} />
+  </>
+);
+
+/** Domino from the side, low in the picture: her head up at the right, with an ear, and a tail at the left. */
+const pony = (
+  <>
+    <path d="M9 20.4h11" {...stroke} strokeWidth={7.4} />
+    <path d="M7.4 22v7.2M11.8 23v6.2M18.2 23v6.2M22.2 21.4v7.8" {...stroke} strokeWidth={3} />
+    <path d="M21.4 19.4 25.4 12.2" {...stroke} strokeWidth={5.6} />
+    <path d="M25.4 12.2l3.6 2.8" {...stroke} strokeWidth={4.6} />
+    <path d="M24.7 10.6l.3-3.2" {...stroke} strokeWidth={2.6} />
+    <path d="M5.8 19.6c-2.7.8-3.3 3.4-2.9 6.4" {...stroke} strokeWidth={2.8} />
   </>
 );
 
@@ -519,6 +536,42 @@ const ICONS: Record<IconName, ReactNode> = {
       {dragonfly}
       <path d="M4 37h24" {...stroke} strokeWidth={3.2} />
     </g>
+  ),
+  // Domino with an arrow down onto her back, and one up off it.
+  ponyIn: (
+    <>
+      {pony}
+      <path d="M13 1.8v9.4M8.8 7.2l4.2 4.2 4.2-4.2" {...stroke} strokeWidth={3.4} />
+    </>
+  ),
+  ponyOut: (
+    <>
+      {pony}
+      <path d="M13 11.8V2.4M8.8 6.4 13 2.2l4.2 4.2" {...stroke} strokeWidth={3.4} />
+    </>
+  ),
+  // A window with both its shutters open.
+  shutters: (
+    <>
+      <path d="M11 6h10v18H11ZM16 6v18M11 15h10" {...stroke} strokeWidth={2.4} />
+      <path d="M8.2 6.6 4 4.6v21.4l4.2-2ZM23.8 6.6 28 4.6v21.4l-4.2-2Z" {...soft} strokeWidth={2} />
+      <path d="M9 28.6h14" {...stroke} strokeWidth={3} />
+    </>
+  ),
+  // One of Esme's soap bubbles, shining; and coming down.
+  bubble: (
+    <>
+      <circle cx="14.6" cy="17" r="10.8" {...stroke} strokeWidth={3} />
+      <path d="M8.6 15.6a6.4 6.4 0 0 1 4.6-4.9" {...stroke} strokeWidth={2.8} />
+      <circle cx="26.2" cy="6.6" r="3.2" {...stroke} strokeWidth={2.4} />
+    </>
+  ),
+  bubbleDown: (
+    <>
+      <circle cx="16" cy="11" r="8.6" {...stroke} strokeWidth={3} />
+      <path d="M11.2 10a5 5 0 0 1 3.6-3.9" {...stroke} strokeWidth={2.4} />
+      <path d="M16 21v7.6M12 25.2l4 4 4-4" {...stroke} strokeWidth={3.2} />
+    </>
   ),
   less: <path d="M7 16h18" {...stroke} strokeWidth={5.4} />,
   more: <path d="M7 16h18M16 7v18" {...stroke} strokeWidth={5.4} />,

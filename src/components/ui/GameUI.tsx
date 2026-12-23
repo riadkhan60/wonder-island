@@ -15,6 +15,7 @@ import { MinigameOverlay } from "./play/MinigameOverlay";
 import { PlayControls } from "./play/PlayControls";
 import { Announcer, Toasts } from "./play/Toasts";
 import { TunePlate } from "./play/TunePlate";
+import { ShutterCard } from "./play/ShutterCard";
 import { CelebrationCard } from "./screens/CelebrationCard";
 import { ConfirmReset, GrownUpsPanel } from "./screens/GrownUpsPanel";
 import { MainMenu } from "./screens/MainMenu";
@@ -89,6 +90,7 @@ export function GameUI() {
       {/* A mountain game's words and buttons. Among the lambs, the stick and jump stay too. */}
       {inGame && inActivity && <ActivityOverlay />}
       {inGame && !inMinigame && !inDialog && <TunePlate />}
+      {inGame && !inMinigame && !inDialog && <ShutterCard />}
       {inGame && <Toasts />}
 
       {phase === "paused" && panel === null && <PauseMenu />}

@@ -92,6 +92,11 @@ const HIDING_HINTS: Record<string, string> = {
   smudge: "Smudge plays in the east, between the apple and the stream.",
   pippin: "Pippin went all the way round to the far side of the pond.",
   polka: "Polka plays south of Bert's flowerpot village.",
+  toasty: "Toasty is inside the castle, just west of the great hall.",
+  dimple: "Dimple is inside the castle, between the library and the pumpkins.",
+  wisp: "Wisp plays outside the walls, between the moat and the stables.",
+  cinder: "Cinder is in the hedge maze, far in the east.",
+  waffle: "Waffle plays at the foot of Orchard Hill, far in the north.",
 };
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five"] as const;
@@ -275,6 +280,17 @@ const MISSIONS: Partial<Record<NpcId, MissionLines>> = {
     stillOut: "My five buglets are still out among the stems.",
     reunion: ["Flitter, flutter! All five! Into the fluffy nest, my little dots!", "Thank you, Milo. You are a true garden friend!"],
     thanks: ["Thank you for bringing my buglets home, Milo!", "Come and rest in our leaf house any time."],
+  },
+  esme: {
+    ask: [
+      "Bibble, bubble! Hello, Milo! Welcome to Storybook Castle!",
+      "My five dragonets flew off after my bubbles, all over the castle.",
+      "Can you find Toasty, Dimple, Wisp, Cinder and Waffle and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five dragonets are still out, chasing my bubbles.",
+    reunion: ["Bibble, bubble! All five! Into the warm nest, my little sparks!", "Thank you, Milo. You are a true castle friend!"],
+    thanks: ["Thank you for bringing my dragonets home, Milo!", "Hop into my big bubble any time, and float over the castle!"],
   },
 };
 
@@ -776,6 +792,54 @@ const PUZZLES: Partial<Record<NpcId, PuzzleLines>> = {
       "Listen first. Then tap the beats back as the light goes by!",
     ],
     again: ["Chirp-a-chirp! You are a beat keeper, Milo!", "Do you want to drum with me again?"],
+  },
+  leo: {
+    invite: [
+      "Rumble, rumble! Hello, Milo! Will you ride round the castle with us all?",
+      "Hold Go, and Domino walks, trots, canters and gallops. Ease off for the bends!",
+      "Press Jump just before a hedge, a log or a brook, and over you go!",
+    ],
+    again: ["Rumble, rumble! You are a pony star, Milo!", "Do you want to ride round the castle again?"],
+  },
+  tabitha: {
+    invite: [
+      "Rowr, rowr! Hello, Milo! I have royal orders for you and Domino!",
+      "Read each one, and do what it says. Jump a fence, or stop at a place.",
+      "If a word is tricky, tap the speaker, and I will read it to you!",
+    ],
+    again: ["Rowr, rowr! You are a royal reader, Milo!", "Do you want to ride out with my orders again?"],
+  },
+  cordelia: {
+    invite: [
+      "Hoop, hoop! Hello, Milo! Will you spell your way across the moat?",
+      "Look at the picture, and say the word. Then hop on its letters, one by one.",
+      "If a stone dips, that is fine! Just try another one.",
+    ],
+    again: ["Hoop, hoop! You are a stone speller, Milo!", "Do you want to spell across my moat again?"],
+  },
+  percy: {
+    invite: [
+      "Ahem, ahem! Hello, Milo! I am a poet, and my words must rhyme!",
+      "Words that rhyme sound the same at the end, like cat and hat.",
+      "Find me the banners that rhyme, and I will make up a verse for you!",
+    ],
+    again: ["Ahem, ahem! You are a rhyme maker, Milo!", "Do you want to hang up my rhymes again?"],
+  },
+  walter: {
+    invite: [
+      "Ah-woo! Hello, Milo! I am weaving a story, but its pictures are all mixed up.",
+      "Tap a picture to read about it. What comes first, and what comes next?",
+      "Hang them in order, and the tapestry will tell us the whole story!",
+    ],
+    again: ["Ah-woo! You are a story weaver, Milo!", "Do you want to weave my stories again?"],
+  },
+  pandora: {
+    invite: [
+      "Shh, shh! Hello, Milo! My books like to stand in the order of the alphabet.",
+      "Look at the first letter of each one. A comes first, and Z comes last.",
+      "If two books start the same, look at the second letter. Shall we tidy up?",
+    ],
+    again: ["Shh, shh! You are a book keeper, Milo!", "Do you want to tidy my shelf again?"],
   },
 };
 

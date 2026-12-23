@@ -13,6 +13,7 @@ import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
 import { hopIn, hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
 import { BOAT_HOME, HARBOUR_WATER } from "./harbourSite";
 import { KART, type KartInput } from "./kart";
+import { DOMINO_HOME } from "./castleSite";
 import { DIGGER_HOME, TOWN_ROADS } from "./townSite";
 import { ENGINE_HOME } from "./railwaySite";
 import { boardVehicle, DIGGER, tickVehicle, vehicleIn, waitingVehicle } from "./vehicles";
@@ -39,7 +40,7 @@ function drive(state: DriveState, seconds: number, input: KartInput, look: (stat
 }
 
 describe("the vehicles of the worlds", () => {
-  it("gives the canyon its kart, the town its digger, the railway its engine and the harbour its boat, and no other world a vehicle", () => {
+  it("gives the canyon its kart, the town its digger, the railway its engine, the harbour its boat and the castle its pony, and no other world a vehicle", () => {
     const kart = vehicleIn("canyon")!;
     expect(kart.kind).toBe("kart");
     expect(kart.roads).toBe(CANYON_ROADS);
@@ -69,7 +70,11 @@ describe("the vehicles of the worlds", () => {
     expect(digger.own).toBeUndefined();
     expect(engine.own).toBeUndefined();
     expect(boat.line).toBeUndefined();
-    for (const world of WORLD_IDS) if (world !== "canyon" && world !== "town" && world !== "railway" && world !== "harbour") expect(vehicleIn(world), world).toBeNull();
+    const pony = vehicleIn("castle")!;
+    expect(pony.kind).toBe("pony");
+    expect(pony.home).toEqual(DOMINO_HOME);
+    expect(pony.own).toBeDefined();
+    for (const world of WORLD_IDS) if (world !== "canyon" && world !== "town" && world !== "railway" && world !== "harbour" && world !== "castle") expect(vehicleIn(world), world).toBeNull();
   });
 
   it("points each of them down a clear way: a child who climbs in and only holds Go rolls thirty-five metres without a bump, and never into the reach of the balloon or a friend, whose offer would take the button from the way out", () => {

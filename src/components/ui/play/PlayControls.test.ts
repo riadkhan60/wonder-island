@@ -97,3 +97,24 @@ describe("the play controls", () => {
     expect(inside(controls("town", true, { nearbyJob: getWorld("town").job.spots[0].id }), "Paint the door")).toContain("<path");
   });
 });
+
+describe("on Domino's back between the games", () => {
+  it("puts her reins on a touch screen, with Jump, and the way down where a kart has it", () => {
+    const html = controls("castle", true, seated("castle"));
+    expect(html).toContain('class="drives reins"');
+    for (const word of ["Whoa", "Go", "Jump"]) expect(html).toMatch(new RegExp(`>${word}</span>`));
+    expect(html).not.toContain("Brake");
+    expect(inside(html, "Hop down")).not.toBeNull();
+    expect(html).toContain("kart-pad__action");
+  });
+
+  it("shows her own keys on a computer, with E to hop down", () => {
+    const html = controls("castle", false, seated("castle"));
+    for (const what of ["Go, Domino!", "Whoa", "Steer", "Jump", "Hop down"]) expect(html).toContain(what);
+    expect(html).not.toMatch(/Brake|Hop out/);
+  });
+
+  it("offers her back to a Milo who stands beside her", () => {
+    expect(inside(controls("castle", true, beside("castle")), "Ride Domino")).not.toBeNull();
+  });
+});

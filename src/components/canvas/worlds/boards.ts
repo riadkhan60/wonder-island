@@ -24,8 +24,10 @@ interface Landing {
   stopPropagation(): void;
 }
 
-/** What makes a mesh the board of a game, spread on it: `placeAt` tells which of the board's places a spot is in, and gives -1 for a spot in none. */
-function boardPress<Id extends ActivityGame["id"]>(id: Id, placeAt: (state: GameStates[Id], at: Point3) => number) {
+const tap = (place: number) => useGameStore.getState().tapActivity(place);
+
+/** What makes a mesh the board of a game, spread on it: `placeAt` tells which of the board's places a spot is in, and gives -1 for a spot in none; `press` is what a press there does, a tap on that place if nothing is said. */
+export function boardPress<Id extends ActivityGame["id"]>(id: Id, placeAt: (state: GameStates[Id], at: Point3) => number, press: (place: number) => void = tap) {
   return {
     onPointerDown(event: Landing) {
       if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -34,7 +36,7 @@ function boardPress<Id extends ActivityGame["id"]>(id: Id, placeAt: (state: Game
       const place = state ? placeAt(state, event.point) : -1;
       if (place < 0) return;
       event.stopPropagation();
-      store.tapActivity(place);
+      press(place);
     },
   };
 }

@@ -4,7 +4,9 @@
  */
 import type { ActivityEvent } from "@/game/logic/activities";
 import type { CableStop } from "@/game/logic/cableRide";
+import type { BubbleStopId } from "@/game/logic/bubbleRide";
 import type { KartEvent } from "@/game/logic/kart";
+import type { PonyEvent } from "@/game/logic/pony";
 import type { EngineEvent } from "@/game/logic/railEngine";
 import type { ShimmerEvent } from "@/game/logic/dragonflyFlight";
 import type { ActionGameId, JobKind, LittleKind, NpcId, PuzzleId, Surface, TreasureKind, WorldId } from "@/game/world/types";
@@ -70,6 +72,8 @@ export interface GameEventMap {
   "kart-event": KartEvent;
   /** Something happened to the steam engine as Milo drove it about: a whistle, a wobble, the turntable turning. */
   "engine-event": EngineEvent;
+  /** Something happened to Domino as Milo rode her about: another gait, a leap, a landing, a soft stop. */
+  "pony-event": PonyEvent;
   /** Milo has hopped onto Shimmer in Dewdrop Garden, or off her again; and what happens as she flies: a brush, the edge of the sky, setting out by herself. */
   "wings-in": Record<string, never>;
   "wings-out": Record<string, never>;
@@ -78,6 +82,10 @@ export interface GameEventMap {
   "cable-boarded": { from: CableStop; to: CableStop };
   /** The cable car has stopped at a station, and Milo steps out. */
   "cable-arrived": { at: CableStop };
+  /** Milo has got into Esme's bubble; has asked to come down sooner; and has been set down at a hoop. */
+  "bubble-in": { from: BubbleStopId; to: BubbleStopId };
+  "bubble-down": { to: BubbleStopId };
+  "bubble-out": { at: BubbleStopId };
   celebration: { kind: "badge" | "level-up" | "world-open" | "world-complete"; title: string; subtitle: string };
   /** Physical things Milo does, reported by the character controller. */
   jump: Record<string, never>;

@@ -244,8 +244,9 @@ export interface LevelInfo {
  * so have Sunny Savanna, Jungle Falls, the Stardust Moon, Sparkle Reef and
  * Breezy Peaks, worth 525 each. Turbo Canyon has six games where they have
  * four, so it is worth 625, and its six levels are a little further apart;
- * so are Builder's Town, Whistle Junction, Puffin Harbour and Dewdrop
- * Garden, which have six games too: 7255 for the whole of Wonder Island.
+ * so are Builder's Town, Whistle Junction, Puffin Harbour, Dewdrop Garden
+ * and Storybook Castle, which have six games too: 7880 for the whole of
+ * Wonder Island.
  * Names a child has already earned never change.
  */
 export const LEVELS: readonly LevelInfo[] = [
@@ -329,6 +330,12 @@ export const LEVELS: readonly LevelInfo[] = [
   { level: 78, title: "Row Counter", xp: 7040 },
   { level: 79, title: "Drum Dancer", xp: 7145 },
   { level: 80, title: "Hero of Dewdrop Garden", xp: 7250 },
+  { level: 81, title: "Pony Rider", xp: 7360 },
+  { level: 82, title: "Maze Walker", xp: 7460 },
+  { level: 83, title: "Bubble Rider", xp: 7565 },
+  { level: 84, title: "Story Teller", xp: 7665 },
+  { level: 85, title: "Royal Guest", xp: 7770 },
+  { level: 86, title: "Hero of Storybook Castle", xp: 7875 },
 ];
 
 export function levelForXp(xp: number): LevelInfo {
@@ -546,7 +553,19 @@ export type BadgeId =
   | "garden-gems"
   | "garden-champion"
   | "garden-seedlings"
-  | "garden-tunes";
+  | "garden-tunes"
+  | "castle-star"
+  | "dragonet-friend"
+  | "pony-star"
+  | "royal-reader"
+  | "stone-speller"
+  | "rhyme-maker"
+  | "story-weaver"
+  | "book-keeper"
+  | "castle-gems"
+  | "castle-champion"
+  | "castle-windows"
+  | "castle-tunes";
 
 export interface BadgeInfo {
   id: BadgeId;
@@ -1325,6 +1344,78 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
     description: "You copied all three toadstool tunes!",
     icon: "🎵",
   },
+  "castle-star": {
+    id: "castle-star",
+    title: "Castle Star",
+    description: "All twenty castle stars found!",
+    icon: "👑",
+  },
+  "dragonet-friend": {
+    id: "dragonet-friend",
+    title: "Dragonet Friend",
+    description: "You brought the dragonets home to their warm nest!",
+    icon: "🐲",
+  },
+  "pony-star": {
+    id: "pony-star",
+    title: "Pony Star",
+    description: "You rode every lap of the Castle Gallop!",
+    icon: "🐴",
+  },
+  "royal-reader": {
+    id: "royal-reader",
+    title: "Royal Reader",
+    description: "You read every royal order, and did what it said!",
+    icon: "📜",
+  },
+  "stone-speller": {
+    id: "stone-speller",
+    title: "Stone Speller",
+    description: "You spelled your way across the moat!",
+    icon: "🦢",
+  },
+  "rhyme-maker": {
+    id: "rhyme-maker",
+    title: "Rhyme Maker",
+    description: "You hung up all the words that rhyme!",
+    icon: "🦚",
+  },
+  "story-weaver": {
+    id: "story-weaver",
+    title: "Story Weaver",
+    description: "You put every story in order!",
+    icon: "🧵",
+  },
+  "book-keeper": {
+    id: "book-keeper",
+    title: "Book Keeper",
+    description: "You put the books in the order of the alphabet!",
+    icon: "📚",
+  },
+  "castle-gems": {
+    id: "castle-gems",
+    title: "Castle Gem Finder",
+    description: "You found all eight gems in Storybook Castle!",
+    icon: "💎",
+  },
+  "castle-champion": {
+    id: "castle-champion",
+    title: "Storybook Castle Champion",
+    description: "You finished everything in Storybook Castle!",
+    icon: "🏰",
+  },
+  "castle-windows": {
+    id: "castle-windows",
+    title: "Window Helper",
+    description: "You opened every sleepy window!",
+    icon: "🪟",
+  },
+  "castle-tunes": {
+    id: "castle-tunes",
+    title: "Castle Music Maker",
+    description: "You copied all three singing cushion tunes!",
+    icon: "🎵",
+  },
 };
 
 /** Every badge, in the order they are usually earned. */
@@ -1488,6 +1579,18 @@ export function earnedBadges(progress: Progress): BadgeId[] {
   if (isWorldComplete(progress, "garden")) badges.push("garden-champion");
   if (allJobsDone(progress, "garden")) badges.push("garden-seedlings");
   if (allTunesCopied(progress, "garden")) badges.push("garden-tunes");
+  if (progress.castle.stars.length >= getWorld("castle").stars.length) badges.push("castle-star");
+  if (progress.castle.mission === "complete") badges.push("dragonet-friend");
+  if (isPuzzleComplete(progress, "galloping")) badges.push("pony-star");
+  if (isPuzzleComplete(progress, "reading")) badges.push("royal-reader");
+  if (isPuzzleComplete(progress, "spelling")) badges.push("stone-speller");
+  if (isPuzzleComplete(progress, "rhyming")) badges.push("rhyme-maker");
+  if (isPuzzleComplete(progress, "telling")) badges.push("story-weaver");
+  if (isPuzzleComplete(progress, "shelving")) badges.push("book-keeper");
+  if (allTreasuresFound(progress, "castle")) badges.push("castle-gems");
+  if (isWorldComplete(progress, "castle")) badges.push("castle-champion");
+  if (allJobsDone(progress, "castle")) badges.push("castle-windows");
+  if (allTunesCopied(progress, "castle")) badges.push("castle-tunes");
   return badges;
 }
 
@@ -1519,6 +1622,7 @@ export const LITTLE_ONES: Record<LittleKind, string> = {
   fawn: "fawns",
   puffling: "pufflings",
   buglet: "buglets",
+  dragonet: "dragonets",
 };
 
 /** What the treasures of a hunt are called. */
@@ -1542,6 +1646,7 @@ const MISSION_GOALS: Record<LittleKind, { label: string; icon: string }> = {
   fawn: { label: "Bring the fawns home", icon: "🦌" },
   puffling: { label: "Bring the pufflings home", icon: "🐧" },
   buglet: { label: "Bring the buglets home", icon: "🐞" },
+  dragonet: { label: "Bring the dragonets home", icon: "🐲" },
 };
 
 const PUZZLE_GOALS: Record<PuzzleId, { label: string; icon: string }> = {
@@ -1607,6 +1712,12 @@ const PUZZLE_GOALS: Record<PuzzleId, { label: string; icon: string }> = {
   mirroring: { label: "Match Bert's wings", icon: "🦋" },
   slicing: { label: "Share Barnaby's cake", icon: "🍰" },
   drumming: { label: "Drum with Griff", icon: "🥁" },
+  galloping: { label: "Ride Leo's gallop", icon: "🐴" },
+  reading: { label: "Read Tabitha's orders", icon: "📜" },
+  spelling: { label: "Spell Cordelia's words", icon: "🦢" },
+  rhyming: { label: "Hang Percy's rhymes", icon: "🦚" },
+  telling: { label: "Weave Walter's stories", icon: "🧵" },
+  shelving: { label: "Tidy Pandora's shelf", icon: "📚" },
 };
 
 const HUNT_GOALS: Record<TreasureKind, { label: string; icon: string }> = {
@@ -1629,6 +1740,7 @@ const JOB_GOALS: Record<JobKind, { label: string; icon: string }> = {
   polish: { label: "Polish the brass bells", icon: "🔔" },
   mend: { label: "Mend the fishing nets", icon: "🎣" },
   prop: { label: "Prop up the seedlings", icon: "🌿" },
+  open: { label: "Open the windows", icon: "🪟" },
 };
 
 /**

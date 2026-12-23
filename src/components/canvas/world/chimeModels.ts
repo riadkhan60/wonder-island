@@ -4,13 +4,13 @@
  * grass in Jungle Falls, flat crystals set in the dust of the Stardust Moon,
  * scallop shells laid in the sand of Sparkle Reef, steel barrels sunk to
  * their lids in the sand of Turbo Canyon, the ends of concrete pipes stood
- * upright in the grass of Builder's Town, and old wooden sleepers laid in the
- * grass of Whistle Junction. Each is about one unit wide; its top is painted
+ * upright in the grass of Builder's Town, old wooden sleepers laid in the
+ * grass of Whistle Junction, and velvet cushions in Storybook Castle. Each is about one unit wide; its top is painted
  * white and takes the colour of its note.
  */
 import * as THREE from "three";
 import type { ChimeSpec, WorldDef } from "@/game/world/types";
-import { at, ball, box, cylinder, disc, dome, faceted, merge, paint, paintFaces, paintGradient, part, torus, turned } from "../lib/geometry";
+import { at, ball, box, cylinder, disc, dome, faceted, merge, paint, paintFaces, paintGradient, part, rod, torus, turned, twoSided, type Triangle, type Vec3 } from "../lib/geometry";
 import { CONCRETE } from "../worlds/town/palette";
 
 /** A flat round stone: a pale rim, and a top that takes the stone's own colour. */
@@ -358,6 +358,36 @@ function buildToadstool(): THREE.BufferGeometry {
   return merge(parts);
 }
 
+/**
+ * A plump round cushion lying in the grass, of velvet that takes the colour of
+ * its note: drawn in at a gold button in the middle, with gold cord round its
+ * edge and a tassel at each of its four sides.
+ */
+function buildCushion(): THREE.BufferGeometry {
+  const gold = "#edbd45";
+  const parts: THREE.BufferGeometry[] = [
+    paint(turned([[0.6, -0.27], [0.86, -0.2], [0.94, -0.09], [0.93, -0.02]], 20), "#c4c4c4", 1),
+    paint(turned([[0.93, -0.02], [0.82, 0.02], [0.62, 0.042], [0.4, 0.042], [0.16, 0.022]], 20), "#ffffff", 1),
+    // The velvet is darker where it is drawn in, and along the eight creases that run out from there.
+    paint(turned([[0.16, 0.022], [0.07, 0.004], [0, 0.003]], 20), "#c9c9c9", 1),
+    part(torus(0.945, 0.032, 22, 5), gold, { p: [0, -0.055, 0], r: [-Math.PI / 2, 0, 0] }),
+    part(ball(0.085, 1), gold, { p: [0, 0.03, 0], s: [1, 0.36, 1] }),
+  ];
+  const creases: Triangle[] = Array.from({ length: 8 }, (_, i) => {
+    const angle = ((i + 0.5) / 8) * Math.PI * 2;
+    const at = (r: number, side: number, y: number): Vec3 => [Math.cos(angle) * r - Math.sin(angle) * side, y, Math.sin(angle) * r + Math.cos(angle) * side];
+    return [at(0.12, -0.03, 0.046), at(0.12, 0.03, 0.046), at(0.84, 0, 0.046)];
+  });
+  parts.push(paint(twoSided(creases), "#c9c9c9", 1));
+  for (let i = 0; i < 4; i++) {
+    const angle = (i / 4) * Math.PI * 2;
+    const [x, z] = [Math.cos(angle), Math.sin(angle)];
+    parts.push(part(ball(0.045, 0), gold, { p: [x * 0.985, -0.03, z * 0.985] }));
+    parts.push(paint(rod([x * 0.99, -0.03, z * 0.99], [x * 1.07, -0.06, z * 1.07], 0.028, 5), "#c9972f"));
+  }
+  return merge(parts);
+}
+
 /** One of a world's singing toys. */
 export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "drums") return buildLittleDrum();
@@ -369,5 +399,6 @@ export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "sleepers") return buildSleeper();
   if (word === "floats") return buildGlassFloat();
   if (word === "toadstools") return buildToadstool();
+  if (word === "cushions") return buildCushion();
   return buildStone();
 }

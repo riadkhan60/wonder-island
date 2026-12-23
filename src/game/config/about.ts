@@ -71,9 +71,9 @@ export const ABOUT = {
   /** For a search of hosted pages: what the page is, what a child does in it, how it looks and what else it may be called. */
   search: [
     `A gentle 3D adventure game for children aged ${AGES}, played in the browser with keyboard, mouse or touch.`,
-    `Milo the bunny explores ${HOW_MANY_WORLDS} colorful worlds, finds stars and lost baby animals, helps friends, races a kart, builds with a crane, drives a digger and a train, sails a boat, flies a dragonfly and plays ${HOW_MANY_GAMES} short learning games about colors, shapes, counting, letters, sums, the compass and telling the time.`,
+    `Milo the bunny explores ${HOW_MANY_WORLDS} colorful worlds, finds stars and lost baby animals, helps friends, races a kart, builds with a crane, drives a digger and a train, sails a boat, flies a dragonfly, rides a pony and plays ${HOW_MANY_GAMES} short learning games about colors, shapes, counting, letters, sums, the compass and telling the time.`,
     "The worlds are low-poly cartoon scenes with cute animals in soft light.",
-    "People may also call it a kids' learning game, an educational game or an open-world exploring game.",
+    "People may also call it a kids' learning game, an educational game or an open-world adventure.",
   ].join(" "),
   /** The colour a phone paints its own bars with: the sky. */
   themeColor: "#8fd3ff",

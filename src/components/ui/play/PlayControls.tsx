@@ -14,8 +14,10 @@ import { Button } from "../kit/Button";
 import { Key } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
 import { freeDriveHints, wingsHints } from "./actionPad";
+import { PonyPad } from "./CastleButtons";
+import { ponyHints } from "./castlePad";
 import { Joystick } from "./Joystick";
-import { playButton } from "./playButton";
+import { controlsNow, playButton } from "./playButton";
 import { engineKeys } from "./railwayPad";
 import { DrivePad, WingsPad } from "./Steering";
 import { TrainPad } from "./TrainPad";
@@ -105,12 +107,14 @@ export function PlayControls() {
   const touch = useTouchMode();
 
   // Unmounting while a card is up also lets go of the joystick, the wheel and the pedals.
-  if (blocked) return null;
+  const shown = controlsNow(blocked, action);
+  if (shown === "none") return null;
 
   const friend = world.npcs.find((npc) => npc.id === nearby)?.name.split(" ")[0];
   const job = world.job.spots.some((spot) => spot.id === nearbyJob) ? world.job.kind : null;
   const vehicle = vehicleIn(world.id)?.kind;
   const engine = vehicle === "engine";
+  const pony = vehicle === "pony";
   const button = playButton(action, { friend, job, tune, cable: nearCable, vehicle });
   // Pressed to get out of a moving kart, the button stays down while the kart pulls up to set him down.
   const pressed = leaving && action === "kart-out" ? "" : undefined;
@@ -134,7 +138,7 @@ export function PlayControls() {
     if (seated) {
       return (
         <div className="kart-pad">
-          {engine ? <TrainPad points /> : <DrivePad kind="drive" />}
+          {engine ? <TrainPad points /> : pony ? <PonyPad /> : <DrivePad kind="drive" />}
           {round}
         </div>
       );
@@ -147,12 +151,14 @@ export function PlayControls() {
         </div>
       );
     }
+    // Up in a bubble there is nothing to steer: only the button, where it was.
+    const alone = shown === "button";
     return (
       <div className="pad">
-        <Joystick />
+        {alone ? <span /> : <Joystick />}
         <div className="pad__actions">
           {round}
-          <JumpButton world={world.id} />
+          {!alone && <JumpButton world={world.id} />}
         </div>
       </div>
     );
@@ -171,7 +177,7 @@ export function PlayControls() {
     return (
       <div className="kart-keys">
         {prompt}
-        <KeyCard className={flying ? "hints--play hints--garden" : "hints--play"} hints={flying ? wingsHints(action) : engine ? engineKeys(action === "kart-out") : freeDriveHints(action)} />
+        <KeyCard className={flying ? "hints--play hints--garden" : "hints--play"} hints={flying ? wingsHints(action) : engine ? engineKeys(action === "kart-out") : pony ? ponyHints(action) : freeDriveHints(action)} />
       </div>
     );
   }

@@ -55,6 +55,9 @@ function addSeeThrough(shader: Shader): void {
       /* glsl */ `#include <project_vertex>
       {
         vec4 seeWorld = vec4( transformed, 1.0 );
+        #ifdef USE_BATCHING
+          seeWorld = batchingMatrix * seeWorld;
+        #endif
         #ifdef USE_INSTANCING
           seeWorld = instanceMatrix * seeWorld;
         #endif

@@ -33,6 +33,7 @@ import { worldOfNpc } from "@/game/world/worlds";
 import { engineRace, leverGlow, pressPad, railwayKeys, railwayTask, type LeverKind, type PressPad } from "./railwayPad";
 import { chartView, harbourTask, harbourWay, quayKeys, quayPad, regattaCard, type ChartView, type QuayPad } from "./harbourPad";
 import { gardenAnswers, gardenPad, gardenTask, type GardenPad } from "./gardenPad";
+import { castleKeys, castleTask, castleView, gallopCard, ponyWay, type CastleView } from "./castlePad";
 
 /**
  * Two big arrows across the bottom, two stacked on one side, three letter
@@ -44,9 +45,10 @@ import { gardenAnswers, gardenPad, gardenTask, type GardenPad } from "./gardenPa
  * is driven like a kart. In the railway: the levers of the steam engine and,
  * beside the line, big buttons. On Shimmer's back, the joystick and two
  * buttons to go up and down; at the garden's other games, the buttons
- * gardenPad.ts gives.
+ * gardenPad.ts gives. On Domino's back, the wheel, Whoa, Go and Jump; at the
+ * castle's games of words, the buttons castlePad.ts gives.
  */
-export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay" | "wings" | "garden";
+export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay" | "wings" | "garden" | "pony" | "castle";
 
 export function padKind(id: ActionGameId): PadKind {
   switch (id) {
@@ -101,6 +103,14 @@ export function padKind(id: ActionGameId): PadKind {
     case "slicing":
     case "drumming":
       return "garden";
+    case "galloping":
+    case "reading":
+      return "pony";
+    case "spelling":
+    case "rhyming":
+    case "telling":
+    case "shelving":
+      return "castle";
   }
 }
 
@@ -208,6 +218,13 @@ export function keyHints(id: ActionGameId): KeyHint[] {
     case "slicing":
     case "drumming":
       return [];
+    case "galloping":
+    case "reading":
+    case "spelling":
+    case "rhyming":
+    case "telling":
+    case "shelving":
+      return castleKeys(id);
   }
 }
 
@@ -322,7 +339,7 @@ export function wayGuide(game: ActivityGame): { yaw: number } | null {
   if (game.id === "parcels") return postGuide(game.state, CANYON_POST);
   if (game.id === "digging") return digGuide(game.state, TOWN_DIG);
   if (game.id === "bridging") return bridgeGuide(game.state, TOWN_BRIDGE);
-  const sea = harbourWay(game);
+  const sea = harbourWay(game) ?? ponyWay(game);
   return sea === null ? null : { yaw: sea };
 }
 
@@ -392,7 +409,7 @@ export function taskCard(game: ActivityGame): TaskCard | null {
       return state.said && state.phase === "turn" ? { who: ACTIVITY_HOSTS.piping, words: "Join the tap to the fountain!", sum: null, way: false } : null;
     }
     default:
-      return railwayTask(game) ?? harbourTask(game) ?? gardenTask(game);
+      return railwayTask(game) ?? harbourTask(game) ?? gardenTask(game) ?? castleTask(game);
   }
 }
 
@@ -728,6 +745,8 @@ export interface ActivityView {
   answers: AnswerButton[] | null;
   /** The buttons of the garden's standing games; nothing for the others. */
   pad?: GardenPad;
+  /** The buttons and the card of the castle's games; nothing for the others. */
+  castle?: CastleView;
   race: RaceCard | null;
   tally: RoundCount | null;
   /** The pedal that glows in the kart, to help. */
@@ -761,8 +780,9 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     task: taskCard(game),
     answers: game.id === "skittles" ? answerButtons(game.state) : gardenAnswers(game),
     pad: gardenPad(game) ?? undefined,
-    race: game.id === "laps" ? raceCard(game.state) : game.id === "sailing" ? regattaCard(game.state) : engineRace(game),
-    tally: roundCount(game),
+    castle: castleView(game, voice) ?? undefined,
+    race: game.id === "laps" ? raceCard(game.state) : game.id === "sailing" ? regattaCard(game.state) : game.id === "galloping" ? gallopCard(game.state) : engineRace(game),
+    tally: game.id === "galloping" ? null : roundCount(game),
     pedal: (game.id === "laps" && cupGlow(game.state)) || undefined,
     levers: leverButtons(game),
     planks: game.id === "bridging" ? plankButtons(game.state) : null,

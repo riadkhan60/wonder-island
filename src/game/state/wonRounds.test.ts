@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { FLIGHT_COURSE, roundCount, roundWon, startActivity, type ActivityGame } from "@/game/logic/activities";
 import { POND_TRACK } from "@/game/logic/pondLaps";
 import { completePuzzleRound, createProgress, worldOfPuzzle } from "@/game/logic/progression";
+import { COURSE_LAP } from "@/game/world/castle/terrain";
 import { ACTION_GAMES, BUILDING_GAMES, type ActionGameId } from "@/game/world/types";
 import { invited, playTown } from "@/test/townGames";
 import { gameEvents } from "./events";
@@ -48,6 +49,8 @@ function atTheCheer(id: ActionGameId): ActivityGame {
         return { phase: "finish", placing: 2 };
       case "skimming":
         return { phase: "finish", place: 1, progress: need * POND_TRACK.length };
+      case "galloping":
+        return { phase: "finish", place: 1, progress: need * COURSE_LAP };
       case "sailing":
       case "steaming":
         return { phase: "finish" };
