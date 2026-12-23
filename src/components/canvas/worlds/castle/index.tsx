@@ -10,16 +10,18 @@ import { CASTLE_LOOK } from "./look";
 import { PonyPieces } from "./PonyPieces";
 import { CastleProps } from "./Props";
 import { Roadway } from "./Roadway";
+import { SoapBubbles } from "./SoapBubbles";
 import { buildScenerySolids } from "./solids";
 import { WordPieces } from "./WordPieces";
 
-/** What is drawn outside the physics world: the roads and brooks, what grows, the ponies, and everything there is to read. */
+/** What is drawn outside the physics world: the roads and brooks, what grows, the ponies, the soap bubbles, and everything there is to read. */
 function Scenery() {
   return (
     <>
       <Roadway />
       <Decor />
       <PonyPieces />
+      <SoapBubbles />
       <WordPieces />
     </>
   );

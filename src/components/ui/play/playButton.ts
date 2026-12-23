@@ -65,6 +65,16 @@ const VEHICLE_BUTTONS: Record<VehicleKind, { in: IconName; out: IconName; name: 
 };
 
 /**
+ * How much of the play controls is on the screen: all of them; only the
+ * button, up in one of Esme's bubbles, while there is a hoop on the way to
+ * come down at; or nothing, while something else has the child's attention.
+ */
+export function controlsNow(blocked: boolean, action: PlayAction | null): "all" | "button" | "none" {
+  if (!blocked) return "all";
+  return action === "bubble-down" ? "button" : "none";
+}
+
+/**
  * The button for what the action does now, or null when there is none to
  * show. The music box's is there while pressing it does something: to start
  * a tune, or to hear again the one being copied. What Milo drives has the

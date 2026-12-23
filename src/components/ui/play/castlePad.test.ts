@@ -5,7 +5,7 @@ import { jobAction } from "@/game/logic/narration";
 import { vehicleIn } from "@/game/logic/vehicles";
 import { Icon } from "../kit/Icon";
 import { keyHints, padKind } from "./actionPad";
-import { playButton } from "./playButton";
+import { controlsNow, playButton } from "./playButton";
 
 const drawn = (name: Parameters<typeof Icon>[0]["name"]) => renderToStaticMarkup(createElement(Icon, { name }));
 
@@ -24,6 +24,13 @@ describe("the castle's action button", () => {
   it("rides Esme's bubble, and asks to come down sooner", () => {
     expect(playButton("bubble-in", {})).toEqual({ icon: "bubble", tone: "lilac", label: "Ride the bubble" });
     expect(playButton("bubble-down", {})).toEqual({ icon: "bubbleDown", tone: "lilac", label: "Down, please" });
+  });
+
+  it("leaves only the button to come down on the screen up in the bubble, and nothing once there is no hoop on the way", () => {
+    expect(controlsNow(true, "bubble-down")).toBe("button");
+    expect(controlsNow(true, null)).toBe("none");
+    expect(controlsNow(false, null)).toBe("all");
+    expect(controlsNow(false, "bubble-in")).toBe("all");
   });
 
   it("draws a picture of its own for each", () => {

@@ -102,3 +102,10 @@ Task 21: Ruling: Rhyme Banners remembers the words its letter was changed from (
 Task 21: Ruling: the whole alphabet stands along the edge of Pandora's shelf — help that is always there, and takes nothing from the game — if wrong, one line.
 Task 21: Ruling: the flags of the Royal Orders fly at all times but the round's own — bare poles would look forgotten — if wrong, one condition.
 Task 21: still to come: the picture of the word to be spelled is small on the board on a phone, so it goes on the card too (task 24); and a card with the two words while Milo is near a sleeping window.
+
+Task 22: complete — Esme's bubbles as they are drawn: a film in each hoop that swells as Milo comes, the bubble it becomes, and small ones over the pool (`bubbleView.ts`); what they are made of, all in one draw (`soap.ts`, `SoapBubbles.tsx`); the ride, its camera and the button to come down (`CastleGames.tsx`, `PlayControls.tsx`); 17 tests of the view, 4 of the rules, the button and the landing; breaks 34 of 34 caught (32 at first; seven gaps closed on the way, one needless condition dropped).
+Task 22: Ruling: up in the bubble the button to come down stays on the screen, and nothing else — the play controls hid everything while Milo cannot walk — if wrong, one condition in `playButton.ts`.
+Task 22: Ruling: it can be asked to come down only after four metres — a finger that presses twice at the hoop would have changed where it goes — if wrong, one number.
+Task 22: Ruling: the camera keeps its distance and looks from a little to one side where a wall is behind the bubble — coming in close cut the bubble off at the foot of the picture — if wrong, `freeHeading`.
+Task 22: Ruling: in the courtyard Milo is set down looking west over the court — looking north the camera stood outside with the gate tower between — if wrong, one angle.
+Task 22: measured (development game, high): at most 154 draw calls for about three seconds on the way in from the maze, with the whole castle in sight, and 369,600 triangles; 141 and 368,600 from the den; the start of the world draws no bubbles.

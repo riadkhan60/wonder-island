@@ -435,7 +435,7 @@ function bubbleStop(id: BubbleStop["id"], name: string, hoop: Point2, stand: Poi
 
 export const BUBBLE_STOPS: readonly BubbleStop[] = [
   bubbleStop("den", "Esme's den", { x: -60.4, z: 9 }, { x: -59.2, z: 7.6 }, Math.PI / 2),
-  bubbleStop("courtyard", "the courtyard", { x: 6.6, z: 9.6 }, { x: 5.4, z: 8 }, Math.PI),
+  bubbleStop("courtyard", "the courtyard", { x: 6.6, z: 9.6 }, { x: 5.4, z: 8 }, -1.7),
   bubbleStop("maze", "the middle of the maze", { x: 70.1, z: -15.1 }, { x: 68.8, z: -13.6 }, -Math.PI / 2),
 ];
 

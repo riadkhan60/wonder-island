@@ -191,8 +191,12 @@ describe("Esme's bubble in the store", () => {
   it("comes down in the courtyard when he asks for it on the way, once, and has no button when there is nothing sooner", () => {
     const asked = record("bubble-down");
     getIn("maze");
-    expect(actionNow(game())).toBe("bubble-down");
+    // A second press at the hoop asks for nothing.
+    expect(actionNow(game())).toBeNull();
+    game().interact();
+    expect(asked).toEqual([]);
     float(() => bubbleAt(game().bubble!).x < 50);
+    expect(actionNow(game())).toBe("bubble-down");
     game().interact();
     expect(asked).toEqual([{ to: "courtyard" }]);
     expect(actionNow(game())).toBeNull();

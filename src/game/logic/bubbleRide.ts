@@ -33,6 +33,8 @@ export const BUBBLE = {
   reach: 2.4,
   /** The way is rounded over this many metres where it bends over the courtyard. */
   round: 9,
+  /** How far it has gone before it can be asked to come down: a finger that presses twice at the hoop asks for nothing. */
+  asked: 4,
 } as const;
 
 const MAX_STEP = 1 / 60;
@@ -135,8 +137,9 @@ export function tickBubble(ride: BubbleRide, now: number): { ride: BubbleRide; o
   return { ride: { ...ride, along, speed, time: now }, over: along >= length };
 }
 
-/** The stop it could still come down at before the end of its way, or null. */
+/** The stop it could still come down at before the end of its way, or null; none in the first moments, while it leaves the hoop. */
 export function earlyStop(ride: BubbleRide): BubbleStopId | null {
+  if (ride.along < BUBBLE.asked) return null;
   const between = stopsOf(ride.from, ride.to).slice(1, -1);
   // As long as it has not begun to pass over it.
   return between.find((s) => ride.along <= rideLength(ride.from, s.id) - BUBBLE.climb)?.id ?? null;

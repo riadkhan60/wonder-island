@@ -6,12 +6,14 @@ import { clamp, dampAngle } from "@/game/core/math";
 import { input } from "@/game/input/input";
 import { pressesFor, reinsFor, type PressKeys } from "@/game/logic/actionInput";
 import { activityPony } from "@/game/logic/activities";
+import { bubbleStopNear } from "@/game/logic/bubbleRide";
 import { RESTING, type Pony } from "@/game/logic/pony";
 import { gameEvents } from "@/game/state/events";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { carryInCabin, newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
+import { bubbleShot, floating, newFloatEye } from "./bubbleView";
 import { Leap, isWordGame, miloAt, wordShot, type Leaping } from "./castleKit";
 import { castleView } from "./castleView";
 import { MEADOW_SHOT, RIDE_SHOT, carryOnPony, dominoHow, lookAt, movePony, newNotice, newRideEye, notice, rideShot, treatAt } from "./riding";
@@ -32,6 +34,9 @@ function dominoNow(game: ReturnType<typeof useGameStore.getState>): Pony | null 
   return kart && { kart, mind: game.drive?.pony ?? RESTING };
 }
 
+/** Children who ask their device for less motion float without the bubble's bobbing. */
+const lessMotion = typeof window !== "undefined" && "matchMedia" in window ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+
 /** Has Milo drawn as he is in a jump: his feet tucked up on the way, and a little squash when he comes down. */
 function hopLike({ air, rising, landed }: Leaping): void {
   const p = runtime.player;
@@ -42,12 +47,13 @@ function hopLike({ air, rising, landed }: Leaping): void {
 }
 
 /**
- * Runs Storybook Castle's games and its riding every frame. Between games
- * Domino is ridden with the stick, the arrow keys and the buttons. While one
+ * Runs Storybook Castle's games, its riding and its bubble every frame.
+ * Between games Domino is ridden with the stick, the arrow keys and the
+ * buttons, and one of Esme's bubbles carries Milo over the castle. While one
  * of the six games is on it moves that game on, and turns each key that has
  * just gone down into a press of the game's own buttons. It tells Milo's
- * controller where he is, in the saddle or beside what he plays with, and the
- * camera what to look at.
+ * controller where he is, in the saddle, in the bubble or beside what he
+ * plays with, and the camera what to look at.
  */
 export function CastleGames() {
   const held = useRef({
@@ -55,6 +61,7 @@ export function CastleGames() {
     target: newShot(),
     shot: newShot(),
     eye: newRideEye(),
+    float: newFloatEye(),
     noticed: newNotice(),
     /** Milo at the word games: his way over the stones, how he is turned, and how he is seen now; null when none is on. */
     leap: new Leap(),
@@ -76,6 +83,7 @@ export function CastleGames() {
       runtime.shot = null;
       runtime.shotKeepsMilo = true;
       runtime.racing = false;
+      useGameStore.getState().setNearBubble(null);
       castleView.shown = false;
       castleView.thanked = null;
     };
@@ -106,8 +114,11 @@ export function CastleGames() {
       }
     } else {
       game.tickDrive(now, reins, milo);
+      game.tickBubble(now);
     }
     game = useGameStore.getState();
+    const { bubble } = game;
+    game.setNearBubble(playing && !bubble && !on && !atTheWheel(game) ? bubbleStopNear(milo) : null);
     const played = game.activity?.game;
     // Everyone is in the Gallop: nobody is left standing about the castle.
     runtime.racing = played?.id === "galloping";
@@ -132,6 +143,14 @@ export function CastleGames() {
       rideShot(pony.kart, h.eye, dt, h.target, played?.id === "reading" ? MEADOW_SHOT : RIDE_SHOT);
     }
 
+    // --- Milo in a bubble, on his way over the castle, with the camera floating along behind. ---
+    if (bubble) {
+      const at = floating(bubble, now, lessMotion?.matches);
+      carryInCabin({ x: at.x, y: at.y, z: at.z, facing: at.yaw }, h.carry);
+      if (!h.framed) h.float = newFloatEye();
+      bubbleShot(at, h.float, dt, h.target);
+    }
+
     // --- Milo at a game of words: beside what he plays with, or on his way over the stones of the moat. ---
     const words = played && isWordGame(played) ? played : null;
     if (words) {
@@ -146,7 +165,7 @@ export function CastleGames() {
       wordShot(words, three.size.width, three.size.height, h.target);
     } else h.way = null;
 
-    const framed = seated || words !== null;
+    const framed = seated || bubble !== null || words !== null;
     runtime.carry = framed ? h.carry : null;
     runtime.shot = framed ? dampShot(h.shot, h.target, dt, !h.framed) : null;
     // What is read must be seen; what stands between the camera and Milo steps aside only where he is what to look at.

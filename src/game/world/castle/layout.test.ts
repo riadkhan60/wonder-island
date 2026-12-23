@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLAYER } from "@/game/config/player";
+import { CAMERA, PLAYER } from "@/game/config/player";
 import { ORDERS, ORDERS_START } from "@/game/logic/royalOrders";
 import { walkableFromStart } from "@/test/places";
 import { solids } from "../clearance";
@@ -42,6 +42,7 @@ import {
   hurdlesInRound,
   supportHeight,
   standingRounds,
+  tallRounds,
 } from "./layout";
 import { CORNER_TOWERS, BANK, BROOKS, CASTLE, COURSE_HALF, FORD, HALL_SITE, HILL, KITCHEN_GARDEN, LIBRARY_SITE, MAZE_SITE, MEADOW, PATH_HALF, POSTERN, SPAWN } from "./sites";
 import { COURSE, brookDistance, courseDistance, courseNearest, insideMoat, moatDistance, pathDistance, terrainHeight } from "./terrain";
@@ -392,6 +393,22 @@ describe("walking round Storybook Castle", () => {
     expect(nextTo(STEPS[0], 2.2)).toBe(true);
     for (const h of HAYSTACKS) expect(nextTo(h, 3)).toBe(true);
     for (const stop of BUBBLE_STOPS) expect(walkable(stop.stand), stop.id).toBe(true);
+  });
+
+  it("sets Milo down from the bubble with a view before him, and room for the camera behind: no tower or wall between them, on an upright phone either", () => {
+    for (const stop of BUBBLE_STOPS) {
+      const { x, z, yaw } = stop.stand;
+      const flat = Math.cos(CAMERA.pitch);
+      for (let d = 0.6; d <= CAMERA.portraitDistance * flat; d += 0.2) {
+        const [cx, cz] = [x - Math.sin(yaw) * d, z - Math.cos(yaw) * d];
+        const where = `${stop.id}, ${d.toFixed(1)} m behind`;
+        for (const r of tallRounds()) expect(Math.hypot(cx - r.x, cz - r.z), where).toBeGreaterThan(r.reach + 0.5);
+        if (stop.id !== "courtyard") continue;
+        expect(cx, where).toBeLessThan(CASTLE.east - 1);
+        expect(cz, where).toBeLessThan(CASTLE.south - 1);
+      }
+      for (let d = 1; d <= 14; d += 0.5) for (const r of tallRounds()) expect(Math.hypot(x + Math.sin(yaw) * d - r.x, z + Math.cos(yaw) * d - r.z), `${stop.id}, ${d} m before him`).toBeGreaterThan(r.reach);
+    }
   });
 
   it("gets into the courtyard by each of the three ways alone: the great bridge, the small one and the ford", () => {

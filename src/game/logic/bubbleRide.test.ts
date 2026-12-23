@@ -98,11 +98,22 @@ describe("Esme's bubble", () => {
       expect(past.rides[past.rides.length - 1].to).toBe(bubbleTo(from));
     }
     // From the courtyard there is nothing on the way.
-    expect(earlyStop(startBubble("courtyard", 0))).toBeNull();
-    const here = startBubble("courtyard", 0);
+    const here = { ...startBubble("courtyard", 0), along: 6 };
+    expect(earlyStop(here)).toBeNull();
     expect(comeDown(here)).toBe(here);
-    expect(earlyStop(startBubble("den", 0))).toBe("courtyard");
-    expect(earlyStop(comeDown(startBubble("den", 0)))).toBeNull();
+    const up = { ...startBubble("den", 0), along: 6 };
+    expect(earlyStop(up)).toBe("courtyard");
+    expect(earlyStop(comeDown(up))).toBeNull();
+  });
+
+  it("does not take a second press at the hoop for a wish to come down: it can be asked once the bubble is out of it", () => {
+    const { rides } = float("den");
+    const first = rides.findIndex((ride) => earlyStop(ride) !== null);
+    expect(earlyStop(rides[0])).toBeNull();
+    expect(comeDown(rides[0])).toBe(rides[0]);
+    // Two to three seconds: longer than a finger that presses twice, and long before the castle.
+    expect(first / 60).toBeGreaterThan(1.6);
+    expect(first / 60).toBeLessThan(3);
   });
 
   it("goes gently: it sets off slowly, turns slowly, and comes down slowly", () => {
