@@ -18,6 +18,8 @@ const plain = (over: Partial<HoverWorld> = {}): HoverWorld => ({
   obstacles: [],
   strip: () => -1,
   ledge: () => null,
+  // Where a test has a gap in the road it begins at z = 30, and the road is ten metres wide.
+  crossing: () => ({ x: 0, z: 30, yaw: 0, wide: 4 }),
   ...over,
 });
 
@@ -215,6 +217,59 @@ describe("the hop", () => {
     expect(of(fly(rest({ z: 20 }), 0.2, { ...NONE, hop: true }, gap).events, "hop")).toHaveLength(1);
   });
 
+  it("carries it over however slowly it came and whatever the wheel does up there, and sets it down on the road beyond", () => {
+    const gap = plain({ floor: (_x, z) => (z > 30 && z < 41 ? -1.6 : 0), ledge: (_x, z, yaw) => (Math.cos(yaw) > 0.5 && z >= 15 && z <= 30 ? 30 - z : null) });
+    const short: string[] = [];
+    let over = 0;
+    for (const speed of [0, 2, 5, 9, HOVER.top]) {
+      for (const x of [-4.5, 0, 4.5]) {
+        for (const drift of [-6, 0, 6]) {
+          for (const wheel of [-1, 0, 1]) {
+            const { events } = fly(rest({ x, z: 28.8, speed, drift }), 2.6, (t, now) => ({ steer: now.airborne ? wheel : 0, throttle: speed / HOVER.top, brake: 0, hop: t < 0.1 }), gap);
+            const [land] = of(events, "land") as Extract<HoverEvent, { type: "land" }>[];
+            if (land && land.z > 41 && Math.abs(land.x) < 4.2) over++;
+            else short.push(`from ${x}, going ${speed}, sliding ${drift}, the wheel at ${wheel}: down at ${land?.x.toFixed(1)}, ${land?.z.toFixed(1)}`);
+          }
+        }
+      }
+    }
+    expect(short).toEqual([]);
+    expect(over).toBe(135);
+  });
+
+  it("comes down as softly where the road beyond lies lower, and it is longer in the air", () => {
+    const step = plain({ floor: (_x, z) => (z > 30 ? (z < 41 ? -3 : -1.5) : 0), ledge: (_x, z, yaw) => (Math.cos(yaw) > 0.5 && z >= 15 && z <= 30 ? 30 - z : null) });
+    for (const x of [-9, 0, 9]) {
+      let was = rest({ x, z: 29 });
+      const jolts: number[] = [];
+      const { events } = fly(was, 1.5, (t) => ({ ...NONE, steer: Math.sign(x), hop: t < 0.1 }), step, STEP, (now) => {
+        if (was.airborne) jolts.push(Math.abs(now.x - was.x) / STEP);
+        was = now;
+      });
+      const [land] = of(events, "land") as Extract<HoverEvent, { type: "land" }>[];
+      expect(land.z, `from ${x}`).toBeGreaterThan(41);
+      expect(Math.abs(land.x), `from ${x}`).toBeLessThan(4.2);
+      expect(Math.max(...jolts), `from ${x}`).toBeLessThan(6);
+    }
+  });
+
+  it("changes nothing in a hop that is quick and straight enough by itself, and leaves the next one to itself again", () => {
+    const gap = plain({ floor: (_x, z) => (z > 30 && z < 41 ? -1.6 : 0), ledge: (_x, z, yaw) => (Math.cos(yaw) > 0.5 && z >= 15 && z <= 30 ? 30 - z : null) });
+    const start = rest({ x: 1, z: 29.9, speed: HOVER.top });
+    const bent = (t: number): HoverInput => ({ ...GO, steer: 0.25, hop: t < 0.1 });
+    const [over, free] = [fly(start, 1.1, bent, gap).hover, fly(start, 1.1, bent).hover];
+    expect([over.airborne, free.airborne]).toEqual([true, true]);
+    expect(over.crosses).not.toBeNull();
+    expect(free.x).toBeLessThan(0);
+    for (const what of ["x", "z", "yaw", "speed", "drift"] as const) expect(over[what], what).toBeCloseTo(free[what], 9);
+    // Down again, it hops at its own speed, and the wheel bends that as ever.
+    const { hover: beyond } = fly(start, 1.4, bent, gap);
+    expect([beyond.airborne, beyond.crosses]).toEqual([false, null]);
+    const slow = { ...beyond, speed: 2, drift: 0 };
+    const again = (t: number): HoverInput => ({ ...NONE, steer: 1, hop: t < 0.1 });
+    expect(fly(slow, 1, again, gap)).toEqual(fly(slow, 1, again));
+  });
+
   it("never keeps a press waiting long: further than a moment from the edge it hops at once, and can hop again there", () => {
     const gap = plain({ floor: (_x, z) => (z > 30 && z < 41 ? -1.6 : 0), ledge: (_x, z, yaw) => (Math.cos(yaw) > 0.5 && z >= 6 && z <= 30 ? 30 - z : null) });
     for (const speed of [2, 4, 7, 11, HOVER.top]) {
@@ -357,6 +412,40 @@ describe("the hop", () => {
       expect(over).toBeGreaterThan(500);
     });
 
+    it("is made whichever way it points as it comes over the edge, backwards too, and sets it down on the road beyond", () => {
+      const lost: string[] = [];
+      let over = 0;
+      for (let yaw = -3.1; yaw < 3.2; yaw += 0.31) {
+        for (const speed of [-5, 2, 8, HOVER.top]) {
+          for (const drift of [-9, -4, 0, 4, 9]) {
+            // Only what is on its way over it.
+            if (speed * Math.cos(yaw) + drift * Math.sin(yaw) < 4) continue;
+            for (const x of [-9, -4, 0, 4, 9]) {
+              for (const steer of [-1, 0, 1]) {
+                const { events } = fly({ ...rest({ x, z: 29.95, yaw, speed, drift }), waits: true }, 1.5, { steer, throttle: 0.5, brake: 0 }, race);
+                const [land] = of(events, "land") as Extract<HoverEvent, { type: "land" }>[];
+                if (hops(events)[0]?.over && land && land.z > 41 && Math.abs(land.x) < 4.2) over++;
+                else lost.push(`turned ${yaw.toFixed(1)}, going ${speed}, sliding ${drift}, from ${x}, the wheel at ${steer}: ${events.map((e) => e.type).join(", ")}, down at ${land?.x.toFixed(1)}, ${land?.z.toFixed(1)}`);
+              }
+            }
+          }
+        }
+      }
+      expect(lost).toEqual([]);
+      expect(over).toBeGreaterThan(1500);
+    });
+
+    it("is not made where there is no way over the edge, but kept there too, for when it has come round to where there is", () => {
+      const wall = plain({ ...race, crossing: (x, z) => (x < -6 ? null : race.crossing(x, z)) });
+      const past = fly({ ...rest({ x: -8, z: 29, speed: 6 }), waits: true }, 0.3, { ...NONE, throttle: 0.4 }, wall);
+      expect(past.events).toEqual([]);
+      expect(past.hover.z).toBeGreaterThan(30);
+      // On to the edge there, back a little, and over it further along.
+      const round = fly({ ...rest({ x: -8, z: 29.8, yaw: Math.PI / 2, speed: 5 }), waits: true }, 6, (t, now) => ({ steer: t < 0.7 ? 0 : Math.max(-1, Math.min(1, now.yaw * 2)), throttle: 0.4, brake: 0 }), wall);
+      expect(hops(round.events).map((hop) => hop.over)).toEqual([true]);
+      expect(round.hover.z).toBeGreaterThan(41);
+    });
+
     it("hops at once for a press while it is turned across the road, and keeps that for the edge as well, whether one was kept already or not", () => {
       for (const waits of [false, true]) {
         const { hover, events } = fly({ ...rest({ z: -10, yaw: Math.PI / 2 }), waits }, 2, (t) => ({ ...NONE, hop: t < 0.1 }), race);
@@ -373,8 +462,8 @@ describe("the hop", () => {
       expect(hops(turned.events)).toEqual([]);
       expect(turned.hover.z).toBeLessThan(-55);
       expect(turned.hover.waits).toBe(false);
-      // Or when it came to the edge the wrong way, and went down into the gap.
-      expect(fly({ ...rest({ z: 29.5, yaw: 1.2, speed: 6 }), waits: true }, 0.5, { ...NONE, throttle: 0.4 }, race).hover.waits).toBe(false);
+      // Or when it went down into the gap where that is no longer kept, further off to the side.
+      expect(fly({ ...rest({ x: 14, z: 29.5, speed: 6 }), waits: true }, 0.5, { ...NONE, throttle: 0.4 }, race).hover.waits).toBe(false);
       expect(hops(fly(rest({ z: -60, speed: 3 }), 1, (t) => ({ ...NONE, hop: t < 0.1 }), race).events).map((hop) => hop.over)).toEqual([false]);
       expect(hops(fly(rest({ z: 43, speed: 3 }), 1, (t) => ({ ...NONE, hop: t < 0.1 }), race).events).map((hop) => hop.over)).toEqual([false]);
     });

@@ -778,7 +778,8 @@ function called(state: HoverCupState, happened: readonly HoverEvent[], course: H
     }
   } else if (leaping && !racer.airborne) {
     leaping = false;
-    if (along && near.along > course.canal.far - 3) {
+    // Whichever way he points as he comes down.
+    if (near.along > course.canal.far - 3) {
       hopped = true;
       events.push({ type: "over" });
     }

@@ -8,7 +8,7 @@ import { BALLOON, COILS, FOOTBRIDGE, HOME, MUSIC_BOX, NPCS, PARK_GEAR, REELS, RO
 import { AVENUE, BAY, CANAL, CIRCUIT, PATHS } from "@/game/world/city/sites";
 import { canalDistance, coastRadius, terrainHeight } from "@/game/world/city/terrain";
 import { CITY_AIR, CITY_GROUND, RACER_HOME, CITY_CUP } from "./cityDriving";
-import { HOVER, HOVER_SEAT, asHover, restingHover, stepHover, type Hover, type HoverEvent, type HoverInput } from "./hover";
+import { HOVER, HOVER_SEAT, asHover, restingHover, stepHover, type Hover, type HoverEvent, type HoverInput, type HoverWorld } from "./hover";
 import { HOVER_CUP } from "./hoverCup";
 import { wrapYaw } from "./kart";
 
@@ -18,11 +18,11 @@ const GO: HoverInput = { steer: 0, throttle: 1, brake: 0 };
 const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const at = (x: number, z: number, yaw = 0): Hover => restingHover({ x, z, yaw }, CITY_AIR, terrainHeight(x, z));
 
-function fly(hover: Hover, seconds: number, input: (now: Hover, t: number) => HoverInput, look: (now: Hover) => void = () => {}): { hover: Hover; events: HoverEvent[] } {
+function fly(hover: Hover, seconds: number, input: (now: Hover, t: number) => HoverInput, look: (now: Hover) => void = () => {}, world: HoverWorld = CITY_AIR): { hover: Hover; events: HoverEvent[] } {
   let now = hover;
   const events: HoverEvent[] = [];
   for (let i = 0; i < Math.round(seconds / STEP); i++) {
-    const step = stepHover(now, input(now, i * STEP), STEP, CITY_AIR);
+    const step = stepHover(now, input(now, i * STEP), STEP, world);
     now = step.hover;
     events.push(...step.events);
     look(now);
@@ -153,10 +153,17 @@ describe("Cogwheel City as a place to drive a hover racer", () => {
       return [world.ledge(spot.x, spot.z, spot.yaw) !== null, world.keeps!(spot.x, spot.z)];
     };
     for (const side of [CIRCUIT.halfWidth + 1.2, -CIRCUIT.halfWidth - 1.2, CIRCUIT.halfWidth + 5.5]) expect(kept(10, side), `${side}`).toEqual([true, true]);
-    // The footbridge stands in the way of a hop further off to the right.
-    expect(kept(10, -CIRCUIT.halfWidth - 4)).toEqual([false, true]);
+    // The footbridge stands in the way of a hop further off to the right: from there he does not see the canal, but he has the press when he comes round it.
+    const wayOver = (side: number) => {
+      const spot = roadSpot(HOP_LINE.edge - 0.1, side);
+      return [...kept(0.1, side), world.crossing(spot.x, spot.z) !== null];
+    };
+    for (const side of [CIRCUIT.halfWidth + 5.5, -CIRCUIT.halfWidth - 1.2]) expect(wayOver(side), `${side}`).toEqual([true, true, true]);
+    for (const side of [-CIRCUIT.halfWidth - 2.5, -CIRCUIT.halfWidth - 5.5]) expect(wayOver(side), `${side}`).toEqual([false, true, false]);
+    for (const side of [CIRCUIT.halfWidth + 7, -CIRCUIT.halfWidth - 7]) expect(wayOver(side), `${side}`).toEqual([false, false, false]);
+    // The more road there still is, the further off it he may go and come back, with the press kept.
+    for (const side of [CIRCUIT.halfWidth + 12, -CIRCUIT.halfWidth - 12]) expect([kept(45, side), kept(10, side)], `${side}`).toEqual([[false, true], [false, false]]);
     expect(kept(HOVER_CUP.callAt + 5, 0)).toEqual([false, true]);
-    expect(kept(10, CIRCUIT.halfWidth + 9)).toEqual([false, false]);
     expect(kept(HOVER_CUP.callAt + 20, 0)).toEqual([false, false]);
     expect(kept(-0.6, 0)).toEqual([true, true]);
     expect(kept(-2, 0)).toEqual([false, false]);
@@ -199,6 +206,66 @@ describe("Cogwheel City as a place to drive a hover racer", () => {
       }
     }
   });
+
+  it("sets a hop over the canal down on the road beyond, whatever the wheel does on the way and however slowly it came, and either way round", () => {
+    const wrong: string[] = [];
+    for (const back of [false, true]) {
+      for (const share of [0, 0.15, 0.4, 1]) {
+        for (const side of [-3.5, 0, 3.5]) {
+          for (const wheel of [-1, 0, 1]) {
+            const spot = roadSpot(back ? HOP_LINE.far + 1 : HOP_LINE.edge - 1, side);
+            const start = { ...at(spot.x, spot.z, back ? spot.yaw + Math.PI : spot.yaw), speed: share * HOVER.top };
+            const { events } = fly(start, 2.4, (now, t) => ({ steer: now.airborne ? wheel : 0, throttle: share, brake: 0, hop: t < 0.1 }));
+            // As far as it is down again; what becomes of it after that is up to whoever drives it.
+            const flown = events.slice(0, events.findIndex((e) => e.type === "land") + 1);
+            const land = flown[flown.length - 1];
+            const down = land && roadNearest(land.x, land.z);
+            const beyond = down ? (back ? HOP_LINE.edge - down.along : down.along - HOP_LINE.far) : -1;
+            if (beyond < 0.2 || down!.distance > CIRCUIT.halfWidth || flown.some((e) => e.type === "splash" || e.type === "bump")) wrong.push(`${back ? "back" : "on"} at ${share}, ${side} to the side, the wheel at ${wheel}: ${beyond.toFixed(1)} beyond it, ${down?.side.toFixed(1)} to the side, ${flown.map((e) => e.type).join(", ")}`);
+          }
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it("in the Hover Cup never loses a press that is kept as he comes to the canal, however wildly he is driven", () => {
+    const { world } = CITY_CUP;
+    const lost: string[] = [];
+    let [over, across, came] = [0, 0, 0];
+    for (const late of [10, 20, 26, 32]) {
+      for (let seed = 1; seed <= 24; seed++) {
+        const rng = createRng(seed * 131 + late);
+        const spot = roadSpot(HOP_LINE.edge - randRange(rng, 40, 70), randRange(rng, -3, 3));
+        const share = randRange(rng, 0.5, 1);
+        const seen: Hover[] = [];
+        let was: Hover = { ...restingHover({ ...spot, yaw: spot.yaw + randRange(rng, -0.5, 0.5) }, world, terrainHeight(spot.x, spot.z)), speed: share * 9 };
+        // The wheel is always hard over one way or the other, and always so many steps too late.
+        const wild = (now: Hover, t: number): HoverInput => {
+          seen.push(now);
+          const then = seen[Math.max(0, seen.length - late)];
+          const { along } = roadNearest(then.x, then.z);
+          const aim = roadSpot(along + 9, 0);
+          return { steer: Math.sign(towards(then, aim.x, aim.z)), throttle: share, brake: 0, hop: t < 0.1 };
+        };
+        fly(was, 20, wild, (now) => {
+          const [from, to] = [roadNearest(was.x, was.z), roadNearest(now.x, now.z)];
+          const there = from.along <= HOP_LINE.edge && to.along > HOP_LINE.edge && to.along < HOP_LINE.far;
+          if (there) came++;
+          if (there && was.waits && world.crossing(was.x, was.z)) {
+            if (now.airborne && now.crosses) over++;
+            else lost.push(`${late} steps late, seed ${seed}, ${to.side.toFixed(1)} to the side`);
+            if (Math.cos(now.yaw - roadSpot(to.along, 0).yaw) < 0.6) across++;
+          }
+          was = now;
+        }, world);
+      }
+    }
+    expect(lost).toEqual([]);
+    // More than nine in ten still have it when they come there, though they have been off the road and turned across it.
+    expect(over / came).toBeGreaterThan(0.9);
+    expect(across).toBeGreaterThan(5);
+  }, 30_000);
 
   it("without a hop it splashes through and comes up the other bank by itself, a little later, however gently it is driven", () => {
     const spot = roadSpot(HOP_LINE.edge - 9, 0);

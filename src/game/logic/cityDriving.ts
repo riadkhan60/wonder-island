@@ -12,7 +12,7 @@ import { BAY, CIRCUIT } from "@/game/world/city/sites";
 import { terrainHeight } from "@/game/world/city/terrain";
 import { BRIDGE_RAIL_INSET, bridgeDeckHeight, bridgeLocal } from "@/game/world/props";
 import { poseAt } from "@/game/world/track";
-import { HOVER, type HoverWorld } from "./hover";
+import { HOVER, type HoverCrossing, type HoverWorld } from "./hover";
 import { HOVER_CUP, type HoverCourse, type HoverSlot } from "./hoverCup";
 import type { DriveSurface, KartWorld, Round } from "./kart";
 
@@ -102,15 +102,35 @@ function ledge(x: number, z: number, yaw: number, from: number = RUN_UP, beside:
   return way > ALONG_THE_ROAD ? Math.max(0, on ? toEdge : toFar) / way : null;
 }
 
-/** In the race: from where Jett calls the canal, and as far beside the road as a press is kept; but only a little way to the right, where the footbridge would be in the way of the hop. */
-const calledLedge = (x: number, z: number, yaw: number) => ledge(x, z, yaw, HOVER_CUP.callAt, (side) => (side > 0 ? HOVER_CUP.beside : HOVER_CUP.offRoad));
+/** The way over the canal from the edge at `along`: straight along the road, to come down on it with the whole racer. */
+function over(along: number, turned: number): HoverCrossing {
+  const { x, z, yaw } = roadSpot(along, 0);
+  return { x, z, yaw: yaw + turned, wide: CIRCUIT.halfWidth - HOVER.radius };
+}
+const OVER = over(HOP_LINE.edge, 0);
+const BACK_OVER = over(HOP_LINE.far, Math.PI);
 
-/** Whether a press of Hop is still kept for the canal: on the way there or beside it, or if he backs off, no more than this many metres before the call. */
+/** How far beside the road there still is a way over; but only a little way to the right, where the footbridge stands. */
+const beside = (side: number) => (side > 0 ? HOVER_CUP.beside : HOVER_CUP.offRoad);
+
+/** The way over the canal from the bank a point is on. */
+function crossing(x: number, z: number): HoverCrossing | null {
+  const { along, side, distance } = roadNearest(x, z);
+  if (distance > CIRCUIT.halfWidth + beside(side)) return null;
+  return along < (HOP_LINE.edge + HOP_LINE.far) / 2 ? OVER : BACK_OVER;
+}
+
+/** In the race the canal is seen from where Jett calls it, on the road and beside it. */
+const calledLedge = (x: number, z: number, yaw: number) => ledge(x, z, yaw, HOVER_CUP.callAt, beside);
+
+/** In the race a press of Hop is kept on the road and beside it, for each metre he still has to go so much further off it, since he may still come back; and if he backs off, no further than this before the call. */
+const COMES_BACK = 0.3;
 const BACKED_OFF = 10;
 function onTheWay(x: number, z: number): boolean {
-  const road = roadNearest(x, z);
-  const toEdge = HOP_LINE.edge - road.along;
-  return road.distance <= CIRCUIT.halfWidth + HOVER_CUP.beside && toEdge >= -LATE && toEdge <= HOVER_CUP.callAt + BACKED_OFF;
+  const { along, distance } = roadNearest(x, z);
+  const toEdge = HOP_LINE.edge - along;
+  if (toEdge < -LATE || toEdge > HOVER_CUP.callAt + BACKED_OFF) return false;
+  return distance <= CIRCUIT.halfWidth + HOVER_CUP.beside + Math.max(0, toEdge) * COMES_BACK;
 }
 
 /** The city as its ground is to anyone who gets out of a racer: what he stands on, and what he is not to be set down in. */
@@ -131,6 +151,7 @@ export const CITY_AIR: HoverWorld = {
   obstacles: OBSTACLES,
   strip: stripAt,
   ledge,
+  crossing,
 };
 
 /** The height of what a racer floats over on the race road, at every half metre: the road, and the water where the canal crosses it. */
