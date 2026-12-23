@@ -590,7 +590,18 @@ describe("a child who does not get on", () => {
         do [x, z] = [randRange(rng, -80, 80), randRange(rng, -80, 80)];
         while (terrainHeight(x, z) < WORLD.deepWaterLimit + 0.2 || CITY_AIR.floor(x, z, 9) > terrainHeight(x, z) + 1 || CITY_AIR.obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.reach + HOVER.radius));
       }
-      const from = put(base, x, z, randRange(rng, -3, 3));
+      let yaw = randRange(rng, -3, 3);
+      if (n % 10 === 9) {
+        // With his nose right up against something, and the road straight on behind it.
+        const thing = CITY_AIR.obstacles[Math.floor(rng() * CITY_AIR.obstacles.length)];
+        const { along, side } = roadNearest(thing.x, thing.z);
+        const road = roadSpot(along, Math.max(-CIRCUIT.halfWidth, Math.min(CIRCUIT.halfWidth, side)));
+        const from = Math.atan2(thing.x - road.x, thing.z - road.z);
+        const reach = thing.reach + HOVER.radius + 0.1;
+        [x, z] = [thing.x + Math.sin(from) * reach, thing.z + Math.cos(from) * reach];
+        yaw = from + Math.PI;
+      }
+      const from = put(base, x, z, yaw);
       /** Waits to be told, and then does it, to the letter, until told something else. */
       let hint = "";
       let since = 0;

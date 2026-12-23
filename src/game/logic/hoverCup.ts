@@ -1,5 +1,5 @@
 /**
- * The Hover Cup of Cogwheel City, with Jett the crow.
+ * The Hover Cup of Cogwheel City, with Jett the lynx.
  *
  * Milo and his seven friends of the city race hover racers round it: two laps
  * in the first round, and three after that. Milo's racer is the child's to
