@@ -13,7 +13,7 @@ const EYE = "#3b2a33";
 const MILO = { fur: "#fff7ec", rim: "#f4e4d2", ear: "#ffb3c6", cheek: "#ff9db6" } as const;
 
 /** The edge of a gear round (0, 0), with so many teeth that reach out to `tip`. */
-function cogPath(teeth: number, tip: number, root = tip * 0.8, turn = 0): string {
+export function cogPath(teeth: number, tip: number, root = tip * 0.8, turn = 0): string {
   const step = (Math.PI * 2) / teeth;
   const at = (radius: number, angle: number) => `${(Math.cos(angle) * radius).toFixed(2)} ${(Math.sin(angle) * radius).toFixed(2)}`;
   const corners = Array.from({ length: teeth }, (_, i) => turn + i * step).flatMap((a) => [at(root, a - step * 0.32), at(tip, a - step * 0.18), at(tip, a + step * 0.18), at(root, a + step * 0.32)]);
@@ -36,7 +36,7 @@ function Cog({ x, y, size, teeth = 8, turn = 0, face = BRASS.light, side = BRASS
 export const LittleCog = (props: { x: number; y: number; size: number; face?: string; side?: string }) => <Cog {...props} />;
 
 /** The outlines of a sign round (0, 0), so wide. */
-const Sign = ({ of, size, fill }: { of: readonly Outline[]; size: number; fill: string }) => <path d={outlinePath(of, size)} fill={fill} transform={`translate(${-size / 2} ${-size / 2})`} />;
+export const Sign = ({ of, size, fill }: { of: readonly Outline[]; size: number; fill: string }) => <path d={outlinePath(of, size)} fill={fill} transform={`translate(${-size / 2} ${-size / 2})`} />;
 
 /** Two round eyes that look somewhere, as the machines of the city have. */
 const RoundEyes = ({ x, y, gap, r, look = [0, 0], fill, ink }: { x: number; y: number; gap: number; r: number; look?: readonly [number, number]; fill: string; ink: string }) => (

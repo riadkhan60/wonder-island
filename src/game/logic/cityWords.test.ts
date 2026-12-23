@@ -111,7 +111,9 @@ describe("the words of the city's games", () => {
   it("ask as a call, cheer as a cheer, and hold help out as help", () => {
     for (const { kind, type, words } of lines) {
       const label = `${kind}: ${words.line}`;
-      expect(words.tone === "call", label).toBe(type === "ask" || type === "ready" || type === "steady" || type === "bend" || type === "canal");
+      // What is asked stands on the friend's card. In the race there is none, so what Jett calls out is written like everything else, and fades.
+      expect(words.tone === "call", label).toBe(type === "ask");
+      if (["ready", "steady", "go", "bend", "canal"].includes(type)) expect(words.tone, label).toBe("go");
       if (type === "finish") expect(words.tone, label).toBe("cheer");
       if (["remind", "hint", "dark"].includes(type)) expect(words.tone, label).toBe("help");
       if (["other", "nudge", "wet", "skipped"].includes(type)) expect(words.tone, label).toBe("oops");
@@ -243,6 +245,18 @@ describe("the words of the Gear Train", () => {
 
 describe("the words of Bright Sparks", () => {
   const sparks = (event: SparkEvent, round = 1) => said([{ game: "wiring", event }, startCity("wiring", round, 3, 0)]);
+
+  it("ask for a thing to be taken out again where there is one, for a link in the first round and for a switch in the third", () => {
+    const told = (round: number, change: object) => {
+      const game = playCity(startCity("wiring", round, 5, 0), 0.5).game;
+      if (game.id !== "wiring") throw new Error("not the board");
+      const state = { ...game.state, ...change };
+      return cityWords({ game: "wiring", event: { type: "remind", plain: false, hint: { kind: "place", place: 0, on: false } } } as never, { ...game, state } as never)?.line;
+    };
+    expect(told(1, {})).toBe("Open the glowing gap again!");
+    expect(told(2, {})).toBe("Take the glowing thing out again!");
+    expect(told(3, {})).toBe("Open the glowing switch again!");
+  });
 
   it("name every thing in the box", () => {
     for (const thing of SPARK_THINGS) {

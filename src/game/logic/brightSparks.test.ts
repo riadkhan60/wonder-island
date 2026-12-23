@@ -502,6 +502,26 @@ describe("the help in Bright Sparks", () => {
     }
   }, 30_000);
 
+  it("goes straight for the right thing where one button is enough: out of the box it goes in the last gap, instead of what is there", () => {
+    for (const seed of SEEDS) {
+      for (const turn of [0, 1, 2]) {
+        const s = later(2, seed, turn);
+        const { things, dark } = s.board;
+        const wrong = things.findIndex((thing) => METAL.has(thing) === dark);
+        const right = things.findIndex((thing) => METAL.has(thing) !== dark);
+        const last = s.slots.length - 1;
+        // All that is before it is right, or there is nothing before it.
+        const slots = s.slots.map((_, i) => (i === last ? wrong : right));
+        const hint = sparksHint({ ...s, slots });
+        expect(hint.kind, `seed ${seed}, turn ${turn}`).toBe("thing");
+        if (hint.kind !== "thing") continue;
+        expect(chooseThing({ ...s, slots }, hint.thing).state.slots[last]).toBe(hint.thing);
+        // A wrong one in front of the last has to come out by itself.
+        if (last > 0) expect(sparksHint({ ...s, slots: [wrong, right] })).toEqual({ kind: "place", place: 0, on: false });
+      }
+    }
+  });
+
   it("changes no more switches than it must", () => {
     for (const seed of SEEDS) {
       const s = later(3, seed, 2);

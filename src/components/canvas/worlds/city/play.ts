@@ -61,18 +61,19 @@ export const PRIZE_X = 1.9;
 /** How near to one of the child's pegs or places a finger has to land. */
 const PEG_REACH = 0.75;
 
-/** The peg of the child's that a finger on the board means, or -1 for none. */
+/** The peg that a finger on the board means: the nearest of the child's, or where none is near the first of all, 0, which the handle is on; and -1 for none. */
 export function pegAt(board: Pick<GearBoard, "pegs" | "open">, at: Point3): number {
   const [x, y] = [at.x - GEAR_BOARD.x, at.y - BASE_HEIGHT - GEAR_BOARD.foot];
+  const far = (i: number) => Math.hypot(board.pegs[i].x - x, board.pegs[i].y - y);
   let best = -1;
   let least = PEG_REACH;
   for (const i of board.open) {
-    const away = Math.hypot(board.pegs[i].x - x, board.pegs[i].y - y);
+    const away = far(i);
     if (away >= least) continue;
     least = away;
     best = i;
   }
-  return best;
+  return best < 0 && far(0) < PEG_REACH ? 0 : best;
 }
 
 // ---------------------------------------------------------------------------
@@ -96,9 +97,13 @@ export function wireMiddle(edge: number): { x: number; y: number; up: boolean } 
  */
 export const SWITCH = { x: SWITCH_SITE.x - SPARK_BOARD.x, y: 0.72, swing: 0.72, goals: [3.35, 2.42], goal: 0.42 } as const;
 
-/** The place of the child's that a finger on the board means, or -1 for none. */
+/** How high up the leaf the big switch reaches for a finger: over its lever's knob, and under the pictures of what is to light. */
+const SWITCH_REACH = 1.9;
+
+/** The place of the child's that a finger on the board means, or the one after the last for the big switch beside it; and -1 for none. */
 export function gapAt(board: Pick<SparkBoard, "places">, at: Point3): number {
   const [x, y] = [at.x - SPARK_BOARD.x, at.y - BASE_HEIGHT - SPARK_BOARD.foot];
+  if (Math.abs(x - SWITCH.x) < SWITCH_SITE.width / 2 + 0.16) return y < SWITCH_REACH ? board.places.length : -1;
   let best = -1;
   let least = PEG_REACH;
   board.places.forEach((edge, i) => {

@@ -4,8 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { startActivity, tickActivity, type ActivityGame } from "@/game/logic/activities";
 import { IDLE, type KartInput } from "@/game/logic/kart";
 import type { ActivitySession } from "@/game/state/gameStore";
-import type { BuildingGameId } from "@/game/world/types";
+import type { BuildingGameId, CityGameId } from "@/game/world/types";
+import { readyCity, STANDING } from "@/test/cityGames";
 import { ActivityOverlay } from "./ActivityOverlay";
+import { cityTask } from "./cityPad";
 import { Lever, PlankButtons } from "./LeverPad";
 
 /**
@@ -148,6 +150,47 @@ describe("the digger's games on the screen", () => {
     const html = overlay(atTheDitch());
     expect(html.match(/<button[^>]*class="[^"]*\bplanks__pick\b/g)?.length).toBe(3);
     expect(html).not.toContain("drives");
+  });
+});
+
+describe("the city's games on the screen", () => {
+  /** One of the city's games that has just asked. */
+  const city = (id: CityGameId, round = 1): ActivitySession => ({ id, round, game: readyCity(id, round, 5), status: "playing", leaving: false });
+
+  it("has the bench's own buttons along the bottom, and the friend's card beside it for as long as the game is there", () => {
+    for (const id of STANDING) {
+      const session = city(id);
+      const html = overlay(session);
+      expect(html, id).toContain("city-pad");
+      expect(html, id).toMatch(/<div class="activity"[^>]*data-bench=""/);
+      expect(html, id).not.toMatch(/data-steering|data-machine|class="drives|class="hints/);
+      const task = cityTask(session.game)!;
+      expect(html, id).toContain(`<span class="task__words">${task.words!.replace(/'/g, "&#x27;")}</span>`);
+      // When the round is won there is nothing more to press; and the words stay where they were.
+      const won = overlay({ ...session, status: "round-complete" });
+      expect(won, id).not.toContain("city-pad");
+      expect(won, id).toMatch(/data-bench=""/);
+      expect(won, id).toContain("choices__pick");
+    }
+    expect(overlay(playing("stacking"))).not.toContain("data-bench");
+  });
+
+  it("tells the keys that have no button of their own, and only where there is a keyboard", () => {
+    const html = overlay(city("gearing"), false);
+    expect(html).toMatch(/class="hints[^"]*"/);
+    expect(html).toContain("Bigger gear");
+    // Everything the light's court needs is written on its buttons.
+    expect(overlay(city("beaming", 2), false)).not.toMatch(/class="hints/);
+  });
+
+  it("has the racer's wheel, Back, Go and Hop in the Hover Cup, with the room at the bottom that a kart's pad takes", () => {
+    const html = overlay(city("hovering"));
+    expect(html).toContain('data-steering="drive"');
+    expect(html).toContain('data-kind="hover"');
+    expect(html).toContain("hover-hop");
+    expect(html).not.toMatch(/data-kind="drive"|data-bench|city-pad/);
+    expect(html).toContain("Lap 1 of 2");
+    expect(overlay(city("hovering"), false)).toMatch(/class="hints[\s\S]*Hop<\/li>/);
   });
 });
 

@@ -32,7 +32,7 @@ export const SCREEN = {
   /** What is kept clear at the top and at the foot of a wide screen, a short one and one that is not. */
   wide: { short: { top: 62, foot: 84 }, tall: { top: 80, foot: 108 } },
   /** And of one held upright: under the friend's words, which start further down where the plate is a big one (from 52rem across), and over one row of buttons or two. */
-  upright: { top: 244, underPlate: 300, big: 832, foot: { 1: 104, 2: 168 } },
+  upright: { top: 248, underPlate: 300, big: 832, foot: { 1: 104, 2: 168 } },
 } as const;
 
 /** The part of the screen a game has. `rows` is how many rows its buttons take on a phone held upright. */

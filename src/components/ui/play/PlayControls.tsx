@@ -15,6 +15,8 @@ import { Button } from "../kit/Button";
 import { Key } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
 import { freeDriveHints, wingsHints } from "./actionPad";
+import { HoverPad } from "./CityPads";
+import { hoverKeys } from "./cityPad";
 import { Joystick } from "./Joystick";
 import { playButton } from "./playButton";
 import { engineKeys } from "./railwayPad";
@@ -85,6 +87,7 @@ function FirstStepsHints({ world }: { world: WorldId }) {
  * into the balloon or hop into Milo's kart. At the wheel of it, the stick and the jump button give
  * way to the driving games' wheel and pedals, with the action button over the
  * pedals, mostly to hop out; with a keyboard, a card of a kart's keys says so.
+ * The hover racer has a pad and keys of its own, with Hop where a kart brakes.
  * On Shimmer's back they give way to the stick and two buttons to go up and
  * down, with the button to land over them.
  * Among Lola's lambs only the stick and jump are left: the round-up's own words
@@ -112,6 +115,7 @@ export function PlayControls() {
   const job = world.job.spots.some((spot) => spot.id === nearbyJob) ? world.job.kind : null;
   const vehicle = vehicleIn(world.id)?.kind;
   const engine = vehicle === "engine";
+  const racer = vehicle === "hover";
   const button = playButton(action, { friend, job, tune, cable: nearCable, ride: rideLine(world.id).kind, vehicle });
   // Pressed to get out of a moving kart, the button stays down while the kart pulls up to set him down.
   const pressed = leaving && action === "kart-out" ? "" : undefined;
@@ -135,7 +139,7 @@ export function PlayControls() {
     if (seated) {
       return (
         <div className="kart-pad">
-          {engine ? <TrainPad points /> : <DrivePad kind="drive" />}
+          {engine ? <TrainPad points /> : racer ? <HoverPad /> : <DrivePad kind="drive" />}
           {round}
         </div>
       );
@@ -172,7 +176,7 @@ export function PlayControls() {
     return (
       <div className="kart-keys">
         {prompt}
-        <KeyCard className={flying ? "hints--play hints--garden" : "hints--play"} hints={flying ? wingsHints(action) : engine ? engineKeys(action === "kart-out") : freeDriveHints(action)} />
+        <KeyCard className={flying ? "hints--play hints--garden" : "hints--play"} hints={flying ? wingsHints(action) : engine ? engineKeys(action === "kart-out") : racer ? hoverKeys(action) : freeDriveHints(action)} />
       </div>
     );
   }

@@ -13,9 +13,11 @@ import { climbHint, type ClimbState } from "@/game/logic/abcClimb";
 import { ACTIVITY_HOSTS, FLIGHT_COURSE, HERD_FIELD, roundCount, type ActivityGame, type ActivityPress, type RoundCount } from "@/game/logic/activities";
 import { BRIDGING, bridgeGuide, plankLook, type BridgeState } from "@/game/logic/bridgeBuilder";
 import { CANYON_POST } from "@/game/logic/canyonDriving";
+import { CITY_CUP } from "@/game/logic/cityDriving";
 import { stackGlow, stopCount, type StackState } from "@/game/logic/craneStack";
 import { digGlow, digGuide, scoopWould, type DigState } from "@/game/logic/diggerDig";
 import { flightCue, upcomingSite } from "@/game/logic/eagleFlight";
+import { hoverGlow } from "@/game/logic/hoverCup";
 import { choiceLook, SKITTLES, type SkittlesState } from "@/game/logic/kartSkittles";
 import type { Bell, HerdState } from "@/game/logic/lambRoundUp";
 import { cupGlow, type CupState } from "@/game/logic/lapRace";
@@ -33,6 +35,7 @@ import { worldOfNpc } from "@/game/world/worlds";
 import { engineRace, leverGlow, pressPad, railwayKeys, railwayTask, type LeverKind, type PressPad } from "./railwayPad";
 import { chartView, harbourTask, harbourWay, quayKeys, quayPad, regattaCard, type ChartView, type QuayPad } from "./harbourPad";
 import { gardenAnswers, gardenPad, gardenTask, type GardenPad } from "./gardenPad";
+import { cityPad, cityTask, cupCard, hoverKeys, type CityPad } from "./cityPad";
 
 /**
  * Two big arrows across the bottom, two stacked on one side, three letter
@@ -44,9 +47,10 @@ import { gardenAnswers, gardenPad, gardenTask, type GardenPad } from "./gardenPa
  * is driven like a kart. In the railway: the levers of the steam engine and,
  * beside the line, big buttons. On Shimmer's back, the joystick and two
  * buttons to go up and down; at the garden's other games, the buttons
- * gardenPad.ts gives.
+ * gardenPad.ts gives. In the city: the hover racer's wheel, with Go, Back and
+ * Hop, and at its other games the buttons cityPad.ts gives.
  */
-export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay" | "wings" | "garden";
+export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay" | "wings" | "garden" | "hover" | "city";
 
 export function padKind(id: ActionGameId): PadKind {
   switch (id) {
@@ -101,6 +105,14 @@ export function padKind(id: ActionGameId): PadKind {
     case "slicing":
     case "drumming":
       return "garden";
+    case "hovering":
+      return "hover";
+    case "coding":
+    case "gearing":
+    case "wiring":
+    case "beaming":
+    case "sifting":
+      return "city";
   }
 }
 
@@ -207,6 +219,15 @@ export function keyHints(id: ActionGameId): KeyHint[] {
     case "mirroring":
     case "slicing":
     case "drumming":
+      return [];
+    case "hovering":
+      return hoverKeys(null);
+    // As in the garden (see cityPad.ts).
+    case "coding":
+    case "gearing":
+    case "wiring":
+    case "beaming":
+    case "sifting":
       return [];
   }
 }
@@ -392,7 +413,7 @@ export function taskCard(game: ActivityGame): TaskCard | null {
       return state.said && state.phase === "turn" ? { who: ACTIVITY_HOSTS.piping, words: "Join the tap to the fountain!", sum: null, way: false } : null;
     }
     default:
-      return railwayTask(game) ?? harbourTask(game) ?? gardenTask(game);
+      return railwayTask(game) ?? harbourTask(game) ?? gardenTask(game) ?? cityTask(game);
   }
 }
 
@@ -728,6 +749,9 @@ export interface ActivityView {
   answers: AnswerButton[] | null;
   /** The buttons of the garden's standing games; nothing for the others. */
   pad?: GardenPad;
+  /** And those of the city's; and which of the hover racer's glows, to help. */
+  city?: CityPad;
+  hover?: "hop" | "go" | "back";
   race: RaceCard | null;
   tally: RoundCount | null;
   /** The pedal that glows in the kart, to help. */
@@ -761,7 +785,9 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     task: taskCard(game),
     answers: game.id === "skittles" ? answerButtons(game.state) : gardenAnswers(game),
     pad: gardenPad(game) ?? undefined,
-    race: game.id === "laps" ? raceCard(game.state) : game.id === "sailing" ? regattaCard(game.state) : engineRace(game),
+    city: cityPad(game) ?? undefined,
+    hover: (game.id === "hovering" && hoverGlow(game.state, CITY_CUP)) || undefined,
+    race: game.id === "laps" ? raceCard(game.state) : game.id === "sailing" ? regattaCard(game.state) : game.id === "hovering" ? cupCard(game.state) : engineRace(game),
     tally: roundCount(game),
     pedal: (game.id === "laps" && cupGlow(game.state)) || undefined,
     levers: leverButtons(game),

@@ -41,15 +41,15 @@ const HOVER_HINTS: Readonly<Record<HoverHint, string>> = {
 function cupWords(event: HoverCupEvent): ActionWords | null {
   switch (event.type) {
     case "ready":
-      return say(HOVER_READY[0], "call");
+      return say(HOVER_READY[0], "go");
     case "steady":
-      return say(HOVER_READY[1], "call");
+      return say(HOVER_READY[1], "go");
     case "go":
       return say("Go! Off we glide!", "go");
     case "bend":
-      return say(BENDS[event.way], "call");
+      return say(BENDS[event.way], "go");
     case "canal":
-      return say("Here comes the canal! Press Hop!", "call");
+      return say("Here comes the canal! Press Hop!", "go");
     case "over":
       return say("Right over the water! What a hop!", "good");
     case "wet":
@@ -211,6 +211,8 @@ const THINGS: Readonly<Record<SparkThing, string>> = {
   duck: "rubber duck",
   marble: "glass marble",
 };
+/** What a thing out of Greta's box is called. */
+export const thingName = (thing: SparkThing): string => THINGS[thing];
 const SPARK_PLAIN: Readonly<Record<1 | 2 | 3, string>> = {
   1: "A spark sets off, and has to come back again!",
   2: "Put something in the gap, and press the big switch!",
@@ -258,6 +260,7 @@ function sparkWords(event: SparkEvent, state: SparkState): ActionWords | null {
       if (event.plain) return say(state.board.dark ? "Look for something that stops a spark!" : SPARK_PLAIN[state.round], "help");
       if (hint.kind === "go") return say("Now press the big switch!", "help");
       if (hint.kind === "thing") return say("Try the glowing thing!", "help");
+      if (state.round === 2) return say("Take the glowing thing out again!", "help");
       const place = state.round === 1 ? "gap" : "switch";
       return say(hint.on ? `Close the glowing ${place}!` : `Open the glowing ${place} again!`, "help");
     }

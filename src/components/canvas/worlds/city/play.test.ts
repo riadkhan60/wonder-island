@@ -86,9 +86,28 @@ describe("Gordon's board in the city", () => {
         for (const [dx, dy] of [[0, 0], [0.2, 0.1], [-0.15, 0.2]]) expect(pegAt(board, boardSpot(x + dx, y + dy))).toBe(i);
       }
       expect(pegAt(board, boardSpot(-4.1, 0.05))).toBe(-1);
-      // On the handle's own gear there is nothing to pick.
+      // On the first gear is the handle, which is turned there; but a finger between it and a peg of the child's means the peg.
       const handle = board.pegs[0];
-      expect([-1, 1]).toContain(pegAt(board, boardSpot(handle.x, handle.y)));
+      expect([0, 1]).toContain(pegAt(board, boardSpot(handle.x, handle.y)));
+      if (board.open.includes(1)) {
+        const part = 0.7 / Math.hypot(handle.x - board.pegs[1].x, handle.y - board.pegs[1].y);
+        expect(pegAt(board, boardSpot(board.pegs[1].x + (handle.x - board.pegs[1].x) * part, board.pegs[1].y + (handle.y - board.pegs[1].y) * part))).toBe(1);
+      }
+    }
+  });
+
+  it("has the handle to be turned in every round, right where it is", () => {
+    for (const round of ROUNDS) {
+      let far = 0;
+      for (let seed = 1; seed < 60; seed++) {
+        const board = dealGears(round, seed * 613, seed % 3);
+        const { x, y } = board.pegs[0];
+        // The knob goes round as far out as this: somewhere on its way it is no nearer to any peg of the child's.
+        const taps = Array.from({ length: 12 }, (_, i) => pegAt(board, boardSpot(x + Math.cos((i * Math.PI) / 6) * 0.35, y + Math.sin((i * Math.PI) / 6) * 0.35)));
+        expect(taps.filter((tap) => tap === 0).length, `round ${round}, seed ${seed}`).toBeGreaterThanOrEqual(6);
+        far = Math.max(far, taps.filter((tap) => tap === 0).length);
+      }
+      expect(far).toBeGreaterThan(6);
     }
   });
 });
@@ -133,7 +152,11 @@ describe("Greta's board in the city", () => {
         });
         // On the battery there is nothing to put on or off.
         expect(gapAt(board, sparkSpot(0, 0.1))).toBe(-1);
-        expect(gapAt(board, sparkSpot(SWITCH.x, SWITCH.y))).toBe(-1);
+        // The big switch beside the board comes after the last place, wherever its lever stands; and the pictures over it are only to be looked at.
+        for (const turn of [-SWITCH.swing, 0, SWITCH.swing]) {
+          expect(gapAt(board, sparkSpot(SWITCH.x + Math.sin(turn) * LEVER_ARM, SWITCH.y + Math.cos(turn) * LEVER_ARM))).toBe(board.places.length);
+        }
+        for (const goal of SWITCH.goals) expect(gapAt(board, sparkSpot(SWITCH.x, goal))).toBe(-1);
       }
     }
   });

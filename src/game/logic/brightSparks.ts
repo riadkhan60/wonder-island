@@ -392,9 +392,11 @@ const wanted = (board: SparkBoard, thing: number): boolean => METAL.has(board.th
 export function sparksHint(s: SparkState): SparksHint {
   const { board, closed, slots } = s;
   if (s.round === 2) {
+    const full = !slots.includes(null);
     const wrong = slots.findIndex((thing) => thing !== null && !wanted(board, thing));
-    if (wrong >= 0) return { kind: "place", place: wrong, on: false };
-    if (!slots.includes(null)) return { kind: "go" };
+    // With all of them full, what is taken out of the box goes in the last gap, instead of what is there.
+    if (wrong >= 0 && !(full && wrong === slots.length - 1)) return { kind: "place", place: wrong, on: false };
+    if (wrong < 0 && full) return { kind: "go" };
     return { kind: "thing", thing: board.things.findIndex((_, i) => wanted(board, i) && !slots.includes(i)) };
   }
   if (s.round === 3) {

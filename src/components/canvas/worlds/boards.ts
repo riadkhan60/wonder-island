@@ -56,9 +56,9 @@ export const wingPress = boardPress("mirroring", (state, at) => squareAt(state.r
 export const rowPress = boardPress("drumming", (state, at) => placeAt(state.row.length, at.x, at.y));
 
 // Cogwheel City.
-/** Gordon's board: a press picks out the peg it lands on. */
+/** Gordon's board: a press picks out the peg it lands on, or turns the handle. */
 export const pegPress = boardPress("gearing", (state, at) => pegAt(state.board, at));
-/** Greta's board: a press puts a link, a switch or a thing there on, or takes it off. */
+/** Greta's board: a press puts a link or a switch there on or off, takes a thing out, or throws the big switch. */
 export const sparkPress = boardPress("wiring", (state, at) => gapAt(state.board, at));
 /** Iris's court: a press picks out the mirror it lands on. */
 export const mirrorPress = boardPress("beaming", (state, at) => mirrorAt(state.board, at));

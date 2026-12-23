@@ -1,0 +1,656 @@
+/* Cogwheel City: the buttons its games are played with, where the friend's words stand beside a bench, and the hover racer's Hop. */
+
+@layer components {
+  /* ------------------------------------------------------------------------
+   * The buttons. How big they are is settled for each kind of screen below:
+   * --city-size is how high a button is, --city-card how wide a card in the
+   * robot's row.
+   * --------------------------------------------------------------------- */
+  .city-pad {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.5rem 0.65rem;
+    max-inline-size: 100%;
+  }
+
+  .city-pad__picks {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.35rem;
+    min-inline-size: 0;
+  }
+
+  .btn.city-btn {
+    --face: #fff;
+    --lip: #b9bee6;
+
+    /* Where there are many in a row they are narrower, but never narrower than a finger. */
+    position: relative;
+    flex-direction: column;
+    flex: 0 1 auto;
+    gap: 0.1rem;
+    inline-size: var(--city-size);
+    block-size: var(--city-size);
+    min-inline-size: 2.75rem;
+    min-block-size: 0;
+    padding: 0.15rem;
+    border-width: 3px;
+    border-radius: 1.1rem;
+    line-height: 1;
+    -webkit-touch-callout: none;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .city-btn__picture {
+    flex: 0 1 auto;
+    min-block-size: 0;
+    max-inline-size: 100%;
+    block-size: 88%;
+    overflow: visible;
+  }
+
+  .city-btn__word {
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .city-btn:has(> .city-btn__word) .city-btn__picture {
+    block-size: 58%;
+  }
+
+  /* The robots' cards, as they are over their heads; and Pascal's. */
+  .btn.city-btn:is([data-of="order"], [data-of="rule"]) {
+    --face: #fff6e2;
+    --lip: #d6bf8c;
+  }
+
+  /* On the dark of Gordon's board every gear shows, the cream one too. */
+  .btn.city-btn[data-of="gear"] {
+    --face: #3f7f86;
+    --lip: #28575d;
+  }
+
+  .btn.city-btn[data-of="way"] {
+    --face: var(--color-sun);
+    --lip: var(--color-sun-deep);
+  }
+
+  .btn.city-btn:is([data-of="arrow"], [data-of="mirror"]) {
+    --face: var(--color-sky);
+    --lip: var(--color-sky-deep);
+  }
+
+  /* What sets it all going: green, like every go. */
+  .btn.city-pad__go {
+    --face: var(--color-leaf);
+    --lip: var(--color-leaf-deep);
+
+    flex: none;
+    inline-size: 5rem;
+  }
+
+  /* The arrows to the pegs at either side of the gears are narrower. */
+  .btn.city-btn[data-of="arrow"] {
+    inline-size: calc(var(--city-size) * 0.74);
+  }
+
+  .btn.city-btn[data-of="arrow"] .city-btn__picture {
+    inline-size: 82%;
+    block-size: auto;
+  }
+
+  .btn.city-btn[data-of="rule"]:has(> [data-parts="2"]) {
+    inline-size: calc(var(--city-size) * 1.5);
+  }
+
+  /* Pascal's two boxes, each in the colour it has under the machine, with its picture on a plate as on his sign. */
+  .activity[data-game="sifting"] .city-pad__picks[data-many="2"] {
+    gap: clamp(1rem, 5vw, 3rem);
+  }
+
+  .activity[data-game="sifting"] .city-pad__picks[data-many="2"] .btn.city-btn {
+    flex-direction: row;
+    gap: 0.4rem;
+    inline-size: clamp(8.5rem, 22vw, 13rem);
+    padding-inline: 0.45rem;
+  }
+
+  .btn.city-btn[data-of="others"] {
+    --face: #e3a071;
+    --lip: #a9622f;
+  }
+
+  .city-pad__picks[data-many="2"] .btn.city-btn[data-of="rule"] {
+    --face: #55c2bb;
+    --lip: #1f7f7a;
+  }
+
+  .city-pad__picks[data-many="2"] :is([data-of="rule"], [data-of="others"]) .city-btn__picture {
+    block-size: 82%;
+    padding: 0.2rem 0.3rem;
+    border-radius: 0.6rem;
+    background: #fff3dc;
+  }
+
+  /* ------------------------------------------------------------------------
+   * How a button is just now.
+   * --------------------------------------------------------------------- */
+  /* It rests: paler, but where it was. What is pressed, laid or being done stays bright. */
+  .btn.city-btn[aria-disabled]:not([data-down]) {
+    cursor: default;
+    opacity: 0.6;
+    filter: saturate(0.45);
+  }
+
+  .btn.city-btn[data-down] {
+    border-color: var(--color-sun-deep);
+    translate: 0 calc(var(--drop) - 2px);
+    box-shadow:
+      0 2px 0 var(--lip),
+      0 0 0 3px var(--color-sun),
+      0 4px 6px rgb(var(--shadow-ink) / 0.3);
+  }
+
+  /* The row of orders can be read all the while that the robot does it. */
+  .city-pad__place .btn.city-btn[aria-disabled]:not([data-down]) {
+    opacity: 0.85;
+    filter: none;
+  }
+
+  /* A card that was not the rule. */
+  .btn.city-btn[data-out]:not([data-down]) {
+    opacity: 0.5;
+    filter: grayscale(1);
+  }
+
+  /* What the keys have picked out: a little arrow over it. */
+  .btn.city-btn[data-picked]::before {
+    content: "";
+    position: absolute;
+    inset-block-end: calc(100% + 0.35rem);
+    inset-inline-start: calc(50% - 0.6rem);
+    inline-size: 1.2rem;
+    block-size: 0.75rem;
+    background: var(--color-ink);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  .btn.city-btn .kbd {
+    position: absolute;
+    inset-block-end: -0.6rem;
+    inset-inline-end: -0.5rem;
+    scale: 0.8;
+  }
+
+  /* Whether a spark goes through it. */
+  .city-btn__lets {
+    position: absolute;
+    inset-block-start: -0.45rem;
+    inset-inline-start: -0.4rem;
+    display: grid;
+    place-items: center;
+    inline-size: 1.55rem;
+    block-size: 1.55rem;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #22345a;
+  }
+
+  .city-btn__lets[data-lets="yes"] {
+    background: #d98a00;
+  }
+
+  .city-btn__lets svg {
+    inline-size: 82%;
+    block-size: 82%;
+  }
+
+  .btn.city-btn[data-hint],
+  .btn.hover-hop[data-glow] {
+    outline: 0.35rem solid var(--color-sun-deep);
+    outline-offset: 0.2rem;
+  }
+
+  /* ------------------------------------------------------------------------
+   * The robot's row: a place for every card there is room for, and the next
+   * one brighter; and where the row is done three times, a mark for each.
+   * --------------------------------------------------------------------- */
+  .city-pad__row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0.3rem;
+    border-radius: 1.2rem;
+    background: rgb(34 64 77 / 0.72);
+    list-style: none;
+  }
+
+  .city-pad__place {
+    display: grid;
+    place-items: center;
+    inline-size: var(--city-card);
+    block-size: var(--city-card);
+    border: 2px dashed rgb(255 255 255 / 0.45);
+    border-radius: 0.85rem;
+  }
+
+  .city-pad__place[data-next] {
+    border: 3px dashed var(--color-sun);
+    background: rgb(255 255 255 / 0.16);
+  }
+
+  .city-pad__place:has(> .btn) {
+    border: 0;
+  }
+
+  .city-pad__place .btn.city-btn {
+    --drop: 4px;
+
+    inline-size: 100%;
+    block-size: calc(100% - 4px);
+    border-radius: 0.8rem;
+  }
+
+  .city-pad__times {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    padding-inline: 0.2rem 0.35rem;
+    color: #fff;
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .city-pad__marks {
+    display: flex;
+    gap: 0.18rem;
+  }
+
+  .city-pad__marks > span {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border: 2px solid #fff;
+    border-radius: 50%;
+  }
+
+  .city-pad__marks > [data-done] {
+    background: var(--color-sun);
+  }
+
+  /* ------------------------------------------------------------------------
+   * Where everything stands at a bench. What is played with is out in the
+   * world, and the camera frames it to just the part of the screen that the
+   * plate, the words and the buttons leave: the measures here are the ones
+   * in SCREEN in stage.ts. The plate is one row, at the top.
+   * --------------------------------------------------------------------- */
+  .activity[data-bench] {
+    --city-size: 4.5rem;
+    --city-card: 3.9rem;
+
+    .plate {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.15rem 0.6rem;
+      padding: 0.35rem 1rem 0.4rem;
+      border-radius: 1.4rem;
+    }
+
+    .plate__title {
+      display: contents;
+    }
+
+    .plate__title .sticker {
+      inline-size: 2rem;
+      block-size: 2rem;
+    }
+
+    .plate__rounds {
+      margin: 0;
+    }
+
+    .plate__rounds li {
+      inline-size: 1.7rem;
+      block-size: 1.7rem;
+      font-size: 0.95rem;
+    }
+
+    :is(.plate__title h2, .plate__how) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .tally {
+      margin: 0;
+    }
+
+    .hints--action {
+      justify-content: center;
+    }
+  }
+
+  /*
+   * A screen that is wider than it is tall: the friend's card, and their
+   * words under it, stand in a column at the left, under the button to leave.
+   */
+  @media (min-aspect-ratio: 1/1) {
+    .activity[data-bench] {
+      --city-column: clamp(15rem, 36vw, 24rem);
+
+      &::before {
+        content: "";
+        grid-area: 1 / 1;
+        block-size: var(--pause-size);
+      }
+
+      .activity__talk {
+        grid-area: 2 / 1 / 4 / -1;
+        justify-self: start;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: flex-start;
+        inline-size: var(--city-column);
+        max-inline-size: none;
+      }
+
+      .activity__call {
+        max-inline-size: 100%;
+      }
+
+      .task {
+        max-inline-size: 100%;
+        margin-inline: 0;
+      }
+
+      .said span {
+        margin-inline: 0;
+        border-radius: 1.4rem;
+        text-align: start;
+      }
+
+      .activity__foot {
+        justify-self: stretch;
+        align-items: center;
+        pointer-events: none;
+      }
+
+      .activity__foot > * {
+        pointer-events: auto;
+      }
+
+      /* The keys that have no button of their own, at the foot of the same column. */
+      .hints--action {
+        position: absolute;
+        inset-inline-start: var(--safe-left);
+        inset-block-end: calc(var(--safe-bottom) + var(--city-size) + 1.75rem);
+        max-inline-size: var(--city-column);
+        justify-content: flex-start;
+      }
+    }
+
+  }
+
+  /* Iris's mirrors are turned with a thumb in each corner; for a mouse the two are not so far apart. */
+  .activity[data-game="beaming"] .activity__foot {
+    justify-self: stretch;
+    inline-size: 100%;
+  }
+
+  .activity[data-game="beaming"] .city-pad,
+  .activity[data-game="beaming"] .city-pad__picks {
+    inline-size: 100%;
+  }
+
+  .activity[data-game="beaming"] .city-pad__picks {
+    justify-content: space-between;
+  }
+
+  @media (pointer: fine) {
+    .activity[data-game="beaming"] .city-pad {
+      max-inline-size: 30rem;
+    }
+  }
+
+  /* A phone held sideways: everything is lower. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
+    .activity[data-bench] {
+      --city-size: 3.5rem;
+      --city-card: 3.1rem;
+
+      .btn.city-btn {
+        --drop: 5px;
+      }
+
+      .city-btn__word {
+        font-size: 1rem;
+      }
+
+      .city-pad__row {
+        padding-block: 0.15rem;
+      }
+
+      .task {
+        gap: 0.45rem;
+        padding: 0.25rem 0.8rem 0.25rem 0.25rem;
+      }
+
+      .task__face {
+        inline-size: 2.7rem;
+        block-size: 2.7rem;
+      }
+
+      .task__words {
+        font-size: 1.1rem;
+      }
+
+      .task__sum {
+        padding-inline: 0.5rem;
+        border-width: 2px;
+        font-size: 1.35rem;
+      }
+
+      .said span {
+        padding: 0.35rem 0.9rem;
+        border-width: 3px;
+        font-size: 1.05rem;
+      }
+
+      /* No room for the card of keys. */
+      .hints--action {
+        display: none;
+      }
+    }
+  }
+
+  /* The smallest of them: the robot's six cards, four to choose from and Go stay in one line. */
+  @media (min-aspect-ratio: 1/1) and (max-width: 44rem) {
+    .activity[data-bench] {
+      --city-card: 2.75rem;
+
+      .city-pad {
+        gap: 0.4rem;
+      }
+
+      .city-pad__picks {
+        gap: 0.3rem;
+      }
+    }
+
+    .activity[data-game="coding"] .btn.city-btn[data-of="order"] {
+      inline-size: 3rem;
+    }
+  }
+
+  /* Held upright: the buttons along the bottom, those of Robot Orders and Gear Train in two rows. */
+  @media (max-aspect-ratio: 1/1) {
+    .activity[data-bench] {
+      --city-size: 4.4rem;
+      --city-card: 2.85rem;
+
+      gap: 0.3rem;
+
+      .task,
+      .said span {
+        margin-block: 0.1rem;
+      }
+
+      .task {
+        gap: 0.45rem;
+        padding: 0.25rem 0.8rem 0.25rem 0.25rem;
+      }
+
+      .task__face {
+        inline-size: 2.6rem;
+        block-size: 2.6rem;
+      }
+
+      .task__words {
+        font-size: 1.1rem;
+      }
+
+      .task__sum {
+        padding-inline: 0.5rem;
+        border-width: 2px;
+        font-size: 1.35rem;
+      }
+
+      .said span {
+        padding: 0.3rem 0.9rem;
+        border-width: 3px;
+        font-size: 1.05rem;
+      }
+
+      .activity__talk {
+        flex-direction: column;
+        flex-wrap: nowrap;
+      }
+
+      .hints--action {
+        display: none;
+      }
+    }
+
+    .activity:is([data-game="coding"], [data-game="gearing"]) .city-pad {
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    /* The cards share what Go leaves of their row. */
+    .activity[data-game="coding"] .city-pad__picks {
+      flex: 1 1 0;
+    }
+
+    /* The gears, and under them the handle, low and wide. */
+    .activity[data-game="gearing"] {
+      --city-size: 3.9rem;
+    }
+
+    .activity[data-game="gearing"] .btn.city-pad__go {
+      flex-direction: row;
+      gap: 0.5rem;
+      inline-size: 9.5rem;
+      block-size: 3.6rem;
+    }
+
+    .activity[data-game="gearing"] .city-pad__go .city-btn__picture {
+      block-size: 2.1rem;
+    }
+
+    .activity[data-game="coding"] .city-pad__row,
+    .activity[data-game="gearing"] .city-pad__picks {
+      flex-basis: 100%;
+      justify-content: center;
+    }
+  }
+
+  /* On the narrowest phones even five things and the big switch keep to one row. */
+  @media (max-width: 22rem) {
+    .activity[data-bench] {
+      .city-pad {
+        gap: 0.4rem;
+      }
+
+      .city-pad__picks {
+        gap: 0.2rem;
+      }
+
+      .city-pad__go {
+        inline-size: 3.75rem;
+      }
+
+      .city-pad__go .city-btn__word {
+        font-size: 0.95rem;
+      }
+    }
+
+    .activity[data-game="gearing"] .btn.city-pad__go {
+      inline-size: 9.5rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * The hover racer's Hop: a round yellow button over its pedals, as big as
+   * they are wide, where a thumb goes up to it from Go.
+   * --------------------------------------------------------------------- */
+  .btn.hover-hop {
+    --face: var(--color-sun);
+    --lip: var(--color-sun-deep);
+    --drop: 8px;
+
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: calc(1.25 * var(--steer-size) + 8px + 0.9rem);
+    flex-direction: column;
+    gap: 0;
+    inline-size: calc(var(--steer-size) * 0.95);
+    min-inline-size: 0;
+    min-block-size: 0;
+    border-width: 5px;
+    font-size: min(clamp(1.35rem, 4.6vmin, 1.75rem), var(--steer-size) * 0.245);
+    font-weight: 700;
+    line-height: 1;
+    -webkit-touch-callout: none;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .btn.hover-hop .icon {
+    inline-size: 46%;
+    block-size: 46%;
+  }
+
+  @media (max-height: 21rem) {
+    .btn.hover-hop {
+      inset-block-end: calc(1.25 * var(--steer-size) + 8px);
+    }
+  }
+
+  @media (max-width: 34rem) {
+    .btn.hover-hop {
+      inset-block-end: calc(2.05 * var(--steer-size) + 16px + 0.6rem + 0.9rem);
+    }
+  }
+
+  /* About the city the button to hop out, or for what is beside the road, stands beside Hop, over Back. */
+  .kart-pad:has(> .drives[data-kind="hover"]) .btn.kart-pad__action {
+    inset-inline-end: calc(var(--safe-right) + var(--steer-edge) + 0.95 * var(--steer-size) + 0.9rem);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .btn.city-btn[data-hint],
+    .btn.hover-hop[data-glow] {
+      animation: help-glow 0.9s ease-in-out infinite alternate;
+    }
+  }
+}

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { gameEvents } from "@/game/state/events";
 import { runtime } from "@/game/state/runtime";
-import { BEAM_COURT, GEAR_BOARD, ROBOT_YARD, SORT_BELT, SPARK_BOARD } from "@/game/world/city/sites";
+import { BEAM_COURT, GEAR_BOARD, ROBOT_YARD, SORT_BELT, SPARK_BOARD, SWITCH_SITE } from "@/game/world/city/sites";
 import type { Point3 } from "@/game/world/types";
 import { lessMotion } from "../../camera/CameraRig";
 import { spawnBurst } from "../../effects/particleBus";
@@ -18,7 +18,7 @@ import { BENCH_PIECES, type BenchPiece } from "./benchKit";
 import { OFF } from "./gearPieces";
 import { LIGHT_PIECES, newLightMaterial, type LightPiece } from "./lights";
 import { newPieceKit, type PieceKit } from "./pieceKit";
-import { boardSpot, courtSpot, LOOKS, SORTER, sorterSpot, sparkSpot, tileSpot, type BenchGame } from "./play";
+import { boardSpot, courtSpot, LOOKS, SORTER, sorterSpot, sparkSpot, SWITCH, tileSpot, type BenchGame } from "./play";
 import { drawSorting, newSortView, sortGlow } from "./sortView";
 import { drawSparks, newSparksView, sparksGlow } from "./sparksView";
 import { drawTrain, newTrainView, trainGlow } from "./trainView";
@@ -40,6 +40,9 @@ const MIDDLES: Readonly<Record<BenchGame, Point3>> = {
 };
 const isPlayedHere = (id: string): id is BenchGame => id in MIDDLES;
 
+/** Greta's board is pressed from its left edge to the far edge of the leaf with the big switch: how wide that is, and where its middle is. */
+const [SPARKS_WEST, SPARKS_EAST] = [-SPARK_BOARD.width / 2, SWITCH.x + SWITCH_SITE.width / 2 + 0.16];
+const TAP_WIRES = { wide: SPARKS_EAST - SPARKS_WEST, x: (SPARKS_WEST + SPARKS_EAST) / 2 } as const;
 /** The upright sheet of air before Pascal's boxes that is pressed: as wide as both of them, and as high as the sign. */
 const TAP_BELT = { wide: (SORTER.box.out + SORTER.box.half + 0.3) * 2, high: 3.2 } as const;
 /** From how far off Pascal's machine looks at Milo. */
@@ -63,7 +66,8 @@ export function BenchPieces() {
       square: new THREE.PlaneGeometry(1, 1),
       taps: {
         gears: new THREE.PlaneGeometry(GEAR_BOARD.width, GEAR_BOARD.height),
-        wires: new THREE.PlaneGeometry(SPARK_BOARD.width, SPARK_BOARD.height),
+        // As far as the leaf with the big switch goes, on the right.
+        wires: new THREE.PlaneGeometry(TAP_WIRES.wide, SPARK_BOARD.height),
         court: new THREE.PlaneGeometry(BEAM_COURT.halfX * 2, BEAM_COURT.halfZ * 2).rotateX(-Math.PI / 2),
         belt: new THREE.PlaneGeometry(TAP_BELT.wide, TAP_BELT.high),
       },
@@ -155,7 +159,7 @@ export function BenchPieces() {
     ring.scale.setScalar(lit.size * size);
   });
 
-  const [board, wired, court, boxes] = [boardSpot(0, GEAR_BOARD.height / 2, OFF.big), sparkSpot(0, SPARK_BOARD.height / 2, OFF.big), courtSpot(0, 0, 0.5), sorterSpot(0, TAP_BELT.high / 2, SORTER.tap)];
+  const [board, wired, court, boxes] = [boardSpot(0, GEAR_BOARD.height / 2, OFF.big), sparkSpot(TAP_WIRES.x, SPARK_BOARD.height / 2, OFF.big), courtSpot(0, 0, 0.5), sorterSpot(0, TAP_BELT.high / 2, SORTER.tap)];
   return (
     <>
       <group ref={place} />

@@ -334,12 +334,16 @@ describe("the light that helps on Greta's board", () => {
       expect(Math.abs(ready.y - SWITCH.y)).toBeLessThan(0.6);
       expect(sparksGlow({ ...solved(round, 21), lit: true, phase: "run" })).toBeNull();
     }
-    // A thing out of the box is lit among the buttons, and not on the board; one that is to come out again is lit where it lies.
+    // A thing out of the box is lit among the buttons, and not on the board, also when it is to go where a wrong one lies.
     const box = { ...startSparks(2, 21, 0), lit: true };
     expect(sparksGlow(box)).toBeNull();
     const wrong = box.board.things.findIndex((thing) => !METAL.has(thing));
-    const { x } = wireMiddle(box.board.places[0]);
-    expect(sparksGlow({ ...box, slots: [wrong] })!.x).toBeCloseTo(x, 5);
+    expect(sparksGlow({ ...box, slots: [wrong] })).toBeNull();
+    // One that is to come out again, for a thing would go in the gap after it, is lit where it lies.
+    const board = dealSparks(2, 21, 1);
+    const other = board.things.findIndex((thing) => !METAL.has(thing));
+    const { x } = wireMiddle(board.places[0]);
+    expect(sparksGlow({ ...box, turn: 1, board, slots: [other, null] })!.x).toBeCloseTo(x, 5);
   });
 });
 

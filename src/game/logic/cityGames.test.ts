@@ -131,6 +131,21 @@ describe("a button, a number or a tap", () => {
     if (peg !== undefined) expect(tapCity(train, peg).events[0]).toMatchObject({ game: "gearing", event: { type: "pick", peg } });
   });
 
+  it("means the handle where it is on its gear, and the big switch beside the board, just as the big button does", () => {
+    for (const round of [1, 2, 3]) {
+      const train = ready("gearing", round);
+      if (train.id !== "gearing") throw new Error("not the board");
+      expect(train.state.board.open).not.toContain(0);
+      expect(tapCity(train, 0)).toEqual(pressCity(train, "go"));
+      const wires = ready("wiring", round);
+      if (wires.id !== "wiring") throw new Error("not the board");
+      expect(tapCity(wires, wires.state.board.places.length)).toEqual(pressCity(wires, "go"));
+    }
+    expect(kinds(tapCity(ready("gearing", 1), 0).events)).toEqual(["turn"]);
+    const wires = ready("wiring", 1);
+    expect(kinds(tapCity(wires, wires.id === "wiring" ? wires.state.board.places.length : 0).events)).toEqual(["throw"]);
+  });
+
   it("turns a mirror by what is held: the wheel of the race and the mirror's two buttons are the same push", () => {
     const court = ready("beaming");
     if (court.id !== "beaming") throw new Error("not the court");

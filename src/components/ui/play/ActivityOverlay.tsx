@@ -40,6 +40,7 @@ import {
   type StripLetter,
   type TaskCard,
 } from "./actionPad";
+import { CityButtons, HoverPad } from "./CityPads";
 import { GardenButtons } from "./GardenButtons";
 import { QuayButtons, SeaChart } from "./HarbourPads";
 import { Lever, LeverPad, PlankButtons } from "./LeverPad";
@@ -367,12 +368,12 @@ export function ActivityOverlay() {
   const info = MINIGAMES[view.id];
   // Nothing to steer once a round is over, while Skye flies Milo home, or while Arlo waits for an answer.
   const pad = padNow(view);
-  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" || pad === "train" || pad === "wings" ? pad : null;
+  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" || pad === "train" || pad === "wings" || pad === "hover" ? pad : null;
   // A machine of Builder's Town, worked from a fixed view: with its levers or, at the pipes, by tapping the pipes themselves.
   const machine = pad === "crane" || pad === "scale" || pad === "ramp" || pad === "pipes" ? pad : null;
   const scoop = view.levers?.find((lever) => lever.press === "scoop");
   const roundDone = view.status === "round-complete" || view.status === "finished";
-  const hints = view.pad?.hints ?? view.quay?.hints ?? keyHints(view.id);
+  const hints = view.pad?.hints ?? view.quay?.hints ?? view.city?.hints ?? keyHints(view.id);
   const rounds = Array.from({ length: view.rounds }, (_, i) => i + 1);
   const low = talkByButtons(view.id);
   const talk = (
@@ -401,9 +402,11 @@ export function ActivityOverlay() {
     <div
       className="activity"
       data-game={view.id}
-      // The digger's pad takes the room a kart's takes.
-      data-steering={steering === "dig" ? "drive" : (steering ?? undefined)}
+      // The digger's pad and the hover racer's take the room a kart's takes.
+      data-steering={steering === "dig" || steering === "hover" ? "drive" : (steering ?? undefined)}
       data-machine={machine ?? undefined}
+      // At a bench of Cogwheel City the friend's card and words stand beside the game, after a round too.
+      data-bench={view.city ? "" : undefined}
     >
       <header className="plate">
         <div className="plate__title">
@@ -463,6 +466,8 @@ export function ActivityOverlay() {
           <QuayButtons pad={view.quay} />
         ) : pad === "garden" && view.pad ? (
           <GardenButtons pad={view.pad} />
+        ) : pad === "city" && view.city ? (
+          <CityButtons pad={view.city} />
         ) : null}
         {!touch && pad && hints.length > 0 && <KeyCard className={pad === "garden" || pad === "wings" ? "hints--action hints--garden" : "hints--action"} hints={hints} />}
       </div>
@@ -474,6 +479,7 @@ export function ActivityOverlay() {
       {machine && machine !== "pipes" && view.levers && <LeverPad kind={machine} levers={view.levers} />}
       {steering === "train" && <TrainPad glow={view.lever} />}
       {steering === "wings" && touch && <WingsPad />}
+      {steering === "hover" && <HoverPad glow={view.hover} />}
     </div>
   );
 }
