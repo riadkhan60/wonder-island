@@ -28,3 +28,7 @@ Task 5: Ruling: a hill costs the car one step and nothing else does, and it lose
 Task 5: Ruling: any order that lets the car over is right, not only the tallest first and so on down — it is what the car does that decides, never a rule — if wrong, nothing.
 Task 5: Ruling: the friend tells again what to do after 11 quiet seconds, in every standing game, from one shared file (`fairGame.ts`) — the brief asks for 8 to 14 — if wrong, one number.
 Task 5: complete — `npx vitest run src/game/logic/coasterHills.test.ts` 36 passed; breaks caught: 18 of 18 (two tests tightened to do it).
+Task 6: Ruling: Milo aims at one of seven lamps, not by degrees — each lamp is something to point at and to touch, only one of them is right, and "a little further along" always means a lamp — if wrong, more lamps.
+Task 6: Ruling: how hard is counted in rings painted round the ball, not in stripes across the green — a push rolls as far whichever way it goes, and a slanting way crosses fewer stripes than its length — if wrong, the paint.
+Task 6: Ruling: off the wall only the way is asked for, not the push — one new thing at a time, and the way the last ball took stays to be seen — if wrong, `strongest` of the second round.
+Task 6: complete — `npx vitest run src/game/logic/lanternGolf.test.ts` 35 passed; breaks caught: 20 of 20 (two tests tightened to do it).
