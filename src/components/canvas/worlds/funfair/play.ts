@@ -52,14 +52,22 @@ export interface Thing {
   halo?: { size: number; up: number };
 }
 
+/** The shapes of screen that a game is laid out for: a wide one, a phone on its side, and one that is higher than it is wide. */
+export type Screen = "wide" | "short" | "tall";
+
 export interface Drawing {
   /** Whether the game is played with the arrow keys, and what they have picked out is pointed at. */
   keys: boolean;
+  /** What kind of screen it is seen on; a wide one if left out. What has to be read is drawn bigger on a small one. */
+  screen?: Screen;
   /** Where the cabins of the wheel are drawn, as it settles with one at the platform; just where the game has them if left out. */
   pinOf?: (cabin: number) => Point3;
 }
 
 const QUARTER = Math.PI / 2;
+
+/** How much bigger the numbers over the hills and the faces on the wheel are on a small screen. */
+const BIGGER = { number: { wide: 1, short: 1.3, tall: 2.3 }, badge: { wide: 1, short: 1.25, tall: 1.4 } } as const satisfies Record<string, Record<Screen, number>>;
 
 // ---------------------------------------------------------------------------
 // The coaster
@@ -93,14 +101,15 @@ function carOn(state: CoasterState): { x: number; y: number; z: number; tip: num
   return { x: trackX(at), y: railY(state, Math.max(0, at)) + RAIL_TOP, z: DECK.z, tip: tipAt(state, at) };
 }
 
-function coasterThings(state: CoasterState, { keys }: Drawing): Thing[] {
+function coasterThings(state: CoasterState, { keys, screen = "wide" }: Drawing): Thing[] {
   const { hills, start, round, held, pick, tries, phase } = state;
+  const size = BIGGER.number[screen];
   const turn = state.dealt.length;
   const help = coasterHelp(state);
   const free = phase === "play" && !state.car;
   const things: Thing[] = [
     { key: "start", kind: `start-${start}`, x: trackX(0), y: DECK.y, z: DECK.z },
-    { key: "start-number", kind: `number-${start}`, x: trackX(0) - GATE.back, y: DECK.y + start * step + GATE.start + 0.05, z: DECK.z, colour: PAINT.plum },
+    { key: "start-number", kind: `number-${start}`, x: trackX(0) - GATE.back, y: DECK.y + start * step + GATE.start + 0.05, z: DECK.z, colour: PAINT.plum, size },
     { key: `station-${hills.length}`, kind: "station", x: trackX(hills.length + 1), y: DECK.y, z: DECK.z },
     // One that has rolled back is taken away, and another waits at the start.
     { key: `car-${turn}-${tries}`, kind: "car", ...carOn(state), yaw: QUARTER, exact: state.car !== null },
@@ -113,12 +122,12 @@ function coasterThings(state: CoasterState, { keys }: Drawing): Thing[] {
     const key = round === 3 ? `${turn}-${i}` : `${turn}-of-${height}`;
     things.push(
       { key: `hill-${key}`, kind: `hill-${height}`, ...at, halo: help?.do === "lift" && help.at === place ? { size: 7.5, up: (height * step) / 2 } : undefined },
-      { key: `number-${key}`, kind: `number-${height}`, x: at.x, y: at.y + height * step + GATE.high + 0.05, z: at.z, colour: HILL_COLOURS[height - 1] },
+      { key: `number-${key}`, kind: `number-${height}`, x: at.x, y: at.y + height * step + GATE.high + 0.05, z: at.z, colour: HILL_COLOURS[height - 1], size },
     );
   });
   if (help?.do === "carry") things.push({ key: "place", kind: "place", x: trackX(help.to), y: DECK.y, z: DECK.z, halo: { size: 6, up: 0.4 } });
   if (keys && free && round < 3) {
-    const top = pick === 0 ? { x: trackX(0) - WAITING.back + 0.3, y: DECK.y + start * step + 1.7, z: DECK.z } : { x: trackX(pick), y: DECK.y + hills[pick - 1] * step + GATE.high + NUMBER_RADIUS * 2 + 0.3 + (held ? HELD.up : 0), z: DECK.z + (held ? HELD.out : 0) };
+    const top = pick === 0 ? { x: trackX(0) - WAITING.back + 0.3, y: DECK.y + start * step + 1.7, z: DECK.z } : { x: trackX(pick), y: DECK.y + hills[pick - 1] * step + GATE.high + NUMBER_RADIUS * 2 * size + 0.3 + (held ? HELD.up : 0), z: DECK.z + (held ? HELD.out : 0) };
     things.push({ key: "pointer", kind: "pointer", ...top, size: 1.3 });
   }
   return things;
@@ -248,13 +257,13 @@ function golfThings(state: GolfState): Thing[] {
 // ---------------------------------------------------------------------------
 
 const inTent = (x: number, y: number, z: number): Point3 => ({ x: HOOP_STALL.x + x, y: HOOP_STALL.y + y, z: HOOP_STALL.z + z });
-/** Where a hoop leaves Milo's paws, and the top of its flight. */
-const TOSS = { from: { x: 0.9, y: 1.25, z: 4.05 }, over: 0.2, down: 0.68 } as const;
+/** Where a hoop leaves Milo's paws, counted from where he stands; how far over its peg it flies, and from when on it only drops. */
+const TOSS = { from: { x: -0.15, y: 1.25, z: -0.35 }, over: 0.2, down: 0.68 } as const;
 
 /** Where a hoop lies on a peg, with so many under it. */
 const onPeg = (peg: number, under: number): Point3 => inTent(PEG.at[peg], PEG.high + 0.045 + under * HOOP.thick, PEG.z);
 
-function hoopThings(state: HoopState, { keys }: Drawing): Thing[] {
+function hoopThings(state: HoopState, { keys, screen = "wide" }: Drawing): Thing[] {
   const { over, flying, pick, phase, played } = state;
   const turn = state.dealt.length;
   const piles = PEGS.map(() => 0);
@@ -266,7 +275,8 @@ function hoopThings(state: HoopState, { keys }: Drawing): Thing[] {
     const peg = PEGS.findIndex((p) => p === flying.peg);
     const share = Math.min(1, (played - flying.since) / HOOPS.flight);
     const land = onPeg(peg, piles[peg]);
-    const from = inTent(TOSS.from.x, TOSS.from.y, TOSS.from.z);
+    const milo = standAt("tossing", screen);
+    const from = { x: milo.x + TOSS.from.x, y: HOOP_STALL.y + TOSS.from.y, z: milo.z + TOSS.from.z };
     const top = HOOP_STALL.y + PEG.high + PEG.tall + TOSS.over;
     // Over to the peg first, rising all the way; then straight down it.
     const on = Math.min(1, share / TOSS.down);
@@ -325,11 +335,12 @@ export function wheelRiders(state: WheelState, drawing: Drawing = { keys: false 
 }
 
 function wheelThings(state: WheelState, drawing: Drawing): Thing[] {
+  const size = BIGGER.badge[drawing.screen ?? "wide"];
   const { ask, turning, cabins, played } = state;
   const pinOf = drawnAt(state, drawing);
   const things = cabins.map((who, i): Thing => {
     const { x, y, z } = pinOf(i);
-    return { key: `badge-${who}`, kind: `badge-${who}`, x, y, z: z + BADGE_OUT, exact: true };
+    return { key: `badge-${who}`, kind: `badge-${who}`, x, y, z: z + BADGE_OUT, exact: true, size };
   });
   const top = ask.kind === "tell" && ask.spot === "top";
   things.push({ key: `frame-${top}`, kind: "frame", x: WHEEL.x, y: WHEEL.y + WHEELWORK.hub + (top ? 1 : -1) * WHEELWORK.reach - FRAME.down, z: WHEEL.z + FRAME.out });
@@ -419,13 +430,19 @@ export function fairThings(game: FairGame, drawing: Drawing): Thing[] {
 const standing = (x: number, z: number, yaw: number, y = supportHeight(x, z)) => ({ x, y, z, yaw });
 
 /** Where Milo stands while a game is played, beside what it is played with and looking at it. */
-export const STAND: Readonly<Record<FairGameId, Point3 & { yaw: number }>> = {
+const STAND: Readonly<Record<FairGameId, Point3 & { yaw: number }>> = {
   coasting: standing(DECK.x - 2.75, DECK.z, QUARTER - 0.35, DECK.y),
   putting: standing(GOLF_SITE.x + 6.5, GOLF_SITE.z + 2.6, -QUARTER - 0.25),
   tossing: standing(HOOP_STALL.x + 1.05, HOOP_STALL.z + 4.4, Math.PI + 0.24),
   wheeling: standing(WHEEL.x + 2.5, WHEEL.z + 5.3, Math.PI + 0.3),
   tiling: standing(STAGE_SITE.x + 4.6, STAGE_SITE.z + 1.3, -QUARTER - 0.3),
 };
+/** On a tall screen the pegs and the floor of the stage fill the picture from side to side. There he stands further round the tent, so that his ears hide none of the numbers, and before the stage instead of beside it. */
+const STAND_TALL: Partial<typeof STAND> = {
+  tossing: standing(HOOP_STALL.x + 2.25, HOOP_STALL.z + 4.4, Math.PI + 0.46),
+  tiling: standing(STAGE_SITE.x + 2.7, STAGE_SITE.z + 4.4, Math.PI + 0.54),
+};
+export const standAt = (id: FairGameId, screen: Screen): Point3 & { yaw: number } => (screen === "tall" && STAND_TALL[id]) || STAND[id];
 
 /** Where he holds on to the sides of the car, for each paw; and how steeply it has to run downhill for his arms to go up. */
 const HOLDS = [
@@ -443,9 +460,9 @@ function armsUp(state: CoasterState): number {
 }
 
 /** Milo at a game, for his controller: standing by it, or riding along in the car of the coaster he has built. */
-export function carryAtFair(game: FairGame, out: CarryRuntime): CarryRuntime {
+export function carryAtFair(game: FairGame, out: CarryRuntime, screen: Screen = "wide"): CarryRuntime {
   const ride = game.id === "coasting" ? aboard(game.state) : null;
-  const { x, y, z, yaw } = ride ?? STAND[game.id];
+  const { x, y, z, yaw } = ride ?? standAt(game.id, screen);
   carryInCabin({ x, y, z, facing: yaw }, out);
   if (game.id !== "coasting" || ride?.pose !== "sit") return out;
   out.pose = "sit";
@@ -463,23 +480,30 @@ export function carryAtFair(game: FairGame, out: CarryRuntime): CarryRuntime {
 /** The most steps the start may have in a round, for a view that need not move as it is raised. */
 const startIn = (state: CoasterState): number => (state.round === 3 ? COASTER.highest : state.start);
 
-/** What has to be seen of a game: the corners of all it is played with, whatever its turn brings. */
-export function sightOf(game: FairGame): Point3[] {
+/** What has to be seen of a game on a kind of screen: the corners of all it is played with, whatever its turn brings. */
+export function sightOf(game: FairGame, screen: Screen): Point3[] {
+  const number = NUMBER_RADIUS * 2 * BIGGER.number[screen];
   switch (game.id) {
     case "coasting": {
       const { state } = game;
-      const [west, east] = [STAND.coasting.x - 0.4, trackX(state.hills.length + 1) + 2.1];
+      const [west, east] = [standAt("coasting", screen).x - 0.4, trackX(state.hills.length + 1) + 2.1];
       const high = DECK.y + startIn(state) * step;
       return [
         ...boxOf({ west, east, low: DECK.y - 0.3, high: DECK.y + 2.8, north: DECK.z, south: DECK.z + 0.6 }),
-        ...boxOf({ west: trackX(0) - 2, east: trackX(0) + 1, low: DECK.y, high: high + GATE.start + NUMBER_RADIUS * 2 + 0.1, north: DECK.z, south: DECK.z }),
-        ...boxOf({ west: trackX(1) - 1, east: trackX(state.hills.length) + 1, low: DECK.y, high: DECK.y + COASTER.tallest * step + GATE.high + NUMBER_RADIUS * 2 + 0.2, north: DECK.z, south: DECK.z }),
+        ...boxOf({ west: trackX(0) - 2, east: trackX(0) + 1, low: DECK.y, high: high + GATE.start + number + 0.1, north: DECK.z, south: DECK.z }),
+        ...boxOf({ west: trackX(1) - 1, east: trackX(state.hills.length) + 1, low: DECK.y, high: DECK.y + COASTER.tallest * step + GATE.high + number + 0.2, north: DECK.z, south: DECK.z }),
       ];
     }
     case "putting":
       return boxOf({ west: GOLF_SITE.x - 5.7, east: GOLF_SITE.x + 5.7, low: FELT_Y, high: FELT_Y + 0.6, north: GOLF_SITE.z - 5.8, south: GOLF_SITE.z + 5.6 });
-    case "tossing":
-      return boxOf({ west: HOOP_STALL.x - 2.75, east: HOOP_STALL.x + 2.75, low: HOOP_STALL.y + 0.1, high: HOOP_STALL.y + PEG.high + PEG.tall + 0.25, north: HOOP_STALL.z + PEG.z, south: HOOP_STALL.z + 0.4 });
+    case "tossing": {
+      const milo = standAt("tossing", screen);
+      return [
+        ...boxOf({ west: HOOP_STALL.x - 2.75, east: HOOP_STALL.x + 2.75, low: HOOP_STALL.y + 0.1, high: HOOP_STALL.y + PEG.high + PEG.tall + 0.25, north: HOOP_STALL.z + PEG.z, south: HOOP_STALL.z + 0.4 }),
+        // On a wide screen he is in the picture anyway.
+        ...(screen === "tall" ? boxOf({ west: milo.x, east: milo.x + 0.3, low: milo.y + 1, high: milo.y + 1.5, north: milo.z, south: milo.z }) : []),
+      ];
+    }
     case "wheeling":
       return [
         ...boxOf({ west: WHEEL.x - WHEELWORK.reach - 1, east: WHEEL.x + WHEELWORK.reach + 1, low: WHEEL.y - 0.1, high: WHEEL.y + WHEELWORK.hub + WHEELWORK.reach + 1.05, north: WHEEL.z, south: WHEEL.z + 1.2 }),
@@ -492,14 +516,13 @@ export function sightOf(game: FairGame): Point3[] {
   }
 }
 
-type Screen = "wide" | "short" | "tall";
 /** A screen this low or lower, in pixels, is a phone on its side. */
 const SHORT = 496;
 export const screenOf = (width: number, height: number): Screen => (width < height ? "tall" : height > SHORT ? "wide" : "short");
 
 /** The part of the screen each game is shown in: beside the column of cards and buttons where the screen is wide, between them where it is tall; the coaster, long as it is, right across under the card. */
-const BESIDE: Record<Screen, Room> = { wide: { left: -0.26, right: 0.86, bottom: -0.95, top: 0.95 }, short: { left: -0.28, right: 0.76, bottom: -0.95, top: 0.95 }, tall: { left: -0.96, right: 0.96, bottom: -0.5, top: 0.2 } };
-const ACROSS: Record<Screen, Room> = { wide: { left: -0.96, right: 0.96, bottom: -0.62, top: 0.27 }, short: { left: -0.97, right: 0.97, bottom: -0.82, top: 0.3 }, tall: { left: -0.97, right: 0.97, bottom: -0.5, top: 0.2 } };
+const BESIDE: Record<Screen, Room> = { wide: { left: -0.26, right: 0.86, bottom: -0.95, top: 0.95 }, short: { left: -0.28, right: 0.76, bottom: -0.95, top: 0.95 }, tall: { left: -0.96, right: 0.96, bottom: -0.5, top: 0.3 } };
+const ACROSS: Record<Screen, Room> = { wide: { left: -0.96, right: 0.96, bottom: -0.62, top: 0.27 }, short: { left: -0.97, right: 0.97, bottom: -0.82, top: 0.3 }, tall: { left: -0.97, right: 0.97, bottom: -0.5, top: 0.3 } };
 
 /** How far down the camera looks at each game, and how near it may come. */
 const LOOK: Record<FairGameId, { pitch: number; nearest: number }> = {
@@ -519,15 +542,18 @@ export function lookOf(id: FairGameId, screen: Screen): Look {
   const room = (id === "coasting" ? ACROSS : BESIDE)[screen];
   // On a tall screen the coaster is seen from so far off that the camera has to look over the trees.
   if (id === "coasting" && screen === "tall") return { pitch: 0.42, nearest, room };
-  // The pegs are seen from under the edge of their roof.
-  if (id === "tossing" && screen === "tall") return { pitch: 0.02, nearest, room };
+  // Milo is in the sight at the tent there, and stands nearer than anything of it.
+  if (id === "tossing" && screen === "tall") return { pitch: 0.1, nearest: 4.3, room };
   // The wheel is as high as it is wide.
   if (id === "wheeling" && screen === "tall") return { pitch: down, nearest, room: { ...room, bottom: -0.72 } };
   return { pitch: down, nearest, room };
 }
 
 /** The camera at a game, on a screen of this size. */
-export const fairShot = (game: FairGame, width: number, height: number, out: ShotRuntime): ShotRuntime => shotInto(sightOf(game), lookOf(game.id, screenOf(width, height)), width / height, out);
+export function fairShot(game: FairGame, width: number, height: number, out: ShotRuntime): ShotRuntime {
+  const screen = screenOf(width, height);
+  return shotInto(sightOf(game, screen), lookOf(game.id, screen), width / height, out);
+}
 
 // ---------------------------------------------------------------------------
 // What a finger is meant for

@@ -15,7 +15,7 @@ import { newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
 import type { Roller } from "./bubble";
 import { fairView, type BallShown } from "./fairView";
-import { aboard, carryAtFair, fairShot, isFairGame, rideShot, wheelRiders } from "./play";
+import { aboard, carryAtFair, fairShot, isFairGame, rideShot, screenOf, wheelRiders } from "./play";
 import { ballHeading, carryInBall, newDrawn, rollTo, watchBall } from "./rolling";
 import { cabinAt, turnWheel } from "./turning";
 
@@ -130,7 +130,7 @@ export function FairRunner() {
     } else if (stand) {
       const ride = stand.id === "coasting" && stand.state.riding ? aboard(stand.state) : null;
       const { width, height } = three.size;
-      runtime.carry = carryAtFair(stand, h.carry);
+      runtime.carry = carryAtFair(stand, h.carry, screenOf(width, height));
       if (ride) rideShot(ride, width / height, h.target);
       else fairShot(stand, width, height, h.target);
       runtime.shot = dampShot(h.shot, h.target, dt, !h.framed);

@@ -18,7 +18,7 @@ import { frameStep, newHaloMaterial } from "../canyon/inPlay";
 import { fairView } from "./fairView";
 import { glowMaterial } from "./glow";
 import { pieceOf } from "./pieces";
-import { BOARDS, fairThings, isFairGame, restingThings, type Drawing, type FairGame, type FairGameId } from "./play";
+import { BOARDS, fairThings, isFairGame, restingThings, screenOf, type Drawing, type FairGame, type FairGameId } from "./play";
 import { nearPartsShaded } from "./shade";
 import { PiecesDrawn } from "./shelf";
 import { cabinAt } from "./turning";
@@ -67,9 +67,9 @@ function Pieces({ id }: { id: FairGameId }) {
     };
   }, []);
 
-  useFrame(({ camera }, rawDelta) => {
+  useFrame(({ camera, size }, rawDelta) => {
     const game = gameNow();
-    if (game?.id === id) drawn.current?.show(fairThings(game, { keys: !touch, pinOf }), frameStep(rawDelta), runtime.time, camera.position, lessMotion?.matches);
+    if (game?.id === id) drawn.current?.show(fairThings(game, { keys: !touch, screen: screenOf(size.width, size.height), pinOf }), frameStep(rawDelta), runtime.time, camera.position, lessMotion?.matches);
   });
 
   const board = BOARDS[id];

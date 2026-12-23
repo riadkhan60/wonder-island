@@ -66,19 +66,24 @@ module.exports = async (page, h) => {
     if (touching) {
       const answer = page.locator(`[data-answer="${place}"]`).first();
       if (await answer.count()) return answer.tap({ timeout: 3000 }).catch((e) => h.log('no answer', place, e.message.split('\n')[0]));
+      // The cards with turns of the wheel on them are buttons, and nowhere in the scene.
+      if (game.id === 'wheeling' && game.state.ask.kind !== 'tell') { h.log('no card for', place); return W((i) => window.__WONDER__.game.getState().answerActivity(i), place); }
       return touchAt(placeOf(game, place));
     }
     if (pick === place) return press(game.id, 'go');
     return press(game.id, pick < place ? 'right' : 'left');
   };
 
+  const rounds = (process.env.ROUNDS || '1,2,3').split(',').map(Number);
   for (const id of (process.env.GAMES || 'coasting,putting,tossing,wheeling,tiling').split(',')) {
+    // It begins with the first round that was asked for, as if the ones before it had been won.
+    await W(([game, won]) => {
+      const { progress } = window.__WONDER__;
+      const all = progress.getState().progress;
+      progress.setState({ progress: { ...all, funfair: { ...all.funfair, puzzles: { ...all.funfair.puzzles, [game]: won } } } });
+    }, [id, rounds[0] - 1]);
     await start(id);
-    for (const round of (process.env.ROUNDS || '1,2,3').split(',').map(Number)) {
-      while ((await now())?.round < round) {
-        await W(() => window.__WONDER__.game.getState().skipTo?.(3));
-        break;
-      }
+    for (const round of rounds) {
       await h.wait(1800);
       let a = await now();
       if (!a) break;
@@ -113,7 +118,7 @@ module.exports = async (page, h) => {
       a = await now();
       h.log(id, 'after round', round, 'moves', moves, a && a.status, a && a.round);
       await shot(`${id}-${round}-card`);
-      if (round < 3) await W(() => window.__WONDER__.game.getState().nextActivity());
+      if (round < rounds[rounds.length - 1]) await W(() => window.__WONDER__.game.getState().nextActivity());
     }
     await W(() => window.__WONDER__.game.getState().leaveActivity());
     await h.wait(1500);

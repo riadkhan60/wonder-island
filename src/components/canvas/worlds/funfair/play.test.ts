@@ -17,6 +17,7 @@ import { getScenery } from "@/game/world/funfair/scenery";
 import { COASTER_SITE, GOLF_SITE, STAGE_SITE } from "@/game/world/funfair/sites";
 import type { Point3 } from "@/game/world/types";
 import { fairMove } from "@/test/fairGames";
+import { miloBody, STANDING as UPRIGHT } from "@/test/miloBody";
 import { corners, triangles } from "@/test/models";
 import { ARMS_UP } from "../../characters/miloRide";
 import { newCarry } from "../peaks/carry";
@@ -24,8 +25,8 @@ import { newShot } from "../peaks/shots";
 import { joined, stood } from "./kit";
 import { buildHoopTent, buildWheelStand, buildWindmill } from "./landmarks";
 import { stringAt } from "./lanterns";
-import { CAR_SEAT, HOOP, mostOf, PEG, pieceOf, SQUARE, TILE_HIGH } from "./pieces";
-import { aboard, BOARDS, carryAtFair, fairShot, fairThings, isFairGame, restingThings, rideShot, sightOf, STAND, TAPS, trackX, wheelRiders, type FairGame, type FairGameId, type Thing } from "./play";
+import { BADGE, CAR_SEAT, HOOP, mostOf, NUMBER_RADIUS, PEG, pieceOf, SQUARE, TILE_HIGH } from "./pieces";
+import { aboard, BOARDS, carryAtFair, fairShot, fairThings, isFairGame, lookOf, restingThings, rideShot, screenOf, sightOf, standAt, TAPS, trackX, wheelRiders, type FairGame, type FairGameId, type Screen, type Thing } from "./play";
 import { CABIN, cabinAt } from "./turning";
 
 const IDS: readonly FairGameId[] = ["coasting", "putting", "tossing", "wheeling", "tiling"];
@@ -55,7 +56,7 @@ function* played(id: FairGameId, round: number, seed: number, well = false): Gen
 type StateOf<Id extends FairGameId> = Extract<FairGame, { id: Id }>["state"];
 /** A round as it is when its first turn has just been asked. */
 const first = <Id extends FairGameId>(id: Id, round: number, seed = 5): StateOf<Id> => played(id, round, seed).next().value.state as unknown as StateOf<Id>;
-const things = (id: FairGameId, state: unknown, keys = true): Thing[] => fairThings({ id, state } as FairGame, { keys });
+const things = (id: FairGameId, state: unknown, keys = true, screen: Screen = "wide"): Thing[] => fairThings({ id, state } as FairGame, { keys, screen });
 /** How far a point is from the nearest face of a model. */
 function awayFrom(geometry: THREE.BufferGeometry, point: THREE.Vector3): number {
   const points = corners(geometry.index ? geometry.toNonIndexed() : geometry);
@@ -417,13 +418,14 @@ describe("the hoop toss", () => {
 
   it("flies a hoop from Milo's paws under the edge of the roof, over the top of its peg and down onto the pile", () => {
     const base = first("tossing", 1);
-    for (const [i, peg] of PEGS.entries()) {
+    for (const [i, peg, screen] of PEGS.flatMap((one, k) => (["wide", "tall"] as const).map((kind) => [k, one, kind] as const))) {
       const at = (share: number): Point3 => {
-        const flight = things("tossing", { ...base, over: [peg, peg], played: 50, flying: { since: 50 - share * HOOPS.flight, peg } });
+        const flight = things("tossing", { ...base, over: [peg, peg], played: 50, flying: { since: 50 - share * HOOPS.flight, peg } }, true, screen);
         return named(flight, "hoop")[2];
       };
       const local = (share: number) => ({ x: at(share).x - HOOP_STALL.x, y: at(share).y - HOOP_STALL.y, z: at(share).z - HOOP_STALL.z });
-      expect(Math.hypot(at(0).x - STAND.tossing.x, at(0).z - STAND.tossing.z)).toBeLessThan(1);
+      const milo = standAt("tossing", screen);
+      expect(Math.hypot(at(0).x - milo.x, at(0).z - milo.z)).toBeLessThan(0.6);
       const x = PEG.at[i];
       for (let share = 0; share <= 1; share += 0.02) {
         const p = local(share);
@@ -639,6 +641,12 @@ interface Upright extends Point3 {
   what: string;
 }
 
+/** Whether a spot on the screen lies within the outline of some points there: seen from the spot, they lie all round it. */
+function within(points: readonly { x: number; y: number }[], spot: { x: number; y: number }): boolean {
+  const ways = points.map((p) => Math.atan2(p.y - spot.y, p.x - spot.x)).sort((a, b) => a - b);
+  return ways.every((way, i) => (i + 1 < ways.length ? ways[i + 1] : ways[0] + Math.PI * 2) - way < Math.PI);
+}
+
 /** Whether the line from the camera to a point goes through something that stands upright. */
 function behind(eye: Point3, point: Point3, thing: Upright): boolean {
   const [dx, dy, dz] = [point.x - eye.x, point.y - eye.y, point.z - eye.z];
@@ -684,12 +692,12 @@ describe("the camera at the fair's games", () => {
           expect(shot.x, name).toBeCloseTo(shot.lookX, 5);
           expect(shot.z, name).toBeGreaterThan(shot.lookZ);
           expect(shot.y - supportHeight(shot.x, shot.z), name).toBeGreaterThan(1);
-          for (const point of sightOf({ id, state } as FairGame)) {
+          for (const point of sightOf({ id, state } as FairGame, screenOf(wide, high))) {
             const { x, y } = onScreen(shot, wide / high, point);
             expect(Math.abs(x), name).toBeLessThan(0.99);
             expect(Math.abs(y), name).toBeLessThan(0.99);
           }
-          for (const thing of things(id, state)) {
+          for (const thing of things(id, state, true, screenOf(wide, high))) {
             const { x, y } = onScreen(shot, wide / high, thing);
             expect(Math.max(Math.abs(x), Math.abs(y)), `${name}: ${thing.key}`).toBeLessThan(1);
           }
@@ -779,24 +787,65 @@ describe("the camera at the fair's games", () => {
     expect([...hidden]).toEqual([]);
   }, 60_000);
 
+  it("draws the numbers of the hills and the faces on the wheel big enough to be read on the smallest screen, and none over another", () => {
+    /** How many pixels wide and high something round is, and where its middle is. */
+    const disc = (shot: ShotRuntime, [wide, high]: readonly [number, number], at: Point3, radius: number) => {
+      const [middle, side, top] = [at, { ...at, x: at.x + radius }, { ...at, y: at.y + radius }].map((point) => onScreen(shot, wide / high, point));
+      return { x: (middle.x * wide) / 2, y: (middle.y * high) / 2, across: (side.x - middle.x) * wide, up: (top.y - middle.y) * high };
+    };
+    for (const screen of SCREENS) {
+      const kind = screenOf(screen[0], screen[1]);
+      for (const round of [1, 2, 3]) {
+        const state = first("coasting", round);
+        const shot = fairShot({ id: "coasting", state } as FairGame, screen[0], screen[1], newShot());
+        const numbers = named(things("coasting", state, true, kind), "number-");
+        const seen = numbers.map((number) => disc(shot, screen, { ...number, y: number.y + NUMBER_RADIUS * (number.size ?? 1) }, NUMBER_RADIUS * (number.size ?? 1)));
+        seen.forEach((one, i) => {
+          expect(Math.min(one.across, one.up), `${screen.join("x")}, round ${round}, ${numbers[i].kind}`).toBeGreaterThan(24);
+          // All of it is in the game's part of the screen, clear of the card over it.
+          expect((one.y * 2 + one.up) / screen[1], `${screen.join("x")}, round ${round}, ${numbers[i].kind}`).toBeLessThan(lookOf("coasting", kind).room.top + 0.01);
+          for (const other of seen.slice(i + 1)) expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan((one.across + other.across) / 2);
+        });
+        // Each stands on top of its gate, however big it is.
+        const plain = named(things("coasting", state), "number-");
+        numbers.forEach((number, i) => expect(number.y).toBeCloseTo(plain[i].y, 5));
+      }
+      const state = first("wheeling", 1);
+      const shot = fairShot({ id: "wheeling", state } as FairGame, screen[0], screen[1], newShot());
+      for (const badge of named(things("wheeling", state, true, kind), "badge")) expect(disc(shot, screen, badge, BADGE.radius * (badge.size ?? 1)).across, `${screen.join("x")} ${badge.kind}`).toBeGreaterThan(29);
+    }
+  });
+
   it("stands Milo on something, beside what he plays with and out of its way", () => {
+    const body = miloBody(UPRIGHT, { arms: true });
     for (const id of IDS) {
-      const { x, y, z, yaw } = STAND[id];
-      expect(Math.abs(y - (id === "coasting" ? COASTER_SITE.deck : supportHeight(x, z))), id).toBeLessThan(0.1);
-      // He looks at it: at the green, the pegs, the wheel, the floor of the stage, and along the track.
-      const middle = { coasting: { x: trackX(1), z: COASTER_SITE.z }, putting: GOLF_SITE, tossing: HOOP_STALL, wheeling: WHEEL, tiling: STAGE_SITE }[id];
-      const off = Math.atan2(middle.x - x, middle.z - z) - yaw;
-      expect(Math.abs(Math.atan2(Math.sin(off), Math.cos(off))), id).toBeLessThan(0.5);
       for (const [wide, high] of SCREENS) {
+        const screen = screenOf(wide, high);
+        const { x, y, z, yaw } = standAt(id, screen);
+        expect(Math.abs(y - (id === "coasting" ? COASTER_SITE.deck : supportHeight(x, z))), id).toBeLessThan(0.1);
+        // He looks at it: at the green, the pegs, the wheel, the floor of the stage, and along the track.
+        const middle = { coasting: { x: trackX(1), z: COASTER_SITE.z }, putting: GOLF_SITE, tossing: HOOP_STALL, wheeling: WHEEL, tiling: STAGE_SITE }[id];
+        const off = Math.atan2(middle.x - x, middle.z - z) - yaw;
+        expect(Math.abs(Math.atan2(Math.sin(off), Math.cos(off))), id).toBeLessThan(0.5);
         const state = first(id, 2);
         const shot = fairShot({ id, state } as FairGame, wide, high, newShot());
-        const milo: Upright = { x, y, z, radius: 0.35, height: 1.7, what: "Milo" };
-        for (const thing of things(id, state)) expect(behind(shot, thing, milo), `${id} on ${wide}: ${thing.key}`).toBe(false);
-        // On a wide screen he is in the picture himself.
-        if (wide < high) continue;
-        for (const up of [0.7, 1.6]) {
+        const stood = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z);
+        const outlines = body.map(({ points }) => points.map((point) => onScreen(shot, wide / high, point.clone().applyMatrix4(stood))));
+        const hidden = new Set<string>();
+        const looked: { what: string; x: number; y: number; z: number }[] = things(id, state, true, screen).map((thing) => ({ ...thing, what: thing.key }));
+        // The pegs with their numbers, which are a part of the tent.
+        if (id === "tossing") PEG.at.forEach((at, i) => [[0, 0], [-0.36, 0], [0.36, 0], [0, 0.36], [0, -0.36], [0, 0.7], [0, 1.6]].forEach(([a, b]) => looked.push({ what: `peg ${i}`, x: HOOP_STALL.x + at + a, y: HOOP_STALL.y + PEG.high - 0.5 + b, z: HOOP_STALL.z + PEG.z + 0.55 })));
+        for (const seen of looked) {
+          // What is nearer to the camera than he is cannot be behind him.
+          if (Math.hypot(seen.x - shot.x, seen.y - shot.y, seen.z - shot.z) < Math.hypot(x - shot.x, y + 0.8 - shot.y, z - shot.z)) continue;
+          const spot = onScreen(shot, wide / high, seen);
+          if (outlines.some((outline) => within(outline, spot))) hidden.add(seen.what);
+        }
+        expect([...hidden], `${id} on ${wide}x${high}`).toEqual([]);
+        // He is in the picture himself: all of him on a wide screen, and on a tall one, where the buttons are under him and little room is beside, some of him.
+        for (const up of wide < high ? [1.2] : [0.7, 1.6]) {
           const on = onScreen(shot, wide / high, { x, y: y + up, z });
-          expect(Math.max(Math.abs(on.x), Math.abs(on.y)), `${id} on ${wide}x${high}`).toBeLessThan(0.97);
+          expect(Math.max(Math.abs(on.x), Math.abs(on.y)), `${id} on ${wide}x${high}`).toBeLessThan(wide < high ? 1 : 0.97);
         }
       }
     }

@@ -214,10 +214,14 @@ export function buildCar(): { solid: Geo; glow: Geo } {
 // The lantern golf
 // ---------------------------------------------------------------------------
 
-/** The glowing ball: a little bigger than it rolls, so that it is easy to see. */
+/** The glowing ball: a little bigger than it rolls, and with a dark rim round it on the felt, so that it is easy to see. */
 export const BALL_LOOK = { radius: 0.23 } as const;
 
-export const buildGolfBall = (): Geo => paintFaces(at(ball(BALL_LOOK.radius, 2), { p: [0, BALL_LOOK.radius, 0] }), (p) => (Math.abs(p.y - BALL_LOOK.radius) < 0.07 ? LAMP.gold[1] : LAMP.gold[0]));
+export const buildGolfBall = (): Geo =>
+  merge([
+    paintFaces(at(ball(BALL_LOOK.radius, 2), { p: [0, BALL_LOOK.radius, 0] }), (p) => (Math.abs(p.y - BALL_LOOK.radius) < 0.07 ? LAMP.gold[1] : LAMP.gold[0])),
+    part(disc(BALL_LOOK.radius + 0.08, 12), PAINT.plum, { p: [0, 0.008, 0] }),
+  ]);
 
 /** A lamp that stands on the wall round the green. Its paper takes the colour it is given. */
 export function buildLamp(): Geo {

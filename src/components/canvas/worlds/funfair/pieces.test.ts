@@ -3,8 +3,9 @@ import * as THREE from "three";
 import { GREEN } from "@/game/logic/lanternGolf";
 import { COASTER } from "@/game/logic/coasterHills";
 import { TURNS, tileSquares, type TileKind } from "@/game/logic/stageShapes";
-import { bounds as around, corners, paintedIn, triangles } from "@/test/models";
+import { bounds as around, corners, paintedIn, reach, triangles } from "@/test/models";
 import { GREEN_WALL } from "./landmarks";
+import { PAINT } from "./palette";
 import {
   BALL_LOOK,
   buildAimArrow,
@@ -153,6 +154,10 @@ describe("the lantern golf's pieces", () => {
     expect(bounds(buildLamp()).max.x).toBeLessThan(GREEN_WALL.thick + 0.12);
     expect(bounds(buildGolfBall()).min.y).toBeCloseTo(0, 2);
     expect(BALL_LOOK.radius).toBeGreaterThanOrEqual(GREEN.ball);
+    // A dark rim lies round it on the felt, or a pale ball would be lost on the pale stripes.
+    const rim = paintedIn(buildGolfBall(), PAINT.plum);
+    expect(reach(rim)).toBeGreaterThan(BALL_LOOK.radius + 0.06);
+    expect(around(rim).max.y).toBeLessThan(0.02);
     // The arrow lies on the green, begins outside the ball and points along +z.
     const arrow = bounds(buildAimArrow());
     expect(arrow.max.y).toBeLessThan(0.1);
