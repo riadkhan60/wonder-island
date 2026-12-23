@@ -198,6 +198,11 @@ export function CastleCardView({ card, arrow }: { card: CastleCard; arrow?: Reac
       </div>
       {arrow}
       {speaker && <Speaker glow={speaker === "glow"} />}
+      {picture && word.length === 0 && (
+        <span className="castle-card__page">
+          <WordPicture name={picture} />
+        </span>
+      )}
       {alphabet !== null && (
         <p className="castle-card__alphabet" role="img" aria-label={alphabet ? `The alphabet, with ${alphabet.toUpperCase().split("").sort().join(", ")} marked` : "The alphabet"}>
           {ALPHABET.map((letter) => (

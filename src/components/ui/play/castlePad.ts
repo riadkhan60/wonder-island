@@ -63,6 +63,7 @@ export interface CastleCard {
   ask: string | null;
   /** An order in its parts, a sentence of a story, or a verse. */
   lines: { text: string; done: boolean }[];
+  /** The picture of the word, or the one that goes with the sentence of a story. */
   picture: string | null;
   word: CardPart[];
   /** The letters to mark in the alphabet; null where the card has none. */
@@ -176,15 +177,20 @@ function bannersCard({ task, family, word, done, round, phase }: BannersState): 
   return { ...BARE, ask: done.length === 0 ? "Change the first letter!" : "Now make one more!", picture: word, word: [part(start, true), part(family)] };
 }
 
+/** The names of a story's pictures in the order they are told, as many of its five as there are sentences. */
+function pagesOf({ story, lines }: TapestryState): string[] {
+  return storyPictures(STORIES.find((s) => s.id === story)!, lines.length as StoryLength).map((at) => `${story}:${at}`);
+}
+
 function tapestryPad(state: TapestryState): CastlePad {
-  const { story, lines, laid, hung, pick, lit, phase } = state;
+  const { lines, laid, hung, pick, lit, phase } = state;
   if (phase !== "play") return { ...NOTHING, kind: "pictures", go: phase === "rest" ? goOn() : null };
-  const told = storyPictures(STORIES.find((s) => s.id === story)!, lines.length as StoryLength);
+  const pages = pagesOf(state);
   const next = tapestryNext(state);
   const picks = laid.map((picture, at): CastlePick => ({
     at,
     letters: "",
-    picture: `${story}:${told[picture]}`,
+    picture: pages[picture],
     label: `Picture ${at + 1}. ${lines[picture]}`,
     look: picture < hung ? "away" : lit && at === next && at !== pick ? "glow" : "plain",
     picked: at === pick,
@@ -194,8 +200,8 @@ function tapestryPad(state: TapestryState): CastlePad {
 
 function tapestryCard(state: TapestryState): Card {
   const { story, lines, hung, telling, phase } = state;
-  // The whole story is told once more when all of it hangs: its name first, and then each picture's sentence.
-  if (phase === "rest") return { ...BARE, lines: [line(telling > 0 ? lines[telling - 1] : STORIES.find((s) => s.id === story)!.title)] };
+  // The whole story is told once more when all of it hangs: its name first, and then each picture's sentence. The picture stands with it, as on the page of a book; the first one is on the cover as well.
+  if (phase === "rest") return { ...BARE, lines: [line(telling > 0 ? lines[telling - 1] : STORIES.find((s) => s.id === story)!.title)], picture: pagesOf(state)[Math.max(0, telling - 1)] };
   return { ...BARE, ask: hung === 0 ? "Which comes first?" : hung === lines.length - 1 ? "What comes at last?" : "What comes next?", lines: [line(lineAt(state))] };
 }
 

@@ -406,15 +406,17 @@ function writtenOf(game: WordGame): Written {
  */
 const ROOM: Readonly<Record<"sideways" | "upright" | "short" | "tablet" | "wide", Readonly<Record<Written, readonly [card: number, buttons: number]>>>> = {
   sideways: { spelling: [150, 107], rhyming: [150, 107], verse: [170, 97], telling: [150, 107], told: [150, 97], shelving: [174, 90], gap: [174, 103] },
-  upright: { spelling: [260, 114], rhyming: [260, 203], verse: [320, 109], telling: [264, 229], told: [218, 109], shelving: [275, 185], gap: [271, 187] },
-  short: { spelling: [260, 109], rhyming: [260, 158], verse: [300, 95], telling: [250, 187], told: [218, 95], shelving: [269, 155], gap: [269, 162] },
-  tablet: { spelling: [353, 124], rhyming: [353, 163], verse: [370, 109], telling: [350, 229], told: [335, 109], shelving: [388, 99], gap: [388, 187] },
+  upright: { spelling: [260, 114], rhyming: [260, 203], verse: [320, 109], telling: [264, 229], told: [250, 109], shelving: [275, 185], gap: [271, 187] },
+  short: { spelling: [260, 109], rhyming: [260, 158], verse: [300, 95], telling: [250, 187], told: [238, 95], shelving: [269, 155], gap: [269, 162] },
+  tablet: { spelling: [353, 124], rhyming: [353, 163], verse: [370, 109], telling: [350, 229], told: [355, 109], shelving: [388, 99], gap: [388, 187] },
   wide: { spelling: [275, 124], rhyming: [275, 163], verse: [243, 109], telling: [248, 135], told: [243, 109], shelving: [279, 99], gap: [279, 119] },
 };
+/** On a screen held upright the picture of a story that is told is on its card too, and makes it so much longer. */
+const pageOn = (width: number, height: number): number => (width / height > 0.8 ? 0 : Math.max(72, Math.min(0.5 * height - 170, 0.6 * width, 288)));
 /** On a computer the card of keys is under the buttons, but in a low window. */
 const KEYS = { high: 58, from: 608 } as const;
-/** However low the screen is, this share of its height is the game's: the card may lie over the top of it by a little. */
-const LEAST = 0.24;
+/** However low the screen is, this share of its height is the game's: the card may lie over the top of it by a little. The tapestry alone, with its pictures in a row, does with less. */
+const LEAST = { game: 0.24, told: 0.15 } as const;
 
 type Shape = keyof typeof ROOM;
 
@@ -438,9 +440,11 @@ const level = (band: { top: number; bottom: number }, aspect: number, line: bool
 
 function bandOf(written: Written, width: number, height: number): { top: number; bottom: number } {
   const shape = shapeOf(width, height);
-  const [card, buttons] = ROOM[shape][written];
+  const [words, buttons] = ROOM[shape][written];
+  const told = written === "told";
+  const card = words + (told ? pageOn(width, height) : 0);
   const foot = buttons + (shape === "wide" && height >= KEYS.from ? KEYS.high : 0);
-  return { top: 1 - (2 * Math.min(card, height * (1 - LEAST) - foot)) / height, bottom: (2 * foot) / height - 1 };
+  return { top: 1 - (2 * Math.min(card, height * (1 - (told ? LEAST.told : LEAST.game)) - foot)) / height, bottom: (2 * foot) / height - 1 };
 }
 
 const FRAMES: Readonly<Record<WordGame["id"], { yaw: number; pitch: number }>> = {

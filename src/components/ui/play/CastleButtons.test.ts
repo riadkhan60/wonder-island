@@ -129,6 +129,17 @@ describe("the castle's cards", () => {
     expect(card("spelling", 2, { ...shed, across: 3, way: [0, 0, 0], phase: "rest" })).toContain('aria-label="shed"');
   });
 
+  it("have a story's picture with its sentence while it is told, and no letters to find", () => {
+    const told = card("telling", 1, { ...SEED, hung: 3, phase: "rest", telling: 2 });
+    expect(told).toMatch(/<span class="castle-card__page"><svg class="word-picture"/);
+    expect(told).toContain("Then a green shoot came up.");
+    expect(told).not.toContain("castle-card__word");
+    // While the pictures are still to be hung they are on their buttons.
+    expect(card("telling", 1, SEED)).not.toContain("castle-card__page");
+    // And a word to be spelled has its picture beside it, not under it.
+    expect(card("spelling", 1)).not.toContain("castle-card__page");
+  });
+
   it("have the whole alphabet to look things up in, with the letters that tell marked by more than a color", () => {
     const html = card("shelving", 2, { ...GAP, lit: true });
     const letters = [...html.matchAll(/<span([^>]*)>([a-z])<\/span>/g)];

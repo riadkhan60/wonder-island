@@ -71,12 +71,12 @@ const MEASURED: Readonly<Record<string, Readonly<Record<"spelling" | "rhyming" |
   "1280×720": { spelling: [269, 175], rhyming: [269, 214], verse: [237, 160], telling: [242, 186], told: [237, 160], shelving: [273, 150], gap: [273, 170] },
   "1920×1080": { spelling: [269, 175], rhyming: [269, 214], verse: [237, 160], telling: [242, 186], told: [237, 160], shelving: [273, 150], gap: [273, 170] },
   "1024×768": { spelling: [269, 175], rhyming: [269, 214], verse: [237, 160], telling: [242, 186], told: [237, 160], shelving: [273, 150], gap: [273, 170] },
-  "768×1024": { spelling: [347, 118], rhyming: [347, 157], verse: [316, 103], telling: [320, 223], told: [316, 103], shelving: [382, 93], gap: [382, 180] },
+  "768×1024": { spelling: [347, 118], rhyming: [347, 157], verse: [316, 103], telling: [320, 223], told: [613, 103], shelving: [382, 93], gap: [382, 180] },
   "844×390": { spelling: [144, 100], rhyming: [144, 100], verse: [144, 93], telling: [144, 104], told: [144, 93], shelving: [169, 84], gap: [169, 98] },
   "640×360": { spelling: [144, 94], rhyming: [144, 94], verse: [168, 93], telling: [144, 100], told: [144, 93], shelving: [164, 84], gap: [164, 98] },
-  "390×664": { spelling: [253, 104], rhyming: [253, 197], verse: [290, 103], telling: [258, 223], told: [211, 103], shelving: [264, 179], gap: [264, 180] },
-  "375×553": { spelling: [253, 101], rhyming: [253, 152], verse: [271, 89], telling: [225, 181], told: [211, 89], shelving: [262, 149], gap: [262, 156] },
-  "360×640": { spelling: [253, 98], rhyming: [253, 188], verse: [315, 103], telling: [258, 223], told: [211, 103], shelving: [269, 179], gap: [260, 180] },
+  "390×664": { spelling: [253, 104], rhyming: [253, 197], verse: [290, 103], telling: [258, 223], told: [383, 103], shelving: [264, 179], gap: [264, 180] },
+  "375×553": { spelling: [253, 101], rhyming: [253, 152], verse: [271, 89], telling: [225, 181], told: [328, 89], shelving: [262, 149], gap: [262, 156] },
+  "360×640": { spelling: [253, 98], rhyming: [253, 188], verse: [315, 103], telling: [258, 223], told: [394, 103], shelving: [269, 179], gap: [260, 180] },
 };
 /** What is seen of a game's pieces on a screen. */
 const thingsOn = (game: WordGame, [width, height]: readonly [number, number]) => wordThings(game, false, lineShown(width, height));
@@ -391,12 +391,10 @@ describe("the camera at the word games", () => {
             const box = new THREE.Box2().setFromPoints(cornersOf(thing).map((c) => at(c)).map((p) => new THREE.Vector2(p.x, p.y)));
             for (const { id: name, x, y, z, wide, high } of about) {
               if (Math.hypot(x - eye.x, z - eye.z) > Math.hypot(middle.x - eye.x, middle.z - eye.z) + 0.5) continue;
-              // As much of it as is before the camera, from its foot to its top.
-              const seen = Array.from({ length: 13 }, (_, i) => new THREE.Vector3(x, y + (i / 12) * high, z)).filter((p) => p.clone().applyMatrix4(camera.matrixWorldInverse).z < -0.5);
-              const over = new THREE.Box2().setFromPoints(
-                seen.flatMap((p) => [-wide, wide].map((k) => at(p.clone().add(new THREE.Vector3(k, 0, 0).applyQuaternion(camera.quaternion))))).map((p) => new THREE.Vector2(p.x, p.y)),
-              );
-              if (over.intersectsBox(box)) faults.add(`${id} ${round} at ${screen.join("×")}: ${name} stands before ${thing.key}`);
+              // As much of it as is before the camera, from its foot to its top, piece by piece: a camera that looks up sees a beam of light lean.
+              const seen = Array.from({ length: 19 }, (_, i) => new THREE.Vector3(x, y + (i / 18) * high, z)).filter((p) => p.clone().applyMatrix4(camera.matrixWorldInverse).z < -0.5);
+              const across = seen.map((p) => [-wide, wide].map((k) => at(p.clone().add(new THREE.Vector3(k, 0, 0).applyQuaternion(camera.quaternion)))).map((q) => new THREE.Vector2(q.x, q.y)));
+              if (across.some((piece, i) => new THREE.Box2().setFromPoints([...piece, ...(across[i + 1] ?? [])]).intersectsBox(box))) faults.add(`${id} ${round} at ${screen.join("×")}: ${name} stands before ${thing.key}`);
             }
           }
         }

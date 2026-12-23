@@ -126,6 +126,26 @@
     margin-inline-end: 0.5rem;
   }
 
+  /* The picture of a story that is told: only on a screen held upright, where the tapestry itself is seen small. */
+  .castle-card__page {
+    display: none;
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin-block: 0.4rem 0.2rem;
+  }
+
+  @media (max-aspect-ratio: 4/5) {
+    /* As with the alphabet, what room it makes goes to the words. */
+    .castle-card:has(> .castle-card__page) {
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+    }
+
+    .castle-card__page {
+      display: block;
+      inline-size: clamp(4.5rem, 50 * var(--seen-vh) - 10.6rem, min(60vw, 18rem));
+    }
+  }
+
   .castle-card__part,
   .castle-card__gap {
     display: grid;

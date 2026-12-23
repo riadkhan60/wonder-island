@@ -7,7 +7,7 @@ import type { CastleActivity } from "@/game/logic/castleHub";
 import { gallopGuide, jumpNow, placeNow } from "@/game/logic/gallopRace";
 import { jobAction } from "@/game/logic/narration";
 import { ORDER_PLACES, orderNow, orderText } from "@/game/logic/royalOrders";
-import { FAMILIES } from "@/game/logic/storyWords";
+import { FAMILIES, STORIES, storyPictures } from "@/game/logic/storyWords";
 import { vehicleIn } from "@/game/logic/vehicles";
 import type { ActivitySession } from "@/game/state/gameStore";
 import { pictureOf } from "@/game/world/castle/pictures";
@@ -259,6 +259,10 @@ describe("the card of each of the castle's games", () => {
     const told = (telling: number) => card(game("telling", 1, { ...seed, hung: 3, phase: "rest", telling }));
     expect(told(0)).toMatchObject({ ask: null, lines: [{ text: "The Seed" }] });
     expect(told(2).lines[0].text).toBe("Then a green shoot came up.");
+    // A page of a book: the picture that belongs to the sentence, and the first one with the title, as on a cover.
+    const story = STORIES.find((s) => s.id === "seed")!;
+    const pages = storyPictures(story, 3).map((at) => `seed:${at}`);
+    expect([0, 1, 2, 3].map((telling) => told(telling).picture)).toEqual([pages[0], ...pages]);
   });
 
   it("has the alphabet to look things up in, and the one more book that is to find its place", () => {
