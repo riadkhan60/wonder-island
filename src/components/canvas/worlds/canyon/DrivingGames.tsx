@@ -34,7 +34,7 @@ function drawKart(drawn: Map<Driver, DrawnKart>, driver: Driver, kart: Kart, dt:
   kartPlace(kart, CANYON_ROADS, aimed);
   let held = drawn.get(driver);
   if (!held) {
-    held = { driver, place: { ...aimed }, steer: kart.steer, front: 0, rear: 0 };
+    held = { driver, place: { ...aimed }, steer: kart.steer, front: 0, rear: 0, size: driver === "milo" ? 1 : 0 };
     drawn.set(driver, held);
   }
   const { place } = held;
@@ -95,7 +95,7 @@ export function DrivingGames() {
     const milo = { x: runtime.player.x, z: runtime.player.z };
     const session = game.activity;
     if (session) {
-      // A Cup waits at Zola's first word until every racer can be drawn on the grid (see `CUP.longestWait`).
+      // A Cup waits, before Zola's first word, until every racer can be drawn on the grid (see `CUP.longestWait`).
       if (session.status === "playing" && playing) game.tickActivity(now, { ...pedals, milo, waiting: !drivingView.fieldShown });
     } else {
       game.tickDrive(now, pedals, milo);

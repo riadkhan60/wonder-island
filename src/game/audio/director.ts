@@ -413,6 +413,10 @@ function activitySounds(activity: ActivityEvent, game?: ActivityGame): Sound[] {
         case "missed":
         case "wrongWay":
           return [["tryagain", { volume: 0.7 }]];
+        // Somebody standing still has done nothing to be told of with a sound, nor has a child who waits for the others.
+        case "help":
+        case "gather":
+          return [];
         // A place gained zooms past when it is told of, a friend named or a place in the first three; the rest of the field is
         // got past as quietly as a place is given up, so a burst of overtakes is not a stream of whooshes.
         case "place":
@@ -771,8 +775,8 @@ function speechTurns() {
       else if (waits) sayAfter(line, turn);
       else if (WEIGHT[turn] >= WEIGHT[busyWith]) sayNow(line, turn);
     },
-    /** Whether something is being said, or is still to be. */
-    busy: (): boolean => Date.now() < busyUntil || waiting !== undefined || held.length > 0,
+    /** Whether something is being said. A line waiting its turn follows at once when it is over. */
+    busy: (): boolean => Date.now() < busyUntil,
     /** The child has settled a call: one still waiting to be said is old news. */
     answered(): void {
       if (waiting?.turn === "call") cancelWaiting();
@@ -935,9 +939,9 @@ function cardWords(title: string, subtitle: string): string {
 let live: ReturnType<typeof speechTurns> | null = null;
 
 /**
- * Whether somebody is being heard to talk in an action game, or is about to
- * be: what is there to be listened to can wait until they have done. It is
- * never so while nothing is read aloud.
+ * Whether somebody is being heard to talk in an action game: what is there to
+ * be listened to can wait until they have done. It is never so while nothing
+ * is read aloud.
  */
 export function talking(): boolean {
   return live !== null && live.busy() && voice.aloud;

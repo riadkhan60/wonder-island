@@ -298,6 +298,35 @@ describe("a driver in trouble", () => {
     expect(driver.backing).toBe(0);
   });
 
+  it("comes to a full stop when it is to stand still, and not only nearly, however many frames a second there are", () => {
+    for (const fps of [30, 60, 90, 120, 144, 240]) {
+      let kart: Kart = { ...parkedKart(roadSpot(20, 0), CANYON_ROADS), speed: 9 };
+      let driver = newDriver(20);
+      let hardest = 0;
+      for (let frame = 0; frame < 3 * fps; frame++) {
+        const drive = driverInput(kart, driver, 1 / fps, CIRCUIT_ROAD, { lane: 0, pace: 0 });
+        driver = drive.driver;
+        hardest = Math.max(hardest, drive.input.brake);
+        kart = stepKart(kart, drive.input, 1 / fps, CANYON_ROADS).kart;
+      }
+      expect(kart.speed, `${fps}`).toBe(0);
+      // It braked on the way, and rolled only the last of it.
+      expect(hardest, `${fps}`).toBeGreaterThan(0.5);
+    }
+  });
+
+  it("eases onto the speed it means to go with a light brake, and only to stand still rolls the last of it", () => {
+    const over = (pace: number) => {
+      const kart: Kart = { ...parkedKart(roadSpot(20, 0), CANYON_ROADS), speed: KART.top * pace + 0.25 };
+      return driverInput(kart, newDriver(20), 1 / FPS, CIRCUIT_ROAD, { lane: 0, pace }).input;
+    };
+    const easing = over(0.4);
+    expect(easing.throttle).toBe(0);
+    expect(easing.brake).toBeGreaterThan(0);
+    expect(easing.brake * KART.brake).toBeLessThan(KART.coast);
+    expect(over(0)).toMatchObject({ throttle: 0, brake: 0 });
+  });
+
   it("backs away from something it has driven nose-first into without seeing it, and goes round it", () => {
     // A barrel left in the middle of the start straight, that the driver knows nothing of.
     const barrel = { ...roadSpot(40, 0), reach: 1.2 };

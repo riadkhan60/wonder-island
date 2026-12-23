@@ -388,6 +388,19 @@ describe("Zola at the Canyon Cup", () => {
     expect(say({ game: "laps", event: { type: "wrongWay" } }, cup)).toEqual({ line: "Turn round and follow the arrows!", tone: "oops" });
   });
 
+  it("says why the Cup has not begun while the others are still coming, and keeps it said until it does", () => {
+    // Words of this tone stay on the screen until something else is said.
+    expect(say({ game: "laps", event: { type: "gather" } }, started("laps"))).toEqual({ line: "Here come all our friends!", tone: "count" });
+  });
+
+  it("tells a child who gets no further round what to do, naming the pedal by the word on it", () => {
+    const cup = started("laps");
+    const help = (how: "go" | "back" | "arrows") => say({ game: "laps", event: { type: "help", how } }, cup);
+    expect(help("go")).toEqual({ line: "Hold GO to drive on!", tone: "help" });
+    expect(help("back")).toEqual({ line: "Hold BRAKE to back up, then steer round!", tone: "help" });
+    expect(help("arrows")).toEqual({ line: "Follow the arrows round the road!", tone: "help" });
+  });
+
   it("counts Milo onto the podium at the finish, and never calls him last", () => {
     const cup = started("laps");
     const finish = (placing: number) => say({ game: "laps", event: { type: "finish", placing } }, cup);
@@ -701,6 +714,7 @@ function everyDrivingEvent(): [ActivityEvent, ActivityGame][] {
 
   const cup = started("laps", 2);
   for (const event of [
+    { type: "gather" },
     { type: "ready" },
     { type: "steady" },
     { type: "go" },
@@ -709,6 +723,9 @@ function everyDrivingEvent(): [ActivityEvent, ActivityGame][] {
     { type: "lap", lap: 3, last: true },
     { type: "missed", mark: 2 },
     { type: "wrongWay" },
+    { type: "help", how: "go" },
+    { type: "help", how: "back" },
+    { type: "help", how: "arrows" },
     { type: "place", place: 1, was: 2, passed: "skip" },
     { type: "place", place: 2, was: 4, passed: null },
     { type: "place", place: 3, was: 4, passed: "pepper" },
@@ -887,7 +904,7 @@ describe("the words of a driving game", () => {
       if (type === "ask") expect(words.tone, label).toBe("call");
       else expect(words.tone, label).not.toBe("call");
       if (type === "finish") expect(words.tone, label).toBe("cheer");
-      if (type === "glow" || type === "lead") expect(words.tone, label).toBe("help");
+      if (type === "glow" || type === "lead" || type === "help") expect(words.tone, label).toBe("help");
       if (type === "slip" || type === "miss" || type === "other" || type === "missed" || type === "wrongWay") expect(words.tone, label).toBe("oops");
     }
   });

@@ -69,6 +69,17 @@ describe("the digger's pad", () => {
     expect(html).toContain("pedal--brake");
   });
 
+  it("lights the pedal it is told to, and no other", () => {
+    const lit = (glow: "go" | "brake" | null) => {
+      const html = renderToStaticMarkup(createElement(DrivePad, { kind: "drive", glow }));
+      return [...html.matchAll(/<button[^>]*data-glow[^>]*>/g)].map(([tag]) => /pedal--(\w+)/.exec(tag)?.[1]);
+    };
+    expect(lit("go")).toEqual(["go"]);
+    expect(lit("brake")).toEqual(["brake"]);
+    expect(lit(null)).toEqual([]);
+    expect(pad("drive")).not.toContain("data-glow");
+  });
+
   it("stands what it is handed inside the pad, after the wheel and the pedals", () => {
     const html = pad("dig", "scoop-here");
     expect(html).toMatch(/drives__pedals.*<i id="scoop-here"><\/i><\/div>$/);

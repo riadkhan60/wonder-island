@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { feedbackLine, MINIGAMES, SMALL_LETTERS } from "../logic/minigames";
 import { speakableText } from "./voice";
 
@@ -38,5 +38,31 @@ describe("speakableText", () => {
     expect(speakableText(wrong)).toBe(wrong);
     expect(speakableText(MINIGAMES.lowercase.instruction)).toBe(MINIGAMES.lowercase.instruction);
     expect(speakableText("A small star is hiding by a small rock.")).toBe("A small star is hiding by a small rock.");
+  });
+});
+
+describe("whether lines are really read aloud", () => {
+  /** A voice of a device that has these voices to speak with. */
+  async function speaking(voices: readonly { lang: string; localService: boolean }[]) {
+    vi.resetModules();
+    vi.stubGlobal("window", { speechSynthesis: { getVoices: () => voices.map((voice) => ({ name: "A voice", default: false, ...voice })), cancel: () => {}, speak: () => {} } });
+    return (await import("./voice")).voice;
+  }
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it("they are while the voice is switched on, on a device with a voice of its own", async () => {
+    const voice = await speaking([{ lang: "en-GB", localService: true }]);
+    expect(voice.aloud).toBe(true);
+    voice.setEnabled(false);
+    expect(voice.aloud).toBe(false);
+    voice.setEnabled(true);
+    expect(voice.aloud).toBe(true);
+  });
+
+  it("they are not where there is none, nor where a line would have to be sent away to be spoken, nor where none speaks English", async () => {
+    for (const voices of [[], [{ lang: "en-US", localService: false }], [{ lang: "fr-FR", localService: true }]]) expect((await speaking(voices)).aloud).toBe(false);
   });
 });

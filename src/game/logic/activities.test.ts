@@ -293,7 +293,7 @@ describe("the canyon's driving games", () => {
     expect(kartOf(off.game).speed).toBeGreaterThan(KART.top * 0.6);
   });
 
-  it("keep Zola at her first word in the Cup while the field is not there yet, and go on once it is", () => {
+  it("keep Zola from her first word in the Cup while the field is not there yet, and go on once it is", () => {
     let game = driving("laps");
     const events: ActivityEvent[] = [];
     for (let now = DT; now < 5; now += DT) {
@@ -301,10 +301,10 @@ describe("the canyon's driving games", () => {
       game = step.game;
       events.push(...step.events);
     }
-    expect(kinds(events)).toEqual(["ready"]);
+    expect(kinds(events)).toEqual(["gather"]);
     expect(kartOf(game).speed).toBe(0);
     const off = play(game, 3, still, 5, FAR_AWAY, GO);
-    expect(kinds(off.events)).toEqual(expect.arrayContaining(["steady", "go"]));
+    expect(kinds(off.events)).toEqual(expect.arrayContaining(["ready", "steady", "go"]));
   });
 
   it("pick a start line at the long jump with the wheel, and set off with the go pedal", () => {

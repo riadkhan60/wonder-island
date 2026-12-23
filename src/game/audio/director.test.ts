@@ -5,7 +5,7 @@ import { CANYON_ROADS, KART_HOME } from "@/game/logic/canyonDriving";
 import { waitingKart, type DriveMode } from "@/game/logic/freeDrive";
 import { KART, parkedKart, type KartEvent } from "@/game/logic/kart";
 import { SKITTLES } from "@/game/logic/kartSkittles";
-import type { RacerId } from "@/game/logic/lapRace";
+import { CUP, type RacerId } from "@/game/logic/lapRace";
 import { waitingEngine } from "@/game/logic/railDrive";
 import { ENGINE, type EngineEvent } from "@/game/logic/railEngine";
 import { ENGINE_LINE } from "@/game/logic/railwaySite";
@@ -1183,6 +1183,22 @@ describe("the driving games", () => {
       for (const volume of volumes()) expect(volume).toBeLessThan(1);
     });
 
+    it("makes no sound of its own while the others come to the grid: the words are all", () => {
+      playing("laps");
+      happen({ game: "laps", event: { type: "gather" } });
+      expect(played()).toEqual([]);
+      expect(said()).toEqual(["Here come all our friends!"]);
+      // Zola's "Ready…" waits at least until that has been said.
+      expect(CUP.gatherFor * 1000).toBeGreaterThanOrEqual(sayingTime("Here come all our friends!"));
+    });
+
+    it("makes no sound of its own when it helps a child on who gets no further: the words are all", () => {
+      playing("laps");
+      for (const how of ["go", "back", "arrows"] as const) happen({ game: "laps", event: { type: "help", how } });
+      expect(played()).toEqual([]);
+      expect(said()[0]).toBe("Hold GO to drive on!");
+    });
+
     it("bonks softly when Milo's kart touches another, louder the harder they meet", () => {
       playing("laps");
       happen({ game: "laps", event: { type: "nudge", racer: "skip", x: 0, z: 0, speed: 1 } });
@@ -1372,11 +1388,15 @@ describe("the driving games", () => {
       const first = playing("skittles");
       const pins = first.id === "skittles" ? first.state.pins : [];
       const events: ActivityEvent[] = [
+        { game: "laps", event: { type: "gather" } },
         { game: "laps", event: { type: "ready" } },
         { game: "laps", event: { type: "lap", lap: 2, last: false } },
         { game: "laps", event: { type: "lap", lap: 3, last: true } },
         { game: "laps", event: { type: "missed", mark: 1 } },
         { game: "laps", event: { type: "wrongWay" } },
+        { game: "laps", event: { type: "help", how: "go" } },
+        { game: "laps", event: { type: "help", how: "back" } },
+        { game: "laps", event: { type: "help", how: "arrows" } },
         { game: "laps", event: { type: "place", place: 1, was: 2, passed: "skip" } },
         { game: "laps", event: { type: "finish", placing: 3 } },
         { game: "gates", event: { type: "ask", sum: SUM, first: true } },

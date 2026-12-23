@@ -28,7 +28,7 @@ import { harbourWords } from "./harbourWords";
 import { SKITTLES, choiceLook } from "./kartSkittles";
 import type { Bell } from "./lambRoundUp";
 import { gardenWords } from "./gardenGameWords";
-import { READY_WORDS } from "./lapRace";
+import { READY_WORDS, type Help } from "./lapRace";
 import { JUMP, padLabel } from "./longJump";
 import { numberWord } from "./narration";
 import { PARCELS, houseLook, postGuide, type Clue, type Turn } from "./parcelPost";
@@ -139,6 +139,13 @@ export function againWords(id: ActionGameId): ActionWords {
 
 /** The places of a race that are told of: the three that stand on the podium. */
 const PLACE_WORDS = ["first", "second", "third"] as const;
+
+/** What Zola tells a child who gets no further round: each pedal by the word that is on it. */
+const CUP_HELP: Readonly<Record<Help, string>> = {
+  go: "Hold GO to drive on!",
+  back: "Hold BRAKE to back up, then steer round!",
+  arrows: "Follow the arrows round the road!",
+};
 
 /** A sum asked, as it is written and as it is read out; `then` is what to do with the answer. */
 export function sumQuestion(sum: Sum, then = ""): { line: string; say: string } {
@@ -303,6 +310,9 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
       if (game.id !== "laps") return null;
       const event = activity.event;
       switch (event.type) {
+        case "gather":
+          // Said for as long as it takes them, so it does not fade.
+          return { line: "Here come all our friends!", tone: "count" };
         case "ready":
           return { line: READY_WORDS[0], tone: "go" };
         case "steady":
@@ -316,6 +326,8 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
           return { line: "Back to the glowing stripe!", tone: "oops" };
         case "wrongWay":
           return { line: "Turn round and follow the arrows!", tone: "oops" };
+        case "help":
+          return { line: CUP_HELP[event.how], tone: "help" };
         case "place": {
           // Only a place gained is told of: into the first three, the place; further down the field, the friend got past, when one is named.
           const named = PLACE_WORDS[event.place - 1];
