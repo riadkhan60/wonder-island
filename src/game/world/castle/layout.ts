@@ -576,12 +576,12 @@ const shutters = (word: JoinedWord, x: number, z: number, turn: number, hint: st
 
 /** Milo's helping job here: six little sleepy towers, each with a pair of shutters for him to open. */
 export const SHUTTERS: readonly (JobSpotSpec & { word: JoinedWord })[] = [
-  shutters({ left: "rain", right: "bow" }, -16, 63.6, 1.25, "Along the grass west of the drive."),
+  shutters({ left: "rain", right: "bow" }, -16, 63.6, 1.6, "Along the grass west of the drive."),
   shutters({ left: "sun", right: "flower" }, 13.6, 9.5, Math.PI, "In the courtyard, south of the kitchen garden."),
-  shutters({ left: "star", right: "fish" }, -45.4, -6, 0.5, "By the moat, north of the stepping stones."),
+  shutters({ left: "star", right: "fish" }, -45.4, -6, 0.45, "By the moat, north of the stepping stones."),
   shutters({ left: "snow", right: "man" }, 19, -50.4, -1.2, "Behind the castle, east of the small bridge."),
-  shutters({ left: "cup", right: "cake" }, 48.4, 21, -1.35, "On the way from the stables to the maze."),
-  shutters({ left: "butter", right: "fly" }, -27, -70, 1, "West of Orchard Hill."),
+  shutters({ left: "cup", right: "cake" }, 48.4, 21, -1.8, "On the way from the stables to the maze."),
+  shutters({ left: "butter", right: "fly" }, -27, -70, 1.03, "West of Orchard Hill."),
 ];
 
 // ---------------------------------------------------------------------------
