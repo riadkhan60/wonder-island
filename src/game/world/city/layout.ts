@@ -430,7 +430,7 @@ export function buildClearZones(): ClearZone[] {
     { x: GLASS_GARDEN.x, z: GLASS_GARDEN.z, radius: GLASS_GARDEN.radius + 2 },
     { x: HILL.x, z: HILL.z, radius: HILL.radius },
     // The racer's bay, and the lane it leaves by.
-    ...along({ x: BAY.x - 3, z: BAY.z }, { x: BAY.x + 15, z: BAY.z }, 3.6),
+    ...along({ x: BAY.x - 3, z: BAY.z }, { x: BAY.x + 38, z: BAY.z }, 2.6),
   ];
   // The camera starts behind Milo, looking over his shoulder.
   for (const back of [6, 10.5, 14]) zones.push({ x: SPAWN.x, z: SPAWN.z + back, radius: 5.2 });

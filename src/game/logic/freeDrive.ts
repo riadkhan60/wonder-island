@@ -15,6 +15,7 @@
  * pulls up by itself; and Milo is never set down inside anything, in deep
  * water, or out of reach of his kart.
  */
+import type { HoverEvent } from "./hover";
 import type { Engine, EngineEvent } from "./railEngine";
 import { halting, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
 
@@ -50,7 +51,9 @@ export type DriveEvent =
   /** Something happened to the kart, for the sound of it. */
   | { type: "kart"; event: KartEvent }
   /** Something happened to the steam engine, for the sound of it. */
-  | { type: "engine"; event: EngineEvent };
+  | { type: "engine"; event: EngineEvent }
+  /** Something happened to the hover racer, for the sound of it. */
+  | { type: "hover"; event: HoverEvent };
 
 /** The kart standing parked at a spot, waiting for Milo. */
 export function waitingKart(spot: { x: number; z: number; yaw: number }, world: Pick<KartWorld, "support">, now: number): DriveState {

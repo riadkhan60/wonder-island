@@ -1,0 +1,291 @@
+import { describe, expect, it } from "vitest";
+import { PLAYER } from "@/game/config/player";
+import { createRng, randRange } from "@/game/core/rng";
+import { solids } from "@/game/world/clearance";
+import { BOOST_STRIPS, HOP_LINE, LAP_LENGTH, onRoad, roadNearest, roadSpot } from "@/game/world/city/circuit";
+import { WORLD } from "@/game/world/city/config";
+import { BALLOON, COILS, FOOTBRIDGE, HOME, MUSIC_BOX, NPCS, PARK_GEAR, REELS, ROBOTS, ROOFS, ROOF_BRIDGES, SIGNPOST, STARS } from "@/game/world/city/layout";
+import { AVENUE, BAY, CANAL, CIRCUIT, PATHS } from "@/game/world/city/sites";
+import { canalDistance, coastRadius, terrainHeight } from "@/game/world/city/terrain";
+import { CITY_AIR, CITY_GROUND, RACER_HOME } from "./cityDriving";
+import { HOVER, HOVER_SEAT, asHover, restingHover, stepHover, type Hover, type HoverEvent, type HoverInput } from "./hover";
+import { wrapYaw } from "./kart";
+
+const STEP = 1 / 60;
+const GO: HoverInput = { steer: 0, throttle: 1, brake: 0 };
+
+const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const at = (x: number, z: number, yaw = 0): Hover => restingHover({ x, z, yaw }, CITY_AIR, terrainHeight(x, z));
+
+function fly(hover: Hover, seconds: number, input: (now: Hover, t: number) => HoverInput, look: (now: Hover) => void = () => {}): { hover: Hover; events: HoverEvent[] } {
+  let now = hover;
+  const events: HoverEvent[] = [];
+  for (let i = 0; i < Math.round(seconds / STEP); i++) {
+    const step = stepHover(now, input(now, i * STEP), STEP, CITY_AIR);
+    now = step.hover;
+    events.push(...step.events);
+    look(now);
+  }
+  return { hover: now, events };
+}
+
+/** The wheel turned towards a point, as a child who knows where they want to go turns it. */
+function towards(now: Hover, x: number, z: number): number {
+  const off = wrapYaw(Math.atan2(x - now.x, z - now.z) - now.yaw);
+  return Math.max(-1, Math.min(1, -off * 2));
+}
+
+/** Driven round the lap by a steady hand, looking a little way up the road. */
+const lapHand = (hop: boolean) => (now: Hover): HoverInput => {
+  const { along } = roadNearest(now.x, now.z);
+  const spot = roadSpot(along + 7 + now.speed * 0.35, 0);
+  const steer = towards(now, spot.x, spot.z);
+  return { steer, throttle: Math.abs(steer) > 0.95 ? 0.6 : 1, brake: 0, hop: hop && along > HOP_LINE.from && along < HOP_LINE.edge };
+};
+
+describe("Cogwheel City as a place to drive a hover racer", () => {
+  it("has everything that stands in the way: what is solid, the Copper Pot, the balloon, the signpost, the music box, the friends, the reels, the spring and the clockwork robots", () => {
+    const has = (spot: { x: number; z: number }, reach: number) => CITY_AIR.obstacles.some((o) => apart(o, spot) < 1e-6 && o.reach >= reach - 1e-6);
+    for (const solid of solids("city")) expect(has(solid, solid.reach), `solid at ${solid.x}, ${solid.z}`).toBe(true);
+    expect(has(HOME, HOME.radius)).toBe(true);
+    expect(has(BALLOON, 1)).toBe(true);
+    expect(has(SIGNPOST, 0.2)).toBe(true);
+    expect(has(MUSIC_BOX, 0.5)).toBe(true);
+    for (const npc of NPCS) expect(has(npc, 0.6), npc.id).toBe(true);
+    for (const reel of REELS) expect(has(reel, reel.radius), reel.id).toBe(true);
+    for (const coil of COILS) expect(has(coil, coil.capRadius), coil.id).toBe(true);
+    for (const robot of ROBOTS) expect(has(robot, 0.35), robot.id).toBe(true);
+    // Getting out, Milo is kept clear of the very same things.
+    expect(CITY_GROUND.obstacles).toBe(CITY_AIR.obstacles);
+  });
+
+  it("leaves the race road free of anything to bump into, from edge to edge", () => {
+    for (let along = 0; along < LAP_LENGTH; along += 1) {
+      for (const side of [-1, 0, 1]) {
+        const spot = roadSpot(along, side * CIRCUIT.halfWidth);
+        for (const thing of CITY_AIR.obstacles) expect(apart(thing, spot), `${along}, side ${side}`).toBeGreaterThan(thing.reach + 0.3);
+      }
+    }
+  });
+
+  it("is quickest on the race road, slower on streets and grass, slowest on the water", () => {
+    for (let along = 0; along < LAP_LENGTH; along += 3) {
+      const { x, z } = roadSpot(along, 0);
+      expect(CITY_AIR.surface(x, z), `${along}`).toBe(canalDistance(x, z) < -0.2 ? "water" : canalDistance(x, z) > 0.2 ? "road" : CITY_AIR.surface(x, z));
+    }
+    expect(CITY_AIR.surface(AVENUE.x, 30)).toBe("sand");
+    expect(CITY_AIR.surface(-55, CANAL.z)).toBe("water");
+    expect(CITY_AIR.surface(0, coastRadius(Math.PI / 2) + 2)).toBe("water");
+    expect(CITY_AIR.surface(76, 4)).toBe("sand");
+  });
+
+  it("floats over the water and never under it, and over the flat gear", () => {
+    expect(CITY_AIR.floor(-60, CANAL.z, 0)).toBe(WORLD.seaLevel);
+    expect(terrainHeight(-60, CANAL.z)).toBeLessThan(-0.3);
+    expect(CITY_AIR.floor(PARK_GEAR.x, PARK_GEAR.z, 1.6)).toBeCloseTo(PARK_GEAR.y + PARK_GEAR.height, 6);
+    const across = fly(at(PARK_GEAR.x - 9, PARK_GEAR.z, Math.PI / 2), 1.9, () => GO);
+    expect(across.hover.x).toBeGreaterThan(PARK_GEAR.x + PARK_GEAR.radius);
+    expect(across.events.filter((e) => e.type === "bump")).toEqual([]);
+  });
+
+  it("passes under the little bridges between the roofs, and leaves the footbridge to those who walk", () => {
+    for (const bridge of ROOF_BRIDGES) {
+      expect(CITY_AIR.floor(bridge.x, bridge.z, terrainHeight(bridge.x, bridge.z))).toBeCloseTo(terrainHeight(bridge.x, bridge.z), 6);
+      // Seen from up there, it is something to stand on.
+      expect(CITY_AIR.floor(bridge.x, bridge.z, 6)).toBeGreaterThan(5);
+    }
+    expect(CITY_AIR.floor(ROOFS[0].x, ROOFS[0].z, 6)).toBeGreaterThan(5.5);
+    // Driven at from either end, and from the water beside it, it is never got on to.
+    const { x, z, length, dirX, dirZ } = FOOTBRIDGE;
+    const onDeck = (h: Hover) => Math.abs((h.x - x) * dirX + (h.z - z) * dirZ) < length / 2 - 1 && Math.abs((h.x - x) * dirZ - (h.z - z) * dirX) < 0.9;
+    for (const [fromX, fromZ] of [
+      [x + dirX * 14, z + dirZ * 14],
+      [x - dirX * 14, z - dirZ * 14],
+      [x - 7, z],
+    ]) {
+      const start = at(fromX, fromZ, Math.atan2(x - fromX, z - fromZ));
+      const { hover, events } = fly(start, 4, () => GO, (now) => expect(onDeck(now)).toBe(false));
+      expect(events.some((e) => e.type === "bump"), `from ${fromX}, ${fromZ}`).toBe(true);
+      // And it comes away from it again.
+      const away = fly(hover, 2.5, () => ({ steer: 0, throttle: 0, brake: 1 })).hover;
+      expect(apart(away, hover)).toBeGreaterThan(5);
+    }
+  });
+
+  it("holds a hop asked for on the run-up until the bank, whichever way it comes, and nowhere else", () => {
+    const south = roadSpot(HOP_LINE.edge - 6, 1);
+    expect(CITY_AIR.ledge(south.x, south.z, south.yaw)).toBeCloseTo(6, 1);
+    const north = roadSpot(HOP_LINE.far + 6, 1);
+    expect(CITY_AIR.ledge(north.x, north.z, north.yaw + Math.PI)).toBeCloseTo(6, 1);
+    // Pointing the other way, across the road, off the road, or far from the canal, it hops at once.
+    expect(CITY_AIR.ledge(south.x, south.z, south.yaw + Math.PI)).toBeNull();
+    expect(CITY_AIR.ledge(south.x, south.z, south.yaw + Math.PI / 2)).toBeNull();
+    const beside = roadSpot(HOP_LINE.edge - 6, CIRCUIT.halfWidth + 3);
+    expect(CITY_AIR.ledge(beside.x, beside.z, beside.yaw)).toBeNull();
+    for (const along of [HOP_LINE.from - 2, (HOP_LINE.edge + HOP_LINE.far) / 2, 40, 200]) {
+      const spot = roadSpot(along, 0);
+      expect(CITY_AIR.ledge(spot.x, spot.z, spot.yaw), `${along}`).toBeNull();
+    }
+  });
+
+  it("carries a hop from the run-up clean over the canal, at a crawl of the pedal as at full tilt, and either way round", () => {
+    for (const back of [false, true]) {
+      for (const share of [0.35, 0.6, 1]) {
+        const from = back ? HOP_LINE.far + 9 : HOP_LINE.edge - 9;
+        const spot = roadSpot(from, -1);
+        const start = { ...at(spot.x, spot.z, back ? spot.yaw + Math.PI : spot.yaw), speed: share * HOVER.top };
+        const { hover, events } = fly(start, 26 / (share * HOVER.top) + 1.2, (_now, t) => ({ steer: 0, throttle: share, brake: 0, hop: t < 0.2 }));
+        const which = `${back ? "back" : "on"} at ${share}`;
+        expect(events.filter((e) => e.type === "hop"), which).toHaveLength(1);
+        expect(events.filter((e) => e.type === "splash"), which).toHaveLength(0);
+        const { along } = roadNearest(hover.x, hover.z);
+        expect(back ? HOP_LINE.edge - along : along - HOP_LINE.far, which).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it("without a hop it splashes through and comes up the other bank by itself, a little later, however gently it is driven", () => {
+    const spot = roadSpot(HOP_LINE.edge - 9, 0);
+    const start = { ...at(spot.x, spot.z, spot.yaw), speed: HOVER.top };
+    const time = (input: HoverInput) => {
+      let there = Infinity;
+      let t = 0;
+      fly(start, 6, () => input, (now) => {
+        t += STEP;
+        if (there === Infinity && roadNearest(now.x, now.z).along > HOP_LINE.far + 3) there = t;
+      });
+      return there;
+    };
+    const wet = time(GO);
+    const dry = time({ ...GO, hop: true });
+    expect(wet - dry).toBeGreaterThan(0.35);
+    expect(wet - dry).toBeLessThan(2.5);
+    const slow = fly(at(spot.x, spot.z, spot.yaw), 40, () => ({ steer: 0, throttle: 0.1, brake: 0 }));
+    expect(roadNearest(slow.hover.x, slow.hover.z).along).toBeGreaterThan(HOP_LINE.far + 5);
+  });
+
+  it("comes up out of the canal anywhere along it, on either side, from a standstill", () => {
+    for (let x = -72; x <= -49; x += 1.5) {
+      // Not where the footbridge or the wheel stands.
+      if (Math.abs(x - FOOTBRIDGE.x) < 3 || x > -52.5) continue;
+      for (const yaw of [0, Math.PI]) {
+        const { hover } = fly(at(x, CANAL.z, yaw), 4, (now, t) => ({ steer: t > 2 ? 0.3 : 0, throttle: 1, brake: 0 }));
+        expect(canalDistance(hover.x, hover.z), `at ${x}, heading ${yaw}`).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it("goes round the whole lap under a steady hand without a bump, in about half a minute, catching boosts on the way", () => {
+    const spot = roadSpot(-6, 0);
+    let widest = 0;
+    let far = 0;
+    let last = -6;
+    let took = 0;
+    const { events } = fly(at(spot.x, spot.z, spot.yaw), 45, lapHand(true), (now) => {
+      if (far > LAP_LENGTH) return;
+      const { along, distance } = roadNearest(now.x, now.z);
+      let by = along - ((last + LAP_LENGTH) % LAP_LENGTH);
+      if (by < -LAP_LENGTH / 2) by += LAP_LENGTH;
+      if (by > LAP_LENGTH / 2) by -= LAP_LENGTH;
+      far += by;
+      last = along;
+      took += STEP;
+      widest = Math.max(widest, distance);
+    });
+    expect(far).toBeGreaterThan(LAP_LENGTH);
+    expect(took).toBeGreaterThan(26);
+    expect(took).toBeLessThan(38);
+    expect(widest).toBeLessThan(CIRCUIT.halfWidth);
+    expect(events.filter((e) => e.type === "bump")).toEqual([]);
+    expect(events.filter((e) => e.type === "splash")).toEqual([]);
+    expect(events.filter((e) => e.type === "boost").length).toBeGreaterThan(1);
+  });
+
+  it("catches each star that hangs high over a road or the canal with one hop beneath it, and without a hop goes by under it", () => {
+    const high = STARS.filter((star) => star.ride === "driving");
+    expect(high).toHaveLength(3);
+    for (const star of high) {
+      const reach = (h: Hover) => Math.hypot(h.x - star.x, h.y + HOVER_SEAT - star.y, h.z - star.z);
+      const road = roadNearest(star.x, star.z);
+      const yaw = onRoad(star.x, star.z) && star.id !== "city-star-avenue" ? roadSpot(road.along, 0).yaw : 0;
+      const from = at(star.x - Math.sin(yaw) * 20, star.z - Math.cos(yaw) * 20, yaw);
+      let near = Infinity;
+      fly(from, 5, () => GO, (now) => (near = Math.min(near, reach(now))));
+      expect(near, `${star.id} without a hop`).toBeGreaterThan(PLAYER.collectRadius + 0.2);
+      // Hopping anywhere in a good stretch before it does it, so nobody has to be quick.
+      let good = 0;
+      for (let before = 2; before <= 16; before += 0.5) {
+        let close = Infinity;
+        fly(from, 5, (now) => ({ ...GO, hop: apart(now, star) < before && apart(now, star) > before - 1.5 }), (now) => (close = Math.min(close, reach(now))));
+        if (close < PLAYER.collectRadius - 0.05) good++;
+      }
+      expect(good * 0.5, `${star.id}: metres of road to hop from`).toBeGreaterThanOrEqual(4);
+      // And straight up from below it.
+      if (terrainHeight(star.x, star.z) < 1) continue;
+      let up = Infinity;
+      fly(at(star.x + 0.8, star.z, yaw), 1.5, () => ({ steer: 0, throttle: 0, brake: 0, hop: true }), (now) => (up = Math.min(up, reach(now))));
+      expect(up, `${star.id} from below`).toBeLessThan(PLAYER.collectRadius);
+    }
+  });
+
+  it("waits in a bay by the road, with its nose along a clear way out to the race", () => {
+    expect(RACER_HOME).toEqual({ x: BAY.x, z: BAY.z, yaw: BAY.yaw });
+    expect(apart(RACER_HOME, NPCS.find((npc) => npc.id === "jett")!)).toBeLessThan(9);
+    for (const thing of CITY_AIR.obstacles) expect(apart(thing, RACER_HOME)).toBeGreaterThan(thing.reach + HOVER.radius + 1);
+  });
+
+  it("can be driven down the middle of every street", () => {
+    for (const { points, half } of PATHS) {
+      for (let i = 0; i + 1 < points.length; i++) {
+        const [a, b] = [points[i], points[i + 1]];
+        const length = Math.hypot(b.x - a.x, b.z - a.z);
+        for (let s = 0; s <= length; s += 0.5) {
+          const [x, z] = [a.x + ((b.x - a.x) * s) / length, a.z + ((b.z - a.z) * s) / length];
+          for (const thing of CITY_AIR.obstacles) expect(apart(thing, { x, z }), `street at ${x.toFixed(1)}, ${z.toFixed(1)}, ${half} wide`).toBeGreaterThan(thing.reach + HOVER.radius);
+        }
+      }
+    }
+  });
+
+  it("is never lost: from anywhere it can be, turned towards the race road and let go, or backed off first, it gets there", () => {
+    const rng = createRng(3);
+    let tried = 0;
+    while (tried < 120) {
+      const [x, z] = [randRange(rng, -88, 88), randRange(rng, -88, 88)];
+      if (terrainHeight(x, z) < WORLD.deepWaterLimit + 0.1) continue;
+      if (CITY_AIR.obstacles.some((thing) => apart(thing, { x, z }) < thing.reach + HOVER.radius)) continue;
+      if (CITY_AIR.floor(x, z, 9) > terrainHeight(x, z) + 1) continue;
+      tried++;
+      let reached = false;
+      let stuck = 0;
+      let back = 0;
+      let way = 1;
+      let now = at(x, z, randRange(rng, -3, 3));
+      for (let t = 0; t < 60 && !reached; t += STEP) {
+        const road = roadNearest(now.x, now.z);
+        const goal = roadSpot(road.along, 0);
+        // A child who runs into something backs off a little, points past it and goes on.
+        if (back > 0) back -= STEP;
+        else if (Math.abs(now.speed) < 1 && t > 1) stuck += STEP;
+        else stuck = 0;
+        if (stuck > 0.5) {
+          stuck = 0;
+          back = 2.4;
+          way = -way;
+        }
+        const input: HoverInput = back > 1.4 ? { steer: way, throttle: 0, brake: 1 } : back > 0 ? { steer: 0, throttle: 1, brake: 0 } : { steer: towards(now, goal.x, goal.z), throttle: 0.7, brake: 0 };
+        now = asHover(stepHover(now, input, STEP, CITY_AIR).hover);
+        reached = onRoad(now.x, now.z);
+      }
+      expect(reached, `from ${x.toFixed(1)}, ${z.toFixed(1)}: got to ${now.x.toFixed(1)}, ${now.z.toFixed(1)}`).toBe(true);
+    }
+  }, 60_000);
+
+  it("lays each boost strip on the road itself, where a racer feels it", () => {
+    BOOST_STRIPS.forEach((strip, i) => {
+      const spot = roadSpot(strip.along + strip.length / 2, strip.side);
+      expect(CITY_AIR.strip(spot.x, spot.z)).toBe(i);
+      expect(CITY_AIR.surface(spot.x, spot.z)).toBe("road");
+    });
+  });
+});

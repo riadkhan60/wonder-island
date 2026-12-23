@@ -72,9 +72,8 @@ import {
   type TuneState,
 } from "@/game/logic/tunes";
 import { drivenEngine } from "@/game/logic/railDrive";
-import type { EngineInput } from "@/game/logic/railEngine";
 import { ENGINE_LINE } from "@/game/logic/railwaySite";
-import { boardVehicle, leaveVehicle, leftStanding, tickVehicle, vehicleIn, waitingVehicle } from "@/game/logic/vehicles";
+import { boardVehicle, leaveVehicle, leftStanding, tickVehicle, vehicleIn, waitingVehicle, type DriverInput } from "@/game/logic/vehicles";
 import { CABIN_PATH, CABLE_CAR } from "@/game/world/peaks/courses";
 import {
   WORLD_IDS,
@@ -274,7 +273,7 @@ interface GameState {
    * nobody in it only stands; one whose driver is listening to a friend or
    * looking at a card pulls up by itself.
    */
-  tickDrive: (now: number, input: EngineInput, milo: { x: number; z: number }) => void;
+  tickDrive: (now: number, input: DriverInput, milo: { x: number; z: number }) => void;
   /** Milo hops into the kart he is standing by or, at the wheel, out of it: at once, or as soon as it has been pulled up. */
   hopKart: () => void;
   /** Moves Shimmer along to `now` between the garden's games, with the child's hands and where Milo is. */
@@ -445,6 +444,8 @@ export const useGameStore = create<GameState>()((set, get) => {
         gameEvents.emit("kart-out", {});
       } else if (event.type === "engine") {
         gameEvents.emit("engine-event", event.event);
+      } else if (event.type === "hover") {
+        gameEvents.emit("hover-event", event.event);
       } else {
         gameEvents.emit("kart-event", event.event);
       }

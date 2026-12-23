@@ -91,7 +91,8 @@ describe("what is put by hand in Cogwheel City", () => {
   });
 
   it("leaves the racer's bay and its way out to the road free", () => {
-    for (let along = -2; along <= 12; along += 1) {
+    // Straight on, as far as a child gets who only holds Go for a while.
+    for (let along = -2; along <= 36; along += 1) {
       const spot = { x: BAY.x + along, z: BAY.z };
       for (const solid of solids("city")) expect(apart(spot, solid) - solid.reach, `${along} along, something at ${solid.x.toFixed(1)},${solid.z.toFixed(1)}`).toBeGreaterThan(1.6);
     }
