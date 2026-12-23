@@ -121,7 +121,7 @@ export function PlayControls() {
 
   if (riding && button) {
     return (
-      <Button tone={button.tone} size="lg" className="talk-prompt" onClick={interact}>
+      <Button tone={button.tone} size="lg" className="hop-off" onClick={interact}>
         <Icon name={button.icon} />
         {button.label}
         {!touch && <Key>E</Key>}

@@ -26,7 +26,7 @@ import {
   type AnyPress,
 } from "@/game/logic/activities";
 import { rideOver, startCableRide, type CableRide, type CableStop } from "@/game/logic/cableRide";
-import { fairRideNear, fairRideOff, startFairRide, tickFairRide, type FairRide, type FairRideId } from "@/game/logic/fairRides";
+import { fairRideNear, fairRideOff, leaveCarousel, spinNow, startFairRide, tickFairRide, type CarouselSpin, type FairRide, type FairRideId } from "@/game/logic/fairRides";
 import { celebrationFromRewards, type Celebration } from "@/game/logic/celebrations";
 import { npcDialog, type DialogScript } from "@/game/logic/dialogs";
 import { drivenKart, nearKart as withinReach, type DriveEvent, type DriveState } from "@/game/logic/freeDrive";
@@ -179,9 +179,10 @@ interface GameState {
   nearCable: CableStop | null;
   /** The cable car's ride while Milo is in a cabin; null on his feet. */
   ride: CableRide | null;
-  /** The ride at Lantern Fair he could get on, and the one he is on. */
+  /** The ride at Lantern Fair he could get on, and the one he is on; and how far the carousel there has been turned by his rides on it. */
   nearFairRide: FairRideId | null;
   fairRide: FairRide | null;
+  fairSpin: CarouselSpin;
   /**
    * Milo's kart in Turbo Canyon, between the canyon's games: standing parked,
    * or with him at the wheel. Null in every other world, and until the canyon
@@ -567,6 +568,7 @@ export const useGameStore = create<GameState>()((set, get) => {
     ride: null,
     nearFairRide: null,
     fairRide: null,
+    fairSpin: leaveCarousel(null, 0),
     drive: null,
     nearKart: false,
     shimmer: null,
@@ -984,7 +986,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       }
       if (state.phase !== "playing") return;
       const { ride, events } = tickFairRide(fairRide, now);
-      if (ride !== fairRide) set({ fairRide: ride });
+      if (ride !== fairRide) set(ride || fairRide.id === "helter" ? { fairRide: ride } : { fairRide: ride, fairSpin: leaveCarousel(fairRide, now) });
       for (const event of events) gameEvents.emit("fair-ride", { id: fairRide.id, part: event.type === "part" ? event.part : event.type });
       if (!ride) requestTeleport(fairRideOff(fairRide, now));
     },
@@ -994,14 +996,14 @@ export const useGameStore = create<GameState>()((set, get) => {
       const { fairRide, nearFairRide } = state;
       if (fairRide) {
         if (state.phase !== "playing" || runtime.time - fairRide.since < RIDE_SETTLED) return;
-        set({ fairRide: null });
+        set(fairRide.id === "helter" ? { fairRide: null } : { fairRide: null, fairSpin: leaveCarousel(fairRide, runtime.time) });
         requestTeleport(fairRideOff(fairRide, runtime.time));
         gameEvents.emit("fair-ride", { id: fairRide.id, part: "off" });
         return;
       }
       if (nearFairRide === null || isInputBlocked(state)) return;
       stopTune();
-      const ride = startFairRide(nearFairRide, runtime.player, runtime.time);
+      const ride = startFairRide(nearFairRide, runtime.player, runtime.time, spinNow(state.fairSpin, runtime.time));
       set({ fairRide: ride, nearFairRide: null });
       gameEvents.emit("fair-ride", { id: ride.id, part: ride.told });
     },

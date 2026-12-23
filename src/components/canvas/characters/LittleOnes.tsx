@@ -12,6 +12,7 @@ import { runtime } from "@/game/state/runtime";
 import { solidMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { getLittleOneGeometry } from "./friendParts";
+import { HANG_TIME, hangingAt } from "./hanging";
 
 /** A little faster than Milo can run, so they always catch up. */
 const MAX_SPEED = 8;
@@ -34,6 +35,8 @@ interface LittleState {
   pace: number;
   placed: boolean;
   offset: number;
+  /** Of a kind that hangs: how far up to its rail it is, from 0 on the ground to 1 hanging. */
+  up: number;
 }
 
 /**
@@ -51,7 +54,7 @@ export function LittleOnes() {
   const geometry = getLittleOneGeometry(kind);
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const little = useRef<LittleState[]>(
-    littleOnes.map((d, i) => ({ x: d.x, y: d.y, z: d.z, yaw: i * 2.1, pace: 0, placed: false, offset: i * 1.9 })),
+    littleOnes.map((d, i) => ({ x: d.x, y: d.y, z: d.z, yaw: i * 2.1, pace: 0, placed: false, offset: i * 1.9, up: 0 })),
   );
 
   useFrame((_, rawDelta) => {
@@ -61,6 +64,7 @@ export function LittleOnes() {
     const followers = progress.found;
     const home = world.npc(world.mission.host);
     const view = runtime.view;
+    const lead = runtime.waitAt ?? view;
     const t = runtime.time;
 
     for (let i = 0; i < littleOnes.length; i++) {
@@ -87,9 +91,9 @@ export function LittleOnes() {
         targetX = spot.x;
         targetZ = spot.z;
       } else if (order === 0) {
-        targetX = view.x;
-        targetZ = view.z;
-        leaderY = view.y;
+        targetX = lead.x;
+        targetZ = lead.z;
+        leaderY = lead.y;
         keepBack = FOLLOW_MILO;
       } else {
         const leader = little.current[littleOnes.findIndex((other) => other.id === followers[order - 1])];
@@ -127,9 +131,9 @@ export function LittleOnes() {
         // Nothing to chase: look at Milo if he is near, otherwise at mum.
         const toMiloX = view.x - d.x;
         const toMiloZ = view.z - d.z;
-        if (mode === "home") {
+        if (mode === "home" && d.up === 0) {
           d.yaw = dampAngle(d.yaw, Math.atan2(home.x - d.x, home.z - d.z) + Math.sin(t * 0.7 + d.offset) * 0.5, 3, dt);
-        } else if (Math.hypot(toMiloX, toMiloZ) < NOTICE_RANGE) {
+        } else if (mode !== "home" && Math.hypot(toMiloX, toMiloZ) < NOTICE_RANGE) {
           d.yaw = dampAngle(d.yaw, Math.atan2(toMiloX, toMiloZ), 6, dt);
         }
       }
@@ -153,6 +157,19 @@ export function LittleOnes() {
       const toMilo = Math.hypot(runtime.player.x - d.x, runtime.player.z - d.z);
       if (mode === "hiding" && game.phase === "playing" && toMilo < PLAYER.littleOneFindRadius) {
         game.findLittleOne(spec.id);
+      }
+
+      // --- At home on a rail: up to it, over, and hang there swaying ---
+      const { hang } = world.mission;
+      if (mode !== "home" || hang === undefined) d.up = 0;
+      else if (appearing) d.up = 1;
+      else if (d.up > 0 || gap < 0.1) d.up = Math.min(1, d.up + dt / HANG_TIME);
+      if (hang !== undefined && d.up > 0) {
+        const { y, tip, yaw } = hangingAt(d.up, floor, hang, t, d.offset);
+        d.yaw = dampAngle(d.yaw, yaw, 8, dt);
+        mesh.position.set(d.x, y, d.z);
+        mesh.rotation.set(tip, d.yaw, 0);
+        continue;
       }
 
       // --- Draw: waddle, paddle, swim, or hop with excitement ---

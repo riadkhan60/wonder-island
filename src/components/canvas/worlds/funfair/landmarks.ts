@@ -8,8 +8,8 @@
  */
 import * as THREE from "three";
 import { BRIDGE_RAIL_INSET, bridgeDeckHeight } from "@/game/world/props";
-import { CAROUSEL, COASTER_BOARDED, COASTER_LEGS, HANGING_HOUSE, HELTER, HOME, HOOP_STALL, LANTERN_TREE, STAGE_SHELL, STALLS, WAGONS, WHEEL, WINDMILL } from "@/game/world/funfair/layout";
-import { CAROUSEL_KERB, SLIDE, SLIDE_CUSHION, SLIDE_LENGTH, slideAt } from "@/game/world/funfair/rides";
+import { BATLING_RAIL, CAROUSEL, COASTER_BOARDED, COASTER_LEGS, HANGING_HOUSE, HELTER, HOME, HOOP_STALL, LANTERN_TREE, STAGE_SHELL, STALLS, WAGONS, WHEEL, WINDMILL } from "@/game/world/funfair/layout";
+import { BASKET, CAROUSEL_KERB, SLIDE, SLIDE_CUSHION, SLIDE_LENGTH, slideAt } from "@/game/world/funfair/rides";
 import { COASTER_SITE, GOLF_SITE, RAIL, STAGE_SITE } from "@/game/world/funfair/sites";
 import { terrainHeight } from "@/game/world/funfair/terrain";
 import type { BouncerSpec, BridgeSpec, Point3, StepSpec } from "@/game/world/types";
@@ -24,8 +24,8 @@ const TURN = Math.PI * 2;
 // The helter-skelter
 // ---------------------------------------------------------------------------
 
-/** Its tower: how wide, in how many panels, and how many of those are left open at the front, so that whoever goes up inside can look out and be seen. */
-export const TOWER = { radius: 1.42, panels: 14, open: 2, floor: 0.12, eaves: 1.72, roof: 1.12 } as const;
+/** Its tower: how wide, in how many panels, and how many of those are left open at the front, so that whoever goes up inside can look out and be seen; and how high its roof begins over the lookout, clear of the ears of whoever hops out there. */
+export const TOWER = { radius: 1.42, panels: 14, open: 2, floor: 0.12, eaves: 2.7, roof: 1.05 } as const;
 
 /** A place on the map as the helter-skelter has it: how far to its left, how high over its foot, and how far to its front. */
 function byHelter({ x, y, z }: Point3): THREE.Vector3 {
@@ -75,18 +75,18 @@ export function buildHelter(): Built {
   for (const k of [2.75, 5.5, 8.5, 11.25]) solid.push(part(rod(round(k * slice, radius, deck), round(k * slice, radius, deck + eaves), 0.055, 6), CREAM));
   solid.push(
     ...tentRoof(1.85, roof, [PAINT.orange, CREAM], 14, CLOTH.inside).map((g) => at(g, { p: [0, deck + eaves, 0] })),
-    ...valance(1.85, 14, 0.26, [PAINT.orange, CREAM]).map((g) => at(g, { p: [0, deck + eaves, 0] })),
+    ...valance(1.85, 14, 0.2, [PAINT.orange, CREAM]).map((g) => at(g, { p: [0, deck + eaves, 0] })),
     at(star(0.2, GOLD), { p: [0, deck + eaves + roof + 0.12, 0] }),
-    // A board over the door with a star on it.
-    part(softBox(1.35, 0.3, 0.12, 0.06, 1), PAINT.violet, { p: [0, 2.32, radius * 0.97] }),
-    at(star(0.13, PAINT.sun, 0.05), { p: [0, 2.32, radius * 0.97 + 0.08] }),
+    // A board over the door with a star on it, higher than a hop.
+    part(softBox(1.35, 0.3, 0.12, 0.06, 1), PAINT.violet, { p: [0, 2.8, radius * 0.97] }),
+    at(star(0.13, PAINT.sun, 0.05), { p: [0, 2.8, radius * 0.97 + 0.08] }),
   );
-  // Posts under the slide's outer edge wherever it is high enough, but none before the door, and arms from the tower to its inner edge.
+  // Posts under the slide's outer edge wherever it is high enough, and arms from the tower to its inner edge; but none before or over the door.
   for (let k = 0; k < 14; k++) {
     const along = SLIDE_LENGTH - SLIDE.runOut - k * 1.92;
     const p = byHelter(slideAt(along));
     const angle = Math.atan2(p.x, p.z);
-    solid.push(part(rod(round(angle, radius - 0.05, p.y - 0.55), round(angle, SLIDE.reach - 0.2, p.y - 0.07), 0.05, 5), WOOD.deep));
+    if (p.y > 4 || Math.abs(angle) > 0.6) solid.push(part(rod(round(angle, radius - 0.05, p.y - 0.55), round(angle, SLIDE.reach - 0.2, p.y - 0.07), 0.05, 5), WOOD.deep));
     if (k > 0 && k < 9 && Math.abs(angle) > 0.75) solid.push(part(rod(round(angle, SLIDE.reach + 0.44, -0.2), round(angle, SLIDE.reach + 0.44, p.y + 0.1), 0.07, 6), WOOD.plain));
   }
   const cushion = byHelter({ ...SLIDE_CUSHION, y: terrainHeight(SLIDE_CUSHION.x, SLIDE_CUSHION.z) });
@@ -104,12 +104,12 @@ export function buildHelter(): Built {
 /** The basket that goes up inside the helter-skelter, its floor on the origin: wide enough to stand in, low enough to look out of. */
 export function buildBasket(): THREE.BufferGeometry {
   const weave = (p: THREE.Vector3) => (sliceOf(p, 16) % 2 === Math.round(p.y * 8) % 2 ? WOOD.light : WOOD.plain);
-  const side = (r: number) => turned([[r * 0.86, 0], [r * 0.93, 0.16], [r, 0.32], [r * 1.02, 0.46]], 16);
+  const side = (r: number) => turned([[r * 0.86, 0], [r * 0.93, 0.16], [r, 0.32], [r * 1.02, BASKET.rim - 0.06]], 16);
   return merge([
-    paintFaces(side(0.74), weave),
-    paint(at(turned([[0.75, 0.46], [0.69, 0.3], [0.62, 0.02]], 16), {}), WOOD.plain),
+    paintFaces(side(BASKET.radius - 0.05), weave),
+    paint(at(turned([[BASKET.radius - 0.04, BASKET.rim - 0.06], [0.69, 0.3], [0.62, 0.02]], 16), {}), WOOD.plain),
     part(disc(0.64, 16), WOOD.light, { p: [0, 0.03, 0] }),
-    part(torus(0.745, 0.045, 18, 5), WOOD.deep, { p: [0, 0.47, 0], r: [Math.PI / 2, 0, 0] }),
+    part(torus(BASKET.radius - 0.045, 0.045, 18, 5), WOOD.deep, { p: [0, BASKET.rim - 0.05, 0], r: [Math.PI / 2, 0, 0] }),
   ]);
 }
 
@@ -400,22 +400,17 @@ export function buildHangingHouse(): Built {
   return built([...frame, ...ropes, ...house, ...windows.flatMap((w) => w.solid.map((g) => Object.assign(g, { userData: { hung: true } })))], [...windows.flatMap((w) => w.glow), ...lamps]);
 }
 
-/** How high the rail is over the highest ground under it. */
-const RAIL_OVER = 1.95;
-/** The height of the rail the batlings hang from, on the map. */
-export const RAIL_HEIGHT = Math.max(...[-2, -1, 0, 1, 2].map((k) => terrainHeight(RAIL.x + k * RAIL.gap, RAIL.z))) + RAIL_OVER;
-
 /** The rail before the house, built where it stands: a smooth pole between two posts, a lantern at either end. */
 export function buildRail(): Built {
   const reach = RAIL.gap * 2 + 0.62;
-  const solid = [part(rod([RAIL.x - reach - 0.2, RAIL_HEIGHT, RAIL.z], [RAIL.x + reach + 0.2, RAIL_HEIGHT, RAIL.z], 0.065, 8), WOOD.light)];
+  const solid = [part(rod([RAIL.x - reach - 0.2, BATLING_RAIL, RAIL.z], [RAIL.x + reach + 0.2, BATLING_RAIL, RAIL.z], 0.065, 8), WOOD.light)];
   const glow: THREE.BufferGeometry[] = [];
   for (const side of [-1, 1]) {
     const x = RAIL.x + side * reach;
     const ground = terrainHeight(x, RAIL.z);
-    solid.push(at(stripedPole(0.1, RAIL_HEIGHT + 0.32 - ground, [PAINT.violet, CREAM]), { p: [x, ground - 0.1, RAIL.z] }), part(ball(0.15, 1), GOLD, { p: [x, RAIL_HEIGHT + 0.3, RAIL.z] }));
-    solid.push(part(rod([x, RAIL_HEIGHT + 0.12, RAIL.z], [x + side * 0.45, RAIL_HEIGHT + 0.28, RAIL.z], 0.035, 5), WOOD.deep));
-    glow.push(...lantern("tulip", side < 0 ? "peach" : "aqua", 0.5).map((g) => at(g, { p: [x + side * 0.42, RAIL_HEIGHT + 0.27, RAIL.z] })));
+    solid.push(at(stripedPole(0.1, BATLING_RAIL + 0.32 - ground, [PAINT.violet, CREAM]), { p: [x, ground - 0.1, RAIL.z] }), part(ball(0.15, 1), GOLD, { p: [x, BATLING_RAIL + 0.3, RAIL.z] }));
+    solid.push(part(rod([x, BATLING_RAIL + 0.12, RAIL.z], [x + side * 0.45, BATLING_RAIL + 0.28, RAIL.z], 0.035, 5), WOOD.deep));
+    glow.push(...lantern("tulip", side < 0 ? "peach" : "aqua", 0.5).map((g) => at(g, { p: [x + side * 0.42, BATLING_RAIL + 0.27, RAIL.z] })));
   }
   return built(solid, glow);
 }

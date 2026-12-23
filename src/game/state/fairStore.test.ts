@@ -2,13 +2,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ACTIVITY_HOSTS, DROP_OFF, roundCount, roundWon } from "@/game/logic/activities";
 import { BALL, rollSpeed, type Ball } from "@/game/logic/ball";
-import { FAIR_RIDES, fairRideAt, fairRideOff, fairRideTime, type FairRideId } from "@/game/logic/fairRides";
+import { carouselAngle, FAIR_RIDES, fairRideAt, fairRideOff, fairRideTime, spinNow, type FairRideId } from "@/game/logic/fairRides";
 import { BALL_HOME, FAIR_GROUND } from "@/game/logic/fairSite";
 import { setDownSpot } from "@/game/logic/freeDrive";
 import type { EngineInput } from "@/game/logic/railEngine";
 import { createProgress } from "@/game/logic/progression";
 import { CAROUSEL, CHIMES, HELTER } from "@/game/world/funfair/layout";
-import { helterPoint } from "@/game/world/funfair/rides";
+import { carouselTurn, helterPoint } from "@/game/world/funfair/rides";
 import { FUNFAIR_GAMES } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { HOLD_GO, fairMove } from "@/test/fairGames";
@@ -258,7 +258,7 @@ describe("the two rides in the store", () => {
       expect(runtime.teleport).toBeNull();
       go(2, STILL, () => game().fairRide === null);
       expect(game().fairRide, id).toBeNull();
-      expect(told.map((e) => e.part)).toEqual([...(id === "helter" ? ["in", "up", "out", "slide"] : ["on", "round", "down"]), "over"]);
+      expect(told.map((e) => e.part)).toEqual([...(id === "helter" ? ["in", "up", "out", "slide", "off"] : ["on", "round", "down"]), "over"]);
       const off = fairRideOff(ride, ride.since + time);
       expect(runtime.teleport).toMatchObject({ x: off.x, z: off.z, yaw: off.yaw });
       expect(isInputBlocked(game())).toBe(false);
@@ -288,6 +288,29 @@ describe("the two rides in the store", () => {
         gameEvents.clear();
       }
     }
+  });
+
+  it("leave no animal of the carousel anywhere else than it was, however soon he gets on again", () => {
+    /** How far round it is drawn: with him on it, or running on without him. */
+    const angle = () => (game().fairRide?.id === "carousel" ? carouselAngle(game().fairRide, runtime.time) : carouselTurn(runtime.time) - spinNow(game().fairSpin, runtime.time));
+    for (const [after, wait] of [[9, 3], [4, 6], [30, 2]]) {
+      const before = angle();
+      board("carousel");
+      expect(Math.abs(angle() - before)).toBeLessThan(0.05);
+      go(after, STILL, () => game().fairRide === null);
+      const at = angle();
+      if (game().fairRide) game().interact();
+      expect(game().fairRide).toBeNull();
+      expect(angle()).toBeCloseTo(at, 3);
+      go(wait);
+    }
+    // A turn on the other ride changes nothing here.
+    const spin = game().fairSpin;
+    board("helter");
+    go(3);
+    game().interact();
+    expect(game().fairRide).toBeNull();
+    expect(game().fairSpin).toBe(spin);
   });
 
   it("wait while the game is paused, and set him down when he leaves for the menu", () => {

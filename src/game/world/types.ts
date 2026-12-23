@@ -523,6 +523,8 @@ export interface MissionSpec {
   littleOnes: readonly LittleOneSpec[];
   /** A bed for each little one, in a world where they have a nest to go home to; otherwise they gather beside their grown-up. */
   beds?: readonly Point2[];
+  /** Set where they are of a kind that hangs: how high on the map the rail over their beds is that they hang from by their feet. */
+  hang?: number;
 }
 
 /** Something small and shiny that hides without a beam of light: finding them all is a hunt of its own. */

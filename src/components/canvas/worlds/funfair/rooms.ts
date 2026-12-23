@@ -23,6 +23,19 @@ export interface Look {
   nearest: number;
 }
 
+/** The same shot, but looking another way than north: `way` is the way it looks. */
+export function shotTowards(way: number, points: readonly Point3[], look: Look, aspect: number, out: ShotRuntime): ShotRuntime {
+  // Everything is turned until that way is north, looked at, and turned back with the camera.
+  const [c, s] = [Math.cos(Math.PI - way), Math.sin(Math.PI - way)];
+  shotInto(points.map(({ x, y, z }) => ({ x: x * c + z * s, y, z: z * c - x * s })), look, aspect, out);
+  const { x, z, lookX, lookZ } = out;
+  out.x = x * c - z * s;
+  out.z = z * c + x * s;
+  out.lookX = lookX * c - lookZ * s;
+  out.lookZ = lookZ * c + lookX * s;
+  return out;
+}
+
 /** The corners of a box: the least a shot has to show for all of it to be seen. */
 export function boxOf({ west, east, low, high, north, south }: { west: number; east: number; low: number; high: number; north: number; south: number }): Point3[] {
   return [west, east].flatMap((x) => [low, high].flatMap((y) => [north, south].map((z) => ({ x, y, z }))));

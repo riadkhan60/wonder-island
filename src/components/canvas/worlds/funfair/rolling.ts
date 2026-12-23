@@ -58,6 +58,8 @@ const FEEL = 0.5;
 const STEEPEST = 1;
 /** A step at a walk and at a run, as Milo makes them out of the ball too. */
 const STEP = { walk: 0.8, run: 1.15 } as const;
+/** How many steps he takes in a moment, going so fast. */
+export const stepsIn = (pace: number, dt: number): number => (pace * dt) / lerp(STEP.walk, STEP.run, clamp((pace - PLAYER.walkSpeed) / (PLAYER.runSpeed - PLAYER.walkSpeed), 0, 1));
 
 /** How the ground slopes at a spot: how much it rises for a metre east, and for a metre south. */
 const slope = { x: 0, z: 0 };
@@ -95,8 +97,7 @@ export function rollTo(drawn: DrawnBall, ball: Kart, ground: Ground, dt: number)
   drawn.yaw = ball.yaw;
   drawn.speed = rollSpeed(ball);
   drawn.pace = Math.min(drawn.speed, PLAYER.runSpeed);
-  const running = clamp((drawn.pace - PLAYER.walkSpeed) / (PLAYER.runSpeed - PLAYER.walkSpeed), 0, 1);
-  drawn.stride += ((ball.speed < 0 ? -1 : 1) * drawn.pace * dt) / lerp(STEP.walk, STEP.run, running);
+  drawn.stride += (ball.speed < 0 ? -1 : 1) * stepsIn(drawn.pace, dt);
   drawn.out = true;
   return drawn;
 }

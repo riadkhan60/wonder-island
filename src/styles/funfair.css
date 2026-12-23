@@ -1,0 +1,19 @@
+/* Lantern Fair: the way off its rides, and the buttons its games are played with. */
+
+@layer components {
+  /* The one button there is on a ride: in the corner where the thumb is, so that nothing covers the ride itself. */
+  .hop-off {
+    position: absolute;
+    inset-inline-end: calc(var(--safe-right) + 1rem);
+    inset-block-end: calc(var(--safe-bottom) + 1.4rem);
+    inline-size: fit-content;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hop-off {
+      animation:
+        fade-in 120ms ease-out backwards,
+        pop-in 340ms var(--ease-pop) backwards;
+    }
+  }
+}

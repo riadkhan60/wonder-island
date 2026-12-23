@@ -17,6 +17,13 @@ import { terrainHeight } from "./terrain";
  */
 export const SLIDE = { deck: 6.1, reach: 2.45, width: 1.1, turns: 1.75, runOut: 4.1, over: 0.34, bend: 3 } as const;
 
+/**
+ * The basket that goes up inside the tower: how far its middle is in front of
+ * the tower's, how far out its woven side goes, how high that is over the floor
+ * of it, and how high the floor is over the ground while it waits.
+ */
+export const BASKET = { inside: 0.35, radius: 0.79, rim: 0.52, floor: 0.12 } as const;
+
 const ROUND = SLIDE.turns * 2 * Math.PI * SLIDE.reach;
 /** How long it is from top to end, measured along the ground. */
 export const SLIDE_LENGTH = ROUND + SLIDE.runOut;

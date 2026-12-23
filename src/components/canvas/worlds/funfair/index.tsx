@@ -16,6 +16,7 @@ import { PumpedAnimals } from "./PumpedAnimals";
 import { Roadway } from "./Roadway";
 import { buildTrunks } from "./solids";
 import { GoingRound } from "./GoingRound";
+import { HelterThings } from "./HelterThings";
 
 /** What is drawn outside the physics world: the painted run and the paths, what grows and lies about, the lanterns, what goes round, the balls, and what the games are played with. */
 function Scenery() {
@@ -25,6 +26,7 @@ function Scenery() {
       <Decor />
       <LanternLights />
       <GoingRound />
+      <HelterThings />
       <Balls />
       <GamePieces />
       <RestingPieces />

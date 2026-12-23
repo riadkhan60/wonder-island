@@ -95,6 +95,9 @@ describe("the play controls", () => {
       const html = controls("funfair", touch, { fairRide: ride });
       expect([...html.matchAll(/<button/g)]).toHaveLength(1);
       expect(html).toContain("Hop off");
+      // It stands in the corner where the thumb is, and not before the ride in the middle of the picture.
+      expect(html).toMatch(/<button[^>]*class="[^"]*hop-off/);
+      expect(html).not.toContain("talk-prompt");
       // The key that does it is named where there is a keyboard.
       expect(/<kbd[^>]*>E<\/kbd>/.test(html)).toBe(!touch);
     }

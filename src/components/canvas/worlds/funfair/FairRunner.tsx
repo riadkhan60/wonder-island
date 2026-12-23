@@ -6,16 +6,18 @@ import { input } from "@/game/input/input";
 import { driveFor, pressesFor, type PressKeys } from "@/game/logic/actionInput";
 import type { Kart } from "@/game/logic/kart";
 import { wheelTurn } from "@/game/logic/bigWheel";
-import { carouselAngle } from "@/game/logic/fairRides";
+import { carouselAngle, spinNow } from "@/game/logic/fairRides";
 import { FAIR_GROUND } from "@/game/logic/fairSite";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
+import { carouselTurn } from "@/game/world/funfair/rides";
 import { newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
 import type { Roller } from "./bubble";
 import { fairView, type BallShown } from "./fairView";
 import { aboard, carryAtFair, fairShot, isFairGame, rideShot, screenOf, wheelRiders } from "./play";
+import { carryOnRide, fairRideShot, legsOnRide, newLegs } from "./riding";
 import { ballHeading, carryInBall, newDrawn, rollTo, watchBall } from "./rolling";
 import { cabinAt, turnWheel } from "./turning";
 
@@ -27,7 +29,8 @@ const BEFORE_HE_IS_DRAWN = -30;
 /**
  * Runs what moves at the fair, each frame before anything of it is drawn.
  * Between games it rolls Milo's ball with the stick, the arrow keys and the
- * buttons. While one of the six games is on it moves that game on, and turns
+ * buttons, notices when he stands at one of the two rides, and takes him along
+ * on it. While one of the six games is on it moves that game on, and turns
  * each key that has just gone down into a press of the game's own buttons. It
  * tells the drawing where every ball is and who rides the wheel, Milo's
  * controller where he runs in his ball or stands by a game, and the camera what
@@ -41,6 +44,8 @@ export function FairRunner() {
     /** Whether the camera was told where to look last frame; the first frame of a view starts right on it. */
     framed: false,
     heading: 0,
+    /** How his legs go while he is on a ride. */
+    legs: newLegs(),
     /** Every ball that has been drawn, and how far each has rolled. */
     balls: new Map<Roller, BallShown>(),
     /** The keys that were down last frame: a press is a key that has just gone down. */
@@ -54,8 +59,11 @@ export function FairRunner() {
       runtime.shotKeepsMilo = true;
       runtime.racing = false;
       fairView.balls.length = 0;
+      runtime.waitAt = null;
       fairView.riders = [];
       fairView.inBall = false;
+      fairView.helter = null;
+      useGameStore.setState({ nearFairRide: null });
     },
     [],
   );
@@ -88,7 +96,9 @@ export function FairRunner() {
     } else {
       game.tickDrive(now, pedals, milo);
     }
+    game.tickFairRide(now, runtime.player);
     game = useGameStore.getState();
+    const { fairRide } = game;
     const played = game.activity?.game;
     const race = played?.id === "marbling" ? played.state : null;
 
@@ -98,7 +108,10 @@ export function FairRunner() {
     const { wheel } = fairView;
     turnWheel(wheel, stand?.id === "wheeling" ? wheelTurn(stand.state) : null, dt);
     fairView.riders = stand?.id === "wheeling" ? wheelRiders(stand.state, { keys: false, pinOf: (cabin) => cabinAt(wheel.cabinOf(cabin), wheel.turned) }) : [];
-    fairView.carousel = carouselAngle(game.fairRide, now);
+    fairView.carousel = fairRide?.id === "carousel" ? carouselAngle(fairRide, now) : carouselTurn(now) - spinNow(game.fairSpin, now);
+    const last = fairView.helter;
+    if (fairRide?.id === "helter") fairView.helter = last?.ride === fairRide ? last : { ride: fairRide, off: null };
+    else if (last && last.off === null) last.off = now;
 
     // --- Where every ball is drawn: Milo's, out of sight while he plays standing up, and everybody's in the race. ---
     const { balls } = fairView;
@@ -116,7 +129,7 @@ export function FairRunner() {
     // In the race everybody is in a ball, and at the wheel in a cabin: nobody is left standing about the fair.
     runtime.racing = race !== null || stand?.id === "wheeling";
 
-    // --- Milo in his ball with the camera behind it, or at a game with the camera on what that is played with. ---
+    // --- Milo in his ball with the camera behind it, at a game with the camera on what that is played with, or on a ride with the camera standing by. ---
     const inside = ball !== null && atTheWheel(game);
     fairView.inBall = inside;
     if (inside) {
@@ -136,20 +149,35 @@ export function FairRunner() {
       runtime.shot = dampShot(h.shot, h.target, dt, !h.framed);
       // The view is of what is played with, not of Milo, until he rides along.
       runtime.shotKeepsMilo = ride !== null;
+    } else if (fairRide) {
+      runtime.carry = carryOnRide(fairRide, now, h.carry);
+      runtime.shot = dampShot(h.shot, fairRideShot(fairRide.id, three.size.width / three.size.height, h.target), dt, !h.framed);
+      // The tower stays whole when he goes behind it: he is round again in a moment.
+      runtime.shotKeepsMilo = false;
+      legsOnRide(fairRide, now, dt, h.legs);
     } else if (h.framed) {
       runtime.carry = null;
       runtime.shot = null;
       runtime.shotKeepsMilo = true;
     }
-    h.framed = inside || stand !== null;
+    runtime.waitAt = fairRide?.from ?? null;
+    h.framed = inside || stand !== null || fairRide !== null;
   }, BEFORE_MILO);
 
-  // Milo's legs go as his ball rolls. He is carried, so his controller has just stood him still.
+  // Milo's legs go as his ball rolls, and as he walks up to a ride and hops on. He is carried, so his controller has just stood him still.
   useFrame(() => {
-    if (!fairView.inBall) return;
-    const { drawn } = fairView.balls[0];
-    runtime.player.speed = drawn.pace;
-    runtime.player.stride = drawn.stride;
+    const { player } = runtime;
+    if (fairView.inBall) {
+      const { drawn } = fairView.balls[0];
+      player.speed = drawn.pace;
+      player.stride = drawn.stride;
+    } else if (useGameStore.getState().fairRide) {
+      const { legs } = held.current;
+      player.speed = legs.speed;
+      player.stride = legs.stride;
+      player.grounded = legs.grounded;
+      player.verticalSpeed = legs.verticalSpeed;
+    }
   }, BEFORE_HE_IS_DRAWN);
   return null;
 }

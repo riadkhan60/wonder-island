@@ -7,7 +7,7 @@
  */
 import { FUNFAIR_GAMES, type WorldDef } from "../types";
 import { WORLD } from "./config";
-import { ANIMAL_BOUNCE, BALLOON, BATLINGS, BATLING_BEDS, BRIDGES, CHIMES, GEMS, HOME, JUMPING_CLOTHS, MUSIC_BOX, NPCS, SHOW_DRUMS, SIGNPOST, SOFT_ANIMALS, STARS } from "./layout";
+import { ANIMAL_BOUNCE, BALLOON, BATLINGS, BATLING_BEDS, BATLING_RAIL, BRIDGES, CHIMES, GEMS, HOME, JUMPING_CLOTHS, MUSIC_BOX, NPCS, SHOW_DRUMS, SIGNPOST, SOFT_ANIMALS, STARS } from "./layout";
 import { SPAWN } from "./sites";
 import { coastRadius, pathDistance, terrainHeight } from "./terrain";
 
@@ -24,7 +24,7 @@ export const FUNFAIR: WorldDef = {
   slippery: () => false,
   stars: STARS,
   npcs: NPCS,
-  mission: { host: "vera", kind: "batling", littleOnes: BATLINGS, beds: BATLING_BEDS },
+  mission: { host: "vera", kind: "batling", littleOnes: BATLINGS, beds: BATLING_BEDS, hang: BATLING_RAIL },
   puzzles: FUNFAIR_GAMES,
   hunt: { kind: "gem", items: GEMS },
   // As in every world, the job and the music box earn stickers of their own and are never needed to finish it.

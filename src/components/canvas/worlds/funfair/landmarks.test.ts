@@ -2,13 +2,15 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import { bridgeDeckHeight } from "@/game/world/props";
 import { BRIDGES, CAROUSEL, COASTER_LEGS, GEMS, HANGING_HOUSE, HELTER, HOME, HOOP_STALL, JUMPING_CLOTHS, LANTERN_TREE, NPCS, SHOW_DRUMS, STAGE_SHELL, STALLS, STARS, WAGONS, WHEEL, WINDMILL } from "@/game/world/funfair/layout";
-import { helterPoint, SLIDE, SLIDE_CUSHION, SLIDE_LENGTH, slideAt } from "@/game/world/funfair/rides";
+import { BASKET, helterPoint, SLIDE, SLIDE_CUSHION, SLIDE_LENGTH, slideAt } from "@/game/world/funfair/rides";
 import { COASTER_SITE, GOLF_SITE, HANGING_HOUSE_SITE, RAIL, STAGE_SITE } from "@/game/world/funfair/sites";
 import { terrainHeight } from "@/game/world/funfair/terrain";
+import { fairRideAt, startFairRide } from "@/game/logic/fairRides";
 import { GREEN as PUTTING } from "@/game/logic/lanternGolf";
 import { bounds, corners, ready, triangles } from "@/test/models";
 import { type Built, gathered, joined } from "./kit";
 import {
+  buildBasket,
   buildCarouselStand,
   buildCloth,
   buildCoasterFrame,
@@ -28,6 +30,7 @@ import {
   buildWheelStand,
   buildWindmill,
   PLACES,
+  TOWER,
 } from "./landmarks";
 import { buildSolids } from "./solids";
 
@@ -118,6 +121,33 @@ describe("the landmarks of Lantern Fair", () => {
       const top = inside(slideAt(0));
       expect(top.x).toBeCloseTo(0, 1);
       for (const y of [0.4, 1, 1.4]) expect(hits(model, new THREE.Vector3(0, SLIDE.deck + y, 0.2), new THREE.Vector3(top.x, top.y + y, top.z))).toHaveLength(0);
+    });
+
+    it("leaves room for Milo and his ears all the way: in at the door over the rim of the basket, up, and out under the roof", () => {
+      const model = all(helter);
+      const from = helterPoint(0.4, 4.5);
+      const ride = startFairRide("helter", { ...from, y: terrainHeight(from.x, from.z), yaw: 0 }, 0);
+      const touched = new Set<string>();
+      for (let t = 0; t < 8.6; t += 0.05) {
+        const place = fairRideAt(ride, t);
+        const at = inside(place);
+        // A step at the foot of the tower may be under his feet; from his ankles to the tips of his ears nothing is in his way.
+        for (const [dx, dz] of [[0.013, 0.007], [-0.26, 0.011], [0.27, 0.013], [0.017, 0.25], [0.011, -0.25]]) {
+          const [x, z] = [at.x + dx, at.z + dz];
+          if (hits(model, new THREE.Vector3(x, at.y + 0.16, z), new THREE.Vector3(x, at.y + 1.86, z)).length) touched.add(`${place.part} ${t.toFixed(2)}`);
+        }
+      }
+      expect([...touched]).toEqual([]);
+    });
+
+    it("has a basket that fits into the tower with its rim where Milo hops over it", () => {
+      const { min, max } = bounds(corners(buildBasket()));
+      expect(max.x).toBeCloseTo(BASKET.radius, 1);
+      expect(max.y).toBeCloseTo(BASKET.rim, 1);
+      expect(max.y).toBeLessThan(BASKET.rim);
+      expect(min.y).toBeGreaterThanOrEqual(0);
+      const wall = TOWER.radius * Math.cos(Math.PI / TOWER.panels);
+      expect(BASKET.inside + BASKET.radius).toBeLessThan(wall - 0.1);
     });
 
     it("has a cushion at the foot of the slide", () => {

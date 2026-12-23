@@ -80,7 +80,7 @@ function facing(from: Point2, to: Point2): number {
 /** The big wheel on the north shore, looking south over the lake. */
 export const WHEEL: LandmarkSpec = landmark(WHEEL_SITE, 0, 15);
 /** The helter-skelter, its slide coming down towards the path. */
-export const HELTER: LandmarkSpec = landmark(HELTER_SITE, facing(HELTER_SITE, { x: -31, z: -33.5 }), 9);
+export const HELTER: LandmarkSpec = landmark(HELTER_SITE, facing(HELTER_SITE, { x: -31, z: -33.5 }), 10);
 /** The carousel, with its round striped roof. */
 export const CAROUSEL: LandmarkSpec = landmark(CAROUSEL_SITE, facing(CAROUSEL_SITE, LAKE), 5.6);
 /** The Hanging House, where the bat family lives, its porch to the south. */
@@ -383,6 +383,8 @@ export const NPCS: readonly NpcSpec[] = [
 
 /** Where the batlings hang when they are home: side by side along the rail in front of the Hanging House. */
 export const BATLING_BEDS: readonly Point2[] = Array.from({ length: 5 }, (_, i) => ({ x: RAIL.x + (i - 2) * RAIL.gap, z: RAIL.z }));
+/** How high that rail is on the map: high enough for the smallest of them to hang well clear of the grass. */
+export const BATLING_RAIL = Math.max(...BATLING_BEDS.map((bed) => terrainHeight(bed.x, bed.z))) + 1.95;
 
 function batling(id: string, name: string, x: number, z: number): LittleOneSpec {
   return { id, name, x, z, y: terrainHeight(x, z) };

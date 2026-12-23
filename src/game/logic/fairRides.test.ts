@@ -2,16 +2,19 @@
 import { describe, expect, it } from "vitest";
 import { wrapAngle } from "@/game/core/math";
 import { CAROUSEL, HELTER, STANDING } from "@/game/world/funfair/layout";
-import { CAROUSEL_RING, carouselTurn, helterPoint } from "@/game/world/funfair/rides";
+import { BASKET, CAROUSEL_RING, carouselTurn, helterPoint, slideAt, SLIDE, SLIDE_CUSHION } from "@/game/world/funfair/rides";
 import { terrainHeight } from "@/game/world/funfair/terrain";
 import { BALL } from "./ball";
 import {
   FAIR_RIDES,
+  SEEN_FROM,
   carouselAngle,
   fairRideAt,
   fairRideNear,
   fairRideOff,
   fairRideTime,
+  leaveCarousel,
+  spinNow,
   startFairRide,
   tickFairRide,
   type FairRide,
@@ -118,6 +121,23 @@ describe.each(RIDE_IDS)("a ride on the %s", (id) => {
     }
   });
 
+  it("leaves him looking back at it, so that the camera, which goes behind him, comes to stand on the open grass on the side it looked on from", () => {
+    for (const { place, now } of starts) {
+      const ride = startFairRide(id, place, now);
+      const time = fairRideTime(ride);
+      for (let t = 0; t <= time; t += time / 12) {
+        const { x, z, yaw } = fairRideOff(ride, now + t);
+        const middle = FAIR_RIDES[id];
+        const camera = { x: x - Math.sin(yaw) * 8.75 - middle.x, z: z - Math.cos(yaw) * 8.75 - middle.z };
+        expect(Math.hypot(camera.x, camera.z), `${id} ${t.toFixed(1)}`).toBeGreaterThan(10);
+        // Never further round than a quarter of the way from where it stood during the ride.
+        expect(Math.abs(wrapAngle(Math.atan2(camera.x, camera.z) - SEEN_FROM[id])), `${id} ${t.toFixed(1)}`).toBeLessThan((Math.PI / 2) * 1.4);
+        // The ride is before him, and not behind his back.
+        expect(Math.sin(yaw) * (middle.x - x) + Math.cos(yaw) * (middle.z - z), `${id} ${t.toFixed(1)}`).toBeGreaterThan(-0.01);
+      }
+    }
+  });
+
   it("tells each part of the way once, in order, at any number of frames a second, and that it is over at the end", () => {
     const told = [15, 30, 60, 144].map((fps) => {
       let ride: FairRide | null = startFairRide(id, starts[1].place, 5);
@@ -133,7 +153,7 @@ describe.each(RIDE_IDS)("a ride on the %s", (id) => {
       return parts.join();
     });
     expect(new Set(told).size).toBe(1);
-    expect(told[0]).toBe(id === "helter" ? "up,out,slide,over" : "round,down,over");
+    expect(told[0]).toBe(id === "helter" ? "up,out,slide,off,over" : "round,down,over");
     // One who comes back after a long while finds it over, and nothing left out.
     const late = tickFairRide(startFairRide(id, starts[1].place, 5), 500);
     expect(late.ride).toBeNull();
@@ -159,7 +179,53 @@ describe("the way up and down", () => {
     expect(seen.slide!.high - seen.slide!.low).toBeGreaterThan(5.5);
   });
 
-  it("goes round the carousel twice on the animal nearest to him, which is not where he got on by chance", () => {
+  it("hops over the rim of the basket on his way in, and out over it again to the top of the slide; before that his legs walk him to the door", () => {
+    const middle = helterPoint(0, BASKET.inside);
+    for (const place of placesAt("helter")) {
+      const ride = startFairRide("helter", place, 0);
+      const feet: string[] = [];
+      for (let t = 0; t < fairRideTime(ride); t += 0.01) {
+        const at = fairRideAt(ride, t);
+        if (feet[feet.length - 1] !== at.feet) feet.push(at.feet);
+        if (at.part !== "in" && at.part !== "out") continue;
+        // His feet and his tummy reach three hand's breadths before and behind him: they never go through the woven side.
+        const off = Math.abs(Math.hypot(at.x - middle.x, at.z - middle.z) - BASKET.radius);
+        const floor = HELTER.y + (at.part === "in" ? BASKET.floor : SLIDE.deck);
+        if (off < 0.29) expect(at.y - floor, `${at.part} ${t.toFixed(2)}`).toBeGreaterThan(BASKET.rim);
+        // He walks on the grass, and never floats.
+        if (at.feet === "walk") expect(at.y - terrainHeight(at.x, at.z)).toBeCloseTo(0, 1);
+      }
+      expect(feet.join()).toBe("walk,air,stand,air,stand,air");
+    }
+    const [there, top] = [fairRideAt(startFairRide("helter", placesAt("helter")[0], 0), 8.5), slideAt(0)];
+    expect(there.part).toBe("out");
+    expect(Math.hypot(there.x - top.x, there.y - top.y, there.z - top.z)).toBeLessThan(0.02);
+  });
+
+  it("hops onto his animal and down from it, and sits still between", () => {
+    const ride = startFairRide("carousel", placesAt("carousel")[5], 0);
+    const feet = new Map<string, Set<string>>();
+    for (let t = 0; t < fairRideTime(ride); t += 0.05) {
+      const at = fairRideAt(ride, t);
+      feet.set(at.part, (feet.get(at.part) ?? new Set()).add(at.pose === "ride" ? "ride" : at.feet));
+    }
+    expect([...feet].map(([part, how]) => `${part}: ${[...how].join()}`)).toEqual(["on: air,ride", "round: ride", "down: ride,air"]);
+  });
+
+  it("hops off his mat at the end of the slide, over the cushion onto the grass, and turns to look up at it", () => {
+    const ride = startFairRide("helter", placesAt("helter")[2], 0);
+    const time = fairRideTime(ride);
+    const parts = Array.from({ length: 200 }, (_, i) => fairRideAt(ride, time - 1.2 + (i * 1.2) / 199));
+    const hop = parts.filter((at) => at.part === "off");
+    expect(hop[0].pose).toBe("stand");
+    expect(hop.every((at) => at.feet === "air")).toBe(true);
+    expect(Math.hypot(hop[0].x - slideAt(99).x, hop[0].z - slideAt(99).z)).toBeLessThan(0.05);
+    const last = hop[hop.length - 1];
+    expect(Math.hypot(last.x - SLIDE_CUSHION.x, last.z - SLIDE_CUSHION.z)).toBeGreaterThan(SLIDE_CUSHION.radius + 0.35);
+    expect(Math.max(...hop.map((at) => at.y - terrainHeight(at.x, at.z)))).toBeGreaterThan(0.3);
+  });
+
+  it("goes about twice round the carousel on the animal nearest to him, and is always brought round to where he is easy to see before he gets down", () => {
     for (const [i, place] of placesAt("carousel").entries()) {
       const ride = startFairRide("carousel", place, i * 2.3);
       const time = fairRideTime(ride);
@@ -169,8 +235,12 @@ describe("the way up and down", () => {
       };
       let round = 0;
       for (let t = 0.05; t <= time; t += 0.05) round += wrapAngle(angle(t) - angle(t - 0.05));
-      expect(Math.abs(round)).toBeGreaterThan(4 * Math.PI);
-      expect(Math.abs(round)).toBeLessThan(5.6 * Math.PI);
+      expect(Math.abs(round)).toBeGreaterThan(3 * Math.PI);
+      expect(Math.abs(round)).toBeLessThan(5.8 * Math.PI);
+      // On the near side, a little to the left in the picture: he has just come by right in front.
+      expect(wrapAngle(angle(time) - SEEN_FROM.carousel)).toBeGreaterThan(-0.6);
+      expect(wrapAngle(angle(time) - SEEN_FROM.carousel)).toBeLessThan(-0.2);
+      expect(Math.abs(wrapAngle(angle(time) - angle(time - 1.3)))).toBeLessThan(0.3);
       // Getting on is one hop, no walk round.
       const on = fairRideAt(ride, ride.since + 1.6);
       expect(Math.hypot(on.x - place.x, on.z - place.z)).toBeLessThan(4.2);
@@ -187,8 +257,39 @@ describe("the way up and down", () => {
       expect(Math.abs(at - before) / 0.01).toBeLessThan(0.9);
       before = at;
     }
-    expect(Math.abs(wrapAngle(carouselAngle(ride, end) - carouselTurn(end)))).toBeLessThan(1e-6);
     expect(carouselAngle(null, 40)).toBe(carouselTurn(40));
     expect(CAROUSEL_RING.idle).toBeGreaterThan(0);
+  });
+
+  it("runs on a little when he gets off in the middle, and comes to its slow turning again; getting on once more it goes on from where it is", () => {
+    const [first, second] = placesAt("carousel");
+    for (const after of [0.6, 3, 9, 15, 24]) {
+      const ride = startFairRide("carousel", first, 8);
+      const off = 8 + after;
+      const spin = leaveCarousel(ride, off);
+      const angle = (now: number) => carouselTurn(now) - spinNow(spin, now);
+      expect(angle(off)).toBeCloseTo(carouselAngle(ride, off), 9);
+      let [before, speed] = [carouselAngle(ride, off), (carouselAngle(ride, off) - carouselAngle(ride, off - 0.01)) / 0.01];
+      for (let t = off + 0.01; t < off + 12; t += 0.01) {
+        const quick = (angle(t) - before) / 0.01;
+        expect(Math.abs(quick - speed), `${after}`).toBeLessThan(0.02);
+        [before, speed] = [angle(t), quick];
+      }
+      expect(speed).toBeCloseTo(-CAROUSEL_RING.idle, 2);
+      // Getting on again, soon or late: no animal is anywhere else for it.
+      for (const wait of [2.5, 6]) {
+        const now = off + wait;
+        const again = startFairRide("carousel", second, now, spinNow(spin, now));
+        expect(carouselAngle(again, now)).toBeCloseTo(angle(now), 9);
+        const landed = fairRideAt(again, now + 1.3);
+        expect(Math.hypot(landed.x - second.x, landed.z - second.z)).toBeLessThan(4.2);
+      }
+    }
+    // Ridden to its very end, it stays where it brought him, and turns on from there.
+    const whole = startFairRide("carousel", first, 8);
+    const end = 8 + fairRideTime(whole);
+    const spin = leaveCarousel(whole, end);
+    for (const later of [0, 3, 60]) expect(carouselTurn(end + later) - spinNow(spin, end + later)).toBeCloseTo(carouselAngle(whole, end) + carouselTurn(later), 6);
+    expect(spinNow(leaveCarousel(null, 5), 9)).toBe(0);
   });
 });
