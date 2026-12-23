@@ -106,6 +106,9 @@ export const FAMILIES: readonly RhymeFamily[] = [
   family("oon", "moon spoon balloon", "", "The moon had a spoon and a big red balloon,", "and said to the stars: we are having tea soon."),
 ];
 
+/** Percy's two lines for a family, by its ending. */
+export const verseOf = (end: string): string => FAMILIES.find((f) => f.end === end)!.verse.join(" ");
+
 /** The family a word rhymes in, or null for one that has none here. */
 export const familyOf = (word: string): RhymeFamily | null => FAMILIES.find((f) => f.words.includes(word)) ?? null;
 

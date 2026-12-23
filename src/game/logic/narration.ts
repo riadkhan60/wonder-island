@@ -4,6 +4,7 @@
  * words on the cards never disagree.
  */
 import type { JobKind, TreasureKind, WorldId } from "@/game/world/types";
+import { SHUTTERS } from "@/game/world/castle/layout";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
 import { hasStarted, isWorldOpen, starsToOpen, type Progress } from "./progression";
 import { TUNE_ROUNDS } from "./tunes";
@@ -32,6 +33,8 @@ const FIRST_WELCOME: Record<WorldId, string> = {
   harbour: "Welcome to Puffin Harbour! Hop in the boat and sail. Find stars, gems and Marnie's pufflings!",
   // The garden is for flying: Shimmer is the child's to ride from the first moment.
   garden: "Welcome to Dewdrop Garden! Hop on Shimmer the dragonfly and fly. Find stars and gems!",
+  // The castle is for riding, and for reading: Domino waits by the stables, not far from where Milo lands.
+  castle: "Welcome to Storybook Castle! Ride Domino the pony, and jump the hedges. Find stars and gems!",
 };
 
 /**
@@ -226,6 +229,14 @@ const JOB_WORDS: Record<
     half: (n) => `${n} seedlings standing tall! You are half way there!`,
     last: (n) => `All ${n} seedlings are standing tall! What a pretty garden!`,
   },
+  open: {
+    waiting: (n) => `${n} windows are still asleep. Can you open them?`,
+    ask: "This window is still asleep. Can you open its shutters?",
+    action: "Open the shutters",
+    first: (n) => `Good morning, window! Can you open all ${n}?`,
+    half: (n) => `${n} windows open! You are half way there!`,
+    last: (n) => `All ${n} windows are open! What a sunny castle!`,
+  },
 };
 
 /** The same three cheers for a world's helping job: the first place, the half-way one and the last one. */
@@ -235,6 +246,12 @@ export function jobLine(kind: JobKind, count: number, total: number): string | n
   if (count === 1) return words.first(numberWord(total));
   if (count * 2 === total) return words.half(capitalised(numberWord(count)));
   return null;
+}
+
+/** Read as a window's shutters open at the castle: the word on each, and the word the two make. Null for every other job. */
+export function joinedLine(spotId: string): string | null {
+  const word = SHUTTERS.find((spot) => spot.id === spotId)?.word;
+  return word ? `${capitalised(word.left)}, ${word.right}. ${capitalised(word.left + word.right)}!` : null;
 }
 
 /** Said when Milo comes up to a place where the job is waiting: what is wrong, and what he can do. */

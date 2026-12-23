@@ -1,0 +1,208 @@
+/**
+ * What the friends of Storybook Castle say as their games go: Leo calling the
+ * jumps, Tabitha with her orders, Cordelia with a word to spell, Percy with
+ * his rhymes, Walter with his stories and Pandora with the alphabet.
+ *
+ * These are games of reading, so what there is to be read is not said until
+ * the child asks for it at the speaker, or help comes: an order, a banner, a
+ * picture's sentence or a book's title. The word to be spelled is said, for
+ * that is the question, but it is never written until it has been spelled. As
+ * everywhere, a try that is not it is met with what happened and what to try.
+ */
+import type { ActionWords } from "./actionWords";
+import type { ActivityEvent, ActivityGame } from "./activities";
+import { atCastle } from "./castleHub";
+import type { LibraryEvent, LibraryState } from "./castleLibrary";
+import type { GallopEvent } from "./gallopRace";
+import type { LettersEvent, LettersState } from "./moatLetters";
+import { numberWord } from "./narration";
+import type { BannersEvent, BannersState } from "./rhymeBanners";
+import { orderNow, orderText, stepText, type OrderStep, type OrdersEvent, type OrdersState } from "./royalOrders";
+import { verseOf } from "./storyWords";
+import type { TapestryEvent, TapestryState } from "./storyTapestry";
+
+const capitalised = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+/** The letters of a stone, or the first of a book, by their names. */
+const named = (letters: string) => letters.toUpperCase().split("").join(" ");
+
+const PLACES = ["First", "Second", "Third"] as const;
+
+function gallopWords(event: GallopEvent): ActionWords | null {
+  switch (event.type) {
+    case "ready":
+      return { line: "Domino is ready. Are you?", tone: "call" };
+    case "go":
+      return { line: "Off we ride!", tone: "go" };
+    case "call":
+      return { line: "Now jump!", tone: "help" };
+    case "lap":
+      return { line: event.left === 1 ? "One more lap to go!" : `${capitalised(numberWord(event.left))} laps to go!`, tone: "count" };
+    case "passed":
+      return { line: `You rode past ${capitalised(event.rider)}!`, tone: "good" };
+    case "wide":
+      return { line: "That was a tight bend! Ease off before the next.", tone: "help" };
+    case "astray":
+      return { line: "The way round is over there. Follow the arrow!", tone: "help" };
+    case "waiting":
+      return { line: "Press Go, and off she walks!", tone: "help" };
+    case "finish": {
+      const place = PLACES[event.place - 1];
+      return { line: place ? `${place} over the line! What a ride!` : "All the way round! What a lovely ride!", tone: "cheer" };
+    }
+    // Her gaits, leaps and landings are seen and heard; a friend who is home is cheered by the others.
+    case "pony":
+    case "home":
+    case "done":
+      return null;
+  }
+}
+
+/** What was done, where the order asked for something else. */
+const deed = (step: OrderStep) => (step.do === "jump" ? `That was the ${step.what}` : `That was ${stepText(step).replace("stop ", "")}`);
+
+function orderWords(event: OrdersEvent, state: OrdersState): ActionWords | null {
+  const text = orderText(orderNow(state));
+  switch (event.type) {
+    case "order":
+      return { line: event.first ? "Read the order, and do what it says!" : "Here is another order!", tone: "call" };
+    case "step":
+      return { line: "That was the first part! What comes then?", tone: "good" };
+    case "right":
+      return { line: event.left > 0 ? "Just as the order said!" : "Just so! That was the last order!", tone: "good" };
+    case "other":
+      return { line: `${deed(event.did)}. Read the order again!`, tone: "oops" };
+    case "early":
+      return { line: `${deed(event.did)}. That comes second!`, tone: "oops" };
+    case "remind":
+      // Once help is there, the order is read again; before that, the child is told how to hear it.
+      return state.lit ? { line: "Follow the arrow!", say: `${text} Follow the arrow!`, tone: "help" } : { line: "Read the order, or tap the speaker to hear it!", tone: "help" };
+    case "glow":
+      return { line: "Follow the arrow!", say: `${text} Follow the arrow!`, tone: "help" };
+    case "astray":
+      return { line: "The meadow is over there. Follow the arrow!", tone: "help" };
+    case "finish":
+      return { line: "Every order done! Hooray!", tone: "cheer" };
+    case "pony":
+    case "done":
+      return null;
+  }
+}
+
+function letterWords(event: LettersEvent, { word, round }: LettersState): ActionWords | null {
+  switch (event.type) {
+    case "ask":
+      if (event.lead) return { line: "Which letters go in the middle?", say: `This is a ${word}. Which letters go in the middle?`, tone: "call" };
+      return { line: event.first ? "Spell the word in the picture!" : "Here is a new word!", say: `${event.first ? "Spell the word" : "Now spell the word"} ${word}!`, tone: "call" };
+    case "plop":
+      return { line: `That stone says ${named(event.letters)}. Try another!`, say: `That stone says ${named(event.letters)}. Try another for ${word}!`, tone: "oops" };
+    case "far":
+      return { line: "One stone at a time! Hop to the next row!", tone: "oops" };
+    case "spelled":
+      return { line: `${event.parts.map(named).join(", ")} spells ${event.word}!`, tone: "good" };
+    case "remind":
+      if (round === 3) return { line: "Which letters go in the middle?", say: `Which letters go in the middle of ${word}?`, tone: "help" };
+      return { line: "Say the word slowly. What comes next?", say: `Say it slowly: ${word}. What comes next?`, tone: "help" };
+    case "glow":
+      return { line: "Look for the glowing stone!", tone: "help" };
+    case "finish":
+      return { line: "Every word spelled! Hooray!", tone: "cheer" };
+    // Each letter rings as he lands on it.
+    case "hop":
+    case "done":
+      return null;
+  }
+}
+
+function bannerWords(event: BannersEvent, { task, word }: BannersState): ActionWords | null {
+  switch (event.type) {
+    case "ask":
+      if (event.task === "hang") return { line: `Find two words that rhyme with ${event.word}!`, tone: "call" };
+      if (event.task === "odd") return { line: "Three of these rhyme. Which is the odd one out?", tone: "call" };
+      return { line: `Change the first letter of ${event.word}. Make a new word!`, tone: "call" };
+    case "up":
+      return { line: `${capitalised(event.word)} rhymes with ${event.with}!${event.left > 0 ? " One more!" : ""}`, tone: "good" };
+    case "down":
+      return { line: `${capitalised(event.word)} is the odd one out!`, tone: "good" };
+    case "apart":
+      if (event.task === "hang") return { line: `Listen: ${event.with}, ${event.word}. Try another banner!`, tone: "oops" };
+      if (event.task === "odd") return { line: `${capitalised(event.word)} rhymes with ${event.with}. Try another!`, tone: "oops" };
+      return { line: `${capitalised(event.word)} is only a sound, unlike ${event.with}. Try another!`, tone: "oops" };
+    case "verse":
+      return { line: verseOf(event.family), tone: "call" };
+    case "remind":
+      if (task === "odd") return { line: "Say each word aloud. Which sounds different at the end?", tone: "help" };
+      return { line: task === "hang" ? `Say each word aloud. Which sound like ${word}?` : `Try each letter in front of ${word.slice(1)}!`, tone: "help" };
+    case "glow":
+      return { line: task === "change" ? "Look for the glowing letter!" : "Look for the glowing banner!", tone: "help" };
+    case "finish":
+      return { line: "What a fine poem! Hooray!", tone: "cheer" };
+    case "done":
+      return null;
+  }
+}
+
+function tapestryWords(event: TapestryEvent, { lines, hung }: TapestryState): ActionWords | null {
+  switch (event.type) {
+    case "ask":
+      return { line: event.first ? "Tap a picture to read it. Which comes first?" : "Here is another story! Which picture comes first?", tone: "call" };
+    case "hang":
+      if (event.left === 0) return { line: "And that is how it ends!", tone: "good" };
+      if (event.picture === 0) return { line: "That is how it starts! What comes then?", tone: "good" };
+      return { line: event.left === 1 ? "Just so! What comes at last?" : "Just so! What comes after that?", tone: "good" };
+    case "later":
+      return { line: `That comes later. What comes ${event.hung === 0 ? "first" : "next"}?`, tone: "oops" };
+    case "whole":
+      return { line: "The whole story! Now listen!", tone: "good" };
+    case "tell":
+      return { line: event.line, tone: "call" };
+    case "remind":
+      return { line: `Tap a picture to read it. Which comes ${hung === 0 ? "first" : hung === lines.length - 1 ? "at last" : "next"}?`, tone: "help" };
+    case "glow":
+      return { line: "Look at the glowing picture!", tone: "help" };
+    case "finish":
+      return { line: "What lovely stories! Hooray!", tone: "cheer" };
+    case "done":
+      return null;
+  }
+}
+
+function libraryWords(event: LibraryEvent, { task }: LibraryState): ActionWords | null {
+  switch (event.type) {
+    case "ask":
+      if (event.task === "gap") return { line: "Here is one more. Where does it go on the shelf?", tone: "call" };
+      if (event.task === "second") return { line: "Some start the same. Then look at the second letter!", tone: "call" };
+      return { line: "Which comes first in the alphabet?", tone: "call" };
+    case "shelve":
+      return { line: `${capitalised(event.book)}!${event.left > 0 ? " What comes next?" : ""}`, tone: "good" };
+    case "later": {
+      // Where both begin alike it is the second letter that tells.
+      const at = event.book[0] === event.sooner[0] ? 1 : 0;
+      return { line: `${at === 1 ? "Look at the second letters. " : ""}${named(event.sooner[at])} comes before ${named(event.book[at])}!`, tone: "oops" };
+    }
+    case "gap":
+      return { line: `${named(event.book[0])} comes ${event.side} ${named(event.beside[0])}. Try further ${event.side === "before" ? "left" : "right"}!`, tone: "oops" };
+    case "shelved":
+      return { line: "All in the order of the alphabet!", tone: "good" };
+    case "remind":
+      if (task === "gap") return { line: "Look at its first letter. Find it in the alphabet!", tone: "help" };
+      return { line: task === "second" ? "Do two start the same? Look at their second letters!" : "Look at the first letters. Which comes sooner?", tone: "help" };
+    case "glow":
+      return { line: task === "gap" ? "Look for the glowing place!" : "Look for the glowing one!", tone: "help" };
+    case "finish":
+      return { line: "What a tidy library! Hooray!", tone: "cheer" };
+    case "done":
+      return null;
+  }
+}
+
+/** The words for something that has just happened in one of the castle's games; null when nothing is said, and for the other worlds' games. */
+export function castleWords(activity: ActivityEvent, game: ActivityGame): ActionWords | null {
+  if (!atCastle(game)) return null;
+  if (activity.game === "galloping" && game.id === "galloping") return gallopWords(activity.event);
+  if (activity.game === "reading" && game.id === "reading") return orderWords(activity.event, game.state);
+  if (activity.game === "spelling" && game.id === "spelling") return letterWords(activity.event, game.state);
+  if (activity.game === "rhyming" && game.id === "rhyming") return bannerWords(activity.event, game.state);
+  if (activity.game === "telling" && game.id === "telling") return tapestryWords(activity.event, game.state);
+  if (activity.game === "shelving" && game.id === "shelving") return libraryWords(activity.event, game.state);
+  return null;
+}

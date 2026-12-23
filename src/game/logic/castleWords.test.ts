@@ -1,0 +1,282 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { STABLES, DRAGONETS } from "@/game/world/castle/layout";
+import { CASTLE, HALL_SITE, HILL, KITCHEN_GARDEN, LIBRARY_SITE, MAZE_SITE } from "@/game/world/castle/sites";
+import { insideMoat } from "@/game/world/castle/terrain";
+import { CASTLE_GAMES } from "@/game/world/types";
+import { getWorld } from "@/game/world/worlds";
+import { carryOut, rideRace, slow, skilled, eager } from "@/test/castleGames";
+import { WORD_GAMES, playWords } from "@/test/castleWordGames";
+import { activityWords, type ActionWords } from "./actionWords";
+import type { ActivityEvent, ActivityGame } from "./activities";
+import type { CastleActivity, CastleActivityEvent } from "./castleHub";
+import type { LibraryState } from "./castleLibrary";
+import { npcDialog } from "./dialogs";
+import { MINIGAMES } from "./minigames";
+import { startLetters, tapStone, tickLetters, type LettersState } from "./moatLetters";
+import { jobAsk, jobLine, joinedLine, welcomeLine } from "./narration";
+import { BADGES, completeMission, completePuzzleRound, createProgress, findLittleOne, startMission } from "./progression";
+import type { BannersState } from "./rhymeBanners";
+import { orderNow, orderText, startOrders, stepText, tickOrders, type OrdersState, type OrderStep } from "./royalOrders";
+import { verseOf } from "./storyWords";
+import type { TapestryState } from "./storyTapestry";
+import { CASTLE_PARK } from "./castleSite";
+
+const castle = getWorld("castle");
+const dragonets = castle.mission.littleOnes.map((b) => b.id);
+const found = (ids: string[]) => ids.reduce((p, id) => findLittleOne(p, id), startMission(createProgress(), "castle"));
+const done = CASTLE_GAMES.reduce((p, game) => completePuzzleRound(p, game, 3), createProgress());
+
+describe("the words of Storybook Castle", () => {
+  it("welcomes Milo and tells him that Domino is his to ride", () => {
+    expect(welcomeLine("castle", createProgress())).toMatch(/Storybook Castle.*Domino the pony/);
+    expect(jobAsk("open")).toMatch(/window.*asleep/);
+  });
+
+  it("has Esme ask for her five dragonets, count them, thank Milo, and tell him of her bubble", () => {
+    const ask = npcDialog("esme", createProgress());
+    expect(ask.action).toEqual({ type: "start-rescue" });
+    expect(ask.lines.join(" ")).toMatch(/Toasty, Dimple, Wisp, Cinder and Waffle/);
+    expect(npcDialog("esme", found([])).lines[0]).toBe("My five dragonets are still out, chasing my bubbles.");
+    expect(npcDialog("esme", found(dragonets.slice(0, 4))).lines[0]).toBe("You found four! Only one more to find.");
+    expect(npcDialog("esme", found(dragonets)).action).toEqual({ type: "complete-rescue" });
+    const thanks = npcDialog("esme", completeMission(found(dragonets), "castle")).lines;
+    expect(thanks[0]).toMatch(/^Thank you/);
+    expect(thanks[1]).toMatch(/bubble/);
+  });
+
+  it("gives every dragonet a hint that is true", () => {
+    const at = Object.fromEntries(DRAGONETS.map((b) => [b.id, b]));
+    const hint = (n: number) => npcDialog("esme", found(dragonets.slice(0, n))).lines[1];
+    // West is the way x falls, and north the way z falls.
+    expect(hint(0)).toBe("Toasty is inside the castle, just west of the great hall.");
+    expect(at.toasty.x).toBeLessThan(HALL_SITE.x - HALL_SITE.halfX);
+    expect(at.toasty.x).toBeGreaterThan(CASTLE.west);
+    expect(Math.abs(at.toasty.z - HALL_SITE.z)).toBeLessThan(HALL_SITE.halfZ);
+    expect(hint(1)).toBe("Dimple is inside the castle, between the library and the pumpkins.");
+    expect(at.dimple.z).toBeGreaterThan(LIBRARY_SITE.z + LIBRARY_SITE.radius);
+    expect(at.dimple.z).toBeLessThan(KITCHEN_GARDEN.z - KITCHEN_GARDEN.halfZ);
+    expect(Math.abs(at.dimple.x - LIBRARY_SITE.x)).toBeLessThan(5);
+    expect(hint(2)).toBe("Wisp plays outside the walls, between the moat and the stables.");
+    expect(insideMoat(at.wisp.x, at.wisp.z)).toBe(false);
+    expect(at.wisp.z).toBeLessThan(STABLES.z);
+    expect(Math.hypot(at.wisp.x - STABLES.x, at.wisp.z - STABLES.z)).toBeLessThan(18);
+    expect(hint(3)).toBe("Cinder is in the hedge maze, far in the east.");
+    expect(Math.abs(at.cinder.x - MAZE_SITE.x)).toBeLessThan(MAZE_SITE.half);
+    expect(Math.abs(at.cinder.z - MAZE_SITE.z)).toBeLessThan(MAZE_SITE.half);
+    expect(MAZE_SITE.x).toBeGreaterThan(50);
+    expect(hint(4)).toBe("Waffle plays at the foot of Orchard Hill, far in the north.");
+    expect(Math.hypot(at.waffle.x - HILL.x, at.waffle.z - HILL.z)).toBeLessThan(HILL.radius + 3);
+    expect(at.waffle.z).toBeLessThan(-60);
+  });
+
+  it("hosts each game by a friend of its own, who says hello, how it is played, and afterwards the name on the sticker", () => {
+    const stickers = { galloping: "pony-star", reading: "royal-reader", spelling: "stone-speller", rhyming: "rhyme-maker", telling: "story-weaver", shelving: "book-keeper" } as const;
+    expect(CASTLE_GAMES.map((id) => MINIGAMES[id].host)).toEqual(["leo", "tabitha", "cordelia", "percy", "walter", "pandora"]);
+    for (const game of CASTLE_GAMES) {
+      const { host } = MINIGAMES[game];
+      const invite = npcDialog(host, createProgress());
+      expect(invite.action, game).toEqual({ type: "start-puzzle", puzzle: game });
+      expect(invite.lines, game).toHaveLength(3);
+      expect(invite.lines[0], game).toMatch(/^[A-Z][a-z, -]+! Hello, Milo! /);
+      const again = npcDialog(host, done);
+      expect(again.actionLabel, game).toBe("Play again!");
+      expect(again.lines[0].toLowerCase(), game).toContain(`a ${BADGES[stickers[game]].title.toLowerCase()}, milo!`);
+      expect(again.lines[1], game).toMatch(/^Do you want to .* again\?$/);
+      for (const words of [...invite.lines, ...again.lines]) {
+        expect(words.length, words).toBeLessThanOrEqual(90);
+        expect(words, words).not.toMatch(/\b(win|won|lose|lost|hurry|quick|fast|late|crash|smash|hit|break|broke|bite|eat|catch|trap|sword|fight|guard|whip|kick|fire)\b/i);
+      }
+    }
+  });
+
+  it("reads the two halves of a window's word, and the word they make", () => {
+    expect(joinedLine(castle.job.spots[0].id)).toBe("Rain, bow. Rainbow!");
+    for (const spot of castle.job.spots) expect(joinedLine(spot.id), spot.id).toMatch(/^[A-Z][a-z]+, [a-z]+\. [A-Z][a-z]+!$/);
+    expect(joinedLine("garden-twig-1")).toBeNull();
+    // With the first, the half-way and the last cheer after it.
+    expect(jobLine("open", 1, 6)).toMatch(/all six/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// What is said in the games
+// ---------------------------------------------------------------------------
+
+interface Heard {
+  event: CastleActivityEvent;
+  game: CastleActivity;
+  words: ActionWords | null;
+  label: string;
+}
+
+/** Everything that happens to pretend children of every kind, in every round, and what is said of it. */
+let heard: Heard[] = [];
+const note = (event: CastleActivityEvent, game: CastleActivity) =>
+  heard.push({ event, game, words: activityWords(event as ActivityEvent, game as ActivityGame), label: `${event.game} ${game.state.round} ${JSON.stringify(event.event).slice(0, 160)}` });
+
+beforeAll(() => {
+  heard = [];
+  for (const play of WORD_GAMES) for (const round of [1, 2, 3]) for (const seed of [1, 2, 3, 4]) for (const mood of ["deft", "muddled", "quiet", "random"] as const) {
+    for (const { event, state } of playWords(play, round, seed, mood).heard) note({ game: play.id, event } as CastleActivityEvent, { id: play.id, state } as CastleActivity);
+  }
+  for (const round of [1, 2, 3]) {
+    for (const mood of ["deft", "muddled"] as const) {
+      const { state, events } = carryOut(round, round, mood);
+      for (const event of events) note({ game: "reading", event }, { id: "reading", state });
+    }
+    for (const [rider, most] of [[skilled, 240], [eager, 90], [slow, 60]] as const) rideRace(round, 3, rider, { most, fps: 30, look: (state, events) => events.forEach((event) => note({ game: "galloping", event }, { id: "galloping", state })) });
+  }
+}, 90_000);
+
+const of = <G extends CastleActivityEvent["game"]>(game: G) => heard.filter((h) => h.event.game === game) as (Heard & { event: Extract<CastleActivityEvent, { game: G }>; game: Extract<CastleActivity, { id: G }> })[];
+/** All that a line puts in front of a child: written, and read aloud. */
+const both = (words: ActionWords | null) => (words ? `${words.line} ${words.say ?? ""}` : "");
+const says = (text: string, word: string) => new RegExp(`\\b${word}\\b`, "i").test(text);
+
+describe("what is said in the castle's games", () => {
+  it("is short and kind, and begins and ends as a sentence does", () => {
+    expect(new Set(heard.map((h) => h.event.game)).size).toBe(6);
+    for (const { words, label } of heard) {
+      if (!words) continue;
+      for (const line of [words.line, words.say ?? words.line]) {
+        expect(line, label).toMatch(/^[A-Z]/);
+        expect(line, label).toMatch(/[!?.]$/);
+        expect(line, label).not.toMatch(/\b(wrong|fail|failed|lose|lost|bad|no|not|never|missed|mistake|last place|hurry|quick|too slow|undefined|NaN|null)\b/i);
+      }
+      // A call has a card of its own; everything else shares one or two lines of the screen.
+      expect(words.line.length, words.line).toBeLessThanOrEqual(words.tone === "call" ? 110 : 60);
+    }
+  });
+
+  it("asks as a call, cheers a finish, and meets another answer with what happened", () => {
+    for (const { event, words, label } of heard) {
+      const { type } = event.event;
+      if (type === "ask" || type === "order") expect(words?.tone, label).toBe("call");
+      if (type === "finish") expect(words?.tone, label).toBe("cheer");
+      if (type === "glow" || type === "remind") expect(words?.tone, label).toBe("help");
+      if (["plop", "far", "apart", "later", "gap", "other", "early"].includes(type)) expect(words?.tone, label).toBe("oops");
+      if (type === "done") expect(words, label).toBeNull();
+    }
+    // Each of those was heard at least once.
+    for (const type of ["ask", "order", "finish", "glow", "remind", "plop", "apart", "later", "gap", "other", "step", "tell", "verse", "spelled"]) expect(heard.some((h) => h.event.event.type === type), type).toBe(true);
+  });
+
+  it("says the word to be spelled aloud, and never writes it before it is spelled, nor names the letter that comes next", () => {
+    for (const { event: { event }, game: { state }, words, label } of of("spelling")) {
+      const { word, parts, way } = state as LettersState;
+      if (event.type === "ask" || event.type === "remind") expect(says(words!.say!, word), label).toBe(true);
+      if (event.type === "spelled") {
+        expect(says(words!.line, event.word), label).toBe(true);
+        expect(words!.line.replace(/[^A-Z]/g, "").toLowerCase(), label).toContain(event.word);
+        continue;
+      }
+      if (words) expect(says(words.line, word), label).toBe(false);
+      if (event.type === "ask" || event.type === "remind" || event.type === "plop") {
+        const next = parts[way.length];
+        if (event.type !== "plop" && next.length === 1) expect(both(words), label).not.toMatch(new RegExp(`\\b${next.toUpperCase()}\\b`));
+        // What was on the stone is told, letter by letter.
+        if (event.type === "plop") expect(words!.line, label).toContain(event.letters.toUpperCase().split("").join(" "));
+      }
+    }
+  });
+
+  it("says so when a stone further on is tapped: one at a time", () => {
+    const { state } = tickLetters(startLetters(1, 3, 0), 0.05);
+    const step = tapStone(state, 7);
+    expect(step.events.map((event) => activityWords({ game: "spelling", event }, { id: "spelling", state: step.state }))).toEqual([{ line: "One stone at a time! Hop to the next row!", tone: "oops" }]);
+  });
+
+  it("never says what is on the banners before it is chosen, and tells both words when they do not rhyme", () => {
+    for (const { event: { event }, game: { state }, words, label } of of("rhyming")) {
+      const { offers, task } = state as BannersState;
+      if (event.type === "ask" || event.type === "remind" || event.type === "glow") {
+        for (const offer of offers) expect(says(both(words), offer), label).toBe(false);
+        if (event.type === "ask" && task !== "odd") expect(says(words!.line, event.word), label).toBe(true);
+      }
+      if (event.type === "apart") {
+        expect(says(words!.line, event.word), label).toBe(true);
+        expect(says(words!.line, event.with), label).toBe(true);
+      }
+      if (event.type === "verse") expect(words, label).toMatchObject({ line: verseOf(event.family), tone: "call" });
+    }
+  });
+
+  it("leaves the story's sentences to be read until the tapestry tells them, one by one", () => {
+    const told: string[] = [];
+    for (const { event: { event }, game: { state }, words, label } of of("telling")) {
+      const { lines } = state as TapestryState;
+      if (event.type === "tell") {
+        told.push(event.line);
+        expect(words, label).toEqual({ line: event.line, tone: "call" });
+      } else for (const line of lines) expect(both(words), label).not.toContain(line);
+    }
+    expect(new Set(told).size).toBeGreaterThan(12);
+  });
+
+  it("has Pandora speak of letters, truly, and leave the titles to be read until a book is on the shelf", () => {
+    for (const { event: { event }, game: { state }, words, label } of of("shelving")) {
+      const { shelf, trolley } = state as LibraryState;
+      if (event.type === "ask" || event.type === "remind" || event.type === "glow") {
+        for (const title of [...shelf, ...trolley]) if (title) expect(says(both(words), title), label).toBe(false);
+      }
+      const before = words?.line.match(/\b([A-Z]) comes before ([A-Z])\b/);
+      const after = words?.line.match(/\b([A-Z]) comes after ([A-Z])\b/);
+      if (event.type === "later" || event.type === "gap") expect(before ?? after, label).toBeTruthy();
+      if (before) expect(before[1] < before[2], label).toBe(true);
+      if (after) expect(after[1] > after[2], label).toBe(true);
+      // The letter that decides it is one of the book's own: its first, or its second where the first are the same.
+      if (event.type === "later") {
+        const at = event.book[0] === event.sooner[0] ? 1 : 0;
+        expect([before![1], before![2]].join("").toLowerCase(), label).toBe(event.sooner[at] + event.book[at]);
+        expect(/second letters/.test(words!.line), label).toBe(at === 1);
+      }
+      if (event.type === "gap") expect((before ?? after)![1].toLowerCase(), label).toBe(event.book[0]);
+      if (event.type === "gap") expect(words!.line, label).toContain(event.side === "before" ? "left" : "right");
+      if (event.type === "shelve") expect(says(words?.line ?? event.book, event.book), label).toBe(true);
+    }
+  });
+
+  it("does not read an order out until help comes, and then reads it as it is written", () => {
+    const heardOrders = (lit: boolean) => {
+      let s: OrdersState = startOrders(3, 5, 0);
+      const out: { type: string; words: ActionWords | null; text: string }[] = [];
+      for (let now = 0.05; now < (lit ? 45 : 20); now += 0.05) {
+        const step = tickOrders(s, now, null, CASTLE_PARK);
+        s = step.state;
+        for (const event of step.events) out.push({ type: event.type, words: activityWords({ game: "reading", event } as ActivityEvent, { id: "reading", state: s } as ActivityGame), text: orderText(orderNow(s)) });
+      }
+      return out;
+    };
+    for (const { type, words, text } of heardOrders(false)) {
+      expect(type).not.toBe("glow");
+      expect(both(words), type).not.toContain(text.slice(0, -1));
+    }
+    const helped = heardOrders(true);
+    const from = helped.findIndex((h) => h.type === "glow");
+    expect(from).toBeGreaterThan(0);
+    for (const { words, text } of helped.slice(from)) expect(words!.say ?? words!.line).toContain(text.slice(0, -1));
+  });
+
+  it("names what was done instead of the order, and what is done of it", () => {
+    for (const { event: { event }, words, label } of of("reading")) {
+      if (event.type === "other") expect(words!.line, label).toContain(event.did.do === "jump" ? `the ${event.did.what}` : stepText(event.did).replace("stop ", ""));
+    }
+    // The second thing before the first: that is told apart from something else altogether.
+    const game = { id: "reading", state: startOrders(3, 1, 0) } as ActivityGame;
+    const early = (did: OrderStep) => activityWords({ game: "reading", event: { type: "early", did } }, game);
+    expect(early({ do: "jump", what: "moon" })).toEqual({ line: "That was the moon. That comes second!", tone: "oops" });
+    expect(early({ do: "stop", where: "shed-behind" })).toEqual({ line: "That was behind the shed. That comes second!", tone: "oops" });
+  });
+
+  it("calls the laps to go, welcomes every rider home with their place, and says whom Milo rode past", () => {
+    for (const { event: { event }, words, label } of of("galloping")) {
+      if (event.type === "lap") expect(words!.line, label).toMatch(event.left === 1 ? /^One more lap to go!$/ : /^[A-Z][a-z]+ laps to go!$/);
+      if (event.type === "passed") expect(words!.line.toLowerCase(), label).toContain(event.rider);
+    }
+    // Whatever the place, it is a cheer: the first three by their names, and the rest for the ride itself.
+    const game = heard.find((h) => h.event.game === "galloping")!.game as ActivityGame;
+    const home = [1, 2, 3, 4, 8].map((place) => activityWords({ game: "galloping", event: { type: "finish", place } }, game));
+    expect(home.map((words) => words!.line.split(" ")[0])).toEqual(["First", "Second", "Third", "All", "All"]);
+    for (const words of home) expect(words!.tone).toBe("cheer");
+  });
+});
