@@ -33,6 +33,7 @@ import { engineSounds, railwaySounds, steamSound } from "./railwaySounds";
 import { audio, type EngineSound, type MusicId, type PlayOptions, type SfxId } from "./audio";
 import { answersTownCall, diggerHum, DIGGER_STARTS, settlesTownCall, townSounds, type Sound } from "./townSounds";
 import { answersHarbourCall, harbourSounds, settlesHarbourCall } from "./harbourSounds";
+import { answersCityCall, citySounds, hoverHum, hoverSounds, settlesCityCall, TUBE_SOUNDS } from "./citySounds";
 import { voice } from "./voice";
 
 const GREETINGS: Record<Species, SfxId> = {
@@ -113,6 +114,13 @@ const GREETINGS: Record<Species, SfxId> = {
   beetle: "brrm",
   bee: "bumble",
   grasshopper: "zither",
+  koala: "burr",
+  lynx: "mrrow",
+  crow: "caw",
+  gorilla: "hoho",
+  gecko: "gekko",
+  lemur: "lilt",
+  platypus: "wuffle",
 };
 
 /**
@@ -139,6 +147,8 @@ const PEEPS: Record<LittleKind, number> = {
   puffling: 0.95,
   // Smaller than any of them, and squeakier: a baby ladybird.
   buglet: 1.42,
+  // Small, and a little shy: a joey, between a hoglet and a cub.
+  joey: 1.13,
 };
 
 /** Each helping job sounds like its work, and every one of them ends in a little sparkle. */
@@ -158,6 +168,7 @@ const JOB_SOUNDS: Record<JobKind, SfxId> = {
   polish: "polish",
   mend: "mend",
   prop: "twine",
+  wind: "windup",
 };
 
 const TUNES: Record<WorldId, MusicId> = {
@@ -176,6 +187,7 @@ const TUNES: Record<WorldId, MusicId> = {
   railway: "music-railway",
   harbour: "music-harbour",
   garden: "music-garden",
+  city: "music-city",
 };
 
 /**
@@ -572,6 +584,13 @@ function activitySounds(activity: ActivityEvent, game?: ActivityGame): Sound[] {
     case "slicing":
     case "drumming":
       return gardenSounds(activity);
+    case "hovering":
+    case "coding":
+    case "gearing":
+    case "wiring":
+    case "beaming":
+    case "sifting":
+      return citySounds(activity, game, knock);
   }
   return [];
 }
@@ -584,6 +603,11 @@ type AtTheWheel = Pick<ReturnType<typeof useGameStore.getState>, "phase" | "acti
 
 /** Whether the machine Milo drives in the world he is in is the town's digger. */
 const digs = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "digger";
+
+/** Whether it is the city's hover racer. */
+const hovers = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "hover";
+/** The mountain's cabin clunks; the city's letter tube draws Milo in and pops him out. */
+const rideSound = (end: keyof typeof TUBE_SOUNDS): SfxId => (useProgressStore.getState().world === "city" ? TUBE_SOUNDS[end] : "clunk");
 
 /**
  * The hum of the kart's engine while Milo is at the wheel and the game is
@@ -598,6 +622,7 @@ function engineSound(state: AtTheWheel): EngineSound | null {
   if (!kart) return null;
   if (digs()) return diggerHum(kart.speed);
   if (steams()) return steamSound(kart.speed);
+  if (hovers()) return hoverHum(kart.speed);
   const pace = Math.min(1, Math.abs(kart.speed) / KART.top);
   // Out on the water the hum is lower and softer: a little boat puttering along.
   const [pitch, loud] = vehicleIn(useProgressStore.getState().world)?.kind === "boat" ? [0.72, 0.65] : [1, 1];
@@ -850,6 +875,13 @@ function answersCall(activity: ActivityEvent): boolean {
       return activity.event.type === "right" || activity.event.type === "other" || activity.event.type === "slip";
     case "mirroring":
       return activity.event.type === "match";
+    case "hovering":
+    case "coding":
+    case "gearing":
+    case "wiring":
+    case "beaming":
+    case "sifting":
+      return answersCityCall(activity);
   }
 }
 
@@ -896,6 +928,12 @@ function settlesCall(activity: ActivityEvent): boolean {
     case "mooring":
     case "tallying":
       return settlesHarbourCall(activity);
+    case "coding":
+    case "gearing":
+    case "wiring":
+    case "beaming":
+    case "sifting":
+      return settlesCityCall(activity);
     default:
       return answersCall(activity);
   }
@@ -922,6 +960,7 @@ function settlesCall(activity: ActivityEvent): boolean {
 function sayingTurn(activity: ActivityEvent, tone: WordsTone, told: boolean): Turn | null {
   if (activity.game === "racing" && activity.event.type === "overtake") return null;
   if (activity.game === "laps" && activity.event.type === "place" && activity.event.place > CUP.podium) return "aside";
+  if (activity.game === "hovering" && activity.event.type === "place") return "aside";
   if (activity.game === "climbing" && activity.event.type === "nope") return "call";
   if (activity.game === "bridging" && activity.event.type === "measure") return "call";
   if (activity.game === "bridging" && activity.event.type === "ask" && activity.event.first && told) return "aside";
@@ -1086,13 +1125,16 @@ export function connectAudio(): () => void {
       later.clear();
     }),
     // Milo's kart between the games: it starts up as he hops in, and putters to a stop as he hops out. The digger does the same, lower, and the engine with steam.
-    gameEvents.on("kart-in", () => audio.play(steams() ? "steamUp" : "rev", digs() ? DIGGER_STARTS : undefined)),
-    gameEvents.on("kart-out", () => audio.play(steams() ? "steamDown" : "putter", digs() ? DIGGER_STARTS : undefined)),
+    gameEvents.on("kart-in", () => audio.play(steams() ? "steamUp" : hovers() ? "hoverUp" : "rev", digs() ? DIGGER_STARTS : undefined)),
+    gameEvents.on("kart-out", () => audio.play(steams() ? "steamDown" : hovers() ? "hoverDown" : "putter", digs() ? DIGGER_STARTS : undefined)),
     gameEvents.on("engine-event", (event) => {
       for (const heard of engineSounds(event)) sound(heard);
     }),
     gameEvents.on("kart-event", (event) => {
       for (const heard of kartSounds(event)) sound(heard);
+    }),
+    gameEvents.on("hover-event", (event) => {
+      for (const heard of hoverSounds(event, knock)) sound(heard);
     }),
     // And Shimmer: her wings whirr up as he hops on, and fold as he hops off.
     gameEvents.on("wings-in", () => audio.play("liftwings")),
@@ -1100,8 +1142,8 @@ export function connectAudio(): () => void {
     gameEvents.on("wings-event", (event) => {
       for (const heard of shimmerSounds(event)) sound(heard);
     }),
-    gameEvents.on("cable-boarded", () => audio.play("clunk")),
-    gameEvents.on("cable-arrived", () => audio.play("clunk")),
+    gameEvents.on("cable-boarded", () => audio.play(rideSound("in"))),
+    gameEvents.on("cable-arrived", () => audio.play(rideSound("out"))),
     gameEvents.on("celebration", ({ kind, title, subtitle }) => {
       audio.play(kind === "badge" ? "win" : "levelup");
       turns.say(cardWords(title, subtitle), "card");

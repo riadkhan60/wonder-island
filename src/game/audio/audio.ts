@@ -186,7 +186,39 @@ export type SfxId =
   | "dab"
   | "slice"
   | "drum"
-  | "twine";
+  | "twine"
+  | "burr"
+  | "mrrow"
+  | "caw"
+  | "hoho"
+  | "gekko"
+  | "lilt"
+  | "wuffle"
+  | "hoverUp"
+  | "hoverDown"
+  | "hop"
+  | "cushion"
+  | "boost"
+  | "tubeIn"
+  | "tubeOut"
+  | "windup"
+  | "card"
+  | "bip"
+  | "beepboop"
+  | "gear"
+  | "crank"
+  | "cogbell"
+  | "cuckoo"
+  | "clip"
+  | "flick"
+  | "lever"
+  | "spark"
+  | "fizzle"
+  | "glint"
+  | "bloom"
+  | "belt"
+  | "plop"
+  | "cityclock";
 
 /** Mix level of each effect, relative to the sound volume setting. */
 const SFX_LEVELS: Record<SfxId, number> = {
@@ -363,6 +395,39 @@ const SFX_LEVELS: Record<SfxId, number> = {
   slice: 0.65,
   drum: 0.75,
   twine: 0.75,
+  // Cogwheel City. What sounds with every press or every step of a robot is softer than a one-off.
+  burr: 0.75,
+  mrrow: 0.7,
+  caw: 0.65,
+  hoho: 0.8,
+  gekko: 0.65,
+  lilt: 0.7,
+  wuffle: 0.75,
+  hoverUp: 0.6,
+  hoverDown: 0.55,
+  hop: 0.5,
+  cushion: 0.45,
+  boost: 0.55,
+  tubeIn: 0.65,
+  tubeOut: 0.65,
+  windup: 0.75,
+  card: 0.55,
+  bip: 0.42,
+  beepboop: 0.65,
+  gear: 0.55,
+  crank: 0.55,
+  cogbell: 0.75,
+  cuckoo: 0.7,
+  clip: 0.55,
+  flick: 0.55,
+  lever: 0.6,
+  spark: 0.5,
+  fizzle: 0.5,
+  glint: 0.5,
+  bloom: 0.7,
+  belt: 0.5,
+  plop: 0.55,
+  cityclock: 0.75,
 };
 
 /** Every effect, each of which plays once when something happens. */
@@ -384,7 +449,8 @@ export type MusicId =
   | "music-town"
   | "music-railway"
   | "music-harbour"
-  | "music-garden";
+  | "music-garden"
+  | "music-city";
 
 /**
  * Each music file has one second of lead-in, then a seamless loop:
@@ -406,6 +472,7 @@ const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
   "music-railway": [1000, 24000, true],
   "music-harbour": [1000, 24000, true],
   "music-garden": [1000, 30000, true],
+  "music-city": [1000, 28800, true],
 };
 
 /**
@@ -415,9 +482,9 @@ const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
  */
 const ENGINE_LOOP: [number, number, boolean] = [250, 1280, true];
 
-/** The engines there are to hear: the kart's hum, and the steam engine's chuffs, made alike. */
-export type EngineId = "engine" | "engine-steam";
-const ENGINES: readonly EngineId[] = ["engine", "engine-steam"];
+/** The engines there are to hear: the kart's hum, the steam engine's chuffs and the hover racer's whirr, made alike. */
+export type EngineId = "engine" | "engine-steam" | "engine-hover";
+const ENGINES: readonly EngineId[] = ["engine", "engine-steam", "engine-hover"];
 
 /** The engine's place in the mix at full speed: it hums on and on, so it sits under everything else. */
 const ENGINE_LEVEL = 0.3;

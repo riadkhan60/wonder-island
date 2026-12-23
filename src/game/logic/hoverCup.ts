@@ -136,6 +136,8 @@ export const HOVER_CUP = {
   /** How far one gets in front of another to take its place, and how long before the next friend that Milo gets past is named. */
   swap: 0.6,
   nameEvery: 5,
+  /** So long after the road ahead has been told of, a bend, the canal or a lap, nobody is named: that matters more, and is to be heard and read to its end. */
+  hushed: 4,
   /** Going against the road faster than this, for this long, is the wrong way. */
   wrongSpeed: 1.5,
   wrongFor: 1.5,
@@ -236,8 +238,9 @@ export interface HoverCupState {
   flag: boolean;
   /** The lap Milo has been told he is on, from 1; nothing before the start line. */
   lap: number;
-  /** When a friend he got past was last named. */
+  /** When a friend he got past was last named, and when the road ahead was last told of. */
   named: number;
+  spoke: number;
   /** How many bends have been called; the lap on which the canal was last called, and the one on which he last went through the water. */
   called: number;
   canalLap: number;
@@ -332,6 +335,7 @@ export function startHoverCup(played: number, seed: number, now: number, course:
     flag: false,
     lap: 0,
     named: -Infinity,
+    spoke: -Infinity,
     called: 0,
     canalLap: 0,
     wetLap: 0,
@@ -707,6 +711,10 @@ function homeward(state: HoverCupState, before: readonly HoverRival[], course: H
   return { ...state, homes: state.homes + over.length, flag: true, rivals };
 }
 
+/** What is told of the road and of the race: it matters more than who has just been passed. */
+const ROAD: ReadonlySet<HoverCupEvent["type"]> = new Set<HoverCupEvent["type"]>(["bend", "canal", "over", "wet", "lap", "skipped", "flag"]);
+const ofTheRoad = (events: readonly HoverCupEvent[]) => events.some(({ type }) => ROAD.has(type));
+
 /** Milo's place, as the race stands. Somebody has to get a little way in front to take it. */
 function placed(state: HoverCupState, events: HoverCupEvent[]): HoverCupState {
   if (state.phase !== "race") return state;
@@ -717,7 +725,8 @@ function placed(state: HoverCupState, events: HoverCupEvent[]): HoverCupState {
   if (state.rivals.some((rival) => rival.home === null && Math.abs(rival.far - far) < HOVER_CUP.swap)) return state;
   // The last he got past is the one close behind him.
   const behind = place < state.place ? state.rivals.filter((rival) => rival.home === null && rival.far <= far).sort((a, b) => b.far - a.far)[0] : undefined;
-  const passed = behind && far - behind.far < 6 && state.clock - state.named >= HOVER_CUP.nameEvery ? behind.id : null;
+  const hushed = ofTheRoad(events) || state.clock - state.spoke < HOVER_CUP.hushed;
+  const passed = behind && !hushed && far - behind.far < 6 && state.clock - state.named >= HOVER_CUP.nameEvery ? behind.id : null;
   events.push({ type: "place", place, was: state.place, passed });
   return { ...state, place, named: passed ? state.clock : state.named };
 }
@@ -758,7 +767,7 @@ function called(state: HoverCupState, happened: readonly HoverEvent[], course: H
       events.push({ type: "over" });
     }
   }
-  return { ...state, called: calls, canalLap, wetLap, leaping, hopped };
+  return { ...state, called: calls, canalLap, wetLap, leaping, hopped, spoke: ofTheRoad(events) ? state.clock : state.spoke };
 }
 
 /** A child who is not getting on is told what to do: soon when it is the wrong way round, and otherwise after a quiet spell; and again after each next one. */

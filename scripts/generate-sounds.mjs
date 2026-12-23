@@ -2844,6 +2844,319 @@ const sounds = {
     echo(b, 0.12, 0.15);
     return normalize(b, 0.55);
   },
+
+  /** Kora the koala's hello: a low, cuddly burr that rolls up into a "mm-hm?". */
+  burr() {
+    const b = buffer(0.95);
+    tone(b, { dur: 0.5, freq: (t) => 150 + 40 * t, gain: 0.45, attack: 0.06, release: 0.15, wave: "triangle", partials: [[1, 1], [2, 0.5], [3, 0.2]], tremolo: { rate: 21, depth: 0.55 } });
+    tone(b, { at: 0.5, dur: 0.34, freq: (t) => 220 + 150 * t, gain: 0.4, attack: 0.05, release: 0.15, partials: [[1, 1], [2, 0.4], [3, 0.12]] });
+    return normalize(b, 0.5);
+  },
+
+  /** Jett the lynx's hello: a quick, trilled "prrr-ow!". */
+  mrrow() {
+    const b = buffer(0.7);
+    tone(b, { dur: 0.23, freq: (t) => 260 + 300 * t, gain: 0.34, attack: 0.02, release: 0.05, wave: "triangle", partials: [[1, 1], [2, 0.5], [3, 0.2]], tremolo: { rate: 30, depth: 0.6 } });
+    tone(b, {
+      at: 0.21,
+      dur: 0.38,
+      freq: (t) => 380 + 240 * Math.sin(Math.min(1, t / 0.38) * Math.PI),
+      gain: 0.42,
+      attack: 0.03,
+      release: 0.15,
+      wave: "triangle",
+      partials: [[1, 1], [2, 0.5], [3, 0.22], [4, 0.07]],
+    });
+    return normalize(b, 0.5);
+  },
+
+  /** Ada the crow's hello: two soft, hollow "caw, caw"s and a click of her beak. */
+  caw() {
+    const b = buffer(0.85);
+    [0, 0.3].forEach((at, i) => {
+      tone(b, {
+        at,
+        dur: 0.23,
+        freq: (t) => 430 - i * 20 - 260 * t,
+        gain: 0.36,
+        attack: 0.03,
+        release: 0.1,
+        wave: "triangle",
+        partials: [[1, 1], [2, 0.65], [3, 0.35], [4, 0.15]],
+        tremolo: { rate: 44, depth: 0.3 },
+      });
+      noise(b, { at, dur: 0.16, gain: 0.05, attack: 0.03, decay: 0.06, lowpass: 2200, highpass: 700, seed: 811 + i });
+    });
+    tone(b, { at: 0.63, dur: 0.07, freq: 880, gain: 0.24, attack: 0.001, decay: 0.014, partials: MARIMBA });
+    return normalize(b, 0.46);
+  },
+
+  /** Gordon the gorilla's hello: "ho, ho", as deep and round as a barrel, and two soft pats on his chest. */
+  hoho() {
+    const b = buffer(1);
+    [0, 0.26].forEach((at, i) =>
+      tone(b, { at, dur: 0.23, freq: (t) => 175 - i * 14 - 60 * t, gain: 0.5, attack: 0.03, release: 0.09, partials: [[1, 1], [2, 0.6], [3, 0.28], [4, 0.1]] }),
+    );
+    [0.58, 0.73].forEach((at) => tone(b, { at, dur: 0.15, freq: (t) => 150 - 150 * t, gain: 0.4, attack: 0.003, decay: 0.045, partials: [[1, 1], [1.6, 0.35], [2.4, 0.15]] }));
+    return normalize(b, 0.55);
+  },
+
+  /** Greta the gecko's hello: a bright little "geck-oh!". */
+  gekko() {
+    const b = buffer(0.6);
+    tone(b, { dur: 0.08, freq: (t) => 700 + 1400 * t, gain: 0.38, attack: 0.004, decay: 0.026, partials: [[1, 1], [2, 0.3]] });
+    noise(b, { dur: 0.05, gain: 0.1, attack: 0.002, decay: 0.01, lowpass: 4000, highpass: 1200, seed: 821 });
+    tone(b, { at: 0.13, dur: 0.32, freq: (t) => 590 + 210 * Math.sin(Math.min(1, t / 0.32) * Math.PI), gain: 0.4, attack: 0.02, release: 0.13, partials: [[1, 1], [2, 0.32], [3, 0.1]] });
+    return normalize(b, 0.5);
+  },
+
+  /** Iris the lemur's hello: a singing "oo-ee-oo", up a step and half-way back. */
+  lilt() {
+    const b = buffer(1.1);
+    tone(b, {
+      dur: 1,
+      freq: (t) => N.A4 * 2 ** ((t < 0.3 ? 0 : t < 0.62 ? 5 * Math.min(1, (t - 0.3) / 0.08) : 5 - 3 * Math.min(1, (t - 0.62) / 0.1)) / 12),
+      gain: 0.42,
+      attack: 0.09,
+      release: 0.32,
+      partials: [[1, 1], [2, 0.3], [3, 0.12]],
+      vibrato: { rate: 5.5, depth: 0.011 },
+    });
+    return normalize(b, 0.46);
+  },
+
+  /** Pascal the platypus's hello: a damp, friendly "wuffle-uffle", and one bubble. */
+  wuffle() {
+    const b = buffer(0.9);
+    [0, 0.13, 0.26, 0.39].forEach((at, i) =>
+      tone(b, {
+        at,
+        dur: 0.14,
+        freq: (t) => [240, 290, 250, 310][i] + 120 * t,
+        gain: 0.36,
+        attack: 0.03,
+        release: 0.05,
+        wave: "triangle",
+        partials: [[1, 1], [2, 0.4], [3, 0.15]],
+        tremolo: { rate: 26, depth: 0.4 },
+      }),
+    );
+    tone(b, { at: 0.62, dur: 0.13, freq: (t) => 420 + 1900 * t, gain: 0.28, attack: 0.004, decay: 0.045, partials: [[1, 1], [2, 0.12]] });
+    return normalize(b, 0.5);
+  },
+
+  /** Milo hops into the hover racer: a soft whirr winds up, and off its feet it lifts. */
+  hoverUp() {
+    const b = buffer(1.15);
+    tone(b, { dur: 1.05, freq: (t) => 118 * 2 ** (1.5 * Math.min(1, t / 0.8)), gain: 0.34, attack: 0.15, release: 0.35, wave: "triangle", partials: [[1, 1], [2, 0.4], [3, 0.15]], tremolo: { rate: 13, depth: 0.2 } });
+    noise(b, { at: 0.1, dur: 0.95, gain: 0.14, attack: 0.4, decay: 0.4, lowpass: (t) => 500 + 1500 * t, highpass: 150, seed: 831 });
+    bell(b, 0.6, N.E5, 0.13, 0.16);
+    bell(b, 0.71, N.A5, 0.13, 0.17);
+    return normalize(b, 0.5);
+  },
+
+  /** And out of it again: it sinks, and settles with a sigh. */
+  hoverDown() {
+    const b = buffer(1);
+    bell(b, 0, N.A5, 0.12, 0.15);
+    bell(b, 0.11, N.E5, 0.12, 0.16);
+    tone(b, { dur: 0.85, freq: (t) => 330 * 2 ** (-1.4 * Math.min(1, t / 0.75)), gain: 0.34, attack: 0.05, release: 0.35, wave: "triangle", partials: [[1, 1], [2, 0.4], [3, 0.15]], tremolo: { rate: 11, depth: 0.2 } });
+    noise(b, { at: 0.35, dur: 0.6, gain: 0.16, attack: 0.12, decay: 0.2, lowpass: (t) => 1700 - 2000 * t, highpass: 120, seed: 841 });
+    return normalize(b, 0.46);
+  },
+
+  /** The racer hops: a puff of air pushes it up. */
+  hop() {
+    const b = buffer(0.36);
+    noise(b, { dur: 0.32, gain: 0.28, attack: 0.025, decay: 0.09, lowpass: (t) => 900 + 4800 * t, highpass: 200, seed: 851 });
+    tone(b, { dur: 0.27, freq: (t) => 215 + 600 * (t / 0.27) ** 0.8, gain: 0.42, attack: 0.01, decay: 0.12, partials: [[1, 1], [2, 0.2]] });
+    return normalize(b, 0.5);
+  },
+
+  /** And comes down on its cushion of air: a soft "fuff". */
+  cushion() {
+    const b = buffer(0.4);
+    noise(b, { dur: 0.36, gain: 0.4, attack: 0.03, decay: 0.09, lowpass: (t) => 1500 - 2600 * t, highpass: 90, seed: 861 });
+    tone(b, { dur: 0.24, freq: (t) => 160 - 170 * t, gain: 0.34, attack: 0.014, decay: 0.07, partials: [[1, 1], [2, 0.3]] });
+    return normalize(b, 0.45);
+  },
+
+  /** A boost strip gives the racer a push: a rising "fwoosh", with three bright notes in it. */
+  boost() {
+    const b = buffer(0.95);
+    noise(b, { dur: 0.9, gain: 0.32, attack: 0.13, decay: 0.28, lowpass: (t) => 700 + 3600 * Math.min(1, t / 0.4), highpass: 250, seed: 871 });
+    [N.D5, N.G5, N.B5].forEach((f, i) => bell(b, 0.05 + i * 0.07, f, 0.2, 0.16));
+    return normalize(b, 0.5);
+  },
+
+  /** The letter tube draws Milo in: "shhh-toop!". */
+  tubeIn() {
+    const b = buffer(0.95);
+    noise(b, { dur: 0.62, gain: 0.3, attack: 0.3, decay: 0.3, lowpass: (t) => 700 + 4200 * t, highpass: 300, seed: 881 });
+    tone(b, { at: 0.5, dur: 0.26, freq: (t) => 260 + 1400 * t, gain: 0.42, attack: 0.01, decay: 0.085, partials: [[1, 1], [2, 0.25]] });
+    return normalize(b, 0.5);
+  },
+
+  /** And pops him out at the other end, with a breath of air. */
+  tubeOut() {
+    const b = buffer(0.75);
+    tone(b, { dur: 0.17, freq: (t) => 300 + 2200 * t, gain: 0.46, attack: 0.005, decay: 0.055, partials: [[1, 1], [2, 0.2]] });
+    noise(b, { at: 0.06, dur: 0.55, gain: 0.2, attack: 0.04, decay: 0.15, lowpass: (t) => 3600 - 5000 * t, highpass: 250, seed: 891 });
+    bell(b, 0.17, N.G5, 0.12, 0.13);
+    return normalize(b, 0.5);
+  },
+
+  /** A clockwork toy is wound up: three turns of the key, "trrk, trrk, trrk", and it sets off, ticking, with a sparkle. */
+  windup() {
+    const b = buffer(1.8);
+    [0, 0.27, 0.54].forEach((at, turn) => {
+      for (let i = 0; i < 5; i++) tone(b, { at: at + i * 0.036, dur: 0.06, freq: 620 + turn * 90 + i * 18, gain: 0.28, attack: 0.001, decay: 0.012, partials: MARIMBA });
+    });
+    [0.88, 1.03, 1.18, 1.33].forEach((at, i) => tone(b, { at, dur: 0.07, freq: i % 2 ? 740 : 900, gain: 0.2, attack: 0.001, decay: 0.016, partials: MARIMBA }));
+    [N.C5, N.E5, N.G5, N.C6].forEach((f, i) => bell(b, 0.9 + i * 0.09, f, 0.2, 0.15));
+    return normalize(b, 0.55);
+  },
+
+  /** A card is laid on the table: a soft slap. */
+  card() {
+    const b = buffer(0.2);
+    noise(b, { dur: 0.13, gain: 0.38, attack: 0.004, decay: 0.028, lowpass: 2600, highpass: 300, seed: 901 });
+    tone(b, { dur: 0.12, freq: (t) => 330 - 700 * t, gain: 0.35, attack: 0.002, decay: 0.03, partials: MARIMBA });
+    return normalize(b, 0.45);
+  },
+
+  /** A robot does one card: a small, round "bip". */
+  bip() {
+    const b = buffer(0.2);
+    tone(b, { dur: 0.15, freq: 392, gain: 0.5, attack: 0.012, release: 0.06, partials: [[1, 1], [2, 0.25], [3, 0.12]] });
+    return normalize(b, 0.45);
+  },
+
+  /** A robot is home: "bee-boop-beep!", the happiest thing it can say. */
+  beepboop() {
+    const b = buffer(0.75);
+    [[0, 0.13, 523], [0.16, 0.13, 392], [0.33, 0.27, 659]].forEach(([at, dur, f], i) =>
+      tone(b, { at, dur, freq: (t) => f * (1 + (i === 2 ? 0.22 * t : 0)), gain: 0.42, attack: 0.014, release: 0.06, partials: [[1, 1], [2, 0.26], [3, 0.12]] }),
+    );
+    return normalize(b, 0.5);
+  },
+
+  /** A brass gear goes on its peg: a clink, with a small wooden knock under it. */
+  gear() {
+    const b = buffer(0.42);
+    tone(b, { dur: 0.34, freq: 700, gain: 0.32, attack: 0.002, decay: 0.06, partials: [[1, 1], [2.4, 0.28], [3.9, 0.07]] });
+    tone(b, { at: 0.012, dur: 0.12, freq: 235, gain: 0.36, attack: 0.002, decay: 0.03, partials: MARIMBA });
+    return normalize(b, 0.46);
+  },
+
+  /** Gordon's handle goes round: a ratchet, "tk-tk-tk-tk", over a low wooden hum. */
+  crank() {
+    const b = buffer(0.85);
+    for (let i = 0; i < 8; i++) tone(b, { at: i * 0.078, dur: 0.06, freq: 500 + (i % 2) * 70, gain: 0.3, attack: 0.001, decay: 0.013, partials: MARIMBA });
+    tone(b, { dur: 0.75, freq: (t) => 150 + 30 * t, gain: 0.17, attack: 0.1, release: 0.25, wave: "triangle", partials: [[1, 1], [2, 0.4]] });
+    return normalize(b, 0.46);
+  },
+
+  /** The bell at the end of the train of gears: one clear ring, made to be counted. */
+  cogbell() {
+    const b = buffer(0.95);
+    bell(b, 0, N.E6, 0.38, 0.16);
+    bell(b, 0, N.E5, 0.18, 0.15);
+    return normalize(b, 0.6);
+  },
+
+  /** The cuckoo of the Gear Works comes out: "cuc-koo, cuc-koo!". */
+  cuckoo() {
+    const b = buffer(1.2);
+    [0, 0.53].forEach((start) =>
+      [[0, 0.17, N.E5], [0.21, 0.26, N.C5]].forEach(([at, dur, freq]) =>
+        tone(b, { at: start + at, dur, freq, gain: 0.4, attack: 0.022, release: 0.07, partials: [[1, 1], [2, 0.14], [3, 0.06]] }),
+      ),
+    );
+    return normalize(b, 0.46);
+  },
+
+  /** A copper link clips into a gap: a springy little "clk". */
+  clip() {
+    const b = buffer(0.24);
+    tone(b, { dur: 0.08, freq: 980, gain: 0.32, attack: 0.001, decay: 0.018, partials: [[1, 1], [2.6, 0.25]] });
+    tone(b, { at: 0.035, dur: 0.16, freq: (t) => 460 + 260 * t, gain: 0.36, attack: 0.002, decay: 0.035, partials: MARIMBA });
+    return normalize(b, 0.45);
+  },
+
+  /** A small switch: "tik". */
+  flick() {
+    const b = buffer(0.14);
+    tone(b, { dur: 0.09, freq: 620, gain: 0.45, attack: 0.001, decay: 0.018, partials: MARIMBA });
+    noise(b, { dur: 0.03, gain: 0.1, attack: 0.002, decay: 0.008, lowpass: 3400, highpass: 700, seed: 911 });
+    return normalize(b, 0.44);
+  },
+
+  /** A big switch, or the lever of a machine: a soft "ka-chunk". */
+  lever() {
+    const b = buffer(0.42);
+    tone(b, { dur: 0.08, freq: 380, gain: 0.28, attack: 0.002, decay: 0.02, partials: MARIMBA });
+    tone(b, { at: 0.1, dur: 0.26, freq: (t) => 205 - 200 * t, gain: 0.5, attack: 0.003, decay: 0.055, partials: [[1, 1], [2.3, 0.35], [3.8, 0.1]] });
+    noise(b, { at: 0.1, dur: 0.08, gain: 0.14, attack: 0.002, decay: 0.02, lowpass: 1700, highpass: 200, seed: 921 });
+    return normalize(b, 0.5);
+  },
+
+  /** A spark comes through a place on its way round: a tiny, bright "tsing". */
+  spark() {
+    const b = buffer(0.3);
+    tone(b, { dur: 0.24, freq: N.D5, gain: 0.36, attack: 0.003, decay: 0.05, partials: [[1, 1], [2, 0.4], [3, 0.14]] });
+    noise(b, { dur: 0.05, gain: 0.05, attack: 0.004, decay: 0.012, lowpass: 5200, highpass: 2200, seed: 931 });
+    return normalize(b, 0.42);
+  },
+
+  /** And goes out at one: "fwip", down and gone. */
+  fizzle() {
+    const b = buffer(0.4);
+    tone(b, { dur: 0.32, freq: (t) => 640 * 2 ** (-3.4 * t), gain: 0.36, attack: 0.01, release: 0.12, decay: 0.16, partials: [[1, 1], [2, 0.2]] });
+    noise(b, { dur: 0.26, gain: 0.09, attack: 0.02, decay: 0.07, lowpass: 2600, highpass: 700, seed: 941 });
+    return normalize(b, 0.42);
+  },
+
+  /** Light comes to a mirror: a ring as clear as glass. */
+  glint() {
+    const b = buffer(0.6);
+    tone(b, { dur: 0.55, freq: N.G5, gain: 0.34, attack: 0.012, decay: 0.12, partials: [[1, 1], [2.76, 0.16], [5.4, 0.03]] });
+    tone(b, { at: 0.03, dur: 0.5, freq: N.D6, gain: 0.12, attack: 0.02, decay: 0.12 });
+    return normalize(b, 0.44);
+  },
+
+  /** A flower of glass wakes and opens: a little harp, five strings up. */
+  bloom() {
+    const b = buffer(1.4);
+    [N.C5, N.E5, N.G5, N.B5, N.D6].forEach((f, i) => bell(b, i * 0.085, f, 0.26, 0.19));
+    echo(b, 0.14, 0.2);
+    return normalize(b, 0.55);
+  },
+
+  /** Something rolls off along the belt: "trr-rr-rr", soft and wooden. */
+  belt() {
+    const b = buffer(0.55);
+    for (let i = 0; i < 6; i++) tone(b, { at: i * 0.07, dur: 0.07, freq: 270 + (i % 2) * 40, gain: 0.3 - i * 0.03, attack: 0.004, decay: 0.022, partials: MARIMBA });
+    noise(b, { dur: 0.45, gain: 0.12, attack: 0.05, decay: 0.16, lowpass: 900, highpass: 160, seed: 951 });
+    return normalize(b, 0.42);
+  },
+
+  /** And drops into its box: "plop". */
+  plop() {
+    const b = buffer(0.32);
+    tone(b, { dur: 0.13, freq: (t) => 330 + 900 * t, gain: 0.42, attack: 0.005, decay: 0.045, partials: [[1, 1], [2, 0.18]] });
+    tone(b, { at: 0.07, dur: 0.16, freq: 220, gain: 0.3, attack: 0.002, decay: 0.035, partials: MARIMBA });
+    return normalize(b, 0.46);
+  },
+
+  /** The great clock strikes for a round that is done: four small bells, and a big warm one after them. */
+  cityclock() {
+    const b = buffer(2.3);
+    [N.G5, N.A5, N.E5, N.C6].forEach((f, i) => bell(b, i * 0.17, f, 0.26, 0.17));
+    [[N.C4, 0.3], [N.C5, 0.26], [N.G5, 0.08]].forEach(([f, gain]) => tone(b, { at: 0.76, dur: 1.5, freq: f, gain, attack: 0.012, release: 0.4, decay: 0.42, partials: [[1, 1], [2, 0.3], [3, 0.1]] }));
+    echo(b, 0.16, 0.14);
+    return normalize(b, 0.56);
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -4472,6 +4785,91 @@ function gardenMusic() {
 }
 
 // ---------------------------------------------------------------------------
+// Music for Cogwheel City: a strolling swing on a soft clarinet, over a
+// plucked bass and a small brass clock that never quite agrees with it
+// ---------------------------------------------------------------------------
+
+/** Four beats to a bar and three quick steps to a beat: a swing. */
+const CITY_STEP = 0.2;
+const CITY_BAR = CITY_STEP * 12;
+const CITY_BARS = 12;
+export const CITY_LOOP_SECONDS = CITY_BARS * CITY_BAR;
+
+function cityMusic() {
+  const loop = buffer(CITY_LOOP_SECONDS);
+  // B flat major, a long way from the garden's D: it is told at once from the tune before it.
+  const [A4, Bb4, C5, D5, Eb5, F5, G5, A5, Bb5, C6, D6] = [0, 1, 3, 5, 6, 8, 10, 12, 13, 15, 17].map(note);
+  // [steps, note] per bar, null for a breath: out for a stroll, a look up at the towers, and home again.
+  const melody = [
+    [[2, Bb4], [1, D5], [2, F5], [1, G5], [3, F5], [2, D5], [1, F5]],
+    [[2, G5], [1, F5], [2, D5], [1, Bb4], [4, D5], [2, null]],
+    [[2, C5], [1, Eb5], [2, G5], [1, Bb5], [3, G5], [2, Eb5], [1, G5]],
+    [[2, F5], [1, Eb5], [2, C5], [1, A4], [4, C5], [2, null]],
+    [[3, Bb5], [2, G5], [1, Bb5], [3, C6], [3, Bb5]],
+    [[3, F5], [2, D5], [1, F5], [4, Bb5], [2, null]],
+    [[3, G5], [2, Eb5], [1, G5], [2, A5], [1, G5], [3, Eb5]],
+    [[2, F5], [1, G5], [2, A5], [1, C6], [4, F5], [2, null]],
+    [[2, Bb4], [1, D5], [2, F5], [1, G5], [3, F5], [2, D5], [1, F5]],
+    [[2, G5], [1, Bb5], [2, D6], [1, Bb5], [4, G5], [2, null]],
+    [[2, G5], [1, Eb5], [2, C5], [1, Eb5], [2, F5], [1, C5], [2, A4], [1, C5]],
+    [[7, Bb4], [5, null]],
+  ];
+  // Each chord's bass, its root and its fifth, and the three notes that answer it.
+  const B = { bass: [note(-23), note(-16)], high: [note(-4), note(1), note(5)] };
+  const Gm = { bass: [note(-26), note(-19)], high: [note(-2), note(1), note(5)] };
+  const E = { bass: [note(-18), note(-23)], high: [note(-2), note(1), note(6)] };
+  const F = { bass: [note(-28), note(-21)], high: [note(-6), note(0), note(3)] };
+  const Cm = { bass: [note(-21), note(-26)], high: [note(-2), note(3), note(6)] };
+  const chords = [[B, B], [Gm, Gm], [E, E], [F, F], [E, E], [B, B], [Cm, F], [F, F], [B, B], [Gm, Gm], [E, F], [B, B]];
+
+  const CLARINET = [[1, 1], [2, 0.07], [3, 0.26], [4, 0.04], [5, 0.09]];
+  let seed = 960;
+  for (let bar = 0; bar < CITY_BARS; bar++) {
+    const barStart = bar * CITY_BAR;
+    let step = 0;
+    for (const [length, freq] of melody[bar]) {
+      if (freq !== null) {
+        tone(loop, {
+          at: barStart + step * CITY_STEP,
+          dur: length * CITY_STEP * 0.94,
+          freq,
+          gain: 0.2,
+          attack: 0.03,
+          release: 0.08,
+          partials: CLARINET,
+          vibrato: { rate: 4.8, depth: length > 2 ? 0.005 : 0.002 },
+          wrap: true,
+        });
+        // Up among the towers a music box goes along with it, an octave higher.
+        if (bar >= 4 && bar < 8) bell(loop, barStart + step * CITY_STEP, freq * 2, 0.045, 0.16, true);
+      }
+      step += length;
+    }
+    for (let beat = 0; beat < 4; beat++) {
+      const at = barStart + beat * 3 * CITY_STEP;
+      const chord = chords[bar][beat < 2 ? 0 : 1];
+      // "Oom" on the first and third beats and "pah" on the others.
+      if (beat % 2 === 0) pluck(loop, { at, dur: CITY_STEP * 2.7, freq: chord.bass[beat / 2], gain: 0.5, damp: 0.998, bright: 0.32, seed: seed++, wrap: true });
+      else chord.high.forEach((freq, i) => pluck(loop, { at: at + i * 0.012, dur: 0.2, freq, gain: 0.12, damp: 0.99, bright: 0.3, seed: seed++, wrap: true }));
+      // The clock's pendulum, "tick, tock", and a lighter tick before the next beat.
+      tone(loop, { at, dur: 0.06, freq: beat % 2 ? 560 : 700, gain: 0.05, attack: 0.002, decay: 0.014, partials: MARIMBA, wrap: true });
+      tone(loop, { at: at + 2 * CITY_STEP, dur: 0.05, freq: 880, gain: 0.02, attack: 0.002, decay: 0.01, partials: MARIMBA, wrap: true });
+    }
+    // The bigger cog goes round three times to the bar's four beats: they meet again at every bar.
+    for (let turn = 0; turn < 3; turn++) {
+      const chord = chords[bar][turn < 2 ? 0 : 1];
+      bell(loop, barStart + turn * 4 * CITY_STEP, chord.high[turn] * 2, 0.05, 0.13, true);
+    }
+    // A puff of steam at the end of every fourth bar, a long way off.
+    if (bar % 4 === 3) noise(loop, { at: barStart + 9 * CITY_STEP, dur: 0.5, gain: 0.05, attack: 0.12, decay: 0.14, lowpass: 2200, highpass: 300, seed: seed++ });
+  }
+  echo(loop, CITY_STEP * 3, 0.12, true);
+  // A clarinet sounds louder than it measures: a little lower, it sits as loud as the other worlds' tunes.
+  normalize(loop, 0.44);
+  return padLoop(loop);
+}
+
+// ---------------------------------------------------------------------------
 // The kart's engine: a soft, low putter on a seamless loop, which the game
 // plays faster and louder as the kart speeds up
 // ---------------------------------------------------------------------------
@@ -4551,6 +4949,41 @@ function steamEngine() {
   return padLoop(loop, ENGINE_PAD_SECONDS);
 }
 
+/**
+ * The hover racer: a smooth whirr with air rushing softly under it, swelling
+ * and sinking a little as it floats. A loop as long as the kart's, which the
+ * game plays faster as the racer speeds up.
+ */
+function hoverEngine() {
+  const loop = new Float32Array(Math.round(ENGINE_LOOP_SECONDS * SR));
+  const turns = (perSecond) => Math.round(perSecond * ENGINE_LOOP_SECONDS) / ENGINE_LOOP_SECONDS;
+  // Two notes a hair apart, so that the whirr is alive; everything in it goes a whole number of times round the loop.
+  const HUM = turns(147);
+  const HIGHER = HUM + 1 / ENGINE_LOOP_SECONDS;
+  const OVERTONES = [[1, 1], [2, 0.5], [3, 0.2], [4, 0.08]];
+  const rand = makeNoise(991);
+  const raw = Float32Array.from(loop, () => rand());
+  const lows = 1 - Math.exp((-TAU * 900) / SR);
+  const bass = 1 - Math.exp((-TAU * 180) / SR);
+  let low = 0;
+  let deep = 0;
+  // Run round twice, so that the end joins the start.
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < loop.length; i++) {
+      low += (raw[i] - low) * lows;
+      deep += (low - deep) * bass;
+      const t = i / SR;
+      let hum = 0;
+      for (const [multiple, gain] of OVERTONES) hum += gain * (Math.sin(TAU * HUM * multiple * t) + 0.6 * Math.sin(TAU * HIGHER * multiple * t));
+      const float = 1 - 0.12 * (1 - Math.cos((TAU * 3 * i) / loop.length));
+      loop[i] = (hum * 0.22 + (low - deep) * 0.9) * float;
+    }
+  }
+  // It is as smooth as the kart's hum is bumpy, so it is made lower to be heard alike.
+  normalize(loop, 0.35);
+  return padLoop(loop, ENGINE_PAD_SECONDS);
+}
+
 // ---------------------------------------------------------------------------
 // Output
 // ---------------------------------------------------------------------------
@@ -4607,6 +5040,8 @@ function main() {
       { name: "engine", samples: engine(), quality: "5" },
       { name: "music-railway", samples: railwayMusic(), quality: "6" },
       { name: "engine-steam", samples: steamEngine(), quality: "5" },
+      { name: "music-city", samples: cityMusic(), quality: "6" },
+      { name: "engine-hover", samples: hoverEngine(), quality: "5" },
     ];
     for (const job of jobs) {
       const wav = join(work, `${job.name}.wav`);
@@ -4625,9 +5060,9 @@ function main() {
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
-  console.log(`\n${Object.keys(sounds).length + 17} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
+  console.log(`\n${Object.keys(sounds).length + 19} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
   console.log(
-    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon), ${TOWN_LOOP_SECONDS} s (music-town), ${RAILWAY_LOOP_SECONDS} s (music-railway), ${HARBOUR_LOOP_SECONDS} s (music-harbour), ${GARDEN_LOOP_SECONDS} s (music-garden)`,
+    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon), ${TOWN_LOOP_SECONDS} s (music-town), ${RAILWAY_LOOP_SECONDS} s (music-railway), ${HARBOUR_LOOP_SECONDS} s (music-harbour), ${GARDEN_LOOP_SECONDS} s (music-garden), ${CITY_LOOP_SECONDS} s (music-city)`,
   );
   console.log(`the engine loops after ${ENGINE_PAD_SECONDS} s of lead-in: ${ENGINE_LOOP_SECONDS} s`);
 }

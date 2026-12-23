@@ -458,6 +458,31 @@ describe("Milo's place", () => {
     });
     expect(named).toBeGreaterThan(1);
   }, 30_000);
+
+  it("names nobody just after the road ahead has been told of, so that a bend, the canal or a lap is heard to its end", () => {
+    const early: string[] = [];
+    let told = 0;
+    let named = 0;
+    for (const [round, seed] of [[1, 2], [2, 11], [3, 4]] as const) {
+      let what = "";
+      let at = -Infinity;
+      race(off(round, seed), steady(1), 60, (_, events, t) => {
+        for (const event of events) {
+          if (event.type === "place" && event.passed) {
+            named++;
+            if (t - at < HOVER_CUP.hushed - 0.05) early.push(`${event.passed}, ${(t - at).toFixed(1)} seconds after ${what}`);
+          } else if (["bend", "canal", "over", "wet", "lap", "skipped", "flag"].includes(event.type)) {
+            what = event.type;
+            at = t;
+            told++;
+          }
+        }
+      });
+    }
+    expect(early).toEqual([]);
+    expect(told).toBeGreaterThan(12);
+    expect(named).toBeGreaterThan(2);
+  }, 30_000);
 });
 
 describe("two racers side by side", () => {
