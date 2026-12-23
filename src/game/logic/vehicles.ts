@@ -2,12 +2,15 @@
  * What there is to drive about in each world between its games: the kart in
  * Turbo Canyon and the digger in Builder's Town, each with the ground it
  * drives on, the bay it waits in and its gear; the steam engine at Whistle
- * Junction, with the lines it runs on; and the boat in Puffin Harbour, with
- * the water it sails on. Every other world has nothing to drive.
+ * Junction, with the lines it runs on; the boat in Puffin Harbour, with the
+ * water it sails on; and the big clear ball at Lantern Fair, which Milo runs
+ * in. Every other world has nothing to drive.
  */
 import type { WorldId } from "@/game/world/types";
 import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
+import { BALL_HOME, FAIR_GROUND } from "./fairSite";
 import { hopIn, hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
+import { leaveBall, tickRoll } from "./freeRoll";
 import { leaveBoat, tickSail } from "./freeSail";
 import { BOAT_HOME, HARBOUR_WATER, MOORINGS } from "./harbourSite";
 import type { KartInput, KartWorld } from "./kart";
@@ -16,7 +19,7 @@ import { climbIn, hopDown, tickEngine, waitingEngine, type EngineLine } from "./
 import type { EngineInput } from "./railEngine";
 import { ENGINE_LINE, RAILWAY_GROUND } from "./railwaySite";
 
-export type VehicleKind = "kart" | "digger" | "engine" | "boat";
+export type VehicleKind = "kart" | "digger" | "engine" | "boat" | "ball";
 
 export interface Vehicle {
   kind: VehicleKind;
@@ -62,6 +65,17 @@ const BOAT_VEHICLE: Vehicle = {
   },
 };
 
+const BALL_VEHICLE: Vehicle = {
+  kind: "ball",
+  roads: FAIR_GROUND,
+  home: BALL_HOME,
+  gear: 1,
+  own: {
+    tick: (state, now, input) => tickRoll(state, now, input, FAIR_GROUND),
+    hopOut: (state) => leaveBall(state, FAIR_GROUND),
+  },
+};
+
 /** What Milo can drive about in a world, or null where there is nothing to drive. */
 export function vehicleIn(world: WorldId): Vehicle | null {
   switch (world) {
@@ -73,6 +87,8 @@ export function vehicleIn(world: WorldId): Vehicle | null {
       return ENGINE_VEHICLE;
     case "harbour":
       return BOAT_VEHICLE;
+    case "funfair":
+      return BALL_VEHICLE;
     default:
       return null;
   }

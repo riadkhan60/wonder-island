@@ -174,8 +174,8 @@ export const FRIEND_SITES = {
   nina: { x: -21.8, z: -11.6 },
 } as const satisfies Record<string, Point2>;
 
-/** Where Milo's ball waits when nobody has taken it anywhere: beside the promenade, above the run's starting line. */
-export const BALL_STAND = { x: -9.2, z: 66.2 } as const;
+/** Where Milo's ball waits when nobody has taken it anywhere: on top of the run's bank beside the promenade, where one push sends it down to the starting line. */
+export const BALL_STAND = { x: -9.8, z: 62.1 } as const;
 
 /** The line the marble run starts at, along the run, and the poles of the arch over it. */
 export const START_ARCH = { x: -15, north: 49.4, south: 62.6 } as const;

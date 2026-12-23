@@ -113,7 +113,9 @@ describe("what stands at Lantern Fair", () => {
 
   it("leaves the ball a way in and out of its stand, down into the run and out to the meadow", () => {
     for (const thing of solids("funfair")) expect(apart(thing, BALL_STAND) - thing.reach).toBeGreaterThan(2.6);
-    expect(fromRun(BALL_STAND)).toBeGreaterThan(3);
+    // On the crest of the bank: out of the way of whatever rolls by, and level enough to stand on.
+    expect(fromRun(BALL_STAND)).toBeGreaterThan(1.5);
+    expect(terrainSlopeDegrees(BALL_STAND.x, BALL_STAND.z)).toBeLessThan(6);
     expect(pathDistance(BALL_STAND.x, BALL_STAND.z)).toBeLessThan(6);
   });
 

@@ -10,6 +10,7 @@ import { BASE_HEIGHT } from "@/game/world/town/terrain";
 import { WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
+import { BALL_HOME, FAIR_GROUND } from "./fairSite";
 import { hopIn, hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
 import { BOAT_HOME, HARBOUR_WATER } from "./harbourSite";
 import { KART, type KartInput } from "./kart";
@@ -39,7 +40,7 @@ function drive(state: DriveState, seconds: number, input: KartInput, look: (stat
 }
 
 describe("the vehicles of the worlds", () => {
-  it("gives the canyon its kart, the town its digger, the railway its engine and the harbour its boat, and no other world a vehicle", () => {
+  it("gives the canyon its kart, the town its digger, the railway its engine, the harbour its boat and the fair its ball, and no other world a vehicle", () => {
     const kart = vehicleIn("canyon")!;
     expect(kart.kind).toBe("kart");
     expect(kart.roads).toBe(CANYON_ROADS);
@@ -69,7 +70,13 @@ describe("the vehicles of the worlds", () => {
     expect(digger.own).toBeUndefined();
     expect(engine.own).toBeUndefined();
     expect(boat.line).toBeUndefined();
-    for (const world of WORLD_IDS) if (world !== "canyon" && world !== "town" && world !== "railway" && world !== "harbour") expect(vehicleIn(world), world).toBeNull();
+    const ball = vehicleIn("funfair")!;
+    expect(ball.kind).toBe("ball");
+    expect(ball.roads).toBe(FAIR_GROUND);
+    expect(ball.home).toEqual(BALL_HOME);
+    expect(ball.own).toBeDefined();
+    expect(ball.line).toBeUndefined();
+    for (const world of WORLD_IDS) if (world !== "canyon" && world !== "town" && world !== "railway" && world !== "harbour" && world !== "funfair") expect(vehicleIn(world), world).toBeNull();
   });
 
   it("points each of them down a clear way: a child who climbs in and only holds Go rolls thirty-five metres without a bump, and never into the reach of the balloon or a friend, whose offer would take the button from the way out", () => {
