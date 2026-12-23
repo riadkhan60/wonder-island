@@ -68,7 +68,7 @@ const LONGEST = {
   reading: 'That was between the barrel and the hay. Read it again!',
   spelling: 'One stone at a time! Hop to the next row!',
   rhyming: 'Say each word aloud. Which sounds different at the end?',
-  telling: 'Tap a picture to read it. Which comes at last?',
+  telling: 'If this one comes at last, tap it again to hang it up!',
   shelving: 'Do two start the same? Look at their second letters!',
 };
 /** The longest question over the buttons at a round's end. */
