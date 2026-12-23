@@ -285,6 +285,13 @@ const liesOn = (tile: Lying, x: number, z: number): boolean => tileSquares(tile.
 /** Whether every square of a tile is over the floor, whatever else lies there. */
 const overFloor = (state: StageState, tile: Lying): boolean => hasRoom(state.floor, state.floor.parts, tile);
 
+/** The laid tile that the button takes up where Milo stands: the one that is lit, or the one that lies where the tile in hand has no room. Where there is none, the button lays the tile in hand. */
+export function takesUp(state: StageState): number | null {
+  const { at, floor } = state;
+  if (!stageFree(state) || state.step !== "lay" || state.hand === null) return null;
+  return litOn(state, at.x, at.z) ?? (hasRoom(floor, freeParts(state), handLying(state)!) ? null : tileOn(state, at.x, at.z));
+}
+
 /** The buttons. While the squares are asked for they go along the three numbers. */
 export function pressStage(state: StageState, press: StagePress): Played {
   if (!stageFree(state)) return { state, events: [] };
@@ -306,13 +313,10 @@ export function pressStage(state: StageState, press: StagePress): Played {
     const to = { x: at.x + (press === "right" ? 1 : press === "left" ? -1 : 0), z: at.z + (press === "down" ? 1 : press === "up" ? -1 : 0) };
     return to.x < 0 || to.z < 0 || to.x >= floor.wide || to.z >= floor.deep ? nudge(state, "end") : { state: { ...stirred(state), at: to }, events: [] };
   }
-  const lit = litOn(state, at.x, at.z);
-  if (lit !== null) return lift(state, lit);
+  const taken = takesUp(state);
+  if (taken !== null) return lift(state, taken);
   const place = handLying(state)!;
-  if (hasRoom(floor, freeParts(state), place)) return lay(state, place);
-  const under = tileOn(state, at.x, at.z);
-  if (under !== null) return lift(state, under);
-  return misfit(state, overFloor(state, place) ? "room" : "edge");
+  return hasRoom(floor, freeParts(state), place) ? lay(state, place) : misfit(state, overFloor(state, place) ? "room" : "edge");
 }
 
 /**

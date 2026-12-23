@@ -7,7 +7,7 @@ import { wheelAnswer } from "@/game/logic/bigWheel";
 import { MARBLE_COURSE } from "@/game/logic/fairSite";
 import { PEGS } from "@/game/logic/hoopToss";
 import { WHOLE } from "@/game/logic/stageShapes";
-import { FROM_TRAY, stageHelp } from "@/game/logic/stageTiles";
+import { FROM_TRAY, pressStage, stageHelp } from "@/game/logic/stageTiles";
 import { FUNFAIR_GAMES, GARDEN_GAMES } from "@/game/world/types";
 import { HOLD_GO, fairMove } from "@/test/fairGames";
 import { activityView, keyHints, padKind, padNow } from "./actionPad";
@@ -336,6 +336,28 @@ describe("Nina's tiles", () => {
       expect(space({ ...g, state: { ...g.state, lit: false } } as ActivityGame)).toBe("Lay it");
     }
     expect(met).toBeGreaterThan(5);
+  });
+
+  it("have the card of keys say what the button does where Milo stands: lay the tile in hand, or take up the one that lies there", () => {
+    const seen = { "Lay it": 0, "Take it up": 0 };
+    for (const round of [1, 2, 3]) {
+      for (let seed = 0; seed < 25; seed++) {
+        const rng = createRng(seed * 31 + round);
+        let g = game("tiling", round, {}, seed);
+        for (let i = 0; i < 60 && g.state.step === "lay"; i++) {
+          for (const lit of [false, true]) {
+            const of = { ...g, state: { ...g.state, lit } };
+            const says = pad(of as ActivityGame).hints.find((hint) => hint.keys.includes("Space"))!.what as keyof typeof seen;
+            const [first] = pressStage(of.state, "go").events;
+            expect(says, `round ${round}, seed ${seed}, move ${i}, ${lit ? "lit" : "not lit"}: ${first.type}`).toBe(first.type === "lift" ? "Take it up" : "Lay it");
+            seen[says]++;
+          }
+          g = { ...g, state: pressStage(g.state, pick(rng, ["go", "go", "left", "right", "up", "down", "turn", "next"] as const)).state };
+        }
+      }
+    }
+    expect(seen["Take it up"]).toBeGreaterThan(200);
+    expect(seen["Lay it"]).toBeGreaterThan(200);
   });
 
   it("are drawn as big as the longest of them allows, and all to one scale", () => {

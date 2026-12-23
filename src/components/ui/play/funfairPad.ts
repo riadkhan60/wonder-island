@@ -16,7 +16,7 @@ import { golfFree, golfHelp } from "@/game/logic/lanternGolf";
 import { forkCall, marbleGlow, marbleLap } from "@/game/logic/marbleRun";
 import { numberWord } from "@/game/logic/narration";
 import { tileSquares, WHOLE, type TileKind } from "@/game/logic/stageShapes";
-import { FROM_TRAY, stageFree, stageHelp } from "@/game/logic/stageTiles";
+import { FROM_TRAY, stageFree, stageHelp, takesUp } from "@/game/logic/stageTiles";
 import type { IconName } from "../kit/Icon";
 import type { CallCard, KeyHint, Pedal, RaceCard, TaskCard } from "./actionPad";
 
@@ -239,7 +239,7 @@ export function fairPad(game: ActivityGame): FairPad | null {
         hints: [
           { keys: ["←", "↑", "↓", "→"], what: "Move it" },
           ...(laid.filter((tile) => tile === null).length > 1 ? [{ keys: ["X"], what: "Another tile" }] : []),
-          { keys: ["Space"], what: (next?.tile ?? null) === null ? "Lay it" : "Take it up" },
+          { keys: ["Space"], what: takesUp(state) === null ? "Lay it" : "Take it up" },
         ],
       };
     }

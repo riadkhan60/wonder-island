@@ -327,7 +327,7 @@ function stageReminder(state: StageState): string {
   if (state.step === "count") return next ? "Pick the glowing number!" : "Count the squares one by one, and pick the number!";
   if (!next) {
     const room = roomLeft(state);
-    if (room === null) return "Take one up again, to make room for the others!";
+    if (room === null) return "Take one up again, to make room for the next tile!";
     return room === "hand" ? "Move the tile to a free place, and lay it down!" : "This tile needs more room. Take another one!";
   }
   if (next.tile !== null) return "Take up the glowing tile again!";

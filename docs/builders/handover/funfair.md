@@ -2,7 +2,8 @@
 
 A summer fair at dusk, all round a lake, where Milo runs along inside a big clear ball. Branch
 `claude/world-18-funfair`; design, plan and ledger are
-`docs/superpowers/{specs,plans,ledgers}/2026-12-23-lantern-fair*.md`.
+`docs/superpowers/{specs,plans,ledgers}/2026-12-23-lantern-fair*.md`. Every part of "finished" in
+the brief is met; what is still open is under "Unfinished or doubtful".
 
 ## What was built
 
@@ -37,8 +38,9 @@ A summer fair at dusk, all round a lake, where Milo runs along inside a big clea
 
 Every game always finishes, whatever is pressed. A try that does not come off says what happened and
 what to try; help lights up after two tries or a quiet while; the friend tells the task again after
-eleven quiet seconds. In the race everybody is cheered home, a child who would take long gets fewer
-laps, and whoever only holds Go still gets round. All six are played by keyboard or by touch.
+eleven quiet seconds. In the race everybody is cheered home, and a child who would take long gets
+fewer laps. Whoever only holds Go gets round, by the way Paco's words say at the fork, and in 88
+races of 90 came home among the first three. All six are played by keyboard or by touch.
 
 ## Shared files touched, and what was added
 
@@ -97,27 +99,70 @@ By scripts that press real keys and touch the real buttons, with the pictures th
   844×390; at 360×640 the stage in all rounds and the others in rounds 1 and 3; at 640×360 round 3;
   at 375×553 (what a browser's own bars leave) rounds 2 and 3.
 - **The race** all the way round: by keys at 1280×720 (rounds 1 and 3), with fingers on the pedals at
-  844×390 (round 2), 360×640 (round 3) and 390×664 (round 2); by both ways at the fork.
+  844×390 (round 2), 360×640 (round 3) and 390×664 (round 2); by both ways at the fork; and with
+  nothing but Go held at 844×390 (all three rounds) and 640×360 (round 2).
+- **Every look of the five standing games** (what is asked, help lit, a thing in hand, the count, the
+  card at the end) at 360×640 and 640×360, golf at 375×553, 844×390 and 1280×720 too: all that the
+  words and numbers name can be seen.
 - **Milo's ball**, in, rolled down the run and out at speed, at 1280×720 by keys on high graphics and
   at 360×640 by touch on low. **Both rides**, to their end and off half way, at 1280×720 by keys and
-  at 844×390 and 360×640 by touch.
+  at 844×390 and 360×640 by touch; and off again at seventeen moments picked by chance: Milo stood on
+  the ground and could walk away each time.
 - **The balloon's card** at 1280×720, 844×390, 640×360 and 360×640; **the sticker book** at 1280×720
   and 360×640.
 - What is heard: a script writes down every sound the browser really starts and every line that would
   be read aloud, and fails if one that belongs is missing (`funfair-hear.js`). Nobody has listened.
 
+After the last change the whole fair, the five standing games in all rounds (by keys at 1280×720; by
+finger at 844×390 or 360×640) and the race (by keys at 1280×720, by finger at 844×390) were played to
+the end once more, on the final build.
+
 ## What was measured
 
-- Drawing on the built game at 1280×720 on high graphics, looking eight ways from sixteen places: at
-  most 148 draw calls and 397,974 triangles, against about 150 and 400,000. The start: 148 and
-  389,823 on high, 147 and 383,675 on medium, 116 and 305,649 on low. The race 77 to 112 calls, the
-  standing games 48 to 103, the rides 88 to 102.
-- The games' screens with the longest line each can say (`games-fit.js`): 159 at 265 sizes with
-  touch, 110 at 63 sizes with keys: nothing over anything else, cut off or off the screen; the
-  smallest button 45 px, the smallest letters 15.2 px.
+- **Drawing** on the built game at 1280×720 on high graphics, looking eight ways from sixteen places:
+  at most 146 draw calls and 398,082 triangles, against about 150 and 400,000. The start: 146 and
+  389,211 on high, 146 and 383,783 on medium, 115 and 305,757 on low. In the games: the coaster 136
+  to 147 calls and up to 373,000 triangles, the other four 88 to 106 and up to 340,000, the race 91
+  to 126 and up to 378,000. The rides 88 to 102 calls.
+- **The games' screens** with the longest line each can say (`games-fit.js`): 159 at 265 sizes with
+  touch and 110 at 63 sizes with keys, and 52 of them again after the last words had changed: nothing
+  over anything else, cut off or off the screen; the smallest button 44 px, the smallest letters
+  15.2 px. With every button lit in turn, at 24 sizes, no word lies under the ring by more than a
+  hair (0.7 px).
 - `counters-fit.js`, `notes-fit.js` and `title-fit.js` with the fair: no fault.
-- Every sound and the tune by their files, as nobody listened: none of the new sounds is among the
+- **Less motion**: six places and five games filmed with and without the wish. No spot of the picture
+  went brighter and darker more than 0.61 times a second; with the wish the rings of light stand
+  still, and only the stars, the speech bubbles, the mill's sails and Milo move.
+- **What lies over what**: each game's picture drawn twice, as it is and with ten times finer depth, at
+  five sizes. Paint pulled towards the camera had hidden golf's rings and the lines between the
+  stage's squares on small screens; those floors are solid things now, and the two pictures agree.
+- **The fork**: 208 races of eight kinds (Go held, held lightly or half the time, at 20 and 144
+  pictures a second, with taps round the bend) without steering at the fork: the ball went where the
+  words say at every passage, and Milo was never last.
+- **Every sound and the tune** by their files, as nobody listened: none of the new sounds is among the
   loudest tenth of the old, nearly all of each lies under 3.8 kHz, and each has died away at its end.
+- The rules of the games are tested at 30 to 144 frames a second, the rides at 15 to 144.
+
+## What a fresh reader found
+
+A helper who had not seen any of it read the whole branch against the brief, section 6 above all, and
+played it. Ten findings, all of them true, all mended, each with a test that failed first:
+
+1. The last round of the Big Wheel stopped the whole page at the sixteenth answer that was not right.
+2. "Straight on this time!" took a child who did not steer to the left, every time.
+3. Vera sent a child who asks for Inky to the wrong side of the island.
+4. "A quarter to the left!" on golf's last card read as an order; it is what the mill does.
+5. On the stage, a child with keys could follow the words and the light for ever and never finish.
+6. "Follow the cabins round with your finger", said Wallace, and the finger was taken for an answer.
+7. Nina asked for a free place where there was none.
+8. After a long look round, the race's plate said eighth, and Paco "First home!".
+9. Kiri said that the ball had rolled by beside the hole when it had stopped long before it.
+10. Pushed along by friends, a child who pressed nothing was told nothing for up to 68 seconds.
+
+It tried and could not break: the order in which friends speak, the other hints (2,250 rounds mixed up
+by chance came out by following what glows), getting out of the ball and the games (415 times), the
+rules at 12 to 144 frames a second, the places of the right answers, the third rounds and end cards on
+small screens, and what is won being kept (54 leavings).
 
 ## For the coordinator, when the three worlds come together
 
@@ -135,6 +180,10 @@ By scripts that press real keys and touch the real buttons, with the pictures th
 - `flights.js` ends with its error when it lands at the fair ("holds something else"): the twinkle
   round the star by the landing place is there at one moment and not at the next. Over five landings
   the number of shapes stays between 102 and 118 and nothing piles up.
+- **The paint of roads** (`roadMaterial`) is pulled towards the camera, the more the farther off it is
+  seen from. At Whistle Junction, on small screens, the ballast of far-off lines covers their rails
+  and sleepers; the way can still be followed. In the games of the canyon, the town and the harbour
+  it hides nothing a child counts or reads. Not touched.
 
 ## For the Canyon Cup
 
@@ -156,3 +205,293 @@ funfair: { color: "#fff29a", dark: "#e0c95c" },
   `cupField.joining.test.ts`); 91 places on the grid instead of 84, and with it the room in the batch
   (`lapRace.test.ts`, `field.test.ts`); how much the paces may spread (`lapRace.test.ts`); and the
   whole field far off, 62,282 triangles against 60,000 (`karts.test.ts`).
+
+## Unfinished or doubtful
+
+- **Nobody has listened** to the seventeen sounds, the tune and the ball's rumble. They were measured
+  by their files, and a script checks that each starts where it belongs.
+- **How smoothly it runs on a real phone is not known.** There is no graphics card where it was built;
+  draw calls and triangles were counted instead, and they are close to what is allowed.
+- Everything was played by scripts that press the keys and touch the buttons, and then looked at in
+  pictures. Whether a round is too long, or a helping hand comes too soon, only playing will tell.
+  The numbers to turn are `MARBLES` (the race), `FAIR` (all standing games) and `STAGING` (the stage).
+- Whoever only holds Go rolls over the grass once in the second and third rounds, and pays for it: in
+  thirty races each, 11 times first, 14 second and 5 third in the second round; once first, 12 second,
+  15 third and twice fourth in the third.
+- When a ride has just ended by itself, a late press of "Hop off" with the E key gets Milo on again,
+  as he stands beside it. One more press and he is off.
+
+## Every ruling
+
+The ledger (`docs/superpowers/ledgers/2026-12-23-lantern-fair.md`) has each of these in full, with
+its reason.
+
+The land, the ball and the race:
+
+- (Task 1) the ground, the run and a first ball were drafted with a map and a rolling trial before
+  their tests — if wrong, nothing.
+- (Task 1) the fork is in the east, and its short way is grass over the hilltop: on slopes alone the
+  short way kept winning — if wrong, `BALL.drag` and the heights.
+- (Task 1) Milo's house, the balloon and the start lie south of the run, and the promenade crosses
+  it, so that it is met first — if wrong, three numbers in `sites.ts`.
+- (Task 2) the soft animals are helping places that turn into bouncers, through `job.bounce` and
+  `springyThings` — if wrong, one field and `bouncers.ts`.
+- (Task 2) the start is three metres further south than drafted, and the music corner beside the
+  promenade — if wrong, nothing.
+- (Task 2) every star can be reached on foot, those in the run and the dish too — if wrong, `ride`
+  on those five.
+- (Task 2) the windmill stands on the golf green for good, and is what the second round goes round —
+  if wrong, one landmark.
+- (Task 3) the ball waits on the crest of the run's bank, so that one push sends it down into the
+  run — if wrong, one place in `sites.ts`.
+- (Task 3) it rolls on the grid the ground is drawn from, not on the true heights — if wrong, one
+  line in `fairSite.ts`.
+- (Task 3) with nobody steering, Milo rolls on along the run by himself — if wrong, `channel` in
+  `fairSite.ts`.
+- (Task 25) at the fork he then goes the way Paco's words say: straight on where it is left open,
+  left when that is asked for, and by the way that was quicker for him once he has been both;
+  holding the wheel over for a moment picks the other — if wrong, `makesFor` in `marbleRun.ts`.
+- (Task 25) his place is counted by how far each still has to roll, not by how far each has come —
+  if wrong, `toRoll`.
+- (Task 25) only holding Go counts as getting on; a push from a friend does not — if wrong, `told`.
+- (Task 3) the big dish is smooth inside, like the run — if wrong, one line.
+- (Task 4) ropes run along both sides of the run while a race lasts, and turn a ball along that
+  rolls against them — if wrong, `rim` in `fairSite.ts`.
+- (Task 4) in a race Milo never turns right round; rolling free he turns as he likes — if wrong,
+  `BALL.leash`.
+- (Task 4) a child who would take more than about four minutes has fewer laps, and is told only that
+  this is the last — if wrong, `MARBLES.longest`.
+- (Task 4) friends well ahead take it easy, and steer round whoever is slower — if wrong,
+  `easeFrom`, `gentlest`, `quickest`.
+- (Task 4) when all the others are home, the lantern arch is Milo's finish the next time he comes to
+  it — if wrong, one condition.
+
+The rules of the other five games:
+
+- (Task 5) a hill costs the car one step and nothing else does, so the number told is the height it
+  is seen to climb — if wrong, `spare` in `coasterHills.ts`.
+- (Task 5) any order that lets the car over is right, not only the tallest first — if wrong, nothing.
+- (Task 5) in every standing game the friend tells again what to do after 11 quiet seconds, from
+  `fairGame.ts` — if wrong, one number.
+- (Task 6) Milo aims at one of seven lamps, not by degrees — if wrong, more lamps.
+- (Task 6) how hard is counted in rings round the ball, not in stripes across the green — if wrong,
+  the paint.
+- (Task 6) off the wall only the way is asked for, not the push — if wrong, `strongest` of the
+  second round.
+- (Task 7) every hoop lands on the peg it is thrown at, and a peg holds any number — if wrong, nothing.
+- (Task 7) when the hoops come to too much, nothing more is thrown until one is taken back — if
+  wrong, one word in `throwHoop`.
+- (Task 8) in the second round of the wheel one of three cards is right, each a size and a way — if
+  wrong, `cardsFor`.
+- (Task 8) the wheel shows what an answer does and goes back, and the same is asked again; in the
+  last round something new is asked from there — if wrong, one stage of `tickWheel`.
+- (Task 9) floors are counted in quarters of squares, and one small solver says whether it still
+  comes out — if wrong, `stageShapes.ts`.
+- (Task 9) two floors a round, not three or four — if wrong, `STAGING.turns`.
+- (Task 9) when no tile that is left has room, it is said at once and counts as one try; help lights
+  the last tile without which the others come out — if wrong, `stageHelp`.
+- (Task 9) a touch where the tile would fit if it were turned says so — if wrong, one line of
+  `tapStage`.
+- (Task 25) the button takes up the tile that is lit, whatever else would fit there; the card of keys
+  says "Take it up" wherever the button does that, and "Lay it" elsewhere — if wrong, `litOn` and
+  `takesUp`.
+- (Task 25) in the wheel's last round, once everything has been asked, what was asked longest ago
+  comes again — if wrong, `deal`.
+
+The rides, and joining the rest of the game:
+
+- (Task 10) the helter-skelter moved to (-37, -33), onto level grass — if wrong, one line of `sites.ts`.
+- (Task 10) Milo goes up inside it in a basket, past round windows, not up a ladder — if wrong, the
+  part "up" in `fairRides.ts`.
+- (Task 10) the carousel always turns slowly, and quicker with Milo on it; he takes the animal
+  nearest to him — if wrong, `carouselAngle`.
+- (Task 10) one button gets him off at any moment, and the arrows do not — if wrong, `hopFairRide`.
+- (Task 11) the six games join the hub through `fairActivities.ts` and one line in each of its
+  functions — if wrong, the cases move into its switches.
+- (Task 11) two new presses, `turn` and `next`, with two optional keys, Z and X, for the stage alone
+  — if wrong, the stage changes.
+- (Task 11) a ride is a field of its own in the store, beside the cable car's — if wrong, they are
+  joined.
+- (Task 11) in the first half second on a ride the button does nothing: it would be the second tap
+  of a double tap — if wrong, `RIDE_SETTLED`.
+- (Task 11) a kerb round the carousel and a cushion at the foot of the slide keep the ball off where
+  a ride sets Milo down — if wrong, two entries in `fairSite.ts`.
+- (Task 11) within 0.6 m of his ball the button is for the ball, a step away for the ride — if
+  wrong, `NEAR.ball`.
+- (Task 11) the button does nothing for a ride while a card or a page is open over it — if wrong,
+  one line in `actionNow`.
+- (Tasks 11, 13) the two extra presses have a type of their own, `AnyPress`, and `ActivityPress`
+  stays the town's — if wrong, the two become one.
+- (Task 12) the games' words are in `fairWords.ts`, joined to `actionWords.ts` by one case — if
+  wrong, they move.
+- (Task 12) nothing is said when the help lights up; the reminder after it says to follow the light
+  — if wrong, one line for `glow`.
+- (Task 12) in the race only a place gained among the first three is told, and whoever is last home
+  hears "Home again! What a roll!" — if wrong, `fairWords.ts`.
+- (Task 12) "clockwise" and "anticlockwise" are said out loud, and the cards show an arrow too — if
+  wrong, `turnWords`.
+- (Task 12) the words promise what glows, and the pads and the pieces light exactly that — if wrong,
+  a child looks for a light that is not there.
+- (Task 13) the sentence a search reads is left as it is, for all three new worlds to share — if
+  wrong, the coordinator writes it.
+- (Task 13) the island's totals are those of this branch — if wrong, nothing else reads them.
+
+How it looks:
+
+- (Task 14) only the sky is at dusk; the ground is as bright as the meadow's by day — if wrong,
+  `LIGHT` and two numbers in `look.ts`.
+- (Task 14) paint is laid on the ground's own triangles (`drape.ts`), as the run goes up and down
+  banks — if wrong, `lining.ts` draws patches of its own.
+- (Task 14) the run is lilac all the way round, and the colour of its edges changes from stretch to
+  stretch — if wrong, `EDGES`.
+- (Task 15) whatever is lit is a part of its own, always bright, and lights nothing else — if wrong,
+  one material.
+- (Task 15) the front of the helter-skelter is open, so that Milo is seen all the way up — if wrong,
+  two panels.
+- (Task 15) the bats' house is a cottage hung upside down from an arch — if wrong, one model.
+- (Task 15) the coaster's low end is boarded up, and the ball knows the boards as posts — if wrong,
+  fourteen posts.
+- (Task 15) the walls of the green are low enough to step over, and nothing is sold at the stalls —
+  if wrong, nothing depends on it.
+- (Task 15) the wheel has four cabins with a globe between every two, turns by itself, and settles
+  at a whole quarter when its game begins — if wrong, one number.
+- (Task 15) Milo cannot walk in under the wheel — if wrong, two blocks to make lower.
+- (Task 16) little lamps stand along both sides of the paths, and three hang in every blossom tree —
+  if wrong, `PATH_LAMPS`.
+- (Task 16) on low graphics the fireflies stay away, and nothing else that glows does — if wrong,
+  one condition.
+- (Task 17) the friends are in `funfairFriends.ts`, and nine small helpers of the garden's file are
+  exported for it — if wrong, copy them.
+- (Task 17) Vera's wings are held out behind her, and her ears are broad: she looked like a bunny —
+  if wrong, `batWings`, `batEars`.
+- (Task 17) every friend wears one thing in the colour of their arrow on the signpost — if wrong,
+  `FRIEND_SIGNS`.
+- (Task 17) the music box is midnight blue with a golden lid — if wrong, one line.
+- (Task 17) two scene files were renamed, as their names differed from others only in capitals — if
+  wrong, `src/test/fileNames.test.ts` says so.
+- (Task 18) the soft animals are six elephants, each in the colour of its place — if wrong,
+  `softAnimals.ts`.
+- (Task 18) a flat elephant lifts Milo over its back as it fills and is solid only then — if wrong,
+  `PumpedAnimals.tsx`.
+- (Task 18) one line in the shared `Jobs.tsx` lets a pumped animal give under him — if wrong, take
+  it out.
+- (Task 18) the singing lanterns lie on the ground like drum skins, to be hopped on — if wrong,
+  their places.
+- (Task 18) the strings hang from poles of 5.6 m, and all that glows melts away before Milo as trees
+  do — if wrong, `POLE_HEIGHT` and `glow.ts`.
+- (Task 18) trees, bushes and boulders are drawn for the sun only where real shadows are
+  (`shade.ts`), and many models have fewer faces — if wrong, each stands alone.
+- (Task 18) no tree stands between the landing place and the big wheel — if wrong, one line in
+  `buildClearZones`.
+- (Task 19) a ball is one round shape drawn twice, its windows and bars painted by the graphics card
+  — if wrong, `bubble.ts`.
+- (Task 19) from a gentle roll on, what is painted on a ball runs together into soft rings, so that
+  nothing flickers — if wrong, `smearOf`.
+- (Task 19) everybody's ball has the colour of their arrow, and Milo's is soap-bubble blue — if
+  wrong, one line.
+- (Task 19) Milo's legs go no faster than when he runs — if wrong, one line in `rolling.ts`.
+- (Task 19) the friends in the balls are one drawing at three levels of detail (`riders.ts`), and
+  the wheel uses it too — if wrong, their everyday models.
+- (Task 19) the batlings brought home hang from a perch in Vera's ball — if wrong, `buildPerch`.
+- (Task 19) Milo starts in the last row in every round: a friend behind him stood before the camera
+  — if wrong, `MARBLES.start`.
+- (Task 19) the small records of the interface came with this task, not later: the game stops
+  without them — if wrong, nothing.
+- (Task 19) on a ride there is one button, "Hop off", in words — if wrong, one entry.
+
+The standing games on the screen:
+
+- (Task 20) where every piece belongs is worked out by plain functions (`play.ts`), and one drawer
+  (`shelf.ts`) shows the list — if wrong, `GamePieces.tsx`.
+- (Task 20) the camera of a standing game is level and as near as all that is played with fits into
+  the free part of the screen (`rooms.ts`) — if wrong, three numbers a line in `play.ts`.
+- (Task 20) the coaster's numbers stand on gates on top of the hills, and grow on small screens — if
+  wrong, `BIGGER`.
+- (Task 20) a held hill is lifted up and out to the front, and a car that rolled back is taken away
+  — if wrong, `HELD`, `WAITING`.
+- (Task 20) the green is seen from steeply above, no hole lies behind the mill, and the last ball's
+  way stays as dots — if wrong, `onGreen`.
+- (Task 20) over every cabin stands its rider's face, never turned; a ring frames the place that is
+  asked about — if wrong, `wheelThings`.
+- (Task 20) a soft light lies only round what the words name, never round an answer — if wrong,
+  `help` of that game.
+- (Task 20) the hoop tent has an open front, and Milo stands further round it on a tall screen — if
+  wrong, `STAND_TALL`.
+- (Task 20) the run is roped off where the rules stop a ball, and a big sign stands at the fork — if
+  wrong, `ropes.ts`.
+- (Task 20) of a big merged piece only the stretch near the real shadows is drawn for the sun — if
+  wrong, `shadeNearParts`.
+- (Task 20) no string of lanterns hangs before the wheel, and the valley's star stands behind the
+  coaster — if wrong, two places.
+- (Task 21) the camera stands still outside a ride, with the whole of it in view — if wrong,
+  `fairRideShot`.
+- (Task 21) Milo hops off his mat with half a turn, and whoever gets off a ride looks back at it —
+  if wrong, `lookingBack`.
+- (Task 21) the carousel takes him round about twice, just so much that he gets down on the near
+  side — if wrong, `ROUNDING.down`.
+- (Task 21) "Hop off" stands in the corner under the thumb on every screen — if wrong, `.hop-off` in
+  `funfair.css`.
+- (Task 21) the tower's lookout and the board over its door are a metre higher, for Milo's ears — if
+  wrong, `TOWER`.
+- (Task 21) the basket and the mat go on without him when he gets off half way — if wrong,
+  `fairView.helter`.
+- (Task 21) little ones who come along wait where he got on — if wrong, `runtime.waitAt`.
+- (Task 21) a world may say how high the rail is that its little ones hang from at home
+  (`mission.hang`) — if wrong, leave it out, and they stand in a row.
+- (Task 21) the show drums are drawn with the carousel, and the sign at the fork only from within 90
+  m — if wrong, `PLACES.west`, `NearBy`.
+- (Task 22) the pictures are in `funfairFaces.tsx` and `funfairArt.tsx`, joined by entries — if
+  wrong, nothing but where they stand.
+- (Task 22) the ticket is a dusky pink, `#ffb4f5` — if wrong, one colour in `Stickers.tsx` and one
+  in the champion's sticker.
+- (Task 23) the buttons are worked out in one plain function (`funfairPad.ts`) and drawn by one
+  component — if wrong, those two files.
+- (Task 23) on a wide screen plate, card, words and buttons stand in a column at the left; the
+  coaster keeps its sky free instead — if wrong, `--column`, `BESIDE`, `ACROSS`.
+- (Task 23) on an upright phone a game's room is reckoned in pixels from the height of the screen —
+  if wrong, `LAID_OVER`, `BUTTONS`.
+- (Task 23) on screens under 496 high the words go over the tent's roof, the stage's curtain and the
+  near edge of the green — if wrong, one block of CSS.
+- (Task 23) a press counts as the finger lands; a button that can do nothing looks pale and answers
+  softly — if wrong, `FairButtons.tsx`.
+- (Task 23) the hoops show the sum as it grows, and "Take back" glows when it is over — if wrong,
+  `sumOf`.
+- (Task 23) numbers, tiles, turns and faces look the same on the buttons as in the scene — if wrong,
+  two places to change.
+- (Task 23) a touch on the stage means the nearest thing, and a lit tile comes up wherever it is
+  touched — if wrong, `touchOn`.
+- (Task 23) the tile in hand has a pale line with a dark one round it, and so has its place on the
+  floor — if wrong, `buildEdge`.
+- (Task 23) in the race no line but a call is longer than 40 letters, and at the fork on short
+  upright phones only the card is shown — if wrong, one block of CSS.
+- (Task 23) the card of keys gives way on a computer's small window — if wrong, one block of CSS.
+- (Task 23) shared files got entries only — if wrong, see the list above.
+- (Task 25) a golden line behind the hill that is meant, with a dark one outside it, as the soft
+  light was not seen against the bright meadow — if wrong, `buildOutline`.
+- (Task 25) while help points at a lamp, that lamp alone is golden, big and ringed — if wrong,
+  `golfThings`.
+- (Task 25) the stage, the green and the tent's floor are solid things, not paint on the grass — if
+  wrong, nothing.
+- (Task 25) where a lit button's ring has no room beside a word, the word lies over it — if wrong,
+  one block of CSS.
+- (Task 25) the numbers on the coaster's gates cast no shadow — if wrong, one line in `shelf.ts`.
+- (Task 25) a ball left standing right before the camera of a ride stays in the picture, clear as
+  glass — if wrong, one condition in `FairRunner.tsx`.
+
+How it sounds:
+
+- (Task 24) the tune is an evening stroll on a small barrel organ, twelve bars of G in 26.4 s — if
+  wrong, `funfairMusic` in the generator.
+- (Task 24) the ball has no engine but a soft hollow rumble, silent when it rests — if wrong,
+  `ballRoll`.
+- (Task 24) what can be counted is counted by ear too: a note for every hill, a clonk for every
+  quarter — if wrong, the tables at the top of `funfairSounds.ts`.
+- (Task 24) a finished game has a flourish of the fair's own organ; another answer makes the same
+  gentle sound as everywhere — if wrong, one entry.
+- (Task 24) Paco's question at the fork says the choice first and takes over from a quick word — if
+  wrong, `fairTurn` and the fork's lines.
+- (Task 24) Nina's first question is left out when the instruction has just said the same — if
+  wrong, `fairTurn`.
+- (Task 24) what is still to be heard of a ride goes as Milo gets off it — if wrong, one line.
+- (Task 24) other worlds' sounds are used again wherever they fit; seventeen are new — if wrong, one
+  table.

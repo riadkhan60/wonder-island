@@ -402,7 +402,7 @@ describe("a quiet while", () => {
           expect(line, label).toMatch(/another/);
           told.other++;
         } else {
-          expect(line, label).toMatch(/^Take one up again/);
+          expect(line, label).toBe("Take one up again, to make room for the next tile!");
           told.up++;
         }
       }
