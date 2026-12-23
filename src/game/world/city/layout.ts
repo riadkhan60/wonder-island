@@ -404,12 +404,12 @@ const robot = (id: string, x: number, z: number, turn: number, hint: string): Jo
 
 /** Milo's helping job here: six little clockwork robots, each stopped in the middle of what it was doing, with a key in its back to wind. */
 export const ROBOTS: readonly JobSpotSpec[] = [
-  robot("avenue", 10.6, 37.4, -0.7, "By the avenue, next to the race road."),
-  robot("spring", -26, 26.6, 0.2, "On the back street, near the copper spring."),
-  robot("west", -54, -13.4, 0.9, "By the race road, west of the Gear Works."),
-  robot("tower", -12.4, -58, 0.8, "On the west side of the Tower of Mirrors."),
-  robot("cogs", 41.6, -39.6, -0.6, "Near the singing cogs, by the race road."),
-  robot("east", 47.6, 9.4, -1.2, "At the east end of the street."),
+  robot("avenue", 10.6, 37.4, -1.33, "By the avenue, next to the race road."),
+  robot("spring", -26, 26.6, 3.1, "On the back street, near the copper spring."),
+  robot("west", -54, -13.4, 1.4, "By the race road, west of the Gear Works."),
+  robot("tower", -12.4, -58, 0.7, "On the west side of the Tower of Mirrors."),
+  robot("cogs", 41.6, -39.6, -0.7, "Near the singing cogs, by the race road."),
+  robot("east", 47.6, 9.4, -2.1, "At the east end of the street."),
 ];
 
 // ---------------------------------------------------------------------------

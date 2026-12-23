@@ -49,6 +49,7 @@ const JOB_LOOKS: Record<JobKind, { mark: string; burst: readonly string[] }> = {
   polish: { mark: "#fff0b8", burst: ["#ffd43b", "#fff6c2", "#ffb22e", "#ffffff"] },
   mend: { mark: "#fff0c9", burst: ["#fbf1d8", "#ff9f43", "#5fd3c0", "#ffffff"] },
   prop: { mark: "#e2f8c8", burst: ["#8fd45f", "#ff9ec4", "#fff2a6", "#ffffff"] },
+  wind: { mark: "#ffe6b8", burst: ["#ffd43b", "#e39a5f", "#7edbd0", "#ffffff"] },
 };
 
 /** A lit lantern's glow. */
@@ -106,8 +107,10 @@ export function Jobs() {
   const flies = kind === "launch";
   const kites = kind === "fly";
   const flags = kind === "raise";
-  /** What waits to be helped takes its place's colour too: a toy rocket, a kite, a race flag, the paint in a tin by a door. */
-  const colouredBefore = flies || kites || flags || kind === "paint";
+  /** A clockwork robot stays where it stands: wound up, it straightens. */
+  const robots = kind === "wind";
+  /** What waits to be helped takes its place's colour too: a toy rocket, a kite, a race flag, the paint in a tin by a door, a robot's coat. */
+  const colouredBefore = flies || kites || flags || robots || kind === "paint";
   /** Which way each place is turned: the way the breeze blows, where there is one (see placeTurn). */
   const turnAt = (index: number) => placeTurn(job, index);
 
@@ -258,7 +261,7 @@ export function Jobs() {
       const age = helped && since !== undefined ? t - since : Infinity;
 
       // What needed help: there until Milo helps, then it shrinks away. A rocket does not shrink: it flies.
-      // Nor does a race flag: the flag that flies takes its place at once, just where it hung.
+      // Nor does a race flag, or a robot: the flag that flies, and the robot that waves, take their places at once.
       const going = age < SHRINK_SECONDS ? 1 - age / SHRINK_SECONDS : 0;
       const oldSize = !helped ? 1 + (near === spot.id ? Math.sin(t * 7) * 0.05 : 0) : going * going;
       if (flies && helped) {
@@ -281,7 +284,7 @@ export function Jobs() {
             spawnBurst({ x: spot.x, y: spot.y + LAUNCH.height, z: spot.z, count: 14, colors: [placeColour(i), "#ffffff", "#fff6c2"], speed: 2.4, lift: 0.4, gravity: 0.8, life: 1, size: 0.3 });
           }
         }
-      } else if (oldSize <= 0 || (flags && helped)) hide(old, i, spot);
+      } else if (oldSize <= 0 || ((flags || robots) && helped)) hide(old, i, spot);
       else {
         const tall = oldSize * (helped ? 1 + (1 - going) * 0.4 : 1);
         dummy.position.set(spot.x, spot.y + pivot * (1 - tall), spot.z);
@@ -332,6 +335,13 @@ export function Jobs() {
             size: 0.28,
           });
         }
+      } else if (helped && robots) {
+        // Nor does a robot: from the first turn of its key it is there, and stands up straight with a bounce.
+        dummy.position.set(spot.x, spot.y, spot.z);
+        dummy.rotation.set(0, turnAt(i), 0);
+        dummy.scale.set(1, 0.84 + 0.16 * growing, 1);
+        dummy.updateMatrix();
+        grown.setMatrixAt(i, dummy.matrix);
       } else if (!helped || growing <= 0) hide(grown, i, spot);
       else {
         dummy.position.set(spot.x, spot.y + pivot * (1 - growing), spot.z);

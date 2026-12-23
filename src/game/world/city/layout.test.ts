@@ -272,6 +272,13 @@ describe("walking round Cogwheel City", () => {
     }
   });
 
+  it("turns each clockwork robot to face the street a child comes from, with its key at its back", () => {
+    for (const { id, x, z, turn } of ROBOTS) {
+      const ahead = (far: number) => pathDistance(x + Math.sin(turn!) * far, z + Math.cos(turn!) * far);
+      expect(ahead(3), id).toBeLessThan(ahead(0) - 1.2);
+    }
+  });
+
   it("gives everything that stands a name of its own", () => {
     const ids = STANDING.map((thing) => thing.id);
     expect(new Set(ids).size).toBe(ids.length);

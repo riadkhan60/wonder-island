@@ -4,7 +4,9 @@ import { HOME, HOUSES, TOWER } from "@/game/world/city/layout";
 import { CANAL, CIRCUIT, HILL } from "@/game/world/city/sites";
 import { roadNearest } from "@/game/world/city/circuit";
 import { coastRadius, terrainHeight, terrainSlopeDegrees } from "@/game/world/city/terrain";
+import { WORLD_IDS } from "@/game/world/types";
 import { apart, blueness, lightness } from "@/test/colours";
+import { MUSIC_BOX_COLOURS, MUSIC_GOLD } from "../../lib/palette";
 import { BEACH_VIEW } from "../beach";
 import { FOREST_VIEW } from "../forest";
 import { GARDEN_VIEW } from "../garden";
@@ -77,6 +79,13 @@ describe("the look of Cogwheel City", () => {
       }
     }
     expect(sharpest).toBeLessThan(0.12);
+  });
+
+  it("has a music box of beaten copper, unlike any other world's, that shows on the paving and shows its gold", () => {
+    const [bottom, top] = MUSIC_BOX_COLOURS.city;
+    expect(lightness(bottom)).toBeLessThan(lightness(top));
+    for (const id of WORLD_IDS) if (id !== "city") expect(apart(top, MUSIC_BOX_COLOURS[id][1]), id).toBeGreaterThan(0.1);
+    for (const other of [MUSIC_GOLD.light, ...PAVING.tiles, GROUND.grass]) expect(apart(top, other), other).toBeGreaterThan(0.2);
   });
 
   it("lays soft shade round what stands, but none on the race road", () => {

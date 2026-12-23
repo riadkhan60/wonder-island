@@ -11,7 +11,7 @@
  * grass and then flies, a race flag has slid down its pole and then flies
  * from the top, and a door lies bare on its trestles and then shines in its
  * new paint. A brass bell hangs on its stand all along, dull and then
- * shining. Every part is one geometry, so the six places of a world cost
+ * shining. A clockwork robot stands run down, and then tall and waving. Every part is one geometry, so the six places of a world cost
  * three draw calls.
  */
 import * as THREE from "three";
@@ -48,6 +48,7 @@ import { pumpkinParts } from "../lib/pumpkin";
 import { TRACK } from "../worlds/canyon/palette";
 import { GROUND, WATER } from "../worlds/savanna/palette";
 import { SITE, TIMBER } from "../worlds/town/palette";
+import { buildClockwork, CLOCKWORK } from "./clockworkModel";
 import { FLAG_HOIST, flagMatrix } from "./flag";
 import { KITE_LINE } from "./kite";
 import { buildNetRack, NET } from "./netModel";
@@ -128,6 +129,8 @@ export const JOB_SOLIDS: Record<JobKind, JobSolid | null> = {
   mend: { radius: 0.12, height: 1.1, length: NET.half },
   // A seedling, and the twig beside it: he brushes past, as through a flower bed.
   prop: null,
+  // A clockwork robot, up to its head.
+  wind: { radius: CLOCKWORK.radius, height: CLOCKWORK.solid },
 };
 
 const SOIL = "#7a5235";
@@ -1719,6 +1722,7 @@ const BUILDERS: Record<JobKind, () => JobModels> = {
   polish: brassBell,
   mend: buildNetRack,
   prop: droopingSeedling,
+  wind: buildClockwork,
 };
 
 export function buildJobModels(kind: JobKind): JobModels {
