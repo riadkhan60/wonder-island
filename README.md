@@ -2002,10 +2002,10 @@ The target is a mid-range Android phone.
 
 ## Testing
 
-- `pnpm test` runs 8,768 unit tests in 267 files. Most of them cover the rules in `src/game`:
+- `pnpm test` runs 11,827 unit tests in 435 files. Most of them cover the rules in `src/game`:
   movement (how much higher Milo jumps where a world pulls less, and how he swims under the sea: a
   paddle up for as long as jump is held, never above the water's ceiling, and a slow sink when it is
-  let go), the ground of all fifteen worlds and where everything stands on it, the hidden gems, the
+  let go), the ground of all eighteen worlds and where everything stands on it, the hidden gems, the
   helping jobs, the music boxes and their tunes, progress and levels across worlds, the twenty-eight
   games on play mats, conversations, balloon flights, both versions of the save format and saves
   from before each newer world, storage that refuses to save, keyboard, joystick, camera and
@@ -2283,13 +2283,14 @@ The target is a mid-range Android phone.
   new to say, the sticker book shows everything done, and the title screen shows 20 / 20 stars.
 - The Canyon Cup alone was raced again with all 105 karts, on Low in a 960×540 window, by the same
   pilot (`canyon-cup-race.js`), with the little ones of every world home, so that every family rode
-  along. From 24th, 26th and 25th of the 105 on the grid Milo came second in each of the three
-  races, at the first try, in 94 seconds for the two laps of the first and 111 and 112 for the three
-  of the others, and never once had to back away from anything. What a phone that cannot keep up
-  would show was looked at with the page slowed down six times (`canyon-cup-wait.js`): friend after
-  friend popped up on the grid, those in front of Milo and beside him among the first, and when the
-  longest wait was over, after twenty seconds, 71 of the 105 karts stood there, Milo's among them,
-  and the rest came in as the race went on.
+  along. From 23rd, 25th and 22nd of the 105 on the grid Milo came first, second and second, each
+  time at the first try, in 97 seconds for the two laps of the first race and 119 and 123 for the
+  three of the others, and never once had to back away from anything. What a phone that cannot keep
+  up would show was looked at with the page slowed down six times (`canyon-cup-wait.js`): friend
+  after friend popped up on the grid, those in front of Milo and beside him among the first, and
+  after 35 seconds, 12 by the game's own clock and so well before the longest wait of twenty, all
+  105 karts stood there and the race could begin; without slowing the page down that took five and a
+  half seconds.
 - Whistle Junction, Puffin Harbour and Dewdrop Garden were played from start to finish in the
   production build with all fifteen worlds, by scripts that are in the repository (in
   `tools/play/scenarios`: `railway-whole.js` and `railway-rounds.js`, `harbour-world.js` and
@@ -2306,6 +2307,25 @@ The target is a mid-range Android phone.
   something to lose. Where a try comes to something else the friend says what it came to and what
   might help ("2 and 7 make 9. Try a truck with more!"); in all fifteen the game goes on, and what
   was done before still counts.
+- Cogwheel City, Storybook Castle and Lantern Fair were played from start to finish as well, each on
+  its own while it was made and again in the production build with all eighteen worlds, by scripts
+  that are in the repository (`city-all.js`, `city-games.js` and `city-race.js`, `castle-whole.js`
+  and `castle-play.js`, `funfair-whole.js`, `funfair-games.js` and `funfair-race.js`). They find
+  every star, little one and gem, help at all six places of each job, copy the three tunes, talk to
+  every friend, go for a ride on whatever there is to ride, fly away with the balloon and back and
+  find everything kept. All three rounds of all eighteen games were played with the keyboard at
+  1280×720 and by touch on a phone held sideways (844×390), and most of them on smaller phones too,
+  upright (360×640) and sideways (640×360). There was no error in the console and no request to any
+  other site.
+- Not every child plays the way a script does, so some of the scripts play badly on purpose. In the
+  castle's four games of words one presses on before the cheer for the last answer is over, and in
+  Royal Orders one rides to other places first, like a child still spelling the order out. One does
+  nothing at all for fifty seconds in each of the castle's games, and is told what to do after 11 to
+  14 of them. One rolls round the marble run holding nothing but Go, and is never last. One jumps
+  off the big slide and the carousel at seventeen moments picked by chance, and Milo always stands
+  on free ground beside them. Another, `funfair-hear.js`, listens: it writes down every sound the
+  browser really starts at Lantern Fair and every line that is read aloud, and fails when one is
+  missing.
 - Walking from stone to stone, a child often crosses other stones on the way. In Rainbow Forest and
   Dino Valley Milo was walked, and then run, straight from one stone to one two or three further
   along: the stones between chimed but never counted as a wrong note, and every tune was copied. In
@@ -2314,8 +2334,8 @@ The target is a mid-range Android phone.
   one of them, and from none of them before it had been started. Seashell Bay's job and music box
   were also played on a phone held upright (390×844) with touch events, pressing the same round
   button that talks to friends.
-- In the production build the balloon was flown forty-five times in a row, three rounds through all
-  fifteen worlds, reading what the renderer held after every landing (see Performance). With five
+- In the production build the balloon was flown fifty-four times in a row, three rounds through all
+  eighteen worlds, reading what the renderer held after every landing (see Performance). With five
   worlds, a save written by the game as it was before the jobs and music boxes, as if a child had
   finished the first two worlds and found some gems, was loaded too: nothing in it was lost, every
   world started with no place helped and no tune copied, the voice told of the six thirsty flower
@@ -2341,9 +2361,10 @@ The target is a mid-range Android phone.
   stars, pups and gems, on Stardust Moon with stars, baby mice and gems, in Sparkle Reef with stars,
   baby seahorses and gems, in Breezy Peaks with stars, red panda cubs and gems, in Turbo Canyon with
   stars, fennec kits and gems, in Builder's Town with stars, beaver kits and gems, in Whistle
-  Junction with stars, fawns and gems, in Puffin Harbour with stars, pufflings and gems and in
-  Dewdrop Garden with stars, buglets and gems: they never reach the Pause button or leave the
-  screen.
+  Junction with stars, fawns and gems, in Puffin Harbour with stars, pufflings and gems, in Dewdrop
+  Garden with stars, buglets and gems, in Cogwheel City with stars, joeys and gems, in Storybook
+  Castle with stars, dragonets and gems and in Lantern Fair with stars, batlings and gems: they
+  never reach the Pause button or leave the screen.
 - The town's six games were measured by touch on 118 screen sizes each: seven widths from 320 to 540
   px with heights from 504 to 915, which covers what a browser's bars leave of a phone's screen,
   phones held sideways from 568×320 to 932×430, and tablets. Each was measured in its first and
@@ -2355,26 +2376,27 @@ The target is a mid-range Android phone.
   rules, on a 375×667 phone in Safari, whose bars leave 553 px of height, the Scoop button reached
   30 px up over Digby's card. No unit test measures what the styles do on a screen, here as
   elsewhere in the project.
-- The screens of all thirty-four games that are played out on the islands themselves, from the sled
-  race to Beat and Rest, were measured another way. A small script (`tools/play/hud-watch.js`) kept
-  a copy of every different screen each game puts up, 317 by touch and 308 with the keyboard: of the
-  eighteen games of the three newest worlds while they were played through, and of the sixteen
-  before them, which were played through when their worlds were made, while another script started
-  each round, drove off and ended it. A second one, `tools/play/scenarios/games-fit.js`, then laid
-  every copy out at the size of a great many screens, each with the line that was up and with the
-  longest line that friend has, and looked for parts that lie over each other, leave the screen, cut
-  off their words or are too small for a thumb: 265 sizes of phones, tablets and laptops for the
-  first, and 63 sizes of a computer's window for the second, 103,409 screens in all. At first it
-  found 3,372 of the 84,005 screens for touch at fault: 1,590 at Captain's Compass, where the chart
-  lay under the pedals, the words or the game's plate, and most of the others on small phones, where
-  the friend's card and words lay over the pedals or pushed the buttons off the bottom. Of the
-  19,404 for the keyboard it found 2,196, nearly all in small windows, where the card of keys lay
-  over what is pressed or ran off the bottom; there it steps aside now wherever what it names is
-  on the screen to press. Now none is at fault, no button is under 48 px, and the smallest letters
-  are the 13.6 px of the chart's own. Pictures of the games then showed what no measure had looked
-  for: words like "Turn the hands" broken over two lines on the card of keys, whose name in the
-  styles the sticker book's treasure clues had taken as well. The clues have a name of their own
-  now, and a test sees that no name is laid out in two of the style sheets.
+- The screens of the games that are played out on the islands themselves, thirty-four of them when
+  there were fifteen worlds, from the sled race to Beat and Rest, were measured another way. A small
+  script (`tools/play/hud-watch.js`) kept a copy of every different screen each game puts up, 317 by
+  touch and 308 with the keyboard: of the eighteen games of Whistle Junction, Puffin Harbour and
+  Dewdrop Garden while they were played through, and of the sixteen before them, which were played
+  through when their worlds were made, while another script started each round, drove off and ended
+  it. A second one, `tools/play/scenarios/games-fit.js`, then laid every copy out at the size of a
+  great many screens, each with the line that was up and with the longest line that friend has, and
+  looked for parts that lie over each other, leave the screen, cut off their words or are too small
+  for a thumb: 265 sizes of phones, tablets and laptops for the first, and 63 sizes of a computer's
+  window for the second, 103,409 screens in all. At first it found 3,372 of the 84,005 screens for
+  touch at fault: 1,590 at Captain's Compass, where the chart lay under the pedals, the words or the
+  game's plate, and most of the others on small phones, where the friend's card and words lay over
+  the pedals or pushed the buttons off the bottom. Of the 19,404 for the keyboard it found 2,196,
+  nearly all in small windows, where the card of keys lay over what is pressed or ran off the
+  bottom; there it steps aside now wherever what it names is on the screen to press. Now none is at
+  fault, no button is under 48 px, and the smallest letters are the 13.6 px of the chart's own.
+  Pictures of the games then showed what no measure had looked for: words like "Turn the hands"
+  broken over two lines on the card of keys, whose name in the styles the sticker book's treasure
+  clues had taken as well. The clues have a name of their own now, and a test sees that no name is
+  laid out in two of the style sheets.
 - Those copies came from rounds in which everything went well, so none of them had Hazel's planks on
   offer, nor the arrow that a friend's card gets once a child has been looking for the way: it can
   come up at Parcel Post, Digger Dig, Bridge Builder and Captain's Compass. The town's own check
@@ -2385,6 +2407,10 @@ The target is a mid-range Android phone.
   pedal; on phones 320 px high Sylvie's words lay over Leave and Hazel's two pixels into the go
   pedal; and on one of 430×504 Humphrey's words lay over the brake. A few rules of the styles mended
   them all, and of the 11,130 screens for touch and 2,583 for the keyboard none is at fault now.
+- The eighteen games of Cogwheel City, Storybook Castle and Lantern Fair were measured the same way
+  in the production build with all eighteen worlds, from 236 screens kept by touch and 234 with the
+  keyboard. Of the 77,282 screens laid out from them none is at fault, no button is under 44 px,
+  and the smallest letters are 13.4 px.
 - Digger Dig's arrow was checked in the production build by a second script in the repository
   (`tools/play/scenarios/town-dig-arrow.js`): one press of Scoop out in the open brings a word about
   where to go and no arrow, the second lights the way and puts the arrow on Digby's card, the arrow
@@ -2401,10 +2427,10 @@ The target is a mid-range Android phone.
   from them and 57 px from Pause; on narrower screens it sits below the bar. With nine worlds the
   same 468 were measured again for Sparkle Reef and Dino Valley, and again none touches either; with
   ten, Breezy Peaks' 234 were measured too, with eleven, Turbo Canyon's 234, with twelve, Builder's
-  Town's 234, and with fifteen, 234 for each of the three worlds that had just come, and none
-  touches either. With a notch imitated at both ends of a phone held sideways (47 px kept free at
-  844×390, in the development build) the longest note has 12 px to either side and breaks onto two
-  lines, after its words and never inside its count.
+  Town's 234, and with fifteen and again with eighteen, 234 for each of the three worlds that had
+  just come, and none touches either. With a notch imitated at both ends of a phone held sideways
+  (47 px kept free at 844×390, in the development build) the longest note has 12 px to either side
+  and breaks onto two lines, after its words and never inside its count.
 - On Breezy Peaks a note for something just found could cover a mountain game's name plate. Those
   games are played out on the mountain itself, so a child can find something partway through one:
   the sled run's star in the middle of a race, the stars Skye flies past, or whatever Milo comes
@@ -2458,12 +2484,12 @@ The target is a mid-range Android phone.
   any phone screen, where the world's ribbon (once, the name of the game) touches the corner buttons
   or the chips run up to 20 px off the bottom. On a screen 280 px wide, the outer screen of some
   folding phones, the Grown-ups button breaks onto two lines; it still fits. The names of the newest
-  worlds' levels are longer ("Hero of Whistle Junction") and there are 154 stickers now, so with
-  fifteen worlds it was measured once more, with a script that takes the names from the game
-  (`title-fit.js`): in 800 computer windows from 848×497 to 1600×900, and on phones at 279 upright
-  sizes from 280×440 to 540×920 and 345 sideways ones from 480×280 to 928×500, with the words a
-  returning player sees every day and with the longest there are. Nothing touches anything else or
-  leaves the screen at any of them.
+  worlds' levels are longer ("Hero of Whistle Junction") and there are 190 stickers now, so with
+  fifteen worlds and again with eighteen it was measured once more, with a script that takes the
+  names from the game (`title-fit.js`): in 800 computer windows from 848×497 to 1600×900, and on
+  phones at 279 upright sizes from 280×440 to 540×920 and 345 sideways ones from 480×280 to 928×500,
+  with the words a returning player sees every day and with the longest there are. Nothing touches
+  anything else or leaves the screen at any of them.
 - The dots of a tune were measured with the longest tune at 1280×720, on a phone held upright
   (390×844) and on four held sideways (640×360, 667×375, 800×360 and 915×412). Held sideways, they
   sit at the bottom between the joystick and the buttons, at least 19 px from the nearest button.
@@ -2471,12 +2497,13 @@ The target is a mid-range Android phone.
   Milo's height, and the pictures were looked at: every gem can be seen from at least one side, and
   the only ones out of sight from the way a child first comes are those behind a house or the
   windmill, as their clues say.
-- The plain-files build of the fifteen worlds was tried in a strict frame of another page, where it
+- The plain-files build of the eighteen worlds was tried in a strict frame of another page, where it
   may load nothing but its own files (`plain-build.js` with `frame-host.js`): every world has its
   place on the balloon's card, and Milo flies to each of the three newest, walks about, starts its
-  lap race, drives, sails or flies off and leaves again. It was tried in a frame that is refused any
-  storage as well, where only the typeface is missing and the device's own letters stand in for it,
-  and opened straight from a disk. The console had no error of the game's in any of them.
+  lap race, sets off in the racer, on the pony or in the ball, and leaves again. It was tried in a
+  frame that is refused any storage as well, where only the typeface is missing and the device's own
+  letters stand in for it, and opened straight from a disk. The console had no error of the game's
+  in any of them.
 - Earlier, with three worlds, more was run that has not been repeated since: Seashell Bay from start
   to finish on a phone held upright (390×844) with touch events, the first and last round of the
   first six games sideways at 740×360, the game's buttons measured against each other at sixteen
@@ -2508,7 +2535,7 @@ mesh simplifier inside Three.js is part of the meshoptimizer library, under the 
 (`scripts/notices.ts`, tested in `scripts/notices.test.ts`). The list comes from the bundler's own
 record of what went into the build, so it stays right when dependencies change.
 
-## Fifteen worlds
+## Eighteen worlds
 
 Wonder Island was planned as five worlds; Sunny Savanna came as a sixth, Jungle Falls as a seventh,
 Stardust Moon as an eighth, the first where Milo's jump itself is different, Sparkle Reef as a
@@ -2516,9 +2543,12 @@ ninth, the first where he swims, Breezy Peaks as a tenth, the first whose games 
 the island itself, by steering, flying, climbing and walking, instead of on play mats, Turbo
 Canyon as an eleventh, the first made for children a little older, where Milo drives a kart of his
 own and every game is driven, and Builder's Town as a twelfth, where he drives a digger and works
-the builders' machines, and every game is something to count, measure, weigh or join. The last three
+the builders' machines, and every game is something to count, measure, weigh or join. The next three
 came together: Whistle Junction, where he drives a steam engine and the rails do the steering,
 Puffin Harbour, where he sails a boat by the compass, and Dewdrop Garden, where he is as small as a
-beetle and flies on a dragonfly's back. Each was added without changing how the earlier ones play,
-but for the Canyon Cup, which the friends of every newer world join, and "Adding a world" above
-lists what another one would need.
+beetle and flies on a dragonfly's back. So did the last three: Cogwheel City, where he floats over
+the streets in a hover racer and every game is a machine to think out, Storybook Castle, where he
+rides a pony and every game is read, and Lantern Fair, where he runs in a clear ball round a fair at
+dusk and works out how far, how high and how many. Each was added without changing how the earlier
+ones play, but for the Canyon Cup, which the friends of every newer world join, and "Adding a world"
+above lists what another one would need.

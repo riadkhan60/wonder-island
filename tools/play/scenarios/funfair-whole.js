@@ -189,6 +189,8 @@ module.exports = async (page, h) => {
   }
 
   if (parts.includes('jobs')) {
+    await W(() => { window.__bounces = 0; window.__WONDER__.events.on('bounce', () => { window.__bounces++; }); });
+    const bounces = () => W(() => window.__bounces);
     for (const spot of world.jobs) {
       const there = await reach(spot, async () => (await game('nearbyJob')) !== null, 1.8);
       need(there !== null, `${spot.id} was not reached`);
@@ -196,12 +198,16 @@ module.exports = async (page, h) => {
       await h.wait(2600);
       need((await fair()).jobs.includes(spot.id), `${spot.id} was not pumped up`);
       await clear();
-      // And now it can be bounced on.
-      await walk(spot, 0.6, 6);
-      let top = 0;
-      for (let i = 0; i < 14; i++) { top = Math.max(top, (await milo()).y - spot.y); await h.wait(150); }
-      h.log(`${spot.id}: pumped up; bounced ${top.toFixed(1)} m high`);
-      need(top > 1.5, `${spot.id} does not bounce`);
+      // And now it can be bounced on. A run at it can carry Milo right over its back: then he turns round and has another go.
+      const before = await bounces();
+      let [top, tries] = [0, 0];
+      while (tries < 8 && (await bounces()) === before) {
+        tries++;
+        await walk(spot, 0.6, 6);
+        for (let i = 0; i < 14; i++) { top = Math.max(top, (await milo()).y - spot.y); await h.wait(150); }
+      }
+      h.log(`${spot.id}: pumped up; bounced ${top.toFixed(1)} m high at try ${tries}`);
+      need((await bounces()) > before && top > 2.5, `${spot.id} does not bounce`);
     }
     await shot('animal');
   }
