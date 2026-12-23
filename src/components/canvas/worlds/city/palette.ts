@@ -215,8 +215,9 @@ export const SORT_PAINT = {
   inside: "#28505c",
   boxes: { yes: "#2ba6a0", no: "#d08450" },
   bench: ENAMEL.cream,
-  body: ENAMEL.blue,
-  head: ENAMEL.yellow,
+  // The machine's own: lilac over violet, which neither box has.
+  body: "#6a58a6",
+  head: "#b9a0e6",
   eye: "#fffaf0",
   pupil: "#2b3a4c",
 } as const;

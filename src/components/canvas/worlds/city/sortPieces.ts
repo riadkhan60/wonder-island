@@ -211,7 +211,7 @@ export function buildSorter(): Geo {
     part(softBox(0.7, 1.24, 0.9, 0.12, 1), SORT_PAINT.body, { p: [0, 0.62, -face.back - 0.5] }),
     part(softBox(0.8, 0.74, 0.74, 0.2, 2), SORT_PAINT.head, { p: [0, face.up, -face.back - 0.4] }),
     ...[-1, 1].flatMap((side) => [
-      part(withoutBack(cylinder(0.165, 0.175, 0.07, 18).rotateX(Math.PI / 2)), COPPER.dark, { p: [side * face.apart, face.up + 0.04, -face.back - 0.03] }),
+      part(withoutBack(cylinder(0.165, 0.175, 0.07, 18).rotateX(Math.PI / 2)), BRASS.light, { p: [side * face.apart, face.up + 0.04, -face.back - 0.03] }),
       part(withoutBack(cylinder(0.135, 0.135, 0.05, 18).rotateX(Math.PI / 2)), SORT_PAINT.eye, { p: [side * face.apart, face.up + 0.04, -face.back + 0.005] }),
       part(cylinder(0.1, 0.12, 0.08, 10), COPPER.mid, { p: [side * 0.4, face.up, -face.back - 0.4], r: [0, 0, Math.PI / 2] }),
     ]),

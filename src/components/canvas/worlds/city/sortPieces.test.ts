@@ -5,7 +5,7 @@ import { featureSign, type Outline } from "@/game/world/city/signs";
 import { apart, lightness } from "@/test/colours";
 import { bounds, corners, facesOf, frontAt, paintedIn, ready, runs, triangles } from "@/test/models";
 import { topAt } from "../../lib/geometry";
-import { SORT_PAINT } from "./palette";
+import { ENAMEL, SORT_PAINT } from "./palette";
 import { SORTER, thingSpot, sorterSpot, TOY_SIZE } from "./play";
 import { BOW_AT, buildAskSign, buildCoat, buildFeature, buildNotSign, buildPlusSign, buildPupil, buildRamp, buildSlat, buildSorter, buildSortLever, buildToy, buildToyBow, SIGN_OFF } from "./sortPieces";
 
@@ -231,6 +231,16 @@ describe("the bench of the Sorting Machine", () => {
     // It stands between the boxes and in neither of them.
     const head = bounds(paintedIn(bench, SORT_PAINT.head));
     expect(Math.max(-head.min.x, head.max.x)).toBeLessThan(SORTER.box.out - SORTER.box.half);
+  });
+
+  it("has a head and a body in colours of their own: of neither box, since those say left and right, and no yellow head over a blue body", () => {
+    const hue = (colour: string) => new THREE.Color(colour).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).h * 360;
+    const between = (a: string, b: string) => Math.min(Math.abs(hue(a) - hue(b)), 360 - Math.abs(hue(a) - hue(b)));
+    const { head, body, boxes } = SORT_PAINT;
+    for (const box of [boxes.yes, boxes.no]) for (const own of [head, body]) expect(between(own, box), `${own} beside ${box}`).toBeGreaterThan(40);
+    // With two round eyes in rims it would look like somebody from a film, and everybody here is our own.
+    expect(between(head, ENAMEL.yellow)).toBeGreaterThan(60);
+    expect(between(body, ENAMEL.blue)).toBeGreaterThan(30);
   });
 
   it("has a chute from the belt to each box, in the colour of that box, a little under the way that things take", () => {
