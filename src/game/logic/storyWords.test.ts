@@ -212,6 +212,12 @@ describe("the stories", () => {
     }
   });
 
+  it("eat nothing that hatches in another of them", () => {
+    const eggs = STORIES.filter(({ lines }) => lines.some((line) => /egg/i.test(line)));
+    expect(eggs.map(({ id }) => id)).toEqual(["hat"]);
+    expect(eggs[0].lines.join(" ")).toMatch(/little ducks/);
+  });
+
   it("have a name each, and begin with somebody", () => {
     for (const story of STORIES) {
       expect(story.title.length).toBeLessThanOrEqual(24);

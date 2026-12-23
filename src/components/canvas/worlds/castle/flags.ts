@@ -13,18 +13,21 @@ export const FLAGS_SEEN_FROM = 90;
 /** How far the top of a flag is under the ball of its pole, and how high up it is when it starts to go up. */
 const UNDER = 0.14;
 const FOOT = 1.45;
-/** How quickly one goes up (see `expDamp`), how far it tips in the wind, and how quickly. */
+/** How quickly one goes up (see `expDamp`); and how far it tips in the wind, how quickly, and how much later a metre further along the road. */
 const HOIST = 2.2;
-const WAVE = { far: 0.055, pace: 1.7 } as const;
+const WAVE = { far: 0.055, pace: 1.7, later: 0.4 } as const;
 
 /** Any game that may be on: only the orders matter here. */
-type Played = { id: string; state: { right?: number; phase?: string } };
+export type Played = { id: string; state: { right?: number; phase?: string } };
 
 /** How many of the flags are up. */
 export function flagsUp(game: Played | null | undefined): number {
   if (game?.id !== "reading" || game.state.phase === "finish" || game.state.phase === "done") return ORDER_POLES.length;
   return Math.min(ORDER_POLES.length, game.state.right ?? 0);
 }
+
+/** How far a flag at `x` tips in the wind just now: not at all for whoever wants less motion. */
+export const waveOf = (x: number, time: number, still: boolean): number => (still ? 0 : -0.03 + Math.sin(time * WAVE.pace + x * WAVE.later) * WAVE.far);
 
 /** What is to be seen of the flags from `from`. */
 export function flagThings(game: Played | null | undefined, time: number, from: Point2, still = false): Thing[] {
@@ -39,7 +42,7 @@ export function flagThings(game: Played | null | undefined, time: number, from: 
             y: y + FLAG_POLE.high - UNDER,
             z,
             yaw: 0,
-            lean: still ? 0 : -0.03 + Math.sin(time * WAVE.pace + i * 1.3) * WAVE.far,
+            lean: waveOf(x, time, still),
             pace: HOIST,
             from: { x, y: y + FOOT, z },
           },

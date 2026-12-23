@@ -85,6 +85,17 @@ describe("what the castle's games are played with", () => {
       { keys: ["Space"], what: "Put it on the shelf" },
     ]);
   });
+
+  it("names them for what they do in the round that is on: a banner is hung, or taken down, and then it is letters; and a gap is looked for among the books", () => {
+    const what = (id: CastleActivity["id"], round: number) => castleView(startActivity(id, round, 5, 0), true)!.hints.map((hint) => hint.what);
+    expect([1, 2, 3].map((round) => what("rhyming", round))).toEqual([["Pick a banner", "Hang it up"], ["Pick a banner", "Take it down"], ["Pick a letter", "Try it"]]);
+    expect([1, 2, 3].map((round) => what("shelving", round))).toEqual([["Pick a book", "Put it on the shelf"], ["Pick a gap", "Put the book in"], ["Pick a book", "Put it on the shelf"]]);
+    // The others are played in the same way all through; and the keys themselves never change.
+    for (const id of CASTLE_GAMES) for (const round of [1, 2, 3]) {
+      if (id !== "rhyming" && id !== "shelving") expect(what(id, round), id).toEqual(keyHints(id).map((hint) => hint.what));
+      expect(castleView(startActivity(id, round, 5, 0), true)!.hints.map((hint) => hint.keys), id).toEqual(keyHints(id).map((hint) => hint.keys));
+    }
+  });
 });
 
 type Of<I extends CastleActivity["id"]> = Extract<CastleActivity, { id: I }>;

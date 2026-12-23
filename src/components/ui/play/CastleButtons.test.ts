@@ -62,6 +62,9 @@ describe("the buttons of the castle's standing games", () => {
     const big = (html: string) => all(html).filter((b) => /castle-pad__go/.test(b.tag));
     expect(big(buttons("rhyming", 1, HANG))).toHaveLength(0);
     expect(big(buttons("telling", 1, SEED))[0].inside).toBe("Hang it up");
+    // There is nothing to hang as long as no picture is picked out, and it says so.
+    expect(big(buttons("telling", 1, SEED))[0].tag).not.toContain("aria-disabled");
+    expect(big(buttons("telling", 1, { ...SEED, chosen: null }))[0].tag).toContain('aria-disabled="true"');
     shown.touch = false;
     expect(big(buttons("telling", 1, SEED))[0].inside).toMatch(/^Hang it up<kbd[^>]*>Space/);
   });

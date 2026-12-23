@@ -129,6 +129,20 @@ describe("the banners to choose from", () => {
   });
 });
 
+describe("a button that can do nothing yet", () => {
+  it("is paler than one that can: an arrow at the end of the shelf, and the big button while no picture is picked out", () => {
+    for (const name of [".castle-pad__along", ".castle-pad__go"]) {
+      const rules = RULES.filter(({ selector }) => selector.includes(name) && selector.includes("[aria-disabled]"));
+      expect(rules, name).toHaveLength(1);
+      // On every screen, and not so pale that what is written on it cannot be read.
+      expect(rules[0].screens, name).toEqual([]);
+      const opacity = Number(rules[0].says["opacity"]);
+      expect(opacity, name).toBeGreaterThanOrEqual(0.5);
+      expect(opacity, name).toBeLessThanOrEqual(0.6);
+    }
+  });
+});
+
 describe("the pictures of a story", () => {
   /** How wide "Hang it up" is in two lines, as measured on the screen: by itself, and with its key beside it. */
   const GO = { touch: 130, keys: 200 };

@@ -386,9 +386,10 @@
     rotate: 180deg;
   }
 
-  /* At the end of the shelf there is no further to go. */
-  .castle-pad__along[aria-disabled] {
+  /* At the end of the shelf there is no further to go, and while no picture is picked out there is none to hang. */
+  .castle-pad :is(.castle-pad__along, .castle-pad__go)[aria-disabled] {
     opacity: 0.55;
+    filter: saturate(0.3);
   }
 
   :is(.castle-pad, .castle-card, .shutter-card) .btn[data-hint],

@@ -181,7 +181,7 @@ export const STORIES: readonly Story[] = [
   {
     id: "cake",
     title: "The Plum Cake",
-    lines: ["Fox put three eggs in a bowl.", "he mixed and mixed with a spoon.", "the cake went into the oven.", "it came out, and he put plums on top.", "they all had a slice."],
+    lines: ["Fox put milk in a big bowl.", "he mixed and mixed with a spoon.", "the cake went into the oven.", "it came out, and he put plums on top.", "they all had a slice."],
     short: [0, 2, 4],
     middle: [0, 1, 2, 4],
   },

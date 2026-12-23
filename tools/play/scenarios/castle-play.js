@@ -159,7 +159,7 @@ module.exports = async (page, h) => {
         const child = window.__HANDS__.WORD_GAMES.find((g) => g.id === game);
         const next = child.next(state);
         const other = next === null ? -1 : child.open(state).findIndex((free, at) => free && !child.fits(state, at));
-        return { phase: state.phase, said: state.said, right: state.right, next, other, pick: state.pick, gaps: state.task === 'gap', time: window.__WONDER__.runtime.time };
+        return { phase: state.phase, said: state.said, right: state.right, next, other, pick: state.pick, unread: state.chosen === null, gaps: state.task === 'gap', time: window.__WONDER__.runtime.time };
       }, id);
       if (!now) return;
       if (now.phase === 'rest' && process.env.HURRY && now.time - pressed > 1.2) {
@@ -176,8 +176,8 @@ module.exports = async (page, h) => {
       }
       const to = !muddled && now.other >= 0 ? now.other : now.next;
       if (!touch || now.gaps) {
-        // Along to it, one place at a time, and choose it.
-        if (now.pick !== to) {
+        // Along to it, one place at a time, and choose it. No picture of a story is picked out to begin with: the first press does that.
+        if (now.pick !== to || now.unread) {
           const right = to > now.pick;
           if (touch) await touchOn(right ? '.castle-pad__along:not(.castle-pad__along--left)' : '.castle-pad__along--left');
           else await key(right ? 'ArrowRight' : 'ArrowLeft');

@@ -241,19 +241,16 @@ const SCENES: Readonly<Record<string, readonly [string, string, string, string, 
     use pot 78 76 0.46`,
   ],
   cake: [
-    // Fox put three eggs in a bowl.
+    // Fox put milk in a big bowl.
     `
     tone sand
     use fox 29 46 0.82
     box brown 0 82 100 18
     box bark 0 82 100 4
-    oval white 56 25 6 8 -16
-    oval white 71 16 6 8
-    oval white 86 26 6 8 16
-    line grey 1.8 71 28 71 36
-    line grey 1.8 58 38 59 44
-    line grey 1.8 84 39 83 45
-    use bowl 71 66 0.56`,
+    use bowl 71 66 0.56
+    oval white 71 62.6 20 3.4
+    line white 4.6 68 30 68 62
+    use jug 84 22 0.46 -38`,
     // He mixed and mixed with a spoon.
     `
     tone sand

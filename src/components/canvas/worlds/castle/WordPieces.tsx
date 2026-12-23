@@ -9,12 +9,11 @@ import { runtime } from "@/game/state/runtime";
 import { useTouchMode } from "../../../ui/hooks/useTouchMode";
 import { propMaterial, signMaterial } from "../../lib/materials";
 import { frameStep } from "../canyon/inPlay";
-import { TAP_BOARDS, isWordGame, lineShown, wordThings, type Thing, type WordGame } from "./castleKit";
-import { flagThings } from "./flags";
+import { AlwaysSeen } from "./alwaysSeen";
+import { TAP_BOARDS, isWordGame, lineShown, wordThings, type WordGame } from "./castleKit";
 import { WORD_PRESS } from "./presses";
 import { castOnly, showAll } from "./shade";
 import { buildStage, stageOf, type Stage } from "./stages";
-import { windowThings } from "./windows";
 import { WordField } from "./wordField";
 
 /** Children who ask their device for less motion get an arrow that holds still. */
@@ -75,26 +74,31 @@ export function WordPieces() {
     return game && stageOf(game, line);
   });
   const field = useRef<WordField | null>(null);
+  const always = useRef<AlwaysSeen | null>(null);
   const holder = useRef<THREE.Group>(null);
 
   useEffect(() => {
     const made = new WordField(signMaterial);
     field.current = made;
+    always.current = new AlwaysSeen();
     holder.current?.add(made.mesh);
     return () => {
       made.mesh.removeFromParent();
       made.dispose();
       field.current = null;
+      always.current = null;
     };
   }, []);
 
   useFrame(({ camera }, rawDelta) => {
-    const game = wordGameOn(useGameStore.getState());
+    if (!field.current || !always.current) return;
+    const store = useGameStore.getState();
     const still = lessMotion?.matches ?? false;
-    const things: Thing[] = [...windowThings(useProgressStore.getState().progress.castle.jobs, camera.position), ...flagThings(useGameStore.getState().activity?.game, runtime.time, camera.position, still)];
+    const there = always.current.from(camera.position, useProgressStore.getState().progress.castle.jobs, store.activity?.game, runtime.time, still);
+    const game = wordGameOn(store);
     // Whoever chooses with the keys has to see which one is picked out; a finger goes to the thing itself.
-    if (game) things.push(...wordThings(game, !touch, line));
-    field.current?.draw(things, { dt: frameStep(rawDelta), time: runtime.time, facing: camera.quaternion, still });
+    const things = game ? [...there, ...wordThings(game, !touch, line)] : there;
+    field.current.draw(things, { dt: frameStep(rawDelta), time: runtime.time, facing: camera.quaternion, still });
   });
 
   return (

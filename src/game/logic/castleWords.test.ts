@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { STABLES, DRAGONETS } from "@/game/world/castle/layout";
+import { ARCHES, STABLES, DRAGONETS } from "@/game/world/castle/layout";
 import { CASTLE, HALL_SITE, HILL, KITCHEN_GARDEN, LIBRARY_SITE, MAZE_SITE } from "@/game/world/castle/sites";
 import { insideMoat } from "@/game/world/castle/terrain";
 import { CASTLE_GAMES } from "@/game/world/types";
@@ -32,6 +32,28 @@ describe("the words of Storybook Castle", () => {
   it("welcomes Milo and tells him that Domino is his to ride", () => {
     expect(welcomeLine("castle", createProgress())).toMatch(/Storybook Castle.*Domino the pony/);
     expect(jobAsk("open")).toMatch(/window.*asleep/);
+  });
+
+  it("asks for nothing on the plate of a game that is not so in every one of its rounds", () => {
+    // Banners are hung in the first round only; then one is taken down, and in the third it is letters that are chosen.
+    expect(MINIGAMES.rhyming.instruction).toMatch(/rhyme/);
+    expect(MINIGAMES.rhyming.instruction).not.toMatch(/banner|letter|hang|wall/i);
+    // One more book is put in its place in the second round, and in the third they all begin alike.
+    expect(MINIGAMES.shelving.instruction).toMatch(/alphabet/);
+    expect(MINIGAMES.shelving.instruction).not.toMatch(/first|trolley|gap/i);
+    expect(MINIGAMES.telling.instruction).not.toMatch(/three|four|five/i);
+  });
+
+  it("tells the grown-ups only what is there to be practised: the words that stand on the arches, and pairs of letters that are spelled", () => {
+    const paces = ["walk", "trot", "canter", "gallop"].filter((word) => new RegExp(`\\b${word}\\b`).test(MINIGAMES.galloping.practice));
+    expect(paces).toEqual(["canter", "gallop"]);
+    expect(new Set(ARCHES.map((arch) => arch.word).filter(Boolean))).toEqual(new Set(paces));
+    const [, pairs] = MINIGAMES.spelling.practice.match(/like (.*)$/)!;
+    const parts = new Set(SPELLED.flat().flatMap((word) => word.parts));
+    expect(pairs.split(/, | and /).length).toBeGreaterThan(3);
+    for (const pair of pairs.split(/, | and /)) expect(parts, pair).toContain(pair);
+    // "st" is two sounds, and "oo" is one: they are pairs of letters.
+    expect(MINIGAMES.spelling.practice).not.toMatch(/sound/);
   });
 
   it("has Esme ask for her five dragonets, count them, thank Milo, and tell him of her bubble", () => {

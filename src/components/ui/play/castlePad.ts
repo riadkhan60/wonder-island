@@ -83,6 +83,8 @@ export interface CastleView {
   card: CastleCard | null;
   /** Which of Domino's buttons is lit, as the one to press now. */
   rein: Rein | null;
+  /** The keys, for the card shown with a keyboard: each for what it does in this round. */
+  hints: KeyHint[];
 }
 
 /** Domino's keys: a word to go on, a word to stop, the way to go, and a word to jump. */
@@ -93,30 +95,31 @@ const RIDING_KEYS: readonly KeyHint[] = [
   { keys: ["Space"], what: "Jump" },
 ];
 
-const KEYS: Record<CastleGameId, readonly KeyHint[]> = {
-  galloping: RIDING_KEYS,
-  reading: RIDING_KEYS,
+/** The keys to choose with: to go along to a thing, and to take it. */
+const choosing = (along: string, take: string): readonly KeyHint[] => [
+  { keys: ["←", "→"], what: along },
+  { keys: ["Space"], what: take },
+];
+const SHELVING = choosing("Pick a book", "Put it on the shelf");
+
+/** The keys of each game, round by round where they do not do the same in all three. */
+const KEYS: Record<CastleGameId, readonly (readonly KeyHint[])[]> = {
+  galloping: [RIDING_KEYS],
+  reading: [RIDING_KEYS],
   spelling: [
-    { keys: ["←", "↑", "↓", "→"], what: "Pick a stone" },
-    { keys: ["Space"], what: "Hop" },
+    [
+      { keys: ["←", "↑", "↓", "→"], what: "Pick a stone" },
+      { keys: ["Space"], what: "Hop" },
+    ],
   ],
-  rhyming: [
-    { keys: ["←", "→"], what: "Pick a banner" },
-    { keys: ["Space"], what: "Hang it up" },
-  ],
-  telling: [
-    { keys: ["←", "→"], what: "Pick a picture" },
-    { keys: ["Space"], what: "Hang it up" },
-  ],
-  shelving: [
-    { keys: ["←", "→"], what: "Pick a book" },
-    { keys: ["Space"], what: "Put it on the shelf" },
-  ],
+  rhyming: [choosing("Pick a banner", "Hang it up"), choosing("Pick a banner", "Take it down"), choosing("Pick a letter", "Try it")],
+  telling: [choosing("Pick a picture", "Hang it up")],
+  shelving: [SHELVING, choosing("Pick a gap", "Put the book in"), SHELVING],
 };
 
-/** The keys that play a game of the castle, on the card shown with a keyboard: a fresh copy, so that whoever is handed the card may change it. */
-export function castleKeys(id: CastleGameId): KeyHint[] {
-  return KEYS[id].map((hint) => ({ keys: [...hint.keys], what: hint.what }));
+/** The keys that play a round of one of the castle's games, on the card shown with a keyboard: a fresh copy, so that whoever is handed the card may change it. */
+export function castleKeys(id: CastleGameId, round = 1): KeyHint[] {
+  return (KEYS[id][round - 1] ?? KEYS[id][0]).map((hint) => ({ keys: [...hint.keys], what: hint.what }));
 }
 
 /** The keys to ride about with between the games, and the one to get down with while that is what E does. */
@@ -294,13 +297,14 @@ export function castleView(game: ActivityGame, voice: boolean): CastleView | nul
   if (!atCastle(game)) return null;
   const pad = padOf(game);
   const rein = reinOf(game);
-  if (game.id === "galloping") return { pad, card: null, rein };
+  const hints = castleKeys(game.id, game.state.round);
+  if (game.id === "galloping") return { pad, card: null, rein, hints };
   const { said, phase, lit, told, since } = game.state;
   const card = said && (phase === "play" || phase === "rest") ? cardOf(game) : null;
   // It lights up when the child has been asked once more and has still done nothing; once the help is lit, that is the one thing that glows.
   const askedAgain = told - since > TOLD_AGAIN / 2;
   const speaker = !voice ? null : phase === "play" && !lit && askedAgain ? "glow" : "plain";
-  return { pad, card: card && { who: ACTIVITY_HOSTS[game.id], ...card, speaker }, rein };
+  return { pad, card: card && { who: ACTIVITY_HOSTS[game.id], ...card, speaker }, rein, hints };
 }
 
 /** Leo's card for a rider who has lost the course; none otherwise, and none in the other games, whose card is `castleView`'s. */

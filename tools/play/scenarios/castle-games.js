@@ -81,8 +81,11 @@ module.exports = async (page, h) => {
         const { right } = taps(id, s);
         if (right >= 0 && !(id === 'rhyming' && s.task === 'change')) {
           await tap(right);
-          // A picture is picked first and hung with a second tap.
-          if (id === 'telling' && s.pick !== right) await tap(right);
+          // A picture is read first, and hung with a second tap that does not come too quickly.
+          if (id === 'telling') {
+            await h.wait(700);
+            await tap(right);
+          }
         } else for (let place = 0; place < 4; place++) await tap(place);
         if (turn === 0) {
           await h.wait(260);
