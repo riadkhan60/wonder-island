@@ -43,4 +43,12 @@ describe("Milo's sticker book", () => {
     expect(doors).toHaveLength(6);
     for (const door of doors) expect(html).toContain(inPage(door.hint));
   });
+
+  it("lists where the shutters of Storybook Castle are shut, with a hint for each", () => {
+    const html = stickerBook("castle");
+    expect(html).toContain("Where the shutters are shut");
+    const windows = getWorld("castle").job.spots;
+    expect(windows).toHaveLength(6);
+    for (const { hint } of windows) expect(html).toContain(inPage(hint));
+  });
 });

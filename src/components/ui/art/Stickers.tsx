@@ -17,6 +17,20 @@ import {
   SeedRows,
   Toadstool,
 } from "./gardenArt";
+import {
+  CastleGallop,
+  CastleLibrary,
+  LittleCrown,
+  LittleCushion,
+  LittleDragon,
+  LittleTowers,
+  MoatLetters,
+  OpenShutters,
+  RhymeBanners,
+  RoyalOrders,
+  StorybookCastle,
+  StoryTapestry,
+} from "./castleArt";
 import { spikePoints } from "./points";
 import { Fawn, Junction, LittleSleeper, RAILWAY_GAME_ART, ShinyBell } from "./railwayArt";
 
@@ -2682,6 +2696,7 @@ const LITTLE_ART: Record<LittleKind, ReactNode> = {
   fawn: <Fawn />,
   puffling: <PufflingArt />,
   buglet: <Buglet />,
+  dragonet: <LittleDragon />,
 };
 
 /** One of the little ones Milo helps to find: a duckling in the forest, a chick in the snow, a baby turtle on the beach, a hoglet in the meadow, a baby triceratops in the valley, an elephant calf on the savanna, a capybara pup in the jungle, a baby mouse on the moon, a baby seahorse on the reef, a red panda cub on the peaks, a fennec kit in the canyon. */
@@ -2747,6 +2762,12 @@ const PUZZLE_ART: Record<PuzzleId, ReactNode> = {
   mirroring: <MatchingWings />,
   slicing: <PetalCake />,
   drumming: <BeatAndRest />,
+  galloping: <CastleGallop />,
+  reading: <RoyalOrders />,
+  spelling: <MoatLetters />,
+  rhyming: <RhymeBanners />,
+  telling: <StoryTapestry />,
+  shelving: <CastleLibrary />,
 };
 
 /** The picture of a mini-game: what it is played with. */
@@ -2777,6 +2798,8 @@ const WORLD_ART: Record<WorldId, { tone: string; art: ReactNode }> = {
   harbour: { tone: "#c8f2e6", art: <HarbourArt /> },
   // The garden's own colour is the green of a new leaf with the light through it, unlike any other world's.
   garden: { tone: "#c4e38f", art: <Garden /> },
+  // The castle's own colour is the gold of a long afternoon, so its honey stone and plum roofs are taken for no other world's.
+  castle: { tone: "#ffcf70", art: <StorybookCastle /> },
 };
 
 /** The colour that goes behind a world's picture. */
@@ -2788,7 +2811,8 @@ export function worldTone(world: WorldId): string {
  * The picture that stands for a world: a rainbow for the forest, a snowman for the hills, a seashell for the bay, maple leaves for the meadow, a
  * dinosaur for the valley, an acacia tree at sunset for the savanna, a waterfall for the jungle, a little moon with a rocket on it for the moon, a
  * coral with a fish for the reef, snowy peaks with a kite for the peaks, red mesas and a cactus by the circuit for the canyon, a crane over a
- * half-built house for the town, an engine by its shed for the junction, a lighthouse and a boat for the harbour, a tulip with a dragonfly for the garden.
+ * half-built house for the town, an engine by its shed for the junction, a lighthouse and a boat for the harbour, a tulip with a dragonfly for the garden,
+ * a castle with a flag on its keep for Storybook Castle.
  */
 export function WorldSticker({ world, className }: StickerProps & { world: WorldId }) {
   return <Sticker className={className}>{WORLD_ART[world].art}</Sticker>;
@@ -2819,6 +2843,7 @@ const JOB_ART: Record<JobKind, ReactNode> = {
   polish: <ShinyBell />,
   mend: <NetArt />,
   prop: <ProppedSeedling />,
+  open: <OpenShutters />,
 };
 
 /** What a helping job makes: flowers in bloom, a glowing lantern, a sandcastle, a pumpkin, a fossil, a pool of water, a birdhouse hung up, a toy rocket lifting off, a clam awake with its pearl, a kite up in the breeze, a race flag raised by the track. */
@@ -3521,6 +3546,43 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "garden-champion": { tone: "#c4e38f", art: <Garden /> },
   "garden-seedlings": { tone: "#d6f0ff", art: <ProppedSeedling /> },
   "garden-tunes": { tone: "#f6d9f0", art: <Tunes world="garden" motif={<Toadstool x={8} y={18} size={13} />} /> },
+  "castle-star": {
+    tone: "#e8dcff",
+    art: (
+      <>
+        <Star y={29} size={15.5} />
+        <LittleCrown x={24} y={9} size={9.5} />
+      </>
+    ),
+  },
+  "dragonet-friend": {
+    tone: "#d3f2e4",
+    art: (
+      <>
+        <LittleDragon />
+        <Heart x={41} y={8.4} size={0.26} />
+      </>
+    ),
+  },
+  "pony-star": { tone: "#d6ecff", art: <CastleGallop /> },
+  "royal-reader": { tone: "#ffdfe6", art: <RoyalOrders /> },
+  "stone-speller": { tone: "#fff0c2", art: <MoatLetters /> },
+  "rhyme-maker": { tone: "#d5f1ec", art: <RhymeBanners /> },
+  "story-weaver": { tone: "#ffe6cc", art: <StoryTapestry /> },
+  "book-keeper": { tone: "#e0e6ff", art: <CastleLibrary /> },
+  "castle-gems": {
+    tone: "#e3f3c4",
+    art: (
+      <>
+        <LittleTowers />
+        <SmallGem />
+        <Sparkle x={24} y={5.5} size={3.8} />
+      </>
+    ),
+  },
+  "castle-champion": { tone: "#ffcf70", art: <StorybookCastle /> },
+  "castle-windows": { tone: "#ffe9dc", art: <OpenShutters /> },
+  "castle-tunes": { tone: "#d9ecff", art: <Tunes world="castle" motif={<LittleCushion x={8.6} y={14.5} size={9.5} />} /> },
 };
 
 interface BadgeStickerProps {

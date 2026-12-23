@@ -109,3 +109,9 @@ Task 22: Ruling: it can be asked to come down only after four metres — a finge
 Task 22: Ruling: the camera keeps its distance and looks from a little to one side where a wall is behind the bubble — coming in close cut the bubble off at the foot of the picture — if wrong, `freeHeading`.
 Task 22: Ruling: in the courtyard Milo is set down looking west over the court — looking north the camera stood outside with the gate tower between — if wrong, one angle.
 Task 22: measured (development game, high): at most 154 draw calls for about three seconds on the way in from the maze, with the whole castle in sight, and 369,600 triangles; 141 and 368,600 from the den; the start of the world draws no bubbles.
+
+Phase C, merge: `origin/main` merged in (one commit: tools, the read-me's lines, a ledger); no clash.
+
+Task 23: complete — the faces of the seven friends, the dragonet, the six games, the open window, the castle itself and the twelve stickers (`castleArt.tsx`), and the sticker book's words for the shutters; 5 tests of my own and 1 of the sticker book; breaks 21 of 21 caught (one got through at first: a gem's sticker with nothing of the castle on it, now held). All looked at on one sheet, large and at 40 to 44 points.
+Task 23: Ruling: the castle's ticket is the gold of a long afternoon (#ffcf70) — plum lies too near the canyon's lilac and the peaks' pink — if wrong, two entries in `Stickers.tsx`.
+Task 23: Ruling: the picture of the Gallop is the whole of Domino in the air over a pole — a head behind a hurdle looked like a hobby horse — if wrong, one picture.
