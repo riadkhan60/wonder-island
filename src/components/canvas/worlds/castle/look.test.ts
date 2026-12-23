@@ -89,6 +89,7 @@ describe("the paint on the castle's ground", () => {
     expect(["mown", "mownDark", "lawn"]).toContain(nearest(painted(MEADOW.x, MEADOW.z)));
     expect(nearest(painted(0, MOAT.z - 31))).toBe("moatBed");
     const south = coastRadius(Math.PI / 2);
+    expect(nearest(painted(0, south * 0.931))).toBe("sand");
     expect(["sand", "wetSand"]).toContain(nearest(painted(0, south * 0.975)));
     expect(nearest(painted(0, south + 8))).toBe("seaBed");
   });

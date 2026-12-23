@@ -6,7 +6,7 @@
  */
 import * as THREE from "three";
 import { SMALL, type Stroke, reachOf, written } from "@/game/logic/lettering";
-import { at, merge, paint, softBox } from "../../lib/geometry";
+import { at, box, merge, paint } from "../../lib/geometry";
 
 /** Turning less than this from one piece of a stroke to the next, in radians, the two are joined in one band; at a sharper corner a round dab fills the bend. */
 const GENTLE = 0.75;
@@ -86,8 +86,8 @@ export function board(word: string, { size, weight, ink, face, edge, margin, lea
   const tall = size * (SMALL.tall - SMALL.tail) + 2 * (weight + margin);
   const { top, bottom } = reachOf(word);
   return merge([
-    paint(at(softBox(wide + 0.16, tall + 0.16, 0.1, 0.05), { p: [0, 0, -0.07] }), edge),
-    paint(at(softBox(wide, tall, 0.08, 0.04), { p: [0, 0, -0.04] }), face),
+    paint(at(box(wide + 0.16, tall + 0.16, 0.1), { p: [0, 0, -0.07] }), edge),
+    paint(at(box(wide, tall, 0.08), { p: [0, 0, -0.04] }), face),
     at(writing(word, size, weight, ink), { p: [0, (-size * (top + bottom)) / 2, 0.012] }),
   ]);
 }

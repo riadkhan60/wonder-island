@@ -99,6 +99,11 @@ describe("the paths, the yard and the floors", () => {
       }
     }
     for (const bridge of [GREAT_BRIDGE, NORTH_BRIDGE]) for (const m of middles) expect(Math.hypot(m.x - bridge.x, m.z - bridge.z)).toBeGreaterThan(bridge.length / 2 - 1);
+    // No flagstone lies on the mown course, nor in a brook.
+    for (const m of middles) {
+      expect(courseDistance(m.x, m.z)).toBeGreaterThan(COURSE_HALF);
+      expect(brookDistance(m.x, m.z)).toBeGreaterThan(1.8);
+    }
   });
 
   it("go in under one another where they meet, sand and all, so that the stones of two never mix", () => {

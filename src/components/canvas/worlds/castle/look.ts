@@ -31,7 +31,7 @@ const SHORE = { sand: [0.872, 0.93], wet: [0.932, 0.972], bed: [0.962, 1.03] } a
 /** How far inside a rectangle a point is, in metres: less than nothing outside it. */
 const inside = (x: number, z: number, box: { x: number; z: number; halfX: number; halfZ: number }) => Math.min(box.halfX - Math.abs(x - box.x), box.halfZ - Math.abs(z - box.z));
 
-function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: GroundSample): void {
+function paintGround(color: THREE.Color, { x, z, steepness, shade }: GroundSample): void {
   const patch = fbm2D(x * 0.06 + 7, z * 0.06 - 11, WORLD.seed + 9, 2);
   const within = insideMoat(x, z);
   if (within) {
