@@ -9,6 +9,7 @@ import { Decor } from "./Decor";
 import { FairRunner } from "./FairRunner";
 import { LanternLights } from "./LanternLights";
 import { GamePieces, RestingPieces } from "./GamePieces";
+import { RaceRopes } from "./RaceRopes";
 import { FUNFAIR_LOOK } from "./look";
 import { FairProps } from "./Props";
 import { PumpedAnimals } from "./PumpedAnimals";
@@ -27,6 +28,7 @@ function Scenery() {
       <Balls />
       <GamePieces />
       <RestingPieces />
+      <RaceRopes />
     </>
   );
 }

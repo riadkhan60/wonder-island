@@ -1,10 +1,11 @@
 /**
- * Shadows for a crowd of things that stand still, such as the trees. A crowd
- * is drawn in one go, near and far alike; but real shadows fall only in a
- * patch of ground round Milo, and drawing the whole wood for the sun again
- * would cost as much as drawing it for the eye. So whoever is near enough to
- * throw a shadow there is kept at the front of the crowd, and the sun is shown
- * no more than those.
+ * Shadows for what is drawn in one go, near and far alike: a crowd of things
+ * that stand still, such as the trees, or many things joined into one piece,
+ * such as the tents and the stalls. Real shadows fall only in a patch of ground
+ * round Milo, and drawing all of it for the sun again would cost as much as
+ * drawing it for the eye. So the sun is shown no more than what is near enough
+ * to throw a shadow there: whoever is near is kept at the front of a crowd, and
+ * of one piece only the stretch is drawn that holds everything near.
  */
 import * as THREE from "three";
 
@@ -41,4 +42,41 @@ export function shadeNearOnly(mesh: THREE.InstancedMesh): void {
   mesh.onAfterShadow = () => {
     mesh.count = all;
   };
+}
+
+/** So many corners of a piece are looked at together: a hundred and sixty triangles. */
+const BIT = 480;
+
+/** The same for a mesh in the scene, given to it as its `ref`. */
+export const nearPartsShaded = (mesh: THREE.Mesh | null): void => {
+  if (mesh) shadeNearParts(mesh);
+};
+
+/** From now on, only the stretch of a piece that holds all of it near the patch of real shadows is drawn for it. The piece must stay where it is. */
+export function shadeNearParts(mesh: THREE.Mesh): void {
+  const { geometry } = mesh;
+  const { index } = geometry;
+  const { position } = geometry.attributes;
+  const total = index ? index.count : position.count;
+  const point = new THREE.Vector3();
+  const box = new THREE.Box3();
+  const rounds: THREE.Sphere[] = [];
+  mesh.updateMatrixWorld();
+  for (let from = 0; from < total; from += BIT) {
+    box.makeEmpty();
+    for (let i = from; i < Math.min(total, from + BIT); i++) box.expandByPoint(point.fromBufferAttribute(position, index ? index.getX(i) : i));
+    rounds.push(box.getBoundingSphere(new THREE.Sphere()).applyMatrix4(mesh.matrixWorld));
+  }
+  mesh.onBeforeShadow = (_renderer, _mesh, _camera, sun) => {
+    patch.setFromProjectionMatrix(seen.multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse));
+    let [first, last] = [-1, -1];
+    rounds.forEach((round, i) => {
+      if (!patch.intersectsSphere(round)) return;
+      if (first < 0) first = i;
+      last = i;
+    });
+    if (first < 0) geometry.setDrawRange(0, 0);
+    else geometry.setDrawRange(first * BIT, Math.min(total, (last + 1) * BIT) - first * BIT);
+  };
+  mesh.onAfterShadow = () => geometry.setDrawRange(0, Infinity);
 }

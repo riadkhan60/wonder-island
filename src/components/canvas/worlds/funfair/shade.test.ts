@@ -1,6 +1,7 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { describe, expect, it } from "vitest";
-import { shadeNearOnly } from "./shade";
+import { shadeNearOnly, shadeNearParts } from "./shade";
 
 /** A row of balls along x, ten metres from one to the next, each in a grey of its own. */
 function row(count: number): THREE.InstancedMesh {
@@ -77,5 +78,49 @@ describe("shadows of a crowd of things that stand still", () => {
     expect(mesh.instanceMatrix.version).toBe(sent);
     shadows(mesh, sunOver(90));
     expect(mesh.instanceMatrix.version).toBeGreaterThan(sent);
+  });
+});
+
+describe("shadows for many things in one piece", () => {
+  /** A row of boxes along x, ten metres from one to the next, all in one geometry, with or without an index. */
+  function wall(count: number, indexed: boolean): THREE.Mesh {
+    const boxes = Array.from({ length: count }, (_, i) => new THREE.BoxGeometry(1, 1, 1, 3, 3, 3).translate(i * 10, 0, 0));
+    const merged = mergeGeometries(boxes)!;
+    const mesh = new THREE.Mesh(indexed ? merged : merged.toNonIndexed(), new THREE.MeshBasicMaterial());
+    shadeNearParts(mesh);
+    return mesh;
+  }
+  /** Which boxes the sun is shown any of, and how many corners of each: a whole one has 324. */
+  function shown(mesh: THREE.Mesh, sun: THREE.Camera): Map<number, number> {
+    type Told = Parameters<THREE.Object3D["onBeforeShadow"]>;
+    const told = [null, mesh, sun, sun, mesh.geometry, mesh.material, null] as unknown as Told;
+    mesh.onBeforeShadow(...told);
+    const { start, count } = mesh.geometry.drawRange;
+    mesh.onAfterShadow(...told);
+    const { index, attributes } = mesh.geometry;
+    const boxes = new Map<number, number>();
+    for (let i = start; i < start + count; i++) {
+      const box = Math.round(attributes.position.getX(index ? index.getX(i) : i) / 10);
+      boxes.set(box, (boxes.get(box) ?? 0) + 1);
+    }
+    return boxes;
+  }
+
+  it("shows the sun every bit that is near, and little that is not", () => {
+    for (const indexed of [true, false]) {
+      const mesh = wall(20, indexed);
+      expect(shown(mesh, sunOver(50)).get(5)).toBe(324);
+      expect(shown(mesh, sunOver(50)).size).toBeLessThan(8);
+      // Half-way between two both can throw a shadow there.
+      const between = shown(mesh, sunOver(125));
+      expect([between.get(12), between.get(13)]).toEqual([324, 324]);
+      expect(shown(mesh, sunOver(900)).size).toBe(0);
+    }
+  });
+
+  it("draws all of it for the eye again afterwards", () => {
+    const mesh = wall(6, true);
+    shown(mesh, sunOver(0));
+    expect(mesh.geometry.drawRange).toEqual({ start: 0, count: Infinity });
   });
 });

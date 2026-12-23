@@ -10,6 +10,7 @@ import { SolidBodies } from "../../world/Colliders";
 import { glowMaterial } from "./glow";
 import { gathered, joined, type Built } from "./kit";
 import { buildCloth, buildDrum, buildJetty, PLACES } from "./landmarks";
+import { nearPartsShaded } from "./shade";
 import { buildSolids } from "./solids";
 
 /** The parts of something built, joined up, and let go of when it is no longer drawn. */
@@ -36,7 +37,7 @@ function Places() {
   return (
     <>
       {solids.map((solid) => (
-        <mesh key={solid.uuid} geometry={solid} material={propMaterial} castShadow receiveShadow />
+        <mesh key={solid.uuid} ref={nearPartsShaded} geometry={solid} material={propMaterial} castShadow receiveShadow />
       ))}
       <mesh geometry={glow!} material={glowMaterial} />
       <mesh geometry={flat!} material={roadMaterial} receiveShadow />

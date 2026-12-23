@@ -177,7 +177,7 @@ const OUTLINES: Record<Exclude<LanternShape, "star">, readonly (readonly [number
 };
 
 /** Paints a lantern the way paper with a light behind it looks: palest next to the light, deeper the further a point is from it, `off` telling how far, from 0 to 1. */
-function paperLight(geometry: THREE.BufferGeometry, tone: LampTone, off: (point: THREE.Vector3) => number): THREE.BufferGeometry {
+export function paperLight(geometry: THREE.BufferGeometry, tone: LampTone, off: (point: THREE.Vector3) => number): THREE.BufferGeometry {
   const [pale, deep] = LAMP[tone].map((hex) => new THREE.Color(hex));
   paint(geometry, LAMP[tone][0]);
   const { position, color } = geometry.attributes;

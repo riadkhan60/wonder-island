@@ -1,6 +1,8 @@
 // Rolls Milo's ball about Lantern Fair with the keys, and races it, and takes pictures as he goes.
 //
 //   DO=stand,roll,race QUALITY=high node tools/play/play.js tools/play/scenarios/funfair-ball.js 1280 720
+//   DO=lap ROUND=2 EVERY=3 ...   a lap of the race with only Go held down, and a picture every so many seconds
+//   DO=lap ROUND=2 AT=230,245 .. or one at so many metres from the starting line; STEER=ArrowRight holds that key too, from 8 metres before the fork
 //   FAMILY=1 ...     with Vera's batlings all brought home, who then ride along in her ball
 //   NAME=low- ...    puts this before the name of every picture
 module.exports = async (page, h) => {
@@ -79,5 +81,33 @@ module.exports = async (page, h) => {
     await page.keyboard.up('ArrowUp');
     const s = await state('marbling');
     h.log('phase', s.phase, 'place', s.place);
+  }
+  if (does.includes('lap')) {
+    const round = Number(process.env.ROUND || 1);
+    await W((done) => {
+      const { progress } = window.__WONDER__;
+      const all = progress.getState().progress;
+      progress.setState({ progress: { ...all, funfair: { ...all.funfair, puzzles: { ...all.funfair.puzzles, marbling: done } } } });
+    }, round - 1);
+    await start('marbling');
+    await until(() => window.__WONDER__.game.getState().activity.game.state.phase === 'race', null, 20000);
+    await page.keyboard.down('ArrowUp');
+    const spots = process.env.AT ? process.env.AT.split(',').map(Number) : [];
+    const reached = (far) => until((to) => { const a = window.__WONDER__.game.getState().activity; return !a || a.game.state.milo.far >= to; }, far, 90000);
+    if (process.env.STEER) {
+      await reached(243);
+      await page.keyboard.down(process.env.STEER);
+      await h.wait(Number(process.env.STEER_MS || 900));
+      await page.keyboard.up(process.env.STEER);
+    }
+    for (let i = 1; i <= (spots.length || Number(process.env.SHOTS || 14)); i++) {
+      if (spots.length) await reached(spots[i - 1]);
+      else await h.wait(Number(process.env.EVERY || 3) * 1000);
+      await h.shot(`lap${round}-${i}`);
+      await cost(`lap ${i}`);
+      const s = await state('marbling');
+      h.log(`far ${s.milo.far.toFixed(0)} by ${s.milo.way}, place ${s.place}, words ${JSON.stringify(s.words)}`, JSON.stringify(await milo()));
+    }
+    await page.keyboard.up('ArrowUp');
   }
 };

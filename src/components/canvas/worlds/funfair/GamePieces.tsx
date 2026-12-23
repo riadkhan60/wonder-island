@@ -19,6 +19,7 @@ import { fairView } from "./fairView";
 import { glowMaterial } from "./glow";
 import { pieceOf } from "./pieces";
 import { BOARDS, fairThings, isFairGame, restingThings, type Drawing, type FairGame, type FairGameId } from "./play";
+import { nearPartsShaded } from "./shade";
 import { PiecesDrawn } from "./shelf";
 import { cabinAt } from "./turning";
 
@@ -100,18 +101,26 @@ export function GamePieces() {
   return id && <Pieces key={id} id={id} />;
 }
 
-/** What stands ready at one of the games while nobody plays it, in one piece for what the sun lights and one for what glows. */
-function Resting({ id }: { id: "coasting" | "putting" }) {
+/** Lays a colour over the paint of something that is drawn once, as it would be over a copy of many. */
+function tinted(geometry: THREE.BufferGeometry, colour = "#ffffff"): THREE.BufferGeometry {
+  const { color } = geometry.attributes;
+  const tint = new THREE.Color(colour);
+  for (let i = 0; i < color.count; i++) color.setXYZ(i, color.getX(i) * tint.r, color.getY(i) * tint.g, color.getZ(i) * tint.b);
+  return geometry;
+}
+
+/** What stands on the little coaster and on the golf green while nobody plays there, in one piece for what the sun lights and one for what glows. */
+export function RestingPieces() {
   const shapes = useMemo(() => {
     const [solid, glow]: [THREE.BufferGeometry[], THREE.BufferGeometry[]] = [[], []];
-    for (const thing of restingThings(id)) {
+    for (const thing of [...restingThings("coasting"), ...restingThings("putting")]) {
       const matrix = new THREE.Matrix4().compose(new THREE.Vector3(thing.x, thing.y, thing.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), thing.yaw ?? 0), new THREE.Vector3().setScalar(thing.size ?? 1));
       const piece = pieceOf(thing.kind);
       if (piece.solid) solid.push(piece.solid.applyMatrix4(matrix));
       if (piece.glow) glow.push(tinted(piece.glow, thing.colour).applyMatrix4(matrix));
     }
     return { solid: merge(solid), glow: merge(glow) };
-  }, [id]);
+  }, []);
   useEffect(
     () => () => {
       shapes.solid.dispose();
@@ -121,30 +130,13 @@ function Resting({ id }: { id: "coasting" | "putting" }) {
   );
   const group = useRef<THREE.Group>(null);
   useFrame(() => {
-    if (group.current) group.current.visible = gameNow()?.id !== id;
+    const id = gameNow()?.id;
+    if (group.current) group.current.visible = id !== "coasting" && id !== "putting";
   });
   return (
     <group ref={group}>
-      <mesh name={`the ${id} stand at rest`} geometry={shapes.solid} material={propMaterial} castShadow receiveShadow />
-      <mesh name={`the lights of the ${id} stand at rest`} geometry={shapes.glow} material={glowMaterial} />
+      <mesh name="the coaster and the green at rest" ref={nearPartsShaded} geometry={shapes.solid} material={propMaterial} castShadow receiveShadow />
+      <mesh name="their lights" geometry={shapes.glow} material={glowMaterial} />
     </group>
-  );
-}
-
-/** Lays a colour over the paint of something that is drawn once, as it would be over a copy of many. */
-function tinted(geometry: THREE.BufferGeometry, colour = "#ffffff"): THREE.BufferGeometry {
-  const { color } = geometry.attributes;
-  const tint = new THREE.Color(colour);
-  for (let i = 0; i < color.count; i++) color.setXYZ(i, color.getX(i) * tint.r, color.getY(i) * tint.g, color.getZ(i) * tint.b);
-  return geometry;
-}
-
-/** The little coaster and the golf green as they stand while nobody plays there. */
-export function RestingPieces() {
-  return (
-    <>
-      <Resting id="coasting" />
-      <Resting id="putting" />
-    </>
   );
 }
