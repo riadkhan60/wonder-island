@@ -32,3 +32,6 @@ Task 6: Ruling: Milo aims at one of seven lamps, not by degrees — each lamp is
 Task 6: Ruling: how hard is counted in rings painted round the ball, not in stripes across the green — a push rolls as far whichever way it goes, and a slanting way crosses fewer stripes than its length — if wrong, the paint.
 Task 6: Ruling: off the wall only the way is asked for, not the push — one new thing at a time, and the way the last ball took stays to be seen — if wrong, `strongest` of the second round.
 Task 6: complete — `npx vitest run src/game/logic/lanternGolf.test.ts` 35 passed; breaks caught: 20 of 20 (two tests tightened to do it).
+Task 7: Ruling: every hoop lands on the peg it is thrown at, and the pegs hold any number of hoops — it is a game of adding, and anything a child has to be lucky at would be a fairground stall after all — if wrong, nothing.
+Task 7: Ruling: when the hoops come to too much, nothing more is thrown until one is taken back — the friend's words ("two too many: take one back") are then always the next thing to do — if wrong, one word in `throwHoop`.
+Task 7: complete — `npx vitest run src/game/logic/hoopToss.test.ts` 31 passed; breaks caught: 18 of 18 (one test tightened to do it).
