@@ -9,7 +9,8 @@
 // FROM=2 begins at the second round. SAID=1 prints every line that is said, and when, and what stood on the screen for
 // how long, and how big. SHOTS=1 takes a picture of every turn and of every sixth second of a ride, called
 // play-<width>-<game>-<round>-<n>. QUALITY=low|medium|high (low by itself). HURRY=1 is a child who goes on before the
-// cheer is over.
+// cheer is over. IDLE=50 is a child who does nothing at all for so many seconds at first: what lights up is printed
+// too, with a picture each time (idle-<width>-<game>-<n>), and the game is then left.
 const path = require('path');
 const { buildSync } = require('esbuild');
 
@@ -34,7 +35,14 @@ module.exports = async (page, h) => {
   // What a friend's words are on the screen, looked at five times a second.
   await W(() => {
     window.__SHOWN__ = [];
+    window.__LIT__ = [];
     setInterval(() => {
+      const lit = [...document.querySelectorAll('.activity [data-hint], .activity [data-glow], .kart-pad [data-glow]')].map((one) => one.getAttribute('aria-label') || one.textContent.trim()).join(' + ') || null;
+      const was = window.__LIT__[window.__LIT__.length - 1];
+      if (lit !== (was && was.to === null ? was.text : null)) {
+        if (was && was.to === null) was.to = window.__WONDER__.runtime.time;
+        if (lit) window.__LIT__.push({ text: lit, from: window.__WONDER__.runtime.time, to: null });
+      }
       const span = document.querySelector('.activity .said span');
       const text = span && span.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && +getComputedStyle(span).opacity > 0.1 ? span.textContent : null;
       const last = window.__SHOWN__[window.__SHOWN__.length - 1];
@@ -184,6 +192,24 @@ module.exports = async (page, h) => {
     const from = Number(process.env.FROM || 1);
     await W(({ game, before }) => window.__WONDER__.progress.setState((s) => ({ progress: { ...s.progress, castle: { ...s.progress.castle, puzzles: { ...s.progress.castle.puzzles, [game]: before } } } })), { game: id, before: from - 1 });
     await ask(id);
+    if (process.env.IDLE) {
+      const begun = await clock();
+      for (let n = 1, seen = 0; (await clock()) - begun < Number(process.env.IDLE); ) {
+        await h.wait(250);
+        const count = await W(() => window.__SHOWN__.length + window.__LIT__.length);
+        if (count === seen) continue;
+        seen = count;
+        await h.wait(500);
+        if (process.env.SHOTS) await h.shot(`idle-${width}-${id}-${n++}`);
+      }
+      const told = await W(() => ({ said: window.__SAID__.splice(0), shown: window.__SHOWN__.splice(0), lit: window.__LIT__.splice(0) }));
+      h.log(`${id}: nothing done for ${process.env.IDLE} s`);
+      for (const [how, list] of Object.entries(told)) for (const { text, from: at, to } of list) if (at >= begun - 0.5) h.log(`   ${(at - begun).toFixed(1).padStart(6)}  ${how.padEnd(5)} ${to === null ? '…' : (to - at).toFixed(1)}  ${text}`);
+      await W(() => window.__WONDER__.game.getState().leaveActivity());
+      await h.wait(1200);
+      if (await W(() => window.__WONDER__.game.getState().drive.mode === 'driving')) { await W(() => window.__WONDER__.game.getState().hopKart()); await h.wait(1600); }
+      continue;
+    }
     for (;;) {
       const { round } = await session();
       const [begun, lines, words] = [await clock(), await W(() => window.__SAID__.length), await W(() => window.__SHOWN__.length)];

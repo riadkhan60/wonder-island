@@ -94,7 +94,8 @@ export function buildGatehouse(): Geo {
     ...quiet([part(cylinder(radius + 0.1, radius + 0.18, 0.7, 16), STONE.dark, { p: [0, 0.02, 0] })]),
     ...crown(radius - 0.1, wall, 0.5, 10),
     ...put(pointedRoof(radius + 0.36, TALL.gate - wall - 0.5, ROOF.plum, 14), 0, wall + 0.5, 0),
-    ...[0, Math.PI].flatMap((turn) => put(archWindow(0.56, 1, true), 0, wall * 0.72, Math.cos(turn) * (radius - 0.06), turn)),
+    // A window that looks out over the bridge; on the courtyard's side a leaf of the door is folded back there.
+    ...put(archWindow(0.56, 1, true), 0, wall * 0.72, radius - 0.06),
   ];
   // The wall over the gate: a slab with a round-topped way through it.
   const shape = new THREE.Shape();

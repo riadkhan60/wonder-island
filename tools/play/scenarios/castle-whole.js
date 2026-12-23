@@ -3,7 +3,7 @@
 // a talk with every friend, a ride in Esme's bubble from each of its three places, up on Domino and down again; then
 // away by balloon and back, and the page loaded again, to see that everything was kept.
 //
-//   PARTS=story,stars,gems,friends,windows,tunes,bubble,ride,end node tools/play/play.js tools/play/scenarios/castle-whole.js 1280 720
+//   PARTS=story,stars,books,gems,friends,windows,tunes,bubble,ride,end node tools/play/play.js tools/play/scenarios/castle-whole.js 1280 720
 //
 // Every part by itself, unless PARTS says so. SHOTS=1 takes a picture of each thing that is done (whole-<width>-<part>-<n>).
 // What cannot be reached is named, with where Milo was.
@@ -11,16 +11,16 @@ const path = require('path');
 const { buildSync } = require('esbuild');
 
 const ROOT = path.join(__dirname, '../../..');
-/** Where the hedges stand that have a star over them, from the layout itself. */
+/** Where the hedges stand that have a star over them, and the stair of giant books, from the layout itself. */
 const layout = () =>
   buildSync({
-    stdin: { contents: 'export { STAR_HURDLES, PONY_PLACE, BUBBLE_STOPS } from "@/game/world/castle/layout";', resolveDir: ROOT, loader: 'ts' },
+    stdin: { contents: 'export { STAR_HURDLES, BOOK_STACKS, PONY_PLACE, BUBBLE_STOPS } from "@/game/world/castle/layout";', resolveDir: ROOT, loader: 'ts' },
     bundle: true, format: 'iife', globalName: '__LAYOUT__', write: false, tsconfig: path.join(ROOT, 'tsconfig.json'),
   }).outputFiles[0].text;
 
 module.exports = async (page, h) => {
   const { toWorld, W, teleport, until } = require('../common')(page, h);
-  const parts = (process.env.PARTS || 'story,stars,gems,friends,windows,tunes,bubble,ride,end').split(',');
+  const parts = (process.env.PARTS || 'story,stars,books,gems,friends,windows,tunes,bubble,ride,end').split(',');
   const { width } = page.viewportSize();
   await W((quality) => window.__WONDER__.settings.setState({ quality }), process.env.QUALITY || 'low');
   await toWorld('castle');
@@ -28,8 +28,8 @@ module.exports = async (page, h) => {
   const world = await W(() => {
     const w = window.__WONDER__.world;
     const spots = (list) => list.map(({ id, x, y, z, yaw }) => ({ id, x, y: y ?? 0, z, yaw }));
-    const { STAR_HURDLES, PONY_PLACE, BUBBLE_STOPS } = window.__LAYOUT__;
-    return { stars: spots(w.stars), gems: spots(w.hunt.items), little: spots(w.mission.littleOnes), windows: spots(w.job.spots), chimes: w.chimes.map(({ x, z, note }) => ({ x, z, note })), music: { x: w.music.x, z: w.music.z }, npcs: spots(w.npcs), hedges: spots(STAR_HURDLES), pony: PONY_PLACE, stops: spots(BUBBLE_STOPS) };
+    const { STAR_HURDLES, BOOK_STACKS, PONY_PLACE, BUBBLE_STOPS } = window.__LAYOUT__;
+    return { stars: spots(w.stars), gems: spots(w.hunt.items), little: spots(w.mission.littleOnes), windows: spots(w.job.spots), chimes: w.chimes.map(({ x, z, note }) => ({ x, z, note })), music: { x: w.music.x, z: w.music.z }, npcs: spots(w.npcs), hedges: spots(STAR_HURDLES), books: spots(BOOK_STACKS), pony: PONY_PLACE, stops: spots(BUBBLE_STOPS) };
   });
   const progress = () => W(() => window.__WONDER__.progress.getState().progress.castle);
   const game = (key) => W((what) => window.__WONDER__.game.getState()[what], key);
@@ -100,7 +100,7 @@ module.exports = async (page, h) => {
     await clear();
   }
   if (parts.includes('stars')) {
-    await tour('stars', world.stars.filter((s) => !/-hedge-/.test(s.id)), async (s) => (await progress()).stars.includes(s.id));
+    await tour('stars', world.stars.filter((s) => !/-hedge-|-books$/.test(s.id)), async (s) => (await progress()).stars.includes(s.id));
     for (const star of world.stars.filter((s) => /-hedge-/.test(s.id))) {
       const hedge = world.hedges.slice().sort((a, b) => Math.hypot(a.x - star.x, a.z - star.z) - Math.hypot(b.x - star.x, b.z - star.z))[0];
       await clear();
@@ -118,6 +118,16 @@ module.exports = async (page, h) => {
       await clear();
       await down();
     }
+  }
+  if (parts.includes('books')) {
+    // Up the stair of giant books, a hop to each, to the star over the last.
+    await teleport(world.books[0].x - 3, world.books[0].z, Math.PI / 2);
+    await h.wait(500);
+    for (const stack of world.books) h.log('  up on', stack.id, await walk(stack, 0.3, 8), 'at a height of', (await milo()).y.toFixed(1));
+    await h.wait(900);
+    await shot('books');
+    h.log('castle-star-books', (await progress()).stars.includes('castle-star-books') ? 'found at the top' : 'MISSED', JSON.stringify(await milo()));
+    await clear();
   }
   if (parts.includes('gems')) await tour('gems', world.gems, async (s) => (await progress()).treasures.includes(s.id));
   if (parts.includes('friends')) for (const { id } of world.npcs) {

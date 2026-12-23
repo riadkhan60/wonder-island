@@ -42,11 +42,11 @@ import type { LettersState } from "@/game/logic/moatLetters";
 import { CASTLE, GATE, GATE_TOWERS, HALL_SITE, LIBRARY_SITE, NEST_SITE, NORTH_GATE, PATHS, POOL_SITE, POSTERN, STABLE_SITE, TALL } from "@/game/world/castle/sites";
 import { terrainHeight } from "@/game/world/castle/terrain";
 import { bridgeDeckHeight } from "@/game/world/props";
-import { corners, facesOf, frontAt, out, paintedIn, ready, triangles } from "@/test/models";
+import { type Face, corners, facesOf, frontAt, out, paintedIn, ready, triangles } from "@/test/models";
 import type { Solid } from "../../lib/solids";
 import { SIZES, buildArmour, buildBannerTower, buildGatehouse, buildHall, buildKitchenGarden, buildLibrary, buildTower, buildWall, buildWell, signPost } from "./castleModels";
 import { HURDLE_GROUPS, LANDMARK_PIECES, buildCourseHurdles, buildLandmarks, drawnWalls, hurdlesOut } from "./landmarks";
-import { CLOTH } from "./palette";
+import { CLOTH, ROOF, STONE as MASONRY, TIMBER, WINDOW } from "./palette";
 import { DIP, HOP_TIME, placeStone, stoneDip } from "./stones";
 import {
   buildArch,
@@ -130,6 +130,28 @@ describe("the castle's buildings and the things in its park", () => {
     TOWERS.forEach((_, i) => expect(bounds(buildTower(i)).max.y).toBeCloseTo(TALL.corners[i], 0));
     expect(bounds(buildLibrary()).max.y).toBeCloseTo(TALL.library, 0);
     expect(bounds(buildDen()).max.y).toBeGreaterThan(TALL.den - 0.5);
+  });
+
+  it.each(MODELS)("lets nothing come through the glass of the %s, nor stand before its windows, but for their bars, sills and flowers", (_, build) => {
+    const g = build();
+    const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    const colours = g.attributes.color as THREE.BufferAttribute;
+    const own = [WINDOW.lit, WINDOW.frame, MASONRY.pale, TIMBER.dark, CLOTH.rose, CLOTH.gold, CLOTH.cream, ROOF.gold].map((hex) => new THREE.Color(hex));
+    // A pane is a flat sheet of lit glass, of several triangles that lie in one plane; a lantern is a ball.
+    const sheets = new Map<string, Face[]>();
+    for (const face of facesOf(g).filter((f) => f.is(WINDOW.lit))) {
+      const plane = [...face.looks.toArray(), face.looks.dot(face.middle)].map((n) => (Math.round(n * 50) || 0)).join();
+      sheets.set(plane, [...(sheets.get(plane) ?? []), face]);
+    }
+    for (const pane of [...sheets.values()].filter((faces) => faces.length > 4)) {
+      for (const { corners: at, middle, looks } of pane) {
+        for (const spot of [middle, ...at.map((corner) => corner.clone().lerp(middle, 0.15))]) {
+          const hit = new THREE.Raycaster(spot.clone().addScaledVector(looks, 1.1), looks.clone().negate()).intersectObject(mesh)[0];
+          const seen = new THREE.Color().fromBufferAttribute(colours, hit.face!.a);
+          expect(own.some((c) => Math.abs(c.r - seen.r) + Math.abs(c.g - seen.g) + Math.abs(c.b - seen.b) < 1e-3), `#${seen.getHexString()} at ${spot.toArray().map((n) => n.toFixed(2)).join(" ")}`).toBe(true);
+        }
+      }
+    }
   });
 
   it("leaves the gate wide open, high enough for Milo on a pony", () => {

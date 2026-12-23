@@ -156,3 +156,5 @@ Task 26: Ruling: words of the moment fade in the Gallop, and a hint goes as soon
 Task 26: Ruling: Go lights up in both riding games for a child who has been told and still stands, but not where she is to stand still — if wrong, `reinOf` in `castlePad.ts`.
 Task 26: Ruling: who is ridden past is a remark by the way for the eye as for the ear, and does not take the place of words still being read — if wrong, `byTheWay`.
 Task 26: Ruling: the dragonet's wing tips are three centimetres further in — it then fits the baskets of the Cup's karts, as the other little ones do — if wrong, one point of `buildDragonet`.
+Task 26: mended after looking at the pictures again — a wedge of slates came through the glass of the den's side windows, and a flower box through the folded-back door of the gate; a test now looks at every pane of every building from outside (81 tests of the landmarks pass); breaks 3 of 3 caught.
+Task 26: Ruling: the gate's towers have a window towards the bridge only — the leaves of the door lie folded back over the other side — if wrong, two plain bits of wall over the doors.

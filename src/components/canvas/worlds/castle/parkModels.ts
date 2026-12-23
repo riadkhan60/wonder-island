@@ -127,7 +127,7 @@ export function buildDen(): Geo {
     parts.push(...put(quiet(eye).map((g) => at(g, { r: [-0.42, 0, 0] })), side * 1.16, 2.72, 2.42, side * 0.36));
     // A rosy cheek under each, and a round window with the light on further round.
     parts.push(...put(quiet([part(ball(0.3, 1), "#f0a49a", { s: [1.2, 0.8, 0.3] })]), side * 1.86, 2.02, 2.46, side * 0.62));
-    parts.push(...put(quiet([part(torus(0.42, 0.09, 13, 4), STONE.pale), part(disc(0.4, 13), WINDOW.lit, { p: [0, 0, 0.075], r: [Math.PI / 2, 0, 0] })]).map((g) => at(g, { r: [-0.3, 0, 0] })), side * 2.92, 2.05, -0.35, side * 1.69));
+    parts.push(...put(quiet([part(torus(0.42, 0.09, 13, 4), STONE.pale), part(disc(0.4, 13), WINDOW.lit, { p: [0, 0, 0.075], r: [Math.PI / 2, 0, 0] })]).map((g) => at(g, { r: [-0.3, 0, 0] })), side * 2.98, 2.07, -0.35, side * 1.69));
   }
   // The nose: a round-topped porch with the door in it, and two nostrils that puff bubbles.
   const porch = new THREE.Shape();
