@@ -45,7 +45,7 @@ import { bridgeDeckHeight } from "@/game/world/props";
 import { corners, out, paintedIn, ready, triangles } from "@/test/models";
 import type { Solid } from "../../lib/solids";
 import { SIZES, buildArmour, buildBannerTower, buildGatehouse, buildHall, buildKitchenGarden, buildLibrary, buildTower, buildWall, buildWell } from "./castleModels";
-import { HURDLE_GROUPS, buildCourseHurdles, buildLandmarks, drawnWalls, hurdlesOut } from "./landmarks";
+import { HURDLE_GROUPS, LANDMARK_PIECES, buildCourseHurdles, buildLandmarks, drawnWalls, hurdlesOut } from "./landmarks";
 import { CLOTH } from "./palette";
 import { DIP, HOP_TIME, placeStone, stoneDip } from "./stones";
 import {
@@ -68,7 +68,17 @@ import {
   buildStone,
   buildTopiary,
 } from "./parkModels";
+import { castOnly, showAll } from "./shade";
 import { buildSolids } from "./solids";
+
+/** The corners of what the sun sees of a model, three for each triangle. */
+function inTheSun(g: THREE.BufferGeometry): THREE.Vector3[] {
+  castOnly.call(null as never, null as never, null as never, null as never, null as never, g, null as never, null as never);
+  const all = corners(g);
+  const { start, count } = g.drawRange;
+  showAll.call(null as never, null as never, null as never, null as never, null as never, g, null as never, null as never);
+  return Array.from({ length: Math.min(count, g.index!.count) }, (_, i) => all[g.index!.getX(start + i)]);
+}
 
 function bounds(g: THREE.BufferGeometry): THREE.Box3 {
   g.computeBoundingBox();
@@ -77,26 +87,26 @@ function bounds(g: THREE.BufferGeometry): THREE.Box3 {
 
 /** What it is, how it is built, how far it may reach from its middle where Milo could bump into it, how high it is, and the most it may cost. */
 const MODELS: readonly [name: string, build: () => THREE.BufferGeometry, reach: number, high: number, cost: number][] = [
-  ["first tower", () => buildTower(0), TOWERS[0].radius + 0.25, TALL.corners[0], 2300],
-  ["second tower", () => buildTower(1), TOWERS[1].radius + 0.25, TALL.corners[1], 2300],
-  ["third tower", () => buildTower(2), TOWERS[2].radius + 0.25, TALL.corners[2], 2300],
-  ["Percy's tower", buildBannerTower, BANNER_TOWER.radius + 0.25, TALL.banner, 1500],
-  ["gatehouse", buildGatehouse, GATE_TOWERS[1].x + GATE_TOWERS[1].radius + 0.25, TALL.gate, 3600],
-  ["hall", buildHall, Math.hypot(HALL_SITE.halfX + 0.85, HALL_SITE.halfZ + 0.6), TALL.hall, 5400],
-  ["library", buildLibrary, LIBRARY_SITE.radius + CASTLE.thick / 2 + 0.4, TALL.library, 10000],
+  ["first tower", () => buildTower(0), TOWERS[0].radius + 0.25, TALL.corners[0], 1300],
+  ["second tower", () => buildTower(1), TOWERS[1].radius + 0.25, TALL.corners[1], 1300],
+  ["third tower", () => buildTower(2), TOWERS[2].radius + 0.25, TALL.corners[2], 1300],
+  ["Percy's tower", buildBannerTower, BANNER_TOWER.radius + 0.25, TALL.banner, 1100],
+  ["gatehouse", buildGatehouse, GATE_TOWERS[1].x + GATE_TOWERS[1].radius + 0.25, TALL.gate, 2700],
+  ["hall", buildHall, Math.hypot(HALL_SITE.halfX + 0.85, HALL_SITE.halfZ + 0.6), TALL.hall, 3700],
+  ["library", buildLibrary, LIBRARY_SITE.radius + CASTLE.thick / 2 + 0.4, TALL.library, 7700],
   ["well", buildWell, 1.75, 3.6, 900],
-  ["armour", buildArmour, 0.62, SIZES.armour, 2400],
-  ["kitchen garden", buildKitchenGarden, 8, 2.4, 6000],
-  ["stables", buildStables, STABLE_SITE.radius + 0.2, TALL.stables, 3600],
-  ["den", buildDen, DEN.radius + 0.1, TALL.den, 5000],
-  ["pool", buildPool, POOL_SITE.radius + 0.35, 1.2, 3500],
-  ["nest", buildNest, NEST_SITE.radius + 0.1, 0.75, 2000],
-  ["Milo's book", () => buildHome(), HOME.radius + 0.1, 4.4, 2500],
+  ["armour", buildArmour, 0.62, SIZES.armour, 1100],
+  ["kitchen garden", buildKitchenGarden, 8, 2.4, 4100],
+  ["stables", buildStables, STABLE_SITE.radius + 0.2, TALL.stables, 2400],
+  ["den", buildDen, DEN.radius + 0.1, TALL.den, 3600],
+  ["pool", buildPool, POOL_SITE.radius + 0.35, 1.2, 2500],
+  ["nest", buildNest, NEST_SITE.radius + 0.1, 0.75, 1300],
+  ["Milo's book", () => buildHome(), HOME.radius + 0.1, 4.4, 2000],
   ["shed", buildShed, MEADOW_THINGS.shed.radius + 0.1, 3.4, 900],
   ["barrel", buildBarrel, MEADOW_THINGS.barrel.radius + 0.1, 1.5, 1200],
   ["hay", buildHay, MEADOW_THINGS.hay.radius + 0.1, 1.5, 700],
-  ["hoop", buildHoop, 1.6, 4.1, 1100],
-  ["clipped bush", () => buildTopiary(0), AVENUE_REACH + 0.05, 2.9, 800],
+  ["hoop", buildHoop, 1.6, 4.1, 760],
+  ["clipped bush", () => buildTopiary(0), AVENUE_REACH + 0.05, 2.9, 560],
 ];
 
 describe("the castle's buildings and the things in its park", () => {
@@ -145,10 +155,32 @@ describe("the castle's buildings and the things in its park", () => {
     expect(room).toHaveLength(0);
   });
 
-  it("keeps all of it to a cost a phone can draw", () => {
+  it("keeps all of it to a cost a phone can draw, and its shadows to less than a third of that", () => {
     const g = buildLandmarks();
     ready(g);
-    expect(triangles(g)).toBeLessThan(85000);
+    expect(triangles(g)).toBeLessThan(66000);
+    expect(inTheSun(g).length / 3).toBeLessThan(18500);
+  });
+
+  it("is drawn place by place, so that what is far away need not be drawn again for its shadow", () => {
+    const pieces = Object.entries(LANDMARK_PIECES).map(([name, build]) => [name, build()] as const);
+    for (const [name, g] of pieces) expect(g.boundingSphere!.radius, name).toBeLessThan(33);
+    // Few enough pieces that drawing them one by one costs nothing to speak of.
+    expect(pieces.length).toBeLessThan(10);
+  });
+
+  it("still casts the shadow of everything large", () => {
+    for (const [name, build] of Object.entries(LANDMARK_PIECES)) {
+      const g = build();
+      const [seen, sun] = [new THREE.Box3().setFromPoints(corners(g)), new THREE.Box3().setFromPoints(inTheSun(g))];
+      for (const side of ["min", "max"] as const) expect(seen[side].distanceTo(sun[side]), `${name} ${side}`).toBeLessThan(2);
+    }
+    // The tall round towers, the hall's roof, the arches over the course, a hoop and a suit of armour, each by itself.
+    for (const g of [buildTower(0), buildGatehouse(), buildHall(), buildLibrary(), buildArch({ word: "canter" }), buildHoop(), buildArmour(), buildDen(), buildStables(), buildHome()]) {
+      const [seen, sun] = [new THREE.Box3().setFromPoints(corners(g)), new THREE.Box3().setFromPoints(inTheSun(g))];
+      expect(sun.max.y).toBeGreaterThan(seen.max.y * 0.86);
+      expect(sun.max.x - sun.min.x).toBeGreaterThan((seen.max.x - seen.min.x) * 0.86);
+    }
   });
 
   it("stands everything on the ground where the map has it", () => {

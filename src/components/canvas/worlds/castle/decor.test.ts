@@ -6,6 +6,7 @@ import { terrainHeight } from "@/game/world/castle/terrain";
 import { corners, out, ready, triangles } from "@/test/models";
 import { buildBush, buildFlower, buildPebble, buildRock, buildTree, buildTuft } from "./models";
 import { groupScenery, placeBush, placeFlower, placeRock, placeTree, placeTuft } from "./placing";
+import { castOnly, showAll } from "./shade";
 
 const top = (g: THREE.BufferGeometry) => Math.max(...corners(g).map((p) => p.y));
 
@@ -21,7 +22,36 @@ describe("what grows in the castle's park", () => {
     const low = corners(g).filter((p) => p.y < (kind === "poplar" ? 0.5 : 1.2));
     expect(Math.max(...low.map(out))).toBeLessThan(trunk + 0.12);
     expect(Math.min(...corners(g).map((p) => p.y))).toBeLessThan(-0.1);
-    expect(triangles(g)).toBeLessThan(620);
+    // What is drawn, without the simpler shape that only the sun sees.
+    expect(g.drawRange.count / 3).toBeLessThan(620);
+  });
+
+  it("casts the shadow of a tree or a bush with a simpler shape that lies inside it, for less than a third of what it costs to draw", () => {
+    const sunSees = (g: THREE.BufferGeometry) => {
+      const { count: seen } = g.drawRange;
+      castOnly.call(null as never, null as never, null as never, null as never, null as never, g, null as never, null as never);
+      const { start, count } = g.drawRange;
+      showAll.call(null as never, null as never, null as never, null as never, null as never, g, null as never, null as never);
+      const all = corners(g);
+      return { seen, count, points: Array.from({ length: count }, (_, i) => all[g.index ? g.index.getX(start + i) : start + i]) };
+    };
+    for (const [what, g, least] of [["oak", buildTree("oak"), 0.94], ["poplar", buildTree("poplar"), 0.94], ["apple", buildTree("apple"), 0.9], ["bush", buildBush(false), 0.9], ["rose", buildBush(true), 0.85]] as const) {
+      const { seen, count, points } = sunSees(g);
+      expect(count / 3, what).toBeLessThan(120);
+      if (what !== "bush" && what !== "poplar") expect(count, what).toBeLessThan(seen / 3);
+      // It is as tall and as broad as the tree, or the shadow would be too small for it.
+      expect(Math.max(...points.map((p) => p.y)), what).toBeGreaterThan(top(g) * least);
+      expect(Math.max(...points.map(out)), what).toBeGreaterThan(Math.max(...corners(g).map(out)) * least);
+      // And nowhere outside it, or the tree would stand in a shadow of its own: straight out from the middle of each face there is something of the tree itself.
+      const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+      const face = new THREE.Triangle();
+      for (let i = 0; i < points.length; i += 3) {
+        face.set(points[i], points[i + 1], points[i + 2]);
+        const way = face.getNormal(new THREE.Vector3());
+        const from = face.getMidpoint(new THREE.Vector3()).addScaledVector(way, -0.02);
+        expect(new THREE.Raycaster(from, way).intersectObject(mesh), `${what} ${i / 3}`).not.toHaveLength(0);
+      }
+    }
   });
 
   it("hangs red apples in the apple trees and nowhere else, and roses on every other bush", () => {

@@ -1,13 +1,12 @@
 /**
  * Everything of Storybook Castle that is built once and stands still, put in
- * its place on the map and joined into a few big pieces: the castle on its
- * island, the west of the park, the east of it with the maze, and the arches
- * over the course. More pieces than one, so that what is behind the camera
- * need not be drawn; few enough that a phone does not mind. The models are in
- * `castleModels.ts` and `parkModels.ts`; what stops Milo at them is in
- * `solids.ts`.
+ * its place on the map and joined into one piece for each part of the park:
+ * the gate, the hall, the library, the den, and so on. Small enough that what
+ * is behind the camera need not be drawn, and what is far from Milo not drawn
+ * a second time for its shadow; few enough that a phone does not mind. The
+ * models are in `castleModels.ts` and `parkModels.ts`; what stops Milo at
+ * them is in `solids.ts`.
  */
-import type * as THREE from "three";
 import type { FenceRun } from "@/game/world/types";
 import {
   ARCHES,
@@ -36,7 +35,7 @@ import {
 import { bubbleTo } from "@/game/logic/bubbleRide";
 import { CASTLE, GATE_TOWERS, HALL_SITE, KITCHEN_GARDEN, LIBRARY_SITE, MAZE_SITE } from "@/game/world/castle/sites";
 import { terrainHeight } from "@/game/world/castle/terrain";
-import { at, merge } from "../../lib/geometry";
+import { at } from "../../lib/geometry";
 import { FLAGS, SIZES, buildArmour, buildBannerTower, buildGatehouse, buildHall, buildKitchenGarden, buildLibrary, buildPennant, buildTower, buildWall, buildWell } from "./castleModels";
 import { type Geo, whole } from "./masonry";
 import { CLOTH } from "./palette";
@@ -63,9 +62,6 @@ export function drawnWalls(): FenceRun[] {
   });
 }
 
-/** A run of something built along x, laid from one end of it to the other. */
-const along = (run: FenceRun, g: Geo): Geo => placed(g, (run.ax + run.bx) / 2, (run.az + run.bz) / 2, runYaw(run));
-
 /** The way a hoop looks: towards the place its bubble flies to. */
 export function hoopYaw(stop: BubbleStop): number {
   const to = bubbleTo(stop.id);
@@ -73,80 +69,97 @@ export function hoopYaw(stop: BubbleStop): number {
   return Math.atan2(other.x - stop.x, other.z - stop.z);
 }
 
-/** The castle on its island in the moat. */
-function buildCastle(): Geo[] {
-  const parts: Geo[] = [
-    ...drawnWalls().map((run, i) => along(run, buildWall(runLength(run), 300 + i))),
-    ...TOWERS.map((tower, i) => placed(buildTower(i), tower.x, tower.z, [0.6, 2.4, -2.4][i])),
-    // Percy's tower looks in over the courtyard.
-    placed(buildBannerTower(), BANNER_TOWER.x, BANNER_TOWER.z, Math.PI / 2),
-    placed(buildGatehouse(), 0, GATE_TOWERS[0].z),
-    placed(buildHall(), HALL_SITE.x, HALL_SITE.z),
-    placed(buildLibrary(), LIBRARY_SITE.x, LIBRARY_SITE.z),
-    standing(buildWell(), WELL),
-    ...ARMOUR.map((suit) => standing(buildArmour(), suit)),
-    placed(buildKitchenGarden(), KITCHEN_GARDEN.x, KITCHEN_GARDEN.z),
-    placed(buildHoop(), BUBBLE_STOPS[1].x, BUBBLE_STOPS[1].z, hoopYaw(BUBBLE_STOPS[1])),
-  ];
-  // Pennants along the top of the south wall and the west one.
+/** The places the landmarks are drawn by, each with its middle: whatever stands nearest to it is part of it. */
+const PLACES = {
+  gate: { x: 0, z: 13 },
+  hall: { x: -14, z: -18 },
+  library: { x: 17, z: -10 },
+  den: { x: -62, z: -4 },
+  meadow: { x: -25, z: 43 },
+  home: { x: -2, z: 60 },
+  stables: { x: 33, z: 48 },
+  maze: { x: 66, z: -16 },
+  north: { x: -30, z: -56 },
+} as const;
+type Place = keyof typeof PLACES;
+
+/** One thing that stands in the park, and where: built only when its place is. */
+interface Standing {
+  x: number;
+  z: number;
+  build: () => Geo;
+}
+
+/** Everything that stands once, in the order of the map: the castle on its island in the moat, the west of the park, the south and east of it, and the arches of the course. */
+function allThatStands(): Standing[] {
+  const all: Standing[] = [];
+  /** A model put where the map has it, turned the way it looks there. */
+  const put = (x: number, z: number, yaw: number, build: () => Geo) => all.push({ x, z, build: () => placed(build(), x, z, yaw) });
+  const spot = (at: LandmarkSpec, build: () => Geo) => all.push({ x: at.x, z: at.z, build: () => standing(build(), at) });
+  /** A run of something built along x, laid from one end of it to the other. */
+  const along = (run: FenceRun, build: () => Geo) => put((run.ax + run.bx) / 2, (run.az + run.bz) / 2, runYaw(run), build);
+
+  // The castle. Percy's tower looks in over the courtyard.
+  drawnWalls().forEach((run, i) => along(run, () => buildWall(runLength(run), 300 + i)));
+  TOWERS.forEach((tower, i) => put(tower.x, tower.z, [0.6, 2.4, -2.4][i], () => buildTower(i)));
+  put(BANNER_TOWER.x, BANNER_TOWER.z, Math.PI / 2, buildBannerTower);
+  put(0, GATE_TOWERS[0].z, 0, buildGatehouse);
+  put(HALL_SITE.x, HALL_SITE.z, 0, buildHall);
+  put(LIBRARY_SITE.x, LIBRARY_SITE.z, 0, buildLibrary);
+  spot(WELL, buildWell);
+  for (const suit of ARMOUR) spot(suit, buildArmour);
+  put(KITCHEN_GARDEN.x, KITCHEN_GARDEN.z, 0, buildKitchenGarden);
+  // Pennants along the top of the south wall and the two beside it.
   const { south, west, east, high } = CASTLE;
   [[-10.6, south], [-16.4, south], [10.4, south], [16.4, south], [west, 7.6], [west, -14.8], [west, -21.6], [east, 6.6], [east, -4]].forEach(([x, z], i) => {
-    parts.push(at(buildPennant(FLAGS[i % 3]), { p: [x, terrainHeight(x, z) + high - 0.42, z], r: [0, 0.4 + i, 0] }));
+    all.push({ x, z, build: () => placed(buildPennant(FLAGS[i % 3]), x, z, 0.4 + i, terrainHeight(x, z) + high - 0.42) });
   });
-  return parts;
-}
 
-/** The west of the park: Esme's den with its pool, its basket and its hoop, the riding meadow, and the star hedges on that side. */
-function buildWest(): Geo[] {
+  // Esme's den with its pool, its basket and its sign, and the riding meadow.
   const { shed, barrel, hay, archNorth, archSouth } = MEADOW_THINGS;
-  return [
-    standing(buildDen(), DEN),
-    placed(whole(signPost("den", 0.62, CLOTH.gold)), DEN.x + 5.4, DEN.z - 2.3, Math.PI / 2),
-    standing(buildPool(), BUBBLE_POOL),
-    placed(buildNest(DRAGONET_BEDS), DRAGONET_NEST.x, DRAGONET_NEST.z),
-    placed(buildHoop(), BUBBLE_STOPS[0].x, BUBBLE_STOPS[0].z, hoopYaw(BUBBLE_STOPS[0])),
-    standing(buildShed(), shed),
-    standing(buildBarrel(), barrel),
-    placed(buildHay(), hay.x, hay.z, 0.5),
-    placed(buildGardenArch((archSouth.z - archNorth.z) / 2), archNorth.x, (archNorth.z + archSouth.z) / 2, Math.PI / 2),
-    ...[...MEADOW_FENCES, ...STAR_HURDLES.filter((h) => h.x < 0)].map((h) => placed(buildHurdle(h), h.x, h.z, h.yaw)),
-  ];
+  spot(DEN, buildDen);
+  put(DEN.x + 5.4, DEN.z - 2.3, Math.PI / 2, () => whole(signPost("den", 0.62, CLOTH.gold)));
+  spot(BUBBLE_POOL, buildPool);
+  put(DRAGONET_NEST.x, DRAGONET_NEST.z, 0, () => buildNest(DRAGONET_BEDS));
+  spot(shed, buildShed);
+  spot(barrel, buildBarrel);
+  put(hay.x, hay.z, 0.5, buildHay);
+  put(archNorth.x, (archNorth.z + archSouth.z) / 2, Math.PI / 2, () => buildGardenArch((archSouth.z - archNorth.z) / 2));
+  for (const h of [...MEADOW_FENCES, ...STAR_HURDLES]) put(h.x, h.z, h.yaw, () => buildHurdle(h));
+
+  // Milo's house, the bushes along the drive, the stables and the maze.
+  const { thick, high: hedge } = MAZE_HEDGE;
+  put(HOME.x, HOME.z, HOME.yaw, buildHome);
+  AVENUE.forEach((bush, i) => put(bush.x, bush.z, 0, () => buildTopiary(Math.floor(i / 2))));
+  spot(STABLES, buildStables);
+  MAZE_HEDGES.forEach((run, i) => along(run, () => buildHedge(runLength(run) + thick, thick, hedge, 500 + i)));
+  put(MAZE_SITE.x - MAZE_SITE.half - 1.4, MAZE_SITE.z + 2.7, -Math.PI / 2, () => whole(signPost("maze", 0.7)));
+
+  // The hoops of the bubble and the arches over the course.
+  for (const stop of BUBBLE_STOPS) put(stop.x, stop.z, hoopYaw(stop), buildHoop);
+  for (const arch of ARCHES) put(arch.x, arch.z, arch.yaw, () => buildArch(arch));
+  return all;
 }
 
-/** The south and the east of the park: Milo's house, the bushes along the drive, the stables, the maze and the last star hedge. */
-function buildEast(): Geo[] {
-  const { thick, high } = MAZE_HEDGE;
-  const gate = { x: MAZE_SITE.x - MAZE_SITE.half - 1.4, z: MAZE_SITE.z + 2.7 };
-  return [
-    placed(buildHome(), HOME.x, HOME.z, HOME.yaw),
-    ...AVENUE.map((bush, i) => placed(buildTopiary(Math.floor(i / 2)), bush.x, bush.z)),
-    standing(buildStables(), STABLES),
-    ...MAZE_HEDGES.map((run, i) => along(run, buildHedge(runLength(run) + thick, thick, high, 500 + i))),
-    placed(whole(signPost("maze", 0.7)), gate.x, gate.z, -Math.PI / 2),
-    placed(buildHoop(), BUBBLE_STOPS[2].x, BUBBLE_STOPS[2].z, hoopYaw(BUBBLE_STOPS[2])),
-    ...STAR_HURDLES.filter((h) => h.x >= 0).map((h) => placed(buildHurdle(h), h.x, h.z, h.yaw)),
-  ];
+/** The place something belongs to: the one whose middle is nearest. */
+function placeOf({ x, z }: { x: number; z: number }): Place {
+  const far = (name: Place) => Math.hypot(PLACES[name].x - x, PLACES[name].z - z);
+  return (Object.keys(PLACES) as Place[]).reduce((best, name) => (far(name) < far(best) ? name : best));
 }
 
-/** The nine arches over the course. */
-const buildArches = (): Geo[] => ARCHES.map((arch) => placed(buildArch(arch), arch.x, arch.z, arch.yaw));
+const buildPlace = (name: Place) => (): Geo => whole(allThatStands().flatMap((thing) => (placeOf(thing) === name ? [thing.build()] : [])));
+
+/** The landmarks in the pieces they are drawn in. */
+export const LANDMARK_PIECES = Object.fromEntries((Object.keys(PLACES) as Place[]).map((name) => [name, buildPlace(name)])) as Record<Place, () => Geo>;
+
+/** All of them in one. */
+export const buildLandmarks = (): Geo => whole(Object.values(LANDMARK_PIECES).map((build) => build()));
 
 /** The races the jumps of the course come out in, counted from 0. Each group is drawn on its own, as the first two races do not have them all. */
 export const HURDLE_GROUPS = [0, 1, 2] as const;
-export const buildCourseHurdles = (from: number): Geo => merge(COURSE_HURDLES.filter((h) => h.from === from && h.kind !== "brook").map((h) => placed(buildHurdle(h), h.x, h.z, h.yaw)));
+export const buildCourseHurdles = (from: number): Geo => whole(COURSE_HURDLES.filter((h) => h.from === from && h.kind !== "brook").map((h) => placed(buildHurdle(h), h.x, h.z, h.yaw)));
 
 /** How many of those groups are out on the course: in a race those of its round, and the rest of the time all of them. */
 export const hurdlesOut = (game: { id: string; state: { round: number } } | null | undefined): number => (game?.id === "galloping" ? Math.min(HURDLE_GROUPS.length, game.state.round) : HURDLE_GROUPS.length);
-
-/** The landmarks in the pieces they are drawn in. */
-export const LANDMARK_PIECES = {
-  castle: () => merge(buildCastle()),
-  west: () => merge(buildWest()),
-  east: () => merge(buildEast()),
-  arches: () => merge(buildArches()),
-} as const;
-
-/** All of them in one. */
-export const buildLandmarks = (): THREE.BufferGeometry => merge(Object.values(LANDMARK_PIECES).map((build) => build()));
 
 export { SIZES };

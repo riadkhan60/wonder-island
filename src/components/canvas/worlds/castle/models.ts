@@ -10,6 +10,7 @@ import { BUSH_SIZE, TREE_SIZE, type TreeKind } from "@/game/world/castle/scenery
 import { at, ball, cone, cylinder, faceted, merge, paint, paintGradient, part, rod, swayByHeight, twoSided, type Triangle } from "../../lib/geometry";
 import { WOOD } from "../../lib/palette";
 import { BUSHES, FRUIT } from "./palette";
+import { withShade } from "./shade";
 
 /** Things that take their colour from the instance are painted in greys: white where it shows fully, darker in its own shade. */
 const LIGHT = "#ffffff";
@@ -22,16 +23,22 @@ const leaves = (radius: number, detail: number, p: [number, number, number], s: 
 
 const trunkOf = (thin: number, thick: number, tall: number) => paintGradient(at(cylinder(thin, thick, tall + 0.3, 7, true), { p: [0, tall / 2 - 0.15, 0] }), WOOD.trunkDark, WOOD.trunk);
 
-/** A tree: a broad oak, a poplar like a feather stood on end, or an apple tree with apples in it. */
+/** What sways: the rounds of leaves of a crown or a bush, each as fine as asked for. The sun gets coarser ones, whose corners lie on the round of the finer. */
+type Crown = (detail: 0 | 1) => THREE.BufferGeometry[];
+
+/** A tree: a broad oak, a poplar like a feather stood on end, or an apple tree with apples in it. The sun sees only its trunk and a simpler crown. */
 export function buildTree(kind: TreeKind): THREE.BufferGeometry {
   const { trunk, reach, height } = TREE_SIZE[kind];
+  const tree = (crown: Crown, stem: () => THREE.BufferGeometry, rest: THREE.BufferGeometry[] = []) => withShade(merge([stem(), ...crown(1), ...rest]), merge([stem(), ...crown(0)]));
   if (kind === "poplar") {
-    return merge([
-      trunkOf(trunk * 0.7, trunk, 1.2),
-      leaves(1, 1, [0, height * 0.36, 0], [reach * 0.98, 1.95, reach * 0.98]),
-      leaves(1, 1, [0.08, height * 0.6, -0.05], [reach * 0.78, 1.9, reach * 0.78]),
-      leaves(1, 1, [-0.04, height * 0.82, 0.04], [reach * 0.44, height * 0.18, reach * 0.44]),
-    ]);
+    return tree(
+      (detail) => [
+        leaves(1, detail, [0, height * 0.36, 0], [reach * 0.98, 1.95, reach * 0.98]),
+        leaves(1, detail, [0.08, height * 0.6, -0.05], [reach * 0.78, 1.9, reach * 0.78]),
+        leaves(1, detail, [-0.04, height * 0.82, 0.04], [reach * 0.44, height * 0.18, reach * 0.44]),
+      ],
+      () => trunkOf(trunk * 0.7, trunk, 1.2),
+    );
   }
   if (kind === "apple") {
     const apples = Array.from({ length: 11 }, (_, i) => {
@@ -40,29 +47,33 @@ export function buildTree(kind: TreeKind): THREE.BufferGeometry {
       const flat = Math.sqrt(1 - up * up);
       return part(ball(0.13, 0), i % 3 ? FRUIT.apple : FRUIT.appleDark, { p: [Math.cos(angle) * flat * (reach - 0.12), 2.45 + up * 1.12, Math.sin(angle) * flat * (reach - 0.12)] });
     });
-    return merge([
-      trunkOf(trunk * 0.6, trunk, 1.7),
-      ...[0.5, 2.7, 4.7].map((angle) => paint(rod([0, 1.2, 0], [Math.cos(angle) * 0.6, 2, Math.sin(angle) * 0.6], 0.09, 5), WOOD.trunk)),
-      leaves(1.12, 1, [0, height - 1.1, 0], [1.05, 0.98, 1.05]),
-      ...[0.2, 2.3, 4.4].map((angle) => leaves(0.86, 1, [Math.cos(angle) * (reach - 0.86), 2.2, Math.sin(angle) * (reach - 0.86)], [1, 0.85, 1])),
-      ...apples,
-    ]);
+    return tree(
+      (detail) => [
+        leaves(1.12, detail, [0, height - 1.1, 0], [1.05, 0.98, 1.05]),
+        ...[0.2, 2.3, 4.4].map((angle) => leaves(0.86, detail, [Math.cos(angle) * (reach - 0.86), 2.2, Math.sin(angle) * (reach - 0.86)], [1, 0.85, 1])),
+      ],
+      () => trunkOf(trunk * 0.6, trunk, 1.7),
+      [...[0.5, 2.7, 4.7].map((angle) => paint(rod([0, 1.2, 0], [Math.cos(angle) * 0.6, 2, Math.sin(angle) * 0.6], 0.09, 5), WOOD.trunk)), ...apples],
+    );
   }
-  return merge([
-    trunkOf(trunk * 0.62, trunk, 2.4),
-    ...[0.9, 3, 5].map((angle) => paint(rod([0, 1.7, 0], [Math.cos(angle) * 0.95, 2.9, Math.sin(angle) * 0.95], 0.13, 5), WOOD.trunk)),
-    leaves(1.5, 1, [0, height - 1.45, 0], [1.05, 0.96, 1.05]),
-    ...[0.3, 1.8, 3.4, 4.9].map((angle, i) => leaves(1.08, 1, [Math.cos(angle) * (reach - 1.08), 2.95 + (i % 2) * 0.35, Math.sin(angle) * (reach - 1.08)], [1, 0.82, 1])),
-  ]);
+  return tree(
+    (detail) => [
+      leaves(1.5, detail, [0, height - 1.45, 0], [1.05, 0.96, 1.05]),
+      ...[0.3, 1.8, 3.4, 4.9].map((angle, i) => leaves(1.08, detail, [Math.cos(angle) * (reach - 1.08), 2.95 + (i % 2) * 0.35, Math.sin(angle) * (reach - 1.08)], [1, 0.82, 1])),
+    ],
+    () => trunkOf(trunk * 0.62, trunk, 2.4),
+    [0.9, 3, 5].map((angle) => paint(rod([0, 1.7, 0], [Math.cos(angle) * 0.95, 2.9, Math.sin(angle) * 0.95], 0.13, 5), WOOD.trunk)),
+  );
 }
 
-/** A low round bush; with `roses`, one in full flower. */
+/** A low round bush; with `roses`, one in full flower. The sun sees only the leaves. */
 export function buildBush(roses: boolean): THREE.BufferGeometry {
   const { reach, height } = BUSH_SIZE;
-  const parts = [
-    leaves(0.74, 1, [0, height * 0.44, 0], [1, (height * 0.56) / 0.74, 1]),
+  const crown: Crown = (detail) => [
+    leaves(0.74, detail, [0, height * 0.44, 0], [1, (height * 0.56) / 0.74, 1]),
     ...[0.3, 2.3, 4.3].map((angle) => leaves(0.47, 0, [Math.cos(angle) * (reach - 0.5), 0.26, Math.sin(angle) * (reach - 0.5)], [1, 0.8, 1])),
   ];
+  const parts = crown(1);
   if (roses) {
     for (let i = 0; i < 11; i++) {
       const angle = i * 2.4;
@@ -71,7 +82,7 @@ export function buildBush(roses: boolean): THREE.BufferGeometry {
       parts.push(part(ball(0.11, 0), BUSHES.roses[i % 3], { p: [Math.cos(angle) * r, Math.min(up, height - 0.02), Math.sin(angle) * r] }));
     }
   }
-  return merge(parts);
+  return withShade(merge(parts), merge(crown(0)));
 }
 
 /** A smooth old boulder: one across from its middle, half of it under the ground. */

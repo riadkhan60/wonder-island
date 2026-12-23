@@ -14,7 +14,7 @@ import { bridgeDeckHeight } from "@/game/world/props";
 import type { BouncerSpec, BridgeSpec, StepSpec } from "@/game/world/types";
 import { at, ball, box, capsule, cone, cylinder, disc, heartShape, moonShape, paint, paintGradient, part, rod, skin, starShape, torus, tube, turned, type Vec3 } from "../../lib/geometry";
 import { nameBoard } from "./castleModels";
-import { archDoor, archShape, archWindow, cutOut, type Geo, patch, put, slab, slope, whole } from "./masonry";
+import { archDoor, archShape, archWindow, clump, cutOut, type Geo, patch, plaque, put, quiet, slab, slope, whole } from "./masonry";
 import { CLOTH, FRUIT, GREY, HAY, LEAF, METAL, PAVING, ROOF, STONE, THATCH, TIMBER, WINDOW } from "./palette";
 import { board } from "./signs";
 
@@ -26,10 +26,10 @@ export function signPost(word: string, size = 0.55, edge: string = CLOTH.plum): 
 /** A horseshoe that looks along +z, open at the top, `size` metres high. */
 export function horseshoe(size: number, colour: string = ROOF.gold): Geo[] {
   const r = size * 0.42;
-  return [
-    part(torus(r, size * 0.11, 14, 5, Math.PI * 1.42), colour, { r: [0, 0, -Math.PI * 1.21], s: [1, 1.08, 0.7] }),
-    ...[-1, 1].map((side) => part(ball(size * 0.13, 1), colour, { p: [side * r * 0.62, r * 0.9, 0], s: [1, 1, 0.7] })),
-  ];
+  return quiet([
+    part(torus(r, size * 0.11, 12, 4, Math.PI * 1.42), colour, { r: [0, 0, -Math.PI * 1.21], s: [1, 1.08, 0.7] }),
+    ...[-1, 1].map((side) => part(ball(size * 0.13, 0), colour, { p: [side * r * 0.62, r * 0.9, 0], s: [1, 1, 0.7] })),
+  ]);
 }
 
 // ---------------------------------------------------------------------------
@@ -53,29 +53,30 @@ export function buildStables(): Geo {
   gable.closePath();
   for (const side of [-1, 1]) {
     parts.push(part(slab(gable, 0.24), STONE.pale, { p: [side * (half - 0.12), wall - 0.02, 0], r: [0, Math.PI / 2, 0] }));
-    parts.push(part(box(0.14, 0.2, deep * 2 + 0.1), TIMBER.mid, { p: [side * (half + 0.01), wall - 0.05, 0] }), part(box(0.14, ridge - wall - 0.3, 0.2), TIMBER.mid, { p: [side * (half + 0.01), (ridge + wall) / 2 - 0.15, 0] }));
+    parts.push(...quiet([part(box(0.14, 0.2, deep * 2 + 0.1), TIMBER.mid, { p: [side * (half + 0.01), wall - 0.05, 0] }), part(box(0.14, ridge - wall - 0.3, 0.2), TIMBER.mid, { p: [side * (half + 0.01), (ridge + wall) / 2 - 0.15, 0] })]));
     parts.push(...put(archWindow(0.7, 1), side * (half + 0.02), 1.6, 0, (side * Math.PI) / 2));
   }
   // Timbers up the corners and between the doors.
-  for (const x of [-half + 0.1, -1.08, 1.08, half - 0.1]) parts.push(part(box(0.2, wall - 0.35, 0.12), TIMBER.mid, { p: [x, wall / 2 + 0.1, deep + 0.03] }));
-  parts.push(part(box(half * 2 + 0.1, 0.2, 0.16), TIMBER.mid, { p: [0, wall - 0.3, deep + 0.03] }));
+  parts.push(...quiet([-half + 0.1, -1.08, 1.08, half - 0.1].map((x) => part(box(0.2, wall - 0.35, 0.12), TIMBER.mid, { p: [x, wall / 2 + 0.1, deep + 0.03] }))));
+  parts.push(...quiet([part(box(half * 2 + 0.1, 0.2, 0.16), TIMBER.mid, { p: [0, wall - 0.3, deep + 0.03] })]));
+  const front: Geo[] = [];
   doors.forEach((x, i) => {
     const leaf = [CLOTH.moss, CLOTH.plum, CLOTH.moss][i];
-    parts.push(...put([part(slab(archShape(1.62, 2.24), 0.14), TIMBER.dark), cutOut(archShape(1.4, 2.1), "#6b4a33")], x, 0, deep + 0.05).map((g, k) => (k === 1 ? at(g, { p: [0, 0, 0.08] }) : g)));
-    parts.push(part(ball(0.5, 1), HAY.mid, { p: [x + (i - 1) * 0.12, 1.1, deep + 0.12], s: [1.15, 0.62, 0.14] }));
-    parts.push(part(box(1.42, 1.08, 0.12), leaf, { p: [x, 0.58, deep + 0.18] }), part(box(1.52, 0.12, 0.2), TIMBER.pale, { p: [x, 1.14, deep + 0.18] }));
-    for (const side of [-1, 1]) parts.push(part(box(0.08, 0.3, 0.05), ROOF.gold, { p: [x + side * 0.6, 0.86, deep + 0.26] }));
-    parts.push(...put(horseshoe(0.5), x, 0.55, deep + 0.27));
+    front.push(...put([part(plaque(archShape(1.62, 2.24), 0.14, 5), TIMBER.dark), cutOut(archShape(1.4, 2.1), "#6b4a33", 5)], x, 0, deep + 0.05).map((g, k) => (k === 1 ? at(g, { p: [0, 0, 0.08] }) : g)));
+    front.push(part(ball(0.5, 1), HAY.mid, { p: [x + (i - 1) * 0.12, 1.1, deep + 0.12], s: [1.15, 0.62, 0.14] }));
+    front.push(part(box(1.42, 1.08, 0.12), leaf, { p: [x, 0.58, deep + 0.18] }), part(box(1.52, 0.12, 0.2), TIMBER.pale, { p: [x, 1.14, deep + 0.18] }));
+    for (const side of [-1, 1]) front.push(part(box(0.08, 0.3, 0.05), ROOF.gold, { p: [x + side * 0.6, 0.86, deep + 0.26] }));
+    front.push(...put(horseshoe(0.5), x, 0.55, deep + 0.27));
   });
   // The thatch: four thick rows a side, a roll along the ridge and pegs in it.
   const reach = 0.52;
   const rise = ((ridge - wall) * (deep + reach)) / deep;
   for (const turn of [0, Math.PI]) parts.push(...put(slope(half * 2 + 0.7, deep + reach, rise, [THATCH.light, THATCH.dark], 4, 0.3), 0, ridge - rise - 0.02, Math.cos(turn) * (deep + reach), turn));
   parts.push(part(capsule(0.3, half * 2 + 0.35, 8, 3), THATCH.dark, { p: [0, ridge + 0.06, 0], r: [0, 0, Math.PI / 2] }));
-  for (let i = 0; i < 8; i++) for (const side of [-1, 1]) parts.push(part(rod([-half + 0.2 + i * 0.93, ridge + 0.24, side * 0.12], [-half + 0.55 + i * 0.93, ridge - 0.2, side * 0.52], 0.03, 4), TIMBER.pale));
+  for (let i = 0; i < 8; i++) for (const side of [-1, 1]) front.push(part(rod([-half + 0.2 + i * 0.93, ridge + 0.24, side * 0.12], [-half + 0.55 + i * 0.93, ridge - 0.2, side * 0.52], 0.03, 3), TIMBER.pale));
   // A lantern each side of the middle door, and a bucket of carrots.
-  for (const x of [-1.08, 1.08]) parts.push(part(ball(0.14, 1), WINDOW.lit, { p: [x, 1.9, deep + 0.28] }), part(cone(0.17, 0.16, 6), METAL.iron, { p: [x, 2.08, deep + 0.28] }), part(rod([x, 2.1, deep + 0.05], [x, 2.1, deep + 0.3], 0.025, 4), METAL.iron));
-  parts.push(...put(bucket(), 1.12, 0, deep + 0.6));
+  for (const x of [-1.08, 1.08]) front.push(part(ball(0.14, 0), WINDOW.lit, { p: [x, 1.9, deep + 0.28] }), part(cone(0.17, 0.16, 6), METAL.iron, { p: [x, 2.08, deep + 0.28] }), part(rod([x, 2.1, deep + 0.05], [x, 2.1, deep + 0.3], 0.025, 4), METAL.iron));
+  parts.push(...quiet(front), ...put(bucket(), 1.12, 0, deep + 0.6));
   parts.push(at(nameBoard("pony", 0.62), { p: [0, wall + 0.12, deep + reach + 0.2] }));
   return whole(parts);
 }
@@ -84,9 +85,11 @@ export function buildStables(): Geo {
 function bucket(): Geo[] {
   return [
     part(cylinder(0.25, 0.18, 0.4, 10), METAL.silver, { p: [0, 0.2, 0] }),
-    part(torus(0.25, 0.025, 12, 4), METAL.silverDark, { p: [0, 0.4, 0], r: [Math.PI / 2, 0, 0] }),
-    ...[-0.1, 0.09].map((x, i) => part(cone(0.07, 0.34, 6), FRUIT.pumpkin, { p: [x, 0.46, 0.05 - i * 0.12], r: [0.3 - i * 0.5, 0, x * 3] })),
-    part(ball(0.11, 1), FRUIT.apple, { p: [0.04, 0.44, 0.12] }),
+    ...quiet([
+      part(torus(0.25, 0.025, 12, 3), METAL.silverDark, { p: [0, 0.4, 0], r: [Math.PI / 2, 0, 0] }),
+      ...[-0.1, 0.09].map((x, i) => part(cone(0.07, 0.34, 6), FRUIT.pumpkin, { p: [x, 0.46, 0.05 - i * 0.12], r: [0.3 - i * 0.5, 0, x * 3] })),
+      part(ball(0.11, 1), FRUIT.apple, { p: [0.04, 0.44, 0.12] }),
+    ]),
   ];
 }
 
@@ -111,7 +114,7 @@ export function buildDen(): Geo {
     const side = ((i + 0.5) / 20) * Math.PI * 2;
     if (Math.cos(side) > 0.6) continue;
     const y = 0.25 + (i % 3) * 0.36;
-    parts.push(part(box(randRange(rng, 0.45, 0.72), 0.27, 0.06), i % 2 ? GREY.dark : GREY.moss, { p: [Math.sin(side) * (round + 0.06), y, Math.cos(side) * (round + 0.06)], r: [0, side, 0] }));
+    parts.push(...quiet([part(box(randRange(rng, 0.45, 0.72), 0.27, 0.06), i % 2 ? GREY.dark : GREY.moss, { p: [Math.sin(side) * (round + 0.06), y, Math.cos(side) * (round + 0.06)], r: [0, side, 0] })]));
   }
   // The scales: rows of slates that lap over each other, up over the back.
   const rows = 7;
@@ -124,12 +127,12 @@ export function buildDen(): Geo {
   }
   // The eyes are shut: a soft round lid each, and the curve of a smile where it closes, with three lashes.
   for (const side of [-1, 1]) {
-    const eye = [part(ball(0.64, 2), SCALES.lid, { s: [1, 0.94, 0.42] }), part(torus(0.4, 0.05, 12, 5, Math.PI), CLOTH.ink, { p: [0, 0.02, 0.23], r: [0, 0, Math.PI] })];
-    for (const k of [-1, 0, 1]) eye.push(part(rod([k * 0.27, -0.29 - (k ? 0 : 0.09), 0.22], [k * 0.41, -0.43 - (k ? 0 : 0.11), 0.2], 0.035, 5), CLOTH.ink));
-    parts.push(...put(eye.map((g) => at(g, { r: [-0.42, 0, 0] })), side * 1.16, 2.72, 2.42, side * 0.36));
+    const eye = [part(ball(0.64, 2), SCALES.lid, { s: [1, 0.94, 0.42] }), part(torus(0.4, 0.05, 11, 4, Math.PI), CLOTH.ink, { p: [0, 0.02, 0.23], r: [0, 0, Math.PI] })];
+    for (const k of [-1, 0, 1]) eye.push(part(rod([k * 0.27, -0.29 - (k ? 0 : 0.09), 0.22], [k * 0.41, -0.43 - (k ? 0 : 0.11), 0.2], 0.035, 4), CLOTH.ink));
+    parts.push(...put(quiet(eye).map((g) => at(g, { r: [-0.42, 0, 0] })), side * 1.16, 2.72, 2.42, side * 0.36));
     // A rosy cheek under each, and a round window with the light on further round.
-    parts.push(...put([part(ball(0.3, 1), "#f0a49a", { s: [1.2, 0.8, 0.3] })], side * 1.86, 2.02, 2.46, side * 0.62));
-    parts.push(...put([part(torus(0.42, 0.09, 16, 5), STONE.pale), part(cylinder(0.4, 0.4, 0.05, 16), WINDOW.lit, { r: [Math.PI / 2, 0, 0] })].map((g) => at(g, { r: [-0.3, 0, 0] })), side * 2.92, 2.05, -0.35, side * 1.69));
+    parts.push(...put(quiet([part(ball(0.3, 1), "#f0a49a", { s: [1.2, 0.8, 0.3] })]), side * 1.86, 2.02, 2.46, side * 0.62));
+    parts.push(...put(quiet([part(torus(0.42, 0.09, 13, 4), STONE.pale), part(disc(0.4, 13), WINDOW.lit, { p: [0, 0, 0.075], r: [Math.PI / 2, 0, 0] })]).map((g) => at(g, { r: [-0.3, 0, 0] })), side * 2.92, 2.05, -0.35, side * 1.69));
   }
   // The nose: a round-topped porch with the door in it, and two nostrils that puff bubbles.
   const porch = new THREE.Shape();
@@ -143,13 +146,14 @@ export function buildDen(): Geo {
   face.lineTo(-1.24, -0.3);
   face.lineTo(1.24, -0.3);
   face.closePath();
-  parts.push(part(slab(face, 0.1, 12), GREY.light, { p: [0, 0, nose - 0.05] }));
-  parts.push(part(cylinder(0.86, 0.86, 0.1, 20), STONE.pale, { p: [0, 0.78, nose + 0.02], r: [Math.PI / 2, 0, 0] }), part(cylinder(0.74, 0.74, 0.1, 20), "#2f9a94", { p: [0, 0.78, nose + 0.05], r: [Math.PI / 2, 0, 0] }));
-  for (const x of [-0.37, 0, 0.37]) parts.push(part(box(0.03, 1.2 - Math.abs(x) * 0.5, 0.02), "#237a77", { p: [x, 0.78, nose + 0.105] }));
-  parts.push(part(ball(0.09, 1), ROOF.gold, { p: [0.36, 0.8, nose + 0.13] }));
-  for (const side of [-1, 1]) parts.push(part(torus(0.19, 0.08, 12, 5), SCALES.light, { p: [side * 0.62, 1.93, nose - 0.62], r: [Math.PI / 2 - 0.5, 0, 0] }), part(disc(0.17, 10), CLOTH.ink, { p: [side * 0.62, 1.92, nose - 0.62], r: [0.9, 0, 0] }));
+  const door: Geo[] = [part(plaque(face, 0.1, 12), GREY.light, { p: [0, 0, nose - 0.05] })];
+  door.push(part(cylinder(0.86, 0.86, 0.1, 18), STONE.pale, { p: [0, 0.78, nose + 0.02], r: [Math.PI / 2, 0, 0] }), part(cylinder(0.74, 0.74, 0.1, 18), "#2f9a94", { p: [0, 0.78, nose + 0.05], r: [Math.PI / 2, 0, 0] }));
+  for (const x of [-0.37, 0, 0.37]) door.push(part(box(0.03, 1.2 - Math.abs(x) * 0.5, 0.02), "#237a77", { p: [x, 0.78, nose + 0.105] }));
+  door.push(part(ball(0.09, 1), ROOF.gold, { p: [0.36, 0.8, nose + 0.13] }));
+  for (const side of [-1, 1]) door.push(part(torus(0.19, 0.08, 11, 4), SCALES.light, { p: [side * 0.62, 1.93, nose - 0.62], r: [Math.PI / 2 - 0.5, 0, 0] }), part(disc(0.17, 10), CLOTH.ink, { p: [side * 0.62, 1.92, nose - 0.62], r: [0.9, 0, 0] }));
+  parts.push(...quiet(door));
   // Ears, and the plates over its back.
-  for (const side of [-1, 1]) parts.push(part(tube([{ p: [side * 1.25, high - 0.7, 0.9], r: 0.3 }, { p: [side * 1.5, high - 0.12, 0.72], r: 0.24 }, { p: [side * 1.62, high + 0.38, 0.42], r: 0.13 }], 7, 2), STONE.pale));
+  for (const side of [-1, 1]) parts.push(part(tube([{ p: [side * 1.25, high - 0.7, 0.9], r: 0.3 }, { p: [side * 1.5, high - 0.12, 0.72], r: 0.24 }, { p: [side * 1.62, high + 0.38, 0.42], r: 0.13 }], 7, 1), STONE.pale));
   const plates = [
     [0.75, 0.85],
     [0.28, 1],
@@ -162,7 +166,8 @@ export function buildDen(): Geo {
   plates.forEach(([z, size], i) => {
     const y = 0.75 + (high - 0.75) * Math.max(0, 1 - (Math.abs(z) / (round * 1.05)) ** 2.2) ** (1 / 2.2);
     // Each plate is round-topped, like a petal stood on end.
-    parts.push(part(ball(0.62 * size, 1), i % 2 ? SCALES.plate : SCALES.plateDark, { p: [0, y + 0.3 * size, z], r: [Math.atan2(z, 3.2) * 0.9, 0, 0], s: [0.26, 1.18, 0.74] }));
+    const petal = turned([[0, -1], [0.72, -0.62], [1, 0], [0.72, 0.68], [0, 1]], 8);
+    parts.push(part(petal, i % 2 ? SCALES.plate : SCALES.plateDark, { p: [0, y + 0.3 * size, z], r: [Math.atan2(z, 3.2) * 0.9, 0, 0], s: [0.16 * size, 0.73 * size, 0.46 * size] }));
   });
   // The tail, from the back round the west side of the wall to the front, with a leaf on its end.
   const tail = Array.from({ length: 9 }, (_, i) => {
@@ -171,24 +176,26 @@ export function buildDen(): Geo {
     return { p: [Math.sin(angle) * r, 0.36 - i * 0.02, Math.cos(angle) * r] as Vec3, r: 0.56 - i * 0.045 };
   });
   parts.push(part(tube(tail, 8, 2), SCALES.light));
-  for (let i = 1; i < 8; i++) parts.push(part(ball(0.2 - i * 0.012, 1), SCALES.plate, { p: [tail[i].p[0], tail[i].p[1] + tail[i].r, tail[i].p[2]], s: [0.8, 1, 0.8] }));
+  for (let i = 1; i < 8; i++) parts.push(...quiet([part(cone(0.19 - i * 0.012, 0.42 - i * 0.02, 6), SCALES.plate, { p: [tail[i].p[0], tail[i].p[1] + tail[i].r + 0.06, tail[i].p[2]] })]));
   const tip = tail[8].p;
   parts.push(part(ball(0.36, 1), SCALES.plate, { p: [tip[0] + 0.12, 0.28, tip[2] + 0.22], s: [0.9, 0.7, 1.25] }));
   // Two big soft paws, one each side of the door.
   for (const side of [-1, 1]) {
-    parts.push(part(ball(0.62, 2), SCALES.light, { p: [side * 1.98, 0.32, 2.78], s: [0.95, 0.75, 1.2] }));
-    for (const k of [-1, 0, 1]) parts.push(part(ball(0.17, 0), STONE.pale, { p: [side * 1.98 + k * 0.33, 0.17, 3.42 - Math.abs(k) * 0.12] }));
+    parts.push(part(ball(0.62, 1), SCALES.light, { p: [side * 1.98, 0.32, 2.78], s: [0.95, 0.75, 1.2] }));
+    parts.push(...quiet([-1, 0, 1].map((k) => part(ball(0.17, 0), STONE.pale, { p: [side * 1.98 + k * 0.33, 0.17, 3.42 - Math.abs(k) * 0.12] }))));
   }
   return whole(parts);
 }
 
 /** A soft patch of paint in the shape of suds: white balls of every size. */
 function suds(rng: () => number, x: number, y: number, z: number, count: number, spread: number): Geo[] {
-  return Array.from({ length: count }, () => {
-    const [angle, r] = [rng() * Math.PI * 2, Math.sqrt(rng()) * spread];
-    const size = randRange(rng, 0.12, 0.34);
-    return part(ball(size, size > 0.2 ? 1 : 0), rng() < 0.3 ? "#dff1fb" : "#ffffff", { p: [x + Math.sin(angle) * r, y + size * 0.3, z + Math.cos(angle) * r] });
-  });
+  return quiet(
+    Array.from({ length: count }, () => {
+      const [angle, r] = [rng() * Math.PI * 2, Math.sqrt(rng()) * spread];
+      const size = randRange(rng, 0.12, 0.34);
+      return part(ball(size, size > 0.27 ? 1 : 0), rng() < 0.3 ? "#dff1fb" : "#ffffff", { p: [x + Math.sin(angle) * r, y + size * 0.3, z + Math.cos(angle) * r] });
+    }),
+  );
 }
 
 /** The bubble pool: a ring of smooth stones round warm soapy water, with suds heaped along one side. */
@@ -210,14 +217,17 @@ export function buildPool(): Geo {
 /** The dragonets' basket: plaited straw with a blanket in it and five cushions, one for each of them. */
 export function buildNest(beds: readonly { x: number; z: number }[] = []): Geo {
   const r = NEST_SITE.radius;
-  const parts: Geo[] = [part(disc(r - 0.2, 20), CLOTH.rose, { p: [0, 0.05, 0] }), part(cylinder(r - 0.24, r - 0.18, 0.12, 20, true), CLOTH.cream, { p: [0, 0.04, 0] })];
-  for (const [y, thick, colour] of [[0.1, 0.2, HAY.dark], [0.32, 0.18, HAY.light], [0.5, 0.16, HAY.mid]] as const) parts.push(part(torus(r - 0.2, thick, 22, 6), colour, { p: [0, y, 0], r: [Math.PI / 2, 0, 0] }));
+  const parts: Geo[] = quiet([part(disc(r - 0.2, 20), CLOTH.rose, { p: [0, 0.05, 0] }), part(cylinder(r - 0.24, r - 0.18, 0.12, 20, true), CLOTH.cream, { p: [0, 0.04, 0] })]);
+  for (const [y, thick, colour] of [[0.1, 0.2, HAY.dark], [0.32, 0.18, HAY.light], [0.5, 0.16, HAY.mid]] as const) {
+    const roll = [part(torus(r - 0.2, thick, 20, 5), colour, { p: [0, y, 0], r: [Math.PI / 2, 0, 0] })];
+    parts.push(...(y > 0.4 ? roll : quiet(roll)));
+  }
   for (let i = 0; i < 22; i++) {
     const angle = (i / 22) * Math.PI * 2;
-    parts.push(part(box(0.09, 0.62, 0.06), HAY.dark, { p: [Math.sin(angle) * (r - 0.02), 0.28, Math.cos(angle) * (r - 0.02)], r: [0, angle, i % 2 ? 0.5 : -0.5] }));
+    parts.push(...quiet([part(box(0.09, 0.62, 0.06), HAY.dark, { p: [Math.sin(angle) * (r - 0.02), 0.28, Math.cos(angle) * (r - 0.02)], r: [0, angle, i % 2 ? 0.5 : -0.5] })]));
   }
   const covers = [CLOTH.plum, CLOTH.gold, CLOTH.sky, CLOTH.moss, CLOTH.coral];
-  beds.forEach((bed, i) => parts.push(part(ball(0.36, 1), covers[i % 5], { p: [bed.x - NEST_SITE.x, 0.09, bed.z - NEST_SITE.z], s: [1, 0.24, 1] })));
+  parts.push(...quiet(beds.map((bed, i) => part(turned([[0.27, -0.6], [0.36, 0], [0.24, 0.8], [0.001, 1]], 9), covers[i % 5], { p: [bed.x - NEST_SITE.x, 0.09, bed.z - NEST_SITE.z], s: [1, 0.086, 1] }))));
   return whole(parts);
 }
 
@@ -226,15 +236,15 @@ export function buildHoop(): Geo {
   const rng = createRng(8);
   const [y, r] = [2.4, 1.45];
   const parts: Geo[] = [
-    part(torus(r, 0.075, 26, 6), ROOF.gold, { p: [0, y, 0] }),
+    part(torus(r, 0.075, 24, 4), ROOF.gold, { p: [0, y, 0] }),
     part(cylinder(0.07, 0.1, y - r + 0.05, 8), CLOTH.plum, { p: [0, (y - r) / 2, 0] }),
     part(cylinder(0.34, 0.42, 0.16, 12), STONE.pale, { p: [0, 0.06, 0] }),
-    part(ball(0.13, 1), ROOF.gold, { p: [0, y - r - 0.02, 0] }),
-    ...suds(rng, 0, 0.13, 0, 6, 0.22),
+    ...quiet([part(ball(0.13, 0), ROOF.gold, { p: [0, y - r - 0.02, 0] })]),
+    ...suds(rng, 0, 0.13, 0, 5, 0.22),
   ];
-  for (let i = 0; i < 12; i++) {
-    const angle = (i / 12) * Math.PI * 2;
-    parts.push(part(ball(0.1, 0), i % 2 ? "#ffffff" : "#ffd9ea", { p: [Math.sin(angle) * r, y + Math.cos(angle) * r, 0] }));
+  for (let i = 0; i < 10; i++) {
+    const angle = (i / 10) * Math.PI * 2;
+    parts.push(...quiet([part(ball(0.1, 0), i % 2 ? "#ffffff" : "#ffd9ea", { p: [Math.sin(angle) * r, y + Math.cos(angle) * r, 0] })]));
   }
   return whole(parts);
 }
@@ -257,17 +267,19 @@ export function buildHome(): Geo {
     const leaf = [
       part(box(0.14, long, deep * 2), CLOTH.plum),
       part(box(0.3, long - 0.35, deep * 2 - 0.26), CLOTH.cream, { p: [-side * 0.2, -0.05, 0] }),
-      ...[-0.09, 0.03, 0.14].map((k) => part(box(0.02, long - 0.36, deep * 2 - 0.25), "#e2d3b3", { p: [-side * (0.2 + k), -0.05, 0] })),
-      // Gold corners and a gold line round the cover.
-      ...[-1, 1].flatMap((k) => [-1, 1].map((j) => part(box(0.05, 0.5, 0.5), ROOF.gold, { p: [side * 0.07, k * (long / 2 - 0.24), j * (deep - 0.24)] }))),
-      ...[-1, 1].map((k) => part(box(0.03, 0.06, deep * 2 - 1.1), ROOF.gold, { p: [side * 0.075, k * (long / 2 - 0.62), 0] })),
+      ...quiet([
+        ...[-0.09, 0.03, 0.14].map((k) => part(box(0.02, long - 0.36, deep * 2 - 0.25), "#e2d3b3", { p: [-side * (0.2 + k), -0.05, 0] })),
+        // Gold corners and a gold line round the cover.
+        ...[-1, 1].flatMap((k) => [-1, 1].map((j) => part(box(0.05, 0.5, 0.5), ROOF.gold, { p: [side * 0.07, k * (long / 2 - 0.24), j * (deep - 0.24)] }))),
+        ...[-1, 1].map((k) => part(box(0.03, 0.06, deep * 2 - 1.1), ROOF.gold, { p: [side * 0.075, k * (long / 2 - 0.62), 0] })),
+      ]),
       ...put([at(board("milo", { size: 0.95, weight: 0.075, ink: CLOTH.ink, face: CLOTH.cream, edge: ROOF.gold, margin: 0.12 }), { p: [0, 0, 0] })], side * 0.13, 0.35, 0, (side * Math.PI) / 2),
     ].map((g) => at(g, { r: [0, 0, side * lean] }));
     parts.push(...put(leaf, side * (half / 2 + 0.02), ridge / 2 - 0.02, 0));
   }
   // The back of the book along the ridge, with raised gold bands.
   parts.push(part(capsule(0.2, deep * 2 - 0.4, 10, 3), CLOTH.plum, { p: [0, ridge - 0.02, 0], r: [Math.PI / 2, 0, 0] }));
-  for (const z of [-1.1, 0, 1.1]) parts.push(part(torus(0.21, 0.045, 12, 5), ROOF.gold, { p: [0, ridge - 0.02, z] }));
+  for (const z of [-1.1, 0, 1.1]) parts.push(...quiet([part(torus(0.21, 0.045, 10, 4), ROOF.gold, { p: [0, ridge - 0.02, z] })]));
   // The two ends, each a page.
   const end = new THREE.Shape();
   end.moveTo(-half + 0.3, -0.25);
@@ -277,7 +289,7 @@ export function buildHome(): Geo {
   for (const side of [-1, 1]) parts.push(part(slab(end, 0.12), STONE.pale, { p: [0, 0, side * (deep - 0.3)] }));
   const front = deep - 0.24;
   parts.push(...put(archDoor(1.05, 1.62, CLOTH.moss), 0, 0, front + 0.04));
-  parts.push(part(torus(0.27, 0.06, 14, 5), WINDOW.frame, { p: [0, 2.3, front + 0.04] }), part(cylinder(0.26, 0.26, 0.05, 14), WINDOW.lit, { p: [0, 2.3, front + 0.03], r: [Math.PI / 2, 0, 0] }));
+  parts.push(...quiet([part(torus(0.27, 0.06, 14, 4), WINDOW.frame, { p: [0, 2.3, front + 0.04] }), part(disc(0.26, 14), WINDOW.lit, { p: [0, 2.3, front + 0.055], r: [Math.PI / 2, 0, 0] })]));
   parts.push(...put(archWindow(0.6, 0.95, true), 0, 1.5, -front - 0.02, Math.PI));
   // The ribbon, out over the door, with a notch in its end.
   parts.push(...ribbon(ridge - 0.12, deep));
@@ -285,7 +297,7 @@ export function buildHome(): Geo {
   parts.push(part(box(1.3, 0.12, 0.55), STONE.mid, { p: [0, 0.03, deep + 0.12] }));
   for (const [x, colour] of [[-0.98, CLOTH.rose], [0.98, CLOTH.gold]] as const) {
     parts.push(part(cylinder(0.2, 0.14, 0.3, 8), "#c9764f", { p: [x, 0.14, deep + 0.02] }));
-    for (const [dx, dy, dz] of [[-0.09, 0.4, 0], [0.1, 0.44, 0.04], [0, 0.5, -0.08]]) parts.push(part(ball(0.12, 1), dy > 0.43 ? colour : LEAF.hedge, { p: [x + dx, dy, deep + 0.02 + dz] }));
+    for (const [dx, dy, dz] of [[-0.09, 0.4, 0], [0.1, 0.44, 0.04], [0, 0.5, -0.08]]) parts.push(...quiet([part(ball(0.12, dy > 0.43 ? 1 : 0), dy > 0.43 ? colour : LEAF.hedge, { p: [x + dx, dy, deep + 0.02 + dz] })]));
   }
   return whole(parts);
 }
@@ -298,7 +310,7 @@ function ribbon(top: number, deep: number): Geo[] {
     [w, y, z],
   ];
   const rows = [row(top, deep - 0.3), row(top - 0.02, deep + 0.12), row(top - 0.3, deep + 0.22), row(top - 0.85, deep + 0.2)];
-  return [paint(skin(rows, true), CLOTH.coral), paint(skin(rows), CLOTH.coral)];
+  return quiet([paint(skin(rows, true), CLOTH.coral), paint(skin(rows), CLOTH.coral)]);
 }
 
 // ---------------------------------------------------------------------------
@@ -338,14 +350,15 @@ export function buildHedge(long: number, deep: number, high: number, seed: numbe
   for (let i = 0; i < clumps; i++) {
     const side = i % 2 ? 1 : -1;
     const y = randRange(rng, 0.14, high * 0.78);
-    const size = randRange(rng, 0.17, 0.27);
-    parts.push(part(ball(size, 0), y > high * 0.5 ? LEAF.hedgeTop : LEAF.hedge, { p: [randRange(rng, -half + 0.2, half - 0.2), y, side * (d - size * 0.32)], s: [1, 0.9, 0.55], r: [0, 0, rng() * 3] }));
+    const size = randRange(rng, 0.2, 0.3);
+    const leaves = at(clump(size, y > high * 0.5 ? LEAF.hedgeTop : LEAF.hedge, 4, 0.3), { r: [0, 0, rng() * 3] });
+    parts.push(...quiet(put([leaves], randRange(rng, -half + 0.2, half - 0.2), y, side * (d + 0.012), side > 0 ? 0 : Math.PI)));
   }
   if (flowers) {
     for (let i = 0; i < Math.round(long * 1.3); i++) {
       const side = i % 2 ? 1 : -1;
       const y = randRange(rng, 0.25, high * 0.86);
-      parts.push(part(ball(0.09, 0), flowers[i % flowers.length], { p: [randRange(rng, -half + 0.2, half - 0.2), y, side * (d + 0.03 - Math.max(0, y - high * 0.7) * 0.7)] }));
+      parts.push(...quiet([part(ball(0.09, 0), flowers[i % flowers.length], { p: [randRange(rng, -half + 0.2, half - 0.2), y, side * (d + 0.03 - Math.max(0, y - high * 0.7) * 0.7)] })]));
     }
   }
   return whole(parts);
@@ -354,13 +367,12 @@ export function buildHedge(long: number, deep: number, high: number, seed: numbe
 /** A bush clipped into three balls, one on top of the other, in a stone pot; every other one is clipped into a twist. */
 export function buildTopiary(index: number): Geo {
   const parts: Geo[] = [
-    part(cylinder(0.46, 0.34, 0.5, 12), STONE.light, { p: [0, 0.24, 0] }),
-    part(torus(0.45, 0.06, 14, 5), STONE.pale, { p: [0, 0.49, 0], r: [Math.PI / 2, 0, 0] }),
-    part(disc(0.42, 12), "#7d5539", { p: [0, 0.48, 0] }),
-    part(cylinder(0.08, 0.1, 0.6, 6), TIMBER.mid, { p: [0, 0.75, 0] }),
+    part(cylinder(0.46, 0.34, 0.5, 12, true), STONE.light, { p: [0, 0.24, 0] }),
+    ...quiet([part(torus(0.45, 0.06, 12, 4), STONE.pale, { p: [0, 0.49, 0], r: [Math.PI / 2, 0, 0] }), part(disc(0.42, 12), "#7d5539", { p: [0, 0.48, 0] })]),
+    part(cylinder(0.08, 0.1, 0.6, 6, true), TIMBER.mid, { p: [0, 0.75, 0] }),
   ];
   if (index % 2 === 0) {
-    for (const [y, r] of [[1.32, 0.55], [2.05, 0.38], [2.58, 0.24]]) parts.push(paintGradient(at(ball(r, 2), { p: [0, y, 0] }), LEAF.hedgeDark, LEAF.hedgeTop));
+    for (const [y, r] of [[1.32, 0.55], [2.05, 0.38], [2.58, 0.24]]) parts.push(paintGradient(at(ball(r, r > 0.5 ? 2 : 1), { p: [0, y, 0] }), LEAF.hedgeDark, LEAF.hedgeTop));
   } else {
     // A twist: one long roll of leaves that winds up to a point.
     const joints = Array.from({ length: 15 }, (_, i) => {
@@ -369,7 +381,7 @@ export function buildTopiary(index: number): Geo {
       const r = 0.34 * (1 - t);
       return { p: [Math.sin(angle) * r, 0.98 + t * 1.72, Math.cos(angle) * r] as Vec3, r: 0.23 * (1 - t * 0.72) };
     });
-    parts.push(paintGradient(tube(joints, 7, 2), LEAF.hedgeDark, LEAF.hedgeTop), part(cone(0.4, 1.7, 9), LEAF.hedgeDark, { p: [0, 1.72, 0] }));
+    parts.push(paintGradient(tube(joints, 6, 2), LEAF.hedgeDark, LEAF.hedgeTop), part(cone(0.4, 1.7, 9), LEAF.hedgeDark, { p: [0, 1.72, 0] }));
   }
   return whole(parts);
 }
@@ -382,8 +394,7 @@ export function buildTopiary(index: number): Geo {
 function endPost(x: number, tall: number, flag: string): Geo[] {
   return [
     part(cylinder(0.075, 0.085, tall + 0.3, 8), CLOTH.cream, { p: [x, tall / 2 - 0.15, 0] }),
-    part(cylinder(0.082, 0.084, 0.22, 8), flag, { p: [x, tall * 0.55, 0] }),
-    part(ball(0.13, 1), ROOF.gold, { p: [x, tall + 0.08, 0] }),
+    ...quiet([part(cylinder(0.082, 0.084, 0.22, 8, true), flag, { p: [x, tall * 0.55, 0] }), part(ball(0.13, 1), ROOF.gold, { p: [x, tall + 0.08, 0] })]),
   ];
 }
 
@@ -394,15 +405,21 @@ function logs(half: number, deep: number, high: number, seed: number): Geo[] {
   const rng = createRng(seed);
   const parts: Geo[] = [];
   for (const [r, z, long] of [[high / 2, -0.06, half * 2 - 0.1], [high * 0.34, deep / 2 - 0.12, half * 2 - 0.9]] as const) {
-    parts.push(part(cylinder(r, r, long, 12), BIRCH.bark, { p: [0, r, z], r: [0, 0, Math.PI / 2] }));
+    parts.push(part(cylinder(r, r, long, 12, true), BIRCH.bark, { p: [0, r, z], r: [0, 0, Math.PI / 2] }));
+    const marks: Geo[] = [];
+    // The cut ends: pale wood, with one ring of a year in each, drawn as rounds that lie one on another.
     for (const side of [-1, 1]) {
-      parts.push(part(cylinder(r * 0.93, r * 0.93, 0.03, 12), BIRCH.cut, { p: [(side * long) / 2, r, z], r: [0, 0, Math.PI / 2] }));
-      parts.push(part(torus(r * 0.5, 0.025, 12, 4), BIRCH.ring, { p: [side * (long / 2 + 0.016), r, z], r: [0, Math.PI / 2, 0] }));
+      for (const [share, colour] of [[1, BIRCH.bark], [0.93, BIRCH.cut], [0.58, BIRCH.ring], [0.46, BIRCH.cut]] as const) {
+        marks.push(part(disc(r * share, 12), colour, { p: [side * (long / 2 + (1 - share) * 0.03), r, z], r: [0, 0, (-side * Math.PI) / 2] }));
+      }
     }
     for (let i = 0; i < Math.round(long * 1.6); i++) {
       const angle = randRange(rng, -1.4, 1.4);
-      parts.push(part(box(randRange(rng, 0.12, 0.34), 0.012, 0.055), BIRCH.mark, { p: [randRange(rng, -long / 2 + 0.3, long / 2 - 0.3), r + Math.cos(angle) * r, z + Math.sin(angle) * r], r: [angle, 0, 0] }));
+      const [half, deepHalf] = [randRange(rng, 0.06, 0.17), 0.03];
+      const mark = patch([[-half, 0, deepHalf], [half, 0, deepHalf], [half, 0, -deepHalf], [-half, 0, -deepHalf]], BIRCH.mark);
+      marks.push(at(mark, { p: [randRange(rng, -long / 2 + 0.3, long / 2 - 0.3), r + Math.cos(angle) * (r + 0.008), z + Math.sin(angle) * (r + 0.008)], r: [angle, 0, 0] }));
     }
+    parts.push(...quiet(marks));
   }
   return parts;
 }
@@ -420,13 +437,13 @@ function fence(h: HurdleSpec): Geo[] {
   const parts: Geo[] = [];
   for (const y of [h.high * 0.45, h.high - 0.07]) {
     const stripes = 8;
-    for (let i = 0; i < stripes; i++) parts.push(part(cylinder(0.07, 0.07, (h.half * 2) / stripes, 8, true), i % 2 ? CLOTH.cream : CLOTH.rose, { p: [-h.half + ((i + 0.5) * h.half * 2) / stripes, y, 0], r: [0, 0, Math.PI / 2] }));
+    for (let i = 0; i < stripes; i++) parts.push(part(cylinder(0.07, 0.07, (h.half * 2) / stripes, 7, true), i % 2 ? CLOTH.cream : CLOTH.rose, { p: [-h.half + ((i + 0.5) * h.half * 2) / stripes, y, 0], r: [0, 0, Math.PI / 2] }));
   }
   for (const side of [-1, 1]) {
     const x = side * (h.half + 0.12);
     parts.push(part(cylinder(0.09, 0.1, 1.75, 8), CLOTH.cream, { p: [x, 0.65, 0] }));
-    parts.push(part(cylinder(0.55, 0.55, 0.08, 20), CLOTH.plum, { p: [x, 1.72, 0], r: [Math.PI / 2, 0, 0] }), part(torus(0.55, 0.045, 20, 5), CLOTH.cream, { p: [x, 1.72, 0] }));
-    parts.push(...put(signShape(sign), x, 1.72, 0));
+    parts.push(part(cylinder(0.55, 0.55, 0.08, 18), CLOTH.plum, { p: [x, 1.72, 0], r: [Math.PI / 2, 0, 0] }));
+    parts.push(...quiet([part(torus(0.55, 0.045, 18, 4), CLOTH.cream, { p: [x, 1.72, 0] }), ...put(signShape(sign), x, 1.72, 0)]));
   }
   return parts;
 }
@@ -456,8 +473,8 @@ export function buildArch(arch: Pick<CourseArch, "word">): Geo {
   for (const side of [-1, 1]) {
     const x = side * ARCH.half;
     parts.push(part(cylinder(ARCH.post * 0.62, ARCH.post * 0.85, top + 0.3, 8), CLOTH.cream, { p: [x, top / 2 - 0.15, 0] }));
-    for (let i = 0; i < 5; i++) parts.push(part(cylinder(ARCH.post * 0.86, ARCH.post * 0.9, 0.42, 8), band, { p: [x, 0.55 + i * 1.15, 0] }));
-    parts.push(part(ball(0.2, 1), ROOF.gold, { p: [x, top + 0.16, 0] }), part(cylinder(0.3, 0.34, 0.24, 8), STONE.mid, { p: [x, 0.06, 0] }));
+    for (let i = 0; i < 5; i++) parts.push(...quiet([part(cylinder(ARCH.post * 0.86, ARCH.post * 0.9, 0.42, 8, true), band, { p: [x, 0.55 + i * 1.15, 0] })]));
+    parts.push(...quiet([part(ball(0.2, 1), ROOF.gold, { p: [x, top + 0.16, 0] }), part(cylinder(0.3, 0.34, 0.24, 8), STONE.mid, { p: [x, 0.06, 0] })]));
   }
   // The board hangs from a beam that goes from pole to pole.
   parts.push(part(rod([-ARCH.half, top - 0.05, 0], [ARCH.half, top - 0.05, 0], 0.055, 6), TIMBER.pale));
@@ -467,7 +484,7 @@ export function buildArch(arch: Pick<CourseArch, "word">): Geo {
     parts.push(part(box(5.2, 1.36, 0.14), CLOTH.plum, { p: [0, y, 0] }), ...[-1, 1].map((k) => part(box(5.36, 0.12, 0.2), ROOF.gold, { p: [0, y + k * 0.68, 0] })), ...[-1, 1].map((k) => part(box(0.12, 1.46, 0.2), ROOF.gold, { p: [k * 2.62, y, 0] })));
     for (const turn of [0, Math.PI]) {
       parts.push(...put(horseshoe(1.06), 0, y, 0, 0).map((g) => at(g, { p: [0, 0, turn ? 0.11 : -0.11] })));
-      for (const x of [-1.6, 1.6]) parts.push(...put([cutOut(starShape(0.42, 0.2), CLOTH.gold)], turn ? x : -x, y, turn ? 0.08 : -0.08, turn ? 0 : Math.PI));
+      for (const x of [-1.6, 1.6]) parts.push(...put([cutOut(starShape(0.42, 0.2), CLOTH.gold)], turn ? x : -x, y, turn ? 0.08 : -0.08, turn ? 0 : Math.PI).flatMap((g) => quiet([g])));
     }
   } else {
     const face = () => board(arch.word!, { size: ARCH_WORD, weight: 0.075, ink: CLOTH.ink, face: CLOTH.cream, edge: band, margin: 0.09, least: 4.3 });
@@ -498,12 +515,12 @@ export function buildGardenArch(half: number): Geo {
   const rng = createRng(29);
   const spring = 2.35;
   const parts: Geo[] = [-1, 1].map((side) => part(cylinder(0.09, 0.12, spring + 0.3, 8), TIMBER.pale, { p: [side * half, spring / 2 - 0.15, 0] }));
-  parts.push(part(torus(half, 0.09, 18, 6, Math.PI), TIMBER.pale, { p: [0, spring, 0] }));
+  parts.push(part(torus(half, 0.09, 16, 5, Math.PI), TIMBER.pale, { p: [0, spring, 0] }));
   const roses = [CLOTH.rose, CLOTH.cream, CLOTH.coral];
   const clump = (x: number, y: number, i: number) => {
     const size = randRange(rng, 0.2, 0.3);
     parts.push(part(ball(size, 0), i % 2 ? LEAF.hedge : LEAF.hedgeTop, { p: [x, y, randRange(rng, -0.1, 0.1)], r: [rng() * 3, rng() * 3, 0] }));
-    if (i % 2 === 0) for (const z of [-1, 1]) parts.push(part(ball(0.11, 0), roses[i % 3], { p: [x + randRange(rng, -0.1, 0.1), y + randRange(rng, -0.1, 0.1), z * (size + 0.02)] }));
+    if (i % 2 === 0) for (const z of [-1, 1]) parts.push(...quiet([part(ball(0.11, 0), roses[i % 3], { p: [x + randRange(rng, -0.1, 0.1), y + randRange(rng, -0.1, 0.1), z * (size + 0.02)] })]));
   };
   for (let i = 0; i < 6; i++) for (const side of [-1, 1]) clump(side * half, 0.2 + i * 0.4, i + (side > 0 ? 1 : 0));
   for (let i = 0; i <= 14; i++) {
@@ -521,7 +538,8 @@ export function buildGardenArch(half: number): Geo {
 export function buildShed(): Geo {
   const [half, wall, ridge] = [1.25, 2, 3.1];
   const parts: Geo[] = [part(box(half * 2, wall + 0.3, half * 2), "#6f9fbd", { p: [0, wall / 2 - 0.15, 0] })];
-  for (let i = 0; i < 6; i++) for (const side of [-1, 1]) parts.push(part(box(0.04, wall, 0.03), "#5a86a3", { p: [-half + 0.22 + i * 0.41, wall / 2, side * (half + 0.01)] }), part(box(0.03, wall, 0.04), "#5a86a3", { p: [side * (half + 0.01), wall / 2, -half + 0.22 + i * 0.41] }));
+  const trim: Geo[] = [];
+  for (let i = 0; i < 6; i++) for (const side of [-1, 1]) trim.push(part(box(0.04, wall, 0.03), "#5a86a3", { p: [-half + 0.22 + i * 0.41, wall / 2, side * (half + 0.01)] }), part(box(0.03, wall, 0.04), "#5a86a3", { p: [side * (half + 0.01), wall / 2, -half + 0.22 + i * 0.41] }));
   const gable = new THREE.Shape();
   gable.moveTo(-half, 0);
   gable.lineTo(half, 0);
@@ -532,8 +550,9 @@ export function buildShed(): Geo {
   const rise = ((ridge - wall) * (half + 0.24)) / half;
   for (const side of [-1, 1]) parts.push(...slope(half * 2 + 0.32, half + 0.24, rise, ROOF.plum, 3).map((g) => at(g, { p: [0, 0, half + 0.24] })).map((g) => at(g, { p: [0, ridge - rise, 0], r: [0, (side * Math.PI) / 2, 0] })));
   parts.push(part(box(0.2, 0.14, half * 2 + 0.4), ROOF.gold, { p: [0, ridge + 0.1, 0] }));
-  parts.push(part(box(1.16, 1.72, 0.08), CLOTH.cream, { p: [0, 0.84, half + 0.02] }), part(box(0.98, 1.6, 0.08), CLOTH.coral, { p: [0, 0.8, half + 0.06] }), part(ball(0.06, 1), ROOF.gold, { p: [0.34, 0.82, half + 0.13] }));
-  parts.push(at(cutOut(heartShape(0.17), CLOTH.cream), { p: [0, 1.2, half + 0.105] }));
+  trim.push(part(box(1.16, 1.72, 0.08), CLOTH.cream, { p: [0, 0.84, half + 0.02] }), part(box(0.98, 1.6, 0.08), CLOTH.coral, { p: [0, 0.8, half + 0.06] }), part(ball(0.06, 1), ROOF.gold, { p: [0.34, 0.82, half + 0.13] }));
+  trim.push(at(cutOut(heartShape(0.17), CLOTH.cream), { p: [0, 1.2, half + 0.105] }));
+  parts.push(...quiet(trim));
   return whole(parts);
 }
 
@@ -541,8 +560,8 @@ export function buildShed(): Geo {
 export function buildBarrel(): Geo {
   const outline = [[0.45, -0.2], [0.47, 0.02], [0.57, 0.36], [0.58, 0.62], [0.5, 1.02], [0.42, 1.02], [0.42, 0.94], [0.01, 0.94]] as const;
   const parts: Geo[] = [part(turned(outline, 14), TIMBER.light)];
-  for (const [y, r] of [[0.18, 0.525], [0.86, 0.545]]) parts.push(part(torus(r, 0.032, 14, 4), METAL.iron, { p: [0, y, 0], r: [Math.PI / 2, 0, 0] }));
-  for (const [x, z, y] of [[0.2, 0.04, 1.03], [-0.17, 0.13, 1.03], [-0.05, -0.2, 1.03], [0.02, 0.02, 1.2], [0.13, 0.25, 1.02], [-0.25, -0.1, 1.02]]) parts.push(part(ball(0.15, 1), y > 1.1 ? FRUIT.appleDark : FRUIT.apple, { p: [x, y, z] }));
+  for (const [y, r] of [[0.18, 0.525], [0.86, 0.545]]) parts.push(...quiet([part(torus(r, 0.032, 14, 3), METAL.iron, { p: [0, y, 0], r: [Math.PI / 2, 0, 0] })]));
+  for (const [x, z, y] of [[0.2, 0.04, 1.03], [-0.17, 0.13, 1.03], [-0.05, -0.2, 1.03], [0.02, 0.02, 1.2], [0.13, 0.25, 1.02], [-0.25, -0.1, 1.02]]) parts.push(...quiet([part(ball(0.15, 1), y > 1.1 ? FRUIT.appleDark : FRUIT.apple, { p: [x, y, z] })]));
   return whole(parts);
 }
 
@@ -550,8 +569,10 @@ export function buildBarrel(): Geo {
 export function buildHay(): Geo {
   const bale = (): Geo[] => [
     paintGradient(box(1.3, 0.6, 0.72), HAY.mid, HAY.light),
-    ...[-0.36, 0.36].map((x) => part(box(0.05, 0.63, 0.75), HAY.dark, { p: [x, 0, 0] })),
-    ...[-0.5, -0.1, 0.24, 0.52].map((x, i) => part(rod([x, 0.28, (i % 2 ? 1 : -1) * 0.34], [x + 0.16, 0.4, (i % 2 ? 1 : -1) * 0.46], 0.022, 3), HAY.light)),
+    ...quiet([
+      ...[-0.36, 0.36].map((x) => part(box(0.05, 0.63, 0.75), HAY.dark, { p: [x, 0, 0] })),
+      ...[-0.5, -0.1, 0.24, 0.52].map((x, i) => part(rod([x, 0.28, (i % 2 ? 1 : -1) * 0.34], [x + 0.16, 0.4, (i % 2 ? 1 : -1) * 0.46], 0.022, 3), HAY.light)),
+    ]),
   ];
   return whole([...put(bale(), 0, 0.28, -0.37), ...put(bale(), 0, 0.28, 0.37), ...put(bale(), 0.05, 0.88, 0, 1.45)]);
 }
@@ -577,7 +598,7 @@ export function buildBookStack(step: Pick<StepSpec, "height" | "radius">): Geo {
       ...[0.32, 0.5, 0.68].map((t) => part(box(half * 2 - 0.15, 0.018, deep * 2 - 0.13), "#dccdab", { p: [0.05, thick * t, 0] })),
       // The rounded back, with gold bands on it.
       part(cylinder(thick / 2, thick / 2, deep * 2, 10), cover, { p: [-half + 0.02, thick / 2, 0], r: [Math.PI / 2, 0, 0], s: [0.62, 1, 1] }),
-      ...[-0.5, 0.5].map((k) => part(cylinder(thick / 2 + 0.014, thick / 2 + 0.014, 0.09, 10), ROOF.gold, { p: [-half + 0.02, thick / 2, k * deep], r: [Math.PI / 2, 0, 0], s: [0.66, 1, 0.955] })),
+      ...[-0.5, 0.5].map((k) => part(cylinder(thick / 2 + 0.014, thick / 2 + 0.014, 0.09, 10, true), ROOF.gold, { p: [-half + 0.02, thick / 2, k * deep], r: [Math.PI / 2, 0, 0], s: [0.66, 1, 0.955] })),
     ];
     parts.push(...put(book, 0, i * thick, 0, [0.12, -0.2, 0.3, -0.08, 0.2][i % 5] + (i % 2 ? Math.PI : 0)));
   }
@@ -610,7 +631,7 @@ export function buildHaystack(spec: Pick<BouncerSpec, "capRadius" | "capHeight">
   const parts: Geo[] = [
     part(turned([[r * 1.04, -0.2], [r * 1.05, h * 0.3], [r * 0.98, h * 0.55]], 18), HAY.mid),
     part(turned([[r * 0.98, h * 0.55], [r * 0.86, h * 0.8], [r * 0.6, h * 0.95], [0.001, h]], 18), HAY.light),
-    part(torus(r * 1.03, 0.045, 20, 4), HAY.dark, { p: [0, h * 0.33, 0], r: [Math.PI / 2, 0, 0] }),
+    part(torus(r * 1.03, 0.045, 18, 3), HAY.dark, { p: [0, h * 0.33, 0], r: [Math.PI / 2, 0, 0] }),
   ];
   const rng = createRng(31);
   for (let i = 0; i < 26; i++) {
@@ -624,7 +645,8 @@ export function buildHaystack(spec: Pick<BouncerSpec, "capRadius" | "capHeight">
     const [angle, d] = [i * 2.4, 0.16 + 0.68 * Math.sqrt(i / 30)];
     const [x, z] = [Math.sin(angle) * r * d, Math.cos(angle) * r * d];
     const y = h * (1.0 - 0.16 * d ** 3) - 0.012;
-    parts.push(part(box(0.34, 0.02, 0.035), i % 3 ? HAY.mid : HAY.dark, { p: [x, Math.min(y, h - 0.012), z], r: [0, angle * 1.7, 0] }));
+    const straw = patch([[-0.17, 0, 0.02], [0.17, 0, 0.02], [0.17, 0, -0.02], [-0.17, 0, -0.02]], i % 3 ? HAY.mid : HAY.dark);
+    parts.push(at(straw, { p: [x, Math.min(y + 0.012, h - 0.002), z], r: [0, angle * 1.7, 0] }));
   }
   return whole(parts);
 }
@@ -657,7 +679,7 @@ export function buildGreatBridge(bridge: BridgeSpec): Geo {
   side.closePath();
   const parts: Geo[] = [paintGradient(at(slab(side, wide - 0.1, 7), { r: [0, -Math.PI / 2, 0] }), STONE.dark, STONE.light)];
   for (const x of [-1, 1]) {
-    for (const s of [-3, 0, 3]) parts.push(part(torus(span + 0.1, 0.13, 12, 4, Math.PI), STONE.pale, { p: [x * (wide / 2 - 0.06), spring, s], r: [0, Math.PI / 2, 0] }));
+    for (const s of [-3, 0, 3]) parts.push(part(torus(span + 0.1, 0.13, 10, 3, Math.PI), STONE.pale, { p: [x * (wide / 2 - 0.06), spring, s], r: [0, Math.PI / 2, 0] }));
     // The wall along the side, stone by stone, and a paler course on top.
     const pieces = 14;
     const step = bridge.length / pieces;

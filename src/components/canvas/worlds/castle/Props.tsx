@@ -12,13 +12,14 @@ import { SteppingStones } from "./Crossing";
 import { HURDLE_GROUPS, LANDMARK_PIECES, buildCourseHurdles, hurdlesOut } from "./landmarks";
 import { CLOTH, ROOF, TIMBER } from "./palette";
 import { buildBookStack, buildGreatBridge, buildHaystack } from "./parkModels";
+import { castOnly, showAll } from "./shade";
 import { buildSolids } from "./solids";
 
 /** One model of the castle, built where it stands already. */
 function Model({ build }: { build: () => THREE.BufferGeometry }) {
   const geometry = useMemo(() => build(), [build]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow />;
+  return <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow onBeforeShadow={castOnly} onAfterShadow={showAll} />;
 }
 
 /** The jumps of the mown course. The first race has four, the second six and the third all eight; between races they are all out. */
@@ -26,7 +27,7 @@ function CourseHurdles() {
   const out = useGameStore((s) => hurdlesOut(s.activity?.game));
   const groups = useMemo(() => HURDLE_GROUPS.map(buildCourseHurdles), []);
   useEffect(() => () => groups.forEach((geometry) => geometry.dispose()), [groups]);
-  return groups.map((geometry, i) => <mesh key={i} geometry={geometry} material={propMaterial} visible={i < out} castShadow receiveShadow />);
+  return groups.map((geometry, i) => <mesh key={i} geometry={geometry} material={propMaterial} visible={i < out} castShadow receiveShadow onBeforeShadow={castOnly} onAfterShadow={showAll} />);
 }
 
 /** The wooden bridge at the north gate: warm planks, and gold and plum by turns on the posts. */
@@ -39,7 +40,7 @@ const PIECES = Object.entries(LANDMARK_PIECES);
 
 /**
  * Everything that stands once in Storybook Castle: the castle, the park's
- * landmarks and the arches of the course in four pieces, the jumps, the two
+ * landmarks and the arches of the course, place by place, the jumps, the two
  * bridges, the stepping stones, the giant books to hop up and the haystack
  * to bounce on; and what stops Milo at each.
  */
