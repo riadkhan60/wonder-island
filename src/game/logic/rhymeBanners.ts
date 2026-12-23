@@ -36,6 +36,8 @@ export interface BannersState extends CastleState {
   family: string;
   /** The word on the tower: none while the odd one is looked for. */
   word: string;
+  /** The words that hung there before, once its letter has been changed. */
+  was: readonly string[];
   /** Four words to choose from, or four letters. */
   offers: readonly string[];
   /** The places of those done with, in the order they were. */
@@ -67,7 +69,7 @@ function deal(state: BannersState): BannersState {
   const rng = createRng(state.seed + state.right * TURN_SPREAD);
   const fresh = FAMILIES.filter((f) => !state.dealt.includes(f.end));
   const home = pick(rng, state.task === "change" ? fresh.filter((f) => f.odd.length > 0) : fresh);
-  const base = { ...state, family: home.end, done: [], moved: state.played, shook: null, dealt: [...state.dealt, home.end] };
+  const base = { ...state, family: home.end, was: [], done: [], moved: state.played, shook: null, dealt: [...state.dealt, home.end] };
   if (state.task === "change") {
     const [word, ...others] = shuffle(rng, home.words.filter((w) => w.length === home.end.length + 1));
     return { ...base, word, offers: shuffle(rng, [...others.slice(0, 2).map((w) => w[0]), ...shuffle(rng, home.odd).slice(0, 2)]) };
@@ -81,7 +83,7 @@ function deal(state: BannersState): BannersState {
 
 export function startBanners(round: number, seed: number, now: number): BannersState {
   const fresh = newCastle(round, seed, now, BANNERS.turns);
-  return deal({ ...fresh, task: TASKS[fresh.round - 1], family: "", word: "", offers: [], done: [], moved: 0, shook: null, dealt: [] });
+  return deal({ ...fresh, task: TASKS[fresh.round - 1], family: "", word: "", was: [], offers: [], done: [], moved: 0, shook: null, dealt: [] });
 }
 
 const ask = (state: BannersState, first: boolean): BannersEvent => ({ type: "ask", task: state.task, word: state.word, offers: state.offers, first });
@@ -114,7 +116,8 @@ export function chooseBanner(state: BannersState, place: number): Played {
   }
   const done = [...state.done, place];
   const left = BANNERS.find[state.round - 1] - done.length;
-  const at: BannersState = { ...state, done, moved: state.played, shook: null, word: state.task === "change" ? word : state.word };
+  const changed = state.task === "change";
+  const at: BannersState = { ...state, done, moved: state.played, shook: null, word: changed ? word : state.word, was: changed ? [...state.was, state.word] : state.was };
   const found: BannersEvent = state.task === "odd" ? { type: "down", word, others } : { type: "up", word, with: state.word, left };
   if (left > 0) return { state: pickedNext({ ...stepDone(at), pick: place }, bannersOpen(at)), events: [found] };
   const right = state.right + 1;

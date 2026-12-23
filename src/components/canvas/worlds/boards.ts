@@ -25,7 +25,7 @@ interface Landing {
 }
 
 /** What makes a mesh the board of a game, spread on it: `placeAt` tells which of the board's places a spot is in, and gives -1 for a spot in none. */
-function boardPress<Id extends ActivityGame["id"]>(id: Id, placeAt: (state: GameStates[Id], at: Point3) => number) {
+export function boardPress<Id extends ActivityGame["id"]>(id: Id, placeAt: (state: GameStates[Id], at: Point3) => number) {
   return {
     onPointerDown(event: Landing) {
       if (event.pointerType === "mouse" && event.button !== 0) return;

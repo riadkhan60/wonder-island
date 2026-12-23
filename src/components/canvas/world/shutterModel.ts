@@ -4,7 +4,7 @@
  * moon hangs over the window and the flowers beside it are shut; after, the
  * sun is up and they are open, in the colour of their place. The two shutters
  * themselves, the words on them and the picture behind them belong to the
- * castle's own scene (`worlds/castle/Shutters.tsx`), as no two windows have
+ * castle's own scene (`worlds/castle/windows.ts`), as no two windows have
  * the same. The front of the window looks along +z.
  */
 import * as THREE from "three";

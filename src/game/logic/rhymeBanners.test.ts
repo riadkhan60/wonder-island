@@ -139,4 +139,28 @@ describe("Rhyme Banners", () => {
       expect(new Set(families).size).toBe(BANNERS.turns);
     }
   });
+
+  it("remembers the words the tower had before, in order, when its letter is changed, and none in the other rounds", () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      let state = tickBanners(startBanners(3, seed, 0), 0.5).state;
+      const words = [state.word];
+      expect(state.was).toEqual([]);
+      while (state.phase === "play") {
+        state = chooseBanner(state, bannersNext(state)!).state;
+        words.push(state.word);
+        expect(state.was).toEqual(words.slice(0, -1));
+      }
+      expect(new Set(words).size).toBe(1 + BANNERS.find[2]);
+      // The next turn begins with a word of its own, and nothing before it.
+      let later = state;
+      for (let t = 0.5; later.phase !== "play" && t < 30; t += 0.05) later = tickBanners(later, t).state;
+      expect(later.right).toBe(1);
+      expect(later.phase).toBe("play");
+      expect(later.was).toEqual([]);
+      for (const round of [1, 2]) {
+        const other = tickBanners(startBanners(round, seed, 0), 0.5).state;
+        expect(chooseBanner(other, bannersNext(other)!).state.was).toEqual([]);
+      }
+    }
+  });
 });

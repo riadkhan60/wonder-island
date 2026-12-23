@@ -40,7 +40,7 @@ import {
   hurdlesInRound,
   supportHeight,
 } from "./layout";
-import { BANK, BROOKS, CASTLE, COURSE_HALF, FORD, HALL_SITE, HILL, KITCHEN_GARDEN, LIBRARY_SITE, MAZE_SITE, MEADOW, PATH_HALF, POSTERN, SPAWN } from "./sites";
+import { CORNER_TOWERS, BANK, BROOKS, CASTLE, COURSE_HALF, FORD, HALL_SITE, HILL, KITCHEN_GARDEN, LIBRARY_SITE, MAZE_SITE, MEADOW, PATH_HALF, POSTERN, SPAWN } from "./sites";
 import { COURSE, brookDistance, courseDistance, courseNearest, insideMoat, moatDistance, pathDistance, terrainHeight } from "./terrain";
 
 const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -297,7 +297,7 @@ describe("the hints of Storybook Castle", () => {
     "castle-star-hall": (p) => Math.abs(p.x - HALL_SITE.x) < HALL_SITE.halfX && Math.abs(p.z - HALL_SITE.z) < HALL_SITE.halfZ,
     "castle-star-library": (p) => near(p, LIBRARY_SITE, LIBRARY_SITE.radius - 1),
     "castle-star-cushions": (p) => CHIMES.every((c) => near(p, c, 7)) && near(p, CUSHION_ARC, CUSHION_ARC.radius),
-    "castle-star-stones": (p) => near(p, STEPPING_STONES[4], 0.1),
+    "castle-star-stones": (p) => moatDistance(p.x, p.z) > 0.8 && behind(p, CORNER_TOWERS[1], STEPPING_STONES[8], 5) && !inCourtyard(p),
     "castle-star-north-bridge": (p) => near(p, NORTH_BRIDGE, 1) && p.z < CASTLE.north,
     "castle-star-maze": (p) => near(p, MAZE_SITE, 1.5),
     "castle-star-orchard": (p) => near(p, HILL, 1),

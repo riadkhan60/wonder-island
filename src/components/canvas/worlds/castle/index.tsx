@@ -11,14 +11,16 @@ import { PonyPieces } from "./PonyPieces";
 import { CastleProps } from "./Props";
 import { Roadway } from "./Roadway";
 import { buildScenerySolids } from "./solids";
+import { WordPieces } from "./WordPieces";
 
-/** What is drawn outside the physics world: the roads and brooks, what grows, and the ponies. */
+/** What is drawn outside the physics world: the roads and brooks, what grows, the ponies, and everything there is to read. */
 function Scenery() {
   return (
     <>
       <Roadway />
       <Decor />
       <PonyPieces />
+      <WordPieces />
     </>
   );
 }
