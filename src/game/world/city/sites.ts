@@ -73,6 +73,8 @@ export const SWITCH_SITE = { x: 4.08, z: -1.6, width: 1.2 } as const;
 
 /** The Gear Works, and Gordon's board of pegs on the front of it. */
 export const GEAR_WORKS_SITE = { x: -36, z: -8, radius: 5.2 } as const;
+/** Its walls: how far to either side of its middle they stand, and how far behind it and before it. */
+export const GEAR_WORKS_WALLS = { half: 4.4, back: -3.6, front: 4.5 } as const;
 export const GEAR_BOARD = { x: -36, z: -3.2, width: 8.4, height: 4.4, foot: 0.7 } as const;
 /** The water wheel at the end of the canal, turning about a line that runs north and south, high enough to walk under. */
 export const WHEEL_SITE = { x: -48.5, z: 4, y: 3.65, radius: 4, halfWidth: 1.3 } as const;
@@ -86,10 +88,16 @@ export const ENGINE_SITE = { x: -7.7, z: 17.3, radius: 1.2 } as const;
 
 /** The Sorting House, and the belt that runs along the front of it, from the east to the gate and the two boxes. */
 export const SORTING_SITE = { x: 32, z: -8, radius: 5.2 } as const;
+export const SORTING_WALLS = { half: 4.5, back: -3.4, front: 3.6 } as const;
 export const SORT_BELT = { z: -1.6, from: 37.4, gate: 32.6, height: 0.6 } as const;
+/** The two boxes behind the end of the belt: how far to either side of the gate their middles are, how wide they are to either side of that, and how far behind the belt's own middle they begin and end. The sign with the rule on it stands behind the left one, and the lever before it. */
+export const SORT_BOXES = { out: 1.32, half: 0.88, front: 0.6, end: 2.28 } as const;
 
 /** The Robot Yard: square tiles, `cols` across from the west and `rows` down from the north. */
 export const ROBOT_YARD = { x: -33, z: -45, tile: 1.8, cols: 7, rows: 6 } as const;
+/** The middle of a tile of the yard: how far east its column is, and how far south its row. */
+export const yardX = (col: number): number => ROBOT_YARD.x + (col - (ROBOT_YARD.cols - 1) / 2) * ROBOT_YARD.tile;
+export const yardZ = (row: number): number => ROBOT_YARD.z + (row - (ROBOT_YARD.rows - 1) / 2) * ROBOT_YARD.tile;
 /** The tiles on which Tock and Tick stand on their mats while nobody plays, from the first one at the back on the left, and those of the two crates that are there then. */
 export const ROBOT_REST = { tock: { col: 2, row: 2 }, tick: { col: 4, row: 2 }, crates: [{ col: 0, row: 0 }, { col: 6, row: 0 }] } as const;
 /** Ada's workshop, beside the yard. */

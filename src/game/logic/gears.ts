@@ -16,6 +16,9 @@ export interface GearAt {
 /** The radius of a gear where it meets another: so much for each of its teeth. */
 export const gearRadius = (teeth: number, per: number): number => teeth * per;
 
+/** How far a tooth reaches beyond the circle where two gears meet, and how much deeper the gap beside it is, for the same measure of each tooth. */
+export const GEAR_TOOTH = { tip: 1.6, gap: 2 } as const;
+
 /** The room between two gears: nothing when they turn each other, and less than nothing when there is no room for both. */
 export function gearGap(a: GearAt, b: GearAt, per: number): number {
   return Math.hypot(b.x - a.x, b.y - a.y) - gearRadius(a.teeth + b.teeth, per);

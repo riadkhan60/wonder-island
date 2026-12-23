@@ -67,9 +67,9 @@ export const HOVER = {
   leap: 10,
   /** How far it reaches from its middle. */
   radius: 1,
-  /** The tallest thing it floats up on to, and the room it needs over it to pass under something. */
+  /** The tallest thing it floats up on to, and the room it needs over it to pass under something. A deck nearer above it than that is one it can come down on, so the little bridges between the roofs have to be higher than a hop and this together. */
   climb: 0.7,
-  headroom: 2.6,
+  headroom: 2.2,
   /** How quickly it rises over what is under it, and sinks after it. */
   rise: 9,
   sink: 10,
@@ -265,9 +265,11 @@ function moved(hover: Hover, input: HoverInput, dt: number, world: HoverWorld, e
     if (throttle > 0 && speed > 0 && speed < top) speed = Math.min(top, speed + Math.abs(lost) * HOVER.gather);
   }
 
-  // A press is remembered for a moment, or kept for the edge ahead for as long as that is ahead.
-  let wish = input.hop && !hover.pressed ? HOVER.remember : Math.max(0, hover.wish - dt);
+  // A press is remembered for a moment, or kept for the edge ahead for as long as that is ahead. Where presses are kept,
+  // a button that has been held down since before the edge could be seen is as good as pressed once it can be.
   let { waits, crosses } = hover;
+  const held = input.hop && hover.pressed && !airborne && !waits && world.keeps !== undefined && world.ledge(hover.x, hover.z, yaw) !== null;
+  let wish = input.hop && (!hover.pressed || held) ? HOVER.remember : Math.max(0, hover.wish - dt);
   if (!airborne && (wish > 0 || waits)) {
     const asked = wish > 0;
     const ahead = world.ledge(hover.x, hover.z, yaw);

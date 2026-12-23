@@ -19,6 +19,8 @@ export interface InputState {
   jumpQueued: boolean;
   /** The jump key or button is down right now. Under the sea, holding it keeps Milo paddling. */
   jumpHeld: boolean;
+  /** It has gone down since the games last looked, though it may be up again already. */
+  jumpTapped: boolean;
   /** Camera orbit collected from mouse or touch drags, consumed by the camera. */
   cameraDragX: number;
   cameraDragY: number;
@@ -30,6 +32,7 @@ export const input: InputState = {
   stick: { x: 0, y: 0 },
   jumpQueued: false,
   jumpHeld: false,
+  jumpTapped: false,
   cameraDragX: 0,
   cameraDragY: 0,
   cameraZoom: 0,
@@ -83,6 +86,18 @@ export function consumeJump(): boolean {
 /** The jump key or button went down (`true`) or came up. A press is queued separately, with `queueJump`. */
 export function holdJump(down: boolean): void {
   input.jumpHeld = down;
+  if (down) input.jumpTapped = true;
+}
+
+/**
+ * The jump key or button as the games look at it, once a picture: down, or
+ * pressed and let go again since the picture before. On a slow phone a quick
+ * tap is over before anybody looks, and must count all the same.
+ */
+export function jumpNow(): boolean {
+  const down = input.jumpHeld || input.jumpTapped;
+  input.jumpTapped = false;
+  return down;
 }
 
 /** Releases everything. Called whenever a menu or conversation takes over. */
@@ -93,6 +108,7 @@ export function resetInput(): void {
   input.stick.y = 0;
   input.jumpQueued = false;
   input.jumpHeld = false;
+  input.jumpTapped = false;
   input.cameraDragX = 0;
   input.cameraDragY = 0;
   input.cameraZoom = 0;

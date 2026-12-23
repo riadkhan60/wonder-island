@@ -43,6 +43,20 @@ export interface HoverSlot {
 /** Which way a bend goes that Jett calls out: a zigzag is one bend after another, first one way and then the other. */
 export type HoverWay = "left" | "right" | "zigzag";
 
+type Spot = { x: number; z: number };
+
+/** The ways back to the road, round whatever stands beside it. */
+export interface HoverWays {
+  /** Whether nothing stands between two places. */
+  open(from: Spot, to: Spot): boolean;
+  /** Where to head for from a place to come to the road wherever it is nearest that way round, and how far along it one comes out there. Null while no way is known. */
+  toRoad(from: Spot): { head: Spot; along: number } | null;
+  /** Where to head for to come to one place. Null while no way is known. */
+  to(from: Spot, place: Spot): Spot | null;
+  /** Looks a little further, for so many seconds of the game: for the ways to the road from everywhere, and then for the one to a place, if there is one to come back to. */
+  look(from: Spot, place: Spot | null, seconds: number): void;
+}
+
 /** Where a cup is raced. */
 export interface HoverCourse {
   /** What the racers float over, and what stands in Milo's way. */
@@ -69,6 +83,7 @@ export interface HoverCourse {
   calls: readonly { along: number; way: HoverWay }[];
   /** The canal across the road: where its near bank falls away, and where the far bank is level again. */
   canal: { edge: number; far: number };
+  ways: HoverWays;
 }
 
 /** How the cup is run, in metres and seconds. */
@@ -253,7 +268,7 @@ export interface HoverCupState {
   /** Whether a hop is taking him over the canal just now, and whether he hopped it the last time he came to it. */
   leaping: boolean;
   hopped: boolean;
-  /** How far on he was when he was last seen to get on, and when that was, or when he was last told what to do. */
+  /** How far on he was when he was last seen to get on or was last told what to do, and when that was. Going back does not change it, or a child who only drives in circles would seem to get on with every one. */
   mark: number;
   quietSince: number;
   /** How long he has been going the wrong way, and what he was last told to do and has not done yet. */
@@ -373,16 +388,41 @@ function goingAlong(racer: Hover, near: TrackNearest, course: HoverCourse): bool
   return facing(racer, near, course) > ALONG && near.distance <= course.halfWidth + HOVER_CUP.offRoad;
 }
 
+/** Whether coming on to the road at a place along it would skip a piece of the lap, or bring him a long way back: then he is to come on where he left it. */
+function skips({ far, away }: HoverCupState["milo"], along: number, course: HoverCourse): boolean {
+  const on = shorter(along - far, course.lap);
+  return on < -60 || on > HOVER_CUP.cut + HOVER_CUP.cutPace * away;
+}
+
+/** Where he is to come back on to the road: where it is nearest, a little further on; or where he left it. And where to head for now, to come there round whatever stands in between. */
+function wayBack({ milo }: HoverCupState, course: HoverCourse): { to: Spot; head: Spot | null } {
+  const { racer, near, far } = milo;
+  const left = course.spot(far, 0);
+  const to = skips(milo, near.along, course) ? left : course.spot(near.along + clamp(near.distance * 0.7, 3, 14), 0);
+  if (course.ways.open(racer, to)) return { to, head: to };
+  const on = to === left ? null : course.ways.toRoad(racer);
+  if (on && !skips(milo, on.along, course)) return { to, head: on.head };
+  return { to, head: course.ways.to(racer, left) };
+}
+
+/**
+ * Looks a little further for the ways back to the road, from the moment the
+ * racers line up: they are known all over the city by the time a child can be
+ * lost in it, and no moment is held up by the looking.
+ */
+export function lookForWays({ phase, milo }: HoverCupState, course: HoverCourse, seconds: number): void {
+  if (phase === "done") return;
+  course.ways.look(milo.racer, phase === "race" && milo.off ? course.spot(milo.far, 0) : null, seconds);
+}
+
 /** Which way to head, for the arrow: back to the road, or round to go the way the race goes. Null while the road itself shows the way. */
 export function hoverGuide(state: HoverCupState, course: HoverCourse): { yaw: number; distance: number } | null {
   if (state.phase !== "race") return null;
-  const { racer, near, off, far, away } = state.milo;
+  const { racer, near, off } = state.milo;
   if (!off) return facing(racer, near, course) > ALONG ? null : { yaw: course.spot(near.along + 3, 0).yaw, distance: 0 };
-  // To the road where it is nearest, a little further on; or where he left it, if coming on to it there would skip a piece of the lap.
-  const on = shorter(near.along - far, course.lap);
-  const along = on < -60 || on > HOVER_CUP.cut + HOVER_CUP.cutPace * away ? far : near.along + clamp(near.distance * 0.7, 3, 14);
-  const to = course.spot(along, 0);
-  return { yaw: Math.atan2(to.x - racer.x, to.z - racer.z), distance: Math.hypot(to.x - racer.x, to.z - racer.z) };
+  const { to, head } = wayBack(state, course);
+  const { x, z } = head ?? to;
+  return { yaw: Math.atan2(x - racer.x, z - racer.z), distance: Math.hypot(to.x - racer.x, to.z - racer.z) };
 }
 
 /** Which button to light: the one he has been told to hold; or Hop, on his way to the canal, until he has pressed it. */
@@ -688,13 +728,15 @@ function milosWay(state: HoverCupState, dt: number, happened: readonly HoverEven
   if (near.distance > course.halfWidth + HOVER_CUP.beside) return { ...state, milo: { ...milo, near, off, boosts, away: milo.away + dt } };
   const on = shorter(near.along - milo.far, course.lap);
   let far = milo.far + on;
+  let { mark } = state;
   if (on > HOVER_CUP.cut + HOVER_CUP.cutPace * milo.away) {
     far -= course.lap;
+    mark = far;
     if (state.phase === "race") events.push({ type: "skipped", lap: hoverLap(state) });
   }
   // Right round the wrong way is no further back than before the start.
   if (far < -course.lap) far += course.lap;
-  const next: HoverCupState = { ...state, milo: { ...milo, near, off, boosts, far, away: 0 }, mark: Math.min(state.mark, far) };
+  const next: HoverCupState = { ...state, milo: { ...milo, near, off, boosts, far, away: 0 }, mark };
   if (state.phase !== "race") return next;
   const lap = Math.floor(far / course.lap) + 1;
   if (lap > Math.floor(milo.far / course.lap) + 1 && lap > 1 && (lap > state.laps || state.flag)) {
@@ -803,11 +845,13 @@ function told(state: HoverCupState, dt: number, input: HoverInput, course: Hover
   const quiet = state.clock - state.quietSince;
   const tell = (hint: HoverHint): HoverCupState => {
     events.push({ type: "hint", hint });
-    return { ...state, wrong, quietSince: state.clock, hint, stuck: { x: racer.x, z: racer.z } };
+    return { ...state, wrong, mark: far, quietSince: state.clock, hint, stuck: { x: racer.x, z: racer.z } };
   };
   if (against) return wrong >= HOVER_CUP.wrongFor && (state.hint !== "turn" || quiet >= HOVER_CUP.remind) ? tell("turn") : { ...state, wrong };
   if (quiet < HOVER_CUP.quiet) return { ...state, wrong };
-  // Up against something, with the pedal down.
-  if (input.throttle > 0.2 && Math.abs(racer.speed) < 1.5) return tell("back");
+  // Up against something, with nothing but Go held down.
+  if (input.throttle > 0.2 && input.brake < 0.2 && Math.abs(racer.speed) < HOVER_CUP.wrongSpeed) return tell("back");
+  // On his way along the road he needs no telling: he has been back for something, or his circle takes him this way just now.
+  if (!off && way >= ALONG && racer.speed > HOVER_CUP.wrongSpeed) return { ...state, wrong };
   return tell(off ? "road" : way < ALONG ? "turn" : "go");
 }

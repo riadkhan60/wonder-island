@@ -8,6 +8,7 @@ import {
   dealOrders,
   layOrder,
   liftOrder,
+  nextIsMade,
   ordersHint,
   ordersSolved,
   pressOrders,
@@ -15,6 +16,7 @@ import {
   runOrders,
   startOrders,
   tickOrders,
+  turnOf,
   type OrderCard,
   type OrdersBoard,
   type OrdersEvent,
@@ -276,6 +278,87 @@ describe("the yards of Robot Orders", () => {
     const all = new Set<string>();
     each((board) => all.add(JSON.stringify(board)));
     expect(all.size).toBeGreaterThan(SEEDS.length * 9 * 0.85);
+  });
+});
+
+describe("the making of a yard", () => {
+  /** What to press for a row that comes out. */
+  const helped = (s: OrdersState) => {
+    const hint = ordersHint(s);
+    if (hint.kind !== "lay") return hint.kind === "take" ? "down" : "go";
+    const to = s.board.cards.indexOf(hint.card);
+    return to === s.pick ? "up" : to > s.pick ? "right" : "left";
+  };
+
+  it("goes in small steps, for made in one it would stop a slow phone for as long as several pictures", () => {
+    for (const round of ROUNDS) {
+      for (const seed of SEEDS.slice(0, 12)) {
+        const making = turnOf(round, seed, 2);
+        let steps = 1;
+        let step = making.next();
+        while (!step.done) {
+          steps++;
+          step = making.next();
+        }
+        expect(step.value!.board).toEqual(dealOrders(round, seed, 2));
+        // The rows that are looked through for the ones that come out, at the most fifty to a step.
+        const { cards, slots } = step.value!.board;
+        const all = Array.from({ length: slots }, (_, n) => cards.length ** (n + 1)).reduce((a, b) => a + b);
+        expect(steps, `round ${round}, seed ${seed}`).toBeGreaterThan(all / 50);
+      }
+    }
+  });
+
+  it("is over before the turn before it is, for a child as quick as any on a phone that shows only ten pictures a second", () => {
+    let turns = 0;
+    let late = 0;
+    for (const round of ROUNDS) {
+      for (const seed of SEEDS.slice(0, 20)) {
+        let s = startOrders(round, seed, 0);
+        // Nothing of the yard after this one is there as this one begins.
+        expect(nextIsMade(s)).toBe(false);
+        for (let i = 1; i < 2000 && s.turn < 2; i++) {
+          const { turn } = s;
+          const ready = nextIsMade(s);
+          if (s.phase === "play" && i % 5 === 0) s = pressOrders(s, helped(s)).state;
+          s = tickOrders(s, i / 10).state;
+          if (s.turn === turn) continue;
+          turns++;
+          if (!ready) late++;
+          expect(s.board).toEqual(dealOrders(round, seed, s.turn));
+        }
+        expect(s.turn).toBe(2);
+        // After the last there is none to be made.
+        expect(nextIsMade(tickOrders(s, s.time + 0.1).state)).toBe(true);
+      }
+    }
+    expect(turns).toBe(120);
+    expect(late).toBeLessThanOrEqual(3);
+  });
+
+  it("does not mind two rounds at once, or one that is begun anew", () => {
+    let one = startOrders(1, 5, 0);
+    let two = startOrders(3, 8, 0);
+    for (let i = 1; i < 1500 && (one.turn < 1 || two.turn < 1); i++) {
+      if (one.phase === "play" && i % 5 === 0) one = pressOrders(one, helped(one)).state;
+      if (two.phase === "play" && i % 5 === 0) two = pressOrders(two, helped(two)).state;
+      one = tickOrders(one, i / 10).state;
+      two = tickOrders(two, i / 10).state;
+    }
+    expect(one.board).toEqual(dealOrders(1, 5, one.turn));
+    expect(two.board).toEqual(dealOrders(3, 8, two.turn));
+    expect([one.turn, two.turn].every((turn) => turn >= 1)).toBe(true);
+  });
+
+  it("gives the same yard as often as it is asked for, though it was not ready yet", () => {
+    const resting: OrdersState = { ...startOrders(3, 4242, 0), phase: "rest", good: true, right: 1, asked: true, since: -BENCH.rest };
+    expect(nextIsMade(resting)).toBe(false);
+    for (let i = 0; i < 3; i++) {
+      const { state } = tickOrders(resting, 0.1);
+      expect(state.turn).toBe(1);
+      expect(state.board).toEqual(dealOrders(3, 4242, 1));
+      expect(state.answers.length).toBeGreaterThan(0);
+    }
   });
 });
 

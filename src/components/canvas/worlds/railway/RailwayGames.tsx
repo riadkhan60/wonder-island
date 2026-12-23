@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { dampAngle, expDamp } from "@/game/core/math";
-import { input } from "@/game/input/input";
+import { input, jumpNow } from "@/game/input/input";
 import { driveFor, leversFor, pressesFor, type PressKeys } from "@/game/logic/actionInput";
 import { activityEngine, DROP_OFF } from "@/game/logic/activities";
 import { rivalAlong } from "@/game/logic/loopRace";
@@ -78,7 +78,8 @@ export function RailwayGames() {
 
     // --- Move on the game that is on, or drive the engine between the games. ---
     const on = game.activity;
-    const levers = leversFor(input.keys, input.stick, input.jumpHeld);
+    const jump = jumpNow();
+    const levers = leversFor(input.keys, input.stick, jump);
     const milo = { x: runtime.player.x, z: runtime.player.z };
     const { keys } = h;
     const before = { ...keys };
@@ -86,10 +87,10 @@ export function RailwayGames() {
     keys.right = input.keys.right;
     keys.up = input.keys.up;
     keys.down = input.keys.down;
-    keys.jump = input.jumpHeld;
+    keys.jump = jump;
     if (on) {
       if (on.status === "playing" && playing) {
-        const hands = activityEngine(on.game) ? levers : driveFor(input.keys, input.stick, input.jumpHeld, on.id);
+        const hands = activityEngine(on.game) ? levers : driveFor(input.keys, input.stick, jump, on.id);
         game.tickActivity(now, { ...hands, milo });
         for (const press of pressesFor(on.id, keys, before)) game.pressActivity(press);
       }

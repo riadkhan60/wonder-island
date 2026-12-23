@@ -246,7 +246,7 @@ export function castleWords(activity: ActivityEvent, game: ActivityGame): Action
 }
 
 /**
- * Whether what was said when something happened is still so, as the game stands
+ * Whether what was said in one of the castle's games is still so, as the game stands
  * now. A line stays on the screen until something new is said, and that can be
  * a good while: "Press Go!" is taken away as soon as she walks, and a stone
  * that was not the next letter is no more spoken of once he has hopped on.
@@ -254,7 +254,7 @@ export function castleWords(activity: ActivityEvent, game: ActivityGame): Action
  * as it would be said in the same words, and so does what was said of a
  * picture that glows: once it is picked out it is the button that does.
  */
-export function stillTrue(activity: ActivityEvent, game: ActivityGame | null, line: string): boolean {
+export function castleStands(activity: ActivityEvent, game: ActivityGame | null, line: string): boolean {
   const pointsOut = activity.event.type === "remind" || (activity.game === "telling" && activity.event.type === "glow");
   if (pointsOut && game && atCastle(game)) return castleWords(activity, game)?.line === line;
   if (activity.game === "galloping" && game?.id === "galloping") {

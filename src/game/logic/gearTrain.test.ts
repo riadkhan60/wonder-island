@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRng, pick, randInt } from "@/game/core/rng";
 import { BENCH } from "./workbench";
-import { gearGap, gearRadius } from "./gears";
+import { GEAR_TOOTH, gearGap, gearRadius } from "./gears";
 import {
   GEARS,
   GEAR_TEETH,
@@ -108,6 +108,22 @@ describe("the boards of the Gear Train", () => {
     // The rule is not idle: some come right up to the edge.
     expect(widest).toBeGreaterThan(GEARS.board.width / 2 - 0.3);
   });
+
+  it("leave room between gears that are not neighbours, teeth and all, so that none looks as if it turned another", () => {
+    const close: string[] = [];
+    for (const round of [1, 2] as const) for (const turn of [0, 1, 2]) for (let seed = 1; seed <= 1500; seed++) {
+      const { pegs, right, open } = dealGears(round, seed, turn);
+      // One peg at a time has the biggest gear there is on it, which is the worst that a child can do.
+      for (let i = 0; i < pegs.length; i++) for (let j = i + 2; j < pegs.length; j++) {
+        for (const big of [i, j]) {
+          const [a, b] = [i, j].map((at) => ({ ...pegs[at], teeth: at === big && open.includes(at) ? 16 : right[at] }));
+          const room = gearGap(a, b, GEARS.per) - 2 * GEAR_TOOTH.tip * GEARS.per;
+          if (room < 0.08) close.push(`round ${round}, turn ${turn}, seed ${seed}: gears ${i} and ${j} have ${room.toFixed(3)} m`);
+        }
+      }
+    }
+    expect(close.length, close.slice(0, 3).join("; ")).toBe(0);
+  }, 30_000);
 
   it("never want the same gear on every peg, where there are several", () => {
     for (let seed = 1; seed <= 200; seed++) for (const turn of [1, 2]) expect(new Set(dealGears(1, seed, turn).right.slice(1, -1)).size, `turn ${turn}, seed ${seed}`).toBeGreaterThan(1);

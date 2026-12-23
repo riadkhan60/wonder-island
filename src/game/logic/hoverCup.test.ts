@@ -9,7 +9,7 @@ import { canalDistance, terrainHeight } from "@/game/world/city/terrain";
 import { poseAt } from "@/game/world/track";
 import { CITY_AIR, CITY_CUP } from "./cityDriving";
 import { HOVER, restingHover, type HoverInput } from "./hover";
-import { HOVER_CUP, HOVER_RACERS, hoverGlow, hoverGuide, hoverLap, startHoverCup, tickHoverCup, type HoverCupEvent, type HoverCupState } from "./hoverCup";
+import { HOVER_CUP, HOVER_RACERS, hoverGlow, hoverGuide, hoverLap, lookForWays, startHoverCup, tickHoverCup, type HoverCupEvent, type HoverCupState } from "./hoverCup";
 import { wrapYaw } from "./kart";
 
 const STEP = 1 / 60;
@@ -37,19 +37,25 @@ interface Run {
   t: number;
 }
 
-function race(state: HoverCupState, hand: Hand, seconds: number, look: (s: HoverCupState, events: readonly HoverCupEvent[], t: number) => void = () => {}, dt = STEP): Run {
+function race(state: HoverCupState, hand: Hand, seconds: number, look: (s: HoverCupState, events: readonly HoverCupEvent[], t: number) => void = () => {}, dt = STEP, enough: (s: HoverCupState) => boolean = () => false): Run {
   let s = state;
   const events: HoverCupEvent[] = [];
   let t = 0;
-  while (t < seconds && s.phase !== "done") {
+  while (t < seconds && s.phase !== "done" && !enough(s)) {
     t += dt;
     const step = tickHoverCup(s, state.time + t, hand(s, t), CITY_CUP);
+    // As the hub of the city's games does.
+    lookForWays(step.state, CITY_CUP, step.state.time - s.time);
     s = step.state;
     events.push(...step.events);
     look(s, step.events, t);
   }
   return { state: s, events, t };
 }
+
+/** Whether a racer can be at a place: on the ground, with nothing too near, and no water too deep for it. */
+const roomFor = (x: number, z: number) =>
+  terrainHeight(x, z) > WORLD.deepWaterLimit + 0.05 && CITY_AIR.floor(x, z, 9) < terrainHeight(x, z) + 1 && CITY_AIR.obstacles.every((o) => Math.hypot(o.x - x, o.z - z) >= o.reach + HOVER.radius);
 
 const start = (round = 1, seed = 1) => startHoverCup(round, seed, 0, CITY_CUP);
 /** On the grid, with the word just given. */
@@ -563,6 +569,18 @@ describe("what Jett calls", () => {
     }
   }, 60_000);
 
+  it("takes Hop held down since long before the call as a press for the canal: he hops where it goes down, and next at the edge", () => {
+    for (const [pedal, dt] of [[1, STEP], [0.5, 1 / 30], [0.25, 1 / 20]] as const) {
+      const which = `at ${pedal} of the pedal`;
+      const { events } = race(standing(alone(off()), HOP_LINE.edge - HOVER_CUP.callAt - 40, 0), (s, t) => ({ ...steady(pedal, false)(s, t), hop: true }), 60, undefined, dt, (s) => s.milo.near.along > HOP_LINE.far + 3 && !s.milo.racer.airborne);
+      const did = of(events, "hover").map((e) => e.event);
+      expect(did.filter((e) => e.type === "hop"), which).toEqual([expect.objectContaining({ over: false }), expect.objectContaining({ over: true })]);
+      expect(did.filter((e) => e.type === "crouch"), which).toHaveLength(1);
+      expect(of(events, "over"), which).toHaveLength(1);
+      expect(of(events, "wet"), which).toEqual([]);
+    }
+  });
+
   it("says nothing of the hop once he has it, and calls it again on the lap after a splash", () => {
     const dry = race(off(3, 1), steady(1, true), 200);
     expect(of(dry.events, "canal")).toHaveLength(1);
@@ -745,6 +763,79 @@ describe("a child who does not get on", () => {
     expect(Math.sin(guide.yaw) * pose.dirX + Math.cos(guide.yaw) * pose.dirZ).toBeGreaterThan(0.6);
   });
 
+  it("is told before long, wherever on the lap he does nothing but drive in circles; and never to hold Go when that is what he does", () => {
+    const silent: string[] = [];
+    const idle: string[] = [];
+    const circles = { "hard right": { steer: 1, throttle: 1, brake: 0 }, "hard left at half speed": { steer: -1, throttle: 0.5, brake: 0 }, "slowly round": { steer: -1, throttle: 0.33, brake: 0 }, "round backwards": { steer: 1, throttle: 0, brake: 1 } };
+    for (const [name, input] of Object.entries(circles)) {
+      for (let along = 17; along < L; along += 48) {
+        for (const side of [-2.5, 2.5]) {
+          const spot = roadSpot(along, side);
+          if (canalDistance(spot.x, spot.z) < 4) continue;
+          const from = { ...standing(alone(off()), along, side), mark: along };
+          // Off what they run into, some circles do go along the road: then he gets on, and there is nothing to tell him.
+          let furthest = along;
+          let last = 0;
+          let longest = 0;
+          race(from, () => input, 30, (now, events, t) => {
+            const [hint] = of(events, "hint");
+            if (hint?.hint === "go" && input.throttle > 0 && now.milo.racer.speed > 1.5) idle.push(`${name}, ${along}, ${side}`);
+            if (hint || now.milo.far >= furthest + 5) [furthest, last] = [now.milo.far, t];
+            longest = Math.max(longest, t - last);
+          }, 1 / 30);
+          if (longest > 18) silent.push(`${name}, ${along}, ${side}: ${longest.toFixed(0)} s`);
+        }
+      }
+    }
+    expect(silent.length, silent.slice(0, 5).join("; ")).toBe(0);
+    expect(idle).toEqual([]);
+  }, 30_000);
+
+  it("is left alone when he has gone back a way and now goes along the road again, however slowly", () => {
+    // He was sixty metres further on before he turned back, and a while has gone by.
+    const s = { ...standing(alone(off()), 40, 0), mark: 100 };
+    const { events, state } = race({ ...s, quietSince: s.clock - 9 }, (now) => ({ ...steady()(now, 0), throttle: now.milo.racer.speed < 3 ? 0.5 : 0 }), 15);
+    expect(state.milo.far).toBeGreaterThan(70);
+    expect(state.milo.far).toBeLessThan(100);
+    expect(of(events, "hint")).toEqual([]);
+    // And after a short cut the lap has begun again behind him: what he has got on since then counts, not where he was before.
+    const across = roadSpot(230, 0);
+    const cut = race(alone(put(race(alone(off()), steady(), 6).state, across.x, across.z, across.yaw)), steady(0.5), 4);
+    expect(of(cut.events, "skipped")).toHaveLength(1);
+    expect(cut.state.milo.far).toBeLessThan(0);
+    expect(cut.state.clock - cut.state.quietSince).toBeLessThan(2);
+  });
+
+  it("has done what he was told as soon as he gets on again from there, though he had been further on before", () => {
+    // Facing the wrong way at forty metres, with a hundred behind him already.
+    const spot = roadSpot(40, 0);
+    const lost = { ...standing(alone(off()), 40, 0), mark: 100 };
+    const back = { ...lost, milo: { ...lost.milo, racer: { ...lost.milo.racer, yaw: wrapYaw(spot.yaw + Math.PI) } } };
+    let toldAt: number | null = null;
+    let doneAt: number | null = null;
+    race(back, (now) => (now.hint === "turn" || toldAt !== null ? steady()(now, 0) : { steer: 0, throttle: 0, brake: 0 }), 30, (now, events) => {
+      if (of(events, "hint").length > 0) toldAt ??= now.milo.far;
+      else if (toldAt !== null && now.hint === null) doneAt ??= now.milo.far;
+    });
+    expect(toldAt).not.toBeNull();
+    expect(doneAt).not.toBeNull();
+    expect(doneAt! - toldAt!).toBeGreaterThanOrEqual(5);
+    expect(doneAt! - toldAt!).toBeLessThan(6);
+  });
+
+  it("is not told to hold Back while he does, with Go held down as well and something behind him", () => {
+    const thing = CITY_AIR.obstacles.map((o) => ({ ...o, ...roadNearest(o.x, o.z) })).filter((o) => o.reach < 0.5 && o.distance > CIRCUIT.halfWidth + 1 && o.distance < CIRCUIT.halfWidth + 4)[0];
+    const road = roadSpot(thing.along, 0);
+    const yaw = Math.atan2(thing.x - road.x, thing.z - road.z);
+    const gap = thing.reach + HOVER.radius + 0.05;
+    const from = put(alone(off()), thing.x - Math.sin(yaw) * gap, thing.z - Math.cos(yaw) * gap, wrapYaw(yaw + Math.PI));
+    const { times, state } = told(from, () => ({ steer: 0, throttle: 1, brake: 1 }), 45);
+    expect(apart(state.milo.racer, from.milo.racer)).toBeLessThan(1);
+    expect(times.length).toBeGreaterThanOrEqual(3);
+    expect(times.filter((time) => time.hint === "back")).toEqual([]);
+    expect(hoverGlow(state, CITY_CUP)).toBe("go");
+  });
+
   it("is told the way back when he has wandered off, and shown it by the arrow", () => {
     const s = put(off(), 0, 20, 0);
     const { times, state } = told(s, () => NONE, 25);
@@ -762,6 +853,48 @@ describe("a child who does not get on", () => {
     expect(hoverGuide(race(far, () => NONE, 20).state, CITY_CUP)!.distance).toBeLessThan(20);
   });
 
+  it("is led round whatever stands between him and the road: a child who does just what the arrow says, a little late, is back on it from anywhere", () => {
+    const race1 = alone(race(off(1, 3), steady(), 6).state);
+    /** All over the city; and close together where there are corners to be caught in: by the water wheel and the footbridge, behind the Gear Works, in the Glass Garden, among the reels and round the boards. */
+    const starts: [number, number][] = [];
+    const over = (fromX: number, toX: number, fromZ: number, toZ: number, step: number) => {
+      for (let x = fromX; x <= toX; x += step) for (let z = fromZ; z <= toZ; z += step) if (roomFor(x, z) && roadNearest(x, z).distance > CIRCUIT.halfWidth + HOVER_CUP.offRoad) starts.push([x, z]);
+    };
+    over(-88, 88, -88, 88, 8);
+    over(-54, -30, -8, 8, 2);
+    over(-46, -28, 54, 72, 3);
+    over(-6, 12, -18, 4, 3);
+    const rng = createRng(17);
+    const lost: string[] = [];
+    let longest = 0;
+    for (const [x, z] of starts) {
+      const wanted: HoverInput[] = [];
+      const LATE = Math.round(0.25 / STEP);
+      const away = put(race1, x, z, randRange(rng, -3, 3));
+      const { t, state } = race(
+        // Where he came from is forgotten: the nearest road is where he belongs.
+        { ...away, milo: { ...away.milo, far: roadNearest(x, z).along, near: roadNearest(x, z), off: true } },
+        (s) => {
+          const guide = hoverGuide(s, CITY_CUP);
+          const turn = guide ? wrapYaw(guide.yaw - s.milo.racer.yaw) : 0;
+          // Arrow keys: hard over one way or the other, or let go.
+          const steer = Math.abs(turn) < 0.12 ? 0 : turn > 0 ? -1 : 1;
+          wanted.push(s.hint === "back" ? { steer, throttle: 0, brake: 1 } : { steer, throttle: 1, brake: 0 });
+          return wanted[Math.max(0, wanted.length - 1 - LATE)];
+        },
+        90,
+        undefined,
+        STEP,
+        (s) => s.milo.near.distance <= CIRCUIT.halfWidth,
+      );
+      if (state.milo.near.distance > CIRCUIT.halfWidth) lost.push(`from ${x}, ${z}: still at ${state.milo.racer.x.toFixed(1)}, ${state.milo.racer.z.toFixed(1)}`);
+      else longest = Math.max(longest, t);
+    }
+    expect(starts.length).toBeGreaterThan(400);
+    expect(lost).toEqual([]);
+    expect(longest).toBeLessThan(45);
+  }, 60_000);
+
   it("gets on by doing just what he is told, from anywhere and any way round", () => {
     const rng = createRng(5);
     const base = alone(race(off(1, 3), steady(), 6).state);
@@ -774,18 +907,21 @@ describe("a child who does not get on", () => {
         [x, z] = [spot.x, spot.z];
       } else {
         do [x, z] = [randRange(rng, -80, 80), randRange(rng, -80, 80)];
-        while (terrainHeight(x, z) < WORLD.deepWaterLimit + 0.2 || CITY_AIR.floor(x, z, 9) > terrainHeight(x, z) + 1 || CITY_AIR.obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.reach + HOVER.radius));
+        while (!roomFor(x, z));
       }
       let yaw = randRange(rng, -3, 3);
-      if (n % 10 === 9) {
-        // With his nose right up against something, and the road straight on behind it.
-        const thing = CITY_AIR.obstacles[Math.floor(rng() * CITY_AIR.obstacles.length)];
-        const { along, side } = roadNearest(thing.x, thing.z);
-        const road = roadSpot(along, Math.max(-CIRCUIT.halfWidth, Math.min(CIRCUIT.halfWidth, side)));
-        const from = Math.atan2(thing.x - road.x, thing.z - road.z);
-        const reach = thing.reach + HOVER.radius + 0.1;
-        [x, z] = [thing.x + Math.sin(from) * reach, thing.z + Math.cos(from) * reach];
-        yaw = from + Math.PI;
+      const pushing = n % 10 === 9;
+      if (pushing) {
+        // With his nose right up against something, the pedal down, and the road straight on behind it.
+        do {
+          const thing = CITY_AIR.obstacles[Math.floor(rng() * CITY_AIR.obstacles.length)];
+          const { along, side } = roadNearest(thing.x, thing.z);
+          const road = roadSpot(along, Math.max(-CIRCUIT.halfWidth, Math.min(CIRCUIT.halfWidth, side)));
+          const from = Math.atan2(thing.x - road.x, thing.z - road.z);
+          const reach = thing.reach + HOVER.radius + 0.1;
+          [x, z] = [thing.x + Math.sin(from) * reach, thing.z + Math.cos(from) * reach];
+          yaw = from + Math.PI;
+        } while (!roomFor(x, z));
       }
       const from = put(base, x, z, yaw);
       /** Waits to be told, and then does it, to the letter, until told something else. */
@@ -796,7 +932,7 @@ describe("a child who does not get on", () => {
       const obey: Hand = (s, t) => {
         const { racer } = s.milo;
         const guide = hoverGuide(s, CITY_CUP);
-        if (hint === "") return NONE;
+        if (hint === "") return pushing ? { steer: 0, throttle: 1, brake: 0 } : NONE;
         if (hint === "back" && t - since < 1.2) return { steer: 1, throttle: 0, brake: 1 };
         if (guide) return { steer: towards(racer, racer.x + Math.sin(guide.yaw) * 9, racer.z + Math.cos(guide.yaw) * 9), throttle: 0.7, brake: 0 };
         return steady(0.7, false)(s, t);

@@ -6,11 +6,11 @@ import { CASTLE_GAMES } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { carryOut, rideRace, slow, skilled, eager } from "@/test/castleGames";
 import { WORD_GAMES, playWords } from "@/test/castleWordGames";
-import { activityWords, type ActionWords } from "./actionWords";
+import { activityWords, stillTrue, type ActionWords } from "./actionWords";
 import { startActivity, type ActivityEvent, type ActivityGame } from "./activities";
 import type { CastleActivity, CastleActivityEvent } from "./castleHub";
 import type { LibraryState } from "./castleLibrary";
-import { readAloud, stillTrue, tapestryAsks } from "./castleWords";
+import { readAloud, tapestryAsks } from "./castleWords";
 import { npcDialog } from "./dialogs";
 import { MINIGAMES } from "./minigames";
 import { startLetters, tapStone, tickLetters, type LettersState } from "./moatLetters";
@@ -338,7 +338,7 @@ describe("what is said in the castle's games", () => {
 
 describe("what stands on the screen after it has been said", () => {
   /** Whether each line that tells the child what to do still holds after what came next, for a game played on by `next`. */
-  const at = (game: ActivityGame["id"], state: object, event: object, line = "") => stillTrue({ game, event } as unknown as ActivityEvent, { id: game, state } as unknown as ActivityGame, line);
+  const at = (game: ActivityGame["id"], state: object, event: object, line = "") => stillTrue({ game, event } as unknown as ActivityEvent, { id: game, state } as unknown as ActivityGame, line, null);
 
   it("is taken away once it is no longer so: off she walks, back on the way, on to the next stone", () => {
     const race = startActivity("galloping", 1, 5, 0)!.state as GallopState;
@@ -393,14 +393,14 @@ describe("what stands on the screen after it has been said", () => {
     for (const { event, game, words, label } of heard) {
       const { type } = event.event;
       if (words === null || ["waiting", "astray", "plop", "far", "glow"].includes(type)) continue;
-      expect(stillTrue(event as ActivityEvent, game as ActivityGame, words.line), label).toBe(true);
+      expect(stillTrue(event as ActivityEvent, game as ActivityGame, words.line, game as ActivityGame), label).toBe(true);
     }
     // As they are said they are always so.
-    for (const { event, game, words, label } of heard) if (["waiting", "astray", "plop", "far"].includes(event.event.type)) expect(stillTrue(event as ActivityEvent, game as ActivityGame, words!.line), label).toBe(true);
-    expect(stillTrue({ game: "skimming", event: { type: "astray" } } as ActivityEvent, startActivity("skimming", 1, 5, 0)!, "Over there!")).toBe(true);
-    for (const type of ["waiting", "remind"]) expect(stillTrue({ game: type === "remind" ? "spelling" : "galloping", event: { type } } as ActivityEvent, null, "Press Go!")).toBe(true);
+    for (const { event, game, words, label } of heard) if (["waiting", "astray", "plop", "far"].includes(event.event.type)) expect(stillTrue(event as ActivityEvent, game as ActivityGame, words!.line, game as ActivityGame), label).toBe(true);
+    expect(stillTrue({ game: "skimming", event: { type: "astray" } } as ActivityEvent, startActivity("skimming", 1, 5, 0)!, "Over there!", null)).toBe(true);
+    for (const type of ["waiting", "remind"]) expect(stillTrue({ game: type === "remind" ? "spelling" : "galloping", event: { type } } as ActivityEvent, null, "Press Go!", null)).toBe(true);
     // A reminder in another world is that world's own affair.
-    expect(stillTrue({ game: "racing", event: { type: "remind", fork: 0, side: "left" } } as ActivityEvent, startActivity("racing", 1, 5, 0)!, "Steer left!")).toBe(true);
+    expect(stillTrue({ game: "racing", event: { type: "remind", fork: 0, side: "left" } } as ActivityEvent, startActivity("racing", 1, 5, 0)!, "Steer left!", null)).toBe(true);
   });
 });
 

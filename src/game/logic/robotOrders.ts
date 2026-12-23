@@ -210,9 +210,15 @@ export function ordersSolved(board: OrdersBoard, row: readonly OrderCard[]): boo
   return steps.length > 0 && allHome(board, steps[steps.length - 1].poses);
 }
 
+/** Something made a little at a time: it is made in full when it says so. */
+type Making<T> = Generator<undefined, T>;
+/** The rows tried, and the yards thought of, before whoever makes a yard lets others have a go. */
+const AT_ONCE = 40;
+
 /** Every row of no more than so many cards that brings everybody home, the shortest first; `first` stops at the shortest length there is any of. */
-function answersFor(board: OrdersBoard, cards: readonly OrderCard[], most: number, first = false): OrderCard[][] {
+function* answersFor(board: OrdersBoard, cards: readonly OrderCard[], most: number, first = false): Making<OrderCard[][]> {
   const found: OrderCard[][] = [];
+  let tried = 0;
   let rows: { row: OrderCard[]; poses: readonly RobotPose[] }[] = [{ row: [], poses: board.robots.map((robot) => robot.start) }];
   for (let n = 1; n <= most && !(first && found.length > 0); n++) {
     const longer: typeof rows = [];
@@ -224,6 +230,7 @@ function answersFor(board: OrdersBoard, cards: readonly OrderCard[], most: numbe
         const after = steps[steps.length - 1].poses;
         if (allHome(board, after)) found.push(next);
         if (n < most) longer.push({ row: next, poses: after });
+        if (++tried % AT_ONCE === 0) yield;
       }
     }
     rows = longer;
@@ -261,7 +268,7 @@ function drawnRow(rng: Rng, cards: readonly OrderCard[], length: number, looped:
 }
 
 /** One try at a yard, or null if this one will not do: what is quickly seen is looked at first. */
-function drawnBoard(rng: Rng, round: 1 | 2 | 3, turn: number): OrdersBoard | null {
+function* drawnBoard(rng: Rng, round: 1 | 2 | 3, turn: number): Making<OrdersBoard | null> {
   const [least, most] = ORDERS.lengths[round - 1][turn];
   const cards = round === 3 ? ALL_CARDS : PLAIN_CARDS;
   const times = round === 2 ? ORDERS.times : 1;
@@ -294,40 +301,83 @@ function drawnBoard(rng: Rng, round: 1 | 2 | 3, turn: number): OrdersBoard | nul
   }
   // In the last yard of the third round one of the two runs up to a crate, and not only to the wall.
   if (round === 3 && turn === 2 && ordersSolved({ ...board, crates: [] }, row)) return null;
-  if (answersFor(board, cards, least - 1).length > 0) return null;
+  if ((yield* answersFor(board, cards, least - 1)).length > 0) return null;
   // In the last yard of the first a crate is in the way of a row that would do as well without it.
-  if (round === 1 && turn === 2 && answersFor({ ...board, crates: [] }, cards, most).every((other) => ordersSolved(board, other))) return null;
+  if (round === 1 && turn === 2 && (yield* answersFor({ ...board, crates: [] }, cards, most)).every((other) => ordersSolved(board, other))) return null;
   if (round === 3) {
-    const shortest = answersFor(board, cards, most, true);
+    const shortest = yield* answersFor(board, cards, most, true);
     if (turn === 2 && shortest.every((other) => ordersSolved({ ...board, crates: [] }, other))) return null;
     const run = runOrders(board, shortest[0]);
     const [tock, tick] = [0, 1].map((i) => run.filter((step) => step.moves[i] === "go").length);
     if (tock === tick) return null;
     // Without the new card nobody gets both of them home.
-    if (answersFor(board, PLAIN_CARDS, board.slots, true).length > 0) return null;
+    if ((yield* answersFor(board, PLAIN_CARDS, board.slots, true)).length > 0) return null;
   }
   return board;
 }
 
-/** The yard of a turn of a round: the same one for the same seed. */
-export function dealOrders(round: number, seed: number, turn: number): OrdersBoard {
+function* yardOf(round: number, seed: number, turn: number): Making<OrdersBoard> {
   const rng = createRng(seed + turn * BENCH_SPREAD + round * 101);
-  for (;;) {
-    const board = drawnBoard(rng, round as 1 | 2 | 3, turn);
+  for (let n = 1; ; n++) {
+    const board = yield* drawnBoard(rng, round as 1 | 2 | 3, turn);
     if (board) return board;
+    if (n % AT_ONCE === 0) yield;
   }
 }
 
 /** A turn, dealt: everybody at the start and no card laid. */
-function dealt(round: number, seed: number, turn: number) {
-  const board = dealOrders(round, seed, turn);
-  const answers = answersFor(board, board.cards, board.slots);
+export function* turnOf(round: number, seed: number, turn: number) {
+  const board = yield* yardOf(round, seed, turn);
+  const answers = yield* answersFor(board, board.cards, board.slots);
   if (board.trail.length > 0) {
     // Of rows of one length, the ones that keep to the painted way come first, for the help to go by.
     const keeps = new Map(answers.map((row) => [row, wayOf(board, row).join() === board.trail.join()] as const));
     answers.sort((a, b) => a.length - b.length || Number(keeps.get(b)) - Number(keeps.get(a)));
   }
   return { turn, board, answers, row: [], pick: 0, steps: [], starts: [], at: -1 };
+}
+
+/** Makes the rest of it in one go. */
+function made<T>(making: Making<T>): T {
+  for (;;) {
+    const { done, value } = making.next();
+    if (done) return value as T;
+  }
+}
+
+/** The yard of a turn of a round: the same one for the same seed. */
+export const dealOrders = (round: number, seed: number, turn: number): OrdersBoard => made(yardOf(round, seed, turn));
+
+type Turn = ReturnType<typeof turnOf> extends Making<infer T> ? T : never;
+
+/**
+ * The turn after the one that is played, in the making. Made in one go it can
+ * take a slow phone as long as several pictures, and everything would stand
+ * still; so a few steps of it are done with every picture of the turn before.
+ */
+let ahead: { of: string; making: Making<Turn>; turn: Turn | null } | null = null;
+const STEPS_AHEAD = 4;
+const called = (round: number, seed: number, turn: number) => `${round} ${seed} ${turn}`;
+
+/** Whether the next turn of this round is made; so it is where there is none. */
+export const nextIsMade = ({ round, seed, turn, need }: OrdersState): boolean => turn + 1 >= need || (ahead !== null && ahead.of === called(round, seed, turn + 1) && ahead.turn !== null);
+
+function makeAhead(state: OrdersState): void {
+  if (nextIsMade(state)) return;
+  const { round, seed, turn } = state;
+  const of = called(round, seed, turn + 1);
+  if (ahead?.of !== of) ahead = { of, making: turnOf(round, seed, turn + 1), turn: null };
+  for (let i = 0; i < STEPS_AHEAD && ahead.turn === null; i++) {
+    const { done, value } = ahead.making.next();
+    if (done) ahead.turn = value;
+  }
+}
+
+/** A turn, dealt: as far as it is made already, and the rest in one go. */
+function dealt(round: number, seed: number, turn: number): Turn {
+  if (ahead?.of !== called(round, seed, turn)) return made(turnOf(round, seed, turn));
+  ahead.turn ??= made(ahead.making);
+  return ahead.turn;
 }
 
 // ---------------------------------------------------------------------------
@@ -409,6 +459,7 @@ const BENCH_OF: Bench<OrdersState, OrdersEvent> = {
 
 /** Moves the game on to `now`. */
 export function tickOrders(state: OrdersState, now: number, talking = false): Played {
+  makeAhead(state);
   return tickBench(state, now, BENCH_OF, talking);
 }
 

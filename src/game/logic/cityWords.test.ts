@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { STANDING, atRandom, byKeys, playCity } from "@/test/cityGames";
+import { STANDING, atRandom, byKeys, playCity, type Hands } from "@/test/cityGames";
 import { GEAR_WORKS, HANGAR, TOWER, WORKSHOP } from "@/game/world/city/layout";
 import { GLASS_GARDEN_SITE, PARK_GEAR_SITE } from "@/game/world/city/sites";
 import { CITY_GAMES, type CityGameId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import { activityWords, againWords, type ActionWords } from "./actionWords";
-import { startCity, type CityEvent, type CityGame } from "./cityGames";
+import { activityWords, againWords, stillTrue, type ActionWords } from "./actionWords";
+import { beamsHint, inTheDark } from "./beamCourt";
+import { pressCity, startCity, tickCity, type CityEvent, type CityGame, type CityPress } from "./cityGames";
 import { cityWords, ruleWords } from "./cityWords";
 import { npcDialog } from "./dialogs";
 import { GEAR_TEETH, type GearEvent } from "./gearTrain";
@@ -15,7 +16,7 @@ import { jobAction, jobAsk, jobLine, welcomeLine } from "./narration";
 import { BADGES, completeMission, completePuzzleRound, createProgress, findLittleOne, startMission } from "./progression";
 import { ordersHint, type OrderCard, type OrdersEvent, type OrdersMiss, type OrdersState } from "./robotOrders";
 import { METAL, SPARK_THINGS, lampsNow, type LampId, type SparkEvent } from "./brightSparks";
-import { SORT_FEATURES, fits, type SortFeature, type SortRule, type SortThing } from "./sortMachine";
+import { SORT_FEATURES, dealSorting, fits, sortHint, type SortFeature, type SortRule, type SortThing } from "./sortMachine";
 
 type Heard = [CityEvent, CityGame];
 
@@ -327,6 +328,14 @@ describe("the words of Bright Sparks", () => {
     }
   });
 
+  it("ask whoever taps the empty gap to put something in it, as they ask whoever throws the big switch too soon", () => {
+    expect(sparks({ type: "nudge", why: "nothing" }, 2)).toBe("First put something in the gap!");
+    expect(sparks({ type: "nudge", why: "empty" }, 2)).toBe("First put something in the gap!");
+    // A gap or a switch that is open is another thing: there a child has asked for it to be opened.
+    expect(sparks({ type: "nudge", why: "nothing" }, 1)).toBe("That gap is open already!");
+    expect(sparks({ type: "nudge", why: "nothing" }, 3)).toBe("That switch is open already!");
+  });
+
   it("say which way the gap is on, and which lamps are to change", () => {
     expect(sparks({ type: "other", why: "gap", place: 0, leg: "there" })).toMatch(/way there/);
     expect(sparks({ type: "other", why: "gap", place: 0, leg: "back" })).toMatch(/way back/);
@@ -354,6 +363,23 @@ describe("the words of Bright Sparks", () => {
 });
 
 describe("the words of Bounce the Beam", () => {
+  it("tell how many mirrors there are, and how many it takes where one is to spare", () => {
+    const spare: number[] = [];
+    for (let seed = 1; seed <= 12; seed++) {
+      const asked = playCity(startCity("beaming", 2, seed, 0), 300, byKeys).heard.filter(([event]) => event.event.type === "ask");
+      expect(asked).toHaveLength(3);
+      for (const [event, game] of asked) {
+        if (game.id !== "beaming") throw new Error("not the court");
+        const line = said([event, game])!;
+        const { mirrors, plan } = game.state.board;
+        const words = ["one", "two", "three", "four", "five"].filter((word) => new RegExp(`\\b${word}\\b`, "i").test(line.replace("one to the next", "")));
+        expect(words, line).toEqual(mirrors.length > plan.length ? ["three", "four"] : [["two", "three"][mirrors.length - 2]]);
+        spare.push(mirrors.length - plan.length);
+      }
+    }
+    expect(new Set(spare)).toEqual(new Set([0, 1]));
+  });
+
   it("count the flowers still asleep, and leave the last one, and both sisters, to the words for the whole court", () => {
     for (const round of [1, 2, 3]) {
       for (const seed of [2, 5]) {
@@ -431,6 +457,31 @@ describe("the words of the Sorting Machine", () => {
     expect(read).toBeGreaterThan(20);
   });
 
+  it("ask for the card in words that only one of them answers, once what went through leaves no other", () => {
+    const several: string[] = [];
+    let asked = 0;
+    for (let seed = 1; seed <= 60; seed++) for (const turn of [0, 1, 2]) {
+      const game = startCity("sifting", 3, seed, 0);
+      if (game.id !== "sifting") throw new Error("not the machine");
+      const board = dealSorting(3, seed, turn);
+      for (let at = 1; at <= board.things.length; at++) {
+        const state = { ...game.state, turn, board, at };
+        const hint = sortHint(state);
+        if (hint.kind !== "card") continue;
+        asked++;
+        const line = said([{ game: "sifting", event: { type: "remind", plain: true, hint } }, { id: "sifting", state }])!;
+        const [left, right] = [true, false].map((yes) => board.things.slice(0, at).filter((what) => fits(board.rule, what) === yes));
+        // The cards that do what the line asks, and no more than it asks.
+        const answers = board.cards.filter(
+          (card) => (!/\b(all|everything)\b[^,]*left/.test(line) || left.every((what) => fits(card, what))) && (!/\b(none|nothing)\b.*right/.test(line) || !right.some((what) => fits(card, what))),
+        );
+        if (answers.length !== 1 || answers[0] !== board.rule) several.push(`seed ${seed}, turn ${turn}, ${at} through: ${answers.map(ruleWords).join(" | ")}`);
+      }
+    }
+    expect(asked).toBeGreaterThan(300);
+    expect(several.slice(0, 3)).toEqual([]);
+  });
+
   it("tell the rule that has been found out", () => {
     for (const seed of [1, 2, 3]) {
       for (const [event, game] of playCity(startCity("sifting", 3, seed, 0), 200, byKeys).heard) {
@@ -439,6 +490,174 @@ describe("the words of the Sorting Machine", () => {
       }
     }
     expect(SORT_FEATURES).toHaveLength(8);
+  });
+});
+
+describe("what stands on the screen after it has been said, in the city's games", () => {
+  /** A game with its last words on the screen, as the screen keeps them. */
+  class Screen {
+    last: { event: CityEvent; line: string; then: CityGame } | null = null;
+    constructor(public game: CityGame) {}
+    private take(step: { game: CityGame; events: readonly CityEvent[] }): readonly CityEvent[] {
+      this.game = step.game;
+      for (const event of step.events) {
+        const words = cityWords(event, this.game);
+        if (words && words.tone !== "call") this.last = { event, line: words.line, then: this.game };
+      }
+      return step.events;
+    }
+    /** What is to be read there now. */
+    get line(): string | null {
+      return this.last && stillTrue(this.last.event, this.game, this.last.line, this.last.then) ? this.last.line : null;
+    }
+    /** Whether something is lit just now for the child to do next. */
+    get glows(): boolean {
+      const { state } = this.game;
+      return "lit" in state && state.phase === "play" && state.lit;
+    }
+    play(hands: Hands = {}): readonly CityEvent[] {
+      const events: CityEvent[] = [];
+      if (hands.press !== undefined) events.push(...this.take(pressCity(this.game, hands.press)));
+      return [...events, ...this.take(tickCity(this.game, this.game.state.time + 1 / 30, { steer: 0, throttle: 0, brake: 0, ...hands.held }))];
+    }
+    /** Goes on with the same hands until this is so. */
+    until(so: () => boolean, hands: Hands = {}, seconds = 40): this {
+      for (let t = 0; t < seconds && !so(); t += 1 / 30) this.play(hands);
+      if (!so()) throw new Error(`It never came to that: ${this.line}`);
+      return this;
+    }
+    press(press: CityPress): this {
+      this.play({ press });
+      return this;
+    }
+  }
+  const screen = (id: CityGameId, round: number, seed = 5) => new Screen(startCity(id, round, seed, 0));
+
+  it("speaks of what glows only while something does, however the child goes about it", () => {
+    const seen = new Map<string, number>();
+    for (const id of STANDING) {
+      for (const round of [1, 2, 3]) {
+        for (const seed of [2, 5, 9]) {
+          const at = screen(id, round, seed);
+          // A child who waits until they have been told of what glows, does as they were told, and waits again.
+          let lit = 0;
+          for (let t = 0; t < 150 && at.game.state.phase !== "done"; t += 1 / 30) {
+            lit = at.glows ? lit + 1 : 0;
+            const waits = lit % 330;
+            at.play(waits === 329 || (id === "beaming" && waits > 300) ? byKeys(at.game) : {});
+            if (!at.line || !/glowing/.test(at.line)) continue;
+            expect(at.glows, `${id}, round ${round}, seed ${seed}: ${at.line}`).toBe(true);
+            seen.set(id, (seen.get(id) ?? 0) + 1);
+          }
+        }
+      }
+    }
+    expect([...seen.keys()].sort()).toEqual([...STANDING].sort());
+  });
+
+  /** One press of what the help says is next. */
+  const asHelped = (at: Screen): Hands => {
+    const hands = byKeys(at.game);
+    return hands.press === undefined ? {} : { press: hands.press };
+  };
+  const nextIs = (at: Screen, kind: string) => at.game.id === "coding" && ordersHint(at.game.state).kind === kind;
+
+  it("takes down what a child was told to do as soon as it is done", () => {
+    const box = screen("sifting", 1);
+    box.until(() => box.line === "Press the glowing box!").play(asHelped(box));
+    expect(box.line).toBeNull();
+    // For the next thing nothing glows yet.
+    box.until(() => box.game.state.phase === "play");
+    expect(box.line).toBeNull();
+
+    // Nor does the lever, once it has been pulled.
+    const lever = screen("sifting", 3);
+    lever.until(() => lever.line === "Pull the glowing lever!").press("go");
+    expect(lever.line).toBeNull();
+    lever.until(() => lever.game.state.phase === "play");
+    expect(lever.line).toBeNull();
+
+    // The right row lies there: first without help, then with the button lit.
+    for (const [line, waits] of [["Press Go, and see what Tock does!", false], ["Now press Go!", true]] as const) {
+      const orders = screen("coding", 1);
+      if (waits) orders.until(() => orders.glows);
+      for (let n = 0; n < 40 && !nextIs(orders, "go"); n++) orders.play(asHelped(orders));
+      orders.until(() => orders.line === line).press("go");
+      expect(orders.game.state.phase).toBe("run");
+      expect(orders.line).toBeNull();
+    }
+
+    const beam = screen("beaming", 1);
+    beam.until(() => beam.line === "Hold the glowing arrow!");
+    const { held } = byKeys(beam.game);
+    beam.play({ held });
+    expect(beam.line).toBe("Hold the glowing arrow!");
+    beam.until(() => beam.game.id === "beaming" && beamsHint(beam.game.state).kind === "wait", { held });
+    expect(beam.line).toBeNull();
+  });
+
+  it("takes down what a button answered once the child does something else", () => {
+    const answers: [CityGameId, number, CityPress[], string, CityPress][] = [
+      ["coding", 1, ["up", "up", "up", "up", "up", "up", "up", "up"], "The row is full! Press Go, or take a card back!", "down"],
+      ["gearing", 1, ["up", "up", "up", "up", "up", "up"], "That is the biggest one!", "down"],
+      ["gearing", 2, ["go"], "First say which way! Press an arrow!", "left"],
+      ["gearing", 3, ["go"], "Put a gear on the last peg first!", "up"],
+      ["wiring", 1, ["down"], "That gap is open already!", "up"],
+      ["sifting", 1, ["go"], "Left or right? Press one of the boxes!", "left"],
+      ["sifting", 3, ["up"], "First watch a few things! Pull the lever!", "go"],
+    ];
+    for (const [id, round, presses, line, then] of answers) {
+      const at = screen(id, round);
+      at.play();
+      for (const press of presses) at.press(press);
+      expect(at.line, line).toBe(line);
+      for (let t = 0; t < 5; t += 1 / 30) at.play();
+      expect(at.line, line).toBe(line);
+      expect(at.press(then).line, line).toBeNull();
+    }
+  });
+
+  it("says of a mirror that it waits for its light only while it does, and while it is the one picked out", () => {
+    const waiting = "This mirror waits for its light. Begin with another!";
+    const at = screen("beaming", 2);
+    const court = () => (at.game as Extract<CityGame, { id: "beaming" }>).state;
+    at.play();
+    at.press("go").until(() => at.line === waiting, { held: { steer: 1 } });
+    const dark = court().pick;
+    for (let t = 0; t < 3; t += 1 / 30) at.play();
+    expect(at.line).toBe(waiting);
+    expect(at.press("go").line).toBeNull();
+    // The others are turned until the light comes to it: then it waits no more, and nothing else has been said since.
+    for (let t = 0; t < 40 && (inTheDark(court(), dark) || court().pick === dark); t += 1 / 30) at.play(byKeys(at.game));
+    for (let n = 0; n < 4 && court().pick !== dark; n++) at.press("go");
+    expect([court().pick, inTheDark(court(), dark), at.last!.line]).toEqual([dark, false, waiting]);
+    expect(at.line).toBeNull();
+  });
+
+  it("points the way in the race only until he is on it again", () => {
+    const { state } = startCity("hovering", 1, 1, 0) as Extract<CityGame, { id: "hovering" }>;
+    for (const hint of ["go", "back", "turn", "road"] as const) {
+      const event = { game: "hovering", event: { type: "hint", hint } } as CityEvent;
+      const line = cityWords(event, { id: "hovering", state })!.line;
+      const at = (now: typeof hint | "bend" | null) => stillTrue(event, { id: "hovering", state: { ...state, hint: now } } as CityGame, line, null);
+      expect(at(hint), hint).toBe(true);
+      expect(at(null), hint).toBe(false);
+      expect(at(hint === "go" ? "turn" : "go"), hint).toBe(false);
+    }
+  });
+
+  it("lets everything else stand until something new is said, and everything as it is said", () => {
+    const passing = ["remind", "nudge", "dark", "hint"];
+    const kinds = new Set<string>();
+    for (const [event, game] of all) {
+      const words = cityWords(event, game);
+      if (!words || words.tone === "call") continue;
+      kinds.add(event.event.type);
+      if (event.event.type !== "hint") expect(stillTrue(event, game, words.line, game), words.line).toBe(true);
+      if (!passing.includes(event.event.type)) expect(stillTrue(event, startCity(event.game, 1, 1, 0), words.line, game), words.line).toBe(true);
+      expect(stillTrue(event, null, words.line, game), words.line).toBe(true);
+    }
+    expect([...kinds]).toEqual(expect.arrayContaining(["remind", "nudge", "dark", "right", "other", "finish", "lay"]));
   });
 });
 

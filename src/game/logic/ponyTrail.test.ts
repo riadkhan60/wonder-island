@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { wrapYaw } from "./kart";
 import { IDLE_REINS, PONY, standingPony, stepPony, type PonyWorld } from "./pony";
-import { headFor, scout, trailTo } from "./ponyTrail";
+import { comesOut, follow, headFor, scout, straightOn, trailTo, trailToRoad } from "./ponyTrail";
 
 type Spot = { x: number; z: number };
 
@@ -154,5 +154,63 @@ describe("the way for a pony", () => {
     // The same spot again is the same trail, with all that is known of it.
     expect(trailTo(world, { x: 0, z: 9 })).toBe(trail);
     expect(scout(trail, from, 1)).toBe(true);
+  });
+});
+
+describe("the way to a road", () => {
+  /** A road from west to east, far to the north; and a long wall before it, open only at its east end. */
+  const ROAD = Array.from({ length: 101 }, (_, i) => ({ x: i - 50, z: 12 }));
+  const WALL: [number, number, number, number][] = [[-40, 6, 20, 6]];
+
+  it("leads to wherever on it is nearest by riding, which is not always the nearest place of it", () => {
+    const { world } = field(WALL);
+    const trail = trailToRoad(world, ROAD);
+    // From in front of the wall it goes round the end that is nearer, and comes out there.
+    for (const [x, side] of [[10, 1], [-30, -1]]) {
+      expect(scout(trail, { x, z: 0 })).toBe(true);
+      const to = follow(trail, { x, z: 0 })!;
+      expect(Math.sign(to.x - x), `from ${x}`).toBe(side);
+      // The middle of a square that the road goes through.
+      const out = comesOut(trail, { x, z: 0 })!;
+      expect(Math.abs(out.z - 12)).toBeLessThanOrEqual(0.5);
+      expect(side * (out.x - (side > 0 ? 20 : -40)), `from ${x}`).toBeGreaterThan(0);
+    }
+    // With nothing in between it is the place straight on.
+    const open = follow(trail, { x: 35, z: 0 })!;
+    expect(Math.abs(open.z - 12)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(open.x - 35)).toBeLessThan(2);
+  });
+
+  it("says nothing of a way that has not been found yet, nor where there is none", () => {
+    const { world } = field(WALL);
+    const trail = trailToRoad(world, ROAD);
+    const from = { x: 0, z: 0 };
+    expect(follow(trail, from)).toBeNull();
+    expect(comesOut(trail, from)).toBeNull();
+    while (!scout(trail, from, 200)) expect(follow(trail, from)).toBeNull();
+    expect(follow(trail, from)).not.toBeNull();
+    // Shut in on every side.
+    const shut = field([[-3, -3, 3, -3], [3, -3, 3, 3], [3, 3, -3, 3], [-3, 3, -3, -3]]).world;
+    const none = trailToRoad(shut, ROAD);
+    expect(scout(none, from)).toBe(true);
+    expect(follow(none, from)).toBeNull();
+  });
+
+  it("is looked for once, however often it is asked for, and whatever other ways are asked for in between", () => {
+    const { world, asked } = field(WALL);
+    scout(trailToRoad(world, ROAD), { x: 0, z: 0 });
+    const known = asked.ground;
+    for (let i = 0; i < 9; i++) trailTo(world, { x: 30 + i, z: 20 });
+    const after = asked.ground;
+    expect(scout(trailToRoad(world, ROAD), { x: 0, z: 0 }, 0)).toBe(true);
+    expect(asked.ground).toBe(after);
+    expect(known).toBeGreaterThan(500);
+  });
+
+  it("knows what can be ridden to straight on", () => {
+    const { world } = field(WALL);
+    expect(straightOn(world, { x: 0, z: 0 }, { x: 0, z: 12 })).toBe(false);
+    expect(straightOn(world, { x: 0, z: 0 }, { x: 20, z: 0 })).toBe(true);
+    expect(straightOn(world, { x: 35, z: 0 }, { x: 35, z: 12 })).toBe(true);
   });
 });

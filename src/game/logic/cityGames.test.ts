@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { STANDING, byKeys, byTouch, kindsOf as kinds, playCity as play, readyCity as ready } from "@/test/cityGames";
+import { WORLD } from "@/game/world/city/config";
+import { terrainHeight } from "@/game/world/city/terrain";
 import { CITY_GAMES } from "@/game/world/types";
 import { cityCount, cityRacer, numberCity, pressCity, startCity, tapCity, type CityEvent, type CityGame } from "./cityGames";
+import { HOVER } from "./hover";
 import { BENCH } from "./workbench";
 
 describe("the city's games, all in one way", () => {
@@ -42,6 +45,35 @@ describe("the city's games, all in one way", () => {
     expect(over.length).toBeGreaterThan(0);
     expect(kinds(events)).toContain("done");
     for (const event of events) expect(event.game).toBe("hovering");
+  });
+
+  it("look for the ways back to the road from the moment the racers line up, a little at a time, until they are known all over the city", async () => {
+    // Nothing is known yet: not from another test, either.
+    vi.resetModules();
+    const [hub, { CITY_CUP, CITY_AIR }] = await Promise.all([import("./cityGames"), import("./cityDriving")]);
+    const places: { x: number; z: number }[] = [];
+    for (let x = -84; x <= 84; x += 6) for (let z = -84; z <= 84; z += 6) {
+      const free = CITY_AIR.obstacles.every((o) => Math.hypot(o.x - x, o.z - z) > o.reach + HOVER.radius + 0.3);
+      if (free && terrainHeight(x, z) > WORLD.deepWaterLimit + 0.3) places.push({ x, z });
+    }
+    const known = () => places.filter((place) => CITY_CUP.ways.toRoad(place) !== null).length;
+    let game = hub.startCity("hovering", 1, 3, 0);
+    const wait = (seconds: number) => {
+      const until = game.state.time + seconds;
+      while (game.state.time < until) game = hub.tickCity(game, game.state.time + 1 / 30, { steer: 0, throttle: 0, brake: 0 }).game;
+    };
+    expect(places.length).toBeGreaterThan(400);
+    expect(known()).toBe(0);
+    let last = 0;
+    for (let i = 0; i < 6; i++) {
+      wait(0.3);
+      const now = known();
+      expect(now - last, `known after ${((i + 1) * 0.3).toFixed(1)} s`).toBeGreaterThan(0);
+      expect(now - last).toBeLessThan(places.length / 3);
+      last = now;
+    }
+    wait(2.4);
+    expect(known()).toBe(places.length);
   });
 
   it("give the racer to be drawn and steered in the race, and none in the others", () => {

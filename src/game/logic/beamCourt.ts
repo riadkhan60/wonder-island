@@ -215,6 +215,9 @@ function catches(s: BeamState, mirror: number): { on: BeamEnd; can: { thing: Bea
   return { on: cast(board, angles, x, z, 2 * angles[mirror] + Math.PI - angle, mirror, false).ends, can };
 }
 
+/** Whether a mirror waits for its light. */
+export const inTheDark = (state: BeamState, mirror: number): boolean => catches(state, mirror) === null;
+
 /**
  * Whether light goes past a mirror that has none on it, so near that it falls
  * on it once the mirror is turned to face it: seen from the side a mirror
@@ -479,7 +482,13 @@ function turned(state: BeamState, dt: number, push: number): Played {
   const way = Math.abs(push) < 0.2 ? 0 : push > 0 ? 1 : -1;
   const on = way !== 0 && way === state.way;
   const events: BeamEvent[] = [];
-  let s: BeamState = { ...state, way, held: on ? state.held + dt : 0, resting: on ? state.resting : 0 };
+  let resting = on ? state.resting : 0;
+  if (resting === Infinity) {
+    // The flower it was to stay at is awake, and the next one is further round the same way: whoever holds the button still goes on to that.
+    const next = beamsHint(state);
+    if (next.kind === "turn" && next.way === way) resting = state.played + BEAMS.rest;
+  }
+  let s: BeamState = { ...state, way, held: on ? state.held + dt : 0, resting };
   const stand = (mirror: number, angle: number, loose: boolean) => {
     s = { ...s, angles: s.angles.map((was, i) => (i === mirror ? angle : was)), loose: s.loose.map((was, i) => (i === mirror ? loose : was)) };
   };

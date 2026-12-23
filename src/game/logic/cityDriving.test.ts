@@ -113,6 +113,27 @@ describe("Cogwheel City as a place to drive a hover racer", () => {
     }
   });
 
+  it("stays under what it is under when it hops: nowhere in the city does a hop lift it through a deck above its head", () => {
+    const through = new Map<string, string>();
+    let under = 0;
+    for (let x = -100; x <= 100; x += 0.5) {
+      for (let z = -100; z <= 100; z += 0.5) {
+        const low = CITY_AIR.floor(x, z, terrainHeight(x, z));
+        const high = CITY_AIR.floor(x, z, 40);
+        // On the ground, with something over it.
+        if (high - low < HOVER.climb || low !== Math.max(terrainHeight(x, z), WORLD.seaLevel)) continue;
+        if (CITY_AIR.obstacles.some((thing) => apart(thing, { x, z }) < thing.reach + HOVER.radius)) continue;
+        under++;
+        const { hover } = fly(at(x, z, 0), 2.5, (_, t) => ({ steer: 0, throttle: 0, brake: 0, hop: t > 0.2 && t < 0.4 }), (now) => {
+          if (now.y > low + HOVER.float + 2.5) through.set(`${x}, ${z}`, `from ${low.toFixed(1)} up to ${now.y.toFixed(1)}`);
+        });
+        if (Math.abs(hover.y - low) > 1) through.set(`${x}, ${z}`, `from ${low.toFixed(1)} on to ${hover.y.toFixed(1)}`);
+      }
+    }
+    expect(under).toBeGreaterThan(20);
+    expect(through.size, [...through].slice(0, 6).join("; ")).toBe(0);
+  }, 30_000);
+
   it("holds a hop asked for on the run-up until the bank, whichever way it comes, and nowhere else", () => {
     const south = roadSpot(HOP_LINE.edge - 6, 1);
     expect(CITY_AIR.ledge(south.x, south.z, south.yaw)).toBeCloseTo(6, 1);
@@ -160,9 +181,16 @@ describe("Cogwheel City as a place to drive a hover racer", () => {
     };
     for (const side of [CIRCUIT.halfWidth + 5.5, -CIRCUIT.halfWidth - 1.2]) expect(wayOver(side), `${side}`).toEqual([true, true, true]);
     for (const side of [-CIRCUIT.halfWidth - 2.5, -CIRCUIT.halfWidth - 5.5]) expect(wayOver(side), `${side}`).toEqual([false, true, false]);
-    for (const side of [CIRCUIT.halfWidth + 7, -CIRCUIT.halfWidth - 7]) expect(wayOver(side), `${side}`).toEqual([false, false, false]);
-    // The more road there still is, the further off it he may go and come back, with the press kept.
-    for (const side of [CIRCUIT.halfWidth + 12, -CIRCUIT.halfWidth - 12]) expect([kept(45, side), kept(10, side)], `${side}`).toEqual([[false, true], [false, false]]);
+    for (const side of [CIRCUIT.halfWidth + 7, -CIRCUIT.halfWidth - 7]) expect(wayOver(side), `${side}`).toEqual([false, true, false]);
+    // However wildly he swings off the road and back on to it, right up to the water, the press is still his; but not once he has gone right away.
+    for (const before of [70, 45, 20, 3]) {
+      for (const side of [CIRCUIT.halfWidth + 14, -CIRCUIT.halfWidth - 14]) expect(kept(before, side), `${side} to the side, ${before} before it`).toEqual([false, true]);
+    }
+    for (const side of [CIRCUIT.halfWidth + 32, -CIRCUIT.halfWidth - 32]) {
+      const { x, z } = roadSpot(HOP_LINE.edge - 20, side);
+      expect(roadNearest(x, z).distance).toBeGreaterThan(20);
+      expect(kept(20, side), `${side}`).toEqual([false, false]);
+    }
     expect(kept(HOVER_CUP.callAt + 5, 0)).toEqual([false, true]);
     expect(kept(HOVER_CUP.callAt + 20, 0)).toEqual([false, false]);
     expect(kept(-0.6, 0)).toEqual([true, true]);
@@ -376,6 +404,18 @@ describe("Cogwheel City as a place to drive a hover racer", () => {
       }
       expect(caught / 150, `at ${pace} metres a second`).toBeGreaterThan(0.85);
     }
+  });
+
+  it("is shown a way back to the race road that it has room for itself, and not only a pony", () => {
+    const { open } = CITY_CUP.ways;
+    let clear = 0;
+    for (const { x, z, reach } of CITY_AIR.obstacles) {
+      const past = (beside: number) => open({ x: x - 4, z: z + reach + beside }, { x: x + 4, z: z + reach + beside });
+      expect(past(HOVER.radius - 0.05), `by ${x.toFixed(1)}, ${z.toFixed(1)}`).toBe(false);
+      if (past(HOVER.radius + 0.1)) clear++;
+    }
+    // By many of them there is nothing else in the way, and then it is shown the way past as near as it can go.
+    expect(clear).toBeGreaterThan(40);
   });
 
   it("waits in a bay by the road, with its nose along a clear way out to the race", () => {

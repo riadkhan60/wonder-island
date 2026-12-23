@@ -2,9 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { dampAngle } from "@/game/core/math";
-import { activityWords, againWords, type WordsTone } from "@/game/logic/actionWords";
-import type { ActivityEvent, RoundCount } from "@/game/logic/activities";
-import { stillTrue } from "@/game/logic/castleWords";
+import { activityWords, againWords, stillTrue, type WordsTone } from "@/game/logic/actionWords";
+import type { ActivityEvent, ActivityGame, RoundCount } from "@/game/logic/activities";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
@@ -72,15 +71,15 @@ interface Said {
   serial: number;
   line: string;
   tone: WordsTone;
-  /** What it was said of; nothing for the question at a round's end. */
-  of?: ActivityEvent;
+  /** What it was said of, and how the game stood then; nothing for the question at a round's end. */
+  of?: { event: ActivityEvent; then: ActivityGame };
 }
 
 /**
  * The last thing said about the game: a start, a whoosh, a lamb counted in, a
  * kind "not that one". Calls are left out; the call card shows those. A new
- * round starts with nothing said, and at the castle a hint goes when it is no
- * longer true.
+ * round starts with nothing said, and what a child was told to do goes once it
+ * is no longer true.
  */
 function useSaid(): Said | null {
   const [said, setSaid] = useState<Said | null>(null);
@@ -89,10 +88,11 @@ function useSaid(): Said | null {
     const screen = captions();
     const stopWords = gameEvents.on("activity-event", (event) => {
       const game = useGameStore.getState().activity?.game;
-      const words = game ? activityWords(event, game) : null;
+      if (!game) return;
+      const words = activityWords(event, game);
       if (!words || words.tone === "call" || !screen.takes(event, words.line)) return;
       serial += 1;
-      setSaid({ serial, line: words.line, tone: words.tone, of: event });
+      setSaid({ serial, line: words.line, tone: words.tone, of: { event, then: game } });
     });
     // A round to be played again: a cheer for the ride, and the question the buttons under it answer.
     const stopAgain = gameEvents.on("activity-again", ({ id }) => {
@@ -106,7 +106,7 @@ function useSaid(): Said | null {
       stopRound();
     };
   }, []);
-  const holds = useGameStore((state) => !said?.of || stillTrue(said.of, state.activity?.game ?? null, said.line));
+  const holds = useGameStore((state) => !said?.of || stillTrue(said.of.event, state.activity?.game ?? null, said.line, said.of.then));
   return holds ? said : null;
 }
 

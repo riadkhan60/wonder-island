@@ -2,7 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import { input } from "@/game/input/input";
+import { input, jumpNow } from "@/game/input/input";
 import { driveFor, pressesFor, type PressKeys } from "@/game/logic/actionInput";
 import type { Kart } from "@/game/logic/kart";
 import { wheelTurn } from "@/game/logic/bigWheel";
@@ -77,7 +77,8 @@ export function FairRunner() {
 
     // --- Move on the game that is on, with the presses of its buttons; or roll, between the games. ---
     const on = game.activity;
-    const pedals = driveFor(input.keys, input.stick, input.jumpHeld, on?.id);
+    const jump = jumpNow();
+    const pedals = driveFor(input.keys, input.stick, jump, on?.id);
     const milo = { x: runtime.player.x, z: runtime.player.z };
     const { keys } = h;
     const before = { ...keys };
@@ -85,7 +86,7 @@ export function FairRunner() {
     keys.right = input.keys.right;
     keys.up = input.keys.up;
     keys.down = input.keys.down;
-    keys.jump = input.jumpHeld;
+    keys.jump = jump;
     keys.turn = input.keys.cameraLeft;
     keys.next = input.keys.cameraRight;
     if (on) {

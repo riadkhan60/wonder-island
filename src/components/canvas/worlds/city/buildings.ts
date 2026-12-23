@@ -8,7 +8,7 @@
  * stops Milo at them goes by the same numbers (`solids.ts`).
  */
 import * as THREE from "three";
-import { HOUSE_HALF, TOWER_SITE, WHEEL_SITE } from "@/game/world/city/sites";
+import { GEAR_WORKS_WALLS, HOUSE_HALF, SORTING_WALLS, TOWER_SITE, WHEEL_SITE } from "@/game/world/city/sites";
 import { BASE_HEIGHT } from "@/game/world/city/terrain";
 import { TUBE } from "@/game/world/city/tube";
 import { at, ball, box, cylinder, dome, extrude, merge, paint, paintFaces, paintGradient, part, rod, torus, tube, turned, type Vec3 } from "../../lib/geometry";
@@ -19,8 +19,8 @@ import { BRASS, COPPER, ENAMEL, LEAF, PANE, PAVING, STEEL, WALL, WOOD } from "./
 const TO_SOUTH: Vec3 = [Math.PI / 2, 0, 0];
 
 export const SIZES = {
-  works: { half: 4.4, back: -3.6, front: 4.5, wall: 5.2, rise: 2.7 },
-  sorting: { half: 4.5, back: -3.4, front: 3.6, wall: 4.3, roof: 1.7 },
+  works: { ...GEAR_WORKS_WALLS, wall: 5.2, rise: 2.7 },
+  sorting: { ...SORTING_WALLS, wall: 4.3, roof: 1.7 },
   workshop: { half: 2.6, back: -2.4, front: 2.3, rise: 3.8, nest: 5.2 },
   tower: { radius: TOWER_SITE.radius, balcony: TOWER_SITE.balcony, crown: TOWER_SITE.crown, head: TOWER_SITE.balcony + 3.6, rail: 0.95, gap: 0.27 },
   letters: { radius: 2.6, wall: 3.3, top: 4.7 },

@@ -21,7 +21,7 @@ import type { ClimbState } from "./abcClimb";
 import { FLIGHT_COURSE, type ActivityEvent, type ActivityGame } from "./activities";
 import { BRIDGING } from "./bridgeBuilder";
 import { CANYON_POST } from "./canyonDriving";
-import { cityWords } from "./cityWords";
+import { cityStands, cityWords } from "./cityWords";
 import { STACKING } from "./craneStack";
 import { racerName } from "./cupField";
 import { DIGGING, digGlow } from "./diggerDig";
@@ -31,7 +31,7 @@ import { harbourWords } from "./harbourWords";
 import { SKITTLES, choiceLook } from "./kartSkittles";
 import type { Bell } from "./lambRoundUp";
 import { gardenWords } from "./gardenGameWords";
-import { castleWords } from "./castleWords";
+import { castleStands, castleWords } from "./castleWords";
 import { READY_WORDS, type Help } from "./lapRace";
 import { JUMP, padLabel } from "./longJump";
 import { numberWord } from "./narration";
@@ -752,4 +752,14 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
       return fairWords(activity, game);
   }
   return null;
+}
+
+/**
+ * Whether what was said when something happened is still so, as the game
+ * stands now. `then` is how it stood when that was said. A line stays on the
+ * screen until something new is said, and that can be a good while: what a
+ * child was told to do goes as soon as it is done, and everything else stays.
+ */
+export function stillTrue(activity: ActivityEvent, game: ActivityGame | null, line: string, then: ActivityGame | null): boolean {
+  return castleStands(activity, game, line) && (!game || cityStands(activity, game, line, then));
 }

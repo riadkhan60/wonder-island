@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { talking } from "@/game/audio/director";
 import { clamp, dampAngle } from "@/game/core/math";
-import { input } from "@/game/input/input";
+import { input, jumpNow } from "@/game/input/input";
 import { reinsFor, type PressKeys } from "@/game/logic/actionInput";
 import { activityPony } from "@/game/logic/activities";
 import { bubbleStopNear } from "@/game/logic/bubbleRide";
@@ -100,7 +100,8 @@ export function CastleGames() {
 
     // --- Move on the game that is on, with the presses of its buttons; or ride, between the games. ---
     const on = game.activity;
-    const reins = reinsFor(input.keys, input.stick, input.jumpHeld);
+    const jump = jumpNow();
+    const reins = reinsFor(input.keys, input.stick, jump);
     const milo = { x: runtime.player.x, z: runtime.player.z };
     const { keys } = h;
     const before = { ...keys };
@@ -108,7 +109,7 @@ export function CastleGames() {
     keys.right = input.keys.right;
     keys.up = input.keys.up;
     keys.down = input.keys.down;
-    keys.jump = input.jumpHeld;
+    keys.jump = jump;
     if (on) {
       if (on.status === "playing" && playing) {
         game.tickActivity(now, { ...reins, milo, talking: talking() });

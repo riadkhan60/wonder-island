@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { talking } from "@/game/audio/director";
 import { clamp } from "@/game/core/math";
-import { input } from "@/game/input/input";
+import { input, jumpNow } from "@/game/input/input";
 import { hoverFor, pressesFor, type PressKeys } from "@/game/logic/actionInput";
 import { CITY_AIR, CITY_CUP } from "@/game/logic/cityDriving";
 import { asHover, type Hover } from "@/game/logic/hover";
@@ -78,7 +78,8 @@ export function CityGames() {
 
     // --- Move on the game that is on, with the presses of its buttons; or drive, between the games. ---
     const on = game.activity;
-    const hands = hoverFor(input.keys, input.stick, input.jumpHeld);
+    const jump = jumpNow();
+    const hands = hoverFor(input.keys, input.stick, jump);
     const milo = { x: runtime.player.x, z: runtime.player.z };
     const { keys } = h;
     const before = { ...keys };
@@ -86,7 +87,7 @@ export function CityGames() {
     keys.right = input.keys.right;
     keys.up = input.keys.up;
     keys.down = input.keys.down;
-    keys.jump = input.jumpHeld;
+    keys.jump = jump;
     if (on) {
       if (on.status === "playing" && playing) {
         // At the benches the words and what is to be listened for wait for each other.

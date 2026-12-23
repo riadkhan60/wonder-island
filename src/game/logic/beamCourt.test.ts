@@ -724,6 +724,34 @@ describe("the help in Bounce the Beam", () => {
       }
     }
   }, 60_000);
+
+  it("is done by whoever goes on holding the arrow that glowed: the mirror goes on by itself to the next flower on that side", () => {
+    const stuck: string[] = [];
+    for (const round of ROUNDS) {
+      for (const seed of SEEDS.slice(0, 20)) {
+        // How long after its glow has gone out each child lets go of the arrow: at once, a little later, or not before another thing is asked for.
+        for (const late of [0, 0.8, 2.5, Infinity]) {
+          let now: BeamState = fresh(round, seed);
+          let holds: 1 | 0 | -1 = 0;
+          let out = 0;
+          let t = 0;
+          for (; now.right < now.need && t < 240; t += 1 / 30) {
+            const hint = now.lit ? beamsHint(now) : null;
+            if (hint?.kind === "turn" && hint.way !== holds) holds = hint.way;
+            if (hint?.kind === "pick") {
+              holds = 0;
+              now = pickMirror(now, hint.mirror).state;
+            }
+            out = hint?.kind === "turn" ? 0 : out + 1 / 30;
+            if (out > late) holds = 0;
+            now = tickBeams(now, now.time + 1 / 30, holds).state;
+          }
+          if (now.right < now.need) stuck.push(`round ${round}, seed ${seed}, letting go ${late} s after it, at turn ${now.turn + 1}`);
+        }
+      }
+    }
+    expect(stuck).toEqual([]);
+  }, 60_000);
 });
 
 describe("the light as it is to be seen", () => {

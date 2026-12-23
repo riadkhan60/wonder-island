@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { PLAYER } from "@/game/config/player";
 import {
@@ -6,6 +8,7 @@ import {
   focusOf,
   holdJump,
   input,
+  jumpNow,
   keyAction,
   queueJump,
   readMove,
@@ -82,6 +85,43 @@ describe("holding jump", () => {
     holdJump(true);
     resetInput();
     expect(input.jumpHeld).toBe(false);
+  });
+});
+
+describe("jump, as the games look at it once a picture", () => {
+  it("goes on for as long as it is held", () => {
+    expect(jumpNow()).toBe(false);
+    holdJump(true);
+    expect([jumpNow(), jumpNow(), jumpNow()]).toEqual([true, true, true]);
+    holdJump(false);
+    expect(jumpNow()).toBe(false);
+  });
+
+  it("does not miss a tap that was over before the next picture, and counts it once", () => {
+    for (let tap = 0; tap < 3; tap++) {
+      holdJump(true);
+      holdJump(false);
+      expect([jumpNow(), jumpNow()]).toEqual([true, false]);
+    }
+  });
+
+  it("forgets a tap when a menu or a conversation takes over", () => {
+    holdJump(true);
+    holdJump(false);
+    resetInput();
+    expect(jumpNow()).toBe(false);
+  });
+
+  it("is what every world's games take their presses from", () => {
+    const worlds = join(process.cwd(), "src/components/canvas/worlds");
+    const files = readdirSync(worlds, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".tsx"));
+    const taking = files.filter((name) => /keys\.jump = /.test(readFileSync(join(worlds, name), "utf8")));
+    expect(taking.length).toBeGreaterThanOrEqual(7);
+    for (const name of taking) {
+      const text = readFileSync(join(worlds, name), "utf8");
+      expect(text.match(/jumpNow\(\)/g), name).toHaveLength(1);
+      expect(text, name).not.toMatch(/input\.jumpHeld/);
+    }
   });
 });
 

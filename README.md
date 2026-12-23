@@ -1680,6 +1680,9 @@ The target is a mid-range Android phone.
   | Medium | 1.5 | 1024 px shadow map | 70% |
   | High | 2 | 2048 px shadow map | 100% |
 
+  On Medium the 104 racers around Milo in the Canyon Cup have soft round shadows too; only his own
+  kart casts a real one.
+
   What each world costs on the view it starts with, in draw calls / triangles, measured in the
   production build at 1280×720:
 
@@ -1835,13 +1838,16 @@ The target is a mid-range Android phone.
   Skittles 61 and about 179,000, Park It! 59 and about 168,000 and the Long Jump 58 and about
   167,000; driving about the island costs 52 to 75 and about 169,000 to 189,000, and walking about
   near Juno 82 and about 193,000. The Canyon Cup, with all 105 karts and every family riding, was
-  measured on the grid, as the field gets away and in the middle of the pack: on Low it costs 54 to
-  59 draw calls, less than walking about costs, since the friends who stand about are hidden while
-  they race, and about 219,000 to 287,000 triangles, or up to 97 and about 301,000 while the last
-  karts are still being put together on the grid; on Medium 105 to 107 and about 493,000 to 548,000;
-  on High 104 to 107 and about 540,000 to 621,000, still the most triangles of anything measured in
-  any world. How much of the field is close by on the grid depends on where Milo starts, which
-  changes from race to race. On High, Sum Gates asks for the most draw calls, 139.
+  measured three times on each level, at 960×540, from the full grid until it is well under way: on
+  Low it costs 50 to 58 draw calls, less than walking about costs, since the friends who stand about
+  are hidden while they race, and about 193,000 to 330,000 triangles; on Medium 78 to 103 and about
+  280,000 to 437,000, and at the size of a phone held sideways at most 396,000; on High 82 to 101
+  and about 377,000 to 681,000, the most triangles of anything measured in any world while a game is
+  played. While the racers are still coming to the grid it is up to 95 draw calls on Low, 139 on
+  Medium and 247 on High, where a big sharp screen (1280×720 at twice the pixels) draws up to a
+  million triangles for those few seconds. How much of the field is close by on the grid depends on
+  where Milo starts, which changes from race to race. On High, Sum Gates asks for the most draw
+  calls, 139.
 
   The town's games are played on the island as well, two of them from the digger's seat. Measured
   at a moment in each, on Low, Ramp Roll costs 93 draw calls and about 162,000 triangles, the
@@ -1885,7 +1891,7 @@ The target is a mid-range Android phone.
 
 - **Auto** picks a level from what the device reports (touch screen, processor cores, memory). If
   the frame rate stays low it steps down a level by itself, and Settings shows which level is in
-  use.
+  use. The few seconds in which the racers of the Canyon Cup are got ready do not count.
 - The first visit to the Next.js build downloads about 5.5 MB compressed. The largest part is the
   sounds of all fifteen worlds (about 3.6 MB), then the physics engine (about 830 kB); Three.js,
   React, the framework and the game itself come to about 1,040 kB.

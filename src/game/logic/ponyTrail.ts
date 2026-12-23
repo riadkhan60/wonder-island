@@ -16,6 +16,10 @@
  * stands in between, at the farthest square of the way that she can ride
  * straight to.
  *
+ * A way may lead to a whole road as well: from everywhere to wherever on it is
+ * nearest by riding. One looking is enough for that, whoever is lost and
+ * wherever, and the hover racers of Cogwheel City are led back by it.
+ *
  * These are rules only: they know nothing of the castle, of drawing or of
  * sound.
  */
@@ -38,7 +42,12 @@ export const TRAIL = {
   kept: 4,
 } as const;
 
-type Spot = { x: number; z: number };
+/** How many squares are looked over in a second of the game, and for how much of a second at one time: so many that a whole island is known in a few seconds, and so few that no moment is held up by it. */
+const LOOKS = { second: 9500, most: 0.1 } as const;
+
+export type Spot = { x: number; z: number };
+/** What a way is looked for over: how deep the water is, and what stands there. */
+export type TrailGround = Pick<PonyWorld, "ground" | "deepWater" | "obstacles">;
 
 /** The squares there are: so many each way, with the middle of the island in the middle. */
 const WIDE = 256;
@@ -56,25 +65,34 @@ const DEEP = 3;
 const NOWHERE = 0xffff;
 
 interface Squares {
-  world: PonyWorld;
+  world: TrailGround;
   /** For every square 0 until it has been looked at, and then what it is; and her place in those where it is not the middle. */
   found: Uint8Array;
   aside: Map<number, Spot>;
-  trails: readonly Trail[];
+  trails: readonly SpotTrail[];
+  roads: readonly RoadTrail[];
 }
 
-/** The way to one spot, as far as it has been looked for. */
+/** A way, as far as it has been looked for. */
 export interface Trail {
-  readonly spot: Spot;
   readonly squares: Squares;
-  /** How near the spot the way ends. */
-  readonly within: number;
   /** For every square the next one on the way, itself at the end of it; and how far it is from there, in fifths of a metre. */
   readonly next: Uint16Array;
   readonly far: Uint16Array;
   /** The squares still to go on from, by how far they are, and how far the looking has got. */
   readonly rings: number[][];
   ring: number;
+}
+
+/** The way to one spot, and how near it the way ends. */
+export interface SpotTrail extends Trail {
+  readonly spot: Spot;
+  readonly within: number;
+}
+
+/** The way to a road, told as places along the middle of it, no more than a metre apart. */
+export interface RoadTrail extends Trail {
+  readonly road: readonly Spot[];
 }
 
 const indexOf = (i: number, j: number) => (i < 0 || j < 0 || i >= WIDE || j >= WIDE ? -1 : i * WIDE + j);
@@ -97,7 +115,7 @@ function kindOf({ world, found, aside }: Squares, k: number): number {
 }
 
 /** The place nearest the middle of a square where she has room to stand, or null when there is none in the square. */
-function roomBy(world: PonyWorld, middle: Spot): Spot | null {
+function roomBy(world: TrailGround, middle: Spot): Spot | null {
   const things = thingsNear(world.obstacles, middle.x, middle.z);
   let at = middle;
   for (let goes = 0; goes < 4; goes++) {
@@ -142,23 +160,44 @@ function rideable(squares: Squares, from: Spot, to: Spot, short = 0): boolean {
   }
 }
 
-const KNOWN = new WeakMap<PonyWorld, Squares>();
+const KNOWN = new WeakMap<TrailGround, Squares>();
 
-/** The way to a spot over a world's ground: the one that is known already, or a new one with everything still to be looked for. */
-export function trailTo(world: PonyWorld, spot: Spot): Trail {
+function squaresOf(world: TrailGround): Squares {
   let squares = KNOWN.get(world);
-  if (!squares) KNOWN.set(world, (squares = { world, found: new Uint8Array(WIDE * WIDE), aside: new Map(), trails: [] }));
-  const same = squares.trails.find((t) => t.spot.x === spot.x && t.spot.z === spot.z);
-  if (same) return same;
-  const ends = endsBy(squares, spot);
+  if (!squares) KNOWN.set(world, (squares = { world, found: new Uint8Array(WIDE * WIDE), aside: new Map(), trails: [], roads: [] }));
+  return squares;
+}
+
+/** A way that ends in some squares, with everything still to be looked for. */
+function endingIn(squares: Squares, ends: readonly number[]): Trail {
   const next = new Uint16Array(WIDE * WIDE);
   const far = new Uint16Array(WIDE * WIDE).fill(NOWHERE);
-  for (const k of ends.at) {
+  for (const k of ends) {
     next[k] = k;
     far[k] = 0;
   }
-  const trail: Trail = { spot: { x: spot.x, z: spot.z }, squares, within: ends.within, next, far, rings: [[...ends.at]], ring: 0 };
+  return { squares, next, far, rings: [[...ends]], ring: 0 };
+}
+
+/** The way to a spot over a world's ground: the one that is known already, or a new one with everything still to be looked for. */
+export function trailTo(world: TrailGround, spot: Spot): SpotTrail {
+  const squares = squaresOf(world);
+  const same = squares.trails.find((t) => t.spot.x === spot.x && t.spot.z === spot.z);
+  if (same) return same;
+  const ends = endsBy(squares, spot);
+  const trail: SpotTrail = { ...endingIn(squares, ends.at), spot: { x: spot.x, z: spot.z }, within: ends.within };
   squares.trails = [trail, ...squares.trails].slice(0, TRAIL.kept);
+  return trail;
+}
+
+/** The way to a road, from everywhere to where on it is nearest by riding. It is kept for as long as the ground is. */
+export function trailToRoad(world: TrailGround, road: readonly Spot[]): RoadTrail {
+  const squares = squaresOf(world);
+  const same = squares.roads.find((t) => t.road === road);
+  if (same) return same;
+  const ends = new Set(road.map(squareOf).filter((k) => kindOf(squares, k) === OPEN));
+  const trail: RoadTrail = { ...endingIn(squares, [...ends]), road };
+  squares.roads = [trail, ...squares.roads];
   return trail;
 }
 
@@ -209,6 +248,9 @@ export function scout(trail: Trail, from: Spot, most = Infinity): boolean {
   return true;
 }
 
+/** Looks further for a way for as long as a moment of the game allows. */
+export const scoutFor = (trail: Trail, from: Spot, seconds: number): boolean => scout(trail, from, Math.ceil(LOOKS.second * Math.max(0, Math.min(LOOKS.most, seconds))));
+
 /** From a square on to those round it that are nearer the spot by way of it than by any other so far. */
 function goOn({ squares, next, far, rings, ring }: Trail, k: number): void {
   // It has been come to by a shorter way since.
@@ -224,18 +266,38 @@ function goOn({ squares, next, far, rings, ring }: Trail, k: number): void {
   });
 }
 
-/** Where she is to head for from a place, to come to the spot. Where no way is known to lead there it is the spot itself. */
-export function headFor(trail: Trail, from: Spot): Spot {
-  const { squares, spot, next, far, within } = trail;
-  if (rideable(squares, from, spot, within)) return spot;
-  scout(trail, from);
-  // She joins the way as near the spot as she can from here.
+/** Whether she can ride straight from one place to another. */
+export const straightOn = (world: TrailGround, from: Spot, to: Spot): boolean => rideable(squaresOf(world), from, to);
+
+/** The square she joins a way at: as near its end as she can from here. -1 when it has not been found as far as here, or there is none. */
+function joined({ squares, far, ring }: Trail, from: Spot): number {
   let start = -1;
-  for (const k of joins(squares, from)) if (far[k] < trail.ring && (start < 0 || far[k] < far[start])) start = k;
-  if (start < 0) return spot;
-  // And is pointed at the farthest square of it that she can ride straight to.
+  for (const k of joins(squares, from)) if (far[k] < ring && (start < 0 || far[k] < far[start])) start = k;
+  return start;
+}
+
+/** Where she is to head for to follow a way from a place: the farthest square of it that she can ride straight to. Null when it is not known from here. */
+export function follow(trail: Trail, from: Spot): Spot | null {
+  const { squares, next } = trail;
+  const start = joined(trail, from);
+  if (start < 0) return null;
   const way = [start];
   for (let k = start; next[k] !== k && way.length <= TRAIL.ahead; k = next[k]) way.push(next[k]);
   while (way.length > 1 && !rideable(squares, from, placeIn(squares, way[way.length - 1]))) way.pop();
   return placeIn(squares, way[way.length - 1]);
+}
+
+/** Where a way that she follows from a place comes to its end. Null when it is not known from here. */
+export function comesOut(trail: Trail, from: Spot): Spot | null {
+  let k = joined(trail, from);
+  if (k < 0) return null;
+  while (trail.next[k] !== k) k = trail.next[k];
+  return placeIn(trail.squares, k);
+}
+
+/** Where she is to head for from a place, to come to the spot. Where no way is known to lead there it is the spot itself. */
+export function headFor(trail: SpotTrail, from: Spot): Spot {
+  if (rideable(trail.squares, from, trail.spot, trail.within)) return trail.spot;
+  scout(trail, from);
+  return follow(trail, from) ?? trail.spot;
 }

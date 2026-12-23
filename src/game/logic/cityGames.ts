@@ -11,7 +11,7 @@ import { chooseThing, pressSparks, startSparks, tickSparks, touchPlace, type Spa
 import { CITY_CUP } from "./cityDriving";
 import { pickPeg, pressGears, putGear, sayWay, startGears, tickGears, type GearEvent, type GearState } from "./gearTrain";
 import type { Hover, HoverInput } from "./hover";
-import { startHoverCup, tickHoverCup, type HoverCupEvent, type HoverCupState } from "./hoverCup";
+import { lookForWays, startHoverCup, tickHoverCup, type HoverCupEvent, type HoverCupState } from "./hoverCup";
 import { layOrder, liftOrder, pressOrders, startOrders, tickOrders, type OrdersEvent, type OrdersState } from "./robotOrders";
 import { chooseCard, pressSorting, sendTo, startSorting, tickSorting, type SortEvent, type SortState } from "./sortMachine";
 
@@ -74,8 +74,11 @@ export function startCity(id: CityGameId, round: number, seed: number, now: numb
 /** Moves a game on to `now`. The push of the wheel is what turns a mirror, too. */
 export function tickCity(game: CityGame, now: number, input: CityInput): CityStep {
   switch (game.id) {
-    case "hovering":
-      return told("hovering", game, tickHoverCup(game.state, now, input, CITY_CUP));
+    case "hovering": {
+      const step = tickHoverCup(game.state, now, input, CITY_CUP);
+      lookForWays(step.state, CITY_CUP, step.state.time - game.state.time);
+      return told("hovering", game, step);
+    }
     case "coding":
       return told("coding", game, tickOrders(game.state, now, input.talking));
     case "gearing":

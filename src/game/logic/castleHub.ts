@@ -13,7 +13,7 @@ import { GALLOP, gallopGuide, startGallop, tickGallop, type GallopEvent, type Ga
 import { chooseStone, pressLetters, startLetters, tapStone, tickLetters, type LettersEvent, type LettersState } from "./moatLetters";
 import { wrapYaw } from "./kart";
 import type { PonyInput } from "./pony";
-import { headFor, scout, trailTo } from "./ponyTrail";
+import { headFor, scoutFor, trailTo } from "./ponyTrail";
 import type { QuayPress } from "./quayGame";
 import { chooseBanner, pressBanners, startBanners, tickBanners, type BannersEvent, type BannersState } from "./rhymeBanners";
 import { ordersGuide, startOrders, tickOrders, type OrdersEvent, type OrdersState } from "./royalOrders";
@@ -102,20 +102,13 @@ function knowsTheWay(game: Extract<CastleActivity, { id: "galloping" | "reading"
   return { ...reins, steer: clamp(-turn * 2.6, -1, 1), throttle: Math.min(reins.throttle, LOST.pace) };
 }
 
-/**
- * How many squares of the ground are looked over in a second for a way, and
- * for how much of a second at one time: so many that the whole island is known
- * by the time the way is shown, and so few that no moment is held up by it.
- */
-const LOOKS = { second: 9500, most: 0.1 } as const;
-
 /** Looks a little further for the way back for a child who has just ridden off, so that it is known by the time the arrow is shown. */
 function lookedOut(before: CastleActivity, step: CastleActivityStep): CastleActivityStep {
   const { game } = step;
   if (game.id !== "galloping" && game.id !== "reading") return step;
   const off = game.state.offSince !== null;
   const to = guideOf(off ? ({ id: game.id, state: { ...game.state, astray: true } } as CastleActivity) : game);
-  if (to) scout(trailTo(GAME_PARK, to), game.state.pony.kart, Math.ceil(LOOKS.second * clamp(game.state.time - before.state.time, 0, LOOKS.most)));
+  if (to) scoutFor(trailTo(GAME_PARK, to), game.state.pony.kart, game.state.time - before.state.time);
   return step;
 }
 

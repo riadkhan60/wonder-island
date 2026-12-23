@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { talking } from "@/game/audio/director";
 import { dampAngle, expDamp } from "@/game/core/math";
-import { input } from "@/game/input/input";
+import { input, jumpNow } from "@/game/input/input";
 import { flightHands, wings } from "@/game/input/wings";
 import { driveFor, pressesFor, type PressKeys } from "@/game/logic/actionInput";
 import { GARDEN_AIR } from "@/game/logic/gardenAir";
@@ -61,7 +61,8 @@ export function GardenGames() {
 
     // --- Move on the game that is on, or Shimmer between the games. ---
     const on = game.activity;
-    const hands = flightHands(input);
+    const jump = jumpNow();
+    const hands = flightHands({ keys: input.keys, stick: input.stick, jumpHeld: jump });
     const milo = { x: runtime.player.x, y: runtime.player.y, z: runtime.player.z };
     const { keys } = h;
     const before = { ...keys };
@@ -69,11 +70,11 @@ export function GardenGames() {
     keys.right = input.keys.right;
     keys.up = input.keys.up;
     keys.down = input.keys.down;
-    keys.jump = input.jumpHeld;
+    keys.jump = jump;
     if (on) {
       if (on.status === "playing" && playing) {
         // Griff and the band do not begin a row while somebody is being heard to talk.
-        game.tickActivity(now, { ...driveFor(input.keys, input.stick, input.jumpHeld, on.id), milo, flight: hands, talking: on.id === "drumming" && talking() });
+        game.tickActivity(now, { ...driveFor(input.keys, input.stick, jump, on.id), milo, flight: hands, talking: on.id === "drumming" && talking() });
         for (const press of pressesFor(on.id, keys, before)) game.pressActivity(press);
       }
     } else {

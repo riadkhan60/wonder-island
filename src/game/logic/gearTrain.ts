@@ -17,7 +17,7 @@
  * prototype: it turns as far as it reaches, and everything is left as it is.
  */
 import { createRng, pick, randRange, shuffle, type Rng } from "@/game/core/rng";
-import { drivenAngle, gearGap, gearRadius, type GearAt } from "./gears";
+import { GEAR_TOOTH, drivenAngle, gearGap, gearRadius, type GearAt } from "./gears";
 import { BENCH, BENCH_SPREAD, newBench, stirred, tickBench, tried, wellDone, type Bench, type BenchEvent, type BenchState } from "./workbench";
 
 export const GEARS = {
@@ -132,6 +132,8 @@ const NEAR = 1e-6;
 // ---------------------------------------------------------------------------
 
 const BIGGEST = Math.max(...GEAR_TEETH[1]);
+/** The room between two gears that do not touch: a tooth of each, and a little more, so that nobody takes them for two that turn each other. */
+const APART = 2 * GEAR_TOOTH.tip * GEARS.per + 0.1;
 
 /** Pegs for a train of these gears, up and down across the board, or null if this one does not fit. */
 function laidOut(rng: Rng, teeth: readonly number[], open: readonly number[]): { x: number; y: number }[] | null {
@@ -152,7 +154,7 @@ function laidOut(rng: Rng, teeth: readonly number[], open: readonly number[]): {
   for (let i = 0; i < pegs.length; i++) {
     for (let j = i + 2; j < pegs.length; j++) {
       const apart = Math.hypot(pegs[j].x - pegs[i].x, pegs[j].y - pegs[i].y);
-      if (apart < Math.max(most[i] + gearRadius(teeth[j], GEARS.per), most[j] + gearRadius(teeth[i], GEARS.per)) + 0.1) return null;
+      if (apart < Math.max(most[i] + gearRadius(teeth[j], GEARS.per), most[j] + gearRadius(teeth[i], GEARS.per)) + APART) return null;
     }
   }
   return pegs.map((p) => ({ x: p.x - (left + right) / 2, y: p.y - (low + high) / 2 + GEARS.board.height / 2 }));

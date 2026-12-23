@@ -5,7 +5,7 @@
  * nothing and a tooth pointing right, as `logic/gears.ts` counts them.
  */
 import * as THREE from "three";
-import { gearRadius } from "@/game/logic/gears";
+import { GEAR_TOOTH, gearRadius } from "@/game/logic/gears";
 import { cylinder, extrude, merge, paint, paintFaces, part } from "../../lib/geometry";
 
 /** How thick a cog of the great kind is, from front to back. */
@@ -14,7 +14,7 @@ export const COG_THICK = 0.26;
 /** How far a cog reaches from its middle: to the bottom of a gap, and to the tip of a tooth. A gap is a little deeper than a tooth is long, and a tooth a little narrower than a gap, so that two cogs never scrape. */
 export function cogReach(teeth: number, tooth: number): { root: number; tip: number } {
   const radius = gearRadius(teeth, tooth);
-  return { root: radius - tooth * 2, tip: radius + tooth * 1.6 };
+  return { root: radius - tooth * GEAR_TOOTH.gap, tip: radius + tooth * GEAR_TOOTH.tip };
 }
 
 /** The outline of a cog, against the way a clock goes, from the foot of the tooth that points right. */

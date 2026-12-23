@@ -5,16 +5,17 @@
  * everywhere, a try that is not it is met with what happened and what to try;
  * here it is a prototype, too.
  */
+import type { CityGameId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import type { ActionWords, WordsTone } from "./actionWords";
 import type { ActivityEvent, ActivityGame } from "./activities";
-import type { BeamEvent, BeamState } from "./beamCourt";
-import type { LampId, SparkEvent, SparkState, SparkThing } from "./brightSparks";
-import type { GearEvent, GearPrize, GearState } from "./gearTrain";
+import { beamsHint, inTheDark, type BeamEvent, type BeamState } from "./beamCourt";
+import { sparksHint, type LampId, type SparkEvent, type SparkState, type SparkThing } from "./brightSparks";
+import { gearsHint, type GearEvent, type GearPrize, type GearState } from "./gearTrain";
 import { HOVER_READY, type HoverCupEvent, type HoverHint, type HoverWay } from "./hoverCup";
 import { numberWord } from "./narration";
-import type { OrderCard, OrdersEvent, OrdersMiss, OrdersState } from "./robotOrders";
-import type { SortEvent, SortFeature, SortRule, SortState, SortThing } from "./sortMachine";
+import { ordersHint, type OrderCard, type OrdersEvent, type OrdersMiss, type OrdersState } from "./robotOrders";
+import { sortHint, type SortEvent, type SortFeature, type SortRule, type SortState, type SortThing } from "./sortMachine";
 
 const capitalised = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 const some = (n: number, one: string, many = `${one}s`) => `${numberWord(n)} ${n === 1 ? one : many}`;
@@ -245,9 +246,10 @@ function lampsMiss(lit: readonly LampId[], wish: readonly LampId[]): string {
 
 function sparkNudge(why: Extract<SparkEvent, { type: "nudge" }>["why"], round: number): string {
   if (why === "none-left") return "All the links are in. Take one out first!";
-  if (why === "empty") return "First put something in the gap!";
+  // A gap for a thing is filled from the box, so whoever taps it while it is empty is told of that as well.
+  if (why === "empty" || (why === "nothing" && round === 2)) return "First put something in the gap!";
   if (why === "there") return round === 1 ? "That gap is closed already!" : round === 2 ? "That is in the gap already!" : "That switch is closed already!";
-  return round === 1 ? "That gap is open already!" : round === 2 ? "The gap is empty already!" : "That switch is open already!";
+  return round === 1 ? "That gap is open already!" : "That switch is open already!";
 }
 
 function sparkRight({ round, board, slots }: SparkState): string {
@@ -314,7 +316,11 @@ function beamWords(event: BeamEvent, state: BeamState): ActionWords | null {
   switch (event.type) {
     case "ask":
       if (event.round === 1) return say(event.flowers === 1 ? "A sleepy flower! Turn the mirror and wake it!" : `${capitalised(some(event.flowers, "sleepy flower"))}! Wake them one by one!`, "call");
-      if (event.round === 2) return say(`${capitalised(some(event.mirrors, "mirror"))}! Pass the light from one to the next!`, "call");
+      if (event.round === 2) {
+        const takes = state.board.plan.length;
+        const mirrors = capitalised(some(event.mirrors, "mirror"));
+        return say(takes < event.mirrors ? `${mirrors}, but ${numberWord(takes)} will do! Pass the light along!` : `${mirrors}! Pass the light from one to the next!`, "call");
+      }
       return say(event.first ? "This glass makes two beams! Wake both sisters together!" : "Two more sisters! They only open together!", "call");
     case "remind":
       if (event.plain) return say(BEAM_PLAIN[state.round], "help");
@@ -401,7 +407,8 @@ function sortWords(event: SortEvent, state: SortState): ActionWords | null {
       return say(sortAsk(event), "call");
     case "remind":
       if (event.plain) {
-        if (state.round === 3) return say(event.hint.kind === "card" ? "Which card fits everything in the left box?" : "Pull the lever, and see which box it goes to!", "help");
+        // More than one card can fit all that went left. Only the right one fits nothing that went right as well.
+        if (state.round === 3) return say(event.hint.kind === "card" ? "Which card fits all on the left, and none on the right?" : "Pull the lever, and see which box it goes to!", "help");
         return say(`Left is for ${ruleWords(rule)}!${rule.some((part) => part.not) ? "" : " What about this one?"}`, "help");
       }
       return say(event.hint.kind === "box" ? "Press the glowing box!" : event.hint.kind === "lever" ? "Pull the glowing lever!" : "Take the glowing card!", "help");
@@ -434,4 +441,49 @@ export function cityWords(activity: ActivityEvent, game: ActivityGame): ActionWo
   if (activity.game === "beaming" && game.id === "beaming") return beamWords(activity.event, game.state);
   if (activity.game === "sifting" && game.id === "sifting") return sortWords(activity.event, game.state);
   return null;
+}
+
+type AtBench = Exclude<Extract<ActivityGame, { id: CityGameId }>, { id: "hovering" }>;
+const atBench = (game: ActivityGame): game is AtBench => game.id === "coding" || game.id === "gearing" || game.id === "wiring" || game.id === "beaming" || game.id === "sifting";
+
+/** What the help says is next in a game at one of the benches. */
+function nextAt(game: AtBench) {
+  switch (game.id) {
+    case "coding":
+      return ordersHint(game.state);
+    case "gearing":
+      return gearsHint(game.state);
+    case "wiring":
+      return sparksHint(game.state);
+    case "beaming":
+      return beamsHint(game.state);
+    case "sifting":
+      return sortHint(game.state);
+  }
+}
+
+/**
+ * Whether what was said in one of the city's games is still so, as the game
+ * stands now; `then` is how it stood when that was said. What a child was told
+ * to do holds for as long as it can be done and they would be told so in the
+ * same words, and what glows is spoken of only while it does. What a button
+ * answered holds until they do something else. Everything else stays.
+ */
+export function cityStands(activity: ActivityEvent, game: ActivityGame, line: string, then: ActivityGame | null): boolean {
+  const { event } = activity;
+  if (activity.game === "hovering" && game.id === "hovering") return event.type !== "hint" || game.state.hint === event.hint;
+  if (activity.game !== game.id || !atBench(game)) return true;
+  const { state } = game;
+  switch (event.type) {
+    case "remind": {
+      if (state.phase !== "play" || !("plain" in event) || (!event.plain && !state.lit)) return false;
+      return cityWords({ ...activity, event: { ...event, hint: nextAt(game) } } as ActivityEvent, game)?.line === line;
+    }
+    case "nudge":
+      return !then || !atBench(then) || state.since === then.state.since;
+    case "dark":
+      return game.id === "beaming" && "mirror" in event && game.state.pick === event.mirror && inTheDark(game.state, event.mirror);
+    default:
+      return true;
+  }
 }

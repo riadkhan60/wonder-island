@@ -10,7 +10,7 @@ import { WIRE_EDGES, WIRE_NODES, type SparkBoard } from "@/game/logic/brightSpar
 import type { GearBoard } from "@/game/logic/gearTrain";
 import { SORTING, type SortSeen, type SortState } from "@/game/logic/sortMachine";
 import type { CarryRuntime, ShotRuntime } from "@/game/state/runtime";
-import { BEAM_COURT, GEAR_BOARD, ROBOT_YARD, SORT_BELT, SPARK_BOARD, SWITCH_SITE } from "@/game/world/city/sites";
+import { BEAM_COURT, GEAR_BOARD, ROBOT_YARD, SORT_BELT, SORT_BOXES, SPARK_BOARD, SWITCH_SITE, yardX, yardZ } from "@/game/world/city/sites";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/city/terrain";
 import { lerp } from "@/game/core/math";
 import type { Point3 } from "@/game/world/types";
@@ -34,10 +34,9 @@ export const YARD_FLOOR = terrainHeight(ROBOT_YARD.x, ROBOT_YARD.z) + LIFT.paint
 
 /** A place in the yard, counted in tiles from the middle of the first one, which is at the back on the left: `col` to the east, `row` to the south. */
 export function tileSpot(col: number, row: number, out: Point3 = spotOf()): Point3 {
-  const { x, z, tile, cols, rows } = ROBOT_YARD;
-  out.x = x + (col - (cols - 1) / 2) * tile;
+  out.x = yardX(col);
   out.y = YARD_FLOOR;
-  out.z = z + (row - (rows - 1) / 2) * tile;
+  out.z = yardZ(row);
   return out;
 }
 
@@ -165,7 +164,7 @@ export const TOY_SIZE = { big: 0.72, small: 0.42 } as const;
 export const SORTER = {
   belt: { up: SORT_BELT.height, apart: 0.95, half: 0.45 },
   /** The boxes: how far out their middles are, how wide they are to either side of that, where they begin and end, the two rows in them, the front one first, and how far to either side of the middle the two places of a row are. */
-  box: { out: 1.32, half: 0.88, front: 0.6, end: 2.28, rows: [{ up: 0.74, back: 1.05 }, { up: 0.88, back: 1.85 }], beside: 0.42 },
+  box: { ...SORT_BOXES, rows: [{ up: 0.74, back: 1.05 }, { up: 0.88, back: 1.85 }], beside: 0.42 },
   /** The middle of the sign, and half of how wide and how high it is. */
   sign: { out: 1.32, up: 1.84, back: 2.42, half: 0.88, high: 0.54 },
   /** What the lever turns on, how long it is, and how far over it goes to either side. */
