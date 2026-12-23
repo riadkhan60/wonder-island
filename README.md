@@ -187,6 +187,17 @@ models, textures or audio samples.
 | ![Beat and Rest: three orange flowers and an empty ring hang on a string over a big leaf drum, three taps and a rest to listen to, and the light has just come to the rest](docs/screenshots/garden-drum.jpg) | ![The music box of Dewdrop Garden plays its tune on a ring of eight spotted toadstools](docs/screenshots/garden-chimes.jpg) |
 | ![The title screen while Milo is in Dewdrop Garden, the pond, the tall flowers and the flowerpot village behind](docs/screenshots/garden-title.jpg) | |
 
+**Cogwheel City**
+
+| | |
+| --- | --- |
+| ![Milo arrives in Cogwheel City: honeycomb paving leads past the first star to the race road with its chequered line and the houses behind it, Kora the koala waits on the left beside the Copper Pot, which is Milo's house, and the signpost and the balloon are on the right](docs/screenshots/city.jpg) | ![Kora the koala asks Milo to find her five joeys, Widget, Gadget, Gizmo, Sprocket and Rivet, beside the Copper Pot, with the glass garden behind](docs/screenshots/city-friend.jpg) |
+| ![Milo sits in his red hover racer, which floats over its bay on the race road beside the hangar, and a strip shows the keys: Go, Back, Steer, Hop and Hop out](docs/screenshots/city-racer.jpg) | ![The Hover Cup: just after the start Milo's red racer is seventh in the first of two laps, with friends in racers of their own on both sides and ahead](docs/screenshots/city-race.jpg) |
+| ![Robot Orders: Tock the little orange robot drives forward over the squares with the card for that held up over its head, the row of cards below has one more forward, a turn to the left and a last forward, and the orange mat waits between the crates](docs/screenshots/city-orders.jpg) | ![The Gear Train: a gear of 16 teeth fills the empty peg between the handle's gear and a small one, and the roundabout on top turns](docs/screenshots/city-gears.jpg) |
+| ![Bright Sparks: two clips close the gaps on the board, and a glowing spark runs from the battery along the wire to the lamp](docs/screenshots/city-wires.jpg) | ![Bounce the Beam: light from a small lantern bounces off a mirror that Milo can turn and wakes a pink flower; a yellow one is awake already, and a third is still a bud](docs/screenshots/city-beam.jpg) |
+| ![The Sorting Machine: a lilac robot with brass rings round its eyes watches a big purple cube come along the belt; big things go into the left box, and a small hat with a bow lies in the right one](docs/screenshots/city-sorting.jpg) | ![The music box of Cogwheel City plays its tune on eight colored cogs that lie in an arc on the paving](docs/screenshots/city-chimes.jpg) |
+| ![Milo rides up out of the Letter House through a glass tube in a round basket, high over the gears, the square and the roofs of the city](docs/screenshots/city-tube.jpg) | ![The title screen while Milo is in Cogwheel City, with the square, the moving pavements, the hangar and the sea behind](docs/screenshots/city-title.jpg) |
+
 **Storybook Castle**
 
 | | |
@@ -207,7 +218,7 @@ models, textures or audio samples.
 | ![Build the Coaster: the little car started from a tower of 8 and comes over a hill of 7, with hills of 2 and 5 still to come before the station](docs/screenshots/funfair-coaster.jpg) | ![Lantern Golf: the green seen from above, with rings to count from the ball to the hole, an arrow to turn and a push of two](docs/screenshots/funfair-golf.jpg) |
 | ![Hoop Toss: the pegs are worth 2, 3, 5 and 10, the number to make is 6, and two hoops on the peg of 3 have just made it, with Tulip the tapir looking on](docs/screenshots/funfair-hoops.jpg) | ![The Big Wheel: Milo turns the wheel by three quarters to bring Paco down to the platform, and Wallace the wombat stands at the lever](docs/screenshots/funfair-wheel.jpg) |
 | ![Tile the Stage: a long pink tile covers the top of a mushroom on the stage, and a tile of two squares is being laid under it](docs/screenshots/funfair-stage.jpg) | ![Milo rides a pink swan on the carousel, with a button to hop off whenever he likes](docs/screenshots/funfair-rides.jpg) |
-| ![The music box of Lantern Fair plays its tune on eight round mats in a row by the lake](docs/screenshots/funfair-chimes.jpg) | ![The title screen while Milo is at Lantern Fair, the lake under its strings of lanterns, the big wheel, the golf and the carousel behind](docs/screenshots/funfair-title.jpg) |
+| ![The music box of Lantern Fair plays its tune on eight flat round lanterns that lie in a bow round it, near the lake](docs/screenshots/funfair-chimes.jpg) | ![The title screen while Milo is at Lantern Fair, the lake under its strings of lanterns, the big wheel, the golf and the carousel behind](docs/screenshots/funfair-title.jpg) |
 
 **The balloon, gems, rewards and the sticker book**
 
@@ -230,13 +241,13 @@ models, textures or audio samples.
 | ![A race flag slid down to the foot of its pole by the oasis in Turbo Canyon, beside Milo, with the Raise the flag button](docs/screenshots/canyon-flag.jpg) | ![A half-built house in Builder's Town, its new door lying beside Milo waiting for paint, with the Paint the door button](docs/screenshots/town-door-1.jpg) |
 | ![A dull brass bell on its post by the tunnel at Whistle Junction, beside Milo, with the Polish the bell button](docs/screenshots/railway-bell.jpg) | ![A torn fishing net on its frame by the boatyard in Puffin Harbour, with the Mend the net button](docs/screenshots/harbour-net.jpg) |
 | ![A seedling lying on the ground in Dewdrop Garden, beside Milo, with the Prop it up button](docs/screenshots/garden-seedling.jpg) | ![Milo has opened a pair of shutters in Storybook Castle, with cup on the one and cake on the other, and the word they make, cupcake, comes up with its picture](docs/screenshots/castle-shutters.jpg) |
-| ![Milo on the back of a soft red elephant that he has just pumped up, by the lake of Lantern Fair](docs/screenshots/funfair-elephant.jpg) | |
+| ![Milo on the back of a soft red elephant that he has just pumped up, by the lake of Lantern Fair](docs/screenshots/funfair-elephant.jpg) | ![A red clockwork robot in Cogwheel City, just wound up with the golden key in its back, stands on a copper cog and waves to Milo, with the lit board of Bright Sparks and a moving pavement behind](docs/screenshots/city-robot.jpg) |
 
 On a phone the same game gets a joystick and a jump button:
 
-<img src="docs/screenshots/phone-title.jpg" alt="Title screen on a phone" width="150"> <img src="docs/screenshots/phone-forest.jpg" alt="Rainbow Forest on a phone held upright" width="150"> <img src="docs/screenshots/phone-worlds.jpg" alt="The balloon's card on a phone: a picture of each of the fifteen worlds, three in a row, the last two still waiting for stars" width="150"> <img src="docs/screenshots/phone-snow.jpg" alt="Snowflake Hills on a phone held upright" width="150"> <img src="docs/screenshots/phone-beach.jpg" alt="Seashell Bay on a phone held upright" width="150"> <img src="docs/screenshots/phone-valley.jpg" alt="Dino Valley on a phone held upright" width="150"> <img src="docs/screenshots/phone-savanna.jpg" alt="Sunny Savanna on a phone held upright" width="150"> <img src="docs/screenshots/phone-jungle.jpg" alt="Jungle Falls on a phone held upright" width="150"> <img src="docs/screenshots/phone-moon.jpg" alt="Stardust Moon on a phone held upright" width="150"> <img src="docs/screenshots/phone-reef.jpg" alt="Sparkle Reef on a phone held upright, the jump button showing an arrow and bubbles for swimming up" width="150"> <img src="docs/screenshots/phone-peaks.jpg" alt="Breezy Peaks on a phone held upright" width="150"> <img src="docs/screenshots/phone-peaks-race.jpg" alt="The sled race on a phone held upright: Yuki calls for a turn to the right, Milo has just passed a marmot, and a big arrow to steer with sits in each bottom corner" width="150"> <img src="docs/screenshots/phone-canyon.jpg" alt="Turbo Canyon on a phone held upright" width="150"> <img src="docs/screenshots/phone-canyon-race.jpg" alt="The Canyon Cup on a phone held upright: the whole field crossing the start line, the game's card cut down to its picture, round dots, lap and place, the friend Milo has just passed named below it, the steering arrows in the bottom left corner and the Brake and Go pedals in the bottom right" width="150"> <img src="docs/screenshots/phone-town.jpg" alt="Builder's Town on a phone held upright" width="150"> <img src="docs/screenshots/phone-town-dig-go-1.jpg" alt="Driving the digger to the sand on a phone held upright: the steering buttons on the left, Go, Brake and the Scoop on the right" width="150"> <img src="docs/screenshots/phone-railway.jpg" alt="Whistle Junction on a phone held upright" width="150"> <img src="docs/screenshots/phone-railway-race.jpg" alt="The Loop Line Race on a phone held upright: Milo is in front in the green engine, puffs of steam rising from its chimney, with Brake and Go on the right and the Whistle on the left" width="150"> <img src="docs/screenshots/phone-harbour.jpg" alt="Puffin Harbour on a phone held upright" width="150"> <img src="docs/screenshots/phone-harbour-regatta.jpg" alt="The Harbour Regatta on a phone held upright: buoy 1 is straight ahead under a yellow arrow, a boat sails on either side, and Gulliver's card says that the buoy is to the east and points the way" width="150"> <img src="docs/screenshots/phone-garden.jpg" alt="Dewdrop Garden on a phone held upright" width="150"> <img src="docs/screenshots/phone-garden-rings.jpg" alt="Pond Laps on a phone held upright: Milo on Shimmer flies in under the first ring, with a joystick on the left and an up and a down button on the right" width="150"> <img src="docs/screenshots/phone-music.jpg" alt="A music box playing, on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle.jpg" alt="Storybook Castle on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle-gallop.jpg" alt="The Castle Gallop on a phone held upright: Milo on Domino is 4th in the first lap and has just ridden past Leo the lion, with the reins at the bottom left, Go and Whoa on the right and Jump above the reins" width="150"> <img src="docs/screenshots/phone-funfair.jpg" alt="Lantern Fair on a phone held upright" width="150"> <img src="docs/screenshots/phone-funfair-race.jpg" alt="The Marble Run on a phone held upright: Milo rolls along in his clear blue ball, 5th in the first lap, with the coaster ahead of him" width="150">
+<img src="docs/screenshots/phone-title.jpg" alt="Title screen on a phone" width="150"> <img src="docs/screenshots/phone-forest.jpg" alt="Rainbow Forest on a phone held upright" width="150"> <img src="docs/screenshots/phone-worlds.jpg" alt="The balloon's card on a phone: a picture of each of the fifteen worlds, three in a row, the last two still waiting for stars" width="150"> <img src="docs/screenshots/phone-snow.jpg" alt="Snowflake Hills on a phone held upright" width="150"> <img src="docs/screenshots/phone-beach.jpg" alt="Seashell Bay on a phone held upright" width="150"> <img src="docs/screenshots/phone-valley.jpg" alt="Dino Valley on a phone held upright" width="150"> <img src="docs/screenshots/phone-savanna.jpg" alt="Sunny Savanna on a phone held upright" width="150"> <img src="docs/screenshots/phone-jungle.jpg" alt="Jungle Falls on a phone held upright" width="150"> <img src="docs/screenshots/phone-moon.jpg" alt="Stardust Moon on a phone held upright" width="150"> <img src="docs/screenshots/phone-reef.jpg" alt="Sparkle Reef on a phone held upright, the jump button showing an arrow and bubbles for swimming up" width="150"> <img src="docs/screenshots/phone-peaks.jpg" alt="Breezy Peaks on a phone held upright" width="150"> <img src="docs/screenshots/phone-peaks-race.jpg" alt="The sled race on a phone held upright: Yuki calls for a turn to the right, Milo has just passed a marmot, and a big arrow to steer with sits in each bottom corner" width="150"> <img src="docs/screenshots/phone-canyon.jpg" alt="Turbo Canyon on a phone held upright" width="150"> <img src="docs/screenshots/phone-canyon-race.jpg" alt="The Canyon Cup on a phone held upright: the whole field crossing the start line, the game's card cut down to its picture, round dots, lap and place, the friend Milo has just passed named below it, the steering arrows in the bottom left corner and the Brake and Go pedals in the bottom right" width="150"> <img src="docs/screenshots/phone-town.jpg" alt="Builder's Town on a phone held upright" width="150"> <img src="docs/screenshots/phone-town-dig-go-1.jpg" alt="Driving the digger to the sand on a phone held upright: the steering buttons on the left, Go, Brake and the Scoop on the right" width="150"> <img src="docs/screenshots/phone-railway.jpg" alt="Whistle Junction on a phone held upright" width="150"> <img src="docs/screenshots/phone-railway-race.jpg" alt="The Loop Line Race on a phone held upright: Milo is in front in the green engine, puffs of steam rising from its chimney, with Brake and Go on the right and the Whistle on the left" width="150"> <img src="docs/screenshots/phone-harbour.jpg" alt="Puffin Harbour on a phone held upright" width="150"> <img src="docs/screenshots/phone-harbour-regatta.jpg" alt="The Harbour Regatta on a phone held upright: buoy 1 is straight ahead under a yellow arrow, a boat sails on either side, and Gulliver's card says that the buoy is to the east and points the way" width="150"> <img src="docs/screenshots/phone-garden.jpg" alt="Dewdrop Garden on a phone held upright" width="150"> <img src="docs/screenshots/phone-garden-rings.jpg" alt="Pond Laps on a phone held upright: Milo on Shimmer flies in under the first ring, with a joystick on the left and an up and a down button on the right" width="150"> <img src="docs/screenshots/phone-music.jpg" alt="A music box playing, on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle.jpg" alt="Storybook Castle on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle-gallop.jpg" alt="The Castle Gallop on a phone held upright: Milo on Domino is 4th in the first lap and has just ridden past Leo the lion, with the reins at the bottom left, Go and Whoa on the right and Jump above the reins" width="150"> <img src="docs/screenshots/phone-funfair.jpg" alt="Lantern Fair on a phone held upright" width="150"> <img src="docs/screenshots/phone-funfair-race.jpg" alt="The Marble Run on a phone held upright: Milo rolls along in his clear blue ball, 5th in the first lap, with the coaster ahead of him" width="150"> <img src="docs/screenshots/phone-city.jpg" alt="Cogwheel City on a phone held upright" width="150"> <img src="docs/screenshots/phone-city-race.jpg" alt="The Hover Cup on a phone held upright: Milo waits in his red racer at the back of the grid, and Jett says Steady…, with the wheel at the bottom left and Hop, Back and Go on the right" width="150">
 
-<img src="docs/screenshots/phone-landscape.jpg" alt="Rainbow Forest on a phone held sideways" width="260"> <img src="docs/screenshots/phone-snow-landscape.jpg" alt="Snowflake Hills on a phone held sideways" width="260"> <img src="docs/screenshots/phone-beach-landscape.jpg" alt="Seashell Bay on a phone held sideways" width="260"> <img src="docs/screenshots/phone-music-landscape.jpg" alt="Copying a tune on a phone held sideways: the dots sit at the bottom, between the joystick and the buttons" width="260"> <img src="docs/screenshots/phone-town-wide-scale-2.jpg" alt="The Weighbridge on a phone held sideways: three bricks on Mabel's pan, one on the truck, and the game says: Your side is lighter, so it went up. Add a brick!" width="260"> <img src="docs/screenshots/phone-railway-landscape.jpg" alt="Whistle Junction on a phone held sideways" width="260"> <img src="docs/screenshots/phone-harbour-shop-wide.jpg" alt="The Harbour Shop on a phone held sideways: the lantern costs 9, a 5 and a 2 lie on the counter, and the game says Seven!" width="260"> <img src="docs/screenshots/phone-garden-wings-wide.jpg" alt="Matching Wings on a phone held sideways: two squares of the right wing are painted yellow to match the left" width="260"> <img src="docs/screenshots/phone-castle-moat-wide.jpg" alt="Moat Letters on a phone held sideways: a picture of a cat to spell, nine letter stones in the moat, and the game says: That stone says Y. Try another!" width="260"> <img src="docs/screenshots/phone-funfair-hoops-wide.jpg" alt="Hoop Toss on a phone held sideways: the number to make is 7, and the game says: 5 and 2 make 7! Just right!" width="260">
+<img src="docs/screenshots/phone-landscape.jpg" alt="Rainbow Forest on a phone held sideways" width="260"> <img src="docs/screenshots/phone-snow-landscape.jpg" alt="Snowflake Hills on a phone held sideways" width="260"> <img src="docs/screenshots/phone-beach-landscape.jpg" alt="Seashell Bay on a phone held sideways" width="260"> <img src="docs/screenshots/phone-music-landscape.jpg" alt="Copying a tune on a phone held sideways: the dots sit at the bottom, between the joystick and the buttons" width="260"> <img src="docs/screenshots/phone-town-wide-scale-2.jpg" alt="The Weighbridge on a phone held sideways: three bricks on Mabel's pan, one on the truck, and the game says: Your side is lighter, so it went up. Add a brick!" width="260"> <img src="docs/screenshots/phone-railway-landscape.jpg" alt="Whistle Junction on a phone held sideways" width="260"> <img src="docs/screenshots/phone-harbour-shop-wide.jpg" alt="The Harbour Shop on a phone held sideways: the lantern costs 9, a 5 and a 2 lie on the counter, and the game says Seven!" width="260"> <img src="docs/screenshots/phone-garden-wings-wide.jpg" alt="Matching Wings on a phone held sideways: two squares of the right wing are painted yellow to match the left" width="260"> <img src="docs/screenshots/phone-castle-moat-wide.jpg" alt="Moat Letters on a phone held sideways: a picture of a cat to spell, nine letter stones in the moat, and the game says: That stone says Y. Try another!" width="260"> <img src="docs/screenshots/phone-funfair-hoops-wide.jpg" alt="Hoop Toss on a phone held sideways: the number to make is 7, and the game says: 5 and 2 make 7! Just right!" width="260"> <img src="docs/screenshots/phone-city-wires.jpg" alt="Bright Sparks on a phone held sideways: the lamp is alight, the wire glows all the way round, and Greta says that the whole square is shining" width="260">
 
 ## Run it
 
@@ -277,7 +288,7 @@ site of your own, and the folder when the game has to live somewhere that only t
 | `pnpm typecheck` | Generates Next.js route types, then checks the TypeScript |
 | `pnpm lint` | ESLint |
 | `pnpm generate:sounds` | Rebuilds every sound in `public/audio` (needs `ffmpeg`) |
-| `pnpm tsx scripts/print-map.ts beach` | Prints a text map of a world (`forest`, `snow`, `beach`, `meadow`, `valley`, `savanna`, `jungle`, `moon`, `reef`, `peaks`, `canyon` or `town`), for level design |
+| `pnpm tsx scripts/print-map.ts beach` | Prints a text map of a world (`forest`, `snow`, `beach`, `meadow`, `valley`, `savanna`, `jungle`, `moon`, `reef`, `peaks`, `canyon`, `town`, `railway`, `harbour`, `garden`, `city`, `castle` or `funfair`), for level design |
 
 ## How to play
 
@@ -604,9 +615,9 @@ In every world:
 
 ### Breezy Peaks
 
-- **One big mountain with snow on top**, a lake at its foot and a village of green meadows below,
-  as big as the other newest worlds. Breezy Peaks plays differently from the nine before it: its
-  friends have no play mats, and their games are played out on the mountain itself, by steering,
+- **One big mountain with snow on top**, a lake at its foot and a village of green meadows below, as
+  big as the jungle, the moon and the reef. Breezy Peaks plays differently from the nine before it:
+  its friends have no play mats, and their games are played out on the mountain itself, by steering,
   flying, climbing and walking. A sled run comes down from the crest to the meadow, with flags down
   both sides, a start gate, a finish arch and a snowman, a rock and a little pine standing in its
   three forks. Gus's climbing rock has seven rows of lettered handholds and a bell at the top,
@@ -1034,8 +1045,10 @@ In every world:
   while:
   - **The Hover Cup**, with Jett the lynx. Laps of the city against all seven friends, the joeys
     riding with Kora: two in the first round and three after that. Strips on the road push whoever
-    floats over them, and the canal that runs across it is there to be hopped. Any place finishes
-    the round, and once the first friend is home everybody finishes the lap they are on.
+    floats over them, and the canal that runs across it is there to be hopped: Jett calls it well
+    ahead, and from then on one press of Hop is kept until Milo is at the edge and carries him over.
+    Any place finishes the round, and once the first friend is home everybody finishes the lap they
+    are on.
   - **Robot Orders**, with Ada the crow. The child lays a row of cards and presses Go, and Tock the
     clockwork robot does just what they say. In the second round a short row is done three times
     over, so the part of the way that comes again and again has to be found; in the third there is a
@@ -1058,8 +1071,9 @@ In every world:
 - **Eight hidden gems**, one of them on the last of the roofs and one round the back of the tower's
   balcony, the others behind the works and houses and out along the shore.
 - **Eight singing cogs** in a ring in the north-east, with the music box beside them.
-- **Six clockwork robots** have run down, and Milo winds them up again. Other small round robots
-  stroll the streets, sweeping, carrying and waving.
+- **Six clockwork robots** have run down, and Milo winds them up again. Four other small round
+  robots are busy all day: one sweeps by Switch Square, one waters the flowers at the Glass Garden,
+  one holds the letters at the Letter House and one waves a flag at the start of the race.
 
 ### Storybook Castle
 
@@ -1113,7 +1127,7 @@ In every world:
 - **A summer fair at dusk, all round a lake**, hung with strings of lanterns. Beside the water and
   the marble run stand a big wheel, a coaster, a golf green with a windmill, a tent of pegs for
   hoops, a shell stage, painted wagons and stalls, where nothing is sold and nothing is won or lost
-  by luck. The sky is dark blue and gold and the ground as light as by day, so everything is as easy
+  by luck. The sky is violet and peach and the ground as light as by day, so everything is as easy
   to see as anywhere else.
 - **Milo's ball**, big and clear, with Milo running along inside it. It is quicker down a slope and
   slower up one, and it is free to roll anywhere on the grass and round the marble run, a smooth
@@ -1608,9 +1622,10 @@ The target is a mid-range Android phone.
   wings and the rings they fly through, the seeds, drops, squares and lights of its games, the
   castle park's oaks and poplars, its roses, the stepping stones in its moat and its soap bubbles,
   the fair's limes, its blossom trees and the lights in them, the cabins of its big wheel, the
-  animals of its carousel, the clear balls of its race and the lights that float on its lake, and
-  the places Milo helps at in every world, before and after, are drawn as instanced meshes: a few
-  draw calls for hundreds of objects.
+  animals of its carousel, the clear balls of its race and the lights that float on its lake, the
+  city's round trees, poplars, bushes, pebbles and tufts, the letters in its tube and the big keys
+  that turn on its racers, and the places Milo helps at in every world, before and after, are drawn
+  as instanced meshes: a few draw calls for hundreds of objects.
 - Geometries and materials are created once and shared (`components/canvas/lib`).
 - What is both scattered about and shown up close has two models. Each shell has a detailed one
   for Coral's game (530 to 1,280 triangles) and a plain one of the same shape and color (100 to
@@ -1680,13 +1695,14 @@ The target is a mid-range Android phone.
   | Stardust Moon | 104 / about 141,000 | 138 / about 184,000 | 138 / about 189,000 |
   | Sparkle Reef | 97 / about 169,000 | 141 / about 241,000 | 141 / about 248,000 |
   | Breezy Peaks | 69 / about 181,000 | 132 / about 307,000 | 132 / about 313,000 |
-  | Turbo Canyon | 98 / about 251,000 | 144 / about 362,000 | 144 / about 365,000 |
+  | Turbo Canyon | 98 / about 211,000 | 144 / about 323,000 | 144 / about 326,000 |
   | Builder's Town | 91 / about 166,000 | 134 / about 238,000 | 134 / about 241,000 |
   | Whistle Junction | 105 / about 242,000 | 138 / about 345,000 | 138 / about 348,000 |
   | Puffin Harbour | 73 / about 226,000 | 106 / about 356,000 | 106 / about 358,000 |
   | Dewdrop Garden | 112 / about 256,000 | 145 / about 381,000 | 145 / about 391,000 |
-  | Storybook Castle | 113 / about 296,000 | 147 / about 367,000 | 147 / about 372,000 |
-  | Lantern Fair | 114 / about 304,000 | 145 / about 382,000 | 146 / about 388,000 |
+  | Cogwheel City | 99 / about 228,000 | 129 / about 305,000 | 129 / about 307,000 |
+  | Storybook Castle | 113 / about 268,000 | 147 / about 340,000 | 147 / about 344,000 |
+  | Lantern Fair | 114 / about 285,000 | 146 / about 364,000 | 146 / about 369,000 |
 
   The big worlds were also measured from four places near the edge of the island, looking in, where
   most of each is in view: Dino Valley at most 102 draw calls and about 185,000 triangles on Low,
@@ -1694,53 +1710,61 @@ The target is a mid-range Android phone.
   302,000 on High; Jungle Falls at most 97 and about 209,000 on Low, 137 and about 326,000 on High;
   Stardust Moon at most 102 and about 144,000 on Low, 138 and about 189,000 on High; Sparkle Reef at
   most 102 and about 168,000 on Low, 140 and about 246,000 on High; Breezy Peaks at most 110 and
-  about 221,000 on Low, 145 and about 316,000 on High; Turbo Canyon at most 112 and about 261,000 on
-  Low, 137 and about 362,000 on High; Builder's Town at most 115 and about 176,000 on Low, 148 and
+  about 221,000 on Low, 145 and about 316,000 on High; Turbo Canyon at most 112 and about 222,000 on
+  Low, 136 and about 323,000 on High; Builder's Town at most 115 and about 176,000 on Low, 148 and
   about 249,000 on High; Whistle Junction at most 105 and about 242,000 on Low, 139 and about
   345,000 on High; Puffin Harbour at most 81 and about 230,000 on Low, 113 and about 365,000 on
-  High; Dewdrop Garden at most 111 and about 254,000 on Low, 150 and about 396,000 on High;
-  Storybook Castle at most 111 and about 295,000 on Low, 151 and about 376,000 on High; Lantern Fair
-  at most 117 and about 306,000 on Low, 150 and about 405,000 on High, more triangles than any view
-  of the other worlds. Breezy Peaks was measured from its middle too, looking all eight ways, since
-  that is halfway up its mountain: looking down over the village it costs 150 draw calls and about
-  333,000 triangles on High, as many draw calls as the garden and the fair from their edges, and one
-  fewer than the castle. Turbo Canyon was measured from its middle as well, by the post office,
-  looking all eight ways: on High it costs up to 140 draw calls and about 367,000 triangles there.
-  So was Builder's Town, where its two streets cross: 58 to 80 draw calls and up to about 155,000
-  triangles on Low, 105 to 139 and up to about 240,000 on High. So were the worlds after it: Whistle
-  Junction, 51 to 76 and up to about 223,000 on Low, 86 to 117 and up to about 337,000 on High;
-  Puffin Harbour, 38 to 77 and up to about 227,000 on Low, 69 to 104 and up to about 356,000 on
-  High; Dewdrop Garden, 58 to 74 and up to about 228,000 on Low, 115 to 129 and up to about 373,000
-  on High; Storybook Castle, 62 to 77 and up to about 239,000 on Low, 116 to 136 and up to about
-  347,000 on High; and Lantern Fair, 45 to 114 and up to about 304,000 on Low, 73 to 124 and up to
-  about 364,000 on High. Of the first nine worlds, Jungle Falls costs the most triangles because it
-  is the biggest and the greenest: its ground alone is about 72,000 triangles to the savanna's
-  62,000, and it has 112 trees to the savanna's 87. Stardust Moon is just as big, with the same
-  72,000 triangles of ground, and is still the lightest of the four, because nothing grows there:
-  everything that is scattered over it in many copies (spires of rock and crystal, rocks, little
-  craters) comes to about 20,000 triangles on Low, where the same in the jungle, trees and plants
-  included, comes to about 88,000. It asks for a few more draw calls than the jungle because more of
-  what stands on it is one of a kind (the rocket, the dish, the buggy, every standing stone and
-  giant crystal): 42 single models on Low to the jungle's 34. Sparkle Reef, the same size again,
-  lies between the two: its corals, kelp, sea grass, rocks, shells and starfish are many but small,
-  and a test keeps all of them under 40,000 triangles, so most of its cost is the ground and the
-  one-of-a-kind things on it (the ship, its mast and decks, the submarine, the table corals, the
-  giant clam, the arch, the chest, the helmet and the anchor). Each kind of sea life, the shoals of
-  fish, the rays, the whale, the jellyfish, the bubbles and (on Medium and High) the shafts of
-  sunlight, is one draw call, however many of it there are. Breezy Peaks, as big again, costs more
-  than any of those. Its ground is the same 72,000 triangles as the jungle's, and what is scattered
-  over it in many copies (firs, spruces and birches, rocks, snow drifts, flowers, bamboo and the
-  flags of the sled run) comes in its busiest view on Low to about 88,000, just as in the jungle.
-  What puts it ahead is all that stands on it only once: in that view 66 single models come to about
-  55,000 triangles. 31 of them are the friends, the cubs, the lambs and Milo, each friend and Milo
-  made of several parts that move; the rest are Milo's chalet, the cable car, the sled run's gates
-  and fork markers, the meadow's fence and pens, the climbing rock and the crystal grotto, whose
-  seven tall rocks are a model each. That view is from behind the mountain, and the slope hides most
-  of the island, but what is behind it is drawn all the same.
+  High; Dewdrop Garden at most 111 and about 254,000 on Low, 150 and about 396,000 on High, more
+  triangles than any view of the other worlds; Cogwheel City at most 107 and about 245,000 on Low,
+  132 and about 327,000 on High; Storybook Castle at most 111 and about 269,000 on Low, 150 and
+  about 347,000 on High; Lantern Fair at most 117 and about 287,000 on Low, 150 and about 384,000 on
+  High. Breezy Peaks was measured from its middle too, looking all eight ways, since that is halfway
+  up its mountain: looking down over the village it costs 150 draw calls and about 333,000 triangles
+  on High, as many draw calls as the garden, the castle and the fair from their edges. Turbo Canyon
+  was measured from its middle as well, by the post office, looking all eight ways: on High it costs
+  up to 139 draw calls and about 323,000 triangles there. So was Builder's Town, where its two
+  streets cross: 58 to 80 draw calls and up to about 155,000 triangles on Low, 105 to 139 and up to
+  about 240,000 on High. So were the worlds after it: Whistle Junction, 51 to 76 and up to about
+  223,000 on Low, 86 to 117 and up to about 337,000 on High; Puffin Harbour, 38 to 77 and up to
+  about 227,000 on Low, 69 to 104 and up to about 356,000 on High; Dewdrop Garden, 58 to 74 and up
+  to about 228,000 on Low, 115 to 129 and up to about 373,000 on High; Cogwheel City, 57 to 75 and
+  up to about 197,000 on Low, 103 to 119 and up to about 307,000 on High; Storybook Castle, 62 to 77
+  and up to about 211,000 on Low, 116 to 136 and up to about 319,000 on High; and Lantern Fair, 45
+  to 114 and up to about 285,000 on Low, 69 to 124 and up to about 345,000 on High. Turbo Canyon and
+  the three newest worlds were measured all over as well, on High, from a place every 14 meters that
+  Milo can stand on, looking all eight ways from each: 2,792 views. The dearest costs about 387,000
+  triangles, at Lantern Fair; in the castle's park it is about 352,000, in the city about 349,000
+  and in the canyon about 332,000, half of the views of each world cost less than about 300,000, and
+  none asks for more than 153 draw calls. Of the first nine worlds, Jungle Falls costs the most
+  triangles because it is the biggest and the greenest: its ground alone is about 72,000 triangles
+  to the savanna's 62,000, and it has 112 trees to the savanna's 87. Stardust Moon is just as big,
+  with the same 72,000 triangles of ground, and is still the lightest of the four, because nothing
+  grows there: everything that is scattered over it in many copies (spires of rock and crystal,
+  rocks, little craters) comes to about 20,000 triangles on Low, where the same in the jungle, trees
+  and plants included, comes to about 88,000. It asks for a few more draw calls than the jungle
+  because more of what stands on it is one of a kind (the rocket, the dish, the buggy, every
+  standing stone and giant crystal): 42 single models on Low to the jungle's 34. Sparkle Reef, the
+  same size again, lies between the two: its corals, kelp, sea grass, rocks, shells and starfish are
+  many but small, and a test keeps all of them under 40,000 triangles, so most of its cost is the
+  ground and the one-of-a-kind things on it (the ship, its mast and decks, the submarine, the table
+  corals, the giant clam, the arch, the chest, the helmet and the anchor). Each kind of sea life,
+  the shoals of fish, the rays, the whale, the jellyfish, the bubbles and (on Medium and High) the
+  shafts of sunlight, is one draw call, however many of it there are. Breezy Peaks, as big again,
+  costs more than any of those. Its ground is the same 72,000 triangles as the jungle's, and what is
+  scattered over it in many copies (firs, spruces and birches, rocks, snow drifts, flowers, bamboo
+  and the flags of the sled run) comes in its busiest view on Low to about 88,000, just as in the
+  jungle. What puts it ahead is all that stands on it only once: in that view 66 single models come
+  to about 55,000 triangles. 31 of them are the friends, the cubs, the lambs and Milo, each friend
+  and Milo made of several parts that move; the rest are Milo's chalet, the cable car, the sled
+  run's gates and fork markers, the meadow's fence and pens, the climbing rock and the crystal
+  grotto, whose seven tall rocks are a model each. That view is from behind the mountain, and the
+  slope hides most of the island, but what is behind it is drawn all the same.
 
-  Turbo Canyon costs more again, mostly because of its ground. It is the widest island, 260 m across
-  to the mountain's 220, so a grid with squares the same size as the other big worlds' comes to
-  about 100,000 triangles, to their 72,000. What is scattered over it in many copies (cacti, prickly
+  Turbo Canyon costs about as much. It is the widest island, 260 m across to the mountain's 220, so
+  a grid with squares the same size as the other big worlds' comes to about 100,000 triangles, to
+  their 72,000. But most of a desert is flat and of one color, and where ground is both, its small
+  squares are drawn together as bigger ones, two, four or eight to a side. Nothing looks any
+  different, and about 61,000 are left. What is scattered over it in many copies (cacti, prickly
   pears, palms, rocks, pebbles, tufts, crags and mesas) comes in its busiest view on Low to about
   82,000, a little less than in the jungle. 81 single models come to about 74,000 triangles: 43 of
   them are the seven friends, the five kits, Milo and his kart, about 41,000 together, each friend
@@ -1748,24 +1772,24 @@ The target is a mid-range Android phone.
   office, the garage, the caravan, the start gantry and the circuit's other furniture, the friends'
   signs and the road itself, which is about 6,000.
 
-  Builder's Town costs about two thirds of what the canyon does. It is 220 m across like the big
-  worlds before the canyon, so its ground is back to about 74,000 triangles, and its two streets
-  are about 600. What is scattered over it in many copies (trees, bushes, boulders, traffic cones,
-  pallets and stacks of bricks and pipes) comes to about 41,000 in 16 draw calls, half of what the
-  canyon has, because streets and building sites leave less room for plants. 86 single models come
-  to about 64,000: the seven friends, the five kits and Milo, each friend and Milo made of several
-  parts that move; the half-built houses and the other things that stand on the sites; the digger;
-  the friends' signs; and what the six games are played with, the truck, the crane, the scale, the
-  ramp and the tap and outlet of the pipe yard, in parts wherever the parts move.
+  Builder's Town costs about three quarters of what the canyon does. It is 220 m across like the big
+  worlds before the canyon, so its ground is about 74,000 triangles, and its two streets are about
+  600. What is scattered over it in many copies (trees, bushes, boulders, traffic cones, pallets and
+  stacks of bricks and pipes) comes to about 41,000 in 16 draw calls, half of what the canyon has,
+  because streets and building sites leave less room for plants. 86 single models come to about
+  64,000: the seven friends, the five kits and Milo, each friend and Milo made of several parts that
+  move; the half-built houses and the other things that stand on the sites; the digger; the friends'
+  signs; and what the six games are played with, the truck, the crane, the scale, the ramp and the
+  tap and outlet of the pipe yard, in parts wherever the parts move.
 
-  The next three worlds cost about what the canyon does, each for reasons of its own. Whistle
-  Junction has the lightest ground of the big worlds, about 51,000 triangles, because it is flat
-  enough for bigger squares; but its track, with every rail and sleeper, is another 26,000 in one
-  piece, and what is there in many copies (oaks, poplars, hedges, grass, milk churns, crates, stacks
-  of old sleepers, and the wheels, coaches and trucks of its trains) comes to about 99,000 in 26
-  draw calls. Puffin Harbour's ground is about 74,000 like the town's, and there is little scattered
-  over it, about 65,000. What weighs there is what stands once: the wharves, jetties and bridges,
-  about 28,000 in one piece, and the lighthouse, the market, the cottages and all the other
+  The next three worlds cost a little more than the canyon does, each for reasons of its own.
+  Whistle Junction has the lightest ground of the big worlds, about 51,000 triangles, because it is
+  flat enough for bigger squares; but its track, with every rail and sleeper, is another 26,000 in
+  one piece, and what is there in many copies (oaks, poplars, hedges, grass, milk churns, crates,
+  stacks of old sleepers, and the wheels, coaches and trucks of its trains) comes to about 99,000 in
+  26 draw calls. Puffin Harbour's ground is about 74,000 like the town's, and there is little
+  scattered over it, about 65,000. What weighs there is what stands once: the wharves, jetties and
+  bridges, about 28,000 in one piece, and the lighthouse, the market, the cottages and all the other
   buildings, about 20,000 in another. That is also why it asks for the fewest draw calls of the
   later worlds. Dewdrop Garden, on ground of the same 74,000, is the greenest of the three: its
   flowers, grass, reeds, clover and paving stones come to about 100,000 triangles in 26 draw calls,
@@ -1773,17 +1797,26 @@ The target is a mid-range Android phone.
   21,000 in one piece. In all three the friends, their little ones and Milo, in the parts that move,
   make up most of the rest.
 
-  The newest worlds stand on ground of the same 74,000 triangles. Storybook Castle's park is as
-  green as the garden: its oaks, poplars and apple trees, bushes, roses, rocks, grass and flowers
-  and the stepping stones in the moat come to about 104,000 triangles in 25 draw calls, the 52 oaks
-  alone to about 31,000. What stands there once comes to about 134,000, and nearly half of that is
-  the castle and what is built in its park, in nine models, one for each place, so that those out of
-  view are not drawn. The biggest is the library with its giant books, about 13,000; the paths and
-  the race course are about 7,000 in one piece. At Lantern Fair it is the other way round: what is
-  there in many copies comes to less, about 84,000 in 28 draw calls, and what stands once to more,
-  about 151,000. The boards of the marble run and the paths are about 25,000 in one piece, the
-  stalls, the rides and the tents about 41,000 with everything that glows on them, and the lantern
-  posts, their strings and the paper lanterns about 17,000.
+  The three newest worlds have the same grid of 74,000 triangles, and most of it is flat, so what is
+  drawn of it comes to about 45,000 in the city, 46,000 round the castle and 55,000 at the fair.
+  Cogwheel City has the fewest plants of the three. What is there in many copies, its trees, bushes,
+  pebbles and tufts, the clockwork robots, the stars and the letters in the tube, comes to about
+  51,000 triangles in 20 draw calls, and its gears, its water wheel and everything else that turns
+  to about 12,000 in one. What stands there once comes to about 145,000: the works, the tower, the
+  glass garden and the houses in seven models, one for each part of the city, so that those out of
+  view are not drawn; the race road with its arrows and boost strips, about 9,000 in one piece; the
+  honeycomb of the streets; the bridges and the letter tube; and the friends, their joeys and Milo,
+  in the parts that move. Storybook Castle's park is as green as the garden: its oaks, poplars and
+  apple trees, bushes, roses, rocks, grass and flowers and the stepping stones in the moat come to
+  about 104,000 triangles in 25 draw calls, the 52 oaks alone to about 31,000. What stands there
+  once comes to about 134,000, and nearly half of that is the castle and what is built in its park,
+  in nine models, one for each place, so that those out of view are not drawn. The biggest is the
+  library with its giant books, about 13,000; the paths and the race course are about 7,000 in one
+  piece. At Lantern Fair it is the other way round: what is there in many copies comes to less,
+  about 84,000 in 28 draw calls, and what stands once to more, about 151,000. The boards of the
+  marble run and the paths are about 25,000 in one piece, the stalls, the rides and the tents about
+  41,000 with everything that glows on them, and the lantern posts, their strings and the paper
+  lanterns about 17,000.
 
   The helping job and the music box add ten draw calls to a world on Low and about fifteen on
   Medium and High, where the parts that cast a shadow are drawn a second time for it: the box is
@@ -1797,18 +1830,18 @@ The target is a mid-range Android phone.
   halfway up, 45 and about 159,000; walking about near Ruby costs 63 and about 174,000. On High the
   race is again the dearest, at 147 and about 342,000.
 
-  The canyon's games are driven on the island itself too. Measured at a moment in each, on Low, Sum
-  Gates with its first sum asked costs 81 draw calls and about 234,000 triangles, Parcel Post with a
-  parcel on its way 80 and about 227,000, Kart Skittles with the skittles standing 64 and about
-  221,000, the Long Jump while a jump is aimed 49 and about 204,000 and Park It! 46 and about
-  201,000; driving about the island costs 55 and about 211,000, and walking about near Juno 54 and
-  about 205,000. The Canyon Cup, with all 105 karts and every family riding, was measured on the
-  grid, as the field gets away and in the middle of the pack: on Low it costs 51 to 58 draw calls,
-  less than walking about costs, since the friends who stand about are hidden while they race, and
-  about 279,000 to 370,000 triangles; on Medium 96 to 105 and about 468,000 to 601,000; on High 97
-  to 107 and about 494,000 to 616,000, still the most triangles of anything measured in any world.
-  How much of the field is close by on the grid depends on where Milo starts, which changes from
-  race to race. On High, Sum Gates asks for the most draw calls, 143.
+  The canyon's games are driven on the island itself too. Measured near the start of each, on Low,
+  Parcel Post costs 75 draw calls and about 184,000 triangles, Sum Gates 72 and about 190,000, Kart
+  Skittles 61 and about 179,000, Park It! 59 and about 168,000 and the Long Jump 58 and about
+  167,000; driving about the island costs 52 to 75 and about 169,000 to 189,000, and walking about
+  near Juno 82 and about 193,000. The Canyon Cup, with all 105 karts and every family riding, was
+  measured on the grid, as the field gets away and in the middle of the pack: on Low it costs 54 to
+  59 draw calls, less than walking about costs, since the friends who stand about are hidden while
+  they race, and about 219,000 to 287,000 triangles, or up to 97 and about 301,000 while the last
+  karts are still being put together on the grid; on Medium 105 to 107 and about 493,000 to 548,000;
+  on High 104 to 107 and about 540,000 to 621,000, still the most triangles of anything measured in
+  any world. How much of the field is close by on the grid depends on where Milo starts, which
+  changes from race to race. On High, Sum Gates asks for the most draw calls, 139.
 
   The town's games are played on the island as well, two of them from the digger's seat. Measured
   at a moment in each, on Low, Ramp Roll costs 93 draw calls and about 162,000 triangles, the
@@ -1835,16 +1868,20 @@ The target is a mid-range Android phone.
   159 in another, and Pond Laps and Matching Wings for the most triangles of these games, about
   389,000.
 
-  So are the games of the newest worlds. In Storybook Castle, on Low, Royal Orders costs 91 draw
-  calls and about 276,000 triangles, Rhyme Banners 71 and about 238,000, Moat Letters 60 and about
-  227,000, the Castle Gallop 52 and about 232,000, the Castle Library 51 and about 216,000 and the
-  Story Tapestry 50 and about 210,000; riding about on Domino costs 40 to 45 and about 171,000 to
-  176,000, and walking about near Esme 52 and about 201,000. At Lantern Fair Build the Coaster costs
-  89 and about 256,000, Marble Run Laps 67 and about 265,000, the Big Wheel 62 and about 242,000,
-  Hoop Toss 62 and about 227,000, Lantern Golf 54 and about 211,000 and Tile the Stage 48 and about
-  210,000; rolling about in the ball costs 48 to 82 and about 207,000 to 273,000, and walking about
-  near Vera 51 and about 217,000. On High the dearest of these games is Build the Coaster, at up to
-  153 draw calls and about 384,000 triangles.
+  So are the games of the three newest worlds. In Cogwheel City, on Low, Bright Sparks costs 65 draw
+  calls and about 185,000 triangles, the Hover Cup 51 and about 187,000, the Sorting Machine 50 and
+  about 154,000, the Gear Train 49 and about 150,000, Bounce the Beam 42 and about 131,000 and Robot
+  Orders 39 and about 120,000; driving about in the racer costs 37 to 42 and about 91,000 to
+  134,000, and walking about near Kora 97 and about 224,000. In Storybook Castle Royal Orders costs
+  92 and about 249,000, Rhyme Banners 71 and about 210,000, Moat Letters 60 and about 199,000, the
+  Castle Gallop 52 and about 204,000, the Castle Library 51 and about 188,000 and the Story Tapestry
+  50 and about 183,000; riding about on Domino costs 40 to 45 and about 143,000 to 148,000, and
+  walking about near Esme 52 and about 173,000. At Lantern Fair Build the Coaster costs 89 and about
+  237,000, the Big Wheel 62 and about 223,000, Hoop Toss 62 and about 209,000, Marble Run Laps 60
+  and about 233,000, Lantern Golf 54 and about 192,000 and Tile the Stage 49 and about 191,000;
+  rolling about in the ball costs 48 to 82 and about 188,000 to 254,000, and walking about near Vera
+  51 and about 198,000. On High the dearest of these games are Royal Orders and Build the Coaster,
+  each at 137 draw calls and about 341,000 and 336,000 triangles.
 
 - **Auto** picks a level from what the device reports (touch screen, processor cores, memory). If
   the frame rate stays low it steps down a level by itself, and Settings shows which level is in
@@ -1859,9 +1896,10 @@ The target is a mid-range Android phone.
 
 - Every button has a name for screen readers and a visible focus ring. Menus and cards are native
   `<dialog>` elements, so focus stays inside them and `Esc` closes them.
-- Buttons used during play are at least 60 px across (52 px on a phone held sideways). In Settings
-  the switches and sliders are 44 to 48 px, and a switch also flips when its picture or name is
-  pressed.
+- Buttons used during play are at least 60 px across (52 px on a phone held sideways), but for a few
+  in the games of the newer islands, which are named below; none of those is under 44 px. In
+  Settings the switches and sliders are 44 to 48 px, and a switch also flips when its picture or
+  name is pressed.
 - Nothing is cut off down to a screen 320 px wide: on the narrowest phones the counters shrink, the
   talk button moves above the jump button and the places on the balloon's card get smaller. Each
   place there is one big button, at least 66 px high and 60 px across at every size measured; where
@@ -1921,6 +1959,19 @@ The target is a mid-range Android phone.
   game in Wonder Island that is about tapping in time. It waits for the first tap before it begins,
   takes a tap that is a little early or late, and after three tries waits at every beat until the
   child has tapped it; nothing else asks for speed.
+- Milo's hover racer is worked like the kart as well, with two round arrows of 88 to 112 px under
+  one thumb and Go and Back under the other, Go up to 140 px tall, and a round Hop button of 84 to
+  106 px above them. Once Jett has called the canal, one press of Hop is kept until Milo is at the
+  edge, and the button stays pressed in for as long, so nobody has to press at just the right
+  moment; a hop that comes too late is only a splash. On the keyboard Space hops.
+- Cogwheel City's other five games stand still. Their buttons are 56 px high or more and named for
+  what they do ("Turn left", "12 teeth: the middle gear", "Switch it on", "Others: to the right");
+  the smallest are the cards that give a robot its orders, 48 px wide on a small phone held
+  sideways. The empty pegs of the Gear Train and Iris's mirrors can be tapped in the picture or gone
+  through with a button; the gaps and switches in Greta's wires are tapped in the picture only, so a
+  screen reader finds no buttons for them. On the keyboard the arrow keys and Space work everything.
+  Every machine waits for as long as a child likes, and a row of cards or a train of gears that does
+  not work yet is called a prototype.
 - Domino and the clear ball are steered like the kart, with two round arrows of 76 to 112 px under
   one thumb and pedals up to 140 px tall under the other, and each of them keeps working for as long
   as a thumb stays on it. Domino's pedals are the words she knows, Go and Whoa, and a round Jump
@@ -2129,7 +2180,8 @@ The target is a mid-range Android phone.
   goes the same at any number of pictures a second, bumps softly off what it meets and can always
   get away again. The racer turns on the spot, floats up the bank out of any water, and hops once
   for every press; asked for a little before the edge of the canal, the hop waits for the edge
-  itself. Domino clears every jump at every gait, asked at any moment from well before it to the
+  itself, and it comes down on the road beyond however slow the racer is and whichever way it
+  points. Domino clears every jump at every gait, asked at any moment from well before it to the
   last, and steps over one that nobody asked her to leap; she never stands on top of one and never
   goes into deep water, and Milo is set down beside her wherever he asks. The ball stays where it
   stands until Milo runs, however steep it is there, is stopped by the brake on any slope, and gets

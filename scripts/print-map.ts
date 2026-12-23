@@ -1,6 +1,6 @@
 /**
  * Level-design helper: prints an ASCII map of a world and its steepest
- * walkable slopes.   pnpm tsx scripts/print-map.ts [forest|snow|beach|meadow|valley|savanna|jungle]
+ * walkable slopes.   pnpm tsx scripts/print-map.ts [forest|snow|beach|…, any name in WORLD_IDS]
  */
 import { slopeDegrees } from "../src/game/world/heights";
 import { getWorld, isWorldId } from "../src/game/world/worlds";
