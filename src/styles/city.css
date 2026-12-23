@@ -186,6 +186,34 @@
     scale: 0.8;
   }
 
+  /* The space bar is long: it stands under the word on a wider button, and is left out where there is no room for one. */
+  .btn.city-pad__go .kbd {
+    position: static;
+    display: none;
+  }
+
+  @media (min-width: 52rem) {
+    .btn.city-pad__go:has(> .kbd) {
+      display: grid;
+      grid-template: 1fr auto / 2.6rem 1fr;
+      align-items: center;
+      justify-items: center;
+      gap: 0 0.3rem;
+      inline-size: 8.25rem;
+      padding: 0.3rem 0.4rem;
+
+      .city-btn__picture {
+        grid-row: 1 / -1;
+        inline-size: 100%;
+        block-size: auto;
+      }
+
+      .kbd {
+        display: inline-grid;
+      }
+    }
+  }
+
   /* Whether a spark goes through it. */
   .city-btn__lets {
     position: absolute;
@@ -230,11 +258,12 @@
     list-style: none;
   }
 
+  /* A card is as wide as it is high, without its lip. */
   .city-pad__place {
     display: grid;
     place-items: center;
     inline-size: var(--city-card);
-    block-size: var(--city-card);
+    block-size: calc(var(--city-card) + 4px);
     border: 2px dashed rgb(255 255 255 / 0.45);
     border-radius: 0.85rem;
   }
@@ -389,11 +418,11 @@
         pointer-events: auto;
       }
 
-      /* The keys that have no button of their own, at the foot of the same column. */
+      /* The keys that have no button of their own, in the same column: under the longest words, and over Milo's head. */
       .hints--action {
         position: absolute;
         inset-inline-start: var(--safe-left);
-        inset-block-end: calc(var(--safe-bottom) + var(--city-size) + 1.75rem);
+        inset-block-start: calc(var(--safe-top) + 16rem);
         max-inline-size: var(--city-column);
         justify-content: flex-start;
       }
@@ -422,8 +451,8 @@
     }
   }
 
-  /* A phone held sideways: everything is lower. */
-  @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
+  /* A phone held sideways, or a small window: everything is lower. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem), (min-aspect-ratio: 1/1) and (max-width: 52rem) {
     .activity[data-bench] {
       --city-size: 3.5rem;
       --city-card: 3.1rem;
@@ -489,6 +518,34 @@
 
     .activity[data-game="coding"] .btn.city-btn[data-of="order"] {
       inline-size: 3rem;
+    }
+
+    .activity[data-game="coding"] .btn.city-pad__go {
+      inline-size: 4.5rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-width: 38rem) {
+    .activity[data-game="coding"] {
+      .btn.city-btn[data-of="order"] {
+        inline-size: 2.75rem;
+      }
+
+      .btn.city-pad__go {
+        inline-size: 3.75rem;
+      }
+
+      .city-pad {
+        gap: 0.3rem;
+      }
+
+      .city-pad__picks {
+        gap: 0.2rem;
+      }
+
+      .city-pad__row {
+        gap: 0.15rem;
+      }
     }
   }
 
@@ -577,6 +634,16 @@
   /* On the narrowest phones even five things and the big switch keep to one row. */
   @media (max-width: 22rem) {
     .activity[data-bench] {
+      --city-card: 2.75rem;
+
+      .city-pad__row {
+        gap: 0.15rem;
+      }
+
+      .city-pad__times {
+        padding-inline: 0;
+      }
+
       .city-pad {
         gap: 0.4rem;
       }
@@ -642,9 +709,44 @@
     }
   }
 
+  /*
+   * The race's words keep clear of Hop: on a low screen they leave as much room at either side as Hop takes at one,
+   * and so stay in the middle; on a short one held upright they stand at the left of it.
+   */
+  .activity[data-game="hovering"] {
+    --hop-side: calc(0.95 * var(--steer-size) + var(--steer-edge) + 0.5rem);
+  }
+
+  @media (max-height: 31rem) {
+    .activity[data-game="hovering"] .activity__talk {
+      max-inline-size: calc(100% - 2 * var(--hop-side));
+    }
+  }
+
+  @media (max-width: 34rem) and (max-height: 39.5rem) {
+    .activity[data-game="hovering"] .activity__talk {
+      align-self: flex-start;
+      max-inline-size: calc(100% - var(--hop-side));
+    }
+  }
+
+  @media (max-width: 34rem) and (max-height: 34rem) {
+    .activity[data-game="hovering"] {
+      --steer-size: 4.75rem;
+    }
+  }
+
   /* About the city the button to hop out, or for what is beside the road, stands beside Hop, over Back. */
   .kart-pad:has(> .drives[data-kind="hover"]) .btn.kart-pad__action {
     inset-inline-end: calc(var(--safe-right) + var(--steer-edge) + 0.95 * var(--steer-size) + 0.9rem);
+  }
+
+  /* Upright that would be over Milo in the middle of the screen: there it stands over Hop, at the edge like the rest. */
+  @media (max-width: 34rem) {
+    .kart-pad:has(> .drives[data-kind="hover"]) .btn.kart-pad__action {
+      inset-inline-end: calc(var(--safe-right) + var(--steer-edge) + (0.95 * var(--steer-size) - 4.5rem) / 2);
+      inset-block-end: calc(var(--safe-bottom) + var(--steer-edge) + 3 * var(--steer-size) + 24px + 2.4rem);
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {

@@ -5,7 +5,8 @@
 // A driver in the page works out which arrow keys a child would hold to follow the road (city-course.json: the quick
 // way round, a metre at a time) and presses them through the game's own key listener. BOLD says how hard it drives
 // (1 unless given; 0.6 is a careful child), HOP=0 leaves the canal to be floated through, FOUND=5 has so many joeys
-// found, EVERY is the seconds between two lines in the log (4), MOMENTS which pictures are taken, QUALITY sets the graphics, and NAME what the pictures are called (race).
+// found, TAP=1 (with TOUCH=1) holds the wheel and the pedals on the screen instead of keys,
+// EVERY is the seconds between two lines in the log (4), MOMENTS which pictures are taken, QUALITY sets the graphics, and NAME what the pictures are called (race).
 const { line, edge } = require('./city-course.json');
 module.exports = async (page, h) => {
   const { toWorld, start, W } = require('../common')(page, h);
@@ -16,7 +17,7 @@ module.exports = async (page, h) => {
     const s = progress.getState();
     progress.setState({ progress: { ...s.progress, city: { ...s.progress.city, found: ['widget', 'gadget', 'gizmo', 'sprocket', 'rivet'].slice(0, found), mission: found === 5 ? 'complete' : 'active' } } });
   }, Number(process.env.FOUND ?? 5));
-  await W(({ line: L, edge: E, bold, hops, round }) => {
+  await W(({ line: L, edge: E, bold, hops, round, tap }) => {
     const { game, progress } = window.__WONDER__;
     progress.getState().apply((all) => ({ ...all, city: { ...all.city, puzzles: { ...all.city.puzzles, hovering: round - 1 } } }));
     const N = L.length;
@@ -27,6 +28,8 @@ module.exports = async (page, h) => {
     const key = (name, down) => {
       if (!!held[name] === down) return;
       held[name] = down;
+      window.__held = Object.keys(held).filter((one) => held[one]);
+      if (tap) return;
       (document.activeElement || document.body).dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: CODES[name], key: CODES[name], bubbles: true, cancelable: true }));
     };
     const keys = (x, y, hop) => { key('left', x < -0.2); key('right', x > 0.2); key('up', y > 0.3); key('down', y < -0.3); key('hop', !!hop); };
@@ -46,8 +49,10 @@ module.exports = async (page, h) => {
       keys(x, racer.speed < want - 0.5 ? 1 : racer.speed > want + 2 ? -1 : 0, hop);
       window.__seen.places.push(s.place);
     }, 40);
-  }, { line, edge, bold: +(process.env.BOLD || 1), hops: process.env.HOP !== '0', round: +(process.env.ROUND || 1) });
+  }, { line, edge, bold: +(process.env.BOLD || 1), hops: process.env.HOP !== '0', round: +(process.env.ROUND || 1), tap: !!process.env.TAP });
   await start('hovering');
+  // Fingers on the wheel and the pedals, wherever they are on this screen.
+  const hold = process.env.TAP ? await require('../fingers')(page, { left: '.steer--left', right: '.steer--right', up: '.pedal--go', down: '.pedal--brake', hop: '.hover-hop' }) : null;
   const every = Number(process.env.EVERY || 4) * 1000;
   const look = () => W(() => {
     const a = window.__WONDER__.game.getState().activity;
@@ -78,7 +83,8 @@ module.exports = async (page, h) => {
     most = { calls: Math.max(most.calls, drawCalls), triangles: Math.max(most.triangles, triangles) };
     if (Date.now() - last > every) { last = Date.now(); h.log(JSON.stringify(s), drawCalls, triangles); }
     if (s.status !== 'playing') break;
-    await h.wait(60);
+    if (hold) await hold((await W(() => window.__held)) || []);
+    await h.wait(hold ? 20 : 60);
   }
   h.log('end', JSON.stringify(most), JSON.stringify(await W(() => ({ places: [...new Set(window.__seen.places)], hops: window.__seen.hops, puzzles: window.__WONDER__.progress.getState().progress.city.puzzles }))));
   await h.wait(600);

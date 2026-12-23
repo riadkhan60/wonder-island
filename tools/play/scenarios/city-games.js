@@ -6,7 +6,8 @@
 // something in each game that is not what was asked for, to see what is done and said then. QUIET=1
 // first waits until the child is told what to do, to see what is lit. TURNS=1 looks at every turn and
 // not only at the first of each round. REST=1 looks at the places of the games while nobody plays.
-// QUALITY=low (or medium) looks at the other graphics settings.
+// QUALITY=low (or medium) looks at the other graphics settings. TAP=1 (with TOUCH=1) plays with a finger
+// instead: on the buttons, and in the first round of each game on the things themselves out in the scene.
 
 /** The stretches of wire on Greta's board, by the knots at their ends, as its rules have them. */
 const WIRES = [...Array.from({ length: 9 }, (_, i) => [Math.floor(i / 3) * 4 + (i % 3), Math.floor(i / 3) * 4 + (i % 3) + 1]), ...Array.from({ length: 8 }, (_, i) => [i, i + 4])];
@@ -97,6 +98,63 @@ module.exports = async (page, h) => {
       return to === pick ? press('up') : towards(pick, to);
     },
   };
+  // The same with a finger. In the first rounds (and for the wires always) the things in the scene are touched, else the buttons.
+  const hold = process.env.TAP ? await require('../fingers')(page, { left: '.city-pad [data-of="way"] >> nth=0', right: '.city-pad [data-of="way"] >> nth=1' }) : null;
+  const touch = async (where) => { await page.locator(`.city-pad ${where}`).first().tap({ timeout: 5000 }).catch((e) => h.log('NO BUTTON', where, e.message.split('\n')[0])); await h.wait(120); };
+  const reach = async (x, y, z) => { const p = await W((o) => window.__WONDER__.project(o.x, o.y, o.z), { x, y, z }); await page.touchscreen.tap(p.x, p.y); await h.wait(220); };
+  const goButton = () => touch('.city-pad__go');
+  const nth = (i) => touch(`.city-pad__picks .city-btn >> nth=${i}`);
+  /** The middle of a stretch of wire on Greta's board. */
+  const middle = (edge) => { const [p, q] = WIRES[edge]; const [px, py, qx, qy] = [p % 4, Math.floor(p / 4), q % 4, Math.floor(q / 4)]; return [((px + qx) / 2 - 1.5) * 1.7, 0.65 + ((py + qy) / 2) * 1.3]; };
+  const onWires = (x, y) => reach(x, 2.5 + y, -1.4);
+  const FINGER = {
+    coding: async (s) => {
+      const next = s.answers.find((answer) => s.row.every((card, i) => card === answer[i]));
+      if (!next) return touch(`.city-pad__place >> nth=${s.row.length - 1} >> button`);
+      return next.length === s.row.length ? goButton() : nth(s.board.cards.indexOf(next[s.row.length]));
+    },
+    gearing: async (s) => {
+      const { board } = s;
+      if (s.round === 2) { const way = board.teeth.length % 2 ? board.way : -board.way; return s.guess === way ? goButton() : nth(way === 1 ? 1 : 0); }
+      const peg = board.open.find((i) => s.gears[i] !== board.right[i]);
+      const on = (i) => reach(-36 + board.pegs[i].x, 2.3 + board.pegs[i].y, -2.9);
+      if (peg === undefined) return s.round === 1 ? on(0) : goButton();
+      if (peg !== s.pick) return on(peg);
+      return page.locator('.city-pad [data-of="gear"]', { hasText: new RegExp(`^${board.right[peg]}$`) }).tap({ timeout: 5000 }).then(() => h.wait(120));
+    },
+    wiring: async (s) => {
+      if (s.round === 2) {
+        const wanted = (i) => METAL.includes(s.board.things[i]) !== s.board.dark;
+        const wrong = s.slots.findIndex((i) => i !== null && !wanted(i));
+        if (wrong >= 0) return onWires(...middle(s.board.places[wrong]));
+        return s.slots.includes(null) ? nth(s.board.things.findIndex((_, i) => wanted(i) && !s.slots.includes(i))) : goButton();
+      }
+      const want = closing(s);
+      // One that is to come out first: there are only so many links.
+      const place = Math.max(want.findIndex((on, i) => !on && s.closed[i]), -1) >= 0 ? want.findIndex((on, i) => !on && s.closed[i]) : want.findIndex((on, i) => on !== s.closed[i]);
+      if (place >= 0) return onWires(...middle(s.board.places[place]));
+      return s.round === 1 ? onWires(4.08, 0.72) : goButton();
+    },
+    beaming: async (s) => {
+      const by = ({ mirror, angle }) => { const d = (angle - s.angles[mirror]) % Math.PI; return d > Math.PI / 2 ? d - Math.PI : d <= -Math.PI / 2 ? d + Math.PI : d; };
+      const steps = s.round === 1 ? s.board.plan.filter((step) => !s.awake[step.flower]).sort((a, b) => Math.abs(by(a)) - Math.abs(by(b))) : s.board.plan.filter((step) => Math.abs(by(step)) > 0.001);
+      const step = steps[0];
+      if (!step || Math.abs(by(step)) < 0.001) return h.wait(150);
+      if (step.mirror !== s.pick) { const { x, z } = s.board.mirrors[step.mirror]; return s.round === 2 ? touch('[data-of="mirror"]') : reach(x, 2.04, -44 + z); }
+      await hold([by(step) > 0 ? 'right' : 'left']);
+      await until(([m, angle]) => { const a = window.__WONDER__.game.getState().activity; const now = a && a.game.state; if (!now || now.phase !== 'play') return true; const d = Math.abs(((angle - now.angles[m]) % Math.PI + Math.PI * 1.5) % Math.PI - Math.PI / 2); return d < 0.09; }, [step.mirror, step.angle], 9000);
+      await hold([]);
+      return h.wait(700);
+    },
+    sifting: async ({ round, board, at }) => {
+      const gate = 32.6;
+      if (round < 3) { const left = fits(board.rule, board.things[at]); return round === 1 ? reach(gate + (left ? -1.32 : 1.32), 2.5, -2.9) : nth(left ? 0 : 1); }
+      const seen = board.things.slice(0, at);
+      const can = board.cards.filter((card) => seen.every((thing) => fits(card, thing) === fits(board.rule, thing)));
+      if (can.length > 1 || at < 3) return at === 0 ? reach(gate - 1.36, 2.35, -1.6) : goButton();
+      return nth(board.cards.indexOf(can[0]));
+    },
+  };
   // Something that does not come out: a row of two cards, a train as it is, the other way, the wires as they are.
   const OTHER = {
     coding: async () => { await press('up'); await press('up'); await press('go'); },
@@ -150,7 +208,7 @@ module.exports = async (page, h) => {
       while (Date.now() < end) {
         s = await state(id);
         if (!s || s.status !== 'playing') break;
-        if (s.phase === 'play') { await PLAY[id](s); if (id === 'beaming' && process.env.TURNS) await shot(`${id}-${round}-turn${s.turn}`); continue; }
+        if (s.phase === 'play') { await (hold ? FINGER : PLAY)[id](s); if (id === 'beaming' && process.env.TURNS) await shot(`${id}-${round}-turn${s.turn}`); continue; }
         if (s.phase === 'run' && ran !== s.turn && (process.env.TURNS || s.turn === 0)) { ran = s.turn; await h.wait(1300); await shot(`${id}-${round}-run${s.turn}`); continue; }
         if (s.phase === 'finish' && ran < 99) { ran = 99; await h.wait(500); await shot(`${id}-${round}-end`); }
         await h.wait(120);

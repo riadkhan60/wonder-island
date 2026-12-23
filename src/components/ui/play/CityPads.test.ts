@@ -12,7 +12,7 @@ import { useGameStore } from "@/game/state/gameStore";
 import type { CityGameId } from "@/game/world/types";
 import { byTouch, playCity, readyCity, STANDING } from "@/test/cityGames";
 import { ButtonPicture } from "../art/cityButtonArt";
-import { act, CityButtons, HoverPad, pressHandlers } from "./CityPads";
+import { act, CityButtons, HoverPad, PEDALS, pressHandlers, type HoverPedal } from "./CityPads";
 import { cityPad, type CityPad, type CityPicture } from "./cityPad";
 import { push } from "./Steering";
 
@@ -233,16 +233,17 @@ describe("the racer's pad", () => {
   it("drives the racer as the keys do: Go and Back on the stick, and Hop on the jump key's hold", () => {
     const now = () => hoverFor(input.keys, input.stick, input.jumpHeld);
     const still = now();
-    push("up", true);
-    expect(now().throttle).toBe(1);
-    push("up", false);
-    push("back", true);
-    expect(now()).toMatchObject({ throttle: 0, brake: 1, hop: false });
-    push("back", false);
-    push("rise", true);
-    expect(now()).toEqual({ ...still, hop: true });
-    push("rise", false);
-    expect(now()).toEqual(still);
+    /** What the racer is told while a thumb is on a pedal. */
+    const under = (pedal: HoverPedal) => {
+      push(PEDALS[pedal].push, true);
+      const told = now();
+      push(PEDALS[pedal].push, false);
+      expect(now(), pedal).toEqual(still);
+      return told;
+    };
+    expect(under("go")).toMatchObject({ throttle: 1, brake: 0, hop: false });
+    expect(under("back")).toMatchObject({ throttle: 0, brake: 1, hop: false });
+    expect(under("hop")).toEqual({ ...still, hop: true });
   });
 });
 

@@ -128,7 +128,7 @@ export function CityButtons({ pad }: { pad: CityPad }) {
 }
 
 /** What stands under the right thumb: the word on it, what it pushes, and its picture. Hop pushes what the jump key does. */
-const PEDALS: Readonly<Record<"back" | "go" | "hop", { word: string; push: Push; icon: IconName; className: string }>> = {
+export const PEDALS: Readonly<Record<"back" | "go" | "hop", { word: string; push: Push; icon: IconName; className: string }>> = {
   back: { word: "Back", push: "back", icon: "next", className: "pedal pedal--brake" },
   go: { word: "Go", push: "up", icon: "next", className: "pedal pedal--go" },
   hop: { word: "Hop", push: "rise", icon: "jump", className: "btn--round hover-hop" },
