@@ -667,4 +667,3 @@ export const PLACES: Record<string, () => Built> = {
   east: () => together(stood(buildHoopTent(), HOOP_STALL), stood(buildGolfGreen(), golf), stood(buildWindmill(), WINDMILL), stood(buildHangingHouse(), HANGING_HOUSE), buildRail()),
   southEast: buildCoasterFrame,
 };
-

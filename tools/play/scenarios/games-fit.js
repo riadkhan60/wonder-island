@@ -63,6 +63,13 @@ const LONGEST = {
   mirroring: 'Look at the other wing. That spot is one square higher!',
   slicing: 'The left part is bigger. Move the cutter that way!',
   drumming: 'One tap for every flower. Let\'s hear it again!',
+  // Cogwheel City (whether anything lies over the game itself: city-fit.js)
+  hovering: 'That was a short cut! Begin this lap at the line!',
+  coding: 'Right past the mat! A fine prototype. Try fewer steps!',
+  gearing: 'Look at the arrow! Which way will the last gear turn?',
+  wiring: 'The paper clip lets it through! What would stop a spark?',
+  beaming: 'This glass makes two beams! Wake both sisters together!',
+  sifting: 'Striped, yes! But it is square, so it goes right!',
   // Storybook Castle
   galloping: 'That was a tight bend! Ease off before the next.',
   reading: 'That was between the barrel and the hay. Read it again!',
@@ -154,6 +161,8 @@ function look(win, line) {
   // The card of keys is one row wherever the foot of the screen, between whatever is at its sides, has room for one.
   for (const { el } of parts.filter((part) => part.kind === 'keys')) {
     const foot = el.closest('.activity__foot'), room = foot?.closest('.activity');
+    // At Cogwheel City's benches it stands in the column of words at the left, and has as many rows as it needs.
+    if (room?.matches('[data-bench]')) continue;
     const across = (box) => { const s = win.getComputedStyle(box); return parseFloat(s.paddingLeft) + parseFloat(s.paddingRight); };
     const items = [...el.children].filter(seen).map((item) => item.getBoundingClientRect());
     if (!room || items.length < 2 || items.every((item) => Math.abs(item.top - items[0].top) < 2)) continue;

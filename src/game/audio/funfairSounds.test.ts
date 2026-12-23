@@ -377,7 +377,7 @@ describe("the fair's six games", () => {
   });
 
   it("have every sound they use", () => {
-    for (const id of ["organ", "ratchet", "trundle", "putt", "plop", "hoopla", "quarter", "inflate", "ballin", "ballout"] as SfxId[]) expect(SFX_IDS).toContain(id);
+    for (const id of ["organ", "ratchet", "trundle", "putt", "holed", "hoopla", "quarter", "inflate", "ballin", "ballout"] as SfxId[]) expect(SFX_IDS).toContain(id);
     expect(new Set(SFX_IDS).size).toBe(SFX_IDS.length);
   });
 });

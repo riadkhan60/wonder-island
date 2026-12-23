@@ -190,8 +190,17 @@ describe("celebrationFromRewards", () => {
     }
   });
 
+  it("says 'a' before every one of Cogwheel City's level names", () => {
+    const city = LEVELS.slice(80, 86);
+    expect(city.map((level) => level.title)).toEqual(["Cog Turner", "Spark Finder", "Order Giver", "Beam Bender", "Hover Racer", "Hero of Cogwheel City"]);
+    for (const level of city) {
+      const card = celebrationFromRewards([{ type: "level-up", level: level.level, title: level.title }])!;
+      expect(card.subtitle, level.title).toBe(`You are now ${level.title === "Order Giver" ? "an" : "a"} ${level.title}!`);
+    }
+  });
+
   it("says 'a' before every one of Storybook Castle's level names", () => {
-    const castle = LEVELS.slice(80, 86);
+    const castle = LEVELS.slice(86, 92);
     expect(castle.map((level) => level.title)).toEqual(["Pony Rider", "Maze Walker", "Bubble Rider", "Story Teller", "Royal Guest", "Hero of Storybook Castle"]);
     for (const level of castle) {
       const card = celebrationFromRewards([{ type: "level-up", level: level.level, title: level.title }])!;
@@ -200,7 +209,7 @@ describe("celebrationFromRewards", () => {
   });
 
   it("says 'a' before every one of Lantern Fair's level names", () => {
-    const fair = LEVELS.slice(86, 92);
+    const fair = LEVELS.slice(92);
     expect(fair.map((level) => level.title)).toEqual(["Lantern Gazer", "Slide Whizzer", "Ball Runner", "Coaster Rider", "Wheel Watcher", "Hero of Lantern Fair"]);
     for (const level of fair) {
       const card = celebrationFromRewards([{ type: "level-up", level: level.level, title: level.title }])!;
@@ -210,16 +219,16 @@ describe("celebrationFromRewards", () => {
   it("gives every world a picture of its own on its card", () => {
     const icons = WORLD_IDS.map((world) => celebrationFromRewards([{ type: "world-complete", world }])!.icon);
     for (const icon of icons) expect(icon).toBeTruthy();
-    expect(icons).toHaveLength(16);
-    expect(new Set(icons).size).toBe(16);
+    expect(icons).toHaveLength(18);
+    expect(new Set(icons).size).toBe(18);
     expect(celebrationFromRewards([{ type: "world-complete", world: "town" }])!.icon).toBe("🏗️");
   });
 
-  it("says 'a' before the level names of Seashell Bay and every world after it, and 'an' before the one with a vowel", () => {
-    expect(LEVELS.slice(8)).toHaveLength(78);
+  it("says 'a' before the level names of Seashell Bay and every world after it, and 'an' before the two with a vowel", () => {
+    expect(LEVELS.slice(8)).toHaveLength(90);
     for (const level of LEVELS.slice(8)) {
       const card = celebrationFromRewards([{ type: "level-up", level: level.level, title: level.title }])!;
-      expect(card.subtitle).toBe(level.title === "Eagle Flyer" ? "You are now an Eagle Flyer!" : `You are now a ${level.title}!`);
+      expect(card.subtitle).toBe(["Eagle Flyer", "Order Giver"].includes(level.title) ? `You are now an ${level.title}!` : `You are now a ${level.title}!`);
     }
   });
 

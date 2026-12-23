@@ -13,7 +13,7 @@ import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { merge } from "../../lib/geometry";
 import { propMaterial } from "../../lib/materials";
-import { floorPress, golfPress, hillPress, pegPress, wheelPress } from "../boards";
+import { floorPress, golfPress, hillPress, hoopPress, wheelPress } from "../boards";
 import { frameStep, newHaloMaterial } from "../canyon/inPlay";
 import { fairView } from "./fairView";
 import { glowMaterial } from "./glow";
@@ -34,7 +34,7 @@ function gameNow(): FairGame | null {
 /** The cabins hang where the wheel is drawn, which settles with one of them at its platform as the game begins. */
 const pinOf: Drawing["pinOf"] = (cabin) => cabinAt(fairView.wheel.cabinOf(cabin), fairView.wheel.turned);
 
-const PRESS = { coasting: hillPress, putting: golfPress, tossing: pegPress, wheeling: wheelPress, tiling: floorPress } as const;
+const PRESS = { coasting: hillPress, putting: golfPress, tossing: hoopPress, wheeling: wheelPress, tiling: floorPress } as const;
 
 /** Whether there is something to touch: the mouse shows a hand then. */
 function waiting(game: FairGame): boolean {

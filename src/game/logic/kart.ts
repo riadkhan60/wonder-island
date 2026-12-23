@@ -177,7 +177,7 @@ function squaresOf(things: readonly Round[]): Map<number, number[]> | null {
 }
 
 /** The things near a spot, by their place in the list and in its order; null when every one of them has to be looked at. */
-function thingsNear(things: readonly Round[], x: number, z: number): readonly number[] | null {
+export function thingsNear(things: readonly Round[], x: number, z: number): readonly number[] | null {
   if (things.length <= FEW_THINGS || !(Math.abs(x) < FAR_OUT && Math.abs(z) < FAR_OUT)) return null;
   const squares = squaresOf(things);
   if (!squares) return null;

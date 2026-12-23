@@ -92,6 +92,11 @@ const HIDING_HINTS: Record<string, string> = {
   smudge: "Smudge plays in the east, between the apple and the stream.",
   pippin: "Pippin went all the way round to the far side of the pond.",
   polka: "Polka plays south of Bert's flowerpot village.",
+  widget: "Widget plays by the glass garden, west of here.",
+  gadget: "Gadget is watching the racers by the hangar, east of here.",
+  gizmo: "Gizmo is far in the east, past the big turning gear in the park.",
+  sprocket: "Sprocket is by Ada's workshop, far away in the north-west.",
+  rivet: "Rivet is hiding behind the Tower of Mirrors, far in the north.",
   toasty: "Toasty is inside the castle, just west of the great hall.",
   dimple: "Dimple is inside the castle, between the library and the pumpkins.",
   wisp: "Wisp plays outside the walls, between the moat and the stables.",
@@ -285,6 +290,17 @@ const MISSIONS: Partial<Record<NpcId, MissionLines>> = {
     stillOut: "My five buglets are still out among the stems.",
     reunion: ["Flitter, flutter! All five! Into the fluffy nest, my little dots!", "Thank you, Milo. You are a true garden friend!"],
     thanks: ["Thank you for bringing my buglets home, Milo!", "Come and rest in our leaf house any time."],
+  },
+  kora: {
+    ask: [
+      "Cuddle, cuddle! Hello, Milo! Welcome to Cogwheel City!",
+      "My five joeys have wandered off among the inventions.",
+      "Can you find Widget, Gadget, Gizmo, Sprocket and Rivet and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five joeys are still out among the inventions.",
+    reunion: ["Cuddle, cuddle! All five! Into the Copper Pot, my little cogs!", "Thank you, Milo. You are a true city friend!"],
+    thanks: ["Thank you for bringing my joeys home, Milo!", "Come and rest in our Copper Pot any time."],
   },
   esme: {
     ask: [
@@ -808,6 +824,54 @@ const PUZZLES: Partial<Record<NpcId, PuzzleLines>> = {
       "Listen first. Then tap the beats back as the light goes by!",
     ],
     again: ["Chirp-a-chirp! You are a beat keeper, Milo!", "Do you want to drum with me again?"],
+  },
+  jett: {
+    invite: [
+      "Mrrow, mrrow! Hello, Milo! My racers float just above the road!",
+      "They slide wide in a bend, so turn in early. Let go, and they glide on.",
+      "Race us all round the city, and hop right over the canal!",
+    ],
+    again: ["Mrrow, mrrow! You are a canal hopper, Milo!", "Do you want to race round my city again?"],
+  },
+  ada: {
+    invite: [
+      "Caw, caw! Hello, Milo! My robots do just what the cards say!",
+      "Lay the cards in a row, the way Tock is to go. Then press Go and watch!",
+      "Is a row not right yet? Then it is a prototype. Change a card, and try again!",
+    ],
+    again: ["Caw, caw! You are a robot guide, Milo!", "Do you want to give my robots orders again?"],
+  },
+  gordon: {
+    invite: [
+      "Hoom, hoom! Hello, Milo! I look after the gears of the city.",
+      "Gears that touch turn one another. We put them in while they all stand still.",
+      "Fill the pegs, and then turn the handle. Shall we build a gear train?",
+    ],
+    again: ["Hoom, hoom! You are a gear master, Milo!", "Do you want to build my gear trains again?"],
+  },
+  greta: {
+    invite: [
+      "Geck-oh, geck-oh! Hello, Milo! My lamps run on a small toy battery.",
+      "A spark needs a way from the battery to the lamp, and a way back again.",
+      "Can you show it the way? Then press my big switch!",
+    ],
+    again: ["Geck-oh, geck-oh! You are a lamp lighter, Milo!", "Do you want to light my lamps again?"],
+  },
+  iris: {
+    invite: [
+      "Wah-oo, wah-oo! Hello, Milo! My flowers open when warm light shines on them.",
+      "Light goes straight on, and a mirror sends it off another way.",
+      "Turn the mirrors, and bounce my lantern's light round the corners!",
+    ],
+    again: ["Wah-oo, wah-oo! You are a beam bouncer, Milo!", "Do you want to wake my flowers again?"],
+  },
+  pascal: {
+    invite: [
+      "Paddle, paddle! Hello, Milo! I have a bill and fur, so I am hard to sort!",
+      "But my machine sorts everything by a rule. The picture on the box shows it.",
+      "Things that fit the rule go left, and the others go right. Shall we sort?",
+    ],
+    again: ["Paddle, paddle! You are a rule finder, Milo!", "Do you want to sort at my machine again?"],
   },
   leo: {
     invite: [

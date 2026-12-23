@@ -11,6 +11,7 @@ import type { ActivityGame } from "@/game/logic/activities";
 import { useGameStore } from "@/game/state/gameStore";
 import type { Point3 } from "@/game/world/types";
 import { gameOn, type GameStates } from "./canyon/inPlay";
+import { gapAt, mirrorAt, pegAt, sorterAt } from "./city/play";
 import { TAPS } from "./funfair/play";
 import { placeAt, squareAt } from "./garden/play";
 import { boatTapped } from "./harbour/quayKit";
@@ -57,9 +58,19 @@ export const wingPress = boardPress("mirroring", (state, at) => squareAt(state.r
 /** Griff's row: a press turns the place it lands on from a rest to a beat, or back. */
 export const rowPress = boardPress("drumming", (state, at) => placeAt(state.row.length, at.x, at.y));
 
+// Cogwheel City.
+/** Gordon's board: a press picks out the peg it lands on, or turns the handle. */
+export const pegPress = boardPress("gearing", (state, at) => pegAt(state.board, at));
+/** Greta's board: a press puts a link or a switch there on or off, takes a thing out, or throws the big switch. */
+export const sparkPress = boardPress("wiring", (state, at) => gapAt(state.board, at));
+/** Iris's court: a press picks out the mirror it lands on. */
+export const mirrorPress = boardPress("beaming", (state, at) => mirrorAt(state.board, at));
+/** Pascal's machine: a press sends the thing at the gate into the box it lands on, and pulls the lever in the third round. */
+export const sortPress = boardPress("sifting", (state, at) => sorterAt(state, at));
+
 /** The boards of Lantern Fair's games: the coaster's track, the green, the pegs, the big wheel and the stage's floor. */
 export const hillPress = boardPress("coasting", TAPS.coasting);
 export const golfPress = boardPress("putting", TAPS.putting);
-export const pegPress = boardPress("tossing", TAPS.tossing);
+export const hoopPress = boardPress("tossing", TAPS.tossing);
 export const wheelPress = boardPress("wheeling", TAPS.wheeling);
 export const floorPress = boardPress("tiling", TAPS.tiling);

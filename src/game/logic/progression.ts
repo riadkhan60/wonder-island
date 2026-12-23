@@ -244,9 +244,9 @@ export interface LevelInfo {
  * so have Sunny Savanna, Jungle Falls, the Stardust Moon, Sparkle Reef and
  * Breezy Peaks, worth 525 each. Turbo Canyon has six games where they have
  * four, so it is worth 625, and its six levels are a little further apart;
- * so are Builder's Town, Whistle Junction, Puffin Harbour, Dewdrop Garden
- * and Storybook Castle, which have six games too: 7880 for the whole of
- * Wonder Island.
+ * so are Builder's Town, Whistle Junction, Puffin Harbour, Dewdrop Garden,
+ * Cogwheel City, Storybook Castle and Lantern Fair, which have six games too:
+ * 9130 for the whole of Wonder Island.
  * Names a child has already earned never change.
  */
 export const LEVELS: readonly LevelInfo[] = [
@@ -330,18 +330,24 @@ export const LEVELS: readonly LevelInfo[] = [
   { level: 78, title: "Row Counter", xp: 7040 },
   { level: 79, title: "Drum Dancer", xp: 7145 },
   { level: 80, title: "Hero of Dewdrop Garden", xp: 7250 },
-  { level: 81, title: "Pony Rider", xp: 7360 },
-  { level: 82, title: "Maze Walker", xp: 7460 },
-  { level: 83, title: "Bubble Rider", xp: 7565 },
-  { level: 84, title: "Story Teller", xp: 7665 },
-  { level: 85, title: "Royal Guest", xp: 7770 },
-  { level: 86, title: "Hero of Storybook Castle", xp: 7875 },
-  { level: 81, title: "Lantern Gazer", xp: 7360 },
-  { level: 82, title: "Slide Whizzer", xp: 7460 },
-  { level: 83, title: "Ball Runner", xp: 7565 },
-  { level: 84, title: "Coaster Rider", xp: 7665 },
-  { level: 85, title: "Wheel Watcher", xp: 7770 },
-  { level: 86, title: "Hero of Lantern Fair", xp: 7875 },
+  { level: 81, title: "Cog Turner", xp: 7360 },
+  { level: 82, title: "Spark Finder", xp: 7460 },
+  { level: 83, title: "Order Giver", xp: 7565 },
+  { level: 84, title: "Beam Bender", xp: 7665 },
+  { level: 85, title: "Hover Racer", xp: 7770 },
+  { level: 86, title: "Hero of Cogwheel City", xp: 7875 },
+  { level: 87, title: "Pony Rider", xp: 7985 },
+  { level: 88, title: "Maze Walker", xp: 8085 },
+  { level: 89, title: "Bubble Rider", xp: 8190 },
+  { level: 90, title: "Story Teller", xp: 8290 },
+  { level: 91, title: "Royal Guest", xp: 8395 },
+  { level: 92, title: "Hero of Storybook Castle", xp: 8500 },
+  { level: 93, title: "Lantern Gazer", xp: 8610 },
+  { level: 94, title: "Slide Whizzer", xp: 8710 },
+  { level: 95, title: "Ball Runner", xp: 8815 },
+  { level: 96, title: "Coaster Rider", xp: 8915 },
+  { level: 97, title: "Wheel Watcher", xp: 9020 },
+  { level: 98, title: "Hero of Lantern Fair", xp: 9125 },
 ];
 
 export function levelForXp(xp: number): LevelInfo {
@@ -560,6 +566,18 @@ export type BadgeId =
   | "garden-champion"
   | "garden-seedlings"
   | "garden-tunes"
+  | "city-star"
+  | "pocket-pal"
+  | "canal-hopper"
+  | "robot-guide"
+  | "gear-master"
+  | "lamp-lighter"
+  | "beam-bouncer"
+  | "rule-finder"
+  | "city-gems"
+  | "city-champion"
+  | "city-robots"
+  | "city-tunes"
   | "castle-star"
   | "dragonet-friend"
   | "pony-star"
@@ -1362,6 +1380,78 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
     description: "You copied all three toadstool tunes!",
     icon: "🎵",
   },
+  "city-star": {
+    id: "city-star",
+    title: "City Star",
+    description: "All twenty city stars found!",
+    icon: "🔩",
+  },
+  "pocket-pal": {
+    id: "pocket-pal",
+    title: "Pocket Pal",
+    description: "You brought the joeys home to their Copper Pot!",
+    icon: "🐨",
+  },
+  "canal-hopper": {
+    id: "canal-hopper",
+    title: "Canal Hopper",
+    description: "You raced round the city, and hopped over the canal!",
+    icon: "🛸",
+  },
+  "robot-guide": {
+    id: "robot-guide",
+    title: "Robot Guide",
+    description: "You laid orders in a row, and brought the robots home!",
+    icon: "🤖",
+  },
+  "gear-master": {
+    id: "gear-master",
+    title: "Gear Master",
+    description: "You joined the gears, and made them ring the bell!",
+    icon: "⚙️",
+  },
+  "lamp-lighter": {
+    id: "lamp-lighter",
+    title: "Lamp Lighter",
+    description: "You showed the spark a way there and back!",
+    icon: "💡",
+  },
+  "beam-bouncer": {
+    id: "beam-bouncer",
+    title: "Beam Bouncer",
+    description: "You bounced the light round corners to the flowers!",
+    icon: "🔆",
+  },
+  "rule-finder": {
+    id: "rule-finder",
+    title: "Rule Finder",
+    description: "You sorted by two rules at once, and found a secret one!",
+    icon: "🗃️",
+  },
+  "city-gems": {
+    id: "city-gems",
+    title: "City Gem Finder",
+    description: "You found all eight gems in Cogwheel City!",
+    icon: "💎",
+  },
+  "city-champion": {
+    id: "city-champion",
+    title: "Cogwheel City Champion",
+    description: "You finished everything in Cogwheel City!",
+    icon: "🏙️",
+  },
+  "city-robots": {
+    id: "city-robots",
+    title: "Clockwork Helper",
+    description: "You wound up every clockwork robot!",
+    icon: "🔑",
+  },
+  "city-tunes": {
+    id: "city-tunes",
+    title: "City Music Maker",
+    description: "You copied all three singing cog tunes!",
+    icon: "🎵",
+  },
   "castle-star": {
     id: "castle-star",
     title: "Castle Star",
@@ -1669,6 +1759,18 @@ export function earnedBadges(progress: Progress): BadgeId[] {
   if (isWorldComplete(progress, "garden")) badges.push("garden-champion");
   if (allJobsDone(progress, "garden")) badges.push("garden-seedlings");
   if (allTunesCopied(progress, "garden")) badges.push("garden-tunes");
+  if (progress.city.stars.length >= getWorld("city").stars.length) badges.push("city-star");
+  if (progress.city.mission === "complete") badges.push("pocket-pal");
+  if (isPuzzleComplete(progress, "hovering")) badges.push("canal-hopper");
+  if (isPuzzleComplete(progress, "coding")) badges.push("robot-guide");
+  if (isPuzzleComplete(progress, "gearing")) badges.push("gear-master");
+  if (isPuzzleComplete(progress, "wiring")) badges.push("lamp-lighter");
+  if (isPuzzleComplete(progress, "beaming")) badges.push("beam-bouncer");
+  if (isPuzzleComplete(progress, "sifting")) badges.push("rule-finder");
+  if (allTreasuresFound(progress, "city")) badges.push("city-gems");
+  if (isWorldComplete(progress, "city")) badges.push("city-champion");
+  if (allJobsDone(progress, "city")) badges.push("city-robots");
+  if (allTunesCopied(progress, "city")) badges.push("city-tunes");
   if (progress.castle.stars.length >= getWorld("castle").stars.length) badges.push("castle-star");
   if (progress.castle.mission === "complete") badges.push("dragonet-friend");
   if (isPuzzleComplete(progress, "galloping")) badges.push("pony-star");
@@ -1724,6 +1826,7 @@ export const LITTLE_ONES: Record<LittleKind, string> = {
   fawn: "fawns",
   puffling: "pufflings",
   buglet: "buglets",
+  joey: "joeys",
   dragonet: "dragonets",
   batling: "batlings",
 };
@@ -1749,6 +1852,7 @@ const MISSION_GOALS: Record<LittleKind, { label: string; icon: string }> = {
   fawn: { label: "Bring the fawns home", icon: "🦌" },
   puffling: { label: "Bring the pufflings home", icon: "🐧" },
   buglet: { label: "Bring the buglets home", icon: "🐞" },
+  joey: { label: "Bring the joeys home", icon: "🐨" },
   dragonet: { label: "Bring the dragonets home", icon: "🐲" },
   batling: { label: "Bring the batlings home", icon: "🦇" },
 };
@@ -1816,6 +1920,12 @@ const PUZZLE_GOALS: Record<PuzzleId, { label: string; icon: string }> = {
   mirroring: { label: "Match Bert's wings", icon: "🦋" },
   slicing: { label: "Share Barnaby's cake", icon: "🍰" },
   drumming: { label: "Drum with Griff", icon: "🥁" },
+  hovering: { label: "Race in Jett's Cup", icon: "🛸" },
+  coding: { label: "Guide Ada's robots", icon: "🤖" },
+  gearing: { label: "Join Gordon's gears", icon: "⚙️" },
+  wiring: { label: "Light Greta's lamps", icon: "💡" },
+  beaming: { label: "Wake Iris's flowers", icon: "🔆" },
+  sifting: { label: "Sort with Pascal", icon: "🗃️" },
   galloping: { label: "Ride Leo's gallop", icon: "🐴" },
   reading: { label: "Read Tabitha's orders", icon: "📜" },
   spelling: { label: "Spell Cordelia's words", icon: "🦢" },
@@ -1850,6 +1960,7 @@ const JOB_GOALS: Record<JobKind, { label: string; icon: string }> = {
   polish: { label: "Polish the brass bells", icon: "🔔" },
   mend: { label: "Mend the fishing nets", icon: "🎣" },
   prop: { label: "Prop up the seedlings", icon: "🌿" },
+  wind: { label: "Wind up the robots", icon: "🔑" },
   open: { label: "Open the windows", icon: "🪟" },
   pump: { label: "Pump up the soft animals", icon: "🎈" },
 };

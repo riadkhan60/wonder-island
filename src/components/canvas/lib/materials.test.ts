@@ -39,7 +39,8 @@ describe("what steps aside when it comes between the camera and Milo", () => {
     const height = shader.vertexShader.indexOf("vec4 seeWorld");
     expect(height).toBeGreaterThan(-1);
     for (const [when, by] of [["USE_BATCHING", "batchingMatrix"], ["USE_INSTANCING", "instanceMatrix"]]) {
-      expect(shader.vertexShader.slice(height)).toMatch(new RegExp(`#ifdef ${when}\\s+seeWorld = ${by} \\* seeWorld;\\s+#endif`));
+      // Once each: twice over, it would be taken to stand somewhere else.
+      expect(shader.vertexShader.slice(height).match(new RegExp(`#ifdef ${when}\\s+seeWorld = ${by} \\* seeWorld;\\s+#endif`, "g")), when).toHaveLength(1);
     }
     // By then the batch's own shader has looked up where it is.
     const placed = vertexShader.indexOf("#include <batching_vertex>");

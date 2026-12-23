@@ -137,6 +137,8 @@ export const runtime = {
   away: null as NpcId | null,
   /** Whether every friend of this world is off racing in the Canyon Cup, their little ones riding with them: drawn on the track, not in their usual places. */
   racing: false,
+  /** Whether those Milo has found, and who still follow him, ride along in that race as well as those who are home: in the Hover Cup, with Kora. */
+  foundRide: false,
   /** Where the little ones who come along with Milo wait and watch while he is on a ride they cannot follow him onto; null while they follow him. */
   waitAt: null as { x: number; y: number; z: number } | null,
   /** Seconds of play time, paused with the game. */
@@ -180,5 +182,6 @@ export function placeAtSpawn(world: World): void {
   runtime.shotKeepsMilo = true;
   runtime.away = null;
   runtime.racing = false;
+  runtime.foundRide = false;
   runtime.waitAt = null;
 }

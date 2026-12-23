@@ -1697,7 +1697,7 @@ describe("game definitions", () => {
     expect(MINIGAMES.rhyming.host).toBe("percy");
     expect(MINIGAMES.telling.host).toBe("walter");
     expect(MINIGAMES.shelving.host).toBe("pandora");
-    expect(Object.keys(MINIGAMES)).toHaveLength(74);
+    expect(Object.keys(MINIGAMES)).toHaveLength(80);
     for (const game of Object.values(MINIGAMES)) {
       expect(game.rounds).toBe(3);
       expect(game.instruction.length).toBeGreaterThan(10);

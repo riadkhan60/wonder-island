@@ -20,6 +20,7 @@ import { SNOW } from "./snow";
 import { TOWN } from "./town";
 import { RAILWAY } from "./railway";
 import { GARDEN } from "./garden";
+import { CITY } from "./city";
 import { CASTLE } from "./castle";
 import { FUNFAIR } from "./funfair";
 import { VALLEY } from "./valley";
@@ -62,6 +63,7 @@ const WORLDS: Record<WorldId, World> = {
   railway: createWorld(RAILWAY),
   harbour: createWorld(HARBOUR),
   garden: createWorld(GARDEN),
+  city: createWorld(CITY),
   castle: createWorld(CASTLE),
   funfair: createWorld(FUNFAIR),
 };

@@ -2,27 +2,34 @@
  * What there is to drive about in each world between its games: the kart in
  * Turbo Canyon and the digger in Builder's Town, each with the ground it
  * drives on, the bay it waits in and its gear; the steam engine at Whistle
- * Junction, with the lines it runs on; the boat in Puffin Harbour, with
- * the water it sails on; Domino the pony in Storybook Castle, with the
- * park she gallops in; and the big clear ball at Lantern Fair, which Milo
- * runs in. Every other world has nothing to drive.
+ * Junction, with the lines it runs on; the boat in Puffin Harbour, with the
+ * water it sails on; the hover racer in Cogwheel City, with the ground and the
+ * water it floats over; Domino the pony in Storybook Castle, with the park she
+ * gallops in; and the big clear ball at Lantern Fair, which Milo runs in.
+ * Every other world has nothing to drive.
  */
 import type { WorldId } from "@/game/world/types";
 import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
+import { CITY_AIR, CITY_GROUND, RACER_HOME } from "./cityDriving";
 import { CASTLE_GROUND, CASTLE_PARK, DOMINO_HOME } from "./castleSite";
 import { BALL_HOME, FAIR_GROUND } from "./fairSite";
 import { hopIn, hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
+import { leaveHover, tickHover } from "./freeHover";
 import { getDown, tickRiding } from "./freeRide";
 import { leaveBall, tickRoll } from "./freeRoll";
 import { leaveBoat, tickSail } from "./freeSail";
 import { BOAT_HOME, HARBOUR_WATER, MOORINGS } from "./harbourSite";
-import type { KartInput, KartWorld } from "./kart";
+import type { HoverInput } from "./hover";
+import type { KartWorld } from "./kart";
 import { DIGGER_HOME, TOWN_ROADS } from "./townSite";
 import { climbIn, hopDown, tickEngine, waitingEngine, type EngineLine } from "./railDrive";
 import type { EngineInput } from "./railEngine";
 import { ENGINE_LINE, RAILWAY_GROUND } from "./railwaySite";
 
-export type VehicleKind = "kart" | "digger" | "engine" | "boat" | "pony" | "ball";
+export type VehicleKind = "kart" | "digger" | "engine" | "boat" | "hover" | "pony" | "ball";
+
+/** The wheel and the pedals, and whatever else some vehicle has to pull or press: the engine's whistle, the racer's Hop. */
+export type DriverInput = EngineInput & HoverInput;
 
 export interface Vehicle {
   kind: VehicleKind;
@@ -36,7 +43,7 @@ export interface Vehicle {
   line?: EngineLine;
   /** For something that does not go on wheels: its own way of moving on, and of letting Milo out. Without it, it goes as the kart does. */
   own?: {
-    tick(state: DriveState, now: number, input: KartInput | null): { state: DriveState; events: DriveEvent[] };
+    tick(state: DriveState, now: number, input: DriverInput | null): { state: DriveState; events: DriveEvent[] };
     hopOut(state: DriveState): { state: DriveState; events: DriveEvent[] };
   };
 }
@@ -65,6 +72,17 @@ const BOAT_VEHICLE: Vehicle = {
   own: {
     tick: (state, now, input) => tickSail(state, now, input, HARBOUR_WATER, MOORINGS),
     hopOut: (state) => leaveBoat(state, HARBOUR_WATER, MOORINGS),
+  },
+};
+
+const HOVER_VEHICLE: Vehicle = {
+  kind: "hover",
+  roads: CITY_GROUND,
+  home: RACER_HOME,
+  gear: 1,
+  own: {
+    tick: (state, now, input) => tickHover(state, now, input, CITY_AIR, CITY_GROUND),
+    hopOut: (state) => leaveHover(state, CITY_GROUND),
   },
 };
 
@@ -101,6 +119,8 @@ export function vehicleIn(world: WorldId): Vehicle | null {
       return ENGINE_VEHICLE;
     case "harbour":
       return BOAT_VEHICLE;
+    case "city":
+      return HOVER_VEHICLE;
     case "castle":
       return PONY_VEHICLE;
     case "funfair":
@@ -125,7 +145,7 @@ export function leftStanding(drive: DriveState, vehicle: Vehicle, now: number): 
 }
 
 /** Moves a vehicle on to `now`; `input` is null while the child's hands are busy with something else. */
-export function tickVehicle(drive: DriveState, now: number, input: EngineInput | null, vehicle: Vehicle): { state: DriveState; events: DriveEvent[] } {
+export function tickVehicle(drive: DriveState, now: number, input: DriverInput | null, vehicle: Vehicle): { state: DriveState; events: DriveEvent[] } {
   if (vehicle.own) return vehicle.own.tick(drive, now, input);
   return vehicle.line ? tickEngine(drive, now, input, vehicle.line) : tickDrive(drive, now, input, vehicle.roads, vehicle.gear);
 }

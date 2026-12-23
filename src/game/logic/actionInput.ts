@@ -4,12 +4,13 @@
  * back, where the jump button lifts her too; and on the climbing rock a push
  * left, up or right for the three holds of each row, or jump for the middle.
  * How the same keys, stick and buttons drive a kart in Turbo Canyon and the
- * digger in Builder's Town; and how the keys press the buttons of the
- * town's machines.
+ * digger in Builder's Town, and the hover racer in Cogwheel City; and how the
+ * keys press the buttons of the town's machines.
  */
 import type { MoveInput } from "@/game/input/input";
 import type { ActionGameId } from "@/game/world/types";
 import type { AnyPress } from "./activities";
+import type { HoverInput } from "./hover";
 import type { KartInput } from "./kart";
 import type { PonyInput } from "./pony";
 import type { EngineInput } from "./railEngine";
@@ -82,6 +83,11 @@ export function leversFor(keys: DriveKeys, stick: { x: number; y: number }, whis
   return { ...driveFor(keys, stick, false), whistle: whistleHeld };
 }
 
+/** The hover racer's wheel, pedals and Hop this frame: driven as a kart is, but for the jump key or button, which makes it hop. */
+export function hoverFor(keys: DriveKeys, stick: { x: number; y: number }, hopHeld: boolean): HoverInput {
+  return { ...driveFor(keys, stick, false), hop: hopHeld };
+}
+
 /** Domino's reins this frame, from the same keys, stick and buttons: forward asks her on, back is Whoa, and the jump key or button asks for a jump. */
 export function reinsFor(keys: DriveKeys, stick: { x: number; y: number }, jumpHeld: boolean): PonyInput {
   return { ...driveFor(keys, stick, false), jump: jumpHeld };
@@ -106,8 +112,9 @@ export interface PressKeys {
  * drive it. In the railway's games the arrows couple coaches and trucks, pick
  * a siding, turn the clock and lay the plan, and Space is Go. On the harbour's
  * quay the arrows go along what there is to choose from and put things down or
- * take them back, and Space is the big button. A game with no keys here takes
- * no presses from them.
+ * take them back, and Space is the big button; and so they do in Cogwheel
+ * City, but that Iris's mirrors are turned by holding left or right. A game
+ * with no keys here takes no presses from them.
  */
 const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, AnyPress>>>> = {
   stacking: { left: "left", right: "right", down: "down", jump: "down" },
@@ -128,6 +135,11 @@ const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, A
   mirroring: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   slicing: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   drumming: { left: "left", right: "right", up: "up", jump: "go" },
+  coding: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  gearing: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  wiring: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  beaming: { up: "up", down: "down", jump: "go" },
+  sifting: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   spelling: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   rhyming: { left: "left", right: "right", jump: "go" },
   telling: { left: "left", right: "right", jump: "go" },

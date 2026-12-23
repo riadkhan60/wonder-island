@@ -41,6 +41,7 @@ import {
   type StripLetter,
   type TaskCard,
 } from "./actionPad";
+import { CityButtons, HoverPad } from "./CityPads";
 import { captions } from "./captions";
 import { CastleButtons, CastleCardView, PonyPad } from "./CastleButtons";
 import { FairButtons } from "./FairButtons";
@@ -376,12 +377,12 @@ export function ActivityOverlay() {
   const info = MINIGAMES[view.id];
   // Nothing to steer once a round is over, while Skye flies Milo home, or while Arlo waits for an answer.
   const pad = padNow(view);
-  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" || pad === "train" || pad === "wings" || pad === "pony" ? pad : null;
+  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" || pad === "train" || pad === "wings" || pad === "hover" || pad === "pony" ? pad : null;
   // A machine of Builder's Town, worked from a fixed view: with its levers or, at the pipes, by tapping the pipes themselves.
   const machine = pad === "crane" || pad === "scale" || pad === "ramp" || pad === "pipes" ? pad : null;
   const scoop = view.levers?.find((lever) => lever.press === "scoop");
   const roundDone = view.status === "round-complete" || view.status === "finished";
-  const hints = view.pad?.hints ?? view.quay?.hints ?? view.castle?.hints ?? view.fair?.hints ?? keyHints(view.id);
+  const hints = view.pad?.hints ?? view.quay?.hints ?? view.city?.hints ?? view.castle?.hints ?? view.fair?.hints ?? keyHints(view.id);
   const rounds = Array.from({ length: view.rounds }, (_, i) => i + 1);
   const low = talkByButtons(view.id);
   const talk = (
@@ -411,9 +412,11 @@ export function ActivityOverlay() {
     <div
       className="activity"
       data-game={view.id}
-      // The digger's pad and Domino's reins take the room a kart's takes.
-      data-steering={steering === "dig" || steering === "pony" ? "drive" : (steering ?? undefined)}
+      // The digger's pad, the hover racer's and Domino's reins take the room a kart's takes.
+      data-steering={steering === "dig" || steering === "hover" || steering === "pony" ? "drive" : (steering ?? undefined)}
       data-machine={machine ?? undefined}
+      // At a bench of Cogwheel City the friend's card and words stand beside the game, after a round too.
+      data-bench={view.city ? "" : undefined}
     >
       <header className="plate">
         <div className="plate__title">
@@ -473,6 +476,8 @@ export function ActivityOverlay() {
           <QuayButtons pad={view.quay} />
         ) : pad === "garden" && view.pad ? (
           <GardenButtons pad={view.pad} />
+        ) : pad === "city" && view.city ? (
+          <CityButtons pad={view.city} />
         ) : pad === "castle" && view.castle ? (
           <CastleButtons pad={view.castle.pad} />
         ) : pad === "fair" && view.fair ? (
@@ -488,6 +493,7 @@ export function ActivityOverlay() {
       {machine && machine !== "pipes" && view.levers && <LeverPad kind={machine} levers={view.levers} />}
       {steering === "train" && <TrainPad glow={view.lever} />}
       {steering === "wings" && touch && <WingsPad />}
+      {steering === "hover" && <HoverPad glow={view.hover} />}
       {steering === "pony" && <PonyPad lit={view.castle?.rein} />}
     </div>
   );

@@ -140,7 +140,7 @@ export function fairSounds(activity: FairEvent, knocks: { kart: (event: KartEven
         case "side":
           return OTHER;
         case "right":
-          return [["plop"], ["correct", {}, 260]];
+          return [["holed"], ["correct", {}, 260]];
         default:
           return [];
       }

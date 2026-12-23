@@ -18,6 +18,7 @@ import { clamp, lerp } from "@/game/core/math";
 import { consumeJump, input, readMove, wantsRun } from "@/game/input/input";
 import { bounceUp, createLocomotion, isLost, keepOnLand, stepLocomotion, tuningIn } from "@/game/logic/locomotion";
 import { MINIGAMES } from "@/game/logic/minigames";
+import { STILL, carriedAt, legsDid } from "@/game/logic/movers";
 import { gameEvents } from "@/game/state/events";
 import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
@@ -185,10 +186,15 @@ export function Player() {
     );
     const fallSpeed = Math.max(0, -state.vy);
 
+    // --- The ground may move by itself, and take him along: a moving pavement, or a big gear lying flat ---
+    const ground = wasGrounded ? carriedAt(scene.movers, position.x, position.z, position.y - PLAYER.centerHeight) : STILL;
+    state.yaw += ground.spin * dt;
+    const [dx, dz] = [step.dx + ground.vx * dt, step.dz + ground.vz * dt];
+
     // --- The sea is too deep for a little bunny: slide along the shore instead. A bridge's deck holds him up over deep water. ---
-    const allowed = keepOnLand(position.x, position.z, step.dx, step.dz, scene.supportHeight, scene.config.deepWaterLimit);
-    if (allowed.dx !== step.dx) state.vx = 0;
-    if (allowed.dz !== step.dz) state.vz = 0;
+    const allowed = keepOnLand(position.x, position.z, dx, dz, scene.supportHeight, scene.config.deepWaterLimit);
+    if (allowed.dx !== dx) state.vx = 0;
+    if (allowed.dz !== dz) state.vz = 0;
 
     // --- Let the physics engine resolve the move against the world ---
     if (state.vy > 0) character.disableSnapToGround();
@@ -220,8 +226,8 @@ export function Player() {
       }
     }
 
-    // --- Report what happened ---
-    const travelled = Math.hypot(moved.x, moved.z);
+    // --- Report what happened: how far his own legs took him, whatever the ground did ---
+    const travelled = legsDid(moved.x, moved.z, ground, dt);
     const speed = travelled / dt;
     if (step.jumped) {
       p.sinceJump = 0;

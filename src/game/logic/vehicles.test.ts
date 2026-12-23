@@ -10,6 +10,7 @@ import { BASE_HEIGHT } from "@/game/world/town/terrain";
 import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
+import { CITY_GROUND, RACER_HOME } from "./cityDriving";
 import { BALL_HOME, FAIR_GROUND } from "./fairSite";
 import { hopIn, hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
 import { BOAT_HOME, HARBOUR_WATER } from "./harbourSite";
@@ -41,7 +42,7 @@ function drive(state: DriveState, seconds: number, input: KartInput, look: (stat
 }
 
 describe("the vehicles of the worlds", () => {
-  it("gives the canyon its kart, the town its digger, the railway its engine, the harbour its boat, the castle its pony and the fair its ball, and no other world a vehicle", () => {
+  it("gives the canyon its kart, the town its digger, the railway its engine, the harbour its boat, the city its hover racer, the castle its pony and the fair its ball, and no other world a vehicle", () => {
     const kart = vehicleIn("canyon")!;
     expect(kart.kind).toBe("kart");
     expect(kart.roads).toBe(CANYON_ROADS);
@@ -71,6 +72,12 @@ describe("the vehicles of the worlds", () => {
     expect(digger.own).toBeUndefined();
     expect(engine.own).toBeUndefined();
     expect(boat.line).toBeUndefined();
+    const hover = vehicleIn("city")!;
+    expect(hover.kind).toBe("hover");
+    expect(hover.roads).toBe(CITY_GROUND);
+    expect(hover.home).toEqual(RACER_HOME);
+    expect(hover.own).toBeDefined();
+    expect(hover.line).toBeUndefined();
     const pony = vehicleIn("castle")!;
     expect(pony.kind).toBe("pony");
     expect(pony.home).toEqual(DOMINO_HOME);
@@ -81,7 +88,7 @@ describe("the vehicles of the worlds", () => {
     expect(ball.home).toEqual(BALL_HOME);
     expect(ball.own).toBeDefined();
     expect(ball.line).toBeUndefined();
-    const driven: readonly WorldId[] = ["canyon", "town", "railway", "harbour", "castle", "funfair"];
+    const driven: readonly WorldId[] = ["canyon", "town", "railway", "harbour", "city", "castle", "funfair"];
     for (const world of WORLD_IDS) if (!driven.includes(world)) expect(vehicleIn(world), world).toBeNull();
   });
 
@@ -96,7 +103,7 @@ describe("the vehicles of the worlds", () => {
         const step = tickVehicle(state, frame * STEP, GO, vehicle);
         state = step.state;
         const at = `the ${vehicle.kind} at ${state.kart.x.toFixed(1)}, ${state.kart.z.toFixed(1)}`;
-        expect(step.events.filter((event) => event.type === "kart" && event.event.type === "bump"), at).toEqual([]);
+        expect(step.events.filter((event) => (event.type === "kart" || event.type === "hover") && event.event.type === "bump"), at).toEqual([]);
         expect(apart(state.kart, balloon), `${at}: the balloon`).toBeGreaterThan(balloon.radius);
         for (const npc of npcs) expect(apart(state.kart, npc), `${at}: ${npc.id}`).toBeGreaterThan(PLAYER.interactRadius);
       }

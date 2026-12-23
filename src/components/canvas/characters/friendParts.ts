@@ -38,6 +38,7 @@ import { FRIENDS, MILO, WOOD } from "../lib/palette";
 import { buildDeer, buildFawn, buildFerret, buildHorse, buildMagpie, buildMoose, buildPorcupine, buildRooster } from "./railwayFriends";
 import { buildAlbatross, buildFlamingo, buildHeron, buildLobster, buildManatee, buildPuffin, buildPuffling, buildSeal } from "./harbourFriends";
 import { GARDEN_FRIENDS, buildBuglet } from "./gardenFriends";
+import { buildJoey, cityFriends } from "./cityFriends";
 import { CASTLE_FRIENDS_BY_ANIMAL, buildDragonet } from "./castleFriends";
 import { FUNFAIR_FRIENDS, buildBatling } from "./funfairFriends";
 
@@ -5175,6 +5176,7 @@ const builders: Record<Species, () => FriendModel> = {
   seal: buildSeal,
   flamingo: buildFlamingo,
   ...GARDEN_FRIENDS,
+  ...cityFriends(),
   ...CASTLE_FRIENDS_BY_ANIMAL,
   ...FUNFAIR_FRIENDS,
 };
@@ -5623,6 +5625,7 @@ const littleBuilders: Record<LittleKind, () => THREE.BufferGeometry> = {
   fawn: () => buildFawn(),
   puffling: buildPuffling,
   buglet: buildBuglet,
+  joey: buildJoey,
   dragonet: buildDragonet,
   batling: buildBatling,
 };

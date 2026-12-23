@@ -34,6 +34,7 @@ const WORLD_ICONS: Record<WorldId, string> = {
   railway: "🚂",
   harbour: "⛵",
   garden: "🌷",
+  city: "⚙️",
   castle: "🏰",
   funfair: "🎡",
 };

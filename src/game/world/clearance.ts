@@ -113,6 +113,8 @@ import { BUILDINGS as HARBOUR_BUILDINGS } from "./harbour/layout";
 import { BUSH_SIZE as HARBOUR_BUSH_SIZE, CARGO_SIZE, TREE_SIZE as HARBOUR_TREE_SIZE, getScenery as harbourScenery } from "./harbour/scenery";
 import { GAME_THINGS as GARDEN_GAME_THINGS, LANDMARKS as GARDEN_LANDMARKS } from "./garden/layout";
 import { FLOWER_SIZE, GRASS_SIZE, REED_SIZE, getScenery as gardenScenery } from "./garden/scenery";
+import { STANDING as CITY_LANDMARKS } from "./city/layout";
+import { BUSH_SIZE as CITY_BUSH_SIZE, PARTS_SIZE, TREE_SIZE as CITY_TREE_SIZE, getScenery as cityScenery } from "./city/scenery";
 import { HURDLES as CASTLE_HURDLES, standingRounds as castleRounds } from "./castle/layout";
 import { BUSH_SIZE as CASTLE_BUSH_SIZE, TREE_SIZE as CASTLE_TREE_SIZE, getScenery as castleScenery } from "./castle/scenery";
 import { LANTERN_TREE, STANDING as FAIR_THINGS } from "./funfair/layout";
@@ -374,6 +376,16 @@ function gardenSolids(): Reach[] {
   ];
 }
 
+function citySolids(): Reach[] {
+  const { trees, bushes, parts } = cityScenery();
+  return [
+    ...trees.map((t) => ({ x: t.x, z: t.z, reach: CITY_TREE_SIZE[t.kind].trunk * t.scale })),
+    ...bushes.map((b) => ({ x: b.x, z: b.z, reach: CITY_BUSH_SIZE.reach * b.scale })),
+    ...parts.map((c) => ({ x: c.x, z: c.z, reach: PARTS_SIZE[c.kind] * c.scale })),
+    ...CITY_LANDMARKS.map((thing) => ({ x: thing.x, z: thing.z, reach: thing.radius })),
+  ];
+}
+
 /** What stands about the castle and its park and is no jump: a pony goes round these. */
 export function castleObstacles(): Reach[] {
   const { trees, bushes, rocks } = castleScenery();
@@ -440,6 +452,8 @@ export function solids(world: WorldId): Reach[] {
       return harbourSolids();
     case "garden":
       return gardenSolids();
+    case "city":
+      return citySolids();
     case "castle":
       return castleSolids();
     case "funfair":
@@ -533,6 +547,8 @@ export function crowns(world: WorldId): Reach[] {
         ...grass.map((g) => ({ x: g.x, z: g.z, reach: GRASS_SIZE.reach * g.scale })),
       ];
     }
+    case "city":
+      return cityScenery().trees.map((t) => ({ x: t.x, z: t.z, reach: CITY_TREE_SIZE[t.kind].reach * t.scale }));
     case "castle":
       return castleScenery().trees.map((t) => ({ x: t.x, z: t.z, reach: CASTLE_TREE_SIZE[t.kind].reach * t.scale }));
     case "funfair":

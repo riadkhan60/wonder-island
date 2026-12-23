@@ -28,6 +28,7 @@ const JOB_COUNTS: Record<JobKind, string> = {
   polish: "Bells polished: ",
   mend: "Nets mended: ",
   prop: "Seedlings propped up: ",
+  wind: "Robots wound up: ",
   open: "Windows opened: ",
   pump: "Animals pumped up: ",
 };

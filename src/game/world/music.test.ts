@@ -135,6 +135,7 @@ const STONES: Record<WorldId, { count: number; prefix: string }> = {
   railway: { count: 8, prefix: "railway-sleeper-" },
   harbour: { count: 8, prefix: "harbour-float-" },
   garden: { count: 8, prefix: "garden-toadstool-" },
+  city: { count: 8, prefix: "city-cog-" },
   castle: { count: 8, prefix: "castle-cushion-" },
   funfair: { count: 8, prefix: "funfair-lantern-" },
 };
@@ -261,7 +262,7 @@ describe.each(WORLD_IDS.map((id) => [getWorld(id).name, getWorld(id)] as const))
 
   it("is never in the way of a friend, a star, a gem, a job or anything else to play with", () => {
     // The arcs of the big worlds' stones, and the star in the middle of each, were put there for them.
-    const middleStars = ["valley-star-chimes", "savanna-star-little-drums", "jungle-star-logs", "moon-star-crystals", "reef-star-shells", "peaks-star-bells", "canyon-star-barrels", "town-star-pipes", "railway-star-sleepers", "harbour-star-floats", "garden-star-toadstools", "castle-star-cushions", "funfair-star-lanterns"];
+    const middleStars = ["valley-star-chimes", "savanna-star-little-drums", "jungle-star-logs", "moon-star-crystals", "reef-star-shells", "peaks-star-bells", "canyon-star-barrels", "town-star-pipes", "railway-star-sleepers", "harbour-star-floats", "garden-star-toadstools", "city-star-cogs", "castle-star-cushions", "funfair-star-lanterns"];
     const own = (of: unknown) =>
       of === box ||
       of === VALLEY_ARC ||

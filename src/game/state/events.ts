@@ -6,6 +6,7 @@ import type { ActivityEvent } from "@/game/logic/activities";
 import type { CableStop } from "@/game/logic/cableRide";
 import type { BubbleStopId } from "@/game/logic/bubbleRide";
 import type { KartEvent } from "@/game/logic/kart";
+import type { HoverEvent } from "@/game/logic/hover";
 import type { PonyEvent } from "@/game/logic/pony";
 import type { EngineEvent } from "@/game/logic/railEngine";
 import type { FairRideId, FairRidePart } from "@/game/logic/fairRides";
@@ -73,6 +74,8 @@ export interface GameEventMap {
   "kart-event": KartEvent;
   /** Something happened to the steam engine as Milo drove it about: a whistle, a wobble, the turntable turning. */
   "engine-event": EngineEvent;
+  /** Something happened to the hover racer in Cogwheel City as Milo drove it about: a hop, a boost, a splash, a soft bump. */
+  "hover-event": HoverEvent;
   /** Something happened to Domino as Milo rode her about: another gait, a leap, a landing, a soft stop. */
   "pony-event": PonyEvent;
   /** Milo has hopped onto Shimmer in Dewdrop Garden, or off her again; and what happens as she flies: a brush, the edge of the sky, setting out by herself. */

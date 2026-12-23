@@ -6,10 +6,10 @@
  */
 import type { HeightGrid } from "./heights";
 
-export type WorldId = "forest" | "snow" | "beach" | "meadow" | "valley" | "savanna" | "jungle" | "moon" | "reef" | "peaks" | "canyon" | "town" | "railway" | "harbour" | "garden" | "castle" | "funfair";
+export type WorldId = "forest" | "snow" | "beach" | "meadow" | "valley" | "savanna" | "jungle" | "moon" | "reef" | "peaks" | "canyon" | "town" | "railway" | "harbour" | "garden" | "city" | "castle" | "funfair";
 
 /** In the order a child meets them. */
-export const WORLD_IDS: readonly WorldId[] = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "castle", "funfair"];
+export const WORLD_IDS: readonly WorldId[] = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "city", "castle", "funfair"];
 
 export type NpcId =
   | "olive"
@@ -89,6 +89,13 @@ export type NpcId =
   | "griff"
   | "bert"
   | "ember"
+  | "kora"
+  | "jett"
+  | "ada"
+  | "gordon"
+  | "greta"
+  | "iris"
+  | "pascal"
   | "esme"
   | "leo"
   | "cordelia"
@@ -181,6 +188,13 @@ export type Species =
   | "grasshopper"
   | "beetle"
   | "firefly"
+  | "koala"
+  | "lynx"
+  | "crow"
+  | "gorilla"
+  | "gecko"
+  | "lemur"
+  | "platypus"
   | "dragon"
   | "lion"
   | "swan"
@@ -278,6 +292,14 @@ export type HarbourGameId = "sailing" | "charting" | "paying" | "sharing" | "moo
 export type GardenGameId = "skimming" | "planting" | "doubling" | "mirroring" | "slicing" | "drumming";
 
 /**
+ * The games of Cogwheel City: a race of laps in Milo's hover racer, and five
+ * at a workbench each, worked with big buttons (orders for a robot, gears on
+ * their pegs, a loop of wire, mirrors to turn and a machine that sorts).
+ * Three rounds each, like every other game.
+ */
+export type CityGameId = "hovering" | "coding" | "gearing" | "wiring" | "beaming" | "sifting";
+
+/**
  * The games of Storybook Castle, all about words: two of them ridden on
  * Domino the pony (laps round the castle, reading the signs, and doing what
  * a written order says) and four on foot (stepping stones that spell a word,
@@ -295,7 +317,7 @@ export type CastleGameId = "galloping" | "reading" | "spelling" | "rhyming" | "t
 export type FunfairGameId = "marbling" | "coasting" | "putting" | "tossing" | "wheeling" | "tiling";
 
 /** A game played out in the world instead of on a play mat. */
-export type ActionGameId = PeaksGameId | DrivingGameId | BuildingGameId | RailwayGameId | HarbourGameId | GardenGameId | CastleGameId | FunfairGameId;
+export type ActionGameId = PeaksGameId | DrivingGameId | BuildingGameId | RailwayGameId | HarbourGameId | GardenGameId | CityGameId | CastleGameId | FunfairGameId;
 
 /** The games driven in the kart, in the order their friends are met. */
 export const DRIVING_GAMES: readonly DrivingGameId[] = ["laps", "gates", "jumps", "parcels", "parking", "skittles"];
@@ -309,6 +331,19 @@ export const GARDEN_GAMES: readonly GardenGameId[] = ["skimming", "planting", "d
 /** True for a game of the garden. */
 export function isGardenGame(id: PuzzleId): id is GardenGameId {
   return (GARDEN_GAMES as readonly string[]).includes(id);
+}
+
+/** The games of the city, in the order their friends are met. */
+export const CITY_GAMES: readonly CityGameId[] = ["hovering", "coding", "gearing", "wiring", "beaming", "sifting"];
+
+/** True for a game of the city. */
+export function isCityGame(id: PuzzleId): id is CityGameId {
+  return (CITY_GAMES as readonly string[]).includes(id);
+}
+
+/** True for a game driven in the hover racer. */
+export function isHoverGame(id: PuzzleId): boolean {
+  return id === "hovering";
 }
 
 /** The games of the castle, in the order their friends are met. */
@@ -381,7 +416,7 @@ export function isBoatGame(id: PuzzleId): boolean {
 }
 
 /** Every game played out in the world, in the order their friends are met. */
-export const ACTION_GAMES: readonly ActionGameId[] = ["racing", "flying", "climbing", "herding", ...DRIVING_GAMES, ...BUILDING_GAMES, ...RAILWAY_GAMES, ...HARBOUR_GAMES, ...GARDEN_GAMES, ...CASTLE_GAMES, ...FUNFAIR_GAMES];
+export const ACTION_GAMES: readonly ActionGameId[] = ["racing", "flying", "climbing", "herding", ...DRIVING_GAMES, ...BUILDING_GAMES, ...RAILWAY_GAMES, ...HARBOUR_GAMES, ...GARDEN_GAMES, ...CITY_GAMES, ...CASTLE_GAMES, ...FUNFAIR_GAMES];
 
 /** True for a game driven in the kart. */
 export function isDrivingGame(id: PuzzleId): id is DrivingGameId {
@@ -396,7 +431,7 @@ export function isActionGame(id: PuzzleId): id is ActionGameId {
 /** A game played on a play mat. */
 export type MatPuzzleId = Exclude<PuzzleId, ActionGameId>;
 /** The little animals a mission is about. */
-export type LittleKind = "duckling" | "chick" | "hatchling" | "hoglet" | "trike" | "calf" | "pup" | "mouseling" | "seafoal" | "cub" | "kit" | "beaverkit" | "fawn" | "puffling" | "buglet" | "dragonet" | "batling";
+export type LittleKind = "duckling" | "chick" | "hatchling" | "hoglet" | "trike" | "calf" | "pup" | "mouseling" | "seafoal" | "cub" | "kit" | "beaverkit" | "fawn" | "puffling" | "buglet" | "joey" | "dragonet" | "batling";
 /** What a treasure hunt is about. */
 export type TreasureKind = "gem";
 /** What Milo walks on, away from water and ice. */
@@ -492,9 +527,15 @@ export interface StepSpec {
   y: number;
   radius: number;
   height: number;
-  /** Set for one far too high to jump onto: Milo lands on it from the back of a dragonfly, and hops down off it. */
-  ride?: "flying";
+  /** Set for one far too high to jump onto: Milo lands on it from the back of a dragonfly, or comes to it by the letter tube, and hops down off it. */
+  ride?: "flying" | "tube";
 }
+
+/** Ground that carries whoever stands on it: a moving pavement, `yaw` the way it goes, or a big wheel lying flat that turns. */
+export type MoverSpec = Point3 & { id: string } & (
+    | { kind: "belt"; yaw: number; halfWidth: number; halfLength: number; /** Metres a second. */ speed: number }
+    | { kind: "wheel"; radius: number; /** Radians a second, above 0 the way a yaw grows. */ spin: number }
+  );
 
 /** Something springy that sends Milo flying (gently): a big mushroom, a snow tube, a beach ball, a pile of leaves. */
 export interface BouncerSpec {
@@ -520,11 +561,12 @@ export interface StarSpec {
   /**
    * Set for a star out of reach of a jump from the ground below it: one in
    * the sky that Milo catches as he flies past on the back of an eagle, or
-   * one in the air past a ramp that he catches as his kart flies off it;
-   * or one out on the water that he catches from his boat; or one high over
-   * a hedge that he catches as his pony leaps it.
+   * one in the air past a ramp that he catches as his kart flies off it, or
+   * over a street, as his racer hops; one out on the water that he catches
+   * from his boat; one on the balcony that the letter tube goes to; or one
+   * high over a hedge that he catches as his pony leaps it.
    */
-  ride?: "flying" | "driving" | "sailing" | "riding";
+  ride?: "flying" | "driving" | "sailing" | "tube" | "riding";
 }
 
 export interface StageSpec {
@@ -591,10 +633,10 @@ export interface HuntSpec {
 }
 
 /** A world's helping job: what Milo does at a handful of places, each of which changes for good once he has. */
-export type JobKind = "water" | "light" | "build" | "plant" | "dig" | "fill" | "hang" | "launch" | "wake" | "fly" | "raise" | "paint" | "polish" | "mend" | "prop" | "open" | "pump";
+export type JobKind = "water" | "light" | "build" | "plant" | "dig" | "fill" | "hang" | "launch" | "wake" | "fly" | "raise" | "paint" | "polish" | "mend" | "prop" | "wind" | "open" | "pump";
 
 /** Every kind of helping job: one to a world. */
-export const JOB_KINDS: readonly JobKind[] = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish", "mend", "prop", "open", "pump"];
+export const JOB_KINDS: readonly JobKind[] = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish", "mend", "prop", "wind", "open", "pump"];
 
 /** One place where the job is waiting: a bed of thirsty flowers, a dark lantern, a pile of sand... */
 export interface JobSpotSpec {
@@ -735,11 +777,13 @@ export interface WorldDef {
   /** Musical stepping stones. */
   chimes: readonly ChimeSpec[];
   /** What a child hears them called: "stones" in most worlds, "drums" where they are little drums, "logs" where they are hollow logs, "crystals" on the moon, "shells" under the sea, "bells" in the mountains, "barrels" in the canyon. */
-  chimeWord: "stones" | "drums" | "logs" | "crystals" | "shells" | "bells" | "barrels" | "pipes" | "sleepers" | "floats" | "toadstools" | "cushions" | "lanterns";
+  chimeWord: "stones" | "drums" | "logs" | "crystals" | "shells" | "bells" | "barrels" | "pipes" | "sleepers" | "floats" | "toadstools" | "cogs" | "cushions" | "lanterns";
   /** The music box that plays tunes for Milo to copy on the stones. */
   music: MusicSpec;
   bridges: readonly BridgeSpec[];
   steps: readonly StepSpec[];
+  /** Ground that carries whoever stands on it, in the worlds that have some. */
+  movers?: readonly MoverSpec[];
   bouncers: readonly BouncerSpec[];
   home: HomeSpec;
   signpost: Point3;

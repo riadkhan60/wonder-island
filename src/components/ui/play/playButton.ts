@@ -7,6 +7,7 @@
 import type { CableStop } from "@/game/logic/cableRide";
 import type { FairRideId } from "@/game/logic/fairRides";
 import { jobAction, musicAction } from "@/game/logic/narration";
+import type { RideLine } from "@/game/logic/rideLines";
 import type { TunePhase } from "@/game/logic/tunes";
 import type { VehicleKind } from "@/game/logic/vehicles";
 import type { PlayAction } from "@/game/state/gameStore";
@@ -29,8 +30,10 @@ export interface Nearby {
   job?: JobKind | null;
   /** How far the tune being copied has got, while there is one. */
   tune?: TunePhase | null;
-  /** The cable car's stop he is standing at. */
+  /** The cable car's stop he is standing at, or the end of the letter tube. */
   cable?: CableStop | null;
+  /** Which of the two this world has: the cable car, where nothing says otherwise. */
+  line?: RideLine["kind"];
   /** The ride at Lantern Fair he could get on. */
   ride?: FairRideId | null;
   /** What there is to drive in this world: the kart, where nothing says otherwise. */
@@ -54,6 +57,7 @@ const JOB_BUTTONS: Record<JobKind, { icon: IconName; tone: ButtonTone }> = {
   polish: { icon: "bell", tone: "sun" },
   mend: { icon: "net", tone: "teal" },
   prop: { icon: "stake", tone: "leaf" },
+  wind: { icon: "windKey", tone: "sun" },
   open: { icon: "shutters", tone: "lilac" },
   pump: { icon: "pump", tone: "coral" },
 };
@@ -64,6 +68,7 @@ const VEHICLE_BUTTONS: Record<VehicleKind, { in: IconName; out: IconName; name: 
   digger: { in: "diggerIn", out: "diggerOut", name: "digger" },
   engine: { in: "engineIn", out: "engineOut", name: "engine" },
   boat: { in: "boatIn", out: "boatOut", name: "boat" },
+  hover: { in: "racerIn", out: "racerOut", name: "racer" },
   // Nobody hops in a pony: she is asked for a ride.
   pony: { in: "ponyIn", out: "ponyOut", name: "pony", says: { in: "Ride Domino", out: "Hop down" } },
   ball: { in: "ballIn", out: "ballOut", name: "ball" },
@@ -78,11 +83,12 @@ const RIDE_BUTTONS: Record<FairRideId, { icon: IconName; label: string }> = {
 /**
  * How much of the play controls is on the screen: all of them; only the
  * button, up in one of Esme's bubbles, while there is a hoop on the way to
- * come down at; or nothing, while something else has the child's attention.
+ * come down at, and on a ride at Lantern Fair, to get off it; or nothing,
+ * while something else has the child's attention.
  */
 export function controlsNow(blocked: boolean, action: PlayAction | null): "all" | "button" | "none" {
   if (!blocked) return "all";
-  return action === "bubble-down" ? "button" : "none";
+  return action === "bubble-down" || action === "ride-out" ? "button" : "none";
 }
 
 /**
@@ -92,8 +98,8 @@ export function controlsNow(blocked: boolean, action: PlayAction | null): "all" 
  * same sunshine yellow both ways, clear of the red brake and green go pedals
  * it sits over at the wheel; its arrow shows which way he hops, and it is
  * drawn and named as what it is: his kart, the digger in Builder's Town, the
- * engine at Whistle Junction, his boat in Puffin Harbour or his big clear ball
- * at Lantern Fair.
+ * engine at Whistle Junction, his boat in Puffin Harbour, his hover racer in
+ * Cogwheel City or his big clear ball at Lantern Fair.
  */
 export function playButton(action: PlayAction | null, near: Nearby): PlayButton | null {
   switch (action) {
@@ -107,7 +113,9 @@ export function playButton(action: PlayAction | null, near: Nearby): PlayButton 
       return !near.tune || near.tune === "copy" ? { icon: "music", tone: "lilac", label: musicAction(near.tune === "copy") } : null;
     case "cable":
       if (!near.cable) return null;
-      return { icon: "cable", tone: "coral", label: near.cable === "bottom" ? "Ride the cable car up" : "Ride the cable car down" };
+      return near.line === "tube"
+        ? { icon: "tube", tone: "teal", label: near.cable === "bottom" ? "Ride the letter tube up" : "Ride the letter tube down" }
+        : { icon: "cable", tone: "coral", label: near.cable === "bottom" ? "Ride the cable car up" : "Ride the cable car down" };
     case "balloon":
       return { icon: "balloon", tone: "sun", label: "Balloon ride" };
     case "kart-in": {

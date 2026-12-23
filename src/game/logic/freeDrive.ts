@@ -15,6 +15,7 @@
  * pulls up by itself; and Milo is never set down inside anything, in deep
  * water, or out of reach of his kart.
  */
+import type { HoverEvent } from "./hover";
 import type { Engine, EngineEvent } from "./railEngine";
 import { halting, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
 import type { PonyEvent, PonyMind } from "./pony";
@@ -54,6 +55,8 @@ export type DriveEvent =
   | { type: "kart"; event: KartEvent }
   /** Something happened to the steam engine, for the sound of it. */
   | { type: "engine"; event: EngineEvent }
+  /** Something happened to the hover racer, for the sound of it. */
+  | { type: "hover"; event: HoverEvent }
   /** Something happened to the pony, for the sound of it. */
   | { type: "pony"; event: PonyEvent };
 

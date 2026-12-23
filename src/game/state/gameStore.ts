@@ -26,7 +26,7 @@ import {
   type ActivityInput,
   type AnyPress,
 } from "@/game/logic/activities";
-import { rideOver, startCableRide, type CableRide, type CableStop } from "@/game/logic/cableRide";
+import { startCableRide, type CableRide, type CableStop } from "@/game/logic/cableRide";
 import { bubbleStand, comeDown, earlyStop, startBubble, tickBubble, type BubbleRide, type BubbleStopId } from "@/game/logic/bubbleRide";
 import { readAloud } from "@/game/logic/castleWords";
 import { fairRideNear, fairRideOff, leaveCarousel, spinNow, startFairRide, tickFairRide, type CarouselSpin, type FairRide, type FairRideId } from "@/game/logic/fairRides";
@@ -76,10 +76,9 @@ import {
   type TuneState,
 } from "@/game/logic/tunes";
 import { drivenEngine } from "@/game/logic/railDrive";
-import type { EngineInput } from "@/game/logic/railEngine";
 import { ENGINE_LINE } from "@/game/logic/railwaySite";
-import { boardVehicle, leaveVehicle, leftStanding, tickVehicle, vehicleIn, waitingVehicle } from "@/game/logic/vehicles";
-import { CABIN_PATH, CABLE_CAR } from "@/game/world/peaks/courses";
+import { rideLine } from "@/game/logic/rideLines";
+import { boardVehicle, leaveVehicle, leftStanding, tickVehicle, vehicleIn, waitingVehicle, type DriverInput } from "@/game/logic/vehicles";
 import {
   WORLD_IDS,
   isActionGame,
@@ -178,9 +177,9 @@ interface GameState {
   nearMusic: boolean;
   /** The music box's tune, while one is being played, copied or cheered. */
   tune: TuneState | null;
-  /** The cable-car station whose stop Milo is standing at, if any. */
+  /** The cable-car station, or the end of the letter tube, whose stop Milo is standing at, if any. */
   nearCable: CableStop | null;
-  /** The cable car's ride while Milo is in a cabin; null on his feet. */
+  /** The ride while Milo is in a cabin of the cable car or in the letter tube; null on his feet. */
   ride: CableRide | null;
   /** The ride at Lantern Fair he could get on, and the one he is on; and how far the carousel there has been turned by his rides on it. */
   nearFairRide: FairRideId | null;
@@ -227,7 +226,7 @@ interface GameState {
   setNearBubble: (stop: BubbleStopId | null) => void;
   /**
    * The one big action button: talk, do the job here, play the music box, ride
-   * the cable car, climb into the balloon, or move a conversation along; and,
+   * the cable car or the letter tube, climb into the balloon, or move a conversation along; and,
    * with none of those to do, hop into the kart or out of it.
    */
   interact: () => void;
@@ -278,7 +277,7 @@ interface GameState {
   nextActivity: () => void;
   /** The child would like to stop a mountain game: at once, or once Skye has flown Milo home. */
   leaveActivity: () => void;
-  /** Moves the cable car along to `now` (the game clock): Milo steps out once it has stopped at the other station. */
+  /** Moves such a ride along to `now` (the game clock): Milo steps out once it has stopped at the other end. */
   tickRide: (now: number) => void;
   /** Moves Esme's bubble along to `now` (the game clock): it sets Milo down once it has come down at a hoop. */
   tickBubble: (now: number) => void;
@@ -292,7 +291,7 @@ interface GameState {
    * nobody in it only stands; one whose driver is listening to a friend or
    * looking at a card pulls up by itself.
    */
-  tickDrive: (now: number, input: EngineInput, milo: { x: number; z: number }) => void;
+  tickDrive: (now: number, input: DriverInput, milo: { x: number; z: number }) => void;
   /** Milo hops into the kart he is standing by or, at the wheel, out of it: at once, or as soon as it has been pulled up. */
   hopKart: () => void;
   /** Moves Shimmer along to `now` between the garden's games, with the child's hands and where Milo is. */
@@ -470,6 +469,8 @@ export const useGameStore = create<GameState>()((set, get) => {
         gameEvents.emit("kart-out", {});
       } else if (event.type === "engine") {
         gameEvents.emit("engine-event", event.event);
+      } else if (event.type === "hover") {
+        gameEvents.emit("hover-event", event.event);
       } else if (event.type === "pony") {
         gameEvents.emit("pony-event", event.event);
       } else {
@@ -626,8 +627,8 @@ export const useGameStore = create<GameState>()((set, get) => {
     quitToMenu: () => {
       const { activity, ride, bubble, fairRide } = get();
       // Milo is set down on his feet, rather than left on a sled, in the sky or in a cabin:
-      // by the game's friend, at the station the cable car or by the hoop the bubble was taking him to, or beside the fair's ride.
-      const spot = activity ? DROP_OFF[activity.id] : ride ? CABLE_CAR[ride.to] : bubble ? bubbleStand(bubble.to) : fairRide ? fairRideOff(fairRide, runtime.time) : null;
+      // by the game's friend, at the station the cable car, the balcony the letter tube or the hoop the bubble was taking him to, or beside the fair's ride.
+      const spot = activity ? DROP_OFF[activity.id] : ride ? rideLine(currentWorld().id).stops[ride.to] : bubble ? bubbleStand(bubble.to) : fairRide ? fairRideOff(fairRide, runtime.time) : null;
       set({ phase: "menu", panel: null, dialog: null, minigame: null, activity: null, ride: null, bubble: null, fairRide: null, tune: null });
       // Out of a driving game he stays in his kart, just where it was.
       const kart = activity ? activityKart(activity.game) : null;
@@ -1013,9 +1014,10 @@ export const useGameStore = create<GameState>()((set, get) => {
 
     tickRide: (now) => {
       const { ride, phase } = get();
-      if (!ride || phase !== "playing" || !rideOver(ride, CABIN_PATH, now)) return;
+      const line = rideLine(currentWorld().id);
+      if (!ride || phase !== "playing" || !line.over(ride, now)) return;
       set({ ride: null });
-      const stop = CABLE_CAR[ride.to];
+      const stop = line.stops[ride.to];
       requestTeleport({ x: stop.x, z: stop.z, yaw: stop.yaw });
       gameEvents.emit("cable-arrived", { at: ride.to });
     },
@@ -1244,11 +1246,12 @@ export type PlayAction = "talk" | "job" | "music" | "cable" | "balloon" | "kart-
  * would do: a friend comes first, then a helping job, the music box, the cable
  * car, the fair's rides, the balloon and, last, Milo's kart, to hop into when he is beside it and
  * out of from the seat. A tune is copied by hopping from one note to the next on
- * foot, so from the seat the music box is passed over and the button lets him
- * out instead. Once he has asked to get out of a moving kart it stays the way
- * out until the kart has pulled up and set him down. On a ride at the fair it is
- * the way off, all the way. Null when there is nothing
- * to do, and whenever the button has other work: in a game, or with a card up.
+ * foot, and a ride is got into on foot, so from the seat the music box and the
+ * cable car are passed over and the button lets him out instead. Once he has
+ * asked to get out of a moving kart it stays the way out until the kart has
+ * pulled up and set him down. On a ride at the fair it is the way off, all the
+ * way. Null when there is nothing to do, and whenever the button has other
+ * work: in a game, or with a card up.
  */
 export function actionNow(
   state: Pick<
@@ -1263,7 +1266,7 @@ export function actionNow(
   if (state.nearbyNpc) return "talk";
   if (state.nearbyJob) return "job";
   if (state.nearMusic && !atTheWheel(state) && !onWings(state)) return "music";
-  if (state.nearCable) return "cable";
+  if (state.nearCable && !atTheWheel(state)) return "cable";
   if (state.nearBubble && !atTheWheel(state)) return "bubble-in";
   if (state.nearFairRide) return "ride-in";
   if (state.nearBalloon) return "balloon";

@@ -42,6 +42,8 @@ describe("the castle's action button", () => {
 
   it("leaves only the button to come down on the screen up in the bubble, and nothing once there is no hoop on the way", () => {
     expect(controlsNow(true, "bubble-down")).toBe("button");
+    // And on a ride of Lantern Fair, where the button is the way off.
+    expect(controlsNow(true, "ride-out")).toBe("button");
     expect(controlsNow(true, null)).toBe("none");
     expect(controlsNow(false, null)).toBe("all");
     expect(controlsNow(false, "bubble-in")).toBe("all");

@@ -33,6 +33,8 @@ const FIRST_WELCOME: Record<WorldId, string> = {
   harbour: "Welcome to Puffin Harbour! Hop in the boat and sail. Find stars, gems and Marnie's pufflings!",
   // The garden is for flying: Shimmer is the child's to ride from the first moment.
   garden: "Welcome to Dewdrop Garden! Hop on Shimmer the dragonfly and fly. Find stars and gems!",
+  // The city is for gliding: the hover racer waits in its bay by the hangar, a few steps from the start.
+  city: "Welcome to Cogwheel City! Hop in the hover racer and glide. Find stars, gems and Kora's joeys!",
   // The castle is for riding, and for reading: Domino waits by the stables, not far from where Milo lands.
   castle: "Welcome to Storybook Castle! Ride Domino the pony, and jump the hedges. Find stars and gems!",
   // The fair is for rolling: the big see-through ball beside the way is the child's from the first moment.
@@ -230,6 +232,14 @@ const JOB_WORDS: Record<
     first: (n) => `Up it stands, with a flower on top! Can you prop up all ${n}?`,
     half: (n) => `${n} seedlings standing tall! You are half way there!`,
     last: (n) => `All ${n} seedlings are standing tall! What a pretty garden!`,
+  },
+  wind: {
+    waiting: (n) => `${n} clockwork robots have run down. Can you wind them up?`,
+    ask: "This clockwork robot has run down. Can you wind it up?",
+    action: "Wind it up",
+    first: (n) => `Tick, tock, it waves hello! Can you wind up all ${n} robots?`,
+    half: (n) => `${n} robots wound up! You are half way there!`,
+    last: (n) => `All ${n} robots are up and about! The city says thank you!`,
   },
   open: {
     waiting: (n) => `${n} windows are still asleep. Can you open them?`,

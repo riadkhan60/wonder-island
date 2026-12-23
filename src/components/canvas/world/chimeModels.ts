@@ -12,6 +12,7 @@
 import * as THREE from "three";
 import type { ChimeSpec, WorldDef } from "@/game/world/types";
 import { at, ball, box, cylinder, disc, dome, faceted, merge, paint, paintFaces, paintGradient, part, rod, starShape, torus, turned, twoSided, type Triangle, type Vec3 } from "../lib/geometry";
+import { buildSingingCog } from "../worlds/city/singingCog";
 import { CONCRETE } from "../worlds/town/palette";
 
 /** A flat round stone: a pale rim, and a top that takes the stone's own colour. */
@@ -418,6 +419,7 @@ export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "sleepers") return buildSleeper();
   if (word === "floats") return buildGlassFloat();
   if (word === "toadstools") return buildToadstool();
+  if (word === "cogs") return buildSingingCog();
   if (word === "cushions") return buildCushion();
   if (word === "lanterns") return buildLanternTop();
   return buildStone();

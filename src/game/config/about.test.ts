@@ -49,8 +49,12 @@ describe("a few sentences a search reads", () => {
     expect(ABOUT.search.length).toBeLessThan(600);
   });
 
-  it("says what Milo does in the newest worlds: races a kart, builds with a crane, drives a digger and a train, sails a boat, flies a dragonfly and rides a pony", () => {
-    expect(ABOUT.search).toContain("races a kart, builds with a crane, drives a digger and a train, sails a boat, flies a dragonfly, rides a pony and plays");
+  it("says what Milo does in the newest worlds: races karts and hover racers, builds with a crane, drives a digger and a train, sails a boat, flies a dragonfly, rides a pony and rolls in a big ball", () => {
+    expect(ABOUT.search).toContain("races karts and hover racers, builds with a crane, drives a digger and a train, sails a boat, flies a dragonfly, rides a pony, rolls in a big ball and plays");
+  });
+
+  it("says what is learnt in the newest worlds too: rhymes at the castle and circuits in the city", () => {
+    expect(ABOUT.search).toContain("learning games about colors, counting, letters, rhymes, sums, clocks and circuits.");
   });
 
   it("counts the worlds and the games the island really has", () => {
@@ -132,6 +136,12 @@ describe("a world in one sentence, for the grown-ups' page", () => {
     );
   });
 
+  it("calls Cogwheel City's singing stones what they are: cogs, and names all six of its games", () => {
+    expect(worldSummary(getWorld("city"))).toBe(
+      "20 stars, 5 joeys and 8 hidden gems to find, a music box with 8 singing cogs, and gliding, coding, gears, circuits, mirrors and sorting-rules games.",
+    );
+  });
+
   it("calls Storybook Castle's singing stones what they are: cushions, and names all six of its games", () => {
     expect(worldSummary(getWorld("castle"))).toBe(
       "20 stars, 5 dragonets and 8 hidden gems to find, a music box with 8 singing cushions, and riding, reading, spelling, rhyming, story and ABC-order games.",
@@ -165,7 +175,7 @@ describe("Puffin Harbour's note", () => {
 describe("when the worlds open", () => {
   it("names the world that is open from the start, and the stars each of the others takes", () => {
     expect(unlockSummary(ALL_WORLDS)).toBe(
-      "Rainbow Forest is open from the start. Snowflake Hills opens once a child has found 5 stars, Seashell Bay at 12, Maple Meadow at 20, Dino Valley at 30, Sunny Savanna at 45, Jungle Falls at 60, Stardust Moon at 75, Sparkle Reef at 90, Breezy Peaks at 105, Turbo Canyon at 120, Builder's Town at 135, Whistle Junction at 150, Puffin Harbour at 165, Dewdrop Garden at 180, Storybook Castle at 210 and Lantern Fair at 225.",
+      "Rainbow Forest is open from the start. Snowflake Hills opens once a child has found 5 stars, Seashell Bay at 12, Maple Meadow at 20, Dino Valley at 30, Sunny Savanna at 45, Jungle Falls at 60, Stardust Moon at 75, Sparkle Reef at 90, Breezy Peaks at 105, Turbo Canyon at 120, Builder's Town at 135, Whistle Junction at 150, Puffin Harbour at 165, Dewdrop Garden at 180, Cogwheel City at 195, Storybook Castle at 210 and Lantern Fair at 225.",
     );
   });
 
@@ -194,9 +204,10 @@ describe("what children practise", () => {
     expect(lines[49]).toBe("Planning a route one step at a time before setting off, and trying another way round");
     expect(lines[55]).toBe("Keeping a tally in fives, and reading a picture chart");
     expect(lines[61]).toBe("Beats and rests: hearing a pattern, tapping it back in time, and making one up");
-    expect(lines[67]).toBe("Putting words in the order of the alphabet, by their first letter and then by their second");
+    expect(lines[67]).toBe("Sorting by two rules at once, and finding out a rule by watching what it does");
+    expect(lines[73]).toBe("Putting words in the order of the alphabet, by their first letter and then by their second");
     expect(lines[lines.length - 1]).toBe("Area: fitting shapes together with no gaps, and counting the squares they cover");
-    expect(lines).toHaveLength(74);
+    expect(lines).toHaveLength(80);
     games.forEach((id, index) => expect(lines[index].toLowerCase(), id).toBe(MINIGAMES[id].practice.toLowerCase()));
   });
 
