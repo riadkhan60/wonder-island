@@ -10,6 +10,10 @@
  * turns into going forward. A strip on the road that it floats over pushes it
  * along, and it can hop.
  *
+ * Its flight bends with the wheel, except over an edge: there a hop carries it
+ * over and sets it down on the road beyond, whichever way its nose and the
+ * wheel turn. A child who has pressed Hop for the canal is over the canal.
+ *
  * Nothing here can hurt or trap anyone. Whatever stands in its way turns it
  * softly aside; it can always turn on the spot and come away again, or back
  * out; it leaves the ground only when it is asked to hop, so it never drives
@@ -51,14 +55,14 @@ export const HOVER = {
   /** A hop: how fast it lifts off, and how hard it is pulled down again. */
   hop: 7.2,
   gravity: 12,
-  /** How much of its turning is left in the air, where the whole of its flight bends with it. */
+  /** How much of its turning is left in the air, where the whole of its flight bends with it, as far as an edge below lets it. */
   airTurn: 0.5,
   /** A hop asked for this long before it is down again is made as soon as it is. */
   remember: 0.25,
   /** Asked for no more than this many seconds before an edge it hops off at, a hop waits for the edge, as long as it goes on faster than a creep. In a race it waits however long that takes. */
   waitFor: 1.7,
   creep: 1,
-  /** Hopping from this near the edge, it goes at least so fast, and is over. */
+  /** Hopping from this near the edge it is over: it goes at least so fast straight across, whatever its speed was and the way it points. */
   brink: 1.5,
   leap: 10,
   /** How far it reaches from its middle. */
@@ -100,8 +104,18 @@ export interface Hover extends Kart {
   wish: number;
   /** Whether a hop it has been asked for waits for the edge ahead. */
   waits: boolean;
+  /** The way over an edge, while it is in the air over it. */
+  crosses: HoverCrossing | null;
   /** Whether Hop was held down a moment ago: one press is one hop. */
   pressed: boolean;
+}
+
+/** A way over an edge: the middle of the edge, which way leads straight over it, and how far to either side of that line a hop is to come down. */
+export interface HoverCrossing {
+  x: number;
+  z: number;
+  yaw: number;
+  wide: number;
 }
 
 /** What a racer floats over, and what stands in its way. */
@@ -123,9 +137,12 @@ export interface HoverWorld {
    * however slowly the racer comes: nobody who presses early is to land in
    * front of it. This says where it is kept once it has been asked for: all
    * along the way there, though the racer stops, swings about or runs off the
-   * road a little; and whichever way it points as Hop is pressed.
+   * road a little; and whichever way it points as Hop is pressed. Whichever
+   * way it points as it comes over the edge, it hops there.
    */
   keeps?(x: number, z: number): boolean;
+  /** The way over the edge near a point, asked for only where `ledge` sees one or a press is kept for it: null where something is in the way of it. */
+  crossing(x: number, z: number): HoverCrossing | null;
 }
 
 export type HoverEvent =
@@ -171,7 +188,7 @@ export function restingHover(spot: { x: number; z: number; yaw: number }, world:
   return { x: spot.x, y: floor, z: spot.z, yaw: spot.yaw, speed: 0, steer: 0, lift: 0, airborne: false, leftX: spot.x, leftZ: spot.z, held: 0, touching: false, ...CALM };
 }
 
-const CALM = { drift: 0, boost: 0, strip: -1, wish: 0, waits: false, pressed: false } as const;
+const CALM = { drift: 0, boost: 0, strip: -1, wish: 0, waits: false, crosses: null, pressed: false } as const;
 
 /** A racer that has only been told of as a kart: it neither slides nor is being pushed along. */
 export function asHover(kart: Kart): Hover {
@@ -196,6 +213,25 @@ function pedalled(hover: Hover, throttle: number, brake: number, top: number, bo
   const target = boosted ? top * HOVER.boost : top * throttle;
   if (speed < target) return { speed: Math.min(target, speed + (boosted ? HOVER.boostAccel : HOVER.accel) * dt), held: 0 };
   return { speed: Math.max(target, speed - (speed > top ? HOVER.overspeed : HOVER.coast) * dt), held: 0 };
+}
+
+/** Whether the next `dt` seconds take it over the edge, forwards or sliding; or it is just beyond it already. */
+function goesOver(way: HoverCrossing, { x, z }: Pick<Hover, "x" | "z">, yaw: number, speed: number, drift: number, dt: number): boolean {
+  const left = (way.x - x) * Math.sin(way.yaw) + (way.z - z) * Math.cos(way.yaw);
+  return left <= (speed * Math.cos(yaw - way.yaw) + drift * Math.sin(yaw - way.yaw)) * dt;
+}
+
+/** How fast it goes and slides in the air over an edge. The wheel bends its flight only as far as its own speed still takes it over, and not beyond the side of the road on the other side; one that is too slow is over all the same, as straight as can be. */
+function carriedOver(way: HoverCrossing, { x, z }: Pick<Hover, "x" | "z">, yaw: number, speed: number, drift: number, lift: number): Pick<Hover, "speed" | "drift"> {
+  const cos = Math.cos(yaw - way.yaw);
+  const sin = Math.sin(yaw - way.yaw);
+  const on = Math.max(HOVER.leap, speed * cos + drift * sin);
+  const spare = Math.sqrt(Math.max(0, speed * speed + drift * drift - on * on));
+  // How far to the right of the middle of the way it is, and how long it has until it is down.
+  const side = (way.x - x) * Math.cos(way.yaw) - (way.z - z) * Math.sin(way.yaw);
+  const left = Math.max(0.1, (lift + HOVER.hop) / HOVER.gravity);
+  const across = clamp(clamp(drift * cos - speed * sin, -spare, spare), (-way.wide - side) / left, (way.wide - side) / left);
+  return { speed: on * cos - across * sin, drift: on * sin + across * cos };
 }
 
 function moved(hover: Hover, input: HoverInput, dt: number, world: HoverWorld, events: HoverEvent[]): Hover {
@@ -229,28 +265,28 @@ function moved(hover: Hover, input: HoverInput, dt: number, world: HoverWorld, e
 
   // A press is remembered for a moment, or kept for the edge ahead for as long as that is ahead.
   let wish = input.hop && !hover.pressed ? HOVER.remember : Math.max(0, hover.wish - dt);
-  let waits = hover.waits;
+  let { waits, crosses } = hover;
   if (!airborne && (wish > 0 || waits)) {
     const asked = wish > 0;
     const ahead = world.ledge(hover.x, hover.z, yaw);
-    const kept = ahead !== null && isKept(ahead, speed, waits, world);
     const still = world.keeps?.(hover.x, hover.z) ?? false;
-    // It may slide over the edge sideways, and nears it by that up to twice as fast as `ahead` tells.
-    if (kept && ahead > (speed + 2 * Math.abs(drift)) * dt) {
+    const way = ahead !== null || still ? world.crossing(hover.x, hover.z) : null;
+    const there = way !== null && goesOver(way, hover, yaw, speed, drift, dt);
+    if (!there && ahead !== null && isKept(ahead, speed, waits, world)) {
       waits = true;
       if (asked) events.push({ type: "crouch", x: hover.x, z: hover.z });
-    } else if (asked || kept || (still && ahead !== null)) {
-      const over = ahead !== null && ahead <= HOVER.brink;
-      waits = still && !over;
+    } else if (asked || there || (still && ahead !== null)) {
+      crosses = there || (ahead !== null && ahead <= HOVER.brink) ? way : null;
+      waits = still && crosses === null;
       airborne = true;
       lift = HOVER.hop;
       leftX = hover.x;
       leftZ = hover.z;
-      if (over) speed = Math.max(speed, HOVER.leap);
-      events.push({ type: "hop", x: hover.x, z: hover.z, over });
+      events.push({ type: "hop", x: hover.x, z: hover.z, over: crosses !== null });
     } else waits = still;
     wish = 0;
   }
+  if (airborne && crosses) ({ speed, drift } = carriedOver(crosses, hover, yaw, speed, drift, lift));
 
   const headX = Math.sin(yaw);
   const headZ = Math.cos(yaw);
@@ -341,7 +377,7 @@ function moved(hover: Hover, input: HoverInput, dt: number, world: HoverWorld, e
     drift *= HOVER.splashKeep;
   }
 
-  return { x, y, z, yaw, speed: speed + 0, steer, lift, airborne, leftX, leftZ, held: pedals.held, touching: touched, drift: drift + 0, boost, strip, wish, waits, pressed: input.hop === true };
+  return { x, y, z, yaw, speed: speed + 0, steer, lift, airborne, leftX, leftZ, held: pedals.held, touching: touched, drift: drift + 0, boost, strip, wish, waits, crosses: airborne ? crosses : null, pressed: input.hop === true };
 }
 
 /**

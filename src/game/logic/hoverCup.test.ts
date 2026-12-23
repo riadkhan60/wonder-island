@@ -635,6 +635,23 @@ describe("what Jett calls", () => {
     }
   });
 
+  it("tells him that he is over whichever way he points as he comes to the edge, for the press he made is kept", () => {
+    for (const turned of [-2, -1.4, -0.9, 0, 0.9, 1.4, 2]) {
+      const there = standing(alone(off()), HOP_LINE.edge - 0.6, 0, turned);
+      // Sliding on along the road, across which he has turned.
+      const slide: Partial<HoverCupState["milo"]["racer"]> = { speed: 9 * Math.cos(turned), drift: 9 * Math.sin(turned), waits: true };
+      const { state, events } = race({ ...there, milo: { ...there.milo, racer: { ...there.milo.racer, ...slide } } }, () => NONE, 2.2);
+      expect(events.flatMap((e) => (["canal", "over", "wet"].includes(e.type) ? [e.type] : [])), `turned ${turned}`).toEqual(["over"]);
+      expect(state.hopped, `turned ${turned}`).toBe(true);
+    }
+    // Back over it, the wrong way round the lap, is not what he was asked for.
+    const back = race(standing(alone(off()), HOP_LINE.far + 4, 0, Math.PI), (_s, t) => ({ steer: 0, throttle: t < 1.5 ? 0.6 : 0, brake: 0, hop: t < 0.1 }), 3);
+    expect(back.state.milo.near.along).toBeLessThan(HOP_LINE.edge);
+    expect(of(back.events, "hover").some((e) => e.event.type === "hop" && e.event.over)).toBe(true);
+    expect(of(back.events, "over")).toEqual([]);
+    expect(back.state.hopped).toBe(false);
+  });
+
   it("speaks of the water he flew over too when he only just missed the edge, and not when he hopped out of the water", () => {
     /** Over the edge without a hop, and then one so far beyond it. */
     const late = (beyond: number) => {
