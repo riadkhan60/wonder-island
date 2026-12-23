@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WORLD } from "./config";
 import { onRun } from "./run";
-import { DISH, HELTER_SITE, LAKE, LEVEL_DISCS, PATHS, SPAWN } from "./sites";
+import { DISH, LAKE, LEVEL_DISCS, PATHS, SPAWN } from "./sites";
 import { BASE_HEIGHT, coastRadius, lakeDistance, pathDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
 
 describe("the land of Lantern Fair", () => {
@@ -11,9 +11,7 @@ describe("the land of Lantern Fair", () => {
       for (let a = 0; a < 12; a++) {
         const x = disc.x + Math.cos((a * Math.PI) / 6) * (disc.inner - 1);
         const z = disc.z + Math.sin((a * Math.PI) / 6) * (disc.inner - 1);
-        // The helter-skelter alone stands with its back to the bank of the run.
-        const most = Math.hypot(disc.x - HELTER_SITE.x, disc.z - HELTER_SITE.z) < 1 ? 1.4 : 0.3;
-        expect(Math.abs(terrainHeight(x, z) - middle), `${disc.x},${disc.z} ${a}`).toBeLessThan(most);
+        expect(Math.abs(terrainHeight(x, z) - middle), `${disc.x},${disc.z} ${a}`).toBeLessThan(0.3);
       }
     }
     expect(terrainHeight(SPAWN.x, SPAWN.z)).toBeCloseTo(BASE_HEIGHT, 1);

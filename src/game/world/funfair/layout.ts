@@ -404,7 +404,7 @@ export function buildClearZones(): ClearZone[] {
   for (const back of [6, 10.5]) zones.push({ x: SPAWN.x - Math.sin(SPAWN.yaw) * back, z: SPAWN.z - Math.cos(SPAWN.yaw) * back, radius: 5.2 });
   // Room to look on from the south at every game that is played standing, and at the two rides.
   for (const site of [STAGE_SITE, HOOPS_SITE, GOLF_SITE, CAROUSEL_SITE]) zones.push({ x: site.x, z: site.z + site.radius + 4, radius: 5.5 });
-  zones.push({ x: HELTER_SITE.x + 4, z: HELTER_SITE.z + 7, radius: 6 });
+  zones.push({ x: HELTER_SITE.x + 8, z: HELTER_SITE.z + 4, radius: 6 });
   for (let x = COASTER_SITE.from - 2; x <= COASTER_SITE.to + 1; x += 4) for (const out of [0, 6, 12]) zones.push({ x, z: COASTER_SITE.z + out, radius: 4.4 });
   for (const s of STARS) zones.push({ x: s.x, z: s.z, radius: 2.6 });
   for (const g of GEMS) zones.push({ x: g.x, z: g.z, radius: 2 });

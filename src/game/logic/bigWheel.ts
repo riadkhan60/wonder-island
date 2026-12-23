@@ -13,6 +13,7 @@
  * new is asked from there. After two of those, or a quiet while, the right
  * answer lights up.
  */
+import { glideAt, glideTime } from "@/game/core/glide";
 import { createRng, pick, shuffle, type Rng } from "@/game/core/rng";
 import { newFair, tickFair, type FairEvent, type FairState } from "./fairGame";
 import { TURN_SPREAD, movedPick, stirred, tried, turnDone, type QuayPress } from "./quayGame";
@@ -43,17 +44,10 @@ export const WHEELING = {
 } as const;
 
 /** How long the wheel takes for so many quarters. */
-export const turnTime = (quarters: number): number => (quarters === 0 ? 0 : WHEELING.ease + quarters / WHEELING.speed);
+export const turnTime = (quarters: number): number => glideTime(quarters, WHEELING.speed, WHEELING.ease);
 
 /** How many of `quarters` it has gone so long after it began: softly off, evenly on, softly to rest. */
-function turned(quarters: number, after: number): number {
-  const { ease, speed } = WHEELING;
-  const all = turnTime(quarters);
-  const t = Math.max(0, Math.min(after, all));
-  if (t < ease) return (speed * t * t) / (2 * ease);
-  if (t > all - ease) return quarters - (speed * (all - t) ** 2) / (2 * ease);
-  return speed * (t - ease / 2);
-}
+const turned = (quarters: number, after: number): number => glideAt(after, quarters, WHEELING.speed, WHEELING.ease);
 
 export type WheelAsk =
   /** Bring this friend to the platform; or, when they are there already, right round and back. */
