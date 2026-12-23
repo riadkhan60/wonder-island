@@ -37,10 +37,10 @@ import { bubbleTo } from "@/game/logic/bubbleRide";
 import { CASTLE, GATE_TOWERS, HALL_SITE, KITCHEN_GARDEN, LIBRARY_SITE, MAZE_SITE } from "@/game/world/castle/sites";
 import { terrainHeight } from "@/game/world/castle/terrain";
 import { at } from "../../lib/geometry";
-import { FLAGS, SIZES, buildArmour, buildBannerTower, buildGatehouse, buildHall, buildKitchenGarden, buildLibrary, buildPennant, buildTower, buildWall, buildWell } from "./castleModels";
+import { FLAGS, SIZES, buildArmour, buildBannerTower, buildGatehouse, buildHall, buildKitchenGarden, buildLibrary, buildPennant, buildTower, buildWall, buildWell, signPost } from "./castleModels";
 import { type Geo, whole } from "./masonry";
 import { CLOTH } from "./palette";
-import { buildArch, buildBarrel, buildDen, buildFlagPole, buildGardenArch, buildHay, buildHedge, buildHome, buildHoop, buildHurdle, buildNest, buildPool, buildShed, buildStables, buildTopiary, signPost } from "./parkModels";
+import { buildArch, buildBarrel, buildDen, buildFlagPole, buildGardenArch, buildHay, buildHedge, buildHome, buildHoop, buildHurdle, buildNest, buildPool, buildShed, buildStables, buildTopiary } from "./parkModels";
 
 /** A model put where the map has it, turned the way it looks there. */
 const placed = (g: Geo, x: number, z: number, yaw = 0, y = terrainHeight(x, z)): Geo => at(g, { p: [x, y, z], r: [0, yaw, 0] });

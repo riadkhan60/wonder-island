@@ -30,14 +30,16 @@ module.exports = async (page, h) => {
     const thumbs = async (...names) => {
       const places = { go: '.reins .pedal--go', whoa: '.reins .pedal--brake', left: '.reins [aria-label="Steer left"]', right: '.reins [aria-label="Steer right"]', jump: '.reins__jump' };
       const lifted = [...down.keys()].filter((name) => !names.includes(name));
-      for (const name of lifted) down.delete(name);
-      // One thumb is lifted by leaving it out of the next move of the others; the last one by an end with none.
-      if (lifted.length) await cdp.send('Input.dispatchTouchEvent', { type: down.size ? 'touchMove' : 'touchEnd', touchPoints: [...down.values()] });
+      // One thumb is lifted by naming it: a thumb that is only left out stays down.
+      for (const name of lifted) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [down.get(name)] });
+        down.delete(name);
+      }
       for (const name of names) {
         if (down.has(name)) continue;
         const box = await page.locator(places[name]).boundingBox();
         down.set(name, { x: box.x + box.width / 2, y: box.y + box.height / 2, id: Object.keys(places).indexOf(name) + 1 });
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [...down.values()] });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [down.get(name)] });
       }
     };
     const leaping = () => W(() => { const { drive } = window.__WONDER__.game.getState(); return drive?.pony?.leap != null; });

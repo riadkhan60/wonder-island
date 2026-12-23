@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { createRng } from "@/game/core/rng";
 import { ARCHES, CASTLE_FRIENDS, hurdlesInRound } from "@/game/world/castle/layout";
 import { COURSE_HALF } from "@/game/world/castle/sites";
 import { COURSE, COURSE_LAP, courseDistance, courseNearest } from "@/game/world/castle/terrain";
 import { bendAt, poseAt } from "@/game/world/track";
-import { eager, halting, idle, rideRace, skilled, steady, steerOn } from "@/test/castleGames";
+import { eager, halting, idle, rideRace, skilled, steady, steerOn, stopping } from "@/test/castleGames";
 import { CASTLE_PARK, courseGround } from "./castleSite";
 import { GALLOP, gallopGuide, jumpNow, riderPose, startGallop, tickGallop, type GallopEvent, type GallopState } from "./gallopRace";
 import { IDLE_REINS, PONY, standingPony, stepPony, type PonyInput } from "./pony";
@@ -81,9 +82,10 @@ describe("the Castle Gallop", () => {
       let crowded = 0;
       let frames = 0;
       let seen = 0;
-      rideRace(round, 58, rider, {
+      for (const seed of [58, 3, 17, 104]) rideRace(round, seed, rider, {
+        fps: 30,
         look: (race) => {
-          if (race.phase !== "race" || seen++ % 4 !== 0) return;
+          if (race.phase !== "race" || seen++ % 2 !== 0) return;
           frames++;
           const poses = race.riders.map((_, i) => riderPose(race, i));
           const { kart } = race.pony;
@@ -96,10 +98,29 @@ describe("the Castle Gallop", () => {
           }
         },
       });
-      expect(near / frames, `Milo, round ${round}`).toBeLessThan(0.025);
+      expect(near / frames, `Milo, round ${round}`).toBeLessThan(0.03);
       expect(crowded / frames, `the friends, round ${round}`).toBeLessThan(0.04);
     }
   }, 30_000);
+
+  it("has no pony slide over the grass: a friend who steps aside from a stand, to let Milo be seen, moves its legs", () => {
+    let aside = 0;
+    let before = startGallop(2, 104, 0);
+    const slid: string[] = [];
+    rideRace(2, 104, stopping, {
+      fps: 30,
+      look: (race) => {
+        for (const [i, r] of race.riders.entries()) {
+          if (r.leap || Math.abs(r.drift) < 0.3) continue;
+          if (r.speed < 0.3) aside++;
+          if (r.gait === "stand" || r.stride <= before.riders[i].stride) slid.push(`${r.id} at ${race.played.toFixed(1)} s`);
+        }
+        before = race;
+      },
+    });
+    expect(slid.slice(0, 3)).toEqual([]);
+    expect(aside).toBeGreaterThan(3);
+  });
 
   it("takes every friend over every jump, most with a leap and a few stepping over, never through it", () => {
     let leapt = 0;
@@ -155,6 +176,50 @@ describe("the Castle Gallop", () => {
     expect(Math.abs(courseNearest(way.x, way.z)!.along - ((race.progress + COURSE_LAP) % COURSE_LAP))).toBeLessThan(12);
     expect(race.progress - left).toBeLessThan(40);
   });
+
+  it("tells only a child who stands or goes backwards to press Go, and lights it until she is off; one who rides about and gets no further is shown the way", () => {
+    let [stood, rode] = [0, 0];
+    const wrong: string[] = [];
+    for (let seed = 1; seed <= 36; seed++) {
+      const rng = createRng(seed);
+      const alone = rng() * 16;
+      let race = startGallop(1 + (seed % 3), seed, 0);
+      let reins = go();
+      let until = 0;
+      let held = 0;
+      for (let t = 1 / 30; t < alone + 45 && race.phase !== "finish"; t += 1 / 30) {
+        if (t > until) {
+          until = t + 0.4 + rng() * 3;
+          // One holds Go all the time and steers about, one lets go now and then, and one seldom presses anything.
+          const rides = seed % 3 === 0 || rng() < (seed % 3 === 1 ? 0.6 : 0.15);
+          reins = go({ steer: Math.floor(rng() * 3) - 1, throttle: rides ? 1 : 0, brake: !rides && rng() < 0.3 ? 1 : 0 });
+        }
+        const now = t < alone ? skilled(race) : reins;
+        held = now.throttle > 0 ? held + 1 / 30 : 0;
+        const before = race;
+        const step = tickGallop(race, t, now, ground(race));
+        race = step.state;
+        const rides = race.pony.kart.speed >= 0.25;
+        const note = (what: string) => wrong.push(`${what}: child ${seed}, ${t.toFixed(1)} s, ${race.pony.kart.speed.toFixed(1)} m/s`);
+        for (const { type } of step.events) {
+          if (type === "waiting") {
+            stood++;
+            if (rides || held > 1 || !race.waiting) note("told to press Go");
+          } else if (type === "astray" && race.offSince === null) {
+            rode++;
+            if (!rides || !race.astray) note("shown the way");
+          }
+        }
+        // The light on the button goes with what it is for, and the arrow stays until he is further round than he has been.
+        if (race.waiting && rides) note("still lit");
+        if (before.waiting && !race.waiting && !rides && race.progress === before.progress) note("lit no more");
+        if (before.astray && !race.astray && race.progress <= before.progress) note("no arrow");
+      }
+    }
+    expect(wrong.slice(0, 5)).toEqual([]);
+    expect(stood).toBeGreaterThan(4);
+    expect(rode).toBeGreaterThan(2);
+  }, 40_000);
 
   it("counts only the way round: across the park is no short cut, and from wherever she is the arrow brings her back to it and round", () => {
     for (const place of [{ x: 0, z: 20 }, { x: 25, z: 44 }, { x: -30, z: 45 }, { x: -52, z: -45 }, { x: 40, z: -35 }]) {

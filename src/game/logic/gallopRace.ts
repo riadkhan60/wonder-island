@@ -70,6 +70,8 @@ export const GALLOP = {
   acrossStart: 14,
   room: 1.85,
   elbows: 1.5,
+  /** Close behind Milo nobody rides in his wake, where it would hide him from whoever looks over his shoulder: how far back that reaches, how far to each side of him, and how fast a friend who has come to a stand there steps aside. */
+  wake: { long: 8, wide: 1.9, aside: 1.2 },
   /** How long a pony is and how wide, with a hand's breadth to spare; and how fast one moves over that is in another's place. */
   long: 2.1,
   apart: 1.05,
@@ -82,6 +84,8 @@ export const GALLOP = {
   astrayAfter: 3,
   /** This long without getting any further, or since it was last told, and the child is told how to go on. */
   still: 12,
+  /** Slower than this, or backwards, is no way of getting on. */
+  stands: 0.25,
   /** The first jumps are called, and again after so many missed, until so many are leapt. A call comes this many seconds before. */
   callFor: 2,
   callAfter: 2,
@@ -146,9 +150,11 @@ export interface GallopState {
   missed: number;
   /** The jump last called: how far round the whole race it is. */
   called: number;
-  /** Since when he has been far off the course, or null; and whether the way back is being shown. */
+  /** Since when he has been far off the course, or null; and whether the way on is being shown, which it is until he gets further. */
   offSince: number | null;
   astray: boolean;
+  /** Whether he has been told how to go, and she still stands. */
+  waiting: boolean;
   /** Whether Domino was on the mown way a moment ago; when a bend was last spoken of, and how often. */
   onWay: boolean;
   wideAt: number;
@@ -261,6 +267,7 @@ export function startGallop(round: number, seed: number, now: number): GallopSta
     called: -Infinity,
     offSince: null,
     astray: false,
+    waiting: false,
     onWay: true,
     wideAt: -Infinity,
     wides: 0,
@@ -381,7 +388,7 @@ function raced(before: GallopState, dt: number, reins: PonyInput | null, world: 
   if (s.progress < whole(s)) return s;
   const place = s.homes + 1;
   events.push({ type: "finish", place });
-  return { ...s, phase: "finish", place, homes: place, since: s.played, calling: false, offSince: null, astray: false };
+  return { ...s, phase: "finish", place, homes: place, since: s.played, calling: false, offSince: null, astray: false, waiting: false };
 }
 
 /** Domino will not run into another pony: right behind one she eases to its pace until it has made way, or she is ridden round it. Never in the air, and never to less than its pace. */
@@ -407,23 +414,22 @@ function further(s: GallopState, dt: number, events: GallopEvent[]): GallopState
   const on = away ? 0 : Math.max(0, aheadAlong(COURSE, was, near.along));
   const pace = Math.min(PONY.tops.gallop, on / dt);
   const usual = s.usual + (pace - s.usual) * Math.min(1, dt / (pace > s.usual ? GALLOP.usualUp : GALLOP.usualOver));
-  if (away) {
-    const offSince = s.offSince ?? s.played;
-    // Told again every so often for as long as he is away.
-    if (s.astray ? s.played - s.moved < GALLOP.still : s.played - offSince < GALLOP.astrayAfter) return { ...s, usual, offSince };
-    events.push({ type: "astray" });
-    return { ...s, usual, offSince, astray: true, moved: s.played };
-  }
-  const back: GallopState = { ...s, usual, offSince: null, astray: false };
-  if (on <= 1e-4) {
-    if (s.played - s.moved < GALLOP.still) return back;
-    events.push({ type: "waiting" });
-    return { ...back, moved: s.played };
+  const offSince = away ? (s.offSince ?? s.played) : null;
+  const rides = kart.speed >= GALLOP.stands;
+  if (away || on <= 1e-4) {
+    const still: GallopState = { ...s, usual, offSince, waiting: s.waiting && !rides };
+    // Told again every so often for as long as he gets no further, and sooner that he has left the course.
+    const quiet = s.played - s.moved >= GALLOP.still;
+    if (!quiet && (offSince === null || s.astray || s.played - offSince < GALLOP.astrayAfter)) return still;
+    // One who stands, or goes backwards, is told how to go; one who rides about is shown the way.
+    const lost = away || rides;
+    events.push({ type: lost ? "astray" : "waiting" });
+    return { ...still, astray: s.astray || lost, waiting: !rides, moved: s.played };
   }
   const progress = s.progress + on;
   const lap = Math.floor(progress / COURSE_LAP);
   if (lap > Math.floor(s.progress / COURSE_LAP) && lap >= 1 && lap < lapsOf(s)) events.push({ type: "lap", lap, left: lapsOf(s) - lap });
-  return { ...back, progress, moved: s.played };
+  return { ...s, usual, offSince: null, astray: false, waiting: false, progress, moved: s.played };
 }
 
 /** Keeps count of his jumps, and has Leo call the next when it is time and he still wants calling. */
@@ -490,6 +496,9 @@ function paceFor(s: GallopState, r: GallopRider): number {
   return pace * clamp(1 - (gap - GALLOP.near) / (GALLOP.wait - GALLOP.near), 0, 1);
 }
 
+/** Whether a friend rides close behind Milo; if it is not well to one side of him as well, it comes between him and whoever looks over his shoulder. */
+const inWake = (r: GallopRider, milo: Neighbour): boolean => milo.progress > r.progress && milo.progress - r.progress < GALLOP.wake.long;
+
 /** Where across the course there is most room for a friend: near where it is, if it can stay there. */
 function roomFor(r: GallopRider, others: readonly Neighbour[]): number {
   let best = r.side;
@@ -499,7 +508,9 @@ function roomFor(r: GallopRider, others: readonly Neighbour[]): number {
     const gap = o.progress - r.progress;
     return gap <= 3.4 + Math.max(0, r.speed - o.speed) * 1.1 && gap >= -(o.milo ? 3.4 + Math.max(0, o.speed - r.speed) * 1.2 : 2.6);
   });
-  if (close.length === 0) return clamp(r.side, 0.6 - REACH, REACH - 0.6);
+  const [milo] = others;
+  const behindHim = inWake(r, milo);
+  if (close.length === 0 && !behindHim) return clamp(r.side, 0.6 - REACH, REACH - 0.6);
   for (const side of SIDES) {
     let cost = Math.abs(side - r.side) * 0.35 + Math.max(0, Math.abs(side) - REACH + 0.6) * 0.3;
     for (const o of close) {
@@ -508,6 +519,7 @@ function roomFor(r: GallopRider, others: readonly Neighbour[]): number {
       const over = GALLOP.room + (o.milo ? 0.2 : 0) - Math.abs(clamp(o.side + o.drift * soon, -COURSE_HALF, COURSE_HALF) - side);
       if (over > 0) cost += over * (o.milo ? 6 : 4);
     }
+    if (behindHim) cost += Math.max(0, GALLOP.wake.wide - Math.abs(milo.side - side)) * 3;
     if (cost < least - 1e-9) {
       least = cost;
       best = side;
@@ -606,8 +618,10 @@ function riddenOn(s: GallopState, r: GallopRider, others: readonly Neighbour[], 
     pace = Math.min(pace, Math.sqrt(2 * HOME.slow * Math.max(0, to - r.progress)));
     side = slot % 2 === 0 ? -HOME.side : HOME.side;
   }
-  // With Milo all but on top of it, it drops back and lets him go by.
   const [milo] = others;
+  // Where it would hide him, it steps out to one side, even from a stand.
+  const hides = r.home === null && inWake(r, milo) && Math.abs(milo.side - r.side) < GALLOP.wake.wide;
+  // With Milo all but on top of it, it drops back and lets him go by.
   if (r.home === null && Math.abs(milo.side - r.side) < 1.1 && Math.abs(milo.progress - r.progress) < 1.6) pace = Math.min(pace, Math.max(0, milo.speed - 2));
   // Behind somebody slower with no way past, it keeps its distance.
   for (const o of others) {
@@ -629,10 +643,11 @@ function riddenOn(s: GallopState, r: GallopRider, others: readonly Neighbour[], 
     const long = Math.max(speed * PONY.leap.takes, jump.deep + 2 * PONY.leap.past);
     if (at - r.progress <= long / 2) return { ...r, leap: { from: r.progress, long: 2 * (at - r.progress), speed: long / PONY.leap.takes }, speed: long / PONY.leap.takes, drift: 0, gait: "gallop" };
   }
-  // Across the course: only as fast as it goes along it, so nobody slides sideways.
-  const most = Math.min(GALLOP.across, speed * 0.6);
+  // Across the course: only as fast as it goes along it, so nobody slides sideways. A pony that steps aside from a stand turns its nose that way.
+  const most = Math.min(GALLOP.across, Math.max(speed * 0.6, hides ? GALLOP.wake.aside : 0));
   const wanted = clamp((side - r.side) * 2.4, -most, most) + elbowRoom(r, others) * Math.min(1, speed / 1.5);
   const drift = r.drift + clamp(wanted - r.drift, -GALLOP.acrossStart * dt, GALLOP.acrossStart * dt);
-  const gait = gaitOf(speed);
-  return { ...r, progress: r.progress + speed * dt, side: clamp(r.side + drift * dt, -REACH, REACH), drift, speed, gait, stride: r.stride + (speed * dt) / STRIDE[gait] };
+  const steps = Math.max(speed, Math.abs(drift));
+  const gait = gaitOf(steps);
+  return { ...r, progress: r.progress + speed * dt, side: clamp(r.side + drift * dt, -REACH, REACH), drift, speed, gait, stride: r.stride + (steps * dt) / STRIDE[gait] };
 }

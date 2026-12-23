@@ -62,6 +62,8 @@ export const steady: Rider = (race) => ({ steer: steerOn(race), throttle: PONY.t
 export const slow: Rider = (race) => ({ steer: steerOn(race), throttle: 0.1, brake: 0, jump: false });
 /** Rides for four seconds and stands for four, all the way. */
 export const halting: Rider = (race) => ({ steer: steerOn(race), throttle: race.played % 8 < 4 ? 1 : 0, brake: race.played % 8 < 4 ? 0 : race.pony.kart.speed > 0 ? 1 : 0, jump: false });
+/** Rides well for nine seconds and then stops for fifteen to look about, again and again. */
+export const stopping: Rider = (race) => (race.played % 24 < 9 ? skilled(race) : { steer: 0, throttle: 0, brake: race.pony.kart.speed > 0 ? 1 : 0, jump: false });
 /** Never touches the reins. */
 export const idle: Rider = () => ({ steer: 0, throttle: 0, brake: 0, jump: false });
 

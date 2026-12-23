@@ -1,6 +1,7 @@
 // The action games' screens on hundreds of shapes of screen: does anything lie over anything else (the plate with
 // the game's name, the friend's card, the words said, the buttons, pads and charts, Leave and Pause), leave the
-// screen, get cut off, or come out too small for a thumb? And is the card of keys one row wherever one fits?
+// screen, get cut off, or come out too small for a thumb? Are the words said squeezed into a column with room at
+// either side? And is the card of keys one row wherever one fits?
 //
 // It measures copies of the screens, kept while the games were played (see tools/play/hud-watch.js), each with the
 // longest line its friend can say as well as with the one that was up. First play, then measure:
@@ -130,6 +131,14 @@ function look(win, line) {
       const rects = [...span.getClientRects()].filter((r) => r.width > 0.5);
       if (rects.some((r) => r.left < part.l - 1.5 || r.right > part.r + 1.5 || r.top < part.t - 4 || r.bottom > part.b + 4)) flags.push(`words out of their ${part.kind}: "${node.textContent.trim().slice(0, 24)}"`);
     }
+  }
+  // What is said may take twice the lines it would take across half of the screen, and one more, but not a line for every word.
+  for (const { el } of parts.filter((part) => part.kind === 'words')) {
+    const span = doc.createRange();
+    span.selectNodeContents(el);
+    const rects = [...span.getClientRects()].filter((r) => r.width > 0.5);
+    const whole = rects.reduce((sum, r) => sum + r.width, 0);
+    if (rects.length > 1 + 2 * Math.ceil(whole / (win.innerWidth / 2))) flags.push('the words are squeezed into a column');
   }
   // The card of keys is one row wherever the foot of the screen, between whatever is at its sides, has room for one.
   for (const { el } of parts.filter((part) => part.kind === 'keys')) {

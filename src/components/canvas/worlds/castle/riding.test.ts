@@ -4,6 +4,7 @@ import { CASTLE_PARK, courseGround } from "@/game/logic/castleSite";
 import { startGallop, riderPose, tickGallop } from "@/game/logic/gallopRace";
 import { PONY, standingPony, stepPony, type Pony } from "@/game/logic/pony";
 import { GREAT_BRIDGE, STARS, STAR_HURDLES, supportHeight } from "@/game/world/castle/layout";
+import { eager, rideRace, skilled, steady, stopping } from "@/test/castleGames";
 import { CASTLE } from "@/game/world/castle/sites";
 import { newCarry } from "../peaks/carry";
 import { newShot } from "../peaks/shots";
@@ -216,6 +217,38 @@ describe("the camera behind Domino", () => {
     // Never more than three metres a second up or down.
     expect(most * 60).toBeLessThan(3);
   });
+});
+
+describe("the friends riding behind Milo", () => {
+  it("do not ride along between him and the camera, nor stop there: whoever comes there is soon past, or to one side", () => {
+    for (const [name, rider, share, seeds] of [["steady", steady, 0.045, [5, 9, 23]], ["skilled", skilled, 0.03, [5, 9, 23]], ["eager", eager, 0.08, [5, 9, 23]], ["stopping", stopping, 0.03, [58, 104]]] as const) {
+      let [raced, hidden, longest] = [0, 0, 0];
+      for (const round of [1, 2, 3]) for (const seed of seeds) {
+        const eye = newRideEye();
+        const shot = newShot();
+        let spell = 0;
+        rideRace(round, seed, rider, { fps: 30, most: 420, look: (race) => {
+          rideShot(race.pony.kart, eye, 1 / 30, shot);
+          if (race.phase !== "race") return;
+          raced += 1 / 30;
+          const [ahead, across] = [race.pony.kart.x - shot.x, race.pony.kart.z - shot.z];
+          const far = Math.hypot(ahead, across);
+          // Between the lens and his back, and as near the line from one to the other as takes up the middle of the picture.
+          const between = race.riders.some((_, i) => {
+            const { x, z } = riderPose(race, i);
+            const along = ((x - shot.x) * ahead + (z - shot.z) * across) / far;
+            const aside = Math.abs((x - shot.x) * across - (z - shot.z) * ahead) / far;
+            return along > 0.2 && along < far - 1.2 && aside < 0.5 + (0.25 * along) / far;
+          });
+          spell = between ? spell + 1 / 30 : 0;
+          if (between) hidden += 1 / 30;
+          longest = Math.max(longest, spell);
+        } });
+      }
+      expect(hidden / raced, name).toBeLessThan(share);
+      expect(longest, name).toBeLessThan(2.2);
+    }
+  }, 60_000);
 });
 
 describe("Domino when Milo is near", () => {

@@ -6,9 +6,10 @@
 //
 // What to press is worked out by the pretend children of the tests (src/test/castleGames.ts, castleWordGames.ts) from
 // what the game holds just then. In every round something else is tried first and the speaker is pressed once.
-// FROM=2 begins at the second round. SAID=1 prints every line that is said, and when. SHOTS=1 takes a picture of every
-// turn and of every sixth second of a ride, called play-<width>-<game>-<round>-<n>. QUALITY=low|medium|high (low by
-// itself). HURRY=1 is a child who goes on before the cheer is over.
+// FROM=2 begins at the second round. SAID=1 prints every line that is said, and when, and what stood on the screen for
+// how long, and how big. SHOTS=1 takes a picture of every turn and of every sixth second of a ride, called
+// play-<width>-<game>-<round>-<n>. QUALITY=low|medium|high (low by itself). HURRY=1 is a child who goes on before the
+// cheer is over.
 const path = require('path');
 const { buildSync } = require('esbuild');
 
@@ -30,6 +31,18 @@ module.exports = async (page, h) => {
   await require('../pretend-voice')(page);
   await page.addScriptTag({ content: hands() });
   await toWorld('castle');
+  // What a friend's words are on the screen, looked at five times a second.
+  await W(() => {
+    window.__SHOWN__ = [];
+    setInterval(() => {
+      const span = document.querySelector('.activity .said span');
+      const text = span && span.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && +getComputedStyle(span).opacity > 0.1 ? span.textContent : null;
+      const last = window.__SHOWN__[window.__SHOWN__.length - 1];
+      const { time } = window.__WONDER__.runtime;
+      if (last && last.to === null) { if (last.text === text) return; last.to = time; }
+      if (text) { const { width, height } = span.getBoundingClientRect(); window.__SHOWN__.push({ text, from: time, to: null, size: `${Math.round(width)}x${Math.round(height)}` }); }
+    }, 200);
+  });
 
   // --- What a child has: keys, or fingers on what is on the screen. ---
   const cdp = await page.context().newCDPSession(page);
@@ -56,13 +69,16 @@ module.exports = async (page, h) => {
       for (const name of fresh) { down.set(name, true); await page.keyboard.down(KEYS[name]); }
       return;
     }
-    for (const name of lifted) down.delete(name);
-    if (lifted.length) await cdp.send('Input.dispatchTouchEvent', { type: down.size ? 'touchMove' : 'touchEnd', touchPoints: [...down.values()] });
+    // One finger is lifted by naming it: a finger that is only left out stays down.
+    for (const name of lifted) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [down.get(name)] });
+      down.delete(name);
+    }
     for (const name of fresh) {
       const box = await page.locator(PLACES[name]).boundingBox({ timeout: 1500 }).catch(() => null);
       if (!box) continue;
       down.set(name, { x: box.x + box.width / 2, y: box.y + box.height / 2, id: Object.keys(PLACES).indexOf(name) + 1 });
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [...down.values()] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [down.get(name)] });
     }
   };
 
@@ -170,7 +186,7 @@ module.exports = async (page, h) => {
     await ask(id);
     for (;;) {
       const { round } = await session();
-      const [begun, lines] = [await clock(), await W(() => window.__SAID__.length)];
+      const [begun, lines, words] = [await clock(), await W(() => window.__SAID__.length), await W(() => window.__SHOWN__.length)];
       let n = 0;
       const shot = async () => { if (process.env.SHOTS) await h.shot(`play-${width}-${id}-${round}-${++n}`); };
       await (RIDES.includes(id) ? ride : play)(id, shot);
@@ -183,6 +199,7 @@ module.exports = async (page, h) => {
       const cut = said.filter((line) => line.cut);
       h.log(`${id} ${round}: ${status} after ${took.toFixed(0)} s, ${said.length} lines, ${cut.length} cut off, ${cards} cards`);
       for (const { text, from: at, to, cut: off } of process.env.SAID ? said : cut) h.log(`   ${(at - begun).toFixed(1).padStart(6)}  ${to === null ? '…' : (to - at).toFixed(1)}${off ? ' CUT' : ''}  ${text}`);
+      if (process.env.SAID) for (const { text, from: at, to, size } of await W((since) => window.__SHOWN__.slice(since), words)) h.log(`   ${(at - begun).toFixed(1).padStart(6)}  shown for ${to === null ? '…' : (to - at).toFixed(1)} s, ${size}: ${text}`);
       if (touch) await touchOn('.choices__pick'); else await key('e');
       await h.wait(900);
       if (!(await session())) break;

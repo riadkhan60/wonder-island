@@ -882,7 +882,7 @@ export function buildDragonet(): THREE.BufferGeometry {
     ...BOTH.map((side) => drop(c.skin, { p: [side * 0.085, 0.036, 0.06], r: [Math.PI / 2, 0, 0], s: [0.062, 0.088, 0.037] })),
     limb([{ p: [0, 0.14, -0.12], r: 0.08 }, { p: [0, 0.07, -0.27], r: 0.05 }, { p: [0, 0.15, -0.37], r: 0.026 }], c.shade, c.skin, 7, 2),
     part(extrude(heartShape(0.068), 0.016, 0.01, 2), c.leaf, { p: [0, 0.21, -0.385], r: [0.25, 0, Math.PI] }),
-    ...BOTH.flatMap((side) => dragonWing(side, [0.06, 0.33, -0.15], [[0.17, 0.54, -0.2], [0.33, 0.45, -0.24], [0.27, 0.27, -0.22]], c.wing, c.wing, 0.014)),
+    ...BOTH.flatMap((side) => dragonWing(side, [0.06, 0.33, -0.15], [[0.17, 0.54, -0.2], [0.33, 0.45, -0.24], [0.24, 0.29, -0.22]], c.wing, c.wing, 0.014)),
     paintGradient(egg(head, 2), c.shade, c.skin),
     part(egg(snout, 1), c.skin),
     smile(snout, 0.412, 0.034, c.mouth, 0.4),

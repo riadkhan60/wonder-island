@@ -4,6 +4,7 @@
  */
 import { activityWords, againWords, type WordsTone } from "@/game/logic/actionWords";
 import type { ActivityEvent, ActivityGame } from "@/game/logic/activities";
+import { byTheWay } from "@/game/logic/castleWords";
 import { chimeRate } from "@/game/logic/chimes";
 import { KART, type KartEvent } from "@/game/logic/kart";
 import type { ShimmerEvent } from "@/game/logic/dragonflyFlight";
@@ -970,7 +971,7 @@ function settlesCall(activity: ActivityEvent): boolean {
 function sayingTurn(activity: ActivityEvent, tone: WordsTone, told: boolean): Turn | null {
   if (activity.game === "racing" && activity.event.type === "overtake") return null;
   if (activity.game === "laps" && activity.event.type === "place" && activity.event.place > CUP.podium) return "aside";
-  if (activity.game === "galloping" && activity.event.type === "passed") return "aside";
+  if (byTheWay(activity)) return "aside";
   if (activity.game === "climbing" && activity.event.type === "nope") return "call";
   if (activity.game === "bridging" && activity.event.type === "measure") return "call";
   if (activity.game === "bridging" && activity.event.type === "ask" && activity.event.first && told) return "aside";

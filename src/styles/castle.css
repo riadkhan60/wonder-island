@@ -183,7 +183,7 @@
     display: grid;
     grid-column: 2 / -1;
     grid-template-columns: repeat(26, 1fr);
-    margin: 0.1rem 0 0 var(--apart);
+    margin: 0.1rem 0.5rem 0 var(--apart);
     font-size: 1.5rem;
     font-weight: 600;
     line-height: 1.25;
@@ -737,11 +737,16 @@
     }
   }
 
-  /* What is said keeps between the word to jump and the pedals, over Milo's head. */
+  /* What is said keeps between the word to jump and the pedals, over Milo's head: the room there is reckoned from the screen, for what it stands in is only as wide as the words are. */
   @media (min-width: 34.01rem) {
     .activity:is([data-game="galloping"], [data-game="reading"]) .said {
-      max-inline-size: calc(100% - 2 * (var(--steer-size) + var(--steer-edge) + 0.5rem));
+      max-inline-size: calc(100vw - var(--safe-left) - var(--safe-right) - 2 * (var(--steer-size) + var(--steer-edge) + 0.5rem));
     }
+  }
+
+  /* A longer remark of the moment stays a little longer before it fades, as there is more of it to read. */
+  .activity:is([data-game="galloping"], [data-game="reading"]) .said span[data-fade][data-long] {
+    animation-delay: 0s, 5.2s;
   }
 
   /* On a phone the wheel, the pedals and the word to jump come down in size with the height, so that the order and what is said have room over them. */

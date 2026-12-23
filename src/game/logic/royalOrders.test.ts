@@ -6,7 +6,7 @@ import { CASTLE_PARK } from "./castleSite";
 import { TOLD_AGAIN } from "./castleGame";
 import { IDLE_REINS, PONY, standingPony, stepOver, type PonyInput } from "./pony";
 import { QUAY } from "./quayGame";
-import { ORDERS, ORDERS_START, ORDER_FENCES, ORDER_PLACES, orderJumpNow, orderText, ordersGuide, placeAt, startOrders, stepNow, stepText, tickOrders, type Order, type OrderPlace, type OrderStep, type OrdersEvent, type OrdersState } from "./royalOrders";
+import { ORDERS, ORDERS_START, ORDER_FENCES, ORDER_PLACES, orderGoNow, orderJumpNow, orderText, ordersGuide, placeAt, startOrders, stepNow, stepText, tickOrders, type Order, type OrderPlace, type OrderStep, type OrdersEvent, type OrdersState } from "./royalOrders";
 
 const PLACES = Object.keys(ORDER_PLACES) as OrderPlace[];
 const { sun, moon } = ORDER_FENCES;
@@ -278,6 +278,26 @@ describe("help with an order", () => {
     expect(orderJumpNow({ ...almost, orders: [{ steps: [{ do: "jump", what: "sun" }] }] })).toBe(false);
     expect(orderJumpNow({ ...almost, orders: [{ steps: [{ do: "stop", where: "arch" }] }] })).toBe(false);
     expect(orderJumpNow({ ...almost, phase: "rest" })).toBe(false);
+  });
+
+  it("lights Go for a child who still stands when the way is shown, but never where she is to stand", () => {
+    const { x, z } = ORDER_PLACES.barrel;
+    const away = { x: x + 8, z: z + 3 };
+    const quiet = hold(given([{ do: "stop", where: "barrel" }], away), QUAY.litTime - 1);
+    expect(orderGoNow(quiet.state)).toBe(false);
+    const shown = hold(quiet.state, 2);
+    expect(shown.state.lit).toBe(true);
+    expect(orderGoNow(shown.state)).toBe(true);
+    // She is off, and it has done what it was for; backwards is no way on.
+    expect(orderGoNow(hold(shown.state, 0.6, go()).state)).toBe(false);
+    expect(orderGoNow(hold(shown.state, 0.6, { ...IDLE_REINS, brake: 1 }).state)).toBe(true);
+    // Standing where she is to stop is all there is to do, and a jump cannot be made from there.
+    expect(orderGoNow(given([{ do: "stop", where: "barrel" }], { x, z }, { lit: true }))).toBe(false);
+    expect(orderGoNow(given([{ do: "jump", what: "moon" }], { x, z }, { lit: true }))).toBe(true);
+    expect(orderGoNow(given([{ do: "jump", what: "moon" }], { x, z }, { lit: true, phase: "rest" }))).toBe(false);
+    // Far off the meadow the way back is shown, whatever the order.
+    const far = hold(given([{ do: "stop", where: "trees" }], { x: 20, z: 60 }), 5).state;
+    expect([far.astray, orderGoNow(far)]).toEqual([true, true]);
   });
 
   it("shows the way back to a child who has ridden far off, says so again, and leaves the order as it was", () => {

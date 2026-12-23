@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { dampAngle } from "@/game/core/math";
 import { activityWords, againWords, type WordsTone } from "@/game/logic/actionWords";
-import type { RoundCount } from "@/game/logic/activities";
+import type { ActivityEvent, RoundCount } from "@/game/logic/activities";
+import { stillTrue } from "@/game/logic/castleWords";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
@@ -40,6 +41,7 @@ import {
   type StripLetter,
   type TaskCard,
 } from "./actionPad";
+import { captions } from "./captions";
 import { CastleButtons, CastleCardView, PonyPad } from "./CastleButtons";
 import { GardenButtons } from "./GardenButtons";
 import { QuayButtons, SeaChart } from "./HarbourPads";
@@ -68,23 +70,27 @@ interface Said {
   serial: number;
   line: string;
   tone: WordsTone;
+  /** What it was said of; nothing for the question at a round's end. */
+  of?: ActivityEvent;
 }
 
 /**
  * The last thing said about the game: a start, a whoosh, a lamb counted in, a
  * kind "not that one". Calls are left out; the call card shows those. A new
- * round starts with nothing said.
+ * round starts with nothing said, and at the castle a hint goes when it is no
+ * longer true.
  */
 function useSaid(): Said | null {
   const [said, setSaid] = useState<Said | null>(null);
   useEffect(() => {
     let serial = 0;
+    const screen = captions();
     const stopWords = gameEvents.on("activity-event", (event) => {
       const game = useGameStore.getState().activity?.game;
       const words = game ? activityWords(event, game) : null;
-      if (!words || words.tone === "call") return;
+      if (!words || words.tone === "call" || !screen.takes(event, words.line)) return;
       serial += 1;
-      setSaid({ serial, line: words.line, tone: words.tone });
+      setSaid({ serial, line: words.line, tone: words.tone, of: event });
     });
     // A round to be played again: a cheer for the ride, and the question the buttons under it answer.
     const stopAgain = gameEvents.on("activity-again", ({ id }) => {
@@ -98,7 +104,8 @@ function useSaid(): Said | null {
       stopRound();
     };
   }, []);
-  return said;
+  const holds = useGameStore((state) => !said?.of || stillTrue(said.of, state.activity?.game ?? null));
+  return holds ? said : null;
 }
 
 /** Quick words fade after a while; counts, kind corrections and the big hooray stay until something new is said. */
@@ -478,7 +485,7 @@ export function ActivityOverlay() {
       {machine && machine !== "pipes" && view.levers && <LeverPad kind={machine} levers={view.levers} />}
       {steering === "train" && <TrainPad glow={view.lever} />}
       {steering === "wings" && touch && <WingsPad />}
-      {steering === "pony" && <PonyPad jump={view.castle?.jump ?? false} />}
+      {steering === "pony" && <PonyPad lit={view.castle?.rein} />}
     </div>
   );
 }

@@ -78,16 +78,23 @@ export interface BoardLook {
   margin: number;
   /** How wide the board is at least. */
   least?: number;
+  /** Whether the word is on the back too, as on a board that stands free and is walked round. */
+  both?: boolean;
 }
 
+/** How far behind its face the back of a board is that has the word on both sides. */
+export const BOARD_THICK = 0.14;
+
 /** A word on a board with a coloured edge, looking along +z; the middle of the board's face is at the origin. */
-export function board(word: string, { size, weight, ink, face, edge, margin, least = 0 }: BoardLook): THREE.BufferGeometry {
+export function board(word: string, { size, weight, ink, face, edge, margin, least = 0, both = false }: BoardLook): THREE.BufferGeometry {
   const wide = Math.max(least, written(word).width * size + 2 * (weight + margin));
   // Every board of one size is as tall as the next, with room for a tall letter and a tail; the word stands in the middle of it.
   const tall = size * (SMALL.tall - SMALL.tail) + 2 * (weight + margin);
   const { top, bottom } = reachOf(word);
+  const side = () => quiet([paint(at(box(wide, tall, 0.08), { p: [0, 0, -0.04] }), face), at(writing(word, size, weight, ink), { p: [0, (-size * (top + bottom)) / 2, 0.012] })]);
   return whole([
-    paint(at(box(wide + 0.16, tall + 0.16, 0.1), { p: [0, 0, -0.07] }), edge),
-    ...quiet([paint(at(box(wide, tall, 0.08), { p: [0, 0, -0.04] }), face), at(writing(word, size, weight, ink), { p: [0, (-size * (top + bottom)) / 2, 0.012] })]),
+    paint(at(box(wide + 0.16, tall + 0.16, 0.1), { p: [0, 0, -BOARD_THICK / 2] }), edge),
+    ...side(),
+    ...(both ? side().map((g) => at(g, { p: [0, 0, -BOARD_THICK], r: [0, Math.PI, 0] })) : []),
   ]);
 }

@@ -5,6 +5,7 @@
  * never stops while they are got ready (as the Canyon Cup's field is).
  */
 import * as THREE from "three";
+import { propMaterial, solidMaterial } from "../../lib/materials";
 import { simplified, welded } from "../../lib/simplify";
 import { PASSENGER_SEATS, PONY_PLACES, buildBaskets, buildPassenger, buildPony, buildRider, placeParts, type PonyName, type PonyPart } from "./ponies";
 import { PONY_RIG, type PonyPose } from "./ponyPose";
@@ -136,7 +137,7 @@ function* shapesOf(model: THREE.BufferGeometry, simpler: boolean): Generator<voi
 }
 
 /** Builds a group of ponies, with their riders and Esme's family, and puts them all in one batch, a short step at a time. Wait for `simplifierReady` first, and say whether shapes can be made `simpler`. */
-export function* ponyFieldSteps(names: readonly PonyName[], simpler: boolean, material: THREE.Material): Generator<void, PonyField, void> {
+export function* ponyFieldSteps(names: readonly PonyName[], simpler: boolean): Generator<void, PonyField, void> {
   interface Made {
     parts: Map<PonyPart, THREE.BufferGeometry[]>;
     rider: THREE.BufferGeometry[] | null;
@@ -164,7 +165,8 @@ export function* ponyFieldSteps(names: readonly PonyName[], simpler: boolean, ma
   const corners = shapes.reduce((sum, shape) => sum + shape.attributes.position.count, 0);
   const indices = shapes.reduce((sum, shape) => sum + shape.index!.count, 0);
   const things = [...made.values()].reduce((sum, { rider, family }) => sum + PONY_PLACES.length + (rider ? 1 : 0) + (family ? 1 + PASSENGER_SEATS.length : 0), 0);
-  const mesh = new THREE.BatchedMesh(things, corners, indices, material);
+  // Milo is on Domino's back, but a friend who comes between the camera and him melts away, as a tree there does.
+  const mesh = new THREE.BatchedMesh(things, corners, indices, names.includes("domino") ? solidMaterial : propMaterial);
   mesh.name = "the ponies";
   // Each thing is left out by itself when it is out of sight: the batch as a whole goes all over the park.
   mesh.frustumCulled = false;

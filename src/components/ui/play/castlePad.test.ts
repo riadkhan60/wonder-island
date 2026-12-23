@@ -6,7 +6,7 @@ import { TOLD_AGAIN } from "@/game/logic/castleGame";
 import type { CastleActivity } from "@/game/logic/castleHub";
 import { gallopGuide, jumpNow, placeNow } from "@/game/logic/gallopRace";
 import { jobAction } from "@/game/logic/narration";
-import { ORDER_PLACES, orderNow, orderText } from "@/game/logic/royalOrders";
+import { ORDER_PLACES, orderNow, orderText, type Order } from "@/game/logic/royalOrders";
 import { FAMILIES, STORIES, storyPictures } from "@/game/logic/storyWords";
 import { vehicleIn } from "@/game/logic/vehicles";
 import type { ActivitySession } from "@/game/state/gameStore";
@@ -324,7 +324,7 @@ describe("on Domino's back", () => {
         expect(view.race!.lap).toBeGreaterThanOrEqual(1);
         expect(view.race!.lap).toBeLessThanOrEqual(2);
         expect(view.tally).toBeNull();
-        expect(view.castle!.jump).toBe(jumpNow(state));
+        expect(view.castle!.rein).toBe(jumpNow(state) ? "jump" : null);
         seen++;
       },
     });
@@ -337,6 +337,18 @@ describe("on Domino's back", () => {
     // Royal Orders has its ticks, and nobody to race.
     const orders = activityView(session(game("reading", 1)), true);
     expect([orders.race, orders.tally]).toEqual([null, { done: 0, need: 4 }]);
+  });
+
+  it("lights the one of Domino's buttons that is to be pressed, and never two", () => {
+    const rein = (g: ActivityGame) => castleView(g, true)!.rein;
+    expect(rein(game("galloping", 1, { phase: "race" }))).toBeNull();
+    expect(rein(game("galloping", 1, { phase: "race", waiting: true }))).toBe("go");
+    expect(rein(game("reading", 1))).toBeNull();
+    // She stands in the middle of the meadow while the way to a fence is shown.
+    const orders: Order[] = [{ steps: [{ do: "jump", what: "moon" }] }];
+    expect(rein(game("reading", 1, { phase: "play", said: true, lit: true, orders }))).toBe("go");
+    expect(rein(game("reading", 1, { phase: "play", said: true, lit: false, orders }))).toBeNull();
+    for (const id of ["spelling", "rhyming", "telling", "shelving"] as const) expect(rein(game(id, 1, { lit: true })), id).toBeNull();
   });
 
   it("points the way back to the course, and to what an order asks for once help is there", () => {

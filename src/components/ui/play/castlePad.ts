@@ -11,7 +11,7 @@ import { libraryNext, type LibraryState } from "@/game/logic/castleLibrary";
 import { gallopGuide, GALLOP, jumpNow, placeNow, type GallopState } from "@/game/logic/gallopRace";
 import { LETTERS, lettersNext, type LettersState } from "@/game/logic/moatLetters";
 import { BANNERS, bannersNext, type BannersState } from "@/game/logic/rhymeBanners";
-import { orderJumpNow, orderNow, orderText, ordersGuide, type OrdersState } from "@/game/logic/royalOrders";
+import { orderGoNow, orderJumpNow, orderNow, orderText, ordersGuide, type OrdersState } from "@/game/logic/royalOrders";
 import { lineAt, tapestryNext, type TapestryState } from "@/game/logic/storyTapestry";
 import { STORIES, storyPictures, verseLines, type StoryLength } from "@/game/logic/storyWords";
 import type { PlayAction } from "@/game/state/gameStore";
@@ -74,11 +74,14 @@ export interface CastleCard {
   way: boolean;
 }
 
+/** Domino's two buttons that can light up. */
+export type Rein = "go" | "jump";
+
 export interface CastleView {
   pad: CastlePad;
   card: CastleCard | null;
-  /** Whether Domino's Jump button is lit. */
-  jump: boolean;
+  /** Which of Domino's buttons is lit, as the one to press now. */
+  rein: Rein | null;
 }
 
 /** Domino's keys: a word to go on, a word to stop, the way to go, and a word to jump. */
@@ -276,17 +279,25 @@ function cardOf(game: Exclude<CastleActivity, { id: "galloping" }>): Card | null
   }
 }
 
+/** The word that Domino is waiting for: to jump what is coming, or to go when she stands and he has been told how. */
+function reinOf(game: CastleActivity): Rein | null {
+  if (game.id === "galloping") return jumpNow(game.state) ? "jump" : game.state.waiting && game.state.phase === "race" ? "go" : null;
+  if (game.id !== "reading") return null;
+  return orderJumpNow(game.state) ? "jump" : orderGoNow(game.state) ? "go" : null;
+}
+
 /** What one of the castle's games shows on the screen right now, or null for the games of other worlds. `voice` is whether the game can speak. */
 export function castleView(game: ActivityGame, voice: boolean): CastleView | null {
   if (!atCastle(game)) return null;
   const pad = padOf(game);
-  if (game.id === "galloping") return { pad, card: null, jump: jumpNow(game.state) };
+  const rein = reinOf(game);
+  if (game.id === "galloping") return { pad, card: null, rein };
   const { said, phase, lit, told, since } = game.state;
   const card = said && (phase === "play" || phase === "rest") ? cardOf(game) : null;
   // It lights up when the child has been asked once more and has still done nothing; once the help is lit, that is the one thing that glows.
   const askedAgain = told - since > TOLD_AGAIN / 2;
   const speaker = !voice ? null : phase === "play" && !lit && askedAgain ? "glow" : "plain";
-  return { pad, card: card && { who: ACTIVITY_HOSTS[game.id], ...card, speaker }, jump: game.id === "reading" && orderJumpNow(game.state) };
+  return { pad, card: card && { who: ACTIVITY_HOSTS[game.id], ...card, speaker }, rein };
 }
 
 /** Leo's card for a rider who has lost the course; none otherwise, and none in the other games, whose card is `castleView`'s. */

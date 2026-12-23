@@ -138,7 +138,7 @@ export function PlayControls() {
     if (seated) {
       return (
         <div className="kart-pad">
-          {engine ? <TrainPad points /> : pony ? <PonyPad jump={false} /> : <DrivePad kind="drive" />}
+          {engine ? <TrainPad points /> : pony ? <PonyPad /> : <DrivePad kind="drive" />}
           {round}
         </div>
       );

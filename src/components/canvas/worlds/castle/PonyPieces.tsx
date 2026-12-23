@@ -34,9 +34,9 @@ interface Herds {
 }
 
 function* readyHerds(herds: Herds, simpler: boolean): Generator<void, void, void> {
-  herds.domino = yield* ponyFieldSteps(["domino"], simpler, solidMaterial);
+  herds.domino = yield* ponyFieldSteps(["domino"], simpler);
   yield;
-  herds.friends = yield* ponyFieldSteps(CASTLE_FRIENDS, simpler, solidMaterial);
+  herds.friends = yield* ponyFieldSteps(CASTLE_FRIENDS, simpler);
 }
 
 /** Takes a turn of `budget` milliseconds at getting the ponies ready. True once there is nothing left to do. */

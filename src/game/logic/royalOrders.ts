@@ -196,6 +196,14 @@ export function orderJumpNow(s: OrdersState): boolean {
   return ahead !== null && ahead.near > PONY.late;
 }
 
+/** Whether the Go button is lit: while the way is shown and she still stands, unless she stands where she is to stop. */
+export function orderGoNow(s: OrdersState): boolean {
+  const { kart, mind } = s.pony;
+  if (ordersGuide(s) === null || kart.speed >= ORDERS.still || mind.leap) return false;
+  const step = stepNow(s);
+  return step.do === "jump" || !ORDER_PLACES[step.where].inside(kart.x, kart.z);
+}
+
 const same = (a: OrderStep, b: OrderStep) => stepText(a) === stepText(b);
 
 const MAX_STEP = 1 / 60;

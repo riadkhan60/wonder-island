@@ -145,10 +145,10 @@ describe("the castle's cards", () => {
 });
 
 describe("Domino's buttons on a touch screen", () => {
-  it("are a way to steer, a word to go, a word to stop, and a word to jump that lights up", () => {
-    const pad = (jump: boolean) => all(renderToStaticMarkup(createElement(PonyPad, { jump })));
-    expect(pad(false).map((b) => b.label ?? b.inside.replace(/<[^>]+>/g, ""))).toEqual(["Steer left", "Steer right", "Whoa", "Go", "Jump"]);
-    expect(pad(false).some((b) => b.tag.includes("data-glow"))).toBe(false);
-    expect(pad(true).filter((b) => b.tag.includes("data-glow")).map((b) => b.inside.replace(/<[^>]+>/g, ""))).toEqual(["Jump"]);
+  it("are a way to steer, a word to go, a word to stop, and a word to jump; the one to press lights up", () => {
+    const pad = (lit?: "go" | "jump" | null) => all(renderToStaticMarkup(createElement(PonyPad, { lit })));
+    expect(pad().map((b) => b.label ?? b.inside.replace(/<[^>]+>/g, ""))).toEqual(["Steer left", "Steer right", "Whoa", "Go", "Jump"]);
+    const lights = (lit?: "go" | "jump" | null) => pad(lit).filter((b) => b.tag.includes("data-glow")).map((b) => b.inside.replace(/<[^>]+>/g, ""));
+    expect([lights(), lights(null), lights("jump"), lights("go")]).toEqual([[], [], ["Jump"], ["Go"]]);
   });
 });

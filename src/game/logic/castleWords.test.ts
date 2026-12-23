@@ -10,12 +10,13 @@ import { activityWords, type ActionWords } from "./actionWords";
 import { startActivity, type ActivityEvent, type ActivityGame } from "./activities";
 import type { CastleActivity, CastleActivityEvent } from "./castleHub";
 import type { LibraryState } from "./castleLibrary";
-import { readAloud } from "./castleWords";
+import { readAloud, stillTrue } from "./castleWords";
 import { npcDialog } from "./dialogs";
 import { MINIGAMES } from "./minigames";
 import { startLetters, tapStone, tickLetters, type LettersState } from "./moatLetters";
 import { jobAsk, jobLine, joinedLine, welcomeLine } from "./narration";
 import { BADGES, completeMission, completePuzzleRound, createProgress, findLittleOne, startMission } from "./progression";
+import type { GallopState } from "./gallopRace";
 import type { BannersState } from "./rhymeBanners";
 import { orderNow, orderText, startOrders, stepText, tickOrders, type OrdersState, type OrderStep } from "./royalOrders";
 import { SPELLED, verseOf } from "./storyWords";
@@ -297,6 +298,58 @@ describe("what is said in the castle's games", () => {
     const home = [1, 2, 3, 4, 8].map((place) => activityWords({ game: "galloping", event: { type: "finish", place } }, game));
     expect(home.map((words) => words!.line.split(" ")[0])).toEqual(["First", "Second", "Third", "All", "All"]);
     for (const words of home) expect(words!.tone).toBe("cheer");
+  });
+
+  it("lets what is of the moment in the Gallop fade: the next jump, a lap begun, a friend passed, a bend taken wide", () => {
+    const fading = ["go", "call", "lap", "passed", "wide"];
+    const seen = new Set<string>();
+    for (const { event: { event }, words, label } of of("galloping")) {
+      if (!fading.includes(event.type)) continue;
+      seen.add(event.type);
+      expect(["go", "good"], label).toContain(words!.tone);
+    }
+    expect([...seen].sort()).toEqual([...fading].sort());
+  });
+});
+
+describe("what stands on the screen after it has been said", () => {
+  /** Whether each line that tells the child what to do still holds after what came next, for a game played on by `next`. */
+  const at = (game: ActivityGame["id"], state: object, event: object) => stillTrue({ game, event } as unknown as ActivityEvent, { id: game, state } as unknown as ActivityGame);
+
+  it("is taken away once it is no longer so: off she walks, back on the way, on to the next stone", () => {
+    const race = startActivity("galloping", 1, 5, 0)!.state as GallopState;
+    expect(at("galloping", { ...race, waiting: true }, { type: "waiting" })).toBe(true);
+    expect(at("galloping", { ...race, waiting: false }, { type: "waiting" })).toBe(false);
+    for (const game of ["galloping", "reading"] as const) {
+      const { state } = startActivity(game, 1, 5, 0)!;
+      expect(at(game, { ...state, astray: true }, { type: "astray" }), game).toBe(true);
+      expect(at(game, { ...state, astray: false }, { type: "astray" }), game).toBe(false);
+    }
+    // A stone that was not the next letter, one too far on, and the one that glows: until he hops.
+    let state = tickLetters(startLetters(1, 3, 0), 0.1).state;
+    const wrong = state.stones[0].findIndex((letters) => letters !== "" && letters !== state.parts[0]);
+    const plop = tapStone(state, wrong);
+    const said = plop.events.find((event) => event.type === "plop")!;
+    expect(at("spelling", plop.state, said)).toBe(true);
+    const far = tapStone(plop.state, 7).events[0];
+    expect(at("spelling", plop.state, far)).toBe(true);
+    expect(at("spelling", { ...plop.state, lit: true }, { type: "glow" })).toBe(true);
+    state = tapStone(tickLetters(plop.state, 2).state, state.stones[0].indexOf(state.parts[0])).state;
+    expect(state.across).toBe(1);
+    for (const event of [said, far, { type: "glow" }]) expect(at("spelling", state, event), event.type).toBe(false);
+    expect(at("spelling", state, { type: "remind" })).toBe(true);
+  });
+
+  it("stays, for everything else, until something new is said: in the other games, in the other worlds, and once nothing is played", () => {
+    for (const { event, game, words, label } of heard) {
+      const { type } = event.event;
+      if (words === null || ["waiting", "astray", "plop", "far", "glow"].includes(type)) continue;
+      expect(stillTrue(event as ActivityEvent, game as ActivityGame), label).toBe(true);
+    }
+    // As they are said they are always so.
+    for (const { event, game, label } of heard) if (["waiting", "astray", "plop", "far"].includes(event.event.type)) expect(stillTrue(event as ActivityEvent, game as ActivityGame), label).toBe(true);
+    expect(stillTrue({ game: "skimming", event: { type: "astray" } } as ActivityEvent, startActivity("skimming", 1, 5, 0)!)).toBe(true);
+    expect(stillTrue({ game: "galloping", event: { type: "waiting" } }, null)).toBe(true);
   });
 });
 

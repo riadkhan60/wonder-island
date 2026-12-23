@@ -42,9 +42,9 @@ import type { LettersState } from "@/game/logic/moatLetters";
 import { CASTLE, GATE, GATE_TOWERS, HALL_SITE, LIBRARY_SITE, NEST_SITE, NORTH_GATE, PATHS, POOL_SITE, POSTERN, STABLE_SITE, TALL } from "@/game/world/castle/sites";
 import { terrainHeight } from "@/game/world/castle/terrain";
 import { bridgeDeckHeight } from "@/game/world/props";
-import { corners, out, paintedIn, ready, triangles } from "@/test/models";
+import { corners, facesOf, frontAt, out, paintedIn, ready, triangles } from "@/test/models";
 import type { Solid } from "../../lib/solids";
-import { SIZES, buildArmour, buildBannerTower, buildGatehouse, buildHall, buildKitchenGarden, buildLibrary, buildTower, buildWall, buildWell } from "./castleModels";
+import { SIZES, buildArmour, buildBannerTower, buildGatehouse, buildHall, buildKitchenGarden, buildLibrary, buildTower, buildWall, buildWell, signPost } from "./castleModels";
 import { HURDLE_GROUPS, LANDMARK_PIECES, buildCourseHurdles, buildLandmarks, drawnWalls, hurdlesOut } from "./landmarks";
 import { CLOTH } from "./palette";
 import { DIP, HOP_TIME, placeStone, stoneDip } from "./stones";
@@ -68,7 +68,9 @@ import {
   buildStone,
   buildTopiary,
 } from "./parkModels";
+import { whole } from "./masonry";
 import { castOnly, showAll } from "./shade";
+import { writing } from "./signs";
 import { buildSolids } from "./solids";
 
 /** The corners of what the sun sees of a model, three for each triangle. */
@@ -96,7 +98,7 @@ const MODELS: readonly [name: string, build: () => THREE.BufferGeometry, reach: 
   ["library", buildLibrary, LIBRARY_SITE.radius + CASTLE.thick / 2 + 0.4, TALL.library, 7700],
   ["well", buildWell, 1.75, 3.6, 900],
   ["armour", buildArmour, 0.62, SIZES.armour, 1100],
-  ["kitchen garden", buildKitchenGarden, 8, 2.4, 4100],
+  ["kitchen garden", buildKitchenGarden, 8, 2.4, 4450],
   ["stables", buildStables, STABLE_SITE.radius + 0.2, TALL.stables, 2400],
   ["den", buildDen, DEN.radius + 0.1, TALL.den, 3600],
   ["pool", buildPool, POOL_SITE.radius + 0.35, 1.2, 2500],
@@ -445,5 +447,31 @@ describe("what stops Milo in the castle", () => {
       }
     }
     expect(BUBBLE_POOL.radius).toBe(POOL_SITE.radius);
+  });
+});
+
+describe("the names on boards that stand free", () => {
+  /** Whether somebody who looks along -z at a model reads the word on it: stroke for stroke, not mirrored, and with no part of a sign before it. */
+  function reads(g: THREE.BufferGeometry, word: string, size: number, alone = true): boolean {
+    const ink = facesOf(g).filter((f) => f.is(CLOTH.ink) && f.looks.z > 0.99);
+    const pen = facesOf(writing(word, size, size * 0.058, CLOTH.ink));
+    if (ink.length === 0 || ink.length !== pen.length) return false;
+    const off = ink[0].middle.clone().sub(pen[0].middle);
+    return ink.every((f, i) => f.middle.distanceTo(pen[i].middle.clone().add(off)) < 1e-3 && (!alone || Math.abs(frontAt(g, f.middle.x, f.middle.y)! - f.middle.z) < 2e-3));
+  }
+  it.each([
+    ["den", 0.62],
+    ["maze", 0.7],
+    ["garden", 0.5],
+  ])("%s is read from behind as well as from the front, and not through the post", (word, size) => {
+    expect(reads(whole(signPost(word, size)), word, size), "from the front").toBe(true);
+    expect(reads(whole(signPost(word, size)).rotateY(Math.PI), word, size), "from behind").toBe(true);
+  });
+
+  it("has such a sign in the kitchen garden, which is walked round", () => {
+    // Its sign stands a little turned.
+    const garden = () => buildKitchenGarden().translate(4.6, 0, -5.3).rotateY(0.2);
+    expect(reads(garden(), "garden", 0.5, false), "from the front").toBe(true);
+    expect(reads(garden().rotateY(Math.PI), "garden", 0.5, false), "from behind").toBe(true);
   });
 });

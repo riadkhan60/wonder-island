@@ -2,12 +2,12 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import { CASTLE_FRIENDS } from "@/game/world/castle/layout";
 import { finish } from "../../lib/background";
+import { propMaterial, solidMaterial } from "../../lib/materials";
 import { simplifierReady } from "../../lib/simplify";
 import { PASSENGER_SEATS, PONY_PLACES } from "./ponies";
 import { PONY_DETAIL, PonyField, ponyFieldSteps } from "./ponyField";
 import { newPose, ponyPose, type PonyPose } from "./ponyPose";
 
-const material = new THREE.MeshLambertMaterial({ vertexColors: true });
 const at = (x: number, z: number) => new THREE.Matrix4().makeTranslation(x, 0, z);
 const pose: PonyPose = ponyPose({ mix: { stand: 1, walk: 0, trot: 0, canter: 0, gallop: 0 }, stride: 0 }, newPose());
 
@@ -28,8 +28,8 @@ describe("the ponies drawn all at once", () => {
   beforeAll(async () => {
     const simpler = await simplifierReady();
     expect(simpler).toBe(true);
-    domino = finish(ponyFieldSteps(["domino"], simpler, material));
-    friends = finish(ponyFieldSteps(CASTLE_FRIENDS, simpler, material));
+    domino = finish(ponyFieldSteps(["domino"], simpler));
+    friends = finish(ponyFieldSteps(CASTLE_FRIENDS, simpler));
   }, 30_000);
 
   it("shows nobody until they are shown, and hides again whoever is not shown in a frame", () => {
@@ -53,6 +53,11 @@ describe("the ponies drawn all at once", () => {
     friends.show("leo", at(0, 0), pose, 0);
     friends.end();
     expect(friends.mesh.visible).toBe(true);
+  });
+
+  it("lets a friend who comes between the camera and Milo be seen through, but never Domino, who is under him", () => {
+    expect(friends.mesh.material).toBe(propMaterial);
+    expect(domino.mesh.material).toBe(solidMaterial);
   });
 
   it("draws Domino without a rider: Milo is his own", () => {
@@ -131,7 +136,7 @@ describe("the ponies drawn all at once", () => {
   });
 
   it("draws the ponies just as they are made where the browser cannot make them simpler", () => {
-    const plain = finish(ponyFieldSteps(["domino"], false, material));
+    const plain = finish(ponyFieldSteps(["domino"], false));
     expect(plain.levels).toBe(1);
     plain.begin();
     plain.show("domino", at(0, 0), pose, 2);
@@ -143,7 +148,7 @@ describe("the ponies drawn all at once", () => {
 
   it("is got ready in steps short enough to do between frames", () => {
     let steps = 0;
-    const work = ponyFieldSteps(["domino", "leo"], true, material);
+    const work = ponyFieldSteps(["domino", "leo"], true);
     for (;;) {
       const step = work.next();
       if (step.done) {

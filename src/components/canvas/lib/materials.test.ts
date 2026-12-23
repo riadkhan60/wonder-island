@@ -1,5 +1,6 @@
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { blobSize, roadMaterial, solidMaterial } from "./materials";
+import { blobSize, propMaterial, roadMaterial, solidMaterial } from "./materials";
 
 describe("the soft shadow under something off the ground", () => {
   it("is its full size on the ground, and grows steadily smaller the higher up it is, to a little over half its size four metres up and no smaller", () => {
@@ -27,5 +28,22 @@ describe("what roads and paint on the ground are drawn with", () => {
     expect(roadMaterial.polygonOffsetFactor).toBeLessThan(0);
     expect(roadMaterial.polygonOffsetUnits).toBeLessThan(0);
     expect(solidMaterial.polygonOffset).toBe(false);
+  });
+});
+
+describe("what steps aside when it comes between the camera and Milo", () => {
+  it("tells how high each thing of a batch stands from where the batch has put it, as it does for one of many the same", () => {
+    const { vertexShader, fragmentShader } = THREE.ShaderLib.lambert;
+    const shader = { uniforms: {}, vertexShader, fragmentShader } as Parameters<THREE.Material["onBeforeCompile"]>[0];
+    propMaterial.onBeforeCompile(shader, null as unknown as THREE.WebGLRenderer);
+    const height = shader.vertexShader.indexOf("vec4 seeWorld");
+    expect(height).toBeGreaterThan(-1);
+    for (const [when, by] of [["USE_BATCHING", "batchingMatrix"], ["USE_INSTANCING", "instanceMatrix"]]) {
+      expect(shader.vertexShader.slice(height)).toMatch(new RegExp(`#ifdef ${when}\\s+seeWorld = ${by} \\* seeWorld;\\s+#endif`));
+    }
+    // By then the batch's own shader has looked up where it is.
+    const placed = vertexShader.indexOf("#include <batching_vertex>");
+    expect(placed).toBeGreaterThan(-1);
+    expect(shader.vertexShader.indexOf("#include <batching_vertex>")).toBeLessThan(height);
   });
 });

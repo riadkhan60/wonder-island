@@ -16,7 +16,7 @@ import { CASTLE, CORNER_TOWERS, GATE, GATE_TOWERS, HALL_SITE, KITCHEN_GARDEN, LI
 import { at, ball, box, cone, cylinder, disc, dome, paint, paintGradient, part, rod, skin, starShape, torus, type Vec3 } from "../../lib/geometry";
 import { archDoor, archShape, archWindow, crown, cutOut, finial, type Geo, hanging, ivy, lowWall, patch, pennant, pointedRoof, put, quiet, roundWall, shownStones, slab, slope, whole } from "./masonry";
 import { CLOTH, FRUIT, GREY, LEAF, METAL, PAVING, ROOF, STONE, TIMBER, WINDOW } from "./palette";
-import { board } from "./signs";
+import { BOARD_THICK, board } from "./signs";
 
 /** How big the buildings are, for what stops Milo and for what hangs on them: how high each wall goes, from the ground. */
 export const SIZES = {
@@ -29,8 +29,14 @@ export const SIZES = {
   armour: 1.9,
 } as const;
 
-/** A name to read on a small hanging board. */
-export const nameBoard = (word: string, size = 0.62, edge: string = CLOTH.plum): Geo => board(word, { size, weight: size * 0.058, ink: CLOTH.ink, face: CLOTH.cream, edge, margin: size * 0.16 });
+/** A name to read on a small hanging board, or on both sides of one that stands free. */
+export const nameBoard = (word: string, size = 0.62, edge: string = CLOTH.plum, both = false): Geo =>
+  board(word, { size, weight: size * 0.058, ink: CLOTH.ink, face: CLOTH.cream, edge, margin: size * 0.16, both });
+
+/** A name on a board on top of a post, looking along +z, to be read from behind as well. The post ends inside the board. */
+export function signPost(word: string, size = 0.55, edge: string = CLOTH.plum): Geo[] {
+  return [at(nameBoard(word, size, edge, true), { p: [0, 1.28, BOARD_THICK / 2] }), part(box(0.1, 1.5, 0.08), TIMBER.mid, { p: [0, 0.62, 0] }), part(ball(0.07, 0), ROOF.gold, { p: [0, 1.42 + size * 0.7, 0] })];
+}
 
 // ---------------------------------------------------------------------------
 // Walls and towers
@@ -505,7 +511,7 @@ export function buildKitchenGarden(): Geo {
     grown.push(part(cylinder(0.05, 0.09, 0.26, 6), LEAF.hedgeDark, { p: [x, r * 1.4, z], r: [0.2, 0, 0.15] }));
   }
   parts.push(...quiet(grown));
-  parts.push(...put([nameBoard("garden", 0.5, CLOTH.moss), part(box(0.09, 1.1, 0.07), TIMBER.mid, { p: [0, -0.75, -0.1] })], -4.6, 1.15, 5.3, -0.2));
+  parts.push(...put(signPost("garden", 0.5, CLOTH.moss), -4.6, 0, 5.3, -0.2));
   return whole(parts);
 }
 

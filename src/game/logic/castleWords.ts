@@ -15,7 +15,7 @@ import type { ActivityEvent, ActivityGame } from "./activities";
 import { atCastle, type CastleActivity } from "./castleHub";
 import type { LibraryEvent, LibraryState } from "./castleLibrary";
 import type { GallopEvent } from "./gallopRace";
-import type { LettersEvent, LettersState } from "./moatLetters";
+import { spelledSoFar, type LettersEvent, type LettersState } from "./moatLetters";
 import { joinedLine, numberWord } from "./narration";
 import type { BannersEvent, BannersState } from "./rhymeBanners";
 import { orderNow, orderText, stepText, type OrderStep, type OrdersEvent, type OrdersState } from "./royalOrders";
@@ -34,14 +34,15 @@ function gallopWords(event: GallopEvent): ActionWords | null {
       return { line: "Domino is ready. Are you?", tone: "call" };
     case "go":
       return { line: "Off we ride!", tone: "go" };
+    // What is of the moment fades by itself: a jump that is coming, a lap begun, a friend passed, a bend taken wide.
     case "call":
-      return { line: "Now jump!", tone: "help" };
+      return { line: "Now jump!", tone: "go" };
     case "lap":
-      return { line: event.left === 1 ? "One more lap to go!" : `${capitalised(numberWord(event.left))} laps to go!`, tone: "count" };
+      return { line: event.left === 1 ? "One more lap to go!" : `${capitalised(numberWord(event.left))} laps to go!`, tone: "go" };
     case "passed":
       return { line: `You rode past ${capitalised(event.rider)}!`, tone: "good" };
     case "wide":
-      return { line: "That was a tight bend! Ease off before the next.", tone: "help" };
+      return { line: "That was a tight bend! Ease off before the next.", tone: "go" };
     case "astray":
       return { line: "The way round is over there. Follow the arrow!", tone: "help" };
     case "waiting":
@@ -215,6 +216,24 @@ export function castleWords(activity: ActivityEvent, game: ActivityGame): Action
   return null;
 }
 
+/**
+ * Whether what was said when something happened is still so, as the game stands
+ * now. A line stays on the screen until something new is said, and that can be
+ * a good while: "Press Go!" is taken away as soon as she walks, and a stone
+ * that was not the next letter is no more spoken of once he has hopped on.
+ */
+export function stillTrue(activity: ActivityEvent, game: ActivityGame | null): boolean {
+  if (activity.game === "galloping" && game?.id === "galloping") {
+    if (activity.event.type === "waiting") return game.state.waiting;
+    return activity.event.type !== "astray" || game.state.astray;
+  }
+  if (activity.game === "reading" && game?.id === "reading") return activity.event.type !== "astray" || game.state.astray;
+  if (activity.game !== "spelling" || game?.id !== "spelling") return true;
+  const { event } = activity;
+  if (event.type === "plop" || event.type === "far") return event.have === spelledSoFar(game.state);
+  return event.type !== "glow" || game.state.lit;
+}
+
 /** Several words one after another, as a line to be said: "Dog, hat, sun." */
 const listed = (words: readonly string[]) => `${capitalised(words.join(", "))}.`;
 
@@ -246,6 +265,9 @@ function wordsAt(game: CastleActivity): string | null {
     }
   }
 }
+
+/** Whether the words for something are only a remark by the way, which waits for nobody and cuts nobody short: who is ridden past in the Gallop. */
+export const byTheWay = (activity: ActivityEvent): boolean => activity.game === "galloping" && activity.event.type === "passed";
 
 /** What is read aloud when the child asks for it, at the speaker or with E: what there is to be read on the card and the buttons. Null when there is nothing to read. */
 export function readAloud(game: ActivityGame): string | null {

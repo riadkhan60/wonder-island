@@ -18,11 +18,6 @@ import { archDoor, archShape, archWindow, clump, cutOut, type Geo, patch, plaque
 import { CLOTH, FRUIT, GREY, HAY, LEAF, METAL, PAVING, ROOF, STONE, THATCH, TIMBER, WINDOW } from "./palette";
 import { board } from "./signs";
 
-/** A name to read on a board on a post, looking along +z. */
-export function signPost(word: string, size = 0.55, edge: string = CLOTH.plum): Geo[] {
-  return [at(nameBoard(word, size, edge), { p: [0, 1.28, 0.06] }), part(box(0.1, 1.5, 0.08), TIMBER.mid, { p: [0, 0.62, -0.06] }), part(ball(0.07, 0), ROOF.gold, { p: [0, 1.42 + size * 0.7, -0.03] })];
-}
-
 /** A horseshoe that looks along +z, open at the top, `size` metres high. */
 export function horseshoe(size: number, colour: string = ROOF.gold): Geo[] {
   const r = size * 0.42;

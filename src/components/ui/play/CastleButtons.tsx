@@ -16,7 +16,7 @@ import { useTouchMode } from "../hooks/useTouchMode";
 import { cx } from "../kit/cx";
 import { Key } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
-import type { CardPart, CastleCard, CastlePad, CastlePick } from "./castlePad";
+import type { CardPart, CastleCard, CastlePad, CastlePick, Rein } from "./castlePad";
 import type { PadButton } from "./gardenPad";
 import { leverHandlers } from "./LeverPad";
 import { SteerButton, useHold } from "./Steering";
@@ -216,10 +216,11 @@ function JumpButton({ glow }: { glow: boolean }) {
   );
 }
 
-function ReinButton({ word, push, look }: { word: string; push: "up" | "back"; look: "go" | "brake" }) {
+/** A word to go or to stop. It lights up when she is waiting for it. */
+function ReinButton({ word, push, look, glow = false }: { word: string; push: "up" | "back"; look: "go" | "brake"; glow?: boolean }) {
   const hold = useHold(push);
   return (
-    <button type="button" className={`btn pedal pedal--${look}`} {...hold}>
+    <button type="button" className={`btn pedal pedal--${look}`} data-glow={glow ? "" : undefined} {...hold}>
       <Icon name="next" />
       <span className="pedal__word">{word}</span>
     </button>
@@ -227,7 +228,7 @@ function ReinButton({ word, push, look }: { word: string; push: "up" | "back"; l
 }
 
 /** How Domino is ridden with two thumbs: which way to go under one, and a word to go, a word to stop and a word to jump under the other. */
-export function PonyPad({ jump }: { jump: boolean }) {
+export function PonyPad({ lit = null }: { lit?: Rein | null }) {
   return (
     <div className="drives reins" data-kind="pony">
       <div className="drives__wheel" role="group" aria-label="Reins">
@@ -236,9 +237,9 @@ export function PonyPad({ jump }: { jump: boolean }) {
       </div>
       <div className="drives__pedals" role="group" aria-label="Words for Domino">
         <ReinButton word="Whoa" push="back" look="brake" />
-        <ReinButton word="Go" push="up" look="go" />
+        <ReinButton word="Go" push="up" look="go" glow={lit === "go"} />
       </div>
-      <JumpButton glow={jump} />
+      <JumpButton glow={lit === "jump"} />
     </div>
   );
 }
