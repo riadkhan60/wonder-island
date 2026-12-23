@@ -26,6 +26,7 @@ import {
   MAZE_HEDGES,
   MEADOW_FENCES,
   MEADOW_THINGS,
+  ORDER_POLES,
   STABLES,
   STAR_HURDLES,
   TOWERS,
@@ -39,7 +40,7 @@ import { at } from "../../lib/geometry";
 import { FLAGS, SIZES, buildArmour, buildBannerTower, buildGatehouse, buildHall, buildKitchenGarden, buildLibrary, buildPennant, buildTower, buildWall, buildWell } from "./castleModels";
 import { type Geo, whole } from "./masonry";
 import { CLOTH } from "./palette";
-import { buildArch, buildBarrel, buildDen, buildGardenArch, buildHay, buildHedge, buildHome, buildHoop, buildHurdle, buildNest, buildPool, buildShed, buildStables, buildTopiary, signPost } from "./parkModels";
+import { buildArch, buildBarrel, buildDen, buildFlagPole, buildGardenArch, buildHay, buildHedge, buildHome, buildHoop, buildHurdle, buildNest, buildPool, buildShed, buildStables, buildTopiary, signPost } from "./parkModels";
 
 /** A model put where the map has it, turned the way it looks there. */
 const placed = (g: Geo, x: number, z: number, yaw = 0, y = terrainHeight(x, z)): Geo => at(g, { p: [x, y, z], r: [0, yaw, 0] });
@@ -125,6 +126,7 @@ function allThatStands(): Standing[] {
   spot(barrel, buildBarrel);
   put(hay.x, hay.z, 0.5, buildHay);
   put(archNorth.x, (archNorth.z + archSouth.z) / 2, Math.PI / 2, () => buildGardenArch((archSouth.z - archNorth.z) / 2));
+  for (const pole of ORDER_POLES) put(pole.x, pole.z, 0, buildFlagPole);
   for (const h of [...MEADOW_FENCES, ...STAR_HURDLES]) put(h.x, h.z, h.yaw, () => buildHurdle(h));
 
   // Milo's house, the bushes along the drive, the stables and the maze.

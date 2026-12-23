@@ -2,15 +2,19 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { viewAngle } from "@/game/config/player";
 import type { BannersState } from "@/game/logic/rhymeBanners";
+import { libraryNext, type LibraryState } from "@/game/logic/castleLibrary";
 import type { LettersState } from "@/game/logic/moatLetters";
+import type { TapestryState } from "@/game/logic/storyTapestry";
+import { STORIES, storyPictures, type StoryLength } from "@/game/logic/storyWords";
 import { LIBRARY_SITE, HALL_SITE } from "@/game/world/castle/sites";
 import { DRAGONETS, GEMS, NPCS, STARS, STEPPING_STONES, standingRounds, supportHeight } from "@/game/world/castle/layout";
-import { bounds, corners } from "@/test/models";
+import { bounds, corners, paintedIn } from "@/test/models";
 import { WORD_GAMES, playWords, type WordMood } from "@/test/castleWordGames";
 import type { Point3 } from "@/game/world/types";
 import { newShot } from "../peaks/shots";
 import { Leap, TAP_BOARDS, isWordGame, mostThings, miloAt, sightsOf, tappedPlace, wordShot, wordThings, type Thing, type WordGame } from "./castleKit";
 import { LANDMARK_PIECES } from "./landmarks";
+import { CLOTH } from "./palette";
 import { buildStage, stageOf } from "./stages";
 import { buildLook, type Look } from "./wordModels";
 
@@ -95,6 +99,67 @@ describe("what the castle's word games are played with", () => {
       }
     }
   }, 60_000);
+
+  it("hangs a story from left to right in the order it happens, and brings each picture forward, bigger, as it is told", () => {
+    for (const round of [1, 2, 3]) {
+      const told = new Set<string>();
+      for (const game of states("telling", round, [2, 5], ["deft"])) {
+        const state = game.state as TapestryState;
+        const hung = wordThings(game).filter((t) => t.look.startsWith("tale:") && t.place === undefined);
+        expect(hung).toHaveLength(state.hung);
+        // The tapestry's places by the picture that belongs in each.
+        const at = (picture: number) => hung.find((t) => t.key.endsWith(`-${picture}`))!;
+        for (let i = 1; i < hung.length; i++) expect(at(i).x).toBeGreaterThan(at(i - 1).x + 2);
+        if (state.phase === "play" || state.telling === 0) continue;
+        const big = hung.filter((t) => (t.size ?? 1) > 1.1);
+        if (state.phase !== "done") expect(big.map((t) => t.key)).toEqual([at(state.telling - 1).key]);
+        for (const t of big) {
+          expect(t.z).toBeGreaterThan(Math.max(...hung.filter((h) => h !== t).map((h) => h.z)) + 0.4);
+          expect(Number(t.look.split(":")[2])).toBe(storyPictures(STORIES.find((one) => one.id === state.story)!, state.laid.length as StoryLength)[state.telling - 1]);
+          told.add(t.key);
+        }
+      }
+      expect(told.size).toBeGreaterThanOrEqual(round + 2);
+    }
+  });
+
+  it("shows a gap on the shelf in the middle between two books, or beside the first and the last", () => {
+    const seen = new Set<number>();
+    for (const game of states("shelving", 2, [1, 2, 3], ["muddled"]).filter((g) => g.state.phase === "play")) {
+      const state = game.state as LibraryState;
+      const things = wordThings(game);
+      const books = state.shelf.map((book) => things.find((t) => t.look === `book:${book}` && t.place === undefined)!.x);
+      const each = books[1] - books[0];
+      const gaps = [books[0] - each / 2, ...books.map((x) => x + each / 2)];
+      expect(things.find((t) => t.look === "halo:gap")!.x).toBeCloseTo(gaps[state.pick], 5);
+      // The book itself is under the same gap, and so is the arrow over the right one.
+      expect(things.find((t) => t.look === `book:${state.trolley[0]}`)!.x).toBeCloseTo(gaps[state.pick], 5);
+      const arrow = things.find((t) => t.look === "pointer");
+      if (arrow) expect(arrow.x).toBeCloseTo(gaps[libraryNext(state)!], 5);
+      seen.add(state.pick);
+    }
+    expect(seen.size).toBeGreaterThan(2);
+  });
+
+  it("has a thing shake its head for a moment when it does not belong, and no other, and hang still again after", () => {
+    for (const [id, round] of [["rhyming", 1], ["rhyming", 2], ["rhyming", 3], ["telling", 2], ["shelving", 1], ["shelving", 2]] as const) {
+      let shaken = 0;
+      for (const game of states(id, round, [1, 2], ["muddled"]).filter((g) => g.state.phase === "play")) {
+        const { shook, played: now } = game.state as BannersState;
+        const things = wordThings(game).filter((t) => t.place !== undefined && played(t));
+        for (const t of things) {
+          const own = shook?.place === t.place && now - shook!.at < 0.8;
+          // While the odd one out is looked for nothing sways of itself before the turn is done.
+          if (!own) expect(Math.abs(t.lean ?? 0), `${id} ${round} ${t.key}`).toBeLessThan(0.001);
+          else {
+            expect(Math.abs(t.lean ?? 0)).toBeLessThan(0.2);
+            if (Math.abs(t.lean ?? 0) > 0.05) shaken++;
+          }
+        }
+      }
+      expect(shaken, `${id} ${round}`).toBeGreaterThan(3);
+    }
+  });
 
   it("reads from left to right on the moat, and the word stands together when it is spelled", () => {
     for (const round of [1, 2, 3])
@@ -211,6 +276,37 @@ describe("the camera at the word games", () => {
         expect(shot.y, `${id} at ${screen}`).toBeGreaterThan(supportHeight(shot.x, shot.z) + 0.8);
         for (const thing of standingRounds()) if (shot.y < 5.2) expect(Math.hypot(shot.x - thing.x, shot.z - thing.z), `${id} at ${screen}`).toBeGreaterThan(thing.reach + 0.3);
       }
+  }, 60_000);
+
+  it("has the arrow of the help in the same clear band, whichever thing it points at, and never over the word on a book", () => {
+    const pointed = new Set<string>();
+    for (const [id, round] of rounds)
+      for (const game of states(id, round, [1, 2, 3, 4, 5, 6], ["muddled", "quiet"])) {
+        const things = wordThings(game);
+        const arrow = things.find((t) => t.look === "pointer");
+        if (!arrow || pointed.has(`${id} ${round} ${arrow.place}`)) continue;
+        pointed.add(`${id} ${round} ${arrow.place}`);
+        for (const screen of SCREENS) {
+          const { camera, at } = onScreen(game, screen);
+          const tall = screen[0] < screen[1];
+          const top = tall ? 0.46 : screen[1] < 500 ? 0.46 : 1 - 345 / screen[1];
+          // It faces the camera, and is seen at its highest when it nods.
+          const { min, max } = boxOf("pointer");
+          const seen = [[min.x, max.y], [max.x, max.y], [min.x, min.y]].map(([x, y]) => at(new THREE.Vector3(x, y, 0).multiplyScalar(arrow.size ?? 1).applyQuaternion(camera.quaternion).add(new THREE.Vector3(arrow.x, arrow.y + 0.11, arrow.z))));
+          const where = `${id} ${round} place ${arrow.place} at ${screen.join("×")}`;
+          expect(seen[0].y, where).toBeLessThan(top);
+          for (const p of seen) expect(Math.abs(p.x), where).toBeLessThan(1);
+          // On the shelf it comes down between two books, and their words stay free.
+          for (const thing of things.filter((t) => t.look.startsWith("book"))) {
+            const ink = bounds(paintedIn(buildLook(thing.look), CLOTH.ink));
+            const word = [ink.min.x, ink.max.x].flatMap((x) => [ink.min.y, ink.max.y].map((y) => at(new THREE.Vector3(x, y, ink.max.z).multiplyScalar(thing.size ?? 1).add(new THREE.Vector3(thing.x, thing.y, thing.z)))));
+            const [over, under] = [seen, word].map((points) => new THREE.Box2().setFromPoints(points.map((p) => new THREE.Vector2(p.x, p.y))));
+            expect(over.intersectsBox(under), `${where}: over ${thing.look}`).toBe(false);
+          }
+        }
+      }
+    // Every place of every game has been pointed at in one round or another.
+    for (const id of IDS) expect([...pointed].filter((p) => p.startsWith(id)).length, id).toBeGreaterThan(3);
   }, 60_000);
 
   it("sees everything there is to read, whole: no wall, flag, star or friend stands before it", () => {
@@ -405,6 +501,18 @@ describe("a finger on the thing itself", () => {
         }
       }
   }, 60_000);
+
+  it("knows a stone to its very edge, and the water between two for water", () => {
+    const [game] = states("spelling", 1, [1], ["quiet"]);
+    STEPPING_STONES.forEach((stone, i) => {
+      for (let turn = 0; turn < 8; turn++) {
+        const [dx, dz] = [Math.cos((turn * Math.PI) / 4) * stone.radius * 0.95, Math.sin((turn * Math.PI) / 4) * stone.radius * 0.95];
+        expect(tappedPlace(game, { x: stone.x + dx, y: 0.4, z: stone.z + dz }), `stone ${i}`).toBe(i);
+      }
+      const across = STEPPING_STONES[i + 4];
+      if (i % 3 < 2 && across) expect(tappedPlace(game, { x: (stone.x + across.x) / 2, y: 0.4, z: (stone.z + across.z) / 2 })).toBe(-1);
+    });
+  });
 
   it("finds the gap on the shelf, and nothing beside the board", () => {
     const [game] = states("shelving", 2, [3], ["quiet"]);

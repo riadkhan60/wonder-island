@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PLAYER } from "@/game/config/player";
+import { ORDERS, ORDERS_START } from "@/game/logic/royalOrders";
 import { walkableFromStart } from "@/test/places";
 import { solids } from "../clearance";
 import { bendAt, poseAt } from "../track";
@@ -25,6 +26,7 @@ import {
   HURDLES,
   LANDMARKS,
   MEADOW_THINGS,
+  ORDER_POLES,
   MUSIC_BOX,
   NORTH_BRIDGE,
   NPCS,
@@ -39,6 +41,7 @@ import {
   WELL,
   hurdlesInRound,
   supportHeight,
+  standingRounds,
 } from "./layout";
 import { CORNER_TOWERS, BANK, BROOKS, CASTLE, COURSE_HALF, FORD, HALL_SITE, HILL, KITCHEN_GARDEN, LIBRARY_SITE, MAZE_SITE, MEADOW, PATH_HALF, POSTERN, SPAWN } from "./sites";
 import { COURSE, brookDistance, courseDistance, courseNearest, insideMoat, moatDistance, pathDistance, terrainHeight } from "./terrain";
@@ -138,6 +141,22 @@ describe("what is put by hand in Storybook Castle", () => {
         // The two trees and the two posts of the arch belong together: a pony goes between them.
         expect(apart(a, b) - a.radius - b.radius, `${a.id} vs ${b.id}`).toBeGreaterThan(2.4);
       }
+    }
+  });
+});
+
+describe("the flag poles of the Royal Orders", () => {
+  it("stand in a row over the road from the meadow, as many as a round has orders at the most, off the road and out of the moat", () => {
+    expect(ORDER_POLES).toHaveLength(Math.max(...ORDERS.turns));
+    for (const [i, pole] of ORDER_POLES.entries()) {
+      expect(pathDistance(pole.x, pole.z)).toBeGreaterThan(PATH_HALF + 0.4);
+      expect(moatDistance(pole.x, pole.z)).toBeGreaterThan(2);
+      expect(pole.y).toBeCloseTo(terrainHeight(pole.x, pole.z), 5);
+      // North of all there is to ride round, and before her when a round begins.
+      expect(pole.z).toBeLessThan(MEADOW.z - MEADOW.halfZ);
+      expect(Math.abs(pole.x - ORDERS_START.x)).toBeLessThan(11);
+      if (i) expect(pole.x - ORDER_POLES[i - 1].x).toBeGreaterThan(2.6);
+      expect(standingRounds().some((r) => r.x === pole.x && r.z === pole.z)).toBe(true);
     }
   });
 });

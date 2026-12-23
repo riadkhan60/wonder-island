@@ -10,7 +10,7 @@ import { fbm2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import type { ClearZone } from "../types";
 import { WORLD } from "./config";
-import { AVENUE, AVENUE_REACH, BALLOON, BUBBLE_STOPS, DEN, DRAGONETS, DRAGONET_NEST, HAYSTACKS, HOME, HURDLES, LANDMARKS, MEADOW_THINGS, NPCS, ORCHARD, SHUTTERS, SIGNPOST, buildClearZones } from "./layout";
+import { AVENUE, AVENUE_REACH, BALLOON, BUBBLE_STOPS, DEN, DRAGONETS, DRAGONET_NEST, HAYSTACKS, HOME, HURDLES, LANDMARKS, MEADOW_THINGS, ORDER_POLES, NPCS, ORCHARD, SHUTTERS, SIGNPOST, buildClearZones } from "./layout";
 import { COURSE_HALF, HILL, MAZE_SITE, PATH_HALF } from "./sites";
 import { brookDistance, coastRadius, courseDistance, insideMoat, moatDistance, pathDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
 
@@ -91,6 +91,7 @@ function standsClear(zones: readonly ClearZone[], placed: readonly Round[], x: n
 const THINGS: readonly Round[] = [
   ...LANDMARKS.map((t) => ({ x: t.x, z: t.z, reach: t.radius })),
   ...Object.values(MEADOW_THINGS).map((t) => ({ x: t.x, z: t.z, reach: t.radius })),
+  ...ORDER_POLES.map((pole) => ({ x: pole.x, z: pole.z, reach: 0.2 })),
   ...AVENUE.map((t) => ({ x: t.x, z: t.z, reach: AVENUE_REACH })),
   ...[...SHUTTERS, ...DRAGONETS, ...NPCS, ...BUBBLE_STOPS, SIGNPOST].map((t) => ({ x: t.x, z: t.z, reach: 0.9 })),
   ...HAYSTACKS.map((t) => ({ x: t.x, z: t.z, reach: t.capRadius })),

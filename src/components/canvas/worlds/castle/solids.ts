@@ -24,6 +24,7 @@ import {
   MAZE_HEDGE,
   MAZE_HEDGES,
   MEADOW_THINGS,
+  ORDER_POLES,
   PUMPKINS,
   STABLES,
   TOWERS,
@@ -37,7 +38,7 @@ import type { FenceRun, Point2 } from "@/game/world/types";
 import { bedded, block, drum, rooted, type Solid } from "../../lib/solids";
 import { SIZES } from "./castleModels";
 import { runLength, runYaw } from "./landmarks";
-import { BOOK_HOUSE, STABLES_SIZE } from "./parkModels";
+import { BOOK_HOUSE, FLAG_POLE, STABLES_SIZE } from "./parkModels";
 
 const ground = (at: Point2) => ({ x: at.x, y: terrainHeight(at.x, at.z), z: at.z });
 
@@ -99,6 +100,7 @@ export function buildSolids(): Solid[] {
     drum("hay", hay, hay.radius - 0.12, 1.15),
     ...[treeWest, treeEast].map((tree) => drum(tree.id, tree, tree.radius, 3)),
     ...[archNorth, archSouth].map((post) => drum(post.id, post, 0.2, 3)),
+    ...ORDER_POLES.map((pole) => drum("flag-pole", pole, 0.12, FLAG_POLE.high)),
   ];
 }
 

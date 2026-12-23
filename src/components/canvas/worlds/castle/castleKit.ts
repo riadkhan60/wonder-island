@@ -342,7 +342,8 @@ function bookThings(state: LibraryState, keys: boolean): Thing[] {
   }
   const next = libraryNext(state);
   if (state.lit && next !== null) {
-    if (gap) things.push(arrowOver(SHELF.x + gapAcross(next, places), SHELF.y + BOOK.high + 0.12, SHELF.z + 0.3, next, 0.8));
+    // Between two books its tip may come down a little: their words are lower.
+    if (gap) things.push(arrowOver(SHELF.x + gapAcross(next, places), SHELF.y + BOOK.high - 0.28, SHELF.z + 0.3, next, 0.7));
     else things.push(arrowOver(trolleyAt(next).x, TROLLEY.y + BOOK.high * TROLLEY.size + 0.02, TROLLEY.z + 0.3, next, 0.7));
   }
   return things;
@@ -440,7 +441,9 @@ export function sightsOf(game: WordGame): { played: Point3[]; also: Point3[] } {
     }
     case "shelving": {
       const half = SHELF.wide / 2;
-      return { played: [-1, 1].flatMap((k) => [p(SHELF.x + k * half, SHELF.y + BOOK.high, SHELF.z), p(SHELF.x + k * half * 0.95, TROLLEY.y, TROLLEY.z)]), also };
+      // With room for the arrow over a gap.
+      const top = SHELF.y + BOOK.high + (game.state.task === "gap" ? 0.42 : 0);
+      return { played: [-1, 1].flatMap((k) => [p(SHELF.x + k * half, top, SHELF.z), p(SHELF.x + k * half * 0.95, TROLLEY.y, TROLLEY.z)]), also };
     }
   }
 }

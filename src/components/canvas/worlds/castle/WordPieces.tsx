@@ -11,6 +11,7 @@ import { propMaterial, signMaterial } from "../../lib/materials";
 import { boardPress } from "../boards";
 import { frameStep } from "../canyon/inPlay";
 import { TAP_BOARDS, isWordGame, tappedPlace, wordThings, type Thing, type WordGame } from "./castleKit";
+import { flagThings } from "./flags";
 import { castOnly, showAll } from "./shade";
 import { buildStage, stageOf, type Stage } from "./stages";
 import { windowThings } from "./windows";
@@ -70,7 +71,8 @@ const wordGameOn = (game: ReturnType<typeof useGameStore.getState>): WordGame | 
 /**
  * Everything in the castle that is there to be read: the leaves of the sleepy
  * windows, always, and whatever the word game that is on is played with, all
- * drawn in one batch; and that game's furniture, which is only there with it.
+ * drawn in one batch with the flags of the Royal Orders; and that game's
+ * furniture, which is only there with it.
  */
 export function WordPieces() {
   const touch = useTouchMode();
@@ -95,10 +97,11 @@ export function WordPieces() {
 
   useFrame(({ camera }, rawDelta) => {
     const game = wordGameOn(useGameStore.getState());
-    const things: Thing[] = windowThings(useProgressStore.getState().progress.castle.jobs, camera.position);
+    const still = lessMotion?.matches ?? false;
+    const things: Thing[] = [...windowThings(useProgressStore.getState().progress.castle.jobs, camera.position), ...flagThings(useGameStore.getState().activity?.game, runtime.time, camera.position, still)];
     // Whoever chooses with the keys has to see which one is picked out; a finger goes to the thing itself.
     if (game) things.push(...wordThings(game, !touch));
-    field.current?.draw(things, { dt: frameStep(rawDelta), time: runtime.time, facing: camera.quaternion, still: lessMotion?.matches ?? false });
+    field.current?.draw(things, { dt: frameStep(rawDelta), time: runtime.time, facing: camera.quaternion, still });
   });
 
   return (

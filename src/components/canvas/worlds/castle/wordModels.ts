@@ -14,7 +14,7 @@ import { layersOf, withinCard, type Layer } from "@/game/world/castle/drawing";
 import { WORD_ART, pictureOf } from "@/game/world/castle/pictures";
 import { storyPictureOf } from "@/game/world/castle/storyPictures";
 import { SHUTTER } from "../../world/shutterModel";
-import { at, box, paint } from "../../lib/geometry";
+import { at, box, heartShape, insideOut, moonShape, paint, starShape } from "../../lib/geometry";
 import { nameBoard } from "./castleModels";
 import { CLOTH, ROOF, TIMBER } from "./palette";
 import { LIFT, layered, pictureCard } from "./pictureModel";
@@ -31,6 +31,8 @@ export type Look =
   /** A banner with a word and its picture, and a small one with a letter. */
   | `banner:${string}`
   | `flag:${string}`
+  /** One of the flags that go up for the Royal Orders, counted from 0. */
+  | `pennant:${number}`
   /** One picture of a story. */
   | `tale:${string}:${number}`
   | `book:${string}`
@@ -49,6 +51,7 @@ export const STONE_LETTERS = { radius: 0.7, most: 1.2 } as const;
 /** Banners, measured from the rod they hang by. */
 export const BANNER = { wide: 1.7, high: 2.4, picture: 1.24, most: 0.52 } as const;
 export const FLAG = { wide: 1.2, high: 1.5, letter: 1.05 } as const;
+export const ORDER_FLAG = { long: 2.1, high: 1.3 } as const;
 export const CARD = { wide: 2.2 } as const;
 export const TALE = { wide: 2.06 } as const;
 export const BOOK = { wide: 1.25, high: 1.5, thick: 0.24, most: 0.46 } as const;
@@ -151,6 +154,36 @@ function buildBanner(word: string): Geo[] {
 function buildFlag(letters: string): Geo[] {
   const { wide, high, letter } = FLAG;
   return [flat([cloth(CLOTH.rose, wide, high), cloth(CLOTH.cream, wide, high, 0.08), oblong(TIMBER.dark, -wide / 2 - 0.08, -0.045, wide / 2 + 0.08, 0.045)]), inked(letters, fitted(letters, wide - 0.3, letter), -0.67, STEP * 3)];
+}
+
+/** What is on the flags: they differ in more than their color. */
+const CROWN = [-0.34, -0.24, 0.34, -0.24, 0.42, 0.26, 0.17, 0.02, 0, 0.36, -0.17, 0.02, -0.42, 0.26];
+const SIGNS: readonly { cloth: string; points: () => readonly number[] }[] = [
+  { cloth: CLOTH.plum, points: () => CROWN },
+  { cloth: CLOTH.rose, points: () => outline(heartShape(0.72)) },
+  { cloth: CLOTH.sky, points: () => outline(starShape(0.4, 0.18)) },
+  { cloth: CLOTH.moss, points: () => outline(moonShape(0.42, 0.36, "left")) },
+];
+const outline = (shape: THREE.Shape): number[] => shape.getPoints(5).flatMap((p) => [p.x, p.y]);
+
+/** A flag with two tips that flies from its pole towards +x, its upper corner by the pole at the origin, the same from both sides. */
+function buildPennant(which: number): Geo[] {
+  const { long, high } = ORDER_FLAG;
+  const { cloth: colour, points } = SIGNS[which % SIGNS.length];
+  const tails = (tone: string, inset: number): Layer => ({ colour: tone, points: [0.05, -inset, 0.05, -high + inset, long - inset * 2.2, -high + inset, long * 0.8 - inset, -high / 2, long - inset * 2.2, -inset] });
+  const face = () => flat([tails(ROOF.gold, 0), tails(colour, 0.07), { colour: CLOTH.cream, points: middled(points(), long * 0.41, -high / 2) }]);
+  // Turned about its own middle, the back has the two tips at the right end again only when it is mirrored: its corners are moved over and go round the other way.
+  const back = face();
+  const spots = back.attributes.position;
+  for (let i = 0; i < spots.count; i++) spots.setZ(i, -spots.getZ(i) - STEP / 2);
+  return [face(), insideOut(back)];
+}
+
+/** Points moved so that the middle of what they go round is at (x, y). */
+function middled(points: readonly number[], x: number, y: number): number[] {
+  const [xs, ys] = [points.filter((_, i) => i % 2 === 0), points.filter((_, i) => i % 2 === 1)];
+  const middle = (all: readonly number[]) => (Math.min(...all) + Math.max(...all)) / 2;
+  return points.map((p, i) => (i % 2 === 0 ? p - middle(xs) + x : p - middle(ys) + y));
 }
 
 const COVERS = [CLOTH.plum, CLOTH.rose, CLOTH.moss, CLOTH.sky, CLOTH.coral] as const;
@@ -260,6 +293,8 @@ function partsOf(kind: string, name: string, more: string | undefined): Geo[] {
       return buildBanner(name);
     case "flag":
       return buildFlag(name);
+    case "pennant":
+      return buildPennant(Number(name));
     case "tale":
       return framed(storyPictureOf(name, Number(more)), TALE.wide, CLOTH.cream, 0.07);
     case "book":

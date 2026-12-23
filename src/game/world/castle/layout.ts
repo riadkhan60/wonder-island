@@ -209,6 +209,7 @@ export function standingRounds(): (Point2 & { reach: number })[] {
     ...MAZE_HEDGES.flatMap((run) => roundsAlong(run, MAZE_HEDGE.thick / 2)),
     ...PUMPKINS.map((p) => ({ x: p.x, z: p.z, reach: p.radius })),
     ...Object.values(MEADOW_THINGS).map((t) => ({ x: t.x, z: t.z, reach: t.radius })),
+    ...ORDER_POLES.map((pole) => ({ x: pole.x, z: pole.z, reach: 0.1 })),
     ...AVENUE.map((t) => ({ x: t.x, z: t.z, reach: AVENUE_REACH })),
     ...BUBBLE_STOPS.map((stop) => ({ x: stop.x, z: stop.z, reach: 0.45 })),
     ...ARCHES.flatMap((arch) => arch.posts.map((post) => ({ x: post.x, z: post.z, reach: ARCH.post }))),
@@ -412,6 +413,9 @@ export const MEADOW_THINGS = {
   archNorth: landmark("arch-north", { x: -21.3, z: 43.1, radius: 0.25 }),
   archSouth: landmark("arch-south", { x: -21.3, z: 46.5, radius: 0.25 }),
 } as const;
+
+/** Four poles over the road from the meadow: a flag goes up on one for each of Tabitha's orders that is done, and at other times they all fly. */
+export const ORDER_POLES: readonly Point3[] = [-28.4, -25.2, -22, -18.8].map((x) => ({ x, y: terrainHeight(x, 29.1), z: 29.1 }));
 
 // ---------------------------------------------------------------------------
 // Esme's bubbles

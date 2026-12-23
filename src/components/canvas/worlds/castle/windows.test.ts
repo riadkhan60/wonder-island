@@ -88,6 +88,21 @@ describe("the sleepy windows", () => {
     expect(SWING).toBeLessThan(Math.PI);
   });
 
+  it("swings its leaves out towards whoever stands before it, and never in through the wall", () => {
+    SHUTTERS.forEach(({ id }, i) => {
+      const shut = windowThings([], near(i)).filter((t) => t.key.startsWith(id));
+      const open = named(windowThings([id], near(i)), "leaf").filter((t) => t.key.startsWith(id));
+      shut.forEach((from, side) => {
+        const hinge = bounds(byWindow(i, from)).max.z;
+        for (const k of [0.1, 0.35, 0.6]) {
+          const way = bounds(byWindow(i, { ...from, yaw: from.yaw! + (open[side].yaw! - from.yaw!) * k }));
+          expect(way.max.z, `${id} ${side} at ${k}`).toBeGreaterThan(hinge + 0.1);
+          expect(way.min.z, `${id} ${side} at ${k}`).toBeGreaterThan(hinge - 0.08);
+        }
+      });
+    });
+  });
+
   it("is only drawn as far off as anything of it can be made out", () => {
     const all = windowThings(ids, { x: 0, z: 0 });
     for (const thing of all) {

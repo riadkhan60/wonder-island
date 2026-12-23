@@ -556,6 +556,16 @@ export function buildShed(): Geo {
   return whole(parts);
 }
 
+/** A pole for a flag, in a round stone foot, with a gold ball on its top. */
+export const FLAG_POLE = { high: 4.7 } as const;
+export function buildFlagPole(): Geo {
+  const { high } = FLAG_POLE;
+  return whole([
+    part(cylinder(0.045, 0.06, high + 0.2, 7, true), TIMBER.pale, { p: [0, (high - 0.2) / 2, 0] }),
+    ...quiet([part(cylinder(0.2, 0.26, 0.42, 9), STONE.light, { p: [0, 0, 0] }), part(ball(0.11, 1), ROOF.gold, { p: [0, high + 0.05, 0] })]),
+  ]);
+}
+
 /** A barrel of apples. */
 export function buildBarrel(): Geo {
   const outline = [[0.45, -0.2], [0.47, 0.02], [0.57, 0.36], [0.58, 0.62], [0.5, 1.02], [0.42, 1.02], [0.42, 0.94], [0.01, 0.94]] as const;

@@ -2,9 +2,10 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { HALL_TABLES, standingRounds, supportHeight } from "@/game/world/castle/layout";
 import { CASTLE, HALL_SITE, LIBRARY_SITE, MOAT } from "@/game/world/castle/sites";
-import { bounds, corners, ready, triangles } from "@/test/models";
+import { bounds, corners, facesOf, ready, triangles } from "@/test/models";
 import { topAt } from "../../lib/geometry";
 import { EASEL, LINE, LOOSE, ON_TOWER, POLES, SHELF, TAPESTRY_AT, TROLLEY, loosePlace, onEasel, tapestryPlace } from "./castleKit";
+import { CLOTH } from "./palette";
 import { STAGES, buildStage, stageOf, type Stage } from "./stages";
 import { BANNER, BOOK, FLAG, TALE } from "./wordModels";
 
@@ -102,7 +103,16 @@ describe("the furniture of the word games", () => {
         const top = loose.y + (TALE.wide / 2) * LOOSE.size;
         expect(ahead(name, { x: loose.x, y: top - 0.3, z: loose.z - 0.02 }, [0, 1, 0]), `${name} ${place}`).toBeLessThan(0.45);
       }
-      // So many dots over each place as it comes in the story.
+      // So many dots over each place as it comes in the story: one over the first, two over the second.
+      const gold = facesOf(stage(name)).filter((f) => f.is(CLOTH.gold) && f.middle.z > TAPESTRY_AT.z - 0.05);
+      const dots = Array.from({ length: count }, (_, place) => {
+        const at = tapestryPlace(place, count);
+        const over = gold.filter((f) => Math.abs(f.middle.x - at.x) < TAPESTRY_AT.apart / 2 && Math.abs(f.middle.y - (at.y + TALE.wide / 2 + 0.2)) < 0.12);
+        // Dots stand apart from each other: count the runs of them from left to right.
+        const xs = over.map((f) => f.middle.x).sort((a, b) => a - b);
+        return xs.reduce((sum, x, i) => (i === 0 || x - xs[i - 1] > 0.08 ? sum + 1 : sum), 0);
+      });
+      expect(dots, name).toEqual(Array.from({ length: count }, (_, place) => place + 1));
       expect(TAPESTRY_AT.y - TALE.wide / 2).toBeGreaterThan(LOOSE.y + (TALE.wide / 2) * LOOSE.size);
     }
   });
