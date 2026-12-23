@@ -115,6 +115,8 @@ export type SparkEvent =
   | { type: "lift"; thing: SparkThing; place: number }
   | { type: "flick"; place: number; on: boolean }
   | { type: "nudge"; why: "none-left" | "there" | "nothing" | "empty" }
+  /** An arrow pressed at the last place or the last thing, where it goes no further. */
+  | { type: "end" }
   /** The big switch is thrown. */
   | { type: "throw" }
   /** A spark comes through a place, stops at one, or has come home and lights its lamp. */
@@ -514,7 +516,7 @@ export function pressSparks(state: SparkState, press: SparkPress): Played {
   if (press === "left" || press === "right") {
     const last = (box ? state.board.things : state.board.places).length - 1;
     const at = Math.max(0, Math.min(last, state.pick + (press === "right" ? 1 : -1)));
-    return { state: { ...stirred(state), pick: at }, events: at === state.pick ? [] : [{ type: "pick", at }] };
+    return { state: { ...stirred(state), pick: at }, events: [at === state.pick ? { type: "end" } : { type: "pick", at }] };
   }
   if (press === "up") return box ? chooseThing(state, state.pick) : setPlace(state, state.pick, true);
   if (press === "down") {

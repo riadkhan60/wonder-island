@@ -239,7 +239,7 @@ describe("the buttons of the city's games", () => {
         const heard = new Set<string>();
         for (const now of [...states(id, round), later(id, round, 2)]) {
           if (now.state.phase !== "play") continue;
-          for (const press of ["left", "right", "up", "down", "go"] as const) if (pressCity(now, press).events.some(({ event }) => event.type !== "nudge")) heard.add(signs[press]);
+          for (const press of ["left", "right", "up", "down", "go"] as const) if (pressCity(now, press).events.some(({ event }) => event.type !== "nudge" && event.type !== "end")) heard.add(signs[press]);
           if (id === "beaming") ["←", "→"].forEach((key) => heard.add(key));
         }
         const p = pad(later(id, round, 2));

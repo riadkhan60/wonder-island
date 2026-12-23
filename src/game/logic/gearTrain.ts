@@ -107,6 +107,8 @@ export type GearEvent =
   | { type: "take"; peg: number }
   | { type: "say"; way: GearWay }
   | { type: "nudge"; why: "biggest" | "empty" | "gear" | "way" }
+  /** An arrow pressed where it does nothing: beyond the last peg to fill, or up and down where a way is to be said. */
+  | { type: "end" }
   /** The handle is turned. */
   | { type: "turn"; way: GearWay }
   /** In the third round: the handle has gone round once more; the bell has rung once more. */
@@ -306,7 +308,8 @@ function outcome(s: GearState): Played {
   const { wish } = s.board;
   if (wish) return { state: tried(s), events: [{ type: "other", why: "bell", rings: s.rings, turns: wish.turns, wish }] };
   const there = s.gears[hint.peg];
-  return { state: tried(s), events: [{ type: "other", why: there === 0 ? "empty" : there < hint.teeth ? "small" : "big", peg: hint.peg }] };
+  // That peg is the one with the ring round it from now on: what is said of it is about the gear that the buttons change.
+  return { state: { ...tried(s), pick: hint.peg }, events: [{ type: "other", why: there === 0 ? "empty" : there < hint.teeth ? "small" : "big", peg: hint.peg }] };
 }
 
 const BENCH_OF: Bench<GearState, GearEvent> = {
@@ -382,10 +385,11 @@ export function pressGears(state: GearState, press: GearPress): Played {
     if (round === 3 && gears[gears.length - 1] === 0) return nudged(state, "gear");
     return { state: { ...stirred(state), phase: "run", from: state.gone, sent: state.played, rounds: 0, rings: 0 }, events: [{ type: "turn", way: board.way }] };
   }
-  if (round === 2) return press === "right" ? sayWay(state, 1) : press === "left" ? sayWay(state, -1) : { state, events: [] };
+  const end: Played = { state: stirred(state), events: [{ type: "end" }] };
+  if (round === 2) return press === "right" ? sayWay(state, 1) : press === "left" ? sayWay(state, -1) : end;
   if (press === "left" || press === "right") {
     const to = state.pick + (press === "right" ? 1 : -1);
-    return board.open.includes(to) ? pickPeg(state, to) : { state: stirred(state), events: [] };
+    return board.open.includes(to) ? pickPeg(state, to) : end;
   }
   const sizes = [0, ...GEAR_TEETH[round]];
   const to = sizes.indexOf(gears[state.pick]) + (press === "up" ? 1 : -1);

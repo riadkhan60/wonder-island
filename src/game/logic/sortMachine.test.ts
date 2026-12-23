@@ -180,9 +180,11 @@ describe("the things on the belt", () => {
       } else expect(new Set(board.cards.map((card) => kind(card[0].is))).size, label).toBe(3);
     });
     for (const n of places) expect(n / (SEEDS.length * 3)).toBeGreaterThan(0.26);
-    const both = SEEDS.filter((seed) => dealSorting(3, seed, 2).rule.length === 2).length / SEEDS.length;
-    expect(both).toBeGreaterThan(0.35);
-    expect(both).toBeLessThan(0.65);
+    // The card with two pictures is the right one no more often than either of the others: it is not to be picked for its looks.
+    const many = Array.from({ length: 600 }, (_, i) => i * 13 + 5);
+    const both = many.filter((seed) => dealSorting(3, seed, 2).rule.length === 2).length / many.length;
+    expect(both).toBeGreaterThan(0.28);
+    expect(both).toBeLessThan(0.39);
   });
 });
 
@@ -336,8 +338,8 @@ describe("the buttons of the Sorting Machine", () => {
     expect(s.pick).toBe(0);
     const next = pressSorting(s, "right");
     expect(next).toMatchObject({ state: { pick: 1 }, events: [{ type: "pick", card: 1 }] });
-    expect(pressSorting(s, "left").events).toEqual([]);
-    expect(pressSorting({ ...s, pick: 2 }, "right").events).toEqual([]);
+    expect(pressSorting(s, "left").events).toEqual([{ type: "end" }]);
+    expect(pressSorting({ ...s, pick: 2 }, "right").events).toEqual([{ type: "end" }]);
     let now = next.state;
     for (let i = 0; i < SORTING.watch; i++) now = play(pressSorting(now, "go").state, 1.5).state;
     for (const press of ["up", "down"] as const) expect(pressSorting(now, press).events).toEqual([{ type: "choose", card: 1 }]);

@@ -264,6 +264,12 @@ describe("the benches", () => {
     }
     playing("beaming", 2);
     expect(heard("beaming", { type: "dark", mirror: 1 })).toEqual(["boop"]);
+    // An arrow at the end of the cards, and the like.
+    for (const id of BENCHES) {
+      playing(id);
+      expect(heard(id, { type: "end" } as never), id).toEqual(["boop"]);
+      expect(volumeOf()).toBeLessThan(1);
+    }
   });
 
   it("Robot Orders: cards are laid and taken with a soft slap, and Tock beeps as he does each one", () => {

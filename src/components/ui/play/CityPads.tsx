@@ -34,6 +34,17 @@ export function pressHandlers({ ready }: Pick<CityButton, "ready">, send: () => 
   return leverHandlers({ press: "go", ready: true }, () => (ready ? send() : gameEvents.emit("ui-tap", {})));
 }
 
+/** The same for a button that turns something for as long as a finger is on it: `hold` turns it, once there is anything to turn. */
+export function holdHandlers<H extends Pick<ReturnType<typeof useHold>, "onPointerDown">>({ ready }: Pick<CityButton, "ready">, hold: H): H {
+  return {
+    ...hold,
+    onPointerDown(event: Parameters<H["onPointerDown"]>[0]) {
+      if (!ready && !(event.pointerType === "mouse" && event.button !== 0)) gameEvents.emit("ui-tap", {});
+      hold.onPointerDown(event);
+    },
+  };
+}
+
 /** What a button looks like, and what it is called. */
 function useLook({ picture, word, label, key, glow, picked, down, out, ready, lets }: CityButton, className?: string) {
   const touch = useTouchMode();
@@ -81,7 +92,7 @@ function TurnButton({ button, way }: { button: CityButton; way: "left" | "right"
   const { props, inside } = useLook(button);
   const hold = useHold(way);
   return (
-    <button {...props} {...hold}>
+    <button {...props} {...holdHandlers(button, hold)}>
       {inside}
     </button>
   );

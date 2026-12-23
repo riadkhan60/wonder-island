@@ -262,7 +262,8 @@ describe("a round of the Gear Train", () => {
       const first = s.board.open.find((i) => gears[i] !== s.board.right[i])!;
       expect(other).toMatchObject({ peg: first, why: gears[first] === 0 ? "empty" : gears[first] < s.board.right[first] ? "small" : "big" });
       why.add(other.why);
-      expect(state).toMatchObject({ phase: "play", gears, tries: 1, board: s.board });
+      // "Try a bigger gear!" is said of the peg with the ring round it, which is the one that the buttons change.
+      expect(state).toMatchObject({ phase: "play", gears, tries: 1, board: s.board, pick: first });
     }
     expect([...why].sort()).toEqual(["big", "empty", "small"]);
   });
@@ -381,8 +382,8 @@ describe("the buttons of the Gear Train", () => {
     // Down past the smallest, and the peg is empty again.
     expect(pressGears(pressGears(back, "down").state, "down").state.gears[1]).toBe(0);
     // It stops at the first peg and the last.
-    expect(pressGears(s, "left").events).toEqual([]);
-    expect(pressGears(pickPeg(s, 3).state, "right").events).toEqual([]);
+    expect(pressGears(s, "left")).toMatchObject({ state: { pick: s.pick }, events: [{ type: "end" }] });
+    expect(pressGears(pickPeg(s, 3).state, "right")).toMatchObject({ state: { pick: 3 }, events: [{ type: "end" }] });
   });
 
   it("take a size, a peg or a way straight from a tap, and nothing that there is not", () => {
@@ -402,7 +403,7 @@ describe("the buttons of the Gear Train", () => {
     const s = fresh(2, 7);
     expect(pressGears(s, "right").state.guess).toBe(1);
     expect(pressGears(pressGears(s, "right").state, "left").state.guess).toBe(-1);
-    expect(pressGears(s, "up").events).toEqual([]);
+    for (const press of ["up", "down"] as const) expect(pressGears(s, press)).toMatchObject({ state: { guess: s.guess }, events: [{ type: "end" }] });
   });
 
   it("tell of each gear that is put on how it sits: touching, loose, or too big for its place", () => {

@@ -90,8 +90,13 @@ export interface OrderStep {
   poses: readonly RobotPose[];
 }
 
-/** Why a row did not come out: only one of the two is home; nobody went anywhere; it went over its mat and on; it stopped at a wall on the way; or it only ended somewhere else. */
-export type OrdersMiss = "one" | "still" | "beyond" | "bump" | "elsewhere";
+/**
+ * Why a row did not come out: only one of the two is home; no card went on; it
+ * went over its mat and on, and with some of the cards left out it would have
+ * stopped there, or it needs another card for that; it stopped at a wall on
+ * the way; or it only ended somewhere else.
+ */
+export type OrdersMiss = "one" | "still" | "beyond" | "past" | "bump" | "elsewhere";
 
 /** The next thing to do for a row that comes out. */
 export type OrdersHint = { kind: "lay"; card: OrderCard } | { kind: "take"; at: number } | { kind: "go" };
@@ -120,6 +125,8 @@ export type OrdersEvent =
   | { type: "lay"; card: OrderCard; at: number }
   | { type: "take"; card: OrderCard; at: number }
   | { type: "nudge"; why: "full" | "empty" }
+  /** An arrow pressed at the end of the tray, where it goes no further. */
+  | { type: "end" }
   | { type: "send"; cards: number }
   | { type: "step"; card: number; pass: number; moves: readonly RobotMove[] }
   | { type: "right"; right: number; need: number }
@@ -358,14 +365,21 @@ export function ordersHint(state: OrdersState): OrdersHint {
   return next;
 }
 
+/** Whether one row is what is left of another once some of its cards are taken out. */
+function within(row: readonly OrderCard[], of: readonly OrderCard[]): boolean {
+  let there = 0;
+  for (const card of of) if (card === row[there]) there++;
+  return there === row.length;
+}
+
 /** Why the row that has just been done did not come out. */
-function missOf(state: OrdersState): OrdersMiss {
-  const { board, steps } = state;
+function missOf({ board, steps, answers, row }: OrdersState): OrdersMiss {
   const end = steps[steps.length - 1].poses;
   if (board.robots.some((robot, i) => under(end[i]) === robot.home)) return "one";
-  if (!steps.some((step) => step.moves.includes("go"))) return "still";
-  if (steps.some((step) => step.poses.some((pose, i) => under(pose) === board.robots[i].home))) return "beyond";
-  return steps.some((step) => step.moves.includes("bump")) ? "bump" : "elsewhere";
+  const did = (move: RobotMove) => steps.some((step) => step.moves.includes(move));
+  if (!did("go")) return did("bump") ? "bump" : "still";
+  if (steps.some((step) => step.poses.some((pose, i) => under(pose) === board.robots[i].home))) return answers.some((answer) => within(answer, row)) ? "beyond" : "past";
+  return did("bump") ? "bump" : "elsewhere";
 }
 
 /** How long a step takes. */
@@ -421,8 +435,7 @@ export function pressOrders(state: OrdersState, press: OrdersPress): Played {
   if (press === "up") return layOrder(state, state.pick);
   if (press === "left" || press === "right") {
     const to = Math.max(0, Math.min(board.cards.length - 1, state.pick + (press === "right" ? 1 : -1)));
-    if (to === state.pick) return { state: stirred(state), events: [] };
-    return { state: { ...stirred(state), pick: to }, events: [{ type: "pick", card: board.cards[to], at: to }] };
+    return { state: { ...stirred(state), pick: to }, events: [to === state.pick ? { type: "end" } : { type: "pick", card: board.cards[to], at: to }] };
   }
   if (row.length === 0) return { state: stirred(state), events: [{ type: "nudge", why: "empty" }] };
   if (press === "down") return liftOrder(state, row.length - 1);

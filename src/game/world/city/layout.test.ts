@@ -12,7 +12,9 @@ import {
   COILS,
   FOOTBRIDGE,
   GARDEN_TUBS,
+  GEAR_WORKS,
   GEMS,
+  HANGAR,
   HELPERS,
   HOUSES,
   JOEYS,
@@ -23,6 +25,7 @@ import {
   NPCS,
   PARK_GEAR,
   SAUCER,
+  SORTING_HOUSE,
   REELS,
   ROBOTS,
   ROOFS,
@@ -33,6 +36,7 @@ import {
   STEPS,
   TOWER,
   TOWER_BALCONY,
+  WORKSHOP,
   buildClearZones,
   supportHeight,
 } from "./layout";
@@ -251,6 +255,26 @@ describe("the stars caught by hopping in the racer", () => {
     const star = byId("avenue");
     expect(star.x).toBe(SPAWN.x);
     expect(SPAWN.z - star.z).toBeLessThan(40);
+  });
+});
+
+describe("the hints for what is hidden", () => {
+  it("say behind of what is at the back of a building, and beside it of what is at its side", () => {
+    const named = { "Gear Works": GEAR_WORKS, "Sorting House": SORTING_HOUSE, "Jett's hangar": HANGAR, "Ada's workshop": WORKSHOP, tower: TOWER };
+    const wrong: string[] = [];
+    let told = 0;
+    for (const { hint, x, z } of [...STARS, ...GEMS]) {
+      const [, building] = Object.entries(named).find(([name]) => hint.includes(name)) ?? [];
+      const says = /behind|round the back/i.test(hint) ? "back" : /round the side/i.test(hint) ? "side" : null;
+      if (!building || !says) continue;
+      told++;
+      // How far round from its front the place is: 0 right before it, 180 right behind it.
+      const way = Math.atan2(x - building.x, z - building.z) - building.yaw;
+      const round = (Math.abs(Math.atan2(Math.sin(way), Math.cos(way))) * 180) / Math.PI;
+      if (says !== (round > 120 ? "back" : round > 60 ? "side" : "front")) wrong.push(`${hint} It is ${round.toFixed(0)} degrees round from the front`);
+    }
+    expect(wrong).toEqual([]);
+    expect(told).toBeGreaterThanOrEqual(8);
   });
 });
 

@@ -504,7 +504,8 @@ describe("turning the mirrors", () => {
     expect(pickMirror(s, 1).events).toEqual([]);
     expect(pickMirror(s, 9)).toEqual({ state: s, events: [] });
     const one = later(1, 9, 0);
-    expect(pressBeams(one, "go").events).toEqual([]);
+    // Where there is only the one, the press is heard and nothing changes.
+    expect(pressBeams(one, "go")).toMatchObject({ state: { pick: one.pick, angles: one.angles }, events: [{ type: "end" }] });
     const over = obeyed(later(2, 9, 0)).state;
     expect(over.phase).toBe("rest");
     expect(pressBeams(over, "up")).toEqual({ state: over, events: [] });
@@ -520,6 +521,57 @@ describe("turning the mirrors", () => {
     expect(of(play(play(state, 0.3).state, 1, -1).events, "dark")).toEqual([]);
     expect(of(play(s, 1, 1).events, "dark")).toEqual([]);
   });
+
+  it("never says of a mirror that the light comes to that it waits for its light, however long it is turned and through whatever it is turned", () => {
+    // Seen from the side a mirror lets its light go past: for that moment there is none on it.
+    const said: string[] = [];
+    let past = 0;
+    for (const round of ROUNDS) {
+      for (const seed of SEEDS.slice(0, 24)) {
+        const turn = seed % 3;
+        const s = later(round, seed, turn);
+        // The first mirror on the light's way, and the second once the first has been turned to it.
+        const first = round === 1 ? s.board.plan.slice(0, 1) : s.board.plan;
+        first.slice(0, 2).forEach(({ mirror }, step) => {
+          const angles = s.angles.map((a, i) => (first.slice(0, step).some((one) => one.mirror === i) ? first.find((one) => one.mirror === i)!.angle : a));
+          const from = { ...s, angles, pick: mirror };
+          for (const way of [1, -1]) {
+            for (const rate of [30, 60, 144]) {
+              const { events } = play(from, 12, (now) => {
+                if (!beamsNow(now).some(({ ends }) => ends.kind === "mirror" && ends.at === mirror)) past++;
+                return now.pick === mirror ? way : 0;
+              }, 1 / rate);
+              if (of(events, "dark").length > 0) said.push(`round ${round}, seed ${seed}, mirror ${step + 1} of the way, ${way}, ${rate} a second`);
+            }
+          }
+        });
+      }
+    }
+    expect(past, "moments with the mirror seen from the side").toBeGreaterThan(400);
+    expect(said).toEqual([]);
+  }, 60_000);
+
+  it("says that a mirror waits for its light just when it can stand no way that would bring it any", () => {
+    const rng = createRng(33);
+    const wrong: string[] = [];
+    const found = { waits: 0, middle: 0, beside: 0 };
+    for (const round of [2, 3] as const) {
+      for (const seed of SEEDS) {
+        const from = later(round, seed, seed % 3);
+        const mirror = randInt(rng, 0, from.board.mirrors.length - 1);
+        // The others every way there is, some of them so that their light comes close by the middle of this one.
+        const angles = from.angles.map(() => randRange(rng, 0, Math.PI));
+        const planned = from.board.plan.findIndex((step) => step.mirror === mirror);
+        from.board.plan.slice(0, planned).forEach((step) => (angles[step.mirror] = step.angle + randRange(rng, -4, 4) * DEG));
+        const falls = Array.from({ length: 360 }, (_, i) => traceBeams(from.board, angles.map((a, at) => (at === mirror ? (i * DEG) / 2 : a))).find(({ ends }) => ends.kind === "mirror" && ends.at === mirror)).filter((ray) => ray !== undefined);
+        const told = of(play({ ...from, angles, pick: mirror }, 10, (now) => (now.pick === mirror ? 1 : 0)).events, "dark").length > 0;
+        if (told === falls.length > 0) wrong.push(`round ${round}, seed ${seed}: light falls on it ${falls.length} ways of 360, and it is ${told ? "" : "not "}said to wait`);
+        found[falls.length === 0 ? "waits" : falls.length > 340 ? "middle" : "beside"]++;
+      }
+    }
+    expect(wrong).toEqual([]);
+    for (const [what, times] of Object.entries(found)) expect(times, what).toBeGreaterThan(8);
+  }, 30_000);
 });
 
 describe("the help in Bounce the Beam", () => {
@@ -579,6 +631,79 @@ describe("the help in Bounce the Beam", () => {
     expect(state.lit).toBe(true);
   });
 
+  it("is lit as soon for a child who goes from mirror to mirror", () => {
+    const late: string[] = [];
+    let helped = 0;
+    for (const round of [2, 3] as const) {
+      for (const seed of SEEDS.slice(0, 24)) {
+        // So long at every mirror, turning it a little to and fro.
+        const spell = [2, 3.5, 6, 8][seed % 4];
+        let now = later(round, seed, seed % 3);
+        let next = spell;
+        let told = Infinity;
+        let t = 0;
+        for (; t < 60 && now.phase === "play" && told === Infinity; t += 1 / 60) {
+          if (t >= next) {
+            now = pressBeams(now, "go").state;
+            next += spell;
+          }
+          const step = tickBeams(now, now.time + 1 / 60, Math.floor(t * 1.5) % 2 ? 1 : -1);
+          now = step.state;
+          if (of(step.events, "remind").length > 0) told = t;
+        }
+        // One who has the flowers awake by then needs no help.
+        if (now.phase !== "play") continue;
+        helped++;
+        if (told > BEAMS.long + BENCH.quiet + 2 || told < BEAMS.long) late.push(`round ${round}, seed ${seed}, ${spell} s at each: ${told}`);
+      }
+    }
+    expect(helped).toBeGreaterThan(30);
+    expect(late).toEqual([]);
+  }, 30_000);
+
+  it("is said again to whoever goes on doing something else, and not to whoever does what it says", () => {
+    for (const round of ROUNDS) {
+      const s = { ...later(round, 6, 2), lit: true };
+      const wrong = play(s, 40, (now) => {
+        const hint = beamsHint(now);
+        return hint.kind === "turn" ? -hint.way : 1;
+      });
+      expect(of(wrong.events, "remind").length, `round ${round}, the wrong way`).toBeGreaterThanOrEqual(3);
+      if (round === 2) {
+        // One mirror after another, and never the one that glows.
+        let now: BeamState = s;
+        let picked = 0;
+        let told = 0;
+        for (let i = 0; i < 40 * 60; i++) {
+          const hint = beamsHint(now);
+          const others = now.board.mirrors.flatMap((_, at) => (at === now.pick || (hint.kind === "pick" && at === hint.mirror) ? [] : [at]));
+          if (i % 120 === 0) {
+            const to = pickMirror(now, others[(i / 120) % others.length]);
+            picked += to.events.length;
+            now = to.state;
+          }
+          const step = tickBeams(now, now.time + 1 / 60, 0);
+          now = step.state;
+          told += of(step.events, "remind").length;
+        }
+        expect(picked).toBe(20);
+        expect(told, "another mirror").toBeGreaterThanOrEqual(3);
+      }
+      // Slowly, but as it says: a moment of turning, and a long look at it.
+      let slow: BeamState = s;
+      let told = 0;
+      for (let i = 0; i < 150 * 30 && slow.phase === "play"; i++) {
+        const hint = beamsHint(slow);
+        const busy = i % 210 < 15;
+        if (busy && hint.kind === "pick") slow = pickMirror(slow, hint.mirror).state;
+        const step = tickBeams(slow, slow.time + 1 / 30, busy && hint.kind === "turn" ? hint.way : 0);
+        slow = step.state;
+        told += of(step.events, "remind").length;
+      }
+      expect(told, `round ${round}, as it says`).toBe(0);
+    }
+  }, 30_000);
+
   it("lets the slowest child do it: once it is lit, a mirror stops for good where it should", () => {
     for (const round of ROUNDS) {
       for (const seed of SEEDS.slice(0, 16)) {
@@ -611,19 +736,24 @@ describe("the light as it is to be seen", () => {
 
   it("goes the same at 30, 60, 90, 120 and 144 frames a second", () => {
     for (const round of ROUNDS) {
-      const s = later(round, 8, 1);
-      const told = (rate: number) => {
-        const { times, state } = play(s, 8, (_, t) => (t < 5 ? 1 : 0), 1 / rate);
-        return { times: times.map((h) => [h.event.type, h.t] as const), angles: state.angles };
-      };
-      const usual = told(60);
-      expect(usual.times.length).toBeGreaterThan(0);
-      for (const rate of [30, 90, 120, 144]) {
-        const now = told(rate);
-        expect(now.times.map((h) => h[0])).toEqual(usual.times.map((h) => h[0]));
-        now.times.forEach((h, i) => expect(Math.abs(h[1] - usual.times[i][1]), `${rate}: ${h[0]}`).toBeLessThan(0.12));
-        now.angles.forEach((a, i) => expect(Math.abs(a - usual.angles[i])).toBeLessThan(2.5 * DEG));
+      let happened = 0;
+      // Courts in which nothing hangs by a hair: a mirror let go in the very frame in which it was to turn on, or a flower awake just as the light leaves it.
+      for (const seed of [2, 4, 7, 12, 17, 22]) {
+        const s = later(round, seed, 1);
+        const told = (rate: number) => {
+          const { times, state } = play(s, 8, (_, t) => (t < 5 ? 1 : 0), 1 / rate);
+          return { times: times.map((h) => [h.event.type, h.t] as const), angles: state.angles };
+        };
+        const usual = told(60);
+        happened += usual.times.length;
+        for (const rate of [30, 90, 120, 144]) {
+          const now = told(rate);
+          expect(now.times.map((h) => h[0]), `round ${round}, seed ${seed}, ${rate}`).toEqual(usual.times.map((h) => h[0]));
+          now.times.forEach((h, i) => expect(Math.abs(h[1] - usual.times[i][1]), `round ${round}, seed ${seed}, ${rate}: ${h[0]}`).toBeLessThan(0.12));
+          now.angles.forEach((a, i) => expect(Math.abs(a - usual.angles[i])).toBeLessThan(2.5 * DEG));
+        }
       }
+      expect(happened, `round ${round}`).toBeGreaterThan(3);
     }
   });
 });

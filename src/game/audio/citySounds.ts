@@ -140,6 +140,7 @@ export function citySounds(activity: CityActivity, game: ActivityGame | undefine
         case "take":
           return [["card", { rate: 0.82, volume: 0.8 }]];
         case "nudge":
+        case "end":
           return [NUDGE];
         case "send":
           return [["lever"]];
@@ -171,6 +172,7 @@ export function citySounds(activity: CityActivity, game: ActivityGame | undefine
         case "take":
           return [["gear", { rate: 0.8, volume: 0.7 }]];
         case "nudge":
+        case "end":
           return [NUDGE];
         case "turn":
           return [["crank"]];
@@ -210,6 +212,7 @@ export function citySounds(activity: CityActivity, game: ActivityGame | undefine
         case "flick":
           return [["flick", { rate: event.on ? 1.1 : 0.9 }]];
         case "nudge":
+        case "end":
           return [NUDGE];
         case "throw":
           return [["lever"]];
@@ -242,6 +245,7 @@ export function citySounds(activity: CityActivity, game: ActivityGame | undefine
           // Higher from mirror to mirror, and highest on a flower.
           return [["glint", { rate: event.thing.kind === "flower" ? 2 : ladder(event.thing.at) }]];
         case "dark":
+        case "end":
           return [NUDGE];
         case "wake":
           // The sisters open at one moment: two harps a third apart, and not one of them twice as loud.
@@ -273,6 +277,7 @@ export function citySounds(activity: CityActivity, game: ActivityGame | undefine
         case "choose":
           return [["card"]];
         case "nudge":
+        case "end":
           return [NUDGE];
         case "right":
           return [RIGHT];

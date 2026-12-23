@@ -246,6 +246,8 @@ module.exports = async (page, h) => {
     const end = Date.now() + 240000;
     let rounds = 0;
     while (Date.now() < end) {
+      // A star stands by the box: whatever card he wins on the way is put away before he goes on.
+      if (await W(() => !!document.querySelector('dialog[open].sheet--party'))) await clear();
       const t = await W(() => { const x = window.__WONDER__.game.getState().tune; return x && { phase: x.phase, notes: [...x.notes], index: x.index, round: x.round }; });
       if (!t) break;
       if (t.round > rounds) { rounds = t.round; h.log('round', rounds, 'cogs', t.notes.join()); if (rounds > 1) await shot(`tune-${rounds}`); }

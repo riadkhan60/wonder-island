@@ -353,13 +353,30 @@ describe("a round of Robot Orders", () => {
         const home = s.board.robots.map((r, i) => r.home === ends[i]);
         if (other.why === "one") expect(home.filter(Boolean)).toHaveLength(1);
         else expect(home.some(Boolean)).toBe(false);
-        if (other.why === "beyond") expect(steps.some((step) => step.poses.some((p, i) => cellAt(p.col, p.row) === s.board.robots[i].home))).toBe(true);
-        if (other.why === "bump") expect(steps.some((step) => step.moves.includes("bump"))).toBe(true);
-        if (other.why === "still") expect(steps.every((step) => step.moves.every((m) => m !== "go"))).toBe(true);
+        const past = steps.some((step) => step.poses.some((p, i) => cellAt(p.col, p.row) === s.board.robots[i].home));
+        const told = `round ${round}, seed ${seed}: ${row.join(", ")}`;
+        if (other.why === "beyond" || other.why === "past") {
+          expect(past, told).toBe(true);
+          // "Try fewer steps!" is said only where taking cards away brings everybody home.
+          const fewer = Array.from({ length: 2 ** row.length - 1 }, (_, some) => row.filter((_, i) => some & (1 << i))).filter((less) => less.length > 0);
+          expect(fewer.some((less) => ordersSolved(s.board, less)), told).toBe(other.why === "beyond");
+        }
+        if (other.why === "bump") expect(steps.some((step) => step.moves.includes("bump")), told).toBe(true);
+        // "Try a card that goes on!" is no help to one who had such a card, and a wall before it.
+        if (other.why === "still") expect(steps.every((step) => step.moves.every((m) => m === "turn")), told).toBe(true);
       }
     }
-    expect([...reasons].sort()).toEqual(["beyond", "bump", "elsewhere", "one", "still"]);
+    expect([...reasons].sort()).toEqual(["beyond", "bump", "elsewhere", "one", "past", "still"]);
   }, 30_000);
+
+  it("says of a robot that went on into a wall that something was in the way, though it has not moved", () => {
+    const s = later(1, 5, 0);
+    const wall = plain({ robots: [{ id: "tock", start: { col: 3, row: 0, way: 0 }, home: cellAt(3, 3) }] });
+    const missed = (row: readonly OrderCard[]) => of(play(pressOrders(lay({ ...s, board: wall, answers: [] }, row), "go").state, 8).events, "other").map((e) => e.why);
+    expect(missed(["forward"])).toEqual(["bump"]);
+    expect(missed(["left", "right", "forward"])).toEqual(["bump"]);
+    expect(missed(["left", "right"])).toEqual(["still"]);
+  });
 });
 
 describe("the cards", () => {
@@ -380,7 +397,8 @@ describe("the cards", () => {
     let far = fresh();
     for (let i = 0; i < 9; i++) far = pressOrders(far, "right").state;
     expect(far.pick).toBe(far.board.cards.length - 1);
-    expect(pressOrders(far, "right").events).toEqual([]);
+    expect(pressOrders(far, "right").events).toEqual([{ type: "end" }]);
+    expect(pressOrders(fresh(), "left").events).toEqual([{ type: "end" }]);
   });
 
   it("are laid by a tap, and any of them is lifted out by a tap, the rest closing up", () => {
