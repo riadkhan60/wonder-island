@@ -5,7 +5,9 @@
  * about React.
  */
 import * as THREE from "three";
+import { SLIDE_LANDING } from "@/game/logic/fairRides";
 import { NPCS, SIGNPOST, STANDING, STARS } from "@/game/world/funfair/layout";
+import { SLIDE_CUSHION } from "@/game/world/funfair/rides";
 import { nearestOnRun, runHalf } from "@/game/world/funfair/run";
 import { getScenery, TREE_KINDS, type Growing, type RockInstance, type TreeInstance, type TreeKind, type TuftInstance } from "@/game/world/funfair/scenery";
 import { PATH_HALF, PATHS } from "@/game/world/funfair/sites";
@@ -74,6 +76,9 @@ export interface PathLamp extends Point3 {
   tone: LampTone;
 }
 
+/** What is left free at the foot of the big slide: the cushion Milo hops over, and where he comes down. */
+const OFF_THE_SLIDE = [SLIDE_CUSHION, SLIDE_LANDING] as const;
+
 /** Where the little lamps along the paths stand: on both sides in turn, on the grass, clear of the marble run and of everything else that stands there. */
 export const PATH_LAMPS: readonly PathLamp[] = findPathLamps();
 
@@ -90,6 +95,7 @@ function findPathLamps(): PathLamp[] {
       NPCS.every((npc) => Math.hypot(x - npc.x, z - npc.z) > 2) &&
       STARS.every((star) => Math.hypot(x - star.x, z - star.z) > 1.2) &&
       Math.hypot(x - SIGNPOST.x, z - SIGNPOST.z) > 1.2 &&
+      OFF_THE_SLIDE.every((spot) => Math.hypot(x - spot.x, z - spot.z) > 1.3) &&
       lamps.every((lamp) => Math.hypot(x - lamp.x, z - lamp.z) > 2.6)
     );
   };

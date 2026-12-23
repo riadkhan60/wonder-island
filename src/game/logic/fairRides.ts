@@ -78,7 +78,7 @@ export const HELTER_TIMES = {
   off: TOP_TIME + glideTime(SLIDE_LENGTH, HELTERING.speed, HELTERING.ease),
 } as const;
 /** Where he comes down when he hops off the mat. */
-const LANDING = helterPoint(-SLIDE.reach, SLIDE.runOut + OFF.far);
+export const SLIDE_LANDING = helterPoint(-SLIDE.reach, SLIDE.runOut + OFF.far);
 
 /** How near the foot of a ride Milo has to stand, how far off the ground he may be, and how near to his ball it is the ball he is at. */
 const NEAR = { door: 1.9, before: 4.7, carousel: 1.25, off: 0.7, ball: 0.6 } as const;
@@ -175,7 +175,7 @@ function lookingBack(id: FairRideId, x: number, z: number): number {
 }
 
 /** Where he stands when he is off the helter-skelter, whenever he gets off. */
-const offHelter = (): { x: number; z: number; yaw: number } => ({ ...LANDING, yaw: lookingBack("helter", LANDING.x, LANDING.z) });
+const offHelter = (): { x: number; z: number; yaw: number } => ({ ...SLIDE_LANDING, yaw: lookingBack("helter", SLIDE_LANDING.x, SLIDE_LANDING.z) });
 
 function inHelter(ride: FairRide, after: number): FairRidePlace {
   const { from } = ride;

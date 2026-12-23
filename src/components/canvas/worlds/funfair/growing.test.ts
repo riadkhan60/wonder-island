@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { LANTERN_POLES, NPCS, STANDING, STARS } from "@/game/world/funfair/layout";
+import { fairRideOff, startFairRide } from "@/game/logic/fairRides";
+import { CAROUSEL, LANTERN_POLES, NPCS, STANDING, STARS } from "@/game/world/funfair/layout";
+import { CAROUSEL_RING, SLIDE_CUSHION } from "@/game/world/funfair/rides";
 import { nearestOnRun, runHalf } from "@/game/world/funfair/run";
 import { BUSH_SIZE, FLOWER_TINTS, getScenery, TREE_KINDS, TREE_SIZE, TREE_TINTS, TUFT_TINTS } from "@/game/world/funfair/scenery";
 import { PATH_HALF } from "@/game/world/funfair/sites";
@@ -134,6 +136,15 @@ describe("the little lamps along the paths", () => {
     for (let i = 0; i < PATH_LAMPS.length; i++) for (let k = 0; k < i; k++) expect(Math.hypot(PATH_LAMPS[i].x - PATH_LAMPS[k].x, PATH_LAMPS[i].z - PATH_LAMPS[k].z)).toBeGreaterThan(2.2);
     // They keep away from the poles, which have lanterns enough.
     for (const pole of LANTERN_POLES) for (const lamp of PATH_LAMPS) expect(Math.hypot(lamp.x - pole.x, lamp.z - pole.z)).toBeGreaterThan(1.2);
+  });
+
+  it("leave the ground free where Milo gets off the rides: past the slide's cushion, and anywhere round the carousel", () => {
+    const off = fairRideOff(startFairRide("helter", { x: 0, y: 0, z: 0, yaw: 0 }, 0), 5);
+    for (const lamp of PATH_LAMPS) {
+      expect(Math.hypot(lamp.x - off.x, lamp.z - off.z), "off the slide").toBeGreaterThan(1);
+      expect(Math.hypot(lamp.x - SLIDE_CUSHION.x, lamp.z - SLIDE_CUSHION.z), "the cushion").toBeGreaterThan(SLIDE_CUSHION.radius + 0.4);
+      expect(Math.hypot(lamp.x - CAROUSEL.x, lamp.z - CAROUSEL.z), "round the carousel").toBeGreaterThan(CAROUSEL_RING.off + 0.6);
+    }
   });
 
   it("are no higher than Milo's knee, and stand on the ground", () => {
