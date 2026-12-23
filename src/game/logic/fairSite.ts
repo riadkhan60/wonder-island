@@ -20,13 +20,14 @@ import {
   SOFT_ANIMALS,
   propHeight,
 } from "@/game/world/funfair/layout";
-import { RUN_TRACK, SHORT_TRACK, nearestOnRun, onRun, runHalf, trackOf, type OnRun } from "@/game/world/funfair/run";
-import { BALL_STAND, DISH, GOLF_SITE, PATH_HALF, SHORT_LINE } from "@/game/world/funfair/sites";
+import { RUN_TRACK, SHORT_TRACK, nearestOnRun, nearestOnWay, onRun, runHalf, trackOf, type OnRun, type RunWay } from "@/game/world/funfair/run";
+import { BALL_STAND, DISH, GOLF_SITE, PATH_HALF, RUN, SHORT_LINE } from "@/game/world/funfair/sites";
 import { pathDistance } from "@/game/world/funfair/terrain";
 import { getWorld } from "@/game/world/worlds";
 import { nearestOnTrack, poseAt, wrapAlong } from "@/game/world/track";
-import type { BallWorld } from "./ball";
+import { BALL, type BallWorld } from "./ball";
 import type { Round } from "./kart";
+import type { MarbleCourse, Raceway } from "./marbleRun";
 
 /** How far the smaller things reach, for a ball that rolls into them. */
 const FRIEND_REACH = 0.8;
@@ -71,16 +72,12 @@ export function fromStart(at: Pick<OnRun, "way" | "along">): number {
   return at.way === "run" ? at.along : FORK.in + (at.along / SHORT_TRACK.length) * (FORK.out - FORK.in);
 }
 
-/** Which way to run to go on along the run from a spot in it, whichever way round is nearer to `yaw`; null outside it. */
-function alongTheRun(x: number, z: number, yaw: number, ahead: number): number | null {
-  const near = nearestOnRun(x, z);
-  if (!near || near.distance > runHalf(near.way, near.along) + 0.5) return null;
-  const track = trackOf(near.way);
-  const here = poseAt(track, near.along);
-  const on = here.dirX * Math.sin(yaw) + here.dirZ * Math.cos(yaw) >= 0 ? 1 : -1;
-  let to = near.along + on * ahead;
+/** Which way to run to go on along the run from a spot in it: `on` is 1 for the way the race goes and -1 for the other. */
+function alongTheRun(x: number, z: number, at: OnRun, on: 1 | -1, ahead: number): number {
+  const track = trackOf(at.way);
+  let to = at.along + on * ahead;
   let way = track;
-  if (near.way === "short" && (to < 0 || to > track.length)) {
+  if (at.way === "short" && (to < 0 || to > track.length)) {
     // Past the end of the short way it is the run that goes on.
     to = to < 0 ? FORK.in + to : FORK.out + to - track.length;
     way = RUN_TRACK;
@@ -107,8 +104,85 @@ export const FAIR_GROUND: BallWorld = {
   },
   deepWater: WORLD.deepWaterLimit,
   obstacles: standing(),
-  channel: alongTheRun,
+  /** Whichever way round he is going, he goes on that way. */
+  channel(x, z, yaw, ahead) {
+    const at = nearestOnRun(x, z);
+    if (!at || at.distance > runHalf(at.way, at.along) + 0.5) return null;
+    const here = poseAt(trackOf(at.way), at.along);
+    return alongTheRun(x, z, at, here.dirX * Math.sin(yaw) + here.dirZ * Math.cos(yaw) >= 0 ? 1 : -1, ahead);
+  },
 };
 
 /** Where Milo's ball waits when nobody is in it: beside the promenade, looking down into the run the way the race goes. */
 export const BALL_HOME: { x: number; z: number; yaw: number } = { x: BALL_STAND.x, z: BALL_STAND.z, yaw: Math.atan2(-5, -10) };
+
+// ---------------------------------------------------------------------------
+// Marble Run Laps
+// ---------------------------------------------------------------------------
+
+/** The middle of the run so far round from the starting line, by one way or the other at the fork. */
+function runPose(way: RunWay, far: number): { x: number; z: number; dirX: number; dirZ: number } {
+  const at = wrapAlong(RUN_TRACK, far);
+  if (way === "short" && at > FORK.in && at < FORK.out) return poseAt(SHORT_TRACK, ((at - FORK.in) / (FORK.out - FORK.in)) * SHORT_TRACK.length);
+  return poseAt(RUN_TRACK, at);
+}
+
+/** How far outside the run's edge the ropes hang along it in a race. */
+export const ROPE_OUT = 0.7;
+
+/**
+ * The run between its ropes. In the first round (`shut`) a rope goes straight
+ * on past the short way, as if there were none; otherwise the ropes follow
+ * both ways, and go round the bank between them.
+ */
+function betweenRopes(shut: boolean): Raceway {
+  const find = (x: number, z: number): OnRun | null => (shut ? nearestOnWay("run", x, z) : nearestOnRun(x, z));
+  const waiting: BallWorld = {
+    ...FAIR_GROUND,
+    // Nothing stands between the ropes.
+    obstacles: [],
+    channel(x, z, _yaw, ahead) {
+      const at = find(x, z);
+      return at && alongTheRun(x, z, at, 1, ahead);
+    },
+    rim(x, z) {
+      const at = find(x, z);
+      const past = at ? at.distance - (runHalf(at.way, at.along) + ROPE_OUT - BALL.radius) : 0;
+      if (!at || past <= 0) return null;
+      const middle = poseAt(trackOf(at.way), at.along);
+      return { outX: (x - middle.x) / at.distance, outZ: (z - middle.z) / at.distance, past };
+    },
+  };
+  return {
+    waiting,
+    world: {
+      ...waiting,
+      heading(x, z) {
+        const at = find(x, z);
+        const here = at && poseAt(trackOf(at.way), at.along);
+        return here && Math.atan2(here.dirX, here.dirZ);
+      },
+    },
+    place(x, z) {
+      const at = find(x, z);
+      return at && at.distance <= runHalf(at.way, at.along) + RUN.lip ? { way: at.way, far: fromStart(at), side: at.side } : null;
+    },
+  };
+}
+
+/** A place on the starting grid: so far behind the line, and so far to the right of the middle. */
+function gridSpot(behind: number, side: number): { x: number; z: number; yaw: number } {
+  const p = runPose("run", -behind);
+  return { x: p.x - p.dirZ * side, z: p.z + p.dirX * side, yaw: Math.atan2(p.dirX, p.dirZ) };
+}
+
+/** The race: the run, its fork, the balls lined up two by two behind the line, and where they wait past it afterwards. */
+export const MARBLE_COURSE: MarbleCourse = {
+  open: betweenRopes(false),
+  shut: betweenRopes(true),
+  length: RUN_TRACK.length,
+  fork: FORK,
+  pose: runPose,
+  grid: [3, 3, 6, 6, 9, 9, 12, 12].map((behind, i) => gridSpot(behind, i % 2 === 0 ? -1.6 : 1.6)),
+  home: Array.from({ length: 7 }, (_, i) => ({ far: 27 - Math.floor(i / 2) * 3.8, side: i % 2 === 0 ? 3.3 : -3.3 })),
+};

@@ -56,6 +56,8 @@ export const BALL = {
   /** Rolling further off the way he faces than this, in radians, it is going backwards, and he only turns round to look once it does that at a good speed. */
   astern: 2,
   asternFrom: 3.6,
+  /** In a race he turns no further away from the way the run goes than this, in radians. */
+  leash: 1.05,
   /** In a channel he runs along it instead: how quickly he turns to, and how far ahead he looks, in metres and in seconds. */
   follow: 3.2,
   look: 3,
@@ -79,6 +81,10 @@ export const BALL = {
 export interface BallWorld extends KartWorld {
   /** Which way to run to go on along the channel round a spot, the way that is nearest to `yaw`, looking `ahead` metres along it; null outside it. */
   channel?(x: number, z: number, yaw: number, ahead: number): number | null;
+  /** Set in a race: the way the run goes at a spot. Milo does not turn right round on it, so whoever holds Go always gets on, however they swing the wheel. */
+  heading?(x: number, z: number): number | null;
+  /** Set where something runs along beside the way that turns a ball back, like the ropes along the run in a race: how far past it a ball at a spot would be, and which way that is; null where it is clear. */
+  rim?(x: number, z: number): { outX: number; outZ: number; past: number } | null;
 }
 
 export interface Ball extends Kart {
@@ -123,13 +129,20 @@ function rolled(ball: Ball, input: KartInput, dt: number, world: BallWorld, even
     const most = BALL.ahead + (Math.PI - BALL.ahead) * clamp((4 - fast) / 2.5, 0, 1);
     turn *= clamp((most - ahead) / 0.25, 0, 1);
   }
+  const goes = world.heading?.(ball.x, ball.z) ?? null;
+  if (goes !== null) {
+    const off = wrapYaw(ball.yaw - goes);
+    const past = Math.abs(off) - BALL.leash;
+    if (off * turn > 0) turn *= clamp(-past / 0.25, 0, 1);
+    if (past > 0) turn -= Math.sign(off) * Math.min(BALL.swingMost, past * 4);
+  }
   // With nobody steering he comes round to run the way it rolls.
   let yaw = ball.yaw + turn * dt;
   if (Math.abs(input.steer) < 0.05 && !backing && fast > BALL.swingFrom) {
     const rolls = wrapYaw(Math.atan2(velX, velZ) - yaw);
     const astern = Math.abs(rolls) > BALL.astern;
     const along = astern ? null : (world.channel?.(ball.x, ball.z, yaw, BALL.look + fast * BALL.lookOn) ?? null);
-    if (along !== null) yaw += wrapYaw(along - yaw) * Math.min(1, BALL.follow * dt);
+    if (along !== null) yaw += clamp(wrapYaw(along - yaw) * BALL.follow, -BALL.swingMost, BALL.swingMost) * dt;
     else if (!astern || fast > BALL.asternFrom) yaw += clamp(rolls * BALL.swing, -BALL.swingMost, BALL.swingMost) * dt;
   }
   yaw = wrapYaw(yaw);
@@ -226,13 +239,21 @@ function rolled(ball: Ball, input: KartInput, dt: number, world: BallWorld, even
     velZ -= outZ * lost;
   };
   for (let pass = 0; pass < 3; pass++) {
+    let clear = true;
     for (const thing of world.obstacles) {
       const outX = thing.x - x;
       const outZ = thing.z - z;
       const room = thing.reach + BALL.radius;
       if (Math.abs(outX) >= room || Math.abs(outZ) >= room) continue;
       const apart = Math.hypot(outX, outZ);
-      if (apart < room && apart > 1e-6) turnAside(outX / apart, outZ / apart, room - apart);
+      if (apart >= room || apart < 1e-6) continue;
+      turnAside(outX / apart, outZ / apart, room - apart);
+      clear = false;
+    }
+    const rim = world.rim?.(x, z);
+    if (rim) {
+      turnAside(rim.outX, rim.outZ, rim.past);
+      clear = false;
     }
     const deep = BALL.wade - world.ground(x, z);
     if (deep > 0) {
@@ -242,7 +263,9 @@ function rolled(ball: Ball, input: KartInput, dt: number, world: BallWorld, even
       const steep = Math.hypot(downX, downZ);
       if (steep > 1e-6) turnAside(downX / steep, downZ / steep, Math.min(0.6, (deep * 2 * e) / steep + 1e-4));
       wet = true;
+      clear = false;
     }
+    if (clear) break;
   }
   if (touched && !ball.touching) {
     // Out along the jetty it is turned back too, but there no water splashes.
@@ -286,4 +309,32 @@ export function stepBall(ball: Kart, input: KartInput, dt: number, world: BallWo
     left -= step;
   }
   return { kart: now, events };
+}
+
+/** How much of the speed two balls meet at they give back to each other: a soft push. */
+const GIVE = 0.3;
+
+/** Two balls that touch, set just apart with a soft push each, and how fast they came together; null when they do not touch. */
+export function meetBalls(a: Ball, b: Ball): { a: Ball; b: Ball; closing: number } | null {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const room = BALL.radius * 2;
+  const apart = Math.hypot(dx, dz);
+  if (apart >= room || Math.abs(b.y - a.y) >= room) return null;
+  const outX = apart > 1e-6 ? dx / apart : 1;
+  const outZ = apart > 1e-6 ? dz / apart : 0;
+  /** How fast a ball rolls the way from the first to the second. */
+  const towards = (ball: Ball) =>
+    (Math.sin(ball.yaw) * ball.speed - Math.cos(ball.yaw) * ball.drift) * outX + (Math.cos(ball.yaw) * ball.speed + Math.sin(ball.yaw) * ball.drift) * outZ;
+  const closing = towards(a) - towards(b);
+  const push = closing > 0 ? (closing * (1 + GIVE)) / 2 : 0;
+  const aside = (room - apart) / 2;
+  const moved = (ball: Ball, way: 1 | -1): Ball => ({
+    ...ball,
+    x: ball.x + outX * aside * way,
+    z: ball.z + outZ * aside * way,
+    speed: ball.speed + (Math.sin(ball.yaw) * outX + Math.cos(ball.yaw) * outZ) * push * way,
+    drift: ball.drift + (-Math.cos(ball.yaw) * outX + Math.sin(ball.yaw) * outZ) * push * way,
+  });
+  return { a: moved(a, -1), b: moved(b, 1), closing: Math.max(0, closing) };
 }
