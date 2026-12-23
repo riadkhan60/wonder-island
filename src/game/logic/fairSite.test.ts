@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createRng, randRange } from "@/game/core/rng";
-import { BATLINGS, NPCS, SOFT_ANIMALS, STARS } from "@/game/world/funfair/layout";
+import { BATLINGS, CAROUSEL, NPCS, SOFT_ANIMALS, STARS } from "@/game/world/funfair/layout";
+import { CAROUSEL_RING, SLIDE_LENGTH, slideAt } from "@/game/world/funfair/rides";
 import { RUN_TRACK, nearestOnRun, onRun, runHalf } from "@/game/world/funfair/run";
-import { BALL_STAND, DISH, LAKE } from "@/game/world/funfair/sites";
+import { BALL_STAND, DISH, LAKE, PATHS } from "@/game/world/funfair/sites";
 import { terrainHeight } from "@/game/world/funfair/terrain";
 import { poseAt } from "@/game/world/track";
 import { BALL, HOLD, rollSpeed, standingBall, stepBall, type Ball } from "./ball";
@@ -135,6 +136,30 @@ describe("a ball that cannot be stuck, lost or hurt anybody", () => {
     expect(tried).toBeGreaterThan(150);
     expect(dry).toBe(tried);
   }, 40000);
+
+  it("never lets the ball wait where a ride sets Milo down: a kerb round the carousel and a cushion at the foot of the slide keep it off", () => {
+    const foot = slideAt(SLIDE_LENGTH);
+    const off = [foot];
+    for (let i = 0; i < 24; i++) off.push({ ...foot, x: CAROUSEL.x + Math.sin(i * 0.2618) * CAROUSEL_RING.off, z: CAROUSEL.z + Math.cos(i * 0.2618) * CAROUSEL_RING.off });
+    for (const spot of off) {
+      for (let i = 0; i < 24; i++) {
+        // As near as it can be brought to rest, from any side.
+        const angle = i * 0.2618;
+        const near = { x: spot.x + Math.sin(angle) * 1.5, z: spot.z + Math.cos(angle) * 1.5 };
+        expect(FAIR_GROUND.obstacles.some((o) => apart(o, near) < o.reach + BALL.radius), `${spot.x.toFixed(1)},${spot.z.toFixed(1)} from ${angle.toFixed(1)}`).toBe(true);
+      }
+    }
+    // Neither is in the way of a ball on the paths.
+    for (const path of PATHS) {
+      for (let i = 1; i < path.length; i++) {
+        for (let t = 0; t <= 1; t += 0.05) {
+          const at = { x: path[i - 1].x + (path[i].x - path[i - 1].x) * t, z: path[i - 1].z + (path[i].z - path[i - 1].z) * t };
+          expect(apart(at, CAROUSEL)).toBeGreaterThan(CAROUSEL_RING.off + 1.7);
+          expect(apart(at, foot)).toBeGreaterThan(BALL.radius + 1);
+        }
+      }
+    }
+  });
 
   it("can be got moving again from hard against anything there is", () => {
     for (const thing of FAIR_GROUND.obstacles) {

@@ -15,6 +15,7 @@ import { CAROUSEL, HELTER } from "@/game/world/funfair/layout";
 import { CAROUSEL_RING, SLIDE, SLIDE_LENGTH, carouselTurn, helterPoint, seatAt, slideAt, slideHeading } from "@/game/world/funfair/rides";
 import { terrainHeight } from "@/game/world/funfair/terrain";
 import type { Point3 } from "@/game/world/types";
+import { BALL } from "./ball";
 
 export type FairRideId = "helter" | "carousel";
 export const FAIR_RIDES = { helter: HELTER, carousel: CAROUSEL } as const;
@@ -54,11 +55,16 @@ const SLIDE_TIME = glideTime(SLIDE_LENGTH, HELTERING.speed, HELTERING.ease);
 const ROUND_ANGLE = ROUNDING.turns * 2 * Math.PI;
 const ROUND_TIME = glideTime(ROUND_ANGLE, ROUNDING.speed, ROUNDING.ease);
 
-/** How near the foot of a ride Milo has to stand, and how far off the ground he may be. */
-const NEAR = { door: 1.9, before: 4.7, carousel: 1.25, off: 0.7 } as const;
+/** How near the foot of a ride Milo has to stand, how far off the ground he may be, and how near to his ball it is the ball he is at. */
+const NEAR = { door: 1.9, before: 4.7, carousel: 1.25, off: 0.7, ball: 0.6 } as const;
 
-/** The ride Milo is standing at, or null: at the helter-skelter before its door, at the carousel anywhere round it. */
-export function fairRideNear(milo: Point3): FairRideId | null {
+/**
+ * The ride Milo is standing at, or null: at the helter-skelter before its
+ * door, at the carousel anywhere round it. Right beside his ball, if it waits
+ * there, he is at the ball; a step away from it he is at the ride again.
+ */
+export function fairRideNear(milo: Point3, ball: { x: number; z: number } | null = null): FairRideId | null {
+  if (ball && Math.hypot(milo.x - ball.x, milo.z - ball.z) < BALL.radius + NEAR.ball) return null;
   const door = helterPoint(0, NEAR.before);
   const helter = Math.hypot(milo.x - door.x, milo.z - door.z) <= NEAR.door;
   const away = Math.hypot(milo.x - CAROUSEL.x, milo.z - CAROUSEL.z);

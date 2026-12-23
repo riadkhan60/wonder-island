@@ -1,13 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { ActivityPress } from "@/game/logic/activities";
 import { Icon } from "../kit/Icon";
 import type { LeverButton, PlankButton } from "./actionPad";
 import { LeverPad, leverHandlers, PlankButtons, type LeverKind } from "./LeverPad";
 
 /** A lever as the game's view hands it over: ready to press and not lit, unless said otherwise. */
-const lever = (press: ActivityPress, label: string, more: Partial<LeverButton> = {}): LeverButton => ({ press, label, icon: press, glow: false, ready: true, ...more });
+const lever = (press: LeverButton["icon"], label: string, more: Partial<LeverButton> = {}): LeverButton => ({ press, label, icon: press, glow: false, ready: true, ...more });
 
 /** The levers of the three machines, in the order the view lists them. */
 const CRANE = [lever("left", "Swing left"), lever("right", "Swing right"), lever("down", "Lower")];

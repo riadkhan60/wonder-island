@@ -4,6 +4,7 @@ import { wrapAngle } from "@/game/core/math";
 import { CAROUSEL, HELTER, STANDING } from "@/game/world/funfair/layout";
 import { CAROUSEL_RING, carouselTurn, helterPoint } from "@/game/world/funfair/rides";
 import { terrainHeight } from "@/game/world/funfair/terrain";
+import { BALL } from "./ball";
 import {
   FAIR_RIDES,
   carouselAngle,
@@ -52,6 +53,20 @@ describe("getting on", () => {
     const ride = startFairRide("carousel", placesAt("carousel")[0], 3);
     const off = fairRideOff(ride, ride.since + fairRideTime(ride));
     expect(fairRideNear(onGround(off.x, off.z))).toBe("carousel");
+  });
+});
+
+describe("getting on with the ball standing by", () => {
+  it("is offered but for right at the ball, which is then what the button is for; a step towards the ride brings it back", () => {
+    for (const id of RIDE_IDS) {
+      for (const place of placesAt(id)) {
+        const out = Math.atan2(place.x - FAIR_RIDES[id].x, place.z - FAIR_RIDES[id].z);
+        const ballAt = (gap: number) => ({ x: place.x + Math.sin(out) * (BALL.radius + gap), z: place.z + Math.cos(out) * (BALL.radius + gap) });
+        expect(fairRideNear(place, ballAt(0.45)), id).toBeNull();
+        expect(fairRideNear(place, ballAt(0.75)), id).toBe(id);
+        expect(fairRideNear(place, null), id).toBe(id);
+      }
+    }
   });
 });
 

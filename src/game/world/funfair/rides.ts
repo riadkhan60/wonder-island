@@ -33,6 +33,9 @@ const EXIT_Y = terrainHeight(EXIT.x, EXIT.z) + 0.04;
 const DROP = HELTER.y + SLIDE.deck - EXIT_Y - SLIDE.over;
 const STEEP = DROP / (ROUND - SLIDE.bend);
 
+/** The cushion at the foot of the slide. Milo steps over it, and a ball as big as his stays off, so that it never waits just where he comes down. */
+export const SLIDE_CUSHION = { x: EXIT.x, z: EXIT.z, radius: 0.6 } as const;
+
 /** Where the slide's floor is, so many metres along it from the top: it winds down round the tower and runs out to the front beside the door. */
 export function slideAt(along: number): Point3 {
   const s = Math.max(0, Math.min(along, SLIDE_LENGTH));
@@ -61,6 +64,9 @@ export function slideHeading(along: number): number {
  * clock goes when it is seen from above, so many radians a second.
  */
 export const CAROUSEL_RING = { seats: 8, reach: 3.25, back: 1.25, bob: 0.16, bobTime: 3.6, off: 6.1, idle: 0.11 } as const;
+
+/** How far out the low kerb round the carousel lies, which keeps balls off the ground where Milo gets down. */
+export const CAROUSEL_KERB = 6.55;
 
 /** How far round the carousel is when nobody rides it. */
 export const carouselTurn = (now: number): number => -CAROUSEL_RING.idle * now;

@@ -10,6 +10,7 @@ import {
   ANIMAL_BOUNCE,
   BALLOON,
   BATLING_BEDS,
+  CAROUSEL,
   CHIMES,
   HOME,
   JUMPING_CLOTHS,
@@ -20,6 +21,7 @@ import {
   SOFT_ANIMALS,
   propHeight,
 } from "@/game/world/funfair/layout";
+import { CAROUSEL_KERB, SLIDE_CUSHION } from "@/game/world/funfair/rides";
 import { RUN_TRACK, SHORT_TRACK, nearestOnRun, nearestOnWay, onRun, runHalf, trackOf, type OnRun, type RunWay } from "@/game/world/funfair/run";
 import { BALL_STAND, DISH, GOLF_SITE, PATH_HALF, RUN, SHORT_LINE } from "@/game/world/funfair/sites";
 import { pathDistance } from "@/game/world/funfair/terrain";
@@ -44,6 +46,8 @@ function standing(): Round[] {
   return [
     ...solids("funfair"),
     { x: GOLF_SITE.x, z: GOLF_SITE.z, reach: GREEN_REACH },
+    { x: CAROUSEL.x, z: CAROUSEL.z, reach: CAROUSEL_KERB },
+    { x: SLIDE_CUSHION.x, z: SLIDE_CUSHION.z, reach: SLIDE_CUSHION.radius },
     { x: HOME.x, z: HOME.z, reach: HOME.radius },
     { x: BALLOON.x, z: BALLOON.z, reach: BASKET_REACH },
     { x: SIGNPOST.x, z: SIGNPOST.z, reach: POST_REACH },

@@ -917,7 +917,7 @@ describe("how each town game is worked on screen", () => {
   });
 
   it("names on each machine's card just the keys its game takes a press from, so no key on the card does nothing", () => {
-    const signs: Record<keyof PressKeys, string> = { left: "←", right: "→", up: "↑", down: "↓", jump: "Space" };
+    const signs: Record<keyof PressKeys, string> = { left: "←", right: "→", up: "↑", down: "↓", jump: "Space", turn: "Z", next: "X" };
     const none: PressKeys = { left: false, right: false, up: false, down: false, jump: false };
     for (const id of LEVER_GAMES) {
       const onCard = keyHints(id).flatMap((hint) => hint.keys);

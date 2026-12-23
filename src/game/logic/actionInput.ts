@@ -81,13 +81,15 @@ export function leversFor(keys: DriveKeys, stick: { x: number; y: number }, whis
   return { ...driveFor(keys, stick, false), whistle: whistleHeld };
 }
 
-/** The arrow keys and the jump key, each held or not. */
+/** The arrow keys and the jump key, each held or not; and the two keys that turn a tile and take the next on the fair's stage. */
 export interface PressKeys {
   left: boolean;
   right: boolean;
   up: boolean;
   down: boolean;
   jump: boolean;
+  turn?: boolean;
+  next?: boolean;
 }
 
 /**
@@ -120,10 +122,15 @@ const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, A
   mirroring: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   slicing: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   drumming: { left: "left", right: "right", up: "up", jump: "go" },
+  coasting: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  putting: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  tossing: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  wheeling: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
+  tiling: { left: "left", right: "right", up: "up", down: "down", jump: "go", turn: "turn", next: "next" },
 };
 
 /** The order presses come in when keys go down together. */
-const KEY_ORDER: readonly (keyof PressKeys)[] = ["left", "right", "up", "down", "jump"];
+const KEY_ORDER: readonly (keyof PressKeys)[] = ["left", "right", "up", "down", "jump", "turn", "next"];
 
 /**
  * The buttons pressed this frame in one of the town's games: one press for
