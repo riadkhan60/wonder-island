@@ -10,7 +10,7 @@ import { fbm2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import type { ClearZone } from "../types";
 import { WORLD } from "./config";
-import { AVENUE, AVENUE_REACH, BALLOON, BUBBLE_STOPS, DRAGONETS, DRAGONET_NEST, HAYSTACKS, HOME, HURDLES, LANDMARKS, MEADOW_THINGS, NPCS, ORCHARD, SHUTTERS, SIGNPOST, buildClearZones } from "./layout";
+import { AVENUE, AVENUE_REACH, BALLOON, BUBBLE_STOPS, DEN, DRAGONETS, DRAGONET_NEST, HAYSTACKS, HOME, HURDLES, LANDMARKS, MEADOW_THINGS, NPCS, ORCHARD, SHUTTERS, SIGNPOST, buildClearZones } from "./layout";
 import { COURSE_HALF, HILL, MAZE_SITE, PATH_HALF } from "./sites";
 import { brookDistance, coastRadius, courseDistance, insideMoat, moatDistance, pathDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
 
@@ -115,6 +115,8 @@ const firmGround = (x: number, z: number, lowest: number, steepest: number) => t
 const TREE_COUNT = 86;
 /** The least distance from a friend to a tree: the camera comes up behind Milo as he walks to them, and any nearer a tree fills the picture. */
 const FRIEND_ROOM = 5.6;
+/** Where no tree grows because it would stand before something to be seen: Esme's den, whose front is a sleeping face, as it looks from the way in. */
+const VIEWS = [{ x: DEN.x + 9, z: DEN.z, reach: 6 }];
 const BUSH_COUNT = 56;
 const BOULDER_COUNT = 18;
 const PEBBLE_COUNT = 60;
@@ -135,6 +137,7 @@ function growTrees(rng: Rng, seed: number, zones: readonly ClearZone[], placed: 
     const reach = TREE_SIZE[kind].trunk * scale;
     if (!standsClear(zones, placed, x, z, reach)) continue;
     if (NPCS.some((friend) => Math.hypot(x - friend.x, z - friend.z) < FRIEND_ROOM)) continue;
+    if (VIEWS.some((view) => Math.hypot(x - view.x, z - view.z) < view.reach)) continue;
     placed.push({ x, z, reach });
     trees.push({ x, y: terrainHeight(x, z), z, yaw: rng() * Math.PI * 2, scale, kind, tint: randInt(rng, 0, TREE_TINTS - 1) });
   }

@@ -8,11 +8,11 @@ import { propMaterial } from "../../lib/materials";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, Step } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
+import { SteppingStones } from "./Crossing";
 import { HURDLE_GROUPS, LANDMARK_PIECES, buildCourseHurdles, hurdlesOut } from "./landmarks";
 import { CLOTH, ROOF, TIMBER } from "./palette";
 import { buildBookStack, buildGreatBridge, buildHaystack } from "./parkModels";
 import { buildSolids } from "./solids";
-import { SteppingStones } from "./Stones";
 
 /** One model of the castle, built where it stands already. */
 function Model({ build }: { build: () => THREE.BufferGeometry }) {

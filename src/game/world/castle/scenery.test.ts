@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NPCS, buildClearZones } from "./layout";
+import { BUBBLE_STOPS, DEN, NPCS, buildClearZones } from "./layout";
 import { BUSH_SIZE, TREE_SIZE, generateScenery, getScenery } from "./scenery";
 import { COURSE_HALF, HILL } from "./sites";
 import { brookDistance, courseDistance, insideMoat, moatDistance, pathDistance, terrainHeight } from "./terrain";
@@ -54,6 +54,23 @@ describe("the scenery of Storybook Castle", () => {
 
   it("keeps trees back from the friends, so that none fills the picture as Milo walks up to one", () => {
     for (const npc of NPCS) for (const tree of scenery.trees) expect(Math.hypot(npc.x - tree.x, npc.z - tree.z), npc.id).toBeGreaterThan(5.4);
+  });
+
+  it("lets the sleeping face of Esme's den be seen from the way in and from where the bubble lands: no tree stands between", () => {
+    const wayIn = { x: -57, z: 4 };
+    const lands = BUBBLE_STOPS.find((stop) => stop.id === "den")!.stand;
+    for (const from of [wayIn, lands]) {
+      for (const across of [-2.5, 0, 2.5]) {
+        const face = { x: DEN.x + 4, z: DEN.z + across };
+        const long = Math.hypot(face.x - from.x, face.z - from.z);
+        for (const tree of scenery.trees) {
+          const along = ((tree.x - from.x) * (face.x - from.x) + (tree.z - from.z) * (face.z - from.z)) / long;
+          if (along < 0 || along > long) continue;
+          const beside = Math.abs((tree.x - from.x) * (face.z - from.z) - (tree.z - from.z) * (face.x - from.x)) / long;
+          expect(beside, `${tree.kind} at ${tree.x.toFixed(1)}, ${tree.z.toFixed(1)}`).toBeGreaterThan(TREE_SIZE[tree.kind].reach * tree.scale);
+        }
+      }
+    }
   });
 
   it("keeps the course mown and the paths bare: no tuft, flower or pebble on them", () => {
