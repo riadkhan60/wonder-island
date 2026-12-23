@@ -80,3 +80,9 @@ Design: `docs/superpowers/specs/2026-12-23-cogwheel-city-design.md`. Plan: `docs
 - Task 12: Ruling: a row of cards that is not right yet is "a fine prototype" — inventors have them, and it is a word to be proud of — if wrong, `missWords`.
 - Task 13: done — sixteen worlds, 7,880 points, 86 levels, 166 stickers, 84 friends, 68 games; the shared lists and their tests hold the city after the garden, in one block each. Breaks for Tasks 11 to 13: 41, of which 38 noticed at once, two after more tests, and one showed a line that was not needed (taken out).
 - End of phase A: 8,944 tests pass and 72 do not (and two files cannot load), in twelve files that wait for the drawing, the pictures and the sounds (models of friends and jobs, colours, faces, stickers, the button); lint is clean; 26 lines of type errors, 21 of them in `src/components` and five in `audio/director.ts`, each an entry still to come.
+
+## Phase B: the drawing
+
+- Task 14: done — `roads.test.ts` 14, `look.test.ts` 8, `flatPaint.test.ts` 3 passed; 39 breaks: 31 noticed at once, eight after more tests. The streets are 12 and the race road 7 thousand triangles or thereabouts, two pieces to draw. To be looked at in the running game once the friends are there and the world can be opened.
+- Task 14: Ruling: friends and the wound-up robots come before landmarks (Task 18 and part of 19 before 15) — the scene cannot be opened without a model for each, and everything after is better built while looking at it — if wrong, only the order.
+- Task 14: Ruling: the streets are stones cut along whatever they come to (road, square, courts, moving pavements), and the ground's own colours run into each other over two metres — a crisp edge painted on the ground's own points has teeth like a saw — if wrong, `edgesNear` in `roads.ts`.
