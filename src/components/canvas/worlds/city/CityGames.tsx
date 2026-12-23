@@ -18,19 +18,20 @@ import { newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
 import { cityView, type DrawnRacer } from "./cityView";
 import { benchShot, carryAtBench, isBench } from "./play";
-import { carryInRacer, closingShot, racerPlace, racerShot, rejoice } from "./hoverRide";
+import { carryInRacer, closingShot, crouching, racerPlace, racerShot, rejoice } from "./hoverRide";
 import type { RacerDriver } from "./racers";
 
 /** Before Milo's controller and the physics step, so that he is carried to where the racer is this very frame. */
 const BEFORE_THE_CONTROLLER = -60;
 
-/** A racer to be drawn this frame, in the place kept for the `index`th. */
-function drawRacer(index: number, driver: RacerDriver, hover: Hover, now: number): DrawnRacer {
+/** A racer to be drawn this frame, `dt` seconds after the last, in the place kept for the `index`th. */
+function drawRacer(index: number, driver: RacerDriver, hover: Hover, now: number, dt: number): DrawnRacer {
   const { racers } = cityView;
-  const drawn = (racers[index] ??= { driver, hover, place: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 } });
+  const drawn = (racers[index] ??= { driver, hover, crouch: 0, place: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 } });
   drawn.driver = driver;
   drawn.hover = hover;
-  racerPlace(hover, now, index, CITY_AIR, drawn.place);
+  drawn.crouch = crouching(drawn.crouch, hover.waits, dt);
+  racerPlace(hover, now, index, CITY_AIR, drawn.place, drawn.crouch);
   return drawn;
 }
 
@@ -102,8 +103,8 @@ export function CityGames() {
     const kart = kartNow(game);
     let count = 0;
     let mine: DrawnRacer | null = null;
-    if (kart) mine = drawRacer(count++, "milo", asHover(kart), now);
-    if (played?.id === "hovering") for (const rival of played.state.rivals) drawRacer(count++, rival.id, rival.racer, now);
+    if (kart) mine = drawRacer(count++, "milo", asHover(kart), now, dt);
+    if (played?.id === "hovering") for (const rival of played.state.rivals) drawRacer(count++, rival.id, rival.racer, now, dt);
     cityView.racers.length = count;
     // Once Milo is home the camera goes round to the front of them all, and when the last is there they bob with joy.
     const ending = played?.id === "hovering" && (played.state.phase === "finish" || played.state.phase === "done");

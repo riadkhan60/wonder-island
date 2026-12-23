@@ -9,6 +9,7 @@ import { AVENUE, BAY, CANAL, CIRCUIT, PATHS } from "@/game/world/city/sites";
 import { canalDistance, coastRadius, terrainHeight } from "@/game/world/city/terrain";
 import { CITY_AIR, CITY_GROUND, RACER_HOME, CITY_CUP } from "./cityDriving";
 import { HOVER, HOVER_SEAT, asHover, restingHover, stepHover, type Hover, type HoverEvent, type HoverInput } from "./hover";
+import { HOVER_CUP } from "./hoverCup";
 import { wrapYaw } from "./kart";
 
 const STEP = 1 / 60;
@@ -126,6 +127,28 @@ describe("Cogwheel City as a place to drive a hover racer", () => {
       const spot = roadSpot(along, 0);
       expect(CITY_AIR.ledge(spot.x, spot.z, spot.yaw), `${along}`).toBeNull();
     }
+  });
+
+  it("in the Hover Cup keeps a press for the canal from where Jett calls it, the way the race goes; and is the same city otherwise", () => {
+    const { world } = CITY_CUP;
+    expect(world.keeps).toBe(true);
+    expect(CITY_AIR.keeps).toBeFalsy();
+    for (let before = 0.5; before < HOVER_CUP.callAt; before += 1.5) {
+      for (const side of [-3.5, 0, 3.5]) {
+        const spot = roadSpot(HOP_LINE.edge - before, side);
+        // As far as the road goes on to it: it may be seen at a slant.
+        expect(world.ledge(spot.x, spot.z, spot.yaw), `${before} metres before it, ${side} to the side`).toBeCloseTo(before, 0);
+        expect(world.ledge(spot.x, spot.z, spot.yaw + 0.8)).not.toBeNull();
+        expect(world.ledge(spot.x, spot.z, spot.yaw + Math.PI)).toBeNull();
+      }
+    }
+    for (const along of [HOP_LINE.edge - HOVER_CUP.callAt - 1.5, (HOP_LINE.edge + HOP_LINE.far) / 2, 40, 200]) {
+      const spot = roadSpot(along, 0);
+      expect(world.ledge(spot.x, spot.z, spot.yaw), `${along}`).toBeNull();
+    }
+    const back = roadSpot(HOP_LINE.far + 6, 1);
+    expect(world.ledge(back.x, back.z, back.yaw + Math.PI)).toBeCloseTo(6, 1);
+    expect({ ...world, ledge: null, keeps: null }).toEqual({ ...CITY_AIR, ledge: null, keeps: null });
   });
 
   it("carries a hop from the run-up clean over the canal, at a crawl of the pedal as at full tilt, and either way round", () => {

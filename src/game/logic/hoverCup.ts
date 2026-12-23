@@ -6,6 +6,10 @@
  * drive, all the way: go, brake, the wheel, and Hop for the canal that runs
  * across the road. The strips on the road push whoever floats over them.
  *
+ * Jett calls the canal well before it, and Hop pressed anywhere from there on
+ * is kept until Milo is at its edge: a child who presses on the word, or long
+ * before the water, is over just as one who presses at the last moment.
+ *
  * The others are on rails: each is so far round the lap and so far to one side
  * of the road, and picks its own way past whoever is in front of it. They
  * keep off one another, they go round Milo wherever he stands, and they never
@@ -136,7 +140,7 @@ export const HOVER_CUP = {
   /** How far one gets in front of another to take its place, and how long before the next friend that Milo gets past is named. */
   swap: 0.6,
   nameEvery: 5,
-  /** So long after the road ahead has been told of, a bend, the canal or a lap, nobody is named: that matters more, and is to be heard and read to its end. */
+  /** So long after the road ahead has been told of, a bend, the canal or a lap, nobody is named, nor is it told that the first is home: that matters more, and is to be heard and read to its end. */
   hushed: 4,
   /** Going against the road faster than this, for this long, is the wrong way. */
   wrongSpeed: 1.5,
@@ -147,10 +151,10 @@ export const HOVER_CUP = {
   remind: 9,
   /** This far beyond the edge of the road Milo is off it. */
   offRoad: 1.5,
-  /** The canal is called this many seconds before it, but no nearer and no further than this. */
-  callFor: 2.1,
-  callNear: 10,
-  callFar: 42,
+  /** The canal is called so far before it: at full tilt, over the boost strips, that is time enough for all of the words and to press Hop after them. From there on a press is kept for it. */
+  callAt: 75,
+  /** So far from where he was told to hold Back, he is clear of what he was up against. */
+  clearOf: 2.5,
   /** How hard a racer that is home slows for its place; how fast Milo's glides on to his at the most; and how far ahead of itself it looks for the middle of the road. */
   homeBrake: 5,
   homeSpeed: 11,
@@ -234,8 +238,9 @@ export interface HoverCupState {
   place: number;
   /** How many racers are home. */
   homes: number;
-  /** Whether the first is home, so that everybody finishes at the line. */
+  /** Whether the first is home, so that everybody finishes at the line; and whether Milo has been told of it. */
   flag: boolean;
+  flagTold: boolean;
   /** The lap Milo has been told he is on, from 1; nothing before the start line. */
   lap: number;
   /** When a friend he got past was last named, and when the road ahead was last told of. */
@@ -254,6 +259,8 @@ export interface HoverCupState {
   /** How long he has been going the wrong way, and what he was last told to do and has not done yet. */
   wrong: number;
   hint: HoverHint | null;
+  /** Where he was when he was last told to hold Back. */
+  stuck: { x: number; z: number };
 }
 
 export type HoverCupEvent =
@@ -278,7 +285,7 @@ export type HoverCupEvent =
   | { type: "skipped"; lap: number }
   | { type: "hint"; hint: HoverHint }
   | { type: "home"; racer: HoverRacerId; placing: number }
-  /** The first friend is home, and Milo is to finish the lap he is on. */
+  /** He is told that the first friend is home, and that he is to finish the lap he is on. */
   | { type: "flag" }
   | { type: "finish"; placing: number; racers: number }
   | { type: "done"; placing: number; passed: true; boosts: number };
@@ -333,6 +340,7 @@ export function startHoverCup(played: number, seed: number, now: number, course:
     place: HOVER_CUP.miloFrom + 1,
     homes: 0,
     flag: false,
+    flagTold: false,
     lap: 0,
     named: -Infinity,
     spoke: -Infinity,
@@ -345,6 +353,7 @@ export function startHoverCup(played: number, seed: number, now: number, course:
     quietSince: 0,
     wrong: 0,
     hint: null,
+    stuck: { x: racer.x, z: racer.z },
   };
 }
 
@@ -371,11 +380,12 @@ export function hoverGuide(state: HoverCupState, course: HoverCourse): { yaw: nu
   return { yaw: Math.atan2(to.x - racer.x, to.z - racer.z), distance: Math.hypot(to.x - racer.x, to.z - racer.z) };
 }
 
-/** Which button to light: Hop where a press takes him over the canal, and otherwise the one he has been told to hold. */
+/** Which button to light: the one he has been told to hold; or Hop, on his way to the canal, until he has pressed it. */
 export function hoverGlow(state: HoverCupState, course: HoverCourse): "hop" | "go" | "back" | null {
   if (state.phase !== "race") return null;
-  if (hopsOver(state.milo.racer, course.world)) return "hop";
-  return state.hint === "back" ? "back" : state.hint === null ? null : "go";
+  if (state.hint !== null) return state.hint === "back" ? "back" : "go";
+  const { racer, near } = state.milo;
+  return !racer.waits && facing(racer, near, course) > ALONG && hopsOver(racer, course.world) ? "hop" : null;
 }
 
 export function tickHoverCup(state: HoverCupState, now: number, input: HoverInput, course: HoverCourse): { state: HoverCupState; events: HoverCupEvent[] } {
@@ -700,7 +710,6 @@ function homeward(state: HoverCupState, before: readonly HoverRival[], course: H
   // When two come over it at once, the one further on was there first.
   over.sort((a, b) => b.far - a.far);
   over.forEach((rival, i) => events.push({ type: "home", racer: rival.id, placing: state.homes + i + 1 }));
-  if (!state.flag && state.phase === "race") events.push({ type: "flag" });
   const rivals = [...state.rivals];
   over.forEach((rival, i) => {
     // The furthest on of the places still free, on the side of the road it is on if there is one: so that nobody has to change sides with another.
@@ -731,7 +740,7 @@ function placed(state: HoverCupState, events: HoverCupEvent[]): HoverCupState {
   return { ...state, place, named: passed ? state.clock : state.named };
 }
 
-/** What Jett calls out: a few bends on the first lap, and the canal until Milo has hopped it; and what became of the hop. */
+/** What Jett calls out: a few bends on the first lap, and the canal until Milo has hopped it; what became of the hop; and that the first is home. */
 function called(state: HoverCupState, happened: readonly HoverEvent[], course: HoverCourse, events: HoverCupEvent[]): HoverCupState {
   if (state.phase !== "race") return state;
   const { racer, near, far } = state.milo;
@@ -746,13 +755,15 @@ function called(state: HoverCupState, happened: readonly HoverEvent[], course: H
   }
 
   const toEdge = course.canal.edge - near.along;
-  if (!hopped && canalLap < lap && along && !racer.airborne && racer.speed > 1 && toEdge > 0 && toEdge <= clamp(racer.speed * HOVER_CUP.callFor, HOVER_CUP.callNear, HOVER_CUP.callFar)) {
+  if (!hopped && canalLap < lap && along && !racer.airborne && !racer.waits && racer.speed > 1 && toEdge > 0 && toEdge <= HOVER_CUP.callAt) {
     canalLap = lap;
     events.push({ type: "canal" });
   }
 
   const splashed = happened.some((event) => event.type === "splash");
-  if (happened.some((event) => event.type === "hop" && event.over)) leaping = true;
+  // From the edge; or from just beyond it, if he is not in the water yet.
+  const onTheBank = along && toEdge < 0 && near.along < course.canal.far && wetLap < lap;
+  if (happened.some((event) => event.type === "hop" && (event.over || onTheBank))) leaping = true;
   if (splashed) {
     leaping = false;
     if (along && toEdge < 1 && near.along < course.canal.far && wetLap < lap) {
@@ -767,7 +778,10 @@ function called(state: HoverCupState, happened: readonly HoverEvent[], course: H
       events.push({ type: "over" });
     }
   }
-  return { ...state, called: calls, canalLap, wetLap, leaping, hopped, spoke: ofTheRoad(events) ? state.clock : state.spoke };
+  // That can wait until he has heard to its end what was last said: the canal above all.
+  const flagTold = state.flagTold || (state.flag && !ofTheRoad(events) && state.clock - state.spoke >= HOVER_CUP.hushed);
+  if (flagTold && !state.flagTold) events.push({ type: "flag" });
+  return { ...state, called: calls, canalLap, wetLap, leaping, hopped, flagTold, spoke: ofTheRoad(events) ? state.clock : state.spoke };
 }
 
 /** A child who is not getting on is told what to do: soon when it is the wrong way round, and otherwise after a quiet spell; and again after each next one. */
@@ -777,11 +791,13 @@ function told(state: HoverCupState, dt: number, input: HoverInput, course: Hover
   const way = facing(racer, near, course);
   const against = near.distance <= course.halfWidth + HOVER_CUP.beside && way < -0.2 && racer.speed > HOVER_CUP.wrongSpeed;
   const wrong = against ? state.wrong + dt : 0;
+  // He has got on; or he has backed away from what he was up against, and the quiet spell begins again.
   if (!against && far >= state.mark + HOVER_CUP.onward) return { ...state, wrong, mark: far, quietSince: state.clock, hint: null };
+  if (state.hint === "back" && Math.hypot(racer.x - state.stuck.x, racer.z - state.stuck.z) >= HOVER_CUP.clearOf) return { ...state, wrong, quietSince: state.clock, hint: null };
   const quiet = state.clock - state.quietSince;
   const tell = (hint: HoverHint): HoverCupState => {
     events.push({ type: "hint", hint });
-    return { ...state, wrong, quietSince: state.clock, hint };
+    return { ...state, wrong, quietSince: state.clock, hint, stuck: { x: racer.x, z: racer.z } };
   };
   if (against) return wrong >= HOVER_CUP.wrongFor && (state.hint !== "turn" || quiet >= HOVER_CUP.remind) ? tell("turn") : { ...state, wrong };
   if (quiet < HOVER_CUP.quiet) return { ...state, wrong };

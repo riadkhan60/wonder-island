@@ -173,6 +173,7 @@ describe("the hover racer", () => {
 
   it("hops, comes down on its cushion of air, is given a push by a strip, splashes, and bumps softly, on its rounds as in the race", () => {
     const things = [
+      [{ type: "crouch", x: 0, z: 0 }, "pick"],
       [{ type: "hop", x: 0, z: 0, over: false }, "hop"],
       [{ type: "land", x: 0, z: 0, distance: 6 }, "cushion"],
       [{ type: "boost", x: 0, z: 0, strip: 1 }, "boost"],

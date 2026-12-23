@@ -231,7 +231,7 @@ describe("the pictures on the buttons", () => {
 });
 
 describe("the racer's pad", () => {
-  const pad = (glow?: "hop" | "go" | "back") => renderToStaticMarkup(createElement(HoverPad, { glow }));
+  const pad = (glow?: "hop" | "go" | "back", kept?: boolean) => renderToStaticMarkup(createElement(HoverPad, { glow, kept }));
 
   it("has the wheel, Back and Go, and Hop, with the very words that Jett uses", () => {
     const html = pad();
@@ -247,6 +247,14 @@ describe("the racer's pad", () => {
     expect(lit("hop")).toEqual(["Hop"]);
     expect(lit("go")).toEqual(["Go"]);
     expect(lit("back")).toEqual(["Back"]);
+  });
+
+  it("keeps Hop pressed in while a press of it is kept for the canal, whatever else is lit", () => {
+    const down = (html: string) => html.split("<button").slice(1).filter((button) => /data-kept/.test(button)).map((button) => /pedal__word">([^<]+)</.exec(button)?.[1]);
+    expect(down(pad())).toEqual([]);
+    expect(down(pad("hop"))).toEqual([]);
+    expect(down(pad(undefined, true))).toEqual(["Hop"]);
+    expect(down(pad("go", true))).toEqual(["Hop"]);
   });
 
   it("drives the racer as the keys do: Go and Back on the stick, and Hop on the jump key's hold", () => {

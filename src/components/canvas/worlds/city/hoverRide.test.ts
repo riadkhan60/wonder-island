@@ -14,7 +14,7 @@ import { poseAt } from "@/game/world/track";
 import { hits } from "@/test/solids";
 import { heldPose } from "../../characters/miloRide";
 import { skeleton } from "@/test/miloBody";
-import { carryInRacer, CLOSING, closingShot, HOVER_SHOT, keyTurn, LEAN, liftLight, racerPlace, racerShot, rejoice, wayArrow } from "./hoverRide";
+import { carryInRacer, CLOSING, closingShot, crouching, HOVER_SHOT, keyTurn, LEAN, liftGlow, liftLight, racerPlace, racerShot, rejoice, wayArrow } from "./hoverRide";
 import { RACER, RACER_HANDS, RACER_SEAT } from "./racers";
 import { buildSolids } from "./solids";
 
@@ -64,6 +64,30 @@ describe("where a racer is drawn", () => {
       const slow = racerPlace({ ...fast, speed: 2, drift: 0 }, 0, 0, CITY_AIR, place());
       expect(Math.abs(slow.roll)).toBeLessThan(Math.abs(at.roll) * 0.5);
     }
+  });
+
+  it("crouches on its cushion of air for a hop that waits, but not down on the road, and its light glows for it; and is up again as it hops", () => {
+    const racer = driven(2, { steer: 0, throttle: 1, brake: 0 })[120];
+    const [up, down] = [0, 1].map((crouch) => racerPlace(racer, 0, 0, CITY_AIR, place(), crouch).y - racer.y);
+    // Far enough to be seen from behind it.
+    expect(up - down).toBeGreaterThan(0.12);
+    for (const [steer, side] of [[1, -1], [-1, 1]]) {
+      const leaning = racerPlace({ ...racer, steer, drift: -steer * 4 }, 0, 0, CITY_AIR, place(), 1);
+      expect(leaning.y + highOf(leaning, [side * (RACER.ring.halfX + RACER.ring.fat), RACER.ring.y, 0]) - racer.y, `steering ${steer}`).toBeGreaterThan(0.05);
+    }
+    // Down within a moment of the press, and up as quickly once it has hopped; the same at any rate of frames.
+    for (const rate of [20, 60, 144]) {
+      let crouch = 0;
+      const after = (seconds: number, waits: boolean) => {
+        for (let i = 0; i < Math.round(seconds * rate); i++) crouch = crouching(crouch, waits, 1 / rate);
+        return crouch;
+      };
+      expect(after(0.05, true), `${rate}`).toBeLessThan(0.7);
+      expect(after(0.25, true), `${rate}`).toBeGreaterThan(0.95);
+      expect(after(0.3, false), `${rate}`).toBeLessThan(0.05);
+    }
+    // The light under it: what a boost makes of it, or the crouch, whichever is more.
+    expect([liftGlow({ boost: 0 }, 0), liftGlow({ boost: 0 }, 1), liftGlow({ boost: HOVER.boostTime }, 0), liftGlow({ boost: HOVER.boostTime / 2 }, 1), liftGlow({ boost: 9 }, 0.2)]).toEqual([0, 1, 1, 1, 1]);
   });
 
   it("points its nose up as it hops and down as it comes back, and never stands on it", () => {

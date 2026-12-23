@@ -45,6 +45,8 @@ export function hoverSounds(event: HoverEvent, knock: (speed: number) => Sound):
       return [knock(event.speed)];
     case "splash":
       return [["splash"]];
+    case "crouch":
+      return [["pick", { rate: vary(0.05) }]];
     case "hop":
       return [["hop", { rate: vary(0.05) }]];
     case "land":

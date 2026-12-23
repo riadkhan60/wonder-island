@@ -86,13 +86,13 @@ const ALONG_THE_ROAD = 0.6;
 /** How far before either bank a hop is meant for it: a little longer than the painted run-up, for those who are quick to press. */
 const RUN_UP = 30;
 
-/** How far ahead the bank of the canal is for a racer on the run-up to it, pointing that way; null anywhere else. */
-function ledge(x: number, z: number, yaw: number): number | null {
+/** How far ahead the bank of the canal is for a racer on the run-up to it, pointing that way; null anywhere else. The way the race goes, it is seen from `from` metres before it. */
+function ledge(x: number, z: number, yaw: number, from: number = RUN_UP): number | null {
   const road = roadNearest(x, z);
   if (road.distance > CIRCUIT.halfWidth) return null;
   const toEdge = HOP_LINE.edge - road.along;
   const toFar = road.along - HOP_LINE.far;
-  if (!(toEdge >= 0 && toEdge <= RUN_UP) && !(toFar >= 0 && toFar <= RUN_UP)) return null;
+  if (!(toEdge >= 0 && toEdge <= from) && !(toFar >= 0 && toFar <= RUN_UP)) return null;
   const pose = poseAt(CIRCUIT_TRACK, road.along);
   const way = Math.sin(yaw) * pose.dirX + Math.cos(yaw) * pose.dirZ;
   if (toEdge >= 0) return way > ALONG_THE_ROAD ? toEdge / way : null;
@@ -139,9 +139,9 @@ const HOME_ROWS: readonly HoverSlot[] = Array.from({ length: 8 }, (_, i) => {
   return { along: FRONT.along - 2.9 - row * (HOVER_CUP.behind + 0.06), side: (i % 2 === 0 ? -1 : 1) * (row % 2 === 0 ? 3.7 : 2.7) };
 });
 
-/** The race road as the Hover Cup is raced on it. */
+/** The race road as the Hover Cup is raced on it. From where Jett calls the canal, a press of Hop is for the canal, and is kept until Milo is there. */
 export const CITY_CUP: HoverCourse = {
-  world: CITY_AIR,
+  world: { ...CITY_AIR, ledge: (x, z, yaw) => ledge(x, z, yaw, HOVER_CUP.callAt), keeps: true },
   lap: LAP_LENGTH,
   halfWidth: CIRCUIT.halfWidth,
   nearest: roadNearest,

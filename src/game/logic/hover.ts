@@ -55,7 +55,7 @@ export const HOVER = {
   airTurn: 0.5,
   /** A hop asked for this long before it is down again is made as soon as it is. */
   remember: 0.25,
-  /** Asked for no more than this many seconds before an edge it hops off at, a hop waits for the edge, as long as it goes on faster than a creep. */
+  /** Asked for no more than this many seconds before an edge it hops off at, a hop waits for the edge, as long as it goes on faster than a creep. In a race it waits however long that takes. */
   waitFor: 1.7,
   creep: 1,
   /** Hopping from this near the edge, it goes at least so fast, and is over. */
@@ -118,10 +118,14 @@ export interface HoverWorld {
   strip(x: number, z: number): number;
   /** How far ahead of a racer pointing this way is an edge that a hop asked for here is meant for; null where it hops at once. */
   ledge(x: number, z: number, yaw: number): number | null;
+  /** Whether a hop is kept for such an edge from as far as `ledge` sees it, however slowly the racer comes and though it stops on the way: so it is in a race, where nobody who presses early is to land in front of it. */
+  keeps?: boolean;
 }
 
 export type HoverEvent =
   | Exclude<KartEvent, { type: "takeoff" }>
+  /** It has been asked for a hop that it keeps for the edge ahead, and crouches for it. */
+  | { type: "crouch"; x: number; z: number }
   /** It hopped; `over` when it was from an edge, and carries it over what is beyond. */
   | { type: "hop"; x: number; z: number; over: boolean }
   /** A boost strip gave it a push. */
@@ -143,10 +147,16 @@ export function hopReach(speed: number): number {
 }
 
 /** Whether Hop, pressed now, carries a racer over the edge ahead of it, at once or as soon as it is there. */
-export function hopsOver(hover: Hover, world: Pick<HoverWorld, "ledge">): boolean {
+export function hopsOver(hover: Hover, world: Pick<HoverWorld, "ledge" | "keeps">): boolean {
   if (hover.airborne) return false;
   const ahead = world.ledge(hover.x, hover.z, hover.yaw);
-  return ahead !== null && (ahead <= HOVER.brink || (hover.speed > HOVER.creep && ahead <= hover.speed * HOVER.waitFor));
+  return ahead !== null && (ahead <= HOVER.brink || isKept(ahead, hover.speed, false, world));
+}
+
+/** Whether a hop waits for an edge so far ahead: one just asked for, or one that `waits` already. Right at the edge a racer that all but stands leaps over there and then. */
+function isKept(ahead: number, speed: number, waits: boolean, world: Pick<HoverWorld, "keeps">): boolean {
+  if (world.keeps) return ahead > HOVER.brink || speed > HOVER.creep;
+  return speed > HOVER.creep && (waits || ahead <= speed * HOVER.waitFor);
 }
 
 /** A racer at rest at a spot. */
@@ -216,9 +226,11 @@ function moved(hover: Hover, input: HoverInput, dt: number, world: HoverWorld, e
   let waits = hover.waits;
   if (!airborne && (wish > 0 || waits)) {
     const ahead = world.ledge(hover.x, hover.z, yaw);
-    const coming = ahead !== null && (waits ? speed > HOVER.creep : ahead <= speed * HOVER.waitFor);
-    if (coming && ahead > speed * dt) waits = true;
-    else if (waits && !coming) waits = false;
+    const kept = ahead !== null && isKept(ahead, speed, waits, world);
+    if (kept && ahead > speed * dt) {
+      if (!waits) events.push({ type: "crouch", x: hover.x, z: hover.z });
+      waits = true;
+    } else if (waits && !kept && !(world.keeps && ahead !== null)) waits = false;
     else {
       waits = false;
       airborne = true;

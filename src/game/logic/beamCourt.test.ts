@@ -506,6 +506,7 @@ describe("turning the mirrors", () => {
     const one = later(1, 9, 0);
     // Where there is only the one, the press is heard and nothing changes.
     expect(pressBeams(one, "go")).toMatchObject({ state: { pick: one.pick, angles: one.angles }, events: [{ type: "end" }] });
+    for (const phase of ["rest", "finish", "done"] as const) expect(pressBeams({ ...one, phase }, "go").events).toEqual([]);
     const over = obeyed(later(2, 9, 0)).state;
     expect(over.phase).toBe("rest");
     expect(pressBeams(over, "up")).toEqual({ state: over, events: [] });

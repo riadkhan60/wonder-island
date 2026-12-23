@@ -146,19 +146,19 @@ export const PEDALS: Readonly<Record<"back" | "go" | "hop", { word: string; push
 };
 export type HoverPedal = keyof typeof PEDALS;
 
-function PedalButton({ pedal, glow }: { pedal: HoverPedal; glow: boolean }) {
+function PedalButton({ pedal, glow, kept }: { pedal: HoverPedal; glow: boolean; kept?: boolean }) {
   const { word, push, icon, className } = PEDALS[pedal];
   const hold = useHold(push);
   return (
-    <button type="button" className={`btn ${className}`} data-glow={glow ? "" : undefined} {...hold}>
+    <button type="button" className={`btn ${className}`} data-glow={glow ? "" : undefined} data-kept={kept ? "" : undefined} {...hold}>
       <Icon name={icon} />
       <span className="pedal__word">{word}</span>
     </button>
   );
 }
 
-/** The hover racer under two thumbs: the wheel on one side, and on the other Back and Go, with Hop over them. */
-export function HoverPad({ glow }: { glow?: HoverPedal }) {
+/** The hover racer under two thumbs: the wheel on one side, and on the other Back and Go, with Hop over them, which stays pressed in while a press of it is kept for the canal. */
+export function HoverPad({ glow, kept }: { glow?: HoverPedal; kept?: boolean }) {
   return (
     <div className="drives" data-kind="hover">
       <div className="drives__wheel" role="group" aria-label="Steering wheel">
@@ -169,7 +169,7 @@ export function HoverPad({ glow }: { glow?: HoverPedal }) {
         <PedalButton pedal="back" glow={glow === "back"} />
         <PedalButton pedal="go" glow={glow === "go"} />
       </div>
-      <PedalButton pedal="hop" glow={glow === "hop"} />
+      <PedalButton pedal="hop" glow={glow === "hop"} kept={kept} />
     </div>
   );
 }

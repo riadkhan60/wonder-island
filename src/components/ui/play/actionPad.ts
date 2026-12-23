@@ -752,6 +752,8 @@ export interface ActivityView {
   /** And those of the city's; and which of the hover racer's glows, to help. */
   city?: CityPad;
   hover?: "hop" | "go" | "back";
+  /** And whether Hop has been pressed for the canal ahead, and is kept until he is there. */
+  kept?: boolean;
   race: RaceCard | null;
   tally: RoundCount | null;
   /** The pedal that glows in the kart, to help. */
@@ -787,6 +789,7 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     pad: gardenPad(game) ?? undefined,
     city: cityPad(game) ?? undefined,
     hover: (game.id === "hovering" && hoverGlow(game.state, CITY_CUP)) || undefined,
+    kept: (game.id === "hovering" && game.state.milo.racer.waits) || undefined,
     race: game.id === "laps" ? raceCard(game.state) : game.id === "sailing" ? regattaCard(game.state) : game.id === "hovering" ? cupCard(game.state) : engineRace(game),
     tally: roundCount(game),
     pedal: (game.id === "laps" && cupGlow(game.state)) || undefined,

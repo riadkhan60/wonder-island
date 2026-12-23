@@ -4,7 +4,6 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { CITY_AIR } from "@/game/logic/cityDriving";
-import { HOVER } from "@/game/logic/hover";
 import { HOVER_RACERS } from "@/game/logic/hoverCup";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
@@ -16,7 +15,7 @@ import { simplifierReady } from "../../lib/simplify";
 import { useQuality } from "../../lib/useQuality";
 import { batchField, disposeShapes, FieldArrivals, newFieldShapes, type FieldBatch } from "../canyon/field";
 import { cityView } from "./cityView";
-import { keyTurn, liftLight, wayArrow } from "./hoverRide";
+import { keyTurn, liftGlow, liftLight, wayArrow } from "./hoverRide";
 import { LIFT_LIGHT } from "./palette";
 import { buildJoeyRider, buildKey, buildRacer, buildWayArrow, JOEY_SEATS, KEY_AT, RACER_DETAIL, racerSteps } from "./racers";
 
@@ -155,7 +154,7 @@ export function HoverField() {
     }
     if (joeys.current) joeys.current.visible = false;
     drawing?.begin();
-    racers.forEach(({ driver, hover, place }, i) => {
+    racers.forEach(({ driver, hover, crouch, place }, i) => {
       matrix.compose(position.set(place.x, place.y, place.z), quaternion.setFromEuler(turned.set(place.pitch, place.yaw, place.roll)), one);
       if (driver === "milo") {
         if (milo.current) {
@@ -178,9 +177,9 @@ export function HoverField() {
       }
       turns.current.keys[i] = keyTurn(turns.current.keys[i], hover.speed, since) % (Math.PI * 2);
       keys.current?.setMatrixAt(i, step.makeRotationZ(turns.current.keys[i]).setPosition(...KEY_AT).premultiply(matrix));
-      const push = Math.min(1, hover.boost / HOVER.boostTime);
-      lights.current?.setMatrixAt(i, liftLight(hover, push, CITY_AIR, step));
-      lights.current?.setColorAt(i, colour.lerpColors(CALM, BOOST, Math.min(1, push * 3)));
+      const glow = liftGlow(hover, crouch);
+      lights.current?.setMatrixAt(i, liftLight(hover, glow, CITY_AIR, step));
+      lights.current?.setColorAt(i, colour.lerpColors(CALM, BOOST, Math.min(1, glow * 3)));
       if (shades.current) {
         const floor = CITY_AIR.floor(hover.x, hover.z, hover.y);
         const wide = 1.15 * blobSize(hover.y - floor);

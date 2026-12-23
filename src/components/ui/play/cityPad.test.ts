@@ -464,6 +464,10 @@ describe("the city's games among the others", () => {
     const told = (hint: "go" | "back") => activityView(session({ ...race, state: { ...race.state, phase: "race", hint } }), true).hover;
     expect(told("go")).toBe("go");
     expect(told("back")).toBe("back");
+    // Hop, pressed on the way to the canal, stays down until he is there.
+    expect(view.kept).toBeUndefined();
+    const { racer } = race.state.milo;
+    expect(activityView(session({ ...race, state: { ...race.state, phase: "race", milo: { ...race.state.milo, racer: { ...racer, waits: true } } } }), true).kept).toBe(true);
   });
 
   it("change what is on the screen only when something changes: the overlay is not drawn afresh every frame", () => {
