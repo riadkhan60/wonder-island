@@ -9,21 +9,20 @@ import type { Point3 } from "@/game/world/types";
 import { at, ball, box, cylinder, disc, extrude, insideOut, merge, paint, paintFaces, part, rod, starShape, torus, turned, twoSided, type Transform, type Triangle, type Vec3 } from "../../lib/geometry";
 import { CREAM, GOLD, INSIDE, LAMP, LIT_WINDOW, WOOD, type LampTone } from "./palette";
 
-/** Something that has been built: its parts in daylight, those that are lit from inside, and those that lie flat on the ground. */
+/** Something that has been built: its parts in daylight, and those that are lit from inside. */
 export interface Built {
   solid: THREE.BufferGeometry[];
   glow: THREE.BufferGeometry[];
-  flat: THREE.BufferGeometry[];
 }
 
-export const built = (solid: THREE.BufferGeometry[], glow: THREE.BufferGeometry[] = [], flat: THREE.BufferGeometry[] = []): Built => ({ solid, glow, flat });
+export const built = (solid: THREE.BufferGeometry[], glow: THREE.BufferGeometry[] = []): Built => ({ solid, glow });
 
 /** Several built things as one. */
-export const together = (...things: Built[]): Built => built(things.flatMap((t) => t.solid), things.flatMap((t) => t.glow), things.flatMap((t) => t.flat));
+export const together = (...things: Built[]): Built => built(things.flatMap((t) => t.solid), things.flatMap((t) => t.glow));
 
 /** A built thing moved, turned and sized. */
 export function moved(thing: Built, transform: Transform): Built {
-  for (const parts of [thing.solid, thing.glow, thing.flat]) for (const geometry of parts) at(geometry, transform);
+  for (const parts of [thing.solid, thing.glow]) for (const geometry of parts) at(geometry, transform);
   return thing;
 }
 
@@ -31,9 +30,9 @@ export function moved(thing: Built, transform: Transform): Built {
 export const stood = (thing: Built, place: Point3 & { yaw?: number }): Built => moved(thing, { p: [place.x, place.y, place.z], r: [0, place.yaw ?? 0, 0] });
 
 /** The parts of a built thing joined, those of each sort in one geometry; null where it has none of a sort. */
-export function joined(thing: Built): { solid: THREE.BufferGeometry | null; glow: THREE.BufferGeometry | null; flat: THREE.BufferGeometry | null } {
+export function joined(thing: Built): { solid: THREE.BufferGeometry | null; glow: THREE.BufferGeometry | null } {
   const join = (parts: THREE.BufferGeometry[]) => (parts.length > 0 ? merge(parts) : null);
-  return { solid: join(thing.solid), glow: join(thing.glow), flat: join(thing.flat) };
+  return { solid: join(thing.solid), glow: join(thing.glow) };
 }
 
 const TURN = Math.PI * 2;
@@ -148,11 +147,11 @@ export function roundWindow(radius: number, frame: string): Built {
 /**
  * Many things at once, for as few drawings as can be: what is in daylight stays
  * apart, one piece for each thing, so that whatever is out of sight is left out;
- * all that glows is one piece, and so is all that lies flat.
+ * all that glows is one piece.
  */
-export function gathered(things: readonly Built[]): { solids: THREE.BufferGeometry[]; glow: THREE.BufferGeometry | null; flat: THREE.BufferGeometry | null } {
-  const { glow, flat } = joined({ ...together(...things), solid: [] });
-  return { solids: things.flatMap(({ solid }) => (solid.length ? [merge(solid)] : [])), glow, flat };
+export function gathered(things: readonly Built[]): { solids: THREE.BufferGeometry[]; glow: THREE.BufferGeometry | null } {
+  const { glow } = joined({ ...together(...things), solid: [] });
+  return { solids: things.flatMap(({ solid }) => (solid.length ? [merge(solid)] : [])), glow };
 }
 
 /** A star cut from wood, looking along +z. Only a big one has its edges rounded. */

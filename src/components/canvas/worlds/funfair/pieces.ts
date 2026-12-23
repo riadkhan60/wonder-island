@@ -187,8 +187,38 @@ export function buildStation(): Geo {
   return merge(parts);
 }
 
-/** The place a hill is to be carried to: a bright kerb along the front of the deck, from one dip to the next. */
-export const buildPlace = (): Geo => part(box(pitch - 0.5, 0.2, 0.16), PAINT.sun, { p: [0, 0.1, 0.98] });
+/** How far the golden line round a lit hill keeps from the middle of the rails, and how far out it reaches; the dark line outside it; how far short of the dips it stops; and how far back it stands, behind the boards. */
+const OUTLINE = { from: 0.1, to: 0.5, dark: 0.6, short: 0.25, back: -BOARD_OUT - 0.06 } as const;
+
+/**
+ * The golden line that shows which hill is meant, or where it belongs: over
+ * the rails from one dip to the next, with a dark line outside it, as one of
+ * the hills is just as golden, and a kerb along the front of the deck. It
+ * keeps the same way off the rails all along, as a ball would that is rolled
+ * over them, and stands behind the hills, so that their numbers can be read.
+ */
+export function buildOutline(height: number): Geo {
+  const line = alongTrack(-HALF_PITCH + OUTLINE.short, HALF_PITCH - OUTLINE.short);
+  /** How high over the deck a line lies at `x` that keeps so far off the rails. */
+  const over = (off: number, x: number): number => {
+    const ways = Array.from({ length: 25 }, (_, k) => (Math.PI * k) / 24);
+    return Math.max(...ways.map((way) => rise(height, x + Math.cos(way) * off) + RAILS.over + Math.sin(way) * off));
+  };
+  const band = (from: number, to: number, colour: string): Geo => {
+    const triangles: Vec3[][] = [];
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1], line[i]];
+      const [p, q, r, s] = ([[a, from], [b, from], [b, to], [a, to]] as const).map(([x, off]): Vec3 => [x, over(off, x), OUTLINE.back]);
+      triangles.push([p, q, r], [p, r, s]);
+    }
+    return paint(faces(triangles), colour);
+  };
+  return merge([
+    band(OUTLINE.from, OUTLINE.to, PAINT.sun),
+    band(OUTLINE.to, OUTLINE.dark, PAINT.plum),
+    part(box(pitch - OUTLINE.short * 2, 0.3, 0.16), PAINT.sun, { p: [0, 0.15, 0.98] }),
+  ]);
+}
 
 /** Where Milo sits in the car, over its rails and from its middle. */
 export const CAR_SEAT = { up: 0.42, back: 0.18 } as const;
@@ -231,6 +261,9 @@ export function buildLamp(): Geo {
     part(cylinder(0.05, 0.09, 0.07, 7), WOOD.dark, { p: [0, 0.53, 0] }),
   ]);
 }
+
+/** The ring that lies round the lamp that is meant: golden like the line round a lit hill or tile, and with a dark line outside it like theirs. */
+export const buildLampRing = (): Geo => merge([part(ring(0.4, 0.64, 0.04, 20), PAINT.sun, { p: [0, 0.06, 0] }), part(ring(0.64, 0.72, 0.04, 20), PAINT.plum, { p: [0, 0.06, 0] })]);
 
 /** The hole: dark, with a pale rim, and a flag beside it that flies clear of the ball. */
 export function buildHole(): Geo {
@@ -283,7 +316,7 @@ export function buildChute(): Geo {
   const [from, to] = [1.12, CHUTE.reach];
   const long = to - from;
   return merge([
-    paintFaces(ring(1.09, CHUTE.round, 0.07, 24), (p) => (sliceOf(p, 24) % 2 ? PAINT.violet : PAINT.plum)),
+    at(paintFaces(ring(1.09, CHUTE.round, 0.07, 24), (p) => (sliceOf(p, 24) % 2 ? PAINT.violet : PAINT.plum)), { p: [0, 0.05, 0] }),
     part(box(wide * 2, 0.05, long), PAINT.sun, { p: [0, 0.06, from + long / 2] }),
     part(lying(arrow(from + 0.24, to - 0.08, 0.05, 0.17, 0)), PAINT.plum, { p: [0, 0.09, 0] }),
     ...[-1, 1].map((side) => part(softBox(0.09, 0.24, long, 0.03, 1), PAINT.violet, { p: [side * (wide + 0.04), 0.12, from + long / 2] })),
@@ -535,9 +568,10 @@ export type PieceKind =
   | `number-${number}`
   | "station"
   | "car"
-  | "place"
+  | `outline-${number}`
   | "ball"
   | "lamp"
+  | "lit-lamp"
   | "hole"
   | "aim"
   | "dot"
@@ -574,9 +608,9 @@ const TEE = 4.4;
 const PLAIN: Partial<Record<PieceKind, () => Piece>> = {
   station: () => ({ solid: buildStation() }),
   car: buildCar,
-  place: () => ({ glow: buildPlace() }),
   ball: () => ({ glow: buildGolfBall() }),
   lamp: () => ({ glow: buildLamp() }),
+  "lit-lamp": () => ({ glow: buildLampRing() }),
   hole: () => ({ solid: buildHole() }),
   aim: () => ({ glow: buildAimArrow() }),
   dot: () => ({ glow: buildDot() }),
@@ -607,6 +641,8 @@ export function pieceOf(kind: PieceKind): Piece {
       return { solid: buildStart(Number(which)) };
     case "number":
       return { solid: buildNumber(Number(which)) };
+    case "outline":
+      return { glow: buildOutline(Number(which)) };
     case "rings":
       return { glow: buildRings({ x: Number(which) / 10, z: TEE }, 7, 0) };
     case "badge":

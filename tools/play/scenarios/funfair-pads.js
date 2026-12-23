@@ -3,7 +3,7 @@
 //   SIZES=1280x720,844x390,360x640 node tools/play/play.js tools/play/scenarios/funfair-pads.js 1280 720
 //
 // Each game is begun once in every round and put into the state to be looked at; then the window is made each size
-// in turn. TOUCH=1 for a touch screen. GAMES=, ONLY=<part of a name> pick some of them. NOTCH=1 keeps a phone's safe
+// in turn. TOUCH=1 for a touch screen. GAMES=, ONLY=<parts of names> pick some. NOTCH=1 keeps a phone's safe
 // edges free. The pictures are tools/play/shots/pad-<game>-<what>-<width>x<height>.png. With HUD=<file.json> copies
 // of all of these screens are kept for games-fit.js.
 
@@ -13,6 +13,8 @@ const LOOKS = {
     [1, 'asked', () => ({})],
     [1, 'lit', () => ({ lit: true })],
     [2, 'held', () => ({ held: true, pick: 2 })],
+    // Help lit with the hill in hand that is wanted next: where it belongs is shown.
+    [2, 'carry', ({ hills }) => { const want = [...hills].sort((a, b) => b - a); return { lit: true, held: true, pick: hills.indexOf(want[want.findIndex((height, i) => hills[i] !== height)]) + 1 }; }],
     [3, 'start', () => ({ lit: true })],
     // The hills from the tallest to the lowest, and the car sent: the last one right, and Milo gets on.
     [1, 'riding', (s) => ({ hills: [...s.hills].sort((a, b) => b - a), right: s.need - 1, pick: 0 }), 'go', () => window.__WONDER__.game.getState().activity?.game.state.riding],
@@ -20,21 +22,27 @@ const LOOKS = {
   ],
   putting: [
     [1, 'asked', () => ({})],
-    [2, 'wall', () => ({ lit: true })],
+    // Aimed at another lamp than the one that is wanted, which is lit.
+    [1, 'lamp', (s) => ({ lit: true, aim: (s.want.aim + 2) % 7 })],
+    [1, 'lit', (s) => ({ lit: true, aim: s.want.aim })],
+    [2, 'wall', (s) => ({ lit: true, aim: (s.want.aim + 2) % 7 })],
     [3, 'mill', () => ({ lit: true })],
     [3, 'done', () => ({ phase: 'done' })],
   ],
   tossing: [
     [1, 'asked', () => ({ over: [5, 5, 2] })],
+    [1, 'lit', () => ({ lit: true })],
     [3, 'again', () => ({ total: 18, over: [2, 2, 2, 2, 2, 2], before: [10, 5, 3], lit: true })],
   ],
   wheeling: [
     [1, 'cards', () => ({})],
+    [1, 'lit', () => ({ lit: true })],
     [2, 'ways', () => ({ lit: true })],
     [3, 'who', () => ({ lit: true })],
   ],
   tiling: [
     [1, 'tray', () => ({})],
+    [1, 'lit', () => ({ lit: true })],
     [2, 'six', () => ({ lit: true })],
     [2, 'laid', (s) => ({ laid: s.laid.map((_, i) => (i === 0 ? { kind: s.tiles[0], turn: s.turns[0], ...s.at } : null)), order: [0], hand: 1 })],
     [1, 'count', (s) => ({ step: 'count', hand: null, choices: [s.floor.squares - 1, s.floor.squares, s.floor.squares + 2], lit: true })],
@@ -72,7 +80,7 @@ module.exports = async (page, h) => {
   if (process.env.NOTCH) await page.addStyleTag({ content: ':root { --safe-left: 47px !important; --safe-right: 47px !important; --safe-bottom: 21px !important; }' });
   for (const id of (process.env.GAMES || Object.keys(LOOKS).join(',')).split(',')) {
     for (const [round, what, change, press, shows] of LOOKS[id]) {
-      if (process.env.ONLY && !what.includes(process.env.ONLY)) continue;
+      if (process.env.ONLY && !process.env.ONLY.split(',').some((part) => what.includes(part))) continue;
       await W(([game, won]) => {
         const { progress } = window.__WONDER__;
         const all = progress.getState().progress;

@@ -180,23 +180,32 @@ export function buildCarouselStand(): Built {
 
 /** How far the boards of the stage reach, and the ring round them. */
 export const BOARDS = { radius: 5.3, rim: 5.58 } as const;
-/** How high what lies flat on the ground lies over it. */
-const FLAT = 0.022;
+/** How high a floor of boards or cloth lies over the grass. */
+export const FLOOR = 0.022;
 
-/** The stage: a round floor of boards flush with the grass, and little footlights along its front. */
+/**
+ * The stage: a round floor of boards all but flush with the grass, and little
+ * footlights along its front. The floor is a solid thing and not paint on the
+ * grass, which is drawn nearer than it lies (`roadMaterial`), the more so the
+ * farther off the camera is: the lines between the squares would be lost.
+ */
 export function buildStage(): Built {
-  const flat: THREE.BufferGeometry[] = [];
+  const floor: THREE.BufferGeometry[] = [];
   const { radius, rim } = BOARDS;
   const count = 18;
   for (let i = 0; i < count; i++) {
-    const [near, far] = [-radius + (i / count) * 2 * radius, -radius + ((i + 1) / count) * 2 * radius];
-    const [a, b] = [near, far].map((z) => Math.sqrt(Math.max(0, radius * radius - z * z)));
-    flat.push(paint(skin([[[-a, FLAT, near], [a, FLAT, near]], [[-b, FLAT, far], [b, FLAT, far]]]), i % 2 ? STAGE.board : STAGE.boardDeep));
+    // The ends of each board follow the round of the stage, up to the ring.
+    const across = Array.from({ length: 5 }, (_, k): Vec3[] => {
+      const z = -radius + ((i + k / 4) / count) * 2 * radius;
+      const half = Math.sqrt(Math.max(0, radius * radius - z * z));
+      return [[-half, FLOOR, z], [half, FLOOR, z]];
+    });
+    floor.push(paint(skin(across), i % 2 ? STAGE.board : STAGE.boardDeep));
   }
-  flat.push(part(skin([radius - 0.12, rim].map((r) => Array.from({ length: 49 }, (_, k): Vec3 => [Math.sin((k / 48) * TURN) * r, FLAT + 0.006, Math.cos((k / 48) * TURN) * r]))), PAINT.plum));
+  floor.push(part(skin([radius - 0.12, rim].map((r) => Array.from({ length: 49 }, (_, k): Vec3 => [Math.sin((k / 48) * TURN) * r, FLOOR + 0.006, Math.cos((k / 48) * TURN) * r]))), PAINT.plum));
   const lights = Array.from({ length: 9 }, (_, i) => ((i - 4) / 9) * 2.5);
   const solid = lights.map((a) => part(dome(0.17, 8, 3), CREAM, { p: [Math.sin(a) * 5.85, -0.01, Math.cos(a) * 5.85], s: [1, 0.85, 1] }));
-  return built(solid, bulbs(lights.map((a): Vec3 => [Math.sin(a) * 5.75, 0.1, Math.cos(a) * 5.75]), 0.09, ["gold", "peach"]), flat);
+  return built([...floor, ...solid], bulbs(lights.map((a): Vec3 => [Math.sin(a) * 5.75, 0.1, Math.cos(a) * 5.75]), 0.09, ["gold", "peach"]));
 }
 
 /** One piece of the shell behind the stage: a tall petal that leans back a little, with ribs, and lights along its top. */
@@ -242,10 +251,11 @@ export function buildHoopTent(): Built {
     part(cylinder(0.03, 0.04, 0.75, 5), WOOD.deep, { p: [0, eaves + 1.82, 0] }),
     paint(twoSided([[[0, eaves + 2.17, 0], [0.72, eaves + 1.97, 0.06], [0, eaves + 1.77, 0]]], "each"), PAINT.rose),
     part(ball(0.1, 1), GOLD, { p: [0, eaves + 2.2, 0] }),
+    part(disc(radius - deep / 2, 24), CLOTH.inside, { p: [0, FLOOR, 0] }),
   ];
   // More hoops lie ready at the back of the counter.
   const spare = [[-1.5, 0], [-1.5, 1], [1.3, 0]].map(([x, up]) => at(buildHoop(), { p: [x, height + 0.05 + up * HOOP.thick, -Math.sqrt(radius * radius - x * x)] }));
-  return together(built([...solid, ...spare], bulbs(ringOf(slices, 4.34, eaves - 0.02), 0.09, ["gold", "aqua"]), [part(disc(radius - deep / 2, 24), CLOTH.inside, { p: [0, FLAT, 0] })]), buildPegs());
+  return together(built([...solid, ...spare], bulbs(ringOf(slices, 4.34, eaves - 0.02), 0.09, ["gold", "aqua"])), buildPegs());
 }
 
 /** How high the walls round the green are, and how thick: low enough for Milo to step over. */
@@ -267,12 +277,12 @@ export function buildGolfGreen(): Built {
   }
   const posts = [-1, 1].flatMap((x) => [-1, 1].map((z): Vec3 => [x * middle, height, z * middle]));
   for (const [x, y, z] of posts) solid.push(part(cylinder(0.2, 0.22, height + 0.3, 8), WOOD.deep, { p: [x, y - (height + 0.3) / 2 + 0.01, z] }));
-  // The felt is mown in broad bands, like a lawn.
-  const flat = Array.from({ length: 7 }, (_, i) => {
+  // The felt is mown in broad bands, like a lawn. It is as solid as the stage's floor, for the rings that lie on it.
+  const felt = Array.from({ length: 7 }, (_, i) => {
     const wide = (HALF_GREEN * 2 + 0.1) / 7;
     return part(disc(1, 4), i % 2 ? GREEN.felt : GREEN.feltDeep, { p: [(i - 3) * wide, FELT, 0], r: [0, Math.PI / 4, 0], s: 1 });
   }).map((g, i) => squareTo(g, ((HALF_GREEN * 2 + 0.1) / 7) * (i - 3), (HALF_GREEN * 2 + 0.1) / 7, HALF_GREEN * 2 + 0.1));
-  return built(solid, bulbs(posts.map(([x, , z]): Vec3 => [x, height + 0.01, z]), 0.075, ["gold"]), flat);
+  return built([...solid, ...felt], bulbs(posts.map(([x, , z]): Vec3 => [x, height + 0.01, z]), 0.075, ["gold"]));
 }
 
 /** Stretches a flat four-cornered piece to a band `wide` across and `deep` along, its middle at `x`. */

@@ -10,6 +10,7 @@ import { GREEN as PUTTING } from "@/game/logic/lanternGolf";
 import { bounds, corners, ready, triangles } from "@/test/models";
 import { type Built, gathered, joined } from "./kit";
 import {
+  BOARDS,
   buildBasket,
   buildCarouselStand,
   buildCloth,
@@ -29,12 +30,14 @@ import {
   buildWagon,
   buildWheelStand,
   buildWindmill,
+  FELT,
+  FLOOR,
   PLACES,
   TOWER,
 } from "./landmarks";
 import { buildSolids } from "./solids";
 
-const all = (thing: Built) => [...thing.solid, ...thing.glow, ...thing.flat];
+const all = (thing: Built) => [...thing.solid, ...thing.glow];
 const points = (thing: Built) => all(thing).flatMap(corners);
 const box = (thing: Built) => bounds(points(thing));
 /** Every drawn face of some geometries as something a ray can hit. */
@@ -66,22 +69,21 @@ describe("the landmarks of Lantern Fair", () => {
     expect(Math.max(...points(build()).map((p) => Math.hypot(p.x, p.z)))).toBeLessThan(radius + (radius > 6 ? 0 : 0.35));
   });
 
-  it("are drawn place by place where the sun falls on them, and all together where they glow or lie flat, with nothing lost", () => {
+  it("are drawn place by place where the sun falls on them, and all together where they glow, with nothing lost", () => {
     const built = () => Object.values(PLACES).map((build) => build());
-    const { solids, glow, flat } = gathered(built());
+    const { solids, glow } = gathered(built());
     expect(solids).toHaveLength(Object.keys(PLACES).length);
     const apart = built().map(joined);
     solids.forEach((solid, i) => expect(triangles(solid)).toBe(triangles(apart[i].solid!)));
     const sum = (geometries: (THREE.BufferGeometry | null)[]) => geometries.reduce((all, geometry) => all + (geometry ? triangles(geometry) : 0), 0);
     expect(triangles(glow!)).toBe(sum(apart.map((thing) => thing.glow)));
-    expect(triangles(flat!)).toBe(sum(apart.map((thing) => thing.flat)));
   });
 
   it("are painted and lit, whatever they are made of, and cost no more than forty-two thousand triangles together", () => {
     let count = 0;
     for (const build of Object.values(PLACES)) {
-      const { solid, glow, flat } = joined(build());
-      for (const geometry of [solid, glow, flat]) {
+      const { solid, glow } = joined(build());
+      for (const geometry of [solid, glow]) {
         if (!geometry) continue;
         ready(geometry);
         count += triangles(geometry);
@@ -171,7 +173,7 @@ describe("the landmarks of Lantern Fair", () => {
   });
 
   it("hangs the bats' house upside down from its arch, clear of the ground, with its porch open to the south", () => {
-    const { min } = box({ solid: buildHangingHouse().solid.filter((g) => g.userData.hung), glow: [], flat: [] });
+    const { min } = box({ solid: buildHangingHouse().solid.filter((g) => g.userData.hung), glow: [] });
     expect(min.y).toBeGreaterThan(0.2);
     // Its roof is under it: the house gets narrower towards the ground.
     const hung = buildHangingHouse().solid.filter((g) => g.userData.hung).flatMap(corners);
@@ -192,12 +194,24 @@ describe("the landmarks of Lantern Fair", () => {
     expect(RAIL.z - HANGING_HOUSE_SITE.z).toBeGreaterThan(HANGING_HOUSE.radius);
   });
 
-  it("lays the stage flat on the grass with its shell behind it, and nothing standing where the tiles go", () => {
+  /** How high the top of a built thing is at a place, or -1 where there is none of it. */
+  const topAt = (thing: Built, x: number, z: number) => 1 - (hits(thing.solid, new THREE.Vector3(x, 1, z), new THREE.Vector3(x, -1, z))[0]?.distance ?? 2);
+
+  // Paint on the grass is drawn a little nearer than it lies, the nearer the farther off the camera is: over such paint the rings of the golf
+  // and the lines between the squares would be lost on a small screen.
+  it("lays the stage on the grass as a solid floor, with its shell behind it and nothing standing where the tiles go", () => {
     const stage = buildStage();
-    const flat = bounds(stage.flat.flatMap(corners));
-    expect(flat.min.y).toBeGreaterThan(0.005);
-    expect(flat.max.y).toBeLessThan(0.04);
-    for (const p of [...stage.solid, ...stage.glow].flatMap(corners)) expect(Math.hypot(p.x, p.z)).toBeGreaterThan(4.6);
+    for (let x = -5; x <= 5; x += 0.45) {
+      for (let z = -5; z <= 5; z += 0.45) {
+        if (Math.hypot(x, z) > BOARDS.radius - 0.1) continue;
+        // The ring round the boards lies a little over their ends.
+        expect(topAt(stage, x, z), `${x}, ${z}`).toBeGreaterThan(FLOOR - 0.001);
+        expect(topAt(stage, x, z), `${x}, ${z}`).toBeLessThan(FLOOR + 0.01);
+      }
+    }
+    expect(FLOOR).toBeGreaterThan(0.015);
+    expect(FLOOR).toBeLessThan(0.04);
+    for (const p of points(stage)) if (Math.hypot(p.x, p.z) < 4.6) expect(p.y).toBeLessThan(0.04);
     for (const panel of STAGE_SHELL) expect(Math.hypot(panel.x - STAGE_SITE.x, panel.z - STAGE_SITE.z)).toBeGreaterThan(5.5);
   });
 
@@ -208,9 +222,13 @@ describe("the landmarks of Lantern Fair", () => {
       expect(found[0].distance).toBeCloseTo(PUTTING.half, 1);
     }
     expect(box(green).max.y).toBeLessThan(0.34);
-    // The felt lies over the ground everywhere.
-    const felt = bounds(green.flat.flatMap(corners)).min.y;
-    for (let x = -5.2; x <= 5.2; x += 0.8) for (let z = -5.2; z <= 5.2; z += 0.8) expect(terrainHeight(GOLF_SITE.x + x, GOLF_SITE.z + z) - terrainHeight(GOLF_SITE.x, GOLF_SITE.z)).toBeLessThan(felt);
+    // The felt is a solid floor too, over the ground everywhere.
+    for (let x = -5.2; x <= 5.2; x += 0.8) {
+      for (let z = -5.2; z <= 5.2; z += 0.8) {
+        expect(topAt(green, x, z)).toBeCloseTo(FELT, 3);
+        expect(terrainHeight(GOLF_SITE.x + x, GOLF_SITE.z + z) - terrainHeight(GOLF_SITE.x, GOLF_SITE.z)).toBeLessThan(FELT - 0.02);
+      }
+    }
   });
 
   it("carries the coaster's deck from its station to its end, on legs that reach the ground", () => {

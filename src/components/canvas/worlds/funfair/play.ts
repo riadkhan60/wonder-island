@@ -19,7 +19,7 @@ import { COASTER_SITE, GOLF_SITE, STAGE_SITE } from "@/game/world/funfair/sites"
 import type { Point3 } from "@/game/world/types";
 import { ARMS_UP } from "../../characters/miloRide";
 import { carryInCabin } from "../peaks/carry";
-import { FELT, WHEEL_LEVER, WHEELWORK } from "./landmarks";
+import { FELT, FLOOR, WHEEL_LEVER, WHEELWORK } from "./landmarks";
 import { LAMP, PAINT, PEG_COLOURS } from "./palette";
 import { CAR_SEAT, GATE, HILL_COLOURS, HOOP, NUMBER_RADIUS, PEG, ringsKind, SQUARE, TILE_HIGH, type PieceKind } from "./pieces";
 import { boxOf, shotInto, type Look, type Room } from "./rooms";
@@ -121,11 +121,15 @@ function coasterThings(state: CoasterState, { keys, screen = "wide" }: Drawing):
     // Hills that change places are all of different heights; in the last round they stay where they are.
     const key = round === 3 ? `${turn}-${i}` : `${turn}-of-${height}`;
     things.push(
-      { key: `hill-${key}`, kind: `hill-${height}`, ...at, halo: help?.do === "lift" && help.at === place ? { size: 7.5, up: (height * step) / 2 } : undefined },
+      { key: `hill-${key}`, kind: `hill-${height}`, ...at },
       { key: `number-${key}`, kind: `number-${height}`, x: at.x, y: at.y + height * step + GATE.high + 0.05, z: at.z, colour: HILL_COLOURS[height - 1], size },
     );
   });
-  if (help?.do === "carry") things.push({ key: "place", kind: "place", x: trackX(help.to), y: DECK.y, z: DECK.z, halo: { size: 6, up: 0.4 } });
+  // A golden line goes round the hill that is to be picked up, and shows where the one he holds belongs.
+  if (help?.do === "lift" || help?.do === "carry") {
+    const [height, place] = help.do === "lift" ? [hills[help.at - 1], help.at] : [hills[pick - 1], help.to];
+    things.push({ key: `outline-${place}`, kind: `outline-${height}`, x: trackX(place), y: DECK.y, z: DECK.z, halo: { size: 7.5, up: (height * step) / 2 } });
+  }
   if (keys && free && round < 3) {
     const top = pick === 0 ? { x: trackX(0) - WAITING.back + 0.3, y: DECK.y + start * step + 1.7, z: DECK.z } : { x: trackX(pick), y: DECK.y + hills[pick - 1] * step + GATE.high + NUMBER_RADIUS * 2 * size + 0.3 + (held ? HELD.up : 0), z: DECK.z + (held ? HELD.out : 0) };
     things.push({ key: "pointer", kind: "pointer", ...top, size: 1.3 });
@@ -211,17 +215,14 @@ function golfThings(state: GolfState): Thing[] {
     const down = putt?.result.type === "in" ? smoothstep(putt.total - 0.12, putt.total + 0.25, played - putt.since) : 0;
     things.push({ key: `ball-${turn}`, kind: "ball", ...onGreen(at, -0.36 * down), exact: putt !== null });
   }
+  // The lamp he aims at is the bright one, unless help shows him another: then that one alone is golden.
+  const meant = help?.lamp ?? null;
   lamps.forEach((lamp, i) => {
     const side = Math.abs(lamp.x) > Math.abs(lamp.z);
-    const aimed = i === aim;
-    things.push({
-      key: `lamp-${turn}-${i}`,
-      kind: "lamp",
-      ...onGreen(side ? { x: Math.sign(lamp.x) * ON_WALL.out, z: lamp.z } : { x: lamp.x, z: Math.sign(lamp.z) * ON_WALL.out }, ON_WALL.up),
-      size: aimed ? 1.55 : 1.1,
-      colour: aimed ? LAMP.gold[0] : "#b79be6",
-      halo: help?.lamp === i ? { size: 2.6, up: 0.4 } : undefined,
-    });
+    const at = onGreen(side ? { x: Math.sign(lamp.x) * ON_WALL.out, z: lamp.z } : { x: lamp.x, z: Math.sign(lamp.z) * ON_WALL.out }, ON_WALL.up);
+    const colour = i === meant ? LAMP.gold[1] : i === aim && meant === null ? LAMP.gold[0] : "#b79be6";
+    things.push({ key: `lamp-${turn}-${i}`, kind: "lamp", ...at, size: i === aim || i === meant ? 1.55 : 1.1, colour });
+    if (i === meant) things.push({ key: `lit-lamp-${turn}-${i}`, kind: "lit-lamp", ...at, halo: { size: 2.6, up: 0.4 } });
   });
   if (round === 3) {
     const turned = millTurn(putt, played);
@@ -363,7 +364,7 @@ function wheelThings(state: WheelState, drawing: Drawing): Thing[] {
 // The stage
 // ---------------------------------------------------------------------------
 
-const BOARDS_Y = supportHeight(STAGE_SITE.x, STAGE_SITE.z) + 0.026;
+const BOARDS_Y = supportHeight(STAGE_SITE.x, STAGE_SITE.z) + FLOOR + 0.004;
 /** How far a tile in Milo's paws floats over the floor. */
 const FLOAT = 0.6;
 

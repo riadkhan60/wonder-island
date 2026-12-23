@@ -20,7 +20,9 @@ import {
   buildHole,
   buildHoop,
   buildLamp,
+  buildLampRing,
   buildLever,
+  buildOutline,
   buildPad,
   buildPegs,
   buildPointer,
@@ -71,6 +73,41 @@ describe("the coaster's pieces", () => {
     }
     for (const height of [lowest, highest]) expect(railAt(buildStart(height), pitch / 2), `${height}`).toBeCloseTo(low, 1);
     expect(railAt(buildStation(), -pitch / 2)).toBeCloseTo(low, 1);
+  });
+
+  it("has a golden line for a lit hill, outside its boards and rails and wide enough to be seen from far off", () => {
+    for (let height = 1; height <= tallest; height++) {
+      const line = buildOutline(height);
+      const box = bounds(line);
+      // From one dip to the next, over the rails at the top, and clear of the number that stands on the gate.
+      expect(box.min.x, `${height}`).toBeLessThan(-pitch / 2 + 0.35);
+      expect(box.max.x, `${height}`).toBeGreaterThan(pitch / 2 - 0.35);
+      expect(box.max.x - box.min.x, `${height}`).toBeLessThan(pitch);
+      expect(box.max.y, `${height}`).toBeGreaterThan(height * step + RAILS.over + 0.4);
+      expect(box.max.y, `${height}`).toBeLessThan(height * step + GATE.high - 0.4);
+      // Along the front of the deck as well. Over the rails it is behind the boards and the numbers, so that the number of a hill that stands there now can still be read.
+      const [front, back] = [corners(line).filter((c) => c.z > 0), corners(line).filter((c) => c.z <= 0)];
+      const boards = paintedIn(buildHill(height), HILL_COLOURS[height - 1]).map((c) => c.z);
+      expect(Math.max(...back.map((c) => c.z)), `${height}`).toBeLessThan(Math.min(...boards));
+      expect(Math.min(...front.map((c) => c.z)), `${height}`).toBeGreaterThan(Math.max(...boards));
+      expect(Math.min(...front.map((c) => c.y)), `${height}`).toBeLessThan(0.02);
+      expect(Math.max(...front.map((c) => c.y)), `${height}`).toBeLessThan(0.45);
+      const [gold, dark] = [PAINT.sun, PAINT.plum].map((colour) => paintedIn(line, colour).filter((c) => c.z <= 0));
+      const rail = (x: number) => (height * step * (1 + Math.cos((Math.PI * x) / (pitch / 2)))) / 2 + RAILS.over;
+      for (const c of [...gold, ...dark]) expect(c.y, `${height}: ${c.x}`).toBeGreaterThan(rail(c.x) + 0.04);
+      // It keeps the same way off the rails on the steep sides as at the top.
+      const off = (c: THREE.Vector3) => Math.min(...Array.from({ length: 201 }, (_, k) => (k / 200 - 0.5) * pitch).map((x) => Math.hypot(c.x - x, c.y - rail(x))));
+      const side = gold.filter((c) => Math.abs(Math.abs(c.x) - pitch / 4) < 0.3).map(off);
+      expect(Math.min(...side), `${height}`).toBeGreaterThan(0.08);
+      expect(Math.max(...side), `${height}`).toBeGreaterThan(0.45);
+      expect(Math.max(...side), `${height}`).toBeLessThan(0.53);
+      // At the top it is 35 centimetres of gold, with a dark line over it: the fifth hill is of the same gold.
+      const over = (list: THREE.Vector3[]) => list.filter((c) => Math.abs(c.x) < 0.01).map((c) => c.y);
+      expect(Math.max(...over(gold)) - Math.min(...over(gold)), `${height}`).toBeGreaterThan(0.35);
+      expect(Math.max(...over(dark)), `${height}`).toBeGreaterThan(Math.max(...over(gold)) + 0.05);
+      expect(triangles(line), `${height}`).toBeLessThan(260);
+    }
+    expect(apart(PAINT.sun, PAINT.plum)).toBeGreaterThan(0.4);
   });
 
   it("raises the start by a step for a step", () => {
@@ -147,6 +184,19 @@ describe("the lantern golf's pieces", () => {
     };
     expect(Math.sign(headOf(1))).toBe(-1);
     expect(Math.sign(headOf(-1))).toBe(1);
+  });
+
+  it("has a golden ring for the lamp that is meant, wide enough to be seen from far off and clear of the lamps beside it", () => {
+    const [gold, dark] = [PAINT.sun, PAINT.plum].map((colour) => paintedIn(buildLampRing(), colour).map((c) => Math.hypot(c.x, c.z)));
+    expect(Math.min(...gold)).toBeGreaterThan(0.21 * 1.55 + 0.03);
+    expect(Math.max(...gold) - Math.min(...gold)).toBeGreaterThan(0.2);
+    // A dark line goes round the outside, for it lies on orange and cream.
+    expect(Math.max(...dark)).toBeGreaterThan(Math.max(...gold) + 0.05);
+    expect(Math.max(...dark)).toBeLessThan(1.5 - 0.21 * 1.1 - 0.3);
+    const lying = bounds(buildLampRing());
+    expect(lying.min.y).toBeGreaterThan(0);
+    expect(lying.max.y).toBeLessThan(0.12);
+    expect(triangles(buildLampRing())).toBeLessThan(400);
   });
 
   it("keeps the small things small: a lamp on the wall, the ball, the hole with its flag, the arrow and the dots", () => {

@@ -16,6 +16,7 @@ import { COASTER_LEGS, GEMS, HOOP_STALL, LANTERN_STRINGS, NPCS, STANDING, STARS,
 import { getScenery } from "@/game/world/funfair/scenery";
 import { COASTER_SITE, GOLF_SITE, STAGE_SITE } from "@/game/world/funfair/sites";
 import type { Point3 } from "@/game/world/types";
+import { apart, lightness } from "@/test/colours";
 import { fairMove } from "@/test/fairGames";
 import { miloBody, STANDING as UPRIGHT } from "@/test/miloBody";
 import { corners, triangles } from "@/test/models";
@@ -23,8 +24,9 @@ import { ARMS_UP } from "../../characters/miloRide";
 import { newCarry } from "../peaks/carry";
 import { newShot } from "../peaks/shots";
 import { joined, stood } from "./kit";
-import { buildHoopTent, buildWheelStand, buildWindmill } from "./landmarks";
+import { buildHoopTent, buildWheelStand, buildWindmill, FELT, FLOOR } from "./landmarks";
 import { stringAt } from "./lanterns";
+import { PAINT } from "./palette";
 import { BADGE, CAR_SEAT, HOOP, mostOf, NUMBER_RADIUS, PEG, pieceOf, SQUARE, TILE_HIGH } from "./pieces";
 import { aboard, BOARDS, carryAtFair, fairShot, fairThings, isFairGame, lookOf, restingThings, rideShot, screenOf, sightOf, standAt, TAPS, trackX, wheelRiders, type FairGame, type FairGameId, type Screen, type Thing } from "./play";
 import type { Room } from "./rooms";
@@ -181,13 +183,18 @@ describe("the coaster", () => {
     expect(up.z).toBeGreaterThan(down.z + 1.2);
     const glows = (list: Thing[]) => list.filter((thing) => thing.halo).map((thing) => thing.kind);
     expect(glows(things("coasting", state))).toEqual([]);
-    // Pick up the glowing hill: the 7 belongs first.
-    expect(glows(things("coasting", { ...state, lit: true, pick: 0 }))).toEqual(["hill-7"]);
-    // Carry it to the glowing place: the first.
+    expect(named(things("coasting", state), "outline-")).toHaveLength(0);
+    // Pick up the glowing hill: the 7 belongs first, and a golden line goes round it where it stands.
+    const lift = things("coasting", { ...state, lit: true, pick: 0 });
+    expect(glows(lift)).toEqual(["outline-7"]);
+    const [round] = named(lift, "outline-");
+    expect([round.x, round.y, round.z]).toEqual([down.x, down.y, down.z]);
+    // Carry it to the glowing place: the first. The line is as high as the hill he holds, and in the row, where it belongs.
     const carry = things("coasting", { ...state, lit: true, held: true });
-    expect(glows(carry)).toEqual(["place"]);
-    expect(named(carry, "place")[0].x).toBeCloseTo(trackX(1), 5);
-    expect(named(things("coasting", state), "place")).toHaveLength(0);
+    expect(glows(carry)).toEqual(["outline-7"]);
+    const [there] = named(carry, "outline-");
+    expect([there.x, there.y, there.z]).toEqual([trackX(1), down.y, down.z]);
+    expect(there.key).not.toBe(round.key);
   });
 
   it("points at what the arrow keys have picked out, and at nothing for a finger", () => {
@@ -284,6 +291,35 @@ describe("the coaster", () => {
 describe("the lantern golf", () => {
   const ground = supportHeight(GOLF_SITE.x, GOLF_SITE.z);
   const local = (thing: Point3) => ({ x: thing.x - GOLF_SITE.x, z: thing.z - GOLF_SITE.z });
+
+  it("lays nothing level with the felt it lies on, nor with the boards of the stage: the two would fight over every dot of the screen", () => {
+    const floors = { putting: supportHeight(GOLF_SITE.x, GOLF_SITE.z) + FELT, tiling: supportHeight(STAGE_SITE.x, STAGE_SITE.z) + FLOOR };
+    const [face, up] = [new THREE.Triangle(), new THREE.Vector3()];
+    const seen = new Set<string>();
+    for (const id of ["putting", "tiling"] as const) {
+      for (const round of [1, 2, 3]) {
+        for (const game of played(id, round, 4)) {
+          for (const thing of fairThings(game, { keys: true, screen: "wide" })) {
+            const over = thing.y - floors[id];
+            const name = `${thing.kind} ${over.toFixed(3)}`;
+            // A ball that goes down its hole is on its way through.
+            if (seen.has(name) || (thing.kind === "ball" && over < 0)) continue;
+            seen.add(name);
+            const { solid, glow } = pieceOf(thing.kind);
+            for (const model of [solid, glow]) {
+              const points = model ? corners(model.index ? model.toNonIndexed() : model) : [];
+              for (let i = 0; i < points.length; i += 3) {
+                if (face.set(points[i], points[i + 1], points[i + 2]).getNormal(up).y < 0.99) continue;
+                const high = over + points[i].y * (thing.size ?? 1);
+                expect(high > 0.007 || high < -0.03, `${name}: a face at ${high.toFixed(4)}`).toBe(true);
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(seen.size).toBeGreaterThan(15);
+  });
 
   it("rolls the ball just where the rules have it, out of sight while it is in the mill, and into the hole", () => {
     for (const round of [1, 2, 3]) {
@@ -383,13 +419,31 @@ describe("the lantern golf", () => {
     }
   });
 
-  it("lights the lamp to turn to, and no other", () => {
-    const state = first("putting", 1) as GolfState;
-    const list = things("putting", { ...state, lit: true, aim: (state.want.aim + 2) % 7 });
-    const lit = list.filter((thing) => thing.halo);
-    expect(lit.map((thing) => thing.kind)).toEqual(["lamp"]);
-    expect(Math.abs(local(lit[0]).x - state.lamps[state.want.aim].x)).toBeLessThan(0.2);
-    expect(things("putting", { ...state, lit: true, aim: state.want.aim }).filter((thing) => thing.halo)).toHaveLength(0);
+  it("lights the lamp to turn to, with a ring round it, and no other: not even the one he aims at already is golden then", () => {
+    for (const round of [1, 2]) {
+      const state = first("putting", round) as GolfState;
+      const { aim: want } = state.want;
+      const aim = (want + 2) % 7;
+      const list = things("putting", { ...state, lit: true, aim });
+      const lamps = named(list, "lamp");
+      const lit = list.filter((thing) => thing.halo);
+      expect(lit.map((thing) => thing.kind)).toEqual(["lit-lamp"]);
+      expect([lit[0].x, lit[0].y, lit[0].z]).toEqual([lamps[want].x, lamps[want].y, lamps[want].z]);
+      expect(Math.hypot(local(lamps[want]).x - state.lamps[want].x, local(lamps[want]).z - state.lamps[want].z)).toBeLessThan(0.45);
+      expect(lamps[want].size).toBe(Math.max(...lamps.map((lamp) => lamp.size!)));
+      lamps.forEach((lamp, i) => {
+        if (i === want) expect(apart(lamp.colour!, PAINT.sun)).toBeLessThan(0.1);
+        else expect(apart(lamp.colour!, PAINT.sun), `${round}: ${i}`).toBeGreaterThan(0.25);
+      });
+      // Without help, and once he aims at it, there is no ring, and the lamp he aims at is the bright one.
+      for (const calm of [{ ...state, aim }, { ...state, lit: true, aim: want }]) {
+        const shown = things("putting", calm);
+        expect(shown.filter((thing) => thing.halo || thing.kind === "lit-lamp")).toHaveLength(0);
+        const bright = named(shown, "lamp").map((lamp) => lightness(lamp.colour!));
+        expect(bright.indexOf(Math.max(...bright))).toBe(calm.aim);
+        expect([...bright].sort((a, b) => b - a)[1]).toBeLessThan(Math.max(...bright) - 0.15);
+      }
+    }
   });
 
   it("knows the lamp a finger is nearest to, and in the last round the side of the mill it is on", () => {
