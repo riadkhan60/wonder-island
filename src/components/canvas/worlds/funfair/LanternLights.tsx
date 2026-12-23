@@ -138,7 +138,7 @@ function Fireflies() {
  * on their strings and poles, those that float on the lake, and the fireflies.
  * None of them lights anything else; on low graphics the fireflies stay away.
  */
-export function Lanterns() {
+export function LanternLights() {
   const { animatedNature } = useQuality();
   const poles = useBuilt(buildPoles);
   return (

@@ -6,12 +6,12 @@ import { BoulderColliders, SolidBodies } from "../../world/Colliders";
 import type { WorldView } from "../types";
 import { Decor } from "./Decor";
 import { FairRunner } from "./FairRunner";
-import { Lanterns } from "./Lanterns";
+import { LanternLights } from "./LanternLights";
 import { FUNFAIR_LOOK } from "./look";
 import { FairProps } from "./Props";
 import { Roadway } from "./Roadway";
 import { buildTrunks } from "./solids";
-import { Turning } from "./Turning";
+import { GoingRound } from "./GoingRound";
 
 /** What is drawn outside the physics world: the painted run and the paths, what grows and lies about, the lanterns, and what goes round. */
 function Scenery() {
@@ -19,8 +19,8 @@ function Scenery() {
     <>
       <Roadway />
       <Decor />
-      <Lanterns />
-      <Turning />
+      <LanternLights />
+      <GoingRound />
     </>
   );
 }

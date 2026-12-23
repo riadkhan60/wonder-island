@@ -113,7 +113,7 @@ function Sails() {
 }
 
 /** Everything big that goes round. How far the wheel and the carousel have turned is worked out before anything is drawn, by whatever runs the games and the rides. */
-export function Turning() {
+export function GoingRound() {
   return (
     <>
       <BigWheel />
