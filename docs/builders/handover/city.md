@@ -89,10 +89,11 @@ looked at:
   each of their games begun; every star and gem; the six robots wound up; the three tunes; the racer got into, driven,
   hopped and left standing; the letter tube up to the tower and down again; the sticker book; the balloon to the forest and
   back, and the page loaded again, with everything kept. The last time of all in the production build, by keys.
-- All six games through all three rounds: by keys at 1280×720 (the benches also at 640×360 and 360×640, the race at
-  844×390 and 360×640), with wrong answers and with the help lit; by touch the five benches at 640×360 and 360×640, on the
-  buttons and on the things themselves out in the scene, and the race at 360×640 (round 1), 640×360 (rounds 2 and 3) and
-  844×390 (pressing Hop as soon as the canal is called). And a hop over the canal with the wheel held hard over all the way.
+- All six games through all three rounds: by keys at 1280×720, the last time in the production build (the benches also at
+  640×360 and 360×640, the race at 844×390 and 360×640), with wrong answers and with the help lit; by touch the five benches
+  at 640×360 and 360×640, on the buttons and on the things themselves out in the scene, and the race at 360×640 (round 1),
+  640×360 (rounds 2 and 3) and 844×390 (pressing Hop as soon as the canal is called). And a hop over the canal with the wheel
+  held hard over all the way.
 - The racer driven about, hopped, left and got into again by touch at 360×560 and 640×360, and the arrow that shows a
   child who has strayed the way back to the road.
 - The friends from in front, from the side and from behind; the city from 18 places and again, for what it costs, from 90;
@@ -127,7 +128,7 @@ looked at:
   Hop 18 to 60 metres before the edge, none of 1,296 crossings in the water; a wild one, a quarter to six tenths of a second
   late, 5 of 494, all five after swinging twelve to sixteen metres off the middle of the road; with a crowd of friends at the
   edge, none of 3,024.
-- Every test: 9,853 passed and none failed at 1270ffd; what came after that is only the ledger and this page. Lint and types
+- Every test: 9,855 passed and none failed at d0c6da2; what came after that is only the ledger and this page. Lint and types
   clean, and the production build works.
 
 ## Every ruling
