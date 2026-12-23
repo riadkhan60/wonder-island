@@ -14,7 +14,7 @@ import { MINIGAMES } from "./minigames";
 import { jobAction, jobAsk, jobLine, welcomeLine } from "./narration";
 import { BADGES, completeMission, completePuzzleRound, createProgress, findLittleOne, startMission } from "./progression";
 import { ordersHint, type OrderCard, type OrdersEvent, type OrdersMiss, type OrdersState } from "./robotOrders";
-import { METAL, SPARK_THINGS, type LampId, type SparkEvent } from "./brightSparks";
+import { METAL, SPARK_THINGS, lampsNow, type LampId, type SparkEvent } from "./brightSparks";
 import { SORT_FEATURES, fits, type SortFeature, type SortRule, type SortThing } from "./sortMachine";
 
 type Heard = [CityEvent, CityGame];
@@ -132,6 +132,44 @@ describe("the words of the city's games", () => {
     }
     // The lamps run on a toy battery, and Greta says so.
     expect(said(playCity(startCity("wiring", 1, 5, 0), 0.5).heard[0])).toMatch(/toy battery/);
+  });
+
+  it("cheer at the end of a round only for what is to be seen there: nothing shines beside a lamp that was to stay dark, and one robot is not called all of them", () => {
+    const untrue: string[] = [];
+    let dark = 0;
+    for (const id of ["wiring", "coding"] as const) for (const round of [1, 2, 3]) for (let seed = 1; seed <= 6; seed++) {
+      const heard = playCity(startCity(id, round, seed, 0), 300, byKeys).heard.find(([event]) => event.event.type === "finish")!;
+      const [, game] = heard;
+      const line = said(heard)!;
+      const label = `${id}, round ${round}, ${seed}: ${line}`;
+      if (game.id === "wiring" && lampsNow(game.state).some((lamp) => !lamp.lit)) {
+        dark++;
+        if (/shin|light|\blit\b/i.test(line)) untrue.push(label);
+      }
+      if (game.id === "coding" && game.state.board.robots.length === 1 && /\ball\b/i.test(line)) untrue.push(label);
+    }
+    expect(dark).toBeGreaterThan(5);
+    expect(untrue).toEqual([]);
+  });
+
+  it("do not ask or cheer in the very words that were said a moment before", () => {
+    const calls = (line: string) => line.split(/(?<=[!?.]) /);
+    const twice = new Set<string>();
+    let next = 0;
+    for (const id of STANDING) for (const round of [1, 2, 3]) for (let seed = 1; seed <= 6; seed++) {
+      let before = "";
+      for (const heard of playCity(startCity(id, round, seed, 0), 300, byKeys).heard) {
+        const line = said(heard);
+        if (line === null) continue;
+        if (["ask", "finish"].includes(heard[0].event.type) && before) {
+          next++;
+          if (calls(line).some((one) => calls(before).includes(one))) twice.add(`${id}, round ${round}: ${before} ${line}`);
+        }
+        before = line;
+      }
+    }
+    expect(next).toBeGreaterThan(200);
+    expect([...twice]).toEqual([]);
   });
 
   it("say after a quiet while first what the game is about, and then which button to press", () => {
@@ -255,11 +293,11 @@ describe("the words of the Gear Train", () => {
     }
   });
 
-  it("say why the train stopped, and that neighbours turn opposite ways", () => {
+  it("say why the train stopped, and that gears that touch turn opposite ways, in the words of the help", () => {
     expect(gears({ type: "other", why: "empty", peg: 2 })).toMatch(/empty peg/);
     expect(gears({ type: "other", why: "small", peg: 2 })).toMatch(/bigger/);
     expect(gears({ type: "other", why: "big", peg: 2 })).toMatch(/smaller/);
-    expect(gears({ type: "other", why: "way", way: 1, length: 4 }, 2)).toMatch(/opposite ways/);
+    expect(gears({ type: "other", why: "way", way: 1, length: 4 }, 2)).toMatch(/Gears that touch turn opposite ways!/);
   });
 });
 

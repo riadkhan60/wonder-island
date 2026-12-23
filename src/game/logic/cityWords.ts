@@ -131,11 +131,11 @@ function ordersWords(event: OrdersEvent, state: OrdersState): ActionWords | null
       return say(event.why === "full" ? "The row is full! Press Go, or take a card back!" : "Lay a card first!", "oops");
     case "right":
       if (state.round === 1) return say("Tock is home! Just what the cards said!", "good");
-      return say(state.round === 2 ? "Home! The same row, three times over!" : "Both of them home, with just one row!", "good");
+      return say(state.round === 2 ? "Home! One short row did it all!" : "Both of them home, with just one row!", "good");
     case "other":
       return say(missWords(event.why, state.board.robots.length > 1 ? "They" : "Tock"), "oops");
     case "finish":
-      return say("All home! What a fine row of orders!", "cheer");
+      return say("What a fine row of orders! Thank you!", "cheer");
     // The card being done lights up, and the robot beeps along.
     case "pick":
     case "end":
@@ -179,7 +179,7 @@ function gearWords(event: GearEvent, state: GearState): ActionWords | null {
       if (state.round === 1) return say("They all reach! Round it goes!", "good");
       return say(state.round === 2 ? "That way round, just as you said!" : "Just as often as it was to ring!", "good");
     case "other":
-      if (event.why === "way") return say("The other way round! Neighbours turn opposite ways!", "oops");
+      if (event.why === "way") return say("The other way round! Gears that touch turn opposite ways!", "oops");
       if (event.why === "bell") {
         const seldom = event.rings * event.wish.turns < event.wish.rings * event.turns;
         const rang = event.rings === 0 ? "The bell is still waiting." : `It rang ${times(event.rings)}.`;
@@ -283,7 +283,8 @@ function sparkWords(event: SparkEvent, state: SparkState): ActionWords | null {
       if (event.why === "lit") return say(`The ${THINGS[event.thing]} lets it through! What would stop a spark?`, "oops");
       return say(lampsMiss(event.lit, event.wish), "oops");
     case "finish":
-      return say("The whole square is shining! Thank you!", "cheer");
+      // True whatever is lit by then: a round may end with a lamp that was to stay dark.
+      return say("You are a bright spark! Thank you!", "cheer");
     case "pick":
     case "end":
     case "put":
@@ -409,7 +410,7 @@ function sortWords(event: SortEvent, state: SortState): ActionWords | null {
       if (event.why === "watch") return say("First watch a few things! Pull the lever!", "oops");
       return say(event.why === "all" ? "All of them are through. Which card is it?" : "That card is out already. Try another!", "oops");
     case "right":
-      return say(state.round === 3 ? `That is it! ${capitalised(ruleWords(rule))} go left!` : "Every one is in its box! What sorting!", "good");
+      return say(state.round === 3 ? `That is it! ${capitalised(ruleWords(rule))} go left!` : "Every one is in its box!", "good");
     case "other":
       return say(event.why === "box" ? boxMiss(event, rule) : cardMiss(event, cards[event.card]), "oops");
     case "finish":
