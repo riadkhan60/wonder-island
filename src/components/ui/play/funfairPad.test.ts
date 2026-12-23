@@ -1,6 +1,7 @@
 /** What the screen shows for the games of Lantern Fair: the buttons of the five played standing, what is asked, and the race's laps, places and calls. */
 import { describe, expect, it } from "vitest";
 import { createRng, pick, randInt } from "@/game/core/rng";
+import { activityWords } from "@/game/logic/actionWords";
 import { answerActivity, pressActivity, roundCount, startActivity, tapActivity, tickActivity, type ActivityGame, type AnyPress } from "@/game/logic/activities";
 import { wheelAnswer } from "@/game/logic/bigWheel";
 import { MARBLE_COURSE } from "@/game/logic/fairSite";
@@ -428,6 +429,12 @@ describe("the marble run on the screen", () => {
     expect(at({ run: null, short: null })).toEqual({ who: "paco", word: "Straight\u00a0on, or left?", arrow: null, glow: false });
     expect(at({ run: 20, short: null })).toEqual({ who: "paco", word: "Straight\u00a0on this time!", arrow: "up", glow: false });
     expect(at({ run: null, short: 20 })).toEqual({ who: "paco", word: "Left this time!", arrow: "left", glow: false });
+    // Paco says those very words first, and why after them.
+    for (const took of [{ run: null, short: null }, { run: 20, short: null }, { run: null, short: 20 }]) {
+      const tried = took.run !== null ? "run" : took.short !== null ? "short" : null;
+      const said = activityWords({ game: "marbling", event: { type: "fork", tried } }, game("marbling", 2))!.line;
+      expect(said.startsWith(at(took)!.word.replace("\u00a0", " ")), said).toBe(true);
+    }
     expect(at({ run: null, short: null }, 60)).toBeNull();
     expect(fairCall(game("marbling", 2))).toBeNull();
     for (const id of STANDING) expect(fairCall(game(id, 1)), id).toBeNull();

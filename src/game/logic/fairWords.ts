@@ -43,9 +43,10 @@ function marbleWords(event: MarbleEvent): ActionWords | null {
     case "lap":
       return { line: event.last ? "Last lap! Round you go again!" : `Lap ${numberWord(event.lap)}! Keep on rolling!`, tone: "good" };
     case "fork":
-      if (event.tried === "run") return { line: "This time, go straight on over the grass. Is it quicker?", tone: "call" };
-      if (event.tried === "short") return { line: "This time, go left on the smooth run. Is it quicker?", tone: "call" };
-      return { line: "Straight on over the grass, or left? Which is quicker?", tone: "call" };
+      // The ball is there in a few seconds: which way to go comes first, and what for after it.
+      if (event.tried === "run") return { line: "Straight on this time! Is it quicker over the grass?", tone: "call" };
+      if (event.tried === "short") return { line: "Left this time! Is it quicker on the smooth run?", tone: "call" };
+      return { line: "Straight on, or left? Which way is quicker?", tone: "call" };
     case "way":
       // It is only told once he has been both ways, and it is what his own two goes came to.
       if (event.quicker === "run") return { line: "The long way was quicker! It is smooth!", tone: "good" };

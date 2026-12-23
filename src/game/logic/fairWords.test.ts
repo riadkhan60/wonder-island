@@ -286,8 +286,8 @@ describe("what is said is true", () => {
     const race = startActivity("marbling", 2, 1, 0);
     const line = (event: MarbleEvent) => said({ game: "marbling", event }, race);
     expect(line({ type: "fork", tried: "run" })).toMatch(/grass/);
-    expect(line({ type: "fork", tried: "run" })).not.toMatch(/left/);
-    expect(line({ type: "fork", tried: "short" })).toMatch(/left/);
+    expect(line({ type: "fork", tried: "run" })).not.toMatch(/left/i);
+    expect(line({ type: "fork", tried: "short" })).toMatch(/left/i);
     expect(line({ type: "fork", tried: "short" })).not.toMatch(/grass/);
     for (const way of ["run", "short"] as const) {
       expect(line({ type: "way", way, quicker: null })).toBeNull();

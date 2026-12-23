@@ -186,7 +186,24 @@ export type SfxId =
   | "dab"
   | "slice"
   | "drum"
-  | "twine";
+  | "twine"
+  | "flit"
+  | "skitter"
+  | "tutut"
+  | "keewee"
+  | "wheeoo"
+  | "chortle"
+  | "warble"
+  | "inflate"
+  | "ballin"
+  | "ballout"
+  | "organ"
+  | "ratchet"
+  | "trundle"
+  | "putt"
+  | "plop"
+  | "hoopla"
+  | "quarter";
 
 /** Mix level of each effect, relative to the sound volume setting. */
 const SFX_LEVELS: Record<SfxId, number> = {
@@ -363,6 +380,23 @@ const SFX_LEVELS: Record<SfxId, number> = {
   slice: 0.65,
   drum: 0.75,
   twine: 0.75,
+  flit: 0.55,
+  skitter: 0.7,
+  tutut: 0.7,
+  keewee: 0.5,
+  wheeoo: 0.48,
+  chortle: 0.8,
+  warble: 0.54,
+  inflate: 0.8,
+  ballin: 0.7,
+  ballout: 0.65,
+  organ: 0.7,
+  ratchet: 0.5,
+  trundle: 0.7,
+  putt: 0.7,
+  plop: 0.75,
+  hoopla: 0.6,
+  quarter: 0.65,
 };
 
 /** Every effect, each of which plays once when something happens. */
@@ -384,7 +418,8 @@ export type MusicId =
   | "music-town"
   | "music-railway"
   | "music-harbour"
-  | "music-garden";
+  | "music-garden"
+  | "music-funfair";
 
 /**
  * Each music file has one second of lead-in, then a seamless loop:
@@ -406,6 +441,7 @@ const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
   "music-railway": [1000, 24000, true],
   "music-harbour": [1000, 24000, true],
   "music-garden": [1000, 30000, true],
+  "music-funfair": [1000, 26400, true],
 };
 
 /**
@@ -415,9 +451,9 @@ const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
  */
 const ENGINE_LOOP: [number, number, boolean] = [250, 1280, true];
 
-/** The engines there are to hear: the kart's hum, and the steam engine's chuffs, made alike. */
-export type EngineId = "engine" | "engine-steam";
-const ENGINES: readonly EngineId[] = ["engine", "engine-steam"];
+/** The engines there are to hear: the kart's hum, and the steam engine's chuffs, made alike; and, though it has none, the fair's big ball rolling along. */
+export type EngineId = "engine" | "engine-steam" | "engine-ball";
+const ENGINES: readonly EngineId[] = ["engine", "engine-steam", "engine-ball"];
 
 /** The engine's place in the mix at full speed: it hums on and on, so it sits under everything else. */
 const ENGINE_LEVEL = 0.3;

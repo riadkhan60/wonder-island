@@ -17,7 +17,7 @@
  */
 import { createRng, randRange, shuffle } from "@/game/core/rng";
 import type { RunWay } from "@/game/world/funfair/run";
-import { HOLD, meetBalls, rollSpeed, standingBall, stepBall, type Ball, type BallWorld } from "./ball";
+import { BALL, HOLD, meetBalls, rollSpeed, standingBall, stepBall, type Ball, type BallWorld } from "./ball";
 import { wrapYaw, type KartEvent, type KartInput } from "./kart";
 
 /** Everybody who rolls along, each in a ball of their own; Vera's batlings ride with her. */
@@ -160,7 +160,6 @@ export interface MarbleState {
   onAt: number;
   told: number;
   whee: boolean;
-  touching: readonly boolean[];
 }
 
 export type MarbleEvent =
@@ -240,7 +239,6 @@ export function startMarble(played: number, seed: number, now: number, course: M
     onAt: 0,
     told: -Infinity,
     whee: false,
-    touching: rivals.map(() => false),
   };
 }
 
@@ -349,14 +347,13 @@ function step(state: MarbleState, dt: number, input: KartInput, course: MarbleCo
     return one;
   });
 
-  // Balls that touch give each other a soft push: Milo's with each, and they with one another.
-  const touching = rivals.map((rival, i) => {
+  // Balls that touch give each other a soft push: Milo's with each, and they with one another. One that only brushes past his is not told of.
+  rivals.forEach((rival, i) => {
     const met = meetBalls(milo.ball, rival.ball);
-    if (!met) return false;
+    if (!met) return;
     milo = { ...milo, ball: met.a };
     rivals[i] = { ...rival, ball: met.b };
-    if (!state.touching[i]) events.push({ type: "nudge", who: rival.id, speed: met.closing });
-    return true;
+    if (met.closing >= BALL.bumpQuiet) events.push({ type: "nudge", who: rival.id, speed: met.closing });
   });
   for (let i = 0; i < rivals.length; i++) {
     for (let k = i + 1; k < rivals.length; k++) {
@@ -367,7 +364,7 @@ function step(state: MarbleState, dt: number, input: KartInput, course: MarbleCo
     }
   }
 
-  const on: MarbleState = { ...state, played, milo, rivals, homes, touching };
+  const on: MarbleState = { ...state, played, milo, rivals, homes };
   if (!racing) {
     if (played - state.since < MARBLES.cheer) return on;
     events.push({ type: "done", placing: milo.home!, passed: true });

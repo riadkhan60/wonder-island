@@ -36,7 +36,7 @@ module.exports = async (page, h) => {
   const size = page.viewportSize().width;
   const shot = (name) => h.shot(`marble-${name}-${size}`);
   await toWorld('funfair');
-  const now = () => W(() => { const a = window.__WONDER__.game.getState().activity; return a && { status: a.status, round: a.round, words: a.words, state: a.game.state }; });
+  const now = () => W(() => { const a = window.__WONDER__.game.getState().activity; return a && { status: a.status, round: a.round, state: a.game.state }; });
 
   // What is held down now, and holding something else instead.
   let held = [];
@@ -75,7 +75,7 @@ module.exports = async (page, h) => {
       a = await now();
       if (!a || a.status !== 'playing') break;
       const s = a.state;
-      const line = a.words && a.words.text;
+      const line = await W(() => { const at = document.querySelector('.said'); return at && at.textContent.trim(); });
       if (line && line !== said) h.log(`  ${s.milo.far.toFixed(0)} m, lap ${marbleLap(s, MARBLE_COURSE)}, place ${s.place}, by ${s.milo.way}: ${(said = line)}`);
       if (s.phase === 'finish') {
         await hold([]);

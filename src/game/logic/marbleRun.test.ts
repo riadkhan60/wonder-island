@@ -160,6 +160,18 @@ describe("a race on the marble run", () => {
     expect(events.some((e) => e.type === "nudge")).toBe(true);
   }, 30000);
 
+  it("tells of a push from a friend that can be felt, not of balls that only brush past one another, nor of one after the other all the time", () => {
+    const sway: Hand = (_, t) => ({ ...GO, steer: Math.sin(t * 2) * 0.6 });
+    for (const round of [1, 2, 3]) {
+      for (const hand of [go, sway]) {
+        const pushes = race(round, hand, 5).events.flatMap((e) => (e.type === "nudge" ? [e] : []));
+        expect(pushes.length, `round ${round}`).toBeGreaterThan(2);
+        for (const { speed } of pushes) expect(speed).toBeGreaterThanOrEqual(BALL.bumpQuiet);
+        for (const { at } of pushes) expect(pushes.filter((e) => e.at >= at && e.at < at + 1).length, `round ${round}, ${at.toFixed(1)} s`).toBeLessThanOrEqual(4);
+      }
+    }
+  });
+
   it("waits for a child who runs only half the time, with friends in front of them and behind them", () => {
     const { state, events, seconds } = race(2, (_, t) => (t % 4 < 2 ? GO : REST), 77, (now) => {
       if (now.phase !== "race" || now.played < 20) return;
