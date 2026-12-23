@@ -368,6 +368,11 @@ function facing(racer: Hover, near: TrackNearest, course: HoverCourse): number {
 /** Well enough along the road for the road itself to show him the way. */
 const ALONG = 0.3;
 
+/** Whether he is going along the road the way the race goes, on it or no more than a little off its edge: then what is told of the road ahead is for him. */
+function goingAlong(racer: Hover, near: TrackNearest, course: HoverCourse): boolean {
+  return facing(racer, near, course) > ALONG && near.distance <= course.halfWidth + HOVER_CUP.offRoad;
+}
+
 /** Which way to head, for the arrow: back to the road, or round to go the way the race goes. Null while the road itself shows the way. */
 export function hoverGuide(state: HoverCupState, course: HoverCourse): { yaw: number; distance: number } | null {
   if (state.phase !== "race") return null;
@@ -385,7 +390,7 @@ export function hoverGlow(state: HoverCupState, course: HoverCourse): "hop" | "g
   if (state.phase !== "race") return null;
   if (state.hint !== null) return state.hint === "back" ? "back" : "go";
   const { racer, near } = state.milo;
-  return !racer.waits && facing(racer, near, course) > ALONG && hopsOver(racer, course.world) ? "hop" : null;
+  return !racer.waits && goingAlong(racer, near, course) && hopsOver(racer, course.world) ? "hop" : null;
 }
 
 export function tickHoverCup(state: HoverCupState, now: number, input: HoverInput, course: HoverCourse): { state: HoverCupState; events: HoverCupEvent[] } {
@@ -745,7 +750,7 @@ function called(state: HoverCupState, happened: readonly HoverEvent[], course: H
   if (state.phase !== "race") return state;
   const { racer, near, far } = state.milo;
   const lap = Math.max(1, Math.floor(far / course.lap) + 1);
-  const along = facing(racer, near, course) > ALONG && near.distance <= course.halfWidth;
+  const along = goingAlong(racer, near, course);
   let { called: calls, canalLap, wetLap, leaping, hopped } = state;
 
   while (calls < course.calls.length && far > course.calls[calls].along + 12) calls++;

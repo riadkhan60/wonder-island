@@ -585,7 +585,7 @@ describe("what Jett calls", () => {
         const there = standing(s, along, 0);
         const from: HoverCupState = { ...there, milo: { ...there.milo, racer: { ...there.milo.racer, speed } } };
         const glow = hoverGlow(from, CITY_CUP);
-        expect(glow, `at ${along}, going ${speed}`).toBe(along >= HOP_LINE.edge - HOVER_CUP.callAt && along <= HOP_LINE.edge ? "hop" : null);
+        expect(glow, `at ${along}, going ${speed}`).toBe(along >= HOP_LINE.edge - HOVER_CUP.callAt && along <= HOP_LINE.edge + 1 ? "hop" : null);
         if (glow !== "hop") continue;
         lit++;
         let done = false;
@@ -599,7 +599,7 @@ describe("what Jett calls", () => {
     const on = standing(s, HOP_LINE.edge - 20, 0);
     for (const turned of [Math.PI, Math.PI / 2]) expect(hoverGlow(standing(s, HOP_LINE.edge - 20, 0, turned), CITY_CUP)).toBeNull();
     expect(hoverGlow(standing(s, HOP_LINE.far + 6, 0, Math.PI), CITY_CUP)).toBeNull();
-    expect(hoverGlow(standing(s, HOP_LINE.edge - 20, CIRCUIT.halfWidth + 1), CITY_CUP)).toBeNull();
+    expect(hoverGlow(standing(s, HOP_LINE.edge - 20, CIRCUIT.halfWidth + 3), CITY_CUP)).toBeNull();
     expect(hoverGlow({ ...on, milo: { ...on.milo, racer: { ...on.milo.racer, airborne: true, y: 3 } } }, CITY_CUP)).toBeNull();
   }, 60_000);
 
@@ -626,6 +626,14 @@ describe("what Jett calls", () => {
     expect(of(on.events, "wet")).toEqual([]);
     expect(on.state.milo.racer.waits).toBe(false);
   }, 30_000);
+
+  it("calls the canal, keeps the press and tells of the hop on the rim of the road as well as in the middle", () => {
+    for (const side of [CIRCUIT.halfWidth + 1.2, 0, -CIRCUIT.halfWidth - 1.2]) {
+      const { state, events } = race(standing(alone(off()), HOP_LINE.edge - 18, side), (_s, t) => ({ steer: 0, throttle: t < 6 ? 0.6 : 0, brake: 0, hop: t > 1 && t < 1.1 }), 6.5);
+      expect(events.flatMap((e) => (["canal", "over", "wet"].includes(e.type) ? [e.type] : [])), `${side} metres to the side`).toEqual(["canal", "over"]);
+      expect(state.hopped, `${side} metres to the side`).toBe(true);
+    }
+  });
 
   it("speaks of the water he flew over too when he only just missed the edge, and not when he hopped out of the water", () => {
     /** Over the edge without a hop, and then one so far beyond it. */

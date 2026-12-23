@@ -116,10 +116,16 @@ export interface HoverWorld {
   obstacles: readonly Round[];
   /** Which boost strip a point is on, or -1. */
   strip(x: number, z: number): number;
-  /** How far ahead of a racer pointing this way is an edge that a hop asked for here is meant for; null where it hops at once. */
+  /** How far ahead of a racer pointing this way, no more than 60 degrees off it, is an edge that a hop asked for here is meant for: 0 when it is just beyond it; null where it hops at once. */
   ledge(x: number, z: number, yaw: number): number | null;
-  /** Whether a hop is kept for such an edge from as far as `ledge` sees it, however slowly the racer comes and though it stops on the way: so it is in a race, where nobody who presses early is to land in front of it. */
-  keeps?: boolean;
+  /**
+   * In a race a hop is kept for such an edge from as far as `ledge` sees it,
+   * however slowly the racer comes: nobody who presses early is to land in
+   * front of it. This says where it is kept once it has been asked for: all
+   * along the way there, though the racer stops, swings about or runs off the
+   * road a little; and whichever way it points as Hop is pressed.
+   */
+  keeps?(x: number, z: number): boolean;
 }
 
 export type HoverEvent =
@@ -225,22 +231,24 @@ function moved(hover: Hover, input: HoverInput, dt: number, world: HoverWorld, e
   let wish = input.hop && !hover.pressed ? HOVER.remember : Math.max(0, hover.wish - dt);
   let waits = hover.waits;
   if (!airborne && (wish > 0 || waits)) {
+    const asked = wish > 0;
     const ahead = world.ledge(hover.x, hover.z, yaw);
     const kept = ahead !== null && isKept(ahead, speed, waits, world);
-    if (kept && ahead > speed * dt) {
-      if (!waits) events.push({ type: "crouch", x: hover.x, z: hover.z });
+    const still = world.keeps?.(hover.x, hover.z) ?? false;
+    // It may slide over the edge sideways, and nears it by that up to twice as fast as `ahead` tells.
+    if (kept && ahead > (speed + 2 * Math.abs(drift)) * dt) {
       waits = true;
-    } else if (waits && !kept && !(world.keeps && ahead !== null)) waits = false;
-    else {
-      waits = false;
+      if (asked) events.push({ type: "crouch", x: hover.x, z: hover.z });
+    } else if (asked || kept || (still && ahead !== null)) {
+      const over = ahead !== null && ahead <= HOVER.brink;
+      waits = still && !over;
       airborne = true;
       lift = HOVER.hop;
       leftX = hover.x;
       leftZ = hover.z;
-      const over = ahead !== null && ahead <= HOVER.brink;
       if (over) speed = Math.max(speed, HOVER.leap);
       events.push({ type: "hop", x: hover.x, z: hover.z, over });
-    }
+    } else waits = still;
     wish = 0;
   }
 
