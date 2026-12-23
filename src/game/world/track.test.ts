@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aheadAlong, bendAt, groundLoop, groundTrack, nearestNear, nearestOnTrack, poseAt, roundedLoop, skyLoop, wrapAlong, type Track, type TrackNearest } from "./track";
+import { aheadAlong, bendAt, groundLoop, groundTrack, nearestNear, nearestOnTrack, poseAt, roundedLoop, roundedSkyLoop, skyLoop, wrapAlong, type Track, type TrackNearest } from "./track";
 
 const STRAIGHT = groundTrack([
   { x: 0, z: 0 },
@@ -490,5 +490,63 @@ describe("how far ahead along a track one place is of another", () => {
     const lap = square.length;
     expect(aheadAlong(square, -4, 3)).toBeCloseTo(7, 9);
     expect(aheadAlong(square, lap + 2, lap * 3 + 6)).toBeCloseTo(4, 9);
+  });
+});
+
+describe("a loop of straights and round bends in the air", () => {
+  const SQUARE = [
+    { x: 40, z: 0, radius: 10 },
+    { x: 40, z: 40, radius: 10 },
+    { x: -40, z: 40, radius: 10 },
+    { x: -40, z: 0, radius: 10 },
+  ];
+  const HEIGHTS = [
+    { x: 0, z: 0, y: 5 },
+    { x: 40, z: 20, y: 12 },
+    { x: 0, z: 40, y: 7 },
+    { x: -40, z: 20, y: 15 },
+  ];
+
+  it("lies on the ground as the flat one does, and is a little longer for its ups and downs", () => {
+    const flat = roundedLoop(SQUARE);
+    const loop = roundedSkyLoop(SQUARE, HEIGHTS);
+    expect(Array.from(loop.xs)).toEqual(Array.from(flat.xs));
+    expect(Array.from(loop.zs)).toEqual(Array.from(flat.zs));
+    expect(loop.closed).toBe(true);
+    expect(loop.length).toBeGreaterThan(flat.length);
+    expect(loop.length).toBeLessThan(flat.length * 1.05);
+  });
+
+  it("is as high as asked where asked, level there, and between the two heights on either side everywhere else", () => {
+    const loop = roundedSkyLoop(SQUARE, HEIGHTS);
+    for (const mark of HEIGHTS) {
+      const near = nearestOnTrack(loop, mark.x, mark.z)!;
+      const pose = poseAt(loop, near.along);
+      expect(pose.y).toBeCloseTo(mark.y, 1);
+      expect(Math.abs(pose.climb)).toBeLessThan(0.03);
+    }
+    for (let s = 0; s < loop.length; s += 1) {
+      const { y } = poseAt(loop, s);
+      expect(y).toBeGreaterThanOrEqual(5 - 1e-6);
+      expect(y).toBeLessThanOrEqual(15 + 1e-6);
+      // No step anywhere, the join from the last point to the first included.
+      expect(Math.abs(poseAt(loop, s + 1).y - y)).toBeLessThan(0.5);
+    }
+  });
+
+  it("begins and ends every climb gently: half way up in the middle, and hardly risen a tenth of the way along", () => {
+    const loop = roundedSkyLoop(SQUARE, HEIGHTS);
+    const from = nearestOnTrack(loop, 0, 0)!.along;
+    const to = nearestOnTrack(loop, 40, 20)!.along;
+    const up = (share: number) => (poseAt(loop, from + (to - from) * share).y - 5) / (12 - 5);
+    expect(up(0.5)).toBeCloseTo(0.5, 1);
+    expect(up(0.1)).toBeLessThan(0.06);
+    expect(up(0.9)).toBeGreaterThan(0.94);
+  });
+
+  it("takes its heights in any order, and is level all round with only one", () => {
+    const shuffled = roundedSkyLoop(SQUARE, [HEIGHTS[2], HEIGHTS[0], HEIGHTS[3], HEIGHTS[1]]);
+    expect(Array.from(shuffled.ys)).toEqual(Array.from(roundedSkyLoop(SQUARE, HEIGHTS).ys));
+    expect(new Set(Array.from(roundedSkyLoop(SQUARE, [HEIGHTS[1]]).ys))).toEqual(new Set([12]));
   });
 });

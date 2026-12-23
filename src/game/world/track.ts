@@ -180,6 +180,27 @@ export function roundedLoop(corners: readonly RoundedCorner[], spacing = 1): Tra
   return finish(xs, zs, new Array<number>(xs.length).fill(0), true);
 }
 
+/**
+ * A loop of straights and round bends up in the air: laid out as one on the
+ * ground is, going smoothly up and down between the heights given for places
+ * near it, and level at each of them.
+ */
+export function roundedSkyLoop(corners: readonly RoundedCorner[], heights: readonly Point3[], spacing = 1): Track {
+  const flat = roundedLoop(corners, spacing);
+  const marks = heights.map((h) => ({ along: nearestOnTrack(flat, h.x, h.z)!.along, y: h.y })).sort((a, b) => a.along - b.along);
+  const last = marks.length - 1;
+  const ys = Array.from(flat.along, (d) => {
+    let next = marks.findIndex((m) => m.along > d);
+    if (next < 0) next = 0;
+    const from = marks[next === 0 ? last : next - 1];
+    const to = marks[next];
+    const span = (to.along - from.along + flat.length) % flat.length || flat.length;
+    const t = ((d - from.along + flat.length) % flat.length) / span;
+    return from.y + (to.y - from.y) * t * t * (3 - 2 * t);
+  });
+  return finish(Array.from(flat.xs), Array.from(flat.zs), ys, true);
+}
+
 /** A smooth loop through the sky, through every point and back to the first. */
 export function skyLoop(points: readonly Point3[], samplesPerSegment = 16): Track {
   const xs: number[] = [];
