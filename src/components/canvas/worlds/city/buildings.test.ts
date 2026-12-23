@@ -32,6 +32,7 @@ import { pathDistance, terrainHeight } from "@/game/world/city/terrain";
 import { TUBE, TUBE_LINE } from "@/game/world/city/tube";
 import { bridgeDeckHeight } from "@/game/world/props";
 import { bounds, corners, facesOf, paintedIn, triangles } from "@/test/models";
+import { hits } from "@/test/solids";
 import { merge } from "../../lib/geometry";
 import type { Solid } from "../../lib/solids";
 import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSortingHouse, buildTower, buildWheelhouse, buildWorkshop, SIZES } from "./buildings";
@@ -142,15 +143,6 @@ describe("the buildings of Cogwheel City", () => {
   });
 });
 
-/** True where a point on the map is inside a solid, with a little room round it. */
-function hits(solid: Solid, x: number, z: number, room: number): boolean {
-  const dx = x - solid.x;
-  const dz = z - solid.z;
-  if (solid.shape === "drum") return Math.hypot(dx, dz) < solid.radius + room;
-  const across = dx * Math.cos(solid.yaw) - dz * Math.sin(solid.yaw);
-  const out = dx * Math.sin(solid.yaw) + dz * Math.cos(solid.yaw);
-  return Math.hypot(Math.max(0, Math.abs(across) - solid.halfWide), Math.max(0, Math.abs(out) - solid.halfDeep)) <= room;
-}
 const onGround = (solid: Solid) => solid.y - solid.half < terrainHeight(solid.x, solid.z) + 0.5;
 
 describe("what stops Milo in the city", () => {

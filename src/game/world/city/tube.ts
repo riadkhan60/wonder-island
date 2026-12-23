@@ -76,8 +76,8 @@ function evenly(line: readonly Point3[]): Point3[] {
 /** The middle of the glass, from the Letter House to the tower. */
 export const TUBE_LINE: readonly Point3[] = evenly(rounded(BENDS));
 
-/** Where Milo gets in and is set down: `bottom` in front of the Letter House, looking at the avenue, and `top` on the balcony, looking out over the city. */
+/** Where Milo gets in and is set down: `bottom` in front of the Letter House, looking up the avenue with the house beside him and not between him and the camera, and `top` on the balcony, looking out over the city. */
 export const TUBE_STOPS = {
-  bottom: { x: LETTER_HOUSE.x + 4.5, z: LETTER_HOUSE.z, yaw: Math.PI / 2 },
+  bottom: { x: LETTER_HOUSE.x + 4.5, z: LETTER_HOUSE.z, yaw: 2.7 },
   top: { x: rim - 1.45, z: TOWER_BALCONY.z, yaw: 0 },
 } as const;

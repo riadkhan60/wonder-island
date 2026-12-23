@@ -1128,10 +1128,11 @@ export type PlayAction = "talk" | "job" | "music" | "cable" | "balloon" | "kart-
  * would do: a friend comes first, then a helping job, the music box, the cable
  * car, the balloon and, last, Milo's kart, to hop into when he is beside it and
  * out of from the seat. A tune is copied by hopping from one note to the next on
- * foot, so from the seat the music box is passed over and the button lets him
- * out instead. Once he has asked to get out of a moving kart it stays the way
- * out until the kart has pulled up and set him down. Null when there is nothing
- * to do, and whenever the button has other work: in a game, or with a card up.
+ * foot, and a ride is got into on foot, so from the seat the music box and the
+ * cable car are passed over and the button lets him out instead. Once he has
+ * asked to get out of a moving kart it stays the way out until the kart has
+ * pulled up and set him down. Null when there is nothing to do, and whenever the
+ * button has other work: in a game, or with a card up.
  */
 export function actionNow(
   state: Pick<
@@ -1143,7 +1144,7 @@ export function actionNow(
   if (state.nearbyNpc) return "talk";
   if (state.nearbyJob) return "job";
   if (state.nearMusic && !atTheWheel(state) && !onWings(state)) return "music";
-  if (state.nearCable) return "cable";
+  if (state.nearCable && !atTheWheel(state)) return "cable";
   if (state.nearBalloon) return "balloon";
   if (onWings(state)) return "wings-out";
   if (state.nearShimmer) return "wings-in";

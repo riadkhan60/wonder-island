@@ -3,6 +3,7 @@
 import type { WorldView } from "../types";
 import { SolidBodies } from "../../world/Colliders";
 import { Decor } from "./Decor";
+import { LetterTube } from "./LetterTube";
 import { CITY_LOOK } from "./look";
 import { Machinery } from "./Machinery";
 import { CityProps } from "./Props";
@@ -16,6 +17,7 @@ function Scenery() {
       <Roadway />
       <Machinery />
       <Decor />
+      <LetterTube />
     </>
   );
 }

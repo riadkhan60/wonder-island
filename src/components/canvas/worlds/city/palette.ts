@@ -65,6 +65,9 @@ export const GROWTH = {
   stone: { light: "#efe3ca", dark: "#c3b293" },
 } as const;
 
+/** The clear teal glass of the letter tube and of the Glass Garden: its body, its edges, and the light on it. */
+export const GLASSWARE = { body: "#8fe6da", edge: "#1c8f8d", shine: "#ffffff" } as const;
+
 /** The honeycomb of the streets in three shades, and the paler and darker stone laid round it. */
 export const PAVING = {
   tiles: ["#eadfca", "#dfd1b7", "#f3ead9"],

@@ -55,8 +55,8 @@ function shellTop() {
   return { triangles, face, height, hinge };
 }
 
-describe("the singing stones, the little drums, the singing logs, the singing crystals, the singing shells, the singing barrels, the singing pipes, the singing sleepers, the singing floats and the singing toadstools", () => {
-  for (const word of ["stones", "drums", "logs", "crystals", "shells", "barrels", "pipes", "sleepers", "floats", "toadstools"] as const) {
+describe("the singing stones, the little drums, the singing logs, the singing crystals, the singing shells, the singing barrels, the singing pipes, the singing sleepers, the singing floats, the singing toadstools and the singing cogs", () => {
+  for (const word of ["stones", "drums", "logs", "crystals", "shells", "barrels", "pipes", "sleepers", "floats", "toadstools", "cogs"] as const) {
     it(`makes one of the singing ${word} about one unit across, with its top where it is drawn and its foot in the ground`, () => {
       const chime = buildChime(word);
       expect(reach(chime)).toBeGreaterThan(0.95);

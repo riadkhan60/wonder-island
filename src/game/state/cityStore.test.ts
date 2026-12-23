@@ -78,6 +78,14 @@ beforeEach(() => {
 });
 
 describe("the letter tube over Cogwheel City", () => {
+  it("is for whoever is on foot: from the racer's seat the button lets him out, and offers no ride", () => {
+    hopIn();
+    game().setNearCable("bottom");
+    expect(actionNow(game())).toBe("kart-out");
+    game().interact();
+    expect(game().ride).toBeNull();
+  });
+
   const stepOut = (stop: "bottom" | "top") => ({ x: TUBE_STOPS[stop].x, z: TUBE_STOPS[stop].z, yaw: TUBE_STOPS[stop].yaw });
   function rideOn(seconds: number): void {
     const end = runtime.time + seconds;
