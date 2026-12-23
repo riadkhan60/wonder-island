@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { gearRadius } from "@/game/logic/gears";
 import { BUSH_SIZE, getScenery, PARTS_SIZE, TREE_SIZE, type BushInstance, type PartsKind, type PebbleInstance, type ScatterInstance, type TreeInstance, type TreeKind, type TuftInstance } from "@/game/world/city/scenery";
 import { at, ball, box, cylinder, disc, extrude, faceted, merge, paint, paintFaces, paintGradient, part, swayByHeight, type Triangle, tube, turned, twoSided } from "../../lib/geometry";
+import { withSimpleShadow } from "../../lib/shadows";
 import { cogOutline, cogReach } from "./cogs";
 import type { Geo } from "./kit";
 import { BRASS, COPPER, ENAMEL, GROWTH, STEEL, WOOD } from "./palette";
@@ -36,6 +37,17 @@ export function buildTree(kind: TreeKind): Geo {
   return merge([...stem(1.4), paintGradient(turned(tiers, 8), SHADE, LIGHT, 1, CROWN_SWAY)]);
 }
 
+/** What casts a tree's shadow: a rougher tree of the same outline, for there are many trees and each is drawn once more for its shadow. */
+export function buildTreeShadow(kind: TreeKind): Geo {
+  const { trunk, reach, height } = TREE_SIZE[kind];
+  const stem = cylinder(trunk * 0.8, trunk, 2, 3, true).translate(0, 0.8, 0);
+  const crown =
+    kind === "round"
+      ? [at(ball((reach - 0.08) * 1.08, 0), { p: [0, 2.6, 0], s: [1, 0.84, 1] }), turned([[0, height - 1.2], [0.66, height - 0.5], [0, height + 0.06]], 4)]
+      : [turned([[0, 0.96], [1.09, 1.49], [1.07, 2.75], [0.77, 3.91], [0.73, 4.89], [0, height + 0.08]], 5)];
+  return merge([stem, ...crown].map((piece) => paint(piece, SHADE)));
+}
+
 /** A low clipped bush; with `flowers`, one dotted with blossom. */
 export function buildBush(flowers: boolean): Geo {
   const { reach, height } = BUSH_SIZE;
@@ -50,6 +62,12 @@ export function buildBush(flowers: boolean): Geo {
     }
   }
   return merge(pieces);
+}
+
+/** What casts a bush's shadow, with flowers or without. */
+export function buildBushShadow(): Geo {
+  const { reach, height } = BUSH_SIZE;
+  return paint(at(ball(reach * 1.03, 0), { p: [0, height * 0.38, 0], s: [1, (height * 0.65) / reach, 1] }), SHADE);
 }
 
 export const buildPebble = (): Geo => paint(faceted(ball(1, 0)), LIGHT, 1);
@@ -68,6 +86,16 @@ export function buildTuft(): Geo {
   });
   return swayByHeight(paintGradient(twoSided(blades), "#c4c4c4", LIGHT, 1), 0.1);
 }
+
+/** The model of each thing that is drawn many at once. The trees and bushes let a rougher shape cast their shadow; grass and pebbles cast none. */
+export const buildGrowth = () => ({
+  round: withSimpleShadow(buildTree("round"), buildTreeShadow("round")),
+  poplar: withSimpleShadow(buildTree("poplar"), buildTreeShadow("poplar")),
+  bush: withSimpleShadow(buildBush(false), buildBushShadow()),
+  blossom: withSimpleShadow(buildBush(true), buildBushShadow()),
+  pebble: buildPebble(),
+  tuft: buildTuft(),
+});
 
 /** How tall each of the odds and ends is, for a scale of one. */
 export const PARTS_TOP: Record<PartsKind, number> = { cogs: 1.4, spring: 1.45, barrel: 1.05 };

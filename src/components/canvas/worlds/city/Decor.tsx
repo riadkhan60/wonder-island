@@ -5,7 +5,7 @@ import { getScenery } from "@/game/world/city/scenery";
 import { Instanced } from "../../lib/Instanced";
 import { sceneryMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
-import { buildBush, buildPebble, buildTree, buildTuft, groupScenery, placeBush, placePebble, placeTree, placeTuft } from "./growth";
+import { buildGrowth, groupScenery, placeBush, placePebble, placeTree, placeTuft } from "./growth";
 
 /**
  * The trees, bushes, grass and pebbles of the city, each kind drawn in one
@@ -14,10 +14,7 @@ import { buildBush, buildPebble, buildTree, buildTuft, groupScenery, placeBush, 
  */
 export function Decor() {
   const { decorDensity } = useQuality();
-  const geometries = useMemo(
-    () => ({ round: buildTree("round"), poplar: buildTree("poplar"), bush: buildBush(false), blossom: buildBush(true), pebble: buildPebble(), tuft: buildTuft() }),
-    [],
-  );
+  const geometries = useMemo(() => buildGrowth(), []);
   useEffect(() => () => Object.values(geometries).forEach((geometry) => geometry.dispose()), [geometries]);
   const groups = useMemo(() => groupScenery(), []);
   return (

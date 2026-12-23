@@ -6,7 +6,7 @@
  * is modelled with, so that he always sits exactly in his seat.
  */
 import * as THREE from "three";
-import { angleDelta, clamp, lerp, smoothstep } from "@/game/core/math";
+import { angleDelta, clamp, expDamp, lerp, smoothstep } from "@/game/core/math";
 import { CITY_AIR, CITY_CUP } from "@/game/logic/cityDriving";
 import { HOVER, type Hover, type HoverWorld } from "@/game/logic/hover";
 import { HOVER_RACERS } from "@/game/logic/hoverCup";
@@ -30,12 +30,18 @@ const BOB = { far: 0.028, every: 2.3, step: 1.7 } as const;
 /** How far before and behind its middle the ground under it is felt for, to lie along a slope. */
 const FEEL = 0.8;
 
-/** Where a racer is drawn, `which` of them all it is. */
-export function racerPlace(hover: Hover, now: number, which: number, world: Pick<HoverWorld, "floor">, out: Place): Place {
+/** How it crouches for a hop that it keeps for an edge ahead: how far down on its air, and how quickly. */
+const CROUCH = { down: 0.16, quick: 16 } as const;
+
+/** How far it is down in its crouch `dt` seconds on, from 0 to 1: it ducks within a moment of the press, and is up again as it hops. */
+export const crouching = (was: number, waits: boolean, dt: number): number => expDamp(was, waits ? 1 : 0, CROUCH.quick, dt);
+
+/** Where a racer is drawn, `which` of them all it is, and how far down in its crouch. */
+export function racerPlace(hover: Hover, now: number, which: number, world: Pick<HoverWorld, "floor">, out: Place, crouch = 0): Place {
   const { x, y, z, yaw, speed, steer, drift, lift, airborne } = hover;
   const way = clamp(speed / HOVER.top, -0.4, 1);
   out.x = x;
-  out.y = y + HOVER.float + Math.sin(now * BOB.every + which * BOB.step) * BOB.far;
+  out.y = y + HOVER.float + Math.sin(now * BOB.every + which * BOB.step) * BOB.far - crouch * CROUCH.down;
   out.z = z;
   out.yaw = yaw;
   // Above nothing is right side down, and nose down.
@@ -146,10 +152,13 @@ const flat = new THREE.Quaternion();
 const spot = new THREE.Vector3();
 const size = new THREE.Vector3();
 
-/** Where the light under a racer lies: a square two metres across, laid on what the racer floats over. `boost` is how much a strip pushes it along, from 0 to 1. */
-export function liftLight(hover: Pick<Hover, "x" | "y" | "z">, boost: number, world: Pick<HoverWorld, "floor">, out: THREE.Matrix4): THREE.Matrix4 {
+/** How brightly the light under it glows, from 0 to 1: for as long as a boost strip pushes it, and while it crouches for a hop. */
+export const liftGlow = ({ boost }: Pick<Hover, "boost">, crouch: number): number => Math.max(crouch, Math.min(1, boost / HOVER.boostTime));
+
+/** Where the light under a racer lies: a square two metres across, laid on what the racer floats over. `glow` is how brightly it shines, from 0 to 1. */
+export function liftLight(hover: Pick<Hover, "x" | "y" | "z">, glow: number, world: Pick<HoverWorld, "floor">, out: THREE.Matrix4): THREE.Matrix4 {
   const floor = world.floor(hover.x, hover.z, hover.y);
-  const wide = LIGHT.wide * (1 + (LIGHT.boost - 1) * boost) * Math.max(0.35, 1 - Math.max(0, hover.y - floor) * LIGHT.shrink);
+  const wide = LIGHT.wide * (1 + (LIGHT.boost - 1) * glow) * Math.max(0.35, 1 - Math.max(0, hover.y - floor) * LIGHT.shrink);
   return out.compose(spot.set(hover.x, floor + LIGHT.over, hover.z), flat, size.set(wide, 1, wide));
 }
 

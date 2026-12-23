@@ -104,6 +104,8 @@ export type SortEvent =
   | { type: "choose"; card: number }
   /** Left or right? First watch a few things. All of them are through. That card was not it. */
   | { type: "nudge"; why: "which" | "watch" | "all" | "out" }
+  /** An arrow pressed at the last card, where it goes no further. */
+  | { type: "end" }
   | { type: "right"; right: number; need: number }
   /** It belongs in the box with the rule on it, or not; and then `misses` is what it lacks for that. */
   | { type: "other"; why: "box"; thing: SortThing; yes: boolean; misses: SortRule }
@@ -149,8 +151,8 @@ function drawnRule(rng: Rng, round: number, seed: number, turn: number): Pick<So
   }
   const [a, b, c] = shuffle(rng, KINDS).map((kind) => is(pick(rng, kind)));
   const cards = shuffle<SortRule>(rng, turn === 2 ? [[a], [b], [a, b]] : [[a], [b], [c]]);
-  const both = cards.findIndex((card) => card.length === 2);
-  const right = turn === 2 && rng() < 0.5 ? both : pick(rng, [0, 1, 2].filter((card) => card !== both));
+  // Any of the three as often as any other, the one with two pictures too: no card is to be guessed by its looks.
+  const right = randInt(rng, 0, 2);
   return { rule: cards[right], cards, right };
 }
 
@@ -289,7 +291,7 @@ export function pressSorting(state: SortState, press: SortPress): Played {
   if (state.round < 3) return sideways ? sendTo(state, press === "left") : nudged(state, "which");
   if (sideways) {
     const card = Math.max(0, Math.min(state.board.cards.length - 1, state.pick + (press === "right" ? 1 : -1)));
-    return { state: { ...stirred(state), pick: card }, events: card === state.pick ? [] : [{ type: "pick", card }] };
+    return { state: { ...stirred(state), pick: card }, events: [card === state.pick ? { type: "end" } : { type: "pick", card }] };
   }
   if (press !== "go") return chooseCard(state, state.pick);
   const { things, rule } = state.board;

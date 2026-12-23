@@ -114,6 +114,8 @@ export type BeamEvent =
   /** A child who has been quiet: `plain` the first time, which tells what the game is about. */
   | { type: "remind"; plain: boolean; hint: BeamsHint }
   | { type: "pick"; mirror: number }
+  /** The next mirror asked for where there is only the one. */
+  | { type: "end" }
   /** The light has come to the middle of something. */
   | { type: "catch"; thing: BeamThing }
   /** The mirror that is being turned has no light on it. */
@@ -211,6 +213,16 @@ function catches(s: BeamState, mirror: number): { on: BeamEnd; can: { thing: Bea
     return seen ? [{ thing, angle: standing(angle, goes) }] : [];
   });
   return { on: cast(board, angles, x, z, 2 * angles[mirror] + Math.PI - angle, mirror, false).ends, can };
+}
+
+/**
+ * Whether light goes past a mirror that has none on it, so near that it falls
+ * on it once the mirror is turned to face it: seen from the side a mirror
+ * lets its light by, and for that moment it seems to wait for some.
+ */
+function goesBy({ board, angles }: BeamState, mirror: number): boolean {
+  const stands = { ...board.mirrors[mirror], r: 0 };
+  return traceBeams(board, angles).some(({ x0, z0, x1, z1 }) => beside(stands, { x: x0, z: z0, r: 0 }, { x: x1, z: z1, r: 0 }).off < BEAMS.mirror / 2);
 }
 
 // ---------------------------------------------------------------------------
@@ -449,6 +461,19 @@ const BENCH_OF: Bench<BeamState, BeamEvent> = {
   run: (s) => ({ state: s, events: [] }),
 };
 
+/**
+ * The quiet spell begins again with what the child does, for as long as they
+ * are finding things out. Whoever has been at it for long is helped as if they
+ * had stopped; and once the help is lit only doing what it says counts, so
+ * that whoever goes on doing something else is told of it again.
+ */
+function doing(s: BeamState, does: BeamsHint): BeamState {
+  if (!s.lit) return s.played - s.began < BEAMS.long ? stirred(s) : s;
+  const next = beamsHint(s);
+  const asSaid = does.kind === "turn" ? next.kind === "turn" && next.way === does.way : does.kind === "pick" && next.kind === "pick" && next.mirror === does.mirror;
+  return asSaid ? stirred(s) : s;
+}
+
 /** A moment of the mirrors: the one that is held turns, and those that were let go settle. */
 function turned(state: BeamState, dt: number, push: number): Played {
   const way = Math.abs(push) < 0.2 ? 0 : push > 0 ? 1 : -1;
@@ -460,11 +485,9 @@ function turned(state: BeamState, dt: number, push: number): Played {
   };
   if (way !== 0) {
     const mirror = s.pick;
-    // Whoever has been at it for long is helped as if they had stopped.
-    if (s.lit || s.played - s.began < BEAMS.long) s = stirred(s);
-    s = { ...s, touched: true };
+    s = { ...doing(s, { kind: "turn", way }), touched: true };
     const light = catches(s, mirror);
-    if (!light && !s.dark && s.held > 0.3) {
+    if (!light && !s.dark && s.held > 0.3 && !goesBy(s, mirror)) {
       events.push({ type: "dark", mirror });
       s = { ...s, dark: true };
     }
@@ -552,12 +575,13 @@ export function tickBeams(state: BeamState, now: number, push: number, talking =
 /** A tap on a mirror picks it out for the buttons. */
 export function pickMirror(state: BeamState, mirror: number): Played {
   if (state.phase !== "play" || !(mirror in state.board.mirrors) || mirror === state.pick) return { state, events: [] };
-  return { state: { ...stirred(state), pick: mirror, way: 0, held: 0, resting: 0 }, events: [{ type: "pick", mirror }] };
+  return { state: { ...doing(state, { kind: "pick", mirror }), pick: mirror, way: 0, held: 0, resting: 0 }, events: [{ type: "pick", mirror }] };
 }
 
 /** A button pressed: up and down go through the mirrors, back and front, and go takes the next one. Left and right turn, for as long as they are held. */
 export function pressBeams(state: BeamState, press: BeamPress): Played {
   const many = state.board.mirrors.length;
+  if (many === 1 && state.phase === "play") return { state, events: [{ type: "end" }] };
   return pickMirror(state, (state.pick + (press === "up" ? many - 1 : 1)) % many);
 }
 

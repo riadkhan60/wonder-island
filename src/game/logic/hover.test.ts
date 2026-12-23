@@ -249,6 +249,145 @@ describe("the hop", () => {
     expect(stopped.hover.z).toBeGreaterThan(31);
   });
 
+  it("tells of a press that waits, as it crouches for the hop, and nothing of one that is made there and then", () => {
+    const gap = plain({ ledge: (_x, z, yaw) => (Math.cos(yaw) > 0.5 && z >= 6 && z <= 30 ? 30 - z : null) });
+    const early = fly(rest({ z: 15, speed: 12 }), 3, (t) => ({ ...GO, hop: t > 0.2 && t < 0.4 }), gap);
+    expect(early.events.map((e) => e.type)).toEqual(["crouch", "hop", "land"]);
+    // Pressed again as it waits, that is heard again.
+    const twice = fly(rest({ z: 15, speed: 12 }), 3, (t) => ({ ...GO, hop: (t > 0.2 && t < 0.4) || (t > 0.6 && t < 0.7) }), gap);
+    expect(twice.events.map((e) => e.type)).toEqual(["crouch", "crouch", "hop", "land"]);
+    expect(fly(rest({ z: 29 }), 3, (t) => ({ ...NONE, hop: t < 0.2 }), gap).events.map((e) => e.type)).toEqual(["hop", "land"]);
+    const free = fly(rest(), 3, (t) => ({ ...NONE, hop: t < 0.2 }));
+    expect(free.events.map((e) => e.type)).toEqual(["hop", "land"]);
+    // And has nothing to wait for after that.
+    expect(free.hover.waits).toBe(false);
+  });
+
+  describe("where a press is kept for the edge, as it is in a race", () => {
+    /** The edge at 30 is seen from 75 metres before it, on a road ten metres wide. */
+    const race = plain({
+      floor: (_x, z) => (z > 30 && z < 41 ? -1.6 : 0),
+      ledge: (x, z, yaw) => (Math.cos(yaw) > 0.5 && Math.abs(x) <= 5 && z >= -45 && z <= 30 ? (30 - z) / Math.cos(yaw) : null),
+      keeps: (x, z) => Math.abs(x) <= 11 && z >= -55 && z <= 30,
+    });
+    /** Where it left the ground each time, and whether that took it over. */
+    const hops = (events: readonly HoverEvent[]) => events.flatMap((e) => (e.type === "hop" ? [{ z: e.z, over: e.over }] : []));
+
+    it("hops at the edge and is over, however early Hop was pressed, however slowly it comes and however often it is pressed again", () => {
+      for (const speed of [2, 5, 9, HOVER.top]) {
+        for (let from = -44; from < 30; from += 6) {
+          for (const again of [false, true]) {
+            const what = `${speed} metres a second, pressed at ${from}${again ? " and again and again" : ""}`;
+            let lowest = Infinity;
+            let still = 0;
+            const { hover, events } = fly(rest({ z: from, speed }), 78 / speed + 2, (t) => ({ steer: 0, throttle: speed / HOVER.top, brake: 0, hop: t < 0.1 || (again && t < 60 / speed && t % 0.4 < 0.1) }), race, STEP, (now) => {
+              if (now.z > 30.5 && now.z < 41) lowest = Math.min(lowest, now.y);
+              if (now.waits && now.airborne) still++;
+            });
+            const [first] = hops(events);
+            expect(first.over, what).toBe(true);
+            expect(first.z, what).toBeGreaterThan(30 - HOVER.brink - 0.1);
+            expect(lowest, what).toBeGreaterThan(-0.35);
+            expect(hover.z, what).toBeGreaterThan(41);
+            // It has been made, and is not waited for any longer.
+            expect(still, what).toBe(0);
+            expect(of(events, "crouch").length, what)[again ? "toBeGreaterThanOrEqual" : "toBe"](1);
+          }
+        }
+      }
+    });
+
+    it("is not forgotten when it stops on the way, or backs off a little, and goes on later", () => {
+      const stopped = fly(rest({ z: -20, speed: 12 }), 14, (t) => (t < 0.1 ? { ...GO, hop: true } : t < 5 ? { ...NONE, brake: 1 } : { ...GO, throttle: 0.6 }), race);
+      expect(hops(stopped.events)).toEqual([{ z: expect.closeTo(30, 0), over: true }]);
+      expect(stopped.hover.z).toBeGreaterThan(41);
+    });
+
+    it("leaps over from the brink, whether it stops there with the press kept, or is asked for the hop as it stands there", () => {
+      // Pressed far off, it coasts to a stop a metre before the edge.
+      const kept = fly({ ...rest({ z: 28.4, speed: 1.2 }), waits: true }, 4, NONE, race);
+      expect(hops(kept.events).map((hop) => hop.over)).toEqual([true]);
+      expect(kept.hover.z).toBeGreaterThan(41);
+      const asked = fly(rest({ z: 29 }), 2, (t) => ({ ...NONE, hop: t < 0.1 }), race);
+      expect(hops(asked.events).map((hop) => hop.over)).toEqual([true]);
+      expect(asked.hover.z).toBeGreaterThan(41);
+    });
+
+    it("is not lost when it swings about on the road, runs off it a little, or stands across it for a while", () => {
+      let [across, beside] = [0, 0];
+      const seen: Hover[] = [];
+      // A driver who holds the wheel right over, now this way and now that, and always a moment too late; and who calms down before the edge.
+      const wild = (t: number, now: Hover): HoverInput => {
+        seen.push(now);
+        const { x, z, yaw } = now.z > 5 ? now : seen[Math.max(0, seen.length - 24)];
+        const way = x * 0.12 + Math.sin(yaw);
+        return { steer: z > 5 ? Math.max(-1, Math.min(1, way * 2)) : Math.sign(way), throttle: 0.7, brake: 0, hop: t < 0.1 };
+      };
+      const { hover, events } = fly(rest({ x: 3, z: -40, yaw: 0.4, speed: 9 }), 12, wild, race, STEP, (now) => {
+        if (now.waits && Math.cos(now.yaw) < 0.5) across++;
+        if (now.waits && Math.abs(now.x) > 5) beside++;
+      });
+      expect(across).toBeGreaterThan(5);
+      expect(beside).toBeGreaterThan(5);
+      expect(hops(events).map((hop) => hop.over)).toEqual([true]);
+      expect(hover.z).toBeGreaterThan(41);
+      // Pressed, turned right across the road and stopped; then round again and on.
+      const stands = fly(rest({ z: -20, speed: 6 }), 20, (t, now) => (t < 0.2 ? { ...GO, hop: true } : t < 1 ? { ...NONE, brake: 1, steer: 1 } : t < 4 ? NONE : { steer: Math.max(-1, Math.min(1, now.yaw * 2 + now.x * 0.25)), throttle: 0.5, brake: 0 }), race, STEP, (now, t) => {
+        if (t > 1.5 && t < 4) expect([Math.cos(now.yaw) < 0.5, now.waits, now.airborne]).toEqual([true, true, false]);
+      });
+      expect(hops(stands.events).map((hop) => hop.over)).toEqual([true]);
+    });
+
+    it("is made at the edge though it comes there sliding sideways, faster than the way it points says", () => {
+      const lost: string[] = [];
+      let over = 0;
+      for (const yaw of [-0.95, -0.5, 0, 0.5, 0.95]) {
+        for (const drift of [-7, -3, 0, 3, 7]) {
+          for (const speed of [2, 8, HOVER.top]) {
+            for (let short = 0.1; short < 0.6; short += 0.045) {
+              const { events } = fly({ ...rest({ z: 30 - short, yaw, speed, drift }), waits: true }, 0.4, { ...NONE, throttle: speed / HOVER.top }, race, STEP, (now) => {
+                if (now.z > 30 && !now.airborne) lost.push(`turned ${yaw}, sliding ${drift}, going ${speed}, from ${short.toFixed(2)}`);
+              });
+              over += hops(events).filter((hop) => hop.over).length;
+            }
+          }
+        }
+      }
+      expect(lost).toEqual([]);
+      expect(over).toBeGreaterThan(500);
+    });
+
+    it("hops at once for a press while it is turned across the road, and keeps that for the edge as well, whether one was kept already or not", () => {
+      for (const waits of [false, true]) {
+        const { hover, events } = fly({ ...rest({ z: -10, yaw: Math.PI / 2 }), waits }, 2, (t) => ({ ...NONE, hop: t < 0.1 }), race);
+        expect(hops(events).map((hop) => hop.over)).toEqual([false]);
+        expect(hover.waits).toBe(true);
+        const on = fly(hover, 14, (_t, now) => ({ steer: Math.max(-1, Math.min(1, now.yaw * 2 + now.x * 0.25)), throttle: 0.5, brake: 0 }), race);
+        expect(hops(on.events).map((hop) => hop.over)).toEqual([true]);
+        expect(on.hover.z).toBeGreaterThan(41);
+      }
+    });
+
+    it("lets it go when it has left that stretch of road, and hops at once wherever there is no edge ahead", () => {
+      const turned = fly(rest({ z: -20, speed: 8 }), 9, (t, now) => ({ steer: t > 0.4 && Math.cos(now.yaw) > -0.98 ? 1 : 0, throttle: 0.6, brake: 0, hop: t > 0.1 && t < 0.3 }), race);
+      expect(hops(turned.events)).toEqual([]);
+      expect(turned.hover.z).toBeLessThan(-55);
+      expect(turned.hover.waits).toBe(false);
+      // Or when it came to the edge the wrong way, and went down into the gap.
+      expect(fly({ ...rest({ z: 29.5, yaw: 1.2, speed: 6 }), waits: true }, 0.5, { ...NONE, throttle: 0.4 }, race).hover.waits).toBe(false);
+      expect(hops(fly(rest({ z: -60, speed: 3 }), 1, (t) => ({ ...NONE, hop: t < 0.1 }), race).events).map((hop) => hop.over)).toEqual([false]);
+      expect(hops(fly(rest({ z: 43, speed: 3 }), 1, (t) => ({ ...NONE, hop: t < 0.1 }), race).events).map((hop) => hop.over)).toEqual([false]);
+    });
+
+    it("knows that a press is for the edge from as far as that is seen, standing still too", () => {
+      for (const speed of [0, 4, HOVER.top]) {
+        for (const z of [-44, -10, 20, 29.5]) expect(hopsOver(rest({ z, speed }), race), `${z} at ${speed}`).toBe(true);
+        for (const z of [-46, 31, 45]) expect(hopsOver(rest({ z, speed }), race), `${z} at ${speed}`).toBe(false);
+      }
+      expect(hopsOver(rest({ z: 0, yaw: Math.PI, speed: 4 }), race)).toBe(false);
+    });
+  });
+
   it("knows whether a press just now would carry it over", () => {
     const gap = plain({ floor: (_x, z) => (z > 30 && z < 41 ? -1.6 : 0), ledge: (_x, z, yaw) => (Math.cos(yaw) > 0.5 && z >= 6 && z <= 30 ? 30 - z : null) });
     let yes = 0;

@@ -24,6 +24,8 @@ import { getScenery } from "@/game/world/city/scenery";
 import { terrainHeight } from "@/game/world/city/terrain";
 import type { Point2 } from "@/game/world/types";
 import { at, merge } from "../../lib/geometry";
+import { castersFirst } from "../../lib/shadows";
+import { SUN_DIRECTION } from "../../world/Sky";
 import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSortingHouse, buildTower, buildWheelhouse, buildWorkshop } from "./buildings";
 import { buildParts } from "./growth";
 import { buildGardenFrame, buildHome, buildSaucer, buildTub } from "./homes";
@@ -46,7 +48,7 @@ export function districtOf({ x, z }: Point2): District {
   return x < -19 ? "west" : x > 11.8 ? "east" : "middle";
 }
 
-/** One part of the city. */
+/** One part of the city. Nothing in it ever moves, so only its shady side is drawn for the shadows. */
 export function buildDistrict(district: District): Geo {
   const here = (thing: Point2) => districtOf(thing) === district;
   const pieces: Geo[] = [
@@ -78,5 +80,5 @@ export function buildDistrict(district: District): Geo {
       pieces.push(standing(buildTower(), TOWER));
       break;
   }
-  return merge(pieces);
+  return castersFirst(merge(pieces), SUN_DIRECTION);
 }

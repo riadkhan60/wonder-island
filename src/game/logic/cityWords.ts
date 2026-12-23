@@ -99,6 +99,8 @@ function missWords(why: OrdersMiss, who: string): string {
       return `${who} stayed just there. Try a card that goes on!`;
     case "beyond":
       return "Right past the mat! A fine prototype. Try fewer steps!";
+    case "past":
+      return "Right past the mat! A fine prototype. Change a card!";
     case "bump":
       return "Bump! Something was in the way. Turn before it!";
     case "elsewhere":
@@ -114,6 +116,9 @@ function ordersWords(event: OrdersEvent, state: OrdersState): ActionWords | null
       return say(event.first ? "One row for Tock and Tick! Bring them both home!" : "Another yard! One row for Tock and Tick!", "call");
     case "remind":
       if (event.plain) {
+        // The row is right as it stands, or there is no room for another card.
+        const full = state.row.length >= state.board.slots;
+        if (event.hint.kind === "go" || (full && state.round === 1)) return say(`Press Go, and see what ${state.board.robots.length > 1 ? "they do" : "Tock does"}!`, "help");
         if (state.round === 2) return say("Look for a short row that works three times over!", "help");
         if (state.round === 3) return say("Two robots, one row! Where will each of them go?", "help");
         return say(state.row.length === 0 ? "Tock does one card after the other. Lay the first!" : "Lay the next card, or press Go and see!", "help");
@@ -123,7 +128,7 @@ function ordersWords(event: OrdersEvent, state: OrdersState): ActionWords | null
     case "lay":
       return say(CARD_WORDS[event.card], "count");
     case "nudge":
-      return say(event.why === "full" ? "The row is full. Take a card back first!" : "Lay a card first!", "oops");
+      return say(event.why === "full" ? "The row is full! Press Go, or take a card back!" : "Lay a card first!", "oops");
     case "right":
       if (state.round === 1) return say("Tock is home! Just what the cards said!", "good");
       return say(state.round === 2 ? "Home! The same row, three times over!" : "Both of them home, with just one row!", "good");
@@ -133,6 +138,7 @@ function ordersWords(event: OrdersEvent, state: OrdersState): ActionWords | null
       return say("All home! What a fine row of orders!", "cheer");
     // The card being done lights up, and the robot beeps along.
     case "pick":
+    case "end":
     case "take":
     case "send":
     case "step":
@@ -185,6 +191,7 @@ function gearWords(event: GearEvent, state: GearState): ActionWords | null {
       return say("What a train of gears! Thank you!", "cheer");
     // While the handle turns and the bell rings, nobody talks: the bell is to be heard and counted.
     case "pick":
+    case "end":
     case "take":
     case "say":
     case "turn":
@@ -278,6 +285,7 @@ function sparkWords(event: SparkEvent, state: SparkState): ActionWords | null {
     case "finish":
       return say("The whole square is shining! Thank you!", "cheer");
     case "pick":
+    case "end":
     case "put":
     case "take":
     case "lift":
@@ -323,6 +331,7 @@ function beamWords(event: BeamEvent, state: BeamState): ActionWords | null {
     case "finish":
       return say("The whole court is awake! How it shines!", "cheer");
     case "pick":
+    case "end":
     case "catch":
     case "done":
       return null;
@@ -367,8 +376,7 @@ function boxMiss(event: Extract<SortEvent, { why: "box" }>, rule: SortRule): str
   const lacks = event.misses[0];
   const held = rule.find((part) => part !== lacks && !part.not && !event.misses.includes(part));
   if (held) return `${held.is === "bow" ? "It has a bow" : capitalised(held.is)}, yes! But it ${likeness(event.thing, lacks)}, so it goes right!`;
-  if (lacks.not || lacks.is === "bow") return `That one ${likeness(event.thing, lacks)}, so it goes right!`;
-  return `That one ${likeness(event.thing, lacks)}. Look for ${lacks.is} ones!`;
+  return `That one ${likeness(event.thing, lacks)}, so it goes right!`;
 }
 
 /** A thing that went the other way than a card would have it. */
@@ -409,6 +417,7 @@ function sortWords(event: SortEvent, state: SortState): ActionWords | null {
     case "send":
     case "in":
     case "pick":
+    case "end":
     case "choose":
     case "done":
       return null;

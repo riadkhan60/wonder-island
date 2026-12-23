@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
+import { CHEAP_SHADOW } from "./shadows";
 
 export interface InstancedProps<T> {
   geometry: THREE.BufferGeometry;
@@ -63,6 +64,7 @@ export function Instanced<T>({
       count={count}
       castShadow={castShadow}
       receiveShadow={receiveShadow}
+      {...CHEAP_SHADOW}
     />
   );
 }

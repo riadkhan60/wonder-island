@@ -132,6 +132,18 @@ export const HANGAR_SITE = { x: 37, z: 64, radius: 6 } as const;
 /** Where the racer waits to be got into, on the pit lane, facing the way the race goes. */
 export const BAY = { x: 30, z: 53, yaw: Math.PI / 2 } as const;
 
+/**
+ * Where the four helper robots work, by what each of them does: by Switch
+ * Square, at a tub of the Glass Garden, by the Letter House, and by the road
+ * where the race begins.
+ */
+export const HELPER_SITES = {
+  sweep: { x: -12.6, z: 1.1 },
+  water: { x: GLASS_GARDEN_SITE.x + 4.6, z: GLASS_GARDEN_SITE.z - 0.98 },
+  post: { x: -9.4, z: 36.4 },
+  flag: { x: 10.4, z: 52.9 },
+} as const;
+
 /** The Letter House, where Milo gets into the letter tube. */
 export const LETTER_HOUSE_SITE = { x: -13.5, z: 32, radius: 2.8 } as const;
 /** The tall posts that carry the tube across the city. */
@@ -263,4 +275,5 @@ export const LEVEL_SITES: readonly LevelSite[] = [
   round(SAUCER_SITE, 3.4),
   round(MUSIC_SITE, 8),
   ...Object.values(FRIEND_SITES).map((site) => round(site, 3)),
+  ...Object.values(HELPER_SITES).map((site) => round(site, 1.5)),
 ];

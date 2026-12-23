@@ -13,7 +13,7 @@ import { HOVER_RACERS, type HoverCupEvent } from "./hoverCup";
 import { MINIGAMES } from "./minigames";
 import { jobAction, jobAsk, jobLine, welcomeLine } from "./narration";
 import { BADGES, completeMission, completePuzzleRound, createProgress, findLittleOne, startMission } from "./progression";
-import type { OrdersEvent, OrdersMiss } from "./robotOrders";
+import { ordersHint, type OrderCard, type OrdersEvent, type OrdersMiss, type OrdersState } from "./robotOrders";
 import { METAL, SPARK_THINGS, type LampId, type SparkEvent } from "./brightSparks";
 import { SORT_FEATURES, fits, type SortFeature, type SortRule, type SortThing } from "./sortMachine";
 
@@ -81,13 +81,13 @@ describe("the words of the city's games", () => {
     expect([...spoken].filter((kind) => quiet.has(kind)).sort()).toEqual(sometimes);
     expect([...quiet].filter((kind) => !spoken.has(kind)).sort()).toEqual(
       [
-        ...["catch", "done", "pick"].map((t) => `beaming ${t}`),
-        ...["done", "pick", "send", "step", "take"].map((t) => `coding ${t}`),
+        ...["catch", "done", "end", "pick"].map((t) => `beaming ${t}`),
+        ...["done", "end", "pick", "send", "step", "take"].map((t) => `coding ${t}`),
         // The bell must be heard: nobody talks while it rings.
-        ...["done", "pick", "ring", "round", "say", "take", "turn"].map((t) => `gearing ${t}`),
+        ...["done", "end", "pick", "ring", "round", "say", "take", "turn"].map((t) => `gearing ${t}`),
         ...["done", "home", "hover", "nudge"].map((t) => `hovering ${t}`),
-        ...["choose", "done", "in", "pick", "send"].map((t) => `sifting ${t}`),
-        ...["done", "flick", "lamp", "lift", "pass", "pick", "put", "stop", "take", "throw"].map((t) => `wiring ${t}`),
+        ...["choose", "done", "end", "in", "pick", "send"].map((t) => `sifting ${t}`),
+        ...["done", "end", "flick", "lamp", "lift", "pass", "pick", "put", "stop", "take", "throw"].map((t) => `wiring ${t}`),
       ].sort(),
     );
     for (const id of STANDING) for (const type of ["ask", "remind", "right", "finish"]) expect([...spoken]).toContain(`${id} ${type}`);
@@ -189,14 +189,34 @@ describe("the words of Robot Orders", () => {
   });
 
   it("call a row that is not right yet a prototype, and say what it did", () => {
-    const why: Record<OrdersMiss, RegExp> = { one: /One is home/, still: /stayed/, beyond: /past/, bump: /bump|in the way/i, elsewhere: /somewhere/ };
+    const why: Record<OrdersMiss, RegExp> = { one: /One is home/, still: /stayed/, beyond: /past.*fewer/, past: /past.*Change/, bump: /bump|in the way/i, elsewhere: /somewhere/ };
     const told = (Object.keys(why) as OrdersMiss[]).map((miss) => {
       const line = orders({ type: "other", why: miss })!;
       expect(line, miss).toMatch(why[miss]);
       return line;
     });
-    expect(new Set(told).size).toBe(5);
+    expect(new Set(told).size).toBe(6);
     expect(told.some((line) => /prototype/i.test(line))).toBe(true);
+  });
+
+  it("send a child with a full row, or with the right one, to the Go button, and never ask them for another card or to take one back first", () => {
+    const orders = (id: number, row: (state: OrdersState) => readonly OrderCard[]) => {
+      const game = startCity("coding", id, 3, 0);
+      if (game.id !== "coding") throw new Error("not the yard");
+      return { ...game, state: { ...game.state, asked: true, row: row(game.state) } };
+    };
+    const hears = (game: ReturnType<typeof orders>, event: OrdersEvent) => said([{ game: "coding", event }, game])!;
+    for (const round of [1, 2, 3]) {
+      const right = orders(round, (state) => state.answers[0]);
+      const full = orders(round, (state) => Array.from({ length: state.board.slots }, () => "left" as const));
+      expect(ordersHint(right.state)).toEqual({ kind: "go" });
+      expect(hears(right, { type: "remind", plain: true, hint: { kind: "go" } }), `${round}`).toMatch(/^Press Go/);
+      expect(hears(full, { type: "nudge", why: "full" })).toMatch(/full.*Press Go, or take/);
+      if (round === 1) expect(hears(full, { type: "remind", plain: true, hint: ordersHint(full.state) })).toMatch(/^Press Go/);
+    }
+    // With room for another, and not there yet, it is one or the other.
+    const begun = orders(1, () => ["left"]);
+    expect(hears(begun, { type: "remind", plain: true, hint: { kind: "lay", card: "forward" } })).toMatch(/next card, or press Go/);
   });
 
   it("tell of the row that is done three times over, and of the two robots with one row", () => {
@@ -340,12 +360,12 @@ describe("the words of the Sorting Machine", () => {
   });
 
   it("tell what a thing lacks for the left box, by what it is instead", () => {
-    expect(box([is("round")], thing({ shape: "square" }))).toBe("That one is square. Look for round ones!");
-    expect(box([is("striped")], thing())).toBe("That one is plain. Look for striped ones!");
-    expect(box([is("big")], thing())).toBe("That one is small. Look for big ones!");
+    expect(box([is("round")], thing({ shape: "square" }))).toBe("That one is square, so it goes right!");
+    expect(box([is("striped")], thing())).toBe("That one is plain, so it goes right!");
+    expect(box([is("big")], thing())).toBe("That one is small, so it goes right!");
     expect(box([is("bow")], thing())).toBe("That one is without a bow, so it goes right!");
     expect(box([is("round"), is("striped")], thing())).toBe("Round, yes! But it is plain, so it goes right!");
-    expect(box([is("round"), is("striped")], thing({ shape: "square" }))).toBe("That one is square. Look for round ones!");
+    expect(box([is("round"), is("striped")], thing({ shape: "square" }))).toBe("That one is square, so it goes right!");
     expect(box([is("round"), is("striped", true)], thing({ coat: "striped" }))).toBe("Round, yes! But it is striped, so it goes right!");
     expect(box([is("big"), is("bow", true)], thing({ size: "big", bow: true }))).toBe("Big, yes! But it has a bow, so it goes right!");
     expect(box([is("bow"), is("big")], thing({ bow: true }))).toBe("It has a bow, yes! But it is small, so it goes right!");
@@ -360,10 +380,10 @@ describe("the words of the Sorting Machine", () => {
       const line = said([event, game])!;
       const { thing: what, yes } = event.event;
       read++;
-      expect(line, line).toMatch(event.event.why === "card" ? (yes ? /went left/ : /went right/) : /left|right|Look for/);
+      expect(line, line).toMatch(event.event.why === "card" ? (yes ? /went left/ : /went right/) : yes ? /goes left/ : /goes right/);
       expect(line, line).not.toMatch(yes ? /right/ : /left/);
-      // Whatever the line says the thing is, before it speaks of what to look for, is so.
-      for (const part of line.split(/Look for/)[0].split(/[.!,]| and /)) {
+      // Whatever the line says the thing is, is so.
+      for (const part of line.split(/[.!,]| and /)) {
         const not = /\bnot\b/.test(part);
         for (const word of words) if (new RegExp(`\\b${word}\\b`, "i").test(part)) expect(has(what, word), `${line} (${JSON.stringify(what)})`).toBe(!not);
         if (/with a bow|has a bow/.test(part)) expect(what.bow, line).toBe(true);

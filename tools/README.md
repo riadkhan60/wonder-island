@@ -69,6 +69,16 @@ can be changed:
 be made ready, and what the whole field costs to draw on the grid, at "Go!" and on the way. Run it
 when a world's friends join the Cup.
 
+`scenarios/city-cost.js` measures a world from all over it and not only from its handsome places: it
+looks eight ways from places 14 metres apart and lists the dearest views. It is run at 320×180, which
+draws the same triangles as 1280×720 many times as fast. Cogwheel City was over the limit in one
+corner until it was measured like this.
+
+`scenarios/city-all.js` plays a whole world, from the balloon's card to the last sticker and on a
+flight there and back, and walks and hops to everything there is to find in it; with `TOUCH=1` it does
+so by finger. `fingers.js` holds several fingers down at once, on a wheel and a pedal for one, which
+Playwright's own `tap` cannot. Copy both for a new world.
+
 `scenarios/funfair-hear.js` listens in: it writes down every sound the browser really starts, when
 and how high, and every line that would be read aloud, at Lantern Fair. It ends with an error when
 something that should be heard is not, or when a sound comes so thick and fast that it rattles.

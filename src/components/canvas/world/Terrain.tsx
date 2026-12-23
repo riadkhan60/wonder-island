@@ -9,6 +9,7 @@ import type { World } from "@/game/world/types";
 import { solidMaterial } from "../lib/materials";
 import { useSceneWorld, useWorldLook } from "../lib/sceneWorld";
 import type { GroundSample, WorldLook } from "../worlds/types";
+import { plainGround } from "./plainGround";
 
 /** Builds the island mesh from the shared height grid and paints it with vertex colours. */
 function buildTerrainGeometry(world: World, look: WorldLook): THREE.BufferGeometry {
@@ -88,6 +89,7 @@ function buildTerrainGeometry(world: World, look: WorldLook): THREE.BufferGeomet
     }
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  if (look.plainGround) geometry.setIndex(plainGround(geometry, segments, world.config.seaLevel));
   geometry.computeBoundingSphere();
   return geometry;
 }

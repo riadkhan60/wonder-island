@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sayingTime } from "@/game/audio/director";
 import { createRng, randRange } from "@/game/core/rng";
 import { CIRCUIT_TRACK, HOP_LINE, LAP_LENGTH, ROAD_CALLS, onRoad, roadNearest, roadSpot } from "@/game/world/city/circuit";
 import { WORLD } from "@/game/world/city/config";
@@ -175,14 +176,48 @@ describe("a race of the Hover Cup", () => {
   it("ends, once a friend is home, at the line for everybody: a slow child finishes the lap they are on, and not another", () => {
     const { events, state } = race(off(2, 3), steady(0.4, false), 400);
     expect(state.phase).toBe("done");
-    const flag = events.findIndex((e) => e.type === "flag");
-    const finish = events.findIndex((e) => e.type === "finish");
-    expect(flag).toBeGreaterThan(0);
+    const [home, flag, finish] = (["home", "flag", "finish"] as const).map((type) => events.findIndex((e) => e.type === type));
+    expect(home).toBeGreaterThan(0);
+    expect(flag).toBeGreaterThan(home);
     expect(finish).toBeGreaterThan(flag);
-    // No new lap begins after the flag.
-    expect(events.slice(flag, finish).filter((e) => e.type === "lap")).toEqual([]);
-    expect(events.slice(0, flag).filter((e) => e.type === "home")).toHaveLength(1);
+    // He is told of it once, and no new lap begins after the first is home.
+    expect(of(events, "flag")).toHaveLength(1);
+    expect(events.slice(home, finish).filter((e) => e.type === "lap")).toEqual([]);
   }, 30_000);
+
+  it("puts the flag out as the first friend comes home, and tells of it once nothing else is being said of the road: the canal is heard to its end", () => {
+    const s = standing(alone(off()), HOP_LINE.edge - HOVER_CUP.callAt - 1, 0);
+    const [first] = off().rivals;
+    // The first friend comes over the line just after the canal is called.
+    const from: HoverCupState = { ...s, lap: 1, rivals: [{ ...first, far: 2 * L - 9, racer: { ...first.racer, speed: 12 } }] };
+    let [called, home, out, told] = [-1, -1, -1, -1];
+    race(from, steady(0.5, false), 9, (now, events, t) => {
+      if (of(events, "canal").length) called = t;
+      if (of(events, "home").length) home = t;
+      if (of(events, "flag").length) told = t;
+      if (out < 0 && now.flag) out = t;
+    });
+    expect(called).toBeGreaterThan(0);
+    expect(home).toBeGreaterThan(called);
+    expect(home - called).toBeLessThan(1.5);
+    expect(out).toBe(home);
+    expect(told - called).toBeGreaterThan(HOVER_CUP.hushed - 0.05);
+    expect(told - called).toBeLessThan(HOVER_CUP.hushed + 0.1);
+    // With nothing else to say it is told there and then.
+    const quiet: HoverCupState = { ...from, milo: standing(s, 215, 0).milo };
+    let [at, then] = [-1, -1];
+    race(quiet, steady(0.3, false), 3, (_now, events, t) => {
+      if (of(events, "home").length) at = t;
+      if (of(events, "flag").length) then = t;
+    });
+    expect(at).toBeGreaterThan(0);
+    expect(then).toBe(at);
+    // A friend he gets past just after it is not named, for that would be said over it; and is, when there is no such news.
+    const slow = { ...off().rivals[1], far: 228, side: 3, pace: 0.05, racer: { ...first.racer, speed: 0 } };
+    const named = (home: number) => of(race({ ...quiet, place: 3, rivals: [{ ...quiet.rivals[0], far: home }, slow] }, steady(0.6, false), 3).events, "place").map((e) => e.passed);
+    expect(named(2 * L - 9)).toEqual([null]);
+    expect(named(L)).toEqual([slow.id]);
+  });
 
   it("can be finished at a tenth of the speed, and standing still half the time, the first time of asking", () => {
     const crawl = race(off(1, 5), steady(0.1, false), 420);
@@ -501,19 +536,32 @@ describe("two racers side by side", () => {
 });
 
 describe("what Jett calls", () => {
-  it("comes once for each bend, on the first lap, and the hop in good time: pressed on the word, it carries him clean over", () => {
-    let pressed = -1;
-    const { events } = race(off(1, 1), (s, t) => {
-      const drive = steady(1, false)(s, t);
-      return { ...drive, hop: pressed >= 0 && t - pressed > 0.7 && t - pressed < 0.9 };
-    }, 27, (_s, found, t) => {
-      if (of(found, "canal").length) pressed = t;
-    });
+  it("comes once for each bend, on the first lap", () => {
+    const { events } = race(off(1, 1), steady(), 27);
     expect(of(events, "bend").map((e) => e.way)).toEqual(ROAD_CALLS.map((call) => call.way));
     expect(of(events, "canal")).toHaveLength(1);
-    expect(of(events, "over")).toHaveLength(1);
-    expect(of(events, "wet")).toEqual([]);
   }, 30_000);
+
+  it("is heard to its end before he is at the canal, and wherever in it a child presses Hop, or a little after, he is over", () => {
+    const line = sayingTime("Here comes the canal! Press Hop!") / 1000;
+    for (const pace of [0.35, 0.7, 1]) {
+      for (const after of [0.02, 0.6, 1.4, 2.1, line, line + 0.7]) {
+        const what = `at ${pace}, pressed ${after.toFixed(2)} seconds after it began`;
+        let called = -1;
+        let there = -1;
+        // From well before it, over the boost strips on the way.
+        const from = standing(alone(off()), HOP_LINE.edge - 110, 0);
+        const hand: Hand = (s, t) => ({ ...steady(pace, false)(s, t), hop: called >= 0 && t - called >= after && t - called < after + 0.15 });
+        const { events } = race(from, hand, 125 / (HOVER.top * pace) + 4, (s, found, t) => {
+          if (of(found, "canal").length) called = t;
+          if (there < 0 && s.milo.near.along >= HOP_LINE.edge) there = t;
+        });
+        expect(there - called, what).toBeGreaterThan(line + 0.7);
+        expect(of(events, "over"), what).toHaveLength(1);
+        expect(of(events, "wet"), what).toEqual([]);
+      }
+    }
+  }, 60_000);
 
   it("says nothing of the hop once he has it, and calls it again on the lap after a splash", () => {
     const dry = race(off(3, 1), steady(1, true), 200);
@@ -528,31 +576,88 @@ describe("what Jett calls", () => {
     expect(once.events.filter((e) => e.type === "canal" || e.type === "over" || e.type === "wet").map((e) => e.type)).toEqual(["canal", "over", "wet", "canal", "wet"]);
   }, 30_000);
 
-  it("lights Hop where a press carries him clean over the canal, and nowhere else", () => {
-    const s = off();
+  it("lights Hop from there to the canal, on every lap and at any speed, where one press carries him clean over, and nowhere else", () => {
+    const s = alone(off());
     let lit = 0;
     for (const speed of [0, 1.5, 5, 9, 12, HOVER.top]) {
-      const drive = { steer: 0, throttle: speed / HOVER.top, brake: 0 };
-      for (let along = 3; along < L; along += along > 295 && along < 350 ? 1.5 : 12) {
-        const spot = roadSpot(along, 0);
-        const there = put(s, spot.x, spot.z, spot.yaw, speed);
-        const from = { ...there, milo: { ...there.milo, far: along } };
-        if (hoverGlow(there, CITY_CUP) !== "hop") {
-          // Dark, it is either too early for one press, or too late, or nowhere near.
-          if (along < HOP_LINE.edge - 1) continue;
-          expect(along, `dark at ${along}, going ${speed}`).toBeGreaterThan(HOP_LINE.edge - 0.1);
-          continue;
-        }
+      const pace = Math.max(0.3, speed / HOVER.top);
+      for (let along = 3; along < L; along += along > 255 && along < 350 ? 4.3 : 12) {
+        const there = standing(s, along, 0);
+        const from: HoverCupState = { ...there, milo: { ...there.milo, racer: { ...there.milo.racer, speed } } };
+        const glow = hoverGlow(from, CITY_CUP);
+        expect(glow, `at ${along}, going ${speed}`).toBe(along >= HOP_LINE.edge - HOVER_CUP.callAt && along <= HOP_LINE.edge + 1 ? "hop" : null);
+        if (glow !== "hop") continue;
         lit++;
-        const over = race(from, (_s, t) => ({ ...drive, hop: t < 0.1 }), 4);
+        let done = false;
+        const over = race(from, (now, t) => (done ? NONE : { ...steady(pace, false)(now, t), hop: t < 0.1 }), 26, (now) => (done ||= now.milo.near.along > HOP_LINE.far + 1));
         expect(of(over.events, "wet"), `pressed at ${along}, going ${speed}`).toEqual([]);
         expect(of(over.events, "over"), `pressed at ${along}, going ${speed}`).toHaveLength(1);
       }
     }
-    expect(lit).toBeGreaterThan(40);
-    // Flat out it is lit for well over a second, and from before he has been told of the canal for half a second.
-    const early = roadSpot(HOP_LINE.edge - HOVER.top * 1.6, 0);
-    expect(hoverGlow(put(s, early.x, early.z, early.yaw, HOVER.top), CITY_CUP)).toBe("hop");
+    expect(lit).toBeGreaterThan(90);
+    // Not for one who is driving back the way he came, beside the road, or in the air.
+    const on = standing(s, HOP_LINE.edge - 20, 0);
+    for (const turned of [Math.PI, Math.PI / 2]) expect(hoverGlow(standing(s, HOP_LINE.edge - 20, 0, turned), CITY_CUP)).toBeNull();
+    expect(hoverGlow(standing(s, HOP_LINE.far + 6, 0, Math.PI), CITY_CUP)).toBeNull();
+    expect(hoverGlow(standing(s, HOP_LINE.edge - 20, CIRCUIT.halfWidth + 3), CITY_CUP)).toBeNull();
+    expect(hoverGlow({ ...on, milo: { ...on.milo, racer: { ...on.milo.racer, airborne: true, y: 3 } } }, CITY_CUP)).toBeNull();
+  }, 60_000);
+
+  it("goes out once Hop has been pressed, for the press is kept; and a child who then stops is shown what to press to go on", () => {
+    let s = standing(alone(off()), HOP_LINE.edge - 50, 0);
+    expect(hoverGlow(s, CITY_CUP)).toBe("hop");
+    // One who stands there without having pressed it is told to go on first, and that is what is lit then.
+    const waiting = race(s, () => NONE, HOVER_CUP.quiet + 0.1).state;
+    expect(waiting.hint).toBe("go");
+    expect(hoverGlow(waiting, CITY_CUP)).toBe("go");
+    const pressed = race(s, (_s, t) => ({ ...NONE, hop: t < 0.1 }), 5);
+    s = pressed.state;
+    // Heard once, and he crouches for it.
+    expect(of(pressed.events, "hover").map((e) => e.event.type)).toEqual(["crouch"]);
+    expect(s.milo.racer.waits).toBe(true);
+    expect(hoverGlow(s, CITY_CUP)).toBeNull();
+    // He stands there: after a quiet spell he is told to hold Go, and that is what is lit, with the press still kept.
+    s = race(s, () => NONE, HOVER_CUP.quiet).state;
+    expect(s.hint).toBe("go");
+    expect(hoverGlow(s, CITY_CUP)).toBe("go");
+    expect(s.milo.racer.waits).toBe(true);
+    const on = race(s, steady(1, false), 7);
+    expect(of(on.events, "over")).toHaveLength(1);
+    expect(of(on.events, "wet")).toEqual([]);
+    expect(on.state.milo.racer.waits).toBe(false);
+  }, 30_000);
+
+  it("calls the canal, keeps the press and tells of the hop on the rim of the road as well as in the middle", () => {
+    for (const side of [CIRCUIT.halfWidth + 1.2, 0, -CIRCUIT.halfWidth - 1.2]) {
+      const { state, events } = race(standing(alone(off()), HOP_LINE.edge - 18, side), (_s, t) => ({ steer: 0, throttle: t < 6 ? 0.6 : 0, brake: 0, hop: t > 1 && t < 1.1 }), 6.5);
+      expect(events.flatMap((e) => (["canal", "over", "wet"].includes(e.type) ? [e.type] : [])), `${side} metres to the side`).toEqual(["canal", "over"]);
+      expect(state.hopped, `${side} metres to the side`).toBe(true);
+    }
+  });
+
+  it("speaks of the water he flew over too when he only just missed the edge, and not when he hopped out of the water", () => {
+    /** Over the edge without a hop, and then one so far beyond it. */
+    const late = (beyond: number) => {
+      let pressed = false;
+      let after = -1;
+      return race(standing(alone(off()), HOP_LINE.edge - 45, 0), (s, t) => {
+        const { along } = s.milo.near;
+        if (!pressed && along >= HOP_LINE.edge + beyond && along < HOP_LINE.far) {
+          pressed = true;
+          after = t;
+        }
+        return { ...steady(1, false)(s, t), hop: pressed && t - after < 0.15 };
+      }, 9);
+    };
+    const just = late(0.4);
+    expect(of(just.events, "wet")).toEqual([]);
+    expect(of(just.events, "over")).toHaveLength(1);
+    // He has it, and is not told of it again on the next lap.
+    expect(just.state.hopped).toBe(true);
+    const swum = late(6);
+    expect(of(swum.events, "wet")).toHaveLength(1);
+    expect(of(swum.events, "over")).toEqual([]);
+    expect(swum.state.hopped).toBe(false);
   }, 30_000);
 });
 
@@ -575,6 +680,32 @@ describe("a child who does not get on", () => {
     }
     expect(times.every((time) => time.hint === "go")).toBe(true);
     expect(hoverGlow(state, CITY_CUP)).toBe("go");
+  });
+
+  it("is shown Back when he is up against something, and only until he is clear of it", () => {
+    // With his nose against a lamp beside the road, and Go held down.
+    const thing = CITY_AIR.obstacles.map((o) => ({ ...o, ...roadNearest(o.x, o.z) })).filter((o) => o.reach < 0.5 && o.distance > CIRCUIT.halfWidth + 1 && o.distance < CIRCUIT.halfWidth + 4)[0];
+    const road = roadSpot(thing.along, 0);
+    const yaw = Math.atan2(thing.x - road.x, thing.z - road.z);
+    const gap = thing.reach + HOVER.radius + 0.05;
+    const from = put(alone(off()), thing.x - Math.sin(yaw) * gap, thing.z - Math.cos(yaw) * gap, yaw);
+    const { times, state } = told(from, () => GO, HOVER_CUP.quiet + 1);
+    expect(times.map((time) => time.hint)).toEqual(["back"]);
+    expect(hoverGlow(state, CITY_CUP)).toBe("back");
+    // He holds Back: it stays lit until he is a length away, and no longer; and nobody tells him anything else at once.
+    let dark = -1;
+    const { events } = race(state, () => ({ ...NONE, brake: 1 }), 3, (s) => {
+      const away = apart(s.milo.racer, state.milo.racer);
+      if (dark < 0 && hoverGlow(s, CITY_CUP) !== "back") dark = away;
+      expect(hoverGlow(s, CITY_CUP), `${away.toFixed(1)} metres away`).toBe(away < HOVER_CUP.clearOf ? "back" : null);
+    });
+    expect(dark).toBeGreaterThan(1.5);
+    expect(dark).toBeLessThan(4);
+    expect(of(events, "hint")).toEqual([]);
+    // If he then stands there, he is told what to do now, and that is not Back.
+    const next = told(race(state, () => ({ ...NONE, brake: 1 }), 1.5).state, () => NONE, 14);
+    expect(next.times).toHaveLength(1);
+    expect(next.times[0].hint).not.toBe("back");
   });
 
   it("is told soon that this is the wrong way round, and again a while after, and the arrow turns him", () => {

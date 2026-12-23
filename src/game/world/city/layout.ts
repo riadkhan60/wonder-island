@@ -42,6 +42,7 @@ import {
   GEAR_WORKS_SITE,
   GLASS_GARDEN_SITE,
   HANGAR_SITE,
+  HELPER_SITES,
   HILL,
   HOME_SITE,
   HOUSE_HALF,
@@ -157,6 +158,21 @@ export const LAMPS: readonly LandmarkSpec[] = LAMP_SITES.map((site, i) => landma
 /** The posts that carry the letter tube. */
 export const POSTS: readonly LandmarkSpec[] = TUBE_POSTS.map((site, i) => landmark(`tube-post-${i + 1}`, { ...site, radius: 0.35 }));
 
+/** What a helper robot does all day: sweeps, waters the plants, holds the letters ready, or waves a flag for the racers. */
+export type HelperTask = keyof typeof HELPER_SITES;
+export interface HelperSpec extends LandmarkSpec {
+  task: HelperTask;
+}
+const helper = (task: HelperTask, lookAt: Point2): HelperSpec => ({ ...landmark(`helper-${task}`, { ...HELPER_SITES[task], radius: 0.42 }, facing(HELPER_SITES[task], lookAt)), task });
+/** The four helper robots of the city, each at its work. They stay where they are. */
+export const HELPERS: readonly HelperSpec[] = [
+  // Towards the corner where the street of the Gear Works leaves the square, on to the stones.
+  helper("sweep", { x: -10.5, z: 5 }),
+  helper("water", GARDEN_TUBS[1]),
+  helper("post", { x: 0, z: HELPER_SITES.post.z }),
+  helper("flag", { x: -4, z: 45 }),
+];
+
 /** Everything that stands in the city and cannot be walked through, but for Milo's own house and the things to climb on. */
 export const STANDING: readonly LandmarkSpec[] = [
   GEAR_WORKS,
@@ -175,6 +191,7 @@ export const STANDING: readonly LandmarkSpec[] = [
   ...GARDEN_TUBS,
   ...LAMPS,
   ...POSTS,
+  ...HELPERS,
 ];
 
 // ---------------------------------------------------------------------------
@@ -324,10 +341,10 @@ export const STARS: readonly StarSpec[] = [
   star("cogs", COG_ARC.x, COG_ARC.z, "In the middle of the singing cogs."),
   star("garden", GLASS_GARDEN.x, GLASS_GARDEN.z, "In the middle of the Glass Garden."),
   star("hangar", 44.5, 69.5, "Behind Jett's hangar."),
-  star("workshop", -48, -45.6, "Behind Ada's workshop."),
+  star("workshop", -48, -45.6, "Round the side of Ada's workshop."),
   star("north-street", 38.6, -28, "At the east end of North Street."),
   star("park-gear", PARK_GEAR.x, PARK_GEAR.z, "On the big flat gear in the east park."),
-  star("gear-works", -43.6, -9.4, "Behind the Gear Works."),
+  star("gear-works", -43.6, -9.4, "Round the side of the Gear Works."),
   star("east-shore", 76, 4, "Far out in the east, past the race road."),
   star("west-shore", -72, -40, "Far out in the west, past the race road."),
   hopStar("north-road", northRoad.x, northRoad.z, "Over the road behind the tower. Hop, racer!"),
@@ -359,8 +376,8 @@ const gem = (id: string, x: number, z: number, hint: string) => hideGem(supportH
 export const GEMS: readonly TreasureSpec[] = [
   gem("roof", ROOFS[2].x + 0.6, ROOFS[2].z, "Up on the roofs, on the last one of all."),
   gem("tower", TOWER.x, TOWER.z - 3.8, "Round the back of the tower's balcony."),
-  gem("gear-works", -34.5, -16.2, "Between the Gear Works and the houses."),
-  gem("sorting", 40.6, -9.6, "Behind the Sorting House, by the road."),
+  gem("gear-works", -34.5, -16.2, "Behind the Gear Works, by the houses."),
+  gem("sorting", 40.6, -9.6, "Round the side of the Sorting House, by the road."),
   gem("hangar", 30.6, 72.4, "Round the back of Jett's hangar."),
   gem("garden", -48, 65.4, "Behind the Glass Garden, near the sea."),
   gem("north-shore", -36, -76.5, "On the north shore, past the race road."),

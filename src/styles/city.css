@@ -146,6 +146,8 @@
     filter: saturate(0.45);
   }
 
+  /* So does the racer's Hop, pressed for the canal, until Milo is there. */
+  .btn.hover-hop[data-kept],
   .btn.city-btn[data-down] {
     border-color: var(--color-sun-deep);
     translate: 0 calc(var(--drop) - 2px);

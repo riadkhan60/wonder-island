@@ -173,6 +173,7 @@ describe("the hover racer", () => {
 
   it("hops, comes down on its cushion of air, is given a push by a strip, splashes, and bumps softly, on its rounds as in the race", () => {
     const things = [
+      [{ type: "crouch", x: 0, z: 0 }, "pick"],
       [{ type: "hop", x: 0, z: 0, over: false }, "hop"],
       [{ type: "land", x: 0, z: 0, distance: 6 }, "cushion"],
       [{ type: "boost", x: 0, z: 0, strip: 1 }, "boost"],
@@ -264,6 +265,12 @@ describe("the benches", () => {
     }
     playing("beaming", 2);
     expect(heard("beaming", { type: "dark", mirror: 1 })).toEqual(["boop"]);
+    // An arrow at the end of the cards, and the like.
+    for (const id of BENCHES) {
+      playing(id);
+      expect(heard(id, { type: "end" } as never), id).toEqual(["boop"]);
+      expect(volumeOf()).toBeLessThan(1);
+    }
   });
 
   it("Robot Orders: cards are laid and taken with a soft slap, and Tock beeps as he does each one", () => {

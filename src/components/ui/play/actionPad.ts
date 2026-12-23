@@ -788,6 +788,8 @@ export interface ActivityView {
   /** And those of the city's; and which of the hover racer's glows, to help. */
   city?: CityPad;
   hover?: "hop" | "go" | "back";
+  /** And whether Hop has been pressed for the canal ahead, and is kept until he is there. */
+  kept?: boolean;
   /** The buttons and the card of the castle's games; nothing for the others. */
   castle?: CastleView;
   /** And those of the fair's. */
@@ -829,6 +831,7 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     hover: (game.id === "hovering" && hoverGlow(game.state, CITY_CUP)) || undefined,
     castle: castleView(game, voice) ?? undefined,
     fair: fairPad(game) ?? undefined,
+    kept: (game.id === "hovering" && game.state.milo.racer.waits) || undefined,
     race:
       game.id === "laps"
         ? raceCard(game.state)

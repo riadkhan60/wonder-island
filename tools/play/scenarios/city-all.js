@@ -8,7 +8,9 @@
 //
 // He walks from one thing to the next by the joystick; where something is in the way he starts again from another side
 // of it, and the log says so. With TOUCH=1 every button is pressed with a finger, the racer is driven with fingers held
-// down, and FINGER=1 first walks and hops with a finger on the joystick itself. QUALITY sets the graphics.
+// down, and FINGER=1 first walks and hops with a finger on the joystick itself. HIGH=1 with PARTS=stars gets only the
+// stars that are up high. WAY=1 tells every few seconds where the racer is and what is held, OVER=<id> goes for one of the
+// stars over the road only, and UNDER=1 stops beneath it and hops straight up. QUALITY sets the graphics.
 const { line, edge } = require('./city-course.json');
 module.exports = async (page, h) => {
   const { W, until, teleport } = require('../common')(page, h);
@@ -175,11 +177,14 @@ module.exports = async (page, h) => {
     const reels = steps.filter((s) => /reel/.test(s.id));
     if (reels.length) {
       /** Hops on to something from where he stands, as a child does: Hop, and the joystick towards it. */
+      const button = touch ? await page.locator('.pad__jump').boundingBox() : null;
       const hopOn = async (to, top) => {
         const up = async () => (await milo()).y > top - 0.15;
         for (let i = 0; i < 3; i++) {
-          if (touch) await page.locator('.pad__jump').tap({ timeout: 2000 }).catch(() => {}); else await page.keyboard.press('Space', { delay: 70 });
-          await walk(to, 0.3, 1.6); await h.wait(350);
+          // Hop and the joystick at the same moment, as two thumbs do it. (Not `tap`, which first waits for the button to keep still.)
+          const hop = touch ? page.touchscreen.tap(button.x + button.width / 2, button.y + button.height / 2) : page.keyboard.press('Space', { delay: 70 });
+          const going = walk(to, 0.3, 1.6, false);
+          await hop; await going; await h.wait(350);
           if (await up()) return i + 1;
         }
         return null;
@@ -241,6 +246,8 @@ module.exports = async (page, h) => {
     const end = Date.now() + 240000;
     let rounds = 0;
     while (Date.now() < end) {
+      // A star stands by the box: whatever card he wins on the way is put away before he goes on.
+      if (await W(() => !!document.querySelector('dialog[open].sheet--party'))) await clear();
       const t = await W(() => { const x = window.__WONDER__.game.getState().tune; return x && { phase: x.phase, notes: [...x.notes], index: x.index, round: x.round }; });
       if (!t) break;
       if (t.round > rounds) { rounds = t.round; h.log('round', rounds, 'cogs', t.notes.join()); if (rounds > 1) await shot(`tune-${rounds}`); }
@@ -261,7 +268,7 @@ module.exports = async (page, h) => {
     await reach(bay, () => W(() => window.__WONDER__.game.getState().nearKart), 2.4);
     await act(); h.log('in the racer', await until(() => window.__WONDER__.game.getState().drive?.mode === 'driving', null, 8000)); await h.wait(900);
     const hold = touch ? await require('../fingers')(page, { left: '.steer--left', right: '.steer--right', up: '.pedal--go', down: '.pedal--brake', hop: '.hover-hop' }) : null;
-    await W(({ L, E, tap }) => {
+    await W(({ L, E, tap, late }) => {
       const N = L.length, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
       const CODES = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', hop: 'Space' };
       const held = {};
@@ -269,6 +276,7 @@ module.exports = async (page, h) => {
       const nearest = (p) => L.reduce((best, q, i) => { const d = Math.hypot(q[0] - p.x, q[1] - p.z); return d < best[0] ? [d, i] : best; }, [Infinity, 0])[1];
       // Where to: round the road, or straight at a point; hopping so that the top of the hop is at the star that is wanted.
       window.__drive = { to: null, star: null, pace: 15, stop: false };
+      const way = [];
       clearInterval(window.__pilot);
       window.__pilot = setInterval(() => {
         const g = window.__WONDER__.game.getState(), d = g.drive, plan = window.__drive;
@@ -278,26 +286,40 @@ module.exports = async (page, h) => {
         if (!aim) { const at = nearest(k); const p = L[(at + Math.round(6 + 0.5 * Math.max(0, k.speed))) % N]; aim = { x: p[0], z: p[1] }; }
         const star = plan.star, far = star ? Math.hypot(star.x - k.x, star.z - k.z) : Infinity;
         if (star && far < 16 && Math.abs(wrap(Math.atan2(star.x - k.x, star.z - k.z) - k.yaw)) < 0.9) aim = star;
-        const turn = wrap(Math.atan2(aim.x - k.x, aim.z - k.z) - k.yaw);
+        // A press that arrives late is made for the way he will be facing by then.
+        const now = performance.now();
+        way.push([now, k.yaw]); while (way.length > 2 && now - way[0][0] > 350) way.shift();
+        const swing = way.length > 1 && now > way[0][0] ? wrap(k.yaw - way[0][1]) / (now - way[0][0]) : 0;
+        const turn = wrap(Math.atan2(aim.x - k.x, aim.z - k.z) - k.yaw - swing * late * 1800);
         const x = -2.4 * turn;
         key('left', x < -0.2); key('right', x > 0.2);
-        const want = Math.abs(turn) > 0.7 ? 6 : plan.pace;
-        key('up', k.speed < want - 0.5); key('down', k.speed > want + 2);
-        key('hop', !!star && far < Math.max(1, k.speed) * 0.62 + 0.4 && far > 0.8);
+        // `under` is how a child does it who finds that too quick: he stops beneath the star and hops straight up.
+        const want = plan.under && far < 16 ? (far < 0.9 ? 0 : Math.max(1.2, Math.min(5, far * 0.5))) : Math.abs(turn) > 0.7 ? 6 : plan.pace;
+        key('up', k.speed < want - 0.5); key('down', k.speed > want + (plan.under && far < 16 ? 0.4 : 2));
+        if (plan.under) { key('hop', far < 0.9 && Math.abs(k.speed) < 1.2 && now % 1600 < 500); return; }
+        // The top of a hop comes 0.62 seconds after the button. A finger's press takes a frame or two longer to arrive, and frames are long here.
+        key('hop', !!star && far < Math.max(1, k.speed) * (0.62 + late) + 0.4 && far > 0.8);
       }, 40);
-    }, { L: line, E: edge, tap: touch });
+    }, { L: line, E: edge, tap: touch, late: touch ? 0.2 : 0 });
     const drive = async (plan, done, ms = 90000) => {
-      await W((p) => { Object.assign(window.__drive, { to: null, star: null, pace: 15, stop: false }, p); }, plan);
+      await W((p) => { Object.assign(window.__drive, { to: null, star: null, pace: 15, stop: false, under: false }, p); }, plan);
       const end = Date.now() + ms;
-      let ok = false;
-      while (Date.now() < end && !(ok = await done())) { if (hold) await hold((await W(() => window.__held)) || []); await clear(); await h.wait(touch ? 25 : 80); }
+      let ok = false, told = Date.now();
+      while (Date.now() < end && !(ok = await done())) {
+        if (process.env.WAY && Date.now() - told > 4000) { told = Date.now(); h.log('  ', JSON.stringify(await where()), JSON.stringify(await W(() => window.__held))); }
+        // A card that comes up lets go of everything, so whoever has put it away lifts his fingers and presses again.
+        if ((await clear()).cards > 0 && hold) await hold([]);
+        if (hold) await hold((await W(() => window.__held)) || []);
+        await h.wait(touch ? 25 : 80);
+      }
       return ok;
     };
     const hopStars = world.stars.filter((o) => o.ride === 'driving');
     const where = () => W(() => { const k = window.__WONDER__.game.getState().drive.kart; return { x: k.x, z: k.z, y: k.y, speed: k.speed }; });
-    for (const id of ['city-star-canal', 'city-star-north-road']) {
+    for (const id of (process.env.OVER || 'city-star-canal,city-star-north-road').split(',')) {
       const star = hopStars.find((o) => o.id === id);
-      const ok = await drive({ star }, () => isStar(star), 120000);
+      let ok = !process.env.UNDER && (await drive({ star, pace: touch ? 10 : 15 }, () => isStar(star), 120000));
+      if (!ok && id !== 'city-star-canal') { h.log('  not in passing: he stops beneath it'); ok = await drive({ star, pace: 9, under: true }, () => isStar(star), 200000); }
       await shot(id); h.log(id, ok, JSON.stringify(await where())); await clear();
     }
     // Round to where the avenue crosses the road, up the avenue and at the star over it.

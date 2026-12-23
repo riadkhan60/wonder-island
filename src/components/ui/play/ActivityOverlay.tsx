@@ -493,7 +493,7 @@ export function ActivityOverlay() {
       {machine && machine !== "pipes" && view.levers && <LeverPad kind={machine} levers={view.levers} />}
       {steering === "train" && <TrainPad glow={view.lever} />}
       {steering === "wings" && touch && <WingsPad />}
-      {steering === "hover" && <HoverPad glow={view.hover} />}
+      {steering === "hover" && <HoverPad glow={view.hover} kept={view.kept} />}
       {steering === "pony" && <PonyPad lit={view.castle?.rein} />}
     </div>
   );

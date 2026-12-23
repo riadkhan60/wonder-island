@@ -4,8 +4,10 @@ import { BUSH_SIZE, BUSH_TINTS, getScenery, PARTS_SIZE, TREE_SIZE, TREE_TINTS, T
 import { terrainHeight } from "@/game/world/city/terrain";
 import { apart } from "@/test/colours";
 import { bounds, corners, triangles } from "@/test/models";
+import { alike, shadowOf, sentForShadow } from "@/test/shadows";
+import { SUN_DIRECTION } from "../../world/Sky";
 import { DISTRICTS, buildDistrict } from "./districts";
-import { buildBush, buildParts, buildPebble, buildTree, buildTuft, groupScenery, PARTS_TOP, placeBush, placePebble, placeTree, placeTuft } from "./growth";
+import { buildBush, buildBushShadow, buildGrowth, buildParts, buildPebble, buildTree, buildTreeShadow, buildTuft, groupScenery, PARTS_TOP, placeBush, placePebble, placeTree, placeTuft } from "./growth";
 import { GROUND, GROWTH } from "./palette";
 import { buildScenerySolids } from "./solids";
 
@@ -63,6 +65,32 @@ describe("what grows in Cogwheel City", () => {
       expect(reachOf(points)).toBeGreaterThan(BUSH_SIZE.reach * 0.85);
     }
     for (const flower of GROWTH.flowers) for (const green of GROWTH.bushes) expect(apart(flower, green)).toBeGreaterThan(0.2);
+  });
+
+  it("lets a much simpler shape cast the shadow of each, of the same outline whichever way it was planted", () => {
+    const pairs: [string, THREE.BufferGeometry, THREE.BufferGeometry, number][] = [
+      ["round tree", buildTree("round"), buildTreeShadow("round"), 44],
+      ["poplar", buildTree("poplar"), buildTreeShadow("poplar"), 56],
+      ["bush", buildBush(false), buildBushShadow(), 20],
+      ["bush with flowers", buildBush(true), buildBushShadow(), 20],
+    ];
+    for (const [name, model, simple, most] of pairs) {
+      expect(triangles(simple), name).toBeLessThanOrEqual(most);
+      for (const yaw of [0, 0.7, 1.9, 3.1, 4.4, 5.6]) expect(alike(shadowOf(model, SUN_DIRECTION, 0.05, yaw), shadowOf(simple, SUN_DIRECTION, 0.05, yaw)), `${name} at ${yaw}`).toBeGreaterThan(0.88);
+    }
+  });
+
+  it("draws each tree and bush whole for the eye and only the rough shape for its shadow", () => {
+    const { round, poplar, bush, blossom } = buildGrowth();
+    for (const [model, whole, rough] of [
+      [round, buildTree("round"), buildTreeShadow("round")],
+      [poplar, buildTree("poplar"), buildTreeShadow("poplar")],
+      [bush, buildBush(false), buildBushShadow()],
+      [blossom, buildBush(true), buildBushShadow()],
+    ]) {
+      expect(model.drawRange).toEqual({ start: 0, count: triangles(whole) * 3 });
+      expect(sentForShadow(model)).toBe(triangles(rough));
+    }
   });
 
   it("leaves the inventors' odds and ends as high and as wide as what stops Milo at them", () => {

@@ -9,12 +9,13 @@
 import * as THREE from "three";
 import type { QualityTier } from "@/game/config/quality";
 import { GREAT_GEARS, GREAT_TOOTH, greatGearAngle } from "@/game/world/city/greatGears";
-import { ENGINE, MOVERS, PARK_GEAR, TOWER, WIND_ENGINE } from "@/game/world/city/layout";
+import { ENGINE, HELPERS, MOVERS, PARK_GEAR, TOWER, WIND_ENGINE } from "@/game/world/city/layout";
 import { GEAR_TRAIN_Z, PARK_GEAR_SITE, WHEEL_SITE } from "@/game/world/city/sites";
 import type { Point2 } from "@/game/world/types";
 import { ball, box, cylinder, dome, extrude, merge, paint, paintFaces, part, rod, sheet, torus, turned, type Vec3 } from "../../lib/geometry";
 import { SIZES } from "./buildings";
 import { buildCog, cogOutline, type CogLook } from "./cogs";
+import { buildHelper, helperAt } from "./helpers";
 import { type Geo, moved } from "./kit";
 import { BRASS, COPPER, ENAMEL, STEEL, WOOD } from "./palette";
 import { DRUM } from "./street";
@@ -222,6 +223,7 @@ export const SHAPES: Readonly<Record<string, () => Geo>> = {
   "wind-cups": buildWindCups,
   "park-gear": buildParkGear,
   "wind-sails": buildWindSails,
+  ...Object.fromEntries(HELPERS.map((helper) => [helper.id, () => buildHelper(helper.task)])),
 };
 
 /** Something that turns, or slides along. */
@@ -291,6 +293,8 @@ export const TURNERS: readonly Turner[] = [
   flat("wind-cups", TOWER.x, TOWER.y + SIZES.tower.head + 4.85, TOWER.z, HEAD_SPIN * 5, TOWER),
   flat("park-gear", PARK_GEAR.x, PARK_GEAR.y, PARK_GEAR.z, PARK_GEAR_SITE.spin, PARK_GEAR),
   flat("wind-sails", WIND_ENGINE.x, WIND_ENGINE.y, WIND_ENGINE.z, -PARK_GEAR_SITE.spin * 3, PARK_GEAR),
+  // The helper robots do not turn, but rock at their work.
+  ...HELPERS.map((helper, i): Turner => ({ id: helper.id, shape: helper.id, spin: 0, home: helper, place: (seconds, into) => helperAt(i, seconds, into) })),
 ];
 
 /** How far off things keep still on the lowest graphics. */

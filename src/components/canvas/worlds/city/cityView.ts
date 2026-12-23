@@ -3,10 +3,11 @@ import type { Hover } from "@/game/logic/hover";
 import type { Place } from "../peaks/rides";
 import type { RacerDriver } from "./racers";
 
-/** A racer as it is drawn this frame: whose it is, how the rules have it, and where it is and how it leans. */
+/** A racer as it is drawn this frame: whose it is, how the rules have it, how far down it crouches for a hop, and where it is and how it leans. */
 export interface DrawnRacer {
   driver: RacerDriver;
   hover: Hover;
+  crouch: number;
   place: Place;
 }
 

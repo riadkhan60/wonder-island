@@ -86,17 +86,31 @@ const ALONG_THE_ROAD = 0.6;
 /** How far before either bank a hop is meant for it: a little longer than the painted run-up, for those who are quick to press. */
 const RUN_UP = 30;
 
-/** How far ahead the bank of the canal is for a racer on the run-up to it, pointing that way; null anywhere else. */
-function ledge(x: number, z: number, yaw: number): number | null {
+/** A hop from so little beyond the edge, down the bank, is over as well: a press, or a push from behind, may come a hair too late. */
+const LATE = 1;
+
+/** How far ahead the bank of the canal is for a racer on the run-up to it, pointing that way: 0 just beyond the edge; null anywhere else. The way the race goes, it is seen from `from` metres before it, and from so far `beside` the road. */
+function ledge(x: number, z: number, yaw: number, from: number = RUN_UP, beside: (side: number) => number = () => 0): number | null {
   const road = roadNearest(x, z);
-  if (road.distance > CIRCUIT.halfWidth) return null;
+  if (road.distance > CIRCUIT.halfWidth + beside(road.side)) return null;
   const toEdge = HOP_LINE.edge - road.along;
   const toFar = road.along - HOP_LINE.far;
-  if (!(toEdge >= 0 && toEdge <= RUN_UP) && !(toFar >= 0 && toFar <= RUN_UP)) return null;
+  const on = toEdge >= -LATE && toEdge <= from;
+  if (!on && !(toFar >= -LATE && toFar <= RUN_UP)) return null;
   const pose = poseAt(CIRCUIT_TRACK, road.along);
-  const way = Math.sin(yaw) * pose.dirX + Math.cos(yaw) * pose.dirZ;
-  if (toEdge >= 0) return way > ALONG_THE_ROAD ? toEdge / way : null;
-  return way < -ALONG_THE_ROAD ? toFar / -way : null;
+  const way = (Math.sin(yaw) * pose.dirX + Math.cos(yaw) * pose.dirZ) * (on ? 1 : -1);
+  return way > ALONG_THE_ROAD ? Math.max(0, on ? toEdge : toFar) / way : null;
+}
+
+/** In the race: from where Jett calls the canal, and as far beside the road as a press is kept; but only a little way to the right, where the footbridge would be in the way of the hop. */
+const calledLedge = (x: number, z: number, yaw: number) => ledge(x, z, yaw, HOVER_CUP.callAt, (side) => (side > 0 ? HOVER_CUP.beside : HOVER_CUP.offRoad));
+
+/** Whether a press of Hop is still kept for the canal: on the way there or beside it, or if he backs off, no more than this many metres before the call. */
+const BACKED_OFF = 10;
+function onTheWay(x: number, z: number): boolean {
+  const road = roadNearest(x, z);
+  const toEdge = HOP_LINE.edge - road.along;
+  return road.distance <= CIRCUIT.halfWidth + HOVER_CUP.beside && toEdge >= -LATE && toEdge <= HOVER_CUP.callAt + BACKED_OFF;
 }
 
 /** The city as its ground is to anyone who gets out of a racer: what he stands on, and what he is not to be set down in. */
@@ -139,9 +153,9 @@ const HOME_ROWS: readonly HoverSlot[] = Array.from({ length: 8 }, (_, i) => {
   return { along: FRONT.along - 2.9 - row * (HOVER_CUP.behind + 0.06), side: (i % 2 === 0 ? -1 : 1) * (row % 2 === 0 ? 3.7 : 2.7) };
 });
 
-/** The race road as the Hover Cup is raced on it. */
+/** The race road as the Hover Cup is raced on it. From where Jett calls the canal, a press of Hop is for the canal, and is kept until Milo is there. */
 export const CITY_CUP: HoverCourse = {
-  world: CITY_AIR,
+  world: { ...CITY_AIR, ledge: calledLedge, keeps: onTheWay },
   lap: LAP_LENGTH,
   halfWidth: CIRCUIT.halfWidth,
   nearest: roadNearest,

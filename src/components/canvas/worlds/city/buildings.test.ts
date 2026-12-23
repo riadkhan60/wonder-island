@@ -32,9 +32,11 @@ import { pathDistance, terrainHeight } from "@/game/world/city/terrain";
 import { TUBE, TUBE_LINE } from "@/game/world/city/tube";
 import { bridgeDeckHeight } from "@/game/world/props";
 import { bounds, corners, facesOf, paintedIn, triangles } from "@/test/models";
+import { alike, sentForShadow, shadowOf } from "@/test/shadows";
 import { hits } from "@/test/solids";
 import { merge } from "../../lib/geometry";
 import type { Solid } from "../../lib/solids";
+import { SUN_DIRECTION } from "../../world/Sky";
 import { BEAM_PIECES, drawBeams, newBeamsView } from "./beamsView";
 import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSortingHouse, buildTower, buildWheelhouse, buildWorkshop, SIZES } from "./buildings";
 import { cogReach, COG_THICK } from "./cogs";
@@ -187,6 +189,25 @@ describe("the buildings of Cogwheel City", () => {
     for (const each of cost) expect(each).toBeLessThan(13500);
     expect(cost.reduce((sum, each) => sum + each, 0)).toBeLessThan(64000);
   });
+
+  it("send only their shady side for the shadows, which is about half of them, and show the eye all of it", () => {
+    for (const district of DISTRICTS) {
+      const model = buildDistrict(district);
+      expect(sentForShadow(model) / triangles(model), district).toBeLessThan(0.62);
+      expect(sentForShadow(model) / triangles(model), district).toBeGreaterThan(0.35);
+      expect(model.drawRange).toEqual({ start: 0, count: triangles(model) * 3 });
+      // It is the side turned away from the very sun that lights the game.
+      const points = corners(model);
+      let lit = 0;
+      for (let i = 0; i < sentForShadow(model) * 3; i += 3) {
+        const [a, b, c] = [points[i], points[i + 1].clone(), points[i + 2].clone()];
+        if (b.sub(a).cross(c.sub(a)).normalize().dot(SUN_DIRECTION) > 0.01) lit++;
+      }
+      expect(lit, district).toBe(0);
+      // Seen from the sun, that half darkens as much as the whole does: a house with no floor lets light in under its walls, but none of the city does so by more than a sliver.
+      expect(alike(shadowOf(model, SUN_DIRECTION, 0.2), shadowOf(model, SUN_DIRECTION, 0.2, 0, { start: 0, count: sentForShadow(model) * 3 })), district).toBeGreaterThan(0.93);
+    }
+  });
 });
 
 const onGround = (solid: Solid) => solid.y - solid.half < terrainHeight(solid.x, solid.z) + 0.5;
@@ -259,7 +280,8 @@ describe("what stops Milo in the city", () => {
   it("has a wall to be seen wherever he is stopped", () => {
     const round = bySquares(city.geometry);
     for (const solid of low) {
-      if (solid.of === "water-wheel") continue;
+      // The wheel and the helper robots are drawn with what moves (see turning.test.ts and helpers.test.ts).
+      if (solid.of === "water-wheel" || solid.of.startsWith("city-helper-")) continue;
       const ground = terrainHeight(solid.x, solid.z);
       const reach = solid.shape === "drum" ? solid.radius : 0;
       const sides = solid.shape === "drum" ? [0, 1.57, 3.14, 4.71].map((a) => [Math.cos(a), Math.sin(a), reach]) : [0, 1, 2, 3].map((k) => [Math.sin(solid.yaw + (k * Math.PI) / 2), Math.cos(solid.yaw + (k * Math.PI) / 2), k % 2 ? solid.halfWide : solid.halfDeep]);
@@ -300,7 +322,7 @@ describe("what stops Milo in the city", () => {
 describe("what stands along the streets", () => {
   it("draws every thing that stands in one part of the city and only one", () => {
     const all = DISTRICTS.map((district) => corners(buildDistrict(district)));
-    for (const thing of [...STANDING.filter((s) => !s.id.includes("water-wheel")), { ...HOME, id: "the Copper Pot" }]) {
+    for (const thing of [...STANDING.filter((s) => !s.id.includes("water-wheel") && !s.id.startsWith("city-helper-")), { ...HOME, id: "the Copper Pot" }]) {
       const near = all.map((points) => points.filter((p) => Math.hypot(p.x - thing.x, p.z - thing.z) < Math.max(0.5, thing.radius) && p.y > thing.y + 0.3 && p.y < thing.y + 3).length);
       expect(near.filter((count) => count > 8), thing.id).toHaveLength(1);
     }

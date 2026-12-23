@@ -9,6 +9,7 @@ import { AVENUE, BAY, CANAL, CIRCUIT, PATHS } from "@/game/world/city/sites";
 import { canalDistance, coastRadius, terrainHeight } from "@/game/world/city/terrain";
 import { CITY_AIR, CITY_GROUND, RACER_HOME, CITY_CUP } from "./cityDriving";
 import { HOVER, HOVER_SEAT, asHover, restingHover, stepHover, type Hover, type HoverEvent, type HoverInput } from "./hover";
+import { HOVER_CUP } from "./hoverCup";
 import { wrapYaw } from "./kart";
 
 const STEP = 1 / 60;
@@ -125,6 +126,61 @@ describe("Cogwheel City as a place to drive a hover racer", () => {
     for (const along of [HOP_LINE.edge - 32, (HOP_LINE.edge + HOP_LINE.far) / 2, 40, 200]) {
       const spot = roadSpot(along, 0);
       expect(CITY_AIR.ledge(spot.x, spot.z, spot.yaw), `${along}`).toBeNull();
+    }
+  });
+
+  it("in the Hover Cup keeps a press for the canal from where Jett calls it, the way the race goes; and is the same city otherwise", () => {
+    const { world } = CITY_CUP;
+    expect(CITY_AIR.keeps).toBeUndefined();
+    for (let before = 0.5; before < HOVER_CUP.callAt; before += 1.5) {
+      for (const side of [-3.5, 0, 3.5]) {
+        const spot = roadSpot(HOP_LINE.edge - before, side);
+        // As far as the road goes on to it: it may be seen at a slant.
+        expect(world.ledge(spot.x, spot.z, spot.yaw), `${before} metres before it, ${side} to the side`).toBeCloseTo(before, 0);
+        expect(world.ledge(spot.x, spot.z, spot.yaw + 0.8)).not.toBeNull();
+        expect(world.ledge(spot.x, spot.z, spot.yaw + Math.PI)).toBeNull();
+      }
+    }
+    for (const along of [HOP_LINE.edge - HOVER_CUP.callAt - 1.5, (HOP_LINE.edge + HOP_LINE.far) / 2, 40, 200]) {
+      const spot = roadSpot(along, 0);
+      expect(world.ledge(spot.x, spot.z, spot.yaw), `${along}`).toBeNull();
+    }
+    const back = roadSpot(HOP_LINE.far + 6, 1);
+    expect(world.ledge(back.x, back.z, back.yaw + Math.PI)).toBeCloseTo(6, 1);
+    // Just off the edge of the road he is over it as well as on it; and once it is pressed, it is kept a good way beside it and a little further back.
+    const kept = (before: number, side: number) => {
+      const spot = roadSpot(HOP_LINE.edge - before, side);
+      return [world.ledge(spot.x, spot.z, spot.yaw) !== null, world.keeps!(spot.x, spot.z)];
+    };
+    for (const side of [CIRCUIT.halfWidth + 1.2, -CIRCUIT.halfWidth - 1.2, CIRCUIT.halfWidth + 5.5]) expect(kept(10, side), `${side}`).toEqual([true, true]);
+    // The footbridge stands in the way of a hop further off to the right.
+    expect(kept(10, -CIRCUIT.halfWidth - 4)).toEqual([false, true]);
+    expect(kept(HOVER_CUP.callAt + 5, 0)).toEqual([false, true]);
+    expect(kept(10, CIRCUIT.halfWidth + 9)).toEqual([false, false]);
+    expect(kept(HOVER_CUP.callAt + 20, 0)).toEqual([false, false]);
+    expect(kept(-0.6, 0)).toEqual([true, true]);
+    expect(kept(-2, 0)).toEqual([false, false]);
+    expect({ ...world, ledge: null, keeps: null }).toEqual({ ...CITY_AIR, ledge: null, keeps: null });
+  });
+
+  it("carries a hop over the canal that comes a hair too late, from just beyond the edge, standing or going, and either way round", () => {
+    for (const back of [false, true]) {
+      for (const late of [0.2, 0.9]) {
+        for (const share of [0, 0.4, 1]) {
+          const spot = roadSpot(back ? HOP_LINE.far - late : HOP_LINE.edge + late, 1);
+          const start = { ...at(spot.x, spot.z, back ? spot.yaw + Math.PI : spot.yaw), speed: share * HOVER.top };
+          const which = `${back ? "back" : "on"} at ${share}, ${late} beyond it`;
+          expect(CITY_AIR.ledge(start.x, start.z, start.yaw), which).toBe(0);
+          const { hover, events } = fly(start, 1.4, (_now, t) => ({ steer: 0, throttle: share, brake: 0, hop: t < 0.2 }));
+          expect(events.filter((e) => e.type === "hop"), which).toEqual([expect.objectContaining({ over: true })]);
+          expect(events.filter((e) => e.type === "splash"), which).toHaveLength(0);
+          const { along } = roadNearest(hover.x, hover.z);
+          expect(back ? HOP_LINE.edge - along : along - HOP_LINE.far, which).toBeGreaterThan(0.5);
+        }
+      }
+      // Not from further out than that.
+      const out = roadSpot(back ? HOP_LINE.far - 2 : HOP_LINE.edge + 2, 1);
+      expect(CITY_AIR.ledge(out.x, out.z, back ? out.yaw + Math.PI : out.yaw)).toBeNull();
     }
   });
 

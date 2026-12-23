@@ -56,6 +56,8 @@ export interface WorldLook {
    * painted with `paintGround` like any other. Leave it out for the shared one.
    */
   groundMaterial?: THREE.Material;
+  /** Draws neighbouring squares of the ground that are flat and of one colour as one: it looks the same, for far fewer triangles (see `plainGround`). */
+  plainGround?: true;
 }
 
 export interface WorldView {

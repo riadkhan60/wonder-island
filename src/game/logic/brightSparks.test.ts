@@ -411,7 +411,7 @@ describe("the buttons of Bright Sparks", () => {
     const back = pressSparks(pressSparks(next.state, "left").state, "down");
     expect(back).toMatchObject({ events: [{ type: "take", place: 0, left: s.board.links }] });
     expect(back.state.closed[0]).toBe(false);
-    expect(pressSparks(s, "left").events).toEqual([]);
+    expect(pressSparks(s, "left").events).toEqual([{ type: "end" }]);
     // Left to right on the board as well.
     for (const seed of SEEDS) {
       for (const round of [1, 3] as const) {

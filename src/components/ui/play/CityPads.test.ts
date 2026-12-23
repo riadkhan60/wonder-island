@@ -12,7 +12,7 @@ import { useGameStore } from "@/game/state/gameStore";
 import type { CityGameId } from "@/game/world/types";
 import { byTouch, playCity, readyCity, STANDING } from "@/test/cityGames";
 import { ButtonPicture } from "../art/cityButtonArt";
-import { act, CityButtons, HoverPad, PEDALS, pressHandlers, type HoverPedal } from "./CityPads";
+import { act, CityButtons, holdHandlers, HoverPad, PEDALS, pressHandlers, type HoverPedal } from "./CityPads";
 import { cityPad, type CityPad, type CityPicture } from "./cityPad";
 import { push } from "./Steering";
 
@@ -154,6 +154,25 @@ describe("a finger on one of them", () => {
     stop();
   });
 
+  it("on a button that turns something for as long as it is held is answered softly too while that rests, and holds it all the same", () => {
+    const taps = vi.fn();
+    const stop = gameEvents.on("ui-tap", taps);
+    const hold = { onPointerDown: vi.fn(), onPointerUp: vi.fn() };
+    const [resting, ready] = [false, true].map((is) => holdHandlers({ ready: is }, hold));
+    const landing = finger();
+    resting.onPointerDown(landing as never);
+    expect(hold.onPointerDown).toHaveBeenCalledWith(landing);
+    expect(taps).toHaveBeenCalledTimes(1);
+    ready.onPointerDown(finger() as never);
+    expect(hold.onPointerDown).toHaveBeenCalledTimes(2);
+    expect(taps).toHaveBeenCalledTimes(1);
+    // The mouse's other button is no press here either.
+    resting.onPointerDown(finger({ pointerType: "mouse", button: 2 }) as never);
+    expect(taps).toHaveBeenCalledTimes(1);
+    expect(resting.onPointerUp).toBe(hold.onPointerUp);
+    stop();
+  });
+
   it("gives the answer, touches the place or presses the button that it stands for", () => {
     const state = useGameStore.getState();
     const calls = { answer: vi.spyOn(state, "answerActivity"), tap: vi.spyOn(state, "tapActivity"), press: vi.spyOn(state, "pressActivity") };
@@ -212,7 +231,7 @@ describe("the pictures on the buttons", () => {
 });
 
 describe("the racer's pad", () => {
-  const pad = (glow?: "hop" | "go" | "back") => renderToStaticMarkup(createElement(HoverPad, { glow }));
+  const pad = (glow?: "hop" | "go" | "back", kept?: boolean) => renderToStaticMarkup(createElement(HoverPad, { glow, kept }));
 
   it("has the wheel, Back and Go, and Hop, with the very words that Jett uses", () => {
     const html = pad();
@@ -228,6 +247,14 @@ describe("the racer's pad", () => {
     expect(lit("hop")).toEqual(["Hop"]);
     expect(lit("go")).toEqual(["Go"]);
     expect(lit("back")).toEqual(["Back"]);
+  });
+
+  it("keeps Hop pressed in while a press of it is kept for the canal, whatever else is lit", () => {
+    const down = (html: string) => html.split("<button").slice(1).filter((button) => /data-kept/.test(button)).map((button) => /pedal__word">([^<]+)</.exec(button)?.[1]);
+    expect(down(pad())).toEqual([]);
+    expect(down(pad("hop"))).toEqual([]);
+    expect(down(pad(undefined, true))).toEqual(["Hop"]);
+    expect(down(pad("go", true))).toEqual(["Hop"]);
   });
 
   it("drives the racer as the keys do: Go and Back on the stick, and Hop on the jump key's hold", () => {

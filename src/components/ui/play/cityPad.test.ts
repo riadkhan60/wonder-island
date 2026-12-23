@@ -239,7 +239,7 @@ describe("the buttons of the city's games", () => {
         const heard = new Set<string>();
         for (const now of [...states(id, round), later(id, round, 2)]) {
           if (now.state.phase !== "play") continue;
-          for (const press of ["left", "right", "up", "down", "go"] as const) if (pressCity(now, press).events.some(({ event }) => event.type !== "nudge")) heard.add(signs[press]);
+          for (const press of ["left", "right", "up", "down", "go"] as const) if (pressCity(now, press).events.some(({ event }) => event.type !== "nudge" && event.type !== "end")) heard.add(signs[press]);
           if (id === "beaming") ["←", "→"].forEach((key) => heard.add(key));
         }
         const p = pad(later(id, round, 2));
@@ -464,6 +464,10 @@ describe("the city's games among the others", () => {
     const told = (hint: "go" | "back") => activityView(session({ ...race, state: { ...race.state, phase: "race", hint } }), true).hover;
     expect(told("go")).toBe("go");
     expect(told("back")).toBe("back");
+    // Hop, pressed on the way to the canal, stays down until he is there.
+    expect(view.kept).toBeUndefined();
+    const { racer } = race.state.milo;
+    expect(activityView(session({ ...race, state: { ...race.state, phase: "race", milo: { ...race.state.milo, racer: { ...racer, waits: true } } } }), true).kept).toBe(true);
   });
 
   it("change what is on the screen only when something changes: the overlay is not drawn afresh every frame", () => {
