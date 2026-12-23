@@ -12,14 +12,14 @@ import { bounds, corners, paintedIn } from "@/test/models";
 import { WORD_GAMES, playWords, type WordMood } from "@/test/castleWordGames";
 import type { Point3 } from "@/game/world/types";
 import { newShot } from "../peaks/shots";
-import { Leap, TAP_BOARDS, isWordGame, mostThings, miloAt, sightsOf, tappedPlace, wordShot, wordThings, type Thing, type WordGame } from "./castleKit";
+import { Leap, TAP_BOARDS, isWordGame, mostThings, miloAt, lineShown, sightsOf, tappedPlace, wordShot, wordThings, type Thing, type WordGame } from "./castleKit";
 import { LANDMARK_PIECES } from "./landmarks";
 import { CLOTH } from "./palette";
 import { buildStage, stageOf } from "./stages";
 import { buildLook, type Look } from "./wordModels";
 
 /** The sizes a child plays at, in pixels. */
-const SCREENS = [[1280, 720], [1920, 1080], [1024, 768], [844, 390], [640, 360], [390, 664], [375, 553], [360, 640]] as const;
+const SCREENS = [[1280, 720], [1920, 1080], [1024, 768], [768, 1024], [844, 390], [640, 360], [390, 664], [375, 553], [360, 640]] as const;
 const IDS = ["spelling", "rhyming", "telling", "shelving"] as const;
 const gameOf = (id: string, state: unknown) => ({ id, state }) as WordGame;
 
@@ -61,6 +61,32 @@ function onScreen(game: WordGame, [width, height]: readonly [number, number]) {
   return { shot, camera, at: (p: THREE.Vector3) => p.clone().project(camera) };
 }
 const played = (thing: Thing) => thing.look !== "pointer" && !thing.look.startsWith("halo");
+
+/**
+ * How far down from the top of the screen the card with the question reaches, and how far up from the bottom the
+ * buttons do, in pixels, on each screen: measured in the running game (tools/play/scenarios/games-fit.js, PARTS=1).
+ * On a computer the card of keys is under the buttons, which is the higher of the two there.
+ */
+const MEASURED: Readonly<Record<string, Readonly<Record<"spelling" | "rhyming" | "verse" | "telling" | "told" | "shelving" | "gap", readonly [number, number]>>>> = {
+  "1280×720": { spelling: [269, 175], rhyming: [269, 214], verse: [237, 160], telling: [242, 186], told: [237, 160], shelving: [273, 150], gap: [273, 170] },
+  "1920×1080": { spelling: [269, 175], rhyming: [269, 214], verse: [237, 160], telling: [242, 186], told: [237, 160], shelving: [273, 150], gap: [273, 170] },
+  "1024×768": { spelling: [269, 175], rhyming: [269, 214], verse: [237, 160], telling: [242, 186], told: [237, 160], shelving: [273, 150], gap: [273, 170] },
+  "768×1024": { spelling: [347, 118], rhyming: [347, 157], verse: [316, 103], telling: [320, 223], told: [316, 103], shelving: [382, 93], gap: [382, 180] },
+  "844×390": { spelling: [144, 100], rhyming: [144, 100], verse: [144, 93], telling: [144, 104], told: [144, 93], shelving: [169, 84], gap: [169, 98] },
+  "640×360": { spelling: [144, 94], rhyming: [144, 94], verse: [168, 93], telling: [144, 100], told: [144, 93], shelving: [164, 84], gap: [164, 98] },
+  "390×664": { spelling: [253, 104], rhyming: [253, 197], verse: [290, 103], telling: [258, 223], told: [211, 103], shelving: [264, 179], gap: [264, 180] },
+  "375×553": { spelling: [253, 101], rhyming: [253, 152], verse: [271, 89], telling: [225, 181], told: [211, 89], shelving: [262, 149], gap: [262, 156] },
+  "360×640": { spelling: [253, 98], rhyming: [253, 188], verse: [315, 103], telling: [258, 223], told: [211, 103], shelving: [269, 179], gap: [260, 180] },
+};
+/** What is seen of a game's pieces on a screen. */
+const thingsOn = (game: WordGame, [width, height]: readonly [number, number]) => wordThings(game, false, lineShown(width, height));
+/** Where the card ends and where the buttons begin on a screen, from −1 at the bottom to 1 at the top. */
+function clearBand(game: WordGame, [width, height]: readonly [number, number]): { top: number; bottom: number } {
+  const rest = game.state.phase === "rest";
+  const kind = game.id === "rhyming" && rest ? "verse" : game.id === "telling" && rest ? "told" : game.id === "shelving" && game.state.task === "gap" ? "gap" : game.id;
+  const [card, buttons] = MEASURED[`${width}×${height}`][kind];
+  return { top: 1 - (2 * card) / height, bottom: (2 * buttons) / height - 1 };
+}
 
 describe("what the castle's word games are played with", () => {
   it("knows its own games", () => {
@@ -262,9 +288,8 @@ describe("the camera at the word games", () => {
       for (const screen of SCREENS) {
         const game = all.find((g) => g.state.phase === "play")!;
         const { at, shot } = onScreen(game, screen);
-        const tall = screen[0] < screen[1];
-        const [top, bottom] = tall ? [0.42, -0.42] : screen[1] < 500 ? [0.42, -0.56] : [1 - 400 / screen[1], 360 / screen[1] - 1];
-        for (const thing of wordThings(game).filter(played))
+        const { top, bottom } = clearBand(game, screen);
+        for (const thing of thingsOn(game, screen).filter(played))
           for (const corner of cornersOf(thing)) {
             const p = at(corner);
             const where = `${id} ${round} at ${screen.join("×")}: ${thing.key} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`;
@@ -278,6 +303,29 @@ describe("the camera at the word games", () => {
       }
   }, 60_000);
 
+  it("shows the whole story bigger while it is told, every picture under the card with its sentence", () => {
+    for (const [id, round, all] of rounds.filter(([id]) => id === "telling"))
+      for (const screen of SCREENS) {
+        const [before, told] = [all.find((g) => g.state.phase === "play")!, all.filter((g) => g.id === "telling" && g.state.phase === "rest" && g.state.telling > 0).pop()!];
+        const wide = (game: WordGame) => {
+          const { at } = onScreen(game, screen);
+          const across = thingsOn(game, screen).filter((t) => t.look.startsWith("tale")).map((t) => cornersOf(t).map((c) => at(c).x));
+          return Math.max(...across.map((xs) => Math.max(...xs) - Math.min(...xs)));
+        };
+        const { at } = onScreen(told, screen);
+        const { top, bottom } = clearBand(told, screen);
+        for (const thing of thingsOn(told, screen).filter(played))
+          for (const corner of cornersOf(thing)) {
+            const p = at(corner);
+            const where = `${id} ${round} at ${screen.join("×")}: ${thing.key}`;
+            expect(Math.abs(p.x), where).toBeLessThan(1);
+            expect(p.y, where).toBeLessThan(top);
+            expect(p.y, where).toBeGreaterThan(bottom);
+          }
+        expect(wide(told), `${round} at ${screen.join("×")}`).toBeGreaterThan(wide(before) * 1.05);
+      }
+  });
+
   it("has the arrow of the help in the same clear band, whichever thing it points at, and never over the word on a book", () => {
     const pointed = new Set<string>();
     for (const [id, round] of rounds)
@@ -288,8 +336,8 @@ describe("the camera at the word games", () => {
         pointed.add(`${id} ${round} ${arrow.place}`);
         for (const screen of SCREENS) {
           const { camera, at } = onScreen(game, screen);
-          const tall = screen[0] < screen[1];
-          const top = tall ? 0.46 : screen[1] < 500 ? 0.46 : 1 - 345 / screen[1];
+          // Its tail may go up behind the card for a moment; its point never does.
+          const top = clearBand(game, screen).top + 60 / screen[1];
           // It faces the camera, and is seen at its highest when it nods.
           const { min, max } = boxOf("pointer");
           const seen = [[min.x, max.y], [max.x, max.y], [min.x, min.y]].map(([x, y]) => at(new THREE.Vector3(x, y, 0).multiplyScalar(arrow.size ?? 1).applyQuaternion(camera.quaternion).add(new THREE.Vector3(arrow.x, arrow.y + 0.11, arrow.z))));
@@ -321,14 +369,15 @@ describe("the camera at the word games", () => {
     ];
     const faults = new Set<string>();
     for (const [id, round, all] of rounds)
-      for (const screen of [SCREENS[0], SCREENS[3], SCREENS[5]]) {
-        // Early in a turn, late in it, and while what was done is looked at.
-        for (const game of [all[0], all.find((g) => g.state.phase === "play" && g.state.lit)!, all.find((g) => g.state.phase === "rest")!]) {
+      for (const screen of id === "telling" ? SCREENS : [[1280, 720], [844, 390], [390, 664]] as const) {
+        // Early in a turn, late in it, and while what was done is looked at: a story from its name to its last picture.
+        const rest = all.filter((g) => g.state.phase === "rest");
+        for (const game of [all[0], all.find((g) => g.state.phase === "play" && g.state.lit)!, rest[0], ...(id === "telling" ? [rest[rest.length - 1]] : [])]) {
           const { camera, at } = onScreen(game, screen);
           const eye = camera.position;
-          const stage = new THREE.Mesh(buildStage(stageOf(game)), solid);
+          const stage = new THREE.Mesh(buildStage(stageOf(game, lineShown(screen[0], screen[1]))), solid);
           const ray = new THREE.Raycaster();
-          for (const thing of wordThings(game).filter(played)) {
+          for (const thing of thingsOn(game, screen).filter(played)) {
             const middle = cornersOf(thing).reduce((sum, c) => sum.add(c.multiplyScalar(1 / 4)), new THREE.Vector3());
             for (const corner of cornersOf(thing)) {
               // A little inside its edge, and a little before it.
@@ -363,7 +412,7 @@ describe("the camera at the word games", () => {
         for (const game of [all[0], all.find((g) => g.state.phase === "play" && g.state.lit)!, all.filter((g) => g.state.phase === "play").pop()!]) {
           const { at } = onScreen(game, screen);
           // One that shakes its head may brush the next for a moment.
-          const boxes = wordThings(game)
+          const boxes = thingsOn(game, screen)
             .filter((t) => played(t) && Math.abs(t.lean ?? 0) < 0.06)
             .map((t) => [t.key, new THREE.Box2().setFromPoints(cornersOf(t).map((c) => at(c)).map((p) => new THREE.Vector2(p.x, p.y))).expandByScalar(-0.006)] as const);
           boxes.forEach(([a, one], i) => boxes.slice(i + 1).forEach(([b, other]) => expect(one.intersectsBox(other), `${id} ${round} at ${screen.join("×")}: ${a} and ${b}`).toBe(false)));
@@ -375,13 +424,15 @@ describe("the camera at the word games", () => {
     for (const [id, round, all] of rounds)
       for (const screen of SCREENS.filter(([w, h]) => w > h)) {
         for (const game of all.filter((_, i) => i % 60 === 0)) {
+          // While a story is told on a phone, its pictures have the screen to themselves.
+          if (id === "telling" && game.state.phase !== "play" && !lineShown(screen[0], screen[1])) continue;
           const { at, camera } = onScreen(game, screen);
           const milo = miloAt(game);
           const [feet, head] = [0, 1.35].map((up) => at(new THREE.Vector3(milo.x, milo.y + up, milo.z)));
           for (const p of [feet, head]) expect(Math.max(Math.abs(p.x), Math.abs(p.y)), `${id} ${round} at ${screen}`).toBeLessThan(1);
           if (id === "spelling") continue;
           const wide = 0.5 / (camera.position.distanceTo(new THREE.Vector3(milo.x, milo.y, milo.z)) * Math.tan((viewAngle(screen[0] / screen[1]) * Math.PI) / 360) * (screen[0] / screen[1]));
-          for (const thing of wordThings(game).filter(played)) {
+          for (const thing of thingsOn(game, screen).filter(played)) {
             const box = new THREE.Box2().setFromPoints(cornersOf(thing).map((c) => at(c)).map((p) => new THREE.Vector2(p.x, p.y)));
             const behind = box.max.x > feet.x - wide && box.min.x < feet.x + wide && box.min.y < head.y && box.max.y > feet.y;
             expect(behind, `${id} ${round} at ${screen}: ${thing.key}`).toBe(false);

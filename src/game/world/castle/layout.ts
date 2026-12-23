@@ -486,7 +486,7 @@ export const STARS: readonly StarSpec[] = [
   star("great-bridge", 0, 21.5, "In the middle of the great bridge."),
   star("well", 0, -11, "Behind the well in the courtyard."),
   // To one side, so that they do not stand before the tapestry and the shelf when those are played with.
-  star("hall", HALL_SITE.x + 5.6, HALL_SITE.z + 1.2, "Inside the great hall."),
+  star("hall", HALL_SITE.x + 6.1, HALL_SITE.z + 1.2, "Inside the great hall."),
   star("library", LIBRARY_SITE.x + 4.5, LIBRARY_SITE.z - 0.5, "Inside the library tower."),
   star("cushions", CUSHION_ARC.x, CUSHION_ARC.z + 3.6, "In the middle of the singing cushions."),
   star("stones", -21.8, 15.9, "Over the stepping stones and round the corner tower."),

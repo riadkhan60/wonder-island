@@ -6,6 +6,7 @@
  * stands, what the camera looks at, and what a finger lands on follow from the
  * same places. Nothing here knows about React.
  */
+import { viewAngle } from "@/game/config/player";
 import type { ActivityGame } from "@/game/logic/activities";
 import { libraryNext, libraryOpen, type LibraryState } from "@/game/logic/castleLibrary";
 import { COLUMNS, ROWS, lettersNext, type LettersState } from "@/game/logic/moatLetters";
@@ -272,13 +273,16 @@ const HALL_FLOOR = supportHeight(HALL_SITE.x, HALL_SITE.z);
 /** The tapestry on the hall's back wall, and the line before it: how high the middles of the pictures are, how far from one to the next, and how big they are. */
 export const TAPESTRY_AT = { x: HALL_SITE.x, z: CASTLE.north + CASTLE.thick / 2 + 0.3, y: HALL_FLOOR + 3.02, apart: 2.42, size: 1 } as const;
 export const LOOSE = { x: HALL_SITE.x, z: HALL_SITE.z - 1.1, y: HALL_FLOOR + 0.95, apart: 2.08, size: 0.84 } as const;
+/** The picture that is told just now: how far it comes forward out of the tapestry, and how big it is then. */
+const TOLD = { ahead: 0.75, size: 1.22 } as const;
 
 const placedAcross = (place: number, count: number, apart: number) => (place - (count - 1) / 2) * apart;
 /** Someone who looks north has the east on the right. */
 export const tapestryPlace = (place: number, count: number): Point3 => ({ x: TAPESTRY_AT.x + placedAcross(place, count, TAPESTRY_AT.apart), y: TAPESTRY_AT.y, z: TAPESTRY_AT.z });
 export const loosePlace = (place: number, count: number): Point3 => ({ x: LOOSE.x + placedAcross(place, count, LOOSE.apart), y: LOOSE.y, z: LOOSE.z });
 
-function storyThings(state: TapestryState): Thing[] {
+/** `line`: whether the pictures that are still to be hung hang on their line, or are on their buttons only. */
+function storyThings(state: TapestryState, line: boolean): Thing[] {
   const things: Thing[] = [];
   const count = state.laid.length;
   const resting = state.phase !== "play";
@@ -292,11 +296,11 @@ function storyThings(state: TapestryState): Thing[] {
     const key = `tale-${turn}-${picture}`;
     if (picture < state.hung) {
       const at = tapestryPlace(picture, count);
-      things.push({ key, look, ...at, z: at.z + (picture === told ? 0.75 : 0.03), size: picture === told ? 1.22 : TAPESTRY_AT.size });
-    } else things.push({ key, look, ...loosePlace(place, count), size: LOOSE.size, lean: shaking(state.played, state.shook, place), place });
+      things.push({ key, look, ...at, from: loosePlace(place, count), z: at.z + (picture === told ? TOLD.ahead : 0.03), size: picture === told ? TOLD.size : TAPESTRY_AT.size });
+    } else if (line) things.push({ key, look, ...loosePlace(place, count), size: LOOSE.size, lean: shaking(state.played, state.shook, place), place });
   });
-  if (told >= 0) things.push({ key: "told", look: "halo:tale", ...tapestryPlace(told, count), z: TAPESTRY_AT.z + 0.72, size: 1.22 });
-  if (resting) return things;
+  if (told >= 0) things.push({ key: "told", look: "halo:tale", ...tapestryPlace(told, count), z: TAPESTRY_AT.z + TOLD.ahead - 0.03, size: TOLD.size });
+  if (resting || !line) return things;
   // A picture is picked first, so that its sentence can be read, and then hung: which one it is can always be seen.
   const picked = loosePlace(state.pick, count);
   if (state.laid[state.pick] >= state.hung) things.push({ key: "picked", look: "halo:tale", ...picked, z: picked.z - 0.02, size: LOOSE.size, place: state.pick });
@@ -349,15 +353,15 @@ function bookThings(state: LibraryState, keys: boolean): Thing[] {
   return things;
 }
 
-/** Everything a game is played with, where it is at this moment. `keys` says whether the child chooses with the keys, and has to see which one is picked out. */
-export function wordThings(game: WordGame, keys = false): Thing[] {
+/** Everything a game is played with, where it is at this moment. `keys` says whether the child chooses with the keys, and has to see which one is picked out; `line` whether there is room for the line with a story's loose pictures. */
+export function wordThings(game: WordGame, keys = false, line = true): Thing[] {
   switch (game.id) {
     case "spelling":
       return letterThings(game.state, keys);
     case "rhyming":
       return bannerThings(game.state, keys);
     case "telling":
-      return storyThings(game.state);
+      return storyThings(game.state, line);
     case "shelving":
       return bookThings(game.state, keys);
   }
@@ -383,31 +387,73 @@ export function miloAt(game: WordGame): Point3 & { yaw: number; air?: boolean } 
   }
 }
 
-/** A screen no higher than this, in pixels, is a phone held sideways: what is written on it takes up more of it. */
-const SHORT = 500;
-/** Under the game's plate and the friend's words, and over the row of buttons: on a phone held sideways, and on one held upright. */
-const BAND = { short: { top: 0.3, bottom: -0.45 }, tall: { top: 0.3, bottom: -0.32 } } as const;
-/** On a wide screen the words above and the buttons below take the same room however high the window is, so many pixels each. */
-const WORDS = 230;
-const BUTTONS = 205;
+/** What is up over a game and under it just now: each has a card of its own height, and buttons of its own. */
+type Written = WordGame["id"] | "verse" | "told" | "gap";
 
-function bandOf(aspect: number, height: number): { top: number; bottom: number } {
-  if (aspect < 1) return BAND.tall;
-  if (height < SHORT) return BAND.short;
-  return { top: 1 - (2 * WORDS) / height, bottom: (2 * BUTTONS) / height - 1 };
+function writtenOf(game: WordGame): Written {
+  if (game.state.phase === "rest" && game.id === "rhyming") return "verse";
+  if (game.state.phase === "rest" && game.id === "telling") return "told";
+  return game.id === "shelving" && game.state.task === "gap" ? "gap" : game.id;
+}
+
+/**
+ * How far down from the top of the screen the card reaches, and how far up
+ * from the bottom the buttons do, in pixels, with a little air: a phone held
+ * sideways, a phone held upright, a short one or one whose browser keeps its
+ * bars on the screen, a tablet held upright, and a wide screen. They were
+ * measured in the running game (tools/play/scenarios/games-fit.js); whoever
+ * changes src/styles/castle.css measures them again.
+ */
+const ROOM: Readonly<Record<"sideways" | "upright" | "short" | "tablet" | "wide", Readonly<Record<Written, readonly [card: number, buttons: number]>>>> = {
+  sideways: { spelling: [150, 107], rhyming: [150, 107], verse: [170, 97], telling: [150, 107], told: [150, 97], shelving: [174, 90], gap: [174, 103] },
+  upright: { spelling: [260, 114], rhyming: [260, 203], verse: [320, 109], telling: [264, 229], told: [218, 109], shelving: [275, 185], gap: [271, 187] },
+  short: { spelling: [260, 109], rhyming: [260, 158], verse: [300, 95], telling: [250, 187], told: [218, 95], shelving: [269, 155], gap: [269, 162] },
+  tablet: { spelling: [353, 124], rhyming: [353, 163], verse: [370, 109], telling: [350, 229], told: [335, 109], shelving: [388, 99], gap: [388, 187] },
+  wide: { spelling: [275, 124], rhyming: [275, 163], verse: [243, 109], telling: [248, 135], told: [243, 109], shelving: [279, 99], gap: [279, 119] },
+};
+/** On a computer the card of keys is under the buttons, but in a low window. */
+const KEYS = { high: 58, from: 608 } as const;
+/** However low the screen is, this share of its height is the game's: the card may lie over the top of it by a little. */
+const LEAST = 0.24;
+
+type Shape = keyof typeof ROOM;
+
+function shapeOf(width: number, height: number): Shape {
+  if (width >= height) return height < 500 ? "sideways" : "wide";
+  return width > 544 ? "tablet" : height < 608 ? "short" : "upright";
+}
+
+/** Whether the line with a story's loose pictures is there. On any but a wide screen it would only be a small copy of the buttons: without it the tapestry, where the story grows in its right order, is seen from much nearer. */
+export const lineShown = (width: number, height: number): boolean => shapeOf(width, height) === "wide";
+
+/**
+ * The tapestry hangs far back in the hall, behind the little flags on its
+ * front beam. From far off, on a narrow screen, it is seen whole only from
+ * lower than it hangs; from near by, with the line of pictures before it,
+ * from about as high as the middle of the two. Where the room for it is not
+ * in the middle of the screen, the camera looks up or down by as much and
+ * stays where it is.
+ */
+const level = (band: { top: number; bottom: number }, aspect: number, line: boolean): number => Math.atan(((band.top + band.bottom) / 2) * Math.tan((viewAngle(aspect) * Math.PI) / 360)) + (line ? 0.005 : -0.08);
+
+function bandOf(written: Written, width: number, height: number): { top: number; bottom: number } {
+  const shape = shapeOf(width, height);
+  const [card, buttons] = ROOM[shape][written];
+  const foot = buttons + (shape === "wide" && height >= KEYS.from ? KEYS.high : 0);
+  return { top: 1 - (2 * Math.min(card, height * (1 - LEAST) - foot)) / height, bottom: (2 * foot) / height - 1 };
 }
 
 const FRAMES: Readonly<Record<WordGame["id"], { yaw: number; pitch: number }>> = {
   // From high up in the south: the letters lie on their stones, and the word goes from left to right.
   spelling: { yaw: NORTH, pitch: 0.9 },
   rhyming: { yaw: WEST, pitch: 0.1 },
-  // Low enough to see the top of the tapestry under the little flags on the hall's front beam, and high enough for the line before it not to cover its foot.
-  telling: { yaw: NORTH, pitch: -0.012 },
+  // All but level: `level` below says how it is held so.
+  telling: { yaw: NORTH, pitch: 0 },
   shelving: { yaw: NORTH, pitch: 0.12 },
 };
 
 /** What must lie between the words and the buttons, and what else must be on the screen at all. */
-export function sightsOf(game: WordGame): { played: Point3[]; also: Point3[] } {
+export function sightsOf(game: WordGame, line = true): { played: Point3[]; also: Point3[] } {
   const p = (x: number, y: number, z: number): Point3 => ({ x, y, z });
   const milo = miloAt(game);
   const also = game.id === "spelling" ? [p(NEAR_BANK.x - 0.3, 2, NEAR_BANK.z)] : [p(milo.x, milo.y + 1.4, milo.z), p(milo.x, milo.y, milo.z)];
@@ -430,6 +476,12 @@ export function sightsOf(game: WordGame): { played: Point3[]; also: Point3[] } {
       const count = game.state.laid.length;
       const half = placedAcross(count - 1, count, TAPESTRY_AT.apart) + TALE.wide / 2;
       const loose = placedAcross(count - 1, count, LOOSE.apart) + (TALE.wide / 2) * LOOSE.size;
+      // Without the line, and while the story is told once more, there is only the tapestry to look at, with room for each picture to come forward in its turn.
+      if (!line || game.state.phase === "rest") {
+        const side = (TALE.wide / 2 + 0.06) * TOLD.size;
+        const far = placedAcross(count - 1, count, TAPESTRY_AT.apart) + side;
+        return { played: [-1, 1].flatMap((k) => [-1, 1].map((up) => p(TAPESTRY_AT.x + k * far, TAPESTRY_AT.y + up * side, TAPESTRY_AT.z + TOLD.ahead))), also };
+      }
       return {
         played: [-1, 1].flatMap((k) => [
           p(TAPESTRY_AT.x + k * half, TAPESTRY_AT.y + TALE.wide / 2, TAPESTRY_AT.z),
@@ -443,7 +495,7 @@ export function sightsOf(game: WordGame): { played: Point3[]; also: Point3[] } {
       const half = SHELF.wide / 2;
       // With room for the arrow over a gap.
       const top = SHELF.y + BOOK.high + (game.state.task === "gap" ? 0.42 : 0);
-      return { played: [-1, 1].flatMap((k) => [p(SHELF.x + k * half, top, SHELF.z), p(SHELF.x + k * half * 0.95, TROLLEY.y, TROLLEY.z)]), also };
+      return { played: [-1, 1].flatMap((k) => [p(SHELF.x + k * half, top, SHELF.z), p(SHELF.x + k * half * 0.95, TROLLEY.y - 0.05, TROLLEY.z + 0.15)]), also };
     }
   }
 }
@@ -451,9 +503,14 @@ export function sightsOf(game: WordGame): { played: Point3[]; also: Point3[] } {
 /** Looks at a game from the child's side, near enough to see everything it is played with. */
 export function wordShot(game: WordGame, width: number, height: number, out: ShotRuntime): ShotRuntime {
   const aspect = width / height;
-  const { played, also } = sightsOf(game);
-  const frame: Frame = { ...FRAMES[game.id], across: 0.94, ...bandOf(aspect, height) };
-  return fitShot(played, aspect < 1 ? [] : also, aspect, frame, out);
+  const line = lineShown(width, height);
+  const { played, also } = sightsOf(game, line);
+  const written = writtenOf(game);
+  const band = bandOf(written, width, height);
+  const frame: Frame = { ...FRAMES[game.id], across: 0.94, ...band };
+  if (game.id === "telling") frame.pitch = level(band, aspect, line);
+  // On a phone the pictures of a story that is told are more to look at than Milo listening to it.
+  return fitShot(played, aspect < 1 || (written === "told" && !line) ? [] : also, aspect, frame, out);
 }
 
 // ---------------------------------------------------------------------------

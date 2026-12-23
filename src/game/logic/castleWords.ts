@@ -72,7 +72,7 @@ function orderWords(event: OrdersEvent, state: OrdersState): ActionWords | null 
     case "right":
       return { line: event.left > 0 ? "Just as the order said!" : "Just so! That was the last order!", tone: "good" };
     case "other":
-      return { line: `${deed(event.did)}. Read the order again!`, tone: "oops" };
+      return { line: `${deed(event.did)}. Read it again!`, tone: "oops" };
     case "early":
       return { line: `${deed(event.did)}. That comes second!`, tone: "oops" };
     case "remind":

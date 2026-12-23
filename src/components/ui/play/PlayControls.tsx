@@ -127,7 +127,7 @@ export function PlayControls() {
         round
         size="lg"
         tone={button.tone}
-        className={seated ? (pony ? "reins__action" : "kart-pad__action") : flying ? "wings-pad__action" : "pad__talk"}
+        className={seated ? "kart-pad__action" : flying ? "wings-pad__action" : "pad__talk"}
         aria-label={button.label}
         data-pressed={pressed}
         onClick={interact}

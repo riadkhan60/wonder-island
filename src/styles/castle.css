@@ -315,6 +315,47 @@
     scale: 0.82;
   }
 
+  /* The shelf in a row with its arrows and the big button; the letters on it are as big as there is room for. */
+  .castle-pad[data-kind="gaps"] {
+    --room: calc(100vw - var(--safe-left) - var(--safe-right) - 31rem);
+
+    display: grid;
+    grid-auto-flow: column;
+  }
+
+  .castle-pad__shelf {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.15rem;
+    padding-inline: 0.35rem;
+    border-block-end: 0.5rem solid #a5683c;
+    border-radius: 0.3rem;
+  }
+
+  .castle-pad__book {
+    display: grid;
+    padding: 0.4rem 0.25rem 0.4rem 0.45rem;
+    border-radius: 0.25rem 0.45rem 0.2rem 0.2rem;
+    background: var(--spine);
+    box-shadow: 0 3px 8px rgb(var(--shadow-ink) / 0.25);
+  }
+
+  .castle-pad__title {
+    display: grid;
+    padding: 0.1rem 0.2rem 0.25rem;
+    border-radius: 0.25rem;
+    background: #fdf4e0;
+    font-size: clamp(0.8rem, (var(--room) - 0.7rem - var(--books) * 1.3rem) / var(--letters), 1.9rem);
+  }
+
+  /* The book that is still in his hands: a little higher than the others, with a bright edge. */
+  .castle-pad__book[data-held] {
+    margin-inline: 0.35rem;
+    outline: 0.25rem solid var(--color-sun-deep);
+    outline-offset: 0.1rem;
+    translate: 0 -0.7rem;
+  }
+
   /* The arrow is drawn pointing right. */
   .castle-pad__along--left .icon {
     rotate: 180deg;
@@ -339,12 +380,13 @@
   }
 
   /* ------------------------------------------------------------------------
-   * Domino's reins: a kart's wheel and pedals with her own words on them, and over them the word to jump.
+   * Domino's reins: a kart's wheel and pedals with her own words on them. The word to jump stands over the wheel, so
+   * that one thumb can keep asking her to go while the other one jumps; over the pedals it would lie on what is said.
    * --------------------------------------------------------------------- */
   .btn.reins__jump {
     position: absolute;
-    inset-inline-end: 0;
-    inset-block-end: calc(1.25 * var(--steer-size) + 8px + 0.9rem);
+    inset-inline-start: calc(0.07 * var(--steer-size));
+    inset-block-end: calc(var(--steer-size) + 8px + 0.8rem);
     flex-direction: column;
     gap: 0;
     inline-size: calc(var(--steer-size) * 0.86);
@@ -361,13 +403,6 @@
   .reins__jump .icon {
     inline-size: 44%;
     block-size: 44%;
-  }
-
-  /* Riding about between the games, the button to hop down, or for what is beside her, stands next to it. */
-  .btn.reins__action {
-    position: absolute;
-    inset-inline-end: calc(var(--safe-right) + var(--steer-edge) + 0.86 * var(--steer-size) + 0.9rem);
-    inset-block-end: calc(var(--safe-bottom) + var(--steer-edge) + 1.25 * var(--steer-size) + 8px + 1.1rem);
   }
 
   /* ------------------------------------------------------------------------
@@ -520,9 +555,20 @@
       font-size: 1.5rem;
     }
 
+    .castle-pad[data-kind="gaps"] {
+      --room: calc(100vw - var(--safe-left) - var(--safe-right) - 18.6rem);
+
+      gap: 0.6rem;
+    }
+
+    .castle-pad[data-kind="gaps"] .castle-pad__go {
+      padding-inline: 0.9rem;
+      font-size: 1.25rem;
+    }
+
     .btn.castle-pad__along {
-      inline-size: 4rem;
-      block-size: 4rem;
+      inline-size: 3.6rem;
+      block-size: 3.6rem;
     }
 
     /* No room for it under the bar, where it would cover Milo: it sits at the bottom, between the stick and the buttons. */
@@ -532,17 +578,6 @@
 
     .ui:has(> .pad):has(> .shutter-card) .toast {
       --slot-shift: 0;
-    }
-  }
-
-  /* So little height that the word to jump would reach the button to pause above it. */
-  @media (max-height: 21rem) {
-    .btn.reins__jump {
-      inset-block-end: calc(1.25 * var(--steer-size) + 8px);
-    }
-
-    .btn.reins__action {
-      inset-block-end: calc(var(--safe-bottom) + var(--steer-edge) + 1.25 * var(--steer-size) + 8px);
     }
   }
 
@@ -629,26 +664,124 @@
       gap: 0.4rem;
     }
 
-    .castle-pad[data-kind="gaps"] {
-      flex-direction: row;
-      flex-wrap: nowrap;
-      gap: 0.6rem;
-    }
 
     .btn.castle-pad__go {
       padding-inline: 0.9rem;
       font-size: 1.5rem;
     }
+  }
 
-    /* The pedals stand one over the other here, and the word to jump over both. */
-    .btn.reins__jump {
-      inset-inline-end: calc(0.045 * var(--steer-size));
-      inset-block-end: calc(2.05 * var(--steer-size) + 16px + 0.6rem + 0.9rem);
+  /* A tablet or a phone held upright, or a small window: one row of the alphabet would run over the card's edge, and the shelf has a row to itself, over its buttons. */
+  @media (max-width: 53rem) and (min-height: 31.01rem) {
+    .castle-card__alphabet {
+      grid-template-columns: repeat(13, 1fr);
     }
 
-    .btn.reins__action {
-      inset-inline-end: calc(var(--safe-right) + var(--steer-edge) + 0.95 * var(--steer-size) + 0.7rem);
-      inset-block-end: calc(var(--safe-bottom) + var(--steer-edge) + 2.05 * var(--steer-size) + 16px + 0.6rem + 1.1rem);
+    .castle-pad[data-kind="gaps"] {
+      --room: calc(100vw - var(--safe-left) - var(--safe-right) - 3rem);
+
+      gap: 0.9rem 0.6rem;
+    }
+
+    .castle-pad__shelf {
+      grid-column: 1 / 4;
+      grid-row: 1;
+      justify-self: center;
+    }
+
+    .castle-pad[data-kind="gaps"] > .btn {
+      grid-row: 2;
+    }
+  }
+
+  /* What is said keeps between the word to jump and the pedals, over Milo's head. */
+  @media (min-width: 34.01rem) {
+    .activity:is([data-game="galloping"], [data-game="reading"]) .said {
+      max-inline-size: calc(100% - 2 * (var(--steer-size) + var(--steer-edge) + 0.5rem));
+    }
+  }
+
+  /* On a phone the wheel, the pedals and the word to jump come down in size with the height, so that the order and what is said have room over them. */
+  @media (max-height: 31rem) {
+    .activity:is([data-game="galloping"], [data-game="reading"]) {
+      --steer-size: clamp(4rem, 30 * var(--seen-vh) - 2rem, clamp(5.5rem, 25vmin, 7rem));
+    }
+  }
+
+  @media (max-width: 34rem) {
+    .activity:is([data-game="galloping"], [data-game="reading"]) {
+      --steer-size: clamp(4rem, 32.8 * var(--seen-vh) - 6.5rem, clamp(5.5rem, 25vmin, 7rem));
+    }
+  }
+
+  @media (max-height: 31rem), (max-width: 34rem) and (max-height: 40rem) {
+    .activity:is([data-game="galloping"], [data-game="reading"], [data-game="spelling"], [data-game="rhyming"], [data-game="telling"], [data-game="shelving"]) .said span {
+      padding: 0.3rem 0.9rem;
+      border-width: 3px;
+      font-size: 1.05rem;
+    }
+  }
+
+  /* The shortest phones, held upright or in a browser that keeps its own bars on the screen: everything a little lower, so that the last button is still on it. */
+  @media (max-width: 34rem) and (max-height: 38rem) {
+    .castle-card__line {
+      font-size: 1.2rem;
+    }
+
+    .castle-pad {
+      gap: 0.5rem;
+    }
+
+    .castle-pad[data-kind="banners"] .castle-pad__pick {
+      --art: 2.6rem;
+
+      padding-block: 0.2rem;
+    }
+
+    .castle-pad[data-kind="pictures"] .castle-pad__picks {
+      --art: min(3.4rem, (100vw - 1.2rem - (var(--picks) - 1) * 0.4rem) / var(--picks) - 1.1rem);
+    }
+
+    .castle-pad[data-kind="books"] .castle-pad__pick {
+      min-block-size: 3.4rem;
+      font-size: 1.75rem;
+    }
+
+    .castle-pad:is([data-kind="banners"], [data-kind="books"]) .castle-pad__picks {
+      gap: 0.5rem;
+    }
+
+    .btn.castle-pad__go {
+      min-block-size: 3.75rem;
+    }
+  }
+
+  @media (max-height: 21.5rem) {
+    .btn.reins__jump {
+      inset-block-end: calc(var(--steer-size) + 8px + 0.45rem);
+    }
+
+    .castle-card__line {
+      font-size: 1.15rem;
+    }
+
+    .castle-card__alphabet {
+      line-height: 1.05;
+    }
+
+    .castle-pad {
+      --art: 2.75rem;
+    }
+
+    .castle-pad[data-kind="books"] .castle-pad__pick {
+      min-block-size: 3rem;
+      font-size: 1.6rem;
+    }
+
+    .btn.castle-pad__go,
+    .btn.castle-pad__along {
+      min-block-size: 3.4rem;
+      block-size: 3.4rem;
     }
   }
 

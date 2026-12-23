@@ -35,11 +35,21 @@ describe("the furniture of the word games", () => {
     expect(game("rhyming", {})).toBe("rhyming");
     expect(game("shelving", {})).toBe("shelving");
     expect([3, 4, 5].map((n) => game("telling", { laid: Array.from({ length: n }) }))).toEqual(["telling-3", "telling-4", "telling-5"]);
+    // Without room for the line of loose pictures there is the tapestry alone.
+    const story = { id: "telling", state: { laid: [0, 1, 2, 3] } } as never;
+    expect(stageOf(story, false)).toBe("tapestry-4");
+    const before = (name: Stage) => bounds(corners(stage(name))).max.z - TAPESTRY_AT.z;
+    expect(before("telling-4")).toBeGreaterThan(2.5);
+    expect(before("tapestry-4")).toBeLessThan(0.2);
+    // Each of the other games has one place to be played at, line or no line.
+    for (const id of ["spelling", "rhyming", "shelving"]) expect(stageOf({ id, state: {} } as never, false)).toBe(id);
   });
 
   it("stands on the ground and nowhere in a wall, a tower or a table", () => {
     for (const [name, model] of built) {
       const points = corners(model);
+      // The tapestry alone hangs on its wall.
+      if (name.startsWith("tapestry")) continue;
       const low = points.filter((p) => p.y < supportHeight(p.x, p.z) + 0.06);
       expect(low.length, name).toBeGreaterThan(3);
       for (const p of low) expect(p.y, name).toBeGreaterThan(supportHeight(p.x, p.z) - 0.6);

@@ -195,7 +195,10 @@ describe("the buttons of the Castle Library", () => {
     // It belongs between the cat and the fox.
     expect([0, 1, 2, 3, 4].map((pick) => glows(at(pick, true)))).toEqual([[false, false, true], [false, false, true], [false, true, false], [true, false, false], [true, false, false]]);
     expect(glows(at(0))).toEqual([false, false, false]);
-    expect(pad(game("shelving", 2, { task: "gap", shelf: ["apple", "cat", "dog", "fox", "sun"], trolley: [null], phase: "rest" }))).toMatchObject({ picks: [], along: null, go: null });
+    // The shelf is there to be read, with the book at the place that is picked: that is how it would stand.
+    expect([0, 2, 4].map((pick) => at(pick).shelf)).toEqual([0, 2, 4].map((pick) => ({ books: ["apple", "cat", "fox", "sun"], held: "dog", at: pick })));
+    expect(pad(game("shelving", 1, { task: "first", shelf: ["apple"], trolley: ["moon", null, "sun", "kite"] })).shelf).toBeNull();
+    expect(pad(game("shelving", 2, { task: "gap", shelf: ["apple", "cat", "dog", "fox", "sun"], trolley: [null], phase: "rest" }))).toMatchObject({ picks: [], along: null, go: null, shelf: null });
   });
 });
 
@@ -264,7 +267,7 @@ describe("the card of each of the castle's games", () => {
     expect(card(game("shelving", 1, { task: "first", shelf: ["apple"], trolley: ["moon", null, "sun", "kite"] })).ask).toBe("What comes next in the alphabet?");
     expect(card(game("shelving", 3, { task: "second", shelf: [], trolley: ["boat", "bat", "sun", "bug"] })).ask).toBe("Which comes first? Look at the second letter too!");
     const gap = { task: "gap", shelf: ["apple", "cat", "fox", "sun"], trolley: ["dog"] } as const;
-    expect(card(game("shelving", 2, gap))).toMatchObject({ ask: "Where does it go on the shelf?", word: [{ letters: "dog" }], alphabet: "" });
+    expect(card(game("shelving", 2, gap))).toMatchObject({ ask: "Where does this book go?", word: [], alphabet: "" });
     // With the help, the letters that tell are lit in it: the second ones, for as long as two that start the same are the next.
     const second = { task: "second", shelf: ["apple"], trolley: ["boat", null, "bat", "sun"], lit: true } as const;
     expect(card(game("shelving", 3, second))).toMatchObject({ ask: "What comes next? Look at the second letter too!", alphabet: "oa" });

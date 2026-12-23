@@ -5,6 +5,7 @@ import { startActivity, type ActivityGame } from "@/game/logic/activities";
 import type { CastleActivity } from "@/game/logic/castleHub";
 import { gameEvents } from "@/game/state/events";
 import { coverOf } from "../../canvas/worlds/castle/palette";
+import { Lettering } from "../art/WordPicture";
 import { CastleButtons, CastleCardView, PonyPad, answered } from "./CastleButtons";
 import { castleView } from "./castlePad";
 
@@ -69,6 +70,23 @@ describe("the buttons of the castle's standing games", () => {
     const row = all(buttons("shelving", 2, GAP));
     expect(row.map((b) => b.label ?? b.inside)).toEqual(["Further to the left", "Put it here", "Further to the right"]);
     expect(row.map((b) => b.tag.includes('aria-disabled="true"'))).toEqual([true, false, false]);
+  });
+
+  it("have the shelf beside them, with the book standing where it would go", () => {
+    /** The words on the shelf from left to right, and which of them is the one still in his hands. */
+    const row = (pick: number) => {
+      const html = buttons("shelving", 2, { ...GAP, pick });
+      const books = [...html.matchAll(/<span class="castle-pad__book"([^>]*)><span[^>]*>(.*?)<\/span><\/span>/g)];
+      const words = ["apple", "cat", "dog", "fox", "sun"];
+      const drawn = words.map((word) => renderToStaticMarkup(createElement(Lettering, { text: word })));
+      return { words: books.map(([, , inside]) => words[drawn.indexOf(inside)]), held: books.findIndex(([, tag]) => tag.includes("data-held")), label: /castle-pad__shelf"[^>]*aria-label="([^"]*)"/.exec(html)?.[1] };
+    };
+    expect(row(0)).toEqual({ words: ["dog", "apple", "cat", "fox", "sun"], held: 0, label: "On the shelf: apple, cat, fox, sun. In front of apple: dog" });
+    expect(row(2)).toEqual({ words: ["apple", "cat", "dog", "fox", "sun"], held: 2, label: "On the shelf: apple, cat, fox, sun. After cat: dog" });
+    expect(row(4)).toEqual({ words: ["apple", "cat", "fox", "sun", "dog"], held: 4, label: "On the shelf: apple, cat, fox, sun. After sun: dog" });
+    // Each in the cover it has in the scene.
+    for (const word of ["apple", "cat", "dog", "fox", "sun"]) expect(buttons("shelving", 2, GAP)).toContain(`--spine:${coverOf(word)}`);
+    expect(buttons("rhyming", 1, HANG)).not.toContain("castle-pad__shelf");
   });
 
   it("light what helps, and are not there at all while there is nothing to press", () => {

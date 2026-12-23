@@ -6,6 +6,7 @@
  * the reins Domino is ridden with on a touch screen.
  */
 import type { CSSProperties, ReactNode } from "react";
+import { written } from "@/game/logic/lettering";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { coverOf } from "../../canvas/worlds/castle/palette";
@@ -83,12 +84,34 @@ function PadPress({ button, className, children }: { button: PadButton; classNam
   );
 }
 
+/** The shelf, big enough to be read on any screen, with the book that is to go on it standing where it would go. */
+function Shelf({ books, held, at }: { books: readonly string[]; held: string; at: number }) {
+  const row = [...books.slice(0, at), held, ...books.slice(at)];
+  return (
+    <div
+      className="castle-pad__shelf"
+      role="img"
+      aria-label={`On the shelf: ${books.join(", ")}. ${at === 0 ? `In front of ${books[0]}` : `After ${books[at - 1]}`}: ${held}`}
+      // How wide all their words are together, for as high as they are written: the letters are as big as there is room for.
+      style={{ "--letters": row.reduce((sum, word) => sum + written(word).width, 0).toFixed(2), "--books": row.length } as CSSProperties}
+    >
+      {row.map((word, i) => (
+        <span key={word} className="castle-pad__book" data-held={i === at ? "" : undefined} style={{ "--spine": coverOf(word) } as CSSProperties}>
+          <span className="castle-pad__title">
+            <Lettering text={word} />
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /** What there is to press in one of the standing games, along the bottom of the screen. */
 export function CastleButtons({ pad }: { pad: CastlePad }) {
   const answerActivity = useGameStore((state) => state.answerActivity);
   const tapActivity = useGameStore((state) => state.tapActivity);
   const touch = useTouchMode();
-  const { kind, ready, picks, along, go } = pad;
+  const { kind, ready, picks, along, go, shelf } = pad;
   if (picks.length === 0 && !along && !go) return null;
   // A picture is tapped to read its sentence first, and hung with the big button or with one more tap.
   const choose = kind === "pictures" ? tapActivity : answerActivity;
@@ -101,6 +124,7 @@ export function CastleButtons({ pad }: { pad: CastlePad }) {
           ))}
         </div>
       )}
+      {shelf && <Shelf {...shelf} />}
       {along && (
         <PadPress button={along.left} className="btn--sky btn--round castle-pad__along castle-pad__along--left">
           <Icon name="next" />

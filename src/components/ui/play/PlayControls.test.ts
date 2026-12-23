@@ -99,15 +99,13 @@ describe("the play controls", () => {
 });
 
 describe("on Domino's back between the games", () => {
-  it("puts her reins on a touch screen, with Jump, and the way down in a place of its own", () => {
+  it("puts her reins on a touch screen, with Jump, and the way down where a kart has it", () => {
     const html = controls("castle", true, seated("castle"));
     expect(html).toContain('class="drives reins"');
     for (const word of ["Whoa", "Go", "Jump"]) expect(html).toMatch(new RegExp(`>${word}</span>`));
     expect(html).not.toContain("Brake");
     expect(inside(html, "Hop down")).not.toBeNull();
-    // It stands beside Jump, where a kart's button to hop out would be over it.
-    expect(html).toContain("reins__action");
-    expect(html).not.toContain("kart-pad__action");
+    expect(html).toContain("kart-pad__action");
   });
 
   it("shows her own keys on a computer, with E to hop down", () => {

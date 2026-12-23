@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import type * as THREE from "three";
 import { useGameStore } from "@/game/state/gameStore";
@@ -10,7 +10,7 @@ import { useTouchMode } from "../../../ui/hooks/useTouchMode";
 import { propMaterial, signMaterial } from "../../lib/materials";
 import { boardPress } from "../boards";
 import { frameStep } from "../canyon/inPlay";
-import { TAP_BOARDS, isWordGame, tappedPlace, wordThings, type Thing, type WordGame } from "./castleKit";
+import { TAP_BOARDS, isWordGame, lineShown, tappedPlace, wordThings, type Thing, type WordGame } from "./castleKit";
 import { flagThings } from "./flags";
 import { castOnly, showAll } from "./shade";
 import { buildStage, stageOf, type Stage } from "./stages";
@@ -76,10 +76,11 @@ const wordGameOn = (game: ReturnType<typeof useGameStore.getState>): WordGame | 
  */
 export function WordPieces() {
   const touch = useTouchMode();
+  const line = useThree(({ size }) => lineShown(size.width, size.height));
   const id = useGameStore((s) => wordGameOn(s)?.id ?? null);
   const stage = useGameStore((s) => {
     const game = wordGameOn(s);
-    return game && stageOf(game);
+    return game && stageOf(game, line);
   });
   const field = useRef<WordField | null>(null);
   const holder = useRef<THREE.Group>(null);
@@ -100,7 +101,7 @@ export function WordPieces() {
     const still = lessMotion?.matches ?? false;
     const things: Thing[] = [...windowThings(useProgressStore.getState().progress.castle.jobs, camera.position), ...flagThings(useGameStore.getState().activity?.game, runtime.time, camera.position, still)];
     // Whoever chooses with the keys has to see which one is picked out; a finger goes to the thing itself.
-    if (game) things.push(...wordThings(game, !touch));
+    if (game) things.push(...wordThings(game, !touch, line));
     field.current?.draw(things, { dt: frameStep(rawDelta), time: runtime.time, facing: camera.quaternion, still });
   });
 
@@ -108,7 +109,7 @@ export function WordPieces() {
     <>
       <group name="what is read" ref={holder} />
       {stage && <Furniture stage={stage} />}
-      {id && <TapBoard key={id} id={id} />}
+      {id && (line || id !== "telling") && <TapBoard key={id} id={id} />}
     </>
   );
 }

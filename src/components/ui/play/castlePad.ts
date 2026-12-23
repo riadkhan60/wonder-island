@@ -45,6 +45,8 @@ export interface CastlePad {
   /** One each way, where what is picked out goes along a shelf. */
   along: { left: PadButton; right: PadButton } | null;
   go: PadButton | null;
+  /** The books on a shelf from left to right, and one more that is to go among them, held now after so many of them. */
+  shelf: { books: string[]; held: string; at: number } | null;
 }
 
 /** A part of the word on the card: its letters, or room for as many as `wide` while they are still to be found. */
@@ -125,7 +127,7 @@ const goOn = () => button("go", "Space", "Go on");
 const part = (letters: string, now = false, wide = letters.length): CardPart => ({ letters, wide, now });
 const line = (text: string, done = false) => ({ text, done });
 
-const NOTHING: Omit<CastlePad, "kind"> = { ready: true, picks: [], along: null, go: null };
+const NOTHING: Omit<CastlePad, "kind"> = { ready: true, picks: [], along: null, go: null, shelf: null };
 const BARE = { ask: null, lines: [], picture: null, word: [], alphabet: null, way: false } satisfies Partial<CastleCard>;
 type Card = Omit<CastleCard, "who" | "speaker">;
 
@@ -207,7 +209,7 @@ function libraryPad(state: LibraryState): CastlePad {
       left: button("left", "←", "Further to the left", next !== null && next < pick, pick > 0),
       right: button("right", "→", "Further to the right", next !== null && next > pick, pick < shelf.length),
     };
-    return { ...NOTHING, kind, along, go: button("go", "Space", "Put it here", next === pick) };
+    return { ...NOTHING, kind, along, go: button("go", "Space", "Put it here", next === pick), shelf: { books: [...shelf], held: trolley[0] ?? "", at: pick } };
   }
   const picks = trolley.map((book, at): CastlePick => ({ at, letters: book ?? "", picture: null, label: book ?? "", look: book === null ? "away" : at === next ? "glow" : "plain", picked: at === pick }));
   return { ...NOTHING, kind, picks };
@@ -225,7 +227,8 @@ function libraryCard({ task, shelf, trolley, lit, phase }: LibraryState): Card |
   if (phase === "rest") return null;
   const books = trolley.filter((book): book is string => book !== null);
   const alphabet = lit ? tellingLetters(books) : "";
-  if (task === "gap") return { ...BARE, ask: "Where does it go on the shelf?", word: [part(books[0])], alphabet };
+  // The book itself is beside the buttons, among those on the shelf.
+  if (task === "gap") return { ...BARE, ask: "Where does this book go?", alphabet };
   const which = shelf.length === 0 ? "Which comes first" : "What comes next";
   return { ...BARE, ask: task === "second" ? `${which}? Look at the second letter too!` : `${which} in the alphabet?`, alphabet };
 }

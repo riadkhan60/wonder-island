@@ -15,11 +15,11 @@ import { BANNER, TALE } from "./wordModels";
 
 type Geo = THREE.BufferGeometry;
 
-export const STAGES = ["spelling", "rhyming", "telling-3", "telling-4", "telling-5", "shelving"] as const;
+export const STAGES = ["spelling", "rhyming", "telling-3", "telling-4", "telling-5", "tapestry-3", "tapestry-4", "tapestry-5", "shelving"] as const;
 export type Stage = (typeof STAGES)[number];
 
-/** Which furniture a game is played with now: the tapestry has as many places as its story has pictures. */
-export const stageOf = (game: WordGame): Stage => (game.id === "telling" ? (`telling-${game.state.laid.length}` as Stage) : game.id);
+/** Which furniture a game is played with now: the tapestry has as many places as its story has pictures, and before it, where there is room, is the line with the loose ones. */
+export const stageOf = (game: WordGame, line = true): Stage => (game.id === "telling" ? (`${line ? "telling" : "tapestry"}-${game.state.laid.length}` as Stage) : game.id);
 
 const CLOTH_DEEP = "#64356e";
 
@@ -79,7 +79,7 @@ function banners(): Geo[] {
   return parts;
 }
 
-/** The tapestry on the back wall of the hall, with a frame for each picture, and the line the pictures hang on before it. */
+/** The tapestry on the back wall of the hall, with a frame for each picture. */
 function tapestry(count: number): Geo[] {
   const { x, y, z, apart } = TAPESTRY_AT;
   const half = (count * apart) / 2 + 0.22;
@@ -105,6 +105,12 @@ function tapestry(count: number): Geo[] {
       ]),
     );
   }
+  return parts;
+}
+
+/** The line before the tapestry, between two posts, with two pegs for each of the loose pictures. */
+function looseLine(count: number): Geo[] {
+  const parts: Geo[] = [];
   const last = loosePlace(count - 1, count);
   const reach = last.x - LOOSE.x + (TALE.wide / 2) * LOOSE.size + 0.2;
   const line = LOOSE.y + (TALE.wide / 2) * LOOSE.size + 0.06;
@@ -151,7 +157,9 @@ export function buildStage(stage: Stage): Geo {
       return whole(banners());
     case "shelving":
       return whole(shelf());
-    default:
-      return whole(tapestry(Number(stage.slice(-1))));
+    default: {
+      const count = Number(stage.slice(-1));
+      return whole([...tapestry(count), ...(stage.startsWith("telling") ? looseLine(count) : [])]);
+    }
   }
 }
