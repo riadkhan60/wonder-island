@@ -234,12 +234,12 @@ function deck(id: string, from: Point2, to: Point2, width: number, arch: number)
 
 /** The great bridge up to the gate, and the small one behind the castle on the way to the orchard. */
 export const GREAT_BRIDGE = deck("castle-great-bridge", { x: 0, z: 29.7 }, { x: 0, z: 13.3 }, 4.6, 0.5);
-export const NORTH_BRIDGE = deck("castle-north-bridge", { x: NORTH_GATE.x, z: -45.7 }, { x: NORTH_GATE.x, z: -29.3 }, 3.6, 0.35);
+export const NORTH_BRIDGE = deck("castle-north-bridge", { x: NORTH_GATE.x, z: -45.7 }, { x: NORTH_GATE.x, z: -29.3 }, 4.2, 0.35);
 export const BRIDGES: readonly BridgeSpec[] = [GREAT_BRIDGE, NORTH_BRIDGE];
 
 /** How the stepping stones lie across the ford: three rows of three, from the west bank to the castle's. */
 export const STONE_ROWS = [-34, -31.5, -29] as const;
-export const STONE_COLUMNS = [FORD.z - 2.4, FORD.z, FORD.z + 2.4] as const;
+export const STONE_COLUMNS = [FORD.stones, FORD.stones + FORD.apart, FORD.stones + 2 * FORD.apart] as const;
 /** How far each stone reaches, and how high its top stands out of the water. */
 export const STONE = { reach: 0.85, top: 0.35 } as const;
 

@@ -39,7 +39,7 @@ import {
   hurdlesInRound,
   supportHeight,
 } from "./layout";
-import { BANK, BROOKS, CASTLE, COURSE_HALF, FORD, HALL_SITE, HILL, KITCHEN_GARDEN, LIBRARY_SITE, MAZE_SITE, MEADOW, SPAWN } from "./sites";
+import { BANK, BROOKS, CASTLE, COURSE_HALF, FORD, HALL_SITE, HILL, KITCHEN_GARDEN, LIBRARY_SITE, MAZE_SITE, MEADOW, POSTERN, SPAWN } from "./sites";
 import { COURSE, brookDistance, courseDistance, courseNearest, insideMoat, moatDistance, pathDistance, terrainHeight } from "./terrain";
 
 const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -110,6 +110,15 @@ describe("what is put by hand in Storybook Castle", () => {
     // From the west bank to the castle's.
     expect(rows[0][0].x).toBeLessThan(rows[1][0].x);
     expect(rows[1][0].x).toBeLessThan(rows[2][0].x);
+  });
+
+  it("leaves a straight open way through the ford for the pony, from the path in the west to the courtyard", () => {
+    for (let x = -44; x <= -16; x += 0.5) {
+      for (const z of [POSTERN.z - 1, POSTERN.z, POSTERN.z + 1]) {
+        expect(terrainHeight(x, z), `${x}, ${z}`).toBeGreaterThan(-0.6);
+        for (const s of [...solids("castle"), ...STEPPING_STONES.map((stone) => ({ x: stone.x, z: stone.z, reach: stone.radius }))]) expect(Math.hypot(s.x - x, s.z - z) - s.reach, `${x}, ${z}`).toBeGreaterThan(0.6);
+      }
+    }
   });
 
   it("puts a bed for each dragonet in the basket by the den", () => {
@@ -336,7 +345,7 @@ describe("walking round Storybook Castle", () => {
     const closed = (open: "great" | "north" | "ford" | null) => {
       const shut = (x: number, z: number) => {
         if (moatDistance(x, z) > 0.5) return false;
-        const way = x < -20 && Math.abs(z - FORD.z) < 9 ? "ford" : z > 10 ? "great" : z < -28 ? "north" : null;
+        const way = x < -20 && Math.abs(z - FORD.z) < 12 ? "ford" : z > 10 ? "great" : z < -28 ? "north" : null;
         return way !== open;
       };
       return walkableFromStart({

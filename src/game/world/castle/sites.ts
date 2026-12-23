@@ -30,8 +30,14 @@ export const MOAT = {
  */
 export const BANK = { level: 3.2, water: -0.34, rise: 0.7, bed: -4, depth: -2 } as const;
 
-/** The ford in the west of the moat, where the stepping stones are: the bed comes up to a depth Milo can wade through, this far each side of its middle, and goes down again over `ease`. */
-export const FORD = { z: 3, half: 4, ease: 4, depth: -0.45 } as const;
+/**
+ * The ford in the west of the moat: the bed comes up to a depth Milo can wade
+ * through, this far each side of its middle, and goes down again over `ease`.
+ * In its south half are the stepping stones, their three columns this far
+ * apart from the first on; its north half is left open for the pony, in line
+ * with the way through the castle's west wall.
+ */
+export const FORD = { z: 5.8, half: 6.4, ease: 4, depth: -0.45, stones: 6.7, apart: 2.4 } as const;
 
 /** The mown course of the Gallop, right round the castle: it starts on the straight before the great bridge and goes east, so the castle is always on the left. */
 export const COURSE_CORNERS: readonly RoundedCorner[] = [
@@ -149,8 +155,8 @@ export const PATH_HALF = 1.3;
 export const CASTLE = { west: -22.5, east: 22.5, north: -28.5, south: 12.6, thick: 0.9, high: 2.6 } as const;
 /** The ways through the walls: the middle of each along its wall, and half its width. */
 export const GATE = { x: 0, half: 2.6 } as const;
-export const NORTH_GATE = { x: 7.2, half: 2 } as const;
-export const POSTERN = { z: 3, half: 2 } as const;
+export const NORTH_GATE = { x: 7.2, half: 2.3 } as const;
+export const POSTERN = { z: 3, half: 2.5 } as const;
 
 /** Buildings and other big things: where each stands, how far it reaches, and which way its front looks. */
 export const HOME_SITE = { x: -8.4, z: 72.6, radius: 2.8 } as const;
