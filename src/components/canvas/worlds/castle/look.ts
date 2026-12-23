@@ -98,4 +98,5 @@ export const CASTLE_LOOK: WorldLook = {
   blobShadow: "#3c5a3a",
   shadeSpots,
   paintGround,
+  plainGround: true,
 };

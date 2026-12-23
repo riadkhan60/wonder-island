@@ -1,8 +1,12 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { smoothstep } from "@/game/core/math";
 import { getWorld } from "@/game/world/worlds";
 import { plainGround } from "./plainGround";
+import { CANYON_LOOK } from "../worlds/canyon/look";
+import { CASTLE_LOOK } from "../worlds/castle/look";
 import { CITY_LOOK } from "../worlds/city/look";
+import { FUNFAIR_LOOK } from "../worlds/funfair/look";
 
 /** A ground as the terrain is made: a sheet of squares `cell` wide, each cut along the same diagonal. */
 function sheet(segments: number, cell: number, height: (x: number, z: number) => number, colour: (x: number, z: number, h: number, steepness: number) => THREE.Color) {
@@ -123,18 +127,27 @@ describe("a ground of fewer triangles that looks the same", () => {
     expect(shallow.count / 3).toBeGreaterThan(1500);
   });
 
-  it("draws the ground of Cogwheel City with at least a third less, with no seam, and nothing out of place that could be seen", { timeout: 60000 }, () => {
-    const world = getWorld("city");
+  // The big islands that would cost too much otherwise, and the share of its triangles that is left of each: the fair is painted with many small pools of light.
+  it.each([
+    ["Turbo Canyon", "canyon", CANYON_LOOK, 2 / 3],
+    ["Cogwheel City", "city", CITY_LOOK, 2 / 3],
+    ["Storybook Castle", "castle", CASTLE_LOOK, 2 / 3],
+    ["Lantern Fair", "funfair", FUNFAIR_LOOK, 4 / 5],
+  ] as const)("draws the ground of %s with far less, with no seam, and nothing out of place that could be seen", { timeout: 60000 }, (_name, id, look, left) => {
+    expect(look.plainGround).toBe(true);
+    const world = getWorld(id);
     const { size, segments, heights } = world.heightGrid();
     const [n, cell, half] = [segments + 1, size / segments, size / 2];
     const at = (x: number, z: number) => heights[Math.round((z + half) / cell) * n + Math.round((x + half) / cell)];
+    const spots = look.shadeSpots();
     const geometry = sheet(segments, cell, at, (x, z, height, steepness) => {
       const colour = new THREE.Color();
-      CITY_LOOK.paintGround(colour, { x, z, height, steepness, shade: 0 });
+      const shade = spots.reduce((most, spot) => Math.max(most, smoothstep(spot.radius, spot.radius * 0.25, Math.hypot(x - spot.x, z - spot.z)) * 0.3), 0);
+      look.paintGround(colour, { x, z, height, steepness, shade });
       return colour;
     });
     const ground = drawn(plainGround(geometry, segments, world.config.seaLevel));
-    expect(ground.count / 3).toBeLessThan(((segments * segments * 2) / 3) * 2);
+    expect(ground.count / 3).toBeLessThan(segments * segments * 2 * left);
     expect(seams(ground, segments)).toEqual([]);
     const { found, least } = errors(geometry, ground, segments);
     // Every triangle looks up and none is a mere line.

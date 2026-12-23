@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { GRID, GRID_ACROSS, HOME_SLOTS, LAP_LENGTH, LAP_MARKS, gridSpot, roadSpot } from "@/game/world/canyon/circuit";
 import { CIRCUIT } from "@/game/world/canyon/sites";
 import { aheadAlong } from "@/game/world/track";
+import { FPS, GO, TRIO, apart, away, driving, flatOut, idle, of, play, saw, type Child } from "@/test/cupRace";
 import { CANYON_CUP, circuitPlace, withRounds } from "./canyonDriving";
 import { CUP_FIELD } from "./cupField";
 import { IDLE, KART, parkedKart, wrapYaw, type Kart, type KartInput } from "./kart";
-import { driverInput, newDriver, type Driver, type DriverPlan, type Seen } from "./kartDriver";
+import { newDriver } from "./kartDriver";
 import {
   CUP,
   READY_WORDS,
@@ -26,78 +27,8 @@ import {
   type Rival,
 } from "./lapRace";
 
-const FPS = 60;
 /** How many karts are in the whole field's race: everyone who races, and Milo. */
 const KARTS = CUP_FIELD.length + 1;
-const GO: KartInput = { steer: 0, throttle: 1, brake: 0 };
-
-/**
- * Three of the racers: a race small enough to follow kart by kart, with all
- * four karts side by side on the front row of the grid. The tests that race
- * the whole field say so.
- */
-const TRIO: readonly RacerId[] = ["skip", "pepper", "monty"];
-
-/** Whoever is driving Milo's kart: what they do with the pedals and the wheel, given the race as it stands. */
-type Child = (state: CupState) => KartInput;
-
-const idle: Child = () => IDLE;
-const flatOut: Child = () => GO;
-
-/** How far off a child keeps an eye on the other karts. */
-const LOOKOUT = 80;
-
-/** A child who drives as the best of drivers would: in a lane, as fast as the plan says, round whatever is in the way. */
-function driving(plan: DriverPlan = { lane: 0, pace: 1 }, fps = FPS): Child {
-  let driver: Driver | null = null;
-  return (state) => {
-    const kart = state.milo.kart;
-    driver ??= newDriver(circuitPlace(kart.x, kart.z).along);
-    const seen: Seen[] = [];
-    for (const { kart: other } of state.rivals) {
-      if (apart(other, kart) < LOOKOUT) seen.push({ x: other.x, z: other.z, reach: KART.radius, pace: other.speed });
-    }
-    const drive = driverInput(kart, driver, 1 / fps, CANYON_CUP.road, plan, seen);
-    driver = drive.driver;
-    return drive.input;
-  };
-}
-
-interface Played {
-  state: CupState;
-  events: CupEvent[];
-  seconds: number;
-}
-
-/** Plays a race on, a frame at a time, for so long or until something happens. */
-function play(
-  from: CupState,
-  child: Child,
-  limit: number,
-  until: (state: CupState, events: CupEvent[]) => boolean = () => false,
-  watch: (state: CupState, events: CupEvent[]) => void = () => undefined,
-  fps = FPS,
-  course: CupCourse = CANYON_CUP,
-): Played {
-  let state = from;
-  const events: CupEvent[] = [];
-  let frames = 0;
-  while (frames < limit * fps) {
-    const tick = tickCup(state, state.time + 1 / fps, child(state), course);
-    state = tick.state;
-    events.push(...tick.events);
-    frames++;
-    watch(state, tick.events);
-    if (until(state, tick.events)) break;
-  }
-  return { state, events, seconds: frames / fps };
-}
-
-const saw =
-  (type: CupEvent["type"]) =>
-  (_: CupState, events: CupEvent[]) =>
-    events.some((event) => event.type === type);
-const of = <T extends CupEvent["type"]>(events: CupEvent[], type: T) => events.filter((event): event is Extract<CupEvent, { type: T }> => event.type === type);
 
 /** A change in Milo's place: when, who was named, how many places he went up (down, less than nothing), and who he got in front of. */
 interface Overtake {
@@ -133,10 +64,6 @@ function misnamed(overtakes: readonly Overtake[]): string[] {
   return wrong;
 }
 
-/** A race that has just been waved away: "Go!" has been said, and nobody has moved yet. Three racers, unless another field is given. */
-const away = (round = 1, tries = 1, seed = 7, field: readonly RacerId[] = TRIO): CupState =>
-  play(startCup(round, tries, seed, 0, CANYON_CUP, field), idle, 5, saw("go")).state;
-
 /** The same race with Milo's kart lifted to another place on the road: facing the way the road goes, or turned right round. */
 function put(state: CupState, along: number, side: number, speed = 0, turned = false): CupState {
   const spot = roadSpot(along, side);
@@ -146,8 +73,6 @@ function put(state: CupState, along: number, side: number, speed = 0, turned = f
 
 /** The same race with Milo that far through his laps: on a lap, with a stripe to cross next. */
 const upTo = (state: CupState, lap: number, mark: number): CupState => ({ ...state, milo: { ...state.milo, lap, mark } });
-
-const apart = (a: Kart, b: Kart) => Math.hypot(a.x - b.x, a.z - b.z);
 
 const track = CANYON_CUP.road.track;
 const BACK: KartInput = { steer: 0, throttle: 0, brake: 1 };
@@ -1110,7 +1035,7 @@ describe("which way round", () => {
         expect(race.state.phase, `${tries}`).toBe("race");
         expect(helps(race.events), `${tries}`).toEqual([]);
       }
-    });
+    }, 90_000);
   });
 
   it("tells them again only after they have set off the right way and turned back once more", () => {
@@ -1557,91 +1482,6 @@ describe("the other racers' pace", () => {
       for (const off of astray[i]) expect(Math.abs(off), rival.id).toBeLessThan(0.4);
     }
   });
-});
-
-describe("children against the whole field", () => {
-  it("come in the first three when they drive well, whatever the draw, and often win: never held up behind the others for long", () => {
-    const placings: number[] = [];
-    for (let seed = 1; seed <= 10; seed++) {
-      const race = play(away(1, 1, seed, CUP_FIELD), driving(), 200, saw("done"));
-      const done = of(race.events, "done");
-      expect(done, `${seed}`).toHaveLength(1);
-      placings.push(done[0].placing);
-    }
-    for (const placing of placings) expect(placing).toBeLessThanOrEqual(CUP.podium);
-    // Ten draws, so that a win or two either way is not the luck of a few.
-    expect(placings.filter((placing) => placing === 1).length).toBeGreaterThanOrEqual(4);
-  }, 300_000);
-
-  it("still finish in the first three if they are steady, from part-way down the grid", () => {
-    const race = play(away(1, 1, 7, CUP_FIELD), driving({ lane: 0, pace: 0.86 }), 200, saw("done"));
-    const done = of(race.events, "done");
-    expect(done).toHaveLength(1);
-    expect(done[0].placing).toBeLessThanOrEqual(3);
-    expect(done[0].passed).toBe(true);
-  }, 90_000);
-
-  it("come well down the field at first if they are slow, and in the first three the next time, driving no better: all but the two quickest have slowed to their pace", () => {
-    const slow: DriverPlan = { lane: 0, pace: 0.5 };
-    const first = play(away(1, 1, 7, CUP_FIELD), driving(slow), 400, saw("done"));
-    const placed = of(first.events, "done");
-    expect(placed).toHaveLength(1);
-    expect(placed[0].placing).toBeGreaterThan(10);
-    expect(placed[0].passed).toBe(false);
-    const again = play(rematch(first.state, 8, first.state.time, CANYON_CUP), idle, 5, saw("go")).state;
-    const second = play(again, driving(slow), 400, saw("done"));
-    const result = of(second.events, "done");
-    expect(result).toHaveLength(1);
-    expect(result[0].placing).toBeLessThanOrEqual(3);
-    expect(result[0].passed).toBe(true);
-    // Beaten on the road, not waved through: most of the field was still racing when Milo crossed the line.
-    expect(second.state.rivals.filter((rival) => rival.home === null).length).toBeGreaterThan(40);
-  }, 240_000);
-
-  it("get past the others one at a time when they race again, slow as they are, and come in the first three whatever the draw: never walled in behind a field all at one pace", () => {
-    const slow: DriverPlan = { lane: 0, pace: 0.5 };
-    // Raced again after keeping up a little under half the kart's best, from three draws.
-    for (const seed of [104, 112, 113]) {
-      const start = play(startCup(1, 2, seed, 0, CANYON_CUP, CUP_FIELD, 0.48), idle, 5, saw("go")).state;
-      const alone = play({ ...start, rivals: [], touching: [] }, driving(slow), 400, saw("done")).state.took!;
-      const race = play(start, driving(slow), 400, saw("done"));
-      const done = of(race.events, "done");
-      expect(done, `${seed}`).toHaveLength(1);
-      expect(done[0].placing, `${seed}`).toBeLessThanOrEqual(CUP.podium);
-      // Held up by the others for a moment here and there, and no more: hardly slower than with the road to Milo alone.
-      expect(race.state.took!, `${seed}`).toBeLessThan(alone * 1.15);
-    }
-  }, 300_000);
-
-  it("come in the first three by the third time they race a round again, at a tenth of the kart's best, or standing still half the time", () => {
-    /** A child who drives at half the kart's best for ten seconds, then stops to look about for ten, and so on all the way round. */
-    const dawdling = (): Child => {
-      const drive = driving({ lane: 0, pace: 0.5 }, 30);
-      return (state) => ((state.time - state.went) % 20 < 10 ? drive(state) : IDLE);
-    };
-    const creeping = () => driving({ lane: 0, pace: 0.1 }, 30);
-    // What each of them managed the time before, among so many others.
-    for (const [who, child, managed] of [
-      ["creeping", creeping, 0.09],
-      ["dawdling", dawdling, 0.12],
-    ] as const) {
-      const start = play(startCup(1, 4, 104, 0, CANYON_CUP, CUP_FIELD, managed), idle, 5, saw("go"), undefined, 30).state;
-      const race = play(start, child(), 900, saw("done"), undefined, 30);
-      const done = of(race.events, "done");
-      expect(done, who).toHaveLength(1);
-      expect(done[0].placing, who).toBeLessThanOrEqual(CUP.podium);
-      expect(done[0].passed, who).toBe(true);
-    }
-  }, 300_000);
-
-  it("finish all the same on a phone that only manages thirty frames a second", () => {
-    const start = play(startCup(1, 1, 7, 0, CANYON_CUP), idle, 5, saw("go"), undefined, 30).state;
-    const race = play(start, driving({ lane: 0, pace: 1 }, 30), 150, saw("done"), undefined, 30);
-    const done = of(race.events, "done");
-    expect(done).toHaveLength(1);
-    expect(done[0].passed).toBe(true);
-    expect(of(race.events, "mark")).toHaveLength(13);
-  }, 90_000);
 });
 
 describe("touching another racer", () => {

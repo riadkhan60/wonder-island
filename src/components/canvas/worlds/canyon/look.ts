@@ -118,4 +118,5 @@ export const CANYON_LOOK: WorldLook = {
   blobShadow: "#2e2236",
   shadeSpots,
   paintGround,
+  plainGround: true,
 };

@@ -111,4 +111,5 @@ export const FUNFAIR_LOOK: WorldLook = {
   blobShadow: "#3b3a6b",
   shadeSpots,
   paintGround,
+  plainGround: true,
 };
