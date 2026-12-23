@@ -24,8 +24,8 @@ import {
 } from "./narration";
 import { TUNE_ROUNDS } from "./tunes";
 
-const WORLDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden"] as const;
-const JOBS = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish", "mend", "prop"] as const;
+const WORLDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "city"] as const;
+const JOBS = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish", "mend", "prop", "wind"] as const;
 
 describe("numberWord", () => {
   it("writes the numbers a child can count to as words", () => {
@@ -187,6 +187,7 @@ describe("welcomeLine", () => {
       railway: "Welcome back to Whistle Junction! Six brass bells have gone dull. Can you polish them?",
       harbour: "Welcome back to Puffin Harbour! Six fishing nets have holes in them. Can you mend them?",
       garden: "Welcome back to Dewdrop Garden! Six seedlings are drooping. Can you prop them up?",
+      city: "Welcome back to Cogwheel City! Six clockwork robots have run down. Can you wind them up?",
     };
     for (const world of WORLDS) {
       const back = startMission(createProgress(), world);
@@ -305,7 +306,7 @@ describe("jumpAction and jumpHint", () => {
   });
 
   it("calls it Jump in every world on land, and in the menus where no world is in play", () => {
-    for (const world of ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "peaks", "canyon", "town", "railway", "harbour", "garden"] as const) {
+    for (const world of ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "peaks", "canyon", "town", "railway", "harbour", "garden", "city"] as const) {
       expect(jumpAction(world), world).toBe("Jump");
       expect(jumpHint(world), world).toBe("Tap to jump");
     }
@@ -468,9 +469,14 @@ describe("balloonLine", () => {
     expect(balloonLine(withStars(179), false)).toBe("Where shall we fly? Find 1 more star to fly to Dewdrop Garden.");
   });
 
+  it("says what Cogwheel City still needs once Dewdrop Garden is open", () => {
+    expect(balloonLine(withStars(180), false)).toBe("Where shall we fly? Find 15 more stars to fly to Cogwheel City.");
+    expect(balloonLine(withStars(194), false)).toBe("Where shall we fly? Find 1 more star to fly to Cogwheel City.");
+  });
+
   it("only asks where to go once every world is open", () => {
-    expect(balloonLine(withStars(180), false)).toBe("Where shall we fly?");
-    expect(balloonLine(withStars(200), false)).toBe("Where shall we fly?");
+    expect(balloonLine(withStars(195), false)).toBe("Where shall we fly?");
+    expect(balloonLine(withStars(215), false)).toBe("Where shall we fly?");
   });
 
   it("asks where to go when a grown-up has opened every world", () => {

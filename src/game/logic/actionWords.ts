@@ -20,6 +20,7 @@ import type { ClimbState } from "./abcClimb";
 import { FLIGHT_COURSE, type ActivityEvent, type ActivityGame } from "./activities";
 import { BRIDGING } from "./bridgeBuilder";
 import { CANYON_POST } from "./canyonDriving";
+import { cityWords } from "./cityWords";
 import { STACKING } from "./craneStack";
 import { racerName } from "./cupField";
 import { DIGGING, digGlow } from "./diggerDig";
@@ -131,6 +132,12 @@ const AGAIN: Record<ActionGameId, string> = {
   mirroring: "Pretty wings! Shall we paint again?",
   slicing: "What a cake! Shall we bake again?",
   drumming: "What a beat! Shall we drum again?",
+  hovering: "What gliding! Shall we race again?",
+  coding: "What a robot! Shall we go again?",
+  gearing: "Round they go! Shall we turn again?",
+  wiring: "All lit up! Shall we play again?",
+  beaming: "What a beam! Shall we shine again?",
+  sifting: "What sorting! Shall we sort again?",
 };
 
 export function againWords(id: ActionGameId): ActionWords {
@@ -695,6 +702,13 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
     case "slicing":
     case "drumming":
       return gardenWords(activity, game);
+    case "hovering":
+    case "coding":
+    case "gearing":
+    case "wiring":
+    case "beaming":
+    case "sifting":
+      return cityWords(activity, game);
   }
   return null;
 }

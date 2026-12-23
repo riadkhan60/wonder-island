@@ -11,7 +11,8 @@
  * Ones Train, Ten Truck Yard, Station Clock and Plan the Route); and the six
  * of Puffin Harbour, two sailed in the boat (Harbour Regatta and Captain's
  * Compass) and four played on the quay (Harbour Shop, Fair Shares, Measure
- * the Berth and Tally the Catch).
+ * the Berth and Tally the Catch). The six of Cogwheel City have their part of
+ * this in a file of their own (`cityGames.ts`).
  *
  * Each game has rules of its own. This is one way to start, move along,
  * finish and try again any of them, on the courses of its own world, so the
@@ -26,10 +27,12 @@ import { NPCS as HARBOUR_NPCS } from "@/game/world/harbour/layout";
 import { NPCS as TOWN_NPCS } from "@/game/world/town/layout";
 import { NPCS as RAILWAY_NPCS } from "@/game/world/railway/layout";
 import { NPCS as GARDEN_NPCS } from "@/game/world/garden/layout";
+import { NPCS as CITY_NPCS } from "@/game/world/city/layout";
 import { ACTION_GAMES, type ActionGameId, type NpcId, type NpcSpec } from "@/game/world/types";
 import { pickHold, startClimb, tickClimb, type ClimbEvent, type ClimbState } from "./abcClimb";
 import { chooseBridge, startBridge, tickBridge, type BridgeEvent, type BridgeState } from "./bridgeBuilder";
 import { CANYON_CUP, CANYON_GATES, CANYON_JUMP, CANYON_PARK, CANYON_POST, CANYON_SKITTLES } from "./canyonDriving";
+import { cityCount, cityRacer, isCityPlay, numberCity, pressCity, startCity, tapCity, tickCity, type CityEvent, type CityGame } from "./cityGames";
 import { COMPASS_GAME, startCompass, tickCompass, type CompassEvent, type CompassState } from "./captainsCompass";
 import { pressStack, startStack, tickStack, type StackEvent, type StackState } from "./craneStack";
 import { scoopDig, startDig, tickDig, type DigEvent, type DigState } from "./diggerDig";
@@ -37,7 +40,8 @@ import { flightComplete, landNow, startFlight, tickFlight, type FlightCourse, ty
 import { answerShares, loadBoat, pressShares, startShares, tickShares, type ShareEvent, type ShareState } from "./fairShares";
 import { pressShop, putCoin, startShop, tickShop, type ShopEvent, type ShopState } from "./harbourShop";
 import { COMPASS_COURSE, REGATTA_COURSES } from "./harbourSite";
-import type { Kart, KartInput } from "./kart";
+import type { HoverInput } from "./hover";
+import type { Kart } from "./kart";
 import { chooseSkittles, skittlesResult, startSkittles, tickSkittles, type SkittlesEvent, type SkittlesState } from "./kartSkittles";
 import { startHerd, tickHerd, type HerdEvent, type HerdField, type HerdState, type Lamb } from "./lambRoundUp";
 import { cupResult, rematch as raceCupAgain, startCup, tickCup, type CupEvent, type CupState } from "./lapRace";
@@ -139,8 +143,8 @@ function inFrontOf(game: ActionGameId, friends: readonly NpcSpec[]): { x: number
 /**
  * Where Milo stands once he leaves a game: in front of its friend, facing
  * them. Among the lambs he walks about himself, so he stays where he is; and
- * after a game driven in the kart, the digger or the boat he stays at its wheel,
- * wherever it has stopped.
+ * after a game driven in the kart, the digger, the boat or the hover racer he
+ * stays at its wheel, wherever it has stopped.
  */
 export const DROP_OFF: Readonly<Record<ActionGameId, { x: number; z: number; yaw: number } | null>> = {
   racing: inFrontOf("racing", PEAKS_NPCS),
@@ -178,6 +182,12 @@ export const DROP_OFF: Readonly<Record<ActionGameId, { x: number; z: number; yaw
   mirroring: inFrontOf("mirroring", GARDEN_NPCS),
   slicing: inFrontOf("slicing", GARDEN_NPCS),
   drumming: inFrontOf("drumming", GARDEN_NPCS),
+  hovering: null,
+  coding: inFrontOf("coding", CITY_NPCS),
+  gearing: inFrontOf("gearing", CITY_NPCS),
+  wiring: inFrontOf("wiring", CITY_NPCS),
+  beaming: inFrontOf("beaming", CITY_NPCS),
+  sifting: inFrontOf("sifting", CITY_NPCS),
 };
 
 // ---------------------------------------------------------------------------
@@ -218,7 +228,8 @@ export type ActivityGame =
   | { id: "doubling"; state: DewState }
   | { id: "mirroring"; state: WingState }
   | { id: "slicing"; state: SliceState }
-  | { id: "drumming"; state: DrumState };
+  | { id: "drumming"; state: DrumState }
+  | CityGame;
 
 export type ActivityEvent =
   | { game: "racing"; event: RaceEvent }
@@ -254,15 +265,16 @@ export type ActivityEvent =
   | { game: "doubling"; event: DewEvent }
   | { game: "mirroring"; event: WingEvent }
   | { game: "slicing"; event: SliceEvent }
-  | { game: "drumming"; event: DrumEvent };
+  | { game: "drumming"; event: DrumEvent }
+  | CityEvent;
 
 /**
  * What moves a game along: the steering (1 right or up, -1 left or down),
- * the go pedal and brake of the kart or the digger (each from 0 to 1), and
- * where Milo is walking. A game takes what it is played with and leaves the
+ * the go pedal and brake of the kart or the digger (each from 0 to 1), the
+ * hover racer's Hop, and where Milo is walking. A game takes what it is played with and leaves the
  * rest; the machines' games take nothing but the time.
  */
-export interface ActivityInput extends KartInput {
+export interface ActivityInput extends HoverInput {
   milo: { x: number; z: number };
   /** Whether the Canyon Cup is to wait at its first word: the other karts are not all there to be seen yet. */
   waiting?: boolean;
@@ -270,7 +282,7 @@ export interface ActivityInput extends KartInput {
   whistle?: boolean;
   /** The hands that fly Shimmer in Pond Laps, or null while they are busy with something else. */
   flight?: FlightHands | null;
-  /** Whether somebody is being heard to talk: at Griff's drum a row waits for quiet. */
+  /** Whether somebody is being heard to talk: at Griff's drum a row waits for quiet, and so do the reminders of the city's games. */
   talking?: boolean;
 }
 
@@ -355,10 +367,17 @@ export function startActivity(id: ActionGameId, round: number, seed: number, now
       return { id, state: startSlicing(round, seed, now) };
     case "drumming":
       return { id, state: startDrumming(round, seed, now) };
+    case "hovering":
+    case "coding":
+    case "gearing":
+    case "wiring":
+    case "beaming":
+    case "sifting":
+      return startCity(id, round, seed, now);
   }
 }
 
-/** Milo's kart in a driving game, the digger in a digger game, the engine on its rails or the boat in a sailing game, as it is now; the other games have none. */
+/** Milo's kart in a driving game, the digger in a digger game, the engine on its rails, the boat in a sailing game or the racer in the Hover Cup, as it is now; the other games have none. */
 export function activityKart(game: ActivityGame): Kart | null {
   switch (game.id) {
     case "laps":
@@ -378,6 +397,8 @@ export function activityKart(game: ActivityGame): Kart | null {
       return game.state.milo.boat;
     case "charting":
       return game.state.boat;
+    case "hovering":
+      return cityRacer(game);
     default:
       return null;
   }
@@ -533,6 +554,13 @@ export function tickActivity(game: ActivityGame, now: number, input: ActivityInp
       const { state, events } = tickDrumming(game.state, now, input.talking);
       return { game: { id: "drumming", state }, events: events.map((event) => ({ game: "drumming", event })) };
     }
+    case "hovering":
+    case "coding":
+    case "gearing":
+    case "wiring":
+    case "beaming":
+    case "sifting":
+      return tickCity(game, now, input);
   }
 }
 
@@ -580,6 +608,7 @@ export function answerActivity(game: ActivityGame, number: number): ActivityStep
     const { state, events } = chooseDoubling(game.state, number);
     return { game: state === game.state ? game : { id: "doubling", state }, events: events.map((event) => ({ game: "doubling", event })) };
   }
+  if (isCityPlay(game)) return numberCity(game, number);
   if (game.id !== "skittles") return { game, events: [] };
   const { state, events } = chooseSkittles(game.state, number);
   if (state === game.state) return { game, events: [] };
@@ -689,6 +718,13 @@ export function pressActivity(game: ActivityGame, press: ActivityPress): Activit
       const { state, events } = pressDrumming(game.state, press);
       return { game: state === game.state ? game : { id: "drumming", state }, events: events.map((event) => ({ game: "drumming", event })) };
     }
+    case "hovering":
+    case "coding":
+    case "gearing":
+    case "wiring":
+    case "beaming":
+    case "sifting":
+      return pressCity(game, press);
     default:
       return { game, events: [] };
   }
@@ -708,6 +744,7 @@ export function tapActivity(game: ActivityGame, cell: number): ActivityStep {
     const { state, events } = tapDrumming(game.state, cell);
     return { game: state === game.state ? game : { id: "drumming", state }, events: events.map((event) => ({ game: "drumming", event })) };
   }
+  if (isCityPlay(game)) return tapCity(game, cell);
   if (game.id !== "piping") return { game, events: [] };
   const { state, events } = tapPipes(game.state, cell);
   return { game: state === game.state ? game : { id: "piping", state }, events: events.map((event) => ({ game: "piping", event })) };
@@ -766,6 +803,13 @@ export function roundCount(game: ActivityGame): RoundCount | null {
       return { done: game.state.done, need: game.state.need };
     case "mirroring":
       return { done: game.state.flown, need: game.state.need };
+    case "hovering":
+    case "coding":
+    case "gearing":
+    case "wiring":
+    case "beaming":
+    case "sifting":
+      return cityCount(game);
     case "skimming": {
       const need = LAPS.laps[game.state.round - 1];
       return { done: Math.max(0, Math.min(need, Math.floor(game.state.progress / POND_TRACK.length))), need };

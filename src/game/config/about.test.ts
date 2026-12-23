@@ -132,6 +132,12 @@ describe("a world in one sentence, for the grown-ups' page", () => {
     );
   });
 
+  it("calls Cogwheel City's singing stones what they are: cogs, and names all six of its games", () => {
+    expect(worldSummary(getWorld("city"))).toBe(
+      "20 stars, 5 joeys and 8 hidden gems to find, a music box with 8 singing cogs, and gliding, coding, gears, circuits, mirrors and sorting-rules games.",
+    );
+  });
+
   it.each(ALL_WORLDS.map((world) => [world.name, world] as const))("counts what %s really holds", (_name, world) => {
     const summary = worldSummary(world);
     expect(summary).toContain(`${world.stars.length} stars`);
@@ -153,7 +159,7 @@ describe("Puffin Harbour's note", () => {
 describe("when the worlds open", () => {
   it("names the world that is open from the start, and the stars each of the others takes", () => {
     expect(unlockSummary(ALL_WORLDS)).toBe(
-      "Rainbow Forest is open from the start. Snowflake Hills opens once a child has found 5 stars, Seashell Bay at 12, Maple Meadow at 20, Dino Valley at 30, Sunny Savanna at 45, Jungle Falls at 60, Stardust Moon at 75, Sparkle Reef at 90, Breezy Peaks at 105, Turbo Canyon at 120, Builder's Town at 135, Whistle Junction at 150, Puffin Harbour at 165 and Dewdrop Garden at 180.",
+      "Rainbow Forest is open from the start. Snowflake Hills opens once a child has found 5 stars, Seashell Bay at 12, Maple Meadow at 20, Dino Valley at 30, Sunny Savanna at 45, Jungle Falls at 60, Stardust Moon at 75, Sparkle Reef at 90, Breezy Peaks at 105, Turbo Canyon at 120, Builder's Town at 135, Whistle Junction at 150, Puffin Harbour at 165, Dewdrop Garden at 180 and Cogwheel City at 195.",
     );
   });
 
@@ -181,8 +187,9 @@ describe("what children practise", () => {
     expect(lines[43]).toBe("Turning pieces a quarter turn at a time to join a path from one side to the other");
     expect(lines[49]).toBe("Planning a route one step at a time before setting off, and trying another way round");
     expect(lines[55]).toBe("Keeping a tally in fives, and reading a picture chart");
-    expect(lines[lines.length - 1]).toBe("Beats and rests: hearing a pattern, tapping it back in time, and making one up");
-    expect(lines).toHaveLength(62);
+    expect(lines[61]).toBe("Beats and rests: hearing a pattern, tapping it back in time, and making one up");
+    expect(lines[lines.length - 1]).toBe("Sorting by two rules at once, and finding out a rule by watching what it does");
+    expect(lines).toHaveLength(68);
     games.forEach((id, index) => expect(lines[index].toLowerCase(), id).toBe(MINIGAMES[id].practice.toLowerCase()));
   });
 

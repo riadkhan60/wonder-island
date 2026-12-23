@@ -132,7 +132,7 @@ export interface RoadCall {
   way: "left" | "right" | "zigzag";
 }
 
-/** The bends worth calling: the first one, by the hangar; the zigzag up the east side; and the long one round behind the Clock Tower. */
+/** The bends worth calling: the first one, by the hangar; the zigzag up the east side; and the long one round behind the Tower of Mirrors. */
 export const ROAD_CALLS: readonly RoadCall[] = [
   { along: 14, way: "left" },
   { along: 64, way: "zigzag" },
