@@ -37,6 +37,18 @@ describe("the drawing of what the fair's games are played with", () => {
     expect(pieces.group.children.filter((child) => child.name.startsWith("car,"))).toHaveLength(2);
   });
 
+  it("draws for the sun what throws a shadow that is seen: the hills, and not the small numbers on their gates, each a drawing of its own", () => {
+    const pieces = drawn();
+    run(pieces, [{ key: "a", kind: "hill-3", x: 0, y: 0, z: 0 }, { key: "b", kind: "number-3", x: 0, y: 3, z: 0 }, { key: "c", kind: "car", x: 2, y: 0, z: 0 }], 0.1);
+    expect(mesh(pieces, "hill-3")!.castShadow).toBe(true);
+    expect(mesh(pieces, "number-3")!.castShadow).toBe(false);
+    // Shadows fall on all of them.
+    for (const kind of ["hill-3", "number-3", "car"]) expect(mesh(pieces, kind)!.receiveShadow, kind).toBe(true);
+    // What glows by itself has none and shows none.
+    const lantern = pieces.group.children.find((child) => child.name === "car, that glows") as THREE.InstancedMesh;
+    expect([lantern.castShadow, lantern.receiveShadow]).toEqual([false, false]);
+  });
+
   it("lets what is new grow where it stands, and glides what is moved from where it was, the same at any number of frames a second", () => {
     const ends = [1 / 30, 1 / 60, 1 / 144].map((step) => {
       const pieces = drawn();

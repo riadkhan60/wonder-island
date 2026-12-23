@@ -74,7 +74,9 @@ export class PiecesDrawn {
       mesh.count = 0;
       // It is only there while the camera looks straight at it all.
       mesh.frustumCulled = false;
-      mesh.castShadow = mesh.receiveShadow = material === sceneryMaterial;
+      mesh.receiveShadow = material === sceneryMaterial;
+      // Nobody would see the shadow of a small number up on its gate, and each would be a drawing more.
+      mesh.castShadow = mesh.receiveShadow && !kind.startsWith("number-");
       // Every copy has a colour from the first, so that the material is made for that once.
       mesh.setColorAt(0, tint.set("#ffffff"));
       meshes.push(mesh);
