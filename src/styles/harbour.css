@@ -302,6 +302,20 @@
     }
   }
 
+  /* In a small window that is wider than it is high, her card stops short of the go pedal, which stands higher than the wheel. */
+  @media (min-aspect-ratio: 1/1) and (min-height: 31.01rem) and (max-width: 51.99rem) {
+    .activity[data-game="charting"][data-steering] .activity__call {
+      max-inline-size: calc(100% - 0.95 * var(--steer-size));
+    }
+  }
+
+  /* On the shortest phones held sideways her words, over a card with an arrow on it, reach up as high as Leave: words and card start to the right of it. */
+  @media (max-height: 22rem) {
+    .activity[data-game="charting"][data-steering] .activity__foot > .activity__talk {
+      padding-inline-start: 2.75rem;
+    }
+  }
+
   /* On a phone held sideways, close under Pause, and clear of the go pedal under it. */
   @media (max-height: 31rem) {
     .chart {

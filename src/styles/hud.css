@@ -1727,6 +1727,30 @@
   }
 
   /*
+   * A window hardly wider than it is tall leaves the words a column one word
+   * wide beside a card with an arrow on it. It is tall enough for them to go
+   * under the card: under Digby's at any time, over the digger's cab, and
+   * under Hazel's while she sends the digger to the ditch.
+   */
+  @media (min-aspect-ratio: 1/1) and (min-height: 31.01rem) and (max-width: 51.99rem) {
+    .activity[data-game="digging"] .activity__talk,
+    .activity[data-game="bridging"] .activity__talk:has(.task__way) {
+      flex-wrap: wrap;
+    }
+  }
+
+  /* On the smallest phones held sideways, Hazel's face makes room for her words for as long as her card has the arrow on it. */
+  @media (max-width: 39.99rem) and (max-height: 31rem) and (min-aspect-ratio: 1/1) {
+    .activity[data-game="bridging"] .task:has(> .task__way) {
+      padding-inline-start: 0.9rem;
+
+      .task__face {
+        display: none;
+      }
+    }
+  }
+
+  /*
    * On a phone held upright the digger's pedals stand in a column with the
    * Scoop over them, three things high. On a short screen, or in a browser
    * that keeps its own bars on the screen, that column would reach up over
@@ -1769,9 +1793,9 @@
     }
   }
 
-  /* On Skye's back the way up stands over the way down, as the digger's pedals do on the way to a bridge: on the shortest phones held upright the words keep to the left of them. */
+  /* On Skye's back the way up stands over the way down, as the digger's pedals do on the way to a bridge and the kart's on the way to a house: on the shortest phones held upright the words keep to the left of them, for as long as they are there. */
   @media (max-width: 34rem) and (max-height: 35rem) {
-    .activity:is([data-game="flying"], [data-game="bridging"]) .said {
+    .activity:is([data-game="flying"], [data-game="bridging"], [data-game="parcels"])[data-steering] .said {
       margin-inline-end: calc(var(--steer-size) + 0.75rem);
     }
   }

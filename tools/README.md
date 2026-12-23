@@ -51,7 +51,18 @@ digger's camera:
 node tools/play/play.js tools/play/scenarios/town-dig-arrow.js 960 540
 ```
 
-Both end with an error, and so with exit status 1, when they find a fault.
+Both end with an error, and so with exit status 1, when they find a fault. So do these, which
+measure the parts of the interface every world shares. Each says at its top how to run it and what
+can be changed:
+
+| Script | What it measures | Run it after changing |
+| --- | --- | --- |
+| `games-keep.js`, then `games-fit.js` | the screens of the action games, kept while they are played and laid out at more than 250 sizes | the overlay, its styles or what a friend says |
+| `balloon-card.js` | the balloon's card at 1,820 sizes, with few, some and all worlds open | that card, or how many worlds there are |
+| `counters-fit.js` | the bar along the top, with one to three things to count | what a world counts, or the bar's styles |
+| `notes-fit.js` | the note for something just found, beside or below the bar | a little one's name, or those styles |
+| `title-fit.js` | the title screen, with the longest level name | a level's name, or the title screen |
+| `flights.js` | what the renderer holds after every landing, three times round all the worlds | how a world is put up and taken down |
 
 ### The game's test hooks
 
