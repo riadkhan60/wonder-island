@@ -800,7 +800,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (isActionGame(id)) {
         stopTune();
         set({ activity: newActivity(id, round), dialog: null });
-        // Milo plays the garden's other games on his feet, so Shimmer flies off to a leaf to wait.
+        // Milo plays the garden's other games on his feet, so Shimmer is left on a leaf to wait, out of sight until the game is over.
         const { shimmer } = get();
         if (shimmer && shimmer.mode !== "parked") set({ shimmer: restShimmer(shimmer, runtime.time, GARDEN_AIR) });
       } else {
@@ -1101,10 +1101,15 @@ export function atTheWheel(state: Pick<GameState, "activity" | "drive">): boolea
   return state.drive !== null && state.drive.mode !== "parked";
 }
 
-/** Shimmer as she is to be seen in the garden: the one Pond Laps is being flown on or, between the games, the one about the garden. */
+/**
+ * Shimmer as she is to be seen in the garden: the one Pond Laps is being flown
+ * on or, between the games, the one about the garden. None while a game is
+ * played standing up: left by Anton's patch she would hide some of the seeds
+ * to be counted, so like a parked digger (see `kartNow`) she is out of sight
+ * until the game is over.
+ */
 export function shimmerNow(state: Pick<GameState, "activity" | "shimmer">): ShimmerState | null {
-  const playing = state.activity ? activityShimmer(state.activity.game) : null;
-  return playing ?? state.shimmer;
+  return state.activity ? activityShimmer(state.activity.game) : state.shimmer;
 }
 
 /** Milo is on Shimmer's back: in Pond Laps, or flying about between the games. */

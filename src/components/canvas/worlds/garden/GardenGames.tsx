@@ -2,6 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
+import { talking } from "@/game/audio/director";
 import { dampAngle, expDamp } from "@/game/core/math";
 import { input } from "@/game/input/input";
 import { flightHands, wings } from "@/game/input/wings";
@@ -71,7 +72,8 @@ export function GardenGames() {
     keys.jump = input.jumpHeld;
     if (on) {
       if (on.status === "playing" && playing) {
-        game.tickActivity(now, { ...driveFor(input.keys, input.stick, input.jumpHeld, on.id), milo, flight: hands });
+        // Griff and the band do not begin a row while somebody is being heard to talk.
+        game.tickActivity(now, { ...driveFor(input.keys, input.stick, input.jumpHeld, on.id), milo, flight: hands, talking: on.id === "drumming" && talking() });
         for (const press of pressesFor(on.id, keys, before)) game.pressActivity(press);
       }
     } else {

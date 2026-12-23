@@ -66,12 +66,13 @@ interface Lifting {
 }
 
 /**
- * What a lever does with a thumb, a mouse and the keyboard. The press goes to
- * the game as the thumb lands, not when it lifts, so the machine answers at
- * once. A lever that rests, while its machine moves, takes no press: it
- * stays where it is, so the keyboard does not lose its place on it.
+ * What a lever does with a thumb, a mouse and the keyboard, and Griff's drum
+ * with it. The press goes to the game as the thumb lands, not when it lifts,
+ * so the machine answers at once. A lever that rests, while its machine
+ * moves, takes no press: it stays where it is, so the keyboard does not lose
+ * its place on it.
  */
-export function leverHandlers(lever: LeverButton, send: (press: ActivityPress) => void) {
+export function leverHandlers(lever: Pick<LeverButton, "press" | "ready">, send: (press: ActivityPress) => void) {
   const lift = (event: Lifting) => event.currentTarget.removeAttribute("data-pressed");
   return {
     onPointerDown(event: Landing) {

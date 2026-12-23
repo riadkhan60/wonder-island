@@ -36,21 +36,28 @@ describe("starsInReach", () => {
 
 describe("nearestWithin", () => {
   const friends = [
-    { id: "olive", x: 0, z: 0 },
-    { id: "bruno", x: 4, z: 0 },
+    { id: "olive", x: 0, y: 2, z: 0 },
+    { id: "bruno", x: 4, y: 2, z: 0 },
   ];
 
   it("returns the closest friend in range", () => {
-    expect(nearestWithin({ x: 2.5, z: 0 }, friends, 3)?.id).toBe("bruno");
-    expect(nearestWithin({ x: 1, z: 0 }, friends, 3)?.id).toBe("olive");
+    expect(nearestWithin({ x: 2.5, y: 2, z: 0 }, friends, 3)?.id).toBe("bruno");
+    expect(nearestWithin({ x: 1, y: 2, z: 0 }, friends, 3)?.id).toBe("olive");
   });
 
   it("returns null when nobody is close enough", () => {
-    expect(nearestWithin({ x: 20, z: 20 }, friends, 3)).toBeNull();
+    expect(nearestWithin({ x: 20, y: 2, z: 20 }, friends, 3)).toBeNull();
   });
 
   it("returns null for an empty list", () => {
-    expect(nearestWithin({ x: 0, z: 0 }, [], 3)).toBeNull();
+    expect(nearestWithin({ x: 0, y: 0, z: 0 }, [], 3)).toBeNull();
+  });
+
+  it("counts height as well: a jump is near still, but not flying over from high up, nor being far below", () => {
+    for (const lift of [0, 1.6, 2.9, -2.9]) expect(nearestWithin({ x: 1, y: 2 + lift, z: 0 }, friends, 3)?.id, `${lift}`).toBe("olive");
+    for (const lift of [3.1, 8, 16, -3.1]) expect(nearestWithin({ x: 0, y: 2 + lift, z: 0 }, friends, 3), `${lift}`).toBeNull();
+    // Somebody at Milo's own height is found though another is nearer on the map.
+    expect(nearestWithin({ x: 1, y: 12, z: 0 }, [...friends, { id: "skye", x: 3, y: 12, z: 0 }], 3)?.id).toBe("skye");
   });
 });
 

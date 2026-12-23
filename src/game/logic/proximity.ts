@@ -72,15 +72,16 @@ export function chimeUnder<T extends { x: number; y: number; z: number; radius: 
   return best;
 }
 
-/** The closest thing within `radius` on the ground plane, or null. */
-export function nearestWithin<T extends { x: number; z: number }>(
-  player: { x: number; z: number },
-  things: readonly T[],
-  radius: number,
-): T | null {
+/**
+ * The closest thing within `radius` on the ground plane, and no further than
+ * that above or below; or null. So Milo is not beside a friend he is only
+ * flying over.
+ */
+export function nearestWithin<T extends Point3>(player: Point3, things: readonly T[], radius: number): T | null {
   let best: T | null = null;
   let bestDistance = radius;
   for (const thing of things) {
+    if (Math.abs(thing.y - player.y) > radius) continue;
     const d = Math.hypot(thing.x - player.x, thing.z - player.z);
     if (d <= bestDistance) {
       best = thing;

@@ -13,6 +13,9 @@
  * A row that did not come out is simply played again, a little slower and
  * with its beats lit. After three tries the light waits at every beat until
  * it is tapped, so every row comes out in the end.
+ *
+ * A row is there to be listened to, so nobody talks over it: before one is
+ * begun, by Griff or the band, they wait until what is being said is over.
  */
 import { createRng, pick } from "@/game/core/rng";
 
@@ -44,7 +47,10 @@ export const DRUMMING = {
   breath: 0.9,
   rest: 1.6,
   cheer: 2.6,
-  /** A long quiet while on the child's turn: Griff taps the row once more. */
+  /** The pause after somebody has been talking before a row begins, and the longest a row waits for them. */
+  hush: 0.35,
+  longestHush: 9,
+  /** A long quiet while: on the child's turn Griff taps the row once more, and over their own row he says what comes next. */
   remind: 12,
 } as const;
 
@@ -69,6 +75,10 @@ export interface DrumState {
   /** The places tapped on this turn, and the taps that fell in a rest. */
   tapped: readonly number[];
   extra: number;
+  /** How long the row about to begin has waited for quiet. */
+  held: number;
+  /** Whether what a row being made up still wants is lit, after a long quiet while. */
+  lit: boolean;
   /** Whether the row just played was kept. */
   good: boolean;
   tries: number;
@@ -81,8 +91,11 @@ export interface DrumState {
 
 export type DrumPress = "left" | "right" | "up" | "go";
 
+/** What a row being made up still wants: a beat to hear, a rest to be one, or only to be played. */
+export type DrumWant = "beat" | "rest" | "play";
+
 export type DrumEvent =
-  /** Griff is about to tap a row, or the child is to make one up. */
+  /** Griff is about to tap a new row, or the last one `again` after a long quiet while; or the child is to make one up. */
   | { type: "ask"; round: number; first: boolean; again: boolean }
   /** The light has come to a place in Griff's row, or in the band's. */
   | { type: "hear"; place: number; beat: boolean; band: boolean }
@@ -91,11 +104,13 @@ export type DrumEvent =
   /** The child tapped: near a beat, or in a rest. */
   | { type: "tap"; place: number; good: boolean }
   | { type: "right"; right: number; need: number }
-  /** The row did not come out: a beat was missed, or a rest was tapped in. */
+  /** The row did not come out: a beat was missed, or a rest was tapped in. It is to be heard again. */
   | { type: "other"; why: "beat" | "rest" }
   | { type: "move"; place: number }
   | { type: "set"; place: number; beat: boolean }
   | { type: "nudge"; why: "no-beat" | "no-rest" }
+  /** The child has long been quiet over their own row. */
+  | { type: "remind"; wants: DrumWant }
   | { type: "band" }
   | { type: "finish" }
   | { type: "done"; passed: true };
@@ -131,6 +146,8 @@ export function startDrumming(round: number, seed: number, now: number): DrumSta
     going: null,
     tapped: [],
     extra: 0,
+    held: 0,
+    lit: false,
     good: false,
     tries: 0,
     right: 0,
@@ -146,8 +163,13 @@ export const drumLit = (s: DrumState): boolean => s.phase === "turn" && s.tries 
 /** Whether the light waits at every beat until it is tapped. */
 export const drumWaits = (s: DrumState): boolean => s.tries >= DRUMMING.waitAfter;
 
-/** The game a moment on. The first tick tells what is to be done. */
-export function tickDrumming(state: DrumState, now: number): Played {
+export function drumWants(s: Pick<DrumState, "row">): DrumWant {
+  if (!s.row.some(Boolean)) return "beat";
+  return s.row.every(Boolean) ? "rest" : "play";
+}
+
+/** The game a moment on. The first tick tells what is to be done. `talking` is whether somebody is being heard to talk. */
+export function tickDrumming(state: DrumState, now: number, talking = false): Played {
   const events: DrumEvent[] = [];
   let s = state;
   if (!s.said) {
@@ -155,8 +177,14 @@ export function tickDrumming(state: DrumState, now: number): Played {
     s = { ...s, said: true };
   }
   const dt = Math.min(Math.max(0, now - state.time), MAX_GAP);
-  if (dt > 0) s = step({ ...s, played: s.played + dt }, events);
+  if (dt > 0) s = step(hushed({ ...s, played: s.played + dt }, dt, talking), events);
   return { state: { ...s, time: now }, events };
+}
+
+/** A row about to begin is put off while somebody talks, until just after they have done. */
+function hushed(s: DrumState, dt: number, talking: boolean): DrumState {
+  if (!talking || s.at >= 0 || (s.phase !== "listen" && s.phase !== "band") || s.held >= DRUMMING.longestHush) return s;
+  return { ...s, held: s.held + dt, since: Math.max(s.since, s.played - DRUMMING.breath + DRUMMING.hush) };
 }
 
 function step(s: DrumState, events: DrumEvent[]): DrumState {
@@ -168,6 +196,10 @@ function step(s: DrumState, events: DrumEvent[]): DrumState {
       return played(s, waited - DRUMMING.breath, DRUMMING.bandTimes, true, events);
     case "turn":
       return turn(s, waited, events);
+    case "make":
+      if (waited < DRUMMING.remind) return s;
+      events.push({ type: "remind", wants: drumWants(s) });
+      return { ...s, since: s.played, lit: true };
     case "rest":
       return waited < DRUMMING.rest ? s : nextRow(s, events);
     case "finish":
@@ -199,7 +231,7 @@ function played(s: DrumState, into: number, times: number, band: boolean, events
 
 /** The child's turn: once their first tap has set it going, the light runs on, or waits at each beat. */
 function turn(s: DrumState, waited: number, events: DrumEvent[]): DrumState {
-  if (s.going === null) return waited < DRUMMING.remind ? s : listenAgain(s, events);
+  if (s.going === null) return waited < DRUMMING.remind ? s : onceMore(s, events);
   if (drumWaits(s)) return waiting(s, waited, events);
   const into = s.played - s.going;
   const at = Math.min(s.row.length - 1, Math.floor(into / s.step + 0.5));
@@ -213,16 +245,19 @@ function turn(s: DrumState, waited: number, events: DrumEvent[]): DrumState {
 
 /** The light waits at a beat until it is tapped, and goes by itself over a rest. */
 function waiting(s: DrumState, waited: number, events: DrumEvent[]): DrumState {
-  if (s.row[s.at] && !s.tapped.includes(s.at)) return waited < DRUMMING.remind * 2 ? s : listenAgain(s, events);
+  if (s.row[s.at] && !s.tapped.includes(s.at)) return waited < DRUMMING.remind * 2 ? s : onceMore(s, events);
   if (waited < s.step) return s;
   if (s.at + 1 >= s.row.length) return kept(s, events);
   return { ...s, at: s.at + 1, since: s.played };
 }
 
-/** Griff taps the same row once more. */
-function listenAgain(s: DrumState, events: DrumEvent[]): DrumState {
+/** Griff taps the same row again. */
+const listenAgain = (s: DrumState): DrumState => ({ ...s, phase: "listen", since: s.played, at: -1, going: null, held: 0 });
+
+/** The same row once more for a child who has long been quiet, and he says so. */
+function onceMore(s: DrumState, events: DrumEvent[]): DrumState {
   events.push({ type: "ask", round: s.round, first: false, again: true });
-  return { ...s, phase: "listen", since: s.played, at: -1, going: null };
+  return listenAgain(s);
 }
 
 function kept(s: DrumState, events: DrumEvent[]): DrumState {
@@ -236,11 +271,12 @@ function kept(s: DrumState, events: DrumEvent[]): DrumState {
 /** After the rest: the same row slower, or a new one. */
 function nextRow(s: DrumState, events: DrumEvent[]): DrumState {
   if (!s.good) {
+    // He said that it is to be heard again as he said how it went.
     const first = DRUMMING.steps[s.round - 1];
-    return { ...listenAgain(s, events), step: Math.min(first * DRUMMING.slowest, s.step * DRUMMING.slower) };
+    return { ...listenAgain(s), step: Math.min(first * DRUMMING.slowest, s.step * DRUMMING.slower) };
   }
   events.push({ type: "ask", round: s.round, first: false, again: false });
-  const fresh = { ...s, since: s.played, going: null, tapped: [], extra: 0, good: false, tries: 0, step: DRUMMING.steps[s.round - 1] };
+  const fresh = { ...s, since: s.played, going: null, tapped: [], extra: 0, held: 0, good: false, tries: 0, step: DRUMMING.steps[s.round - 1] };
   if (s.round === 3) return { ...fresh, phase: "make", row: EMPTY, at: 0 };
   const { row, pickOf } = dealt(s.round, s.seed, s.used);
   return { ...fresh, phase: "listen", row, at: -1, used: [...s.used, pickOf] };
@@ -271,7 +307,7 @@ function tapped(s: DrumState): Played {
 /** One place of the child's own row turned from a rest to a beat, or back. */
 function turned(s: DrumState, place: number): Played {
   const row = s.row.map((beat, i) => (i === place ? !beat : beat));
-  return { state: { ...s, row, at: place, since: s.played }, events: [{ type: "set", place, beat: row[place] }] };
+  return { state: { ...s, row, at: place, since: s.played, lit: false }, events: [{ type: "set", place, beat: row[place] }] };
 }
 
 /**
@@ -285,13 +321,13 @@ export function pressDrumming(state: DrumState, press: DrumPress): Played {
   if (state.phase !== "make") return { state, events: [] };
   if (press === "go") return turned(state, state.at);
   if (press === "up") {
-    if (!state.row.some(Boolean)) return { state, events: [{ type: "nudge", why: "no-beat" }] };
-    if (state.row.every(Boolean)) return { state, events: [{ type: "nudge", why: "no-rest" }] };
-    return { state: { ...state, phase: "band", since: state.played, at: -1 }, events: [{ type: "band" }] };
+    const wants = drumWants(state);
+    if (wants !== "play") return { state: { ...state, since: state.played }, events: [{ type: "nudge", why: `no-${wants}` }] };
+    return { state: { ...state, phase: "band", since: state.played, at: -1, held: 0, lit: false }, events: [{ type: "band" }] };
   }
   const at = Math.max(0, Math.min(state.row.length - 1, state.at + (press === "right" ? 1 : -1)));
   if (at === state.at) return { state, events: [] };
-  return { state: { ...state, at, since: state.played }, events: [{ type: "move", place: at }] };
+  return { state: { ...state, at, since: state.played, lit: false }, events: [{ type: "move", place: at }] };
 }
 
 /** A place of the child's own row touched. */

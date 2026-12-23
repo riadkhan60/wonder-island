@@ -8,7 +8,7 @@ import { drumLit } from "@/game/logic/beatAndRest";
 import { DOUBLING } from "@/game/logic/doubleDew";
 import { wingGlow } from "@/game/logic/matchingWings";
 import { SLICING, type CakeShape } from "@/game/logic/petalCake";
-import { PLANTING } from "@/game/logic/seedRows";
+import { PLANTING, seededRows } from "@/game/logic/seedRows";
 import { gameEvents } from "@/game/state/events";
 import { runtime } from "@/game/state/runtime";
 import { CAKE_TABLE, DEW_LEAVES, DRUM, PAINTING } from "@/game/world/garden/sites";
@@ -32,6 +32,7 @@ import {
   buildDewLeaves,
   buildDrop,
   buildFurrow,
+  buildHole,
   buildLeafDrum,
   buildPlaceLight,
   buildPlate,
@@ -102,25 +103,27 @@ function useKit<K extends Record<string, THREE.BufferGeometry>>(build: () => K):
   return kit;
 }
 
-/** Vegetables in rows: the furrows, the seeds in them, and the sprouts of the rows counted so far. */
+/** Vegetables in rows: the furrows, the seeds in them, the holes no seed is in, and the sprouts of the rows counted so far. */
 function Patch() {
-  const kit = useKit(() => ({ furrow: buildFurrow(), seed: buildSeed(), sprout: buildSprout() }));
+  const kit = useKit(() => ({ furrow: buildFurrow(), hole: buildHole(), seed: buildSeed(), sprout: buildSprout() }));
   const furrows = useRef<THREE.InstancedMesh>(null);
+  const holes = useRef<THREE.InstancedMesh>(null);
   const seeds = useRef<THREE.InstancedMesh>(null);
   const sprouts = useRef<THREE.InstancedMesh>(null);
   const grown = useRef(new Float32Array(PLANTING.mostRows));
 
   useFrame((_, rawDelta) => {
-    const [f, s, g] = [furrows.current, seeds.current, sprouts.current];
-    if (!f || !s || !g) return;
+    const [f, h, s, g] = [furrows.current, holes.current, seeds.current, sprouts.current];
+    if (!f || !h || !s || !g) return;
     const game = gameOn("planting");
     if (!game) {
       grown.current.fill(0);
-      for (const mesh of [f, s, g]) show(mesh, 0);
+      for (const mesh of [f, h, s, g]) show(mesh, 0);
       return;
     }
     const dt = frameStep(rawDelta);
-    let [seedCount, sproutCount] = [0, 0];
+    const seeded = seededRows(game);
+    let [holeCount, seedCount, sproutCount] = [0, 0, 0];
     for (let row = 0; row < game.rows; row++) {
       const up = game.phase !== "set" && row < game.counted;
       const size = (grown.current[row] = up ? expDamp(grown.current[row], 1, POP, dt) : 0);
@@ -133,11 +136,13 @@ function Patch() {
       for (let i = 0; i < game.each; i++) {
         seedSpot(game.rows, game.each, row, i, spot);
         if (up) put(g, sproutCount++, spot, Math.max(0.05, size), (row * 7 + i * 3) % 6);
-        else put(s, seedCount++, spot, 1, 0);
+        else if (row < seeded) put(s, seedCount++, spot, 1, 0);
+        else put(h, holeCount++, spot, 1, 0);
       }
     }
     for (let row = game.rows; row < PLANTING.mostRows; row++) grown.current[row] = 0;
     show(f, game.rows);
+    show(h, holeCount);
     show(s, seedCount);
     show(g, sproutCount);
   });
@@ -145,6 +150,7 @@ function Patch() {
   return (
     <>
       <instancedMesh name="the furrows" ref={furrows} args={[kit.furrow, propMaterial, PLANTING.mostRows]} frustumCulled={false} visible={false} receiveShadow />
+      <instancedMesh name="the holes" ref={holes} args={[kit.hole, propMaterial, MOST_SEEDS]} frustumCulled={false} visible={false} receiveShadow />
       <instancedMesh name="the seeds" ref={seeds} args={[kit.seed, propMaterial, MOST_SEEDS]} frustumCulled={false} visible={false} castShadow />
       <instancedMesh name="the sprouts" ref={sprouts} args={[kit.sprout, propMaterial, MOST_SEEDS]} frustumCulled={false} visible={false} castShadow />
     </>

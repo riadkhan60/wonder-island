@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import { APPLE, POND, POT_HOUSES, STREAM, TEAPOT, HILL } from "@/game/world/garden/sites";
 import { GARDEN_GAMES } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
+import { type ActivityEvent, type ActivityGame } from "./activities";
+import { activityWords } from "./actionWords";
+import { DRUMMING, startDrumming, type DrumEvent, type DrumState, type DrumWant } from "./beatAndRest";
 import { npcDialog } from "./dialogs";
 import { MINIGAMES } from "./minigames";
 import { jobAsk, welcomeLine } from "./narration";
+import { SLICING, pressSlicing, sliceToward, startSlicing } from "./petalCake";
 import { BADGES, completeMission, completePuzzleRound, createProgress, findLittleOne, startMission } from "./progression";
 
 const garden = getWorld("garden");
@@ -64,5 +68,39 @@ describe("the words of Dewdrop Garden", () => {
         expect(words, words).not.toMatch(/\b(win|won|lose|lost|hurry|quick|fast|late|crash|smash|hit|break|broke|sting|bite|eat|web|catch|trap)\b/i);
       }
     }
+  });
+});
+
+describe("what is said in the garden's games", () => {
+  const cake = (round: number) => startSlicing(round, 3, 0);
+  const said = (activity: ActivityEvent, game: ActivityGame) => activityWords(activity, game)?.line ?? null;
+
+  it("sends the cutter the way that makes four quarters, never on past them", () => {
+    for (const at of SLICING.angles.keys()) {
+      const s = { ...cake(2), at };
+      const way = sliceToward(s);
+      const event = pressSlicing(s, "go").events[1];
+      const line = said({ game: "slicing", event } as ActivityEvent, { id: "slicing", state: s });
+      if (way === "go") expect(line).toBe("Four quarters, all the same!");
+      else expect(line, `${SLICING.angles[at]} degrees`).toBe(`Some parts are bigger. Turn the cutter to the ${way}!`);
+    }
+  });
+
+  it("has Griff say how the row went and what comes, once and no more", () => {
+    const words = (event: DrumEvent, changes: Partial<DrumState> = {}, round = 1) => said({ game: "drumming", event }, { id: "drumming", state: { ...startDrumming(round, 3, 0), ...changes } });
+    expect(words({ type: "other", why: "beat" }, { tries: 1 })).toBe("One tap for every flower. Let's hear it again!");
+    expect(words({ type: "other", why: "rest" }, { tries: 2 })).toBe("A ring is a rest. Shh! Let's hear it again!");
+    // From now on the light waits for them at each flower: that is worth more than what went wrong.
+    for (const why of ["beat", "rest"] as const) expect(words({ type: "other", why }, { tries: DRUMMING.waitAfter })).toBe("Listen! Then the light will wait for you.");
+    expect(words({ type: "ask", round: 1, first: false, again: false })).toBe("Here is a new one!");
+    expect(words({ type: "ask", round: 1, first: false, again: true })).toBe("Listen once more!");
+    expect(words({ type: "ask", round: 1, first: false, again: true }, { tries: DRUMMING.waitAfter })).toBe("Listen! Then the light will wait for you.");
+  });
+
+  it("has Griff say what a row being made still wants", () => {
+    const words = (wants: DrumWant) => said({ game: "drumming", event: { type: "remind", wants } }, { id: "drumming", state: startDrumming(3, 3, 0) });
+    expect(words("beat")).toBe("Tap a ring to make it a beat!");
+    expect(words("rest")).toBe("Tap a flower to make it a rest!");
+    expect(words("play")).toBe("Now press Play, to hear your row!");
   });
 });

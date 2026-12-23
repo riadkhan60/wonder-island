@@ -51,6 +51,13 @@ describe("the buttons of the garden's games", () => {
     expect([listening.go!.ready, listening.go!.atOnce]).toEqual([false, true]);
     expect(pad(game("drumming", 2, { phase: "turn" })).go).toMatchObject({ press: "go", ready: true, atOnce: true });
     expect(pad(game("drumming", 3, { phase: "make" })).go).toMatchObject({ press: "up", label: "Play", ready: true });
+    // Play lights up for a child who has made a row and long been quiet, but not while the row still wants something else.
+    const made = [true, false, false, true, false, false, false, false];
+    const glows = (changes: object) => pad(game("drumming", 3, { phase: "make", ...changes })).go!.glow;
+    expect(glows({ row: made, lit: true })).toBe(true);
+    expect(glows({ row: made, lit: false })).toBe(false);
+    expect(glows({ row: made.map(() => false), lit: true })).toBe(false);
+    expect(glows({ row: made.map(() => true), lit: true })).toBe(false);
   });
 
   it("paints on the board itself, with no buttons", () => {

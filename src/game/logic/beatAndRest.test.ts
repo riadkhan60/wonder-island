@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { DRUMMING, drumLit, drumWaits, pressDrumming, startDrumming, tapDrumming, tickDrumming, type DrumEvent, type DrumState } from "./beatAndRest";
+import { DRUMMING, drumLit, drumWaits, drumWants, pressDrumming, startDrumming, tapDrumming, tickDrumming, type DrumEvent, type DrumState } from "./beatAndRest";
 
 const FRAME = 1 / 60;
 
-function run(state: DrumState, seconds: number, until?: (s: DrumState) => boolean) {
+/** Runs the game on by itself; `talking` is whether somebody is heard to talk at a moment, so many seconds in. */
+function run(state: DrumState, seconds: number, until?: (s: DrumState) => boolean, talking?: (t: number) => boolean) {
   const events: DrumEvent[] = [];
   let s = state;
   for (let t = 0; t < seconds && !until?.(s); t += FRAME) {
-    const step = tickDrumming(s, s.time + FRAME);
+    const step = tickDrumming(s, s.time + FRAME, talking?.(t));
     s = step.state;
     events.push(...step.events);
   }
@@ -57,6 +58,37 @@ describe("Beat and Rest", () => {
     expect(events[events.length - 1]).toEqual({ type: "turn", waits: false });
   });
 
+  it("waits for quiet before Griff taps, and for a breath after it, but never so long that nothing happens", () => {
+    /** When the first beat is heard, if somebody talks for so long from the start. */
+    const heard = (talk: number, from = startDrumming(1, 7, 0)) => {
+      const { s } = run(from, 60, (x) => x.at === 0, (t) => t < talk);
+      return s.time - from.time;
+    };
+    expect(heard(0)).toBeCloseTo(DRUMMING.breath, 1);
+    // A word that is over by then puts nothing off.
+    expect(heard(DRUMMING.breath - DRUMMING.hush - 0.1)).toBeCloseTo(DRUMMING.breath, 1);
+    for (const talk of [1, 3, 4.8, 7]) expect(heard(talk), `${talk}`).toBeCloseTo(talk + DRUMMING.hush, 1);
+    expect(heard(1000)).toBeCloseTo(DRUMMING.longestHush + DRUMMING.hush, 1);
+    // The same for every row: a new one, and one to be heard again.
+    const row = toTurn(begin(1));
+    for (const places of [beatsOf(row), [0]]) {
+      const after = run(drum(row, places).s, 10, (s) => s.phase === "listen").s;
+      for (const talk of [1, 4]) expect(heard(talk, after)).toBeCloseTo(talk + DRUMMING.hush, 1);
+      expect(heard(1000, after)).toBeCloseTo(DRUMMING.longestHush + DRUMMING.hush, 1);
+    }
+  });
+
+  it("waits for quiet before the band plays too, and plays a row that has begun through to its end", () => {
+    let s = tapDrumming(begin(3), 2).state;
+    s = pressDrumming(s, "up").state;
+    const from = s.time;
+    const { s: going } = run(s, 60, (x) => x.at === 0, (t) => t < 3);
+    expect(going.time - from).toBeCloseTo(3 + DRUMMING.hush, 1);
+    // Words that come while it plays do not hold it up.
+    const { s: over } = run(going, 60, (x) => x.phase !== "band", () => true);
+    expect(over.time - going.time).toBeCloseTo(DRUMMING.places * DRUMMING.bandTimes * s.step, 1);
+  });
+
   it("does nothing for a tap while Griff is tapping", () => {
     const s = begin(1);
     expect(pressDrumming(s, "go")).toEqual({ state: s, events: [] });
@@ -90,8 +122,9 @@ describe("Beat and Rest", () => {
     const extra = drum(s, [...beatsOf(s), rest].sort((a, b) => a - b));
     expect(extra.events.find((e) => e.type === "other")).toEqual({ type: "other", why: "rest" });
     expect(extra.events.find((e) => e.type === "tap" && !e.good)).toEqual({ type: "tap", place: rest, good: false });
+    // He has said that it is to be heard again, so nothing more is said before it is.
     const again = run(extra.s, 30, isTurn);
-    expect(again.events[0]).toEqual({ type: "ask", round: 1, first: false, again: true });
+    expect(again.events.map((e) => e.type)).toEqual([...s.row.map(() => "hear"), "turn"]);
     expect(again.s.row).toEqual(s.row);
     expect(again.s.step).toBeGreaterThan(s.step);
     expect(drumLit(s)).toBe(false);
@@ -182,6 +215,37 @@ describe("Beat and Rest", () => {
     full = tapDrumming(full, 3).state;
     const end = run(pressDrumming(full, "up").state, 20);
     expect(end.events[end.events.length - 1]).toEqual({ type: "done", passed: true });
+  });
+
+  it("says what comes next to a child who has long been quiet over their own row, and lights it, for as long as they are", () => {
+    const quiet = (s: DrumState, seconds: number) => run(s, seconds).events.flatMap((e) => (e.type === "remind" ? [e.wants] : []));
+    const reminded = (s: DrumState) => run(s, DRUMMING.remind + 0.1).s;
+    let s = begin(3);
+    expect(quiet(s, DRUMMING.remind - 0.5)).toEqual([]);
+    expect(quiet(s, DRUMMING.remind * 3 + 1)).toEqual(["beat", "beat", "beat"]);
+    expect([s.lit, reminded(s).lit]).toEqual([false, true]);
+    // A row with a beat and a rest is ready to be played.
+    s = tapDrumming(reminded(s), 2).state;
+    expect(s.lit).toBe(false);
+    expect(drumWants(s)).toBe("play");
+    expect(quiet(s, DRUMMING.remind + 1)).toEqual(["play"]);
+    // Anything they do begins the quiet again, a button that can do nothing yet as well.
+    for (const does of [(x: DrumState) => tapDrumming(x, 4), (x: DrumState) => pressDrumming(x, "right"), (x: DrumState) => pressDrumming(x, "go")]) {
+      const after = does(run(s, DRUMMING.remind - 1).s).state;
+      expect(quiet(after, DRUMMING.remind - 0.5)).toEqual([]);
+      expect(quiet(after, DRUMMING.remind + 0.5)).toHaveLength(1);
+    }
+    const nudged = pressDrumming(run(begin(3), DRUMMING.remind - 1).s, "up").state;
+    expect(quiet(nudged, DRUMMING.remind - 0.5)).toEqual([]);
+    // A row of nothing but beats wants a rest.
+    for (let i = 0; i < DRUMMING.places; i++) if (!s.row[i]) s = tapDrumming(s, i).state;
+    expect(drumWants(s)).toBe("rest");
+    expect(quiet(s, DRUMMING.remind + 1)).toEqual(["rest"]);
+    // Neither while the band plays nor over the next row to make is anything still lit.
+    const lit = reminded(tapDrumming(begin(3), 2).state);
+    const band = pressDrumming(lit, "up").state;
+    expect(band.lit).toBe(false);
+    expect(run(band, 30, (x) => x.phase === "make").s.lit).toBe(false);
   });
 
   it("does not play a long pause through", () => {

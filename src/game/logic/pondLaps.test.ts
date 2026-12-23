@@ -156,6 +156,11 @@ describe("Pond Laps", () => {
     const off = fly({ ...s, flyer: { ...s.flyer, x: 40, y: 13, z: 20 } }, LAPS.astrayAfter + 1, () => STILL);
     expect(count(off.events, "astray")).toBe(1);
     expect(off.s.progress).toBeCloseTo(s.progress, 3);
+    // It is said again now and then for as long as they stay away, and at once when they fly off another time.
+    expect(count(fly(off.s, LAPS.still - 2, () => STILL).events, "astray")).toBe(0);
+    expect(count(fly(off.s, LAPS.still * 3, () => STILL).events, "astray")).toBe(3);
+    const back = fly({ ...off.s, flyer: s.flyer }, 0.5, () => STILL).s;
+    expect(count(fly({ ...back, flyer: off.s.flyer }, LAPS.astrayAfter + 1, () => STILL).events, "astray")).toBe(1);
     expect(fly(off.s, 240, pilot()).s.phase).toBe("done");
   });
 

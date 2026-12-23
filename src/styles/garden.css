@@ -81,6 +81,20 @@
     -webkit-touch-callout: none;
   }
 
+  /* Not the child's turn: it is Griff who is drumming. */
+  .btn.garden-pad__go[data-drum][aria-disabled] {
+    cursor: default;
+    opacity: 0.55;
+    filter: saturate(0.3);
+  }
+
+  .btn.garden-pad__go[data-drum][aria-disabled]:active {
+    translate: none;
+    box-shadow:
+      0 var(--drop) 0 var(--lip),
+      0 calc(var(--drop) + 5px) 12px rgb(var(--shadow-ink) / 0.3);
+  }
+
   .garden-pad .btn[data-hint] {
     outline: 0.4rem solid var(--color-sun-deep);
     outline-offset: 0.2rem;

@@ -7,10 +7,10 @@
 import type { ActionWords } from "./actionWords";
 import type { ActivityEvent, ActivityGame } from "./activities";
 import type { DewEvent, DewPress } from "./doubleDew";
-import { drumWaits, type DrumEvent, type DrumState } from "./beatAndRest";
+import { drumWaits, type DrumEvent, type DrumState, type DrumWant } from "./beatAndRest";
 import type { WingEvent } from "./matchingWings";
 import { numberWord } from "./narration";
-import type { SliceEvent } from "./petalCake";
+import { sliceToward, type SliceEvent } from "./petalCake";
 import type { LapsEvent, RingWay } from "./pondLaps";
 import { PLANTING, type PlantAsk, type PlantEvent, type PlantPress, type PlantState } from "./seedRows";
 
@@ -166,7 +166,7 @@ function sliceWords(event: SliceEvent, round: number): ActionWords | null {
       return { line: event.want === 2 ? "Two quarters! That is a half!" : `${capitalised(QUARTERS[event.want])}! Thank you!`, tone: "good" };
     case "other":
       if (event.round === 1) return { line: `The ${event.bigger} part is bigger. Move the cutter that way!`, tone: "oops" };
-      if (event.round === 2) return { line: "Some parts are bigger. Turn the cutter some more!", tone: "oops" };
+      if (event.round === 2) return { line: `Some parts are bigger. Turn the cutter to the ${sliceToward(event)}!`, tone: "oops" };
       return { line: event.at === 0 ? `The plate is empty. Put ${QUARTERS[event.want]} on it!` : `That is ${QUARTERS[event.at]}. Let's make it ${QUARTERS[event.want]}!`, tone: "oops" };
     case "nudge":
       if (round === 3) return { line: "That is as far as the plate goes!", tone: "oops" };
@@ -183,20 +183,31 @@ function sliceWords(event: SliceEvent, round: number): ActionWords | null {
   }
 }
 
+const DRUM_WANTS: Readonly<Record<DrumWant, string>> = {
+  beat: "Tap a ring to make it a beat!",
+  rest: "Tap a flower to make it a rest!",
+  play: "Now press Play, to hear your row!",
+};
+const LIGHT_WAITS = "Listen! Then the light will wait for you.";
+
 function drumWords(event: DrumEvent, state: DrumState): ActionWords | null {
   switch (event.type) {
     case "ask":
       if (event.round === 3) return { line: event.first ? "Make up a row of your own!" : "Make up one more!", tone: "call" };
-      if (event.again) return { line: drumWaits(state) ? "Listen! Then the light will wait for you." : "Listen once more!", tone: "call" };
-      return { line: event.first ? "Listen to my drum!" : "Here is a new one! Listen!", tone: "call" };
+      if (event.again) return { line: drumWaits(state) ? LIGHT_WAITS : "Listen once more!", tone: "call" };
+      return { line: event.first ? "Listen to my drum!" : "Here is a new one!", tone: "call" };
     case "turn":
       return { line: "Your turn! Tap the drum!", tone: "go" };
     case "right":
       return { line: state.round === 3 ? "What a band!" : "You kept the beat!", tone: "good" };
     case "other":
+      // Once the light is to wait for them, that is worth more than what went wrong.
+      if (drumWaits(state)) return { line: LIGHT_WAITS, tone: "oops" };
       return { line: event.why === "rest" ? "A ring is a rest. Shh! Let's hear it again!" : "One tap for every flower. Let's hear it again!", tone: "oops" };
     case "nudge":
       return { line: event.why === "no-beat" ? "Put in a beat first!" : "Take one beat out, to make a rest!", tone: "oops" };
+    case "remind":
+      return { line: DRUM_WANTS[event.wants], tone: "help" };
     case "finish":
       return { line: "What a drummer! Hooray!", tone: "cheer" };
     // Over the drum nobody talks.

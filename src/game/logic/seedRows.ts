@@ -8,6 +8,8 @@
  * five, ten, fifteen. In the second round a patch is planted already, and the
  * child says how many seeds there are. In the third Anton has a handful of
  * seeds and says how many go in a row; the child finds how many rows that is.
+ * There the rows are only holes until they are planted, and he plants no more
+ * seeds than he has: the rows they do not reach stay empty.
  *
  * Whatever is planted is counted. If it is not what Anton asked for, he says
  * what it is and what to try, and the seeds hop back out to be planted again;
@@ -82,7 +84,7 @@ export type PlantEvent =
   /** The `row`th row is counted, which makes `total` so far. */
   | { type: "row"; row: number; total: number }
   | { type: "right"; rows: number; each: number; total: number; right: number; need: number }
-  /** What was planted is not what was asked for. In the third round `left` seeds are over, or that many are missing if it is less than nothing. */
+  /** What was planted, `total` seeds, is not what was asked for. In the third round `left` seeds are over, or that many are missing if it is less than nothing. */
   | { type: "other"; rows: number; each: number; total: number; ask: PlantAsk; left: number }
   /** A number that is not how many there are: the rows are counted together. */
   | { type: "slip"; chosen: number; total: number }
@@ -161,7 +163,7 @@ function step(s: PlantState, events: PlantEvent[]): PlantState {
       return waited < PLANTING.glowTime ? s : lights(s, events);
     case "count": {
       if (waited < PLANTING.row) return s;
-      if (s.counted < s.rows) {
+      if (s.counted < seededRows(s)) {
         const counted = s.counted + 1;
         events.push({ type: "row", row: counted, total: counted * s.each });
         return { ...s, counted, since: s.played };
@@ -196,10 +198,15 @@ function wellPlanted(s: PlantState, events: PlantEvent[]): PlantState {
   return { ...s, right, phase: "finish", since: s.played, lit: false };
 }
 
+/** How many of the rows laid out have seeds in them. In the third round none has until Plant is pressed, and then as many as Anton's handful fills. */
+export function seededRows(s: Pick<PlantState, "round" | "phase" | "rows" | "ask">): number {
+  if (s.round !== 3) return s.rows;
+  return s.phase === "set" ? 0 : Math.min(s.rows, s.ask.rows);
+}
+
 function otherwise(s: PlantState, events: PlantEvent[]): PlantState {
-  const total = s.rows * s.each;
   // In the second round the number was told of as it was chosen; now the rows have been counted together.
-  if (s.round !== 2) events.push({ type: "other", rows: s.rows, each: s.each, total, ask: s.ask, left: s.ask.rows * s.ask.each - total });
+  if (s.round !== 2) events.push({ type: "other", rows: s.rows, each: s.each, total: seededRows(s) * s.each, ask: s.ask, left: s.ask.rows * s.ask.each - s.rows * s.each });
   return { ...s, phase: "rest", since: s.played };
 }
 

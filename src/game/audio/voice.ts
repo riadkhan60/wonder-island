@@ -52,6 +52,11 @@ class Voice {
     return this.chosen !== null;
   }
 
+  /** True while lines are really read aloud: the voice is on, and this device has one. */
+  get aloud(): boolean {
+    return this.enabled && this.available;
+  }
+
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
     if (!enabled) this.stop();

@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { DROP_OFF } from "@/game/logic/activities";
+import { DROP_OFF, activityShimmer } from "@/game/logic/activities";
 import type { FlightHands } from "@/game/logic/dragonflyFlight";
 import { sliceToward } from "@/game/logic/petalCake";
 import { GARDEN_AIR } from "@/game/logic/gardenAir";
 import { createProgress } from "@/game/logic/progression";
+import { PATCH } from "@/game/world/garden/sites";
 import { GARDEN_GAMES } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { pondHands } from "@/test/gardenGames";
@@ -134,10 +135,29 @@ describe("Shimmer in Dewdrop Garden", () => {
     const waiting = game().shimmer!;
     expect(waiting.mode).toBe("parked");
     expect(GARDEN_AIR.landings.some((leaf) => leaf.x === waiting.x && leaf.z === waiting.z)).toBe(true);
-    expect(shimmerNow(game())).toBe(waiting);
     // The game has the floor now: nothing moves her.
     flyOn(1, { go: 1, turn: 0, lift: 1 });
     expect(game().shimmer).toBe(waiting);
+  });
+
+  it("is out of sight while a game is played standing up, so she hides none of it, and just where she was left when it is over", () => {
+    hopOn();
+    // Left standing among Anton's rows, where seeds are to be counted.
+    const { west, east, north, south } = PATCH.ground;
+    const [x, z] = [(west + east) / 2, (north + south) / 2];
+    useGameStore.setState({ shimmer: { ...game().shimmer!, mode: "parked", x, y: support(x, z), z } });
+    const left = game().shimmer!;
+    expect(shimmerNow(game())).toBe(left);
+    for (const id of GARDEN_GAMES) {
+      if (id === "skimming") continue;
+      game().startMinigame(id);
+      expect(shimmerNow(game()), id).toBeNull();
+      game().leaveActivity();
+      expect(shimmerNow(game()), id).toBe(left);
+    }
+    // Pond Laps is flown on her, so there she is.
+    game().startMinigame("skimming");
+    expect(shimmerNow(game())).toBe(activityShimmer(game().activity!.game));
   });
 
   it("stays in the garden when the balloon goes, and is on her leaf again when Milo comes back", () => {

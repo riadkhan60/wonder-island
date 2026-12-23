@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLANTING, choosePlanting, plantGlow, plantToward, pressPlanting, startPlanting, tickPlanting, type PlantEvent, type PlantPress, type PlantState } from "./seedRows";
+import { PLANTING, choosePlanting, plantGlow, plantToward, pressPlanting, seededRows, startPlanting, tickPlanting, type PlantEvent, type PlantPress, type PlantState } from "./seedRows";
 
 const FRAME = 1 / 30;
 
@@ -145,6 +145,36 @@ describe("Seed Rows", () => {
     let many = s;
     while (many.rows <= s.ask.rows && many.rows < PLANTING.mostRows) many = press(many, "up");
     if (many.rows > s.ask.rows) expect(run(press(many, "go"), COUNTED).events.find((e) => e.type === "other")).toMatchObject({ left: -s.ask.each });
+  });
+
+  it("plants no more seeds in the third round than Anton has: the rows they do not reach stay empty, and are not counted", () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const s = begin(3, seed);
+      const all = s.ask.rows * s.ask.each;
+      for (let rows = 1; rows <= PLANTING.mostRows; rows++) {
+        const laid = { ...s, rows };
+        // Until Plant is pressed they are all in his hand.
+        expect(seededRows(laid)).toBe(0);
+        const planted = press(laid, "go");
+        expect(seededRows(planted)).toBe(Math.min(rows, s.ask.rows));
+        const { events } = run(planted, COUNTED);
+        const totals = events.flatMap((e) => (e.type === "row" ? [e.total] : []));
+        expect(totals, `${rows} rows for ${all} seeds`).toEqual(Array.from({ length: Math.min(rows, s.ask.rows) }, (_, i) => (i + 1) * s.ask.each));
+        expect(Math.max(...totals)).toBeLessThanOrEqual(all);
+        const other = events.find((e) => e.type === "other");
+        if (rows === s.ask.rows) expect(other).toBeUndefined();
+        // What is told of the rest is still how many are over, or missing.
+        else expect(other).toMatchObject({ rows, total: Math.min(rows * s.ask.each, all), left: all - rows * s.ask.each });
+      }
+    }
+  });
+
+  it("has seeds in every row laid out in the other rounds, before they are planted and after", () => {
+    for (const round of [1, 2]) {
+      const s = begin(round);
+      expect(seededRows({ ...s, rows: 5 })).toBe(5);
+      expect(seededRows({ ...s, rows: 5, phase: "count" })).toBe(5);
+    }
   });
 
   it("lights the way after two tries, or after a long quiet while", () => {

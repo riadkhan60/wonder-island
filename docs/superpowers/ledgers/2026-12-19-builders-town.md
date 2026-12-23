@@ -692,3 +692,19 @@ Final: Ruling: the boat's trip home cannot be broken off — nine seconds at mos
 Final: Ruling: "There is one more each!" is said while more than one each is left — it is true of the next step, which is all that is asked — if wrong, the words count what is left.
 Final: Ruling: the chart's glow goes on pulsing where the device asks for less motion — only its colour changes and nothing moves — if wrong, one rule in `harbour.css`.
 Final: suite after the harbour's fixes: 8,707 of 8,707 in 266 files; types and lint clean.
+#329 (the garden, the Cup and the card): Ruling: the twelve findings of the second review are graded again by what a child gets, and all twelve are mended — the small ones either touch what is learnt or cost little — if wrong, some of the work was polish.
+Final: fixed (Important) Shimmer, left standing among a game's pieces at the garden, hid them — she is out of sight in every game played standing up and is where she was left afterwards — `gardenStore.test.ts` RED→GREEN.
+Final: fixed (Important) Griff talked over the row a child was to hear — the light on the string waits until nobody speaks, 0.35 s more, and at most 9 s in all — `beatAndRest.test.ts`, `gardenSounds.test.ts` "…rounds with the voice's own clock" RED→GREEN.
+Final: fixed (Important) in Seed Rows' third round the words counted rows that were not there — only Anton's seeds are counted, and the places still empty are drawn as holes — `seedRows.test.ts`, `pieces.test.ts` RED→GREEN.
+Final: fixed (Minor, raised to learning) the cake's help did not say which way to turn the cutter — `gardenWords.test.ts` RED→GREEN.
+Final: fixed (Minor) a friend began to talk to Milo flying high over their head — nearness counts up and down as well as across, 3.4 m each way, in every world — `proximity.test.ts` RED→GREEN.
+Final: fixed (Minor) the drum's tap sounded twice, once as the finger landed and once as it lifted — a plain button that acts at the touch — `GardenButtons.test.ts` RED→GREEN.
+Final: fixed (Minor) a child astray at Pond Laps was told so once only, and one who made no row of their own in Beat and Rest was told nothing — `pondLaps.test.ts`, `beatAndRest.test.ts` RED→GREEN.
+#329: Ruling: Griff waits for quiet before every row and only when lines are really read aloud — a device without a voice has nothing to wait for — if wrong, two numbers in `DRUMMING`.
+#329: Ruling: after a miss nothing more is said before the row is played again, and on the third miss he says the light will wait — words before a row are what the finding was about — if wrong, one line of words.
+#329: Ruling: his first call in rounds 1 and 2 is left out after the full instruction, which says it already — if wrong, one line in `sayingTurn`.
+#329: Ruling: Play pressed while he talks waits for him to finish, then plays — if wrong, one condition.
+#329: Ruling: a resting drum is `aria-disabled`, not `disabled`, so that a finger still on it is felt to lift and the keyboard keeps its place — if wrong, one attribute.
+#331: Ruling: the next three islands are built by sub-sessions, as the user asked, from the joined branch with its fifteen worlds rather than from `main` — they would otherwise begin without the last three — if wrong, they merge `main` in, which the joined branch becomes.
+#331: Ruling: the three are Cogwheel City (making and coding, a hover racer), Storybook Castle (words and reading, a pony) and Lantern Fair (turns, area and totals, a big clear ball) — the three largest gaps in what sixty-two games teach, and three ways of moving unlike any so far — if wrong, a theme changes in one file before it is built.
+#331: before they start: 267 test files, 8730 passed (8730); eslint exit 0.

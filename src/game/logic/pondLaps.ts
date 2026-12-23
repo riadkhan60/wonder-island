@@ -40,7 +40,7 @@ export const LAPS = {
   /** Further from the course than this for so long, and the way back is shown. */
   off: 10,
   astrayAfter: 3,
-  /** This long without getting anywhere, and Darcy says how to fly on. */
+  /** This long without getting anywhere, or since the way back was told, and Darcy says how to fly on. */
   still: 14,
   /** The others' pace round the course, how much each is slower than the one before, and how far ahead of Milo they wait. */
   rivalPace: 8.2,
@@ -303,7 +303,8 @@ function further(s: LapsState, events: LapsEvent[]): LapsState {
   const on = aheadAlong(POND_TRACK, was, near.along);
   if (near.distance > LAPS.off) {
     const offSince = s.offSince ?? s.played;
-    if (s.astray || s.played - offSince < LAPS.astrayAfter) return { ...s, offSince };
+    // Once it has been said, it is said again only now and then.
+    if (s.astray ? s.played - s.since < LAPS.still : s.played - offSince < LAPS.astrayAfter) return { ...s, offSince };
     events.push({ type: "astray" });
     return { ...s, offSince, astray: true, since: s.played };
   }

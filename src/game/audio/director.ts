@@ -771,6 +771,8 @@ function speechTurns() {
       else if (waits) sayAfter(line, turn);
       else if (WEIGHT[turn] >= WEIGHT[busyWith]) sayNow(line, turn);
     },
+    /** Whether something is being said, or is still to be. */
+    busy: (): boolean => Date.now() < busyUntil || waiting !== undefined || held.length > 0,
     /** The child has settled a call: one still waiting to be said is old news. */
     answered(): void {
       if (waiting?.turn === "call") cancelWaiting();
@@ -868,8 +870,10 @@ function settlesCall(activity: ActivityEvent): boolean {
     case "planting":
     case "doubling":
     case "slicing":
-    case "drumming":
       return activity.event.type === "right";
+    // The band is called for once a row has been made, so there is no need to ask for one.
+    case "drumming":
+      return activity.event.type === "right" || activity.event.type === "band";
     case "parcels":
       return activity.event.type === "delivered";
     case "parking":
@@ -908,6 +912,8 @@ function settlesCall(activity: ActivityEvent): boolean {
  * that instruction (`told`) it is said only when nothing else is: said after
  * the instruction, it would still be going as she measures, and her measuring
  * would go unheard. A round that began with no more than its number has it.
+ * So it is with Griff's call to listen to his drum, which waits for quiet: said
+ * after the instruction it would only keep the first row waiting longer.
  */
 function sayingTurn(activity: ActivityEvent, tone: WordsTone, told: boolean): Turn | null {
   if (activity.game === "racing" && activity.event.type === "overtake") return null;
@@ -915,6 +921,7 @@ function sayingTurn(activity: ActivityEvent, tone: WordsTone, told: boolean): Tu
   if (activity.game === "climbing" && activity.event.type === "nope") return "call";
   if (activity.game === "bridging" && activity.event.type === "measure") return "call";
   if (activity.game === "bridging" && activity.event.type === "ask" && activity.event.first && told) return "aside";
+  if (activity.game === "drumming" && activity.event.type === "ask" && activity.event.first && activity.event.round < 3 && told) return "aside";
   if (answersCall(activity)) return "answer";
   return tone === "call" ? "call" : "word";
 }
@@ -924,11 +931,24 @@ function cardWords(title: string, subtitle: string): string {
   return /[.!?]$/.test(title) ? `${title} ${subtitle}` : `${title}! ${subtitle}`;
 }
 
+/** Who has the voice while the sound is connected. */
+let live: ReturnType<typeof speechTurns> | null = null;
+
+/**
+ * Whether somebody is being heard to talk in an action game, or is about to
+ * be: what is there to be listened to can wait until they have done. It is
+ * never so while nothing is read aloud.
+ */
+export function talking(): boolean {
+  return live !== null && live.busy() && voice.aloud;
+}
+
 /** Connects the event bus to sound and voice. Returns a cleanup function. */
 export function connectAudio(): () => void {
   let lastSpeaker: string | null = null;
   let lastAsked: string | null = null;
   const turns = speechTurns();
+  live = turns;
   const later = soundsToCome();
   /** Whether the round being played began with its game's instruction in full, not just with the round's number. */
   let toldInFull = false;
@@ -1104,6 +1124,7 @@ export function connectAudio(): () => void {
   return () => {
     for (const off of unsubscribe) off();
     turns.clear();
+    if (live === turns) live = null;
     later.clear();
     voice.stop();
     audio.setEngine(null);

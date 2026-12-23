@@ -5,6 +5,7 @@
  * from, and the card of what is to be done. Plain rules, no drawing.
  */
 import { ACTIVITY_HOSTS, type ActivityGame, type ActivityPress } from "@/game/logic/activities";
+import { drumWants } from "@/game/logic/beatAndRest";
 import { dewGlow, type DewState } from "@/game/logic/doubleDew";
 import { sliceGlow } from "@/game/logic/petalCake";
 import { plantGlow } from "@/game/logic/seedRows";
@@ -79,7 +80,7 @@ export function gardenPad(game: ActivityGame): GardenPad | null {
       if (s.round === 3) {
         return {
           steppers: [],
-          go: { press: "up", label: "Play", key: "↑", glow: false, ready: s.phase === "make", atOnce: false },
+          go: { press: "up", label: "Play", key: "↑", glow: s.phase === "make" && s.lit && drumWants(s) === "play", ready: s.phase === "make", atOnce: false },
           hints: [
             { keys: ["←", "→"], what: "Pick a place" },
             { keys: ["Space"], what: "Beat or rest" },

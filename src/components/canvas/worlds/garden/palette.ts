@@ -90,6 +90,8 @@ export const RINGS = { rest: "#d8efc4", next: "#ffd23f", lit: "#ff9a3c", bow: "#
 export const PLAY = {
   furrow: "#6f4c33",
   mound: "#7b563a",
+  hole: "#33200f",
+  holeRim: "#94694a",
   seed: "#f4dfa8",
   sprout: "#7fd04f",
   sproutTop: "#b9ec7c",

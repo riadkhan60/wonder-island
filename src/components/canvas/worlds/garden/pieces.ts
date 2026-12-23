@@ -1,7 +1,7 @@
 /**
  * What the garden's six games are played with: the rings of reed over the
- * pond and the arrow that shows the way back to them, the furrows, seeds and
- * sprouts of the patch, Ember's two leaves and their drops, Bert's board and
+ * pond and the arrow that shows the way back to them, the furrows, holes, seeds
+ * and sprouts of the patch, Ember's two leaves and their drops, Bert's board and
  * its paper butterfly, Barnaby's table and cake, and Griff's drum with the
  * band. Where each is comes from play.ts and the rules.
  */
@@ -46,6 +46,11 @@ export function buildFurrow(): THREE.BufferGeometry {
 /** A seed, big and pale, lying in the furrow where it is easily counted. */
 export function buildSeed(): THREE.BufferGeometry {
   return merge([part(ball(1, 1), PLAY.seed, { p: [0, 0.32, 0], s: [0.36, 0.3, 0.46] }), part(ball(1, 0), "#d2b06a", { p: [0, 0.5, 0.18], s: [0.07, 0.08, 0.2] })]);
+}
+
+/** A hole pressed in the furrow for a seed that is still in Anton's hand: dark, in a rim of the earth pushed up round it. */
+export function buildHole(): THREE.BufferGeometry {
+  return merge([part(cylinder(0.36, 0.44, 0.12, 9), PLAY.holeRim, { p: [0, 0.15, 0] }), part(cylinder(0.26, 0.26, 0.03, 9), PLAY.hole, { p: [0, 0.205, 0] })]);
 }
 
 /** The little plant a counted seed becomes. */

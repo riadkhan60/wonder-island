@@ -270,6 +270,8 @@ export interface ActivityInput extends KartInput {
   whistle?: boolean;
   /** The hands that fly Shimmer in Pond Laps, or null while they are busy with something else. */
   flight?: FlightHands | null;
+  /** Whether somebody is being heard to talk: at Griff's drum a row waits for quiet. */
+  talking?: boolean;
 }
 
 export interface ActivityStep {
@@ -528,7 +530,7 @@ export function tickActivity(game: ActivityGame, now: number, input: ActivityInp
       return { game: { id: "slicing", state }, events: events.map((event) => ({ game: "slicing", event })) };
     }
     case "drumming": {
-      const { state, events } = tickDrumming(game.state, now);
+      const { state, events } = tickDrumming(game.state, now, input.talking);
       return { game: { id: "drumming", state }, events: events.map((event) => ({ game: "drumming", event })) };
     }
   }

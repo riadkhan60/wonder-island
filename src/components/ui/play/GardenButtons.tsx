@@ -6,6 +6,7 @@ import { Button } from "../kit/Button";
 import { Key } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
 import type { GardenPad, PadButton, Stepper } from "./gardenPad";
+import { leverHandlers } from "./LeverPad";
 
 /** One small round button of a stepper: less or more, or an arrow either way. */
 function Step({ button, side, look }: { button: PadButton; side: "less" | "more"; look: Stepper["look"] }) {
@@ -26,6 +27,22 @@ function Step({ button, side, look }: { button: PadButton; side: "less" | "more"
       <Icon name={look === "slide" ? "next" : side} />
       {!touch && <Key>{button.key}</Key>}
     </Button>
+  );
+}
+
+/**
+ * Griff's drum. It sounds as it is touched: waiting for the finger to lift
+ * would put every beat late. So it is no `Button`, whose soft tap would come
+ * as the finger lifts and be one beat too many.
+ */
+function Drum({ button }: { button: PadButton }) {
+  const pressActivity = useGameStore((state) => state.pressActivity);
+  const touch = useTouchMode();
+  return (
+    <button type="button" className="btn btn--leaf btn--xl garden-pad__go" aria-disabled={button.ready ? undefined : true} data-drum="" {...leverHandlers(button, pressActivity)}>
+      {button.label}
+      {!touch && <Key wide={button.key.length > 1}>{button.key}</Key>}
+    </button>
   );
 }
 
@@ -52,21 +69,9 @@ export function GardenButtons({ pad }: { pad: GardenPad }) {
           <Step button={stepper.more} side="more" look={stepper.look} />
         </div>
       ))}
-      {go && (
-        <Button
-          tone="leaf"
-          size="xl"
-          className="garden-pad__go"
-          disabled={!go.ready && go.atOnce}
-          aria-disabled={!go.ready}
-          data-drum={go.atOnce ? "" : undefined}
-          data-hint={go.glow ? "" : undefined}
-          // A drum sounds as it is touched: waiting for the finger to lift would put every beat late.
-          onPointerDown={go.atOnce ? () => pressActivity(go.press) : undefined}
-          onClick={(event) => {
-            if (!go.atOnce || event.detail === 0) pressActivity(go.press);
-          }}
-        >
+      {go?.atOnce && <Drum button={go} />}
+      {go && !go.atOnce && (
+        <Button tone="leaf" size="xl" className="garden-pad__go" aria-disabled={!go.ready} data-hint={go.glow ? "" : undefined} onClick={() => pressActivity(go.press)}>
           {go.label}
           {!touch && <Key wide={go.key.length > 1}>{go.key}</Key>}
         </Button>

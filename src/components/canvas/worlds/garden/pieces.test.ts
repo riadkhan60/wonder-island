@@ -24,6 +24,23 @@ describe("what the garden's games are played with", () => {
     expect(drop.max.x - drop.min.x).toBeLessThan(DEW_LEAF.gap - 0.15);
   });
 
+  it("makes a hole a seed would fit in, lying on the furrow, and as easily counted as the seeds", () => {
+    const [seed, hole] = [bounds(cornersOf(pieces.buildSeed())), bounds(cornersOf(pieces.buildHole()))];
+    expect(hole.max.x - hole.min.x).toBeGreaterThan(seed.max.x - seed.min.x);
+    expect(hole.max.x - hole.min.x).toBeLessThan(SEED_GAP.along * 0.7);
+    // It shows over the ridge of the furrow, and lies far lower than a seed.
+    expect(hole.max.y).toBeGreaterThan(bounds(cornersOf(pieces.buildFurrow())).max.y);
+    expect(hole.max.y).toBeLessThan(0.3);
+    expect(seed.max.y).toBeGreaterThan(hole.max.y * 2);
+    // Dark in the middle, with a rim of lighter earth all round it.
+    const dark = bounds(paintedIn(pieces.buildHole(), PLAY.hole));
+    expect(dark.max.y).toBeCloseTo(hole.max.y, 1);
+    for (const side of ["x", "z"] as const) {
+      expect(dark.max[side]).toBeLessThan(hole.max[side] - 0.05);
+      expect(dark.min[side]).toBeGreaterThan(hole.min[side] + 0.05);
+    }
+  });
+
   it("leaves a dragonfly's room in a ring", () => {
     const ring = cornersOf(pieces.buildRing()).filter((p) => p.y > -LAPS.ring * 0.7);
     expect(Math.min(...ring.map((p) => Math.hypot(p.x, p.y)))).toBeGreaterThan(LAPS.ring - 0.15);
@@ -80,7 +97,7 @@ describe("what the garden's games are played with", () => {
   });
 
   it("is painted so that what matters is told apart in light and dark as well", () => {
-    for (const [a, b] of [[PAINTS[0], PAINTS[1]], [PAINTS[1], PAINTS[2]], [PLAY.plain, PAINTS[0]], [PLAY.seed, PLAY.furrow], [PLAY.sproutTop, PLAY.furrow], [PLAY.beat, PLAY.rest]]) {
+    for (const [a, b] of [[PAINTS[0], PAINTS[1]], [PAINTS[1], PAINTS[2]], [PLAY.plain, PAINTS[0]], [PLAY.seed, PLAY.furrow], [PLAY.seed, PLAY.hole], [PLAY.hole, PLAY.furrow], [PLAY.sproutTop, PLAY.furrow], [PLAY.beat, PLAY.rest]]) {
       expect(Math.abs(lightness(a) - lightness(b)), `${a} and ${b}`).toBeGreaterThan(0.12);
     }
     expect(new Set([...Object.values(FLYERS), RINGS.next]).size).toBe(5);
@@ -90,6 +107,7 @@ describe("what the garden's games are played with", () => {
     const cost = (g: THREE.BufferGeometry) => triangles(g);
     expect(cost(pieces.buildSeed()) * 50).toBeLessThan(10000);
     expect(cost(pieces.buildSprout()) * 50).toBeLessThan(14000);
+    expect(cost(pieces.buildHole()) * 25).toBeLessThan(2500);
     expect(cost(pieces.buildDrop()) * 32).toBeLessThan(12000);
     expect(cost(pieces.buildRing()) * 8).toBeLessThan(9000);
     expect(paintedIn(pieces.buildCakePart(halvesOf("round", 0)[0]), PLAY.icing).length).toBeGreaterThan(0);
