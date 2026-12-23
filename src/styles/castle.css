@@ -328,6 +328,10 @@
     touch-action: none;
   }
 
+  .castle-pad__go .kbd {
+    flex: none;
+  }
+
   .castle-pad__along .kbd {
     position: absolute;
     inset-block-end: -0.55rem;
@@ -602,7 +606,7 @@
 
     /* The word stands beside its picture, so that the buttons are low and the banners over them are seen. */
     .castle-pad[data-kind="banners"] .castle-pad__pick {
-      --art: clamp(2.75rem, 13 * var(--seen-vh), 3.5rem);
+      --art: clamp(2.5rem, min(13 * var(--seen-vh), 14vw - 2rem), 3.5rem);
 
       flex-direction: row;
       gap: 0.4rem;
@@ -614,6 +618,15 @@
     .castle-pad[data-kind="books"] .castle-pad__pick {
       min-block-size: 3.6rem;
       font-size: 1.8rem;
+    }
+
+    /* Up to five pictures and the big button share the row. */
+    .castle-pad[data-kind="pictures"] .castle-pad__picks {
+      --art: clamp(2.75rem, min(14 * var(--seen-vh), (100vw - 16.5rem - (var(--picks) - 1) * 1.6vw) / var(--picks) - 1.1rem), 5rem);
+    }
+
+    .castle-pad[data-kind="pictures"] .castle-pad__go {
+      padding-inline: 0.9rem;
     }
 
     .btn.castle-pad__go {
@@ -670,6 +683,16 @@
       block-size: 3.1rem;
     }
 
+    /* The arrow with the way comes in place of the face: an order keeps its lines when help comes, and does not grow down over the reins. */
+    .castle-card:has(> .task__way) > .castle-card__face {
+      display: none;
+    }
+
+    .castle-card > .task__way {
+      grid-area: 1 / 1;
+      margin-inline-start: 0;
+    }
+
     .castle-card__ask {
       font-size: 1.15rem;
     }
@@ -716,11 +739,15 @@
       gap: 0.8rem 0.6rem;
     }
 
+    /* The picture leaves room beside it for a word as long as "balloon". */
     .castle-pad[data-kind="banners"] .castle-pad__pick {
+      --art: min(14vw, 3.4rem);
+
       flex-direction: row;
       justify-content: flex-start;
       gap: 0.5rem;
       inline-size: min(44vw, 11rem);
+      font-size: clamp(1.25rem, 6.4vw, 1.7rem);
     }
 
     /* Up to five pictures share the width. */
@@ -823,6 +850,17 @@
 
     .btn.castle-pad__go {
       min-block-size: 3.75rem;
+    }
+  }
+
+  /* The smallest phone, with its browser's bars on the screen: the longest order and its answer end above the reins. */
+  @media (max-width: 22rem) and (max-height: 33rem) {
+    .castle-card {
+      padding-block: 0.2rem;
+    }
+
+    .castle-card__line {
+      font-size: 1.1rem;
     }
   }
 

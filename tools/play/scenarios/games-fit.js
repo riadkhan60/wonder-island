@@ -117,8 +117,12 @@ function look(win, line) {
   for (const part of parts) {
     if (part.l < -0.75 || part.t < -0.75 || part.r > win.innerWidth + 0.75 || part.b > win.innerHeight + 0.75) flags.push(`off the screen: ${called(part)}`);
     if (part.kind === 'button' && (part.w < 43.5 || part.h < 43.5)) flags.push(`small: ${called(part)} ${Math.round(part.w)}x${Math.round(part.h)}`);
-    // Words written in strokes, as the castle's are: as big as the type around them.
-    for (const written of part.el.querySelectorAll('.lettering')) if (seen(written)) letters = Math.min(letters, parseFloat(win.getComputedStyle(written).fontSize));
+    // Words written in strokes, as the castle's are: as big as the type around them, and inside the button or the book they are on.
+    for (const written of part.el.querySelectorAll('.lettering')) if (seen(written)) {
+      letters = Math.min(letters, parseFloat(win.getComputedStyle(written).fontSize));
+      const own = written.getBoundingClientRect(), on = (written.closest('.castle-pad__book, .btn') ?? part.el).getBoundingClientRect();
+      if (own.left < on.left + 1 || own.right > on.right - 1 || own.top < on.top - 4 || own.bottom > on.bottom + 4) flags.push(`words out of their ${called(part)}`);
+    }
     // Words that stick out of the part they are in, or are cut off by it. (A number drawn in a picture is not words to read.)
     const walk = doc.createTreeWalker(part.el, 4);
     for (let node = walk.nextNode(); node; node = walk.nextNode()) {
