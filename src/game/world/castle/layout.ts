@@ -168,12 +168,15 @@ export const MAZE_HEDGES: readonly FenceRun[] = [
   mazeRun(3, 3, 3, 4),
 ];
 
+/** The way in, from the end of one hedge to the end of the other. A ribbon is tied across it for as long as one of the games on Domino's back is on. */
+export const MAZE_GATE: FenceRun = mazeRun(0, 2, 0, 3);
+
 // ---------------------------------------------------------------------------
 // Walls and hedges as things to bump into
 // ---------------------------------------------------------------------------
 
 /** A long thing as a row of rounds, so close that nothing slips between them. */
-function roundsAlong(run: FenceRun, reach: number): (Point2 & { reach: number })[] {
+export function roundsAlong(run: FenceRun, reach: number): (Point2 & { reach: number })[] {
   const length = Math.hypot(run.bx - run.ax, run.bz - run.az);
   const pieces = Math.max(1, Math.ceil(length / 0.5));
   return Array.from({ length: pieces + 1 }, (_, i) => ({ x: run.ax + ((run.bx - run.ax) * i) / pieces, z: run.az + ((run.bz - run.az) * i) / pieces, reach }));

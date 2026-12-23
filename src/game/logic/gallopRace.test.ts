@@ -229,10 +229,10 @@ describe("the Castle Gallop", () => {
       race = tickGallop(race, race.time + 1 / 60, IDLE_REINS, ground(race)).state;
       expect(race.progress, `${place.x}, ${place.z}`).toBeLessThan(had + 1);
     }
-    // From just off the way she only has to follow the arrow.
+    // From just off the way, on the open side of it, she only has to follow the arrow.
     let race = rideRace(1, 5, skilled, { most: 14 }).race;
     const at = poseAt(COURSE, race.progress);
-    race = { ...race, pony: standingPony({ x: at.x - at.dirZ * 11, z: at.z + at.dirX * 11, yaw: 0 }, CASTLE_PARK) };
+    race = { ...race, pony: standingPony({ x: at.x + at.dirZ * 11, z: at.z - at.dirX * 11, yaw: 0 }, CASTLE_PARK) };
     const had = race.progress;
     for (let i = 1; i < 60 * 12; i++) {
       const way = gallopGuide(race);

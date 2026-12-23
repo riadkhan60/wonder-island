@@ -13,8 +13,8 @@
  * each word (`storyWords.ts`), so that no way across spells anything unkind.
  */
 import { createRng, pick, shuffle } from "@/game/core/rng";
-import { goesOn, movedAmong, newCastle, pressedTwice, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
-import { TURN_SPREAD, stepDone, stirred, tried, type QuayPress } from "./quayGame";
+import { goesOn, movedAmong, newCastle, pressedTwice, tickCastle, triedJustNow, turnRests, type CastleEvent, type CastleState } from "./castleGame";
+import { TURN_SPREAD, stepDone, tried, type QuayPress } from "./quayGame";
 import { SPELLED } from "./storyWords";
 
 export const LETTERS = {
@@ -95,8 +95,9 @@ export const lettersNext = (state: LettersState): number | null => (state.phase 
 
 /** He steps on a stone of the row in front of him. */
 export function chooseStone(state: LettersState, column: number): Played {
-  if (state.phase !== "play" || !lettersOpen(state)[column]) return { state, events: [] };
   const row = state.across;
+  const { dipped } = state;
+  if (state.phase !== "play" || !lettersOpen(state)[column] || triedJustNow(state, column, dipped && { place: dipped.column, at: dipped.at })) return { state, events: [] };
   const letters = state.stones[row][column];
   if (letters !== state.parts[row]) {
     const step = tried({ ...state, dipped: { row, column, at: state.played } });
@@ -117,7 +118,7 @@ export function tapStone(state: LettersState, stone: number): Played {
   const row = Math.floor(stone / COLUMNS);
   if (state.phase !== "play" || !state.stones[row]?.[stone % COLUMNS]) return { state, events: [] };
   if (row === state.across) return chooseStone(state, stone % COLUMNS);
-  return row > state.across ? { state: stirred(state), events: [{ type: "far", have: spelledSoFar(state) }] } : { state, events: [] };
+  return row > state.across ? { state, events: [{ type: "far", have: spelledSoFar(state) }] } : { state, events: [] };
 }
 
 /** The stones of a row lie one behind the other, so up and down pick among them as well as left and right. */

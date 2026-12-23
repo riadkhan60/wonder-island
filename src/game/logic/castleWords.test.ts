@@ -10,7 +10,7 @@ import { activityWords, type ActionWords } from "./actionWords";
 import { startActivity, type ActivityEvent, type ActivityGame } from "./activities";
 import type { CastleActivity, CastleActivityEvent } from "./castleHub";
 import type { LibraryState } from "./castleLibrary";
-import { readAloud, stillTrue } from "./castleWords";
+import { readAloud, stillTrue, tapestryAsks } from "./castleWords";
 import { npcDialog } from "./dialogs";
 import { MINIGAMES } from "./minigames";
 import { startLetters, tapStone, tickLetters, type LettersState } from "./moatLetters";
@@ -19,7 +19,7 @@ import { BADGES, completeMission, completePuzzleRound, createProgress, findLittl
 import type { GallopState } from "./gallopRace";
 import type { BannersState } from "./rhymeBanners";
 import { orderNow, orderText, startOrders, stepText, tickOrders, type OrdersState, type OrderStep } from "./royalOrders";
-import { SPELLED, verseOf } from "./storyWords";
+import { SPELLED, TELLING_WORDS, verseOf, type StoryLength } from "./storyWords";
 import type { TapestryState } from "./storyTapestry";
 import { CASTLE_PARK } from "./castleSite";
 
@@ -214,7 +214,9 @@ describe("what is said in the castle's games", () => {
   });
 
   it("has one thing to say when the last picture hangs: the word of the whole story", () => {
-    const game = startActivity("telling", 1, 1, 0);
+    const begun = startActivity("telling", 1, 1, 0);
+    // Two of the three hang.
+    const game = { ...begun, state: { ...begun.state, hung: 2 } } as ActivityGame;
     const say = (event: Extract<CastleActivityEvent, { game: "telling" }>["event"]) => activityWords({ game: "telling", event }, game);
     expect(say({ type: "hang", picture: 2, line: "", left: 0 })).toBeNull();
     expect(say({ type: "whole", story: "hat", right: 1, left: 1 })!.line).toMatch(/how it ends.*listen/);
@@ -354,6 +356,17 @@ describe("what stands on the screen after it has been said", () => {
     }
   });
 
+  it("is taken away, if it pointed at the picture that glows, once that one is picked out and it is the button that glows", () => {
+    const { state } = startActivity("telling", 1, 5, 0) as { state: TapestryState };
+    const lit = { ...state, lit: true };
+    const glow = { type: "glow" };
+    const line = activityWords({ game: "telling", event: glow } as ActivityEvent, { id: "telling", state: lit })!.line;
+    expect(line).toBe("Look at the glowing picture!");
+    expect(at("telling", lit, glow, line)).toBe(true);
+    expect(at("telling", { ...lit, pick: state.laid.indexOf(1), chosen: 0 }, glow, line)).toBe(true);
+    expect(at("telling", { ...lit, pick: state.laid.indexOf(0), chosen: 0 }, glow, line)).toBe(false);
+  });
+
   it("stays, for everything else, until something new is said: in the other games, in the other worlds, and once nothing is played", () => {
     for (const { event, game, words, label } of heard) {
       const { type } = event.event;
@@ -379,6 +392,42 @@ describe("what a child who does nothing is told again and again", () => {
       const lit = { ...state, lit: true };
       expect(said(game, "remind", lit), `${game} ${round}`).toEqual(said(game, "glow", lit));
       expect(said(game, "remind", { ...state, lit: false }).line, `${game} ${round}`).not.toMatch(/glowing/);
+    }
+  });
+
+  /** Stories told in `count` pictures, with so many of them hung and the one at a place picked out, or none. */
+  const story = (count: StoryLength, hung: number, picture: number | null, lit = false): TapestryState => {
+    const { state } = startActivity("telling", count - 2, 7, 0) as { state: TapestryState };
+    return { ...state, hung, lit, said: true, pick: picture === null ? 0 : state.laid.indexOf(picture), chosen: picture === null ? null : 0 };
+  };
+
+  it("is how a picture is read, and how it is hung, and brings the child nearer from wherever they are, taken at its word", () => {
+    for (const count of [3, 4, 5] as const) for (let hung = 0; hung < count; hung++) {
+      for (const lit of [false, true]) {
+        // None is picked out: one is to be tapped, or the one that glows.
+        const none = said("telling", "remind", story(count, hung, null, lit)).line;
+        expect(none).toMatch(lit ? /^Look at the glowing picture!$/ : /^Tap a picture to read it!/);
+        for (let picture = hung; picture < count; picture++) {
+          const { line } = said("telling", "remind", story(count, hung, picture, lit));
+          const what = `${count} pictures, ${hung} hang, number ${picture + 1} is picked out${lit ? " and help is there" : ""}: ${line}`;
+          // It is never told to be hung unless it is the one.
+          if (lit) expect(line, what).toMatch(picture === hung ? /^That is the one! Tap it again to hang it up!$/ : /^Look at the glowing picture!$/);
+          else expect(line, what).toMatch(/^If this one comes (first|now|at last), tap it again to hang it up!$/);
+        }
+      }
+    }
+  });
+
+  it("asks for the next picture in no words that would send a child to the wrong one", () => {
+    for (const count of [3, 4, 5] as const) for (let hung = 0; hung < count; hung++) {
+      const lines = [said("telling", "remind", story(count, hung, null)).line, said("telling", "remind", story(count, hung, hung)).line, tapestryAsks(story(count, hung, null))];
+      if (hung < count - 1) lines.push(activityWords({ game: "telling", event: { type: "later", line: "", hung, count } }, { id: "telling", state: story(count, hung, null) } as ActivityGame)!.line);
+      if (hung > 0) lines.push(activityWords({ game: "telling", event: { type: "hang", picture: hung - 1, line: "", left: count - hung } }, { id: "telling", state: story(count, hung, null) } as ActivityGame)!.line);
+      expect(lines.length).toBeGreaterThan(3);
+      // A sentence opens with "Next, …" or "After that, …": those words are for the picture they belong to alone.
+      for (const line of lines) for (const [i, opening] of TELLING_WORDS[count].entries()) {
+        if (i !== hung) expect(line, `picture ${hung + 1} of ${count}`).not.toMatch(new RegExp(`\\b${opening}\\b`, "i"));
+      }
     }
   });
 
@@ -424,9 +473,12 @@ describe("what is read aloud when the child asks for it", () => {
   });
 
   it("reads the sentence of the picture that is picked out, and of the one the tapestry is telling", () => {
-    const story = { story: "seed", lines: ["First, Hen put a seed in a pot.", "Then a green shoot came up.", "At last, a big yellow flower opened."], laid: [1, 2, 0], hung: 0 };
+    const story = { story: "seed", lines: ["First, Hen put a seed in a pot.", "Then a green shoot came up.", "At last, a big yellow flower opened."], laid: [1, 2, 0], hung: 0, chosen: 0 };
     expect(readAloud(asked("telling", 1, { ...story, pick: 0 }))).toBe("Then a green shoot came up.");
     expect(readAloud(asked("telling", 1, { ...story, pick: 2 }))).toBe("First, Hen put a seed in a pot.");
+    // Before one is picked out: what there is to do, as the card has it.
+    expect(readAloud(asked("telling", 1, { ...story, pick: 2, chosen: null }))).toBe("Tap a picture to read it! Which comes first?");
+    expect(readAloud(asked("telling", 1, { ...story, hung: 1, chosen: null }))).toBe("Tap a picture to read it! Which one now?");
     expect(readAloud(asked("telling", 1, { ...story, hung: 3, phase: "rest", telling: 0 }))).toBe("The Seed.");
     expect(readAloud(asked("telling", 1, { ...story, hung: 3, phase: "rest", telling: 2 }))).toBe("Then a green shoot came up.");
   });
@@ -442,7 +494,7 @@ describe("what is read aloud when the child asks for it", () => {
       expect(readAloud(startActivity(id, round, 5, 0)), id).toBeNull();
       if (id === "galloping") expect(readAloud(asked(id, round, { phase: "race" }))).toBeNull();
       else {
-        expect(readAloud(asked(id, round)), id).toMatch(/^[A-Z].*[.!]$/);
+        expect(readAloud(asked(id, round)), id).toMatch(/^[A-Z].*[.!?]$/);
         for (const phase of ["finish", "done"] as const) expect(readAloud(asked(id, round, { phase })), `${id}, ${phase}`).toBeNull();
       }
     }

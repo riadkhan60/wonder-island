@@ -206,7 +206,7 @@ export function ordersHands(mood: OrdersMood, seed = 1): (state: OrdersState) =>
     if (muddles > 0 && !wrong) {
       const others: OrderStep[] = step.do === "jump" ? MEADOW_FENCES.map((f) => ({ do: "jump", what: f.sign })) : (Object.keys(ORDER_PLACES) as OrderPlace[]).map((where) => ({ do: "stop", where }));
       const spot = step.do === "stop" ? ORDER_PLACES[step.where] : null;
-      const left = others.filter((o) => stepText(o) !== stepText(step) && !(o.do === "stop" && spot && (o.where === state.at || Math.hypot(ORDER_PLACES[o.where].x - spot.x, ORDER_PLACES[o.where].z - spot.z) < 6)));
+      const left = others.filter((o) => stepText(o) !== stepText(step) && !(o.do === "stop" && spot && (state.at.includes(o.where) || Math.hypot(ORDER_PLACES[o.where].x - spot.x, ORDER_PLACES[o.where].z - spot.z) < 6)));
       wrong = left[Math.floor(rng() * left.length)];
     }
     const doing = wrong ?? step;

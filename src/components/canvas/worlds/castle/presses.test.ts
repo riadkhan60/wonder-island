@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { startActivity, tapActivity, tickActivity, type ActivityGame } from "@/game/logic/activities";
+import { pressActivity, startActivity, tapActivity, tickActivity, type ActivityGame } from "@/game/logic/activities";
 import type { PressKeys } from "@/game/logic/actionInput";
 import { IDLE } from "@/game/logic/kart";
 import { gameEvents } from "@/game/state/events";
@@ -15,11 +15,13 @@ const NONE: PressKeys = { left: false, right: false, up: false, down: false, jum
 const taps = vi.fn();
 const told = vi.fn();
 
-/** A game of the store's in which the first turn has been asked for, a few seconds in. */
+/** A game of the store's in which the first turn has been asked for, a few seconds in; in the tapestry the first of the pictures has been picked out, and read. */
 function ready(id: WordGame["id"]): WordGame {
   invited(id);
   let game: ActivityGame = startActivity(id, 1, 4, 0);
-  for (let t = 0; t < 3; t += 0.05) game = tickActivity(game, t, { ...IDLE, milo: { x: 0, z: 0 } }).game;
+  for (let t = 0; t < 1; t += 0.05) game = tickActivity(game, t, { ...IDLE, milo: { x: 0, z: 0 } }).game;
+  if (id === "telling") game = pressActivity(game, "right").game;
+  for (let t = 1; t < 3; t += 0.05) game = tickActivity(game, t, { ...IDLE, milo: { x: 0, z: 0 } }).game;
   if (!isWordGame(game)) throw new Error(`${id} is no game of words`);
   useGameStore.setState({ phase: "playing", activity: { ...store().activity!, game } });
   gameEvents.clear();

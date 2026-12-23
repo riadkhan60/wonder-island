@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { WORD_GAMES, playWords, type WordMood } from "@/test/castleWordGames";
+import { WORD_GAMES, playWords, type WordGame, type WordMood } from "@/test/castleWordGames";
 import { TOLD_AGAIN, type CastleState } from "./castleGame";
 import { QUAY } from "./quayGame";
 
 const ROUNDS = [1, 2, 3] as const;
 const SEEDS = [3, 77, 1234, 98765];
 const kinds = (heard: { event: { type: string } }[]) => heard.map((h) => h.event.type);
+/** The same game so many seconds later. */
+function later(game: WordGame, state: CastleState, seconds: number): CastleState {
+  const from = state.time;
+  for (let t = 0.05; t < seconds + 0.001; t += 0.05) state = game.tick(state, from + t).state;
+  return state;
+}
+/** What is at a place picked out, and looked at for a moment. */
+function pickedOut(game: WordGame, state: CastleState, place: number): CastleState {
+  if (game.id === "telling") return later(game, game.tap(state, place).state, 0.6);
+  while (state.pick !== place) state = game.press(state, state.pick < place ? "right" : "left").state;
+  return state;
+}
 
 describe.each(WORD_GAMES.map((game) => [game.id, game] as const))("every game of words: %s", (_, game) => {
   it("deals the same round for the same seed, and others for other seeds", () => {
@@ -72,6 +84,55 @@ describe.each(WORD_GAMES.map((game) => [game.id, game] as const))("every game of
     }
   });
 
+  it("tells a child who only ever goes from one thing to the next as well, and helps them in the end", () => {
+    // A tap answers at once, and does not only look, except on a picture.
+    for (const by of game.id === "telling" ? ["keys", "taps"] : ["keys"]) for (const round of ROUNDS) for (const every of [0.5, 3, 11]) {
+      let state = game.start(round, 5, 0);
+      const heard: [number, string][] = [];
+      let way: "left" | "right" = "right";
+      for (let i = 1; i <= 90 * 20; i++) {
+        const step = game.tick(state, i / 20);
+        state = step.state;
+        for (const event of step.events) heard.push([i / 20, event.type]);
+        if (i % (every * 20) !== 0) continue;
+        const open = game.open(state);
+        const goesOn = open.some((free, at) => free && (way === "right" ? at > state.pick : at < state.pick));
+        if (!goesOn) way = way === "right" ? "left" : "right";
+        const to = way === "right" ? open.findIndex((free, at) => free && at > state.pick) : open.lastIndexOf(true, state.pick - 1);
+        state = (by === "keys" ? game.press(state, way) : game.tap(state, to)).state;
+      }
+      const what = `round ${round}, by ${by}, every ${every} s: ${heard.map(([at, type]) => `${at} ${type}`).join(", ")}`;
+      expect([state.tries, state.right], what).toEqual([0, 0]);
+      expect(heard[1][0], what).toBeLessThan(2 * TOLD_AGAIN + 0.2);
+      const helped = heard.find(([, type]) => type === "glow")![0];
+      expect(helped, what).toBeLessThan(2 * QUAY.litTime + 0.2);
+      // Whoever reads one after the other is given the time to: neither comes as soon as for one who does nothing.
+      if (every <= 3) expect(Math.min(heard[1][0] / TOLD_AGAIN, helped / QUAY.litTime), what).toBeGreaterThan(1.6);
+      for (let i = 2; i < heard.length; i++) expect(heard[i][0] - heard[i - 1][0], what).toBeLessThan(18.5);
+      expect(90 - heard[heard.length - 1][0], what).toBeLessThan(14);
+    }
+  });
+
+  it("takes a quick double press, or a double tap, on what is not the one for a single try", () => {
+    for (const round of ROUNDS) for (const seed of SEEDS) {
+      const start = later(game, game.start(round, seed, 0), 1);
+      const others = game.open(start).flatMap((free, at) => (free && !game.fits(start, at) ? [at] : []));
+      expect(others.length).toBeGreaterThan(0);
+      for (const place of others) {
+        const ready = pickedOut(game, start, place);
+        for (const [how, answer] of [["press", (s: CastleState) => game.press(s, "go")], ["tap", (s: CastleState) => game.tap(s, place)]] as const) {
+          const what = `round ${round}, seed ${seed}, a ${how} at ${place}`;
+          const first = answer(ready);
+          expect([first.state.tries, first.state.lit], what).toEqual([1, false]);
+          const soon = later(game, first.state, 0.15);
+          expect(answer(soon), what).toEqual({ state: soon, events: [] });
+          // One that comes when what was said of the first could be seen is a try of its own, and brings help.
+          expect(answer(later(game, first.state, 0.6)).state, what).toMatchObject({ tries: 2, lit: true });
+        }
+      }
+    }
+  });
+
   it("knows the right place from every state a child can bring about", () => {
     for (const round of ROUNDS) for (const seed of SEEDS) {
       const { heard } = playWords(game, round, seed, "random", { most: 60 });
@@ -127,25 +188,19 @@ describe.each(WORD_GAMES.map((game) => [game.id, game] as const))("every game of
   });
 
   it("takes a quick second press for part of the first, so that nothing is chosen unread", () => {
-    const later = (state: CastleState, seconds: number) => {
-      const from = state.time;
-      for (let t = 0.05; t < seconds + 0.001; t += 0.05) state = game.tick(state, from + t).state;
-      return state;
-    };
     let seen = 0;
     for (const round of ROUNDS) for (const seed of SEEDS) {
-      let state = later(game.start(round, seed, 0), 1);
-      while (state.pick !== game.next(state)) state = game.press(state, state.pick < game.next(state)! ? "right" : "left").state;
-      const first = game.press(state, "go");
+      const begun = later(game, game.start(round, seed, 0), 1);
+      const first = game.press(pickedOut(game, begun, game.next(begun)!), "go");
       expect(first.events.length, `round ${round}, seed ${seed}`).toBeGreaterThan(0);
       // The last thing of a turn is cheered, and there is nothing to choose for a while.
       if (first.state.phase !== "play") continue;
       seen++;
-      const again = game.press(later(first.state, 0.2), "go");
+      const again = game.press(later(game, first.state, 0.2), "go");
       expect(again.events).toEqual([]);
       expect(again.state.tries).toBe(0);
       expect(game.next(again.state)).toBe(game.next(first.state));
-      const next = later(first.state, 0.6);
+      const next = pickedOut(game, later(game, first.state, 0.6), game.next(first.state)!);
       expect(game.press(next, "go").events.length).toBeGreaterThan(0);
     }
     expect(seen).toBeGreaterThan(3);

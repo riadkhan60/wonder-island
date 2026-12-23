@@ -234,7 +234,9 @@ describe("what the castle's word games are played with", () => {
     for (const [, , all] of rounds)
       for (const game of all.filter((_, i) => i % 23 === 0)) {
         const halos = wordThings(game, true).filter((t) => t.look.startsWith("halo") && t.key === "picked");
-        expect(halos.length).toBe(game.state.phase === "play" ? 1 : 0);
+        // No picture is picked out until the child does it.
+        const none = game.state.phase !== "play" || (game.id === "telling" && game.state.chosen === null);
+        expect(halos.length).toBe(none ? 0 : 1);
         if (halos.length) expect(halos[0].place).toBe(game.state.pick);
         // A picture is read before it is hung, and one more book looks for its gap: there the one picked out is always to be seen.
         const always = game.id === "telling" || (game.id === "shelving" && game.state.task === "gap");

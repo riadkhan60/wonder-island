@@ -37,17 +37,21 @@ describe("The Story Tapestry", () => {
     expect(TAPESTRY.turns).toBe(2);
   });
 
-  it("shows the sentence of the picture that is picked out, and says nothing of it by itself", () => {
+  it("shows the sentence of the picture the child picks out, none before that, and says nothing of it by itself", () => {
     const opening = tickTapestry(startTapestry(2, 3, 0), 0.05);
     let s = opening.state;
     expect(opening.events).toEqual([{ type: "ask", story: s.story, count: 4, first: true }]);
+    expect([s.chosen, lineAt(s)]).toEqual([null, ""]);
+    // The first press of an arrow picks one out, and each one after it goes along the line.
     for (let at = 0; at < 4; at++) {
-      expect(s.pick).toBe(at);
-      expect(lineAt(s)).toBe(s.lines[s.laid[at]]);
       const step = pressTapestry(s, "right");
       expect(step.events).toEqual([]);
       s = step.state;
+      expect([s.pick, s.chosen]).toEqual([at, s.played]);
+      expect(lineAt(s)).toBe(s.lines[s.laid[at]]);
     }
+    expect(pressTapestry(s, "right").state).toBe(s);
+    expect(pressTapestry(s, "left").state.pick).toBe(2);
     // Once all of them hang there is none picked out.
     expect(lineAt(woven(s))).toBe("");
   });
@@ -57,7 +61,8 @@ describe("The Story Tapestry", () => {
     const later = s.laid.indexOf(2);
     const slip = choosePicture(s, later);
     expect(slip.events).toEqual([{ type: "later", line: s.lines[2], hung: 0, count: 4 }]);
-    expect(slip.state).toMatchObject({ hung: 0, laid: s.laid, shook: { place: later, at: s.played } });
+    // It can still be read, and thought about.
+    expect(slip.state).toMatchObject({ hung: 0, laid: s.laid, shook: { place: later, at: s.played }, pick: later, chosen: s.played });
     for (let i = 0; i < 4; i++) {
       const at = s.laid.indexOf(i);
       const step = choosePicture(s, at);
@@ -65,25 +70,55 @@ describe("The Story Tapestry", () => {
       if (i === 3) expect(step.events[1]).toMatchObject({ type: "whole", story: s.story });
       s = step.state;
       expect(s.hung).toBe(i + 1);
-      // What hangs is no longer there to be chosen, and the pick moves on to one that is.
+      // What hangs is no longer there to be chosen, and none of the others is until the child says so.
       expect(choosePicture(s, at).events).toEqual([]);
+      expect([s.chosen, lineAt(s)]).toEqual([null, ""]);
       if (i < 3) expect(s.laid[s.pick]).toBeGreaterThan(i);
     }
     expect(s.phase).toBe("rest");
   });
 
-  it("picks a picture out at the first tap, so that its sentence can be read, and hangs it at the second", () => {
-    const s = begun(1, 3);
-    const at = s.laid.indexOf(0) === 0 ? 1 : s.laid.indexOf(0);
-    const first = tapPicture(s, at);
-    expect(first.events).toEqual([]);
-    expect(first.state).toMatchObject({ pick: at, hung: 0, tries: 0 });
-    // A tap that comes quickly after it is still the first one: nothing is hung unread.
-    const soon = { ...first.state, played: first.state.played + 0.2 };
-    expect(tapPicture(soon, at)).toEqual({ state: soon, events: [] });
-    const read = { ...first.state, played: first.state.played + 0.6 };
-    expect(tapPicture(read, at)).toEqual(choosePicture(read, at));
-    expect(tapPicture(s, 7).state).toBe(s);
+  it("only reads a picture at the first tap, and hangs it at the second, wherever it hangs and however many hang already", () => {
+    let taps = 0;
+    for (const round of [1, 2, 3]) for (const seed of [3, 8, 21]) {
+      let s = begun(round, seed);
+      while (s.phase === "play") {
+        // A moment after the last one was hung, for a child who has looked at what is left.
+        s = { ...s, played: s.played + 1 };
+        for (const [at, picture] of s.laid.entries()) {
+          if (picture < s.hung) continue;
+          taps++;
+          const first = tapPicture(s, at);
+          expect(first.events).toEqual([]);
+          expect(first.state).toMatchObject({ pick: at, chosen: s.played, hung: s.hung, tries: 0, right: s.right });
+          expect(lineAt(first.state)).toBe(s.lines[picture]);
+          // A tap that comes quickly after it is still the first one, and so is a press: nothing is hung unread.
+          const soon = { ...first.state, played: first.state.played + 0.2 };
+          expect(tapPicture(soon, at)).toEqual({ state: soon, events: [] });
+          expect(pressTapestry(soon, "go")).toEqual({ state: soon, events: [] });
+          const read = { ...first.state, played: first.state.played + 0.6 };
+          expect(tapPicture(read, at)).toEqual(choosePicture(read, at));
+          expect(pressTapestry(read, "go")).toEqual(choosePicture(read, at));
+          // A tap on another one reads that.
+          const other = s.laid.findIndex((p, i) => p >= s.hung && i !== at);
+          if (other >= 0) expect(tapPicture(read, other)).toMatchObject({ state: { pick: other, chosen: read.played, hung: s.hung, tries: 0 }, events: [] });
+          // Whoever knows which one it is can go along to it with the keys, and press at once.
+          const along = pressTapestry(read, "right").state;
+          if (along !== read) expect(pressTapestry(along, "go")).toEqual(choosePicture(along, along.pick));
+        }
+        // The big button has nothing to hang before one is picked out: it picks out one that is there.
+        const go = pressTapestry(s, "go");
+        expect(go.events).toEqual([]);
+        expect(go.state).toMatchObject({ chosen: s.played, hung: s.hung, tries: 0 });
+        expect(lineAt(go.state)).not.toBe("");
+        expect(tapPicture(s, 7).state).toBe(s);
+        s = choosePicture(s, tapestryNext(s)!).state;
+        // The second half of the press that hung it picks out none of the others.
+        const twice = { ...s, played: s.played + 0.2 };
+        if (s.phase === "play") expect(pressTapestry(twice, "go")).toEqual({ state: twice, events: [] });
+      }
+    }
+    expect(taps).toBeGreaterThan(60);
   });
 
   it("tells the whole story through at the end, a picture at a time, before the next", () => {

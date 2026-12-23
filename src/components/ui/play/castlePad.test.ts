@@ -152,7 +152,7 @@ describe("the buttons of Rhyme Banners", () => {
 });
 
 describe("the buttons of the Story Tapestry", () => {
-  const seed = { story: "seed", lines: ["First Hen put a seed in a pot.", "Then a green shoot came up.", "At last a big yellow flower opened."], laid: [1, 2, 0], hung: 0, pick: 0 };
+  const seed = { story: "seed", lines: ["First Hen put a seed in a pot.", "Then a green shoot came up.", "At last a big yellow flower opened."], laid: [1, 2, 0], hung: 0, pick: 0, chosen: 0 };
 
   it("have the pictures in the order they hang on the line, the one that is picked out marked, and one to hang it with", () => {
     const three = pad(game("telling", 1, seed));
@@ -161,7 +161,11 @@ describe("the buttons of the Story Tapestry", () => {
     expect(three.picks.map((p) => p.picture)).toEqual(["seed:2", "seed:4", "seed:0"]);
     expect(three.picks.map((p) => p.picked)).toEqual([true, false, false]);
     expect(three.picks[2].label).toBe("Picture 3. First Hen put a seed in a pot.");
-    expect(three.go).toMatchObject({ press: "go", label: "Hang it up", key: "Space", glow: false });
+    expect(three.go).toMatchObject({ press: "go", label: "Hang it up", key: "Space", glow: false, ready: true });
+    // Before the child has picked one out none is marked, and there is nothing to hang.
+    const none = pad(game("telling", 1, { ...seed, chosen: null }));
+    expect(none.picks.map((p) => p.picked)).toEqual([false, false, false]);
+    expect(none.go).toMatchObject({ label: "Hang it up", ready: false });
   });
 
   it("light the picture that comes next, and once it is picked out the one to hang it with", () => {
@@ -169,6 +173,9 @@ describe("the buttons of the Story Tapestry", () => {
     expect([looks(lit), lit.go!.glow]).toEqual([["plain", "plain", "glow"], false]);
     const picked = pad(game("telling", 1, { ...seed, lit: true, pick: 2 }));
     expect([looks(picked), picked.go!.glow]).toEqual([["plain", "plain", "plain"], true]);
+    // The one that comes next may be where the choice would begin: it is lit all the same, for it is not picked out.
+    const first = pad(game("telling", 1, { ...seed, lit: true, pick: 2, chosen: null }));
+    expect([looks(first), first.go!.glow]).toEqual([["plain", "plain", "glow"], false]);
     expect(looks(pad(game("telling", 1, { ...seed, hung: 1 })))).toEqual(["plain", "plain", "away"]);
   });
 
@@ -252,11 +259,13 @@ describe("the card of each of the castle's games", () => {
   });
 
   it("has the sentence of the picture that is picked out, and of the one the tapestry is telling", () => {
-    const seed = { story: "seed", lines: ["First Hen put a seed in a pot.", "Then a green shoot came up.", "At last a big yellow flower opened."], laid: [1, 2, 0], hung: 0, pick: 0 };
+    const seed = { story: "seed", lines: ["First Hen put a seed in a pot.", "Then a green shoot came up.", "At last a big yellow flower opened."], laid: [1, 2, 0], hung: 0, pick: 0, chosen: 0 };
     expect(card(game("telling", 1, seed))).toMatchObject({ who: "walter", ask: "Which comes first?", lines: [{ text: "Then a green shoot came up.", done: false }], word: [], picture: null });
     expect(card(game("telling", 1, { ...seed, pick: 2 })).lines[0].text).toBe("First Hen put a seed in a pot.");
-    expect(card(game("telling", 1, { ...seed, hung: 1 })).ask).toBe("What comes next?");
-    expect(card(game("telling", 1, { ...seed, hung: 2 })).ask).toBe("What comes at last?");
+    // Until the child picks one out it says how that is done, where the sentence is going to be.
+    expect(card(game("telling", 1, { ...seed, chosen: null }))).toMatchObject({ ask: "Which comes first?", lines: [{ text: "Tap a picture to read it!", done: false }] });
+    expect(card(game("telling", 1, { ...seed, hung: 1 })).ask).toBe("Which one now?");
+    expect(card(game("telling", 1, { ...seed, hung: 2 })).ask).toBe("Which comes at last?");
     const told = (telling: number) => card(game("telling", 1, { ...seed, hung: 3, phase: "rest", telling }));
     expect(told(0)).toMatchObject({ ask: null, lines: [{ text: "The Seed" }] });
     expect(told(2).lines[0].text).toBe("Then a green shoot came up.");

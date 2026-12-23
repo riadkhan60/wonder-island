@@ -6,7 +6,7 @@ import { CASTLE_PARK } from "./castleSite";
 import { TOLD_AGAIN } from "./castleGame";
 import { IDLE_REINS, PONY, standingPony, stepOver, type PonyInput } from "./pony";
 import { QUAY } from "./quayGame";
-import { ORDERS, ORDERS_START, ORDER_FENCES, ORDER_PLACES, orderGoNow, orderJumpNow, orderText, ordersGuide, placeAt, startOrders, stepNow, stepText, tickOrders, type Order, type OrderPlace, type OrderStep, type OrdersEvent, type OrdersState } from "./royalOrders";
+import { ORDERS, ORDERS_START, ORDER_FENCES, ORDER_PLACES, orderGoNow, orderJumpNow, orderText, ordersGuide, placesAt, startOrders, stepNow, stepText, tickOrders, type Order, type OrderPlace, type OrderStep, type OrdersEvent, type OrdersState } from "./royalOrders";
 
 const PLACES = Object.keys(ORDER_PLACES) as OrderPlace[];
 const { sun, moon } = ORDER_FENCES;
@@ -15,10 +15,10 @@ const before = (fence: { x: number; z: number }) => ({ x: fence.x + 7, z: fence.
 const kinds = (events: readonly OrdersEvent[]) => events.map((e) => e.type);
 const go = (more: Partial<PonyInput> = {}): PonyInput => ({ ...IDLE_REINS, throttle: 1, ...more });
 
-/** A round with one order of our own in front of the child, and Domino where we like. */
+/** A round with one order of our own in front of the child, and Domino where we like, as if she had just been ridden there. */
 function given(steps: OrderStep[], at: { x: number; z: number; yaw?: number }, more: Partial<OrdersState> = {}): OrdersState {
   const game = startOrders(1, 5, 0);
-  return { ...game, said: true, orders: [{ steps }, ...game.orders.slice(1)], pony: standingPony({ yaw: 0, ...at }, CASTLE_PARK), ...more };
+  return { ...game, said: true, sent: true, orders: [{ steps }, ...game.orders.slice(1)], pony: standingPony({ yaw: 0, ...at }, CASTLE_PARK), ...more };
 }
 /** Holds the reins the same way for so many seconds. */
 function hold(state: OrdersState, seconds: number, reins: PonyInput | ((s: OrdersState) => PonyInput) = IDLE_REINS, fps = 60): { state: OrdersState; events: OrdersEvent[] } {
@@ -123,11 +123,34 @@ describe("the orders", () => {
     }
   });
 
+  it("are between two things from the one to the other: wherever she can stand in the gap, and not only in the middle of it", () => {
+    const { barrel, hay, treeWest, treeEast, archNorth, archSouth } = MEADOW_THINGS;
+    let stood = 0;
+    for (const [where, a, b] of [["barrel-hay", barrel, hay], ["trees", treeWest, treeEast], ["arch", archNorth, archSouth]] as const) {
+      const long = Math.hypot(b.x - a.x, b.z - a.z);
+      const [alongX, alongZ] = [(b.x - a.x) / long, (b.z - a.z) / long];
+      // As near to the one as she can stand, and on to as near to the other, a step to either side of the line as well.
+      for (let d = a.radius + PONY.radius; d <= long - b.radius - PONY.radius; d += 0.1) for (const side of [-1, 0, 1]) {
+        const at = { x: a.x + alongX * d - alongZ * side, z: a.z + alongZ * d + alongX * side };
+        expect(ORDER_PLACES[where].inside(at.x, at.z), `${where}, ${d.toFixed(1)} m along, ${side} m to the side`).toBe(true);
+        stood++;
+      }
+      // Beyond the one or the other is not between.
+      for (const d of [-0.5, long + 0.5]) expect(ORDER_PLACES[where].inside(a.x + alongX * d, a.z + alongZ * d), where).toBe(false);
+    }
+    expect(stood).toBeGreaterThan(200);
+  });
+
   it("says where she is by the place that fits, and nothing out in the open", () => {
+    const placeAt = (x: number, z: number) => placesAt(x, z)[0] ?? null;
     for (const id of PLACES) if (id !== "barrel" && id !== "hay") expect(placeAt(ORDER_PLACES[id].x, ORDER_PLACES[id].z)).toBe(id);
     const { barrel, hay } = MEADOW_THINGS;
     expect(placeAt(barrel.x, barrel.z + 2)).toBe("barrel");
     expect(placeAt(hay.x, hay.z - 2.3)).toBe("hay");
+    // Right beside the barrel she is next to it, though the hay is on the other side of her; a few steps on she is between the two.
+    expect(placeAt(barrel.x + 1.5, barrel.z)).toBe("barrel");
+    expect(placeAt(barrel.x + 3, barrel.z)).toBe("barrel-hay");
+    expect(placeAt(hay.x - 2, hay.z)).toBe("hay");
     expect(placeAt(MEADOW.x + 3, MEADOW.z - 7)).toBeNull();
     expect(placeAt(MEADOW.x, MEADOW.z + 30)).toBeNull();
   });
@@ -238,6 +261,98 @@ describe("doing what an order says", () => {
   });
 });
 
+describe("standing on where an order was carried out", () => {
+  /** Every place an order can ask for, stopped at from every corner of it where she can stand. */
+  const corners = PLACES.flatMap((where) => {
+    const { x, z, inside } = ORDER_PLACES[where];
+    const spots: { where: OrderPlace; x: number; z: number }[] = [];
+    for (let dx = -5; dx <= 5; dx += 1) for (let dz = -5; dz <= 5; dz += 1) {
+      const at = { x: x + dx, z: z + dz };
+      if (inside(at.x, at.z) && CASTLE_PARK.obstacles.every((o) => Math.hypot(o.x - at.x, o.z - at.z) > o.reach + PONY.radius)) spots.push({ where, ...at });
+    }
+    return spots;
+  });
+
+  it("is no answer to the next one, however long it goes on, near whatever else she may be", () => {
+    expect(corners.length).toBeGreaterThan(60);
+    const [steps] = [PLACES.map((where): OrderStep => ({ do: "stop", where }))];
+    let near = 0;
+    for (const { where, x, z } of corners) {
+      const next = steps.find((s) => s.do === "stop" && !ORDER_PLACES[s.where].inside(x, z))!;
+      const game = given([{ do: "stop", where }], { x, z });
+      const { state, events } = hold({ ...game, orders: [game.orders[0], { steps: [next] }, ...game.orders.slice(2)] }, ORDERS.stood + QUAY.rest + 4, IDLE_REINS, 30);
+      expect(answers(events), `${where} at ${x}, ${z}, and then ${stepText(next)}`).toEqual([{ type: "right", did: { do: "stop", where }, left: 3 }]);
+      expect(state).toMatchObject({ phase: "play", turn: 1, tries: 0 });
+      if (PLACES.filter((id) => ORDER_PLACES[id].inside(x, z)).length > 1) near++;
+    }
+    expect(near, "places that share some ground").toBeGreaterThan(5);
+  }, 60_000);
+
+  it("is no answer either when Go is only touched, and she moves on by a step", () => {
+    const { barrel } = MEADOW_THINGS;
+    const both = { x: barrel.x + 2.2, z: barrel.z, yaw: 0 };
+    expect(placesAt(both.x, both.z)).toEqual(["barrel", "barrel-hay"]);
+    const game = given([{ do: "stop", where: "barrel" }], both);
+    const trees: Order = { steps: [{ do: "stop", where: "trees" }] };
+    const right = hold({ ...game, orders: [game.orders[0], trees, ...game.orders.slice(2)] }, ORDERS.stood + QUAY.rest + 1);
+    const nudged = hold(hold(right.state, 0.25, go({ throttle: 0.4 })).state, 5);
+    const moved = Math.hypot(nudged.state.pony.kart.x - both.x, nudged.state.pony.kart.z - both.z);
+    expect(moved).toBeGreaterThan(0.05);
+    expect(moved).toBeLessThan(1);
+    expect(answers([...right.events, ...nudged.events])).toHaveLength(1);
+  });
+
+  it("nor is coming to a stand with Go let go, to read the order that has just come", () => {
+    const hay = ORDER_PLACES.hay;
+    // Over a fence, and on with the last of her speed while the next order comes.
+    const rolling = (steps: OrderStep[]) => {
+      const game = given(steps, { x: hay.x + 3.4, z: hay.z - 2.4, yaw: -Math.PI / 2 }, { sent: false });
+      return { ...game, pony: { ...game.pony, kart: { ...game.pony.kart, speed: 4 } } };
+    };
+    const reading = hold(rolling([{ do: "stop", where: "shed-behind" }]), 8);
+    expect(placesAt(reading.state.pony.kart.x, reading.state.pony.kart.z)).toEqual(["hay"]);
+    expect(Math.abs(reading.state.pony.kart.speed)).toBeLessThan(ORDERS.still);
+    expect(answers(reading.events)).toEqual([]);
+    // It is what was asked for all the same, if it happens to be that; and once she has been sent somewhere it is an answer.
+    expect(answers(hold(rolling([{ do: "stop", where: "hay" }]), 8).events)).toEqual([{ type: "right", did: { do: "stop", where: "hay" }, left: 3 }]);
+    const sent = hold(reading.state, 0.1, go());
+    expect(answers(hold({ ...sent.state, pony: standingPony({ ...ORDER_PLACES.arch, yaw: 0 }, CASTLE_PARK) }, 2).events)).toEqual([{ type: "other", did: { do: "stop", where: "arch" } }]);
+  });
+
+  it("nor is standing where she was ridden to while the last one was being cheered; and if that is what is asked for next, it counts a moment after the order has come", () => {
+    const beside = { x: ORDER_PLACES.hay.x, z: ORDER_PLACES.hay.z - 2.4 };
+    const there = () => standingPony({ ...beside, yaw: 0 }, CASTLE_PARK);
+    for (const where of ["shed-behind", "hay"] as const) {
+      const game = given([{ do: "stop", where: "arch" }], ORDER_PLACES.arch);
+      const right = hold({ ...game, orders: [game.orders[0], { steps: [{ do: "stop", where }] }, ...game.orders.slice(2)] }, ORDERS.stood + 0.2);
+      expect(right.state.phase).toBe("rest");
+      // Go is pressed on the way, and she has stood there for a while when the order comes.
+      let { state } = hold({ ...right.state, pony: there() }, 0.05, go({ throttle: 0.1 }));
+      state = { ...state, pony: there() };
+      for (let i = 0; i < 100 && state.phase === "rest"; i++) state = hold(state, 0.05).state;
+      expect(state).toMatchObject({ phase: "play", turn: 1 });
+      const early = hold(state, ORDERS.stood - 0.15);
+      expect(answers(early.events), where).toEqual([]);
+      expect(answers(hold(early.state, 6).events), where).toEqual(where === "hay" ? [{ type: "right", did: { do: "stop", where }, left: 2 }] : []);
+    }
+  });
+
+  it("is an answer again once she has left and come back, and the one asked for counts wherever she comes to it", () => {
+    const overlap = { x: MEADOW_THINGS.barrel.x + 2.4, z: MEADOW_THINGS.barrel.z };
+    expect((["barrel", "barrel-hay"] as const).map((id) => ORDER_PLACES[id].inside(overlap.x, overlap.z))).toEqual([true, true]);
+    const trees: OrderStep = { do: "stop", where: "trees" };
+    const first = hold(given([trees], overlap), 3);
+    expect(answers(first.events)).toHaveLength(1);
+    // Off to the arch and back again.
+    const away = hold({ ...first.state, pony: standingPony({ ...ORDER_PLACES.arch, yaw: 0 }, CASTLE_PARK) }, 0.1);
+    expect(answers(hold({ ...away.state, pony: standingPony({ ...overlap, yaw: 0 }, CASTLE_PARK) }, 3).events)).toHaveLength(1);
+    // Beside the barrel, when it is to be between that and the hay: a few steps on she is, though she has never left the barrel's side.
+    const beside = hold(given([{ do: "stop", where: "barrel-hay" }], { x: MEADOW_THINGS.barrel.x, z: MEADOW_THINGS.barrel.z + 2 }), 3);
+    expect(answers(beside.events)).toEqual([{ type: "other", did: { do: "stop", where: "barrel" } }]);
+    expect(answers(hold({ ...beside.state, pony: standingPony({ ...overlap, yaw: 0 }, CASTLE_PARK) }, 3).events)).toEqual([{ type: "right", did: { do: "stop", where: "barrel-hay" }, left: 3 }]);
+  });
+});
+
 describe("help with an order", () => {
   it("shows the way after two tries, or when a while has gone by, and tells what to do again and again", () => {
     const trees: Order = { steps: [{ do: "stop", where: "trees" }] };
@@ -309,6 +424,11 @@ describe("help with an order", () => {
     const back = hold({ ...far.state, pony: standingPony({ x: MEADOW.x + 3, z: MEADOW.z - 7, yaw: 0 }, CASTLE_PARK) }, 1);
     expect(back.state.astray).toBe(false);
     expect(stepNow(back.state)).toEqual({ do: "stop", where: "trees" });
+    // Once shown, the way is shown until she is in the meadow again: near it there may still be a hedge in between.
+    const edge = { x: MEADOW.x + 3, z: MEADOW.z - MEADOW.halfZ };
+    const near = hold({ ...far.state, pony: standingPony({ x: edge.x, z: edge.z - 4, yaw: 0 }, CASTLE_PARK) }, 1);
+    expect(ordersGuide(near.state)).toEqual({ x: MEADOW.x, z: MEADOW.z });
+    expect(hold({ ...near.state, pony: standingPony({ x: edge.x, z: edge.z + 0.5, yaw: 0 }, CASTLE_PARK) }, 1).state.astray).toBe(false);
     // A canter round the edge of the meadow is not far off.
     expect(kinds(hold(given([{ do: "stop", where: "trees" }], { x: MEADOW.x, z: MEADOW.z + MEADOW.halfZ + 5 }), 10).events)).not.toContain("astray");
   });
@@ -323,7 +443,7 @@ describe("a round of Royal Orders", () => {
       const at = { x: pony.kart.x + headX * d, z: pony.kart.z + headZ * d };
       for (const o of CASTLE_PARK.obstacles) expect(Math.hypot(o.x - at.x, o.z - at.z), `${d}`).toBeGreaterThan(o.reach + PONY.radius);
     }
-    expect(placeAt(pony.kart.x, pony.kart.z)).toBeNull();
+    expect(placesAt(pony.kart.x, pony.kart.z)).toEqual([]);
   });
 
   it("is carried through by a child who reads well, one who muddles and one who goes at a tenth of the speed", () => {

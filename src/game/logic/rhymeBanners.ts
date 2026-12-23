@@ -12,7 +12,7 @@
  * that does lights up.
  */
 import { createRng, pick, shuffle } from "@/game/core/rng";
-import { goesOn, movedAmong, newCastle, pickedNext, pressedTwice, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
+import { goesOn, movedAmong, newCastle, pickedNext, pressedTwice, tickCastle, triedJustNow, turnRests, type CastleEvent, type CastleState } from "./castleGame";
 import { TURN_SPREAD, stepDone, tried, type QuayPress } from "./quayGame";
 import { FAMILIES, rhymes } from "./storyWords";
 
@@ -106,7 +106,7 @@ export function bannerFits(state: BannersState, place: number): boolean {
 export const bannersNext = (state: BannersState): number | null => (state.phase === "play" ? state.offers.findIndex((_, at) => !state.done.includes(at) && bannerFits(state, at)) : null);
 
 export function chooseBanner(state: BannersState, place: number): Played {
-  if (state.phase !== "play" || !bannersOpen(state)[place]) return { state, events: [] };
+  if (state.phase !== "play" || !bannersOpen(state)[place] || triedJustNow(state, place, state.shook)) return { state, events: [] };
   const word = wordAt(state, place);
   const others = state.offers.filter((_, at) => at !== place);
   if (!bannerFits(state, place)) {

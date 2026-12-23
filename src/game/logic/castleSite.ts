@@ -6,7 +6,7 @@
  * digger.
  */
 import { WORLD } from "@/game/world/castle/config";
-import { BALLOON, BRIDGES, DRAGONET_NEST, FREE_HURDLES, HAYSTACKS, HOME, MUSIC_BOX, NPCS, PONY_PLACE, SHUTTERS, SIGNPOST, STEPS, hurdlesInRound, supportHeight } from "@/game/world/castle/layout";
+import { BALLOON, BRIDGES, DRAGONET_NEST, FREE_HURDLES, HAYSTACKS, HOME, MAZE_GATE, MUSIC_BOX, NPCS, PONY_PLACE, SHUTTERS, SIGNPOST, STEPS, hurdlesInRound, roundsAlong, supportHeight } from "@/game/world/castle/layout";
 import { BROOK, COURSE_HALF } from "@/game/world/castle/sites";
 import { brookDistance, courseDistance, terrainHeight } from "@/game/world/castle/terrain";
 import { castleObstacles, solids } from "@/game/world/clearance";
@@ -28,6 +28,8 @@ export const SHUTTER_REACH = 0.8;
 /** How far apart the rounds stand that keep her between a bridge's walls, and how thick each is. */
 const RAILING_STEP = 0.5;
 const RAILING_REACH = 0.15;
+/** How far the ribbon across the way into the maze reaches to either side of itself. */
+const RIBBON_REACH = 0.15;
 /** Ground lower than this lies under the shallow water of the ford. */
 const WET = -0.1;
 /** How far from the middle of a brook its water reaches. */
@@ -81,13 +83,19 @@ function standing(): Round[] {
 }
 
 let inHerWay: readonly Round[] | null = null;
+let inTheGames: readonly Round[] | null = null;
 let inHisWay: readonly Round[] | null = null;
 
 /** Everything Domino goes round. It is gathered the first time she needs it, so a game that never comes to the castle never plants its trees. */
 const herThings = () => (inHerWay ??= [...castleObstacles(), ...standing()]);
+/**
+ * The same and the ribbon across the way into the maze, while one of the games on her back is on. The course goes by so near that a child who
+ * steers late could ride in there and hardly get out again, and neither game has anything to do inside.
+ */
+const gameThings = () => (inTheGames ??= [...herThings(), ...roundsAlong(MAZE_GATE, RIBBON_REACH)]);
 
-/** The castle's ground under a pony, with what it is like to go over and what there is on it to leap. */
-function ridden(surface: PonyWorld["surface"], hurdles: PonyWorld["hurdles"]): PonyWorld {
+/** The castle's ground under a pony, with what it is like to go over, what there is on it to leap and what stands in her way. */
+function ridden(surface: PonyWorld["surface"], hurdles: PonyWorld["hurdles"], things: () => readonly Round[]): PonyWorld {
   return {
     support: supportHeight,
     ground: groundUnder,
@@ -95,13 +103,18 @@ function ridden(surface: PonyWorld["surface"], hurdles: PonyWorld["hurdles"]): P
     surface,
     hurdles,
     get obstacles() {
-      return herThings();
+      return things();
     },
   };
 }
 
+const goodGoing: PonyWorld["surface"] = (x, z) => (wet(x, z) ? "water" : "road");
+
 /** The castle and its park as they are ridden through for fun: everything there is to leap, and good going everywhere but in the water. */
-export const CASTLE_PARK: PonyWorld = ridden((x, z) => (wet(x, z) ? "water" : "road"), FREE_HURDLES);
+export const CASTLE_PARK: PonyWorld = ridden(goodGoing, FREE_HURDLES, herThings);
+
+/** The same with the maze closed: the ground of Royal Orders, and the ground a way is found over for whoever is lost in a game. */
+export const GAME_PARK: PonyWorld = ridden(goodGoing, FREE_HURDLES, gameThings);
 
 /** The same ground for Milo on foot, when she sets him down: the jumps are in his way too. */
 export const CASTLE_GROUND: KartWorld = {
@@ -120,7 +133,7 @@ const races = new Map<number, PonyWorld>();
 export function courseGround(round: number): PonyWorld {
   let ground = races.get(round);
   if (!ground) {
-    ground = ridden((x, z) => (wet(x, z) ? "water" : courseDistance(x, z) > COURSE_HALF + 1.2 ? "sand" : "road"), hurdlesInRound(round));
+    ground = ridden((x, z) => (wet(x, z) ? "water" : courseDistance(x, z) > COURSE_HALF + 1.2 ? "sand" : "road"), hurdlesInRound(round), gameThings);
     races.set(round, ground);
   }
   return ground;

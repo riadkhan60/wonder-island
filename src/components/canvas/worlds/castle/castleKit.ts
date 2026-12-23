@@ -12,7 +12,7 @@ import { libraryNext, libraryOpen, type LibraryState } from "@/game/logic/castle
 import { COLUMNS, ROWS, lettersNext, type LettersState } from "@/game/logic/moatLetters";
 import { written } from "@/game/logic/lettering";
 import { BANNERS, bannersNext, bannersOpen, type BannersState } from "@/game/logic/rhymeBanners";
-import { tapestryNext, type TapestryState } from "@/game/logic/storyTapestry";
+import { tapestryNext, tapestryPicked, type TapestryState } from "@/game/logic/storyTapestry";
 import { STORIES, storyPictures, type StoryLength } from "@/game/logic/storyWords";
 import type { ShotRuntime } from "@/game/state/runtime";
 import { BANNER_TOWER, STEPPING_STONES, STONE_COLUMNS, supportHeight } from "@/game/world/castle/layout";
@@ -301,9 +301,9 @@ function storyThings(state: TapestryState, line: boolean): Thing[] {
   });
   if (told >= 0) things.push({ key: "told", look: "halo:tale", ...tapestryPlace(told, count), z: TAPESTRY_AT.z + TOLD.ahead - 0.03, size: TOLD.size });
   if (resting || !line) return things;
-  // A picture is picked first, so that its sentence can be read, and then hung: which one it is can always be seen.
-  const picked = loosePlace(state.pick, count);
-  if (state.laid[state.pick] >= state.hung) things.push({ key: "picked", look: "halo:tale", ...picked, z: picked.z - 0.02, size: LOOSE.size, place: state.pick });
+  // A picture is picked out first, so that its sentence can be read, and then hung: which one it is can always be seen.
+  const place = tapestryPicked(state);
+  if (place !== null) things.push({ key: "picked", look: "halo:tale", ...loosePlace(place, count), z: loosePlace(place, count).z - 0.02, size: LOOSE.size, place });
   const next = tapestryNext(state);
   if (state.lit && next !== null) things.push(arrowOver(loosePlace(next, count).x, LOOSE.y + 0.68, LOOSE.z + 0.3, next, 0.8));
   return things;

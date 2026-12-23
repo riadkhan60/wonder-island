@@ -6,13 +6,14 @@
  */
 import { ACTIVITY_HOSTS, type ActivityGame, type ActivityPress } from "@/game/logic/activities";
 import { TOLD_AGAIN } from "@/game/logic/castleGame";
-import { atCastle, type CastleActivity } from "@/game/logic/castleHub";
+import { atCastle, ponyGuide, type CastleActivity } from "@/game/logic/castleHub";
 import { libraryNext, type LibraryState } from "@/game/logic/castleLibrary";
-import { gallopGuide, GALLOP, jumpNow, placeNow, type GallopState } from "@/game/logic/gallopRace";
+import { TAP_TO_READ, tapestryAsks } from "@/game/logic/castleWords";
+import { GALLOP, jumpNow, placeNow, type GallopState } from "@/game/logic/gallopRace";
 import { LETTERS, lettersNext, type LettersState } from "@/game/logic/moatLetters";
 import { BANNERS, bannersNext, type BannersState } from "@/game/logic/rhymeBanners";
 import { orderGoNow, orderJumpNow, orderNow, orderText, ordersGuide, type OrdersState } from "@/game/logic/royalOrders";
-import { lineAt, tapestryNext, type TapestryState } from "@/game/logic/storyTapestry";
+import { lineAt, tapestryNext, tapestryPicked, type TapestryState } from "@/game/logic/storyTapestry";
 import { STORIES, storyPictures, verseLines, type StoryLength } from "@/game/logic/storyWords";
 import type { PlayAction } from "@/game/state/gameStore";
 import type { NpcId } from "@/game/world/types";
@@ -186,26 +187,28 @@ function pagesOf({ story, lines }: TapestryState): string[] {
 }
 
 function tapestryPad(state: TapestryState): CastlePad {
-  const { lines, laid, hung, pick, lit, phase } = state;
+  const { lines, laid, hung, lit, phase } = state;
   if (phase !== "play") return { ...NOTHING, kind: "pictures", go: phase === "rest" ? goOn() : null };
   const pages = pagesOf(state);
   const next = tapestryNext(state);
+  const picked = tapestryPicked(state);
   const picks = laid.map((picture, at): CastlePick => ({
     at,
     letters: "",
     picture: pages[picture],
     label: `Picture ${at + 1}. ${lines[picture]}`,
-    look: picture < hung ? "away" : lit && at === next && at !== pick ? "glow" : "plain",
-    picked: at === pick,
+    look: picture < hung ? "away" : lit && at === next && at !== picked ? "glow" : "plain",
+    picked: at === picked,
   }));
-  return { ...NOTHING, kind: "pictures", picks, go: button("go", "Space", "Hang it up", lit && pick === next) };
+  return { ...NOTHING, kind: "pictures", picks, go: button("go", "Space", "Hang it up", lit && picked === next, picked !== null) };
 }
 
 function tapestryCard(state: TapestryState): Card {
-  const { story, lines, hung, telling, phase } = state;
+  const { story, lines, telling, phase } = state;
   // The whole story is told once more when all of it hangs: its name first, and then each picture's sentence. The picture stands with it, as on the page of a book; the first one is on the cover as well.
   if (phase === "rest") return { ...BARE, lines: [line(telling > 0 ? lines[telling - 1] : STORIES.find((s) => s.id === story)!.title)], picture: pagesOf(state)[Math.max(0, telling - 1)] };
-  return { ...BARE, ask: hung === 0 ? "Which comes first?" : hung === lines.length - 1 ? "What comes at last?" : "What comes next?", lines: [line(lineAt(state))] };
+  // Where the sentence is going to be it says how one is read, until there is one.
+  return { ...BARE, ask: tapestryAsks(state), lines: [line(lineAt(state) || TAP_TO_READ)] };
 }
 
 function libraryPad(state: LibraryState): CastlePad {
@@ -305,10 +308,10 @@ export function castleTask(game: ActivityGame): TaskCard | null {
   return game.id === "galloping" && game.state.astray && game.state.phase === "race" ? { who: ACTIVITY_HOSTS.galloping, words: "This way round!", sum: null, way: true } : null;
 }
 
-/** Which way the arrow points from Domino, as a direction on the island: back to the course, or to what an order asks for. Null while there is none. */
+/** Which way the arrow points from Domino, as a direction on the island: back to the course, or to what an order asks for, round whatever stands in between. Null while there is none. */
 export function ponyWay(game: ActivityGame): number | null {
   if (game.id !== "galloping" && game.id !== "reading") return null;
-  const to = game.id === "galloping" ? (castleTask(game) ? gallopGuide(game.state) : null) : ordersGuide(game.state);
+  const to = ponyGuide(game);
   const { x, z } = game.state.pony.kart;
   return to && Math.atan2(to.x - x, to.z - z);
 }

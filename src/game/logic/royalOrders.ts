@@ -27,7 +27,7 @@ export const ORDERS = {
   stood: 0.7,
   /** Slower than this is standing. */
   still: 0.25,
-  /** Further out of the meadow than this for so long, and the way back is shown. */
+  /** Further out of the meadow than this for so long, and the way back is shown until she is in it again. */
   off: 9,
   astrayAfter: 3,
 } as const;
@@ -54,17 +54,19 @@ const round = (cx: number, cz: number, reach: number) => (x: number, z: number) 
 const box = (words: string, x: number, z: number, halfX: number, halfZ: number): Place => ({ words, x, z, inside: (px, pz) => within(px, pz, x, z, halfX, halfZ) });
 
 /**
- * The places an order may name. The shed's door is on its east side, so that is its front. Two of them may share a little ground: whichever
- * is asked for, the whole of it is right.
+ * The places an order may name. The shed's door is on its east side, so that is its front. Two of them may share some ground: whichever
+ * is asked for, the whole of it is right, and between two things she is anywhere from the one to the other. Told where she is when it was
+ * something else, she is told of the first of these that fits: in front of the shed before next to the barrel, and next to the barrel
+ * before between that and the hay.
  */
 export const ORDER_PLACES: Record<OrderPlace, Place> = {
-  barrel: { words: "next to the barrel", x: barrel.x, z: barrel.z, inside: round(barrel.x, barrel.z, 2.8) },
-  hay: { words: "next to the hay", x: hay.x, z: hay.z, inside: round(hay.x, hay.z, 3.1) },
   "shed-front": box("in front of the shed", shed.x + shed.radius + 1.9, shed.z, 1.9, 2.1),
   "shed-behind": box("behind the shed", shed.x - shed.radius - 1.9, shed.z, 1.9, 2.1),
   trees: box("between the trees", (treeWest.x + treeEast.x) / 2, treeWest.z, 1.7, 1.7),
   arch: box("under the arch", archNorth.x, (archNorth.z + archSouth.z) / 2, 1.6, 1.4),
-  "barrel-hay": box("between the barrel and the hay", (barrel.x + hay.x) / 2, barrel.z, 2.6, 1.9),
+  barrel: { words: "next to the barrel", x: barrel.x, z: barrel.z, inside: round(barrel.x, barrel.z, 2.8) },
+  hay: { words: "next to the hay", x: hay.x, z: hay.z, inside: round(hay.x, hay.z, 3.1) },
+  "barrel-hay": box("between the barrel and the hay", (barrel.x + hay.x) / 2, barrel.z, (hay.x - barrel.x) / 2 - 0.7, 1.9),
 };
 const PLACES = Object.keys(ORDER_PLACES) as OrderPlace[];
 
@@ -82,11 +84,8 @@ export function orderText({ steps }: Order): string {
   return `${text[0].toUpperCase()}${text.slice(1)}.`;
 }
 
-/** The place she is at, or null out in the open. Where two meet it is the one with the plainer edges: in front of the shed before next to the barrel. */
-export function placeAt(x: number, z: number): OrderPlace | null {
-  return PLACES.filter((id) => ORDER_PLACES[id].inside(x, z)).sort((a, b) => Number(isBeside(a)) - Number(isBeside(b)))[0] ?? null;
-}
-const isBeside = (id: OrderPlace) => id === "barrel" || id === "hay";
+/** All the places she is at, and none out in the open; the first is the one she is told of. */
+export const placesAt = (x: number, z: number): OrderPlace[] => PLACES.filter((id) => ORDER_PLACES[id].inside(x, z));
 
 /** Where Domino stands when a round begins: at the south edge of the meadow, with everything in it before her, a clear way ahead, and the last hedge of the course well to one side. */
 export const ORDERS_START = { x: -19.4, z: 48.2, yaw: Math.PI } as const;
@@ -100,8 +99,10 @@ export interface OrdersState extends CastleState {
   pony: Pony;
   /** How long she has stood. */
   stood: number;
-  /** The place she was last told of, or stopped at for the order before: it is no new answer until she has left it. */
-  at: OrderPlace | null;
+  /** Whether she has been sent on since the order came. Until then the child may be reading it, and standing somewhere is no wrong answer. */
+  sent: boolean;
+  /** Where she stood when it was last an answer, or before she was sent on: none of these is a wrong answer until she has left it. */
+  at: readonly OrderPlace[];
   /** Since when she has been far off the meadow, or null; and whether the way back is being shown. */
   offSince: number | null;
   astray: boolean;
@@ -168,7 +169,8 @@ export function startOrders(wanted: number, seed: number, now: number): OrdersSt
     step: 0,
     pony: standingPony(ORDERS_START, { support: supportHeight }),
     stood: 0,
-    at: null,
+    sent: false,
+    at: [],
     offSince: null,
     astray: false,
   };
@@ -224,7 +226,7 @@ export function tickOrders(state: OrdersState, now: number, reins: PonyInput | n
     s,
     now,
     (t, first): OrdersEvent => ({ type: "order", order: orderNow(t), first }),
-    (t) => ({ ...t, turn: t.turn + 1, step: 0 }),
+    (t) => ({ ...t, turn: t.turn + 1, step: 0, stood: 0, sent: false }),
   );
   events.push(...on.events);
   return { state: strayed(on.state, events), events };
@@ -242,14 +244,14 @@ function ridden(s: OrdersState, dt: number, reins: PonyInput | null, world: Pony
     if (fence) on = did(on, jump(fence.sign), events);
   }
   const { x, z, speed } = pony.kart;
-  on = { ...on, stood: reins !== null && !pony.mind.leap && Math.abs(speed) < ORDERS.still ? on.stood + dt : 0 };
-  if (on.at !== null && !ORDER_PLACES[on.at].inside(x, z)) on = { ...on, at: null };
+  const here = placesAt(x, z);
+  const sent = on.sent || (reins !== null && reins.throttle > 0);
+  on = { ...on, sent, at: sent ? on.at.filter((id) => here.includes(id)) : here, stood: reins !== null && !pony.mind.leap && Math.abs(speed) < ORDERS.still ? on.stood + dt : 0 };
   if (on.stood < ORDERS.stood || on.phase !== "play") return on;
   const next = stepNow(on);
-  const asked = next.do === "stop" && next.where !== on.at && ORDER_PLACES[next.where].inside(x, z);
-  const where = asked ? next.where : placeAt(x, z);
-  if (where === null || where === on.at) return on;
-  return { ...did(on, stop(where), events), at: where };
+  // Where she was asked to stop is right however she came there; anywhere else is only told of when she was sent there.
+  const where = next.do === "stop" && here.includes(next.where) ? next.where : here.find((id) => !on.at.includes(id));
+  return where === undefined ? on : { ...did(on, stop(where), events), at: here };
 }
 
 /** She has jumped something or stopped somewhere: is it what was asked? */
@@ -277,7 +279,7 @@ function did(s: OrdersState, what: OrderStep, events: OrdersEvent[]): OrdersStat
 function strayed(s: OrdersState, events: OrdersEvent[]): OrdersState {
   const { x, z } = s.pony.kart;
   const away = Math.hypot(Math.max(0, Math.abs(x - MEADOW.x) - MEADOW.halfX), Math.max(0, Math.abs(z - MEADOW.z) - MEADOW.halfZ));
-  if (away <= ORDERS.off || s.phase !== "play") return s.offSince === null ? s : { ...s, offSince: null, astray: false };
+  if (away <= (s.astray ? 0 : ORDERS.off) || s.phase !== "play") return s.offSince === null ? s : { ...s, offSince: null, astray: false };
   // Out there nothing is said about the order, only about the way back.
   const quiet = events.findIndex((e) => e.type === "remind" || e.type === "glow");
   if (quiet >= 0) events.splice(quiet, 1);

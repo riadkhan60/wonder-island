@@ -4,16 +4,19 @@
  * tapped with, and how much of a round is done. The hub hands everything of
  * the castle's on to here.
  */
+import { clamp } from "@/game/core/math";
 import { isCastleGame, type ActionGameId, type CastleGameId } from "@/game/world/types";
 import { COURSE_LAP } from "@/game/world/castle/terrain";
 import { chooseBook, pressLibrary, startLibrary, tickLibrary, type LibraryEvent, type LibraryState } from "./castleLibrary";
-import { CASTLE_PARK, courseGround } from "./castleSite";
-import { GALLOP, startGallop, tickGallop, type GallopEvent, type GallopState } from "./gallopRace";
+import { GAME_PARK, courseGround } from "./castleSite";
+import { GALLOP, gallopGuide, startGallop, tickGallop, type GallopEvent, type GallopState } from "./gallopRace";
 import { chooseStone, pressLetters, startLetters, tapStone, tickLetters, type LettersEvent, type LettersState } from "./moatLetters";
+import { wrapYaw } from "./kart";
 import type { PonyInput } from "./pony";
+import { headFor, scout, trailTo } from "./ponyTrail";
 import type { QuayPress } from "./quayGame";
 import { chooseBanner, pressBanners, startBanners, tickBanners, type BannersEvent, type BannersState } from "./rhymeBanners";
-import { startOrders, tickOrders, type OrdersEvent, type OrdersState } from "./royalOrders";
+import { ordersGuide, startOrders, tickOrders, type OrdersEvent, type OrdersState } from "./royalOrders";
 import { choosePicture, pressTapestry, startTapestry, tapPicture, tickTapestry, type TapestryEvent, type TapestryState } from "./storyTapestry";
 
 export type CastleActivity =
@@ -66,13 +69,63 @@ export function startCastle(id: CastleGameId, round: number, seed: number, now: 
   }
 }
 
+/** What the arrow of a ridden game leads to: the course or the meadow for one who has lost it, or what an order asks for. Null while none is shown. */
+function guideOf(game: CastleActivity): { x: number; z: number } | null {
+  if (game.id === "galloping") return game.state.astray && game.state.phase === "race" ? gallopGuide(game.state) : null;
+  return game.id === "reading" ? ordersGuide(game.state) : null;
+}
+
+/** Where the arrow of a ridden game points her: at what it leads to, or, when something stands in between, along a way that brings her round it. Null while none is shown. */
+export function ponyGuide(game: CastleActivity): { x: number; z: number } | null {
+  const to = guideOf(game);
+  return to && (game.id === "galloping" || game.id === "reading") ? headFor(trailTo(GAME_PARK, to), game.state.pony.kart) : null;
+}
+
+/**
+ * How Domino goes for a child who has lost the way. She turns only so hard for
+ * a rein, and past the way she turns but slowly until she is so far round:
+ * whoever looks and leans a little late would else turn her past it again and
+ * again, first to one side and then to the other. Where she finds it by
+ * herself she goes no faster than at an easy canter.
+ */
+const LOST = { lean: 0.5, past: 0.2, until: 1, pace: 0.5 } as const;
+
+/** A pony knows the way home: for a child who has lost it and only holds Go she follows it by herself. Whoever takes the reins has them. */
+function knowsTheWay(game: Extract<CastleActivity, { id: "galloping" | "reading" }>, reins: PonyInput): PonyInput {
+  const to = game.state.astray && reins.throttle > 0 ? ponyGuide(game) : null;
+  if (!to) return reins;
+  const { x, z, yaw } = game.state.pony.kart;
+  const turn = wrapYaw(Math.atan2(to.x - x, to.z - z) - yaw);
+  // Steering to the right takes her heading down.
+  const past = reins.steer * turn > 0 && Math.abs(turn) < LOST.until;
+  if (reins.steer !== 0) return { ...reins, steer: reins.steer * (past ? LOST.past : LOST.lean) };
+  return { ...reins, steer: clamp(-turn * 2.6, -1, 1), throttle: Math.min(reins.throttle, LOST.pace) };
+}
+
+/**
+ * How many squares of the ground are looked over in a second for a way, and
+ * for how much of a second at one time: so many that the whole island is known
+ * by the time the way is shown, and so few that no moment is held up by it.
+ */
+const LOOKS = { second: 9500, most: 0.1 } as const;
+
+/** Looks a little further for the way back for a child who has just ridden off, so that it is known by the time the arrow is shown. */
+function lookedOut(before: CastleActivity, step: CastleActivityStep): CastleActivityStep {
+  const { game } = step;
+  if (game.id !== "galloping" && game.id !== "reading") return step;
+  const off = game.state.offSince !== null;
+  const to = guideOf(off ? ({ id: game.id, state: { ...game.state, astray: true } } as CastleActivity) : game);
+  if (to) scout(trailTo(GAME_PARK, to), game.state.pony.kart, Math.ceil(LOOKS.second * clamp(game.state.time - before.state.time, 0, LOOKS.most)));
+  return step;
+}
+
 /** `talking` is whether somebody is being heard to talk: the games of words go on when they have done. */
 export function tickCastleActivity(game: CastleActivity, now: number, reins: PonyInput, talking = false): CastleActivityStep {
   switch (game.id) {
     case "galloping":
-      return stepOf(game, tickGallop(game.state, now, reins, courseGround(game.state.round - 1)));
+      return lookedOut(game, stepOf(game, tickGallop(game.state, now, knowsTheWay(game, reins), courseGround(game.state.round - 1))));
     case "reading":
-      return stepOf(game, tickOrders(game.state, now, reins, CASTLE_PARK));
+      return lookedOut(game, stepOf(game, tickOrders(game.state, now, knowsTheWay(game, reins), GAME_PARK)));
     case "spelling":
       return stepOf(game, tickLetters(game.state, now, talking));
     case "rhyming":

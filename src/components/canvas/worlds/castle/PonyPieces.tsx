@@ -11,13 +11,14 @@ import { CASTLE_FRIENDS, DRAGONETS, supportHeight, type CastleFriendId } from "@
 import { getBlobGeometry } from "../../effects/BlobShadow";
 import { inBackground, workFor } from "../../lib/background";
 import { DETAIL_TOLERANCE, detailFor, sightScale, type Sight } from "../../lib/detail";
-import { getBlobShadowMaterial, shadeTexture, signMaterial, solidMaterial } from "../../lib/materials";
+import { getBlobShadowMaterial, propMaterial, shadeTexture, signMaterial, solidMaterial } from "../../lib/materials";
 import { useWorldLook } from "../../lib/sceneWorld";
 import { simplifierReady } from "../../lib/simplify";
 import { useQuality } from "../../lib/useQuality";
 import { kartShade, kartShadow } from "../canyon/drive";
 import { placePoint, type Place } from "../peaks/rides";
 import { castleView } from "./castleView";
+import { buildGateRibbon, gateRibbonPlace, isMazeClosed } from "./gateRibbon";
 import { noseAt } from "./ponies";
 import { PONY_DETAIL, PonyField, ponyFieldSteps } from "./ponyField";
 import { friendHow, movePony, newDrawnPony, treatAt, type DrawnPony } from "./riding";
@@ -142,6 +143,7 @@ export function PonyPieces() {
     <>
       <group name="the ponies" ref={holder} />
       <Apple />
+      <GateRibbon />
       {!shadows && <PonyShadows riders={riders} />}
     </>
   );
@@ -187,6 +189,16 @@ function PonyShadows({ riders }: { riders: RefObject<Map<CastleFriendId, DrawnPo
   });
 
   return <instancedMesh name="pony shadows" ref={shadows} args={[getBlobGeometry(), material, CASTLE_FRIENDS.length + 1]} frustumCulled={false} visible={false} renderOrder={2} />;
+}
+
+/** The ribbon across the way into the maze, for as long as one of the games on Domino's back is on. */
+function GateRibbon() {
+  const closed = useGameStore((s) => isMazeClosed(s.activity?.game));
+  const ribbon = useMemo(() => (closed ? { model: buildGateRibbon(), place: gateRibbonPlace() } : null), [closed]);
+  useEffect(() => () => ribbon?.model.dispose(), [ribbon]);
+  if (!ribbon) return null;
+  const { x, y, z, yaw } = ribbon.place;
+  return <mesh name="ribbon across the maze" geometry={ribbon.model} material={propMaterial} position={[x, y, z]} rotation={[0, yaw, 0]} castShadow />;
 }
 
 const nose = new THREE.Vector3();

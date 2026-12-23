@@ -20,13 +20,16 @@ import { joinedLine, numberWord } from "./narration";
 import type { BannersEvent, BannersState } from "./rhymeBanners";
 import { orderNow, orderText, stepText, type OrderStep, type OrdersEvent, type OrdersState } from "./royalOrders";
 import { STORIES, verseOf } from "./storyWords";
-import { lineAt, type TapestryEvent, type TapestryState } from "./storyTapestry";
+import { lineAt, tapestryNext, tapestryPicked, type TapestryEvent, type TapestryState } from "./storyTapestry";
 
 const capitalised = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 /** The letters of a stone, or the first of a book, by their names. */
 const named = (letters: string) => letters.toUpperCase().split("").join(" ");
 
 const PLACES = ["First", "Second", "Third"] as const;
+
+/** For one who has lost the course or the meadow. The arrow shows the way too, but nobody has to follow it by themselves. */
+const LOST_THE_WAY = "Domino knows the way back. Just press Go!";
 
 function gallopWords(event: GallopEvent): ActionWords | null {
   switch (event.type) {
@@ -44,7 +47,7 @@ function gallopWords(event: GallopEvent): ActionWords | null {
     case "wide":
       return { line: "That was a tight bend! Ease off before the next.", tone: "go" };
     case "astray":
-      return { line: "The way round is over there. Follow the arrow!", tone: "help" };
+      return { line: LOST_THE_WAY, tone: "help" };
     case "waiting":
       return { line: "Press Go, and off she walks!", tone: "help" };
     case "finish": {
@@ -82,7 +85,7 @@ function orderWords(event: OrdersEvent, state: OrdersState): ActionWords | null 
     case "glow":
       return { line: "Follow the arrow!", say: `${text} Follow the arrow!`, tone: "help" };
     case "astray":
-      return { line: "The meadow is over there. Follow the arrow!", tone: "help" };
+      return { line: LOST_THE_WAY, tone: "help" };
     case "finish":
       return { line: "Every order done! Hooray!", tone: "cheer" };
     case "pony":
@@ -149,7 +152,29 @@ function bannerWords(event: BannersEvent, { task, word }: BannersState): ActionW
   }
 }
 
-function tapestryWords(event: TapestryEvent, { lines, hung }: TapestryState): ActionWords | null {
+/** How a picture is read: said, and written where its sentence is going to be. */
+export const TAP_TO_READ = "Tap a picture to read it!";
+
+/**
+ * What is asked for next. The sentences open with words of their own, "Then"
+ * and "Next" and "After that", and only the one that is asked for is ever
+ * named: "What comes next?" would send a child to the sentence with "Next" in
+ * front, which is not always the one.
+ */
+export function tapestryAsks({ lines, hung }: TapestryState): string {
+  return hung === 0 ? "Which comes first?" : hung === lines.length - 1 ? "Which comes at last?" : "Which one now?";
+}
+
+/** What there is to do with the pictures, for a child who has gone quiet: to read one, to hang the one that is picked out if it is right, or to look where the help is. */
+function tapestryHelp(state: TapestryState): string {
+  const picked = tapestryPicked(state);
+  if (state.lit) return picked === tapestryNext(state) ? "That is the one! Tap it again to hang it up!" : "Look at the glowing picture!";
+  if (picked === null) return `${TAP_TO_READ} ${tapestryAsks(state)}`;
+  const { hung, lines } = state;
+  return `If this one comes ${hung === 0 ? "first" : hung === lines.length - 1 ? "at last" : "now"}, tap it again to hang it up!`;
+}
+
+function tapestryWords(event: TapestryEvent, state: TapestryState): ActionWords | null {
   switch (event.type) {
     case "ask":
       return { line: event.first ? "Tap a picture to read it. Which comes first?" : "Here is another story! Which picture comes first?", tone: "call" };
@@ -157,17 +182,16 @@ function tapestryWords(event: TapestryEvent, { lines, hung }: TapestryState): Ac
       // The whole story comes with the last one, and has its own word.
       if (event.left === 0) return null;
       if (event.picture === 0) return { line: "That is how it starts! What comes then?", tone: "good" };
-      return { line: event.left === 1 ? "Just so! What comes at last?" : "Just so! What comes after that?", tone: "good" };
+      return { line: `Just so! ${tapestryAsks(state)}`, tone: "good" };
     case "later":
-      return { line: `That comes later. What comes ${event.hung === 0 ? "first" : "next"}?`, tone: "oops" };
+      return { line: `That comes later. ${tapestryAsks(state)}`, tone: "oops" };
     case "whole":
       return { line: "And that is how it ends! Now listen!", tone: "good" };
     case "tell":
       return { line: event.line, tone: "call" };
     case "remind":
-      return { line: `Tap a picture to read it. Which comes ${hung === 0 ? "first" : hung === lines.length - 1 ? "at last" : "next"}?`, tone: "help" };
     case "glow":
-      return { line: "Look at the glowing picture!", tone: "help" };
+      return { line: tapestryHelp(state), tone: "help" };
     case "finish":
       return { line: "What lovely stories! Hooray!", tone: "cheer" };
     case "onward":
@@ -227,10 +251,12 @@ export function castleWords(activity: ActivityEvent, game: ActivityGame): Action
  * a good while: "Press Go!" is taken away as soon as she walks, and a stone
  * that was not the next letter is no more spoken of once he has hopped on.
  * What a child was told again to do, in the words of `line`, holds for as long
- * as it would be said in the same words.
+ * as it would be said in the same words, and so does what was said of a
+ * picture that glows: once it is picked out it is the button that does.
  */
 export function stillTrue(activity: ActivityEvent, game: ActivityGame | null, line: string): boolean {
-  if (activity.event.type === "remind" && game && atCastle(game)) return castleWords(activity, game)?.line === line;
+  const pointsOut = activity.event.type === "remind" || (activity.game === "telling" && activity.event.type === "glow");
+  if (pointsOut && game && atCastle(game)) return castleWords(activity, game)?.line === line;
   if (activity.game === "galloping" && game?.id === "galloping") {
     if (activity.event.type === "waiting") return game.state.waiting;
     return activity.event.type !== "astray" || game.state.astray;
@@ -262,7 +288,7 @@ function wordsAt(game: CastleActivity): string | null {
     }
     case "telling": {
       const { phase, story, lines, telling } = game.state;
-      if (phase === "play") return lineAt(game.state);
+      if (phase === "play") return lineAt(game.state) || `${TAP_TO_READ} ${tapestryAsks(game.state)}`;
       return telling > 0 ? lines[telling - 1] : `${STORIES.find((s) => s.id === story)!.title}.`;
     }
     case "shelving": {

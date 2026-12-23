@@ -22,7 +22,7 @@ const card = (...what: Parameters<typeof view>) => renderToStaticMarkup(createEl
 const all = (html: string) => [...html.matchAll(/<button([^>]*)>(.*?)<\/button>/g)].map(([, tag, inside]) => ({ tag, inside, label: /aria-label="([^"]*)"/.exec(tag)?.[1] ?? null }));
 
 const HANG = { task: "hang", family: "at", word: "cat", offers: ["dog", "hat", "sun", "bat"], done: [3], pick: 1 } as const;
-const SEED = { story: "seed", lines: ["First Hen put a seed in a pot.", "Then a green shoot came up.", "At last a big yellow flower opened."], laid: [1, 2, 0], hung: 0, pick: 0 };
+const SEED = { story: "seed", lines: ["First Hen put a seed in a pot.", "Then a green shoot came up.", "At last a big yellow flower opened."], laid: [1, 2, 0], hung: 0, pick: 0, chosen: 0 };
 const GAP = { task: "gap", shelf: ["apple", "cat", "fox", "sun"], trolley: ["dog"], pick: 0 } as const;
 
 beforeEach(() => {
@@ -53,6 +53,7 @@ describe("the buttons of the castle's standing games", () => {
     const picked = (html: string) => all(html).map((b) => /data-picked/.test(b.tag));
     expect(picked(buttons("rhyming", 1, HANG))).toEqual([false, false, false, false]);
     expect(picked(buttons("telling", 1, SEED)).slice(0, 3)).toEqual([true, false, false]);
+    expect(picked(buttons("telling", 1, { ...SEED, chosen: null })).slice(0, 3)).toEqual([false, false, false]);
     shown.touch = false;
     expect(picked(buttons("rhyming", 1, HANG))).toEqual([false, true, false, false]);
   });

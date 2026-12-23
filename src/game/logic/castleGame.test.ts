@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@/game/core/rng";
-import { HUSH, TOLD_AGAIN, goesOn, hurriedOn, mixedUp, movedAmong, newCastle, pickedNext, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
-import { QUAY, stirred, turnDone } from "./quayGame";
+import { HUSH, TOLD_AGAIN, goesOn, hurriedOn, mixedUp, movedAmong, newCastle, pickedNext, pressedTwice, tickCastle, turnRests, type CastleEvent, type CastleState } from "./castleGame";
+import { QUAY, stepDone, stirred, tried, turnDone } from "./quayGame";
 
 type Asked = { type: "ask"; first: boolean };
 const ask = (_: CastleState, first: boolean): Asked => ({ type: "ask", first });
@@ -39,6 +39,40 @@ describe("what the castle's games of words have in common", () => {
     const { heard } = wait(state, 10, 50);
     expect(heard.map(([at]) => at)).toEqual([12, 25, 37, 49]);
     for (let i = 1; i < heard.length; i++) expect(heard[i][0] - heard[i - 1][0]).toBeGreaterThan(8);
+  });
+
+  it("counts a look at something else for half of the time gone by: a child who only ever looks is told as well, and helped", () => {
+    for (const every of [0.15, 0.5, 2, 5, 9, 11, 16]) {
+      let s: CastleState = newCastle(1, 5, 0, 3);
+      const heard: [number, string][] = [];
+      for (let i = 1; i <= 200 * 20; i++) {
+        const step = tickCastle<CastleState, Asked>(s, i / 20, ask, (t) => t);
+        s = step.state;
+        for (const e of step.events) heard.push([i / 20, e.type]);
+        if (Math.floor(i / 20 / every) > Math.floor((i - 1) / 20 / every)) s = movedAmong(s, s.pick === 0 ? "right" : "left", [true, true]);
+      }
+      const what = `a look every ${every} s: ${heard.map(([at, type]) => `${at} ${type}`).join(", ")}`;
+      expect(heard[1][0], what).toBeGreaterThan(TOLD_AGAIN - 0.1);
+      expect(heard[1][0], what).toBeLessThan(2 * TOLD_AGAIN + 0.1);
+      expect(heard.find(([, type]) => type === "glow")![0], what).toBeLessThan(2 * QUAY.litTime + 0.1);
+      for (let i = 2; i < heard.length; i++) {
+        expect(heard[i][0] - heard[i - 1][0], what).toBeGreaterThan(5.5);
+        expect(heard[i][0] - heard[i - 1][0], what).toBeLessThan(18.5);
+      }
+    }
+  });
+
+  it("takes a press for the second half of the last one, for a moment after anything has come of that, right or wrong", () => {
+    const later = (state: CastleState, seconds: number): CastleState => ({ ...state, played: state.played + seconds });
+    const begun: CastleState = { ...newCastle(1, 5, 0, 2), played: 7 };
+    expect(pressedTwice(begun)).toBe(false);
+    for (const did of [stepDone(begun), tried(begun).state]) {
+      expect(pressedTwice(later(did, 0.1))).toBe(true);
+      expect(pressedTwice(later(did, 0.38))).toBe(true);
+      expect(pressedTwice(later(did, 0.45))).toBe(false);
+      // Whoever has picked out something else since means it.
+      expect(pressedTwice(movedAmong(later(did, 0.1), "right", [true, true]))).toBe(false);
+    }
   });
 
   it("says nothing of the kind while a turn is being cheered, or once the round is over", () => {
@@ -116,7 +150,7 @@ describe("what the castle's games of words have in common", () => {
   it("moves what is picked out past the places that are empty, and stops at each end", () => {
     const at = (pick: number): CastleState => ({ ...newCastle(1, 5, 0, 2), pick, played: 7 });
     const open = [false, true, false, false, true, false];
-    expect(movedAmong(at(1), "right", open)).toMatchObject({ pick: 4, since: 7 });
+    expect(movedAmong(at(1), "right", open)).toMatchObject({ pick: 4, since: 3.5 });
     expect(movedAmong(at(4), "left", open).pick).toBe(1);
     const end = at(4);
     expect(movedAmong(end, "right", open)).toBe(end);

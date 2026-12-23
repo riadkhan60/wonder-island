@@ -8,9 +8,9 @@ import { createRng } from "@/game/core/rng";
 import { bannerFits, chooseBanner, bannersNext, bannersOpen, pressBanners, startBanners, tickBanners } from "@/game/logic/rhymeBanners";
 import { chooseBook, libraryNext, libraryOpen, pressLibrary, startLibrary, tickLibrary } from "@/game/logic/castleLibrary";
 import type { CastleState } from "@/game/logic/castleGame";
-import { chooseStone, lettersNext, lettersOpen, pressLetters, startLetters, tickLetters } from "@/game/logic/moatLetters";
+import { COLUMNS, chooseStone, lettersNext, lettersOpen, pressLetters, startLetters, tapStone, tickLetters } from "@/game/logic/moatLetters";
 import type { QuayPress } from "@/game/logic/quayGame";
-import { choosePicture, pressTapestry, startTapestry, tapestryNext, tapestryOpen, tickTapestry } from "@/game/logic/storyTapestry";
+import { choosePicture, pressTapestry, startTapestry, tapPicture, tapestryNext, tapestryOpen, tickTapestry } from "@/game/logic/storyTapestry";
 
 export interface WordStep {
   state: CastleState;
@@ -23,8 +23,10 @@ export interface WordGame {
   start: (round: number, seed: number, now: number) => CastleState;
   tick: (state: CastleState, now: number) => WordStep;
   press: (state: CastleState, press: QuayPress) => WordStep;
-  /** Chooses the thing at a place, as a tap on its button does. */
+  /** Answers with the thing at a place. */
   choose: (state: CastleState, place: number) => WordStep;
+  /** A tap on the thing at a place, which answers with it as well; only a picture is read first, and hung by one more tap. */
+  tap: (state: CastleState, place: number) => WordStep;
   /** The place that is right now, which places there is something at, and whether what is at one of them would be right too. */
   next: (state: CastleState) => number | null;
   open: (state: CastleState) => readonly boolean[];
@@ -41,21 +43,23 @@ const game = <S extends CastleState>(
   next: (state: S) => number | null,
   open: (state: S) => readonly boolean[],
   fits: (state: S, place: number) => boolean = (state, place) => next(state) === place,
+  tap: (state: S, place: number) => { state: S; events: readonly { type: string }[] } = choose,
 ): WordGame => ({
   id,
   start,
   tick: (state, now) => tick(state as S, now),
   press: (state, p) => press(state as S, p),
   choose: (state, place) => choose(state as S, place),
+  tap: (state, place) => tap(state as S, place),
   next: (state) => next(state as S),
   open: (state) => open(state as S),
   fits: (state, place) => fits(state as S, place),
 });
 
 export const WORD_GAMES: readonly WordGame[] = [
-  game("spelling", startLetters, tickLetters, pressLetters, chooseStone, lettersNext, lettersOpen),
+  game("spelling", startLetters, tickLetters, pressLetters, chooseStone, lettersNext, lettersOpen, undefined, (state, place) => tapStone(state, state.across * COLUMNS + place)),
   game("rhyming", startBanners, tickBanners, pressBanners, chooseBanner, bannersNext, bannersOpen, bannerFits),
-  game("telling", startTapestry, tickTapestry, pressTapestry, choosePicture, tapestryNext, tapestryOpen),
+  game("telling", startTapestry, tickTapestry, pressTapestry, choosePicture, tapestryNext, tapestryOpen, undefined, tapPicture),
   game("shelving", startLibrary, tickLibrary, pressLibrary, chooseBook, libraryNext, libraryOpen),
 ];
 
@@ -99,15 +103,16 @@ export function playWords(play: WordGame, round: number, seed: number, mood: Wor
     if (state.phase !== "play") continue;
     const right = play.next(state);
     if (right === null || (mood === "quiet" && !state.lit)) continue;
-    wait = seconds + 0.4;
+    wait = seconds + 0.45;
     const open = play.open(state);
     const other = mood === "muddled" ? open.findIndex((free, at) => free && !play.fits(state, at) && !wrong.includes(at)) : -1;
     const to = other >= 0 && wrong.length < 3 ? other : right;
-    if (mood === "tapping") take(play.choose(state, to));
+    if (mood === "tapping") take(play.tap(state, to));
     else {
-      const press = toward(state, to);
-      take(play.press(state, press));
-      if (press === "go") wrong = to === right ? [] : [...wrong, to];
+      const step = play.press(state, toward(state, to));
+      take(step);
+      // Whatever answers is heard of; a picture that is only picked out is not.
+      if (step.events.length > 0) wrong = to === right ? [] : [...wrong, to];
     }
   }
   return { state, heard, seconds };

@@ -199,12 +199,13 @@ describe("the castle's games in the hub", () => {
     expect(tapActivity(banners, next(banners)!).events[0]).toMatchObject({ game: "rhyming", event: { type: "up", with: (banners.state as BannersState).word } });
     const books = at("shelving", 2);
     expect(tapActivity(books, next(books)!).events[0]).toMatchObject({ game: "shelving", event: { type: "shelve" } });
-    let story = at("telling");
-    const picture = next(story)!;
-    if (picture === 0) story = pressActivity(story, "right").game;
-    const read = tapActivity(story, picture);
-    expect(read.events).toEqual([]);
-    expect(tapActivity(looked(read.game), picture).events[0]).toMatchObject({ game: "telling", event: { type: "hang" } });
+    for (let seed = 1; seed < 9; seed++) {
+      const story = tickActivity(startActivity("telling", 1, seed, 0), 0.05, STILL).game;
+      const picture = next(story)!;
+      const read = tapActivity(story, picture);
+      expect(read.events, `picture ${picture}`).toEqual([]);
+      expect(tapActivity(looked(read.game), picture).events[0]).toMatchObject({ game: "telling", event: { type: "hang" } });
+    }
   });
 });
 
@@ -237,8 +238,11 @@ describe("the keys at the castle", () => {
       let game = looked(startActivity(id, 1, 7, 0));
       const right = next(game)!;
       const pick = () => (game.state as { pick: number }).pick;
+      // No picture is picked out to begin with: the first press begins the choice.
+      if (id === "telling") game = pressActivity(game, "right").game;
       for (let i = 0; i < 9 && pick() < right; i++) game = pressActivity(game, "right").game;
       expect(pick(), id).toBe(right);
+      game = looked(game);
       const step = pressActivity(game, "go");
       expect(step.events.length, id).toBeGreaterThan(0);
       expect(step.events[0].event.type).not.toMatch(/plop|apart|later|gap/);

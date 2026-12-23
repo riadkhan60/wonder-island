@@ -308,7 +308,7 @@ const SQUARES = new WeakMap<readonly Round[], Map<number, Round[]>>();
 const squareAt = (v: number) => Math.floor(v / SQUARE_SIDE);
 const squareKey = (ix: number, iz: number) => ix * 4096 + iz;
 
-function thingsNear(things: readonly Round[], x: number, z: number): readonly Round[] {
+export function thingsNear(things: readonly Round[], x: number, z: number): readonly Round[] {
   if (things.length <= FEW_THINGS) return things;
   let squares = SQUARES.get(things);
   if (!squares) {
