@@ -87,8 +87,23 @@ describe("the play controls", () => {
     expect(inside(canyon, "Hop out of the digger")).toBeNull();
   });
 
+  it("offers each ride of the fair to get on and, on it, nothing but the way off, in words, on a touch screen as with a keyboard", () => {
+    expect(inside(controls("funfair", true, { nearFairRide: "helter" }), "Ride the big slide")).toContain("<path");
+    expect(controls("funfair", false, { nearFairRide: "carousel" })).toContain("Ride the carousel");
+    const ride = { id: "helter", since: 0, from: { x: 0, y: 0, z: 0 }, seat: 0, told: "in" };
+    for (const touch of [true, false]) {
+      const html = controls("funfair", touch, { fairRide: ride });
+      expect([...html.matchAll(/<button/g)]).toHaveLength(1);
+      expect(html).toContain("Hop off");
+      // The key that does it is named where there is a keyboard.
+      expect(/<kbd[^>]*>E<\/kbd>/.test(html)).toBe(!touch);
+    }
+    // While a card is up there is nothing to press but the card.
+    expect(controls("funfair", true, { fairRide: ride, panel: "settings" })).toBe("");
+  });
+
   it("gives every world's helping job a round button with a picture on it", () => {
-    for (const world of ["forest", "canyon", "town"] as const) {
+    for (const world of ["forest", "canyon", "town", "funfair"] as const) {
       const html = controls(world, true, { nearbyJob: getWorld(world).job.spots[0].id });
       const buttons = [...html.matchAll(/<button[^>]*class="[^"]*pad__talk[^"]*"[^>]*>(.*?)<\/button>/g)];
       expect(buttons, world).toHaveLength(1);

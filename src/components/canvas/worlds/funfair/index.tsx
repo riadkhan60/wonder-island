@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { getScenery } from "@/game/world/funfair/scenery";
 import { BoulderColliders, SolidBodies } from "../../world/Colliders";
 import type { WorldView } from "../types";
+import { Balls, RestingBall } from "./Balls";
 import { Decor } from "./Decor";
 import { FairRunner } from "./FairRunner";
 import { LanternLights } from "./LanternLights";
@@ -14,7 +15,7 @@ import { Roadway } from "./Roadway";
 import { buildTrunks } from "./solids";
 import { GoingRound } from "./GoingRound";
 
-/** What is drawn outside the physics world: the painted run and the paths, what grows and lies about, the lanterns, and what goes round. */
+/** What is drawn outside the physics world: the painted run and the paths, what grows and lies about, the lanterns, what goes round, and the balls. */
 function Scenery() {
   return (
     <>
@@ -22,6 +23,7 @@ function Scenery() {
       <Decor />
       <LanternLights />
       <GoingRound />
+      <Balls />
     </>
   );
 }
@@ -35,6 +37,7 @@ function Solids() {
       <BoulderColliders rocks={boulders} />
       <FairProps />
       <PumpedAnimals />
+      <RestingBall />
       <FairRunner />
     </>
   );

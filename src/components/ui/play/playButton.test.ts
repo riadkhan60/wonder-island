@@ -28,13 +28,15 @@ describe("the action button", () => {
   });
 
   it("gives every job kind an icon of its own", () => {
-    expect(JOB_KINDS).toHaveLength(15);
+    expect(JOB_KINDS).toHaveLength(16);
     const icons = JOB_KINDS.map((kind) => playButton("job", { job: kind })?.icon);
     // A kind with no button of its own would have no icon at all, which is not an icon of its own.
     for (const icon of icons) expect(typeof icon).toBe("string");
-    expect(new Set(icons).size).toBe(15);
+    expect(new Set(icons).size).toBe(16);
     // The town's doors are painted with a brush, on a button the red of a pot of paint.
     expect(playButton("job", { job: "paint" })).toEqual({ icon: "brush", tone: "coral", label: "Paint the door" });
+    // And the fair's soft animals are filled with a pump.
+    expect(playButton("job", { job: "pump" })).toEqual({ icon: "pump", tone: "coral", label: "Pump it up" });
   });
 
   it("plays the music box, and the tune being copied again, but is not there while the box plays or cheers", () => {
@@ -65,6 +67,19 @@ describe("the action button", () => {
     expect(playButton("kart-out", boat)).toEqual({ icon: "boatOut", tone: "sun", label: "Hop out of the boat" });
   });
 
+  it("says ball, with a picture of one, at Lantern Fair, where Milo runs along in a big clear ball", () => {
+    const ball = { vehicle: vehicleIn("funfair")?.kind };
+    expect(playButton("kart-in", ball)).toEqual({ icon: "ballIn", tone: "sun", label: "Hop in the ball" });
+    expect(playButton("kart-out", ball)).toEqual({ icon: "ballOut", tone: "sun", label: "Hop out of the ball" });
+  });
+
+  it("gets on each of the fair's rides by its own name and picture, and off either again", () => {
+    expect(playButton("ride-in", { ride: "helter" })).toEqual({ icon: "slide", tone: "coral", label: "Ride the big slide" });
+    expect(playButton("ride-in", { ride: "carousel" })).toEqual({ icon: "carousel", tone: "coral", label: "Ride the carousel" });
+    expect(playButton("ride-in", {})).toBeNull();
+    expect(playButton("ride-out", {})).toEqual({ icon: "hopOff", tone: "coral", label: "Hop off" });
+  });
+
   it("says digger in Builder's Town and kart in Turbo Canyon", () => {
     const town = { vehicle: vehicleIn("town")?.kind };
     const canyon = { vehicle: vehicleIn("canyon")?.kind };
@@ -81,7 +96,10 @@ describe("the action button", () => {
       playButton("music", {}),
       playButton("cable", { cable: "bottom" }),
       playButton("balloon", {}),
-      ...(["kart", "digger", "boat"] as const).flatMap((vehicle) => [playButton("kart-in", { vehicle }), playButton("kart-out", { vehicle })]),
+      playButton("ride-in", { ride: "helter" }),
+      playButton("ride-in", { ride: "carousel" }),
+      playButton("ride-out", {}),
+      ...(["kart", "digger", "engine", "boat", "ball"] as const).flatMap((vehicle) => [playButton("kart-in", { vehicle }), playButton("kart-out", { vehicle })]),
     ];
     for (const button of buttons) {
       if (!button) throw new Error("a button that should be there is not");

@@ -27,6 +27,7 @@ const WAY_BACK: Record<WorldId, string> = {
   railway: "Back to the railway",
   harbour: "Back to the harbour",
   garden: "Back to the garden",
+  funfair: "Back to the fair",
 };
 
 /** Lines longer than this are set a little smaller on a phone, so they still fit in two lines (see hud.css). */

@@ -58,8 +58,8 @@ export interface MarbleCourse {
 
 export const MARBLES = {
   laps: [2, 3, 3],
-  /** Milo's place on the grid, counted from the front: with friends before him and behind him at first, and then in the last row. */
-  start: [4, 6, 6],
+  /** Milo's place on the grid, counted from the front: in the last row, so that he has everybody before him to see and to roll after, and nobody between him and the camera. */
+  start: 6,
   /** A race that would take longer than this, in seconds, at the pace he is going has fewer laps, and at least the one he is on. */
   longest: 230,
   /** How much of a full push the gentlest and the quickest friend roll with, round by round. */
@@ -210,7 +210,7 @@ export function startMarble(played: number, seed: number, now: number, course: M
   const lanes = shuffle(rng, Array.from({ length: count }, (_, i) => -2.1 + (4.2 * i) / (count - 1)));
   // Lap by lap about as many friends take the one way as the other, and nobody the same way every time.
   const splits = Array.from({ length: laps }, () => shuffle(rng, Array.from({ length: count }, (_, i): RunWay => (i < 3 ? "short" : "run"))));
-  const own = MARBLES.start[level - 1];
+  const own = MARBLES.start;
   const starts = shuffle(rng, course.grid.map((_, i) => i).filter((i) => i !== own));
   const rivals = MARBLE_FRIENDS.map((id, i): MarbleRival => {
     const ways = splits.map((split) => split[i]);

@@ -66,9 +66,9 @@ describe("lining up for the marble run", () => {
         expect(COURSE.open.place(one.ball.x, one.ball.z)).not.toBeNull();
       }
       for (let i = 0; i < all.length; i++) for (let k = i + 1; k < all.length; k++) expect(apart(all[i].ball, all[k].ball)).toBeGreaterThan(BALL.radius * 2 + 0.2);
-      // Friends in front of him to roll after, and in the first round behind him too.
-      expect(state.rivals.filter((rival) => rival.far > state.milo.far + 1).length).toBeGreaterThanOrEqual(4);
-      expect(state.rivals.some((rival) => rival.far < state.milo.far - 1)).toBe(round === 1);
+      // Friends in front of him to roll after, and nobody behind him, where they would be in front of the camera.
+      expect(state.rivals.filter((rival) => rival.far > state.milo.far + 1)).toHaveLength(6);
+      expect(state.rivals.some((rival) => rival.far < state.milo.far - 1)).toBe(false);
     }
   });
 
@@ -132,7 +132,8 @@ describe("a race on the marble run", () => {
   }, 60000);
 
   it("tells his place as it is, and the place at the end is the true one", () => {
-    let told = 5;
+    // He starts in the last row, with six before him.
+    let told = 7;
     const { state } = race(1, along(["run", "run"]), 21, (now, events) => {
       for (const event of events) {
         if (event.type !== "place") continue;

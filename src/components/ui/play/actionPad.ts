@@ -46,7 +46,7 @@ import { gardenAnswers, gardenPad, gardenTask, type GardenPad } from "./gardenPa
  * buttons to go up and down; at the garden's other games, the buttons
  * gardenPad.ts gives.
  */
-export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay" | "wings" | "garden";
+export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay" | "wings" | "garden" | "fair";
 
 export function padKind(id: ActionGameId): PadKind {
   switch (id) {
@@ -101,6 +101,14 @@ export function padKind(id: ActionGameId): PadKind {
     case "slicing":
     case "drumming":
       return "garden";
+    case "marbling":
+      return "drive";
+    case "coasting":
+    case "putting":
+    case "tossing":
+    case "wheeling":
+    case "tiling":
+      return "fair";
   }
 }
 
@@ -191,6 +199,8 @@ export function keyHints(id: ActionGameId): KeyHint[] {
     case "chiming":
     case "routing":
       return railwayKeys(id);
+    case "marbling":
+      return drivingKeys();
     case "sailing":
     case "charting":
       return DRIVING_KEYS.map((hint) => ({ keys: [...hint.keys], what: hint.what }));
@@ -207,6 +217,13 @@ export function keyHints(id: ActionGameId): KeyHint[] {
     case "mirroring":
     case "slicing":
     case "drumming":
+      return [];
+    // And the fair's (see funfairPad.ts).
+    case "coasting":
+    case "putting":
+    case "tossing":
+    case "wheeling":
+    case "tiling":
       return [];
   }
 }

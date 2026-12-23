@@ -11,8 +11,11 @@ import { getGlowTexture, SEE_THROUGH_CORE, sharedUniforms, signMaterial } from "
 
 type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
 
-/** Works out how much of each point may be seen, and has `then` done with it. */
-function meltAway(shader: Shader, then: string): void {
+/**
+ * Works out how much of each point may be seen (`visible`, from 0 to 1), and
+ * has `then` done with it, in the middle of the program's fragment half.
+ */
+export function meltAway(shader: Shader, then: string): void {
   shader.uniforms.uFocus = sharedUniforms.uFocus;
   shader.uniforms.uFocusRadius = sharedUniforms.uFocusRadius;
   shader.uniforms.uFocusFloor = sharedUniforms.uFocusFloor;
@@ -28,6 +31,9 @@ function meltAway(shader: Shader, then: string): void {
       /* glsl */ `#include <project_vertex>
       {
         vec4 seeWorld = vec4( transformed, 1.0 );
+        #ifdef USE_BATCHING
+          seeWorld = batchingMatrix * seeWorld;
+        #endif
         #ifdef USE_INSTANCING
           seeWorld = instanceMatrix * seeWorld;
         #endif
@@ -61,22 +67,30 @@ function meltAway(shader: Shader, then: string): void {
     );
 }
 
-/** Something solid that glows: where it melts, more and more of its dots are left out. */
+/** Something solid melts by more and more of its dots being left out. */
+const GRAIN = /* glsl */ `float grain = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+        if ( visible <= grain ) discard;`;
+
+/** Something solid that glows. */
 export function newGlow(name: string): THREE.MeshBasicMaterial {
   const material = signMaterial.clone();
   material.name = name;
-  material.onBeforeCompile = (shader) =>
-    meltAway(
-      shader,
-      /* glsl */ `float grain = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
-        if ( visible <= grain ) discard;`,
-    );
+  material.onBeforeCompile = (shader) => meltAway(shader, GRAIN);
   material.customProgramCacheKey = () => "fair-glow-see-through";
   return material;
 }
 
 /** What everything that glows and does not change is drawn with. */
 export const glowMaterial = newGlow("glow");
+
+/** What the riders are drawn with: lit by the sun as everything is, and melting away in front of Milo as what glows does, dot by dot. */
+export function newMelting(name: string): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  material.name = name;
+  material.onBeforeCompile = (shader) => meltAway(shader, GRAIN);
+  material.customProgramCacheKey = () => "fair-lit-see-through";
+  return material;
+}
 
 /** A cloud of soft round lights, each always facing whoever looks: so wide in metres, and so strong. Where they melt they grow faint. */
 export function newLights(size: number, opacity: number, map: THREE.Texture = getGlowTexture()): THREE.PointsMaterial {
