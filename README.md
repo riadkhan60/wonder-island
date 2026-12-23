@@ -1656,7 +1656,7 @@ The target is a mid-range Android phone.
 - Only the world Milo is in is built in 3D. Flying away releases the ground, water, trees,
   decorations and special effects of the world he leaves. The small models of the animal friends,
   their little ones and the game pieces are kept, so a return visit does not build them again.
-  Forty-five flights in a row, three rounds through all fifteen worlds, left nothing behind: every
+  Fifty-four flights in a row, three rounds through all eighteen worlds, left nothing behind: every
   world held exactly as many models and textures on its third visit as on its second.
 - Real shadows are drawn only in a square about 76 m wide that moves with Milo, a little ahead of
   where the camera looks. Dino Valley has about twice the ground of the first four worlds, Sunny
@@ -1892,11 +1892,12 @@ The target is a mid-range Android phone.
 - **Auto** picks a level from what the device reports (touch screen, processor cores, memory). If
   the frame rate stays low it steps down a level by itself, and Settings shows which level is in
   use. The few seconds in which the racers of the Canyon Cup are got ready do not count.
-- The first visit to the Next.js build downloads about 5.5 MB compressed. The largest part is the
-  sounds of all fifteen worlds (about 3.6 MB), then the physics engine (about 830 kB); Three.js,
-  React, the framework and the game itself come to about 1,040 kB.
-- The plain-files build is about 10.6 MB on disk, 10.4 MB of it the one script, which also holds the
-  sounds. Where the host compresses text it travels as about 5.3 MB.
+- The first visit to the Next.js build downloads about 4.0 MB compressed. The largest part is the
+  sounds of all eighteen worlds with the tune of the one Milo is in (about 1.7 MB), then Three.js,
+  React, the framework and the game itself (about 1,380 kB) and the physics engine (about 830 kB).
+  The tune of another world, about 170 kB, follows when Milo first flies there.
+- The plain-files build is about 13.0 MB on disk, 12.7 MB of it the one script, which also holds the
+  sounds. Where the host compresses text it travels as about 6.5 MB.
 
 ## Accessibility
 
