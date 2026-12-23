@@ -36,10 +36,19 @@ module.exports = async (page, h) => {
   await h.wait(700);
   should('pressing the place Milo is in puts the card away', !(await now()).open && (await now()).world === 'forest' && !(await now()).panel);
 
-  // A press that was already on its way when the card opened is not an answer to it.
-  await openCard(0);
-  await press(place(open[1]));
-  await h.wait(500);
+  // A press that was already on its way when the card opened is not an answer to it. The page presses by itself, the
+  // moment the button is there: on a busy machine this script's own finger comes too late to be such a press.
+  await W((value) => {
+    new MutationObserver((_, watch) => {
+      const tile = document.querySelector(`dialog.sheet--worlds[open] button[value="${value}"]`);
+      if (!tile) return;
+      watch.disconnect();
+      tile.click();
+      window.__pressedEarly = true;
+    }).observe(document.body, { childList: true, subtree: true, attributes: true });
+  }, open[1]);
+  await openCard(500);
+  should('the page pressed as the card opened', await W(() => window.__pressedEarly === true));
   should('a press just as the card opens is not taken', (await now()).open);
   await h.wait(700);
   await press(place(open[1]));
