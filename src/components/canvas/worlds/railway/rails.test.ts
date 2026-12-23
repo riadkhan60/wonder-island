@@ -1,10 +1,15 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { CAMERA } from "@/game/config/player";
 import { YARD } from "@/game/logic/tenYard";
+import { BRIDGES } from "@/game/world/railway/layout";
 import { GOODS_YARD, TURNTABLE } from "@/game/world/railway/sites";
 import { BASE_HEIGHT, outsideRect } from "@/game/world/railway/terrain";
 import { BALLAST, GAUGE, INNER_LOOP, LOOP, OUTER_LOOP, RAILS, trackDistance } from "@/game/world/railway/tracks";
-import { buildRailway, buildTurntable, LAY, RAIL_TOP, spotOn, stations, YARD_LINES, YARD_RUNS } from "./rails";
+import { getWorld } from "@/game/world/worlds";
+import { topAt } from "../../lib/geometry";
+import { buildViaduct } from "./landmarks";
+import { buildRailway, buildTurntable, LAY, RAIL_TOP, spotOn, stations, trackMaterial, YARD_LINES, YARD_RUNS } from "./rails";
 import { TRACK } from "./palette";
 
 const railway = buildRailway();
@@ -63,6 +68,45 @@ describe("the tracks as they are laid", () => {
   it("faces every top up to the sky", () => {
     // Look down on the ballast between the rails and beside them, on both loops: something is there.
     for (const z of [LOOP.south, LOOP.south + LOOP.gap]) for (const out of [-0.8, -0.2, 0.2, 0.8]) expect(under(-20.3, z + out)).not.toBeNull();
+  });
+
+  it("shows its rails and sleepers on its ballast from far off on a small screen too", () => {
+    // A material can have its faces drawn nearer than they lie: by so much for every dot of the screen, the more the steeper their depth
+    // runs across it. Level ballast far off runs away steeply, and the side of a rail that stands on it not at all.
+    const { polygonOffset, polygonOffsetFactor, polygonOffsetUnits } = trackMaterial;
+    const pull = polygonOffset ? -polygonOffsetFactor : 0;
+    const dot = (2 * Math.tan((CAMERA.fov * Math.PI) / 360)) / 360;
+    for (const eye of [2.5, 4, 8]) {
+      for (const far of [10, 25, 50, 100, 200]) {
+        const nearer = (pull * dot * far * far) / eye;
+        for (const top of [LAY.sleeper, LAY.rail]) {
+          // Half way up its side: how far behind it the eye would come down on the ballast.
+          const high = (top - LAY.ballast) / 2;
+          expect(nearer, `${far} m off, ${eye} m up`).toBeLessThan((far * high) / (eye - high));
+        }
+      }
+    }
+    expect(polygonOffset && polygonOffsetUnits !== 0).toBe(false);
+  });
+
+  it("needs no such pull to be seen on what it lies on: level ground, and the viaduct's deck, both a little lower than its ballast", () => {
+    const { groundHeight } = getWorld("railway");
+    const [viaduct] = BRIDGES;
+    const deck = buildViaduct(viaduct);
+    const { position } = railway.attributes;
+    const onTheViaduct: [x: number, z: number][] = [];
+    for (let i = 0; i < position.count; i++) {
+      const [x, z] = [position.getX(i), position.getZ(i)];
+      const lies = groundHeight(x, z) - BASE_HEIGHT;
+      expect(lies, `${x}, ${z}`).toBeLessThan(0.002);
+      if (lies < -0.002) onTheViaduct.push([x, z]);
+    }
+    expect(onTheViaduct.length).toBeGreaterThan(100);
+    for (const [x, z] of onTheViaduct.filter((_, i) => i % 9 === 0)) {
+      const below = topAt(deck, x - viaduct.x, z - viaduct.z)! - BASE_HEIGHT;
+      expect(below, `${x}, ${z}`).toBeGreaterThan(-0.01);
+      expect(below, `${x}, ${z}`).toBeLessThan(LAY.ballast - 0.01);
+    }
   });
 
   it("costs no more than a small hill", () => {

@@ -261,6 +261,43 @@ describe("the tunes, which take the most room", () => {
     expect(log.at(-1)).toBe("music-beach fade 0 to 0.275 in 1500");
   });
 
+  it("are asked for once however often Milo flies to and fro before they are here", async () => {
+    const { audio, reads } = await begun();
+    audio.setMusic("music-snow");
+    audio.setMusic("music");
+    audio.setMusic("music-snow");
+    expect(reads).toEqual([soundUrl("music-snow")]);
+  });
+
+  it("start again when he is back before the other world's tune was here", async () => {
+    const { audio, log } = await begun();
+    audio.setMusic("music-snow");
+    audio.setMusic("music");
+    expect(log).toEqual(["music unload", "music stop", "music volume 0", "music play loop", "music fade 0 to 0.275 in 1500"]);
+  });
+
+  it("wait for the game to ask for its sounds: which world Milo is in and how loud it is may be told first", () => {
+    const { browser, reads } = fakeBrowser();
+    const audio = new AudioManager(browser);
+    audio.applySettings({ music: 0.5, sound: 0.8, musicOn: false, soundOn: true });
+    audio.applySettings({ music: 0.5, sound: 0.8, musicOn: true, soundOn: true });
+    audio.setMusic("music-castle");
+    expect(reads).toEqual([]);
+    audio.prepare();
+    expect(reads.filter((url) => url.includes("music"))).toEqual([soundUrl("music-castle")]);
+  });
+
+  it("start at the first touch, if they were wanted before it", async () => {
+    const { browser, log, arrive } = fakeBrowser();
+    const audio = new AudioManager(browser);
+    audio.prepare();
+    await arrive(...SHORT_SOUNDS, "music");
+    audio.startMusic();
+    expect(log).toEqual([]);
+    audio.load();
+    expect(log.at(-1)).toBe("music fade 0 to 0.275 in 1500");
+  });
+
   it("are left alone if they arrive after Milo has flown on", async () => {
     const { audio, made, log, arrive } = await begun();
     audio.setMusic("music-snow");
@@ -295,6 +332,16 @@ describe("where there can be no sound", () => {
     const audio = new AudioManager(browser);
     expect(audio.available).toBe(true);
     audio.prepare();
+    expect(audio.available).toBe(true);
+  });
+
+  it("does not give up at the first file that is missing, while others are still on their way", async () => {
+    const { browser, arrive, fail } = fakeBrowser();
+    const audio = new AudioManager(browser);
+    audio.prepare();
+    await fail("star");
+    expect(audio.available).toBe(true);
+    await arrive("gem");
     expect(audio.available).toBe(true);
   });
 

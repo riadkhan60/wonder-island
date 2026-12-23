@@ -1,22 +1,23 @@
 # Wonder Island
 
 A gentle 3D browser game for children aged 4 to 9. The player is Milo, a small bunny, who explores
-fifteen little worlds: Rainbow Forest, Snowflake Hills, Seashell Bay, Maple Meadow, Dino Valley,
+eighteen little worlds: Rainbow Forest, Snowflake Hills, Seashell Bay, Maple Meadow, Dino Valley,
 Sunny Savanna, Jungle Falls, Stardust Moon, Sparkle Reef, Breezy Peaks, Turbo Canyon, Builder's
-Town, Whistle Junction, Puffin Harbour and Dewdrop Garden. In each one he collects stars, helps an
+Town, Whistle Junction, Puffin Harbour, Dewdrop Garden, Cogwheel City, Storybook Castle and Lantern
+Fair. In each one he collects stars, helps an
 animal family, plays games with the friends who live there, looks for hidden gems, lends a hand at
 six places around the island and copies the tunes of a music box by hopping on singing stones. A
 hot-air balloon flies him from one world to another.
 
-The last eleven are the big ones, each with twenty stars, five animal friends, four games and eight
-hidden gems (seven friends and six games from Turbo Canyon on). Dino Valley is about twice the size
-of the first four worlds, Sunny Savanna is bigger still, and Jungle Falls, Stardust Moon, Sparkle
-Reef and Breezy Peaks are bigger again. Builder's Town and the three newest, Whistle Junction,
-Puffin Harbour and Dewdrop Garden, are a little wider than those, and Turbo Canyon is the biggest of
-all. On the moon Milo jumps twice as high and floats down slowly, and on the reef, at the bottom of
-a warm sea, he swims. On Breezy Peaks, a mountain with snow on top, the games leave the play mats
-behind: Milo races a sled down the snow, flies round the mountain on an eagle's back, climbs a rock
-of letters and rounds up lambs, and a cable car carries him up to the summit.
+The last fourteen are the big ones, each with twenty stars, five animal friends, four games and
+eight hidden gems (seven friends and six games from Turbo Canyon on). Dino Valley is about twice the
+size of the first four worlds, Sunny Savanna is bigger still, and Jungle Falls, Stardust Moon,
+Sparkle Reef and Breezy Peaks are bigger again. Builder's Town and the six after it are a little
+wider than those, and Turbo Canyon is the biggest of all. On the moon Milo jumps twice as high and
+floats down slowly, and on the reef, at the bottom of a warm sea, he swims. On Breezy Peaks, a
+mountain with snow on top, the games leave the play mats behind: Milo races a sled down the snow,
+flies round the mountain on an eagle's back, climbs a rock of letters and rounds up lambs, and a
+cable car carries him up to the summit.
 
 The last five worlds are for children a little older, about six to nine, and in each of them Milo
 has something of his own to drive, sail or fly:
@@ -265,9 +266,9 @@ site of your own, and the folder when the game has to live somewhere that only t
 | Swim up (Sparkle Reef) | Hold `Space`; let go to sink slowly | Hold the same button, called Swim up there |
 | Talk, next line | `E` or `Enter` | Talk button, then Next in the speech bubble |
 | Balloon ride | `E` next to the balloon | Balloon button, shown next to the balloon |
-| Help out (water, light, build, plant, dig, fill, hang up, launch, wake, fly, raise, paint, polish, mend, prop up) | `E` next to the place | The button shown next to it |
+| Help out (water, light, build, plant, dig, fill, hang up, launch, wake, fly, raise, paint, polish, mend, prop up, wind up, open, pump up) | `E` next to the place | The button shown next to it |
 | Music box: play a tune, hear it again | `E` next to the box | Music button, shown next to the box |
-| Copy a tune | Walk or hop onto the stones (the little drums in Sunny Savanna, the logs in Jungle Falls, the crystals on Stardust Moon, the shells in Sparkle Reef, the stones under the cowbells on Breezy Peaks, the barrels in Turbo Canyon, the pipes in Builder's Town, the sleepers at Whistle Junction, the glass floats in Puffin Harbour, the toadstools in Dewdrop Garden) | Same |
+| Copy a tune | Walk or hop onto the stones (the little drums in Sunny Savanna, the logs in Jungle Falls, the crystals on Stardust Moon, the shells in Sparkle Reef, the stones under the cowbells on Breezy Peaks, the barrels in Turbo Canyon, the pipes in Builder's Town, the sleepers at Whistle Junction, the glass floats in Puffin Harbour, the toadstools in Dewdrop Garden, the cogs in Cogwheel City, the cushions in Storybook Castle, the lanterns at Lantern Fair) | Same |
 | Steer the sled (Breezy Peaks) | Hold `←` or `→` (or `A`, `D`) | Hold the arrow buttons in the bottom corners |
 | Fly up or down with Skye (Breezy Peaks) | `↑` or `↓` (or `W`, `S`) | The up and down buttons at the side |
 | Pick a hold on the climb (Breezy Peaks) | `←`, `↑` or `→` for the left, middle or right hold, or click its letter | Tap its letter |
@@ -289,7 +290,16 @@ site of your own, and the folder when the game has to live somewhere that only t
 | Sail the boat (Puffin Harbour) | The kart's keys: `↑` to go, `↓` to brake, then back up, `←` `→` to steer | The kart's steering buttons and pedals |
 | Hop on Shimmer the dragonfly, or land (Dewdrop Garden) | `E` next to her, and `E` again to land at any moment | Hop on Shimmer button, shown next to her, and Land while flying |
 | Fly Shimmer (Dewdrop Garden) | Hold `↑` to fly and `←` or `→` to turn; `Space` for up and `↓` for down | Joystick, and the up and down buttons at the right |
-| The games played standing (Whistle Junction, Puffin Harbour, Dewdrop Garden) | The arrow keys to choose and `Space` to do it; each game shows its keys on a card | The buttons along the bottom of the screen, each with its name; a butterfly's squares are touched themselves |
+| Hop in or out of the hover racer (Cogwheel City) | `E` next to the racer, and `E` again to hop out at any moment | Hop in the racer button, shown next to it, and Hop out of the racer while driving |
+| Drive the hover racer (Cogwheel City) | The kart's keys, and `Space` to hop | The kart's steering buttons and pedals, and the round Hop button over them |
+| Ride the letter tube (Cogwheel City) | `E` at either end | Ride the letter tube button, shown at either end |
+| Ride Domino the pony, or hop down (Storybook Castle) | `E` next to her, and `E` again to hop down at any moment | Ride Domino button, shown next to her, and Hop down while riding |
+| Guide Domino (Storybook Castle) | Hold `↑` to go and `↓` for whoa, `←` `→` to steer, `Space` to jump | Steering buttons bottom left; Go, Whoa and Jump bottom right |
+| Float in Esme's bubble (Storybook Castle) | `E` at one of its three hoops, and `E` again to come down early | Ride the bubble button, shown at a hoop, and Down, please on the way |
+| Hop in or out of the ball (Lantern Fair) | `E` next to the ball, and `E` again to hop out at any moment | Hop in the ball button, shown next to it, and Hop out of the ball while rolling |
+| Roll the ball (Lantern Fair) | The kart's keys: `↑` to go, `↓` to brake, then back up, `←` `→` to steer | The kart's steering buttons and pedals |
+| The helter-skelter and the carousel (Lantern Fair) | `E` next to them, and `E` again to hop off at any moment | Ride the big slide or Ride the carousel button, shown there, and Hop off while riding |
+| The games played standing (Whistle Junction and the worlds after it) | The arrow keys to choose and `Space` to do it, in some with `Z` and `X` as well; each game shows its keys on a card | The buttons along the bottom of the screen, each with its name; a butterfly's squares, the cards, the stones and the banners are touched themselves |
 | Look around | Drag with the mouse, or `Z` and `X` | Drag on the picture |
 | Zoom | Mouse wheel | Pinch |
 | Pause | `Esc` or `P` | Pause button, top right |
@@ -304,9 +314,10 @@ there, and Arlo's questions at the skittles are answered with the number buttons
 In Builder's Town two games are driven in the digger, with a Scoop button added at the sand pile,
 and the other four are worked from where Milo stands, with two or three big round buttons in the
 bottom corners of the screen for the crane, the scale and the ramp. The planks and the pipes are
-simply tapped. In the three newest worlds one or two games are played at the controls of the engine,
-the boat or the dragonfly, just as Milo drives, sails or flies between the games, and the others
-with a few big named buttons: "Whistle!", "Send it!", "Pay!", "All fair!", "Plant", "Shine".
+simply tapped. In the six newest worlds one or two games are played at the controls of the engine,
+the boat, the dragonfly, the hover racer, the pony or the ball, just as Milo gets about between the
+games, and the others with a few big named buttons: "Whistle!", "Send it!", "Pay!", "All fair!",
+"Plant", "Shine".
 
 ## What is in the game
 
@@ -317,7 +328,8 @@ In every world:
   slowly, under the sea puts on a bubble helmet and swims, and on the mountain sits in a sled, rides
   on an eagle's back, climbs and rides in a cable car, in the canyon drives his own kart, in
   the town his own digger and at the junction his own steam engine, in the harbour sails his own
-  boat and in the garden rides on a dragonfly.
+  boat, in the garden rides on a dragonfly, in the city hovers about in a racer with no wheels, at
+  the castle rides a pony and at the fair runs along inside a big clear ball.
 - **Hidden gems** that float a little above the ground, with no beam of light to give them away.
   The sticker book has a clue for each one ("Behind the igloo.", "Beside the little rowing boat.")
   and reads it aloud when it is pressed.
@@ -328,20 +340,24 @@ In every world:
   rockets whoosh up among the stars, sleepy clams yawn open to show their pearls, kites lying in
   the grass climb into the breeze, race flags that have slid down their poles fly at the top
   again, new front doors of bare wood get their coat of paint, dull brass bells shine, torn fishing
-  nets are made whole and drooping seedlings stand up tall. A sparkle now and then shows
+  nets are made whole, drooping seedlings stand up tall, clockwork robots walk again once they are
+  wound up, sleepy windows open on a picture and soft elephants are pumped up to be bounced on. A
+  sparkle now and then shows
   where help is still needed, and the sticker book has a clue for each place.
 - **A music box** with five singing stones in an arc behind it (eight in Dino Valley, eight little
   drums in Sunny Savanna, eight hollow logs in Jungle Falls, eight crystals on Stardust Moon, eight
   scallop shells in Sparkle Reef, eight round stones under cowbells on Breezy Peaks, eight
   painted barrels in Turbo Canyon, eight concrete pipes in Builder's Town, eight sleepers at Whistle
-  Junction, eight glass floats in Puffin Harbour and eight toadstools in Dewdrop Garden). It plays a
+  Junction, eight glass floats in Puffin Harbour, eight toadstools in Dewdrop Garden, eight cogs in
+  Cogwheel City, eight velvet cushions in Storybook Castle and eight lanterns at Lantern Fair). It
+  plays a
   short tune, lighting up each stone as its note sounds, and then it is Milo's turn: he walks or
   hops onto the same stones in the same order. A row of dots on the screen shows the tune, and fills
   in with each right stone. There are three tunes, of two, three and four notes, each starting like
   the one before. Copying all three earns the world's music sticker; after that the box plays new
   tunes just for fun.
-- **Rewards**: a hundred and fifty-four stickers, eighty levels (Little Hopper to Hero of Dewdrop
-  Garden) and a sticker book that shows what has been found in the world Milo is in and
+- **Rewards**: a hundred and ninety stickers, ninety-eight levels (Little Hopper to Hero of Lantern
+  Fair) and a sticker book that shows what has been found in the world Milo is in and
   what is still waiting.
 - **Menus**: title screen, pause, settings (music, sounds, voice, picture quality, full screen), a
   page for grown-ups and a "start over" that asks first.
@@ -970,6 +986,150 @@ In every world:
 - **Six seedlings** have drooped. Milo props each one up with a twig, and it stands tall from then
   on.
 
+### Cogwheel City
+
+- **An inventors' city where everything is worked by something else**, with cream walls, copper
+  roofs, teal glass and bright enamel under a clear morning sky. One story can be followed with a
+  finger from end to end: the canal turns the water wheel at the Gear Works, the wheel turns a train
+  of gears as tall as houses over the rooftops, and the last of them turns the moving pavement up
+  the avenue from Milo's Copper Pot to Switch Square and the Tower of Mirrors. Nothing in the city
+  turns by itself. There are reels of wire to hop up to the roofs, a big copper spring to bounce on
+  and a big flat gear in the park that turns slowly with whoever stands on it.
+- **Milo's hover racer** floats a hand's breadth up. It has the kart's wheel and pedals and one
+  button more, Hop, but no wheels to bite: it slides wide in a bend and glides on when the child
+  lets go, so a bend is turned into early. It goes down every street and through the parks, and it
+  floats on water too, only slower, so a hop that comes too late is a splash and a slow climb up the
+  far bank. Every bump is soft, and Milo can get out anywhere.
+- **The letter tube** puffs Milo through teal glass over the rooftops, from the Letter House to the
+  balcony of the tower and back again.
+- **Twenty stars**, among them one up on the roofs, one on the tower's balcony, one high over the
+  spring and three to catch by hopping in the racer.
+- **A rescue**: the five joeys of Kora the koala, Widget, Gadget, Gizmo, Sprocket and Rivet, have
+  wandered off among the inventions. Find them, and they follow Milo home to the Copper Pot.
+- **Six games**, three rounds each. A row of cards or a train of gears that is not right yet is "a
+  prototype", the word inventors are proudest of, and help lights up after two tries or a quiet
+  while:
+  - **The Hover Cup**, with Jett the lynx. Laps of the city against all seven friends, the joeys
+    riding with Kora: two in the first round and three after that. Strips on the road push whoever
+    floats over them, and the canal that runs across it is there to be hopped. Any place finishes
+    the round, and once the first friend is home everybody finishes the lap they are on.
+  - **Robot Orders**, with Ada the crow. The child lays a row of cards and presses Go, and Tock the
+    clockwork robot does just what they say. In the second round a short row is done three times
+    over, so the part of the way that comes again and again has to be found; in the third there is a
+    card that says "until the wall", and one row has to bring both Tock and Tick home from different
+    places.
+  - **Gear Train**, with Gordon the gorilla. First the child fills the empty pegs with gears that
+    reach one another and turns the handle. Then the train is whole, and which way will its last
+    gear turn? In the third round the last gear has to ring a bell twice for each turn of the
+    handle, or once, or every other time.
+  - **Bright Sparks**, with Greta the gecko. A small toy battery sends a spark round the wires, and
+    the lamp lights when the spark has a way there and back. The child closes the gaps, then finds
+    out which things let a spark through, then what each switch is for.
+  - **Bounce the Beam**, with Iris the lemur. The child turns the mirrors with the light sweeping as
+    they turn, and wakes sleepy flowers with it: with one mirror, then round corners with two and
+    three, then with a glass that shares the light between two sisters who only wake together.
+  - **The Sorting Machine**, with Pascal the platypus. Odds and ends come along the belt and wait at
+    the gate for as long as the child likes. They are sorted by one thing, then by two things at
+    once, round and striped, and in the third round the machine sorts by a rule of its own, and the
+    child watches it and finds out which.
+- **Eight hidden gems**, one of them on the last of the roofs and one round the back of the tower's
+  balcony, the others behind the works and houses and out along the shore.
+- **Eight singing cogs** in a ring in the north-east, with the music box beside them.
+- **Six clockwork robots** have run down, and Milo winds them up again. Other small round robots
+  stroll the streets, sweeping, carrying and waving.
+
+### Storybook Castle
+
+- **A honey-stone castle out of a picture book, in long afternoon light**, a home and a library and
+  never a fortress. Inside its moat lie a courtyard with a well, a great hall open at the front, a
+  library that climbs a whole tower, a kitchen garden and a stair of giant books to hop up. Round it
+  is a park down to the sea, with a riding meadow and stables, a hedge maze low enough to see over,
+  an orchard on a hill and the den of Esme the dragon with its bubble pool. Milo's house is a big
+  book stood open like a tent.
+- **Domino**, a black and white pony, carries Milo about. Go asks her on through walk, trot, canter
+  and gallop, Whoa slows her, and Jump gives one long floating leap. The faster she goes, the wider
+  she turns. She is asked with a word and never pulled or kicked; a jump that is asked for too late
+  is stepped over with care, nobody falls off, and at the end she gets a pat and an apple.
+- **Esme's soap bubble** floats Milo over the walls between the den, the courtyard and the maze, and
+  comes down early if he asks.
+- **Twenty stars**, among them one on top of the giant books, one in the middle of the maze, one
+  inside the great hall and three over hedges, to be caught by a leap on Domino.
+- **A rescue**: Esme's five dragonets, Toasty, Dimple, Wisp, Cinder and Waffle, have wandered off
+  about the castle. They breathe nothing but bubbles and golden sparkles.
+- **Six games**, three rounds each, in which letters become words. What is to be read is never read
+  out at once: a button with a speaker says it whenever the child asks, and help comes by itself
+  after two tries or a quiet while:
+  - **The Castle Gallop**, with Leo the lion. Laps round the castle against all seven friends on
+    ponies of their own, the dragonets up behind Esme: two laps with four jumps in each, two with
+    six, three with eight. Banners over the way say *canter* before a sharp bend and *gallop* where
+    the way is clear. The friends keep near Milo at any speed, and whatever place he comes in, the
+    round is finished and everybody is cheered.
+  - **Royal Orders**, with Tabitha the tiger. The child reads a written order and does it on Domino
+    in the riding meadow: one thing to do, then a place to stop that turns on a little word like
+    *behind* or *between*, then two things in the order asked.
+  - **Moat Letters**, with Cordelia the swan. A picture stands on the far bank and the stones across
+    the moat have letters on them, and Milo spells the word as he hops over: three letters, then two
+    that go together at the start, then a word with its middle missing.
+  - **Rhyme Banners**, with Percy the peacock. The child hangs up the banners that rhyme, takes down
+    the one that does not, and at last changes the first letter to make new words. Percy makes a
+    verse of them all.
+  - **The Story Tapestry**, with Walter the wolf. The pictures of a little story hang mixed up, each
+    with its sentence, three of them, then four, then five. The child hangs them in the order they
+    happened, *first*, *then*, *after that* and *at last*, and the tapestry plays the story through.
+  - **The Castle Library**, with Pandora the panda. Books go on the shelf in the order of the
+    alphabet: by their first letter, then one more in its place among four, then by the second
+    letter.
+- **Eight hidden gems**, behind Milo's book house, Esme's den and the stables, in corners of the
+  kitchen garden and the maze, on Orchard Hill, by the spring and on the bank of the moat.
+- **Eight velvet cushions** that sing, with the music box beside them.
+- **Six sleepy windows** with their shutters closed. Each shutter has half a word on it, *rain* and
+  *bow*, and when Milo opens them the picture that the two make together is behind them.
+
+### Lantern Fair
+
+- **A summer fair at dusk, all round a lake**, hung with strings of lanterns. Beside the water and
+  the marble run stand a big wheel, a coaster, a golf green with a windmill, a tent of pegs for
+  hoops, a shell stage, painted wagons and stalls, where nothing is sold and nothing is won or lost
+  by luck. The sky is dark blue and gold and the ground as light as by day, so everything is as easy
+  to see as anywhere else.
+- **Milo's ball**, big and clear, with Milo running along inside it. It is quicker down a slope and
+  slower up one, and it is free to roll anywhere on the grass and round the marble run, a smooth
+  lilac channel 431 meters round that dips and climbs over the hills. He can hop out at any moment.
+- **Two rides**: the helter-skelter, up inside in a basket and down the slide on a mat, and the
+  carousel, about twice round. One button gets him off again at any moment.
+- **Twenty stars**, among them one high above the jumping cloth, one on top of three show drums, one
+  at the end of the jetty, one high up the side of the marble run and one behind the painted wagons.
+- **A rescue**: the five batlings of Vera the bat, Dusky, Velvet, Echo, Inky and Tinsel, have
+  fluttered off about the fair. At home in the Hanging House they hang by their feet from their
+  rail.
+- **Six games**, three rounds each. Help lights up after two tries or a quiet while, and the friend
+  tells the task again when a child has been still for some time:
+  - **Marble Run Laps**, with Paco the pangolin. Milo and all seven friends roll their balls round
+    the run, two laps, then three. At the fork a grassy way is shorter and the smooth way longer:
+    once Milo has been both ways Paco says which was quicker for him, as it really was. Friends who
+    get well ahead take it easy, and everybody is cheered home.
+  - **Build the Coaster**, with Posy the possum. A car rolls over hill after hill with nothing to
+    push it, and every hill costs it a step. The child puts three hills in order, then five, and in
+    the third round the hills stand and the start is raised just high enough. Then Milo rides what
+    he has built.
+  - **Lantern Golf**, with Kiri the kiwi. The child turns the arrow, counts the rings and pushes a
+    glowing ball just as hard: straight, then off a wall, then into a windmill that makes a quarter
+    turn before the ball comes out again.
+  - **Hoop Toss**, with Tulip the tapir. The pegs are worth 2, 3, 5 and 10, and every hoop lands on
+    the peg it is thrown at. The child makes the number Tulip says, with as many hoops as they like,
+    then with just three, then the same number in two ways.
+  - **The Big Wheel**, with Wallace the wombat. A quarter, a half, three quarters or right round?
+    The child turns the wheel to bring a friend to the platform, then thinks of the way round as
+    well, and in the third round says who will be at the platform or the top before it moves.
+  - **Tile the Stage**, with Nina the nightingale. The child turns tiles and lays them with no gap
+    and nothing over the edge, and counts the squares they cover. In the third round the very same
+    tiles cover two floors that look quite different, and take just as many squares.
+- **Eight hidden gems**, behind Milo's tent, the Hanging House, the helter-skelter and the cocoa
+  stall, beside the coaster, up the bank behind the golf green, by the grassy dish and far in the
+  north.
+- **Eight singing lanterns** in a ring, with the music box beside them.
+- **Six soft elephants** lie flat, and Milo pumps them up. From then on each is a bouncer.
+
 ### From one world to another
 
 - A **hot-air balloon** stands next to Milo's home in each world. Snowflake Hills opens once Milo
@@ -977,8 +1137,10 @@ In every world:
   Sunny Savanna at forty-five, Jungle Falls at sixty, Stardust Moon at seventy-five, Sparkle Reef
   at ninety, Breezy Peaks at a hundred and five, Turbo Canyon at a hundred and twenty,
   Builder's Town at a hundred and thirty-five, Whistle Junction at a hundred and fifty, Puffin
-  Harbour at a hundred and sixty-five and Dewdrop Garden at a hundred and eighty, counted over all
-  worlds; a card says so the moment it happens and offers the first flight.
+  Harbour at a hundred and sixty-five, Dewdrop Garden at a hundred and eighty, Cogwheel City at a
+  hundred and ninety-five, Storybook Castle at two hundred and ten and Lantern Fair at two hundred
+  and twenty-five, counted over all worlds; a card says so the moment it happens and offers the
+  first flight.
 - The **Worlds** button on the title screen opens the same card as the balloon, a page of a sticker
   book with a place for every world. A world that is open is a sticker, with its picture, its name
   and the stars found there, and touching it flies there. One that is not open yet is the faint
@@ -1011,14 +1173,14 @@ So they are a bonus:
   them after the world's own goals, with a clue for each gem and each place to help and one for
   the music box.
 
-Sunny Savanna, Jungle Falls, Stardust Moon, Sparkle Reef, Breezy Peaks, Turbo Canyon, Builder's
-Town, Whistle Junction, Puffin Harbour and Dewdrop Garden came after all of this and have their
-gems, their jobs and their music boxes from the start. Their gems belong to them as Dino Valley's
-do; their jobs and music boxes, as in every world, earn stickers of their own (Pool Filler and
-Savanna Music Maker, Birdhouse Helper and Jungle Music Maker, Rocket Launcher and Moon Music Maker,
-Clam Waker and Reef Music Maker, Kite Flyer and Peaks Music Maker, Flag Raiser and Canyon Music
-Maker, Door Painter and Town Music Maker, Bell Polisher and Railway Music Maker, Net Mender and
-Harbour Music Maker, Seedling Helper and Garden Music Maker) and are never needed to finish them.
+The worlds from Sunny Savanna on came after all of this and have their gems, their jobs and their
+music boxes from the start. Their gems belong to them as Dino Valley's do; their jobs and music
+boxes, as in every world, earn stickers of their own (Pool Filler and Savanna Music Maker, Birdhouse
+Helper and Jungle Music Maker, Rocket Launcher and Moon Music Maker, Clam Waker and Reef Music
+Maker, Kite Flyer and Peaks Music Maker, Flag Raiser and Canyon Music Maker, Door Painter and Town
+Music Maker, Bell Polisher and Railway Music Maker, Net Mender and Harbour Music Maker, Seedling
+Helper and Garden Music Maker, Clockwork Helper and City Music Maker, Window Helper and Castle Music
+Maker, Animal Pumper and Fair Music Maker) and are never needed to finish them.
 
 ## Made for young children
 
@@ -1032,7 +1194,7 @@ Harbour Music Maker, Seedling Helper and Garden Music Maker) and are never neede
   Milo, a sled that comes to a fork waits there until the child has chosen a way, and a race with
   too few whooshes is simply run again. Skye hovers in front of each place in the sky until the
   child has chosen, and the lambs wait in their meadow for as long as it takes. None of the games in
-  Builder's Town and the three worlds after it has a clock either: the help that comes after a long
+  Builder's Town and the six worlds after it has a clock either: the help that comes after a long
   quiet while is never shown counting, Gilbert's station clock tells a time and counts nothing down,
   a race waits for whoever is behind, and the light on Griff's row of beats waits for a child's
   first tap for as long as it takes.
@@ -1066,8 +1228,13 @@ Harbour Music Maker, Seedling Helper and Garden Music Maker) and are never neede
   and it stops by itself before the end of a line. His boat is turned softly aside by shores,
   jetties and buoys and never tips, it can always back out of wherever it is, and it lets him out
   only at a landing. Shimmer hovers as soon as nothing is pressed, so there is no way to fall, and
-  sets him down only where he can stand. In all three a game can be left at any moment, and what
-  Milo rides is never out of reach: it waits where he left it, or comes to him.
+  sets him down only where he can stand. His hover racer floats on water as well as on land and
+  bumps softly off everything. Domino is asked with a word, never pulled or kicked; she steps over
+  what she has not been asked to jump in time, nobody falls off, and there are no guards, prisoners
+  or battles in the castle, not in its stories either. His ball only ever touches softly, it is kept
+  in the run by ropes of lanterns for as long as a race lasts, and at the fair nothing is won or
+  lost by luck and nobody calls a child to one more go. In all of them a game can be left at any
+  moment, and what Milo rides is never out of reach: it waits where he left it, or comes to him.
 - Every puzzle can be tried as often as the child likes. A wrong answer gets a friendly hint such as
   "That basket is red. Try another one!", "That is the number two. Count again and try another one!"
   or, for a row of shells, the row said aloud by its colors: "Pink, blue, pink, blue, pink… Try
@@ -1085,11 +1252,11 @@ Harbour Music Maker, Seedling Helper and Garden Music Maker) and are never neede
   stopped short. Try one notch higher!", and the scale says which side is heavier and what to do
   about it. After a few such tries, or a long quiet while, the thing to try next lights up: the
   block and its place, the plank that fits, the button to press, the pipe to turn, or the way to the
-  sand pile with an arrow on Digby's card. In the three newest worlds whatever a child tries is
+  sand pile with an arrow on Digby's card. In the six newest worlds whatever a child tries is
   answered with what it is and what might help: "This is 30. Go on to 40!", "7 and 2 make 9.", "This
-  is C2. Look at the chart and sail on!", "That makes
-  6. Put a little more!", "The left part is bigger. Move the cutter that way!". After a few tries
-     the thing to press, the place to stop or the square to paint lights up there as well.
+  is C2. Look at the chart and sail on!", "That makes 6. Put a little more!", "The left part is
+  bigger. Move the cutter that way!". After a few tries the thing to press, the place to stop or the
+  square to paint lights up there as well.
 - The music box never hurries a child. Milo's turn lasts as long as he likes, a wrong stone only
   means hearing the same tune again, and after the third time the next stone to hop on glows softly.
   A stone he only walks across on his way to another just sings: it counts against the tune only if
@@ -1127,17 +1294,20 @@ src/
     world/                What a world is (types.ts), the list of worlds (worlds.ts), where music
                           boxes and their stones stand (music.ts)
       forest/ snow/ beach/ meadow/ valley/ savanna/ jungle/ moon/ reef/ peaks/ canyon/ town/
-      railway/ harbour/ garden/
+      railway/ harbour/ garden/ city/ castle/ funfair/
                           One folder per world: terrain height, where everything stands, scenery,
                           on the mountain the courses of its games and the cable car's line, in
                           the canyon the circuit and the grounds its games are driven on, in the
-                          town its streets and the sites of its six games, and at the junction its
-                          tracks and the points that join them
+                          town its streets and the sites of its six games, at the junction its
+                          tracks and the points that join them, in the city its race road and the
+                          letter tube, round the castle the course of the Gallop, and at the fair
+                          the marble run
     logic/                Movement and swimming, progress and levels, the twenty-eight games on
                           play mats, the four played on the mountain and the six in each of the
-                          five worlds after it, who races in the Canyon Cup, the kart, the digger,
-                          the steam engine, the boat and the dragonfly, how a kart or a boat finds
-                          a way round things, the cable car, the music box's tunes, conversations,
+                          eight worlds after it, who races in the Canyon Cup, the kart, the digger,
+                          the steam engine, the boat, the dragonfly, the hover racer, the pony and
+                          the ball, how a kart, a boat or a pony finds a way round things, the
+                          cable car and the other rides, the music box's tunes, conversations,
                           spoken lines
     input/                Keyboard, joystick, camera gestures, multi-touch taps
     state/                Zustand stores, the save format, browser storage, a small event bus
@@ -1180,7 +1350,16 @@ src/
                           watering can, the apple, the silk bridge, Shimmer and the damselflies,
                           the rings, the vegetable patch, the dew leaves, the paper butterfly, the
                           cakes and the drum)
-      characters/         Milo and his bubble helmet, the seventy-seven friends, the little ones,
+      worlds/city/        (the city's: its streets and canal, the water wheel and the great gears
+                          over the roofs, the Copper Pot, the tower and the letter tube, the hover
+                          racers, the robots, and the boards, belts and mirrors of its games)
+      worlds/castle/      (the castle's: its walls, towers, hall and library, the bridges and the
+                          moat, the maze, Domino and the friends' ponies, the soap bubble, and the
+                          stones, banners, pictures and books of its games)
+      worlds/funfair/     (the fair's: the marble run and its lanterns, the big wheel, the
+                          coaster, the golf green, the tent of pegs, the stage, the helter-skelter
+                          and the carousel, the balls, the bats' rail and the soft elephants)
+      characters/         Milo and his bubble helmet, the ninety-eight friends, the little ones,
                           the player controller
       camera/             Follow camera and its controls
       collectibles/       Stars and gems
@@ -1208,9 +1387,9 @@ A few choices worth knowing about:
   a pull of its own (the moon's is half the usual, which is all it takes for Milo to jump twice as
   high there) and water to swim in (Sparkle Reef's, with a ceiling below the waves). The rules,
   the save, the interface and the shared parts of the 3D scene ask the world Milo is in for these
-  instead of importing one particular world. That is what let fourteen more worlds arrive without
-  rewriting how Rainbow Forest plays, and let the last three be built side by side, each on a branch
-  of its own, and joined afterwards.
+  instead of importing one particular world. That is what let seventeen more worlds arrive without
+  rewriting how Rainbow Forest plays, and let the last six be built three at a time, side by side,
+  each on a branch of its own, and joined afterwards.
 - **Swimming is a jump held down.** Where a world has water to swim in, `logic/locomotion.ts`
   turns a held jump button into a kick upwards every so often, wherever Milo is in the water, and
   lets him sink under the world's own pull between kicks; he never rises faster than would carry
@@ -1284,13 +1463,23 @@ A few choices worth knowing about:
 - **Shimmer is flown, not driven.** `logic/dragonflyFlight.ts` moves her in all three directions
   among the stems, petals and pots that `logic/gardenAir.ts` lists, and works out where she can set
   Milo down. Free flying and Pond Laps go by the same rules.
-- **The games of the last three worlds share their patience.** What every game of a world does alike
-  is written once (`logic/railRound.ts` for the junction, `logic/quayGame.ts` for the quay): a clock
-  that stops while the game is paused, the help that lights up after a try or two or a quiet while,
-  the count of what has come out and the cheer at the end. Where the pieces of each game stand at a
-  moment is plain numbers again (`playKit.ts`, `quayKit.ts` and `play.ts` in the worlds' folders
-  under `components/canvas`), so a finger always lands on what is drawn and the tests need no
-  browser.
+- **The racer, the pony and the ball are karts to everything that watches them.** Each has a place,
+  a heading and a speed as a kart has, so the camera, the wheel on the screen and the rules for
+  getting in and out are the kart's, and each moves by a module of its own. `logic/hover.ts` turns
+  at once where the wheel points and goes on sliding the way it was going for a moment, over water
+  as over road. `logic/pony.ts` takes Domino up through her four gaits, turns her tighter the slower
+  she goes, remembers a jump that is asked for in good time and has her step over one that is not.
+  `logic/ball.ts` lets the slope pull at a ball all the while. For a child who has lost the way on
+  Domino, `logic/ponyTrail.ts` finds one round the walls, over the bridges and out at the gates, and
+  spreads the looking over the moments before the arrow is shown.
+- **The games of the last six worlds share their patience.** What every game of a world does alike
+  is written once (`logic/railRound.ts` for the junction, `logic/quayGame.ts` for the quay,
+  `logic/workbench.ts` for the city's benches, `logic/castleGame.ts` for the games of words and
+  `logic/fairGame.ts` for the fair): a clock that stops while the game is paused, the help that
+  lights up after a try or two or a quiet while, the count of what has come out and the cheer at the
+  end. Where the pieces of each game stand at a moment is plain numbers again (`playKit.ts`,
+  `quayKit.ts`, `play.ts` and their like in the worlds' folders under `components/canvas`), so a
+  finger always lands on what is drawn and the tests need no browser.
 - **The voice takes turns.** `audio/director.ts` decides when each line is said. A friend's call
   waits for whatever is being said; what is said of the child's answer follows straight after the
   call it answers; a call the child has already answered is never said late; a quick word that
@@ -1866,6 +2055,37 @@ The target is a mid-range Android phone.
   saddle, and the parts of the cakes; what stops Milo at each building; and the views of the games,
   which keep what a child plays with in sight on every shape of screen. So are the sounds each world
   asks for, and what each friend says.
+- The racer, the pony and the ball have tests of their own in `src/game/logic` too, and each of them
+  goes the same at any number of pictures a second, bumps softly off what it meets and can always
+  get away again. The racer turns on the spot, floats up the bank out of any water, and hops once
+  for every press; asked for a little before the edge of the canal, the hop waits for the edge
+  itself. Domino clears every jump at every gait, asked at any moment from well before it to the
+  last, and steps over one that nobody asked her to leap; she never stands on top of one and never
+  goes into deep water, and Milo is set down beside her wherever he asks. The ball stays where it
+  stands until Milo runs, however steep it is there, is stopped by the brake on any slope, and gets
+  a child on a good way every few seconds everywhere in the marble run, even with the wheel held
+  hard over.
+- So have the eighteen games of Cogwheel City, Storybook Castle and Lantern Fair. In the fifteen
+  that are not races, following what lights up comes to the end of every round from wherever the
+  child has got to. The three races are finished in any place and by anybody: the Hover Cup at a
+  tenth of the speed or standing still half the time, the Gallop by a rider who holds Go and forgets
+  a jump, the marble run by a child who only holds Go. What the games say is checked against what is
+  so. In Robot Orders a row of cards does exactly what it says, and the help begins with the first
+  card from the left that is in the way; in Gear Train the friend says which gear does not touch and
+  why; in Bright Sparks no spark ever goes home by a way without a lamp; at the Sorting Machine the
+  help names a rule only once the things that have gone through show it. An order of the Royal
+  Orders means just one place, and neither a stop to think nor a touch of Go is taken for an answer.
+  The castle's games are for reading, so an order, a banner or a sentence of a story is never read
+  out by itself before it has been tried or help has come; whoever wants to hear it presses the
+  speaker. At the fair every hill that was too tall is told of with how high the car got, every
+  number of the last round at the Hoop Toss can be made in more ways than one, and every floor of
+  the stage can be covered with its tiles. Nothing is ever taken away for a try, and the words of
+  all eighteen are short and never say that a child is wrong.
+- Their models are checked without a browser as well: the twenty-one new friends, each in a kart of
+  their own in the Cup, and the joeys, dragonets and batlings; what stops Milo at each building; the
+  ponies' legs at every gait, the robots, the gears, whose teeth always meet a gap, the letters on
+  the stones and banners, the batlings hanging from their rail; and the views of the games on every
+  shape of screen. So are the sounds each world asks for, and what each friend says.
 - Each of the first twelve worlds was played from start to finish by a script in Chromium on a
   1280×720 screen (Turbo Canyon and Builder's Town on a 960×540 one), in the production build, once
   its job and music box were finished: Dino Valley a second time after the change that let its box
@@ -2000,7 +2220,7 @@ The target is a mid-range Android phone.
   phones held sideways from 568×320 to 932×430, and tablets. Each was measured in its first and
   third round with its friend's longest line on the screen, and Bridge Builder also at a ditch with
   its three planks on offer. In the production build nothing overlaps, leaves the screen or is
-smaller than 44 px at any of them. The check is a script in the repository
+  smaller than 44 px at any of them. The check is a script in the repository
   (`tools/play/scenarios/town-fit.js`), and it was shown to notice: with three rules of the styles
   put back as they had been, it finds 46 of the 118 sizes at fault in Digger Dig. Before those
   rules, on a 375×667 phone in Safari, whose bars leave 553 px of height, the Scoop button reached
@@ -2052,11 +2272,10 @@ smaller than 44 px at any of them. The check is a script in the repository
   from them and 57 px from Pause; on narrower screens it sits below the bar. With nine worlds the
   same 468 were measured again for Sparkle Reef and Dino Valley, and again none touches either; with
   ten, Breezy Peaks' 234 were measured too, with eleven, Turbo Canyon's 234, with twelve, Builder's
-  Town's 234, and with
-fifteen, 234 for each of the three newest worlds, and none touches either. With a notch imitated at
-both ends of a phone held
-  sideways (47 px kept free at 844×390, in the development build) the longest note has 12 px to
-  either side and breaks onto two lines, after its words and never inside its count.
+  Town's 234, and with fifteen, 234 for each of the three worlds that had just come, and none
+  touches either. With a notch imitated at both ends of a phone held sideways (47 px kept free at
+  844×390, in the development build) the longest note has 12 px to either side and breaks onto two
+  lines, after its words and never inside its count.
 - On Breezy Peaks a note for something just found could cover a mountain game's name plate. Those
   games are played out on the mountain itself, so a child can find something partway through one:
   the sled run's star in the middle of a race, the stars Skye flies past, or whatever Milo comes

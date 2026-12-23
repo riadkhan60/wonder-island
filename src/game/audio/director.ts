@@ -654,6 +654,7 @@ const digs = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind =
 
 /** Whether it is the city's hover racer. */
 const hovers = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "hover";
+
 /** The mountain's cabin clunks; the city's letter tube draws Milo in and pops him out. */
 const rideSound = (end: keyof typeof TUBE_SOUNDS): SfxId => (useProgressStore.getState().world === "city" ? TUBE_SOUNDS[end] : "clunk");
 

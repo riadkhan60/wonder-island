@@ -11,8 +11,19 @@ import { BASE_HEIGHT } from "@/game/world/railway/terrain";
 import { BALLAST, BRANCH_EDGES, GAUGE, HALT_IDS, INNER_LOOP, LOOP, OUTER_LOOP, RAILS } from "@/game/world/railway/tracks";
 import { groundTrack, poseAt, type Track } from "@/game/world/track";
 import { YARD } from "@/game/logic/tenYard";
+import { solidMaterial } from "../../lib/materials";
 import { Mason } from "./mason";
 import { BRICK, PAINT, STONE, TIMBER, TRACK } from "./palette";
+
+/**
+ * What the tracks are drawn with. Not what roads are drawn with, which pulls
+ * a face the nearer the steeper its depth runs across the screen: far off on
+ * a small screen that brought the level ballast metres nearer, over the
+ * upright sides of the sleepers and rails that stand on it, and all that was
+ * left of a track was a grey band. The tracks lie clear of the level ground,
+ * so they need no such pull.
+ */
+export const trackMaterial = solidMaterial;
 
 /** How a track is laid: heights over the level ground, and the sizes of its sleepers and rails. Milo walks over all of it. */
 export const LAY = {
