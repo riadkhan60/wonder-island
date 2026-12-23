@@ -11,9 +11,10 @@ import { LANTERN_POLES, LANTERN_STRINGS, START_ARCH_POLES, type StringSpec } fro
 import { LAKE, LANTERN_TREE_SITE } from "@/game/world/funfair/sites";
 import { terrainHeight } from "@/game/world/funfair/terrain";
 import type { Point3 } from "@/game/world/types";
-import { at, ball, cylinder, paint, part, rod, sheet, tube, turned, type Vec3 } from "../../lib/geometry";
-import { bunting, built, lantern, star, stripedPole, type Built, type LanternShape } from "./kit";
+import { at, ball, cylinder, paint, part, sheet, skin, tube, turned, type Vec3 } from "../../lib/geometry";
+import { bunting, built, lantern, star, stripedPole, together, type Built, type LanternShape } from "./kit";
 import { CREAM, GOLD, PAINT, ROPE, WOOD, type LampTone } from "./palette";
+import { buildPathLamps } from "./placing";
 
 const TURN = Math.PI * 2;
 const isArch = (string: StringSpec): boolean => string.from === START_ARCH_POLES[0];
@@ -53,7 +54,15 @@ export function buildStrings(): Built {
     const { x, y, z } = stringAt(string, t);
     return [x, y, z];
   };
-  const ropes = LANTERN_STRINGS.flatMap((string) => Array.from({ length: steps }, (_, k) => part(rod(point(string, k / steps), point(string, (k + 1) / steps), 0.022, 3), ROPE)));
+  // A string is three-cornered: nobody sees that of something as thin as this.
+  const round = (string: StringSpec, t: number): Vec3[] => {
+    const [x, y, z] = point(string, t);
+    const [a, b] = [LANTERN_POLES[string.from], LANTERN_POLES[string.to]];
+    const wide = Math.hypot(b.x - a.x, b.z - a.z);
+    const [dx, dz] = [(-(b.z - a.z) / wide) * 0.022, ((b.x - a.x) / wide) * 0.022];
+    return [[x, y + 0.025, z], [x + dx, y - 0.014, z + dz], [x - dx, y - 0.014, z - dz], [x, y + 0.025, z]];
+  };
+  const ropes = LANTERN_STRINGS.map((string) => paint(skin(Array.from({ length: steps + 1 }, (_, k) => round(string, k / steps)), true), ROPE));
   return built(ropes, HANGING.flatMap((lamp) => lantern(lamp.shape, lamp.tone, lamp.size, 6).map((g) => at(g, { p: [lamp.x, lamp.y, lamp.z], r: [0, lamp.shape === "star" ? starYaw(lamp.string) : 0, 0] }))));
 }
 
@@ -80,10 +89,10 @@ export function buildPoles(): Built {
       put(part(ball(0.26, 2), GOLD, { p: [0, pole.height + 0.2, 0] }));
       return;
     }
-    put(part(cylinder(0.07, 0.1, pole.height + 0.3, 7), WOOD.dark, { p: [0, (pole.height - 0.3) / 2, 0] }));
-    put(part(turned([[0.2, -0.35], [0.2, 0.22], [0.13, 0.42], [0, 0.44]], 8), [PAINT.violet, PAINT.teal, PAINT.rose][i % 3]));
-    put(part(cylinder(0.115, 0.115, 0.1, 8), GOLD, { p: [0, pole.height - 0.16, 0] }));
-    put(part(ball(0.13, 1), GOLD, { p: [0, pole.height + 0.04, 0] }));
+    put(part(cylinder(0.07, 0.1, pole.height + 0.3, 7, true), WOOD.dark, { p: [0, (pole.height - 0.3) / 2, 0] }));
+    put(part(turned([[0.2, -0.35], [0.2, 0.22], [0.08, 0.44]], 8), [PAINT.violet, PAINT.teal, PAINT.rose][i % 3]));
+    // The gold ring near the top and the gold ball on it are turned in one piece.
+    put(part(turned([[0.06, -0.24], [0.115, -0.2], [0.115, -0.11], [0.05, -0.08], [0.13, 0.02], [0.09, 0.13], [0, 0.17]], 6), GOLD, { p: [0, pole.height, 0] }));
   });
   const [a, b] = START_ARCH_POLES.map((i) => LANTERN_POLES[i]);
   const top = (t: number, over: number): Vec3 => [lerp(a.x, b.x, t), lerp(a.y + a.height, b.y + b.height, t) - 0.15 + Math.sin(Math.PI * t) * 1.15 + over, lerp(a.z, b.z, t)];
@@ -93,6 +102,9 @@ export function buildPoles(): Built {
   for (const [t0, t1] of [[0.03, 0.5], [0.5, 0.97]]) solid.push(...bunting(top(t0, -0.15), top(t1, -0.15), 0.15, 9, [PAINT.plum, CREAM], 0.44));
   return built(solid);
 }
+
+/** All the lanterns that stand still, with whatever carries them: poles, strings, and the little lamps along the paths. */
+export const buildLanterns = (): Built => together(buildPoles(), buildStrings(), buildPathLamps());
 
 // ---------------------------------------------------------------------------
 // On the lake, and in the air

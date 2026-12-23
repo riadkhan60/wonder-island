@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { WHEEL } from "@/game/world/funfair/layout";
 import { CAROUSEL_RING } from "@/game/world/funfair/rides";
 import type { Point3 } from "@/game/world/types";
-import { at, ball, box, cone, cylinder, merge, paint, paintFaces, part, rod, torus, tube, turned, type Vec3 } from "../../lib/geometry";
+import { at, ball, cone, cylinder, merge, paint, paintFaces, part, rod, torus, tube, turned, type Vec3 } from "../../lib/geometry";
 import { bulbs, built, ring, ringOf, roundWall, sliceOf, star, tentRoof, valance, type Built } from "./kit";
 import { WHEELWORK } from "./landmarks";
 import { CLOTH, CREAM, GOLD, LAMP, PAINT, WOOD } from "./palette";
@@ -73,7 +73,7 @@ export function buildRim(): Built {
   const on = (angle: number, r: number, z: number): Vec3 => [-Math.sin(angle) * r, -Math.cos(angle) * r, z];
   for (const side of [-1, 1]) {
     const z = (side * gauge) / 2;
-    solid.push(part(torus(reach, 0.1, 48, 6), CREAM, { p: [0, 0, z] }), part(torus(reach * 0.52, 0.06, 32, 5), GOLD, { p: [0, 0, z * 0.94] }));
+    solid.push(part(torus(reach, 0.1, 44, 5), CREAM, { p: [0, 0, z] }), part(torus(reach * 0.52, 0.06, 28, 4), GOLD, { p: [0, 0, z * 0.94] }));
     for (let k = 0; k < 8; k++) {
       // The four spokes the cabins hang from are broad and red, so that a quarter of the wheel can be seen.
       const main = k % 2 === 0;
@@ -82,12 +82,12 @@ export function buildRim(): Built {
   }
   for (let k = 0; k < 24; k++) {
     const pin = k % 6 === 0;
-    solid.push(part(rod(on((k * TURN) / 24, reach, -gauge / 2 - (pin ? 0.12 : 0)), on((k * TURN) / 24, reach, gauge / 2 + (pin ? 0.12 : 0)), pin ? 0.09 : 0.045, 6), pin ? GOLD : CREAM));
+    solid.push(part(rod(on((k * TURN) / 24, reach, -gauge / 2 - (pin ? 0.12 : 0)), on((k * TURN) / 24, reach, gauge / 2 + (pin ? 0.12 : 0)), pin ? 0.09 : 0.045, pin ? 6 : 4), pin ? GOLD : CREAM));
   }
   const lights = Array.from({ length: 24 }, (_, k) => k).filter((k) => k % 3 !== 0).flatMap((k) => [-1, 1].map((side) => on((k * TURN) / 24, reach, side * (gauge / 2 + 0.14))));
   const globes = [1, 3, 5, 7].map((k, i) => {
     const [pale, deep] = LAMP[(["aqua", "gold", "lilac", "peach"] as const)[i]];
-    return paintFaces(at(ball(0.36, 2), { p: on((k * TURN) / 8, reach, 0) }), (p) => (Math.abs(p.z) < 0.17 ? pale : deep));
+    return paintFaces(at(ball(0.36, 1), { p: on((k * TURN) / 8, reach, 0) }), (p) => (Math.abs(p.z) < 0.17 ? pale : deep));
   });
   return built(solid, [...bulbs(lights, 0.085, ["gold", "rose"]), ...globes]);
 }
@@ -101,13 +101,13 @@ export function buildCabin(): Built {
   const rim = floor + 0.5;
   const tinted = (geometry: THREE.BufferGeometry, colour: string) => paint(geometry, colour, 1);
   const solid = [
-    tinted(turned([[radius * 0.62, floor - 0.12], [radius * 0.86, floor + 0.02], [radius, floor + 0.26], [radius, rim]], 14), "#ffffff"),
-    part(turned([[radius - 0.05, rim], [radius - 0.06, floor + 0.24], [radius * 0.6, floor], [0, floor]], 14), CLOTH.inside),
-    part(ring(radius - 0.07, radius + 0.05, 0.08, 14), CREAM, { p: [0, rim + 0.05, 0] }),
-    part(ring(radius * 0.99, radius + 0.025, 0.1, 14), CREAM, { p: [0, floor + 0.32, 0] }),
+    tinted(turned([[radius * 0.62, floor - 0.12], [radius * 0.86, floor + 0.02], [radius, floor + 0.26], [radius, rim]], 12), "#ffffff"),
+    part(turned([[radius - 0.05, rim], [radius - 0.06, floor + 0.24], [radius * 0.6, floor], [0, floor]], 12), CLOTH.inside),
+    part(ring(radius - 0.07, radius + 0.05, 0.08, 12), CREAM, { p: [0, rim + 0.05, 0] }),
+    part(ring(radius * 0.99, radius + 0.025, 0.1, 12), CREAM, { p: [0, floor + 0.32, 0] }),
     part(cylinder(0.1, 0.32, 0.1, 10), WOOD.deep, { p: [0, floor - 0.13, 0] }),
-    tinted(turned([[radius + 0.12, eaves], [radius * 0.6, eaves + 0.17], [0.12, eaves + 0.34]], 14), "#ffffff"),
-    part(at(turned([[0.1, eaves + 0.3], [radius * 0.6, eaves + 0.14], [radius + 0.1, eaves - 0.02]], 14), {}), CLOTH.inside),
+    tinted(turned([[radius + 0.12, eaves], [radius * 0.6, eaves + 0.17], [0.12, eaves + 0.34]], 12), "#ffffff"),
+    part(at(turned([[0.1, eaves + 0.3], [radius * 0.6, eaves + 0.14], [radius + 0.1, eaves - 0.02]], 12), {}), CLOTH.inside),
     part(cylinder(0.05, 0.05, 0.12, 6), GOLD, { p: [0, -0.02, 0] }),
     part(torus(0.07, 0.03, 8, 4), GOLD, { p: [0, 0.01, 0], r: [0, Math.PI / 2, 0] }),
   ];
@@ -150,7 +150,7 @@ export function buildCarouselTop(): Built {
     ...round(tentRoof(4.92, 1.42, [PAINT.rose, CREAM], slices, CLOTH.inside)),
     ...round(valance(4.92, slices, 0.46, [CREAM, PAINT.rose])),
     at(star(0.27, GOLD, 0.1), { p: [0, eaves + 1.55, 0] }),
-    part(torus(4.7, 0.06, 32, 4), WOOD.plain, { p: [0, eaves, 0], r: [Math.PI / 2, 0, 0] }),
+    part(torus(4.7, 0.06, 24, 3), WOOD.plain, { p: [0, eaves, 0], r: [Math.PI / 2, 0, 0] }),
   ];
   for (const [x, , z] of polesOf()) solid.push(part(cylinder(0.042, 0.042, eaves + 0.3 - top, 6), GOLD, { p: [x, (top + eaves + 0.3) / 2, z] }));
   for (let k = 0; k < 8; k++) {
@@ -160,26 +160,34 @@ export function buildCarouselTop(): Built {
   return built(solid, [...bulbs(ringOf(slices * 2, 4.97, eaves + 0.03), 0.075, ["gold", "rose"]), ...bulbs(ringOf(16, inner + 0.6, 3.52), 0.06, ["aqua", "gold"])]);
 }
 
+/** The blanket of a carousel's animal: a band round the middle of its body, a little bigger than the body is there. */
+const blanket = (wide: number, high: number, long: number, down: number) =>
+  part(turned([[0.965, -0.36], [1.045, -0.12], [1.045, 0.12], [0.965, 0.36]], 12), "#ffffff", { p: [0, down, -0.02], r: [Math.PI / 2, 0, 0], s: [wide, long, high] }, 1);
+
+/** Its saddle, plum with a gold roll at either end. */
+const saddle = (wide: number) => [
+  part(ball(1, 1), PAINT.plum, { p: [0, -0.03, -0.02], s: [wide, 0.057, 0.22] }),
+  ...[-1, 1].map((z) => part(ball(1, 0), GOLD, { p: [0, 0.005, -0.02 + z * 0.22], s: [wide * 0.8, 0.055, 0.055] })),
+];
+
 /** A painted wooden pony, its back on the origin, running along +z. Its mane, its tail and its blanket take the colour it is given. */
 export function buildPony(): THREE.BufferGeometry {
   const coat = "#fff0da";
   const leg = (x: number, hip: Vec3, knee: Vec3, hoof: Vec3) => [
-    part(tube([{ p: [x, hip[1], hip[2]], r: 0.09 }, { p: [x, knee[1], knee[2]], r: 0.06 }, { p: [x, hoof[1], hoof[2]], r: 0.045 }], 6, 2), coat),
-    part(cylinder(0.05, 0.065, 0.08, 7), GOLD, { p: [x, hoof[1] - 0.02, hoof[2]] }),
+    part(tube([{ p: [x, hip[1], hip[2]], r: 0.09 }, { p: [x, knee[1], knee[2]], r: 0.06 }, { p: [x, hoof[1], hoof[2]], r: 0.045 }], 5, 1), coat),
+    part(cylinder(0.05, 0.065, 0.08, 6), GOLD, { p: [x, hoof[1] - 0.02, hoof[2]] }),
   ];
   return merge([
     part(ball(1, 2), coat, { p: [0, -0.3, -0.02], s: [0.27, 0.285, 0.5] }),
     part(ball(1, 1), coat, { p: [0, -0.24, 0.34], s: [0.21, 0.26, 0.25] }),
-    part(tube([{ p: [0, -0.18, 0.4], r: 0.17 }, { p: [0, 0.18, 0.58], r: 0.125 }, { p: [0, 0.42, 0.65], r: 0.11 }], 8, 3), coat),
-    part(ball(1, 2), coat, { p: [0, 0.46, 0.78], r: [0.45, 0, 0], s: [0.115, 0.13, 0.23] }),
-    part(ball(1, 1), "#ffcfb0", { p: [0, 0.37, 0.96], s: [0.085, 0.085, 0.09] }),
-    ...[-1, 1].flatMap((x) => [part(cone(0.045, 0.15, 6), coat, { p: [x * 0.065, 0.63, 0.68], r: [0, 0, -x * 0.2] }), part(ball(0.027, 1), EYE, { p: [x * 0.1, 0.5, 0.85] })]),
-    ...[[0.6, 0.6], [0.46, 0.53], [0.3, 0.5], [0.13, 0.42], [-0.02, 0.32]].map(([y, z], i) => part(ball(1, 1), "#ffffff", { p: [0, y, z], s: [0.055, 0.1, 0.11 + i * 0.008] }, 1)),
-    part(tube([{ p: [0, -0.14, -0.46], r: 0.05 }, { p: [0, -0.18, -0.68], r: 0.1 }, { p: [0, -0.5, -0.78], r: 0.05 }], 7, 3), "#ffffff", {}, 1),
-    // The blanket is the middle of the body once more, a little bigger, under a saddle with gold ends.
-    part(ball(1, 2), "#ffffff", { p: [0, -0.3, -0.02], s: [0.292, 0.3, 0.27] }, 1),
-    part(ball(1, 1), PAINT.plum, { p: [0, -0.03, -0.02], s: [0.17, 0.055, 0.22] }),
-    ...[-1, 1].map((z) => part(ball(1, 1), GOLD, { p: [0, 0.005, -0.02 + z * 0.22], s: [0.13, 0.05, 0.05] })),
+    part(tube([{ p: [0, -0.18, 0.4], r: 0.17 }, { p: [0, 0.18, 0.58], r: 0.125 }, { p: [0, 0.42, 0.65], r: 0.11 }], 7, 2), coat),
+    part(ball(1, 1), coat, { p: [0, 0.46, 0.78], r: [0.45, 0, 0], s: [0.12, 0.135, 0.235] }),
+    part(ball(1, 0), "#ffcfb0", { p: [0, 0.37, 0.96], s: [0.09, 0.09, 0.09] }),
+    ...[-1, 1].flatMap((x) => [part(cone(0.045, 0.15, 5), coat, { p: [x * 0.065, 0.63, 0.68], r: [0, 0, -x * 0.2] }), part(ball(0.03, 0), EYE, { p: [x * 0.1, 0.5, 0.85] })]),
+    ...[[0.6, 0.6], [0.46, 0.53], [0.3, 0.5], [0.13, 0.42], [-0.02, 0.32]].map(([y, z], i) => part(ball(1, 0), "#ffffff", { p: [0, y, z], r: [i, 0, 0], s: [0.06, 0.11, 0.12 + i * 0.008] }, 1)),
+    part(tube([{ p: [0, -0.14, -0.46], r: 0.05 }, { p: [0, -0.18, -0.68], r: 0.1 }, { p: [0, -0.5, -0.78], r: 0.05 }], 6, 2), "#ffffff", {}, 1),
+    blanket(0.27, 0.285, 0.5, -0.3),
+    ...saddle(0.17),
     ...leg(-0.14, [0, -0.42, 0.34], [0, -0.52, 0.6], [0, -0.68, 0.5]),
     ...leg(0.14, [0, -0.42, 0.34], [0, -0.57, 0.5], [0, -0.7, 0.34]),
     ...leg(-0.15, [0, -0.42, -0.32], [0, -0.55, -0.46], [0, -0.68, -0.66]),
@@ -192,21 +200,19 @@ export function buildGoose(): THREE.BufferGeometry {
   const down = "#fffaf0";
   return merge([
     part(ball(1, 2), down, { p: [0, -0.31, -0.02], s: [0.3, 0.3, 0.55] }),
-    part(cone(0.17, 0.36, 8), down, { p: [0, -0.18, -0.6], r: [-2.0, 0, 0] }),
-    part(tube([{ p: [0, -0.2, 0.36], r: 0.18 }, { p: [0, 0.1, 0.56], r: 0.115 }, { p: [0, 0.4, 0.53], r: 0.09 }, { p: [0, 0.6, 0.6], r: 0.1 }], 8, 3), down),
-    part(ball(1, 2), down, { p: [0, 0.65, 0.68], s: [0.12, 0.125, 0.16] }),
-    part(cone(0.07, 0.24, 7), PAINT.orange, { p: [0, 0.62, 0.9], r: [Math.PI / 2 + 0.12, 0, 0] }),
+    part(cone(0.17, 0.36, 7), down, { p: [0, -0.18, -0.6], r: [-2.0, 0, 0] }),
+    part(tube([{ p: [0, -0.2, 0.36], r: 0.18 }, { p: [0, 0.1, 0.56], r: 0.115 }, { p: [0, 0.4, 0.53], r: 0.09 }, { p: [0, 0.6, 0.6], r: 0.1 }], 7, 2), down),
+    part(ball(1, 1), down, { p: [0, 0.65, 0.68], s: [0.125, 0.13, 0.165] }),
+    part(cone(0.07, 0.24, 6), PAINT.orange, { p: [0, 0.62, 0.9], r: [Math.PI / 2 + 0.12, 0, 0] }),
     ...[-1, 1].flatMap((x) => [
-      part(ball(0.026, 1), EYE, { p: [x * 0.095, 0.7, 0.76] }),
-      part(ball(1, 2), "#ffffff", { p: [x * 0.29, -0.27, -0.12], r: [-0.18, 0, x * 0.12], s: [0.075, 0.2, 0.42] }, 1),
-      part(ball(1, 1), "#ffffff", { p: [x * 0.27, -0.12, -0.46], r: [-0.3, 0, 0], s: [0.05, 0.1, 0.2] }, 1),
-      part(ball(1, 1), PAINT.orange, { p: [x * 0.13, -0.62, 0.02], s: [0.07, 0.035, 0.14] }),
+      part(ball(0.03, 0), EYE, { p: [x * 0.095, 0.7, 0.76] }),
+      part(ball(1, 1), "#ffffff", { p: [x * 0.29, -0.27, -0.12], r: [-0.18, 0, x * 0.12], s: [0.08, 0.205, 0.43] }, 1),
+      part(ball(1, 0), "#ffffff", { p: [x * 0.27, -0.12, -0.46], r: [-0.3, 0, 0], s: [0.055, 0.11, 0.21] }, 1),
+      part(ball(1, 0), PAINT.orange, { p: [x * 0.13, -0.62, 0.02], s: [0.075, 0.04, 0.15] }),
     ]),
-    part(torus(0.125, 0.045, 12, 5), "#ffffff", { p: [0, 0.03, 0.52], r: [Math.PI / 2 - 0.45, 0, 0] }, 1),
-    part(ball(0.055, 1), GOLD, { p: [0, -0.02, 0.66] }),
-    part(ball(1, 1), PAINT.plum, { p: [0, -0.03, -0.02], s: [0.19, 0.06, 0.23] }),
-    ...[-1, 1].map((z) => part(ball(1, 1), GOLD, { p: [0, 0.005, -0.02 + z * 0.23], s: [0.14, 0.05, 0.05] })),
-    part(box(0.02, 0.02, 0.02), GOLD, { p: [0, -0.05, 0] }),
+    part(torus(0.125, 0.045, 10, 4), "#ffffff", { p: [0, 0.03, 0.52], r: [Math.PI / 2 - 0.45, 0, 0] }, 1),
+    part(ball(0.058, 0), GOLD, { p: [0, -0.02, 0.66] }),
+    ...saddle(0.18),
   ]);
 }
 

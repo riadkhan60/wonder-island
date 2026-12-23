@@ -9,6 +9,7 @@ import { FairRunner } from "./FairRunner";
 import { LanternLights } from "./LanternLights";
 import { FUNFAIR_LOOK } from "./look";
 import { FairProps } from "./Props";
+import { PumpedAnimals } from "./PumpedAnimals";
 import { Roadway } from "./Roadway";
 import { buildTrunks } from "./solids";
 import { GoingRound } from "./GoingRound";
@@ -33,6 +34,7 @@ function Solids() {
       <SolidBodies build={buildTrunks} />
       <BoulderColliders rocks={boulders} />
       <FairProps />
+      <PumpedAnimals />
       <FairRunner />
     </>
   );

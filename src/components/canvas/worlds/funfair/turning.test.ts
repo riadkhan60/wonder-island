@@ -128,7 +128,7 @@ describe("the carousel", () => {
   });
 });
 
-it("costs little to turn: everything that moves together is painted, lit and under thirty thousand triangles", () => {
+it("costs little to turn: everything that moves together is painted, lit and under eighteen thousand triangles", () => {
   let count = 0;
   const add = (geometry: THREE.BufferGeometry | null, times = 1) => {
     if (!geometry) return;
@@ -142,5 +142,5 @@ it("costs little to turn: everything that moves together is painted, lit and und
   }
   add(buildPony(), 4);
   add(buildGoose(), 4);
-  expect(count).toBeLessThan(30_000);
+  expect(count).toBeLessThan(18_000);
 });

@@ -7,7 +7,7 @@ import { COASTER_SITE, GOLF_SITE, HANGING_HOUSE_SITE, RAIL, STAGE_SITE } from "@
 import { terrainHeight } from "@/game/world/funfair/terrain";
 import { GREEN as PUTTING } from "@/game/logic/lanternGolf";
 import { bounds, corners, ready, triangles } from "@/test/models";
-import { type Built, joined } from "./kit";
+import { type Built, gathered, joined } from "./kit";
 import {
   buildCarouselStand,
   buildCloth,
@@ -63,7 +63,18 @@ describe("the landmarks of Lantern Fair", () => {
     expect(Math.max(...points(build()).map((p) => Math.hypot(p.x, p.z)))).toBeLessThan(radius + (radius > 6 ? 0 : 0.35));
   });
 
-  it("are painted and lit, whatever they are made of, and cost no more than ninety thousand triangles together", () => {
+  it("are drawn place by place where the sun falls on them, and all together where they glow or lie flat, with nothing lost", () => {
+    const built = () => Object.values(PLACES).map((build) => build());
+    const { solids, glow, flat } = gathered(built());
+    expect(solids).toHaveLength(Object.keys(PLACES).length);
+    const apart = built().map(joined);
+    solids.forEach((solid, i) => expect(triangles(solid)).toBe(triangles(apart[i].solid!)));
+    const sum = (geometries: (THREE.BufferGeometry | null)[]) => geometries.reduce((all, geometry) => all + (geometry ? triangles(geometry) : 0), 0);
+    expect(triangles(glow!)).toBe(sum(apart.map((thing) => thing.glow)));
+    expect(triangles(flat!)).toBe(sum(apart.map((thing) => thing.flat)));
+  });
+
+  it("are painted and lit, whatever they are made of, and cost no more than thirty-eight thousand triangles together", () => {
     let count = 0;
     for (const build of Object.values(PLACES)) {
       const { solid, glow, flat } = joined(build());
@@ -73,7 +84,7 @@ describe("the landmarks of Lantern Fair", () => {
         count += triangles(geometry);
       }
     }
-    expect(count).toBeLessThan(90_000);
+    expect(count).toBeLessThan(38_000);
   });
 
   describe("the helter-skelter", () => {

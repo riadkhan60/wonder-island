@@ -3,11 +3,12 @@
 import { useEffect, useMemo } from "react";
 import type * as THREE from "three";
 import { BRIDGES, JUMPING_CLOTHS, SHOW_DRUMS } from "@/game/world/funfair/layout";
-import { propMaterial, roadMaterial, signMaterial } from "../../lib/materials";
+import { propMaterial, roadMaterial } from "../../lib/materials";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, Step } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
-import { joined, type Built } from "./kit";
+import { glowMaterial } from "./glow";
+import { gathered, joined, type Built } from "./kit";
 import { buildCloth, buildDrum, buildJetty, PLACES } from "./landmarks";
 import { buildSolids } from "./solids";
 
@@ -23,14 +24,22 @@ export function useBuilt(build: () => Built): { solid: THREE.BufferGeometry | nu
   return parts;
 }
 
-/** Things of the fair that are seen together, built where they stand: what is lit by the evening sun, what glows by itself, and what lies flat on the ground. */
-export function Standing({ build }: { build: () => Built }) {
-  const { solid, glow, flat } = useBuilt(build);
+/** The places of the fair, each built where it stands: what is lit by the evening sun one place at a time, and what glows by itself or lies flat on the ground all together. */
+function Places() {
+  const { solids, glow, flat } = useMemo(() => gathered(Object.values(PLACES).map((build) => build())), []);
+  useEffect(
+    () => () => {
+      for (const geometry of [...solids, glow, flat]) geometry?.dispose();
+    },
+    [solids, glow, flat],
+  );
   return (
     <>
-      {solid && <mesh geometry={solid} material={propMaterial} castShadow receiveShadow />}
-      {glow && <mesh geometry={glow} material={signMaterial} />}
-      {flat && <mesh geometry={flat} material={roadMaterial} receiveShadow />}
+      {solids.map((solid) => (
+        <mesh key={solid.uuid} geometry={solid} material={propMaterial} castShadow receiveShadow />
+      ))}
+      <mesh geometry={glow!} material={glowMaterial} />
+      <mesh geometry={flat!} material={roadMaterial} receiveShadow />
     </>
   );
 }
@@ -44,9 +53,7 @@ export function Standing({ build }: { build: () => Built }) {
 export function FairProps() {
   return (
     <>
-      {Object.entries(PLACES).map(([name, build]) => (
-        <Standing key={name} build={build} />
-      ))}
+      <Places />
       <SolidBodies build={buildSolids} />
       {SHOW_DRUMS.map((step) => (
         <Step key={step.id} step={step} build={buildDrum} />

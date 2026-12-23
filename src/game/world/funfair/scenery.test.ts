@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildClearZones } from "./layout";
 import { nearestOnRun, runHalf } from "./run";
 import { BUSH_SIZE, TREE_KINDS, TREE_SIZE, generateScenery, getScenery } from "./scenery";
-import { FRIEND_SITES, PATH_HALF } from "./sites";
+import { FRIEND_SITES, PATH_HALF, SPAWN, WHEEL_SITE } from "./sites";
 import { pathDistance, terrainHeight } from "./terrain";
 
 const scenery = getScenery();
@@ -57,6 +57,18 @@ describe("what grows at Lantern Fair", () => {
 
   it("keeps trees back from the friends, so that none fills the picture as Milo walks up to one", () => {
     for (const tree of trees) for (const [id, friend] of Object.entries(FRIEND_SITES)) expect(Math.hypot(tree.x - friend.x, tree.z - friend.z), id).toBeGreaterThan(6);
+  });
+
+  it("leaves the view open from where Milo lands to the big wheel, the first thing a child looks at", () => {
+    const [dx, dz] = [WHEEL_SITE.x - SPAWN.x, WHEEL_SITE.z - SPAWN.z];
+    const far = Math.hypot(dx, dz);
+    for (const tree of trees) {
+      const along = ((tree.x - SPAWN.x) * dx + (tree.z - SPAWN.z) * dz) / far;
+      if (along < 4 || along > far) continue;
+      const aside = Math.abs((tree.x - SPAWN.x) * dz - (tree.z - SPAWN.z) * dx) / far;
+      // The wheel and its cabins reach 7 m to either side, and fill less of the picture the nearer a tree is.
+      expect(aside - TREE_SIZE[tree.kind].reach * tree.scale, `${tree.kind} at ${tree.x.toFixed(1)}, ${tree.z.toFixed(1)}`).toBeGreaterThan((7 * along) / far);
+    }
   });
 
   it("leaves the run and the paths bare of small things too", () => {

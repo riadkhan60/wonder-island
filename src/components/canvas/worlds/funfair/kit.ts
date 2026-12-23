@@ -6,7 +6,7 @@
  */
 import * as THREE from "three";
 import type { Point3 } from "@/game/world/types";
-import { at, ball, cylinder, extrude, insideOut, merge, paint, paintFaces, part, rod, softBox, starShape, torus, turned, twoSided, type Transform, type Triangle, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, cylinder, disc, extrude, insideOut, merge, paint, paintFaces, part, rod, starShape, torus, turned, twoSided, type Transform, type Triangle, type Vec3 } from "../../lib/geometry";
 import { CREAM, GOLD, INSIDE, LAMP, LIT_WINDOW, WOOD, type LampTone } from "./palette";
 
 /** Something that has been built: its parts in daylight, those that are lit from inside, and those that lie flat on the ground. */
@@ -131,7 +131,7 @@ export function archShape(half: number, high: number): THREE.Shape {
 
 /** A round-topped door in its frame. An `open` one shows the dark inside; else it has a leaf with a knob. */
 export function door(wide: number, tall: number, frame: string, leaf: string | "open"): THREE.BufferGeometry[] {
-  const parts = [part(extrude(archShape(wide / 2 + 0.12, tall + 0.12), 0.14, 0.02), frame), part(extrude(archShape(wide / 2, tall), 0.08, 0.02), leaf === "open" ? INSIDE : leaf, { p: [0, 0, 0.09] })];
+  const parts = [part(extrude(archShape(wide / 2 + 0.12, tall + 0.12), 0.14, 0.02, 5), frame), part(extrude(archShape(wide / 2, tall), 0.1, 0, 5), leaf === "open" ? INSIDE : leaf, { p: [0, 0, 0.1] })];
   if (leaf !== "open") parts.push(part(ball(0.07, 1), GOLD, { p: [wide * 0.32, tall * 0.45, 0.19] }));
   return parts;
 }
@@ -140,17 +140,27 @@ export function door(wide: number, tall: number, frame: string, leaf: string | "
 export function roundWindow(radius: number, frame: string): Built {
   const bar = radius * 0.09;
   return built(
-    [part(torus(radius, radius * 0.2, 14, 5), frame), part(rod([0, -radius, 0.04], [0, radius, 0.04], bar, 4), frame), part(rod([-radius, 0, 0.04], [radius, 0, 0.04], bar, 4), frame)],
-    [part(cylinder(radius, radius, 0.05, 14), LIT_WINDOW, { r: [Math.PI / 2, 0, 0] })],
+    [part(torus(radius, radius * 0.2, 12, 4), frame), part(box(bar * 2, radius * 2, 0.03), frame, { p: [0, 0, 0.035] }), part(box(radius * 2, bar * 2, 0.03), frame, { p: [0, 0, 0.035] })],
+    [part(disc(radius, 12), LIT_WINDOW, { p: [0, 0, 0.02], r: [Math.PI / 2, 0, 0] })],
   );
 }
 
-/** A star cut from wood, looking along +z. */
-export const star = (size: number, colour: string, depth = 0.08): THREE.BufferGeometry => part(extrude(starShape(size, size * 0.5), depth, 0.02, 2), colour);
+/**
+ * Many things at once, for as few drawings as can be: what is in daylight stays
+ * apart, one piece for each thing, so that whatever is out of sight is left out;
+ * all that glows is one piece, and so is all that lies flat.
+ */
+export function gathered(things: readonly Built[]): { solids: THREE.BufferGeometry[]; glow: THREE.BufferGeometry | null; flat: THREE.BufferGeometry | null } {
+  const { glow, flat } = joined({ ...together(...things), solid: [] });
+  return { solids: things.flatMap(({ solid }) => (solid.length ? [merge(solid)] : [])), glow, flat };
+}
+
+/** A star cut from wood, looking along +z. Only a big one has its edges rounded. */
+export const star = (size: number, colour: string, depth = 0.08): THREE.BufferGeometry => part(extrude(starShape(size, size * 0.5), depth, size < 0.35 ? 0 : 0.02, 2), colour);
 
 /** A flight of plain wooden steps going up towards -z, its foot at the origin. */
 export function steps(count: number, wide: number, rise: number, tread: number, colour: string): THREE.BufferGeometry[] {
-  return Array.from({ length: count }, (_, i) => part(softBox(wide, rise * (i + 1), tread, 0.03, 1), colour, { p: [0, (rise * (i + 1)) / 2, -tread * (i + 0.5)] }));
+  return Array.from({ length: count }, (_, i) => part(box(wide, rise * (i + 1), tread), colour, { p: [0, (rise * (i + 1)) / 2, -tread * (i + 0.5)] }));
 }
 
 // ---------------------------------------------------------------------------
@@ -166,40 +176,63 @@ const OUTLINES: Record<Exclude<LanternShape, "star">, readonly (readonly [number
   tulip: [[0.04, -1.05], [0.24, -0.92], [0.42, -0.62], [0.3, -0.3], [0.14, -0.14]],
 };
 
-/** Paints a lantern the way paper with a light behind it looks: palest at the height of the light, deeper towards both ends. */
-function paperLight(geometry: THREE.BufferGeometry, tone: LampTone, light: number, reach: number): THREE.BufferGeometry {
+/** Paints a lantern the way paper with a light behind it looks: palest next to the light, deeper the further a point is from it, `off` telling how far, from 0 to 1. */
+function paperLight(geometry: THREE.BufferGeometry, tone: LampTone, off: (point: THREE.Vector3) => number): THREE.BufferGeometry {
   const [pale, deep] = LAMP[tone].map((hex) => new THREE.Color(hex));
   paint(geometry, LAMP[tone][0]);
   const { position, color } = geometry.attributes;
   const mixed = new THREE.Color();
+  const point = new THREE.Vector3();
   for (let i = 0; i < position.count; i++) {
-    const away = Math.min(1, Math.abs(position.getY(i) - light) / reach);
-    mixed.copy(pale).lerp(deep, away);
+    mixed.copy(pale).lerp(deep, Math.min(1, off(point.fromBufferAttribute(position, i))));
     color.setXYZ(i, mixed.r, mixed.g, mixed.b);
   }
   return geometry;
 }
 
-/** A lantern, lit from inside. */
+/** A folded paper star: its middle stands out at the front and at the back, its five points are thin. */
+function paperStar(out: number, inner: number, deep: number): THREE.BufferGeometry {
+  const points = [0, 0, deep, 0, 0, -deep];
+  const index: number[] = [];
+  for (let i = 0; i < 10; i++) {
+    const angle = (i / 10) * TURN;
+    const r = i % 2 ? inner : out;
+    points.push(Math.sin(angle) * r, Math.cos(angle) * r, 0);
+    const [here, next] = [2 + i, 2 + ((i + 1) % 10)];
+    index.push(0, next, here, 1, here, next);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/**
+ * A paper lantern, its loop on the origin and the rest of it hanging below: a
+ * round one, a long one, a tulip or a star. It is made of parts that are always
+ * bright, never of a real light.
+ */
 export function lantern(shape: LanternShape, tone: LampTone, size: number, sides = 8): THREE.BufferGeometry[] {
   const [, deep] = LAMP[tone];
   if (shape === "star") {
-    const body = paperLight(at(extrude(starShape(0.5, 0.26), 0.16, 0.06, 2), { p: [0, -0.62, 0] }), tone, -0.62, 0.5);
-    return [at(body, { s: size }), part(cylinder(0.02, 0.02, 0.2, 4), WOOD.dark, { p: [0, -0.06 * size, 0], s: size })];
+    const body = paperLight(at(paperStar(0.56, 0.27, 0.17), { p: [0, -0.6, 0] }), tone, (p) => Math.hypot(p.x, p.y + 0.6) / 0.56);
+    return [at(body, { s: size }), part(cylinder(0.02, 0.02, 0.2, 3, true), WOOD.dark, { p: [0, -0.04 * size, 0], s: size })];
   }
   const outline = OUTLINES[shape];
   const [foot, top] = [outline[0], outline[outline.length - 1]];
-  const body = paperLight(turned(outline, sides), tone, (foot[1] + top[1]) / 2, (top[1] - foot[1]) / 2);
+  const [light, reach] = [(foot[1] + top[1]) / 2, (top[1] - foot[1]) / 2];
+  const body = paperLight(turned(outline, sides), tone, (p) => Math.abs(p.y - light) / reach);
   return [
     at(body, { s: size }),
-    part(cylinder(top[0] * 1.15, top[0] * 1.25, 0.1, sides), WOOD.dark, { p: [0, (top[1] + 0.04) * size, 0], s: size }),
-    part(cylinder(foot[0] * 1.25, foot[0] * 0.8, 0.09, sides), deep, { p: [0, (foot[1] - 0.03) * size, 0], s: size }),
+    part(cylinder(0, top[0] * 1.25, 0.15, sides, true), WOOD.dark, { p: [0, (top[1] + 0.06) * size, 0], s: size }),
+    part(cylinder(foot[0] * 1.2, 0, 0.12, sides, true), deep, { p: [0, (foot[1] - 0.05) * size, 0], s: size }),
   ];
 }
 
 /** A little paper lamp on a wooden foot, no higher than Milo's knee, standing on the origin. */
 export function footLamp(tone: LampTone): Built {
-  const paper = paperLight(turned([[0.12, 0.08], [0.17, 0.18], [0.17, 0.33], [0.12, 0.43]], 7), tone, 0.25, 0.19);
+  const paper = paperLight(turned([[0.12, 0.08], [0.17, 0.18], [0.17, 0.33], [0.12, 0.43]], 7), tone, (p) => Math.abs(p.y - 0.25) / 0.19);
   return built([part(turned([[0.18, -0.12], [0.18, 0.05], [0.12, 0.09], [0, 0.09]], 7), WOOD.deep), part(turned([[0.14, 0.42], [0.05, 0.5], [0, 0.5]], 7), GOLD)], [paper]);
 }
 

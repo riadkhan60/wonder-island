@@ -17,6 +17,7 @@ import { FLAG_HOIST, FLAG_RISE, flagMatrix } from "./flag";
 import { buildJobModels, JOB_REACH, JOB_SOLIDS, placeColour, placeTurn, RACE_FLAG } from "./jobModels";
 import { KITE_LINE, KITE_RISE, placeKite } from "./kite";
 import { LAUNCH, launchLift, launchTremble, rocketShown, starGlow } from "./launch";
+import { giveWay } from "./softAnimals";
 
 /** How far above or below a place he may be and still reach it: not from a bridge, nor from the top of a hill. */
 const JOB_LIFT = 1.6;
@@ -49,6 +50,7 @@ const JOB_LOOKS: Record<JobKind, { mark: string; burst: readonly string[] }> = {
   polish: { mark: "#fff0b8", burst: ["#ffd43b", "#fff6c2", "#ffb22e", "#ffffff"] },
   mend: { mark: "#fff0c9", burst: ["#fbf1d8", "#ff9f43", "#5fd3c0", "#ffffff"] },
   prop: { mark: "#e2f8c8", burst: ["#8fd45f", "#ff9ec4", "#fff2a6", "#ffffff"] },
+  pump: { mark: "#ffe9b0", burst: ["#ffc93c", "#ff9ec4", "#a583ea", "#ffffff"] },
 };
 
 /** A lit lantern's glow. */
@@ -106,8 +108,8 @@ export function Jobs() {
   const flies = kind === "launch";
   const kites = kind === "fly";
   const flags = kind === "raise";
-  /** What waits to be helped takes its place's colour too: a toy rocket, a kite, a race flag, the paint in a tin by a door. */
-  const colouredBefore = flies || kites || flags || kind === "paint";
+  /** What waits to be helped takes its place's colour too: a toy rocket, a kite, a race flag, the paint in a tin by a door, a soft animal. */
+  const colouredBefore = flies || kites || flags || kind === "paint" || kind === "pump";
   /** Which way each place is turned: the way the breeze blows, where there is one (see placeTurn). */
   const turnAt = (index: number) => placeTurn(job, index);
 
@@ -337,6 +339,8 @@ export function Jobs() {
         dummy.position.set(spot.x, spot.y + pivot * (1 - growing), spot.z);
         dummy.rotation.set(0, turnAt(i), 0);
         dummy.scale.setScalar(growing);
+        // What he can bounce on gives under him, and wobbles.
+        if (job.bounce) giveWay(dummy.scale, spot.id, t);
         dummy.updateMatrix();
         grown.setMatrixAt(i, dummy.matrix);
       }

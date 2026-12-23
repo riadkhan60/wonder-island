@@ -4,9 +4,10 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { runtime } from "@/game/state/runtime";
-import { getGlowTexture, propMaterial, sceneryMaterial, signMaterial } from "../../lib/materials";
+import { propMaterial, sceneryMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
-import { breath, buildFloat, buildPoles, buildStrings, fireflyAt, FIREFLIES, floatAt, FLOATS, HALOS } from "./lanterns";
+import { glowMaterial, newGlow, newLights } from "./glow";
+import { breath, buildFloat, buildLanterns, fireflyAt, FIREFLIES, floatAt, FLOATS, HALOS } from "./lanterns";
 import { FIREFLY, LAMP } from "./palette";
 import { useBuilt } from "./Props";
 
@@ -19,31 +20,10 @@ const tint = new THREE.Color();
 /** Whether whoever plays has asked their device for less motion. */
 const lessMotion = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
-/** A cloud of soft round lights, each always facing whoever looks. */
-function newLights(size: number, opacity: number): THREE.PointsMaterial {
-  const material = new THREE.PointsMaterial({
-    map: getGlowTexture(),
-    size,
-    sizeAttenuation: true,
-    vertexColors: true,
-    transparent: true,
-    opacity,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    fog: false,
-  });
-  material.name = "lantern-halo";
-  return material;
-}
-
-/** The strings with their paper lanterns, which breathe very slowly, and the soft light round each. */
-function Strings() {
-  const { solid, glow } = useBuilt(buildStrings);
-  const paper = useMemo(() => {
-    const material = signMaterial.clone();
-    material.name = "paper-lantern";
-    return material;
-  }, []);
+/** The poles and the strings with their paper lanterns, and the little lamps along the paths: they all breathe, very slowly. Each hanging lantern has a soft light round it. */
+function Lanterns() {
+  const { solid, glow } = useBuilt(buildLanterns);
+  const paper = useMemo(() => newGlow("paper-lantern"), []);
   const light = useMemo(() => newLights(HALO.wide, HALO.bright), []);
   const halos = useMemo(() => {
     const geometry = new THREE.BufferGeometry();
@@ -66,7 +46,7 @@ function Strings() {
   });
   return (
     <>
-      <mesh geometry={solid!} material={propMaterial} castShadow />
+      <mesh geometry={solid!} material={propMaterial} castShadow receiveShadow />
       <mesh ref={lanterns} geometry={glow!} material={paper} />
       <points ref={glows} geometry={halos} material={light} />
     </>
@@ -99,7 +79,7 @@ function Floats() {
   return (
     <>
       <instancedMesh ref={lilies} args={[solid!, sceneryMaterial, FLOATS.length]} frustumCulled={false} />
-      <instancedMesh ref={lights} args={[glow!, signMaterial, FLOATS.length]} frustumCulled={false} />
+      <instancedMesh ref={lights} args={[glow!, glowMaterial, FLOATS.length]} frustumCulled={false} />
     </>
   );
 }
@@ -140,11 +120,9 @@ function Fireflies() {
  */
 export function LanternLights() {
   const { animatedNature } = useQuality();
-  const poles = useBuilt(buildPoles);
   return (
     <>
-      <mesh geometry={poles.solid!} material={propMaterial} castShadow receiveShadow />
-      <Strings />
+      <Lanterns />
       <Floats />
       {animatedNature && <Fireflies />}
     </>

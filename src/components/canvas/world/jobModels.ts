@@ -51,6 +51,7 @@ import { SITE, TIMBER } from "../worlds/town/palette";
 import { FLAG_HOIST, flagMatrix } from "./flag";
 import { KITE_LINE } from "./kite";
 import { buildNetRack, NET } from "./netModel";
+import { buildFlatAnimal, buildFullAnimal, buildPump } from "./softAnimals";
 
 export interface JobModels {
   /** Always there. */
@@ -128,6 +129,8 @@ export const JOB_SOLIDS: Record<JobKind, JobSolid | null> = {
   mend: { radius: 0.12, height: 1.1, length: NET.half },
   // A seedling, and the twig beside it: he brushes past, as through a flower bed.
   prop: null,
+  // A soft animal lies flat, and he walks over it. Once it is full it is solid to him, which the fair sees to (PumpedAnimals).
+  pump: null,
 };
 
 const SOIL = "#7a5235";
@@ -1719,6 +1722,7 @@ const BUILDERS: Record<JobKind, () => JobModels> = {
   polish: brassBell,
   mend: buildNetRack,
   prop: droopingSeedling,
+  pump: () => ({ base: buildPump(), before: buildFlatAnimal(), after: buildFullAnimal(), focus: 0.7 }),
 };
 
 export function buildJobModels(kind: JobKind): JobModels {

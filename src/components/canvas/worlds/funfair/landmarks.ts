@@ -137,15 +137,15 @@ export function buildWheelStand(): Built {
   solid.push(part(softBox(4.6, platform + 0.2, 3.7, 0.05, 1), WOOD.light, { p: [0, (platform - 0.2) / 2, 0.1] }));
   for (const [i, x] of [-1.72, -0.86, 0, 0.86, 1.72].entries()) solid.push(part(box(0.8, 0.03, 3.66), i % 2 ? WOOD.light : STAGE.boardDeep, { p: [x, platform + 0.005, 0.1] }));
   solid.push(part(softBox(3, 0.16, 0.5, 0.04, 1), WOOD.plain, { p: [0, 0.06, 2.2] }));
-  for (const [x, z] of [[-2.2, -1.6], [0, -1.6], [2.2, -1.6], [-2.2, 1.8], [2.2, 1.8]]) solid.push(part(cylinder(0.06, 0.07, 1, 7), PAINT.rose, { p: [x, platform + 0.5, z] }), part(ball(0.1, 1), GOLD, { p: [x, platform + 1.04, z] }));
+  for (const [x, z] of [[-2.2, -1.6], [0, -1.6], [2.2, -1.6], [-2.2, 1.8], [2.2, 1.8]]) solid.push(part(cylinder(0.06, 0.07, 1, 7), PAINT.rose, { p: [x, platform + 0.5, z] }), part(ball(0.1, 0), GOLD, { p: [x, platform + 1.04, z] }));
   solid.push(part(tube([-2.2, -1.1, 0, 1.1, 2.2].map((x, i) => ({ p: [x, platform + (i % 2 ? 0.72 : 0.92), -1.6] as Vec3, r: 0.03 })), 4, 3), ROPE));
   // A trough of flowers at either side, where the cabins come down low and nobody ought to stand.
   for (const x of [-1, 1]) {
-    solid.push(part(softBox(1.3, 0.5, 1.3, 0.05, 1), WOOD.deep, { p: [x * 3.05, 0.08, 0.1] }), part(softBox(1.14, 0.16, 1.14, 0.06, 1), PAINT.leaf, { p: [x * 3.05, 0.34, 0.1] }));
-    for (const [i, [dx, dz]] of [[-0.36, -0.3], [0.05, -0.36], [0.4, -0.12], [-0.2, 0.1], [0.24, 0.28], [-0.38, 0.38]].entries()) solid.push(part(ball(0.105, 1), [PAINT.sun, PAINT.rose, CREAM][i % 3], { p: [x * 3.05 + dx, 0.46, 0.1 + dz] }));
+    solid.push(part(softBox(1.3, 0.5, 1.3, 0.05, 1), WOOD.deep, { p: [x * 3.05, 0.08, 0.1] }), part(box(1.14, 0.16, 1.14), PAINT.leaf, { p: [x * 3.05, 0.34, 0.1] }));
+    for (const [i, [dx, dz]] of [[-0.36, -0.3], [0.05, -0.36], [0.4, -0.12], [-0.2, 0.1], [0.24, 0.28], [-0.38, 0.38]].entries()) solid.push(part(ball(0.115, 0), [PAINT.sun, PAINT.rose, CREAM][i % 3], { p: [x * 3.05 + dx, 0.46, 0.1 + dz] }));
   }
   const lights = [-1, 1].flatMap((x) => [0.12, 0.27, 0.42, 0.57, 0.72, 0.87].map((t): Vec3 => [x * (3.9 - 3.7 * t), t * hub, 1.95 - 0.85 * t + 0.22]));
-  return built([...solid, ...buildLever().map((g) => at(g, { p: [WHEEL_LEVER.x, 0, WHEEL_LEVER.z] }))], bulbs(lights, 0.1, ["gold", "peach"]));
+  return built([...solid, ...buildLever().map((g) => at(g, { p: [WHEEL_LEVER.x, 0, WHEEL_LEVER.z] }))], bulbs(lights, 0.095, ["gold", "peach"]));
 }
 
 /** The box a lever stands in; the lever itself moves, and is drawn with what the wheel's game is played with. */
@@ -210,10 +210,10 @@ export function buildShellPanel(i: number): Built {
   const deep = new THREE.Color(STAGE.shell[i]);
   const pale = deep.clone().lerp(new THREE.Color(CREAM), 0.42);
   const lean = { r: [-0.1, 0, 0] as Vec3 };
-  const solid = [at(paintGradient(extrude(shape, 0.12, 0.05, 7), deep, pale), lean)];
+  const solid = [at(paintGradient(extrude(shape, 0.12, 0.05, 6), deep, pale), lean)];
   for (const x of [-0.72, -0.25, 0.25, 0.72]) {
     const top = 4.05 - Math.abs(x) * 0.45;
-    solid.push(at(part(tube([{ p: [x * 0.55, 0.1, 0.13], r: 0.045 }, { p: [x * 1.12, tall * 0.45, 0.13], r: 0.05 }, { p: [x * 0.98, top, 0.13], r: 0.045 }], 5, 3), STAGE.rib), lean));
+    solid.push(at(part(tube([{ p: [x * 0.55, 0.1, 0.13], r: 0.045 }, { p: [x * 1.12, tall * 0.45, 0.13], r: 0.05 }, { p: [x * 0.98, top, 0.13], r: 0.045 }], 5, 2), STAGE.rib), lean));
   }
   const along = [-0.98, -0.72, -0.38, 0, 0.38, 0.72, 0.98].map((x): Vec3 => [x, 4.36 - x * x * 0.55, 0.12]);
   return built(solid, bulbs(along, 0.085, ["gold", "rose"]).map((g) => at(g, lean)));
@@ -361,7 +361,7 @@ export function buildHangingHouse(): Built {
   const { floor, eaves, ridge, half, deep } = HOUSE;
   const frame: THREE.BufferGeometry[] = [];
   for (const z of [-0.95, 0.95]) {
-    frame.push(part(tube([{ p: [-2.75, -0.4, z * 1.5], r: 0.23 }, { p: [-2.6, 2.6, z * 1.25], r: 0.2 }, { p: [-1.6, 5.3, z], r: 0.18 }, { p: [0, 6.15, z], r: 0.18 }, { p: [1.6, 5.3, z], r: 0.18 }, { p: [2.6, 2.6, z * 1.25], r: 0.2 }, { p: [2.75, -0.4, z * 1.5], r: 0.23 }], 7, 3), WOOD.deep));
+    frame.push(part(tube([{ p: [-2.75, -0.4, z * 1.5], r: 0.23 }, { p: [-2.6, 2.6, z * 1.25], r: 0.2 }, { p: [-1.6, 5.3, z], r: 0.18 }, { p: [0, 6.15, z], r: 0.18 }, { p: [1.6, 5.3, z], r: 0.18 }, { p: [2.6, 2.6, z * 1.25], r: 0.2 }, { p: [2.75, -0.4, z * 1.5], r: 0.23 }], 7, 2), WOOD.deep));
   }
   for (const [x, y] of [[-1.6, 5.3], [0, 6.2], [1.6, 5.3]] as const) frame.push(part(rod([x, y, -1.35], [x, y, 1.35], 0.13, 7), WOOD.plain));
   const ropes = [-1, 1].flatMap((x) => [-1, 1].map((z) => part(rod([x * half * 0.86, floor, z * deep * 0.8], [x * 1.0, 5.75, z * 0.95], 0.045, 5), ROPE)));
@@ -387,8 +387,8 @@ export function buildHangingHouse(): Built {
   const windows = [-1.05, 1.05].map((x) => moved(roundWindow(0.32, CREAM), { p: [x, 4.1, deep + 0.03] }));
   windows.push(moved(roundWindow(0.2, CREAM), { p: [0, 2.62, deep + 0.03] }), ...[-1, 1].map((x) => moved(roundWindow(0.3, CREAM), { p: [x * (half + 0.02), 4.05, 0], r: [0, (x * Math.PI) / 2, 0] })));
   for (const x of [-1.05, 1.05]) {
-    house.push(part(softBox(0.8, 0.16, 0.2, 0.04, 1), WOOD.plain, { p: [x, 4.62, deep + 0.12] }));
-    for (const [k, dx] of [-0.26, 0, 0.26].entries()) house.push(part(ball(0.12, 1), [PAINT.sun, PAINT.rose, CREAM][k], { p: [x + dx, 4.48, deep + 0.18] }));
+    house.push(part(box(0.8, 0.16, 0.2), WOOD.plain, { p: [x, 4.62, deep + 0.12] }));
+    for (const [k, dx] of [-0.26, 0, 0.26].entries()) house.push(part(ball(0.13, 0), [PAINT.sun, PAINT.rose, CREAM][k], { p: [x + dx, 4.48, deep + 0.18] }));
   }
   for (const g of house) g.userData.hung = true;
   const lamps = [-1, 1].flatMap((x) => lantern("round", "lilac", 0.55).map((g) => at(g, { p: [x * 1.95, 4.75, 1.02] })));
@@ -486,12 +486,12 @@ export function buildWagon(i: number): Built {
     for (const z of [-1, 1]) {
       const place: Vec3 = [x, 0.46, z * (deep + 0.06)];
       if (x > 0 && z > 0) place[0] = -0.05;
-      solid.push(part(torus(0.4, 0.06, 14, 5), sign, { p: place }), part(cylinder(0.1, 0.1, 0.18, 8), GOLD, { p: place, r: [Math.PI / 2, 0, 0] }));
-      for (let k = 0; k < 4; k++) solid.push(at(part(rod([0, -0.4, 0], [0, 0.4, 0], 0.025, 4), trim, { r: [0, 0, (k * Math.PI) / 4] }), { p: place }));
+      solid.push(part(torus(0.4, 0.06, 12, 4), sign, { p: place }), part(cylinder(0.1, 0.1, 0.18, 7), GOLD, { p: place, r: [Math.PI / 2, 0, 0] }));
+      for (let k = 0; k < 4; k++) solid.push(part(box(0.05, 0.8, 0.04), trim, { p: place, r: [0, 0, (k * Math.PI) / 4] }));
     }
   }
   // Something cut out of wood on its side: a sun, a star, a moon.
-  const badge = i === 0 ? extrude(starShape(0.24, 0.15, 9), 0.05, 0.02, 2) : i === 1 ? extrude(starShape(0.24, 0.12), 0.05, 0.02, 2) : extrude(crescent(0.24), 0.05, 0.02, 5);
+  const badge = extrude(i === 0 ? starShape(0.24, 0.15, 9) : i === 1 ? starShape(0.24, 0.12) : crescent(0.24), 0.08, 0, 5);
   solid.push(part(badge, sign, { p: [-0.65, 1.98, deep + 0.05] }));
   return built([...solid, ...windows.flatMap((w) => w.solid)], [...windows.flatMap((w) => w.glow), ...lantern("round", "gold", 0.36).map((g) => at(g, { p: [1.62, 2.28, deep + 0.22] }))]);
 }
@@ -577,7 +577,7 @@ export function buildLanternTree(): Built {
   const glow = Array.from({ length: 15 }, (_, i) => {
     const angle = i * 2.4;
     const r = 1.9 + ((i * 7) % 5) * 0.72;
-    return lantern((["round", "tulip", "long"] as const)[i % 3], tones[i % 5], 0.62 + (i % 3) * 0.12).map((g) => at(g, { p: [Math.sin(angle) * r, 4.75 - ((i * 3) % 4) * 0.35, Math.cos(angle) * r] }));
+    return lantern((["round", "tulip", "long"] as const)[i % 3], tones[i % 5], 0.62 + (i % 3) * 0.12, 7).map((g) => at(g, { p: [Math.sin(angle) * r, 4.75 - ((i * 3) % 4) * 0.35, Math.cos(angle) * r] }));
   }).flat();
   return built(solid, glow);
 }

@@ -4,13 +4,14 @@
  * grass in Jungle Falls, flat crystals set in the dust of the Stardust Moon,
  * scallop shells laid in the sand of Sparkle Reef, steel barrels sunk to
  * their lids in the sand of Turbo Canyon, the ends of concrete pipes stood
- * upright in the grass of Builder's Town, and old wooden sleepers laid in the
- * grass of Whistle Junction. Each is about one unit wide; its top is painted
- * white and takes the colour of its note.
+ * upright in the grass of Builder's Town, old wooden sleepers laid in the
+ * grass of Whistle Junction, and paper lanterns sunk in the grass of Lantern
+ * Fair. Each is about one unit wide; its top is painted white and takes the
+ * colour of its note.
  */
 import * as THREE from "three";
 import type { ChimeSpec, WorldDef } from "@/game/world/types";
-import { at, ball, box, cylinder, disc, dome, faceted, merge, paint, paintFaces, paintGradient, part, torus, turned } from "../lib/geometry";
+import { at, ball, box, cylinder, disc, dome, faceted, merge, paint, paintFaces, paintGradient, part, starShape, torus, turned } from "../lib/geometry";
 import { CONCRETE } from "../worlds/town/palette";
 
 /** A flat round stone: a pale rim, and a top that takes the stone's own colour. */
@@ -358,6 +359,24 @@ function buildToadstool(): THREE.BufferGeometry {
   return merge(parts);
 }
 
+/**
+ * A paper lantern sunk in the grass up to its top, flat enough to step onto:
+ * rings of paper, lighter and darker by turns, that all take the colour of
+ * its note, a gold rim with little knobs round them, and in the middle a
+ * star that stays cream.
+ */
+function buildLanternTop(): THREE.BufferGeometry {
+  const rings: [number, number][] = [[0.9, -0.02], [0.76, 0.022], [0.62, 0.031], [0.48, 0.036], [0.34, 0.04], [0, 0.042]];
+  const paper = rings.slice(1).map((inner, i) => paint(turned([rings[i], inner], 20), i % 2 ? "#ffffff" : "#d4d4d4", 1));
+  return merge([
+    ...paper,
+    paintGradient(cylinder(0.93, 0.8, 0.3, 16, true).translate(0, -0.15, 0), "#8d5b2c", "#d9a03c"),
+    part(torus(0.93, 0.05, 24, 5), "#f2b53a", { p: [0, 0, 0], r: [-Math.PI / 2, 0, 0] }),
+    ...Array.from({ length: 8 }, (_, i) => part(ball(0.055, 0), "#ffd76a", { p: [Math.cos((i / 8) * Math.PI * 2) * 0.96, 0.012, Math.sin((i / 8) * Math.PI * 2) * 0.96] })),
+    paint(new THREE.ShapeGeometry(starShape(0.24, 0.12)).deleteAttribute("uv").rotateX(-Math.PI / 2).translate(0, 0.049, 0), "#fff6dc"),
+  ]);
+}
+
 /** One of a world's singing toys. */
 export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "drums") return buildLittleDrum();
@@ -369,5 +388,6 @@ export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "sleepers") return buildSleeper();
   if (word === "floats") return buildGlassFloat();
   if (word === "toadstools") return buildToadstool();
+  if (word === "lanterns") return buildLanternTop();
   return buildStone();
 }

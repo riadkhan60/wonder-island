@@ -6,8 +6,9 @@ import * as THREE from "three";
 import { runtime } from "@/game/state/runtime";
 import { CAROUSEL, WHEEL, WINDMILL } from "@/game/world/funfair/layout";
 import { CAROUSEL_RING, seatAt } from "@/game/world/funfair/rides";
-import { propMaterial, sceneryMaterial, signMaterial } from "../../lib/materials";
+import { propMaterial, sceneryMaterial } from "../../lib/materials";
 import { fairView } from "./fairView";
+import { glowMaterial } from "./glow";
 import { WHEELWORK, buildSails } from "./landmarks";
 import { useBuilt } from "./Props";
 import { buildCabin, buildCarouselTop, buildGoose, buildPony, buildRim, CABIN_TINTS, cabinAt, RIDER_TINTS } from "./turning";
@@ -23,6 +24,9 @@ function colour(mesh: THREE.InstancedMesh | null, tints: readonly string[]): voi
   tints.forEach((hex, i) => mesh.setColorAt(i, tint.set(hex)));
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 }
+
+/** All that the wheel's cabins ever fill. */
+const HUNG = new THREE.Sphere(new THREE.Vector3(WHEEL.x, WHEEL.y + WHEELWORK.hub - 0.7, WHEEL.z), WHEELWORK.reach + 1.7);
 
 /** The big wheel: its rim, and its four cabins, which hang from it and stay upright however far it has turned. */
 function BigWheel() {
@@ -52,15 +56,17 @@ function BigWheel() {
     <>
       <group ref={turning} position={[WHEEL.x, WHEEL.y + WHEELWORK.hub, WHEEL.z]}>
         <mesh geometry={rim.solid!} material={propMaterial} castShadow receiveShadow />
-        <mesh geometry={rim.glow!} material={signMaterial} />
+        <mesh geometry={rim.glow!} material={glowMaterial} />
       </group>
-      <instancedMesh ref={cabins} args={[cabin.solid!, sceneryMaterial, CABIN_TINTS.length]} castShadow receiveShadow frustumCulled={false} />
-      <instancedMesh ref={lights} args={[cabin.glow!, signMaterial, CABIN_TINTS.length]} frustumCulled={false} />
+      <instancedMesh ref={cabins} args={[cabin.solid!, sceneryMaterial, CABIN_TINTS.length]} boundingSphere={HUNG} castShadow receiveShadow />
+      <instancedMesh ref={lights} args={[cabin.glow!, glowMaterial, CABIN_TINTS.length]} boundingSphere={HUNG} />
     </>
   );
 }
 
 const KINDS = CAROUSEL_RING.seats / 2;
+/** All that the carousel's animals ever fill, so that they are left out when it is out of sight. */
+const RIDDEN = new THREE.Sphere(new THREE.Vector3(CAROUSEL.x, CAROUSEL.y + CAROUSEL_RING.back, CAROUSEL.z), CAROUSEL_RING.reach + 1.4);
 
 /** The carousel: its floor, its middle and its roof go round together, and its ponies and geese go up and down on their poles, each in its own time. */
 function Carousel() {
@@ -93,10 +99,10 @@ function Carousel() {
     <>
       <group ref={turning} position={[CAROUSEL.x, CAROUSEL.y, CAROUSEL.z]}>
         <mesh geometry={top.solid!} material={propMaterial} castShadow receiveShadow />
-        <mesh geometry={top.glow!} material={signMaterial} />
+        <mesh geometry={top.glow!} material={glowMaterial} />
       </group>
-      <instancedMesh ref={ponies} args={[animals[0], sceneryMaterial, KINDS]} castShadow receiveShadow frustumCulled={false} />
-      <instancedMesh ref={geese} args={[animals[1], sceneryMaterial, KINDS]} castShadow receiveShadow frustumCulled={false} />
+      <instancedMesh ref={ponies} args={[animals[0], sceneryMaterial, KINDS]} boundingSphere={RIDDEN} castShadow receiveShadow />
+      <instancedMesh ref={geese} args={[animals[1], sceneryMaterial, KINDS]} boundingSphere={RIDDEN} castShadow receiveShadow />
     </>
   );
 }

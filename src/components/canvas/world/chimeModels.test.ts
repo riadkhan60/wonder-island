@@ -55,8 +55,8 @@ function shellTop() {
   return { triangles, face, height, hinge };
 }
 
-describe("the singing stones, the little drums, the singing logs, the singing crystals, the singing shells, the singing barrels, the singing pipes, the singing sleepers, the singing floats and the singing toadstools", () => {
-  for (const word of ["stones", "drums", "logs", "crystals", "shells", "barrels", "pipes", "sleepers", "floats", "toadstools"] as const) {
+describe("the singing stones, the little drums, the singing logs, the singing crystals, the singing shells, the singing barrels, the singing pipes, the singing sleepers, the singing floats, the singing toadstools and the singing lanterns", () => {
+  for (const word of ["stones", "drums", "logs", "crystals", "shells", "barrels", "pipes", "sleepers", "floats", "toadstools", "lanterns"] as const) {
     it(`makes one of the singing ${word} about one unit across, with its top where it is drawn and its foot in the ground`, () => {
       const chime = buildChime(word);
       expect(reach(chime)).toBeGreaterThan(0.95);
@@ -100,6 +100,25 @@ describe("the singing stones, the little drums, the singing logs, the singing cr
     }
     expect(spots).toBeGreaterThan(cap * 0.1);
     expect(spots).toBeLessThan(cap * 0.3);
+  });
+
+  it("rings the paper of a singing lantern lighter and darker by turns, round a cream star in the middle", () => {
+    const all = corners(buildChime("lanterns"));
+    const shades: number[] = [];
+    for (let out = 0.82; out > 0.3; out -= 0.14) {
+      const ring = all.filter((_, i) => {
+        const three = all.slice(i - (i % 3), i - (i % 3) + 3);
+        const far = three.map((corner) => Math.hypot(corner.at.x, corner.at.z));
+        return three.every((corner) => corner.coloured) && Math.min(...far) < out - 0.02 && Math.max(...far) > out + 0.02;
+      });
+      expect(ring.length, `${out.toFixed(2)} from the middle`).toBeGreaterThan(30);
+      expect(new Set(ring.map((corner) => corner.shade.toFixed(3))).size).toBe(1);
+      shades.push(ring[0].shade);
+    }
+    expect(shades.length).toBe(4);
+    for (let i = 1; i < shades.length; i++) expect(Math.abs(shades[i] - shades[i - 1])).toBeGreaterThan(0.3);
+    const star = all.filter((corner) => !corner.coloured && corner.at.y > 0.04 && Math.hypot(corner.at.x, corner.at.z) < 0.3);
+    expect(star.length).toBeGreaterThan(20);
   });
 
   it("makes a singing log a log lying along the ground, longer than it is wide", () => {

@@ -141,8 +141,13 @@ function pole(x: number, z: number, height: number): PostSpec {
   return { x, z, y: terrainHeight(x, z), radius: 0.14, height };
 }
 
-/** How high the poles of the fair are, and the two that carry the arch over the run's starting line. */
-const POLE_HEIGHT = 4.6;
+/**
+ * How high the poles of the fair are, and the two that carry the arch over the
+ * run's starting line. The strings hang about as high as the camera is that
+ * follows Milo, so that the near ones are seen along the top of the picture
+ * and not across whoever he walks up to.
+ */
+const POLE_HEIGHT = 5.6;
 const ARCH_HEIGHT = 6.6;
 /** Pairs of poles down both sides of the promenade: how far apart, and where. */
 const PROMENADE = { aside: 2.5, at: [70.6, 63.2, 48, 43.6] } as const;
@@ -412,6 +417,8 @@ export function buildClearZones(): ClearZone[] {
   ];
   // The camera starts behind Milo, looking over his shoulder: nothing tall may stand in its way, nor right behind it.
   for (const back of [6, 10.5]) zones.push({ x: SPAWN.x - Math.sin(SPAWN.yaw) * back, z: SPAWN.z - Math.cos(SPAWN.yaw) * back, radius: 5.2 });
+  // The view from where Milo lands to the big wheel stays open: wider the further it goes, as the wheel fills more of it.
+  for (let t = 0.12; t < 0.9; t += 0.045) zones.push({ x: SPAWN.x + (WHEEL_SITE.x - SPAWN.x) * t, z: SPAWN.z + (WHEEL_SITE.z - SPAWN.z) * t, radius: 3.4 + 7.4 * t });
   // Room to look on from the south at every game that is played standing, and at the two rides.
   for (const site of [STAGE_SITE, HOOPS_SITE, GOLF_SITE, CAROUSEL_SITE]) zones.push({ x: site.x, z: site.z + site.radius + 4, radius: 5.5 });
   zones.push({ x: HELTER_SITE.x + 8, z: HELTER_SITE.z + 4, radius: 6 });

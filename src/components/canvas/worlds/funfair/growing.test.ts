@@ -27,7 +27,8 @@ describe("the trees of the fair", () => {
     expect(min.y).toBeLessThan(-0.15);
     // Nothing but the trunk where Milo's head goes.
     expect(widest(points.filter((p) => p.y > 0.4 && p.y < 1.3))).toBeLessThan(trunk + 0.12);
-    expect(triangles(tree)).toBeLessThan(470);
+    // There are nearly eighty of them, and the near ones are drawn again for their shadows.
+    expect(triangles(tree)).toBeLessThan(385);
   });
 
   it("have leaves in three shades each, that stand out from the grass they grow in", () => {
@@ -42,14 +43,16 @@ describe("the trees of the fair", () => {
   it("carry little lanterns in the blossom, hanging among it and not off in the air", () => {
     const { glow, solid } = joined(buildTreeLights());
     ready(glow!);
+    // Their strings are drawn with the tree itself.
+    expect(solid).toBeNull();
     const crown = new THREE.Mesh(buildTree("blossom"), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-    for (const p of corners(solid!)) {
+    for (const p of corners(glow!)) {
       expect(Math.hypot(p.x, p.z)).toBeLessThan(TREE_SIZE.blossom.reach);
-      const above = new THREE.Raycaster(p.clone().add(new THREE.Vector3(0, -0.3, 0)), new THREE.Vector3(0, 1, 0)).intersectObject(crown);
+      const above = new THREE.Raycaster(p.clone(), new THREE.Vector3(0, 1, 0)).intersectObject(crown);
       expect(above.length).toBeGreaterThan(0);
     }
     expect(bounds(corners(glow!)).min.y).toBeGreaterThan(1.55);
-    expect(triangles(glow!) + triangles(solid!)).toBeLessThan(340);
+    expect(triangles(glow!)).toBeLessThan(190);
   });
 });
 
@@ -73,10 +76,12 @@ describe("what grows low and lies about", () => {
     ready(bush);
     expect(widest(corners(bush))).toBeLessThan(BUSH_SIZE.reach + 0.03);
     expect(bounds(corners(bush)).max.y).toBeLessThan(BUSH_SIZE.height + 0.03);
-    expect(triangles(bush)).toBeLessThan(300);
+    expect(triangles(bush)).toBeLessThan(200);
+    // There are a hundred and seventy clumps of flowers.
+    expect(triangles(buildFlower())).toBeLessThan(64);
     for (const thing of [buildRock(), buildPebble(), buildTuft(), buildFlower()]) {
       ready(thing);
-      expect(triangles(thing)).toBeLessThan(130);
+      expect(triangles(thing)).toBeLessThan(90);
       expect(bounds(corners(thing)).min.y).toBeLessThan(0.01);
     }
     expect(BUSHES).toHaveLength(3);
