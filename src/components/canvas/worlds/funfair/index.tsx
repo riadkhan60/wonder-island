@@ -1,0 +1,48 @@
+"use client";
+
+import { useMemo } from "react";
+import { getScenery } from "@/game/world/funfair/scenery";
+import { BoulderColliders, SolidBodies } from "../../world/Colliders";
+import type { WorldView } from "../types";
+import { Decor } from "./Decor";
+import { FairRunner } from "./FairRunner";
+import { Lanterns } from "./Lanterns";
+import { FUNFAIR_LOOK } from "./look";
+import { FairProps } from "./Props";
+import { Roadway } from "./Roadway";
+import { buildTrunks } from "./solids";
+import { Turning } from "./Turning";
+
+/** What is drawn outside the physics world: the painted run and the paths, what grows and lies about, the lanterns, and what goes round. */
+function Scenery() {
+  return (
+    <>
+      <Roadway />
+      <Decor />
+      <Lanterns />
+      <Turning />
+    </>
+  );
+}
+
+/** What stands inside the physics world: the trees and the boulders, everything that is built, and the running of the games and the rides, each frame before Milo's own. */
+function Solids() {
+  const boulders = useMemo(() => getScenery().rocks.filter((rock) => rock.solid), []);
+  return (
+    <>
+      <SolidBodies build={buildTrunks} />
+      <BoulderColliders rocks={boulders} />
+      <FairProps />
+      <FairRunner />
+    </>
+  );
+}
+
+/**
+ * Lantern Fair: a round green island in the evening, with a marble run all the
+ * way round it that Milo rolls through in a big clear ball. Inside the run lie
+ * a lake with floating lanterns, a big wheel, a carousel, a helter-skelter, a
+ * stage, a hoop tent, a windmill on a golf green and a little coaster, all
+ * under strings of paper lanterns.
+ */
+export const FUNFAIR_VIEW: WorldView = { look: FUNFAIR_LOOK, Scenery, Solids };

@@ -125,6 +125,14 @@ export const COASTER_LEGS: readonly PostSpec[] = [27.4, 31.4, 35.4, 39.4, 42.2, 
   height: COASTER_SITE.deck - terrainHeight(x, COASTER_SITE.z),
 }));
 
+/** The low end of the coaster is boarded up to its deck: from where to where, eastward. */
+export const COASTER_BOARDED = { from: COASTER_SITE.from - 1.4, to: COASTER_SITE.from + 14.76 } as const;
+/** The same boards and the steps before them as a row of posts, close enough together that not even a ball slips in between. */
+const coasterBoards: readonly PostSpec[] = Array.from({ length: 14 }, (_, i) => {
+  const x = COASTER_BOARDED.from - 0.5 + i * 1.25;
+  return { x, z: COASTER_SITE.z, y: terrainHeight(x, COASTER_SITE.z), radius: 0.95, height: COASTER_SITE.deck - terrainHeight(x, COASTER_SITE.z) };
+});
+
 // ---------------------------------------------------------------------------
 // Poles and strings of lanterns
 // ---------------------------------------------------------------------------
@@ -167,6 +175,8 @@ export interface StringSpec {
 }
 
 const ARCH_AT = promenadePoles.length + lakePoles.length;
+/** The two poles of the arch over the run's starting line. */
+export const START_ARCH_POLES = [ARCH_AT, ARCH_AT + 1] as const;
 export const LANTERN_STRINGS: readonly StringSpec[] = [
   // Across the promenade from side to side, and along it.
   ...PROMENADE.at.map((_, i) => ({ from: i * 2, to: i * 2 + 1, sag: 0.35 })),
@@ -176,11 +186,11 @@ export const LANTERN_STRINGS: readonly StringSpec[] = [
   { from: 5, to: 7, sag: 0.4 },
   // All round the lake, but for the gap the jetty comes through.
   ...lakePoles.slice(1).map((_, i) => ({ from: promenadePoles.length + i, to: promenadePoles.length + i + 1, sag: 0.75 })),
-  { from: ARCH_AT, to: ARCH_AT + 1, sag: 0.9 },
+  { from: START_ARCH_POLES[0], to: START_ARCH_POLES[1], sag: 0.9 },
 ];
 
 /** Everything hard that stands, big and slim: what Milo and the ball go round. */
-export const STANDING: readonly (Point3 & { radius: number; height: number })[] = [...LANDMARKS, ...STAGE_SHELL, ...COASTER_LEGS, ...LANTERN_POLES];
+export const STANDING: readonly (Point3 & { radius: number; height: number })[] = [...LANDMARKS, ...STAGE_SHELL, ...COASTER_LEGS, ...coasterBoards, ...LANTERN_POLES];
 
 // ---------------------------------------------------------------------------
 // Things to climb, walk out on and bounce on

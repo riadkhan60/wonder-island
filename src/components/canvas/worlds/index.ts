@@ -3,6 +3,7 @@ import type { WorldId } from "@/game/world/types";
 import { BEACH_VIEW } from "./beach";
 import { CANYON_VIEW } from "./canyon";
 import { FOREST_VIEW } from "./forest";
+import { FUNFAIR_VIEW } from "./funfair";
 import { HARBOUR_VIEW } from "./harbour";
 import { GARDEN_VIEW } from "./garden";
 import { JUNGLE_VIEW } from "./jungle";
@@ -33,4 +34,5 @@ export const WORLD_VIEWS: Record<WorldId, WorldView> = {
   railway: RAILWAY_VIEW,
   harbour: HARBOUR_VIEW,
   garden: GARDEN_VIEW,
+  funfair: FUNFAIR_VIEW,
 };

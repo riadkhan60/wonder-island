@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createRng, randRange } from "@/game/core/rng";
-import { BATLINGS, CAROUSEL, NPCS, SOFT_ANIMALS, STARS } from "@/game/world/funfair/layout";
+import { BATLINGS, CAROUSEL, COASTER_BOARDED, NPCS, SOFT_ANIMALS, STARS } from "@/game/world/funfair/layout";
 import { CAROUSEL_RING, SLIDE_LENGTH, slideAt } from "@/game/world/funfair/rides";
 import { RUN_TRACK, nearestOnRun, onRun, runHalf } from "@/game/world/funfair/run";
-import { BALL_STAND, DISH, LAKE, PATHS } from "@/game/world/funfair/sites";
+import { BALL_STAND, COASTER_SITE, DISH, LAKE, PATHS } from "@/game/world/funfair/sites";
 import { terrainHeight } from "@/game/world/funfair/terrain";
 import { poseAt } from "@/game/world/track";
 import { BALL, HOLD, rollSpeed, standingBall, stepBall, type Ball } from "./ball";
@@ -156,6 +156,18 @@ describe("a ball that cannot be stuck, lost or hurt anybody", () => {
           const at = { x: path[i - 1].x + (path[i].x - path[i - 1].x) * t, z: path[i - 1].z + (path[i].z - path[i - 1].z) * t };
           expect(apart(at, CAROUSEL)).toBeGreaterThan(CAROUSEL_RING.off + 1.7);
           expect(apart(at, foot)).toBeGreaterThan(BALL.radius + 1);
+        }
+      }
+    }
+  });
+
+  it("goes round the boarded end of the coaster and its steps from either side, never in between its legs", () => {
+    for (let x = COASTER_BOARDED.from - 1.2; x <= COASTER_BOARDED.to; x += 0.45) {
+      for (const side of [-1, 1]) {
+        let ball: Ball = { ...standingBall(FAIR_GROUND, { x, z: COASTER_SITE.z + side * 5, yaw: side > 0 ? Math.PI : 0 }), speed: 9 };
+        for (let i = 0; i < 180; i++) {
+          ball = stepBall(ball, go, 1 / 60, FAIR_GROUND).kart;
+          if (ball.x > COASTER_BOARDED.from && ball.x < COASTER_BOARDED.to) expect(Math.abs(ball.z - COASTER_SITE.z), `${x.toFixed(1)} ${side}`).toBeGreaterThan(BALL.radius + 0.5);
         }
       }
     }
