@@ -34,7 +34,8 @@ module.exports = async (page, h) => {
       for (const side of [1, -1]) {
         const x = at.x + side * 2.4 * Math.cos(at.yaw), z = at.z - side * 2.4 * Math.sin(at.yaw);
         await W((to) => window.__WONDER__.teleport(to), { x, z, yaw: Math.atan2(at.x - x, at.z - z) });
-        if (await until(() => { const g = window.__WONDER__.game.getState(); return g.nearKart || g.nearShimmer; }, null, 4000)) break;
+        // With a friend just as close, E would start a talk instead: then the other side of it.
+        if (await until(() => { const g = window.__WONDER__.game.getState(); return (g.nearKart || g.nearShimmer) && !g.nearbyNpc; }, null, 4000)) break;
       }
       await page.keyboard.press('KeyE', { delay: 80 });
       await h.wait(2500);
