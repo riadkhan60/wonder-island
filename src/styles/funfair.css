@@ -178,8 +178,10 @@
     rotate: 180deg;
   }
 
-  /* Wide enough that the ring round a lit button does not lie over the word. */
+  /* Wide enough that the ring round a lit button does not lie over the word; and where two side by side leave no room for that, the word lies over the ring. */
   .fair-pad .stepper__what {
+    position: relative;
+    z-index: 2;
     min-inline-size: 4.2rem;
   }
 
