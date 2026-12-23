@@ -5,9 +5,10 @@
  * what the camera shows on a screen of any shape. The rules are in
  * `src/game/logic/`; what is drawn goes by both.
  */
+import { WIRE_EDGES, WIRE_NODES, type SparkBoard } from "@/game/logic/brightSparks";
 import type { GearBoard } from "@/game/logic/gearTrain";
 import type { CarryRuntime, ShotRuntime } from "@/game/state/runtime";
-import { GEAR_BOARD, ROBOT_YARD } from "@/game/world/city/sites";
+import { GEAR_BOARD, ROBOT_YARD, SPARK_BOARD, SWITCH_SITE } from "@/game/world/city/sites";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/city/terrain";
 import type { Point3 } from "@/game/world/types";
 import { carryInCabin } from "../peaks/carry";
@@ -15,8 +16,8 @@ import { LIFT } from "./roads";
 import { stageOf, stageShot, type Look } from "./stage";
 
 /** The games Milo plays standing at a bench, a board or a yard. */
-export type BenchGame = "coding" | "gearing";
-export const BENCHES: readonly BenchGame[] = ["coding", "gearing"];
+export type BenchGame = "coding" | "gearing" | "wiring";
+export const BENCHES: readonly BenchGame[] = ["coding", "gearing", "wiring"];
 export const isBench = (id: string): id is BenchGame => (BENCHES as readonly string[]).includes(id);
 
 const spotOf = (): Point3 => ({ x: 0, y: 0, z: 0 });
@@ -41,18 +42,20 @@ export function tileSpot(col: number, row: number, out: Point3 = spotOf()): Poin
 // The Gear Train: the board
 // ---------------------------------------------------------------------------
 
-/** A place on Gordon's board as the rules have it, from the middle of its lower edge: `x` to the right, `y` up, and `off` in front of its face. */
-export function boardSpot(x: number, y: number, off = 0.01, out: Point3 = spotOf()): Point3 {
-  out.x = GEAR_BOARD.x + x;
-  out.y = BASE_HEIGHT + GEAR_BOARD.foot + y;
-  out.z = GEAR_BOARD.z + off;
+/** A place on an upright board as the rules have it, from the middle of its lower edge: `x` to the right, `y` up, and `off` in front of its face. */
+function onBoard(site: { x: number; z: number; foot: number }, x: number, y: number, off: number, out: Point3): Point3 {
+  out.x = site.x + x;
+  out.y = BASE_HEIGHT + site.foot + y;
+  out.z = site.z + off;
   return out;
 }
+/** A place on Gordon's board. */
+export const boardSpot = (x: number, y: number, off = 0.01, out: Point3 = spotOf()): Point3 => onBoard(GEAR_BOARD, x, y, off, out);
 
 /** How far to the right of the board's middle the things stand on its frame that the first trains set going: there no words lie over them. */
 export const PRIZE_X = 1.9;
 
-/** How near to one of the child's pegs a finger has to land. */
+/** How near to one of the child's pegs or places a finger has to land. */
 const PEG_REACH = 0.75;
 
 /** The peg of the child's that a finger on the board means, or -1 for none. */
@@ -70,6 +73,42 @@ export function pegAt(board: Pick<GearBoard, "pegs" | "open">, at: Point3): numb
 }
 
 // ---------------------------------------------------------------------------
+// Bright Sparks: the board and the big switch
+// ---------------------------------------------------------------------------
+
+/** A place on Greta's board; the leaf with the big switch goes on beyond its right edge. */
+export const sparkSpot = (x: number, y: number, off = 0.01, out: Point3 = spotOf()): Point3 => onBoard(SPARK_BOARD, x, y, off, out);
+
+/** The middle of a stretch between two knots, and whether it goes upwards. */
+export function wireMiddle(edge: number): { x: number; y: number; up: boolean } {
+  const [a, b] = [WIRE_NODES[WIRE_EDGES[edge][0]], WIRE_NODES[WIRE_EDGES[edge][1]]];
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, up: a.x === b.x };
+}
+
+/**
+ * The big switch, in the board's own measures: what its lever turns on, and
+ * how far from upright it stands, over to the left while it is off and to the
+ * right while it is on; and over it the pictures of what is to light, one
+ * above the other, by the height of their middles and how big they are.
+ */
+export const SWITCH = { x: SWITCH_SITE.x - SPARK_BOARD.x, y: 0.72, swing: 0.72, goals: [3.35, 2.42], goal: 0.42 } as const;
+
+/** The place of the child's that a finger on the board means, or -1 for none. */
+export function gapAt(board: Pick<SparkBoard, "places">, at: Point3): number {
+  const [x, y] = [at.x - SPARK_BOARD.x, at.y - BASE_HEIGHT - SPARK_BOARD.foot];
+  let best = -1;
+  let least = PEG_REACH;
+  board.places.forEach((edge, i) => {
+    const middle = wireMiddle(edge);
+    const away = Math.hypot(middle.x - x, middle.y - y);
+    if (away >= least) return;
+    least = away;
+    best = i;
+  });
+  return best;
+}
+
+// ---------------------------------------------------------------------------
 // Where Milo stands, and what the camera shows
 // ---------------------------------------------------------------------------
 
@@ -77,6 +116,7 @@ export function pegAt(board: Pick<GearBoard, "pegs" | "open">, at: Point3): numb
 export const STAND: Readonly<Record<BenchGame, { x: number; z: number; yaw: number }>> = {
   coding: { x: ROBOT_YARD.x - 7.6, z: ROBOT_YARD.z + 3.8, yaw: 2 },
   gearing: { x: GEAR_BOARD.x - 5.5, z: GEAR_BOARD.z + 1.5, yaw: 2.2 },
+  wiring: { x: SPARK_BOARD.x - 4.7, z: SPARK_BOARD.z + 1.5, yaw: 2.2 },
 };
 
 export function carryAtBench(id: BenchGame, out: CarryRuntime): CarryRuntime {
@@ -84,13 +124,14 @@ export function carryAtBench(id: BenchGame, out: CarryRuntime): CarryRuntime {
   return carryInCabin({ x: spot.x, y: terrainHeight(spot.x, spot.z), z: spot.z, facing: spot.yaw }, out);
 }
 
-/** The way the camera looks at each: from the south, down on the yard and straight at the board. */
+/** The way the camera looks at each: from the south, down on the yard and straight at the boards. */
 const LOOKS: Readonly<Record<BenchGame, Look>> = {
   coding: { yaw: Math.PI, pitch: 0.85 },
   gearing: { yaw: Math.PI, pitch: 0.07 },
+  wiring: { yaw: Math.PI, pitch: 0.07 },
 };
 /** How many rows of buttons each has on a phone held upright. */
-const ROWS: Readonly<Record<BenchGame, 1 | 2>> = { coding: 2, gearing: 2 };
+export const ROWS: Readonly<Record<BenchGame, 1 | 2>> = { coding: 2, gearing: 2, wiring: 1 };
 
 /** The corners of a box: what a view has to show, in the fewest points. */
 const corners = (west: number, east: number, low: number, high: number, north: number, south: number): Point3[] =>
@@ -128,6 +169,10 @@ export function benchSights(id: BenchGame, round: number, running = false, turn 
       const top = high.y + 1.28;
       const prize = corners(boardSpot(PRIZE_X - 0.6, 0).x, boardSpot(PRIZE_X + 0.6, 0).x, top, top, low.z, low.z);
       return running ? { played: [...board, ...prize], also: [] } : { played: board, also: prize };
+    }
+    case "wiring": {
+      const [low, high] = [sparkSpot(-SPARK_BOARD.width / 2 - 0.1, -0.1), sparkSpot(SWITCH.x + SWITCH_SITE.width / 2 + 0.1, SPARK_BOARD.height + 0.1)];
+      return { played: corners(low.x, high.x, low.y, high.y, low.z, low.z), also: [] };
     }
   }
 }

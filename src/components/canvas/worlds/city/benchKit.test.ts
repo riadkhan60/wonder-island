@@ -1,12 +1,16 @@
+import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tapActivity, type ActivityGame } from "@/game/logic/activities";
+import { dealSparks, startSparks } from "@/game/logic/brightSparks";
 import { dealGears, startGears } from "@/game/logic/gearTrain";
 import { useGameStore } from "@/game/state/gameStore";
 import type { Point3 } from "@/game/world/types";
+import { bounds, corners, facesOf } from "@/test/models";
 import { invited } from "@/test/townGames";
-import { pegPress } from "../boards";
+import { pegPress, sparkPress } from "../boards";
 import { BENCH_PIECES } from "./benchKit";
-import { boardSpot } from "./play";
+import { boardSpot, sparkSpot, wireMiddle } from "./play";
+import { SPARK_PIECES } from "./sparksView";
 import { TRAIN_PIECES } from "./trainView";
 import { YARD_PIECES } from "./yardView";
 
@@ -15,9 +19,44 @@ const at = (x: number, y: number, z: number): Point3 => ({ x, y, z });
 
 describe("the pieces of the city's games", () => {
   it("are all in one batch, no two of them by the same name", () => {
-    const names = [YARD_PIECES, TRAIN_PIECES].flatMap((pieces) => Object.keys(pieces));
+    const names = [YARD_PIECES, TRAIN_PIECES, SPARK_PIECES].flatMap((pieces) => Object.keys(pieces));
     expect(new Set(names).size).toBe(names.length);
     expect(Object.keys(BENCH_PIECES).sort()).toEqual([...names].sort());
+  });
+
+  it("are none of them inside out: what is nearest to the child is a side that is drawn", () => {
+    // The way the camera looks at each game's pieces: straight at the boards, and down on the yard.
+    const looks: [pieces: Record<string, { build: () => THREE.BufferGeometry }>, down: number][] = [[YARD_PIECES, 0.85], [TRAIN_PIECES, 0], [SPARK_PIECES, 0]];
+    const wrong: string[] = [];
+    for (const [pieces, down] of looks) {
+      for (const [name, { build }] of Object.entries(pieces)) {
+        const model = build().rotateX(down);
+        const faces = facesOf(model).filter((face) => Math.abs(face.looks.z) > 0.05);
+        const { min, max } = bounds(corners(model));
+        let [met, hidden] = [0, 0];
+        for (let i = 0; i < 144; i++) {
+          const [x, y] = [min.x + ((max.x - min.x) * ((i % 12) + 0.47)) / 12, min.y + ((max.y - min.y) * (Math.floor(i / 12) + 0.53)) / 12];
+          let near = -Infinity;
+          let drawn = true;
+          for (const { corners: [a, b, c], looks: { z } } of faces) {
+            const area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+            const u = ((x - a.x) * (c.y - a.y) - (y - a.y) * (c.x - a.x)) / area;
+            const v = ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) / area;
+            if (u < 0 || v < 0 || u + v > 1) continue;
+            const depth = a.z + u * (b.z - a.z) + v * (c.z - a.z);
+            if (depth <= near) continue;
+            near = depth;
+            drawn = z > 0;
+          }
+          if (near === -Infinity) continue;
+          met++;
+          if (!drawn) hidden++;
+        }
+        // The stem of a robot's key is open where it goes into its back: that much may be.
+        if (hidden > met * 0.06) wrong.push(`${name}: ${hidden} of ${met}`);
+      }
+    }
+    expect(wrong.join("; ")).toBe("");
   });
 });
 
@@ -36,6 +75,17 @@ const BOARDS = {
       if (game.id !== "gearing") throw new Error("not the gears");
       const peg = game.state.board.pegs[place];
       return boardSpot(peg.x, peg.y, 0.5);
+    },
+  },
+  wiring: {
+    press: sparkPress,
+    game: (): ActivityGame => ({ id: "wiring", state: { ...startSparks(1, 5, 0), board: dealSparks(1, 5, 0), pick: 1 } }),
+    places: (game: ActivityGame) => (game.id === "wiring" ? game.state.board.places.map((_, i) => i) : []),
+    picked: (game: ActivityGame) => (game.id === "wiring" ? game.state.pick : -1),
+    spot(game: ActivityGame, place: number) {
+      if (game.id !== "wiring") throw new Error("not the wires");
+      const { x, y } = wireMiddle(game.state.board.places[place]);
+      return sparkSpot(x, y, 0.5);
     },
   },
 } as const;

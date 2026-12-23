@@ -3,6 +3,7 @@
  * screen's buttons, as plain outlines, so that a card a child lays is the
  * very card that is seen over the robot's head.
  */
+import type { LampId } from "@/game/logic/brightSparks";
 import type { OrderCard } from "@/game/logic/robotOrders";
 
 /** A shape by the corners of its edge, in a square from -1 to 1: x to the right, y up. */
@@ -61,6 +62,23 @@ export const BELL_SIGN: readonly Outline[] = [
   arc(0, -0.66, 0.2, Math.PI, Math.PI * 2, 6),
 ];
 export const HANDLE_SIGN: readonly Outline[] = [arc(-0.42, -0.42, 0.42, 0, deg(330), 11), band([[-0.3, -0.3], [0.5, 0.5]], 0.13), arc(0.54, 0.54, 0.3, 0, deg(330), 11)];
+
+/** The lamps of Bright Sparks as they are drawn while they are dark: a bulb with its screw, a star, and a moon. */
+export const LAMP_SIGNS: Readonly<Record<LampId, readonly Outline[]>> = {
+  lamp: [
+    [...arc(0, 0.28, 0.58, deg(-50), deg(230), 14), [-0.27, -0.42], [0.27, -0.42]],
+    [[-0.27, -0.5], [0.27, -0.5], [0.27, -0.66], [-0.27, -0.66]],
+    [[-0.2, -0.74], [0.2, -0.74], [0.13, -0.9], [-0.13, -0.9]],
+  ],
+  star: [Array.from({ length: 10 }, (_, i) => out(90 + i * 36, i % 2 ? 0.42 : 0.92))],
+  // The hollow is a part of another round, which goes through both of the moon's tips.
+  moon: [[...arc(0.12, 0, 0.78, deg(50), deg(310), 16), ...arc(0.5, 0, 0.612, deg(275), deg(85), 11)]],
+};
+/** How much smaller a lamp is drawn when it is lit, to leave room for the light round it. */
+const LIT = 0.6;
+const RAYS: readonly Outline[] = Array.from({ length: 8 }, (_, i) => 22.5 + i * 45).map((angle) => band([out(angle, 0.68), out(angle, 0.96)], 0.07));
+/** One of the lamps lit: smaller, with rays all round it. */
+export const litSign = (lamp: LampId): readonly Outline[] => [...LAMP_SIGNS[lamp].map((outline) => outline.map(([x, y]) => [x * LIT, y * LIT] as const)), ...RAYS];
 
 /** The outlines as the path of a picture on the screen, so many units wide and high, where y goes down. */
 export function outlinePath(outlines: readonly Outline[], size: number): string {

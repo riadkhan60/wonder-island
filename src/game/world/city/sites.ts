@@ -64,11 +64,12 @@ export const PATHS: readonly Street[] = [
   { points: [{ x: 5, z: 22 }, { x: 54, z: 22 }], half: 2 },
 ];
 
-/** Switch Square, in the middle of everything, with the city's big switch and Greta's board on its north side. */
+/** Switch Square, in the middle of everything, with Greta's board and the city's big switch on its north side. */
 export const SQUARE_SITE = { x: 0, z: 6, radius: 12 } as const;
 /** Greta's board, upright, its face to the south: how wide and how high it is, and how high its bottom edge stands. */
 export const SPARK_BOARD = { x: 0, z: -1.6, width: 6.4, height: 3.9, foot: 0.9 } as const;
-export const SWITCH_SITE = { x: 5.4, z: -0.6, radius: 0.8 } as const;
+/** The leaf that the board has at its right, with the big switch on it: its middle, and how wide it is between its posts. */
+export const SWITCH_SITE = { x: 4.08, z: -1.6, width: 1.2 } as const;
 
 /** The Gear Works, and Gordon's board of pegs on the front of it. */
 export const GEAR_WORKS_SITE = { x: -36, z: -8, radius: 5.2 } as const;

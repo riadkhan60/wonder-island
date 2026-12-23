@@ -65,6 +65,36 @@ describe("the kit of small pieces", () => {
     kit.dispose();
   });
 
+  it("gives a piece of a kind that comes in many colours the one it is put with, and leaves all others as they are painted", () => {
+    const toys = { ...kinds, toy: { build: () => paint(box(1, 1, 1), "#ffffff"), most: 3, tinted: true } };
+    const kit = newPieceKit(toys, new THREE.MeshBasicMaterial());
+    const { _colorsTexture: colours } = kit.mesh as unknown as { _colorsTexture: THREE.DataTexture | null };
+    // It has its place for colours from the beginning, so that nothing is made anew in the middle of a game.
+    expect(colours).not.toBeNull();
+    expect((newPieceKit(kinds, new THREE.MeshBasicMaterial()).mesh as unknown as { _colorsTexture: unknown })._colorsTexture).toBeNull();
+    const [red, blue] = [new THREE.Color(1, 0, 0), new THREE.Color(0, 0, 1)];
+    const painted = () => {
+      const out: string[] = [];
+      for (let i = 0; i < kit.mesh.instanceCount; i++) if (kit.mesh.getVisibleAt(i)) out.push((kit.mesh.getColorAt(i, new THREE.Color()) as THREE.Color).getHexString(THREE.LinearSRGBColorSpace));
+      return out;
+    };
+    const frame = (first: THREE.Color) => {
+      kit.begin();
+      kit.put("crate", at(0));
+      kit.put("toy", at(1), first);
+      kit.put("toy", at(2), blue);
+      kit.put("toy", at(3));
+      kit.end();
+      return colours!.version;
+    };
+    const was = frame(red);
+    expect(painted()).toEqual(["ffffff", "ff0000", "0000ff", "ffffff"]);
+    expect(frame(red)).toBe(was);
+    expect(frame(blue)).toBeGreaterThan(was);
+    expect(painted()).toEqual(["ffffff", "0000ff", "0000ff", "ffffff"]);
+    kit.dispose();
+  });
+
   it("is one thing to draw, in which each piece out of sight is left out, and casts shadows", () => {
     const { mesh, dispose } = newPieceKit(kinds, new THREE.MeshBasicMaterial());
     expect(mesh.frustumCulled).toBe(false);

@@ -39,9 +39,11 @@ import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSorting
 import { cogReach, COG_THICK } from "./cogs";
 import { buildDistrict, DISTRICTS } from "./districts";
 import { buildGardenFrame, buildHome, buildPan, buildTub, GLASS, POT } from "./homes";
-import { BRASS, COPPER } from "./palette";
+import { BRASS, COPPER, ENAMEL, SIGN_PAINT } from "./palette";
+import { sparkSpot, SWITCH } from "./play";
 import { buildRail, buildScenerySolids, buildSolids } from "./solids";
-import { BANNER, buildBanner, buildCityBridge, buildCoil, buildCoping, buildEngine, buildFlags, buildGearBoard, buildGearStands, buildLamp, buildPost, buildReel, buildSparkBoard, LAMP_HIGH } from "./street";
+import { LEVER_ARM } from "./sparkPieces";
+import { BANNER, BOARD_PAINT, buildBanner, buildCityBridge, buildCoil, buildCoping, buildEngine, buildFlags, buildGearBoard, buildGearStands, buildLamp, buildPost, buildReel, buildSparkBoard, LAMP_HIGH } from "./street";
 import { drawYard, newYardView, YARD_PIECES } from "./yardView";
 
 type Geo = THREE.BufferGeometry;
@@ -343,10 +345,28 @@ describe("what stands along the streets", () => {
   });
 
   it("stands the two boards in their frames, facing south", () => {
-    for (const model of [buildGearBoard(), buildSparkBoard()]) {
-      expect(triangles(model)).toBeLessThan(500);
+    // Greta's has a leaf beside it, with the big switch.
+    for (const [model, most] of [[buildGearBoard(), 500], [buildSparkBoard(), 760]] as const) {
+      expect(triangles(model)).toBeLessThan(most);
       expect(bounds(corners(model)).min.y).toBeLessThan(terrainHeight(GEAR_WORKS.x, GEAR_WORKS.z));
     }
+  });
+
+  it("has the big switch's leaf right beside Greta's board, both under one roof, and a golden spark where the lever is to go", () => {
+    const model = buildSparkBoard();
+    const [wires, leaf] = [bounds(paintedIn(model, BOARD_PAINT.sparks)), bounds(paintedIn(model, BOARD_PAINT.switch))];
+    // One post between them.
+    expect(leaf.min.x - wires.max.x).toBeCloseTo(0.28, 2);
+    const roof = bounds(paintedIn(model, ENAMEL.teal));
+    expect(roof.min.x).toBeLessThan(wires.min.x - 0.28);
+    expect(roof.max.x).toBeGreaterThan(leaf.max.x + 0.28);
+    const on = bounds(paintedIn(model, SIGN_PAINT.lit));
+    const knob = sparkSpot(SWITCH.x + Math.sin(SWITCH.swing) * LEVER_ARM, SWITCH.y + Math.cos(SWITCH.swing) * LEVER_ARM);
+    expect((on.min.x + on.max.x) / 2).toBeCloseTo(knob.x, 2);
+    expect((on.min.y + on.max.y) / 2).toBeCloseTo(knob.y, 2);
+    expect(on.max.x).toBeLessThan(leaf.max.x + 0.16);
+    // Seen beside the knob while the lever is over at the other side.
+    expect(on.max.x - on.min.x).toBeGreaterThan(0.4);
   });
 });
 

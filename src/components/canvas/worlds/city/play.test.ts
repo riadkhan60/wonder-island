@@ -1,20 +1,23 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { viewAngle } from "@/game/config/player";
+import { dealSparks, WIRE_EDGES, WIRE_NODES } from "@/game/logic/brightSparks";
 import { dealGears, GEARS, gearsNow, GEAR_TEETH } from "@/game/logic/gearTrain";
 import { YARD } from "@/game/logic/robotOrders";
 import { NPCS } from "@/game/world/city/layout";
 import { getScenery, TREE_SIZE } from "@/game/world/city/scenery";
-import { GEAR_BOARD, ROBOT_YARD } from "@/game/world/city/sites";
+import { GEAR_BOARD, ROBOT_YARD, SPARK_BOARD, SWITCH_SITE } from "@/game/world/city/sites";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/city/terrain";
 import type { Point3 } from "@/game/world/types";
+import { corners } from "@/test/models";
 import { hits } from "@/test/solids";
 import { newCarry } from "../peaks/carry";
 import { newShot } from "../peaks/shots";
 import type { Solid } from "../../lib/solids";
 import { cogReach } from "./cogs";
-import { benchShot, benchSights, BENCHES, boardSpot, carryAtBench, pegAt, PRIZE_X, STAND, tileSpot } from "./play";
+import { benchShot, benchSights, BENCHES, boardSpot, carryAtBench, pegAt, gapAt, PRIZE_X, ROWS, sparkSpot, STAND, SWITCH, tileSpot, wireMiddle } from "./play";
 import { buildScenerySolids, buildSolids } from "./solids";
+import { buildGapPatch, buildLamp, LEVER_ARM } from "./sparkPieces";
 import { stageOf } from "./stage";
 
 /** The four sizes the game is looked at in, and a tablet held both ways. */
@@ -88,6 +91,69 @@ describe("Gordon's board in the city", () => {
   });
 });
 
+describe("Greta's board in the city", () => {
+  const far = (points: readonly THREE.Vector3[]) => Math.max(...points.map((p) => Math.hypot(p.x, p.y)));
+
+  it("has all its knots, places and lamps within its frame, even with their rays", () => {
+    const [half, high] = [SPARK_BOARD.width / 2, SPARK_BOARD.height];
+    const [patch, lamp] = [far(corners(buildGapPatch())), far(corners(buildLamp("lamp", true)))];
+    for (const round of ROUNDS) {
+      for (let seed = 1; seed < 90; seed += 2) {
+        const board = dealSparks(round, seed * 811, seed % 3);
+        for (const [edge, room] of [...board.places.map((e) => [e, patch] as const), ...board.lamps.map(({ edge: e }) => [e, lamp] as const)]) {
+          const { x, y } = wireMiddle(edge);
+          expect(Math.abs(x) + room).toBeLessThan(half);
+          expect(y - room).toBeGreaterThan(0);
+          expect(y + room).toBeLessThan(high);
+        }
+      }
+    }
+  });
+
+  it("has a stretch of wire in the middle of its two knots, a little in front of the board's face", () => {
+    WIRE_EDGES.forEach(([a, b], edge) => {
+      const { x, y, up } = wireMiddle(edge);
+      expect(x).toBeCloseTo((WIRE_NODES[a].x + WIRE_NODES[b].x) / 2, 6);
+      expect(y).toBeCloseTo((WIRE_NODES[a].y + WIRE_NODES[b].y) / 2, 6);
+      expect(up).toBe(WIRE_NODES[a].x === WIRE_NODES[b].x);
+    });
+    const at = sparkSpot(-3.2, 0, 0.2);
+    expect([at.x, at.y, at.z]).toEqual([expect.closeTo(SPARK_BOARD.x - 3.2, 6), expect.closeTo(BASE_HEIGHT + SPARK_BOARD.foot, 6), expect.closeTo(SPARK_BOARD.z + 0.2, 6)]);
+  });
+
+  it("finds the place nearest to a finger, and none far from them all", () => {
+    for (const round of ROUNDS) {
+      for (let seed = 1; seed < 40; seed++) {
+        const board = dealSparks(round, seed * 613, seed % 3);
+        board.places.forEach((edge, i) => {
+          const { x, y } = wireMiddle(edge);
+          for (const [dx, dy] of [[0, 0], [0.3, 0.1], [-0.2, 0.3], [0.1, -0.35]]) expect(gapAt(board, sparkSpot(x + dx, y + dy))).toBe(i);
+        });
+        // On the battery there is nothing to put on or off.
+        expect(gapAt(board, sparkSpot(0, 0.1))).toBe(-1);
+        expect(gapAt(board, sparkSpot(SWITCH.x, SWITCH.y))).toBe(-1);
+      }
+    }
+  });
+
+  it("has the big switch on a leaf of its own at its right, with room for the lever to go over", () => {
+    expect(SWITCH.x).toBeCloseTo(SWITCH_SITE.x - SPARK_BOARD.x, 6);
+    expect(SWITCH.x - SWITCH_SITE.width / 2).toBeGreaterThanOrEqual(SPARK_BOARD.width / 2 + 0.27);
+    const knob = 0.17;
+    for (const turn of [-SWITCH.swing, SWITCH.swing]) {
+      const [x, y] = [Math.sin(turn) * LEVER_ARM, Math.cos(turn) * LEVER_ARM];
+      expect(Math.abs(x) + knob).toBeLessThan(SWITCH_SITE.width / 2 + 0.16);
+      expect(SWITCH.y + y - knob).toBeGreaterThan(0);
+    }
+    // It goes over far enough to be seen from across the square.
+    expect(2 * Math.sin(SWITCH.swing) * LEVER_ARM).toBeGreaterThan(0.9);
+    // Nothing that says what is to light is behind it.
+    for (const goal of SWITCH.goals) expect(goal - SWITCH.goal).toBeGreaterThan(SWITCH.y + LEVER_ARM + knob);
+    expect(SWITCH.goals[0] - SWITCH.goals[1]).toBeGreaterThan(SWITCH.goal * 2);
+    expect(SWITCH.goals[0] + SWITCH.goal).toBeLessThan(SPARK_BOARD.height);
+  });
+});
+
 describe("Milo at the games of the city's benches", () => {
   const solids = [...buildSolids(), ...buildScenerySolids()];
 
@@ -136,7 +202,7 @@ describe("Milo at the games of the city's benches", () => {
       for (const round of ROUNDS) {
         for (const [width, height] of SCREENS) {
           const { seen } = eye(id, round, width, height);
-          const stage = stageOf(width, height, 2);
+          const stage = stageOf(width, height, ROWS[id]);
           const at = `${id} ${round} on ${width} by ${height}`;
           const { played, also } = benchSights(id, round);
           for (const p of played.map(seen)) {
@@ -179,13 +245,16 @@ describe("Milo at the games of the city's benches", () => {
       const board = eye("gearing", 1, width, height);
       const smallest = GEAR_TEETH[1][0] * GEARS.per;
       expect(across(boardSpot(-smallest, 2), boardSpot(smallest, 2), board), `${width} by ${height}`).toBeGreaterThan(29);
+      // A place on Greta's board, and a thing lying in it.
+      const wires = eye("wiring", 1, width, height);
+      expect(across(sparkSpot(-0.5, 2), sparkSpot(0.5, 2), wires), `${width} by ${height}`).toBeGreaterThan(38);
     }
   });
 
   it("has nothing between the camera and what is played with, and the camera itself is in the open", () => {
     const trees: Solid[] = getScenery().trees.map((tree, i) => ({ shape: "drum", of: `tree ${i}`, x: tree.x, y: tree.y + (TREE_SIZE[tree.kind].height * tree.scale) / 2, z: tree.z, radius: TREE_SIZE[tree.kind].reach * tree.scale, half: (TREE_SIZE[tree.kind].height * tree.scale) / 2 }));
     const friends: Solid[] = NPCS.map((npc) => ({ shape: "drum", of: npc.id, x: npc.x, y: npc.y + 1.2, z: npc.z, radius: 0.9, half: 1.2 }));
-    const own = { coding: ["tock", "tick", "crate"], gearing: ["gear-board", "gear-works"] } as Record<string, string[]>;
+    const own = { coding: ["tock", "tick", "crate"], gearing: ["gear-board", "gear-works"], wiring: ["spark-board"] } as Record<string, string[]>;
     // What is in the way, by name: asked once at the end, for there are a great many lines to look along.
     const met = new Set<string>();
     for (const id of BENCHES) {

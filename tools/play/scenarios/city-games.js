@@ -1,12 +1,33 @@
 // Plays Cogwheel City's games at the benches, all three rounds of each, and takes pictures of them.
 //
-//   GAMES=coding,gearing ROUNDS=1,2 node tools/play/play.js tools/play/scenarios/city-games.js 1280 720
+//   GAMES=coding,wiring ROUNDS=1,2 node tools/play/play.js tools/play/scenarios/city-games.js 1280 720
 //
 // It plays with the arrow keys and Space, and does what the help would say. OTHER=1 first does
 // something in each game that is not what was asked for, to see what is done and said then. QUIET=1
 // first waits until the child is told what to do, to see what is lit. TURNS=1 looks at every turn and
 // not only at the first of each round. REST=1 looks at the places of the games while nobody plays.
 // QUALITY=low (or medium) looks at the other graphics settings.
+
+/** The stretches of wire on Greta's board, by the knots at their ends, as its rules have them. */
+const WIRES = [...Array.from({ length: 9 }, (_, i) => [Math.floor(i / 3) * 4 + (i % 3), Math.floor(i / 3) * 4 + (i % 3) + 1]), ...Array.from({ length: 8 }, (_, i) => [i, i + 4])];
+/** The lamps that light with these of the board's places closed. */
+function litBy(board, closed) {
+  const home = WIRES[board.battery].find((knot) => knot !== board.plus);
+  return board.lamps
+    .filter((lamp) => {
+      const whole = [...board.wires, ...board.places.filter((_, i) => closed[i]), lamp.edge];
+      const walk = (at, been, through) => at === home ? through : whole.some((edge) => { const [p, q] = WIRES[edge]; const to = p === at ? q : q === at ? p : -1; return to >= 0 && !been.includes(to) && walk(to, [...been, to], through || edge === lamp.edge); });
+      return walk(board.plus, [board.plus], false);
+    })
+    .map((lamp) => lamp.id);
+}
+/** How the gaps or switches of a board are to be for the lamps that are wished for: the way with the fewest closed. */
+function closing({ board, closed }) {
+  const all = Array.from({ length: 1 << closed.length }, (_, bits) => closed.map((_, i) => ((bits >> i) & 1) === 1)).sort((a, b) => a.filter(Boolean).length - b.filter(Boolean).length);
+  return all.find((setting) => litBy(board, setting).join() === (board.wish || ['lamp']).join());
+}
+const METAL = ['spoon', 'key', 'coin', 'clip', 'foil'];
+
 module.exports = async (page, h) => {
   const { toWorld, start, state, tap, W, until, teleport } = require('../common')(page, h);
   await W((quality) => window.__WONDER__.settings.setState({ quality }), process.env.QUALITY || 'high');
@@ -36,13 +57,36 @@ module.exports = async (page, h) => {
       if (peg === undefined) return press('go');
       return peg === s.pick ? press(board.right[peg] > s.gears[peg] ? 'up' : 'down') : towards(s.pick, peg);
     },
+    wiring: async (s) => {
+      if (s.round === 2) {
+        const wanted = (i) => METAL.includes(s.board.things[i]) !== s.board.dark;
+        if (s.slots.some((i) => i !== null && !wanted(i))) return press('down');
+        if (!s.slots.includes(null)) return press('go');
+        const to = s.board.things.findIndex((_, i) => wanted(i) && !s.slots.includes(i));
+        return to === s.pick ? press('up') : towards(s.pick, to);
+      }
+      const want = closing(s);
+      const place = want.findIndex((on, i) => on !== s.closed[i]);
+      if (place < 0) return press('go');
+      return place === s.pick ? press(want[place] ? 'up' : 'down') : towards(s.pick, place);
+    },
   };
-  // Something that does not come out: a row of two cards, a train as it is, the other way.
+  // Something that does not come out: a row of two cards, a train as it is, the other way, the wires as they are.
   const OTHER = {
     coding: async () => { await press('up'); await press('up'); await press('go'); },
     gearing: async (s) => { if (s.round === 2) await press((s.board.teeth.length % 2 ? s.board.way : -s.board.way) === 1 ? 'left' : 'right'); else for (let i = 0; i < 3; i++) await press('up'); await h.wait(300); await shot(`gearing-${s.round}-put`); await press('go'); },
+    wiring: async (s) => {
+      if (s.round === 2) {
+        const wrong = s.board.things.findIndex((thing) => METAL.includes(thing) === s.board.dark);
+        for (let i = 0; i < wrong; i++) await press('right');
+        await press('up');
+        await h.wait(300);
+        await shot('wiring-2-put');
+      }
+      await press('go');
+    },
   };
-  const WHERE = { coding: [-33, -36.5, Math.PI], gearing: [-36, 4.4, Math.PI] };
+  const WHERE = { coding: [-33, -36.5, Math.PI], gearing: [-36, 4.4, Math.PI], wiring: [0.7, 7, Math.PI] };
   for (const id of (process.env.GAMES || 'coding,gearing').split(',')) {
     if (process.env.REST) {
       const [x, z, yaw] = WHERE[id];

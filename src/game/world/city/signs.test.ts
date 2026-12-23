@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BELL_SIGN, HANDLE_SIGN, ORDER_SIGNS, outlinePath, QUESTION_SIGN, waySign, type Outline } from "./signs";
+import { BELL_SIGN, HANDLE_SIGN, LAMP_SIGNS, litSign, ORDER_SIGNS, outlinePath, QUESTION_SIGN, waySign, type Outline } from "./signs";
 
 /** How much of the square an outline covers. */
 const area = (outline: Outline) => Math.abs(outline.reduce((sum, [x, y], i) => sum + x * outline[(i + 1) % outline.length][1] - outline[(i + 1) % outline.length][0] * y, 0) / 2);
@@ -86,5 +86,42 @@ describe("the pictures of the Gear Train", () => {
     expect(Array.from({ length: 10 }, (_, i) => covers(QUESTION_SIGN, 0, -0.5 + i * 0.01)).includes(false)).toBe(true);
     const wide = (y: number) => Array.from({ length: 180 }, (_, i) => covers(BELL_SIGN, -0.9 + i / 100, y)).filter(Boolean).length;
     expect(wide(-0.45)).toBeGreaterThan(wide(0.4) * 1.5);
+  });
+});
+
+describe("the pictures of the lamps of Bright Sparks", () => {
+  const names = ["lamp", "star", "moon"] as const;
+  const grid = Array.from({ length: 1600 }, (_, i) => [-0.975 + (i % 40) * 0.05, -0.975 + Math.floor(i / 40) * 0.05] as const);
+  const covered = (outlines: readonly Outline[]) => grid.filter(([x, y]) => covers(outlines, x, y));
+
+  it("are big enough to read, stay within their square, and are three shapes that nobody takes for each other", () => {
+    for (const name of names) {
+      for (const outlines of [LAMP_SIGNS[name], litSign(name)]) for (const [x, y] of outlines.flat()) expect(Math.max(Math.abs(x), Math.abs(y)), name).toBeLessThanOrEqual(1);
+      expect(covered(LAMP_SIGNS[name]).length / grid.length, name).toBeGreaterThan(0.2);
+      for (const other of names) if (other !== name) expect(grid.filter(([x, y]) => covers(LAMP_SIGNS[name], x, y) !== covers(LAMP_SIGNS[other], x, y)).length, `${name} and ${other}`).toBeGreaterThan(200);
+    }
+    // The bulb is wide at the top and has its screw at the foot; the star has five points; the moon is hollow on one side.
+    const wide = (y: number) => covered(LAMP_SIGNS.lamp).filter((p) => Math.abs(p[1] - y) < 0.026).length;
+    expect(wide(0.225)).toBeGreaterThan(wide(-0.575) * 1.6);
+    expect(LAMP_SIGNS.star[0]).toHaveLength(10);
+    expect(covers(LAMP_SIGNS.moon, -0.4, 0)).toBe(true);
+    expect(covers(LAMP_SIGNS.moon, 0.3, 0)).toBe(false);
+    expect(covers(LAMP_SIGNS.moon, 0.3, 0.6)).toBe(true);
+  });
+
+  it("have rays all round them when they are lit, so that it can be told without the colour", () => {
+    for (const name of names) {
+      const [dark, lit] = [LAMP_SIGNS[name], litSign(name)];
+      const rays = lit.slice(dark.length);
+      expect(rays).toHaveLength(8);
+      const quarters = new Set(rays.map((ray) => ray.reduce(([x, y], [px, py]) => [x + px, y + py], [0, 0])).map(([x, y]) => `${x > 0} ${y > 0}`));
+      expect(quarters.size).toBe(4);
+      // The lamp in the middle is the same one, smaller, and no ray touches it.
+      const small = dark[0][0][0] === 0 ? lit[0][0][1] / dark[0][0][1] : lit[0][0][0] / dark[0][0][0];
+      lit.slice(0, dark.length).forEach((outline, i) => outline.forEach(([x, y], k) => expect([x, y]).toEqual([expect.closeTo(dark[i][k][0] * small, 6), expect.closeTo(dark[i][k][1] * small, 6)])));
+      expect(small).toBeGreaterThan(0.5);
+      const reach = Math.max(...lit.slice(0, dark.length).flat().map(([x, y]) => Math.hypot(x, y)));
+      for (const [x, y] of rays.flat()) expect(Math.hypot(x, y), name).toBeGreaterThan(reach + 0.05);
+    }
   });
 });

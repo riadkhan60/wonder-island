@@ -143,3 +143,23 @@ export const GEAR_PAINT = {
 export const BADGE_PAINT = { plain: { plate: "#22404d", ink: "#ffffff" }, said: { plate: "#ffd24a", ink: "#22404d" } } as const;
 /** The signs drawn on that board: one that is always there, one that has come true, and one that is still to. */
 export const SIGN_PAINT = { plain: "#ffffff", lit: "#ffd24a", unlit: "#7fabb6" } as const;
+
+/**
+ * Greta's board: the wires, pale until a spark has been along them; the patch
+ * under each place that is the child's, and what they put there or throw over;
+ * the battery, with its ink and its yellow end; and the glass of the lamps,
+ * dark and lit.
+ */
+export const SPARK_PAINT = {
+  wire: "#ece4cf",
+  lit: "#ffc526",
+  patch: "#5877ad",
+  child: "#ff8a3c",
+  childDark: "#cc5f22",
+  ink: "#22345a",
+  plusEnd: "#ffcf3f",
+  plate: "#22345a",
+  dark: "#93a8c6",
+  shine: "#ffe066",
+  spark: "#fff7cf",
+} as const;

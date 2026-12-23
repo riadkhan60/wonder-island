@@ -8,17 +8,19 @@
  * the real map; what a component places is modelled at nothing.
  */
 import * as THREE from "three";
-import { CANAL, GEAR_BOARD, GEAR_TRAIN_Z, SPARK_BOARD } from "@/game/world/city/sites";
+import { CANAL, GEAR_BOARD, GEAR_TRAIN_Z, SPARK_BOARD, SWITCH_SITE } from "@/game/world/city/sites";
 import { ENGINE, FLOWER_BOX, FOOTBRIDGE, HOUSES, LAMPS, POSTS, WHEELHOUSE } from "@/game/world/city/layout";
 import { GREAT_GEARS } from "@/game/world/city/greatGears";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/city/terrain";
 import { TUBE, TUBE_LINE } from "@/game/world/city/tube";
 import { BRIDGE_RAIL_INSET, bridgeDeckHeight } from "@/game/world/props";
 import type { BouncerSpec, BridgeSpec, StepSpec } from "@/game/world/types";
-import { ball, box, cylinder, dome, merge, paint, paintFaces, part, rod, sheet, softBox, torus, tube, turned, turnTo, type Triangle, twoSided, type Vec3 } from "../../lib/geometry";
+import { ball, box, cylinder, dome, extrude, merge, paint, paintFaces, part, rod, sheet, softBox, torus, tube, turned, turnTo, type Triangle, twoSided, type Vec3 } from "../../lib/geometry";
 import { buildFlowerBox, SIZES } from "./buildings";
-import type { Geo } from "./kit";
-import { BRASS, COPPER, ENAMEL, PANE, PAVING, RACE, STEEL, WALL, WOOD } from "./palette";
+import { withoutBack, type Geo } from "./kit";
+import { BRASS, COPPER, ENAMEL, PANE, PAVING, RACE, SIGN_PAINT, STEEL, WALL, WOOD } from "./palette";
+import { sparkSpot, SWITCH } from "./play";
+import { LEVER_ARM } from "./sparkPieces";
 
 const TO_SOUTH: Vec3 = [Math.PI / 2, 0, 0];
 
@@ -182,17 +184,26 @@ function board(site: { x: number; z: number; width: number; height: number; foot
   ];
 }
 
-/** The colours of the two big boards, behind what is played on them. */
-export const BOARD_PAINT = { gears: "#356a78", sparks: "#fff4dc" } as const;
+/** The colours of the two big boards, behind what is played on them, and of the leaf with the big switch. */
+export const BOARD_PAINT = { gears: "#356a78", sparks: "#2f4a7e", switch: "#26406f" } as const;
 export const buildGearBoard = (): Geo => merge(board(GEAR_BOARD, BOARD_PAINT.gears));
-/** Greta's board, with a little roof of its own. */
+/** Greta's board and the leaf beside it with the big switch, under a little roof of their own. The lever goes over from a pale eye at the left, where it is off, to a golden spark at the right. */
 export const buildSparkBoard = (): Geo => {
   const { x, z, width, height, foot } = SPARK_BOARD;
   const top = BASE_HEIGHT + foot + height;
+  const [west, east] = [x - width / 2 - 0.14, SWITCH_SITE.x + SWITCH_SITE.width / 2 + 0.14];
+  const turns = sparkSpot(SWITCH.x, SWITCH.y, 0);
+  const eye = (side: number) => [turns.x + side * Math.sin(SWITCH.swing) * LEVER_ARM, turns.y + Math.cos(SWITCH.swing) * LEVER_ARM] as const;
+  const [[offX, offY], [onX, onY]] = [eye(-1), eye(1)];
+  const star = new THREE.Shape(Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8).map((angle, i) => new THREE.Vector2(Math.cos(angle) * (i % 2 ? 0.12 : 0.24), Math.sin(angle) * (i % 2 ? 0.12 : 0.24))));
   return merge([
     ...board(SPARK_BOARD, BOARD_PAINT.sparks),
-    part(box(width + 1.1, 0.14, 1), ENAMEL.teal, { p: [x, top + 0.42, z - 0.05], r: [0.16, 0, 0] }),
-    ...[-1, 1].map((side) => part(box(0.2, 0.4, 0.2), COPPER.dark, { p: [x + side * (width / 2 + 0.14), top + 0.26, z - 0.1] })),
+    ...board({ ...SPARK_BOARD, x: SWITCH_SITE.x, width: SWITCH_SITE.width }, BOARD_PAINT.switch),
+    part(box(east - west + 0.82, 0.14, 1), ENAMEL.teal, { p: [(west + east) / 2, top + 0.42, z - 0.05], r: [0.16, 0, 0] }),
+    ...[west, x + width / 2 + 0.14, east].map((post) => part(box(0.2, 0.4, 0.2), COPPER.dark, { p: [post, top + 0.26, z - 0.1] })),
+    part(withoutBack(cylinder(0.34, 0.38, 0.08, 20).rotateX(Math.PI / 2)), ENAMEL.cream, { p: [turns.x, turns.y, z + 0.04] }),
+    part(withoutBack(torus(0.15, 0.035, 16, 4)), SIGN_PAINT.unlit, { p: [offX, offY, z + 0.02] }),
+    part(withoutBack(extrude(star, 0.03, 0)), SIGN_PAINT.lit, { p: [onX, onY, z + 0.02] }),
   ]);
 };
 

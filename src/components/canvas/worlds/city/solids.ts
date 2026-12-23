@@ -23,7 +23,7 @@ import {
   WORKSHOP,
 } from "@/game/world/city/layout";
 import { getScenery, PARTS_SIZE, TREE_SIZE } from "@/game/world/city/scenery";
-import { CANAL, GEAR_BOARD, ROBOT_REST, SPARK_BOARD, WHEEL_SITE } from "@/game/world/city/sites";
+import { CANAL, GEAR_BOARD, ROBOT_REST, SPARK_BOARD, SWITCH_SITE, WHEEL_SITE } from "@/game/world/city/sites";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/city/terrain";
 import { TUBE } from "@/game/world/city/tube";
 import { beside, block, drum, rooted, type Solid } from "../../lib/solids";
@@ -96,6 +96,7 @@ export function buildSolids(): Solid[] {
     ...(["tock", "tick"] as const).map((id) => drum(id, tileSpot(ROBOT_REST[id].col, ROBOT_REST[id].row), 0.62, 1.5)),
     ...ROBOT_REST.crates.map(({ col, row }) => block("crate", upright(tileSpot(col, row)), 0, 0, CRATE.half, CRATE.half, CRATE.high)),
     block("spark-board", upright(SPARK_BOARD), 0, -0.1, SPARK_BOARD.width / 2 + 0.28, 0.17, SPARK_BOARD.foot + SPARK_BOARD.height),
+    block("spark-board", upright(SWITCH_SITE), 0, -0.1, SWITCH_SITE.width / 2 + 0.28, 0.17, SPARK_BOARD.foot + SPARK_BOARD.height),
   ];
 }
 
