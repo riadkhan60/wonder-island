@@ -6,10 +6,10 @@
  */
 import type { HeightGrid } from "./heights";
 
-export type WorldId = "forest" | "snow" | "beach" | "meadow" | "valley" | "savanna" | "jungle" | "moon" | "reef" | "peaks" | "canyon" | "town" | "railway" | "harbour" | "garden" | "city" | "castle" | "funfair";
+export type WorldId = "forest" | "snow" | "beach" | "meadow" | "valley" | "savanna" | "jungle" | "moon" | "reef" | "peaks" | "canyon" | "town" | "railway" | "harbour" | "garden" | "city" | "castle" | "funfair" | "airfield";
 
 /** In the order a child meets them. */
-export const WORLD_IDS: readonly WorldId[] = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "city", "castle", "funfair"];
+export const WORLD_IDS: readonly WorldId[] = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "city", "castle", "funfair", "airfield"];
 
 export type NpcId =
   | "olive"
@@ -109,7 +109,14 @@ export type NpcId =
   | "kiri"
   | "tulip"
   | "wallace"
-  | "nina";
+  | "nina"
+  | "suki"
+  | "amelia"
+  | "marco"
+  | "stefan"
+  | "quinn"
+  | "yasmin"
+  | "rufus";
 export type Species =
   | "owl"
   | "duck"
@@ -208,7 +215,14 @@ export type Species =
   | "kiwi"
   | "tapir"
   | "wombat"
-  | "nightingale";
+  | "nightingale"
+  | "sugarglider"
+  | "goose"
+  | "macaw"
+  | "stork"
+  | "quokka"
+  | "yak"
+  | "rhino";
 export type PuzzleId =
   | "colors"
   | "shapes"
@@ -316,8 +330,17 @@ export type CastleGameId = "galloping" | "reading" | "spelling" | "rhyming" | "t
  */
 export type FunfairGameId = "marbling" | "coasting" | "putting" | "tossing" | "wheeling" | "tiling";
 
+/**
+ * The games of Skylark Airfield: four of them flown in Milo's plane (laps in
+ * the air, a picture drawn with smoke, parcels for the continents, and photos
+ * taken from above) and two played on the ground (calling planes down by how
+ * high they fly, and loading a big plane so that it stands level). Three
+ * rounds each, like every other game.
+ */
+export type AirfieldGameId = "zooming" | "drawing" | "posting" | "spotting" | "landing" | "balancing";
+
 /** A game played out in the world instead of on a play mat. */
-export type ActionGameId = PeaksGameId | DrivingGameId | BuildingGameId | RailwayGameId | HarbourGameId | GardenGameId | CityGameId | CastleGameId | FunfairGameId;
+export type ActionGameId = PeaksGameId | DrivingGameId | BuildingGameId | RailwayGameId | HarbourGameId | GardenGameId | CityGameId | CastleGameId | FunfairGameId | AirfieldGameId;
 
 /** The games driven in the kart, in the order their friends are met. */
 export const DRIVING_GAMES: readonly DrivingGameId[] = ["laps", "gates", "jumps", "parcels", "parking", "skittles"];
@@ -370,6 +393,22 @@ export function isFunfairGame(id: PuzzleId): id is FunfairGameId {
   return (FUNFAIR_GAMES as readonly string[]).includes(id);
 }
 
+/** The games of the airfield, in the order their friends are met. */
+export const AIRFIELD_GAMES: readonly AirfieldGameId[] = ["zooming", "drawing", "posting", "spotting", "landing", "balancing"];
+
+/** The airfield games flown in the plane. */
+export const PLANE_GAMES: readonly AirfieldGameId[] = ["zooming", "drawing", "posting", "spotting"];
+
+/** True for a game of the airfield. */
+export function isAirfieldGame(id: PuzzleId): id is AirfieldGameId {
+  return (AIRFIELD_GAMES as readonly string[]).includes(id);
+}
+
+/** True for an airfield game flown in the plane. */
+export function isPlaneGame(id: PuzzleId): boolean {
+  return (PLANE_GAMES as readonly string[]).includes(id);
+}
+
 /** The building-site games played in the digger. */
 export const DIGGER_GAMES: readonly BuildingGameId[] = ["digging", "bridging"];
 
@@ -416,7 +455,7 @@ export function isBoatGame(id: PuzzleId): boolean {
 }
 
 /** Every game played out in the world, in the order their friends are met. */
-export const ACTION_GAMES: readonly ActionGameId[] = ["racing", "flying", "climbing", "herding", ...DRIVING_GAMES, ...BUILDING_GAMES, ...RAILWAY_GAMES, ...HARBOUR_GAMES, ...GARDEN_GAMES, ...CITY_GAMES, ...CASTLE_GAMES, ...FUNFAIR_GAMES];
+export const ACTION_GAMES: readonly ActionGameId[] = ["racing", "flying", "climbing", "herding", ...DRIVING_GAMES, ...BUILDING_GAMES, ...RAILWAY_GAMES, ...HARBOUR_GAMES, ...GARDEN_GAMES, ...CITY_GAMES, ...CASTLE_GAMES, ...FUNFAIR_GAMES, ...AIRFIELD_GAMES];
 
 /** True for a game driven in the kart. */
 export function isDrivingGame(id: PuzzleId): id is DrivingGameId {
@@ -431,7 +470,7 @@ export function isActionGame(id: PuzzleId): id is ActionGameId {
 /** A game played on a play mat. */
 export type MatPuzzleId = Exclude<PuzzleId, ActionGameId>;
 /** The little animals a mission is about. */
-export type LittleKind = "duckling" | "chick" | "hatchling" | "hoglet" | "trike" | "calf" | "pup" | "mouseling" | "seafoal" | "cub" | "kit" | "beaverkit" | "fawn" | "puffling" | "buglet" | "joey" | "dragonet" | "batling";
+export type LittleKind = "duckling" | "chick" | "hatchling" | "hoglet" | "trike" | "calf" | "pup" | "mouseling" | "seafoal" | "cub" | "kit" | "beaverkit" | "fawn" | "puffling" | "buglet" | "joey" | "dragonet" | "batling" | "glider";
 /** What a treasure hunt is about. */
 export type TreasureKind = "gem";
 /** What Milo walks on, away from water and ice. */
@@ -537,6 +576,28 @@ export type MoverSpec = Point3 & { id: string } & (
     | { kind: "wheel"; radius: number; /** Radians a second, above 0 the way a yaw grows. */ spin: number }
   );
 
+/** A small cloud, thin and round, that holds whoever comes down on it. From below he goes up through it. */
+export interface CloudSpec {
+  id: string;
+  x: number;
+  z: number;
+  /** Height of its top, where Milo stands. */
+  y: number;
+  radius: number;
+}
+
+/** A big fan lying in the grass, whose wind blows straight up and carries Milo with it. */
+export interface FanSpec {
+  id: string;
+  x: number;
+  z: number;
+  /** Ground height. */
+  y: number;
+  radius: number;
+  /** How high on the map the wind reaches: Milo's feet hang about there. */
+  top: number;
+}
+
 /** Something springy that sends Milo flying (gently): a big mushroom, a snow tube, a beach ball, a pile of leaves. */
 export interface BouncerSpec {
   id: string;
@@ -563,10 +624,11 @@ export interface StarSpec {
    * the sky that Milo catches as he flies past on the back of an eagle, or
    * one in the air past a ramp that he catches as his kart flies off it, or
    * over a street, as his racer hops; one out on the water that he catches
-   * from his boat; one on the balcony that the letter tube goes to; or one
-   * high over a hedge that he catches as his pony leaps it.
+   * from his boat; one on the balcony that the letter tube goes to; one high
+   * over a hedge that he catches as his pony leaps it; or one on a cloud that
+   * the wind of a big fan carries him up to.
    */
-  ride?: "flying" | "driving" | "sailing" | "tube" | "riding";
+  ride?: "flying" | "driving" | "sailing" | "tube" | "riding" | "fan";
 }
 
 export interface StageSpec {
@@ -633,10 +695,10 @@ export interface HuntSpec {
 }
 
 /** A world's helping job: what Milo does at a handful of places, each of which changes for good once he has. */
-export type JobKind = "water" | "light" | "build" | "plant" | "dig" | "fill" | "hang" | "launch" | "wake" | "fly" | "raise" | "paint" | "polish" | "mend" | "prop" | "wind" | "open" | "pump";
+export type JobKind = "water" | "light" | "build" | "plant" | "dig" | "fill" | "hang" | "launch" | "wake" | "fly" | "raise" | "paint" | "polish" | "mend" | "prop" | "wind" | "open" | "pump" | "spin";
 
 /** Every kind of helping job: one to a world. */
-export const JOB_KINDS: readonly JobKind[] = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish", "mend", "prop", "wind", "open", "pump"];
+export const JOB_KINDS: readonly JobKind[] = ["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish", "mend", "prop", "wind", "open", "pump", "spin"];
 
 /** One place where the job is waiting: a bed of thirsty flowers, a dark lantern, a pile of sand... */
 export interface JobSpotSpec {
@@ -777,13 +839,22 @@ export interface WorldDef {
   /** Musical stepping stones. */
   chimes: readonly ChimeSpec[];
   /** What a child hears them called: "stones" in most worlds, "drums" where they are little drums, "logs" where they are hollow logs, "crystals" on the moon, "shells" under the sea, "bells" in the mountains, "barrels" in the canyon. */
-  chimeWord: "stones" | "drums" | "logs" | "crystals" | "shells" | "bells" | "barrels" | "pipes" | "sleepers" | "floats" | "toadstools" | "cogs" | "cushions" | "lanterns";
+  chimeWord: "stones" | "drums" | "logs" | "crystals" | "shells" | "bells" | "barrels" | "pipes" | "sleepers" | "floats" | "toadstools" | "cogs" | "cushions" | "lanterns" | "propellers";
   /** The music box that plays tunes for Milo to copy on the stones. */
   music: MusicSpec;
   bridges: readonly BridgeSpec[];
   steps: readonly StepSpec[];
   /** Ground that carries whoever stands on it, in the worlds that have some. */
   movers?: readonly MoverSpec[];
+  /** Clouds to stand on, and the fans whose wind goes up to them, in the world that has them. */
+  clouds?: readonly CloudSpec[];
+  fans?: readonly FanSpec[];
+  /**
+   * Ground laid on the terrain, with edges too crisp for the height grid: how
+   * high it lies at a point, or -Infinity where there is none. The
+   * continents of the World Garden are such ground.
+   */
+  laidGround?(x: number, z: number): number;
   bouncers: readonly BouncerSpec[];
   home: HomeSpec;
   signpost: Point3;
@@ -920,7 +991,7 @@ export interface World extends WorldDef {
   heightGrid(): HeightGrid;
   /** Runtime ground height (fast path). */
   groundHeight(x: number, z: number): number;
-  /** Height of a step top or bridge deck at a point, or -Infinity where there is only bare ground. */
+  /** Height of a step top, a bridge deck or laid ground at a point, or -Infinity where there is only bare ground. */
   propHeight(x: number, z: number): number;
   /** Height of the surface Milo would stand on at a point: the ground, a step or a bridge deck. */
   supportHeight(x: number, z: number): number;

@@ -23,6 +23,7 @@ import { GARDEN } from "./garden";
 import { CITY } from "./city";
 import { CASTLE } from "./castle";
 import { FUNFAIR } from "./funfair";
+import { AIRFIELD } from "./airfield";
 import { VALLEY } from "./valley";
 import { WORLD_IDS, type NpcId, type NpcSpec, type World, type WorldDef, type WorldId } from "./types";
 
@@ -32,7 +33,7 @@ function createWorld(def: WorldDef): World {
     grid ??= buildHeightGrid(def.terrainHeight, def.config.size, def.config.segments);
     return grid;
   };
-  const propHeight = (x: number, z: number) => propHeightAt(def.steps, def.bridges, x, z);
+  const propHeight = (x: number, z: number) => Math.max(propHeightAt(def.steps, def.bridges, x, z), def.laidGround?.(x, z) ?? -Infinity);
   return {
     ...def,
     heightGrid,
@@ -66,6 +67,7 @@ const WORLDS: Record<WorldId, World> = {
   city: createWorld(CITY),
   castle: createWorld(CASTLE),
   funfair: createWorld(FUNFAIR),
+  airfield: createWorld(AIRFIELD),
 };
 
 export function getWorld(id: WorldId): World {

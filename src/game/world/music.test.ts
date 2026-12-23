@@ -24,6 +24,7 @@ import { FLOAT_ARC } from "./harbour/layout";
 import { TOADSTOOLS } from "./garden/sites";
 import { CUSHION_ARC } from "./castle/layout";
 import { MUSIC_SITE as LANTERN_ARC } from "./funfair/sites";
+import { MUSIC_SITE as PROPELLER_ARC } from "./airfield/sites";
 import { CHIME_ARC as SAVANNA_ARC } from "./savanna/layout";
 import { CHIME_ARC as VALLEY_ARC } from "./valley/layout";
 import { getWorld } from "./worlds";
@@ -138,6 +139,7 @@ const STONES: Record<WorldId, { count: number; prefix: string }> = {
   city: { count: 8, prefix: "city-cog-" },
   castle: { count: 8, prefix: "castle-cushion-" },
   funfair: { count: 8, prefix: "funfair-lantern-" },
+  airfield: { count: 8, prefix: "airfield-propeller-" },
 };
 
 describe("standing by a music box", () => {
@@ -262,7 +264,7 @@ describe.each(WORLD_IDS.map((id) => [getWorld(id).name, getWorld(id)] as const))
 
   it("is never in the way of a friend, a star, a gem, a job or anything else to play with", () => {
     // The arcs of the big worlds' stones, and the star in the middle of each, were put there for them.
-    const middleStars = ["valley-star-chimes", "savanna-star-little-drums", "jungle-star-logs", "moon-star-crystals", "reef-star-shells", "peaks-star-bells", "canyon-star-barrels", "town-star-pipes", "railway-star-sleepers", "harbour-star-floats", "garden-star-toadstools", "city-star-cogs", "castle-star-cushions", "funfair-star-lanterns"];
+    const middleStars = ["valley-star-chimes", "savanna-star-little-drums", "jungle-star-logs", "moon-star-crystals", "reef-star-shells", "peaks-star-bells", "canyon-star-barrels", "town-star-pipes", "railway-star-sleepers", "harbour-star-floats", "garden-star-toadstools", "city-star-cogs", "castle-star-cushions", "funfair-star-lanterns", "airfield-star-propellers"];
     const own = (of: unknown) =>
       of === box ||
       of === VALLEY_ARC ||
@@ -278,6 +280,7 @@ describe.each(WORLD_IDS.map((id) => [getWorld(id).name, getWorld(id)] as const))
       of === TOADSTOOLS ||
       of === CUSHION_ARC ||
       of === LANTERN_ARC ||
+      of === PROPELLER_ARC ||
       stones.includes(of as ChimeSpec) ||
       middleStars.includes((of as { id?: string }).id ?? "");
     const rooms = roomNeeded(world).filter((room) => !own(room.of));

@@ -62,7 +62,7 @@ import {
 } from "./minigames";
 import type { PuzzleId } from "./progression";
 import { SHELL_KINDS } from "@/game/world/beach/shells";
-import { BUILDING_GAMES, isActionGame, type MatPuzzleId } from "@/game/world/types";
+import { AIRFIELD_GAMES, BUILDING_GAMES, isActionGame, type MatPuzzleId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 
 /** Every game played on a play mat: the games of the mountain are played out in the world and have no pieces. */
@@ -1697,7 +1697,7 @@ describe("game definitions", () => {
     expect(MINIGAMES.rhyming.host).toBe("percy");
     expect(MINIGAMES.telling.host).toBe("walter");
     expect(MINIGAMES.shelving.host).toBe("pandora");
-    expect(Object.keys(MINIGAMES)).toHaveLength(80);
+    expect(Object.keys(MINIGAMES)).toHaveLength(86);
     for (const game of Object.values(MINIGAMES)) {
       expect(game.rounds).toBe(3);
       expect(game.instruction.length).toBeGreaterThan(10);
@@ -1717,6 +1717,25 @@ describe("game definitions", () => {
     ]);
     const friends = getWorld("town").npcs.map((npc) => npc.id);
     for (const id of BUILDING_GAMES) {
+      expect(MINIGAMES[id].id).toBe(id);
+      expect(friends, id).toContain(MINIGAMES[id].host);
+      expect(minigameOfHost(MINIGAMES[id].host), id).toBe(id);
+    }
+  });
+
+  it("hosts each airfield game by its own friend, with its title and its card's words", () => {
+    expect(AIRFIELD_GAMES.map((id) => MINIGAMES[id].host)).toEqual(["amelia", "marco", "stefan", "quinn", "yasmin", "rufus"]);
+    expect(AIRFIELD_GAMES.map((id) => MINIGAMES[id].title)).toEqual(["Ring Race", "Sky Drawing", "World Post", "Photo Flight", "High and Low", "Level Load"]);
+    expect(AIRFIELD_GAMES.map((id) => MINIGAMES[id].instruction)).toEqual([
+      "Fly through the rings, round and round. Down is quick, and up is slow!",
+      "Fly from puff to puff in order, and draw a picture in the sky!",
+      "Fly over the World Garden. Let each parcel down on the right continent!",
+      "Look at the photo. Find the same thing down below, and take its picture!",
+      "Each plane flies as high as its number. Call down the one I ask for!",
+      "Load the crates so that the big plane stands level. Near in, or far out?",
+    ]);
+    const friends = getWorld("airfield").npcs.map((npc) => npc.id);
+    for (const id of AIRFIELD_GAMES) {
       expect(MINIGAMES[id].id).toBe(id);
       expect(friends, id).toContain(MINIGAMES[id].host);
       expect(minigameOfHost(MINIGAMES[id].host), id).toBe(id);

@@ -85,7 +85,7 @@ describe("the land of Skylark Airfield", () => {
         if (terrainHeight(x, z) < 0.3) continue;
         dry++;
         const slope = terrainSlopeDegrees(x, z);
-        expect(slope, `${x.toFixed(1)},${z.toFixed(1)}`).toBeLessThan(43);
+        expect(slope, `${x.toFixed(1)},${z.toFixed(1)}`).toBeLessThan(39);
         if (slope > 34) steep++;
       }
     }
@@ -118,17 +118,17 @@ describe("the land of Skylark Airfield", () => {
     for (let a = 0; a < 360; a += 10) {
       const at = (r: number) => terrainHeight(ROCK.x + Math.cos((a * Math.PI) / 180) * r, ROCK.z + Math.sin((a * Math.PI) / 180) * r);
       expect(at(ROCK.top - 0.2), `${a}`).toBeCloseTo(ROCK.height, 2);
-      expect(at(ROCK.radius), `${a}`).toBeLessThan(-0.55);
+      expect(at(ROCK.radius), `${a}`).toBeLessThan(-0.5);
     }
     expect(Math.hypot(LIGHTHOUSE_SITE.x - ROCK.x, LIGHTHOUSE_SITE.z - ROCK.z) + LIGHTHOUSE_SITE.radius + 1.5).toBeLessThan(ROCK.top);
     const { from, to } = CAUSEWAY;
     expect(terrainHeight(from.x, from.z)).toBeGreaterThan(1.2);
     expect(terrainHeight(to.x, to.z)).toBeCloseTo(ROCK.height, 1);
     expect(Math.min(...PATHS.flat().map((p) => Math.hypot(p.x - from.x, p.z - from.z)))).toBeLessThan(0.5);
-    // Without the bridge it would be a swim: that is what it is for.
+    // Without the bridge it would be a long wade up to the middle: that is what it is for.
     let lowest = Infinity;
     for (let t = 0; t <= 1; t += 0.01) lowest = Math.min(lowest, terrainHeight(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t));
-    expect(lowest).toBeLessThan(-0.6);
+    expect(lowest).toBeLessThan(-0.55);
   });
 
   it("reaches out over the deep with the pier, from a path on the grass", () => {

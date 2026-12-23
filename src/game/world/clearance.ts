@@ -119,6 +119,8 @@ import { HURDLES as CASTLE_HURDLES, standingRounds as castleRounds } from "./cas
 import { BUSH_SIZE as CASTLE_BUSH_SIZE, TREE_SIZE as CASTLE_TREE_SIZE, getScenery as castleScenery } from "./castle/scenery";
 import { LANTERN_TREE, STANDING as FAIR_THINGS } from "./funfair/layout";
 import { BUSH_SIZE as FAIR_BUSH_SIZE, LANTERN_TREE_REACH, TREE_SIZE as FAIR_TREE_SIZE, getScenery as fairScenery } from "./funfair/scenery";
+import { NEST_TREE, STANDING as AIRFIELD_THINGS } from "./airfield/layout";
+import { BUSH_SIZE as AIRFIELD_BUSH_SIZE, NEST_TREE_REACH, TREE_SIZE as AIRFIELD_TREE_SIZE, getScenery as airfieldScenery } from "./airfield/scenery";
 import type { FenceRun, WorldId } from "./types";
 
 /** Something round, and how far it reaches from its middle. */
@@ -419,6 +421,16 @@ function funfairSolids(): Reach[] {
   ];
 }
 
+function airfieldSolids(): Reach[] {
+  const { trees, bushes, rocks } = airfieldScenery();
+  return [
+    ...trees.map((t) => ({ x: t.x, z: t.z, reach: AIRFIELD_TREE_SIZE[t.kind].trunk * t.scale })),
+    ...bushes.map((b) => ({ x: b.x, z: b.z, reach: AIRFIELD_BUSH_SIZE.reach * b.scale })),
+    ...rocks.filter((r) => r.solid).map((r) => ({ x: r.x, z: r.z, reach: r.scale })),
+    ...AIRFIELD_THINGS.map((thing) => ({ x: thing.x, z: thing.z, reach: thing.radius })),
+  ];
+}
+
 /** Everything solid in a world, with how far each thing reaches from its middle. Pebbles and snow drifts are not solid. */
 export function solids(world: WorldId): Reach[] {
   switch (world) {
@@ -458,6 +470,8 @@ export function solids(world: WorldId): Reach[] {
       return castleSolids();
     case "funfair":
       return funfairSolids();
+    case "airfield":
+      return airfieldSolids();
   }
 }
 
@@ -555,6 +569,11 @@ export function crowns(world: WorldId): Reach[] {
       return [
         ...fairScenery().trees.map((t) => ({ x: t.x, z: t.z, reach: FAIR_TREE_SIZE[t.kind].reach * t.scale })),
         { x: LANTERN_TREE.x, z: LANTERN_TREE.z, reach: LANTERN_TREE_REACH },
+      ];
+    case "airfield":
+      return [
+        ...airfieldScenery().trees.map((t) => ({ x: t.x, z: t.z, reach: AIRFIELD_TREE_SIZE[t.kind].reach * t.scale })),
+        { x: NEST_TREE.x, z: NEST_TREE.z, reach: NEST_TREE_REACH },
       ];
   }
 }

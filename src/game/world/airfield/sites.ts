@@ -42,11 +42,11 @@ export const TOWER_SITE = { x: 15, z: 37, radius: 3 } as const;
 export const TERMINAL_SITE = { x: -15, z: 37, radius: 7 } as const;
 export const WINDMILL_SITE = { x: -62, z: 48, radius: 3 } as const;
 export const LIGHTHOUSE_SITE = { x: 82, z: 72, radius: 2.6 } as const;
-export const NEST_TREE_SITE = { x: 76, z: 26, radius: 1.5 } as const;
+export const NEST_TREE_SITE = { x: 76, z: 26, radius: 1.2 } as const;
 export const CARGO_SITE = { x: 33, z: 69, radius: 7.5 } as const;
-export const HOME_SITE = { x: -13, z: 70, radius: 2.8 } as const;
-export const SIGNPOST_SITE = { x: 4.4, z: 62 } as const;
-export const BALLOON_SITE = { x: 11.5, z: 72 } as const;
+export const HOME_SITE = { x: -7.9, z: 67.4, radius: 2.8 } as const;
+export const SIGNPOST_SITE = { x: -4.6, z: 61 } as const;
+export const BALLOON_SITE = { x: 9.4, z: 61.4 } as const;
 export const WINDSOCK_SITE = { x: -14, z: -19 } as const;
 /** The tall numbered mast beside the tower, and where planes wait in the air at the height that is written on them: from `from` to `to` along it, in a row to the east. */
 export const MAST_SITE = { x: 23, z: 34 } as const;
@@ -54,6 +54,16 @@ export const WAITING_SKY = { from: 27, to: 47, z: 34 } as const;
 
 /** The Big Fan, on the green between the runway and the lagoon, and how high its wind blows. */
 export const FAN_SITE = { x: -40, z: -23, radius: 2.4, top: 24 } as const;
+
+/** The big soft cushion with a target on it, for whoever floats down from the clouds. */
+export const CUSHION_SITE = { x: -51.5, z: -21.5, radius: 2.6 } as const;
+
+/** Three hat boxes left beside the terminal, a stair to hop up: the top of each over the level ground. */
+export const HAT_BOX_SITES = [
+  { x: -25.4, z: 40.2, radius: 1.15, top: 0.95 },
+  { x: -25.9, z: 37.9, radius: 1.1, top: 1.95 },
+  { x: -25.2, z: 35.7, radius: 1.05, top: 2.95 },
+] as const;
 
 /** The music corner, where the propellers stand in an arc open to the south. */
 export const MUSIC_SITE = { x: 47, z: 51, radius: 4.5 } as const;
@@ -63,7 +73,7 @@ export const PIER = { x: -38, from: 80, to: 103, width: 3 } as const;
 /** The long footbridge to the lighthouse: from the grass above the beach to its rock. */
 export const CAUSEWAY = { from: { x: 57.5, z: 60.4 }, to: { x: 77.6, z: 69.6 }, width: 2.6 } as const;
 /** The rock the lighthouse stands on: level out to `top`, and under the sea by `radius`. */
-export const ROCK = { x: LIGHTHOUSE_SITE.x, z: LIGHTHOUSE_SITE.z, top: 5.4, radius: 14.5, height: 2.4 } as const;
+export const ROCK = { x: LIGHTHOUSE_SITE.x, z: LIGHTHOUSE_SITE.z, top: 5.4, radius: 16.5, height: 2.4 } as const;
 
 /** What there is to look down on. Two flower beds, a heart and a star, and a hedge clipped into a spiral, each with a shape of its own. */
 export const HEART_BED = { x: 57, z: -23, radius: 5 } as const;
@@ -93,7 +103,7 @@ export const PATCHWORK = { half: 6.4, gap: 0.6 } as const;
 
 /** Broad hills: level on top out to `top`, and gone by `radius`. */
 export const HILLS: readonly (Point2 & { top: number; radius: number; height: number })[] = [
-  { x: WINDMILL_SITE.x, z: WINDMILL_SITE.z, top: 5, radius: 28, height: 5.6 },
+  { x: WINDMILL_SITE.x, z: WINDMILL_SITE.z, top: 5, radius: 28, height: 5 },
   { x: NEST_TREE_SITE.x, z: NEST_TREE_SITE.z, top: 9, radius: 26, height: 2.2 },
 ];
 
@@ -101,8 +111,8 @@ export const HILLS: readonly (Point2 & { top: number; radius: number; height: nu
 export const BAYS: readonly (Point2 & { id: string; yaw: number })[] = [
   { id: "apron", x: 0, z: 22, yaw: Math.PI },
   { id: "meadow", x: -24, z: 66, yaw: 0 },
-  { id: "wood", x: 62, z: 47, yaw: 0 },
-  { id: "garden", x: 42, z: -21, yaw: -Math.PI / 2 },
+  { id: "wood", x: 62, z: 47, yaw: Math.PI / 2 },
+  { id: "garden", x: 47, z: -20.6, yaw: -Math.PI / 2 },
 ];
 
 /** Where the friends stand: Suki under the nest tree, the others each by a game. */
@@ -115,6 +125,17 @@ export const FRIEND_SITES = {
   yasmin: { x: 20.4, z: 41.4 },
   rufus: { x: 23.4, z: 64.4 },
 } as const satisfies Record<string, Point2>;
+
+/** Where each friend's own plane stands when nobody races: near its friend, and out of everybody's way. */
+export const PARKING: Readonly<Record<keyof typeof FRIEND_SITES, Point2 & { yaw: number }>> = {
+  suki: { x: 64.4, z: 26.4, yaw: 2.6 },
+  amelia: { x: 14.4, z: 28.6, yaw: Math.PI },
+  marco: { x: -29.4, z: 78, yaw: 0.5 },
+  stefan: { x: 21.6, z: -22.4, yaw: -0.5 },
+  quinn: { x: -32.4, z: 51.8, yaw: 0.7 },
+  yasmin: { x: 27, z: 40.4, yaw: 0.9 },
+  rufus: { x: 19.4, z: 69.6, yaw: 2.4 },
+};
 
 /** The paths: up from Milo's start to the apron, and a way from there to everything that stands further off. */
 export const PATHS: readonly (readonly Point2[])[] = [

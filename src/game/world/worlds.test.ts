@@ -8,7 +8,7 @@ import { STAGE_FRIEND, STAGE_MILO, minigameOfHost } from "@/game/logic/minigames
 import { RIVAL_NAMES } from "@/game/logic/pondLaps";
 import { slopeDegrees } from "./heights";
 import { nearestOnTrack, poseAt, skyLoop } from "./track";
-import { BUILDING_GAMES, DRIVING_GAMES, RAILWAY_GAMES, HARBOUR_GAMES, GARDEN_GAMES, CITY_GAMES, CASTLE_GAMES, FUNFAIR_GAMES, WORLD_IDS, isActionGame, type WorldId } from "./types";
+import { BUILDING_GAMES, DRIVING_GAMES, RAILWAY_GAMES, HARBOUR_GAMES, GARDEN_GAMES, CITY_GAMES, CASTLE_GAMES, FUNFAIR_GAMES, AIRFIELD_GAMES, WORLD_IDS, isActionGame, type WorldId } from "./types";
 import { ALL_WORLDS, activeWorld, getWorld, isWorldId, setActiveWorld, worldOfNpc } from "./worlds";
 
 afterEach(() => setActiveWorld("forest"));
@@ -31,7 +31,8 @@ afterEach(() => setActiveWorld("forest"));
  * is the widest but for the canyon, with one small hill: it is a place for
  * hovering about. Storybook Castle is as big as the harbour, with a park to
  * gallop in round its moat. Lantern Fair is as wide as the garden, with room
- * for a marble run right round it.
+ * for a marble run right round it. Skylark Airfield is a little wider than
+ * even the canyon, because a plane needs room.
  */
 const SIZES: Record<WorldId, { stars: number; friends: number; littleOnes: number; gems: number; highest: number }> = {
   forest: { stars: 10, friends: 3, littleOnes: 3, gems: 5, highest: 9 },
@@ -52,6 +53,7 @@ const SIZES: Record<WorldId, { stars: number; friends: number; littleOnes: numbe
   city: { stars: 20, friends: 7, littleOnes: 5, gems: 8, highest: 12 },
   castle: { stars: 20, friends: 7, littleOnes: 5, gems: 8, highest: 12 },
   funfair: { stars: 20, friends: 7, littleOnes: 5, gems: 8, highest: 12 },
+  airfield: { stars: 20, friends: 7, littleOnes: 5, gems: 8, highest: 12 },
 };
 
 describe("the worlds", () => {
@@ -75,6 +77,7 @@ describe("the worlds", () => {
     expect(ALL_WORLDS[15].name).toBe("Cogwheel City");
     expect(ALL_WORLDS[16].name).toBe("Storybook Castle");
     expect(ALL_WORLDS[17].name).toBe("Lantern Fair");
+    expect(ALL_WORLDS[18].name).toBe("Skylark Airfield");
   });
 
   it("makes the fifth world about twice as big as the ones before it", () => {
@@ -164,7 +167,7 @@ describe("the worlds", () => {
     expect(peaks.chimes.length).toBe(reef.chimes.length);
   });
 
-  it("makes the eleventh world the widest of all, and gives every world from it on six games and seven friends", () => {
+  it("makes the eleventh world wider than all but the airfield, and gives every world from it on six games and seven friends", () => {
     const canyon = getWorld("canyon");
     const town = getWorld("town");
     const railway = getWorld("railway");
@@ -173,15 +176,19 @@ describe("the worlds", () => {
     const city = getWorld("city");
     const castle = getWorld("castle");
     const funfair = getWorld("funfair");
+    const airfield = getWorld("airfield");
+    // A plane needs still more room than a kart, but not a lot of it: the rest is sky.
+    expect(airfield.config.islandRadius).toBeGreaterThan(canyon.config.islandRadius);
+    expect(airfield.config.islandRadius).toBeLessThan(canyon.config.islandRadius * 1.05);
     for (const world of ALL_WORLDS) {
-      if (world === canyon) continue;
+      if (world === canyon || world === airfield) continue;
       expect(canyon.config.islandRadius, world.id).toBeGreaterThan(world.config.islandRadius);
       if (world === town || world === railway || world === harbour || world === garden || world === city || world === castle || world === funfair) continue;
       expect(world.puzzles.length, world.id).toBeLessThan(6);
       expect(world.npcs.length, world.id).toBeLessThan(7);
     }
     const peaks = getWorld("peaks");
-    for (const big of [canyon, town, railway, harbour, garden, city, castle, funfair]) {
+    for (const big of [canyon, town, railway, harbour, garden, city, castle, funfair, airfield]) {
       expect(big.puzzles, big.id).toHaveLength(6);
       expect(big.npcs, big.id).toHaveLength(7);
       // As much else to do as in the big worlds before them.
@@ -251,6 +258,12 @@ describe("the worlds", () => {
         expect(world.puzzles).toEqual(out);
         expect(world.courses, world.id).toBeUndefined();
         expect(world.drive, world.id).toBeUndefined();
+      } else if (world.id === "airfield") {
+        // Four are flown in the plane, and two played on the ground beside the tower and the cargo plane.
+        expect(out).toEqual([...AIRFIELD_GAMES]);
+        expect(world.puzzles).toEqual(out);
+        expect(world.courses, world.id).toBeUndefined();
+        expect(world.drive, world.id).toBeUndefined();
       } else {
         expect(out, world.id).toEqual([]);
         expect(world.courses, world.id).toBeUndefined();
@@ -305,7 +318,7 @@ describe("the worlds", () => {
   });
 
   it("opens the first world at once and each later world after more stars", () => {
-    expect(ALL_WORLDS).toHaveLength(18);
+    expect(ALL_WORLDS).toHaveLength(19);
     expect(ALL_WORLDS[0].unlockStars).toBe(0);
     for (let i = 1; i < ALL_WORLDS.length; i++) {
       expect(ALL_WORLDS[i].unlockStars).toBeGreaterThan(ALL_WORLDS[i - 1].unlockStars);
@@ -322,7 +335,7 @@ describe("the worlds", () => {
       // Added in a later update, when these worlds could already be finished: finishing one never depends on them.
       expect(hunt?.bonus, id).toBe(true);
     }
-    for (const id of ["valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "city", "castle", "funfair"] as const) {
+    for (const id of ["valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "city", "castle", "funfair", "airfield"] as const) {
       expect(getWorld(id).hunt?.kind, id).toBe("gem");
       expect(getWorld(id).hunt?.bonus, id).toBeUndefined();
     }
@@ -351,6 +364,7 @@ describe("the worlds", () => {
     expect(isWorldId("city")).toBe(true);
     expect(isWorldId("castle")).toBe(true);
     expect(isWorldId("funfair")).toBe(true);
+    expect(isWorldId("airfield")).toBe(true);
     expect(isWorldId("mars")).toBe(false);
     expect(isWorldId(7)).toBe(false);
   });
@@ -374,9 +388,10 @@ describe("the worlds", () => {
       ...Object.values(BOAT_NAMES),
       ...Object.values(RIVAL_NAMES),
       ...RACE.rivals.map((engine) => engine.id),
-      // The castle's friends, until they have karts of their own in the Cup, and Milo's pony.
-      ...getWorld("castle").npcs.map((npc) => npc.name.split(" ")[0]).filter((name) => !CUP_FIELD.map(racerName).includes(name)),
+      // The friends who have no kart of their own in the Cup yet, Milo's pony and his plane.
+      ...ALL_WORLDS.flatMap((w) => w.npcs.map((npc) => npc.name.split(" ")[0])).filter((name) => !CUP_FIELD.map(racerName).includes(name)),
       "Domino",
+      "Buttercup",
     ].map((name) => name.toLowerCase());
     expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
   });
@@ -400,6 +415,7 @@ describe("the worlds", () => {
     expect(getWorld("city").ground).toBe("grass");
     expect(getWorld("castle").ground).toBe("grass");
     expect(getWorld("funfair").ground).toBe("grass");
+    expect(getWorld("airfield").ground).toBe("grass");
   });
 
   it("knows where the ground changes underfoot, in the one world where it does", () => {
@@ -448,6 +464,8 @@ describe("the worlds", () => {
     expect(worldOfNpc("pandora").id).toBe("castle");
     expect(worldOfNpc("vera").id).toBe("funfair");
     expect(worldOfNpc("nina").id).toBe("funfair");
+    expect(worldOfNpc("suki").id).toBe("airfield");
+    expect(worldOfNpc("rufus").id).toBe("airfield");
     expect(() => getWorld("forest").npc("penny")).toThrow();
   });
 });
@@ -535,8 +553,9 @@ describe.each(ALL_WORLDS.map((world) => [world.name, world] as const))("%s", (_n
     });
 
     it("keeps every star above walkable ground, never out at sea", () => {
-      // A star that is caught from a boat hangs over the water: the sailing test below looks after those. A jetty over deep water is as good as ground.
-      for (const star of stars) if (star.ride !== "sailing") expect(world.supportHeight(star.x, star.z), star.id).toBeGreaterThan(world.config.deepWaterLimit);
+      // A star that is caught from a boat hangs over the water: the sailing test below looks after those. So do some of the plane's. A jetty over deep water is as good as ground.
+      const overWater = (star: (typeof stars)[number]) => star.ride === "sailing" || (world.id === "airfield" && star.ride === "flying");
+      for (const star of stars) if (!overWater(star)) expect(world.supportHeight(star.x, star.z), star.id).toBeGreaterThan(world.config.deepWaterLimit);
     });
 
     it("hangs stars over the water only in the harbour, where there is a boat to catch them from", () => {
@@ -586,6 +605,12 @@ describe.each(ALL_WORLDS.map((world) => [world.name, world] as const))("%s", (_n
         for (const star of sky) expect(pots.some((pot) => pot.x === star.x && pot.z === star.z), star.id).toBe(true);
         return;
       }
+      if (world.id === "airfield") {
+        // The airfield's are for a child in a plane of their own, who steers wherever they like: high over land and sea, and out of reach of any jump.
+        expect(sky).toHaveLength(5);
+        for (const star of sky) expect(star.y - jumpApex(Math.max(0, world.supportHeight(star.x, star.z))), star.id).toBeGreaterThan(PLAYER.collectRadius + 0.9);
+        return;
+      }
       if (!world.courses) {
         expect(sky).toEqual([]);
         return;
@@ -610,6 +635,12 @@ describe.each(ALL_WORLDS.map((world) => [world.name, world] as const))("%s", (_n
       expect(flown.length).toBeGreaterThanOrEqual(1);
       // Out of reach of a jump from the ground beneath it, so a child knows it is a star for the kart.
       for (const star of flown) expect(star.y - jumpApex(world.supportHeight(star.x, star.z)), star.id).toBeGreaterThan(PLAYER.collectRadius);
+    });
+
+    it("hangs a star on a cloud only in a world with a fan to blow Milo up to it", () => {
+      const blown = stars.filter((star) => star.ride === "fan");
+      expect(blown).toHaveLength(world.fans ? 1 : 0);
+      for (const star of blown) expect(world.clouds!.some((cloud) => Math.hypot(cloud.x - star.x, cloud.z - star.z) < cloud.radius && Math.abs(star.y - cloud.y - 1.2) < 1e-6), star.id).toBe(true);
     });
 
     it("has one star that really needs a bounce or a swim", () => {
