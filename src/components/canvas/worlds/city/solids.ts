@@ -14,6 +14,7 @@ import {
   HANGAR,
   HOME,
   HOUSES,
+  HELPERS,
   LAMPS,
   LETTER_HOUSE,
   POSTS,
@@ -99,6 +100,7 @@ export function buildSolids(): Solid[] {
     ...GARDEN_TUBS.map((tub) => drum(tub.id, tub, tub.radius, 0.8)),
     ...LAMPS.map((lamp) => drum(lamp.id, lamp, 0.22, MASTS.includes(lamp) ? LAMP_HIGH.mast : LAMP_HIGH.street)),
     ...POSTS.map((post) => drum(post.id, post, 0.4, 9)),
+    ...HELPERS.map((helper) => drum(helper.id, helper, helper.radius, 1.05)),
     drum("copper-pot", HOME, POT.foot + 0.3, POT.high + 1),
     // The round of stone before its door.
     block("copper-pot", HOME, 0, POT.foot - 0.1, 0.9, 0.4, 2),

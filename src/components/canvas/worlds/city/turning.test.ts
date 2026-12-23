@@ -39,7 +39,8 @@ describe("everything that turns in Cogwheel City", () => {
     }
     expect(new Set(TURNERS.map((turner) => turner.id)).size).toBe(TURNERS.length);
     const drawn = TURNERS.reduce((sum, turner) => sum + triangles(models.get(turner.shape)!), 0);
-    expect(drawn).toBeLessThan(9500);
+    // The four helper robots, who move without turning, among them.
+    expect(drawn).toBeLessThan(12500);
   });
 
   it("turns each great gear as the rules of the train say, its painted tooth going round with it", () => {

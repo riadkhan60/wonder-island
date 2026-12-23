@@ -119,6 +119,16 @@ export const RACER_TRIM = { ring: "#fff3dc", hull: COPPER.dark, seat: "#5b4a57",
 export const LIFT_LIGHT = { calm: "#6ff0e0", boost: "#ffd23f" } as const;
 
 /** Tock and Tick, the two robots of the yard: each its own coat, and all that they have alike. The coats are also the colours of their mats. */
+/** The helper robots: a coat for each kind of work, unlike Tock's orange and Tick's blue, and what they hold. */
+export const HELPER_PAINT = {
+  coats: { sweep: "#f4c744", water: "#5fb878", post: "#d8506e", flag: "#b472d0" },
+  trim: "#fff3dc",
+  face: "#fff6e2",
+  hand: "#e8b65a",
+  letters: ["#fff8e8", "#cfe4f2", "#ffe2a4", "#f9d3ca", "#fff8e8"],
+  square: "#2b3a4c",
+} as const;
+
 export const ROBOT_PAINT = {
   tock: { coat: "#f08a3a", dark: "#bf6427" },
   tick: { coat: "#4a85d8", dark: "#2f5ea6" },

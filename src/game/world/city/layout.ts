@@ -42,6 +42,7 @@ import {
   GEAR_WORKS_SITE,
   GLASS_GARDEN_SITE,
   HANGAR_SITE,
+  HELPER_SITES,
   HILL,
   HOME_SITE,
   HOUSE_HALF,
@@ -157,6 +158,21 @@ export const LAMPS: readonly LandmarkSpec[] = LAMP_SITES.map((site, i) => landma
 /** The posts that carry the letter tube. */
 export const POSTS: readonly LandmarkSpec[] = TUBE_POSTS.map((site, i) => landmark(`tube-post-${i + 1}`, { ...site, radius: 0.35 }));
 
+/** What a helper robot does all day: sweeps, waters the plants, holds the letters ready, or waves a flag for the racers. */
+export type HelperTask = keyof typeof HELPER_SITES;
+export interface HelperSpec extends LandmarkSpec {
+  task: HelperTask;
+}
+const helper = (task: HelperTask, lookAt: Point2): HelperSpec => ({ ...landmark(`helper-${task}`, { ...HELPER_SITES[task], radius: 0.42 }, facing(HELPER_SITES[task], lookAt)), task });
+/** The four helper robots of the city, each at its work. They stay where they are. */
+export const HELPERS: readonly HelperSpec[] = [
+  // Towards the corner where the street of the Gear Works leaves the square, on to the stones.
+  helper("sweep", { x: -10.5, z: 5 }),
+  helper("water", GARDEN_TUBS[1]),
+  helper("post", { x: 0, z: HELPER_SITES.post.z }),
+  helper("flag", { x: -4, z: 45 }),
+];
+
 /** Everything that stands in the city and cannot be walked through, but for Milo's own house and the things to climb on. */
 export const STANDING: readonly LandmarkSpec[] = [
   GEAR_WORKS,
@@ -175,6 +191,7 @@ export const STANDING: readonly LandmarkSpec[] = [
   ...GARDEN_TUBS,
   ...LAMPS,
   ...POSTS,
+  ...HELPERS,
 ];
 
 // ---------------------------------------------------------------------------

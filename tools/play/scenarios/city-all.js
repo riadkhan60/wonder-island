@@ -175,11 +175,15 @@ module.exports = async (page, h) => {
     const reels = steps.filter((s) => /reel/.test(s.id));
     if (reels.length) {
       /** Hops on to something from where he stands, as a child does: Hop, and the joystick towards it. */
+      const button = touch ? await page.locator('.pad__jump').boundingBox() : null;
       const hopOn = async (to, top) => {
         const up = async () => (await milo()).y > top - 0.15;
         for (let i = 0; i < 3; i++) {
-          if (touch) await page.locator('.pad__jump').tap({ timeout: 2000 }).catch(() => {}); else await page.keyboard.press('Space', { delay: 70 });
-          await walk(to, 0.3, 1.6); await h.wait(350);
+          // The joystick first, and Hop as he sets off.
+          const going = walk(to, 0.3, 1.6, false);
+          // (A finger put down at once: `tap` first waits for the button to keep still, and he walks off the edge meanwhile.)
+          if (touch) await page.touchscreen.tap(button.x + button.width / 2, button.y + button.height / 2); else await page.keyboard.press('Space', { delay: 70 });
+          await going; await h.wait(350);
           if (await up()) return i + 1;
         }
         return null;
@@ -290,7 +294,12 @@ module.exports = async (page, h) => {
       await W((p) => { Object.assign(window.__drive, { to: null, star: null, pace: 15, stop: false }, p); }, plan);
       const end = Date.now() + ms;
       let ok = false;
-      while (Date.now() < end && !(ok = await done())) { if (hold) await hold((await W(() => window.__held)) || []); await clear(); await h.wait(touch ? 25 : 80); }
+      while (Date.now() < end && !(ok = await done())) {
+        // A card that comes up lets go of everything, so whoever has put it away lifts his fingers and presses again.
+        if ((await clear()).cards > 0 && hold) await hold([]);
+        if (hold) await hold((await W(() => window.__held)) || []);
+        await h.wait(touch ? 25 : 80);
+      }
       return ok;
     };
     const hopStars = world.stars.filter((o) => o.ride === 'driving');

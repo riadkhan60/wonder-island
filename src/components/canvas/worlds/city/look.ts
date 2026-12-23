@@ -78,4 +78,5 @@ export const CITY_LOOK: WorldLook = {
   blobShadow: "#3a4a52",
   shadeSpots,
   paintGround,
+  plainGround: true,
 };

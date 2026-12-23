@@ -11,11 +11,14 @@ import {
   CHIMES,
   COILS,
   FOOTBRIDGE,
+  GARDEN_TUBS,
   GEMS,
+  HELPERS,
   HOUSES,
   JOEYS,
   JOEY_BEDS,
   LAMPS,
+  LETTER_HOUSE,
   MUSIC_BOX,
   NPCS,
   PARK_GEAR,
@@ -24,6 +27,7 @@ import {
   ROBOTS,
   ROOFS,
   ROOF_BRIDGES,
+  SIGNPOST,
   STANDING,
   STARS,
   STEPS,
@@ -32,7 +36,7 @@ import {
   buildClearZones,
   supportHeight,
 } from "./layout";
-import { BAY, CANAL, CIRCUIT, GAME_ROOMS, HOUSE_HALF, PATHS, SPAWN, TOWER_SITE } from "./sites";
+import { BAY, CANAL, CIRCUIT, GAME_ROOMS, HOUSE_HALF, PATHS, SPAWN, SQUARE_SITE, TOWER_SITE } from "./sites";
 import { BASE_HEIGHT, canalDistance, pathDistance, terrainHeight } from "./terrain";
 
 type Spot = { x: number; z: number };
@@ -73,6 +77,11 @@ describe("what is put by hand in Cogwheel City", () => {
         // The flower box stands against the wheelhouse, and the water wheel is one thing, three rounds long.
         if (wheel && other.id.startsWith("city-water-wheel")) continue;
         if (thing.id === "city-wheelhouse" && other.id === "city-flower-box") continue;
+        // The helper with the watering can stands at the tub it waters, too close for anybody to try to get in between.
+        if (thing.id === "city-garden-tub-2" && other.id === "city-helper-water") {
+          expect(apart(thing, other) - thing.radius - other.radius).toBeLessThan(0.6);
+          continue;
+        }
         expect(apart(thing, other) - thing.radius - other.radius, `${what} and ${other.id}`).toBeGreaterThan(1.5);
       }
       for (const npc of NPCS) expect(apart(thing, npc) - thing.radius, `${what} and ${npc.id}`).toBeGreaterThan(1.1);
@@ -87,6 +96,22 @@ describe("what is put by hand in Cogwheel City", () => {
       for (const star of STARS) if (star.ride !== "tube") expect(outside(star, room), `${star.id} in the room of ${room.what}`).toBeGreaterThan(0.8);
       for (const gem of GEMS) expect(outside(gem, room), `${gem.id} in the room of ${room.what}`).toBeGreaterThan(0.8);
       for (const robot of ROBOTS) expect(outside(robot, room), `${robot.id} in the room of ${room.what}`).toBeGreaterThan(0.8);
+    }
+  });
+
+  it("has a helper robot at each of four places where there is something to do, facing its work and clear of whatever a child comes for", () => {
+    const near = (task: string, spot: Spot, within: number) => expect(apart(HELPERS.find((h) => h.task === task)!, spot), task).toBeLessThan(within);
+    expect(HELPERS.map((h) => h.task)).toEqual(["sweep", "water", "post", "flag"]);
+    near("sweep", SQUARE_SITE, SQUARE_SITE.radius + 2);
+    near("water", GARDEN_TUBS[1], 2.2);
+    near("post", LETTER_HOUSE, 6.5);
+    // By the line where the race begins, which the banner hangs over.
+    near("flag", { x: LAMPS[1].x, z: LAMPS[1].z }, 5);
+    for (const helper of HELPERS) {
+      expect(STANDING).toContain(helper);
+      expect(helper.y).toBeCloseTo(terrainHeight(helper.x, helper.z), 5);
+      for (const thing of [...STARS, ...GEMS, ...JOEYS, ...ROBOTS, ...CHIMES, MUSIC_BOX, SIGNPOST]) expect(apart(helper, thing), `${helper.id} and ${"id" in thing ? thing.id : "the box or the signpost"}`).toBeGreaterThan(2.6);
+      for (const coil of COILS) expect(apart(helper, coil) - coil.capRadius, helper.id).toBeGreaterThan(2.5);
     }
   });
 
