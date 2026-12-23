@@ -614,6 +614,8 @@ export interface Player {
   volume(volume: number, playing?: number): unknown;
   rate(rate: number, playing: number): unknown;
   fade(from: number, to: number, ms: number): unknown;
+  /** Stops the sound and lets go of the room it takes unpacked. The player is of no more use. */
+  unload(): unknown;
 }
 
 interface PlayerOptions {
@@ -656,14 +658,23 @@ const webBrowser: AudioBrowser = {
   },
 };
 
+/**
+ * Plays the game's sounds. The effects and the engines are all read at the
+ * start and held ready, so that each is heard the moment it is wanted. The
+ * worlds' tunes are most of all there is to read, and half a minute of music
+ * takes some five megabytes unpacked, so a tune is read when Milo first comes
+ * to its world and only the one of the world he is in is held ready.
+ */
 export class AudioManager {
   private readonly browser: AudioBrowser;
   /** The sounds the game holds as data, each ready to become a player. */
   private data = new Map<SoundName, string>();
   private players = new Map<SoundName, Player>();
-  /** How many files are still being read. */
-  private reading = 0;
+  /** The files that are being read. */
+  private reading = new Set<SoundName>();
   private prepared = false;
+  /** True once every file asked for at the start has come or has turned out not to. */
+  private settled = false;
   /** Browsers only allow sound, and so players, once the player has touched the page. */
   private touched = false;
   /** False once the browser has turned out to have no Web Audio engine. */
@@ -690,7 +701,7 @@ export class AudioManager {
    */
   get available(): boolean {
     if (!this.engine) return false;
-    return this.data.size > 0 || !this.prepared || this.reading > 0;
+    return this.data.size > 0 || !this.settled;
   }
 
   /** Calls back whenever `available` may have changed. Returns a function that ends the calls. */
@@ -710,22 +721,16 @@ export class AudioManager {
   }
 
   /**
-   * Reads the sound files the game does not hold yet. This makes no sound, so
-   * it need not wait for a touch, and the first tap can already be heard.
-   * Safe to call more than once.
+   * Reads the sound files the game does not hold yet, of the tunes only the
+   * one of the world Milo is in. This makes no sound, so it need not wait for
+   * a touch, and the first tap can already be heard. Safe to call more than
+   * once.
    */
   prepare(): void {
     if (this.prepared) return;
     this.prepared = true;
-    for (const name of SOUND_NAMES) {
-      if (this.data.has(name)) continue;
-      this.reading++;
-      void this.browser.read(soundUrl(name)).then((data) => {
-        this.reading--;
-        if (data === null) this.announce();
-        else this.hold(name, data);
-      });
-    }
+    for (const name of SOUND_NAMES) if (!isMusic(name)) this.read(name);
+    this.readTune();
   }
 
   /** Makes the players, at the first touch of the page. Safe to call more than once. */
@@ -733,7 +738,8 @@ export class AudioManager {
     if (this.touched) return;
     this.touched = true;
     this.prepare();
-    for (const name of this.data.keys()) this.makePlayer(name);
+    for (const name of this.data.keys()) if (!isMusic(name)) this.makePlayer(name);
+    this.syncMusic();
   }
 
   play(id: SfxId, options: PlayOptions = {}): void {
@@ -757,10 +763,14 @@ export class AudioManager {
     this.syncMusic();
   }
 
-  /** Chooses the tune. If music is playing, the old tune stops and the new one fades in. */
+  /** Chooses the tune. If music is playing, the old tune stops and the new one fades in as soon as it is here. */
   setMusic(tune: MusicId): void {
     if (tune === this.tune) return;
+    this.players.get(this.tune)?.unload();
+    this.players.delete(this.tune);
+    this.playingTune = null;
     this.tune = tune;
+    this.readTune();
     this.syncMusic();
   }
 
@@ -771,7 +781,9 @@ export class AudioManager {
   }
 
   applySettings(settings: AudioSettings): void {
+    const wasOn = this.musicVolume() > 0;
     this.settings = { ...settings };
+    if (!wasOn) this.readTune();
     this.syncMusic();
     this.syncEngine();
   }
@@ -781,14 +793,31 @@ export class AudioManager {
     this.browser.mute(suspended);
   }
 
+  private read(name: SoundName): void {
+    if (this.data.has(name) || this.reading.has(name)) return;
+    this.reading.add(name);
+    void this.browser.read(soundUrl(name)).then((data) => {
+      this.reading.delete(name);
+      if (this.reading.size === 0) this.settled = true;
+      if (data === null) this.announce();
+      else this.hold(name, data);
+    });
+  }
+
+  /** Reads the tune of the world Milo is in, unless the music is switched off. One that could not be read is tried again the next time. */
+  private readTune(): void {
+    if (this.prepared && this.musicVolume() > 0) this.read(this.tune);
+  }
+
   private hold(name: SoundName, data: string): void {
     this.data.set(name, data);
-    if (this.touched) this.makePlayer(name);
+    if (isMusic(name)) this.syncMusic();
+    else this.makePlayer(name);
     this.announce();
   }
 
   private makePlayer(name: SoundName): void {
-    if (!this.engine || this.players.has(name)) return;
+    if (!this.touched || !this.engine || this.players.has(name)) return;
     const data = this.data.get(name);
     if (data === undefined) return;
     const player = this.browser.createPlayer(
@@ -805,8 +834,7 @@ export class AudioManager {
       return;
     }
     this.players.set(name, player);
-    // The music, or the engine, may have been asked for before its sound was here.
-    if (isMusic(name)) this.syncMusic();
+    // The engine may have been asked for before its sound was here.
     if (isEngine(name)) this.syncEngine();
   }
 
@@ -837,13 +865,13 @@ export class AudioManager {
   private syncMusic(): void {
     const wanted = this.musicWanted && this.musicVolume() > 0 ? this.tune : null;
 
-    // Another tune, or none at all: the one that is sounding stops first.
-    if (this.playingTune !== null && this.playingTune !== wanted) {
-      this.players.get(this.playingTune)?.stop();
+    if (wanted === null) {
+      if (this.playingTune !== null) this.players.get(this.playingTune)?.stop();
       this.playingTune = null;
+      return;
     }
-    if (wanted === null) return;
 
+    this.makePlayer(wanted);
     const music = this.players.get(wanted);
     // Not here yet: this runs again when its sound arrives.
     if (!music) return;

@@ -126,7 +126,7 @@ describe("the sounds of Cogwheel City", () => {
     const loud = new Map<string, number>();
     const manager = new AudioManager({
       read: () => Promise.resolve(null),
-      createPlayer: (name) => ({ play: () => 1, stop: () => undefined, volume: (volume) => loud.set(name, volume), rate: () => undefined, fade: () => undefined }),
+      createPlayer: (name) => ({ play: () => 1, stop: () => undefined, volume: (volume) => loud.set(name, volume), rate: () => undefined, fade: () => undefined, unload: () => undefined }),
       mute: () => undefined,
     });
     manager.embed(Object.fromEntries(SOUND_NAMES.map((name) => [name, name])));

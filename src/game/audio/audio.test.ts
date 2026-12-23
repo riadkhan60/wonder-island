@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { AudioManager, SFX_IDS, SOUND_NAMES, type AudioBrowser, type Player, type SfxId } from "./audio";
+import { AudioManager, SFX_IDS, SOUND_NAMES, type AudioBrowser, type MusicId, type Player, type SfxId } from "./audio";
 import { soundUrl } from "./soundFiles";
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -25,6 +25,9 @@ function fakePlayer(log: string[], name: string): Player {
     },
     fade(from, to, ms) {
       log.push(`${name} fade ${from} to ${round(to)} in ${ms}`);
+    },
+    unload() {
+      log.push(`${name} unload`);
     },
   };
 }
@@ -71,6 +74,10 @@ function fakeBrowser({ engine = true }: { engine?: boolean } = {}) {
 
 const everySoundInside = Object.fromEntries(SOUND_NAMES.map((name) => [name, dataOf(name)]));
 
+/** The worlds' tunes, and all the rest: the effects and the engines. */
+const TUNES = SOUND_NAMES.filter((name) => name.startsWith("music")) as MusicId[];
+const SHORT_SOUNDS = SOUND_NAMES.filter((name) => !name.startsWith("music"));
+
 /**
  * How long an MP3 file plays, in milliseconds. Its first frame says how many samples a second the sound has and
  * carries a count of the frames that follow, each of 1,152 samples; a tag called "ID3" may stand before that
@@ -115,6 +122,8 @@ describe("the sounds of the game", () => {
     audio.embed(everySoundInside);
     audio.prepare();
     audio.load();
+    audio.startMusic();
+    for (const tune of TUNES) audio.setMusic(tune);
     const looping = SOUND_NAMES.filter((name) => name.startsWith("music") || name.startsWith("engine"));
     expect([...loops.keys()].sort()).toEqual([...looping].sort());
     for (const [name, [leadIn, length]] of loops) {
@@ -141,8 +150,12 @@ describe("sounds that travel inside the script", () => {
     audio.embed(everySoundInside);
     audio.prepare();
     audio.load();
+    expect([...made].sort()).toEqual(SHORT_SOUNDS.map(dataOf).sort());
+    // Of the tunes, only the one of the world Milo is in, once the music starts.
+    made.length = 0;
+    audio.startMusic();
+    expect(made).toEqual([dataOf("music")]);
     expect(reads).toEqual([]);
-    expect([...made].sort()).toEqual(SOUND_NAMES.map(dataOf).sort());
   });
 
   it("become players only once, however often the page is touched", () => {
@@ -150,19 +163,23 @@ describe("sounds that travel inside the script", () => {
     const audio = new AudioManager(browser);
     audio.embed(everySoundInside);
     audio.load();
+    audio.startMusic();
     audio.load();
-    expect(made).toHaveLength(SOUND_NAMES.length);
+    audio.startMusic();
+    expect(made).toHaveLength(SHORT_SOUNDS.length + 1);
   });
 });
 
 describe("sounds that are read from files", () => {
-  it("are each read once, from next to the page", () => {
+  it("are each read once, from next to the page, and of the tunes only the one of the world Milo is in", () => {
     const { browser, reads } = fakeBrowser();
     const audio = new AudioManager(browser);
+    audio.setMusic("music-snow");
     audio.prepare();
     audio.prepare();
     audio.load();
-    expect([...reads].sort()).toEqual(SOUND_NAMES.map(soundUrl).sort());
+    audio.startMusic();
+    expect([...reads].sort()).toEqual([...SHORT_SOUNDS, "music-snow"].map(soundUrl).sort());
   });
 
   it("become players at the first touch if they have arrived by then", async () => {
@@ -189,7 +206,86 @@ describe("sounds that are read from files", () => {
     const { browser, reads } = fakeBrowser();
     const audio = new AudioManager(browser);
     audio.load();
-    expect(reads).toHaveLength(SOUND_NAMES.length);
+    expect(reads).toHaveLength(SHORT_SOUNDS.length + 1);
+  });
+});
+
+describe("the tunes, which take the most room", () => {
+  /** The game under way in the first world, every sound it asked for at the start there. */
+  async function begun() {
+    const fake = fakeBrowser();
+    const audio = new AudioManager(fake.browser);
+    audio.load();
+    audio.startMusic();
+    await fake.arrive(...SHORT_SOUNDS, "music");
+    fake.reads.length = 0;
+    fake.made.length = 0;
+    fake.log.length = 0;
+    return { audio, ...fake };
+  }
+
+  it("are read as Milo gets to their world, each only once", async () => {
+    const { audio, reads, arrive } = await begun();
+    audio.setMusic("music-snow");
+    expect(reads).toEqual([soundUrl("music-snow")]);
+    await arrive("music-snow");
+    audio.setMusic("music");
+    audio.setMusic("music-snow");
+    expect(reads).toEqual([soundUrl("music-snow")]);
+  });
+
+  it("are held ready to play one at a time: the tune of the world he has left is let go, and made ready again when he comes back", async () => {
+    const { audio, made, log, arrive } = await begun();
+    audio.setMusic("music-snow");
+    await arrive("music-snow");
+    expect(log.filter((line) => line.endsWith("unload"))).toEqual(["music unload"]);
+    expect(made).toEqual([dataOf("music-snow")]);
+    audio.setMusic("music");
+    expect(log.filter((line) => line.endsWith("unload"))).toEqual(["music unload", "music-snow unload"]);
+    expect(made).toEqual([dataOf("music-snow"), dataOf("music")]);
+    expect(log.at(-1)).toBe("music fade 0 to 0.275 in 1500");
+  });
+
+  it("are neither read nor made ready while the music is switched off, and are when it is switched on", async () => {
+    const { browser, reads, made, log, arrive } = fakeBrowser();
+    const audio = new AudioManager(browser);
+    audio.applySettings({ music: 0.5, sound: 0.8, musicOn: false, soundOn: true });
+    audio.load();
+    audio.startMusic();
+    audio.setMusic("music-beach");
+    expect([...reads].sort()).toEqual(SHORT_SOUNDS.map(soundUrl).sort());
+    audio.applySettings({ music: 0.5, sound: 0.8, musicOn: true, soundOn: true });
+    expect(reads.slice(SHORT_SOUNDS.length)).toEqual([soundUrl("music-beach")]);
+    await arrive("music-beach");
+    expect(made).toEqual([dataOf("music-beach")]);
+    expect(log.at(-1)).toBe("music-beach fade 0 to 0.275 in 1500");
+  });
+
+  it("are left alone if they arrive after Milo has flown on", async () => {
+    const { audio, made, log, arrive } = await begun();
+    audio.setMusic("music-snow");
+    audio.setMusic("music-beach");
+    await arrive("music-snow");
+    expect(made).toEqual([]);
+    expect(log).toEqual(["music unload"]);
+    await arrive("music-beach");
+    expect(made).toEqual([dataOf("music-beach")]);
+  });
+
+  it("are asked for again on the next visit if they could not be read", async () => {
+    const { audio, reads, log, arrive, fail } = await begun();
+    audio.setMusic("music-snow");
+    await fail("music-snow");
+    // Turning the music up is not a visit.
+    audio.applySettings({ music: 0.8, sound: 0.8, musicOn: true, soundOn: true });
+    expect(reads).toHaveLength(1);
+    expect(audio.available).toBe(true);
+    audio.setMusic("music");
+    audio.setMusic("music-snow");
+    expect(reads).toHaveLength(2);
+    log.length = 0;
+    await arrive("music-snow");
+    expect(log.at(-1)).toBe("music-snow fade 0 to 0.44 in 1500");
   });
 });
 
@@ -209,6 +305,11 @@ describe("where there can be no sound", () => {
     audio.startMusic();
     await fail(...SOUND_NAMES);
     audio.play("star");
+    expect(audio.available).toBe(false);
+    // Nor does another world's tune raise hopes while it is asked for.
+    audio.setMusic("music-snow");
+    expect(audio.available).toBe(false);
+    await fail("music-snow");
     expect(audio.available).toBe(false);
     expect(made).toEqual([]);
     expect(log).toEqual([]);
@@ -387,7 +488,7 @@ describe("playing", () => {
     log.length = 0;
     audio.setMusic("music-snow");
     expect(log).toEqual([
-      "music stop",
+      "music unload",
       "music-snow stop",
       "music-snow volume 0",
       "music-snow play loop",
@@ -419,7 +520,7 @@ describe("playing", () => {
     audio.startMusic();
     await arrive("music");
     audio.setMusic("music-snow");
-    expect(log.at(-1)).toBe("music stop");
+    expect(log.at(-1)).toBe("music unload");
     log.length = 0;
     await arrive("music-snow");
     expect(log).toEqual([
