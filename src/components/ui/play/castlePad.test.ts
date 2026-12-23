@@ -12,6 +12,7 @@ import { vehicleIn } from "@/game/logic/vehicles";
 import type { ActivitySession } from "@/game/state/gameStore";
 import { pictureOf } from "@/game/world/castle/pictures";
 import { storyPictureOf } from "@/game/world/castle/storyPictures";
+import { COURSE_LAP } from "@/game/world/castle/terrain";
 import { CASTLE_GAMES } from "@/game/world/types";
 import { rideRace, skilled } from "@/test/castleGames";
 import { WORD_GAMES, playWords } from "@/test/castleWordGames";
@@ -328,6 +329,11 @@ describe("on Domino's back", () => {
       },
     });
     expect(seen).toBeGreaterThan(8);
+    // Lined up a little behind the start he is about to ride the first lap, and over the finish he has ridden the last.
+    const lined = game("galloping", 2);
+    expect(stateOf<"galloping">(lined).progress).toBeLessThan(0);
+    expect(activityView(session(lined), true).race!.lap).toBe(1);
+    expect(activityView(session(game("galloping", 2, { progress: 2 * COURSE_LAP + 1 })), true).race!.lap).toBe(2);
     // Royal Orders has its ticks, and nobody to race.
     const orders = activityView(session(game("reading", 1)), true);
     expect([orders.race, orders.tally]).toEqual([null, { done: 0, need: 4 }]);

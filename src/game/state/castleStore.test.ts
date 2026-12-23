@@ -108,6 +108,29 @@ describe("Domino in Storybook Castle", () => {
     expect(game().drive!.kart.speed).toBeGreaterThan(2);
   });
 
+  it("comes to a stand by a friend who talks, with Milo on her back, and goes on when all is said", () => {
+    const said = record("dialog-line");
+    getUp();
+    rideOn(2.5, { ...STILL, throttle: 1 });
+    expect(game().drive!.kart.speed).toBeGreaterThan(5);
+    game().setNearbyNpc("esme");
+    // The friend comes first, whatever else the button could do.
+    expect(actionNow(game())).toBe("talk");
+    game().interact();
+    expect(said.map((line) => line.speaker)).toEqual(["esme"]);
+    // The thumb is still on Go: she stands all the same, and soon.
+    rideOn(1.5, { ...STILL, throttle: 1 });
+    expect(game().drive!.kart.speed).toBe(0);
+    expect(atTheWheel(game())).toBe(true);
+    const { x, z } = game().drive!.kart;
+    rideOn(5, { ...STILL, throttle: 1, steer: 1 });
+    expect(game().drive!.kart).toMatchObject({ x, z });
+    for (let i = 0; i < 12 && game().dialog; i++) game().interact();
+    expect(game().dialog).toBeNull();
+    rideOn(1, { ...STILL, throttle: 1 });
+    expect(game().drive!.kart.speed).toBeGreaterThan(2);
+  });
+
   it("does not stand between Milo and the music box: from her back the button lets him down there", () => {
     getUp();
     game().setNearMusic(true);

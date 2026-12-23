@@ -97,7 +97,7 @@ function look(win, line) {
   }
   const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
   const name = (el) => (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
-  const KINDS = { plate: '.plate', card: '.activity__call > *', words: '.said span', chart: '.chart', north: '.chart__north', keys: '.activity .hints', button: '.activity button, .hud button, .controls button', stick: '.stick, .joystick' };
+  const KINDS = { plate: '.plate', card: '.activity__call > *', words: '.said span', chart: '.chart', north: '.chart__north', keys: '.activity .hints', button: '.activity button, .hud button, .controls button', shelf: '.castle-pad__shelf', stick: '.stick, .joystick' };
   const parts = [];
   for (const [kind, where] of Object.entries(KINDS)) for (const el of doc.querySelectorAll(where)) {
     if (!seen(el)) continue;
@@ -116,6 +116,8 @@ function look(win, line) {
   for (const part of parts) {
     if (part.l < -0.75 || part.t < -0.75 || part.r > win.innerWidth + 0.75 || part.b > win.innerHeight + 0.75) flags.push(`off the screen: ${called(part)}`);
     if (part.kind === 'button' && (part.w < 43.5 || part.h < 43.5)) flags.push(`small: ${called(part)} ${Math.round(part.w)}x${Math.round(part.h)}`);
+    // Words written in strokes, as the castle's are: as big as the type around them.
+    for (const written of part.el.querySelectorAll('.lettering')) if (seen(written)) letters = Math.min(letters, parseFloat(win.getComputedStyle(written).fontSize));
     // Words that stick out of the part they are in, or are cut off by it. (A number drawn in a picture is not words to read.)
     const walk = doc.createTreeWalker(part.el, 4);
     for (let node = walk.nextNode(); node; node = walk.nextNode()) {

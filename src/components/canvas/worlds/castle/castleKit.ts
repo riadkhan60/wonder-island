@@ -411,6 +411,8 @@ const ROOM: Readonly<Record<"sideways" | "upright" | "short" | "tablet" | "wide"
   tablet: { spelling: [353, 124], rhyming: [353, 163], verse: [370, 109], telling: [350, 229], told: [355, 109], shelving: [388, 99], gap: [388, 187] },
   wide: { spelling: [275, 124], rhyming: [275, 163], verse: [243, 109], telling: [248, 135], told: [243, 109], shelving: [279, 99], gap: [279, 119] },
 };
+/** On the narrowest phones what the card says takes a line or two more. */
+const NARROW: { below: number; more: Partial<Record<Written, number>> } = { below: 344, more: { spelling: 31, verse: 53, telling: 46 } };
 /** On a screen held upright the picture of a story that is told is on its card too, and makes it so much longer. */
 const pageOn = (width: number, height: number): number => (width / height > 0.8 ? 0 : Math.max(72, Math.min(0.5 * height - 170, 0.6 * width, 288)));
 /** On a computer the card of keys is under the buttons, but in a low window. */
@@ -442,7 +444,7 @@ function bandOf(written: Written, width: number, height: number): { top: number;
   const shape = shapeOf(width, height);
   const [words, buttons] = ROOM[shape][written];
   const told = written === "told";
-  const card = words + (told ? pageOn(width, height) : 0);
+  const card = words + (told ? pageOn(width, height) : 0) + (width < NARROW.below ? NARROW.more[written] ?? 0 : 0);
   const foot = buttons + (shape === "wide" && height >= KEYS.from ? KEYS.high : 0);
   return { top: 1 - (2 * Math.min(card, height * (1 - (told ? LEAST.told : LEAST.game)) - foot)) / height, bottom: (2 * foot) / height - 1 };
 }

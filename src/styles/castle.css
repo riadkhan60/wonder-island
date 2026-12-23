@@ -343,36 +343,37 @@
     grid-auto-flow: column;
   }
 
+  /* Everything on it goes by the size of its letters: beside its word a book takes 0.7 of that, and the two ends with the book that is held 0.8. */
   .castle-pad__shelf {
     display: flex;
     align-items: flex-end;
-    gap: 0.15rem;
-    padding-inline: 0.35rem;
+    gap: 0.05em;
+    padding-inline: 0.15em;
     border-block-end: 0.5rem solid #a5683c;
     border-radius: 0.3rem;
+    font-size: clamp(0.85rem, var(--room) / (var(--letters) + var(--books) * 0.7 + 0.8), 1.9rem);
   }
 
   .castle-pad__book {
     display: grid;
-    padding: 0.4rem 0.25rem 0.4rem 0.45rem;
-    border-radius: 0.25rem 0.45rem 0.2rem 0.2rem;
+    padding: 0.25em 0.1em 0.25em 0.25em;
+    border-radius: 0.15em 0.25em 0.1em 0.1em;
     background: var(--spine);
     box-shadow: 0 3px 8px rgb(var(--shadow-ink) / 0.25);
   }
 
   .castle-pad__title {
     display: grid;
-    padding: 0.1rem 0.2rem 0.25rem;
-    border-radius: 0.25rem;
+    padding: 0.05em 0.07em 0.12em;
+    border-radius: 0.12em;
     background: #fdf4e0;
-    font-size: clamp(0.8rem, (var(--room) - 0.7rem - var(--books) * 1.3rem) / var(--letters), 1.9rem);
   }
 
   /* The book that is still in his hands: a little higher than the others, with a bright edge. */
   .castle-pad__book[data-held] {
-    margin-inline: 0.35rem;
-    outline: 0.25rem solid var(--color-sun-deep);
-    outline-offset: 0.1rem;
+    margin-inline: 0.2em;
+    outline: 0.2rem solid var(--color-sun-deep);
+    outline-offset: 0.05rem;
     translate: 0 -0.7rem;
   }
 
@@ -474,15 +475,38 @@
   .btn.shutter-card__speaker {
     --drop: 5px;
 
+    flex: none;
     inline-size: 3.4rem;
     block-size: 3.4rem;
     min-inline-size: 0;
     min-block-size: 0;
   }
 
-  /* The notes below the bar make room for it. */
+  /* The narrowest phone, and a small one held sideways, where the round button stands close over it: all of it a little smaller. */
+  @media (max-width: 22rem), (max-height: 31rem) and (max-width: 42rem) {
+    .shutter-card {
+      padding: 0.3rem 0.45rem;
+    }
+
+    .shutter-card__words {
+      font-size: 1.75rem;
+    }
+
+    .shutter-card__words .word-picture {
+      inline-size: 2.9rem;
+      block-size: 2.9rem;
+      margin-inline-end: 0.3rem;
+    }
+
+    .btn.shutter-card__speaker {
+      inline-size: 3.125rem;
+      block-size: 3.125rem;
+    }
+  }
+
+  /* The notes below the bar make room for it, and it is a little higher than one of them. */
   .ui:has(> .shutter-card) .toast {
-    --slot-shift: 1;
+    --slot-shift: 1.2;
   }
 
   /* ------------------------------------------------------------------------
@@ -684,21 +708,20 @@
       gap: 0.4rem;
     }
 
-
     .btn.castle-pad__go {
       padding-inline: 0.9rem;
       font-size: 1.5rem;
     }
   }
 
-  /* A tablet or a phone held upright, or a small window: one row of the alphabet would run over the card's edge, and the shelf has a row to itself, over its buttons. */
-  @media (max-width: 53rem) and (min-height: 31.01rem) {
+  /* A tablet or a phone held upright, however short, or a small window: one row of the alphabet would run over the card's edge, and the shelf has a row to itself, over its buttons. */
+  @media (max-width: 53rem) and (min-height: 31.01rem), (max-width: 26rem) {
     .castle-card__alphabet {
       grid-template-columns: repeat(13, 1fr);
     }
 
     .castle-pad[data-kind="gaps"] {
-      --room: calc(100vw - var(--safe-left) - var(--safe-right) - 3rem);
+      --room: calc(100vw - var(--safe-left) - var(--safe-right) - 2rem);
 
       gap: 0.9rem 0.6rem;
     }

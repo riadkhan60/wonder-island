@@ -103,9 +103,15 @@ describe("the buttons of the castle's standing games", () => {
     expect(taps).toHaveBeenCalledTimes(1);
     answered(() => gameEvents.emit("activity-event", { game: "rhyming", event: { type: "remind" } }));
     expect(taps).toHaveBeenCalledTimes(1);
-    // And it stops listening once the press is over.
     answered(() => {});
     expect(taps).toHaveBeenCalledTimes(2);
+    // And it stops listening once the press is over: ten presses leave nobody behind who still does.
+    const off = vi.fn();
+    const on = vi.spyOn(gameEvents, "on").mockReturnValue(off);
+    for (let i = 0; i < 10; i++) answered(() => {});
+    expect(on).toHaveBeenCalledTimes(10);
+    expect(off).toHaveBeenCalledTimes(10);
+    on.mockRestore();
     gameEvents.clear();
   });
 });

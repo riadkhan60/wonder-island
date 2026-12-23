@@ -1,7 +1,9 @@
 // Looks at riding Domino: how she stands, Milo in her saddle in each gait, a leap over a hedge with a star, and the apple afterwards.
 //
 //   PARTS=stand,ride,leap,apple node tools/play/play.js tools/play/scenarios/castle-ride.js 1280 720
+//   TOUCH=1 PARTS=thumbs node tools/play/play.js tools/play/scenarios/castle-ride.js 640 360
 //
+// The part "thumbs" gets on, rides, steers, leaps and gets down with touches on the buttons alone, two at a time.
 // QUALITY=low|medium|high chooses the graphics (high by itself).
 module.exports = async (page, h) => {
   const { W, toWorld, teleport, until } = require('../common')(page, h);
@@ -20,6 +22,59 @@ module.exports = async (page, h) => {
     if (!riding) await teleport(x + Math.cos(yaw) * 1.6, z - Math.sin(yaw) * 1.6, yaw);
     await h.wait(300);
   };
+  if (parts.includes('thumbs')) {
+    const { width } = page.viewportSize();
+    const cdp = await page.context().newCDPSession(page);
+    /** Puts the thumbs down on the named buttons and nowhere else; one that was down already stays where it is. */
+    const down = new Map();
+    const thumbs = async (...names) => {
+      const places = { go: '.reins .pedal--go', whoa: '.reins .pedal--brake', left: '.reins [aria-label="Steer left"]', right: '.reins [aria-label="Steer right"]', jump: '.reins__jump' };
+      const lifted = [...down.keys()].filter((name) => !names.includes(name));
+      for (const name of lifted) down.delete(name);
+      // One thumb is lifted by leaving it out of the next move of the others; the last one by an end with none.
+      if (lifted.length) await cdp.send('Input.dispatchTouchEvent', { type: down.size ? 'touchMove' : 'touchEnd', touchPoints: [...down.values()] });
+      for (const name of names) {
+        if (down.has(name)) continue;
+        const box = await page.locator(places[name]).boundingBox();
+        down.set(name, { x: box.x + box.width / 2, y: box.y + box.height / 2, id: Object.keys(places).indexOf(name) + 1 });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [...down.values()] });
+      }
+    };
+    const leaping = () => W(() => { const { drive } = window.__WONDER__.game.getState(); return drive?.pony?.leap != null; });
+    // Beside her, and up into the saddle with the round button.
+    await put(-6, 57.5, Math.PI / 2, false);
+    await h.wait(900);
+    await h.shot(`thumbs-${width}-1`);
+    await page.locator('.pad__talk').tap();
+    await h.wait(1600);
+    await h.shot(`thumbs-${width}-2`);
+    h.log('up', JSON.stringify(await pony()));
+    await thumbs('go');
+    await h.wait(2200);
+    h.log('going', JSON.stringify(await pony()));
+    await thumbs('go', 'left');
+    await h.wait(400);
+    await h.shot(`thumbs-${width}-3`);
+    h.log('steering', JSON.stringify(await pony()));
+    await thumbs('go');
+    await h.wait(300);
+    await thumbs('go', 'jump');
+    let leapt = false;
+    for (let i = 0; i < 12 && !leapt; i++) { await h.wait(60); leapt = await leaping(); }
+    await h.shot(`thumbs-${width}-4`);
+    h.log('leapt with go still held', leapt, JSON.stringify(await pony()));
+    await thumbs('go');
+    await h.wait(1200);
+    h.log('and on', JSON.stringify(await pony()));
+    await thumbs('whoa');
+    await until(() => window.__WONDER__.game.getState().drive.kart.speed < 0.2, null, 6000);
+    await thumbs();
+    h.log('stands', JSON.stringify(await pony()));
+    await page.locator('.kart-pad__action').tap();
+    await h.wait(1500);
+    await h.shot(`thumbs-${width}-5`);
+    h.log('down', JSON.stringify(await pony()));
+  }
   if (parts.includes('stand')) {
     await teleport(17.2, 47.6, 2.4);
     await h.wait(3500);

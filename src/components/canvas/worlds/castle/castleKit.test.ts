@@ -19,7 +19,9 @@ import { buildStage, stageOf } from "./stages";
 import { buildLook, type Look } from "./wordModels";
 
 /** The sizes a child plays at, in pixels. */
-const SCREENS = [[1280, 720], [1920, 1080], [1024, 768], [768, 1024], [844, 390], [640, 360], [390, 664], [375, 553], [360, 640]] as const;
+const SCREENS = [[1280, 720], [1920, 1080], [1024, 768], [768, 1024], [844, 390], [640, 360], [390, 664], [375, 553], [360, 640], [320, 568]] as const;
+/** The lowest screen of all, on which only a story has all the room it needs: the other games go on a little way under their card. */
+const LOWEST = [320, 480] as const;
 const IDS = ["spelling", "rhyming", "telling", "shelving"] as const;
 const gameOf = (id: string, state: unknown) => ({ id, state }) as WordGame;
 
@@ -77,6 +79,8 @@ const MEASURED: Readonly<Record<string, Readonly<Record<"spelling" | "rhyming" |
   "390×664": { spelling: [253, 104], rhyming: [253, 197], verse: [290, 103], telling: [258, 223], told: [383, 103], shelving: [264, 179], gap: [264, 180] },
   "375×553": { spelling: [253, 101], rhyming: [253, 152], verse: [271, 89], telling: [225, 181], told: [328, 89], shelving: [262, 149], gap: [262, 156] },
   "360×640": { spelling: [253, 98], rhyming: [253, 188], verse: [315, 103], telling: [258, 223], told: [394, 103], shelving: [269, 179], gap: [260, 180] },
+  "320×480": { spelling: [277, 90], rhyming: [243, 152], verse: [295, 89], telling: [225, 181], told: [285, 89], shelving: [238, 149], gap: [230, 145] },
+  "320×568": { spelling: [285, 90], rhyming: [253, 152], verse: [315, 89], telling: [267, 181], told: [347, 89], shelving: [263, 149], gap: [255, 161] },
 };
 /** What is seen of a game's pieces on a screen. */
 const thingsOn = (game: WordGame, [width, height]: readonly [number, number]) => wordThings(game, false, lineShown(width, height));
@@ -305,7 +309,7 @@ describe("the camera at the word games", () => {
 
   it("shows the whole story bigger while it is told, every picture under the card with its sentence", () => {
     for (const [id, round, all] of rounds.filter(([id]) => id === "telling"))
-      for (const screen of SCREENS) {
+      for (const screen of [...SCREENS, LOWEST]) {
         const [before, told] = [all.find((g) => g.state.phase === "play")!, all.filter((g) => g.id === "telling" && g.state.phase === "rest" && g.state.telling > 0).pop()!];
         const wide = (game: WordGame) => {
           const { at } = onScreen(game, screen);
@@ -323,6 +327,12 @@ describe("the camera at the word games", () => {
             expect(p.y, where).toBeGreaterThan(bottom);
           }
         expect(wide(told), `${round} at ${screen.join("×")}`).toBeGreaterThan(wide(before) * 1.05);
+        // On a phone it has the whole width of the screen, or all the height there is: Milo, who listens at the side, need not be seen.
+        if (screen === LOWEST || lineShown(screen[0], screen[1])) continue;
+        const tales = thingsOn(told, screen).filter((t) => t.look.startsWith("tale")).flatMap((t) => cornersOf(t).map(at));
+        const [xs, ys] = [tales.map((p) => p.x), tales.map((p) => p.y)];
+        const [across, up] = [(Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / (top - bottom)];
+        expect(Math.max(across, up), `${round} at ${screen.join("×")}: ${across.toFixed(2)} of the width, ${up.toFixed(2)} of the height`).toBeGreaterThan(0.78);
       }
   });
 

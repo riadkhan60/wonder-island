@@ -1,6 +1,7 @@
 // The cards and buttons of the castle's games, at one size of the screen: a picture of each round once it has been asked
 // about (-1), with the help lit or the way lost (-2), after a wrong try, with what the friend says to it (-3), when a
-// turn is won: the verse, the story told, the word spelled (-4), and at the round's end (-5).
+// turn is won: the verse, the story told, the word spelled (-4), and at the round's end (-5). The library's second round
+// also has the widest shelf there can be (-6).
 //
 //   TOUCH=1 GAMES=spelling,rhyming ROUNDS=1,2,3 node tools/play/play.js tools/play/scenarios/castle-pads.js 640 360
 //
@@ -51,6 +52,14 @@ module.exports = async (page, h) => {
       } else await change({ lit: true });
       await h.wait(500);
       await shot(2);
+      if (id === 'shelving' && round === 2) {
+        const { shelf, trolley, pick } = await W(() => window.__WONDER__.game.getState().activity.game.state);
+        await change({ shelf: ['spoon', 'umbrella', 'wheel', 'zebra'], trolley: ['apple'], pick: 2 });
+        await h.wait(700);
+        await shot(6);
+        await change({ shelf, trolley, pick });
+        await h.wait(200);
+      }
       if (!PONY.includes(id)) {
         // Something that is not it: the last of the buttons that is not lit.
         const wrong = page.locator('.castle-pad__pick:not([data-hint]):not([data-look="away"])').last();
