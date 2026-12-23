@@ -4,23 +4,26 @@ import { useMemo } from "react";
 import { getScenery } from "@/game/world/castle/scenery";
 import { BoulderColliders, SolidBodies } from "../../world/Colliders";
 import type { WorldView } from "../types";
+import { CastleGames } from "./CastleGames";
 import { Decor } from "./Decor";
 import { CASTLE_LOOK } from "./look";
+import { PonyPieces } from "./PonyPieces";
 import { CastleProps } from "./Props";
 import { Roadway } from "./Roadway";
 import { buildScenerySolids } from "./solids";
 
-/** What is drawn outside the physics world: the roads and brooks, and what grows. */
+/** What is drawn outside the physics world: the roads and brooks, what grows, and the ponies. */
 function Scenery() {
   return (
     <>
       <Roadway />
       <Decor />
+      <PonyPieces />
     </>
   );
 }
 
-/** What stands inside the physics world. */
+/** What stands inside the physics world, and the running of the games and the riding, each frame before Milo's own. */
 function Solids() {
   const { rocks } = getScenery();
   const boulders = useMemo(() => rocks.filter((rock) => rock.solid), [rocks]);
@@ -29,6 +32,7 @@ function Solids() {
       <SolidBodies build={buildScenerySolids} />
       <BoulderColliders rocks={boulders} />
       <CastleProps />
+      <CastleGames />
     </>
   );
 }

@@ -33,6 +33,7 @@ import { worldOfNpc } from "@/game/world/worlds";
 import { engineRace, leverGlow, pressPad, railwayKeys, railwayTask, type LeverKind, type PressPad } from "./railwayPad";
 import { chartView, harbourTask, harbourWay, quayKeys, quayPad, regattaCard, type ChartView, type QuayPad } from "./harbourPad";
 import { gardenAnswers, gardenPad, gardenTask, type GardenPad } from "./gardenPad";
+import { castleKeys } from "./castlePad";
 
 /**
  * Two big arrows across the bottom, two stacked on one side, three letter
@@ -44,9 +45,10 @@ import { gardenAnswers, gardenPad, gardenTask, type GardenPad } from "./gardenPa
  * is driven like a kart. In the railway: the levers of the steam engine and,
  * beside the line, big buttons. On Shimmer's back, the joystick and two
  * buttons to go up and down; at the garden's other games, the buttons
- * gardenPad.ts gives.
+ * gardenPad.ts gives. On Domino's back, the wheel, Whoa, Go and Jump; at the
+ * castle's games of words, the buttons castlePad.ts gives.
  */
-export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay" | "wings" | "garden";
+export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay" | "wings" | "garden" | "pony" | "castle";
 
 export function padKind(id: ActionGameId): PadKind {
   switch (id) {
@@ -101,6 +103,14 @@ export function padKind(id: ActionGameId): PadKind {
     case "slicing":
     case "drumming":
       return "garden";
+    case "galloping":
+    case "reading":
+      return "pony";
+    case "spelling":
+    case "rhyming":
+    case "telling":
+    case "shelving":
+      return "castle";
   }
 }
 
@@ -208,6 +218,13 @@ export function keyHints(id: ActionGameId): KeyHint[] {
     case "slicing":
     case "drumming":
       return [];
+    case "galloping":
+    case "reading":
+    case "spelling":
+    case "rhyming":
+    case "telling":
+    case "shelving":
+      return castleKeys(id);
   }
 }
 

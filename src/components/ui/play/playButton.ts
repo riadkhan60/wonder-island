@@ -51,14 +51,17 @@ const JOB_BUTTONS: Record<JobKind, { icon: IconName; tone: ButtonTone }> = {
   polish: { icon: "bell", tone: "sun" },
   mend: { icon: "net", tone: "teal" },
   prop: { icon: "stake", tone: "leaf" },
+  open: { icon: "shutters", tone: "lilac" },
 };
 
 /** The button for getting into each thing Milo drives, and out of it: its picture with an arrow, and its name. */
-const VEHICLE_BUTTONS: Record<VehicleKind, { in: IconName; out: IconName; name: string }> = {
+const VEHICLE_BUTTONS: Record<VehicleKind, { in: IconName; out: IconName; name: string; says?: { in: string; out: string } }> = {
   kart: { in: "kartIn", out: "kartOut", name: "kart" },
   digger: { in: "diggerIn", out: "diggerOut", name: "digger" },
   engine: { in: "engineIn", out: "engineOut", name: "engine" },
   boat: { in: "boatIn", out: "boatOut", name: "boat" },
+  // Nobody hops in a pony: she is asked for a ride.
+  pony: { in: "ponyIn", out: "ponyOut", name: "pony", says: { in: "Ride Domino", out: "Hop down" } },
 };
 
 /**
@@ -87,16 +90,20 @@ export function playButton(action: PlayAction | null, near: Nearby): PlayButton 
       return { icon: "balloon", tone: "sun", label: "Balloon ride" };
     case "kart-in": {
       const vehicle = VEHICLE_BUTTONS[near.vehicle ?? "kart"];
-      return { icon: vehicle.in, tone: "sun", label: `Hop in the ${vehicle.name}` };
+      return { icon: vehicle.in, tone: "sun", label: vehicle.says?.in ?? `Hop in the ${vehicle.name}` };
     }
     case "kart-out": {
       const vehicle = VEHICLE_BUTTONS[near.vehicle ?? "kart"];
-      return { icon: vehicle.out, tone: "sun", label: `Hop out of the ${vehicle.name}` };
+      return { icon: vehicle.out, tone: "sun", label: vehicle.says?.out ?? `Hop out of the ${vehicle.name}` };
     }
     // Shimmer's button is lilac, as she is, and the music box's is never up at the same time: it is not played from her back.
     case "wings-in":
       return { icon: "wingsIn", tone: "lilac", label: "Hop on Shimmer" };
     case "wings-out":
       return { icon: "wingsOut", tone: "lilac", label: "Land" };
+    case "bubble-in":
+      return { icon: "bubble", tone: "lilac", label: "Ride the bubble" };
+    case "bubble-down":
+      return { icon: "bubbleDown", tone: "lilac", label: "Down, please" };
   }
 }

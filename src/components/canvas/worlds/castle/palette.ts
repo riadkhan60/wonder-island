@@ -107,3 +107,33 @@ export const TUFTS = ["#a6cc68", "#c0cf74", "#88b95c"] as const;
 export const FLOWERS = ["#fff6df", "#f6c04f", "#c78fd6", "#ef7f93"] as const;
 export const ROCKS = { light: "#cfc6b0", dark: "#a59b86" } as const;
 export const HAY = { light: "#f0d277", mid: "#e0ba58", dark: "#c89c40" } as const;
+
+/**
+ * The ponies: Domino, black and white under Milo's red cloth, and one for each
+ * friend, every one of a coat a pony may really have. `sock` is what her legs
+ * are below the knee, and `patch` the colour of the great patches on her, if
+ * she has any.
+ */
+export interface Coat {
+  coat: string;
+  shade: string;
+  patch?: string;
+  mane: string;
+  /** The end of her tail. */
+  tip: string;
+  nose: string;
+  sock: string;
+  hoof: string;
+  cloth: string;
+  trim: string;
+}
+export const COATS = {
+  domino: { coat: "#fff9f0", shade: "#e3d8cc", patch: "#3a3442", mane: "#3a3442", tip: "#fff9f0", nose: "#eeb7ae", sock: "#fff9f0", hoof: "#5c5158", cloth: "#d9503f", trim: ROOF.gold },
+  esme: { coat: "#c9cedb", shade: "#a3aabd", mane: "#f5f6fa", tip: "#ffffff", nose: "#8d92a6", sock: "#8a90a5", hoof: "#565a6b", cloth: CLOTH.plum, trim: ROOF.gold },
+  leo: { coat: "#a9653b", shade: "#86492b", mane: "#3d2d2d", tip: "#3d2d2d", nose: "#5f3c32", sock: "#4a3431", hoof: "#3a2b2b", cloth: CLOTH.moss, trim: "#ffd766" },
+  tabitha: { coat: "#6f4b40", shade: "#553731", mane: "#f4e2be", tip: "#fff3d8", nose: "#4b3231", sock: "#f4e2be", hoof: "#4b3231", cloth: ROOF.gold, trim: CLOTH.plum },
+  cordelia: { coat: "#565c74", shade: "#40455b", mane: "#32364a", tip: "#32364a", nose: "#393d50", sock: "#eef1f8", hoof: "#43475a", cloth: CLOTH.sky, trim: "#ffffff" },
+  percy: { coat: "#efc97f", shade: "#d5a85e", mane: "#fff7e4", tip: "#ffffff", nose: "#c99d6e", sock: "#fff7e4", hoof: "#8b6a4c", cloth: CLOTH.rose, trim: CLOTH.cream },
+  walter: { coat: "#c8733f", shade: "#a6562c", mane: "#e5a663", tip: "#f4c88e", nose: "#9c5b45", sock: "#fff3e2", hoof: "#6b4437", cloth: CLOTH.ink, trim: ROOF.gold },
+  pandora: { coat: "#e6c1ae", shade: "#cb9c88", mane: "#94625b", tip: "#7c4f4b", nose: "#b77f76", sock: "#94625b", hoof: "#6d4a48", cloth: CLOTH.cream, trim: CLOTH.coral },
+} as const satisfies Record<string, Coat>;

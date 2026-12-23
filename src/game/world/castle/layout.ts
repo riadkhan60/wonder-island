@@ -190,14 +190,22 @@ function libraryRounds(reach: number): (Point2 & { reach: number })[] {
   });
 }
 
-/** Everything that cannot be walked or ridden through and is not a tree or a jump: walls, towers, tables, hedges of the maze, and the things of the meadow. */
-export function standingRounds(): (Point2 & { reach: number })[] {
+/** What stands higher than a pony and her rider, as rounds: towers, buildings and walls. A camera behind them keeps out of these. */
+export function tallRounds(): (Point2 & { reach: number })[] {
   const half = CASTLE.thick / 2;
   return [
-    ...LANDMARKS.map((thing) => ({ x: thing.x, z: thing.z, reach: thing.radius })),
+    ...LANDMARKS.filter((thing) => thing !== BUBBLE_POOL && !ARMOUR.includes(thing)).map((thing) => ({ x: thing.x, z: thing.z, reach: thing.radius })),
     ...[...WALLS, ...HALL_WALLS].flatMap((run) => roundsAlong(run, half)),
-    ...HALL_TABLES.flatMap((t) => roundsAlong({ ax: t.x, az: t.z - t.halfZ + t.halfX, bx: t.x, bz: t.z + t.halfZ - t.halfX }, t.halfX)),
     ...libraryRounds(half),
+  ];
+}
+
+/** Everything that cannot be walked or ridden through and is not a tree or a jump: walls, towers, tables, hedges of the maze, and the things of the meadow. */
+export function standingRounds(): (Point2 & { reach: number })[] {
+  return [
+    ...tallRounds(),
+    ...[BUBBLE_POOL, ...ARMOUR].map((thing) => ({ x: thing.x, z: thing.z, reach: thing.radius })),
+    ...HALL_TABLES.flatMap((t) => roundsAlong({ ax: t.x, az: t.z - t.halfZ + t.halfX, bx: t.x, bz: t.z + t.halfZ - t.halfX }, t.halfX)),
     ...MAZE_HEDGES.flatMap((run) => roundsAlong(run, MAZE_HEDGE.thick / 2)),
     ...PUMPKINS.map((p) => ({ x: p.x, z: p.z, reach: p.radius })),
     ...Object.values(MEADOW_THINGS).map((t) => ({ x: t.x, z: t.z, reach: t.radius })),
