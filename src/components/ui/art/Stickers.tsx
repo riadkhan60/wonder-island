@@ -17,6 +17,7 @@ import {
   SeedRows,
   Toadstool,
 } from "./gardenArt";
+import { Batling, CoasterHills, Fairground, GolfGreen, HoopPegs, MarbleBall, PaperLantern, QuarterWheel, SoftAnimal, StageTiles } from "./funfairArt";
 import { spikePoints } from "./points";
 import { Fawn, Junction, LittleSleeper, RAILWAY_GAME_ART, ShinyBell } from "./railwayArt";
 
@@ -2682,6 +2683,7 @@ const LITTLE_ART: Record<LittleKind, ReactNode> = {
   fawn: <Fawn />,
   puffling: <PufflingArt />,
   buglet: <Buglet />,
+  batling: <Batling />,
 };
 
 /** One of the little ones Milo helps to find: a duckling in the forest, a chick in the snow, a baby turtle on the beach, a hoglet in the meadow, a baby triceratops in the valley, an elephant calf on the savanna, a capybara pup in the jungle, a baby mouse on the moon, a baby seahorse on the reef, a red panda cub on the peaks, a fennec kit in the canyon. */
@@ -2747,6 +2749,12 @@ const PUZZLE_ART: Record<PuzzleId, ReactNode> = {
   mirroring: <MatchingWings />,
   slicing: <PetalCake />,
   drumming: <BeatAndRest />,
+  marbling: <MarbleBall />,
+  coasting: <CoasterHills />,
+  putting: <GolfGreen />,
+  tossing: <HoopPegs />,
+  wheeling: <QuarterWheel />,
+  tiling: <StageTiles />,
 };
 
 /** The picture of a mini-game: what it is played with. */
@@ -2777,6 +2785,8 @@ const WORLD_ART: Record<WorldId, { tone: string; art: ReactNode }> = {
   harbour: { tone: "#c8f2e6", art: <HarbourArt /> },
   // The garden's own colour is the green of a new leaf with the light through it, unlike any other world's.
   garden: { tone: "#c4e38f", art: <Garden /> },
+  // The fair's own colour is the pink of the sky after sunset, stronger than the peaks' snow.
+  funfair: { tone: "#ffb4f5", art: <Fairground /> },
 };
 
 /** The colour that goes behind a world's picture. */
@@ -2788,7 +2798,8 @@ export function worldTone(world: WorldId): string {
  * The picture that stands for a world: a rainbow for the forest, a snowman for the hills, a seashell for the bay, maple leaves for the meadow, a
  * dinosaur for the valley, an acacia tree at sunset for the savanna, a waterfall for the jungle, a little moon with a rocket on it for the moon, a
  * coral with a fish for the reef, snowy peaks with a kite for the peaks, red mesas and a cactus by the circuit for the canyon, a crane over a
- * half-built house for the town, an engine by its shed for the junction, a lighthouse and a boat for the harbour, a tulip with a dragonfly for the garden.
+ * half-built house for the town, an engine by its shed for the junction, a lighthouse and a boat for the harbour, a tulip with a dragonfly for the garden, a
+ * big wheel and a striped tent under lanterns for the fair.
  */
 export function WorldSticker({ world, className }: StickerProps & { world: WorldId }) {
   return <Sticker className={className}>{WORLD_ART[world].art}</Sticker>;
@@ -2819,6 +2830,7 @@ const JOB_ART: Record<JobKind, ReactNode> = {
   polish: <ShinyBell />,
   mend: <NetArt />,
   prop: <ProppedSeedling />,
+  pump: <SoftAnimal />,
 };
 
 /** What a helping job makes: flowers in bloom, a glowing lantern, a sandcastle, a pumpkin, a fossil, a pool of water, a birdhouse hung up, a toy rocket lifting off, a clam awake with its pearl, a kite up in the breeze, a race flag raised by the track. */
@@ -3521,6 +3533,46 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "garden-champion": { tone: "#c4e38f", art: <Garden /> },
   "garden-seedlings": { tone: "#d6f0ff", art: <ProppedSeedling /> },
   "garden-tunes": { tone: "#f6d9f0", art: <Tunes world="garden" motif={<Toadstool x={8} y={18} size={13} />} /> },
+  "funfair-star": {
+    tone: "#e2dcff",
+    art: (
+      <>
+        <Star y={28.5} size={15} />
+        <path d="M1.5 4Q24 14 46.5 4" fill="none" stroke="#3d3a78" strokeWidth="1.3" strokeLinecap="round" />
+        <PaperLantern x={8.5} y={6.6} size={0.72} />
+        <PaperLantern x={39.5} y={6.6} size={0.72} fill="#5fd6d3" pale="#eafffb" />
+      </>
+    ),
+  },
+  "batling-friend": {
+    tone: "#ffe9c9",
+    art: (
+      <>
+        <Batling />
+        <Heart x={41} y={9} size={0.26} />
+      </>
+    ),
+  },
+  "marble-roller": { tone: "#fff0b8", art: <MarbleBall /> },
+  "coaster-builder": { tone: "#c9eeff", art: <CoasterHills /> },
+  "lantern-golfer": { tone: "#e4dcff", art: <GolfGreen /> },
+  "hoop-tosser": { tone: "#d5f3d2", art: <HoopPegs /> },
+  "wheel-turner": { tone: "#ffe0d2", art: <QuarterWheel /> },
+  "stage-tiler": { tone: "#cdf1f0", art: <StageTiles /> },
+  "funfair-gems": {
+    tone: "#d6e6ff",
+    art: (
+      <>
+        <path d="M6 44.5Q12 36.5 24 37Q36 36.5 42 44.5Z" fill="#63b07f" />
+        <SmallGem />
+        <PaperLantern x={8.5} y={3.5} size={0.85} />
+        <Sparkle x={40.5} y={12.5} size={3.8} />
+      </>
+    ),
+  },
+  "funfair-champion": { tone: "#ffb4f5", art: <Fairground /> },
+  "funfair-animals": { tone: "#fff0c9", art: <SoftAnimal /> },
+  "funfair-tunes": { tone: "#ffdbe8", art: <Tunes world="funfair" motif={<PaperLantern x={7.5} y={3} size={0.95} />} /> },
 };
 
 interface BadgeStickerProps {

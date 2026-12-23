@@ -146,3 +146,9 @@ Task 21: complete — `npx vitest run` of the rides, the store, the scene and th
 Task 21: Ruling: the three show drums are drawn in one piece with the carousel beside them, and the sign at the fork only from within 90 m — the start cost 153 draw calls of about 150 — if wrong, `PLACES.west` and `NearBy`.
 
 Phase B: closed. `bash tools/suite.sh`: 16 of 9,481 tests fail (73 and two files that could not start at the end of phase A), all of them for want of pictures: `Faces.test.ts` 2, `Stickers.test.ts` 8, `WorldPicker.test.ts` 6. Type errors 11, all in `Faces.tsx`, `Stickers.tsx` and `director.ts`. Cost at 1280×720 on high, looking eight ways from sixteen places: at the most 151 calls and 394,914 triangles; the start 148 and 389,823. `origin/main` had nothing new to merge.
+
+## Phase C
+
+Task 22: Ruling: the fair's pictures are in two files of its own, `funfairFaces.tsx` and `funfairArt.tsx`, joined to `Faces.tsx` and `Stickers.tsx` by entries only — as the harbour's and the garden's are — if wrong, nothing but where they stand.
+Task 22: Ruling: the fair's ticket is a dusky pink, #ffb4f5 — of all pale colours it is among the furthest from the fifteen tickets there are (0.10 from the canyon's lilac, 0.11 from the peaks' pink) — if wrong, one colour in `Stickers.tsx` and one in the champion's sticker; the two worlds built beside this one may have chosen near it.
+Task 22: complete — `npx vitest run src/components/ui/art src/components/ui/screens`: 35 passed; seven breaks of the pictures, all caught. Seen in the running game: Vera talking, the sticker book at 1280×720 and 360×640, the balloon's card at 1280×720, 844×390, 640×360 and 360×640 (sixteen worlds, nothing out of view, no word cut).
