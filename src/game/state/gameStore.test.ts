@@ -25,6 +25,7 @@ import type { SortRound } from "@/game/logic/sortingGame";
 import { DIGGER_HOME, TOWN_DIG, TOWN_ROADS } from "@/game/logic/townSite";
 import { TUNE_REACH, TUNE_ROUNDS, TUNE_TIMING } from "@/game/logic/tunes";
 import { WEIGHING } from "@/game/logic/weighbridge";
+import type { PlaneInput } from "@/game/logic/plane";
 import type { EngineInput } from "@/game/logic/railEngine";
 import { DIGGER, vehicleIn, waitingVehicle } from "@/game/logic/vehicles";
 import { CABIN_PATH, CABLE_CAR } from "@/game/world/peaks/courses";
@@ -3486,6 +3487,131 @@ describe("the steam engine at Whistle Junction, driven from the store", () => {
       driveOn(2, go);
       expect(game().drive!.engine!.along).not.toBe(played.state.engine.along);
     }
+  });
+});
+
+describe("Buttercup at Skylark Airfield, flown from the store", () => {
+  const FRAME = 1 / 30;
+  const HOME = vehicleIn("airfield")!.home;
+  const AWAY = { x: 0, y: 1.6, z: 66 };
+  const idle: PlaneInput = { steer: 0, throttle: 0, brake: 0 };
+  const go: PlaneInput = { ...idle, throttle: 1 };
+  const beside = { x: HOME.x + 2, y: 1.6, z: HOME.z };
+
+  /** Moves the store on, with Milo in her seat while he has it and otherwise where he is said to be. */
+  function flyOn(seconds: number, input: PlaneInput, onFoot: { x: number; y: number; z: number } = AWAY): void {
+    for (let frame = 0; frame < Math.round(seconds / FRAME); frame++) {
+      runtime.time += FRAME;
+      const kart = game().drive?.kart;
+      game().tickDrive(runtime.time, input, atTheWheel(game()) && kart ? { x: kart.x, y: kart.y + 1, z: kart.z } : onFoot);
+    }
+  }
+  /** Milo up in the air in her. */
+  function takesOff(): void {
+    flyOn(FRAME, idle, beside);
+    game().hopKart();
+    flyOn(6, go);
+    expect(game().drive!.kart.airborne).toBe(true);
+  }
+
+  beforeEach(() => {
+    runtime.time = 0;
+    runtime.teleport = null;
+    useSettingsStore.getState().update({ openWorlds: true });
+    useProgressStore.setState({ progress: createProgress(), world: "airfield" });
+    game().play();
+  });
+
+  it("waits in her bay on the apron, takes Milo in from beside her, and flies when a child holds Go", () => {
+    flyOn(FRAME, idle);
+    expect(game().drive!.kart).toMatchObject({ x: HOME.x, z: HOME.z, speed: 0 });
+    expect(game().nearKart).toBe(false);
+    flyOn(FRAME, idle, beside);
+    expect(actionNow(game())).toBe("kart-in");
+    const heard: string[] = [];
+    const off = [gameEvents.on("plane-event", (event) => heard.push(event.type)), gameEvents.on("kart-in", () => heard.push("in"))];
+    game().hopKart();
+    expect(atTheWheel(game())).toBe(true);
+    flyOn(6, go);
+    for (const stop of off) stop();
+    expect(heard).toEqual(["in", "takeoff"]);
+    expect(game().drive!.kart.y).toBeGreaterThan(8);
+    expect(actionNow(game())).toBe("kart-out");
+  });
+
+  it("does not take him in from high over her", () => {
+    flyOn(FRAME, idle, { ...beside, y: 14 });
+    expect(game().nearKart).toBe(false);
+    expect(actionNow(game())).toBeNull();
+  });
+
+  it("sends him off with a push when he jumps out in the air, and flies home, where he can get in again", () => {
+    takesOff();
+    const { x, y, z, yaw, speed } = game().drive!.kart;
+    const heard: string[] = [];
+    const off = [gameEvents.on("plane-jump", () => heard.push("jump")), gameEvents.on("kart-out", () => heard.push("out"))];
+    game().hopKart();
+    for (const stop of off) stop();
+    expect(heard).toEqual(["jump"]);
+    expect(runtime.teleport).toMatchObject({ x, z, yaw });
+    expect(runtime.teleport!.y).toBeGreaterThan(y);
+    expect(runtime.teleport!.push!.vy).toBeGreaterThan(4);
+    expect(Math.hypot(runtime.teleport!.push!.vx, runtime.teleport!.push!.vz)).toBeCloseTo(speed / 2, 6);
+    expect(atTheWheel(game())).toBe(false);
+    expect(actionNow(game())).toBeNull();
+    // She flies on without him, also while he looks at his goals, and is there for him when she stands: near where he is by then.
+    const landed = { x: -34, y: getWorld("airfield").supportHeight(-34, 60), z: 60 };
+    expect(Math.hypot(landed.x - x, landed.z - z)).toBeGreaterThan(60);
+    flyOn(2, idle, landed);
+    const on = game().drive!.kart;
+    expect(on.airborne).toBe(true);
+    useGameStore.setState({ panel: "goals" });
+    expect(isInputBlocked(game())).toBe(true);
+    flyOn(28, idle, landed);
+    expect(game().drive!.kart).toMatchObject({ airborne: false, speed: 0 });
+    expect(Math.hypot(game().drive!.kart.x - landed.x, game().drive!.kart.z - landed.z)).toBeLessThan(20);
+    useGameStore.setState({ panel: null });
+    const { kart } = game().drive!;
+    flyOn(FRAME, idle, { x: kart.x + 2, y: kart.y, z: kart.z });
+    expect(actionNow(game())).toBe("kart-in");
+  });
+
+  it("is in one of her bays when he takes a balloon or starts a game while she is still in the air without him", () => {
+    const bays = getWorld("airfield").groundHeight(HOME.x, HOME.z);
+    for (const away of [() => expect(game().takeOff("forest")).toBe(true), () => game().startMinigame("counting")]) {
+      runtime.time = 0;
+      useGameStore.setState({ activity: null, minigame: null, flight: null, drive: null, nearKart: false });
+      takesOff();
+      game().hopKart();
+      flyOn(1, idle, AWAY);
+      expect(game().drive!.alone).toBeDefined();
+      away();
+      expect(game().drive).toMatchObject({ mode: "parked", kart: { airborne: false, speed: 0 } });
+      expect(game().drive!.alone).toBeUndefined();
+      expect(game().drive!.kart.y).toBeCloseTo(bays, 1);
+    }
+  });
+
+  it("stays where she stands when a game starts beside her", () => {
+    flyOn(FRAME, idle, beside);
+    const before = game().drive;
+    game().startMinigame("counting");
+    expect(game().drive).toBe(before);
+  });
+
+  it("waits in the air with Milo in her while the game is paused or the menu is open", () => {
+    takesOff();
+    const { x, y, z } = game().drive!.kart;
+    game().pause();
+    flyOn(3, idle);
+    expect(game().drive!.kart).toMatchObject({ x, y, z });
+    game().quitToMenu();
+    flyOn(3, idle);
+    expect(game().drive!.kart).toMatchObject({ x, y, z });
+    game().play();
+    flyOn(1, idle);
+    expect(game().drive!.kart.airborne).toBe(true);
+    expect(Math.hypot(game().drive!.kart.x - x, game().drive!.kart.z - z)).toBeGreaterThan(5);
   });
 });
 

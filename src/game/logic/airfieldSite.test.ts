@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createRng, randRange } from "@/game/core/rng";
 import { CONTINENTS } from "@/game/world/airfield/continents";
 import { BALLOON, BRIDGES, HANGAR_WALLS, HOME, NPCS, STANDING, STARS, propHeight } from "@/game/world/airfield/layout";
@@ -49,6 +49,26 @@ function wrong(p: Plane): string | null {
   }
   return null;
 }
+
+describe("the airfield's sky, as the game starts", () => {
+  it("is not worked out yet: nobody waits for the trees of an island they are not on", async () => {
+    const grown = vi.fn();
+    vi.resetModules();
+    vi.doMock("@/game/world/airfield/scenery", async (original) => {
+      const real = await original<typeof import("@/game/world/airfield/scenery")>();
+      return { ...real, getScenery: () => (grown(), real.getScenery()) };
+    });
+    const { AIRFIELD_SKY: sky } = await import("./airfieldSite");
+    expect(grown).not.toHaveBeenCalled();
+    expect(sky.rounds.length).toBeGreaterThan(20);
+    expect(grown).toHaveBeenCalled();
+    // And it is gathered once, not over and over.
+    expect(sky.rounds).toBe(sky.rounds);
+    expect(sky.roads.obstacles).toBe(sky.roads.obstacles);
+    vi.doUnmock("@/game/world/airfield/scenery");
+    vi.resetModules();
+  });
+});
 
 describe("the airfield as a sky", () => {
   it("has the tower, the windmill, the lighthouse, the mast and the tallest pine to go round, and everything else to fly over", () => {

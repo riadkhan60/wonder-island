@@ -82,6 +82,15 @@ describe("hopping in", () => {
     expect(nearKart(state, { x: 10 + DRIVE.reach * 0.8, z: 10 + DRIVE.reach * 0.8 })).toBe(false);
   });
 
+  it("cannot be done from high over the kart: on a wall beside it perhaps, but not floating down over it", () => {
+    const state = waitingKart({ x: 10, z: 10, yaw: 0 }, flat({ support: () => 3 }), 0);
+    const beside = { x: 11, z: 10 };
+    expect(nearKart(state, { ...beside, y: 3 })).toBe(true);
+    expect(nearKart(state, { ...beside, y: 5 })).toBe(true);
+    expect(nearKart(state, { ...beside, y: 8 })).toBe(false);
+    expect(nearKart(state, { ...beside, y: -2 })).toBe(false);
+  });
+
   it("reaches a child standing right against the kart, and one just set down beside it", () => {
     expect(DRIVE.reach).toBeGreaterThan(KART.radius + 1);
     expect(DRIVE.reach).toBeGreaterThan(DRIVE.aside * 1.5);

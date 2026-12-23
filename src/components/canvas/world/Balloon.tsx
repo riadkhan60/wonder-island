@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { CylinderCollider, RigidBody } from "@react-three/rapier";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { isAloft } from "@/game/logic/aloft";
 import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import {
@@ -124,7 +125,7 @@ export function Balloon() {
   useFrame(() => {
     const game = useGameStore.getState();
     const { x, z } = runtime.player;
-    const near = game.phase !== "menu" && Math.hypot(x - balloon.x, z - balloon.z) < balloon.radius;
+    const near = game.phase !== "menu" && Math.hypot(x - balloon.x, z - balloon.z) < balloon.radius && !isAloft(world, runtime.player);
     game.setNearBalloon(near);
 
     if (mesh.current) {

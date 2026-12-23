@@ -5,32 +5,36 @@
  * Junction, with the lines it runs on; the boat in Puffin Harbour, with the
  * water it sails on; the hover racer in Cogwheel City, with the ground and the
  * water it floats over; Domino the pony in Storybook Castle, with the park she
- * gallops in; and the big clear ball at Lantern Fair, which Milo runs in.
- * Every other world has nothing to drive.
+ * gallops in; the big clear ball at Lantern Fair, which Milo runs in; and
+ * Buttercup the plane at Skylark Airfield, with the sky she flies in and the
+ * four bays she comes home to. Every other world has nothing to drive.
  */
 import { PLAYER } from "@/game/config/player";
 import type { WorldId } from "@/game/world/types";
 import type { ActivityGame } from "./activities";
+import { AIRFIELD_SKY, PLANE_FIELD } from "./airfieldSite";
 import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
 import { CITY_AIR, CITY_GROUND, RACER_HOME } from "./cityDriving";
 import { CASTLE_GROUND, CASTLE_PARK, DOMINO_HOME } from "./castleSite";
 import { BALL_HOME, FAIR_GROUND } from "./fairSite";
 import { hopIn, hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
 import { leaveHover, tickHover } from "./freeHover";
+import { leavePlane, leftPlane, tickPlane, type MiloAt } from "./freePlane";
 import { getDown, tickRiding } from "./freeRide";
 import { leaveBall, tickRoll } from "./freeRoll";
 import { leaveBoat, tickSail } from "./freeSail";
 import { BOAT_HOME, HARBOUR_WATER, MOORINGS } from "./harbourSite";
 import { HOVER_STAR_REACH, type HoverInput } from "./hover";
 import type { KartWorld } from "./kart";
+import { PLANE } from "./plane";
 import { DIGGER_HOME, TOWN_ROADS } from "./townSite";
 import { climbIn, hopDown, tickEngine, waitingEngine, type EngineLine } from "./railDrive";
 import type { EngineInput } from "./railEngine";
 import { ENGINE_LINE, RAILWAY_GROUND } from "./railwaySite";
 
-export type VehicleKind = "kart" | "digger" | "engine" | "boat" | "hover" | "pony" | "ball";
+export type VehicleKind = "kart" | "digger" | "engine" | "boat" | "hover" | "pony" | "ball" | "plane";
 
-/** The wheel and the pedals, and whatever else some vehicle has to pull or press: the engine's whistle, the racer's Hop. */
+/** The wheel and the pedals, and whatever else some vehicle has to pull or press: the engine's whistle, the racer's Hop, the plane's Loop. */
 export type DriverInput = EngineInput & HoverInput;
 
 export interface Vehicle {
@@ -43,10 +47,16 @@ export interface Vehicle {
   gear: number;
   /** Set for the steam engine, which runs on rails: the lines it runs on and where on them it waits. */
   line?: EngineLine;
-  /** For something that does not go on wheels: its own way of moving on, and of letting Milo out. Without it, it goes as the kart does. */
+  /**
+   * For something that does not go on wheels: its own way of moving on, and of
+   * letting Milo out, and of standing somewhere when he goes off some other
+   * way. Without it, it goes as the kart does. The plane wants to know where
+   * he is as well: she looks out for him as she flies home.
+   */
   own?: {
-    tick(state: DriveState, now: number, input: DriverInput | null): { state: DriveState; events: DriveEvent[] };
+    tick(state: DriveState, now: number, input: DriverInput | null, milo: MiloAt | null): { state: DriveState; events: DriveEvent[] };
     hopOut(state: DriveState): { state: DriveState; events: DriveEvent[] };
+    left?(state: DriveState, now: number): DriveState;
   };
 }
 
@@ -110,6 +120,18 @@ const BALL_VEHICLE: Vehicle = {
   },
 };
 
+const PLANE_VEHICLE: Vehicle = {
+  kind: "plane",
+  roads: AIRFIELD_SKY.roads,
+  home: PLANE_FIELD.bays[0],
+  gear: 1,
+  own: {
+    tick: (state, now, input, milo) => tickPlane(state, now, input, PLANE_FIELD, milo),
+    hopOut: (state) => leavePlane(state, PLANE_FIELD),
+    left: (state, now) => leftPlane(state, now, PLANE_FIELD),
+  },
+};
+
 /** What Milo can drive about in a world, or null where there is nothing to drive. */
 export function vehicleIn(world: WorldId): Vehicle | null {
   switch (world) {
@@ -127,21 +149,29 @@ export function vehicleIn(world: WorldId): Vehicle | null {
       return PONY_VEHICLE;
     case "funfair":
       return BALL_VEHICLE;
+    case "airfield":
+      return PLANE_VEHICLE;
     default:
       return null;
   }
 }
 
+/** Half a star: so much further than a wing reaches a touch of it is enough; and a metre more up in the air, where it is hard to see how far off one is. */
+const STAR = 0.5;
+const STAR_ALOFT = 1.5;
+
 /**
  * How near a star has to be for Milo to catch it: a step, on foot and from
- * every seat but one. The stars that hang over a road or the canal have to be
+ * every seat but two. The stars that hang over a road or the canal have to be
  * hopped for, so in the hover racer a touch of its side is enough, whether he
- * drives about or races.
+ * drives about or races. And the plane catches them with her wings.
  */
 export function starReach(world: WorldId, drive: DriveState | null, game: ActivityGame | null): number {
-  const racing = game?.id === "hovering";
-  const driving = drive?.mode === "driving" && vehicleIn(world)?.kind === "hover";
-  return racing || driving ? HOVER_STAR_REACH : PLAYER.collectRadius;
+  if (game?.id === "hovering") return HOVER_STAR_REACH;
+  if (drive?.mode !== "driving") return PLAYER.collectRadius;
+  const kind = vehicleIn(world)?.kind;
+  if (kind === "plane") return PLANE.wing + (drive.kart.airborne ? STAR_ALOFT : STAR);
+  return kind === "hover" ? HOVER_STAR_REACH : PLAYER.collectRadius;
 }
 
 // ---------------------------------------------------------------------------
@@ -153,14 +183,15 @@ export function waitingVehicle(vehicle: Vehicle, now: number): DriveState {
   return vehicle.line ? waitingEngine(vehicle.line, now) : waitingKart(vehicle.home, vehicle.roads, now);
 }
 
-/** A vehicle left standing just where it is, with nobody in it. */
+/** A vehicle left standing just where it is, with nobody in it; the plane, if she is in the air, in one of her bays. */
 export function leftStanding(drive: DriveState, vehicle: Vehicle, now: number): DriveState {
+  if (vehicle.own?.left) return vehicle.own.left(drive, now);
   return vehicle.line ? waitingEngine(vehicle.line, now, drive.engine) : waitingKart(drive.kart, vehicle.roads, now);
 }
 
-/** Moves a vehicle on to `now`; `input` is null while the child's hands are busy with something else. */
-export function tickVehicle(drive: DriveState, now: number, input: DriverInput | null, vehicle: Vehicle): { state: DriveState; events: DriveEvent[] } {
-  if (vehicle.own) return vehicle.own.tick(drive, now, input);
+/** Moves a vehicle on to `now`; `input` is null while the child's hands are busy with something else, and `milo` is where he is, if he is on his feet or in the air. */
+export function tickVehicle(drive: DriveState, now: number, input: DriverInput | null, vehicle: Vehicle, milo: MiloAt | null = null): { state: DriveState; events: DriveEvent[] } {
+  if (vehicle.own) return vehicle.own.tick(drive, now, input, milo);
   return vehicle.line ? tickEngine(drive, now, input, vehicle.line) : tickDrive(drive, now, input, vehicle.roads, vehicle.gear);
 }
 

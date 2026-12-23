@@ -822,6 +822,12 @@ export interface WorldDef {
    */
   swim?: { ceiling: number };
   /**
+   * Set in a world where he can be high up in the air: Milo has a parachute
+   * there. It opens by itself when he comes down from further up than any hop
+   * or bounce takes him, and he floats down under it wherever he steers.
+   */
+  chute?: boolean;
+  /**
    * How far down the camera looks when Milo arrives, in radians. Left out
    * where the usual view is best; on the moon it looks up a little more, so
    * the stars and the Earth are in the picture.

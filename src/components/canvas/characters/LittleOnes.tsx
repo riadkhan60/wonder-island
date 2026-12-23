@@ -5,6 +5,7 @@ import { useRef } from "react";
 import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { clamp, dampAngle, expDamp } from "@/game/core/math";
+import { isAloft } from "@/game/logic/aloft";
 import { restingSpot, ridesAlong, swimHeight } from "@/game/logic/family";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
@@ -66,6 +67,8 @@ export function LittleOnes() {
     const view = runtime.view;
     const lead = runtime.waitAt ?? view;
     const t = runtime.time;
+    // Nobody is found from high up in the air.
+    const aloft = isAloft(world, runtime.player);
 
     for (let i = 0; i < littleOnes.length; i++) {
       const spec = littleOnes[i];
@@ -155,7 +158,7 @@ export function LittleOnes() {
 
       // --- Has Milo found this one? ---
       const toMilo = Math.hypot(runtime.player.x - d.x, runtime.player.z - d.z);
-      if (mode === "hiding" && game.phase === "playing" && toMilo < PLAYER.littleOneFindRadius) {
+      if (mode === "hiding" && game.phase === "playing" && toMilo < PLAYER.littleOneFindRadius && !aloft) {
         game.findLittleOne(spec.id);
       }
 

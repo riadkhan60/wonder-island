@@ -15,15 +15,18 @@
  * pulls up by itself; and Milo is never set down inside anything, in deep
  * water, or out of reach of his kart.
  */
+import type { FlightHome } from "./freePlane";
 import type { HoverEvent } from "./hover";
 import type { Engine, EngineEvent } from "./railEngine";
 import { halting, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
+import type { PlaneEvent } from "./plane";
 import type { PonyEvent, PonyMind } from "./pony";
 
 /** How getting in and out goes, in metres. */
 export const DRIVE = {
-  /** Milo can hop in with his middle this near the middle of the kart. */
+  /** Milo can hop in with his middle this near the middle of the kart, and no further than this above or below it. */
   reach: 3,
+  tall: 3,
   /** He is set down this far from its middle: clear of its bumpers, and near enough to hop straight back in. */
   aside: 1.7,
   /** Where he is set down, nothing that stands there is nearer than this to his middle. */
@@ -44,6 +47,8 @@ export interface DriveState {
   engine?: Engine;
   /** Set for the castle's pony: her gait, her leaps, and what she has been asked to jump. */
   pony?: PonyMind;
+  /** Set for the plane while she flies home by herself: Milo has jumped out of her in the air. */
+  alone?: FlightHome;
 }
 
 export type DriveEvent =
@@ -51,6 +56,8 @@ export type DriveEvent =
   | { type: "in" }
   /** Milo has hopped out, and stands here. */
   | { type: "out"; x: number; y: number; z: number; yaw: number }
+  /** Milo has jumped out in the middle of the air, from here and this fast, and floats down under his parachute. */
+  | { type: "jump"; x: number; y: number; z: number; yaw: number; vx: number; vy: number; vz: number }
   /** Something happened to the kart, for the sound of it. */
   | { type: "kart"; event: KartEvent }
   /** Something happened to the steam engine, for the sound of it. */
@@ -58,7 +65,9 @@ export type DriveEvent =
   /** Something happened to the hover racer, for the sound of it. */
   | { type: "hover"; event: HoverEvent }
   /** Something happened to the pony, for the sound of it. */
-  | { type: "pony"; event: PonyEvent };
+  | { type: "pony"; event: PonyEvent }
+  /** Something happened to the plane, for the sound of it. */
+  | { type: "plane"; event: PlaneEvent };
 
 /** The kart standing parked at a spot, waiting for Milo. */
 export function waitingKart(spot: { x: number; z: number; yaw: number }, world: Pick<KartWorld, "support">, now: number): DriveState {
@@ -70,9 +79,11 @@ export function drivenKart(kart: Kart, now: number): DriveState {
   return { kart, mode: "driving", time: now };
 }
 
-/** Whether Milo, on his feet at a place, is near enough to the parked kart to hop in. */
-export function nearKart(state: DriveState, milo: { x: number; z: number }): boolean {
-  return state.mode === "parked" && Math.hypot(milo.x - state.kart.x, milo.z - state.kart.z) <= DRIVE.reach;
+/** Whether Milo, on his feet at a place, is near enough to the parked kart to hop in: beside it, and not on something high over it. */
+export function nearKart(state: DriveState, milo: { x: number; y?: number; z: number }): boolean {
+  if (state.mode !== "parked" || (state.alone && !state.alone.rests)) return false;
+  if (milo.y !== undefined && Math.abs(milo.y - state.kart.y) > DRIVE.tall) return false;
+  return Math.hypot(milo.x - state.kart.x, milo.z - state.kart.z) <= DRIVE.reach;
 }
 
 /**
@@ -81,7 +92,7 @@ export function nearKart(state: DriveState, milo: { x: number; z: number }): boo
  */
 export function hopIn(state: DriveState, now: number): { state: DriveState; events: DriveEvent[] } {
   if (state.mode !== "parked") return { state, events: [] };
-  return { state: { ...state, mode: "driving", time: now }, events: [{ type: "in" }] };
+  return { state: { ...state, mode: "driving", time: now, alone: undefined }, events: [{ type: "in" }] };
 }
 
 /** Whether a kart has come to rest on the ground. */

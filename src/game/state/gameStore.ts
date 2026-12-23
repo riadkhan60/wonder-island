@@ -289,9 +289,11 @@ interface GameState {
    * Moves Milo's kart along to `now` (the game clock) between the canyon's
    * games, with the child's pedals and wheel and where Milo is. A kart with
    * nobody in it only stands; one whose driver is listening to a friend or
-   * looking at a card pulls up by itself.
+   * looking at a card pulls up by itself. The plane flies home without him if
+   * he has jumped out of her in the air, and looks out for him on the way, so
+   * at the airfield his height is wanted too.
    */
-  tickDrive: (now: number, input: DriverInput, milo: { x: number; z: number }) => void;
+  tickDrive: (now: number, input: DriverInput, milo: { x: number; y?: number; z: number }) => void;
   /** Milo hops into the kart he is standing by or, at the wheel, out of it: at once, or as soon as it has been pulled up. */
   hopKart: () => void;
   /** Moves Shimmer along to `now` between the garden's games, with the child's hands and where Milo is. */
@@ -473,6 +475,12 @@ export const useGameStore = create<GameState>()((set, get) => {
         gameEvents.emit("hover-event", event.event);
       } else if (event.type === "pony") {
         gameEvents.emit("pony-event", event.event);
+      } else if (event.type === "jump") {
+        const { x, y, z, yaw, vx, vy, vz } = event;
+        requestTeleport({ x, y, z, yaw, push: { vx, vy, vz } });
+        gameEvents.emit("plane-jump", {});
+      } else if (event.type === "plane") {
+        gameEvents.emit("plane-event", event.event);
       } else {
         gameEvents.emit("kart-event", event.event);
       }
@@ -865,6 +873,10 @@ export const useGameStore = create<GameState>()((set, get) => {
     startMinigame: (id) => {
       const progress = currentProgress();
       const round = nextPuzzleRound(progress, id);
+      // A plane still on her way home without Milo is home at once: she flies through nobody's game.
+      const { drive } = get();
+      const vehicle = vehicleIn(currentWorld().id);
+      if (drive?.alone && vehicle) set({ drive: leftStanding(drive, vehicle, runtime.time) });
       if (isActionGame(id)) {
         stopTune();
         set({ activity: newActivity(id, round), dialog: null });
@@ -962,8 +974,9 @@ export const useGameStore = create<GameState>()((set, get) => {
         if (drive !== state.drive) set({ drive });
         return;
       }
-      // Whenever Milo himself would have to stand and wait, the kart pulls up by itself.
-      const moved = drive.mode === "parked" ? { state: drive, events: [] } : tickVehicle(drive, now, isInputBlocked(state) ? null : input, vehicle);
+      // Whenever Milo himself would have to stand and wait, the kart pulls up by itself. Parked it is not moved on at all, but for a plane that flies home without him.
+      const waits = drive.mode === "parked" && !drive.alone;
+      const moved = waits ? { state: drive, events: [] } : tickVehicle(drive, now, isInputBlocked(state) ? null : input, vehicle, milo.y === undefined ? null : { x: milo.x, y: milo.y, z: milo.z });
       const near = state.flight === null && withinReach(moved.state, milo);
       // A kart that only stands wakes nobody who is watching it.
       if (moved.state !== state.drive || near !== state.nearKart) set({ drive: moved.state, nearKart: near });

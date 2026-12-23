@@ -3,7 +3,7 @@
  * The physics engine decides what he bumps into; this decides what he wants.
  */
 import { PLAYER } from "@/game/config/player";
-import { dampAngle } from "@/game/core/math";
+import { clamp, dampAngle, expDamp } from "@/game/core/math";
 
 export interface Locomotion {
   /** Horizontal velocity in world space. */
@@ -23,6 +23,19 @@ export interface Locomotion {
   thrown: boolean;
   /** Seconds since Milo last paddled, or pushed off the ground: the water lets him paddle only so often. */
   sincePaddle: number;
+  /** His parachute is open: from high up in the air until he stands again. */
+  chute: boolean;
+}
+
+/** What the air round Milo does, in the world where he can be high up in it. */
+export interface AirAround {
+  /** Metres of air under his feet, down to the ground, the water, a deck or a cloud. */
+  below: number;
+  /** Set in a wind from below: how much higher than his feet it carries him; less than nothing where he sinks down to it. */
+  upTo?: number;
+  /** A wind along the ground, in metres a second. It moves nobody but somebody under a parachute. */
+  windX: number;
+  windZ: number;
 }
 
 export interface LocomotionInput {
@@ -43,6 +56,8 @@ export interface LocomotionInput {
   jumpHeld?: boolean;
   /** How high Milo's feet are. Only the water cares: he never paddles past its ceiling. */
   height?: number;
+  /** The air round him, where he has a parachute. */
+  air?: AirAround;
 }
 
 export interface LocomotionStep {
@@ -53,6 +68,8 @@ export interface LocomotionStep {
   jumped: boolean;
   /** Milo kicked upwards in the middle of the water. */
   paddled: boolean;
+  /** His parachute has just opened by itself. */
+  opened: boolean;
 }
 
 /**
@@ -75,18 +92,26 @@ export type LocomotionTuning = Readonly<
     | "coyoteTime"
     | "jumpBufferTime"
     | "paddleSpeed"
-    | "paddleInterval",
+    | "paddleInterval"
+    | "chuteOpens"
+    | "chuteFall"
+    | "chuteDrift"
+    | "chuteAcceleration"
+    | "windLift",
     number
   >
 > & {
   /** Set where Milo swims: the height his feet never paddle past. */
   readonly swimCeiling?: number;
+  /** Set where Milo has a parachute on his back. */
+  readonly chute?: boolean;
 };
 
-/** What the movement rules need to know about a world: how hard it pulls, as a share of the usual, and whether it is under water. */
+/** What the movement rules need to know about a world: how hard it pulls, as a share of the usual, whether it is under water, and whether it goes so high that Milo has a parachute. */
 export interface Pull {
   gravity?: number;
   swim?: { ceiling: number };
+  chute?: boolean;
 }
 
 const TUNINGS = new Map<string, LocomotionTuning>();
@@ -100,13 +125,14 @@ const TUNINGS = new Map<string, LocomotionTuning>();
 export function tuningIn(world: Pull): LocomotionTuning {
   const share = world.gravity ?? 1;
   const ceiling = world.swim?.ceiling;
-  if (share === 1 && ceiling === undefined) return PLAYER;
-  const key = `${share}|${ceiling ?? ""}`;
+  const chute = world.chute === true;
+  if (share === 1 && ceiling === undefined && !chute) return PLAYER;
+  const key = `${share}|${ceiling ?? ""}|${chute}`;
   let tuning = TUNINGS.get(key);
   if (!tuning) {
     tuning =
       ceiling === undefined
-        ? { ...PLAYER, gravity: PLAYER.gravity * share }
+        ? { ...PLAYER, gravity: PLAYER.gravity * share, ...(chute && { chute }) }
         : {
             ...PLAYER,
             gravity: PLAYER.gravity * share,
@@ -131,7 +157,7 @@ export function bounceHeightIn(world: Pull, speed: number): number {
 }
 
 export function createLocomotion(yaw: number): Locomotion {
-  return { vx: 0, vz: 0, vy: 0, yaw, airTime: 0, jumpBuffer: 0, jumping: false, thrown: false, sincePaddle: 10 };
+  return { vx: 0, vz: 0, vy: 0, yaw, airTime: 0, jumpBuffer: 0, jumping: false, thrown: false, sincePaddle: 10, chute: false };
 }
 
 /**
@@ -147,6 +173,7 @@ export function stepLocomotion(
   // --- Timers ---
   if (input.grounded) {
     state.airTime = 0;
+    state.chute = false;
     if (state.vy <= 0) {
       state.jumping = false;
       state.thrown = false;
@@ -166,15 +193,22 @@ export function stepLocomotion(
     state.jumpBuffer = Math.max(0, state.jumpBuffer - dt);
   }
 
+  // --- High up: his parachute opens by itself ---
+  const air = tuning.chute ? input.air : undefined;
+  const opened = air !== undefined && !input.grounded && !state.chute && chuteOpens(state, air, tuning);
+  if (opened) state.chute = true;
+  const floats = state.chute ? air : undefined;
+
   // --- Walking and running: glide towards the wanted speed ---
-  const topSpeed = (input.run ? tuning.runSpeed : tuning.walkSpeed) * (input.inWater ? tuning.wadeSpeedFactor : 1);
-  const wantX = input.moveX * topSpeed;
-  const wantZ = input.moveZ * topSpeed;
+  const onFoot = (input.run ? tuning.runSpeed : tuning.walkSpeed) * (input.inWater ? tuning.wadeSpeedFactor : 1);
+  const topSpeed = floats ? tuning.chuteDrift : onFoot;
+  const wantX = input.moveX * topSpeed + (floats?.windX ?? 0);
+  const wantZ = input.moveZ * topSpeed + (floats?.windZ ?? 0);
   const gapX = wantX - state.vx;
   const gapZ = wantZ - state.vz;
   const gap = Math.hypot(gapX, gapZ);
   const grip = !input.grounded ? tuning.airAcceleration : input.onIce ? tuning.iceAcceleration : tuning.groundAcceleration;
-  const change = grip * dt;
+  const change = (floats ? tuning.chuteAcceleration : grip) * dt;
   if (gap <= change) {
     state.vx = wantX;
     state.vz = wantZ;
@@ -217,8 +251,34 @@ export function stepLocomotion(
   // Gravity, averaged over the step so jump heights match the tuning exactly.
   const before = state.vy;
   state.vy = Math.max(before - tuning.gravity * dt, -tuning.maxFallSpeed);
+  const borne = floats ?? (air?.upTo !== undefined ? air : undefined);
+  if (borne) state.vy = borneAt(before, state.vy, borne, tuning, dt);
 
-  return { dx: state.vx * dt, dy: ((before + state.vy) / 2) * dt, dz: state.vz * dt, jumped, paddled };
+  return { dx: state.vx * dt, dy: ((before + state.vy) / 2) * dt, dz: state.vz * dt, jumped, paddled, opened };
+}
+
+/** Milo falls this long before his parachute opens, so that it is felt to catch him. */
+const DROPS = 0.2;
+/** In a wind from below it opens once there is this much air under him. */
+const LIFTED = 1;
+/** How soon the parachute or the wind has him, and how softly he comes to where a wind ends. */
+const CATCHES = 6;
+const EASES = 1.4;
+
+/** Whether it is time for his parachute: he comes down from high up, or a wind lifts him. */
+function chuteOpens(state: Locomotion, air: AirAround, tuning: LocomotionTuning): boolean {
+  if (air.upTo !== undefined) return air.below > LIFTED;
+  return state.vy <= 0 && state.airTime > DROPS && air.below > tuning.chuteOpens;
+}
+
+/**
+ * How fast he rises, borne by his parachute or by a wind from below. Rising
+ * faster than that he is slowed by the pull of the ground, as anywhere (that
+ * is `falling`); falling faster he is caught softly.
+ */
+function borneAt(before: number, falling: number, air: AirAround, tuning: LocomotionTuning, dt: number): number {
+  const goal = air.upTo === undefined ? -tuning.chuteFall : clamp(air.upTo * EASES, -tuning.chuteFall, tuning.windLift);
+  return before > goal ? Math.max(goal, falling) : expDamp(before, goal, CATCHES, dt);
 }
 
 /** Sends Milo flying upwards, for bouncy mushrooms. */
@@ -227,6 +287,20 @@ export function bounceUp(state: Locomotion, speed: number): void {
   state.jumping = true;
   state.thrown = true;
   state.jumpBuffer = 0;
+  state.chute = false;
+}
+
+/** Sends Milo off in the middle of the air, out of a plane, with his parachute open from the start. */
+export function jumpOut(state: Locomotion, speed: { vx: number; vy: number; vz: number }): void {
+  state.vx = speed.vx;
+  state.vy = speed.vy;
+  state.vz = speed.vz;
+  state.jumping = true;
+  state.thrown = true;
+  state.jumpBuffer = 0;
+  // He has been in the air for a while: this is no moment to jump from the ground.
+  state.airTime = 1;
+  state.chute = true;
 }
 
 /** How far inside the edge of a world's ground the safety net hangs. */

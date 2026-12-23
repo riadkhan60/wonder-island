@@ -6,9 +6,11 @@ import {
   createLocomotion,
   isLost,
   jumpHeightIn,
+  jumpOut,
   keepOnLand,
   stepLocomotion,
   tuningIn,
+  type AirAround,
   type Locomotion,
   type LocomotionInput,
 } from "./locomotion";
@@ -542,6 +544,208 @@ describe("swimming", () => {
     state.vy = -1;
     const landed = stepLocomotion(state, input({ grounded: true, jumpHeld: true }), DT);
     expect(landed.jumped).toBe(false);
+  });
+});
+
+describe("high up, under a parachute", () => {
+  const HIGH = tuningIn({ chute: true });
+  const still = (below: number, more: Partial<AirAround> = {}): AirAround => ({ below, windX: 0, windZ: 0, ...more });
+
+  /** Milo in the air over level ground, from a height until he stands or the time is up. Looks at every step. */
+  function fall(
+    state: Locomotion,
+    from: number,
+    seconds: number,
+    hands: Partial<LocomotionInput> = {},
+    air: (feet: number) => AirAround = (feet) => still(feet),
+    look: (feet: number, state: Locomotion) => void = () => {},
+    dt = DT,
+  ) {
+    let feet = from;
+    let [x, z, opened, time] = [0, 0, 0, 0];
+    let grounded = from <= 0;
+    while (time < seconds) {
+      const step = stepLocomotion(state, input({ ...hands, grounded, height: feet, air: air(feet) }), dt, HIGH);
+      if (step.opened) opened++;
+      feet += step.dy;
+      x += step.dx;
+      z += step.dz;
+      time += dt;
+      grounded = feet <= 0;
+      if (grounded) feet = 0;
+      look(feet, state);
+      if (grounded && from > 0) break;
+    }
+    return { feet, x, z, opened, time };
+  }
+
+  it("is only there in a world that goes so high", () => {
+    expect(HIGH.chute).toBe(true);
+    for (const world of [{}, { gravity: 0.5 }, { swim: { ceiling: 6 } }]) expect(tuningIn(world).chute).toBeUndefined();
+    expect(tuningIn({ chute: true })).toBe(HIGH);
+    // A world with the same pull and none is not taken for one with, nor the other way about.
+    for (const gravity of [0.5, 0.7]) {
+      const [first, second] = gravity === 0.5 ? [false, true] : [true, false];
+      expect([tuningIn({ gravity, chute: first }).chute === true, tuningIn({ gravity, chute: second }).chute === true]).toEqual([first, second]);
+      expect(tuningIn({ gravity, chute: true }).gravity).toBeCloseTo(PLAYER.gravity * gravity, 9);
+    }
+    // Everything he does on the ground is as it is anywhere.
+    for (const key of Object.keys(PLAYER) as (keyof typeof PLAYER)[]) if (key in HIGH) expect(HIGH[key as keyof typeof HIGH], key).toBe(PLAYER[key]);
+  });
+
+  it("opens soon after he steps off something high, once, and lets him down softly", () => {
+    const state = createLocomotion(0);
+    let fastest = 0;
+    let shutFor = 0;
+    const down = fall(state, 20, 20, {}, undefined, (_, now) => {
+      fastest = Math.max(fastest, -now.vy);
+      if (!now.chute) shutFor += DT;
+    });
+    expect(down.feet).toBe(0);
+    expect(down.opened).toBe(1);
+    // A small drop first, so that it is felt to catch him.
+    expect(shutFor).toBeGreaterThan(0.1);
+    expect(shutFor).toBeLessThan(0.35);
+    expect(fastest).toBeLessThan(7);
+    expect(-state.vy).toBeCloseTo(PLAYER.chuteFall, 2);
+    expect(down.time).toBeGreaterThan(7.5);
+    expect(down.time).toBeLessThan(9.5);
+  });
+
+  it("stays shut while he still rises, however high up he is, and in a world without one whatever happens", () => {
+    const state = createLocomotion(0);
+    bounceUp(state, 15);
+    let feet = 12;
+    while (state.vy > 0) {
+      feet += stepLocomotion(state, input({ grounded: false, height: feet, air: still(feet) }), DT, HIGH).dy;
+      if (state.vy > 0) expect(state.chute).toBe(false);
+    }
+    expect(feet).toBeGreaterThan(14);
+    expect(fall(state, feet, 1).opened).toBe(1);
+
+    const elsewhere = createLocomotion(0);
+    for (let i = 0; i < 90; i++) {
+      const step = stepLocomotion(elsewhere, input({ grounded: false, height: 30, air: still(30, { upTo: 5, windX: 4 }) }), DT);
+      expect([step.opened, elsewhere.chute, step.dx]).toEqual([false, false, 0]);
+    }
+    expect(elsewhere.vy).toBeLessThan(-PLAYER.chuteFall * 2);
+  });
+
+  it("opens for no jump and no bounce: they go exactly as they go anywhere", () => {
+    for (const speed of [PLAYER.jumpSpeed, 12.5, 15]) {
+      const [here, there] = [createLocomotion(0), createLocomotion(0)];
+      bounceUp(here, speed);
+      bounceUp(there, speed);
+      let [feet, other] = [0, 0];
+      for (let i = 0; i < 90 && (feet > 0 || i === 0); i++) {
+        const move = { moveX: 0.6, moveZ: 0.8, run: true, grounded: false };
+        const a = stepLocomotion(here, input({ ...move, air: still(feet) }), DT, HIGH);
+        const b = stepLocomotion(there, input(move), DT);
+        expect(a).toEqual(b);
+        expect(here).toEqual(there);
+        feet += a.dy;
+        other += b.dy;
+      }
+      expect(feet).toBe(other);
+      expect(here.chute).toBe(false);
+    }
+  });
+
+  it("is steered softly, just as well walking as running, and with half a push at half the speed", () => {
+    for (const [push, run] of [[1, true], [1, false], [0.5, false]] as const) {
+      const state = createLocomotion(0);
+      const soon = fall(state, 40, 0.6, { moveX: push, run });
+      expect(state.chute).toBe(true);
+      expect(Math.hypot(state.vx, state.vz)).toBeLessThanOrEqual(PLAYER.chuteDrift + 1e-9);
+      fall(state, soon.feet, 2, { moveX: push, run });
+      expect(state.vx, `${push} ${run}`).toBeCloseTo(PLAYER.chuteDrift * push, 6);
+    }
+    // And let go, he hangs still again.
+    const state = createLocomotion(0);
+    fall(state, 60, 2, { moveX: 1 });
+    fall(state, 50, 1.5);
+    expect(state.vx).toBeCloseTo(0, 6);
+  });
+
+  it("is folded away the moment he stands", () => {
+    const state = createLocomotion(0);
+    fall(state, 12, 20);
+    stepLocomotion(state, input({ air: still(0) }), DT, HIGH);
+    expect(state.chute).toBe(false);
+    // From there on he walks as ever.
+    for (let i = 0; i < 30; i++) stepLocomotion(state, input({ moveX: 1, air: still(0) }), DT, HIGH);
+    expect(state.vx).toBeCloseTo(PLAYER.walkSpeed, 6);
+  });
+
+  it("carries him up in a wind from below, from standing in it to where it ends, and holds him there", () => {
+    const TOP = 22;
+    const state = createLocomotion(0);
+    let [fastest, highest] = [0, 0];
+    const up = fall(state, 0, 7, {}, (feet) => still(feet, { upTo: TOP - feet }), (feet, now) => {
+      fastest = Math.max(fastest, now.vy);
+      highest = Math.max(highest, feet);
+    });
+    expect(up.opened).toBe(1);
+    expect(up.feet).toBeCloseTo(TOP, 1);
+    expect(highest).toBeLessThan(TOP + 0.2);
+    expect(fastest).toBeLessThanOrEqual(PLAYER.windLift + 1e-9);
+    expect(fastest).toBeGreaterThan(PLAYER.windLift * 0.9);
+    // It takes hold of him gently.
+    const start = createLocomotion(0);
+    const first = fall(start, 0, 0.1, {}, (feet) => still(feet, { upTo: TOP - feet }));
+    expect(first.feet).toBeGreaterThan(0);
+    expect(first.feet).toBeLessThan(0.3);
+  });
+
+  it("lets a wind along the ground move him only while he hangs under it", () => {
+    const windy = (feet: number) => still(feet, { windX: -8, windZ: 3 });
+    const standing = createLocomotion(0);
+    expect(fall(standing, 0, 2, {}, windy)).toMatchObject({ x: 0, z: 0 });
+    const state = createLocomotion(0);
+    fall(state, 60, 4, { moveX: 1 }, windy);
+    expect(state.vx).toBeCloseTo(PLAYER.chuteDrift - 8, 6);
+    expect(state.vz).toBeCloseTo(3, 6);
+  });
+
+  it("opens at once when he jumps out of a plane: up a little out of the seat, then softly down, and there is no jumping from the air", () => {
+    const state = createLocomotion(1);
+    jumpOut(state, { vx: 7, vy: 6, vz: 0 });
+    expect(state.chute).toBe(true);
+    let highest = 0;
+    const down = fall(state, 10, 20, { jump: true }, undefined, (feet) => {
+      highest = Math.max(highest, feet);
+    });
+    expect(highest).toBeGreaterThan(10.5);
+    expect(highest).toBeLessThan(11.2);
+    // It is open already: nothing is told a second time.
+    expect(down.opened).toBe(0);
+    // What the plane gave him along the ground is soon spent.
+    expect(down.x).toBeGreaterThan(1);
+    expect(down.x).toBeLessThan(4);
+    expect(-state.vy).toBeCloseTo(PLAYER.chuteFall, 2);
+  });
+
+  it("is folded by something springy, which throws him as high as ever", () => {
+    const state = createLocomotion(0);
+    fall(state, 12, 2);
+    expect(state.chute).toBe(true);
+    bounceUp(state, 12.5);
+    expect(state.chute).toBe(false);
+    const step = stepLocomotion(state, input({ grounded: false, air: still(0.8) }), DT, HIGH);
+    expect(step.dy).toBeCloseTo((12.5 - (PLAYER.gravity * DT) / 2) * DT, 9);
+  });
+
+  it("floats the same at any picture rate", () => {
+    const at = (fps: number) => {
+      const state = createLocomotion(0);
+      jumpOut(state, { vx: 4, vy: 6, vz: 0 });
+      return fall(state, 30, 6, { moveX: -1 }, undefined, undefined, 1 / fps);
+    };
+    const steady = at(60);
+    for (const fps of [30, 90, 144]) {
+      expect(at(fps).feet, `${fps}`).toBeCloseTo(steady.feet, 0);
+      expect(at(fps).x, `${fps}`).toBeCloseTo(steady.x, 0);
+    }
   });
 });
 

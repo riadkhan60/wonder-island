@@ -3,6 +3,10 @@
  * what is below her and in her way, where there is room to come down, and the
  * bays where she waits for Milo. Her own rules know nothing of the airfield;
  * this is where the two meet.
+ *
+ * What stands about is gathered when it is first asked for, and not as the
+ * game starts: it takes the island's trees, and growing those takes a moment
+ * that nobody should wait for who is on another island.
  */
 import { WORLD } from "@/game/world/airfield/config";
 import {
@@ -34,12 +38,20 @@ import {
 } from "@/game/world/airfield/layout";
 import { NEST_TREE_REACH, TREE_SIZE, getScenery } from "@/game/world/airfield/scenery";
 import { BAYS, HANGAR, HANGARS } from "@/game/world/airfield/sites";
+import { BASE_HEIGHT } from "@/game/world/airfield/terrain";
 import { solids } from "@/game/world/clearance";
 import { propHeightAt } from "@/game/world/props";
 import type { BridgeSpec, Point3 } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import type { Round } from "./kart";
+import type { PlaneBay, PlaneField } from "./freePlane";
+import type { KartWorld, Round } from "./kart";
 import { parkedPlane, type AirRound, type AirSpace, type Hall, type Plane } from "./plane";
+
+/** Something that is made when it is first asked for, and kept. */
+function once<T>(make: () => T): () => T {
+  let made: T | undefined;
+  return () => (made ??= make());
+}
 
 /** The height of the ground as it is drawn, so that she touches just what a child sees her touch. */
 const drawnGround = (x: number, z: number) => getWorld("airfield").groundHeight(x, z);
@@ -89,7 +101,7 @@ function airRounds(): AirRound[] {
   ];
 }
 
-const HALLS: readonly Hall[] = HANGARS.map((h) => ({ x: h.x, z: h.z, halfLength: HANGAR.halfLength, radius: HANGAR.radius, thick: HANGAR.thick, floor: drawnGround(h.x, h.z) }));
+const HALLS: readonly Hall[] = HANGARS.map((h) => ({ x: h.x, z: h.z, halfLength: HANGAR.halfLength, radius: HANGAR.radius, thick: HANGAR.thick, floor: BASE_HEIGHT }));
 
 /** How high the railing of a deck stands over it. */
 const RAILING = 1.1;
@@ -136,7 +148,10 @@ function onTheGround(): Round[] {
     ...BRIDGES.flatMap(closedOff),
   ];
 }
-const STANDS = onTheGround();
+const stands = once(onTheGround);
+/** The same with room for her wings. */
+const rolledInto = once(() => stands().map((thing) => ({ ...thing, reach: thing.reach + WINGS })));
+const inTheAir = once(airRounds);
 
 /** Level enough to come down on: no more of a rise than this from one side of her to the other. */
 const LEVEL = { half: 1.6, rise: 0.5 } as const;
@@ -146,7 +161,7 @@ const ELBOW_ROOM = 2.6;
 function isFlat(x: number, z: number): boolean {
   const { half, rise } = LEVEL;
   if (Math.abs(footing(x + half, z) - footing(x - half, z)) > rise || Math.abs(footing(x, z + half) - footing(x, z - half)) > rise) return false;
-  return STANDS.every((thing) => Math.abs(thing.x - x) > thing.reach + ELBOW_ROOM || Math.hypot(thing.x - x, thing.z - z) > thing.reach + ELBOW_ROOM);
+  return stands().every((thing) => Math.abs(thing.x - x) > thing.reach + ELBOW_ROOM || Math.hypot(thing.x - x, thing.z - z) > thing.reach + ELBOW_ROOM);
 }
 
 /** How far the sky goes from the middle of the island, and how high over the sea. */
@@ -161,19 +176,52 @@ export const AIRFIELD_SKY: AirSpace = {
     // She rolls on grass as she does on the runway, and floats as easily.
     surface: () => "road",
     deepWater: -Infinity,
-    obstacles: STANDS.map((thing) => ({ ...thing, reach: thing.reach + WINGS })),
+    get obstacles() {
+      return rolledInto();
+    },
   },
   top,
   flat: isFlat,
   water: (x, z) => drawnGround(x, z) < WORLD.seaLevel && laidGround(x, z) === -Infinity,
-  rounds: airRounds(),
+  get rounds() {
+    return inTheAir();
+  },
   halls: HALLS,
   edge: EDGE,
   ceiling: CEILING,
 };
 
+/** What Milo stands on when he steps out of her: the ground as it is drawn, or a lawn of the World Garden, and no water too deep for him. */
+const AIRFIELD_GROUND: KartWorld = {
+  support: (x, z) => Math.max(drawnGround(x, z), laidGround(x, z)),
+  ground: (x, z) => Math.max(drawnGround(x, z), laidGround(x, z)),
+  surface: (x, z) => (Math.max(drawnGround(x, z), laidGround(x, z)) < WORLD.seaLevel ? "water" : "road"),
+  deepWater: WORLD.deepWaterLimit,
+  get obstacles() {
+    return stands();
+  },
+};
+
+/**
+ * How she comes down to each of her bays by herself: along the strip that lies
+ * free and level through it, in degrees from south to east, one way or the
+ * other; and how far before the middle of the bay she touches the ground.
+ */
+const STRIPS: Record<string, { along: number; touch: readonly [number, number] }> = {
+  apron: { along: 0, touch: [20, 20] },
+  meadow: { along: 110, touch: [14, 14] },
+  wood: { along: 90, touch: [8.5, 9] },
+  garden: { along: 62, touch: [14, 14] },
+};
+
 /** The four bays she waits in: the one on the apron first. */
-export const PLANE_BAYS = BAYS;
+export const PLANE_BAYS: readonly (PlaneBay & { id: string })[] = BAYS.map((bay) => {
+  const { along, touch } = STRIPS[bay.id];
+  return { ...bay, ways: touch.map((far, i) => ({ yaw: (along * Math.PI) / 180 - i * Math.PI, touch: far })) };
+});
+
+/** Everything Buttercup needs to know about the airfield, with Milo in her or without. */
+export const PLANE_FIELD: PlaneField = { sky: AIRFIELD_SKY, ground: AIRFIELD_GROUND, bays: PLANE_BAYS };
 
 /** Buttercup as Milo finds her when he comes to the airfield. */
 export function planeAtHome(): Plane {

@@ -16,7 +16,8 @@ import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { clamp, lerp } from "@/game/core/math";
 import { consumeJump, input, readMove, wantsRun } from "@/game/input/input";
-import { bounceUp, createLocomotion, isLost, keepOnLand, stepLocomotion, tuningIn } from "@/game/logic/locomotion";
+import { airAround, caughtByCloud } from "@/game/logic/aloft";
+import { bounceUp, createLocomotion, isLost, jumpOut, keepOnLand, stepLocomotion, tuningIn } from "@/game/logic/locomotion";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { STILL, carriedAt, legsDid } from "@/game/logic/movers";
 import { landOnSpringy } from "@/game/logic/springyLanding";
@@ -93,7 +94,7 @@ export function Player() {
     const p = runtime.player;
     const position = rigidBody.translation();
 
-    // --- Instant moves (mini-game start, bubble rescue) ---
+    // --- Instant moves (mini-game start, bubble rescue, a jump out of the plane) ---
     const teleport = runtime.teleport;
     if (teleport) {
       runtime.teleport = null;
@@ -103,14 +104,18 @@ export function Player() {
       rigidBody.setNextKinematicTranslation(target);
       state.vx = state.vz = state.vy = 0;
       state.jumping = false;
+      state.chute = false;
+      const { push } = teleport;
+      if (push) jumpOut(state, push);
       if (teleport.yaw !== undefined) state.yaw = teleport.yaw;
       p.x = teleport.x;
       p.y = y;
       p.z = teleport.z;
       p.yaw = state.yaw;
-      p.speed = 0;
-      p.verticalSpeed = 0;
-      p.grounded = true;
+      p.speed = push ? Math.hypot(push.vx, push.vz) : 0;
+      p.verticalSpeed = state.vy;
+      p.grounded = !push;
+      p.chute = state.chute;
       return;
     }
 
@@ -121,6 +126,7 @@ export function Player() {
       rigidBody.setNextKinematicTranslation({ x: carry.x, y: carry.y + PLAYER.centerHeight + SKIN, z: carry.z });
       state.vx = state.vz = state.vy = 0;
       state.jumping = false;
+      state.chute = false;
       state.yaw = carry.yaw;
       p.x = carry.x;
       p.y = carry.y;
@@ -130,6 +136,7 @@ export function Player() {
       p.verticalSpeed = 0;
       p.grounded = true;
       p.inWater = false;
+      p.chute = false;
       p.running = false;
       return;
     }
@@ -167,6 +174,8 @@ export function Player() {
 
     const wasGrounded = p.grounded;
     const onIce = scene.slippery(position.x, position.z);
+    const here = { x: position.x, y: position.y - PLAYER.centerHeight, z: position.z };
+    const air = scene.chute ? airAround(scene, here, state.chute) : undefined;
     const step = stepLocomotion(
       state,
       {
@@ -175,7 +184,8 @@ export function Player() {
         run,
         jump,
         jumpHeld,
-        height: position.y - PLAYER.centerHeight,
+        height: here.y,
+        air,
         grounded: wasGrounded,
         inWater: p.inWater,
         onIce,
@@ -185,18 +195,20 @@ export function Player() {
       // The moon pulls half as hard: the same jump goes twice as high. Under the sea Milo swims.
       tuningIn(scene),
     );
+    if (step.opened) gameEvents.emit("chute-open", {});
     const fallSpeed = Math.max(0, -state.vy);
-    // Whoever hops over something springy comes down on it, and does not sail just over it.
+    // Whoever hops over something springy comes down on it, and does not sail just over it. Under his parachute he goes where he steers.
     const springy = springyThings(scene, useProgressStore.getState().progress[scene.id].jobs);
-    landOnSpringy(state, { x: position.x, y: position.y - PLAYER.centerHeight, z: position.z }, springy, tuningIn(scene));
+    if (!state.chute) landOnSpringy(state, here, springy, tuningIn(scene));
 
     // --- The ground may move by itself, and take him along: a moving pavement, or a big gear lying flat ---
-    const ground = wasGrounded ? carriedAt(scene.movers, position.x, position.z, position.y - PLAYER.centerHeight) : STILL;
+    const ground = wasGrounded ? carriedAt(scene.movers, here.x, here.z, here.y) : STILL;
     state.yaw += ground.spin * dt;
     const [dx, dz] = [(state.vx + ground.vx) * dt, (state.vz + ground.vz) * dt];
 
-    // --- The sea is too deep for a little bunny: slide along the shore instead. A bridge's deck holds him up over deep water. ---
-    const allowed = keepOnLand(position.x, position.z, dx, dz, scene.supportHeight, scene.config.deepWaterLimit);
+    // --- The sea is too deep for a little bunny: slide along the shore instead. A bridge's deck holds him up over deep water, and high up there is no shore. ---
+    const high = air !== undefined && (state.chute || air.below > PLAYER.chuteOpens);
+    const allowed = high ? { dx, dz } : keepOnLand(position.x, position.z, dx, dz, scene.supportHeight, scene.config.deepWaterLimit);
     if (allowed.dx !== dx) state.vx = 0;
     if (allowed.dz !== dz) state.vz = 0;
 
@@ -207,6 +219,12 @@ export function Player() {
     const moved = character.computedMovement();
     let grounded = character.computedGrounded();
     const next = { x: position.x + moved.x, y: position.y + moved.y, z: position.z + moved.z };
+    // A cloud holds him too, if he comes down on it from above.
+    const cloud = state.vy <= 0 ? caughtByCloud(scene.clouds, here.y, { ...next, y: next.y - PLAYER.centerHeight }) : null;
+    if (cloud !== null) {
+      next.y = cloud + PLAYER.centerHeight;
+      grounded = true;
+    }
     rigidBody.setNextKinematicTranslation(next);
 
     // Bumped his head: stop rising.
@@ -266,6 +284,7 @@ export function Player() {
     p.verticalSpeed = state.vy;
     p.grounded = grounded;
     p.inWater = inWater;
+    p.chute = state.chute && !grounded;
     p.running = run && speed > PLAYER.walkSpeed;
     p.sinceJump += dt;
     p.sinceLand += dt;
@@ -283,7 +302,8 @@ export function Player() {
         s.z = next.z;
       }
     }
-    if (isLost(next.x, feet, next.z, scene.config.size) && runtime.time - s.rescuedAt > 1) {
+    // Under his parachute he may be far out over the sea: the wind brings him back.
+    if (!state.chute && isLost(next.x, feet, next.z, scene.config.size) && runtime.time - s.rescuedAt > 1) {
       s.rescuedAt = runtime.time;
       runtime.teleport = { x: s.x, z: s.z, y: s.y + 0.05 };
       gameEvents.emit("rescued", {});

@@ -20,6 +20,8 @@ export interface PlayerRuntime {
   grounded: boolean;
   /** Feet are in shallow water. */
   inWater: boolean;
+  /** He hangs under his open parachute. */
+  chute: boolean;
   running: boolean;
   /** Seconds since the last jump, landing and bounce; drive squash and stretch. */
   sinceJump: number;
@@ -92,6 +94,8 @@ export interface TeleportRequest {
   /** Feet height; defaults to the ground. */
   y?: number;
   yaw?: number;
+  /** Set when he is let go in the middle of the air, out of a plane: how fast he goes then. His parachute is open. */
+  push?: { vx: number; vy: number; vz: number };
 }
 
 const START = activeWorld().spawn;
@@ -106,6 +110,7 @@ export const runtime = {
     verticalSpeed: 0,
     grounded: true,
     inWater: false,
+    chute: false,
     running: false,
     sinceJump: 10,
     sinceLand: 10,
@@ -169,6 +174,7 @@ export function placeAtSpawn(world: World): void {
   p.verticalSpeed = 0;
   p.grounded = true;
   p.inWater = false;
+  p.chute = false;
   p.running = false;
   runtime.view.x = p.x;
   runtime.view.y = p.y;

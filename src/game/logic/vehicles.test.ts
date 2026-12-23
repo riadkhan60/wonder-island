@@ -9,10 +9,13 @@ import { DIGGER_BAY, POND, STREET, STREETS } from "@/game/world/town/sites";
 import { BASE_HEIGHT } from "@/game/world/town/terrain";
 import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
+import { AIRFIELD_SKY, PLANE_BAYS } from "./airfieldSite";
+import { isAloft } from "./aloft";
 import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
 import { CITY_GROUND, RACER_HOME } from "./cityDriving";
 import { BALL_HOME, FAIR_GROUND } from "./fairSite";
 import { hopIn, hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
+import { ALONE } from "./freePlane";
 import { BOAT_HOME, HARBOUR_WATER } from "./harbourSite";
 import { KART, type KartInput } from "./kart";
 import { DOMINO_HOME } from "./castleSite";
@@ -20,7 +23,8 @@ import { DIGGER_HOME, TOWN_ROADS } from "./townSite";
 import { ENGINE_HOME } from "./railwaySite";
 import { startActivity } from "./activities";
 import { HOVER } from "./hover";
-import { boardVehicle, DIGGER, starReach, tickVehicle, vehicleIn, waitingVehicle } from "./vehicles";
+import { PLANE, asPlane, type Plane } from "./plane";
+import { boardVehicle, DIGGER, leaveVehicle, leftStanding, starReach, tickVehicle, vehicleIn, waitingVehicle } from "./vehicles";
 
 const STEP = 1 / 60;
 const GO: KartInput = { steer: 0, throttle: 1, brake: 0 };
@@ -44,7 +48,7 @@ function drive(state: DriveState, seconds: number, input: KartInput, look: (stat
 }
 
 describe("the vehicles of the worlds", () => {
-  it("gives the canyon its kart, the town its digger, the railway its engine, the harbour its boat, the city its hover racer, the castle its pony and the fair its ball, and no other world a vehicle", () => {
+  it("gives the canyon its kart, the town its digger, the railway its engine, the harbour its boat, the city its hover racer, the castle its pony, the fair its ball and the airfield its plane, and no other world a vehicle", () => {
     const kart = vehicleIn("canyon")!;
     expect(kart.kind).toBe("kart");
     expect(kart.roads).toBe(CANYON_ROADS);
@@ -90,7 +94,15 @@ describe("the vehicles of the worlds", () => {
     expect(ball.home).toEqual(BALL_HOME);
     expect(ball.own).toBeDefined();
     expect(ball.line).toBeUndefined();
-    const driven: readonly WorldId[] = ["canyon", "town", "railway", "harbour", "city", "castle", "funfair"];
+    const plane = vehicleIn("airfield")!;
+    expect(plane.kind).toBe("plane");
+    expect(plane.roads).toBe(AIRFIELD_SKY.roads);
+    expect(plane.home).toMatchObject({ x: PLANE_BAYS[0].x, z: PLANE_BAYS[0].z, yaw: PLANE_BAYS[0].yaw });
+    expect(plane.own).toBeDefined();
+    expect(plane.line).toBeUndefined();
+    // Right before Milo as he arrives, a few steps on.
+    expect(apart(plane.home, getWorld("airfield").spawn)).toBeLessThan(50);
+    const driven: readonly WorldId[] = ["canyon", "town", "railway", "harbour", "city", "castle", "funfair", "airfield"];
     for (const world of WORLD_IDS) if (!driven.includes(world)) expect(vehicleIn(world), world).toBeNull();
   });
 
@@ -105,7 +117,9 @@ describe("the vehicles of the worlds", () => {
         const step = tickVehicle(state, frame * STEP, GO, vehicle);
         state = step.state;
         const at = `the ${vehicle.kind} at ${state.kart.x.toFixed(1)}, ${state.kart.z.toFixed(1)}`;
-        expect(step.events.filter((event) => (event.type === "kart" || event.type === "hover") && event.event.type === "bump"), at).toEqual([]);
+        expect(step.events.filter((event) => (event.type === "kart" || event.type === "hover" || event.type === "plane") && event.event.type === "bump"), at).toEqual([]);
+        // High over their heads nobody offers him anything.
+        if (isAloft(getWorld(world), state.kart)) continue;
         expect(apart(state.kart, balloon), `${at}: the balloon`).toBeGreaterThan(balloon.radius);
         for (const npc of npcs) expect(apart(state.kart, npc), `${at}: ${npc.id}`).toBeGreaterThan(PLAYER.interactRadius);
       }
@@ -113,14 +127,70 @@ describe("the vehicles of the worlds", () => {
   });
 });
 
+describe("Buttercup, flown about Skylark Airfield", () => {
+  const plane = vehicleIn("airfield")!;
+  /** Milo in her, brought up into the air by holding Go. */
+  function aloft(seconds = 6): DriveState {
+    let state = boardVehicle(waitingVehicle(plane, 0), plane, 0).state;
+    for (let frame = 1; frame <= seconds / STEP; frame++) state = tickVehicle(state, frame * STEP, GO, plane).state;
+    return state;
+  }
+
+  it("rolls, takes off and flies when a child only holds Go", () => {
+    const state = aloft();
+    expect(state.mode).toBe("driving");
+    expect(state.kart.airborne).toBe(true);
+    expect(state.kart.y).toBeGreaterThan(8);
+  });
+
+  it("lets Milo jump out of her up there, and flies to where he comes down all by herself", () => {
+    const left = leaveVehicle(aloft(), plane);
+    const [jump] = left.events;
+    if (jump.type !== "jump") throw new Error(`he should jump, not ${jump.type}`);
+    // Far from where he jumped: a balloon could have taken him there, she cannot know.
+    const meadow = PLANE_BAYS.find((bay) => bay.id === "meadow")!;
+    const milo = { x: meadow.x - 9, z: meadow.z + 6, y: getWorld("airfield").supportHeight(meadow.x - 9, meadow.z + 6) };
+    expect(apart(jump, milo)).toBeGreaterThan(60);
+    let { state } = left;
+    for (let frame = 1; state.alone && frame < 60 / STEP; frame++) state = tickVehicle(state, left.state.time + frame * STEP, null, plane, milo).state;
+    expect(state.alone).toBeUndefined();
+    expect(apart(meadow, state.kart)).toBeLessThan(ALONE.beyond + 0.1);
+    expect(state.kart).toMatchObject({ speed: 0, airborne: false });
+  });
+
+  it("stands in a bay when he goes off some other way while she is in the air, and just where she is when she stands on the ground", () => {
+    const left = leftStanding(aloft(), plane, 9);
+    expect(left).toMatchObject({ mode: "parked", time: 9 });
+    expect(PLANE_BAYS.some((bay) => bay.x === left.kart.x && bay.z === left.kart.z)).toBe(true);
+    let state = aloft(1.5);
+    for (let frame = 1; frame <= 3 / STEP; frame++) state = tickVehicle(state, 1.5 + frame * STEP, null, plane).state;
+    expect(state.kart.speed).toBe(0);
+    expect(leftStanding(state, plane, 9).kart).toMatchObject({ x: state.kart.x, z: state.kart.z });
+  });
+});
+
 describe("how near a star has to be", () => {
-  it("is a step, on foot and from every seat but one: in the hover racer, whose stars have to be hopped for, a touch of its side will do, driven about or in its race", () => {
+  it("is as far as Buttercup's wings reach while she rolls, and a good step more in the air, where it is hard to see how far off a star is", () => {
+    const plane = vehicleIn("airfield")!;
+    const waiting = waitingVehicle(plane, 0);
+    const seat = { ...waiting, mode: "driving" as const };
+    const flown = { ...seat, kart: { ...asPlane(seat.kart), airborne: true } as Plane };
+    expect(starReach("airfield", waiting, null)).toBe(PLAYER.collectRadius);
+    expect(starReach("airfield", { ...flown, mode: "parked" }, null)).toBe(PLAYER.collectRadius);
+    expect(starReach("airfield", seat, null)).toBe(PLANE.wing + 0.5);
+    expect(starReach("airfield", flown, null)).toBe(PLANE.wing + 1.5);
+    expect(PLANE.wing).toBeGreaterThan(PLANE.body);
+    expect(PLANE.wing).toBeLessThan(2.5);
+  });
+
+  it("is a step, on foot and from every other seat but one: in the hover racer, whose stars have to be hopped for, a touch of its side will do, driven about or in its race", () => {
     const race = startActivity("hovering", 1, 1, 0);
     for (const world of WORLD_IDS) {
       const vehicle = vehicleIn(world);
       const waiting = vehicle && waitingVehicle(vehicle, 0);
       expect(starReach(world, waiting, null), `${world}, on foot`).toBe(PLAYER.collectRadius);
       const seat = waiting && { ...waiting, mode: "driving" as const };
+      if (world === "airfield") continue;
       expect(starReach(world, seat, null), `${world}, driving`).toBe(world === "city" ? starReach("city", null, race) : PLAYER.collectRadius);
     }
     // Half a metre of star, and the metre from the racer's middle to its side; and well short of what would pull a star in from afar.

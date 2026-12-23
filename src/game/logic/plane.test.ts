@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { angleDelta } from "@/game/core/math";
 import { createRng, randRange } from "@/game/core/rng";
 import { PLANE, parkedPlane, planePose, pushedOn, stepPlane, type AirRound, type AirSpace, type Hall, type Plane, type PlaneEvent, type PlaneInput } from "./plane";
 
@@ -67,6 +68,19 @@ describe("the plane on the ground", () => {
     expect(of(events, "takeoff")).toHaveLength(1);
     expect(plane.airborne).toBe(true);
     expect(plane.y).toBeGreaterThan(4);
+  });
+
+  it("does not lift off right under a tree's crown, where the air would have to push her aside: a little further on", () => {
+    for (const side of [-1.4, 0.8, 1.6, 2.4]) {
+      let lifted = Infinity;
+      // Its trunk is slim, so she rolls by; its crown is not.
+      const { plane } = fly(waiting({ speed: PLANE.fly - 0.2 }), 3, UP, meadow({ rounds: [tree(side, 3)] }), STEP, (now, before) => {
+        expect(Math.hypot(now.x - before.x, now.z - before.z), `${side}`).toBeLessThan((now.speed + 1) * STEP);
+        if (now.airborne && !before.airborne) lifted = now.z;
+      });
+      expect(lifted, `${side}`).toBeGreaterThan(3);
+      expect(plane.airborne).toBe(true);
+    }
   });
 
   it("stays down without Go, however quick she still is", () => {
@@ -453,6 +467,33 @@ describe("the hangar she can fly through", () => {
         }
       }
     }
+  });
+
+  it("turns her in softly, however much aslant she comes to it", () => {
+    let [quickest, early, through] = [0, 0, 0];
+    for (const way of [-1, 1]) {
+      for (let slant = -50; slant <= 50; slant += 10) {
+        for (let aim = -6; aim <= 6; aim += 2) {
+          for (const y of [2, 4]) {
+            const lean = (slant * Math.PI) / 180;
+            const yaw = (way * Math.PI) / 2 + lean;
+            // On her way to a point of its open end, from 26 metres before it.
+            const far = 26 / Math.cos(lean);
+            const from = { x: -9 * way - Math.sin(yaw) * far, z: aim - Math.cos(yaw) * far, y, yaw };
+            fly(aloft(from), 4.5, NONE, field(), STEP, (now, before) => {
+              if (!clear(now)) throw new Error(`${way} aslant by ${slant} to ${aim}, ${y}: ${now.x.toFixed(1)} ${now.z.toFixed(1)} ${now.y.toFixed(1)}`);
+              quickest = Math.max(quickest, Math.abs(angleDelta(before.yaw, now.yaw)) / STEP);
+              // Till she is nearly there, the way she points is the child's own.
+              if (now.x * way < -9 - 7) early = Math.max(early, Math.abs(angleDelta(yaw, now.yaw)));
+              if (now.x * way >= 0 && before.x * way < 0 && now.y < 6.5) through++;
+            });
+          }
+        }
+      }
+    }
+    expect(through).toBeGreaterThan(200);
+    expect(quickest).toBeLessThan(PLANE.swerve + 0.3);
+    expect(early).toBeLessThan(1e-6);
   });
 
   it("lets her come down inside it, and take off out of it", () => {

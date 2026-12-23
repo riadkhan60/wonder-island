@@ -33,6 +33,20 @@ export const PLAYER = {
   sinkSpeed: 3,
   /** In the water Milo steers nearly as well as on the ground: he spends most of his time off it. */
   swimAcceleration: 22,
+
+  /**
+   * High up, in the one world that goes so high. His parachute opens as soon as
+   * he comes down with more than `chuteOpens` metres of air under him, which is
+   * further than any hop or bounce takes him, and stays open until he stands.
+   * He floats down at `chuteFall` and is steered at up to `chuteDrift`; a wind
+   * from below lifts him at up to `windLift`.
+   */
+  chuteOpens: 5.5,
+  chuteFall: 2.2,
+  chuteDrift: 5,
+  chuteAcceleration: 9,
+  windLift: 6,
+
   /** Grace periods that make jumps feel fair for young players. */
   coyoteTime: 0.15,
   jumpBufferTime: 0.15,

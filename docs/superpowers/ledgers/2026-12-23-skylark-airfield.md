@@ -29,3 +29,18 @@ Plan: `docs/superpowers/plans/2026-12-23-skylark-airfield.md`. Design: `docs/sup
   Ruling: she never leaves the ground by herself over a kerb or the top of a rise; only Go lifts her off — rolling off the lawn of a continent sent her hopping like a kart.
   Ruling: Loop pressed where there is no room for one (on the ground, under a roof, beside a tower) is remembered for a second and then answered with a waggle of her wings — a button that does nothing looks broken.
   Ruling: standing still she turns on the spot, which no real plane does — so nobody is ever stuck in front of a wall.
+- Task 4 (in and out of her, the parachute, the clouds, the way home): done. 56 tests in the new files, and the tests of jumping, vehicles and the store reach it too; 123 deliberate breaks, 23 of them caught only after a test was added or sharpened. Beside the suite's own random flights, 5,300 more of forty seconds each and 16,000 flights home were flown once with other seeds. They showed two faults, both mended with a test: she was turned in at a hangar's door all at once if she came aslant, and lifting off beside a tree the air pushed her aside. `tsc` names 36 lists the world is still missing from.
+  Ruling: Milo can jump out of her anywhere in the air and floats down under a parachute, instead of the plan's "she taxis to the shore first" — it is what a child will try, and it is the best thing about a plane — if wrong, `letOut` in `freePlane.ts`.
+  Ruling: over the sea the wind blows him home until the water is shallow, however far out and however high he jumped — so he is never left swimming — if wrong, `SEA_WIND` in `aloft.ts`.
+  Ruling: the clouds hold him by a rule (`caughtByCloud`), not by colliders — he has to come up through them from below — other worlds have no clouds and work as before.
+  Ruling: with nobody in her she flies home by a way that is drawn beforehand and checked to be clear, not by her pedals — she must come to a stand in a bay from anywhere, and a pilot by rules missed it now and then — if wrong, `wayDown` in `freePlane.ts`.
+  Ruling: she comes to the bay nearest to where Milo comes down, and stops before him, or hops over him, if he runs about there; so she may stand a few metres before or beyond the middle of the bay — nobody is ever touched by her.
+  Ruling: from the jump until she can be boarded again takes 10 seconds as a rule, up to 15 over land, and up to 29 if she was left far out at sea; the plan said 12 — Milo himself floats down for up to 20 of them — waiting in the air for a shorter way was tried and won nothing.
+  Ruling: after a minute she stands in her bay, whatever happens.
+  Ruling: the island as her sky is worked out when it is first flown in, not when the game starts — it took 180 ms of every start on every island.
+  Ruling: the suite flies 260 random flights and 220 home instead of the plan's 3,000 — the long batch was flown once, and would take the suite a minute every time.
+  Ruling: neither the balloon nor a hiding little one says anything to a Milo who passes high above it — they offered to be boarded and found from 30 metres up.
+  Ruling: stars are caught from her within reach of her wings, a metre further than on foot, in the air one more — a small child does not hit a star with the propeller.
+  Ruling: a game that begins while she is on her way home puts her into her bay at once.
+  Ruling: her strip in the garden lies at 62 degrees and not across it — from the east a hedge animal stood in the last straight, so that way was never used.
+  Left for later: `gameStore.test.ts`, "is out of sight in every game Milo plays standing up", stays red until the six games are joined in Task 11. One of 5,000 random flights brushed the edge of a hangar's roof for a few pictures.

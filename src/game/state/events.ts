@@ -7,6 +7,7 @@ import type { CableStop } from "@/game/logic/cableRide";
 import type { BubbleStopId } from "@/game/logic/bubbleRide";
 import type { KartEvent } from "@/game/logic/kart";
 import type { HoverEvent } from "@/game/logic/hover";
+import type { PlaneEvent } from "@/game/logic/plane";
 import type { PonyEvent } from "@/game/logic/pony";
 import type { EngineEvent } from "@/game/logic/railEngine";
 import type { FairRideId, FairRidePart } from "@/game/logic/fairRides";
@@ -78,6 +79,12 @@ export interface GameEventMap {
   "hover-event": HoverEvent;
   /** Something happened to Domino as Milo rode her about: another gait, a leap, a landing, a soft stop. */
   "pony-event": PonyEvent;
+  /** Something happened to Buttercup the plane as Milo flew her about, or as she flew home by herself: a take-off, a landing, a loop, a waggle of her wings, a soft bump, the wind at the edge of the sky. */
+  "plane-event": PlaneEvent;
+  /** Milo has jumped out of her in the air, with his parachute open over him. */
+  "plane-jump": Record<string, never>;
+  /** Milo's parachute has opened by itself: he has stepped off a cloud, or a wind has lifted him. */
+  "chute-open": Record<string, never>;
   /** Milo has hopped onto Shimmer in Dewdrop Garden, or off her again; and what happens as she flies: a brush, the edge of the sky, setting out by herself. */
   "wings-in": Record<string, never>;
   "wings-out": Record<string, never>;

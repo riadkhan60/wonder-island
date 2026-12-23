@@ -63,6 +63,8 @@ export const PLANE = {
   /** How far she reaches round her for what is in the way, and the berth she gives what is tall. */
   body: 1.2,
   berth: 2.1,
+  /** How far her wings reach to either side. Whatever she only brushes with them does not stop her. */
+  wing: 2,
   /** The hardest she swerves for what is tall. */
   swerve: 2.6,
   /** How far before the edge of the sky the wind takes her, and how fast it turns her for home. */
@@ -229,6 +231,8 @@ const DRAW = 20;
 const SQUARELY = 0.5;
 /** The most it moves her to the side, in metres a second. */
 const NUDGE = 9;
+/** How fast it turns her along it, in radians a second, if she comes aslant. */
+const TURN_IN = 2.2;
 
 /** Where a plane is on its way through a hall: how far before its open end (0 inside), and how far to the side of its middle it comes in. */
 interface Through {
@@ -449,17 +453,15 @@ function flown(plane: Plane, input: PlaneInput, dt: number, sky: AirSpace, event
     const wide = Math.abs(way.aside) - room;
     if (wide > 0) nudge = -Math.sign(way.aside) * Math.min(NUDGE, wide / soon);
     lid = Math.min(lid, (roomAbove(hall, Math.min(room, Math.abs(way.aside))) - height) / soon);
-    if (way.gap === 0) {
-      // No more to the side than there is room for, and never right across.
-      const axis = Math.sin(yaw) >= 0 ? Math.PI / 2 : -Math.PI / 2;
-      const slant = angleDelta(axis, yaw);
-      const across = Math.cos(yaw);
-      const left = Math.max(0, room - (plane.z - hall.z) * Math.sign(across));
-      const most = Math.asin(Math.min(0.5, left / SPRING / speed));
-      if (Math.abs(slant) > most) {
-        yaw = wrapAngle(axis + expDamp(slant, clamp(slant, -most, most), 14, dt));
-        turning = expDamp(turning, 0, 14, dt);
-      }
+    // No more aslant than she can still turn out of before the lining on that side: so she turns in at the door, and never flies right across.
+    const axis = Math.sin(yaw) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+    const slant = angleDelta(axis, yaw);
+    const left = Math.max(0, room - (plane.z - hall.z) * Math.sign(Math.cos(yaw)));
+    const most = Math.acos(Math.max(0, 1 - (left * TURN_IN) / speed));
+    if (Math.abs(slant) > most) {
+      const was = angleDelta(axis, plane.yaw);
+      yaw = wrapAngle(axis + Math.sign(slant) * Math.max(most, Math.min(Math.abs(slant), Math.abs(was) - PLANE.swerve * dt)));
+      turning = expDamp(turning, 0, 14, dt);
     }
   });
 
@@ -500,9 +502,11 @@ function flown(plane: Plane, input: PlaneInput, dt: number, sky: AirSpace, event
 // Rolling
 // ---------------------------------------------------------------------------
 
-/** Whether she has room to lift off: nothing right ahead that she could neither clear nor get round, and no roof across her way. */
+/** Whether she has room to lift off: nothing beside her, nothing right ahead that she could neither clear nor get round, and no roof across her way. */
 function roomToLift(plane: Plane, sky: AirSpace): boolean {
   const view = look(plane, sky);
+  // Never in reach of what stands beside her: the air would push her out of it all at once.
+  if (view.beside.some((thing) => Math.hypot(thing.x - plane.x, thing.z - plane.z) < thing.radius + PLANE.body)) return false;
   const past = wayPast(plane, view.beside, 0);
   if (past && past.gap < 14) return false;
   const across = sky.halls.some((_, i) => view.through[i]?.gap === 0 && Math.abs(Math.sin(plane.yaw)) < 0.85);
