@@ -35,6 +35,7 @@ import { bounds, corners, facesOf, paintedIn, triangles } from "@/test/models";
 import { hits } from "@/test/solids";
 import { merge } from "../../lib/geometry";
 import type { Solid } from "../../lib/solids";
+import { BEAM_PIECES, drawBeams, newBeamsView } from "./beamsView";
 import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSortingHouse, buildTower, buildWheelhouse, buildWorkshop, SIZES } from "./buildings";
 import { cogReach, COG_THICK } from "./cogs";
 import { buildDistrict, DISTRICTS } from "./districts";
@@ -153,10 +154,11 @@ describe("what stops Milo in the city", () => {
   const low = solids.filter(onGround);
   let city: THREE.Mesh;
   beforeAll(() => {
-    // The yard as it stands while nobody plays is drawn piece by piece, and not with the rest.
-    const yard: Geo[] = [];
-    drawYard((piece, at) => yard.push(YARD_PIECES[piece].build().applyMatrix4(at)), null, newYardView(), 0, 0);
-    city = seen(merge([...DISTRICTS.map(buildDistrict), ...yard]));
+    // The yard and the court as they stand while nobody plays are drawn piece by piece, and not with the rest.
+    const pieces: Geo[] = [];
+    drawYard((piece, at) => pieces.push(YARD_PIECES[piece].build().applyMatrix4(at)), null, newYardView(), 0, 0);
+    drawBeams((piece, at) => pieces.push(BEAM_PIECES[piece].build().applyMatrix4(at)), () => {}, null, newBeamsView(), 0, 0);
+    city = seen(merge([...DISTRICTS.map(buildDistrict), ...pieces]));
   });
 
   it("puts nothing solid on a friend, a star, a gem, a joey or a robot, with room for Milo beside each", () => {
@@ -169,7 +171,7 @@ describe("what stops Milo in the city", () => {
   });
 
   it("keeps the streets, the race road and the rooms of the games free", () => {
-    const own: Record<string, string[]> = { "Bright Sparks": ["spark-board"], "Gear Train": ["gear-board"], "Robot Orders": ["tock", "tick", "crate"] };
+    const own: Record<string, string[]> = { "Bright Sparks": ["spark-board"], "Gear Train": ["gear-board"], "Robot Orders": ["tock", "tick", "crate"], "Bounce the Beam": ["lantern", "mirror", "turntable", "tub", "flower", "hedge"] };
     for (const solid of low) {
       if (solid.of === "water-wheel") continue;
       const reach = solid.shape === "drum" ? solid.radius : Math.hypot(solid.halfWide, solid.halfDeep);
@@ -233,13 +235,21 @@ describe("what stops Milo in the city", () => {
 
   it("has nothing he could walk into that does not stop him", () => {
     const stops = [...low, ...buildScenerySolids()];
+    // Many corners are one above the other, or shared by several faces: each place is asked about once.
+    const asked = new Set<string>();
+    const free = new Set<string>();
     for (const p of corners(city.geometry)) {
+      const place = `${p.x.toFixed(2)}, ${p.z.toFixed(2)}`;
+      if (asked.has(place)) continue;
       const up = p.y - terrainHeight(p.x, p.z);
       if (up < 0.45 || up > 1.5) continue;
       if (Math.hypot(p.x - PAN.x, p.z - PAN.z) < PAN.radius + 2) continue;
       if (Math.hypot(p.x - TOWER.x, p.z - TOWER.z) < SIZES.tower.radius + 0.35) continue;
-      expect(stops.some((solid) => hits(solid, p.x, p.z, 0.3)), `${p.x.toFixed(1)}, ${up.toFixed(1)} up, ${p.z.toFixed(1)}`).toBe(true);
+      asked.add(place);
+      if (!stops.some((solid) => hits(solid, p.x, p.z, 0.3))) free.add(`${p.x.toFixed(1)}, ${up.toFixed(1)} up, ${p.z.toFixed(1)}`);
     }
+    expect(asked.size).toBeGreaterThan(1000);
+    expect([...free]).toEqual([]);
   });
 });
 

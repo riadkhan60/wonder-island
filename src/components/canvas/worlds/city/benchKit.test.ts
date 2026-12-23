@@ -1,15 +1,17 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tapActivity, type ActivityGame } from "@/game/logic/activities";
+import { dealBeams, startBeams } from "@/game/logic/beamCourt";
 import { dealSparks, startSparks } from "@/game/logic/brightSparks";
 import { dealGears, startGears } from "@/game/logic/gearTrain";
 import { useGameStore } from "@/game/state/gameStore";
 import type { Point3 } from "@/game/world/types";
 import { bounds, corners, facesOf } from "@/test/models";
 import { invited } from "@/test/townGames";
-import { pegPress, sparkPress } from "../boards";
+import { mirrorPress, pegPress, sparkPress } from "../boards";
+import { BEAM_PIECES } from "./beamsView";
 import { BENCH_PIECES } from "./benchKit";
-import { boardSpot, sparkSpot, wireMiddle } from "./play";
+import { boardSpot, courtSpot, sparkSpot, wireMiddle } from "./play";
 import { SPARK_PIECES } from "./sparksView";
 import { TRAIN_PIECES } from "./trainView";
 import { YARD_PIECES } from "./yardView";
@@ -19,14 +21,14 @@ const at = (x: number, y: number, z: number): Point3 => ({ x, y, z });
 
 describe("the pieces of the city's games", () => {
   it("are all in one batch, no two of them by the same name", () => {
-    const names = [YARD_PIECES, TRAIN_PIECES, SPARK_PIECES].flatMap((pieces) => Object.keys(pieces));
+    const names = [YARD_PIECES, TRAIN_PIECES, SPARK_PIECES, BEAM_PIECES].flatMap((pieces) => Object.keys(pieces));
     expect(new Set(names).size).toBe(names.length);
     expect(Object.keys(BENCH_PIECES).sort()).toEqual([...names].sort());
   });
 
   it("are none of them inside out: what is nearest to the child is a side that is drawn", () => {
-    // The way the camera looks at each game's pieces: straight at the boards, and down on the yard.
-    const looks: [pieces: Record<string, { build: () => THREE.BufferGeometry }>, down: number][] = [[YARD_PIECES, 0.85], [TRAIN_PIECES, 0], [SPARK_PIECES, 0]];
+    // The way the camera looks at each game's pieces: straight at the boards, and down on the yard and the court.
+    const looks: [pieces: Record<string, { build: () => THREE.BufferGeometry }>, down: number][] = [[YARD_PIECES, 0.85], [TRAIN_PIECES, 0], [SPARK_PIECES, 0], [BEAM_PIECES, 1.08]];
     const wrong: string[] = [];
     for (const [pieces, down] of looks) {
       for (const [name, { build }] of Object.entries(pieces)) {
@@ -86,6 +88,18 @@ const BOARDS = {
       if (game.id !== "wiring") throw new Error("not the wires");
       const { x, y } = wireMiddle(game.state.board.places[place]);
       return sparkSpot(x, y, 0.5);
+    },
+  },
+  beaming: {
+    press: mirrorPress,
+    // The last court of the second round is the one with four mirrors.
+    game: (): ActivityGame => ({ id: "beaming", state: { ...startBeams(2, 5, 0), board: dealBeams(2, 5, 2), angles: dealBeams(2, 5, 2).start, pick: 1 } }),
+    places: (game: ActivityGame) => (game.id === "beaming" ? game.state.board.mirrors.map((_, i) => i) : []),
+    picked: (game: ActivityGame) => (game.id === "beaming" ? game.state.pick : -1),
+    spot(game: ActivityGame, place: number) {
+      if (game.id !== "beaming") throw new Error("not the mirrors");
+      const { x, z } = game.state.board.mirrors[place];
+      return courtSpot(x, z, 0.5);
     },
   },
 } as const;

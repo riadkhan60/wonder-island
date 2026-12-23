@@ -98,6 +98,28 @@ export const WORKSHOP_SITE = { x: -47.5, z: -37, radius: 3.4 } as const;
 /** The Tower of Mirrors: a wide drum with a balcony all round its top, `balcony` up, a narrower crown standing on the middle of that, and the court in front of it where the lantern's light is bounced. */
 export const TOWER_SITE = { x: 0, z: -60.5, radius: 5.2, balcony: 8, crown: 2.4 } as const;
 export const BEAM_COURT = { x: 0, z: -44, halfX: 10, halfZ: 7.4 } as const;
+/**
+ * What stands in that court while nobody plays, measured from its middle as
+ * the rules of the game have it: down the west side of it the lantern, whose
+ * light goes north through a clear glass to a mirror, and from both of them
+ * east to a flower; and two hedges across from them. The way to the tower
+ * between them is free.
+ */
+export const COURT_REST = {
+  lantern: { x: -8.4, z: 6.3, angle: -Math.PI / 2 },
+  mirrors: [
+    { x: -8.4, z: -5.6, glass: false, angle: Math.PI / 4 },
+    { x: -8.4, z: 0.2, glass: true, angle: Math.PI / 4 },
+  ],
+  flowers: [
+    { x: -3.4, z: -5.6 },
+    { x: -3.4, z: 0.2 },
+  ],
+  hedges: [
+    { x: 7.4, z: -5.2, radius: 1.6 },
+    { x: 8.3, z: 5.6, radius: 1.2 },
+  ],
+} as const;
 
 /** South of the race road: the Copper Pot, the signpost, the balloon, the Glass Garden, and Jett's hangar with its pit lane. */
 export const HOME_SITE = { x: -8.5, z: 62.4, radius: 3 } as const;

@@ -163,3 +163,24 @@ export const SPARK_PAINT = {
   shine: "#ffe066",
   spark: "#fff7cf",
 } as const;
+
+/**
+ * The light's court: the round tables and the mirrors on them, the one of
+ * clear glass in its blue frame, the lantern, and the flowers, each with
+ * petals of its own colour, their hearts and what is drawn on them.
+ */
+export const COURT_PAINT = {
+  table: COPPER.dark,
+  tick: BRASS.light,
+  rail: "#ffe08a",
+  silver: "#d9ebf3",
+  shine: "#ffffff",
+  glassRail: "#5db4f2",
+  glassDark: "#2f7cba",
+  lens: "#fff3c4",
+  petals: ["#ff8fb4", "#ffb340", "#c6b0ff"],
+  heart: "#ffe08a",
+  cheek: "#ffb27d",
+  ink: "#5a3b2e",
+  earth: "#7b5238",
+} as const;

@@ -1,14 +1,15 @@
 /**
  * Where the games at Cogwheel City's benches are played out in the world, in
- * plain numbers: where a tile of the robots' yard and a peg of Gordon's board
- * are, which of them a finger has landed on, where Milo stands meanwhile, and
- * what the camera shows on a screen of any shape. The rules are in
- * `src/game/logic/`; what is drawn goes by both.
+ * plain numbers: where a tile of the robots' yard, a peg of Gordon's board or
+ * a spot of Iris's court is, which of them a finger has landed on, where Milo
+ * stands meanwhile, and what the camera shows on a screen of any shape. The
+ * rules are in `src/game/logic/`; what is drawn goes by both.
  */
+import type { BeamBoard } from "@/game/logic/beamCourt";
 import { WIRE_EDGES, WIRE_NODES, type SparkBoard } from "@/game/logic/brightSparks";
 import type { GearBoard } from "@/game/logic/gearTrain";
 import type { CarryRuntime, ShotRuntime } from "@/game/state/runtime";
-import { GEAR_BOARD, ROBOT_YARD, SPARK_BOARD, SWITCH_SITE } from "@/game/world/city/sites";
+import { BEAM_COURT, GEAR_BOARD, ROBOT_YARD, SPARK_BOARD, SWITCH_SITE } from "@/game/world/city/sites";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/city/terrain";
 import type { Point3 } from "@/game/world/types";
 import { carryInCabin } from "../peaks/carry";
@@ -16,8 +17,8 @@ import { LIFT } from "./roads";
 import { stageOf, stageShot, type Look } from "./stage";
 
 /** The games Milo plays standing at a bench, a board or a yard. */
-export type BenchGame = "coding" | "gearing" | "wiring";
-export const BENCHES: readonly BenchGame[] = ["coding", "gearing", "wiring"];
+export type BenchGame = "coding" | "gearing" | "wiring" | "beaming";
+export const BENCHES: readonly BenchGame[] = ["coding", "gearing", "wiring", "beaming"];
 export const isBench = (id: string): id is BenchGame => (BENCHES as readonly string[]).includes(id);
 
 const spotOf = (): Point3 => ({ x: 0, y: 0, z: 0 });
@@ -109,6 +110,37 @@ export function gapAt(board: Pick<SparkBoard, "places">, at: Point3): number {
 }
 
 // ---------------------------------------------------------------------------
+// Bounce the Beam: the court
+// ---------------------------------------------------------------------------
+
+/** How high the painted floor of the court lies. */
+export const COURT_FLOOR = terrainHeight(BEAM_COURT.x, BEAM_COURT.z) + LIFT.paint;
+
+/** A place in the court as the rules have it, from its middle: `x` to the east, `z` to the south, and `up` over its floor. */
+export function courtSpot(x: number, z: number, up = 0, out: Point3 = spotOf()): Point3 {
+  out.x = BEAM_COURT.x + x;
+  out.y = COURT_FLOOR + up;
+  out.z = BEAM_COURT.z + z;
+  return out;
+}
+
+/** How near to a mirror a finger has to land. No two of them stand closer to each other than twice as far, but for a little. */
+const MIRROR_REACH = 1.6;
+
+/** The mirror that a finger in the court means, or -1 for none. */
+export function mirrorAt(board: Pick<BeamBoard, "mirrors">, at: Point3): number {
+  let best = -1;
+  let least = MIRROR_REACH;
+  board.mirrors.forEach((mirror, i) => {
+    const away = Math.hypot(BEAM_COURT.x + mirror.x - at.x, BEAM_COURT.z + mirror.z - at.z);
+    if (away >= least) return;
+    least = away;
+    best = i;
+  });
+  return best;
+}
+
+// ---------------------------------------------------------------------------
 // Where Milo stands, and what the camera shows
 // ---------------------------------------------------------------------------
 
@@ -117,6 +149,7 @@ export const STAND: Readonly<Record<BenchGame, { x: number; z: number; yaw: numb
   coding: { x: ROBOT_YARD.x - 7.6, z: ROBOT_YARD.z + 3.8, yaw: 2 },
   gearing: { x: GEAR_BOARD.x - 5.5, z: GEAR_BOARD.z + 1.5, yaw: 2.2 },
   wiring: { x: SPARK_BOARD.x - 4.7, z: SPARK_BOARD.z + 1.5, yaw: 2.2 },
+  beaming: { x: BEAM_COURT.x - BEAM_COURT.halfX - 1.7, z: BEAM_COURT.z + 4.4, yaw: 1.95 },
 };
 
 export function carryAtBench(id: BenchGame, out: CarryRuntime): CarryRuntime {
@@ -124,21 +157,23 @@ export function carryAtBench(id: BenchGame, out: CarryRuntime): CarryRuntime {
   return carryInCabin({ x: spot.x, y: terrainHeight(spot.x, spot.z), z: spot.z, facing: spot.yaw }, out);
 }
 
-/** The way the camera looks at each: from the south, down on the yard and straight at the boards. */
+/** The way the camera looks at each: from the south, straight at the boards, down on the yard, and on the court from so high that a corner the light goes round is seen as it is. */
 const LOOKS: Readonly<Record<BenchGame, Look>> = {
   coding: { yaw: Math.PI, pitch: 0.85 },
   gearing: { yaw: Math.PI, pitch: 0.07 },
   wiring: { yaw: Math.PI, pitch: 0.07 },
+  beaming: { yaw: Math.PI, pitch: 1.08 },
 };
 /** How many rows of buttons each has on a phone held upright. */
-export const ROWS: Readonly<Record<BenchGame, 1 | 2>> = { coding: 2, gearing: 2, wiring: 1 };
+export const ROWS: Readonly<Record<BenchGame, 1 | 2>> = { coding: 2, gearing: 2, wiring: 1, beaming: 1 };
 
 /** The corners of a box: what a view has to show, in the fewest points. */
 const corners = (west: number, east: number, low: number, high: number, north: number, south: number): Point3[] =>
   [west, east].flatMap((x) => [low, high].flatMap((y) => [north, south].map((z) => ({ x, y, z }))));
 
-/** How high over its tile a robot and the card over its head reach. */
+/** How high over its tile a robot and the card over its head reach, and how high the tallest thing in the court stands: a flower that is awake. */
 export const ROBOT_ROOM = 2.5;
+export const COURT_ROOM = 1.6;
 
 /** What each game is played with, whatever the child does: what has to be clear of all words and buttons, and what has only to be on the screen. `running` is while it runs by itself, and `turn` which turn of the round it is. */
 export function benchSights(id: BenchGame, round: number, running = false, turn = 1): { played: Point3[]; also: Point3[] } {
@@ -173,6 +208,13 @@ export function benchSights(id: BenchGame, round: number, running = false, turn 
     case "wiring": {
       const [low, high] = [sparkSpot(-SPARK_BOARD.width / 2 - 0.1, -0.1), sparkSpot(SWITCH.x + SWITCH_SITE.width / 2 + 0.1, SPARK_BOARD.height + 0.1)];
       return { played: corners(low.x, high.x, low.y, high.y, low.z, low.z), also: [] };
+    }
+    case "beaming": {
+      const { halfX, halfZ } = BEAM_COURT;
+      const [back, front] = [courtSpot(-halfX, -halfZ), courtSpot(halfX, halfZ)];
+      // No flower has its middle nearer to the back edge than its own reach.
+      const top = COURT_FLOOR + COURT_ROOM;
+      return { played: [...corners(back.x, front.x, COURT_FLOOR, COURT_FLOOR, back.z, front.z), ...corners(back.x, front.x, top, top, back.z + 0.9, back.z + 0.9)], also: [] };
     }
   }
 }

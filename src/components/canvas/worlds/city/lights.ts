@@ -1,9 +1,10 @@
 /**
  * The light that the city's games are drawn with: the glow round a spark and
- * a lamp that is lit, and the beam of Iris's lantern. It is added to whatever
- * is behind it and hides nothing. Each piece is brightest in its middle and
- * nothing at all at its edge, and has its colour from what puts it there: the
- * stronger the light, the brighter that colour.
+ * a lamp that is lit, the beam of Iris's lantern, and the sheen of a clear
+ * pane. It is added to whatever is behind it and hides nothing. A glow and a
+ * beam are brightest in their middle and nothing at all at their edge, and
+ * each piece has its colour from what puts it there: the stronger the light,
+ * the brighter that colour.
  */
 import * as THREE from "three";
 import type { PieceKind } from "./pieceKit";
@@ -44,21 +45,33 @@ function buildGlow(): Geo {
 /** Across a beam: how bright it is so far from its middle line. */
 const ACROSS: readonly (readonly [side: number, bright: number])[] = [[-1, 0], [-0.62, 0.34], [-0.26, 0.9], [0.26, 0.9], [0.62, 0.34], [1, 0]];
 
-/** A stretch of a beam, from nothing to one along x, and one from its middle to either edge. */
-function buildBeam(): Geo {
+/** A stretch of a beam, from nothing to one along x, and one from its middle to either edge; `end` is how much of the light there is still at its far end. */
+function buildBeam(end: number): Geo {
   return shaded(
     ACROSS.slice(1).flatMap(([to, brightTo], i) => {
       const [from, brightFrom] = ACROSS[i];
-      const [a, b, c, d] = [[0, from, brightFrom], [1, from, brightFrom], [1, to, brightTo], [0, to, brightTo]] as const;
+      const [a, b, c, d] = [[0, from, brightFrom], [1, from, brightFrom * end], [1, to, brightTo * end], [0, to, brightTo]] as const;
       return [a, b, c, a, c, d];
     }),
   );
 }
 
+/** The sheen of a pane of clear glass, one wide and one high, and the two bright stripes that lie aslant across it: each by where it is at the foot and how wide it is. */
+const SHEEN = { all: 0.2, stripe: 0.75, aslant: 0.34, stripes: [[-0.32, 0.17], [-0.06, 0.07]] } as const;
+function buildPane(): Geo {
+  const four = (left: number, right: number, aslant: number, bright: number) => {
+    const [a, b, c, d] = [[left, -0.5, bright], [right, -0.5, bright], [right + aslant, 0.5, bright], [left + aslant, 0.5, bright]] as const;
+    return [a, b, c, a, c, d];
+  };
+  return shaded([...four(-0.5, 0.5, 0, SHEEN.all), ...SHEEN.stripes.flatMap(([left, wide]) => four(left, left + wide, SHEEN.aslant, SHEEN.stripe))]);
+}
+
 /** Every piece of light, and the most there are of it at once. */
 export const LIGHT_PIECES = {
   glow: { build: buildGlow, most: 30, tinted: true },
-  beam: { build: buildBeam, most: 40, tinted: true },
+  beam: { build: () => buildBeam(1), most: 40, tinted: true },
+  fade: { build: () => buildBeam(0), most: 28, tinted: true },
+  pane: { build: buildPane, most: 1, tinted: true },
 } as const satisfies Record<string, PieceKind>;
 export type LightPiece = keyof typeof LIGHT_PIECES;
 

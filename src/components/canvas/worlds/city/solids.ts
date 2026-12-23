@@ -4,6 +4,7 @@
  * round every one of them. The reels, the big flat gear, the tower's drum,
  * the coil and the bridges bring their own (see Props).
  */
+import { BEAMS } from "@/game/logic/beamCourt";
 import {
   ENGINE,
   FLOWER_BOX,
@@ -23,10 +24,11 @@ import {
   WORKSHOP,
 } from "@/game/world/city/layout";
 import { getScenery, PARTS_SIZE, TREE_SIZE } from "@/game/world/city/scenery";
-import { CANAL, GEAR_BOARD, ROBOT_REST, SPARK_BOARD, SWITCH_SITE, WHEEL_SITE } from "@/game/world/city/sites";
+import { BEAM_COURT, CANAL, COURT_REST, GEAR_BOARD, ROBOT_REST, SPARK_BOARD, SWITCH_SITE, WHEEL_SITE } from "@/game/world/city/sites";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/city/terrain";
 import { TUBE } from "@/game/world/city/tube";
 import { beside, block, drum, rooted, type Solid } from "../../lib/solids";
+import { BLOOM, TABLE } from "./beamPieces";
 import { SIZES } from "./buildings";
 import { PARTS_TOP } from "./growth";
 import { GLASS, POT } from "./homes";
@@ -60,6 +62,7 @@ export function buildSolids(): Solid[] {
   const room = (of: string, place: typeof GEAR_WORKS, size: { half: number; back: number; front: number }, height: number, spare = 0) =>
     block(of, place, 0, (size.front + size.back) / 2, size.half + spare, (size.front - size.back) / 2 + spare, height);
   const inside = hangar.half - hangar.skin / 2;
+  const inCourt = ({ x, z }: { x: number; z: number }) => upright({ x: BEAM_COURT.x + x, z: BEAM_COURT.z + z });
   return [
     room("gear-works", GEAR_WORKS, works, works.wall + works.rise * 0.8, 0.08),
     // The fat pipe up its back wall.
@@ -95,6 +98,11 @@ export function buildSolids(): Solid[] {
     // Tock, Tick and their crates, as they stand in the yard while nobody plays.
     ...(["tock", "tick"] as const).map((id) => drum(id, tileSpot(ROBOT_REST[id].col, ROBOT_REST[id].row), 0.62, 1.5)),
     ...ROBOT_REST.crates.map(({ col, row }) => block("crate", upright(tileSpot(col, row)), 0, 0, CRATE.half, CRATE.half, CRATE.high)),
+    // What stands in the light's court while nobody plays there.
+    drum("lantern", inCourt(COURT_REST.lantern), 0.5, 1.1),
+    ...COURT_REST.mirrors.flatMap((mirror) => [drum("turntable", inCourt(mirror), TABLE.reach, TABLE.high + 0.04), block("mirror", { ...inCourt(mirror), yaw: Math.PI / 2 - mirror.angle }, 0, 0, BEAMS.mirror / 2, 0.12, 1.2)]),
+    ...COURT_REST.flowers.flatMap((flower) => [drum("tub", inCourt(flower), BEAMS.flower - 0.06, 0.36), drum("flower", inCourt(flower), 0.55, BLOOM.high + 0.32)]),
+    ...COURT_REST.hedges.map((hedge) => drum("hedge", inCourt(hedge), hedge.radius, 1.28)),
     block("spark-board", upright(SPARK_BOARD), 0, -0.1, SPARK_BOARD.width / 2 + 0.28, 0.17, SPARK_BOARD.foot + SPARK_BOARD.height),
     block("spark-board", upright(SWITCH_SITE), 0, -0.1, SWITCH_SITE.width / 2 + 0.28, 0.17, SPARK_BOARD.foot + SPARK_BOARD.height),
   ];

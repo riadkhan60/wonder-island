@@ -52,4 +52,27 @@ describe("the light that the city's games are drawn with", () => {
     // Each has the colour and the strength it is put with.
     expect(Object.values(LIGHT_PIECES).every((kind) => kind.tinted)).toBe(true);
   });
+
+  it("has the end of a beam that comes to nothing: it goes on from a band as bright as that is, and fades away", () => {
+    const [band, fade] = [LIGHT_PIECES.beam.build(), LIGHT_PIECES.fade.build()];
+    const along = (model: THREE.BufferGeometry, x: number) => {
+      const bright = brightness(model);
+      return new Map(corners(model).flatMap((p, i) => (Math.abs(p.x - x) < 1e-6 ? [[p.y.toFixed(3), bright[i]] as const] : [])));
+    };
+    expect(along(fade, 0)).toEqual(along(band, 1));
+    expect([...along(fade, 1).values()].every((b) => b === 0)).toBe(true);
+    const all = bounds(corners(fade));
+    expect([all.min.x, all.max.x, all.min.y, all.max.y]).toEqual([0, 1, -1, 1]);
+    expect(facesOf(fade).every((face) => face.looks.z > 0.99)).toBe(true);
+  });
+
+  it("has a pane of clear glass, one wide and one high, with a faint sheen all over it and brighter stripes across", () => {
+    const pane = LIGHT_PIECES.pane.build();
+    const all = bounds(corners(pane));
+    expect([all.min.x, all.max.x, all.min.y, all.max.y].map((n) => +n.toFixed(6))).toEqual([-0.5, 0.5, -0.5, 0.5]);
+    const bright = brightness(pane);
+    expect(Math.min(...bright)).toBeGreaterThan(0.1);
+    expect(Math.max(...bright)).toBeGreaterThan(Math.min(...bright) * 2);
+    expect(triangles(pane)).toBeLessThan(30);
+  });
 });

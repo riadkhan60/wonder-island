@@ -5,19 +5,20 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { gameEvents } from "@/game/state/events";
 import { runtime } from "@/game/state/runtime";
-import { GEAR_BOARD, ROBOT_YARD, SPARK_BOARD } from "@/game/world/city/sites";
+import { BEAM_COURT, GEAR_BOARD, ROBOT_YARD, SPARK_BOARD } from "@/game/world/city/sites";
 import type { Point3 } from "@/game/world/types";
 import { lessMotion } from "../../camera/CameraRig";
 import { spawnBurst } from "../../effects/particleBus";
 import { getGlowTexture, propMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
-import { pegPress, sparkPress } from "../boards";
+import { mirrorPress, pegPress, sparkPress } from "../boards";
 import { CONFETTI, frameStep, gameOn, GOLD, HALO, haloPulse } from "../canyon/inPlay";
+import { beamsGlow, drawBeams, newBeamsView } from "./beamsView";
 import { BENCH_PIECES, type BenchPiece } from "./benchKit";
 import { OFF } from "./gearPieces";
 import { LIGHT_PIECES, newLightMaterial, type LightPiece } from "./lights";
 import { newPieceKit, type PieceKit } from "./pieceKit";
-import { boardSpot, sparkSpot, tileSpot, type BenchGame } from "./play";
+import { boardSpot, courtSpot, sparkSpot, tileSpot, type BenchGame } from "./play";
 import { drawSparks, newSparksView, sparksGlow } from "./sparksView";
 import { drawTrain, newTrainView, trainGlow } from "./trainView";
 import { drawYard, newYardView } from "./yardView";
@@ -31,6 +32,7 @@ const MIDDLES: Readonly<Record<BenchGame, Point3>> = {
   coding: { ...tileSpot(3, 2.5), y: tileSpot(3, 2.5).y + 1.2 },
   gearing: boardSpot(0, GEAR_BOARD.height / 2, 0.5),
   wiring: sparkSpot(0, SPARK_BOARD.height / 2, 0.5),
+  beaming: courtSpot(0, 0, 1.4),
 };
 const isPlayedHere = (id: string): id is BenchGame => id in MIDDLES;
 
@@ -44,13 +46,17 @@ export function BenchPieces() {
   const { animatedNature } = useQuality();
   const place = useRef<THREE.Group>(null);
   const halo = useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>>(null);
-  const held = useRef({ kit: null as PieceKit<BenchPiece> | null, light: null as PieceKit<LightPiece> | null, yard: newYardView(), train: newTrainView(), sparks: newSparksView() });
+  const held = useRef({ kit: null as PieceKit<BenchPiece> | null, light: null as PieceKit<LightPiece> | null, yard: newYardView(), train: newTrainView(), sparks: newSparksView(), court: newBeamsView() });
   const { glow, square, taps } = useMemo(
     () => ({
-      // It lies flat on what it is on: one that faced the camera would lean into the board with its upper edge, and be cut off there.
+      // It lies flat on what it is on, a board or the ground: one that faced the camera would lean into the board with its upper edge, and be cut off there.
       glow: new THREE.MeshBasicMaterial({ map: getGlowTexture(), color: HALO.colour, transparent: true, depthWrite: false, fog: false }),
       square: new THREE.PlaneGeometry(1, 1),
-      taps: { gears: new THREE.PlaneGeometry(GEAR_BOARD.width, GEAR_BOARD.height), wires: new THREE.PlaneGeometry(SPARK_BOARD.width, SPARK_BOARD.height) },
+      taps: {
+        gears: new THREE.PlaneGeometry(GEAR_BOARD.width, GEAR_BOARD.height),
+        wires: new THREE.PlaneGeometry(SPARK_BOARD.width, SPARK_BOARD.height),
+        court: new THREE.PlaneGeometry(BEAM_COURT.halfX * 2, BEAM_COURT.halfZ * 2).rotateX(-Math.PI / 2),
+      },
     }),
     [],
   );
@@ -83,6 +89,12 @@ export function BenchPieces() {
       gameEvents.on("activity-event", ({ game, event }) => {
         if (!isPlayedHere(game)) return;
         const at = MIDDLES[game];
+        // Every flower wakes with sparkles of its own, so there are none for the whole court on top of the last one's.
+        if (game === "beaming" && event.type !== "finish") {
+          const flower = event.type === "wake" ? gameOn(game)?.board.flowers[event.flower] : undefined;
+          if (flower) spawnBurst({ ...courtSpot(flower.x, flower.z, 1.3), count: 14, colors: GOLD, speed: 2.6, lift: 2, gravity: 3, life: 1, size: 0.22 });
+          return;
+        }
         if (event.type === "finish") spawnBurst({ ...at, y: at.y + 0.8, count: 30, colors: CONFETTI, speed: 4.2, lift: 3, gravity: 5, life: 1.5, size: 0.26 });
         else if (event.type === "right") spawnBurst({ ...at, count: 18, colors: GOLD, speed: 3.2, lift: 2, gravity: 3, life: 1, size: 0.22 });
       }),
@@ -90,38 +102,44 @@ export function BenchPieces() {
   );
 
   useFrame((_, rawDelta) => {
-    const { kit, light, yard, train, sparks } = held.current;
+    const { kit, light, yard, train, sparks, court } = held.current;
     if (!kit || !light) return;
     const dt = frameStep(rawDelta);
     const { time } = runtime;
     const calm = lessMotion?.matches ?? false;
     kit.begin();
     light.begin();
-    const [orders, gears, wires] = [gameOn("coding"), gameOn("gearing"), gameOn("wiring")];
+    const [orders, gears, wires, beams] = [gameOn("coding"), gameOn("gearing"), gameOn("wiring"), gameOn("beaming")];
     if (orders || near(ROBOT_YARD)) drawYard(kit.put, orders, yard, dt, time, calm);
     if (gears || near(GEAR_BOARD)) drawTrain(kit.put, gears, train, dt, time, !animatedNature);
     if (wires || near(SPARK_BOARD)) drawSparks(kit.put, light.put, wires, sparks, dt, time, wires ? calm : calm || !animatedNature);
+    if (beams || near(BEAM_COURT)) drawBeams(kit.put, light.put, beams, court, dt, time, beams ? calm : calm || !animatedNature);
     kit.end();
     light.end();
 
     // The light round the next step.
     const ring = halo.current!;
-    const lit = gears ? trainGlow(gears) : wires ? sparksGlow(wires) : null;
+    const [onGears, onWires, onFloor] = [gears && trainGlow(gears), wires && sparksGlow(wires), beams && beamsGlow(beams)];
+    if (onGears) boardSpot(onGears.x, onGears.y, OFF.ring, ring.position);
+    if (onWires) sparkSpot(onWires.x, onWires.y, OFF.ring, ring.position);
+    if (onFloor) courtSpot(onFloor.x, onFloor.z, 0.05, ring.position);
+    const lit = onGears ?? onWires ?? onFloor;
     ring.visible = lit !== null;
     if (!lit) return;
     const { bright, size } = haloPulse(calm ? 0 : time);
     ring.material.opacity = bright;
-    (wires ? sparkSpot : boardSpot)(lit.x, lit.y, OFF.ring, ring.position);
+    ring.rotation.x = onFloor ? -Math.PI / 2 : 0;
     ring.scale.setScalar(lit.size * size);
   });
 
-  const [board, wired] = [boardSpot(0, GEAR_BOARD.height / 2, OFF.big), sparkSpot(0, SPARK_BOARD.height / 2, OFF.big)];
+  const [board, wired, court] = [boardSpot(0, GEAR_BOARD.height / 2, OFF.big), sparkSpot(0, SPARK_BOARD.height / 2, OFF.big), courtSpot(0, 0, 0.5)];
   return (
     <>
       <group ref={place} />
       <mesh ref={halo} geometry={square} material={glow} visible={false} />
       <mesh name="where Gordon's board is tapped" geometry={taps.gears} position={[board.x, board.y, board.z]} visible={false} {...pegPress} />
       <mesh name="where Greta's board is tapped" geometry={taps.wires} position={[wired.x, wired.y, wired.z]} visible={false} {...sparkPress} />
+      <mesh name="where Iris's court is tapped" geometry={taps.court} position={[court.x, court.y, court.z]} visible={false} {...mirrorPress} />
     </>
   );
 }

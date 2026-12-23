@@ -11,7 +11,7 @@ import type { ActivityGame } from "@/game/logic/activities";
 import { useGameStore } from "@/game/state/gameStore";
 import type { Point3 } from "@/game/world/types";
 import { gameOn, type GameStates } from "./canyon/inPlay";
-import { gapAt, pegAt } from "./city/play";
+import { gapAt, mirrorAt, pegAt } from "./city/play";
 import { placeAt, squareAt } from "./garden/play";
 import { boatTapped } from "./harbour/quayKit";
 import { tileAt } from "./town/playKit";
@@ -60,3 +60,5 @@ export const rowPress = boardPress("drumming", (state, at) => placeAt(state.row.
 export const pegPress = boardPress("gearing", (state, at) => pegAt(state.board, at));
 /** Greta's board: a press puts a link, a switch or a thing there on, or takes it off. */
 export const sparkPress = boardPress("wiring", (state, at) => gapAt(state.board, at));
+/** Iris's court: a press picks out the mirror it lands on. */
+export const mirrorPress = boardPress("beaming", (state, at) => mirrorAt(state.board, at));

@@ -70,6 +70,21 @@ module.exports = async (page, h) => {
       if (place < 0) return press('go');
       return place === s.pick ? press(want[place] ? 'up' : 'down') : towards(s.pick, place);
     },
+    beaming: async (s) => {
+      // The first mirror on the light's way that stands wrong, or in the first round the nearest flower that sleeps.
+      const by = ({ mirror, angle }) => { const d = (angle - s.angles[mirror]) % Math.PI; return d > Math.PI / 2 ? d - Math.PI : d <= -Math.PI / 2 ? d + Math.PI : d; };
+      const steps = s.round === 1 ? s.board.plan.filter((step) => !s.awake[step.flower]).sort((a, b) => Math.abs(by(a)) - Math.abs(by(b))) : s.board.plan.filter((step) => Math.abs(by(step)) > 0.001);
+      const step = steps[0];
+      if (!step || Math.abs(by(step)) < 0.001) return h.wait(150);
+      if (step.mirror !== s.pick) return press('go');
+      const key = by(step) > 0 ? KEY.right : KEY.left;
+      // Held until the light has all but come there; it settles by itself.
+      await page.keyboard.down(key);
+      const mirror = step.mirror;
+      await until(([m, angle]) => { const a = window.__WONDER__.game.getState().activity; const now = a && a.game.state; if (!now || now.phase !== 'play') return true; const d = Math.abs(((angle - now.angles[m]) % Math.PI + Math.PI * 1.5) % Math.PI - Math.PI / 2); return d < 0.06; }, [mirror, step.angle], 15000);
+      await page.keyboard.up(key);
+      return h.wait(700);
+    },
   };
   // Something that does not come out: a row of two cards, a train as it is, the other way, the wires as they are.
   const OTHER = {
@@ -86,7 +101,8 @@ module.exports = async (page, h) => {
       await press('go');
     },
   };
-  const WHERE = { coding: [-33, -36.5, Math.PI], gearing: [-36, 4.4, Math.PI], wiring: [0.7, 7, Math.PI] };
+  OTHER.beaming = async () => { await page.keyboard.down(KEY.right); await h.wait(1500); await page.keyboard.up(KEY.right); };
+  const WHERE = { coding: [-33, -36.5, Math.PI], gearing: [-36, 4.4, Math.PI], wiring: [0.7, 7, Math.PI], beaming: [0, -33, Math.PI] };
   for (const id of (process.env.GAMES || 'coding,gearing').split(',')) {
     if (process.env.REST) {
       const [x, z, yaw] = WHERE[id];
@@ -114,7 +130,7 @@ module.exports = async (page, h) => {
       while (Date.now() < end) {
         s = await state(id);
         if (!s || s.status !== 'playing') break;
-        if (s.phase === 'play') { await PLAY[id](s); continue; }
+        if (s.phase === 'play') { await PLAY[id](s); if (id === 'beaming' && process.env.TURNS) await shot(`${id}-${round}-turn${s.turn}`); continue; }
         if (s.phase === 'run' && ran !== s.turn && (process.env.TURNS || s.turn === 0)) { ran = s.turn; await h.wait(1300); await shot(`${id}-${round}-run${s.turn}`); continue; }
         if (s.phase === 'finish' && ran < 99) { ran = 99; await h.wait(500); await shot(`${id}-${round}-end`); }
         await h.wait(120);

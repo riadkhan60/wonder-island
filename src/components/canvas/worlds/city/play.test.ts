@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { viewAngle } from "@/game/config/player";
+import { BEAMS, beamsNow, dealBeams, startBeams } from "@/game/logic/beamCourt";
 import { dealSparks, WIRE_EDGES, WIRE_NODES } from "@/game/logic/brightSparks";
 import { dealGears, GEARS, gearsNow, GEAR_TEETH } from "@/game/logic/gearTrain";
 import { YARD } from "@/game/logic/robotOrders";
 import { NPCS } from "@/game/world/city/layout";
 import { getScenery, TREE_SIZE } from "@/game/world/city/scenery";
-import { GEAR_BOARD, ROBOT_YARD, SPARK_BOARD, SWITCH_SITE } from "@/game/world/city/sites";
+import { BEAM_COURT, COURT_REST, GEAR_BOARD, ROBOT_YARD, SPARK_BOARD, SWITCH_SITE } from "@/game/world/city/sites";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/city/terrain";
 import type { Point3 } from "@/game/world/types";
 import { corners } from "@/test/models";
@@ -15,7 +16,7 @@ import { newCarry } from "../peaks/carry";
 import { newShot } from "../peaks/shots";
 import type { Solid } from "../../lib/solids";
 import { cogReach } from "./cogs";
-import { benchShot, benchSights, BENCHES, boardSpot, carryAtBench, pegAt, gapAt, PRIZE_X, ROWS, sparkSpot, STAND, SWITCH, tileSpot, wireMiddle } from "./play";
+import { benchShot, benchSights, BENCHES, boardSpot, carryAtBench, courtSpot, gapAt, mirrorAt, pegAt, PRIZE_X, ROWS, sparkSpot, STAND, SWITCH, tileSpot, wireMiddle } from "./play";
 import { buildScenerySolids, buildSolids } from "./solids";
 import { buildGapPatch, buildLamp, LEVER_ARM } from "./sparkPieces";
 import { stageOf } from "./stage";
@@ -154,6 +155,47 @@ describe("Greta's board in the city", () => {
   });
 });
 
+describe("Iris's court in the city", () => {
+  it("has its floor where it is painted, with the back of it in the north", () => {
+    const { x, z, halfX, halfZ } = BEAM_COURT;
+    const corner = courtSpot(-halfX, -halfZ);
+    expect([corner.x, corner.z]).toEqual([expect.closeTo(x - halfX, 6), expect.closeTo(z - halfZ, 6)]);
+    expect(corner.y).toBeGreaterThan(terrainHeight(x, z) + 0.03);
+    expect(corner.y).toBeLessThan(terrainHeight(x, z) + 0.08);
+    expect(courtSpot(1, 2, 0.6).y).toBeCloseTo(corner.y + 0.6, 6);
+  });
+
+  it("finds the mirror nearest to a finger, and none far from them all", () => {
+    for (const round of ROUNDS) {
+      for (let seed = 1; seed < 60; seed++) {
+        const board = dealBeams(round, seed * 613, seed % 3);
+        board.mirrors.forEach(({ x, z }, i) => {
+          for (const [dx, dz] of [[0, 0], [0.9, 0.3], [-0.8, 0.6], [0.2, -1.1]]) expect(mirrorAt(board, courtSpot(x + dx, z + dz))).toBe(i);
+        });
+        const far = [[-9.5, -7], [9.5, -7], [-9.5, 7], [9.5, 7], [0, 0]].filter(([x, z]) => board.mirrors.every((m) => Math.hypot(m.x - x, m.z - z) > 2));
+        expect(far.length).toBeGreaterThan(0);
+        for (const [x, z] of far) expect(mirrorAt(board, courtSpot(x, z))).toBe(-1);
+      }
+    }
+  });
+
+  it("is lit while nobody plays: the light goes by a clear glass and a mirror to two flowers, and leaves the way to the tower free", () => {
+    const { lantern, mirrors, flowers, hedges } = COURT_REST;
+    const state = startBeams(1, 1, 0);
+    const rays = beamsNow({ ...state, board: { ...state.board, lantern, mirrors, flowers, hedges }, angles: mirrors.map((m) => m.angle) });
+    expect(rays.filter((ray) => ray.ends.kind === "flower").map((ray) => ray.ends.at).sort()).toEqual([0, 1]);
+    expect(rays.every((ray) => ray.ends.kind !== "edge")).toBe(true);
+    expect(mirrors.map((m) => m.glass).sort()).toEqual([false, true]);
+    for (const { x, z, r } of [{ ...lantern, r: BEAMS.lantern }, ...mirrors.map((m) => ({ ...m, r: BEAMS.mirror / 2 + 0.06 })), ...flowers.map((f) => ({ ...f, r: BEAMS.flower })), ...hedges.map((h) => ({ ...h, r: h.radius }))]) {
+      expect(Math.abs(x) + r).toBeLessThanOrEqual(BEAM_COURT.halfX);
+      expect(Math.abs(z) + r).toBeLessThanOrEqual(BEAM_COURT.halfZ);
+      expect(Math.abs(x) - r).toBeGreaterThan(2);
+    }
+    // Nor does any of the light cross it.
+    for (const ray of rays) expect(Math.max(ray.x0, ray.x1)).toBeLessThan(-2);
+  });
+});
+
 describe("Milo at the games of the city's benches", () => {
   const solids = [...buildSolids(), ...buildScenerySolids()];
 
@@ -248,13 +290,19 @@ describe("Milo at the games of the city's benches", () => {
       // A place on Greta's board, and a thing lying in it.
       const wires = eye("wiring", 1, width, height);
       expect(across(sparkSpot(-0.5, 2), sparkSpot(0.5, 2), wires), `${width} by ${height}`).toBeGreaterThan(38);
+      // Round a mirror in Iris's court there is at least so much that is only its own, at the back of the court as well; and it is no speck itself.
+      const court = eye("beaming", 1, width, height);
+      expect(across(courtSpot(-1.35, -6), courtSpot(1.35, -6), court), `${width} by ${height}`).toBeGreaterThan(37);
+      expect(across(courtSpot(-1.1, -6), courtSpot(1.1, -6), court), `${width} by ${height}`).toBeGreaterThan(30);
+      // From high enough that a square of its floor is seen nearly as deep as it is wide.
+      expect(across(courtSpot(0, -1.1), courtSpot(0, 1.1), court) / across(courtSpot(-1.1, 0), courtSpot(1.1, 0), court), `${width} by ${height}`).toBeGreaterThan(0.8);
     }
   });
 
   it("has nothing between the camera and what is played with, and the camera itself is in the open", () => {
     const trees: Solid[] = getScenery().trees.map((tree, i) => ({ shape: "drum", of: `tree ${i}`, x: tree.x, y: tree.y + (TREE_SIZE[tree.kind].height * tree.scale) / 2, z: tree.z, radius: TREE_SIZE[tree.kind].reach * tree.scale, half: (TREE_SIZE[tree.kind].height * tree.scale) / 2 }));
     const friends: Solid[] = NPCS.map((npc) => ({ shape: "drum", of: npc.id, x: npc.x, y: npc.y + 1.2, z: npc.z, radius: 0.9, half: 1.2 }));
-    const own = { coding: ["tock", "tick", "crate"], gearing: ["gear-board", "gear-works"], wiring: ["spark-board"] } as Record<string, string[]>;
+    const own = { coding: ["tock", "tick", "crate"], gearing: ["gear-board", "gear-works"], wiring: ["spark-board"], beaming: ["lantern", "mirror", "turntable", "tub", "flower", "hedge"] } as Record<string, string[]>;
     // What is in the way, by name: asked once at the end, for there are a great many lines to look along.
     const met = new Set<string>();
     for (const id of BENCHES) {
