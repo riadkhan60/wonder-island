@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { bounds, corners, facesOf, paintedIn, reach } from "@/test/models";
+import { buildBaskets, buildRider, familySeats, KART_BASKETS } from "../worlds/canyon/karts";
 import { TREES, GROUND, STONE } from "../worlds/castle/palette";
 import { FRIENDS, MILO } from "../lib/palette";
 import { buildDragon, buildDragonet, buildLion, buildPanda, buildPeacock, buildSwan, buildTiger, buildWolf } from "./castleFriends";
@@ -279,6 +280,18 @@ describe("the friends of Storybook Castle", () => {
     evenly(paintedIn(dragonet, c.horn), 8);
     expect(middle(paintedIn(dragonet, c.leaf)).z).toBeLessThan(-0.2);
     expect(isPaint(seen(dragonet, 0, 0.22), c.belly)).toBe(true);
+  });
+
+  it("makes the dragonets small enough across the wings to ride along in the Canyon Cup, all five of them down inside the baskets of a kart", () => {
+    const baskets = corners(buildBaskets("dragonet", 5));
+    const rider = corners(buildRider("dragonet"));
+    for (const [x, y, z] of familySeats(5)) {
+      // Those at the sides have a basket on each side of the kart, and the odd one out has the one on its nose.
+      const basket = new THREE.Box3().setFromPoints(baskets.filter((corner) => (x === 0 ? Math.abs(corner.x) < 0.3 : corner.x * x > 0.3 * Math.abs(x))));
+      for (const corner of rider.map((each) => each.clone().add(new THREE.Vector3(x, y, z))).filter((each) => each.y <= KART_BASKETS.rim)) {
+        expect(basket.containsPoint(corner), `${x} ${z}: ${corner.toArray().map((n) => n.toFixed(3)).join(" ")}`).toBe(true);
+      }
+    }
   });
 
   it("colours the dragonets so that they show in the grass, on the paths and against a hedge", () => {
