@@ -193,6 +193,9 @@ describe("what stands at Lantern Fair", () => {
 
   it("hangs its strings of lanterns between poles that stand, clear over every head", () => {
     expect(LANTERN_STRINGS.length).toBeGreaterThan(14);
+    // Open at both ends of the lake: where the jetty comes through, and before the big wheel, so that it is seen from over the water.
+    const over = LANTERN_STRINGS.map((s) => [LANTERN_POLES[s.from], LANTERN_POLES[s.to]]).filter(([a, b]) => a.x * b.x < 0 && Math.abs(a.x) < WHEEL_SITE.radius && Math.abs(b.x) < WHEEL_SITE.radius && Math.max(a.z, b.z) < LAKE.z);
+    expect(over).toEqual([]);
     for (const string of LANTERN_STRINGS) {
       const a = LANTERN_POLES[string.from];
       const b = LANTERN_POLES[string.to];

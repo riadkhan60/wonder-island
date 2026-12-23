@@ -189,8 +189,11 @@ export const LANTERN_STRINGS: readonly StringSpec[] = [
   { from: 1, to: 3, sag: 0.5 },
   { from: 4, to: 6, sag: 0.4 },
   { from: 5, to: 7, sag: 0.4 },
-  // All round the lake, but for the gap the jetty comes through.
-  ...lakePoles.slice(1).map((_, i) => ({ from: promenadePoles.length + i, to: promenadePoles.length + i + 1, sag: 0.75 })),
+  // All round the lake, but for the gap the jetty comes through and the one across from it, before the big wheel.
+  ...lakePoles
+    .slice(1)
+    .map((_, i) => ({ from: promenadePoles.length + i, to: promenadePoles.length + i + 1, sag: 0.75 }))
+    .filter((_, i) => i !== LAKE_POLES.count / 2 - 1),
   { from: START_ARCH_POLES[0], to: START_ARCH_POLES[1], sag: 0.9 },
 ];
 
@@ -314,7 +317,8 @@ export const STARS: readonly StarSpec[] = [
   star("bowl", RUN_BOWL.x + 1, 68.6, "High up the side of the marble run's bowl."),
   star("hilltop", 49.2, -9, "On the grassy hilltop, along the short way."),
   star("long-way", 70.4, -3, "Where the marble run swings out in the east."),
-  star("valley", 48.6, 36, "Under the coaster, down in the valley."),
+  // Behind the coaster and not under it, where its light would stand before the hills that are played with.
+  star("valley", 53.2, 26.9, "In the marble run, in the valley behind the coaster."),
   star("north-run", -8, -51.4, "In the marble run, far behind the big wheel."),
   star("west-run", -48.6, 8, "In the marble run, behind the carousel."),
   star("stage", -31, -26.4, "Behind the stage."),

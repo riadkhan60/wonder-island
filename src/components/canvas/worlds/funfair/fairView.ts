@@ -1,5 +1,6 @@
-/** What the running of the fair's games and rides tells the drawing of it every frame: how far the big wheel and the carousel have turned, and where every ball is. */
+/** What the running of the fair's games and rides tells the drawing of it every frame: how far the big wheel and the carousel have turned, where every ball is, and who rides the wheel. */
 import type { Roller } from "./bubble";
+import type { Rider } from "./play";
 import type { DrawnBall } from "./rolling";
 import { newWheel } from "./turning";
 
@@ -15,6 +16,8 @@ export const fairView = {
   balls: [] as BallShown[],
   /** Whether Milo is in his, and not only near it. */
   inBall: false,
+  /** The friends in the cabins of the big wheel and at its lever, while its game is on. */
+  riders: [] as readonly Rider[],
   /** How many of Vera's batlings are home, and ride along in her ball. */
   batlings: 0,
 };

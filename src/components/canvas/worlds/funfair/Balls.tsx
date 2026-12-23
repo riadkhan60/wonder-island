@@ -86,7 +86,8 @@ function useRiders(material: THREE.Material): RefObject<Readying> {
 /**
  * Every big clear ball there is to be seen, just where the running of the
  * fair puts it: Milo's own, wherever it stands or rolls, and in Paco's race
- * those of all his friends, each with its friend running in it. They are four
+ * those of all his friends, each with its friend running in it. The friends in
+ * the cabins of the big wheel are drawn here too. The balls are four
  * drawings however many balls there are: the half of each behind whoever is
  * inside, the riders, the half before them, and the soft shades on the ground.
  */
@@ -113,8 +114,8 @@ export function Balls() {
     if (!back || !front || !shade || !holder.current) return;
     const { balls } = fairView;
     const played = useGameStore.getState().activity?.game;
-    // Everybody is on the grid as soon as they can be.
-    if (played?.id === "marbling" && !riders.current.drawn) takeTurn(riders.current, lit, TURN.waiting);
+    // Everybody is on the grid, or in their cabin, as soon as they can be.
+    if ((played?.id === "marbling" || played?.id === "wheeling") && !riders.current.drawn) takeTurn(riders.current, lit, TURN.waiting);
     const drawn = riders.current.drawn;
     if (drawn && drawn.mesh.parent !== holder.current) holder.current.add(drawn.mesh);
     drawn?.begin({ scale: sightScale(gl.domElement.height, (camera as THREE.PerspectiveCamera).fov), tolerance: DETAIL_TOLERANCE[tier] });
@@ -147,6 +148,7 @@ export function Balls() {
       // The perch hangs still, however Vera hops under it.
       if (who === "vera" && fairView.batlings > 0) drawn.show(fairView.batlings, riderIn("ball", floor, 0, matrix), away);
     });
+    for (const rider of drawn ? fairView.riders : []) drawn!.show(rider.who, riderIn(rider.place, rider, 0, matrix), camera.position.distanceTo(position.set(rider.x, rider.y, rider.z)));
     drawn?.end();
     spin.needsUpdate = true;
     front.boundingSphere = shade.boundingSphere = reach;

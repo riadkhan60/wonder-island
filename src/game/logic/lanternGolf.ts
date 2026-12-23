@@ -245,7 +245,8 @@ function nearMill(a: Spot, b: Spot): number {
   const t = Math.max(0, Math.min(1, -(a.x * dx + a.z * dz) / (dx * dx + dz * dz)));
   return Math.hypot(a.x + dx * t, a.z + dz * t);
 }
-const onGreen = (spot: Spot): boolean => Math.max(Math.abs(spot.x), Math.abs(spot.z)) < 4.6 && Math.hypot(spot.x, spot.z) > 1.9;
+/** Whether there may be a hole: clear of the walls and of the mill, and not right behind it, where it could not be seen. */
+const onGreen = (spot: Spot): boolean => Math.max(Math.abs(spot.x), Math.abs(spot.z)) < 4.6 && Math.hypot(spot.x, spot.z) > (spot.z < 0 ? 2.7 : 1.9);
 const other = (rng: Rng, most: number, not: number, least = 0): number => pick(rng, Array.from({ length: most - least }, (_, i) => i + least).filter((n) => n !== not));
 
 type Dealt = Pick<GolfState, "ball" | "hole" | "lamps" | "aim" | "strength" | "reach" | "spin" | "want">;

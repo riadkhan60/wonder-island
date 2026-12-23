@@ -1,16 +1,17 @@
 /**
  * The boards of the action games that a child presses right in the scene: the
  * tiles of the pipe yard, the boats that crates are shared out in, the wing to
- * paint and the row on the leaf drum. A press is taken the moment a finger
- * lands, as on the play mats and on the machines' levers, so a small finger
- * that slides a little before it lifts is answered too. The camera stands
- * still at these games, so there is no turning the view that a press could be
- * taken for.
+ * paint, the row on the leaf drum, and what the games of Lantern Fair are
+ * played with. A press is taken the moment a finger lands, as on the play mats
+ * and on the machines' levers, so a small finger that slides a little before it
+ * lifts is answered too. The camera stands still at these games, so there is no
+ * turning the view that a press could be taken for.
  */
 import type { ActivityGame } from "@/game/logic/activities";
 import { useGameStore } from "@/game/state/gameStore";
 import type { Point3 } from "@/game/world/types";
 import { gameOn, type GameStates } from "./canyon/inPlay";
+import { TAPS } from "./funfair/play";
 import { placeAt, squareAt } from "./garden/play";
 import { boatTapped } from "./harbour/quayKit";
 import { tileAt } from "./town/playKit";
@@ -53,3 +54,10 @@ export const wingPress = boardPress("mirroring", (state, at) => squareAt(state.r
 
 /** Griff's row: a press turns the place it lands on from a rest to a beat, or back. */
 export const rowPress = boardPress("drumming", (state, at) => placeAt(state.row.length, at.x, at.y));
+
+/** The boards of Lantern Fair's games: the coaster's track, the green, the pegs, the big wheel and the stage's floor. */
+export const hillPress = boardPress("coasting", TAPS.coasting);
+export const golfPress = boardPress("putting", TAPS.putting);
+export const pegPress = boardPress("tossing", TAPS.tossing);
+export const wheelPress = boardPress("wheeling", TAPS.wheeling);
+export const floorPress = boardPress("tiling", TAPS.tiling);

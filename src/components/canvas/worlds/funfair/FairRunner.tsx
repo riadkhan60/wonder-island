@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { input } from "@/game/input/input";
 import { driveFor, pressesFor, type PressKeys } from "@/game/logic/actionInput";
 import type { Kart } from "@/game/logic/kart";
+import { wheelTurn } from "@/game/logic/bigWheel";
 import { carouselAngle } from "@/game/logic/fairRides";
 import { FAIR_GROUND } from "@/game/logic/fairSite";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
@@ -14,8 +15,9 @@ import { newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
 import type { Roller } from "./bubble";
 import { fairView, type BallShown } from "./fairView";
+import { aboard, carryAtFair, fairShot, isFairGame, rideShot, wheelRiders } from "./play";
 import { ballHeading, carryInBall, newDrawn, rollTo, watchBall } from "./rolling";
-import { turnWheel } from "./turning";
+import { cabinAt, turnWheel } from "./turning";
 
 /** Before Milo's own frame, so that everything he rides on is where it belongs by the time he is put on it. */
 const BEFORE_MILO = -60;
@@ -27,8 +29,9 @@ const BEFORE_HE_IS_DRAWN = -30;
  * Between games it rolls Milo's ball with the stick, the arrow keys and the
  * buttons. While one of the six games is on it moves that game on, and turns
  * each key that has just gone down into a press of the game's own buttons. It
- * tells the drawing where every ball is, Milo's controller where he runs in
- * his, and the camera what to look at.
+ * tells the drawing where every ball is and who rides the wheel, Milo's
+ * controller where he runs in his ball or stands by a game, and the camera what
+ * to look at.
  */
 export function FairRunner() {
   const held = useRef({
@@ -51,12 +54,13 @@ export function FairRunner() {
       runtime.shotKeepsMilo = true;
       runtime.racing = false;
       fairView.balls.length = 0;
+      fairView.riders = [];
       fairView.inBall = false;
     },
     [],
   );
 
-  useFrame((_, rawDelta) => {
+  useFrame((three, rawDelta) => {
     const h = held.current;
     const now = runtime.time;
     let game = useGameStore.getState();
@@ -88,8 +92,12 @@ export function FairRunner() {
     const played = game.activity?.game;
     const race = played?.id === "marbling" ? played.state : null;
 
-    // --- What goes round. ---
-    turnWheel(fairView.wheel, null, dt);
+    const stand = played && isFairGame(played) ? played : null;
+
+    // --- What goes round, and who goes round with it. ---
+    const { wheel } = fairView;
+    turnWheel(wheel, stand?.id === "wheeling" ? wheelTurn(stand.state) : null, dt);
+    fairView.riders = stand?.id === "wheeling" ? wheelRiders(stand.state, { keys: false, pinOf: (cabin) => cabinAt(wheel.cabinOf(cabin), wheel.turned) }) : [];
     fairView.carousel = carouselAngle(game.fairRide, now);
 
     // --- Where every ball is drawn: Milo's, out of sight while he plays standing up, and everybody's in the race. ---
@@ -105,10 +113,10 @@ export function FairRunner() {
     if (ball) put("milo", ball);
     for (const rival of race?.rivals ?? []) put(rival.id, rival.ball);
     fairView.batlings = useProgressStore.getState().progress.funfair.found.length;
-    // In the race everybody is in a ball: nobody is left standing about the fair.
-    runtime.racing = race !== null;
+    // In the race everybody is in a ball, and at the wheel in a cabin: nobody is left standing about the fair.
+    runtime.racing = race !== null || stand?.id === "wheeling";
 
-    // --- Milo in his ball, and the camera behind it. ---
+    // --- Milo in his ball with the camera behind it, or at a game with the camera on what that is played with. ---
     const inside = ball !== null && atTheWheel(game);
     fairView.inBall = inside;
     if (inside) {
@@ -119,12 +127,21 @@ export function FairRunner() {
       runtime.carry = h.carry;
       runtime.shot = dampShot(h.shot, h.target, dt, !h.framed);
       runtime.shotKeepsMilo = true;
+    } else if (stand) {
+      const ride = stand.id === "coasting" && stand.state.riding ? aboard(stand.state) : null;
+      const { width, height } = three.size;
+      runtime.carry = carryAtFair(stand, h.carry);
+      if (ride) rideShot(ride, width / height, h.target);
+      else fairShot(stand, width, height, h.target);
+      runtime.shot = dampShot(h.shot, h.target, dt, !h.framed);
+      // The view is of what is played with, not of Milo, until he rides along.
+      runtime.shotKeepsMilo = ride !== null;
     } else if (h.framed) {
       runtime.carry = null;
       runtime.shot = null;
       runtime.shotKeepsMilo = true;
     }
-    h.framed = inside;
+    h.framed = inside || stand !== null;
   }, BEFORE_MILO);
 
   // Milo's legs go as his ball rolls. He is carried, so his controller has just stood him still.

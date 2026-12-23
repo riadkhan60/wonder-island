@@ -8,6 +8,7 @@ import { Balls, RestingBall } from "./Balls";
 import { Decor } from "./Decor";
 import { FairRunner } from "./FairRunner";
 import { LanternLights } from "./LanternLights";
+import { GamePieces, RestingPieces } from "./GamePieces";
 import { FUNFAIR_LOOK } from "./look";
 import { FairProps } from "./Props";
 import { PumpedAnimals } from "./PumpedAnimals";
@@ -15,7 +16,7 @@ import { Roadway } from "./Roadway";
 import { buildTrunks } from "./solids";
 import { GoingRound } from "./GoingRound";
 
-/** What is drawn outside the physics world: the painted run and the paths, what grows and lies about, the lanterns, what goes round, and the balls. */
+/** What is drawn outside the physics world: the painted run and the paths, what grows and lies about, the lanterns, what goes round, the balls, and what the games are played with. */
 function Scenery() {
   return (
     <>
@@ -24,6 +25,8 @@ function Scenery() {
       <LanternLights />
       <GoingRound />
       <Balls />
+      <GamePieces />
+      <RestingPieces />
     </>
   );
 }

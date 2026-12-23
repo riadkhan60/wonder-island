@@ -74,7 +74,7 @@ describe("the landmarks of Lantern Fair", () => {
     expect(triangles(flat!)).toBe(sum(apart.map((thing) => thing.flat)));
   });
 
-  it("are painted and lit, whatever they are made of, and cost no more than thirty-eight thousand triangles together", () => {
+  it("are painted and lit, whatever they are made of, and cost no more than thirty-nine thousand triangles together", () => {
     let count = 0;
     for (const build of Object.values(PLACES)) {
       const { solid, glow, flat } = joined(build());
@@ -84,7 +84,7 @@ describe("the landmarks of Lantern Fair", () => {
         count += triangles(geometry);
       }
     }
-    expect(count).toBeLessThan(38_000);
+    expect(count).toBeLessThan(39_000);
   });
 
   describe("the helter-skelter", () => {

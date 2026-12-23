@@ -16,6 +16,7 @@ import type { BouncerSpec, BridgeSpec, Point3, StepSpec } from "@/game/world/typ
 import { at, ball, box, cone, cylinder, disc, dome, extrude, merge, paint, paintFaces, paintGradient, part, rod, skin, softBox, starShape, torus, tube, turned, twoSided, type Vec3 } from "../../lib/geometry";
 import { archShape, bulbs, built, door, lantern, moved, ring, ringOf, roundWall, roundWindow, sliceOf, star, steps, stood, stripedPole, STRIPES, tentRoof, together, valance, type Built } from "./kit";
 import { CLOTH, CREAM, GOLD, GREEN, INSIDE, PAINT, ROPE, STAGE, WOOD } from "./palette";
+import { buildHoop, buildPegs, HOOP } from "./pieces";
 
 const TURN = Math.PI * 2;
 
@@ -224,7 +225,9 @@ export function buildShellPanel(i: number): Built {
 // ---------------------------------------------------------------------------
 
 /** The counter round the hoop tent: how far out it stands, how deep and how high it is; and where the roof over it begins. */
-export const COUNTER = { radius: 3.72, deep: 0.5, height: 0.92, eaves: 3.15 } as const;
+export const COUNTER = { radius: 3.72, deep: 0.5, height: 0.92, eaves: 3.35 } as const;
+/** How far round from its front the poles stand that hold the roof up, as shares of a whole turn: wide apart there, so that none is before a peg. */
+const TENT_POLES = [0.17, 0.29, 0.41].flatMap((turn) => [-turn, turn]);
 
 export function buildHoopTent(): Built {
   const { radius, deep, height, eaves } = COUNTER;
@@ -233,14 +236,16 @@ export function buildHoopTent(): Built {
   const solid = [
     ...roundWall(radius + deep / 2 - 0.06, -0.1, height - 0.06, slices, (i) => (i % 2 ? CREAM : PAINT.blue), WOOD.light, 0.5),
     part(ring(radius - deep / 2, radius + deep / 2, 0.09, 32), WOOD.light, { p: [0, height, 0] }),
-    ...ringOf(8, radius, 0, 0.5).map((p) => at(stripedPole(0.075, eaves + 0.1 - height, [PAINT.blue, CREAM]), { p: [p[0], height, p[2]] })),
-    ...roofed(tentRoof(4.3, 1.75, [PAINT.blue, CREAM], slices, CLOTH.insideCool)),
+    ...TENT_POLES.flatMap((turn) => ringOf(1, radius, 0, turn)).map((p) => at(stripedPole(0.075, eaves + 0.1 - height, [PAINT.blue, CREAM]), { p: [p[0], height, p[2]] })),
+    ...roofed(tentRoof(4.3, 1.6, [PAINT.blue, CREAM], slices, CLOTH.insideCool)),
     ...roofed(valance(4.3, slices, 0.42, [CREAM, PAINT.blue])),
-    part(cylinder(0.03, 0.04, 0.75, 5), WOOD.deep, { p: [0, eaves + 1.98, 0] }),
-    paint(twoSided([[[0, 5.48, 0], [0.72, 5.28, 0.06], [0, 5.08, 0]]], "each"), PAINT.rose),
-    part(ball(0.1, 1), GOLD, { p: [0, eaves + 2.36, 0] }),
+    part(cylinder(0.03, 0.04, 0.75, 5), WOOD.deep, { p: [0, eaves + 1.82, 0] }),
+    paint(twoSided([[[0, eaves + 2.17, 0], [0.72, eaves + 1.97, 0.06], [0, eaves + 1.77, 0]]], "each"), PAINT.rose),
+    part(ball(0.1, 1), GOLD, { p: [0, eaves + 2.2, 0] }),
   ];
-  return built(solid, bulbs(ringOf(slices, 4.34, eaves - 0.02), 0.09, ["gold", "aqua"]), [part(disc(radius - deep / 2, 24), CLOTH.inside, { p: [0, FLAT, 0] })]);
+  // More hoops lie ready at the back of the counter.
+  const spare = [[-1.5, 0], [-1.5, 1], [1.3, 0]].map(([x, up]) => at(buildHoop(), { p: [x, height + 0.05 + up * HOOP.thick, -Math.sqrt(radius * radius - x * x)] }));
+  return together(built([...solid, ...spare], bulbs(ringOf(slices, 4.34, eaves - 0.02), 0.09, ["gold", "aqua"]), [part(disc(radius - deep / 2, 24), CLOTH.inside, { p: [0, FLAT, 0] })]), buildPegs());
 }
 
 /** How high the walls round the green are, and how thick: low enough for Milo to step over. */

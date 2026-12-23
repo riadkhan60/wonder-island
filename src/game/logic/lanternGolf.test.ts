@@ -199,6 +199,14 @@ describe("Lantern Golf", () => {
     }
   });
 
+  it("never has the hole right behind the mill, where it could not be seen from over the near edge", () => {
+    for (const round of [1, 2]) {
+      for (const seed of SEEDS) {
+        for (const { hole } of turnsOf(round, seed)) expect(hole.z >= 0 || Math.hypot(hole.x, hole.z) > 2.6, `${round} ${seed}: ${hole.x.toFixed(1)},${hole.z.toFixed(1)}`).toBe(true);
+      }
+    }
+  });
+
   it("points the right way to begin with, so that the first turn is only about how hard", () => {
     for (const seed of SEEDS) {
       const [first, ...others] = turnsOf(1, seed);
