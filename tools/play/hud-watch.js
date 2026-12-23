@@ -5,8 +5,8 @@
 //   HUD=tools/play/shots/town.json TOUCH=1 node tools/play/play.js <a scenario that plays> 390 844
 //
 // A copy is taken once the screen has kept its shape for a moment, so nothing is still popping up.
-// Two moments have the same shape when the same buttons, cards and pads are there with words about
-// as long; of those, the one with the longest line said is kept.
+// Two moments have the same shape when the same buttons, cards (with or without an arrow on them)
+// and pads are there with words about as long; of those, the one with the longest line said is kept.
 const fs = require('fs');
 
 /** Runs in the page: looks four times a second. */
@@ -20,7 +20,7 @@ function watch() {
     const overlay = document.querySelector('.activity');
     if (!overlay || document.querySelector('dialog[open]')) { last = ''; return; }
     const round = overlay.querySelector('.plate__rounds')?.getAttribute('aria-label') || '';
-    const parts = [...document.querySelectorAll('.activity button, .activity__call > *, .activity > *, .activity__foot > *, .plate > *, .hud button, .hud > *')].filter(shown);
+    const parts = [...document.querySelectorAll('.activity button, .activity__call > *, .task > *, .activity > *, .activity__foot > *, .plate > *, .hud button, .hud > *')].filter(shown);
     const shape = [overlay.dataset.game, round, ...parts.map((el) => `${el.tagName}.${typeof el.className === 'string' ? el.className : ''}${el.closest('.said') || el.querySelector('.said') ? '' : long(el)}`)].join('|');
     if (shape !== last) { last = shape; since = performance.now(); return; }
     if (performance.now() - since < 900) return;

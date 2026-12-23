@@ -134,12 +134,12 @@ export function pedalPush(kind: DriveKind, pedal: Pedal): Push {
   return kind === "dig" ? "back" : "brake";
 }
 
-/** A tall pedal with its word on it: the go pedal pushes the stick forward, and the brake brakes, then backs the kart up. */
-function PedalButton({ kind, pedal }: { kind: DriveKind; pedal: Pedal }) {
+/** A tall pedal with its word on it: the go pedal pushes the stick forward, and the brake brakes, then backs the kart up. It glows when it is the one to press. */
+function PedalButton({ kind, pedal, glow }: { kind: DriveKind; pedal: Pedal; glow: boolean }) {
   const { word, name } = PEDALS[pedal];
   const hold = useHold(pedalPush(kind, pedal));
   return (
-    <button type="button" className={`btn pedal pedal--${pedal}`} aria-label={name === word ? undefined : name} {...hold}>
+    <button type="button" className={`btn pedal pedal--${pedal}`} aria-label={name === word ? undefined : name} data-glow={glow ? "" : undefined} {...hold}>
       <Icon name="next" />
       <span className="pedal__word">{word}</span>
     </button>
@@ -152,7 +152,7 @@ function PedalButton({ kind, pedal }: { kind: DriveKind; pedal: Pedal }) {
  * Jump, where the kart is stopped for the child, the go pedal stands alone.
  * What is handed in stands in the pad too: the digger's Scoop, over its pedals.
  */
-export function DrivePad({ kind, children }: { kind: DriveKind; children?: ReactNode }) {
+export function DrivePad({ kind, glow = null, children }: { kind: DriveKind; glow?: Pedal | null; children?: ReactNode }) {
   return (
     <div className="drives" data-kind={kind}>
       <div className="drives__wheel" role="group" aria-label="Steering wheel">
@@ -161,7 +161,7 @@ export function DrivePad({ kind, children }: { kind: DriveKind; children?: React
       </div>
       <div className="drives__pedals" role="group" aria-label="Pedals">
         {pedalsFor(kind).map((pedal) => (
-          <PedalButton key={pedal} kind={kind} pedal={pedal} />
+          <PedalButton key={pedal} kind={kind} pedal={pedal} glow={pedal === glow} />
         ))}
       </div>
       {children}

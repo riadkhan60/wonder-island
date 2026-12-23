@@ -17,7 +17,11 @@ const press = (s: SliceState, ...presses: SlicePress[]) => presses.reduce((at, p
 const begin = (round: number, seed = 2) => run(startSlicing(round, seed, 0), 0.1).s;
 function fair(state: SliceState): SliceState {
   let s = state;
-  while (sliceToward(s) !== "go") s = press(s, sliceToward(s));
+  // It is never further round than there are ways to cut.
+  for (let turn = 0; sliceToward(s) !== "go"; turn++) {
+    expect(turn).toBeLessThan(20);
+    s = press(s, sliceToward(s));
+  }
   return s;
 }
 /** Plays a whole round, and tells of the asks and everything else that happened. */

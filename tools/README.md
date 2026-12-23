@@ -51,7 +51,23 @@ digger's camera:
 node tools/play/play.js tools/play/scenarios/town-dig-arrow.js 960 540
 ```
 
-Both end with an error, and so with exit status 1, when they find a fault.
+Both end with an error, and so with exit status 1, when they find a fault. So do these, which
+measure the parts of the interface every world shares. Each says at its top how to run it and what
+can be changed:
+
+| Script | What it measures | Run it after changing |
+| --- | --- | --- |
+| `games-keep.js`, then `games-fit.js` | the screens of the action games, kept while they are played and laid out at more than 250 sizes | the overlay, its styles or what a friend says |
+| `balloon-card.js` | the balloon's card at 1,820 sizes, with few, some and all worlds open | that card, or how many worlds there are |
+| `counters-fit.js` | the bar along the top, with one to three things to count | what a world counts, or the bar's styles |
+| `notes-fit.js` | the note for something just found, beside or below the bar | a little one's name, or those styles |
+| `title-fit.js` | the title screen, with the longest level name | a level's name, or the title screen |
+| `flights.js` | what the renderer holds after every landing, three times round all the worlds | how a world is put up and taken down |
+| `plain-build.js`, with `frame-host.js` | the plain-files build in a strict frame of another page: the card, three flights, three lap races | anything, before that build goes anywhere |
+
+`scenarios/canyon-cup-field.js` measures without judging: how long the Canyon Cup's racers take to
+be made ready, and what the whole field costs to draw on the grid, at "Go!" and on the way. Run it
+when a world's friends join the Cup.
 
 ### The game's test hooks
 
@@ -83,3 +99,9 @@ It changes the text (which must occur exactly once in the file), runs the one te
 `CAUGHT` or `NOT CAUGHT`, and always puts the file back. A break may change several places: give
 more `<file> <old> <new>` triples. `NOT CAUGHT` means a test is missing: write it, then run the
 break again. Do not run breaks while the whole suite or a development server is using the files.
+
+## The rest
+
+- `suite.sh <folder>` runs the whole test suite in three parts at the same time.
+- `first-visit.js <address>` lists what a first visit to the Next.js build downloads, by kind.
+- `readme-wrap.py` wraps the README's long lines again after a change to its words.

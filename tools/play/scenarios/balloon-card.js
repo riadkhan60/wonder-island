@@ -7,6 +7,8 @@
 //   ALL=1                               prints every size and not only the ones with something wrong
 //   SIZES=844x390,360x640               a picture at each of these sizes instead: tools/play/shots/card-<state>-<size>.png
 //                                       (with TOUCH=1 DSF=2 for a phone's)
+//   NOTCH=1                             the phones with a notch or an island at the side instead, held sideways, with and
+//                                       without the browser's bars: is anything on the card under it?
 //
 // The card is opened in the game and copied, as the game drew it, into a frame with the same styles; the frame is what
 // takes all the sizes, which is a hundred times faster than the window. A few sizes are measured in the game as well,
@@ -23,17 +25,24 @@ const SIZES = [
   ...grid([480, 520, 560, 600, 640, 700, 760, 820, 900, 1000], range(480, 760, 14)),
   ...grid([1024, 1100, 1180, 1280, 1366, 1440, 1600, 1920, 2560], range(470, 1440, 30)),
 ];
+// The phones with something at the side of the screen when held sideways, and how far in from both sides it is safe to draw.
+const NOTCHED = [[812, 375, 44], [844, 390, 47], [852, 393, 59], [874, 402, 62], [896, 414, 48], [926, 428, 47], [932, 430, 59], [956, 440, 62]]
+  .flatMap(([width, height, side]) => [0, 32, 50, 82].map((bars) => [width, height - bars, side]));
 // The same few in the game itself.
 const CHECKS = [[320, 568], [360, 640], [390, 844], [568, 320], [667, 331], [844, 390], [768, 1024], [1280, 720]];
 
-/** What is wrong with the card in a window, and how big its smallest place and its smallest letters are. */
-function look(win, worldCount) {
+/** What is wrong with the card in a window, and how big its smallest place and its smallest letters are. With a notch, that far in from both `sides` is no place for the card. */
+function look(win, worldCount, sides = 0) {
   const root = win.document.querySelector('dialog[open]');
   if (!root) return { problems: ['the card is not open'] };
+  for (const side of ['left', 'right']) {
+    if (sides) win.document.documentElement.style.setProperty(`--safe-${side}`, `max(0.75rem, ${sides}px)`);
+    else win.document.documentElement.style.removeProperty(`--safe-${side}`);
+  }
   const problems = new Set();
   const within = (a, b, slack = 0.75) => a.left >= b.left - slack && a.right <= b.right + slack && a.top >= b.top - slack && a.bottom <= b.bottom + slack;
   const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1.5;
-  const screen = { left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight };
+  const screen = { left: sides, top: 0, right: win.innerWidth - sides, bottom: win.innerHeight };
   const shown = (el) => el.getClientRects().length > 0 && el.getBoundingClientRect().width > 2;
   const name = (el) => (el.closest('.world')?.querySelector('.world__name')?.textContent || el.textContent).trim();
   if (!within(root.getBoundingClientRect(), screen)) problems.add('the card reaches past the screen');
@@ -147,10 +156,10 @@ module.exports = async (page, h) => {
     frame.contentDocument.querySelector('dialog').showModal();
     await frame.contentDocument.fonts.ready;
     await new Promise((done) => setTimeout(done, 200));
-    const seen = sizes.map(([width, height]) => {
+    const seen = sizes.map(([width, height, sides]) => {
       frame.style.width = `${width}px`;
       frame.style.height = `${height}px`;
-      return window.__lookAtCard(frame.contentWindow, window.__WONDER__.worlds.length);
+      return window.__lookAtCard(frame.contentWindow, window.__WONDER__.worlds.length, sides);
     });
     frame.remove();
     return seen;
@@ -177,8 +186,9 @@ module.exports = async (page, h) => {
         await h.shot(`card-${state}-${size.join('x')}`);
       }
     } else {
-      (await inFrame(SIZES)).forEach((seen, i) => note(state, SIZES[i], seen));
-      const checks = state === 'part' || states.length === 1 ? CHECKS : [];
+      const sizes = process.env.NOTCH === '1' ? NOTCHED : SIZES;
+      (await inFrame(sizes)).forEach((seen, i) => note(state, sizes[i], seen));
+      const checks = sizes === SIZES && (state === 'part' || states.length === 1) ? CHECKS : [];
       const frame = await inFrame(checks);
       for (const [i, size] of checks.entries()) {
         const game = await inGame(size);

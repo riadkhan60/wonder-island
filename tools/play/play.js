@@ -16,12 +16,31 @@
 //   DSF=2                        device pixel ratio, for a picture a person will look at
 //   LOGS=80                      how many lines of the page's console to print at the end
 //   HUD=<file.json>              keep a copy of every screen the games show, for scenarios/games-fit.js
+//   FRAME=1                      the game runs in a frame of the page that is opened (see frame-host.js)
 //
 // Playwright and its browser come with the cloud container: never install them.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const hud = require('./hud-watch');
+
+/** The game inside a frame of the page: elements and scripts are looked for in the frame, while keys, the mouse, touch and pictures go through the page. */
+async function framed(page) {
+  let frame = null;
+  for (let i = 0; i < 100 && !frame; i++) {
+    frame = page.frames().find((f) => f !== page.mainFrame() && f.url().startsWith('http')) || null;
+    if (!frame) await page.waitForTimeout(100);
+  }
+  if (!frame) throw new Error('the frame with the game was not found');
+  const ofPage = new Set(['keyboard', 'mouse', 'touchscreen', 'screenshot', 'viewportSize', 'context', 'emulateMedia', 'setViewportSize', 'bringToFront', 'on']);
+  return new Proxy(frame, {
+    get(target, key) {
+      const source = ofPage.has(key) ? page : target;
+      const value = source[key];
+      return typeof value === 'function' ? value.bind(source) : value;
+    },
+  });
+}
 
 (async () => {
   const [scenarioFile, w = '1280', h = '720', query = ''] = process.argv.slice(2);
@@ -43,20 +62,21 @@ const hud = require('./hud-watch');
   if (process.env.HUD) await hud.start(page);
   const base = process.env.URL || 'http://localhost:3000/';
   await page.goto(base + query, { waitUntil: 'load' });
+  const game = process.env.FRAME === '1' ? await framed(page) : page;
   // The game's test hooks (src/game/debug/debugBridge.ts) are on in development, or with ?debug in the address.
-  await page.waitForFunction(() => window.__WONDER__ && window.__WONDER__.game.getState().worldReady, null, { timeout: 120000 });
+  await game.waitForFunction(() => window.__WONDER__ && window.__WONDER__.game.getState().worldReady, null, { timeout: 120000 });
   const helpers = {
     shot: (name) => page.screenshot({ path: path.join(shots, name + '.png') }),
-    snap: () => page.evaluate(() => window.__WONDER__.snapshot()),
+    snap: () => game.evaluate(() => window.__WONDER__.snapshot()),
     wait: (ms) => page.waitForTimeout(ms),
     hold: async (key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); },
-    eval: (fn, arg) => page.evaluate(fn, arg),
+    eval: (fn, arg) => game.evaluate(fn, arg),
     log: (...a) => console.log(...a),
     logs,
   };
   let failed = false;
   try {
-    await require(path.resolve(scenarioFile))(page, helpers);
+    await require(path.resolve(scenarioFile))(game, helpers);
   } catch (e) {
     failed = true;
     console.log('SCENARIO ERROR:', e.message);

@@ -99,16 +99,22 @@ export const CUP = {
   swayTo: 26,
   /**
    * Raced again, all but the two quickest go no quicker than this share of
-   * the pace Milo managed last time, the quickest of them never at less than
-   * this share of the kart's best, and the rest spread down from there in the
-   * order of their pace to this share of it for the gentlest: one after
+   * the pace Milo managed last time, and the rest spread down from there in
+   * the order of their pace to this share of it for the gentlest: one after
    * another, never all at one pace in a block he cannot get through. The two
    * quickest are out of his reach that time, so it is the leader of the
    * others that the field waits for him by.
    */
   keepUp: 0.9,
-  slowest: 0.25,
   keepSpread: 0.6,
+  /**
+   * However slow Milo was, the quickest of those still goes at this share of
+   * the kart's best, about a walk, the first time a round is raced again, and
+   * at this much of that each time after: whoever gets round at all has a
+   * place in the first three to drive for before long.
+   */
+  slowest: 0.12,
+  slowestEase: 0.6,
   /** With the leader this far ahead of Milo, or further, every racer drives this much slower: the whole field waits for him to catch up. */
   ease: 0.3,
   easeOver: 60,
@@ -133,8 +139,13 @@ export const CUP = {
   wrongSpeed: 3,
   wrongFor: 1.5,
   rightFor: 1,
-  /** Still going the wrong way this long after being told, a child is told again. */
+  /** Still going the wrong way this long after being told, a child is told again. One who gets no further round for as long is told how to get on. */
   remind: 8,
+  /** Getting on is being this much further round than ever before, in metres; or, having turned back the right way, going that way for this long. */
+  getOn: 4,
+  turned: 3,
+  /** Told how to get on, or of a stripe they have missed, a child has this long before they are told again: some like to sit and watch. */
+  again: 14,
   /** How far a kart has to get in front of another to take its place. */
   swap: 0.5,
   /** The racer Milo gets past is named only if nobody has been for this long, in seconds: in a burst of overtakes, only the first. */
@@ -151,8 +162,10 @@ export const CUP = {
   giveUp: 10,
   /** The places that finish a round. */
   podium: 3,
-  /** The longest the start waits at its first word for everyone in the race to be there to be seen, in seconds: never for ever. */
+  /** The longest the start waits, before its first word, for everyone in the race to be there to be seen, in seconds: never for ever. */
   longestWait: 20,
+  /** And, once it has said that they are coming, the least: long enough for that to be heard. */
+  gatherFor: 2.4,
 } as const;
 
 /** Zola's words at the start: never a countdown in numbers. */
@@ -216,7 +229,14 @@ export interface MiloEntry extends Entrant {
   wrong: number;
   told: boolean;
   right: number;
+  /** How far he had raced when he last got on, how long ago that was or he was last helped on, and what he has been told since, if anything. */
+  reached: number;
+  stood: number;
+  helped: Help | null;
 }
+
+/** How a child who gets no further round is helped on: to hold the go pedal, to back away from what is in the way, or to follow the arrows on the road. */
+export type Help = "go" | "back" | "arrows";
 
 export interface CupState {
   phase: CupPhase;
@@ -224,12 +244,13 @@ export interface CupState {
   round: number;
   tries: number;
   laps: number;
-  /** Game time at which the phase began, and of the last step; and at which the word go is given, or was. */
+  /** Game time at which the phase began, and of the last step; and at which the word go was given; before it is, the soonest it can be. */
   since: number;
   time: number;
   went: number;
-  /** How many of Zola's starting words she has said, and how long she has waited at her first for everyone to be there to be seen. */
+  /** How many of Zola's starting words she has said; and before those, whether she has said that the others are coming, and how long she has waited for them to be there to be seen. */
   said: number;
+  gathering: boolean;
   waited: number;
   milo: MiloEntry;
   rivals: readonly Rival[];
@@ -249,6 +270,8 @@ export interface CupState {
 }
 
 export type CupEvent =
+  /** The others are not all there to be seen yet: the start waits for them. */
+  | { type: "gather" }
   | { type: "ready" }
   | { type: "steady" }
   | { type: "go" }
@@ -260,6 +283,8 @@ export type CupEvent =
   | { type: "missed"; mark: number }
   /** Milo has been driving the wrong way round for a while. */
   | { type: "wrongWay" }
+  /** Milo has got no further round for a while: `how` is what would help him on. */
+  | { type: "help"; how: Help }
   /** Milo's place in the race changed; `passed` is the racer he has just got in front of, when he has gone up one place past one racer and no racer has been named for a while (see `CUP.nameEvery`). */
   | { type: "place"; place: number; was: number; passed: RacerId | null }
   /** Milo and another racer touched; `speed` is how fast they were closing. */
@@ -376,7 +401,7 @@ export function startCup(
     .forEach((who, k) => (places[who] = free[k]));
   const wobble = (by: number) => (rng() * 2 - 1) * by;
   // The pace all but the two quickest keep under, raced again.
-  const kept = Math.max(CUP.slowest, CUP.keepUp * managed);
+  const kept = Math.max(CUP.slowest * CUP.slowestEase ** Math.max(0, tries - 2), CUP.keepUp * managed);
   const rivals: Rival[] = entered.map((id, i) => {
     const slot = course.grid[places[i]];
     const rank = ranks[i];
@@ -409,6 +434,7 @@ export function startCup(
     time: now,
     went: now + READY_AT[READY_AT.length - 1],
     said: 0,
+    gathering: false,
     waited: 0,
     milo: {
       kart: parkedKart(spotOn(track, slot), course.world),
@@ -421,6 +447,9 @@ export function startCup(
       wrong: 0,
       told: false,
       right: 0,
+      reached: slot.along,
+      stood: 0,
+      helped: null,
     },
     rivals,
     held,
@@ -490,11 +519,17 @@ function raced(lap: number, mark: number, along: number, course: CupCourse): num
   return (lap - 1) * track.length + marks[last] + into;
 }
 
+/** Which pedal to light up: the one a child who gets no further has been told to hold, until they get on. */
+export function cupGlow(state: CupState): "go" | "brake" | null {
+  if (state.milo.helped === "go") return "go";
+  return state.milo.helped === "back" ? "brake" : null;
+}
+
 /**
  * Moves the race on to `now`, with the child's pedals and wheel as they are.
- * While `waiting`, the start goes no further than its first word: the race
- * is not to begin until everyone in it is there to be seen, and the other
- * words follow at their usual gaps once they are.
+ * While `waiting`, the start does not get to its first word: the race is not
+ * to begin until everyone in it is there to be seen. A child is told that they
+ * are coming, and the words follow at their usual gaps once they are there.
  */
 export function tickCup(state: CupState, now: number, input: KartInput, course: CupCourse, waiting = false): { state: CupState; events: CupEvent[] } {
   const events: CupEvent[] = [];
@@ -514,16 +549,20 @@ export function tickCup(state: CupState, now: number, input: KartInput, course: 
 function step(state: CupState, t: number, dt: number, input: KartInput, course: CupCourse, events: CupEvent[], waiting: boolean): CupState {
   if (state.phase === "done") return state;
   if (state.phase === "ready") {
-    // Waiting, the start's own clock stops at its first word, but only for so long.
-    const held = waiting ? Math.min(Math.max(0, t - READY_AT[0] - state.since), CUP.longestWait - state.waited) : 0;
-    const since = state.since + held;
-    const waited = state.waited + held;
+    // Waiting, the start's own clock stops just short of its first word, but only for so long.
+    const due = t - state.since - READY_AT[0];
+    const hold = waiting || (state.gathering && state.waited < CUP.gatherFor);
+    if (hold && state.said === 0 && due >= 0 && state.waited < CUP.longestWait) {
+      if (!state.gathering) events.push({ type: "gather" });
+      return { ...state, gathering: true, since: state.since + due, waited: state.waited + due };
+    }
+    const { since } = state;
     let said = state.said;
     while (said < READY_AT.length && t >= since + READY_AT[said]) {
       events.push({ type: (["ready", "steady", "go"] as const)[said] });
       said++;
     }
-    if (said < READY_AT.length) return said === state.said && held === 0 ? state : { ...state, said, since, waited, went: since + READY_AT[READY_AT.length - 1] };
+    if (said < READY_AT.length) return said === state.said ? state : { ...state, said };
     return { ...state, said, phase: "race", since: t, went: t };
   }
 
@@ -600,6 +639,7 @@ function step(state: CupState, t: number, dt: number, input: KartInput, course: 
 
   let { lap, mark, astray, wrong, told, right } = state.milo;
   let phase: CupPhase = state.phase;
+  let onHisWay = false;
   let { since, homes, placing, took } = state;
   if (racing) {
     const count = course.marks.length;
@@ -636,8 +676,10 @@ function step(state: CupState, t: number, dt: number, input: KartInput, course: 
     const moving = kart.speed > CUP.wrongSpeed;
     const wrongNow = onRoute && !astray && moving && withRoad < -LEAN;
     wrong = wrongNow ? wrong + dt : 0;
+    const rightNow = moving && withRoad > LEAN;
     if (wrongNow) right = 0;
-    else if (moving && withRoad > LEAN) right += dt;
+    else if (rightNow) right += dt;
+    onHisWay = rightNow && !astray && right >= CUP.turned;
     if (told && right >= CUP.rightFor) told = false;
     // Told after a moment the wrong way; and, still going that way, told again a while after, and again a while after that.
     if (wrong >= (told ? CUP.remind : CUP.wrongFor)) {
@@ -649,7 +691,32 @@ function step(state: CupState, t: number, dt: number, input: KartInput, course: 
   }
 
   const progress = placing !== null ? state.laps * track.length : raced(lap, mark, place.along, course);
-  const milo: MiloEntry = { kart, driver: { ...drivers[0], along: place.along }, progress, lap, mark, near, astray, wrong, told, right };
+  // Whether he is getting any further round: not by going back and coming on again over the same stretch, unless he has turned round and is well on his way.
+  let { reached, stood, helped } = state.milo;
+  const further = progress >= reached + CUP.getOn;
+  if (further) reached = progress;
+  if (phase !== "race" || further || onHisWay) {
+    stood = 0;
+    helped = null;
+  } else {
+    // What he is told of the wrong way, or of a stripe he has missed, is help enough for a while.
+    stood = (told && wrong > 0) || astray !== state.milo.astray ? 0 : stood + dt;
+    if (astray) helped = null;
+    // Once he is driving on again, faster than a kart held by anything can push, the brake has done its work.
+    if (helped === "back" && kart.speed > CUP.wrongSpeed) {
+      helped = null;
+      stood = 0;
+    }
+    if (stood >= (astray || helped !== null ? CUP.again : CUP.remind)) {
+      stood = 0;
+      if (astray) events.push({ type: "missed", mark });
+      else {
+        helped = input.throttle === 0 ? "go" : kart.touching ? "back" : "arrows";
+        events.push({ type: "help", how: helped });
+      }
+    }
+  }
+  const milo: MiloEntry = { kart, driver: { ...drivers[0], along: place.along }, progress, lap, mark, near, astray, wrong, told, right, reached, stood, helped };
 
   // The others: how far each has raced, who is home, and who is ahead of Milo.
   let standing = 1;

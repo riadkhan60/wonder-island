@@ -6,7 +6,22 @@ import { GRID } from "@/game/world/canyon/circuit";
 import { ALL_WORLDS } from "@/game/world/worlds";
 import { finish } from "../../lib/background";
 import { simplifierReady } from "../../lib/simplify";
-import { batchField, familiesToReady, FIELD_ROOM, fieldWork, newFieldShapes, readyField, type Family, type FieldBatch, type FieldReady, type FieldShapes } from "./field";
+import {
+  arrival,
+  batchField,
+  comingInTurn,
+  Comings,
+  familiesToReady,
+  FIELD_ROOM,
+  FieldArrivals,
+  fieldWork,
+  newFieldShapes,
+  readyField,
+  type Family,
+  type FieldBatch,
+  type FieldReady,
+  type FieldShapes,
+} from "./field";
 import { KART_DETAIL, SMALL_LEVELS } from "./karts";
 
 /** Two racers, the first with her ducklings riding along, the second with nobody. */
@@ -54,6 +69,18 @@ describe("getting the whole field ready to draw", () => {
     finish(fieldWork(["skip"], new Map(), false, plain));
     expect(plain.racers.get("skip")).toHaveLength(1);
     expect(plain.wheels.get("front")).toHaveLength(1);
+  });
+
+  it("builds whoever is asked for next, each once", () => {
+    const into = newFieldShapes();
+    const asked: RacerId[][] = [];
+    const last = (left: ReadonlySet<RacerId>) => {
+      asked.push([...left]);
+      return [...left][left.size - 1];
+    };
+    finish(fieldWork(["dottie", "skip", "pepper"], new Map(), false, into, last));
+    expect([...into.racers.keys()]).toEqual(["pepper", "skip", "dottie"]);
+    expect(asked).toEqual([["dottie", "skip", "pepper"], ["dottie", "skip"], ["dottie"]]);
   });
 
   it("goes a short step at a time, never two models' work in one step", () => {
@@ -170,6 +197,182 @@ describe("what is got ready for a visit to the canyon", () => {
     expect(ready.batch!.mesh.instanceCount).toBe(1);
     expect(ready.shapes.racers.size).toBe(0);
     expect(ready.shapes.wheels.size).toBe(2);
+  });
+
+  it("lets go of every shape that is in the batch, which may have been drawn on its own until then, and of no wheel", () => {
+    const ready: FieldReady = { shapes: newFieldShapes(), batch: null };
+    const gone = new Set<THREE.BufferGeometry>();
+    const work = readyField(RACERS, FAMILIES, true, new THREE.MeshLambertMaterial({ vertexColors: true }), ready);
+    const models: THREE.BufferGeometry[] = [];
+    const wheels: THREE.BufferGeometry[] = [];
+    for (let done = false; !done; ) {
+      done = work.next().done === true;
+      if (ready.shapes.families.size === 1 && ready.shapes.racers.size === 2 && models.length === 0) {
+        models.push(...[...ready.shapes.racers.values(), ...ready.shapes.families.values()].flat());
+        wheels.push(...[...ready.shapes.wheels.values()].flat());
+        for (const shape of [...models, ...wheels]) shape.addEventListener("dispose", () => gone.add(shape));
+      }
+    }
+    expect(models).toHaveLength(2 * KART_DETAIL.length + SMALL_LEVELS);
+    expect(gone).toEqual(new Set(models));
+  });
+});
+
+describe("who is got ready next", () => {
+  /** A kart on the grid, everyone facing along +x. */
+  const at = (driver: "milo" | RacerId, x: number, z: number) => ({ driver, place: { x, z, yaw: Math.PI / 2 } });
+  /** Everyone still to come, in the order they are got ready. */
+  const inTurn = (racers: readonly RacerId[], karts: readonly ReturnType<typeof at>[]) => {
+    const left = new Set(racers);
+    const order: RacerId[] = [];
+    const next = comingInTurn(() => karts);
+    while (left.size > 0) {
+      order.push(next(left));
+      left.delete(order[order.length - 1]);
+    }
+    return order;
+  };
+
+  it("is the nearest in front of Milo and beside him, where a child sees them come, taking turns with those behind him, so that some are still to be seen coming until the very end", () => {
+    const [milo, ...grid] = [at("milo", 10, 5), at("dottie", 40, 5), at("skip", 13, 6), at("pepper", 9, 7), at("monty", 0, 5), at("juno", 2, 5), at("bea", 1, 8)];
+    const order = inTurn(grid.map((kart) => kart.driver as RacerId), [milo, ...grid]);
+    expect(order).toEqual(["pepper", "juno", "skip", "bea", "dottie", "monty"]);
+  });
+
+  it("spreads those in view out over the whole wait, however few of everyone they are", () => {
+    const ahead = CUP_FIELD.slice(0, 20).map((id, i) => at(id, 14 + 3 * i, 5));
+    const behind = CUP_FIELD.slice(20).map((id, i) => at(id, -4 - 3 * i, 5));
+    const karts = [at("milo", 10, 5), ...ahead, ...behind];
+    const inView = new Set(ahead.map((kart) => kart.driver));
+    for (const already of [0, 40]) {
+      // Some are ready before the Cup begins, here and there on the grid.
+      const still = CUP_FIELD.filter((_, i) => (i * 7) % CUP_FIELD.length >= already);
+      const order = inTurn(still, karts);
+      const when = order.flatMap((id, i) => (inView.has(id) ? [i] : []));
+      const gaps = when.map((turn, i) => turn - (i === 0 ? -1 : when[i - 1]));
+      expect(when.length, `${already} ready`).toBeGreaterThan(5);
+      expect(when[0], `${already} ready`).toBe(0);
+      expect(Math.max(...gaps, order.length - when[when.length - 1]), `${already} ready`).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it("is simply the first of them while nobody is on the grid, or nobody of theirs", () => {
+    const left = new Set<RacerId>(["dottie", "skip"]);
+    for (const karts of [[], [at("milo", 10, 5)], [at("milo", 10, 5), at("monty", 11, 5)], [at("skip", 11, 5)]]) {
+      expect(comingInTurn(() => karts)(left)).toBe("dottie");
+    }
+  });
+
+  it("starts afresh with every race, by who is still to come then", () => {
+    const others = [at("dottie", 10, 5), at("skip", 20, 5), at("pepper", 30, 5), at("monty", -10, 5)];
+    const everyone = new Set(others.map((kart) => kart.driver as RacerId));
+    let karts = [at("milo", 0, 5), ...others];
+    const next = comingInTurn(() => karts);
+    expect(next(everyone)).toBe("dottie");
+    karts = [];
+    expect(next(everyone)).toBe("dottie");
+    // Milo stands further forward this time, with one in front of him and three behind: the one is still the first to come.
+    karts = [at("milo", 25, 5), ...others];
+    expect(next(everyone)).toBe("pepper");
+  });
+});
+
+describe("the field while it is still coming together", () => {
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  /** Everyone drawn just now: with how many corners, and where. */
+  const seen = (arrivals: FieldArrivals) =>
+    arrivals.group.children
+      .filter((mesh) => mesh.visible)
+      .map((mesh) => ({ corners: corners((mesh as THREE.Mesh).geometry), at: new THREE.Vector3().setFromMatrixPosition(mesh.matrix) }))
+      .sort((a, b) => a.corners - b.corners);
+
+  it("draws each racer who is ready just as the batch will, with their shape for how far off they are and their family riding with them", () => {
+    const arrivals = new FieldArrivals(shapes, material);
+    expect(arrivals.levels).toBe(KART_DETAIL.length);
+    for (const [level, riding] of [[0, true], [2, true], [3, true], [1, false]] as const) {
+      arrivals.begin();
+      batch.begin();
+      for (const drawing of [arrivals, batch]) expect(drawing.show("dottie", placed(3, 4), level, riding)).toBe(true);
+      for (const drawing of [arrivals, batch]) expect(drawing.show("skip", placed(-2, 9), level, false)).toBe(true);
+      arrivals.end();
+      batch.end();
+      expect(seen(arrivals), `${level} ${riding}`).toEqual(drawn(batch.mesh));
+      expect(arrivals.levelOf("dottie")).toBe(level);
+    }
+    for (const mesh of arrivals.group.children as THREE.Mesh[]) {
+      expect(mesh.material).toBe(material);
+      expect(mesh.castShadow).toBe(true);
+      expect(mesh.matrixAutoUpdate).toBe(false);
+    }
+  });
+
+  it("draws nobody who is not ready yet, nor a grown-up before the family riding with them is ready too, and says so", () => {
+    const some: FieldShapes = newFieldShapes();
+    some.racers.set("dottie", shapes.racers.get("dottie")!);
+    const arrivals = new FieldArrivals(some, material);
+    arrivals.begin();
+    expect(arrivals.show("skip", placed(0, 0), 0, false)).toBe(false);
+    expect(arrivals.show("dottie", placed(0, 0), 0, true)).toBe(false);
+    arrivals.end();
+    expect(seen(arrivals)).toEqual([]);
+    some.families.set("dottie", shapes.families.get("dottie")!);
+    some.racers.set("skip", shapes.racers.get("skip")!);
+    arrivals.begin();
+    expect(arrivals.show("skip", placed(0, 0), 0, false)).toBe(true);
+    expect(arrivals.show("dottie", placed(0, 0), 0, true)).toBe(true);
+    arrivals.end();
+    expect(seen(arrivals)).toHaveLength(3);
+  });
+
+  it("hides whoever is not drawn this time, and is told so by the batch in the same way", () => {
+    const arrivals = new FieldArrivals(shapes, material);
+    for (const drawing of [arrivals, batch]) {
+      drawing.begin();
+      drawing.show("dottie", placed(3, 4), 0, true);
+      drawing.show("skip", placed(1, 1), 0, false);
+      drawing.end();
+      drawing.begin();
+      drawing.show("skip", placed(1, 1), 0, false);
+      drawing.end();
+    }
+    expect(seen(arrivals)).toHaveLength(1);
+    expect(drawn(batch.mesh)).toHaveLength(1);
+    expect(batch.show("monty", placed(0, 0), 0, false)).toBe(false);
+    batch.begin();
+    batch.end();
+  });
+
+  it("lets everyone pop up quickly and smoothly, from small to their own size and no bigger for long", () => {
+    expect(arrival(0)).toBeGreaterThan(0);
+    expect(arrival(0)).toBeLessThan(0.4);
+    let before = arrival(0);
+    for (let t = 0.02; t <= 0.16; t += 0.02) {
+      expect(arrival(t), `${t}`).toBeGreaterThan(before);
+      before = arrival(t);
+    }
+    for (let t = 0; t < 1; t += 0.01) expect(arrival(t)).toBeLessThan(1.12);
+    expect(arrival(0.4)).toBe(1);
+    expect(arrival(Infinity)).toBe(1);
+  });
+
+  it("has whoever is ready there already when the karts are set out, and whoever comes later pop up, once in each race", () => {
+    const comings = new Comings();
+    comings.begin(true);
+    expect(comings.sizeOf("dottie", 10)).toBe(1);
+    comings.begin(true);
+    expect(comings.sizeOf("dottie", 10.1)).toBe(1);
+    expect(comings.sizeOf("skip", 10.1)).toBe(arrival(0));
+    comings.begin(true);
+    expect(comings.sizeOf("skip", 10.2)).toBeCloseTo(arrival(0.1), 6);
+    comings.begin(true);
+    expect(comings.sizeOf("skip", 11)).toBe(1);
+    // Between races there is nobody on the grid, and next time all those who are ready are there at once.
+    comings.begin(false);
+    comings.begin(true);
+    expect(comings.sizeOf("skip", 20)).toBe(1);
+    expect(comings.sizeOf("dottie", 20)).toBe(1);
+    comings.begin(true);
+    expect(comings.sizeOf("pepper", 20.1)).toBe(arrival(0));
   });
 });
 
