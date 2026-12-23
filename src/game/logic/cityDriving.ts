@@ -5,7 +5,7 @@
  * the city; this is where the two meet.
  */
 import { solids } from "@/game/world/clearance";
-import { CIRCUIT_TRACK, HOP_LINE, roadNearest, stripAt } from "@/game/world/city/circuit";
+import { CIRCUIT_TRACK, GRID, HOP_LINE, LAP_LENGTH, ROAD_CALLS, raceLine, roadBend, roadNearest, roadSpot, roundTheLap, stripAt, stripOn } from "@/game/world/city/circuit";
 import { WORLD } from "@/game/world/city/config";
 import { BALLOON, BRIDGES, COILS, FOOTBRIDGE, HOME, MUSIC_BOX, NPCS, REELS, ROBOTS, SIGNPOST, STEPS, supportHeight } from "@/game/world/city/layout";
 import { BAY, CIRCUIT } from "@/game/world/city/sites";
@@ -13,6 +13,7 @@ import { terrainHeight } from "@/game/world/city/terrain";
 import { BRIDGE_RAIL_INSET, bridgeDeckHeight, bridgeLocal } from "@/game/world/props";
 import { poseAt } from "@/game/world/track";
 import { HOVER, type HoverWorld } from "./hover";
+import type { HoverCourse, HoverSlot } from "./hoverCup";
 import type { DriveSurface, KartWorld, Round } from "./kart";
 
 /** How far a friend, the signpost and the other small things reach, for a racer that bumps into them. */
@@ -82,8 +83,8 @@ function floor(x: number, z: number, y: number): number {
 
 /** How straight along the road a racer must point for its hop to be meant for the canal. */
 const ALONG_THE_ROAD = 0.6;
-/** How long the run-up is, before either bank. */
-const RUN_UP = HOP_LINE.edge - HOP_LINE.from;
+/** How far before either bank a hop is meant for it: a little longer than the painted run-up, for those who are quick to press. */
+const RUN_UP = 30;
 
 /** How far ahead the bank of the canal is for a racer on the run-up to it, pointing that way; null anywhere else. */
 function ledge(x: number, z: number, yaw: number): number | null {
@@ -116,6 +117,32 @@ export const CITY_AIR: HoverWorld = {
   obstacles: OBSTACLES,
   strip: stripAt,
   ledge,
+};
+
+/** The height of what a racer floats over on the race road, at every half metre: the road, and the water where the canal crosses it. */
+const HEIGHTS: readonly number[] = Array.from({ length: Math.ceil(LAP_LENGTH * 2) }, (_, i) => {
+  const { x, z } = roadSpot((i * LAP_LENGTH) / Math.ceil(LAP_LENGTH * 2), 0);
+  return Math.max(terrainHeight(x, z), WORLD.seaLevel);
+});
+
+/** Where the friends wait once they are home from a race: in two rows past the line, one on either side of the road, with room for Milo to glide in between. The first home go furthest on. */
+const HOME_ROWS: readonly HoverSlot[] = Array.from({ length: 8 }, (_, i) => ({ along: 36 - Math.floor(i / 2) * 5.5, side: (i % 2 === 0 ? -1 : 1) * 3.4 }));
+
+/** The race road as the Hover Cup is raced on it. */
+export const CITY_CUP: HoverCourse = {
+  world: CITY_AIR,
+  lap: LAP_LENGTH,
+  halfWidth: CIRCUIT.halfWidth,
+  nearest: roadNearest,
+  spot: roadSpot,
+  bend: roadBend,
+  line: raceLine,
+  height: (along) => roundTheLap(HEIGHTS, along),
+  strip: stripOn,
+  grid: GRID,
+  home: HOME_ROWS,
+  calls: ROAD_CALLS,
+  canal: HOP_LINE,
 };
 
 /** Where Milo's racer waits when nobody is in it: in its bay between Jett's hangar and the race road. */

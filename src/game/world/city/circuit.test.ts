@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bendAt, nearestOnTrack, poseAt } from "../track";
-import { BOOST_STRIPS, CIRCUIT_TRACK, GRID, HOP_LINE, LAP_LENGTH, lapAlong, onRoad, roadNearest, roadSpot, stripAt } from "./circuit";
+import { HOVER } from "@/game/logic/hover";
+import { BOOST_STRIPS, CIRCUIT_TRACK, GRID, HOP_LINE, LAP_LENGTH, ROAD_CALLS, lapAlong, onRoad, raceLine, roadBend, roadNearest, roadSpot, stripAt } from "./circuit";
 import { CANAL, CIRCUIT, SPAWN } from "./sites";
 import { canalDistance } from "./terrain";
 
@@ -91,8 +92,9 @@ describe("the race road of Cogwheel City", () => {
     expect(canalDistance(far.x, far.z)).toBeCloseTo(CANAL.bank, 0);
     expect(HOP_LINE.far - HOP_LINE.edge).toBeGreaterThan(8);
     expect(HOP_LINE.far - HOP_LINE.edge).toBeLessThan(12.5);
-    expect(HOP_LINE.edge - HOP_LINE.from).toBeGreaterThan(10);
-    for (let s = HOP_LINE.from - 12; s < HOP_LINE.far + 9; s += 1) expect(Math.abs(bendAt(CIRCUIT_TRACK, s)), `${s}`).toBeLessThan(1e-3);
+    // Long enough for a child to see it and press: well over a second, flat out.
+    expect((HOP_LINE.edge - HOP_LINE.from) / HOVER.top).toBeGreaterThan(1.3);
+    for (let s = HOP_LINE.from; s < HOP_LINE.far + 9; s += 1) expect(Math.abs(bendAt(CIRCUIT_TRACK, s)), `${s}`).toBeLessThan(1e-3);
   });
 
   it("lays boost strips along the lap on different sides of the road, none on the hop or on the grid", () => {
@@ -100,7 +102,7 @@ describe("the race road of Cogwheel City", () => {
     expect(new Set(BOOST_STRIPS.map((strip) => Math.sign(strip.side))).size).toBe(3);
     for (const strip of BOOST_STRIPS) {
       expect(Math.abs(strip.side) + strip.halfWidth).toBeLessThan(CIRCUIT.halfWidth);
-      expect(strip.along < HOP_LINE.from - 14 || strip.along > HOP_LINE.far + 4, `${strip.along}`).toBe(true);
+      expect(strip.along + strip.length < HOP_LINE.from || strip.along > HOP_LINE.far + 4, `${strip.along}`).toBe(true);
       expect(strip.along).toBeGreaterThan(12);
       expect(strip.along).toBeLessThan(LAP_LENGTH - 30);
       const middle = roadSpot(strip.along + strip.length / 2, strip.side);
@@ -109,5 +111,56 @@ describe("the race road of Cogwheel City", () => {
       expect(stripAt(beside.x, beside.z)).toBe(-1);
     }
     expect(stripAt(0, 0)).toBe(-1);
+  });
+
+  it("knows how sharply it bends at any place, round and round", () => {
+    for (let s = 0.3; s < LAP_LENGTH; s += 3.7) {
+      expect(Math.abs(roadBend(s) - bendAt(CIRCUIT_TRACK, s, 2)), `${s}`).toBeLessThan(0.012);
+      expect(roadBend(s + LAP_LENGTH)).toBeCloseTo(roadBend(s), 9);
+      expect(roadBend(s - LAP_LENGTH)).toBeCloseTo(roadBend(s), 9);
+    }
+  });
+
+  it("has a quick way round it that never leaves it: wide into a bend and close by the inside, so that every bend is gentler", () => {
+    /** The sharpest bend of a way along the road, over a few metres. */
+    const sharpest = (side: (s: number) => number) => {
+      let most = 0;
+      for (let s = 0; s < LAP_LENGTH; s++) {
+        const [a, b, c] = [-5, 0, 5].map((d) => roadSpot(s + d, side(s + d)));
+        const turn = Math.atan2((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x), (b.x - a.x) * (c.x - b.x) + (b.z - a.z) * (c.z - b.z));
+        most = Math.max(most, Math.abs(turn) / ((Math.hypot(b.x - a.x, b.z - a.z) + Math.hypot(c.x - b.x, c.z - b.z)) / 2));
+      }
+      return most;
+    };
+    expect(sharpest(raceLine)).toBeLessThan(sharpest(() => 0) * 0.8);
+    for (let s = 0; s < LAP_LENGTH; s++) {
+      expect(Math.abs(raceLine(s)), `${s}`).toBeLessThan(CIRCUIT.halfWidth - 1.2);
+      expect(Math.abs(raceLine(s + 1) - raceLine(s)), `${s}`).toBeLessThan(0.4);
+    }
+    // In the middle of the tightest bend it is on the inside, which is the left.
+    expect(raceLine(268)).toBeLessThan(-1.5);
+  });
+
+  it("has bends worth calling out, each called in good time, on the side they go", () => {
+    expect(ROAD_CALLS.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(ROAD_CALLS.map((call) => call.way)).size).toBeGreaterThan(1);
+    for (const call of ROAD_CALLS) {
+      // The next bend to begin: he may be coming out of the one before as it is called.
+      let begins = call.along;
+      while (Math.abs(roadBend(begins)) >= 1 / 60) begins++;
+      while (Math.abs(roadBend(begins)) < 1 / 60) begins++;
+      expect(begins - call.along, `the call at ${call.along}`).toBeGreaterThan(15);
+      expect(begins - call.along, `the call at ${call.along}`).toBeLessThan(45);
+      // Which ways it goes in the seventy metres from there, one after another.
+      const ways: string[] = [];
+      for (let s = begins; s < begins + 70; s++) {
+        const way = Math.abs(roadBend(s)) < 1 / 60 ? null : roadBend(s) > 0 ? "right" : "left";
+        if (way && way !== ways[ways.length - 1]) ways.push(way);
+      }
+      if (call.way === "zigzag") expect(ways, `the call at ${call.along}`).toEqual(["left", "right", "left"]);
+      else expect(ways[0], `the call at ${call.along}`).toBe(call.way);
+      // None runs into the words about the canal, or the hop itself.
+      expect(call.along < HOP_LINE.from - 60 || call.along > HOP_LINE.far + 5).toBe(true);
+    }
   });
 });

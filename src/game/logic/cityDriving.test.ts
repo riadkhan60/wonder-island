@@ -7,7 +7,7 @@ import { WORLD } from "@/game/world/city/config";
 import { BALLOON, COILS, FOOTBRIDGE, HOME, MUSIC_BOX, NPCS, PARK_GEAR, REELS, ROBOTS, ROOFS, ROOF_BRIDGES, SIGNPOST, STARS } from "@/game/world/city/layout";
 import { AVENUE, BAY, CANAL, CIRCUIT, PATHS } from "@/game/world/city/sites";
 import { canalDistance, coastRadius, terrainHeight } from "@/game/world/city/terrain";
-import { CITY_AIR, CITY_GROUND, RACER_HOME } from "./cityDriving";
+import { CITY_AIR, CITY_GROUND, RACER_HOME, CITY_CUP } from "./cityDriving";
 import { HOVER, HOVER_SEAT, asHover, restingHover, stepHover, type Hover, type HoverEvent, type HoverInput } from "./hover";
 import { wrapYaw } from "./kart";
 
@@ -122,7 +122,7 @@ describe("Cogwheel City as a place to drive a hover racer", () => {
     expect(CITY_AIR.ledge(south.x, south.z, south.yaw + Math.PI / 2)).toBeNull();
     const beside = roadSpot(HOP_LINE.edge - 6, CIRCUIT.halfWidth + 3);
     expect(CITY_AIR.ledge(beside.x, beside.z, beside.yaw)).toBeNull();
-    for (const along of [HOP_LINE.from - 2, (HOP_LINE.edge + HOP_LINE.far) / 2, 40, 200]) {
+    for (const along of [HOP_LINE.edge - 32, (HOP_LINE.edge + HOP_LINE.far) / 2, 40, 200]) {
       const spot = roadSpot(along, 0);
       expect(CITY_AIR.ledge(spot.x, spot.z, spot.yaw), `${along}`).toBeNull();
     }
@@ -287,5 +287,30 @@ describe("Cogwheel City as a place to drive a hover racer", () => {
       expect(CITY_AIR.strip(spot.x, spot.z)).toBe(i);
       expect(CITY_AIR.surface(spot.x, spot.z)).toBe("road");
     });
+  });
+});
+
+describe("the race road, as the friends go round it on their rails", () => {
+  it("is as high as the ground under it says, right across its width: level all the way but for the canal", () => {
+    for (let s = 0.2; s < LAP_LENGTH; s += 1.3) {
+      for (const side of [-4.2, 0, 4.2]) {
+        const spot = roadSpot(s, side);
+        expect(Math.abs(CITY_CUP.height(s) - CITY_AIR.floor(spot.x, spot.z, 2)), `${s}, ${side}`).toBeLessThan(0.12);
+      }
+      if (s < HOP_LINE.edge - 1 || s > HOP_LINE.far + 1) expect(Math.abs(CITY_CUP.height(s) - CITY_CUP.height(0)), `${s}`).toBeLessThan(0.06);
+    }
+    expect(CITY_CUP.height((HOP_LINE.edge + HOP_LINE.far) / 2)).toBe(WORLD.seaLevel);
+  });
+
+  it("has its boost strips where the ground has them", () => {
+    let on = 0;
+    for (let s = 0.17; s < LAP_LENGTH; s += 0.9) {
+      for (const side of [-3.8, -2.2, -0.4, 1, 2.4, 3.9]) {
+        const spot = roadSpot(s, side);
+        expect(CITY_CUP.strip(s, side), `${s}, ${side}`).toBe(CITY_AIR.strip(spot.x, spot.z));
+        if (CITY_CUP.strip(s, side) >= 0) on++;
+      }
+    }
+    expect(on).toBeGreaterThan(20);
   });
 });

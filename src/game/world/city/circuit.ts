@@ -3,7 +3,7 @@
  * the city quickly, where the racers line up, where the boost strips lie and
  * where to hop the canal.
  */
-import { poseAt, roundedLoop, type Track, type TrackNearest } from "../track";
+import { bendAt, poseAt, roundedLoop, type Track, type TrackNearest } from "../track";
 import { WORLD } from "./config";
 import { CANAL, CIRCUIT } from "./sites";
 
@@ -79,6 +79,66 @@ export function roadSpot(along: number, side: number): { x: number; z: number; y
   return { x: pose.x - pose.dirZ * side, z: pose.z + pose.dirX * side, yaw: Math.atan2(pose.dirX, pose.dirZ) };
 }
 
+/** The road's bends, at every metre. */
+const BENDS: readonly number[] = Array.from({ length: Math.ceil(LAP_LENGTH) }, (_, s) => bendAt(CIRCUIT_TRACK, (s * LAP_LENGTH) / Math.ceil(LAP_LENGTH), 2));
+
+/** A value kept for so many places evenly round the lap, at any place between them. */
+export function roundTheLap(values: readonly number[], along: number): number {
+  const at = ((along / LAP_LENGTH) % 1 + 1) % 1 * values.length;
+  const i = Math.floor(at) % values.length;
+  return values[i] + (values[(i + 1) % values.length] - values[i]) * (at - Math.floor(at));
+}
+
+/** How sharply the road bends at a place: one over the radius of the bend, more than nothing to the right. */
+export function roadBend(along: number): number {
+  return roundTheLap(BENDS, along);
+}
+
+/** How far to either side of the middle the quick way round may go, and the posts it is drawn through, so many to the lap. */
+const LINE_REACH = CIRCUIT.halfWidth - 1.4;
+const LINE_POSTS = 72;
+
+/**
+ * The quick way round: how far to the right of the middle of the road it runs
+ * at each post. A thin springy rod laid along the road, free to lie anywhere
+ * between its edges, bends as little as it can: so it goes wide into a bend
+ * and close by the inside. It is let go of here, and comes to rest.
+ */
+const LINE: readonly number[] = (() => {
+  const posts = Array.from({ length: LINE_POSTS }, (_, i) => poseAt(CIRCUIT_TRACK, (i * LAP_LENGTH) / LINE_POSTS));
+  const sides = posts.map(() => 0);
+  const x = (i: number) => posts[(i + LINE_POSTS) % LINE_POSTS].x - posts[(i + LINE_POSTS) % LINE_POSTS].dirZ * sides[(i + LINE_POSTS) % LINE_POSTS];
+  const z = (i: number) => posts[(i + LINE_POSTS) % LINE_POSTS].z + posts[(i + LINE_POSTS) % LINE_POSTS].dirX * sides[(i + LINE_POSTS) % LINE_POSTS];
+  for (let round = 0; round < 600; round++) {
+    for (let i = 0; i < LINE_POSTS; i++) {
+      // Where the rod would lie straightest, given where it is at the two posts on either side.
+      const px = (4 * (x(i - 1) + x(i + 1)) - x(i - 2) - x(i + 2)) / 6;
+      const pz = (4 * (z(i - 1) + z(i + 1)) - z(i - 2) - z(i + 2)) / 6;
+      const side = (px - posts[i].x) * -posts[i].dirZ + (pz - posts[i].z) * posts[i].dirX;
+      sides[i] = Math.min(LINE_REACH, Math.max(-LINE_REACH, side));
+    }
+  }
+  return sides;
+})();
+
+/** How far to the right of the middle of the road the quick way round runs, at any place on the lap. */
+export function raceLine(along: number): number {
+  return roundTheLap(LINE, along);
+}
+
+/** A bend Jett calls out on the first lap: where a racer is when he does, and which way the road goes. */
+export interface RoadCall {
+  along: number;
+  way: "left" | "right" | "zigzag";
+}
+
+/** The bends worth calling: the first one, by the hangar; the zigzag up the east side; and the long one round behind the Clock Tower. */
+export const ROAD_CALLS: readonly RoadCall[] = [
+  { along: 14, way: "left" },
+  { along: 64, way: "zigzag" },
+  { along: 187, way: "left" },
+];
+
 /** Where a racer waits for the start: how far before the line (less than nothing), and how far to the right of the middle. */
 export interface GridSlot {
   along: number;
@@ -100,7 +160,8 @@ export const HOP_LINE = (() => {
   const west = CIRCUIT.corners[CIRCUIT.corners.length - 1].x;
   const reach = CANAL.halfWidth + CANAL.bank;
   const edge = lapAlong(west, CANAL.z - reach);
-  return { from: edge - 13, edge, far: lapAlong(west, CANAL.z + reach) } as const;
+  // A second and a half of road at full speed: time for a child to see it and to press.
+  return { from: edge - 22, edge, far: lapAlong(west, CANAL.z + reach) } as const;
 })();
 
 /** A strip of the road that pushes a racer along: where it begins, how far to the right of the middle its own middle is, and how big it is. */
@@ -125,9 +186,13 @@ export const BOOST_STRIPS: readonly BoostStrip[] = [
   strip(402, 2.2),
 ];
 
+/** Which boost strip a place on the road is on, so far round the lap and to the right of its middle, or -1. */
+export function stripOn(along: number, side: number): number {
+  return BOOST_STRIPS.findIndex((at) => along >= at.along && along <= at.along + at.length && Math.abs(side - at.side) <= at.halfWidth);
+}
+
 /** Which boost strip a spot is on, or -1. */
 export function stripAt(x: number, z: number): number {
   const road = roadNearest(x, z);
-  if (road.distance > CIRCUIT.halfWidth) return -1;
-  return BOOST_STRIPS.findIndex((at) => road.along >= at.along && road.along <= at.along + at.length && Math.abs(road.side - at.side) <= at.halfWidth);
+  return road.distance > CIRCUIT.halfWidth ? -1 : stripOn(road.along, road.side);
 }

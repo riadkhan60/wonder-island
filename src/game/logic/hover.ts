@@ -55,8 +55,11 @@ export const HOVER = {
   airTurn: 0.5,
   /** A hop asked for this long before it is down again is made as soon as it is. */
   remember: 0.25,
-  /** Going at least this fast towards an edge it hops off at, it waits for the edge; and from the edge it goes at least so fast. */
-  waitFrom: 4,
+  /** Asked for no more than this many seconds before an edge it hops off at, a hop waits for the edge, as long as it goes on faster than a creep. */
+  waitFor: 1.7,
+  creep: 1,
+  /** Hopping from this near the edge, it goes at least so fast, and is over. */
+  brink: 1.5,
   leap: 10,
   /** How far it reaches from its middle. */
   radius: 1,
@@ -119,7 +122,7 @@ export interface HoverWorld {
 
 export type HoverEvent =
   | Exclude<KartEvent, { type: "takeoff" }>
-  /** It hopped; `over` when it was from an edge it waited for. */
+  /** It hopped; `over` when it was from an edge, and carries it over what is beyond. */
   | { type: "hop"; x: number; z: number; over: boolean }
   /** A boost strip gave it a push. */
   | { type: "boost"; x: number; z: number; strip: number };
@@ -137,6 +140,13 @@ export function topOver(surface: DriveSurface): number {
 /** How far a hop goes at a speed, over level ground. */
 export function hopReach(speed: number): number {
   return (speed * 2 * HOVER.hop) / HOVER.gravity;
+}
+
+/** Whether Hop, pressed now, carries a racer over the edge ahead of it, at once or as soon as it is there. */
+export function hopsOver(hover: Hover, world: Pick<HoverWorld, "ledge">): boolean {
+  if (hover.airborne) return false;
+  const ahead = world.ledge(hover.x, hover.z, hover.yaw);
+  return ahead !== null && (ahead <= HOVER.brink || (hover.speed > HOVER.creep && ahead <= hover.speed * HOVER.waitFor));
 }
 
 /** A racer at rest at a spot. */
@@ -206,7 +216,7 @@ function moved(hover: Hover, input: HoverInput, dt: number, world: HoverWorld, e
   let waits = hover.waits;
   if (!airborne && (wish > 0 || waits)) {
     const ahead = world.ledge(hover.x, hover.z, yaw);
-    const coming = ahead !== null && speed >= HOVER.waitFrom;
+    const coming = ahead !== null && (waits ? speed > HOVER.creep : ahead <= speed * HOVER.waitFor);
     if (coming && ahead > speed * dt) waits = true;
     else if (waits && !coming) waits = false;
     else {
@@ -215,8 +225,9 @@ function moved(hover: Hover, input: HoverInput, dt: number, world: HoverWorld, e
       lift = HOVER.hop;
       leftX = hover.x;
       leftZ = hover.z;
-      if (ahead !== null) speed = Math.max(speed, HOVER.leap);
-      events.push({ type: "hop", x: hover.x, z: hover.z, over: ahead !== null });
+      const over = ahead !== null && ahead <= HOVER.brink;
+      if (over) speed = Math.max(speed, HOVER.leap);
+      events.push({ type: "hop", x: hover.x, z: hover.z, over });
     }
     wish = 0;
   }

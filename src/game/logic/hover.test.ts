@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createRng, randRange } from "@/game/core/rng";
-import { HOVER, HOVER_SEAT, asHover, hopReach, restingHover, stepHover, topOver, type Hover, type HoverEvent, type HoverInput, type HoverWorld } from "./hover";
+import { HOVER, HOVER_SEAT, asHover, hopReach, hopsOver, restingHover, stepHover, topOver, type Hover, type HoverEvent, type HoverInput, type HoverWorld } from "./hover";
 import { parkedKart } from "./kart";
 
 const STEP = 1 / 60;
@@ -215,10 +215,56 @@ describe("the hop", () => {
     expect(of(fly(rest({ z: 20 }), 0.2, { ...NONE, hop: true }, gap).events, "hop")).toHaveLength(1);
   });
 
+  it("never keeps a press waiting long: further than a moment from the edge it hops at once, and can hop again there", () => {
+    const gap = plain({ floor: (_x, z) => (z > 30 && z < 41 ? -1.6 : 0), ledge: (_x, z, yaw) => (Math.cos(yaw) > 0.5 && z >= 6 && z <= 30 ? 30 - z : null) });
+    for (const speed of [2, 4, 7, 11, HOVER.top]) {
+      const throttle = speed / HOVER.top;
+      for (let from = 7; from < 30; from += 3) {
+        let pressed = -1;
+        let hopped = -1;
+        fly(rest({ z: from, speed }), 3, (t) => ({ steer: 0, throttle, brake: 0, hop: t < 0.1 }), gap, STEP, (now, t) => {
+          if (pressed < 0) pressed = t;
+          if (hopped < 0 && now.airborne) hopped = t;
+        });
+        expect(hopped, `${speed} metres a second, from ${from}`).toBeGreaterThan(0);
+        expect(hopped - pressed, `${speed} metres a second, from ${from}`).toBeLessThan(1.8);
+      }
+    }
+    // Slowly from far off: a hop there and then, and another over the gap for a second press.
+    const again = fly(rest({ z: 10, speed: 5 }), 7, (t, now) => ({ steer: 0, throttle: 5 / HOVER.top, brake: 0, hop: t < 0.1 || (now.z > 26 && now.z < 29) }), gap);
+    expect(again.events.flatMap((e) => (e.type === "hop" ? [e.over] : []))).toEqual([false, true]);
+    expect(again.hover.z).toBeGreaterThan(41);
+    // Standing well before the edge it goes straight up, and never leaps into the gap; standing at the edge, it leaps over.
+    expect(fly(rest({ z: 20 }), 1.5, { ...NONE, hop: true }, gap).hover.z).toBeCloseTo(20, 3);
+    expect(fly(rest({ z: 29 }), 1.5, { ...NONE, hop: true }, gap).hover.z).toBeGreaterThan(41);
+  });
+
   it("forgets a hop it was asked for when it turns away from the edge", () => {
     const gap = plain({ ledge: (_x, z, yaw) => (Math.cos(yaw) > 0.5 && z >= 15 && z <= 30 ? 30 - z : null) });
-    const { events } = fly(rest({ z: 14, speed: 8 }), 5, (t) => ({ steer: t > 0.4 ? 1 : 0, throttle: 0.5, brake: 0, hop: t > 0.2 && t < 0.3 }), gap);
+    const { events } = fly(rest({ z: 18, speed: 8 }), 5, (t) => ({ steer: t > 0.4 ? 1 : 0, throttle: 0.5, brake: 0, hop: t > 0.2 && t < 0.3 }), gap);
     expect(of(events, "hop")).toHaveLength(0);
+    // Or when it stops short of it, and goes on later.
+    const stopped = fly(rest({ z: 18, speed: 8 }), 6, (t) => (t < 0.1 ? { ...GO, hop: true } : t < 2 ? { ...NONE, brake: t < 1 ? 0.8 : 0 } : { ...GO, throttle: 0.5 }), gap);
+    expect(of(stopped.events, "hop")).toHaveLength(0);
+    expect(stopped.hover.z).toBeGreaterThan(31);
+  });
+
+  it("knows whether a press just now would carry it over", () => {
+    const gap = plain({ floor: (_x, z) => (z > 30 && z < 41 ? -1.6 : 0), ledge: (_x, z, yaw) => (Math.cos(yaw) > 0.5 && z >= 6 && z <= 30 ? 30 - z : null) });
+    let yes = 0;
+    for (const speed of [0, 3, 8, HOVER.top]) {
+      for (let z = 8; z < 34; z += 1.3) {
+        const from = rest({ z, speed });
+        const { hover } = fly(from, 4, (t) => ({ steer: 0, throttle: speed / HOVER.top, brake: 0, hop: t < 0.1 }), gap, STEP);
+        const said = hopsOver(from, gap);
+        if (!said) continue;
+        yes++;
+        expect(hover.z, `from ${z} at ${speed}`).toBeGreaterThan(41);
+        expect(hopsOver({ ...from, airborne: true }, gap)).toBe(false);
+      }
+    }
+    expect(yes).toBeGreaterThan(12);
+    expect(hopsOver(rest({ z: 20, speed: 3 }), gap)).toBe(false);
   });
 
   it("lifts Milo to a star that hangs too high to jump to, and only a hop does", () => {
