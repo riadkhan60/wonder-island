@@ -28,6 +28,8 @@ import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSorting
 import { buildParts } from "./growth";
 import { buildGardenFrame, buildHome, buildPan, buildTub } from "./homes";
 import type { Geo } from "./kit";
+import { sorterSpot } from "./play";
+import { buildSorter } from "./sortPieces";
 import { buildBanner, buildCoping, buildEngine, buildFlags, buildFlowers, buildGearBoard, buildGearStands, buildLamp, buildPost, buildSparkBoard, LAMP_HIGH, MASTS } from "./street";
 import { buildDriveBelt, buildPavements, buildWheelStands, buildWindEngine } from "./works";
 
@@ -67,7 +69,7 @@ export function buildDistrict(district: District): Geo {
       pieces.push(standing(buildLetterHouse(), LETTER_HOUSE), buildSparkBoard(), buildEngine(), buildDriveBelt(), buildPavements());
       break;
     case "east":
-      pieces.push(standing(buildSortingHouse(), SORTING_HOUSE), standing(buildWindEngine(), WIND_ENGINE));
+      pieces.push(standing(buildSortingHouse(), SORTING_HOUSE), standing(buildSorter(), { ...sorterSpot(0, 0, 0), yaw: 0 }), standing(buildWindEngine(), WIND_ENGINE));
       break;
     case "yard":
       pieces.push(standing(buildWorkshop(), WORKSHOP));

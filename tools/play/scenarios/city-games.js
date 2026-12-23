@@ -27,6 +27,8 @@ function closing({ board, closed }) {
   return all.find((setting) => litBy(board, setting).join() === (board.wish || ['lamp']).join());
 }
 const METAL = ['spoon', 'key', 'coin', 'clip', 'foil'];
+/** Whether a thing on Pascal's belt goes by a rule. */
+const fits = (rule, thing) => rule.every(({ is, not }) => (is === 'bow' ? thing.bow : [thing.shape, thing.coat, thing.size].includes(is)) !== not);
 
 module.exports = async (page, h) => {
   const { toWorld, start, state, tap, W, until, teleport } = require('../common')(page, h);
@@ -85,6 +87,15 @@ module.exports = async (page, h) => {
       await page.keyboard.up(key);
       return h.wait(700);
     },
+    sifting: async ({ round, board, at, pick }) => {
+      if (round < 3) return press(fits(board.rule, board.things[at]) ? 'left' : 'right');
+      // The lever, until what has gone through leaves only one of the cards.
+      const seen = board.things.slice(0, at);
+      const can = board.cards.filter((card) => seen.every((thing) => fits(card, thing) === fits(board.rule, thing)));
+      if (can.length > 1 || at < 3) return press('go');
+      const to = board.cards.indexOf(can[0]);
+      return to === pick ? press('up') : towards(pick, to);
+    },
   };
   // Something that does not come out: a row of two cards, a train as it is, the other way, the wires as they are.
   const OTHER = {
@@ -102,7 +113,16 @@ module.exports = async (page, h) => {
     },
   };
   OTHER.beaming = async () => { await page.keyboard.down(KEY.right); await h.wait(1500); await page.keyboard.up(KEY.right); };
-  const WHERE = { coding: [-33, -36.5, Math.PI], gearing: [-36, 4.4, Math.PI], wiring: [0.7, 7, Math.PI], beaming: [0, -33, Math.PI] };
+  OTHER.sifting = async (s) => {
+    if (s.round < 3) return press(fits(s.board.rule, s.board.things[s.at]) ? 'right' : 'left');
+    for (let i = 0; i < 4; i++) { await press('go'); await h.wait(1300); }
+    const wrong = s.board.cards.findIndex((card) => s.board.things.slice(0, 4).some((thing) => fits(card, thing) !== fits(s.board.rule, thing)));
+    for (let i = 0; i < wrong; i++) await press('right');
+    await press('up');
+    await h.wait(400);
+    await shot('sifting-3-look');
+  };
+  const WHERE = { coding: [-33, -36.5, Math.PI], gearing: [-36, 4.4, Math.PI], wiring: [0.7, 7, Math.PI], beaming: [0, -33, Math.PI], sifting: [31.4, 4, Math.PI] };
   for (const id of (process.env.GAMES || 'coding,gearing').split(',')) {
     if (process.env.REST) {
       const [x, z, yaw] = WHERE[id];
@@ -123,7 +143,7 @@ module.exports = async (page, h) => {
       h.log(id, 'round', s && s.round, JSON.stringify({ board: s.board, need: s.need }).slice(0, 300));
       h.log('cost', JSON.stringify(await W(() => window.__WONDER__.stats())));
       await shot(`${id}-${round}-a`);
-      if (process.env.QUIET) { await until((game) => window.__WONDER__.game.getState().activity.game.state.lit, id, 25000); await h.wait(300); await shot(`${id}-${round}-lit`); }
+      if (process.env.QUIET) { await until((game) => window.__WONDER__.game.getState().activity.game.state.lit, id, 60000); await h.wait(300); await shot(`${id}-${round}-lit`); }
       if (process.env.OTHER) { await OTHER[id](s); await h.wait(1500); await shot(`${id}-${round}-other`); await until(() => window.__WONDER__.game.getState().activity.game.state.phase === 'play', null, 20000); }
       let ran = -1;
       const end = Date.now() + 150000;

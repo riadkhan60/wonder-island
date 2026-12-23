@@ -125,7 +125,7 @@ export function numberCity(game: CityGame, number: number): CityStep {
   }
 }
 
-/** A tap on something in the game: a card that is laid, to take it back; a peg; a place in the wire; a mirror; or a box, 0 the one with the rule on it and 1 the other. */
+/** A tap on something in the game: a card that is laid, to take it back; a peg; a place in the wire; a mirror; or a box, 0 the one with the rule on it and 1 the other, and in the third round 2 for the lever. */
 export function tapCity(game: CityGame, at: number): CityStep {
   switch (game.id) {
     case "coding":
@@ -137,6 +137,7 @@ export function tapCity(game: CityGame, at: number): CityStep {
     case "beaming":
       return told("beaming", game, pickMirror(game.state, at));
     case "sifting":
+      if (at === 2 && game.state.round === 3) return told("sifting", game, pressSorting(game.state, "go"));
       return at === 0 || at === 1 ? told("sifting", game, sendTo(game.state, at === 0)) : { game, events: [] };
     default:
       return { game, events: [] };

@@ -3,7 +3,7 @@
  * courts in front of what is worked and played there. The honeycomb is laid
  * wherever this says so, and the ground under it is painted to match.
  */
-import { BEAM_COURT, GEAR_BOARD, GLASS_GARDEN_SITE, HANGAR_SITE, HOME_SITE, LETTER_HOUSE_SITE, MUSIC_SITE, PARK_GEAR_SITE, ROBOT_YARD, SORT_BELT, SQUARE_SITE, TOWER_SITE, WORKSHOP_SITE } from "./sites";
+import { BEAM_COURT, GEAR_BOARD, GLASS_GARDEN_SITE, HANGAR_SITE, HOME_SITE, LETTER_HOUSE_SITE, MUSIC_SITE, PARK_GEAR_SITE, ROBOT_YARD, SORT_BELT, SORTING_SITE, SQUARE_SITE, TOWER_SITE, WORKSHOP_SITE } from "./sites";
 import { pathDistance } from "./terrain";
 
 /** A paved patch: a round one, or an upright box of ground. */
@@ -22,9 +22,9 @@ export const COURTS = {
 
 /** The yards that are laid in honeycomb like the streets. */
 export const YARDS: readonly Yard[] = [
-  // In front of Gordon's board, and in front of the sorting belt, down to the street.
+  // In front of Gordon's board, and before the Sorting House, down to the street.
   box(GEAR_BOARD.x - 6.2, GEAR_BOARD.x + 6.2, GEAR_BOARD.z - 0.4, 3),
-  box(SORT_BELT.gate - 6, SORT_BELT.from + 1.6, SORT_BELT.z - 1.6, 3),
+  box(SORT_BELT.gate - 8.4, SORT_BELT.from + 1.6, SORTING_SITE.z + 3.7, 3),
   // From North Street up to the robots' yard and round it, and on to the workshop's doors.
   box(ROBOT_YARD.x - 2.4, ROBOT_YARD.x + 2.4, COURTS.robots.z + COURTS.robots.halfZ - 0.4, -28),
   box(COURTS.robots.x - COURTS.robots.halfX - 1.4, COURTS.robots.x + COURTS.robots.halfX + 1.4, COURTS.robots.z - COURTS.robots.halfZ - 1.4, COURTS.robots.z + COURTS.robots.halfZ + 1.4),

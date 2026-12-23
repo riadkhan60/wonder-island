@@ -121,6 +121,10 @@ describe("a button, a number or a tap", () => {
     // The left box, with the rule on it, is 0 and the other is 1.
     expect(tapCity(ready("sifting"), 0).events[0]).toMatchObject({ game: "sifting", event: { type: "send", yes: true } });
     expect(tapCity(ready("sifting"), 1).events[0]).toMatchObject({ game: "sifting", event: { type: "send", yes: false } });
+    // The lever is 2: it is there to be pulled in the third round, when the machine does the sorting and not the child.
+    expect(tapCity(ready("sifting", 3), 2).events[0]).toMatchObject({ game: "sifting", event: { type: "send" } });
+    for (const box of [0, 1]) expect(tapCity(ready("sifting", 3), box).events).toEqual([]);
+    for (const round of [1, 2] as const) expect(tapCity(ready("sifting", round), 2).events).toEqual([]);
     const train = ready("gearing", 1);
     if (train.id !== "gearing") throw new Error("not the board");
     const peg = train.state.board.open.find((open) => open !== train.state.pick);

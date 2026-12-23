@@ -4,14 +4,18 @@ import { tapActivity, type ActivityGame } from "@/game/logic/activities";
 import { dealBeams, startBeams } from "@/game/logic/beamCourt";
 import { dealSparks, startSparks } from "@/game/logic/brightSparks";
 import { dealGears, startGears } from "@/game/logic/gearTrain";
+import { startSorting, type SortShape } from "@/game/logic/sortMachine";
 import { useGameStore } from "@/game/state/gameStore";
 import type { Point3 } from "@/game/world/types";
 import { bounds, corners, facesOf } from "@/test/models";
 import { invited } from "@/test/townGames";
-import { mirrorPress, pegPress, sparkPress } from "../boards";
+import { merge } from "../../lib/geometry";
+import { mirrorPress, pegPress, sortPress, sparkPress } from "../boards";
 import { BEAM_PIECES } from "./beamsView";
 import { BENCH_PIECES } from "./benchKit";
-import { boardSpot, courtSpot, sparkSpot, wireMiddle } from "./play";
+import { boardSpot, courtSpot, SORTER, sorterSpot, sparkSpot, wireMiddle } from "./play";
+import { buildToy } from "./sortPieces";
+import { SORT_PIECES } from "./sortView";
 import { SPARK_PIECES } from "./sparksView";
 import { TRAIN_PIECES } from "./trainView";
 import { YARD_PIECES } from "./yardView";
@@ -21,18 +25,20 @@ const at = (x: number, y: number, z: number): Point3 => ({ x, y, z });
 
 describe("the pieces of the city's games", () => {
   it("are all in one batch, no two of them by the same name", () => {
-    const names = [YARD_PIECES, TRAIN_PIECES, SPARK_PIECES, BEAM_PIECES].flatMap((pieces) => Object.keys(pieces));
+    const names = [YARD_PIECES, TRAIN_PIECES, SPARK_PIECES, BEAM_PIECES, SORT_PIECES].flatMap((pieces) => Object.keys(pieces));
     expect(new Set(names).size).toBe(names.length);
     expect(Object.keys(BENCH_PIECES).sort()).toEqual([...names].sort());
   });
 
   it("are none of them inside out: what is nearest to the child is a side that is drawn", () => {
-    // The way the camera looks at each game's pieces: straight at the boards, and down on the yard and the court.
-    const looks: [pieces: Record<string, { build: () => THREE.BufferGeometry }>, down: number][] = [[YARD_PIECES, 0.85], [TRAIN_PIECES, 0], [SPARK_PIECES, 0], [BEAM_PIECES, 1.08]];
+    // The way the camera looks at each game's pieces: straight at the boards, and down on the yard, the court and the belt.
+    const looks: [pieces: Record<string, { build: () => THREE.BufferGeometry }>, down: number][] = [[YARD_PIECES, 0.85], [TRAIN_PIECES, 0], [SPARK_PIECES, 0], [BEAM_PIECES, 1.08], [SORT_PIECES, 0.5]];
     const wrong: string[] = [];
     for (const [pieces, down] of looks) {
       for (const [name, { build }] of Object.entries(pieces)) {
-        const model = build().rotateX(down);
+        // Stripes and spots are only ever seen on what wears them.
+        const [kind, shape] = name.split(":");
+        const model = (kind === "coat" ? merge([build(), buildToy(shape as SortShape)]) : build()).rotateX(down);
         const faces = facesOf(model).filter((face) => Math.abs(face.looks.z) > 0.05);
         const { min, max } = bounds(corners(model));
         let [met, hidden] = [0, 0];
@@ -101,6 +107,14 @@ const BOARDS = {
       const { x, z } = game.state.board.mirrors[place];
       return courtSpot(x, z, 0.5);
     },
+  },
+  sifting: {
+    press: sortPress,
+    game: (): ActivityGame => ({ id: "sifting", state: startSorting(1, 5, 0) }),
+    places: () => [0, 1],
+    // Which box the thing at the gate is on its way to.
+    picked: (game: ActivityGame) => (game.id !== "sifting" || !game.state.sent ? -1 : game.state.sent.yes ? 0 : 1),
+    spot: (_: ActivityGame, place: number) => sorterSpot((place === 0 ? -1 : 1) * SORTER.box.out, 1.1, SORTER.tap),
   },
 } as const;
 const GAMES = Object.keys(BOARDS) as (keyof typeof BOARDS)[];

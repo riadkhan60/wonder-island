@@ -5,9 +5,10 @@ import { BEAMS, beamsNow, dealBeams, startBeams } from "@/game/logic/beamCourt";
 import { dealSparks, WIRE_EDGES, WIRE_NODES } from "@/game/logic/brightSparks";
 import { dealGears, GEARS, gearsNow, GEAR_TEETH } from "@/game/logic/gearTrain";
 import { YARD } from "@/game/logic/robotOrders";
+import { SORTING, startSorting, type SortSeen } from "@/game/logic/sortMachine";
 import { NPCS } from "@/game/world/city/layout";
 import { getScenery, TREE_SIZE } from "@/game/world/city/scenery";
-import { BEAM_COURT, COURT_REST, GEAR_BOARD, ROBOT_YARD, SPARK_BOARD, SWITCH_SITE } from "@/game/world/city/sites";
+import { BEAM_COURT, COURT_REST, GEAR_BOARD, ROBOT_YARD, SORT_BELT, SPARK_BOARD, SWITCH_SITE } from "@/game/world/city/sites";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/city/terrain";
 import type { Point3 } from "@/game/world/types";
 import { corners } from "@/test/models";
@@ -16,7 +17,7 @@ import { newCarry } from "../peaks/carry";
 import { newShot } from "../peaks/shots";
 import type { Solid } from "../../lib/solids";
 import { cogReach } from "./cogs";
-import { benchShot, benchSights, BENCHES, boardSpot, carryAtBench, courtSpot, gapAt, mirrorAt, pegAt, PRIZE_X, ROWS, sparkSpot, STAND, SWITCH, tileSpot, wireMiddle } from "./play";
+import { benchShot, benchSights, BENCHES, BOX_PLACES, boardSpot, carryAtBench, courtSpot, gapAt, mirrorAt, pegAt, PRIZE_X, ROWS, SORTER, sorterAt, sorterSpot, sparkSpot, STAND, SWITCH, thingSpot, tileSpot, TOY_SIZE, wireMiddle } from "./play";
 import { buildScenerySolids, buildSolids } from "./solids";
 import { buildGapPatch, buildLamp, LEVER_ARM } from "./sparkPieces";
 import { stageOf } from "./stage";
@@ -196,6 +197,91 @@ describe("Iris's court in the city", () => {
   });
 });
 
+describe("Pascal's machine in the city", () => {
+  const at = (seen: SortSeen, place = 0) => thingSpot(seen, place);
+  const belt = (place: number) => at({ on: "belt", at: place, yes: false });
+  const tray = (place: number, yes: boolean) => at({ on: "tray", at: place, yes });
+
+  it("has the gate at the west end of the belt, and the things that wait to the east of it, side by side", () => {
+    expect([belt(0).x, belt(0).z]).toEqual([expect.closeTo(SORT_BELT.gate, 6), expect.closeTo(SORT_BELT.z, 6)]);
+    expect(belt(0).y).toBeCloseTo(BASE_HEIGHT + SORT_BELT.height, 6);
+    expect(belt(1).x - belt(0).x).toBeGreaterThan(TOY_SIZE.big + 0.15);
+    expect(belt(2.5).x).toBeCloseTo(SORT_BELT.gate + 2.5 * SORTER.belt.apart, 6);
+    expect(belt(2.5).y).toBeCloseTo(belt(0).y, 6);
+  });
+
+  it("has the box with the rule on it behind the gate at the left and the other at the right, each with a place for all that it is ever given", () => {
+    expect(BOX_PLACES).toBeGreaterThanOrEqual(SORTING.tray);
+    for (const yes of [true, false]) {
+      const places = Array.from({ length: BOX_PLACES }, (_, i) => tray(i, yes));
+      places.forEach((p, i) => {
+        expect(p.x < SORT_BELT.gate).toBe(yes);
+        expect(p.z).toBeLessThan(SORT_BELT.z - SORTER.belt.half);
+        // As far as the biggest of them reaches it is in its box, and clear of every other.
+        expect(Math.abs(p.x - SORT_BELT.gate) - TOY_SIZE.big / 2).toBeGreaterThan(SORTER.box.out - SORTER.box.half);
+        expect(Math.abs(p.x - SORT_BELT.gate) + TOY_SIZE.big / 2).toBeLessThan(SORTER.box.out + SORTER.box.half);
+        for (const other of places.slice(i + 1)) expect(Math.max(Math.abs(other.x - p.x), Math.abs(other.z - p.z))).toBeGreaterThan(TOY_SIZE.big);
+      });
+      // Whatever comes later need not climb over what is there already: the back is filled first, and the far side before the near one.
+      expect(places[0].z).toBeLessThan(places[places.length - 1].z);
+    }
+  });
+
+  it("sends a thing on a way without a jump, from the gate to its place, and as far as the edge of a box where it does not belong", () => {
+    for (const yes of [true, false]) {
+      for (let place = 0; place < BOX_PLACES; place++) {
+        const way = (t: number) => ({ ...at({ on: "way", at: t, yes }, place) });
+        const [start, end] = [way(0), way(1)];
+        const goal = tray(place, yes);
+        for (const key of ["x", "y", "z"] as const) {
+          expect(start[key]).toBeCloseTo(belt(0)[key], 5);
+          expect(end[key]).toBeCloseTo(goal[key], 5);
+        }
+        let last = start;
+        for (let t = 0.01; t <= 1; t += 0.01) {
+          const now = way(t);
+          expect(Math.hypot(now.x - last.x, now.y - last.y, now.z - last.z)).toBeLessThan(0.14);
+          // Never lower than where it comes from, and always towards its own side.
+          expect(now.y).toBeGreaterThan(start.y - 1e-6);
+          expect((now.x - SORT_BELT.gate) * (yes ? -1 : 1)).toBeGreaterThan(-1e-6);
+          // Clear of the thing that waits next, unless it is higher than that.
+          if (Math.abs(now.x - belt(1).x) < TOY_SIZE.big * 0.9 && Math.abs(now.z - belt(1).z) < TOY_SIZE.big * 0.9) expect(Math.max(now.y - belt(1).y, Math.abs(now.z - belt(1).z)), `${t}`).toBeGreaterThan(0.3);
+          last = now;
+        }
+        const turned = way(SORTING.reach);
+        expect(turned.z).toBeLessThan(SORT_BELT.z - 0.4);
+        expect(turned.z).toBeGreaterThan(sorterSpot(0, 0, SORTER.box.rows[0].back).z);
+      }
+    }
+  });
+
+  it("finds what a finger on it means: a box or its sign, in the third round the lever, and nothing where the others wait", () => {
+    const [first, third] = [startSorting(1, 5, 0), startSorting(3, 5, 0)];
+    // Fingers land on an upright sheet of air in front of the boxes, along the line from the camera to what is meant.
+    const shot = benchShot("sifting", 1, 640, 360, newShot());
+    const finger = (p: Point3) => {
+      const t = (sorterSpot(0, 0, SORTER.tap).z - shot.z) / (p.z - shot.z);
+      return { x: shot.x + (p.x - shot.x) * t, y: shot.y + (p.y - shot.y) * t, z: shot.z + (p.z - shot.z) * t };
+    };
+    const up = (p: Point3, by: number) => ({ ...p, y: p.y + by });
+    for (let i = 0; i < BOX_PLACES; i++) {
+      for (const high of [0.05, 0.35, 0.65]) {
+        expect(sorterAt(first, finger(up(tray(i, true), high))), `left ${i} ${high}`).toBe(0);
+        expect(sorterAt(first, finger(up(tray(i, false), high))), `right ${i} ${high}`).toBe(1);
+        expect(sorterAt(third, finger(up(tray(i, true), high)))).toBe(-1);
+        expect(sorterAt(third, finger(up(tray(i, false), high)))).toBe(-1);
+      }
+    }
+    const { sign, lever } = SORTER;
+    for (const [out, high] of [[0, 0], [-0.7, 0.3], [0.6, -0.35]]) expect(sorterAt(first, finger(sorterSpot(-sign.out + out, sign.up + high, sign.back)))).toBe(0);
+    const knob = finger(sorterSpot(-lever.out - Math.sin(lever.swing) * lever.long, lever.up + Math.cos(lever.swing) * lever.long, 0));
+    expect(sorterAt(third, knob)).toBe(2);
+    expect(sorterAt(third, finger(sorterSpot(-lever.out, lever.up - 0.2, -0.3)))).toBe(2);
+    expect(sorterAt(first, knob)).toBe(-1);
+    for (const place of [0, 1, 1.6]) for (const state of [first, third]) expect(sorterAt(state, finger(up(belt(place), 0.25))), `belt ${place}`).toBe(-1);
+  });
+});
+
 describe("Milo at the games of the city's benches", () => {
   const solids = [...buildSolids(), ...buildScenerySolids()];
 
@@ -296,13 +382,23 @@ describe("Milo at the games of the city's benches", () => {
       expect(across(courtSpot(-1.1, -6), courtSpot(1.1, -6), court), `${width} by ${height}`).toBeGreaterThan(30);
       // From high enough that a square of its floor is seen nearly as deep as it is wide.
       expect(across(courtSpot(0, -1.1), courtSpot(0, 1.1), court) / across(courtSpot(-1.1, 0), courtSpot(1.1, 0), court), `${width} by ${height}`).toBeGreaterThan(0.8);
+      // The thing at Pascal's gate, a big one and a small one, and a small one at the very back of a box.
+      const belt = eye("sifting", 1, width, height);
+      const wide = (p: Point3, size: number) => across({ ...p, x: p.x - size / 2 }, { ...p, x: p.x + size / 2 }, belt);
+      const gate = thingSpot({ on: "belt", at: 0, yes: false }, 0);
+      expect(wide(gate, TOY_SIZE.big), `${width} by ${height}`).toBeGreaterThan(50);
+      expect(wide(gate, TOY_SIZE.small), `${width} by ${height}`).toBeGreaterThan(29);
+      const back = thingSpot({ on: "tray", at: 0, yes: true }, 0);
+      expect(wide(back, TOY_SIZE.small), `${width} by ${height}`).toBeGreaterThan(24);
+      // Wherever they stand, a big one looks bigger than a small one.
+      expect(wide(back, TOY_SIZE.big), `${width} by ${height}`).toBeGreaterThan(wide(gate, TOY_SIZE.small) * 1.15);
     }
   });
 
   it("has nothing between the camera and what is played with, and the camera itself is in the open", () => {
     const trees: Solid[] = getScenery().trees.map((tree, i) => ({ shape: "drum", of: `tree ${i}`, x: tree.x, y: tree.y + (TREE_SIZE[tree.kind].height * tree.scale) / 2, z: tree.z, radius: TREE_SIZE[tree.kind].reach * tree.scale, half: (TREE_SIZE[tree.kind].height * tree.scale) / 2 }));
     const friends: Solid[] = NPCS.map((npc) => ({ shape: "drum", of: npc.id, x: npc.x, y: npc.y + 1.2, z: npc.z, radius: 0.9, half: 1.2 }));
-    const own = { coding: ["tock", "tick", "crate"], gearing: ["gear-board", "gear-works"], wiring: ["spark-board"], beaming: ["lantern", "mirror", "turntable", "tub", "flower", "hedge"] } as Record<string, string[]>;
+    const own = { coding: ["tock", "tick", "crate"], gearing: ["gear-board", "gear-works"], wiring: ["spark-board"], beaming: ["lantern", "mirror", "turntable", "tub", "flower", "hedge"], sifting: ["sorter"] } as Record<string, string[]>;
     // What is in the way, by name: asked once at the end, for there are a great many lines to look along.
     const met = new Set<string>();
     for (const id of BENCHES) {

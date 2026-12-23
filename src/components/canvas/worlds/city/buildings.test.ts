@@ -27,7 +27,7 @@ import {
   supportHeight,
   TOWER,
 } from "@/game/world/city/layout";
-import { AVENUE, CIRCUIT, GAME_ROOMS, GEAR_TRAIN_Z, PAVEMENT, SPAWN } from "@/game/world/city/sites";
+import { AVENUE, CIRCUIT, GAME_ROOMS, GEAR_TRAIN_Z, PAVEMENT, SORT_BELT, SORTING_SITE, SPAWN } from "@/game/world/city/sites";
 import { pathDistance, terrainHeight } from "@/game/world/city/terrain";
 import { TUBE, TUBE_LINE } from "@/game/world/city/tube";
 import { bridgeDeckHeight } from "@/game/world/props";
@@ -40,9 +40,10 @@ import { buildGearWorks, buildHangar, buildHouse, buildLetterHouse, buildSorting
 import { cogReach, COG_THICK } from "./cogs";
 import { buildDistrict, DISTRICTS } from "./districts";
 import { buildGardenFrame, buildHome, buildPan, buildTub, GLASS, POT } from "./homes";
-import { BRASS, COPPER, ENAMEL, SIGN_PAINT } from "./palette";
-import { sparkSpot, SWITCH } from "./play";
+import { BRASS, COPPER, ENAMEL, SIGN_PAINT, SORT_PAINT } from "./palette";
+import { SORTER, sorterSpot, sparkSpot, SWITCH, TOY_SIZE } from "./play";
 import { buildRail, buildScenerySolids, buildSolids } from "./solids";
+import { drawSorting, newSortView, SORT_PIECES } from "./sortView";
 import { LEVER_ARM } from "./sparkPieces";
 import { BANNER, BOARD_PAINT, buildBanner, buildCityBridge, buildCoil, buildCoping, buildEngine, buildFlags, buildGearBoard, buildGearStands, buildLamp, buildPost, buildReel, buildSparkBoard, LAMP_HIGH } from "./street";
 import { drawYard, newYardView, YARD_PIECES } from "./yardView";
@@ -51,7 +52,7 @@ type Geo = THREE.BufferGeometry;
 
 const BUILDINGS: [string, () => Geo, reach: number][] = [
   ["Gear Works", buildGearWorks, 6.7],
-  ["Sorting House", buildSortingHouse, 8.8],
+  ["Sorting House", buildSortingHouse, 9],
   ["workshop", buildWorkshop, 3.8],
   ["tower", buildTower, 5.6],
   ["Letter House", buildLetterHouse, 3.4],
@@ -73,6 +74,32 @@ function look(mesh: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3): { far: 
   return { far: hits[0].distance, drawn: hits.filter((hit) => hit.distance < hits[0].distance + 2e-3).some((hit) => hit.face!.normal.dot(way) < 0) };
 }
 const seen = (geometry: Geo) => new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+
+/** A great model cut up by which square of the ground its triangles are over, so that what is round a place can be looked at without going through all of it. */
+function bySquares(geometry: Geo, side = 4): (x: number, z: number) => THREE.Mesh {
+  const flat = geometry.index ? geometry.toNonIndexed() : geometry;
+  const points = flat.attributes.position.array;
+  const squares = new Map<string, number[]>();
+  const square = (value: number) => Math.floor(value / side);
+  for (let i = 0; i < points.length; i += 9) {
+    const [xs, zs] = [[points[i], points[i + 3], points[i + 6]], [points[i + 2], points[i + 5], points[i + 8]]];
+    for (let a = square(Math.min(...xs)); a <= square(Math.max(...xs)); a++) {
+      for (let b = square(Math.min(...zs)); b <= square(Math.max(...zs)); b++) {
+        const key = `${a},${b}`;
+        const list = squares.get(key);
+        if (list) list.push(i);
+        else squares.set(key, [i]);
+      }
+    }
+  }
+  return (x, z) => {
+    const [a, b] = [square(x), square(z)];
+    const all = new Set([-1, 0, 1].flatMap((da) => [-1, 0, 1].flatMap((db) => squares.get(`${a + da},${b + db}`) ?? [])));
+    const near = new THREE.BufferGeometry();
+    near.setAttribute("position", new THREE.Float32BufferAttribute([...all].flatMap((i) => Array.from(points.slice(i, i + 9))), 3));
+    return seen(near);
+  };
+}
 
 describe("the buildings of Cogwheel City", () => {
   it.each(BUILDINGS)("make the %s painted, standing in the ground, inside its patch and not too costly", (_, build, reach) => {
@@ -142,8 +169,8 @@ describe("the buildings of Cogwheel City", () => {
 
   it("keep all of it to a cost a phone can draw, in seven pieces", () => {
     const cost = DISTRICTS.map((district) => triangles(buildDistrict(district)));
-    for (const each of cost) expect(each).toBeLessThan(12000);
-    expect(cost.reduce((sum, each) => sum + each, 0)).toBeLessThan(62000);
+    for (const each of cost) expect(each).toBeLessThan(13500);
+    expect(cost.reduce((sum, each) => sum + each, 0)).toBeLessThan(64000);
   });
 });
 
@@ -154,10 +181,11 @@ describe("what stops Milo in the city", () => {
   const low = solids.filter(onGround);
   let city: THREE.Mesh;
   beforeAll(() => {
-    // The yard and the court as they stand while nobody plays are drawn piece by piece, and not with the rest.
+    // The yard, the court and the belt as they stand while nobody plays are drawn piece by piece, and not with the rest.
     const pieces: Geo[] = [];
     drawYard((piece, at) => pieces.push(YARD_PIECES[piece].build().applyMatrix4(at)), null, newYardView(), 0, 0);
     drawBeams((piece, at) => pieces.push(BEAM_PIECES[piece].build().applyMatrix4(at)), () => {}, null, newBeamsView(), 0, 0);
+    drawSorting((piece, at) => pieces.push(SORT_PIECES[piece].build().applyMatrix4(at)), () => {}, null, newSortView(), 0, 0);
     city = seen(merge([...DISTRICTS.map(buildDistrict), ...pieces]));
   });
 
@@ -171,7 +199,7 @@ describe("what stops Milo in the city", () => {
   });
 
   it("keeps the streets, the race road and the rooms of the games free", () => {
-    const own: Record<string, string[]> = { "Bright Sparks": ["spark-board"], "Gear Train": ["gear-board"], "Robot Orders": ["tock", "tick", "crate"], "Bounce the Beam": ["lantern", "mirror", "turntable", "tub", "flower", "hedge"] };
+    const own: Record<string, string[]> = { "Bright Sparks": ["spark-board"], "Gear Train": ["gear-board"], "Robot Orders": ["tock", "tick", "crate"], "Bounce the Beam": ["lantern", "mirror", "turntable", "tub", "flower", "hedge"], "the Sorting Machine": ["sorter"] };
     for (const solid of low) {
       if (solid.of === "water-wheel") continue;
       const reach = solid.shape === "drum" ? solid.radius : Math.hypot(solid.halfWide, solid.halfDeep);
@@ -214,6 +242,7 @@ describe("what stops Milo in the city", () => {
   });
 
   it("has a wall to be seen wherever he is stopped", () => {
+    const round = bySquares(city.geometry);
     for (const solid of low) {
       if (solid.of === "water-wheel") continue;
       const ground = terrainHeight(solid.x, solid.z);
@@ -226,7 +255,7 @@ describe("what stops Milo in the city", () => {
         // At the height of his knees or of his eyes: a board on legs is seen over the gap under it.
         const seenAt = [0.55, 1.2].map((up) => {
           const y = ground + Math.min(up, solid.y + solid.half - ground - 0.12);
-          return look(city, from.clone().setY(y), new THREE.Vector3(solid.x, y, solid.z))?.far ?? Infinity;
+          return look(round(from.x, from.z), from.clone().setY(y), new THREE.Vector3(solid.x, y, solid.z))?.far ?? Infinity;
         });
         expect(Math.min(...seenAt), `${solid.of} from ${dx.toFixed(1)}, ${dz.toFixed(1)}`).toBeLessThan(0.6 + 0.45);
       }
@@ -377,6 +406,38 @@ describe("what stands along the streets", () => {
     expect(on.max.x).toBeLessThan(leaf.max.x + 0.16);
     // Seen beside the knob while the lever is over at the other side.
     expect(on.max.x - on.min.x).toBeGreaterThan(0.4);
+  });
+});
+
+describe("Pascal's bench before the Sorting House", () => {
+  const house = () => buildSortingHouse().translate(SORTING_SITE.x, terrainHeight(SORTING_SITE.x, SORTING_SITE.z), SORTING_SITE.z);
+  const foot = sorterSpot(0, 0, 0);
+
+  it("is clear of the wall, its door, and the round shapes over it, which are seen over the sign", () => {
+    const wall = SORTING_SITE.z + SIZES.sorting.front;
+    expect(foot.z - SORTER.sign.back - 0.2).toBeGreaterThan(wall + 0.12);
+    const door = bounds(paintedIn(house(), ENAMEL.red).filter((p) => p.z > wall && p.y < foot.y + 2));
+    expect(foot.x - SORTER.box.out - SORTER.box.half).toBeGreaterThan(door.max.x + 0.3);
+    const shapes = bounds(paintedIn(house(), COPPER.dark).filter((p) => p.z > wall && p.z < wall + 0.4 && p.y > foot.y + 2.2 && p.y < foot.y + SIZES.sorting.wall - 0.1));
+    expect(shapes.min.y).toBeGreaterThan(foot.y + SORTER.sign.up + SORTER.sign.high + 0.08);
+    // Under the eaves they are whole.
+    expect(shapes.max.y).toBeLessThan(foot.y + SIZES.sorting.wall - 0.08);
+  });
+
+  it("has the mouth of the pipe over the belt's far end, with room under it for the biggest thing with a bow", () => {
+    const mouth = bounds(paintedIn(house(), BRASS.light).filter((p) => p.x > SORTING_SITE.x + SIZES.sorting.half + 0.3));
+    expect((mouth.min.x + mouth.max.x) / 2).toBeCloseTo(SORT_BELT.from, 1);
+    expect((mouth.min.z + mouth.max.z) / 2).toBeCloseTo(SORT_BELT.z, 1);
+    const over = mouth.min.y - foot.y - SORT_BELT.height;
+    expect(over).toBeGreaterThan(TOY_SIZE.big * 1.35);
+    expect(over).toBeLessThan(TOY_SIZE.big * 1.35 + 0.3);
+    // As wide as what comes out of it.
+    expect(mouth.max.x - mouth.min.x).toBeGreaterThan(TOY_SIZE.big + 0.2);
+  });
+
+  it("stands in the east with the house, and once only", () => {
+    const signs = DISTRICTS.map((district) => paintedIn(buildDistrict(district), SORT_PAINT.sign).filter((p) => Math.hypot(p.x - foot.x, p.z - foot.z) < 4).length);
+    expect(signs.map((many) => many > 0)).toEqual(DISTRICTS.map((district) => district === "east"));
   });
 });
 

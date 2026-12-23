@@ -20,13 +20,13 @@ import { BENCH, BENCH_SPREAD, newBench, stirred, tickBench, tried, wellDone, typ
 
 export const SORTING = {
   turns: 3,
-  /** The things on the belt, in each turn of each round, and the most there are in one box. */
+  /** The things on the belt, in each turn of each round, and the most there ever are in one box. */
   things: [
     [6, 6, 6],
     [7, 7, 7],
     [6, 6, 7],
   ],
-  tray: 5,
+  tray: 4,
   colours: 5,
   /** The things that must have gone through the machine before a card can be told. */
   watch: 3,

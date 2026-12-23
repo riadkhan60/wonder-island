@@ -51,6 +51,9 @@ export interface Look {
   pitch: number;
 }
 
+/** How far off the nearest thing that is played with is at least, in metres: what stands nearer than 4 before the lens begins to melt away (see `materials.ts`). */
+const NEAREST = 4.2;
+
 /** What only has to be somewhere on the screen may be anywhere but at its very rim. */
 const WHOLE: Stage = { left: -0.97, right: 0.97, top: 0.97, bottom: -0.97 };
 
@@ -66,8 +69,8 @@ const WHOLE: Stage = { left: -0.97, right: 0.97, top: 0.97, bottom: -0.97 };
  * with its distance; and so for the other three. Every two points together
  * say how far forward the camera may come before one of them leaves by one
  * edge or the other by the edge across from it. It comes as far as the
- * tightest pair allows, and stands in the middle of what room is left the
- * other way.
+ * tightest pair allows, and never nearer than `NEAREST`; and it stands in
+ * the middle of what room is left the other way.
  */
 export function stageShot(played: readonly Point3[], also: readonly Point3[], aspect: number, stage: Stage, look: Look, out: ShotRuntime): ShotRuntime {
   const [level, down] = [Math.cos(look.pitch), Math.sin(look.pitch)];
@@ -86,7 +89,7 @@ export function stageShot(played: readonly Point3[], also: readonly Point3[], as
       bottom: part.bottom * tall,
     };
   });
-  let forward = Infinity;
+  let forward = Math.min(...points.slice(0, played.length).map((p) => p.ahead)) - NEAREST;
   for (const a of points) {
     for (const b of points) {
       forward = Math.min(forward, (b.side - a.side + a.right * a.ahead - b.left * b.ahead) / (a.right - b.left));

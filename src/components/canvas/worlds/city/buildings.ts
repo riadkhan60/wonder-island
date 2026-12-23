@@ -95,13 +95,16 @@ function toys(y: number): Geo[] {
   ];
 }
 
+/** How high the round shapes over the Sorting House's front are: over the sign of the machine, and under the eaves. */
+const EMBLEMS = 3.38;
+
 /** Pascal's Sorting House: things come in by the funnel on its roof, and go down a pipe to the belt in front of it. */
 export function buildSortingHouse(): Geo {
   const { half, back, front, wall, roof } = SIZES.sorting;
   const middle = (back + front) / 2;
   const top = wall + 0.25 + roof;
-  const emblem = (shape: Geo, colour: string, x: number) => [...moved(porthole(0.82, ENAMEL.cream, COPPER.dark), x, 3, front + 0.03), part(shape, colour, { p: [x, 3, front + 0.14] })];
-  const triangle = new THREE.Shape([new THREE.Vector2(-0.5, -0.36), new THREE.Vector2(0.5, -0.36), new THREE.Vector2(0, 0.52)]);
+  const emblem = (shape: Geo, colour: string, x: number) => [...moved(porthole(0.74, ENAMEL.cream, COPPER.dark), x, EMBLEMS, front + 0.03), part(shape, colour, { p: [x, EMBLEMS, front + 0.14] })];
+  const triangle = new THREE.Shape([new THREE.Vector2(-0.46, -0.33), new THREE.Vector2(0.46, -0.33), new THREE.Vector2(0, 0.48)]);
   return merge([
     ...walls(half, back, front, wall, WALL.butter, "#efcf86"),
     ...corners(half, back, front, wall),
@@ -113,17 +116,17 @@ export function buildSortingHouse(): Geo {
     part(cylinder(1.06, 1.06, 0.3, 14), COPPER.dark, { p: [0, top + 0.32, 0] }),
     ...toys(top + 1.95),
     // A circle, a square and a triangle over the front: a house where things are sorted.
-    ...emblem(cylinder(0.46, 0.46, 0.14, 16).rotateX(Math.PI / 2), ENAMEL.red, -2.75),
-    ...emblem(box(0.8, 0.8, 0.14), ENAMEL.blue, 0),
+    ...emblem(cylinder(0.42, 0.42, 0.14, 16).rotateX(Math.PI / 2), ENAMEL.red, -2.75),
+    ...emblem(box(0.72, 0.72, 0.14), ENAMEL.blue, 0),
     ...emblem(extrude(triangle, 0.14, 0), ENAMEL.green, 2.75),
     ...moved(door(1.4, 1.95, ENAMEL.red), -2.75, 0, front + 0.02),
     ...[-1, 1].flatMap((side) => [-1.8, 1.4].flatMap((z) => moved(tallWindow(0.8, 1.7), side * (half + 0.03), 1.5, z, (side * Math.PI) / 2))),
     ...[-2.4, 0, 2.4].flatMap((x) => moved(tallWindow(0.8, 1.7), x, 1.5, back - 0.03, Math.PI)),
     // The pipe that lets things down to the belt, its mouth over the belt's east end.
-    paint(tube([{ p: [1.2, top + 0.3, 0.6], r: 0.4 }, { p: [3.6, top + 0.25, 1.6], r: 0.4 }, { p: [5.35, wall + 0.6, 3.6], r: 0.4 }, { p: [5.4, 3.4, 5.7], r: 0.4 }, { p: [5.4, 2.55, 6.1], r: 0.42 }], 10, 4), COPPER.light),
-    part(cylinder(0.5, 0.56, 0.3, 12), BRASS.light, { p: [5.4, 2.42, 6.1] }),
-    part(cylinder(0.4, 0.4, 0.02, 12), COPPER.deep, { p: [5.4, 2.26, 6.1] }),
-    paint(rod([5.4, 3.1, 5.8], [4.3, 3.6, front - 0.1], 0.07, 5), COPPER.dark),
+    paint(tube([{ p: [1.2, top + 0.3, 0.6], r: 0.4 }, { p: [3.6, top + 0.25, 1.6], r: 0.4 }, { p: [5.35, wall + 0.6, 3.6], r: 0.4 }, { p: [5.4, 3.1, 5.9], r: 0.4 }, { p: [5.4, 2, 6.4], r: 0.42 }], 10, 4), COPPER.light),
+    part(cylinder(0.5, 0.56, 0.3, 12), BRASS.light, { p: [5.4, 1.88, 6.4] }),
+    part(cylinder(0.4, 0.4, 0.02, 12), COPPER.deep, { p: [5.4, 1.72, 6.4] }),
+    paint(rod([5.4, 2.9, 6], [4.3, 3.6, front - 0.1], 0.07, 5), COPPER.dark),
   ]);
 }
 

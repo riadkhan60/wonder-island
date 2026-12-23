@@ -86,7 +86,7 @@ export const ENGINE_SITE = { x: -7.7, z: 17.3, radius: 1.2 } as const;
 
 /** The Sorting House, and the belt that runs along the front of it, from the east to the gate and the two boxes. */
 export const SORTING_SITE = { x: 32, z: -8, radius: 5.2 } as const;
-export const SORT_BELT = { x: 32, z: -1.9, from: 37.4, gate: 30.2, height: 1.15 } as const;
+export const SORT_BELT = { z: -1.6, from: 37.4, gate: 32.6, height: 0.6 } as const;
 
 /** The Robot Yard: square tiles, `cols` across from the west and `rows` down from the north. */
 export const ROBOT_YARD = { x: -33, z: -45, tile: 1.8, cols: 7, rows: 6 } as const;

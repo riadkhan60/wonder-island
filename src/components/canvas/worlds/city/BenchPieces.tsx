@@ -5,24 +5,27 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { gameEvents } from "@/game/state/events";
 import { runtime } from "@/game/state/runtime";
-import { BEAM_COURT, GEAR_BOARD, ROBOT_YARD, SPARK_BOARD } from "@/game/world/city/sites";
+import { BEAM_COURT, GEAR_BOARD, ROBOT_YARD, SORT_BELT, SPARK_BOARD } from "@/game/world/city/sites";
 import type { Point3 } from "@/game/world/types";
 import { lessMotion } from "../../camera/CameraRig";
 import { spawnBurst } from "../../effects/particleBus";
 import { getGlowTexture, propMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
-import { mirrorPress, pegPress, sparkPress } from "../boards";
+import { mirrorPress, pegPress, sortPress, sparkPress } from "../boards";
 import { CONFETTI, frameStep, gameOn, GOLD, HALO, haloPulse } from "../canyon/inPlay";
 import { beamsGlow, drawBeams, newBeamsView } from "./beamsView";
 import { BENCH_PIECES, type BenchPiece } from "./benchKit";
 import { OFF } from "./gearPieces";
 import { LIGHT_PIECES, newLightMaterial, type LightPiece } from "./lights";
 import { newPieceKit, type PieceKit } from "./pieceKit";
-import { boardSpot, courtSpot, sparkSpot, tileSpot, type BenchGame } from "./play";
+import { boardSpot, courtSpot, LOOKS, SORTER, sorterSpot, sparkSpot, tileSpot, type BenchGame } from "./play";
+import { drawSorting, newSortView, sortGlow } from "./sortView";
 import { drawSparks, newSparksView, sparksGlow } from "./sparksView";
 import { drawTrain, newTrainView, trainGlow } from "./trainView";
 import { drawYard, newYardView } from "./yardView";
 
+/** The ground under the gate of Pascal's belt. */
+const UNDER_GATE = { x: SORT_BELT.gate, z: SORT_BELT.z } as const;
 /** What a game is played with is drawn from this near to Milo, in metres, and always while the game is on. */
 const NEAR = 50;
 const near = (at: { x: number; z: number }) => Math.hypot(runtime.player.x - at.x, runtime.player.z - at.z) < NEAR;
@@ -33,8 +36,14 @@ const MIDDLES: Readonly<Record<BenchGame, Point3>> = {
   gearing: boardSpot(0, GEAR_BOARD.height / 2, 0.5),
   wiring: sparkSpot(0, SPARK_BOARD.height / 2, 0.5),
   beaming: courtSpot(0, 0, 1.4),
+  sifting: sorterSpot(0, 1.5, 0.4),
 };
 const isPlayedHere = (id: string): id is BenchGame => id in MIDDLES;
+
+/** The upright sheet of air before Pascal's boxes that is pressed: as wide as both of them, and as high as the sign. */
+const TAP_BELT = { wide: (SORTER.box.out + SORTER.box.half + 0.3) * 2, high: 3.2 } as const;
+/** From how far off Pascal's machine looks at Milo. */
+const NOTICED = 14;
 
 /**
  * What the games at the city's benches are played with, each thing in its
@@ -46,7 +55,7 @@ export function BenchPieces() {
   const { animatedNature } = useQuality();
   const place = useRef<THREE.Group>(null);
   const halo = useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>>(null);
-  const held = useRef({ kit: null as PieceKit<BenchPiece> | null, light: null as PieceKit<LightPiece> | null, yard: newYardView(), train: newTrainView(), sparks: newSparksView(), court: newBeamsView() });
+  const held = useRef({ kit: null as PieceKit<BenchPiece> | null, light: null as PieceKit<LightPiece> | null, yard: newYardView(), train: newTrainView(), sparks: newSparksView(), court: newBeamsView(), belt: newSortView() });
   const { glow, square, taps } = useMemo(
     () => ({
       // It lies flat on what it is on, a board or the ground: one that faced the camera would lean into the board with its upper edge, and be cut off there.
@@ -56,6 +65,7 @@ export function BenchPieces() {
         gears: new THREE.PlaneGeometry(GEAR_BOARD.width, GEAR_BOARD.height),
         wires: new THREE.PlaneGeometry(SPARK_BOARD.width, SPARK_BOARD.height),
         court: new THREE.PlaneGeometry(BEAM_COURT.halfX * 2, BEAM_COURT.halfZ * 2).rotateX(-Math.PI / 2),
+        belt: new THREE.PlaneGeometry(TAP_BELT.wide, TAP_BELT.high),
       },
     }),
     [],
@@ -95,6 +105,13 @@ export function BenchPieces() {
           if (flower) spawnBurst({ ...courtSpot(flower.x, flower.z, 1.3), count: 14, colors: GOLD, speed: 2.6, lift: 2, gravity: 3, life: 1, size: 0.22 });
           return;
         }
+        // What shows why a card is not the rule hops for all to see; and after the wrong box, what was told of swells on the sign.
+        if (game === "sifting" && event.type === "other") {
+          const { belt } = held.current;
+          const things = gameOn(game)?.board.things ?? [];
+          if (event.why === "card") belt.shown = { thing: things.indexOf(event.thing), since: 0 };
+          else belt.told = { parts: (event.yes ? (gameOn(game)?.board.rule ?? []) : event.misses).map((part) => part.is), since: 0 };
+        }
         if (event.type === "finish") spawnBurst({ ...at, y: at.y + 0.8, count: 30, colors: CONFETTI, speed: 4.2, lift: 3, gravity: 5, life: 1.5, size: 0.26 });
         else if (event.type === "right") spawnBurst({ ...at, count: 18, colors: GOLD, speed: 3.2, lift: 2, gravity: 3, life: 1, size: 0.22 });
       }),
@@ -102,37 +119,43 @@ export function BenchPieces() {
   );
 
   useFrame((_, rawDelta) => {
-    const { kit, light, yard, train, sparks, court } = held.current;
+    const { kit, light, yard, train, sparks, court, belt } = held.current;
     if (!kit || !light) return;
     const dt = frameStep(rawDelta);
     const { time } = runtime;
     const calm = lessMotion?.matches ?? false;
     kit.begin();
     light.begin();
-    const [orders, gears, wires, beams] = [gameOn("coding"), gameOn("gearing"), gameOn("wiring"), gameOn("beaming")];
+    const [orders, gears, wires, beams, sorts] = [gameOn("coding"), gameOn("gearing"), gameOn("wiring"), gameOn("beaming"), gameOn("sifting")];
     if (orders || near(ROBOT_YARD)) drawYard(kit.put, orders, yard, dt, time, calm);
     if (gears || near(GEAR_BOARD)) drawTrain(kit.put, gears, train, dt, time, !animatedNature);
     if (wires || near(SPARK_BOARD)) drawSparks(kit.put, light.put, wires, sparks, dt, time, wires ? calm : calm || !animatedNature);
     if (beams || near(BEAM_COURT)) drawBeams(kit.put, light.put, beams, court, dt, time, beams ? calm : calm || !animatedNature);
+    if (sorts || near(UNDER_GATE)) {
+      const { x, y, z } = runtime.player;
+      const comes = !sorts && Math.hypot(x - UNDER_GATE.x, z - UNDER_GATE.z) < NOTICED;
+      drawSorting(kit.put, light.put, sorts, belt, dt, time, sorts ? calm : calm || !animatedNature, comes ? { x, y: y + 1, z } : null);
+    }
     kit.end();
     light.end();
 
     // The light round the next step.
     const ring = halo.current!;
-    const [onGears, onWires, onFloor] = [gears && trainGlow(gears), wires && sparksGlow(wires), beams && beamsGlow(beams)];
+    const [onGears, onWires, onFloor, onSorter] = [gears && trainGlow(gears), wires && sparksGlow(wires), beams && beamsGlow(beams), sorts && sortGlow(sorts)];
     if (onGears) boardSpot(onGears.x, onGears.y, OFF.ring, ring.position);
     if (onWires) sparkSpot(onWires.x, onWires.y, OFF.ring, ring.position);
     if (onFloor) courtSpot(onFloor.x, onFloor.z, 0.05, ring.position);
-    const lit = onGears ?? onWires ?? onFloor;
+    if (onSorter) sorterSpot(onSorter.out, onSorter.up, onSorter.back, ring.position);
+    const lit = onGears ?? onWires ?? onFloor ?? onSorter;
     ring.visible = lit !== null;
     if (!lit) return;
     const { bright, size } = haloPulse(calm ? 0 : time);
     ring.material.opacity = bright;
-    ring.rotation.x = onFloor ? -Math.PI / 2 : 0;
+    ring.rotation.x = onFloor ? -Math.PI / 2 : onSorter ? -LOOKS.sifting.pitch : 0;
     ring.scale.setScalar(lit.size * size);
   });
 
-  const [board, wired, court] = [boardSpot(0, GEAR_BOARD.height / 2, OFF.big), sparkSpot(0, SPARK_BOARD.height / 2, OFF.big), courtSpot(0, 0, 0.5)];
+  const [board, wired, court, boxes] = [boardSpot(0, GEAR_BOARD.height / 2, OFF.big), sparkSpot(0, SPARK_BOARD.height / 2, OFF.big), courtSpot(0, 0, 0.5), sorterSpot(0, TAP_BELT.high / 2, SORTER.tap)];
   return (
     <>
       <group ref={place} />
@@ -140,6 +163,7 @@ export function BenchPieces() {
       <mesh name="where Gordon's board is tapped" geometry={taps.gears} position={[board.x, board.y, board.z]} visible={false} {...pegPress} />
       <mesh name="where Greta's board is tapped" geometry={taps.wires} position={[wired.x, wired.y, wired.z]} visible={false} {...sparkPress} />
       <mesh name="where Iris's court is tapped" geometry={taps.court} position={[court.x, court.y, court.z]} visible={false} {...mirrorPress} />
+      <mesh name="where Pascal's machine is tapped" geometry={taps.belt} position={[boxes.x, boxes.y, boxes.z]} visible={false} {...sortPress} />
     </>
   );
 }

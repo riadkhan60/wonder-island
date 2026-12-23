@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHIMES, HOME, JOEY_BEDS, MUSIC_BOX, NPCS, SIGNPOST } from "./layout";
 import { BORDER, COURTS, courtDistance, pavedDistance, yardDistance, YARDS } from "./paving";
-import { BAY, BEAM_COURT, GAME_ROOMS, GEAR_BOARD, GLASS_GARDEN_SITE, HANGAR_SITE, HILL, LETTER_HOUSE_SITE, PARK_GEAR_SITE, PATHS, ROBOT_YARD, SORT_BELT, SPAWN, SQUARE_SITE, TOWER_SITE } from "./sites";
+import { BAY, BEAM_COURT, GAME_ROOMS, GEAR_BOARD, GLASS_GARDEN_SITE, HANGAR_SITE, HILL, LETTER_HOUSE_SITE, PARK_GEAR_SITE, PATHS, ROBOT_YARD, SORT_BELT, SORTING_SITE, SPAWN, SQUARE_SITE, TOWER_SITE } from "./sites";
 import { TUBE_STOPS } from "./tube";
 
 describe("what is paved in Cogwheel City", () => {
@@ -13,6 +13,9 @@ describe("what is paved in Cogwheel City", () => {
       ["before Gordon's board", GEAR_BOARD.x, GEAR_BOARD.z + 1.4],
       ["before the belt's gate", SORT_BELT.gate, SORT_BELT.z + 1.4],
       ["before the belt's far end", SORT_BELT.from, SORT_BELT.z + 1.4],
+      ["beside the belt's gate, where Milo stands", SORT_BELT.gate - 3.5, SORT_BELT.z],
+      ["the door of the Sorting House", SORTING_SITE.x - 2.75, SORTING_SITE.z + 3.9],
+      ["behind the belt", SORT_BELT.from - 1, SORT_BELT.z - 2],
       ["the robots' yard", ROBOT_YARD.x, ROBOT_YARD.z],
       ["the light's court", BEAM_COURT.x, BEAM_COURT.z],
       ["the tower's door", TOWER_SITE.x, TOWER_SITE.z + TOWER_SITE.radius + 0.6],

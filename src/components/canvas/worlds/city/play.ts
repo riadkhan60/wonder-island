@@ -8,17 +8,19 @@
 import type { BeamBoard } from "@/game/logic/beamCourt";
 import { WIRE_EDGES, WIRE_NODES, type SparkBoard } from "@/game/logic/brightSparks";
 import type { GearBoard } from "@/game/logic/gearTrain";
+import { SORTING, type SortSeen, type SortState } from "@/game/logic/sortMachine";
 import type { CarryRuntime, ShotRuntime } from "@/game/state/runtime";
-import { BEAM_COURT, GEAR_BOARD, ROBOT_YARD, SPARK_BOARD, SWITCH_SITE } from "@/game/world/city/sites";
+import { BEAM_COURT, GEAR_BOARD, ROBOT_YARD, SORT_BELT, SPARK_BOARD, SWITCH_SITE } from "@/game/world/city/sites";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/city/terrain";
+import { lerp } from "@/game/core/math";
 import type { Point3 } from "@/game/world/types";
 import { carryInCabin } from "../peaks/carry";
 import { LIFT } from "./roads";
 import { stageOf, stageShot, type Look } from "./stage";
 
 /** The games Milo plays standing at a bench, a board or a yard. */
-export type BenchGame = "coding" | "gearing" | "wiring" | "beaming";
-export const BENCHES: readonly BenchGame[] = ["coding", "gearing", "wiring", "beaming"];
+export type BenchGame = "coding" | "gearing" | "wiring" | "beaming" | "sifting";
+export const BENCHES: readonly BenchGame[] = ["coding", "gearing", "wiring", "beaming", "sifting"];
 export const isBench = (id: string): id is BenchGame => (BENCHES as readonly string[]).includes(id);
 
 const spotOf = (): Point3 => ({ x: 0, y: 0, z: 0 });
@@ -141,6 +143,88 @@ export function mirrorAt(board: Pick<BeamBoard, "mirrors">, at: Point3): number 
 }
 
 // ---------------------------------------------------------------------------
+// The Sorting Machine: the belt, the two boxes behind it, and the lever
+// ---------------------------------------------------------------------------
+
+/** How big across a thing on the belt is: a big one and a small one, always as big as they are, wherever they stand. */
+export const TOY_SIZE = { big: 0.72, small: 0.42 } as const;
+
+/**
+ * Pascal's machine as one sees it from the south, measured from the ground
+ * under its gate: how far `out` to either side something is, how high `up`,
+ * and how far `back` from the middle of the belt. The belt runs along the
+ * front, so that what is to be sorted is nearest to the child; behind it
+ * stand the two boxes, with the machine's own face between them, and behind
+ * the left one the sign with the rule; and before that one stands the lever.
+ */
+export const SORTER = {
+  belt: { up: SORT_BELT.height, apart: 0.95, half: 0.45 },
+  /** The boxes: how far out their middles are, how wide they are to either side of that, where they begin and end, the two rows in them, the front one first, and how far to either side of the middle the two places of a row are. */
+  box: { out: 1.32, half: 0.88, front: 0.6, end: 2.28, rows: [{ up: 0.74, back: 1.05 }, { up: 0.88, back: 1.85 }], beside: 0.42 },
+  /** The middle of the sign, and half of how wide and how high it is. */
+  sign: { out: 1.32, up: 1.84, back: 2.42, half: 0.88, high: 0.54 },
+  /** What the lever turns on, how long it is, and how far over it goes to either side. */
+  lever: { out: 1.36, up: 0.6, long: 0.58, swing: 0.62 },
+  /** The middle between the machine's two eyes. */
+  face: { up: 1.52, back: 0.98, apart: 0.17 },
+  /** The upright sheet of air that is tapped. */
+  tap: 0.7,
+} as const;
+
+/** A place at the machine. */
+export function sorterSpot(out: number, up: number, back: number, spot: Point3 = spotOf()): Point3 {
+  spot.x = SORT_BELT.gate + out;
+  spot.y = BASE_HEIGHT + up;
+  spot.z = SORT_BELT.z - back;
+  return spot;
+}
+
+/** How many places there are in a box: two rows of two. */
+export const BOX_PLACES = SORTER.box.rows.length * 2;
+
+/** A place in a box, over from its middle and up and back as everything here. The back is filled first, and the far side before the near one, so that nothing has to climb over what is there already. */
+function boxPlace(place: number) {
+  const { out, rows, beside } = SORTER.box;
+  const at = Math.max(0, Math.min(BOX_PLACES - 1, place));
+  const row = rows[at < 2 ? 1 : 0];
+  return { out: out + (at % 2 === 0 ? beside : -beside), up: row.up, back: row.back };
+}
+
+/** The way from the gate: along a ramp to the near corner of a box, as far as a thing gets that does not belong there, and from there in a hop to its place. */
+const CORNER = { out: 0.62, up: 0.98, back: 0.62 } as const;
+const BEND = { out: 0.12, up: 0.72, back: 0.5 } as const;
+const HOP = 0.34;
+
+/**
+ * Where a thing stands, by where the rules have it: on the belt, on its way
+ * to a box, or in one. `place` is which place of the box it is bound for
+ * while it is on its way.
+ */
+export function thingSpot({ on, at, yes }: SortSeen, place: number, spot: Point3 = spotOf()): Point3 {
+  const { belt } = SORTER;
+  if (on === "belt") return sorterSpot(at * belt.apart, belt.up, 0, spot);
+  const side = yes ? -1 : 1;
+  const goal = boxPlace(on === "tray" ? at : place);
+  if (on === "tray") return sorterSpot(side * goal.out, goal.up, goal.back, spot);
+  if (at <= SORTING.reach) {
+    const [s, rest] = [at / SORTING.reach, 1 - at / SORTING.reach];
+    const [bend, corner] = [2 * s * rest, s * s];
+    return sorterSpot(side * (bend * BEND.out + corner * CORNER.out), rest * rest * belt.up + bend * BEND.up + corner * CORNER.up, bend * BEND.back + corner * CORNER.back, spot);
+  }
+  const u = (at - SORTING.reach) / (1 - SORTING.reach);
+  return sorterSpot(side * lerp(CORNER.out, goal.out, u), lerp(CORNER.up, goal.up, u) + 4 * u * (1 - u) * HOP, lerp(CORNER.back, goal.back, u), spot);
+}
+
+/** What a finger at the machine means: 0 for the box with the rule on it, or its sign, 1 for the other, in the third round 2 for the lever and nothing else, and -1 for none of them. */
+export function sorterAt({ round }: Pick<SortState, "round">, at: Point3): number {
+  const [out, up] = [at.x - SORT_BELT.gate, at.y - BASE_HEIGHT];
+  const { box, lever } = SORTER;
+  if (round === 3) return Math.abs(out + lever.out) < 0.8 && up < 0.98 ? 2 : -1;
+  if (up < 0.8 || Math.abs(out) < 0.3 || Math.abs(out) > box.out + box.half + 0.3) return -1;
+  return out < 0 ? 0 : 1;
+}
+
+// ---------------------------------------------------------------------------
 // Where Milo stands, and what the camera shows
 // ---------------------------------------------------------------------------
 
@@ -150,6 +234,7 @@ export const STAND: Readonly<Record<BenchGame, { x: number; z: number; yaw: numb
   gearing: { x: GEAR_BOARD.x - 5.5, z: GEAR_BOARD.z + 1.5, yaw: 2.2 },
   wiring: { x: SPARK_BOARD.x - 4.7, z: SPARK_BOARD.z + 1.5, yaw: 2.2 },
   beaming: { x: BEAM_COURT.x - BEAM_COURT.halfX - 1.7, z: BEAM_COURT.z + 4.4, yaw: 1.95 },
+  sifting: { x: SORT_BELT.gate - 3.5, z: SORT_BELT.z + 0.4, yaw: 1.95 },
 };
 
 export function carryAtBench(id: BenchGame, out: CarryRuntime): CarryRuntime {
@@ -157,15 +242,16 @@ export function carryAtBench(id: BenchGame, out: CarryRuntime): CarryRuntime {
   return carryInCabin({ x: spot.x, y: terrainHeight(spot.x, spot.z), z: spot.z, facing: spot.yaw }, out);
 }
 
-/** The way the camera looks at each: from the south, straight at the boards, down on the yard, and on the court from so high that a corner the light goes round is seen as it is. */
-const LOOKS: Readonly<Record<BenchGame, Look>> = {
+/** The way the camera looks at each: from the south, straight at the boards, down on the yard and into the boxes, and on the court from so high that a corner the light goes round is seen as it is. */
+export const LOOKS: Readonly<Record<BenchGame, Look>> = {
   coding: { yaw: Math.PI, pitch: 0.85 },
   gearing: { yaw: Math.PI, pitch: 0.07 },
   wiring: { yaw: Math.PI, pitch: 0.07 },
   beaming: { yaw: Math.PI, pitch: 1.08 },
+  sifting: { yaw: Math.PI, pitch: 0.5 },
 };
 /** How many rows of buttons each has on a phone held upright. */
-export const ROWS: Readonly<Record<BenchGame, 1 | 2>> = { coding: 2, gearing: 2, wiring: 1, beaming: 1 };
+export const ROWS: Readonly<Record<BenchGame, 1 | 2>> = { coding: 2, gearing: 2, wiring: 1, beaming: 1, sifting: 1 };
 
 /** The corners of a box: what a view has to show, in the fewest points. */
 const corners = (west: number, east: number, low: number, high: number, north: number, south: number): Point3[] =>
@@ -215,6 +301,20 @@ export function benchSights(id: BenchGame, round: number, running = false, turn 
       // No flower has its middle nearer to the back edge than its own reach.
       const top = COURT_FLOOR + COURT_ROOM;
       return { played: [...corners(back.x, front.x, COURT_FLOOR, COURT_FLOOR, back.z, front.z), ...corners(back.x, front.x, top, top, back.z + 0.9, back.z + 0.9)], also: [] };
+    }
+    case "sifting": {
+      const { belt, box, sign } = SORTER;
+      const wide = box.out + box.half;
+      return {
+        played: [
+          // The edge of the belt, the biggest thing at the gate, those that stand highest in the boxes, and the sign.
+          ...[-wide, wide].map((out) => sorterSpot(out, belt.up - 0.04, -belt.half)),
+          ...[0, 1].map((high) => sorterSpot(0, belt.up + TOY_SIZE.big * high, -TOY_SIZE.big / 2)),
+          ...[-wide, wide].map((out) => sorterSpot(out, box.rows[1].up + 1, box.rows[1].back)),
+          ...[-sign.half, sign.half].map((out) => sorterSpot(-sign.out + out, sign.up + sign.high + 0.06, sign.back)),
+        ],
+        also: [],
+      };
     }
   }
 }

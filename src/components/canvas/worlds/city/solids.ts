@@ -24,7 +24,7 @@ import {
   WORKSHOP,
 } from "@/game/world/city/layout";
 import { getScenery, PARTS_SIZE, TREE_SIZE } from "@/game/world/city/scenery";
-import { BEAM_COURT, CANAL, COURT_REST, GEAR_BOARD, ROBOT_REST, SPARK_BOARD, SWITCH_SITE, WHEEL_SITE } from "@/game/world/city/sites";
+import { BEAM_COURT, CANAL, COURT_REST, GEAR_BOARD, ROBOT_REST, SORT_BELT, SPARK_BOARD, SWITCH_SITE, WHEEL_SITE } from "@/game/world/city/sites";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/city/terrain";
 import { TUBE } from "@/game/world/city/tube";
 import { beside, block, drum, rooted, type Solid } from "../../lib/solids";
@@ -32,7 +32,7 @@ import { BLOOM, TABLE } from "./beamPieces";
 import { SIZES } from "./buildings";
 import { PARTS_TOP } from "./growth";
 import { GLASS, POT } from "./homes";
-import { tileSpot } from "./play";
+import { SORTER, sorterSpot, tileSpot } from "./play";
 import { CRATE } from "./robots";
 import { DRUM, FLOWERS, LAMP_HIGH, MASTS } from "./street";
 import { WHEEL_STAND } from "./works";
@@ -69,6 +69,13 @@ export function buildSolids(): Solid[] {
     drum("gear-works", beside(GEAR_WORKS, 3.4, works.back - 0.42), 0.36, 4),
     block("gear-board", upright(GEAR_BOARD), 0, -0.1, GEAR_BOARD.width / 2 + 0.28, 0.17, GEAR_BOARD.foot + GEAR_BOARD.height),
     room("sorting-house", SORTING_HOUSE, sorting, sorting.wall + 1, 0.08),
+    // The belt before it, the two boxes behind that, the board of the sign and the lever's box. They stop him higher than they are: nobody is to stand among what is being sorted.
+    ...[
+      { from: -0.5, to: SORT_BELT.from - SORT_BELT.gate + 0.5, near: -SORTER.belt.half, far: SORTER.belt.half, high: 1.45 },
+      { from: -SORTER.box.out - SORTER.box.half, to: SORTER.box.out + SORTER.box.half, near: SORTER.box.front, far: SORTER.box.end, high: 1.6 },
+      { from: -SORTER.sign.out - SORTER.sign.half - 0.08, to: -SORTER.sign.out + SORTER.sign.half + 0.08, near: SORTER.sign.back, far: SORTER.sign.back + 0.15, high: SORTER.sign.up + SORTER.sign.high },
+      { from: -SORTER.lever.out - 0.62, to: -SORTER.lever.out + 0.62, near: -0.34, far: 0.34, high: 1.45 },
+    ].map(({ from, to, near, far, high }) => block("sorter", upright(sorterSpot((from + to) / 2, 0, (near + far) / 2)), 0, 0, (to - from) / 2, (far - near) / 2, high)),
     room("workshop", WORKSHOP, workshop, workshop.rise * 0.8, 0.04),
     // The wide drum of the tower is a step with the balcony on top of it; here is only what stands on that.
     { ...drum("tower-crown", { x: TOWER.x, y: TOWER.y + tower.balcony, z: TOWER.z }, tower.crown + 0.12, 5, 0) },

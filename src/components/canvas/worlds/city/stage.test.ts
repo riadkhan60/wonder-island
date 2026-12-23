@@ -52,6 +52,9 @@ describe("the part of the screen a game at a bench has", () => {
   });
 });
 
+/** How far before the lens a point is, along the way it looks. */
+const ahead = (shot: Point3, look: Look) => (p: Point3) => (p.x - shot.x) * Math.sin(look.yaw) * Math.cos(look.pitch) - (p.y - shot.y) * Math.sin(look.pitch) + (p.z - shot.z) * Math.cos(look.yaw) * Math.cos(look.pitch);
+
 describe("the view of a game at a bench", () => {
   const LOOKS: readonly Look[] = [{ yaw: NORTH, pitch: 0.05 }, { yaw: NORTH, pitch: 0.85 }, { yaw: NORTH / 2, pitch: 0.6 }, { yaw: 0.4, pitch: 1.2 }];
   const THINGS = [box(6.3, 0.8, 5.4), box(4.4, 2.4, 0.2), box(2, 5, 1)].map((points) => points.map((p) => ({ x: p.x + 30, y: p.y + 4, z: p.z - 20 })));
@@ -77,13 +80,31 @@ describe("the view of a game at a bench", () => {
           const all = points.map(seenAt(shot, width, height));
           const at = `${width} by ${height}, ${JSON.stringify(look)}`;
           const room = { left: Math.min(...all.map((p) => p.x)) - stage.left, right: stage.right - Math.max(...all.map((p) => p.x)), top: stage.top - Math.max(...all.map((p) => p.y)), bottom: Math.min(...all.map((p) => p.y)) - stage.bottom };
-          // It touches two edges across from each other.
-          expect(Math.min(room.left + room.right, room.top + room.bottom), at).toBeLessThan(1e-6);
+          // It touches two edges across from each other, unless it is kept off from what is nearest.
+          const near = Math.min(...points.map((p) => ahead(shot, look)(p)));
+          if (near > 4.21) expect(Math.min(room.left + room.right, room.top + room.bottom), at).toBeLessThan(1e-6);
           expect(Math.abs(room.left - room.right), at).toBeLessThan(0.4);
           expect(Math.abs(room.top - room.bottom), at).toBeLessThan(0.4);
         }
       }
     }
+  });
+
+  it("never comes so near a small game that what is nearest begins to melt away before the lens", () => {
+    const small = box(1.2, 0.6, 0.8);
+    let kept = 0;
+    for (const [width, height] of SCREENS) {
+      const stage = stageOf(width, height);
+      for (const look of LOOKS) {
+        const shot = stageShot(small, [], width / height, stage, look, newShot());
+        const far = small.map(ahead(shot, look));
+        expect(Math.min(...far), `${width} by ${height}`).toBeGreaterThan(4.1);
+        if (Math.min(...far) < 4.4) kept++;
+        for (const p of small) expect(inside(seenAt(shot, width, height)(p), stage)).toBe(true);
+      }
+    }
+    // It is that, and not the screen, that keeps it back on some of them.
+    expect(kept).toBeGreaterThan(3);
   });
 
   it("goes further back for what only has to be somewhere on the screen, and no further than that takes", () => {

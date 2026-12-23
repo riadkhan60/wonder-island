@@ -184,3 +184,29 @@ export const COURT_PAINT = {
   ink: "#5a3b2e",
   earth: "#7b5238",
 } as const;
+
+/**
+ * Pascal's machine: the five colours that things come in, which nothing ever
+ * goes by; their stripes and spots, their bows, and the ink, the paler ink
+ * and the red of the pictures on the sign; and the bench itself, with its
+ * dark belt, its two boxes in two colours, and its face.
+ */
+export const SORT_PAINT = {
+  toys: ["#e35a4a", "#4a86de", "#4fa862", "#9a6cd0", "#e8883a"],
+  coat: "#fff8e8",
+  bow: "#ffd23f",
+  bowKnot: "#e0a21c",
+  sign: "#fff3dc",
+  ink: "#22404d",
+  pale: "#d3c3a0",
+  no: "#e0483e",
+  belt: "#3b4a5b",
+  slat: "#5f7286",
+  inside: "#28505c",
+  boxes: { yes: "#2ba6a0", no: "#d08450" },
+  bench: ENAMEL.cream,
+  body: ENAMEL.blue,
+  head: ENAMEL.yellow,
+  eye: "#fffaf0",
+  pupil: "#2b3a4c",
+} as const;
