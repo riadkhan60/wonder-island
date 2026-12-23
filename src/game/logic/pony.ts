@@ -367,6 +367,11 @@ function within(h: Hurdle, x: number, z: number): boolean {
   return Math.abs(along) <= h.deep / 2 && Math.abs(across) <= h.half + 0.2;
 }
 
+/** Whether she is picking her way across a brook, rather than splashing along it. */
+function fording(hurdles: readonly Hurdle[], kart: Kart): boolean {
+  return hurdles.some((h) => h.high <= 0 && within(h, kart.x, kart.z) && Math.abs(Math.sin(kart.yaw - h.yaw)) < Math.sqrt(1 - SQUARE * SQUARE));
+}
+
 /** She leaves the ground: over a jump, or in a small hop. */
 function takeOff(pony: Pony, over: { hurdle: Hurdle; near: number; deep: number } | null, clean: boolean, events: PonyEvent[]): Pony {
   const { kart, mind } = pony;
@@ -422,12 +427,11 @@ function ridden(pony: Pony, input: PonyInput, dt: number, world: PonyWorld, even
   // The word to jump: for the jump ahead, or else a hop.
   if (pressed) {
     const ahead = hurdleAhead(kart, world.hurdles, Math.max(PONY.close, speedNow * PONY.ahead));
-    const under = on.lift > 0.1 ? on.hurdle : (world.hurdles.find((h) => within(h, kart.x, kart.z)) ?? null);
-    if (ahead && ahead.near > PONY.late) mind = { ...mind, asked: ahead.hurdle };
-    else if (ahead || under) {
-      const late = ahead?.hurdle ?? under!;
-      events.push({ type: "late", id: late.id, kind: late.kind });
-    } else return takeOff({ kart, mind }, null, false, events);
+    const late = on.lift > 0.1 ? on.hurdle : null;
+    // A brook can be leapt from its very edge, and hopped about in.
+    if (ahead && (ahead.near > PONY.late || (ahead.hurdle.high <= 0 && !late))) mind = { ...mind, asked: ahead.hurdle };
+    else if (late) events.push({ type: "late", id: late.id, kind: late.kind });
+    else return takeOff({ kart, mind }, null, false, events);
   }
 
   // One she has been asked to leap: from the best place, or from here if she is past it or hardly moving.
@@ -477,10 +481,11 @@ function ridden(pony: Pony, input: PonyInput, dt: number, world: PonyWorld, even
   // A jump in front that nobody has asked her to leap.
   const facing = speed > 0 && !coming ? hurdleAhead(kart, world.hurdles, 6, 0.2) : null;
   if (facing) speed = Math.min(speed, Math.max(overPace(facing.near), PONY.over.speed));
-  const stepping = on.lift > 0.12 || (!coming && world.hurdles.some((h) => within(h, kart.x, kart.z)));
-  if (stepping && kart.speed >= 0) {
-    speed = Math.max(PONY.over.least, Math.min(speed, Math.max(PONY.over.speed, kart.speed - PONY.over.slow * dt)));
-    if (gait === "stand") gait = "walk";
+  if (kart.speed >= 0 && (on.lift > 0.12 || (!coming && fording(world.hurdles, kart)))) {
+    speed = Math.min(speed, Math.max(PONY.over.speed, kart.speed - PONY.over.slow * dt));
+    // Up on a hedge she goes on until she is over it; in a brook she may stand as long as she likes.
+    if (on.lift > 0.12) speed = Math.max(PONY.over.least, speed);
+    if (gait === "stand" && speed > 0) gait = "walk";
   }
 
   const step = moved({ ...kart, yaw: half }, headX * speed * dt, headZ * speed * dt, world);

@@ -445,6 +445,8 @@ export const useGameStore = create<GameState>()((set, get) => {
         gameEvents.emit("kart-out", {});
       } else if (event.type === "engine") {
         gameEvents.emit("engine-event", event.event);
+      } else if (event.type === "pony") {
+        gameEvents.emit("pony-event", event.event);
       } else {
         gameEvents.emit("kart-event", event.event);
       }

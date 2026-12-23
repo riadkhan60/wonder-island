@@ -349,6 +349,19 @@ export const MEADOW_FENCES: readonly (HurdleSpec & { sign: FenceSign })[] = (
 /** Every jump there is. */
 export const HURDLES: readonly HurdleSpec[] = [...COURSE_HURDLES, ...STAR_HURDLES, ...MEADOW_FENCES];
 
+/** The brooks all along their way, each stretch from one bend to the next, so that they can be leapt anywhere. */
+const BROOK_STRETCHES: readonly HurdleSpec[] = BROOKS.flatMap(({ points }, brook) =>
+  points.slice(1).map((b, i) => {
+    const a = points[i];
+    // Leapt square across the way it runs.
+    const yaw = Math.atan2(a.z - b.z, b.x - a.x);
+    return { id: `castle-brook-${brook + 1}-${i + 1}`, kind: "brook" as const, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, yaw, half: Math.hypot(b.x - a.x, b.z - a.z) / 2 + 0.4, ...HURDLE_SIZE.brook };
+  }),
+);
+
+/** What Domino can leap when she is ridden for fun: every hedge, log and fence, and the brooks wherever they run. */
+export const FREE_HURDLES: readonly HurdleSpec[] = [...HURDLES.filter((h) => h.kind !== "brook"), ...BROOK_STRETCHES];
+
 /** The other things of the riding meadow, that an order can name: the shed with its door and its back, the hay, the barrel, two trees and the two posts of the arch. */
 export const MEADOW_THINGS = {
   shed: landmark("shed", { x: -32, z: 37.6, radius: 2, yaw: Math.PI / 2 }),
@@ -409,7 +422,7 @@ function star(id: string, x: number, z: number, hint: string): StarSpec {
 }
 
 /** How high above the ground a star over a hedge hangs: out of reach from the top of the hedge, and just right for Milo on a leaping pony. */
-const HEDGE_STAR = 4.7;
+const HEDGE_STAR = 4.6;
 const hedgeStar = (n: 0 | 1 | 2, hint: string): StarSpec => {
   const { id, x, z } = STAR_HEDGE_SITES[n];
   return { id: `castle-star-hedge-${id}`, x, z, y: terrainHeight(x, z) + HEDGE_STAR, hint, ride: "riding" };

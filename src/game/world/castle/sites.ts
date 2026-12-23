@@ -180,8 +180,8 @@ export const WELL_SITE = { x: 0, z: -7, radius: 1.3 } as const;
 /** The kitchen garden, in the east of the courtyard: its middle, and half its size each way. */
 export const KITCHEN_GARDEN = { x: 15, z: 1.5, halfX: 5.5, halfZ: 5.5 } as const;
 export const STABLE_SITE = { x: 31, z: 42, radius: 4.6, yaw: -Math.PI / 2 } as const;
-/** Where Domino waits, on the grass before the stable doors. */
-export const PONY_SITE = { x: 20.5, z: 42, yaw: Math.PI } as const;
+/** Where Domino waits for Milo, beside the stables. She looks along the way round, so that a child who only holds Go joins it, going the right way. */
+export const PONY_SITE = { x: 19, z: 45.4, yaw: (75 * Math.PI) / 180 } as const;
 /** Esme's den: a round house of stone, its door looking east. */
 export const DEN_SITE = { x: -71, z: 1, radius: 4.2, yaw: Math.PI / 2 } as const;
 /** The dragonets' basket by the den's door, and the pool of soapsuds Esme blows her bubbles from. */

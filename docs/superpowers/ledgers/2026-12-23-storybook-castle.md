@@ -14,3 +14,12 @@ Task 2: Ruling: the stepping stones are always three rows of three, and a pair o
 Task 2: Ruling: the giant books to climb stand by the east wall of the courtyard, not in the library — there they would hide the game's shelf — if wrong, one site.
 Task 2: Ruling: the library is the castle's fourth corner tower, and it and the great hall are open to the south — the camera follows from the south and must see in — if wrong, their walls.
 Task 2: Ruling: the orchard's fifteen apple trees are placed by hand and nothing else grows on the hill — its top is a place to look out from and to land on — if wrong, one list.
+Task 3: complete — Domino's own rules (`logic/pony.ts`): four gaits, turning, stepping back, leaps asked for in good time or late, stepping over; 30 tests; breaks 22 of 22 caught.
+Task 3: Ruling: every press before the very edge of a jump gives a leap, a late one without the burst of speed (the plan had "later than 0.24 s is too late") — a press is never a dead button — if wrong, `PONY.late` and the rule for a clean leap.
+Task 3: Ruling: the ford is wider, with its stones in the south half and an open lane for the pony, and the west gate, north gate and small bridge are wider — she needs room of her own beside the stones — if wrong, `sites.ts`.
+Task 3: Ruling: she never stands on top of a jump and will not step back over one — a pony balancing on a hedge looks wrong and could be stuck there — if wrong, two rules in `pony.ts`.
+Task 4: complete — the castle as a place to ride (`logic/castleSite.ts`), riding free (`logic/freeRide.ts`), Domino as the castle's vehicle, her events in the store; 22 tests; breaks 25 of 25 caught (3 of them after the tests were made to notice).
+Task 4: Ruling: the brooks can be leapt anywhere along them, not only where the course crosses — a child who rides freely meets them everywhere — if wrong, `FREE_HURDLES` in `layout.ts`.
+Task 4: Ruling: she waits beside the stables looking along the way round, not at the stable doors — a child who only holds Go then joins the course in its own direction, and it keeps the shared test that every vehicle has thirty-five clear metres ahead — if wrong, `PONY_SITE`.
+Task 4: Ruling: the three stars over hedges hang 10 cm lower than planned — so that a leap at every gait, asked early or late, reaches them — if wrong, `HEDGE_STAR` in `layout.ts`.
+Task 4: Note: that a friend's talk brings her to a stand is tested here with the settings open; the friends have no words until task 14, and the same test with a talking friend belongs there.

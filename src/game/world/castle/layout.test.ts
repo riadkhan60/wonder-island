@@ -342,6 +342,16 @@ describe("walking round Storybook Castle", () => {
 
   it("gets into the courtyard by each of the three ways alone: the great bridge, the small one and the ford", () => {
     const courtyard = { x: 4, z: -10 };
+    // The same places are looked at four times over: each is worked out once.
+    const once = (height: (x: number, z: number) => number) => {
+      const known = new Map<string, number>();
+      return (x: number, z: number) => {
+        const key = `${x},${z}`;
+        if (!known.has(key)) known.set(key, height(x, z));
+        return known.get(key)!;
+      };
+    };
+    const [ground, support] = [once(terrainHeight), once(supportHeight)];
     const closed = (open: "great" | "north" | "ford" | null) => {
       const shut = (x: number, z: number) => {
         if (moatDistance(x, z) > 0.5) return false;
@@ -350,8 +360,8 @@ describe("walking round Storybook Castle", () => {
       };
       return walkableFromStart({
         ...world,
-        terrainHeight: (x: number, z: number) => (shut(x, z) ? -3 : terrainHeight(x, z)),
-        supportHeight: (x: number, z: number) => (shut(x, z) ? -3 : supportHeight(x, z)),
+        terrainHeight: (x: number, z: number) => (shut(x, z) ? -3 : ground(x, z)),
+        supportHeight: (x: number, z: number) => (shut(x, z) ? -3 : support(x, z)),
       });
     };
     expect(closed(null)(courtyard)).toBe(false);
