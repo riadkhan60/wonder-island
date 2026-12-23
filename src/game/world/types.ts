@@ -462,6 +462,12 @@ export interface StepSpec {
   ride?: "flying" | "tube";
 }
 
+/** Ground that carries whoever stands on it: a moving pavement, `yaw` the way it goes, or a big wheel lying flat that turns. */
+export type MoverSpec = Point3 & { id: string } & (
+    | { kind: "belt"; yaw: number; halfWidth: number; halfLength: number; /** Metres a second. */ speed: number }
+    | { kind: "wheel"; radius: number; /** Radians a second, above 0 the way a yaw grows. */ spin: number }
+  );
+
 /** Something springy that sends Milo flying (gently): a big mushroom, a snow tube, a beach ball, a pile of leaves. */
 export interface BouncerSpec {
   id: string;
@@ -697,6 +703,8 @@ export interface WorldDef {
   music: MusicSpec;
   bridges: readonly BridgeSpec[];
   steps: readonly StepSpec[];
+  /** Ground that carries whoever stands on it, in the worlds that have some. */
+  movers?: readonly MoverSpec[];
   bouncers: readonly BouncerSpec[];
   home: HomeSpec;
   signpost: Point3;

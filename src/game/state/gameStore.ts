@@ -25,7 +25,7 @@ import {
   type ActivityInput,
   type ActivityPress,
 } from "@/game/logic/activities";
-import { rideOver, startCableRide, type CableRide, type CableStop } from "@/game/logic/cableRide";
+import { startCableRide, type CableRide, type CableStop } from "@/game/logic/cableRide";
 import { celebrationFromRewards, type Celebration } from "@/game/logic/celebrations";
 import { npcDialog, type DialogScript } from "@/game/logic/dialogs";
 import { drivenKart, nearKart as withinReach, type DriveEvent, type DriveState } from "@/game/logic/freeDrive";
@@ -73,8 +73,8 @@ import {
 } from "@/game/logic/tunes";
 import { drivenEngine } from "@/game/logic/railDrive";
 import { ENGINE_LINE } from "@/game/logic/railwaySite";
+import { rideLine } from "@/game/logic/rideLines";
 import { boardVehicle, leaveVehicle, leftStanding, tickVehicle, vehicleIn, waitingVehicle, type DriverInput } from "@/game/logic/vehicles";
-import { CABIN_PATH, CABLE_CAR } from "@/game/world/peaks/courses";
 import {
   WORLD_IDS,
   isActionGame,
@@ -173,9 +173,9 @@ interface GameState {
   nearMusic: boolean;
   /** The music box's tune, while one is being played, copied or cheered. */
   tune: TuneState | null;
-  /** The cable-car station whose stop Milo is standing at, if any. */
+  /** The cable-car station, or the end of the letter tube, whose stop Milo is standing at, if any. */
   nearCable: CableStop | null;
-  /** The cable car's ride while Milo is in a cabin; null on his feet. */
+  /** The ride while Milo is in a cabin of the cable car or in the letter tube; null on his feet. */
   ride: CableRide | null;
   /**
    * Milo's kart in Turbo Canyon, between the canyon's games: standing parked,
@@ -214,7 +214,7 @@ interface GameState {
   setNearCable: (stop: CableStop | null) => void;
   /**
    * The one big action button: talk, do the job here, play the music box, ride
-   * the cable car, climb into the balloon, or move a conversation along; and,
+   * the cable car or the letter tube, climb into the balloon, or move a conversation along; and,
    * with none of those to do, hop into the kart or out of it.
    */
   interact: () => void;
@@ -265,7 +265,7 @@ interface GameState {
   nextActivity: () => void;
   /** The child would like to stop a mountain game: at once, or once Skye has flown Milo home. */
   leaveActivity: () => void;
-  /** Moves the cable car along to `now` (the game clock): Milo steps out once it has stopped at the other station. */
+  /** Moves such a ride along to `now` (the game clock): Milo steps out once it has stopped at the other end. */
   tickRide: (now: number) => void;
   /**
    * Moves Milo's kart along to `now` (the game clock) between the canyon's
@@ -581,7 +581,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const { activity, ride } = get();
       // Milo is set down on his feet, rather than left on a sled, in the sky or in a cabin:
       // by the game's friend, or at the station the cable car was taking him to.
-      const spot = activity ? DROP_OFF[activity.id] : ride ? CABLE_CAR[ride.to] : null;
+      const spot = activity ? DROP_OFF[activity.id] : ride ? rideLine(currentWorld().id).stops[ride.to] : null;
       set({ phase: "menu", panel: null, dialog: null, minigame: null, activity: null, ride: null, tune: null });
       // Out of a driving game he stays in his kart, just where it was.
       const kart = activity ? activityKart(activity.game) : null;
@@ -947,9 +947,10 @@ export const useGameStore = create<GameState>()((set, get) => {
 
     tickRide: (now) => {
       const { ride, phase } = get();
-      if (!ride || phase !== "playing" || !rideOver(ride, CABIN_PATH, now)) return;
+      const line = rideLine(currentWorld().id);
+      if (!ride || phase !== "playing" || !line.over(ride, now)) return;
       set({ ride: null });
-      const stop = CABLE_CAR[ride.to];
+      const stop = line.stops[ride.to];
       requestTeleport({ x: stop.x, z: stop.z, yaw: stop.yaw });
       gameEvents.emit("cable-arrived", { at: ride.to });
     },

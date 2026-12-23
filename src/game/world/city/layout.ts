@@ -16,6 +16,7 @@ import type {
   HomeSpec,
   JobSpotSpec,
   LittleOneSpec,
+  MoverSpec,
   MusicSpec,
   NpcSpec,
   Point2,
@@ -51,6 +52,7 @@ import {
   PAN_SITE,
   PARK_GEAR_SITE,
   PATHS,
+  PAVEMENT,
   REEL_SITES,
   ROOF_HOUSE_SITES,
   SIGNPOST_SITE,
@@ -220,6 +222,17 @@ export const PARK_GEAR: StepSpec = {
   radius: PARK_GEAR_SITE.radius,
   height: 0.24,
 };
+
+const pavement = (id: string, x: number, yaw: number): MoverSpec => {
+  const z = (PAVEMENT.from + PAVEMENT.to) / 2;
+  return { id: `city-pavement-${id}`, kind: "belt", x, z, y: terrainHeight(x, z), yaw, halfWidth: PAVEMENT.halfWidth, halfLength: (PAVEMENT.from - PAVEMENT.to) / 2, speed: PAVEMENT.speed };
+};
+/** The ground that moves: a pavement up the avenue and one down it, and the big gear in the park. */
+export const MOVERS: readonly MoverSpec[] = [
+  pavement("east", PAVEMENT.x, NORTH),
+  pavement("west", -PAVEMENT.x, 0),
+  { id: PARK_GEAR.id, kind: "wheel", x: PARK_GEAR.x, z: PARK_GEAR.z, y: PARK_GEAR.y + PARK_GEAR.height, radius: PARK_GEAR.radius, spin: PARK_GEAR_SITE.spin },
+];
 
 /** The three wooden reels of copper wire that go up to the roofs like stairs, the lowest first. */
 export const REELS: readonly StepSpec[] = REEL_SITES.map((site, i) => ({

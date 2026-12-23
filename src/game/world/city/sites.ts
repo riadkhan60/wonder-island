@@ -50,6 +50,9 @@ export interface Street {
 /** The avenue, with a moving pavement down each side of it. */
 export const AVENUE = { x: 0, from: 61, to: 17, half: 5 } as const;
 
+/** The two moving pavements, as far to either side of the avenue's middle: up it on the east side and down it on the west. */
+export const PAVEMENT = { x: 3.6, halfWidth: 1.2, from: 39, to: 18.4, speed: 2.4 } as const;
+
 /** The streets: the avenue and its way on to the tower, the streets west and east of Switch Square, North Street, and the back streets behind the houses. */
 export const PATHS: readonly Street[] = [
   { points: [{ x: AVENUE.x, z: AVENUE.from }, { x: AVENUE.x, z: AVENUE.to }], half: AVENUE.half },
@@ -115,8 +118,8 @@ export const TUBE_POSTS: readonly Point2[] = [
   { x: 15.6, z: -56 },
 ];
 
-/** The big gear that lies flat in the east park, turning slowly with whoever stands on it. */
-export const PARK_GEAR_SITE = { x: 27, z: 30, radius: 4.6 } as const;
+/** The big gear that lies flat in the east park, turning slowly with whoever stands on it: once in about eighteen seconds. */
+export const PARK_GEAR_SITE = { x: 27, z: 30, radius: 4.6, spin: 0.35 } as const;
 /** The coil to bounce on. */
 export const COIL_SITE = { x: -27.5, z: 32.5 } as const;
 /** The green hill in the corner of the race road, to look out over the rooftops from. */

@@ -10,7 +10,7 @@
  */
 import { CITY_GAMES, type WorldDef } from "../types";
 import { WORLD } from "./config";
-import { BALLOON, BRIDGES, CHIMES, COILS, GEMS, HOME, JOEYS, JOEY_BEDS, MUSIC_BOX, NPCS, ROBOTS, SIGNPOST, STARS, STEPS } from "./layout";
+import { BALLOON, BRIDGES, CHIMES, COILS, GEMS, HOME, JOEYS, JOEY_BEDS, MOVERS, MUSIC_BOX, NPCS, ROBOTS, SIGNPOST, STARS, STEPS } from "./layout";
 import { BAY, CIRCUIT, SPAWN } from "./sites";
 import { coastRadius, pathDistance, terrainHeight } from "./terrain";
 
@@ -37,6 +37,7 @@ export const CITY: WorldDef = {
   music: MUSIC_BOX,
   bridges: BRIDGES,
   steps: STEPS,
+  movers: MOVERS,
   bouncers: COILS,
   home: HOME,
   signpost: SIGNPOST,
