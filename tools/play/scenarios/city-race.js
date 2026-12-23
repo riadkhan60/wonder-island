@@ -5,7 +5,8 @@
 // A driver in the page works out which arrow keys a child would hold to follow the road (city-course.json: the quick
 // way round, a metre at a time) and presses them through the game's own key listener. BOLD says how hard it drives
 // (1 unless given; 0.6 is a careful child), HOP=0 leaves the canal to be floated through and HOP=early presses Hop
-// once, as soon as the canal is called, FOUND=5 has so many joeys found, TAP=1 (with TOUCH=1) holds the wheel and the
+// once, as soon as the canal is called, AIR=-1 (or 1) holds the wheel hard over to the left (or right) all the time that
+// Milo is in the air, FOUND=5 has so many joeys found, TAP=1 (with TOUCH=1) holds the wheel and the
 // pedals on the screen instead of keys, EVERY is the seconds between two lines in the log (4), MOMENTS which pictures
 // are taken, and ONLY=1 stops when they are, QUALITY sets the graphics, and NAME what the pictures are called (race).
 const { line, edge } = require('./city-course.json');
@@ -18,7 +19,7 @@ module.exports = async (page, h) => {
     const s = progress.getState();
     progress.setState({ progress: { ...s.progress, city: { ...s.progress.city, found: ['widget', 'gadget', 'gizmo', 'sprocket', 'rivet'].slice(0, found), mission: found === 5 ? 'complete' : 'active' } } });
   }, Number(process.env.FOUND ?? 5));
-  await W(({ line: L, edge: E, bold, hops, round, tap }) => {
+  await W(({ line: L, edge: E, bold, hops, round, tap, air }) => {
     const { game, progress } = window.__WONDER__;
     progress.getState().apply((all) => ({ ...all, city: { ...all.city, puzzles: { ...all.city.puzzles, hovering: round - 1 } } }));
     const N = L.length;
@@ -41,7 +42,7 @@ module.exports = async (page, h) => {
       const s = a.game.state, { racer, near } = s.milo;
       const at = Math.round(near.along);
       const aim = L[(at + Math.round(6 + 0.5 * Math.max(0, racer.speed))) % N];
-      const x = Math.max(-1, Math.min(1, -2.4 * wrap(Math.atan2(aim[0] - racer.x, aim[1] - racer.z) - racer.yaw)));
+      const x = air && racer.airborne ? air : Math.max(-1, Math.min(1, -2.4 * wrap(Math.atan2(aim[0] - racer.x, aim[1] - racer.z) - racer.yaw)));
       const bend = Math.max(...[8, 18, 28].map((m) => Math.abs(wrap(along((at + m) % N) - along(at)))));
       const want = bold * (bend > 1.1 ? 11 : bend > 0.6 ? 13 : 22);
       const toEdge = E - near.along;
@@ -50,7 +51,7 @@ module.exports = async (page, h) => {
       keys(x, racer.speed < want - 0.5 ? 1 : racer.speed > want + 2 ? -1 : 0, hop);
       window.__seen.places.push(s.place);
     }, 40);
-  }, { line, edge, bold: +(process.env.BOLD || 1), hops: process.env.HOP || 'late', round: +(process.env.ROUND || 1), tap: !!process.env.TAP });
+  }, { line, edge, bold: +(process.env.BOLD || 1), hops: process.env.HOP || 'late', round: +(process.env.ROUND || 1), tap: !!process.env.TAP, air: +(process.env.AIR || 0) });
   await start('hovering');
   // Fingers on the wheel and the pedals, wherever they are on this screen.
   const hold = process.env.TAP ? await require('../fingers')(page, { left: '.steer--left', right: '.steer--right', up: '.pedal--go', down: '.pedal--brake', hop: '.hover-hop' }) : null;
@@ -71,6 +72,8 @@ module.exports = async (page, h) => {
     off: (s) => s.phase === 'race' && s.clock > 4.2,
     boost: (s) => s.boost && s.lap > 0,
     hop: (s) => s.air && s.along > edge,
+    over: (s) => s.air && s.along > edge + 7,
+    land: (s) => !s.air && s.along > edge + 10 && s.along < edge + 30,
     wet: (s) => !s.air && s.along > edge + 4 && s.along < edge + 10,
     lap: (s) => s.lap > 1,
   };
