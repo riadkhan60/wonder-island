@@ -117,6 +117,27 @@ describe.each([1, 2, 3])("round %i of the Big Wheel", (round) => {
     }
   });
 
+  it("goes on asking however many answers are not right, everything there is before anything comes again, and can then be finished", () => {
+    for (const seed of SEEDS) {
+      let state = settle(startWheel(round, seed, 0)).state;
+      const asked = [JSON.stringify(state.ask)];
+      for (let i = 0; i < 40; i++) {
+        const before = JSON.stringify(state.ask);
+        const other = (wheelAnswer(state) + 1 + (i % (choices(state) - 1))) % choices(state);
+        const step = settle(answerWheel(state, other).state);
+        expect(typesOf(step.events)).toContain("other");
+        state = step.state;
+        expect(state.phase).toBe("play");
+        // The last round has something new to foresee each time; in the others the wheel goes back, and the question stands.
+        if (round < 3) expect(JSON.stringify(state.ask)).toBe(before);
+        asked.push(JSON.stringify(state.ask));
+        // Four turns, two ways round, two places to look at.
+        if (round === 3 && i >= 14) expect(new Set(asked.slice(-16)).size, `${seed}: ${i}`).toBe(16);
+      }
+      expect(play(state).state.phase).toBe("done");
+    }
+  });
+
   it("can be finished after three thousand presses of anything", () => {
     const rng = createRng(round);
     let state = startWheel(round, 77, 0);

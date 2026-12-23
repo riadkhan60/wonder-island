@@ -13,7 +13,8 @@
  * with lanterns run along both sides for as long as a race lasts, so nobody
  * ever rolls out of it; Milo never turns right round in it, so that whoever
  * holds Go gets on, however they swing the wheel; and with nobody steering he
- * runs on along the run. Balls only ever touch softly.
+ * runs on along the run, and at the fork the way that Paco's words say. Balls
+ * only ever touch softly.
  */
 import { createRng, randRange, shuffle } from "@/game/core/rng";
 import type { RunWay } from "@/game/world/funfair/run";
@@ -36,6 +37,8 @@ export interface Raceway {
   /** The ground between the ropes, and the same for whoever is home, who may turn right round on it. */
   world: BallWorld;
   waiting: BallWorld;
+  /** The ground between the ropes for one who makes for the one or the other way at the fork, and is led along it while nobody steers. */
+  making: Readonly<Record<RunWay, BallWorld>>;
   /** Where in the run a spot is: by which way, how far round from the starting line, and how far to the right of the middle; null outside it. */
   place(x: number, z: number): { way: RunWay; far: number; side: number } | null;
 }
@@ -92,6 +95,14 @@ export const MARBLES = {
   forkAhead: 26,
   /** So far past its beginning he has picked one of its ways. */
   forkPicked: 12,
+  /**
+   * From so far before it a child can steer him into the other way than the
+   * one he is led along: by holding the wheel over at least this much, until
+   * he faces this far to the left of straight on, in radians.
+   */
+  forkFrom: 8,
+  forkSteer: 0.25,
+  forkAside: 0.2,
   /** Ways nearer to each other than this, in seconds, are as quick as each other. */
   same: 0.35,
   /** Going downhill as fast as this for the first time is worth a word. */
@@ -150,6 +161,8 @@ export interface MarbleState {
   entered: number | null;
   /** The way he took in the middle of the fork. */
   by: RunWay | null;
+  /** The way at the fork that he makes for, and is led along while nobody steers. */
+  going: RunWay;
   /** How long each way last took him, once he has taken it. */
   took: Readonly<Record<RunWay, number | null>>;
   /** The lap on which Paco last spoke of the fork. */
@@ -232,6 +245,7 @@ export function startMarble(played: number, seed: number, now: number, course: M
     homes: 0,
     entered: null,
     by: null,
+    going: "short",
     took: { run: null, short: null },
     forkLap: -1,
     compared: false,
@@ -258,8 +272,8 @@ export function tickMarble(state: MarbleState, now: number, input: KartInput, co
 }
 
 /** A ball moved on, and how far along the run that has brought it. */
-function moved(one: Roller, input: KartInput, dt: number, way: Raceway, course: MarbleCourse): { one: Roller; events: KartEvent[] } {
-  const { kart, events } = stepBall(one.ball, input, dt, one.home === null ? way.world : way.waiting);
+function moved(one: Roller, input: KartInput, dt: number, way: Raceway, course: MarbleCourse, ground = one.home === null ? way.world : way.waiting): { one: Roller; events: KartEvent[] } {
+  const { kart, events } = stepBall(one.ball, input, dt, ground);
   const at = way.place(kart.x, kart.z);
   if (!at) return { one: { ...one, ball: kart }, events };
   return { one: { ...one, ball: kart, far: one.far + wrapLap(course, at.far - round(course, one.far)), way: at.way }, events };
@@ -330,7 +344,8 @@ function step(state: MarbleState, dt: number, input: KartInput, course: MarbleCo
 
   const racing = state.phase === "race";
   const way = raceway(state, course);
-  const mine = moved(state.milo, racing ? input : ROLL_OUT, dt, way, course);
+  const going = racing ? makesFor(state, input, course) : state.going;
+  const mine = racing ? moved(state.milo, input, dt, way, course, way.making[going]) : moved(state.milo, ROLL_OUT, dt, way, course);
   for (const event of mine.events) events.push({ type: "kart", event });
   let milo = mine.one;
 
@@ -364,14 +379,14 @@ function step(state: MarbleState, dt: number, input: KartInput, course: MarbleCo
     }
   }
 
-  const on: MarbleState = { ...state, played, milo, rivals, homes };
+  const on: MarbleState = { ...state, played, milo, rivals, homes, going };
   if (!racing) {
     if (played - state.since < MARBLES.cheer) return on;
     events.push({ type: "done", placing: milo.home!, passed: true });
     return { ...on, phase: "done" };
   }
   if (homes === rivals.length && state.homes < homes) events.push({ type: "waiting" });
-  return placed(told(forked(lined(fewer(on, state, course, events), state, course, events), state, course, events), events), events);
+  return placed(told(forked(lined(fewer(on, state, course, events), state, course, events), state, course, events), input, events), course, events);
 }
 
 /** Halfway round each lap the race is looked at: one that would take very long at Milo's pace gets fewer laps. */
@@ -385,7 +400,18 @@ function fewer(state: MarbleState, before: MarbleState, course: MarbleCourse, ev
   if (laps === half) events.push({ type: "fewer", laps });
   // Whoever is past the arch for the last time already is home the next time they come to it.
   const rivals = state.rivals.map((rival) => ({ ...rival, laps: Math.min(rival.laps, Math.max(laps, Math.floor(rival.far / course.length) + 1)) }));
-  return { ...state, laps, rivals };
+  const shorter = { ...state, laps, rivals };
+  // They have further to roll than he has now, and so his place is another; but what is told is only that this is the last lap.
+  return { ...shorter, place: placeOf(shorter, course) };
+}
+
+/** How far a ball still has to roll until it is home. */
+const toRoll = (far: number, laps: number, course: Pick<MarbleCourse, "length">): number => laps * course.length - far;
+
+/** Milo's place as things stand: behind everybody who is home, and everybody who has less left to roll than he has. */
+function placeOf(state: MarbleState, course: Pick<MarbleCourse, "length">): number {
+  const left = toRoll(state.milo.far, state.laps, course);
+  return 1 + state.rivals.filter((rival) => rival.home !== null || toRoll(rival.far, rival.laps, course) < left).length;
 }
 
 /** Milo at the line: a new lap, or home. */
@@ -407,11 +433,35 @@ function onlyWay({ run, short }: MarbleState["took"]): RunWay | null {
   return short !== null && run === null ? "short" : null;
 }
 
+/** Which of the two ways was quicker for him, once he has been both. */
+function quickerWay({ run, short }: MarbleState["took"]): RunWay | "same" | null {
+  if (run === null || short === null) return null;
+  return Math.abs(run - short) < MARBLES.same ? "same" : run < short ? "run" : "short";
+}
+
 /** What Paco has asked of the fork ahead, for as long as it is to be thought of: until Milo is into one of its two ways. `tried` is the only way he has been, if he has been one. */
 export function forkCall(state: MarbleState, course: Pick<MarbleCourse, "length" | "fork">): { tried: RunWay | null } | null {
   const past = round(course, state.milo.far) - course.fork.in;
   if (state.phase !== "race" || state.forkLap !== Math.floor(state.milo.far / course.length)) return null;
   return past < -MARBLES.forkAhead - 1 || past > MARBLES.forkPicked ? null : { tried: onlyWay(state.took) };
+}
+
+/**
+ * The way Milo makes for at the fork. Up to it that is the one that Paco asks
+ * for; straight on, by the short way, where Paco leaves it open; and once he
+ * has been both ways the one that was quicker for him. Whoever steers him to
+ * the other side there makes him go that way instead.
+ */
+function makesFor(state: MarbleState, input: KartInput, course: MarbleCourse): RunWay {
+  const { milo } = state;
+  const past = round(course, milo.far) - course.fork.in;
+  if (past < -MARBLES.forkFrom || past > MARBLES.forkPicked) return onlyWay(state.took) === "short" || quickerWay(state.took) === "run" ? "run" : "short";
+  const on = course.pose("short", milo.far);
+  const left = wrapYaw(milo.ball.yaw - Math.atan2(on.dirX, on.dirZ));
+  if (input.steer <= -MARBLES.forkSteer && left > MARBLES.forkAside) return "run";
+  // The bend before the fork is one to the right: only past it is steering that way picking one.
+  if (input.steer >= MARBLES.forkSteer && left < MARBLES.forkAside && past > 0) return "short";
+  return state.going;
 }
 
 /** Whether the go pedal is lit: from when he is told to hold it until he gets on. */
@@ -433,19 +483,18 @@ function forked(state: MarbleState, before: MarbleState, course: MarbleCourse, e
   if (next.entered !== null && at > course.fork.in + 38 && at < course.fork.out - 38) next = { ...next, by: milo.way };
   if (next.entered !== null && next.by !== null && was < course.fork.out && at >= course.fork.out && at < course.fork.out + 10) {
     const took = { ...next.took, [next.by]: next.played - next.entered };
-    let quicker: RunWay | "same" | null = null;
-    if (took.run !== null && took.short !== null) quicker = Math.abs(took.run - took.short) < MARBLES.same ? "same" : took.run < took.short ? "run" : "short";
+    const quicker = quickerWay(took);
     events.push({ type: "way", way: next.by, quicker });
     next = { ...next, took, compared: next.compared || quicker !== null, entered: null, by: null };
   }
   return next;
 }
 
-/** What to press, told to whoever has not got on for a while; and a word the first time he is really quick. */
-function told(state: MarbleState, events: MarbleEvent[]): MarbleState {
+/** What to press, told to whoever has not got on for a while; and a word the first time he is really quick. A push from a friend is not getting on: Go has to be held for that. */
+function told(state: MarbleState, input: KartInput, events: MarbleEvent[]): MarbleState {
   if (state.phase !== "race") return state;
   let next = state;
-  if (state.milo.far > state.best + 1) next = { ...next, best: state.milo.far, onAt: state.played };
+  if (input.throttle > 0 && state.milo.far > state.best + 1) next = { ...next, best: state.milo.far, onAt: state.played };
   else if (state.played - state.onAt >= MARBLES.stillAfter && state.played - state.told >= MARBLES.stillAgain) {
     events.push({ type: "still" });
     next = { ...next, told: state.played };
@@ -457,12 +506,12 @@ function told(state: MarbleState, events: MarbleEvent[]): MarbleState {
   return next;
 }
 
-function placed(state: MarbleState, events: MarbleEvent[]): MarbleState {
+function placed(state: MarbleState, course: Pick<MarbleCourse, "length">, events: MarbleEvent[]): MarbleState {
   if (state.phase !== "race") return state;
-  const mine = state.milo.far;
-  const place = 1 + state.rivals.filter((rival) => rival.home !== null || rival.far > mine).length;
+  const left = toRoll(state.milo.far, state.laps, course);
+  const place = placeOf(state, course);
   // A ball has to get a little way past another to take its place, so that two side by side do not swap to and fro.
-  if (place === state.place || state.rivals.some((rival) => rival.home === null && Math.abs(rival.far - mine) <= 1)) return state;
+  if (place === state.place || state.rivals.some((rival) => rival.home === null && Math.abs(toRoll(rival.far, rival.laps, course) - left) <= 1)) return state;
   events.push({ type: "place", place, was: state.place });
   return { ...state, place };
 }

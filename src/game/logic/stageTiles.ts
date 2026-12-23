@@ -215,6 +215,13 @@ function misfit(state: StageState, why: "edge" | "room" | "turn"): Played {
   return { state: after, events: [{ type: "nudge", why }, ...events] };
 }
 
+/** Whether there is room for the tile in hand anywhere as things lie, or else for another of those that are left. Where there is for none, one that lies has to come up again. */
+export function roomLeft(state: StageState): "hand" | "other" | null {
+  const free = freeParts(state);
+  const fits = state.tiles.map((kind, i) => state.laid[i] === null && placesFor(state.floor, free, kind).length > 0);
+  return state.hand !== null && fits[state.hand] ? "hand" : fits.includes(true) ? "other" : null;
+}
+
 /** The tile in hand laid; and the next one taken up, or the squares asked for when it was the last. */
 function lay(state: StageState, place: Lying): Played {
   const hand = state.hand!;
@@ -227,8 +234,7 @@ function lay(state: StageState, place: Lying): Played {
     events.push({ type: "covered" }, { type: "question", choices });
     return { state: { ...stepDone(on), step: "count", choices }, events };
   }
-  const free = freeParts(on);
-  if (on.tiles.some((kind, i) => laid[i] === null && placesFor(on.floor, free, kind).length > 0)) return { state: on, events };
+  if (roomLeft(on) !== null) return { state: on, events };
   const again = tried(on);
   return { state: again.state, events: [...events, { type: "stuck" }, ...again.events] };
 }
@@ -253,6 +259,12 @@ function lift(state: StageState, tile: number): Played {
 function tileOn(state: StageState, x: number, z: number): number | null {
   for (let i = state.order.length - 1; i >= 0; i--) if (liesOn(state.laid[state.order[i]]!, x, z)) return state.order[i];
   return null;
+}
+
+/** The laid tile that is lit to be taken up, if it covers a square. It comes up there, whatever else would fit in beside it. */
+function litOn(state: StageState, x: number, z: number): number | null {
+  const tile = stageHelp(state)?.tile ?? null;
+  return tile !== null && liesOn(state.laid[tile]!, x, z) ? tile : null;
 }
 
 /** How many squares a tile takes up across and deep, as it is turned. */
@@ -294,6 +306,8 @@ export function pressStage(state: StageState, press: StagePress): Played {
     const to = { x: at.x + (press === "right" ? 1 : press === "left" ? -1 : 0), z: at.z + (press === "down" ? 1 : press === "up" ? -1 : 0) };
     return to.x < 0 || to.z < 0 || to.x >= floor.wide || to.z >= floor.deep ? nudge(state, "end") : { state: { ...stirred(state), at: to }, events: [] };
   }
+  const lit = litOn(state, at.x, at.z);
+  if (lit !== null) return lift(state, lit);
   const place = handLying(state)!;
   if (hasRoom(floor, freeParts(state), place)) return lay(state, place);
   const under = tileOn(state, at.x, at.z);
@@ -319,9 +333,9 @@ export function tapStage(state: StageState, spot: number): Played {
   if (square < 0 || square >= floor.parts.length) return { state, events: [] };
   const at = { x: square % floor.wide, z: Math.floor(square / floor.wide) };
   const { across, deep } = fingerIn(spot);
+  const taken = litOn(state, at.x, at.z);
+  if (taken !== null) return lift(state, taken);
   const help = stageHelp(state);
-  // The tile that is lit to be taken up comes up, whatever else would fit in beside it.
-  if (help && help.tile !== null && liesOn(state.laid[help.tile]!, at.x, at.z)) return lift(state, help.tile);
   const kind = state.tiles[hand];
   const under = tileOn(state, at.x, at.z);
   const places = placesFor(floor, freeParts(state), kind);
@@ -400,9 +414,6 @@ export function stageHelp(state: StageState): StageHelp | null {
   const last = [...order].reverse();
   const tile = last.find((i) => cover(i) !== null) ?? last[0];
   const lying = laid[tile]!;
-  const squares = tileSquares(lying.kind, lying.turn).map((s) => ({ x: lying.x + s.x, z: lying.z + s.z }));
-  const over = squares.some((s) => s.x === at.x && s.z === at.z);
-  if (!over) return { press: towards(at, squares[0])!, place: null, tile };
-  // A half square would be laid beside another half: turned, it does not fit, and the one that lies there is taken up.
-  return { press: hasRoom(floor, freeParts(state), handLying(state)!) ? "turn" : "go", place: null, tile };
+  const [first] = tileSquares(lying.kind, lying.turn);
+  return { press: liesOn(lying, at.x, at.z) ? "go" : towards(at, { x: lying.x + first.x, z: lying.z + first.z })!, place: null, tile };
 }

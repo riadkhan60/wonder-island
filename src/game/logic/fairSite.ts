@@ -141,14 +141,17 @@ export const ROPE_OUT = 0.7;
  */
 function betweenRopes(shut: boolean): Raceway {
   const find = (x: number, z: number): OnRun | null => (shut ? nearestOnWay("run", x, z) : nearestOnRun(x, z));
+  /** Leads a ball on along the run: by the one way where the two part, for as long as it is in it. */
+  const lead = (way?: RunWay): BallWorld["channel"] => (x, z, _yaw, ahead) => {
+    const by = way === undefined || shut ? null : nearestOnWay(way, x, z);
+    const at = by && by.distance <= runHalf(by.way, by.along) ? by : find(x, z);
+    return at && alongTheRun(x, z, at, 1, ahead);
+  };
   const waiting: BallWorld = {
     ...FAIR_GROUND,
     // Nothing stands between the ropes.
     obstacles: [],
-    channel(x, z, _yaw, ahead) {
-      const at = find(x, z);
-      return at && alongTheRun(x, z, at, 1, ahead);
-    },
+    channel: lead(),
     rim(x, z) {
       const at = find(x, z);
       const past = at ? at.distance - (runHalf(at.way, at.along) + ROPE_OUT - BALL.radius) : 0;
@@ -157,16 +160,18 @@ function betweenRopes(shut: boolean): Raceway {
       return { outX: (x - middle.x) / at.distance, outZ: (z - middle.z) / at.distance, past };
     },
   };
+  const world: BallWorld = {
+    ...waiting,
+    heading(x, z) {
+      const at = find(x, z);
+      const here = at && poseAt(trackOf(at.way), at.along);
+      return here && Math.atan2(here.dirX, here.dirZ);
+    },
+  };
   return {
     waiting,
-    world: {
-      ...waiting,
-      heading(x, z) {
-        const at = find(x, z);
-        const here = at && poseAt(trackOf(at.way), at.along);
-        return here && Math.atan2(here.dirX, here.dirZ);
-      },
-    },
+    world,
+    making: { run: { ...world, channel: lead("run") }, short: { ...world, channel: lead("short") } },
     place(x, z) {
       const at = find(x, z);
       return at && at.distance <= runHalf(at.way, at.along) + RUN.lip ? { way: at.way, far: fromStart(at), side: at.side } : null;

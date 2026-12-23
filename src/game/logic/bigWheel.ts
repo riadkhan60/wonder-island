@@ -123,22 +123,27 @@ function cardsFor(rng: Rng, right: Turn): Turn[] {
   return shuffle(rng, [right, others[0], others[1]]);
 }
 
+/** Every question there is in a round: a turn, and in the last one the place that is looked at. In the second a whole turn would be right both ways round, and so is not asked for. */
+function questions({ round, way }: WheelState): { turn: Turn; spot: "platform" | "top"; key: string }[] {
+  const sizes = SIZES.filter((quarters) => round !== 2 || quarters !== 4);
+  const turns = (round === 1 ? [way] : WAYS).flatMap((one) => sizes.map((quarters): Turn => ({ quarters, way: one })));
+  if (round < 3) return turns.map((turn) => ({ turn, spot: "platform", key: turnKey(turn) }));
+  return turns.flatMap((turn) => (["platform", "top"] as const).map((spot) => ({ turn, spot, key: `${turnKey(turn)} ${spot}` })));
+}
+
+/** The next question. None comes again before all the others have been asked; from then on it is always the one asked longest ago, for a child may answer as often as they like. */
 function deal(state: WheelState): WheelState {
   const rng = createRng(state.seed + state.dealt.length * TURN_SPREAD);
   const base = { ...state, turning: null, named: false };
-  for (;;) {
-    const turn: Turn = { quarters: pick(rng, SIZES), way: state.round === 1 ? state.way : pick(rng, WAYS) };
-    const spot = rng() < 0.5 ? "platform" : "top";
-    const key = state.round === 3 ? `${turnKey(turn)} ${spot}` : turnKey(turn);
-    // In the second round a whole turn would be right both ways round, and so is not asked for.
-    if (state.dealt.includes(key) || (state.round === 2 && turn.quarters === 4)) continue;
-    const dealt = [...state.dealt, key];
-    if (state.round === 3) return { ...base, dealt, cards: [], ask: { kind: "tell", turn, spot } };
-    // The friend whom this turn brings to the platform.
-    const who = riderAt({ ...state, quarters: state.quarters + onBy(turn) }, "platform");
-    const cards = state.round === 1 ? SIZES.map((quarters): Turn => ({ quarters, way: state.way })) : cardsFor(rng, turn);
-    return { ...base, dealt, cards, ask: { kind: turn.quarters === 4 ? "round" : "bring", who } };
-  }
+  const all = questions(state);
+  const lately = state.dealt.slice(-(all.length - 1));
+  const { turn, spot, key } = pick(rng, all.filter((question) => !lately.includes(question.key)));
+  const dealt = [...state.dealt, key];
+  if (state.round === 3) return { ...base, dealt, cards: [], ask: { kind: "tell", turn, spot } };
+  // The friend whom this turn brings to the platform.
+  const who = riderAt({ ...state, quarters: state.quarters + onBy(turn) }, "platform");
+  const cards = state.round === 1 ? SIZES.map((quarters): Turn => ({ quarters, way: state.way })) : cardsFor(rng, turn);
+  return { ...base, dealt, cards, ask: { kind: turn.quarters === 4 ? "round" : "bring", who } };
 }
 
 export function startWheel(round: number, seed: number, now: number): WheelState {

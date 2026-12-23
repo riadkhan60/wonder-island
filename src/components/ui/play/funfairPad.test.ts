@@ -90,7 +90,7 @@ describe("the buttons of the fair's games", () => {
     for (const id of STANDING) {
       for (const round of [1, 2, 3]) {
         const [named, worked] = [new Set<string>(), new Set<string>()];
-        wander(id, round, 7 * round + 1, (g) => {
+        const look = (g: ActivityGame) => {
           const p = fairPad(g);
           if (!p) return;
           for (const button of [...p.steppers.flatMap((s) => [s.less, s.more]), p.undo, p.go]) {
@@ -109,7 +109,8 @@ describe("the buttons of the fair's games", () => {
           const keys = [...card.map(({ key }) => key), ...buttons];
           expect(new Set(keys).size, `${id} ${round}`).toBe(keys.length);
           expect(keys, `${id} ${round}`).toContain("Space");
-        });
+        };
+        for (const more of [1, 2]) wander(id, round, 7 * round + more, look);
         // At either end of a row one arrow has nowhere to go; everywhere else it has.
         expect([...worked].sort(), `${id} ${round}`).toEqual([...named].sort());
       }
@@ -314,7 +315,7 @@ describe("Nina's tiles", () => {
     expect(keys(last)).not.toContain("X");
   });
 
-  it("light up alone when one has to come up again, even where the key to press is the one that turns", () => {
+  it("light up alone when one has to come up again, and the card of keys says what takes it up", () => {
     let met = 0;
     for (let seed = 0; seed < 60; seed++) {
       const { state } = game("tiling", 2, {}, seed);
@@ -325,12 +326,14 @@ describe("Nina's tiles", () => {
       const at = { x: spot % state.floor.wide, z: Math.floor(spot / state.floor.wide) };
       const laid = state.tiles.map((_, i) => (i === one ? { kind: "half" as const, turn: 0, ...at } : null));
       const g = game("tiling", 2, { lit: true, hand: other, at, laid, order: [one], turns: state.turns.map((turn, i) => (i === other ? 2 : turn)) }, seed);
-      const help = stageHelp(g.state)!;
-      if (help.tile !== one || help.press !== "turn") continue;
+      if (stageHelp(g.state)!.tile !== one) continue;
       met++;
       const p = pad(g);
       expect(p.picks.map((pick) => pick.glow)).toEqual(state.tiles.map((_, i) => i === one));
       expect(p.go!.glow).toBe(false);
+      const space = (of: ActivityGame) => pad(of).hints.find((hint) => hint.keys.includes("Space"))!.what;
+      expect(space(g)).toBe("Take it up");
+      expect(space({ ...g, state: { ...g.state, lit: false } } as ActivityGame)).toBe("Lay it");
     }
     expect(met).toBeGreaterThan(5);
   });
@@ -403,8 +406,9 @@ describe("what the fair's friends ask, kept up on a card", () => {
   });
 
   it("says which way the mill turns, and what the floor is", () => {
-    expect(words(game("putting", 3, { spin: 1 }))).toBe("A quarter to the right!");
-    expect(words(game("putting", 3, { spin: -1 }))).toBe("A quarter to the left!");
+    // It is the mill that turns: without its name it would read as what the child is to do.
+    expect(words(game("putting", 3, { spin: 1 }))).toBe("The mill turns a quarter right!");
+    expect(words(game("putting", 3, { spin: -1 }))).toBe("The mill turns a quarter left!");
     const g = game("tiling", 1);
     expect(words(g)).toBe(`Cover the whole ${g.state.floor.name}!`);
     expect(words(game("tiling", 1, { step: "count" }))).toBe("How many squares are there?");

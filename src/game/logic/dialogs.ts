@@ -95,7 +95,7 @@ const HIDING_HINTS: Record<string, string> = {
   dusky: "Dusky watches the balls roll, right by the lantern arch.",
   velvet: "Velvet plays in the grass, just west of the helter-skelter.",
   echo: "Echo plays by the sea in the east, far past Tulip's hoops.",
-  inky: "Inky plays far in the west, past the big bowl of the marble run.",
+  inky: "Inky plays far in the west, past the big grassy dish.",
   tinsel: "Tinsel plays in the grass, just south of the coaster.",
 };
 

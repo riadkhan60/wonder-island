@@ -16,10 +16,11 @@ import { FAIR } from "./fairGame";
 import { PEGS, type HoopEvent } from "./hoopToss";
 import type { GolfEvent } from "./lanternGolf";
 import { MARBLE_FRIENDS, type MarbleEvent } from "./marbleRun";
+import { placesFor } from "./stageShapes";
 import { MINIGAMES } from "./minigames";
 import { jobAction, jobAsk, jobLine, welcomeLine } from "./narration";
 import { completeMission, completePuzzleRound, createProgress, findLittleOne, startMission } from "./progression";
-import type { StageEvent } from "./stageTiles";
+import { freeParts, pressStage, startStage, tickStage, type StageEvent } from "./stageTiles";
 
 const fair = getWorld("funfair");
 const batlings = fair.mission.littleOnes.map((b) => b.id);
@@ -71,7 +72,7 @@ describe("the words of Lantern Fair", () => {
     expect(at.echo.x).toBeGreaterThan(HOOPS_SITE.x + 30);
     expect(Math.abs(at.echo.z - HOOPS_SITE.z)).toBeLessThan(8);
     expect(fair.coastRadius(Math.atan2(at.echo.z, at.echo.x)) - Math.hypot(at.echo.x, at.echo.z)).toBeLessThan(25);
-    expect(hint(3)).toMatch(/^Inky .* far in the west, past the big bowl of the marble run\.$/);
+    expect(hint(3)).toMatch(/^Inky .* far in the west, past the big grassy dish\.$/);
     expect(at.inky.x).toBeLessThan(DISH.x - DISH.radius - 20);
     expect(Math.abs(at.inky.z - DISH.z)).toBeLessThan(10);
     expect(hint(4)).toMatch(/^Tinsel .* just south of the coaster\.$/);
@@ -161,7 +162,8 @@ function played(id: FunfairGameId, round: number, seed: number, child: "well" | 
 function raced(): Heard[] {
   const out: Heard[] = [];
   let game = startActivity("marbling", 2, 5, 0);
-  for (let t = 0.1; t < 60; t += 0.1) {
+  // As far as the second lap, on which he rolls down the long way for the first time.
+  for (let t = 0.1; t < 105; t += 0.1) {
     const ticked = tickActivity(game, t, { ...still, ...HOLD_GO });
     game = ticked.game;
     for (const event of ticked.events) out.push([event, game]);
@@ -231,6 +233,8 @@ describe("what is said in the fair's games", () => {
         expect(line, label).not.toMatch(NEVER);
         expect(line, label).not.toMatch(/undefined|NaN|null|\.\d/);
         expect(line, label).not.toMatch(/\ba [aeiou]/i);
+        // A finger on something is an answer or a move: nobody is asked to lay one down just to look.
+        expect(line, label).not.toMatch(/finger/i);
         // One of a thing is one thing.
         expect(line, label).not.toMatch(/\b(?:one|1) (?:rings|hoops|tiles|squares|laps)\b/i);
       }
@@ -318,8 +322,10 @@ describe("what is said is true", () => {
     for (const type of ["wide", "bump", "side"]) {
       const turns = everySaid<Extract<GolfEvent, { type: "side" }>>("putting", type);
       expect(turns.length, type).toBeGreaterThan(0);
-      for (const { event, line } of turns) expect(line).toMatch(event.quarters === 2 ? /half way round/ : new RegExp(`to the ${event.turn}!$`));
+      for (const { event, line } of turns) expect(line).toMatch(event.quarters === 2 ? /half way round/ : new RegExp(`to the ${event.turn}`));
     }
+    // A ball that went to one side of the hole may have stopped long before it: only which side the hole is on is true of them all.
+    for (const { line } of everySaid("putting", "wide")) expect(line).toMatch(/^The hole is more to the (left|right)\. Turn the arrow that way!$/);
     for (const { event, line } of everySaid<Extract<GolfEvent, { type: "along" }>>("putting", "along")) expect(line).toMatch(event.go === "nearer" ? /nearer/ : /further/);
     // The mill turns the way it says.
     const asks = everySaid<Extract<GolfEvent, { type: "ask" }>>("putting", "ask").filter(({ event }) => event.round === 3);
@@ -377,6 +383,33 @@ describe("what is said is true", () => {
 });
 
 describe("a quiet while", () => {
+  it("on the stage is broken by something that can be done as the tiles lie", () => {
+    const told = { place: 0, other: 0, up: 0 };
+    const rng = createRng(8);
+    for (let k = 0; k < 240; k++) {
+      let state = tickStage(startStage(1 + (k % 3), k * 7, 0), 0.1).state;
+      for (let i = 0; i < 40 && state.step === "lay" && state.hand !== null; i++) {
+        state = { ...pressStage(state, pick(rng, ["left", "right", "up", "down", "go", "go", "turn", "next"] as const)).state, lit: false };
+        if (state.step !== "lay" || state.hand === null) break;
+        const { line } = activityWords({ game: "tiling", event: { type: "remind" } }, { id: "tiling", state })!;
+        const free = freeParts(state);
+        const fits = state.tiles.map((kind, tile) => state.laid[tile] === null && placesFor(state.floor, free, kind).length > 0);
+        const label = `${state.floor.name}: ${line}`;
+        if (fits[state.hand]) {
+          expect(line, label).toMatch(/free place/);
+          told.place++;
+        } else if (fits.includes(true)) {
+          expect(line, label).toMatch(/another/);
+          told.other++;
+        } else {
+          expect(line, label).toMatch(/^Take one up again/);
+          told.up++;
+        }
+      }
+    }
+    for (const times of Object.values(told)) expect(times).toBeGreaterThan(20);
+  });
+
   it("is broken after eleven seconds by what to do, said for the game as it stands, and again when the help is lit", () => {
     for (const id of STANDING) {
       for (const round of [1, 2, 3]) {

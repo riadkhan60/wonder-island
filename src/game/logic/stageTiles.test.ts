@@ -207,9 +207,15 @@ describe.each([1, 2, 3])("round %i of Tile the Stage", (round) => {
       let byKeys: StageState = { ...start, lit: true };
       let steps = 0;
       while (byKeys.step === "lay" && steps < 150) {
+        const help = stageHelp(byKeys)!;
         const next = helped(byKeys);
         expect(typesOf(next.events)).not.toContain("nudge");
         expect(typesOf(next.events)).not.toContain("stuck");
+        // Told to take up the tile that is lit, he goes to it and presses the one button: nothing else is ever wanted for it.
+        if (help.tile !== null) {
+          expect(help.press).not.toBe("turn");
+          if (help.press === "go") expect(typesOf(next.events)).toEqual(["lift"]);
+        }
         byKeys = { ...next.state, lit: true };
         steps++;
       }
@@ -445,16 +451,14 @@ describe("Tile the Stage", () => {
     expect(stageHelp(wrong)).toEqual({ press: "down", place: null, tile: 1 });
     const other: StageState = { ...wrong, laid: [lie("two", 1, 1), lie("two", 0, 0), null] };
     expect(stageHelp(other)?.tile).toBe(0);
-    // A half square is turned rather than laid beside the one that has to go.
+    // A half square that has to go comes up at once, though the one in hand would go beside it.
     const roof = { ...small(["half", "half", "two"], ["##", "◤◥"]), lit: true };
     const beside: StageState = { ...roof, laid: [{ kind: "half", turn: 0, x: 0, z: 0 }, null, null], order: [0], turns: [0, 2, 0], hand: 1, at: { x: 0, z: 0 } };
-    expect(stageHelp(beside)).toEqual({ press: "turn", place: null, tile: 0 });
-    const turned = pressStage(beside, "turn").state;
-    expect(stageHelp({ ...turned, lit: true })).toEqual({ press: "go", place: null, tile: 0 });
-    expect(pressStage(turned, "go").events).toEqual([{ type: "lift", kind: "half" }]);
+    expect(stageHelp(beside)).toEqual({ press: "go", place: null, tile: 0 });
+    expect(pressStage(beside, "go").events).toEqual([{ type: "lift", kind: "half" }]);
   });
 
-  it("has a half that is lit come up at a touch, though the other half in hand would go beside it", () => {
+  it("has a half that is lit come up at a touch and by the button, though the other half in hand would go beside it", () => {
     let met = 0;
     for (let seed = 0; seed < 40; seed++) {
       const start = startStage(2, seed, 0);
@@ -471,6 +475,11 @@ describe("Tile the Stage", () => {
       const up = tapStage(state, spot);
       expect(typesOf(up.events), floor.name).toEqual(["lift"]);
       expect(up.state.hand, floor.name).toBe(one);
+      const over = { ...state, at: { x: place.x, z: place.z } };
+      const byKey = pressStage(over, "go");
+      expect(typesOf(byKey.events), floor.name).toEqual(["lift"]);
+      expect(byKey.state.hand, floor.name).toBe(one);
+      expect(typesOf(pressStage({ ...over, lit: false }, "go").events)[0], floor.name).toBe("lay");
       // A touch on another square is not meant for it.
       const elsewhere = floor.parts.findIndex((part, i) => part === WHOLE && i !== spot);
       expect(typesOf(tapStage(state, elsewhere).events), floor.name).not.toContain("lift");

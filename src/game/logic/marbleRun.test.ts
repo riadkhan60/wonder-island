@@ -149,6 +149,32 @@ describe("a race on the marble run", () => {
     expect(new Set(homes).size).toBe(homes.length);
   }, 30000);
 
+  it("tells the place he will come home in, when the race has got shorter for him while friends have a lap more to roll", () => {
+    let shorter = 0;
+    for (const round of [1, 2, 3]) {
+      for (const wait of [60, 80, 100]) {
+        // He looks round for a long time before he rolls.
+        let plate = 0;
+        let first: number | null = null;
+        const { state, events } = race(round, (_, t) => (t < wait ? REST : GO), 77, (now, step) => {
+          if (now.phase === "race") plate = now.place;
+          if (!step.some((event) => event.type === "fewer")) return;
+          first = now.place;
+          // One thing at a time: that this is the last lap, and nothing of a place that is only counted another way.
+          expect(types(step)).not.toContain("place");
+        });
+        const label = `round ${round}, after ${wait} s`;
+        expect(state.phase, label).toBe("done");
+        expect(plate, label).toBe(state.milo.home);
+        if (!events.some((event) => event.type === "fewer")) continue;
+        shorter++;
+        // Half a lap before the end it is about right already.
+        expect(Math.abs(first! - state.milo.home!), label).toBeLessThanOrEqual(2);
+      }
+    }
+    expect(shorter).toBeGreaterThan(4);
+  }, 90000);
+
   it("has balls push each other softly and never roll through one another, the friends keeping to the run", () => {
     let nearest = Infinity;
     const { events } = race(3, go, 12, (state) => {
@@ -335,6 +361,22 @@ describe("between the ropes", () => {
     expect(types(roll(begun(1), go, 40).events)).not.toContain("still");
   });
 
+  it("goes on telling one who presses nothing how to get on, though friends who come round again push the ball along", () => {
+    for (const [round, seed] of [[1, 1], [2, 6], [3, 11]] as const) {
+      let pushed = 0;
+      const { events } = roll(startMarble(round, seed, 0, COURSE), () => REST, 150, (state) => {
+        pushed = Math.max(pushed, state.milo.far);
+        // Go stays lit from the first time he is told.
+        if (state.phase === "race" && state.told > 0) expect(marbleGlow(state)).toBe(true);
+      });
+      const at = events.filter((event) => event.type === "still").map((event) => event.at);
+      expect(at[0], `round ${round}`).toBeLessThan(14);
+      for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1], `round ${round}, ${at[i]} s`).toBeLessThan(MARBLES.stillAgain + 1);
+      expect(150 - at[at.length - 1]).toBeLessThan(MARBLES.stillAgain + 1);
+      expect(pushed, "nobody has pushed him").toBeGreaterThan(8);
+    }
+  }, 60000);
+
   it("lights Go from when it is told until he gets on, and at no other time", () => {
     let lit = 0;
     let told = false;
@@ -391,6 +433,72 @@ describe("the fork", () => {
       for (let i = 0; i < 2; i++) expect(through[i].at - forks[i].at).toBeGreaterThan(8);
     }
   }, 60000);
+
+  it("takes a child who does not steer the way the words say: straight on where it is left open and where that is asked for, and left when that is", () => {
+    for (const round of [2, 3]) {
+      for (const [push, seed] of [[1, 5], [1, 77], [1, 154], [0.6, 31], [0.4, 12]] as const) {
+        const { events } = race(round, () => ({ ...GO, throttle: push }), seed);
+        const fork = events.flatMap((e) => (e.type === "fork" ? [`asked, been ${e.tried}`] : e.type === "way" ? [`went ${e.way}`] : []));
+        // Even one who only holds Go has been both ways then, and makes use of what has been found out: the smooth way is the quicker.
+        const all = ["asked, been null", "went short", "asked, been short", "went run", "went run"];
+        expect(fork, `round ${round}, ${push} of a push`).toEqual(all.slice(0, Math.max(4, fork.length)));
+        expect(events.filter((e) => e.type === "way")[1]).toMatchObject({ quicker: "run" });
+      }
+      // With both ways known he takes the one that was quicker for him, and straight on where there was nothing in it.
+      for (const [run, short, way] of [[9, 7, "short"], [7, 9, "run"], [8, 8.2, "short"], [8.2, 8, "short"]] as const) {
+        const state = { ...begun(round, inTheRun(FORK.in - 40), FORK.in - 40), took: { run, short }, compared: true };
+        const { events } = roll(state, go, 25);
+        expect(types(events)).not.toContain("fork");
+        expect(events.find((e) => e.type === "way"), `${run} s and ${short} s`).toMatchObject({ way });
+      }
+      // Asked to go straight on, because he has been round the long way.
+      for (const push of [1, 0.6, 0.3]) {
+        const state = { ...begun(round, inTheRun(FORK.in - 60), FORK.in - 60), took: { run: 9, short: null } };
+        const { events } = roll(state, () => ({ ...GO, throttle: push }), 60);
+        expect(events.find((e) => e.type === "fork")).toMatchObject({ tried: "run" });
+        expect(events.find((e) => e.type === "way"), `round ${round}, ${push} of a push`).toMatchObject({ way: "short" });
+      }
+    }
+  }, 60000);
+
+  it("lets him be steered into the other way, by holding the wheel over for a moment just before the ways part or where they do", () => {
+    const past = (state: MarbleState) => (((state.milo.far % LAP) + LAP) % LAP) - FORK.in;
+    /** Holds Go, and the wheel over for so long from so far past the beginning of the fork; less than nothing is before it. */
+    const over = (steer: number, from: number, seconds: number): Hand => {
+      let since: number | null = null;
+      return (state, t) => {
+        if (since === null && past(state) >= from && past(state) < 40) since = t;
+        return { ...GO, steer: since !== null && t - since < seconds ? steer : 0 };
+      };
+    };
+    const goes = (tried: "run" | "short" | null, hand: Hand) => {
+      const took = { run: tried === "run" ? 9 : null, short: tried === "short" ? 9 : null };
+      const { events } = roll({ ...begun(2, inTheRun(FORK.in - 60), FORK.in - 60), took }, hand, 40);
+      expect(events.find((e) => e.type === "fork")).toMatchObject({ tried });
+      return (events.find((e) => e.type === "way") as { way: string } | undefined)?.way;
+    };
+    for (const from of [-5, -2, 1, 4]) for (const tried of [null, "run"] as const) expect(goes(tried, over(-1, from, 0.5)), `left from ${from} m, been ${tried}`).toBe("run");
+    for (const from of [1, 3, 5]) for (const seconds of [0.3, 0.6]) expect(goes("short", over(1, from, seconds)), `right from ${from} m, for ${seconds} s`).toBe("short");
+    // Steering round the bend that comes before the fork is not picking a way, nor is setting it right again.
+    const bend: Hand = (state) => ({ ...GO, steer: past(state) > -18 && past(state) < 0 && (state.played * 2) % 1 < 0.6 ? 1 : 0 });
+    for (const tried of [null, "run", "short"] as const) expect(goes(tried, bend), `round the bend, been ${tried}`).toBe(tried === "short" ? "run" : "short");
+    const set: Hand = (state) => ({ ...GO, steer: past(state) > -16 && past(state) < -3 ? 1 : past(state) >= -3 && past(state) < -1 ? -1 : 0 });
+    expect(goes("run", set)).toBe("short");
+  }, 60000);
+
+  it("leads him on along the way he is in, once a friend has pushed him over into the other one", () => {
+    for (const [way, going] of [["run", "short"], ["short", "run"]] as const) {
+      for (const on of [14, 20, 28]) {
+        const state: MarbleState = { ...begun(2, inTheRun(FORK.in + on, way), FORK.in + on), going };
+        const { state: end } = roll(state, go, 4, (now) => {
+          const at = raceway(now, COURSE).place(now.milo.ball.x, now.milo.ball.z)!;
+          expect(at.way, `${way}, ${on} m on`).toBe(way);
+          expect(Math.abs(at.side), `${way}, ${on} m on`).toBeLessThan(2.5);
+        });
+        expect(end.milo.far, `${way}, ${on} m on`).toBeGreaterThan(FORK.in + on + 12);
+      }
+    }
+  });
 
   it("keeps the question up from when it is asked until he has picked his way, on that lap and no other", () => {
     let up = 0;

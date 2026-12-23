@@ -19,7 +19,7 @@ import { golfHelp, type GolfEvent, type GolfState, type Side } from "./lanternGo
 import { READY_WORDS } from "./lapRace";
 import type { MarbleEvent } from "./marbleRun";
 import { numberWord } from "./narration";
-import { stageHelp, type StageEvent, type StageState } from "./stageTiles";
+import { roomLeft, stageHelp, type StageEvent, type StageState } from "./stageTiles";
 import type { TileKind } from "./stageShapes";
 
 const capitalised = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
@@ -179,7 +179,7 @@ function golfWords(event: GolfEvent, state: GolfState): ActionWords | null {
     case "past":
       return { line: `${capitalised(some(event.by, "ring"))} past the hole! Push ${event.by > 2 ? "" : "a little "}softer!`, tone: "oops" };
     case "wide":
-      return { line: `It rolled by beside the hole. Turn the arrow to the ${event.turn}!`, tone: "oops" };
+      return { line: `The hole is more to the ${event.turn}. Turn the arrow that way!`, tone: "oops" };
     case "bump":
       return { line: `The mill was in the way. Turn the arrow to the ${event.turn}!`, tone: "oops" };
     case "along":
@@ -282,7 +282,7 @@ function wheelAskLine(round: number, first: boolean, ask: WheelAsk): string {
 function wheelReminder(state: WheelState): string {
   const { ask, lit } = state;
   if (lit) return ask.kind === "tell" ? "Pick the glowing face!" : "Pick the glowing card!";
-  if (ask.kind === "tell") return "Follow the cabins round with your finger, and pick a face!";
+  if (ask.kind === "tell") return "Follow the cabins round with your eyes, and pick a face!";
   return ask.kind === "round" ? `Which card brings ${named(ask.who)} all the way round?` : `Which card brings ${named(ask.who)} down here?`;
 }
 
@@ -325,7 +325,11 @@ const TILE_WORDS: Readonly<Record<TileKind, string>> = {
 function stageReminder(state: StageState): string {
   const next = stageHelp(state);
   if (state.step === "count") return next ? "Pick the glowing number!" : "Count the squares one by one, and pick the number!";
-  if (!next) return "Move the tile to a free place, and lay it down!";
+  if (!next) {
+    const room = roomLeft(state);
+    if (room === null) return "Take one up again, to make room for the others!";
+    return room === "hand" ? "Move the tile to a free place, and lay it down!" : "This tile needs more room. Take another one!";
+  }
   if (next.tile !== null) return "Take up the glowing tile again!";
   return next.press === "turn" ? "Turn the tile, and lay it on the glowing place!" : "Lay the tile on the glowing place!";
 }

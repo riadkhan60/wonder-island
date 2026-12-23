@@ -239,7 +239,7 @@ export function fairPad(game: ActivityGame): FairPad | null {
         hints: [
           { keys: ["←", "↑", "↓", "→"], what: "Move it" },
           ...(laid.filter((tile) => tile === null).length > 1 ? [{ keys: ["X"], what: "Another tile" }] : []),
-          { keys: ["Space"], what: "Lay it" },
+          { keys: ["Space"], what: (next?.tile ?? null) === null ? "Lay it" : "Take it up" },
         ],
       };
     }
@@ -265,7 +265,7 @@ export function fairTask(game: ActivityGame): TaskCard | null {
       return card(game.state.round === 3 ? "Find the lowest start that works!" : "Get the car over every hill!");
     case "putting": {
       const { round, spin } = game.state;
-      if (round === 3) return card(`A quarter to the ${spin === 1 ? "right" : "left"}!`);
+      if (round === 3) return card(`The mill turns a quarter ${spin === 1 ? "right" : "left"}!`);
       return card(round === 1 ? "Roll the ball into the hole!" : "Off the wall, and into the hole!");
     }
     case "tossing": {
