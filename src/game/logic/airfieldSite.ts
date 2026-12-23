@@ -1,0 +1,181 @@
+/**
+ * Skylark Airfield as a sky to fly in: what Buttercup rolls and floats on,
+ * what is below her and in her way, where there is room to come down, and the
+ * bays where she waits for Milo. Her own rules know nothing of the airfield;
+ * this is where the two meet.
+ */
+import { WORLD } from "@/game/world/airfield/config";
+import {
+  BALLOON,
+  BRIDGES,
+  CARGO_PLANE,
+  CHIMES,
+  CUSHIONS,
+  GLIDER_NESTS,
+  HAT_BOXES,
+  HEDGE_ANIMALS,
+  HOME,
+  LIGHTHOUSE,
+  MAST,
+  MUSIC_BOX,
+  NEST_TREE,
+  NPCS,
+  PARASOLS,
+  PARKED_PLANES,
+  PINWHEELS,
+  SIGNPOST,
+  STRIPED_TENTS,
+  TERMINAL,
+  TOWER,
+  WINDMILL,
+  WINDSOCK,
+  laidGround,
+  type LandmarkSpec,
+} from "@/game/world/airfield/layout";
+import { NEST_TREE_REACH, TREE_SIZE, getScenery } from "@/game/world/airfield/scenery";
+import { BAYS, HANGAR, HANGARS } from "@/game/world/airfield/sites";
+import { solids } from "@/game/world/clearance";
+import { propHeightAt } from "@/game/world/props";
+import type { BridgeSpec, Point3 } from "@/game/world/types";
+import { getWorld } from "@/game/world/worlds";
+import type { Round } from "./kart";
+import { parkedPlane, type AirRound, type AirSpace, type Hall, type Plane } from "./plane";
+
+/** The height of the ground as it is drawn, so that she touches just what a child sees her touch. */
+const drawnGround = (x: number, z: number) => getWorld("airfield").groundHeight(x, z);
+
+/** What her wheels and floats stand on: the ground, a lawn of the World Garden, or the water. */
+const footing = (x: number, z: number) => Math.max(drawnGround(x, z), laidGround(x, z), WORLD.seaLevel);
+
+// ---------------------------------------------------------------------------
+// In the air's way
+// ---------------------------------------------------------------------------
+
+/** The sails of the windmill sweep further out than its foot and higher than its cap. */
+const SAILS = { reach: 5.4, over: 3.6 } as const;
+/** The tower's glass room is wider than its foot, the lighthouse has its gallery, and the mast its numbers. */
+const EAVES = 0.4;
+/** The balloon over its basket, from the ground to its top. */
+const ENVELOPE = { reach: 2.8, height: 9.6 } as const;
+/** How far the windsock blows out from its pole, and how high Milo's cabin is. */
+const SOCK_REACH = 1.7;
+const CABIN_HEIGHT = 5;
+/** How far the terminal reaches from its middle along its length, in three rounds beside each other. */
+const TERMINAL_ROUNDS = { apart: 3.6, reach: 3.6 } as const;
+
+const standing = (at: Point3, radius: number, height: number, over = true): AirRound => ({ x: at.x, z: at.z, radius, top: at.y + height, over });
+const whole = (thing: LandmarkSpec): AirRound => standing(thing, thing.radius, thing.height);
+
+function airRounds(): AirRound[] {
+  return [
+    // Too tall to climb over in a hurry: these she goes round, unless she is above them already.
+    standing(TOWER, TOWER.radius + EAVES, TOWER.height, false),
+    standing(WINDMILL, SAILS.reach, WINDMILL.height + SAILS.over, false),
+    standing(LIGHTHOUSE, LIGHTHOUSE.radius + EAVES, LIGHTHOUSE.height, false),
+    standing(MAST, MAST.radius + EAVES, MAST.height, false),
+    standing(NEST_TREE, NEST_TREE_REACH, NEST_TREE.height, false),
+    // And these she rises over.
+    ...getScenery().trees.map((t) => standing(t, TREE_SIZE[t.kind].reach * t.scale, TREE_SIZE[t.kind].height * t.scale)),
+    ...[-1, 0, 1].map((i) => standing({ ...TERMINAL, x: TERMINAL.x + i * TERMINAL_ROUNDS.apart, z: TERMINAL.z - 1 }, TERMINAL_ROUNDS.reach, TERMINAL.height)),
+    ...PARASOLS.map((p) => standing(p, p.radius, p.height)),
+    whole(CARGO_PLANE),
+    standing(WINDSOCK, SOCK_REACH, WINDSOCK.height),
+    ...STRIPED_TENTS.map(whole),
+    ...PARKED_PLANES.map(whole),
+    ...HEDGE_ANIMALS.map((h) => standing(h, h.radius, h.height)),
+    ...HAT_BOXES.map((b) => standing(b, b.radius, b.height)),
+    standing(HOME, HOME.radius, CABIN_HEIGHT),
+    standing(BALLOON, ENVELOPE.reach, ENVELOPE.height),
+  ];
+}
+
+const HALLS: readonly Hall[] = HANGARS.map((h) => ({ x: h.x, z: h.z, halfLength: HANGAR.halfLength, radius: HANGAR.radius, thick: HANGAR.thick, floor: drawnGround(h.x, h.z) }));
+
+/** How high the railing of a deck stands over it. */
+const RAILING = 1.1;
+function top(x: number, z: number): number {
+  return Math.max(footing(x, z), propHeightAt([], BRIDGES, x, z) + RAILING);
+}
+
+// ---------------------------------------------------------------------------
+// On the ground
+// ---------------------------------------------------------------------------
+
+/** Her wings reach out over what a kart's bumpers would only just touch. */
+const WINGS = 0.8;
+/** How far the smaller things reach, for a plane that rolls up to them. */
+const FRIEND_REACH = 0.8;
+const POST_REACH = 0.3;
+const BOX_REACH = 0.6;
+const BED_REACH = 0.5;
+const BASKET_REACH = 1.6;
+
+/** A deck, closed off along its whole length: she never rolls out onto one, nor under it. */
+function closedOff(deck: BridgeSpec): Round[] {
+  const pieces = Math.ceil(deck.length / 1.5);
+  return Array.from({ length: pieces + 1 }, (_, i) => {
+    const s = (i / pieces - 0.5) * deck.length;
+    return { x: deck.x + deck.dirX * s, z: deck.z + deck.dirZ * s, reach: deck.width / 2 + 0.3 };
+  });
+}
+
+/** Everything that stands still and turns her aside as she rolls. */
+function onTheGround(): Round[] {
+  return [
+    ...solids("airfield"),
+    { x: HOME.x, z: HOME.z, reach: HOME.radius },
+    { x: BALLOON.x, z: BALLOON.z, reach: BASKET_REACH },
+    { x: SIGNPOST.x, z: SIGNPOST.z, reach: POST_REACH },
+    { x: MUSIC_BOX.x, z: MUSIC_BOX.z, reach: BOX_REACH },
+    ...NPCS.map((npc) => ({ x: npc.x, z: npc.z, reach: FRIEND_REACH })),
+    ...GLIDER_NESTS.map((bed) => ({ x: bed.x, z: bed.z, reach: BED_REACH })),
+    ...PINWHEELS.map((spot) => ({ x: spot.x, z: spot.z, reach: POST_REACH })),
+    ...CUSHIONS.map((c) => ({ x: c.x, z: c.z, reach: c.capRadius })),
+    ...HAT_BOXES.map((b) => ({ x: b.x, z: b.z, reach: b.radius })),
+    ...CHIMES.map((c) => ({ x: c.x, z: c.z, reach: c.radius })),
+    ...BRIDGES.flatMap(closedOff),
+  ];
+}
+const STANDS = onTheGround();
+
+/** Level enough to come down on: no more of a rise than this from one side of her to the other. */
+const LEVEL = { half: 1.6, rise: 0.5 } as const;
+/** As near as this to anything that stands there is no room. */
+const ELBOW_ROOM = 2.6;
+
+function isFlat(x: number, z: number): boolean {
+  const { half, rise } = LEVEL;
+  if (Math.abs(footing(x + half, z) - footing(x - half, z)) > rise || Math.abs(footing(x, z + half) - footing(x, z - half)) > rise) return false;
+  return STANDS.every((thing) => Math.abs(thing.x - x) > thing.reach + ELBOW_ROOM || Math.hypot(thing.x - x, thing.z - z) > thing.reach + ELBOW_ROOM);
+}
+
+/** How far the sky goes from the middle of the island, and how high over the sea. */
+const EDGE = 165;
+const CEILING = 45;
+
+/** The airfield's sky, and everything in it and under it. */
+export const AIRFIELD_SKY: AirSpace = {
+  roads: {
+    support: footing,
+    ground: footing,
+    // She rolls on grass as she does on the runway, and floats as easily.
+    surface: () => "road",
+    deepWater: -Infinity,
+    obstacles: STANDS.map((thing) => ({ ...thing, reach: thing.reach + WINGS })),
+  },
+  top,
+  flat: isFlat,
+  water: (x, z) => drawnGround(x, z) < WORLD.seaLevel && laidGround(x, z) === -Infinity,
+  rounds: airRounds(),
+  halls: HALLS,
+  edge: EDGE,
+  ceiling: CEILING,
+};
+
+/** The four bays she waits in: the one on the apron first. */
+export const PLANE_BAYS = BAYS;
+
+/** Buttercup as Milo finds her when he comes to the airfield. */
+export function planeAtHome(): Plane {
+  return parkedPlane(PLANE_BAYS[0], AIRFIELD_SKY);
+}
