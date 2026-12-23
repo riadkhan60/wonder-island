@@ -4,9 +4,9 @@ import { MEADOW } from "@/game/world/castle/sites";
 import { carryOut, ordersHands, type OrdersMood } from "@/test/castleGames";
 import { CASTLE_PARK } from "./castleSite";
 import { TOLD_AGAIN } from "./castleGame";
-import { IDLE_REINS, PONY, standingPony, type PonyInput } from "./pony";
+import { IDLE_REINS, PONY, standingPony, stepOver, type PonyInput } from "./pony";
 import { QUAY } from "./quayGame";
-import { ORDERS, ORDER_FENCES, ORDER_PLACES, orderText, ordersGuide, placeAt, startOrders, stepNow, stepText, tickOrders, type Order, type OrderPlace, type OrderStep, type OrdersEvent, type OrdersState } from "./royalOrders";
+import { ORDERS, ORDERS_START, ORDER_FENCES, ORDER_PLACES, orderText, ordersGuide, placeAt, startOrders, stepNow, stepText, tickOrders, type Order, type OrderPlace, type OrderStep, type OrdersEvent, type OrdersState } from "./royalOrders";
 
 const PLACES = Object.keys(ORDER_PLACES) as OrderPlace[];
 const kinds = (events: readonly OrdersEvent[]) => events.map((e) => e.type);
@@ -130,6 +130,19 @@ describe("the orders", () => {
 });
 
 describe("doing what an order says", () => {
+  it("begins with Domino clear of every jump, the course's and the meadow's: asked to jump, she hops where she stands", () => {
+    let s = startOrders(1, 3, 0);
+    const told: OrdersEvent[] = [];
+    for (let now = 1 / 60; now < 1.5; now += 1 / 60) {
+      const step = tickOrders(s, now, { ...IDLE_REINS, jump: now > 0.2 }, CASTLE_PARK);
+      s = step.state;
+      told.push(...step.events);
+    }
+    expect(told.filter((e) => e.type === "pony").map((e) => e.type === "pony" && e.event.type)).toEqual(["hop", "land"]);
+    // With room behind her for her own tail.
+    for (const h of CASTLE_PARK.hurdles) for (const back of [0, 1.1]) expect(stepOver(h, ORDERS_START.x - Math.sin(ORDERS_START.yaw) * back, ORDERS_START.z - Math.cos(ORDERS_START.yaw) * back), h.id).toBe(0);
+  });
+
   const { sun, moon } = ORDER_FENCES;
   /** East of a fence, looking at it. */
   const before = (fence: { x: number; z: number }) => ({ x: fence.x + 7, z: fence.z, yaw: -Math.PI / 2 });

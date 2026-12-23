@@ -88,8 +88,8 @@ export function placeAt(x: number, z: number): OrderPlace | null {
 }
 const isBeside = (id: OrderPlace) => id === "barrel" || id === "hay";
 
-/** Where Domino stands when a round begins: at the south edge of the meadow, with everything in it before her and a clear way ahead. */
-export const ORDERS_START = { x: -17.7, z: 48.9, yaw: Math.PI } as const;
+/** Where Domino stands when a round begins: at the south edge of the meadow, with everything in it before her, a clear way ahead, and the last hedge of the course well to one side. */
+export const ORDERS_START = { x: -19.4, z: 48.2, yaw: Math.PI } as const;
 
 export interface OrdersState extends CastleState {
   /** The orders of this round, the one in front of the child, and which of its steps comes next. */

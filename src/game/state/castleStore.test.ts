@@ -3,14 +3,19 @@ import { createProgress } from "@/game/logic/progression";
 import { DOMINO_HOME } from "@/game/logic/castleSite";
 import type { Reins } from "@/game/logic/freeRide";
 import { FRIEND_SITES } from "@/game/world/castle/sites";
-import { MUSIC_BOX } from "@/game/world/castle/layout";
+import { BUBBLE_STOPS, MUSIC_BOX } from "@/game/world/castle/layout";
+import { bubbleAt } from "@/game/logic/bubbleRide";
 import { getWorld } from "@/game/world/worlds";
 import { gameEvents, type GameEventMap } from "./events";
-import { actionNow, atTheWheel, kartNow, useGameStore } from "./gameStore";
+import { actionNow, atTheWheel, isInputBlocked, kartNow, useGameStore } from "./gameStore";
 import { useProgressStore } from "./progressStore";
 import { runtime } from "./runtime";
 import { DEFAULT_SETTINGS } from "./save";
 import { useSettingsStore } from "./settingsStore";
+import { activityPony } from "@/game/logic/activities";
+import { hurdleAhead } from "@/game/logic/pony";
+import { courseGround } from "@/game/logic/castleSite";
+import { skilled } from "@/test/castleGames";
 
 const CASTLE = getWorld("castle");
 const game = () => useGameStore.getState();
@@ -107,5 +112,139 @@ describe("Domino in Storybook Castle", () => {
     game().setNearMusic(true);
     expect(actionNow(game())).toBe("kart-out");
     expect(Math.hypot(MUSIC_BOX.x - FRIEND_SITES.percy.x, MUSIC_BOX.z - FRIEND_SITES.percy.z)).toBeGreaterThan(4);
+  });
+});
+
+describe("the castle's games in the store", () => {
+  /** The Gallop, ridden well until `until` is so. */
+  function gallop(until: () => boolean): void {
+    game().startMinigame("galloping");
+    for (let i = 0; i < 6000 && !until(); i++) {
+      runtime.time += 1 / 60;
+      const { game: race } = game().activity!;
+      if (race.id !== "galloping") throw new Error("not the Gallop");
+      game().tickActivity(runtime.time, { ...skilled(race.state), milo: { x: race.state.pony.kart.x, z: race.state.pony.kart.z } });
+    }
+    expect(until()).toBe(true);
+  }
+  const pony = () => activityPony(game().activity!.game)!;
+
+  it("leave him on Domino's back where she is, and a leap she is in the middle of is finished", () => {
+    gallop(() => pony().mind.leap !== null && pony().kart.y > 2.3);
+    const { kart, mind } = pony();
+    game().leaveActivity();
+    expect(game().activity).toBeNull();
+    expect(game().drive).toMatchObject({ kart, pony: mind });
+    expect(atTheWheel(game())).toBe(true);
+    const told = record("pony-event");
+    rideOn(1.5);
+    expect(told.some((e) => e.type === "land")).toBe(true);
+    // She stops by herself, on the ground, and is still his to ride.
+    rideOn(4);
+    expect(game().drive!.kart.speed).toBe(0);
+    expect(actionNow(game())).toBe("kart-out");
+    game().interact();
+    rideOn(1);
+    expect(atTheWheel(game())).toBe(false);
+  });
+
+  it("leave him on her back when he goes to the menu out of the Gallop too", () => {
+    gallop(() => pony().kart.speed > 6 && hurdleAhead(pony().kart, courseGround(0).hurdles, 8) === null);
+    const { kart, mind } = pony();
+    game().quitToMenu();
+    expect(game().drive).toMatchObject({ kart, pony: mind });
+  });
+});
+
+describe("Esme's bubble in the store", () => {
+  const stop = (id: string) => BUBBLE_STOPS.find((s) => s.id === id)!;
+  /** Lets the bubble float until `until` is so, at most a minute. */
+  function float(until: () => boolean): void {
+    for (let i = 0; i < 60 * 60 && !until(); i++) {
+      runtime.time += 1 / 60;
+      game().tickBubble(runtime.time);
+    }
+    expect(until()).toBe(true);
+  }
+  const down = () => game().bubble === null;
+  function getIn(id: "den" | "courtyard" | "maze"): void {
+    game().setNearBubble(id);
+    game().interact();
+    expect(game().bubble).toMatchObject({ from: id });
+  }
+
+  it("is offered to Milo at a hoop, on his feet, and takes him over the castle to the next", () => {
+    const [ins, outs] = [record("bubble-in"), record("bubble-out")];
+    expect(actionNow(game())).toBeNull();
+    game().setNearBubble("den");
+    expect(actionNow(game())).toBe("bubble-in");
+    game().interact();
+    expect(ins).toEqual([{ from: "den", to: "maze" }]);
+    // Up there nothing else can be done with his hands and feet.
+    expect(isInputBlocked(game())).toBe(true);
+    float(down);
+    expect(outs).toEqual([{ at: "maze" }]);
+    expect(runtime.teleport).toMatchObject({ x: stop("maze").stand.x, z: stop("maze").stand.z, yaw: stop("maze").stand.yaw });
+    expect(isInputBlocked(game())).toBe(false);
+  });
+
+  it("comes down in the courtyard when he asks for it on the way, once, and has no button when there is nothing sooner", () => {
+    const asked = record("bubble-down");
+    getIn("maze");
+    expect(actionNow(game())).toBe("bubble-down");
+    float(() => bubbleAt(game().bubble!).x < 50);
+    game().interact();
+    expect(asked).toEqual([{ to: "courtyard" }]);
+    expect(actionNow(game())).toBeNull();
+    game().interact();
+    expect(asked).toHaveLength(1);
+    float(down);
+    expect(runtime.teleport).toMatchObject({ x: stop("courtyard").stand.x, z: stop("courtyard").stand.z });
+    getIn("courtyard");
+    expect(actionNow(game())).toBeNull();
+  });
+
+  it("waits while the game is paused, and does not jump ahead afterwards", () => {
+    getIn("den");
+    float(() => bubbleAt(game().bubble!).x > -40);
+    const before = bubbleAt(game().bubble!);
+    game().pause();
+    runtime.time += 30;
+    game().tickBubble(runtime.time);
+    expect(bubbleAt(game().bubble!)).toEqual(before);
+    game().resume();
+    game().tickBubble(runtime.time);
+    const after = bubbleAt(game().bubble!);
+    expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeLessThan(1);
+  });
+
+  it("sets him down where it was going when he leaves for the menu, never in the moat, and is gone when he flies to another world", () => {
+    getIn("den");
+    float(() => bubbleAt(game().bubble!).x > -30);
+    game().quitToMenu();
+    expect(game().bubble).toBeNull();
+    expect(runtime.teleport).toMatchObject({ x: stop("maze").stand.x, z: stop("maze").stand.z });
+    game().play();
+    getIn("den");
+    game().travel("forest");
+    expect([game().bubble, game().nearBubble]).toEqual([null, null]);
+  });
+
+  it("is for Milo on his feet: from Domino's back the button lets him down at the hoop", () => {
+    getUp();
+    game().setNearBubble("courtyard");
+    expect(actionNow(game())).toBe("kart-out");
+    game().interact();
+    expect(game().bubble).toBeNull();
+  });
+
+  it("does not take him while a friend is talking or a card is up", () => {
+    game().setNearBubble("den");
+    game().openPanel("settings");
+    game().interact();
+    expect(game().bubble).toBeNull();
+    game().closePanel();
+    game().setNearbyNpc("esme");
+    expect(actionNow(game())).toBe("talk");
   });
 });

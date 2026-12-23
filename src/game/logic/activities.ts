@@ -26,6 +26,7 @@ import { NPCS as HARBOUR_NPCS } from "@/game/world/harbour/layout";
 import { NPCS as TOWN_NPCS } from "@/game/world/town/layout";
 import { NPCS as RAILWAY_NPCS } from "@/game/world/railway/layout";
 import { NPCS as GARDEN_NPCS } from "@/game/world/garden/layout";
+import { NPCS as CASTLE_NPCS } from "@/game/world/castle/layout";
 import { ACTION_GAMES, type ActionGameId, type NpcId, type NpcSpec } from "@/game/world/types";
 import { pickHold, startClimb, tickClimb, type ClimbEvent, type ClimbState } from "./abcClimb";
 import { chooseBridge, startBridge, tickBridge, type BridgeEvent, type BridgeState } from "./bridgeBuilder";
@@ -66,6 +67,18 @@ import { pressWeigh, startWeigh, tickWeigh, type WeighEvent, type WeighState } f
 import { pressDrumming, startDrumming, tapDrumming, tickDrumming, type DrumEvent, type DrumState } from "./beatAndRest";
 import { chooseDoubling, pressDoubling, startDoubling, tickDoubling, type DewEvent, type DewState } from "./doubleDew";
 import type { FlightHands, ShimmerState } from "./dragonflyFlight";
+import {
+  answerCastle,
+  atCastle,
+  castleCount,
+  pressCastle,
+  startCastle,
+  tapCastle,
+  tickCastleActivity,
+  type CastleActivity,
+  type CastleActivityEvent,
+} from "./castleHub";
+import type { Pony } from "./pony";
 import { GARDEN_AIR } from "./gardenAir";
 import { pressWings, startWings, tapWings, tickWings, type WingEvent, type WingState } from "./matchingWings";
 import { pressSlicing, startSlicing, tickSlicing, type SliceEvent, type SliceState } from "./petalCake";
@@ -178,6 +191,13 @@ export const DROP_OFF: Readonly<Record<ActionGameId, { x: number; z: number; yaw
   mirroring: inFrontOf("mirroring", GARDEN_NPCS),
   slicing: inFrontOf("slicing", GARDEN_NPCS),
   drumming: inFrontOf("drumming", GARDEN_NPCS),
+  // After the two games on Domino's back he stays there, wherever she stands.
+  galloping: null,
+  reading: null,
+  spelling: inFrontOf("spelling", CASTLE_NPCS),
+  rhyming: inFrontOf("rhyming", CASTLE_NPCS),
+  telling: inFrontOf("telling", CASTLE_NPCS),
+  shelving: inFrontOf("shelving", CASTLE_NPCS),
 };
 
 // ---------------------------------------------------------------------------
@@ -218,7 +238,8 @@ export type ActivityGame =
   | { id: "doubling"; state: DewState }
   | { id: "mirroring"; state: WingState }
   | { id: "slicing"; state: SliceState }
-  | { id: "drumming"; state: DrumState };
+  | { id: "drumming"; state: DrumState }
+  | CastleActivity;
 
 export type ActivityEvent =
   | { game: "racing"; event: RaceEvent }
@@ -254,7 +275,8 @@ export type ActivityEvent =
   | { game: "doubling"; event: DewEvent }
   | { game: "mirroring"; event: WingEvent }
   | { game: "slicing"; event: SliceEvent }
-  | { game: "drumming"; event: DrumEvent };
+  | { game: "drumming"; event: DrumEvent }
+  | CastleActivityEvent;
 
 /**
  * What moves a game along: the steering (1 right or up, -1 left or down),
@@ -272,6 +294,8 @@ export interface ActivityInput extends KartInput {
   flight?: FlightHands | null;
   /** Whether somebody is being heard to talk: at Griff's drum a row waits for quiet. */
   talking?: boolean;
+  /** Whether Jump is held, in the games ridden on Domino. */
+  jump?: boolean;
 }
 
 export interface ActivityStep {
@@ -355,6 +379,13 @@ export function startActivity(id: ActionGameId, round: number, seed: number, now
       return { id, state: startSlicing(round, seed, now) };
     case "drumming":
       return { id, state: startDrumming(round, seed, now) };
+    case "galloping":
+    case "reading":
+    case "spelling":
+    case "rhyming":
+    case "telling":
+    case "shelving":
+      return startCastle(id, round, seed, now);
   }
 }
 
@@ -378,6 +409,9 @@ export function activityKart(game: ActivityGame): Kart | null {
       return game.state.milo.boat;
     case "charting":
       return game.state.boat;
+    case "galloping":
+    case "reading":
+      return game.state.pony.kart;
     default:
       return null;
   }
@@ -391,6 +425,11 @@ export function activityEngine(game: ActivityGame): Engine | null {
 /** Shimmer as Pond Laps has her now, with Milo on her back; the other games have none. */
 export function activityShimmer(game: ActivityGame): ShimmerState | null {
   return game.id === "skimming" ? game.state.flyer : null;
+}
+
+/** Domino as a game ridden on her has her now, with Milo on her back; the other games have none. */
+export function activityPony(game: ActivityGame): Pony | null {
+  return game.id === "galloping" || game.id === "reading" ? game.state.pony : null;
 }
 
 /** Moves a game on to `now`. */
@@ -533,6 +572,13 @@ export function tickActivity(game: ActivityGame, now: number, input: ActivityInp
       const { state, events } = tickDrumming(game.state, now, input.talking);
       return { game: { id: "drumming", state }, events: events.map((event) => ({ game: "drumming", event })) };
     }
+    case "galloping":
+    case "reading":
+    case "spelling":
+    case "rhyming":
+    case "telling":
+    case "shelving":
+      return tickCastleActivity(game, now, { ...input, jump: input.jump ?? false });
   }
 }
 
@@ -580,6 +626,7 @@ export function answerActivity(game: ActivityGame, number: number): ActivityStep
     const { state, events } = chooseDoubling(game.state, number);
     return { game: state === game.state ? game : { id: "doubling", state }, events: events.map((event) => ({ game: "doubling", event })) };
   }
+  if (atCastle(game)) return answerCastle(game, number);
   if (game.id !== "skittles") return { game, events: [] };
   const { state, events } = chooseSkittles(game.state, number);
   if (state === game.state) return { game, events: [] };
@@ -690,6 +737,7 @@ export function pressActivity(game: ActivityGame, press: ActivityPress): Activit
       return { game: state === game.state ? game : { id: "drumming", state }, events: events.map((event) => ({ game: "drumming", event })) };
     }
     default:
+      if (atCastle(game) && press !== "scoop") return pressCastle(game, press);
       return { game, events: [] };
   }
 }
@@ -708,6 +756,7 @@ export function tapActivity(game: ActivityGame, cell: number): ActivityStep {
     const { state, events } = tapDrumming(game.state, cell);
     return { game: state === game.state ? game : { id: "drumming", state }, events: events.map((event) => ({ game: "drumming", event })) };
   }
+  if (atCastle(game)) return tapCastle(game, cell);
   if (game.id !== "piping") return { game, events: [] };
   const { state, events } = tapPipes(game.state, cell);
   return { game: state === game.state ? game : { id: "piping", state }, events: events.map((event) => ({ game: "piping", event })) };
@@ -771,7 +820,7 @@ export function roundCount(game: ActivityGame): RoundCount | null {
       return { done: Math.max(0, Math.min(need, Math.floor(game.state.progress / POND_TRACK.length))), need };
     }
     default:
-      return null;
+      return atCastle(game) ? castleCount(game) : null;
   }
 }
 

@@ -190,6 +190,9 @@ export const POOL_SITE = { x: -64, z: 11, radius: 3 } as const;
 /** The hedge maze: its middle, half its size each way, and how wide each of its ways is from the middle of one hedge to the middle of the next. Its gate is in its west side. */
 export const MAZE_SITE = { x: 69, z: -14, half: 10, cell: 4 } as const;
 
+/** How high the tall things stand, from the ground to the tips of their roofs: the drawing keeps to it, and a bubble floats over it. The corner towers in the order of `CORNER_TOWERS`. */
+export const TALL = { corners: [12.5, 9.6, 11], gate: 8, banner: 9, library: 15.5, hall: 8.5, stables: 5.4, den: 5.6 } as const;
+
 /** The velvet cushions that sing, in the south-west of the courtyard: they lie on an arc round this point, open to the north, this far round it. */
 export const MUSIC_SITE = { x: -11.5, z: 4.6, radius: 6, span: (120 * Math.PI) / 180 } as const;
 /** The haystack to bounce on, behind the stables. */
