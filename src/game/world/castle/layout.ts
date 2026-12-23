@@ -349,7 +349,7 @@ export const ARCH = { half: COURSE_HALF + 1.3, post: 0.16, high: 5.2 } as const;
 
 const ARCH_WORDS = [
   [0, null],
-  [27, "canter"],
+  [19, "canter"],
   [57.6, "gallop"],
   [123, "canter"],
   [158, "gallop"],
