@@ -245,8 +245,8 @@ export interface LevelInfo {
  * Breezy Peaks, worth 525 each. Turbo Canyon has six games where they have
  * four, so it is worth 625, and its six levels are a little further apart;
  * so are Builder's Town, Whistle Junction, Puffin Harbour, Dewdrop Garden,
- * Cogwheel City, Storybook Castle and Lantern Fair, which have six games too:
- * 9130 for the whole of Wonder Island.
+ * Cogwheel City, Storybook Castle, Lantern Fair and Skylark Airfield, which
+ * have six games too: 9755 for the whole of Wonder Island.
  * Names a child has already earned never change.
  */
 export const LEVELS: readonly LevelInfo[] = [
@@ -348,6 +348,12 @@ export const LEVELS: readonly LevelInfo[] = [
   { level: 96, title: "Coaster Rider", xp: 8915 },
   { level: 97, title: "Wheel Watcher", xp: 9020 },
   { level: 98, title: "Hero of Lantern Fair", xp: 9125 },
+  { level: 99, title: "Runway Roller", xp: 9235 },
+  { level: 100, title: "Wing Waver", xp: 9335 },
+  { level: 101, title: "Cloud Hopper", xp: 9440 },
+  { level: 102, title: "Loop Flyer", xp: 9540 },
+  { level: 103, title: "Sky Captain", xp: 9645 },
+  { level: 104, title: "Hero of Skylark Airfield", xp: 9750 },
 ];
 
 export function levelForXp(xp: number): LevelInfo {
@@ -601,7 +607,19 @@ export type BadgeId =
   | "funfair-gems"
   | "funfair-champion"
   | "funfair-animals"
-  | "funfair-tunes";
+  | "funfair-tunes"
+  | "airfield-star"
+  | "glider-friend"
+  | "ring-racer"
+  | "sky-drawer"
+  | "parcel-pilot"
+  | "photo-flyer"
+  | "tower-captain"
+  | "level-loader"
+  | "airfield-gems"
+  | "airfield-champion"
+  | "airfield-pinwheels"
+  | "airfield-tunes";
 
 export interface BadgeInfo {
   id: BadgeId;
@@ -1596,6 +1614,78 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
     description: "You copied all three lantern tunes!",
     icon: "🎵",
   },
+  "airfield-star": {
+    id: "airfield-star",
+    title: "Airfield Star",
+    description: "All twenty stars of the airfield found!",
+    icon: "🛫",
+  },
+  "glider-friend": {
+    id: "glider-friend",
+    title: "Glider Friend",
+    description: "You brought the gliders home to their nest in the pine!",
+    icon: "🐿️",
+  },
+  "ring-racer": {
+    id: "ring-racer",
+    title: "Ring Racer",
+    description: "You flew every race round the rings!",
+    icon: "🛩️",
+  },
+  "sky-drawer": {
+    id: "sky-drawer",
+    title: "Sky Drawer",
+    description: "You counted in jumps, and drew three pictures in the sky!",
+    icon: "✏️",
+  },
+  "parcel-pilot": {
+    id: "parcel-pilot",
+    title: "Parcel Pilot",
+    description: "You brought parcels all round the world!",
+    icon: "🌍",
+  },
+  "photo-flyer": {
+    id: "photo-flyer",
+    title: "Photo Flyer",
+    description: "You found every photo from high up in the air!",
+    icon: "📷",
+  },
+  "tower-captain": {
+    id: "tower-captain",
+    title: "Tower Captain",
+    description: "You called down the lowest, the highest and the ones between!",
+    icon: "🗼",
+  },
+  "level-loader": {
+    id: "level-loader",
+    title: "Level Loader",
+    description: "You loaded the big plane so that she stood level every time!",
+    icon: "⚖️",
+  },
+  "airfield-gems": {
+    id: "airfield-gems",
+    title: "Airfield Gem Finder",
+    description: "You found all eight gems at Skylark Airfield!",
+    icon: "💎",
+  },
+  "airfield-champion": {
+    id: "airfield-champion",
+    title: "Skylark Airfield Champion",
+    description: "You finished everything at Skylark Airfield!",
+    icon: "✈️",
+  },
+  "airfield-pinwheels": {
+    id: "airfield-pinwheels",
+    title: "Pinwheel Spinner",
+    description: "You sent every pinwheel spinning in the wind!",
+    icon: "🌬️",
+  },
+  "airfield-tunes": {
+    id: "airfield-tunes",
+    title: "Airfield Music Maker",
+    description: "You copied all three propeller tunes!",
+    icon: "🎵",
+  },
 };
 
 /** Every badge, in the order they are usually earned. */
@@ -1795,6 +1885,18 @@ export function earnedBadges(progress: Progress): BadgeId[] {
   if (isWorldComplete(progress, "funfair")) badges.push("funfair-champion");
   if (allJobsDone(progress, "funfair")) badges.push("funfair-animals");
   if (allTunesCopied(progress, "funfair")) badges.push("funfair-tunes");
+  if (progress.airfield.stars.length >= getWorld("airfield").stars.length) badges.push("airfield-star");
+  if (progress.airfield.mission === "complete") badges.push("glider-friend");
+  if (isPuzzleComplete(progress, "zooming")) badges.push("ring-racer");
+  if (isPuzzleComplete(progress, "drawing")) badges.push("sky-drawer");
+  if (isPuzzleComplete(progress, "posting")) badges.push("parcel-pilot");
+  if (isPuzzleComplete(progress, "spotting")) badges.push("photo-flyer");
+  if (isPuzzleComplete(progress, "landing")) badges.push("tower-captain");
+  if (isPuzzleComplete(progress, "balancing")) badges.push("level-loader");
+  if (allTreasuresFound(progress, "airfield")) badges.push("airfield-gems");
+  if (isWorldComplete(progress, "airfield")) badges.push("airfield-champion");
+  if (allJobsDone(progress, "airfield")) badges.push("airfield-pinwheels");
+  if (allTunesCopied(progress, "airfield")) badges.push("airfield-tunes");
   return badges;
 }
 
@@ -1829,6 +1931,7 @@ export const LITTLE_ONES: Record<LittleKind, string> = {
   joey: "joeys",
   dragonet: "dragonets",
   batling: "batlings",
+  glider: "sugar gliders",
 };
 
 /** What the treasures of a hunt are called. */
@@ -1855,6 +1958,7 @@ const MISSION_GOALS: Record<LittleKind, { label: string; icon: string }> = {
   joey: { label: "Bring the joeys home", icon: "🐨" },
   dragonet: { label: "Bring the dragonets home", icon: "🐲" },
   batling: { label: "Bring the batlings home", icon: "🦇" },
+  glider: { label: "Bring the gliders home", icon: "🐿️" },
 };
 
 const PUZZLE_GOALS: Record<PuzzleId, { label: string; icon: string }> = {
@@ -1938,6 +2042,12 @@ const PUZZLE_GOALS: Record<PuzzleId, { label: string; icon: string }> = {
   tossing: { label: "Make Tulip's numbers", icon: "⭕" },
   wheeling: { label: "Turn Wallace's wheel", icon: "🎡" },
   tiling: { label: "Tile Nina's stage", icon: "🧩" },
+  zooming: { label: "Fly Amelia's rings", icon: "🛩️" },
+  drawing: { label: "Draw Marco's pictures", icon: "✏️" },
+  posting: { label: "Fly Stefan's post", icon: "🌍" },
+  spotting: { label: "Find Quinn's photos", icon: "📷" },
+  landing: { label: "Call Yasmin's planes", icon: "🗼" },
+  balancing: { label: "Load Rufus's plane", icon: "⚖️" },
 };
 
 const HUNT_GOALS: Record<TreasureKind, { label: string; icon: string }> = {
@@ -1963,6 +2073,7 @@ const JOB_GOALS: Record<JobKind, { label: string; icon: string }> = {
   wind: { label: "Wind up the robots", icon: "🔑" },
   open: { label: "Open the windows", icon: "🪟" },
   pump: { label: "Pump up the soft animals", icon: "🎈" },
+  spin: { label: "Spin the pinwheels", icon: "🌬️" },
 };
 
 /**

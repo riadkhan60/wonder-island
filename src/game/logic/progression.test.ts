@@ -35,6 +35,8 @@ import {
   totalStars,
   type Progress,
 } from "./progression";
+import { npcDialog } from "./dialogs";
+import { MINIGAMES } from "./minigames";
 import { TUNE_ROUNDS } from "./tunes";
 
 const forest = getWorld("forest");
@@ -87,7 +89,7 @@ const townGemIds = town.hunt!.items.map((g) => g.id);
 const SMALL_WORLDS = ["forest", "snow", "beach", "meadow"] as const;
 const GEM_STICKERS = { forest: "forest-gems", snow: "snow-gems", beach: "beach-gems", meadow: "meadow-gems" } as const;
 /** Every world, each with the helping job added to it in a later update, and its sticker. */
-const WORLDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "city", "castle", "funfair"] as const;
+const WORLDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "city", "castle", "funfair", "airfield"] as const;
 const JOB_STICKERS = {
   forest: "forest-flowers",
   snow: "snow-lanterns",
@@ -107,6 +109,7 @@ const JOB_STICKERS = {
   city: "city-robots",
   castle: "castle-windows",
   funfair: "funfair-animals",
+  airfield: "airfield-pinwheels",
 } as const;
 /** Every world's music box, which came after its helping job, and the sticker for copying its three tunes. */
 const TUNE_STICKERS = {
@@ -128,6 +131,7 @@ const TUNE_STICKERS = {
   city: "city-tunes",
   castle: "castle-tunes",
   funfair: "funfair-tunes",
+  airfield: "airfield-tunes",
 } as const;
 
 function withStars(count: number, base: Progress = createProgress()): Progress {
@@ -270,6 +274,11 @@ function finishSeventeen(): Progress {
   return finish("castle", finishSixteen());
 }
 
+/** The first eighteen worlds, finished. */
+function finishEighteen(): Progress {
+  return finish("funfair", finishSeventeen());
+}
+
 /** Every star of the six worlds before it, and the first few of Jungle Falls. */
 function withJungleStars(count: number): Progress {
   return jungleStarIds.slice(0, count).reduce((p, id) => collectStar(p, id), withSavannaStars(20));
@@ -404,6 +413,15 @@ describe("fresh progress", () => {
         found: [],
         mission: "not-started",
         puzzles: { marbling: 0, coasting: 0, putting: 0, tossing: 0, wheeling: 0, tiling: 0 },
+        treasures: [],
+        jobs: [],
+        tunes: 0,
+      },
+      airfield: {
+        stars: [],
+        found: [],
+        mission: "not-started",
+        puzzles: { zooming: 0, drawing: 0, posting: 0, spotting: 0, landing: 0, balancing: 0 },
         treasures: [],
         jobs: [],
         tunes: 0,
@@ -721,12 +739,20 @@ describe("experience points", () => {
     expect(computeXp(withoutTunes(withoutJobs(finish("castle"), "castle"), "castle"))).toBe(625);
   });
 
-  it("adds up to 625 for Lantern Fair, which has six games as well, and that makes 9130 for the whole of Wonder Island", () => {
+  it("adds up to 625 for Lantern Fair, which has six games as well, and that makes 9130 with the seventeen worlds before it", () => {
     // 20 stars, 5 batlings and their mission, 6 games and 8 gems.
     expect(computeXp(finish("funfair"))).toBe(200 + 25 + 30 + 300 + 70);
-    expect(computeXp(finish("funfair", finishSeventeen()))).toBe(9130);
+    expect(computeXp(finishEighteen())).toBe(9130);
     // The soft animals and the lantern tunes add nothing, as in every world.
     expect(computeXp(withoutTunes(withoutJobs(finish("funfair"), "funfair"), "funfair"))).toBe(625);
+  });
+
+  it("adds up to 625 for Skylark Airfield, which has six games as well, and that makes 9755 for the whole of Wonder Island", () => {
+    // 20 stars, 5 gliders and their mission, 6 games and 8 gems.
+    expect(computeXp(finish("airfield"))).toBe(200 + 25 + 30 + 300 + 70);
+    expect(computeXp(finish("airfield", finishEighteen()))).toBe(9755);
+    // The pinwheels and the propeller tunes add nothing, as in every world.
+    expect(computeXp(withoutTunes(withoutJobs(finish("airfield"), "airfield"), "airfield"))).toBe(625);
   });
 
   it("adds up to 245 for each world and 980 for all four", () => {
@@ -899,7 +925,12 @@ describe("levels", () => {
     [9020, 97],
     [9124, 97],
     [9125, 98],
-    [9999, 98],
+    [9234, 98],
+    [9235, 99],
+    [9645, 103],
+    [9749, 103],
+    [9750, 104],
+    [9999, 104],
   ])("%i xp is level %i", (xp, level) => {
     expect(levelForXp(xp).level).toBe(level);
   });
@@ -1056,9 +1087,15 @@ describe("levels", () => {
   });
 
   it("has six levels to reach at Lantern Fair, the last for doing nearly all of it", () => {
-    expect(LEVELS.slice(92).map((l) => l.title)).toEqual(["Lantern Gazer", "Slide Whizzer", "Ball Runner", "Coaster Rider", "Wheel Watcher", "Hero of Lantern Fair"]);
-    expect(LEVELS.slice(92).map((l) => l.xp)).toEqual([8610, 8710, 8815, 8915, 9020, 9125]);
+    expect(LEVELS.slice(92, 98).map((l) => l.title)).toEqual(["Lantern Gazer", "Slide Whizzer", "Ball Runner", "Coaster Rider", "Wheel Watcher", "Hero of Lantern Fair"]);
+    expect(LEVELS.slice(92, 98).map((l) => l.xp)).toEqual([8610, 8710, 8815, 8915, 9020, 9125]);
     expect(LEVELS[92].xp).toBeGreaterThan(8505);
+  });
+
+  it("has six levels to reach at Skylark Airfield, the last for doing nearly all of it", () => {
+    expect(LEVELS.slice(98).map((l) => l.title)).toEqual(["Runway Roller", "Wing Waver", "Cloud Hopper", "Loop Flyer", "Sky Captain", "Hero of Skylark Airfield"]);
+    expect(LEVELS.slice(98).map((l) => l.xp)).toEqual([9235, 9335, 9440, 9540, 9645, 9750]);
+    expect(LEVELS[98].xp).toBeGreaterThan(9130);
   });
 
   it("gives every level a name of its own, each needing more than the one before", () => {
@@ -1070,8 +1107,9 @@ describe("levels", () => {
   });
 
   it("shows a full bar at the top level", () => {
-    expect(levelProgress(9130)).toMatchObject({ level: 98, needed: null, fraction: 1 });
-    // Seventeen finished worlds are no longer the top, nor are sixteen, fifteen, fourteen or thirteen: there is a bar to fill again.
+    expect(levelProgress(9755)).toMatchObject({ level: 104, needed: null, fraction: 1 });
+    // Eighteen finished worlds are no longer the top, nor are seventeen, sixteen, fifteen, fourteen or thirteen: there is a bar to fill again.
+    expect(levelProgress(9130)).toMatchObject({ level: 98, current: 5, needed: 110 });
     expect(levelProgress(8505)).toMatchObject({ level: 92, current: 5, needed: 110 });
     expect(levelProgress(7880)).toMatchObject({ level: 86, current: 5, needed: 110 });
     expect(levelProgress(7255)).toMatchObject({ level: 80, current: 5, needed: 110 });
@@ -1099,7 +1137,7 @@ describe("levels", () => {
     expect(levelProgress(490)).toMatchObject({ level: 8, current: 30, needed: 80 });
   });
 
-  it("has a level to reach in every world, and the top one for finishing all eighteen", () => {
+  it("has a level to reach in every world, and the top one for finishing all nineteen", () => {
     expect(levelForXp(computeXp(finish("forest"))).title).toBe("Wonder Hero");
     const two = finish("snow", finish("forest"));
     expect(levelForXp(computeXp(two)).title).toBe("Island Champion");
@@ -1141,8 +1179,11 @@ describe("levels", () => {
     const eighteen = finish("funfair", seventeen);
     expect(computeXp(eighteen)).toBe(9130);
     expect(levelForXp(computeXp(eighteen)).title).toBe("Hero of Lantern Fair");
-    expect(levelForXp(computeXp(eighteen)).level).toBe(LEVELS.length);
-    expect(LEVELS).toHaveLength(98);
+    const nineteen = finish("airfield", eighteen);
+    expect(computeXp(nineteen)).toBe(9755);
+    expect(levelForXp(computeXp(nineteen)).title).toBe("Hero of Skylark Airfield");
+    expect(levelForXp(computeXp(nineteen)).level).toBe(LEVELS.length);
+    expect(LEVELS).toHaveLength(104);
     expect(LEVELS[62].xp).toBeGreaterThan(computeXp(twelve));
     expect(LEVELS[67].xp).toBeGreaterThan(computeXp(thirteen) - 30);
     expect(LEVELS[68].xp).toBeGreaterThan(computeXp(thirteen));
@@ -1155,6 +1196,8 @@ describe("levels", () => {
     expect(LEVELS[91].xp).toBeGreaterThan(computeXp(seventeen) - 30);
     expect(LEVELS[92].xp).toBeGreaterThan(computeXp(seventeen));
     expect(LEVELS[97].xp).toBeGreaterThan(computeXp(eighteen) - 30);
+    expect(LEVELS[98].xp).toBeGreaterThan(computeXp(eighteen));
+    expect(LEVELS[103].xp).toBeGreaterThan(computeXp(nineteen) - 30);
     // The levels of a world can only be reached once the worlds before it are done.
     expect(LEVELS[8].xp).toBeGreaterThan(computeXp(two));
     expect(LEVELS[11].xp).toBeGreaterThan(computeXp(three));
@@ -1722,11 +1765,11 @@ describe("badges", () => {
     expect(earnedBadges(collectStar(nineteen, castle.stars[19].id))).toContain("castle-star");
   });
 
-  it("awards twelve more badges at Lantern Fair, which makes a hundred and ninety in all", () => {
-    const badges = earnedBadges(finish("funfair", finishSeventeen()));
+  it("awards twelve more badges at Lantern Fair, which makes a hundred and ninety with those before them", () => {
+    const badges = earnedBadges(finishEighteen());
     expect(badges).toHaveLength(190);
-    expect(badges).toEqual(BADGE_ORDER);
-    const fairBadges = BADGE_ORDER.slice(178);
+    expect(badges).toEqual(BADGE_ORDER.slice(0, 190));
+    const fairBadges = BADGE_ORDER.slice(178, 190);
     expect(fairBadges.map((badge) => BADGES[badge].title)).toEqual([
       "Fair Star",
       "Batling Friend",
@@ -1763,6 +1806,54 @@ describe("badges", () => {
     const nineteen = fair.stars.slice(0, 19).reduce((p, star) => collectStar(p, star.id), createProgress());
     expect(earnedBadges(nineteen)).not.toContain("funfair-star");
     expect(earnedBadges(collectStar(nineteen, fair.stars[19].id))).toContain("funfair-star");
+  });
+
+  it("awards twelve more badges at Skylark Airfield, which makes two hundred and two in all", () => {
+    const badges = earnedBadges(finish("airfield", finishEighteen()));
+    expect(badges).toHaveLength(202);
+    expect(badges).toEqual(BADGE_ORDER);
+    const airfieldBadges = BADGE_ORDER.slice(190);
+    expect(airfieldBadges.map((badge) => BADGES[badge].title)).toEqual([
+      "Airfield Star",
+      "Glider Friend",
+      "Ring Racer",
+      "Sky Drawer",
+      "Parcel Pilot",
+      "Photo Flyer",
+      "Tower Captain",
+      "Level Loader",
+      "Airfield Gem Finder",
+      "Skylark Airfield Champion",
+      "Pinwheel Spinner",
+      "Airfield Music Maker",
+    ]);
+    for (const badge of airfieldBadges) {
+      expect(earnedBadges(finishEighteen())).not.toContain(badge);
+      expect(BADGES[badge].id).toBe(badge);
+      expect(BADGES[badge].icon.length, badge).toBeGreaterThan(0);
+      expect(BADGES[badge].description.length, badge).toBeGreaterThan(15);
+      expect(BADGES[badge].description.length, badge).toBeLessThanOrEqual(62);
+    }
+  });
+
+  it("gives the airfield's badges for deeds at the airfield only, one for each, and by the name its friends use", () => {
+    const airfield = getWorld("airfield");
+    const games = { zooming: "ring-racer", drawing: "sky-drawer", posting: "parcel-pilot", spotting: "photo-flyer", landing: "tower-captain", balancing: "level-loader" } as const;
+    for (const [game, badge] of Object.entries(games) as [keyof typeof games, (typeof games)[keyof typeof games]][]) {
+      expect(earnedBadges(completePuzzleRound(createProgress(), game, 3)), game).toEqual([badge]);
+      expect(earnedBadges(completePuzzleRound(createProgress(), game, 2)), game).toEqual([]);
+      const praise = npcDialog(MINIGAMES[game].host, completePuzzleRound(createProgress(), game, 3)).lines[0];
+      expect(praise, game).toContain(`You are a ${BADGES[badge].title.toLowerCase()}, Milo!`);
+    }
+    const gliders = airfield.mission.littleOnes.reduce((p, little) => findLittleOne(p, little.id), createProgress());
+    expect(earnedBadges(gliders)).toEqual([]);
+    expect(earnedBadges(completeMission(gliders, "airfield"))).toEqual(["glider-friend"]);
+    expect(earnedBadges(onlyGems("airfield"))).toEqual(["airfield-gems"]);
+    expect(earnedBadges(onlyJobs("airfield"))).toEqual(["airfield-pinwheels"]);
+    expect(earnedBadges(onlyTunes("airfield"))).toEqual(["airfield-tunes"]);
+    const nineteen = airfield.stars.slice(0, 19).reduce((p, star) => collectStar(p, star.id), createProgress());
+    expect(earnedBadges(nineteen)).not.toContain("airfield-star");
+    expect(earnedBadges(collectStar(nineteen, airfield.stars[19].id))).toContain("airfield-star");
   });
 
   it("gives the mountain badges for mountain deeds only", () => {
@@ -2391,7 +2482,7 @@ describe("goals", () => {
   });
 
   it("lists the helping job of every world after its games and gems, done once all six places are seen to", () => {
-    const words = { forest: /flower/i, snow: /lantern/i, beach: /sandcastle/i, meadow: /pumpkin/i, valley: /fossil/i, savanna: /pool/i, jungle: /birdhouse/i, moon: /rocket/i, reef: /clam/i, peaks: /kite/i, canyon: /flag/i, town: /door/i, railway: /bell/i, harbour: /net/i, garden: /seedling/i, city: /robot/i, castle: /window/i, funfair: /animal/i };
+    const words = { forest: /flower/i, snow: /lantern/i, beach: /sandcastle/i, meadow: /pumpkin/i, valley: /fossil/i, savanna: /pool/i, jungle: /birdhouse/i, moon: /rocket/i, reef: /clam/i, peaks: /kite/i, canyon: /flag/i, town: /door/i, railway: /bell/i, harbour: /net/i, garden: /seedling/i, city: /robot/i, castle: /window/i, funfair: /animal/i, airfield: /pinwheel/i };
     for (const world of WORLDS) {
       const spots = getWorld(world).job.spots.map((s) => s.id);
       const job = (p: Progress) => goals(p, world).at(-2)!;
@@ -2970,10 +3061,10 @@ describe("helping jobs", () => {
   const spotsOf = (world: WorldId) => getWorld(world).job.spots.map((s) => s.id);
 
   it("gives every world one job, done at six places, each with an id of its own", () => {
-    expect(WORLDS.map((world) => getWorld(world).job.kind)).toEqual(["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish", "mend", "prop", "wind", "open", "pump"]);
+    expect(WORLDS.map((world) => getWorld(world).job.kind)).toEqual(["water", "light", "build", "plant", "dig", "fill", "hang", "launch", "wake", "fly", "raise", "paint", "polish", "mend", "prop", "wind", "open", "pump", "spin"]);
     const all = WORLDS.flatMap(spotsOf);
-    expect(all).toHaveLength(108);
-    expect(new Set(all).size).toBe(108);
+    expect(all).toHaveLength(114);
+    expect(new Set(all).size).toBe(114);
     const elsewhere = WORLDS.flatMap((world) => {
       const def = getWorld(world);
       return [...def.stars, ...def.mission.littleOnes, ...(def.hunt?.items ?? [])].map((thing) => thing.id);
@@ -3115,12 +3206,12 @@ describe("the music box tunes", () => {
     }
   });
 
-  it("files each tune sticker straight after the world's job sticker, with Lantern Fair's last of all", () => {
+  it("files each tune sticker straight after the world's job sticker, with Skylark Airfield's last of all", () => {
     for (const world of WORLDS) {
       expect(BADGE_ORDER.indexOf(TUNE_STICKERS[world]), world).toBe(BADGE_ORDER.indexOf(JOB_STICKERS[world]) + 1);
       expect(BADGES[TUNE_STICKERS[world]].title, world).toMatch(/music/i);
     }
-    expect(BADGE_ORDER.at(-1)).toBe("funfair-tunes");
+    expect(BADGE_ORDER.at(-1)).toBe("airfield-tunes");
   });
 
   it("counts as having started a world", () => {

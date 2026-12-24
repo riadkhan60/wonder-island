@@ -78,3 +78,14 @@ Plan: `docs/superpowers/plans/2026-12-23-skylark-airfield.md`. Design: `docs/sup
   Ruling: after the Ring Race Milo stays in the air in Buttercup, as he stays in his kart after the Cup; after the three flights seen from above he stands before his friend, and she is where he had left her — a child who leaves because it was hard should have firm ground under its feet, and the friend at hand to try once more — if wrong, `DROP_OFF` in `activities.ts`.
   Ruling: behind the card that tells how a round came out the planes fly on, without a word — nothing can stand still in the air — if wrong, `afterRound`.
   Ruling: a round won by the very last tap is kept also when the child leaves before the next picture, in every game of the hub — it was only kept a frame later before.
+- Task 12 (what is said): done. `airfieldWords.ts` (25 tests), and the island in the shared words: the welcome, the job, the mission and its hints, six hosts, the cards. The tests were written first but first run after the lines were there; 56 deliberate breaks prove them, 3 of which were caught only after a test was added. Types and lint clean.
+  Ruling: what is said in the race fits in 40 characters — whoever flies has their eyes on the sky.
+  Ruling: nobody is told they came in last, and only the first friend home is named.
+  Ruling: in the round with the animals a wrong lawn is told by who lives there and which way to look, never by where the asked animal lives — that is the question.
+  Ruling: in the flights seen from above ways are said as on the map, further up for north — the stick points on the map — if wrong, `lookFrom` and `photoWords` in `airfieldWords.ts`.
+  Ruling: one press is answered by one line; at Level Load a crate that is put in is spoken of only while another is still to come.
+  Ruling: help that lights up says nothing, as at the fair; the next reminder speaks of the glow.
+  Ruling: the friend who is flown past is a remark by the way, which cuts nothing short.
+  Ruling: the only plane left of five is "the last one" and not "the lowest" — it is the lowest of nothing.
+- Task 13 (progress): done. Levels 99 to 104, twelve stickers, the goals, the saved page and the page's own words; 9,755 points for the whole of Wonder Island. 19 deliberate breaks, all caught. Types and lint clean but for the lists of the phases to come (26 places that do not have the airfield yet).
+  Ruling: `ABOUT.search` says "low-poly scenes" instead of "low-poly cartoon scenes" and "a ball" instead of "a big ball" — it must stay under 600 characters, and the plane had to come in.

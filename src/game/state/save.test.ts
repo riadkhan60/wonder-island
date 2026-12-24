@@ -54,6 +54,7 @@ const gardenWorld = getWorld("garden");
 const cityWorld = getWorld("city");
 const castleWorld = getWorld("castle");
 const fairWorld = getWorld("funfair");
+const airfieldWorld = getWorld("airfield");
 
 /** Fresh progress with some fields of one world's page replaced. */
 function withPage(world: WorldId, page: Record<string, unknown>): Record<string, unknown> {
@@ -232,6 +233,15 @@ describe("sanitizeProgress", () => {
         jobs: [fairWorld.job.spots[1].id, fairWorld.job.spots[5].id],
         tunes: 2,
       },
+      airfield: {
+        stars: [airfieldWorld.stars[4].id, airfieldWorld.stars[18].id],
+        found: ["flit", "puff", "gust"],
+        mission: "active",
+        puzzles: { zooming: 3, drawing: 1, posting: 2, spotting: 0, landing: 3, balancing: 1 },
+        treasures: [airfieldWorld.hunt!.items[2].id],
+        jobs: [airfieldWorld.job.spots[0].id, airfieldWorld.job.spots[4].id],
+        tunes: 1,
+      },
     };
     expect(sanitizeProgress(save)).toEqual(save);
   });
@@ -275,7 +285,7 @@ describe("sanitizeProgress", () => {
   it("stores nothing personal: only the known worlds and their seven fields survive", () => {
     const save = { ...withPage("forest", { name: "Sam", age: 6 }), location: "home" };
     const clean = sanitizeProgress(save);
-    expect(Object.keys(clean).sort()).toEqual(["beach", "canyon", "castle", "city", "forest", "funfair", "garden", "harbour", "jungle", "meadow", "moon", "peaks", "railway", "reef", "savanna", "snow", "town", "valley"]);
+    expect(Object.keys(clean).sort()).toEqual(["airfield", "beach", "canyon", "castle", "city", "forest", "funfair", "garden", "harbour", "jungle", "meadow", "moon", "peaks", "railway", "reef", "savanna", "snow", "town", "valley"]);
     for (const world of Object.keys(clean) as WorldId[]) {
       expect(Object.keys(clean[world]).sort(), world).toEqual(["found", "jobs", "mission", "puzzles", "stars", "treasures", "tunes"]);
     }
@@ -718,6 +728,11 @@ describe("saves from before Builder's Town", () => {
   it("start Lantern Fair from the beginning too, with all six of its games", () => {
     expect(sanitizeProgress(elevenWorlds).funfair).toEqual(createProgress().funfair);
     expect(sanitizeProgress(elevenWorlds).funfair.puzzles).toEqual({ marbling: 0, coasting: 0, putting: 0, tossing: 0, wheeling: 0, tiling: 0 });
+  });
+
+  it("start Skylark Airfield from the beginning too, with all six of its games", () => {
+    expect(sanitizeProgress(elevenWorlds).airfield).toEqual(createProgress().airfield);
+    expect(sanitizeProgress(elevenWorlds).airfield.puzzles).toEqual({ zooming: 0, drawing: 0, posting: 0, spotting: 0, landing: 0, balancing: 0 });
   });
 
   it("start Builder's Town from the beginning, with all six of its games", () => {

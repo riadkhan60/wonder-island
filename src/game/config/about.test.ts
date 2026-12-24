@@ -55,8 +55,8 @@ describe("a few sentences a search reads", () => {
     expect(ABOUT.search.length).toBeLessThan(600);
   });
 
-  it("says what Milo does in the newest worlds: races karts and hover racers, builds with a crane, drives a digger and a train, sails a boat, flies a dragonfly, rides a pony and rolls in a big ball", () => {
-    expect(ABOUT.search).toContain("races karts and hover racers, builds with a crane, drives a digger and a train, sails a boat, flies a dragonfly, rides a pony, rolls in a big ball and plays");
+  it("says what Milo does in the newest worlds: races karts and hover racers, builds with a crane, drives a digger and a train, sails a boat, rides a pony, rolls in a ball, and flies a dragonfly and a plane", () => {
+    expect(ABOUT.search).toContain("races karts and hover racers, builds with a crane, drives a digger and a train, sails a boat, rides a pony, rolls in a ball, flies a dragonfly and a plane and plays");
   });
 
   it("says what is learnt in the newest worlds too: rhymes at the castle and circuits in the city", () => {
@@ -160,6 +160,12 @@ describe("a world in one sentence, for the grown-ups' page", () => {
     );
   });
 
+  it("calls Skylark Airfield's singing stones what they are: propellers, and names all six of its games", () => {
+    expect(worldSummary(getWorld("airfield"))).toBe(
+      "20 stars, 5 sugar gliders and 8 hidden gems to find, a music box with 8 singing propellers, and air-racing, counting-in-threes, continent, bird's-eye-view, hundreds and balance games.",
+    );
+  });
+
   it.each(ALL_WORLDS.map((world) => [world.name, world] as const))("counts what %s really holds", (_name, world) => {
     const summary = worldSummary(world);
     expect(summary).toContain(`${world.stars.length} stars`);
@@ -181,7 +187,7 @@ describe("Puffin Harbour's note", () => {
 describe("when the worlds open", () => {
   it("names the world that is open from the start, and the stars each of the others takes", () => {
     expect(unlockSummary(ALL_WORLDS)).toBe(
-      "Rainbow Forest is open from the start. Snowflake Hills opens once a child has found 5 stars, Seashell Bay at 12, Maple Meadow at 20, Dino Valley at 30, Sunny Savanna at 45, Jungle Falls at 60, Stardust Moon at 75, Sparkle Reef at 90, Breezy Peaks at 105, Turbo Canyon at 120, Builder's Town at 135, Whistle Junction at 150, Puffin Harbour at 165, Dewdrop Garden at 180, Cogwheel City at 195, Storybook Castle at 210 and Lantern Fair at 225.",
+      "Rainbow Forest is open from the start. Snowflake Hills opens once a child has found 5 stars, Seashell Bay at 12, Maple Meadow at 20, Dino Valley at 30, Sunny Savanna at 45, Jungle Falls at 60, Stardust Moon at 75, Sparkle Reef at 90, Breezy Peaks at 105, Turbo Canyon at 120, Builder's Town at 135, Whistle Junction at 150, Puffin Harbour at 165, Dewdrop Garden at 180, Cogwheel City at 195, Storybook Castle at 210, Lantern Fair at 225 and Skylark Airfield at 240.",
     );
   });
 
@@ -212,8 +218,9 @@ describe("what children practise", () => {
     expect(lines[61]).toBe("Beats and rests: hearing a pattern, tapping it back in time, and making one up");
     expect(lines[67]).toBe("Sorting by two rules at once, and finding out a rule by watching what it does");
     expect(lines[73]).toBe("Putting words in the order of the alphabet, by their first letter and then by their second");
-    expect(lines[lines.length - 1]).toBe("Area: fitting shapes together with no gaps, and counting the squares they cover");
-    expect(lines).toHaveLength(80);
+    expect(lines[79]).toBe("Area: fitting shapes together with no gaps, and counting the squares they cover");
+    expect(lines[lines.length - 1]).toBe("Balance: a crate further out counts for more than one close in");
+    expect(lines).toHaveLength(86);
     games.forEach((id, index) => expect(lines[index].toLowerCase(), id).toBe(MINIGAMES[id].practice.toLowerCase()));
   });
 
