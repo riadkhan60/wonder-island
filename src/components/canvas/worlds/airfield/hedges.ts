@@ -11,8 +11,8 @@ import { HEDGE_ANIMALS } from "@/game/world/airfield/layout";
 import type { HedgeAnimal } from "@/game/world/airfield/continents";
 import { buildStork } from "../../characters/airfieldFriends";
 import { buildPanda } from "../../characters/castleFriends";
-import { buildGiraffe, buildKangaroo, buildLlama, buildPenguin, buildRaccoon, type FriendModel } from "../../characters/friendParts";
-import { at, cylinder, faceted, merge, mirrored, paint, part, turned } from "../../lib/geometry";
+import { buildGiraffe, buildKangaroo, buildLlama, buildPenguin, buildRaccoon, restingArm, type FriendModel } from "../../characters/friendParts";
+import { at, cylinder, faceted, merge, paint, part, turned } from "../../lib/geometry";
 import type { ColoursOf } from "../../lib/palette";
 import { drum, type Drum } from "../../lib/solids";
 import { HEDGE } from "./palette";
@@ -139,10 +139,7 @@ const FOOT = { within: 0.03, height: 0.3, sunk: 0.06, sides: 18 } as const;
 const LEAVES = { rough: 0.008, darkest: 0.84, lightest: 1.08 } as const;
 
 /** An arm (side -1 for the left, 1 for the right) at rest at the animal's side. */
-function restingArm(model: FriendModel, side: number): THREE.BufferGeometry {
-  const arm = (side < 0 ? model.arm.clone() : mirrored(model.arm)).rotateZ(side * model.armRest);
-  return arm.translate(...(side < 0 ? model.rig.armLeft : model.rig.armRight));
-}
+const armOf = (model: FriendModel, side: number) => restingArm(model, side).translate(...(side < 0 ? model.rig.armLeft : model.rig.armRight));
 
 /** A number from 0 to 1 that is the same for every corner at a place, and quite another a hair's breadth away. */
 function chance(x: number, y: number, z: number, salt: number): number {
@@ -179,7 +176,7 @@ const WORN = "#ff00ff";
 function plant({ build, tones, more }: Clipping): { leaves: THREE.BufferGeometry; eyes: THREE.BufferGeometry } {
   const model = build(Object.fromEntries(Object.entries(tones).map(([name, tone]) => [name, tone === null ? WORN : HEDGE[tone]])));
   const eyes = model.eyes.clone().translate(...model.rig.eyes);
-  const whole = merge([model.body, restingArm(model, -1), restingArm(model, 1), ...(more ? [more()] : [])]);
+  const whole = merge([model.body, armOf(model, -1), armOf(model, 1), ...(more ? [more()] : [])]);
   const shape = whole.index ? whole.toNonIndexed() : whole;
   const worn = new THREE.Color(WORN);
   const { position, color, traits } = shape.attributes;

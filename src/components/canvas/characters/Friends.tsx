@@ -2,7 +2,7 @@
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { CylinderCollider, RigidBody } from "@react-three/rapier";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { clamp, dampAngle, expDamp } from "@/game/core/math";
@@ -13,13 +13,15 @@ import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
-import type { NpcId, NpcSpec } from "@/game/world/types";
+import type { NpcId, NpcSpec, Species } from "@/game/world/types";
 import { BlobShadow } from "../effects/BlobShadow";
+import { DETAIL_TOLERANCE, sightScale, type Sight } from "../lib/detail";
 import { capsule } from "../lib/geometry";
 import { propMaterial, signMaterial, solidMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
-import { getFriendModel, getMarkerGeometries } from "./friendParts";
+import { farLevel, useFarShapes } from "./farShapes";
+import { getFriendModel, getMarkerGeometries, inOnePiece } from "./friendParts";
 
 /** Whether a friend is off with Milo in one of the games, so not in their usual place. */
 const isAway = (id: NpcId) => runtime.racing || runtime.away === id;
@@ -30,7 +32,13 @@ const WAVE_SECONDS = 1.3;
 const HOP_SECONDS = 0.45;
 const BLINK_SECONDS = 0.13;
 
-function Friend({ npc, index }: { npc: NpcSpec; index: number }) {
+/** What everybody is drawn with from further off, as far as it is ready, and how the screen shows things. */
+interface FarOff {
+  shapes: RefObject<ReadonlyMap<Species, readonly THREE.BufferGeometry[]>>;
+  sight: RefObject<Sight>;
+}
+
+function Friend({ npc, index, far }: { npc: NpcSpec; index: number; far: FarOff }) {
   const world = useSceneWorld();
   const model = getFriendModel(npc.species);
   const markers = getMarkerGeometries();
@@ -38,6 +46,8 @@ function Friend({ npc, index }: { npc: NpcSpec; index: number }) {
 
   const turn = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
+  const parts = useRef<THREE.Group>(null);
+  const whole = useRef<THREE.Mesh>(null);
   const eyes = useRef<THREE.Mesh>(null);
   const armLeft = useRef<THREE.Mesh>(null);
   const armRight = useRef<THREE.Mesh>(null);
@@ -53,6 +63,8 @@ function Friend({ npc, index }: { npc: NpcSpec; index: number }) {
     markerScale: 0,
     /** So the three friends do not breathe in step. */
     offset: index * 3.7,
+    /** How simply they are drawn: 0 with every part by itself, more in one piece (see `farShapes`). */
+    level: 0,
   });
 
   // A simple, generous shape to tap on.
@@ -83,7 +95,7 @@ function Friend({ npc, index }: { npc: NpcSpec; index: number }) {
   }, [npc.id, world]);
 
   useFrame((state, rawDelta) => {
-    if (!turn.current || !body.current || !eyes.current || !armLeft.current || !armRight.current || !marker.current) return;
+    if (!turn.current || !body.current || !parts.current || !whole.current || !eyes.current || !armLeft.current || !armRight.current || !marker.current) return;
     const dt = Math.min(rawDelta, 0.1);
     const a = pose.current;
     const game = useGameStore.getState();
@@ -125,6 +137,15 @@ function Friend({ npc, index }: { npc: NpcSpec; index: number }) {
     body.current.position.y = model.lift + bob + hopArc * 0.4 + chatter;
     body.current.scale.set(1 - breath * 0.5, 1 + breath + hopArc * 0.06, 1 - breath * 0.5);
     body.current.rotation.z = Math.sin(t * 1.1) * 0.02 + (talking ? Math.sin(t * 4.2) * 0.04 : 0);
+
+    // --- In one piece from far off, unless they are up to something ---
+    const shapes = far.shapes.current.get(npc.species) ?? [];
+    const lively = talking || hopArc > 0 || waveArc > 0;
+    const off = Math.hypot(state.camera.position.x - npc.x, state.camera.position.y - npc.y, state.camera.position.z - npc.z);
+    a.level = lively ? 0 : farLevel("friend", shapes.length, off, far.sight.current, a.level);
+    parts.current.visible = a.level === 0;
+    whole.current.visible = a.level > 0;
+    if (a.level > 0) whole.current.geometry = shapes[a.level - 1];
 
     // --- Eyes ---
     if (t > a.blinkAt + BLINK_SECONDS) a.blinkAt = t + 2 + Math.random() * 3.5;
@@ -168,17 +189,20 @@ function Friend({ npc, index }: { npc: NpcSpec; index: number }) {
       {model.base && <mesh geometry={model.base} material={propMaterial} castShadow receiveShadow />}
       <group ref={turn} rotation={[0, npc.yaw, 0]}>
         <group ref={body} position={[0, model.lift, 0]}>
-          <mesh geometry={model.body} material={solidMaterial} castShadow />
-          <mesh ref={eyes} geometry={model.eyes} material={solidMaterial} position={model.rig.eyes} />
-          <mesh ref={armLeft} geometry={model.arm} material={solidMaterial} position={model.rig.armLeft} castShadow />
-          <mesh
-            ref={armRight}
-            geometry={model.arm}
-            material={solidMaterial}
-            position={model.rig.armRight}
-            scale={[-1, 1, 1]}
-            castShadow
-          />
+          <group ref={parts}>
+            <mesh geometry={model.body} material={solidMaterial} castShadow />
+            <mesh ref={eyes} geometry={model.eyes} material={solidMaterial} position={model.rig.eyes} />
+            <mesh ref={armLeft} geometry={model.arm} material={solidMaterial} position={model.rig.armLeft} castShadow />
+            <mesh
+              ref={armRight}
+              geometry={model.arm}
+              material={solidMaterial}
+              position={model.rig.armRight}
+              scale={[-1, 1, 1]}
+              castShadow
+            />
+          </group>
+          <mesh ref={whole} material={solidMaterial} visible={false} castShadow />
         </group>
       </group>
       <mesh ref={marker} geometry={markers[mood]} material={signMaterial} visible={false} />
@@ -203,9 +227,13 @@ export function Friends() {
   const world = useSceneWorld();
   const { npcs } = world;
   const host = world.mission.host;
-  const { shadows } = useQuality();
+  const { shadows, tier } = useQuality();
+  const shapes = useFarShapes("friend", () => [...new Set(npcs.map((npc) => npc.species))].map((species) => [species, () => inOnePiece(getFriendModel(species))]));
+  const sight = useRef<Sight>({ scale: 1, tolerance: 1 });
 
-  useFrame(() => {
+  useFrame(({ camera, gl }) => {
+    sight.current.scale = sightScale(gl.domElement.height, (camera as THREE.PerspectiveCamera).fov);
+    sight.current.tolerance = DETAIL_TOLERANCE[tier];
     const game = useGameStore.getState();
     if (game.phase === "menu") {
       game.setNearbyNpc(null);
@@ -224,7 +252,7 @@ export function Friends() {
   return (
     <>
       {npcs.map((npc, index) => (
-        <Friend key={npc.id} npc={npc} index={index} />
+        <Friend key={npc.id} npc={npc} index={index} far={{ shapes, sight }} />
       ))}
       {!shadows &&
         npcs.map((npc) => <BlobShadow key={npc.id} source={npc} radius={getFriendModel(npc.species).radius * 1.35} away={() => isAway(npc.id)} />)}

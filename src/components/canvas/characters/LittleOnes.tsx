@@ -10,8 +10,11 @@ import { restingSpot, ridesAlong, swimHeight } from "@/game/logic/family";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
+import { DETAIL_TOLERANCE, sightScale, type Sight } from "../lib/detail";
 import { solidMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
+import { useQuality } from "../lib/useQuality";
+import { farLevel, useFarShapes } from "./farShapes";
 import { getLittleOneGeometry } from "./friendParts";
 import { HANG_TIME, hangingAt } from "./hanging";
 
@@ -38,6 +41,8 @@ interface LittleState {
   offset: number;
   /** Of a kind that hangs: how far up to its rail it is, from 0 on the ground to 1 hanging. */
   up: number;
+  /** How simply it is drawn: 0 as it is made, more the further off it is (see `farShapes`). */
+  level: number;
 }
 
 /**
@@ -53,12 +58,18 @@ export function LittleOnes() {
   const seaLevel = world.config.seaLevel;
   const swim = world.swim;
   const geometry = getLittleOneGeometry(kind);
+  const { tier } = useQuality();
+  const far = useFarShapes("littleOne", () => [[kind, () => geometry]]);
+  const sight = useRef<Sight>({ scale: 1, tolerance: 1 });
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const little = useRef<LittleState[]>(
-    littleOnes.map((d, i) => ({ x: d.x, y: d.y, z: d.z, yaw: i * 2.1, pace: 0, placed: false, offset: i * 1.9, up: 0 })),
+    littleOnes.map((d, i) => ({ x: d.x, y: d.y, z: d.z, yaw: i * 2.1, pace: 0, placed: false, offset: i * 1.9, up: 0, level: 0 })),
   );
 
-  useFrame((_, rawDelta) => {
+  useFrame(({ camera, gl }, rawDelta) => {
+    sight.current.scale = sightScale(gl.domElement.height, (camera as THREE.PerspectiveCamera).fov);
+    sight.current.tolerance = DETAIL_TOLERANCE[tier];
+    const shapes = far.current.get(kind) ?? [];
     const dt = Math.min(rawDelta, 0.1);
     const game = useGameStore.getState();
     const progress = useProgressStore.getState().progress[world.id];
@@ -80,6 +91,8 @@ export function LittleOnes() {
       const mode = progress.mission === "complete" ? "home" : order >= 0 ? "following" : "hiding";
       // Home with their mum, they ride in her kart while everyone races.
       mesh.visible = !ridesAlong(mode, runtime);
+      d.level = farLevel("littleOne", shapes.length, camera.position.distanceTo(mesh.position), sight.current, d.level);
+      mesh.geometry = d.level > 0 ? shapes[d.level - 1] : geometry;
 
       // --- Where does this little one want to be? ---
       let targetX: number;

@@ -2,11 +2,12 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { LittleKind, Species } from "@/game/world/types";
 import { ALL_WORLDS } from "@/game/world/worlds";
-import { topAt } from "../lib/geometry";
+import { corners } from "@/test/models";
+import { mirrored, topAt } from "../lib/geometry";
 import { FRIENDS, MILO } from "../lib/palette";
 import { buildNest } from "../worlds/peaks/models";
 import { buildDriver, KART_HANDS, KART_SEAT } from "../worlds/canyon/karts";
-import { getFriendModel, getLittleOneGeometry } from "./friendParts";
+import { getFriendModel, getLittleOneGeometry, inOnePiece, restingArm } from "./friendParts";
 
 /** Every kind of friend, and every kind of little one, that lives in some world. */
 const SPECIES: Species[] = [...new Set(ALL_WORLDS.flatMap((world) => world.npcs.map((npc) => npc.species)))];
@@ -138,6 +139,32 @@ describe("the animal friends", () => {
     const model = getFriendModel(species);
     const total = triangles(model.body) + triangles(model.eyes) + triangles(model.arm) * 2 + (model.base ? triangles(model.base) : 0);
     expect(total).toBeLessThan(4800);
+  });
+
+  it.each(SPECIES)("puts the %s together in one piece, with both eyes in the face and both arms at rest", (species) => {
+    const model = getFriendModel(species);
+    const piece = inOnePiece(model);
+    expect(triangles(piece)).toBe(triangles(model.body) + triangles(model.eyes) + triangles(model.arm) * 2);
+    // Each eye looks out of the face where it does on the friend themselves.
+    const [eyeX, eyeY] = model.rig.eyes;
+    for (const eye of eyeSpots(model.eyes)) {
+      const seen = seenFromTheFront(piece, eyeX + eye.x, eyeY)!;
+      expect(sameColor(seen.color, MILO.eye) || sameColor(seen.color, "#ffffff")).toBe(true);
+    }
+    // Each arm hangs from its own shoulder, turned out as it is at rest: the right one is the left's mirror image.
+    const left = bounds(restingArm(model, -1)).clone();
+    const right = bounds(restingArm(model, 1)).clone();
+    expect(left.min.x).toBeCloseTo(-right.max.x, 6);
+    expect(left.min.y).toBeCloseTo(right.min.y, 6);
+    expect(left.max.z).toBeCloseTo(right.max.z, 6);
+    // Turned out from the body, not into it.
+    const across = (arm: THREE.BufferGeometry) => corners(arm).reduce((sum, p) => sum + p.x, 0);
+    expect(across(restingArm(model, 1))).toBeGreaterThan(across(mirrored(model.arm)));
+    const all = bounds(piece);
+    expect(all.max.x).toBeGreaterThanOrEqual(model.rig.armRight[0] + right.max.x - 1e-6);
+    expect(all.min.x).toBeLessThanOrEqual(model.rig.armLeft[0] + left.min.x + 1e-6);
+    // The friend's own model is left as it was.
+    expect(bounds(model.eyes).max.y).toBeLessThan(0.5);
   });
 
   it("gives Hattie the hedgehog prickles all over her back, and none in her face", () => {

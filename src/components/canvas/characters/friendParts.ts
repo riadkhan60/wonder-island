@@ -17,6 +17,7 @@ import {
   extrude,
   heartShape,
   merge,
+  mirrored,
   moonShape,
   paint,
   paintFaces,
@@ -40,6 +41,7 @@ import { buildAlbatross, buildFlamingo, buildHeron, buildLobster, buildManatee, 
 import { GARDEN_FRIENDS, buildBuglet } from "./gardenFriends";
 import { buildJoey, cityFriends } from "./cityFriends";
 import { CASTLE_FRIENDS_BY_ANIMAL, buildDragonet } from "./castleFriends";
+import { AIRFIELD_FRIENDS_BY_ANIMAL, buildGlider } from "./airfieldFriends";
 import { FUNFAIR_FRIENDS, buildBatling } from "./funfairFriends";
 
 const EYE = MILO.eye;
@@ -5174,6 +5176,7 @@ const builders: Record<Species, () => FriendModel> = {
   ...cityFriends(),
   ...CASTLE_FRIENDS_BY_ANIMAL,
   ...FUNFAIR_FRIENDS,
+  ...AIRFIELD_FRIENDS_BY_ANIMAL,
 };
 const models = new Map<Species, FriendModel>();
 
@@ -5184,6 +5187,17 @@ export function getFriendModel(species: Species): FriendModel {
     models.set(species, model);
   }
   return model;
+}
+
+/** An arm of a friend (side -1 for the left, 1 for the right) as it hangs from its shoulder at the origin, turned out from the body as it is at rest; the right one is the left's mirror image. */
+export function restingArm(model: FriendModel, side: number): THREE.BufferGeometry {
+  return (side < 0 ? model.arm.clone() : mirrored(model.arm)).rotateZ(side * model.armRest);
+}
+
+/** A friend in one piece: the body, with both eyes in the face and both arms at rest. What somebody sits or stands on is not part of it. */
+export function inOnePiece(model: FriendModel): THREE.BufferGeometry {
+  const { eyes, armLeft, armRight } = model.rig;
+  return merge([model.body, model.eyes.clone().translate(...eyes), restingArm(model, -1).translate(...armLeft), restingArm(model, 1).translate(...armRight)]);
 }
 
 // ---------------------------------------------------------------------------
@@ -5623,6 +5637,7 @@ const littleBuilders: Record<LittleKind, () => THREE.BufferGeometry> = {
   joey: buildJoey,
   dragonet: buildDragonet,
   batling: buildBatling,
+  glider: () => buildGlider(),
 };
 const littleOnes = new Map<LittleKind, THREE.BufferGeometry>();
 

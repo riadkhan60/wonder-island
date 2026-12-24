@@ -21,8 +21,8 @@ import { CUP_WORLDS, type RacerId } from "@/game/logic/cupField";
 import type { MarmotId } from "@/game/logic/sledRace";
 import type { LittleKind, Species } from "@/game/world/types";
 import { buildPeacock } from "../../characters/castleFriends";
-import { getFriendModel, getLittleOneGeometry, type FriendModel } from "../../characters/friendParts";
-import { at, ball, box, clipBelow, cylinder, disc, dome, merge, mirrored, paintGradient, part, rod, softBox, torus, tube, turnTo, twoSided, type Vec3 } from "../../lib/geometry";
+import { getFriendModel, getLittleOneGeometry, restingArm, type FriendModel } from "../../characters/friendParts";
+import { at, ball, box, clipBelow, cylinder, disc, dome, merge, paintGradient, part, rod, softBox, torus, tube, turnTo, twoSided, type Vec3 } from "../../lib/geometry";
 import { finish } from "../../lib/background";
 import { MILO } from "../../lib/palette";
 import { simplified, welded } from "../../lib/simplify";
@@ -467,11 +467,6 @@ export interface FriendSeat {
   forward: number;
   /** Each arm that reaches for the handlebars: where its shoulder is and where its paw gets to, measured from the seat. */
   arms: { shoulder: THREE.Vector3; hand: THREE.Vector3 }[];
-}
-
-/** An arm (side -1 for the left, 1 for the right) as it hangs from its shoulder at the origin, tilted out from the body, the right one the left's mirror image. */
-function restingArm(model: FriendModel, side: number): THREE.BufferGeometry {
-  return (side < 0 ? model.arm.clone() : mirrored(model.arm)).rotateZ(side * model.armRest);
 }
 
 /** The end of an arm, away from its shoulder: the middle of what of it is furthest from the shoulder. */
