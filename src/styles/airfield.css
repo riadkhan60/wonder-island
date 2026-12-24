@@ -2,6 +2,60 @@
 
 @layer components {
   /* ------------------------------------------------------------------------
+   * The Ring Race. The card that says where the next ring is and the button
+   * to press for it have the same colour. (Hop, whose place Loop has, is in
+   * city.css, with what keeps clear of both.)
+   * --------------------------------------------------------------------- */
+  .activity[data-game="zooming"] {
+    --way-left: var(--color-sky);
+    --way-left-deep: var(--color-sky-deep);
+    --way-right: var(--color-sky);
+    --way-right-deep: var(--color-sky-deep);
+    --way-up: var(--color-leaf);
+    --way-up-deep: var(--color-leaf-deep);
+    --way-down: var(--color-coral);
+    --way-down-deep: var(--color-coral-deep);
+  }
+
+  /* The calls are long. On an upright phone they stand at the left of Loop, up to the height at which they end over it, and leave Amelia's face away for the words' sake. */
+  @media (max-width: 34rem) and (max-height: 45.5rem) {
+    .activity[data-game="zooming"] .activity__talk {
+      align-self: flex-start;
+      max-inline-size: calc(100% - var(--hop-side));
+    }
+
+    .activity[data-game="zooming"] .call {
+      padding-inline-start: 0.8rem;
+    }
+
+    .activity[data-game="zooming"] .call__face {
+      display: none;
+    }
+
+    .activity[data-game="zooming"] .call__word {
+      font-size: 1.25rem;
+    }
+  }
+
+  /* In a low window they keep clear of Loop at both sides, as on a phone held sideways. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 37rem) {
+    .activity[data-game="zooming"] .activity__talk {
+      max-inline-size: calc(100% - 2 * var(--hop-side));
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-height: 21rem) {
+    .activity[data-game="zooming"] :is(.call__face, .call__arrow) {
+      inline-size: 2.4rem;
+      block-size: 2.4rem;
+    }
+
+    .activity[data-game="zooming"] .call__word {
+      font-size: 1.25rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
    * Flown low over a map: the stick where it is when Milo walks, and the one
    * big button in the other corner.
    * --------------------------------------------------------------------- */
@@ -9,6 +63,19 @@
   @media (min-aspect-ratio: 1/1) {
     .activity[data-steering="low"] .activity__foot {
       padding-inline: 0;
+    }
+  }
+
+  /* The card of keys keeps clear of the big button on a narrow window held upright; on a wider one the foot of the screen does so by itself, and beside a game the button is far off. */
+  @media (max-width: 40rem) {
+    .activity[data-steering="low"] .hints--action {
+      margin-inline-end: 9rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) {
+    .activity[data-steering="low"] .hints--action {
+      margin-inline-end: 0.5rem;
     }
   }
 
@@ -297,11 +364,17 @@
   /*
    * In the column at the left of the game there is more height than width: the
    * words are under the face, and what is in the picture under the picture.
-   * The card ends over the stick, as low as the window may be.
+   * The card ends over the stick, as low as the window may be, and what is said
+   * under it does too: the picture has what they leave of the height (`--rest`
+   * is what the plate, two lines of words and the stick take, `--more` what the
+   * larger letters of a higher window take besides), and of the width what the
+   * words beside it leave.
    */
   @media (min-aspect-ratio: 1/1) {
     .clue:not([data-clue="name"]) {
-      --picture: clamp(3.4rem, 100 * var(--seen-vh) - 24.8rem, 7.5rem);
+      --rest: 26.6rem;
+      --more: 0rem;
+      --picture: clamp(3.4rem, 100 * var(--seen-vh) - var(--rest) - var(--more), min(7.5rem, 17vw));
 
       grid-template-columns: var(--rimmed) minmax(0, 1fr);
       grid-template-rows: max(2.2rem, 0.42 * var(--rimmed)) auto;
@@ -333,15 +406,100 @@
     }
   }
 
+  /* Three lines of words in the narrowest column. */
+  @media (min-aspect-ratio: 1/1) and (max-width: 48rem) {
+    .clue:not([data-clue="name"]) {
+      --rest: 27.8rem;
+    }
+  }
+
+  /* Over this height the plate is no longer one row: it has two on a narrow window, and on others the name of the game as well, which has a line to itself up to 60rem. */
+  @media (min-aspect-ratio: 1/1) and (max-width: 51.99rem) and (min-height: 37.01rem) {
+    .clue:not([data-clue="name"]) {
+      --rest: 30.4rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (min-width: 52rem) and (min-height: 37.01rem) {
+    .clue:not([data-clue="name"]) {
+      --rest: 37.5rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (min-width: 60rem) and (min-height: 37.01rem) {
+    .clue:not([data-clue="name"]) {
+      --rest: 31rem;
+    }
+  }
+
+  /* The album is wider than a row of ticks, and has a row to itself a little longer. */
+  @media (min-aspect-ratio: 1/1) and (min-width: 60rem) and (max-width: 62.4rem) and (min-height: 37.01rem) {
+    .clue[data-clue="photo"] {
+      --rest: 33.5rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (min-height: 40.01rem) {
+    .clue:not([data-clue="name"]) {
+      --more: 3.4rem;
+    }
+  }
+
   @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
     .clue:not([data-clue="name"]) {
-      --picture: clamp(3.4rem, 100 * var(--seen-vh) - 16.8rem, 6.5rem);
+      --picture: clamp(3.4rem, min(100 * var(--seen-vh) - 16.8rem, 14.5vw), 6.5rem);
 
       gap: 0.2rem 0.6rem;
     }
 
     .clue__picture ~ .clue__label {
       font-size: 1.15rem;
+    }
+  }
+
+  /* Beside a small picture the words stand at the top without a face, so that a name longer than the picture can go on under them. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 22rem), (min-aspect-ratio: 1/1) and (max-width: 44rem) {
+    .clue:not([data-clue="name"]) .clue__face {
+      display: none;
+    }
+
+    .clue:not([data-clue="name"]) .clue__ask {
+      grid-area: 1 / 2 / -1 / 3;
+    }
+  }
+
+  /* Two names take two rows in a narrow column. There, and on the lowest phones, the card is as low as it can be. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 23rem), (min-aspect-ratio: 1/1) and (max-width: 57.99rem) and (max-height: 44rem) {
+    .clue[data-clue="name"] {
+      row-gap: 0.25rem;
+      padding: 0.3rem 0.6rem 0.4rem;
+    }
+
+    .clue[data-clue="name"] .clue__face {
+      display: none;
+    }
+
+    .clue[data-clue="name"] .clue__ask {
+      grid-column: 1 / -1;
+      font-size: 1rem;
+    }
+
+    .clue[data-clue="name"] .clue__parcels {
+      gap: 0.25rem;
+    }
+
+    .clue[data-clue="name"] .clue__label {
+      padding: 0.05rem 0.5rem;
+      border-width: 2px;
+      font-size: 1rem;
+    }
+
+    .clue[data-clue="name"] .clue__tick {
+      inset-block-start: -0.35rem;
+      inset-inline-end: -0.5rem;
+      inline-size: 1.2rem;
+      block-size: 1.2rem;
+      border-width: 2px;
     }
   }
 
@@ -372,17 +530,24 @@
   }
 
   /* ------------------------------------------------------------------------
-   * The album on the plate: a place for every photo of the round.
+   * The album on the plate: a place for every photo of the round. The plate is
+   * made as wide as they want to be; where it has less, all of them shrink
+   * alike and stay square.
    * --------------------------------------------------------------------- */
   .album {
     display: inline-flex;
+    align-items: center;
     gap: 0.35rem;
+    max-inline-size: 100%;
     margin-block-start: 0.45rem;
   }
 
   .album__one {
+    flex: 0 1 auto;
     inline-size: 2.6rem;
-    block-size: 2.6rem;
+    min-inline-size: 0;
+    block-size: auto;
+    aspect-ratio: 1;
     padding: 0.15rem;
     border-radius: 0.45rem;
     background: var(--color-mist);
@@ -403,8 +568,13 @@
 
     .album__one {
       inline-size: 1.9rem;
-      block-size: 1.9rem;
       padding: 0.1rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
+    .album__one {
+      inline-size: 1.6rem;
     }
   }
 
@@ -412,6 +582,37 @@
   @media (max-width: 22rem) {
     .activity .plate:has(.album) .plate__title .sticker {
       display: none;
+    }
+  }
+
+  /* So do the ticks and the album in a low window with a narrow column: a second row would push the words down over the stick. */
+  @media (min-aspect-ratio: 1/1) and (max-width: 56rem) and (min-height: 31.01rem) and (max-height: 37rem) {
+    .activity[data-steering="low"] .plate {
+      flex-wrap: nowrap;
+      padding-inline: 0.6rem;
+    }
+
+    .activity[data-steering="low"] .plate__title .sticker {
+      display: none;
+    }
+
+    .activity[data-steering="low"] .plate__rounds {
+      gap: 0.3rem;
+    }
+
+    .activity[data-steering="low"] .album__one {
+      inline-size: 1.6rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-width: 48rem) and (min-height: 31.01rem) and (max-height: 37rem) {
+    .activity[data-steering="low"] .tally {
+      flex-wrap: nowrap;
+    }
+
+    .activity[data-steering="low"] :is(.plate__rounds li, .tally__one) {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
     }
   }
 
@@ -461,16 +662,104 @@
     .fair-pad[data-half="right"] {
       translate: 10vw;
     }
+  }
 
-    /* The planes in two rows, the first of three when there are five: a single row would make them small. */
+  /* The planes in two rows, the first of three when there are five, wherever a single row would make them small. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem), (min-aspect-ratio: 1/1) and (max-width: 60rem) {
     .fair-pad[data-look="plane"] .fair-pad__picks {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, var(--pick)));
-      margin-inline-end: 0.6rem;
     }
 
     .fair-pad[data-look="plane"] .fair-pad__picks:not(:has(> :nth-child(5))) {
       grid-template-columns: repeat(2, minmax(0, var(--pick)));
+    }
+  }
+
+  /* They have what the plate, Yasmin's longest question and what is said leave of the height (`--over`, with the gaps), and in a small window the card of keys gives way to them. */
+  @media (min-aspect-ratio: 1/1) and (max-width: 60rem) and (min-height: 31.01rem) {
+    .activity[data-game="landing"] .fair-pad {
+      --over: 23.4rem;
+      --pick: min(6.4rem, (100 * var(--seen-vh) - var(--over)) / 2);
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (min-width: 55rem) and (max-width: 60rem) and (min-height: 31.01rem) and (max-height: 37rem) {
+    .activity[data-game="landing"] .fair-pad {
+      --over: 19rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (min-width: 52rem) and (max-width: 60rem) and (min-height: 37.01rem) {
+    .activity[data-game="landing"] .fair-pad {
+      --over: 25.3rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-width: 60rem) and (max-height: 52rem) {
+    .activity__foot:has(> .fair-pad[data-look="plane"]) > .hints--action {
+      display: none;
+    }
+  }
+
+  /* The letters stay as small as in a low window until there is height for large ones over two rows of planes. */
+  @media (min-aspect-ratio: 1/1) and (max-width: 60rem) and (min-height: 40.01rem) and (max-height: 52rem) {
+    .activity[data-game="landing"] .task {
+      margin: 0;
+      padding: 0.19rem 0.75rem 0.19rem 0.19rem;
+    }
+
+    .activity[data-game="landing"] .task__what {
+      flex-flow: row wrap;
+      gap: 0.1rem 0.5rem;
+    }
+
+    .activity[data-game="landing"] :is(.task__words, .said span) {
+      font-size: 1.05rem;
+    }
+
+    .activity[data-game="landing"] .task__sum {
+      font-size: 1.4rem;
+    }
+
+    .activity[data-game="landing"] .said span {
+      padding: 0.25rem 0.8rem;
+    }
+  }
+
+  /* On a phone held sideways the question is short of height too: no face, and small letters. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
+    .fair-pad[data-look="plane"] .fair-pad__picks {
+      margin-inline-end: 0.6rem;
+    }
+
+    .activity[data-game="landing"] .fair-pad {
+      --pick: min(5.25rem, (100 * var(--seen-vh) - var(--safe-top) - var(--safe-bottom) - 9.6rem) / 2);
+    }
+
+    .activity[data-game="landing"] .task:has(.task__sum) {
+      padding-inline: 0.7rem;
+    }
+
+    .activity[data-game="landing"] .task:has(.task__sum) .task__face {
+      display: none;
+    }
+
+    .activity[data-game="landing"] .task__words {
+      font-size: 1rem;
+    }
+
+    .activity[data-game="landing"] .task__sum {
+      font-size: 1.15rem;
+    }
+  }
+
+  /* Level Load's card stands beside what is said, and reaches under Leave: the first row is held open as tall as that button, as on a phone (see `.activity::before` in hud.css). */
+  @media (min-aspect-ratio: 1/1) and (max-height: 37rem) {
+    .activity[data-game="balancing"]::before {
+      content: "";
+      grid-area: 1 / 1;
+      block-size: var(--pause-size);
     }
   }
 }

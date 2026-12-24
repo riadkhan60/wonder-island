@@ -25,7 +25,7 @@ function rules() {
 
 module.exports = async (page, h) => {
   const { airfieldMove, airfieldOther, keys: byKeys } = rules();
-  const { toWorld, start, W, until } = require('../common')(page, h);
+  const { toWorld, start, W, until, cards } = require('../common')(page, h);
   const touch = process.env.TOUCH === '1';
   const size = page.viewportSize().width;
   const shot = (name) => h.shot(`air-${name}-${size}`);
@@ -96,15 +96,6 @@ module.exports = async (page, h) => {
     await page.keyboard.press(game.state.pick === place ? 'Space' : game.state.pick < place ? RIGHT : LEFT, { delay: 110 });
   };
   const letGo = async () => { await hold([]); if (touch) { await push(null); if (fingers) await fingers([]); } };
-  /** Thanks for a star, a sticker or a level. */
-  const cards = async () => {
-    for (let i = 0; i < 8; i++) {
-      const keep = page.locator('dialog[open].sheet--party').getByRole('button', { name: /keep playing/i }).first();
-      if (!(await keep.count())) return;
-      await keep.click({ force: true });
-      await h.wait(600);
-    }
-  };
 
   // ---- The games -------------------------------------------------------------------------------------------------
   await toWorld('airfield');

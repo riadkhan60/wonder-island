@@ -28,7 +28,8 @@ function watch() {
     const before = kept.get(shape);
     if (before && before.said.length >= said.length) return;
     const body = document.body.cloneNode(true);
-    body.querySelectorAll('script, canvas, next-route-announcer, nextjs-portal').forEach((el) => el.remove());
+    // The world is left out. A picture drawn on a card stays, empty, for the room it takes.
+    body.querySelectorAll('script, canvas:not(.activity *), next-route-announcer, nextjs-portal').forEach((el) => el.remove());
     kept.set(shape, {
       game: overlay.dataset.game, round, said, width: innerWidth, height: innerHeight, touch: matchMedia('(pointer: coarse)').matches,
       page: document.documentElement.className, body: body.className, html: body.innerHTML,

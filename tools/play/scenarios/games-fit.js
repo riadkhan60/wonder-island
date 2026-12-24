@@ -101,6 +101,8 @@ const SIZES = [
   ...(process.env.TOUCH
     ? [...grid([320, 344, 360, 375, 390, 412, 430], steps(504, 936, 24)), ...grid([568, 600, 640, 667, 693, 720, 740, 780, 800, 844, 896, 915, 932], [320, 331, 340, 360, 375, 390, 412, 430])]
     : grid([640, 700, 768, 800, 900], [420, 480, 540, 600, 660, 720, 800])),
+  // Tablets held sideways with the browser's bars, and other low windows.
+  ...[[700, 500], [700, 560], [760, 500], [760, 560], [840, 500], [840, 560], [910, 500], [910, 560], [960, 500], [960, 560], [1024, 500], [1024, 560], [1180, 520], [1280, 520]],
   // Small tablets, tablets, laptops and desktops.
   ...[[540, 720], [600, 960], [712, 1138], [744, 1133], [768, 954], [768, 1024], [800, 1280], [820, 1180], [834, 1112], [1024, 1292], [912, 1368]],
   ...[[960, 540], [960, 600], [1024, 600], [1024, 698], [1024, 768], [1133, 744], [1180, 820], [1280, 600], [1280, 720], [1280, 800], [1366, 657], [1366, 768], [1366, 1024], [1440, 900], [1920, 947], [1920, 1080], [2560, 1300]],
@@ -119,7 +121,7 @@ function look(win, line) {
   }
   const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
   const name = (el) => (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
-  const KINDS = { plate: '.plate', card: '.activity__call > *', words: '.said span', chart: '.chart', north: '.chart__north', keys: '.activity .hints', button: '.activity button, .hud button, .controls button', shelf: '.castle-pad__shelf', stick: '.stick, .joystick' };
+  const KINDS = { plate: '.plate', card: '.activity__call > *', words: '.said span', chart: '.chart', north: '.chart__north', keys: '.activity .hints', button: '.activity button, .hud button, .controls button', shelf: '.castle-pad__shelf', stick: '.stick__base', reach: '.stick' };
   const parts = [];
   for (const [kind, where] of Object.entries(KINDS)) for (const el of doc.querySelectorAll(where)) {
     if (!seen(el)) continue;
@@ -131,21 +133,28 @@ function look(win, line) {
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
     const a = parts[i], b = parts[j];
     if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+    // The patch round the stick that counts as the stick cannot be seen, and only a button on it would take a thumb away from it.
+    if ([a, b].some((part) => part.kind === 'reach') && ![a, b].some((part) => part.kind === 'button')) continue;
     const w = Math.min(a.r, b.r) - Math.max(a.l, b.l), high = Math.min(a.b, b.b) - Math.max(a.t, b.t);
     if (w > 1 && high > 1) flags.push(`over: ${called(a)} + ${called(b)}`);
   }
   let letters = Infinity;
+  // Something to look at that has come out as a speck: how far along the round is, the album, a picture on a card.
+  for (const el of doc.querySelectorAll('.activity :is(.plate__rounds li, .tally__one, .album__one, .photo__print, .clue__picture, .clue__tick, .task__face, .call__face, .clue__face)')) {
+    const { width, height } = el.getBoundingClientRect();
+    if (el.checkVisibility() && Math.min(width, height) < 18) flags.push(`a speck: ${el.className || 'round'} ${Math.round(width)}x${Math.round(height)}`);
+  }
   for (const part of parts) {
     if (part.l < -0.75 || part.t < -0.75 || part.r > win.innerWidth + 0.75 || part.b > win.innerHeight + 0.75) flags.push(`off the screen: ${called(part)}`);
     if (part.kind === 'button' && (part.w < 43.5 || part.h < 43.5)) flags.push(`small: ${called(part)} ${Math.round(part.w)}x${Math.round(part.h)}`);
     // Words written in strokes, as the castle's are: as big as the type around them, and inside the button or the book they are on.
-    for (const written of part.el.querySelectorAll('.lettering')) if (seen(written)) {
-      letters = Math.min(letters, parseFloat(win.getComputedStyle(written).fontSize));
-      const own = written.getBoundingClientRect(), on = (written.closest('.castle-pad__book, .btn') ?? part.el).getBoundingClientRect();
+    for (const strokes of part.el.querySelectorAll('.lettering')) if (seen(strokes)) {
+      letters = Math.min(letters, parseFloat(win.getComputedStyle(strokes).fontSize));
+      const own = strokes.getBoundingClientRect(), on = (strokes.closest('.castle-pad__book, .btn') ?? part.el).getBoundingClientRect();
       if (own.left < on.left + 1 || own.right > on.right - 1 || own.top < on.top - 4 || own.bottom > on.bottom + 4) flags.push(`words out of their ${called(part)}`);
     }
     // Words that stick out of the part they are in, or are cut off by it. (A number drawn in a picture is not words to read.)
-    const walk = doc.createTreeWalker(part.el, 4);
+    const walk = doc.createTreeWalker(part.el, 4), written = [];
     for (let node = walk.nextNode(); node; node = walk.nextNode()) {
       const holder = node.parentElement;
       if (!node.textContent.trim() || holder.closest('.sr-only, svg') || !seen(holder)) continue;
@@ -154,6 +163,9 @@ function look(win, line) {
       const span = doc.createRange();
       span.selectNodeContents(node);
       const rects = [...span.getClientRects()].filter((r) => r.width > 0.5);
+      // Words of one part over other words of it. (A line is not as tall as its box: a little of that may lie over the next.)
+      for (const other of written) if (rects.some((r) => other.rects.some((o) => Math.min(r.right, o.right) - Math.max(r.left, o.left) > 1.5 && Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > 0.3 * Math.min(r.height, o.height)))) flags.push(`words over words: "${other.text}" + "${node.textContent.trim().slice(0, 24)}"`);
+      written.push({ rects, text: node.textContent.trim().slice(0, 24) });
       if (rects.some((r) => r.left < part.l - 1.5 || r.right > part.r + 1.5 || r.top < part.t - 4 || r.bottom > part.b + 4)) flags.push(`words out of their ${part.kind}: "${node.textContent.trim().slice(0, 24)}"`);
     }
   }

@@ -1,6 +1,6 @@
 // Shared by scenarios: fly to a world, start playing, start one of its games, press keys.
 //
-//   const { toWorld, start, state, tap, view, W, until } = require('../common')(page, h);
+//   const { toWorld, start, state, tap, view, W, until, cards } = require('../common')(page, h);
 module.exports = (page, h) => {
   /** Runs a function in the page. */
   const W = (fn, arg) => h.eval(fn, arg);
@@ -34,5 +34,20 @@ module.exports = (page, h) => {
   });
   /** Puts Milo somewhere, facing a way (radians; 0 looks along +z). */
   const teleport = (x, z, yaw = 0) => W((to) => window.__WONDER__.teleport(to), { x, z, yaw });
-  return { W, until, toWorld, start, state, tap, view, teleport };
+  /**
+   * Closes the reward cards that are due, one after another: thanks for a star, a sticker or a level. The game's own list
+   * says whether one is due, for on a slow page a card comes up a good while after what it is for, and as long as it is
+   * up no key does anything but close it.
+   */
+  const cards = async () => {
+    const due = () => W(() => { const { celebrations, activity } = window.__WONDER__.game.getState(); return celebrations.length > 0 && activity?.status !== 'playing'; });
+    for (let i = 0; i < 24 && await due(); i++) {
+      const keep = page.locator('dialog[open].sheet--party').getByRole('button', { name: /keep playing/i }).first();
+      // A card takes no press in its first moments; one that came too soon is simply given again.
+      if (await keep.count()) await keep.click({ force: true, timeout: 3000 }).catch(() => {});
+      await h.wait(600);
+    }
+    await until(() => !document.querySelector('dialog[open].sheet--party'), null, 4000);
+  };
+  return { W, until, toWorld, start, state, tap, view, teleport, cards };
 };
