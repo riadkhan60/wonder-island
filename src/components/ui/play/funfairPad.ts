@@ -17,6 +17,7 @@ import { forkCall, marbleGlow, marbleLap } from "@/game/logic/marbleRun";
 import { numberWord } from "@/game/logic/narration";
 import { tileSquares, WHOLE, type TileKind } from "@/game/logic/stageShapes";
 import { FROM_TRAY, stageFree, stageHelp, takesUp } from "@/game/logic/stageTiles";
+import type { NpcId } from "@/game/world/types";
 import type { IconName } from "../kit/Icon";
 import type { CallCard, KeyHint, Pedal, RaceCard, TaskCard } from "./actionPad";
 
@@ -33,20 +34,27 @@ interface FairButton {
   ready: boolean;
 }
 
-/** What is drawn on something to pick. */
+/**
+ * What is drawn on something to pick. The last two are the airfield's (see
+ * airfieldPad.ts): a plane with its number, in the colours of whoever flies
+ * it, or a cloud while nobody can be seen; and a hold in a cargo plane with the
+ * number it has and the crates that stand in it.
+ */
 export type FairLook =
   | { kind: "peg"; worth: number }
   | { kind: "turn"; turn: Turn }
   | { kind: "face"; who: RiderId }
   | { kind: "number"; number: number }
-  | { kind: "tile"; tile: TileKind; turn: number; across: number };
+  | { kind: "tile"; tile: TileKind; turn: number; across: number }
+  | { kind: "plane"; number: number; pilot: NpcId | null }
+  | { kind: "hold"; step: number; crates: number };
 
 export interface FairPick extends FairButton {
   key: string;
   look: FairLook;
   /** Picked out with the arrow keys; of the tiles, the one in hand. */
   picked: boolean;
-  /** A tile that lies on the stage already. */
+  /** A tile that lies on the stage already, or a plane that is down. */
   laid: boolean;
 }
 
@@ -81,10 +89,13 @@ export interface FairPad {
   go: FairAct | null;
   /** Keys with no button of their own on the screen. */
   hints: KeyHint[];
+  /** The half of the picture in which there is what the buttons stand for, when it goes right across the screen: they are under that half. */
+  half?: "left" | "right";
 }
 
 const capitalised = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
-const NOTHING: FairPad = { turn: null, sum: null, before: null, picks: [], steppers: [], undo: null, go: null, hints: [] };
+/** A pad with nothing on it yet. */
+export const NO_BUTTONS: FairPad = { turn: null, sum: null, before: null, picks: [], steppers: [], undo: null, go: null, hints: [] };
 
 /** Numbers added up, written out: "5 + 5 + 2 = 12"; one alone is just itself. */
 export const sumOf = (parts: readonly number[]): string => (parts.length < 2 ? `${hoopTotal(parts)}` : `${parts.join(" + ")} = ${hoopTotal(parts)}`);
@@ -106,7 +117,7 @@ function covers(kind: TileKind): string {
  */
 export function fairPad(game: ActivityGame): FairPad | null {
   if (game.id === "coasting" && game.state.phase === "finish" && game.state.riding) {
-    return { ...NOTHING, go: { word: "Hop off", name: "Hop off the car", icon: "hopOff", key: "Space", does: { press: "go" }, glow: false, ready: true } };
+    return { ...NO_BUTTONS, go: { word: "Hop off", name: "Hop off the car", icon: "hopOff", key: "Space", does: { press: "go" }, glow: false, ready: true } };
   }
   switch (game.id) {
     case "coasting":
@@ -138,18 +149,18 @@ export function fairPad(game: ActivityGame): FairPad | null {
       const send = next ? next.do === "send" : round < 3 && !held && beckons(state) && ready && tooTall(start, hills) === null;
       const { press, upDown } = kit(ready, next && (next.do === "up" || next.do === "down" || next.do === "drop") ? (next.do === "drop" ? "go" : next.do) : null);
       if (held) {
-        return { ...NOTHING, go: press("go", "Space", "Put the hill down", "Put down"), hints: [{ keys: ["←", "→"], what: "Carry the hill" }] };
+        return { ...NO_BUTTONS, go: press("go", "Space", "Put the hill down", "Put down"), hints: [{ keys: ["←", "→"], what: "Carry the hill" }] };
       }
       const go: FairAct = { word: "Send", name: "Send the car", icon: "play", key: round === 3 || pick === 0 ? "Space" : null, does: { tap: 0 }, glow: send, ready };
-      if (round === 3) return { ...NOTHING, steppers: [upDown("Start", `${start}`, "Start lower", "Start higher")], go };
-      return { ...NOTHING, go, hints: [{ keys: ["←", "→"], what: "Pick a hill" }, ...(pick === 0 ? [] : [{ keys: ["Space"], what: "Lift it" }])] };
+      if (round === 3) return { ...NO_BUTTONS, steppers: [upDown("Start", `${start}`, "Start lower", "Start higher")], go };
+      return { ...NO_BUTTONS, go, hints: [{ keys: ["←", "→"], what: "Pick a hill" }, ...(pick === 0 ? [] : [{ keys: ["Space"], what: "Lift it" }])] };
     }
     case "putting": {
       const { state } = game;
       const { press, upDown, turns } = kit(golfFree(state), golfHelp(state)?.press ?? null);
       const way = state.round === 3 ? turns("Chute", "Turn the chute to the left", "Turn the chute to the right") : turns("Arrow", "Turn the arrow to the left", "Turn the arrow to the right");
       return {
-        ...NOTHING,
+        ...NO_BUTTONS,
         // Which way the mill turns is what the last round is about.
         turn: state.spin === 0 ? null : { quarters: 1, way: state.spin },
         steppers: state.strongest === 1 ? [way] : [way, upDown("Push", `${state.strength}`, "Push softer", "Push harder")],
@@ -162,7 +173,7 @@ export function fairPad(game: ActivityGame): FairPad | null {
       const next = hoopHelp(state);
       const back = next ? next.do === "take" : beckons(state) && ready && tossStop(state) !== null;
       return {
-        ...NOTHING,
+        ...NO_BUTTONS,
         sum: sumOf(state.over),
         before: state.before && sumOf(state.before),
         picks: PEGS.map((worth, i) => ({
@@ -188,7 +199,7 @@ export function fairPad(game: ActivityGame): FairPad | null {
       const lit = wheelHelp(state);
       const rest = (answer: number) => ({ does: { answer }, glow: lit === answer, ready: wheelFree(state), picked: state.pick === answer, laid: false });
       return {
-        ...NOTHING,
+        ...NO_BUTTONS,
         turn: ask.kind === "tell" ? ask.turn : null,
         picks:
           ask.kind === "tell"
@@ -207,7 +218,7 @@ export function fairPad(game: ActivityGame): FairPad | null {
       const next = stageHelp(state);
       if (step === "count") {
         return {
-          ...NOTHING,
+          ...NO_BUTTONS,
           picks: choices.map((number, i) => ({
             key: `${number}`,
             name: `${number}`,
@@ -227,7 +238,7 @@ export function fairPad(game: ActivityGame): FairPad | null {
       // Drawn as big as the longest of them allows, and all to one scale.
       const across = Math.max(...tiles.map(longOf));
       return {
-        ...NOTHING,
+        ...NO_BUTTONS,
         picks: tiles.map((tile, i) => {
           const lying = laid[i];
           const does: FairDoes = i === hand ? { press: "turn" } : { tap: FROM_TRAY + i };

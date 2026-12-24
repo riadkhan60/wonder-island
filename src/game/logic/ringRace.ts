@@ -334,6 +334,9 @@ export function placeNow(s: RingRaceState): number {
   return s.place ?? 1 + s.riders.filter((r) => r.ahead).length;
 }
 
+/** The lap Milo is on, of the round's laps: the first already on his way up to the line, and still the last once he is over it. */
+export const lapNow = (s: RingRaceState): { lap: number; laps: number } => ({ lap: clamp(Math.floor(s.progress / courseOf(s.round).length) + 1, 1, lapsOf(s)), laps: lapsOf(s) });
+
 /** The way on: a place a little further along the course, or, for a child who flies somewhere else, the ring to come back to. */
 export function ringGuide(s: RingRaceState): Point3 {
   const ring = nextRing(s);
@@ -610,6 +613,9 @@ export function raceGlow(s: RingRaceState): Exclude<RingWay, "ahead"> | null {
   const way = wayTo(s);
   return way === "ahead" ? null : way;
 }
+
+/** The way to the ring that has been called, for as long as it is still in front of him: which way she has to be flown just now. */
+export const calledWay = (s: RingRaceState): RingWay | null => (s.calling && s.called === s.next && nextRing(s) ? wayTo(s) : null);
 
 /** Amelia calls the next ring when it is time, once, while he still wants it. */
 function called(s: RingRaceState, events: RingRaceEvent[]): RingRaceState {

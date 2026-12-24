@@ -1,0 +1,476 @@
+/* Skylark Airfield: the plane's pad, the stick and the big button of the games flown low over a map, and the cards with pictures on them. */
+
+@layer components {
+  /* ------------------------------------------------------------------------
+   * Flown low over a map: the stick where it is when Milo walks, and the one
+   * big button in the other corner.
+   * --------------------------------------------------------------------- */
+  /* In the column at the left, with the big button far off at the other side, the foot is as wide as the column. */
+  @media (min-aspect-ratio: 1/1) {
+    .activity[data-steering="low"] .activity__foot {
+      padding-inline: 0;
+    }
+  }
+
+  .low-pad__stick {
+    position: absolute;
+    inset-block-end: calc(var(--safe-bottom) + 0.6rem);
+    inset-inline-start: var(--safe-left);
+  }
+
+  .btn.low-pad__press {
+    position: absolute;
+    inset-inline-end: calc(var(--safe-right) + 0.4rem);
+    inset-block-end: calc(var(--safe-bottom) + 0.9rem);
+    flex-direction: column;
+    gap: 0.2rem;
+    inline-size: 8rem;
+    block-size: 7.5rem;
+    padding: 0;
+    border-radius: 2rem;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    -webkit-touch-callout: none;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .btn.low-pad__press .icon {
+    inline-size: 3rem;
+    block-size: 3rem;
+  }
+
+  /* While a parcel falls or the shutter is open: paler, and it does not sink. */
+  .btn.low-pad__press[aria-disabled="true"] {
+    cursor: default;
+    opacity: 0.6;
+    filter: saturate(0.4);
+  }
+
+  .btn.low-pad__press[data-hint] {
+    outline: 0.35rem solid var(--color-sun-deep);
+    outline-offset: 0.1rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .btn.low-pad__press[data-hint] {
+      animation: help-glow 0.9s ease-in-out infinite alternate;
+    }
+  }
+
+  /* A phone held sideways, and a small one held upright: as big as a thumb wants, and no bigger. */
+  @media (max-height: 31rem), (max-width: 34rem) {
+    .btn.low-pad__press {
+      inline-size: 7rem;
+      block-size: 6.25rem;
+      font-size: 1.35rem;
+    }
+
+    .btn.low-pad__press .icon {
+      inline-size: 2.5rem;
+      block-size: 2.5rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * The cards with pictures: Stefan's parcels, and Quinn's photo. The picture
+   * is on the left, and who asks for it beside it. On a screen held upright
+   * the card lies over the game, and is no higher than a small picture.
+   * --------------------------------------------------------------------- */
+  .clue {
+    /* How big a picture is, and how wide with the rim it has. */
+    --picture: 4.75rem;
+    --rimmed: var(--picture);
+
+    display: inline-grid;
+    grid-template-columns: var(--rimmed) auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 0.1rem 0.6rem;
+    max-inline-size: 100%;
+    padding: 0.35rem 0.9rem 0.5rem 0.4rem;
+    border-radius: 1.4rem;
+    background: #fff;
+    box-shadow:
+      0 5px 0 #c9cdee,
+      0 12px 18px rgb(var(--shadow-ink) / 0.28);
+  }
+
+  .clue[data-clue="photo"] {
+    --picture: 4.2rem;
+    --rimmed: calc(var(--picture) + 0.6rem);
+  }
+
+  .clue__face {
+    grid-area: 1 / 2;
+    inline-size: 2.2rem;
+    block-size: 2.2rem;
+    box-shadow: none;
+  }
+
+  .clue__ask {
+    grid-area: 1 / 3;
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: start;
+    text-wrap: balance;
+  }
+
+  .clue[data-clue="photo"] :is(.clue__face, .clue__ask) {
+    grid-row: 1 / -1;
+  }
+
+  /* All over the card: its pictures are at the left end of it, and leave the rest to the words. */
+  :is(.clue__parcels, .clue__photos) {
+    display: flex;
+    grid-area: 1 / 1 / -1 / -1;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .clue__photos {
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .clue__parcel {
+    position: relative;
+    display: grid;
+    flex: 1;
+    grid-template-columns: var(--rimmed) minmax(0, 1fr);
+    align-items: end;
+    gap: 0.6rem;
+  }
+
+  .clue__picture {
+    display: block;
+    inline-size: var(--picture);
+    block-size: var(--picture);
+  }
+
+  .clue__label {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .clue__tick,
+  .photo__tick {
+    position: absolute;
+    inset-block-start: -0.3rem;
+    inset-inline-end: -0.3rem;
+    display: grid;
+    place-items: center;
+    inline-size: 1.9rem;
+    block-size: 1.9rem;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: var(--color-leaf);
+    color: var(--color-ink);
+  }
+
+  /* On the picture's corner. */
+  .clue__picture ~ .clue__tick {
+    inset-inline: calc(var(--rimmed) - 1.6rem) auto;
+  }
+
+  :is(.clue__tick, .photo__tick) .icon {
+    inline-size: 70%;
+    block-size: 70%;
+  }
+
+  /* With names alone each parcel has a label tied to it, and they are under the words, side by side where they fit. */
+  .clue[data-clue="name"] {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.3rem;
+    padding: 0.4rem 0.6rem 0.6rem;
+  }
+
+  .clue[data-clue="name"] .clue__face {
+    grid-area: 1 / 1;
+  }
+
+  .clue[data-clue="name"] .clue__ask {
+    grid-area: 1 / 2;
+  }
+
+  .clue[data-clue="name"] .clue__parcels {
+    flex-wrap: wrap;
+    grid-area: 2 / 1 / auto / -1;
+    gap: 0.35rem;
+  }
+
+  .clue[data-clue="name"] .clue__parcel {
+    display: block;
+    flex: none;
+  }
+
+  .clue[data-clue="name"] .clue__label {
+    display: block;
+    padding: 0.25rem 0.55rem;
+    border: 3px solid #b98149;
+    border-radius: 0.7rem;
+    background: #ffe9c9;
+    font-size: 1.15rem;
+  }
+
+  /* On the corner of the label, off its last letter. */
+  .clue[data-clue="name"] .clue__tick {
+    inset-block-start: -0.7rem;
+    inset-inline-end: -0.7rem;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.clue__tick, .photo__tick, .album__one[data-done]) {
+      animation: pop-in 340ms var(--ease-pop) backwards;
+    }
+  }
+
+  /* A photograph with a white rim, as they come out of a camera. */
+  .photo {
+    position: relative;
+    display: block;
+    flex: none;
+    padding: 0.3rem;
+    border-radius: 0.6rem;
+    background: #fff;
+    box-shadow:
+      0 0 0 2px #cfd4f2,
+      0 4px 8px rgb(var(--shadow-ink) / 0.25);
+  }
+
+  .photo__print {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: 0.35rem;
+    background: var(--color-mist);
+    rotate: calc(var(--turned, 0) * 90deg);
+  }
+
+  .photo .photo__print {
+    inline-size: var(--picture);
+    block-size: var(--picture);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .photo .photo__print {
+      transition: rotate 500ms ease-in-out;
+    }
+
+    .photo--yours {
+      animation: pop-in 340ms var(--ease-pop) backwards;
+    }
+  }
+
+  /* What Milo's own picture shows, a little smaller. It takes the place of the words for a while, which have been said by then, and the card stays as it is. */
+  .photo--yours {
+    align-self: end;
+    padding-block-end: 0;
+    text-align: center;
+  }
+
+  .photo--yours .photo__print {
+    inline-size: calc(0.72 * var(--picture));
+    block-size: calc(0.72 * var(--picture));
+  }
+
+  .clue:has(.photo--yours) :is(.clue__face, .clue__ask) {
+    opacity: 0;
+  }
+
+  .photo__word {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  /*
+   * In the column at the left of the game there is more height than width: the
+   * words are under the face, and what is in the picture under the picture.
+   * The card ends over the stick, as low as the window may be.
+   */
+  @media (min-aspect-ratio: 1/1) {
+    .clue:not([data-clue="name"]) {
+      --picture: clamp(3.4rem, 100 * var(--seen-vh) - 24.8rem, 7.5rem);
+
+      grid-template-columns: var(--rimmed) minmax(0, 1fr);
+      grid-template-rows: max(2.2rem, 0.42 * var(--rimmed)) auto;
+      gap: 0.2rem 0.75rem;
+    }
+
+    .clue:not([data-clue="name"]) .clue__face {
+      grid-area: 1 / 2;
+      align-self: end;
+    }
+
+    .clue:not([data-clue="name"]) .clue__ask {
+      grid-area: 2 / 2;
+      align-self: start;
+    }
+
+    .clue:not([data-clue="name"]) .clue__parcel {
+      display: flex;
+      flex: none;
+      flex-direction: column;
+      align-items: start;
+      gap: 0;
+    }
+
+    /* In the middle under the picture, unless it is longer than that: then it goes on under the words. */
+    .clue__picture ~ .clue__label {
+      min-inline-size: 100%;
+      text-align: center;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
+    .clue:not([data-clue="name"]) {
+      --picture: clamp(3.4rem, 100 * var(--seen-vh) - 16.8rem, 6.5rem);
+
+      gap: 0.2rem 0.6rem;
+    }
+
+    .clue__picture ~ .clue__label {
+      font-size: 1.15rem;
+    }
+  }
+
+  /* Where there is room: all of it bigger. */
+  @media (min-aspect-ratio: 1/1) and (min-width: 64rem) and (min-height: 38rem) {
+    .clue {
+      padding: 0.5rem 1.2rem 0.75rem 0.5rem;
+      border-radius: 1.8rem;
+    }
+
+    .clue[data-clue="name"] {
+      padding: 0.5rem 0.8rem 0.8rem;
+    }
+
+    .clue__face {
+      inline-size: 3rem;
+      block-size: 3rem;
+    }
+
+    .clue__ask,
+    .clue[data-clue="name"] .clue__label {
+      font-size: 1.35rem;
+    }
+
+    .clue__picture ~ .clue__label {
+      font-size: 1.5rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * The album on the plate: a place for every photo of the round.
+   * --------------------------------------------------------------------- */
+  .album {
+    display: inline-flex;
+    gap: 0.35rem;
+    margin-block-start: 0.45rem;
+  }
+
+  .album__one {
+    inline-size: 2.6rem;
+    block-size: 2.6rem;
+    padding: 0.15rem;
+    border-radius: 0.45rem;
+    background: var(--color-mist);
+    box-shadow: inset 0 0 0 2px #cfd4f2;
+  }
+
+  .album__one[data-done] {
+    background: #fff;
+    box-shadow: 0 0 0 3px var(--color-leaf);
+  }
+
+  /* On a low plate (see `.activity .plate` in hud.css and funfair.css) beside the rounds, or under them in a narrow column. */
+  @media (max-width: 34rem), (max-height: 37rem), (max-width: 51.99rem) and (max-height: 61rem), (max-width: 44rem) and (max-height: 66rem) {
+    .album {
+      gap: 0.3rem;
+      margin: 0;
+    }
+
+    .album__one {
+      inline-size: 1.9rem;
+      block-size: 1.9rem;
+      padding: 0.1rem;
+    }
+  }
+
+  /* On the narrowest phones the album takes the place of the game's picture, so that it all stays one row. */
+  @media (max-width: 22rem) {
+    .activity .plate:has(.album) .plate__title .sticker {
+      display: none;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Yasmin's planes and Rufus's holds: a picture over a number.
+   * --------------------------------------------------------------------- */
+  .btn:is(.fair-pad__pick--plane, .fair-pad__pick--hold) {
+    flex-direction: column;
+    gap: 0;
+    font-size: 1.6rem;
+  }
+
+  .btn:is(.fair-pad__pick--plane, .fair-pad__pick--hold) svg {
+    flex: none;
+    inline-size: 82%;
+    block-size: auto;
+  }
+
+  .btn.fair-pad__pick--plane svg {
+    inline-size: 74%;
+  }
+
+  /* Five planes in a row on an upright phone: the highest number still fits. */
+  @media (max-aspect-ratio: 1/1) and (max-width: 34rem) {
+    .btn.fair-pad__pick--plane {
+      font-size: 1.35rem;
+    }
+  }
+
+  /* The holds' buttons stand under the end of the plane that they are in, as far to the side as it is, where the picture is wide enough for that. */
+  @media (min-aspect-ratio: 1/1) {
+    .fair-pad[data-half="left"] {
+      translate: max(-19.5vw, -24.7 * var(--seen-vh));
+    }
+
+    .fair-pad[data-half="right"] {
+      translate: min(19.5vw, 24.7 * var(--seen-vh));
+    }
+  }
+
+  /* On a phone held sideways the plane is a little further to the left, beside the big buttons that other games have there. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
+    .fair-pad[data-half="left"] {
+      translate: -18vw;
+    }
+
+    .fair-pad[data-half="right"] {
+      translate: 10vw;
+    }
+
+    /* The planes in two rows, the first of three when there are five: a single row would make them small. */
+    .fair-pad[data-look="plane"] .fair-pad__picks {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, var(--pick)));
+      margin-inline-end: 0.6rem;
+    }
+
+    .fair-pad[data-look="plane"] .fair-pad__picks:not(:has(> :nth-child(5))) {
+      grid-template-columns: repeat(2, minmax(0, var(--pick)));
+    }
+  }
+}

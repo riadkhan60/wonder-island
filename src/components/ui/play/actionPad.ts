@@ -37,6 +37,7 @@ import { chartView, harbourTask, harbourWay, quayKeys, quayPad, regattaCard, typ
 import { gardenAnswers, gardenPad, gardenTask, type GardenPad } from "./gardenPad";
 import { cityPad, cityTask, cupCard, hoverKeys, type CityPad } from "./cityPad";
 import { castleKeys, castleTask, castleView, gallopCard, ponyWay, type CastleView } from "./castlePad";
+import { airfieldCall, airfieldGlow, airfieldKeys, airfieldPad, airfieldRace, airfieldTask, lowView, type LowView } from "./airfieldPad";
 import { fairCall, fairPad, fairPedal, fairRace, fairTask, type FairPad } from "./funfairPad";
 
 /**
@@ -52,9 +53,12 @@ import { fairCall, fairPad, fairPedal, fairRace, fairTask, type FairPad } from "
  * gardenPad.ts gives. In the city: the hover racer's wheel, with Go, Back and
  * Hop, and at its other games the buttons cityPad.ts gives. On Domino's back,
  * the wheel, Whoa, Go and Jump; at the castle's games of words, the buttons
- * castlePad.ts gives.
+ * castlePad.ts gives. In the plane, the wheel, Up, Down and Loop; where she
+ * is flown low over a map, the joystick and one big button; and at the fair's
+ * and the airfield's games played standing, what there is to pick from (see
+ * funfairPad.ts and airfieldPad.ts).
  */
-export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay" | "wings" | "garden" | "hover" | "city" | "pony" | "castle" | "fair";
+export type PadKind = "steer-x" | "steer-y" | "holds" | "walk" | "drive" | "aim" | "dig" | "crane" | "scale" | "ramp" | "pipes" | "train" | "press" | "quay" | "wings" | "garden" | "hover" | "city" | "pony" | "castle" | "fair" | "plane" | "low";
 
 export function padKind(id: ActionGameId): PadKind {
   switch (id) {
@@ -132,7 +136,15 @@ export function padKind(id: ActionGameId): PadKind {
     case "tossing":
     case "wheeling":
     case "tiling":
+    case "landing":
+    case "balancing":
       return "fair";
+    case "zooming":
+      return "plane";
+    case "drawing":
+    case "posting":
+    case "spotting":
+      return "low";
   }
 }
 
@@ -265,6 +277,13 @@ export function keyHints(id: ActionGameId): KeyHint[] {
     case "wheeling":
     case "tiling":
       return [];
+    case "zooming":
+    case "drawing":
+    case "posting":
+    case "spotting":
+    case "landing":
+    case "balancing":
+      return airfieldKeys(id);
   }
 }
 
@@ -340,7 +359,7 @@ export function callCard(game: ActivityGame, voice: boolean): CallCard | null {
       return game.state.phase === "choose" ? { who: ACTIVITY_HOSTS.climbing, word: climbAskLine(game.state), arrow: null, glow: false } : null;
     // The driving games' friends say what to do once, and it stays up on a card of its own.
     default:
-      return fairCall(game);
+      return fairCall(game) ?? airfieldCall(game);
   }
 }
 
@@ -449,7 +468,7 @@ export function taskCard(game: ActivityGame): TaskCard | null {
       return state.said && state.phase === "turn" ? { who: ACTIVITY_HOSTS.piping, words: "Join the tap to the fountain!", sum: null, way: false } : null;
     }
     default:
-      return railwayTask(game) ?? harbourTask(game) ?? gardenTask(game) ?? cityTask(game) ?? castleTask(game) ?? fairTask(game);
+      return railwayTask(game) ?? harbourTask(game) ?? gardenTask(game) ?? cityTask(game) ?? castleTask(game) ?? fairTask(game) ?? airfieldTask(game);
   }
 }
 
@@ -792,8 +811,12 @@ export interface ActivityView {
   kept?: boolean;
   /** The buttons and the card of the castle's games; nothing for the others. */
   castle?: CastleView;
-  /** And those of the fair's. */
+  /** And those of the fair's, and of the two at the airfield that are played standing. */
   fair?: FairPad;
+  /** Which of the plane's buttons glows in the Ring Race, to help. */
+  plane?: Arrow;
+  /** The big button and the card of a game flown low over a map; nothing for the others. */
+  low?: LowView;
   race: RaceCard | null;
   tally: RoundCount | null;
   /** The pedal that glows in the kart, to help. */
@@ -830,7 +853,9 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     city: cityPad(game) ?? undefined,
     hover: (game.id === "hovering" && hoverGlow(game.state, CITY_CUP)) || undefined,
     castle: castleView(game, voice) ?? undefined,
-    fair: fairPad(game) ?? undefined,
+    fair: fairPad(game) ?? airfieldPad(game) ?? undefined,
+    plane: airfieldGlow(game),
+    low: lowView(game) ?? undefined,
     kept: (game.id === "hovering" && game.state.milo.racer.waits) || undefined,
     race:
       game.id === "laps"
@@ -841,8 +866,9 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
             ? cupCard(game.state)
             : game.id === "galloping"
               ? gallopCard(game.state)
-              : (engineRace(game) ?? fairRace(game)),
-    tally: game.id === "galloping" ? null : roundCount(game),
+              : (engineRace(game) ?? fairRace(game) ?? airfieldRace(game)),
+    // In Photo Flight the album on the card shows how many there are.
+    tally: game.id === "galloping" || game.id === "spotting" ? null : roundCount(game),
     pedal: (game.id === "laps" && cupGlow(game.state)) || fairPedal(game),
     levers: leverButtons(game),
     planks: game.id === "bridging" ? plankButtons(game.state) : null,
@@ -865,6 +891,17 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
  */
 export function talkByButtons(id: ActionGameId): boolean {
   return id === "climbing" || id === "gates" || id === "sailing" || id === "charting";
+}
+
+const BESIDE: ReadonlySet<ActionGameId> = new Set(["putting", "tossing", "wheeling", "tiling", "drawing", "posting", "spotting", "landing"] as const);
+
+/**
+ * Whether a game is seen at the right of a screen that is wider than high (see
+ * `rooms.ts` of Lantern Fair), with all there is to read in a column at its
+ * left, so that nothing lies over it.
+ */
+export function standsBeside(id: ActionGameId): boolean {
+  return BESIDE.has(id);
 }
 
 /**

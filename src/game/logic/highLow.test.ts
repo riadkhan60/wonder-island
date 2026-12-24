@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FAIR } from "./fairGame";
-import { SKY_HIGH, callPlane, highLowHelp, planeUp, pressHighLow, rightPlane, startHighLow, tickHighLow, type HighLowEvent, type HighLowState } from "./highLow";
+import { AIRFIELD_FRIENDS } from "../world/airfield/layout";
+import { SKY_HIGH, callPlane, crewOf, highLowHelp, planeUp, pressHighLow, rightPlane, startHighLow, tickHighLow, turnOf, type HighLowEvent, type HighLowState } from "./highLow";
 import { QUAY } from "./quayGame";
 
 type Child = (s: HighLowState, i: number) => number | null;
@@ -166,6 +167,53 @@ describe("the planes that wait to land", () => {
     expect(planeUp(1000) - planeUp(0)).toBeCloseTo(20, 6);
     expect(planeUp(100)).toBeGreaterThan(SKY_HIGH.least);
     for (const [a, b] of [[307, 370], [290, 410], [999, 1000]]) expect(planeUp(a)).toBeLessThan(planeUp(b));
+  });
+});
+
+describe("who flies the planes", () => {
+  it("are friends of the airfield, each once at a time, and never Yasmin, who calls from the tower", () => {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 40; seed++) {
+      for (const round of [1, 2, 3]) {
+        const crew = crewOf(startHighLow(round, seed, 0));
+        expect(crew).toHaveLength(round === 3 ? 4 : 5);
+        expect(new Set(crew).size).toBe(crew.length);
+        for (const id of crew) {
+          expect(AIRFIELD_FRIENDS).toContain(id);
+          seen.add(id);
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(AIRFIELD_FRIENDS.filter((id) => id !== "yasmin").sort());
+  });
+
+  it("stay the same all through the first two rounds, and with every four new planes of the last another friend comes in every place", () => {
+    for (let seed = 0; seed < 12; seed++) {
+      for (const round of [1, 2, 3]) {
+        let state = startHighLow(round, seed, 0);
+        const first = crewOf(state);
+        const crews = [first];
+        for (let now = 0; state.phase !== "done" && now < 60; ) {
+          state = tickHighLow(state, (now += 1 / 20)).state;
+          const before = crewOf(state);
+          if (state.phase === "play") state = callPlane(state, rightPlane(state)).state;
+          // Whoever is called is still the same while the plane comes down.
+          expect(crewOf(state)).toEqual(before);
+          if (crewOf(state).join() !== crews[crews.length - 1].join()) crews.push(crewOf(state));
+        }
+        expect(crews).toHaveLength(round === 3 ? 4 : 1);
+        for (let i = 1; i < crews.length; i++) crews[i].forEach((id, column) => expect(id).not.toBe(crews[i - 1][column]));
+      }
+    }
+  });
+
+  it("knows which question of the last round the planes belong to, also while the one that was called comes down", () => {
+    const start = startHighLow(3, 2, 0);
+    expect(turnOf(start)).toBe(0);
+    expect(turnOf(callPlane(start, rightPlane(start)).state)).toBe(0);
+    expect(turnOf({ ...start, phase: "play", right: 2 })).toBe(2);
+    expect(turnOf({ ...start, phase: "done", right: 4 })).toBe(3);
+    expect(turnOf(startHighLow(1, 2, 0))).toBe(0);
   });
 });
 

@@ -102,6 +102,31 @@ describe("the play controls", () => {
     expect(controls("canyon", false, seated("canyon"))).toContain("Brake");
   });
 
+  it("flies the plane with a pad and keys of her own, which change as she leaves the ground", () => {
+    const at = (airborne: boolean) => {
+      const { drive } = seated("airfield") as { drive: ReturnType<typeof waitingKart> };
+      return { drive: { ...drive, kart: { ...drive.kart, airborne } }, nearKart: false };
+    };
+    const names = (html: string) => (html.match(/<button[^>]*>/g) ?? []).map((tag) => /aria-label="([^"]+)"/.exec(tag)?.[1] ?? "");
+    const ground = controls("airfield", true, at(false));
+    expect(ground).toContain('data-kind="plane"');
+    expect(ground).not.toContain('data-kind="drive"');
+    expect(names(ground)).toEqual(["Steer left", "Steer right", "Slow down", "", "Hop out of the plane"]);
+    const air = controls("airfield", true, at(true));
+    expect(names(air)).toEqual(["Steer left", "Steer right", "Fly down", "Fly up", "Loop the loop", "Jump out"]);
+    // In the air it is the parachute that is pressed, on the ground the plane.
+    expect(inside(air, "Jump out")).not.toBe(inside(ground, "Hop out of the plane"));
+    const [low, high] = [controls("airfield", false, at(false)), controls("airfield", false, at(true))];
+    expect(low).toMatch(/Go<\/li>/);
+    expect(low).toContain("Hop out");
+    expect(low).not.toMatch(/Loop|Brake/);
+    expect(high).toMatch(/Up<\/li>/);
+    expect(high).toMatch(/Loop<\/li>/);
+    expect(high).toContain("Jump out");
+    // The others keep theirs.
+    for (const other of ["canyon", "city", "town"] as const) expect(controls(other, true, seated(other)), other).not.toContain('data-kind="plane"');
+  });
+
   it("offers each ride of the fair to get on and, on it, nothing but the way off, in words, on a touch screen as with a keyboard", () => {
     expect(inside(controls("funfair", true, { nearFairRide: "helter" }), "Ride the big slide")).toContain("<path");
     expect(controls("funfair", false, { nearFairRide: "carousel" })).toContain("Ride the carousel");

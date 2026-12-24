@@ -208,6 +208,36 @@ describe("Photo Flight", () => {
     }
   });
 
+  it("keeps what the last picture shows, if that is another thing, till the shutter opens again", () => {
+    const [heart, star] = [photoThing("heart"), photoThing("star")];
+    let s: PhotoFlightState = { ...over("heart", star.x, star.z) };
+    /** Holds her over a place for so many seconds, with the button pressed at the beginning or not. */
+    const hold = (at: { x: number; z: number }, seconds: number, clicks: boolean) => {
+      for (let t = 0; t < seconds; t += 1 / 60) {
+        const held = { ...s, plane: { ...s.plane, x: at.x, z: at.z, idle: 0 } };
+        s = tickPhotoFlight(held, s.time + 1 / 60, clicks && t < 0.05 ? press : null).state;
+      }
+    };
+    expect(s.other).toBeNull();
+    hold(star, 0.2, true);
+    // While the shutter is open nobody knows what it will be.
+    expect([s.shutter !== null, s.other]).toEqual([true, null]);
+    hold(star, PHOTO.open, false);
+    expect([s.shutter, s.other]).toEqual([null, "star"]);
+    hold({ x: 20, z: 60 }, 3, false);
+    expect(s.other).toBe("star");
+    // Nothing but grass this time: there is no other thing to look at.
+    hold({ x: 20, z: 60 }, 0.2, true);
+    expect(s.other).toBeNull();
+    hold({ x: 20, z: 60 }, 1, false);
+    expect(s.other).toBeNull();
+    hold(star, 1, true);
+    expect(s.other).toBe("star");
+    // And when it is the right one, that goes into the album.
+    hold(heart, 1, true);
+    expect([s.other, s.album]).toEqual([null, ["heart"]]);
+  });
+
   it("takes a picture of nothing at all where there is nothing: no wrong answer, and every one of those makes the frame count for more", () => {
     let s = over("heart", 20, 60);
     const events: PhotoFlightEvent[] = [];

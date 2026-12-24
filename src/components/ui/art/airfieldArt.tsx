@@ -6,6 +6,7 @@
  * cards of World Post as well, cut like the lawns of the World Garden.
  */
 import { continent, type ContinentId } from "@/game/world/airfield/continents";
+import type { NpcId } from "@/game/world/types";
 import { FRIENDS } from "../../canvas/lib/palette";
 import { CRATE_PAINTS, GARDEN, PAINT, PARACHUTE_CLOTH, PLANES, PLANE_TRIM, POSTAGE, RING, SMOKE, WATER } from "../../canvas/worlds/airfield/palette";
 
@@ -19,6 +20,9 @@ interface Coat {
   color: string;
   tip: string;
 }
+
+/** The colours a friend's own plane has. */
+export const coatOf = (pilot: NpcId): Coat => (pilot in PLANES ? PLANES[pilot as keyof typeof PLANES] : PLANES.milo);
 
 interface LittlePlaneProps {
   x: number;
@@ -59,6 +63,26 @@ export function LittlePlane({ x, y, size = 1, turn = 0, coat = PLANES.milo, pilo
       <path d="M-18.6-3.4-11.6-2.6-12.8 1.6Q-16 3-18.8 1.6Z" fill={tip} />
       <ellipse cx="18.4" cy="-0.5" rx="1.5" ry="8.8" fill="#fff" stroke="#d6e4ef" strokeWidth="0.7" opacity="0.9" />
       <circle cx="18" cy="-0.5" r="1.9" fill={PLANE_TRIM.hub} stroke="#b9c5d3" strokeWidth="0.7" />
+    </g>
+  );
+}
+
+/** What a cloud is puffed up from. */
+const PUFFS = [[-4.5, -0.5, 4.2], [1.5, -2.8, 5], [6, 0.6, 3.4]] as const;
+
+/** A cloud with an edge of its own, to be seen on white as well: as large as the little plane that waits in it. */
+export function LittleCloud({ x, y }: { x: number; y: number }) {
+  return (
+    <g data-cloud="" transform={`translate(${x} ${y}) scale(1.6)`}>
+      {[{ fill: "#8fb1ea", grow: 0.9 }, { fill: "#fff", grow: 0 }].map(({ fill, grow }) => (
+        <g key={fill} fill={fill}>
+          {PUFFS.map(([cx, cy, r]) => (
+            <circle key={cx} cx={cx} cy={cy} r={r + grow} />
+          ))}
+          <ellipse cx="0.5" cy="1.4" rx={9 + grow} ry={3.2 + grow} />
+        </g>
+      ))}
+      <path d="M-6.5 2.9Q0.5 4.6 7.5 2.9" fill="none" stroke="#cfe0fa" strokeWidth="1.3" strokeLinecap="round" />
     </g>
   );
 }
@@ -279,6 +303,22 @@ export function LevelHolds() {
       {crate("nose", 2, 0, CRATE_PAINTS.rufus)}
       {crate("tail", 1, 0, CRATE_PAINTS.milo)}
       {crate("tail", 1, 1, CRATE_PAINTS.milo)}
+    </>
+  );
+}
+
+/** One of the cargo plane's holds, 48 wide and 24 high, with so many of Milo's crates standing in it; an empty one shows its floor alone. */
+export function CratesInHold({ crates }: { crates: number }) {
+  const { wood, edge } = CRATE_PAINTS.milo;
+  return (
+    <>
+      <rect x="2" y="1.5" width="44" height="21" rx="3" fill="#e9d3ab" stroke={INK} strokeWidth="2" />
+      {Array.from({ length: crates }, (_, i) => (
+        <g key={i} transform={`translate(${24 + (i - (crates - 1) / 2) * 17 - 7.5} 6)`}>
+          <rect data-crate="" width="15" height="15" rx="1.8" fill={wood} stroke={edge} strokeWidth="2.2" />
+          <path d="M2.4 2.4 12.6 12.6" stroke={edge} strokeWidth="2" strokeLinecap="round" />
+        </g>
+      ))}
     </>
   );
 }

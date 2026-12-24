@@ -9,7 +9,7 @@ import { CONTINENTS, CONTINENT_IDS, continent } from "@/game/world/airfield/cont
 import { apart } from "@/test/colours";
 import { FRIENDS } from "../../canvas/lib/palette";
 import { PLANES, SMOKE } from "../../canvas/worlds/airfield/palette";
-import { AirfieldView, BigPinwheel, ContinentArt, DrawnKite, LevelHolds, LittleGlider, LittlePlane, ParcelDrop, PhotoOfHeart, PlaneThroughRing, TwoHeights } from "./airfieldArt";
+import { AirfieldView, BigPinwheel, ContinentArt, DrawnKite, LevelHolds, LittleCloud, LittleGlider, LittlePlane, ParcelDrop, PhotoOfHeart, PlaneThroughRing, TwoHeights } from "./airfieldArt";
 
 const drawn = (art: ReactElement) => renderToStaticMarkup(createElement("svg", null, art));
 /** What is written on the parts of a picture that carry a number, from the first to the last as they are drawn. */
@@ -96,6 +96,12 @@ describe("the other pictures of the airfield", () => {
     // Milo is in his own unless she is to be empty.
     const his = drawn(createElement(LittlePlane, { x: 24, y: 24, pilot: true }));
     expect(his.length).toBeGreaterThan(drawn(createElement(LittlePlane, { x: 24, y: 24 })).length);
+  });
+
+  it("draw a white cloud with an edge that is seen on a white button", () => {
+    const [edge, inside] = [...drawn(createElement(LittleCloud, { x: 24, y: 24 })).matchAll(/<g fill="(#[0-9a-f]{3,6})"/g)].map((m) => m[1]);
+    expect(inside).toBe("#fff");
+    expect(apart(edge, "#ffffff")).toBeGreaterThan(0.15);
   });
 
   it("draw a little glider in the colors of the models, spread out on the skin between its arms and legs", () => {

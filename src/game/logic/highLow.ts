@@ -13,7 +13,10 @@
  * higher or lower. After two of those, or a quiet while, all of them do, and
  * the right one lights up.
  */
+import { clamp } from "@/game/core/math";
 import { createRng, pick, randInt, shuffle, type Rng } from "@/game/core/rng";
+import { AIRFIELD_FRIENDS } from "@/game/world/airfield/layout";
+import type { NpcId } from "@/game/world/types";
 import { newFair, tickFair, type FairEvent, type FairState } from "./fairGame";
 import { TURN_SPREAD, stirred, tried, turnDone, type QuayPress } from "./quayGame";
 
@@ -202,4 +205,21 @@ export function highLowHelp(state: HighLowState): { press: QuayPress; plane: num
   if (!state.lit || state.phase !== "play") return null;
   const plane = rightPlane(state);
   return { press: state.pick < plane ? "right" : state.pick > plane ? "left" : "go", plane };
+}
+
+// ---------------------------------------------------------------------------
+// Who flies
+// ---------------------------------------------------------------------------
+
+/** Everybody but Yasmin, who calls them from the tower. */
+const FLYERS: readonly NpcId[] = AIRFIELD_FRIENDS.filter((id) => id !== "yasmin");
+
+/** Which question of the last round the planes in the air belong to: the last one that was answered, till the next is asked. In the other rounds the same planes go on. */
+export const turnOf = ({ questions, right, phase }: Pick<HighLowState, "questions" | "right" | "phase">): number => (questions.length === 0 ? 0 : clamp(phase === "play" ? right : right - 1, 0, questions.length - 1));
+
+/** Who flies the planes, from the left. With every four new ones it is somebody else in every place. */
+export function crewOf(state: Pick<HighLowState, "questions" | "right" | "phase" | "seed" | "round" | "planes">): NpcId[] {
+  const all = shuffle(createRng(state.seed * 53 + state.round), FLYERS);
+  const first = turnOf(state) * state.planes.length;
+  return state.planes.map((_, i) => all[(first + i) % all.length]);
 }

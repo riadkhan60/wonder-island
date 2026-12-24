@@ -669,8 +669,8 @@
   }
 
   /* ------------------------------------------------------------------------
-   * The hover racer's Hop: a round yellow button over its pedals, as big as
-   * they are wide, where a thumb goes up to it from Go.
+   * The hover racer's Hop, and the plane's Loop: a round yellow button over
+   * the pedals, as big as they are wide, where a thumb goes up to it from Go.
    * --------------------------------------------------------------------- */
   .btn.hover-hop {
     --face: var(--color-sun);
@@ -712,40 +712,40 @@
   }
 
   /*
-   * The race's words keep clear of Hop: on a low screen they leave as much room at either side as Hop takes at one,
+   * The race's words keep clear of it: on a low screen they leave as much room at either side as it takes at one,
    * and so stay in the middle; on a short one held upright they stand at the left of it.
    */
-  .activity[data-game="hovering"] {
+  .activity:is([data-game="hovering"], [data-game="zooming"]) {
     --hop-side: calc(0.95 * var(--steer-size) + var(--steer-edge) + 0.5rem);
   }
 
   @media (max-height: 31rem) {
-    .activity[data-game="hovering"] .activity__talk {
+    .activity:is([data-game="hovering"], [data-game="zooming"]) .activity__talk {
       max-inline-size: calc(100% - 2 * var(--hop-side));
     }
   }
 
   @media (max-width: 34rem) and (max-height: 39.5rem) {
-    .activity[data-game="hovering"] .activity__talk {
+    .activity:is([data-game="hovering"], [data-game="zooming"]) .activity__talk {
       align-self: flex-start;
       max-inline-size: calc(100% - var(--hop-side));
     }
   }
 
   @media (max-width: 34rem) and (max-height: 34rem) {
-    .activity[data-game="hovering"] {
+    .activity:is([data-game="hovering"], [data-game="zooming"]) {
       --steer-size: 4.75rem;
     }
   }
 
-  /* About the city the button to hop out, or for what is beside the road, stands beside Hop, over Back. */
-  .kart-pad:has(> .drives[data-kind="hover"]) .btn.kart-pad__action {
+  /* About the city and the airfield the button to hop out, or for what is beside the road, stands beside it, over Back. */
+  .kart-pad:has(> .drives:is([data-kind="hover"], [data-kind="plane"])) .btn.kart-pad__action {
     inset-inline-end: calc(var(--safe-right) + var(--steer-edge) + 0.95 * var(--steer-size) + 0.9rem);
   }
 
-  /* Upright that would be over Milo in the middle of the screen: there it stands over Hop, at the edge like the rest. */
+  /* Upright that would be over Milo in the middle of the screen: there it stands over that button, at the edge like the rest. */
   @media (max-width: 34rem) {
-    .kart-pad:has(> .drives[data-kind="hover"]) .btn.kart-pad__action {
+    .kart-pad:has(> .drives:is([data-kind="hover"], [data-kind="plane"])) .btn.kart-pad__action {
       inset-inline-end: calc(var(--safe-right) + var(--steer-edge) + (0.95 * var(--steer-size) - 4.5rem) / 2);
       inset-block-end: calc(var(--safe-bottom) + var(--steer-edge) + 3 * var(--steer-size) + 24px + 2.4rem);
     }

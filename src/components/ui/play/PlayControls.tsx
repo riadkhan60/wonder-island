@@ -15,6 +15,8 @@ import { Button } from "../kit/Button";
 import { Key } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
 import { freeDriveHints, wingsHints } from "./actionPad";
+import { planeKeys } from "./airfieldPad";
+import { PlanePad } from "./AirfieldPads";
 import { HoverPad } from "./CityPads";
 import { hoverKeys } from "./cityPad";
 import { PonyPad } from "./CastleButtons";
@@ -89,7 +91,8 @@ function FirstStepsHints({ world }: { world: WorldId }) {
  * into the balloon or hop into Milo's kart. At the wheel of it, the stick and the jump button give
  * way to the driving games' wheel and pedals, with the action button over the
  * pedals, mostly to hop out; with a keyboard, a card of a kart's keys says so.
- * The hover racer has a pad and keys of its own, with Hop where a kart brakes.
+ * The hover racer has a pad and keys of its own, with Hop where a kart brakes,
+ * and so has the plane, whose Go and Slow are Up and Down once she flies.
  * On Shimmer's back they give way to the stick and two buttons to go up and
  * down, with the button to land over them. On a ride at Lantern Fair there is
  * nothing to steer, and one button to get off.
@@ -101,6 +104,7 @@ export function PlayControls() {
   const action = useGameStore(actionNow);
   const seated = useGameStore(atTheWheel);
   const flying = useGameStore(onWings);
+  const aloft = useGameStore((state) => state.drive?.kart.airborne === true);
   const leaving = useGameStore((state) => state.drive?.mode === "stopping");
   const nearby = useGameStore((state) => state.nearbyNpc);
   const nearbyJob = useGameStore((state) => state.nearbyJob);
@@ -124,7 +128,8 @@ export function PlayControls() {
   const engine = vehicle === "engine";
   const racer = vehicle === "hover";
   const pony = vehicle === "pony";
-  const button = playButton(action, { friend, job, tune, cable: nearCable, line: rideLine(world.id).kind, ride: nearRide, vehicle });
+  const plane = vehicle === "plane";
+  const button = playButton(action, { friend, job, tune, cable: nearCable, line: rideLine(world.id).kind, ride: nearRide, vehicle, aloft });
   // Pressed to get out of a moving kart, the button stays down while the kart pulls up to set him down.
   const pressed = leaving && action === "kart-out" ? "" : undefined;
 
@@ -157,7 +162,7 @@ export function PlayControls() {
     if (seated) {
       return (
         <div className="kart-pad">
-          {engine ? <TrainPad points /> : racer ? <HoverPad /> : pony ? <PonyPad /> : <DrivePad kind="drive" />}
+          {engine ? <TrainPad points /> : racer ? <HoverPad /> : pony ? <PonyPad /> : plane ? <PlanePad aloft={aloft} /> : <DrivePad kind="drive" />}
           {round}
         </div>
       );
@@ -198,7 +203,7 @@ export function PlayControls() {
         {prompt}
         <KeyCard
           className={flying ? "hints--play hints--garden" : "hints--play"}
-          hints={flying ? wingsHints(action) : engine ? engineKeys(action === "kart-out") : racer ? hoverKeys(action) : pony ? ponyHints(action) : freeDriveHints(action)}
+          hints={flying ? wingsHints(action) : engine ? engineKeys(action === "kart-out") : racer ? hoverKeys(action) : pony ? ponyHints(action) : plane ? planeKeys(aloft, action) : freeDriveHints(action)}
         />
       </div>
     );

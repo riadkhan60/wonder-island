@@ -35,7 +35,8 @@ const PLACES = ["", "first", "second", "third", "fourth", "fifth", "sixth", "sev
 // Amelia: Ring Race
 // ---------------------------------------------------------------------------
 
-const RING_CALLS: Record<RingWay, string> = {
+/** Where the next ring is, as Amelia calls it and as it stands on her card. */
+export const RING_CALLS: Readonly<Record<RingWay, string>> = {
   up: "Up to the next ring!",
   down: "Down to the next ring!",
   left: "Turn left for the next ring!",

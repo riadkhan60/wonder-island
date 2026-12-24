@@ -75,6 +75,9 @@ export type IconName =
   | "planeOut"
   | "chute"
   | "pinwheel"
+  | "loop"
+  | "parcel"
+  | "camera"
   | "less"
   | "more";
 
@@ -723,6 +726,28 @@ const ICONS: Record<IconName, ReactNode> = {
       <path d="M14.5 23.6v-4.2M17.5 23.6v-4.2" {...stroke} strokeWidth={2.3} />
       <circle cx="16" cy="26.8" r="4" fill="currentColor" />
     </>
+  ),
+  // The way a plane goes round a loop, and on.
+  loop: (
+    <>
+      <path d="M2.6 26.2H8.4C17.4 26.2 20.6 18.6 19 11.6C17.4 4.6 8.8 4 6 10.2C3.4 16.4 8 26.2 17.4 26.2H20" {...stroke} strokeWidth={4} />
+      <path d="M21.4 20.6 29.6 26.2 21.4 30.6Z" {...soft} strokeWidth={2} />
+    </>
+  ),
+  // A parcel coming down under its parachute.
+  parcel: (
+    <>
+      <path d="M4.6 12.6C4.6 6.4 9.6 2.4 16 2.4s11.4 4 11.4 10.2c-1.3-1.2-2.5-1.7-3.8-1.7s-2.5.5-3.8 1.7c-1.3-1.2-2.5-1.7-3.8-1.7s-2.5.5-3.8 1.7c-1.3-1.2-2.5-1.7-3.8-1.7s-2.5.5-3.8 1.7Z" {...soft} strokeWidth={1.6} />
+      <path d="M5.2 13.4 11 20M26.8 13.4 21 20" {...stroke} strokeWidth={1.8} />
+      <path d="M9.4 19.6h5.2v10.2H9.4ZM17.4 19.6h5.2v10.2h-5.2Z" {...soft} strokeWidth={1.8} />
+    </>
+  ),
+  camera: (
+    <path
+      fillRule="evenodd"
+      d="M5.6 8.6h4.6l2-3.2q.7-1 1.9-1h3.8q1.2 0 1.9 1l2 3.2h4.6q3.2 0 3.2 3.2v12.6q0 3.2-3.2 3.2H5.6q-3.2 0-3.2-3.2V11.8q0-3.2 3.2-3.2ZM16 11a7 7 0 1 0 0 14a7 7 0 1 0 0-14ZM16 14.2a3.8 3.8 0 1 1 0 7.6a3.8 3.8 0 1 1 0-7.6Z"
+      fill="currentColor"
+    />
   ),
   // A pinwheel of four sails on its stick.
   pinwheel: (

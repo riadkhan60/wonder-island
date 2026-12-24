@@ -4,9 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { startActivity, tickActivity, type ActivityGame } from "@/game/logic/activities";
 import { IDLE, type KartInput } from "@/game/logic/kart";
 import type { ActivitySession } from "@/game/state/gameStore";
-import type { BuildingGameId, CityGameId } from "@/game/world/types";
+import { MINIGAMES } from "@/game/logic/minigames";
+import { AIRFIELD_GAMES, type AirfieldGameId, type BuildingGameId, type CityGameId } from "@/game/world/types";
 import { readyCity, STANDING } from "@/test/cityGames";
 import { ActivityOverlay } from "./ActivityOverlay";
+import { standsBeside } from "./actionPad";
 import { cityTask } from "./cityPad";
 import { Lever, PlankButtons } from "./LeverPad";
 
@@ -221,5 +223,103 @@ describe("pressing what a machine game shows", () => {
     const down = { pointerType: "touch", button: 0, preventDefault: vi.fn(), currentTarget: { setAttribute: vi.fn(), removeAttribute: vi.fn() } };
     (drawn.props.onPointerDown as (event: typeof down) => void)(down);
     expect(pressActivity.mock.calls).toEqual([["scoop"]]);
+  });
+});
+
+describe("a game of Skylark Airfield on the screen", () => {
+  /** A game of the airfield a moment after it starts, with some of its state changed. */
+  const flying = (id: AirfieldGameId, change: object = {}, round = 1): ActivitySession => {
+    const game = tickActivity(startActivity(id, round, 4, 0), STEP, { ...IDLE, milo: FAR }).game;
+    return { id, round, game: { ...game, state: { ...game.state, ...change } } as ActivityGame, status: "playing", leaving: false };
+  };
+  const names = (html: string) => (html.match(/<button[^>]*>/g) ?? []).map((tag) => /aria-label="([^"]+)"/.exec(tag)?.[1] ?? "");
+
+  it("gives Buttercup her wheel, Down, Up and Loop in Ring Race, with the room at the bottom that a kart's pad takes", () => {
+    for (const touch of [true, false]) {
+      const html = overlay(flying("zooming", { phase: "race" }), touch);
+      expect(html).toContain('data-steering="drive"');
+      expect(html).toContain('class="drives" data-kind="plane"');
+      expect(names(html)).toEqual(["Steer left", "Steer right", "Fly down", "Fly up", "Loop the loop"]);
+      expect(html.includes("hints--action")).toBe(!touch);
+      expect(html).not.toContain("data-beside");
+    }
+  });
+
+  it("lights the button that takes her to the next ring, and shows Amelia's call and the laps", () => {
+    const { plane } = (flying("zooming").game as Extract<ActivityGame, { id: "zooming" }>).state;
+    const lit = (change: object, state: object = {}) => {
+      const html = overlay(flying("zooming", { phase: "race", calling: true, next: 0, plane: { ...plane, ...change }, ...state }));
+      expect(html).toContain('class="race"');
+      return (html.match(/<button[^>]*data-glow[^>]*>/g) ?? []).map((tag) => /aria-label="([^"]+)"/.exec(tag)?.[1] ?? "");
+    };
+    expect(lit({ yaw: plane.yaw + 0.8 })).toEqual(["Steer right"]);
+    expect(lit({ yaw: plane.yaw - 0.8 })).toEqual(["Steer left"]);
+    expect(lit({ y: plane.y + 12 })).toEqual(["Fly down"]);
+    expect(lit({ y: plane.y - 12 })).toEqual(["Fly up"]);
+    // Once he flies by himself nothing is lit.
+    expect(lit({ y: plane.y - 12 }, { calling: false })).toEqual([]);
+    const called = overlay(flying("zooming", { phase: "race", calling: true, called: 0, next: 0 }));
+    expect(called).toContain('class="call"');
+  });
+
+  it("has the stick and one big button in the two games with something to press, and in Sky Drawing the stick alone", () => {
+    const press = { drawing: [], posting: ["Let go of the parcel"], spotting: ["Click! Take a photo"] };
+    for (const id of ["drawing", "posting", "spotting"] as const) {
+      const touch = overlay(flying(id));
+      expect(touch, id).toContain('class="stick"');
+      expect(names(touch), id).toEqual(press[id]);
+      expect(touch, id).toContain('data-steering="low"');
+      expect(touch, id).not.toContain("hints--action");
+      const keys = overlay(flying(id), false);
+      expect(keys, id).not.toContain('class="stick"');
+      expect(names(keys), id).toEqual(press[id]);
+      expect(keys, id).toContain("hints--action");
+    }
+  });
+
+  it("shows each friend's card, and Quinn's album on the plate", () => {
+    const post = overlay(flying("posting", { said: true }));
+    expect(post).toMatch(/class="activity__call"[^>]*><div class="clue" data-clue="shape"/);
+    expect(post).not.toContain("album");
+    const photo = overlay(flying("spotting", { said: true }));
+    expect(photo).toMatch(/class="activity__call"[^>]*><div class="clue" data-clue="photo"/);
+    // The album stands where the other games have their ticks, and there is one of the two.
+    expect(photo).toMatch(/<header[^>]*>.*class="album".*<\/header>/);
+    expect(photo).not.toContain('class="tally"');
+    for (const id of ["drawing", "landing", "balancing"] as const) expect(overlay(flying(id, { said: true })), id).toContain('class="task"');
+  });
+
+  it("has what there is to pick from in the two played standing, with keys where there is a keyboard", () => {
+    for (const id of ["landing", "balancing"] as const) {
+      const html = overlay(flying(id, { said: true }), false);
+      expect(html, id).toContain('class="fair-pad"');
+      expect(html, id).toContain("hints--action");
+      expect(html, id).not.toContain("data-steering");
+    }
+  });
+
+  it("takes every button away once the round is over, and keeps the album to look at", () => {
+    for (const id of AIRFIELD_GAMES) {
+      const html = overlay({ ...flying(id), status: "round-complete" });
+      expect(html, id).toContain('class="choices"');
+      expect(html, id).not.toMatch(/class="(drives|low-pad|fair-pad)"/);
+      expect(html, id).not.toContain("data-steering");
+      expect(html.includes('class="album"'), id).toBe(id === "spotting");
+      // Where its words stand does not change with it.
+      expect(html.includes("data-beside"), id).toBe(standsBeside(id));
+    }
+  });
+});
+
+describe("the games that leave a column at the left for words and buttons", () => {
+  it("say so to the styles for as long as they are there", () => {
+    const beside = Object.keys(MINIGAMES).filter((id) => standsBeside(id as never));
+    expect(beside.sort()).toEqual(["drawing", "landing", "posting", "putting", "spotting", "tiling", "tossing", "wheeling"]);
+    for (const id of ["tossing", "drawing", "landing"] as const) {
+      const game = startActivity(id, 1, 4, 0);
+      expect(overlay({ id, round: 1, game, status: "playing", leaving: false }), id).toContain('data-beside=""');
+    }
+    const coaster = startActivity("coasting", 1, 4, 0);
+    expect(overlay({ id: "coasting", round: 1, game: coaster, status: "playing", leaving: false })).not.toContain("data-beside");
   });
 });

@@ -73,6 +73,8 @@ export const PHOTO = {
   moreMost: 4,
   /** Seconds after which an arrow shows the way and the thing is lit. */
   litTime: 20,
+  /** For so long a picture that came out as another thing is there to be looked at beside the photo. */
+  looks: 5,
   /** By herself she takes the picture when the frame is this near to the middle of it. */
   near: 2,
   /** And goes straight on for this long after it, so that a child can take over. */
@@ -92,6 +94,8 @@ export interface PhotoFlightState extends LowGameState {
   /** When the button was pressed, while the shutter is open, and what has been in the frame since. */
   shutter: number | null;
   seen: PhotoThingId | null;
+  /** What the last picture shows, if that is another thing than the photo's. */
+  other: PhotoThingId | null;
   /** How many pictures of this photo's thing have come out as nothing but grass or water. */
   missed: number;
   /** The pictures Milo has taken. */
@@ -126,7 +130,7 @@ export function startPhotoFlight(at: number, seed: number, now: number): PhotoFl
     const id = kind === "outline" || i === 0 ? order[i] : from3[randInt(rng, 0, from3.length - 1)];
     photos.push({ thing: id, turned: kind === "patchwork" ? (randInt(rng, 1, 3) as 1 | 2 | 3) : 0 });
   }
-  return { ...fair, need: count, photos, shutter: null, seen: null, missed: 0, album: [], pressed: false, plane: lowPlane(photoField(fair.round), from) };
+  return { ...fair, need: count, photos, shutter: null, seen: null, other: null, missed: 0, album: [], pressed: false, plane: lowPlane(photoField(fair.round), from) };
 }
 
 /** The photo to find just now, or null when all are. */
@@ -174,7 +178,7 @@ export function tickPhotoFlight(state: PhotoFlightState, now: number, hands: Pla
   const byHerself = s.plane.led && Math.hypot(s.plane.x - to.x, s.plane.z - to.z) < PHOTO.near;
   if (!step.press && !byHerself) return { state: s, events };
   events.push({ type: "click" });
-  return { state: { ...stirred(s), shutter: s.played, seen: inFrame(s)?.id ?? null }, events };
+  return { state: { ...stirred(s), shutter: s.played, seen: inFrame(s)?.id ?? null, other: null }, events };
 }
 
 /** The shutter is open, or has just closed: then the picture is there to be looked at. */
@@ -189,7 +193,7 @@ function developed(state: PhotoFlightState, since: number, events: PhotoFlightEv
   }
   if (seen !== wanted) {
     events.push({ type: "other", thing: seen, wanted });
-    const more = tried(s);
+    const more = tried({ ...s, other: seen });
     return { state: more.state, events: [...events, ...(more.events as PhotoFlightEvent[])] };
   }
   const done = turnDone({ ...s, album: [...s.album, seen] });

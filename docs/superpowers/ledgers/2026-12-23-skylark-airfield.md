@@ -228,6 +228,47 @@ The whole suite after Task 13: 12,039 of 12,115 tests pass. The 76 that do not a
   wrong, nothing.
   Ruling: the small tables of the play button, the notes, the way back and the sticker book were filled here
   rather than with the pads — they were one line each — if wrong, nothing.
+- Task 23 (pads, plates and cards, and nineteen tickets on the balloon's card): done. 81 tests new or longer; 137
+  deliberate breaks, of which eight went unnoticed the first time: four are caught now, two were checks that can
+  never matter and were taken out, one only took a pale brow off the raccoon and is left alone, and one leaves the
+  same picture. Types and lint clean but for the five lists of the sounds that wait. Looked at: all six games with
+  what is said after a right and a wrong answer, with the help lit and at the end of a round, and flying about
+  freely, with keys at 1280×720 and by touch at 844×390, 640×360, 360×640, 390×664 and 375×553, on small tablets,
+  unfolded phones and low windows; the fair's games and the city's hover race beside the build before this one
+  (no button has moved); the balloon's card with nineteen islands at 1,820 sizes in five states, on phones with
+  a notch, and pressed by finger and by keys.
+  Ruling: Down and Slow pull the stick back, for the jump key, which brakes a kart, is Loop — one key cannot do
+  both — if wrong, `PLANE_PEDALS`.
+  Ruling: the two pedals keep their places and their colours as she takes off, and only their words and arrows
+  change; the button to get out has its place beside Loop's on the ground too — a thumb that is on Go as she
+  lifts off is on Up, and nothing moves under a finger — if wrong, a few lines of CSS.
+  Ruling: Amelia's call stands on the card with the way that is right just now, worked out by the rule that lights
+  the button, and "Straight on" has no arrow; there is no call while Milo is off the course — the card and the
+  button must never say two things — if wrong, `airfieldCall`.
+  Ruling: the big button of the low flights glows only while a press would be right — a light that is on all the
+  while teaches pressing, not looking — if wrong, `lowView`.
+  Ruling: the animal's parcel does not say the name of its continent before it has been brought — that is what
+  is asked — if wrong, one line.
+  Ruling: when Milo's picture shows another thing it is laid beside Quinn's for five seconds, marked "Yours" and
+  nothing else, in the place of the words, so that the card stays as large as it is — he can compare, and nobody
+  tells him he was wrong — if wrong, `PHOTO.looks`.
+  Ruling: a photo that has been found turns the right way round by the shorter way; the album is on the plate, in
+  the place of the ticks, and stays when the round is over — it is what he has won — if wrong, two small pieces.
+  Ruling: the planes on Yasmin's buttons have the colours of the friends who fly them, and one that waits in the
+  clouds is a cloud — the buttons never tell more than the sky; who flies which was moved from the drawing to the
+  rules for it (`crewOf`, `turnOf`) — if wrong, `planePicks`.
+  Ruling: Rufus's buttons stand under Milo's end of the plane, and are called by what a press does (put, move,
+  take) — if wrong, `half` and `CRATE_NAMES`.
+  Ruling: which games leave a column at the left is said in one place (`standsBeside`), and the styles go by
+  `data-beside` — it stood as a list of games in three stylesheets — if wrong, nothing.
+  Ruling: on small tablets, unfolded phones and low windows the plate of every game that is seen in a room of its
+  own, the fair's too, is one low row without name and how-to — the card lay over the game or the stick there —
+  if wrong, one block of `funfair.css`.
+  Ruling: the balloon's card has four tickets to a row on an upright screen and seven on one held sideways —
+  with three and six the pictures of nineteen islands were 20 px high on a phone; twenty and twenty-one islands
+  fit as well — if wrong, `balloon.css` and two numbers in `WorldPicker.tsx`.
+  Left for later: "between" on upright phones is to be looked at once more in play; the pad at the right covers
+  the tip of her wing while she rolls; the README still says three to a row (Task 26).
 
 ## Asked for while this was being built
 

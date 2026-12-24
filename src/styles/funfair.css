@@ -280,12 +280,63 @@
       block-size: 3.5rem;
     }
 
-    .activity:is([data-game="coasting"], [data-game="putting"], [data-game="tossing"], [data-game="wheeling"], [data-game="tiling"]) {
+    .activity:is([data-beside], [data-game="coasting"], [data-game="balancing"]) {
       gap: 0.35rem;
 
       .activity__talk {
         flex-direction: column;
         gap: 0.25rem;
+      }
+    }
+  }
+
+  /*
+   * Where a small tablet or an unfolded phone is held upright, and in a low
+   * window, the plate is one low row too, as it is on a phone (see `.activity
+   * .plate` in hud.css): what stands under it ends over the game there as well.
+   */
+  @media (max-aspect-ratio: 1/1) and (max-width: 51.99rem) and (max-height: 61rem), (max-aspect-ratio: 1/1) and (max-width: 44rem) and (max-height: 66rem), (min-aspect-ratio: 1/1) and (max-height: 37rem) {
+    .activity:is([data-beside], [data-game="coasting"], [data-game="balancing"]) {
+      .plate {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.15rem 0.6rem;
+        padding: 0.35rem 1rem 0.4rem;
+        border-radius: 1.4rem;
+      }
+
+      .plate__title {
+        display: contents;
+      }
+
+      .plate__title .sticker {
+        inline-size: 2rem;
+        block-size: 2rem;
+      }
+
+      .plate__rounds {
+        margin: 0;
+      }
+
+      .plate__rounds li {
+        inline-size: 1.7rem;
+        block-size: 1.7rem;
+        font-size: 0.95rem;
+      }
+
+      :is(.plate__title h2, .plate__how) {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .tally {
+        margin: 0;
       }
     }
   }
@@ -297,7 +348,7 @@
    * and leave the buttons their room.
    */
   @media (max-aspect-ratio: 1/1) and (max-width: 34rem), (min-aspect-ratio: 1/1) and (max-height: 40rem) {
-    .activity:is([data-game="coasting"], [data-game="putting"], [data-game="tossing"], [data-game="wheeling"], [data-game="tiling"]) {
+    .activity:is([data-beside], [data-game="coasting"], [data-game="balancing"]) {
       .task {
         gap: 0.4rem;
         margin: 0;
@@ -453,12 +504,12 @@
     }
 
     /*
-     * The other four stand to the right (see BESIDE in the fair's `play.ts`),
-     * and all there is to read and to press is in a column on their left, so
-     * that nothing lies over the game: the plate under the Leave button, the
-     * friend's card, what is said, and the buttons at the bottom.
+     * The other four stand to the right (see `rooms.ts`), as four of the
+     * airfield's do, and all there is to read and to press is in a column on
+     * their left, so that nothing lies over the game: the plate under the Leave
+     * button, the friend's card, what is said, and the buttons at the bottom.
      */
-    .activity:is([data-game="putting"], [data-game="tossing"], [data-game="wheeling"], [data-game="tiling"]) {
+    .activity[data-beside] {
       --column: 36.5vw;
 
       display: flex;
@@ -528,7 +579,7 @@
 
   /* A phone held sideways: all of it smaller, and no higher than the round Leave button what stands beside it. */
   @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
-    .activity:is([data-game="coasting"], [data-game="putting"], [data-game="tossing"], [data-game="wheeling"], [data-game="tiling"]) {
+    .activity:is([data-beside], [data-game="coasting"], [data-game="balancing"]) {
       .plate {
         align-content: center;
         min-block-size: calc(var(--pause-size) + 0.3rem);
@@ -556,7 +607,7 @@
 
     }
 
-    .activity:is([data-game="putting"], [data-game="tossing"], [data-game="wheeling"], [data-game="tiling"]) {
+    .activity[data-beside] {
       gap: 0.35rem;
       padding-block: var(--safe-top) var(--safe-bottom);
 
@@ -586,9 +637,11 @@
     /*
      * What is said has no room in the column. At the tent and on the stage it
      * goes to the top, over the roof and the curtain, and on the green to the
-     * bottom, under the near edge: nothing is played with in any of them.
+     * bottom, under the near edge: nothing is played with in any of them. At
+     * the airfield it is at the top as well, over the open sky or the far edge
+     * of the map.
      */
-    .activity:is([data-game="putting"], [data-game="tossing"], [data-game="tiling"]) .said {
+    .activity:is([data-game="putting"], [data-game="tossing"], [data-game="tiling"], [data-game="drawing"], [data-game="posting"], [data-game="spotting"], [data-game="landing"]) .said {
       position: absolute;
       inset-block-start: var(--safe-top);
       inset-inline: calc(var(--column) + 0.35rem) calc(var(--safe-right) + 5.6rem);
@@ -609,8 +662,8 @@
       }
     }
 
-    /* The coaster's plate and card go beside each other, and leave the sky to the numbers on the hills. */
-    .activity[data-game="coasting"] {
+    /* The coaster's plate and card go beside each other, and leave the sky to the numbers on the hills; the cargo plane's leave it to her engines. */
+    .activity:is([data-game="coasting"], [data-game="balancing"]) {
       grid-template-columns: var(--leave-size) auto minmax(0, 1fr) var(--pause-size);
       gap: 0.35rem 0.5rem;
 

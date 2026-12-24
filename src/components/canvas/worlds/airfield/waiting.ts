@@ -8,9 +8,8 @@
  * here knows about React.
  */
 import { clamp, lerp, smoothstep } from "@/game/core/math";
-import { createRng, shuffle } from "@/game/core/rng";
-import { highLowHelp, planeUp, type HighLowState } from "@/game/logic/highLow";
-import { AIRFIELD_FRIENDS, MAST, supportHeight } from "@/game/world/airfield/layout";
+import { crewOf, highLowHelp, planeUp, turnOf, type HighLowState } from "@/game/logic/highLow";
+import { MAST, supportHeight } from "@/game/world/airfield/layout";
 import { WAITING_SKY } from "@/game/world/airfield/sites";
 import type { NpcId } from "@/game/world/types";
 import type { Place } from "../peaks/rides";
@@ -38,23 +37,6 @@ export const columnsOf = (round: number): readonly number[] => (round === 3 ? FO
 /** How high the wheels of a plane with that number are, and of one that waits in its cloud. */
 const highOf = (n: number): number => MAST.y + planeUp(n) + OVER;
 const HIDDEN = CLOUD.card + OVER;
-
-// ---------------------------------------------------------------------------
-// Who flies
-// ---------------------------------------------------------------------------
-
-/** Everybody but Yasmin, who calls them from the tower. */
-const FLYERS: readonly NpcId[] = AIRFIELD_FRIENDS.filter((id) => id !== "yasmin");
-
-/** Which question of the last round the planes in the air belong to: the last one that was answered, till the next is asked. In the other rounds the same planes go on. */
-export const turnOf = ({ questions, right, phase }: Pick<HighLowState, "questions" | "right" | "phase">): number => (questions.length === 0 ? 0 : clamp(phase === "play" ? right : right - 1, 0, questions.length - 1));
-
-/** Who flies the planes, from the left. With every four new ones it is somebody else in every place. */
-export function crewOf(state: Pick<HighLowState, "questions" | "right" | "phase" | "seed" | "round" | "planes">): NpcId[] {
-  const all = shuffle(createRng(state.seed * 53 + state.round), FLYERS);
-  const first = turnOf(state) * state.planes.length;
-  return state.planes.map((_, i) => all[(first + i) % all.length]);
-}
 
 // ---------------------------------------------------------------------------
 // The planes on their way

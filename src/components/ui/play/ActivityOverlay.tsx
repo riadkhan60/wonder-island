@@ -25,6 +25,7 @@ import {
   padNow,
   placeWord,
   shotHeading,
+  standsBeside,
   sumLine,
   talkByButtons,
   wayGuide,
@@ -40,6 +41,7 @@ import {
   type StripLetter,
   type TaskCard,
 } from "./actionPad";
+import { LowPad, PhotoAlbumView, PhotoCardView, PlanePad, PostCardView } from "./AirfieldPads";
 import { CityButtons, HoverPad } from "./CityPads";
 import { captions } from "./captions";
 import { CastleButtons, CastleCardView, PonyPad } from "./CastleButtons";
@@ -377,7 +379,7 @@ export function ActivityOverlay() {
   const info = MINIGAMES[view.id];
   // Nothing to steer once a round is over, while Skye flies Milo home, or while Arlo waits for an answer.
   const pad = padNow(view);
-  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" || pad === "train" || pad === "wings" || pad === "hover" || pad === "pony" ? pad : null;
+  const steering = pad === "steer-x" || pad === "steer-y" || pad === "drive" || pad === "aim" || pad === "dig" || pad === "train" || pad === "wings" || pad === "hover" || pad === "pony" || pad === "plane" || pad === "low" ? pad : null;
   // A machine of Builder's Town, worked from a fixed view: with its levers or, at the pipes, by tapping the pipes themselves.
   const machine = pad === "crane" || pad === "scale" || pad === "ramp" || pad === "pipes" ? pad : null;
   const scoop = view.levers?.find((lever) => lever.press === "scoop");
@@ -390,6 +392,8 @@ export function ActivityOverlay() {
       <div className="activity__call" aria-live="polite">
         {view.card && <CallCardView card={view.card} />}
         {view.task && <TaskCardView task={view.task} />}
+        {view.low?.post && <PostCardView card={view.low.post} />}
+        {view.low?.photo && <PhotoCardView card={view.low.photo} />}
         {view.castle?.card && <CastleCardView card={view.castle.card} arrow={view.castle.card.way && <WayArrow />} />}
       </div>
       <p className="said" aria-live="polite">
@@ -412,11 +416,13 @@ export function ActivityOverlay() {
     <div
       className="activity"
       data-game={view.id}
-      // The digger's pad, the hover racer's and Domino's reins take the room a kart's takes.
-      data-steering={steering === "dig" || steering === "hover" || steering === "pony" ? "drive" : (steering ?? undefined)}
+      // The digger's pad, the hover racer's, the plane's and Domino's reins take the room a kart's takes.
+      data-steering={steering === "dig" || steering === "hover" || steering === "pony" || steering === "plane" ? "drive" : (steering ?? undefined)}
       data-machine={machine ?? undefined}
       // At a bench of Cogwheel City the friend's card and words stand beside the game, after a round too.
       data-bench={view.city ? "" : undefined}
+      // In these all the words are in a column at the left of the game, where the screen is wide enough for one.
+      data-beside={standsBeside(view.id) ? "" : undefined}
     >
       <header className="plate">
         <div className="plate__title">
@@ -438,6 +444,7 @@ export function ActivityOverlay() {
         {view.lambs && <LambCount lambs={view.lambs} />}
         {view.race && <RaceStrip race={view.race} />}
         {view.tally && <TallyStrip tally={view.tally} />}
+        {view.low?.album && <PhotoAlbumView album={view.low.album} />}
       </header>
 
       {!low && talk}
@@ -495,6 +502,8 @@ export function ActivityOverlay() {
       {steering === "wings" && touch && <WingsPad />}
       {steering === "hover" && <HoverPad glow={view.hover} kept={view.kept} />}
       {steering === "pony" && <PonyPad lit={view.castle?.rein} />}
+      {steering === "plane" && <PlanePad aloft glow={view.plane} />}
+      {steering === "low" && <LowPad button={view.low?.button ?? null} />}
     </div>
   );
 }

@@ -50,7 +50,7 @@ export function WorldPicker() {
       <ModalCard titleId={titleId} title={BALLOON_QUESTION} medallion={<BalloonSticker />} tone="sky">
         <form method="dialog" className="sheet__form">
           <div className="sheet__body">
-            <ul className="worlds" style={{ "--rows-of-three": rowsOf(3), "--rows-of-four": rowsOf(4), "--rows-of-six": rowsOf(6) } as CSSProperties}>
+            <ul className="worlds" style={{ "--rows-of-four": rowsOf(4), "--rows-of-seven": rowsOf(7) } as CSSProperties}>
               {places.map((place) => (
                 <li key={place.id} className="world" data-state={place.state} style={{ "--tone": worldTone(place.id) } as CSSProperties}>
                   {place.state === "closed" ? <ClosedPlace place={place} /> : <OpenPlace place={place} armed={armed} />}

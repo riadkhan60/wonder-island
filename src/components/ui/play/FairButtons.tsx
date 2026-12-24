@@ -7,6 +7,7 @@ import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { PEG_COLOURS } from "../../canvas/worlds/funfair/palette";
 import { Face } from "../art/Faces";
+import { coatOf, CratesInHold, LittleCloud, LittlePlane } from "../art/airfieldArt";
 import { TileArt, TurnArt } from "../art/funfairArt";
 import { useTouchMode } from "../hooks/useTouchMode";
 import { cx } from "../kit/cx";
@@ -53,7 +54,7 @@ function FairButton({ button, className, picked = false, style, children }: { bu
   );
 }
 
-/** What is drawn on something to pick: a peg's number in a hoop, a part of a turn, a friend, a number, or a tile as it is turned. */
+/** What is drawn on something to pick: a peg's number in a hoop, a part of a turn, a friend, a number, a tile as it is turned, a plane with its number, or a hold with its number and what stands in it. */
 function Look({ look }: { look: FairLook }) {
   switch (look.kind) {
     case "peg":
@@ -73,6 +74,24 @@ function Look({ look }: { look: FairLook }) {
         <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
           <TileArt kind={look.tile} turn={look.turn} across={look.across} />
         </svg>
+      );
+    case "plane":
+      return (
+        <>
+          <svg viewBox="4 10 41 28" aria-hidden="true" focusable="false">
+            {look.pilot ? <LittlePlane x={24} y={24} coat={coatOf(look.pilot)} /> : <LittleCloud x={24} y={26.5} />}
+          </svg>
+          <span>{look.number}</span>
+        </>
+      );
+    case "hold":
+      return (
+        <>
+          <svg viewBox="0 0 48 24" aria-hidden="true" focusable="false">
+            <CratesInHold crates={look.crates} />
+          </svg>
+          <span>{look.step}</span>
+        </>
       );
   }
 }
@@ -116,18 +135,18 @@ function Act({ act, className }: { act: FairAct; className: string }) {
 }
 
 /** What there is to pick from, by what it is, for a screen reader. */
-const GROUPS: Readonly<Record<FairLook["kind"], string>> = { peg: "Pegs", turn: "Turns of the wheel", face: "Who is it?", number: "How many squares?", tile: "Tiles" };
+const GROUPS: Readonly<Record<FairLook["kind"], string>> = { peg: "Pegs", turn: "Turns of the wheel", face: "Who is it?", number: "How many squares?", tile: "Tiles", plane: "Planes", hold: "Holds" };
 
 /**
- * The buttons of the fair's games that are played standing: what there is to
- * pick from, what is set between a button either way, and the big one that
+ * The buttons of the fair's games that are played standing, and of the two at
+ * the airfield (see airfieldPad.ts): what there is to pick from, what is set between a button either way, and the big one that
  * does it; with the hoops' sum, or the turn to think of, beside them. Each
  * counts as the finger lands. With a keyboard they say which key does the same.
  */
 export function FairButtons({ pad }: { pad: FairPad }) {
-  const { turn, sum, before, picks, steppers, undo, go } = pad;
+  const { turn, sum, before, picks, steppers, undo, go, half } = pad;
   return (
-    <div className="fair-pad" data-picks={picks.length || undefined} data-look={picks[0]?.look.kind} data-steppers={steppers.length || undefined}>
+    <div className="fair-pad" data-picks={picks.length || undefined} data-look={picks[0]?.look.kind} data-steppers={steppers.length || undefined} data-half={half}>
       {(turn || sum !== null) && (
         <div className="fair-pad__note">
           {turn && (

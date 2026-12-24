@@ -2,8 +2,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { written } from "@/game/logic/lettering";
 import { startBanners } from "@/game/logic/rhymeBanners";
+import { pixels, rulesAt, styleRules } from "@/test/styles";
 
 const css = readFileSync("src/styles/castle.css", "utf8");
+const RULES = styleRules("castle.css");
+
+/** What the stylesheet says for each selector on a screen so wide and high, in pixels. */
+const at = (wide: number, high: number) => rulesAt(RULES, wide, high);
 
 /** The number of rem after `name:` wherever it is set in some CSS. */
 const rems = (name: string, from: string) => [...from.matchAll(new RegExp(`${name}:\\s*(-?[\\d.]+)rem`, "g"))].map((match) => Number(match[1]));
@@ -33,55 +38,6 @@ describe("the card of the castle's games", () => {
     }
   });
 });
-
-type Rules = Record<string, Record<string, string>>;
-
-/** Every rule of the stylesheet, with the screens it is for. */
-const RULES = ((): { screens: string[]; selector: string; says: Record<string, string> }[] => {
-  const found: { screens: string[]; selector: string; says: Record<string, string> }[] = [];
-  const open: string[] = [];
-  let text = "";
-  for (const piece of css.replace(/\/\*[\s\S]*?\*\//g, "").split(/([{}])/)) {
-    if (piece === "{") open.push(text.trim().replace(/\s+/g, " "));
-    else if (piece === "}") {
-      const selector = open.pop()!;
-      const lines = text.split(";").filter((line) => line.includes(":"));
-      const says = Object.fromEntries(lines.map((line) => [line.slice(0, line.indexOf(":")).trim(), line.slice(line.indexOf(":") + 1).trim().replace(/\s+/g, " ")]));
-      if (!selector.startsWith("@") && open.every((outer) => /^@(media|layer)/.test(outer))) found.push({ screens: open.filter((outer) => outer.startsWith("@media")), selector, says });
-    }
-    text = piece;
-  }
-  return found;
-})();
-
-/** Whether a screen so wide and high, in pixels, is one of those a rule is for. */
-const isFor = (screens: string, wide: number, high: number) =>
-  screens.split(",").some((one) =>
-    one.split(" and ").every((part) => {
-      const [, edge, side, rem] = /\((max|min)-(width|height): ([\d.]+)rem\)/.exec(part) ?? [];
-      const size = side === "width" ? wide : high;
-      return edge === "max" ? size <= Number(rem) * 16 : edge === "min" && size >= Number(rem) * 16;
-    }),
-  );
-
-/** What the stylesheet says for each selector on such a screen. */
-function at(wide: number, high: number): Rules {
-  const rules: Rules = {};
-  for (const { screens, selector, says } of RULES) if (screens.every((one) => isFor(one, wide, high))) rules[selector] = { ...rules[selector], ...says };
-  return rules;
-}
-
-/** What a length comes to in pixels on a screen so wide and high, given what its own names stand for. */
-function pixels(length: string, wide: number, high: number, names: { art?: number; picks?: number } = {}): number {
-  const sum = length
-    .replace(/calc/g, "")
-    .replace(/var\(--(art|picks)\)/g, (_, name: "art" | "picks") => String(names[name]))
-    .replace(/var\(--seen-vh\)/g, String(high / 100))
-    .replace(/([\d.]+)rem/g, "($1 * 16)")
-    .replace(/([\d.]+)vw/g, `($1 * ${wide / 100})`);
-  const clamp = (least: number, wish: number, most: number) => Math.max(least, Math.min(wish, most));
-  return new Function("min", "clamp", `return ${sum};`)(Math.min, clamp) as number;
-}
 
 /** The white edge of a button, on both sides together. */
 const EDGE = 8;

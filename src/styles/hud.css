@@ -1832,7 +1832,7 @@
       [data-game="laps"], [data-game="gates"], [data-game="jumps"], [data-game="parcels"], [data-game="parking"],
       [data-game="steaming"], [data-game="coupling"], [data-game="stopping"], [data-game="chiming"], [data-game="routing"],
       [data-game="skimming"], [data-game="planting"], [data-game="doubling"], [data-game="mirroring"], [data-game="slicing"], [data-game="drumming"],
-      [data-game="marbling"]
+      [data-game="marbling"], [data-game="zooming"]
     ) {
       .activity__talk {
         margin-block-start: -0.35rem;
