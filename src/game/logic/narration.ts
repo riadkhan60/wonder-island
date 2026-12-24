@@ -39,6 +39,8 @@ const FIRST_WELCOME: Record<WorldId, string> = {
   castle: "Welcome to Storybook Castle! Ride Domino the pony, and jump the hedges. Find stars and gems!",
   // The fair is for rolling: the big see-through ball beside the way is the child's from the first moment.
   funfair: "Welcome to Lantern Fair! Hop in your ball and roll. Find the stars, the gems and the batlings!",
+  // The airfield is for flying: the yellow plane on the apron is the child's, and is called by her name from the start.
+  airfield: "Welcome to Skylark Airfield! Buttercup is your plane. Hop in and fly! Find the stars and gems!",
 };
 
 /**
@@ -256,6 +258,14 @@ const JOB_WORDS: Record<
     first: (n) => `Up it comes, and now you can bounce on it! Can you pump up all ${n}?`,
     half: (n) => `${n} animals pumped up! You are half way there!`,
     last: (n) => `All ${n} soft animals are up! Have a bounce on every one!`,
+  },
+  spin: {
+    waiting: (n) => `${n} big pinwheels are standing still. Can you spin them?`,
+    ask: "This pinwheel is standing still. Can you make it spin?",
+    action: "Spin the pinwheel",
+    first: (n) => `Round and round it goes! Can you spin all ${n}?`,
+    half: (n) => `${n} pinwheels spinning! You are half way there!`,
+    last: (n) => `All ${n} pinwheels are spinning! The wind loves it!`,
   },
 };
 

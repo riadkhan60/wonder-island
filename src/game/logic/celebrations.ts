@@ -37,6 +37,7 @@ const WORLD_ICONS: Record<WorldId, string> = {
   city: "⚙️",
   castle: "🏰",
   funfair: "🎡",
+  airfield: "✈️",
 };
 
 export function celebrationFromRewards(rewards: readonly RewardEvent[]): Celebration | null {

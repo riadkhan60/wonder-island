@@ -300,8 +300,8 @@ function wordsAt(game: CastleActivity): string | null {
   }
 }
 
-/** Whether the words for something are only a remark by the way, which waits for nobody and cuts nobody short: who is ridden past in the Gallop. */
-export const byTheWay = (activity: ActivityEvent): boolean => activity.game === "galloping" && activity.event.type === "passed";
+/** Whether the words for something are only a remark by the way, which waits for nobody and cuts nobody short: who is ridden past in the Gallop, or flown past in the Ring Race. */
+export const byTheWay = (activity: ActivityEvent): boolean => (activity.game === "galloping" || activity.game === "zooming") && activity.event.type === "passed";
 
 /** What is read aloud when the child asks for it, at the speaker or with E: what there is to be read on the card and the buttons. Null when there is nothing to read. */
 export function readAloud(game: ActivityGame): string | null {

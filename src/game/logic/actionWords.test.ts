@@ -314,7 +314,7 @@ describe("a round to be played again", () => {
     }
   });
 
-  it("has words of its own for each of the twenty-two games", () => {
+  it("has words of its own for every game", () => {
     expect(new Set(ACTION_GAMES.map((id) => againWords(id).line)).size).toBe(ACTION_GAMES.length);
   });
 });

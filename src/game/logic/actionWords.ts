@@ -9,9 +9,10 @@
  * Mabel weighing her loads, Sprout sending barrels to the cart, and Wilf
  * asking for his pipes to be joined. The friends of the railway have a file of
  * their own, `railwayWords.ts`, the harbour's friends have theirs in
- * `harbourWords.ts`, the garden's in `gardenGameWords.ts` and Lantern Fair's
- * in `fairWords.ts`. The same words are shown on screen and
- * read aloud, so a child who has the voice turned off misses nothing.
+ * `harbourWords.ts`, the garden's in `gardenGameWords.ts`, Lantern Fair's in
+ * `fairWords.ts` and the airfield's in `airfieldWords.ts`. The same words are
+ * shown on screen and read aloud, so a child who has the voice turned off
+ * misses nothing.
  *
  * Nothing here ever says a child got it wrong: a miss is met with the way it
  * should have gone, or with which way to look, and a chance to try again.
@@ -19,6 +20,7 @@
 import type { ActionGameId } from "@/game/world/types";
 import type { ClimbState } from "./abcClimb";
 import { FLIGHT_COURSE, type ActivityEvent, type ActivityGame } from "./activities";
+import { airfieldStands, airfieldWords } from "./airfieldWords";
 import { BRIDGING } from "./bridgeBuilder";
 import { CANYON_POST } from "./canyonDriving";
 import { cityStands, cityWords } from "./cityWords";
@@ -153,6 +155,12 @@ const AGAIN: Record<ActionGameId, string> = {
   tossing: "What a toss! Shall we count again?",
   wheeling: "What a view! Shall we turn again?",
   tiling: "What a stage! Shall we tile again?",
+  zooming: "What a race! Shall we fly again?",
+  drawing: "What a picture! Shall we draw again?",
+  posting: "All delivered! Shall we post again?",
+  spotting: "What photos! Shall we look again?",
+  landing: "All down! Shall we call them again?",
+  balancing: "So level! Shall we load again?",
 };
 
 export function againWords(id: ActionGameId): ActionWords {
@@ -750,6 +758,13 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
     case "wheeling":
     case "tiling":
       return fairWords(activity, game);
+    case "zooming":
+    case "drawing":
+    case "posting":
+    case "spotting":
+    case "landing":
+    case "balancing":
+      return airfieldWords(activity, game);
   }
   return null;
 }
@@ -761,5 +776,5 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
  * child was told to do goes as soon as it is done, and everything else stays.
  */
 export function stillTrue(activity: ActivityEvent, game: ActivityGame | null, line: string, then: ActivityGame | null): boolean {
-  return castleStands(activity, game, line) && (!game || cityStands(activity, game, line, then));
+  return castleStands(activity, game, line) && (!game || (cityStands(activity, game, line, then) && airfieldStands(activity, game, line, then)));
 }

@@ -107,6 +107,11 @@ const HIDING_HINTS: Record<string, string> = {
   echo: "Echo plays by the sea in the east, far past Tulip's hoops.",
   inky: "Inky plays far in the west, past the big grassy dish.",
   tinsel: "Tinsel plays in the grass, just south of the coaster.",
+  puff: "Puff sails far in the west, between the flower spiral and the windmill.",
+  gust: "Gust plays in the wind, just past the east end of the runway.",
+  breeze: "Breeze plays in the grass, between the west hangar and the windmill.",
+  flit: "Flit plays far in the north-west, past the patchwork fields.",
+  drift: "Drift looks at the crates, just east of the big cargo plane.",
 };
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five"] as const;
@@ -323,6 +328,17 @@ const MISSIONS: Partial<Record<NpcId, MissionLines>> = {
     stillOut: "My five batlings are still out at the fair.",
     reunion: ["Swoop, swoop! All five! Up on the rail you go, my little ones!", "Thank you, Milo. You are a true friend of the fair!"],
     thanks: ["Thank you for bringing my batlings home, Milo!", "Come and see us at the Hanging House any time."],
+  },
+  suki: {
+    ask: [
+      "Whee-chirrup! Hello, Milo! Welcome to Skylark Airfield!",
+      "My five little gliders spread their arms, and off they went on the wind.",
+      "Can you find Puff, Gust, Breeze, Flit and Drift and bring them home?",
+    ],
+    askLabel: "I will find them!",
+    stillOut: "My five gliders are still out, riding on the wind.",
+    reunion: ["Whee-chirrup! All five! Up into the nest you go, my little ones!", "Thank you, Milo. You are a true friend of the wind!"],
+    thanks: ["Thank you for bringing my gliders home, Milo!", "Fly past our nest in the tall pine any time. We will wave to you!"],
   },
 };
 
@@ -968,6 +984,54 @@ const PUZZLES: Partial<Record<NpcId, PuzzleLines>> = {
       "Then we count the squares, to see how big it is!",
     ],
     again: ["Trill-a-lill! You are a stage tiler, Milo!", "Do you want to tile my stage again?"],
+  },
+  amelia: {
+    invite: [
+      "A-honk, a-honk! Hello, Milo! We all fly in the Ring Race, and Buttercup is for you!",
+      "Fly through the rings, round and round. Every ring gives you a push!",
+      "Going down makes you quick, and going up takes a little longer. Ready to fly?",
+    ],
+    again: ["A-honk, a-honk! You are a ring racer, Milo!", "Do you want to race round the rings again?"],
+  },
+  marco: {
+    invite: [
+      "Ara, ara! Hello, Milo! I draw pictures in the sky, with colored smoke!",
+      "Every little cloud has a number. Count on in jumps, and fly from one to the next!",
+      "What will it be? You see it when you have counted to the end!",
+    ],
+    again: ["Ara, ara! You are a sky drawer, Milo!", "Do you want to draw in the sky again?"],
+  },
+  stefan: {
+    invite: [
+      "Clatter, clatter! Hello, Milo! I bring parcels to the whole wide world!",
+      "All seven continents lie in our World Garden, just as they do on a map.",
+      "Fly to the one I name, and let go. A little parachute does the rest!",
+    ],
+    again: ["Clatter, clatter! You are a parcel pilot, Milo!", "Do you want to fly round the world again?"],
+  },
+  quinn: {
+    invite: [
+      "Skippity-hop! Hello, Milo! I took these photos from high up in the air!",
+      "From up there everything looks new. All you see of a tent is its roof!",
+      "Can you find what is on my photo, and take the very same picture?",
+    ],
+    again: ["Skippity-hop! You are a photo flyer, Milo!", "Do you want to look for my photos again?"],
+  },
+  yasmin: {
+    invite: [
+      "Hrumm, hrumm! Hello, Milo! From this tower I call the planes down to land.",
+      "Each one flies as high as its number. 800 is a lot higher than 300!",
+      "Which one is the lowest, which is the highest, and which is in between?",
+    ],
+    again: ["Hrumm, hrumm! You are a tower captain, Milo!", "Do you want to call my planes down again?"],
+  },
+  rufus: {
+    invite: [
+      "Snort, snort! Hello, Milo! My big plane has to stand level before she can fly.",
+      "I load crates at one end, and you load them at the other.",
+      "A crate far out counts for more than one close in. Will you help me?",
+    ],
+    again: ["Snort, snort! You are a level loader, Milo!", "Do you want to load my plane again?"],
   },
 };
 
