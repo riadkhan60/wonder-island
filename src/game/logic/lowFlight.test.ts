@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vitest";
+import { TAU, angleDelta } from "@/game/core/math";
+import { createRng, randRange } from "@/game/core/rng";
+import { LOW, lowPlane, lowPose, markOf, stepLow, type LowField, type LowPlane } from "./lowFlight";
+import { PLANE, type PlaneInput } from "./plane";
+
+const FIELD: LowField = { x: 10, z: -40, halfX: 40, halfZ: 30, pace: 10, height: 12, mark: 2 };
+/** So wide that nobody comes to its edge. */
+const WIDE: LowField = { ...FIELD, halfX: 900, halfZ: 900 };
+const NOTHING: PlaneInput = { steer: 0, throttle: 0, brake: 0 };
+/** The stick pushed towards a direction on the map: 0 is north, a quarter turn is east. */
+const push = (compass: number, far = 1): PlaneInput => {
+  const [east, north] = [Math.sin(compass) * far, Math.cos(compass) * far];
+  return { steer: east, throttle: Math.max(0, north), brake: Math.max(0, -north) };
+};
+/** Which way she flies, as the stick says it. */
+const compass = (p: LowPlane) => Math.atan2(Math.sin(p.yaw), -Math.cos(p.yaw));
+const start = (over: Partial<LowPlane> = {}): LowPlane => ({ ...lowPlane(FIELD, { x: FIELD.x, z: FIELD.z, yaw: 0 }), ...over });
+function fly(from: LowPlane, seconds: number, hands: PlaneInput | null | ((p: LowPlane) => PlaneInput | null), { fps = 60, to = null, field = FIELD, look }: { fps?: number; to?: { x: number; z: number } | null; field?: LowField; look?: (now: LowPlane, last: LowPlane) => void } = {}): LowPlane {
+  let plane = from;
+  for (let i = 0; i < Math.round(seconds * fps); i++) {
+    const last = plane;
+    plane = stepLow(plane, typeof hands === "function" ? hands(plane) : hands, 1 / fps, field, to);
+    look?.(plane, last);
+  }
+  return plane;
+}
+
+describe("flying low over something to be looked at", () => {
+  it("goes where the stick points on the map, from whichever way she flew before, by the shorter turn", () => {
+    for (let from = 0; from < 8; from++) {
+      for (let to = 0; to < 8; to++) {
+        const yaw = (from / 8) * TAU;
+        const way = (to / 8) * TAU;
+        let turned = 0;
+        const plane = fly(start({ yaw }), 2.6, push(way), { field: WIDE, look: (now, last) => (turned += Math.abs(angleDelta(last.yaw, now.yaw))) });
+        expect(Math.abs(angleDelta(compass(plane), way)), `${from} to ${to}`).toBeLessThan(0.03);
+        expect(turned).toBeLessThan(Math.PI + 0.1);
+      }
+    }
+    // North is up, and east is to the right.
+    expect(fly(start({ yaw: 0.4 }), 3, push(0)).z).toBeLessThan(FIELD.z - 12);
+    expect(fly(start({ yaw: 0.4 }), 3, push(TAU / 4)).x).toBeGreaterThan(FIELD.x + 12);
+    // A stick only just off its middle points nowhere.
+    expect(Math.abs(angleDelta(fly(start({ yaw: 1 }), 2, push(0, 0.15), { field: WIDE }).yaw, 1))).toBeLessThan(1e-6);
+    // Half a push is as good as a whole one.
+    expect(Math.abs(angleDelta(compass(fly(start(), 2.6, push(1, 0.5), { field: WIDE })), 1))).toBeLessThan(0.03);
+  });
+
+  it("never stops and never jumps: a little slower in a bend, and into it and out of it softly", () => {
+    let [slowest, quickest, sharpest] = [Infinity, 0, 0];
+    const rng = createRng(4);
+    let way = 0;
+    fly(start(), 60, () => (rng() < 0.02 ? push((way = rng() * TAU)) : push(way)), {
+      look: (now, last) => {
+        const pace = Math.hypot(now.x - last.x, now.z - last.z) * 60;
+        slowest = Math.min(slowest, pace);
+        quickest = Math.max(quickest, pace);
+        sharpest = Math.max(sharpest, Math.abs(now.turning - last.turning) * 60);
+        expect(Math.abs(now.turning)).toBeLessThanOrEqual(LOW.turn + 1e-9);
+      },
+    });
+    expect(slowest).toBeGreaterThan(FIELD.pace * 0.7);
+    expect(slowest).toBeLessThan(FIELD.pace * 0.9);
+    expect(quickest).toBeLessThan(FIELD.pace * 1.001);
+    expect(sharpest).toBeLessThan(9.1);
+  });
+
+  it("flies straight on while nothing is touched, and after a quiet while finds her own way to what is asked for", () => {
+    const to = { x: FIELD.x - 25, z: FIELD.z - 14 };
+    const plane = fly(start({ yaw: 0 }), LOW.quiet - 0.5, NOTHING, { to, field: WIDE });
+    // Straight on, as far as there is sky: long enough for a hand to come back to the stick, and not for ever.
+    expect(plane.led).toBe(false);
+    expect(fly(start({ yaw: 0 }), 4.5, NOTHING, { to, field: WIDE }).led).toBe(false);
+    expect(fly(start({ yaw: 0 }), 9, NOTHING, { to, field: WIDE }).led).toBe(true);
+    expect(plane.x).toBeCloseTo(FIELD.x, 0);
+    const rng = createRng(9);
+    for (let i = 0; i < 60; i++) {
+      const goal = { x: FIELD.x + randRange(rng, -1, 1) * (FIELD.halfX - LOW.edge), z: FIELD.z + randRange(rng, -1, 1) * (FIELD.halfZ - LOW.edge) };
+      const from = start({ x: FIELD.x + randRange(rng, -1, 1) * FIELD.halfX * 0.9, z: FIELD.z + randRange(rng, -1, 1) * FIELD.halfZ * 0.9, yaw: rng() * TAU });
+      let nearest = Infinity;
+      let there = Infinity;
+      let t = 0;
+      fly(from, 24, NOTHING, {
+        to: goal,
+        look: (now) => {
+          t += 1 / 60;
+          if (!now.led) return;
+          nearest = Math.min(nearest, Math.hypot(now.x - goal.x, now.z - goal.z));
+          if (nearest < 1.5) there = Math.min(there, t);
+        },
+      });
+      expect(nearest, `${i}`).toBeLessThan(1.5);
+      expect(there, `${i}`).toBeLessThan(LOW.quiet + 16);
+    }
+    // With nothing asked for she only flies on.
+    expect(fly(start({ yaw: 0.3 }), 8, null).led).toBe(false);
+  });
+
+  it("is the child's at the first touch, and hers again only after another quiet while", () => {
+    const to = { x: FIELD.x - 25, z: FIELD.z };
+    const led = fly(start({ yaw: 0 }), LOW.quiet + 0.6, null, { to });
+    expect(led.led).toBe(true);
+    const mine = stepLow(led, push(TAU / 4), 1 / 60, FIELD, to);
+    expect(mine.led).toBe(false);
+    expect(mine.idle).toBe(0);
+    expect(Math.abs(angleDelta(compass(fly(mine, 2.6, push(TAU / 4), { to, field: WIDE })), TAU / 4))).toBeLessThan(0.03);
+    expect(fly(mine, LOW.quiet - 0.3, NOTHING, { to }).led).toBe(false);
+    expect(fly(mine, LOW.quiet + 0.3, NOTHING, { to }).led).toBe(true);
+    // The button alone is a hand too: whoever only presses it is not taken for one who has gone.
+    expect(stepLow(led, { ...NOTHING, hop: true }, 1 / 60, FIELD, to).idle).toBeGreaterThan(0);
+  });
+
+  it("is turned round softly by the wind at the edge of the sky, however hard she is steered out of it", () => {
+    for (let k = 0; k < 16; k++) {
+      let out = -Infinity;
+      let sharpest = 0;
+      fly(start(), 40, push((k / 16) * TAU), {
+        look: (now, last) => {
+          out = Math.max(out, Math.abs(now.x - FIELD.x) - FIELD.halfX, Math.abs(now.z - FIELD.z) - FIELD.halfZ);
+          sharpest = Math.max(sharpest, Math.abs(now.turning - last.turning) * 60);
+        },
+      });
+      expect(out, `${k}`).toBeLessThan(0);
+      expect(sharpest).toBeLessThan(9.1);
+    }
+    const rng = createRng(21);
+    let way = 0;
+    let out = -Infinity;
+    fly(start(), 240, () => (rng() < 0.01 ? push((way = rng() * TAU)) : push(way)), { look: (now) => (out = Math.max(out, Math.abs(now.x - FIELD.x) - FIELD.halfX, Math.abs(now.z - FIELD.z) - FIELD.halfZ)) });
+    expect(out).toBeLessThan(0);
+    // And nobody who has let go is blown out of it either.
+    out = -Infinity;
+    for (let k = 0; k < 16; k++) fly(start({ yaw: (k / 16) * TAU }), 30, NOTHING, { look: (now) => (out = Math.max(out, Math.abs(now.x - FIELD.x) - FIELD.halfX, Math.abs(now.z - FIELD.z) - FIELD.halfZ)) });
+    expect(out).toBeLessThan(0);
+  });
+
+  it("flies the same way at any number of pictures a second, and takes no leap after a pause", () => {
+    const hands = (p: LowPlane) => push(p.x > FIELD.x + 10 ? -1.9 : 1.2);
+    const ends = [30, 45, 60, 90, 144].map((fps) => fly(start(), 12, hands, { fps }));
+    for (const end of ends) expect(Math.hypot(end.x - ends[2].x, end.z - ends[2].z)).toBeLessThan(2.5);
+    // Even in the few big steps of a picture that stutters she turns as she always does.
+    const [smooth, rough] = [60, 10].map((fps) => fly(start({ yaw: 0 }), 2, push(-1.4), { fps, field: WIDE }));
+    expect(Math.hypot(smooth.x - rough.x, smooth.z - rough.z)).toBeLessThan(0.05);
+    const plane = start();
+    const after = stepLow(plane, push(0), 60, FIELD, null);
+    expect(Math.hypot(after.x - plane.x, after.z - plane.z)).toBeLessThan(FIELD.pace * 0.11);
+    expect(stepLow(plane, push(0), 0, FIELD, null)).toEqual(plane);
+  });
+
+  it("is drawn level at the height of the field, leaning into her bends as Buttercup does", () => {
+    const right = lowPose(fly(start({ yaw: 0 }), 0.5, push(-TAU / 4)), FIELD);
+    expect(right.y).toBe(FIELD.height);
+    expect(right.pitch).toBe(0);
+    // She flies south there, so west is to her right.
+    expect(right.lean).toBeGreaterThan(0.2);
+    expect(right.lean).toBeLessThanOrEqual(PLANE.leanMost);
+    expect(lowPose(fly(start({ yaw: 0 }), 0.5, push(TAU / 4)), FIELD).lean).toBeCloseTo(-right.lean, 5);
+    expect(lowPose(start(), FIELD).lean).toBeCloseTo(0, 6);
+  });
+
+  it("has a mark on the ground in front of her, as far as the field says", () => {
+    const plane = start({ yaw: TAU / 4 });
+    expect(markOf(plane, FIELD).x).toBeCloseTo(plane.x + 2, 6);
+    expect(markOf(plane, FIELD).z).toBeCloseTo(plane.z, 6);
+    expect(markOf({ ...plane, yaw: 0 }, { ...FIELD, mark: 8 }).z).toBeCloseTo(plane.z + 8, 6);
+  });
+});
