@@ -384,13 +384,13 @@ export function riderPose(s: RingRaceState, index: number): PlanePose {
 export function tickRingRace(state: RingRaceState, now: number, hands: PlaneInput | null, sky: AirSpace): Played {
   const events: RingRaceEvent[] = [];
   let left = Math.min(Math.max(0, now - state.time), MAX_GAP);
-  if (left === 0 || state.phase === "done") return { state: left === 0 ? state : { ...state, time: now }, events };
+  if (left === 0) return { state, events };
   let s = state;
   if (!s.said) {
     events.push({ type: "ready" });
     s = { ...s, said: true };
   }
-  while (left > 1e-9 && s.phase !== "done") {
+  while (left > 1e-9) {
     const dt = Math.min(left, MAX_STEP);
     left -= dt;
     s = step({ ...s, played: s.played + dt }, dt, hands, sky, events);
@@ -418,17 +418,18 @@ function step(s: RingRaceState, dt: number, hands: PlaneInput | null, sky: AirSp
     }
     case "race":
       return raced(s, dt, hands, sky, events);
-    case "finish": {
+    case "finish":
+    case "done": {
+      // Once it is all over everybody flies on, and not a word is said of it.
+      const told = s.phase === "done" ? [] : events;
       const course = courseOf(s.round);
       const { x, z } = poseAt(course, s.progress + LOOK);
-      const plane = flown(s.plane, handsTowards(s.plane, { x, y: poseAt(course, s.progress + LOOK / 2).y, z }), dt, sky, events);
-      const on = othersOn({ ...s, plane, progress: s.progress + gotOn(s, plane) }, dt, sky, events);
-      if (waited < RING_RACE.cheer - 1e-9) return on;
+      const plane = flown(s.plane, handsTowards(s.plane, { x, y: poseAt(course, s.progress + LOOK / 2).y, z }), dt, sky, told);
+      const on = othersOn({ ...s, plane, progress: s.progress + gotOn(s, plane) }, dt, sky, told);
+      if (s.phase === "done" || waited < RING_RACE.cheer - 1e-9) return on;
       events.push({ type: "done", passed: true });
       return { ...on, phase: "done" };
     }
-    default:
-      return s;
   }
 }
 

@@ -10,7 +10,7 @@
  * four bays she comes home to. Every other world has nothing to drive.
  */
 import { PLAYER } from "@/game/config/player";
-import type { WorldId } from "@/game/world/types";
+import { isPlaneGame, type WorldId } from "@/game/world/types";
 import type { ActivityGame } from "./activities";
 import { AIRFIELD_SKY, PLANE_FIELD } from "./airfieldSite";
 import { CANYON_ROADS, KART_HOME } from "./canyonDriving";
@@ -164,10 +164,12 @@ const STAR_ALOFT = 1.5;
  * How near a star has to be for Milo to catch it: a step, on foot and from
  * every seat but two. The stars that hang over a road or the canal have to be
  * hopped for, so in the hover racer a touch of its side is enough, whether he
- * drives about or races. And the plane catches them with her wings.
+ * drives about or races. And the plane catches them with her wings, also in the
+ * games that are flown.
  */
 export function starReach(world: WorldId, drive: DriveState | null, game: ActivityGame | null): number {
   if (game?.id === "hovering") return HOVER_STAR_REACH;
+  if (game && isPlaneGame(game.id)) return PLANE.wing + STAR_ALOFT;
   if (drive?.mode !== "driving") return PLAYER.collectRadius;
   const kind = vehicleIn(world)?.kind;
   if (kind === "plane") return PLANE.wing + (drive.kart.airborne ? STAR_ALOFT : STAR);

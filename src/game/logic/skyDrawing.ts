@@ -177,7 +177,7 @@ const ask = (s: SkyDrawingState): SkyDrawingEvent => ({ type: "ask", figure: s.f
 
 /** Moves the drawing on to `now`. `hands` is null while the child's hands are busy with something else. */
 export function tickSkyDrawing(state: SkyDrawingState, now: number, hands: PlaneInput | null): Played {
-  if (state.phase === "done" || (state.said && now <= state.time)) return { state, events: [] };
+  if (state.said && now <= state.time) return { state, events: [] };
   const step = tickLow<SkyDrawingState, SkyDrawingEvent>(state, now, state.phase === "play" ? hands : null, { field: SKY_FIELD, to: drawingTo(state), litTime: DRAWING.litTime, ask, next: (s) => s });
   const events: SkyDrawingEvent[] = step.events;
   let s = step.state;

@@ -12,6 +12,7 @@ import {
   activityPony,
   activityOutcome,
   activityShimmer,
+  afterRound,
   answerActivity,
   pickActivityHold,
   pressActivity,
@@ -504,11 +505,13 @@ export const useGameStore = create<GameState>()((set, get) => {
   /**
    * The game is over. Milo is set down by the game's friend or, after a
    * driving game, stays at the wheel of the kart just where the game left it.
+   * What was won by the very last tap is his, too.
    */
   function endActivity(): void {
     const session = get().activity;
     if (!session) return;
-    const kart = activityKart(session.game);
+    keepWonRound();
+    const kart = stillIn(session.game);
     const shimmer = activityShimmer(session.game);
     set(kart ? { activity: null, drive: drivenOn(session.game, kart) } : { activity: null });
     if (shimmer) set({ shimmer: { ...shimmer, time: runtime.time } });
@@ -634,12 +637,13 @@ export const useGameStore = create<GameState>()((set, get) => {
 
     quitToMenu: () => {
       const { activity, ride, bubble, fairRide } = get();
+      keepWonRound();
       // Milo is set down on his feet, rather than left on a sled, in the sky or in a cabin:
       // by the game's friend, at the station the cable car, the balcony the letter tube or the hoop the bubble was taking him to, or beside the fair's ride.
       const spot = activity ? DROP_OFF[activity.id] : ride ? rideLine(currentWorld().id).stops[ride.to] : bubble ? bubbleStand(bubble.to) : fairRide ? fairRideOff(fairRide, runtime.time) : null;
       set({ phase: "menu", panel: null, dialog: null, minigame: null, activity: null, ride: null, bubble: null, fairRide: null, tune: null });
       // Out of a driving game he stays in his kart, just where it was.
-      const kart = activity ? activityKart(activity.game) : null;
+      const kart = activity ? stillIn(activity.game) : null;
       if (activity && kart) set({ drive: drivenOn(activity.game, kart) });
       const shimmer = activity ? activityShimmer(activity.game) : null;
       if (shimmer) set({ shimmer: { ...shimmer, time: runtime.time } });
@@ -891,7 +895,12 @@ export const useGameStore = create<GameState>()((set, get) => {
 
     tickActivity: (now, input) => {
       const session = get().activity;
-      if (!session || session.status !== "playing" || get().phase !== "playing") return;
+      if (!session || get().phase !== "playing") return;
+      if (session.status !== "playing") {
+        const game = afterRound(session.game, now);
+        if (game !== session.game) set({ activity: { ...session, game } });
+        return;
+      }
       const { game, events } = tickActivity(session.game, now, input);
       if (game !== session.game) set({ activity: { ...session, game } });
       announceActivity(events);
@@ -1207,6 +1216,9 @@ export function celebrationUp(state: Pick<GameState, "activity" | "celebrations"
 export function notesWait(state: Pick<GameState, "phase" | "panel" | "activity" | "celebrations">): boolean {
   return state.phase !== "playing" || state.panel !== null || state.activity !== null || celebrationUp(state);
 }
+
+/** What Milo still sits in when he leaves a game: what it was driven in, unless his friend has him back on his feet. */
+const stillIn = (game: ActivityGame): Kart | null => (DROP_OFF[game.id] ? null : activityKart(game));
 
 /** What Milo sits in as a driving game leaves him, just where it is: the engine on its rails, Domino, or the kart. */
 function drivenOn(game: ActivityGame, kart: Kart): DriveState {

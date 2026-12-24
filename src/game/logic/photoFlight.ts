@@ -153,7 +153,7 @@ const ask = (s: PhotoFlightState, first: boolean): PhotoFlightEvent => ({ type: 
 
 /** Moves the game on to `now`. `hands` is null while the child's hands are busy with something else. */
 export function tickPhotoFlight(state: PhotoFlightState, now: number, hands: PlaneInput | null): Played {
-  if (state.phase === "done" || (state.said && now <= state.time)) return { state, events: [] };
+  if (state.said && now <= state.time) return { state, events: [] };
   const all = state.right >= state.need;
   const step = tickLow<PhotoFlightState, PhotoFlightEvent>(state, now, all ? null : hands, {
     field: photoField(state.round),

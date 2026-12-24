@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { DROP_OFF, FLIGHT_COURSE, activityKart, type ActivityGame } from "@/game/logic/activities";
+import { DROP_OFF, FLIGHT_COURSE, activityKart, roundWon, type ActivityGame } from "@/game/logic/activities";
 import { rideDuration } from "@/game/logic/cableRide";
 import { CANYON_ROADS, KART_HOME } from "@/game/logic/canyonDriving";
 import { FLIGHT, isUp, upcomingSite } from "@/game/logic/eagleFlight";
@@ -18,6 +18,7 @@ import {
   findLittleOne,
   isWorldComplete,
   PUZZLE_ROUNDS,
+  puzzleRounds,
   startMission,
   type Progress,
 } from "@/game/logic/progression";
@@ -30,8 +31,9 @@ import type { EngineInput } from "@/game/logic/railEngine";
 import { DIGGER, vehicleIn, waitingVehicle } from "@/game/logic/vehicles";
 import { CABIN_PATH, CABLE_CAR } from "@/game/world/peaks/courses";
 import { POND } from "@/game/world/town/sites";
-import { isActionGame, WORLD_IDS, type BuildingGameId, type NpcId } from "@/game/world/types";
+import { AIRFIELD_GAMES, isActionGame, WORLD_IDS, type BuildingGameId, type NpcId } from "@/game/world/types";
 import { activeWorld, getWorld } from "@/game/world/worlds";
+import { airfieldMove } from "@/test/airfieldGames";
 import { invited as invitedTo } from "@/test/townGames";
 import { gameEvents, type GameEventMap } from "./events";
 import { actionNow, atTheWheel, celebrationUp, isInputBlocked, kartNow, minigameWords, notesWait, useGameStore } from "./gameStore";
@@ -3407,8 +3409,8 @@ describe("a vehicle left standing somewhere while a game is on", () => {
         expect(kartNow(game()), `${id}: after`).toBe(left.kart);
       }
     }
-    // Four machines in the town, four games by the line at the railway, four on the quay, five about the city, four at the castle and five round the lake at the fair.
-    expect(standing).toBe(26);
+    // Four machines in the town, four games by the line at the railway, four on the quay, five about the city, four at the castle, five round the lake at the fair and two at the airfield.
+    expect(standing).toBe(28);
   });
 });
 
@@ -3612,6 +3614,128 @@ describe("Buttercup at Skylark Airfield, flown from the store", () => {
     flyOn(1, idle);
     expect(game().drive!.kart.airborne).toBe(true);
     expect(Math.hypot(game().drive!.kart.x - x, game().drive!.kart.z - z)).toBeGreaterThan(5);
+  });
+
+  describe("and the airfield's games", () => {
+    const place = (kart: { x: number; y: number; z: number } | null) => ({ x: kart!.x, y: kart!.y, z: kart!.z });
+    const far = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    /** Plays the game that is on for so long, or until its round is over. */
+    function plays(seconds: number, look?: () => void): void {
+      for (let frame = 0; frame < Math.round(seconds / FRAME) && game().activity?.status === "playing"; frame++) {
+        runtime.time += FRAME;
+        const move = airfieldMove(game().activity!.game);
+        game().tickActivity(runtime.time, { ...idle, milo: AWAY, ...(move && "hands" in move ? move.hands : {}) });
+        look?.();
+        if (move && "tap" in move) game().tapActivity(move.tap);
+      }
+    }
+    const waits = (seconds: number) => {
+      for (let frame = 0; frame < Math.round(seconds / FRAME); frame++) {
+        runtime.time += FRAME;
+        game().tickActivity(runtime.time, { ...idle, milo: AWAY });
+      }
+    };
+
+    it("are kept the moment they are won, all three rounds of each, however the child leaves", () => {
+      for (const id of AIRFIELD_GAMES) {
+        for (const round of [1, 2, 3]) {
+          useGameStore.setState({ celebrations: [] });
+          invitedTo(id);
+          expect(game().activity).toMatchObject({ id, round });
+          let won = false;
+          plays(id === "zooming" ? 400 : 120, () => {
+            const { game: now } = game().activity!;
+            const kept = puzzleRounds(progress(), id) >= round;
+            if (roundWon(now) !== kept) throw new Error(`${id} ${round}: ${kept ? "kept too early" : "not kept yet"}`);
+            won ||= kept;
+          });
+          expect(won, `${id} ${round}`).toBe(true);
+          expect(game().activity!.status, `${id} ${round}`).toBe(round === 3 ? "finished" : "round-complete");
+          game().leaveActivity();
+          expect(game().activity).toBeNull();
+        }
+      }
+    }, 60_000);
+
+    it("keep a round that is won by the very last tap, also for a child who leaves before the next picture", () => {
+      for (const leave of [() => game().leaveActivity(), () => (game().quitToMenu(), game().play())]) {
+        useProgressStore.setState({ progress: createProgress(), world: "airfield" });
+        invitedTo("balancing");
+        while (!roundWon(game().activity!.game)) {
+          runtime.time += FRAME;
+          game().tickActivity(runtime.time, { ...idle, milo: AWAY });
+          const move = airfieldMove(game().activity!.game);
+          if (move && "tap" in move) game().tapActivity(move.tap);
+        }
+        leave();
+        expect(puzzleRounds(progress(), "balancing")).toBe(1);
+        useGameStore.setState({ celebrations: [] });
+      }
+    });
+
+    it("leave Milo in the air after the Ring Race, or when he leaves it, and she flies on from there", () => {
+      for (const leave of [() => game().leaveActivity(), () => (game().quitToMenu(), game().play())]) {
+        useGameStore.setState({ drive: null });
+        flyOn(FRAME, idle);
+        invitedTo("zooming");
+        plays(9);
+        const { game: race } = game().activity!;
+        const at = place(kartNow(game()));
+        expect(at.y).toBeGreaterThan(5);
+        runtime.teleport = null;
+        leave();
+        expect(game().activity).toBeNull();
+        expect(runtime.teleport).toBeNull();
+        expect(atTheWheel(game())).toBe(true);
+        expect(game().drive!.kart).toEqual(activityKart(race));
+        flyOn(1, idle);
+        const on = place(game().drive!.kart);
+        expect(far(on, at)).toBeGreaterThan(8);
+        expect(far(on, at)).toBeLessThan(26);
+        expect(on.y).toBeGreaterThan(5);
+      }
+    });
+
+    it("bring him back to his friend from the other flights, and Buttercup is where he had left her", () => {
+      for (const id of ["drawing", "posting", "spotting"] as const) {
+        for (const leave of [() => game().leaveActivity(), () => (game().quitToMenu(), game().play())]) {
+          useGameStore.setState({ drive: null });
+          flyOn(FRAME, idle, beside);
+          const left = game().drive!;
+          invitedTo(id);
+          plays(5);
+          // In the game he sits in her, high up, and she is nowhere else.
+          expect(atTheWheel(game())).toBe(true);
+          expect(kartNow(game())!.y).toBeGreaterThan(6);
+          runtime.teleport = null;
+          leave();
+          expect(runtime.teleport).toMatchObject(DROP_OFF[id]!);
+          expect(game().drive, id).toBe(left);
+          expect(kartNow(game())).toBe(left.kart);
+          expect(atTheWheel(game())).toBe(false);
+        }
+      }
+    });
+
+    it("go on flying behind the card that tells how a round came out, but not while the game is paused, and end where she is by then", () => {
+      invitedTo("zooming");
+      plays(400);
+      expect(game().activity!.status).toBe("round-complete");
+      const heard = record("activity-event");
+      const before = place(kartNow(game()));
+      waits(3);
+      const on = place(kartNow(game()));
+      expect(far(on, before)).toBeGreaterThan(20);
+      expect(game().activity!.status).toBe("round-complete");
+      expect(heard).toEqual([]);
+      game().pause();
+      waits(3);
+      expect(place(kartNow(game()))).toEqual(on);
+      game().resume();
+      game().leaveActivity();
+      expect(place(game().drive!.kart)).toEqual(on);
+      expect(game().drive!.kart.airborne).toBe(true);
+    });
   });
 });
 

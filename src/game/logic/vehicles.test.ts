@@ -7,7 +7,7 @@ import { WORLD } from "@/game/world/town/config";
 import { BALLOON, BRIDGES, CUSHIONS, DOORS, HOME, KIT_NEST, MUSIC_BOX, NPCS, SIGNPOST, STEPS } from "@/game/world/town/layout";
 import { DIGGER_BAY, POND, STREET, STREETS } from "@/game/world/town/sites";
 import { BASE_HEIGHT } from "@/game/world/town/terrain";
-import { WORLD_IDS, type WorldId } from "@/game/world/types";
+import { PLANE_GAMES, WORLD_IDS, type ActionGameId, type WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { AIRFIELD_SKY, PLANE_BAYS } from "./airfieldSite";
 import { isAloft } from "./aloft";
@@ -179,6 +179,9 @@ describe("how near a star has to be", () => {
     expect(starReach("airfield", { ...flown, mode: "parked" }, null)).toBe(PLAYER.collectRadius);
     expect(starReach("airfield", seat, null)).toBe(PLANE.wing + 0.5);
     expect(starReach("airfield", flown, null)).toBe(PLANE.wing + 1.5);
+    // Also in the games that are flown, whether he came in her or on foot.
+    for (const id of PLANE_GAMES) for (const drive of [waiting, seat]) expect(starReach("airfield", drive, startActivity(id as ActionGameId, 1, 1, 0)), id).toBe(PLANE.wing + 1.5);
+    expect(starReach("airfield", waiting, startActivity("landing", 1, 1, 0))).toBe(PLAYER.collectRadius);
     expect(PLANE.wing).toBeGreaterThan(PLANE.body);
     expect(PLANE.wing).toBeLessThan(2.5);
   });

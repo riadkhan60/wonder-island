@@ -39,9 +39,8 @@ const wait = (game: ActivityGame, seconds: number) => {
 };
 
 describe("the fair's games in the hub", () => {
-  it("are six, after the garden's, and only they are the fair's", () => {
+  it("are six, and only they are the fair's", () => {
     expect(FUNFAIR_GAMES).toEqual(["marbling", "coasting", "putting", "tossing", "wheeling", "tiling"]);
-    expect(ACTION_GAMES.slice(-6)).toEqual(FUNFAIR_GAMES);
     expect(ACTION_GAMES.filter(isFunfairGame)).toEqual(FUNFAIR_GAMES);
     expect(FUNFAIR_GAMES.map((id) => ACTIVITY_HOSTS[id])).toEqual(["paco", "posy", "kiri", "tulip", "wallace", "nina"]);
   });

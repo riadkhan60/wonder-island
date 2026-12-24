@@ -7,10 +7,16 @@
  * button glows.
  */
 import { angleDelta, clamp } from "@/game/core/math";
+import type { ActivityGame } from "@/game/logic/activities";
 import { GAME_SKY } from "@/game/logic/airfieldSite";
+import { rightPlane } from "@/game/logic/highLow";
+import { levelHelp } from "@/game/logic/levelLoad";
+import { askedFor, inFrame, photoTo } from "@/game/logic/photoFlight";
 import { handsTowards } from "@/game/logic/pilot";
 import type { PlaneInput } from "@/game/logic/plane";
 import { courseOf, nextRing, raceGlow, ringGuide, startRingRace, tickRingRace, type RingRaceEvent, type RingRaceState } from "@/game/logic/ringRace";
+import { drawingTo } from "@/game/logic/skyDrawing";
+import { postMark, postTo } from "@/game/logic/worldPost";
 import { poseAt } from "@/game/world/track";
 import type { Point2 } from "@/game/world/types";
 
@@ -114,4 +120,33 @@ export function pointAt(from: Point2, to: Point2, keys = false): PlaneInput {
   const push = (value: number) => (keys ? Math.round(value) : value);
   const [east, north] = [push(Math.sin(compass)), push(Math.cos(compass))];
   return { steer: east, throttle: Math.max(0, north), brake: Math.max(0, -north) };
+}
+
+// ---------------------------------------------------------------------------
+// Any of the six, through the hub
+// ---------------------------------------------------------------------------
+
+/** What a child who can do it does next in any of the airfield's games: the hands that fly her, or a tap on a hold or a plane. Null while there is nothing to do, and in every other game. */
+export function airfieldMove(game: ActivityGame): { hands: PlaneInput } | { tap: number } | null {
+  switch (game.id) {
+    case "zooming":
+      return { hands: ace(game.state) ?? NOTHING };
+    case "drawing":
+      return { hands: pointAt(game.state.plane, drawingTo(game.state)) };
+    case "posting": {
+      const mark = postMark(game.state);
+      const right = mark.lands !== null && game.state.wanted.includes(mark.lands);
+      return { hands: { ...pointAt(game.state.plane, postTo(game.state)), hop: right && game.state.falling === null } };
+    }
+    case "spotting":
+      return { hands: { ...pointAt(game.state.plane, photoTo(game.state)), hop: inFrame(game.state)?.id === askedFor(game.state)?.thing && game.state.shutter === null } };
+    case "landing":
+      return game.state.phase === "play" ? { tap: rightPlane(game.state) } : null;
+    case "balancing": {
+      const help = levelHelp({ ...game.state, lit: true });
+      return help && { tap: help.hold };
+    }
+    default:
+      return null;
+  }
 }

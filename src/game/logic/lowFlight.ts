@@ -14,7 +14,7 @@
 import { TAU, angleDelta, clamp } from "@/game/core/math";
 import type { Point2 } from "@/game/world/types";
 import { tickFair, type FairEvent, type FairState } from "./fairGame";
-import { PLANE, type PlaneInput, type PlanePose } from "./plane";
+import { asPlane, type Plane, type PlaneInput } from "./plane";
 
 /** How she flies there, in metres, seconds and radians. */
 export const LOW = {
@@ -153,9 +153,9 @@ export function aroundField(plane: LowPlane, field: LowField, far: number): Poin
   return { x: field.x + Math.sin(on) * far, z: field.z + Math.cos(on) * far };
 }
 
-/** How she is drawn: level, at the height of the field, and leaning into her bends. */
-export function lowPose(plane: LowPlane, field: LowField): PlanePose {
-  return { x: plane.x, y: field.height, z: plane.z, yaw: plane.yaw, pitch: 0, lean: clamp(-plane.turning * PLANE.lean, -PLANE.leanMost, PLANE.leanMost) };
+/** She as the plane she is everywhere else, to be drawn and heard and to carry Milo: level, at the height of the field, and leaning into her bends. */
+export function lowCraft({ x, z, yaw, speed, turning }: LowPlane, field: LowField): Plane {
+  return { ...asPlane({ x, y: field.height, z, yaw, speed, steer: 0, lift: 0, airborne: true, leftX: x, leftZ: z, held: 0, touching: false }), turning: 0 - turning };
 }
 
 /** The mark on the ground: where something she lets go of comes down, or what her camera looks at. */

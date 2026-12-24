@@ -149,6 +149,8 @@ const PRESS_KEYS: Partial<Record<ActionGameId, Partial<Record<keyof PressKeys, A
   tossing: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   wheeling: { left: "left", right: "right", up: "up", down: "down", jump: "go" },
   tiling: { left: "left", right: "right", up: "up", down: "down", jump: "go", turn: "turn", next: "next" },
+  landing: { left: "left", right: "right", jump: "go" },
+  balancing: { left: "left", right: "right", jump: "go" },
 };
 
 /** The order presses come in when keys go down together. */

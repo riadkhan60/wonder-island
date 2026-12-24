@@ -470,9 +470,9 @@ function nextAt(game: AtBench) {
  * answered holds until they do something else. Everything else stays.
  */
 export function cityStands(activity: ActivityEvent, game: ActivityGame, line: string, then: ActivityGame | null): boolean {
-  const { event } = activity;
-  if (activity.game === "hovering" && game.id === "hovering") return event.type !== "hint" || game.state.hint === event.hint;
+  if (activity.game === "hovering" && game.id === "hovering") return activity.event.type !== "hint" || game.state.hint === activity.event.hint;
   if (activity.game !== game.id || !atBench(game)) return true;
+  const { event } = activity;
   const { state } = game;
   switch (event.type) {
     case "remind": {

@@ -132,7 +132,7 @@ export function postTo(s: WorldPostState): Point2 {
 
 /** Moves the game on to `now`. `hands` is null while the child's hands are busy with something else. */
 export function tickWorldPost(state: WorldPostState, now: number, hands: PlaneInput | null): Played {
-  if (state.phase === "done" || (state.said && now <= state.time)) return { state, events: [] };
+  if (state.said && now <= state.time) return { state, events: [] };
   const brought = state.right >= state.need;
   const step = tickLow<WorldPostState, WorldPostEvent>(state, now, brought ? null : hands, {
     field: POST_FIELD,

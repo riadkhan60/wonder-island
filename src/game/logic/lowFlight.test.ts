@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { TAU, angleDelta } from "@/game/core/math";
 import { createRng, randRange } from "@/game/core/rng";
-import { LOW, lowPlane, lowPose, markOf, stepLow, type LowField, type LowPlane } from "./lowFlight";
-import { PLANE, type PlaneInput } from "./plane";
+import { LOW, lowCraft, lowPlane, markOf, stepLow, type LowField, type LowPlane } from "./lowFlight";
+import { PLANE, planePose, type PlaneInput } from "./plane";
 
 const FIELD: LowField = { x: 10, z: -40, halfX: 40, halfZ: 30, pace: 10, height: 12, mark: 2 };
 /** So wide that nobody comes to its edge. */
@@ -149,14 +149,18 @@ describe("flying low over something to be looked at", () => {
   });
 
   it("is drawn level at the height of the field, leaning into her bends as Buttercup does", () => {
-    const right = lowPose(fly(start({ yaw: 0 }), 0.5, push(-TAU / 4)), FIELD);
+    const drawn = (plane: LowPlane) => planePose(lowCraft(plane, FIELD));
+    const right = drawn(fly(start({ yaw: 0 }), 0.5, push(-TAU / 4)));
     expect(right.y).toBe(FIELD.height);
     expect(right.pitch).toBe(0);
     // She flies south there, so west is to her right.
     expect(right.lean).toBeGreaterThan(0.2);
     expect(right.lean).toBeLessThanOrEqual(PLANE.leanMost);
-    expect(lowPose(fly(start({ yaw: 0 }), 0.5, push(TAU / 4)), FIELD).lean).toBeCloseTo(-right.lean, 5);
-    expect(lowPose(start(), FIELD).lean).toBeCloseTo(0, 6);
+    expect(drawn(fly(start({ yaw: 0 }), 0.5, push(TAU / 4))).lean).toBeCloseTo(-right.lean, 5);
+    expect(drawn(start()).lean).toBeCloseTo(0, 6);
+    const plane = fly(start({ yaw: 1 }), 0.4, push(2));
+    expect(drawn(plane)).toMatchObject({ x: plane.x, z: plane.z, yaw: plane.yaw });
+    expect(lowCraft(plane, FIELD)).toMatchObject({ airborne: true, speed: plane.speed, lift: 0, touching: false });
   });
 
   it("has a mark on the ground in front of her, as far as the field says", () => {
