@@ -9,7 +9,7 @@ import { AIRFIELD_SKY, planeAtHome } from "./airfieldSite";
 import type { DriveState } from "./freeDrive";
 import { PLANE, stepPlane, type Plane } from "./plane";
 import { starsInReach } from "./proximity";
-import { aboutTheSky, ROUND_STAR, roundStar, type RoundStar } from "./roundStar";
+import { aboutTheSky, NO_TRIES, ROUND_STAR, roundStar, type SkyTries } from "./roundStar";
 import { starReach, vehicleIn, waitingVehicle } from "./vehicles";
 
 const HIGH_UP = { id: "high", x: 10, y: 14, z: -20, ride: "flying" as const };
@@ -20,14 +20,26 @@ const all = [HIGH_UP, FAR, STANDS];
 /** Goes round a star `turns` times (to the left if less than nothing), `out` metres off and `up` above it, and tells how far round she was as it was caught: null if it never was. */
 function goRound(star: { x: number; y: number; z: number }, turns: number, { out = 12, up = 0, fps = 60, from = 0.7, stars = all, got = [] as string[] } = {}): number | null {
   const steps = Math.ceil((Math.abs(turns) * TAU * out) / (PLANE.cruise / fps));
-  let was: RoundStar | null = null;
+  let was: SkyTries = NO_TRIES;
   for (let i = 0; i <= steps; i++) {
     const way = from + (turns * TAU * i) / steps;
-    const { round, caught } = roundStar(was, { x: star.x + Math.sin(way) * out, y: star.y + up, z: star.z + Math.cos(way) * out }, stars, got);
+    const { tries, caught } = roundStar(was, { x: star.x + Math.sin(way) * out, y: star.y + up, z: star.z + Math.cos(way) * out }, stars, got, 1 / fps);
     if (caught) return Math.abs(turns) * (i / steps);
-    was = round;
+    was = tries;
   }
   return null;
+}
+/** Goes to and fro beside a star, `out` metres off and `up` above it, never far round it, for so many seconds, and tells when it was caught, in seconds: null if it never was. */
+function toAndFro(star: { x: number; y: number; z: number }, seconds: number, { out = 12, up = 0, fps = 60, was = NO_TRIES, stars = all } = {}): { tries: SkyTries; when: number | null } {
+  let tries: SkyTries = was;
+  for (let i = 0; i < seconds * fps; i++) {
+    const way = Math.sin((i / fps) * 0.9) * 0.8;
+    const flat = Math.sqrt(out * out - up * up);
+    const step = roundStar(tries, { x: star.x + Math.sin(way) * flat, y: star.y + up, z: star.z + Math.cos(way) * flat }, stars, [], 1 / fps);
+    tries = step.tries;
+    if (step.caught) return { tries, when: (i + 1) / fps };
+  }
+  return { tries, when: null };
 }
 
 describe("a star in the sky that Milo flies all the way round", () => {
@@ -42,18 +54,19 @@ describe("a star in the sky that Milo flies all the way round", () => {
 
   it("is not his for flying past it, nor for less than a whole turn, nor for going to and fro", () => {
     expect(goRound(HIGH_UP, 0.96)).toBeNull();
-    let was: RoundStar | null = null;
+    let was: SkyTries = NO_TRIES;
     for (let i = 0; i <= 600; i++) {
       // Half a turn and back again, and again.
       const way = Math.PI * Math.abs(((i / 100) % 2) - 1);
-      const { round, caught } = roundStar(was, { x: HIGH_UP.x + Math.sin(way) * 12, y: 14, z: HIGH_UP.z + Math.cos(way) * 12 }, all, []);
+      const { tries, caught } = roundStar(was, { x: HIGH_UP.x + Math.sin(way) * 12, y: 14, z: HIGH_UP.z + Math.cos(way) * 12 }, all, [], 1 / 60);
       expect(caught).toBeNull();
-      was = round;
+      was = tries;
     }
+    was = NO_TRIES;
     for (let i = 0; i <= 400; i++) {
-      const { round, caught } = roundStar(was, { x: HIGH_UP.x + 9, y: 14, z: HIGH_UP.z - 50 + i * 0.25 }, all, []);
+      const { tries, caught } = roundStar(was, { x: HIGH_UP.x + 9, y: 14, z: HIGH_UP.z - 50 + i * 0.25 }, all, [], 1 / 60);
       expect(caught).toBeNull();
-      was = round;
+      was = tries;
     }
   });
 
@@ -73,14 +86,17 @@ describe("a star in the sky that Milo flies all the way round", () => {
   });
 
   it("counts from the beginning again once he has flown away from it, or to another", () => {
-    let was: RoundStar | null = null;
+    let was: SkyTries = NO_TRIES;
     const near = (way: number) => ({ x: HIGH_UP.x + Math.sin(way) * 12, y: 14, z: HIGH_UP.z + Math.cos(way) * 12 });
-    for (let i = 0; i <= 60; i++) was = roundStar(was, near((i / 60) * TAU * 0.9), all, []).round;
-    expect(Math.abs(was!.round)).toBeCloseTo(0.9 * TAU, 6);
-    expect(roundStar(was, { x: HIGH_UP.x, y: 14, z: HIGH_UP.z + 60 }, all, [])).toEqual({ round: null, caught: null });
+    for (let i = 0; i <= 60; i++) was = roundStar(was, near((i / 60) * TAU * 0.9), all, [], 1 / 60).tries;
+    expect(Math.abs(was.round)).toBeCloseTo(0.9 * TAU, 6);
+    const away = roundStar(was, { x: HIGH_UP.x, y: 14, z: HIGH_UP.z + 60 }, all, [], 1 / 60);
+    expect(away.caught).toBeNull();
+    expect(away.tries).toMatchObject({ id: null, round: 0 });
+    expect(roundStar(away.tries, near(0.9 * TAU), all, [], 1 / 60).tries).toMatchObject({ id: "high", round: 0 });
     // The other star is nearer now: nothing of the way round the first counts for it.
-    const other = roundStar(was, { x: FAR.x + 5, y: 14, z: FAR.z }, all, []);
-    expect(other.round).toMatchObject({ id: "far", round: 0 });
+    const other = roundStar(was, { x: FAR.x + 5, y: 14, z: FAR.z }, all, [], 1 / 60);
+    expect(other.tries).toMatchObject({ id: "far", round: 0 });
     expect(other.caught).toBeNull();
   });
 
@@ -95,6 +111,43 @@ describe("a star in the sky that Milo flies all the way round", () => {
     // A kart in the air over its ramp is not a plane.
     const kart = { ...waitingVehicle(vehicleIn("canyon")!, 0), mode: "driving" } as DriveState;
     expect(aboutTheSky("canyon", { ...kart, kart: { ...kart.kart, airborne: true } }, null)).toBe(false);
+  });
+});
+
+describe("a star in the sky that Milo flies about without ever going round it", () => {
+  it("comes to him from further and further off the longer he does, however many pictures a second there are", () => {
+    for (const fps of [20, 30, 60, 144]) for (const [out, up] of [[8, 0], [12, 0], [12, -6], [17, 5]]) {
+      const { when } = toAndFro(HIGH_UP, 60, { out, up, fps });
+      expect(when, `${fps} ${out} ${up}`).not.toBeNull();
+      expect(Math.abs(when! - out / ROUND_STAR.nearer), `${fps} ${out} ${up}`).toBeLessThan(0.1);
+    }
+    // Quick enough for a child who tries, and no gift for one who only flies past.
+    expect(12 / ROUND_STAR.nearer).toBeGreaterThan(12);
+    expect(12 / ROUND_STAR.nearer).toBeLessThan(30);
+  });
+
+  it("does not come from ever so far off, nor while he is not about it at all", () => {
+    expect(toAndFro(HIGH_UP, 300, { out: ROUND_STAR.most + 1 }).when).toBeNull();
+    expect(toAndFro(HIGH_UP, 300, { out: ROUND_STAR.most - 1 }).when).not.toBeNull();
+    const far = toAndFro(HIGH_UP, 100, { out: ROUND_STAR.about + 1 });
+    expect(far.when).toBeNull();
+    expect(toAndFro(HIGH_UP, 60, { was: far.tries }).when).toBeCloseTo(12 / ROUND_STAR.nearer, 0);
+    expect(ROUND_STAR.most).toBeLessThan(ROUND_STAR.about);
+  });
+
+  it("minds what he has tried when he comes back from somewhere else, each star by itself", () => {
+    const first = toAndFro(HIGH_UP, 15);
+    expect(first.when).toBeNull();
+    const other = toAndFro(FAR, 15, { was: first.tries });
+    expect(other.when).toBeNull();
+    // On foot or in a game there is no star in his sky, and nothing is forgotten.
+    const down = roundStar(other.tries, HIGH_UP, [], [], 5);
+    expect(down.caught).toBeNull();
+    const left = 12 / ROUND_STAR.nearer - 15;
+    expect(toAndFro(HIGH_UP, 60, { was: down.tries }).when).toBeCloseTo(left, 0);
+    expect(toAndFro(FAR, 60, { was: down.tries }).when).toBeCloseTo(left, 0);
+    // What is handed in stays as it was.
+    expect(NO_TRIES).toEqual({ id: null, side: 0, round: 0, about: {} });
   });
 });
 
@@ -116,13 +169,13 @@ describe("the stars in the airfield's sky", () => {
       const [side, far] = [randRange(rng, -3.1, 3.1), randRange(rng, 35, 80)];
       let plane: Plane = { ...planeAtHome(), x: star.x + Math.sin(side) * far, z: star.z + Math.cos(side) * far, y: 14, level: 14, yaw: randRange(rng, -3.1, 3.1), airborne: true, speed: PLANE.cruise };
       const child = slowly(at(star), late, every, fps);
-      let was: RoundStar | null = null;
+      let was: SkyTries = NO_TRIES;
       let got = false;
-      for (let i = 0; i < 240 * fps && !got; i++) {
+      for (let i = 0; i < 150 * fps && !got; i++) {
         plane = stepPlane(plane, child(plane)!, 1 / fps, AIRFIELD_SKY).plane;
         const centre = { x: plane.x, y: plane.y + PLAYER.centerHeight, z: plane.z };
-        const { round, caught } = roundStar(was, centre, sky, []);
-        was = round;
+        const { tries, caught } = roundStar(was, centre, sky, [], 1 / fps);
+        was = tries;
         got = caught === star.id || starsInReach(centre, sky, [], reach).includes(star.id);
       }
       if (!got) never.push(`${star.id} ${late} ${seed}`);

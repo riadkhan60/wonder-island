@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { starsInReach } from "@/game/logic/proximity";
-import { aboutTheSky, roundStar, type RoundStar } from "@/game/logic/roundStar";
+import { aboutTheSky, NO_TRIES, roundStar } from "@/game/logic/roundStar";
 import { starReach } from "@/game/logic/vehicles";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
@@ -59,8 +59,8 @@ export function Stars() {
   const beams = useRef<THREE.InstancedMesh>(null);
   /** Game time at which each star was caught, and whether it has to come to him, for the way it goes. */
   const collectedAt = useRef(new Map<string, { at: number; comes: boolean }>());
-  /** The star in the sky that he is flying round. */
-  const circled = useRef<RoundStar | null>(null);
+  /** How he has tried for the stars in the sky since he came to this island. */
+  const tried = useRef(NO_TRIES);
 
   const starGeometry = useMemo(() => extrude(starShape(0.5, 0.27), 0.12, 0.09, 1), []);
   const haloGeometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
@@ -98,7 +98,7 @@ export function Stars() {
     [stars],
   );
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const body = bodies.current;
     const halo = halos.current;
     const beam = beams.current;
@@ -115,8 +115,8 @@ export function Stars() {
       centre.z = p.z;
       const reach = starReach(world.id, game.drive, game.activity?.game ?? null);
       for (const id of starsInReach(centre, stars, collected, reach)) game.collectStar(id);
-      const { round, caught } = roundStar(circled.current, centre, aboutTheSky(world.id, game.drive, game.activity?.game ?? null) ? stars : NO_STARS, collected);
-      circled.current = round;
+      const { tries, caught } = roundStar(tried.current, centre, aboutTheSky(world.id, game.drive, game.activity?.game ?? null) ? stars : NO_STARS, collected, Math.min(delta, 0.1));
+      tried.current = tries;
       if (caught) game.collectStar(caught);
     }
 
