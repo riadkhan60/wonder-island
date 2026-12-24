@@ -4,6 +4,7 @@ import type { WorldView } from "../types";
 import { GroundPaint } from "./GroundPaint";
 import { WorldGarden, WorldGardenGround } from "./Lagoon";
 import { AIRFIELD_LOOK } from "./look";
+import { AirfieldProps } from "./Props";
 
 /** What is drawn outside the physics world: the paint on the ground and the lawns of the World Garden. */
 function Scenery() {
@@ -17,7 +18,12 @@ function Scenery() {
 
 /** What stands inside the physics world. */
 function Solids() {
-  return <WorldGardenGround />;
+  return (
+    <>
+      <WorldGardenGround />
+      <AirfieldProps />
+    </>
+  );
 }
 
 /**

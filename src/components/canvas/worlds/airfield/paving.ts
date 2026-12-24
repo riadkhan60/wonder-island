@@ -2,12 +2,14 @@
  * The flat paint on the ground of Skylark Airfield, all in one piece: the
  * lawns mown in stripes, the paths, the runway with its marks and numbers, the
  * apron in slabs of concrete that go on through both hangars, the yellow lines
- * a plane rolls along, a compass rose, and a yellow flower at each place where
- * Buttercup waits. No React in here: only shapes.
+ * a plane rolls along, a compass rose, a yellow flower at each place where
+ * Buttercup waits, the terminal's terrace, and the stones to Milo's door. No
+ * React in here: only shapes.
  */
 import * as THREE from "three";
 import { MAIN_POINTS, type CompassPoint } from "@/game/world/compass";
 import { APRON, BAYS, HANGAR, HANGARS, LAWNS, PATH_HALF, PATHS, RUNWAY } from "@/game/world/airfield/sites";
+import { HOME, TERMINAL_HOUSE } from "@/game/world/airfield/layout";
 import type { Point2 } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { Drape, roundness, softened, wayPatches, type Corner } from "../../lib/drape";
@@ -15,7 +17,7 @@ import { flatGlyph } from "../../minigames/glyphs";
 import { GROUND, PAVING } from "./palette";
 
 /** How high the paint lies over the ground, one coat over another. The soft shadows lie over all of it. */
-const LIFT = { stripe: 0.008, band: 0.011, sand: 0.015, paved: 0.02, rubber: 0.024, mark: 0.028, taxi: 0.031, petal: 0.034, eye: 0.037 } as const;
+const LIFT = { stripe: 0.008, tiles: 0.0095, band: 0.011, sand: 0.015, paved: 0.02, rubber: 0.024, mark: 0.028, taxi: 0.031, petal: 0.034, eye: 0.037 } as const;
 
 /** How wide a stripe of the lawns is: a whole number of them goes from one end to the other, one of them in the middle. */
 export const STRIPE = (LAWNS[0].halfLength * 2) / 21;
@@ -111,6 +113,15 @@ export const TAXI_LINES: readonly (readonly Point2[])[] = [
 
 const paint = (hex: string) => new THREE.Color(hex);
 
+/** The terrace in front of the terminal: it begins under the house, and ends under the path. */
+export const TERRACE = { west: TERMINAL_HOUSE.x - 7.5, east: TERMINAL_HOUSE.x + 7.5, north: TERMINAL_HOUSE.z + TERMINAL_HOUSE.halfWidth - 1.1, south: 45.6 } as const;
+
+/** The stones from the path to Milo's door, set down by hand: how far out from the middle of his home, and how far to the side. */
+export const STEPPING_STONES: readonly Point2[] = ([[6.7, 0.12], [5.75, -0.16], [4.75, 0.1], [3.75, -0.12], [2.9, 0.08]] as const).map(([out, side]) => ({
+  x: HOME.x + Math.sin(HOME.yaw) * out + Math.cos(HOME.yaw) * side,
+  z: HOME.z + Math.cos(HOME.yaw) * out - Math.sin(HOME.yaw) * side,
+}));
+
 interface Rect {
   west: number;
   east: number;
@@ -181,6 +192,22 @@ function laySlabs(ground: Canvas, rect: Rect, across: number, down: number): voi
     for (let j = 0; j < down; j++) {
       const [west, north] = [rect.west + i * wide, rect.north + j * deep];
       ground.lay(corners({ west, east: west + wide, north, south: north + deep }), tones[(i + j) % 2], LIFT.paved);
+    }
+  }
+}
+
+/** Tiles in two warm tones that take turns, with a row of darker ones along the edge. */
+function layTerrace(ground: Canvas): void {
+  const { west, east, north, south } = TERRACE;
+  const edge = 0.22;
+  ground.lay(corners(TERRACE), paint(PAVING.tileEdge), LIFT.tiles);
+  const [across, down] = [12, 6];
+  const [wide, deep] = [(east - west - edge * 2) / across, (south - north) / down];
+  const tones = PAVING.tiles.map(paint);
+  for (let i = 0; i < across; i++) {
+    for (let j = 0; j < down; j++) {
+      const [x, z] = [west + edge + i * wide, north + j * deep];
+      ground.lay(corners({ west: x, east: x + wide, north: z, south: z + deep }), tones[(i + j) % 2], LIFT.tiles + 0.0005);
     }
   }
 }
@@ -268,7 +295,9 @@ export function buildPaving(): THREE.BufferGeometry {
   const coats: { patch: readonly Corner[]; colour: THREE.Color; lift: number }[] = [];
   const ground: Canvas = { lay: (patch, colour, lift) => coats.push({ patch, colour, lift }) };
   mowLawns(ground);
+  layTerrace(ground);
   layPaths(ground);
+  STEPPING_STONES.forEach(({ x, z }, i) => ground.lay(round(x, z, 0.44 - (i % 2) * 0.06, 9, i), paint(PAVING.stone), LIFT.sand));
   laySlabs(ground, SLABS, 8, 4);
   for (const floor of FLOORS) laySlabs(ground, floor, 4, 3);
   layRunway(ground);

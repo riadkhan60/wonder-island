@@ -116,4 +116,56 @@ export const PAVING = {
   /** The flower that marks each place where Buttercup waits: its petals and its eye. */
   petal: "#ffcf1f",
   eye: "#f59a0c",
+  /** The warm tiles of the terminal's terrace, in two tones that take turns, and the row along its edge. */
+  tiles: ["#f4cfb2", "#eabb9a"],
+  tileEdge: "#d99c78",
+  /** The flat stones to Milo's door. */
+  stone: "#ddd6ca",
 } as const;
+
+/**
+ * What is built: cream walls with signal red and sky blue, frames in navy, and
+ * wood where one walks and sits. Nothing of it is the yellow of a buttercup.
+ */
+export const PAINT = {
+  cream: "#fff6e6",
+  creamDeep: "#ecdcc0",
+  /** The inside of the hangars, where the sun does not come in: nearly white, or it would look dingy. */
+  lining: "#fdfdff",
+  white: "#fbfcfd",
+  red: "#e8483f",
+  redDeep: "#b8362f",
+  sky: "#3f9fe8",
+  skyDeep: "#2b74b8",
+  navy: "#2f4a7d",
+  /** The letters on the signs, and nothing else. */
+  ink: "#233a69",
+  /** Window glass: darker below, and paler where the sky is in it. */
+  glass: "#86cbf2",
+  glassHigh: "#c6eafb",
+  lamp: "#fff0b3",
+  /** The dark inside an open door. */
+  dark: "#3a3230",
+  metal: "#b9c5d3",
+} as const;
+
+export const WOOD = { light: "#d9a869", mid: "#bd8a4f", dark: "#7f5632" } as const;
+export const STONE = { light: "#d8d1c5", mid: "#bdb5a8", dark: "#a0988c" } as const;
+
+/** The tallest pine and the round house in it, woven of straw. */
+export const NEST = {
+  bark: "#8c6140",
+  needles: "#2f8b59",
+  needlesHigh: "#4bae6c",
+  straw: "#e0bb80",
+  strawDeep: "#c39a62",
+  /** A cushion in a colour of its own for each of the five gliders. */
+  cushions: ["#ff9fb8", "#8ed6c0", "#b39cf0", "#ffb482", "#9ccdf7"],
+} as const;
+
+/** The three hat boxes: each in a colour of its own, with a stripe and a ribbon. */
+export const HAT_BOX_PAINTS = [
+  { box: "#ff8fae", stripe: "#ffc4d3", ribbon: "#c93a63" },
+  { box: "#5cc6ac", stripe: "#a5e4d3", ribbon: "#1f7f6b" },
+  { box: "#9478e2", stripe: "#c5b4f5", ribbon: "#5a3db0" },
+] as const;

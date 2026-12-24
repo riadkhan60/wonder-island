@@ -6,8 +6,10 @@
  */
 import * as THREE from "three";
 import type { Point3 } from "@/game/world/types";
-import { at, ball, box, cylinder, disc, extrude, insideOut, merge, paint, paintFaces, part, rod, starShape, torus, turned, twoSided, type Transform, type Triangle, type Vec3 } from "../../lib/geometry";
+import { archShape, at, ball, box, cylinder, disc, extrude, insideOut, merge, paint, paintFaces, part, rod, starShape, torus, turned, twoSided, type Transform, type Triangle, type Vec3 } from "../../lib/geometry";
 import { CREAM, GOLD, INSIDE, LAMP, LIT_WINDOW, WOOD, type LampTone } from "./palette";
+
+export { archShape, ring } from "../../lib/geometry";
 
 /** Something that has been built: its parts in daylight, and those that are lit from inside. */
 export interface Built {
@@ -107,25 +109,11 @@ export function roundWall(radius: number, foot: number, top: number, panels: num
   return parts;
 }
 
-/** A flat ring lying down, its top at the origin's height: a counter, a rim, a round step. */
-export const ring = (inner: number, outer: number, thick: number, sides: number): THREE.BufferGeometry =>
-  turned([[inner, -thick], [outer, -thick], [outer, 0], [inner, 0], [inner, -thick]], sides);
-
 /** An upright pole with a stripe winding up it, its foot on the origin. */
 export function stripedPole(radius: number, height: number, colours: readonly [string, string], rows = Math.max(3, Math.round(height / 0.42))): THREE.BufferGeometry {
   const sides = 8;
   const outline = Array.from({ length: rows + 1 }, (_, i): [number, number] => [radius, (i / rows) * height]);
   return paintFaces(turned(outline, sides), (p) => colours[Math.floor((sliceOf(p, sides) + Math.floor((p.y / height) * rows) * 2) / 4) % 2]);
-}
-
-/** A round-topped opening or door leaf, its foot on the origin, looking along +z. */
-export function archShape(half: number, high: number): THREE.Shape {
-  const shape = new THREE.Shape();
-  shape.moveTo(-half, 0);
-  shape.lineTo(-half, high - half);
-  shape.absarc(0, high - half, half, Math.PI, 0, true);
-  shape.lineTo(half, 0);
-  return shape;
 }
 
 /** A round-topped door in its frame. An `open` one shows the dark inside; else it has a leaf with a knob. */

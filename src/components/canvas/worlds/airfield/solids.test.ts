@@ -1,0 +1,79 @@
+import * as THREE from "three";
+import { beforeAll, describe, expect, it } from "vitest";
+import { HAT_BOXES, supportHeight } from "@/game/world/airfield/layout";
+import { HANGAR, HANGARS } from "@/game/world/airfield/sites";
+import { facesOf } from "@/test/models";
+import type { Solid } from "../../lib/solids";
+import { hangarPlace, PLACES } from "./places";
+import { buildSolids } from "./solids";
+
+/** Whether a point is in a solid, or no further than `slack` from it. */
+function inside(solid: Solid, { x, y, z }: { x: number; y: number; z: number }, slack: number): boolean {
+  if (Math.abs(y - solid.y) > solid.half + slack) return false;
+  const [dx, dz] = [x - solid.x, z - solid.z];
+  if (solid.shape === "drum") return Math.hypot(dx, dz) < solid.radius + slack;
+  const [sin, cos] = [Math.sin(solid.yaw), Math.cos(solid.yaw)];
+  return Math.abs(dx * cos - dz * sin) < solid.halfWide + slack && Math.abs(dx * sin + dz * cos) < solid.halfDeep + slack;
+}
+
+/** Points all over the drawn faces, no further than a hand's breadth or two apart. */
+function spread(geometry: THREE.BufferGeometry): THREE.Vector3[] {
+  const points: THREE.Vector3[] = [];
+  for (const { corners: [a, b, c] } of facesOf(geometry)) {
+    const steps = Math.max(1, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / 0.3));
+    for (let i = 0; i <= steps; i++) {
+      for (let j = 0; i + j <= steps; j++) points.push(new THREE.Vector3().addScaledVector(a, 1 - (i + j) / steps).addScaledVector(b, i / steps).addScaledVector(c, j / steps));
+    }
+  }
+  return points;
+}
+
+describe("what stops Milo at Skylark Airfield", () => {
+  const solids = buildSolids();
+  /** The roof of a hangar is a shell of its own, with ribs a hand thick on its inside. The hat boxes are steps. */
+  const inRoof = ({ x, y, z }: THREE.Vector3) =>
+    HANGARS.some((h) => Math.abs(x - h.x) < HANGAR.halfLength + 0.13 && Math.abs(Math.hypot(y - hangarPlace(h).y, z - h.z) - HANGAR.radius - HANGAR.thick / 2) < HANGAR.thick / 2 + 0.18);
+  const drawn = new Map<string, THREE.Vector3[]>();
+  beforeAll(() => {
+    for (const [name, build] of Object.entries(PLACES)) drawn.set(name, spread(build()));
+  });
+
+  it("is there wherever something is drawn at the height of his body", () => {
+    const loose = [...drawn].flatMap(([name, points]) => {
+      const out = points.filter((p) => {
+        const up = p.y - supportHeight(p.x, p.z);
+        // Less than that he steps over; higher up than that nothing touches him.
+        if (up < 0.42 || up > 1.15) return false;
+        if (HAT_BOXES.some((box) => Math.hypot(p.x - box.x, p.z - box.z) < box.radius + 0.12)) return false;
+        return !inRoof(p) && !solids.some((solid) => inside(solid, p, 0.13));
+      });
+      return out.slice(0, 4).map((p) => `${name} ${p.toArray().map((v) => v.toFixed(2)).join(" ")}`);
+    });
+    expect(loose).toEqual([]);
+  });
+
+  it("is nowhere that nothing is drawn", () => {
+    const all = [...drawn.values()].flat();
+    for (const solid of solids) {
+      const foot = solid.y - solid.half + 0.3;
+      const near = all.filter((p) => Math.hypot(p.x - solid.x, p.z - solid.z) < 9 && p.y > foot && p.y < foot + 1.4);
+      const round = solid.shape === "drum" ? Array.from({ length: 12 }, (_, i) => [Math.sin((i * Math.PI) / 6) * solid.radius, Math.cos((i * Math.PI) / 6) * solid.radius]) : [-0.95, -0.4, 0.4, 0.95].flatMap((t) => [[t * solid.halfWide, solid.halfDeep], [t * solid.halfWide, -solid.halfDeep], [solid.halfWide, t * solid.halfDeep], [-solid.halfWide, t * solid.halfDeep]]);
+      const [sin, cos] = solid.shape === "drum" ? [0, 1] : [Math.sin(solid.yaw), Math.cos(solid.yaw)];
+      for (const [u, v] of round) {
+        const [x, z] = [solid.x + u * cos + v * sin, solid.z - u * sin + v * cos];
+        // The parts of a house overlap, and what lies inside another part is not looked at.
+        if (solids.some((other) => other !== solid && inside(other, { x, y: foot + 0.6, z }, -0.05))) continue;
+        const closest = near.reduce((least, p) => Math.min(least, Math.hypot(p.x - x, p.z - z)), Infinity);
+        expect(closest, `${solid.of} ${x.toFixed(1)} ${z.toFixed(1)}`).toBeLessThan(0.42);
+      }
+    }
+  });
+
+  it("stands on the ground, each a little way into it", () => {
+    for (const solid of solids) {
+      const ground = supportHeight(solid.x, solid.z);
+      expect(solid.y - solid.half, solid.of).toBeLessThan(ground);
+      expect(solid.y + solid.half, solid.of).toBeGreaterThan(ground + 0.45);
+    }
+  });
+});

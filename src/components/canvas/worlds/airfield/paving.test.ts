@@ -3,11 +3,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { angleDelta } from "@/game/core/math";
 import { MAIN_POINTS, wayOf } from "@/game/world/compass";
 import { APRON, BAYS, HANGAR, HANGARS, LAWNS, PATH_HALF, PATHS, RUNWAY } from "@/game/world/airfield/sites";
+import { HOME, PARASOLS, TERMINAL_HOUSE } from "@/game/world/airfield/layout";
 import { polylineDistance } from "@/game/world/curves";
 import { getWorld } from "@/game/world/worlds";
 import { type Face, facesOf, lookingDownOn, paintedIn, reads, rightOf, runs, triangles } from "@/test/models";
 import { GROUND, PAVING } from "./palette";
-import { buildPaving, FLOWER, MARKS, PATH_BAND, PATH_LINES, ROSE, RUNWAY_NUMBERS, STRIPE, TAXI_LINES } from "./paving";
+import { buildPaving, FLOWER, MARKS, PATH_BAND, PATH_LINES, ROSE, RUNWAY_NUMBERS, STEPPING_STONES, STRIPE, TAXI_LINES, TERRACE } from "./paving";
 
 const FIELD = getWorld("airfield");
 let paving: THREE.BufferGeometry;
@@ -283,5 +284,41 @@ describe("the paths", () => {
 
   it("go under the apron and the runway, not over them", () => {
     for (const p of [[0, 25.7], [0.8, 25.5], [10, -14.7], [10.9, -14.6]] as const) expect(isAny(paintAt(p[0], p[1]), [...PAVING.concrete, PAVING.tarmac, PAVING.line]), `${p}`).toBe(true);
+  });
+});
+
+describe("the terrace of the terminal", () => {
+  it("is laid in warm tiles by turns, from under the front of the house to the path, with room for both parasols", () => {
+    const front = TERMINAL_HOUSE.z + TERMINAL_HOUSE.halfWidth;
+    expect(TERRACE.north).toBeLessThan(front);
+    for (const { x, z } of PARASOLS) {
+      expect(Math.min(x - TERRACE.west, TERRACE.east - x)).toBeGreaterThan(1.9);
+      expect(isAny(paintAt(x + 0.2, z), PAVING.tiles), `${x}`).toBe(true);
+    }
+    // Whoever comes out of the door walks to the path without stepping on the grass.
+    for (let z = front + 0.1; z < 46; z += 0.2) expect(isAny(paintAt(TERMINAL_HOUSE.x + 0.1, z), [...PAVING.tiles, PAVING.tileEdge, GROUND.path, GROUND.pathEdge]), `${z}`).toBe(true);
+    const along: string[] = [];
+    for (let x = TERRACE.west + 0.6; x < TERRACE.east - 0.5; x += 0.1) along.push(`${PAVING.tiles.findIndex((hex) => paintAt(x, 41)?.is(hex))}`);
+    expect(new Set(along)).toEqual(new Set(["0", "1"]));
+    expect(runs(along)).toBeGreaterThan(7);
+    for (const x of [TERRACE.west + 0.08, TERRACE.east - 0.08]) expect(paintAt(x, 41)?.is(PAVING.tileEdge)).toBe(true);
+  });
+});
+
+describe("the stepping stones", () => {
+  it("lead from the path to the porch of Milo's home, no further apart than he steps", () => {
+    const path = PATH_LINES[0];
+    const [first, last] = [STEPPING_STONES[0], STEPPING_STONES[STEPPING_STONES.length - 1]];
+    expect(polylineDistance(path, first.x, first.z)).toBeLessThan(PATH_HALF + 1.1);
+    expect(Math.hypot(last.x - HOME.x, last.z - HOME.z)).toBeLessThan(HOME.radius + 0.7);
+    // Out of his door he looks straight along them.
+    expect(Math.abs(angleDelta(HOME.yaw, Math.atan2(first.x - HOME.x, first.z - HOME.z)))).toBeLessThan(0.25);
+    STEPPING_STONES.forEach(({ x, z }, i) => {
+      expect(paintAt(x, z)?.is(PAVING.stone), `${x}, ${z}`).toBe(true);
+      if (i === 0) return;
+      const before = STEPPING_STONES[i - 1];
+      expect(Math.hypot(x - before.x, z - before.z)).toBeGreaterThan(0.8);
+      expect(Math.hypot(x - before.x, z - before.z)).toBeLessThan(1.3);
+    });
   });
 });

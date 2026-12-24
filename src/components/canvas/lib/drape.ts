@@ -21,7 +21,7 @@ const SLIVER = 1e-6;
 const NEAR = 1 / 1024;
 
 /** What is left of a patch on the inner side of a line: where `inside` is not less than nothing. */
-function cut(corners: readonly Corner[], inside: (corner: Corner) => number): Corner[] {
+export function cut(corners: readonly Corner[], inside: (corner: Corner) => number): Corner[] {
   const left: Corner[] = [];
   for (let i = 0; i < corners.length; i++) {
     const here = corners[i];

@@ -250,6 +250,10 @@ export function turned(outline: readonly (readonly [radius: number, height: numb
   );
 }
 
+/** A flat ring lying down, its top at the origin's height: a counter, a rim, a round step. */
+export const ring = (inner: number, outer: number, thick: number, sides: number): THREE.BufferGeometry =>
+  turned([[inner, -thick], [outer, -thick], [outer, 0], [inner, 0], [inner, -thick]], sides);
+
 /** One joint of a tube: where its middle line goes, and how thick it is there. */
 export interface TubeJoint {
   p: Readonly<Vec3>;
@@ -678,6 +682,16 @@ export function heartShape(size = 1): THREE.Shape {
 export function circleShape(radius = 1): THREE.Shape {
   const shape = new THREE.Shape();
   shape.absarc(0, 0, radius, 0, Math.PI * 2, false);
+  return shape;
+}
+
+/** A round-topped opening or door leaf, its foot on the origin. */
+export function archShape(half: number, high: number): THREE.Shape {
+  const shape = new THREE.Shape();
+  shape.moveTo(-half, 0);
+  shape.lineTo(-half, high - half);
+  shape.absarc(0, high - half, half, Math.PI, 0, true);
+  shape.lineTo(half, 0);
   return shape;
 }
 

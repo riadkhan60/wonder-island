@@ -62,6 +62,8 @@ export interface Face {
   middle: THREE.Vector3;
   /** The way the face looks, by the order of its corners (the side that is drawn). */
   looks: THREE.Vector3;
+  /** What it is painted, at the first of its corners. */
+  colour: THREE.Color;
   is: (hex: string) => boolean;
 }
 
@@ -78,6 +80,7 @@ export function facesOf(geometry: THREE.BufferGeometry): Face[] {
       corners: [a, b, c],
       middle: new THREE.Vector3().add(a).add(b).add(c).divideScalar(3),
       looks: new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).normalize(),
+      colour,
       is: (hex) => same(colour, new THREE.Color(hex)),
     });
   }
