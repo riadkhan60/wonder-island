@@ -294,7 +294,7 @@ const pinwheel = (n: number, x: number, z: number, hint: string): JobSpotSpec =>
 /** The six pinwheels that are stuck until Milo gives them a spin: his helping job here. The second and the fifth keep well to the side of the way into the hangars, for planes rise over them. */
 export const PINWHEELS: readonly JobSpotSpec[] = [
   pinwheel(1, -7, 51, "Beside the path, before the terminal."),
-  pinwheel(2, -48.6, 28.2, "Between the windmill and the west hangar."),
+  pinwheel(2, -45, 30.6, "Between the windmill and the west hangar."),
   pinwheel(3, -47.4, 69, "On the grass above the pier."),
   pinwheel(4, -59, -21, "Between the Big Fan and the fields."),
   pinwheel(5, 58, 7.6, "Between the runway and the pine wood."),
