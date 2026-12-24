@@ -22,6 +22,14 @@ Plan: `docs/superpowers/plans/2026-12-24-last-chapter.md`. Design: `docs/superpo
 - Task 4 (seats, the parade). Clouds are never nearer than 12.5 m to each other and 11.6 m to her in half an hour of flying by eight kinds of children, at 12 to 144 pictures a second.
   Ruling: rows of the arrow are 15.5 m apart and clouds 14.5 m, where the plan had about 13 — seats in rows by the friends' measured sizes make a deck 13 m wide — if wrong, `PARADE`.
   Ruling: the garden's four dragonflies fly beside their cloud and do not sit — if wrong, `flies` in `seats.ts`.
-  Open: that a giraffe is given a giraffe's room is only held by the drawings, so its test comes with them (Task 9). Lola's six lambs have no seat yet.
+  Open: that a giraffe is given a giraffe's room is only held by the drawings, so its test comes with them (Task 9). Lola's six lambs were given seats with Task 6.
 - Task 5 (points, stickers, the save). `Progress` has a page of its own for the chapter; 10,000 points and level 105 with everything there is; 206 stickers. A save without that page begins it anew, one from before the second island cannot have one, a photograph counts only with all eighteen home.
 - Breaks for Tasks 1 to 5: 120 mistakes put in on purpose, 12 of them not noticed the first time; 11 have a test now, the last is the open one above.
+- Task 6 (the party, the photograph): `partyPlaces.ts`, `photo.ts`, `party.ts`, `partyMoves.ts`, `partyCrowd.ts`. 218 are in the picture: the two hundred, Lola's six lambs, and the airfield's own seven friends and five gliders.
+  Ruling: the party is the airfield itself with its friends at other places, the great cloud's steps to stand on and nothing to be found (`PARTY_WORLD`), not a world of its own — everything that knows the airfield's ground goes on working — if wrong, one file.
+  Ruling: for the photograph they stand on the great cloud, which makes itself into eleven broad steps, the little ones in front — on level ground a picture of 218 shows the first two rows — if wrong, `LITTLE` and `BIG` in `photo.ts`.
+  Ruling: it is taken by itself when nobody has touched anything for 45 seconds, and never while a child is busy with the others; Milo is fetched to the star after 12 seconds without a touch, or 36 in any case — nobody has to find out what to do in order to see the end — if wrong, `PARTY`.
+  Ruling: a family whose shapes are not ready is waited for 20 seconds at the most; whoever comes later is on the second picture or, at the latest, back at the party — a slow phone does not keep the end from anybody — if wrong, `PARTY.waits`.
+  Ruling: guests have no solid bodies; they make way for Milo and close up behind him — two hundred solid animals would be a maze to a small child — if wrong, `partyCrowd.ts`.
+  Ruling: where everybody is follows from the state of the party alone and not from picture to picture; only the making way and the turning to him are carried on — it can be tested at any moment, and leaving the page and coming back changes nothing.
+  122 mistakes put in on purpose, 11 of them not noticed the first time (one was no mistake, and was put in more strongly): all have a test now.

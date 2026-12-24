@@ -5,7 +5,7 @@
  * look ahead, over the cloud's own face; the garden's dragonflies would rather
  * fly along beside it.
  */
-import { GUEST_WORLDS, passengersOf, type GuestWorld, type Passenger } from "./cast";
+import { EXTRAS, GUEST_WORLDS, passengersOf, type GuestWorld, type Passenger } from "./cast";
 import { sizeOf } from "./sizes";
 
 export interface Seat {
@@ -43,11 +43,14 @@ function arched(row: readonly Passenger[]): Passenger[] {
 /** The rows of an island's cloud, from the front to the back. */
 function rowsOf(world: GuestWorld): Passenger[][] {
   const seated = passengersOf(world).filter((one) => !flies(one));
+  // Lola's lambs, three on each side of the marmots.
+  const lambs = EXTRAS.filter((one) => one.world === world);
+  const guests = [...lambs.slice(0, 3), ...seated.filter((one) => one.kind === "guest"), ...lambs.slice(3)];
   const friends = seated.filter((one) => one.kind === "friend").sort((a, b) => sizeOf(a).tall - sizeOf(b).tall);
   const rows = Math.ceil(across(friends) / ROWS.across);
   // With one friend too many for equal rows, the row in front has fewer: it is nearer to the narrow end.
   const behind = Array.from({ length: rows }, (_, i) => friends.slice(Math.floor((i * friends.length) / rows), Math.floor(((i + 1) * friends.length) / rows)));
-  return [seated.filter((one) => one.kind === "little"), seated.filter((one) => one.kind === "guest"), ...behind.map(arched)].filter((row) => row.length > 0);
+  return [seated.filter((one) => one.kind === "little"), guests, ...behind.map(arched)].filter((row) => row.length > 0);
 }
 
 const flies = (one: Passenger): boolean => one.world === "garden" && one.kind === "guest";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GUEST_WORLDS, passengersOf } from "./cast";
+import { EXTRAS, GUEST_WORLDS, passengersOf } from "./cast";
 import { DECK, seatsOn, type Seat } from "./seats";
 import { sizeOf } from "./sizes";
 
@@ -13,13 +13,25 @@ describe("on an island's cloud", () => {
   it("everybody has a place of their own", () => {
     for (const world of GUEST_WORLDS) {
       const seats = seatsOn(world);
-      expect(seats.map((seat) => seat.who.id).sort(), world).toEqual(
-        passengersOf(world)
-          .map((one) => one.id)
-          .sort(),
-      );
+      const along = EXTRAS.filter((one) => one.world === world);
+      expect(seats.map((seat) => seat.who.id).sort(), world).toEqual([...passengersOf(world), ...along].map((one) => one.id).sort());
       seats.forEach((a, i) => seats.slice(i + 1).forEach((b) => expect(between(a, b), `${a.who.id} and ${b.who.id}`).toBeGreaterThan(-0.02)));
     }
+  });
+
+  it("Lola's six lambs sit in one row with the marmots, in front of her", () => {
+    const seats = seatsOn("peaks");
+    const lambs = seats.filter((seat) => EXTRAS.includes(seat.who));
+    expect(lambs).toHaveLength(6);
+    const lola = seats.find((seat) => seat.who.id === "lola")!;
+    const marmots = seats.filter((seat) => seat.who.kind === "guest" && !EXTRAS.includes(seat.who));
+    expect(marmots).toHaveLength(3);
+    for (const { row, z } of [...lambs, ...marmots]) {
+      expect(row).toBe(lambs[0].row);
+      expect(z).toBeGreaterThan(lola.z);
+    }
+    // Three to the left of the marmots and three to the right.
+    for (const { x } of marmots) for (const side of [-1, 1]) expect(lambs.filter((lamb) => side * (lamb.x - x) > 0)).toHaveLength(3);
   });
 
   it("nobody sits over the rim of it", () => {
