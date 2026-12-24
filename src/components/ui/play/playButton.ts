@@ -38,6 +38,8 @@ export interface Nearby {
   ride?: FairRideId | null;
   /** What there is to drive in this world: the kart, where nothing says otherwise. */
   vehicle?: VehicleKind | null;
+  /** Whether what he is driving is up in the air. */
+  aloft?: boolean;
 }
 
 /** The button for each helping job: what it is done with, in a colour of its own. */
@@ -60,10 +62,11 @@ const JOB_BUTTONS: Record<JobKind, { icon: IconName; tone: ButtonTone }> = {
   wind: { icon: "windKey", tone: "sun" },
   open: { icon: "shutters", tone: "lilac" },
   pump: { icon: "pump", tone: "coral" },
+  spin: { icon: "pinwheel", tone: "leaf" },
 };
 
-/** The button for getting into each thing Milo drives, and out of it: its picture with an arrow, and its name. */
-const VEHICLE_BUTTONS: Record<VehicleKind, { in: IconName; out: IconName; name: string; says?: { in: string; out: string } }> = {
+/** The button for getting into each thing Milo drives, and out of it: its picture with an arrow, and its name. `aloft` is what there is instead while it is up in the air. */
+const VEHICLE_BUTTONS: Record<VehicleKind, { in: IconName; out: IconName; name: string; says?: { in: string; out: string }; aloft?: { icon: IconName; label: string } }> = {
   kart: { in: "kartIn", out: "kartOut", name: "kart" },
   digger: { in: "diggerIn", out: "diggerOut", name: "digger" },
   engine: { in: "engineIn", out: "engineOut", name: "engine" },
@@ -72,6 +75,8 @@ const VEHICLE_BUTTONS: Record<VehicleKind, { in: IconName; out: IconName; name: 
   // Nobody hops in a pony: she is asked for a ride.
   pony: { in: "ponyIn", out: "ponyOut", name: "pony", says: { in: "Ride Domino", out: "Hop down" } },
   ball: { in: "ballIn", out: "ballOut", name: "ball" },
+  // Out of a plane that is flying he jumps, and his parachute opens.
+  plane: { in: "planeIn", out: "planeOut", name: "plane", aloft: { icon: "chute", label: "Jump out" } },
 };
 
 /** The button for getting on each of the fair's rides. */
@@ -99,7 +104,8 @@ export function controlsNow(blocked: boolean, action: PlayAction | null): "all" 
  * it sits over at the wheel; its arrow shows which way he hops, and it is
  * drawn and named as what it is: his kart, the digger in Builder's Town, the
  * engine at Whistle Junction, his boat in Puffin Harbour, his hover racer in
- * Cogwheel City or his big clear ball at Lantern Fair.
+ * Cogwheel City, his big clear ball at Lantern Fair or his plane at Skylark
+ * Airfield, which he jumps out of with a parachute while she is in the air.
  */
 export function playButton(action: PlayAction | null, near: Nearby): PlayButton | null {
   switch (action) {
@@ -124,6 +130,7 @@ export function playButton(action: PlayAction | null, near: Nearby): PlayButton 
     }
     case "kart-out": {
       const vehicle = VEHICLE_BUTTONS[near.vehicle ?? "kart"];
+      if (near.aloft && vehicle.aloft) return { ...vehicle.aloft, tone: "sun" };
       return { icon: vehicle.out, tone: "sun", label: vehicle.says?.out ?? `Hop out of the ${vehicle.name}` };
     }
     // Shimmer's button is lilac, as she is, and the music box's is never up at the same time: it is not played from her back.

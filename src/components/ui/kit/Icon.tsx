@@ -71,6 +71,10 @@ export type IconName =
   | "slide"
   | "carousel"
   | "hopOff"
+  | "planeIn"
+  | "planeOut"
+  | "chute"
+  | "pinwheel"
   | "less"
   | "more";
 
@@ -186,6 +190,17 @@ const dragonfly = (
     <circle cx="25.6" cy="23.6" r="4" fill="currentColor" />
     <circle cx="26.6" cy="22.8" r="1.2" fill="var(--icon-cut, #fff)" />
     <path d="M17 21.5 9.5 14.5M20.5 21.2 23.5 14.5" {...stroke} strokeWidth={3.6} />
+  </>
+);
+
+/** Milo's plane from the side, low in the picture and facing right: her tail up at the left, the wing across her, her propeller and her wheels. */
+const plane = (
+  <>
+    <path d="M5 21.4 3 14.2h2.8l4 5h12.4c2.8 0 4.6 1.6 4.6 3.4s-1.8 3.4-4.6 3.4H12c-3.4 0-5.6-1.6-7-4.6Z" {...soft} strokeWidth={2} />
+    <path d="M11.6 23h7.6" {...stroke} stroke="var(--icon-cut, #fff)" strokeWidth={2.2} />
+    <path d="M29.4 17.6v9.8" {...stroke} strokeWidth={2.6} />
+    <circle cx="20.6" cy="29.2" r="2.3" fill="currentColor" />
+    <circle cx="11.8" cy="29.2" r="2.3" fill="currentColor" />
   </>
 );
 
@@ -685,6 +700,38 @@ const ICONS: Record<IconName, ReactNode> = {
       <path d="M6.400 18.400C7.400 8 19 5.600 22.400 17.600" {...stroke} strokeWidth={3.4} />
       <path d="M17.200 14.800 22.800 19.400l3.600-6.200" {...stroke} strokeWidth={3.4} />
       <path d="M4.600 27.400h22.800" {...stroke} strokeWidth={3.2} />
+    </>
+  ),
+  // Milo's plane with an arrow down into her seat, and one up out of it.
+  planeIn: (
+    <>
+      {plane}
+      <path d="M16.4 2v10.2M12 8l4.4 4.4L20.8 8" {...stroke} strokeWidth={3.4} />
+    </>
+  ),
+  planeOut: (
+    <>
+      {plane}
+      <path d="M16.4 12.8V2.6M12 6.8l4.4-4.4 4.4 4.4" {...stroke} strokeWidth={3.4} />
+    </>
+  ),
+  // An open parachute, and a rabbit on its strings: jump out.
+  chute: (
+    <>
+      <path d="M3.6 13.8C3.6 7.4 9 2.8 16 2.8s12.4 4.6 12.4 11c-1.4-1.3-2.8-1.9-4.2-1.9s-2.800.6-4.1 1.9c-1.3-1.3-2.7-1.9-4.1-1.9s-2.800.6-4.1 1.9c-1.3-1.3-2.7-1.9-4.1-1.9s-2.800.6-4.2 1.9Z" {...soft} strokeWidth={1.6} />
+      <path d="M4.2 14.6 13.4 25.4M27.8 14.6 18.6 25.4" {...stroke} strokeWidth={1.8} />
+      <path d="M14.5 23.6v-4.2M17.5 23.6v-4.2" {...stroke} strokeWidth={2.3} />
+      <circle cx="16" cy="26.8" r="4" fill="currentColor" />
+    </>
+  ),
+  // A pinwheel of four sails on its stick.
+  pinwheel: (
+    <>
+      <path d="M16 18v11.4M11.4 29.6h9.2" {...stroke} strokeWidth={3} />
+      {[18, 108, 198, 288].map((turn) => (
+        <path key={turn} d="M0-1.2V-9.8Q5.4-8.6 6-4.2Q4.6-1.4 0-1.2Z" transform={`translate(16 12.4) rotate(${turn})`} {...soft} strokeWidth={1.2} />
+      ))}
+      <circle cx="16" cy="12.4" r="1.5" fill="var(--icon-cut, #fff)" />
     </>
   ),
   less: <path d="M7 16h18" {...stroke} strokeWidth={5.4} />,

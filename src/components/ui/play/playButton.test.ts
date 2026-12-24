@@ -29,15 +29,17 @@ describe("the action button", () => {
   });
 
   it("gives every job kind an icon of its own", () => {
-    expect(JOB_KINDS).toHaveLength(18);
+    expect(JOB_KINDS).toHaveLength(19);
     const icons = JOB_KINDS.map((kind) => playButton("job", { job: kind })?.icon);
     // A kind with no button of its own would have no icon at all, which is not an icon of its own.
     for (const icon of icons) expect(typeof icon).toBe("string");
-    expect(new Set(icons).size).toBe(18);
+    expect(new Set(icons).size).toBe(19);
     // The town's doors are painted with a brush, on a button the red of a pot of paint.
     expect(playButton("job", { job: "paint" })).toEqual({ icon: "brush", tone: "coral", label: "Paint the door" });
     // And the fair's soft animals are filled with a pump.
     expect(playButton("job", { job: "pump" })).toEqual({ icon: "pump", tone: "coral", label: "Pump it up" });
+    // The airfield's pinwheels are freed of their ivy, on a button as green.
+    expect(playButton("job", { job: "spin" })).toEqual({ icon: "pinwheel", tone: "leaf", label: jobAction("spin") });
   });
 
   it("plays the music box, and the tune being copied again, but is not there while the box plays or cheers", () => {
@@ -88,6 +90,16 @@ describe("the action button", () => {
     expect(playButton("kart-out", ball)).toEqual({ icon: "ballOut", tone: "sun", label: "Hop out of the ball" });
   });
 
+  it("says plane at Skylark Airfield, and shows the parachute while she is in the air", () => {
+    const plane = { vehicle: vehicleIn("airfield")?.kind };
+    expect(playButton("kart-in", plane)).toEqual({ icon: "planeIn", tone: "sun", label: "Hop in the plane" });
+    expect(playButton("kart-out", plane)).toEqual({ icon: "planeOut", tone: "sun", label: "Hop out of the plane" });
+    expect(playButton("kart-out", { ...plane, aloft: false })?.icon).toBe("planeOut");
+    expect(playButton("kart-out", { ...plane, aloft: true })).toEqual({ icon: "chute", tone: "sun", label: "Jump out" });
+    // Whatever else Milo drives takes a hop now and then, and he does not jump out of it with a parachute for that.
+    expect(playButton("kart-out", { vehicle: "kart", aloft: true })?.icon).toBe("kartOut");
+  });
+
   it("gets on each of the fair's rides by its own name and picture, and off either again", () => {
     expect(playButton("ride-in", { ride: "helter" })).toEqual({ icon: "slide", tone: "coral", label: "Ride the big slide" });
     expect(playButton("ride-in", { ride: "carousel" })).toEqual({ icon: "carousel", tone: "coral", label: "Ride the carousel" });
@@ -115,7 +127,7 @@ describe("the action button", () => {
       playButton("ride-in", { ride: "helter" }),
       playButton("ride-in", { ride: "carousel" }),
       playButton("ride-out", {}),
-      ...(["kart", "digger", "engine", "boat", "hover", "ball"] as const).flatMap((vehicle) => [playButton("kart-in", { vehicle }), playButton("kart-out", { vehicle })]),
+      ...(["kart", "digger", "engine", "boat", "hover", "pony", "ball", "plane"] as const).flatMap((vehicle) => [playButton("kart-in", { vehicle }), playButton("kart-out", { vehicle }), playButton("kart-out", { vehicle, aloft: true })]),
     ];
     for (const button of buttons) {
       if (!button) throw new Error("a button that should be there is not");

@@ -31,6 +31,7 @@ const JOB_COUNTS: Record<JobKind, string> = {
   wind: "Robots wound up: ",
   open: "Windows opened: ",
   pump: "Animals pumped up: ",
+  spin: "Pinwheels spinning: ",
 };
 
 /** What a screen reader says before a note, so that its count means something: nothing before the name of a little one. */

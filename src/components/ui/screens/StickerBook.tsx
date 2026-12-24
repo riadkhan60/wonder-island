@@ -62,6 +62,7 @@ const JOB_MAP: Record<JobKind, ClueWords> = {
   wind: { heading: "Where the clockwork has run down", done: "This robot is up and waving!", mark: "Wound up" },
   open: { heading: "Where the shutters are shut", done: "This window is open, with its picture inside!", mark: "Opened" },
   pump: { heading: "Where the soft animals lie flat", done: "This one is pumped up! Bounce on it!", mark: "Pumped up" },
+  spin: { heading: "Where the pinwheels stand still", done: "This pinwheel is spinning in the wind!", mark: "Spinning" },
 };
 
 const MUSIC_MAP: ClueWords = { heading: "Where the music box is", done: "You copied all its tunes!", mark: "All tunes copied" };

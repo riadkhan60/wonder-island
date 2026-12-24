@@ -34,6 +34,7 @@ import {
   StoryTapestry,
 } from "./castleArt";
 import { Batling, CoasterHills, Fairground, GolfGreen, HoopPegs, MarbleBall, PaperLantern, QuarterWheel, SoftAnimal, StageTiles } from "./funfairArt";
+import { AirfieldView, BigPinwheel, DrawnKite, LevelHolds, LittleGlider, ParcelDrop, PhotoOfHeart, PlaneThroughRing, SingingBlades, StarWings, TwoClouds, TwoHeights } from "./airfieldArt";
 import { spikePoints } from "./points";
 import { Fawn, Junction, LittleSleeper, RAILWAY_GAME_ART, ShinyBell } from "./railwayArt";
 
@@ -2702,6 +2703,7 @@ const LITTLE_ART: Record<LittleKind, ReactNode> = {
   joey: <Joey />,
   dragonet: <LittleDragon />,
   batling: <Batling />,
+  glider: <LittleGlider />,
 };
 
 /** One of the little ones Milo helps to find: a duckling in the forest, a chick in the snow, a baby turtle on the beach, a hoglet in the meadow, a baby triceratops in the valley, an elephant calf on the savanna, a capybara pup in the jungle, a baby mouse on the moon, a baby seahorse on the reef, a red panda cub on the peaks, a fennec kit in the canyon. */
@@ -2785,6 +2787,12 @@ const PUZZLE_ART: Record<PuzzleId, ReactNode> = {
   tossing: <HoopPegs />,
   wheeling: <QuarterWheel />,
   tiling: <StageTiles />,
+  zooming: <PlaneThroughRing />,
+  drawing: <DrawnKite />,
+  posting: <ParcelDrop />,
+  spotting: <PhotoOfHeart />,
+  landing: <TwoHeights />,
+  balancing: <LevelHolds />,
 };
 
 /** The picture of a mini-game: what it is played with. */
@@ -2821,6 +2829,8 @@ const WORLD_ART: Record<WorldId, { tone: string; art: ReactNode }> = {
   castle: { tone: "#ffcf70", art: <StorybookCastle /> },
   // The fair's own colour is the pink of the sky after sunset, stronger than the peaks' snow.
   funfair: { tone: "#ffb4f5", art: <Fairground /> },
+  // The airfield's own colour is the blue of the sky high up, bluer than the snow and the forest and lighter than the reef.
+  airfield: { tone: "#b8c0ff", art: <AirfieldView /> },
 };
 
 /** The colour that goes behind a world's picture. */
@@ -2833,7 +2843,8 @@ export function worldTone(world: WorldId): string {
  * dinosaur for the valley, an acacia tree at sunset for the savanna, a waterfall for the jungle, a little moon with a rocket on it for the moon, a
  * coral with a fish for the reef, snowy peaks with a kite for the peaks, red mesas and a cactus by the circuit for the canyon, a crane over a
  * half-built house for the town, an engine by its shed for the junction, a lighthouse and a boat for the harbour, a tulip with a dragonfly for the garden,
- * a great gear behind the roofs for the city, a castle with a flag on its keep for Storybook Castle, a big wheel and a striped tent under lanterns for the fair.
+ * a great gear behind the roofs for the city, a castle with a flag on its keep for Storybook Castle, a big wheel and a striped tent under lanterns for the fair,
+ * a yellow plane over the tower and the runway for the airfield.
  */
 export function WorldSticker({ world, className }: StickerProps & { world: WorldId }) {
   return <Sticker className={className}>{WORLD_ART[world].art}</Sticker>;
@@ -2867,6 +2878,7 @@ const JOB_ART: Record<JobKind, ReactNode> = {
   wind: <WoundRobot />,
   open: <OpenShutters />,
   pump: <SoftAnimal />,
+  spin: <BigPinwheel />,
 };
 
 /** What a helping job makes: flowers in bloom, a glowing lantern, a sandcastle, a pumpkin, a fossil, a pool of water, a birdhouse hung up, a toy rocket lifting off, a clam awake with its pearl, a kite up in the breeze, a race flag raised by the track. */
@@ -3686,6 +3698,43 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "funfair-champion": { tone: "#ffb4f5", art: <Fairground /> },
   "funfair-animals": { tone: "#fff0c9", art: <SoftAnimal /> },
   "funfair-tunes": { tone: "#ffdbe8", art: <Tunes world="funfair" motif={<PaperLantern x={7.5} y={3} size={0.95} />} /> },
+  "airfield-star": {
+    tone: "#c9e6ff",
+    art: (
+      <>
+        <StarWings />
+        <Star y={25} size={14.5} />
+      </>
+    ),
+  },
+  "glider-friend": {
+    tone: "#fff0c4",
+    art: (
+      <>
+        <LittleGlider />
+        <Heart x={42} y={7.5} size={0.26} />
+      </>
+    ),
+  },
+  "ring-racer": { tone: "#bfe9ff", art: <PlaneThroughRing /> },
+  "sky-drawer": { tone: "#d3e2ff", art: <DrawnKite /> },
+  "parcel-pilot": { tone: "#ffe6c9", art: <ParcelDrop /> },
+  "photo-flyer": { tone: "#ffd9e6", art: <PhotoOfHeart /> },
+  "tower-captain": { tone: "#d5f0d6", art: <TwoHeights /> },
+  "level-loader": { tone: "#cfeef0", art: <LevelHolds /> },
+  "airfield-gems": {
+    tone: "#dcd9ff",
+    art: (
+      <>
+        <SmallGem />
+        <TwoClouds />
+        <Sparkle x={40.5} y={11} size={3.8} />
+      </>
+    ),
+  },
+  "airfield-champion": { tone: "#b8c0ff", art: <AirfieldView /> },
+  "airfield-pinwheels": { tone: "#c8f0df", art: <BigPinwheel /> },
+  "airfield-tunes": { tone: "#ffe9d6", art: <Tunes world="airfield" motif={<SingingBlades x={8.5} y={11} size={0.85} />} /> },
 };
 
 interface BadgeStickerProps {

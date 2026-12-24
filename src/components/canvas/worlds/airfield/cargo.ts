@@ -16,7 +16,7 @@ import type { Point3 } from "@/game/world/types";
 import { at, box, disc, extrude, merge, mirrored, paintFaces, part, rod, skin, turned, type Vec3 } from "../../lib/geometry";
 import { flatGlyph } from "../../minigames/glyphs";
 import { bar, type Geo, glazed, rail, smooth, type Writing } from "./kit";
-import { PAINT, PLANES, WOOD } from "./palette";
+import { CRATE_PAINTS, PAINT, WOOD } from "./palette";
 import { buildPropeller, buildWing } from "./planes";
 
 /** Her measures: how high her underside, the floor and the roof of her holds and her back are, half her width, how far one hold is from the next, how wide each is, and where the straight part of her body ends. */
@@ -241,12 +241,6 @@ export function buildTrestle(): Geo {
 // ---------------------------------------------------------------------------
 
 export type Loader = "milo" | "rufus";
-
-/** What the crates are painted: Rufus's as his plane is, and Milo's blue. */
-export const CRATE_PAINTS: Readonly<Record<Loader, { wood: string; edge: string }>> = {
-  milo: { wood: PAINT.sky, edge: PAINT.skyDeep },
-  rufus: { wood: PLANES.rufus.color, edge: "#c8640c" },
-};
 
 /** The sign on a crate, seen from ahead: a rabbit's head with its two long ears, or a rhino's horn. */
 function crateSign(whose: Loader): THREE.Shape[] {

@@ -6,6 +6,7 @@ import { GARDEN_FACES } from "./gardenArt";
 import { CITY_FACES } from "./cityFaces";
 import { CASTLE_FACES } from "./castleArt";
 import { FUNFAIR_FACES } from "./funfairFaces";
+import { AIRFIELD_FACES } from "./airfieldFaces";
 import { spikePoints } from "./points";
 import { ANGUS, CLYDE, DAPHNE, FREDDIE, GILBERT, MAGGIE, PIPPA } from "./railwayArt";
 
@@ -1618,6 +1619,7 @@ const FACES: Record<FaceId, { backdrop: string; art: ReactNode }> = {
   ...CITY_FACES,
   ...CASTLE_FACES,
   ...FUNFAIR_FACES,
+  ...AIRFIELD_FACES,
   milo: {
     backdrop: "#c8f0d0",
     art: (

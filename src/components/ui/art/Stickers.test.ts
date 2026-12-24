@@ -25,8 +25,10 @@ const TOWN_STICKERS = stickersFrom("town-star");
 const HARBOUR_STICKERS = stickersFrom("harbour-star");
 /** And Dewdrop Garden's, after them. */
 const GARDEN_STICKERS = stickersFrom("garden-star");
-/** And Lantern Fair's, the last of all. */
+/** And Lantern Fair's. */
 const FUNFAIR_STICKERS = stickersFrom("funfair-star");
+/** And Skylark Airfield's, the last of all. */
+const AIRFIELD_STICKERS = stickersFrom("airfield-star");
 
 describe("the stickers to earn", () => {
   it("has a picture of its own for every sticker on the island, on a colour", () => {
@@ -75,6 +77,15 @@ describe("the stickers to earn", () => {
     expect(new Set(FUNFAIR_STICKERS.map((id) => tone(badge(id)))).size).toBeGreaterThan(8);
     expect(tone(badge("funfair-champion"))).toBe(worldTone("funfair"));
   });
+
+  it("has twelve for Skylark Airfield, each on a color of its own", () => {
+    expect(AIRFIELD_STICKERS).toHaveLength(12);
+    expect(AIRFIELD_STICKERS[11]).toBe("airfield-tunes");
+    // The airfield's own blue is a little deeper than most tickets, for its white clouds and yellow plane to show on.
+    for (const id of AIRFIELD_STICKERS) expect(lightness(tone(badge(id))), id).toBeGreaterThan(id === "airfield-champion" ? 0.8 : 0.85);
+    expect(new Set(AIRFIELD_STICKERS.map((id) => tone(badge(id)))).size).toBe(12);
+    expect(tone(badge("airfield-champion"))).toBe(worldTone("airfield"));
+  });
 });
 
 describe("the pictures of the worlds", () => {
@@ -84,6 +95,11 @@ describe("the pictures of the worlds", () => {
 
   it("puts the fair's ticket on a dusky pink well apart from every other world's", () => {
     for (const world of WORLD_IDS) if (world !== "funfair") expect(apart(worldTone("funfair"), worldTone(world)), world).toBeGreaterThan(0.07);
+  });
+
+  it("puts the airfield's ticket on the blue of the sky high up, well apart from every other world's", () => {
+    for (const world of WORLD_IDS) if (world !== "airfield") expect(apart(worldTone("airfield"), worldTone(world)), world).toBeGreaterThan(0.08);
+    expect(blueness(worldTone("airfield"))).toBeGreaterThan(0.05);
   });
 
   it("has a picture and a colour for every world, no two the same", () => {

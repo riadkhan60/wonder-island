@@ -212,6 +212,23 @@ The whole suite after Task 13: 12,039 of 12,115 tests pass. The 76 that do not a
   Ruling: a number counts as flown through at 3.4 m from its middle if it comes next, and only at 2.3 m if it does not — whoever brushes a wrong one on the way is not told so.
   Left for later (Task 23): the plates, the photo card, the names and the buttons of the three; on the upright phone the stand-in Brake button covers a puff of Sky Drawing and a corner of the photo frame, and the stand-in plate the top of the map. The photo card shows `photos[thing]`, turned by quarter turns in round 3; Milo's own pictures are the same photographs, for the frame takes the thing in whole.
 
+- Task 22 (faces, stickers and icons): done. 19 tests new or longer; 63 deliberate breaks, of which three
+  went unnoticed: two that only changed a small part of a face to something hardly different, left alone, and
+  one that put two stickers on the same colour, now caught (each of the twelve is on a colour of its own).
+  Types and lint clean but for the two lists that wait (the keys of the games and the sounds). Looked at: the
+  seven portraits and the twelve stickers, large and as small as they are shown; the sticker book on a wide
+  screen and an upright phone; the buttons for the plane, the parachute and the pinwheels.
+  Ruling: the ticket is periwinkle (#b8c0ff) — of the blues of the sky it is the one that is not already
+  another island's — if wrong, one value in `Stickers.tsx`.
+  Ruling: while she is in the air the button shows a parachute and says "Jump out", on the ground "Hop out of
+  the plane" — the same press does two very different things, and a child should know which — if wrong, the
+  `aloft` line in `playButton.ts`.
+  Ruling: what the stickers show is true in the games (the kite counts in twos, both heights have the same
+  digits, the load is level) and is tested — a sticker with a wrong sum on it teaches the wrong sum — if
+  wrong, nothing.
+  Ruling: the small tables of the play button, the notes, the way back and the sticker book were filled here
+  rather than with the pads — they were one line each — if wrong, nothing.
+
 ## Asked for while this was being built
 
 - 2026-12-24: after this island there is to be a last chapter, in which Milo saves every single animal and

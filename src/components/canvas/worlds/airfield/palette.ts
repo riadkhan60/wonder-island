@@ -190,6 +190,12 @@ export const PLANES = {
   rufus: { color: "#ff8a1e", tip: "#5b667e", sign: { crate: "#ffe3b8", band: "#a8622a" } },
 } as const;
 
+/** What the crates of Level Load are painted: Rufus's as his plane is, and Milo's blue. */
+export const CRATE_PAINTS = {
+  milo: { wood: PAINT.sky, edge: PAINT.skyDeep },
+  rufus: { wood: PLANES.rufus.color, edge: "#c8640c" },
+} as const;
+
 /** What all the planes are made of besides: cream bellies, white bands and floats, brown leather, dark insides. */
 export const PLANE_TRIM = {
   belly: "#fff3dc",
