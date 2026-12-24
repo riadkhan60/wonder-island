@@ -96,10 +96,11 @@ export const ROAD_MARKS = {
   chequer: 1,
   /** How wide the stripe across the road is at each of the other places a lap is counted. */
   stripe: 0.7,
-  /** A place on the starting grid: how far ahead of its middle the bar across its front is, how far to either side of its middle the bar reaches, and how far back from the bar the arm at either end runs. */
+  /** A place on the starting grid: how far ahead of its middle the bar across its front is, how far to either side of its middle the bar reaches, how far back from the bar the arm at either end runs, and how far behind the last places the dashes down the middle begin. */
   gridAhead: 1.4,
   gridHalf: 0.42,
   gridArm: 0.9,
+  gridBehind: 1.6,
 } as const;
 
 /**
@@ -158,7 +159,7 @@ function roadArrow(brush: Brush, tip: number, middle: number): void {
 }
 
 function paintCircuit(brush: Brush): void {
-  const { line, kerb, block, dash, chequer, stripe, gridAhead, gridHalf, gridArm } = ROAD_MARKS;
+  const { line, kerb, block, dash, chequer, stripe, gridAhead, gridHalf, gridArm, gridBehind } = ROAD_MARKS;
   // The road in bands from its left edge to its right. Every block is cut into
   // the same bands, so that no corner of one lies part way along the side of another.
   const across = [-HALF, -HALF + line, -HALF + kerb, -dash / 2, dash / 2, HALF - kerb, HALF - line, HALF];
@@ -172,13 +173,14 @@ function paintCircuit(brush: Brush): void {
     );
   }
   // The dashes down the middle stop short of the starting grid, where karts stand down the middle as well.
-  const gridBack = LAP_LENGTH + GRID[GRID.length - 1].along - gridAhead;
+  const gridBack = LAP_LENGTH + GRID[GRID.length - 1].along - gridBehind;
   for (let k = 0; k < BLOCKS; k++) {
     const near = rows[k];
     // The last block ends exactly where the first began.
     const far = rows[(k + 1) % BLOCKS];
     const bend = bends(k);
-    const dash = k % 4 < 2 && (k + 1) * block < gridBack;
+    // Two blocks of dash and two of gap; and no half dash in front of the grid.
+    const dash = k % 4 < 2 && (k - (k % 4) + 2) * block < gridBack;
     const kerbColour = k % 2 === 0 ? ROAD.kerbRed : ROAD.kerbWhite;
     const colours = [
       bend ? kerbColour : ROAD.line,

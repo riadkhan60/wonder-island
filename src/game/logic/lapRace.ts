@@ -2,9 +2,9 @@
  * The Canyon Cup of Turbo Canyon, with Zola the cheetah.
  *
  * Milo races every friend he has made on the island: the friends from every
- * world, Skip, Pepper and Monty, and the three marmots from Breezy Peaks,
- * a hundred and five karts in all. They drive laps of the circuit: two in the first
- * round, three after that. Milo's kart is the child's to drive, all the way
+ * world, Skip, Pepper and Monty, and the three marmots from Breezy Peaks, a
+ * hundred and twelve karts in all. They drive laps of the circuit: two in the
+ * first round, three after that. Milo's kart is the child's to drive, all the way
  * round: go, brake and the wheel. The others drive themselves, with the same
  * pedals and the same kart.
  *
@@ -27,6 +27,7 @@
  * slowed by its own share of a bump and no more, so nobody is shoved off the
  * road, and the others never push Milo at all.
  */
+import { clamp, inverseLerp } from "@/game/core/math";
 import { createRng, randInt, randRange, shuffle } from "@/game/core/rng";
 import { aheadAlong, nearestNear, poseAt, wrapAlong, type Track } from "@/game/world/track";
 import { CUP_FIELD, type RacerId } from "./cupField";
@@ -76,16 +77,16 @@ export const CUP = {
    * the others in front of him: as many as a child who drives well can get
    * past in two laps. The rest of the field starts behind him.
    */
-  miloFrom: 0.15,
-  miloTo: 0.26,
+  miloFrom: 0.143,
+  miloTo: 0.241,
   /**
    * Raced again with the others held under his pace, he starts nearer the
    * front: between these shares of the way back, with from five to twelve of
    * the whole field in front of him, so that he is not long in the crowd
    * behind them in the first bends.
    */
-  againFrom: 0.05,
-  againTo: 0.114,
+  againFrom: 0.045,
+  againTo: 0.107,
   /**
    * The others line up in roughly the order of their pace, the quicker
    * towards the front: each is drawn up to this many places either way of
@@ -129,14 +130,16 @@ export const CUP = {
   hurryOver: 40,
   /**
    * A racer further than this behind Milo picks up, more and more until it is
-   * this far behind, where it drives this much quicker than its own pace: so
-   * many karts are strung out so far round the circuit that the last of them
-   * would be a lap behind by the end, and in the way of whoever is racing for
-   * the line. None of them can be seen back there until they are close.
+   * this far behind, where it drives at this share of the kart's best however
+   * gentle it is by itself. So many karts are strung out so far round the
+   * circuit that the last of them would be a lap behind by the end otherwise,
+   * and in the way of whoever is racing for the line; and a child much quicker
+   * than the others he races again would come round behind them and be stuck
+   * there. None of them can be seen back there until they are close.
    */
-  rally: 0.25,
+  rally: 0.9,
   rallyFrom: 40,
-  rallyBy: 160,
+  rallyBy: 140,
   ceiling: 0.97,
   /** A stripe counts for a kart within this of the middle of the road, and a kart is at a stripe within this far along the road of it. */
   markReach: 10,
@@ -354,14 +357,13 @@ export function bandedPace(base: number, gap: number): number {
 }
 
 /**
- * The pace a racer whose own pace is `base` drives at `behind` metres back
- * from Milo (ahead of him, if less than nothing), where it would go at
- * `usual` beside him: the same until it is a long way back, and then quicker
- * and quicker, though never the kart's very best.
+ * The pace a racer drives at `behind` metres back from Milo (ahead of him, if
+ * less than nothing), where it would go at `usual` beside him: the same until
+ * it is a long way back, and then quicker and quicker, though never the
+ * kart's very best.
  */
-export function ralliedPace(base: number, usual: number, behind: number): number {
-  const share = Math.max(0, Math.min(1, (behind - CUP.rallyFrom) / (CUP.rallyBy - CUP.rallyFrom)));
-  return share === 0 ? usual : Math.min(CUP.ceiling, usual + (base * (1 + CUP.rally) - usual) * share);
+export function ralliedPace(usual: number, behind: number): number {
+  return Math.max(usual, CUP.rally * clamp(inverseLerp(CUP.rallyFrom, CUP.rallyBy, behind), 0, 1));
 }
 
 /**
@@ -508,7 +510,7 @@ function planFor(state: CupState, who: number, t: number, course: CupCourse, lea
   const rival = state.rivals[who - 1];
   if (rival.home === null) {
     const own = racerPlan(rival, t - state.went);
-    return { lane: own.lane, pace: ralliedPace(own.pace, bandedPace(own.pace, lead), state.milo.progress - rival.progress) };
+    return { lane: own.lane, pace: ralliedPace(bandedPace(own.pace, lead), state.milo.progress - rival.progress) };
   }
   if (rival.home <= CUP.podium) return pullUp(rival.driver.along, course.home[rival.home - 1], track);
   return { lane: CUP.cruiseLane, pace: CUP.cruisePace };

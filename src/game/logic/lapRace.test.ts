@@ -107,16 +107,16 @@ const setDown = (rival: Rival, along: number, side: number, pace = rival.pace, s
 const pairOf = (a: number, b: number, karts: number) => a * karts - (a * (a + 1)) / 2 + (b - a - 1);
 
 describe("the field of the Canyon Cup", () => {
-  it("is every friend from every world, with Skip, Pepper, Monty and the marmots: a hundred and five karts on the grid with Milo's, each in a place of its own", () => {
+  it("is every friend from every world, with Skip, Pepper, Monty and the marmots: a hundred and twelve karts on the grid with Milo's, each in a place of its own", () => {
     const state = startCup(1, 1, 7, 100, CANYON_CUP);
     expect(state.phase).toBe("ready");
     expect(state.rivals.map((rival) => rival.id)).toEqual(CUP_FIELD);
-    expect(state.rivals).toHaveLength(104);
-    expect(GRID).toHaveLength(105);
+    expect(state.rivals).toHaveLength(111);
+    expect(GRID).toHaveLength(112);
     const entrants = [state.milo, ...state.rivals];
     const slots = entrants.map((entrant) => slotOf(entrant.kart));
     expect(Math.min(...slots)).toBe(0);
-    expect(new Set(slots).size).toBe(105);
+    expect(new Set(slots).size).toBe(112);
     for (const [i, entrant] of entrants.entries()) {
       expect(entrant.kart.speed).toBe(0);
       expect(entrant.progress).toBe(GRID[slots[i]].along);
@@ -127,7 +127,7 @@ describe("the field of the Canyon Cup", () => {
     expect(state.placing).toBeNull();
     expect(state.homes).toBe(0);
     // Every pair of karts is kept an eye on, for whether they are touching.
-    expect(state.touching).toHaveLength((105 * 104) / 2);
+    expect(state.touching).toHaveLength((112 * 111) / 2);
   });
 
   it("starts Milo part-way down the grid, with racers in front of him and behind him: his place counts the karts in front", () => {
@@ -1366,17 +1366,24 @@ describe("the other racers' pace", () => {
 
   it("picks up for a racer a long way behind Milo, more the further back it is, though never to the kart's best: the back of the field keeps with the rest", () => {
     // Anywhere near him it drives as it would beside him, easing off or hurrying with the others.
-    for (const usual of [0.35, 0.5, 0.53]) for (const behind of [-300, 0, CUP.rallyFrom]) expect(ralliedPace(0.5, usual, behind)).toBe(usual);
-    // Far back, it goes as much quicker than its own pace as it ever does, however much the others are easing off just then.
-    for (const usual of [0.35, 0.5, 0.53]) for (const behind of [CUP.rallyBy, 400]) expect(ralliedPace(0.5, usual, behind)).toBeCloseTo(0.5 * (1 + CUP.rally), 12);
+    for (const usual of [0.03, 0.35, 0.5, 0.95]) for (const behind of [-300, 0, CUP.rallyFrom]) expect(ralliedPace(usual, behind)).toBe(usual);
+    // Far back, it goes about as quick as the quickest, however gentle it is by itself and however much the others are easing off just then.
+    for (const usual of [0.03, 0.1, 0.35, 0.5]) for (const behind of [CUP.rallyBy, 400]) expect(ralliedPace(usual, behind)).toBeCloseTo(CUP.rally, 12);
+    expect(CUP.rally).toBeGreaterThanOrEqual(CUP.quickest);
+    expect(CUP.rally).toBeLessThanOrEqual(CUP.ceiling);
     // Steadily: the further back, the quicker, with no jumps.
-    for (let behind = 0; behind < 200; behind += 1) {
-      expect(ralliedPace(0.5, 0.35, behind + 1)).toBeGreaterThanOrEqual(ralliedPace(0.5, 0.35, behind));
-      expect(ralliedPace(0.5, 0.35, behind + 1) - ralliedPace(0.5, 0.35, behind)).toBeLessThan(0.01);
+    for (const usual of [0.03, 0.35, 0.5]) {
+      for (let behind = 0; behind < 400; behind += 1) {
+        expect(ralliedPace(usual, behind + 1)).toBeGreaterThanOrEqual(ralliedPace(usual, behind));
+        expect(ralliedPace(usual, behind + 1) - ralliedPace(usual, behind)).toBeLessThan(0.01);
+      }
     }
-    expect(ralliedPace(0.88, 0.88, 400)).toBe(CUP.ceiling);
+    // One that goes quicker still by itself does not slow down for it.
+    for (const behind of [CUP.rallyBy, 400]) expect(ralliedPace(0.95, behind)).toBe(0.95);
     // Only out of his sight behind him: whoever he can see back there is not suddenly quicker for it.
     expect(CUP.rallyFrom).toBeGreaterThanOrEqual(30);
+    // And long before he could come round behind the last of them: they are strung out over a good hundred and fifty metres of the lap themselves.
+    expect(CUP.rallyBy).toBeLessThan(LAP_LENGTH / 2);
   });
 
   it("keeps the back of the field from being lapped: nobody near the front comes up behind karts a lap down on their way to the line", () => {
@@ -1391,6 +1398,18 @@ describe("the other racers' pace", () => {
       expect(furthest, `${seed}`).toBeGreaterThan(100);
       expect(furthest, `${seed}`).toBeLessThan(LAP_LENGTH - 30);
     }
+  }, 120_000);
+
+  it("keeps the back of the field from being lapped by a child who is far quicker than all the others, raced again: he never comes round behind the last of them, to be stuck there", () => {
+    // Raced again for the third time by a child who only just got round before, and now drives at half the kart's best: five times the pace of the others.
+    const start = play(startCup(1, 4, 104, 0, CANYON_CUP, CUP_FIELD, 0.12), idle, 5, saw("go"), undefined, 30).state;
+    let furthest = 0;
+    const race = play(start, driving({ lane: 0, pace: 0.5 }, 30), 400, saw("done"), (state) => {
+      furthest = Math.max(furthest, state.milo.progress - Math.min(...state.rivals.map((rival) => rival.progress)));
+    }, 30);
+    expect(of(race.events, "done")).toHaveLength(1);
+    expect(furthest).toBeGreaterThan(100);
+    expect(furthest).toBeLessThan(LAP_LENGTH - 100);
   }, 120_000);
 
   it("really is how they drive: down the straight, slower than their own pace with Milo left far behind, and quicker with him ahead", () => {

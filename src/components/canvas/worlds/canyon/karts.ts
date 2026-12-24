@@ -609,6 +609,8 @@ const RIDE = {
   /** The longest and the widest what shows of it may be, so that it keeps clear of the little one in front of it and of its grown-up. */
   length: 0.24,
   width: 0.3,
+  /** And how far out to either side it may be where it is down inside its basket, between the two walls. */
+  inside: 0.112,
 } as const;
 
 /** Where each of a family's little ones sits in their grown-up's kart: the middle of their seat, on the rim of their basket. */
@@ -632,6 +634,14 @@ function above(geometry: THREE.BufferGeometry, y: number): THREE.Box3 {
   return shown;
 }
 
+/** How far out to either side a model reaches below a height. */
+function halfWidthBelow(geometry: THREE.BufferGeometry, y: number): number {
+  const positions = geometry.attributes.position;
+  let widest = 0;
+  for (let i = 0; i < positions.count; i++) if (positions.getY(i) <= y) widest = Math.max(widest, Math.abs(positions.getX(i)));
+  return widest;
+}
+
 /** How high the top of a little one's eyes is, as it stands at home. */
 function eyeHeight(geometry: THREE.BufferGeometry): number {
   const eye = new THREE.Color(MILO.eye);
@@ -650,7 +660,9 @@ function eyeHeight(geometry: THREE.BufferGeometry): number {
  * as it can be, up to a most, with what shows of it no longer or wider than
  * its seat; the smaller it is made, the further its eyes are from the rim of
  * the model's own size and the more of it shows, so the two are settled
- * together, a few times over. What shows of it is in the middle of its seat.
+ * together, a few times over. One that holds its arms out is made smaller
+ * still, until they are over the rim and not through the sides of the basket.
+ * What shows of it is in the middle of its seat.
  */
 export function buildRider(kind: LittleKind): THREE.BufferGeometry {
   const model = getLittleOneGeometry(kind);
@@ -660,6 +672,8 @@ export function buildRider(kind: LittleKind): THREE.BufferGeometry {
     const shown = above(model, eyes - RIDE.eyes / scale);
     scale = Math.min(RIDE.most, RIDE.length / (shown.max.z - shown.min.z), RIDE.width / (shown.max.x - shown.min.x));
   }
+  const reaches = () => halfWidthBelow(clipBelow(model, eyes - (RIDE.eyes + RIDE.dip) / scale), eyes - RIDE.eyes / scale) * scale;
+  while (reaches() > RIDE.inside) scale *= 0.98;
   const rim = eyes - RIDE.eyes / scale;
   const shown = above(model, rim);
   return clipBelow(model, rim - RIDE.dip / scale)

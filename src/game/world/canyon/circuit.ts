@@ -176,23 +176,23 @@ export interface GridSlot {
 export const GRID_ACROSS: readonly number[] = [-3.5, -1.75, 0, 1.75, 3.5];
 
 /** How far back from the line the front row waits, and how far behind each kart the next in its lane. */
-const GRID_FRONT = -4;
-const GRID_ROW = 2.8;
+const GRID_FRONT = -3.4;
+const GRID_ROW = 2.65;
 
 /** The lanes of a row in the order of its places: the three that stand in front, left to right, and then the two between them, half a row further back. */
 const ROW_LANES = [0, 2, 4, 1, 3] as const;
 
 /**
- * A place for everyone in the Cup: ninety-eight friends, six racers, and
- * Milo. Five lanes of karts, every other lane half a row behind the ones
+ * A place for everyone in the Cup: a hundred and five friends, six racers,
+ * and Milo. Five lanes of karts, every other lane half a row behind the ones
  * beside it, as real racing karts line up: five lanes would be too close side
  * by side, and this way every kart has as much room as four abreast would
  * give it. The front comes first, and left to right across each row. The
- * start straight reaches forty metres back from the line, so the last eight
+ * start straight reaches forty metres back from the line, so the last nine
  * rows wait round the last bend, the very last just in front of the stripe
- * in the middle of it.
+ * in the middle of it: there is no room for another row.
  */
-export const GRID: readonly GridSlot[] = Array.from({ length: 105 }, (_, i) => {
+export const GRID: readonly GridSlot[] = Array.from({ length: 112 }, (_, i) => {
   const lane = ROW_LANES[i % ROW_LANES.length];
   const back = Math.floor(i / ROW_LANES.length) + (lane % 2) / 2;
   return { along: GRID_FRONT - back * GRID_ROW, side: GRID_ACROSS[lane] };

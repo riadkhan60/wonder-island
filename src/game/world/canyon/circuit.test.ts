@@ -131,19 +131,19 @@ describe("finding the road", () => {
 
 describe("the starting grid", () => {
   it("lines up a kart for everyone in the Cup behind the start line: five lanes, every other one half a row further back, front first", () => {
-    // Ninety-eight friends, six racers, and Milo.
-    expect(GRID).toHaveLength(105);
+    // A hundred and five friends, six racers, and Milo.
+    expect(GRID).toHaveLength(112);
     const lanes = GRID_ACROSS.length;
     expect(lanes).toBe(5);
     for (let row = 0; row < GRID.length / lanes; row++) {
       const slots = GRID.slice(row * lanes, row * lanes + lanes);
-      // Three in front, by either edge and in the middle of the road; and two behind them, each between two of those.
-      expect(slots.map((slot) => slot.side), `row ${row}`).toEqual([0, 2, 4, 1, 3].map((lane) => GRID_ACROSS[lane]));
+      // Three in front, by either edge and in the middle of the road; and two behind them, each between two of those. The last row is as long as it has to be.
+      expect(slots.map((slot) => slot.side), `row ${row}`).toEqual([0, 2, 4, 1, 3].slice(0, slots.length).map((lane) => GRID_ACROSS[lane]));
       expect(new Set(slots.slice(0, 3).map((slot) => slot.along)).size, `row ${row}`).toBe(1);
-      expect(new Set(slots.slice(3).map((slot) => slot.along)).size, `row ${row}`).toBe(1);
+      expect(new Set(slots.slice(3).map((slot) => slot.along)).size, `row ${row}`).toBeLessThanOrEqual(1);
       const next = GRID[(row + 1) * lanes];
-      // A kart's own length from nose to tail, and about half of it again to the one in front in its own lane.
-      if (next) expect(slots[0].along - next.along, `row ${row}`).toBeCloseTo(2.8, 9);
+      // A kart's own length from nose to tail, and not quite half of it again to the one in front in its own lane.
+      if (next) expect(slots[0].along - next.along, `row ${row}`).toBeCloseTo(2.65, 9);
       if (next) expect(slots[0].along - slots[3].along, `row ${row}`).toBeCloseTo((slots[0].along - next.along) / 2, 9);
     }
     // Nobody comes before a kart that stands further forward.

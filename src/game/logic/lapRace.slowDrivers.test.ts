@@ -39,7 +39,7 @@ describe("slow children against the whole field", () => {
     }
   }, 300_000);
 
-  it("come in the first three by the third time they race a round again, at a tenth of the kart's best, or standing still half the time", () => {
+  it("come in the first three by the second time they race a round again, at a tenth of the kart's best, or standing still half the time", () => {
     /** A child who drives at half the kart's best for ten seconds, then stops to look about for ten, and so on all the way round. */
     const dawdling = (): Child => {
       const drive = driving({ lane: 0, pace: 0.5 }, 30);
@@ -48,15 +48,17 @@ describe("slow children against the whole field", () => {
     const creeping = () => driving({ lane: 0, pace: 0.1 }, 30);
     // What each of them managed the time before, among so many others.
     for (const [who, child, managed] of [
-      ["creeping", creeping, 0.09],
-      ["dawdling", dawdling, 0.12],
+      ["creeping", creeping, 0.1],
+      ["dawdling", dawdling, 0.19],
     ] as const) {
-      const start = play(startCup(1, 4, 104, 0, CANYON_CUP, CUP_FIELD, managed), idle, 5, saw("go"), undefined, 30).state;
+      const start = play(startCup(1, 3, 104, 0, CANYON_CUP, CUP_FIELD, managed), idle, 5, saw("go"), undefined, 30).state;
       const race = play(start, child(), 900, saw("done"), undefined, 30);
       const done = of(race.events, "done");
       expect(done, who).toHaveLength(1);
       expect(done[0].placing, who).toBeLessThanOrEqual(CUP.podium);
       expect(done[0].passed, who).toBe(true);
+      // Never held up behind the last of the others, a lap further on: not even the one who is far quicker than they are, half the time.
+      expect(race.state.took!, who).toBeLessThan(who === "dawdling" ? 400 : 700);
     }
   }, 300_000);
 });

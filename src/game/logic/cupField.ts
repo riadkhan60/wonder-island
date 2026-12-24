@@ -20,7 +20,7 @@ export type RacerId = NpcId | "skip" | "pepper" | "monty" | MarmotId;
  * the race has been tried with them; until then its friends stay at home and
  * the Cup is just as it was.
  */
-export const CUP_WORLD_IDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "city", "castle", "funfair"] as const satisfies readonly WorldId[];
+export const CUP_WORLD_IDS = ["forest", "snow", "beach", "meadow", "valley", "savanna", "jungle", "moon", "reef", "peaks", "canyon", "town", "railway", "harbour", "garden", "city", "castle", "funfair", "airfield"] as const satisfies readonly WorldId[];
 export type CupWorldId = (typeof CUP_WORLD_IDS)[number];
 
 const hasJoined = (world: World): world is World & { id: CupWorldId } => (CUP_WORLD_IDS as readonly WorldId[]).includes(world.id);

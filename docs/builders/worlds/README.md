@@ -17,6 +17,7 @@ names and must be unlike every other id on the island. The files for the last th
 | `city` | kora koala, jett lynx, ada crow, gordon gorilla, greta gecko, iris lemur, pascal platypus | `joey`; Widget, Gadget, Gizmo, Sprocket, Rivet |
 | `castle` | esme dragon, leo lion, cordelia swan, percy peacock, tabitha tiger, walter wolf, pandora panda | `dragonet`; Toasty, Dimple, Wisp, Cinder, Waffle |
 | `funfair` | vera bat, paco pangolin, posy possum, kiri kiwi, tulip tapir, wallace wombat, nina nightingale | `batling`; Dusky, Velvet, Echo, Inky, Tinsel |
+| `airfield` (19 Skylark Airfield, made after them) | suki sugar glider, amelia goose, marco macaw, stefan stork, quinn quokka, yasmin yak, rufus rhino | `glider`; Puff, Gust, Breeze, Flit, Drift |
 
 If you need another name (a pony, a robot, a racer), check it against every list on this page and
 search the code for it first, and write it in your handover so the others can see it.

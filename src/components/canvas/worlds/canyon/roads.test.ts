@@ -433,6 +433,12 @@ describe("the circuit", () => {
       }
     }
     expect(dashes).toBeGreaterThan(55);
+    // Right up to the starting grid: the last whole dash there is room for behind its last karts.
+    const lastKart = LAP_LENGTH + GRID[GRID.length - 1].along;
+    const lastDash = Math.max(...samples.flat().filter((sample) => sample.colour === ROAD.dash && sample.at < lastKart).map((sample) => sample.at));
+    expect(lastKart - lastDash).toBeGreaterThan(1);
+    expect(lastKart - lastDash).toBeLessThan(ROAD_MARKS.gridBehind + 4 * ROAD_MARKS.block);
+    expect(ROAD_MARKS.gridBehind).toBeLessThan(2);
     // A dash is a stripe, not a lane: narrow, with tarmac close on either side.
     expect(ROAD_MARKS.dash).toBeGreaterThanOrEqual(0.3);
     expect(ROAD_MARKS.dash).toBeLessThanOrEqual(0.6);

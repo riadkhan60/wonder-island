@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { KART } from "@/game/logic/kart";
 import { CUP_FIELD, CUP_WORLDS, type RacerId } from "@/game/logic/cupField";
 import { MARMOTS } from "@/game/logic/sledRace";
-import { apart, lightness } from "@/test/colours";
+import { apart, lightness, seen as weighed, strength } from "@/test/colours";
 import { miloBody, skeleton } from "@/test/miloBody";
 import { difference, frameAround, picture } from "@/test/pictures";
 import { heldPose } from "../../characters/miloRide";
@@ -300,8 +300,13 @@ describe("the karts", () => {
       expect(apart(dark, color), world).toBeLessThan(0.15);
       for (const [other, look] of teams) if (other !== world) expect(apart(color, look.color), `${world} and ${other}`).toBeGreaterThan(0.09);
     }
-    // Milo's is the one red kart, so that a child can always find their own.
-    for (const id of CUP_FIELD) expect(apart(kartLook(id).color, KARTS.milo.color), id).toBeGreaterThan(0.14);
+    // Milo's is the one red kart, so that a child can always find their own: what comes near his red is not half as strong.
+    const hue = (colour: string) => Math.atan2(weighed(colour)[2], weighed(colour)[1]);
+    for (const id of CUP_FIELD) {
+      const { color } = kartLook(id);
+      expect(apart(color, KARTS.milo.color), id).toBeGreaterThan(0.14);
+      if (Math.abs(hue(color) - hue(KARTS.milo.color)) < 0.4) expect(strength(color), id).toBeLessThan(strength(KARTS.milo.color) / 2);
+    }
     // The canyon's racers and the marmots race in the colours they are known by.
     for (const id of RACER_IDS) expect(kartLook(id), id).toEqual(KARTS[id]);
     for (const { id } of MARMOTS) expect(kartLook(id), id).toEqual(SLED_COLOURS[id]);
@@ -657,7 +662,8 @@ describe("the little ones riding in their grown-up's kart", () => {
         expect(shown.max.y - KART_BASKETS.rim, name).toBeGreaterThan(0.08);
         expect(shown.max.y - KART_BASKETS.rim, name).toBeLessThan(0.2);
         expect(shown.max.y, name).toBeLessThan(grownUp.max.y - 0.25);
-        expect(Math.max(shown.max.x - shown.min.x, shown.max.z - shown.min.z), name).toBeGreaterThan(0.08);
+        // As big as its seat has room for: about as long as that is, or with its arms out over the rim about as wide.
+        expect(Math.max(shown.max.x - shown.min.x, shown.max.z - shown.min.z), name).toBeGreaterThan(0.21);
       });
     }
   });
@@ -785,7 +791,7 @@ describe("the field far off: each racer and family drawn simpler the further off
     return made.get(id)!;
   };
 
-  it("draws each racer close up just as they are made, and simpler at each level further off: far off, in under a third of the triangles, the whole field in under 75,000", () => {
+  it("draws each racer close up just as they are made, and simpler at each level further off: far off, in under a third of the triangles, the whole field in under 80,000", () => {
     expect(KART_DETAIL[0]).toBe(0);
     for (let i = 1; i < KART_DETAIL.length; i++) expect(KART_DETAIL[i]).toBeGreaterThan(KART_DETAIL[i - 1]);
     let field = 0;
@@ -798,7 +804,7 @@ describe("the field far off: each racer and family drawn simpler the further off
       expect(triangles(levels[3]), id).toBeLessThan(triangles(levels[2]));
       field += triangles(levels[3]);
     }
-    expect(field).toBeLessThan(75_000);
+    expect(field).toBeLessThan(80_000);
   }, 60_000);
 
   it("keeps each racer's size, and draws them looking just as they do close up from where each simpler shape takes over", () => {

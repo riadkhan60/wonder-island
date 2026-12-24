@@ -299,6 +299,33 @@ The whole suite after Task 13: 12,039 of 12,115 tests pass. The 76 that do not a
   seen is wrong — if wrong, nothing.
   Left for later: the README's numbers for the sounds (Task 26).
 
+- Task 25 (the Canyon Cup with 112 karts): done. 16 tests new or longer; 32 deliberate breaks, of which five went
+  unnoticed the first time: four are caught now, and one makes a little dragon a tenth smaller, which nobody could
+  see. Types and lint clean. Looked at the seven new racers and the gliders in their baskets from three sides, and
+  at the grid, the start and the race in the running game: Suki, Amelia, Marco, Stefan, Quinn, Yasmin and Rufus sit
+  as they should, and their dark leather is brown beside Milo's red. 101 draw calls and 428,000 triangles on the
+  full grid on Medium, 363,000 on the way; 61 and 282,000 on Low at the size of a phone held sideways: no more than
+  with 105 karts, as the far ones are drawn simply.
+  Ruling: the front row of the grid stands 3.4 m behind the line and the rows are 2.65 m apart (they were 4 and 2.8),
+  so that all 112 fit in front of where the lap begins again, with more than two metres between any two — the grid
+  is full now: another island's friends need a second road or shorter rows — if wrong, two numbers.
+  Ruling: Milo has 16 to 27 karts in front of him the first time, and 5 to 12 when he races a round again, as he had
+  among 105 — his chances are the same: a perfect driver wins nine races in ten, a steady one is second as a rule,
+  one at half the kart's best comes 19th to 28th — if wrong, four numbers of `CUP`.
+  Ruling: a racer out of sight behind Milo keeps up with him whatever its own pace: from 40 m behind him on it goes
+  quicker and quicker, up to nine tenths of the kart's best at 140 m — it was a quarter more than its own pace. A
+  child who stands still half the time was five times as quick as the racers he raced again, came round behind the
+  last of them on the second lap and was stuck there (eight minutes for a race, with 105 karts too). Now it takes
+  him four to six minutes and he is third — if wrong, three numbers of `CUP`.
+  Ruling: the slowest children are promised the first three the second time they race a round again, not the first:
+  at half the time standing still that is what they need from some places on the grid — if wrong, one test.
+  Ruling: the airfield's karts are the dark leather of an old flying jacket — it is the one color left that is far
+  from Milo's red and from the other eighteen — if wrong, one line.
+  Ruling: a little one who holds its arms out is made smaller until they are over the rim of its basket — the
+  gliders' went through its sides — if wrong, one line of `buildRider`.
+  Ruling: far off, the whole field may cost 80,000 triangles (78,700 now; it was 75,000 for 105) — if wrong, one test.
+  Left for later: the README's numbers for the Cup (Task 26).
+
 ## Asked for while this was being built
 
 - 2026-12-24: after this island there is to be a last chapter, in which Milo saves every single animal and

@@ -215,9 +215,9 @@ export const KARTS = {
  * the savanna's teal, the jungle's leaf green, the moon's night blue, the
  * reef's bright sea blue, the mountain's chalet brown, the canyon's own
  * racing blue, the town's yellow, the railway's engine green, the harbour's
- * mint, the garden's plum, the city's steel, the castle's old gold and the
- * fair's lantern light. None of them is red, so Milo's kart is the one red
- * one.
+ * mint, the garden's plum, the city's steel, the castle's old gold, the
+ * fair's lantern light and the airfield's old flying leather. None of them is
+ * red, so Milo's kart is the one red one.
  */
 export const KART_TEAMS: Record<CupWorldId, { color: string; dark: string }> = {
   forest: { color: "#ff8ec4", dark: "#e0649e" },
@@ -245,6 +245,8 @@ export const KART_TEAMS: Record<CupWorldId, { color: string; dark: string }> = {
   castle: { color: "#b8901c", dark: "#8f6e12" },
   // The paper of a lit lantern.
   funfair: { color: "#fff29a", dark: "#e0c95c" },
+  // The dark leather of an old flying jacket, redder than the mountain's brown.
+  airfield: { color: "#743a34", dark: "#572a26" },
 };
 
 /** The pieces of the driving games. */

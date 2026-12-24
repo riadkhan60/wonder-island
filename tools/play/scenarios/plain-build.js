@@ -7,7 +7,7 @@
 //
 //   WORLDS=railway,harbour,garden   the worlds to fly to, first to last (these are the default)
 //   '?strict=1&q=debug'             in place of '?q=debug': a frame that is refused any storage
-const RACES = { peaks: 'racing', canyon: 'laps', railway: 'steaming', harbour: 'sailing', garden: 'skimming', city: 'hovering', castle: 'galloping', funfair: 'marbling' };
+const RACES = { peaks: 'racing', canyon: 'laps', railway: 'steaming', harbour: 'sailing', garden: 'skimming', city: 'hovering', castle: 'galloping', funfair: 'marbling', airfield: 'zooming' };
 
 module.exports = async (page, h) => {
   const W = (fn, arg) => h.eval(fn, arg);
