@@ -220,5 +220,5 @@ export function ringArrow({ around, turn, rise }: Pointer, plane: Pick<Plane, "x
   return out.makeBasis(across, face, ahead).setPosition(spot);
 }
 
-/** Whether the arrow is there: while the way back is shown, and while the rings are called and she has to turn or climb for the next. */
-export const arrowUp = (s: RingRaceState): boolean => s.phase === "race" && nextRing(s) !== null && (s.astray || raceGlow(s) !== null);
+/** Whether the arrow is there: while the way back is shown, to a ring or to the line, and while the rings are called and she has to turn or climb for the next. */
+export const arrowUp = (s: RingRaceState): boolean => s.phase === "race" && (s.astray || raceGlow(s) !== null);

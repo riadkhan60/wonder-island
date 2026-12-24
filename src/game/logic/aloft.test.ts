@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PLAYER } from "@/game/config/player";
 import { BIG_FAN, BRIDGES, CLOUDS, STARS } from "@/game/world/airfield/layout";
 import { bridgeDeckHeight } from "@/game/world/props";
-import { WORLD_IDS } from "@/game/world/types";
+import { WORLD_IDS, type World } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { walkableFromStart } from "@/test/places";
 import { AIRFIELD_SKY } from "./airfieldSite";
@@ -295,6 +295,17 @@ describe("the wind from the sea", () => {
       }
     }
     expect(slowest).toBeLessThan(32);
+  });
+
+  it("knows the shores before he jumps for the first time: finding them takes a moment that would be seen in the air", () => {
+    let asked = 0;
+    const fresh: World = { ...world, groundHeight: (x, z) => (asked++, world.groundHeight(x, z)) };
+    airAround(fresh, { x: world.spawn.x, y: world.groundHeight(world.spawn.x, world.spawn.z), z: world.spawn.z }, false);
+    expect(asked).toBeGreaterThan(5000);
+    asked = 0;
+    const over = { x: 0, y: 12, z: 140 };
+    expect(airAround(fresh, over, true)).toEqual(airAround(world, over, true));
+    expect(asked).toBeLessThan(20);
   });
 
   it("is stronger than a child who steers out to sea, or round and round", () => {

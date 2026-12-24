@@ -18,7 +18,8 @@
  * at both ends lets her through and keeps her off its walls.
  *
  * A loop is only drawn: the place these rules know goes straight on under it,
- * so a loop always comes out right, wherever it is flown.
+ * so a loop always comes out right, wherever it is flown. She only touches
+ * down once it is over.
  */
 import { TAU, angleDelta, clamp, expDamp, lerp, smoothstep, wrapAngle } from "@/game/core/math";
 import { parkedKart, stepKart, type Kart, type KartInput, type KartWorld } from "./kart";
@@ -475,7 +476,7 @@ function flown(plane: Plane, input: PlaneInput, dt: number, sky: AirSpace, event
   const { x, z } = pushedOut(moved.x, moved.z, plane.y, yaw, view.beside);
 
   // How high: what the pedals ask, or back to the height the child left her at; and at least what keeps her off what is below.
-  const landing = down > 0 && up === 0 && roomToLand(plane, sky, view);
+  const landing = down > 0 && up === 0 && plane.loop === 0 && roomToLand(plane, sky, view);
   const need = Math.min(PLANE.rise, rising(plane, sky, view, landing ? 0 : PLANE.air) - (landing ? PLANE.touch : 0));
   const own2 = wish !== 0 ? wish : clamp((plane.level - plane.y) * 0.9, -PLANE.settle, PLANE.settle);
   const free = Math.max(own2, need);

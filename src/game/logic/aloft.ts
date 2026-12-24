@@ -103,7 +103,7 @@ const INTO_WIND = 1;
 const DRY = 0.3;
 const GRID = 2.5;
 
-/** What is worked out once for a world, the first time somebody floats over it. */
+/** What is worked out once for a world, as soon as somebody sets foot on it (see `airAround`). */
 interface Lie {
   /** Dry places all along its shores. */
   shores: readonly Point2[];
@@ -179,7 +179,11 @@ export function airAround(world: World, at: At, floating: boolean): AirAround {
 
   const fan = world.fans?.find((f) => at.y >= f.y - 1 && at.y <= f.top + INTO_WIND && Math.hypot(at.x - f.x, at.z - f.z) <= f.radius);
   if (fan) air.upTo = fan.top - at.y;
-  if (!floating) return air;
+  if (!floating) {
+    // His first jump should not have to wait for this.
+    lieOf(world);
+    return air;
+  }
 
   if (support < SEA_WIND.calm) {
     const land = toLand(world, at);

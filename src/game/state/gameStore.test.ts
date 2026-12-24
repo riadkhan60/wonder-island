@@ -3589,6 +3589,26 @@ describe("Buttercup at Skylark Airfield, flown from the store", () => {
     expect(actionNow(game())).toBe("kart-in");
   });
 
+  it("offers him the way out, and no talk, when she flies past a friend: he talks to them once she has come down", () => {
+    takesOff();
+    game().setNearbyNpc("stefan");
+    expect(actionNow(game())).toBe("kart-out");
+    game().interact();
+    expect(game().dialog).toBeNull();
+    // Out he went, as at any other place in the air; and hanging under his parachute he may greet whoever he comes by.
+    expect(atTheWheel(game())).toBe(false);
+    expect(actionNow(game())).toBe("talk");
+    // Rolling past somebody on the ground is another thing.
+    useGameStore.setState({ drive: null, nearKart: false });
+    flyOn(FRAME, idle, beside);
+    game().hopKart();
+    flyOn(0.5, go);
+    expect(game().drive!.kart.airborne).toBe(false);
+    game().setNearbyNpc("stefan");
+    expect(actionNow(game())).toBe("talk");
+    game().setNearbyNpc(null);
+  });
+
   it("is in one of her bays when he takes a balloon or starts a game while she is still in the air without him", () => {
     const bays = getWorld("airfield").groundHeight(HOME.x, HOME.z);
     for (const away of [() => expect(game().takeOff("forest")).toBe(true), () => game().startMinigame("counting")]) {

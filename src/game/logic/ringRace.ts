@@ -585,7 +585,9 @@ function ringed(from: Plane, s: RingRaceState, events: RingRaceEvent[]): RingRac
       const row = s.row + 1;
       const caught = s.caught + 1;
       events.push({ type: "ring", row });
-      return { ...s, plane: pushedOn(plane), next: s.next + 1, row, missed: 0, caught, calling: s.calling && caught < callFor, skill: s.skill + (1 - s.skill) * skillStep };
+      // From whichever side he caught it, he has got as far as the ring, and is on the course again.
+      const got = gotTo(s, Math.max(s.progress, nextAt(s)), events);
+      return { ...got, plane: pushedOn(plane), next: s.next + 1, row, missed: 0, caught, calling: s.calling && caught < callFor, skill: s.skill + (1 - s.skill) * skillStep };
     }
   }
   if (s.progress < nextAt(s) + PAST) return s;
@@ -607,9 +609,9 @@ function wayTo(s: RingRaceState): RingWay {
   return "ahead";
 }
 
-/** The button that glows: while the rings are called, or the way back is shown, the one that takes her to the next. */
+/** The button that glows: while the rings are called, the one that takes her to the next, and while the way back is shown, the one that takes her there, after the last ring to the line. */
 export function raceGlow(s: RingRaceState): Exclude<RingWay, "ahead"> | null {
-  if (s.phase !== "race" || (!s.calling && !s.astray) || !nextRing(s)) return null;
+  if (s.phase !== "race" || !(s.astray || (s.calling && nextRing(s)))) return null;
   const way = wayTo(s);
   return way === "ahead" ? null : way;
 }

@@ -4,7 +4,7 @@ import { COURSES, RINGS, RING_REACH } from "@/game/world/airfield/courses";
 import { AIRFIELD_FRIENDS, laidGround } from "@/game/world/airfield/layout";
 import { HANGAR, HANGARS } from "@/game/world/airfield/sites";
 import { terrainHeight } from "@/game/world/airfield/terrain";
-import { nearestOnTrack, poseAt } from "@/game/world/track";
+import { nearestOnTrack, poseAt, wrapAlong } from "@/game/world/track";
 import { ace, backwards, cutter, dizzy, flyRings, halting, idle, keys, rests, steady, wobbly, type Pilot } from "@/test/airfieldGames";
 import { RACE_SKY } from "./airfieldSite";
 import { PLANE, type PlaneInput } from "./plane";
@@ -421,6 +421,75 @@ describe("a child who flies somewhere else", () => {
     });
     expect(on(line, 2, NOTHING).events).toContainEqual({ type: "lap", lap: 1, left: 1 });
   });
+
+  it("is shown the way to the line when the last ring is behind him", () => {
+    for (const round of [1, 2, 3]) {
+      const last = ringsIn(round);
+      const course = courseOf(round);
+      // Past the last ring of all, turned round, and with her wheel held a little to one side for good.
+      const lost = (yaw: number) =>
+        underWay(round, (r) => {
+          const at = before(r, last - 1, -12);
+          return { ...at, next: last, plane: { ...at.plane!, yaw: at.plane!.yaw + yaw } };
+        });
+      expect(nextRing(lost(0))).toBeNull();
+      // As long as he is on the course there is no ring to call, so nothing glows, whichever way she is turned.
+      for (const yaw of [0.6, -0.6]) expect(raceGlow({ ...lost(yaw), calling: true }), `${round} ${yaw}`).toBeNull();
+      for (const yaw of [2.4, -2.4]) {
+        const strayed = on(lost(yaw), 4, { ...NOTHING, steer: Math.sign(yaw) * 0.25 }).race;
+        expect(strayed.phase, `${round} ${yaw}`).toBe("race");
+        expect(strayed.astray, `${round} ${yaw}`).toBe(true);
+        // The arrow points at the course between the last ring and the line.
+        const guide = ringGuide(strayed);
+        const near = nearestOnTrack(course, guide.x, guide.z)!;
+        expect(near.distance).toBeLessThan(0.5);
+        expect(wrapAlong(course, near.along - RINGS[round - 1].at(-1)!.along)).toBeLessThan(course.length - RINGS[round - 1].at(-1)!.along + 7);
+        // The button that glows takes him there: a child who presses that one, and holds the wheel a little to one side whenever none does, is soon home.
+        expect(raceGlow(strayed), `${round} ${yaw}`).not.toBeNull();
+        const { race } = on(strayed, 40, (now) => {
+          const glows = raceGlow(now);
+          return { steer: glows === "right" ? 1 : glows === "left" ? -1 : Math.sign(yaw) * 0.1, throttle: glows === "up" ? 1 : 0, brake: glows === "down" ? 1 : 0 };
+        });
+        expect(race.place, `${round} ${yaw}`).not.toBeNull();
+      }
+    }
+  }, 30_000);
+
+  it("has found the race again at the ring he comes back to, however aslant he catches it", () => {
+    for (const round of [1, 2, 3]) for (const yaw of [2, 2.4, 2.8, -2, -2.4, -2.8]) {
+      const lost = underWay(round, (r) => {
+        const at = before(r, 2, 6);
+        const ring = RINGS[round - 1][2];
+        const way = at.plane!.yaw + yaw;
+        // Through it on the side that he comes from, with its middle still in front of him.
+        const right = -ring.dirZ * Math.sin(way) + ring.dirX * Math.cos(way);
+        const aside = -3 * Math.sign(right);
+        const [x, z] = [ring.x - ring.dirZ * aside - Math.sin(way) * 4, ring.z + ring.dirX * aside - Math.cos(way) * 4];
+        return { ...at, plane: { ...at.plane!, yaw: way, x, z }, progress: ring.along - 25, astray: true, moved: r.played - 9, told: r.played };
+      });
+      let caught: RingRaceState | null = null;
+      const { events } = on(lost, 1, NOTHING, (now) => {
+        if (now.next === 3) caught ??= now;
+      });
+      expect(count(events, "ring"), `${round} ${yaw}`).toBe(1);
+      expect(caught!.astray, `${round} ${yaw}`).toBe(false);
+      expect(caught!.progress, `${round} ${yaw}`).toBeGreaterThanOrEqual(RINGS[round - 1][2].along);
+    }
+  });
+
+  it("keeps all the way he has got: no ring he catches, and none he comes back to, puts him back by as much as a hand", () => {
+    for (const round of [1, 2, 3]) for (const pilot of [ace, wobbly, dizzy(12)]) {
+      let far = -Infinity;
+      flyRings(round, 23, pilot, {
+        fps: 30,
+        look: (now) => {
+          expect(now.progress, `${round} at ${now.played.toFixed(1)} s`).toBeGreaterThanOrEqual(far);
+          far = now.progress;
+        },
+      });
+      expect(far).toBeGreaterThan(courseOf(round).length);
+    }
+  }, 30_000);
 
   it("is waited for: the others fly round on one wheel till Milo comes, near enough to be seen, and go on when he does", () => {
     for (const round of [1, 2, 3]) {

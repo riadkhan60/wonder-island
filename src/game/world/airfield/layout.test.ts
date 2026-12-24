@@ -513,6 +513,15 @@ describe("the small things to climb, bounce on and look at", () => {
     }
   });
 
+  it("stands no pinwheel before the door of a hangar, where a plane that has come through would have to rise at once", () => {
+    for (const wheel of PINWHEELS) {
+      for (const hangar of HANGARS) {
+        if (Math.abs(wheel.x - hangar.x) > HANGAR.halfLength + 26) continue;
+        expect(Math.abs(wheel.z - hangar.z), `${wheel.id} before the ${hangar.id} hangar`).toBeGreaterThan(HANGAR.radius);
+      }
+    }
+  });
+
   it("stands the pinwheels in the open, where wind can get at them", () => {
     for (const wheel of PINWHEELS) {
       expect(terrainSlopeDegrees(wheel.x, wheel.z), wheel.id).toBeLessThan(10);

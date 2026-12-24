@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { sayingTime } from "@/game/audio/director";
 import { createRng, randInt, randRange } from "@/game/core/rng";
-import { continent, type ContinentId } from "@/game/world/airfield/continents";
+import { CONTINENT_IDS, ashore, continent, continentAt, type ContinentId } from "@/game/world/airfield/continents";
 import { AIRFIELD_FRIENDS, NPCS, PINWHEELS } from "@/game/world/airfield/layout";
 import { CARGO_SITE, HANGARS, PATCHWORKS, RUNWAY, SPIRAL, WINDMILL_SITE } from "@/game/world/airfield/sites";
 import { AIRFIELD_GAMES, PLANE_GAMES, type AirfieldGameId } from "@/game/world/types";
@@ -344,13 +344,41 @@ describe("what is said is true", () => {
       const way = wayIn(line);
       expect(Math.abs(way.x) + Math.abs(way.z), line).toBe(1);
       expect(way.x * x + way.z * z, line).toBeGreaterThan(0);
-      expect(Math.abs(way.x * x + way.z * z), line).toBeCloseTo(Math.max(Math.abs(x), Math.abs(z)), 6);
+      // Antarctica lies along the whole foot of the map: below everybody, however far off its middle is.
+      if (near === "antarctica") expect(way, line).toEqual({ x: 0, z: 1 });
+      else expect(Math.abs(way.x * x + way.z * z), line).toBeCloseTo(Math.max(Math.abs(x), Math.abs(z)), 6);
       const animal = game.id === "posting" && game.state.clue === "animal";
       // Where the animal lives is what is asked: only who lives here is told.
       expect(line.includes(continent(near).name), line).toBe(!animal);
       expect(line).toContain(animal ? continent(event.at).animal : continent(event.at).name);
     }
   }, 60_000);
+
+  it("of which way a lawn lies from another: whoever flies that way comes to it, and not past it", () => {
+    const game = startActivity("posting", 3, 1, 0);
+    /** Places all over a continent's own lands. */
+    const over = (id: ContinentId) => {
+      const out: { x: number; z: number }[] = [];
+      for (let x = -70; x <= 70; x += 3) for (let z = -105; z <= -18; z += 3) if (continentAt(x, z) === id) out.push({ x, z });
+      return out;
+    };
+    const places = new Map(CONTINENT_IDS.map((id) => [id, over(id)]));
+    const wrong: string[] = [];
+    for (const at of CONTINENT_IDS) for (const to of CONTINENT_IDS) {
+      if (at === to) continue;
+      const { line } = activityWords({ game: "posting", event: { type: "other", at, wanted: [to] } }, game)!;
+      const way = wayIn(line);
+      // From how many places over the one the nearest shore of the other lies more or less that way. (Most lie aslant from one another: two ways are as good as each other then.)
+      const from = places.get(at)!;
+      const good = from.filter((place) => {
+        const goal = ashore(to, place.x, place.z);
+        const [x, z] = [goal.x - place.x, goal.z - place.z];
+        return way.x * x + way.z * z > Math.hypot(x, z) * Math.cos((60 * Math.PI) / 180);
+      });
+      if (good.length < from.length / 3) wrong.push(`${line} (${good.length} of ${from.length})`);
+    }
+    expect(wrong).toEqual([]);
+  });
 
   it("of the photos: what is on them, which are turned, and which way to fly", () => {
     const asks = everySaid<Extract<PhotoFlightEvent, { type: "ask" }>>("spotting", "ask");

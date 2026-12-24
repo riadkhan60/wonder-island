@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { viewAngle } from "@/game/config/player";
 import { angleDelta, TAU } from "@/game/core/math";
 import { asPlane, PLANE, type Plane } from "@/game/logic/plane";
-import { startRingRace, type RingRaceState } from "@/game/logic/ringRace";
+import { RING_RACE, startRingRace, type RingRaceState } from "@/game/logic/ringRace";
 import { RINGS, RING_REACH } from "@/game/world/airfield/courses";
 import type { Point3 } from "@/game/world/types";
 import { apart, shown } from "@/test/colours";
@@ -307,6 +307,10 @@ describe("the arrow to the next ring", () => {
     expect(arrowUp(race({ plane: before(-5, 0), calling: true }))).toBe(true);
     expect(arrowUp(race({ plane: before(0, 0), calling: true }))).toBe(false);
     expect(arrowUp(race({ plane: before(-5, 0) }))).toBe(false);
+    // Whoever strays after the very last ring is shown the way too: the line is what he has to come back to.
+    const last = RINGS[1].length * RING_RACE.laps[1];
+    expect(arrowUp(race({ plane: before(0, 0), astray: true, next: last }))).toBe(true);
+    expect(arrowUp(race({ plane: before(0, 0), next: last }))).toBe(false);
     for (const phase of ["ready", "finish", "done"] as const) expect(arrowUp(race({ plane: before(-5, 0), calling: true, astray: true, phase })), phase).toBe(false);
   });
 });

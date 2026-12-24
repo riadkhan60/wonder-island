@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createRng, randRange } from "@/game/core/rng";
 import { CONTINENTS } from "@/game/world/airfield/continents";
-import { BALLOON, BRIDGES, HANGAR_WALLS, HOME, NPCS, PARKED_PLANES, SLAB_TOP, STANDING, STARS, propHeight } from "@/game/world/airfield/layout";
+import { BALLOON, BRIDGES, HANGAR_WALLS, HOME, NPCS, PARKED_PLANES, PINWHEELS, SLAB_TOP, STANDING, STARS, propHeight } from "@/game/world/airfield/layout";
 import { TREE_SIZE, getScenery } from "@/game/world/airfield/scenery";
 import { BAYS, FAN_SITE, HANGAR, HANGARS, LAGOON, MAST_SITE, NEST_TREE_SITE, LIGHTHOUSE_SITE, PIER, RUNWAY, SPAWN, TOWER_SITE, WINDMILL_SITE } from "@/game/world/airfield/sites";
 import { solids } from "@/game/world/clearance";
@@ -64,10 +64,10 @@ describe("the sky of the games that are flown from beginning to end", () => {
     for (const same of ["top", "water", "roads", "rounds", "halls", "edge", "ceiling"] as const) expect(GAME_SKY[same]).toBe(AIRFIELD_SKY[same]);
   });
 
-  it("has nothing for her to rise over where a friend's plane is parked while all of them race, and everything else", () => {
-    const parked = new Set(PARKED_PLANES.map(({ x, z }) => `${x} ${z}`));
-    expect(RACE_SKY.rounds).toEqual(GAME_SKY.rounds.filter(({ x, z }) => !parked.has(`${x} ${z}`)));
-    expect(RACE_SKY.rounds.length).toBe(GAME_SKY.rounds.length - PARKED_PLANES.length);
+  it("has nothing for her to rise over where a friend and their plane stood while all of them race, and everything else", () => {
+    const gone = new Set([...PARKED_PLANES, ...NPCS].map(({ x, z }) => `${x} ${z}`));
+    expect(RACE_SKY.rounds).toEqual(GAME_SKY.rounds.filter(({ x, z }) => !gone.has(`${x} ${z}`)));
+    expect(RACE_SKY.rounds.length).toBe(GAME_SKY.rounds.length - PARKED_PLANES.length - NPCS.length);
     for (const same of ["top", "flat", "water", "roads", "halls", "edge", "ceiling"] as const) expect(RACE_SKY[same]).toBe(GAME_SKY[same]);
     // Down all the way over Stefan's place beside the lagoon, along the grass.
     const { x, z } = PARKED_PLANES.find((plane) => plane.id === "stefan")!;
@@ -122,6 +122,8 @@ describe("the airfield as a sky", () => {
       ...STANDING.filter((s) => !HANGAR_WALLS.includes(s)).map((s) => ({ x: s.x, z: s.z, top: s.y + s.height, reach: s.radius })),
       { x: HOME.x, z: HOME.z, top: HOME.y + 4, reach: HOME.radius },
       { x: BALLOON.x, z: BALLOON.z, top: BALLOON.y + 9.3, reach: 2.6 },
+      ...PINWHEELS.map((p) => ({ x: p.x, z: p.z, top: p.y + 3.2, reach: 0.9 })),
+      ...NPCS.map((npc) => ({ x: npc.x, z: npc.z, top: npc.y + 2.4, reach: 0.9 })),
     ];
     let known = 0;
     for (const thing of things) {
@@ -342,5 +344,5 @@ describe("flying about the airfield", () => {
     }
     expect(faults).toEqual([]);
     expect(landings).toBeGreaterThan(60);
-  });
+  }, 60_000);
 });

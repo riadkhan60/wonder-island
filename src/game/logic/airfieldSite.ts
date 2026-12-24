@@ -71,6 +71,10 @@ const EAVES = 0.4;
 const BOARDS = 1.6;
 /** The balloon over its basket, from the ground to its top. */
 const ENVELOPE = { reach: 2.8, height: 9.6 } as const;
+/** The big pinwheels, from the ground to the tips of their sails. */
+const SAILWHEEL = { reach: 0.95, height: 3.3 } as const;
+/** The friends, whichever way they turn: Stefan is the tallest of them, and the longest from beak to tail. */
+const FRIEND = { reach: 1.05, height: 2.5 } as const;
 /** How far the windsock blows out from its pole, and how high Milo's cabin is. */
 const SOCK_REACH = 1.7;
 const CABIN_HEIGHT = 5;
@@ -80,8 +84,8 @@ const TERMINAL_ROUNDS = { apart: 3.6, reach: 3.6 } as const;
 const standing = (at: Point3, radius: number, height: number, over = true): AirRound => ({ x: at.x, z: at.z, radius, top: at.y + height, over });
 const whole = (thing: LandmarkSpec): AirRound => standing(thing, thing.radius, thing.height);
 
-/** The friends' planes as they stand about, each beside its friend. */
-const parkedPlanes = once(() => PARKED_PLANES.map(whole));
+/** The friends' planes as they stand about, and the friends beside them. */
+const friendsAtHome = once(() => [...PARKED_PLANES.map(whole), ...NPCS.map((npc) => standing(npc, FRIEND.reach, FRIEND.height))]);
 
 function airRounds(): AirRound[] {
   return [
@@ -98,9 +102,10 @@ function airRounds(): AirRound[] {
     whole(CARGO_PLANE),
     standing(WINDSOCK, SOCK_REACH, WINDSOCK.height),
     ...STRIPED_TENTS.map(whole),
-    ...parkedPlanes(),
+    ...friendsAtHome(),
     ...HEDGE_ANIMALS.map((h) => standing(h, h.radius, h.height)),
     ...HAT_BOXES.map((b) => standing(b, b.radius, b.height)),
+    ...PINWHEELS.map((p) => standing(p, SAILWHEEL.reach, SAILWHEEL.height)),
     standing(HOME, HOME.radius, CABIN_HEIGHT),
     standing(BALLOON, ENVELOPE.reach, ENVELOPE.height),
   ];
@@ -158,7 +163,7 @@ const stands = once(onTheGround);
 const rolledInto = once(() => stands().map((thing) => ({ ...thing, reach: thing.reach + WINGS })));
 const inTheAir = once(airRounds);
 /** While all the friends are up in the air themselves, their places are empty. */
-const inTheRace = once(() => inTheAir().filter((thing) => !parkedPlanes().includes(thing)));
+const inTheRace = once(() => inTheAir().filter((thing) => !friendsAtHome().includes(thing)));
 
 /** Level enough to come down on: no more of a rise than this from one side of her to the other. */
 const LEVEL = { half: 1.6, rise: 0.5 } as const;

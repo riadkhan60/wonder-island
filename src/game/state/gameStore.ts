@@ -1288,7 +1288,9 @@ export function actionNow(
   if (state.bubble && !isInputBlocked({ ...state, bubble: null })) return earlyStop(state.bubble) ? "bubble-down" : null;
   if (state.fairRide) return state.phase === "playing" && state.panel === null && !celebrationUp(state) ? "ride-out" : null;
   if (isInputBlocked(state) || state.activity !== null) return null;
-  if (state.nearbyNpc) return "talk";
+  // Nobody is talked to in flying past: the way out is what the button is for up there.
+  const flying = atTheWheel(state) && state.drive?.kart.airborne === true;
+  if (state.nearbyNpc && !flying) return "talk";
   if (state.nearbyJob) return "job";
   if (state.nearMusic && !atTheWheel(state) && !onWings(state)) return "music";
   if (state.nearCable && !atTheWheel(state)) return "cable";

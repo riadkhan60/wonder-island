@@ -119,11 +119,12 @@ function postAsk({ clue, wanted, first }: Extract<WorldPostEvent, { type: "ask" 
   return `${first ? "Two parcels" : "Two more"}: one for ${one}, one for ${other}!`;
 }
 
-/** Which way the nearest of the lawns that are wanted lies from another, as the child sees the garden: north is up. */
+/** Which way the nearest of the lawns that are wanted lies from another, as the child sees the garden: north is up. Antarctica lies along the whole foot of it, so from anywhere the way there is down. */
 function lookFrom(at: ContinentId, wanted: readonly ContinentId[]): { to: ContinentId; way: string } {
   const here = continent(at).middle;
   const far = (id: ContinentId) => Math.hypot(continent(id).middle.x - here.x, continent(id).middle.z - here.z);
   const to = wanted.reduce((a, b) => (far(b) < far(a) ? b : a));
+  if (to === "antarctica") return { to, way: "down" };
   const [x, z] = [continent(to).middle.x - here.x, continent(to).middle.z - here.z];
   if (Math.abs(x) >= Math.abs(z)) return { to, way: x > 0 ? "right" : "left" };
   return { to, way: z > 0 ? "down" : "up" };

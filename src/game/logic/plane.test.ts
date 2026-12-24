@@ -549,6 +549,24 @@ describe("the loop", () => {
     expect(looped.y).toBeCloseTo(flown.y, 9);
   });
 
+  it("is flown to its end before she touches down, however low it is begun and however hard Down is held: nobody rolls along on their head", () => {
+    for (const y of [1, 1.3, 1.6, 2, 2.6, 3.4]) {
+      for (const dt of [1 / 120, 1 / 60, 1 / 20]) {
+        let looped = 0;
+        const { plane, events } = fly(aloft({ y, lift: -PLANE.down }), 6, (t) => ({ ...DOWN, hop: t < 0.2 }), meadow(), dt, (now) => {
+          if (now.loop === 0) return;
+          looped++;
+          expect(now.airborne, `${y} at ${dt.toFixed(3)}`).toBe(true);
+          expect(now.y, `${y} at ${dt.toFixed(3)}`).toBeGreaterThan(0.5);
+        });
+        expect(looped, `${y}`).toBeGreaterThan(1);
+        // And then she comes down as she would have.
+        expect(of(events, "land"), `${y}`).toHaveLength(1);
+        expect(plane).toMatchObject({ airborne: false, loop: 0, y: 0 });
+      }
+    }
+  });
+
   it("waits for a moment till a tower beside her is past, and is a waggle if that takes too long", () => {
     const near = rough({ rounds: [tower(9, 14)] });
     let at = 0;

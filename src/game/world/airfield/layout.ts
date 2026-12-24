@@ -291,13 +291,13 @@ const CUSHION_STAR_LIFT = 3.5;
 /** A pinwheel with its face to where Milo comes from. */
 const pinwheel = (n: number, x: number, z: number, hint: string): JobSpotSpec => ({ ...jobSpot(terrainHeight, `airfield-pinwheel-${n}`, x, z, hint), turn: facing({ x, z }, SPAWN) });
 
-/** The six pinwheels that are stuck until Milo gives them a spin: his helping job here. */
+/** The six pinwheels that are stuck until Milo gives them a spin: his helping job here. The second and the fifth keep well to the side of the way into the hangars, for planes rise over them. */
 export const PINWHEELS: readonly JobSpotSpec[] = [
   pinwheel(1, -7, 51, "Beside the path, before the terminal."),
-  pinwheel(2, -57, 21.4, "Between the windmill and the west hangar."),
+  pinwheel(2, -48.6, 28.2, "Between the windmill and the west hangar."),
   pinwheel(3, -47.4, 69, "On the grass above the pier."),
   pinwheel(4, -59, -21, "Between the Big Fan and the fields."),
-  pinwheel(5, 58, 14, "Between the runway and the pine wood."),
+  pinwheel(5, 58, 7.6, "Between the runway and the pine wood."),
   pinwheel(6, 63.4, -29.4, "Between the heart of flowers and the tents."),
 ];
 

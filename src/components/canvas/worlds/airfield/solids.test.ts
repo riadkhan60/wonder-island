@@ -1,9 +1,14 @@
 import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
-import { BIG_FAN, CARGO_PLANE, FAN_GRILLE, HAT_BOXES, PARKED_PLANES, supportHeight } from "@/game/world/airfield/layout";
+import { AIRFIELD_SKY, RACE_SKY } from "@/game/logic/airfieldSite";
+import type { AirSpace } from "@/game/logic/plane";
+import { BIG_FAN, CARGO_PLANE, FAN_GRILLE, HAT_BOXES, NPCS, PARKED_PLANES, PINWHEELS, supportHeight } from "@/game/world/airfield/layout";
 import { HANGAR, HANGARS } from "@/game/world/airfield/sites";
 import { facesOf } from "@/test/models";
+import { getFriendModel, inOnePiece } from "../../characters/friendParts";
 import type { Solid } from "../../lib/solids";
+import { pinwheelMatrix } from "../../world/pinwheel";
+import { buildPole, buildWheel } from "../../world/pinwheelModel";
 import { buildFreighter, FREIGHTER } from "./cargo";
 import { stood } from "./kit";
 import { hangarPlace, PLACES } from "./places";
@@ -56,6 +61,37 @@ it("holds him on the wings of the cargo plane, if he comes down on them from the
   }
   // They reach nearly as far as she is drawn.
   expect(Math.max(...wings.map((wing) => Math.abs(wing.z - CARGO_PLANE.z) + (wing.shape === "block" ? wing.halfWide : 0)))).toBeGreaterThan(5.6);
+});
+
+describe("what the planes rise over at Skylark Airfield", () => {
+  /** What the sky knows of at a place, and whether all of a drawn thing is in it. */
+  const known = (sky: AirSpace, points: readonly THREE.Vector3[]) => (at: { x: number; z: number }) => {
+    const there = sky.rounds.filter((thing) => thing.over && Math.hypot(thing.x - at.x, thing.z - at.z) < 0.01);
+    return points.every((p) => there.some((thing) => Math.hypot(p.x - thing.x, p.z - thing.z) <= thing.radius + 0.02 && p.y <= thing.top));
+  };
+  /** The points of a model that are over the heads of a plane's wheels, where it stands. */
+  const over = (points: readonly THREE.Vector3[], y: number) => points.filter((p) => p.y > y + 1);
+
+  it("is every pinwheel, whichever way its sails stand", () => {
+    const [wheel, pole] = [buildWheel(), buildPole()].map((geometry) => spread(geometry));
+    for (const spot of PINWHEELS) {
+      for (let k = 0; k < 6; k++) {
+        const matrix = pinwheelMatrix(new THREE.Matrix4(), spot, spot.turn!, (k / 6) * (Math.PI / 2));
+        const points = [...wheel.map((p) => p.clone().applyMatrix4(matrix)), ...pole.map((p) => p.clone().add(spot as unknown as THREE.Vector3))];
+        for (const sky of [AIRFIELD_SKY, RACE_SKY]) expect(known(sky, over(points, spot.y))(spot), spot.id).toBe(true);
+      }
+    }
+  });
+
+  it("is every friend, whichever way they turn; and nobody at all where they stood, once they are up in the air themselves", () => {
+    for (const npc of NPCS) {
+      const model = spread(inOnePiece(getFriendModel(npc.species)));
+      // They turn to whoever comes by.
+      const points = Array.from({ length: 8 }, (_, k) => new THREE.Matrix4().makeRotationY((k / 8) * Math.PI * 2).setPosition(npc.x, npc.y, npc.z)).flatMap((matrix) => model.map((p) => p.clone().applyMatrix4(matrix)));
+      expect(known(AIRFIELD_SKY, over(points, npc.y))(npc), npc.id).toBe(true);
+      expect(RACE_SKY.rounds.filter((thing) => Math.hypot(thing.x - npc.x, thing.z - npc.z) < 0.01), npc.id).toEqual([]);
+    }
+  });
 });
 
 describe("what stops Milo at Skylark Airfield", () => {
