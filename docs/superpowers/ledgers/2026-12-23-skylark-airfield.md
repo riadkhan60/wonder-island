@@ -367,6 +367,72 @@ The whole suite after Task 13: 12,039 of 12,115 tests pass. The 76 that do not a
   Ruling: the count of what the balloon's flights leave behind waits for twelve pictures of every view instead of a
   fixed time, as on a busy machine some views had not been drawn when it counted — if wrong, one number of the
   scenario.
+- Task 26, third part (the finished screens, two fresh readers, and the camera): done. 53 tests new, 14 longer; 165
+  deliberate breaks: 161 caught at once and three after longer tests; the last showed a margin that nothing needed, which
+  went. Types and lint clean. All pictures of it were looked at.
+  *The screens.* `games-fit.js` laid out 172 kept screens of the six games at 279 sizes for touch and 77 for the
+  keyboard: 30,212 in all, none at fault now (1,011 of 21,730 and 119 of 5,040 at first), smallest button 54 px, smallest
+  letters 15.2 px. The balloon's card with nineteen islands at 1,820 sizes in five states and 64 more with a notch, the
+  counters, the notes (also with a notch) and the title screen at 680: none at fault.
+  Ruling: fourteen low window sizes were added to that check (tablets on their side with the browser's bars, small
+  windows), and it minds pictures shrunk to a speck and words over words — pictures had shown both and no measure had —
+  if wrong, two rules of the tool. The older islands' games were not measured at the new sizes.
+  Ruling: "1000" on a call button of a screen 320 px wide has about 50 px of room and fills it; looked at, it reads well
+  and stays inside — if wrong, one size of letters in `airfield.css`.
+  *The two readers* read the branch with fresh eyes, one the rules and one what is drawn and shown. Twelve findings, all
+  mended test first:
+  Ruling: Antarctica is always asked for with "down" — she flies in from above, and the pointing words are for the map as
+  it lies on the screen — if wrong, `lookFrom` in `airfieldWords.ts`.
+  Ruling: after the last ring of a lap the arrow and the glow lead to the line — nothing was lit there — if wrong,
+  `raceGlow`.
+  Ruling: friends at home and the pinwheels are things she steers round, and two pinwheels stand clear of the hangars'
+  doors, for a plane that came through had to rise at once over them. The second was moved again, as it had come to
+  stand 1.8 m from Breeze: only the tests that all islands share for their jobs saw that, so they are run after every
+  change to a layout — if wrong, two places in `layout.ts`.
+  Ruling: no Talk button while Milo flies over a friend's head — if wrong, one line of `actionNow`.
+  Ruling: she does not touch down in the middle of a loop — if wrong, one line of `plane.ts`.
+  Ruling: a ring flown through counts for his place even when he then turns back — if wrong, `ringed`.
+  Ruling: the shores round her are worked out once beforehand instead of in every frame — if wrong, `aloft.ts`.
+  Ruling: the camera goes round Milo from one kind of shot to the next instead of straight past him, on every island —
+  going into and out of a game it whipped the picture round at 600 to 1,100 degrees a second here and at up to 3,180 on
+  older islands. It turns at 149 at the most now, takes longer where there is far to turn, rises gently over a hill
+  in between, and cuts for whoever asks for less motion — if wrong, `logic/cameraGlide.ts`, which nothing but
+  `CameraRig.tsx` uses.
+  Ruling: a vehicle set down somewhere else at the start of a new round is a cut for the camera in the plane and on
+  Domino; the older vehicles' cameras catch up in a soft swing as before — nothing was seen there that whips — if wrong,
+  `wasPut` in `canyon/drive.ts` is there for them too.
+  Ruling: E does not put a reward card away; Enter, Space and the button do, as on every island — if wrong, one key.
+  *What the readers would not judge*, looked at or measured on the finished copy:
+  Ruling: Photo Flight goes on taking its photographs in the first seconds of a round, one every few frames, while the
+  island is being drawn — they have to show the island as it stands today, and beside a race or a drawing game its
+  beginning is no slower: on Low at 844×390, on this machine without a graphics chip, half the frames took 50 ms and the
+  slowest tenth 67, as at any other time, and the longest one 100; on High 84, 117 and 233, beside 83 at other times —
+  if wrong, how many frames lie between two photographs is one number.
+  Ruling: the first frame of World Post, Sky Drawing and Level Load is left as it is — the longest frame as any of the
+  six games begins for the first time is 100 to 133 ms on Low, and 67 to 133 in the games of the castle, the fair and
+  the city measured in the same way; the second time it is 67 to 100 — if wrong, what a game is played with has to be got
+  ready as Milo comes to the island.
+  Ruling: nothing special for the automatic picture quality at the airfield — slow frames count from the sixth second
+  after a landing, as everywhere — if wrong, `slowFramesCount` in `useQuality.ts`.
+  Not to be judged here, and said so in the README: how the colors and the soft discs look on a real phone's graphics
+  chip, and how anything sounds.
+  *A star in the sky.* Moving the pinwheels changed the way of one pretend child who sees everything 1.1 seconds late, and
+  it flew about the star in the east hangar for four minutes: it had been luck before.
+  Ruling: the longer Milo is about a star in the sky (within 26 m of it, and 8 m up or down), the further off it comes to
+  him, 0.6 m for each second and 18 m at the most — of 80 such children for each star every one has it within 80 seconds,
+  and whoever only flies about finds no more stars than before (0.62 in three minutes, both ways) — if wrong,
+  `ROUND_STAR`. A child who sees everything 1.6 seconds late still misses most of them.
+  *Measured last, on the finished copy.* The Canyon Cup with 112 karts at 960×540: ready 31 to 33 s after landing; Low 50
+  to 58 draw calls and at most 313,588 triangles, Medium 83 to 103 and 399,913, High 90 to 107 and 578,137; while they
+  come to the grid up to 91, 133 and 259 draw calls. The driver came second in all three rounds (from 21st, 23rd and
+  20th) and never had to back away. 57 flights: textures the same on the second and the third visit, four models fewer
+  in all.
+  Ruling: `flights.js` judges all islands together, by how much chance can make of the count, and no longer stops at the
+  first island that holds a model more — it had stopped at a fish that swam past; ten flights between two islands and a
+  leak planted in the recorded numbers show that it tells the two apart — if wrong, a small leak at one island needs
+  five rounds to be seen, and the first lines of the scenario say so.
+  Left for later: leaving the canyon's Long Jump the picture turns at 224 degrees a second for a quarter of one; the
+  older islands' games at the fourteen new sizes.
 
 ## Asked for while this was being built
 
