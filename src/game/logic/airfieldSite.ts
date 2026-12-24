@@ -65,8 +65,10 @@ const footing = (x: number, z: number) => Math.max(drawnGround(x, z), laidGround
 
 /** The sails of the windmill sweep further out than its foot and higher than its cap. */
 const SAILS = { reach: 5.4, over: 3.6 } as const;
-/** The tower's glass room is wider than its foot, the lighthouse has its gallery, and the mast its numbers. */
+/** The tower's glass room is wider than its foot, and the lighthouse has its gallery. */
 const EAVES = 0.4;
+/** How far the boards with the numbers reach out from the mast. */
+const BOARDS = 1.6;
 /** The balloon over its basket, from the ground to its top. */
 const ENVELOPE = { reach: 2.8, height: 9.6 } as const;
 /** How far the windsock blows out from its pole, and how high Milo's cabin is. */
@@ -87,7 +89,7 @@ function airRounds(): AirRound[] {
     standing(TOWER, TOWER.radius + EAVES, TOWER.height, false),
     standing(WINDMILL, SAILS.reach, WINDMILL.height + SAILS.over, false),
     standing(LIGHTHOUSE, LIGHTHOUSE.radius + EAVES, LIGHTHOUSE.height, false),
-    standing(MAST, MAST.radius + EAVES, MAST.height, false),
+    standing(MAST, BOARDS, MAST.height, false),
     standing(NEST_TREE, NEST_TREE_REACH, NEST_TREE.height, false),
     // And these she rises over.
     ...getScenery().trees.map((t) => standing(t, TREE_SIZE[t.kind].reach * t.scale, TREE_SIZE[t.kind].height * t.scale)),

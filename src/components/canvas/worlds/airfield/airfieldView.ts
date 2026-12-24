@@ -2,6 +2,7 @@
 import type { Place } from "../peaks/rides";
 import type { Pilot } from "./emblems";
 import type { Whirl } from "./planeRide";
+import type { SkyShown } from "./waiting";
 
 /** A plane as it is drawn this frame: whose it is, where it is and how it leans, how its propeller turns, whether somebody sits in it, and whether it is up in the air. */
 export interface DrawnPlane {
@@ -23,6 +24,8 @@ export const airfieldView = {
   planes: [] as DrawnPlane[],
   /** Whether they are all in the Ring Race. */
   racing: false,
+  /** The planes that wait to land, with their cards and their clouds, while High and Low is on. */
+  sky: null as SkyShown | null,
   /** The way the camera behind his plane looks, turning after her own. */
   heading: 0,
 };

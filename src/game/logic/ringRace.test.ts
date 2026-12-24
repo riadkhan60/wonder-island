@@ -269,6 +269,33 @@ describe("a child who needs a hand", () => {
     expect(raceGlow(underWay(2, (r) => ({ ...before(r, 5, 24, 0, -4), calling: false })))).toBeNull();
   });
 
+  it("is shown the way by the arrow just as the glow and the words have it, on the course and off it", () => {
+    let [aside, up] = [0, 0];
+    for (const astray of [false, true]) {
+      for (const side of [-24, -9, 0, 9, 24]) {
+        for (const high of [-4, 0, 4]) {
+          for (const yaw of [-2.4, -0.6, 0, 0.6, 2.4]) {
+            const race = underWay(2, (r) => {
+              const at = before(r, 5, 24, side, high);
+              return { ...at, plane: { ...at.plane!, yaw: at.plane!.yaw + yaw }, calling: !astray, astray };
+            });
+            const [glow, guide, what] = [raceGlow(race), ringGuide(race), `${astray} ${side} ${high} ${yaw}`];
+            const right = -angleDelta(race.plane.yaw, Math.atan2(guide.x - race.plane.x, guide.z - race.plane.z));
+            if (glow === "right" || glow === "left") expect(Math.sign(right), what).toBe(glow === "right" ? 1 : -1);
+            else if (glow) expect(Math.sign(guide.y - race.plane.y), what).toBe(glow === "up" ? 1 : -1);
+            else expect(Math.max(Math.abs(right) / 0.25, Math.abs(guide.y - race.plane.y) / 1.6), what).toBeLessThanOrEqual(1.0001);
+            if (glow === "right" || glow === "left") aside++;
+            else if (glow) up++;
+            // He who has flown off is brought back to the very ring he left out.
+            if (astray) expect(guide, what).toEqual({ x: RINGS[1][5].x, y: RINGS[1][5].y, z: RINGS[1][5].z });
+            else expect(guide.y, what).toBe(RINGS[1][5].y);
+          }
+        }
+      }
+    }
+    expect(Math.min(aside, up)).toBeGreaterThan(5);
+  });
+
   it("needs neither Up nor Down in the first round: she keeps to the height of the rings by herself", () => {
     const { race, events } = flyRings(1, 104, (r) => ({ ...ace(r)!, throttle: 0, brake: 0 }));
     expect(race.phase).toBe("done");

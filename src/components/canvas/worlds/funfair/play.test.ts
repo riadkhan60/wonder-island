@@ -28,7 +28,8 @@ import { buildHoopTent, buildWheelStand, buildWindmill, FELT, FLOOR } from "./la
 import { stringAt } from "./lanterns";
 import { PAINT } from "./palette";
 import { BADGE, CAR_SEAT, HOOP, mostOf, NUMBER_RADIUS, PEG, pieceOf, SQUARE, TILE_HIGH } from "./pieces";
-import { aboard, BOARDS, carryAtFair, fairShot, fairThings, isFairGame, lookOf, restingThings, rideShot, screenOf, sightOf, standAt, TAPS, trackX, wheelRiders, type FairGame, type FairGameId, type Screen, type Thing } from "./play";
+import { aboard, BOARDS, carryAtFair, fairShot, fairThings, isFairGame, lookOf, restingThings, rideShot, sightOf, standAt, TAPS, trackX, wheelRiders, type FairGame, type FairGameId, type Thing } from "./play";
+import { screenOf, type Screen } from "./rooms";
 import type { Room } from "./rooms";
 import { CABIN, cabinAt } from "./turning";
 

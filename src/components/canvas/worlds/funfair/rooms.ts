@@ -16,6 +16,38 @@ export interface Room {
   top: number;
 }
 
+/** The shapes of screen that a game is laid out for: a wide one, a phone on its side, and one that is higher than it is wide. */
+export type Screen = "wide" | "short" | "tall";
+
+/** A screen this low or lower, in pixels, is a phone on its side. */
+const SHORT = 496;
+export const screenOf = (width: number, height: number): Screen => (width < height ? "tall" : height > SHORT ? "wide" : "short");
+
+/**
+ * The part of the screen a game is shown in: beside the column of cards and
+ * buttons where the screen is wide, between them where it is tall; or, for what
+ * is long, right across under the card, and on a phone held sideways as far as
+ * the big button in the corner.
+ */
+const ROOMS: Record<"beside" | "across", Record<Screen, Room>> = {
+  beside: { wide: { left: -0.26, right: 0.86, bottom: -0.95, top: 0.95 }, short: { left: -0.28, right: 0.76, bottom: -0.95, top: 0.95 }, tall: { left: -0.96, right: 0.96, bottom: -0.5, top: 0.3 } },
+  across: { wide: { left: -0.96, right: 0.96, bottom: -0.62, top: 0.27 }, short: { left: -0.97, right: 0.8, bottom: -0.52, top: 0.5 }, tall: { left: -0.97, right: 0.97, bottom: -0.5, top: 0.3 } },
+};
+
+/** What lies over and under a game on a phone held upright, in pixels: Leave, the plate, the friend's card and two lines of what is said; and the buttons, in one row or in two. */
+const LAID_OVER = 236;
+const BUTTONS = { 1: 88, 2: 144 } as const;
+/** How far down a game may reach there where its buttons are a single row. */
+const LOWEST = -0.72;
+
+/** The room for a game on a screen of that shape, which is so many pixels high, with its buttons in so many rows. */
+export function roomOn(kind: keyof typeof ROOMS, screen: Screen, height: number, rows: 1 | 2): Room {
+  const room = ROOMS[kind][screen];
+  if (screen !== "tall") return room;
+  // A low phone gives the game what the cards and the buttons leave: they are no smaller there.
+  return { ...room, top: Math.min(room.top, 1 - (2 * LAID_OVER) / height), bottom: Math.max(rows === 1 ? LOWEST : room.bottom, (2 * BUTTONS[rows]) / height - 1) };
+}
+
 /** How a game is looked at: so far down, in this part of the screen, and from no nearer than this to whatever is nearest. */
 export interface Look {
   pitch: number;

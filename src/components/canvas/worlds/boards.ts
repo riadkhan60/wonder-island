@@ -10,6 +10,8 @@
 import type { ActivityGame } from "@/game/logic/activities";
 import { useGameStore } from "@/game/state/gameStore";
 import type { Point3 } from "@/game/world/types";
+import { holdAt } from "./airfield/crates";
+import { planeAt } from "./airfield/waiting";
 import { gameOn, type GameStates } from "./canyon/inPlay";
 import { gapAt, mirrorAt, pegAt, sorterAt } from "./city/play";
 import { TAPS } from "./funfair/play";
@@ -74,3 +76,8 @@ export const golfPress = boardPress("putting", TAPS.putting);
 export const hoopPress = boardPress("tossing", TAPS.tossing);
 export const wheelPress = boardPress("wheeling", TAPS.wheeling);
 export const floorPress = boardPress("tiling", TAPS.tiling);
+
+/** The big cargo plane of Skylark Airfield: a press puts a crate into the hold it lands on, or takes it out again. */
+export const loadPress = boardPress("balancing", holdAt);
+/** The sky beside its control tower: a press calls the plane it lands on down to land, or whichever waits in the cloud there. */
+export const landPress = boardPress("landing", planeAt);

@@ -24,7 +24,7 @@ import { farLevel, useFarShapes } from "./farShapes";
 import { getFriendModel, getMarkerGeometries, inOnePiece } from "./friendParts";
 
 /** Whether a friend is off with Milo in one of the games, so not in their usual place. */
-const isAway = (id: NpcId) => runtime.racing || runtime.away === id;
+const isAway = (id: NpcId) => runtime.racing || runtime.away.includes(id);
 
 /** Friends turn to watch Milo when he is this close. */
 const LOOK_RANGE = 10;
@@ -240,7 +240,7 @@ export function Friends() {
       return;
     }
     // A friend who is off with Milo in a game is not there to talk to.
-    const near = nearestWithin(runtime.player, runtime.racing || runtime.away ? npcs.filter((npc) => !isAway(npc.id)) : npcs, PLAYER.interactRadius);
+    const near = nearestWithin(runtime.player, runtime.racing || runtime.away.length > 0 ? npcs.filter((npc) => !isAway(npc.id)) : npcs, PLAYER.interactRadius);
     game.setNearbyNpc(near ? near.id : null);
     // Bringing all the little ones back to their mum starts the happy reunion by itself.
     if (near?.id === host && game.celebrations.length === 0) game.reuniteLittleOnes();

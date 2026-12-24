@@ -6,9 +6,11 @@
 import {
   type AirfieldFriendId,
   BIG_FAN,
+  CARGO_PLANE,
   FAN_GRILLE,
   HOME,
   LIGHTHOUSE,
+  MAST,
   NEST_TREE,
   PARASOLS,
   PARKED_PLANES,
@@ -25,7 +27,9 @@ import { HANGAR, HANGARS } from "@/game/world/airfield/sites";
 import { terrainHeight } from "@/game/world/airfield/terrain";
 import { beside, block, drum, rooted, type Solid } from "../../lib/solids";
 import { CABIN } from "./buildings";
+import { FREIGHTER, FREIGHTER_WINGS } from "./cargo";
 import { HANGAR_WALL } from "./hangar";
+import { MAST_POLE } from "./mast";
 import { hangarPlace } from "./places";
 import { parkedPlace } from "./planeRide";
 import { COCKPIT, PROPELLER } from "./planes";
@@ -36,8 +40,15 @@ import { TENT, TENT_SIDES } from "./tents";
 /** The trunks of all the trees, as tall as Milo can come near on foot. */
 export const buildTrunks = (): Solid[] => getScenery().trees.map((tree) => rooted("tree", tree, TREE_SIZE[tree.kind].trunk * tree.scale, 3, terrainHeight));
 
-/** What there is to stand on that is no building: the grille over the Big Fan. */
-export const buildFloors = (): Solid[] => [drum("fan", BIG_FAN, FAN_GRILLE.radius, FAN_GRILLE.top - BIG_FAN.y)];
+/** One wing of the cargo plane, up in the air: he can come down on it from the sky. */
+function cargoWing(side: number): Solid {
+  const { reach, halfDeep, top, thick } = FREIGHTER_WINGS;
+  const across = (FREIGHTER.halfWide + reach) / 2;
+  return { ...block("cargo", CARGO_PLANE, side * across, 0, reach - across, halfDeep, top), half: thick / 2, y: CARGO_PLANE.y + top - thick / 2 };
+}
+
+/** What there is to stand on that does not reach down to the ground, or hardly stands over it: the grille over the Big Fan, and the wings of the cargo plane. */
+export const buildFloors = (): Solid[] => [drum("fan", BIG_FAN, FAN_GRILLE.radius, FAN_GRILLE.top - BIG_FAN.y), ...[-1, 1].map(cargoWing)];
 
 /** The walls of a tent, as high as its roof begins: that is a shell of its own (`tentShell`). */
 function tentSolids(tent: TentSpec): Solid[] {
@@ -102,6 +113,10 @@ export function buildSolids(): Solid[] {
     ...STRIPED_TENTS.flatMap(tentSolids),
     ...spiralSolids(),
     drum("windsock", WINDSOCK, WINDSOCK.radius, WINDSOCK.height),
+    // The mast with its foot, and the cargo plane as if she stood on the ground: there is no room for him under her.
+    drum("mast", MAST, MAST_POLE.foot, MAST.height),
+    drum("mast", MAST, MAST_POLE.plinth, 0.5),
+    block("cargo", CARGO_PLANE, 0, 0, FREIGHTER.halfWide, FREIGHTER.straight + 0.75, FREIGHTER.top),
     ...PARKED_PLANES.flatMap(({ id }) => planeSolids(id)),
     // The low walls the hangars stand on.
     ...HANGARS.flatMap((hangar) => [-1, 1].map((side) => block("hangar", { ...hangarPlace(hangar), yaw: 0 }, 0, side * HANGAR_WALL.out, HANGAR.halfLength - 0.05, HANGAR_WALL.half, HANGAR_WALL.top))),

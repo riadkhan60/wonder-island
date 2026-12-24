@@ -10,7 +10,6 @@
  * propeller is a piece of its own, as it turns, and so are Buttercup's wheels.
  */
 import * as THREE from "three";
-import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { PLAYER } from "@/game/config/player";
 import { clamp } from "@/game/core/math";
 import { PLANE } from "@/game/logic/plane";
@@ -22,7 +21,7 @@ import { seated, seatFor, type Cockpit, type DriverSeat } from "../../characters
 import { at, ball, box, clipBelow, cylinder, disc, dome, extrude, merge, mirrored, paintFaces, part, rod, sheet, skin, topAt, torus, tube, type Vec3 } from "../../lib/geometry";
 import { simplified, welded } from "../../lib/simplify";
 import { emblem, type Pilot } from "./emblems";
-import type { Geo } from "./kit";
+import { type Geo, smooth } from "./kit";
 import { PLANES, PLANE_TRIM } from "./palette";
 
 export type { Pilot } from "./emblems";
@@ -90,23 +89,6 @@ const holeAt = (z: number) => COCKPIT.halfX * Math.sqrt(Math.max(0, 1 - ((z - CO
 function deckAt(x: number, z: number): number {
   const { wide, waist, up } = cutAt(z);
   return waist + up * Math.sqrt(Math.max(0, 1 - (x / wide) ** 2));
-}
-
-/** One smooth skin out of faces that only touch: corners in the same place become one, and are lit as one. */
-function smooth(geometry: Geo): Geo {
-  const bare = new THREE.BufferGeometry();
-  bare.setAttribute("position", geometry.attributes.position);
-  bare.setIndex(geometry.index);
-  const joined = mergeVertices(bare, 1e-4);
-  const index = joined.index!;
-  const kept: number[] = [];
-  for (let i = 0; i < index.count; i += 3) {
-    const [a, b, c] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
-    if (a !== b && b !== c && c !== a) kept.push(a, b, c);
-  }
-  joined.setIndex(kept);
-  joined.computeVertexNormals();
-  return joined;
 }
 
 /** Corners from the edge of the hole out to the waist, and round below from there to the other side. */
@@ -195,7 +177,7 @@ const WING_CUT = [[1, 0], [0.7, 0.4], [0.34, 0.6], [0.08, 0.42], [0, 0], [0.1, -
 const FIN_CUT = [[1, 0], [0.55, 0.46], [0.16, 0.42], [0, 0], [0.16, -0.42], [0.55, -0.46], [1, 0]] as const;
 
 /** How a wing or a fin is laid out: how far it reaches, how long it is from front to back at its root and at its end, where its front edge is at the root and how far that goes back towards the end, how thick it is, and over how long its end is rounded off. */
-interface Plan {
+export interface Plan {
   reach: number;
   root: number;
   end: number;
@@ -219,7 +201,7 @@ function rib(plan: Plan, out: number): { front: number; long: number; thick: num
 }
 
 /** The wing on the +x side: `rise` higher at its end than at its root, with a pale band and an end in another colour. */
-function buildWing(plan: Plan, y: number, rise: number, colours: readonly [inner: string, band: string, end: string], ribs: readonly number[]): Geo {
+export function buildWing(plan: Plan, y: number, rise: number, colours: readonly [inner: string, band: string, end: string], ribs: readonly number[]): Geo {
   const rows = ribs.map((share) => {
     const { front, long, thick } = rib(plan, share * plan.reach);
     return WING_CUT.map(([u, v]): Vec3 => [share * plan.reach, y + rise * share + v * thick, front - u * long]);

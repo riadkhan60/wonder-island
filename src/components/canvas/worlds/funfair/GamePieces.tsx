@@ -19,7 +19,8 @@ import { frameStep, newHaloMaterial } from "../canyon/inPlay";
 import { fairView } from "./fairView";
 import { glowMaterial } from "./glow";
 import { pieceOf } from "./pieces";
-import { BOARDS, fairThings, isFairGame, restingThings, screenOf, type Drawing, type FairGame, type FairGameId } from "./play";
+import { BOARDS, fairThings, isFairGame, restingThings, type Drawing, type FairGame, type FairGameId } from "./play";
+import { screenOf } from "./rooms";
 import { PiecesDrawn } from "./shelf";
 import { cabinAt } from "./turning";
 

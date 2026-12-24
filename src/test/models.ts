@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { expect } from "vitest";
 import { topAt } from "@/components/canvas/lib/geometry";
-import { flatGlyph } from "@/components/canvas/minigames/glyphs";
+import { flatGlyph, glyphStrokes } from "@/components/canvas/minigames/glyphs";
 
 export const triangles = (geometry: THREE.BufferGeometry) => (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
 
@@ -195,6 +195,29 @@ export function reads(ink: readonly THREE.Vector3[], right: THREE.Vector3, up: T
   const within = (a: readonly [number, number][], b: readonly [number, number][]) => a.every(([u, v]) => b.some(([s, t]) => Math.abs(u - s) < 0.004 && Math.abs(v - t) < 0.004));
   return within(seen, pen) && within(pen, seen);
 }
+
+/** Where the pen goes in a piece of writing that stands up and is read from the south, its middle at nothing: all along the middle of every stroke of it, and near both edges. `weight` is half the width of a stroke. */
+export function penOf(text: string, { size, weight }: { size: number; weight: number }): { x: number; y: number }[] {
+  const strokes = glyphStrokes(text);
+  const across = strokes.flat().map(([x]) => x);
+  const centre = (Math.min(...across) + Math.max(...across)) / 2;
+  return strokes.flatMap((stroke) =>
+    stroke.slice(1).flatMap(([bx, by], i) => {
+      const [ax, ay] = stroke[i];
+      const long = Math.hypot(bx - ax, by - ay);
+      const [sideX, sideY] = [((ay - by) / long) * weight, ((bx - ax) / long) * weight];
+      return [0.15, 0.5, 0.85].flatMap((share) => [-0.6, 0, 0.6].map((side) => ({ x: (ax + (bx - ax) * share - centre) * size + sideX * side, y: (ay + (by - ay) * share) * size + sideY * side })));
+    }),
+  );
+}
+
+/** Whether there is ink at a point, seen straight from the front. */
+export const inkOn = (ink: readonly Face[]) => (x: number, y: number) =>
+  ink.some(({ corners: [a, b, c] }) => {
+    const across = (p: THREE.Vector3, q: THREE.Vector3) => (q.x - p.x) * (y - p.y) - (q.y - p.y) * (x - p.x);
+    const [s, t, u] = [across(a, b), across(b, c), across(c, a)];
+    return Math.min(s, t, u) >= -1e-6 || Math.max(s, t, u) <= 1e-6;
+  });
 
 /**
  * Looks at a model from so many places all round it and above it, and tells

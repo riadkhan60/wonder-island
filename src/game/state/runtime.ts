@@ -78,6 +78,14 @@ export interface CarryRuntime {
   grips: [CarryGrip, CarryGrip];
 }
 
+/** A place to wait at. With a `row` the little ones stand side by side there, on along that way; otherwise one behind the other, as they came. */
+export interface WaitRuntime {
+  x: number;
+  y: number;
+  z: number;
+  row?: { x: number; z: number };
+}
+
 /** A shot a game asks the camera for: where it is, and the point it looks at. */
 export interface ShotRuntime {
   x: number;
@@ -138,14 +146,14 @@ export const runtime = {
    * be counted with Milo's kart beyond them.
    */
   shotKeepsMilo: true,
-  /** A friend a game is drawing somewhere else just now (Skye, while she flies Milo about), so not in their usual place. */
-  away: null as NpcId | null,
+  /** Friends a game is drawing somewhere else just now, so not in their usual places: Skye, while she flies Milo about, or those who are up in their planes. */
+  away: [] as readonly NpcId[],
   /** Whether every friend of this world is off racing in the Canyon Cup, their little ones riding with them: drawn on the track, not in their usual places. */
   racing: false,
   /** Whether those Milo has found, and who still follow him, ride along in that race as well as those who are home: in the Hover Cup, with Kora. */
   foundRide: false,
-  /** Where the little ones who come along with Milo wait and watch while he is on a ride they cannot follow him onto; null while they follow him. */
-  waitAt: null as { x: number; y: number; z: number } | null,
+  /** Where the little ones who come along with Milo wait and watch while he is on a ride they cannot follow him onto, or busy with a game; null while they follow him. */
+  waitAt: null as WaitRuntime | null,
   /** Seconds of play time, paused with the game. */
   time: 0,
   /**
@@ -186,7 +194,7 @@ export function placeAtSpawn(world: World): void {
   runtime.carry = null;
   runtime.shot = null;
   runtime.shotKeepsMilo = true;
-  runtime.away = null;
+  runtime.away = [];
   runtime.racing = false;
   runtime.foundRide = false;
   runtime.waitAt = null;

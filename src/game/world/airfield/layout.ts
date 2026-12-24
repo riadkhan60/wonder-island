@@ -121,7 +121,7 @@ export const LIGHTHOUSE: LandmarkSpec = landmark(LIGHTHOUSE_SITE, facing(LIGHTHO
 /** The tallest pine, with the gliders' round nest-house in it, its door to the south-west where Suki stands. */
 export const NEST_TREE: LandmarkSpec = landmark(NEST_TREE_SITE, facing(NEST_TREE_SITE, FRIEND_SITES.suki), 14);
 /** The big cargo plane on its trestle, its nose to the west. */
-export const CARGO_PLANE: LandmarkSpec = landmark(CARGO_SITE, -Math.PI / 2, 4.6);
+export const CARGO_PLANE: LandmarkSpec = landmark({ ...CARGO_SITE, radius: 8.3 }, -Math.PI / 2, 6.1);
 /** The tall numbered mast beside the tower. */
 export const MAST: LandmarkSpec = landmark({ ...MAST_SITE, radius: 0.4 }, 0, 22.5);
 /** The striped windsock on its pole. */
@@ -179,7 +179,7 @@ const terminalWalls: readonly PostSpec[] = [-1.4, 1.4].flatMap((aside) =>
 export const PARASOLS: readonly PostSpec[] = [post(-19.6, 42, 0.9, 2.6), post(-10.4, 42, 0.9, 2.6)];
 
 /** The cargo plane's body, lengthways from west to east. */
-const cargoBody: readonly PostSpec[] = row(CARGO_SITE.x - 5.8, CARGO_SITE.z, CARGO_SITE.x + 5.8, CARGO_SITE.z, 1.4, CARGO_PLANE.height);
+const cargoBody: readonly PostSpec[] = row(CARGO_SITE.x - 6.6, CARGO_SITE.z, CARGO_SITE.x + 6.6, CARGO_SITE.z, 1.4, CARGO_PLANE.height);
 
 /** How the hedge winds: from the outside in, so many times round, and how thick and how high it is. */
 const WINDING = { turns: 1.6, inner: 2.25, thick: 0.3, height: 0.9, from: 0.4 } as const;

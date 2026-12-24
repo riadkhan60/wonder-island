@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BIG_FAN, BRIDGES, HOME, LIGHTHOUSE, NEST_TREE, STRIPED_TENTS, supportHeight, TERMINAL, TOWER, WINDMILL, WINDSOCK } from "@/game/world/airfield/layout";
+import { BIG_FAN, BRIDGES, CARGO_PLANE, HOME, LIGHTHOUSE, MAST, NEST_TREE, STRIPED_TENTS, supportHeight, TERMINAL, TOWER, WINDMILL, WINDSOCK } from "@/game/world/airfield/layout";
 import { HANGARS, SPIRAL } from "@/game/world/airfield/sites";
 import { bounds, corners, floating, holes } from "@/test/models";
 import { buildSails } from "./buildings";
@@ -20,6 +20,8 @@ const AT: Readonly<Record<string, { x: number; z: number }>> = {
   spiral: SPIRAL,
   fan: BIG_FAN,
   windsock: WINDSOCK,
+  mast: MAST,
+  trestle: CARGO_PLANE,
 };
 
 describe("the places of Skylark Airfield", () => {

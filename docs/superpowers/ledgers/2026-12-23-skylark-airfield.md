@@ -163,3 +163,32 @@ The whole suite after Task 13: 12,039 of 12,115 tests pass. The 76 that do not a
   Ruling: on every island the sea hides the ground altogether over its last ten metres — from high up one saw where the ground under the water ends, in a straight line; there the water is more than 0.85 m deep on all nineteen, so no shallows change.
   Ruling: a splash and a wake on the water, and a puff of pale dust on land — if wrong, `SPRAY`, `WAKE` and `DUST`.
   Left for later: the on-screen pads for flying (Task 23), her engine and the wind (Task 24); on upright phones the pads of the other vehicles cover her wing tip as she rolls.
+
+- Task 21, first part (the rings, Level Load, High and Low; the three low flights follow): done. `rings.ts` (19 tests) with `RingField.tsx`; `mast.ts` (6); `cargo.ts` (15) and `crates.ts` (23) with `CargoLoads.tsx`; `waiting.ts` (20) and `towerPieces.ts` (12) with `TowerGame.tsx`; `standing.ts` (18: Milo's places, the gliders' row, the cameras of the two games that are played standing); `plainGlyph` in `glyphs.ts` (17 new tests); in the rules a longer rest and mixed rows in High and Low (2 new tests), and a row for the gliders in `family.ts`. 124 deliberate breaks; 15 were not noticed at first, for which seven tests were sharpened, two needless conditions went, and one test now plays whole rounds and watches every frame. Types and lint clean but for the 18 lists that wait. Looked at in the running game at 1280×720, 844×390, 640×360, 360×640 and 390×664, by keys and by touch, all rounds. The widest view of the island takes 136 calls and 321,000 triangles.
+  Ruling: the rings hang upright from three balloons, and the room inside the hoop is just what the rule counts — a wider or a narrower one would be untrue — if wrong, `HOOP`.
+  Ruling: a ring springs open as she flies through it, and does not spin — its balloons would whirl round with it.
+  Ruling: the white stripes of the next ring turn gold and it has a soft light round it, the one after it a third of that — colour is not the only sign; the light goes as she comes near, or it would fill the picture.
+  Ruling: the arrow floats beside her and not over her, where Milo's ears are and the said line on a small phone; it points further to the side, and further up or down, than the ring really is — drawn truly it was seen from its end; it is only there when she has to turn or climb while the rings are called, or has flown off.
+  Ruling: the numbers of the mast are on both its sides, on boards of one width, five hundred and a thousand on another colour, by which one counts; the pole is only between the boards — it is thicker than they are, and came through the digits.
+  Ruling: how far a hold is from her middle is true to its step, 1.35 m each — a seesaw with untrue distances would teach something wrong; for the same reason she tips only when a crate is really in her.
+  Ruling: her wings are above the holds and her engines on top of the wings, so that nothing hides a crate; she became longer and higher than first drawn on the map (radius 8.3 m, 6.1 m high), since with a short nose she looked like a bus; Rufus and his plane moved aside for that.
+  Ruling: her propellers rest, for she never flies in this island's games; 1.85° a step, at most 7.4° at rest and about 9° in a sway, so that she never touches the ground.
+  Ruling: a crate slides out in front of her, across, and in again, and passes through nothing; of two in a hold the upper one leaves first; Milo hops from end to end with it.
+  Ruling: a frame goes round a hold and its number, or round a card in the sky: blue for the one picked out, for whoever plays with the keys, and gold with a soft light for help.
+  Ruling: between games she is loaded 2 + 3 against 1 + 4 — a true example for whoever looks at her.
+  Ruling: on upright phones the last bit of her tail is outside the picture — the holds are bigger for it; a whole hold is 29 pixels wide at 360×640, for which the buttons serve.
+  Ruling: a card's middle hangs level with the board of its number on the mast, the plane flies 1.6 m over that, and lines go across the sky from the boards, close behind the cards — a card under a plane that flies at the height itself would hang 80 too low, and lines further back would look untrue.
+  Ruling: the hidden planes wait in clouds all at one middle height — nothing but the number tells.
+  Ruling: a row never stands in order from the lowest to the highest, or back — its places would tell the answer.
+  Ruling: in the last round other friends fly with every question, another in every place, and names and numbers change only inside closed clouds; the round rests 1.4 s longer after a landing, since four new planes are not to come before the last one is on the ground.
+  Ruling: Yasmin never flies in it, for she calls from the tower.
+  Ruling: the two numbers of "between" stand on gold plates beside the mast, the lower one hanging under its line and the upper one standing on it, with a soft strip between them — so the room for the plane is left free.
+  Ruling: one camera for all rounds of each of these two games, in the screen rooms that the fair's games use; the little gliders wait in a row of their own — one behind the other they stood among the crates.
+  Left for later: the buttons and the plate of both games (Task 23). High and Low is framed for a plate at the left, as the fair's Big Wheel has it: the plate that stands in for now covers the top of the mast.
+
+## Asked for while this was being built
+
+- 2026-12-24: after this island there is to be a last chapter, in which Milo saves every single animal and
+  brings them all to the plane island. It is built after this island is finished, with a design and a plan
+  of its own. Until then the open ground of the airfield (runway, apron and the meadow round them) is kept
+  free, since everybody has to fit there.

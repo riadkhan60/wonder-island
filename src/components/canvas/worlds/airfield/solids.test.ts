@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
-import { BIG_FAN, FAN_GRILLE, HAT_BOXES, PARKED_PLANES, supportHeight } from "@/game/world/airfield/layout";
+import { BIG_FAN, CARGO_PLANE, FAN_GRILLE, HAT_BOXES, PARKED_PLANES, supportHeight } from "@/game/world/airfield/layout";
 import { HANGAR, HANGARS } from "@/game/world/airfield/sites";
 import { facesOf } from "@/test/models";
 import type { Solid } from "../../lib/solids";
+import { buildFreighter, FREIGHTER } from "./cargo";
+import { stood } from "./kit";
 import { hangarPlace, PLACES } from "./places";
 import { parkedPlace } from "./planeRide";
 import { buildEmptyPlane, buildPropeller, PROPELLER } from "./planes";
@@ -31,12 +33,29 @@ function spread(geometry: THREE.BufferGeometry): THREE.Vector3[] {
 }
 
 it("lays a floor over the fan, as high and as wide as its grille", () => {
-  const [floor, ...more] = buildFloors();
-  expect(more).toEqual([]);
+  const [floor, ...others] = buildFloors().filter((solid) => solid.of === "fan");
+  expect(others).toEqual([]);
   if (floor.shape !== "drum") throw new Error("the grille is round");
   expect([floor.x, floor.z, floor.radius]).toEqual([BIG_FAN.x, BIG_FAN.z, FAN_GRILLE.radius]);
   expect(floor.y + floor.half).toBeCloseTo(FAN_GRILLE.top, 9);
   expect(floor.y - floor.half).toBeLessThan(BIG_FAN.y - 0.1);
+});
+
+it("holds him on the wings of the cargo plane, if he comes down on them from the sky, and lets him walk under them", () => {
+  const wings = buildFloors().filter((solid) => solid.of === "cargo");
+  expect(wings).toHaveLength(2);
+  const model = stood(buildFreighter(), CARGO_PLANE);
+  const over = facesOf(model).filter((face) => face.looks.y > 0.8 && Math.abs(face.middle.z - CARGO_PLANE.z) > 3.4 && face.middle.y - CARGO_PLANE.y < 4.9);
+  expect(over.length).toBeGreaterThan(20);
+  for (const wing of wings) {
+    if (wing.shape !== "block") throw new Error("a wing is a board");
+    expect(wing.y - wing.half).toBeGreaterThan(CARGO_PLANE.y + FREIGHTER.ceiling);
+    for (const { middle } of over.filter((face) => Math.sign(face.middle.z - CARGO_PLANE.z) === Math.sign(wing.z - CARGO_PLANE.z))) {
+      if (inside(wing, { ...middle, y: wing.y }, -0.1)) expect(Math.abs(wing.y + wing.half - middle.y)).toBeLessThan(0.12);
+    }
+  }
+  // They reach nearly as far as she is drawn.
+  expect(Math.max(...wings.map((wing) => Math.abs(wing.z - CARGO_PLANE.z) + (wing.shape === "block" ? wing.halfWide : 0)))).toBeGreaterThan(5.6);
 });
 
 describe("what stops Milo at Skylark Airfield", () => {
@@ -47,6 +66,7 @@ describe("what stops Milo at Skylark Airfield", () => {
   const drawn = new Map<string, THREE.Vector3[]>();
   beforeAll(() => {
     for (const [name, build] of Object.entries(PLACES)) drawn.set(name, spread(build()));
+    drawn.set("the cargo plane", spread(stood(buildFreighter(), CARGO_PLANE)));
     // The friends' planes stand about till they fly in them.
     for (const { id } of PARKED_PLANES) {
       const { x, y, z, yaw, pitch, roll } = parkedPlace(id);

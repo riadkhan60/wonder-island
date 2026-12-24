@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { canWrite, glyphStrokes } from "./glyphs";
+import { corners, triangles } from "@/test/models";
+import { canWrite, flatGlyph, glyphStrokes, plainGlyph } from "./glyphs";
 
 const CAPITALS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 
@@ -138,5 +139,89 @@ describe("the capital letters, written the way children learn to write them", ()
     expect(Math.max(...xs(low))).toBeLessThan(-0.02);
     expect(spread(xs(band(z, 0.48, 0.5)))).toBeGreaterThan(0.4);
     expect(spread(xs(band(z, -0.5, -0.48)))).toBeGreaterThan(0.4);
+  });
+});
+
+describe("numbers for signs that are only seen from far off", () => {
+  const TEXTS = [..."0123456789", "100", "1000", "370", "986", "SKY"];
+  const [size, weight] = [1.2, 0.13];
+  /** Whether the painted writing covers a point, seen from above with its top pointing away. */
+  const covers = (text: string) => {
+    const points = corners(plainGlyph(text, size, weight));
+    const faces = Array.from({ length: points.length / 3 }, (_, i) => points.slice(i * 3, i * 3 + 3));
+    return (x: number, z: number) =>
+      faces.some(([a, b, c]) => {
+        const side = (p: { x: number; z: number }, q: { x: number; z: number }) => (q.x - p.x) * (z - p.z) - (q.z - p.z) * (x - p.x);
+        return Math.max(side(a, b), side(b, c), side(c, a)) <= 1e-6;
+      });
+  };
+
+  it("close every stroke that comes back to where it began, with no notch there", () => {
+    let closed = 0;
+    for (const text of TEXTS) {
+      const on = covers(text);
+      const strokes = glyphStrokes(text);
+      const across = strokes.flat().map(([x]) => x);
+      const centre = (Math.min(...across) + Math.max(...across)) / 2;
+      for (const stroke of strokes) {
+        const [[ax, ay], [bx, by]] = [stroke[0], stroke[stroke.length - 1]];
+        if (stroke.length < 3 || Math.hypot(ax - bx, ay - by) > 1e-6) continue;
+        closed++;
+        for (let k = 0; k < 24; k++) {
+          const angle = (k / 24) * Math.PI * 2;
+          expect(on((ax - centre) * size + Math.cos(angle) * weight * 0.93, -ay * size + Math.sin(angle) * weight * 0.93), `${text} at ${k}`).toBe(true);
+        }
+      }
+    }
+    expect(closed).toBeGreaterThan(3);
+  });
+
+  it.each(TEXTS)("paint %s along every stroke of the pen, as broad as they should be and nowhere else", (text) => {
+    const on = covers(text);
+    const strokes = glyphStrokes(text);
+    /** The way from any point to the nearest place on the pen's way. */
+    const away = (x: number, z: number) =>
+      Math.min(
+        ...strokes.flatMap((stroke) =>
+          stroke.slice(1).map(([bx, by], i) => {
+            const [ax, ay] = stroke[i];
+            const [px, py] = [x / size - ax, -z / size - ay];
+            const [ex, ey] = [bx - ax, by - ay];
+            const t = Math.min(1, Math.max(0, (px * ex + py * ey) / (ex * ex + ey * ey)));
+            return Math.hypot(px - ex * t, py - ey * t) * size;
+          }),
+        ),
+      );
+    let [inside, beside] = [0, 0];
+    for (let i = 0; i <= 90; i++) {
+      for (let j = 0; j <= 60; j++) {
+        const [x, z] = [((i / 90) * 2 - 1) * size * text.length * 0.4, ((j / 60) * 2 - 1) * size * 0.65];
+        const off = away(x, z);
+        if (off < weight * 0.6) {
+          // A stroke ends square, just where the pen stops.
+          const ends = strokes.some((stroke) => [stroke[0], stroke[stroke.length - 1]].some(([ex, ey]) => Math.hypot(ex * size - x, -ey * size - z) < weight * 0.75));
+          if (!ends) expect(on(x, z), `${x.toFixed(2)} ${z.toFixed(2)}`).toBe(true);
+          inside++;
+        } else if (off > weight * 2.2) {
+          expect(on(x, z), `${x.toFixed(2)} ${z.toFixed(2)}`).toBe(false);
+          beside++;
+        }
+      }
+    }
+    expect(Math.min(inside, beside)).toBeGreaterThan(60);
+  });
+
+  it("take far fewer faces than the writing that is seen from close by, lie as flat, and look up", () => {
+    for (const text of TEXTS) {
+      const [plain, round] = [plainGlyph(text, size, weight), flatGlyph(text, size, weight)];
+      expect(triangles(plain), text).toBeLessThan(triangles(round) / 4);
+      expect(corners(plain).every((p) => p.y === 0), text).toBe(true);
+      const normals = plain.attributes.normal;
+      expect(Array.from({ length: normals.count }, (_, i) => normals.getY(i)).every((y) => y === 1), text).toBe(true);
+      expect(normals.count).toBe(plain.attributes.position.count);
+      const middle = (geometry: typeof plain) => corners(geometry).reduce((ends, p) => [Math.min(ends[0], p.x), Math.max(ends[1], p.x)], [Infinity, -Infinity]).reduce((sum, x) => sum + x / 2, 0);
+      // A sharp bend reaches further out than a round one: that much it may be off the middle.
+      expect(Math.abs(middle(plain) - middle(round)), text).toBeLessThan(weight);
+    }
   });
 });

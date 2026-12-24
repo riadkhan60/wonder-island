@@ -123,7 +123,7 @@ export const FRIEND_SITES = {
   stefan: { x: 15.4, z: -24 },
   quinn: { x: -26.4, z: 49.6 },
   yasmin: { x: 20.4, z: 41.4 },
-  rufus: { x: 23.4, z: 64.4 },
+  rufus: { x: 21.4, z: 66 },
 } as const satisfies Record<string, Point2>;
 
 /** Where each friend's own plane stands when nobody races: near its friend, and out of everybody's way. */
@@ -134,7 +134,7 @@ export const PARKING: Readonly<Record<keyof typeof FRIEND_SITES, Point2 & { yaw:
   stefan: { x: 21.6, z: -22.4, yaw: -0.5 },
   quinn: { x: -32.4, z: 51.8, yaw: 0.7 },
   yasmin: { x: 27, z: 40.4, yaw: 0.9 },
-  rufus: { x: 19.4, z: 69.6, yaw: 2.4 },
+  rufus: { x: 17.2, z: 70.4, yaw: 2.4 },
 };
 
 /** The paths: up from Milo's start to the apron, and a way from there to everything that stands further off. */

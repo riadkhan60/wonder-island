@@ -24,6 +24,10 @@ import { climbShot, dampShot, flightShot, newShot, raceShot } from "./shots";
  */
 const SETTLE = { steer: 6, skyeTurn: 8, skyeRise: 5 } as const;
 
+/** Who is not in their usual place while Skye flies Milo about, and at any other time. */
+const FLIER = [ACTIVITY_HOSTS.flying] as const;
+const NOBODY = [] as const;
+
 /** Before Milo's controller and the physics step, so he is carried to where the games put him this very frame. */
 const BEFORE_THE_CONTROLLER = -60;
 
@@ -57,7 +61,7 @@ export function ActionGames() {
     () => () => {
       runtime.carry = null;
       runtime.shot = null;
-      runtime.away = null;
+      runtime.away = NOBODY;
       actionView.skye = null;
       actionView.sleds = null;
       actionView.whooshAt = null;
@@ -139,7 +143,7 @@ export function ActionGames() {
       actionView.whooshAt = null;
     }
     // While Skye flies Milo about she is drawn on the wing, not standing in her nest.
-    runtime.away = h.skye ? ACTIVITY_HOSTS.flying : null;
+    runtime.away = h.skye ? FLIER : NOBODY;
     runtime.carry = carried ? h.carry : null;
     if (framed) {
       runtime.shot = dampShot(h.shot, h.target, playing ? dt : 0, !h.framed);

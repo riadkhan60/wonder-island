@@ -24,6 +24,8 @@ export const SKY_HIGH = {
   /** How many wait in the first two rounds, and how many at a time in the last. */
   planes: 5,
   four: 4,
+  /** How many seconds longer than usual it takes till the next four come, so that the one that was called has landed by then. */
+  landing: 1.4,
 } as const;
 
 /** How high above the ground a plane with that number flies. */
@@ -49,6 +51,8 @@ interface Question {
 export interface HighLowState extends FairState, Question {
   /** The questions of the last round, turn by turn; in the others the same planes go on till all are down. */
   questions: readonly Question[];
+  /** When a plane was last called down, in seconds played. */
+  called: number;
 }
 
 export type HighLowEvent =
@@ -64,8 +68,17 @@ type Played = { state: HighLowState; events: HighLowEvent[] };
 
 const waiting = (numbers: readonly number[], shown: boolean): WaitingPlane[] => numbers.map((n) => ({ n, shown, landed: false }));
 
+/** Three numbers or more in a row, but never from the lowest to the highest, or back: then their places would tell what a child is to read. */
+function mixed(rng: Rng, numbers: readonly number[]): number[] {
+  for (;;) {
+    const row = shuffle(rng, numbers);
+    const rises = row.filter((n, i) => i > 0 && n > row[i - 1]).length;
+    if (rises > 0 && rises < row.length - 1) return row;
+  }
+}
+
 /** Five whole hundreds. */
-const hundreds = (rng: Rng): number[] => shuffle(rng, Array.from({ length: 10 }, (_, i) => (i + 1) * 100)).slice(0, SKY_HIGH.planes);
+const hundreds = (rng: Rng): number[] => mixed(rng, shuffle(rng, Array.from({ length: 10 }, (_, i) => (i + 1) * 100)).slice(0, SKY_HIGH.planes));
 
 /** Five numbers with hundreds and tens: two pairs with the same hundreds and one on its own, and of the pairs the lower one has the more tens. */
 function tens(rng: Rng): number[] {
@@ -74,7 +87,7 @@ function tens(rng: Rng): number[] {
   const few = randInt(rng, 1, 3);
   const many = randInt(rng, 6, 9);
   const all = [low * 100 + many * 10, low * 100 + (many - randInt(rng, 1, 2)) * 10, high * 100 + few * 10, high * 100 + (few + randInt(rng, 1, 2)) * 10, c * 100 + randInt(rng, 1, 9) * 10];
-  return shuffle(rng, all);
+  return mixed(rng, all);
 }
 
 /** The digits of a number in all their places, lowest first; none begins with nothing. */
@@ -106,7 +119,7 @@ function around(rng: Rng, numbers: readonly number[], right: number): { low: num
 function sameDigits(rng: Rng, digits: readonly number[], kind: HighLowRule["kind"]): Question {
   for (;;) {
     const numbers = shuffle(rng, places(digits)).slice(0, SKY_HIGH.four).sort((a, b) => a - b);
-    const planes = waiting(shuffle(rng, numbers), false);
+    const planes = waiting(mixed(rng, numbers), false);
     if (kind !== "between") return { rule: { kind }, planes };
     const two = around(rng, numbers, pick(rng, numbers));
     if (two) return { rule: { kind, ...two }, planes };
@@ -125,7 +138,7 @@ function lastRound(rng: Rng): Question[] {
 }
 
 export function startHighLow(at: number, seed: number, now: number): HighLowState {
-  const fair = newFair(at, seed, now, SKY_HIGH.planes);
+  const fair = { ...newFair(at, seed, now, SKY_HIGH.planes), called: 0 };
   const rng = createRng(seed * TURN_SPREAD + fair.round);
   if (fair.round === 1) return { ...fair, rule: { kind: "lowest" }, planes: waiting(hundreds(rng), true), questions: [] };
   if (fair.round === 2) return { ...fair, rule: { kind: "highest" }, planes: waiting(tens(rng), false), questions: [] };
@@ -147,7 +160,9 @@ export function rightPlane({ planes, rule }: Pick<HighLowState, "planes" | "rule
 const allShown = (state: HighLowState): HighLowState => (state.lit && state.planes.some((p) => !p.shown) ? { ...state, planes: state.planes.map((p) => ({ ...p, shown: true })) } : state);
 
 export function tickHighLow(state: HighLowState, now: number): Played {
-  const { state: went, events } = tickFair<HighLowState, HighLowEvent>(state, now, false, (s, first) => ({ type: "ask", rule: s.rule, waiting: s.planes.filter((p) => !p.landed).length, first }), (s) => ({ ...s, ...s.questions[s.right] }));
+  // Where the same planes go on, the next one may be called while the last one still comes down.
+  const lands = state.questions.length > 0 && state.phase === "rest" && state.played - state.called < SKY_HIGH.landing;
+  const { state: went, events } = tickFair<HighLowState, HighLowEvent>(state, now, lands, (s, first) => ({ type: "ask", rule: s.rule, waiting: s.planes.filter((p) => !p.landed).length, first }), (s) => ({ ...s, ...s.questions[s.right] }));
   const s = allShown(went);
   // The place in front of the child may be empty by now.
   return { state: s.phase === "play" && s.planes[s.pick].landed ? { ...s, pick: s.planes.findIndex((p) => !p.landed) } : s, events };
@@ -161,7 +176,7 @@ export function callPlane(state: HighLowState, place: number): Played {
   const events: HighLowEvent[] = [{ type: "call", n: plane.n }];
   const become = (as: Partial<WaitingPlane>): HighLowState => ({ ...state, pick: place, planes: state.planes.map((p, i) => (i === place ? { ...p, ...as } : p)) });
   if (place === right) {
-    const done = turnDone(become({ shown: true, landed: true }));
+    const done = turnDone({ ...become({ shown: true, landed: true }), called: state.played });
     return { state: done, events: [...events, { type: "land", n: plane.n, rule: state.rule, left: done.need - done.right }] };
   }
   const { state: on, events: more } = tried(become({ shown: true }));

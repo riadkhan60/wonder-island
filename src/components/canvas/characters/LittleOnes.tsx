@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { clamp, dampAngle, expDamp } from "@/game/core/math";
 import { isAloft } from "@/game/logic/aloft";
-import { cloudSpot, following, glideDown, restingSpot, ridesAlong, sailingSpot, sailOn, swimHeight, type Following } from "@/game/logic/family";
+import { cloudSpot, following, glideDown, restingSpot, ridesAlong, sailingSpot, sailOn, swimHeight, waitingSpot, type Following } from "@/game/logic/family";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
@@ -102,6 +102,7 @@ export function LittleOnes() {
 
       const order = followers.indexOf(spec.id);
       const mode = progress.mission === "complete" ? "home" : order >= 0 ? "following" : "hiding";
+      const inRow = waitingSpot(runtime.waitAt, order);
       // Home with their mum, they ride in her kart while everyone races.
       mesh.visible = !ridesAlong(mode, runtime);
       d.level = farLevel("littleOne", shapes.length, camera.position.distanceTo(mesh.position), sight.current, d.level);
@@ -135,6 +136,10 @@ export function LittleOnes() {
         targetX = spot.x;
         targetZ = spot.z;
         leaderY = how.y;
+      } else if (inRow) {
+        targetX = inRow.x;
+        targetZ = inRow.z;
+        leaderY = lead.y;
       } else if (order === 0) {
         targetX = lead.x;
         targetZ = lead.z;

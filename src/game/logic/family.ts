@@ -18,6 +18,16 @@ export function restingSpot(mission: MissionSpec, grownUp: Point2, index: number
   return { x: grownUp.x + beside.x, z: grownUp.z + beside.z };
 }
 
+/** How far from each other the little ones stand who wait in a row. */
+const IN_A_ROW = 0.85;
+
+/** The spot where the so-manyeth of those who come along with Milo waits for him, if they were given a place to stand in a row: `row` is the way it goes on from there. */
+export function waitingSpot(waitAt: (Point3 & { row?: Point2 }) | null, order: number): Point2 | null {
+  if (!waitAt?.row) return null;
+  const along = order * IN_A_ROW;
+  return { x: waitAt.x + waitAt.row.x * along, z: waitAt.z + waitAt.row.z * along };
+}
+
 /** How far above the sand, or the step below it, a little one floats in a world under the sea. */
 export const FLOAT_ABOVE = 0.3;
 

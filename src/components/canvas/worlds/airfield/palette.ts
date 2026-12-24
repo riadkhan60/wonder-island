@@ -256,3 +256,23 @@ export const DUST = ["#ffffff", "#f3ead9", "#dfe6ee"] as const;
 
 /** Milo's parachute: its panels outside, the same inside where the sun only shines through, and its strings. */
 export const PARACHUTE_CLOTH = { panels: [PAINT.red, PAINT.cream], inside: ["#c93f38", "#e3dac9"], string: "#f3ead9" } as const;
+
+/** The frames of the two games that are played standing still, round a hold of the cargo plane or a card in the sky: the one that is picked out with the keys, and the one that is lit up to help. */
+export const MARK_FRAME = { pick: "#2468d8", lit: "#ffb70f" } as const;
+
+/**
+ * The rings of the Ring Race, of soft red and white cloth, with a chequered
+ * one over the line, and the balloons they hang from. The white of the ring
+ * that is flown through next turns to gold, and gold is the light round it.
+ */
+export const RING = {
+  stripes: ["#ee3f3b", "#fffdf6"],
+  checks: ["#2a3f72", "#fffdf5"],
+  balloons: ["#ff9a2e", "#3fbf7f", "#a06fe0"],
+  string: "#f6efe0",
+  gold: "#ffc31f",
+  light: "#ffd84d",
+} as const;
+
+/** The arrow to the next ring: gold as the ring is, with a rim that shows on sky and sea, on grass and on sand. */
+export const ARROW = { face: "#ffcf2b", rim: "#27407a" } as const;

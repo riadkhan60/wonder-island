@@ -146,6 +146,21 @@ describe("the planes that wait to land", () => {
     expect(lowestFirst).toBeLessThan(130);
   });
 
+  it("never stand in a row from the lowest to the highest, or back, or their places would tell what their numbers should", () => {
+    const inOrder: string[] = [];
+    for (const round of [1, 2, 3]) {
+      for (let seed = 0; seed < 300; seed++) {
+        const start = startHighLow(round, seed, 0);
+        for (const { planes } of round === 3 ? start.questions : [start]) {
+          const row = planes.map((p) => p.n);
+          const rises = row.filter((n, i) => i > 0 && n > row[i - 1]).length;
+          if (rises === 0 || rises === row.length - 1) inOrder.push(`round ${round}: ${row}`);
+        }
+      }
+    }
+    expect(inOrder).toEqual([]);
+  });
+
   it("fly as high as their numbers say, two metres to the hundred", () => {
     expect(planeUp(500) - planeUp(400)).toBeCloseTo(2, 6);
     expect(planeUp(1000) - planeUp(0)).toBeCloseTo(20, 6);
@@ -286,6 +301,30 @@ describe("High and Low", () => {
       if (s.phase === "play") s = callPlane(s, rightPlane(s)).state;
     }
     expect(s.phase).toBe("done");
+  });
+
+  it("lets the plane that was called land before four new ones come, and keeps nobody waiting while the same planes go on", () => {
+    for (const round of [1, 2, 3]) {
+      let state = startHighLow(round, 4, 0);
+      let now = 0;
+      const go = (seconds: number) => {
+        for (const end = now + seconds; now < end; ) state = tickHighLow(state, (now += 1 / 30)).state;
+      };
+      go(1);
+      state = callPlane(state, rightPlane(state)).state;
+      const before = state.planes.map((p) => p.n);
+      go(2.3);
+      if (round < 3) {
+        expect(state.phase, `round ${round}`).toBe("play");
+        continue;
+      }
+      expect(state.phase).toBe("rest");
+      go(0.8);
+      expect(state.planes.map((p) => p.n)).toEqual(before);
+      go(0.7);
+      expect(state.phase).toBe("play");
+      expect(state.planes.map((p) => p.n)).not.toEqual(before);
+    }
   });
 
   it("is the same from the same seed and at any number of pictures a second, and stands still while the game is paused", () => {

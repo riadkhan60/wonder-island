@@ -3,6 +3,7 @@
 import type { WorldView } from "../types";
 import { AirfieldGames } from "./AirfieldGames";
 import { Breeze } from "./Breeze";
+import { CargoLoads } from "./CargoLoads";
 import { Decor, DecorSolids } from "./Decor";
 import { GroundPaint } from "./GroundPaint";
 import { WorldGarden, WorldGardenGround } from "./Lagoon";
@@ -10,8 +11,10 @@ import { AIRFIELD_LOOK } from "./look";
 import { MiloChute } from "./MiloChute";
 import { PlaneField } from "./PlaneField";
 import { AirfieldProps } from "./Props";
+import { RingField } from "./RingField";
+import { TowerGame } from "./TowerGame";
 
-/** What is drawn outside the physics world: the paint on the ground, the lawns of the World Garden, what grows, what the wind moves, and whatever flies. */
+/** What is drawn outside the physics world: the paint on the ground, the lawns of the World Garden, what grows, what the wind moves, whatever flies, and the pieces of the games. */
 function Scenery() {
   return (
     <>
@@ -19,8 +22,11 @@ function Scenery() {
       <WorldGarden />
       <Decor />
       <Breeze />
+      <CargoLoads />
       <AirfieldGames />
       <PlaneField />
+      <RingField />
+      <TowerGame />
       <MiloChute />
     </>
   );

@@ -3,7 +3,7 @@ import { CUB_BED } from "@/game/world/peaks/layout";
 import { NEST } from "@/game/world/valley/layout";
 import { WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import { cloudSpot, FLOAT_ABOVE, following, glideDown, restingSpot, ridesAlong, sailingSpot, sailOn, swimHeight, type Following, type Sailor } from "./family";
+import { cloudSpot, FLOAT_ABOVE, following, glideDown, restingSpot, ridesAlong, sailingSpot, sailOn, swimHeight, waitingSpot, type Following, type Sailor } from "./family";
 
 /** Where every little one of a world ends up once its family is back together. */
 function spotsOf(id: (typeof WORLD_IDS)[number]) {
@@ -53,6 +53,23 @@ describe("where the little ones settle once the family is back together", () => 
     const { spots } = spotsOf("peaks");
     expect(spots).toHaveLength(5);
     for (const spot of spots) expect(Math.hypot(spot.x - CUB_BED.x, spot.z - CUB_BED.z)).toBeLessThan(CUB_BED.radius - 0.4);
+  });
+});
+
+describe("where the little ones who come along wait while Milo is busy at a place of his own", () => {
+  it("is a row that begins at the place they were given, and leaves each of them its room", () => {
+    const row = Array.from({ length: 5 }, (_, i) => waitingSpot({ x: 10, y: 1, z: -4, row: { x: 0, z: -1 } }, i)!);
+    expect(row[0]).toEqual({ x: 10, z: -4 });
+    for (let i = 1; i < row.length; i++) {
+      expect(row[i].x).toBe(10);
+      expect(row[i - 1].z - row[i].z).toBeGreaterThan(0.7);
+      expect(row[i - 1].z - row[i].z).toBeLessThan(1.1);
+    }
+  });
+
+  it("is up to them where they wait for him to come back from a ride: one behind the other, as they came", () => {
+    expect(waitingSpot({ x: 10, y: 1, z: -4 }, 0)).toBeNull();
+    expect(waitingSpot(null, 2)).toBeNull();
   });
 });
 

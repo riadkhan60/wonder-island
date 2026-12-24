@@ -293,7 +293,7 @@
   /*
    * On every phone, and in any other window no higher than one held upright is
    * wide, the friend's card is low and what is said is set small, so that two
-   * lines of it still end over the game (see LAID_OVER in the fair's `play.ts`)
+   * lines of it still end over the game (see LAID_OVER in `funfair/rooms.ts`)
    * and leave the buttons their room.
    */
   @media (max-aspect-ratio: 1/1) and (max-width: 34rem), (min-aspect-ratio: 1/1) and (max-height: 40rem) {

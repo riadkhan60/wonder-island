@@ -5,6 +5,7 @@
  * here: only shapes.
  */
 import * as THREE from "three";
+import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Point3 } from "@/game/world/types";
 import { archShape, at, ball, box, cylinder, disc, extrude, paintGradient, part, rod, torus, type Vec3 } from "../../lib/geometry";
 import { flatGlyph } from "../../minigames/glyphs";
@@ -17,6 +18,23 @@ export const put = (parts: Geo[], x: number, y: number, z: number, yaw = 0): Geo
 
 /** A model set down where it stands on the map, looking the way it looks. */
 export const stood = (model: Geo, place: Point3 & { yaw?: number }): Geo => at(model, { p: [place.x, place.y, place.z], r: [0, place.yaw ?? 0, 0] });
+
+/** One smooth skin out of faces that only touch: corners in the same place become one, and are lit as one. */
+export function smooth(geometry: Geo): Geo {
+  const bare = new THREE.BufferGeometry();
+  bare.setAttribute("position", geometry.attributes.position);
+  bare.setIndex(geometry.index);
+  const joined = mergeVertices(bare, 1e-4);
+  const index = joined.index!;
+  const kept: number[] = [];
+  for (let i = 0; i < index.count; i += 3) {
+    const [a, b, c] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+    if (a !== b && b !== c && c !== a) kept.push(a, b, c);
+  }
+  joined.setIndex(kept);
+  joined.computeVertexNormals();
+  return joined;
+}
 
 // ---------------------------------------------------------------------------
 // Walls round an outline

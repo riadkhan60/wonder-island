@@ -462,3 +462,52 @@ export function flatGlyph(text: string, size: number, weight: number, space?: nu
   geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   return geometry;
 }
+
+/** How much further than half its width a bend of plain writing may reach out: a very sharp one is cut off there. */
+const MITRE = 2;
+
+/**
+ * The same writing in as few faces as can be, for a sign that is only ever
+ * seen from far off: every stroke is one flat band with mitred bends and square
+ * ends. It lies as `flatGlyph` does. Not painted yet.
+ */
+export function plainGlyph(text: string, size: number, weight: number, space?: number): THREE.BufferGeometry {
+  const strokes = glyphStrokes(text, space);
+  const across = strokes.flat().map(([x]) => x);
+  const centre = across.length > 0 ? (Math.min(...across) + Math.max(...across)) / 2 : 0;
+  const positions: number[] = [];
+  for (const stroke of strokes) {
+    const points = stroke.map(([x, y]) => ({ x: (x - centre) * size, z: -y * size }));
+    const last = points.length - 1;
+    // A stroke that comes back to where it began has a bend there as everywhere.
+    const round = Math.hypot(points[0].x - points[last].x, points[0].z - points[last].z) < 1e-6 && last > 1;
+    /** Square to the band from one point to the next, half as long as it is wide. */
+    const square = (i: number) => {
+      const [a, b] = [points[i], points[i + 1]];
+      const long = Math.hypot(b.x - a.x, b.z - a.z);
+      return { x: (-(b.z - a.z) / long) * weight, z: ((b.x - a.x) / long) * weight };
+    };
+    const sides = points.map((point, i) => {
+      const before = i > 0 ? square(i - 1) : round ? square(last - 1) : square(0);
+      const after = i < last ? square(i) : round ? square(0) : square(last - 1);
+      const [x, z] = [(before.x + after.x) / 2, (before.z + after.z) / 2];
+      const long = Math.max(1e-9, Math.hypot(x, z));
+      const reach = Math.min(MITRE * weight, (weight * weight) / long);
+      return { x: point.x, z: point.z, outX: (x / long) * reach, outZ: (z / long) * reach };
+    });
+    for (let i = 1; i < sides.length; i++) {
+      const [a, b] = [sides[i - 1], sides[i]];
+      const [al, ar, bl, br] = [
+        [a.x + a.outX, 0, a.z + a.outZ],
+        [a.x - a.outX, 0, a.z - a.outZ],
+        [b.x + b.outX, 0, b.z + b.outZ],
+        [b.x - b.outX, 0, b.z - b.outZ],
+      ];
+      positions.push(...al, ...bl, ...ar, ...ar, ...bl, ...br);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(positions.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  return geometry;
+}

@@ -22,7 +22,7 @@ import { carryInCabin } from "../peaks/carry";
 import { FELT, FLOOR, WHEEL_LEVER, WHEELWORK } from "./landmarks";
 import { LAMP, PAINT, PEG_COLOURS } from "./palette";
 import { CAR_SEAT, GATE, HILL_COLOURS, HOOP, NUMBER_RADIUS, PEG, ringsKind, SQUARE, TILE_HIGH, type PieceKind } from "./pieces";
-import { boxOf, shotInto, type Look, type Room } from "./rooms";
+import { boxOf, roomOn, screenOf, shotInto, type Look, type Screen } from "./rooms";
 import { CABIN, cabinAt } from "./turning";
 
 export type FairGameId = "coasting" | "putting" | "tossing" | "wheeling" | "tiling";
@@ -51,9 +51,6 @@ export interface Thing {
   /** Lit up to help: how wide the soft light round it is, and how far over it that has its middle. */
   halo?: { size: number; up: number };
 }
-
-/** The shapes of screen that a game is laid out for: a wide one, a phone on its side, and one that is higher than it is wide. */
-export type Screen = "wide" | "short" | "tall";
 
 export interface Drawing {
   /** Whether the game is played with the arrow keys, and what they have picked out is pointed at. */
@@ -521,14 +518,6 @@ export function sightOf(game: FairGame, screen: Screen): Point3[] {
   }
 }
 
-/** A screen this low or lower, in pixels, is a phone on its side. */
-const SHORT = 496;
-export const screenOf = (width: number, height: number): Screen => (width < height ? "tall" : height > SHORT ? "wide" : "short");
-
-/** The part of the screen each game is shown in: beside the column of cards and buttons where the screen is wide, between them where it is tall; the coaster, long as it is, right across under the card, and on a phone held sideways as far as the big button in the corner. */
-const BESIDE: Record<Screen, Room> = { wide: { left: -0.26, right: 0.86, bottom: -0.95, top: 0.95 }, short: { left: -0.28, right: 0.76, bottom: -0.95, top: 0.95 }, tall: { left: -0.96, right: 0.96, bottom: -0.5, top: 0.3 } };
-const ACROSS: Record<Screen, Room> = { wide: { left: -0.96, right: 0.96, bottom: -0.62, top: 0.27 }, short: { left: -0.97, right: 0.8, bottom: -0.52, top: 0.5 }, tall: { left: -0.97, right: 0.97, bottom: -0.5, top: 0.3 } };
-
 /** How far down the camera looks at each game, and how near it may come. */
 const LOOK: Record<FairGameId, { pitch: number; nearest: number }> = {
   coasting: { pitch: 0.16, nearest: 8 },
@@ -541,19 +530,11 @@ const LOOK: Record<FairGameId, { pitch: number; nearest: number }> = {
   tiling: { pitch: 1, nearest: 5 },
 };
 
-/** What lies over and under a game on a phone held upright, in pixels: Leave, the plate, the friend's card and two lines of what is said; and the buttons, in two rows, or the one row of the big wheel's. */
-const LAID_OVER = 236;
-const BUTTONS = { two: 144, one: 88 } as const;
-
 /** The look of a game on a screen, which is so many pixels high. */
 export function lookOf(id: FairGameId, screen: Screen, height: number): Look {
   const { pitch: down, nearest } = LOOK[id];
-  const share = (id === "coasting" ? ACROSS : BESIDE)[screen];
-  // The wheel is as high as it is wide, and its buttons are a single row.
-  const lowest = id === "wheeling" && screen === "tall" ? -0.72 : share.bottom;
-  const under = id === "wheeling" ? BUTTONS.one : BUTTONS.two;
-  // A low phone gives the game what the cards and the buttons leave: they are no smaller there.
-  const room = screen === "tall" ? { ...share, top: Math.min(share.top, 1 - (2 * LAID_OVER) / height), bottom: Math.max(lowest, (2 * under) / height - 1) } : share;
+  // The coaster is long, and the wheel, whose buttons are a single row, as high as it is wide.
+  const room = roomOn(id === "coasting" ? "across" : "beside", screen, height, id === "wheeling" ? 1 : 2);
   // On a tall screen the coaster is seen from so far off that the camera has to look over the trees.
   if (id === "coasting" && screen === "tall") return { pitch: 0.42, nearest, room };
   // Milo is in the sight at the tent there, and stands nearer than anything of it.
