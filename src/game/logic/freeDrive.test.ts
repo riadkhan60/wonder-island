@@ -82,6 +82,12 @@ describe("hopping in", () => {
     expect(nearKart(state, { x: 10 + DRIVE.reach * 0.8, z: 10 + DRIVE.reach * 0.8 })).toBe(false);
   });
 
+  it("can be done from further off where what waits is wider than a kart", () => {
+    const state = waitingKart({ x: 10, z: 10, yaw: 0 }, flat(), 0);
+    expect(nearKart(state, { x: 10, z: 10 + DRIVE.reach + 0.9 }, DRIVE.reach + 1)).toBe(true);
+    expect(nearKart(state, { x: 10, z: 10 + DRIVE.reach + 1.1 }, DRIVE.reach + 1)).toBe(false);
+  });
+
   it("cannot be done from high over the kart: on a wall beside it perhaps, but not floating down over it", () => {
     const state = waitingKart({ x: 10, z: 10, yaw: 0 }, flat({ support: () => 3 }), 0);
     const beside = { x: 11, z: 10 };

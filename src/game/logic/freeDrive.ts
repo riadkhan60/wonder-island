@@ -79,11 +79,11 @@ export function drivenKart(kart: Kart, now: number): DriveState {
   return { kart, mode: "driving", time: now };
 }
 
-/** Whether Milo, on his feet at a place, is near enough to the parked kart to hop in: beside it, and not on something high over it. */
-export function nearKart(state: DriveState, milo: { x: number; y?: number; z: number }): boolean {
+/** Whether Milo, on his feet at a place, is near enough to the parked kart to hop in: beside it, and not on something high over it. What is wider than a kart is reached from further off. */
+export function nearKart(state: DriveState, milo: { x: number; y?: number; z: number }, reach: number = DRIVE.reach): boolean {
   if (state.mode !== "parked" || (state.alone && !state.alone.rests)) return false;
   if (milo.y !== undefined && Math.abs(milo.y - state.kart.y) > DRIVE.tall) return false;
-  return Math.hypot(milo.x - state.kart.x, milo.z - state.kart.z) <= DRIVE.reach;
+  return Math.hypot(milo.x - state.kart.x, milo.z - state.kart.z) <= reach;
 }
 
 /**

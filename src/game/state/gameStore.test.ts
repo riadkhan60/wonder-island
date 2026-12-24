@@ -26,7 +26,7 @@ import type { SortRound } from "@/game/logic/sortingGame";
 import { DIGGER_HOME, TOWN_DIG, TOWN_ROADS } from "@/game/logic/townSite";
 import { TUNE_REACH, TUNE_ROUNDS, TUNE_TIMING } from "@/game/logic/tunes";
 import { WEIGHING } from "@/game/logic/weighbridge";
-import type { PlaneInput } from "@/game/logic/plane";
+import { PLANE, type PlaneInput } from "@/game/logic/plane";
 import type { EngineInput } from "@/game/logic/railEngine";
 import { DIGGER, vehicleIn, waitingVehicle } from "@/game/logic/vehicles";
 import { CABIN_PATH, CABLE_CAR } from "@/game/world/peaks/courses";
@@ -3539,6 +3539,17 @@ describe("Buttercup at Skylark Airfield, flown from the store", () => {
     expect(heard).toEqual(["in", "takeoff"]);
     expect(game().drive!.kart.y).toBeGreaterThan(8);
     expect(actionNow(game())).toBe("kart-out");
+  });
+
+  it("takes him in from a good step short of her, wherever he stops: off either wing tip, before her nose or behind her tail", () => {
+    for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      flyOn(FRAME, idle);
+      expect(game().nearKart).toBe(false);
+      flyOn(FRAME, idle, { x: HOME.x + x * (PLANE.wing + 1.5), y: 1.6, z: HOME.z + z * (PLANE.wing + 1.5) });
+      expect(actionNow(game())).toBe("kart-in");
+      flyOn(FRAME, idle, { x: HOME.x + x * (PLANE.wing + 2.5), y: 1.6, z: HOME.z + z * (PLANE.wing + 2.5) });
+      expect(game().nearKart).toBe(false);
+    }
   });
 
   it("does not take him in from high over her", () => {

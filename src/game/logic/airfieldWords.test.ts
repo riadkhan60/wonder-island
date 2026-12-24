@@ -407,6 +407,13 @@ describe("what is said is true", () => {
       // How many there are is only told as they come: so many as there are.
       if (event.first || game.state.round === 3) expect(line.toLowerCase()).toContain(event.waiting === 5 ? "five" : "four");
     }
+    // In the last round one of each four is called down, and the others still wait in their clouds when it is over.
+    const ends = everySaid<Extract<HighLowEvent, { type: "finish" }>>("landing", "finish");
+    expect(new Set(ends.map(({ game }) => game.state.round)).size).toBe(3);
+    for (const { game, line } of ends) {
+      if (game.id !== "landing") throw new Error("not the tower");
+      expect(/all the planes/i.test(line), line).toBe(game.state.planes.every((p) => p.landed));
+    }
   }, 60_000);
 
   it("of the crates: which end is down, where the crate belongs, and what holds up what", () => {

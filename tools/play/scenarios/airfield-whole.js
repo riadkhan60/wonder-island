@@ -63,7 +63,7 @@ module.exports = async (page, h) => {
     await act();
     const words = await W(() => { const d = window.__WONDER__.game.getState().dialog; return d && [d.script.speaker, ...d.script.lines]; });
     for (let i = 0; i < 16 && (await game('dialog')); i++) {
-      const next = page.locator('dialog[open] button, .dialogue button').last();
+      const next = page.locator('.bubble__next').first();
       if (touch && (await next.count())) await next.tap({ timeout: 2000 }).catch(() => {});
       else await page.keyboard.press('KeyE', { delay: 90 });
       await h.wait(420);
@@ -71,6 +71,15 @@ module.exports = async (page, h) => {
     return words;
   };
   const walk = (to, within = 0.5, timeout = 45, how = {}) => W(([t, o]) => window.__WONDER__.walkTo(t.x, t.z, o), [to, { within, timeout, hop: true, ...how }]);
+  /** Where a child who looks where he goes would walk to first: up the three hat boxes, along the hedge to its middle, over a bridge, in at a door. */
+  const WAYS = {
+    'airfield-star-boxes': [[-25.4, 43.4], [-25.4, 40.2], [-25.9, 37.9]],
+    'airfield-star-pier': [[-38, 77], [-38, 82]],
+    'airfield-star-lighthouse': [[55.5, 59.4], [58.5, 60.8], [76.5, 69.2], [80, 77.5]],
+    'airfield-star-hangar': [[-50, 17]],
+    'airfield-star-spiral': [[-64.2, 9.6], [-68, 12.2], [-70.6, 13.8], [-74, 14], [-76.6, 12], [-77, 8.6], [-75.2, 5.8], [-72, 5.6], [-70.4, 7.6], [-70.6, 10]],
+    'airfield-gem-cabin': [[-14.4, 63]],
+  };
   /** Walks to a place; if something stands in the way, comes from another side, as a child would go round. Tells how often it went round; null if it never got there. */
   const reach = async (spot, done, within = 0.5) => {
     for (let side = -1; side < 8; side++) {
@@ -80,7 +89,9 @@ module.exports = async (page, h) => {
         await h.wait(500);
       }
       await clear();
-      await walk(spot, within, side < 0 ? 45 : 9);
+      const start = await milo();
+      if (side < 0) for (const [x, z] of WAYS[spot.id] || []) await walk({ x, z }, 0.7, 8 + Math.hypot(x - start.x, z - start.z) / 5);
+      await walk(spot, within, side < 0 ? 8 + Math.hypot(spot.x - start.x, spot.z - start.z) / 5 : 9);
       // What hangs high up takes a jump, or a bounce that grows.
       for (let i = 0; i < 7; i++) {
         if (await done()) return side + 1;
@@ -91,6 +102,8 @@ module.exports = async (page, h) => {
     }
     return null;
   };
+  /** What keeps Milo from walking, if anything does. */
+  const held = () => W(() => { const { phase, dialog, panel, celebrations, activity, minigame, flight, ride } = window.__WONDER__.game.getState(); return { phase, dialog: !!dialog, panel, cards: celebrations.length, activity: !!activity, minigame: !!minigame, flight: !!flight, ride: !!ride }; });
   const nearest = async (list) => { const m = await milo(); return list.slice().sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z))[0]; };
   /** Goes to each of a list, the nearest first. */
   const tour = async (what, list, got, within) => {
@@ -100,11 +113,13 @@ module.exports = async (page, h) => {
       const spot = await nearest(left);
       left.splice(left.indexOf(spot), 1);
       const how = await reach(spot, () => got(spot), within);
-      if (how === null) { missed.push(spot.id); h.log('  missed', spot.id, JSON.stringify(spot), 'Milo', JSON.stringify(await milo())); } else if (how > 0) round.push(`${spot.id} (${how})`);
+      if (how === null) { missed.push(spot.id); h.log('  missed', spot.id, JSON.stringify(spot), 'Milo', JSON.stringify(await milo()), 'held by', JSON.stringify(await held())); await shot(`missed-${spot.id}`); } else if (how > 0) round.push(`${spot.id} (${how})`);
     }
     h.log(`${what}: ${list.length - missed.length} of ${list.length}`, round.length ? `went round for ${round.join(', ')}` : '');
     need(!missed.length, `${what} not reached: ${missed.join(', ')}`);
   };
+  /** Puts away what has been won so far. */
+  const save = async () => { if (process.env.SAVE) fs.writeFileSync(process.env.SAVE, JSON.stringify(await W(() => ({ ...localStorage })))); };
   const plane = () => W(() => { const { drive } = window.__WONDER__.game.getState(); return drive && { mode: drive.mode, ...drive.kart }; });
   /** Out of the plane, if he is in her, and down on his feet again. */
   const outOfThePlane = async () => {
@@ -173,9 +188,10 @@ module.exports = async (page, h) => {
     await shot('home');
     need((await here()).mission === 'complete', 'the gliders did not come home');
     await clear();
+    await save();
   }
-  if (parts.includes('gems')) await tour('gems', world.gems, async (s) => (await here()).treasures.includes(s.id));
-  if (parts.includes('stars')) await tour('stars on the ground', world.stars.filter((s) => !s.ride), has);
+  if (parts.includes('gems')) await tour('gems', world.gems, async (s) => (await here()).treasures.includes(s.id)).then(save);
+  if (parts.includes('stars')) await tour('stars on the ground', world.stars.filter((s) => !s.ride), has).then(save);
 
   if (parts.includes('friends')) {
     for (const npc of world.npcs.filter((n) => n.id !== 'suki')) {
@@ -194,6 +210,7 @@ module.exports = async (page, h) => {
       await outOfThePlane();
       await clear();
     }
+    await save();
   }
 
   if (parts.includes('jobs')) {
@@ -206,6 +223,7 @@ module.exports = async (page, h) => {
     }
     h.log('pinwheels:', (await here()).jobs.length);
     await shot('pinwheel');
+    await save();
   }
 
   if (parts.includes('tunes')) {
@@ -230,14 +248,19 @@ module.exports = async (page, h) => {
     }
     need((await here()).tunes === 3, 'not every tune was copied');
     await shot('tunes');
+    await save();
   }
 
   if (parts.includes('clouds')) {
-    // Up in the fan's wind, off it onto each cloud in turn, and down again under his parachute.
+    // From home between the terminal and the tower and over the apron to the Big Fan. Up in its wind, off it onto each
+    // cloud in turn, and down again under his parachute.
+    if (Math.hypot((await milo()).x - world.fan.x, (await milo()).z - world.fan.z) > 40) for (const [x, z] of [[0, 48], [-3, 30], [-12, 6]]) await walk({ x, z }, 1.2, 20);
     const star = world.stars.find((s) => s.ride === 'fan');
     for (const cloud of world.clouds) {
       for (let go = 0; go < 4; go++) {
-        await walk(world.fan, 0.4, 30, { run: false });
+        // Over to the fan, and with a few slow steps into its wind.
+        await walk({ x: world.fan.x + 6, z: world.fan.z + 3 }, 1.2, 40);
+        await walk(world.fan, 0.4, 8, { run: false });
         for (let i = 0; i < 120 && (await milo()).y < cloud.y + 1.2; i++) await h.wait(150);
         await walk(cloud, 0.8, 8, { run: false, hop: false });
         await until(() => window.__WONDER__.runtime.player.grounded, null, 12000);
@@ -252,15 +275,16 @@ module.exports = async (page, h) => {
       // And off its edge, away from the fan.
       const out = { x: cloud.x + (cloud.x - world.fan.x) * 2.2, z: cloud.z + (cloud.z - world.fan.z) * 2.2 };
       const going = walk(out, 1, 14, { run: false, hop: false });
-      await h.wait(1700);
-      const under = await milo();
-      need(under.chute || under.grounded, `no parachute under ${cloud.id}`);
-      if (cloud === world.clouds[2]) await shot('parachute');
+      const opened = await until(() => window.__WONDER__.runtime.player.chute, null, 9000);
+      need(opened, `no parachute under ${cloud.id}: ${JSON.stringify(await milo())}`);
+      if (cloud === world.clouds[2]) await h.wait(700).then(() => shot('parachute'));
       await going;
       await until(() => window.__WONDER__.runtime.player.grounded, null, 20000);
-      need((await milo()).y > 0.3 && (await milo()).y < 6, `Milo came down from ${cloud.id} at ${JSON.stringify(await milo())}`);
+      // On the green, or in the shallow lagoon.
+      need((await milo()).y > 0 && (await milo()).y < 6, `Milo came down from ${cloud.id} at ${JSON.stringify(await milo())}`);
     }
     need(await has(star), 'the star on the highest cloud was not reached');
+    await save();
   }
 
   if (parts.includes('fly')) {
@@ -335,8 +359,12 @@ module.exports = async (page, h) => {
     const down = await milo();
     h.log('down at', JSON.stringify(down));
     need(down.y > 0.3, 'Milo came down in the water');
-    need(await until(() => { const { drive } = window.__WONDER__.game.getState(); return !drive || (drive.mode === 'parked' && Math.hypot(drive.kart.x, drive.kart.z - 22) < 1.5 && !drive.kart.airborne); }, null, 90000), 'Buttercup did not come home');
-    h.log('Buttercup is home', JSON.stringify(await plane()));
+    // She lands by herself in the bay nearest to him: on the apron, in the meadow by the cabin, by the wood or by the World Garden.
+    const [, x, z] = [[0, 22], [-24, 66], [62, 47], [47, -20.6]].map(([x, z]) => [Math.hypot(x - down.x, z - down.z), x, z]).sort((a, b) => a[0] - b[0])[0];
+    need(await until(([x, z]) => { const { drive } = window.__WONDER__.game.getState(); return drive && drive.mode === 'parked' && !drive.kart.airborne && Math.hypot(drive.kart.x - x, drive.kart.z - z) < 1.5; }, [x, z], 90000), `Buttercup did not come to the bay at ${x}, ${z}: ${JSON.stringify(await plane())}`);
+    const { x: atX, z: atZ } = await plane();
+    h.log('Buttercup waits at', atX.toFixed(1), atZ.toFixed(1));
+    await save();
   }
 
   if (parts.includes('last')) {
@@ -398,6 +426,6 @@ module.exports = async (page, h) => {
     h.log('all is kept, after flying and after loading the page again:', JSON.stringify(await here()) === before, 'in', await W(() => window.__WONDER__.world.id));
   }
 
-  if (process.env.SAVE) fs.writeFileSync(process.env.SAVE, JSON.stringify(await W(() => ({ ...localStorage }))));
+  await save();
   if (wrong.length) throw new Error(wrong.join('; '));
 };

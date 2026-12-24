@@ -10,8 +10,9 @@
 // just then, and reads what the renderer holds. The models of friends, little ones and game pieces are kept once they
 // have been made, so a world may hold more on its second visit than on its first, but from then on no visit may find
 // more than the ones before it found. Ends with an error if one does.
-/** How many ways it looks after a landing, a sixth of a turn apart. */
+/** How many ways it looks after a landing, a sixth of a turn apart, and how many pictures of each it waits for, so that a slow machine has drawn everything there as well. */
 const VIEWS = 6;
+const PICTURES = 12;
 
 module.exports = async (page, h) => {
   const { W, until } = require('../common')(page, h);
@@ -34,7 +35,11 @@ module.exports = async (page, h) => {
     await h.wait(1500);
     for (let view = 0; view < VIEWS; view++) {
       await W((turn) => { window.__WONDER__.input.cameraDragX = turn / 0.006; }, (2 * Math.PI) / VIEWS);
-      await h.wait(400);
+      await W((pictures) => new Promise((done) => {
+        const drawn = () => (pictures-- > 0 ? requestAnimationFrame(drawn) : done());
+        requestAnimationFrame(drawn);
+      }), PICTURES);
+      await h.wait(200);
     }
     const now = await look();
     const visits = held.get(to) ?? held.set(to, []).get(to);

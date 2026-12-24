@@ -256,7 +256,8 @@ function towerWords(event: HighLowEvent, state: HighLowState): ActionWords | nul
     case "remind":
       return say(towerReminder(state), "help");
     case "finish":
-      return say("All the planes are down! Hooray for the tower!", "cheer");
+      // In the last round one of each four was called down: the others still wait in their clouds.
+      return say(`${state.round === 3 ? "You found all four!" : "All the planes are down!"} Hooray for the tower!`, "cheer");
     case "call":
     case "glow":
     case "done":

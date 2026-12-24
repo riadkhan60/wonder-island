@@ -45,6 +45,8 @@ export interface Vehicle {
   home: { x: number; z: number; yaw: number };
   /** The share of the go pedal that reaches its wheels: all of it in the kart. */
   gear: number;
+  /** How near its middle Milo has to be to climb in, where that is further off than beside a kart. */
+  reach?: number;
   /** Set for the steam engine, which runs on rails: the lines it runs on and where on them it waits. */
   line?: EngineLine;
   /**
@@ -125,6 +127,8 @@ const PLANE_VEHICLE: Vehicle = {
   roads: AIRFIELD_SKY.roads,
   home: PLANE_FIELD.bays[0],
   gear: 1,
+  // Her wings are wide: a child who has stopped a step short of them is beside her.
+  reach: PLANE.wing + 1.6,
   own: {
     tick: (state, now, input, milo) => tickPlane(state, now, input, PLANE_FIELD, milo),
     hopOut: (state) => leavePlane(state, PLANE_FIELD),

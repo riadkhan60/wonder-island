@@ -986,7 +986,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       // Whenever Milo himself would have to stand and wait, the kart pulls up by itself. Parked it is not moved on at all, but for a plane that flies home without him.
       const waits = drive.mode === "parked" && !drive.alone;
       const moved = waits ? { state: drive, events: [] } : tickVehicle(drive, now, isInputBlocked(state) ? null : input, vehicle, milo.y === undefined ? null : { x: milo.x, y: milo.y, z: milo.z });
-      const near = state.flight === null && withinReach(moved.state, milo);
+      const near = state.flight === null && withinReach(moved.state, milo, vehicle.reach);
       // A kart that only stands wakes nobody who is watching it.
       if (moved.state !== state.drive || near !== state.nearKart) set({ drive: moved.state, nearKart: near });
       announceDrive(moved.events);

@@ -325,7 +325,7 @@ The whole suite after Task 13: 12,039 of 12,115 tests pass. The 76 that do not a
   gliders' went through its sides — if wrong, one line of `buildRider`.
   Ruling: far off, the whole field may cost 80,000 triangles (78,700 now; it was 75,000 for 105) — if wrong, one test.
   Left for later: the README's numbers for the Cup (Task 26).
-- Task 26, first part (the six games and the stars in the sky, played as children play): done. 18 tests new or longer;
+- Task 26, first part (the six games and the stars in the sky, played as children play): done. 18 tests new, 5 longer;
   48 deliberate breaks, all caught. `tools/play/scenarios/airfield-games.js` plays every round of every game with
   keys or with a finger; all six were won in all rounds by keys at 640×360 and by finger at 844×390 and 360×640.
   What it showed, and what pretend children who see things late showed after it, is put right:
@@ -349,6 +349,24 @@ The whole suite after Task 13: 12,039 of 12,115 tests pass. The 76 that do not a
   free to fly where he likes — if wrong, one line of `actionPad.ts`.
   Ruling: the plain-ground check and the check of the longest words on the smallest screens know the airfield now;
   both had missed it — if wrong, nothing.
+- Task 26, second part (the whole island, from the first ticket to the champion's card): done. 2 tests new, 1 longer;
+  8 deliberate breaks, all caught. Types and lint clean. `tools/play/scenarios/airfield-whole.js` plays it in parts
+  that keep what they have reached: the ticket, Suki's five gliders, gems, stars, a word with every friend, the
+  pinwheels, the tunes, the three clouds and the jump from them, Buttercup and the stars in the sky, the last game
+  and a flight away and back. Played to the end by keys at 640×360 and by finger at 844×390: 20 stars, 8 gems, 5
+  gliders, 18 rounds, 6 pinwheels and 3 tunes each time, all of it kept after flying away and after loading the page
+  again. The six games were also won by keys at 1280×720 with a wrong try before every right one. All pictures of it
+  were looked at.
+  What it showed:
+  Ruling: in the last round of High and Low four planes have come down and all the others still wait in their clouds,
+  so the tower cheers "You found all four!" there and no longer "All the planes are down!" — what is said has to be
+  what is seen — if wrong, one line of `airfieldWords.ts`.
+  Ruling: Milo climbs into Buttercup from 3.6 m of her middle, not 3 as with a kart: her wings are 2 m wide to either
+  side, and a child who stopped a step short of them stood there without a button — if wrong, `reach` in
+  `vehicles.ts`.
+  Ruling: the count of what the balloon's flights leave behind waits for twelve pictures of every view instead of a
+  fixed time, as on a busy machine some views had not been drawn when it counted — if wrong, one number of the
+  scenario.
 
 ## Asked for while this was being built
 
