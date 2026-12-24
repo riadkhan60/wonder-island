@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createRng, randRange } from "@/game/core/rng";
 import { CONTINENTS } from "@/game/world/airfield/continents";
-import { BALLOON, BRIDGES, HANGAR_WALLS, HOME, NPCS, STANDING, STARS, propHeight } from "@/game/world/airfield/layout";
+import { BALLOON, BRIDGES, HANGAR_WALLS, HOME, NPCS, SLAB_TOP, STANDING, STARS, propHeight } from "@/game/world/airfield/layout";
 import { TREE_SIZE, getScenery } from "@/game/world/airfield/scenery";
 import { BAYS, FAN_SITE, HANGAR, HANGARS, LAGOON, MAST_SITE, NEST_TREE_SITE, LIGHTHOUSE_SITE, PIER, RUNWAY, SPAWN, TOWER_SITE, WINDMILL_SITE } from "@/game/world/airfield/sites";
 import { solids } from "@/game/world/clearance";
@@ -139,7 +139,7 @@ describe("the airfield as a sky", () => {
 
   it("floats her on the water, with the sea level under her floats", () => {
     expect(SKY.roads.support(0, 140)).toBe(0);
-    expect(SKY.roads.support(CONTINENTS[0].middle.x, CONTINENTS[0].middle.z)).toBeCloseTo(0.2, 6);
+    expect(SKY.roads.support(CONTINENTS[0].middle.x, CONTINENTS[0].middle.z)).toBeCloseTo(SLAB_TOP, 6);
     expect(SKY.roads.support(0, 10)).toBeCloseTo(1.6, 6);
   });
 

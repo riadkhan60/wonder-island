@@ -208,6 +208,27 @@ describe("the World Garden", () => {
     for (const [east, north] of [[-35, 30], [-150, 0], [80, -30], [170, 30], [-20, -30]]) expect(place(east, north), `${east},${north}`).toBeNull();
   });
 
+  it("has the bays that everybody looks for, and none so thin that a hand's breadth of stone along its shores would fill it", () => {
+    const water = (east: number, north: number) => {
+      const p = inGarden(east, north);
+      return nearestContinent(p.x, p.z)!.distance;
+    };
+    // The Mediterranean, the Adriatic, the Persian Gulf, the Gulf of Mexico, the Bay of Bengal, Hudson Bay.
+    for (const [east, north] of [[20, 34.5], [15.4, 43.4], [51.5, 27.2], [-91, 24], [87, 14], [-86, 59]]) expect(water(east, north), `${east},${north}`).toBeGreaterThan(0.27);
+    for (const c of CONTINENTS) {
+      c.lands.forEach((land, l) => {
+        let twice = 0;
+        land.forEach((a, i) => (twice += a.x * land[(i + 1) % land.length].z - land[(i + 1) % land.length].x * a.z));
+        land.forEach((corner, i) => {
+          const [before, after] = [land[(i + land.length - 1) % land.length], land[(i + 1) % land.length]];
+          const [ax, az, bx, bz] = [corner.x - before.x, corner.z - before.z, after.x - corner.x, after.z - corner.z];
+          const bend = Math.atan2(ax * bz - az * bx, ax * bx + az * bz) * (twice < 0 ? 1 : -1);
+          expect(bend, `${c.id} ${l} ${i}`).toBeLessThan((150 / 180) * Math.PI);
+        });
+      });
+    }
+  });
+
   it("keeps the whole map in the lagoon, with water to paddle in all round", () => {
     for (const c of CONTINENTS) for (const land of c.lands) for (const p of land) expect(lagoonDistance(p.x, p.z), `${c.id} ${p.x},${p.z}`).toBeLessThan(-1.2);
     expect(inGarden(GARDEN_MAP.east, GARDEN_MAP.north)).toEqual({ x: GARDEN_MAP.x, z: GARDEN_MAP.z });
@@ -232,16 +253,17 @@ describe("the World Garden", () => {
     }
   });
 
-  it("has a line of surf round every shore", () => {
+  it("keeps the sea between the lands one calm blue, as on a map: level right up to every shore, and neither so shallow that it foams nor so deep that a ring of surf shows", () => {
+    // The sea foams down to 0.23 m, and its ring of surf begins at 0.3 m.
+    expect(-LAGOON_BED).toBeGreaterThan(0.24);
+    expect(-LAGOON_BED).toBeLessThan(0.29);
     for (const c of CONTINENTS) {
-      const shore = c.lands[0][0];
-      const near = nearestContinent(shore.x, shore.z)!;
-      expect(near.distance).toBeLessThan(1e-6);
+      for (const shore of c.lands.flat()) {
+        for (let a = 0; a < 8; a++) {
+          const [x, z] = [shore.x + Math.cos((a * Math.PI) / 4) * 0.8, shore.z + Math.sin((a * Math.PI) / 4) * 0.8];
+          expect(terrainHeight(x, z), `${c.id} ${x}, ${z}`).toBe(LAGOON_BED);
+        }
+      }
     }
-    const middle = continent("africa").middle;
-    let x = middle.x;
-    while (continentAt(x, middle.z)) x -= 0.1;
-    expect(terrainHeight(x - 0.1, middle.z)).toBeGreaterThan(LAGOON_BED + 0.05);
-    expect(terrainHeight(x - 2.5, middle.z)).toBeCloseTo(LAGOON_BED, 2);
   });
 });

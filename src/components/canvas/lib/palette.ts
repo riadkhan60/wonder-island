@@ -1537,7 +1537,30 @@ export const FRIENDS = {
     nose: "#5f4299",
     cheek: "#ff9dc4",
   },
+  // A white stork, the postman of the airfield: black only at the ends of his wings and at his tail.
+  stork: {
+    body: "#fdfcf7",
+    shade: "#e4e6ea",
+    feather: "#3a3d4f",
+    beak: "#f4613f",
+    legs: "#e6533a",
+    cheek: "#ffb3a8",
+    cap: "#2f6fc4",
+    capBand: "#e8483f",
+    visor: "#234f92",
+    badge: "#ffd060",
+    bag: "#c98544",
+    flap: "#a96a31",
+    strap: "#8a5426",
+    letter: "#fffaf0",
+    seal: "#d93a44",
+  },
 } as const;
+
+/** Colours for all the parts of a friend: their own, or any others, as when an animal is clipped out of a hedge. */
+export type ColoursOf<Who extends keyof typeof FRIENDS> = {
+  readonly [Part in keyof (typeof FRIENDS)[Who]]: (typeof FRIENDS)[Who][Part] extends string ? string : readonly string[];
+};
 
 /** The colour that stands for each friend: their arrow on the signpost. */
 export const FRIEND_SIGNS: Record<NpcId, string> = {

@@ -101,3 +101,13 @@ The whole suite after Task 13: 12,039 of 12,115 tests pass. The 76 that do not a
   Ruling: no sand is painted under the paths, and no mown green within a square of a lawn's edge — the ground's own colours are mixed over 1.25 m, and shone out past the crisp edges like teeth.
   Ruling: the runway's numbers are the real ones, a tenth of the compass degrees of the way one sets off: 9 to the east, 27 to the west.
   Ruling: a buttercup is painted where Buttercup waits, at each of her four bays — a child who looks for her looks for the flower.
+- Task 15 (the World Garden): done. `worldGarden.ts` (11 tests), `hedges.ts` (45 tests), Stefan the stork's own model (4 tests), and sharper tests of the island's ground. 69 deliberate breaks, 7 of them caught only after a test was added or sharpened, or after a line that did nothing was taken out. Types and lint clean but for the 25 lists that wait. Looked at from the air and on foot at 1280×720, 844×390 and 360×640; Milo waded and walked over all seven continents without getting stuck.
+  Ruling: every land has a kerb of pale stone, 0.2 m wide, outside its outline — inside it capes and narrow necks would have folded over, and like this the narrowest strait just closes; Milo can stand on it, but only the lawn counts as the continent — if wrong, `KERB`.
+  Ruling: the Adriatic and the Persian Gulf are drawn wider than they are — else they would be filled by the kerbs, and everybody looks for Italy's boot.
+  Ruling: the lagoon's bed is level, at a depth where the sea has no surf, and the lawns lie 0.12 m over the water, a step that Milo takes by himself — the surf came in teeth, as the sea knows its depth only every 1.25 m — if wrong, `LAGOON_BED` and `SLAB_TOP`.
+  Ruling: Africa's flowers are purple and not the green of teachers' maps — green would not show on a lawn. Greenland and Antarctica lie under snow and have no flowers.
+  Ruling: what Milo walks on there is a mesh of the very faces that are drawn — the first of its kind in the game, but nothing simpler has the shape of a coast.
+  Ruling: only the Nile and the Amazon are drawn — more rivers would be lines nobody can name.
+  Ruling: the hedge animals are the friends' own models, built in the colours of leaves and blossoms and without their clothes — for that the builders of six friends now take their colours. Each has a height of its own, the giraffe the tallest, and the kangaroo hedge has a neck that the friend does not need.
+  Ruling: Stefan's model came three tasks early — Europe's hedge is a stork.
+  Left for later: a remark when Milo steps onto a continent; a board with the map and the names on the south shore, by Stefan.

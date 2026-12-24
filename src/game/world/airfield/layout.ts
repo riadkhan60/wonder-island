@@ -30,7 +30,7 @@ import type {
   StepSpec,
   TreasureSpec,
 } from "../types";
-import { CONTINENTS, continent, continentAt, type ContinentId, type HedgeAnimal } from "./continents";
+import { CONTINENTS, continent, nearestContinent, type ContinentId, type HedgeAnimal } from "./continents";
 import {
   APRON,
   BALLOON_SITE,
@@ -73,12 +73,15 @@ import { terrainHeight } from "./terrain";
 // The World Garden's lawns
 // ---------------------------------------------------------------------------
 
-/** How high the continents' lawns lie: a small step up out of the water. */
-export const SLAB_TOP = 0.2;
+/** How high the continents' lawns lie: a step up from the bed of the lagoon that Milo takes without a hop. */
+export const SLAB_TOP = 0.12;
 
-/** The height of a continent's lawn at a point, or -Infinity off all of them. */
+/** How far the kerb of pale stone round each of them reaches out over the water: less than the narrowest strait. */
+export const KERB = 0.2;
+
+/** The height of a continent's lawn or of its kerb at a point, or -Infinity off all of them. */
 export function laidGround(x: number, z: number): number {
-  return continentAt(x, z) ? SLAB_TOP : -Infinity;
+  return nearestContinent(x, z, KERB) ? SLAB_TOP : -Infinity;
 }
 
 // ---------------------------------------------------------------------------
@@ -184,6 +187,9 @@ export const SPIRAL_HEDGE: readonly PostSpec[] = Array.from({ length: 101 }, (_,
   return post(SPIRAL.x + Math.cos(angle) * reach, SPIRAL.z + Math.sin(angle) * reach, WINDING.thick, WINDING.height);
 });
 
+/** How tall each hedge animal is: as big as its place lets it be, and the giraffe the tallest. */
+const HEDGE_HEIGHT: Readonly<Record<HedgeAnimal, number>> = { raccoon: 2.35, llama: 2.9, stork: 2.9, giraffe: 3.6, panda: 2.6, kangaroo: 2.8, penguin: 2.2 };
+
 /** The animals clipped out of a hedge, one in the middle of each continent. */
 export interface HedgeAnimalSpec extends PostSpec {
   continent: ContinentId;
@@ -199,7 +205,7 @@ export const HEDGE_ANIMALS: readonly HedgeAnimalSpec[] = CONTINENTS.map((c) => (
   // They look south, to whoever wades over from the airfield.
   yaw: 0,
   radius: 1.15,
-  height: 2.6,
+  height: HEDGE_HEIGHT[c.animal],
 }));
 
 /** Everything hard that stands, big and slim. */

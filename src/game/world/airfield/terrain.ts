@@ -9,7 +9,6 @@ import { fbm2D } from "@/game/core/noise";
 import { pathsDistance } from "../curves";
 import { slopeDegrees } from "../heights";
 import { WORLD } from "./config";
-import { nearestContinent } from "./continents";
 import { HILLS, LAGOON, LAWNS, LAWN_EASE, LEVEL_DISCS, PATHS, PATH_HALF, ROCK } from "./sites";
 
 /** The height of the level land. */
@@ -24,9 +23,8 @@ const COAST_START = 0.86;
 const SHELF_HEIGHT = -0.6;
 const SEABED_MIN = -4;
 const SEABED_FALLOFF = 9;
-/** The bed of the lagoon: ankle deep. Round every continent it comes up a little, so that there is a line of surf. */
-export const LAGOON_BED = -0.27;
-const SURF = { height: -0.15, from: 0.2, to: 1.4 } as const;
+/** The bed of the lagoon: ankle deep, and level, at a depth where the sea has no foam: calm and blue as on a map. */
+export const LAGOON_BED = -0.25;
 /** From the edge of the lagoon the bank takes this far to reach the level land. */
 const LAGOON_BANK = 6.5;
 
@@ -94,12 +92,6 @@ function meadowHeight(x: number, z: number): number {
   return h;
 }
 
-/** The bed of the lagoon, a little higher where a continent comes up out of it. */
-function lagoonBed(x: number, z: number): number {
-  const near = nearestContinent(x, z, SURF.to);
-  return near ? lerp(SURF.height, LAGOON_BED, smoothstep(SURF.from, SURF.to, near.distance)) : LAGOON_BED;
-}
-
 /** Ground height at a world position. Sea level is 0. */
 export function terrainHeight(x: number, z: number): number {
   const rock = ROCK.height * smoothstep(ROCK.radius, ROCK.top, Math.hypot(x - ROCK.x, z - ROCK.z));
@@ -107,7 +99,7 @@ export function terrainHeight(x: number, z: number): number {
   const sea = coastT >= 1 ? Math.max(SEABED_MIN, SHELF_HEIGHT - (coastT - 1) * SEABED_FALLOFF) : 0;
   if (coastT >= 1) return rock > 0 ? lerp(sea, ROCK.height, rock / ROCK.height) : sea;
   const lagoon = lagoonDistance(x, z);
-  let h = lagoon <= 0 ? lagoonBed(x, z) : meadowHeight(x, z);
+  let h = lagoon <= 0 ? LAGOON_BED : meadowHeight(x, z);
   if (lagoon > 0 && lagoon < LAGOON_BANK) h = lerp(LAGOON_BED, h, smoothstep(0, 1, clamp(lagoon / LAGOON_BANK, 0, 1)));
   if (coastT > COAST_START) h = lerp(h, SHELF_HEIGHT, smoothstep(COAST_START, 1, coastT));
   return rock > 0 ? Math.max(h, lerp(h, ROCK.height, rock / ROCK.height)) : h;

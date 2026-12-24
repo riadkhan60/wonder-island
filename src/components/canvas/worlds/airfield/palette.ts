@@ -48,6 +48,57 @@ export const GROUND = {
   rockDeep: "#9f9891",
 } as const;
 
+/**
+ * The World Garden: land is green and lies in a blue sea, as on a map. Each
+ * continent has a green of its own and, along its coast, flowers in a colour
+ * of its own; where there is ice in the real world the lawn is under snow.
+ */
+export const GARDEN = {
+  /** The kerb of pale stone round every land. */
+  kerb: "#f7eedb",
+  snow: "#f4f9ff",
+  lawns: {
+    "north-america": "#8ccf5e",
+    "south-america": "#74c25a",
+    europe: "#9bd86a",
+    africa: "#a9d660",
+    asia: "#80ca64",
+    australia: "#b3d568",
+  },
+  /** Orange marigolds, pink clover, red tulips, purple sage, cream primroses and brown heather. */
+  flowers: {
+    "north-america": "#ff8c1a",
+    "south-america": "#ff7dbd",
+    europe: "#e6323c",
+    africa: "#8a55d8",
+    asia: "#fff3b4",
+    australia: "#9c4a2c",
+    antarctica: null,
+  },
+  /** The sands of the Sahara, the forest of the Amazon and the red earth in the middle of Australia. */
+  sand: "#f3d68c",
+  forest: "#3d9455",
+  redEarth: "#dd8a50",
+  river: "#48b2ea",
+} as const;
+
+/**
+ * What the hedge animals of the World Garden are planted with: three greens,
+ * from old leaves to young shoots, and blossoms where an animal is white or
+ * has a bright beak.
+ */
+export const HEDGE = {
+  deep: "#2f7d42",
+  leaf: "#57ac4a",
+  young: "#b2dc5e",
+  white: "#fbfaf1",
+  orange: "#ff9d35",
+  red: "#ea4b40",
+  pink: "#ff9dbb",
+  /** Ripe berries, for noses and hooves. */
+  berry: "#43303f",
+} as const;
+
 /** What is paved, and what is painted on it. */
 export const PAVING = {
   tarmac: "#6f7c98",

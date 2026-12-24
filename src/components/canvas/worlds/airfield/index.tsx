@@ -2,16 +2,22 @@
 
 import type { WorldView } from "../types";
 import { GroundPaint } from "./GroundPaint";
+import { WorldGarden, WorldGardenGround } from "./Lagoon";
 import { AIRFIELD_LOOK } from "./look";
 
-/** What is drawn outside the physics world: the paint on the ground. */
+/** What is drawn outside the physics world: the paint on the ground and the lawns of the World Garden. */
 function Scenery() {
-  return <GroundPaint />;
+  return (
+    <>
+      <GroundPaint />
+      <WorldGarden />
+    </>
+  );
 }
 
 /** What stands inside the physics world. */
 function Solids() {
-  return null;
+  return <WorldGardenGround />;
 }
 
 /**

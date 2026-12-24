@@ -6,7 +6,7 @@ import { solids } from "../clearance";
 import { nearestOnTrack, poseAt } from "../track";
 import { AIRFIELD_GAMES } from "../types";
 import { getWorld } from "../worlds";
-import { CONTINENTS, continent, continentAt } from "./continents";
+import { CONTINENTS, continent, continentAt, inside, nearestContinent } from "./continents";
 import { COURSES } from "./courses";
 import {
   AIRFIELD_FRIENDS,
@@ -21,6 +21,7 @@ import {
   HANGAR_WALLS,
   HAT_BOXES,
   HEDGE_ANIMALS,
+  KERB,
   LANDMARKS,
   MUSIC_BOX,
   NPCS,
@@ -31,6 +32,7 @@ import {
   STANDING,
   STARS,
   TOWER,
+  laidGround,
   propHeight,
   supportHeight,
 } from "./layout";
@@ -346,13 +348,41 @@ describe("the ways over the water", () => {
             const x = p.x + Math.cos((a * Math.PI) / 4) * 0.7;
             const z = p.z + Math.sin((a * Math.PI) / 4) * 0.7;
             expect(supportHeight(x, z), `${c.id} ${x},${z}`).toBeGreaterThan(-0.3);
-            if (!continentAt(x, z)) expect(SLAB_TOP - terrainHeight(x, z), `${c.id} ${x},${z}`).toBeLessThan(0.4 + 0.08);
+            // Milo steps up 0.4 m by himself.
+            expect(SLAB_TOP - terrainHeight(x, z), `${c.id} ${x},${z}`).toBeLessThan(0.38);
           }
-          expect(SLAB_TOP - terrainHeight(p.x, p.z), c.id).toBeLessThan(0.38);
         }
       }
     }
     expect(supportHeight(LAGOON.x - LAGOON.halfLength + 2, LAGOON.z)).toBe(terrainHeight(LAGOON.x - LAGOON.halfLength + 2, LAGOON.z));
+  });
+
+  it("gives every continent a kerb a hand wide that is as good to stand on as its lawn, and there is only the lagoon beyond", () => {
+    expect(KERB).toBeGreaterThan(0.12);
+    expect(KERB).toBeLessThan(0.25);
+    let [stood, waded] = [0, 0];
+    for (const c of CONTINENTS) {
+      for (const land of c.lands) {
+        land.forEach((a, i) => {
+          const b = land[(i + 1) % land.length];
+          const long = Math.hypot(b.x - a.x, b.z - a.z);
+          const middle = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+          const side = inside(land, middle.x + ((b.z - a.z) / long) * 0.01, middle.z - ((b.x - a.x) / long) * 0.01) ? -1 : 1;
+          const off = (by: number) => ({ x: middle.x + ((b.z - a.z) / long) * by * side, z: middle.z - ((b.x - a.x) / long) * by * side });
+          const [on, beyond] = [off(KERB - 0.02), off(KERB + 0.02)];
+          expect(laidGround(on.x, on.z), `${c.id} ${i}`).toBe(SLAB_TOP);
+          expect(world.supportHeight(on.x, on.z), `${c.id} ${i}`).toBeCloseTo(SLAB_TOP, 9);
+          stood++;
+          // Where the sea between two continents is only a step wide, their kerbs meet.
+          if (nearestContinent(beyond.x, beyond.z, KERB)) return;
+          expect(laidGround(beyond.x, beyond.z), `${c.id} ${i}`).toBe(-Infinity);
+          expect(supportHeight(beyond.x, beyond.z), `${c.id} ${i}`).toBeLessThan(0);
+          waded++;
+        });
+      }
+    }
+    expect(stood).toBe(CONTINENTS.flatMap((c) => c.lands).reduce((sum, land) => sum + land.length, 0));
+    expect(waded).toBeGreaterThan(stood * 0.97);
   });
 
   it("clips one hedge animal on each continent, in its middle, and hides a star by two of them", () => {
@@ -362,7 +392,14 @@ describe("the ways over the water", () => {
       expect(apart(hedge, c.middle)).toBeLessThan(0.1);
       expect(hedge.y).toBeCloseTo(SLAB_TOP, 9);
       expect(hedge.animal).toBe(c.animal);
+      // Half as big again as Milo at the least, to be seen from the air, and none so tall that a plane over the garden comes near it.
+      expect(hedge.height).toBeGreaterThan(2);
+      expect(hedge.height).toBeLessThan(3.8);
     }
+    // The tallest is the giraffe, by a head.
+    const heights = HEDGE_ANIMALS.map((h) => h.height).sort((a, b) => b - a);
+    expect(HEDGE_ANIMALS.find((h) => h.animal === "giraffe")!.height).toBe(heights[0]);
+    expect(heights[0] - heights[1]).toBeGreaterThan(0.5);
     const on = STARS.filter((s) => continentAt(s.x, s.z) && !s.ride);
     expect(on.map((s) => continentAt(s.x, s.z)).sort()).toEqual(["africa", "australia"]);
     expect(GEMS.filter((g) => continentAt(g.x, g.z))).toHaveLength(1);

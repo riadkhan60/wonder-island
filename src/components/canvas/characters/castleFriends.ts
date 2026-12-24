@@ -9,7 +9,7 @@
  */
 import * as THREE from "three";
 import { at, ball, box, capsule, cone, cylinder, disc, extrude, heartShape, merge, paint, paintGradient, part, rod, sheet, skin, softBox, torus, tube, turnTo, turned, type TubeJoint, type Vec3 } from "../lib/geometry";
-import { FRIENDS, MILO } from "../lib/palette";
+import { type ColoursOf, FRIENDS, MILO } from "../lib/palette";
 import type { FriendModel } from "./friendParts";
 
 const EYE = MILO.eye;
@@ -808,8 +808,7 @@ export function buildWolf(): FriendModel {
 // books in its pocket and a pencil behind her ear
 // ---------------------------------------------------------------------------
 
-export function buildPanda(): FriendModel {
-  const c = FRIENDS.panda;
+export function buildPanda(c: ColoursOf<"panda"> = FRIENDS.panda): FriendModel {
   const trunk: Egg = { centre: [0, 0.6, 0], radii: [0.48, 0.57, 0.43] };
   const head: Egg = { centre: [0, 1.4, 0.04], radii: [0.47, 0.4, 0.41] };
   const eyeY = 1.43;

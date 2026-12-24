@@ -34,7 +34,7 @@ import {
   type TubeJoint,
   type Vec3,
 } from "../lib/geometry";
-import { FRIENDS, MILO, WOOD } from "../lib/palette";
+import { type ColoursOf, FRIENDS, MILO, WOOD } from "../lib/palette";
 import { buildDeer, buildFawn, buildFerret, buildHorse, buildMagpie, buildMoose, buildPorcupine, buildRooster } from "./railwayFriends";
 import { buildAlbatross, buildFlamingo, buildHeron, buildLobster, buildManatee, buildPuffin, buildPuffling, buildSeal } from "./harbourFriends";
 import { GARDEN_FRIENDS, buildBuglet } from "./gardenFriends";
@@ -226,8 +226,7 @@ function buildBear(): FriendModel {
 // Penny the Penguin: a blue egg of a bird in a pink bobble hat
 // ---------------------------------------------------------------------------
 
-function buildPenguin(): FriendModel {
-  const c = FRIENDS.penguin;
+export function buildPenguin(c: ColoursOf<"penguin"> = FRIENDS.penguin): FriendModel {
   const body = merge([
     paintGradient(at(ball(0.48, 3), { p: [0, 0.62, 0], s: [1, 1.28, 0.95] }), c.wing, c.body),
     // White tummy, and a white heart of a face under a blue hood.
@@ -775,8 +774,7 @@ function buildSquirrel(): FriendModel {
 // Rosie the Raccoon: grey, with a mask, a ringed tail and a pink neckerchief
 // ---------------------------------------------------------------------------
 
-function buildRaccoon(): FriendModel {
-  const c = FRIENDS.raccoon;
+export function buildRaccoon(c: ColoursOf<"raccoon"> = FRIENDS.raccoon): FriendModel {
   const ear = (side: number): THREE.BufferGeometry[] => [
     part(ball(0.15, 2), c.fur, { p: [side * 0.33, 1.7, 0], s: [1, 1.05, 0.5] }),
     part(ball(0.09, 1), c.earInside, { p: [side * 0.33, 1.69, 0.05], s: [1, 1.05, 0.45] }),
@@ -1523,8 +1521,7 @@ const GIRAFFE_PATCHES: readonly (readonly [round: number, up: number])[] = [
   [2.55, 1.05],
 ];
 
-function buildGiraffe(): FriendModel {
-  const c = FRIENDS.giraffe;
+export function buildGiraffe(c: ColoursOf<"giraffe"> = FRIENDS.giraffe): FriendModel {
   const trunk: Egg = { centre: [0, 1.62, -0.12], radii: [0.42, 0.4, 0.66] };
   const head: Egg = { centre: [0, 3.3, 0.74], radii: [0.28, 0.27, 0.3] };
   const muzzle: Egg = { centre: [0, 3.12, 1.0], radii: [0.19, 0.15, 0.18] };
@@ -3563,8 +3560,7 @@ function buildGoat(): FriendModel {
 // and a pink blanket striped in yellow and teal, with orange tassels
 // ---------------------------------------------------------------------------
 
-function buildLlama(): FriendModel {
-  const c = FRIENDS.llama;
+export function buildLlama(c: ColoursOf<"llama"> = FRIENDS.llama): FriendModel {
   const trunk: Egg = { centre: [0, 1.2, -0.15], radii: [0.37, 0.38, 0.6] };
   const head: Egg = { centre: [0, 2.42, 0.58], radii: [0.21, 0.22, 0.26] };
   const muzzle: Egg = { centre: [0, 2.3, 0.78], radii: [0.14, 0.11, 0.13] };
@@ -4079,8 +4075,7 @@ function buildOstrich(): FriendModel {
 // ears and a green sun visor
 // ---------------------------------------------------------------------------
 
-function buildKangaroo(): FriendModel {
-  const c = FRIENDS.kangaroo;
+export function buildKangaroo(c: ColoursOf<"kangaroo"> = FRIENDS.kangaroo): FriendModel {
   const trunk: Egg = { centre: [0, 0.66, -0.04], radii: [0.4, 0.56, 0.36] };
   const pouch: Egg = { centre: [0, 0.5, 0.22], radii: [0.24, 0.17, 0.16] };
   const head: Egg = { centre: [0, 1.5, 0.06], radii: [0.29, 0.27, 0.3] };
