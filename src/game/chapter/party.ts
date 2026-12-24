@@ -122,7 +122,7 @@ export interface PartyInput {
 const LAST_MOMENT: readonly PartyStage[] = ["fetched", "smile", "second", "end"];
 
 /** In this order the families come, so that they come from all sides. */
-const ORDER: readonly GuestWorld[] = [0, 9, 3, 12, 6, 15, 1, 10, 4, 13, 7, 16, 2, 11, 5, 14, 8, 17].map((i) => GUEST_WORLDS[i]);
+export const COMING: readonly GuestWorld[] = [0, 9, 3, 12, 6, 15, 1, 10, 4, 13, 7, 16, 2, 11, 5, 14, 8, 17].map((i) => GUEST_WORLDS[i]);
 
 /** The how-many-eth of their family somebody is to hop off. */
 const TURN: ReadonlyMap<string, number> = new Map(GUEST_WORLDS.flatMap((world) => GUESTS.filter((guest) => guest.who.world === world).map((guest, i) => [guest.who.id, i] as const)));
@@ -251,7 +251,7 @@ export function tickParty(before: PartyState, now: number, { milo, hands, hopped
 
   // The next family, if there is one whose turn it is. Whoever comes while the picture is being taken comes straight into it, unless it is about to click for the last time: then right afterwards.
   if (now >= party.next && !LAST_MOMENT.includes(party.stage)) {
-    const world = ORDER.find((one) => party.came[one] === null && ready(one));
+    const world = COMING.find((one) => party.came[one] === null && ready(one));
     if (world) {
       party.came = { ...party.came, [world]: now };
       // In step with the clock, not with the pictures.

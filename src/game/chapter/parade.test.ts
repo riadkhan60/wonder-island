@@ -54,6 +54,16 @@ describe("the clouds", () => {
     expect(parade.clouds.forest.yaw).toBeCloseTo(Math.atan2(90, 20), 3);
   });
 
+  it("look at him as they open their eyes, wherever he has come to by then", () => {
+    let looked = 0;
+    lead(ace, besideIsland("beach"), 0.9, (sea, { clouds }) => {
+      if (sea.islands.beach.stage !== "waking" || sea.islands.beach.up !== null) return;
+      looked++;
+      expect(Math.abs(angleDelta(clouds.beach.yaw, Math.atan2(sea.plane.x - clouds.beach.x, sea.plane.z - clouds.beach.z)))).toBeLessThan(0.05);
+    });
+    expect(looked).toBeGreaterThan(30);
+  });
+
   it("get up from their islands and lie down beside them, at the height of a jump from the shore", () => {
     let highest = 0;
     let boat = 0;
@@ -63,6 +73,8 @@ describe("the clouds", () => {
       if (island.stage === "waking" && island.up !== null) {
         highest = Math.max(highest, beach.y);
         expect(beach.boat).toBeGreaterThanOrEqual(was.beach.boat);
+        // It turns as gently as a cloud.
+        expect(Math.abs(angleDelta(was.beach.yaw, beach.yaw)) * 30).toBeLessThan(1.3);
       }
       // All of it in one go, with no jump anywhere.
       if (island.stage === "waking" || island.stage === "boarding") expect(Math.hypot(flat(beach, was.beach), beach.y - was.beach.y) * 30).toBeLessThan(32);
@@ -176,7 +188,7 @@ describe("the clouds", () => {
       const heading = { x: Math.sin(sea.plane.yaw), z: Math.cos(sea.plane.yaw) };
       for (const world of following(sea)) {
         expect(flat(clouds[world], cloud), world).toBeGreaterThan(PARADE.apart * 0.8);
-        // The others are all behind her from the first moment on.
+        // The others are all behind her from the first moment on, and stay there, however near she comes to the next island.
         expect((clouds[world].x - sea.plane.x) * heading.x + (clouds[world].z - sea.plane.z) * heading.z, world).toBeLessThan(-6);
       }
       if (since < RESCUE.across) return;
@@ -202,6 +214,48 @@ describe("the clouds", () => {
       const gap = i === 0 ? bearing + TAU - bearings[17] : bearing - bearings[i - 1];
       expect(Math.abs(gap - TAU / 18)).toBeLessThan(0.14);
     });
+  });
+
+  it("make way for her as she comes in between them to the great cloud, which looks straight at her", () => {
+    let near = Infinity;
+    let opened = 0;
+    let fastest = 0;
+    lead(idle, newSea(GUEST_WORLDS, 0), 1.5, (sea, { clouds, great }, was) => {
+      if (sea.phase !== "opening") return;
+      opened++;
+      expect(Math.abs(angleDelta(great, 0))).toBeLessThan(1e-6);
+      for (const world of GUEST_WORLDS) {
+        near = Math.min(near, flat(clouds[world], sea.plane));
+        fastest = Math.max(fastest, flat(clouds[world], was[world]) * 30);
+      }
+    });
+    expect(opened).toBeGreaterThan(100);
+    // Half a cloud, a wing, and a little air.
+    expect(near).toBeGreaterThan(BOAT.radius + 2);
+    expect(fastest).toBeLessThan(PARADE.fastest + 1);
+  });
+
+  it("have the great cloud among them turn its sleepy face to him, all the way round", () => {
+    const from = newSea(GUEST_WORLDS, 0);
+    let since = Infinity;
+    let round = 0;
+    lead(idle, from, 1.5, (sea, parade, _, dt) => {
+      if (sea.phase !== "round") return;
+      since = Math.min(since, sea.now);
+      if (sea.now - since < 6) return;
+      round += dt;
+      const { plane } = sea;
+      expect(Math.abs(angleDelta(parade.great, Math.atan2(plane.x, plane.z)))).toBeLessThan(0.1);
+    });
+    expect(round).toBeGreaterThan(5);
+    // Gently, too, and not at all while she is right above it.
+    const parade = new Parade(from);
+    const before = parade.great;
+    parade.go({ ...from, plane: inTheAir({ x: 60, y: 14, z: -20, yaw: 0 }) }, 0.1);
+    expect(Math.abs(angleDelta(before, parade.great))).toBeLessThan(0.08);
+    const there = parade.great;
+    parade.go({ ...from, plane: inTheAir({ x: -3, y: 24, z: 4, yaw: 0 }) }, 0.1);
+    expect(parade.great).toBe(there);
   });
 
   it("fly the same way at any number of pictures a second", () => {

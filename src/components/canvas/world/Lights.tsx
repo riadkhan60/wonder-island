@@ -21,8 +21,9 @@ const forward = new THREE.Vector3();
 /**
  * Sunshine and soft sky light. The shadow map is small and follows the
  * player, which keeps shadows crisp near Milo and cheap everywhere else.
+ * Without `shadows` there is none, whatever the setting.
  */
-export function Lights() {
+export function Lights({ shadows = true }: { shadows?: boolean }) {
   const quality = useQuality();
   const { light } = useWorldLook();
   const sun = useRef<THREE.DirectionalLight>(null);
@@ -73,7 +74,7 @@ export function Lights() {
   return (
     <>
       <hemisphereLight args={[light.skyBounce, light.groundBounce, light.bounceStrength]} />
-      <directionalLight ref={sun} color={light.sun} intensity={light.sunStrength} castShadow={quality.shadows} />
+      <directionalLight ref={sun} color={light.sun} intensity={light.sunStrength} castShadow={shadows && quality.shadows} />
     </>
   );
 }

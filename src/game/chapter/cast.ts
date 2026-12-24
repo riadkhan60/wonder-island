@@ -6,8 +6,8 @@
  */
 import { MARMOTS } from "@/game/logic/sledRace";
 import { RIVAL_NAMES } from "@/game/logic/pondLaps";
-import type { Species, WorldId } from "@/game/world/types";
-import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
+import { WORLD_IDS, type Species, type WorldId } from "@/game/world/types";
+import { getWorld } from "@/game/world/worlds";
 
 /** An island that somebody has to be fetched from. */
 export type GuestWorld = Exclude<WorldId, "airfield">;
@@ -28,7 +28,7 @@ export function isGuestWorld(world: WorldId): world is GuestWorld {
 }
 
 /** The eighteen islands, in the order a child meets them. */
-export const GUEST_WORLDS: readonly GuestWorld[] = ALL_WORLDS.map((world) => world.id).filter(isGuestWorld);
+export const GUEST_WORLDS: readonly GuestWorld[] = WORLD_IDS.filter(isGuestWorld);
 
 /** Whose pony is whose in the castle: Milo rides Domino, and each of the seven friends has one of their own. */
 const PONIES = [{ id: "pony-domino", name: "Domino" }, ...getWorld("castle").npcs.map(({ id, name }) => ({ id: `pony-${id}`, name: `${name.split(" ")[0]}'s pony` }))];

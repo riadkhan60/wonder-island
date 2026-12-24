@@ -11,7 +11,7 @@ import { lessMotion } from "../../camera/CameraRig";
 import { spawnBurst } from "../../effects/particleBus";
 import { inBackground, workFor } from "../../lib/background";
 import { DETAIL_TOLERANCE, detailFor, sightScale } from "../../lib/detail";
-import { BLOB_SHADOW_OPACITY, propMaterial, shadeTexture, solidMaterial } from "../../lib/materials";
+import { BLOB_SHADOW_OPACITY, propMaterial, softMaterial, solidMaterial } from "../../lib/materials";
 import { useWorldLook } from "../../lib/sceneWorld";
 import { simplifierReady } from "../../lib/simplify";
 import { useQuality } from "../../lib/useQuality";
@@ -114,13 +114,6 @@ function useField(): RefObject<Readying | null> {
     };
   }, []);
   return field;
-}
-
-/** What is drawn with soft edges on a flat square: a shadow on the ground, or what is left to see of a propeller that goes round quickly. */
-function softMaterial(name: string, shade: (u: number, v: number) => number, look: THREE.MeshBasicMaterialParameters): THREE.MeshBasicMaterial {
-  const material = new THREE.MeshBasicMaterial({ map: shadeTexture(shade, 128), transparent: true, depthWrite: false, ...look });
-  material.name = name;
-  return material;
 }
 
 /**

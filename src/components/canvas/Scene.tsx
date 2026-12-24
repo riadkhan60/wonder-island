@@ -14,6 +14,7 @@ import { useSettingsStore } from "@/game/state/settingsStore";
 import { getWorld } from "@/game/world/worlds";
 import { CameraControls } from "./camera/CameraControls";
 import { CameraRig } from "./camera/CameraRig";
+import { ChapterScenes } from "./chapter/ChapterScenes";
 import { FriendColliders, Friends } from "./characters/Friends";
 import { LittleOnes } from "./characters/LittleOnes";
 import { Player } from "./characters/Player";
@@ -200,9 +201,11 @@ function WorldScene({ view }: { view: WorldView }) {
 /**
  * The 3D picture. Whichever world Milo is in is built from scratch when he
  * arrives and cleared away when he leaves, so only one world is ever in memory.
+ * While the last chapter goes on, its own scenes take the island's place.
  */
 export function Scene() {
   const worldId = useProgressStore((state) => state.world);
+  const stage = useGameStore((state) => state.chapter?.stage ?? null);
   const view = WORLD_VIEWS[worldId];
   const scene = useMemo(() => ({ world: getWorld(worldId), look: view.look }), [worldId, view]);
 
@@ -211,9 +214,13 @@ export function Scene() {
       <GameClock />
       <AutoQuality />
       <DebugView />
-      <SceneWorldProvider key={worldId} value={scene}>
-        <WorldScene view={view} />
-      </SceneWorldProvider>
+      {stage === null ? (
+        <SceneWorldProvider key={worldId} value={scene}>
+          <WorldScene view={view} />
+        </SceneWorldProvider>
+      ) : (
+        <ChapterScenes stage={stage} />
+      )}
       <CameraControls />
     </>
   );

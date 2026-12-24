@@ -98,16 +98,84 @@ export function isletShore({ world, radius }: Islet, angle: number): number {
   return radius * clamp(getWorld(world).coastRadius(angle) / meanCoast(world), 0.84, 1.16);
 }
 
-/** The height of an island's ground so far from its middle: the real island's, drawn in to the smaller shore. Beyond the shore it is the bed of the sea. */
+/** Where on the real island a spot of the small one is: as great a share of the way to the shore. */
+export function realPlace(islet: Islet, x: number, z: number): { x: number; z: number } {
+  const angle = Math.atan2(z, x);
+  const larger = getWorld(islet.world).coastRadius(angle) / isletShore(islet, angle);
+  return { x: x * larger, z: z * larger };
+}
+
+/**
+ * The corners an island's ground is made of: rings round its middle, as shares
+ * of the way to the shore, each with as many corners, and every other ring
+ * turned by half the way from one corner to the next. What is drawn has the
+ * same ones, so that whoever stands on it stands on what is seen.
+ */
+export const LAND = { rings: [0.09, 0.18, 0.27, 0.36, 0.45, 0.54, 0.63, 0.71, 0.78, 0.84, 0.9, 0.95, 1], sectors: 44 } as const;
+
+/** Where a corner lies, seen from the middle. */
+export const landAngle = (ring: number, k: number): number => ((k + (ring % 2) / 2) / LAND.sectors) * TAU;
+
+/** How high every corner is: the middle first, and then ring after ring. */
+const lands = new Map<WorldId, Float32Array>();
+function landOf(islet: Islet): Float32Array {
+  let land = lands.get(islet.world);
+  if (!land) {
+    const { terrainHeight } = getWorld(islet.world);
+    const high = (x: number, z: number, share: number) => {
+      const real = realPlace(islet, x, z);
+      // The real island's hills, lower, and drawn in to the smaller shore.
+      return Math.max(LOW, terrainHeight(real.x, real.z) * rise(islet.world)) * (1 - smoothstep(BEACH, 1, share));
+    };
+    land = new Float32Array(1 + LAND.rings.length * LAND.sectors);
+    land[0] = high(0, 0, 0);
+    LAND.rings.forEach((share, ring) => {
+      for (let k = 0; k < LAND.sectors; k++) {
+        const angle = landAngle(ring, k);
+        const far = share * isletShore(islet, angle);
+        land![1 + ring * LAND.sectors + k] = high(Math.cos(angle) * far, Math.sin(angle) * far, share);
+      }
+    });
+    lands.set(islet.world, land);
+  }
+  return land;
+}
+
+/** The height of an island's ground so far from its middle. Beyond the shore it is the bed of the sea. */
 export function isletHeight(islet: Islet, x: number, z: number): number {
   const far = Math.hypot(x, z);
   const angle = Math.atan2(z, x);
   const shore = isletShore(islet, angle);
   if (far >= shore) return SEA.bed * smoothstep(0, SHALLOWS, far - shore);
-  const world = getWorld(islet.world);
-  const real = (far / shore) * world.coastRadius(angle);
-  const height = Math.max(LOW, world.terrainHeight(Math.cos(angle) * real, Math.sin(angle) * real) * rise(islet.world));
-  return height * (1 - smoothstep(BEACH, 1, far / shore));
+  const land = landOf(islet);
+  const { rings, sectors } = LAND;
+  const share = far / shore;
+  const outer = rings.findIndex((ring) => ring >= share);
+  const round = (angle / TAU + 1) * sectors;
+  const corner = (ring: number, k: number) => land[1 + ring * sectors + (((k % sectors) + sectors) % sectors)];
+  /** The height on a ring's own line: between which two of its corners. */
+  const along = (ring: number, turn: number) => {
+    const at = turn - (ring % 2) / 2;
+    const k = Math.floor(at);
+    return corner(ring, k) + (corner(ring, k + 1) - corner(ring, k)) * (at - k);
+  };
+  if (outer <= 0) {
+    // In the middle all the triangles meet.
+    const t = share / rings[0];
+    return land[0] + (along(0, round) - land[0]) * t;
+  }
+  const inner = outer - 1;
+  const t = (share - rings[inner]) / (rings[outer] - rings[inner]);
+  // Between two rings there is a triangle with its base on one of them and its tip on the other, by turns.
+  const at = round - (inner % 2) / 2;
+  const k = Math.floor(at);
+  const u = at - k;
+  // The outer corner that lies between the inner ones k and k + 1.
+  const over = k + (inner % 2);
+  const [a, b] = [corner(inner, k), corner(inner, k + 1)];
+  if (u >= t / 2 && u <= 1 - t / 2) return a + (b - a) * (u - t / 2) + (corner(outer, over) - a) * t;
+  // Beside it, with two corners outside.
+  return u < t / 2 ? a + (corner(outer, over) - a) * (t / 2 + u) + (corner(outer, over - 1) - a) * (t / 2 - u) : b + (corner(outer, over) - b) * (t / 2 + 1 - u) + (corner(outer, over + 1) - b) * (t / 2 - 1 + u);
 }
 
 /** As far as this from its middle an island still changes the sea. */
@@ -134,10 +202,11 @@ export const LID = { radius: 19.5, top: 9.5 } as const;
 export const HOME_LID = { radius: 32, top: 15 } as const;
 const lidOf = (islet: Islet): { radius: number; top: number } => (islet === HOME_ISLET ? HOME_LID : LID);
 
-/** How high the back of a sleeping cloud is, so far from the middle of its island: level in the middle, and round at the rim. */
+/** How high the back of a sleeping cloud is, so far from the middle of its island: level in the middle, and round down to the water at the rim. */
 export function lidHeight(islet: Islet, far: number): number {
   const { radius, top } = lidOf(islet);
-  return top * (1 - smoothstep(radius * 0.7, radius + 2, far));
+  const level = radius * 0.56;
+  return top * Math.sqrt(1 - clamp((far - level) / (radius + 2 - level), 0, 1) ** 2);
 }
 
 export interface Landmark {

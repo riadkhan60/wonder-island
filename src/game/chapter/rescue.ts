@@ -37,25 +37,27 @@ export const RESCUE = {
   idle: 6,
   /** With the wheel in hand, and getting nowhere: the wind begins to help, and has her altogether. */
   wind: [40, 55],
-  /** The cloud has opened its eyes and gets up after so long, once she is so far from the middle; and lies down beside the island. */
-  wakes: 0.9,
-  clear: 24,
+  /** The cloud yawns for so long, and gets up; so much later it lies beside the island; and the first friends are seen to hop aboard. */
+  wakes: 1.5,
   gathers: 2.2,
-  lingers: 0.6,
-  /** The ring she flies meanwhile, and how high. */
+  lingers: 1.4,
+  /** The ring she flies meanwhile, and how high: lower than its face, seen from behind her. */
   ring: 47,
-  high: 17,
+  past: 8.5,
   /** One friend after another hops aboard. */
   hop: 0.35,
-  /** Everybody together: how long it is shown, when the little ones hop across, one after another, and the ring she flies. */
+  /** So long after the last little one has been caught, or the last friend has set off, everybody is really there. */
+  settles: 1.1,
+  /** Everybody together: how long it is shown, when the little ones hop across, one after another, and the ring she flies, and how high. */
   join: 4.4,
   across: 1.6,
   acrossEvery: 0.24,
   joinRing: 60,
+  high: 17,
   /** Further from an island than this he is leaving it: the little ones with him hop onto their cloud. */
   leaves: 58,
-  /** The great cloud at home: she begins to circle it from this far off. It wakes at the third Hooray. */
-  great: { near: 84, ring: 52, high: 24, cheers: 3, first: 1.2, every: 0.9, byItself: 5.5, turnsIn: 1.6, opens: 5.6 },
+  /** The great cloud at home: she begins to circle it from this far off. It wakes at the third Hooray; and from so far out she flies straight in to it, and on under it as it floats up. */
+  great: { near: 84, ring: 52, high: 24, cheers: 3, first: 1.2, every: 0.9, byItself: 5.5, from: { far: 94, high: 14 }, low: 8, opens: 5.8 },
 } as const;
 
 export type Stage = "asleep" | "waking" | "boarding" | "joining" | "following";
@@ -91,7 +93,7 @@ export interface SeaState {
   now: number;
   plane: Plane;
   islands: Islands;
-  /** Out on the sea; round the great cloud, waiting for a Hooray; into it as it opens; and then he is at the party. */
+  /** Out on the sea; round the great cloud, waiting for a Hooray; straight in to it as it opens; and then he is at the party. */
   phase: "flying" | "round" | "opening" | "done";
   since: number;
   show: Show | null;
@@ -289,7 +291,21 @@ function pilot(sea: SeaState): PlaneInput {
 /** She flies herself while something is shown: round the island that wakes up, and on towards the next one when everybody is together. */
 function showPilot({ plane }: SeaState, show: Show): PlaneInput {
   const { x, z } = isletOf(show.world);
-  return handsRound(plane, { x, z, y: RESCUE.high, radius: show.kind === "waking" ? RESCUE.ring : RESCUE.joinRing, turn: show.turn });
+  const ring = show.kind === "waking" ? { y: RESCUE.past, radius: RESCUE.ring } : { y: RESCUE.high, radius: RESCUE.joinRing };
+  return handsRound(plane, { x, z, ...ring, turn: show.turn });
+}
+
+/** Her on a ring round an island, at so much of a bearing from its middle, going the way of `turn`. */
+function onRing({ x, z }: { x: number; z: number }, at: number, radius: number, y: number, turn: 1 | -1): Plane {
+  const place = { x: x + Math.sin(at) * radius, y, z: z + Math.cos(at) * radius, yaw: wrapAngle(at + (turn * Math.PI) / 2) };
+  return { ...inTheAir(place), turning: (-turn * PLANE.cruise) / radius };
+}
+
+/** Where she is as soon as a cloud opens its eyes: so far on round its island that she comes past the place where it lies down when what is shown is over. */
+function comesPast(world: GuestWorld, turn: 1 | -1): Plane {
+  const islet = isletOf(world);
+  const { wakes, gathers, lingers, ring, past } = RESCUE;
+  return onRing(islet, wayTo(islet, boatPlace(islet)).yaw - (turn * (wakes + gathers + lingers) * PLANE.cruise) / ring, ring, past, turn);
 }
 
 /** Where she is as soon as everybody is together: on a ring round their island, so far on that she looks at the next one when what is shown is over. It can be either way round, and is the one that begins nearer to where she was. */
@@ -302,16 +318,13 @@ function setsOut(from: Plane, world: GuestWorld, target: GuestWorld | "airfield"
   const here = wayTo(islet, from).yaw;
   const off = (turn: 1 | -1): number => Math.abs(angleDelta(here, next.yaw - turn * leaves));
   const turn = off(1) <= off(-1) ? 1 : -1;
-  const at = next.yaw - turn * leaves;
-  const place = { x: islet.x + Math.sin(at) * radius, y: RESCUE.high, z: islet.z + Math.cos(at) * radius, yaw: wrapAngle(at + (turn * Math.PI) / 2) };
-  return { plane: { ...inTheAir(place), turning: (-turn * PLANE.cruise) / radius }, turn };
+  return { plane: onRing(islet, next.yaw - turn * leaves, radius, RESCUE.high, turn), turn };
 }
 
-function greatPilot({ plane, phase, since, now, turn }: SeaState): PlaneInput {
+function greatPilot({ plane, phase, turn }: SeaState): PlaneInput {
   const { x, z } = HOME_ISLET;
-  const { high, ring, turnsIn } = RESCUE.great;
-  if (phase === "opening" && now - since > turnsIn) return handsTowards(plane, { x, y: 14, z });
-  return handsRound(plane, { x, z, y: high, radius: ring, turn });
+  const { high, low, ring } = RESCUE.great;
+  return phase === "opening" ? handsTowards(plane, { x, y: low, z }) : handsRound(plane, { x, z, y: high, radius: ring, turn });
 }
 
 /** Whoever leaves the pedals alone for so long is brought to the height of what they fly to, once it is so near. */
@@ -437,8 +450,7 @@ function tickIsland(world: GuestWorld, island: IslandState, plane: Plane, was: n
       }
     }
   } else if (next.stage === "waking") {
-    const awake = now - next.since;
-    if (next.up === null && awake >= RESCUE.wakes && (far >= RESCUE.clear || awake >= 3)) {
+    if (next.up === null && now - next.since >= RESCUE.wakes) {
       events.push({ type: "up", world });
       next = { ...next, up: now };
     }
@@ -457,7 +469,9 @@ function tickIsland(world: GuestWorld, island: IslandState, plane: Plane, was: n
       events.push({ type: "caught", world, who: little[one].id, left: caught.filter((at) => at === null).length });
       next = { ...next, caught, about: Math.max(0, next.about - RESCUE.calm) };
     }
-    const together = next.aboard >= friends.length && next.caught.every((at) => at !== null);
+    // Not before the last of them has landed, for that is what a child has flown here to see.
+    const last = Math.max(latest(next.caught), next.since + friends.length * RESCUE.hop);
+    const together = next.aboard >= friends.length && next.caught.every((at) => at !== null) && now - last >= RESCUE.settles;
     // They hop across when everybody is together, or when he flies away from their cloud.
     if (together || far > RESCUE.leaves) {
       let k = 0;
@@ -495,7 +509,8 @@ function tickGreat(sea: SeaState, pressed: boolean, events: SeaEvent[]): SeaStat
     const next = { ...sea, cheers: [...cheers, now] };
     if (n < great.cheers) return next;
     events.push({ type: "opens" });
-    return { ...next, phase: "opening", since: now };
+    const { far, high } = great.from;
+    return { ...next, phase: "opening", since: now, plane: inTheAir({ x: HOME_ISLET.x, y: high, z: HOME_ISLET.z + far, yaw: Math.PI }) };
   }
   if (phase === "opening" && now - since >= great.opens) {
     events.push({ type: "party" });
@@ -550,9 +565,9 @@ export function tickSea(sea: SeaState, now: number, hands: PlaneInput | null): {
       events.push({ type: "together", world, aboard: aboardSoFar({ islands }) });
     }
   }
-  // The picture goes over to another place, and there she is on her way to the next one.
-  if (show?.kind === "joining" && show !== sea.show) {
-    const out = setsOut(plane, show.world, target);
+  // The picture goes over to another place, and there she is: in front of the cloud that wakes up, or on her way to the next one.
+  if (show?.since === now) {
+    const out = show.kind === "waking" ? { plane: comesPast(show.world, show.turn), turn: show.turn } : setsOut(plane, show.world, target);
     show = { ...show, turn: out.turn };
     plane = { ...out.plane, pressed: plane.pressed };
   }

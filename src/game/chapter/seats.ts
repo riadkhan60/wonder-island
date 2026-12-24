@@ -5,6 +5,7 @@
  * look ahead, over the cloud's own face; the garden's dragonflies would rather
  * fly along beside it.
  */
+import type { Point3 } from "@/game/world/types";
 import { EXTRAS, GUEST_WORLDS, passengersOf, type GuestWorld, type Passenger } from "./cast";
 import { sizeOf } from "./sizes";
 
@@ -82,3 +83,14 @@ function seatsFor(world: GuestWorld): Seat[] {
 const SEATS = Object.fromEntries(GUEST_WORLDS.map((world) => [world, seatsFor(world)])) as unknown as Readonly<Record<GuestWorld, readonly Seat[]>>;
 
 export const seatsOn = (world: GuestWorld): readonly Seat[] => SEATS[world];
+
+/** Where a seat is, with the cloud where it is. */
+export function onCloud<P extends Point3 & { yaw: number }>(cloud: Readonly<Point3 & { yaw: number }>, seat: Pick<Seat, "x" | "y" | "z" | "yaw">, out: P): P {
+  const [sin, cos] = [Math.sin(cloud.yaw), Math.cos(cloud.yaw)];
+  const { x, y, z } = cloud;
+  out.yaw = cloud.yaw + seat.yaw;
+  out.x = x + seat.x * cos + seat.z * sin;
+  out.y = y + seat.y;
+  out.z = z - seat.x * sin + seat.z * cos;
+  return out;
+}

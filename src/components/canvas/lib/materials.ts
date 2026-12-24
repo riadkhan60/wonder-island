@@ -225,6 +225,13 @@ export function shadeTexture(shade: (u: number, v: number) => number, size = 64)
   return texture;
 }
 
+/** What is drawn with soft edges on a flat square: a shadow on the ground, or what is left to see of a propeller that goes round quickly. */
+export function softMaterial(name: string, shade: (u: number, v: number) => number, look: THREE.MeshBasicMaterialParameters): THREE.MeshBasicMaterial {
+  const material = new THREE.MeshBasicMaterial({ map: shadeTexture(shade, 128), transparent: true, depthWrite: false, ...look });
+  material.name = name;
+  return material;
+}
+
 let haloMaterial: THREE.MeshBasicMaterial | null = null;
 
 /** Additive glow for stars and sparkles. */
@@ -279,68 +286,91 @@ export function getBlobShadowMaterial(): THREE.MeshBasicMaterial {
   return blobShadowMaterial;
 }
 
-let glassMaterial: THREE.ShaderMaterial | null = null;
+/** What a bubble is painted in: where it faces the eye, its outline, the band inside that, and the light on it. */
+export interface BubbleColours {
+  tint: string;
+  edge: string;
+  rim: string;
+  shine: string;
+}
 
 /**
  * Clear glass, drawn like a bubble in a picture book: all but invisible where
- * it faces the eye, and from its edge inwards a thin blue outline, a band of
- * white light, a curved streak of light along the top left and a small round
- * window of light, wherever the camera is. Milo's bubble helmet is made of
- * it. It is drawn after everything solid and never hides what is behind it.
+ * it faces the eye, and from its edge inwards a thin outline, a band of white
+ * light, a curved streak of light along the top left and a small round window
+ * of light, wherever the camera is. `solid` is how much of its tint is to be
+ * seen in its middle. It is drawn after everything solid and never hides what
+ * is behind it, and any number of bubbles can be drawn at once.
  */
+export function bubbleMaterial(colours: BubbleColours, solid = 0.05): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([
+      THREE.UniformsLib.fog,
+      {
+        uTint: { value: new THREE.Color(colours.tint) },
+        uEdge: { value: new THREE.Color(colours.edge) },
+        uRim: { value: new THREE.Color(colours.rim) },
+        uShine: { value: new THREE.Color(colours.shine) },
+        uSolid: { value: solid },
+      },
+    ]),
+    vertexShader: /* glsl */ `
+      #include <common>
+      #include <fog_pars_vertex>
+      varying vec3 vNormal;
+      varying vec3 vToEye;
+      void main() {
+        vec4 placed = vec4( position, 1.0 );
+        vec3 looks = normal;
+        #ifdef USE_INSTANCING
+          placed = instanceMatrix * placed;
+          // A bubble is as wide as it is high: turning its normals is enough.
+          looks = mat3( instanceMatrix ) * looks;
+        #endif
+        vec4 mvPosition = modelViewMatrix * placed;
+        vNormal = normalize( normalMatrix * looks );
+        vToEye = -mvPosition.xyz;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uTint;
+      uniform vec3 uEdge;
+      uniform vec3 uRim;
+      uniform vec3 uShine;
+      uniform float uSolid;
+      #include <common>
+      #include <fog_pars_fragment>
+      varying vec3 vNormal;
+      varying vec3 vToEye;
+      void main() {
+        vec3 normal = normalize( vNormal );
+        // 1 where the glass faces the eye, 0 at its edge.
+        float facing = clamp( dot( normal, normalize( vToEye ) ), 0.0, 1.0 );
+        float edge = 1.0 - smoothstep( 0.22, 0.32, facing );
+        float band = 1.0 - smoothstep( 0.32, 0.62, facing );
+        float streak = smoothstep( 0.8, 0.88, dot( normal, normalize( vec3( -0.6, 0.72, 0.36 ) ) ) ) * ( 1.0 - smoothstep( 0.55, 0.72, facing ) );
+        float spot = smoothstep( 0.962, 0.978, dot( normal, normalize( vec3( -0.36, 0.42, 0.83 ) ) ) );
+        float shine = max( streak, spot );
+        vec3 colour = mix( mix( mix( uTint, uRim, band ), uEdge, edge ), uShine, shine );
+        float alpha = max( max( uSolid, 0.5 * band ), max( 0.85 * edge, 0.9 * shine ) );
+        gl_FragColor = vec4( colour, alpha );
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+    transparent: true,
+    depthWrite: false,
+    fog: true,
+  });
+}
+
+let glassMaterial: THREE.ShaderMaterial | null = null;
+
+/** What Milo's bubble helmet is made of. */
 export function getGlassMaterial(): THREE.ShaderMaterial {
   if (!glassMaterial) {
-    glassMaterial = new THREE.ShaderMaterial({
-      uniforms: THREE.UniformsUtils.merge([
-        THREE.UniformsLib.fog,
-        {
-          uTint: { value: new THREE.Color(GLASS.tint) },
-          uEdge: { value: new THREE.Color(GLASS.edge) },
-          uRim: { value: new THREE.Color(GLASS.rim) },
-          uShine: { value: new THREE.Color(GLASS.shine) },
-        },
-      ]),
-      vertexShader: /* glsl */ `
-        #include <common>
-        #include <fog_pars_vertex>
-        varying vec3 vNormal;
-        varying vec3 vToEye;
-        void main() {
-          vec4 mvPosition = modelViewMatrix * vec4( position, 1.0 );
-          vNormal = normalize( normalMatrix * normal );
-          vToEye = -mvPosition.xyz;
-          gl_Position = projectionMatrix * mvPosition;
-          #include <fog_vertex>
-        }`,
-      fragmentShader: /* glsl */ `
-        uniform vec3 uTint;
-        uniform vec3 uEdge;
-        uniform vec3 uRim;
-        uniform vec3 uShine;
-        #include <common>
-        #include <fog_pars_fragment>
-        varying vec3 vNormal;
-        varying vec3 vToEye;
-        void main() {
-          vec3 normal = normalize( vNormal );
-          // 1 where the glass faces the eye, 0 at its edge.
-          float facing = clamp( dot( normal, normalize( vToEye ) ), 0.0, 1.0 );
-          float edge = 1.0 - smoothstep( 0.22, 0.32, facing );
-          float band = 1.0 - smoothstep( 0.32, 0.62, facing );
-          float streak = smoothstep( 0.8, 0.88, dot( normal, normalize( vec3( -0.6, 0.72, 0.36 ) ) ) ) * ( 1.0 - smoothstep( 0.55, 0.72, facing ) );
-          float spot = smoothstep( 0.962, 0.978, dot( normal, normalize( vec3( -0.36, 0.42, 0.83 ) ) ) );
-          float shine = max( streak, spot );
-          vec3 colour = mix( mix( mix( uTint, uRim, band ), uEdge, edge ), uShine, shine );
-          float alpha = max( max( 0.05, 0.5 * band ), max( 0.85 * edge, 0.9 * shine ) );
-          gl_FragColor = vec4( colour, alpha );
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-          #include <fog_fragment>
-        }`,
-      transparent: true,
-      depthWrite: false,
-      fog: true,
-    });
+    glassMaterial = bubbleMaterial(GLASS);
     glassMaterial.name = "glass";
   }
   return glassMaterial;

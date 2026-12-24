@@ -15,7 +15,7 @@ import type { CloudPlace } from "./parade";
 import { PARTY, landsAt, leapAt, type PartyState } from "./party";
 import { FAMILY_PLACES, GUESTS, PARTY_START, PARTY_WORLD, type Guest } from "./partyPlaces";
 import { PHOTO_PLACES, type PhotoPlace } from "./photo";
-import { seatsOn, type Seat } from "./seats";
+import { onCloud, seatsOn, type Seat } from "./seats";
 
 /** The room that a cloud takes up with all who sit on it: to every side, below its deck, and from its underside to the tallest head. */
 export const CLOUD_ROOM = { wide: 8, under: 2.6, tall: 8 } as const;
@@ -116,11 +116,7 @@ function waiting(party: PartyState, { home, guest, seat }: Body, now: number, ou
   if (now >= lands) return standing(out, home);
   const hops = lands - PARTY.hop;
   cloudWhen(party, world, Math.min(now, hops), under);
-  const [sin, cos] = [Math.sin(under.yaw), Math.cos(under.yaw)];
-  out.x = under.x + seat.x * cos + seat.z * sin;
-  out.y = under.y + seat.y;
-  out.z = under.z - seat.x * sin + seat.z * cos;
-  out.yaw = under.yaw + seat.yaw;
+  onCloud(under, seat, out);
   out.on = now <= hops ? "cloud" : "leap";
   if (now <= hops) return out;
   // Up a little, and down through the soft cloud.

@@ -14,6 +14,7 @@ import { GEM_RAINBOW } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
 import { drainBursts, spawnBurst } from "./particleBus";
+import { starToTwinkle } from "./twinkles";
 
 interface Particle {
   x: number;
@@ -30,8 +31,6 @@ interface Particle {
 }
 
 const POOL_SIZE = 120;
-/** Twinkles are only made for stars this close to Milo. */
-const TWINKLE_RANGE = 45;
 
 const dummy = new THREE.Object3D();
 const color = new THREE.Color();
@@ -215,9 +214,8 @@ export function Particles() {
     if (sparkles && runtime.time > twinkleAt.current) {
       twinkleAt.current = runtime.time + 0.11;
       const collected = useProgressStore.getState().progress[world.id].stars;
-      const star = stars[Math.floor(Math.random() * stars.length)];
-      const near = Math.hypot(star.x - runtime.view.x, star.z - runtime.view.z) < TWINKLE_RANGE;
-      if (near && !collected.includes(star.id)) {
+      const star = starToTwinkle(stars, collected, runtime.view, Math.random());
+      if (star) {
         const angle = Math.random() * Math.PI * 2;
         const radius = 0.5 + Math.random() * 0.6;
         emit(

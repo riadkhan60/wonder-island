@@ -48,6 +48,8 @@ export interface WorldLook {
     shallow: string;
     deep: string;
     foam: string;
+    /** Open sea out to the horizon, flown over and seen from high up: in patches, with small crests, and not an even pattern. */
+    wide?: boolean;
   };
   /** The colour of the clouds that drift round the island, or null where the sky has none. */
   cloud: string | null;

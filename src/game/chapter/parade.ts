@@ -89,6 +89,8 @@ const AWAY = 1.2;
 /** How fast they turn, in radians a second, and go up and down, in metres a second. */
 const TURNS = 1.9;
 const CLIMBS = 9;
+/** How fast a sleeping cloud turns its face to whoever comes. */
+const LISTENS = 0.6;
 /** How much further back than here the clouds are looked for on the way she came. */
 const BACK = PARADE.first + PARADE.row * 9 + 20;
 
@@ -97,6 +99,8 @@ const flat = (a: Point2, b: Point2): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 export class Parade {
   readonly clouds: Readonly<Record<GuestWorld, CloudPlace>>;
+  /** Where the great cloud on the airfield turns its face. */
+  great: number;
   private readonly fliers: Record<GuestWorld, Flier>;
   /** The way she came, the newest place first. */
   private trail: { x: number; y: number; z: number }[] = [];
@@ -107,6 +111,8 @@ export class Parade {
   /** The one that is beside her, and on which side: 1 for her left. */
   private side: 1 | -1 = 1;
   private newest: GuestWorld | null = null;
+  /** Where the one that wakes up looked last before it got up. */
+  private looked = 0;
 
   constructor(sea: SeaState) {
     const { plane } = sea;
@@ -117,6 +123,7 @@ export class Parade {
       }),
     ) as Record<GuestWorld, Flier>;
     this.clouds = this.fliers;
+    this.great = wayTo(HOME_ISLET, plane).far < HOME_LID.radius ? plane.yaw : wayTo(HOME_ISLET, plane).yaw;
     this.along = GUEST_WORLDS.filter((world) => sea.islands[world].stage === "following");
     this.along.forEach((world, i) => this.spots.set(world, i));
     // As if she had come straight from far away.
@@ -130,11 +137,16 @@ export class Parade {
       const { stage, up, since } = islands[world];
       if (stage === "joining" && !this.along.includes(world)) this.setOut(world, sea);
       if (stage === "following" && !this.along.includes(world)) this.join(world, plane);
-      if (stage === "asleep" || (stage === "waking" && up === null)) this.sleep(world, sea, dt);
-      else if (stage === "waking") this.getUp(world, now - up!, dt);
+      if (stage === "asleep") this.sleep(world, sea, dt);
+      else if (stage === "waking" && up === null) this.wake(world, plane);
+      else if (stage === "waking") this.getUp(world, now - up!);
       else if (stage === "boarding") this.lie(world, now, dt);
       else if (stage === "joining") this.flyBeside(world, plane, now - since);
     }
+    // The great one listens to her all the way round. The picture goes over to another place as it opens its eyes, right in front of it.
+    const { yaw, far } = wayTo(HOME_ISLET, plane);
+    if (sea.phase === "opening" || sea.phase === "done") this.great = 0;
+    else if (far > HOME_LID.radius) this.great = wrapAngle(this.great + clamp(angleDelta(this.great, yaw), -LISTENS * dt, LISTENS * dt));
     this.record(plane);
     this.choose(sea);
 
@@ -171,10 +183,16 @@ export class Parade {
   /** Its face follows whoever comes, till he is there. */
   private sleep(world: GuestWorld, { plane, met }: SeaState, dt: number): void {
     const cloud = this.fliers[world];
-    if (!met.includes(world)) cloud.yaw = wrapAngle(cloud.yaw + clamp(angleDelta(cloud.yaw, wayTo(cloud, plane).yaw), -0.6 * dt, 0.6 * dt));
+    if (!met.includes(world)) cloud.yaw = wrapAngle(cloud.yaw + clamp(angleDelta(cloud.yaw, wayTo(cloud, plane).yaw), -LISTENS * dt, LISTENS * dt));
   }
 
-  private getUp(world: GuestWorld, since: number, dt: number): void {
+  /** The picture has gone over to another place, right in front of it: it opens its eyes, and looks at him. */
+  private wake(world: GuestWorld, plane: Plane): void {
+    const cloud = this.fliers[world];
+    cloud.yaw = this.looked = wayTo(cloud, plane).yaw;
+  }
+
+  private getUp(world: GuestWorld, since: number): void {
     const cloud = this.fliers[world];
     const islet = isletOf(world);
     const place = boatPlace(islet);
@@ -183,7 +201,7 @@ export class Parade {
     cloud.x = lerp(islet.x, place.x, gone);
     cloud.z = lerp(islet.z, place.z, gone);
     cloud.y = lerp(ASLEEP, BOAT.deck, gone) + RISES * Math.sin(Math.PI * t) ** 2;
-    cloud.yaw = wrapAngle(cloud.yaw + angleDelta(cloud.yaw, wayTo(islet, HOME_ISLET).yaw) * (1 - Math.exp(-2.5 * dt)));
+    cloud.yaw = wrapAngle(this.looked + angleDelta(this.looked, wayTo(islet, HOME_ISLET).yaw) * gone);
     cloud.boat = Math.max(cloud.boat, gone);
   }
 
@@ -291,7 +309,7 @@ export class Parade {
 
   // -- who goes where --
 
-  private choose({ plane, islands, phase }: SeaState): void {
+  private choose({ plane, islands, phase, show }: SeaState): void {
     if (phase !== "flying") {
       if (this.way.kind !== "ring") {
         this.way = { kind: "ring" };
@@ -306,7 +324,8 @@ export class Parade {
       this.way = { kind: "trail" };
       this.arrow(plane);
     }
-    const near = ISLETS.find(({ world, x, z }) => open(world) && Math.hypot(plane.x - x, plane.z - z) < BUSY[0]);
+    // While everybody is shown together they stay with her.
+    const near = show ? undefined : ISLETS.find(({ world, x, z }) => open(world) && Math.hypot(plane.x - x, plane.z - z) < BUSY[0]);
     if (!near) return;
     this.way = { kind: "watch", world: near.world };
     this.round(near, false);

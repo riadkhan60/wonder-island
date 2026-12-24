@@ -71,7 +71,28 @@ const fragmentShader = /* glsl */ `
     // Slow, soft glints drifting across the surface.
     float glint = sin( vWorld.x * 0.55 + time * 0.9 ) * sin( vWorld.z * 0.62 - time * 0.7 )
                 + sin( ( vWorld.x + vWorld.z ) * 0.31 + time * 0.5 );
-    color += glint * 0.018;
+
+    #ifdef WIDE_SEA
+      // From high up an even pattern would show as stripes, right out to the horizon. So the glints lie in patches here,
+      // as if the wind had stroked the water, and are left out where they would be too small to be seen.
+      float far = distance( vWorld, cameraPosition );
+      vec2 bent = vWorld.xz + 26.0 * sin( vWorld.zx * vec2( 0.019, 0.023 ) );
+      float patches = sin( bent.x * 0.037 ) * sin( bent.y * 0.043 ) + 0.6 * sin( ( bent.x - bent.y ) * 0.017 );
+      color += patches * 0.022 + glint * 0.02 * clamp( 0.5 + patches, 0.0, 1.0 ) * ( 1.0 - smoothstep( 30.0, 120.0, far ) );
+
+      // One small white crest here and there, which comes and goes: it also shows how fast she is flying.
+      vec2 square = vWorld.xz / 13.0;
+      vec2 id = floor( square );
+      vec2 chance = fract( sin( vec2( dot( id, vec2( 27.1, 61.7 ) ), dot( id, vec2( 49.5, 33.3 ) ) ) ) * 4375.85 );
+      vec2 off = ( square - id - 0.22 - 0.56 * chance ) * 13.0;
+      // As thin as it is, it would flicker far away: there it is drawn wider, and fainter for it.
+      float thick = max( 0.09, far * 0.0016 );
+      float crest = ( 1.0 - smoothstep( thick, thick * 2.2, abs( off.y + 0.16 * off.x * off.x ) ) ) * ( 1.0 - smoothstep( 0.7, 1.5 + chance.x, abs( off.x ) ) );
+      float comes = max( 0.0, sin( time * 0.7 + ( chance.x + chance.y ) * 6.2832 ) );
+      color = mix( color, uFoam, crest * comes * deep * 0.6 * ( 0.09 / thick ) );
+    #else
+      color += glint * 0.018;
+    #endif
 
     // Foam that breathes in and out along every shore.
     float wobble = sin( time * 1.5 + vWorld.x * 1.3 + vWorld.z * 1.1 ) * 0.5 + 0.5;
@@ -120,6 +141,7 @@ export function Water() {
       uniforms,
       vertexShader,
       fragmentShader,
+      defines: look.water.wide ? { WIDE_SEA: "" } : {},
       transparent: true,
       depthWrite: false,
       fog: true,

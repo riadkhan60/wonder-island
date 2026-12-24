@@ -45,3 +45,30 @@ Plan: `docs/superpowers/plans/2026-12-24-last-chapter.md`. Design: `docs/superpo
   Ruling: the flight is offered again at the party only after the photograph — nobody is to fly off before they are in the picture — if wrong, `partyScript`.
   Ruling: the landmark that sticks out of a cloud is a riddle ("Look, a giant snowman! Which island is this?") that nobody has to answer; the cloud tells as it wakes — if wrong, one line in `seaWords`.
   93 mistakes put in on purpose for both tasks, 7 of them not noticed the first time: all have a test now.
+- Task 9 (everybody's shapes): `everybody.ts`, `families.ts`, `seaCrowd.ts`, `crowdMeshes.ts`. All 218, each in one piece with arms that lift and eyes that blink, in four steps of detail: 624,000 / 381,000 / 172,000 / 100,000 triangles, about 31 MB on the graphics card, one draw a family.
+  Ruling: the list of islands is taken from `WORLD_IDS`, not from the worlds themselves — whoever needs only the names does not build nineteen islands — if wrong, one import.
+  Ruling: the sizes in the rules are those of the real models, measured by a test; the giraffe's gap that was open since Task 4 is closed by it — if wrong, the test says who sits in whom.
+  Ruling: no more than 170,000 triangles of animals in any picture; whoever is over it is drawn simpler, the furthest first — if wrong, `CROWD_DETAIL`.
+  Ruling: friends stand on their own feet, without the lift their home gives them — on a cloud nobody has a pedestal — if wrong, one line in `lookOf`.
+  Ruling: an island counts as together only when the last one has really landed, 1.1 s after the last hop — else somebody is still in the air as the plate says that all are there — if wrong, `RESCUE.settles`.
+  Ruling: whoever is drawn simpler stays so for a tenth of the way more, and that alone keeps the picture still; the "spare room" there was first did nothing and is out — if wrong, one factor in `CrowdDetail`.
+- Task 10 (the clouds): `clouds.ts`, `snoring.ts`, `cloudMeshes.ts`, `snoreMeshes.ts`, `palette.ts`.
+  Ruling: the lid over an island is round at its rim in the rules as it is in the picture — else she flies through what one sees — if wrong, `lidHeight`.
+  Ruling: a cloud is as big as its family and has a breath of its island's colour; faces are flat features on the puff in front, and they are never the only sign that somebody sleeps — if wrong, `TINTS`.
+  Ruling: clouds have a bright material of their own, and the picture-book glass of Milo's helmet serves the snores as well, in other colours — if wrong, `bubbleMaterial`.
+  Ruling: the great cloud wears a nightcap, and floats up and away before Milo with its face to him, instead of over his head — from below it was a grey ceiling that hid him on an upright phone — if wrong, `GREAT` in `snoring.ts`.
+- Task 11 (the little islands): `islets.ts`, `isletLandmarks.ts`, `isletMeshes.ts`.
+  Ruling: a landmark is the island's own model made bigger, or built in the island's own colours; the reef has an old brown ship with a look-out basket, the harbour a bright sailing ship — whoever has been there knows it at a look — if wrong, `isletLandmarks.ts`.
+  Ruling: every little island is a mesh of its own instead of one batch — only those in sight are drawn, each with its own colours as its cloud lifts — if wrong, about ten more draw calls.
+  Ruling: the ground she flies over in the rules is made of the very triangles that are drawn; race track and rails lie on it as ribbons — if wrong, `isletHeight`.
+  Ruling: three tests are looser than the plan has them: a landmark reaches at least 0.7 of the rules' radius, no two outlines need differ by more than 0.35, and masts up to 1.8 m high may vanish from far off — the pictures are right, the first numbers were guesses — if wrong, three numbers in the tests.
+- Task 12 (the sea in the game): `seaCamera.ts`, `seaShown.ts`, `seaPlane.ts`, `seaShadows.ts`, `seaSparkles.ts`, `chapterWork.ts`, `SeaScene.tsx`. 30 to 52 draw calls and 15,000 to 186,000 triangles, 2 to 6 seconds behind the veil on the machine it was built on.
+  Ruling: at the last snore, when all are together and when the great cloud opens its eyes the picture cuts, and she is put where that is best seen from; anywhere else it glides, never faster than 125 degrees a second — a camera that swings round to a face makes one dizzy — if wrong, `comesPast` and `ELSEWHERE`.
+  Ruling: a waking takes 1.5 s and the friends linger 1.4 s, about a second more an island than planned — the yawn was over before one had seen it — if wrong, `RESCUE`.
+  Ruling: whoever is in a cup leans and loops with her; Buttercup is one piece with her wheels and cups — if wrong, her wheels do not turn in the air.
+  Ruling: no shadow map at sea, but two draws of soft shadows — nothing out there would be worth a second pass over two hundred animals — if wrong, `shadows` in `SeaScene.tsx`.
+  Ruling: the wide sea's water has patches of light and small crests instead of the islands' even glints, which were stripes from high up; no other island's water has changed — if wrong, one word in `looks.ts`.
+  Ruling: what will be seen soonest is made first, a few milliseconds a frame; whatever cannot be made is left out and counts as done; islands and families stay until the chapter is left — the second flight begins at once, for about 10 MB — if wrong, `ChapterStock`.
+  Ruling: she does not set out before there is enough to be seen, or six seconds are over — if wrong, `LONGEST_WAIT`.
+  A real fault that the first flight with the best picture found: the twinkles round the stars broke where there are no stars at all. They have a test now (`twinkles.test.ts`).
+  325 mistakes put in on purpose for Tasks 9 to 12, 44 of them not noticed the first time: six of these were code that did nothing and is gone, for the others there is a sharper test now.

@@ -113,7 +113,7 @@ describe("the wide sea", () => {
   it("lets a cloud lie over its whole island, as high in the middle and round at the rim", () => {
     for (const [islet, lid] of [[HOME_ISLET, HOME_LID], [ISLETS[4], LID]] as const) {
       expect(lidHeight(islet, 0)).toBe(lid.top);
-      expect(lidHeight(islet, lid.radius * 0.7)).toBe(lid.top);
+      expect(lidHeight(islet, lid.radius * 0.55)).toBe(lid.top);
       expect(lidHeight(islet, islet.radius)).toBeGreaterThan(1);
       expect(lidHeight(islet, lid.radius + 2)).toBe(0);
       let was = Infinity;

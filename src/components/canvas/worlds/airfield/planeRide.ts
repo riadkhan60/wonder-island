@@ -282,7 +282,7 @@ export function closingFlight(since: number, behind: ShotRuntime, plane: Pick<Pl
 // ---------------------------------------------------------------------------
 
 /** The soft shadow that lies straight under a plane: half as wide and half as long as this, so far behind her middle, and so high over what it falls on. */
-const SHADOW = { across: 2.35, along: 2.05, behind: -0.18, over: 0.045 } as const;
+export const SHADOW = { across: 2.35, along: 2.05, behind: -0.18, over: 0.045 } as const;
 /** How soft its edge is, in metres. */
 const SOFT = 0.3;
 
