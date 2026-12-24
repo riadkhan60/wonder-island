@@ -6,6 +6,7 @@ import { IDLE, parkedKart, type Kart, type KartInput, type Round } from "@/game/
 import { startSkittles, tickSkittles, type Skittle, type SkittlesState } from "@/game/logic/kartSkittles";
 import { startJump, tickJump, type JumpState } from "@/game/logic/longJump";
 import { startPark, tickPark, type ParkState } from "@/game/logic/parkIt";
+import { PLANE } from "@/game/logic/plane";
 import { spotOn } from "@/game/logic/roadMarks";
 import type { ShotRuntime } from "@/game/state/runtime";
 import { GRID, gridSpot } from "@/game/world/canyon/circuit";
@@ -33,6 +34,7 @@ import {
   rollWheel,
   showsBayRow,
   skittleShot,
+  wasPut,
   wheelTurn,
   type ShotWorld,
 } from "./drive";
@@ -208,6 +210,19 @@ describe("the chase camera", () => {
     const step = followHeading(3, -3, 1 / 60);
     expect(Math.abs(Math.sin(step))).toBeLessThan(Math.abs(Math.sin(3)));
     expect(Math.cos(step)).toBeLessThan(Math.cos(3) + 1e-9);
+  });
+});
+
+describe("somebody who has been put somewhere, as when a round begins", () => {
+  it("is told from whoever drives, rides or flies there, at their quickest and on the slowest device", () => {
+    const here = { x: 12, z: -7 };
+    expect(wasPut(null, here)).toBe(true);
+    expect(wasPut(here, { ...here })).toBe(false);
+    // Nobody is quicker than Buttercup when a ring has pushed her on; and no frame counts for more than a tenth of a second.
+    const most = PLANE.cruise * PLANE.pushed * 0.1;
+    expect(wasPut(here, { x: here.x + most * 1.5, z: here.z })).toBe(false);
+    expect(wasPut(here, { x: here.x, z: here.z - 6 })).toBe(true);
+    expect(wasPut(here, { x: here.x + 60, z: here.z + 40 })).toBe(true);
   });
 });
 

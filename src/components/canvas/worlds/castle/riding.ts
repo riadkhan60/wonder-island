@@ -9,7 +9,8 @@ import type { Kart } from "@/game/logic/kart";
 import { stepOver, THANKS, type Hurdle, type Pony } from "@/game/logic/pony";
 import type { CarryRuntime, ShotRuntime } from "@/game/state/runtime";
 import { hurdlesInRound, supportHeight, tallRounds } from "@/game/world/castle/layout";
-import { CHASE_SHOT, chaseShot, followHeading } from "../canyon/drive";
+import type { Point2 } from "@/game/world/types";
+import { CHASE_SHOT, chaseShot, followHeading, wasPut } from "../canyon/drive";
 import { localPoint, placePoint, seatOn, type Place } from "../peaks/rides";
 import { HANDLE } from "./ponies";
 import { PONY_RIG, newLook, newPose, ponyBody, ponyPose, stepLook, type PonyHow, type PonyLook, type PonyPose } from "./ponyPose";
@@ -171,13 +172,16 @@ const EYE = {
   height: 5,
 } as const;
 
-/** What the camera remembers from one frame to the next: which way it looks, and how high she was. */
+/** What the camera remembers from one frame to the next: where she was and how high, and which way it looks. */
 export interface RideEye {
-  heading: number | null;
+  last: Point2 | null;
+  heading: number;
   height: number;
+  /** Whether she has been put where she is in this frame, as when a round begins, instead of riding there: then the camera cuts to her. */
+  put: boolean;
 }
 
-export const newRideEye = (): RideEye => ({ heading: null, height: 0 });
+export const newRideEye = (): RideEye => ({ last: null, heading: 0, height: 0, put: true });
 
 let tall: { ground: typeof supportHeight; obstacles: ReturnType<typeof tallRounds> } | null = null;
 
@@ -186,7 +190,9 @@ export function rideShot(kart: Pick<Kart, "x" | "y" | "z" | "yaw">, eye: RideEye
   tall ??= { ground: supportHeight, obstacles: tallRounds() };
   const ground = supportHeight(kart.x, kart.z);
   const height = ground + Math.max(0, kart.y - ground) * EYE.leap;
-  if (eye.heading === null) {
+  eye.put = wasPut(eye.last, kart);
+  eye.last = { x: kart.x, z: kart.z };
+  if (eye.put) {
     eye.heading = kart.yaw;
     eye.height = height;
   } else {

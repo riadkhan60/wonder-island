@@ -175,6 +175,19 @@ describe("the ribbon of smoke behind a loop", () => {
     expect(Math.max(...drawn(trail).flatMap(({ corners }) => corners.map((p) => p.z)))).toBeGreaterThan((over + 0.6) * 14 + 12);
   });
 
+  it("begins anew where she is next seen, if she was gone in the middle of a loop and all of it has faded since", () => {
+    const trail = new Trail(LOOP_RIBBON);
+    for (let i = 0; i < 40; i++) trail.lay(looping(i * 0.2, i / 100), i / 60);
+    // A game has begun, in which he plays standing up: for a good while nobody says anything of her.
+    const back = 1 + LOOP_RIBBON.lasts;
+    expect(trail.draw(back)).toBe(false);
+    for (let i = 0; i < 40; i++) trail.lay(looping(80 + i * 0.2, i / 100), back + i / 60);
+    expect(trail.draw(back + 0.7)).toBe(true);
+    const faces = drawn(trail);
+    expect(faces.length).toBeGreaterThan(20);
+    for (const { corners } of faces) for (const corner of corners) expect(corner.z).toBeGreaterThan(70);
+  });
+
   it("is as smooth at any rate of frames, and never runs out of room, loop after loop", () => {
     for (const rate of [24, 60, 144]) {
       const trail = new Trail(LOOP_RIBBON);

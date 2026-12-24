@@ -167,6 +167,19 @@ function papers(card: PhotoCard) {
   return found;
 }
 
+/** The key of the paper that the photo to find is on: while it stays the same, so does the paper, and is seen to turn. */
+function paperKey(card: PhotoCard): string | null {
+  let key: string | null = null;
+  const look = (node: ReactNode) => {
+    if (Array.isArray(node)) return node.forEach(look);
+    if (!isValidElement<{ className?: string; children?: ReactNode }>(node)) return;
+    if (node.props.className === "photo") key = node.key;
+    look(node.props.children);
+  };
+  look(PhotoCardView({ card }));
+  return key;
+}
+
 describe("Quinn's card on the page", () => {
   const photo = (round: number, change: object = {}) => lowView(asked("spotting", round, change))!.photo!;
   const card = (round: number, change: object = {}) => renderToStaticMarkup(createElement(PhotoCardView, { card: photo(round, change) }));
@@ -186,6 +199,17 @@ describe("Quinn's card on the page", () => {
 
   it("turns it back the shorter way round when it is taken", () => {
     expect([0, 1, 2, 3].map((turned) => turnedBy(turned as 0 | 1 | 2 | 3))).toEqual([0, 1, 2, -1]);
+  });
+
+  it("is another paper for the next photo, which comes up turned as it is, and gives nothing away; and the same one as it is turned back", () => {
+    const { state } = asked("spotting", 3) as Extract<ActivityGame, { id: "spotting" }>;
+    const [first, second] = state.photos;
+    const card = photo(3);
+    expect(card.thing).toBe(first.thing);
+    expect(paperKey(card)).not.toBeNull();
+    for (const turned of [0, 1, 2, 3] as const) expect(paperKey({ ...card, turned, taken: turned === 0 })).toBe(paperKey(card));
+    expect(second.thing).not.toBe(first.thing);
+    expect(paperKey({ ...card, thing: second.thing, turned: second.turned })).not.toBe(paperKey(card));
   });
 
   it("puts what Milo's own picture shows beside it, with no mark of right or wrong on it, and a tick on the one he has found", () => {

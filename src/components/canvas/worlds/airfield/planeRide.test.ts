@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { PLAYER, viewAngle } from "@/game/config/player";
+import { angleDelta } from "@/game/core/math";
 import { AIRFIELD_SKY, planeAtHome } from "@/game/logic/airfieldSite";
 import { asPlane, parkedPlane, PLANE, planePose, stepPlane, type Plane, type PlaneInput } from "@/game/logic/plane";
 import { WORLD } from "@/game/world/airfield/config";
@@ -31,6 +32,7 @@ import {
   planeShade,
   planeShadow,
   riderPlace,
+  Ridden,
   SEA,
   shadowSquare,
   whirl,
@@ -170,6 +172,46 @@ describe("where Buttercup is drawn", () => {
         expect(landed).toBe(true);
       }
     }
+  });
+});
+
+describe("Buttercup from frame to frame", () => {
+  it("leans over and back without a jerk when the stick is moved about, in the middle of a loop as well", () => {
+    for (const rate of [60, 144]) {
+      const [ridden, at] = [new Ridden(), place()];
+      let plane = flying(0, 40, Math.PI / 2, 20);
+      ridden.go(plane, 0, 0, at);
+      expect(ridden.put).toBe(true);
+      let [was, looped, most] = [at.roll, 0, 0];
+      for (let i = 1; i < 8 * rate; i++) {
+        const now = i / rate;
+        // Hard over to one side, hard over to the other, and a loop now and then.
+        const hands = { ...NONE, steer: Math.sin(now * 5) > 0 ? 1 : -1, hop: now % 2.5 < 0.2 };
+        plane = stepPlane(plane, hands, 1 / rate, AIRFIELD_SKY).plane;
+        ridden.go(plane, now, 1 / rate, at);
+        if (plane.loop > 0) looped++;
+        expect(ridden.put, `${now.toFixed(2)} s at ${rate}`).toBe(false);
+        most = Math.max(most, Math.abs(angleDelta(was, at.roll)) * rate);
+        was = at.roll;
+      }
+      expect(looped).toBeGreaterThan(3 * rate);
+      expect(most, `${rate} frames a second`).toBeLessThan(6);
+    }
+  });
+
+  it("is level at once where she has been put for the next round, and not still leaning as she was", () => {
+    const [ridden, at] = [new Ridden(), place()];
+    const turning = { ...flying(0, 40, 0, 20), turning: PLANE.turn, steer: 1 };
+    ridden.go(turning, 0, 0, at);
+    for (let i = 1; i < 60; i++) ridden.go(turning, i / 60, 1 / 60, at);
+    expect(Math.abs(at.roll)).toBeGreaterThan(0.3);
+    ridden.go(flying(60, -30, 2, 20), 1, 1 / 60, at);
+    expect(ridden.put).toBe(true);
+    expect(at.roll).toBeCloseTo(0, 6);
+    // And she has been put there, too, if she was away in between.
+    ridden.gone();
+    ridden.go(flying(60, -30, 2, 20), 2, 1 / 60, at);
+    expect(ridden.put).toBe(true);
   });
 });
 

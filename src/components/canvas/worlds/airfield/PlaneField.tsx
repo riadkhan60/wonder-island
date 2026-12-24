@@ -210,6 +210,8 @@ export function PlaneField() {
     for (const mesh of [milo.current, wheels.current, cups.current, gliders.current]) if (mesh) mesh.visible = false;
     drawing?.begin();
     let [seen, quick] = [0, 0];
+    // While she is out of sight nothing is laid behind her.
+    if (!planes.some(({ pilot }) => pilot === "milo")) for (const trail of [ribbon, wake]) trail.lay(null, runtime.time);
     for (const { pilot, place, size, spin, flown, rolls, loops, floats } of planes) {
       matrix.compose(position.set(place.x, place.y, place.z), quaternion.setFromEuler(turned.set(place.pitch, place.yaw, place.roll)), scale.setScalar(size));
       if (pilot === "milo") {

@@ -62,6 +62,7 @@ can be changed:
 | `counters-fit.js` | the bar along the top, with one to three things to count | what a world counts, or the bar's styles |
 | `notes-fit.js` | the note for something just found, beside or below the bar | a little one's name, or those styles |
 | `title-fit.js` | the title screen, with the longest level name | a level's name, or the title screen |
+| `camera-turns.js` | how fast the picture turns as the camera goes from one kind of shot to another: into every talk, game and vehicle, and out again; with `CALM=1` as someone sees it who asks for less motion | the camera, or where a game or a vehicle has it |
 | `flights.js` | what the renderer holds after every landing, three times round all the worlds | how a world is put up and taken down |
 | `plain-build.js`, with `frame-host.js` | the plain-files build in a strict frame of another page: the card, three flights, three lap races | anything, before that build goes anywhere |
 
@@ -104,7 +105,8 @@ In development (and with `?debug` in the address of a production build) the page
 - `.progress.getState()` is the progress store: `travel(worldId)` flies to a world whether or not
   it is unlocked.
 - `.teleport({ x, z, yaw })` puts Milo somewhere; `.snapshot()` says where he is and what is going
-  on; `.project(x, y, z)` says where a point of the world is on the screen.
+  on; `.project(x, y, z)` says where a point of the world is on the screen; `.camera()` says where
+  the camera is and which way it looks.
 - `.stats()` says what the last frame cost to draw (draw calls and triangles); `.breakdown()`
   lists it by mesh.
 - `.runtime`, `.input`, `.settings`, `.world` are the live objects behind the scene.

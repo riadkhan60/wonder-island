@@ -118,7 +118,7 @@ export class Trail {
     const { colours, half, grows, lasts, strong, soft } = this.look;
     // A mark that is quite gone still ends the piece after it.
     const gone = this.marks.findIndex((mark) => now - mark.at < lasts);
-    if (gone < 0) this.marks = [];
+    if (gone < 0) this.clear();
     else if (gone > 1) this.marks = this.marks.slice(gone - 1);
     const across = colours.length * EDGES;
     let drawn = 0;

@@ -142,9 +142,8 @@ export function CastleGames() {
     // --- Milo in the saddle, with the camera riding along behind. ---
     if (seated) {
       carryOnPony(castleView.domino, pony.kart.speed, h.carry);
-      if (!h.framed) h.eye.heading = null;
       rideShot(pony.kart, h.eye, dt, h.target, played?.id === "reading" ? MEADOW_SHOT : RIDE_SHOT);
-    }
+    } else h.eye.last = null;
 
     // --- Milo in a bubble, on his way over the castle, with the camera floating along behind. ---
     if (bubble) {
@@ -170,7 +169,7 @@ export function CastleGames() {
 
     const framed = seated || bubble !== null || words !== null;
     runtime.carry = framed ? h.carry : null;
-    runtime.shot = framed ? dampShot(h.shot, h.target, dt, !h.framed) : null;
+    runtime.shot = framed ? dampShot(h.shot, h.target, dt, !h.framed || (seated && h.eye.put)) : null;
     // What is read must be seen; what stands between the camera and Milo steps aside only where he is what to look at.
     runtime.shotKeepsMilo = words === null;
     h.framed = framed;

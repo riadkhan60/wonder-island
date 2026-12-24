@@ -167,8 +167,8 @@ export function PhotoCardView({ card }: { card: PhotoCard }) {
       <Face who={who} className="clue__face" />
       <p className="clue__ask">{ask}</p>
       <div className="clue__photos">
-        {/* The same paper all the while, so that it is seen to turn. */}
-        <span className="photo" data-taken={taken ? "" : undefined}>
+        {/* The same paper until it is taken, so that it is seen to turn back; and another for the next photo, which would give itself away if it were seen to turn. */}
+        <span key={thing} className="photo" data-taken={taken ? "" : undefined}>
           <Print id={thing} name="The photo" turned={turnedBy(turned)} />
           {taken && (
             <span className="photo__tick">

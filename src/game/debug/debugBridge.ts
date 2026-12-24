@@ -3,7 +3,7 @@
  * debugging. Only switched on in development, or with `?debug` in the address.
  */
 import { holdJump, input, queueJump } from "@/game/input/input";
-import { layoutStage, stageShape } from "@/game/logic/minigames";
+import { layoutStage, MINIGAMES, stageShape } from "@/game/logic/minigames";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { usePhotoStore } from "@/game/state/photos";
@@ -27,6 +27,8 @@ export interface FrameStats {
 interface DebugView {
   /** Turns a point in the world into CSS pixel coordinates on the page. */
   project: (x: number, y: number, z: number) => { x: number; y: number };
+  /** Where the camera is, which way it looks, and how far down, in radians. */
+  camera: () => { x: number; y: number; z: number; yaw: number; down: number };
   stats: () => FrameStats;
   /** Every mesh in the scene with its triangles (all copies together) and its number of copies, heaviest first. */
   breakdown: () => { name: string; triangles: number; meshes: number }[];
@@ -111,6 +113,8 @@ export function installDebugBridge(): () => void {
       return activeWorld();
     },
     worlds: ALL_WORLDS,
+    /** Every game of every world by its id: whose it is, and what it is called. */
+    games: MINIGAMES,
     teleport: requestTeleport,
     jump: queueJump,
     /** Holds the jump button down (true) or lets it go (false): under the sea, that is how Milo swims up. */
@@ -120,6 +124,8 @@ export function installDebugBridge(): () => void {
     stageShape,
     /** Where a point in the world appears on the page, in CSS pixels. */
     project: (x: number, y: number, z: number) => view?.project(x, y, z) ?? null,
+    /** Where the camera is and how it is turned in the last frame, whatever it is looking at. */
+    camera: () => view?.camera() ?? null,
     /** What the last frame cost to draw. */
     stats: () => view?.stats() ?? null,
     breakdown: () => view?.breakdown() ?? [],

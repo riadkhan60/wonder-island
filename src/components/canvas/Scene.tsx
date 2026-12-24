@@ -91,6 +91,10 @@ function DebugView() {
         projected.set(x, y, z).project(camera);
         return { x: rect.left + ((projected.x + 1) / 2) * rect.width, y: rect.top + ((1 - projected.y) / 2) * rect.height };
       },
+      camera: () => {
+        const { x, y, z } = camera.getWorldDirection(projected);
+        return { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: Math.atan2(x, z), down: Math.asin(-y) };
+      },
       stats: () => ({
         pixelRatio: gl.getPixelRatio(),
         shadows: gl.shadowMap.enabled,

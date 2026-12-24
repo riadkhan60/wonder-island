@@ -4,21 +4,21 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 import { CAMERA, PLAYER, viewAngle } from "@/game/config/player";
-import { angleDelta, clamp, dampAngle, expDamp, smoothstep } from "@/game/core/math";
+import { angleDelta, clamp, dampAngle, expDamp } from "@/game/core/math";
 import { input } from "@/game/input/input";
+import { aboveGround, beginGlide, glideOn, orbit, type Glide, type Shot } from "@/game/logic/cameraGlide";
 import { createMenuShot, menuShot } from "@/game/logic/menuShot";
 import { MINIGAMES, layoutStage, stageShape } from "@/game/logic/minigames";
 import { frameStage, STAGE_PITCH, stageReach, type StageFrame, type StageFrameInput } from "@/game/logic/stageShot";
 import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
-import type { World } from "@/game/world/types";
 import { getFriendModel } from "../characters/friendParts";
 import { SEE_THROUGH_CORE, sharedUniforms } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
 
 type Mode = "menu" | "follow" | "dialog" | "minigame" | "ride";
 
-/** Seconds to glide from one kind of shot to the next. */
+/** Seconds to glide from one kind of shot to the next, or longer where it is a long way round. */
 const BLEND_SECONDS: Record<Mode, number> = { menu: 1.2, follow: 1.4, dialog: 0.9, minigame: 1.1, ride: 1.0 };
 
 const menu = createMenuShot();
@@ -44,7 +44,7 @@ const stageInput: StageFrameInput = {
 const stageFrame: StageFrame = { distance: 0, lookZ: 0 };
 /** How far from the middle of the screen the pieces of the game that is on reach, in screen heights. */
 let stageClear = 0;
-/** Players who ask their device for less motion get a title shot that holds still. */
+/** Players who ask their device for less motion get a title shot that holds still, and cuts from one kind of shot to the next. */
 export const lessMotion =
   typeof window !== "undefined" && typeof window.matchMedia === "function"
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -56,34 +56,18 @@ export const lessMotion =
  */
 const CLEAR_WINDOW: Record<Mode, number> = { menu: 0, follow: 0.21, dialog: 0.42, minigame: 0.8, ride: 0.24 };
 
-const wantPosition = new THREE.Vector3();
-const wantLook = new THREE.Vector3();
-const probe = new THREE.Vector3();
+const newShot = (): Shot => ({ x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 1 });
+/** The shot that is wanted in this frame, and what it is about where that is not Milo himself. */
+const want = newShot();
+const between = new THREE.Vector3();
 const focus = new THREE.Vector3();
-
-/** Places the camera on a sphere around a point. Yaw is the direction the camera looks. */
-function orbit(out: THREE.Vector3, centre: THREE.Vector3, yaw: number, pitch: number, distance: number): THREE.Vector3 {
-  const flat = Math.cos(pitch) * distance;
-  return out.set(centre.x - Math.sin(yaw) * flat, centre.y + Math.sin(pitch) * distance, centre.z - Math.cos(yaw) * flat);
-}
-
-/** Lifts the camera so it never dips into a hill, and can always see what it looks at. */
-function keepAboveGround(world: World, position: THREE.Vector3, look: THREE.Vector3): void {
-  const { seaLevel } = world.config;
-  const floor = Math.max(world.groundHeight(position.x, position.z), seaLevel) + 0.9;
-  if (position.y < floor) position.y = floor;
-  for (const t of [0.3, 0.55, 0.8]) {
-    probe.lerpVectors(position, look, t);
-    const needed = Math.max(world.groundHeight(probe.x, probe.z), seaLevel) + 0.35 - probe.y;
-    if (needed > 0) position.y += needed / (1 - t);
-  }
-}
 
 /**
  * One camera, five kinds of shot: a slow fly-around for the menu, a smooth
  * follow camera for play, a close two-shot for conversations, a fixed view
  * over the play mat for mini-games, and whatever shot a game played out in
- * the world asks for, as Milo races, flies or climbs. It glides between them.
+ * the world asks for, as Milo races, flies or climbs. It glides between them,
+ * going round Milo.
  */
 export function CameraRig() {
   const world = useSceneWorld();
@@ -93,11 +77,9 @@ export function CameraRig() {
     target: new THREE.Vector3(world.spawn.x, 0, world.spawn.z),
     targetReady: false,
     yawTarget: world.spawn.yaw,
-    position: new THREE.Vector3(),
-    look: new THREE.Vector3(),
-    fromPosition: new THREE.Vector3(),
-    fromLook: new THREE.Vector3(),
-    blend: 1,
+    /** What the camera shows, and its way there from the shot before, until it has arrived. */
+    shot: newShot(),
+    glide: null as Glide | null,
     manualAt: -100,
     dialogYaw: 0,
   });
@@ -123,10 +105,18 @@ export function CameraRig() {
     const mode: Mode =
       game.phase === "menu" ? "menu" : game.minigame ? "minigame" : game.dialog ? "dialog" : shot ? "ride" : "follow";
     const playing = game.phase === "playing";
+    const calm = lessMotion?.matches ?? false;
+    const changed = mode !== r.mode;
+    if (changed && mode === "follow" && (r.mode === "menu" || r.mode === "ride")) {
+      // Start each adventure, and walk on after each ride, from behind Milo.
+      r.yawTarget = runtime.player.yaw;
+      cam.yaw = r.yawTarget;
+    }
 
     // --- The follow target and orbit are kept up to date in every mode. ---
     const followY = view.y + CAMERA.targetHeight;
-    if (!r.targetReady) {
+    if (!r.targetReady || (changed && calm)) {
+      // At first, and at every cut, the camera is with Milo at once, wherever he has been put meanwhile.
       r.target.set(view.x, followY, view.z);
       r.targetReady = true;
     } else {
@@ -159,9 +149,14 @@ export function CameraRig() {
 
     // --- Work out the shot this mode wants. ---
     if (mode === "menu") {
-      menuShot(menu, runtime.time, aspect, lessMotion?.matches ?? false, world.menuFocus, world.menuHeight);
-      wantLook.copy(menu.look);
-      wantPosition.copy(menu.position);
+      menuShot(menu, runtime.time, aspect, calm, world.menuFocus, world.menuHeight);
+      const { position, look } = menu;
+      want.x = position.x;
+      want.y = position.y;
+      want.z = position.z;
+      want.lookX = look.x;
+      want.lookY = look.y;
+      want.lookZ = look.z;
     } else if (mode === "minigame" && game.minigame) {
       const host = world.npc(MINIGAMES[game.minigame.id].host);
       const stage = host.stage ?? host;
@@ -186,16 +181,10 @@ export function CameraRig() {
         stageReach(stageFrame, stageInput, layout.items, PIECE_REACH),
         stageReach(stageFrame, stageInput, layout.targets, Math.max(PIECE_REACH, layout.targetReach)),
       );
-      wantLook.set(stage.x, stage.y, stage.z + stageFrame.lookZ);
-      wantPosition.set(
-        wantLook.x,
-        wantLook.y + Math.sin(stageInput.pitch) * stageFrame.distance,
-        wantLook.z + Math.cos(stageInput.pitch) * stageFrame.distance,
-      );
+      // Always from the south, looking north.
+      orbit(between.set(stage.x, stage.y, stage.z + stageFrame.lookZ), Math.PI, stageInput.pitch, stageFrame.distance, want);
     } else if (mode === "ride" && shot) {
-      wantPosition.set(shot.x, shot.y, shot.z);
-      wantLook.set(shot.lookX, shot.lookY, shot.lookZ);
-      keepAboveGround(world, wantPosition, wantLook);
+      aboveGround(world, Object.assign(want, shot));
     } else if (mode === "dialog" && game.dialog) {
       const friend = world.npc(game.dialog.script.speaker);
       if (r.mode !== "dialog") {
@@ -204,46 +193,26 @@ export function CameraRig() {
         r.dialogYaw = towards + (angleDelta(towards, cam.yaw) >= 0 ? 0.55 : -0.55);
       }
       // Aim low, so the two of them stand above the speech bubble instead of behind it.
-      wantLook.set((view.x + friend.x) / 2, (view.y + friend.y) / 2 + (aspect < 1 ? 0.8 : 0.3), (view.z + friend.z) / 2);
+      between.set((view.x + friend.x) / 2, (view.y + friend.y) / 2 + (aspect < 1 ? 0.8 : 0.3), (view.z + friend.z) / 2);
       const distance = Math.max(6.5, Math.hypot(friend.x - view.x, friend.z - view.z) * 1.5 + 3.5) * (aspect < 1 ? 1.25 : 1);
-      orbit(wantPosition, wantLook, r.dialogYaw, 0.3, distance);
-      keepAboveGround(world, wantPosition, wantLook);
+      aboveGround(world, orbit(between, r.dialogYaw, 0.3, distance, want));
     } else {
       const distance = cam.distance * (aspect < 1 ? CAMERA.portraitDistance / CAMERA.distance : 1);
-      wantLook.copy(r.target);
-      orbit(wantPosition, r.target, cam.yaw, cam.pitch, distance);
-      keepAboveGround(world, wantPosition, wantLook);
+      aboveGround(world, orbit(r.target, cam.yaw, cam.pitch, distance, want));
     }
 
     // --- Glide from the previous shot. ---
-    if (r.mode === null) {
-      r.position.copy(wantPosition);
-      r.look.copy(wantLook);
-      r.blend = 1;
-    } else if (mode !== r.mode) {
-      r.fromPosition.copy(r.position);
-      r.fromLook.copy(r.look);
-      r.blend = 0;
-      if (mode === "follow" && (r.mode === "menu" || r.mode === "ride")) {
-        // Start each adventure, and walk on after each ride, from behind Milo.
-        r.yawTarget = runtime.player.yaw;
-        cam.yaw = r.yawTarget;
-      }
-    }
+    const now = r.shot;
+    if (changed) r.glide = r.mode === null ? null : beginGlide(now, BLEND_SECONDS[mode], calm);
     r.mode = mode;
-
-    if (r.blend < 1) {
-      r.blend = Math.min(1, r.blend + dt / BLEND_SECONDS[mode]);
-      const eased = smoothstep(0, 1, r.blend);
-      r.position.lerpVectors(r.fromPosition, wantPosition, eased);
-      r.look.lerpVectors(r.fromLook, wantLook, eased);
+    if (r.glide) {
+      if (glideOn(r.glide, want, dt, now, focus.set(view.x, followY, view.z), world)) r.glide = null;
     } else {
-      r.position.copy(wantPosition);
-      r.look.copy(wantLook);
+      Object.assign(now, want);
     }
 
-    camera.position.copy(r.position);
-    camera.lookAt(r.look);
+    camera.position.set(now.x, now.y, now.z);
+    camera.lookAt(now.lookX, now.lookY, now.lookZ);
 
     // --- Tell the scenery what must stay in view, so it can step aside. ---
     const clearWindow = mode === "ride" && !runtime.shotKeepsMilo ? 0 : CLEAR_WINDOW[mode];
@@ -252,8 +221,8 @@ export function CameraRig() {
         focus.set(view.x, view.y + PLAYER.centerHeight + 0.15, view.z);
         sharedUniforms.uFocusFloor.value = view.y;
       } else {
-        focus.copy(r.look);
-        sharedUniforms.uFocusFloor.value = Math.min(view.y, world.groundHeight(r.look.x, r.look.z));
+        focus.set(now.lookX, now.lookY, now.lookZ);
+        sharedUniforms.uFocusFloor.value = Math.min(view.y, world.groundHeight(now.lookX, now.lookZ));
       }
       camera.updateMatrixWorld();
       focus.applyMatrix4(camera.matrixWorldInverse);

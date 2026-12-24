@@ -17,7 +17,7 @@ import type { Skittle, SkittleCourse } from "@/game/logic/kartSkittles";
 import type { JumpCourse } from "@/game/logic/longJump";
 import type { ParkCourse, ParkState } from "@/game/logic/parkIt";
 import type { CarryRuntime, ShotRuntime } from "@/game/state/runtime";
-import type { Point3 } from "@/game/world/types";
+import type { Point2, Point3 } from "@/game/world/types";
 import { seatOn, type Place } from "../peaks/rides";
 import { BLOB_SHADOW_LIFT, blobSize } from "../../lib/materials";
 import { SHOT_DAMP } from "../peaks/shots";
@@ -395,6 +395,17 @@ export function bayRowShot(course: ParkCourse, aspect: number, out: ShotRuntime)
 export function showsBayRow(state: Pick<ParkState, "kart" | "still" | "played" | "since">): boolean {
   if (Math.abs(state.kart.speed) >= ROW_SHOT.moving) return false;
   return state.still >= ROW_SHOT.stand || state.played - state.since < ROW_SHOT.stand;
+}
+
+/** Nobody drives, rides or flies further than this from one frame to the next, not even on a slow device. */
+const DRIVEN = 4;
+
+/**
+ * Whether somebody has been put where they are since the frame before, as when a round begins, instead of getting there by
+ * themselves. The camera then cuts to them: swinging round after them, it would whip the picture round.
+ */
+export function wasPut(before: Readonly<Point2> | null, here: Readonly<Point2>): boolean {
+  return before === null || Math.hypot(here.x - before.x, here.z - before.z) > DRIVEN;
 }
 
 /** The chase camera's heading, turned a little further after the kart's: the short way round. */

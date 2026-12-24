@@ -200,6 +200,23 @@ describe("the camera behind Domino", () => {
     expect(back(1.6).up).toBeGreaterThan(CASTLE.high + 1.5);
   });
 
+  it("is behind her at once where she has been put for the next round, instead of swinging round after her", () => {
+    const eye = newRideEye();
+    const last = at(0, 60, Math.PI);
+    rideShot(last.kart, eye, 1 / 60, newShot());
+    expect(eye.put).toBe(true);
+    // As she rides on it turns after her.
+    rideShot(at(0, 59.9, Math.PI - 0.4).kart, eye, 1 / 60, newShot());
+    expect(eye.put).toBe(false);
+    expect(eye.heading).toBeLessThan(Math.PI);
+    expect(eye.heading).toBeGreaterThan(Math.PI - 0.1);
+    const { kart } = at(20, 60, 0.6);
+    const shot = rideShot(kart, eye, 1 / 60, newShot());
+    expect(eye.put).toBe(true);
+    expect(eye.heading).toBe(0.6);
+    expect(shot).toEqual(rideShot(kart, newRideEye(), 0, newShot()));
+  });
+
   it("goes up with a leap only part of the way, and smoothly", () => {
     const [hedge] = STAR_HURDLES;
     const eye = newRideEye();

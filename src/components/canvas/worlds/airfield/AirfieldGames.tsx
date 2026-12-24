@@ -19,15 +19,13 @@ import { newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
 import { airfieldView, type DrawnPlane } from "./airfieldView";
 import type { Pilot } from "./emblems";
-import { carryInPlane, clearOfRoofs, closingFlight, easeBearing, flyShot, newBearing, newWhirl, parkedPlace, planePlace, riderPlace, whirl } from "./planeRide";
+import { carryInPlane, clearOfRoofs, closingFlight, flyShot, newWhirl, parkedPlace, Ridden, riderPlace, whirl } from "./planeRide";
 import { isLow, LOW_SIZE, lowShot } from "./lowShots";
 import { isStanding, MiloStands, standFor, standShot, waitFor } from "./standing";
 import { SkyShown } from "./waiting";
 
 /** Before Milo's controller and the physics step, so that he is carried to where his plane is this very frame. */
 const BEFORE_THE_CONTROLLER = -60;
-/** Further than this in one frame nobody flies: she has been put somewhere else. */
-const FLIES = 4;
 
 const NOBODY: readonly NpcId[] = [];
 const newPlane = (pilot: Pilot): DrawnPlane => ({ pilot, place: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 }, size: 1, spin: newWhirl(), flown: false, airborne: false, rolls: 0, loops: false, floats: false });
@@ -46,7 +44,7 @@ export function AirfieldGames() {
     target: newShot(),
     shot: newShot(),
     closing: newShot(),
-    bearing: newBearing(),
+    ridden: new Ridden(),
     /** What the camera was told to look at last frame, if anything; the first frame of a view starts right on it. */
     framed: null as "flight" | "map" | "stand" | null,
     /** Where Milo stands in a game that he does not fly in. */
@@ -121,9 +119,7 @@ export function AirfieldGames() {
     const drawnPlane = (pilot: Pilot): DrawnPlane => (airfieldView.planes[count++] = h.drawn[pilot] ??= newPlane(pilot));
     if (plane) {
       const mine = drawnPlane("milo");
-      const { place } = mine;
-      const put = Math.hypot(plane.x - place.x, plane.z - place.z) > FLIES;
-      planePlace(plane, easeBearing(h.bearing, plane, now, dt, put), now, place);
+      h.ridden.go(plane, now, dt, mine.place);
       mine.size = low ? LOW_SIZE : 1;
       mine.flown = seated;
       mine.airborne = plane.airborne;
@@ -131,7 +127,7 @@ export function AirfieldGames() {
       mine.loops = plane.loop > 0;
       mine.floats = !plane.airborne && (AIRFIELD_SKY.water?.(plane.x, plane.z) ?? false);
       whirl(mine.spin, plane.speed, seated || (game.drive?.alone !== undefined && !game.activity), since);
-    }
+    } else h.ridden.gone();
     if (played?.id !== "landing") airfieldView.sky = null;
     else (airfieldView.sky ??= new SkyShown()).show(played.state, dt, lessMotion?.matches ?? false);
     const { sky } = airfieldView;
@@ -166,7 +162,7 @@ export function AirfieldGames() {
       h.framed = "map";
     } else if (plane && seated) {
       const aspect = width / height;
-      const follows = h.framed === "flight";
+      const follows = h.framed === "flight" && !h.ridden.put;
       airfieldView.heading = follows ? followHeading(airfieldView.heading, plane.yaw, dt) : plane.yaw;
       clearOfRoofs(dampShot(h.shot, flyShot(plane, airfieldView.heading, aspect, h.target), dt, !follows), plane);
       runtime.shot = h.homeAt === null ? h.shot : clearOfRoofs(closingFlight(now - h.homeAt, h.shot, plane, airfieldView.heading, aspect, lessMotion?.matches ?? false, h.closing), plane);

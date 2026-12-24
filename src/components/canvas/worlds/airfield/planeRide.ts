@@ -16,8 +16,9 @@ import { leanOf, PLANE, planePose, roundLoop, type Hall, type Plane, type PlaneP
 import type { CarryRuntime, ShotRuntime } from "@/game/state/runtime";
 import { WORLD } from "@/game/world/airfield/config";
 import { PARKED_PLANES, type AirfieldFriendId } from "@/game/world/airfield/layout";
+import type { Point2 } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import { CHASE_SHOT, chaseShot } from "../canyon/drive";
+import { CHASE_SHOT, chaseShot, wasPut } from "../canyon/drive";
 import { placePoint, seatOn, type Place } from "../peaks/rides";
 import { LEGS, PLANE_HANDS, PLANE_SEAT, PLANE_WHEELS } from "./planes";
 
@@ -110,6 +111,27 @@ export function planePlace(plane: Plane, { pitch, roll, lean, sunk }: Bearing, n
   const afloat = sunk / FLOATS.sunk;
   pose.y += afloat * ROCK.high * Math.sin(now * ROCK.highEvery) - sunk;
   return turnedAbout(pose, pitch - roundLoop(plane) + afloat * ROCK.pitch * Math.sin(now * ROCK.pitchEvery), side + afloat * ROCK.roll * Math.sin(now * ROCK.rollEvery + 1), out);
+}
+
+/** Milo's plane from one frame to the next. She eases into every turn and out of it, and lies as she should at once where she has been put for the next round. */
+export class Ridden {
+  /** Whether she has been put where she is in this frame, instead of flying there. */
+  put = true;
+  private readonly bearing = newBearing();
+  /** Where the rules had her last. She is drawn somewhere else than that in a loop, metres above it and behind. */
+  private last: Point2 | null = null;
+
+  /** Moves her on to where the rules have her `now`, `dt` seconds later, and says where she is drawn. */
+  go(plane: Plane, now: number, dt: number, out: Place): Place {
+    this.put = wasPut(this.last, plane);
+    this.last = { x: plane.x, z: plane.z };
+    return planePlace(plane, easeBearing(this.bearing, plane, now, dt, this.put), now, out);
+  }
+
+  /** She is not there just now: wherever she is next, she has been put there. */
+  gone(): void {
+    this.last = null;
+  }
 }
 
 /** Milo in his plane, wherever she is drawn, and however many times as big: on her seat, a paw on each grip, leaning with the wheel. */
