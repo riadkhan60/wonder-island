@@ -1,0 +1,488 @@
+import { describe, expect, it } from "vitest";
+import { NOTHING, ace, besideIsland, fly, held, idle, ofType, type SeaChild } from "@/test/bigRescue";
+import { slowly } from "@/test/airfieldGames";
+import { TAU, angleDelta } from "@/game/core/math";
+import { createRng } from "@/game/core/rng";
+import { handsUpTo } from "@/game/logic/pilot";
+import { littleOnesOf, pickedUpAt } from "./adrift";
+import { GUEST_WORLDS, TO_BRING_HOME, passengersOf, type GuestWorld } from "./cast";
+import { RESCUE, aboardSoFar, guide, newSea, tickSea, underWay, type SeaState } from "./rescue";
+import { HOME_ISLET, ISLETS, boatPlace, inTheAir, isletOf, wayTo } from "./sea";
+import { NEAR, near, snoreAt, snoresOf } from "./snores";
+
+describe("setting out", () => {
+  it("begins in the air over the airfield with eighteen clouds asleep, and the first island straight ahead", () => {
+    const sea = newSea([], 5);
+    expect(sea).toMatchObject({ now: 5, phase: "flying", show: null, target: "forest" });
+    expect(sea.plane.airborne).toBe(true);
+    expect(GUEST_WORLDS.every((world) => sea.islands[world].stage === "asleep")).toBe(true);
+    expect(aboardSoFar(sea)).toBe(0);
+    const { yaw } = wayTo(sea.plane, isletOf("forest"));
+    expect(Math.abs(sea.plane.yaw - Math.abs(yaw))).toBeLessThan(0.1);
+  });
+
+  it("goes on another day with those who were brought along before, and heads for the next", () => {
+    const sea = newSea(["forest", "snow", "peaks"], 0);
+    expect(sea.islands.forest.stage).toBe("following");
+    expect(sea.islands.peaks.stage).toBe("following");
+    expect(sea.islands.beach.stage).toBe("asleep");
+    expect(sea.target).toBe("beach");
+    expect(aboardSoFar(sea)).toBe(passengersOf("forest").length + passengersOf("snow").length + passengersOf("peaks").length);
+    const { yaw } = wayTo(sea.plane, isletOf("beach"));
+    expect(Math.abs(Math.sin(sea.plane.yaw - yaw))).toBeLessThan(0.05);
+    expect(Math.cos(sea.plane.yaw - yaw)).toBeGreaterThan(0);
+  });
+
+  it("goes straight home when everybody is with him already", () => {
+    const sea = newSea(GUEST_WORLDS, 0);
+    expect(sea.target).toBe("airfield");
+    expect(aboardSoFar(sea)).toBe(TO_BRING_HOME);
+    expect(fly(ace, { from: sea }).sea.phase).toBe("done");
+  });
+});
+
+describe("waking a cloud", () => {
+  it("takes a pass through every one of its snores, in any order, each with the next note", () => {
+    for (const world of ["forest", "snow", "beach", "jungle", "garden"] as const) {
+      const count = snoresOf(world);
+      const order = Array.from({ length: count }, (_, i) => (i * 2 + 1) % count);
+      const wanted = new Set(order).size === count ? order : [...Array(count).keys()].reverse();
+      let k = 0;
+      let sea = besideIsland(world);
+      const popped: { snore: number; note: number; left: number }[] = [];
+      for (let i = 1; k < count && i < 60 * 90; i++) {
+        // He is put beside the one he wants: only what he comes near pops.
+        const at = snoreAt(world, wanted[k], sea.now);
+        const step = tickSea({ ...sea, plane: { ...sea.plane, x: at.x, y: at.y - NEAR.middle, z: at.z } }, i / 60, NOTHING);
+        sea = step.state;
+        for (const event of step.events) {
+          if (event.type !== "pop") continue;
+          popped.push({ snore: event.snore, note: event.note, left: event.left });
+          k++;
+          // He has got on, and needs no wind.
+          expect(sea.quiet, world).toBe(0);
+        }
+        sea = { ...sea, quiet: Math.min(sea.quiet + 0.5, 30) };
+      }
+      expect(popped, world).toEqual(wanted.map((snore, note) => ({ snore, note, left: count - 1 - note })));
+      expect(sea.islands[world].stage, world).toBe("waking");
+    }
+  });
+
+  it("wakes it with the last snore: it opens its eyes, gets up when she is off its back, and lies down beside the island", () => {
+    const { events, sea } = fly(ace, { from: besideIsland("snow"), done: (s) => s.islands.snow.stage === "boarding" });
+    const [wakes] = ofType(events, "wakes");
+    const [up] = ofType(events, "up");
+    expect(wakes.world).toBe("snow");
+    expect(up.at - wakes.at).toBeGreaterThanOrEqual(RESCUE.wakes);
+    expect(up.at - wakes.at).toBeLessThan(3.2);
+    expect(sea.islands.snow.up).toBeCloseTo(up.at, 5);
+    expect(sea.now - up.at).toBeLessThan(RESCUE.gathers + 0.1);
+  });
+
+  it("never gets up under her: she is off its back by then, wherever the last snore popped", () => {
+    for (let a = 0; a < 8; a++) {
+      const islet = isletOf("beach");
+      const yaw = (a / 8) * TAU;
+      const from = besideIsland("beach");
+      // All but the last have popped, and she is right over the middle of the cloud.
+      const island = { ...from.islands.beach, popped: from.islands.beach.popped.map((_, i) => (i === 0 ? null : 0)), about: 200 };
+      const start: SeaState = { ...from, plane: inTheAir({ x: islet.x + 8, y: 13, z: islet.z, yaw }), islands: { ...from.islands, beach: island } };
+      let far = 0;
+      fly(idle, { from: start, most: 0.2, done: (s) => s.islands.beach.up !== null, look: (s) => (far = Math.hypot(s.plane.x - islet.x, s.plane.z - islet.z)) });
+      expect(far, `${a}`).toBeGreaterThan(RESCUE.clear - 1);
+    }
+  });
+
+  it("makes it easy to steer to: she turns more slowly while her nose passes what the arrow points to, and as fast as ever elsewhere", () => {
+    const turned = (off: number) => {
+      let sea = newSea([], 0);
+      const { forest } = sea.islands;
+      // One snore is left, so that there is no choice between them.
+      sea = { ...sea, islands: { ...sea.islands, forest: { ...forest, popped: forest.popped.map((_, i) => (i === 0 ? null : 0)) } } };
+      const { yaw } = wayTo(sea.plane, guide(sea));
+      sea = { ...sea, plane: { ...sea.plane, yaw: yaw + off } };
+      // How fast she turns once the wheel is over.
+      for (let i = 1; i <= 30; i++) sea = tickSea(sea, i / 60, { ...NOTHING, steer: 1 }).state;
+      return sea.plane.turning;
+    };
+    expect(turned(0.05) / turned(2)).toBeLessThan(0.5);
+    expect(turned(0.05) / turned(2)).toBeGreaterThan(0.35);
+    expect(turned(1.4) / turned(2)).toBeCloseTo(1, 5);
+  });
+
+  it("shows it: she flies round the island by herself, whatever is pressed, and the child has the wheel again in a few seconds", () => {
+    const seen = { shows: 0, longest: 0, out: 0 };
+    let since = 0;
+    fly(ace, {
+      from: besideIsland("jungle"),
+      done: (s) => s.islands.jungle.stage === "boarding" && s.show === null,
+      look: (s, _, was) => {
+        if (s.show && !was.show) {
+          seen.shows++;
+          since = s.now;
+        }
+        if (s.show) seen.longest = Math.max(seen.longest, s.now - since);
+        if (s.show?.kind === "waking") seen.out = Math.hypot(s.plane.x - isletOf("jungle").x, s.plane.z - isletOf("jungle").z);
+      },
+    });
+    expect(seen.shows).toBe(1);
+    expect(seen.longest).toBeLessThan(6);
+    // Outside the cloud that takes everybody aboard, and looking at it all.
+    expect(Math.abs(seen.out - RESCUE.ring)).toBeLessThan(7);
+    // Nobody steers in the meantime.
+    const showing = fly(ace, { from: besideIsland("jungle"), done: (s) => s.show !== null }).sea;
+    const left = tickSea(showing, showing.now + 0.05, { ...NOTHING, steer: -1 }).state.plane;
+    const right = tickSea(showing, showing.now + 0.05, { ...NOTHING, steer: 1, throttle: 1, hop: true }).state.plane;
+    expect(left).toEqual({ ...right, pressed: left.pressed });
+    expect(right.loop).toBe(0);
+  });
+
+  it("says which island he has come to only when he has the wheel", () => {
+    const from = besideIsland("forest");
+    const show = { kind: "waking" as const, world: "forest" as const, since: 0, until: 2, turn: 1 as const };
+    const islands = { ...from.islands, forest: { ...from.islands.forest, stage: "waking" as const, popped: from.islands.forest.popped.map(() => 0), up: 0 } };
+    const { events } = fly(idle, { from: { ...from, met: [], show, islands }, most: 0.1 });
+    expect(ofType(events, "near").every((event) => event.at > 2)).toBe(true);
+    const snow = isletOf("snow");
+    const near = { ...from, met: [], show, islands, plane: inTheAir({ x: snow.x, y: 12, z: snow.z - 50, yaw: 0 }) };
+    const said = fly(idle, { from: near, most: 0.1 }).events;
+    expect(ofType(said, "near").map((event) => event.world)).toEqual(["snow"]);
+    expect(ofType(said, "near")[0].at).toBeGreaterThan(2);
+    expect(ofType(said, "near")[0].at).toBeLessThan(2.2);
+  });
+
+  it("says once which island he has come to", () => {
+    const { events } = fly(ace, { done: (s) => s.islands.snow.stage === "following", most: 6 });
+    expect(ofType(events, "near").map((event) => event.world)).toEqual(["forest", "snow"]);
+  });
+});
+
+describe("everybody climbs aboard", () => {
+  it("lets the friends hop up one after another, by themselves", () => {
+    const { events } = fly(ace, { from: besideIsland("castle"), done: (s) => s.islands.castle.stage === "following" });
+    const hops = ofType(events, "aboard");
+    expect(hops.map((event) => event.who)).toEqual(
+      passengersOf("castle")
+        .filter((one) => one.kind !== "little")
+        .map((one) => one.id),
+    );
+    hops.slice(1).forEach((event, i) => {
+      expect(event.at - hops[i].at).toBeGreaterThan(RESCUE.hop - 0.05);
+      expect(event.at - hops[i].at).toBeLessThan(RESCUE.hop + 0.05);
+    });
+  });
+
+  it("lets every little one of every island be picked up by flying past it", () => {
+    for (const world of GUEST_WORLDS) {
+      const from = besideIsland(world);
+      const island = { ...from.islands[world], stage: "boarding" as const, since: 0, up: -3, popped: from.islands[world].popped.map(() => -5) };
+      littleOnesOf(world).forEach((little, i) => {
+        // Only this one is left. She sets out from three sides, and it does not come to her from further off as time goes by.
+        for (const way of [0, 2, 4]) {
+          const islet = isletOf(world);
+          const start: SeaState = {
+            ...from,
+            plane: inTheAir({ x: islet.x + Math.sin(way) * RESCUE.ring, y: RESCUE.high, z: islet.z + Math.cos(way) * RESCUE.ring, yaw: way + Math.PI }),
+            islands: { ...from.islands, [world]: { ...island, caught: island.caught.map((_, k) => (k === i ? null : 0)), aboard: 99 } },
+          };
+          let took = 0;
+          const { events } = fly(ace, {
+            from: start,
+            most: 0.5,
+            done: (s) => s.islands[world].caught[i] !== null,
+            each: (s) => ({ ...s, islands: { ...s.islands, [world]: { ...s.islands[world], about: 0 } } }),
+            look: (s) => (took = s.now),
+          });
+          expect(ofType(events, "caught"), `${little.name} of ${world}, from ${way}`).toMatchObject([{ world, who: little.id, left: 0 }]);
+          expect(took, `${little.name} of ${world}, from ${way}`).toBeLessThan(22);
+        }
+      });
+    }
+  });
+
+  it("brings the little ones across to their cloud, and saves the island before anything else can happen", () => {
+    const { events, sea } = fly(ace, { from: besideIsland("beach"), done: (s) => s.islands.beach.stage === "following" });
+    const [together] = ofType(events, "together");
+    expect(together).toMatchObject({ world: "beach", aboard: passengersOf("beach").length });
+    const last = ofType(events, "caught").at(-1)!;
+    expect(together.at - last.at).toBeLessThan(0.1);
+    const { across, caught } = sea.islands.beach;
+    across.forEach((at, i) => {
+      expect(at!).toBeGreaterThan(caught[i]! + 0.5);
+      expect(at!).toBeLessThan(sea.now);
+    });
+    expect(new Set(across).size).toBe(across.length);
+    expect(aboardSoFar(sea)).toBe(passengersOf("beach").length);
+  });
+
+  it("shows them together: she flies round the island over open water, whatever is pressed, and her nose points to the next one when the child has the wheel again", () => {
+    for (const world of GUEST_WORLDS) {
+      const from = besideIsland(world, GUEST_WORLDS.slice(0, GUEST_WORLDS.indexOf(world)));
+      const { sea } = fly(ace, { from, done: (s) => s.show?.kind === "joining" });
+      const next = isletOf(sea.target);
+      let nearest = Infinity;
+      const after = fly(held({ steer: 1, throttle: 0, brake: 1, hop: true }), {
+        from: sea,
+        most: 0.2,
+        done: (s) => s.show === null,
+        look: ({ plane }) => (nearest = Math.min(nearest, wayTo(isletOf(world), plane).far)),
+      }).sea;
+      expect(sea.target, world).not.toBe(world);
+      expect(after.now - sea.now, world).toBeCloseTo(RESCUE.join, 1);
+      expect(nearest, world).toBeGreaterThan(RESCUE.joinRing - 4);
+      expect(Math.abs(angleDelta(after.plane.yaw, wayTo(after.plane, next).yaw)), world).toBeLessThan(0.2);
+      expect(wayTo(after.plane, next).far, world).toBeLessThan(wayTo(sea.plane, next).far - 15);
+      expect(after.plane.y, world).toBeCloseTo(RESCUE.high, 0);
+    }
+  });
+
+  it("goes over to another picture then, to the way round that is nearer to where she is", () => {
+    const { sea } = fly(ace, { from: besideIsland("beach"), done: (s) => s.islands.beach.stage === "boarding" });
+    const everybody = { ...sea.islands.beach, caught: sea.islands.beach.caught.map(() => sea.now), aboard: passengersOf("beach").length - littleOnesOf("beach").length };
+    const beach = isletOf("beach");
+    const sides = [0, 1, 2, 3, 4, 5].map((i) => {
+      const at = { x: beach.x + Math.sin(i) * 40, y: 12, z: beach.z + Math.cos(i) * 40, yaw: i };
+      const now = tickSea({ ...sea, plane: inTheAir(at), islands: { ...sea.islands, beach: everybody } }, sea.now + 1, null).state;
+      expect(now.show?.kind).toBe("joining");
+      expect(wayTo(beach, now.plane).far).toBeCloseTo(RESCUE.joinRing, 3);
+      // The other way round begins just as far from the next island on its other side.
+      const [here, begins] = [wayTo(beach, at).yaw, wayTo(beach, now.plane).yaw];
+      const mirrored = 2 * wayTo(beach, isletOf(now.target)).yaw - begins;
+      expect(Math.abs(angleDelta(here, begins))).toBeLessThanOrEqual(Math.abs(angleDelta(here, mirrored)) + 1e-6);
+      const other = tickSea({ ...sea, plane: inTheAir({ ...at, yaw: i + 3 }), islands: { ...sea.islands, beach: everybody } }, sea.now + 1, null).state;
+      expect(other.show?.turn).toBe(now.show?.turn);
+      return now.show!.turn;
+    });
+    expect(new Set(sides).size).toBe(2);
+  });
+
+  it("waits for the last friend as well, if he has picked up all of the little ones before", () => {
+    const from = besideIsland("canyon");
+    const { canyon } = from.islands;
+    const early = { ...canyon, stage: "boarding" as const, since: 0, up: -3, popped: canyon.popped.map(() => -5), caught: canyon.caught.map(() => -0.5), aboard: 0 };
+    const { events, sea } = fly(ace, { from: { ...from, islands: { ...from.islands, canyon: early } }, done: (s) => s.islands.canyon.stage === "joining" });
+    const friends = passengersOf("canyon").length - littleOnesOf("canyon").length;
+    expect(ofType(events, "aboard")).toHaveLength(friends);
+    expect(ofType(events, "together")[0].at).toBeGreaterThanOrEqual(friends * RESCUE.hop - 0.05);
+    expect(sea.now).toBeLessThan(friends * RESCUE.hop + 0.2);
+  });
+
+  it("counts an island only when everybody of it is aboard, so the number never goes down", () => {
+    let was = 0;
+    fly(ace, {
+      done: (s) => s.islands.meadow.stage === "following",
+      most: 8,
+      look: (s) => {
+        const now = aboardSoFar(s);
+        expect(now).toBeGreaterThanOrEqual(was);
+        if (now !== was) expect(now - was).toBe(6);
+        was = now;
+      },
+    });
+    expect(was).toBeGreaterThanOrEqual(24);
+  });
+
+  it("waits for him if he flies away in the middle, and takes over the little ones he has with him", () => {
+    const half = fly(ace, { from: besideIsland("reef"), done: (s) => s.islands.reef.caught.filter((at) => at !== null).length === 2 }).sea;
+    expect(half.islands.reef.across).toEqual(half.islands.reef.caught.map(() => null));
+    expect(aboardSoFar(half)).toBe(0);
+    const other = isletOf("peaks");
+    const away: SeaChild = (s) => handsUpTo(s.plane, { x: other.x, y: 12, z: other.z });
+    const gone = fly(away, { from: half, most: 1, done: (s) => Math.hypot(s.plane.x - isletOf("reef").x, s.plane.z - isletOf("reef").z) > 75 });
+    expect(ofType(gone.events, "across").map((event) => event.world)).toEqual(["reef", "reef"]);
+    expect(gone.sea.islands.reef.stage).toBe("boarding");
+    expect(gone.sea.islands.reef.caught).toEqual(half.islands.reef.caught);
+    expect(gone.sea.islands.reef.across.filter((at) => at !== null)).toHaveLength(2);
+    // And when he comes back only those are left who still float about.
+    const back = fly(ace, { from: { ...gone.sea, target: "reef" }, done: (s) => s.islands.reef.stage === "following" });
+    expect(ofType(back.events, "caught").filter((event) => event.world === "reef")).toHaveLength(3);
+  });
+
+  it("never has more little ones on her wings than she has cups", () => {
+    const rng = createRng(7);
+    // Somebody who wakes a cloud, picks up a few, and flies to another.
+    let wish: GuestWorld = "forest";
+    let next = 0;
+    const flighty: SeaChild = (s) => {
+      if (s.now > next) {
+        next = s.now + 14 + rng() * 20;
+        wish = GUEST_WORLDS[Math.floor(rng() * GUEST_WORLDS.length)];
+      }
+      const islet = isletOf(wish);
+      return Math.hypot(s.plane.x - islet.x, s.plane.z - islet.z) > 45 ? handsUpTo(s.plane, { x: islet.x, y: 12, z: islet.z }) : ace(s);
+    };
+    let most = 0;
+    fly(flighty, {
+      most: 14,
+      look: (s) => {
+        const cups = GUEST_WORLDS.reduce((sum, world) => sum + s.islands[world].caught.filter((at, i) => at !== null && (s.islands[world].across[i] ?? Infinity) > s.now).length, 0);
+        most = Math.max(most, cups);
+      },
+    });
+    expect(most).toBeGreaterThan(2);
+    expect(most).toBeLessThanOrEqual(5);
+  });
+});
+
+describe("where the arrow points", () => {
+  it("goes from island to island in order, for a child who follows it", () => {
+    const { events } = fly(ace);
+    expect(ofType(events, "together").map((event) => event.world)).toEqual(GUEST_WORLDS);
+  });
+
+  it("points to another island when he has flown to one of his own choice, and then to one that is near", () => {
+    const from = { ...newSea([], 0), plane: inTheAir({ x: isletOf("canyon").x - 30, y: 10, z: isletOf("canyon").z, yaw: 0 }) };
+    const there = tickSea(from, 0.05, null).state;
+    expect(there.target).toBe("canyon");
+    const done = fly(ace, { from: there, done: (s) => s.islands.canyon.stage === "following" }).sea;
+    const next = isletOf(done.target);
+    expect(done.target).not.toBe("canyon");
+    expect(Math.hypot(next.x - isletOf("canyon").x, next.z - isletOf("canyon").z)).toBeLessThan(170);
+  });
+
+  it("points at a snore or a little one that is really there, at the cloud while he waits for the friends, and home at the end", () => {
+    let sea = besideIsland("moon");
+    const kinds = new Set<string>();
+    fly(ace, {
+      from: sea,
+      done: (s) => s.islands.moon.stage === "following",
+      look: (s) => {
+        sea = s;
+        if (s.show || s.target !== "moon") return;
+        const to = guide(s);
+        kinds.add(to.what);
+        const island = s.islands.moon;
+        if (to.what === "snore") expect(island.popped.some((at, i) => at === null && near(s.plane, to) === near(s.plane, snoreAt("moon", i, s.now)))).toBe(true);
+        if (to.what === "little") expect(island.caught.some((at, i) => at === null && near(s.plane, to) === near(s.plane, pickedUpAt("moon", i, s.now)))).toBe(true);
+      },
+    });
+    expect(kinds).toContain("snore");
+    expect(kinds).toContain("little");
+    expect(guide(newSea(GUEST_WORLDS, 0))).toMatchObject({ what: "home", world: "airfield" });
+    // All the little ones are found before the friends are aboard.
+    const early = besideIsland("castle");
+    const island = { ...early.islands.castle, stage: "boarding" as const, since: 0, up: -2, popped: early.islands.castle.popped.map(() => -4), caught: early.islands.castle.caught.map(() => 0), aboard: 3 };
+    const waiting = guide({ ...early, target: "castle", islands: { ...early.islands, castle: island } });
+    expect(waiting).toMatchObject({ what: "cloud", ...{ x: boatPlace(isletOf("castle")).x, z: boatPlace(isletOf("castle")).z } });
+  });
+
+  it("does not change its mind from one moment to the next", () => {
+    let turns = 0;
+    let was: ReturnType<typeof guide> | null = null;
+    let last = 0;
+    fly(slowly(ace, 0.5, 0.3, 30), {
+      from: besideIsland("valley"),
+      done: (s) => s.islands.valley.stage === "following",
+      look: (s) => {
+        const to = guide(s);
+        const caught = [...s.islands.valley.popped, ...s.islands.valley.caught].filter((at) => at !== null).length;
+        if (was && caught === last && !s.show && Math.hypot(to.x - was.x, to.z - was.z) > 3) turns++;
+        was = to;
+        last = caught;
+      },
+    });
+    expect(turns).toBeLessThan(6);
+  });
+});
+
+describe("the great cloud", () => {
+  const home = () => newSea(GUEST_WORLDS, 0);
+
+  it("is flown round by herself as soon as she comes home with everybody, and Loop is Hooray then", () => {
+    const { events, sea } = fly(ace, { from: { ...home(), plane: inTheAir({ x: 0, y: 14, z: -110, yaw: 0 }) }, done: (s) => s.phase === "round" });
+    expect(ofType(events, "great")).toHaveLength(1);
+    let far = [Infinity, 0];
+    let turned = 0;
+    fly(held({ steer: 1 }), {
+      from: sea,
+      done: (s) => s.phase !== "round",
+      look: (s, _, was) => {
+        if (s.now - sea.now > 4) far = [Math.min(far[0], Math.hypot(s.plane.x, s.plane.z)), Math.max(far[1], Math.hypot(s.plane.x, s.plane.z))];
+        turned = Math.max(turned, Math.abs(s.plane.turning - was.plane.turning));
+        expect(s.plane.loop).toBe(0);
+      },
+    });
+    expect(far[0]).toBeGreaterThan(RESCUE.great.ring - 6);
+    expect(far[1]).toBeLessThan(RESCUE.great.ring + 6);
+  });
+
+  it("wakes at the third Hooray, one press for each", () => {
+    let presses = 0;
+    let down = false;
+    const { events } = fly(
+      (s) => {
+        if (s.phase !== "round") return ace(s);
+        const hop = s.now % 1.6 < 0.4;
+        if (hop && !down) presses++;
+        down = hop;
+        return { ...NOTHING, hop };
+      },
+      { from: home() },
+    );
+    expect(ofType(events, "cheer").map((event) => event.n)).toEqual([1, 2, 3]);
+    expect(presses).toBeLessThan(6);
+    expect(ofType(events, "opens")).toHaveLength(1);
+    expect(ofType(events, "party")).toHaveLength(1);
+    expect(ofType(events, "opens")[0].at).toBeGreaterThanOrEqual(ofType(events, "cheer")[2].at);
+    // Held down it is one press, and the next Hooray comes by itself in a while.
+    const kept = fly(held({ hop: true }), { from: home() });
+    const gaps = ofType(kept.events, "cheer").map((event) => event.at);
+    expect(gaps).toHaveLength(3);
+    expect(gaps[2] - gaps[1]).toBeGreaterThan(3);
+  });
+
+  it("wakes by itself for whoever only watches", () => {
+    const { events, sea } = fly(idle, { from: home(), most: 3 });
+    expect(sea.phase).toBe("done");
+    const [great] = ofType(events, "great");
+    const [party] = ofType(events, "party");
+    expect(party.at - great.at).toBeLessThan(24);
+  });
+
+  it("is not looked at before everybody is there", () => {
+    const early = { ...newSea(GUEST_WORLDS.slice(0, 17), 0) };
+    const { events } = fly((s) => handsUpTo(s.plane, { x: HOME_ISLET.x, y: 20, z: HOME_ISLET.z }), { from: early, most: 0.5 });
+    expect(ofType(events, "great")).toEqual([]);
+  });
+
+  it("is the end: nothing happens any more", () => {
+    const { sea } = fly(ace, { from: home() });
+    const after = tickSea(sea, sea.now + 1, { ...NOTHING, hop: true });
+    expect(after.events).toEqual([]);
+    expect(after.state).toBe(sea);
+    expect(sea.phase).toBe("done");
+  });
+});
+
+describe("a moment", () => {
+  it("of any length changes nothing it should not, and leaves the state before it alone", () => {
+    const sea = besideIsland("forest");
+    const copy = structuredClone(sea);
+    tickSea(sea, 0.05, ace(sea));
+    expect(sea).toEqual(copy);
+    // The clock standing still, or a very long moment: a tenth of a second is made up for and no more.
+    const still = tickSea(sea, 0, ace(sea)).state;
+    expect(still.plane).toEqual({ ...sea.plane, pressed: still.plane.pressed });
+    const late = tickSea(sea, 30, ace(sea)).state;
+    expect(Math.hypot(late.plane.x - sea.plane.x, late.plane.z - sea.plane.z)).toBeLessThan(2);
+    // And nobody is taken to have let go of the wheel all that time.
+    expect(tickSea(sea, 30, null).state.idle).toBeLessThan(0.2);
+    expect(tickSea(sea, 30, NOTHING).state.islands.forest.about).toBeLessThan(0.2);
+  });
+
+  it("knows what goes on, for whoever draws it and speaks of it", () => {
+    expect(underWay(newSea([], 0))).toBeNull();
+    const boarding = fly(ace, { from: besideIsland("snow"), done: (s) => s.islands.snow.stage === "boarding" }).sea;
+    expect(underWay(boarding)).toBe("snow");
+    expect(underWay(fly(ace, { from: boarding, done: (s) => s.islands.snow.stage === "following" }).sea)).toBeNull();
+  });
+
+  it("starts every island with all of its snores and all of its little ones", () => {
+    const sea = newSea([], 0);
+    for (const { world } of ISLETS) {
+      expect(sea.islands[world].popped).toEqual(Array(snoresOf(world)).fill(null));
+      expect(sea.islands[world].caught).toEqual(littleOnesOf(world).map(() => null));
+    }
+  });
+});

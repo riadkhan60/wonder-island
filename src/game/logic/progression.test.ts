@@ -426,6 +426,7 @@ describe("fresh progress", () => {
         jobs: [],
         tunes: 0,
       },
+      chapter: { home: [], photo: false },
     });
   });
 });
@@ -747,7 +748,7 @@ describe("experience points", () => {
     expect(computeXp(withoutTunes(withoutJobs(finish("funfair"), "funfair"), "funfair"))).toBe(625);
   });
 
-  it("adds up to 625 for Skylark Airfield, which has six games as well, and that makes 9755 for the whole of Wonder Island", () => {
+  it("adds up to 625 for Skylark Airfield, which has six games as well, and that makes 9755 for the nineteen islands", () => {
     // 20 stars, 5 gliders and their mission, 6 games and 8 gems.
     expect(computeXp(finish("airfield"))).toBe(200 + 25 + 30 + 300 + 70);
     expect(computeXp(finish("airfield", finishEighteen()))).toBe(9755);
@@ -1093,8 +1094,8 @@ describe("levels", () => {
   });
 
   it("has six levels to reach at Skylark Airfield, the last for doing nearly all of it", () => {
-    expect(LEVELS.slice(98).map((l) => l.title)).toEqual(["Runway Roller", "Wing Waver", "Cloud Hopper", "Loop Flyer", "Sky Captain", "Hero of Skylark Airfield"]);
-    expect(LEVELS.slice(98).map((l) => l.xp)).toEqual([9235, 9335, 9440, 9540, 9645, 9750]);
+    expect(LEVELS.slice(98, 104).map((l) => l.title)).toEqual(["Runway Roller", "Wing Waver", "Cloud Hopper", "Loop Flyer", "Sky Captain", "Hero of Skylark Airfield"]);
+    expect(LEVELS.slice(98, 104).map((l) => l.xp)).toEqual([9235, 9335, 9440, 9540, 9645, 9750]);
     expect(LEVELS[98].xp).toBeGreaterThan(9130);
   });
 
@@ -1107,8 +1108,8 @@ describe("levels", () => {
   });
 
   it("shows a full bar at the top level", () => {
-    expect(levelProgress(9755)).toMatchObject({ level: 104, needed: null, fraction: 1 });
-    // Eighteen finished worlds are no longer the top, nor are seventeen, sixteen, fifteen, fourteen or thirteen: there is a bar to fill again.
+    expect(levelProgress(10_000)).toMatchObject({ level: 105, needed: null, fraction: 1 });
+    // Nineteen finished worlds are no longer the top, nor are eighteen, seventeen, sixteen, fifteen, fourteen or thirteen: there is a bar to fill again.
     expect(levelProgress(9130)).toMatchObject({ level: 98, current: 5, needed: 110 });
     expect(levelProgress(8505)).toMatchObject({ level: 92, current: 5, needed: 110 });
     expect(levelProgress(7880)).toMatchObject({ level: 86, current: 5, needed: 110 });
@@ -1182,8 +1183,8 @@ describe("levels", () => {
     const nineteen = finish("airfield", eighteen);
     expect(computeXp(nineteen)).toBe(9755);
     expect(levelForXp(computeXp(nineteen)).title).toBe("Hero of Skylark Airfield");
-    expect(levelForXp(computeXp(nineteen)).level).toBe(LEVELS.length);
-    expect(LEVELS).toHaveLength(104);
+    expect(levelForXp(computeXp(nineteen)).level).toBe(104);
+    expect(LEVELS).toHaveLength(105);
     expect(LEVELS[62].xp).toBeGreaterThan(computeXp(twelve));
     expect(LEVELS[67].xp).toBeGreaterThan(computeXp(thirteen) - 30);
     expect(LEVELS[68].xp).toBeGreaterThan(computeXp(thirteen));
@@ -1808,11 +1809,11 @@ describe("badges", () => {
     expect(earnedBadges(collectStar(nineteen, fair.stars[19].id))).toContain("funfair-star");
   });
 
-  it("awards twelve more badges at Skylark Airfield, which makes two hundred and two in all", () => {
+  it("awards twelve more badges at Skylark Airfield, which makes two hundred and two for the nineteen islands", () => {
     const badges = earnedBadges(finish("airfield", finishEighteen()));
     expect(badges).toHaveLength(202);
-    expect(badges).toEqual(BADGE_ORDER);
-    const airfieldBadges = BADGE_ORDER.slice(190);
+    expect(badges).toEqual(BADGE_ORDER.slice(0, 202));
+    const airfieldBadges = BADGE_ORDER.slice(190, 202);
     expect(airfieldBadges.map((badge) => BADGES[badge].title)).toEqual([
       "Airfield Star",
       "Glider Friend",
@@ -3206,12 +3207,12 @@ describe("the music box tunes", () => {
     }
   });
 
-  it("files each tune sticker straight after the world's job sticker, with Skylark Airfield's last of all", () => {
+  it("files each tune sticker straight after the world's job sticker, with Skylark Airfield's last before those of the last chapter", () => {
     for (const world of WORLDS) {
       expect(BADGE_ORDER.indexOf(TUNE_STICKERS[world]), world).toBe(BADGE_ORDER.indexOf(JOB_STICKERS[world]) + 1);
       expect(BADGES[TUNE_STICKERS[world]].title, world).toMatch(/music/i);
     }
-    expect(BADGE_ORDER.at(-1)).toBe("airfield-tunes");
+    expect(BADGE_ORDER.at(-5)).toBe("airfield-tunes");
   });
 
   it("counts as having started a world", () => {

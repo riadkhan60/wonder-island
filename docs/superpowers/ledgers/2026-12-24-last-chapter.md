@@ -9,3 +9,19 @@ Plan: `docs/superpowers/plans/2026-12-24-last-chapter.md`. Design: `docs/superpo
   Ruling: from the seventh island on a cloud has four snores and from the thirteenth three, since everybody who is aboard helps to wake it — eighteen times the same five would be long for a small child — if wrong, `snoresOf` in `snores.ts`.
   Ruling: the sea is small enough that two neighbouring islands are five seconds apart (rings of 130 and 245 m, not 150 and 290 as in the first sketch) — an empty sea is dull to fly over — if wrong, `RINGS` in `sea.ts`.
   Ruling: what is saved is kept in `progress.chapter`, not `progress.rescue` — the saving rules know a save from before the second island by a field called `rescue`.
+- Task 1 (the cast): two hundred, counted by a test. `Passenger` carries a `species` where it is somebody of a friend's kind (Tansy and Teasel are ferrets) and not a `shape`; the drawing decides the rest by who it is.
+- Task 2 (the sea, `createWorld`).
+  Ruling: the sky ends 340 m from the middle, not 315 — she circles an outer island at 47 m while its cloud wakes, and must not meet the wind at the edge there — if wrong, `EDGE` in `sea.ts`.
+- Task 3 (snores, little ones adrift, the rescue). All eighteen islands take a sure pilot 12 minutes, one who is half a second late 13, one with four keys 12.2, one who lets go again and again 15.4, and nobody at all 11.5.
+  Ruling: which little ones hide, float in a row and so on was assigned anew island by island (`DRIFTING` in `adrift.ts`) so that no two neighbours are alike — if wrong, one table.
+  Ruling: things are caught from 5.5 m, growing by 1.2 m for every second about the island after the second one, without a limit, where the plan had 3.4 m — with 3.4 a child half a second late needed twice as long — if wrong, `NEAR` and `RESCUE.grows`.
+  Ruling: she turns at two fifths of her speed while her nose passes what the arrow points to, and with both hands off the pedals is brought to its height — or late children circle round it for ever — if wrong, `handsUpTo` and `handsTowards` in `pilot.ts`.
+  Ruling: the number aboard goes up only by whole islands, as they are what is saved — if wrong, `aboardSoFar`.
+  Ruling: nobody steers for two short moments at every island, a cloud waking and everybody together — each is over in less than six seconds — if wrong, `RESCUE.join`.
+  Ruling: as soon as everybody of an island is together the picture is cut over to a ring of 60 m round it, so placed that her nose points to the next island when it is over — turning her towards it in flight took her over the island with the new cloud beside her — if wrong, `setsOut`.
+- Task 4 (seats, the parade). Clouds are never nearer than 12.5 m to each other and 11.6 m to her in half an hour of flying by eight kinds of children, at 12 to 144 pictures a second.
+  Ruling: rows of the arrow are 15.5 m apart and clouds 14.5 m, where the plan had about 13 — seats in rows by the friends' measured sizes make a deck 13 m wide — if wrong, `PARADE`.
+  Ruling: the garden's four dragonflies fly beside their cloud and do not sit — if wrong, `flies` in `seats.ts`.
+  Open: that a giraffe is given a giraffe's room is only held by the drawings, so its test comes with them (Task 9). Lola's six lambs have no seat yet.
+- Task 5 (points, stickers, the save). `Progress` has a page of its own for the chapter; 10,000 points and level 105 with everything there is; 206 stickers. A save without that page begins it anew, one from before the second island cannot have one, a photograph counts only with all eighteen home.
+- Breaks for Tasks 1 to 5: 120 mistakes put in on purpose, 12 of them not noticed the first time; 11 have a test now, the last is the open one above.

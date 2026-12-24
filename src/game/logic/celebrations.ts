@@ -7,7 +7,7 @@ import { getWorld } from "@/game/world/worlds";
 import { BADGES, type BadgeId, type RewardEvent } from "./progression";
 
 export interface Celebration {
-  kind: "badge" | "level-up" | "world-open" | "world-complete";
+  kind: "badge" | "level-up" | "world-open" | "world-complete" | "chapter-open";
   title: string;
   subtitle: string;
   icon: string;
@@ -45,11 +45,13 @@ export function celebrationFromRewards(rewards: readonly RewardEvent[]): Celebra
   let level: Celebration["level"];
   let finished: WorldId | undefined;
   let opened: WorldId | undefined;
+  let chapter = false;
   for (const reward of rewards) {
     if (reward.type === "badge") badges.push(reward.badge);
     else if (reward.type === "level-up") level = { level: reward.level, title: reward.title };
     else if (reward.type === "world-complete") finished = reward.world;
     else if (reward.type === "world-open") opened = reward.world;
+    else if (reward.type === "chapter-open") chapter = true;
   }
 
   if (finished) {
@@ -72,6 +74,16 @@ export function celebrationFromRewards(rewards: readonly RewardEvent[]): Celebra
       badges,
       level,
       world: opened,
+    };
+  }
+  if (chapter) {
+    return {
+      kind: "chapter-open",
+      title: "The Big Rescue is open!",
+      subtitle: "Suki needs you once more. Go and talk to her!",
+      icon: "☁️",
+      badges,
+      level,
     };
   }
   if (level) {

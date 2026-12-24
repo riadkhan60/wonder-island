@@ -101,7 +101,7 @@ export interface GameEventMap {
   "bubble-in": { from: BubbleStopId; to: BubbleStopId };
   "bubble-down": { to: BubbleStopId };
   "bubble-out": { at: BubbleStopId };
-  celebration: { kind: "badge" | "level-up" | "world-open" | "world-complete"; title: string; subtitle: string };
+  celebration: { kind: "badge" | "level-up" | "world-open" | "world-complete" | "chapter-open"; title: string; subtitle: string };
   /** Physical things Milo does, reported by the character controller. */
   jump: Record<string, never>;
   /** Milo kicked upwards in the middle of the water. */

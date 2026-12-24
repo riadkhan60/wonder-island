@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  bringHome,
   collectStar,
   completePuzzleRound,
   createProgress,
@@ -44,6 +45,7 @@ describe("the progress store", () => {
 
   it("goes back to the very beginning on reset", () => {
     store().travel("snow");
+    store().apply((p) => bringHome(p, "reef"));
     store().apply((p) => collectStar(p, getWorld("snow").stars[0].id));
     store().reset();
     expect(store().world).toBe("forest");
@@ -66,5 +68,7 @@ describe("hasSavedProgress", () => {
     expect(hasSavedProgress(findLittleOne(createProgress(), snow.mission.littleOnes[0].id))).toBe(true);
     expect(hasSavedProgress(completePuzzleRound(createProgress(), "shapes", 1))).toBe(true);
     expect(hasSavedProgress(completePuzzleRound(createProgress(), "sizes", 1))).toBe(true);
+    // Whoever has every world open can begin with the last chapter.
+    expect(hasSavedProgress(bringHome(createProgress(), "meadow"))).toBe(true);
   });
 });

@@ -35,6 +35,7 @@ import {
 } from "./castleArt";
 import { Batling, CoasterHills, Fairground, GolfGreen, HoopPegs, MarbleBall, PaperLantern, QuarterWheel, SoftAnimal, StageTiles } from "./funfairArt";
 import { AirfieldView, BigPinwheel, DrawnKite, LevelHolds, LittleGlider, ParcelDrop, PhotoOfHeart, PlaneThroughRing, SingingBlades, StarWings, TwoClouds, TwoHeights } from "./airfieldArt";
+import { AllAboard, FamilyPhoto, ParadeFromAbove, WakingCloud } from "./chapterArt";
 import { spikePoints } from "./points";
 import { Fawn, Junction, LittleSleeper, RAILWAY_GAME_ART, ShinyBell } from "./railwayArt";
 
@@ -3735,6 +3736,10 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "airfield-champion": { tone: "#b8c0ff", art: <AirfieldView /> },
   "airfield-pinwheels": { tone: "#c8f0df", art: <BigPinwheel /> },
   "airfield-tunes": { tone: "#ffe9d6", art: <Tunes world="airfield" motif={<SingingBlades x={8.5} y={11} size={0.85} />} /> },
+  "cloud-waker": { tone: "#cdf0ff", art: <WakingCloud /> },
+  "parade-leader": { tone: "#ffe3ee", art: <ParadeFromAbove /> },
+  "everybodys-hero": { tone: "#fff0b8", art: <AllAboard /> },
+  "wonder-family": { tone: "#d9f5d3", art: <FamilyPhoto /> },
 };
 
 interface BadgeStickerProps {

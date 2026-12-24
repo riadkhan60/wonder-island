@@ -27,7 +27,7 @@ const HARBOUR_STICKERS = stickersFrom("harbour-star");
 const GARDEN_STICKERS = stickersFrom("garden-star");
 /** And Lantern Fair's. */
 const FUNFAIR_STICKERS = stickersFrom("funfair-star");
-/** And Skylark Airfield's, the last of all. */
+/** And Skylark Airfield's, the last before those of the last chapter. */
 const AIRFIELD_STICKERS = stickersFrom("airfield-star");
 
 describe("the stickers to earn", () => {

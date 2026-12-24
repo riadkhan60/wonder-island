@@ -218,7 +218,7 @@ describe("celebrationFromRewards", () => {
   });
 
   it("says 'a' before every one of Skylark Airfield's level names", () => {
-    const airfield = LEVELS.slice(98);
+    const airfield = LEVELS.slice(98, 104);
     expect(airfield.map((level) => level.title)).toEqual(["Runway Roller", "Wing Waver", "Cloud Hopper", "Loop Flyer", "Sky Captain", "Hero of Skylark Airfield"]);
     for (const level of airfield) {
       const card = celebrationFromRewards([{ type: "level-up", level: level.level, title: level.title }])!;
@@ -235,7 +235,7 @@ describe("celebrationFromRewards", () => {
   });
 
   it("says 'a' before the level names of Seashell Bay and every world after it, and 'an' before the two with a vowel", () => {
-    expect(LEVELS.slice(8)).toHaveLength(96);
+    expect(LEVELS.slice(8)).toHaveLength(97);
     for (const level of LEVELS.slice(8)) {
       const card = celebrationFromRewards([{ type: "level-up", level: level.level, title: level.title }])!;
       expect(card.subtitle).toBe(["Eagle Flyer", "Order Giver"].includes(level.title) ? `You are now an ${level.title}!` : `You are now a ${level.title}!`);

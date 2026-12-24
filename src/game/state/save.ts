@@ -5,10 +5,13 @@
  * Saves are untrusted input (old versions, a full disk, a curious sibling
  * with dev tools), so they are always rebuilt field by field.
  */
+import { isGuestWorld, type GuestWorld } from "@/game/chapter/cast";
 import { clamp } from "@/game/core/math";
 import {
   PUZZLE_ROUNDS,
+  bringHome,
   createProgress,
+  takePhotograph,
   type MissionStatus,
   type Progress,
   type WorldProgress,
@@ -20,8 +23,9 @@ import { getWorld, isWorldId } from "@/game/world/worlds";
 
 /**
  * Version 2 keeps one page of progress per world; version 1 knew only Rainbow
- * Forest. A world added later only adds a page, and a new kind of thing to
- * find only adds a list to each page, so older saves of version 2 still load.
+ * Forest. A world added later only adds a page, a new kind of thing to find
+ * only adds a list to each page, and the last chapter only a page of its own,
+ * so older saves of version 2 still load.
  */
 export const SAVE_VERSION = 2;
 export const PROGRESS_STORAGE_KEY = "wonder-island/progress";
@@ -86,7 +90,16 @@ export function sanitizeProgress(raw: unknown): Progress {
     : raw;
   const progress = {} as Progress;
   for (const id of WORLD_IDS) progress[id] = sanitizePage(id, pages[id]);
-  return progress;
+  progress.chapter = createProgress().chapter;
+  return old ? progress : withChapter(progress, raw.chapter);
+}
+
+/** Brings home again whoever was home, and hangs up the photograph if everybody is on it. */
+function withChapter(progress: Progress, raw: unknown): Progress {
+  const { home, photo } = isRecord(raw) ? raw : {};
+  const worlds = Array.isArray(home) ? home.filter((id): id is GuestWorld => isWorldId(id) && isGuestWorld(id)) : [];
+  const brought = worlds.reduce(bringHome, progress);
+  return photo === true ? takePhotograph(brought) : brought;
 }
 
 /** The world a save was in, or Rainbow Forest for anything else. */

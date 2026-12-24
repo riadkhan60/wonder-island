@@ -1,10 +1,11 @@
 /**
  * Progress, rewards and levels for every world of Wonder Island.
  *
- * Progress is a tiny plain object, one page per world, and every change goes
- * through a pure function here. Experience points are always derived from
+ * Progress is a tiny plain object, one page per world and one for the last
+ * chapter, and every change goes through a pure function here. Experience points are always derived from
  * progress, so a save file can never disagree with itself.
  */
+import { GUEST_WORLDS, TO_BRING_HOME, passengersOf, type GuestWorld } from "@/game/chapter/cast";
 import { WORLD_IDS, type JobKind, type LittleKind, type PuzzleId, type TreasureKind, type WorldId } from "@/game/world/types";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
 import { TUNE_ROUNDS } from "./tunes";
@@ -30,7 +31,15 @@ export interface WorldProgress {
   tunes: number;
 }
 
-export type Progress = Record<WorldId, WorldProgress>;
+/** How far a child has come in the last chapter, in which Milo fetches everybody to the party. */
+export interface ChapterProgress {
+  /** The islands whose friends are all at the airfield, in the order in which they came. */
+  home: GuestWorld[];
+  /** Whether the photograph of everybody has been taken. */
+  photo: boolean;
+}
+
+export type Progress = Record<WorldId, WorldProgress> & { chapter: ChapterProgress };
 
 export const PUZZLE_ROUNDS = 3;
 
@@ -59,7 +68,7 @@ export function createWorldProgress(world: WorldId): WorldProgress {
 }
 
 export function createProgress(): Progress {
-  const progress = {} as Progress;
+  const progress = { chapter: { home: [], photo: false } } as unknown as Progress;
   for (const id of WORLD_IDS) progress[id] = createWorldProgress(id);
   return progress;
 }
@@ -192,6 +201,41 @@ export function totalStars(progress: Progress): number {
 }
 
 // ---------------------------------------------------------------------------
+// The last chapter
+// ---------------------------------------------------------------------------
+
+/** Everybody of an island has come along to the airfield. */
+export function bringHome(progress: Progress, world: GuestWorld): Progress {
+  const { chapter } = progress;
+  if (!GUEST_WORLDS.includes(world) || chapter.home.includes(world)) return progress;
+  return { ...progress, chapter: { ...chapter, home: [...chapter.home, world] } };
+}
+
+/** The photograph of everybody, for which everybody has to be there. */
+export function takePhotograph(progress: Progress): Progress {
+  if (progress.chapter.photo || !isEverybodyHome(progress)) return progress;
+  return { ...progress, chapter: { ...progress.chapter, photo: true } };
+}
+
+/** How many animals Milo has fetched to the airfield. */
+export function homeSoFar(progress: Progress): number {
+  return progress.chapter.home.reduce((sum, world) => sum + passengersOf(world).length, 0);
+}
+
+export function isEverybodyHome(progress: Progress): boolean {
+  return progress.chapter.home.length >= GUEST_WORLDS.length;
+}
+
+/** Suki asks for help with the party once her own gliders are home. A grown-up can open every world, and the last chapter with them. */
+export function isChapterOpen(progress: Progress, everythingOpen = false): boolean {
+  return everythingOpen || progress.airfield.mission === "complete";
+}
+
+export function isChapterComplete(progress: Progress): boolean {
+  return progress.chapter.photo;
+}
+
+// ---------------------------------------------------------------------------
 // Experience and levels
 // ---------------------------------------------------------------------------
 
@@ -203,6 +247,8 @@ export const XP = {
   puzzleComplete: 20,
   treasure: 5,
   hunt: 30,
+  island: 10,
+  photograph: 65,
 } as const;
 
 /**
@@ -225,6 +271,8 @@ export function computeXp(progress: Progress): number {
     xp += page.treasures.length * XP.treasure;
     if (allTreasuresFound(progress, world.id)) xp += XP.hunt;
   }
+  xp += progress.chapter.home.length * XP.island;
+  if (progress.chapter.photo) xp += XP.photograph;
   return xp;
 }
 
@@ -246,7 +294,8 @@ export interface LevelInfo {
  * four, so it is worth 625, and its six levels are a little further apart;
  * so are Builder's Town, Whistle Junction, Puffin Harbour, Dewdrop Garden,
  * Cogwheel City, Storybook Castle, Lantern Fair and Skylark Airfield, which
- * have six games too: 9755 for the whole of Wonder Island.
+ * have six games too: 9755 for the nineteen islands. The last chapter gives
+ * the 245 that make it ten thousand, and has the last level of all.
  * Names a child has already earned never change.
  */
 export const LEVELS: readonly LevelInfo[] = [
@@ -354,6 +403,7 @@ export const LEVELS: readonly LevelInfo[] = [
   { level: 102, title: "Loop Flyer", xp: 9540 },
   { level: 103, title: "Sky Captain", xp: 9645 },
   { level: 104, title: "Hero of Skylark Airfield", xp: 9750 },
+  { level: 105, title: "Hero of Wonder Island", xp: 10_000 },
 ];
 
 export function levelForXp(xp: number): LevelInfo {
@@ -619,7 +669,11 @@ export type BadgeId =
   | "airfield-gems"
   | "airfield-champion"
   | "airfield-pinwheels"
-  | "airfield-tunes";
+  | "airfield-tunes"
+  | "cloud-waker"
+  | "parade-leader"
+  | "everybodys-hero"
+  | "wonder-family";
 
 export interface BadgeInfo {
   id: BadgeId;
@@ -1686,6 +1740,30 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
     description: "You copied all three propeller tunes!",
     icon: "🎵",
   },
+  "cloud-waker": {
+    id: "cloud-waker",
+    title: "Cloud Waker",
+    description: "You woke up a sleepy cloud, and everybody hopped on!",
+    icon: "☁️",
+  },
+  "parade-leader": {
+    id: "parade-leader",
+    title: "Parade Leader",
+    description: "Nine clouds full of friends followed your plane!",
+    icon: "🎏",
+  },
+  "everybodys-hero": {
+    id: "everybodys-hero",
+    title: "Everybody's Hero",
+    description: "You brought all two hundred animals to the party!",
+    icon: "🦸",
+  },
+  "wonder-family": {
+    id: "wonder-family",
+    title: "Wonder Island Family",
+    description: "You are all together in the biggest photograph ever!",
+    icon: "📸",
+  },
 };
 
 /** Every badge, in the order they are usually earned. */
@@ -1897,6 +1975,10 @@ export function earnedBadges(progress: Progress): BadgeId[] {
   if (isWorldComplete(progress, "airfield")) badges.push("airfield-champion");
   if (allJobsDone(progress, "airfield")) badges.push("airfield-pinwheels");
   if (allTunesCopied(progress, "airfield")) badges.push("airfield-tunes");
+  if (progress.chapter.home.length >= 1) badges.push("cloud-waker");
+  if (progress.chapter.home.length >= GUEST_WORLDS.length / 2) badges.push("parade-leader");
+  if (isEverybodyHome(progress)) badges.push("everybodys-hero");
+  if (isChapterComplete(progress)) badges.push("wonder-family");
   return badges;
 }
 
@@ -2139,6 +2221,17 @@ export function goals(progress: Progress, world: WorldId): Goal[] {
   ];
 }
 
+/** Something to do in the last chapter. */
+export type ChapterGoal = Omit<Goal, "id"> & { id: "gather" | "photograph" };
+
+/** The things to do in the last chapter, for its own page in the sticker book. */
+export function chapterGoals(progress: Progress): ChapterGoal[] {
+  return [
+    { id: "gather", label: "Fetch everybody to the party", icon: "☁️", current: homeSoFar(progress), total: TO_BRING_HOME, done: isEverybodyHome(progress) },
+    { id: "photograph", label: "Take the big photograph", icon: "📷", current: progress.chapter.photo ? 1 : 0, total: 1, done: isChapterComplete(progress) },
+  ];
+}
+
 // ---------------------------------------------------------------------------
 // Rewards
 // ---------------------------------------------------------------------------
@@ -2148,7 +2241,9 @@ export type RewardEvent =
   | { type: "level-up"; level: number; title: string }
   | { type: "badge"; badge: BadgeId }
   | { type: "world-open"; world: WorldId }
-  | { type: "world-complete"; world: WorldId };
+  | { type: "world-complete"; world: WorldId }
+  /** Suki's gliders are home, and she knows what comes next. */
+  | { type: "chapter-open" };
 
 /** What the player earned between two progress snapshots, in celebration order. */
 export function describeRewards(before: Progress, after: Progress): RewardEvent[] {
@@ -2175,5 +2270,6 @@ export function describeRewards(before: Progress, after: Progress): RewardEvent[
   for (const world of WORLD_IDS) {
     if (isWorldComplete(after, world) && !isWorldComplete(before, world)) events.push({ type: "world-complete", world });
   }
+  if (isChapterOpen(after) && !isChapterOpen(before)) events.push({ type: "chapter-open" });
   return events;
 }

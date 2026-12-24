@@ -6,14 +6,13 @@
  */
 import { BEACH } from "./beach";
 import { CANYON } from "./canyon";
+import { createWorld } from "./createWorld";
 import { FOREST } from "./forest";
 import { HARBOUR } from "./harbour";
-import { buildHeightGrid, sampleHeightGrid, type HeightGrid } from "./heights";
 import { JUNGLE } from "./jungle";
 import { MEADOW } from "./meadow";
 import { MOON } from "./moon";
 import { PEAKS } from "./peaks";
-import { propHeightAt } from "./props";
 import { REEF } from "./reef";
 import { SAVANNA } from "./savanna";
 import { SNOW } from "./snow";
@@ -25,28 +24,7 @@ import { CASTLE } from "./castle";
 import { FUNFAIR } from "./funfair";
 import { AIRFIELD } from "./airfield";
 import { VALLEY } from "./valley";
-import { WORLD_IDS, type NpcId, type NpcSpec, type World, type WorldDef, type WorldId } from "./types";
-
-function createWorld(def: WorldDef): World {
-  let grid: HeightGrid | null = null;
-  const heightGrid = () => {
-    grid ??= buildHeightGrid(def.terrainHeight, def.config.size, def.config.segments);
-    return grid;
-  };
-  const propHeight = (x: number, z: number) => Math.max(propHeightAt(def.steps, def.bridges, x, z), def.laidGround?.(x, z) ?? -Infinity);
-  return {
-    ...def,
-    heightGrid,
-    groundHeight: (x, z) => sampleHeightGrid(heightGrid(), x, z),
-    propHeight,
-    supportHeight: (x, z) => Math.max(def.terrainHeight(x, z), propHeight(x, z)),
-    npc(id: NpcId): NpcSpec {
-      const found = def.npcs.find((n) => n.id === id);
-      if (!found) throw new Error(`${id} does not live in ${def.name}`);
-      return found;
-    },
-  };
-}
+import { WORLD_IDS, type NpcId, type World, type WorldId } from "./types";
 
 const WORLDS: Record<WorldId, World> = {
   forest: createWorld(FOREST),

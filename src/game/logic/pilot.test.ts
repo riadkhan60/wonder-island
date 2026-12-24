@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { angleDelta } from "@/game/core/math";
 import { AIRFIELD_SKY } from "./airfieldSite";
-import { handsOn, handsTowards } from "./pilot";
+import { handsOn, handsRound, handsTowards, handsUpTo } from "./pilot";
 import { PLANE, parkedPlane, stepPlane, type AirSpace, type Plane } from "./plane";
 
 /** A sky with nothing in it. */
@@ -66,5 +67,44 @@ describe("the hands that fly her by themselves", () => {
     }
     expect(most).toBeLessThan(23);
     expect(plane.y).toBeGreaterThan(21);
+  });
+
+  it("bring her up to a place right beside her or behind her as well: she flies on until there is room to turn to it", () => {
+    for (let a = 0; a < 360; a += 15) {
+      for (const far of [5, 9, 14, 20, 30]) {
+        const angle = (a * Math.PI) / 180;
+        const to = { x: Math.sin(angle) * far, y: 12, z: Math.cos(angle) * far };
+        let plane = flying();
+        let took = 0;
+        while (took < 30 && Math.hypot(to.x - plane.x, to.z - plane.z) > 2.6) {
+          plane = stepPlane(plane, handsUpTo(plane, to), 1 / 60, EMPTY).plane;
+          took += 1 / 60;
+        }
+        expect(took, `${a} degrees, ${far} m off`).toBeLessThan(11);
+      }
+    }
+  });
+
+  it("take her round a place in a ring, whichever way she was going, from inside it and from outside", () => {
+    for (const from of [10, 24, 47, 70]) {
+      for (const turn of [1, -1] as const) {
+        for (const yaw of [0, 2, 4]) {
+          const ring = { x: 100, z: -40, radius: 47, y: 17, turn };
+          let plane = flying({ x: 100 + from, z: -40, yaw });
+          let round = 0;
+          for (let i = 0; i < 60 * 12; i++) {
+            const was = Math.atan2(plane.x - ring.x, plane.z - ring.z);
+            plane = stepPlane(plane, handsRound(plane, ring), 1 / 60, EMPTY).plane;
+            if (i > 60 * 6) round += angleDelta(was, Math.atan2(plane.x - ring.x, plane.z - ring.z));
+          }
+          const name = `from ${from} m, ${turn}, heading ${yaw}`;
+          expect(Math.abs(Math.hypot(plane.x - ring.x, plane.z - ring.z) - ring.radius), name).toBeLessThan(5);
+          expect(Math.abs(plane.y - ring.y), name).toBeLessThan(1);
+          expect(Math.sign(round), name).toBe(turn);
+          // Without weaving: she goes round at her own pace.
+          expect(Math.abs(round), name).toBeGreaterThan(((6 * PLANE.cruise) / 47) * 0.9);
+        }
+      }
+    }
   });
 });

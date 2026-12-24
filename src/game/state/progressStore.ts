@@ -68,5 +68,5 @@ export function useWorld(): World {
 
 /** True once the player has done anything worth continuing, in any world. */
 export function hasSavedProgress(progress: Progress): boolean {
-  return WORLD_IDS.some((id) => hasStarted(progress, id));
+  return WORLD_IDS.some((id) => hasStarted(progress, id)) || progress.chapter.home.length > 0;
 }
