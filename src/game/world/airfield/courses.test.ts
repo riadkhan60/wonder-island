@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { bendAt, nearestOnTrack, poseAt } from "../track";
+import { aheadAlong, bendAt, nearestOnTrack, poseAt } from "../track";
 import { WORLD } from "./config";
-import { COURSES } from "./courses";
+import { COURSES, RINGS, RING_REACH } from "./courses";
 import { HANGAR, HANGARS, LAGOON, LIGHTHOUSE_SITE, NEST_TREE_SITE, RUNWAY, TENTS, TOWER_SITE, WINDMILL_SITE } from "./sites";
 import { terrainHeight } from "./terrain";
 
@@ -9,15 +9,15 @@ import { terrainHeight } from "./terrain";
 const EASY_BEND = 18;
 
 describe("the courses of the Ring Race", () => {
-  it("are three loops, each begun heading east on a long straight", () => {
+  it("are three loops, each with a long straight before its line and after it for a field of eight to come up on", () => {
     expect(COURSES).toHaveLength(3);
     for (const course of COURSES) {
       expect(course.closed).toBe(true);
       expect(course.length).toBeGreaterThan(330);
       expect(course.length).toBeLessThan(560);
       const start = poseAt(course, 0);
-      expect(start.dirX).toBeGreaterThan(0.99);
-      for (let s = -30; s <= 30; s += 2) expect(poseAt(course, s).dirX, `${s}`).toBeGreaterThan(0.99);
+      expect(Math.abs(start.dirX)).toBeGreaterThan(0.99);
+      for (let s = -46; s <= 30; s += 2) expect(poseAt(course, s).dirX * start.dirX, `${s}`).toBeGreaterThan(0.99);
     }
   });
 
@@ -77,15 +77,59 @@ describe("the courses of the Ring Race", () => {
     }
   });
 
-  it("start the first two over the middle of the runway and the last between the hangars", () => {
+  it("start the first two over the middle of the runway, heading east, and the last over the sea off the south shore, heading west", () => {
     for (const course of COURSES.slice(0, 2)) {
       const start = poseAt(course, 0);
+      expect(start.dirX).toBeGreaterThan(0.99);
       expect(start.z).toBeCloseTo(RUNWAY.z, 5);
       expect(Math.abs(start.x)).toBeLessThan(20);
     }
     const last = poseAt(COURSES[2], 0);
-    expect(last.z).toBeCloseTo(HANGARS[0].z, 5);
-    expect(last.x).toBeGreaterThan(HANGARS[0].x + HANGAR.halfLength + 6);
-    expect(last.x).toBeLessThan(HANGARS[1].x - HANGAR.halfLength - 6);
+    expect(last.dirX).toBeLessThan(-0.99);
+    expect(terrainHeight(last.x, last.z)).toBeLessThan(0);
+    // Where everybody comes up to the line there is nothing to look out for: the hangars come half a lap later.
+    for (const hangar of HANGARS) expect(Math.abs(aheadAlong(COURSES[2], 0, nearestOnTrack(COURSES[2], hangar.x, hangar.z)!.along))).toBeGreaterThan(170);
+  });
+});
+
+describe("the rings of the Ring Race", () => {
+  it("hang on their course at even steps, the first of them over the line, each across the way", () => {
+    expect(RINGS.map((rings) => rings.length)).toEqual([8, 11, 10]);
+    RINGS.forEach((rings, k) => {
+      const course = COURSES[k];
+      expect(rings[0].along).toBe(0);
+      rings.forEach((ring, i) => {
+        const on = poseAt(course, ring.along);
+        expect([ring.x, ring.y, ring.z, ring.dirX, ring.dirZ]).toEqual([on.x, on.y, on.z, on.dirX, on.dirZ]);
+        const gap = (rings[i + 1]?.along ?? course.length) - ring.along;
+        expect(gap, `${k} ${i}`).toBeGreaterThan(40);
+        expect(gap, `${k} ${i}`).toBeLessThan(57);
+      });
+    });
+  });
+
+  it("hang in the open: clear of the ground, of the sea and of the hangars, and wide enough for a small child", () => {
+    expect(RING_REACH).toBeGreaterThanOrEqual(4);
+    RINGS.forEach((rings, k) => {
+      for (const [i, ring] of rings.entries()) {
+        for (let a = 0; a < 360; a += 15) {
+          const [side, up] = [RING_REACH * Math.cos((a * Math.PI) / 180), RING_REACH * Math.sin((a * Math.PI) / 180)];
+          const [x, z] = [ring.x - ring.dirZ * side, ring.z + ring.dirX * side];
+          // Her wheels are at the height of the course, and she is flown through with her middle.
+          expect(ring.y + 0.9 + up, `${k} ${i} ${a}`).toBeGreaterThan(Math.max(0, terrainHeight(x, z)) + 0.05);
+        }
+        for (const hangar of HANGARS) if (Math.abs(ring.z - hangar.z) < HANGAR.radius + RING_REACH) expect(Math.abs(ring.x - hangar.x), `${k} ${i}`).toBeGreaterThan(HANGAR.halfLength + 4.5);
+      }
+    });
+  });
+
+  it("hang nearly level in the first round, and high and low in the others", () => {
+    const heights = RINGS.map((rings) => rings.map((r) => r.y));
+    const spread = heights.map((ys) => Math.max(...ys) - Math.min(...ys));
+    expect(spread[0]).toBeLessThan(3);
+    expect(spread[1]).toBeGreaterThan(8);
+    expect(spread[2]).toBeGreaterThan(6);
+    // Never too much higher or lower than the one before for a child who has the time from one to the next for it.
+    for (const ys of heights) ys.forEach((y, i) => expect(Math.abs(ys[(i + 1) % ys.length] - y)).toBeLessThan(9.5));
   });
 });

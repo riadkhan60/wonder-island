@@ -394,6 +394,10 @@ function friend(id: keyof typeof FRIEND_SITES, name: string, species: NpcSpec["s
   return { id, name, species, x: spot.x, z: spot.z, y: terrainHeight(spot.x, spot.z), yaw: facing(spot, lookAt) };
 }
 
+/** The seven friends by name, in the order they are met in the book of helpers. */
+export const AIRFIELD_FRIENDS = ["suki", "amelia", "marco", "stefan", "quinn", "yasmin", "rufus"] as const;
+export type AirfieldFriendId = (typeof AIRFIELD_FRIENDS)[number];
+
 /** The seven friends of the airfield, each looking at where Milo walks up. Suki waits under the tallest pine; the others by their games. */
 export const NPCS: readonly NpcSpec[] = [
   friend("suki", "Suki the Sugar Glider", "sugarglider", { x: 60, z: 36.4 }),

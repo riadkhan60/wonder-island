@@ -6,7 +6,7 @@ import { TREE_SIZE, getScenery } from "@/game/world/airfield/scenery";
 import { BAYS, FAN_SITE, HANGAR, HANGARS, LAGOON, MAST_SITE, NEST_TREE_SITE, LIGHTHOUSE_SITE, PIER, RUNWAY, SPAWN, TOWER_SITE, WINDMILL_SITE } from "@/game/world/airfield/sites";
 import { solids } from "@/game/world/clearance";
 import { getWorld } from "@/game/world/worlds";
-import { AIRFIELD_SKY, PLANE_BAYS, planeAtHome } from "./airfieldSite";
+import { AIRFIELD_SKY, GAME_SKY, PLANE_BAYS, planeAtHome } from "./airfieldSite";
 import { PLANE, planePose, stepPlane, type Plane, type PlaneEvent, type PlaneInput } from "./plane";
 
 const STEP = 1 / 60;
@@ -49,6 +49,21 @@ function wrong(p: Plane): string | null {
   }
   return null;
 }
+
+describe("the sky of the games that are flown from beginning to end", () => {
+  it("is the airfield's own, but for her never coming down in it, however long Down is held", () => {
+    // Low over the runway, where she would touch down at once.
+    let [game, free] = [aloft(-40, 4, -8, Math.PI / 2), aloft(-40, 4, -8, Math.PI / 2)];
+    for (let i = 0; i < 60 * 5; i++) {
+      game = stepPlane(game, DOWN, STEP, GAME_SKY).plane;
+      free = stepPlane(free, DOWN, STEP, SKY).plane;
+      expect(game.airborne).toBe(true);
+    }
+    expect(free.airborne).toBe(false);
+    expect(game.y - AIRFIELD_SKY.top(game.x, game.z)).toBeGreaterThan(PLANE.air - 0.1);
+    for (const same of ["top", "water", "roads", "rounds", "halls", "edge", "ceiling"] as const) expect(GAME_SKY[same]).toBe(AIRFIELD_SKY[same]);
+  });
+});
 
 describe("the airfield's sky, as the game starts", () => {
   it("is not worked out yet: nobody waits for the trees of an island they are not on", async () => {

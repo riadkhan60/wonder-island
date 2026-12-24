@@ -168,28 +168,36 @@ function isFlat(x: number, z: number): boolean {
 const EDGE = 165;
 const CEILING = 45;
 
-/** The airfield's sky, and everything in it and under it. */
-export const AIRFIELD_SKY: AirSpace = {
-  roads: {
-    support: footing,
-    ground: footing,
-    // She rolls on grass as she does on the runway, and floats as easily.
-    surface: () => "road",
-    deepWater: -Infinity,
-    get obstacles() {
-      return rolledInto();
-    },
+/** What her wheels and floats roll on, and what stands there. */
+const ROADS: KartWorld = {
+  support: footing,
+  ground: footing,
+  // She rolls on grass as she does on the runway, and floats as easily.
+  surface: () => "road",
+  deepWater: -Infinity,
+  get obstacles() {
+    return rolledInto();
   },
+};
+const isWater = (x: number, z: number) => drawnGround(x, z) < WORLD.seaLevel && laidGround(x, z) === -Infinity;
+
+const skyWhere = (flat: AirSpace["flat"]): AirSpace => ({
+  roads: ROADS,
   top,
-  flat: isFlat,
-  water: (x, z) => drawnGround(x, z) < WORLD.seaLevel && laidGround(x, z) === -Infinity,
+  flat,
+  water: isWater,
   get rounds() {
     return inTheAir();
   },
   halls: HALLS,
   edge: EDGE,
   ceiling: CEILING,
-};
+});
+
+/** The airfield's sky, and everything in it and under it. */
+export const AIRFIELD_SKY: AirSpace = skyWhere(isFlat);
+/** The same sky for the games that are flown from beginning to end: she never comes down in one, however low she is flown. */
+export const GAME_SKY: AirSpace = skyWhere(() => false);
 
 /** What Milo stands on when he steps out of her: the ground as it is drawn, or a lawn of the World Garden, and no water too deep for him. */
 const AIRFIELD_GROUND: KartWorld = {

@@ -9,6 +9,7 @@ import { getWorld } from "../worlds";
 import { CONTINENTS, continent, continentAt } from "./continents";
 import { COURSES } from "./courses";
 import {
+  AIRFIELD_FRIENDS,
   BIG_FAN,
   BRIDGES,
   CHIMES,
@@ -77,6 +78,7 @@ describe("what there is to do at Skylark Airfield", () => {
     expect(world.puzzles).toEqual([...AIRFIELD_GAMES]);
     expect(AIRFIELD_GAMES).toEqual(["zooming", "drawing", "posting", "spotting", "landing", "balancing"]);
     expect(NPCS.map((n) => n.id)).toEqual(["suki", "amelia", "marco", "stefan", "quinn", "yasmin", "rufus"]);
+    expect(AIRFIELD_FRIENDS).toEqual(NPCS.map((n) => n.id));
     expect(world.mission.host).toBe("suki");
     expect(world.mission.kind).toBe("glider");
     expect(GLIDERS.map((g) => g.name)).toEqual(["Puff", "Gust", "Breeze", "Flit", "Drift"]);
