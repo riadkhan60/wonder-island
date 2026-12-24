@@ -1855,6 +1855,8 @@ export const MUSIC_BOX_COLOURS: Record<WorldId, readonly [bottom: string, top: s
   castle: ["#2f5a34", "#4b7f45"],
   // Painted midnight blue, with a lid like a lantern that is lit.
   funfair: ["#2b2f77", "#ffcf4d"],
+  // Painted as red as an old biplane: it shows on the mown grass, and its gold shows on it.
+  airfield: ["#a5243a", "#e9333f"],
 };
 
 /** The music box's gold: its feet, bands, crank and star. */

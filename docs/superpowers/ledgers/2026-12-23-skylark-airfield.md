@@ -140,3 +140,10 @@ The whole suite after Task 13: 12,039 of 12,115 tests pass. The 76 that do not a
   Ruling: all beaks and horns end as round as a fingertip, and the test measures it — nothing in this game is sharp.
   Ruling: Buttercup's yellow is on none of them — she must be found at a glance.
   Left for later: friends in their karts (Task 25).
+- Task 19 (pinwheels, propellers, music box): done. `pinwheel.ts` (8 tests: how it turns and where it is drawn), `pinwheelModel.ts` (8 tests), `singingPropeller.ts` (7 tests), the music box's red (1 test), the way the pinwheels face (1 test), and the airfield's rows in `jobModels.ts` and `chimeModels.ts`. 65 deliberate breaks, 3 of them caught only after a test was sharpened. Types and lint clean but for the 18 lists that wait. Looked at from the ground, from behind, from the air and by touch at 360×640: held, freed, starting, turning; a propeller whirring under Milo.
+  Ruling: what keeps a pinwheel still is ivy that has grown over it — "stuck" must be seen, not only said; the wind tugs at it now and then, Milo frees it, and it goes round for good.
+  Ruling: the pinwheels face the way Milo comes from where he lands, not the wind — facing the wind most of them would show him their edge.
+  Ruling: sails in the place's colour and in cream by turns, about half a turn a second — a wheel of one colour does not show that it turns, and a quicker one would flicker.
+  Ruling: whoever asked for less motion sees the wheels go round slowly, and the propellers only light up.
+  Ruling: a propeller's plate is dark blue, so that the eight notes keep their eight colours; it whirrs for two seconds when it sings.
+  Ruling: the music box is as red as an old biplane — no other island has a red one, and its gold shows on it.

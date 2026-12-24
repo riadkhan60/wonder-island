@@ -496,6 +496,14 @@ describe("the small things to climb, bounce on and look at", () => {
     expect(MUSIC_BOX.z).toBeGreaterThan(MUSIC_SITE.z);
   });
 
+  it("turns the pinwheels' faces to Milo as he comes from where he lands", () => {
+    for (const wheel of PINWHEELS) {
+      const towards = Math.atan2(SPAWN.x - wheel.x, SPAWN.z - wheel.z);
+      expect(wheel.turn, wheel.id).toBeDefined();
+      expect(Math.cos(wheel.turn! - towards), wheel.id).toBeGreaterThan(Math.cos(Math.PI / 6));
+    }
+  });
+
   it("stands the pinwheels in the open, where wind can get at them", () => {
     for (const wheel of PINWHEELS) {
       expect(terrainSlopeDegrees(wheel.x, wheel.z), wheel.id).toBeLessThan(10);

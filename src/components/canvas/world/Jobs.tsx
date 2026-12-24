@@ -17,6 +17,7 @@ import { FLAG_HOIST, FLAG_RISE, flagMatrix } from "./flag";
 import { buildJobModels, JOB_REACH, JOB_SOLIDS, placeColour, placeTurn, RACE_FLAG } from "./jobModels";
 import { KITE_LINE, KITE_RISE, placeKite } from "./kite";
 import { LAUNCH, launchLift, launchTremble, rocketShown, starGlow } from "./launch";
+import { PINWHEEL, PINWHEEL_SPIN, pinwheelAngle, pinwheelMatrix } from "./pinwheel";
 import { giveWay } from "./softAnimals";
 
 /** How far above or below a place he may be and still reach it: not from a bridge, nor from the top of a hill. */
@@ -53,10 +54,14 @@ const JOB_LOOKS: Record<JobKind, { mark: string; burst: readonly string[] }> = {
   wind: { mark: "#ffe6b8", burst: ["#ffd43b", "#e39a5f", "#7edbd0", "#ffffff"] },
   open: { mark: "#e3e9ff", burst: ["#ffcf3f", "#fff2a6", "#c98fd6", "#ffffff"] },
   pump: { mark: "#ffe9b0", burst: ["#ffc93c", "#ff9ec4", "#a583ea", "#ffffff"] },
+  spin: { mark: "#fff0b8", burst: ["#5cab4e", "#ffd43b", "#ff6b6b", "#ffffff"] },
 };
 
 /** A lit lantern's glow. */
 const LANTERN_GLOW = new THREE.Color("#ffb54a");
+
+/** Whether this child, or a grown-up for them, has asked for less motion: then the pinwheels go round slowly. */
+const lessMotion = typeof window !== "undefined" && "matchMedia" in window ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
 const dummy = new THREE.Object3D();
 const tint = new THREE.Color();
@@ -86,10 +91,12 @@ function hide(mesh: THREE.InstancedMesh, index: number, at: JobSpotSpec) {
  * close enough to help, and when he has helped, the old thing goes and the
  * new one grows in its place, with a burst of sparkles. A toy rocket goes
  * its own way: straight up, to become a star (see launch); a kite climbs on
- * its line into the breeze, to fly there for good (see kite); and a race
- * flag goes up its pole hand over hand, to fly from the top (see flag). In a
- * world with a breeze, every place is turned the way the breeze blows; a new
- * door lies pointing at its house (see placeTurn).
+ * its line into the breeze, to fly there for good (see kite); a race flag
+ * goes up its pole hand over hand, to fly from the top (see flag); and a
+ * pinwheel is there all along: the ivy that held it drops off, and it goes
+ * round for good (see pinwheel). In a world with a breeze, every place is
+ * turned the way the breeze blows; a new door lies pointing at its house (see
+ * placeTurn).
  */
 export function Jobs() {
   const world = useSceneWorld();
@@ -105,11 +112,12 @@ export function Jobs() {
   const twinkleAt = useRef(0);
   /** The rockets in flight, with the game time at which each next leaves a puff behind it. */
   const trailAt = useRef(new Map<string, number>());
-  /** The kites and race flags on their way up, each to sparkle once when it gets there. */
+  /** The kites and race flags on their way up, and the pinwheels gathering speed, each to sparkle once when it gets there. */
   const rising = useRef(new Set<string>());
   const flies = kind === "launch";
   const kites = kind === "fly";
   const flags = kind === "raise";
+  const wheels = kind === "spin";
   /** A clockwork robot stays where it stands: wound up, it straightens. */
   const robots = kind === "wind";
   /** What waits to be helped takes its place's colour too: a toy rocket, a kite, a race flag, the paint in a tin by a door, a robot's coat, a soft animal. */
@@ -127,8 +135,10 @@ export function Jobs() {
   const markHeight = useMemo(() => {
     models.base.computeBoundingBox();
     models.before.computeBoundingBox();
-    return Math.max(models.base.boundingBox!.max.y, models.before.boundingBox!.max.y) + 0.35;
-  }, [models]);
+    models.after.computeBoundingBox();
+    // Over a pinwheel's wheel as well, which is there before Milo helps.
+    return Math.max(models.base.boundingBox!.max.y, models.before.boundingBox!.max.y, wheels ? models.after.boundingBox!.max.y : 0) + 0.35;
+  }, [models, wheels]);
   const haloGeometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
   const haloMaterial = useMemo(() => {
     const material = new THREE.MeshBasicMaterial({
@@ -188,7 +198,7 @@ export function Jobs() {
         if (!spot) return;
         doneAt.current.set(id, runtime.time);
         if (flies) trailAt.current.set(id, 0);
-        if (kites || flags) rising.current.add(id);
+        if (kites || flags || wheels) rising.current.add(id);
         spawnBurst({
           x: spot.x,
           y: spot.y + models.focus + 0.2,
@@ -201,7 +211,7 @@ export function Jobs() {
           size: 0.26,
         });
       }),
-    [spots, kind, models, flies, kites, flags],
+    [spots, kind, models, flies, kites, flags, wheels],
   );
 
   // Nothing may still be "nearby" once this world has been left behind.
@@ -266,7 +276,8 @@ export function Jobs() {
       // What needed help: there until Milo helps, then it shrinks away. A rocket does not shrink: it flies.
       // Nor does a race flag, or a robot: the flag that flies, and the robot that waves, take their places at once.
       const going = age < SHRINK_SECONDS ? 1 - age / SHRINK_SECONDS : 0;
-      const oldSize = !helped ? 1 + (near === spot.id ? Math.sin(t * 7) * 0.05 : 0) : going * going;
+      // The ivy round a pinwheel does not wobble when he comes near: it is the wheel that tugs at it.
+      const oldSize = !helped ? 1 + (near === spot.id && !wheels ? Math.sin(t * 7) * 0.05 : 0) : going * going;
       if (flies && helped) {
         if (rocketShown(age)) {
           const lift = launchLift(age);
@@ -299,7 +310,14 @@ export function Jobs() {
 
       // What grows there instead: with a pop just after it is done, and simply there on a later visit.
       const growing = age === Infinity ? 1 : pop((age - (flies ? FLAG_DELAY : GROW_DELAY)) / GROW_SECONDS);
-      if (helped && kites) {
+      if (wheels) {
+        // A pinwheel is there before he helps as well, held fast, and starts to go round when he frees it.
+        grown.setMatrixAt(i, pinwheelMatrix(dummy.matrix, spot, turnAt(i), pinwheelAngle(helped ? age : null, t, i, lessMotion?.matches ?? false)));
+        // Once it is going well, it sparkles in its own colour, once.
+        if (helped && age >= PINWHEEL_SPIN.gather && rising.current.delete(spot.id)) {
+          spawnBurst({ x: spot.x, y: spot.y + PINWHEEL.axle, z: spot.z, count: 14, colors: [placeColour(i), "#ffffff", "#fff6c2"], speed: 2.4, lift: 0.4, gravity: 0.6, life: 1, size: 0.28 });
+        }
+      } else if (helped && kites) {
         // A kite does not grow: from the moment Milo tosses it, it climbs on its line into the breeze.
         placeKite(dummy, spot, turnAt(i), age);
         dummy.updateMatrix();

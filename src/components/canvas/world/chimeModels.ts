@@ -5,13 +5,15 @@
  * scallop shells laid in the sand of Sparkle Reef, steel barrels sunk to
  * their lids in the sand of Turbo Canyon, the ends of concrete pipes stood
  * upright in the grass of Builder's Town, old wooden sleepers laid in the
- * grass of Whistle Junction, velvet cushions in Storybook Castle, and paper
- * lanterns sunk in the grass of Lantern Fair. Each is about one unit wide; its
- * top is painted white and takes the colour of its note.
+ * grass of Whistle Junction, velvet cushions in Storybook Castle, paper
+ * lanterns sunk in the grass of Lantern Fair, and propellers on Skylark
+ * Airfield. Each is about one unit wide; its top is painted white and takes
+ * the colour of its note.
  */
 import * as THREE from "three";
 import type { ChimeSpec, WorldDef } from "@/game/world/types";
 import { at, ball, box, cylinder, disc, dome, faceted, merge, paint, paintFaces, paintGradient, part, rod, starShape, torus, turned, twoSided, type Triangle, type Vec3 } from "../lib/geometry";
+import { buildSingingPropeller } from "../worlds/airfield/singingPropeller";
 import { buildSingingCog } from "../worlds/city/singingCog";
 import { CONCRETE } from "../worlds/town/palette";
 
@@ -422,5 +424,6 @@ export function buildChime(word: WorldDef["chimeWord"]): THREE.BufferGeometry {
   if (word === "cogs") return buildSingingCog();
   if (word === "cushions") return buildCushion();
   if (word === "lanterns") return buildLanternTop();
+  if (word === "propellers") return buildSingingPropeller();
   return buildStone();
 }

@@ -9,8 +9,9 @@ import { getScenery } from "@/game/world/airfield/scenery";
 import { HANGARS, HILLS, LAGOON, LAWNS, PATHS, ROCK, SPAWN } from "@/game/world/airfield/sites";
 import { coastRadius, lagoonDistance, pathDistance, terrainHeight } from "@/game/world/airfield/terrain";
 import { SUN } from "@/game/world/light";
+import { WORLD_IDS } from "@/game/world/types";
 import { apart, blueness, lightness, shown } from "@/test/colours";
-import { STAR } from "../../lib/palette";
+import { MUSIC_BOX_COLOURS, MUSIC_GOLD, STAR } from "../../lib/palette";
 import { buildPuffs } from "../../world/clouds";
 import { MEADOW_LOOK } from "../meadow/look";
 import type { WorldLook } from "../types";
@@ -280,6 +281,15 @@ describe("the colours of the airfield's ground", () => {
       expect(apart(PAVING.line, mown)).toBeGreaterThan(0.15);
     }
     expect(apart(STAR.body, PAVING.tarmac)).toBeGreaterThan(0.2);
+  });
+
+  it("has a music box as red as an old biplane, unlike any other world's, that shows on the grass and shows its gold", () => {
+    const [bottom, top] = MUSIC_BOX_COLOURS.airfield;
+    expect(lightness(bottom)).toBeLessThan(lightness(top));
+    for (const id of WORLD_IDS) if (id !== "airfield") expect(apart(top, MUSIC_BOX_COLOURS[id][1]), id).toBeGreaterThan(0.12);
+    for (const paint of [bottom, top]) {
+      for (const other of [MUSIC_GOLD.light, MUSIC_GOLD.dark, GROUND.grass, GROUND.grassDeep, ...GROUND.mown]) expect(apart(paint, other), `${paint} by ${other}`).toBeGreaterThan(0.2);
+    }
   });
 
   it("keeps the continents' sea bluer than any lawn", () => {

@@ -59,7 +59,8 @@ describe.each(JOB_KINDS.map((kind) => [kind] as const))("the %s job's models", (
       const box = bounds(geometry);
       expect(Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z), name).toBeLessThan(1);
       // A race flag's pole, and the flag at the top of it, are meant to be seen from a kart: the flags' own tests below say how tall they may be.
-      if (!(kind === "raise" && name !== "before")) expect(box.max.y, name).toBeLessThan(1.25);
+      // A big pinwheel is seen from the air, and its wheel goes round over Milo's ears: its own tests (pinwheelModel) say how high.
+      if (kind !== "spin" && !(kind === "raise" && name !== "before")) expect(box.max.y, name).toBeLessThan(1.25);
       expect(box.min.y, name).toBeGreaterThan(-0.4);
     }
   });
@@ -1300,7 +1301,8 @@ describe("which way each place of a helping job is turned, and the colour it tak
   it("turns each place of every other world its own way, so no two look quite alike", () => {
     for (const id of WORLD_IDS) {
       const job = getWorld(id).job;
-      if (job.breeze !== undefined || id === "town") continue;
+      // The pinwheels of the airfield all look to where Milo comes from (see its layout's tests).
+      if (job.breeze !== undefined || id === "town" || id === "airfield") continue;
       const turns = job.spots.map((_, i) => placeTurn(job, i));
       for (const [i, turn] of turns.entries()) for (const other of turns.slice(i + 1)) expect(between(turn, other), id).toBeGreaterThan(0.5);
     }

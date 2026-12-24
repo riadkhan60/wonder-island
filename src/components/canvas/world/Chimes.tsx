@@ -11,6 +11,7 @@ import { runtime } from "@/game/state/runtime";
 import { getGlowTexture, sceneryMaterial } from "../lib/materials";
 import { GEM_RAINBOW } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
+import { WHIRR, whirr } from "../worlds/airfield/singingPropeller";
 import { buildChime } from "./chimeModels";
 
 /** Seconds a stone goes on glowing after it has sung. */
@@ -21,6 +22,9 @@ const HINT_PULSE = 4.5;
 /** How far a flat stone's or drum's top stands out of the ground, and how far it gives under Milo's feet. A log has its own `top`. */
 const STONE_TOP = 0.06;
 const STONE_GIVE = 0.045;
+
+/** Whether this child, or a grown-up for them, has asked for less motion: then the propellers glow, but do not whirr. */
+const lessMotion = typeof window !== "undefined" && "matchMedia" in window ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
 const dummy = new THREE.Object3D();
 const tint = new THREE.Color();
@@ -34,7 +38,8 @@ const feet = { x: 0, y: 0, z: 0, grounded: true };
  * Each one sings its own note when Milo steps on it, and glows for a moment.
  * Walking along the row plays a scale; hopping about makes up a tune. When
  * the music box plays a tune, each stone lights up as its note sounds, and
- * the stones Milo then hops on are his go at copying it.
+ * the stones Milo then hops on are his go at copying it. The propellers of
+ * Skylark Airfield whirr as they sing.
  */
 export function Chimes() {
   const world = useSceneWorld();
@@ -47,6 +52,10 @@ export function Chimes() {
   const settled = useRef(true);
   /** Game time at which each stone last sang. */
   const sungAt = useRef(new Map<string, number>());
+  /** How far each propeller has turned, and how fast it goes. */
+  const whirring = useRef(new Map<string, { turn: number; speed: number }>());
+  const lastTime = useRef(runtime.time);
+  const whirrs = world.chimeWord === "propellers";
 
   // Flat stones in most worlds; each of the newer worlds has a singing toy of its own (see chimeModels).
   const stoneGeometry = useMemo(() => buildChime(world.chimeWord), [world.chimeWord]);
@@ -74,16 +83,19 @@ export function Chimes() {
   useEffect(() => {
     const sing = ({ id }: { id: string }) => {
       sungAt.current.set(id, runtime.time);
+      if (whirrs && !lessMotion?.matches) whirring.current.set(id, { turn: whirring.current.get(id)?.turn ?? 0, speed: WHIRR.full });
     };
     const unsubscribe = [gameEvents.on("chime", sing), gameEvents.on("tune-note", sing)];
     return () => unsubscribe.forEach((off) => off());
-  }, []);
+  }, [whirrs]);
 
   useFrame(() => {
     const stone = stones.current;
     const glow = glows.current;
     if (!stone || !glow) return;
     const t = runtime.time;
+    const passed = Math.max(0, t - lastTime.current);
+    lastTime.current = t;
 
     // --- Is Milo on a stone? A stone he has just stepped onto sings, and counts if he is copying a tune. ---
     const game = useGameStore.getState();
@@ -118,8 +130,14 @@ export function Chimes() {
       // A stone gives a little under his feet (a log does not), and each shivers while it rings.
       const top = chime.top ?? STONE_TOP;
       const give = chime.top === undefined ? STONE_GIVE : 0;
+      const spun = whirring.current.get(chime.id);
+      if (spun) {
+        const step = whirr(spun.speed, passed);
+        spun.turn += step.turned;
+        spun.speed = step.speed;
+      }
       dummy.position.set(chime.x, chime.y + top - pressed * give + Math.sin(t * 38) * 0.008 * ring, chime.z);
-      dummy.rotation.set(0, chime.yaw ?? i * 0.7, 0);
+      dummy.rotation.set(0, (chime.yaw ?? i * 0.7) + (spun?.turn ?? 0), 0);
       dummy.scale.set(chime.radius * (chime.stretch ?? 1), 1, chime.radius);
       dummy.updateMatrix();
       stone.setMatrixAt(i, dummy.matrix);

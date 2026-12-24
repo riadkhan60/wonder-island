@@ -11,8 +11,9 @@
  * grass and then flies, a race flag has slid down its pole and then flies
  * from the top, and a door lies bare on its trestles and then shines in its
  * new paint. A brass bell hangs on its stand all along, dull and then
- * shining. A clockwork robot stands run down, and then tall and waving. Every part is one geometry, so the six places of a world cost
- * three draw calls.
+ * shining. A clockwork robot stands run down, and then tall and waving. A big
+ * pinwheel is there all along, wound in ivy and then free to turn. Every part
+ * is one geometry, so the six places of a world cost three draw calls.
  */
 import * as THREE from "three";
 import type { JobKind, JobSpec } from "@/game/world/types";
@@ -52,6 +53,8 @@ import { buildClockwork, CLOCKWORK } from "./clockworkModel";
 import { FLAG_HOIST, flagMatrix } from "./flag";
 import { KITE_LINE } from "./kite";
 import { buildNetRack, NET } from "./netModel";
+import { PINWHEEL } from "./pinwheel";
+import { buildIvy, buildPole, buildWheel } from "./pinwheelModel";
 import { buildSleepyWindow } from "./shutterModel";
 import { buildFlatAnimal, buildFullAnimal, buildPump } from "./softAnimals";
 
@@ -137,6 +140,8 @@ export const JOB_SOLIDS: Record<JobKind, JobSolid | null> = {
   open: { radius: 0.5, height: 0.95 },
   // A soft animal lies flat, and he walks over it. Once it is full it is solid to him, which the fair sees to (PumpedAnimals).
   pump: null,
+  // A pinwheel's flowerpot, up along its pole: the wheel goes round over his ears.
+  spin: { radius: 0.3, height: 1.1 },
 };
 
 const SOIL = "#7a5235";
@@ -1731,6 +1736,8 @@ const BUILDERS: Record<JobKind, () => JobModels> = {
   wind: buildClockwork,
   open: buildSleepyWindow,
   pump: () => ({ base: buildPump(), before: buildFlatAnimal(), after: buildFullAnimal(), focus: 0.7 }),
+  // The wheel is there before Milo helps as well: only the ivy that holds it goes.
+  spin: () => ({ base: buildPole(), before: buildIvy(), after: buildWheel(), focus: PINWHEEL.axle }),
 };
 
 export function buildJobModels(kind: JobKind): JobModels {
