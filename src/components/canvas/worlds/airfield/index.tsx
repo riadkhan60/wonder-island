@@ -1,0 +1,22 @@
+"use client";
+
+import type { WorldView } from "../types";
+import { GroundPaint } from "./GroundPaint";
+import { AIRFIELD_LOOK } from "./look";
+
+/** What is drawn outside the physics world: the paint on the ground. */
+function Scenery() {
+  return <GroundPaint />;
+}
+
+/** What stands inside the physics world. */
+function Solids() {
+  return null;
+}
+
+/**
+ * Skylark Airfield: a long green island on a bright day, with a runway across
+ * its middle, two round hangars that are open at both ends, and to the north a
+ * map of the world laid out in a lagoon.
+ */
+export const AIRFIELD_VIEW: WorldView = { look: AIRFIELD_LOOK, Scenery, Solids };

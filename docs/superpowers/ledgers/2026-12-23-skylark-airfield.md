@@ -89,3 +89,15 @@ Plan: `docs/superpowers/plans/2026-12-23-skylark-airfield.md`. Design: `docs/sup
   Ruling: the only plane left of five is "the last one" and not "the lowest" — it is the lowest of nothing.
 - Task 13 (progress): done. Levels 99 to 104, twelve stickers, the goals, the saved page and the page's own words; 9,755 points for the whole of Wonder Island. 19 deliberate breaks, all caught. Types and lint clean but for the lists of the phases to come (26 places that do not have the airfield yet).
   Ruling: `ABOUT.search` says "low-poly scenes" instead of "low-poly cartoon scenes" and "a ball" instead of "a big ball" — it must stay under 600 characters, and the plane had to come in.
+
+The whole suite after Task 13: 12,039 of 12,115 tests pass. The 76 that do not are the lists of what is drawn, written and sounded for every island, which wait for Phases B to E.
+
+- Task 14 (palette, look, sky, ground colours, runway, apron, paths): done. `palette.ts`, `look.ts` (17 tests), `paving.ts` (19 tests), `clouds.ts` (3 tests); the helper that lays paint on uneven ground moved from the fair into the shared folder (17 tests). 67 deliberate breaks, 6 of them caught only after a test was added or sharpened. Types and lint clean but for the 25 lists that wait. Looked at in the running game from 18 places on the ground and in the air at 1280×720, and from four at 844×390.
+  Ruling: level ground is painted in pieces as big as they come — square by square the runway alone would be thousands of triangles; the whole paint of the airfield is 6,200 — any island can use it now, and the fair's paths were looked at again — if wrong, `lib/drape.ts`.
+  Ruling: the horizon and the haze are one colour as the picture shows them, only here — from the ground the step between them is a thin line, from the air it lies across the whole picture — if wrong, `SKY.fog` in the island's palette.
+  Ruling: the clouds stand in a ring out beyond the plane's sky — among them she would vanish, and one of them hid a third of the picture — if the sky near by looks empty, a few small ones can be hung above her.
+  Ruling: thin coats of paint leave no depth and are drawn from the lowest to the topmost — millimetres apart they fleck when seen from a hundred metres — only here so far: `coatsMaterial`.
+  Ruling: the drawn paths bend softly, up to half a metre off the line that was laid out; the rules keep the straight lines — if wrong, `PATH_LINES`.
+  Ruling: no sand is painted under the paths, and no mown green within a square of a lawn's edge — the ground's own colours are mixed over 1.25 m, and shone out past the crisp edges like teeth.
+  Ruling: the runway's numbers are the real ones, a tenth of the compass degrees of the way one sets off: 9 to the east, 27 to the west.
+  Ruling: a buttercup is painted where Buttercup waits, at each of her four bays — a child who looks for her looks for the flower.

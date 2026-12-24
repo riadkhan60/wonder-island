@@ -13,7 +13,7 @@ import { PATH_HALF, PATHS, START_ARCH } from "@/game/world/funfair/sites";
 import { bendAt, poseAt, wrapAlong, type Track } from "@/game/world/track";
 import type { Point2 } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import { Drape, type Corner, type Wash } from "./drape";
+import { Drape, wayPatches, type Corner, type Wash } from "../../lib/drape";
 import { EDGES, GROUND, LINING, SHORT_WAY } from "./palette";
 import { lanternLight } from "./pools";
 
@@ -176,41 +176,8 @@ function crossesRun(from: Point2, to: Point2, long: number): boolean {
   return false;
 }
 
-/** A path as a strip of patches, `half` metres to either side of its middle, with its corners filled and its ends round. */
-function strip(points: readonly Point2[], half: number): Corner[][] {
-  const closed = Math.hypot(points[0].x - points[points.length - 1].x, points[0].z - points[points.length - 1].z) < 0.01;
-  const n = points.length - 1;
-  const way = (i: number): Corner => {
-    const [a, b] = [points[i], points[i + 1]];
-    const long = Math.hypot(b.x - a.x, b.z - a.z);
-    return [(b.x - a.x) / long, (b.z - a.z) / long];
-  };
-  /** The two edges of the strip at a point of the path: straight across at an end, and shared by both stretches at a corner. */
-  const across = (i: number): [Corner, Corner] => {
-    const before = i > 0 ? way(i - 1) : closed ? way(n - 1) : way(0);
-    const after = i < n ? way(i) : closed ? way(0) : way(n - 1);
-    const [x, z] = [before[0] + after[0], before[1] + after[1]];
-    const long = Math.hypot(x, z);
-    const [ax, az] = [x / long, z / long];
-    const reach = half / (ax * after[0] + az * after[1]);
-    const p = points[i];
-    return [
-      [p.x + az * reach, p.z - ax * reach],
-      [p.x - az * reach, p.z + ax * reach],
-    ];
-  };
-  const patches: Corner[][] = [];
-  for (let i = 0; i < n; i++) {
-    const [a, b] = [across(i), across(i + 1)];
-    // A stretch that crosses the run is laid in pieces about a metre long, so that those under the run can be left out.
-    const long = Math.hypot(points[i + 1].x - points[i].x, points[i + 1].z - points[i].z);
-    const pieces = crossesRun(points[i], points[i + 1], long) ? Math.round(long) : 1;
-    const on = (from: Corner, to: Corner, t: number): Corner => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
-    for (let k = 0; k < pieces; k++) patches.push([on(a[0], b[0], k / pieces), on(a[0], b[0], (k + 1) / pieces), on(a[1], b[1], (k + 1) / pieces), on(a[1], b[1], k / pieces)]);
-  }
-  if (!closed) for (const end of [points[0], points[n]]) patches.push(Array.from({ length: 14 }, (_, k): Corner => [end.x + Math.cos((k / 14) * Math.PI * 2) * half, end.z + Math.sin((k / 14) * Math.PI * 2) * half]));
-  return patches;
-}
+/** A path as patches to lay. A stretch that crosses the run is laid in pieces about a metre long, so that those under the run can be left out. */
+const pathPatches = (path: readonly Point2[], half: number): Corner[][] => wayPatches(path, half, (from, to, long) => (crossesRun(from, to, long) ? Math.round(long) : 1));
 
 /** Whether a patch lies well under the run, where the boards hide it. */
 function underRun(patch: readonly Corner[]): boolean {
@@ -226,8 +193,8 @@ function layPaths(drape: Drape): void {
   const sand = new THREE.Color(GROUND.path);
   const lit = new THREE.Color(GROUND.litPath);
   const wash: Wash = (out, x, z) => out.copy(sand).lerp(lit, lanternLight(x, z));
-  for (const path of PATHS) for (const patch of strip(path, PATH_HALF + PATH_BAND)) if (!underRun(patch)) drape.lay(patch, band, BAND_LIFT);
-  for (const path of PATHS) for (const patch of strip(path, PATH_HALF)) if (!underRun(patch)) drape.lay(patch, wash, SAND_LIFT);
+  for (const path of PATHS) for (const patch of pathPatches(path, PATH_HALF + PATH_BAND)) if (!underRun(patch)) drape.lay(patch, band, BAND_LIFT);
+  for (const path of PATHS) for (const patch of pathPatches(path, PATH_HALF)) if (!underRun(patch)) drape.lay(patch, wash, SAND_LIFT);
 }
 
 /** All the paint on the ground, in one piece, ready for the roads' material. */

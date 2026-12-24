@@ -7,43 +7,25 @@ import { pathDistance } from "@/game/world/funfair/terrain";
 import { aheadAlong, bendAt, poseAt } from "@/game/world/track";
 import { getWorld } from "@/game/world/worlds";
 import { apart } from "@/test/colours";
-import { type Face, facesOf, runs, triangles } from "@/test/models";
+import { type Face, facesOf, lookingDownOn, runs, triangles } from "@/test/models";
 import { ARROWS, boardOf, buildLining, EDGE, edgeAt, PAINT, PATH_BAND } from "./lining";
 import { EDGES, GROUND, LINING, SHORT_WAY } from "./palette";
 
 const FAIR = getWorld("funfair");
 let lining: THREE.BufferGeometry;
 let faces: Face[];
+/** What is painted at a spot, the topmost coat of it, or null where there is none. */
+let paintAt: ReturnType<typeof lookingDownOn>;
 let order: Map<Face, number>;
 let colours: THREE.BufferAttribute;
 beforeAll(() => {
   lining = buildLining();
   faces = facesOf(lining);
+  paintAt = lookingDownOn(faces);
   order = new Map(faces.map((face, i) => [face, i]));
   colours = lining.toNonIndexed().attributes.color as THREE.BufferAttribute;
 });
 
-/** Whether a spot, seen from above, is inside a face. */
-function holds({ corners: [a, b, c] }: Face, x: number, z: number): boolean {
-  const side = (p: THREE.Vector3, q: THREE.Vector3) => (q.x - p.x) * (z - p.z) - (q.z - p.z) * (x - p.x);
-  const [s, t, u] = [side(a, b), side(b, c), side(c, a)];
-  return (s >= -1e-9 && t >= -1e-9 && u >= -1e-9) || (s <= 1e-9 && t <= 1e-9 && u <= 1e-9);
-}
-/** How high a face is over a spot in it. */
-function heightAt({ corners: [a], looks }: Face, x: number, z: number): number {
-  return a.y - ((x - a.x) * looks.x + (z - a.z) * looks.z) / looks.y;
-}
-/** What is painted at a spot, the topmost coat of it, or null where there is none. */
-function paintAt(x: number, z: number): Face | null {
-  let top: Face | null = null;
-  let height = -Infinity;
-  for (const face of faces) {
-    if (Math.abs(face.middle.x - x) > 1.6 || Math.abs(face.middle.z - z) > 1.6 || !holds(face, x, z)) continue;
-    const here = heightAt(face, x, z);
-    if (here > height) [top, height] = [face, here];
-  }
-  return top;
-}
 /** The spot so far along the run and so far to the right of its middle. */
 function spotOn(track: typeof RUN_TRACK, along: number, side: number): [number, number] {
   const p = poseAt(track, along);

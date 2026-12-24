@@ -84,6 +84,50 @@ export function facesOf(geometry: THREE.BufferGeometry): Face[] {
   return faces;
 }
 
+/** Whether a spot, seen from above, is inside a face. */
+function holds({ corners: [a, b, c] }: Face, x: number, z: number): boolean {
+  const side = (p: THREE.Vector3, q: THREE.Vector3) => (q.x - p.x) * (z - p.z) - (q.z - p.z) * (x - p.x);
+  const [s, t, u] = [side(a, b), side(b, c), side(c, a)];
+  return (s >= -1e-9 && t >= -1e-9 && u >= -1e-9) || (s <= 1e-9 && t <= 1e-9 && u <= 1e-9);
+}
+
+/** How high a face is over a spot in it. */
+function heightIn({ corners: [a], looks }: Face, x: number, z: number): number {
+  return a.y - ((x - a.x) * looks.x + (z - a.z) * looks.z) / looks.y;
+}
+
+/** The side of the squares that flat paint is sorted by, in metres. */
+const PLOT = 4;
+
+/**
+ * Looks down on flat paint: gives what is painted at a spot, the topmost coat
+ * of it, or null where the ground is bare. The faces are sorted by where they
+ * are first, so that it may be asked thousands of times.
+ */
+export function lookingDownOn(faces: readonly Face[]): (x: number, z: number) => Face | null {
+  const plots = new Map<string, Face[]>();
+  for (const face of faces) {
+    const [xs, zs] = [face.corners.map((c) => c.x), face.corners.map((c) => c.z)];
+    for (let i = Math.floor(Math.min(...xs) / PLOT); i <= Math.floor(Math.max(...xs) / PLOT); i++) {
+      for (let j = Math.floor(Math.min(...zs) / PLOT); j <= Math.floor(Math.max(...zs) / PLOT); j++) {
+        const plot = plots.get(`${i},${j}`);
+        if (plot) plot.push(face);
+        else plots.set(`${i},${j}`, [face]);
+      }
+    }
+  }
+  return (x, z) => {
+    let top: Face | null = null;
+    let height = -Infinity;
+    for (const face of plots.get(`${Math.floor(x / PLOT)},${Math.floor(z / PLOT)}`) ?? []) {
+      if (!holds(face, x, z)) continue;
+      const here = heightIn(face, x, z);
+      if (here > height) [top, height] = [face, here];
+    }
+    return top;
+  };
+}
+
 /** How far towards +z each triangle of a run of corners looks, by the order of its corners (the side that is drawn). */
 export function facings(points: readonly THREE.Vector3[]): number[] {
   const looks: number[] = [];

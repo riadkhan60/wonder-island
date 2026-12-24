@@ -30,6 +30,25 @@ export function apart(a: Colour, b: Colour): number {
   return Math.hypot(la - lb, aa - ab, ba - bb);
 }
 
+/**
+ * What the picture shows of a colour that is drawn unlit, such as the sky's: the game's
+ * tone curve (three's `NeutralToneMapping`) takes a little off the lightest ones. The
+ * haze is mixed in after it, and shows as it is.
+ */
+export function shown(colour: Colour): THREE.Color {
+  const out = new THREE.Color(colour);
+  const { r, g, b } = out;
+  const least = Math.min(r, g, b);
+  const less = least < 0.08 ? least - 6.25 * least * least : 0.04;
+  const peak = Math.max(r, g, b) - less;
+  const from = 0.8 - 0.04;
+  out.setRGB(r - less, g - less, b - less);
+  if (peak < from) return out;
+  const lower = 1 - (1 - from) ** 2 / (peak + 1 - from - from);
+  const grey = 1 - 1 / (0.15 * (peak - lower) + 1);
+  return out.multiplyScalar(lower / peak).lerp(new THREE.Color(lower, lower, lower), grey);
+}
+
 /** How light a colour looks, from 0 for black to 1 for white. */
 export const lightness = (colour: Colour) => seen(colour)[0];
 

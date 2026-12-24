@@ -1,5 +1,6 @@
 /** How each world of Wonder Island is drawn. Only the scene itself should need this list. */
 import type { WorldId } from "@/game/world/types";
+import { AIRFIELD_VIEW } from "./airfield";
 import { BEACH_VIEW } from "./beach";
 import { CANYON_VIEW } from "./canyon";
 import { CITY_VIEW } from "./city";
@@ -39,4 +40,5 @@ export const WORLD_VIEWS: Record<WorldId, WorldView> = {
   city: CITY_VIEW,
   castle: CASTLE_VIEW,
   funfair: FUNFAIR_VIEW,
+  airfield: AIRFIELD_VIEW,
 };

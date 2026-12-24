@@ -109,6 +109,19 @@ roadMaterial.polygonOffset = true;
 roadMaterial.polygonOffsetFactor = -1;
 roadMaterial.polygonOffsetUnits = -1;
 
+/**
+ * What many thin coats of paint in one piece are drawn with. They lie only
+ * millimetres over one another, too little for the depth of the picture to
+ * tell apart from up in the air. So they leave no depth behind: the coat that
+ * is laid last covers the ones before it, and whatever stands in front still
+ * hides them all. A mesh of it takes `COATS_ORDER` as its `renderOrder`, to
+ * be drawn after the ground.
+ */
+export const coatsMaterial = roadMaterial.clone();
+coatsMaterial.name = "coats";
+coatsMaterial.depthWrite = false;
+export const COATS_ORDER = 1;
+
 export const propMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
 propMaterial.name = "prop";
 propMaterial.onBeforeCompile = addSeeThrough;

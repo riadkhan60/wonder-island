@@ -3,7 +3,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { createRng, randRange } from "@/game/core/rng";
 import { runtime } from "@/game/state/runtime";
 import { SUN } from "@/game/world/light";
 import { ball, paint } from "../lib/geometry";
@@ -11,6 +10,7 @@ import { Instanced } from "../lib/Instanced";
 import { sceneryMaterial } from "../lib/materials";
 import { useSceneWorld, useWorldLook } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
+import { buildPuffs, type CloudRing, type Puff } from "./clouds";
 
 /** Direction towards the sun, of length one. */
 export const SUN_DIRECTION = new THREE.Vector3(SUN.x, SUN.y, SUN.z).normalize();
@@ -84,53 +84,17 @@ function SkyDome() {
   return <mesh geometry={geometry} material={material} frustumCulled={false} renderOrder={1000} />;
 }
 
-interface Puff {
-  x: number;
-  y: number;
-  z: number;
-  sx: number;
-  sy: number;
-  sz: number;
-}
-
-function buildPuffs(clouds: number, seed: number): Puff[] {
-  const rng = createRng(seed + 404);
-  const puffs: Puff[] = [];
-  for (let c = 0; c < clouds; c++) {
-    const angle = (c / clouds) * Math.PI * 2 + randRange(rng, -0.25, 0.25);
-    const radius = randRange(rng, 62, 120);
-    const cx = Math.cos(angle) * radius;
-    const cz = Math.sin(angle) * radius;
-    const cy = randRange(rng, 26, 44);
-    const size = randRange(rng, 4.5, 8);
-    const blobs = 4 + Math.floor(rng() * 2);
-    for (let b = 0; b < blobs; b++) {
-      const t = blobs === 1 ? 0 : b / (blobs - 1) - 0.5;
-      const s = size * randRange(rng, 0.6, 1) * (1 - Math.abs(t) * 0.7);
-      puffs.push({
-        x: cx + t * size * 2.6 * Math.sin(angle),
-        y: cy + randRange(rng, -0.6, 0.6) + s * 0.25,
-        z: cz - t * size * 2.6 * Math.cos(angle),
-        sx: s * 1.25,
-        sy: s * 0.72,
-        sz: s,
-      });
-    }
-  }
-  return puffs;
-}
-
 function placePuff(puff: Puff, object: THREE.Object3D) {
   object.position.set(puff.x, puff.y, puff.z);
   object.scale.set(puff.sx, puff.sy, puff.sz);
 }
 
 /** Fluffy clouds that drift slowly around the island. */
-function Clouds({ colour }: { colour: string }) {
+function Clouds({ colour, ring }: { colour: string; ring?: CloudRing }) {
   const { clouds } = useQuality();
   const world = useSceneWorld();
   const group = useRef<THREE.Group>(null);
-  const puffs = useMemo(() => buildPuffs(clouds, world.config.seed), [clouds, world]);
+  const puffs = useMemo(() => buildPuffs(clouds, world.config.seed, ring), [clouds, world, ring]);
   const puffGeometry = useMemo(() => paint(ball(1, 1), colour), [colour]);
   useEffect(() => () => puffGeometry.dispose(), [puffGeometry]);
 
@@ -147,11 +111,11 @@ function Clouds({ colour }: { colour: string }) {
 
 /** The sky every world shares: a gradient dome and, where there is air, drifting clouds. Each world adds its own wonders. */
 export function Sky() {
-  const { cloud } = useWorldLook();
+  const { cloud, cloudRing } = useWorldLook();
   return (
     <>
       <SkyDome />
-      {cloud !== null && <Clouds colour={cloud} />}
+      {cloud !== null && <Clouds colour={cloud} ring={cloudRing} />}
     </>
   );
 }

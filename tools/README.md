@@ -69,6 +69,14 @@ can be changed:
 be made ready, and what the whole field costs to draw on the grid, at "Go!" and on the way. Run it
 when a world's friends join the Cup.
 
+`scenarios/airfield-look.js` takes pictures of Skylark Airfield from places on the ground and in the
+air, by name or wherever you ask, and prints what each costs to draw. From up in the plane the whole
+island is in the picture at once, so run it after any change to what stands or lies there:
+
+```bash
+PLACES=start,over,edge node tools/play/play.js tools/play/scenarios/airfield-look.js 1280 720
+```
+
 `scenarios/city-cost.js` measures a world from all over it and not only from its handsome places: it
 looks eight ways from places 14 metres apart and lists the dearest views. It is run at 320×180, which
 draws the same triangles as 1280×720 many times as fast. Cogwheel City was over the limit in one

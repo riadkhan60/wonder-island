@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { blobSize, propMaterial, roadMaterial, solidMaterial } from "./materials";
+import { blobSize, coatsMaterial, COATS_ORDER, propMaterial, roadMaterial, solidMaterial } from "./materials";
 
 describe("the soft shadow under something off the ground", () => {
   it("is its full size on the ground, and grows steadily smaller the higher up it is, to a little over half its size four metres up and no smaller", () => {
@@ -28,6 +28,25 @@ describe("what roads and paint on the ground are drawn with", () => {
     expect(roadMaterial.polygonOffsetFactor).toBeLessThan(0);
     expect(roadMaterial.polygonOffsetUnits).toBeLessThan(0);
     expect(solidMaterial.polygonOffset).toBe(false);
+  });
+});
+
+describe("what many thin coats of paint in one piece are drawn with", () => {
+  it("is the roads' material, but leaves no depth behind, so that the last coat laid shows however far off it is", () => {
+    expect(coatsMaterial.type).toBe(roadMaterial.type);
+    expect(coatsMaterial.vertexColors).toBe(true);
+    expect(coatsMaterial.transparent).toBe(false);
+    expect(coatsMaterial.polygonOffset).toBe(true);
+    expect(coatsMaterial.polygonOffsetFactor).toBe(roadMaterial.polygonOffsetFactor);
+    expect(coatsMaterial.depthWrite).toBe(false);
+    // What stands in front of it still hides it.
+    expect(coatsMaterial.depthTest).toBe(true);
+    expect(roadMaterial.depthWrite).toBe(true);
+  });
+
+  it("is drawn after the ground it lies on", () => {
+    expect(COATS_ORDER).toBeGreaterThan(0);
+    expect(COATS_ORDER).toBeLessThan(1000);
   });
 });
 

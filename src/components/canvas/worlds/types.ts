@@ -1,6 +1,7 @@
 /** How one world looks: its colours and the scenery only it has. */
 import type { ComponentType } from "react";
 import type * as THREE from "three";
+import type { CloudRing } from "../world/clouds";
 
 /** One point of the ground, as the painter sees it. */
 export interface GroundSample {
@@ -26,7 +27,12 @@ export interface WorldLook {
     middle: string;
     horizon: string;
     sun: string;
-    /** The same as the horizon, so the far sea melts into the sky. */
+    /**
+     * The same as the horizon, so the far sea melts into the sky. The tone
+     * curve dims the sky a little and leaves the haze as it is: where the
+     * line between them is plain to see, as from a plane, this is the horizon
+     * as the picture shows it.
+     */
     fog: string;
   };
   /** Where the haze starts, and where it hides everything. */
@@ -45,6 +51,8 @@ export interface WorldLook {
   };
   /** The colour of the clouds that drift round the island, or null where the sky has none. */
   cloud: string | null;
+  /** How far off, how high and how big the clouds are. Leave it out for the usual ring. */
+  cloudRing?: CloudRing;
   /** The soft round shadow under characters on the lowest graphics setting. */
   blobShadow: string;
   shadeSpots(): readonly ShadeSpot[];
