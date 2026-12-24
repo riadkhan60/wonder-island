@@ -20,7 +20,7 @@ import {
   TERMINAL_SIGN,
   TOWER_SIGN,
 } from "./buildings";
-import { PAINT, WOOD } from "./palette";
+import { BUTTERCUP, PAINT, WOOD } from "./palette";
 
 /** The right hand of whoever looks at a front, which faces south. */
 const EAST = new THREE.Vector3(1, 0, 0);
@@ -75,7 +75,7 @@ describe("the buildings of Skylark Airfield", () => {
   it.each(BUILDINGS)("paint nothing on %s in the yellow that is Buttercup's alone", (_, build) => {
     for (const face of facesOf(build())) {
       const { r, g, b } = face.colour;
-      expect(apart(new THREE.Color(r, g, b), "#ffc928")).toBeGreaterThan(0.075);
+      expect(apart(new THREE.Color(r, g, b), BUTTERCUP)).toBeGreaterThan(0.075);
     }
   });
 });

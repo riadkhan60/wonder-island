@@ -119,3 +119,16 @@ The whole suite after Task 13: 12,039 of 12,115 tests pass. The 76 that do not a
   Ruling: only Buttercup is the yellow of a buttercup among all that is built here — she must be found at a glance; a test asks it of every wall and lamp.
   Ruling: the hat boxes and parasols are drawn in one piece with the terminal, and each building is one drawing — two draw calls more would buy nothing.
   Ruling: every building is looked at 700 ways by a test for faces that are turned the wrong way round — such a hole is not seen in a test that only asks where things are.
+- Task 17 (what grows, the tents, the fan and the clouds): done. `growing.ts` (10 tests: pines, oaks, birches, rose bushes, stones, grass, flowers), `placing.ts`, `fields.ts` (15 tests: the heart, the star, the patchworks), `tents.ts` (11 tests), `spiral.ts` (2 tests), `wind.ts` (13 tests: the Big Fan, its wind, the three clouds, the windsock, the cushion), `lamps.ts` (2 tests), and more tests of the places, the solids, the layout and the soft shadow. 81 deliberate breaks, 9 of them caught only after a test was added or sharpened. Types and lint clean but for the 25 lists that wait. Looked at from the ground and from the air; walked through the spiral to its middle, round the tents, into trunks and a boulder, and up in the wind to each cloud and down again. The whole island in one picture costs 154 draw calls and 317,000 triangles on the best graphics, with bears where its own friends will stand.
+  Ruling: the fan's grille is a step of 0.12 m that Milo stands on — so there is room under it for the blades, and his soft shadow lies on it — if wrong, `FAN_GRILLE`.
+  Ruling: Milo's soft shadow lies on a cloud that holds him — on the ground far below it said that he was falling.
+  Ruling: each cloud has a little flag with its number, 1 to 3 from the lowest up, with its face to the wind — a child who is asked "which cloud are you on?" can tell, and it is a goal to go up for.
+  Ruling: what can be seen of the wind rises a little faster than Milo does — strokes that he overtook looked as if they fell.
+  Ruling: the three tents are alike from the ground and differ only in their plan — that is what Photo Flight asks about; their roofs hold Milo, their flaps stay closed.
+  Ruling: the colours of beds and fields are painted on the ground, and the plants on them thin out on lower graphics — so they can be told from the air on every phone.
+  Ruling: pale gravel lies under the spiral hedge — green on green it was not to be seen from a plane.
+  Ruling: birches are a pale mint and not yellow-green — the hill is yellow-green.
+  Ruling: the south side of the heart lies on the mown lawn of the runway — moved north it would stand in the lagoon's bank.
+  Ruling: a new check asks of every place and tree that nothing of it hangs in the air; it found three twigs, the tower's sign and a tent's pole — any island can use it: `floating` in `src/test/models.ts`.
+  Ruling: the shadows of what stands far off are left out here as at the fair; the piece that does it is shared now (`lib/nearShade.ts`, `lib/Crowd.tsx`).
+  Left for later: friends who are far away are drawn in five pieces each, too many for a picture from the air (Task 18).

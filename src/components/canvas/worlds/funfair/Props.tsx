@@ -5,13 +5,13 @@ import { useEffect, useMemo } from "react";
 import type * as THREE from "three";
 import { BRIDGES, JUMPING_CLOTHS, SHOW_DRUMS } from "@/game/world/funfair/layout";
 import { propMaterial } from "../../lib/materials";
+import { nearPartsShaded } from "../../lib/nearShade";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, StepCollider } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
 import { glowMaterial } from "./glow";
 import { gathered, joined, type Built } from "./kit";
 import { buildCloth, buildJetty, PLACES } from "./landmarks";
-import { nearPartsShaded } from "./shade";
 import { buildSolids } from "./solids";
 
 /** The parts of something built, joined up, and let go of when it is no longer drawn. */

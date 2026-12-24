@@ -15,6 +15,11 @@ export type Corner = readonly [x: number, z: number];
 /** A colour, or how to mix one for each corner of a patch from where that corner is. */
 export type Wash = THREE.Color | ((out: THREE.Color, x: number, z: number) => void);
 
+/** Whatever paint is laid on: it is told the corners of each patch, its colour, and how high the coat lies. */
+export interface Canvas {
+  lay(patch: readonly Corner[], colour: THREE.Color, lift: number): void;
+}
+
 /** Pieces smaller than this, in square metres, are too small to be seen, and are left out. */
 const SLIVER = 1e-6;
 /** Corners nearer together than this, in metres, are one corner. */

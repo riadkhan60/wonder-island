@@ -151,7 +151,7 @@ function chance(x: number, y: number, z: number, salt: number): number {
 }
 
 /** Sets every corner of a clipped shape a little out of line, as leaves are, corners that meet always together. */
-function roughen(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+export function roughen(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
   const positions = geometry.attributes.position;
   for (let i = 0; i < positions.count; i++) {
     const [x, y, z] = [positions.getX(i), positions.getY(i), positions.getZ(i)];
@@ -162,7 +162,7 @@ function roughen(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 
 /** Gives every face of a painted, unjoined shape a shade of its own. */
-function dapple(geometry: THREE.BufferGeometry, seed: number): THREE.BufferGeometry {
+export function dapple(geometry: THREE.BufferGeometry, seed: number): THREE.BufferGeometry {
   const rng = createRng(seed);
   const colours = geometry.attributes.color;
   for (let i = 0; i < colours.count; i += 3) {

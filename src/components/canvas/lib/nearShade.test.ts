@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { describe, expect, it } from "vitest";
-import { shadeNearOnly, shadeNearParts } from "./shade";
+import { shadeNearOnly, shadeNearParts } from "./nearShade";
 
 /** A row of balls along x, ten metres from one to the next, each in a grey of its own. */
 function row(count: number): THREE.InstancedMesh {

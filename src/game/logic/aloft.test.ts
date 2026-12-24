@@ -6,7 +6,7 @@ import { WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { walkableFromStart } from "@/test/places";
 import { AIRFIELD_SKY } from "./airfieldSite";
-import { SEA_WIND, airAround, caughtByCloud, cloudUnder, isAloft } from "./aloft";
+import { SEA_WIND, airAround, caughtByCloud, cloudUnder, isAloft, shadowFloor } from "./aloft";
 import { bounceUp, createLocomotion, jumpOut, stepLocomotion, tuningIn, type Locomotion } from "./locomotion";
 
 const DT = 1 / 60;
@@ -56,6 +56,27 @@ function go(from: At, seconds: number, hands: Hands, begin: (state: Locomotion) 
   }
   return { at, state, opened, time, grounded };
 }
+
+describe("the soft shadow under him", () => {
+  it("lies on the cloud he stands on or is over, and on the ground when he is under it or beside it", () => {
+    for (const cloud of CLOUDS) {
+      expect(shadowFloor(world, { x: cloud.x + 1, y: cloud.y, z: cloud.z })).toEqual({ y: cloud.y, level: true });
+      expect(shadowFloor(world, { x: cloud.x, y: cloud.y + 3, z: cloud.z - 2 })).toEqual({ y: cloud.y, level: true });
+      const under = { x: cloud.x, y: 3, z: cloud.z };
+      expect(shadowFloor(world, under)).toEqual({ y: world.groundHeight(under.x, under.z), level: false });
+      const beside = { x: cloud.x - cloud.radius - 0.2, y: cloud.y, z: cloud.z };
+      expect(shadowFloor(world, beside)).toEqual({ y: world.groundHeight(beside.x, beside.z), level: false });
+    }
+  });
+
+  it("lies on a deck, a step or a lawn that is laid on the ground when he is up there, and on the ground when he is under it", () => {
+    const pier = BRIDGES.find((bridge) => bridge.id === "airfield-pier")!;
+    const deck = bridgeDeckHeight(pier, 0);
+    expect(shadowFloor(world, { x: pier.x, y: deck, z: pier.z })).toEqual({ y: world.propHeight(pier.x, pier.z), level: true });
+    expect(shadowFloor(world, { x: pier.x, y: deck - 1.2, z: pier.z })).toEqual({ y: world.groundHeight(pier.x, pier.z), level: false });
+    expect(shadowFloor(world, { x: BIG_FAN.x, y: BIG_FAN.y + 0.12, z: BIG_FAN.z }).level).toBe(true);
+  });
+});
 
 describe("the clouds", () => {
   it("hold whoever comes down on them, and let him up through them from below", () => {

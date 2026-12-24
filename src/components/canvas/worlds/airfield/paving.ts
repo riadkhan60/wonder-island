@@ -12,8 +12,9 @@ import { APRON, BAYS, HANGAR, HANGARS, LAWNS, PATH_HALF, PATHS, RUNWAY } from "@
 import { HOME, TERMINAL_HOUSE } from "@/game/world/airfield/layout";
 import type { Point2 } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import { Drape, roundness, softened, wayPatches, type Corner } from "../../lib/drape";
+import { Drape, roundness, softened, wayPatches, type Canvas, type Corner } from "../../lib/drape";
 import { flatGlyph } from "../../minigames/glyphs";
+import { layBeds, layFields } from "./fields";
 import { GROUND, PAVING } from "./palette";
 
 /** How high the paint lies over the ground, one coat over another. The soft shadows lie over all of it. */
@@ -27,11 +28,6 @@ export const PATH_BAND = 0.22;
 
 /** The middle of each path as it is drawn: the way that was laid out for it, with soft bends. */
 export const PATH_LINES: readonly (readonly Point2[])[] = PATHS.map((path) => softened(path, 0.45));
-
-/** Whatever paint is laid on: it is told the corners of each patch, its colour, and how high the coat lies. */
-interface Canvas {
-  lay(patch: readonly Corner[], colour: THREE.Color, lift: number): void;
-}
 
 /** The marks painted on the runway, in metres. */
 export const MARKS = {
@@ -305,6 +301,8 @@ export function buildPaving(): THREE.BufferGeometry {
   for (const line of TAXI_LINES) for (const patch of wayPatches(line, TAXI_HALF)) ground.lay(patch, yellow, LIFT.taxi);
   layRose(ground);
   layFlowers(ground);
+  layBeds(ground);
+  layFields(ground);
   const drape = new Drape(getWorld("airfield").heightGrid());
   for (const { patch, colour, lift } of coats.sort((a, b) => a.lift - b.lift)) drape.lay(patch, colour, lift);
   return drape.build();

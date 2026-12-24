@@ -159,7 +159,7 @@ export interface FlowerSpot extends Point3 {
   scale: number;
 }
 
-const ROW = {
+export const ROW = {
   /** How far in from the edge of the lawn the row stands, and how much less than that is still near enough to it. */
   inland: 0.4,
   least: 0.34,
@@ -172,7 +172,7 @@ const ROW = {
 } as const;
 
 /** How far a point is from the edge of an outline. */
-function toEdge(outline: readonly Point2[], x: number, z: number): number {
+export function toEdge(outline: readonly Point2[], x: number, z: number): number {
   let best = Infinity;
   outline.forEach((a, i) => {
     const b = outline[(i + 1) % outline.length];
@@ -182,7 +182,7 @@ function toEdge(outline: readonly Point2[], x: number, z: number): number {
 }
 
 /** The way along a coast a step in from its edge, in small steps: beside each edge, and round each corner where the water bites into the land. */
-function* alongCoast(raw: readonly Point2[]): Generator<Point2> {
+export function* alongCoast(raw: readonly Point2[]): Generator<Point2> {
   const outline = ordered(raw);
   const out = outward(outline);
   for (let i = 0; i < outline.length; i++) {
@@ -240,6 +240,14 @@ export function buildClump(): THREE.BufferGeometry {
     parts.push(paint(at(blossom, { p: [Math.sin(angle) * 0.19, 0.16, Math.cos(angle) * 0.19], r: [0, angle, 0] }), "#ffffff", 1));
   }
   return merge(parts);
+}
+
+/** Sets a clump where it grows, in the colour of its blossoms. */
+export function placeClump(spot: FlowerSpot, object: THREE.Object3D, colour: THREE.Color): void {
+  object.position.set(spot.x, spot.y, spot.z);
+  object.rotation.y = spot.yaw;
+  object.scale.setScalar(spot.scale);
+  colour.set(spot.colour);
 }
 
 // ---------------------------------------------------------------------------

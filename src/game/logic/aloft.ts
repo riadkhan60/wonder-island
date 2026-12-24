@@ -42,6 +42,22 @@ export function caughtByCloud(clouds: readonly CloudSpec[] | undefined, before: 
   return null;
 }
 
+/** Feet this little under a deck or a step are still up on it: he may be halfway onto it. */
+const UP_THERE = 0.4;
+
+/**
+ * What the soft shadow of somebody falls on, and whether it lies level there:
+ * the cloud he is on or over, the deck or the step he is up on, or else the
+ * ground, whose slope it follows.
+ */
+export function shadowFloor(world: Pick<World, "clouds" | "groundHeight" | "propHeight">, at: At): { y: number; level: boolean } {
+  const cloud = cloudUnder(world.clouds, at);
+  if (cloud) return { y: cloud.y, level: true };
+  const ground = world.groundHeight(at.x, at.z);
+  const prop = world.propHeight(at.x, at.z);
+  return prop > ground && at.y > prop - UP_THERE ? { y: prop, level: true } : { y: ground, level: false };
+}
+
 /** Feet so high over whatever is under them are up in the air. */
 const ALOFT = 3;
 

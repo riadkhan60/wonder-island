@@ -70,7 +70,7 @@ import {
 import { terrainHeight } from "./terrain";
 
 // ---------------------------------------------------------------------------
-// The World Garden's lawns
+// What is laid on the ground: the World Garden's lawns, and the fan's grille
 // ---------------------------------------------------------------------------
 
 /** How high the continents' lawns lie: a step up from the bed of the lagoon that Milo takes without a hop. */
@@ -79,8 +79,14 @@ export const SLAB_TOP = 0.12;
 /** How far the kerb of pale stone round each of them reaches out over the water: less than the narrowest strait. */
 export const KERB = 0.2;
 
-/** The height of a continent's lawn or of its kerb at a point, or -Infinity off all of them. */
+/** The Big Fan: its blades lie under a grille in the grass. */
+export const BIG_FAN: FanSpec = { id: "airfield-fan", x: FAN_SITE.x, z: FAN_SITE.z, y: terrainHeight(FAN_SITE.x, FAN_SITE.z), radius: FAN_SITE.radius, top: FAN_SITE.top };
+/** The grille with the frame round it: a low step up from the grass, for the blades to have room under it. */
+export const FAN_GRILLE = { radius: BIG_FAN.radius + 0.36, top: BIG_FAN.y + 0.12 } as const;
+
+/** The height of a continent's lawn or its kerb, or of the fan's grille, at a point; or -Infinity off all of them. */
 export function laidGround(x: number, z: number): number {
+  if (Math.hypot(x - BIG_FAN.x, z - BIG_FAN.z) <= FAN_GRILLE.radius) return FAN_GRILLE.top;
   return nearestContinent(x, z, KERB) ? SLAB_TOP : -Infinity;
 }
 
@@ -249,7 +255,7 @@ export const BRIDGES: readonly BridgeSpec[] = [
   footbridge("airfield-footbridge", CAUSEWAY.from, CAUSEWAY.to, CAUSEWAY.width, terrainHeight(CAUSEWAY.to.x, CAUSEWAY.to.z), 0.5),
 ];
 
-/** Height of a hat box, a deck or a continent's lawn at a point, or -Infinity where there is only ground. */
+/** Height of a hat box, a deck, a continent's lawn or the fan's grille at a point, or -Infinity where there is only ground. */
 export function propHeight(x: number, z: number): number {
   return Math.max(propHeightAt(HAT_BOXES, BRIDGES, x, z), laidGround(x, z));
 }
@@ -258,9 +264,6 @@ export function propHeight(x: number, z: number): number {
 export function supportHeight(x: number, z: number): number {
   return Math.max(terrainHeight(x, z), propHeight(x, z));
 }
-
-/** The Big Fan: its blades lie under a grille, level with the grass. */
-export const BIG_FAN: FanSpec = { id: "airfield-fan", x: FAN_SITE.x, z: FAN_SITE.z, y: terrainHeight(FAN_SITE.x, FAN_SITE.z), radius: FAN_SITE.radius, top: FAN_SITE.top };
 
 /** A cloud beside the fan's wind, in a direction in degrees (0 = east, 90 = south). */
 function cloud(n: number, degrees: number, y: number): CloudSpec {

@@ -113,7 +113,8 @@ export function box(width: number, height: number, depth: number): THREE.BufferG
   return clean(new THREE.BoxGeometry(width, height, depth));
 }
 
-const UP = new THREE.Vector3(0, 1, 0);
+/** The way every cone, cylinder and turned shape points before it is turned. */
+export const UPWARD: Readonly<THREE.Vector3> = new THREE.Vector3(0, 1, 0);
 const direction = new THREE.Vector3();
 
 /** A straight stick from one point to another: ropes, twigs, the strokes of a numeral. */
@@ -121,7 +122,7 @@ export function rod(from: Vec3, to: Vec3, radius: number, radialSegments = 6): T
   direction.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
   const length = direction.length();
   const geometry = cylinder(radius, radius, length, radialSegments);
-  quaternion.setFromUnitVectors(UP, direction.normalize());
+  quaternion.setFromUnitVectors(UPWARD, direction.normalize());
   position.set((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2);
   geometry.applyMatrix4(matrix.compose(position, quaternion, scale.setScalar(1)));
   return geometry;

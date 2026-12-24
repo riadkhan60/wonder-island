@@ -36,6 +36,8 @@ export const GROUND = {
   /** The paths: packed pale sand, with a darker band along either edge. */
   path: "#f8e6c0",
   pathEdge: "#dcbd88",
+  /** Pale gravel under the spiral hedge. */
+  gravel: "#f1e4cb",
   /** The lagoon of the World Garden: a blue bed, for a sea on a map is blue, and a rim of pale stone. */
   lagoonBed: "#5cbbe8",
   lagoonRim: "#f1e6c4",
@@ -151,6 +153,44 @@ export const PAINT = {
 
 export const WOOD = { light: "#d9a869", mid: "#bd8a4f", dark: "#7f5632" } as const;
 export const STONE = { light: "#d8d1c5", mid: "#bdb5a8", dark: "#a0988c" } as const;
+
+/**
+ * What grows. The leaves of each kind of tree come in three greens: dark
+ * pines, oaks a little lighter, and birches lightest of all.
+ */
+export const LEAVES = {
+  pine: ["#2f8f5a", "#3b9c60", "#288056"],
+  oak: ["#54a043", "#5ba53f", "#489340"],
+  birch: ["#b6e6a0", "#cdf0a8", "#9fd8a8"],
+} as const;
+/** What does not take the green of the leaves: the trunks, the marks on a birch's white bark, and the roses in the bushes. */
+export const BARK = { pine: "#8c6140", oak: "#7b5a3e", birch: "#f4f0e8", mark: "#4d4742", rose: "#ff8fb4", roseLight: "#ffd3e0" } as const;
+export const BUSHES = ["#3f9650", "#4ba357", "#378b56"] as const;
+export const TUFTS = ["#79c457", "#a6da6c", "#5fb053"] as const;
+/** Poppies, cornflowers, daisies and mallows. */
+export const FLOWERS = ["#f2503f", "#5b87f5", "#ffffff", "#f58ac6"] as const;
+export const ROCKS = { light: "#e6e1d8", dark: "#bbb4ab" } as const;
+
+/** Milo's plane is the only thing that is built here in this yellow: a child finds her with one look. */
+export const BUTTERCUP = "#ffc928";
+
+/** The three clouds that hold him: white on top, and as blue as the sky underneath. */
+export const PUFF = { top: "#ffffff", below: "#a9cdf2" } as const;
+
+/** The two flower beds: the pale line round each, the colour painted under its flowers, the row along its edge and all the others. */
+export const BEDS_OF_FLOWERS = {
+  line: "#fff4e0",
+  heart: { soil: "#cf2f48", edge: "#ffd9e2", middle: "#f0405a" },
+  star: { soil: "#ec7a1c", edge: "#fff0cf", middle: "#ff8f2e" },
+} as const;
+
+/** What is sown in the fields: the soil, and for each kind of row its plants and the strip of colour under them. */
+export const CROPS = {
+  lavender: { soil: "#d3c096", rows: [{ plant: "#a487f5", under: "#8767da" }] },
+  wheat: { soil: "#c4923f", rows: [{ plant: "#ffdc93", under: "#e3ae49" }] },
+  tulips: { soil: "#7b5b40", rows: [{ plant: "#f4493d", under: "#d43a42" }, { plant: "#ff93b8", under: "#ea6a93" }] },
+  cabbages: { soil: "#6f5139", rows: [{ plant: "#8fdcc0", under: "#3f8f7c" }] },
+} as const;
 
 /** The tallest pine and the round house in it, woven of straw. */
 export const NEST = {

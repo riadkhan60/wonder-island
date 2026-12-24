@@ -13,13 +13,13 @@ import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { merge } from "../../lib/geometry";
 import { propMaterial } from "../../lib/materials";
+import { nearPartsShaded } from "../../lib/nearShade";
 import { floorPress, golfPress, hillPress, hoopPress, wheelPress } from "../boards";
 import { frameStep, newHaloMaterial } from "../canyon/inPlay";
 import { fairView } from "./fairView";
 import { glowMaterial } from "./glow";
 import { pieceOf } from "./pieces";
 import { BOARDS, fairThings, isFairGame, restingThings, screenOf, type Drawing, type FairGame, type FairGameId } from "./play";
-import { nearPartsShaded } from "./shade";
 import { PiecesDrawn } from "./shelf";
 import { cabinAt } from "./turning";
 

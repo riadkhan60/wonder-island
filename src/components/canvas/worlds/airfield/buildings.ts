@@ -30,6 +30,7 @@ import {
   turned,
   type Vec3,
 } from "../../lib/geometry";
+import { pineShape } from "./growing";
 import { bar, door, type Geo, glazed, porthole, lid, put, railing, roundedRect, sign, slab, wall, windowBand, type Writing } from "./kit";
 import { HAT_BOX_PAINTS, NEST, PAINT, STONE, WOOD } from "./palette";
 
@@ -89,7 +90,7 @@ export function buildTower(): Geo {
     // The way in, with a stone step, the tower's name over it, and windows that go round with the stairs inside.
     part(box(1.7, 0.4, 0.8), STONE.light, { p: [0, -0.03, 2.3] }),
     ...put(door(1.1, 1.75, PAINT.navy, PAINT.red, 0.5), 0, 0.16, 1.99),
-    ...put(sign(TOWER_SIGN, { ink: PAINT.ink, face: PAINT.white, edge: PAINT.navy }, 0.1), 0, 2.52, 2.04),
+    ...put(sign(TOWER_SIGN, { ink: PAINT.ink, face: PAINT.white, edge: PAINT.navy }, 0.1), 0, 2.52, 1.93),
     ...([[0.95, 1.9], [1.75, 2.7], [2.55, 3.5], [3.6, 4.05], [4.7, 3.7], [5.5, 6.6], [0.25, 6.6], [1.3, 6.6], [2.35, 6.6], [3.4, 6.6], [4.45, 6.6]] as const).flatMap(([turn, up]) =>
       onWall(porthole(0.25, PAINT.navy), turn, up, shaftAt(up) - 0.02),
     ),
@@ -310,26 +311,7 @@ export function buildLighthouse(): Geo {
 /** The gliders' house: how high its middle is, how far out from the middle of the trunk, and how round it is. */
 export const NEST_HOUSE = { up: 5.1, out: 1.4, radius: 1.3 } as const;
 
-/** One tier of a pine: branches that end in points and hang down a little, darker below. */
-export function pineTier(radius: number, height: number, points: number, turn: number): Geo {
-  const [positions, indices]: number[][] = [[], []];
-  const many = points * 2;
-  positions.push(0, height, 0);
-  for (let i = 0; i < many; i++) {
-    const angle = turn + (i / many) * PI * 2;
-    const far = i % 2 ? radius * 0.8 : radius;
-    positions.push(sin(angle) * far, i % 2 ? height * 0.06 : -height * 0.1, cos(angle) * far);
-  }
-  positions.push(0, height * 0.3, 0);
-  for (let i = 0; i < many; i++) {
-    const [a, b] = [1 + i, 1 + ((i + 1) % many)];
-    indices.push(0, a, b, many + 1, b, a);
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  return paintGradient(faceted(geometry), NEST.needles, NEST.needlesHigh);
-}
+const pineTier = (radius: number, height: number, points: number, turn: number): Geo => paintGradient(pineShape(radius, height, points, turn), NEST.needles, NEST.needlesHigh);
 
 /** A nest of woven straw with a cushion in it, for one small glider to sleep in. */
 const nest = (cushion: string): Geo[] => [

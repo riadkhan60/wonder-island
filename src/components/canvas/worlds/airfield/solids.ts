@@ -3,12 +3,39 @@
  * the drawing. The roofs of the hangars have a shell of their own, which he
  * can come down on (`hangarShell`), and the hat boxes are steps.
  */
-import { HOME, LIGHTHOUSE, NEST_TREE, PARASOLS, TERMINAL, TERMINAL_HOUSE, TOWER, WINDMILL } from "@/game/world/airfield/layout";
+import { BIG_FAN, FAN_GRILLE, HOME, LIGHTHOUSE, NEST_TREE, PARASOLS, STRIPED_TENTS, TERMINAL, TERMINAL_HOUSE, type TentSpec, TOWER, WINDMILL, WINDSOCK } from "@/game/world/airfield/layout";
+import { getScenery, TREE_SIZE } from "@/game/world/airfield/scenery";
 import { HANGAR, HANGARS } from "@/game/world/airfield/sites";
-import { beside, block, drum, type Solid } from "../../lib/solids";
+import { terrainHeight } from "@/game/world/airfield/terrain";
+import { beside, block, drum, rooted, type Solid } from "../../lib/solids";
 import { CABIN } from "./buildings";
 import { HANGAR_WALL } from "./hangar";
 import { hangarPlace } from "./places";
+import { spiralSolids } from "./spiral";
+import { TENT, TENT_SIDES } from "./tents";
+
+/** The trunks of all the trees, as tall as Milo can come near on foot. */
+export const buildTrunks = (): Solid[] => getScenery().trees.map((tree) => rooted("tree", tree, TREE_SIZE[tree.kind].trunk * tree.scale, 3, terrainHeight));
+
+/** What there is to stand on that is no building: the grille over the Big Fan. */
+export const buildFloors = (): Solid[] => [drum("fan", BIG_FAN, FAN_GRILLE.radius, FAN_GRILLE.top - BIG_FAN.y)];
+
+/** The walls of a tent, as high as its roof begins: that is a shell of its own (`tentShell`). */
+function tentSolids(tent: TentSpec): Solid[] {
+  const { walls, up } = TENT;
+  if (tent.id === "round") return [drum("tent", tent, walls, up)];
+  /** How far the middle of a side is from the middle of the tent, and half the length of a side. */
+  const sides = TENT_SIDES[tent.id];
+  const [near, long] = [walls * Math.cos(Math.PI / sides), walls * Math.sin(Math.PI / sides)];
+  if (tent.id === "square") return [block("tent", tent, 0, 0, near, near, up)];
+  // Three walls, and a post in each of the corners that they leave open.
+  const thick = 0.2;
+  const turned = (i: number) => ({ ...tent, yaw: tent.yaw + (i / sides) * Math.PI * 2 });
+  return [
+    ...[0, 1, 2].map((i) => block("tent", turned(i), 0, near - thick, long - 0.25, thick, up)),
+    ...[0.5, 1.5, 2.5].map((i) => drum("tent", beside(turned(i), 0, walls - 0.24), 0.13, up)),
+  ];
+}
 
 export function buildSolids(): Solid[] {
   const { halfLength, halfWidth } = TERMINAL_HOUSE;
@@ -32,6 +59,9 @@ export function buildSolids(): Solid[] {
     block("home", HOME, -1.6, -0.38, 0.45, 0.72, 3),
     block("home", HOME, door, 0.65, 0.74, 0.55, wing.up),
     ...[-1, 1].map((side) => drum("home", beside(HOME, door + side * 1.05, 2.12), 0.1, wing.up)),
+    ...STRIPED_TENTS.flatMap(tentSolids),
+    ...spiralSolids(),
+    drum("windsock", WINDSOCK, WINDSOCK.radius, WINDSOCK.height),
     // The low walls the hangars stand on.
     ...HANGARS.flatMap((hangar) => [-1, 1].map((side) => block("hangar", { ...hangarPlace(hangar), yaw: 0 }, 0, side * HANGAR_WALL.out, HANGAR.halfLength - 0.05, HANGAR_WALL.half, HANGAR_WALL.top))),
   ];

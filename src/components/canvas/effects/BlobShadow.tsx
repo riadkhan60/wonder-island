@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { shadowFloor } from "@/game/logic/aloft";
 import { BLOB_SHADOW_LIFT, blobSize, getBlobShadowMaterial } from "../lib/materials";
 import { useSceneWorld, useWorldLook } from "../lib/sceneWorld";
 
@@ -47,13 +48,9 @@ export function BlobShadow({ source, radius = 0.6, away }: BlobShadowProps) {
     blob.visible = !away?.();
     if (!blob.visible) return;
     const { x, y, z } = source;
-    const ground = world.groundHeight(x, z);
-    const prop = world.propHeight(x, z);
-    // Stand on a bridge or step only if the character is actually up there.
-    const onProp = prop > ground && y > prop - 0.4;
-    const floor = onProp ? prop : ground;
+    const { y: floor, level } = shadowFloor(world, source);
 
-    if (onProp) {
+    if (level) {
       blob.quaternion.identity();
     } else {
       // Lie along the slope of the hill.

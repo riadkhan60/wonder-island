@@ -2,19 +2,11 @@
 
 import { RigidBody, TrimeshCollider } from "@react-three/rapier";
 import { useEffect, useMemo } from "react";
-import type * as THREE from "three";
 import { Instanced } from "../../lib/Instanced";
 import { propMaterial, sceneryMaterial, solidMaterial } from "../../lib/materials";
 import { SolidBodies } from "../../world/Colliders";
 import { buildHedges, hedgeSolids } from "./hedges";
-import { BORDER, buildClump, buildLands, landsSolid, type FlowerSpot } from "./worldGarden";
-
-function placeClump(spot: FlowerSpot, object: THREE.Object3D, colour: THREE.Color) {
-  object.position.set(spot.x, spot.y, spot.z);
-  object.rotation.y = spot.yaw;
-  object.scale.setScalar(spot.scale);
-  colour.set(spot.colour);
-}
+import { BORDER, buildClump, buildLands, landsSolid, placeClump } from "./worldGarden";
 
 /** The World Garden to look at: the lawns of the seven continents in the lagoon, the flowers along their coasts, and an animal clipped out of a hedge on each. */
 export function WorldGarden() {

@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
-import { HAT_BOXES, supportHeight } from "@/game/world/airfield/layout";
+import { BIG_FAN, FAN_GRILLE, HAT_BOXES, supportHeight } from "@/game/world/airfield/layout";
 import { HANGAR, HANGARS } from "@/game/world/airfield/sites";
 import { facesOf } from "@/test/models";
 import type { Solid } from "../../lib/solids";
 import { hangarPlace, PLACES } from "./places";
-import { buildSolids } from "./solids";
+import { buildFloors, buildSolids } from "./solids";
 
 /** Whether a point is in a solid, or no further than `slack` from it. */
 function inside(solid: Solid, { x, y, z }: { x: number; y: number; z: number }, slack: number): boolean {
@@ -27,6 +27,15 @@ function spread(geometry: THREE.BufferGeometry): THREE.Vector3[] {
   }
   return points;
 }
+
+it("lays a floor over the fan, as high and as wide as its grille", () => {
+  const [floor, ...more] = buildFloors();
+  expect(more).toEqual([]);
+  if (floor.shape !== "drum") throw new Error("the grille is round");
+  expect([floor.x, floor.z, floor.radius]).toEqual([BIG_FAN.x, BIG_FAN.z, FAN_GRILLE.radius]);
+  expect(floor.y + floor.half).toBeCloseTo(FAN_GRILLE.top, 9);
+  expect(floor.y - floor.half).toBeLessThan(BIG_FAN.y - 0.1);
+});
 
 describe("what stops Milo at Skylark Airfield", () => {
   const solids = buildSolids();

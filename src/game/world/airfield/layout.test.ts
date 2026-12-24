@@ -15,6 +15,7 @@ import {
   CHIMES,
   CLOUDS,
   CUSHIONS,
+  FAN_GRILLE,
   GEMS,
   GLIDERS,
   GLIDER_NESTS,
@@ -355,6 +356,23 @@ describe("the ways over the water", () => {
       }
     }
     expect(supportHeight(LAGOON.x - LAGOON.halfLength + 2, LAGOON.z)).toBe(terrainHeight(LAGOON.x - LAGOON.halfLength + 2, LAGOON.z));
+  });
+
+  it("lays a grille over the Big Fan, a small step up from the grass, as wide as the frame round its wind", () => {
+    expect(FAN_GRILLE.top - BIG_FAN.y).toBeGreaterThan(0.08);
+    expect(FAN_GRILLE.top - BIG_FAN.y).toBeLessThan(0.2);
+    expect(FAN_GRILLE.radius).toBeGreaterThan(BIG_FAN.radius + 0.2);
+    for (let i = 0; i < 16; i++) {
+      const at = (out: number) => ({ x: BIG_FAN.x + Math.cos((i * Math.PI) / 8) * out, z: BIG_FAN.z + Math.sin((i * Math.PI) / 8) * out });
+      for (const out of [0, 1.2, BIG_FAN.radius, FAN_GRILLE.radius - 0.01]) {
+        const on = at(out);
+        expect(laidGround(on.x, on.z), `${i} ${out}`).toBe(FAN_GRILLE.top);
+        expect(world.supportHeight(on.x, on.z), `${i} ${out}`).toBeCloseTo(FAN_GRILLE.top, 9);
+      }
+      const off = at(FAN_GRILLE.radius + 0.01);
+      expect(laidGround(off.x, off.z), `${i}`).toBe(-Infinity);
+      expect(FAN_GRILLE.top - terrainHeight(off.x, off.z), `${i}`).toBeLessThan(0.2);
+    }
   });
 
   it("gives every continent a kerb a hand wide that is as good to stand on as its lawn, and there is only the lagoon beyond", () => {

@@ -195,3 +195,116 @@ export function reads(ink: readonly THREE.Vector3[], right: THREE.Vector3, up: T
   const within = (a: readonly [number, number][], b: readonly [number, number][]) => a.every(([u, v]) => b.some(([s, t]) => Math.abs(u - s) < 0.004 && Math.abs(v - t) < 0.004));
   return within(seen, pen) && within(pen, seen);
 }
+
+/**
+ * Looks at a model from so many places all round it and above it, and tells
+ * where one meets the back of something first: a face is drawn on one side
+ * only, and there one would look right through it.
+ */
+export function holes(geometry: THREE.BufferGeometry, places: number): string[] {
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const faces = facesOf(geometry);
+  const { min, max } = bounds(corners(geometry));
+  const [middle, size] = [min.clone().add(max).multiplyScalar(0.5), max.clone().sub(min)];
+  const ray = new THREE.Raycaster();
+  const found: string[] = [];
+  const far = size.length();
+  const seed = Math.sqrt(2);
+  for (let i = 0; i < places; i++) {
+    // Spread evenly over the directions of the upper half of the sky, and over the model.
+    const [turn, up] = [i * 2.39996, ((i * seed) % 1) ** 1.6 * 1.35];
+    const way = new THREE.Vector3(Math.sin(turn) * Math.cos(up), Math.sin(up), Math.cos(turn) * Math.cos(up));
+    const aim = new THREE.Vector3(middle.x + (((i * 0.7549) % 1) - 0.5) * size.x * 0.9, min.y + 0.4 + ((i * 0.5698) % 1) * (size.y - 0.4), middle.z + (((i * 0.3247) % 1) - 0.5) * size.z * 0.9);
+    ray.set(aim.clone().addScaledVector(way, far), way.clone().negate());
+    const hits = ray.intersectObject(mesh);
+    // A sheet of cloth has both its sides at one place.
+    if (hits.length && !hits.some((hit) => hit.distance < hits[0].distance + 1e-3 && faces[hit.faceIndex!].looks.dot(way) > -1e-3)) found.push(hits[0].point.toArray().map((v) => v.toFixed(1)).join(" "));
+  }
+  return found;
+}
+
+/** The nearest two things may be and still count as touching, in metres: paint lies this far off a wall. */
+const TOUCH = 0.03;
+
+interface Piece {
+  box: THREE.Box3;
+  corners: THREE.Vector3[];
+  faces: THREE.Triangle[];
+}
+
+/** The separate closed or open shapes a model is put together from: faces that share a corner belong to one. */
+function pieces(geometry: THREE.BufferGeometry): Piece[] {
+  const points = corners(geometry.index ? geometry.toNonIndexed() : geometry);
+  const key = (p: THREE.Vector3) => `${Math.round(p.x * 1e3)} ${Math.round(p.y * 1e3)} ${Math.round(p.z * 1e3)}`;
+  const firstFace = new Map<string, number>();
+  const groups = joined(points.length / 3);
+  points.forEach((p, i) => {
+    const [name, face] = [key(p), Math.floor(i / 3)];
+    const other = firstFace.get(name);
+    if (other === undefined) firstFace.set(name, face);
+    else groups.join(other, face);
+  });
+  const found = new Map<number, Piece>();
+  for (let i = 0; i < points.length; i += 3) {
+    const of = groups.of(i / 3);
+    const piece = found.get(of) ?? { box: new THREE.Box3(), corners: [], faces: [] };
+    found.set(of, piece);
+    const [a, b, c] = points.slice(i, i + 3);
+    piece.faces.push(new THREE.Triangle(a, b, c));
+    piece.corners.push(a, b, c);
+    for (const p of [a, b, c]) piece.box.expandByPoint(p);
+  }
+  return [...found.values()];
+}
+
+/** Keeps count of which of many things have been joined to one another. */
+function joined(many: number) {
+  const parent = Array.from({ length: many }, (_, i) => i);
+  const of = (i: number): number => {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+    return i;
+  };
+  return { of, join: (a: number, b: number) => void (parent[of(a)] = of(b)) };
+}
+
+/** Whether one shape is on, in or through another. */
+function touches(a: Piece, b: Piece): boolean {
+  const near = new THREE.Vector3();
+  const ray = new THREE.Ray();
+  const skew = new THREE.Vector3(0.137, 0.981, 0.139).normalize();
+  const reachOf = (piece: Piece) => piece.box.clone().expandByScalar(TOUCH);
+  const reaches = (one: Piece, other: Piece) => {
+    const box = reachOf(other);
+    const close = one.corners.filter((p) => box.containsPoint(p));
+    if (close.some((p) => other.faces.some((face) => face.closestPointToPoint(p, near).distanceTo(p) < TOUCH))) return true;
+    // An edge may go in at one side and come out at another, with no corner anywhere near.
+    for (const { a: from, b: to, c: last } of one.faces) {
+      for (const [start, end] of [[from, to], [to, last], [last, from]]) {
+        const long = start.distanceTo(end);
+        if (long < 1e-6) continue;
+        ray.set(start, end.clone().sub(start).divideScalar(long));
+        if (!ray.intersectsBox(box)) continue;
+        for (const face of other.faces) if (ray.intersectTriangle(face.a, face.b, face.c, false, near) && near.distanceTo(start) <= long) return true;
+      }
+    }
+    // Wholly inside it: whoever looks out through its skin meets that an odd number of times.
+    const [inside] = close;
+    if (!inside) return false;
+    ray.set(inside, skew);
+    return other.faces.filter((face) => ray.intersectTriangle(face.a, face.b, face.c, false, near)).length % 2 === 1;
+  };
+  return reaches(a, b) || reaches(b, a);
+}
+
+/** The parts of a model that hang in the air: they touch nothing that stands on the floor. By default the floor is level, at nought. */
+export function floating(geometry: THREE.BufferGeometry, floor: (x: number, z: number) => number = () => 0): string[] {
+  const all = pieces(geometry);
+  const groups = joined(all.length);
+  for (let i = 0; i < all.length; i++) {
+    const box = all[i].box.clone().expandByScalar(TOUCH);
+    for (let j = 0; j < i; j++) if (groups.of(i) !== groups.of(j) && box.intersectsBox(all[j].box) && touches(all[i], all[j])) groups.join(i, j);
+  }
+  const standing = new Set(all.flatMap((piece, i) => (piece.corners.some((p) => p.y < floor(p.x, p.z) + TOUCH) ? [groups.of(i)] : [])));
+  const middle = new THREE.Vector3();
+  return all.flatMap((piece, i) => (standing.has(groups.of(i)) ? [] : [piece.box.getCenter(middle).toArray().map((v) => v.toFixed(2)).join(" ")]));
+}

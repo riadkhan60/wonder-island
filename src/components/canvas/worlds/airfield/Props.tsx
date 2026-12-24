@@ -5,17 +5,19 @@ import { RigidBody, TrimeshCollider } from "@react-three/rapier";
 import { useEffect, useMemo, useRef } from "react";
 import type * as THREE from "three";
 import { runtime } from "@/game/state/runtime";
-import { BRIDGES, HAT_BOXES, WINDMILL } from "@/game/world/airfield/layout";
+import { BRIDGES, CUSHIONS, HAT_BOXES, STRIPED_TENTS, WINDMILL } from "@/game/world/airfield/layout";
 import { HANGARS } from "@/game/world/airfield/sites";
 import { propMaterial } from "../../lib/materials";
 import { ArchedBridge } from "../../world/ArchedBridge";
-import { StepCollider } from "../../world/Climbables";
+import { Bouncer, StepCollider } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
 import { buildSails, SAILS } from "./buildings";
 import { buildFootbridge, buildPier } from "./decks";
 import { hangarShell } from "./hangar";
 import { hangarPlace, PLACES } from "./places";
-import { buildSolids } from "./solids";
+import { buildFloors, buildSolids } from "./solids";
+import { tentShell } from "./tents";
+import { buildCushion } from "./wind";
 
 /** The buildings, each a piece of its own, so that whatever is out of the picture is not drawn. */
 function Places() {
@@ -62,11 +64,22 @@ function HangarRoofs() {
   });
 }
 
+/** The roofs of the three tents, to come down on. */
+function TentRoofs() {
+  const shells = useMemo(() => STRIPED_TENTS.map((tent) => ({ tent, ...tentShell(tent.id) })), []);
+  return shells.map(({ tent, vertices, indices }) => (
+    <RigidBody key={tent.id} type="fixed" colliders={false} position={[tent.x, tent.y, tent.z]} rotation={[0, tent.yaw, 0]}>
+      <TrimeshCollider args={[vertices, indices]} />
+    </RigidBody>
+  ));
+}
+
 /**
  * The buildings of Skylark Airfield and what stops Milo at each: the two
  * hangars, the control tower, the terminal with its terrace and the hat boxes
  * to hop up, the windmill, the lighthouse, the tallest pine, Milo's own home,
- * the pier, and the footbridge to the lighthouse.
+ * the pier, the footbridge to the lighthouse, the three striped tents, the
+ * spiral hedge, the Big Fan and the cushion to land on.
  */
 export function AirfieldProps() {
   return (
@@ -74,7 +87,10 @@ export function AirfieldProps() {
       <Places />
       <Sails />
       <HangarRoofs />
+      <TentRoofs />
       <SolidBodies build={buildSolids} />
+      <SolidBodies build={buildFloors} />
+      <Bouncer spec={CUSHIONS[0]} build={buildCushion} />
       {/* The hat boxes are drawn with the terminal beside them. */}
       {HAT_BOXES.map((step) => (
         <RigidBody key={step.id} type="fixed" colliders={false} position={[step.x, step.y, step.z]}>
