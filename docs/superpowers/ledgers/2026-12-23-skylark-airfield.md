@@ -44,3 +44,33 @@ Plan: `docs/superpowers/plans/2026-12-23-skylark-airfield.md`. Design: `docs/sup
   Ruling: a game that begins while she is on her way home puts her into her bay at once.
   Ruling: her strip in the garden lies at 62 degrees and not across it — from the east a hedge animal stood in the last straight, so that way was never used.
   Left for later: `gameStore.test.ts`, "is out of sight in every game Milo plays standing up", stays red until the six games are joined in Task 11. One of 5,000 random flights brushed the edge of a hangar's roof for a few pictures.
+- Full suite on Task 4's commit: 11,830 passed, 116 failed in 29 files — every one a list or a table that does not have the airfield yet; they turn green with Tasks 11 to 13 and the phases after.
+- Task 5 (Ring Race): done. `ringRace.ts` (31 tests), `pilot.ts` (3), the three courses with 8, 11 and 10 rings (8). Eight kinds of pilot fly it in the tests: a perfect one, a steady one, one with keys only, a wobbly one, one who lets go half the time, one who does nothing, one who flies backwards, and one who goes round and round. 79 deliberate breaks, 8 of them caught only after a test was added or sharpened; one changed nothing in play, and one showed a line that did nothing, now gone. Types and lint clean.
+  Ruling: the third course begins over the sea in the south and not between the hangars — eight planes abreast need a long clear straight to come up to the line.
+  Ruling: eight, eleven and ten rings, each with room for a plane to miss its middle by 4.2 m — if wrong, `RING_REACH` in `courses.ts`.
+  Ruling: the games' sky has no landing — a child who holds Down in the race skims the ground and does not end up parked in it.
+  Ruling: the friends' places follow the share of rings flown through and not the pace alone — so cutting corners past the rings wins nothing.
+  Ruling: a ring that was left out counts from either side, and being back near it is enough; left to herself she passes the rings by on the left, so whoever does nothing sees them but does not win by it.
+  Ruling: while Milo is not coming on, the friends gather 62 m ahead and go round in one wheel of two rows till he is there, and a child who dawdled can still win — nobody waits in an empty sky — if wrong, `RING_RACE.wheel` and `gathering`.
+  Ruling: a friend stops beside another instead of pushing past sideways — pushed planes slid along pointing another way than they flew.
+- Task 6 (low flight and Sky Drawing): done. `lowFlight.ts` (8 tests), `skyDrawing.ts` (12). 56 deliberate breaks, 5 of them caught only after a test was sharpened. Types and lint clean.
+  Ruling: in the three games seen from above the stick points to where on the map she is to fly, as it does for Milo on foot, not to the left or right of her nose — a plane that comes towards the child would turn the wrong way round — if wrong, `pointed` in `lowFlight.ts`.
+  Ruling: she never stops there, and after six quiet seconds she finds her own way to what is asked for — so every round ends, and any touch takes her back.
+  Ruling: the pictures have 7, 9 and 10 numbers, with 3, 3 and 4 clouds that do not belong; the first number is lit from the start — else a child would have to guess where counting begins.
+  Ruling: a wrong number counts only when she flies through its middle, and never when she was led there — the wind may blow her past one.
+- Task 7 (World Post): done. `worldPost.ts` (11 tests) and the way ashore in `continents.ts`. 37 deliberate breaks, 7 of them caught only after a test was added or sharpened. Types and lint clean.
+  Ruling: a parcel that would only just miss the right lawn is carried there by the wind, 2.2 m at first and 1.6 m more for every one that got wet, up to 8 m — half a second late must be soon enough for a small hand — if wrong, `POST.drift`.
+  Ruling: a parcel in the water is no wrong answer, one on another continent is a try; Stefan brings either back.
+  Ruling: two parcels in one flight may be brought in either order — the child asked for one and finds the other first.
+- Task 8 (Photo Flight): done. `photoFlight.ts` (12 tests). 38 deliberate breaks, 9 of them caught only after a test was added or sharpened. Types and lint clean.
+  Ruling: the frame lies round her shadow and not 8 m in front of her nose, as first written — a child who always steers at the thing goes round and round it, and then the frame ran round outside it for ever.
+  Ruling: she turns quicker in the three games seen from above than elsewhere, 2.2 instead of 1.75 — for the same reason.
+  Ruling: a picture with nothing in it costs nothing, and after each of them the frame counts for a little more; a picture of another thing is a try.
+  Ruling: four photos of six things in the first round, three each of the tents and the patchworks after it, where the same may come again but never twice running — else the last one would be found by counting.
+- Task 9 (High and Low): done. `highLow.ts` (14 tests). 28 deliberate breaks, all caught. Types and lint clean.
+  Ruling: in the first round the planes fly as high as their numbers from the start; in the others they wait in the clouds, and one that is called too soon comes out, flies as high as its number and stays there — if all were to be seen at once a child would look and not read.
+  Ruling: in the last round every question has four new planes, all with the same three digits, and the two others that one belongs between are whole tens — so there is always exactly one right answer, with room round it to be seen.
+- Task 10 (Level Load): done. `levelLoad.ts` (14 tests). 37 deliberate breaks, 3 of them caught only after a test was added or sharpened; one showed a condition that did nothing, now gone, and one that the search for the next step had no end if a load could not be brought level: it has one now, though every load can. Types and lint clean.
+  Ruling: all crates weigh the same, and only where they stand counts — Weighbridge in the town is the game about how much things weigh.
+  Ruling: with no crate left on the ground, a tap on an empty hold lets the crate hop over that helps most — a child told "nearer to the middle" means that one — and so even tapping one hold after another comes out in the end.
+  Ruling: she is not done while a crate is left on the ground, even if she is level; it is said, and it counts as a try, because wherever the last one goes it is too much.
