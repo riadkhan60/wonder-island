@@ -8,7 +8,7 @@
  * rounded off, and of the islands only the largest are there. Nothing is
  * said about countries: there are no borders in this garden.
  */
-import { distanceToSegment2D } from "@/game/core/math";
+import { clamp, distanceToSegment2D } from "@/game/core/math";
 import type { Point2 } from "../types";
 import { GARDEN_MAP } from "./sites";
 
@@ -179,6 +179,31 @@ export function continentAt(x: number, z: number): ContinentId | null {
     if (inside(lawn.outline, x, z)) return lawn.continent;
   }
   return null;
+}
+
+/** The place on a continent's coast nearest to a point in the water, a little way in from the edge, and how far off the coast is. */
+export function ashore(id: ContinentId, x: number, z: number): Point2 & { distance: number } {
+  let [coastX, coastZ, distance] = [x, z, Infinity];
+  for (const { outline } of LAWNS.filter((lawn) => lawn.continent === id)) {
+    for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+      const [a, b] = [outline[j], outline[i]];
+      const [dx, dz] = [b.x - a.x, b.z - a.z];
+      const along = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
+      const [px, pz] = [a.x + along * dx, a.z + along * dz];
+      const far = Math.hypot(x - px, z - pz);
+      if (far < distance) [coastX, coastZ, distance] = [px, pz, far];
+    }
+  }
+  // Straight on from there, or a little to one side where a cape runs out: as far in as there is land.
+  const way = Math.atan2(coastX - x, coastZ - z);
+  for (const inland of [0.8, 0.5, 0.3, 0.15, 0.05]) {
+    for (let k = 0; k <= 48; k++) {
+      const turn = way + Math.ceil(k / 2) * (k % 2 ? 1 : -1) * (Math.PI / 24);
+      const at = { x: coastX + Math.sin(turn) * inland, z: coastZ + Math.cos(turn) * inland };
+      if (continentAt(at.x, at.z) === id) return { ...at, distance };
+    }
+  }
+  return { x: coastX, z: coastZ, distance };
 }
 
 /** The continent nearest to a point and how far off its shore is: 0 for one that is on it. Looks no further than `reach`. */
