@@ -1,27 +1,50 @@
 "use client";
 
+import { useFrame } from "@react-three/fiber";
 import { RigidBody, TrimeshCollider } from "@react-three/rapier";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import type * as THREE from "three";
 import { Instanced } from "../../lib/Instanced";
 import { propMaterial, sceneryMaterial, solidMaterial } from "../../lib/materials";
 import { SolidBodies } from "../../world/Colliders";
-import { buildHedges, hedgeSolids } from "./hedges";
+import { airfieldView } from "./airfieldView";
+import { AnimalBatch } from "./gardenMap";
+import { hedgeSolids } from "./hedges";
 import { BORDER, buildClump, buildLands, landsSolid, placeClump } from "./worldGarden";
+
+/** The animals clipped out of hedges, each of which lies down on its plate while World Post asks for it. */
+function Animals() {
+  const holder = useRef<THREE.Group>(null);
+  const batch = useRef<AnimalBatch | null>(null);
+  // A batch that has been put away cannot be used again, so each time this is shown it is made anew.
+  useEffect(() => {
+    const made = new AnimalBatch(propMaterial);
+    batch.current = made;
+    holder.current?.add(made.mesh);
+    return () => {
+      batch.current = null;
+      made.mesh.removeFromParent();
+      made.dispose();
+    };
+  }, []);
+  useFrame(() => batch.current?.lay(airfieldView.lying));
+  return <group name="the animals of the garden" ref={holder} />;
+}
 
 /** The World Garden to look at: the lawns of the seven continents in the lagoon, the flowers along their coasts, and an animal clipped out of a hedge on each. */
 export function WorldGarden() {
-  const [lands, clump, hedges] = useMemo(() => [buildLands(), buildClump(), buildHedges()], []);
+  const [lands, clump] = useMemo(() => [buildLands(), buildClump()], []);
   useEffect(
     () => () => {
-      for (const geometry of [lands, clump, hedges]) geometry.dispose();
+      for (const geometry of [lands, clump]) geometry.dispose();
     },
-    [lands, clump, hedges],
+    [lands, clump],
   );
   return (
     <>
       <mesh geometry={lands} material={solidMaterial} receiveShadow />
       <Instanced geometry={clump} material={sceneryMaterial} items={BORDER} place={placeClump} />
-      <mesh geometry={hedges} material={propMaterial} castShadow receiveShadow />
+      <Animals />
     </>
   );
 }

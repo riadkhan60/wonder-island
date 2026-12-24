@@ -11,6 +11,7 @@ import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { extrude, starShape } from "../lib/geometry";
+import { HOVERS } from "../lib/hovers";
 import { getHaloMaterial, starMaterial } from "../lib/materials";
 import { STAR } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
@@ -159,9 +160,9 @@ export function Stars() {
 
   return (
     <>
-      <instancedMesh ref={bodies} args={[starGeometry, starMaterial, stars.length]} frustumCulled={false} castShadow />
-      <instancedMesh ref={beams} args={[beamGeometry, beamMaterial, stars.length]} frustumCulled={false} renderOrder={3} />
-      <instancedMesh ref={halos} args={[haloGeometry, haloMaterial, stars.length]} frustumCulled={false} renderOrder={4} />
+      <instancedMesh ref={bodies} args={[starGeometry, starMaterial, stars.length]} frustumCulled={false} userData={HOVERS} castShadow />
+      <instancedMesh ref={beams} args={[beamGeometry, beamMaterial, stars.length]} frustumCulled={false} userData={HOVERS} renderOrder={3} />
+      <instancedMesh ref={halos} args={[haloGeometry, haloMaterial, stars.length]} frustumCulled={false} userData={HOVERS} renderOrder={4} />
     </>
   );
 }

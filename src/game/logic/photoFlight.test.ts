@@ -44,7 +44,7 @@ const of = <T extends PhotoFlightEvent["type"]>(events: readonly PhotoFlightEven
 /** Flying north with the frame's middle over a place, and a photo asked for. */
 const over = (thing: PhotoThingId, x: number, z: number, round = 1): PhotoFlightState => {
   const s = startPhotoFlight(round, 3, 0);
-  return { ...s, photos: [{ thing, turned: 0 }, ...s.photos.slice(1)], plane: { ...s.plane, x, z: z + photoField(round).mark, yaw: Math.PI, turning: 0 } };
+  return { ...s, photos: [{ thing, turned: 0 }, ...s.photos.slice(1)], plane: { ...s.plane, x, z, yaw: Math.PI, turning: 0 } };
 };
 const press: PlaneInput = { steer: 0, throttle: 1, brake: 0, hop: true };
 
@@ -165,6 +165,26 @@ describe("Photo Flight", () => {
         expect(of(events, "snap").length, `${thing.id}, ${before} m before it`).toBe(sees ? 1 : 0);
         // From so far off there is grass in the picture, or the next tent.
         expect(of(events, "nothing").length + of(events, "other").length).toBe(sees ? 0 : 1);
+      }
+    }
+  });
+
+  it("has a thing in the frame from near its middle: from five metres at least, however small it is, and from eight at most, however long", () => {
+    for (const { id, x, z } of PHOTO_THINGS) {
+      for (const [dx, dz] of [[1, 0], [0, 1], [-0.7, -0.7]]) {
+        expect(inFrame(over(id, x + dx * 4.95, z + dz * 4.95))?.id, id).toBe(id);
+        expect(inFrame(over(id, x + dx * 8.1, z + dz * 8.1)), id).toBeNull();
+      }
+    }
+  });
+
+  it("has just the thing in it that she is right over, however much the child is helped: no two are ever in the frame at once", () => {
+    for (const { id: wanted } of PHOTO_THINGS) {
+      for (const { id, x, z } of PHOTO_THINGS) {
+        const helped = (dx: number, dz: number) => inFrame({ ...over(wanted, x + dx, z + dz), lit: true, missed: 9 })?.id;
+        for (const [dx, dz] of [[0, 0], [4.9, 0], [-4.9, 0], [0, 4.9], [0, -4.9]]) expect(helped(dx, dz), `${id} instead of ${wanted}`).toBe(id);
+        // Only the one that is asked for counts from further off then.
+        for (const [dx, dz] of [[8.1, 0], [-8.1, 0], [0, 8.1], [0, -8.1]]) if (id !== wanted) expect(helped(dx, dz), `${id} instead of ${wanted}`).not.toBe(id);
       }
     }
   });

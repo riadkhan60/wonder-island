@@ -96,7 +96,7 @@ describe("how high a little one swims, in a world under the sea", () => {
   });
 });
 
-describe("who rides along in a race", () => {
+describe("who rides along, in a race or with Milo", () => {
   it("is every little one that is home, in any world where everyone races", () => {
     expect(ridesAlong("home", { racing: true, foundRide: false })).toBe(true);
     expect(ridesAlong("home", { racing: true, foundRide: true })).toBe(true);
@@ -108,8 +108,10 @@ describe("who rides along in a race", () => {
     expect(ridesAlong("hiding", { racing: true, foundRide: true })).toBe(false);
   });
 
-  it("is nobody while there is no race", () => {
-    for (const mode of ["home", "following", "hiding"] as const) expect(ridesAlong(mode, { racing: false, foundRide: true })).toBe(false);
+  it("is, without a race, only one that has been found and that Milo takes along on his own ride", () => {
+    expect(ridesAlong("following", { racing: false, foundRide: true })).toBe(true);
+    for (const mode of ["home", "hiding"] as const) expect(ridesAlong(mode, { racing: false, foundRide: true })).toBe(false);
+    for (const mode of ["home", "following", "hiding"] as const) expect(ridesAlong(mode, { racing: false, foundRide: false })).toBe(false);
   });
 });
 

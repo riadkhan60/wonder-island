@@ -10,8 +10,11 @@ import { WorldGarden, WorldGardenGround } from "./Lagoon";
 import { AIRFIELD_LOOK } from "./look";
 import { MiloChute } from "./MiloChute";
 import { PlaneField } from "./PlaneField";
+import { PhotoGame } from "./PhotoGame";
+import { PostGame } from "./PostGame";
 import { AirfieldProps } from "./Props";
 import { RingField } from "./RingField";
+import { SkyDrawer } from "./SkyDrawer";
 import { TowerGame } from "./TowerGame";
 
 /** What is drawn outside the physics world: the paint on the ground, the lawns of the World Garden, what grows, what the wind moves, whatever flies, and the pieces of the games. */
@@ -26,6 +29,9 @@ function Scenery() {
       <AirfieldGames />
       <PlaneField />
       <RingField />
+      <SkyDrawer />
+      <PostGame />
+      <PhotoGame />
       <TowerGame />
       <MiloChute />
     </>

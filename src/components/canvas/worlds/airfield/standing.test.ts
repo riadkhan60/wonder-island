@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { planeUp, startHighLow } from "@/game/logic/highLow";
 import { startLevelLoad, type LevelLoadState } from "@/game/logic/levelLoad";
 import { PLANE } from "@/game/logic/plane";
-import { viewAngle } from "@/game/config/player";
-import type { ShotRuntime } from "@/game/state/runtime";
 import { waitingSpot } from "@/game/logic/family";
 import { CARGO_PLANE, MAST, NPCS, supportHeight } from "@/game/world/airfield/layout";
 import { PARKING, WAITING_SKY } from "@/game/world/airfield/sites";
 import type { Point3 } from "@/game/world/types";
+import { SCREENS, seen } from "@/test/screen";
+import { newCarry } from "../peaks/carry";
 import { newShot } from "../peaks/shots";
 import { roomOn, screenOf } from "../funfair/rooms";
 import { CRATE, FREIGHTER, FREIGHTER_WINGS, holdSpot, tiltFor } from "./cargo";
@@ -17,22 +17,6 @@ import { isStanding, MiloStands, sightOf, standFor, standShot, type StandingGame
 import { CARD, columnsOf } from "./waiting";
 
 const load = (more: Partial<LevelLoadState> = {}): StandingGame => ({ id: "balancing", state: { ...startLevelLoad(3, 5, 0), side: "tail", theirs: [2], crates: 2, ours: [], ...more } });
-
-/** The screens it is looked at on: a wide one, two phones on their side, a phone and a tablet held upright. */
-const SCREENS = [[1280, 720], [844, 390], [640, 360], [360, 640], [390, 664], [768, 1024]] as const;
-
-/** Where a point is on the screen: from -1 to 1 across it, and up it. */
-function seen(point: Point3, shot: ShotRuntime, aspect: number): { x: number; y: number; far: number } {
-  const [dx, dy, dz] = [shot.lookX - shot.x, shot.lookY - shot.y, shot.lookZ - shot.z];
-  const flat = Math.hypot(dx, dz);
-  const long = Math.hypot(flat, dy);
-  const [px, py, pz] = [point.x - shot.x, point.y - shot.y, point.z - shot.z];
-  const far = (px * dx + py * dy + pz * dz) / long;
-  const right = (px * -dz + pz * dx) / flat;
-  const up = (py * flat - (dy * (px * dx + pz * dz)) / flat) / long;
-  const tall = Math.tan((viewAngle(aspect) * Math.PI) / 360);
-  return { x: right / (far * tall * aspect), y: up / (far * tall), far };
-}
 
 describe("where Milo stands", () => {
   it("is on the ground at his own end of the cargo plane, beside the crates that wait there, and he looks at her", () => {
@@ -79,10 +63,11 @@ describe("where the little gliders who come along wait meanwhile", () => {
 describe("Milo's way from one end of her to the other", () => {
   const [nose, tail] = (["nose", "tail"] as const).map((side) => standFor(load({ side })));
 
-  it("begins right where he belongs", () => {
+  it("begins right where he belongs, as big as ever, whatever he did before", () => {
     const milo = new MiloStands();
     milo.go(nose, 1 / 60);
     expect(milo.at).toMatchObject(nose);
+    expect(milo.carry({ ...newCarry(), size: 1.8 }).size ?? 1).toBe(1);
   });
 
   it("is two hops over the grass within a second and a bit, at any number of frames a second, and he looks where he goes", () => {

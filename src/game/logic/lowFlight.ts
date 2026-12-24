@@ -30,13 +30,12 @@ export const LOW = {
   edge: 10,
 } as const;
 
-/** The piece of sky a game is flown in: a rectangle, how fast she flies there and how high, and how far in front of her the mark on the ground is. */
+/** The piece of sky a game is flown in: a rectangle, how fast she flies there and how high. */
 export interface LowField extends Point2 {
   halfX: number;
   halfZ: number;
   pace: number;
   height: number;
-  mark: number;
 }
 
 export interface LowPlane extends Point2 {
@@ -157,9 +156,6 @@ export function aroundField(plane: LowPlane, field: LowField, far: number): Poin
 export function lowCraft({ x, z, yaw, speed, turning }: LowPlane, field: LowField): Plane {
   return { ...asPlane({ x, y: field.height, z, yaw, speed, steer: 0, lift: 0, airborne: true, leftX: x, leftZ: z, held: 0, touching: false }), turning: 0 - turning };
 }
-
-/** The mark on the ground: where something she lets go of comes down, or what her camera looks at. */
-export const markOf = (plane: LowPlane, field: LowField): Point2 => ({ x: plane.x + Math.sin(plane.yaw) * field.mark, z: plane.z + Math.cos(plane.yaw) * field.mark });
 
 // ---------------------------------------------------------------------------
 // What the games flown like that have in common

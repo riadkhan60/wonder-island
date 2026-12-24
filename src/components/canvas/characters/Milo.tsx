@@ -158,6 +158,7 @@ export function Milo() {
     root.current.rotation.y = a.yaw + cheerSpin * (1 - Math.max(w, hangs));
     root.current.rotation.x = carry ? carry.pitch : 0;
     root.current.rotation.z = carry ? carry.roll : 0;
+    root.current.scale.setScalar(carry?.size ?? 1);
 
     const lean = a.move * (0.07 + 0.2 * a.run) + air * clamp(-p.verticalSpeed * 0.012, -0.12, 0.2) + swim * swimLean(along);
     body.current.position.y = lerp(bob * (0.045 + 0.055 * a.run) * a.move + cheerArc * 0.42 + swim * wave * 0.03, hp.bodyY, w);

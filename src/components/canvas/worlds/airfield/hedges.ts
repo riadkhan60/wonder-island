@@ -193,25 +193,24 @@ function plant({ build, tones, more }: Clipping): { leaves: THREE.BufferGeometry
   return { leaves, eyes };
 }
 
-/** One of the seven, on a round low hedge at the origin, looking towards +z. */
-export function buildHedge(animal: HedgeAnimal): THREE.BufferGeometry {
-  const { radius, height } = HEDGE_ANIMALS.find((spec) => spec.animal === animal)!;
+const specOf = (animal: HedgeAnimal) => HEDGE_ANIMALS.find((spec) => spec.animal === animal)!;
+
+/** One of the seven as it stands on its foot at the origin, looking towards +z. */
+export function buildAnimal(animal: HedgeAnimal): THREE.BufferGeometry {
   const { leaves, eyes } = plant(CLIPPED[animal]);
   leaves.computeBoundingBox();
   const { min, max } = leaves.boundingBox!;
-  const scale = (height - FOOT.height + FOOT.sunk) / max.y;
+  const scale = (specOf(animal).height - FOOT.height + FOOT.sunk) / max.y;
   // Its feet and its tail share the round foot evenly.
   const place = { p: [0, FOOT.height - FOOT.sunk, (-(min.z + max.z) / 2) * scale] as [number, number, number], s: scale };
-  const wide = radius - FOOT.within;
-  const foot = paint(turned([[wide, 0], [wide, FOOT.height * 0.6], [wide - 0.1, FOOT.height], [0, FOOT.height + 0.02]], FOOT.sides), HEDGE.deep);
-  const seed = HEDGE_ANIMALS.findIndex((spec) => spec.animal === animal) + 1;
-  const green = merge([at(leaves, place), foot.toNonIndexed()].map((shape) => faceted(roughen(shape))));
-  return merge([dapple(green, seed), at(eyes, place)]);
+  return merge([dapple(faceted(roughen(at(leaves, place))), HEDGE_ANIMALS.indexOf(specOf(animal)) + 1), at(eyes, place)]);
 }
 
-/** All seven where they stand in the garden, in one piece. */
-export function buildHedges(): THREE.BufferGeometry {
-  return merge(HEDGE_ANIMALS.map(({ animal, x, y, z, yaw }) => at(buildHedge(animal), { p: [x, y, z], r: [0, yaw, 0] })));
+/** The foot it stands on: a round low hedge at the origin. */
+export function buildFoot(animal: HedgeAnimal): THREE.BufferGeometry {
+  const wide = specOf(animal).radius - FOOT.within;
+  const foot = paint(turned([[wide, 0], [wide, FOOT.height * 0.6], [wide - 0.1, FOOT.height], [0, FOOT.height + 0.02]], FOOT.sides), HEDGE.deep);
+  return dapple(faceted(roughen(foot.toNonIndexed())), HEDGE_ANIMALS.indexOf(specOf(animal)) + 11);
 }
 
 /** What stops Milo at each of them: a drum as wide as its foot and as high as the animal. */

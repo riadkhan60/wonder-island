@@ -195,6 +195,12 @@ export const SPIRAL_HEDGE: readonly PostSpec[] = Array.from({ length: 101 }, (_,
 /** How tall each hedge animal is: as big as its place lets it be, and the giraffe the tallest. */
 const HEDGE_HEIGHT: Readonly<Record<HedgeAnimal, number>> = { raccoon: 2.35, llama: 2.9, stork: 2.9, giraffe: 3.6, panda: 2.6, kangaroo: 2.8, penguin: 2.2 };
 
+/** In World Post each of them lies down on a plate and fills it: from the middle of its lawn it reaches so far to either side, and all of them so far to the north and to the south. */
+export const HEDGE_LYING: { long: number; half: Readonly<Record<HedgeAnimal, number>> } = {
+  long: 3.9,
+  half: { raccoon: 2.75, llama: 1, stork: 1.4, giraffe: 1, panda: 2.55, kangaroo: 1.8, penguin: 3.45 },
+};
+
 /** The animals clipped out of a hedge, one in the middle of each continent. */
 export interface HedgeAnimalSpec extends PostSpec {
   continent: ContinentId;

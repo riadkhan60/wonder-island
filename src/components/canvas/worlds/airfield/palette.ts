@@ -260,6 +260,19 @@ export const PARACHUTE_CLOTH = { panels: [PAINT.red, PAINT.cream], inside: ["#c9
 /** The frames of the two games that are played standing still, round a hold of the cargo plane or a card in the sky: the one that is picked out with the keys, and the one that is lit up to help. */
 export const MARK_FRAME = { pick: "#2468d8", lit: "#ffb70f" } as const;
 
+/** The parcels of World Post: brown paper, its sides in the shade a little darker, on a pale rope, and tied with a ribbon that is red on the first of them and blue on the second. */
+export const POSTAGE = { paper: "#d99a5b", paperDark: "#bf8246", rope: "#fff3d8", ribbons: ["#d6242a", "#2468d8"] } as const;
+
+/** The plates that the animals of the garden lie on while World Post is played: violet, which none of them has on and no lawn is, with a white edge. */
+export const PLATE_COAT = { face: "#8f7fd8", rim: "#fbfcfd" } as const;
+
+/** What Sky Drawing draws over the sea: every picture has a pen of its own, for its lines and its badges, and bright colours that fill it in at the end. */
+export const DRAWN = {
+  kite: { pen: "#e0342f", cloth: ["#ff9f3f", "#ffd84a", "#4cc27a", "#ff8fc4"], bows: ["#4cc27a", "#ffd84a", "#ff9f3f"] },
+  fish: { pen: "#c62a72", body: "#ff8fb0", fins: "#ffd84a", cheek: "#ff4f84", eye: "#fbfcfd", pupil: "#2f4a7d" },
+  rocket: { pen: "#4a2496", body: "#fff6e6", tips: "#f2574c", flame: "#ff9f3f", heart: "#ffe27a", window: "#7cc9ff" },
+} as const;
+
 /**
  * The rings of the Ring Race, of soft red and white cloth, with a chequered
  * one over the line, and the balloons they hang from. The white of the ring

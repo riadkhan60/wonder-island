@@ -7,7 +7,7 @@ import { bounds, corners } from "@/test/models";
 import { MIDDLE, riderPlace } from "./planeRide";
 import { buildPlane } from "./planes";
 import type { Place } from "../peaks/rides";
-import { LOOP_RIBBON, TAIL, Trail, WAKE, wakePlace } from "./trail";
+import { LOOP_RIBBON, penSmoke, TAIL, Trail, WAKE, wakePlace } from "./trail";
 
 const place = (): Place => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 });
 /** Flown along +z, and looped from so far on. */
@@ -47,6 +47,22 @@ function drawnAll(trail: Trail): { at: THREE.Vector3; alpha: number }[] {
   const { start, count } = trail.geometry.drawRange;
   return Array.from({ length: count }, (_, i) => trail.geometry.index!.getX(start + i)).map((k) => ({ at: new THREE.Vector3().fromBufferAttribute(position, k), alpha: color.getW(k) }));
 }
+
+describe("the smoke that Sky Drawing's lines come from", () => {
+  it("comes out of the very end of her tail, as big as she is drawn there, and in the colour of the pen", () => {
+    const size = 1.8;
+    const her = corners(buildPlane("milo")).map((p) => p.multiplyScalar(size));
+    const { min } = bounds(her);
+    const { from: [x, y, z], colours, half } = penSmoke("#123456", size);
+    expect(x).toBe(0);
+    expect(Math.abs(z - min.z)).toBeLessThan(0.12 * size);
+    const end = her.filter((p) => p.z < min.z + 0.1 * size);
+    expect(y).toBeGreaterThan(Math.min(...end.map((p) => p.y)) - 0.1);
+    expect(y).toBeLessThan(Math.max(...end.map((p) => p.y)) + 0.1);
+    expect(new Set(colours)).toEqual(new Set(["#123456"]));
+    expect(half).toBeCloseTo(0.42 * size, 6);
+  });
+});
 
 describe("the ribbon of smoke behind a loop", () => {
   it("comes out of the very end of her tail", () => {

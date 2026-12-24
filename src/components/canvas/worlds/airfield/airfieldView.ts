@@ -1,4 +1,5 @@
 /** Where the planes of Skylark Airfield are this frame, shared between the piece that runs them and the pieces that draw them, so that Milo sits exactly in his. */
+import { HEDGE_ANIMALS } from "@/game/world/airfield/layout";
 import type { Place } from "../peaks/rides";
 import type { Pilot } from "./emblems";
 import type { Whirl } from "./planeRide";
@@ -8,6 +9,8 @@ import type { SkyShown } from "./waiting";
 export interface DrawnPlane {
   pilot: Pilot;
   place: Place;
+  /** How many times as big it is drawn as it is. */
+  size: number;
   spin: Whirl;
   flown: boolean;
   airborne: boolean;
@@ -24,8 +27,12 @@ export const airfieldView = {
   planes: [] as DrawnPlane[],
   /** Whether they are all in the Ring Race. */
   racing: false,
+  /** Whether the gliders Milo has found ride along in his own plane, in cups like those on Suki's. */
+  aboard: false,
   /** The planes that wait to land, with their cards and their clouds, while High and Low is on. */
   sky: null as SkyShown | null,
+  /** How far each animal of the World Garden lies on its plate, in the order of the hedges: 0 while it stands on its foot, 1 when it lies and looks at the sky, a little more as it springs. */
+  lying: HEDGE_ANIMALS.map(() => 0),
   /** The way the camera behind his plane looks, turning after her own. */
   heading: 0,
 };

@@ -67,7 +67,7 @@ const ROUNDS: readonly { figure: SkyFigureId; by: number; from: readonly number[
 ];
 
 /** The piece of sky the pictures are drawn in. */
-export const SKY_FIELD: LowField = { x: 0, z: 131, halfX: 30, halfZ: 30, pace: 10, height: 12, mark: 0 };
+export const SKY_FIELD: LowField = { x: 0, z: 131, halfX: 30, halfZ: 30, pace: 10, height: 12 };
 
 export const DRAWING = {
   /** So near to its middle a number is flown through, and so near one is that does not come next. */

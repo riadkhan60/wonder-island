@@ -8,6 +8,7 @@ import { clamp, lerp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { pathsDistance } from "../curves";
 import { slopeDegrees } from "../heights";
+import type { Point2 } from "../types";
 import { WORLD } from "./config";
 import { HILLS, LAGOON, LAWNS, LAWN_EASE, LEVEL_DISCS, PATHS, PATH_HALF, ROCK } from "./sites";
 
@@ -55,6 +56,14 @@ export function lagoonDistance(x: number, z: number): number {
   // The distance along the line to the middle, which near the edge is close to the shortest one.
   const out = Math.hypot(x - LAGOON.x, z - LAGOON.z);
   return out * (1 - 1 / f);
+}
+
+/** A place on the lagoon, or the first one so many metres out on the water on the way from there to its middle. */
+export function onLagoon(x: number, z: number, out: number): Point2 {
+  const back = lagoonDistance(x, z) + out;
+  if (back <= 0) return { x, z };
+  const share = 1 - back / Math.hypot(x - LAGOON.x, z - LAGOON.z);
+  return { x: LAGOON.x + (x - LAGOON.x) * share, z: LAGOON.z + (z - LAGOON.z) * share };
 }
 
 /** How far a point is from the level lawns of the airfield; 0 on them. */

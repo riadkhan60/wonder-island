@@ -39,6 +39,9 @@ export const LOOP_RIBBON: TrailLook = { from: TAIL, colours: SMOKE, half: 0.8, g
 /** And on the water. */
 export const WAKE: TrailLook = { from: [0, 0, -0.9], colours: FOAM, half: 0.62, grows: 2.2, lasts: 2.6, strong: 0.6, every: 0.5, most: 96, soft: true };
 
+/** What she draws with over the sea, in the colour of the picture's pen, till a neat line takes its place. She is bigger there than anywhere else. */
+export const penSmoke = (pen: string, size: number): TrailLook => ({ from: [TAIL[0] * size, TAIL[1] * size, TAIL[2] * size], colours: [pen, pen], half: 0.42 * size, grows: 0.9, lasts: 2.4, strong: 0.5, every: 0.8, most: 64, soft: true });
+
 /** Where the wake is laid on from: right over the water, and flat on it, however she rocks. */
 export function wakePlace(place: Place, out: Place): Place {
   return Object.assign(out, place, { y: WORLD.seaLevel + 0.04, pitch: 0, roll: 0 });
@@ -152,8 +155,8 @@ export class Trail {
 }
 
 /** Smoke is seen from both sides, and hides nothing behind it from what is drawn after it. */
-export function smokeMaterial(): THREE.MeshBasicMaterial {
+export function smokeMaterial(name = "smoke"): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  material.name = "smoke";
+  material.name = name;
   return material;
 }

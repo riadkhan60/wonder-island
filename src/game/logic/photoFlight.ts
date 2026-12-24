@@ -21,7 +21,7 @@ import { CARGO_SITE, HEART_BED, LIGHTHOUSE_SITE, PATCHWORK, PATCHWORKS, PIER, SP
 import { wayOf, type CompassPoint } from "@/game/world/compass";
 import type { Point2 } from "@/game/world/types";
 import { newFair, type FairEvent } from "./fairGame";
-import { aroundField, ledOn, letGo, lowPlane, markOf, tickLow, type LowField, type LowGameState } from "./lowFlight";
+import { aroundField, ledOn, letGo, lowPlane, tickLow, type LowField, type LowGameState } from "./lowFlight";
 import type { PlaneInput } from "./plane";
 import { stirred, tried, turnDone } from "./quayGame";
 
@@ -51,14 +51,14 @@ export const PHOTO_THINGS: readonly PhotoThing[] = [
 export const photoThing = (id: PhotoThingId): PhotoThing => PHOTO_THINGS.find((t) => t.id === id)!;
 
 /** Each round's things, how many photos there are, where it is flown and where she comes in. */
-const ROUNDS: readonly { kind: PhotoKind; photos: number; field: Omit<LowField, "pace" | "height" | "mark">; from: Point2 & { yaw: number } }[] = [
+const ROUNDS: readonly { kind: PhotoKind; photos: number; field: Omit<LowField, "pace" | "height">; from: Point2 & { yaw: number } }[] = [
   { kind: "outline", photos: 4, field: { x: 4, z: 28, halfX: 94, halfZ: 78 }, from: { x: 0, z: 44, yaw: Math.PI } },
   { kind: "tent", photos: 3, field: { x: 62, z: -34, halfX: 34, halfZ: 38 }, from: { x: 42, z: -36, yaw: Math.PI / 2 } },
   { kind: "patchwork", photos: 3, field: { x: -62, z: -29, halfX: 34, halfZ: 38 }, from: { x: -42, z: -28, yaw: -Math.PI / 2 } },
 ];
 
 /** The piece of sky a round is flown in. */
-export const photoField = (round: number): LowField => ({ ...ROUNDS[round - 1].field, pace: 10, height: 26, mark: 0 });
+export const photoField = (round: number): LowField => ({ ...ROUNDS[round - 1].field, pace: 10, height: 26 });
 
 export const PHOTO = {
   /** How long the shutter stays open: whatever comes into the frame till then is in the picture. */
@@ -132,13 +132,13 @@ export function startPhotoFlight(at: number, seed: number, now: number): PhotoFl
 /** The photo to find just now, or null when all are. */
 export const askedFor = (s: PhotoFlightState): PhotoAsk | null => s.photos[s.right] ?? null;
 
-/** The thing in the frame just now: the one asked for, if it is anywhere in it, or another, or null. */
+/** The thing in the frame just now, or null; they stand so far apart that there is never more than one. The one asked for counts from further off, the more the child has tried. */
 export function inFrame(s: PhotoFlightState): PhotoThing | null {
-  const { x, z } = markOf(s.plane, photoField(s.round));
+  const { x, z } = s.plane;
   const wanted = askedFor(s)?.thing;
   const more = Math.min(PHOTO.moreMost, s.missed * PHOTO.more + (s.lit ? PHOTO.moreLit : 0));
-  const there = PHOTO_THINGS.filter((t) => Math.hypot(t.x - x, t.z - z) < clamp(t.half * PHOTO.counts, PHOTO.countsLeast, PHOTO.countsMost) + (t.id === wanted ? more : 0));
-  return there.find((t) => t.id === wanted) ?? there[0] ?? null;
+  const near = (t: PhotoThing) => clamp(t.half * PHOTO.counts, PHOTO.countsLeast, PHOTO.countsMost) + (t.id === wanted ? more : 0);
+  return PHOTO_THINGS.find((t) => Math.hypot(t.x - x, t.z - z) < near(t)) ?? null;
 }
 
 /** Where the thing in the photo is; when all are taken, on round the field. */
@@ -170,9 +170,8 @@ export function tickPhotoFlight(state: PhotoFlightState, now: number, hands: Pla
   });
   if (s.phase !== "play") return { state: s, events };
   if (s.shutter !== null) return developed(s, s.shutter, events);
-  const mark = markOf(s.plane, photoField(s.round));
   const to = photoTo(s);
-  const byHerself = s.plane.led && Math.hypot(mark.x - to.x, mark.z - to.z) < PHOTO.near;
+  const byHerself = s.plane.led && Math.hypot(s.plane.x - to.x, s.plane.z - to.z) < PHOTO.near;
   if (!step.press && !byHerself) return { state: s, events };
   events.push({ type: "click" });
   return { state: { ...stirred(s), shutter: s.played, seen: inFrame(s)?.id ?? null }, events };

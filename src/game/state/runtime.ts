@@ -74,6 +74,8 @@ export interface CarryRuntime {
   steer: number;
   /** How fast he is going, in metres a second: his ears stream back with it. */
   speed: number;
+  /** How many times as big he is drawn as anywhere else, where what carries him is a toy on a map; as big as ever if nothing is said. */
+  size?: number;
   /** Where his paws hold on, in his own frame: the paw on his -x side first. Standing, he holds nothing. */
   grips: [CarryGrip, CarryGrip];
 }
@@ -150,7 +152,7 @@ export const runtime = {
   away: [] as readonly NpcId[],
   /** Whether every friend of this world is off racing in the Canyon Cup, their little ones riding with them: drawn on the track, not in their usual places. */
   racing: false,
-  /** Whether those Milo has found, and who still follow him, ride along in that race as well as those who are home: in the Hover Cup, with Kora. */
+  /** Whether those Milo has found, and who still follow him, ride along just now: in the Hover Cup with Kora, or with Milo himself in his plane. */
   foundRide: false,
   /** Where the little ones who come along with Milo wait and watch while he is on a ride they cannot follow him onto, or busy with a game; null while they follow him. */
   waitAt: null as WaitRuntime | null,

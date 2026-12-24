@@ -9,6 +9,7 @@ import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { springyThings } from "@/game/world/bouncers";
 import { starShape } from "../lib/geometry";
+import { HOVERS } from "../lib/hovers";
 import { GEM_RAINBOW } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
@@ -266,5 +267,5 @@ export function Particles() {
     instanced.visible = alive;
   });
 
-  return <instancedMesh ref={mesh} args={[geometry, material, POOL_SIZE]} frustumCulled={false} renderOrder={5} />;
+  return <instancedMesh ref={mesh} args={[geometry, material, POOL_SIZE]} frustumCulled={false} userData={HOVERS} renderOrder={5} />;
 }

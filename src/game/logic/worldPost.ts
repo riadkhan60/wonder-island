@@ -8,18 +8,22 @@
  * lives; and at last two parcels go in one flight, each with nothing but a
  * name.
  *
- * A round mark on the ground shows where a parcel would come down just now.
- * Let go of a little too early or too late, over the water beside the right
- * lawn, it is carried there by the wind. On another lawn Stefan says whose it
- * is and brings the parcel back; in the water it floats, and is tried again.
+ * The parcel hangs on a long rope, just over the ground, and under it is a
+ * round mark: that is where it would come down. Let go of a little too early
+ * or too late, over the water beside the right lawn, it is carried there by
+ * the wind, and over the animal of a lawn it comes down beside it. On another
+ * lawn Stefan says whose it is and brings the parcel back; in the water it
+ * floats, and is tried again.
  */
 import { createRng, shuffle } from "@/game/core/rng";
 import { clamp, smoothstep } from "@/game/core/math";
 import { CONTINENT_IDS, ashore, continent, continentAt, type ContinentId, type HedgeAnimal } from "@/game/world/airfield/continents";
+import { HEDGE_LYING } from "@/game/world/airfield/layout";
 import { GARDEN_MAP, LAGOON } from "@/game/world/airfield/sites";
+import { onLagoon } from "@/game/world/airfield/terrain";
 import type { Point2, Point3 } from "@/game/world/types";
 import { newFair, type FairEvent } from "./fairGame";
-import { aroundField, ledOn, letGo, lowPlane, markOf, tickLow, type LowField, type LowGameState } from "./lowFlight";
+import { aroundField, ledOn, letGo, lowPlane, tickLow, type LowField, type LowGameState } from "./lowFlight";
 import type { PlaneInput } from "./plane";
 import { stepDone, stirred, tried, turnDone } from "./quayGame";
 
@@ -34,15 +38,22 @@ const ROUNDS: readonly { clue: PostClue; flights: number; parcels: number }[] = 
 ];
 
 /** The sky over the garden. */
-export const POST_FIELD: LowField = { x: GARDEN_MAP.x, z: GARDEN_MAP.z, halfX: LAGOON.halfLength + 8, halfZ: LAGOON.halfWidth + 8, pace: 9, height: 8, mark: 2 };
+export const POST_FIELD: LowField = { x: GARDEN_MAP.x, z: GARDEN_MAP.z, halfX: LAGOON.halfLength + 8, halfZ: LAGOON.halfWidth + 8, pace: 9, height: 10 };
 
 export const POST = {
-  /** How long a parcel takes to come down. */
+  /** So high over the ground a parcel hangs on its rope, right under her. */
+  hangs: 4.3,
+  /** How long it takes to come down. */
   fall: 2,
   /** Over the water no further than this from the right lawn the wind carries it there; and so much further for every parcel that has got wet. */
   drift: 2.2,
   driftMore: 1.6,
   driftMost: 8,
+  /** From over the bank of the lagoon it takes a parcel so far out on the water. */
+  afloat: 2,
+  /** So far beside an animal of the hedges, or so far before or behind it, there is room for a parcel; and so far from one that lies on its plate, counted from where that ends. */
+  beside: { x: 2.4, z: 2.2 },
+  besideLying: { x: 1.25, z: 1.05 },
   /** Seconds after which the right lawn lights up by itself. */
   litTime: 18,
   /** By herself she lets go of a parcel this near to the middle of its lawn. */
@@ -97,11 +108,25 @@ export function startWorldPost(at: number, seed: number, now: number): WorldPost
   return { ...fair, need: count, clue, flights, wanted: flights[0], falling: null, wet: 0, landed: [], pressed: false, plane };
 }
 
-/** The mark: where a parcel let go of now would come down, and on whose lawn, or null for the water. */
+/** The place itself, or if the animal of that lawn is there, the nearest one right beside it, before it or behind it that is still on the lawn. In the round that asks for the animals they lie on their plates, and take up more of it. */
+function besideAnimal(clue: PostClue, id: ContinentId, { x, z }: Point2): Point2 {
+  const { middle, animal } = continent(id);
+  const { besideLying: room } = POST;
+  const beside = clue === "animal" ? { x: HEDGE_LYING.half[animal] + room.x, z: HEDGE_LYING.long + room.z } : POST.beside;
+  if (Math.abs(x - middle.x) >= beside.x || Math.abs(z - middle.z) >= beside.z) return { x, z };
+  const sides = [-1, 1].flatMap((side): Point2[] => [{ x: middle.x + side * beside.x, z }, { x, z: middle.z + side * beside.z }]);
+  // Where the coast is too near for that, there is lawn at least on both sides of its middle.
+  const middles = [-1, 1].map((side): Point2 => ({ x: middle.x + side * beside.x, z: middle.z }));
+  const away = (at: Point2) => Math.hypot(at.x - x, at.z - z);
+  const nearest = (all: Point2[]) => all.filter((at) => continentAt(at.x, at.z) === id).sort((a, b) => away(a) - away(b))[0];
+  return nearest(sides) ?? nearest(middles) ?? { x, z };
+}
+
+/** Where a parcel let go of now would come down, and on whose lawn, or null for the water. */
 export function postMark(s: WorldPostState): Point2 & { lands: ContinentId | null } {
-  const { x, z } = markOf(s.plane, POST_FIELD);
+  const { x, z } = s.plane;
   const lands = continentAt(x, z);
-  if (lands) return { x, z, lands };
+  if (lands) return { ...besideAnimal(s.clue, lands, { x, z }), lands };
   const drift = Math.min(POST.driftMost, POST.drift + s.wet * POST.driftMore);
   let best: (Point2 & { lands: ContinentId | null }) | null = null;
   let least = drift;
@@ -109,19 +134,23 @@ export function postMark(s: WorldPostState): Point2 & { lands: ContinentId | nul
     const coast = ashore(id, x, z);
     if (coast.distance > least) continue;
     least = coast.distance;
-    best = { x: coast.x, z: coast.z, lands: id };
+    best = { ...besideAnimal(s.clue, id, coast), lands: id };
   }
-  return best ?? { x, z, lands: null };
+  return best ?? { ...onLagoon(x, z, POST.afloat), lands: null };
 }
 
-/** Where the parcel is that is on its way down, or null: from under Buttercup forward to the mark, quickly till its parachute is open. */
+/** It sinks a little slower till its parachute is open, for so much of its way down; and the wind takes it to one side in so much of that time for every metre, but in no less and no more than these. */
+const SINK = { slow: 0.4, side: 0.0875, least: 0.3, most: 0.7 } as const;
+
+/** Where the parcel is that is on its way down, and how high over the ground, or null. The wind takes it to one side first, clear of whatever stands there. */
 export function parcelAt(s: WorldPostState): Point3 | null {
   if (!s.falling) return null;
   const { from, to, since } = s.falling;
   const t = clamp((s.played - since) / POST.fall, 0, 1);
-  const on = smoothstep(0, 0.7, t);
-  const down = 1 - (0.8 * t + 0.2 * smoothstep(0, 0.35, t));
-  return { x: from.x + (to.x - from.x) * on, y: 0.4 + (POST_FIELD.height - 1.2) * down, z: from.z + (to.z - from.z) * on };
+  const { slow, side, least, most } = SINK;
+  const on = smoothstep(0, clamp(Math.hypot(to.x - from.x, to.z - from.z) * side, least, most), t);
+  const sunk = (t < slow ? (t * t) / (2 * slow) : t - slow / 2) / (1 - slow / 2);
+  return { x: from.x + (to.x - from.x) * on, y: POST.hangs * (1 - sunk), z: from.z + (to.z - from.z) * on };
 }
 
 /** The middle of the lawn she is nearest to of those that are asked for; when all is brought, on round the garden. */
@@ -147,7 +176,7 @@ export function tickWorldPost(state: WorldPostState, now: number, hands: PlaneIn
   if (s.phase !== "play") return { state: s, events };
   if (s.falling) return s.played - s.falling.since < POST.fall ? { state: s, events } : arrived(s, s.falling, events);
   const mark = postMark(s);
-  const byHerself = s.plane.led && mark.lands !== null && s.wanted.includes(mark.lands) && Math.hypot(mark.x - continent(mark.lands).middle.x, mark.z - continent(mark.lands).middle.z) < POST.near;
+  const byHerself = s.plane.led && mark.lands !== null && s.wanted.includes(mark.lands) && Math.hypot(s.plane.x - continent(mark.lands).middle.x, s.plane.z - continent(mark.lands).middle.z) < POST.near;
   if (!step.press && !byHerself) return { state: s, events };
   events.push({ type: "drop" });
   return { state: { ...stirred(s), falling: { from: { x: s.plane.x, z: s.plane.z }, to: { x: mark.x, z: mark.z }, lands: mark.lands, since: s.played } }, events };

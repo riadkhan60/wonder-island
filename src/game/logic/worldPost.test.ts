@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CONTINENTS, CONTINENT_IDS, ashore, continent, continentAt, type ContinentId } from "@/game/world/airfield/continents";
+import { HEDGE_ANIMALS, HEDGE_LYING, SLAB_TOP } from "@/game/world/airfield/layout";
 import { GARDEN_MAP } from "@/game/world/airfield/sites";
+import { lagoonDistance } from "@/game/world/airfield/terrain";
+import type { Point2 } from "@/game/world/types";
 import { pointAt } from "@/test/airfieldGames";
 import { AIRFIELD_SKY } from "./airfieldSite";
 import { LOW } from "./lowFlight";
@@ -46,8 +49,8 @@ function play(round: number, seed: number, child: Child, { fps = 60, most = 400,
   return { state, events, took: i / fps };
 }
 const of = <T extends WorldPostEvent["type"]>(events: readonly WorldPostEvent[], type: T) => events.filter((e): e is Extract<WorldPostEvent, { type: T }> => e.type === type);
-/** Set down over a place, with the mark on it, flying east. */
-const over = (s: WorldPostState, x: number, z: number): WorldPostState => ({ ...s, plane: { ...s.plane, x: x - POST_FIELD.mark, z, yaw: Math.PI / 2, turning: 0 } });
+/** Set down over a place, flying east. */
+const over = (s: WorldPostState, x: number, z: number): WorldPostState => ({ ...s, plane: { ...s.plane, x, z, yaw: Math.PI / 2, turning: 0 } });
 const press: PlaneInput = { steer: 1, throttle: 0, brake: 0, hop: true };
 
 describe("the World Garden's post", () => {
@@ -121,9 +124,9 @@ describe("World Post", () => {
     }
   });
 
-  it("lets a parcel down under its parachute to where the mark was, and only one at a time", () => {
+  it("lets a parcel down under its parachute from the end of its rope to the ground right under it, and only one at a time", () => {
     const start = startWorldPost(1, 8, 0);
-    const { middle } = continent("africa");
+    const middle = { x: continent("africa").middle.x + 3.5, z: continent("africa").middle.z };
     let s: WorldPostState = { ...over(start, middle.x, middle.z), wanted: ["africa"], flights: [["africa"], ["asia"], ["europe"]] };
     expect(postMark(s).lands).toBe("africa");
     const let1 = tickWorldPost(s, 1 / 60, press);
@@ -131,18 +134,16 @@ describe("World Post", () => {
     expect(kinds(let1.events)).toContain("drop");
     const mark = s.falling!.to;
     expect(mark).toEqual({ x: postMark(s).x, z: postMark(s).z });
+    expect(mark).toEqual({ x: s.plane.x, z: s.plane.z });
     expect(Math.hypot(mark.x - middle.x, mark.z - middle.z)).toBeLessThan(0.3);
-    const from = parcelAt(s)!;
-    expect(from.y).toBeGreaterThan(POST_FIELD.height - 1.5);
-    let [low, off, t] = [Infinity, POST_FIELD.mark + 0.1, 1 / 60];
+    expect(parcelAt(s)!.y).toBeCloseTo(POST.hangs, 1);
+    let [low, t] = [Infinity, 1 / 60];
     const events: WorldPostEvent[] = [];
     while (s.falling) {
       const at = parcelAt(s)!;
       expect(at.y).toBeLessThanOrEqual(low);
       low = at.y;
-      // From under Buttercup forward to the mark.
-      expect(Math.hypot(at.x - mark.x, at.z - mark.z)).toBeLessThanOrEqual(off + 1e-9);
-      off = Math.hypot(at.x - mark.x, at.z - mark.z);
+      expect(at).toMatchObject(mark);
       // Pressing again does nothing while it is on its way, held down or not.
       const step = tickWorldPost(s, (t += 1 / 60), { ...press, hop: Math.floor(t * 8) % 2 === 0 });
       events.push(...step.events);
@@ -150,8 +151,7 @@ describe("World Post", () => {
     }
     expect(t).toBeGreaterThan(1.4);
     expect(t).toBeLessThan(3);
-    expect(low).toBeLessThan(0.6);
-    expect(off).toBeLessThan(0.1);
+    expect(low).toBeLessThan(0.1);
     expect(kinds(events).filter((k) => k === "drop")).toEqual([]);
     expect(of(events, "post")).toEqual([{ type: "post", at: "africa", animal: "giraffe", left: 0 }]);
     expect(s.landed).toEqual([{ at: "africa", x: mark.x, z: mark.z }]);
@@ -166,6 +166,97 @@ describe("World Post", () => {
     expect(drops).toBe(1);
   });
 
+  it("comes down beside the animal of a lawn and never on it, as near as can be to where it was let go, and still on that lawn", () => {
+    const start = startWorldPost(1, 8, 0);
+    for (const { id, middle } of CONTINENTS) {
+      let moved = 0;
+      for (let dx = -3.75; dx <= 3.75; dx += 0.5) {
+        for (let dz = -3.75; dz <= 3.75; dz += 0.5) {
+          const at = { x: middle.x + dx, z: middle.z + dz };
+          if (continentAt(at.x, at.z) !== id) continue;
+          const mark = postMark(over(start, at.x, at.z));
+          expect(mark.lands).toBe(id);
+          expect(continentAt(mark.x, mark.z), `${id} ${dx}, ${dz}`).toBe(id);
+          const clear = Math.abs(mark.x - middle.x) >= POST.beside.x - 1e-9 || Math.abs(mark.z - middle.z) >= POST.beside.z - 1e-9;
+          expect(clear, `${id} ${dx}, ${dz}`).toBe(true);
+          const far = Math.hypot(mark.x - at.x, mark.z - at.z);
+          if (far === 0) continue;
+          moved++;
+          // Straight to a side, and to the nearest one, but for where the coast is too near.
+          expect(mark.x === at.x || mark.z === at.z).toBe(true);
+          expect(far).toBeLessThanOrEqual(POST.beside.x + Math.abs(dx));
+          const near = Math.min(POST.beside.x - Math.abs(dx), POST.beside.z - Math.abs(dz));
+          if (id !== "australia" && id !== "antarctica") expect(far, `${id} ${dx}, ${dz}`).toBeCloseTo(near, 6);
+        }
+      }
+      expect(moved, id).toBeGreaterThan(20);
+    }
+    // Right over it there is a side as well.
+    const { x, z } = continent("asia").middle;
+    const beside = postMark(over(start, x, z));
+    expect(Math.hypot(beside.x - x, beside.z - z)).toBeCloseTo(POST.beside.z, 6);
+  });
+
+  it("comes down beside the animal that lies there in the round that asks for the animals, and still on that lawn", () => {
+    const start = startWorldPost(2, 8, 0);
+    const room = POST.beside.x - HEDGE_ANIMALS[0].radius;
+    for (const { continent: id, animal, x, z } of HEDGE_ANIMALS) {
+      const broad = HEDGE_LYING.half[animal] + room;
+      const long = HEDGE_LYING.long + room - 0.2;
+      const faults: string[] = [];
+      let [moved, all] = [0, 0];
+      // So closely that the few places are among them from which only the way along the middle of the animal leads to lawn.
+      for (let dx = -5.25; dx <= 5.25; dx += 0.15) {
+        for (let dz = -5.25; dz <= 5.25; dz += 0.15) {
+          const at = { x: x + dx, z: z + dz };
+          if (continentAt(at.x, at.z) !== id) continue;
+          all++;
+          const mark = postMark(over(start, at.x, at.z));
+          const far = Math.hypot(mark.x - at.x, mark.z - at.z);
+          const clear = Math.abs(mark.x - x) >= broad - 1e-6 || Math.abs(mark.z - z) >= long - 1e-6;
+          if (mark.lands !== id || continentAt(mark.x, mark.z) !== id || !clear) faults.push(`${dx}, ${dz}: comes to ${(mark.x - x).toFixed(2)}, ${(mark.z - z).toFixed(2)}`);
+          // It stays where it was let go of if it does not come down on the animal, and never goes right over it if there is lawn on its own side.
+          if (Math.abs(dx) >= broad || Math.abs(dz) >= long) {
+            if (far > 1e-9) faults.push(`${dx}, ${dz}: moved by ${far.toFixed(2)}`);
+            continue;
+          }
+          if (far > 0) moved++;
+          if (continentAt(x + Math.sign(dx) * broad, at.z) === id && far > broad - Math.abs(dx) + 1e-6) faults.push(`${dx}, ${dz}: goes ${far.toFixed(2)} m`);
+        }
+      }
+      expect(faults, id).toEqual([]);
+      expect(moved, id).toBeGreaterThan(20);
+      expect(all, id).toBeGreaterThan(moved);
+    }
+  });
+
+  it("hangs just over the ground, but clear of everything that stands in the garden, and well under Buttercup", () => {
+    for (const { height } of HEDGE_ANIMALS) expect(POST.hangs).toBeGreaterThan(SLAB_TOP + height);
+    expect(POST.hangs).toBeLessThan(POST_FIELD.height / 2);
+    expect(POST_FIELD.height - POST.hangs).toBeGreaterThan(5);
+  });
+
+  it("is blown to the shore as it comes down, all the way and without a jump", () => {
+    const s = over({ ...startWorldPost(1, 8, 0), wanted: ["australia"], flights: [["australia"], ["asia"], ["europe"]] }, 29.2, -52);
+    expect(continentAt(29.2, -52)).toBeNull();
+    expect(postMark(s).lands).toBe("australia");
+    let now = tickWorldPost(s, 1 / 60, press).state;
+    const { from, to } = now.falling!;
+    expect(from).toEqual({ x: now.plane.x, z: now.plane.z });
+    expect(continentAt(to.x, to.z)).toBe("australia");
+    const far = Math.hypot(to.x - from.x, to.z - from.z);
+    expect(far).toBeGreaterThan(0.5);
+    let [t, was]: [number, Point2] = [1 / 60, from];
+    while (now.falling) {
+      const at = parcelAt(now)!;
+      expect(Math.hypot(at.x - was.x, at.z - was.z)).toBeLessThan(far * 0.05);
+      expect(Math.hypot(at.x - to.x, at.z - to.z)).toBeLessThanOrEqual(Math.hypot(was.x - to.x, was.z - to.z) + 1e-9);
+      was = at;
+      now = tickWorldPost(now, (t += 1 / 60), null).state;
+    }
+    expect(Math.hypot(was.x - to.x, was.z - to.z)).toBeLessThan(0.05);
+  });
+
   it("is carried by the wind to the lawn it is for if it would only just miss it, but lies where it falls on any other", () => {
     const s: WorldPostState = { ...startWorldPost(3, 8, 0), wanted: ["australia", "south-america"] };
     let [carried, wet, dry] = [0, 0, 0];
@@ -175,7 +266,9 @@ describe("World Post", () => {
         const on = continentAt(x, z);
         if (on) {
           dry++;
-          expect(at).toEqual({ x: expect.closeTo(x, 6), z: expect.closeTo(z, 6), lands: on });
+          const { middle } = continent(on);
+          const animal = Math.abs(x - middle.x) < POST.beside.x && Math.abs(z - middle.z) < POST.beside.z;
+          if (!animal) expect(at).toEqual({ x: expect.closeTo(x, 6), z: expect.closeTo(z, 6), lands: on });
           continue;
         }
         const off = Math.min(...s.wanted.map((id) => Math.min(...continent(id).lands.map((land) => shore(land, x, z)))));
@@ -209,6 +302,25 @@ describe("World Post", () => {
     expect(carried).toBeGreaterThan(20);
     expect(wet).toBeGreaterThan(300);
     expect(dry).toBeGreaterThan(300);
+  });
+
+  it("is blown out to the water if it is let go over the bank of the lagoon, so that a splash is always a splash", () => {
+    const s: WorldPostState = { ...startWorldPost(3, 8, 0), wanted: ["africa"] };
+    let bank = 0;
+    for (let x = -POST_FIELD.halfX; x <= POST_FIELD.halfX; x += 2) {
+      for (let z = -POST_FIELD.halfZ; z <= POST_FIELD.halfZ; z += 2) {
+        const [fromX, fromZ] = [POST_FIELD.x + x, POST_FIELD.z + z];
+        const at = postMark(over(s, fromX, fromZ));
+        if (at.lands) continue;
+        expect(lagoonDistance(at.x, at.z), `${fromX}, ${fromZ}`).toBeLessThan(-1.2);
+        expect(continentAt(at.x, at.z), `${fromX}, ${fromZ}`).toBeNull();
+        if (lagoonDistance(fromX, fromZ) < -2) expect(at).toEqual({ x: fromX, z: fromZ, lands: null });
+        else bank++;
+        // No further than it has to go, on the way to the middle.
+        expect(Math.hypot(at.x - fromX, at.z - fromZ), `${fromX}, ${fromZ}`).toBeLessThan(Math.max(0, lagoonDistance(fromX, fromZ)) + 2.5);
+      }
+    }
+    expect(bank).toBeGreaterThan(300);
   });
 
   it("says whose lawn it is if it is not the one, and lights the right one after two of those", () => {
@@ -266,8 +378,14 @@ describe("World Post", () => {
   it("flies herself there for a child who touches nothing, and lets the parcel go", () => {
     for (const round of [1, 2, 3]) {
       for (const seed of [11, 12]) {
-        const { state, events, took } = play(round, seed, nobody);
+        // She lets go near the middle of a lawn, where a child sees at once which one it is.
+        const drops: number[] = [];
+        const { state, events, took } = play(round, seed, nobody, {
+          look: ({ falling, plane }, told) => told.forEach((e) => e.type === "drop" && drops.push(far({ plane } as WorldPostState, falling!.lands!))),
+        });
         expect(state.phase).toBe("done");
+        expect(drops).toHaveLength(state.landed.length);
+        expect(Math.max(...drops)).toBeLessThan(POST.near + 0.01);
         expect(of(events, "other")).toEqual([]);
         expect(took).toBeGreaterThan(30);
         expect(took).toBeLessThan(170);

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { TAU, angleDelta } from "@/game/core/math";
 import { createRng, randRange } from "@/game/core/rng";
-import { LOW, lowCraft, lowPlane, markOf, stepLow, type LowField, type LowPlane } from "./lowFlight";
+import { LOW, lowCraft, lowPlane, stepLow, type LowField, type LowPlane } from "./lowFlight";
 import { PLANE, planePose, type PlaneInput } from "./plane";
 
-const FIELD: LowField = { x: 10, z: -40, halfX: 40, halfZ: 30, pace: 10, height: 12, mark: 2 };
+const FIELD: LowField = { x: 10, z: -40, halfX: 40, halfZ: 30, pace: 10, height: 12 };
 /** So wide that nobody comes to its edge. */
 const WIDE: LowField = { ...FIELD, halfX: 900, halfZ: 900 };
 const NOTHING: PlaneInput = { steer: 0, throttle: 0, brake: 0 };
@@ -161,12 +161,5 @@ describe("flying low over something to be looked at", () => {
     const plane = fly(start({ yaw: 1 }), 0.4, push(2));
     expect(drawn(plane)).toMatchObject({ x: plane.x, z: plane.z, yaw: plane.yaw });
     expect(lowCraft(plane, FIELD)).toMatchObject({ airborne: true, speed: plane.speed, lift: 0, touching: false });
-  });
-
-  it("has a mark on the ground in front of her, as far as the field says", () => {
-    const plane = start({ yaw: TAU / 4 });
-    expect(markOf(plane, FIELD).x).toBeCloseTo(plane.x + 2, 6);
-    expect(markOf(plane, FIELD).z).toBeCloseTo(plane.z, 6);
-    expect(markOf({ ...plane, yaw: 0 }, { ...FIELD, mark: 8 }).z).toBeCloseTo(plane.z + 8, 6);
   });
 });

@@ -21,7 +21,7 @@ import type { Place } from "../peaks/rides";
 import { airfieldView } from "./airfieldView";
 import { DISC, DUST, SPRAY } from "./palette";
 import { blade, discOf, discShade, planeShade, planeShadow, shadowSquare } from "./planeRide";
-import { buildGliderRider, buildPlane, buildPropeller, buildWheel, GLIDER_SEATS, pilotSteps, PLANE_DETAIL, PLANE_WHEELS, planeSteps, PROPELLER, WHEEL, wholePlane } from "./planes";
+import { buildGliderRider, buildNest, buildPlane, buildPropeller, buildWheel, GLIDER_SEATS, pilotSteps, PLANE_DETAIL, PLANE_WHEELS, planeSteps, PROPELLER, WHEEL, wholePlane } from "./planes";
 import { LOOP_RIBBON, smokeMaterial, Trail, WAKE, wakePlace } from "./trail";
 
 /** As many planes as there ever are at once. */
@@ -35,7 +35,7 @@ const step = new THREE.Matrix4();
 const position = new THREE.Vector3();
 const quaternion = new THREE.Quaternion();
 const turned = new THREE.Euler(0, 0, 0, "YXZ");
-const one = new THREE.Vector3(1, 1, 1);
+const scale = new THREE.Vector3();
 const flat: Place = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
 
 /** Slower than this, in metres a second, she leaves no foam behind her. */
@@ -127,7 +127,8 @@ function softMaterial(name: string, shade: (u: number, v: number) => number, loo
  * The planes of Skylark Airfield, where the piece that runs them has them:
  * Buttercup, whether Milo flies her, has left her standing or has jumped out of
  * her, and his seven friends' beside them, or with the friends in them in the
- * Ring Race, where the gliders he has found ride along with Suki. The friends'
+ * Ring Race, where the gliders he has found ride along with Suki; in the games
+ * that are flown low they ride with Milo, in cups of the same kind. The friends'
  * planes are drawn all together, each simpler the further off. Propellers turn,
  * and are a soft disc once they are quick; under every plane lies a soft shadow
  * in the shape of one, that tells where in the air she is. As Buttercup loops
@@ -139,7 +140,7 @@ export function PlaneField() {
   const { blobShadow } = useWorldLook();
   const field = useField();
   const made = useMemo(
-    () => ({ milo: buildPlane("milo"), wheel: buildWheel(), propeller: buildPropeller(), glider: buildGliderRider(), disc: new THREE.PlaneGeometry(2, 2), shade: shadowSquare() }),
+    () => ({ milo: buildPlane("milo"), wheel: buildWheel(), propeller: buildPropeller(), cups: buildNest(), glider: buildGliderRider(), disc: new THREE.PlaneGeometry(2, 2), shade: shadowSquare() }),
     [],
   );
   const materials = useMemo(
@@ -178,6 +179,7 @@ export function PlaneField() {
   const milo = useRef<THREE.Mesh>(null);
   const holder = useRef<THREE.Group>(null);
   const wheels = useRef<THREE.InstancedMesh>(null);
+  const cups = useRef<THREE.Mesh>(null);
   const propellers = useRef<THREE.InstancedMesh>(null);
   const discs = useRef<THREE.InstancedMesh>(null);
   const shades = useRef<THREE.InstancedMesh>(null);
@@ -188,7 +190,7 @@ export function PlaneField() {
   const rolled = useRef({ round: 0, at: 0 });
 
   useFrame((three) => {
-    const { planes, racing } = airfieldView;
+    const { planes, racing, aboard } = airfieldView;
     const since = Math.max(0, Math.min(0.1, runtime.time - rolled.current.at));
     rolled.current.at = runtime.time;
     const calm = lessMotion?.matches ?? false;
@@ -204,17 +206,18 @@ export function PlaneField() {
     const camera = three.camera as THREE.PerspectiveCamera;
     const sight = { scale: sightScale(three.gl.domElement.height, camera.fov), tolerance: DETAIL_TOLERANCE[tier] };
     const errors = PLANE_DETAIL.slice(0, drawing?.levels ?? 1);
-    const riding = racing ? Math.min(useProgressStore.getState().progress.airfield.found.length, GLIDER_SEATS.length) : 0;
-    for (const mesh of [milo.current, wheels.current, gliders.current]) if (mesh) mesh.visible = false;
+    const riding = racing || aboard ? Math.min(useProgressStore.getState().progress.airfield.found.length, GLIDER_SEATS.length) : 0;
+    for (const mesh of [milo.current, wheels.current, cups.current, gliders.current]) if (mesh) mesh.visible = false;
     drawing?.begin();
     let [seen, quick] = [0, 0];
-    for (const { pilot, place, spin, flown, rolls, loops, floats } of planes) {
-      matrix.compose(position.set(place.x, place.y, place.z), quaternion.setFromEuler(turned.set(place.pitch, place.yaw, place.roll)), one);
+    for (const { pilot, place, size, spin, flown, rolls, loops, floats } of planes) {
+      matrix.compose(position.set(place.x, place.y, place.z), quaternion.setFromEuler(turned.set(place.pitch, place.yaw, place.roll)), scale.setScalar(size));
       if (pilot === "milo") {
         if (milo.current && wheels.current) {
           milo.current.visible = wheels.current.visible = true;
           milo.current.position.copy(position);
           milo.current.quaternion.copy(quaternion);
+          milo.current.scale.copy(scale);
           rolled.current.round = rollWheel(rolled.current.round, rolls, since, WHEEL.radius) % (Math.PI * 2);
           PLANE_WHEELS.forEach((at, i) => wheels.current?.setMatrixAt(i, step.makeRotationX(rolled.current.round).setPosition(...at).premultiply(matrix)));
           wheels.current.instanceMatrix.needsUpdate = true;
@@ -226,14 +229,20 @@ export function PlaneField() {
         continue;
       }
       propellers.current?.setMatrixAt(seen, step.makeRotationZ(blade(spin, calm)).setPosition(...PROPELLER.at).premultiply(matrix));
-      shades.current?.setMatrixAt(seen++, planeShadow(place, step));
+      shades.current?.setMatrixAt(seen++, planeShadow(place, step, size));
       const open = discOf(spin) * PROPELLER.radius;
       if (open > 0) discs.current?.setMatrixAt(quick++, step.makeScale(open, open, 1).setPosition(PROPELLER.at[0], PROPELLER.at[1], PROPELLER.at[2] + 0.02).premultiply(matrix));
-      if (pilot === "suki" && gliders.current && riding > 0) {
+      if (pilot === (aboard ? "milo" : "suki") && gliders.current && riding > 0) {
         for (let i = 0; i < riding; i++) {
           // They peep out a little now and then, one after another.
           const [x, y, z] = GLIDER_SEATS[i];
           gliders.current.setMatrixAt(i, step.makeTranslation(x, y + (calm ? 0 : Math.max(0, Math.sin(runtime.time * 3 + i * 1.9)) * 0.03), z).premultiply(matrix));
+        }
+        if (cups.current && aboard) {
+          cups.current.visible = true;
+          cups.current.position.copy(position);
+          cups.current.quaternion.copy(quaternion);
+          cups.current.scale.copy(scale);
         }
         gliders.current.count = riding;
         gliders.current.visible = true;
@@ -257,7 +266,8 @@ export function PlaneField() {
       <instancedMesh name="Buttercup's wheels" ref={wheels} args={[made.wheel, solidMaterial, PLANE_WHEELS.length]} frustumCulled={false} visible={false} />
       <group name="the friends' planes" ref={holder} />
       <instancedMesh name="propellers" ref={propellers} args={[made.propeller, solidMaterial, MOST]} frustumCulled={false} visible={false} />
-      <instancedMesh name="gliders in the race" ref={gliders} args={[made.glider, solidMaterial, GLIDER_SEATS.length]} frustumCulled={false} visible={false} />
+      <mesh name="cups on Buttercup" ref={cups} geometry={made.cups} material={solidMaterial} visible={false} />
+      <instancedMesh name="gliders riding along" ref={gliders} args={[made.glider, solidMaterial, GLIDER_SEATS.length]} frustumCulled={false} visible={false} />
       <instancedMesh name="plane shadows" ref={shades} args={[made.shade, materials.shade, MOST]} frustumCulled={false} visible={false} renderOrder={1} />
       <mesh name="wake" ref={foam} geometry={wake.geometry} material={materials.smoke} frustumCulled={false} visible={false} renderOrder={2} />
       <mesh name="loop smoke" ref={smoke} geometry={ribbon.geometry} material={materials.smoke} frustumCulled={false} visible={false} renderOrder={3} />

@@ -189,6 +189,19 @@ describe("Milo in his plane", () => {
     }
   });
 
+  it("sits just as well in her where she is drawn bigger, and is as much bigger himself", () => {
+    for (const plane of [flying(0, 0, 0.8), { ...flying(20, 0, 2), turning: 1 }]) {
+      const at = drawn(plane);
+      const [as, bigger] = [1, 1.8].map((size) => carryInPlane(at, plane, newCarry(), size));
+      expect([as.size, bigger.size]).toEqual([1, 1.8]);
+      const [x, y, z] = localPoint(at, bigger);
+      expect(Math.hypot(x, y - PLANE_SEAT.y * 1.8, z - PLANE_SEAT.z * 1.8)).toBeLessThan(1e-9);
+      // His paws hold on in his own measure.
+      expect(bigger.grips).toEqual(as.grips);
+      expect([bigger.yaw, bigger.pitch, bigger.roll]).toEqual([as.yaw, as.pitch, as.roll]);
+    }
+  });
+
   it("jumps out from where he sits", () => {
     const plane = flying(0, 0, 0);
     expect(carryInPlane(drawn(plane), plane, newCarry()).y).toBeCloseTo(plane.y + PLANE.seat - PLAYER.centerHeight, 9);
@@ -444,6 +457,22 @@ describe("her soft shadow", () => {
       expect(Math.hypot(wing.x, wing.z)).toBeLessThan(PLANE.wing + 0.8);
       expect(Math.abs(Math.sin(Math.atan2(-wing.z, wing.x) - plane.yaw))).toBeLessThan(0.05);
     }
+  });
+
+  it("is as much bigger as she is", () => {
+    const at = drawn(flying(0, 125, 1, 8));
+    const [as, bigger] = [1, 1.8].map((size) => {
+      const [across, up, along, middle] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+      planeShadow(at, new THREE.Matrix4(), size).extractBasis(across, up, along);
+      const { x, y, z } = middle.setFromMatrixPosition(planeShadow(at, new THREE.Matrix4(), size));
+      return { across: across.length(), along: along.length(), x, y, z };
+    });
+    expect(bigger.across / as.across).toBeCloseTo(1.8, 6);
+    expect(bigger.along / as.along).toBeCloseTo(1.8, 6);
+    // Its middle lies as many times as far behind hers.
+    expect([bigger.x - at.x, bigger.z - at.z]).toEqual([expect.closeTo((as.x - at.x) * 1.8, 6), expect.closeTo((as.z - at.z) * 1.8, 6)]);
+    expect(Math.hypot(as.x - at.x, as.z - at.z)).toBeGreaterThan(0.1);
+    expect(bigger.y).toBeCloseTo(as.y, 6);
   });
 
   it("is drawn with its front to her nose, on a square that lies face up", () => {

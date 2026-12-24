@@ -10,6 +10,7 @@ import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import type { TreasureSpec } from "@/game/world/types";
+import { HOVERS } from "../lib/hovers";
 import { getGlowTexture } from "../lib/materials";
 import { GEM_RAINBOW } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
@@ -165,8 +166,8 @@ export function Treasures() {
   if (items.length === 0) return null;
   return (
     <>
-      <instancedMesh ref={bodies} args={[gemGeometry, gemMaterial, items.length]} frustumCulled={false} castShadow />
-      <instancedMesh ref={halos} args={[haloGeometry, haloMaterial, items.length]} frustumCulled={false} renderOrder={4} />
+      <instancedMesh ref={bodies} args={[gemGeometry, gemMaterial, items.length]} frustumCulled={false} userData={HOVERS} castShadow />
+      <instancedMesh ref={halos} args={[haloGeometry, haloMaterial, items.length]} frustumCulled={false} userData={HOVERS} renderOrder={4} />
     </>
   );
 }

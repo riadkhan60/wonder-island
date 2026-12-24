@@ -112,9 +112,10 @@ export function planePlace(plane: Plane, { pitch, roll, lean, sunk }: Bearing, n
   return turnedAbout(pose, pitch - roundLoop(plane) + afloat * ROCK.pitch * Math.sin(now * ROCK.pitchEvery), side + afloat * ROCK.roll * Math.sin(now * ROCK.rollEvery + 1), out);
 }
 
-/** Milo in his plane, wherever she is drawn: on her seat, a paw on each grip, leaning with the wheel. */
-export function carryInPlane(place: Place, plane: Pick<Plane, "steer" | "speed">, out: CarryRuntime): CarryRuntime {
-  Object.assign(out, seatOn(place, [0, PLANE_SEAT.y, PLANE_SEAT.z]));
+/** Milo in his plane, wherever she is drawn, and however many times as big: on her seat, a paw on each grip, leaning with the wheel. */
+export function carryInPlane(place: Place, plane: Pick<Plane, "steer" | "speed">, out: CarryRuntime, size = 1): CarryRuntime {
+  Object.assign(out, seatOn(place, [0, PLANE_SEAT.y * size, PLANE_SEAT.z * size]));
+  out.size = size;
   out.pose = "sit";
   out.steer = plane.steer;
   out.speed = plane.speed;
@@ -291,12 +292,13 @@ const lying = new THREE.Euler(0, 0, 0, "YXZ");
 const spot = new THREE.Vector3();
 const size = new THREE.Vector3();
 
-/** Where her soft shadow lies: the matrix that puts a flat square two metres across on what is straight below her. */
-export function planeShadow(place: Place, out: THREE.Matrix4): THREE.Matrix4 {
+/** Where her soft shadow lies: the matrix that puts a flat square two metres across on what is straight below her, however many times as big she is drawn. */
+export function planeShadow(place: Place, out: THREE.Matrix4, big = 1): THREE.Matrix4 {
   const world = getWorld("airfield");
-  const [x, z] = [place.x + Math.sin(place.yaw) * SHADOW.behind, place.z + Math.cos(place.yaw) * SHADOW.behind];
+  const behind = SHADOW.behind * big;
+  const [x, z] = [place.x + Math.sin(place.yaw) * behind, place.z + Math.cos(place.yaw) * behind];
   const under = shadowFloor(world, place);
   const floor = under.level ? under.y : AIRFIELD_SKY.roads.support(place.x, place.z);
   const { pitch, roll } = under.level ? { pitch: 0, roll: 0 } : tiltOf(place);
-  return out.compose(spot.set(x, floor + SHADOW.over, z), flat.setFromEuler(lying.set(pitch, place.yaw, roll)), size.set(SHADOW.across, 1, SHADOW.along));
+  return out.compose(spot.set(x, floor + SHADOW.over, z), flat.setFromEuler(lying.set(pitch, place.yaw, roll)), size.set(SHADOW.across * big, 1, SHADOW.along * big));
 }

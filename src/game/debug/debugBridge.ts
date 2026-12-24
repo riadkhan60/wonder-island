@@ -6,6 +6,7 @@ import { holdJump, input, queueJump } from "@/game/input/input";
 import { layoutStage, stageShape } from "@/game/logic/minigames";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
+import { usePhotoStore } from "@/game/state/photos";
 import { useProgressStore } from "@/game/state/progressStore";
 import { requestTeleport, runtime } from "@/game/state/runtime";
 import { useSettingsStore } from "@/game/state/settingsStore";
@@ -100,6 +101,8 @@ export function installDebugBridge(): () => void {
     game: useGameStore,
     progress: useProgressStore,
     settings: useSettingsStore,
+    /** The photographs of Photo Flight that have been developed. */
+    photos: usePhotoStore,
     runtime,
     input,
     events: gameEvents,

@@ -20,6 +20,7 @@ import { dampShot, newShot } from "../peaks/shots";
 import { airfieldView, type DrawnPlane } from "./airfieldView";
 import type { Pilot } from "./emblems";
 import { carryInPlane, clearOfRoofs, closingFlight, easeBearing, flyShot, newBearing, newWhirl, parkedPlace, planePlace, riderPlace, whirl } from "./planeRide";
+import { isLow, LOW_SIZE, lowShot } from "./lowShots";
 import { isStanding, MiloStands, standFor, standShot, waitFor } from "./standing";
 import { SkyShown } from "./waiting";
 
@@ -29,7 +30,7 @@ const BEFORE_THE_CONTROLLER = -60;
 const FLIES = 4;
 
 const NOBODY: readonly NpcId[] = [];
-const newPlane = (pilot: Pilot): DrawnPlane => ({ pilot, place: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 }, spin: newWhirl(), flown: false, airborne: false, rolls: 0, loops: false, floats: false });
+const newPlane = (pilot: Pilot): DrawnPlane => ({ pilot, place: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 }, size: 1, spin: newWhirl(), flown: false, airborne: false, rolls: 0, loops: false, floats: false });
 
 /**
  * Runs Skylark Airfield's games and its flying every frame. Between games it
@@ -47,7 +48,7 @@ export function AirfieldGames() {
     closing: newShot(),
     bearing: newBearing(),
     /** What the camera was told to look at last frame, if anything; the first frame of a view starts right on it. */
-    framed: null as "flight" | "stand" | null,
+    framed: null as "flight" | "map" | "stand" | null,
     /** Where Milo stands in a game that he does not fly in. */
     stands: null as MiloStands | null,
     /** Everybody's plane, kept from frame to frame, whether it is to be seen just now or not. */
@@ -70,7 +71,7 @@ export function AirfieldGames() {
       runtime.waitAt = null;
       runtime.away = NOBODY;
       airfieldView.planes.length = 0;
-      airfieldView.racing = false;
+      airfieldView.racing = airfieldView.aboard = false;
       airfieldView.sky = null;
     },
     [],
@@ -107,6 +108,7 @@ export function AirfieldGames() {
     game = useGameStore.getState();
     const played = game.activity?.game;
     const race: RingRaceState | null = played?.id === "zooming" ? played.state : null;
+    const low = played && isLow(played) ? played : null;
     const since = clamp(now - h.at, 0, 0.1);
     h.at = now;
 
@@ -122,6 +124,7 @@ export function AirfieldGames() {
       const { place } = mine;
       const put = Math.hypot(plane.x - place.x, plane.z - place.z) > FLIES;
       planePlace(plane, easeBearing(h.bearing, plane, now, dt, put), now, place);
+      mine.size = low ? LOW_SIZE : 1;
       mine.flown = seated;
       mine.airborne = plane.airborne;
       mine.rolls = plane.airborne ? 0 : plane.speed;
@@ -148,14 +151,21 @@ export function AirfieldGames() {
     airfieldView.planes.length = count;
     runtime.away = sky ? sky.planes.map(({ pilot }) => pilot) : NOBODY;
     airfieldView.racing = race !== null;
-    runtime.racing = runtime.foundRide = race !== null;
+    airfieldView.aboard = low !== null;
+    runtime.racing = race !== null;
+    runtime.foundRide = race !== null || low !== null;
 
-    // --- Milo in his seat, and the camera behind him; once a race is over it goes round to where his face is seen. ---
+    // --- Milo in his seat, and the camera behind him, or high over him as over a map; once a race is over it goes round to where his face is seen. ---
     const ending = race !== null && (race.phase === "finish" || race.phase === "done");
     h.homeAt = ending ? (h.homeAt ?? now) : null;
-    if (plane && seated) {
-      const aspect = three.size.width / three.size.height;
-      runtime.carry = carryInPlane(airfieldView.planes[0].place, plane, h.carry);
+    const { width, height } = three.size;
+    if (plane && seated) runtime.carry = carryInPlane(airfieldView.planes[0].place, plane, h.carry, airfieldView.planes[0].size);
+    if (low) {
+      runtime.shot = dampShot(h.shot, lowShot(low, width, height, h.target), dt, h.framed !== "map");
+      runtime.shotKeepsMilo = false;
+      h.framed = "map";
+    } else if (plane && seated) {
+      const aspect = width / height;
       const follows = h.framed === "flight";
       airfieldView.heading = follows ? followHeading(airfieldView.heading, plane.yaw, dt) : plane.yaw;
       clearOfRoofs(dampShot(h.shot, flyShot(plane, airfieldView.heading, aspect, h.target), dt, !follows), plane);
@@ -167,7 +177,6 @@ export function AirfieldGames() {
       h.stands.go(standFor(played), dt);
       runtime.carry = h.stands.carry(h.carry);
       runtime.waitAt = waitFor(played);
-      const { width, height } = three.size;
       runtime.shot = dampShot(h.shot, standShot(played, width, height, h.target), dt, h.framed !== "stand");
       runtime.shotKeepsMilo = false;
       h.framed = "stand";

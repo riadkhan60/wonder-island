@@ -84,6 +84,8 @@ export class MiloStands {
 
   carry(out: CarryRuntime): CarryRuntime {
     const { x, y, z, yaw } = this.at;
+    // In a plane over a map he may have been bigger.
+    out.size = 1;
     return carryInCabin({ x, y, z, facing: yaw }, out);
   }
 }

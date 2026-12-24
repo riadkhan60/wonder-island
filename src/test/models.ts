@@ -197,8 +197,8 @@ export function reads(ink: readonly THREE.Vector3[], right: THREE.Vector3, up: T
 }
 
 /** Where the pen goes in a piece of writing that stands up and is read from the south, its middle at nothing: all along the middle of every stroke of it, and near both edges. `weight` is half the width of a stroke. */
-export function penOf(text: string, { size, weight }: { size: number; weight: number }): { x: number; y: number }[] {
-  const strokes = glyphStrokes(text);
+export function penOf(text: string, { size, weight, space }: { size: number; weight: number; space?: number }): { x: number; y: number }[] {
+  const strokes = glyphStrokes(text, space);
   const across = strokes.flat().map(([x]) => x);
   const centre = (Math.min(...across) + Math.max(...across)) / 2;
   return strokes.flatMap((stroke) =>

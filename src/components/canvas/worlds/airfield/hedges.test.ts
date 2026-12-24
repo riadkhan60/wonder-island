@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 import { HEDGE_ANIMALS, SLAB_TOP } from "@/game/world/airfield/layout";
 import { apart, lightness } from "@/test/colours";
 import { bounds, corners, type Face, facesOf, paintedIn, reach, ready, triangles } from "@/test/models";
+import { at, merge } from "../../lib/geometry";
 import { MILO } from "../../lib/palette";
-import { buildHedge, buildHedges, CLIPPED, hedgeSolids } from "./hedges";
+import { buildAnimal, buildFoot, CLIPPED, hedgeSolids } from "./hedges";
 import { HEDGE } from "./palette";
 
 const ANIMALS = HEDGE_ANIMALS.map((spec) => spec.animal);
-const hedges = Object.fromEntries(HEDGE_ANIMALS.map((spec) => [spec.animal, { spec, geometry: buildHedge(spec.animal) }]));
+/** Each of them on its foot, in one piece. */
+const hedges = Object.fromEntries(HEDGE_ANIMALS.map((spec) => [spec.animal, { spec, geometry: merge([buildAnimal(spec.animal), buildFoot(spec.animal)]) }]));
 
 const colourOf = (geometry: THREE.BufferGeometry) => {
   const colours = geometry.attributes.color;
@@ -168,9 +170,8 @@ describe("the animals clipped out of hedges", () => {
     for (const { tone, face } of planted(animal)) if (tone === "pink") expect(face.middle.y).toBeGreaterThan(hedges[animal].spec.height * 0.4);
   });
 
-  it("puts each where it belongs in the garden, and stops Milo at its foot and nowhere else", () => {
-    const all = buildHedges();
-    ready(all);
+  it("looks the way it is said to, and stops Milo at its foot and nowhere else", () => {
+    const all = merge(HEDGE_ANIMALS.map(({ animal, x, y, z, yaw }) => at(hedges[animal].geometry.clone(), { p: [x, y, z], r: [0, yaw, 0] })));
     const eyes = paintedIn(all, MILO.eye);
     const drums = hedgeSolids();
     expect(drums).toHaveLength(HEDGE_ANIMALS.length);
