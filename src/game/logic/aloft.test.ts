@@ -29,6 +29,7 @@ function go(from: At, seconds: number, hands: Hands, begin: (state: Locomotion) 
   let at = { ...from };
   let grounded = !state.chute && !state.jumping;
   let opened = 0;
+  let lifted = 0;
   let time = 0;
   while (time < seconds) {
     const { x: moveX, z: moveZ } = hands(time, at);
@@ -39,6 +40,7 @@ function go(from: At, seconds: number, hands: Hands, begin: (state: Locomotion) 
       tuning,
     );
     if (step.opened) opened++;
+    if (step.lifted) lifted++;
     const next = { x: at.x + step.dx, y: at.y + step.dy, z: at.z + step.dz };
     const cloud = caughtByCloud(CLOUDS, at.y, next);
     const ground = Math.max(world.supportHeight(next.x, next.z), state.chute ? sea : -Infinity);
@@ -54,7 +56,7 @@ function go(from: At, seconds: number, hands: Hands, begin: (state: Locomotion) 
     time += DT;
     if (look(at, state, time) === true) break;
   }
-  return { at, state, opened, time, grounded };
+  return { at, state, opened, lifted, time, grounded };
 }
 
 describe("the soft shadow under him", () => {
@@ -120,8 +122,10 @@ describe("the clouds", () => {
         const angle = (i / 16) * Math.PI * 2;
         const out = { x: Math.cos(angle), z: Math.sin(angle) };
         let hardest = 0;
+        let blown = false;
         const down = go({ x: cloud.x, y: cloud.y, z: cloud.z }, 30, (t) => (t < 1.2 ? out : { x: 0, z: 0 }), undefined, (at, state) => {
           if (state.chute) hardest = Math.max(hardest, -state.vy);
+          if (Math.hypot(at.x - BIG_FAN.x, at.z - BIG_FAN.z) < BIG_FAN.radius) blown = true;
           // Back in the fan's wind he is carried up again: that is another way.
           return at.y < cloud.y - 1 && at.y <= Math.max(world.supportHeight(at.x, at.z), sea) + 1e-9;
         });
@@ -129,6 +133,8 @@ describe("the clouds", () => {
         const caught = CLOUDS.some((c) => c.y === down.at.y);
         if (lifted || caught) continue;
         expect(down.opened, `${cloud.id} ${i}`).toBe(1);
+        // By itself, unless he has gone right through the wind of the fan on his way.
+        if (!blown) expect(down.lifted, `${cloud.id} ${i}`).toBe(0);
         expect(down.time, `${cloud.id} ${i}`).toBeLessThan(15);
         expect(-down.state.vy, `${cloud.id} ${i}`).toBeLessThan(PLAYER.chuteFall + 0.1);
         expect(hardest, `${cloud.id} ${i}`).toBeLessThan(7);
@@ -146,6 +152,8 @@ describe("the Big Fan", () => {
     expect(up.at.y).toBeGreaterThan(Math.max(...CLOUDS.map((c) => c.y)) + 1);
     expect([up.at.x, up.at.z]).toEqual([on.x, on.z]);
     expect(up.opened).toBe(1);
+    // It is told that the wind has opened it, so that the wind can be heard.
+    expect(up.lifted).toBe(1);
     // It is no long way up: a small child does not wait.
     let there = 0;
     go(on, 12, NONE, undefined, (at, _, time) => {

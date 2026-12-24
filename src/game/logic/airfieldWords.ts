@@ -243,9 +243,10 @@ function towerWords(event: HighLowEvent, state: HighLowState): ActionWords | nul
       return say(towerAsk(event, state.round), "call");
     case "land": {
       const { n, rule, left } = event;
-      if (rule.kind === "between") return say(`${n} is between ${rule.low} and ${rule.high}! Down it comes!`, "good");
+      // Kept short, for a number of hundreds takes two seconds by itself. The two it lies between have just been named.
+      if (rule.kind === "between") return say(`${n} is right in between!`, "good");
       // The last one of five is all there is left: it is no longer the lowest of any.
-      return say(left === 0 && state.round < 3 ? `${n} is the last one! Down it comes!` : `${n} is the ${rule.kind}! Down it comes!`, "good");
+      return say(left === 0 ? `${n} is the last one! Down it comes!` : `${n} is the ${rule.kind}!`, "good");
     }
     case "other": {
       const { n, rule, look } = event;

@@ -270,6 +270,35 @@ The whole suite after Task 13: 12,039 of 12,115 tests pass. The 76 that do not a
   Left for later: "between" on upright phones is to be looked at once more in play; the pad at the right covers
   the tip of her wing while she rolls; the README still says three to a row (Task 26).
 
+- Task 24 (tune, voices, engine and sounds): done. 81 tests new or longer; 132 deliberate breaks, of which four went
+  unnoticed the first time: three are caught now, and one was a condition that can never matter and was taken out.
+  Types and lint clean. 21 sounds, a tune and an engine, all made by the project's own script; the 261 older files
+  are unchanged, byte for byte. Each was measured as it is played, and sits with its kind: friends' voices between
+  -23 and -18 LUFS in their loudest 0.4 seconds (the older ones -22 to -14), the hum of the plane at -31 under
+  everything else, the tune at -21. Listened in on the running game (`airfield-hear.js`): every sound comes at its
+  moment, the soft landing as she comes home alone among them. Nobody has heard them: they are measured only.
+  Ruling: the ring notes and the puffs of a picture are in the key of the island's tune, E flat; a row of rings
+  climbs five notes that always go together, and a picture's numbers climb a scale that comes home with the last
+  one — whoever plays well makes music, and nothing clashes — if wrong, two rows of numbers.
+  Ruling: a crate clonks lower the further out it stands — what counts for more there can be heard as well —
+  if wrong, `holdPitch`.
+  Ruling: Amelia's calls take the turn of an answer, ahead of a quick word — the ring is two seconds off — if
+  wrong, `airfieldTurn`.
+  Ruling: at the airfield praise takes over at once from what was said of the last try, right or not; at the
+  fair it still waits for that — a quick child would else be further ahead of the voice with every plane — if
+  wrong, one line of `givesWay`.
+  Ruling: a number of hundreds counts as thirteen or twenty-four letters when it is worked out how long a line
+  takes to say — "300" is said as "three hundred" — if wrong, one line of `sayingTime`.
+  Ruling: what is said of a plane called down is short now ("300 is the lowest!", "450 is right in between!") —
+  with "Down it comes!" and three numbers it took five seconds, longer than the plane — if wrong, two lines.
+  Ruling: Buttercup coming home by herself is heard more softly the further off she is, and not at all from 80
+  metres on — he may be anywhere under his parachute — if wrong, `heardFrom`.
+  Ruling: the time a crate hops is a number of the rules (`LOADING.hop`), for the drawing and the sound both; the
+  moment a called plane touches the ground comes from its drawn flight (`SkyShown.touched`), and that a wind has
+  opened the parachute from the rules of movement (`lifted`) — a sound that is heard a moment beside what is
+  seen is wrong — if wrong, nothing.
+  Left for later: the README's numbers for the sounds (Task 26).
+
 ## Asked for while this was being built
 
 - 2026-12-24: after this island there is to be a last chapter, in which Milo saves every single animal and

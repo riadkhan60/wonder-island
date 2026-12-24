@@ -185,6 +185,42 @@ describe("the planes as they are seen", () => {
     }
   });
 
+  it("say once that they touch the ground, just as they do, and only those that were called down", () => {
+    for (const round of [1, 2, 3]) {
+      for (const fps of [30, 60, 144]) {
+        // As a round begins they all stand there already: nobody has come down.
+        const sky = new SkyShown();
+        let state = startHighLow(round, 4, 0);
+        const told: number[] = [];
+        const listen = () => {
+          for (const i of sky.touched) {
+            told.push(i);
+            const at = sky.placeOf(i, place());
+            expect(at.y - supportHeight(at.x, at.z)).toBeLessThan(0.01);
+            expect(sky.planes[i].down).toBe(true);
+          }
+        };
+        run(sky, state, 4, { fps, look: listen });
+        expect(told).toEqual([]);
+        // While the game is paused, nothing is told again.
+        const called: number[] = [];
+        for (let i = 0; i < 2; i++) {
+          const right = rightPlane(state);
+          state = callPlane(state, right).state;
+          called.push(right);
+          run(sky, state, 3.3, { fps, look: listen });
+          for (let still = 0; still < 5; still++) {
+            sky.show(state, 0, true);
+            listen();
+          }
+          expect(told, `round ${round}, ${fps} pictures a second`).toEqual(called);
+          if (round === 3) break;
+          state = { ...state, phase: "play" };
+        }
+      }
+    }
+  });
+
   it("never touch the ground on their way, nor go through it, and fly neither fast nor head down", () => {
     for (const calm of [false, true]) {
       for (const round of [1, 2, 3]) {

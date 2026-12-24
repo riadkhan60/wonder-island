@@ -57,8 +57,6 @@ function Waiting() {
     /** The cards that have been written so far, by their numbers, and the plates by theirs. */
     cards: new Map<number, THREE.BufferGeometry>(),
     plates: new Map<string, THREE.BufferGeometry>(),
-    /** Which planes stood on the ground last frame. */
-    down: PLACES.map(() => true),
   });
   const cards = useRef<(THREE.Mesh | null)[]>([]);
   const clouds = useRef<THREE.InstancedMesh>(null);
@@ -111,11 +109,11 @@ function Waiting() {
         mesh.position.set(x, y + WHEELS, WAITING_SKY.z);
         mesh.scale.y = smoothstep(0, 1, plane.card);
       }
-      if (plane.down && !h.down[i]) {
-        const { x } = sky.cardAt(i);
-        spawnBurst({ x, y: supportHeight(x, WAITING_SKY.z) + 0.15, z: WAITING_SKY.z + 0.6, count: 12, colors: DUST, speed: 1.8, lift: 0.8, gravity: 2.6, life: 0.7, size: 0.34 });
-      }
-      h.down[i] = plane.down;
+    }
+    for (const i of sky.touched) {
+      gameEvents.emit("plane-down", {});
+      const { x } = sky.cardAt(i);
+      spawnBurst({ x, y: supportHeight(x, WAITING_SKY.z) + 0.15, z: WAITING_SKY.z + 0.6, count: 12, colors: DUST, speed: 1.8, lift: 0.8, gravity: 2.6, life: 0.7, size: 0.34 });
     }
 
     // --- The clouds. ---

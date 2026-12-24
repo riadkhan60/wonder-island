@@ -83,8 +83,10 @@ export interface GameEventMap {
   "plane-event": PlaneEvent;
   /** Milo has jumped out of her in the air, with his parachute open over him. */
   "plane-jump": Record<string, never>;
-  /** Milo's parachute has opened by itself: he has stepped off a cloud, or a wind has lifted him. */
-  "chute-open": Record<string, never>;
+  /** Milo's parachute has opened by itself: he has stepped off a cloud, or the big fan's wind has lifted him, which it says. */
+  "chute-open": { lifted: boolean };
+  /** A plane that was called down at High and Low touches the runway. */
+  "plane-down": Record<string, never>;
   /** Milo has hopped onto Shimmer in Dewdrop Garden, or off her again; and what happens as she flies: a brush, the edge of the sky, setting out by herself. */
   "wings-in": Record<string, never>;
   "wings-out": Record<string, never>;

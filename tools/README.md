@@ -87,10 +87,11 @@ flight there and back, and walks and hops to everything there is to find in it; 
 so by finger. `fingers.js` holds several fingers down at once, on a wheel and a pedal for one, which
 Playwright's own `tap` cannot. Copy both for a new world.
 
-`scenarios/funfair-hear.js` listens in: it writes down every sound the browser really starts, when
-and how high, and every line that would be read aloud, at Lantern Fair. It ends with an error when
-something that should be heard is not, or when a sound comes so thick and fast that it rattles.
-Copy it for a new world: that is how a bonk thirty-six times in eight seconds was found.
+`scenarios/funfair-hear.js` and `scenarios/airfield-hear.js` listen in, with `listen.js`: they write
+down every sound the browser really starts, when and how high, and every line that would be read
+aloud. They end with an error when something that should be heard is not, or when a sound comes so
+thick and fast that it rattles. Copy one for a new world: that is how a bonk thirty-six times in
+eight seconds was found. `airfield-places.json` says where everything is at Skylark Airfield.
 
 ### The game's test hooks
 

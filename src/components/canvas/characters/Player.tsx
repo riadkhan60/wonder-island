@@ -195,7 +195,7 @@ export function Player() {
       // The moon pulls half as hard: the same jump goes twice as high. Under the sea Milo swims.
       tuningIn(scene),
     );
-    if (step.opened) gameEvents.emit("chute-open", {});
+    if (step.opened) gameEvents.emit("chute-open", { lifted: step.lifted });
     const fallSpeed = Math.max(0, -state.vy);
     // Whoever hops over something springy comes down on it, and does not sail just over it. Under his parachute he goes where he steers.
     const springy = springyThings(scene, useProgressStore.getState().progress[scene.id].jobs);

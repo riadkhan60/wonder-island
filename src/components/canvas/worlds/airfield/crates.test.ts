@@ -224,6 +224,20 @@ describe("a load, as it is seen", () => {
     expect(near(flying, spotPoint({ on: "plane", end: "tail", step: 3, level: 0 }, shown.angle))).toBeLessThan(0.02);
   });
 
+  it("stands in its hold just as it is heard to: no sooner and no later than the rules say that a hop takes", () => {
+    for (let hold = 0; hold < LOADING.steps; hold++) {
+      const shown = new LoadShown();
+      let state = load({ side: "tail", theirs: [3] });
+      run(shown, state, 2);
+      state = tapHold(state, hold).state;
+      const left = () => near(shown.crates[1], spotPoint({ on: "plane", end: "tail", step: holdStep(state, hold), level: 0 }, shown.angle));
+      run(shown, state, LOADING.hop * 0.8);
+      expect(left(), `hold ${hold}`).toBeGreaterThan(0.15);
+      run(shown, state, LOADING.hop * 0.25);
+      expect(left(), `hold ${hold}`).toBeLessThan(0.01);
+    }
+  });
+
   it("moves only the crate that was meant: of two in one hold the upper one leaves, and the other stays as it is", () => {
     const shown = new LoadShown();
     let state = load({ side: "tail", theirs: [4], crates: 2, ours: [2, 2] });

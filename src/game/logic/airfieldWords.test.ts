@@ -1,5 +1,6 @@
 /** What is said at Skylark Airfield: the welcome, the friends' own talk, the hints, and a line for everything worth one in the six games. */
 import { describe, expect, it } from "vitest";
+import { sayingTime } from "@/game/audio/director";
 import { createRng, randInt, randRange } from "@/game/core/rng";
 import { continent, type ContinentId } from "@/game/world/airfield/continents";
 import { AIRFIELD_FRIENDS, NPCS, PINWHEELS } from "@/game/world/airfield/layout";
@@ -374,14 +375,17 @@ describe("what is said is true", () => {
     const lands = everySaid<Extract<HighLowEvent, { type: "land" }>>("landing", "land");
     expect(lands.length).toBeGreaterThan(50);
     for (const { event, game, line } of lands) {
+      // The question has just named the two it lies between: said again, three numbers of hundreds would take longer than the plane does to land.
+      expect(numbers(line)).toEqual([event.n]);
       if (event.rule.kind === "between") {
-        expect(numbers(line)).toEqual([event.n, event.rule.low, event.rule.high]);
+        expect(line).toContain("in between");
         expect(event.n > event.rule.low && event.n < event.rule.high).toBe(true);
       } else {
-        expect(numbers(line)).toEqual([event.n]);
         // The only one left of five is not the lowest of any.
         expect(line).toContain(event.left === 0 && game.state.round < 3 ? "last" : event.rule.kind);
       }
+      // And it is over before the next question has waited long for it, though a number of hundreds takes two seconds.
+      expect(sayingTime(line), line).toBeLessThan(event.left === 0 && game.state.round < 3 ? 4600 : 4000);
     }
     const others = everySaid<Extract<HighLowEvent, { type: "other" }>>("landing", "other");
     expect(new Set(others.map(({ event }) => event.rule.kind)).size).toBe(3);

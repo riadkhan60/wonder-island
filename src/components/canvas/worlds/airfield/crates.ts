@@ -132,7 +132,7 @@ export function hopAt(from: CrateSpot | Turned, to: CrateSpot, share: number, ti
 }
 
 /** How long a hop takes, how long after the one before it the next of several begins, how fast a crate grows when it is new and shrinks when it is no longer wanted, and how small it is gone. */
-const HOP = { long: 0.7, after: 0.1, grow: 11, leave: 16, gone: 0.03 } as const;
+const HOP = { long: LOADING.hop, after: 0.1, grow: 11, leave: 16, gone: 0.03 } as const;
 /** A crate that hops out weighs nothing any more from here on, and one that hops in weighs something from there. */
 const WEIGHS = { until: 0.2, from: 0.8 } as const;
 

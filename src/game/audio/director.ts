@@ -31,7 +31,7 @@ import { gameEvents } from "@/game/state/events";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
-import { isFunfairGame, type GardenGameId, type JobKind, type LittleKind, type Species, type Surface, type WorldId } from "@/game/world/types";
+import { isAirfieldGame, isFunfairGame, type GardenGameId, type JobKind, type LittleKind, type Species, type Surface, type WorldId } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { engineSounds, railwaySounds, steamSound } from "./railwaySounds";
 import { audio, type EngineSound, type MusicId, type PlayOptions, type SfxId } from "./audio";
@@ -40,6 +40,7 @@ import { answersHarbourCall, harbourSounds, settlesHarbourCall } from "./harbour
 import { answersCityCall, citySounds, hoverHum, hoverSounds, settlesCityCall, TUBE_SOUNDS } from "./citySounds";
 import { answersCastleCall, castleSounds, GETS_DOWN, GETS_UP, Hooves, ponySounds, riddenNow, settlesCastleCall } from "./castleSounds";
 import { answersFairCall, ballRoll, fairSounds, fairTurn, rideSounds, settlesFairCall } from "./funfairSounds";
+import { airfieldSounds, airfieldTurn, answersAirfieldCall, CALLED_DOWN, chuteSounds, heardFrom, JUMPS_OUT, planeHum, planeSounds, settlesAirfieldCall } from "./airfieldSounds";
 import { voice } from "./voice";
 
 const GREETINGS: Record<Species, SfxId> = {
@@ -141,6 +142,13 @@ const GREETINGS: Record<Species, SfxId> = {
   tapir: "wheeoo",
   wombat: "chortle",
   nightingale: "warble",
+  sugarglider: "chirrup",
+  goose: "ahonk",
+  macaw: "ara",
+  stork: "clatter",
+  quokka: "skippity",
+  yak: "hrumm",
+  rhino: "snorfle",
 };
 
 /**
@@ -173,6 +181,8 @@ const PEEPS: Record<LittleKind, number> = {
   dragonet: 0.82,
   // And the highest voice of them all, though not the smallest: a baby bat.
   batling: 1.52,
+  // Next to it a baby sugar glider, small and light enough to sail from tree to tree.
+  glider: 1.47,
 };
 
 /** Each helping job sounds like its work, and every one of them ends in a little sparkle. */
@@ -195,6 +205,7 @@ const JOB_SOUNDS: Record<JobKind, SfxId> = {
   wind: "windup",
   open: "shutters",
   pump: "inflate",
+  spin: "pinwheel",
 };
 
 const TUNES: Record<WorldId, MusicId> = {
@@ -216,6 +227,7 @@ const TUNES: Record<WorldId, MusicId> = {
   city: "music-city",
   castle: "music-castle",
   funfair: "music-funfair",
+  airfield: "music-airfield",
 };
 
 /**
@@ -633,6 +645,13 @@ function activitySounds(activity: ActivityEvent, game?: ActivityGame): Sound[] {
     case "wheeling":
     case "tiling":
       return fairSounds(activity, { kart: kartSounds, nudge: knock });
+    case "zooming":
+    case "drawing":
+    case "posting":
+    case "spotting":
+    case "landing":
+    case "balancing":
+      return airfieldSounds(activity, knock);
   }
   return [];
 }
@@ -645,6 +664,9 @@ const rides = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind 
 
 /** Whether it is the fair's big ball, which has no engine at all. */
 const rolls = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "ball";
+
+/** Whether it is Buttercup, the airfield's little plane. */
+const flies = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "plane";
 
 /** The parts of the game's state that say whether, and how fast, Milo is driving. */
 type AtTheWheel = Pick<ReturnType<typeof useGameStore.getState>, "phase" | "activity" | "drive">;
@@ -673,6 +695,7 @@ function engineSound(state: AtTheWheel): EngineSound | null {
   if (steams()) return steamSound(kart.speed);
   if (hovers()) return hoverHum(kart.speed);
   if (rolls()) return ballRoll(rollSpeed(kart));
+  if (flies()) return planeHum(kart);
   const pace = Math.min(1, Math.abs(kart.speed) / KART.top);
   // Out on the water the hum is lower and softer: a little boat puttering along.
   const [pitch, loud] = vehicleIn(useProgressStore.getState().world)?.kind === "boat" ? [0.72, 0.65] : [1, 1];
@@ -733,9 +756,15 @@ function soundsToCome() {
   };
 }
 
-/** How long a line takes to say, near enough, in milliseconds: a moment to start, then each letter. */
+/**
+ * How long a line takes to say, near enough, in milliseconds: a moment to
+ * start, then each letter. A number of hundreds is far longer than its three
+ * or four figures: "300" is "three hundred", "470" is "four hundred and
+ * seventy".
+ */
 export function sayingTime(line: string): number {
-  return 300 + 75 * line.length;
+  const hundreds = line.match(/\d{3,}/g) ?? [];
+  return 300 + 75 * hundreds.reduce((letters, n) => letters - n.length + (Number(n) % 100 === 0 ? 13 : 24), line.length);
 }
 
 /** What a line is: a quick word, what is said of the child's answer to a call, a friend's call to act on, something the child has asked to have read, the start of a round, the end of one, or a reward card's words. */
@@ -758,12 +787,14 @@ const WEIGHT: Record<Turn, number> = { aside: 0, word: 1, answer: 1, call: 2, as
  * off something that matters more, or go ahead of a line waiting its turn, is
  * left unsaid, and so is what is said of an answer that would go ahead of a
  * question: it is still shown on screen, and its sound still plays. At the
- * fair, where the next question comes without waiting for anybody's words,
- * praise takes over at once from the question it answers. A word in passing is
- * said only while nothing else is, and anything may cut it off. A reward card
- * that comes up as a round ends waits for the round's own words, and a newer
- * card's words take over from an older one's, so what is said is what is
- * shown.
+ * fair and at the airfield, where the next question comes without waiting for
+ * anybody's words, praise takes over at once from the question it answers; at
+ * the airfield also from what was said of the try before it, for there a quick
+ * child would else be further ahead of the voice with every plane. A word in
+ * passing is said only while nothing else is, and anything may cut it off. A
+ * reward card that comes up as a round ends waits for the round's own words,
+ * and a newer card's words take over from an older one's, so what is said is
+ * what is shown.
  * The round's end waits in its turn for the friends' last words: whatever is
  * being said, and a line still waiting its turn unless that is a call, which
  * is old news once the round is over. Until the round's end and its card have
@@ -870,10 +901,10 @@ function speechTurns() {
     },
     /** Whether something is being said. A line waiting its turn follows at once when it is over. */
     busy: (): boolean => Date.now() < busyUntil,
-    /** The child has settled a call: one still waiting to be said is old news. Where the praise is to be heard at once, so is one being said, and what the game is about. */
-    answered(atOnce: boolean): void {
+    /** The child has settled a call: one still waiting to be said is old news, and so is what is being said, if it is one of those that give way to the praise. */
+    answered(giveWay: readonly Turn[]): void {
       if (waiting?.turn === "call") cancelWaiting();
-      if (atOnce && (busyWith === "call" || busyWith === "round")) busyUntil = 0;
+      if (giveWay.includes(busyWith)) busyUntil = 0;
     },
     clear(): void {
       cancelWaiting();
@@ -965,6 +996,13 @@ function answersCall(activity: ActivityEvent): boolean {
     case "wheeling":
     case "tiling":
       return answersFairCall(activity);
+    case "zooming":
+    case "drawing":
+    case "posting":
+    case "spotting":
+    case "landing":
+    case "balancing":
+      return answersAirfieldCall(activity);
   }
 }
 
@@ -1031,6 +1069,13 @@ function settlesCall(activity: ActivityEvent): boolean {
     case "wheeling":
     case "tiling":
       return settlesFairCall(activity);
+    case "zooming":
+    case "drawing":
+    case "posting":
+    case "spotting":
+    case "landing":
+    case "balancing":
+      return settlesAirfieldCall(activity);
     default:
       return answersCall(activity);
   }
@@ -1063,10 +1108,16 @@ function sayingTurn(activity: ActivityEvent, tone: WordsTone, told: boolean): Tu
   if (activity.game === "bridging" && activity.event.type === "measure") return "call";
   if (activity.game === "bridging" && activity.event.type === "ask" && activity.event.first && told) return "aside";
   if (activity.game === "drumming" && activity.event.type === "ask" && activity.event.first && activity.event.round < 3 && told) return "aside";
-  const fair = fairTurn(activity, told);
-  if (fair) return fair;
+  const own = fairTurn(activity, told) ?? airfieldTurn(activity);
+  if (own) return own;
   if (answersCall(activity)) return "answer";
   return tone === "call" ? "call" : "word";
+}
+
+/** What gives way to praise that is to be heard at once: at the fair the question it answers and what the game is about, at the airfield also what was said of the try before; elsewhere nothing, for there the next question waits. */
+function givesWay(activity: ActivityEvent): readonly Turn[] {
+  if (isAirfieldGame(activity.game)) return ["call", "round", "answer"];
+  return isFunfairGame(activity.game) ? ["call", "round"] : [];
 }
 
 /** A card's words: its name, a pause, and what it is for. */
@@ -1230,8 +1281,8 @@ export function connectAudio(): () => void {
     gameEvents.on("activity-event", (activity) => {
       const game = useGameStore.getState().activity?.game;
       for (const heard of activitySounds(activity, game)) sound(heard);
-      // The fair's friends ask the next thing two seconds after an answer, whoever is talking, and that would take the place of praise still waiting its turn.
-      if (settlesCall(activity)) turns.answered(isFunfairGame(activity.game));
+      // The fair's friends, and the airfield's, ask the next thing two seconds after an answer, whoever is talking, and that would take the place of praise still waiting its turn.
+      if (settlesCall(activity)) turns.answered(givesWay(activity));
       // A child who goes on has heard enough of the last turn.
       if (activity.event.type === "onward") turns.clear();
       const words = game ? activityWords(activity, game) : null;
@@ -1243,15 +1294,15 @@ export function connectAudio(): () => void {
       turns.clear();
       later.clear();
     }),
-    // Milo's kart between the games: it starts up as he hops in, and putters to a stop as he hops out. The digger does the same, lower, and the engine with steam.
+    // Milo's kart between the games: it starts up as he hops in, and putters to a stop as he hops out. The digger does the same, lower, the engine with steam, and the little plane with her propeller.
     // The fair's ball starts nothing: it wobbles as he steps in, and again as he steps out.
     gameEvents.on("kart-in", () => {
       if (rides()) hear(GETS_UP);
-      else audio.play(rolls() ? "ballin" : steams() ? "steamUp" : hovers() ? "hoverUp" : "rev", digs() ? DIGGER_STARTS : undefined);
+      else audio.play(rolls() ? "ballin" : steams() ? "steamUp" : hovers() ? "hoverUp" : flies() ? "propUp" : "rev", digs() ? DIGGER_STARTS : undefined);
     }),
     gameEvents.on("kart-out", () => {
       if (rides()) hear(GETS_DOWN);
-      else audio.play(rolls() ? "ballout" : steams() ? "steamDown" : hovers() ? "hoverDown" : "putter", digs() ? DIGGER_STARTS : undefined);
+      else audio.play(rolls() ? "ballout" : steams() ? "steamDown" : hovers() ? "hoverDown" : flies() ? "propDown" : "putter", digs() ? DIGGER_STARTS : undefined);
     }),
     gameEvents.on("pony-event", (event) => {
       for (const heard of ponySounds(event)) sound(heard);
@@ -1269,6 +1320,16 @@ export function connectAudio(): () => void {
     gameEvents.on("hover-event", (event) => {
       for (const heard of hoverSounds(event, knock)) sound(heard);
     }),
+    // Buttercup, with Milo in her; and more softly as she comes home by herself, the further off the softer.
+    gameEvents.on("plane-event", (event) => {
+      const { drive } = useGameStore.getState();
+      const loud = drive?.mode === "parked" ? heardFrom(Math.hypot(drive.kart.x - runtime.player.x, drive.kart.z - runtime.player.z)) : 1;
+      if (loud === 0) return;
+      for (const [id, options, after] of planeSounds(event, knock)) sound([id, { ...options, volume: loud * (options?.volume ?? 1) }, after]);
+    }),
+    gameEvents.on("plane-jump", () => JUMPS_OUT.forEach(sound)),
+    gameEvents.on("chute-open", ({ lifted }) => chuteSounds(lifted).forEach(sound)),
+    gameEvents.on("plane-down", () => sound(CALLED_DOWN)),
     // And Shimmer: her wings whirr up as he hops on, and fold as he hops off.
     gameEvents.on("wings-in", () => audio.play("liftwings")),
     gameEvents.on("wings-out", () => audio.play("foldwings")),

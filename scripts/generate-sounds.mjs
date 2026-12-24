@@ -3620,6 +3620,268 @@ const sounds = {
     bell(b, 0.015, N.G4, 0.34, 0.15);
     return normalize(b, 0.5);
   },
+
+  // --- Skylark Airfield ---
+
+  /** Suki the sugar glider's hello: a long "whee", down as she glides, and a quick, rolled little "chirr-up!". */
+  chirrup() {
+    const b = buffer(0.95);
+    tone(b, { dur: 0.36, freq: (t) => 1330 - 560 * (t / 0.36) ** 0.8, gain: 0.32, attack: 0.045, release: 0.1, partials: [[1, 1], [2, 0.13]], vibrato: { rate: 6, depth: 0.012 } });
+    tone(b, { at: 0.43, dur: 0.17, freq: 1080, gain: 0.34, attack: 0.012, release: 0.04, partials: [[1, 1], [2, 0.18]], tremolo: { rate: 31, depth: 0.75 } });
+    tone(b, { at: 0.61, dur: 0.13, freq: (t) => 1180 + 4200 * t, gain: 0.34, attack: 0.012, release: 0.05, partials: [[1, 1], [2, 0.12]] });
+    echo(b, 0.09, 0.12);
+    return normalize(b, 0.46);
+  },
+
+  /** Amelia the goose's hello: "a-honk, a-honk!", through her nose, and very pleased to see you. */
+  ahonk() {
+    const b = buffer(1.05);
+    const NOSE = [[1, 0.8], [2, 1], [3, 0.6], [4, 0.22], [5, 0.1]];
+    [0, 0.46].forEach((at, i) => {
+      const up = 1 + i * 0.07;
+      tone(b, { at, dur: 0.1, freq: 262 * up, gain: 0.24, attack: 0.02, release: 0.035, wave: "triangle", partials: NOSE });
+      // The honk breaks upwards, as a goose's voice does, and comes down again at its end.
+      tone(b, { at: at + 0.11, dur: 0.24, freq: (t) => up * (392 + 60 * Math.sin(Math.min(1, t / 0.24) * Math.PI) - 90 * (t / 0.24) ** 3), gain: 0.36, attack: 0.018, release: 0.08, wave: "triangle", partials: NOSE, tremolo: { rate: 34, depth: 0.18 } });
+    });
+    return normalize(b, 0.46);
+  },
+
+  /** Marco the macaw's hello: "ara, ara!", with an r that rolls, the second one higher. */
+  ara() {
+    const b = buffer(1);
+    const BEAK = [[1, 1], [2, 0.6], [3, 0.34], [4, 0.14]];
+    [0, 0.45].forEach((at, i) => {
+      const up = 1 + i * 0.14;
+      tone(b, { at, dur: 0.13, freq: (t) => up * (560 - 300 * t), gain: 0.36, attack: 0.018, release: 0.03, wave: "triangle", partials: BEAK });
+      tone(b, { at: at + 0.12, dur: 0.1, freq: up * 500, gain: 0.32, attack: 0.012, release: 0.02, wave: "triangle", partials: BEAK, tremolo: { rate: 38, depth: 0.85 } });
+      tone(b, { at: at + 0.21, dur: 0.2, freq: (t) => up * (690 - 700 * t), gain: 0.38, attack: 0.018, release: 0.08, wave: "triangle", partials: BEAK });
+      noise(b, { at: at + 0.12, dur: 0.26, gain: 0.06, attack: 0.03, decay: 0.12, lowpass: 2600, highpass: 700, seed: 901 + i });
+    });
+    return normalize(b, 0.46);
+  },
+
+  /** Stefan the stork's hello: he throws back his head and clatters with his long beak, quicker and quicker, and once more. */
+  clatter() {
+    const b = buffer(1.15);
+    const run = (from, count, seed) => {
+      let at = from;
+      for (let i = 0; i < count; i++) {
+        const along = i / (count - 1);
+        const loud = 0.45 + 0.55 * Math.sin(along * Math.PI);
+        tone(b, { at, dur: 0.07, freq: 760 + 130 * Math.sin(along * Math.PI) + (i % 2) * 36, gain: 0.42 * loud, attack: 0.0025, decay: 0.017, partials: [[1, 1], [2.6, 0.3], [4.3, 0.06]] });
+        noise(b, { at, dur: 0.025, gain: 0.12 * loud, attack: 0.002, decay: 0.007, lowpass: 3000, highpass: 700, seed: seed + i });
+        at += 0.076 - 0.034 * Math.sin(along * Math.PI);
+      }
+    };
+    run(0, 9, 911);
+    run(0.56, 9, 921);
+    return normalize(b, 0.46);
+  },
+
+  /** Quinn the quokka's hello: "skippity-hop!", three small steps and a hop up. */
+  skippity() {
+    const b = buffer(0.75);
+    [[0, 760], [0.1, 880], [0.2, 800]].forEach(([at, freq]) =>
+      tone(b, { at, dur: 0.08, freq: (t) => freq + 900 * t, gain: 0.34, attack: 0.012, release: 0.03, wave: "triangle", partials: [[1, 1], [2, 0.35], [3, 0.1]] }),
+    );
+    tone(b, { at: 0.37, dur: 0.22, freq: (t) => 720 + 680 * (t / 0.22) ** 0.7, gain: 0.4, attack: 0.018, release: 0.09, wave: "triangle", partials: [[1, 1], [2, 0.3], [3, 0.1]] });
+    return normalize(b, 0.46);
+  },
+
+  /** Yasmin the yak's hello: two deep, woolly hums, "hrumm, hrumm", with a purr in them. */
+  hrumm() {
+    const b = buffer(1.25);
+    const WOOL = [[1, 0.8], [2, 1], [3, 0.6], [4, 0.3], [5, 0.12]];
+    [[0, 0.44, 122], [0.56, 0.54, 134]].forEach(([at, dur, freq], i) => {
+      noise(b, { at, dur: 0.12, gain: 0.16, attack: 0.04, decay: 0.05, lowpass: 900, highpass: 160, seed: 931 + i });
+      tone(b, { at: at + 0.04, dur, freq: (t) => freq * (1 + 0.1 * Math.sin((t / dur) * Math.PI)), gain: 0.4, attack: 0.07, release: 0.18, wave: "triangle", partials: WOOL, tremolo: { rate: 19, depth: 0.42 } });
+    });
+    return normalize(b, 0.52);
+  },
+
+  /** Rufus the rhino's hello: two soft, windy snorts through his big nose, "snff, snff", and a contented "mm". */
+  snorfle() {
+    const b = buffer(1.15);
+    [0, 0.27].forEach((at, i) => {
+      noise(b, { at, dur: 0.22, gain: 0.95, attack: 0.03, decay: 0.07, lowpass: (t) => 1500 - 3600 * t, highpass: 150, seed: 941 + i });
+      tone(b, { at, dur: 0.19, freq: (t) => 142 - 170 * t, gain: 0.36, attack: 0.025, release: 0.08, wave: "triangle", partials: [[1, 1], [2, 0.8], [3, 0.45], [4, 0.18]], tremolo: { rate: 33, depth: 0.5 } });
+    });
+    tone(b, { at: 0.63, dur: 0.42, freq: (t) => 165 + 30 * Math.sin((t / 0.42) * Math.PI), gain: 0.34, attack: 0.08, release: 0.18, wave: "triangle", partials: [[1, 0.9], [2, 0.9], [3, 0.4], [4, 0.14]] });
+    return normalize(b, 0.52);
+  },
+
+  /** A breath on a pinwheel: its petals tick round, quicker and quicker, till they whirr, and it glitters in the sun. */
+  pinwheel() {
+    const b = buffer(1.7);
+    noise(b, { dur: 0.42, gain: 0.8, attack: 0.12, decay: 0.16, lowpass: 1500, highpass: 350, seed: 951 });
+    let at = 0.16;
+    for (let i = 0; at < 1.25; i++) {
+      const loud = Math.min(1, i / 4) * Math.min(1, (1.35 - at) / 0.5);
+      tone(b, { at, dur: 0.05, freq: 620 + (i % 4) * 45, gain: 0.26 * loud, attack: 0.004, decay: 0.014, partials: [[1, 1], [2.5, 0.25]] });
+      noise(b, { at, dur: 0.05, gain: 0.34 * loud, attack: 0.012, decay: 0.018, lowpass: 2200, highpass: 500, seed: 953 + i });
+      at += Math.max(0.05, 0.15 - i * 0.012);
+    }
+    [N.G5, N.C6, N.E6].forEach((f, i) => bell(b, 0.86 + i * 0.09, f, 0.26, 0.18));
+    echo(b, 0.12, 0.14);
+    return normalize(b, 0.52);
+  },
+
+  /** Milo starts Buttercup up: her propeller swings round, "whup, whup", quicker and quicker, and she begins to purr. */
+  propUp() {
+    const b = buffer(1.6);
+    let at = 0;
+    for (let i = 0; at < 1.1; i++) {
+      noise(b, { at, dur: 0.12, gain: 0.75 - 0.3 * Math.min(1, at), attack: 0.03, decay: 0.035, lowpass: 800 + 500 * at, highpass: 140, seed: 961 + i });
+      at += Math.max(0.07, 0.22 - i * 0.024);
+    }
+    tone(b, {
+      at: 0.3,
+      dur: 1.25,
+      freq: (t) => 72 + 33 * (1 - Math.exp(-t / 0.4)),
+      gain: 0.36,
+      attack: 0.4,
+      release: 0.4,
+      wave: "triangle",
+      partials: [[1, 1], [2, 0.8], [3, 0.5], [4, 0.3], [5, 0.12]],
+      tremolo: { rate: 14, depth: 0.4 },
+    });
+    return normalize(b, 0.5);
+  },
+
+  /** And off again as he climbs out: the purr runs down, and the propeller swings slower and slower, and stands. */
+  propDown() {
+    const b = buffer(1.5);
+    tone(b, { dur: 0.75, freq: (t) => 105 - 58 * (t / 0.75), gain: 0.36, attack: 0.03, release: 0.4, wave: "triangle", partials: [[1, 1], [2, 0.8], [3, 0.5], [4, 0.3], [5, 0.12]], tremolo: { rate: 13, depth: 0.4 } });
+    let at = 0.12;
+    for (let i = 0; i < 7; i++) {
+      noise(b, { at, dur: 0.14, gain: 0.7 - i * 0.075, attack: 0.035, decay: 0.04, lowpass: 1200 - i * 110, highpass: 140, seed: 975 + i });
+      at += 0.09 + i * 0.034;
+    }
+    return normalize(b, 0.46);
+  },
+
+  /** Her wheels leave the grass: the air takes her, with a rush that rises. */
+  takeoff() {
+    const b = buffer(1.5);
+    noise(b, { dur: 1.4, gain: 1.1, attack: 0.5, decay: 0.55, lowpass: (t) => 300 + 900 * Math.min(1, t / 0.9), highpass: 150, seed: 981 });
+    tone(b, { at: 0.1, dur: 1.1, freq: (t) => 196 * 2 ** (1.17 * Math.min(1, t / 0.9)), gain: 0.15, attack: 0.3, release: 0.45, partials: [[1, 1], [2, 0.5], [3, 0.16]] });
+    return normalize(b, 0.46);
+  },
+
+  /** And touch it again: two soft little "pup"s, one wheel after the other, and she rolls on over the grass. */
+  touchdown() {
+    const b = buffer(0.95);
+    [0, 0.085].forEach((at, i) => {
+      tone(b, { at, dur: 0.12, freq: (t) => 215 - i * 18 - 420 * t, gain: 0.5 - i * 0.1, attack: 0.005, decay: 0.036, partials: [[1, 1], [2.2, 0.32]] });
+      noise(b, { at, dur: 0.06, gain: 0.22, attack: 0.008, decay: 0.018, lowpass: 900, highpass: 200, seed: 985 + i });
+    });
+    noise(b, { at: 0.1, dur: 0.8, gain: 1, attack: 0.07, decay: 0.22, lowpass: (t) => 420 - 260 * t, highpass: 90, seed: 987 });
+    return normalize(b, 0.5);
+  },
+
+  /** Up, over and round goes Buttercup, and a slide whistle with her: highest at the top, and home where it began. */
+  looping() {
+    const b = buffer(1.95);
+    // As high as she is in the loop, which she sets out on gently and comes gently out of.
+    const high = (t) => {
+      const way = Math.min(1, t / 1.8);
+      return (1 - Math.cos(TAU * way * way * (3 - 2 * way))) / 2;
+    };
+    tone(b, { dur: 1.85, freq: (t) => 466 * 2 ** (1.25 * high(t)), gain: 0.36, attack: 0.09, release: 0.22, partials: [[1, 1], [2, 0.12], [3, 0.04]], vibrato: { rate: 5.5, depth: 0.012 } });
+    noise(b, { dur: 1.8, gain: 0.2, attack: 0.5, decay: 1.1, lowpass: (t) => 700 + 1300 * high(t), highpass: 250, seed: 991 });
+    // One long whistle carries further than anything short of the same height.
+    return normalize(b, 0.32);
+  },
+
+  /** A soft gust of wind, "hoooo": the one that turns her round at the edge of the sky, and the big fan's. */
+  gust() {
+    const b = buffer(1.5);
+    const swell = (t) => Math.sin(Math.min(1, t / 1.4) * Math.PI);
+    noise(b, { dur: 1.45, gain: 1.5, attack: 0.45, decay: 0.6, lowpass: (t) => 260 + 420 * swell(t), highpass: 130, seed: 993 });
+    // The wind hums along a little, as it does round a corner.
+    tone(b, { at: 0.08, dur: 1.25, freq: (t) => 300 + 150 * swell(t), gain: 0.1, attack: 0.45, release: 0.55, partials: [[1, 1], [2, 0.3]], vibrato: { rate: 3.5, depth: 0.03 } });
+    return normalize(b, 0.46);
+  },
+
+  /** Milo's parachute opens, "fwup-pup!", and the air rushes softly past it as he floats. */
+  chute() {
+    const b = buffer(2.4);
+    [[0, 0.95, 0.055], [0.1, 0.5, 0.035]].forEach(([at, gain, decay], i) => {
+      noise(b, { at, dur: 0.26, gain: gain * 1.4, attack: 0.022, decay, lowpass: 560 - i * 120, highpass: 100, seed: 995 + i });
+      tone(b, { at: at + 0.01, dur: 0.16, freq: (t) => 190 - i * 20 - 340 * t, gain: 0.34 - i * 0.14, attack: 0.012, decay: 0.045, partials: [[1, 1], [2, 0.3]] });
+    });
+    noise(b, { at: 0.12, dur: 2.2, gain: 1, attack: 0.3, decay: 0.75, lowpass: (t) => 520 - 110 * t, highpass: 200, seed: 997 });
+    return normalize(b, 0.5);
+  },
+
+  /** She flies through a gold ring: it rings all round, light and bright, and a breath of wind pushes her on. */
+  skyring() {
+    const b = buffer(1.05);
+    const Eb5 = note(6);
+    tone(b, { dur: 0.95, freq: Eb5, gain: 0.34, attack: 0.004, decay: 0.24, release: 0.1, partials: [[1, 1], [2, 0.34], [3.01, 0.16], [5.02, 0.05]] });
+    // A second hoop a hair off the first, so that it shimmers.
+    tone(b, { at: 0.012, dur: 0.9, freq: Eb5 * 1.006, gain: 0.16, attack: 0.006, decay: 0.3, release: 0.1, partials: [[1, 1], [2, 0.3]] });
+    noise(b, { dur: 0.5, gain: 0.24, attack: 0.07, decay: 0.13, lowpass: 2300, highpass: 500, seed: 1001 });
+    return normalize(b, 0.46);
+  },
+
+  /** She flies through a puff of cloud: "poff", and it sings its note, round and soft. */
+  skypuff() {
+    const b = buffer(0.8);
+    noise(b, { dur: 0.2, gain: 0.55, attack: 0.02, decay: 0.05, lowpass: 1100, highpass: 160, seed: 1003 });
+    tone(b, { at: 0.02, dur: 0.62, freq: N.B5, gain: 0.34, attack: 0.022, decay: 0.24, release: 0.14, partials: [[1, 1], [2, 0.2], [3, 0.05]], vibrato: { rate: 5.5, depth: 0.006 } });
+    echo(b, 0.11, 0.14);
+    return normalize(b, 0.42);
+  },
+
+  /** A parcel comes down on a lawn: a soft, round "pomp", and its paper rustles. */
+  pomp() {
+    const b = buffer(0.45);
+    tone(b, { dur: 0.24, freq: (t) => 128 + 90 * Math.exp(-t / 0.03), gain: 0.55, attack: 0.007, decay: 0.06, partials: [[1, 1], [2, 0.5], [3, 0.2]] });
+    [0.02, 0.09, 0.14].forEach((at, i) => noise(b, { at, dur: 0.07, gain: 0.16 - i * 0.04, attack: 0.008, decay: 0.018, lowpass: 3000, highpass: 900, seed: 1005 + i }));
+    return normalize(b, 0.5);
+  },
+
+  /** Quinn's old camera: "cli-clack", and the little wheel that winds on the film. */
+  camera() {
+    const b = buffer(0.62);
+    [[0, 1250, 0.4], [0.075, 860, 0.46]].forEach(([at, freq, gain], i) => {
+      tone(b, { at, dur: 0.05, freq, gain, attack: 0.002, decay: 0.009, partials: [[1, 1], [2.7, 0.35]] });
+      noise(b, { at, dur: 0.03, gain: gain * 0.6, attack: 0.002, decay: 0.009, lowpass: 3600, highpass: 700, seed: 1011 + i });
+    });
+    for (let i = 0; i < 8; i++) {
+      tone(b, { at: 0.2 + i * 0.042, dur: 0.035, freq: 520 + i * 24, gain: 0.13 - i * 0.009, attack: 0.003, decay: 0.008, partials: [[1, 1], [3.1, 0.25]] });
+    }
+    return normalize(b, 0.42);
+  },
+
+  /** Yasmin calls a plane by the tower's radio: a small "kssh", "bi-dip!", and the kssh lets go again. */
+  radio() {
+    const b = buffer(0.42);
+    noise(b, { dur: 0.09, gain: 0.3, attack: 0.012, decay: 0.05, lowpass: 2400, highpass: 800, seed: 1015 });
+    [[0.075, N.A5], [0.155, N.D6]].forEach(([at, freq]) => tone(b, { at, dur: 0.075, freq, gain: 0.34, attack: 0.008, release: 0.022, partials: [[1, 1], [2, 0.2]] }));
+    noise(b, { at: 0.24, dur: 0.12, gain: 0.26, attack: 0.012, decay: 0.035, lowpass: 2400, highpass: 800, seed: 1017 });
+    return normalize(b, 0.42);
+  },
+
+  /** A skylark goes up, trilling, over a small horn's "ta-ra, ta-raaa!": a game at the airfield is finished. */
+  skylark() {
+    const b = buffer(2.3);
+    const horn = (at, dur, semitones, gain) =>
+      tone(b, { at, dur, freq: note(semitones), gain, attack: 0.035, release: 0.1, wave: "triangle", partials: [[1, 1], [2, 0.5], [3, 0.26], [4, 0.1]], vibrato: { rate: 5, depth: 0.004 } });
+    // E flat major: up its chord, and home at the top.
+    [[0, 0.17, -6], [0.19, 0.17, -2], [0.38, 0.32, 1], [0.76, 0.17, 3], [0.95, 1.05, 6]].forEach(([at, dur, n]) => horn(at, dur, n, 0.3));
+    [-6, -2, 1].forEach((n) => horn(0.95, 1.05, n, 0.09));
+    // The lark: two notes turn about, very quick, and climb as she does.
+    for (let i = 0; i < 22; i++) {
+      const at = 0.42 + i * 0.062;
+      const up = 1 + 0.012 * i;
+      const loud = Math.min(1, i / 5) * Math.min(1, (22 - i) / 6);
+      tone(b, { at, dur: 0.056, freq: (t) => up * (i % 2 ? note(20) : note(18)) * (1 + 0.8 * t), gain: 0.085 * loud, attack: 0.009, release: 0.018, partials: [[1, 1], [2, 0.08]] });
+    }
+    echo(b, 0.13, 0.13);
+    return normalize(b, 0.5);
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -5485,6 +5747,91 @@ function funfairMusic() {
 }
 
 // ---------------------------------------------------------------------------
+// Music for Skylark Airfield: somebody whistles as they look up at the sky, over
+// a strummed ukulele; a horn joins in, and a lark answers where the tune rests
+// ---------------------------------------------------------------------------
+
+const AIRFIELD_BEAT = 0.56;
+const AIRFIELD_BARS = 12;
+export const AIRFIELD_LOOP_SECONDS = Math.round(AIRFIELD_BARS * 4 * AIRFIELD_BEAT * 1000) / 1000;
+
+function airfieldMusic() {
+  const loop = buffer(AIRFIELD_LOOP_SECONDS);
+  // E flat major.
+  const [G4, Ab4, Bb4, C5, D5, Eb5, F5, G5, Ab5, Bb5, C6] = [-2, -1, 1, 3, 5, 6, 8, 10, 11, 13, 15].map(note);
+  // [beats, note] per bar, null for a rest: a run up like a plane's over the grass, a long note in the air, and gently down again; each time from a little higher.
+  const melody = [
+    [[0.5, G4], [0.5, Bb4], [0.5, Eb5], [0.5, F5], [2, G5]],
+    [[0.5, F5], [0.5, G5], [1, Eb5], [1.6, C5], [0.4, null]],
+    [[0.5, Ab4], [0.5, C5], [0.5, Eb5], [0.5, G5], [2, Ab5]],
+    [[0.5, G5], [0.5, Ab5], [1, F5], [1.5, D5], [0.5, null]],
+    [[0.5, Bb4], [0.5, Eb5], [0.5, G5], [0.5, Ab5], [2, Bb5]],
+    [[0.5, Ab5], [0.5, Bb5], [1, G5], [1.6, D5], [0.4, null]],
+    [[0.5, C5], [0.5, Eb5], [1, Ab5], [0.5, G5], [0.5, F5], [1, D5]],
+    [[2.6, Eb5], [1.4, null]],
+    [[1.5, C6], [0.5, Bb5], [0.5, Ab5], [0.5, G5], [1, Ab5]],
+    [[1.5, Bb5], [0.5, Ab5], [0.5, G5], [0.5, F5], [1, G5]],
+    [[1, Ab5], [0.5, F5], [0.5, G5], [0.5, Ab5], [0.5, Bb5], [1, C6]],
+    [[1.5, Bb5], [0.5, Ab5], [1, F5], [1, null]],
+  ];
+  // Each half of a bar: the bass, the four strings of the ukulele, and the horn's note.
+  const Eb = { bass: note(-30), strings: [-2, 1, 6, 10], horn: note(-2) };
+  const overBb = { bass: note(-23), strings: [-2, 1, 6, 10], horn: note(-2) };
+  const Cm = { bass: note(-21), strings: [-2, 3, 6, 10], horn: note(-6) };
+  const lowG = { bass: note(-26), strings: [-2, 3, 6, 10], horn: note(-6) };
+  const Ab = { bass: note(-25), strings: [-1, 3, 6, 11], horn: note(-1) };
+  const overEb = { bass: note(-18), strings: [-1, 3, 6, 11], horn: note(-6) };
+  const Bb = { bass: note(-23), strings: [-4, 1, 5, 8], horn: note(-4) };
+  const Bb7 = { bass: note(-28), strings: [-1, 1, 5, 8], horn: note(-7) };
+  const Gm = { bass: note(-26), strings: [-2, 1, 5, 10], horn: note(-7) };
+  const overD = { bass: note(-19), strings: [-2, 1, 5, 10], horn: note(-4) };
+  const Fm = { bass: note(-28), strings: [-4, -1, 3, 8], horn: note(-1) };
+  const overC = { bass: note(-21), strings: [-4, -1, 3, 8], horn: note(-4) };
+  const chords = [[Eb, overBb], [Cm, lowG], [Ab, overEb], [Bb, Bb7], [Eb, overBb], [Gm, overD], [Ab, Bb7], [Eb, overBb], [Ab, overEb], [Eb, lowG], [Fm, overC], [Bb, Bb7]];
+
+  let seed = 1021;
+  let last = G4;
+  for (let bar = 0; bar < AIRFIELD_BARS; bar++) {
+    const barStart = bar * 4 * AIRFIELD_BEAT;
+    let beat = 0;
+    for (const [length, freq] of melody[bar]) {
+      const at = barStart + beat * AIRFIELD_BEAT;
+      beat += length;
+      if (!freq) continue;
+      // Whoever whistles slides from note to note, and lets the long ones tremble a little.
+      const from = last;
+      const dur = length * AIRFIELD_BEAT * 0.96;
+      const long = length >= 1.5;
+      const glide = (t) => (freq + (from - freq) * Math.exp(-t / 0.022)) * (long ? 1 + 0.009 * Math.min(1, t / 0.5) * Math.sin(TAU * 5.4 * t) : 1);
+      tone(loop, { at, dur, freq: glide, gain: 0.25, attack: 0.03, release: 0.07, partials: [[1, 1], [2, 0.05], [3, 0.02]], wrap: true });
+      last = freq;
+    }
+    chords[bar].forEach(({ bass, strings, horn }, half) => {
+      const at = barStart + half * 2 * AIRFIELD_BEAT;
+      tone(loop, { at, dur: AIRFIELD_BEAT * 1.5, freq: bass, gain: 0.26, attack: 0.012, decay: 0.55, release: 0.12, wave: "triangle", partials: [[1, 1], [2, 0.5], [3, 0.16]], wrap: true });
+      // Down on the beat, and down and up again on the next: "dum, da-da".
+      for (const [b, up, gain] of [[0, false, 0.13], [1, false, 0.16], [1.5, true, 0.1]]) {
+        const order = up ? [...strings].reverse() : strings;
+        order.forEach((n, i) => pluck(loop, { at: at + b * AIRFIELD_BEAT + i * 0.011, dur: 0.42, freq: note(n), gain, damp: 0.982, bright: 0.35, seed: seed++, wrap: true }));
+      }
+      if (bar >= 4) tone(loop, { at, dur: AIRFIELD_BEAT * 1.94, freq: horn, gain: bar >= 8 ? 0.085 : 0.06, attack: 0.12, release: 0.16, wave: "triangle", partials: [[1, 1], [2, 0.42], [3, 0.16], [4, 0.05]], wrap: true });
+    });
+    // A brush on a small drum, on the second and the fourth beat.
+    for (const b of [1, 3]) noise(loop, { at: barStart + b * AIRFIELD_BEAT, dur: 0.1, gain: 0.03, attack: 0.012, decay: 0.032, lowpass: 4200, highpass: 1500, seed: seed++ });
+  }
+  // The lark, far up: two notes that turn about, very quick, where the whistling rests for breath.
+  for (const [bar, from, low] of [[3, 3.35, 18], [7, 2.75, 20], [11, 3, 18]]) {
+    for (let i = 0; i < 9; i++) {
+      const loud = Math.min(1, (i + 1) / 3) * Math.min(1, (9 - i) / 4);
+      tone(loop, { at: (bar * 4 + from) * AIRFIELD_BEAT + i * 0.064, dur: 0.058, freq: (t) => note(low + (i % 2) * 2) * (1 + 0.012 * i + 0.7 * t), gain: 0.038 * loud, attack: 0.01, release: 0.02, partials: [[1, 1], [2, 0.08]], wrap: true });
+    }
+  }
+  echo(loop, AIRFIELD_BEAT * 0.75, 0.13, true);
+  normalize(loop, 0.5);
+  return padLoop(loop);
+}
+
+// ---------------------------------------------------------------------------
 // The kart's engine: a soft, low putter on a seamless loop, which the game
 // plays faster and louder as the kart speeds up
 // ---------------------------------------------------------------------------
@@ -5600,6 +5947,42 @@ function hoverEngine() {
 }
 
 /**
+ * Buttercup, Skylark Airfield's little plane: a warm purr that the blades of
+ * her propeller cut into soft beats, with the air streaming by. A loop as long
+ * as the kart's, which the game plays faster and higher as she flies faster and
+ * climbs.
+ */
+function planeEngine() {
+  const loop = new Float32Array(Math.round(ENGINE_LOOP_SECONDS * SR));
+  const turns = (perSecond) => Math.round(perSecond * ENGINE_LOOP_SECONDS) / ENGINE_LOOP_SECONDS;
+  const HUM = turns(105);
+  const HIGHER = HUM + 1 / ENGINE_LOOP_SECONDS;
+  const BLADES = turns(14);
+  const OVERTONES = [[1, 1], [2, 0.75], [3, 0.42], [4, 0.24], [5, 0.1]];
+  const rand = makeNoise(1031);
+  const raw = Float32Array.from(loop, () => rand());
+  const lows = 1 - Math.exp((-TAU * 1300) / SR);
+  const bass = 1 - Math.exp((-TAU * 260) / SR);
+  let low = 0;
+  let deep = 0;
+  // Run round twice, so that the end joins the start.
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < loop.length; i++) {
+      low += (raw[i] - low) * lows;
+      deep += (low - deep) * bass;
+      const t = i / SR;
+      let hum = 0;
+      for (const [multiple, gain] of OVERTONES) hum += gain * (Math.sin(TAU * HUM * multiple * t) + 0.5 * Math.sin(TAU * HIGHER * multiple * t));
+      const beat = 0.5 + 0.5 * Math.cos(TAU * BLADES * t);
+      // The purr is cut by every blade, and the air much less.
+      loop[i] = hum * 0.22 * (0.58 + 0.42 * beat) + (low - deep) * 0.95 * (0.8 + 0.2 * beat);
+    }
+  }
+  normalize(loop, 0.42);
+  return padLoop(loop, ENGINE_PAD_SECONDS);
+}
+
+/**
  * The fair's big airy ball rolling along: a soft, hollow rumble that swells
  * twice to a loop as long as the kart's, once for each time round. The game
  * plays it faster as the ball gets quicker.
@@ -5698,6 +6081,8 @@ function main() {
       { name: "engine-hover", samples: hoverEngine(), quality: "5" },
       { name: "music-funfair", samples: funfairMusic(), quality: "6" },
       { name: "engine-ball", samples: rollingBall(), quality: "5" },
+      { name: "music-airfield", samples: airfieldMusic(), quality: "6" },
+      { name: "engine-plane", samples: planeEngine(), quality: "5" },
     ];
     for (const job of jobs) {
       const wav = join(work, `${job.name}.wav`);
@@ -5716,9 +6101,9 @@ function main() {
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
-  console.log(`\n${Object.keys(sounds).length + 22} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
+  console.log(`\n${Object.keys(sounds).length + 24} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
   console.log(
-    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon), ${TOWN_LOOP_SECONDS} s (music-town), ${RAILWAY_LOOP_SECONDS} s (music-railway), ${HARBOUR_LOOP_SECONDS} s (music-harbour), ${GARDEN_LOOP_SECONDS} s (music-garden), ${CITY_LOOP_SECONDS} s (music-city), ${CASTLE_LOOP_SECONDS} s (music-castle), ${FUNFAIR_LOOP_SECONDS} s (music-funfair)`,
+    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon), ${TOWN_LOOP_SECONDS} s (music-town), ${RAILWAY_LOOP_SECONDS} s (music-railway), ${HARBOUR_LOOP_SECONDS} s (music-harbour), ${GARDEN_LOOP_SECONDS} s (music-garden), ${CITY_LOOP_SECONDS} s (music-city), ${CASTLE_LOOP_SECONDS} s (music-castle), ${FUNFAIR_LOOP_SECONDS} s (music-funfair), ${AIRFIELD_LOOP_SECONDS} s (music-airfield)`,
   );
   console.log(`the engine loops after ${ENGINE_PAD_SECONDS} s of lead-in: ${ENGINE_LOOP_SECONDS} s`);
 }

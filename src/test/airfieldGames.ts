@@ -11,12 +11,13 @@ import type { ActivityGame } from "@/game/logic/activities";
 import { RACE_SKY } from "@/game/logic/airfieldSite";
 import { rightPlane } from "@/game/logic/highLow";
 import { levelHelp } from "@/game/logic/levelLoad";
-import { askedFor, inFrame, photoTo } from "@/game/logic/photoFlight";
+import { askedFor, inFrame, photoThing, photoTo } from "@/game/logic/photoFlight";
 import { handsTowards } from "@/game/logic/pilot";
 import type { PlaneInput } from "@/game/logic/plane";
 import { courseOf, nextRing, raceGlow, ringGuide, startRingRace, tickRingRace, type RingRaceEvent, type RingRaceState } from "@/game/logic/ringRace";
 import { drawingTo } from "@/game/logic/skyDrawing";
 import { postMark, postTo } from "@/game/logic/worldPost";
+import { CONTINENTS } from "@/game/world/airfield/continents";
 import { poseAt } from "@/game/world/track";
 import type { Point2 } from "@/game/world/types";
 
@@ -145,6 +146,40 @@ export function airfieldMove(game: ActivityGame): { hands: PlaneInput } | { tap:
     case "balancing": {
       const help = levelHelp({ ...game.state, lit: true });
       return help && { tap: help.hold };
+    }
+    default:
+      return null;
+  }
+}
+
+/** What a child does who has it wrong: flies through a number that does not come next, lets a parcel down over another lawn, takes a photo of something else, calls another plane or uses another hold. Null while there is nothing to do, and in every other game. */
+export function airfieldOther(game: ActivityGame): { hands: PlaneInput } | { tap: number } | null {
+  switch (game.id) {
+    case "drawing": {
+      const strange = game.state.puffs.find((puff) => puff.step === null);
+      return strange ? { hands: pointAt(game.state.plane, strange) } : null;
+    }
+    case "posting": {
+      const { plane, wanted, falling } = game.state;
+      const far = ({ middle }: (typeof CONTINENTS)[number]) => Math.hypot(middle.x - plane.x, middle.z - plane.z);
+      const other = CONTINENTS.filter(({ id }) => !wanted.includes(id)).reduce((a, b) => (far(b) < far(a) ? b : a));
+      const { lands } = postMark(game.state);
+      return { hands: { ...pointAt(plane, other.middle), hop: lands !== null && !wanted.includes(lands) && falling === null } };
+    }
+    case "spotting": {
+      const wanted = askedFor(game.state)?.thing;
+      const other = game.state.photos.find(({ thing }) => thing !== wanted);
+      const seen = inFrame(game.state)?.id;
+      return other ? { hands: { ...pointAt(game.state.plane, photoThing(other.thing)), hop: seen !== undefined && seen !== wanted && game.state.shutter === null } } : null;
+    }
+    case "landing": {
+      const right = rightPlane(game.state);
+      const other = game.state.planes.findIndex((plane, place) => place !== right && !plane.landed);
+      return game.state.phase === "play" && other >= 0 ? { tap: other } : null;
+    }
+    case "balancing": {
+      const help = levelHelp({ ...game.state, lit: true });
+      return help && { tap: (help.hold + 1) % 4 };
     }
     default:
       return null;

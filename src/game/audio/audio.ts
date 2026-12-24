@@ -258,7 +258,28 @@ export type SfxId =
   | "putt"
   | "holed"
   | "hoopla"
-  | "quarter";
+  | "quarter"
+  | "chirrup"
+  | "ahonk"
+  | "ara"
+  | "clatter"
+  | "skippity"
+  | "hrumm"
+  | "snorfle"
+  | "pinwheel"
+  | "propUp"
+  | "propDown"
+  | "takeoff"
+  | "touchdown"
+  | "looping"
+  | "gust"
+  | "chute"
+  | "skyring"
+  | "skypuff"
+  | "pomp"
+  | "camera"
+  | "radio"
+  | "skylark";
 
 /** Mix level of each effect, relative to the sound volume setting. */
 const SFX_LEVELS: Record<SfxId, number> = {
@@ -508,6 +529,28 @@ const SFX_LEVELS: Record<SfxId, number> = {
   holed: 0.75,
   hoopla: 0.6,
   quarter: 0.65,
+  // Skylark Airfield. A loop, a ring and a puff may come again and again, so they are softer than a one-off.
+  chirrup: 0.55,
+  ahonk: 0.75,
+  ara: 0.6,
+  clatter: 0.75,
+  skippity: 0.55,
+  hrumm: 0.75,
+  snorfle: 0.75,
+  pinwheel: 0.75,
+  propUp: 0.65,
+  propDown: 0.6,
+  takeoff: 0.5,
+  touchdown: 0.65,
+  looping: 0.45,
+  gust: 0.6,
+  chute: 0.7,
+  skyring: 0.55,
+  skypuff: 0.6,
+  pomp: 0.65,
+  camera: 0.65,
+  radio: 0.45,
+  skylark: 0.7,
 };
 
 /** Every effect, each of which plays once when something happens. */
@@ -532,7 +575,8 @@ export type MusicId =
   | "music-garden"
   | "music-city"
   | "music-castle"
-  | "music-funfair";
+  | "music-funfair"
+  | "music-airfield";
 
 /**
  * Each music file has one second of lead-in, then a seamless loop:
@@ -557,6 +601,7 @@ const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
   "music-city": [1000, 28800, true],
   "music-castle": [1000, 28800, true],
   "music-funfair": [1000, 26400, true],
+  "music-airfield": [1000, 26880, true],
 };
 
 /**
@@ -566,9 +611,9 @@ const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
  */
 const ENGINE_LOOP: [number, number, boolean] = [250, 1280, true];
 
-/** The engines there are to hear: the kart's hum, the steam engine's chuffs and the hover racer's whirr, made alike; and, though it has none, the fair's big ball rolling along. */
-export type EngineId = "engine" | "engine-steam" | "engine-hover" | "engine-ball";
-const ENGINES: readonly EngineId[] = ["engine", "engine-steam", "engine-hover", "engine-ball"];
+/** The engines there are to hear: the kart's hum, the steam engine's chuffs, the hover racer's whirr and the little plane's purr, made alike; and, though it has none, the fair's big ball rolling along. */
+export type EngineId = "engine" | "engine-steam" | "engine-hover" | "engine-ball" | "engine-plane";
+const ENGINES: readonly EngineId[] = ["engine", "engine-steam", "engine-hover", "engine-ball", "engine-plane"];
 
 /** The engine's place in the mix at full speed: it hums on and on, so it sits under everything else. */
 const ENGINE_LEVEL = 0.3;

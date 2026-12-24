@@ -70,6 +70,8 @@ export interface LocomotionStep {
   paddled: boolean;
   /** His parachute has just opened by itself. */
   opened: boolean;
+  /** And it was a wind from below that opened it. */
+  lifted: boolean;
 }
 
 /**
@@ -254,7 +256,7 @@ export function stepLocomotion(
   const borne = floats ?? (air?.upTo !== undefined ? air : undefined);
   if (borne) state.vy = borneAt(before, state.vy, borne, tuning, dt);
 
-  return { dx: state.vx * dt, dy: ((before + state.vy) / 2) * dt, dz: state.vz * dt, jumped, paddled, opened };
+  return { dx: state.vx * dt, dy: ((before + state.vy) / 2) * dt, dz: state.vz * dt, jumped, paddled, opened, lifted: opened && air.upTo !== undefined };
 }
 
 /** Milo falls this long before his parachute opens, so that it is felt to catch him. */

@@ -23,6 +23,8 @@ export const LOADING = {
   turns: 3,
   /** The holds on each side, one step further out each. */
   steps: 4,
+  /** How long a crate is on its hop from the grass to a hold, or back: only then is it seen, and heard, what comes of it. */
+  hop: 0.7,
 } as const;
 
 /** Her two ends: the nose points to the left, as the child sees her. */

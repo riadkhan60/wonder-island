@@ -533,6 +533,21 @@ describe("playing", () => {
     expect(Math.max(...volumes)).toBeLessThanOrEqual(0.6);
   });
 
+  it("plays none of the airfield's sounds louder than that either, and what comes again and again softer than what comes once", async () => {
+    const { audio, log } = await ready();
+    const loud = (name: SfxId): number => {
+      log.length = 0;
+      audio.play(name);
+      const line = log.find((entry) => entry.includes(" volume "));
+      expect(line, name).toBeDefined();
+      return Number(line!.split(" ")[2]);
+    };
+    const once: SfxId[] = ["chirrup", "ahonk", "ara", "clatter", "skippity", "hrumm", "snorfle", "pinwheel", "propUp", "propDown", "chute", "skylark"];
+    for (const name of once) expect(loud(name), name).toBeLessThanOrEqual(0.6);
+    // A loop, a ring, a puff or a call by radio may come every other second.
+    for (const name of ["takeoff", "touchdown", "looping", "gust", "skyring", "skypuff", "pomp", "camera", "radio"] as SfxId[]) expect(loud(name), name).toBeLessThanOrEqual(0.53);
+  });
+
   it("plays an effect softer and at another speed when asked", async () => {
     const { audio, log } = await ready();
     audio.play("step", { volume: 0.75, rate: 1.1 });

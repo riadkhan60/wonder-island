@@ -84,6 +84,8 @@ const evenly = (value: number, on: boolean, long: number, dt: number): number =>
 /** The planes of High and Low as they are seen, moved on frame by frame after the rules. */
 export class SkyShown {
   readonly planes: ShownPlane[] = [];
+  /** The columns whose planes touch the ground in this very frame, called down from the sky. */
+  readonly touched: number[] = [];
   private flights: Flight[] = [];
   private round = "";
   private turn = 0;
@@ -94,6 +96,7 @@ export class SkyShown {
   show(state: HighLowState, dt: number, calm: boolean): void {
     this.clock += dt;
     this.calm = calm;
+    this.touched.length = 0;
     const crew = crewOf(state);
     const round = `${state.seed} ${state.round}`;
     const turn = turnOf(state);
@@ -121,7 +124,11 @@ export class SkyShown {
       // Several of them set off one after another.
       flight.time = -SOFT.after * sets++;
     });
-    this.flights.forEach((flight, i) => this.fly(flight, this.planes[i], dt));
+    this.flights.forEach((flight, i) => {
+      const stood = this.planes[i].down;
+      this.fly(flight, this.planes[i], dt);
+      if (this.planes[i].down && !stood) this.touched.push(i);
+    });
   }
 
   private fly(flight: Flight, plane: ShownPlane, dt: number): void {

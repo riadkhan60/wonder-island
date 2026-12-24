@@ -127,6 +127,8 @@ describe("Sky Drawing", () => {
         expect(taken).toHaveLength(corners.length);
         taken.forEach((n, i) => expect(n).toBe(taken[0] + i * state.by));
         expect(of(events, "puff").map((e) => e.left)).toEqual(corners.map((_, i) => corners.length - 1 - i));
+        // Only the first of them says that the count begins with it.
+        expect(of(events, "puff").map((e) => e.first)).toEqual(corners.map((_, i) => i === 0));
         expect(events[0]).toEqual({ type: "ask", figure: state.figure, by: state.by, from: taken[0] });
         expect(of(events, "finish")).toHaveLength(1);
         expect(events[events.length - 1]).toEqual({ type: "done", passed: true });

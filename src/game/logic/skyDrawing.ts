@@ -106,8 +106,8 @@ export interface SkyDrawingState extends LowGameState {
 
 export type SkyDrawingEvent =
   | { type: "ask"; figure: SkyFigureId; by: number; from: number }
-  /** A number of the count, and how many are left. */
-  | { type: "puff"; n: number; left: number }
+  /** A number of the count, how many are left, and whether the count begins with it. */
+  | { type: "puff"; n: number; left: number; first: boolean }
   /** A number that does not come next: the last of the count so far, or null, what is counted in, and what comes. */
   | { type: "other"; n: number; after: number | null; by: number; next: number }
   | FairEvent;
@@ -187,7 +187,7 @@ export function tickSkyDrawing(state: SkyDrawingState, now: number, hands: Plane
   const next = numberAt(s, s.next)!;
   if (far(next) < DRAWING.through) {
     const count = SKY_FIGURES[s.figure].corners.length;
-    events.push({ type: "puff", n: next.n, left: count - 1 - s.next });
+    events.push({ type: "puff", n: next.n, left: count - 1 - s.next, first: s.next === 0 });
     const taken = { ...s, next: s.next + 1, inside: null };
     if (taken.next < count) return { state: { ...stepDone(taken), plane: letGo(plane, DRAWING.breath) }, events };
     return { state: { ...turnDone(taken), plane: ledOn(plane) }, events };
