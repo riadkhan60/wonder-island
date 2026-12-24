@@ -10,6 +10,10 @@
  * stops: with nothing pressed she flies straight on, and after a quiet while
  * she finds her own way to what is asked for. At the edge of the sky the wind
  * turns her round.
+ *
+ * Whoever sees a little late where she is steers her round and round a place
+ * and never comes to it, however long they push the stick that way. So once she
+ * has been steered all the way round what is asked for, she goes in to it.
  */
 import { TAU, angleDelta, clamp } from "@/game/core/math";
 import type { Point2 } from "@/game/world/types";
@@ -19,7 +23,7 @@ import { asPlane, type Plane, type PlaneInput } from "./plane";
 /** How she flies there, in metres, seconds and radians. */
 export const LOW = {
   /** In the hardest bend she is this much slower. */
-  bend: 0.78,
+  bend: 0.6,
   /** How fast she turns at the most, how fast for every radian she still has to turn, and how soon she comes to it. */
   turn: 2.2,
   turnFor: 4,
@@ -28,6 +32,10 @@ export const LOW = {
   quiet: 6,
   /** So far inside the edge of the sky the wind begins to turn her. */
   edge: 10,
+  /** Steered once round what is asked for, and never further from it than this, she goes in to it till she is so near, or is steered so far away from it. */
+  about: 18,
+  there: 1.5,
+  away: 2.3,
 } as const;
 
 /** The piece of sky a game is flown in: a rectangle, how fast she flies there and how high. */
@@ -46,6 +54,9 @@ export interface LowPlane extends Point2 {
   /** How long nobody has steered her, and whether she finds her own way just now. */
   idle: number;
   led: boolean;
+  /** What is asked for, and how far round it she has been steered, to one side. */
+  about: Point2 | null;
+  round: number;
 }
 
 const MAX_STEP = 1 / 60;
@@ -60,7 +71,10 @@ const SWING = 0.6;
 /** A place nearer than so many of her smallest circles, and not in front of her, she cannot turn to: she flies on first. */
 const TOO_NEAR = 2.4;
 
-export const lowPlane = (field: LowField, at: Point2 & { yaw: number }): LowPlane => ({ x: at.x, z: at.z, yaw: at.yaw, speed: field.pace, turning: 0, idle: 0, led: false });
+export const lowPlane = (field: LowField, at: Point2 & { yaw: number }): LowPlane => ({ x: at.x, z: at.z, yaw: at.yaw, speed: field.pace, turning: 0, idle: 0, led: false, about: null, round: 0 });
+
+/** Whether she goes in to what is asked for just now, because she has been steered all the way round it. */
+export const goesIn = (plane: LowPlane): boolean => Math.abs(plane.round) >= TAU;
 
 /** The way the stick points on the map, as the way she would have to face; or null if it points nowhere. */
 function pointed(hands: PlaneInput | null): number | null {
@@ -125,6 +139,16 @@ function windsTurn(plane: LowPlane, wanted: number, field: LowField): number {
   return turnTo(best);
 }
 
+/** How far round what is asked for she has been steered once she has come to a place: from nothing again when it is another thing, when she is far from it or over it, and when she is steered away. */
+function roundIt(plane: LowPlane, at: Point2, points: number | null, to: Point2 | null): number {
+  if (!to || to.x !== plane.about?.x || to.z !== plane.about.z) return 0;
+  const [x, z] = [at.x - to.x, at.z - to.z];
+  const far = Math.hypot(x, z);
+  if (far > LOW.about || far < LOW.there) return 0;
+  if (points !== null && Math.abs(angleDelta(points, Math.atan2(-x, -z))) > LOW.away && goesIn(plane)) return 0;
+  return goesIn(plane) ? plane.round : plane.round + angleDelta(Math.atan2(plane.x - to.x, plane.z - to.z), Math.atan2(x, z));
+}
+
 /** Buttercup a moment on. `to` is what is asked for just now, if anything is. */
 export function stepLow(plane: LowPlane, hands: PlaneInput | null, dt: number, field: LowField, to: Point2 | null): LowPlane {
   let left = Math.min(Math.max(0, dt), MAX_GAP);
@@ -135,12 +159,14 @@ export function stepLow(plane: LowPlane, hands: PlaneInput | null, dt: number, f
     left -= step;
     const idle = points === null ? now.idle + step : 0;
     const led = idle >= LOW.quiet && to !== null;
-    const turn = windsTurn(now, points ?? (led ? wayTo(now, to, field) : now.yaw), field);
+    const wanted = led || (points !== null && to && goesIn(now)) ? wayTo(now, to!, field) : (points ?? now.yaw);
+    const turn = windsTurn(now, wanted, field);
     const want = clamp(turn * LOW.turnFor, -LOW.turn, LOW.turn);
     const turning = now.turning + clamp(want - now.turning, -LOW.turnSoon * step, LOW.turnSoon * step);
     const yaw = now.yaw + turning * step;
     const speed = field.pace * (1 - (1 - LOW.bend) * (Math.abs(turning) / LOW.turn));
-    now = { x: now.x + Math.sin(yaw) * speed * step, z: now.z + Math.cos(yaw) * speed * step, yaw, speed, turning, idle, led };
+    const at = { x: now.x + Math.sin(yaw) * speed * step, z: now.z + Math.cos(yaw) * speed * step };
+    now = { ...at, yaw, speed, turning, idle, led, about: to, round: roundIt(now, at, points, to) };
   }
   return now;
 }

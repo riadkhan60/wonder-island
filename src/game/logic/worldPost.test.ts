@@ -4,7 +4,7 @@ import { HEDGE_ANIMALS, HEDGE_LYING, SLAB_TOP } from "@/game/world/airfield/layo
 import { GARDEN_MAP } from "@/game/world/airfield/sites";
 import { lagoonDistance } from "@/game/world/airfield/terrain";
 import type { Point2 } from "@/game/world/types";
-import { pointAt } from "@/test/airfieldGames";
+import { SLOW_HANDS, pointAt, slowly } from "@/test/airfieldGames";
 import { AIRFIELD_SKY } from "./airfieldSite";
 import { LOW } from "./lowFlight";
 import type { PlaneInput } from "./plane";
@@ -12,18 +12,18 @@ import { POST, POST_FIELD, parcelAt, postMark, postTo, startWorldPost, tickWorld
 
 type Child = (s: WorldPostState) => PlaneInput | null;
 
-/** Flies to the nearest lawn that is asked for, and lets go when the mark is on it. */
+/** Flies to the nearest lawn that is asked for, and lets go when the mark is on it: not before it is asked for, for a button held down since then is not pressed. */
 const posts = (over = false): Child => (s) => {
   const wanted = [...s.wanted].sort((a, b) => far(s, a) - far(s, b))[0];
   if (!wanted) return null;
-  return { ...pointAt(s.plane, continent(wanted).middle, over), hop: postMark(s).lands === wanted && s.falling === null };
+  return { ...pointAt(s.plane, continent(wanted).middle, over), hop: s.phase === "play" && postMark(s).lands === wanted && s.falling === null };
 };
 const far = (s: WorldPostState, id: ContinentId) => Math.hypot(continent(id).middle.x - s.plane.x, continent(id).middle.z - s.plane.z);
 /** Takes it to a lawn it is not for, till the right one is lit. */
 const mixesUp: Child = (s) => {
   if (s.lit) return posts()(s);
   const other = CONTINENT_IDS.filter((id) => !s.flights.flat().includes(id) || (!s.wanted.includes(id) && s.wanted.length > 0)).sort((a, b) => far(s, a) - far(s, b))[0];
-  return { ...pointAt(s.plane, continent(other).middle), hop: postMark(s).lands === other && s.falling === null };
+  return { ...pointAt(s.plane, continent(other).middle), hop: s.phase === "play" && postMark(s).lands === other && s.falling === null };
 };
 /** Is always half a second late with the button. */
 const late = (): Child => {
@@ -373,6 +373,21 @@ describe("World Post", () => {
         expect(of(told, "post").length).toBe(state.flights.flat().length);
       }
     }
+  });
+
+  it("is brought by a child who sees everything late and seldom moves a hand, too", () => {
+    const stuck: string[] = [];
+    for (const [late, every] of SLOW_HANDS) {
+      for (const over of [false, true]) {
+        for (const round of [1, 2, 3]) {
+          for (const seed of [4, 9]) {
+            const { state, took } = play(round, seed, slowly(posts(over), late, every), { most: 200 });
+            if (state.phase !== "done" || took > 150) stuck.push(`${over ? "keys" : "stick"}, ${late} s late, round ${round}: ${state.right} flights in ${took.toFixed(0)} s`);
+          }
+        }
+      }
+    }
+    expect(stuck).toEqual([]);
   });
 
   it("flies herself there for a child who touches nothing, and lets the parcel go", () => {

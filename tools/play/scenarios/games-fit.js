@@ -84,6 +84,13 @@ const LONGEST = {
   tossing: 'Those are the same hoops! Can you find another way?',
   wheeling: 'Follow the cabins round with your finger, and pick a face!',
   tiling: 'It would hang over the edge there. Try another place!',
+  // Skylark Airfield
+  zooming: 'Home in seventh place! Hooray for Milo!',
+  drawing: 'Start at 12, and count on in fours! What will it be?',
+  posting: 'Two parcels: one for South America, one for Antarctica!',
+  spotting: 'That is the three-cornered tent. Look at the photo again!',
+  landing: 'Four new planes! Which belongs between 920 and 1000?',
+  balancing: 'Level! One crate at 4 holds up two, at 1 and 3!',
 };
 /** The longest question over the buttons at a round's end. */
 const AGAIN = 'What a climb! Shall we climb again?';

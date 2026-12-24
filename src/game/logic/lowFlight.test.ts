@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TAU, angleDelta } from "@/game/core/math";
 import { createRng, randRange } from "@/game/core/rng";
+import { SLOW_HANDS, pointAt, slowly } from "@/test/airfieldGames";
 import { LOW, lowCraft, lowPlane, stepLow, type LowField, type LowPlane } from "./lowFlight";
 import { PLANE, planePose, type PlaneInput } from "./plane";
 
@@ -60,8 +61,8 @@ describe("flying low over something to be looked at", () => {
         expect(Math.abs(now.turning)).toBeLessThanOrEqual(LOW.turn + 1e-9);
       },
     });
-    expect(slowest).toBeGreaterThan(FIELD.pace * 0.7);
-    expect(slowest).toBeLessThan(FIELD.pace * 0.9);
+    expect(slowest).toBeGreaterThan(FIELD.pace * 0.55);
+    expect(slowest).toBeLessThan(FIELD.pace * 0.75);
     expect(quickest).toBeLessThan(FIELD.pace * 1.001);
     expect(sharpest).toBeLessThan(9.1);
   });
@@ -109,6 +110,51 @@ describe("flying low over something to be looked at", () => {
     expect(fly(mine, LOW.quiet + 0.3, NOTHING, { to }).led).toBe(true);
     // The button alone is a hand too: whoever only presses it is not taken for one who has gone.
     expect(stepLow(led, { ...NOTHING, hop: true }, 1 / 60, FIELD, to).idle).toBeGreaterThan(0);
+  });
+
+  it("goes in to what is asked for once she has been steered all the way round it, so that nobody circles for ever", () => {
+    const rng = createRng(17);
+    for (const [late, every] of SLOW_HANDS) {
+      for (let i = 0; i < 30; i++) {
+        const to = { x: FIELD.x + randRange(rng, -1, 1) * (FIELD.halfX - LOW.edge - 3), z: FIELD.z + randRange(rng, -1, 1) * (FIELD.halfZ - LOW.edge - 3) };
+        const from = start({ x: FIELD.x + randRange(rng, -1, 1) * FIELD.halfX * 0.8, z: FIELD.z + randRange(rng, -1, 1) * FIELD.halfZ * 0.8, yaw: rng() * TAU });
+        let there = Infinity;
+        let t = 0;
+        let led = false;
+        fly(from, 32, slowly((p: LowPlane) => pointAt(p, to, i % 2 === 1), late, every), {
+          to,
+          look: (now) => {
+            t += 1 / 60;
+            led ||= now.led;
+            if (Math.hypot(now.x - to.x, now.z - to.z) < 2) there = Math.min(there, t);
+          },
+        });
+        expect(there, `${late} s late, ${i}`).toBeLessThan(30);
+        // It is still the child who flies her there: whatever she may do only by herself, she does not do.
+        expect(led).toBe(false);
+      }
+    }
+  });
+
+  it("obeys whoever steers her away from there, or round anything else, at any time", () => {
+    // Round and round a place on purpose, with the wheel turned by hand.
+    const to = { x: FIELD.x, z: FIELD.z };
+    const round = (middle: { x: number; z: number }, far: number) => (p: LowPlane) => {
+      const way = Math.atan2(p.x - middle.x, p.z - middle.z) + 0.6;
+      return pointAt(p, { x: middle.x + Math.sin(way) * far, z: middle.z + Math.cos(way) * far });
+    };
+    const other = { x: FIELD.x + 22, z: FIELD.z };
+    const circling = (asked: { x: number; z: number } | null) => fly(start({ x: other.x + 8, z: other.z, yaw: 0 }), 14, round(other, 8), { to: asked, field: WIDE });
+    expect(circling(to)).toMatchObject({ x: circling(null).x, z: circling(null).z });
+    // Once round what is asked for, and then away from it: she turns away at once.
+    let gone = fly(start({ x: to.x + 7, z: to.z, yaw: 0 }), 5, round(to, 7), { to, field: WIDE });
+    let furthest = 0;
+    for (let i = 0; i < 90; i++) {
+      gone = stepLow(gone, pointAt(to, gone), 1 / 60, WIDE, to);
+      furthest = Math.max(furthest, Math.hypot(gone.x - to.x, gone.z - to.z));
+    }
+    expect(Math.hypot(gone.x - to.x, gone.z - to.z)).toBe(furthest);
+    expect(furthest).toBeGreaterThan(17);
   });
 
   it("is turned round softly by the wind at the edge of the sky, however hard she is steered out of it", () => {

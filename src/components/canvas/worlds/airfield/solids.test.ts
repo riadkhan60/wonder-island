@@ -90,10 +90,21 @@ describe("what stops Milo at Skylark Airfield", () => {
   });
 
   it("is nowhere that nothing is drawn", () => {
-    const all = [...drawn.values()].flat();
+    // Sorted into squares of nine metres first: only what is drawn round about a solid is looked at.
+    const squares = new Map<number, THREE.Vector3[]>();
+    const square = (x: number, z: number) => Math.floor(x / 9) * 1000 + Math.floor(z / 9);
+    for (const points of drawn.values()) {
+      for (const p of points) {
+        const key = square(p.x, p.z);
+        const there = squares.get(key);
+        if (there) there.push(p);
+        else squares.set(key, [p]);
+      }
+    }
     for (const solid of solids) {
       const foot = solid.y - solid.half + 0.3;
-      const near = all.filter((p) => Math.hypot(p.x - solid.x, p.z - solid.z) < 9 && p.y > foot && p.y < foot + 1.4);
+      const about = [-9, 0, 9].flatMap((dx) => [-9, 0, 9].flatMap((dz) => squares.get(square(solid.x + dx, solid.z + dz)) ?? []));
+      const near = about.filter((p) => Math.hypot(p.x - solid.x, p.z - solid.z) < 9 && p.y > foot && p.y < foot + 1.4);
       const round = solid.shape === "drum" ? Array.from({ length: 12 }, (_, i) => [Math.sin((i * Math.PI) / 6) * solid.radius, Math.cos((i * Math.PI) / 6) * solid.radius]) : [-0.95, -0.4, 0.4, 0.95].flatMap((t) => [[t * solid.halfWide, solid.halfDeep], [t * solid.halfWide, -solid.halfDeep], [solid.halfWide, t * solid.halfDeep], [-solid.halfWide, t * solid.halfDeep]]);
       const [sin, cos] = solid.shape === "drum" ? [0, 1] : [Math.sin(solid.yaw), Math.cos(solid.yaw)];
       for (const [u, v] of round) {

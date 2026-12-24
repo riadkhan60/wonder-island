@@ -10,20 +10,20 @@ export interface Point3 {
   z: number;
 }
 
-/** Ids of uncollected stars within `radius` of the player's centre (3D distance). */
-export function starsInReach<T extends Point3 & { id: string }>(
+/** Ids of uncollected stars within `radius` of the player's centre (3D distance), and of those that say so from so much further off. */
+export function starsInReach<T extends Point3 & { id: string; wide?: number }>(
   player: Point3,
   stars: readonly T[],
   collected: readonly string[],
   radius: number,
 ): string[] {
   const reached: string[] = [];
-  const radiusSq = radius * radius;
   for (const star of stars) {
+    const reach = radius + (star.wide ?? 0);
     const dx = star.x - player.x;
     const dy = star.y - player.y;
     const dz = star.z - player.z;
-    if (dx * dx + dy * dy + dz * dz <= radiusSq && !collected.includes(star.id)) reached.push(star.id);
+    if (dx * dx + dy * dy + dz * dz <= reach * reach && !collected.includes(star.id)) reached.push(star.id);
   }
   return reached;
 }

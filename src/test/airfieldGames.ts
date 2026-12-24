@@ -123,6 +123,25 @@ export function pointAt(from: Point2, to: Point2, keys = false): PlaneInput {
   return { steer: east, throttle: Math.max(0, north), brake: Math.max(0, -north) };
 }
 
+/** The same child, but one who sees everything so many seconds after it has happened, and moves a hand only so often. */
+export function slowly<S>(child: (state: S) => PlaneInput | null, late: number, every: number, fps = 60): (state: S) => PlaneInput | null {
+  const seen: S[] = [];
+  let hands: PlaneInput | null = null;
+  return (state) => {
+    seen.push(state);
+    const now = seen.length - 1;
+    if (now % Math.max(1, Math.round(every * fps)) === 0) hands = child(seen[Math.max(0, now - Math.round(late * fps))]);
+    return hands;
+  };
+}
+/** How late and how seldom, from a child who is a little slow to one who is very slow. */
+export const SLOW_HANDS = [
+  [0.5, 0.3],
+  [0.8, 0.4],
+  [1.1, 0.5],
+  [1.6, 0.6],
+] as const;
+
 // ---------------------------------------------------------------------------
 // Any of the six, through the hub
 // ---------------------------------------------------------------------------
@@ -137,10 +156,10 @@ export function airfieldMove(game: ActivityGame): { hands: PlaneInput } | { tap:
     case "posting": {
       const mark = postMark(game.state);
       const right = mark.lands !== null && game.state.wanted.includes(mark.lands);
-      return { hands: { ...pointAt(game.state.plane, postTo(game.state)), hop: right && game.state.falling === null } };
+      return { hands: { ...pointAt(game.state.plane, postTo(game.state)), hop: game.state.phase === "play" && right && game.state.falling === null } };
     }
     case "spotting":
-      return { hands: { ...pointAt(game.state.plane, photoTo(game.state)), hop: inFrame(game.state)?.id === askedFor(game.state)?.thing && game.state.shutter === null } };
+      return { hands: { ...pointAt(game.state.plane, photoTo(game.state)), hop: game.state.phase === "play" && inFrame(game.state)?.id === askedFor(game.state)?.thing && game.state.shutter === null } };
     case "landing":
       return game.state.phase === "play" ? { tap: rightPlane(game.state) } : null;
     case "balancing": {
@@ -164,13 +183,13 @@ export function airfieldOther(game: ActivityGame): { hands: PlaneInput } | { tap
       const far = ({ middle }: (typeof CONTINENTS)[number]) => Math.hypot(middle.x - plane.x, middle.z - plane.z);
       const other = CONTINENTS.filter(({ id }) => !wanted.includes(id)).reduce((a, b) => (far(b) < far(a) ? b : a));
       const { lands } = postMark(game.state);
-      return { hands: { ...pointAt(plane, other.middle), hop: lands !== null && !wanted.includes(lands) && falling === null } };
+      return { hands: { ...pointAt(plane, other.middle), hop: game.state.phase === "play" && lands !== null && !wanted.includes(lands) && falling === null } };
     }
     case "spotting": {
       const wanted = askedFor(game.state)?.thing;
       const other = game.state.photos.find(({ thing }) => thing !== wanted);
       const seen = inFrame(game.state)?.id;
-      return other ? { hands: { ...pointAt(game.state.plane, photoThing(other.thing)), hop: seen !== undefined && seen !== wanted && game.state.shutter === null } } : null;
+      return other ? { hands: { ...pointAt(game.state.plane, photoThing(other.thing)), hop: game.state.phase === "play" && seen !== undefined && seen !== wanted && game.state.shutter === null } } : null;
     }
     case "landing": {
       const right = rightPlane(game.state);

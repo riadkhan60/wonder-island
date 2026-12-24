@@ -21,6 +21,12 @@ describe("starsInReach", () => {
     expect(starsInReach({ x: 0, y: 5.5, z: 0 }, stars, [], 1.3)).toEqual(["c"]);
   });
 
+  it("reaches further for a star that says so: one high in the open sky, which nobody can steer at to the metre", () => {
+    const wide = [stars[1], { id: "sky", x: 0, y: 20, z: 0, wide: 3 }];
+    for (const [far, got] of [[1.2, true], [1.4, true], [4.2, true], [4.4, false]] as const) expect(starsInReach({ x: far, y: 20, z: 0 }, wide, [], 1.3), `${far}`).toEqual(got ? ["sky"] : []);
+    expect(starsInReach({ x: 3.6, y: 1, z: 0 }, wide, [], 1.3)).toEqual([]);
+  });
+
   it("skips stars that were already collected", () => {
     expect(starsInReach({ x: 0, y: 1, z: 0 }, stars, ["a"], 1.3)).toEqual([]);
   });

@@ -5,23 +5,26 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { starsInReach } from "@/game/logic/proximity";
+import { aboutTheSky, roundStar, type RoundStar } from "@/game/logic/roundStar";
 import { starReach } from "@/game/logic/vehicles";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
+import type { StarSpec } from "@/game/world/types";
 import { extrude, starShape } from "../lib/geometry";
 import { HOVERS } from "../lib/hovers";
 import { getHaloMaterial, starMaterial } from "../lib/materials";
 import { STAR } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
+import { caughtStar, catchSeconds, comesToHim } from "./caughtStar";
 
-/** Seconds a star takes to whirl away once Milo touches it. */
-const COLLECT_SECONDS = 0.55;
 const BEAM_HEIGHT = 7;
+const NO_STARS: readonly StarSpec[] = [];
 
 const dummy = new THREE.Object3D();
 const centre = { x: 0, y: 0, z: 0 };
+const place = { x: 0, y: 0, z: 0 };
 
 /** A tall, faint column of light so stars can be spotted from far away. */
 function buildBeamGeometry(): THREE.BufferGeometry {
@@ -45,7 +48,8 @@ function buildBeamGeometry(): THREE.BufferGeometry {
 
 /**
  * The stars of this world. They spin, bob and glow; when Milo touches one it
- * whirls up into the air and is saved as collected.
+ * whirls up into the air and is saved as collected. One that he catches from
+ * his plane, high in the sky, flies over to him.
  */
 export function Stars() {
   const world = useSceneWorld();
@@ -53,8 +57,10 @@ export function Stars() {
   const bodies = useRef<THREE.InstancedMesh>(null);
   const halos = useRef<THREE.InstancedMesh>(null);
   const beams = useRef<THREE.InstancedMesh>(null);
-  /** Game time at which each star was touched, for the whirl-away animation. */
-  const collectedAt = useRef(new Map<string, number>());
+  /** Game time at which each star was caught, and whether it has to come to him, for the way it goes. */
+  const collectedAt = useRef(new Map<string, { at: number; comes: boolean }>());
+  /** The star in the sky that he is flying round. */
+  const circled = useRef<RoundStar | null>(null);
 
   const starGeometry = useMemo(() => extrude(starShape(0.5, 0.27), 0.12, 0.09, 1), []);
   const haloGeometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
@@ -86,9 +92,10 @@ export function Stars() {
   useEffect(
     () =>
       gameEvents.on("star-collected", ({ id }) => {
-        collectedAt.current.set(id, runtime.time);
+        const star = stars.find((one) => one.id === id);
+        collectedAt.current.set(id, { at: runtime.time, comes: star !== undefined && comesToHim(star, centre) });
       }),
-    [],
+    [stars],
   );
 
   useFrame((state) => {
@@ -108,13 +115,17 @@ export function Stars() {
       centre.z = p.z;
       const reach = starReach(world.id, game.drive, game.activity?.game ?? null);
       for (const id of starsInReach(centre, stars, collected, reach)) game.collectStar(id);
+      const { round, caught } = roundStar(circled.current, centre, aboutTheSky(world.id, game.drive, game.activity?.game ?? null) ? stars : NO_STARS, collected);
+      circled.current = round;
+      if (caught) game.collectStar(caught);
     }
 
     // --- Draw ---
     for (let i = 0; i < stars.length; i++) {
       const star = stars[i];
       const touched = collectedAt.current.get(star.id);
-      const whirl = touched === undefined ? -1 : (t - touched) / COLLECT_SECONDS;
+      const comes = touched?.comes === true;
+      const whirl = touched === undefined ? -1 : (t - touched.at) / catchSeconds(comes);
       const gone = collected.includes(star.id) && (whirl < 0 || whirl >= 1);
 
       if (gone) {
@@ -132,11 +143,11 @@ export function Stars() {
       const k = leaving ? whirl : 0;
       const bob = Math.sin(t * 2.1 + i * 1.7) * 0.14;
       const pulse = 1 + Math.sin(t * 3.4 + i) * 0.05;
-      const y = star.y + bob + k * k * 2.2;
+      caughtStar(star, centre, k, comes && leaving, place);
       // A quick swell, then shrink to nothing.
       const size = leaving ? (1 + Math.sin(Math.min(1, k * 2.5) * Math.PI) * 0.45) * (1 - k * k) : pulse;
 
-      dummy.position.set(star.x, y, star.z);
+      dummy.position.set(place.x, place.y + bob, place.z);
       dummy.rotation.set(0, t * 1.5 + i * 0.9 + k * k * 22, Math.sin(t * 1.3 + i) * 0.12);
       dummy.scale.setScalar(size);
       dummy.updateMatrix();

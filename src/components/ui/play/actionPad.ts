@@ -777,7 +777,8 @@ export function roundChoices(session: Pick<ActivitySession, "id" | "status">): R
         { action: "stop", label: "Stop for now" },
       ];
     case "finished":
-      return [{ action: "back", label: `Back to ${hostName(session.id)}` }];
+      // The Ring Race leaves him in Buttercup, high over the sea: no way back to anybody, but a whole sky to fly on in.
+      return [{ action: "back", label: session.id === "zooming" ? "Fly on!" : `Back to ${hostName(session.id)}` }];
   }
 }
 

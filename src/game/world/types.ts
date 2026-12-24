@@ -629,6 +629,8 @@ export interface StarSpec {
    * the wind of a big fan carries him up to.
    */
   ride?: "flying" | "driving" | "sailing" | "tube" | "riding" | "fan";
+  /** So much further off than usual it can be caught, in metres: for a star in the open sky, which nobody can steer at to the metre. */
+  wide?: number;
 }
 
 export interface StageSpec {

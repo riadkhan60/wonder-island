@@ -148,6 +148,15 @@ describe("the stars in the air", () => {
     expect(inside).toHaveLength(1);
     expect(inside[0].y - terrainHeight(inside[0].x, inside[0].z)).toBeLessThan(HANGAR.radius - 2.5);
   });
+
+  it("are caught from further off in the open sky, but the one in the hangar only by flying through, and none by whoever stands or bounces below", () => {
+    for (const star of STARS) {
+      const open = star.ride === "flying" && !HANGARS.some((h) => apart(h, star) < 1);
+      expect(star.wide ?? 0, star.id).toBe(open ? 3.5 : 0);
+      if (star.wide) expect(star.y - reachOnFoot(star.x, star.z) - star.wide, star.id).toBeGreaterThan(0.9);
+    }
+    expect(STARS.filter((s) => s.wide)).toHaveLength(4);
+  });
 });
 
 describe("the Big Fan and its clouds", () => {

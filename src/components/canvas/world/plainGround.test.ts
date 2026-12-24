@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { smoothstep } from "@/game/core/math";
 import { getWorld } from "@/game/world/worlds";
 import { plainGround } from "./plainGround";
+import { AIRFIELD_LOOK } from "../worlds/airfield/look";
 import { CANYON_LOOK } from "../worlds/canyon/look";
 import { CASTLE_LOOK } from "../worlds/castle/look";
 import { CITY_LOOK } from "../worlds/city/look";
@@ -133,6 +134,7 @@ describe("a ground of fewer triangles that looks the same", () => {
     ["Cogwheel City", "city", CITY_LOOK, 2 / 3],
     ["Storybook Castle", "castle", CASTLE_LOOK, 2 / 3],
     ["Lantern Fair", "funfair", FUNFAIR_LOOK, 4 / 5],
+    ["Skylark Airfield", "airfield", AIRFIELD_LOOK, 2 / 3],
   ] as const)("draws the ground of %s with far less, with no seam, and nothing out of place that could be seen", { timeout: 60000 }, (_name, id, look, left) => {
     expect(look.plainGround).toBe(true);
     const world = getWorld(id);

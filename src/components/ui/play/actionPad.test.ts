@@ -788,6 +788,9 @@ describe("the choices after a driving game", () => {
     expect(roundChoices({ id: "laps", status: "finished" })).toEqual([{ action: "back", label: "Back to Zola" }]);
     expect(roundChoices({ id: "skittles", status: "finished" })).toEqual([{ action: "back", label: "Back to Arlo" }]);
     expect(roundChoices({ id: "parcels", status: "finished" })).toEqual([{ action: "back", label: "Back to Humphrey" }]);
+    // After the Ring Race he is still up in the air, far from Amelia. After a flight over a map he stands beside his friend again.
+    expect(roundChoices({ id: "zooming", status: "finished" })).toEqual([{ action: "back", label: "Fly on!" }]);
+    expect(roundChoices({ id: "spotting", status: "finished" })).toEqual([{ action: "back", label: "Back to Quinn" }]);
   });
 
   it("race the Cup again, or stop for now, when Milo is not yet on the podium", () => {

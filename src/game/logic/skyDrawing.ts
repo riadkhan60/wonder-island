@@ -14,7 +14,7 @@
 import { createRng, randInt, shuffle } from "@/game/core/rng";
 import type { Point2 } from "@/game/world/types";
 import { newFair, type FairEvent } from "./fairGame";
-import { aroundField, ledOn, letGo, lowPlane, tickLow, type LowField, type LowGameState } from "./lowFlight";
+import { aroundField, goesIn, ledOn, letGo, lowPlane, tickLow, type LowField, type LowGameState } from "./lowFlight";
 import type { PlaneInput } from "./plane";
 import { stepDone, tried, turnDone } from "./quayGame";
 
@@ -78,7 +78,7 @@ export const DRAWING = {
   /** Seconds after which the next number lights up by itself. */
   litTime: 16,
   /** When she flies by herself she goes straight on for this long after a number, so that a child can take over. */
-  breath: 2.2,
+  breath: 2.6,
   /** So far from the middle she flies round the finished picture. */
   around: 25,
   /** A number that does not belong hangs no further than this from the one before it in the count. */
@@ -200,7 +200,7 @@ export function tickSkyDrawing(state: SkyDrawingState, now: number, hands: Plane
   if (!other) return { state: s, events };
   events.push({ type: "other", n: other.n, after: s.next > 0 ? numberAt(s, s.next - 1)!.n : null, by: s.by, next: next.n });
   // She flies by herself past whatever hangs in the way: that is nobody's try.
-  if (plane.led) return { state: { ...s, inside: other.n }, events: events.slice(0, -1) };
+  if (plane.led || goesIn(plane)) return { state: { ...s, inside: other.n }, events: events.slice(0, -1) };
   const more = tried(s);
   return { state: { ...more.state, inside: other.n }, events: [...events, ...more.events] };
 }

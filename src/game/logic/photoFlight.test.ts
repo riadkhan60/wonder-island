@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CARGO_SITE, HEART_BED, LIGHTHOUSE_SITE, PATCHWORKS, PIER, SPIRAL, STAR_BED, TENTS } from "@/game/world/airfield/sites";
-import { pointAt } from "@/test/airfieldGames";
+import { SLOW_HANDS, pointAt, slowly } from "@/test/airfieldGames";
 import { AIRFIELD_SKY } from "./airfieldSite";
 import { LOW } from "./lowFlight";
 import type { PlaneInput } from "./plane";
@@ -8,8 +8,8 @@ import { PHOTO, PHOTO_THINGS, askedFor, inFrame, photoField, photoThing, photoTo
 
 type Child = (s: PhotoFlightState) => PlaneInput | null;
 
-/** Flies to the thing in the photo and presses when it is in the frame. */
-const finds = (keys = false): Child => (s) => ({ ...pointAt(s.plane, photoTo(s), keys), hop: inFrame(s)?.id === askedFor(s)?.thing && s.shutter === null });
+/** Flies to the thing in the photo and presses when it is in the frame: not before a photo is asked for, for a button held down since then is not pressed. */
+const finds = (keys = false): Child => (s) => ({ ...pointAt(s.plane, photoTo(s), keys), hop: s.phase === "play" && inFrame(s)?.id === askedFor(s)?.thing && s.shutter === null });
 /** Takes the others for it, till the right one is lit. */
 const mixesUp: Child = (s) => {
   if (s.lit || s.phase !== "play") return finds()(s);
@@ -148,6 +148,21 @@ describe("Photo Flight", () => {
     }
   });
 
+  it("is won by a child who sees everything late and seldom moves a hand, too: nobody circles round a thing for ever", () => {
+    const stuck: string[] = [];
+    for (const [late, every] of SLOW_HANDS) {
+      for (const over of [false, true]) {
+        for (const round of [1, 2, 3]) {
+          for (const seed of [4, 9]) {
+            const { state, took } = play(round, seed, slowly(finds(over), late, every), { most: 240 });
+            if (state.phase !== "done" || took > (late > 1.5 ? 220 : 130)) stuck.push(`${over ? "keys" : "stick"}, ${late} s late, round ${round}: ${state.right} photos in ${took.toFixed(0)} s`);
+          }
+        }
+      }
+    }
+    expect(stuck).toEqual([]);
+  });
+
   it("counts what is in the frame a moment after the click, so that a little too soon is soon enough", () => {
     for (const thing of PHOTO_THINGS) {
       for (const [before, sees] of [[0, true], [4, true], [8, true], [24, false]] as const) {
@@ -254,12 +269,17 @@ describe("Photo Flight", () => {
     expect([off(4.9), off(5.3), off(6.1, { missed: 1 }), off(6.6, { missed: 1 }), off(7.3, { missed: 2 }), off(6.9, { lit: true }), off(7.2, { lit: true })]).toEqual(["heart", null, "heart", null, "heart", "heart", null]);
     expect([off(8.9, { missed: 50, lit: true }), off(9.2, { missed: 50, lit: true })]).toEqual(["heart", null]);
     // Whoever is always much too late with the button gets there all the same.
+    let missed = 0;
     for (const round of [1, 2, 3]) {
-      const { state, events: told } = play(round, 8, late(1.5));
-      expect(state.phase, `${round}`).toBe("done");
-      expect(of(told, "nothing").length).toBeGreaterThan(0);
-      expect(of(told, "nothing").length).toBeLessThan(8 * state.photos.length);
+      for (const seconds of [1.5, 1.8]) {
+        const { state, events: told } = play(round, 8, late(seconds));
+        expect(state.phase, `${round}`).toBe("done");
+        const nothing = of(told, "nothing").length;
+        expect(nothing, `${round}`).toBeLessThan(4 * state.photos.length);
+        missed += nothing;
+      }
     }
+    expect(missed).toBeGreaterThan(3);
   });
 
   it("takes one picture for each press, however long the button is held", () => {

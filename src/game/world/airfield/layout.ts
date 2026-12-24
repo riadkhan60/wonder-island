@@ -335,9 +335,9 @@ function star(id: string, x: number, z: number, hint: string): StarSpec {
   return { id: `airfield-star-${id}`, x, z, y: supportHeight(x, z) + 1.2, hint };
 }
 
-/** A star up in the air, at a height on the map: for whoever flies there. */
+/** A star up in the open air, at a height on the map: for whoever flies there, and it comes to meet him. */
 function skyStar(id: string, x: number, z: number, y: number, hint: string): StarSpec {
-  return { id: `airfield-star-${id}`, x, z, y, hint, ride: "flying" };
+  return { id: `airfield-star-${id}`, x, z, y, hint, ride: "flying", wide: 3.5 };
 }
 
 const cushion = CUSHIONS[0];
@@ -369,7 +369,8 @@ export const STARS: readonly StarSpec[] = [
   star("wood", NEST_TREE_SITE.x + 5, NEST_TREE_SITE.z - 8, "In the pine wood, behind the tallest tree."),
   star("heart", HEART_BED.x, HEART_BED.z, "In the middle of the big heart of flowers."),
   { id: "airfield-star-cloud", x: topCloud.x, z: topCloud.z, y: topCloud.y + 1.2, hint: "On the highest cloud, over the Big Fan.", ride: "fan" },
-  skyStar("through", HANGARS[1].x, HANGARS[1].z, 7, "High up inside the east hangar. Fly through!"),
+  // This one is inside, and not to be had by flying over the roof.
+  { ...skyStar("through", HANGARS[1].x, HANGARS[1].z, 7, "High up inside the east hangar. Fly through!"), wide: undefined },
   skyStar("light", LIGHTHOUSE_SITE.x + 10, LIGHTHOUSE_SITE.z + 11, 12, "High up beside the lighthouse. Fly there!"),
   skyStar("sea", PIER.x, PIER.to + 13, 7, "Far out over the sea, past the pier. Fly there!"),
   skyStar("garden", -28, LAGOON.z + 2, 14, "High over the World Garden. Fly there!"),

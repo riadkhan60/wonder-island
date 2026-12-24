@@ -41,11 +41,11 @@ class Table {
   over({ x, z }: { x: number; z: number }) {
     this.state = { ...this.state, plane: { ...this.state.plane, x, z, yaw: Math.PI / 2, turning: 0, idle: 0, led: false } };
   }
-  /** Flies on as a child does that knows them all, till the round is over. */
+  /** Flies on as a child does that knows them all, and presses once a photo is asked for, till the round is over. */
   finish(look?: () => void) {
     for (let i = 0; this.state.phase !== "done" && i < 200 * this.fps; i++) {
       const s = this.state;
-      this.step({ ...pointAt(s.plane, photoTo(s)), hop: inFrame(s)?.id === askedFor(s)?.thing && s.shutter === null });
+      this.step({ ...pointAt(s.plane, photoTo(s)), hop: s.phase === "play" && inFrame(s)?.id === askedFor(s)?.thing && s.shutter === null });
       look?.();
     }
     expect(this.state.phase).toBe("done");

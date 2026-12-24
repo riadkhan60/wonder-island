@@ -325,6 +325,30 @@ The whole suite after Task 13: 12,039 of 12,115 tests pass. The 76 that do not a
   gliders' went through its sides — if wrong, one line of `buildRider`.
   Ruling: far off, the whole field may cost 80,000 triangles (78,700 now; it was 75,000 for 105) — if wrong, one test.
   Left for later: the README's numbers for the Cup (Task 26).
+- Task 26, first part (the six games and the stars in the sky, played as children play): done. 18 tests new or longer;
+  48 deliberate breaks, all caught. `tools/play/scenarios/airfield-games.js` plays every round of every game with
+  keys or with a finger; all six were won in all rounds by keys at 640×360 and by finger at 844×390 and 360×640.
+  What it showed, and what pretend children who see things late showed after it, is put right:
+  Ruling: whoever steers towards a place but sees her a little late keeps the plane on a ring round it, for ever if
+  nobody helps: 24 of 24 rounds of Sky Drawing never ended for one who saw her 0.8 s late and moved a hand every
+  0.4 s. Now she turns a little more tightly in the low flights, and after one whole turn round what is asked for
+  she goes in by herself, unless she is steered away from it — it is help that nobody notices — if wrong, `bend`
+  (0.6, it was 0.78) and `about`, `there` and `away` of `LOW`.
+  Ruling: brushing past another number on the way in is nobody's try then, and the picture draws itself in 2.6 s,
+  not 2.2, as the tighter turns bring her back sooner — if wrong, one condition and one number.
+  Ruling: a button held down since before the question is no press — she may still be holding it from the last
+  parcel — if wrong, one line of `tickLow`.
+  Ruling: the same ring kept slow children from the stars in the open sky (three in four never got the one over the
+  garden in three minutes). These are caught from 7 m now, twice as far as other things, and one that she has been
+  flown all the way round is caught as well — nobody has to steer to the metre — if wrong, `wide` in `layout.ts` and
+  `roundStar.ts`.
+  Ruling: a star caught from far off flies over to Milo before it is gone, so that it is plain who has caught it;
+  one he touches whirls up as before. The east hangar's star is still to be flown through the doors for, or all the
+  way round — if wrong, one number of `caughtStar.ts`.
+  Ruling: after the Ring Race the last button says "Fly on!", not "Back to Amelia", as Milo is still in the air and
+  free to fly where he likes — if wrong, one line of `actionPad.ts`.
+  Ruling: the plain-ground check and the check of the longest words on the smallest screens know the airfield now;
+  both had missed it — if wrong, nothing.
 
 ## Asked for while this was being built
 

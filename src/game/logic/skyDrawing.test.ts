@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pointAt } from "@/test/airfieldGames";
+import { SLOW_HANDS, pointAt, slowly } from "@/test/airfieldGames";
 import { AIRFIELD_SKY } from "./airfieldSite";
 import { LOW } from "./lowFlight";
 import type { PlaneInput } from "./plane";
@@ -147,6 +147,21 @@ describe("Sky Drawing", () => {
     }
   });
 
+  it("is drawn by a child who sees everything late and seldom moves a hand, too: nobody circles round a number for ever", () => {
+    const stuck: string[] = [];
+    for (const [late, every] of SLOW_HANDS) {
+      for (const child of [counts, keys]) {
+        for (const round of [1, 2, 3]) {
+          for (const seed of [40, 7]) {
+            const { state, took } = play(round, seed, slowly(child, late, every), { most: 200 });
+            if (state.phase !== "done" || took > 140) stuck.push(`${child === keys ? "keys" : "stick"}, ${late} s late, round ${round}: ${state.next} numbers in ${took.toFixed(0)} s`);
+          }
+        }
+      }
+    }
+    expect(stuck).toEqual([]);
+  });
+
   it("shows the first number, and every other once two tries have gone past it or a while has gone by", () => {
     const first = startSkyDrawing(2, 5, 0);
     expect(litPuff(first)).toEqual(nextOf(first));
@@ -210,9 +225,9 @@ describe("Sky Drawing", () => {
   });
 
   it("draws itself for a child who touches nothing, one number after another with time in between to take over", () => {
-    for (const round of [1, 2, 3]) {
+    for (const [round, seed] of [[1, 12], [1, 5], [2, 12], [2, 5], [3, 12], [3, 31]]) {
       const at: number[] = [];
-      const { state, events, took } = play(round, 12, nobody, { look: (s, told) => told.forEach((e) => e.type === "puff" && at.push(s.played)) });
+      const { state, events, took } = play(round, seed, nobody, { look: (s, told) => told.forEach((e) => e.type === "puff" && at.push(s.played)) });
       expect(state.phase).toBe("done");
       expect(of(events, "other").length).toBeLessThanOrEqual(3);
       expect(took).toBeGreaterThan(34);
