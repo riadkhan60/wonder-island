@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMPASS, MAIN_POINTS, turned } from "./compass";
+import { COMPASS, MAIN_POINTS, turned, wayOf } from "./compass";
 
 describe("the points of the compass", () => {
   it("are eight, named clockwise from north", () => {
@@ -48,5 +48,17 @@ describe("a turn on the compass", () => {
       expect(turned(point, 4, true), point).toBe(point);
       expect(turned(point, 0, false), point).toBe(point);
     }
+  });
+});
+
+describe("the way to a place", () => {
+  it("is the nearest of the eight points", () => {
+    COMPASS.forEach((point, i) => {
+      const turn = (i / 8) * Math.PI * 2;
+      for (const off of [-0.38, 0, 0.38]) expect(wayOf(7 * Math.sin(turn + off), -7 * Math.cos(turn + off))).toBe(point);
+    });
+    // North is the way z falls, and east the way x rises.
+    expect(wayOf(0, -1)).toBe("north");
+    expect(wayOf(1, 0)).toBe("east");
   });
 });
