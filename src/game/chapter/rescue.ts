@@ -119,6 +119,8 @@ export type SeaEvent =
   | { type: "pop"; world: GuestWorld; snore: number; note: number; left: number }
   | { type: "wakes"; world: GuestWorld }
   | { type: "up"; world: GuestWorld }
+  /** He steers again: now the little ones of this island are to be fetched. */
+  | { type: "fetch"; world: GuestWorld }
   /** A friend hops aboard; a little one hops onto a wing, and later across to its cloud. */
   | { type: "aboard"; world: GuestWorld; who: string }
   | { type: "caught"; world: GuestWorld; who: string; left: number }
@@ -555,7 +557,8 @@ export function tickSea(sea: SeaState, now: number, hands: PlaneInput | null): {
     plane = { ...out.plane, pressed: plane.pressed };
   }
   if (show && now >= show.until) {
-    if (target === "airfield" && show.kind === "joining") events.push({ type: "everybody" });
+    if (show.kind === "waking") events.push({ type: "fetch", world: show.world });
+    else if (target === "airfield") events.push({ type: "everybody" });
     show = null;
   }
   // An island he has flown to himself is the one he is shown from then on.

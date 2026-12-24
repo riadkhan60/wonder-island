@@ -95,13 +95,13 @@ describe("the clouds", () => {
     expect(places.filter((place) => place.aside > 0)).toHaveLength(6);
   });
 
-  it("are never in each other, in an island or in her way, and never jump, whoever flies", () => {
-    for (const [child, minutes] of [
-      [ace, 13],
-      [wild(5), 6],
-      [idle, 6],
-      [slow(), 8],
-    ] as [SeaChild, number][]) {
+  for (const [who, child, minutes] of [
+    ["a sure one", ace, 13],
+    ["one who does whatever comes to mind", wild(5), 6],
+    ["nobody", idle, 6],
+    ["one who is half a second late", slow(), 8],
+  ] as [string, SeaChild, number][])
+    it(`are never in each other, in an island or in her way, and never jump: ${who} flies`, () => {
       let near = Infinity;
       let hers = Infinity;
       let land = Infinity;
@@ -132,8 +132,7 @@ describe("the clouds", () => {
       expect(fast, JSON.stringify(seen)).toBeLessThan(PARADE.fastest * 1.35);
       expect(turned, JSON.stringify(seen)).toBeLessThan(2.6);
       expect(low, JSON.stringify(seen)).toBeGreaterThan(1.5);
-    }
-  });
+    });
 
   it("wait and watch from round about while he is busy with an island, low over the water", () => {
     const from = besideIsland("harbour", GUEST_WORLDS.slice(0, 13));

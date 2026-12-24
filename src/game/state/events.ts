@@ -2,6 +2,9 @@
  * A tiny typed event bus. Game logic announces what happened here; sound,
  * voice and particle effects listen. Logic never calls presentation code.
  */
+import type { Chapter } from "@/game/chapter/chapter";
+import type { PartyEvent } from "@/game/chapter/party";
+import type { SeaEvent } from "@/game/chapter/rescue";
 import type { ActivityEvent } from "@/game/logic/activities";
 import type { CableStop } from "@/game/logic/cableRide";
 import type { BubbleStopId } from "@/game/logic/bubbleRide";
@@ -46,6 +49,12 @@ export interface GameEventMap {
   /** Milo wandered off, and the tune stopped. */
   "tune-stop": Record<string, never>;
   "rescue-complete": { world: WorldId };
+  /** The last chapter: Milo has come out over the wide sea, or to the party; `again` if he has been there with everything done before. */
+  chapter: { stage: Chapter["stage"]; again: boolean };
+  /** Something happened over the sea: a snore popped, a cloud woke up, a friend hopped aboard. */
+  "sea-event": SeaEvent;
+  /** Something happened at the party: a family landed, somebody said their name, the camera clicked. */
+  "party-event": PartyEvent;
   /** The balloon has landed in another world. */
   travel: { world: WorldId };
   "dialog-line": { speaker: NpcId; text: string };

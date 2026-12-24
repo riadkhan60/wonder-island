@@ -65,7 +65,10 @@ describe("everybody who is brought home", () => {
   it("can be asked for by id", () => {
     expect(passenger("olive")).toEqual({ id: "olive", name: "Olive", world: "forest", kind: "friend", species: "owl" });
     expect(passenger("pony-domino").world).toBe("castle");
-    expect(() => passenger("suki")).toThrow();
+    // Whoever is at home already, and the lambs.
+    expect(passenger("suki").world).toBe("airfield");
+    expect(passenger("lamb-blue-1").world).toBe("peaks");
+    expect(() => passenger("milo")).toThrow();
   });
 
   it("does not count Lola's lambs, for whoever counts them falls asleep", () => {

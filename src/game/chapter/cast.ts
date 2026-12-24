@@ -74,10 +74,11 @@ export const HOSTS: readonly Passenger[] = peopleOf("airfield");
 /** Lola's six lambs come along with her, and nobody counts them: whoever counts lambs falls asleep. */
 export const EXTRAS: readonly Passenger[] = ["blue", "yellow"].flatMap((bell) => [1, 2, 3].map((n): Passenger => ({ id: `lamb-${bell}-${n}`, name: "Lamb", world: "peaks", kind: "guest" })));
 
-const BY_ID = new Map(EVERYBODY.map((one) => [one.id, one]));
+const BY_ID = new Map([...EVERYBODY, ...HOSTS, ...EXTRAS].map((one) => [one.id, one]));
 
+/** Somebody who is at the party. */
 export function passenger(id: string): Passenger {
   const one = BY_ID.get(id);
-  if (!one) throw new Error(`Nobody called ${id} is brought home`);
+  if (!one) throw new Error(`Nobody called ${id} is at the party`);
   return one;
 }

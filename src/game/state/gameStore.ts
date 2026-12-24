@@ -4,6 +4,11 @@
  * state and announces what happened on the event bus.
  */
 import { create } from "zustand";
+import { cardsWait, isWorldPlace, mayGo, newFlight, whereIs, type Chapter, type Destination } from "@/game/chapter/chapter";
+import { askForPhoto, closeAlbum, isFree, newParty, tickParty, type PartyEvent, type PartyInput } from "@/game/chapter/party";
+import { PARTY_WORLD } from "@/game/chapter/partyPlaces";
+import { tickSea, type SeaEvent } from "@/game/chapter/rescue";
+import { partyScript } from "@/game/chapter/words";
 import {
   DROP_OFF,
   SKY_STAR_IDS,
@@ -51,6 +56,7 @@ import { MINIGAMES, buildRound, feedbackLine, pickUpLine } from "@/game/logic/mi
 import {
   allFound,
   allTunesCopied,
+  bringHome,
   collectStar,
   collectTreasure,
   completeMission,
@@ -58,9 +64,11 @@ import {
   doJob,
   completePuzzleRound,
   findLittleOne,
-  isWorldOpen,
+  isChapterComplete,
+  isEverybodyHome,
   nextPuzzleRound,
   startMission,
+  takePhotograph,
   type Progress,
   type PuzzleId,
   type RewardEvent,
@@ -76,6 +84,7 @@ import {
   type TuneEvent,
   type TuneState,
 } from "@/game/logic/tunes";
+import type { PlaneInput } from "@/game/logic/plane";
 import { drivenEngine } from "@/game/logic/railDrive";
 import { ENGINE_LINE } from "@/game/logic/railwaySite";
 import { rideLine } from "@/game/logic/rideLines";
@@ -90,7 +99,6 @@ import {
   type NpcId,
   type TreasureKind,
   type World,
-  type WorldId,
 } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { gameEvents } from "./events";
@@ -206,8 +214,12 @@ interface GameState {
   /** Esme's bubble while Milo floats in it, in Storybook Castle; and the hoop he is standing at, if any. */
   bubble: BubbleRide | null;
   nearBubble: BubbleStopId | null;
+  /** The last chapter while it is on, out over the sea or at the party; null everywhere else. The save's world is the airfield then. */
+  chapter: Chapter | null;
+  /** What has been won in it while no card could come up: they all come on one, afterwards. */
+  kept: RewardEvent[];
   /** Where the balloon is heading while Milo is up in the air; null on the ground. */
-  flight: WorldId | null;
+  flight: Destination | null;
   celebrations: QueuedCelebration[];
   toasts: Toast[];
 
@@ -255,13 +267,19 @@ interface GameState {
   /**
    * A balloon ride has three beats, so the screen can hide the change of
    * scenery: `takeOff`, then `travel` once nothing is on show, then `land`.
-   * Milo climbs in here, if that world is open. True when the balloon lifted off.
+   * Milo climbs in here, if that place is open. True when the balloon lifted off.
    */
-  takeOff: (world: WorldId) => boolean;
+  takeOff: (to: Destination) => boolean;
   /** Swaps the world under the balloon, if it is open. True when Milo went. */
-  travel: (world: WorldId) => boolean;
+  travel: (to: Destination) => boolean;
   /** The balloon has set Milo down, and he can run about again. */
   land: () => void;
+  /** Moves the flight over the sea along to `now` (the game clock), with the child's hands. An island is saved as soon as everybody of it is aboard. */
+  tickSea: (now: number, hands: PlaneInput | null) => void;
+  /** Moves the party along to `now`, with where Milo is and what the child does. */
+  tickParty: (now: number, input: PartyInput) => void;
+  /** The card with the big photograph is closed: back to the party. */
+  closeAlbum: () => void;
 
   startMinigame: (id: PuzzleId) => void;
   /** Moves the mountain game along to `now` (the game clock), with the child's steering and where Milo is. */
@@ -334,10 +352,10 @@ function changedWorld(before: Progress, after: Progress): World | null {
   return null;
 }
 
-/** The balloon flies to any world but the one it is in, once that world is open. */
-function canFlyTo(world: WorldId): boolean {
-  const { world: from, progress } = useProgressStore.getState();
-  return world !== from && isWorldOpen(progress, world, useSettingsStore.getState().openWorlds);
+/** The balloon flies to any place but the one it is at, once that place is open. */
+function canFlyTo(to: Destination): boolean {
+  const { world, progress } = useProgressStore.getState();
+  return mayGo(to, whereIs(world, useGameStore.getState().chapter), progress, useSettingsStore.getState().openWorlds);
 }
 
 /** For so long after Milo gets on a ride at the fair a press does nothing: the second tap of a double tap is no wish to get off. */
@@ -370,14 +388,26 @@ export const useGameStore = create<GameState>()((set, get) => {
   let cheered = 0;
 
   function celebrate(rewards: RewardEvent[]): void {
+    queueCard(rewards);
+    cheerCardUp();
+  }
+
+  /** Puts a card for these rewards behind those that wait already, if they are worth one. */
+  function queueCard(rewards: RewardEvent[]): void {
     // A world that was open anyway, or that Milo is standing in, is no news to him.
     const here = useProgressStore.getState().world;
     const everythingOpen = useSettingsStore.getState().openWorlds;
-    const news = rewards.filter((reward) => reward.type !== "world-open" || (!everythingOpen && reward.world !== here));
-    const celebration = celebrationFromRewards(news);
-    if (!celebration) return;
-    set((state) => ({ celebrations: [...state.celebrations, { ...celebration, id: nextId() }] }));
-    cheerCardUp();
+    const isNews = (reward: RewardEvent) => (reward.type === "world-open" ? !everythingOpen && reward.world !== here : reward.type !== "chapter-open" || !everythingOpen);
+    const celebration = celebrationFromRewards(rewards.filter(isNews));
+    if (celebration) set((state) => ({ celebrations: [...state.celebrations, { ...celebration, id: nextId() }] }));
+  }
+
+  /** What was won in the last chapter comes on one card, as soon as that covers nothing. */
+  function cheerKept(): void {
+    const { kept, chapter } = get();
+    if (kept.length === 0 || cardsWait(chapter)) return;
+    set({ kept: [] });
+    celebrate(kept);
   }
 
   /**
@@ -401,6 +431,27 @@ export const useGameStore = create<GameState>()((set, get) => {
     if (!get().tune) return;
     set({ tune: null });
     gameEvents.emit("tune-stop", {});
+  }
+
+  /** Tells everyone what happened over the sea, and saves an island as soon as everybody of it is aboard. */
+  function announceSea(events: readonly SeaEvent[]): void {
+    for (const event of events) {
+      if (event.type === "together") keep(applyProgress((p) => bringHome(p, event.world)));
+      gameEvents.emit("sea-event", event);
+    }
+  }
+
+  /** Tells everyone what happened at the party, stands Milo where he is wanted, and saves the photograph as it is taken. */
+  function announceParty(events: readonly PartyEvent[]): void {
+    for (const event of events) {
+      if (event.type === "place") requestTeleport({ x: event.x, y: event.y, z: event.z, yaw: event.yaw });
+      if (event.type === "click" && event.n === 2) keep(applyProgress(takePhotograph));
+      gameEvents.emit("party-event", event);
+    }
+  }
+
+  function keep(rewards: RewardEvent[]): void {
+    if (rewards.length > 0) set((state) => ({ kept: [...state.kept, ...rewards] }));
   }
 
   function openDialog(script: DialogScript): void {
@@ -615,6 +666,8 @@ export const useGameStore = create<GameState>()((set, get) => {
     nearShimmer: false,
     bubble: null,
     nearBubble: null,
+    chapter: null,
+    kept: [],
     flight: null,
     celebrations: [],
     toasts: [],
@@ -636,8 +689,15 @@ export const useGameStore = create<GameState>()((set, get) => {
     },
 
     quitToMenu: () => {
-      const { activity, ride, bubble, fairRide } = get();
+      const { activity, ride, bubble, fairRide, chapter, kept } = get();
       keepWonRound();
+      if (chapter) {
+        // The menu shows the airfield itself, which has to be built again first.
+        placeAtSpawn(currentWorld());
+        set({ ...NOTHING_IN_FLIGHT, phase: "menu", chapter: null, kept: [], flight: null, worldReady: false });
+        queueCard(kept);
+        return;
+      }
       // Milo is set down on his feet, rather than left on a sled, in the sky or in a cabin:
       // by the game's friend, at the station the cable car, the balcony the letter tube or the hoop the bubble was taking him to, or beside the fair's ride.
       const spot = activity ? DROP_OFF[activity.id] : ride ? rideLine(currentWorld().id).stops[ride.to] : bubble ? bubbleStand(bubble.to) : fairRide ? fairRideOff(fairRide, runtime.time) : null;
@@ -713,7 +773,7 @@ export const useGameStore = create<GameState>()((set, get) => {
         if (action === "bubble-down") bringBubbleDown(state.bubble);
         return;
       }
-      if (action === "talk" && state.nearbyNpc) openDialog(npcDialog(state.nearbyNpc, currentProgress()));
+      if (action === "talk" && state.nearbyNpc) openDialog((state.chapter ? partyScript : npcDialog)(state.nearbyNpc, currentProgress()));
       else if (action === "job" && state.nearbyJob) state.doJob(state.nearbyJob);
       else if (action === "music") state.playMusicBox(runtime.time);
       else if (action === "cable" && state.nearCable) boardCable(state.nearCable);
@@ -746,6 +806,11 @@ export const useGameStore = create<GameState>()((set, get) => {
         const rewards = applyProgress((p) => completeMission(p, world));
         if (currentProgress()[world].mission === "complete") gameEvents.emit("rescue-complete", { world });
         celebrate(rewards);
+      } else if (action.type === "fly") {
+        get().takeOff(action.to);
+      } else if (action.type === "photograph") {
+        const { chapter } = get();
+        if (chapter?.stage === "party") set({ chapter: { stage: "party", party: askForPhoto(chapter.party) } });
       } else {
         get().startMinigame(action.puzzle);
       }
@@ -851,28 +916,65 @@ export const useGameStore = create<GameState>()((set, get) => {
       return true;
     },
 
-    takeOff: (world) => {
+    takeOff: (to) => {
       const { flight, drive, shimmer } = get();
-      if (flight !== null || !canFlyTo(world)) return false;
+      if (flight !== null || !canFlyTo(to)) return false;
       // A kart or a digger Milo was sitting in is left standing where it is, with nobody in it.
       const vehicle = vehicleIn(currentWorld().id);
-      set({ ...NOTHING_IN_FLIGHT, flight: world, drive: drive && vehicle && leftStanding(drive, vehicle, runtime.time) });
+      set({ ...NOTHING_IN_FLIGHT, flight: to, drive: drive && vehicle && leftStanding(drive, vehicle, runtime.time) });
       // Shimmer flies no further than the garden: she waits on the nearest leaf.
       if (shimmer) set({ shimmer: restShimmer(shimmer, runtime.time, GARDEN_AIR) });
       return true;
     },
 
-    travel: (world) => {
-      if (!canFlyTo(world)) return false;
+    travel: (to) => {
+      if (!canFlyTo(to)) return false;
+      const progress = currentProgress();
+      const world = isWorldPlace(to) ? to : "airfield";
       useProgressStore.getState().travel(world);
-      placeAtSpawn(getWorld(world));
+      placeAtSpawn(to === "party" ? PARTY_WORLD : getWorld(world));
+      const chapter: Chapter | null =
+        to === "sea" ? { stage: to, sea: newFlight(progress, runtime.time) } : to === "party" ? { stage: to, party: newParty(runtime.time, isChapterComplete(progress)) } : null;
       // The new world has to be built before anyone can stand on it. The kart is back in its bay whenever Milo comes back.
-      set({ ...NOTHING_IN_FLIGHT, worldReady: false, drive: null, shimmer: null });
-      gameEvents.emit("travel", { world });
+      set({ ...NOTHING_IN_FLIGHT, chapter, worldReady: false, drive: null, shimmer: null });
+      if (isWorldPlace(to)) gameEvents.emit("travel", { world: to });
+      else gameEvents.emit("chapter", { stage: to, again: to === "sea" ? isEverybodyHome(progress) : isChapterComplete(progress) });
       return true;
     },
 
-    land: () => set({ flight: null }),
+    land: () => {
+      set({ flight: null });
+      cheerKept();
+    },
+
+    tickSea: (now, hands) => {
+      const { chapter, phase, panel, flight } = get();
+      if (chapter?.stage !== "sea" || phase !== "playing") return;
+      // Behind a card, and while the balloon is fetching him away, she flies by herself.
+      const { state, events } = tickSea(chapter.sea, now, panel === null && flight === null ? hands : null);
+      if (state !== chapter.sea) set({ chapter: { stage: "sea", sea: state } });
+      announceSea(events);
+      if (state.phase === "done" && flight === null) get().takeOff("party");
+    },
+
+    tickParty: (now, input) => {
+      const game = get();
+      const { chapter } = game;
+      if (chapter?.stage !== "party" || game.phase !== "playing") return;
+      // Whoever reads a card or listens to a friend is not away from the pads.
+      const busy = game.panel !== null || game.dialog !== null || celebrationUp(game);
+      const { state, events } = tickParty(chapter.party, now, busy ? { ...input, hands: true, hopped: false } : input);
+      set({ chapter: { stage: "party", party: state } });
+      announceParty(events);
+      cheerKept();
+    },
+
+    closeAlbum: () => {
+      const { chapter } = get();
+      if (chapter?.stage !== "party") return;
+      const party = closeAlbum(chapter.party);
+      if (party !== chapter.party) set({ chapter: { stage: "party", party } });
+    },
 
     startMinigame: (id) => {
       const progress = currentProgress();
@@ -975,8 +1077,8 @@ export const useGameStore = create<GameState>()((set, get) => {
     tickDrive: (now, input, milo) => {
       const state = get();
       const vehicle = vehicleIn(currentWorld().id);
-      // Only where there is something to drive; and while one of the world's games is on, the game has it.
-      if (state.activity !== null || !vehicle) return;
+      // Only where there is something to drive; and while one of the world's games is on, the game has it. In the last chapter she flies by other rules.
+      if (state.activity !== null || !vehicle || state.chapter !== null) return;
       // The kart or the digger is in its bay from the world's first moment, also behind the menu.
       const drive = state.drive ?? waitingVehicle(vehicle, now);
       if (state.phase !== "playing") {
@@ -1169,7 +1271,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const from = useProgressStore.getState().world;
       useProgressStore.getState().reset();
       const home = currentWorld();
-      set({ ...NOTHING_IN_FLIGHT, flight: null, drive: null, shimmer: null, celebrations: [] });
+      set({ ...NOTHING_IN_FLIGHT, chapter: null, kept: [], flight: null, drive: null, shimmer: null, celebrations: [] });
       if (home.id !== from) {
         // Back in Rainbow Forest, which has to be built again first.
         placeAtSpawn(home);
@@ -1281,13 +1383,15 @@ export type PlayAction = "talk" | "job" | "music" | "cable" | "balloon" | "kart-
 export function actionNow(
   state: Pick<
     GameState,
-    "phase" | "dialog" | "minigame" | "activity" | "ride" | "celebrations" | "panel" | "flight" | "nearbyNpc" | "nearbyJob" | "nearMusic" | "nearCable" | "nearBalloon" | "drive" | "nearKart" | "shimmer" | "nearShimmer" | "bubble" | "nearBubble" | "fairRide" | "nearFairRide"
+    "phase" | "dialog" | "minigame" | "activity" | "ride" | "celebrations" | "panel" | "flight" | "chapter" | "nearbyNpc" | "nearbyJob" | "nearMusic" | "nearCable" | "nearBalloon" | "drive" | "nearKart" | "shimmer" | "nearShimmer" | "bubble" | "nearBubble" | "fairRide" | "nearFairRide"
   >,
 ): PlayAction | null {
   // Up in the bubble there is only one thing to ask for: to come down sooner, while there is a hoop on the way.
   if (state.bubble && !isInputBlocked({ ...state, bubble: null })) return earlyStop(state.bubble) ? "bubble-down" : null;
   if (state.fairRide) return state.phase === "playing" && state.panel === null && !celebrationUp(state) ? "ride-out" : null;
   if (isInputBlocked(state) || state.activity !== null) return null;
+  // While the photograph is being taken he only has to run to his place in it.
+  if (state.chapter?.stage === "party" && state.chapter.party.stage !== "party") return null;
   // Nobody is talked to in flying past: the way out is what the button is for up there.
   const flying = atTheWheel(state) && state.drive?.kart.airborne === true;
   if (state.nearbyNpc && !flying) return "talk";
@@ -1305,11 +1409,13 @@ export function actionNow(
 
 /** True whenever Milo should not respond to movement input. */
 export function isInputBlocked(
-  state: Pick<GameState, "phase" | "dialog" | "minigame" | "activity" | "ride" | "bubble" | "fairRide" | "celebrations" | "panel" | "flight">,
+  state: Pick<GameState, "phase" | "dialog" | "minigame" | "activity" | "ride" | "bubble" | "fairRide" | "celebrations" | "panel" | "flight" | "chapter">,
 ): boolean {
   return (
     state.phase !== "playing" ||
     state.flight !== null ||
+    // Over the sea he sits in his plane; at the party he is held still only while the photograph is taken.
+    (state.chapter !== null && (state.chapter.stage === "sea" || !isFree(state.chapter.party))) ||
     state.ride !== null ||
     state.bubble !== null ||
     state.fairRide !== null ||

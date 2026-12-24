@@ -1,0 +1,178 @@
+/**
+ * What is said in the last chapter: over the sea, where the clouds are woken
+ * up; at the party, where everybody says who they are; and by the friends of
+ * the airfield. The same words are shown and read aloud. Nobody is told to be
+ * quick, and nobody that something was not right.
+ */
+import type { ActionWords, WordsTone } from "@/game/logic/actionWords";
+import type { DialogScript, NpcMood } from "@/game/logic/dialogs";
+import { numberWord } from "@/game/logic/narration";
+import { homeSoFar, isChapterComplete, isEverybodyHome, type Progress } from "@/game/logic/progression";
+import type { NpcId } from "@/game/world/types";
+import { getWorld } from "@/game/world/worlds";
+import { littleOnesOf } from "./adrift";
+import { EXTRAS, GUEST_WORLDS, TO_BRING_HOME, passenger } from "./cast";
+import type { PartyEvent } from "./party";
+import type { SeaEvent, SeaState } from "./rescue";
+import { LANDMARKS } from "./sea";
+
+const say = (line: string, tone: WordsTone): ActionWords => ({ line, tone });
+const capitalised = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+const number = (n: number) => capitalised(numberWord(n));
+
+/** "Pip", "Pip and Pop", "Pip, Pop and Puddle". */
+const listed = (names: readonly string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+/** "Twelve clouds are", "One cloud is". */
+const cloudsAre = (n: number) => (n === 1 ? "One cloud is" : `${number(n)} clouds are`);
+
+// ---------------------------------------------------------------------------
+// Over the sea
+// ---------------------------------------------------------------------------
+
+/** As he comes out of the cloud. `again` when everybody was brought home before, and he flies for fun. */
+export function seaWelcome({ islands }: Pick<SeaState, "islands">, again: boolean): string {
+  if (again) return "Up we go again, just for fun! Follow the arrow, and wake the clouds once more!";
+  const asleep = GUEST_WORLDS.filter((world) => islands[world].stage !== "following").length;
+  if (asleep === GUEST_WORLDS.length) return `${cloudsAre(asleep)} fast asleep! Follow the arrow, and fly through their snores to wake them!`;
+  return `Welcome back, Milo! ${cloudsAre(asleep)} still asleep. Follow the arrow${asleep === 1 ? "!" : " to the next one!"}`;
+}
+
+export function seaWords(event: SeaEvent, { islands }: Pick<SeaState, "islands">): ActionWords | null {
+  switch (event.type) {
+    // A riddle, but nobody has to answer: the cloud tells when it wakes up.
+    case "near":
+      return say(`Look, ${LANDMARKS[event.world].says}! Which island is this?`, "call");
+    case "pop":
+      return event.left > 0 ? say(`${number(event.left)} more!`, "count") : say("That was the last snore!", "good");
+    case "wakes":
+      return say(`It is ${getWorld(event.world).name}! Good morning, cloud!`, "good");
+    case "up":
+      return say("All aboard!", "go");
+    case "fetch": {
+      const out = littleOnesOf(event.world).filter((_, i) => islands[event.world].caught[i] === null);
+      return out.length > 0 ? say(`Now fetch ${listed(out.map((little) => little.name))}!`, "call") : null;
+    }
+    case "caught":
+      return say(`${passenger(event.who).name} hops on!${event.left === 0 ? " That is everybody!" : ""}`, "good");
+    case "together": {
+      if (event.aboard >= TO_BRING_HOME) return say("All aboard! All two hundred are flying with you!", "cheer");
+      const awake = GUEST_WORLDS.filter((world) => islands[world].stage === "joining" || islands[world].stage === "following").length;
+      return say(`${awake === GUEST_WORLDS.length / 2 ? "Half of the clouds are awake" : "All aboard"}! ${number(event.aboard)} friends are flying with you!`, "cheer");
+    }
+    case "everybody":
+      return say("Everybody is with us! Now let's fly to the party!", "go");
+    case "wind":
+      return say("The wind helps you along!", "help");
+    case "great":
+      return say("The biggest cloud of all! All together now: shout Hooray!", "call");
+    case "cheer":
+      return say(event.n === 1 ? "Hooray! Once more!" : event.n === 2 ? "Hooray! It is opening one eye!" : "Hooray!", "cheer");
+    case "opens":
+      return say("The great cloud is awake! Down we go to the party!", "go");
+    case "loop":
+      return say("Loop the loop! Everybody cheers!", "good");
+    case "waggle":
+      return say("Loops need more room! Climb a little!", "help");
+    case "edge":
+      return say("The wind turns you round!", "go");
+    // Whoever hops from place to place is heard with their own voice, and the party begins behind a cloud.
+    case "aboard":
+    case "across":
+    case "party":
+      return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// At the party
+// ---------------------------------------------------------------------------
+
+export const partyWelcome = (again: boolean): string => (again ? "Welcome back to the party, Milo! Here they all come!" : "Welcome to the party, Milo! Look, here they all come!");
+
+/** Who somebody is and where they come from, as it stands on the plate; and what they say. */
+export function nameWords(id: string): { name: string; from: string; line: string } {
+  const who = passenger(id);
+  const from = getWorld(who.world).name;
+  if (EXTRAS.includes(who)) return { name: "One of Lola's lambs", from, line: "Baa! I am one of Lola's lambs!" };
+  return { name: who.name, from, line: `I am ${who.name}!` };
+}
+
+export function partyWords(event: PartyEvent): ActionWords | null {
+  switch (event.type) {
+    case "all-here":
+      return say("Everybody is here! Go and say hello to them all!", "cheer");
+    case "hello":
+      return say(nameWords(event.who).line, "good");
+    case "calls":
+      return say("Skippity-hop! Milo! Come to me for the big photograph!", "call");
+    case "gather":
+      return say("Everybody together! Up on the cloud we go!", "go");
+    case "click":
+      return event.n === 2 ? say("Click! What a lovely picture!", "cheer") : null;
+    case "missing":
+      return say("But where is Milo? Run to the golden star in the middle!", "call");
+    case "reminds":
+      return say("Run to the golden star, Milo!", "help");
+    case "fetched":
+      return say("One big leap, Milo!", "go");
+    case "smile":
+      return say("Now everybody smile!", "call");
+    case "end":
+      return say("The End! Thank you, Milo!", "cheer");
+    case "comes":
+    case "place":
+      return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The friends of the airfield
+// ---------------------------------------------------------------------------
+
+/** What Suki says once her gliders are home: she asks Milo to wake the clouds and, when everybody is there, to the party. */
+export function sukisScript(progress: Progress): DialogScript {
+  const speaker = "suki";
+  if (isEverybodyHome(progress)) {
+    const lines = isChapterComplete(progress)
+      ? ["Whee-chirrup! Everybody is still dancing, Milo!", "Shall we go back to the party?"]
+      : ["Whee-chirrup! Everybody is here, Milo, all two hundred of them!", "The lanterns are lit. Shall we go to the party?"];
+    return { speaker, lines, action: { type: "fly", to: "party" }, actionLabel: "To the party!" };
+  }
+  const home = progress.chapter.home.length;
+  const lines =
+    home === 0
+      ? [
+          "Whee-chirrup! Tonight is our big party, Milo, and everybody is invited!",
+          "But the clouds were up all night, hanging lanterns. Now they are fast asleep!",
+          "One lies on every island, and nobody there can see the way. Will you wake them all?",
+        ]
+      : [`Whee-chirrup! ${number(homeSoFar(progress))} friends are on their way to the party already!`, `${cloudsAre(GUEST_WORLDS.length - home)} still asleep. Shall we fly on?`];
+  return { speaker, lines, action: { type: "fly", to: "sea" }, actionLabel: "Let's go!" };
+}
+
+/** What they have to say at the party who only have something to tell. */
+const AT_THE_PARTY: Partial<Record<NpcId, string>> = {
+  amelia: "A-honk, a-honk! I have never seen so many clouds land on one runway!",
+  marco: "Ara, ara! I colored the evening sky for our party. Do you like it?",
+  stefan: "Clatter, clatter! I brought an invitation to every island, all over the wide sea!",
+  yasmin: "Hrumm, hrumm! I called eighteen clouds down to land, one after another!",
+  rufus: "Snort, snort! I carried our cake out here, and I kept it level all the way!",
+};
+
+/** What a friend of the airfield says at the party. */
+export function partyScript(npc: NpcId, progress: Progress): DialogScript {
+  const taken = isChapterComplete(progress);
+  if (npc === "quinn") {
+    const lines = taken
+      ? ["Skippity-hop! What a lovely photograph of us all!", "Do you want to take it again?"]
+      : ["Skippity-hop! Everybody you know is here, Milo!", "I want us all in one big photograph. Are you ready?"];
+    return { speaker: npc, lines, action: { type: "photograph" }, actionLabel: taken ? "Once more!" : "I am ready!" };
+  }
+  if (npc !== "suki") return { speaker: npc, lines: [AT_THE_PARTY[npc] ?? `Hello, Milo! What a party!`] };
+  if (taken) return { speaker: npc, lines: ["Whee-chirrup! What a party, Milo! You brought us all together.", "Do you want to fly the Big Rescue again?"], action: { type: "fly", to: "sea" }, actionLabel: "Fly again!" };
+  // Nobody is to fly off before they are in the picture.
+  return { speaker: npc, lines: ["Whee-chirrup! Everybody is here, Milo! You woke every single cloud!", "Quinn wants a picture of us all. Go and ask Quinn!"] };
+}
+
+/** The sign over a friend's head at the party: only Quinn has something for him to do. */
+export const partyMood = (npc: NpcId, progress: Progress): NpcMood => (npc === "quinn" && !isChapterComplete(progress) ? "asking" : "happy");

@@ -35,7 +35,7 @@ import {
 } from "./castleArt";
 import { Batling, CoasterHills, Fairground, GolfGreen, HoopPegs, MarbleBall, PaperLantern, QuarterWheel, SoftAnimal, StageTiles } from "./funfairArt";
 import { AirfieldView, BigPinwheel, DrawnKite, LevelHolds, LittleGlider, ParcelDrop, PhotoOfHeart, PlaneThroughRing, SingingBlades, StarWings, TwoClouds, TwoHeights } from "./airfieldArt";
-import { AllAboard, FamilyPhoto, ParadeFromAbove, WakingCloud } from "./chapterArt";
+import { AllAboard, CloudFace, FamilyPhoto, ParadeFromAbove, WakingCloud } from "./chapterArt";
 import { spikePoints } from "./points";
 import { Fawn, Junction, LittleSleeper, RAILWAY_GAME_ART, ShinyBell } from "./railwayArt";
 
@@ -2913,6 +2913,15 @@ export function BalloonSticker({ className }: StickerProps) {
   return (
     <Sticker className={className}>
       <Balloon />
+    </Sticker>
+  );
+}
+
+/** The cloud Milo flies through in the last chapter, wide awake. */
+export function CloudSticker({ className }: StickerProps) {
+  return (
+    <Sticker className={className}>
+      <CloudFace x={24} y={26} size={1.08} awake />
     </Sticker>
   );
 }

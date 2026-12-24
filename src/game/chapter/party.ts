@@ -230,6 +230,9 @@ const isOnTheStar = (milo: Point3): boolean => flat(milo, STAR) <= PARTY.star &&
 /** Whether nobody is in the air any more who has set out. */
 const areInPlace = ({ came, now }: PartyState): boolean => GUEST_WORLDS.every((world) => now - (came[world] ?? -Infinity) >= PARTY.late);
 
+/** Whether every family has come, and everybody of it has hopped off. */
+export const isAllHere = (party: PartyState): boolean => GUEST_WORLDS.every((world) => party.came[world] !== null) && areInPlace(party);
+
 /** Whether all have leapt to their place, or been waited for long enough. */
 function isGathered(party: PartyState): boolean {
   const waited = party.now - party.since;

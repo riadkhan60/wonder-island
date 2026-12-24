@@ -33,3 +33,15 @@ Plan: `docs/superpowers/plans/2026-12-24-last-chapter.md`. Design: `docs/superpo
   Ruling: guests have no solid bodies; they make way for Milo and close up behind him — two hundred solid animals would be a maze to a small child — if wrong, `partyCrowd.ts`.
   Ruling: where everybody is follows from the state of the party alone and not from picture to picture; only the making way and the turning to him are carried on — it can be tested at any moment, and leaving the page and coming back changes nothing.
   122 mistakes put in on purpose, 11 of them not noticed the first time (one was no mistake, and was put in more strongly): all have a test now.
+- Task 7 (the store): `chapter.ts`, `gameStore.ts`, `events.ts`, the veil in `GameUI.tsx`. The rules of both stages are moved on by `tickSea` and `tickParty`; a child is stopped at fourteen moments (menu, way home, page closed, everything begun anew) by the tests.
+  Ruling: the plan's `tickChapter`, `leaveChapter` and `cheer` are `tickSea`/`tickParty` (the two take different hands), `takeOff("airfield")` and a press of the round button — fewer ways to do one thing — if wrong, three small functions.
+  Ruling: the save says "Skylark Airfield" all through the chapter, and the menu always goes back there — whoever closes the page finds Milo on solid ground with every island that was fetched — if wrong, one goes on at the airfield and has to talk to Suki once more.
+  Ruling: everything won in the chapter comes on one card, and not before everybody has hopped off at the party or twenty seconds have passed — a card would cover the flight and the landing — if wrong, `cardsWait`.
+  Ruling: from the chapter the way back to the airfield is never closed, even if a grown-up has turned "Open every world now" off in the meantime — nobody is to be stuck — if wrong, one condition in `mayGo`.
+  Ruling: once everybody is home the chapter's ticket leads to the party, and the flight is flown again with every cloud asleep and nobody aboard — it is the flight that is fun, not an empty sea — if wrong, `newFlight`.
+  Ruling: whoever looks at a card or listens to a friend counts as being at the pads, so the photograph is never taken behind a card — if wrong, `tickParty` in the store.
+- Task 8 (the words): `words.ts`, `dialogs.ts`. Every event of whole flights by four sorts of children, and of parties with and without a child at the pads, is run past the rules for words.
+  Ruling: after her gliders are home Suki always speaks of the chapter, and her sign asks for Milo until the photograph is taken — it is the only way to learn that there is a last chapter besides the card and the ticket — if wrong, `npcMood`.
+  Ruling: the flight is offered again at the party only after the photograph — nobody is to fly off before they are in the picture — if wrong, `partyScript`.
+  Ruling: the landmark that sticks out of a cloud is a riddle ("Look, a giant snowman! Which island is this?") that nobody has to answer; the cloud tells as it wakes — if wrong, one line in `seaWords`.
+  93 mistakes put in on purpose for both tasks, 7 of them not noticed the first time: all have a test now.

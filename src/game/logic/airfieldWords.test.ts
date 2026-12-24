@@ -51,7 +51,7 @@ describe("the words of Skylark Airfield", () => {
     expect(welcomeLine("airfield", found([])).length).toBeLessThanOrEqual(95);
   });
 
-  it("have Suki ask for her five gliders, count them, and thank Milo", () => {
+  it("have Suki ask for her five gliders, count them, thank Milo, and then ask him to a party", () => {
     const ask = npcDialog("suki", createProgress());
     expect(ask.action).toEqual({ type: "start-rescue" });
     expect(ask.lines).toHaveLength(3);
@@ -60,7 +60,9 @@ describe("the words of Skylark Airfield", () => {
     expect(npcDialog("suki", found([])).lines[0]).toMatch(/five gliders are still out/);
     expect(npcDialog("suki", found(gliders.slice(0, 4))).lines[0]).toBe("You found four! Only one more to find.");
     expect(npcDialog("suki", found(gliders)).action).toEqual({ type: "complete-rescue" });
-    expect(npcDialog("suki", completeMission(found(gliders), "airfield")).lines[0]).toMatch(/^Thank you/);
+    expect(npcDialog("suki", found(gliders)).lines.join(" ")).toMatch(/Thank you, Milo/);
+    // From then on the last chapter has the word (see its own words).
+    expect(npcDialog("suki", completeMission(found(gliders), "airfield")).lines[0]).toMatch(/our big party/);
   });
 
   it("give every glider a hint that is true", () => {

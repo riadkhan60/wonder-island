@@ -2,17 +2,22 @@
  * What the animal friends say. Lines are short and simple so they work both
  * as speech bubbles and read aloud to children who cannot read yet.
  */
+import { sukisScript } from "@/game/chapter/words";
 import type { NpcId, WorldId } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { minigameOfHost } from "./minigames";
-import { allFound, isPuzzleComplete, type Progress, type PuzzleId } from "./progression";
+import { allFound, isChapterComplete, isPuzzleComplete, type Progress, type PuzzleId } from "./progression";
 
 export type DialogAction =
   /** The speaker's mission begins. */
   | { type: "start-rescue" }
   /** The little ones are home: the speaker's mission is done. */
   | { type: "complete-rescue" }
-  | { type: "start-puzzle"; puzzle: PuzzleId };
+  | { type: "start-puzzle"; puzzle: PuzzleId }
+  /** In the last chapter: off he flies over the wide sea, or to the party. */
+  | { type: "fly"; to: "sea" | "party" }
+  /** At the party: everybody together for the big photograph. */
+  | { type: "photograph" };
 
 export interface DialogScript {
   speaker: NpcId;
@@ -122,7 +127,8 @@ interface MissionLines {
   askLabel: string;
   stillOut: string;
   reunion: string[];
-  thanks: string[];
+  /** What is said from then on; Suki has something new to ask, which depends on how far the last chapter has come. */
+  thanks: string[] | ((progress: Progress) => DialogScript);
 }
 
 interface PuzzleLines {
@@ -338,7 +344,7 @@ const MISSIONS: Partial<Record<NpcId, MissionLines>> = {
     askLabel: "I will find them!",
     stillOut: "My five gliders are still out, riding on the wind.",
     reunion: ["Whee-chirrup! All five! Up into the nest you go, my little ones!", "Thank you, Milo. You are a true friend of the wind!"],
-    thanks: ["Thank you for bringing my gliders home, Milo!", "Fly past our nest in the tall pine any time. We will wave to you!"],
+    thanks: sukisScript,
   },
 };
 
@@ -1037,7 +1043,7 @@ const PUZZLES: Partial<Record<NpcId, PuzzleLines>> = {
 
 function missionDialog(speaker: NpcId, lines: MissionLines, world: WorldId, progress: Progress): DialogScript {
   const page = progress[world];
-  if (page.mission === "complete") return { speaker, lines: lines.thanks };
+  if (page.mission === "complete") return typeof lines.thanks === "function" ? lines.thanks(progress) : { speaker, lines: lines.thanks };
   if (allFound(progress, world)) {
     return { speaker, lines: lines.reunion, action: { type: "complete-rescue" }, actionLabel: "Hooray!" };
   }
@@ -1083,7 +1089,8 @@ export function npcMood(npc: NpcId, progress: Progress): NpcMood {
 
   const world = worldOfNpc(npc).id;
   const { mission } = progress[world];
-  if (mission === "complete") return "happy";
+  // Suki needs him once more, until the last chapter is over.
+  if (mission === "complete") return world === "airfield" && !isChapterComplete(progress) ? "asking" : "happy";
   if (mission === "active" && !allFound(progress, world)) return "waiting";
   return "asking";
 }
