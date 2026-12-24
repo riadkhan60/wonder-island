@@ -346,6 +346,9 @@ export function ringGuide(s: RingRaceState): Point3 {
 // The friends' planes as they are drawn
 // ---------------------------------------------------------------------------
 
+/** Which of the riders a friend is: they line up in another order for every race. */
+export const riderNamed = (s: RingRaceState, id: AirfieldFriendId): number => s.riders.findIndex((r) => r.id === id);
+
 /** Where one of the friends is, and how its plane is turned. */
 export function riderPose(s: RingRaceState, index: number): PlanePose {
   const r = s.riders[index];

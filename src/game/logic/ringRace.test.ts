@@ -6,9 +6,9 @@ import { HANGAR, HANGARS } from "@/game/world/airfield/sites";
 import { terrainHeight } from "@/game/world/airfield/terrain";
 import { nearestOnTrack, poseAt } from "@/game/world/track";
 import { ace, backwards, cutter, dizzy, flyRings, halting, idle, keys, rests, steady, wobbly, type Pilot } from "@/test/airfieldGames";
-import { GAME_SKY } from "./airfieldSite";
+import { RACE_SKY } from "./airfieldSite";
 import { PLANE, type PlaneInput } from "./plane";
-import { RING_RACE, courseOf, nextRing, placeNow, raceGlow, riderPose, ringGuide, startRingRace, tickRingRace, type RingRaceEvent, type RingRaceState } from "./ringRace";
+import { RING_RACE, courseOf, nextRing, placeNow, raceGlow, riderNamed, riderPose, ringGuide, startRingRace, tickRingRace, type RingRaceEvent, type RingRaceState } from "./ringRace";
 
 const SEEDS = [3, 17, 58, 104, 221, 390];
 const NOTHING: PlaneInput = { steer: 0, throttle: 0, brake: 0 };
@@ -19,7 +19,7 @@ const ringsIn = (round: number) => RINGS[round - 1].length * RING_RACE.laps[roun
 /** A race that is under way, with Buttercup set down where the test wants her. */
 function underWay(round: number, over: (race: RingRaceState) => Partial<RingRaceState> = () => ({}), seed = 5): RingRaceState {
   let race = startRingRace(round, seed, 0);
-  for (let i = 1; race.phase === "ready"; i++) race = tickRingRace(race, i / 60, null, GAME_SKY).state;
+  for (let i = 1; race.phase === "ready"; i++) race = tickRingRace(race, i / 60, null, RACE_SKY).state;
   return { ...race, ...over(race) };
 }
 /** So many seconds of a race, with the same hands all the time or with hands that look. */
@@ -28,7 +28,7 @@ function on(race: RingRaceState, seconds: number, hands: PlaneInput | null | Pil
   const from = race.time;
   let now = race;
   for (let i = 1; i <= Math.round(seconds * 60); i++) {
-    const step = tickRingRace(now, from + i / 60, typeof hands === "function" ? hands(now) : hands, GAME_SKY);
+    const step = tickRingRace(now, from + i / 60, typeof hands === "function" ? hands(now) : hands, RACE_SKY);
     now = step.state;
     events.push(...step.events);
     look(now);
@@ -80,7 +80,7 @@ describe("the start of the Ring Race", () => {
       let i = 0;
       while (race.phase === "ready") {
         const last = race;
-        const step = tickRingRace(race, ++i / 60, { steer: 1, throttle: 1, brake: 0, hop: true }, GAME_SKY);
+        const step = tickRingRace(race, ++i / 60, { steer: 1, throttle: 1, brake: 0, hop: true }, RACE_SKY);
         race = step.state;
         events.push(...step.events);
         if (race.phase !== "ready") break;
@@ -448,8 +448,8 @@ describe("a child who flies somewhere else", () => {
             waited++;
             const at = riderPose(now, i);
             const where = `${r.id} at ${at.x.toFixed(0)}, ${at.z.toFixed(0)}`;
-            if (at.y < GAME_SKY.top(at.x, at.z) + 1.5) faults.push(`${where}: too low`);
-            for (const thing of GAME_SKY.rounds) if (at.y < thing.top && Math.hypot(at.x - thing.x, at.z - thing.z) < thing.radius + PLANE.berth) faults.push(`${where}: beside a thing`);
+            if (at.y < RACE_SKY.top(at.x, at.z) + 1.5) faults.push(`${where}: too low`);
+            for (const thing of RACE_SKY.rounds) if (at.y < thing.top && Math.hypot(at.x - thing.x, at.z - thing.z) < thing.radius + PLANE.berth) faults.push(`${where}: beside a thing`);
             for (const h of HANGARS) if (at.y < 1.6 + HANGAR.radius + 2 && Math.abs(at.x - h.x) < HANGAR.halfLength + 2 && Math.abs(at.z - h.z) < HANGAR.radius + 2) faults.push(`${where}: at the ${h.id} hangar`);
           });
         },
@@ -461,6 +461,16 @@ describe("a child who flies somewhere else", () => {
 });
 
 describe("the seven friends", () => {
+  it("line up in another order every time, and each is found by name, so that nobody is drawn in somebody else's plane", () => {
+    const orders = new Set<string>();
+    for (const seed of SEEDS) {
+      const race = startRingRace(1, seed, 0);
+      orders.add(race.riders.map((r) => r.id).join());
+      for (const id of AIRFIELD_FRIENDS) expect(race.riders[riderNamed(race, id)].id).toBe(id);
+    }
+    expect(orders.size).toBeGreaterThan(3);
+  });
+
   it("keep out of one another, out of Milo's way and out of everything that stands about", () => {
     for (const [round, pilot] of [[1, steady], [2, keys], [3, ace], [1, halting], [3, wobbly], [2, dizzy(25)]] as const) {
       let [frames, near, crowded] = [0, 0, 0];
@@ -479,7 +489,7 @@ describe("the seven friends", () => {
               for (const b of poses.slice(i + 1)) if (nearness(a, b) < 1) crowded++;
               const ground = Math.max(0, terrainHeight(a.x, a.z), laidGround(a.x, a.z));
               if (a.y < ground + 1) faults.push(`${id}: ${(a.y - ground).toFixed(1)} over the ground`);
-              for (const thing of GAME_SKY.rounds) if (a.y < thing.top && Math.hypot(a.x - thing.x, a.z - thing.z) < thing.radius + 1) faults.push(`${id}: in the thing at ${thing.x.toFixed(0)}, ${thing.z.toFixed(0)}`);
+              for (const thing of RACE_SKY.rounds) if (a.y < thing.top && Math.hypot(a.x - thing.x, a.z - thing.z) < thing.radius + 1) faults.push(`${id}: in the thing at ${thing.x.toFixed(0)}, ${thing.z.toFixed(0)}`);
               for (const h of HANGARS) {
                 const [aside, high] = [Math.abs(a.z - h.z), a.y - 1.6 + 0.9];
                 const middle = Math.hypot(aside, high);
@@ -652,12 +662,12 @@ describe("the race as a whole", () => {
 
   it("does not move on while the game is paused, and takes no leap after a pause", () => {
     const race = underWay(1);
-    expect(tickRingRace(race, race.time, NOTHING, GAME_SKY)).toEqual({ state: race, events: [] });
-    const later = tickRingRace(race, race.time + 60, NOTHING, GAME_SKY).state;
+    expect(tickRingRace(race, race.time, NOTHING, RACE_SKY)).toEqual({ state: race, events: [] });
+    const later = tickRingRace(race, race.time + 60, NOTHING, RACE_SKY).state;
     expect(later.time).toBe(race.time + 60);
     expect(later.progress - race.progress).toBeLessThan(2.5);
     const done = { ...race, phase: "done" as const };
-    expect(tickRingRace(done, race.time + 1, NOTHING, GAME_SKY).events).toEqual([]);
+    expect(tickRingRace(done, race.time + 1, NOTHING, RACE_SKY).events).toEqual([]);
   });
 
   it("flies on past the line for the cheer, by herself, whatever is pressed", () => {

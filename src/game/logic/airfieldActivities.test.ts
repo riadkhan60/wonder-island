@@ -1,6 +1,6 @@
 /** Skylark Airfield's six games in the hub that starts, plays and finishes every game played out in the world. */
 import { describe, expect, it } from "vitest";
-import { NPCS, STANDING } from "@/game/world/airfield/layout";
+import { NPCS, PARKED_PLANES, STANDING } from "@/game/world/airfield/layout";
 import { ACTION_GAMES, AIRFIELD_GAMES, PLANE_GAMES, isAirfieldGame } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { airfieldMove, idle, pointAt } from "@/test/airfieldGames";
@@ -23,11 +23,12 @@ import {
   type AnyPress,
 } from "./activities";
 import { pressesFor } from "./actionInput";
+import { AIRFIELD_SKY } from "./airfieldSite";
 import { SKY_FIELD } from "./skyDrawing";
 import { POST_FIELD } from "./worldPost";
 import { photoField } from "./photoFlight";
 import { handsTowards } from "./pilot";
-import { asPlane, planePose, type Plane, type PlaneInput } from "./plane";
+import { asPlane, PLANE, planePose, type Plane, type PlaneInput } from "./plane";
 
 const FLOWN = PLANE_GAMES;
 const STANDING_GAMES = AIRFIELD_GAMES.filter((id) => !(FLOWN as readonly string[]).includes(id));
@@ -203,6 +204,21 @@ describe("the airfield's games in the hub", () => {
     expect(slow.id === "zooming" && slow.state.place!).toBeGreaterThan(4);
     expect(activityOutcome(slow)).toBe("passed");
   }, 40_000);
+
+  it("let Milo fly low over a friend's parking place while all of them are up in the race: nothing unseen lifts him there", () => {
+    let { game } = wait(startActivity("zooming", 1, 5, 0), 3.5);
+    if (game.id !== "zooming") throw new Error("not the race");
+    const { x, z } = PARKED_PLANES.find((plane) => plane.id === "stefan")!;
+    game = { ...game, state: { ...game.state, plane: { ...game.state.plane, x: x - 16, y: 4, z, yaw: Math.PI / 2, level: 4, lift: 0, airborne: true, speed: PLANE.cruise } } };
+    let highest = -Infinity;
+    for (let i = 0; i < 90; i++) {
+      game = step(game, { hands: { ...REST, brake: 1 } }).game;
+      const plane = activityKart(game)!;
+      if (Math.abs(plane.x - x) < 2) highest = Math.max(highest, plane.y - AIRFIELD_SKY.top(plane.x, plane.z));
+    }
+    expect(highest).toBeGreaterThan(0);
+    expect(highest).toBeLessThan(PLANE.air + 0.8);
+  });
 
   it("fly on behind the card that tells how the round came out, with not a word about it, and stand still on the ground", () => {
     for (const id of FLOWN) {

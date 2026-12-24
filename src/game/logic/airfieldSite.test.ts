@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { createRng, randRange } from "@/game/core/rng";
 import { CONTINENTS } from "@/game/world/airfield/continents";
-import { BALLOON, BRIDGES, HANGAR_WALLS, HOME, NPCS, SLAB_TOP, STANDING, STARS, propHeight } from "@/game/world/airfield/layout";
+import { BALLOON, BRIDGES, HANGAR_WALLS, HOME, NPCS, PARKED_PLANES, SLAB_TOP, STANDING, STARS, propHeight } from "@/game/world/airfield/layout";
 import { TREE_SIZE, getScenery } from "@/game/world/airfield/scenery";
 import { BAYS, FAN_SITE, HANGAR, HANGARS, LAGOON, MAST_SITE, NEST_TREE_SITE, LIGHTHOUSE_SITE, PIER, RUNWAY, SPAWN, TOWER_SITE, WINDMILL_SITE } from "@/game/world/airfield/sites";
 import { solids } from "@/game/world/clearance";
 import { getWorld } from "@/game/world/worlds";
-import { AIRFIELD_SKY, GAME_SKY, PLANE_BAYS, planeAtHome } from "./airfieldSite";
+import { AIRFIELD_SKY, GAME_SKY, PLANE_BAYS, RACE_SKY, planeAtHome } from "./airfieldSite";
 import { PLANE, planePose, stepPlane, type Plane, type PlaneEvent, type PlaneInput } from "./plane";
 
 const STEP = 1 / 60;
@@ -62,6 +62,26 @@ describe("the sky of the games that are flown from beginning to end", () => {
     expect(free.airborne).toBe(false);
     expect(game.y - AIRFIELD_SKY.top(game.x, game.z)).toBeGreaterThan(PLANE.air - 0.1);
     for (const same of ["top", "water", "roads", "rounds", "halls", "edge", "ceiling"] as const) expect(GAME_SKY[same]).toBe(AIRFIELD_SKY[same]);
+  });
+
+  it("has nothing for her to rise over where a friend's plane is parked while all of them race, and everything else", () => {
+    const parked = new Set(PARKED_PLANES.map(({ x, z }) => `${x} ${z}`));
+    expect(RACE_SKY.rounds).toEqual(GAME_SKY.rounds.filter(({ x, z }) => !parked.has(`${x} ${z}`)));
+    expect(RACE_SKY.rounds.length).toBe(GAME_SKY.rounds.length - PARKED_PLANES.length);
+    for (const same of ["top", "flat", "water", "roads", "halls", "edge", "ceiling"] as const) expect(RACE_SKY[same]).toBe(GAME_SKY[same]);
+    // Down all the way over Stefan's place beside the lagoon, along the grass.
+    const { x, z } = PARKED_PLANES.find((plane) => plane.id === "stefan")!;
+    const highest = (sky: typeof GAME_SKY) => {
+      let plane = aloft(x - 16, 4, z, Math.PI / 2);
+      let most = -Infinity;
+      for (let i = 0; i < 60 * 4 && plane.x < x + 2; i++) {
+        plane = stepPlane(plane, DOWN, STEP, sky).plane;
+        if (Math.abs(plane.x - x) < 2) most = Math.max(most, plane.y - AIRFIELD_SKY.top(plane.x, plane.z));
+      }
+      return most;
+    };
+    expect(highest(GAME_SKY)).toBeGreaterThan(PLANE.air + 1.5);
+    expect(highest(RACE_SKY)).toBeLessThan(PLANE.air + 0.6);
   });
 });
 

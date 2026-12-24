@@ -10,7 +10,7 @@ import { runtime } from "@/game/state/runtime";
 import { getGlassMaterial, solidMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { HELMET, getHelmetParts } from "./miloHelmet";
-import { MILO_RIG, getMiloParts } from "./miloParts";
+import { CHUTE_ARMS, MILO_RIG, getMiloParts } from "./miloParts";
 import { blendHeld, heldPose, newHeldPose, type HeldKind } from "./miloRide";
 import { HEAD_STEADY, strokeAt, swimArm, swimLean } from "./miloSwim";
 
@@ -21,7 +21,8 @@ const BLINK_SECONDS = 0.13;
  * Milo's body and all of his animation. Nothing here is key-framed: every
  * pose is worked out each frame from how Milo is moving, so walking, running,
  * jumping, landing and swimming always blend smoothly into each other. Under
- * the sea he wears his bubble helmet. When the game carries him (on his sled,
+ * his parachute he holds on to it with both paws, and under the sea he wears
+ * his bubble helmet. When the game carries him (on his sled,
  * on Skye's back, up the climbing rock) he sits, rides or climbs instead.
  */
 export function Milo() {
@@ -52,6 +53,8 @@ export function Milo() {
     air: 0,
     /** 0 on the ground .. 1 swimming, in a world under the sea. */
     swim: 0,
+    /** 0 without his parachute .. 1 hanging under it. */
+    chute: 0,
     cheerAt: -10,
     blinkAt: 1.5,
   });
@@ -104,6 +107,8 @@ export function Milo() {
     a.swim = expDamp(a.swim, swims && !p.grounded ? 1 : 0, p.grounded ? 12 : 5, dt);
     const swim = a.swim;
     const air = a.air * (1 - swim);
+    a.chute = expDamp(a.chute, p.chute ? 1 : 0, 12, dt);
+    const hangs = a.chute;
     const idle = 1 - a.move;
 
     // --- Walk cycle: one footfall every half turn ---
@@ -149,8 +154,8 @@ export function Milo() {
     const scaleY = 1 + stretch - landing + breath;
     const scaleXZ = 1 - stretch * 0.5 + landing * 0.65 - breath * 0.4;
 
-    // Carried, he tips and leans with whatever carries him. A cheer is arms in the air, not a spin and a hop off his seat.
-    root.current.rotation.y = a.yaw + cheerSpin * (1 - w);
+    // Carried, he tips and leans with whatever carries him. A cheer is arms in the air, not a spin and a hop off his seat; nor does he spin in the strings of his parachute.
+    root.current.rotation.y = a.yaw + cheerSpin * (1 - Math.max(w, hangs));
     root.current.rotation.x = carry ? carry.pitch : 0;
     root.current.rotation.z = carry ? carry.roll : 0;
 
@@ -184,7 +189,7 @@ export function Milo() {
     earLeft.current.rotation.set(lerp(earBack + Math.sin(t * 1.4) * 0.05 * idle, hp.earBack, w), 0, lerp(earSplay, hp.earSplay, w));
     earRight.current.rotation.set(lerp(earBack + Math.sin(t * 1.4 + 1.3) * 0.05 * idle, hp.earBack, w), 0, -lerp(earSplay + twitch, hp.earSplay, w));
 
-    // --- Arms: swing opposite the feet, fly up in the air and when cheering, stroke in the water ---
+    // --- Arms: swing opposite the feet, fly up in the air and when cheering, stroke in the water, hold on to a parachute ---
     const armSwing = swing * (0.55 + 0.45 * a.run) * a.move;
     const left = swimArm(-1, stroke, along, wave, beat);
     const right = swimArm(1, stroke, along, wave, beat);
@@ -192,14 +197,17 @@ export function Milo() {
     const most = swims ? HELMET.armRaise : Infinity;
     const raiseLeft = Math.min(Math.max(lerp(air * 1.25, left.raise, swim), cheerArc * 2.35), most);
     const raiseRight = Math.min(Math.max(lerp(air * 1.25, right.raise, swim), cheerArc * 2.35), most);
-    armLeft.current.rotation.set(lerp(lerp(armSwing - air * 0.3, left.swing, swim), hp.arms[0].x, w), 0, lerp(-(0.3 + raiseLeft), hp.arms[0].z, w));
-    armRight.current.rotation.set(lerp(lerp(-armSwing - air * 0.3, right.swing, swim), hp.arms[1].x, w), 0, lerp(0.3 + raiseRight, hp.arms[1].z, w));
+    const swingLeft = lerp(lerp(armSwing - air * 0.3, left.swing, swim), CHUTE_ARMS.swing, hangs);
+    const swingRight = lerp(lerp(-armSwing - air * 0.3, right.swing, swim), CHUTE_ARMS.swing, hangs);
+    armLeft.current.rotation.set(lerp(swingLeft, hp.arms[0].x, w), 0, lerp(-lerp(0.3 + raiseLeft, CHUTE_ARMS.raise, hangs), hp.arms[0].z, w));
+    armRight.current.rotation.set(lerp(swingRight, hp.arms[1].x, w), 0, lerp(lerp(0.3 + raiseRight, CHUTE_ARMS.raise, hangs), hp.arms[1].z, w));
 
-    // --- Feet: step forward one after the other, tuck up in the air, kick in the water ---
+    // --- Feet: step forward one after the other, tuck up in the air, dangle under a parachute, kick in the water ---
     const reach = (0.15 + 0.1 * a.run) * a.move;
     const stepHeight = (0.09 + 0.06 * a.run) * a.move;
     const tuck = air * 0.07 + cheerArc * 0.42;
     const airPitch = air * (rising > 0 ? 0.55 : -0.35);
+    const dangle = Math.sin(t * 2.3) * 0.22 * hangs;
     // A flutter kick, quicker and stronger just after each paddle, with the toes pointed behind him.
     const kick = Math.sin(t * (7 + 5 * stroke)) * (0.12 + 0.12 * along + 0.18 * stroke) * swim;
     const pointed = swim * (0.45 + 0.3 * along);
@@ -208,13 +216,13 @@ export function Milo() {
       lerp(MILO_RIG.hipLeft[1] + Math.max(0, -lift) * stepHeight + tuck + kick * 0.25 + swim * 0.04, hp.feet[0].y, w),
       lerp(MILO_RIG.hipLeft[2] + swing * reach - swim * 0.06, hp.feet[0].z, w),
     );
-    footLeft.current.rotation.x = lerp(-swing * 0.3 * a.move + airPitch + pointed + kick, hp.feet[0].pitch, w);
+    footLeft.current.rotation.x = lerp(-swing * 0.3 * a.move + airPitch + dangle + pointed + kick, hp.feet[0].pitch, w);
     footRight.current.position.set(
       lerp(MILO_RIG.hipRight[0], hp.feet[1].x, w),
       lerp(MILO_RIG.hipRight[1] + Math.max(0, lift) * stepHeight + tuck - kick * 0.25 + swim * 0.04, hp.feet[1].y, w),
       lerp(MILO_RIG.hipRight[2] - swing * reach - swim * 0.06, hp.feet[1].z, w),
     );
-    footRight.current.rotation.x = lerp(swing * 0.3 * a.move + airPitch + pointed - kick, hp.feet[1].pitch, w);
+    footRight.current.rotation.x = lerp(swing * 0.3 * a.move + airPitch - dangle + pointed - kick, hp.feet[1].pitch, w);
   });
 
   return (

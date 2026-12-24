@@ -9,6 +9,8 @@ import { useSceneWorld, useWorldLook } from "../lib/sceneWorld";
 /** Heights between these two values are stored in the 8-bit depth map. */
 const HEIGHT_MIN = -4;
 const HEIGHT_MAX = 1.1;
+/** Over the last so many metres before the ground under it ends, far out from every shore, the water hides it altogether. */
+const EDGE_FADE = 10;
 
 /**
  * Packs the terrain heights into a small texture. The water shader reads it to
@@ -50,6 +52,7 @@ const fragmentShader = /* glsl */ `
   uniform sampler2D uDepthMap;
   uniform vec2 uMapping;
   uniform vec2 uHeightRange;
+  uniform vec2 uEdge;
   uniform vec3 uShallow;
   uniform vec3 uDeep;
   uniform vec3 uFoam;
@@ -79,6 +82,8 @@ const fragmentShader = /* glsl */ `
     color = mix( color, uFoam, white * 0.92 );
 
     float alpha = max( mix( 0.6, 0.93, deep ), white );
+    // The ground under the sea ends in a straight line. Before it gets there the water lets nothing of it through.
+    alpha = mix( alpha, 1.0, smoothstep( uEdge.x, uEdge.y, max( abs( vWorld.x ), abs( vWorld.z ) ) ) );
     gl_FragColor = vec4( color, alpha );
 
     #include <tonemapping_fragment>
@@ -102,6 +107,7 @@ export function Water() {
         // World position -> texel centre of the depth map.
         uMapping: { value: new THREE.Vector2(size / 2 + cell / 2, size + cell) },
         uHeightRange: { value: new THREE.Vector2(HEIGHT_MIN, HEIGHT_MAX) },
+        uEdge: { value: new THREE.Vector2(size / 2 - EDGE_FADE, size / 2) },
         uShallow: { value: new THREE.Color(look.water.shallow) },
         uDeep: { value: new THREE.Color(look.water.deep) },
         uFoam: { value: new THREE.Color(look.water.foam) },

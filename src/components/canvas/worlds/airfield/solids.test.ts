@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
-import { BIG_FAN, FAN_GRILLE, HAT_BOXES, supportHeight } from "@/game/world/airfield/layout";
+import { BIG_FAN, FAN_GRILLE, HAT_BOXES, PARKED_PLANES, supportHeight } from "@/game/world/airfield/layout";
 import { HANGAR, HANGARS } from "@/game/world/airfield/sites";
 import { facesOf } from "@/test/models";
 import type { Solid } from "../../lib/solids";
 import { hangarPlace, PLACES } from "./places";
+import { parkedPlace } from "./planeRide";
+import { buildEmptyPlane, buildPropeller, PROPELLER } from "./planes";
 import { buildFloors, buildSolids } from "./solids";
 
 /** Whether a point is in a solid, or no further than `slack` from it. */
@@ -45,6 +47,12 @@ describe("what stops Milo at Skylark Airfield", () => {
   const drawn = new Map<string, THREE.Vector3[]>();
   beforeAll(() => {
     for (const [name, build] of Object.entries(PLACES)) drawn.set(name, spread(build()));
+    // The friends' planes stand about till they fly in them.
+    for (const { id } of PARKED_PLANES) {
+      const { x, y, z, yaw, pitch, roll } = parkedPlace(id);
+      const stood = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, roll, "YXZ")), new THREE.Vector3(1, 1, 1));
+      drawn.set(`${id}'s plane`, [...spread(buildEmptyPlane(id).applyMatrix4(stood)), ...spread(buildPropeller().translate(...PROPELLER.at).applyMatrix4(stood))]);
+    }
   });
 
   it("is there wherever something is drawn at the height of his body", () => {

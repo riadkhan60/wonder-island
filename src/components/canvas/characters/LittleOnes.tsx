@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { clamp, dampAngle, expDamp } from "@/game/core/math";
 import { isAloft } from "@/game/logic/aloft";
-import { restingSpot, ridesAlong, swimHeight } from "@/game/logic/family";
+import { cloudSpot, following, glideDown, restingSpot, ridesAlong, sailingSpot, sailOn, swimHeight, type Following } from "@/game/logic/family";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
@@ -29,6 +29,9 @@ const CATCH_UP_DISTANCE = 24;
 const NOTICE_RANGE = 9;
 /** Under the sea, the first in line swims this far above Milo's feet: level with his tummy. */
 const BESIDE_MILO = 0.25;
+/** One that sails lies on its tummy, its head this far forward; and it rocks a little on the air. */
+const BELLY_DOWN = 1.28;
+const ROCKS = { up: 0.07, side: 0.06, pace: 1.7 } as const;
 
 interface LittleState {
   x: number;
@@ -41,6 +44,9 @@ interface LittleState {
   offset: number;
   /** Of a kind that hangs: how far up to its rail it is, from 0 on the ground to 1 hanging. */
   up: number;
+  /** Of a kind that sails behind Milo when he is up in the air: how far it has stretched out to do so, and how far it leans to the right. */
+  sails: number;
+  lean: number;
   /** How simply it is drawn: 0 as it is made, more the further off it is (see `farShapes`). */
   level: number;
 }
@@ -50,7 +56,8 @@ interface LittleState {
  * chicks. Each waits at its hiding place until Milo finds it, then waddles
  * after him in a line, and finally settles down beside its mum, or in the
  * nest if there is one. Under the sea they swim instead: level with whoever
- * they follow, so the line rises with Milo when he swims up.
+ * they follow, so the line rises with Milo when he swims up. Where he flies
+ * they stretch out and sail behind him like geese, and sit round him on a cloud.
  */
 export function LittleOnes() {
   const world = useSceneWorld();
@@ -63,8 +70,10 @@ export function LittleOnes() {
   const sight = useRef<Sight>({ scale: 1, tolerance: 1 });
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const little = useRef<LittleState[]>(
-    littleOnes.map((d, i) => ({ x: d.x, y: d.y, z: d.z, yaw: i * 2.1, pace: 0, placed: false, offset: i * 1.9, up: 0, level: 0 })),
+    littleOnes.map((d, i) => ({ x: d.x, y: d.y, z: d.z, yaw: i * 2.1, pace: 0, placed: false, offset: i * 1.9, up: 0, sails: 0, lean: 0, level: 0 })),
   );
+  /** How they came along last frame, and where Milo was then. */
+  const flock = useRef<{ how: Following; milo: { x: number; y: number; z: number } }>({ how: "walk", milo: { x: 0, y: 0, z: 0 } });
 
   useFrame(({ camera, gl }, rawDelta) => {
     sight.current.scale = sightScale(gl.domElement.height, (camera as THREE.PerspectiveCamera).fov);
@@ -80,6 +89,10 @@ export function LittleOnes() {
     const t = runtime.time;
     // Nobody is found from high up in the air.
     const aloft = isAloft(world, runtime.player);
+    const how = following(world, runtime.player, flock.current.how);
+    const was = flock.current.milo;
+    const moved = { x: view.x - was.x, y: view.y - was.y, z: view.z - was.z };
+    flock.current = { how, milo: { x: view.x, y: view.y, z: view.z } };
 
     for (let i = 0; i < littleOnes.length; i++) {
       const spec = littleOnes[i];
@@ -106,6 +119,22 @@ export function LittleOnes() {
         const spot = restingSpot(world.mission, home, i);
         targetX = spot.x;
         targetZ = spot.z;
+      } else if (how === "sail") {
+        const spot = sailingSpot(order, { x: view.x, y: view.y, z: view.z, yaw: runtime.player.yaw });
+        const under = Math.max(world.groundHeight(d.x, d.z), world.propHeight(d.x, d.z), seaLevel);
+        const away = Math.hypot(spot.x - d.x, spot.z - d.z);
+        if (!d.placed || away > CATCH_UP_DISTANCE) Object.assign(d, spot, { yaw: runtime.player.yaw, placed: true });
+        else sailOn(d, { ...spot, yaw: runtime.player.yaw }, moved, under, dt);
+        d.pace = 0;
+        const rocks = d.offset + t * ROCKS.pace;
+        mesh.position.set(d.x, d.y + Math.sin(rocks) * ROCKS.up, d.z);
+        mesh.rotation.set(BELLY_DOWN * d.sails, d.yaw, d.lean + Math.sin(rocks * 0.7) * ROCKS.side, "YZX");
+        continue;
+      } else if (how !== "walk") {
+        const spot = cloudSpot(how, order, view);
+        targetX = spot.x;
+        targetZ = spot.z;
+        leaderY = how.y;
       } else if (order === 0) {
         targetX = lead.x;
         targetZ = lead.z;
@@ -129,7 +158,7 @@ export function LittleOnes() {
         const behind = mode === "following" ? keepBack : 0;
         d.x = targetX - Math.sin(runtime.player.yaw) * behind * (order + 1);
         d.z = targetZ - Math.cos(runtime.player.yaw) * behind * (order + 1);
-        d.y = Math.max(world.groundHeight(d.x, d.z), seaLevel - 0.1);
+        d.y = mode === "following" && how !== "walk" && how !== "sail" ? how.y : Math.max(world.groundHeight(d.x, d.z), seaLevel - 0.1);
         d.placed = true;
         dx = targetX - d.x;
         dz = targetZ - d.z;
@@ -159,9 +188,12 @@ export function LittleOnes() {
       const ground = world.groundHeight(d.x, d.z);
       const prop = world.propHeight(d.x, d.z);
       const onProp = prop > ground && leaderY > prop - 0.7;
-      const floor = Math.max(onProp ? prop : ground, seaLevel - 0.1);
-      const swimming = !onProp && ground < seaLevel - 0.1;
-      if (swim) {
+      const onCloud = mode === "following" && how !== "walk" && how !== "sail";
+      const floor = onCloud ? how.y : Math.max(onProp ? prop : ground, seaLevel - 0.1);
+      const swimming = !onCloud && !onProp && ground < seaLevel - 0.1;
+      if (d.sails > 0) {
+        glideDown(d, floor, dt);
+      } else if (swim) {
         const leader = mode === "following" ? leaderY + (order === 0 ? BESIDE_MILO : 0) : null;
         const height = swimHeight(floor, leader, swim.ceiling);
         d.y = appearing ? height : expDamp(d.y, height, 4, dt);
@@ -204,7 +236,9 @@ export function LittleOnes() {
         (mode === "home" ? Math.max(0, Math.sin(t * 2.2 + d.offset * 2)) * 0.03 : 0);
       const bobbing = swimming ? Math.sin(t * 2.4 + d.offset) * 0.03 : 0;
       mesh.position.set(d.x, d.y + (swimming ? bobbing : hop), d.z);
-      mesh.rotation.set(swimming ? 0 : -0.12 * d.pace, d.yaw, waddle * 0.2 * d.pace);
+      // On their way down from the air they draw themselves up again, and only then do they waddle.
+      const feet = 1 - d.sails;
+      mesh.rotation.set(BELLY_DOWN * d.sails + (swimming ? 0 : -0.12 * d.pace * feet), d.yaw, d.lean + waddle * 0.2 * d.pace * feet, d.sails > 0 ? "YZX" : "YXZ");
     }
   });
 

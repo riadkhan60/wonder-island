@@ -22,7 +22,6 @@ import type {
   JobSpotSpec,
   LittleOneSpec,
   MusicSpec,
-  NpcId,
   NpcSpec,
   Point2,
   Point3,
@@ -136,7 +135,7 @@ export const STRIPED_TENTS: readonly TentSpec[] = TENTS.map((t) => ({ ...landmar
 
 /** Every friend's own plane, parked near its friend. In the Ring Race they are all in the air. */
 export interface ParkedPlaneSpec extends LandmarkSpec {
-  id: NpcId;
+  id: AirfieldFriendId;
 }
 export const PARKED_PLANES: readonly ParkedPlaneSpec[] = (Object.keys(FRIEND_SITES) as (keyof typeof FRIEND_SITES)[]).map((id) => ({
   ...landmark({ x: PARKING[id].x, z: PARKING[id].z, radius: 2.1 }, PARKING[id].yaw, 2.1),

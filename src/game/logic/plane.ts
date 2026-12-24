@@ -204,8 +204,14 @@ export interface PlanePose {
   lean: number;
 }
 
+/** How far round a loop she is, in radians: gently into it, and gently out of it again. */
+export const roundLoop = ({ loop }: Pick<Plane, "loop">): number => (loop > 0 ? TAU * smoothstep(0, 1, loop) : 0);
+
+/** How far she leans for the turn she is in. */
+export const leanOf = ({ turning }: Pick<Plane, "turning">): number => clamp(turning * PLANE.lean, -PLANE.leanMost, PLANE.leanMost);
+
 export function planePose(plane: Plane): PlanePose {
-  const round = plane.loop > 0 ? TAU * smoothstep(0, 1, plane.loop) : 0;
+  const round = roundLoop(plane);
   const ahead = PLANE.loopRadius * Math.sin(round);
   const climb = plane.airborne ? Math.atan2(plane.lift, Math.max(PLANE.fly, plane.speed)) : 0;
   const waggle = plane.waggle > 0 ? PLANE.waggle * Math.sin(plane.waggle * TAU * 2) * (1 - plane.waggle) : 0;
@@ -215,7 +221,7 @@ export function planePose(plane: Plane): PlanePose {
     z: plane.z + Math.cos(plane.yaw) * ahead,
     yaw: plane.yaw,
     pitch: climb + round,
-    lean: clamp(plane.turning * PLANE.lean, -PLANE.leanMost, PLANE.leanMost) + waggle,
+    lean: leanOf(plane) + waggle,
   };
 }
 

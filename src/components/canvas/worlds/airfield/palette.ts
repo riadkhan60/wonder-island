@@ -174,6 +174,39 @@ export const ROCKS = { light: "#e6e1d8", dark: "#bbb4ab" } as const;
 /** Milo's plane is the only thing that is built here in this yellow: a child finds her with one look. */
 export const BUTTERCUP = "#ffc928";
 
+/**
+ * The planes, each in a colour that nobody takes for another's, with its nose
+ * and the tips of its wings in a second one, and the colours of the sign that
+ * is painted on it. Marco paints: his is white, with a blot of every colour.
+ */
+export const PLANES = {
+  milo: { color: BUTTERCUP, tip: PAINT.red, sign: { sky: PAINT.skyDeep, petals: "#ffe04a", heart: "#f58a1c" } },
+  suki: { color: "#8a62dc", tip: "#ffb38a", sign: { moon: "#fff0dc" } },
+  amelia: { color: "#2f62c9", tip: "#ff9a4a", sign: { cloud: "#ffffff" } },
+  marco: { color: "#fdfaf2", tip: "#2fae6b", sign: { red: "#e63b3f", blue: "#2f7fe0", purple: "#8a62dc" } },
+  stefan: { color: "#e2433c", tip: "#2f4a7d", sign: { paper: "#fffaf0", flap: "#c9d8ee" } },
+  quinn: { color: "#14a79c", tip: "#ff8f5a", sign: { sun: "#fff3c4" } },
+  yasmin: { color: "#ff86b8", tip: "#6f483d", sign: { heart: "#fff6f8" } },
+  rufus: { color: "#ff8a1e", tip: "#5b667e", sign: { crate: "#ffe3b8", band: "#a8622a" } },
+} as const;
+
+/** What all the planes are made of besides: cream bellies, white bands and floats, brown leather, dark insides. */
+export const PLANE_TRIM = {
+  belly: "#fff3dc",
+  band: "#fdfdff",
+  float: "#f7f8fb",
+  leather: "#8f5f3f",
+  leatherLight: "#b98458",
+  inside: "#54465c",
+  grip: "#2f3647",
+  tyre: "#3a3f4e",
+  hub: "#f3f5f8",
+  metal: PAINT.metal,
+  glass: "#cdeeff",
+  blade: "#c08a52",
+  bladeTip: "#fff6e6",
+} as const;
+
 /** The three clouds that hold him: white on top, and as blue as the sky underneath. */
 export const PUFF = { top: "#ffffff", below: "#a9cdf2" } as const;
 
@@ -209,3 +242,17 @@ export const HAT_BOX_PAINTS = [
   { box: "#5cc6ac", stripe: "#a5e4d3", ribbon: "#1f7f6b" },
   { box: "#9478e2", stripe: "#c5b4f5", ribbon: "#5a3db0" },
 ] as const;
+
+/** What is left to see of a propeller that goes round quickly. */
+export const DISC = "#fff6e0";
+
+/** The stripes of colored smoke behind a loop. */
+export const SMOKE = ["#f2574c", "#ff9f3f", "#ffd84a", "#4cc27a", "#4a9df0", "#a874e6"] as const;
+
+/** What she leaves on the water: foam along both edges and a paler blue between them; what splashes up as she comes down on it, and the dust her wheels throw up on land. */
+export const FOAM = ["#ffffff", "#9fdcf6", "#ffffff"] as const;
+export const SPRAY = ["#ffffff", "#d3f0fd", "#9fdcf6"] as const;
+export const DUST = ["#ffffff", "#f3ead9", "#dfe6ee"] as const;
+
+/** Milo's parachute: its panels outside, the same inside where the sun only shines through, and its strings. */
+export const PARACHUTE_CLOTH = { panels: [PAINT.red, PAINT.cream], inside: ["#c93f38", "#e3dac9"], string: "#f3ead9" } as const;

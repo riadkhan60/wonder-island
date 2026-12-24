@@ -58,7 +58,10 @@ export function shadowFloor(world: Pick<World, "clouds" | "groundHeight" | "prop
   return prop > ground && at.y > prop - UP_THERE ? { y: prop, level: true } : { y: ground, level: false };
 }
 
-/** Feet so high over whatever is under them are up in the air. */
+/** How high somebody's feet are over the ground, the deck or the sea right under them. A cloud between is none of these. */
+export const heightOver = (world: World, at: At): number => at.y - Math.max(world.groundHeight(at.x, at.z), world.propHeight(at.x, at.z), world.config.seaLevel);
+
+/** Feet so high over that are up in the air. */
 const ALOFT = 3;
 
 /**
@@ -67,8 +70,7 @@ const ALOFT = 3;
  * one to find, however right under him they are.
  */
 export function isAloft(world: World, at: At): boolean {
-  if (!world.chute) return false;
-  return at.y - Math.max(world.groundHeight(at.x, at.z), world.propHeight(at.x, at.z), world.config.seaLevel) > ALOFT;
+  return Boolean(world.chute) && heightOver(world, at) > ALOFT;
 }
 
 // ---------------------------------------------------------------------------

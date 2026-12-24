@@ -1,14 +1,17 @@
 "use client";
 
 import type { WorldView } from "../types";
+import { AirfieldGames } from "./AirfieldGames";
 import { Breeze } from "./Breeze";
 import { Decor, DecorSolids } from "./Decor";
 import { GroundPaint } from "./GroundPaint";
 import { WorldGarden, WorldGardenGround } from "./Lagoon";
 import { AIRFIELD_LOOK } from "./look";
+import { MiloChute } from "./MiloChute";
+import { PlaneField } from "./PlaneField";
 import { AirfieldProps } from "./Props";
 
-/** What is drawn outside the physics world: the paint on the ground, the lawns of the World Garden, what grows, and what the wind moves. */
+/** What is drawn outside the physics world: the paint on the ground, the lawns of the World Garden, what grows, what the wind moves, and whatever flies. */
 function Scenery() {
   return (
     <>
@@ -16,6 +19,9 @@ function Scenery() {
       <WorldGarden />
       <Decor />
       <Breeze />
+      <AirfieldGames />
+      <PlaneField />
+      <MiloChute />
     </>
   );
 }

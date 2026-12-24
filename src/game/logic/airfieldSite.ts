@@ -78,6 +78,9 @@ const TERMINAL_ROUNDS = { apart: 3.6, reach: 3.6 } as const;
 const standing = (at: Point3, radius: number, height: number, over = true): AirRound => ({ x: at.x, z: at.z, radius, top: at.y + height, over });
 const whole = (thing: LandmarkSpec): AirRound => standing(thing, thing.radius, thing.height);
 
+/** The friends' planes as they stand about, each beside its friend. */
+const parkedPlanes = once(() => PARKED_PLANES.map(whole));
+
 function airRounds(): AirRound[] {
   return [
     // Too tall to climb over in a hurry: these she goes round, unless she is above them already.
@@ -93,7 +96,7 @@ function airRounds(): AirRound[] {
     whole(CARGO_PLANE),
     standing(WINDSOCK, SOCK_REACH, WINDSOCK.height),
     ...STRIPED_TENTS.map(whole),
-    ...PARKED_PLANES.map(whole),
+    ...parkedPlanes(),
     ...HEDGE_ANIMALS.map((h) => standing(h, h.radius, h.height)),
     ...HAT_BOXES.map((b) => standing(b, b.radius, b.height)),
     standing(HOME, HOME.radius, CABIN_HEIGHT),
@@ -152,6 +155,8 @@ const stands = once(onTheGround);
 /** The same with room for her wings. */
 const rolledInto = once(() => stands().map((thing) => ({ ...thing, reach: thing.reach + WINGS })));
 const inTheAir = once(airRounds);
+/** While all the friends are up in the air themselves, their places are empty. */
+const inTheRace = once(() => inTheAir().filter((thing) => !parkedPlanes().includes(thing)));
 
 /** Level enough to come down on: no more of a rise than this from one side of her to the other. */
 const LEVEL = { half: 1.6, rise: 0.5 } as const;
@@ -181,13 +186,13 @@ const ROADS: KartWorld = {
 };
 const isWater = (x: number, z: number) => drawnGround(x, z) < WORLD.seaLevel && laidGround(x, z) === -Infinity;
 
-const skyWhere = (flat: AirSpace["flat"]): AirSpace => ({
+const skyWhere = (flat: AirSpace["flat"], rounds = inTheAir): AirSpace => ({
   roads: ROADS,
   top,
   flat,
   water: isWater,
   get rounds() {
-    return inTheAir();
+    return rounds();
   },
   halls: HALLS,
   edge: EDGE,
@@ -198,6 +203,8 @@ const skyWhere = (flat: AirSpace["flat"]): AirSpace => ({
 export const AIRFIELD_SKY: AirSpace = skyWhere(isFlat);
 /** The same sky for the games that are flown from beginning to end: she never comes down in one, however low she is flown. */
 export const GAME_SKY: AirSpace = skyWhere(() => false);
+/** And for the Ring Race, in which the friends fly their planes: she does not rise over places where nothing is to be seen. */
+export const RACE_SKY: AirSpace = skyWhere(GAME_SKY.flat, inTheRace);
 
 /** What Milo stands on when he steps out of her: the ground as it is drawn, or a lawn of the World Garden, and no water too deep for him. */
 const AIRFIELD_GROUND: KartWorld = {

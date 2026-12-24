@@ -6,7 +6,7 @@
  */
 import { isAirfieldGame, isPlaneGame, type ActionGameId, type AirfieldGameId } from "@/game/world/types";
 import type { AnyPress } from "./activities";
-import { GAME_SKY } from "./airfieldSite";
+import { RACE_SKY } from "./airfieldSite";
 import { callPlane, pressHighLow, startHighLow, tickHighLow, type HighLowEvent, type HighLowState } from "./highLow";
 import { pressLevel, startLevelLoad, tapHold, tickLevelLoad, type LevelLoadEvent, type LevelLoadState } from "./levelLoad";
 import { lowCraft } from "./lowFlight";
@@ -67,7 +67,7 @@ export function startAirfield(id: AirfieldGameId, round: number, seed: number, n
 export function tickAirfield(game: AirfieldActivity, now: number, hands: PlaneInput): AirfieldStep {
   switch (game.id) {
     case "zooming":
-      return named(game, tickRingRace(game.state, now, hands, GAME_SKY));
+      return named(game, tickRingRace(game.state, now, hands, RACE_SKY));
     case "drawing":
       return named(game, tickSkyDrawing(game.state, now, hands));
     case "posting":

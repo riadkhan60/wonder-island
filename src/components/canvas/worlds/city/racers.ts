@@ -10,12 +10,12 @@
  * back as it goes.
  */
 import * as THREE from "three";
-import { clamp } from "@/game/core/math";
 import type { HoverRacerId } from "@/game/logic/hoverCup";
 import type { Species } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import { getFriendModel, getLittleOneGeometry, type FriendModel } from "../../characters/friendParts";
-import { ball, box, clipBelow, cylinder, disc, dome, extrude, merge, mirrored, paint, part, rod, softBox, torus, tube, turned, type Vec3 } from "../../lib/geometry";
+import { getFriendModel, getLittleOneGeometry } from "../../characters/friendParts";
+import { seated, seatFor, type Cockpit, type DriverSeat } from "../../characters/seating";
+import { ball, box, clipBelow, cylinder, disc, dome, extrude, merge, paint, part, rod, softBox, torus, tube, turned, type Vec3 } from "../../lib/geometry";
 import { simplified, welded } from "../../lib/simplify";
 import { cogOutline } from "./cogs";
 import type { Geo } from "./kit";
@@ -119,90 +119,30 @@ export function buildKey(): Geo {
 // ---------------------------------------------------------------------------
 
 /** How a friend is fitted into a tub. */
-const FIT = {
-  /** As big as they are drawn, as a share of their size at home; and the room there is for them, across, along and up over the rim. */
+const TUB: Cockpit = {
+  rim: RACER.tub.rim,
+  seatZ: RACER_SEAT.z,
+  hands: RACER_HANDS,
   most: 0.66,
   width: 1.04,
   length: 1.5,
   tall: 1.5,
-  /** How high over the rim their eyes come, where that leaves enough of them inside the tub, and not too much. */
   eyes: 0.43,
   sunkFrom: 0.1,
   sunkTo: 0.34,
-  /** How far below the rim they are cut off, out of sight. */
   dip: 0.05,
-  /** How far from the middle anything of them may come: in front, and behind, where a long tail goes down through the deck and not out over the edge of it. */
   ahead: 0.94,
   behind: 0.64,
-} as const;
+};
 
 const SPECIES = new Map(getWorld("city").npcs.map((npc) => [npc.id as string, npc.species]));
 const speciesOf = (id: HoverRacerId): Species => SPECIES.get(id)!;
 
 /** How a friend sits in their racer. */
-export interface DriverSeat {
-  scale: number;
-  /** How far up them, as they stand at home, comes level with the rim of the tub. */
-  sunk: number;
-  /** How far in front of the racer's middle their feet are. */
-  forward: number;
-  /** Each arm: where its shoulder is, and where its hand gets to. */
-  arms: { shoulder: THREE.Vector3; hand: THREE.Vector3 }[];
-}
-
-/** The middle of the end of an arm, away from its shoulder at nothing. */
-function handOf(arm: Geo): THREE.Vector3 {
-  const { position } = arm.attributes;
-  const points = Array.from({ length: position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(position, i));
-  const furthest = points.reduce((most, p) => Math.max(most, p.length()), 0);
-  const end = points.filter((p) => p.length() > furthest * 0.9);
-  return end.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(end.length);
-}
-
-/** A friend as they are at home, but with their arms swung forward to the grips, and how they are to be put into the tub. */
-function fitted(model: FriendModel): { seat: DriverSeat; parts: Geo[] } {
-  const eyes = model.eyes.clone().translate(...model.rig.eyes);
-  const arms = [-1, 1].map((side) => ({
-    arm: (side < 0 ? model.arm.clone() : mirrored(model.arm)).rotateZ(side * model.armRest),
-    shoulder: new THREE.Vector3(...(side < 0 ? model.rig.armLeft : model.rig.armRight)),
-  }));
-  const home = new THREE.Box3();
-  for (const geometry of [model.body, eyes, ...arms.map(({ arm, shoulder }) => arm.clone().translate(shoulder.x, shoulder.y, shoulder.z))]) {
-    geometry.computeBoundingBox();
-    home.union(geometry.boundingBox!);
-  }
-  const height = home.max.y;
-  const fits = Math.min(FIT.most, FIT.width / (2 * Math.max(-home.min.x, home.max.x)), FIT.length / (home.max.z - home.min.z));
-  const sunk = clamp(model.rig.eyes[1] - FIT.eyes / fits, FIT.sunkFrom * height, FIT.sunkTo * height);
-  const scale = Math.min(fits, FIT.tall / (height - sunk));
-  const forward = clamp(RACER_SEAT.z, -FIT.behind - scale * home.min.z, FIT.ahead - scale * home.max.z);
-  const inRacer = (p: THREE.Vector3) => new THREE.Vector3(p.x * scale, (p.y - sunk) * scale + RACER.tub.rim, p.z * scale + forward);
-  const swing = new THREE.Matrix4();
-  const seat: DriverSeat = { scale, sunk, forward, arms: [] };
-  const swung = arms.map(({ arm, shoulder }) => {
-    const from = inRacer(shoulder);
-    const hand = handOf(arm);
-    const [up, ahead] = [RACER_HANDS[1] - from.y, RACER_HANDS[2] - from.z];
-    // Turned about the shoulder until the hand points at the grip, and drawn in or out so that it gets just there.
-    const long = clamp(Math.hypot(up, ahead) / (Math.hypot(hand.y, hand.z) * scale), 0.6, 1.25);
-    swing.makeRotationX(Math.atan2(ahead, up) - Math.atan2(hand.z, hand.y)).scale(new THREE.Vector3(1, long, long));
-    seat.arms.push({ shoulder: from, hand: inRacer(hand.applyMatrix4(swing).add(shoulder)) });
-    return arm.applyMatrix4(swing).translate(shoulder.x, shoulder.y, shoulder.z);
-  });
-  return { seat, parts: [model.body, eyes, ...swung] };
-}
-
-/** How a friend sits in their racer. */
-export const driverSeat = (id: HoverRacerId): DriverSeat => fitted(getFriendModel(speciesOf(id))).seat;
+export const driverSeat = (id: HoverRacerId): DriverSeat => seatFor(getFriendModel(speciesOf(id)), TUB);
 
 /** A friend at the wheel, where they are in their racer: themselves, made smaller to fit, down in the tub to their middle. */
-export function buildDriver(id: HoverRacerId): Geo {
-  const { seat, parts } = fitted(getFriendModel(speciesOf(id)));
-  return clipBelow(merge(parts), seat.sunk - FIT.dip / seat.scale)
-    .translate(0, -seat.sunk, 0)
-    .scale(seat.scale, seat.scale, seat.scale)
-    .translate(0, RACER.tub.rim, seat.forward);
-}
+export const buildDriver = (id: HoverRacerId): Geo => seated(getFriendModel(speciesOf(id)), TUB);
 
 // ---------------------------------------------------------------------------
 // The joeys

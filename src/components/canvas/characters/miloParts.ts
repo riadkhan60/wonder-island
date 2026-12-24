@@ -19,6 +19,9 @@ export const MILO_RIG = {
   hipRight: [0.15, 0.15, 0] as const,
 };
 
+/** Under his parachute he holds on with both arms up: how far each is turned forward and out to its side from hanging down, in radians. */
+export const CHUTE_ARMS = { swing: 0.2, raise: 2.45 } as const;
+
 export interface MiloParts {
   torso: THREE.BufferGeometry;
   head: THREE.BufferGeometry;

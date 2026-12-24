@@ -8,7 +8,7 @@
  */
 import { angleDelta, clamp } from "@/game/core/math";
 import type { ActivityGame } from "@/game/logic/activities";
-import { GAME_SKY } from "@/game/logic/airfieldSite";
+import { RACE_SKY } from "@/game/logic/airfieldSite";
 import { rightPlane } from "@/game/logic/highLow";
 import { levelHelp } from "@/game/logic/levelLoad";
 import { askedFor, inFrame, photoTo } from "@/game/logic/photoFlight";
@@ -97,7 +97,7 @@ export function flyRings(
   let furthest = 0;
   let took = 0;
   for (let i = 1; i <= most * fps && race.phase !== "done"; i++) {
-    const step = tickRingRace(race, i / fps, pilot(race), GAME_SKY);
+    const step = tickRingRace(race, i / fps, pilot(race), RACE_SKY);
     race = step.state;
     events.push(...step.events);
     if (race.phase === "race") {

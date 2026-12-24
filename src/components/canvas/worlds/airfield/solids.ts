@@ -3,7 +3,23 @@
  * the drawing. The roofs of the hangars have a shell of their own, which he
  * can come down on (`hangarShell`), and the hat boxes are steps.
  */
-import { BIG_FAN, FAN_GRILLE, HOME, LIGHTHOUSE, NEST_TREE, PARASOLS, STRIPED_TENTS, TERMINAL, TERMINAL_HOUSE, type TentSpec, TOWER, WINDMILL, WINDSOCK } from "@/game/world/airfield/layout";
+import {
+  type AirfieldFriendId,
+  BIG_FAN,
+  FAN_GRILLE,
+  HOME,
+  LIGHTHOUSE,
+  NEST_TREE,
+  PARASOLS,
+  PARKED_PLANES,
+  STRIPED_TENTS,
+  TERMINAL,
+  TERMINAL_HOUSE,
+  type TentSpec,
+  TOWER,
+  WINDMILL,
+  WINDSOCK,
+} from "@/game/world/airfield/layout";
 import { getScenery, TREE_SIZE } from "@/game/world/airfield/scenery";
 import { HANGAR, HANGARS } from "@/game/world/airfield/sites";
 import { terrainHeight } from "@/game/world/airfield/terrain";
@@ -11,6 +27,9 @@ import { beside, block, drum, rooted, type Solid } from "../../lib/solids";
 import { CABIN } from "./buildings";
 import { HANGAR_WALL } from "./hangar";
 import { hangarPlace } from "./places";
+import { parkedPlace } from "./planeRide";
+import { COCKPIT, PROPELLER } from "./planes";
+import { placePoint } from "../peaks/rides";
 import { spiralSolids } from "./spiral";
 import { TENT, TENT_SIDES } from "./tents";
 
@@ -34,6 +53,27 @@ function tentSolids(tent: TentSpec): Solid[] {
   return [
     ...[0, 1, 2].map((i) => block("tent", turned(i), 0, near - thick, long - 0.25, thick, up)),
     ...[0.5, 1.5, 2.5].map((i) => drum("tent", beside(turned(i), 0, walls - 0.24), 0.13, up)),
+  ];
+}
+
+/** A friend's plane, as it stands about, a little to one side where the ground slopes: he can hop up on its wings, which are higher at their ends, and on its back. */
+function planeSolids(id: AirfieldFriendId): Solid[] {
+  const plane = parkedPlace(id);
+  const [, axle, nose] = PROPELLER.at;
+  const part = (across: number, out: number, halfWide: number, halfDeep: number, height: number) => {
+    const top = placePoint(plane, [across, height, out]);
+    return block("plane", { ...top, y: plane.y, yaw: plane.yaw }, 0, 0, halfWide, halfDeep, top.y - plane.y);
+  };
+  return [
+    ...[-1, 1].flatMap((side) => [part(side * 0.6, 0.1, 0.6, 0.5, 0.76), part(side * 1.6, 0.1, 0.4, 0.4, 0.85)]),
+    // The body ahead of the hole for the pilot and behind it, and the hole itself, which is too snug for him.
+    part(0, 0.83, 0.54, 0.57, 1.16),
+    part(0, -0.98, 0.42, 0.42, 1.14),
+    part(0, COCKPIT.z, 0.5, 0.49, COCKPIT.rim),
+    // The tail, the fin on top of it, and the round the propeller goes.
+    part(0, -1.62, 0.82, 0.26, 1.12),
+    part(0, -1.5, 0.07, 0.42, 1.8),
+    part(0, nose, PROPELLER.radius, 0.06, axle + PROPELLER.radius),
   ];
 }
 
@@ -62,6 +102,7 @@ export function buildSolids(): Solid[] {
     ...STRIPED_TENTS.flatMap(tentSolids),
     ...spiralSolids(),
     drum("windsock", WINDSOCK, WINDSOCK.radius, WINDSOCK.height),
+    ...PARKED_PLANES.flatMap(({ id }) => planeSolids(id)),
     // The low walls the hangars stand on.
     ...HANGARS.flatMap((hangar) => [-1, 1].map((side) => block("hangar", { ...hangarPlace(hangar), yaw: 0 }, 0, side * HANGAR_WALL.out, HANGAR.halfLength - 0.05, HANGAR_WALL.half, HANGAR_WALL.top))),
   ];
