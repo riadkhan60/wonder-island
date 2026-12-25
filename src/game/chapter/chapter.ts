@@ -6,6 +6,7 @@
  */
 import { isChapterOpen, isEverybodyHome, isWorldOpen, type Progress } from "@/game/logic/progression";
 import type { WorldId } from "@/game/world/types";
+import { isWorldId } from "@/game/world/worlds";
 import { isAllHere, type PartyState, PARTY } from "./party";
 import { newSea, type SeaState } from "./rescue";
 
@@ -15,6 +16,9 @@ export type Chapter = { stage: "sea"; sea: SeaState } | { stage: "party"; party:
 export type Destination = WorldId | Chapter["stage"];
 
 export const isWorldPlace = (place: Destination): place is WorldId => place !== "sea" && place !== "party";
+
+/** Whether a word, such as what a button stands for, is somewhere the balloon can go. */
+export const isDestination = (word: string): word is Destination => word === "sea" || word === "party" || isWorldId(word);
 
 /** Where Milo is. */
 export const whereIs = (world: WorldId, chapter: Chapter | null): Destination => chapter?.stage ?? world;

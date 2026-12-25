@@ -12,7 +12,7 @@ import { getWorld } from "@/game/world/worlds";
 import { NOTHING, ace, besideIsland, idle, type SeaChild } from "@/test/bigRescue";
 import { invitedProgress } from "@/test/invited";
 import { gameEvents, type GameEventMap } from "./events";
-import { actionNow, isInputBlocked, useGameStore } from "./gameStore";
+import { actionNow, celebrationUp, isInputBlocked, useGameStore } from "./gameStore";
 import { useProgressStore } from "./progressStore";
 import { runtime } from "./runtime";
 import { DEFAULT_SETTINGS, sanitizeProgress } from "./save";
@@ -570,6 +570,46 @@ describe("whenever he stops", () => {
     game().play();
   }
 
+  it("from the title screen its ticket starts the game at once: the chapter has no title screen", () => {
+    for (const [to, done] of [["sea", INVITED], ["party", HOME]] as const) {
+      begin({ at: "forest", done });
+      game().quitToMenu();
+      expect(game().phase).toBe("menu");
+      expect(game().takeOff(to)).toBe(true);
+      expect(game().phase, to).toBe("playing");
+      arrive();
+      expect(game()).toMatchObject({ phase: "playing", chapter: { stage: to }, flight: null });
+      // To another island he flies behind the menu, as ever.
+      game().quitToMenu();
+      game().setWorldReady(true);
+      expect(game().takeOff("forest")).toBe(true);
+      expect(game().phase).toBe("menu");
+    }
+    // What is closed starts nothing.
+    begin({ at: "forest", done: createProgress() });
+    game().quitToMenu();
+    expect(game().takeOff("sea")).toBe(false);
+    expect(game().phase).toBe("menu");
+  });
+
+  it("a card that was still waiting when he set out is not over the sea: it comes up when he is back, with its fanfare", () => {
+    flyTo("sea");
+    beside("jungle");
+    fly(ace, () => progress().chapter.home.length === 1);
+    game().quitToMenu();
+    game().setWorldReady(true);
+    const cards = record("celebration");
+    // From the menu straight out again, by the ticket on the balloon's card.
+    flyTo("sea");
+    expect(game().celebrations).toHaveLength(1);
+    expect(celebrationUp(game())).toBe(false);
+    fly(idle, () => sea().now > 2);
+    expect(cards).toEqual([]);
+    flyTo("airfield");
+    expect(celebrationUp(game())).toBe(true);
+    expect(cards).toHaveLength(1);
+  });
+
   it("the menu does not build the world anew when there was no chapter", () => {
     game().quitToMenu();
     expect(game().worldReady).toBe(true);
@@ -583,6 +623,10 @@ describe("whenever he stops", () => {
     game().quitToMenu();
     expect(cards).toEqual([]);
     game().setWorldReady(true);
+    // Not on the title screen either, where he may first fly to another island.
+    flyTo("forest");
+    expect(game().phase).toBe("menu");
+    expect(cards).toEqual([]);
     game().play();
     expect(cards).toHaveLength(1);
     expect(game().celebrations[0].badges).toEqual(["cloud-waker"]);

@@ -644,9 +644,10 @@
    * friend's call and the kind words under it, and along the bottom the
    * buttons to steer or pick a letter with, or what to do once a round is over.
    * --------------------------------------------------------------------- */
-  /* The steering buttons' size, and how far in from the edges they sit: in the games and, in the canyon, driving about between them. */
+  /* The steering buttons' size, and how far in from the edges they sit: in the games, driving about between them, and over the sea of the last chapter. */
   .activity,
-  .kart-pad {
+  .kart-pad,
+  .sea {
     /* Big enough for a small thumb to find without looking. */
     --steer-size: clamp(5.5rem, 25vmin, 7rem);
     --steer-edge: 0.85rem;
@@ -2606,12 +2607,9 @@
       animation: pop-in 300ms var(--ease-bounce) backwards;
     }
 
+    /* What glows to help still pops in with its row first; and both stay on its list, or it would pop in anew each time its glow is over. */
     .steer[data-glow],
-    .lever[data-glow] {
-      animation: help-glow 0.9s ease-in-out infinite alternate;
-    }
-
-    /* A letter or an answer that glows to help still pops in with its row first. */
+    .lever[data-glow],
     .holds__letter[data-hint],
     .answers__pick[data-hint],
     .planks__pick[data-hint] {

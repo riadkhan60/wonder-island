@@ -4,7 +4,7 @@ import { bringHome, createProgress, type Progress } from "@/game/logic/progressi
 import { WORLD_IDS } from "@/game/world/types";
 import { invitedProgress } from "@/test/invited";
 import { GUEST_WORLDS } from "./cast";
-import { cardsWait, chapterPlace, mayGo, newFlight, whereIs, type Chapter, type Destination } from "./chapter";
+import { cardsWait, chapterPlace, isDestination, mayGo, newFlight, whereIs, type Chapter, type Destination } from "./chapter";
 import { PARTY, newParty, tickParty, type PartyState } from "./party";
 import { newSea } from "./rescue";
 
@@ -65,6 +65,11 @@ describe("the places of the last chapter", () => {
     expect(chapterPlace(FRESH)).toBe("sea");
     expect(chapterPlace(GUEST_WORLDS.slice(1).reduce(bringHome, INVITED))).toBe("sea");
     expect(chapterPlace(HOME)).toBe("party");
+  });
+
+  it("every ticket on the balloon's card is for a place there is, and what else can be pressed there is none", () => {
+    for (const place of [...WORLD_IDS, "sea", "party"]) expect(isDestination(place), place).toBe(true);
+    for (const word of ["stay", "", "Sea", "rescue", "constructor"]) expect(isDestination(word), word).toBe(false);
   });
 
   it("he is in the chapter as long as it is on, and in his world otherwise", () => {

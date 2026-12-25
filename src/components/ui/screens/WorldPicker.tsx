@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useId, type CSSProperties } from "react";
-import { balloonPlaces, type BalloonPlace } from "@/game/logic/balloonCard";
-import { BALLOON_QUESTION, balloonLine, lockedNote } from "@/game/logic/narration";
+import { useEffect, useId, type CSSProperties, type ReactNode } from "react";
+import { isDestination, whereIs, type Destination } from "@/game/chapter/chapter";
+import { balloonPlaces, rescuePlace, type BalloonPlace, type RescuePlace } from "@/game/logic/balloonCard";
+import { BALLOON_QUESTION, GLIDERS_FIRST, balloonLine, lockedNote } from "@/game/logic/narration";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { useSettingsStore } from "@/game/state/settingsStore";
-import { isWorldId } from "@/game/world/worlds";
 import { Face } from "../art/Faces";
-import { BalloonSticker, StarSticker, WorldSticker, worldTone } from "../art/Stickers";
+import { BalloonSticker, CloudSticker, FRIENDS_TONE, FriendsSticker, LittleSticker, StarSticker, WorldSticker, worldTone } from "../art/Stickers";
 import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
 import { Modal, ModalCard } from "../kit/Modal";
@@ -19,11 +19,12 @@ import { useArmed } from "../kit/useArmed";
  * The balloon's card: a page of a sticker book with a place for every world.
  * A world that is open is a sticker to press, and the balloon flies there; a
  * closed one is the dotted place its sticker goes in, with the number of
- * stars it still wants.
+ * stars it still wants. The last place is the last chapter's.
  */
 export function WorldPicker() {
   const progress = useProgressStore((state) => state.progress);
-  const here = useProgressStore((state) => state.world);
+  const world = useProgressStore((state) => state.world);
+  const chapter = useGameStore((state) => state.chapter);
   const everythingOpen = useSettingsStore((state) => state.openWorlds);
   const closePanel = useGameStore((state) => state.closePanel);
   const takeOff = useGameStore((state) => state.takeOff);
@@ -38,12 +39,15 @@ export function WorldPicker() {
 
   const onClose = (choice: string) => {
     // Taking off puts this card away by itself.
-    if (!isWorldId(choice) || !takeOff(choice)) closePanel();
+    if (!isDestination(choice) || !takeOff(choice)) closePanel();
   };
 
+  const here = whereIs(world, chapter);
   const places = balloonPlaces(progress, here, everythingOpen);
-  const canFly = places.some((place) => place.state === "open");
-  const rowsOf = (across: number) => Math.ceil(places.length / across);
+  const rescue = rescuePlace(progress, here, everythingOpen);
+  const all = [...places, rescue];
+  const canFly = all.some((place) => place.state === "open");
+  const rowsOf = (across: number) => Math.ceil(all.length / across);
 
   return (
     <Modal titleId={titleId} className="sheet--worlds" onClose={onClose}>
@@ -53,9 +57,12 @@ export function WorldPicker() {
             <ul className="worlds" style={{ "--rows-of-four": rowsOf(4), "--rows-of-seven": rowsOf(7) } as CSSProperties}>
               {places.map((place) => (
                 <li key={place.id} className="world" data-state={place.state} style={{ "--tone": worldTone(place.id) } as CSSProperties}>
-                  {place.state === "closed" ? <ClosedPlace place={place} /> : <OpenPlace place={place} armed={armed} />}
+                  <WorldTile place={place} armed={armed} />
                 </li>
               ))}
+              <li className="world" data-state={rescue.state} style={{ "--tone": FRIENDS_TONE } as CSSProperties}>
+                <RescueTile place={rescue} armed={armed} />
+              </li>
             </ul>
           </div>
 
@@ -71,35 +78,36 @@ export function WorldPicker() {
   );
 }
 
-/** A world Milo can fly to, or the one he is in, which is a way out of the card: the whole of its place is the button. */
-function OpenPlace({ place, armed }: { place: BalloonPlace; armed: () => boolean }) {
-  const { id, name, found, total } = place;
-  const here = place.state === "here";
+interface TileProps {
+  name: string;
+  picture: ReactNode;
+  children: ReactNode;
+}
+
+/** A place Milo can fly to, or the one he is in, which is a way out of the card: the whole of it is the button. */
+function OpenTile({ name, picture, children, value, label, full, armed }: TileProps & { value: Destination | "stay"; label: string; full: boolean; armed: () => boolean }) {
+  const here = value === "stay";
   return (
     <Button
       bare
       type="submit"
-      value={here ? "stay" : id}
+      value={value}
       className="world__tile"
-      aria-label={here ? `Stay here in ${name}` : `Fly to ${name}. ${found} of ${total} stars found`}
+      aria-label={label}
       data-autofocus={here ? undefined : true}
       onClick={(event) => {
         if (!armed()) event.preventDefault();
       }}
     >
-      <span className="world__scene">
-        <WorldSticker world={id} className="world__picture" />
-      </span>
+      <span className="world__scene">{picture}</span>
       {here ? (
         <>
           <Face who="milo" className="world__milo" />
           <span className="world__stay">Stay here</span>
         </>
       ) : (
-        <span className="world__stars" data-full={found === total ? "" : undefined}>
-          <StarSticker />
-          {found}
-          <span className="world__of"> / {total}</span>
+        <span className="world__stars" data-full={full ? "" : undefined}>
+          {children}
         </span>
       )}
       <span className="world__name">{name}</span>
@@ -107,21 +115,83 @@ function OpenPlace({ place, armed }: { place: BalloonPlace; armed: () => boolean
   );
 }
 
-/** A world that wants more stars first: nothing to press, only how many. */
-function ClosedPlace({ place: { id, name, need } }: { place: BalloonPlace }) {
+/** A place that wants something done first: nothing to press, only what that is. */
+function ClosedTile({ name, picture, children, wants }: TileProps & { wants: string }) {
   return (
     <div className="world__tile">
-      <span className="world__scene">
-        <WorldSticker world={id} className="world__picture" />
-      </span>
+      <span className="world__scene">{picture}</span>
       <span className="world__need" aria-hidden="true">
         <Icon name="lock" />
+        {children}
+      </span>
+      <span className="world__name">{name}</span>
+      <span className="sr-only">. {wants}</span>
+    </div>
+  );
+}
+
+/** How much of what there is to find has been found; how much there is, only where there is room for it. */
+function Found({ found, total }: { found: number; total: number }) {
+  return (
+    <>
+      {found}
+      <span className="world__of"> / {total}</span>
+    </>
+  );
+}
+
+function WorldTile({ place, armed }: { place: BalloonPlace; armed: () => boolean }) {
+  const { id, name, state, found, total, need } = place;
+  const picture = <WorldSticker world={id} className="world__picture" />;
+  if (state === "closed") {
+    return (
+      <ClosedTile name={name} picture={picture} wants={`${lockedNote(need)} to fly here`}>
         {need}
         <span className="world__more"> more</span>
         <StarSticker />
-      </span>
-      <span className="world__name">{name}</span>
-      <span className="sr-only">. {lockedNote(need)} to fly here</span>
-    </div>
+      </ClosedTile>
+    );
+  }
+  const here = state === "here";
+  return (
+    <OpenTile
+      name={name}
+      picture={picture}
+      value={here ? "stay" : id}
+      label={here ? `Stay here in ${name}` : `Fly to ${name}. ${found} of ${total} stars found`}
+      full={found === total}
+      armed={armed}
+    >
+      <StarSticker />
+      <Found found={found} total={total} />
+    </OpenTile>
+  );
+}
+
+/** The last chapter's place: closed it wants Suki's gliders at home, and open it counts the friends that have been fetched. */
+function RescueTile({ place, armed }: { place: RescuePlace; armed: () => boolean }) {
+  const { id, name, state, found, total } = place;
+  const picture = <FriendsSticker className="world__picture" />;
+  if (state === "closed") {
+    return (
+      <ClosedTile name={name} picture={picture} wants={`${GLIDERS_FIRST} first`}>
+        <LittleSticker kind="glider" />
+      </ClosedTile>
+    );
+  }
+  const there = id === "party" ? `Fly to the big party. All ${total} friends are there` : `Fly out for the Big Rescue. ${found} of ${total} friends fetched`;
+  const here = state === "here";
+  return (
+    <OpenTile
+      name={name}
+      picture={picture}
+      value={here ? "stay" : id}
+      label={here ? (id === "party" ? "Stay here at the big party" : "Stay here over the sea") : there}
+      full={found === total}
+      armed={armed}
+    >
+      <CloudSticker />
+      <Found found={found} total={total} />
+    </OpenTile>
   );
 }

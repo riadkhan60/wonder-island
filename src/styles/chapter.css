@@ -1,0 +1,476 @@
+/* The last chapter: the screen over the wide sea, with its plate, the last thing said, the arrow, the map and the big Hooray. */
+
+@layer components {
+  /* ------------------------------------------------------------------------
+   * Over the sea. One grid holds all that has a place of its own: the plate
+   * between Leave and Pause, the last thing said under it, the room for the
+   * arrow, and the foot of the screen. The map and the plane's buttons stand
+   * in the corners, and the room for the arrow keeps clear of them.
+   * --------------------------------------------------------------------- */
+  .sea {
+    /* As in the Ring Race: the arrow has the color of the button that it asks for. */
+    --way-left: var(--color-sky);
+    --way-left-deep: var(--color-sky-deep);
+    --way-right: var(--color-sky);
+    --way-right-deep: var(--color-sky-deep);
+    --way-up: var(--color-leaf);
+    --way-up-deep: var(--color-leaf-deep);
+    --way-down: var(--color-coral);
+    --way-down-deep: var(--color-coral-deep);
+
+    /* The wheel's two buttons with the edge they stand off: it is wider than the pedals. */
+    --sea-wheel: calc(var(--steer-edge) + 2 * var(--steer-size) + 0.7rem);
+    --sea-map: clamp(5.5rem, 26vmin, 10rem);
+    /* How far the room for the arrow stays off either side, and off what is under it. */
+    --sea-aside: max(var(--sea-wheel) + 0.5rem, 28vw - var(--safe-left));
+    --sea-below: 0.75rem;
+    /* How wide the words may be, and how high the foot of the screen is at least. */
+    --sea-words: 100%;
+    --sea-foot: 0px;
+
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: var(--leave-size) minmax(0, 1fr) var(--pause-size);
+    /* The first row is at least as high as Leave and Pause, with or without a plate between them. */
+    grid-template-rows: minmax(calc(3.75rem + 8px), auto) auto minmax(0, 1fr) minmax(var(--sea-foot), auto);
+    column-gap: 0.5rem;
+    justify-items: center;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  }
+
+  .sea[data-touch] {
+    --sea-map: clamp(5rem, min(28vh, 24vw), 7rem);
+  }
+
+  .plate.sea__plate {
+    grid-area: 1 / 2;
+    align-self: start;
+    justify-self: center;
+  }
+
+  .sea__count {
+    margin: 0;
+    padding: 0.2rem 0.8rem 0.25rem;
+    border-radius: 999px;
+    background: #fff0b8;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .sea__of {
+    color: var(--color-ink-soft);
+    font-size: 0.75em;
+  }
+
+  .sea__marks {
+    vertical-align: top;
+  }
+
+  .sea__marks .sticker {
+    inline-size: 82%;
+    block-size: 82%;
+  }
+
+  .sea__said {
+    grid-area: 2 / 1 / 3 / -1;
+    max-inline-size: var(--sea-words);
+    margin-block-start: 0.5rem;
+    text-align: center;
+  }
+
+  .sea__room {
+    grid-area: 3 / 1 / 4 / -1;
+    place-self: stretch;
+    margin: 0.75rem var(--sea-aside) var(--sea-below);
+  }
+
+  .sea__foot {
+    grid-area: 4 / 1 / 5 / -1;
+    align-self: end;
+  }
+
+  /* As long as the line needs to be read, and then it makes room. */
+  .sea__said span[data-fade] {
+    animation:
+      fade-in 160ms ease-out backwards,
+      said-away 0.5s ease-in var(--stays, 3.2s) forwards;
+  }
+
+  /* Beside the words, in a small window, the map takes no more than its share of the width. */
+  @media (min-aspect-ratio: 1/1) {
+    .sea {
+      --sea-map: clamp(5.5rem, min(26vmin, 16vw), 10rem);
+    }
+  }
+
+  /*
+   * In a big window that is wider than high there is much more to see right
+   * under the plate than at the foot: there the words stand as under a film,
+   * between the thumbs. So they do when the great cloud opens its eyes.
+   */
+  @media (min-aspect-ratio: 1/1) and (min-width: 60rem) and (min-height: 31.01rem) {
+    .sea[data-pad="fly"] {
+      --sea-words: calc(100% - 2 * var(--sea-wheel) - 1rem);
+
+      grid-template-rows: minmax(calc(3.75rem + 8px), auto) minmax(0, 1fr) auto auto;
+    }
+
+    .sea[data-pad="fly"] .sea__room {
+      grid-row: 2 / 3;
+    }
+
+    .sea[data-pad="fly"] .sea__said {
+      grid-row: 3 / 4;
+      margin-block: 0 0.4rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) {
+    .sea:not([data-pad]) .sea__said {
+      grid-row: 4 / 5;
+      margin-block: 0 0.5rem;
+    }
+
+    /* The great cloud's face is in the middle of the screen, down to the foot of it: the big Hooray keeps to the corner, under the right thumb. */
+    .sea[data-pad="hooray"] .sea__foot {
+      justify-self: end;
+      margin: 0 0.6rem 0.6rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * The arrow: yellow over what there is to fly to, and at the side to turn
+   * to in the color of the button that does it. It is moved straight on the
+   * page, from the top left corner.
+   * --------------------------------------------------------------------- */
+  .sea__arrow {
+    --arrow: var(--color-sun);
+    --arrow-deep: var(--color-sun-deep);
+
+    position: absolute;
+    inset: 0 auto auto 0;
+    display: grid;
+    place-items: center;
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    background: var(--arrow);
+    color: var(--color-ink);
+    box-shadow:
+      0 4px 0 var(--arrow-deep),
+      0 10px 16px rgb(var(--shadow-ink) / 0.25);
+    /* Nowhere until it has been told where. */
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .sea__arrow[data-placed] {
+    visibility: visible;
+  }
+
+  .sea__arrow .icon {
+    inline-size: 64%;
+    block-size: 64%;
+  }
+
+  .sea__arrow[data-way="left"] .icon {
+    rotate: 180deg;
+  }
+
+  .sea__arrow[data-way="up"] .icon {
+    rotate: -90deg;
+  }
+
+  .sea__arrow[data-way="down"] .icon {
+    rotate: 90deg;
+  }
+
+  .sea__arrow[data-press][data-way="left"] {
+    --arrow: var(--way-left);
+    --arrow-deep: var(--way-left-deep);
+  }
+
+  .sea__arrow[data-press][data-way="right"] {
+    --arrow: var(--way-right);
+    --arrow-deep: var(--way-right-deep);
+  }
+
+  .sea__arrow[data-press][data-way="up"] {
+    --arrow: var(--way-up);
+    --arrow-deep: var(--way-up-deep);
+  }
+
+  .sea__arrow[data-press][data-way="down"] {
+    --arrow: var(--way-down);
+    --arrow-deep: var(--way-down-deep);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sea__arrow:not([data-press]) {
+      animation: sea-here 0.9s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes sea-here {
+    from {
+      transform: translateY(-0.35rem);
+    }
+
+    to {
+      transform: translateY(0.1rem);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * The map: in the bottom corner, and over the wheel on a touch screen.
+   * --------------------------------------------------------------------- */
+  .sea__map {
+    position: absolute;
+    inset-inline-start: var(--safe-left);
+    inset-block-end: var(--safe-bottom);
+    inline-size: var(--sea-map);
+    pointer-events: none;
+  }
+
+  .sea[data-touch] .sea__map {
+    inset-inline-start: calc(var(--safe-left) + var(--steer-edge));
+    inset-block-end: calc(var(--safe-bottom) + var(--steer-edge) + var(--steer-size) + 8px + 0.75rem);
+  }
+
+  .sea__chart {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 1;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    background: radial-gradient(circle, #b5e5ff, #7cc4f6 72%, #66b2ec);
+    box-shadow: 0 4px 0 rgb(var(--shadow-ink) / 0.2);
+  }
+
+  .sea__ring {
+    stroke: var(--color-sun);
+    filter: drop-shadow(0 0 3px #b06a00);
+  }
+
+  /* ------------------------------------------------------------------------
+   * What there is to press.
+   * --------------------------------------------------------------------- */
+  /* While something is shown: paler, and still in their place, so that a thumb can stay on them. */
+  .sea .drives .btn {
+    transition: opacity 0.25s;
+  }
+
+  .sea[data-rests] .drives .btn {
+    opacity: 0.45;
+  }
+
+  .btn.sea__hooray {
+    --drop: 9px;
+
+    gap: 1rem;
+    min-inline-size: 15rem;
+    min-block-size: 5.5rem;
+    border-width: 5px;
+    border-radius: 2rem;
+    outline: 0.4rem solid var(--color-sun-deep);
+    outline-offset: 0.2rem;
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1;
+    -webkit-touch-callout: none;
+    user-select: none;
+    touch-action: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .btn.sea__hooray {
+      animation: help-glow 0.9s ease-in-out infinite alternate;
+    }
+  }
+
+  /* Where there is little height the plate is one line: how many are with him, and the marks. */
+  @media (max-height: 31rem) {
+    .sea__count {
+      padding: 0.15rem 0.7rem 0.2rem;
+      font-size: 1.3rem;
+    }
+
+    .sea__plate .plate__how {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .sea__said span {
+      padding: 0.3rem 0.9rem;
+      border-width: 3px;
+      font-size: 1.15rem;
+    }
+
+    .btn.sea__hooray {
+      min-block-size: 4.5rem;
+      font-size: 2rem;
+    }
+  }
+
+  /* On a phone held sideways, and in a small window, the words keep between the map and Loop. The lowest have smaller buttons, or Loop would reach up to Pause. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem), (min-aspect-ratio: 1/1) and (max-width: 59.99rem) and (max-height: 37rem) {
+    .sea[data-pad="fly"] {
+      --sea-words: calc(100% - 2 * (var(--steer-edge) + var(--sea-map) + 0.5rem));
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-height: 22rem) {
+    .sea {
+      --steer-size: 4.75rem;
+    }
+
+    .sea__said span[data-long] {
+      padding: 0.25rem 0.9rem;
+      font-size: 1.05rem;
+    }
+  }
+
+  /* With the card of keys at the foot of a narrower window, on one row or on two, the map stands over it. */
+  @media (max-width: 52rem) {
+    .sea[data-pad="fly"]:not([data-touch]) {
+      --sea-foot: 3.6rem;
+    }
+
+    .sea:not([data-touch]) .sea__map {
+      inset-block-end: calc(var(--safe-bottom) + var(--sea-foot) + 0.75rem);
+    }
+  }
+
+  @media (max-width: 29.5rem) {
+    .sea[data-pad="fly"]:not([data-touch]) {
+      --sea-foot: 6rem;
+    }
+  }
+
+  /* Held upright the arrow has the width of the screen, over the map and over Loop. */
+  @media (max-aspect-ratio: 1/1) {
+    .sea {
+      --sea-aside: 0.25rem;
+    }
+
+    .sea:not([data-touch]) {
+      --sea-below: calc(var(--sea-map) + 1.5rem);
+    }
+  }
+
+  /*
+   * On a phone held upright the plate stands between two small round buttons:
+   * Leave is a cross there, as in a low window, and the plate has only how
+   * many are with him and the marks, on two short rows. (The names of all of
+   * it are still there for whoever has them read out.)
+   */
+  @media (max-width: 34rem) {
+    .hud[data-chapter="sea"],
+    .sea {
+      --leave-size: 3.75rem;
+    }
+
+    .hud[data-chapter="sea"] .hud__leave {
+      border-radius: 50%;
+    }
+
+    .hud[data-chapter="sea"] .hud__leave .icon {
+      inline-size: 55%;
+      block-size: 55%;
+    }
+
+    .hud[data-chapter="sea"] .hud__leave-word,
+    .sea__plate :is(.plate__title h2, .plate__how) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .plate.sea__plate {
+      padding: 0.35rem 0.6rem 0.45rem;
+      border-radius: 1.4rem;
+    }
+
+    .sea__plate .plate__title {
+      flex-wrap: nowrap;
+      gap: 0.35rem;
+    }
+
+    .sea__plate .plate__title .sticker {
+      inline-size: 1.9rem;
+      block-size: 1.9rem;
+    }
+
+    .sea__count {
+      padding: 0.15rem 0.6rem 0.2rem;
+      font-size: 1.25rem;
+    }
+
+    .sea__marks {
+      gap: 0.2rem;
+      margin-block-start: 0.3rem;
+    }
+
+    .sea__marks .tally__one {
+      inline-size: 1.6rem;
+      block-size: 1.6rem;
+    }
+
+    /* The pedals stand in a column there, with Loop over them. */
+    .sea[data-touch] {
+      --sea-below: calc(var(--steer-edge) + 3 * var(--steer-size) + 24px + 2rem);
+    }
+  }
+
+  /* A short one has smaller buttons, for the sake of the sky over them, and so has the narrowest, for the wheel and the pedals side by side. */
+  @media (max-aspect-ratio: 1/1) and (max-width: 34rem) and (max-height: 37rem), (max-aspect-ratio: 1/1) and (max-width: 21rem) {
+    .sea {
+      --steer-size: 4.75rem;
+    }
+  }
+
+  @media (max-aspect-ratio: 1/1) and (max-width: 34rem) and (max-height: 37rem) {
+    .sea__said span[data-long] {
+      padding: 0.35rem 1.1rem;
+      font-size: 1.05rem;
+    }
+  }
+
+  /* On a wider one the pedals are side by side, with Loop over them. */
+  @media (max-aspect-ratio: 1/1) and (min-width: 34.01rem) {
+    .sea[data-touch] {
+      --sea-below: calc(var(--steer-edge) + 2.2 * var(--steer-size) + 16px + 1.4rem);
+    }
+  }
+
+  /* How to fly, on the pause card: the arrows of the buttons that the words beside them name, left and right, up and down. */
+  .hints__turn,
+  .hints__climb {
+    display: inline-flex;
+  }
+
+  .hints__turn .icon:first-child {
+    scale: -1 1;
+  }
+
+  .hints__climb .icon:first-child {
+    rotate: -90deg;
+  }
+
+  .hints__climb .icon:last-child {
+    rotate: 90deg;
+  }
+}

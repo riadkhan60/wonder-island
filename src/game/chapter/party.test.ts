@@ -3,8 +3,8 @@ import { CAMERA, PLAYER } from "@/game/config/player";
 import { orbit } from "@/game/logic/cameraGlide";
 import { crowns, solids } from "@/game/world/clearance";
 import type { Point3 } from "@/game/world/types";
-import { GUEST_WORLDS, type GuestWorld } from "./cast";
-import { COMING, PARTY, askForPhoto, closeAlbum, isFree, leapAt, leaptTo, newParty, nextName, partyShot, rippleAt, tickParty, type PartyEvent, type PartyInput, type PartyState } from "./party";
+import { GUEST_WORLDS, TO_BRING_HOME, passengersOf, type GuestWorld } from "./cast";
+import { COMING, PARTY, askForPhoto, closeAlbum, howManyHere, isFree, leapAt, leaptTo, newParty, nextName, partyShot, rippleAt, tickParty, type PartyEvent, type PartyInput, type PartyState } from "./party";
 import { FAMILY_PLACES, GUESTS, PARTY_START, PARTY_WORLD, QUINNS_CAMERA } from "./partyPlaces";
 import { SCREENS, seen } from "@/test/screen";
 import { GREAT_CLOUD, PHOTO_PLACES, STAR, photoShot } from "./photo";
@@ -117,6 +117,21 @@ describe("the families come to the party", () => {
     expect(at.castle).toBeUndefined();
     expect(party.came.castle).toBeNull();
     expect(count("all-here")).toBe(0);
+  });
+});
+
+describe("how many have come to the party", () => {
+  it("goes up by a whole island at a time, from nobody to all two hundred", () => {
+    const party = newParty(0, false);
+    expect(howManyHere(party)).toBe(0);
+    let sum = 0;
+    const came = { ...party.came };
+    for (const world of GUEST_WORLDS) {
+      came[world] = sum;
+      sum += passengersOf(world).length;
+      expect(howManyHere({ came })).toBe(sum);
+    }
+    expect(sum).toBe(TO_BRING_HOME);
   });
 });
 

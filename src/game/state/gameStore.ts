@@ -402,10 +402,14 @@ export const useGameStore = create<GameState>()((set, get) => {
     if (celebration) set((state) => ({ celebrations: [...state.celebrations, { ...celebration, id: nextId() }] }));
   }
 
-  /** What was won in the last chapter comes on one card, as soon as that covers nothing. */
+  /** What was won in the last chapter comes on one card, as soon as that covers nothing; and so does a card that was waiting when he set out. */
   function cheerKept(): void {
-    const { kept, chapter } = get();
-    if (kept.length === 0 || cardsWait(chapter)) return;
+    const { kept, chapter, phase } = get();
+    if (cardsWait(chapter) || phase !== "playing") return;
+    if (kept.length === 0) {
+      cheerCardUp();
+      return;
+    }
     set({ kept: [] });
     celebrate(kept);
   }
@@ -922,6 +926,8 @@ export const useGameStore = create<GameState>()((set, get) => {
       // A kart or a digger Milo was sitting in is left standing where it is, with nobody in it.
       const vehicle = vehicleIn(currentWorld().id);
       set({ ...NOTHING_IN_FLIGHT, flight: to, drive: drive && vehicle && leftStanding(drive, vehicle, runtime.time) });
+      // The chapter has no title screen: chosen there, it starts at once.
+      if (!isWorldPlace(to)) set({ phase: "playing" });
       // Shimmer flies no further than the garden: she waits on the nearest leaf.
       if (shimmer) set({ shimmer: restShimmer(shimmer, runtime.time, GARDEN_AIR) });
       return true;
@@ -1304,9 +1310,10 @@ export function minigameWords(session: Pick<MinigameSession, "feedback" | "capti
  * on the move under it. A card found during a race, a flight, a climb or a
  * round-up waits, with its fanfare and words, until the round is over or Milo
  * is set down, so it never covers the game or talks over the friend playing it.
+ * So does one that was still waiting when he set out into the last chapter.
  */
-export function celebrationUp(state: Pick<GameState, "activity" | "celebrations">): boolean {
-  return state.celebrations.length > 0 && state.activity?.status !== "playing";
+export function celebrationUp(state: Pick<GameState, "activity" | "celebrations" | "chapter">): boolean {
+  return state.celebrations.length > 0 && state.activity?.status !== "playing" && !cardsWait(state.chapter);
 }
 
 /**
@@ -1316,7 +1323,7 @@ export function celebrationUp(state: Pick<GameState, "activity" | "celebrations"
  * found mid-race or flown past on Skye's back is cheered there and then; its
  * note comes up once Milo is set down, and after any card waiting for him.
  */
-export function notesWait(state: Pick<GameState, "phase" | "panel" | "activity" | "celebrations">): boolean {
+export function notesWait(state: Pick<GameState, "phase" | "panel" | "activity" | "celebrations" | "chapter">): boolean {
   return state.phase !== "playing" || state.panel !== null || state.activity !== null || celebrationUp(state);
 }
 

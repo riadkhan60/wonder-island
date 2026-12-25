@@ -1,9 +1,11 @@
 "use client";
 
+import { TO_BRING_HOME } from "@/game/chapter/cast";
+import { howManyHere } from "@/game/chapter/party";
 import { LITTLE_ONES, TREASURES, computeXp, levelProgress } from "@/game/logic/progression";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore, useWorld } from "@/game/state/progressStore";
-import { LittleSticker, StarSticker, TreasureSticker } from "../art/Stickers";
+import { FriendsSticker, LittleSticker, StarSticker, TreasureSticker } from "../art/Stickers";
 import { LevelRing } from "../kit/Bits";
 import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
@@ -11,7 +13,9 @@ import { Icon } from "../kit/Icon";
 /**
  * The strip along the top of the screen while playing: what Milo has found in
  * this world so far on the left (it opens the sticker book), and the pause
- * button on the right. While a game is on, Leave takes the place of the count.
+ * button on the right. While a game is on, and over the sea of the last
+ * chapter, Leave takes the place of the count; at its party the count is of
+ * the friends who have come.
  */
 export function Hud() {
   const progress = useProgressStore((state) => state.progress);
@@ -20,10 +24,15 @@ export function Hud() {
   const inActivity = useGameStore((state) => state.activity !== null);
   // Leave was pressed in the sky: Skye is already gliding Milo home.
   const goingHome = useGameStore((state) => state.activity?.leaving === true && state.activity.status === "playing");
+  const atSea = useGameStore((state) => state.chapter?.stage === "sea");
+  // The great cloud has opened its eyes: they are on their way down to the party.
+  const goingDown = useGameStore((state) => state.chapter?.stage === "sea" && (state.chapter.sea.phase === "opening" || state.chapter.sea.phase === "done"));
+  const here = useGameStore((state) => (state.chapter?.stage === "party" ? howManyHere(state.chapter.party) : null));
   const pause = useGameStore((state) => state.pause);
   const openPanel = useGameStore((state) => state.openPanel);
   const exitMinigame = useGameStore((state) => state.exitMinigame);
   const leaveActivity = useGameStore((state) => state.leaveActivity);
+  const takeOff = useGameStore((state) => state.takeOff);
 
   const level = levelProgress(computeXp(progress));
   const page = progress[world.id];
@@ -39,12 +48,28 @@ export function Hud() {
   const counts = 1 + (searching ? 1 : 0) + (hunt ? 1 : 0);
 
   return (
-    <div className="hud">
-      {inMinigame || inActivity ? (
-        <Button tone="cloud" className="hud__leave" disabled={goingHome} onClick={inActivity ? leaveActivity : exitMinigame}>
+    <div className="hud" data-chapter={atSea ? "sea" : undefined}>
+      {inMinigame || inActivity || atSea ? (
+        <Button
+          tone="cloud"
+          className="hud__leave"
+          disabled={goingHome || goingDown}
+          onClick={atSea ? () => void takeOff("airfield") : inActivity ? leaveActivity : exitMinigame}
+        >
           <Icon name="close" />
           {/* Where there is little height only the cross is drawn (see hud.css). */}
           <span className="hud__leave-word">Leave</span>
+        </Button>
+      ) : here !== null ? (
+        <Button bare className="pill" data-counts={1} aria-label={`Sticker book. ${here} of ${TO_BRING_HOME} friends are at the party. Level ${level.level}.`} onClick={() => openPanel("goals")}>
+          <LevelRing level={level.level} fraction={level.fraction} />
+          <span className="pill__count">
+            <FriendsSticker />
+            <b key={here} className="pop">
+              {here}
+            </b>
+            <span className="pill__of">/ {TO_BRING_HOME}</span>
+          </span>
         </Button>
       ) : (
         <Button

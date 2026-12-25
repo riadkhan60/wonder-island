@@ -13,7 +13,7 @@ import { getWorld } from "@/game/world/worlds";
 import { littleOnesOf } from "./adrift";
 import { EXTRAS, GUEST_WORLDS, TO_BRING_HOME, passenger } from "./cast";
 import type { PartyEvent } from "./party";
-import type { SeaEvent, SeaState } from "./rescue";
+import { underWay, type SeaEvent, type SeaState } from "./rescue";
 import { LANDMARKS } from "./sea";
 
 const say = (line: string, tone: WordsTone): ActionWords => ({ line, tone });
@@ -31,16 +31,17 @@ const cloudsAre = (n: number) => (n === 1 ? "One cloud is" : `${number(n)} cloud
 
 /** As he comes out of the cloud. `again` when everybody was brought home before, and he flies for fun. */
 export function seaWelcome({ islands }: Pick<SeaState, "islands">, again: boolean): string {
-  if (again) return "Up we go again, just for fun! Follow the arrow, and wake the clouds once more!";
+  if (again) return "Up we go again, just for fun! Follow the arrow to a cloud!";
   const asleep = GUEST_WORLDS.filter((world) => islands[world].stage !== "following").length;
-  if (asleep === GUEST_WORLDS.length) return `${cloudsAre(asleep)} fast asleep! Follow the arrow, and fly through their snores to wake them!`;
-  return `Welcome back, Milo! ${cloudsAre(asleep)} still asleep. Follow the arrow${asleep === 1 ? "!" : " to the next one!"}`;
+  if (asleep === GUEST_WORLDS.length) return `${cloudsAre(asleep)} fast asleep! Follow the arrow to wake them!`;
+  return `${cloudsAre(asleep)} still asleep. Follow the arrow${asleep === 1 ? "!" : " to the next!"}`;
 }
 
 export function seaWords(event: SeaEvent, { islands }: Pick<SeaState, "islands">): ActionWords | null {
   switch (event.type) {
-    // A riddle, but nobody has to answer: the cloud tells when it wakes up.
+    // At the first one, what there is to do. After that a riddle, but nobody has to answer: the cloud tells when it wakes up.
     case "near":
+      if (GUEST_WORLDS.every((world) => islands[world].stage !== "following")) return say("A sleeping cloud! Fly through its snores to wake it!", "call");
       return say(`Look, ${LANDMARKS[event.world].says}! Which island is this?`, "call");
     case "pop":
       return event.left > 0 ? say(`${number(event.left)} more!`, "count") : say("That was the last snore!", "good");
@@ -80,6 +81,32 @@ export function seaWords(event: SeaEvent, { islands }: Pick<SeaState, "islands">
     case "across":
     case "party":
       return null;
+  }
+}
+
+/** What there is to do just now, or what there is to see, as it stands on the plate. */
+export function seaHow(sea: SeaState): string {
+  if (sea.phase === "round") return "Shout Hooray to wake the great cloud!";
+  if (sea.phase !== "flying") return "Down we go to the party!";
+  if (sea.show) return sea.show.kind === "waking" ? "Look who is waking up!" : "Everybody hops aboard!";
+  const world = underWay(sea);
+  if (world) return sea.islands[world].stage === "asleep" ? "Fly through the snores to wake the cloud!" : "Fetch the little ones who floated off!";
+  return sea.target === "airfield" ? "Follow the arrow to the great cloud!" : "Follow the arrow to the next cloud!";
+}
+
+/** What does not take the place of words that are still being said, or read: they tell a child what to do, or who is there. */
+export function seaByTheWay(event: SeaEvent): boolean {
+  switch (event.type) {
+    case "pop":
+      return event.left > 0;
+    case "up":
+    case "loop":
+    case "waggle":
+    case "wind":
+    case "edge":
+      return true;
+    default:
+      return false;
   }
 }
 

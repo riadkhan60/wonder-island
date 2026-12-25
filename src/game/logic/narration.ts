@@ -6,7 +6,7 @@
 import type { JobKind, TreasureKind, WorldId } from "@/game/world/types";
 import { SHUTTERS } from "@/game/world/castle/layout";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
-import { hasStarted, isWorldOpen, starsToOpen, type Progress } from "./progression";
+import { hasStarted, isChapterOpen, isWorldOpen, starsToOpen, type Progress } from "./progression";
 import { TUNE_ROUNDS } from "./tunes";
 
 const FIRST_WELCOME: Record<WorldId, string> = {
@@ -357,14 +357,17 @@ export function lockedNote(starsMissing: number): string {
 /** The question on the balloon's card. */
 export const BALLOON_QUESTION = "Where shall we fly?";
 
+/** What the last chapter still wants, for its ticket: the ticket itself names it. */
+export const GLIDERS_FIRST = "Bring Suki's gliders home";
+
 /**
  * Read aloud when the balloon's card opens: the question as soon as there is
- * somewhere to fly, and what the next closed world still needs.
+ * somewhere to fly, and what the next closed place still needs.
  */
 export function balloonLine(progress: Progress, everythingOpen: boolean): string {
   const open = ALL_WORLDS.filter((world) => isWorldOpen(progress, world.id, everythingOpen));
   const closed = ALL_WORLDS.find((world) => !open.includes(world));
-  if (!closed) return BALLOON_QUESTION;
+  if (!closed) return isChapterOpen(progress, everythingOpen) ? BALLOON_QUESTION : `${BALLOON_QUESTION} ${GLIDERS_FIRST}, and the Big Rescue opens!`;
   const missing = lockedLine(closed.id, starsToOpen(progress, closed.id));
   // With only the first world open the balloon has nowhere to go yet.
   return open.length > 1 ? `${BALLOON_QUESTION} ${missing}` : missing;

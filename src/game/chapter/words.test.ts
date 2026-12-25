@@ -10,10 +10,10 @@ import { invitedProgress } from "@/test/invited";
 import { EVERYBODY, EXTRAS, GUEST_WORLDS, HOSTS, passengersOf } from "./cast";
 import { PARTY, askForPhoto, closeAlbum, newParty, tickParty, type PartyEvent, type PartyState } from "./party";
 import { STAR } from "./photo";
-import { newSea, type SeaEvent, type SeaState } from "./rescue";
+import { newSea, underWay, type SeaEvent, type SeaState } from "./rescue";
 import { LANDMARKS } from "./sea";
 import { littleOnesOf } from "./adrift";
-import { nameWords, partyMood, partyScript, partyWelcome, partyWords, seaWelcome, seaWords, sukisScript } from "./words";
+import { nameWords, partyMood, partyScript, partyWelcome, partyWords, seaByTheWay, seaHow, seaWelcome, seaWords, sukisScript } from "./words";
 
 /** Words that would frighten, blame or hurry somebody. */
 const NEVER = /\b(wrong|fail\w*|lose|lost|bad|not|missed|mistake|oops|last place|win|won|winner|prize|crash\w*|fall|falls|falling|fell|hit|hits|shoot\w*|shot|bomb\w*|drop\w*|fire\w*|danger\w*|safe\w*|alarm|emergency|scary|hurry|quick\w*|late|slow|slowest|alone|afraid|cold|cry\w*|dark\w*|storm\w*)\b/i;
@@ -113,9 +113,16 @@ describe("what is said over the sea", () => {
     expect([...heard].sort()).toEqual(Object.keys(SEA).sort());
   });
 
-  it("asks which island it is by what is sticking out of the cloud, and tells when the cloud wakes", () => {
+  it("says at the first cloud how to wake it", () => {
+    const first = HEARD.filter(({ event, sea }) => event.type === "near" && GUEST_WORLDS.every((world) => sea.islands[world].stage !== "following"));
+    // Once in every flight at least: also when somebody goes on to another cloud before the first one is awake.
+    expect(first.length).toBeGreaterThanOrEqual(3);
+    for (const { event, sea } of first) expect(seaWords(event, sea)!.line).toMatch(/\bcloud\b.*\bthrough\b.*\bsnores\b.*\bwake\b/);
+  });
+
+  it("asks at every other which island it is by what is sticking out of the cloud, and tells when the cloud wakes", () => {
     for (const { event, sea } of HEARD) {
-      if (event.type === "near") {
+      if (event.type === "near" && GUEST_WORLDS.some((world) => sea.islands[world].stage === "following")) {
         expect(seaWords(event, sea)!.line).toContain(LANDMARKS[event.world].says);
         expect(seaWords(event, sea)!.line).toMatch(/\?$/);
         expect(seaWords(event, sea)!.line).not.toContain(getWorld(event.world).name);
@@ -170,17 +177,19 @@ describe("what is said over the sea", () => {
   });
 
   it("the first words of all say what to do, and later how many clouds are left", () => {
-    checkLine(seaWelcome(newSea([], 0), false), 95);
-    expect(seaWelcome(newSea([], 0), false)).toMatch(/arrow.*snores/);
+    // No longer than anything else on that plate: on a small phone there is only so much sky.
+    checkLine(seaWelcome(newSea([], 0), false), 64);
+    expect(seaWelcome(newSea([], 0), false)).toMatch(/\bEighteen clouds\b.*\barrow\b.*\bwake\b/);
     for (let n = 1; n < 18; n++) {
       const line = seaWelcome(newSea(GUEST_WORLDS.slice(0, n), 0), false);
-      checkLine(line, 95);
+      checkLine(line, 64);
+      expect(line).toMatch(/\bstill\b.*\barrow\b/);
       if (n === 17) expect(line).toMatch(/\bOne cloud is\b/);
       else expect(line).toMatch(/\bclouds are\b/);
     }
     expect(seaWelcome(newSea(GUEST_WORLDS.slice(0, 6), 0), false)).toMatch(/\bTwelve clouds\b/);
     // On a flight for fun nobody is told that everybody was asleep all the time.
-    checkLine(seaWelcome(newSea([], 0), true), 95);
+    checkLine(seaWelcome(newSea([], 0), true), 64);
     expect(seaWelcome(newSea([], 0), true)).not.toBe(seaWelcome(newSea([], 0), false));
   });
 
@@ -199,6 +208,54 @@ describe("what is said over the sea", () => {
     // And they hear whose island it is before all are aboard; that everybody is there is only said at the very end.
     expect(ofType(events, "wakes")).toHaveLength(18);
     expect(ofType(events, "everybody")).toHaveLength(1);
+  });
+});
+
+describe("what there is to do over the sea", () => {
+  /** What stood on the plate in whole flights, by what was going on. */
+  const told = new Map<string, Set<string>>();
+  for (const child of [ace, halting, wild(4)]) {
+    fly(child, {
+      most: 40,
+      look: (sea) => {
+        const at = underWay(sea);
+        const going = sea.phase !== "flying" ? sea.phase : sea.show ? sea.show.kind : at ? sea.islands[at].stage : sea.target === "airfield" ? "home" : "open";
+        told.set(going, (told.get(going) ?? new Set()).add(seaHow(sea)));
+      },
+    });
+  }
+
+  it("stands on the plate all the time, and is the same for the same thing", () => {
+    expect([...told.keys()].sort()).toEqual(["asleep", "boarding", "done", "home", "joining", "open", "opening", "round", "waking"]);
+    for (const [going, lines] of told) {
+      expect([...lines], going).toHaveLength(1);
+      // It has one row beside the arrow's part of the sky, on the smallest window that shows it.
+      for (const line of lines) checkLine(line, 44);
+    }
+  });
+
+  it("is what brings him on", () => {
+    const line = (going: string) => [...told.get(going)!][0];
+    expect(line("open")).toMatch(/arrow.*cloud/);
+    expect(line("asleep")).toMatch(/through the snores/);
+    expect(line("boarding")).toMatch(/little ones/);
+    expect(line("home")).toMatch(/arrow.*great cloud/);
+    expect(line("round")).toMatch(/Hooray/);
+    // Where there is nothing to do he is told what there is to see.
+    for (const going of ["waking", "joining", "opening"]) expect(line(going), going).not.toMatch(/arrow|Fly|Fetch|Shout/);
+  });
+});
+
+describe("what is only said by the way over the sea", () => {
+  it("is what goes on without a word: a count, a loop, a breath of wind; never what there is to do, or who is there", () => {
+    const by = new Map<string, boolean>();
+    for (const { event } of HEARD) {
+      const { type } = event;
+      if (!SEA[type]) continue;
+      by.set(event.type === "pop" && event.left === 0 ? "last pop" : type, seaByTheWay(event));
+    }
+    expect([...by].filter(([, way]) => way).map(([type]) => type).sort()).toEqual(["edge", "loop", "pop", "up", "waggle", "wind"]);
+    expect([...by].filter(([, way]) => !way).map(([type]) => type).sort()).toEqual(["caught", "cheer", "everybody", "fetch", "great", "last pop", "near", "opens", "together", "wakes"]);
   });
 });
 

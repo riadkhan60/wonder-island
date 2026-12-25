@@ -207,9 +207,10 @@ export function aboardSoFar({ islands }: Pick<SeaState, "islands">): number {
 
 const farFrom = (plane: Plane, world: WorldId): number => wayTo(plane, isletOf(world)).far;
 
-/** The island he is busy with, if there is one: the one that is being shown, or the one he is about. */
-export function underWay(sea: SeaState): GuestWorld | null {
-  return sea.show?.world ?? GUEST_WORLDS.find((world) => !isDone(sea.islands[world]) && farFrom(sea.plane, world) < RESCUE.about) ?? null;
+/** The island he is busy with, if there is one: the one that is being shown, or the one he has come to. */
+export function underWay({ show, target, plane }: SeaState): GuestWorld | null {
+  if (show) return show.world;
+  return target !== "airfield" && farFrom(plane, target) < RESCUE.near ? target : null;
 }
 
 // ---------------------------------------------------------------------------

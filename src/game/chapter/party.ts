@@ -15,7 +15,7 @@ import { CAMERA, viewAngle } from "@/game/config/player";
 import { orbit } from "@/game/logic/cameraGlide";
 import type { ShotRuntime } from "@/game/state/runtime";
 import type { Point2, Point3 } from "@/game/world/types";
-import { GUEST_WORLDS, type GuestWorld } from "./cast";
+import { GUEST_WORLDS, passengersOf, type GuestWorld } from "./cast";
 import { GUESTS, PARTY_START, PARTY_WORLD, QUINNS_CAMERA, type Guest } from "./partyPlaces";
 import { STAR, photoShot } from "./photo";
 import { begunBetween } from "./softLights";
@@ -182,6 +182,9 @@ export function newParty(now: number, taken: boolean): PartyState {
     taken: taken ? 1 : 0,
   };
 }
+
+/** How many of the two hundred have come, all of an island at once as its cloud sets out over the party. */
+export const howManyHere = ({ came }: Pick<PartyState, "came">): number => GUEST_WORLDS.reduce((sum, world) => sum + (came[world] === null ? 0 : passengersOf(world).length), 0);
 
 /** Whether Milo goes where the child wants. */
 export function isFree({ stage }: Pick<PartyState, "stage">): boolean {

@@ -211,16 +211,19 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .presses__one,
-    .pedal[data-glow] {
+    .presses__one {
       animation:
         fade-in 120ms ease-out backwards,
         pop-in 340ms var(--ease-pop) backwards;
     }
 
+    /* As for the steering buttons: the glow comes after what the button came in with. */
     .presses__one[data-hint],
     .pedal[data-glow] {
-      animation: help-glow 0.9s ease-in-out infinite alternate;
+      animation:
+        fade-in 120ms ease-out backwards,
+        pop-in 340ms var(--ease-pop) backwards,
+        help-glow 0.9s ease-in-out 340ms infinite alternate;
     }
   }
 }

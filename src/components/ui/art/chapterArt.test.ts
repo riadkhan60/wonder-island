@@ -6,7 +6,7 @@ import { GUEST_WORLDS, TO_BRING_HOME } from "@/game/chapter/cast";
 import { BADGE_ORDER } from "@/game/logic/progression";
 import { apart, lightness } from "@/test/colours";
 import { AllAboard, CloudFace, FamilyPhoto, ParadeFromAbove, WakingCloud } from "./chapterArt";
-import { BadgeSticker } from "./Stickers";
+import { BadgeSticker, FriendsSticker } from "./Stickers";
 
 const drawn = (art: ReactElement) => renderToStaticMarkup(createElement("svg", null, art));
 const count = (html: string, name: string) => html.split(`data-${name}=`).length - 1;
@@ -56,10 +56,26 @@ describe("the pictures of the last chapter", () => {
   });
 
   it("say how many there are with the number there really is", () => {
-    const html = drawn(createElement(AllAboard));
-    expect([...html.matchAll(/>(\d+)<\/text>/g)].map((m) => Number(m[1]))).toEqual([TO_BRING_HOME]);
+    const html = drawn(createElement(AllAboard, { counted: true }));
+    const numbers = (picture: string) => [...picture.matchAll(/>(\d+)<\/text>/g)].map((m) => Number(m[1]));
+    expect(numbers(html)).toEqual([TO_BRING_HOME]);
+    // The sticker for it has no count beside it, and says it itself.
+    expect(numbers(sticker("everybodys-hero"))).toEqual([TO_BRING_HOME]);
     expect(count(html, "head")).toBeGreaterThanOrEqual(6);
     expect(count(html, "plane")).toBe(1);
+  });
+
+  it("have a smile on the friends' cloud, and no number, where a count of its own stands beside or over them", () => {
+    const html = drawn(createElement(AllAboard));
+    expect(html).not.toContain("<text");
+    expect(count(html, "eye")).toBe(2);
+    expect(count(html, "smile")).toBe(1);
+    expect(count(html, "head")).toBeGreaterThanOrEqual(6);
+    expect(count(html, "plane")).toBe(1);
+    // The plane flies in front of the cloud, and not over its face.
+    const eyes = [...html.matchAll(/data-eye="" cx="([\d.]+)"/g)].map((m) => Number(m[1]));
+    for (const x of eyes) expect(x).toBeLessThan(places(html, "plane")[0].x - 12);
+    expect(renderToStaticMarkup(createElement(FriendsSticker))).toContain(html.replace(/^<svg>|<\/svg>$/g, ""));
   });
 
   it("have Milo in the middle of the family photograph, with somebody to either side and behind him", () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getWorld } from "@/game/world/worlds";
+import { invitedProgress } from "@/test/invited";
 import { collectStar, collectTreasure, createProgress, doJob, startMission, type Progress } from "./progression";
 import {
   balloonLine,
@@ -493,8 +494,11 @@ describe("balloonLine", () => {
   });
 
   it("only asks where to go once every world is open", () => {
-    expect(balloonLine(withStars(240), false)).toBe("Where shall we fly?");
-    expect(balloonLine(withStars(255), false)).toBe("Where shall we fly?");
+    // All but the last chapter, which wants no stars.
+    const all = "Where shall we fly? Bring Suki's gliders home, and the Big Rescue opens!";
+    expect(balloonLine(withStars(240), false)).toBe(all);
+    expect(balloonLine(withStars(255), false)).toBe(all);
+    expect(balloonLine(invitedProgress(withStars(240)), false)).toBe("Where shall we fly?");
   });
 
   it("asks where to go when a grown-up has opened every world", () => {

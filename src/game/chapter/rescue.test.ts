@@ -526,6 +526,23 @@ describe("a moment", () => {
     const boarding = fly(ace, { from: besideIsland("snow"), done: (s) => s.islands.snow.stage === "boarding" }).sea;
     expect(underWay(boarding)).toBe("snow");
     expect(underWay(fly(ace, { from: boarding, done: (s) => s.islands.snow.stage === "following" }).sea)).toBeNull();
+    // From where he is asked whose cloud it is until everybody is aboard: whatever comes to him belongs to that island.
+    const elsewhere: string[] = [];
+    let came = 0;
+    fly(ace, {
+      look: (sea, events, was) => {
+        // While something is shown it is that island's, though the arrow points to the next one by then.
+        if (sea.show && underWay(sea) !== sea.show.world) elsewhere.push(`${sea.show.kind} ${sea.show.world}: ${underWay(sea)}`);
+        for (const event of events) {
+          if (event.type === "near" && underWay(sea) !== event.world) elsewhere.push(`near ${event.world}`);
+          if (event.type !== "pop" && event.type !== "caught") continue;
+          came++;
+          if (underWay(was) !== event.world) elsewhere.push(`${event.type} ${event.world}: ${underWay(was)}`);
+        }
+      },
+    });
+    expect(elsewhere).toEqual([]);
+    expect(came).toBeGreaterThan(140);
   });
 
   it("starts every island with all of its snores and all of its little ones", () => {

@@ -2,13 +2,16 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BALLOON_QUESTION } from "@/game/logic/narration";
-import { collectStar, createProgress, type Progress } from "@/game/logic/progression";
+import { GUEST_WORLDS } from "@/game/chapter/cast";
+import { bringHome, collectStar, createProgress, type Progress } from "@/game/logic/progression";
 import type { WorldId } from "@/game/world/types";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
+import { invitedProgress } from "@/test/invited";
+import { LittleSticker, StarSticker } from "../art/Stickers";
 import { WorldPicker } from "./WorldPicker";
 
 /** Rendered to text, the stores answer with the state they started with, so the child's progress is handed to the card here instead. */
-const child = vi.hoisted(() => ({ progress: null as unknown, world: "forest" as WorldId, openWorlds: false }));
+const child = vi.hoisted(() => ({ progress: null as unknown, world: "forest" as WorldId, openWorlds: false, chapter: null as { stage: "sea" | "party" } | null }));
 
 vi.mock("@/game/state/progressStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/progressStore")>();
@@ -18,14 +21,18 @@ vi.mock("@/game/state/settingsStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/settingsStore")>();
   return { ...real, useSettingsStore: (pick: (state: unknown) => unknown) => pick(child) };
 });
+vi.mock("@/game/state/gameStore", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/game/state/gameStore")>();
+  return { ...real, useGameStore: (pick: (state: unknown) => unknown) => pick({ ...real.useGameStore.getInitialState(), chapter: child.chapter }) };
+});
 
-/** The card as text, cut into its places: one piece for every world, by the world's id. */
-function places(): Record<WorldId, string> {
+/** The card as text, cut into its places: one piece for every world, by the world's id, and after them one for the last chapter. */
+function places(): Record<WorldId | "rescue", string> {
   const html = renderToStaticMarkup(createElement(WorldPicker));
   expect(html).toContain(BALLOON_QUESTION);
   const items = html.match(/<li.*?<\/li>/g) ?? [];
-  expect(items).toHaveLength(ALL_WORLDS.length);
-  return Object.fromEntries(ALL_WORLDS.map((world, i) => [world.id, items[i]])) as Record<WorldId, string>;
+  expect(items).toHaveLength(ALL_WORLDS.length + 1);
+  return Object.fromEntries([...ALL_WORLDS.map((world) => world.id), "rescue"].map((id, i) => [id, items[i]])) as Record<WorldId | "rescue", string>;
 }
 
 /** What a screen reader says of a piece: its label, or the words in it that are not hidden from it. */
@@ -35,8 +42,8 @@ function heard(piece: string): string {
   return words.replace(/&#x27;/g, "'");
 }
 
-/** The words that can be seen on a piece. */
-const seen = (piece: string) => piece.replace(/<(\w+)[^>]*class="sr-only"[^>]*>.*?<\/\1>/g, "").replace(/<[^>]*>/g, "").replace(/&#x27;/g, "'");
+/** The words that can be seen on a piece, beside its pictures. */
+const seen = (piece: string) => piece.replace(/<svg.*?<\/svg>/g, "").replace(/<(\w+)[^>]*class="sr-only"[^>]*>.*?<\/\1>/g, "").replace(/<[^>]*>/g, "").replace(/&#x27;/g, "'");
 
 /** A child who has found every star of the first so many worlds. */
 function finished(worlds: number): Progress {
@@ -49,6 +56,7 @@ beforeEach(() => {
   child.progress = createProgress();
   child.world = "forest";
   child.openWorlds = false;
+  child.chapter = null;
 });
 
 describe("the balloon's card", () => {
@@ -104,8 +112,8 @@ describe("the balloon's card", () => {
 
   it("makes as many rows as the worlds need, for a screen of either shape", () => {
     const html = renderToStaticMarkup(createElement(WorldPicker));
-    expect(html).toContain(`--rows-of-four:${Math.ceil(ALL_WORLDS.length / 4)}`);
-    expect(html).toContain(`--rows-of-seven:${Math.ceil(ALL_WORLDS.length / 7)}`);
+    expect(html).toContain(`--rows-of-four:${Math.ceil((ALL_WORLDS.length + 1) / 4)}`);
+    expect(html).toContain(`--rows-of-seven:${Math.ceil((ALL_WORLDS.length + 1) / 7)}`);
   });
 
   it("always has a way out: the place Milo is in, and a button below", () => {
@@ -116,5 +124,65 @@ describe("the balloon's card", () => {
       expect(html.match(/value="stay"/g)).toHaveLength(2);
       expect(html).toContain(openWorlds ? "Stay here</button>" : "OK</button>");
     }
+  });
+});
+
+describe("the last chapter's ticket", () => {
+  const home = GUEST_WORLDS.reduce(bringHome, invitedProgress());
+
+  it("is a place with a lock and a glider until Suki's gliders are home", () => {
+    const { rescue } = places();
+    expect(rescue).not.toContain("<button");
+    expect(rescue).toContain('data-state="closed"');
+    expect(rescue).toContain(renderToStaticMarkup(createElement(LittleSticker, { kind: "glider" })));
+    // It wants no stars, however many a child has.
+    expect(rescue).not.toContain(renderToStaticMarkup(createElement(StarSticker)));
+    expect(places().castle).toContain(renderToStaticMarkup(createElement(StarSticker)));
+    expect(seen(rescue)).toBe("Big Rescue");
+    expect(heard(rescue)).toBe("Big Rescue. Bring Suki's gliders home first");
+  });
+
+  it("then flies out over the sea, and says how many have been fetched", () => {
+    child.progress = invitedProgress();
+    expect(heard(places().rescue)).toBe("Fly out for the Big Rescue. 0 of 200 friends fetched");
+    child.progress = GUEST_WORLDS.slice(0, 4).reduce(bringHome, invitedProgress());
+    const { rescue } = places();
+    expect(rescue).toMatch(/^<li[^>]*><button.*<\/button><\/li>$/);
+    expect(rescue).toContain('value="sea"');
+    expect(heard(rescue)).toBe("Fly out for the Big Rescue. 24 of 200 friends fetched");
+    expect(seen(rescue)).toContain("24");
+    expect(seen(rescue)).toContain("Big Rescue");
+    expect(rescue).not.toContain("data-full");
+  });
+
+  it("flies to the party once everybody has been fetched", () => {
+    child.progress = home;
+    const { rescue } = places();
+    expect(rescue).toContain('value="party"');
+    expect(rescue).toContain("data-full");
+    expect(heard(rescue)).toBe("Fly to the big party. All 200 friends are there");
+    expect(seen(rescue)).toContain("Big Party");
+  });
+
+  it("is the way to stay at the party, and every world is a way out of it", () => {
+    child.progress = home;
+    child.world = "airfield";
+    child.chapter = { stage: "party" };
+    const all = places();
+    expect(all.rescue).toContain('value="stay"');
+    expect(all.rescue).toContain('data-state="here"');
+    expect(heard(all.rescue)).toBe("Stay here at the big party");
+    expect(all.airfield).toContain('value="airfield"');
+    expect(heard(all.airfield)).toMatch(/^Fly to Skylark Airfield/);
+    const html = renderToStaticMarkup(createElement(WorldPicker));
+    expect(html.match(/value="stay"/g)).toHaveLength(2);
+  });
+
+  it("is what is ready for the keys where there is nowhere else to fly", () => {
+    // Everything else on the island is still to be found.
+    child.progress = invitedProgress();
+    const html = renderToStaticMarkup(createElement(WorldPicker));
+    expect(html.match(/<button[^>]*data-autofocus[^>]*>/)?.[0]).toContain('value="sea"');
+    expect(html).toContain("Stay here</button>");
   });
 });

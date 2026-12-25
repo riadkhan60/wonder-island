@@ -35,7 +35,7 @@ import {
 } from "./castleArt";
 import { Batling, CoasterHills, Fairground, GolfGreen, HoopPegs, MarbleBall, PaperLantern, QuarterWheel, SoftAnimal, StageTiles } from "./funfairArt";
 import { AirfieldView, BigPinwheel, DrawnKite, LevelHolds, LittleGlider, ParcelDrop, PhotoOfHeart, PlaneThroughRing, SingingBlades, StarWings, TwoClouds, TwoHeights } from "./airfieldArt";
-import { AllAboard, CloudFace, FamilyPhoto, ParadeFromAbove, WakingCloud } from "./chapterArt";
+import { AllAboard, CloudFace, FamilyPhoto, ParadeFromAbove, Snore, WakingCloud } from "./chapterArt";
 import { spikePoints } from "./points";
 import { Fawn, Junction, LittleSleeper, RAILWAY_GAME_ART, ShinyBell } from "./railwayArt";
 
@@ -2926,6 +2926,27 @@ export function CloudSticker({ className }: StickerProps) {
   );
 }
 
+/** The paper of the friends' sticker, wherever it has a place of its own. */
+export const FRIENDS_TONE = "#fff0b8";
+
+/** Friends on their cloud, for how many of them are at the party. */
+export function FriendsSticker({ className }: StickerProps) {
+  return (
+    <Sticker className={className}>
+      <AllAboard />
+    </Sticker>
+  );
+}
+
+/** A snore, for what is still to be popped round a sleeping cloud. */
+export function SnoreSticker({ className }: StickerProps) {
+  return (
+    <Sticker className={className}>
+      <Snore x={24} y={24} size={3.8} />
+    </Sticker>
+  );
+}
+
 export function HeartSticker({ className }: StickerProps) {
   return (
     <Sticker className={className}>
@@ -3747,7 +3768,7 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "airfield-tunes": { tone: "#ffe9d6", art: <Tunes world="airfield" motif={<SingingBlades x={8.5} y={11} size={0.85} />} /> },
   "cloud-waker": { tone: "#cdf0ff", art: <WakingCloud /> },
   "parade-leader": { tone: "#ffe3ee", art: <ParadeFromAbove /> },
-  "everybodys-hero": { tone: "#fff0b8", art: <AllAboard /> },
+  "everybodys-hero": { tone: FRIENDS_TONE, art: <AllAboard counted /> },
   "wonder-family": { tone: "#d9f5d3", art: <FamilyPhoto /> },
 };
 

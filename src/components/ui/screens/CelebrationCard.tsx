@@ -3,7 +3,7 @@
 import { useId, type CSSProperties, type MouseEvent } from "react";
 import { BADGES } from "@/game/logic/progression";
 import { useGameStore, type QueuedCelebration } from "@/game/state/gameStore";
-import { BadgeSticker, BalloonSticker, WorldSticker, worldTone } from "../art/Stickers";
+import { BadgeSticker, BalloonSticker, FRIENDS_TONE, FriendsSticker, WorldSticker, worldTone } from "../art/Stickers";
 import { LevelRing } from "../kit/Bits";
 import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
@@ -68,6 +68,10 @@ export function CelebrationCard({ celebration }: { celebration: QueuedCelebratio
           ) : kind === "world-open" ? (
             <span className="badge badge--hero" style={{ backgroundColor: "#bfe6ff" }} aria-hidden="true">
               <BalloonSticker />
+            </span>
+          ) : kind === "chapter-open" ? (
+            <span className="badge badge--hero" style={{ backgroundColor: FRIENDS_TONE }} aria-hidden="true">
+              <FriendsSticker />
             </span>
           ) : kind === "level-up" && level ? (
             <LevelRing level={level.level} fraction={1} className="level-ring--hero" />

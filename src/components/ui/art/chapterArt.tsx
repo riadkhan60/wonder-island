@@ -164,8 +164,8 @@ function Head({ x, y, size = 1, coat, ears }: HeadProps) {
 
 const EARS: readonly Ears[] = ["none", "round", "point", "none", "round", "point", "none", "round"];
 
-/** One big cloud with everybody on it behind Milo's plane, and how many they are. */
-export function AllAboard() {
+/** One big cloud with everybody on it behind Milo's plane; the sticker for bringing them all home says on it how many they are. */
+export function AllAboard({ counted = false }: { counted?: boolean }) {
   return (
     <>
       <g data-crowd="">
@@ -189,9 +189,19 @@ export function AllAboard() {
           <rect x={3 - grow} y={28 - grow} width={36 + 2 * grow} height={12 + 2 * grow} rx="6" />
         </g>
       ))}
-      <text x="16.6" y="37.8" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#4a5fb0">
-        {TO_BRING_HOME}
-      </text>
+      {counted ? (
+        <text x="16.6" y="37.8" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#4a5fb0">
+          {TO_BRING_HOME}
+        </text>
+      ) : (
+        <g>
+          <circle data-eye="" cx="10.6" cy="31.6" r="1.8" fill={EYE} />
+          <circle data-eye="" cx="20.6" cy="31.6" r="1.8" fill={EYE} />
+          <ellipse cx="7.4" cy="35.2" rx="1.9" ry="1.3" fill={CHEEK} />
+          <ellipse cx="23.8" cy="35.2" rx="1.9" ry="1.3" fill={CHEEK} />
+          <path data-smile="" d="M12.8 34.6h5.6q-.4 3.2-2.8 3.2t-2.8-3.2Z" fill="#c9576f" />
+        </g>
+      )}
       <LittlePlane x={38.6} y={40.4} size={0.52} turn={-8} pilot />
     </>
   );

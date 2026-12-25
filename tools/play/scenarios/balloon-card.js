@@ -1,8 +1,10 @@
-// The balloon's card at thousands of screen sizes: is every world in view, big enough to press, and are its words whole?
+// The balloon's card at thousands of screen sizes: is every place in view, big enough to press, and are its words whole?
 //
 //   node tools/play/play.js tools/play/scenarios/balloon-card.js 1280 720 '?debug'
 //
-//   STATES=closed,part,most,all,done    how far the child has got (all five unless told otherwise)
+//   STATES=closed,part,most,all,rescue,done    how far the child has got (all six unless told otherwise): from no star at
+//                                       all, over every world open and half the friends fetched in the last chapter, to
+//                                       everything there is
 //   WORLD=moon                          the world Milo is in (the first unless told otherwise)
 //   ALL=1                               prints every size and not only the ones with something wrong
 //   SIZES=844x390,360x640               a picture at each of these sizes instead: tools/play/shots/card-<state>-<size>.png
@@ -33,7 +35,7 @@ const NOTCHED = [[812, 375, 44], [844, 390, 47], [852, 393, 59], [874, 402, 62],
 const CHECKS = [[320, 568], [360, 640], [390, 844], [568, 320], [667, 331], [844, 390], [768, 1024], [1280, 720]];
 
 /** What is wrong with the card in a window, and how big its smallest place and its smallest letters are. With a notch, that far in from both `sides` is no place for the card. */
-function look(win, worldCount, sides = 0) {
+function look(win, placeCount, sides = 0) {
   const root = win.document.querySelector('dialog[open]');
   if (!root) return { problems: ['the card is not open'] };
   for (const side of ['left', 'right']) {
@@ -53,7 +55,7 @@ function look(win, worldCount, sides = 0) {
   if (body.scrollWidth > body.clientWidth + 1) problems.add('the card scrolls sideways');
 
   const worlds = [...root.querySelectorAll('.world')];
-  if (worlds.length !== worldCount) problems.add(`${worlds.length} worlds on the card`);
+  if (worlds.length !== placeCount) problems.add(`${worlds.length} places on the card`);
   const places = worlds.map((world) => world.getBoundingClientRect());
   let letters = Infinity, lines = 0;
   worlds.forEach((world, at) => {
@@ -110,7 +112,7 @@ function look(win, worldCount, sides = 0) {
 
 module.exports = async (page, h) => {
   const pictures = process.env.SIZES?.split(',').map((size) => size.split('x').map(Number));
-  const states = (process.env.STATES || 'closed,part,most,all,done').split(',');
+  const states = (process.env.STATES || 'closed,part,most,all,rescue,done').split(',');
   await page.addScriptTag({ content: `window.__lookAtCard = ${look}` });
   if (process.env.CSS) await page.addStyleTag({ content: require('fs').readFileSync(process.env.CSS, 'utf8') });
   await page.evaluate(() => window.__WONDER__.settings.getState().update({ quality: 'low', voice: false, musicOn: false, soundOn: false, openWorlds: false }));
@@ -121,8 +123,8 @@ module.exports = async (page, h) => {
   }
   await h.wait(1500);
 
-  /** Finds so many stars, world after world from the first. */
-  const find = (count) => page.evaluate((count) => {
+  /** Finds so many stars, world after world from the first; and brings so many islands to the party, once Suki's gliders are home. */
+  const find = (count, islands) => page.evaluate(([count, islands]) => {
     const { worlds, progress } = window.__WONDER__;
     let left = count;
     progress.getState().apply((before) => {
@@ -132,17 +134,20 @@ module.exports = async (page, h) => {
         left -= here;
         after[world.id] = { ...before[world.id], stars: world.stars.slice(0, here).map((star) => star.id) };
       }
-      return after;
+      const last = worlds[worlds.length - 1];
+      if (islands) after[last.id] = { ...after[last.id], mission: 'complete', found: last.mission.littleOnes.map((little) => little.id) };
+      return { ...after, chapter: { ...before.chapter, home: worlds.slice(0, islands).map((world) => world.id) } };
     });
-  }, count);
+  }, [count, islands]);
   const last = await page.evaluate(() => Math.max(...window.__WONDER__.worlds.map((world) => world.unlockStars)));
-  const found = { closed: 0, part: 40, most: last - 15, all: last, done: 9999 };
+  const found = { closed: 0, part: 40, most: last - 15, all: last, rescue: last, done: 9999 };
+  const fetched = { rescue: 10, done: 18 };
 
   /** The card at one size of the window itself. */
   const inGame = async ([width, height]) => {
     await page.setViewportSize({ width, height });
     await h.wait(pictures ? 700 : 350);
-    return page.evaluate(() => window.__lookAtCard(window, window.__WONDER__.worlds.length));
+    return page.evaluate(() => window.__lookAtCard(window, window.__WONDER__.worlds.length + 1));
   };
   /** The card, copied into a frame, at every size. */
   const inFrame = (sizes) => page.evaluate(async (sizes) => {
@@ -161,7 +166,7 @@ module.exports = async (page, h) => {
     const seen = sizes.map(([width, height, sides]) => {
       frame.style.width = `${width}px`;
       frame.style.height = `${height}px`;
-      return window.__lookAtCard(frame.contentWindow, window.__WONDER__.worlds.length, sides);
+      return window.__lookAtCard(frame.contentWindow, window.__WONDER__.worlds.length + 1, sides);
     });
     frame.remove();
     return seen;
@@ -178,7 +183,7 @@ module.exports = async (page, h) => {
   };
   for (const state of states) {
     await page.setViewportSize({ width: 1280, height: 720 });
-    await find(found[state]);
+    await find(found[state], fetched[state] ?? 0);
     await h.wait(300);
     await page.getByRole('button', { name: 'Worlds' }).click({ force: true });
     await h.wait(900);

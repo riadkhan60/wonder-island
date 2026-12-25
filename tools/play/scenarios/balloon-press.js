@@ -1,4 +1,4 @@
-// The balloon's card under a finger and under the keys: what flies, what stays, and what does nothing.
+// The balloon's card under a finger and under the keys: what flies, what stays, what does nothing, and where the last chapter's ticket leads.
 //
 //   TOUCH=1 node tools/play/play.js tools/play/scenarios/balloon-press.js 390 844 '?debug'
 //   node tools/play/play.js tools/play/scenarios/balloon-press.js 1280 720 '?debug'
@@ -77,6 +77,34 @@ module.exports = async (page, h) => {
   if (touch) await page.touchscreen.tap(4, 300); else await page.mouse.click(4, 300);
   await h.wait(600);
   should('pressing beside the card puts it away', !(await now()).open && (await now()).world === open[1]);
+
+  // The last chapter's place, once Suki's gliders are home: from the title screen straight out over the sea, and later to the party.
+  const chapter = () => W(() => { const { phase, flight, worldReady, chapter } = window.__WONDER__.game.getState(); return { phase, stage: flight === null && worldReady ? (chapter?.stage ?? null) : 'on the way' }; });
+  const out = async (stage) => { await page.waitForFunction((stage) => { const { chapter, flight, worldReady } = window.__WONDER__.game.getState(); return (chapter?.stage ?? null) === stage && flight === null && worldReady; }, stage, { timeout: 180000 }); await h.wait(1200); };
+  await W(() => window.__WONDER__.progress.getState().apply((before) => ({ ...before, airfield: { ...before.airfield, mission: 'complete', found: ['puff', 'gust', 'breeze', 'flit', 'drift'] } })));
+  await openCard();
+  await h.shot('card-rescue');
+  await press(place('sea'));
+  await out('sea');
+  should('a press on the Big Rescue flies out over the sea, and the game is on', JSON.stringify(await chapter()) === JSON.stringify({ phase: 'playing', stage: 'sea' }) && !(await now()).open);
+  await h.shot('card-rescue-sea');
+  await W(() => { const { game, progress, worlds } = window.__WONDER__; game.getState().quitToMenu(); progress.getState().apply((before) => ({ ...before, chapter: { ...before.chapter, home: worlds.slice(0, -1).map(({ id }) => id) } })); });
+  await page.waitForFunction(() => window.__WONDER__.game.getState().worldReady, null, { timeout: 180000 });
+  await h.wait(1200);
+  should('leaving the sea for the menu ends in Skylark Airfield', (await now()).world === 'airfield' && JSON.stringify(await chapter()) === JSON.stringify({ phase: 'menu', stage: null }));
+  await openCard();
+  await press(place('party'));
+  await out('party');
+  should('with everybody fetched it flies to the party', JSON.stringify(await chapter()) === JSON.stringify({ phase: 'playing', stage: 'party' }));
+  // The card at the party itself: the party is the place to stay in, and the airfield a way out.
+  await W(() => window.__WONDER__.game.getState().openPanel('worlds'));
+  await page.waitForSelector('dialog.sheet--worlds[open]');
+  await h.wait(900);
+  await h.shot('card-party');
+  should('the party is the place he is in', await page.locator('.world[data-state="here"] .world__name').allTextContents().then((all) => all.join() === 'Big Party'));
+  await press(place('airfield'));
+  await out(null);
+  should('and the airfield is a way out of it', JSON.stringify(await chapter()) === JSON.stringify({ phase: 'playing', stage: null }));
 
   if (wrong.length) throw new Error(`the balloon's card: ${wrong.join('; ')}`);
   h.log('everything does what it should');

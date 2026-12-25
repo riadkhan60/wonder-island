@@ -58,7 +58,9 @@ can be changed:
 | Script | What it measures | Run it after changing |
 | --- | --- | --- |
 | `games-keep.js`, then `games-fit.js` | the screens of the action games, kept while they are played and laid out at more than 250 sizes | the overlay, its styles or what a friend says |
-| `balloon-card.js` | the balloon's card at 1,820 sizes, with few, some and all worlds open | that card, or how many worlds there are |
+| `balloon-card.js` | the balloon's card at 1,820 sizes, with few, some and all worlds open, and with the last chapter begun and done | that card, or how many worlds there are |
+| `balloon-press.js` | that every ticket on that card takes Milo where it says, the last chapter's from the title screen too | that card, or how the balloon flies |
+| `sea-fit.js` | the screen over the sea of the last chapter at 39 sizes, in six moments of the flight; with `SAFE=47` beside a notch | that screen or its styles |
 | `counters-fit.js` | the bar along the top, with one to three things to count | what a world counts, or the bar's styles |
 | `notes-fit.js` | the note for something just found, beside or below the bar | a little one's name, or those styles |
 | `title-fit.js` | the title screen, with the longest level name | a level's name, or the title screen |

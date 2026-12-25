@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { dampAngle } from "@/game/core/math";
 import { activityWords, againWords, stillTrue, type WordsTone } from "@/game/logic/actionWords";
 import type { ActivityEvent, ActivityGame, RoundCount } from "@/game/logic/activities";
+import { byTheWay } from "@/game/logic/castleWords";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
@@ -87,7 +88,7 @@ function useSaid(): Said | null {
   const [said, setSaid] = useState<Said | null>(null);
   useEffect(() => {
     let serial = 0;
-    const screen = captions();
+    const screen = captions(byTheWay);
     const stopWords = gameEvents.on("activity-event", (event) => {
       const game = useGameStore.getState().activity?.game;
       if (!game) return;
