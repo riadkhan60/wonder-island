@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { PLAYER } from "@/game/config/player";
+import { CAMERA, PLAYER } from "@/game/config/player";
+import { orbit } from "@/game/logic/cameraGlide";
+import { crowns, solids } from "@/game/world/clearance";
 import type { Point3 } from "@/game/world/types";
 import { GUEST_WORLDS, type GuestWorld } from "./cast";
-import { PARTY, askForPhoto, closeAlbum, fetchedTo, isFree, leapAt, newParty, nextName, partyShot, rippleAt, tickParty, type PartyEvent, type PartyInput, type PartyState } from "./party";
-import { GUESTS, PARTY_START, QUINNS_CAMERA } from "./partyPlaces";
-import { STAR, photoShot } from "./photo";
+import { COMING, PARTY, askForPhoto, closeAlbum, isFree, leapAt, leaptTo, newParty, nextName, partyShot, rippleAt, tickParty, type PartyEvent, type PartyInput, type PartyState } from "./party";
+import { FAMILY_PLACES, GUESTS, PARTY_START, PARTY_WORLD, QUINNS_CAMERA } from "./partyPlaces";
+import { SCREENS, seen } from "@/test/screen";
+import { GREAT_CLOUD, PHOTO_PLACES, STAR, photoShot } from "./photo";
 
 const START: Point3 = { x: PARTY_START.x, y: PARTY_START.y, z: PARTY_START.z };
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -48,6 +51,35 @@ function visit(child: Child, { seconds = 90, fps = 30, taken = false, ready = ()
   return { party, milo, events, stages, when: (type: PartyEvent["type"]) => events.find((event) => event.type === type)?.at ?? NaN, count: (type: PartyEvent["type"]) => events.filter((event) => event.type === type).length };
 }
 
+describe("as he comes to the party", () => {
+  it("he sees all of it first, for a few seconds, while the clouds come down", () => {
+    const { stages, events } = visit(idle, { seconds: 12 });
+    expect(stages.map(({ stage }) => stage)).toEqual(["arrival", "party"]);
+    expect(stages[1].at).toBeGreaterThan(6);
+    expect(stages[1].at).toBeLessThan(8);
+    // Most of them are on their way before the camera is with Milo.
+    expect(events.filter((event) => event.type === "comes" && event.at < stages[1].at)).toHaveLength(GUEST_WORLDS.length);
+  });
+
+  it("and whoever wants to be off is off in a moment", () => {
+    const to = { x: PARTY_START.x + 3, z: PARTY_START.z - 6 };
+    const { stages, milo } = visit(() => ({ to }), { seconds: 5 });
+    expect(stages[1].stage).toBe("party");
+    // Long enough to see what there is, even with a thumb still on the stick from the flight.
+    expect(stages[1].at).toBeGreaterThan(2);
+    expect(stages[1].at).toBeLessThan(3);
+    expect(flat(milo, to)).toBeLessThan(0.1);
+  });
+
+  it("nobody is asked for anything before he is there, and Quinn does not call at once", () => {
+    const early = askForPhoto(newParty(0, false));
+    expect(early.asked).toBe(false);
+    const { stages, when } = visit(idle, { seconds: 30 });
+    expect(when("calls") - stages[1].at).toBeGreaterThan(4);
+    expect(when("calls") - stages[1].at).toBeLessThan(10);
+  });
+});
+
 describe("the families come to the party", () => {
   it("one after another, all of them in a few seconds", () => {
     const { events, when } = visit(idle, { seconds: 12 });
@@ -57,6 +89,22 @@ describe("the families come to the party", () => {
     for (let i = 1; i < comes.length; i++) expect(comes[i].at - comes[i - 1].at).toBeGreaterThan(0.25);
     expect(comes[17].at).toBeLessThan(6);
     expect(when("all-here")).toBe(comes[17].at);
+  });
+
+  it("first those who land where he is looking as he comes, one on either side by turns, and last those whom he does not see yet", () => {
+    const { events } = visit(idle, { seconds: 12 });
+    const order = events.flatMap((event) => (event.type === "comes" ? [event.world] : []));
+    order.slice(1).forEach((world, i) => expect(Math.sign(FAMILY_PLACES[world].x), `${world} after ${order[i]}`).toBe(-Math.sign(FAMILY_PLACES[order[i]].x)));
+    for (const [wide, high] of SCREENS) {
+      const aspect = wide / high;
+      const shot = partyShot(newParty(0, false), aspect)!;
+      /** How far from the middle of the picture they land: 1 is at its edge. */
+      const aside = order.map((world) => Math.abs(seen({ ...FAMILY_PLACES[world], y: START.y + 2 }, shot, aspect).x));
+      aside.forEach((far, i) => {
+        if (i < 6) expect(far, `${order[i]} at ${wide}x${high}`).toBeLessThan(1.08);
+        if (i > 1) expect(far, `${order[i]} after ${order[i - 2]} at ${wide}x${high}`).toBeGreaterThan(aside[i - 2] - 0.2);
+      });
+    }
   });
 
   it("each as soon as it is ready, and nobody waits for one that is not", () => {
@@ -157,14 +205,15 @@ describe("a hop at the party", () => {
 describe("the photograph", () => {
   it("everybody gathers, it clicks, somebody is missing, he comes to the star, it clicks again: the end", () => {
     const { stages, events, party, when, count } = visit(keen, { seconds: 60 });
-    expect(stages.map(({ stage }) => stage)).toEqual(["party", "gathering", "first", "missing", "smile", "second", "end", "back", "party"]);
+    expect(stages.map(({ stage }) => stage)).toEqual(["arrival", "party", "gathering", "first", "missing", "smile", "second", "end", "leaps", "back", "party"]);
     expect(events.flatMap((event) => (event.type === "click" ? [event.n] : []))).toEqual([1, 2]);
     // What cannot be steered is over in a few seconds.
     const long = (stage: string) => stages[stages.findIndex((s) => s.stage === stage) + 1].at - stages.find((s) => s.stage === stage)!.at;
     expect(long("gathering")).toBeLessThan(9);
     expect(long("first")).toBeLessThan(6);
     expect(long("smile") + long("second")).toBeLessThan(8);
-    expect(when("gather")).toBeLessThan(6);
+    expect(long("leaps")).toBeLessThan(2.5);
+    expect(when("gather")).toBeLessThan(9);
     expect(when("end")).toBeLessThan(40);
     expect(count("end")).toBe(1);
     expect(party.taken).toBe(1);
@@ -193,7 +242,7 @@ describe("the photograph", () => {
 
   it("is taken by itself if nobody touches anything, and he is fetched to the star", () => {
     const { stages, when, count, party } = visit(idle, { seconds: 120 });
-    expect(stages.map(({ stage }) => stage)).toEqual(["party", "gathering", "first", "missing", "fetched", "smile", "second", "end"]);
+    expect(stages.map(({ stage }) => stage)).toEqual(["arrival", "party", "gathering", "first", "missing", "fetched", "smile", "second", "end"]);
     expect(when("gather")).toBeGreaterThan(30);
     expect(when("gather")).toBeLessThan(60);
     expect(when("end")).toBeLessThan(100);
@@ -205,7 +254,7 @@ describe("the photograph", () => {
   it("does not come over a child who is busy with the others, but Quinn calls now and then", () => {
     const busy: Child = (_, __, now) => ({ to: GUESTS[Math.floor((now - 100) / 4) % GUESTS.length] });
     const { stages, count, events } = visit(busy, { seconds: 200 });
-    expect(stages).toHaveLength(1);
+    expect(stages.map(({ stage }) => stage)).toEqual(["arrival", "party"]);
     expect(count("calls")).toBeGreaterThan(2);
     expect(count("calls")).toBeLessThan(8);
     const calls = events.filter((event) => event.type === "calls").map((event) => event.at);
@@ -226,9 +275,26 @@ describe("the photograph", () => {
     expect(when("end")).toBeLessThan(100);
   });
 
-  it("carries him from where he is to the star, and nowhere else", () => {
+  it("ends with a leap back for him as for all the others: to the flower he came to first, where he sees the whole party again", () => {
+    const { events, stages, party } = visit(keen, { seconds: 60 });
+    const places = events.flatMap((event) => (event.type === "place" ? [event] : []));
+    const [beside, , last] = places;
+    expect(places).toHaveLength(3);
+    // Beside Quinn's camera for the first picture.
+    expect(flat(beside, QUINNS_CAMERA)).toBeLessThan(2.5);
+    // With his face to the great cloud, and all the families to his left and right.
+    const { x, y, z, yaw } = PARTY_START;
+    expect(last).toEqual({ type: "place", x, y, z, yaw, at: last.at });
+    expect(Math.abs(last.yaw)).toBeCloseTo(Math.PI, 5);
+    // From then on he may go.
+    expect(last.at).toBeCloseTo(stages.find(({ stage }) => stage === "back")!.at, 5);
+    expect(party.stage).toBe("party");
+    expect(party.from).toBeNull();
+  });
+
+  it("carries him from where he is to the star, and nowhere else but back", () => {
     const at = { x: 0, y: 0, z: 0 };
-    for (const stage of ["party", "gathering", "first", "missing", "smile", "second", "end", "back"] as const) expect(fetchedTo({ ...newParty(0, false), stage }, at), stage).toBeNull();
+    for (const stage of ["arrival", "party", "gathering", "first", "missing", "smile", "second", "end", "back"] as const) expect(leaptTo({ ...newParty(0, false), stage }, at), stage).toBeNull();
     let party: PartyState = { ...newParty(0, false), stage: "missing" };
     const milo = { x: 30, y: START.y, z: 40 };
     const input: PartyInput = { milo, hands: false, hopped: false, ready: () => true };
@@ -236,7 +302,7 @@ describe("the photograph", () => {
     let steps = 0;
     for (let i = 1; i < 900 && party.stage !== "smile"; i++) {
       party = tickParty(party, i / 30, input).state;
-      const now = fetchedTo(party, at);
+      const now = leaptTo(party, at);
       if (!now) continue;
       expect(Math.hypot(now.x - last.x, now.y - last.y, now.z - last.z)).toBeLessThan(1.6);
       last = { ...now };
@@ -270,7 +336,7 @@ describe("the photograph", () => {
 
   it("can be taken again, and then never by itself", () => {
     const again = visit(idle, { seconds: 200, taken: true });
-    expect(again.stages).toHaveLength(1);
+    expect(again.stages.map(({ stage }) => stage)).toEqual(["arrival", "party"]);
     expect(again.count("calls")).toBe(0);
     const twice = visit((party, milo, now) => (party.stage === "party" && party.taken === 1 && now > 160 ? { ask: true } : keen(party, milo, now)), { seconds: 120 });
     expect(twice.count("end")).toBe(2);
@@ -278,12 +344,12 @@ describe("the photograph", () => {
   });
 
   it("is asked for only at the party, and the last card closed only at the end", () => {
-    for (const stage of ["gathering", "first", "missing", "fetched", "smile", "second", "end"] as const) {
+    for (const stage of ["arrival", "gathering", "first", "missing", "fetched", "smile", "second", "end", "leaps", "back"] as const) {
       const party = { ...newParty(0, false), stage };
       expect(askForPhoto(party), stage).toBe(party);
       if (stage !== "end") expect(closeAlbum(party), stage).toBe(party);
     }
-    expect(closeAlbum({ ...newParty(0, false), stage: "end" }).stage).toBe("back");
+    expect(closeAlbum({ ...newParty(0, false), stage: "end" }).stage).toBe("leaps");
   });
 
   it("goes the same way at every speed of pictures", () => {
@@ -297,9 +363,9 @@ describe("the photograph", () => {
 describe("the camera at the party", () => {
   it("shows the whole picture while it is taken, and is with Milo whenever he may go", () => {
     for (const aspect of [16 / 9, 390 / 844]) {
-      for (const stage of ["gathering", "first", "fetched", "smile", "second", "end"] as const) {
+      for (const stage of ["gathering", "first", "fetched", "smile", "second", "end", "leaps"] as const) {
         const party = { ...newParty(0, false), stage };
-        expect(partyShot(party, aspect), stage).toEqual(photoShot(aspect));
+        if (stage !== "end" && stage !== "leaps") expect(partyShot(party, aspect), stage).toEqual(photoShot(aspect));
         expect(isFree(party), stage).toBe(false);
       }
       for (const stage of ["party", "missing", "back"] as const) {
@@ -307,6 +373,120 @@ describe("the camera at the party", () => {
         expect(partyShot(party, aspect), stage).toBeNull();
         expect(isFree(party), stage).toBe(true);
       }
+    }
+  });
+
+  it("shows all of the party as he comes: the great cloud with its face, the places of those by the way, and himself, and draws slowly nearer", () => {
+    for (const [wide, high] of SCREENS) {
+      const aspect = wide / high;
+      const name = `${wide}x${high}`;
+      const at = (since: number, calm = false) => partyShot({ ...newParty(0, false), now: since }, aspect, calm)!;
+      for (const shot of [at(0), at(PARTY.arrives.least)]) {
+        const inIt = (x: number, y: number, z: number, within = 0.98) => {
+          const point = seen({ x, y, z }, shot, aspect);
+          expect(Math.max(Math.abs(point.x), Math.abs(point.y)), `${name}: ${x}, ${y}, ${z}`).toBeLessThan(within);
+        };
+        inIt(0, GREAT_CLOUD.top, -20, 0.9);
+        inIt(START.x, START.y, START.z);
+        inIt(START.x, START.y + 1.6, START.z);
+        // And from so near that a child can make out who is there: the great cloud is three tenths of the picture high, or half of it wide.
+        const [top, foot] = [seen({ x: 0, y: GREAT_CLOUD.top, z: -21 }, shot, aspect).y, seen({ x: 0, y: START.y, z: -4 }, shot, aspect).y];
+        const [left, right] = [-GREAT_CLOUD.half, GREAT_CLOUD.half].map((x) => seen({ x, y: 6, z: -14 }, shot, aspect).x);
+        expect(Math.max((top - foot) / 2 / 0.3, (right - left) / 2 / 0.5), name).toBeGreaterThan(1);
+        // The first families to the left and to the right, on the ground and on their cloud.
+        for (const world of COMING.slice(0, 2)) for (const up of [0, 7]) inIt(FAMILY_PLACES[world].x * 0.93, START.y + up, FAMILY_PLACES[world].z);
+      }
+      // Never through a tree, the terminal, the tower or the balloon, whose basket may be as wide as its crown.
+      const things = [...crowns("airfield"), ...solids("airfield"), { ...PARTY_WORLD.balloon, reach: 4.5 }];
+      for (let t = 0; t <= PARTY.arrives.most; t += 0.5) {
+        const shot = at(t);
+        for (const thing of things) expect(flat(shot, thing) - thing.reach, `${name}: ${thing.x}, ${thing.z}`).toBeGreaterThan(2);
+        expect(shot.z).toBeGreaterThan(START.z + 6);
+      }
+      // Softly: no faster than a run at any moment, and hardly turning at all.
+      for (let t = 1 / 60; t <= PARTY.arrives.most; t += 1 / 60) {
+        const [a, b] = [at(t - 1 / 60), at(t)];
+        expect(Math.hypot(b.y - a.y, b.z - a.z) * 60, name).toBeLessThan(12);
+        const down = (shot: typeof a) => Math.atan2(shot.y - shot.lookY, shot.z - shot.lookZ);
+        expect(Math.abs(down(b) - down(a)) * 60, name).toBeLessThan(0.2);
+      }
+      // It is nearer to him at the end than at the start; with less motion it holds still.
+      expect(at(PARTY.arrives.most).z, name).toBeLessThan(at(0).z - 2.5);
+      expect(at(5, true)).toEqual(at(0, true));
+    }
+  });
+
+  it("draws back a little once the second picture is taken, for the lights over the great cloud, slowly and with everybody still in it", () => {
+    for (const [wide, high] of SCREENS) {
+      const aspect = wide / high;
+      const second = (now: number) => partyShot({ ...newParty(0, false), stage: "second", now }, aspect)!;
+      const [taken, last] = [photoShot(aspect), second(PARTY.cheers)];
+      let before = second(0);
+      for (let now = 0; now <= PARTY.cheers; now += 1 / 30) {
+        const shot = second(now);
+        // Not before the picture has been taken, and no faster than somebody walks.
+        if (now < 0.5) expect(shot).toEqual(taken);
+        expect(shot.z - before.z).toBeGreaterThanOrEqual(0);
+        expect((shot.z - before.z) * 30).toBeLessThan(5);
+        before = shot;
+      }
+      expect(last.z).toBeGreaterThan(taken.z + 4);
+      expect(partyShot({ ...newParty(0, false), stage: "end", now: 50 }, aspect)).toEqual(last);
+      for (const { who, x, y, z } of PHOTO_PLACES) {
+        const at = seen({ x, y, z }, last, aspect);
+        expect(Math.max(Math.abs(at.x), Math.abs(at.y)), who.id).toBeLessThan(1);
+      }
+      expect(seen({ x: 0, y: GREAT_CLOUD.top, z: -21 }, last, aspect).y).toBeLessThan(0.5);
+    }
+  });
+});
+
+describe("the camera as everybody leaps back", () => {
+  const closed = (): PartyState => closeAlbum({ ...newParty(0, false), stage: "end", now: 0 });
+  const input: PartyInput = { milo: START, hands: false, hopped: false, ready: () => false };
+  /** From the closing of the card to where he lands: where he is and what is seen. */
+  function leap(aspect: number, calm = false, fps = 60) {
+    let party = closed();
+    const way = [{ milo: { ...leaptTo(party, { x: 0, y: 0, z: 0 })! }, shot: { ...partyShot(party, aspect, calm)! }, at: 0 }];
+    for (let i = 1; i < 10 * fps; i++) {
+      party = tickParty(party, i / fps, input).state;
+      if (party.stage !== "leaps") break;
+      way.push({ milo: { ...leaptTo(party, { x: 0, y: 0, z: 0 })! }, shot: { ...partyShot(party, aspect, calm)! }, at: i / fps });
+    }
+    return way;
+  }
+  /** What is seen once it is with him: from behind him, where he has landed. */
+  const withHim = (milo: Point3, aspect: number) => orbit({ x: milo.x, y: milo.y + CAMERA.targetHeight, z: milo.z }, Math.PI, PARTY_WORLD.cameraPitch!, aspect < 1 ? CAMERA.portraitDistance : CAMERA.distance, { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0 });
+
+  it("goes ahead of him to where it will be behind him, softly, and has him in the picture all the way", () => {
+    for (const [wide, high] of SCREENS) {
+      const aspect = wide / high;
+      const name = `${wide}x${high}`;
+      const way = leap(aspect);
+      expect(way[0].shot).toEqual(partyShot({ ...newParty(0, false), stage: "end" }, aspect));
+      const last = way[way.length - 1];
+      const there = withHim(last.milo, aspect);
+      for (const key of ["x", "y", "z", "lookX", "lookY", "lookZ"] as const) expect(Math.abs(last.shot[key] - there[key]), `${name} ${key}`).toBeLessThan(0.35);
+      way.forEach(({ milo, shot }, i) => {
+        for (const up of [0, 1.7]) {
+          const at = seen({ ...milo, y: milo.y + up }, shot, aspect);
+          expect(Math.max(Math.abs(at.x), Math.abs(at.y)), `${name} ${i}`).toBeLessThan(0.95);
+        }
+        expect(Math.hypot(shot.x - milo.x, shot.y - milo.y - 1, shot.z - milo.z), `${name} ${i}`).toBeGreaterThan(8);
+        if (i === 0) return;
+        const before = way[i - 1].shot;
+        expect(Math.hypot(shot.x - before.x, shot.y - before.y, shot.z - before.z) * 60, name).toBeLessThan(11);
+        const down = (one: typeof shot) => Math.atan2(one.y - one.lookY, one.z - one.lookZ);
+        expect((Math.abs(down(shot) - down(before)) * 60 * 180) / Math.PI, name).toBeLessThan(35);
+      });
+    }
+  });
+
+  it("is there at once for whoever wants less motion", () => {
+    for (const aspect of [16 / 9, 9 / 16]) {
+      const way = leap(aspect, true);
+      for (const { shot } of way) expect(shot).toEqual(way[0].shot);
+      expect(way[0].shot.z).toBeCloseTo(withHim(way[way.length - 1].milo, aspect).z, 0);
     }
   });
 });

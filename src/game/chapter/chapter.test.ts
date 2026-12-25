@@ -107,14 +107,14 @@ describe("reward cards", () => {
   it("do not wait for ever for a family that is not ready", () => {
     const ready = (world: string) => world !== "moon";
     expect(cardsWait(partyAt(12, { ready }))).toBe(true);
-    expect(cardsWait(partyAt(PARTY.waits + 0.5, { ready }))).toBe(false);
+    expect(cardsWait(partyAt(PARTY.arrives.most + PARTY.waits + 0.5, { ready }))).toBe(false);
   });
 
   it("wait while the photograph is being taken, from the call until everybody is back", () => {
     const asked = (party: PartyState): PartyState => (party.stage === "party" && party.taken === 0 && party.now > 12 ? { ...party, asked: true } : party);
     expect(cardsWait(partyAt(12, { each: asked }))).toBe(false);
     for (const seconds of [12.5, 18, 21, 30, 50]) expect(cardsWait(partyAt(seconds, { each: asked })), `${seconds}`).toBe(true);
-    for (const stage of ["gathering", "first", "missing", "fetched", "smile", "second", "end", "back"] as const) {
+    for (const stage of ["arrival", "gathering", "first", "missing", "fetched", "smile", "second", "end", "leaps", "back"] as const) {
       const { party } = partyAt(12) as Extract<Chapter, { stage: "party" }>;
       expect(cardsWait({ stage: "party", party: { ...party, stage } }), stage).toBe(true);
     }

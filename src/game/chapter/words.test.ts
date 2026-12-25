@@ -57,6 +57,7 @@ const PARTY_EVENTS: Record<PartyEvent["type"], boolean> = {
   smile: true,
   end: true,
   place: false,
+  light: false,
 };
 
 /** Every event of whole flights by all sorts of children, with the sea as it was right after it. */

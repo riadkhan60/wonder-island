@@ -3,8 +3,8 @@ import { PLAYER } from "@/game/config/player";
 import { angleDelta } from "@/game/core/math";
 import type { Point3 } from "@/game/world/types";
 import { GUEST_WORLDS } from "./cast";
-import { newParty, type PartyState } from "./party";
-import { PartyCrowd } from "./partyCrowd";
+import { PARTY, newParty, type PartyState } from "./party";
+import { PartyCrowd, armsUp, cheerHop } from "./partyCrowd";
 import { FAMILY_PLACES, GUESTS, PARTY_START } from "./partyPlaces";
 import { PHOTO_PLACES, STAR } from "./photo";
 import { sizeOf } from "./sizes";
@@ -177,6 +177,32 @@ describe("everybody at the party", () => {
     expect(inStep).toBe(0);
     // They have calmed down before the last card comes.
     for (const place of PHOTO_PLACES) expect(crowd.at(place.who.id).hop, place.who.id).toBe(0);
+  });
+
+  it("throws up its arms just before it clicks, keeps them up as long as it cheers, and lets them down again before the last card", () => {
+    const at = (stage: PartyState["stage"], spent: number) => armsUp({ stage, since: 50, now: 50 + spent });
+    for (let t = 0; t < PARTY.smiles - 0.8; t += 0.1) expect(at("smile", t)).toBe(0);
+    expect(at("smile", PARTY.smiles - 0.05)).toBeGreaterThan(0.98);
+    for (let t = 0; t < 3; t += 0.1) expect(at("second", t)).toBeGreaterThan(0.95);
+    expect(at("second", PARTY.cheers)).toBe(0);
+    for (const stage of ["arrival", "party", "gathering", "first", "missing", "fetched", "end", "leaps", "back"] as const) expect(at(stage, 1), stage).toBe(0);
+    // Softly, up and down.
+    for (const [stage, lasts] of [["smile", PARTY.smiles], ["second", PARTY.cheers]] as const) for (let t = 0; t < lasts; t += 1 / 30) expect(Math.abs(at(stage, t + 1 / 30) - at(stage, t)), `${stage} at ${t}`).toBeLessThan(0.14);
+  });
+
+  it("hops lower and lower at the end of the cheering, and nobody is stood on the ground in the middle of a hop", () => {
+    for (const quicker of [-0.13, 0, 0.13]) {
+      for (let late = 0; late < 6; late += 0.4) {
+        const hop = (t: number) => cheerHop({ stage: "second", since: 50, now: 50 + t }, quicker, late);
+        let highest = 0;
+        for (let t = 0; t < PARTY.cheers; t += 1 / 60) {
+          highest = Math.max(highest, hop(t));
+          expect(Math.abs(hop(t + 1 / 60) - hop(t)), `${quicker} ${late} at ${t.toFixed(2)}`).toBeLessThan(0.075);
+        }
+        expect(highest).toBeGreaterThan(0.4);
+        expect(hop(PARTY.cheers - 0.1)).toBe(0);
+      }
+    }
   });
 
   it("makes way for him on the great cloud's steps too, if he looks for the star up there", () => {

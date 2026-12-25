@@ -973,7 +973,8 @@ export const useGameStore = create<GameState>()((set, get) => {
       const { chapter } = get();
       if (chapter?.stage !== "party") return;
       const party = closeAlbum(chapter.party);
-      if (party !== chapter.party) set({ chapter: { stage: "party", party } });
+      if (party === chapter.party) return;
+      set({ chapter: { stage: "party", party } });
     },
 
     startMinigame: (id) => {

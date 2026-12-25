@@ -122,10 +122,18 @@ coatsMaterial.name = "coats";
 coatsMaterial.depthWrite = false;
 export const COATS_ORDER = 1;
 
-export const propMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
-propMaterial.name = "prop";
-propMaterial.onBeforeCompile = addSeeThrough;
-propMaterial.customProgramCacheKey = () => "prop-see-through-2";
+const propProgram = () => "prop-see-through-2";
+
+/** A material for something single that could block the view and has a look of its own, such as a cloud. It takes the same shader program as every other prop. */
+export function newProp(name: string, look: THREE.MeshLambertMaterialParameters = {}): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, ...look });
+  material.name = name;
+  material.onBeforeCompile = addSeeThrough;
+  material.customProgramCacheKey = propProgram;
+  return material;
+}
+
+export const propMaterial = newProp("prop");
 
 export const sceneryMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
 sceneryMaterial.name = "scenery";

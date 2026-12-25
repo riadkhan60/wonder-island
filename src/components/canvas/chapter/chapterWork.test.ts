@@ -1,5 +1,6 @@
 /** What of the last chapter is got ready first: what she flies towards, then what she may turn to, one short step at a time; and at the party whoever comes next. */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import * as THREE from "three";
 import { GUEST_WORLDS, type GuestWorld } from "@/game/chapter/cast";
 import type { Chapter } from "@/game/chapter/chapter";
 import { COMING, newParty } from "@/game/chapter/party";
@@ -9,6 +10,7 @@ import { angleDelta } from "@/game/core/math";
 import type { WorldId } from "@/game/world/types";
 import { ALL_WORLDS } from "@/game/world/worlds";
 import { ace, fly } from "@/test/bigRescue";
+import { propMaterial } from "../lib/materials";
 import { simplifierReady } from "../lib/simplify";
 import { ChapterStock, isEnough, nextPiece, nameOf, type Piece } from "./chapterWork";
 
@@ -85,11 +87,11 @@ describe("what is made next, over the sea", () => {
 });
 
 describe("what is made next, at the party", () => {
-  it("is everybody, in the order in which they come, and last of all the airfield's own; no island any more", () => {
+  it("is everybody, in the order in which they come, with the airfield's own, who are there all the while, right after the first; no island any more", () => {
     const chapter: Chapter = { stage: "party", party: newParty(0, false) };
     const all = inOrder(chapter);
     expect([...COMING].sort()).toEqual([...GUEST_WORLDS].sort());
-    expect(all).toEqual([...COMING, "airfield" as const].map(family));
+    expect(all).toEqual([COMING[0], "airfield" as const, ...COMING.slice(1)].map(family));
     // It can begin with the first of them.
     expect(isEnough(chapter, new Set())).toBe(false);
     expect(isEnough(chapter, new Set([family(COMING[0])]))).toBe(true);
@@ -117,6 +119,13 @@ describe("the work itself", () => {
     expect(turns).toBeGreaterThan(first! * 5);
     for (const world of WORLDS) expect(stock.crowd.has(world), world).toBe(true);
     expect(stock.islets.has("forest")).toBe(false);
+    // Whoever stands between the camera and Milo melts away before him.
+    const drawn: THREE.Mesh[] = [];
+    stock.crowd.group.traverse((one) => {
+      if (one instanceof THREE.Mesh) drawn.push(one);
+    });
+    expect(drawn.length).toBeGreaterThanOrEqual(WORLDS.length);
+    for (const { material } of drawn) expect(material).toBe(propMaterial);
     // Once it is all there, there is nothing to do; and over the sea the islands are still wanted.
     expect(stock.turn(chapter, false, 20, 3)).toBe(true);
     expect(stock.turn(atSea(newSea([], 0)), false, 0, 3)).toBe(false);

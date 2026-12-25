@@ -15,7 +15,7 @@ import { angleDelta } from "@/game/core/math";
 import { PLANE } from "@/game/logic/plane";
 import type { WorldId } from "@/game/world/types";
 import { workFor } from "../lib/background";
-import { solidMaterial } from "../lib/materials";
+import { propMaterial } from "../lib/materials";
 import { CrowdMeshes } from "./crowdMeshes";
 import { familySteps } from "./families";
 import { IsletMeshes } from "./isletMeshes";
@@ -30,8 +30,8 @@ export const nameOf = ({ kind, world }: Piece): string => `${kind} ${world}`;
 
 const WORLDS: readonly WorldId[] = [HOME_ISLET.world, ...GUEST_WORLDS];
 const AT_SEA: readonly Piece[] = [...WORLDS.map((world): Piece => ({ kind: "islet", world })), ...GUEST_WORLDS.map((world): Piece => ({ kind: "family", world }))];
-/** In the order in which they come, and then those who live there. */
-const AT_THE_PARTY: readonly Piece[] = [...COMING, HOME_ISLET.world].map((world): Piece => ({ kind: "family", world }));
+/** In the order in which they come. Those who live there are about from the beginning, so that nobody but the very first comes before them. */
+const AT_THE_PARTY: readonly Piece[] = [COMING[0], HOME_ISLET.world, ...COMING.slice(1)].map((world): Piece => ({ kind: "family", world }));
 
 /** What lies this far to either side of the way she flies, in radians, is in the picture. */
 const BEFORE_HER = 1.05;
@@ -80,7 +80,8 @@ type Maker = (piece: Piece, simpler: boolean, stock: ChapterStock) => Iterator<v
 
 function* make({ kind, world }: Piece, simpler: boolean, stock: ChapterStock): Generator<void, (now: number) => void, void> {
   if (kind === "family") {
-    const family = yield* familySteps(world, simpler, solidMaterial);
+    // At the party whoever stands between the camera and Milo melts away, as everything does.
+    const family = yield* familySteps(world, simpler, propMaterial);
     return (now) => stock.crowd.add(family, now);
   }
   const levels = yield* isletSteps(isletOf(world), simpler);

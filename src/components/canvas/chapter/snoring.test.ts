@@ -9,7 +9,7 @@ import { fly } from "@/test/bigRescue";
 import { bounds, corners, facesOf, paintedIn, ready, triangles } from "@/test/models";
 import { GREAT_BLANKET } from "./clouds";
 import { CLOUDS, SNORES } from "./palette";
-import { CAP, SNORE, buildNightcap, cloudLook, greatLook, newLook, snoreLook } from "./snoring";
+import { CAP, SNORE, awakeLook, buildNightcap, cloudLook, greatLook, newLook, snoreLook } from "./snoring";
 
 const at = (over: Partial<SeaState["islands"]["snow"]>, now = 100): SeaState => {
   const sea = newSea([], 0);
@@ -85,6 +85,35 @@ describe("a cloud asleep", () => {
       if (was !== null) expect(Math.abs(tall - was), `at ${(now - 100).toFixed(2)}`).toBeLessThan(0.03);
       was = tall;
     }
+  });
+});
+
+describe("a cloud that is wide awake", () => {
+  const looks = (seed: number, seconds = 40) => Array.from({ length: seconds * 60 }, (_, i) => ({ now: i / 60, ...awakeLook(i / 60, seed, newLook()) }));
+
+  it("has all its colour and its eyes open, and blinks for a moment every few seconds, at times of its own", () => {
+    const shut = new Map<number, Set<number>>();
+    for (const seed of [0, 1, 7, 17]) {
+      const all = looks(seed);
+      expect(all.every(({ awake, up, away }) => awake === 1 && up === 0 && away === 0)).toBe(true);
+      expect(new Set(all.map(({ face }) => face))).toEqual(new Set(["awake", "blinking"]));
+      const blinks = all.filter(({ face }, i) => face === "blinking" && all[i - 1]?.face !== "blinking").length;
+      expect(blinks, `${seed}`).toBeGreaterThanOrEqual(8);
+      expect(blinks, `${seed}`).toBeLessThanOrEqual(16);
+      shut.set(seed, new Set(all.flatMap(({ face }, i) => (face === "blinking" ? [i] : []))));
+      // An eighth of a second or so, and not longer.
+      expect(shut.get(seed)!.size / blinks, `${seed}`).toBeLessThan(12);
+    }
+    for (const [a, one] of shut) for (const [b, other] of shut) if (a < b) expect([...one].filter((i) => other.has(i)).length / one.size, `${a} and ${b}`).toBeLessThan(0.5);
+  });
+
+  it("breathes lightly, and not in step with the next one", () => {
+    const [one, other] = [looks(3), looks(4)].map((all) => all.map(({ tall }) => tall));
+    expect(Math.max(...one)).toBeGreaterThan(1.01);
+    expect(Math.max(...one)).toBeLessThan(1.03);
+    expect(Math.min(...one)).toBeLessThan(0.99);
+    expect(Math.max(...one.map((tall, i) => Math.abs(tall - other[i])))).toBeGreaterThan(0.01);
+    for (const { tall, wide } of looks(3)) expect(Math.abs(wide * wide * tall - 1)).toBeLessThan(0.02);
   });
 });
 

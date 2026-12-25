@@ -120,6 +120,7 @@ export function partyWords(event: PartyEvent): ActionWords | null {
     case "end":
       return say("The End! Thank you, Milo!", "cheer");
     case "comes":
+    case "light":
     case "place":
       return null;
   }

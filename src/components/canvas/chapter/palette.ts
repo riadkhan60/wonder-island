@@ -20,6 +20,9 @@ export const CLOUDS = {
   pompom: "#ffd24a",
 } as const;
 
+/** The steps of the great cloud at the party, from the first to the last: up through a pale rainbow. */
+export const STAIRS = ["#ffcedb", "#ffd1c0", "#ffd9ae", "#f8e5a6", "#daedb2", "#bbf0cb", "#adf0ea", "#b1e8ff", "#c3ddff", "#d9d6ff", "#f2d1fc"] as const;
+
 /** The bubbles of a snore, and the note in each. */
 export const SNORES = { tint: "#e9e2ff", edge: "#8f74dc", rim: "#ffffff", shine: "#ffffff", note: "#5b43a8" } as const;
 

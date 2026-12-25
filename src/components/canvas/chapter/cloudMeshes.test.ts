@@ -4,6 +4,8 @@ import * as THREE from "three";
 import { GUEST_WORLDS, type GuestWorld } from "@/game/chapter/cast";
 import { BOAT } from "@/game/chapter/sea";
 import { onCloud } from "@/game/chapter/seats";
+import { facesOf } from "@/test/models";
+import { propMaterial } from "../lib/materials";
 import { BLANKET, GREAT_BLANKET, PUFFS_EACH, boatOf, faceAt, rollsOf } from "./clouds";
 import { CloudMeshes, type CloudsShown, type DrawnCloud } from "./cloudMeshes";
 import { CLOUDS, TINTS } from "./palette";
@@ -20,10 +22,14 @@ const eye = (x: number, y: number, z: number, to: [number, number, number]) => {
 const cloud = (world: GuestWorld, over: Partial<DrawnCloud> = {}): DrawnCloud => ({ ...newLook(), world, x: 0, y: BOAT.deck, z: 0, yaw: 0, boat: 0, ...over });
 const none: CloudsShown = { clouds: [], great: null, puffs: [] };
 const meshesOf = (meshes: CloudMeshes) => Object.fromEntries(meshes.group.children.map((mesh) => [mesh.name, mesh as THREE.InstancedMesh]));
-/** The puffs of the only cloud there is, whichever of the two shapes they have. */
+/** The shapes that puffs are drawn in, the finest first. */
+const SHAPES = ["near", "middle", "far"] as const;
+/** The puffs of the only cloud there is, whichever shape they have. */
 const puffsOf = (meshes: CloudMeshes) => {
-  const { near, far } = meshesOf(meshes);
-  return near.visible ? near : far;
+  const all = meshesOf(meshes);
+  const drawn = SHAPES.map((name) => all[name]).filter((mesh) => mesh.visible);
+  expect(drawn).toHaveLength(1);
+  return drawn[0];
 };
 const placesIn = (mesh: THREE.InstancedMesh) =>
   Array.from({ length: mesh.count }, (_, i) => {
@@ -37,21 +43,28 @@ const placesIn = (mesh: THREE.InstancedMesh) =>
   });
 
 describe("the clouds as they are drawn", () => {
-  it("are nothing at all where there are none, and never more draws than nine", () => {
+  it("are nothing at all where there are none, and never more draws than ten", () => {
     const meshes = new CloudMeshes();
     meshes.draw(none, eye(0, 20, 60, [0, 0, 0]));
-    expect(meshes.group.children.length).toBeLessThanOrEqual(9);
+    expect(meshes.group.children.length).toBeLessThanOrEqual(10);
     expect(meshes.group.children.filter((mesh) => mesh.visible)).toEqual([]);
+  });
+
+  it("melt away where one comes between the camera and Milo, with their faces and all", () => {
+    for (const mesh of new CloudMeshes().group.children as THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]) {
+      const { material } = mesh;
+      expect(material.onBeforeCompile, mesh.name).toBe(propMaterial.onBeforeCompile);
+      expect(material.customProgramCacheKey(), mesh.name).toBe(propMaterial.customProgramCacheKey());
+    }
   });
 
   it("have every puff where it belongs, turned with the cloud", () => {
     const meshes = new CloudMeshes();
     const one = cloud("castle", { x: 12, y: 6, z: -8, yaw: 0.7, boat: 1, awake: 1, face: "awake" });
     meshes.draw({ ...none, clouds: [one] }, eye(12, 16, 40, [12, 6, -8]));
-    const { near, far, rolls } = meshesOf(meshes);
-    expect(near.count).toBe(PUFFS_EACH);
-    expect(far.visible).toBe(false);
-    placesIn(near).forEach(({ at, size, yaw, color }, i) => {
+    const { rolls } = meshesOf(meshes);
+    expect(puffsOf(meshes).count).toBe(PUFFS_EACH);
+    placesIn(puffsOf(meshes)).forEach(({ at, size, yaw, color }, i) => {
       const puff = boatOf("castle")[i];
       const to = onCloud(one, { ...puff, yaw: 0 }, { x: 0, y: 0, z: 0, yaw: 0 });
       expect(at.distanceTo(new THREE.Vector3(to.x, to.y, to.z)), `puff ${i}`).toBeLessThan(1e-4);
@@ -65,20 +78,40 @@ describe("the clouds as they are drawn", () => {
     placesIn(rolls).forEach(({ size }, i) => expect(size.x).toBeCloseTo(rollsOf("castle")[i].sx, 4));
   });
 
-  it("are left out as soon as they are out of sight, and rougher from afar", () => {
+  it("are left out as soon as they are out of sight, and rougher the further off they are", () => {
     const meshes = new CloudMeshes();
-    const clouds = [cloud("forest"), cloud("snow", { z: -160 }), cloud("beach", { z: 260 }), cloud("reef", { x: 600, z: 0 })];
+    const clouds = [cloud("forest", { z: 16 }), cloud("meadow", { z: -8 }), cloud("snow", { z: -160 }), cloud("beach", { z: 260 }), cloud("reef", { x: 600, z: 0 })];
     meshes.draw({ ...none, clouds }, eye(0, 14, 50, [0, 5, -100]));
-    const { near, far, asleep } = meshesOf(meshes);
-    expect([near.count, far.count]).toEqual([PUFFS_EACH, PUFFS_EACH]);
-    expect(asleep.count).toBe(2);
-    expect(near.geometry.index!.count).toBeGreaterThan(far.geometry.index!.count * 2);
+    const { near, middle, far, asleep } = meshesOf(meshes);
+    expect([near.count, middle.count, far.count]).toEqual([PUFFS_EACH, PUFFS_EACH, PUFFS_EACH]);
+    expect(asleep.count).toBe(3);
+    expect(near.geometry.index!.count).toBeGreaterThan(middle.geometry.index!.count * 1.6);
+    expect(middle.geometry.index!.count).toBeGreaterThan(far.geometry.index!.count * 1.6);
     // One that only its rim is to be seen of is there all the same.
     const camera = eye(0, 14, 50, [0, 5, -100]);
     for (const x of [30, 45, 60]) {
       meshes.draw({ ...none, clouds: [cloud("forest", { x, z: 0 })] }, camera);
       const rim = new THREE.Vector3(x - 19, 3, 0).project(camera);
-      if (Math.abs(rim.x) < 1) expect(near.count + far.count, `${x} m aside`).toBe(PUFFS_EACH);
+      if (Math.abs(rim.x) < 1) expect(near.count + middle.count + far.count, `${x} m aside`).toBe(PUFFS_EACH);
+    }
+  });
+
+  it("show no corners: wherever a shape is used, its faces are out by no more than a point or two on a phone", () => {
+    const meshes = new CloudMeshes();
+    /** How far the flat faces of a shape lie inside the ball it stands for. */
+    const inside = ({ geometry }: THREE.InstancedMesh) => 1 - Math.min(...facesOf(geometry).map(({ middle }) => middle.length()));
+    const biggest = Math.max(...GUEST_WORLDS.flatMap((world) => boatOf(world).map(({ sx, sz }) => Math.max(sx, sz))));
+    const used = new Map<string, number>();
+    for (let away = 14; away < 90; away += 0.5) {
+      meshes.draw({ ...none, clouds: [cloud("castle", { boat: 1 })] }, eye(0, BOAT.deck, away, [0, BOAT.deck, 0]));
+      const { name } = puffsOf(meshes);
+      if (!used.has(name)) used.set(name, away);
+    }
+    expect([...used.keys()]).toEqual(SHAPES);
+    for (const name of ["middle", "far"]) {
+      // The nearest puff of a cloud is so much nearer than its middle. On a phone on its side 390 points are the height of the picture.
+      const from = used.get(name)! - 11;
+      expect((inside(meshesOf(meshes)[name]) * biggest * 390) / (2 * Math.tan((25 * Math.PI) / 180) * from), name).toBeLessThan(2.4);
     }
   });
 
@@ -90,7 +123,7 @@ describe("the clouds as they are drawn", () => {
       const all = meshesOf(meshes);
       expect(["asleep", "yawning", "awake", "blinking"].filter((name) => all[name].visible)).toEqual([face]);
       const [mine] = placesIn(all[face]);
-      const [front] = placesIn(all.near);
+      const [front] = placesIn(puffsOf(meshes));
       expect(mine.matrix.elements.every((value, i) => Math.abs(value - front.matrix.elements[i]) < 1e-5)).toBe(true);
       expect(mine.size.x).toBeCloseTo(faceAt("peaks", one.boat).sx * 0.95, 4);
     }
@@ -131,9 +164,9 @@ describe("the clouds as they are drawn", () => {
   it("have the great one among them, with its nightcap, wherever it floats to", () => {
     const meshes = new CloudMeshes();
     meshes.draw({ ...none, great: { ...newLook(), x: 0, y: BOAT.deck + 10, z: 0, yaw: Math.PI / 2 } }, eye(60, 24, 0, [0, 10, 0]));
-    const { near, far, great: finest, cap, asleep } = meshesOf(meshes);
+    const { near, middle, far, great: finest, cap, asleep } = meshesOf(meshes);
     // Smoother than any other as long as it is near.
-    expect([finest.count, near.count, far.count]).toEqual([GREAT_BLANKET.length, 0, 0]);
+    expect([finest.count, near.count + middle.count, far.count]).toEqual([GREAT_BLANKET.length, 0, 0]);
     expect(asleep.count).toBe(1);
     expect(cap.visible).toBe(true);
     const [face] = placesIn(asleep);
@@ -143,7 +176,7 @@ describe("the clouds as they are drawn", () => {
     // Its hem is seen against the sea from much further off than any other cloud's is.
     for (const [away, counts] of [[120, [GREAT_BLANKET.length, 0, 0]], [260, [0, 0, GREAT_BLANKET.length]]] as const) {
       meshes.draw({ ...none, great: { ...newLook(), x: 0, y: BOAT.deck, z: 0, yaw: 0 } }, eye(0, 24, away, [0, 10, 0]));
-      expect([finest.count, near.count, far.count], `${away} m`).toEqual(counts);
+      expect([finest.count, near.count + middle.count, far.count], `${away} m`).toEqual(counts);
     }
     meshes.draw(none, eye(60, 24, 0, [0, 10, 0]));
     expect(cap.visible).toBe(false);
@@ -157,8 +190,7 @@ describe("the clouds as they are drawn", () => {
       { x: 0, y: 5, z: 4, size: 0, world: "beach" as const },
     ];
     meshes.draw({ ...none, puffs }, eye(0, 12, 30, [0, 9, 0]));
-    const { near } = meshesOf(meshes);
-    const all = placesIn(near);
+    const all = placesIn(puffsOf(meshes));
     expect(all.length).toBeGreaterThanOrEqual(4);
     const over = ({ at, size }: (typeof all)[number], x: number, z: number) => at.y + size.y * Math.sqrt(Math.max(0, 1 - ((x - at.x) / size.x) ** 2 - ((z - at.z) / size.z) ** 2));
     for (const { x, y, z } of puffs.slice(0, 2)) {
@@ -176,7 +208,7 @@ describe("the clouds as they are drawn", () => {
     for (const from of [30, 400]) {
       meshes.draw({ clouds, puffs, great: { ...newLook(), x: 0, y: 7, z: -10, yaw: 0 } }, eye(0, 30, from, [0, 5, -10]));
       const all = meshesOf(meshes);
-      expect(all.near.count + all.far.count).toBeGreaterThanOrEqual(18 * PUFFS_EACH + GREAT_BLANKET.length + 82);
+      expect(all.near.count + all.middle.count + all.far.count).toBeGreaterThanOrEqual(18 * PUFFS_EACH + GREAT_BLANKET.length + 82);
       expect(all.rolls.count).toBe(GUEST_WORLDS.reduce((sum, world) => sum + rollsOf(world).length, 0));
     }
     expect(BLANKET).toHaveLength(PUFFS_EACH);

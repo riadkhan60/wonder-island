@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { blobSize, coatsMaterial, COATS_ORDER, propMaterial, roadMaterial, solidMaterial } from "./materials";
+import { blobSize, coatsMaterial, COATS_ORDER, newProp, propMaterial, roadMaterial, solidMaterial } from "./materials";
 
 describe("the soft shadow under something off the ground", () => {
   it("is its full size on the ground, and grows steadily smaller the higher up it is, to a little over half its size four metres up and no smaller", () => {
@@ -65,5 +65,19 @@ describe("what steps aside when it comes between the camera and Milo", () => {
     const placed = vertexShader.indexOf("#include <batching_vertex>");
     expect(placed).toBeGreaterThan(-1);
     expect(shader.vertexShader.indexOf("#include <batching_vertex>")).toBeLessThan(height);
+  });
+});
+
+describe("a prop with a look of its own", () => {
+  it("melts away before Milo as every other does, with the same program, and leaves the others as they are", () => {
+    const clouds = newProp("clouds", { emissive: "#7f93c4", emissiveIntensity: 0.35 });
+    expect(clouds.name).toBe("clouds");
+    expect(clouds.emissive.getHexString()).toBe("7f93c4");
+    expect(clouds.emissiveIntensity).toBe(0.35);
+    expect(clouds.vertexColors).toBe(true);
+    expect(clouds.onBeforeCompile).toBe(propMaterial.onBeforeCompile);
+    expect(clouds.customProgramCacheKey()).toBe(propMaterial.customProgramCacheKey());
+    expect(propMaterial.name).toBe("prop");
+    expect(propMaterial.emissive.getHexString()).toBe("000000");
   });
 });

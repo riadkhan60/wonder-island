@@ -80,9 +80,11 @@ function tiltOf({ x, z, yaw }: Pick<Plane, "x" | "z" | "yaw">): { pitch: number;
   };
 }
 
-/** Where a friend's plane stands about while nobody flies it: near the spot kept for it, with its three wheels on the ground. */
-export function parkedPlace(id: AirfieldFriendId): Place {
-  const { x, z, yaw } = PARKED_PLANES.find((plane) => plane.id === id)!;
+/** Where a friend's plane stands about while nobody flies it. */
+export const parkedPlace = (id: AirfieldFriendId): Place => standsAt(PARKED_PLANES.find((plane) => plane.id === id)!);
+
+/** How a plane stands at a spot: with its three wheels on the ground. */
+export function standsAt({ x, z, yaw }: Point2 & { yaw: number }): Place {
   const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
   const [front, right, left] = LEGS.map(([across, along]) => AIRFIELD_SKY.roads.support(x + across * cos + along * sin, z - across * sin + along * cos));
   const [[, ahead], [beside, behind]] = LEGS;

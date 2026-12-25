@@ -10,7 +10,7 @@
 import { PLAYER } from "@/game/config/player";
 import { angleDelta, clamp, expDamp, smoothstep } from "@/game/core/math";
 import type { Point2, Point3 } from "@/game/world/types";
-import { rippleAt, type PartyStage, type PartyState } from "./party";
+import { PARTY, rippleAt, type PartyStage, type PartyState } from "./party";
 import { guestAt, type Whereabouts } from "./partyMoves";
 import { PHOTO_PLACES } from "./photo";
 import { sizeOf } from "./sizes";
@@ -34,8 +34,25 @@ const LANDS = 0.4;
 /** How everybody cheers when the second picture is taken: how high they hop, how fast, and for how long. */
 const CHEER = { high: 0.45, fast: 7.5, last: 3.6 } as const;
 
+/** Everybody's arms go up just before it clicks with everybody in the picture: from so long before it, until so long. */
+const ARMS = { from: 0.75, until: 0.2 } as const;
+
+/** How far everybody has their arms up for that picture, from 0 to 1, and Milo with them. */
+export function armsUp({ stage, now, since }: Pick<PartyState, "stage" | "now" | "since">): number {
+  const spent = now - since;
+  if (stage === "smile") return smoothstep(PARTY.smiles - ARMS.from, PARTY.smiles - ARMS.until, spent);
+  return stage === "second" ? smoothstep(PARTY.cheers, CHEER.last, spent) : 0;
+}
+
+/** How high somebody hops as everybody cheers, each a little `quicker` than the next and `late` by some of a hop. */
+export function cheerHop({ stage, now, since }: Pick<PartyState, "stage" | "now" | "since">, quicker = 0, late = 0): number {
+  const t = now - since;
+  if (stage !== "second" || t > CHEER.last) return 0;
+  return CHEER.high * smoothstep(0, 0.5, t) * smoothstep(CHEER.last, CHEER.last - 0.8, t) * Math.abs(Math.sin(t * CHEER.fast * (1 + quicker) + late));
+}
+
 /** In these he runs about, and they have eyes for him. */
-const LOOKING: readonly PartyStage[] = ["party", "missing", "back"];
+const LOOKING: readonly PartyStage[] = ["arrival", "party", "missing", "back"];
 
 class Person {
   readonly figure: Figure;
@@ -81,7 +98,7 @@ class Person {
     this.turn += clamp(step, -LOOK.most * dt, LOOK.most * dt);
     figure.yaw += this.turn;
 
-    figure.hop = figure.on === "ground" ? Math.max(rippleAt(party, figure, now), this.cheers(party)) : 0;
+    figure.hop = figure.on === "ground" ? Math.max(rippleAt(party, figure, now), cheerHop(party, 0.13 * this.side, figure.x * 1.7)) : 0;
   }
 
   /** Steps to the side of his way, and out of his reach in any case. `dx`, `dz` is where their place is from Milo. */
@@ -113,12 +130,6 @@ class Person {
       this.x *= WAY.most / beside;
       this.z *= WAY.most / beside;
     }
-  }
-
-  private cheers({ stage, now, since }: PartyState): number {
-    if (stage !== "second" || now - since > CHEER.last) return 0;
-    const t = now - since;
-    return CHEER.high * smoothstep(0, 0.5, t) * smoothstep(CHEER.last, CHEER.last - 0.8, t) * Math.abs(Math.sin(t * CHEER.fast * (1 + 0.13 * this.side) + this.figure.x * 1.7));
   }
 }
 

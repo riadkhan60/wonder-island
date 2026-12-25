@@ -27,7 +27,7 @@ const view = (far = 12, over: Partial<CrowdView> = {}, x = 0): CrowdView => {
   camera.lookAt(x, 1, 0);
   camera.updateMatrixWorld();
   camera.updateProjectionMatrix();
-  return { camera, sight: { scale: sightScale(390 * 1.5, 50), tolerance: 1.5 }, now: 100, calm: false, ...over };
+  return { camera, sight: { scale: sightScale(390 * 1.5, 50), tolerance: 1.5 }, most: CROWD_DETAIL.sea, now: 100, calm: false, ...over };
 };
 /** What is drawn of a family: how big each piece is, where its joint is, and how it is turned. */
 function pieces(family: Family) {
@@ -176,15 +176,10 @@ describe("everybody in the picture", () => {
     crowd.dispose();
   });
 
-  it("beats the dragonflies' wings, and casts shadows only where that is wanted", () => {
+  it("beats the dragonflies' wings", () => {
     const garden = makeFamily("garden");
     const crowd = new CrowdMeshes();
-    crowd.castShadows(true);
     crowd.add(garden, -10);
-    // Whoever comes later as well.
-    expect(garden.mesh.castShadow).toBe(true);
-    crowd.castShadows(false);
-    expect(garden.mesh.castShadow).toBe(false);
     const flyer = membersOf("garden").find((who) => who.id.startsWith("glint"))!;
     const wing = (now: number) => {
       crowd.draw([person(flyer.id, "garden")], view(8, { now }));
@@ -227,9 +222,11 @@ describe("everybody in the picture", () => {
     families.forEach((family) => crowd.add(family, -10));
     const everybody = ALL_WORLDS.flatMap(({ id }) => membersOf(id).map((who) => person(who.id, id)));
     everybody.forEach((one, i) => Object.assign(one, { x: ((i % 24) - 11.5) * 0.9, z: -Math.floor(i / 24) * 2 }));
-    for (let i = 0; i < 3; i++) crowd.draw(everybody, view(14));
-    expect(crowd.triangles).toBeGreaterThan(60_000);
-    expect(crowd.triangles).toBeLessThanOrEqual(CROWD_DETAIL.most);
+    for (const most of [CROWD_DETAIL.sea, CROWD_DETAIL.party]) {
+      for (let i = 0; i < 3; i++) crowd.draw(everybody, view(14, { most, sight: { scale: sightScale(780, 50), tolerance: 1.5 } }));
+      expect(crowd.triangles).toBeGreaterThan(60_000);
+      expect(crowd.triangles).toBeLessThanOrEqual(most);
+    }
     expect(families.reduce((sum, family) => sum + pieces(family).reduce((all, piece) => all + piece.triangles, 0), 0)).toBe(crowd.triangles);
     const levels = everybody.map(({ who, world }) => families.find((family) => family.world === world)!.levelOf(who));
     const [front, back] = [levels.slice(0, 24), levels.slice(-24)].map((row) => row.reduce((sum, level) => sum + level, 0));

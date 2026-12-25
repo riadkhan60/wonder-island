@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { PLAYER } from "@/game/config/player";
+import { CAMERA, PLAYER } from "@/game/config/player";
 import { angleDelta, distanceToSegment2D } from "@/game/core/math";
 import { solids } from "@/game/world/clearance";
 import type { Point2 } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { walkableFromStart } from "@/test/places";
+import { SCREENS, seen } from "@/test/screen";
 import { EVERYBODY, EXTRAS, GUEST_WORLDS, HOSTS, type GuestWorld } from "./cast";
-import { BUTTERCUP_PLACE, CAKE, FAMILY_PLACES, GUESTS, PARTY_START, PARTY_WORLD, QUINNS_CAMERA } from "./partyPlaces";
-import { GREAT_CLOUD, GREAT_STEPS, STAR, onTheSteps } from "./photo";
+import { BUTTERCUP_PLACE, CAKE, FAMILY_PLACES, GUESTS, LANTERN_POLES, PARTY_START, PARTY_WORLD, POLE, QUINNS_CAMERA, WAY_LAMPS } from "./partyPlaces";
+import { GREAT_CLOUD, GREAT_STEPS, STAR, onTheSteps, photoShot } from "./photo";
 import { sizeOf } from "./sizes";
 
 const flat = (a: Point2, b: Point2) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -21,6 +22,7 @@ const things: (Point2 & { what: string; round: number })[] = [
   { what: "Buttercup", ...BUTTERCUP_PLACE, round: 2.6 },
   { what: "the cake", ...CAKE, round: CAKE.radius },
   { what: "the camera", ...QUINNS_CAMERA, round: 0.5 },
+  ...LANTERN_POLES.flat().map((pole, i) => ({ what: `pole ${i}`, ...pole, round: POLE.radius })),
 ];
 
 describe("the families at the party", () => {
@@ -137,6 +139,46 @@ describe("the airfield on the evening of the party", () => {
     expect(onTheSteps(-40, -23)).toBe(-Infinity);
   });
 
+  it("has lanterns down both sides of the way, over his head, and none of them in the photograph on any screen", () => {
+    expect(LANTERN_POLES).toHaveLength(2);
+    const walls = solids("airfield");
+    for (const [i, side] of LANTERN_POLES.entries()) {
+      expect(side.length).toBeGreaterThan(2);
+      for (const [k, pole] of side.entries()) {
+        // The one side is the other in a mirror.
+        expect(pole).toEqual({ x: -LANTERN_POLES[1 - i][k].x, z: LANTERN_POLES[1 - i][k].z });
+        for (const wall of walls) expect(flat(wall, pole) - wall.reach).toBeGreaterThan(1.2);
+        if (k === 0) continue;
+        const before = side[k - 1];
+        expect(flat(pole, before)).toBeGreaterThan(6);
+        expect(flat(pole, before)).toBeLessThan(10);
+        for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+          for (const up of [2.5, POLE.high + 0.4]) {
+            const point = { x: before.x + (pole.x - before.x) * t, y: PARTY_START.y + up, z: before.z + (pole.z - before.z) * t };
+            for (const [wide, high] of SCREENS) {
+              const { x, y, far } = seen(point, photoShot(wide / high), wide / high);
+              expect(far < 0 || Math.max(Math.abs(x), Math.abs(y)) > 1.04, `${JSON.stringify(point)} at ${wide}x${high}`).toBe(true);
+            }
+          }
+        }
+      }
+    }
+    expect(POLE.high).toBeGreaterThan(4);
+  });
+
+  it("has little lamps beside the way that lead from him to the golden star", () => {
+    for (const { x, z } of WAY_LAMPS) {
+      expect(Math.abs(x)).toBeGreaterThan(3.6);
+      expect(Math.abs(x)).toBeLessThan(6);
+      expect(z).toBeLessThan(PARTY_START.z);
+      expect(z).toBeGreaterThan(STAR.z + 2);
+      expect(WAY_LAMPS).toContainEqual({ x: -x, z });
+      for (const thing of things) expect(flat(thing, { x, z }) - thing.round, thing.what).toBeGreaterThan(1);
+      for (const { who, ...at } of standing) expect(flat(at, { x, z }) - reach(who), who.id).toBeGreaterThan(1);
+    }
+    expect(WAY_LAMPS.length).toBeGreaterThan(8);
+  });
+
   it("begins south of it all, with Quinn beside the way to the star", () => {
     expect(PARTY_WORLD.spawn).toMatchObject({ x: PARTY_START.x, z: PARTY_START.z, yaw: PARTY_START.yaw });
     expect(Math.cos(PARTY_START.yaw)).toBeCloseTo(-1, 5);
@@ -147,5 +189,19 @@ describe("the airfield on the evening of the party", () => {
     expect(off).toBeGreaterThan(1.6);
     expect(flat(quinn, QUINNS_CAMERA)).toBeLessThan(2.4);
     expect(distanceToSegment2D(QUINNS_CAMERA.x, QUINNS_CAMERA.z, PARTY_START.x, PARTY_START.z, STAR.x, STAR.z)).toBeGreaterThan(1.1);
+  });
+
+  it("has the great cloud smile over his head as he sets out, and is still seen from over the heads of those round him", () => {
+    const pitch = PARTY_WORLD.cameraPitch ?? CAMERA.pitch;
+    for (const [wide, high] of SCREENS) {
+      const aspect = wide / high;
+      const far = aspect < 1 ? CAMERA.portraitDistance : CAMERA.distance;
+      const [lookX, lookY, lookZ] = [PARTY_START.x, PARTY_START.y + CAMERA.targetHeight, PARTY_START.z];
+      const shot = { x: lookX, y: lookY + far * Math.sin(pitch), z: lookZ + far * Math.cos(pitch), lookX, lookY, lookZ };
+      expect(seen({ x: 0, y: GREAT_CLOUD.top - 1, z: GREAT_CLOUD.back + 3 }, shot, aspect).y, `${wide}x${high}`).toBeLessThan(0.98);
+      expect(shot.y - PARTY_START.y).toBeGreaterThan(3.5);
+    }
+    // As far as he could tilt it himself.
+    expect(pitch).toBeGreaterThan(CAMERA.minPitch);
   });
 });

@@ -85,6 +85,8 @@ const beside = (island: GuestWorld): void => {
   useGameStore.setState({ chapter: { stage: "sea", sea: { ...sea(), plane, target: island } } });
 };
 const EVERYBODY_HERE = PARTY.first + 17 * PARTY.every + PARTY.late + 0.2;
+/** By then he has seen all of the party from afar, and may run into it. */
+const MAY_GO = PARTY.arrives.least + 0.2;
 
 beforeEach(() => {
   gameEvents.clear();
@@ -252,7 +254,7 @@ describe("out over the sea", () => {
     expect(sea().phase).toBe("done");
     arrive();
     expect(chapters).toEqual([{ stage: "party", again: false }]);
-    expect(party().stage).toBe("party");
+    expect(party().stage).toBe("arrival");
     expect(party().taken).toBe(0);
     expect(runtime.player).toMatchObject({ x: PARTY_START.x, z: PARTY_START.z });
     expect(runtime.player.y).toBeCloseTo(PARTY_WORLD.groundHeight(PARTY_START.x, PARTY_START.z), 6);
@@ -293,11 +295,17 @@ describe("at the party", () => {
     flyTo("party");
   });
 
-  it("the ticket leads straight there, and Milo runs about as he likes", () => {
+  it("the ticket leads straight there, he sees all of it from afar, and then Milo runs about as he likes", () => {
     expect(game().chapter?.stage).toBe("party");
-    expect(isInputBlocked(game())).toBe(false);
     const seen = record("party-event");
-    celebrate(EVERYBODY_HERE);
+    celebrate(PARTY.arrives.least - 0.2);
+    expect(party().stage).toBe("arrival");
+    expect(isInputBlocked(game())).toBe(true);
+    expect(actionNow(game())).toBeNull();
+    celebrate(0.4);
+    expect(party().stage).toBe("party");
+    expect(isInputBlocked(game())).toBe(false);
+    celebrate(EVERYBODY_HERE - MAY_GO);
     expect(seen.filter((event) => event.type === "comes")).toHaveLength(18);
     expect(party().now).toBe(runtime.time);
   });
@@ -383,9 +391,17 @@ describe("at the party", () => {
     expect(party().stage).toBe("end");
     expect(isInputBlocked(game())).toBe(true);
     expect(game().celebrations).toEqual([]);
+    runtime.teleport = null;
     game().closeAlbum();
-    expect(party().stage).toBe("back");
+    // He leaps back with all the others, and only then may he go.
+    expect(party().stage).toBe("leaps");
+    expect(isInputBlocked(game())).toBe(true);
+    expect(runtime.teleport).toBeNull();
+    celebrate(4, {}, () => party().stage === "back");
     expect(isInputBlocked(game())).toBe(false);
+    // With his face to the great cloud: so the camera is behind him in the south, and not in the cloud.
+    expect(PARTY_START.yaw).toBe(Math.PI);
+    expect(runtime.teleport).toMatchObject(PARTY_START);
     celebrate(PARTY.back + 0.2);
     expect(party().stage).toBe("party");
     expect(game().celebrations).toHaveLength(1);
@@ -394,8 +410,10 @@ describe("at the party", () => {
 
   it("closing the album does nothing at any other time", () => {
     const before = game().chapter;
+    runtime.teleport = null;
     game().closeAlbum();
     expect(game().chapter).toBe(before);
+    expect(runtime.teleport).toBeNull();
     flyTo("airfield");
     game().closeAlbum();
     expect(game().chapter).toBeNull();
@@ -404,6 +422,7 @@ describe("at the party", () => {
   it("Suki flies the big rescue with him once more after the photograph, and the balloon goes to every island", () => {
     begin({ done: takePhotograph(HOME) });
     flyTo("party");
+    celebrate(MAY_GO);
     game().setNearbyNpc("suki");
     game().interact();
     expect(game().dialog?.script.action).toEqual({ type: "fly", to: "sea" });
@@ -421,7 +440,7 @@ describe("at the party", () => {
   });
 
   it("nobody's game begins at the party", () => {
-    celebrate(1);
+    celebrate(MAY_GO);
     for (const { id } of PARTY_WORLD.npcs) {
       game().setNearbyNpc(id);
       game().interact();

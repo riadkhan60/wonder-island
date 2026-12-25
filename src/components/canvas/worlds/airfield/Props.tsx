@@ -8,6 +8,7 @@ import { runtime } from "@/game/state/runtime";
 import { BRIDGES, CUSHIONS, HAT_BOXES, STRIPED_TENTS, WINDMILL } from "@/game/world/airfield/layout";
 import { HANGARS } from "@/game/world/airfield/sites";
 import { propMaterial } from "../../lib/materials";
+import type { Solid } from "../../lib/solids";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, StepCollider } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
@@ -79,16 +80,17 @@ function TentRoofs() {
  * hangars, the control tower, the terminal with its terrace and the hat boxes
  * to hop up, the windmill, the lighthouse, the tallest pine, Milo's own home,
  * the pier, the footbridge to the lighthouse, the three striped tents, the
- * spiral hedge, the Big Fan and the cushion to land on.
+ * spiral hedge, the Big Fan and the cushion to land on. On the evening of the
+ * party other things stop him there than on every other day (`solids`).
  */
-export function AirfieldProps() {
+export function AirfieldProps({ solids = buildSolids }: { solids?: () => readonly Solid[] }) {
   return (
     <>
       <Places />
       <Sails />
       <HangarRoofs />
       <TentRoofs />
-      <SolidBodies build={buildSolids} />
+      <SolidBodies build={solids} />
       <SolidBodies build={buildFloors} />
       <Bouncer spec={CUSHIONS[0]} build={buildCushion} />
       {/* The hat boxes are drawn with the terminal beside them. */}

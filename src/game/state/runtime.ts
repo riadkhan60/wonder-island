@@ -76,6 +76,8 @@ export interface CarryRuntime {
   speed: number;
   /** How many times as big he is drawn as anywhere else, where what carries him is a toy on a map; as big as ever if nothing is said. */
   size?: number;
+  /** How far his arms are up for joy while he only stands there, from 0 to 1; they hang down if nothing is said. */
+  cheer?: number;
   /** Where his paws hold on, in his own frame: the paw on his -x side first. Standing, he holds nothing. */
   grips: [CarryGrip, CarryGrip];
 }

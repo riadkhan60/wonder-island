@@ -4,6 +4,7 @@
  */
 import { holdJump, input, queueJump } from "@/game/input/input";
 import { layoutStage, MINIGAMES, stageShape } from "@/game/logic/minigames";
+import { useAlbum } from "@/game/state/album";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { usePhotoStore } from "@/game/state/photos";
@@ -30,8 +31,8 @@ interface DebugView {
   /** Where the camera is, which way it looks, and how far down, in radians. */
   camera: () => { x: number; y: number; z: number; yaw: number; down: number };
   stats: () => FrameStats;
-  /** Every mesh in the scene with its triangles (all copies together) and its number of copies, heaviest first. */
-  breakdown: () => { name: string; triangles: number; meshes: number }[];
+  /** Every mesh in the scene with its triangles (all copies together) and its number of copies, heaviest first, and how many of them are drawn for the picture and for the sun's shadows. */
+  breakdown: () => { name: string; triangles: number; meshes: number; picture: number; shadow: number }[];
 }
 
 let view: DebugView | null = null;
@@ -105,6 +106,7 @@ export function installDebugBridge(): () => void {
     settings: useSettingsStore,
     /** The photographs of Photo Flight that have been developed. */
     photos: usePhotoStore,
+    album: useAlbum,
     runtime,
     input,
     events: gameEvents,

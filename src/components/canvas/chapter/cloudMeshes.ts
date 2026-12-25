@@ -1,7 +1,7 @@
 /**
- * Draws all the clouds of the last chapter: hundreds of puffs in two draws,
- * the finer shape for those near by, and one draw for each kind of face that
- * is to be seen. Whatever is out of sight is left out. No React in here.
+ * Draws all the clouds of the last chapter: hundreds of puffs in three draws,
+ * in the finer shapes the nearer they are, and one draw for each kind of face
+ * that is to be seen. Whatever is out of sight is left out. No React in here.
  */
 import * as THREE from "three";
 import { GUEST_WORLDS, type GuestWorld } from "@/game/chapter/cast";
@@ -9,7 +9,7 @@ import type { CloudPlace } from "@/game/chapter/parade";
 import { BOAT } from "@/game/chapter/sea";
 import { smoothstep } from "@/game/core/math";
 import type { Point3 } from "@/game/world/types";
-import { solidMaterial } from "../lib/materials";
+import { newProp, propMaterial } from "../lib/materials";
 import { BLANKET, FACES, GREAT_BLANKET, PUFFS_EACH, blended, buildFace, buildPuff, buildRoll, rollsOf, type Puff } from "./clouds";
 import { CLOUDS, TINTS } from "./palette";
 import { CAP, buildNightcap, type CloudLook } from "./snoring";
@@ -36,8 +36,9 @@ export interface CloudsShown {
   puffs: readonly DrawnPuff[];
 }
 
-/** From nearer than this the finer puffs are drawn, and the finest of the great cloud, which is so big that its hem would show corners from much further off. */
-const NEAR_BY = 48;
+/** From nearer than this the finest puffs are drawn, then the middling ones, and beyond that the simplest; and those of the great cloud, which is so big that its hem would show corners from much further off. */
+const NEAR_BY = 22;
+const MIDDLE_BY = 48;
 const GREAT_BY = 110;
 /** How far a cloud reaches from its middle, at the most: asleep, awake, the great one, and a small puff. */
 const REACH = { blanket: 23, boat: 12, great: 38, small: 2 } as const;
@@ -56,9 +57,8 @@ const MOST_PUFFS = GUEST_WORLDS.length * PUFFS_EACH + GREAT_BLANKET.length + 90 
 const MOST_ROLLS = GUEST_WORLDS.reduce((sum, world) => sum + rollsOf(world).length, 0);
 const MOST_FACES = GUEST_WORLDS.length + 1;
 
-/** Clouds are bright even on the side the sun does not reach. */
-const cloudMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: "#7f93c4", emissiveIntensity: 0.35 });
-cloudMaterial.name = "clouds";
+/** What every cloud of the last chapter is drawn with. They are bright even on the side the sun does not reach, and at the party they melt away where one comes between the camera and Milo. */
+export const cloudMaterial = newProp("clouds", { emissive: "#7f93c4", emissiveIntensity: 0.35 });
 
 const forAll = (hexes: Readonly<Record<GuestWorld, string>>) => Object.fromEntries(GUEST_WORLDS.map((world) => [world, new THREE.Color(hexes[world])])) as Record<GuestWorld, THREE.Color>;
 const TINT = forAll(TINTS);
@@ -143,13 +143,14 @@ const shape: Puff[] = BLANKET.map((puff) => ({ ...puff }));
 export class CloudMeshes {
   readonly group = new THREE.Group();
   private readonly near = new Copies("near", buildPuff(3), cloudMaterial, MOST_PUFFS, true);
+  private readonly middle = new Copies("middle", buildPuff(2), cloudMaterial, MOST_PUFFS, true);
   private readonly far = new Copies("far", buildPuff(1), cloudMaterial, MOST_PUFFS, true);
   /** The great one is so big that anything simpler has corners. */
   private readonly finest = new Copies("great", buildPuff(5), cloudMaterial, GREAT_BLANKET.length, true);
   private readonly rolls = new Copies("rolls", buildRoll(), cloudMaterial, MOST_ROLLS, true);
-  private readonly faces = Object.fromEntries(FACES.map((face) => [face, new Copies(face, buildFace(face), solidMaterial, MOST_FACES, false)])) as Record<(typeof FACES)[number], Copies>;
-  private readonly cap = new THREE.Mesh(buildNightcap(), solidMaterial);
-  private readonly all: readonly Copies[] = [this.near, this.far, this.finest, this.rolls, ...FACES.map((face) => this.faces[face])];
+  private readonly faces = Object.fromEntries(FACES.map((face) => [face, new Copies(face, buildFace(face), propMaterial, MOST_FACES, false)])) as Record<(typeof FACES)[number], Copies>;
+  private readonly cap = new THREE.Mesh(buildNightcap(), propMaterial);
+  private readonly all: readonly Copies[] = [this.near, this.middle, this.far, this.finest, this.rolls, ...FACES.map((face) => this.faces[face])];
 
   constructor() {
     this.cap.name = "cap";
@@ -169,13 +170,13 @@ export class CloudMeshes {
       if (!sees(cloud, reach)) continue;
       const share = Math.max(0, Math.min(1, cloud.awake));
       tint.copy(ASLEEP).lerp(TINT[cloud.world], share);
-      this.cloud(cloud, blended(cloud.world, cloud.boat, shape), cloud.boat, tint, this.near, NEAR_BY);
+      this.cloud(cloud, blended(cloud.world, cloud.boat, shape), cloud.boat, tint, this.puffsFor(ball.radius));
       this.rows(cloud, tint);
     }
     this.cap.visible = great !== null && sees(great, REACH.great);
     if (great && this.cap.visible) {
       tint.copy(ASLEEP).lerp(GREAT, great.awake);
-      this.cloud(great, GREAT_BLANKET, 0, tint, this.finest, GREAT_BY);
+      this.cloud(great, GREAT_BLANKET, 0, tint, nearerThan(GREAT_BY + ball.radius) ? this.finest : this.far);
       this.wear(great);
     }
     for (const { x, y, z, size, world } of puffs) {
@@ -183,19 +184,23 @@ export class CloudMeshes {
       ball.center.set(x, y, z);
       ball.radius = REACH.small;
       if (!frustum.intersectsSphere(ball)) continue;
-      const into = eye.distanceToSquared(ball.center) < NEAR_BY * NEAR_BY ? this.near : this.far;
+      const into = this.puffsFor(0);
       for (const puff of SMALL) into.add(x + puff.x * size, y + puff.y * size, z + puff.z * size, 0, 1, puff.sx * size, puff.sy * size, puff.sz * size, TINT[world]);
     }
     for (const copies of this.all) copies.end();
   }
 
-  /** The puffs of one cloud and its face. `boat` is how far it is one that carries somebody, and `fine` what it is made of from nearer than `by`. */
-  private cloud(at: Point3 & CloudLook & { yaw: number }, puffs: readonly Puff[], boat: number, color: THREE.Color, fine: Copies, by: number): void {
+  /** The shape for the puffs that reach so far round the middle of the ball. */
+  private puffsFor(reach: number): Copies {
+    return nearerThan(NEAR_BY + reach) ? this.near : nearerThan(MIDDLE_BY + reach) ? this.middle : this.far;
+  }
+
+  /** The puffs of one cloud, which go `into` a shape, and its face. `boat` is how far it is one that carries somebody. */
+  private cloud(at: Point3 & CloudLook & { yaw: number }, puffs: readonly Puff[], boat: number, color: THREE.Color, into: Copies): void {
     const [sin, cos] = [Math.sin(at.yaw), Math.cos(at.yaw)];
     const { tall, wide } = at;
     // From where it is stretched: the water it lies on, or its own deck.
     const from = -BOAT.deck * (1 - boat);
-    const into = eye.distanceToSquared(ball.center) < (by + ball.radius) ** 2 ? fine : this.far;
     puffs.forEach(({ x, y, z, sx, sy, sz }, i) => {
       const [px, py, pz] = [x * wide, from + (y - from) * tall, z * wide];
       const [wx, wy, wz] = [at.x + px * cos + pz * sin, at.y + py, at.z - px * sin + pz * cos];
@@ -225,6 +230,9 @@ export class CloudMeshes {
     this.cap.geometry.dispose();
   }
 }
+
+/** Whether the ball that was looked at last is so near to whoever looks. */
+const nearerThan = (far: number): boolean => eye.distanceToSquared(ball.center) < far * far;
 
 /** Whether anything within so many metres of a cloud's middle can be seen. It leaves the ball it has looked at for whoever asks how far off that is. */
 function sees({ x, y, z }: Point3, reach: number): boolean {

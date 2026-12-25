@@ -10,14 +10,19 @@
  * Nothing here can go wrong, and there is no hurry: nothing is counted that
  * a child could see run out, and what cannot be steered is over in seconds.
  */
-import { clamp, lerp } from "@/game/core/math";
+import { clamp, lerp, smoothstep } from "@/game/core/math";
+import { CAMERA, viewAngle } from "@/game/config/player";
+import { orbit } from "@/game/logic/cameraGlide";
 import type { ShotRuntime } from "@/game/state/runtime";
 import type { Point2, Point3 } from "@/game/world/types";
 import { GUEST_WORLDS, type GuestWorld } from "./cast";
-import { GUESTS, PARTY_START, QUINNS_CAMERA, type Guest } from "./partyPlaces";
+import { GUESTS, PARTY_START, PARTY_WORLD, QUINNS_CAMERA, type Guest } from "./partyPlaces";
 import { STAR, photoShot } from "./photo";
+import { begunBetween } from "./softLights";
 
 export const PARTY = {
+  /** For so long he sees all of the party as he comes: at least, whatever is touched, and at the most. */
+  arrives: { least: 2.4, most: 7 },
   /** The first family's cloud sets out, and then one every so many seconds. */
   first: 0.5,
   every: 0.3,
@@ -29,7 +34,7 @@ export const PARTY = {
   near: 3.2,
   sooner: 0.4,
   named: 1.2,
-  /** Quinn calls for the first time, and then every so often. */
+  /** Quinn calls for the first time so long after he may go off, and then every so often. */
   calls: 8,
   again: 40,
   /** So long after the last touch the photograph is taken all the same. */
@@ -46,10 +51,10 @@ export const PARTY = {
   searches: 36,
   /** How near the star is near enough. */
   star: 1.5,
-  /** Everybody smiles; everybody cheers; everybody leaps back. */
+  /** Everybody smiles; everybody cheers; everybody is back in their place, so long after him. */
   smiles: 2.2,
   cheers: 4,
-  back: 5,
+  back: 3,
   /** How long a leap over so many metres takes. */
   leaps: (far: number): number => 0.9 + 0.28 * Math.sqrt(far),
 } as const;
@@ -59,8 +64,14 @@ const RIPPLE = { after: 0.15, speed: 9, reach: 32, high: 0.62, time: 0.5 } as co
 /** So many of his hops are remembered, for so long. */
 const HOPS = { most: 4, last: RIPPLE.after + RIPPLE.reach / RIPPLE.speed + RIPPLE.time } as const;
 
-/** The party goes on; everybody leaps to their place; the first picture is looked at; Milo is missing; he is fetched; everybody smiles; the second picture, and everybody cheers; "The End"; everybody leaps back. */
-export type PartyStage = "party" | "gathering" | "first" | "missing" | "fetched" | "smile" | "second" | "end" | "back";
+/**
+ * Milo comes, and sees all of it; the party goes on; everybody leaps to their
+ * place; the first picture is looked at; Milo is missing; he is fetched;
+ * everybody smiles; the second picture, and everybody cheers; the end, until
+ * the card with it is closed; everybody leaps back, and he with them; he may
+ * go again, while the last of them land.
+ */
+export type PartyStage = "arrival" | "party" | "gathering" | "first" | "missing" | "fetched" | "smile" | "second" | "end" | "leaps" | "back";
 
 export interface Hop extends Point2 {
   at: number;
@@ -89,6 +100,8 @@ export interface PartyState {
   /** When everybody was last called together for the photograph, and when they last went back to the party. */
   gathered: number;
   left: number;
+  /** When the second picture was last taken: from then on they cheer. */
+  cheered: number;
   /** How many photographs have been taken. */
   taken: number;
 }
@@ -105,6 +118,8 @@ export type PartyEvent =
   | { type: "fetched" }
   | { type: "smile" }
   | { type: "end" }
+  /** A soft light opens in the sky (see softLights): which one. */
+  | { type: "light"; n: number }
   /** Milo is stood somewhere. */
   | { type: "place"; x: number; y: number; z: number; yaw: number };
 
@@ -121,8 +136,18 @@ export interface PartyInput {
 /** While these last no family sets out any more. */
 const LAST_MOMENT: readonly PartyStage[] = ["fetched", "smile", "second", "end"];
 
-/** In this order the families come, so that they come from all sides. */
-export const COMING: readonly GuestWorld[] = [0, 9, 3, 12, 6, 15, 1, 10, 4, 13, 7, 16, 2, 11, 5, 14, 8, 17].map((i) => GUEST_WORLDS[i]);
+/** In this order the families come: one on either side by turns, and those first whom he sees coming down as he comes to the party himself. */
+export const COMING: readonly GuestWorld[] = [
+  ["beach", "city"],
+  ["moon", "canyon"],
+  ["reef", "peaks"],
+  ["snow", "castle"],
+  ["jungle", "town"],
+  ["meadow", "garden"],
+  ["forest", "funfair"],
+  ["savanna", "railway"],
+  ["valley", "harbour"],
+].flat() as GuestWorld[];
 
 /** The how-many-eth of their family somebody is to hop off. */
 const TURN: ReadonlyMap<string, number> = new Map(GUEST_WORLDS.flatMap((world) => GUESTS.filter((guest) => guest.who.world === world).map((guest, i) => [guest.who.id, i] as const)));
@@ -131,6 +156,8 @@ const TURN: ReadonlyMap<string, number> = new Map(GUEST_WORLDS.flatMap((world) =
 const BESIDE = { x: QUINNS_CAMERA.x - 1.5, y: PARTY_START.y, z: QUINNS_CAMERA.z + 0.8, yaw: Math.PI } as const;
 /** On the star, with his face to the camera. */
 const MIDDLE = { x: STAR.x, y: PARTY_START.y, z: STAR.z, yaw: 0 } as const;
+/** Where he leaps to when he does not go himself: to the star, if he has to be fetched; and with everybody else back to the party, to the flower from which he saw all of it when he came. */
+const LEAPS_TO: { readonly [stage in PartyStage]?: Point3 & { yaw: number } } = { fetched: MIDDLE, leaps: PARTY_START };
 
 const flat = (a: Point2, b: Point2): number => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -140,7 +167,7 @@ export function newParty(now: number, taken: boolean): PartyState {
     now,
     came: Object.fromEntries(GUEST_WORLDS.map((world) => [world, null])) as PartyState["came"],
     next: now + PARTY.first,
-    stage: "party",
+    stage: "arrival",
     since: now,
     asked: false,
     near: null,
@@ -151,6 +178,7 @@ export function newParty(now: number, taken: boolean): PartyState {
     from: null,
     gathered: -Infinity,
     left: -Infinity,
+    cheered: -Infinity,
     taken: taken ? 1 : 0,
   };
 }
@@ -167,12 +195,49 @@ export function askForPhoto(party: PartyState): PartyState {
 
 /** The card with the picture is closed: everybody goes back to the party. */
 export function closeAlbum(party: PartyState): PartyState {
-  return party.stage === "end" ? { ...party, stage: "back", since: party.now, left: party.now, idle: 0 } : party;
+  return party.stage === "end" ? { ...party, stage: "leaps", since: party.now, left: party.now, from: MIDDLE, idle: 0 } : party;
 }
 
-/** From where to look: at the whole picture while it is taken, or null for wherever Milo is. */
-export function partyShot(party: PartyState, aspect: number): Readonly<ShotRuntime> | null {
-  return isFree(party) ? null : photoShot(aspect);
+/** Once the second picture is taken the camera draws back a little and looks up, for the sky over the great cloud: from when, for how long, and how far. */
+const DRAWS_BACK = { after: 0.9, time: 2.6, back: 7, up: 1, higher: 2.5 } as const;
+
+/**
+ * How all of the party is seen as he comes: from the south, from so far away
+ * that so much of it to either side of the apron is in the picture on a screen
+ * of any shape, and the higher the further away. Meanwhile the camera goes so
+ * much of the way to him, or to so near behind him.
+ */
+const ARRIVAL = { side: 20.5, apron: 3, nearest: 42, up: 3, rises: 0.15, lookY: 5.2, lookZ: -5, comes: 0.35, near: 9.5 } as const;
+
+function arrivalShot(aspect: number, spent: number): Readonly<ShotRuntime> {
+  const { side, apron, nearest, up, rises, lookY, lookZ, comes, near } = ARRIVAL;
+  const wide = Math.tan((viewAngle(aspect) * Math.PI) / 360) * aspect;
+  const far = Math.max(nearest, apron + side / wide);
+  const z = lerp(far, PARTY_START.z + near, comes * smoothstep(0, PARTY.arrives.most, spent));
+  return { x: 0, y: PARTY_START.y + up + rises * z, z, lookX: 0, lookY, lookZ };
+}
+
+/** While everybody leaps back the camera goes ahead of Milo, in so many seconds, to where it will be behind him. */
+const GOES_BACK = 2.1;
+const landing: ShotRuntime = { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0 };
+
+/** From where to look: at all of the party as he comes, at the whole picture while it is taken, on his leap back at where he lands, or null for wherever Milo is. With less motion (`calm`) the camera does not travel. */
+export function partyShot(party: PartyState, aspect: number, calm = false): Readonly<ShotRuntime> | null {
+  if (isFree(party)) return null;
+  const { stage } = party;
+  const spent = party.now - party.since;
+  if (stage === "arrival") return arrivalShot(aspect, calm ? 0 : spent);
+  const shot = photoShot(aspect);
+  const { after, time, back, up, higher } = DRAWS_BACK;
+  const t = stage === "end" || stage === "leaps" ? 1 : stage === "second" ? smoothstep(after, after + time, spent) : 0;
+  if (t === 0) return shot;
+  const drawn = { ...shot, y: shot.y + up * t, z: shot.z + back * t, lookY: shot.lookY + higher * t };
+  if (stage !== "leaps") return drawn;
+  const far = aspect < 1 ? CAMERA.portraitDistance : CAMERA.distance;
+  orbit({ ...PARTY_START, y: PARTY_START.y + CAMERA.targetHeight }, PARTY_START.yaw, PARTY_WORLD.cameraPitch ?? CAMERA.pitch, far, landing);
+  const gone = calm ? 1 : smoothstep(0, GOES_BACK, spent);
+  for (const key of ["x", "y", "z", "lookX", "lookY", "lookZ"] as const) drawn[key] = lerp(drawn[key], landing[key], gone);
+  return drawn;
 }
 
 /** When somebody has hopped off their family's cloud and stands on the ground, or null before the cloud has set out. */
@@ -219,10 +284,16 @@ export function leapAt<P extends Point3>(from: Point3, to: Point3, t: number, ou
   return out;
 }
 
-/** Where Milo is on his leap to the star, or null when nobody is fetching him. */
-export function fetchedTo<P extends Point3>({ stage, since, now, from }: PartyState, out: P): P | null {
-  if (stage !== "fetched" || !from) return null;
-  return leapAt(from, MIDDLE, clamp((now - since) / PARTY.leaps(flat(from, MIDDLE)), 0, 1), out);
+/** How much of a leap of Milo's is over, from 0 to 1, or null when he is on none. */
+export function leapOf({ stage, since, now, from }: Pick<PartyState, "stage" | "since" | "now" | "from">): number | null {
+  const to = LEAPS_TO[stage];
+  return to && from ? clamp((now - since) / PARTY.leaps(flat(from, to)), 0, 1) : null;
+}
+
+/** Where Milo is on a leap to the star or back from it, or null when he is on none. */
+export function leaptTo<P extends Point3>(party: Pick<PartyState, "stage" | "since" | "now" | "from">, out: P): P | null {
+  const t = leapOf(party);
+  return t === null ? null : leapAt(party.from!, LEAPS_TO[party.stage]!, t, out);
 }
 
 const isOnTheStar = (milo: Point3): boolean => flat(milo, STAR) <= PARTY.star && Math.abs(milo.y - MIDDLE.y) < 1.2;
@@ -267,6 +338,12 @@ export function tickParty(before: PartyState, now: number, { milo, hands, hopped
   };
   const spent = now - party.since;
   switch (party.stage) {
+    case "arrival":
+      if (spent >= (hands ? PARTY.arrives.least : PARTY.arrives.most)) {
+        party.says = now + PARTY.calls;
+        enter("party");
+      }
+      break;
     case "party": {
       if (party.asked || (party.taken === 0 && party.idle >= PARTY.itself)) {
         Object.assign(party, { asked: false, near: null, gathered: now });
@@ -305,7 +382,7 @@ export function tickParty(before: PartyState, now: number, { milo, hands, hopped
       }
       break;
     case "fetched":
-      if (!party.from || spent >= PARTY.leaps(flat(party.from, MIDDLE))) {
+      if ((leapOf(party) ?? 1) >= 1) {
         party.from = null;
         enter("smile", { type: "place", ...MIDDLE }, { type: "smile" });
       }
@@ -313,6 +390,7 @@ export function tickParty(before: PartyState, now: number, { milo, hands, hopped
     case "smile":
       if (spent >= PARTY.smiles && areInPlace(party)) {
         party.taken++;
+        party.cheered = now;
         enter("second", { type: "click", n: 2 });
       }
       break;
@@ -321,9 +399,16 @@ export function tickParty(before: PartyState, now: number, { milo, hands, hopped
       break;
     case "end":
       break;
+    case "leaps":
+      if ((leapOf(party) ?? 1) >= 1) {
+        party.from = null;
+        enter("back", { type: "place", ...PARTY_START });
+      }
+      break;
     case "back":
       if (spent >= PARTY.back) enter("party");
       break;
   }
+  for (const n of begunBetween(party, before.now, now)) events.push({ type: "light", n });
   return { state: party, events };
 }

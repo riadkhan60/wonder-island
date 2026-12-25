@@ -46,23 +46,12 @@ const place = new THREE.Matrix4();
 export class Family {
   /** How many triangles are drawn of all of them in this picture. */
   triangles = 0;
-  private readonly asShown: number[] = [];
 
   constructor(
     readonly world: WorldId,
     readonly mesh: THREE.BatchedMesh,
     private readonly members: ReadonlyMap<string, Member>,
-  ) {
-    // A shadow shows nothing that the simplest shape lacks: the sun sees everybody in that, and the camera as they are shown.
-    mesh.onBeforeShadow = (...sun) => {
-      this.shapeEach(({ instance, levels }) => {
-        this.asShown[instance] = mesh.getGeometryIdAt(instance);
-        return levels[levels.length - 1];
-      });
-      THREE.BatchedMesh.prototype.onBeforeShadow.apply(mesh, sun);
-      this.shapeEach(({ instance }) => this.asShown[instance]);
-    };
-  }
+  ) {}
 
   /** Starts a picture, with nobody shown yet. */
   begin(): void {
@@ -103,10 +92,6 @@ export class Family {
     return this.of(id).level;
   }
 
-  castShadows(cast: boolean): void {
-    this.mesh.castShadow = cast;
-  }
-
   dispose(): void {
     this.mesh.dispose();
   }
@@ -122,10 +107,6 @@ export class Family {
     if (this.mesh.getGeometryIdAt(instance) !== shape) this.mesh.setGeometryIdAt(instance, shape);
     this.mesh.setMatrixAt(instance, at);
     this.mesh.setVisibleAt(instance, true);
-  }
-
-  private shapeEach(pick: (piece: Member["pieces"][number]) => number): void {
-    for (const { pieces } of this.members.values()) for (const piece of pieces) this.mesh.setGeometryIdAt(piece.instance, pick(piece));
   }
 }
 
@@ -190,8 +171,8 @@ export interface Onlooker {
   weights: readonly number[];
 }
 
-/** So many triangles of the whole crowd there are in one picture at the most. The rest of the picture has as many again. */
-export const CROWD_DETAIL = { most: 170_000 } as const;
+/** So many triangles of the whole crowd there are in one picture at the most: out over the sea, and at the party, where the airfield with all that is on it has to be drawn as well. */
+export const CROWD_DETAIL = { sea: 170_000, party: 105_000 } as const;
 /** How much simpler they go at a time where they are too much. */
 const COARSER = 1.25;
 

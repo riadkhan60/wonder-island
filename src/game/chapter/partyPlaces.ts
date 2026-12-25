@@ -27,6 +27,18 @@ export const QUINNS_CAMERA: Point2 = { x: 1.4, z: 16.6 };
 export const BUTTERCUP_PLACE = { x: -11.4, z: 4, yaw: 0.55 } as const;
 export const CAKE = { x: 11.6, z: 3.4, radius: 1.8 } as const;
 
+/** The poles that the lanterns are strung between, from one to the next down each side of the way: they are none of them in the photograph. */
+export const LANTERN_POLES: readonly (readonly Point2[])[] = [-1, 1].map((side) => [
+  { x: side * 14.4, z: 24 },
+  { x: side * 14.4, z: 16 },
+  { x: side * 14.4, z: 8 },
+  { x: side * 15, z: -0.6 },
+]);
+/** How high such a pole is, and how thick at its foot. */
+export const POLE = { high: 5, radius: 0.2 } as const;
+/** Little lamps on the ground on both sides of the way: they lead from where he comes in to the golden star. */
+export const WAY_LAMPS: readonly Point2[] = [-1, 1].flatMap((side) => [22, 18, 14, 10, 6, 2].map((z) => ({ x: side * 5.2, z })));
+
 /** The airfield's own friends, on both sides of the way: Suki by the plane, Rufus by the cake, Quinn by her camera. */
 const FRIENDS: Readonly<Record<AirfieldFriendId, Point2>> = {
   suki: { x: -7, z: 7.6 },
@@ -105,10 +117,14 @@ const gliders: readonly Guest[] = HOSTS.filter((one) => one.kind === "little").m
 /** All who have come, family by family, and Suki's gliders. The airfield's seven friends are drawn where they are, as in every world. */
 export const GUESTS: readonly Guest[] = [...GUEST_WORLDS.flatMap(family), ...gliders];
 
+/** How far down the camera looks as he sets out: less than on other days, for the great cloud's face, the lanterns and the clouds with all the families are up there. */
+const LOOKS_UP = 0.22;
+
 /** The airfield on the evening of the party: the same island, with its friends about the apron, the great cloud's steps to stand on, and nothing to be found or done that would call Milo away. */
 export const PARTY_WORLD: World = createWorld({
   ...AIRFIELD,
   spawn: PARTY_START,
+  cameraPitch: LOOKS_UP,
   npcs: NPCS.map((npc) => {
     const at = FRIENDS[npc.id as AirfieldFriendId];
     return { ...npc, ...at, y: terrainHeight(at.x, at.z), yaw: Math.atan2(PARTY_START.x - at.x, PARTY_START.z - at.z) };

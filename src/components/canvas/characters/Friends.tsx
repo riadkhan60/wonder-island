@@ -8,6 +8,7 @@ import { PLAYER } from "@/game/config/player";
 import { clamp, dampAngle, expDamp } from "@/game/core/math";
 import { npcMood } from "@/game/logic/dialogs";
 import { MINIGAMES } from "@/game/logic/minigames";
+import type { Progress } from "@/game/logic/progression";
 import { nearestWithin } from "@/game/logic/proximity";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
@@ -38,11 +39,14 @@ interface FarOff {
   sight: RefObject<Sight>;
 }
 
-function Friend({ npc, index, far }: { npc: NpcSpec; index: number; far: FarOff }) {
+/** What the sign over a friend's head is to be. */
+type MoodOf = (npc: NpcId, progress: Progress) => ReturnType<typeof npcMood>;
+
+function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far: FarOff; moodOf: MoodOf }) {
   const world = useSceneWorld();
   const model = getFriendModel(npc.species);
   const markers = getMarkerGeometries();
-  const mood = useProgressStore((state) => npcMood(npc.id, state.progress));
+  const mood = useProgressStore((state) => moodOf(npc.id, state.progress));
 
   const turn = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
@@ -222,8 +226,8 @@ function Friend({ npc, index, far }: { npc: NpcSpec; index: number; far: FarOff 
   );
 }
 
-/** The friends who live in this world. Also notices when Milo is close enough to talk. */
-export function Friends() {
+/** The friends who live in this world. Also notices when Milo is close enough to talk. At the party they have other things for him to do than on other days (`moodOf`). */
+export function Friends({ moodOf = npcMood }: { moodOf?: MoodOf }) {
   const world = useSceneWorld();
   const { npcs } = world;
   const host = world.mission.host;
@@ -252,7 +256,7 @@ export function Friends() {
   return (
     <>
       {npcs.map((npc, index) => (
-        <Friend key={npc.id} npc={npc} index={index} far={{ shapes, sight }} />
+        <Friend key={npc.id} npc={npc} index={index} far={{ shapes, sight }} moodOf={moodOf} />
       ))}
       {!shadows &&
         npcs.map((npc) => <BlobShadow key={npc.id} source={npc} radius={getFriendModel(npc.species).radius * 1.35} away={() => isAway(npc.id)} />)}

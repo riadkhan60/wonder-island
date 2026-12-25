@@ -196,8 +196,9 @@ export function Milo() {
     const right = swimArm(1, stroke, along, wave, beat);
     // In his bubble helmet Milo cheers with his arms out wide, so his paws stay outside the glass.
     const most = swims ? HELMET.armRaise : Infinity;
-    const raiseLeft = Math.min(Math.max(lerp(air * 1.25, left.raise, swim), cheerArc * 2.35), most);
-    const raiseRight = Math.min(Math.max(lerp(air * 1.25, right.raise, swim), cheerArc * 2.35), most);
+    const joy = Math.max(cheerArc, carry?.cheer ?? 0) * 2.35;
+    const raiseLeft = Math.min(Math.max(lerp(air * 1.25, left.raise, swim), joy), most);
+    const raiseRight = Math.min(Math.max(lerp(air * 1.25, right.raise, swim), joy), most);
     const swingLeft = lerp(lerp(armSwing - air * 0.3, left.swing, swim), CHUTE_ARMS.swing, hangs);
     const swingRight = lerp(lerp(-armSwing - air * 0.3, right.swing, swim), CHUTE_ARMS.swing, hangs);
     armLeft.current.rotation.set(lerp(swingLeft, hp.arms[0].x, w), 0, lerp(-lerp(0.3 + raiseLeft, CHUTE_ARMS.raise, hangs), hp.arms[0].z, w));

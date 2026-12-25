@@ -114,21 +114,7 @@ describe("a family of the last chapter", () => {
     expect(forest.triangles).toBe(counts[3]);
   });
 
-  it("casts no shadow until it is told to, and then the simplest there is", () => {
-    expect(forest.mesh.castShadow).toBe(false);
-    forest.castShadows(true);
-    expect(forest.mesh.castShadow).toBe(true);
-    show(forest, "dottie", placed(0, 0), 0);
-    const near = drawn(forest.mesh).map((piece) => piece.triangles);
-    let cast: number[] = [];
-    const sun = vi.spyOn(THREE.BatchedMesh.prototype, "onBeforeShadow").mockImplementation(() => {
-      cast = drawn(forest.mesh).map((piece) => piece.triangles);
-    });
-    (forest.mesh.onBeforeShadow as () => void)();
-    sun.mockRestore();
-    expect(cast.reduce((a, b) => a + b)).toBeLessThanOrEqual(forest.weights("dottie")[3] + triangles(dottie.eyes!));
-    expect(drawn(forest.mesh).map((piece) => piece.triangles)).toEqual(near);
-    forest.castShadows(false);
+  it("is not drawn a second time for the sun: a soft shadow lies under everybody instead", () => {
     expect(forest.mesh.castShadow).toBe(false);
   });
 
@@ -183,10 +169,14 @@ describe("how simply everybody is drawn", () => {
     const all = crowd(3, 30);
     detail.pick(all, sight, Infinity);
     expect(total(all)).toBeGreaterThan(260_000);
-    detail.pick(all, sight, CROWD_DETAIL.most);
-    expect(total(all)).toBeLessThanOrEqual(CROWD_DETAIL.most);
-    // The sea, the islands and the clouds have the greater part of the 400,000 that a phone can draw.
-    expect(CROWD_DETAIL.most).toBeLessThan(200_000);
+    for (const most of [CROWD_DETAIL.sea, CROWD_DETAIL.party]) {
+      detail.pick(all, sight, most);
+      expect(total(all)).toBeLessThanOrEqual(most);
+      expect(total(all)).toBeGreaterThan(most * 0.7);
+    }
+    // The sea, the islands and the clouds have the greater part of the 400,000 that a phone can draw, and on the airfield there is more to draw besides.
+    expect(CROWD_DETAIL.sea).toBeLessThan(200_000);
+    expect(CROWD_DETAIL.party).toBeLessThan(CROWD_DETAIL.sea * 0.75);
     expect(all[0].level).toBeLessThan(all[199].level);
     // As near as anybody ever is, and however much of them: never more than the simplest would be.
     const close = crowd(1, 2);
@@ -197,13 +187,13 @@ describe("how simply everybody is drawn", () => {
   it("does not flicker between two of them, and comes back to finer ones when there is room", () => {
     const detail = new CrowdDetail();
     const all = crowd(3, 30);
-    for (let i = 0; i < 20; i++) detail.pick(all, sight, CROWD_DETAIL.most);
+    for (let i = 0; i < 20; i++) detail.pick(all, sight, CROWD_DETAIL.sea);
     const held = all.map((one) => one.level).join("");
     const seen = new Set<string>();
     for (let i = 0; i < 200; i++) {
       // The camera sways a hand's breadth.
       all.forEach((one, k) => (one.distance = 3 + (27 * k) / 199 + 0.1 * Math.sin(i / 7)));
-      detail.pick(all, sight, CROWD_DETAIL.most);
+      detail.pick(all, sight, CROWD_DETAIL.sea);
       seen.add(all.map((one) => one.level).join(""));
     }
     expect(seen.size).toBeLessThan(12);
@@ -232,7 +222,7 @@ describe("how simply everybody is drawn", () => {
     expect(others.size).toBeLessThanOrEqual(2);
     // Most of them have gone: the others are drawn as finely as before.
     const few = all.slice(0, 12);
-    for (let i = 0; i < 30; i++) detail.pick(few, sight, CROWD_DETAIL.most);
+    for (let i = 0; i < 30; i++) detail.pick(few, sight, CROWD_DETAIL.sea);
     const fresh = crowd(3, 30).slice(0, 12);
     new CrowdDetail().pick(fresh, sight, Infinity);
     few.forEach((one, i) => expect(one.level, `${i}`).toBeLessThanOrEqual(fresh[i].level + 1));

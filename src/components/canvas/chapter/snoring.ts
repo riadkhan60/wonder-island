@@ -77,6 +77,15 @@ export function cloudLook({ islands, now }: SeaState, world: GuestWorld, out: Cl
   return stretched(out, tall);
 }
 
+/** How a cloud looks that is wide awake and has nothing else to do, as they all are at the party. Each blinks by itself: `seed` says which one it is. */
+export function awakeLook<L extends CloudLook>(now: number, seed: number, out: L): L {
+  out.up = out.away = 0;
+  out.awake = 1;
+  out.face = isBlinking(now, seed) ? "blinking" : "awake";
+  stretched(out, 1 + BREATH.light * Math.sin((now / BREATH.time + seed * 0.29) * TAU));
+  return out;
+}
+
 /** When the great cloud has yawned, when it leaves the ground, when it is up and how high it is then, and when it has floated away and how far: always before Milo, so that it smiles down at him over the airfield. */
 const GREAT = { yawns: 1.25, leaves: 1.4, up: 4.3, high: 17, gone: 5.8, away: 58 } as const;
 

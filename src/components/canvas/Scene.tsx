@@ -80,6 +80,16 @@ function AutoQuality() {
 
 const projected = new THREE.Vector3();
 
+/** How many triangles of a mesh are sent to be drawn as it is set just now. */
+function trianglesSent(mesh: THREE.Mesh): number {
+  const batch = mesh as unknown as { isBatchedMesh?: boolean; _multiDrawCounts: Int32Array; _multiDrawCount: number };
+  if (batch.isBatchedMesh) return batch._multiDrawCounts.subarray(0, batch._multiDrawCount).reduce((sum, corners) => sum + corners, 0) / 3;
+  const { index, attributes, drawRange } = mesh.geometry;
+  const corners = Math.max(0, Math.min(index ? index.count : (attributes.position?.count ?? 0), drawRange.start + drawRange.count) - drawRange.start);
+  const copies = (mesh as unknown as THREE.InstancedMesh).isInstancedMesh ? (mesh as unknown as THREE.InstancedMesh).count : 1;
+  return Math.round(corners / 3) * copies;
+}
+
 /** Lets automated play-tests find things on screen. Does nothing on its own. */
 function DebugView() {
   const camera = useThree((state) => state.camera);
@@ -105,12 +115,27 @@ function DebugView() {
         textures: gl.info.memory.textures,
       }),
       breakdown: () => {
-        const list: { name: string; triangles: number; meshes: number }[] = [];
+        const list: { name: string; triangles: number; meshes: number; picture: number; shadow: number }[] = [];
+        const lens = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+        const sun = scene.getObjectByProperty("isDirectionalLight", true) as THREE.DirectionalLight | undefined;
+        const lit = sun?.castShadow ? sun.shadow.getFrustum() : null;
         scene.traverseVisible((object) => {
           const mesh = object as THREE.Mesh;
           if (!mesh.isMesh) return;
+          const within = (frustum: THREE.Frustum) => !mesh.frustumCulled || frustum.intersectsObject(mesh);
           const geometry = mesh.geometry;
           const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+          // Of each mesh what is sent for the sun's shadows and for the picture, as the renderer does it: some draw only what is near, or in sight.
+          const drawn = { picture: 0, shadow: 0 };
+          if (lit && mesh.castShadow && within(lit)) {
+            mesh.onBeforeShadow(gl, mesh as never, camera, sun!.shadow.camera, geometry, material, null as never);
+            drawn.shadow = trianglesSent(mesh);
+            mesh.onAfterShadow(gl, mesh as never, camera, sun!.shadow.camera, geometry, material, null as never);
+          }
+          if (within(lens)) {
+            mesh.onBeforeRender(gl, scene, camera, geometry, material, null as never);
+            drawn.picture = trianglesSent(mesh);
+          }
           const name = `${mesh.name || geometry.name || geometry.type} (${material?.name || "?"})`;
           const batch = object as THREE.BatchedMesh;
           if (batch.isBatchedMesh) {
@@ -122,14 +147,14 @@ function DebugView() {
               triangles += Math.round(batch.getGeometryRangeAt(batch.getGeometryIdAt(i)).count / 3);
               copies++;
             }
-            list.push({ name, triangles, meshes: copies });
+            list.push({ name, triangles, meshes: copies, ...drawn });
             return;
           }
           const corners = geometry.index ? geometry.index.count : (geometry.getAttribute("position")?.count ?? 0);
           const copies = (mesh as unknown as THREE.InstancedMesh).isInstancedMesh ? (mesh as unknown as THREE.InstancedMesh).count : 1;
           const each = Math.round(corners / 3);
           // One line for each mesh: what it is made of, and how many copies of how many triangles.
-          list.push({ name, triangles: each * copies, meshes: copies });
+          list.push({ name, triangles: each * copies, meshes: copies, ...drawn });
         });
         return list.sort((a, b) => b.triangles - a.triangles);
       },

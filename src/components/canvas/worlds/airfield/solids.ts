@@ -4,7 +4,6 @@
  * can come down on (`hangarShell`), and the hat boxes are steps.
  */
 import {
-  type AirfieldFriendId,
   BIG_FAN,
   CARGO_PLANE,
   FAN_GRILLE,
@@ -33,7 +32,7 @@ import { MAST_POLE } from "./mast";
 import { hangarPlace } from "./places";
 import { parkedPlace } from "./planeRide";
 import { COCKPIT, PROPELLER } from "./planes";
-import { placePoint } from "../peaks/rides";
+import { placePoint, type Place as PlanePlace } from "../peaks/rides";
 import { spiralSolids } from "./spiral";
 import { TENT, TENT_SIDES } from "./tents";
 
@@ -67,9 +66,8 @@ function tentSolids(tent: TentSpec): Solid[] {
   ];
 }
 
-/** A friend's plane, as it stands about, a little to one side where the ground slopes: he can hop up on its wings, which are higher at their ends, and on its back. */
-function planeSolids(id: AirfieldFriendId): Solid[] {
-  const plane = parkedPlace(id);
+/** A plane as it stands about, a little to one side where the ground slopes: he can hop up on its wings, which are higher at their ends, and on its back. */
+export function planeSolids(plane: PlanePlace): Solid[] {
   const [, axle, nose] = PROPELLER.at;
   const part = (across: number, out: number, halfWide: number, halfDeep: number, height: number) => {
     const top = placePoint(plane, [across, height, out]);
@@ -88,7 +86,8 @@ function planeSolids(id: AirfieldFriendId): Solid[] {
   ];
 }
 
-export function buildSolids(): Solid[] {
+/** All that always stands there. */
+export function buildStanding(): Solid[] {
   const { halfLength, halfWidth } = TERMINAL_HOUSE;
   const house = { ...TERMINAL, x: TERMINAL_HOUSE.x, z: TERMINAL_HOUSE.z };
   /** The corners of the terminal are round. */
@@ -117,8 +116,10 @@ export function buildSolids(): Solid[] {
     drum("mast", MAST, MAST_POLE.foot, MAST.height),
     drum("mast", MAST, MAST_POLE.plinth, 0.5),
     block("cargo", CARGO_PLANE, 0, 0, FREIGHTER.halfWide, FREIGHTER.straight + 0.75, FREIGHTER.top),
-    ...PARKED_PLANES.flatMap(({ id }) => planeSolids(id)),
     // The low walls the hangars stand on.
     ...HANGARS.flatMap((hangar) => [-1, 1].map((side) => block("hangar", { ...hangarPlace(hangar), yaw: 0 }, 0, side * HANGAR_WALL.out, HANGAR.halfLength - 0.05, HANGAR_WALL.half, HANGAR_WALL.top))),
   ];
 }
+
+/** All that stops him on any day: what always stands there, and the friends' planes. */
+export const buildSolids = (): Solid[] => [...buildStanding(), ...PARKED_PLANES.flatMap(({ id }) => planeSolids(parkedPlace(id)))];

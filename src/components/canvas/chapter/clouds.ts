@@ -210,18 +210,23 @@ export function buildRoll(): THREE.BufferGeometry {
 export type Face = "asleep" | "yawning" | "awake" | "blinking";
 export const FACES: readonly Face[] = ["asleep", "yawning", "awake", "blinking"];
 
-/** Whose shape a face is drawn for: it is to be round there. And how far up on its puff it is. */
+/** Whose shape a face is drawn for: it is to be round there. And how far up on its puff it is, as a share of that puff's height, and how big. */
+export interface FaceOn {
+  sx: number;
+  sy: number;
+  up: number;
+  size: number;
+}
 const ON = {
   blanket: { sx: BLANKET[0].sx, sy: BLANKET[0].sy, up: 0.36, size: 2.35 },
   boat: { sx: 3.7, sy: (FRONT - HANGS) / 2, up: 0.2, size: 1 },
-} as const;
-type On = (typeof ON)[keyof typeof ON];
+} satisfies Record<string, FaceOn>;
 
 /** So far off the puff the features lie, so that a puff that is not quite round never shows through them. */
 const OFF = 1.012;
 
 /** Lays a flat shape, in metres round the middle of the face, on the ball. `lift` tells a glint from the eye it is on. */
-function laid(rows: readonly (readonly (readonly [number, number])[])[], { sx, sy, up, size }: On, color: string, lift = 0): THREE.BufferGeometry {
+function laid(rows: readonly (readonly (readonly [number, number])[])[], { sx, sy, up, size }: FaceOn, color: string, lift = 0): THREE.BufferGeometry {
   const points: number[] = [];
   const index: number[] = [];
   const across = rows[0].length;
@@ -274,27 +279,27 @@ const smile = (half: number, top: number, deep: number): (readonly [number, numb
 /** How far apart the eyes are, and how big. */
 const EYES = { apart: 1.12, up: 0.32, wide: 0.4, tall: 0.48 } as const;
 
-const cheeks = (on: On): THREE.BufferGeometry[] => [-1, 1].map((side) => laid(oval(side * 1.92, -0.3, 0.46, 0.3, 20), on, CLOUDS.cheek));
-const lids = (on: On): THREE.BufferGeometry[] => [-1, 1].map((side) => laid(arc(side * EYES.apart, EYES.up + 0.14, 0.52, 0.34, 0.19), on, CLOUDS.eye));
-const eyes = (on: On): THREE.BufferGeometry[] =>
+const cheeks = (on: FaceOn): THREE.BufferGeometry[] => [-1, 1].map((side) => laid(oval(side * 1.92, -0.3, 0.46, 0.3, 20), on, CLOUDS.cheek));
+const lids = (on: FaceOn): THREE.BufferGeometry[] => [-1, 1].map((side) => laid(arc(side * EYES.apart, EYES.up + 0.14, 0.52, 0.34, 0.19), on, CLOUDS.eye));
+const eyes = (on: FaceOn): THREE.BufferGeometry[] =>
   [-1, 1].flatMap((side) => [
     laid(oval(side * EYES.apart, EYES.up, EYES.wide, EYES.tall), on, CLOUDS.eye),
     laid(oval(side * EYES.apart + 0.13, EYES.up + 0.18, 0.14, 0.16, 14), on, CLOUDS.glint, 0.008),
   ]);
-const mouth = (on: On, half: number, tall: number, down: number): THREE.BufferGeometry[] => [laid(oval(0, down, half, tall), on, CLOUDS.mouth)];
-const grin = (on: On): THREE.BufferGeometry[] => [laid(smile(0.62, -0.28, 0.62), on, CLOUDS.mouth), laid(oval(0, -0.68, 0.32, 0.16, 14), on, CLOUDS.tongue, 0.008)];
+const mouth = (on: FaceOn, half: number, tall: number, down: number): THREE.BufferGeometry[] => [laid(oval(0, down, half, tall), on, CLOUDS.mouth)];
+const grin = (on: FaceOn): THREE.BufferGeometry[] => [laid(smile(0.62, -0.28, 0.62), on, CLOUDS.mouth), laid(oval(0, -0.68, 0.32, 0.16, 14), on, CLOUDS.tongue, 0.008)];
 
-/** A whole face, on a ball a metre in radius that looks along +z: scaled as the puff it is on, it lies on that. */
-export function buildFace(face: Face): THREE.BufferGeometry {
+/** A whole face, on a ball a metre in radius that looks along +z: scaled as the puff it is on, it lies on that. Asleep it is made for the blanket, awake for the boat, unless told for what else. */
+export function buildFace(face: Face, on: FaceOn = face === "asleep" || face === "yawning" ? ON.blanket : ON.boat): THREE.BufferGeometry {
   switch (face) {
     case "asleep":
-      return merge([...lids(ON.blanket), ...cheeks(ON.blanket), ...mouth(ON.blanket, 0.25, 0.27, -0.5)]);
+      return merge([...lids(on), ...cheeks(on), ...mouth(on, 0.25, 0.27, -0.5)]);
     case "yawning":
-      return merge([...lids(ON.blanket), ...cheeks(ON.blanket), ...mouth(ON.blanket, 0.52, 0.62, -0.62)]);
+      return merge([...lids(on), ...cheeks(on), ...mouth(on, 0.52, 0.62, -0.62)]);
     case "awake":
-      return merge([...eyes(ON.boat), ...cheeks(ON.boat), ...grin(ON.boat)]);
+      return merge([...eyes(on), ...cheeks(on), ...grin(on)]);
     case "blinking":
-      return merge([...lids(ON.boat), ...cheeks(ON.boat), ...grin(ON.boat)]);
+      return merge([...lids(on), ...cheeks(on), ...grin(on)]);
   }
 }
 

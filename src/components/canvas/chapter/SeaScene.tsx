@@ -28,11 +28,13 @@ import { Water } from "../world/Water";
 import { DISC } from "../worlds/airfield/palette";
 import { discShade, planeShade } from "../worlds/airfield/planeRide";
 import { smokeMaterial } from "../worlds/airfield/trail";
+import { ChapterReady } from "./ChapterReady";
 import { chapterView, clearView } from "./chapterView";
 import type { ChapterStock } from "./chapterWork";
 import { CloudMeshes } from "./cloudMeshes";
 import { Crowd } from "./Crowd";
 import { Drawn } from "./Drawn";
+import { CROWD_DETAIL } from "./families";
 import { BED } from "./islets";
 import { SEA_LOOK } from "./looks";
 import { SeaPlane } from "./seaPlane";
@@ -44,8 +46,6 @@ import { SnoreMeshes } from "./snoreMeshes";
 const SCENE = { world: SEA_WORLD, look: SEA_LOOK };
 /** Before anything is drawn. */
 const FIRST = -60;
-/** What there is to see at first is worth waiting for, but no longer than this, in milliseconds. */
-const LONGEST_WAIT = 6000;
 /** The bed of the sea lies a little under the feet of the islands. */
 const UNDER = 0.02;
 
@@ -172,20 +172,6 @@ function Buttercup({ shown }: { shown: SeaShown }) {
   );
 }
 
-/** Tells the rest of the game once there is enough of the sea to be seen, or after a while whatever is there. */
-function SeaReady({ stock }: { stock: ChapterStock }) {
-  const since = useRef<number | null>(null);
-  useEffect(() => () => useGameStore.getState().setWorldReady(false), []);
-  useFrame(() => {
-    const { worldReady, chapter, setWorldReady } = useGameStore.getState();
-    if (worldReady || !chapter) return;
-    const now = performance.now();
-    since.current ??= now;
-    if (stock.isEnoughFor(chapter) || now - since.current > LONGEST_WAIT) setWorldReady(true);
-  });
-  return null;
-}
-
 /** The wide sea of the last chapter, with the islands made small, everybody asleep under their clouds, and Milo on his way to them. */
 export function SeaScene({ stock }: { stock: ChapterStock }) {
   const [shown] = useState(() => new SeaShown(seaNow()!));
@@ -209,9 +195,9 @@ export function SeaScene({ stock }: { stock: ChapterStock }) {
         }}
       />
       <Buttercup shown={shown} />
-      <Crowd stock={stock} />
+      <Crowd stock={stock} most={CROWD_DETAIL.sea} />
       <Particles />
-      <SeaReady stock={stock} />
+      <ChapterReady stock={stock} />
     </SceneWorldProvider>
   );
 }

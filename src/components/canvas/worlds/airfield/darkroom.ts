@@ -9,6 +9,7 @@
  */
 import * as THREE from "three";
 import { PHOTO_THINGS, photoField, type PhotoFlightState, type PhotoThing, type PhotoThingId } from "@/game/logic/photoFlight";
+import type { Point2 } from "@/game/world/types";
 import type { HOVERS } from "../../lib/hovers";
 import { sharedUniforms } from "../../lib/materials";
 import { SUN_DIRECTION } from "../../world/Sky";
@@ -39,7 +40,7 @@ export function overhead({ x, z, half }: PhotoThing, camera: THREE.OrthographicC
 }
 
 /** All of the renderer that is needed for it. */
-type Renderer = Pick<THREE.WebGLRenderer, "domElement" | "getPixelRatio" | "getScissorTest" | "setScissorTest" | "render"> & {
+export type Renderer = Pick<THREE.WebGLRenderer, "domElement" | "getPixelRatio" | "getScissorTest" | "setScissorTest" | "render"> & {
   getViewport: (out: THREE.Vector4) => THREE.Vector4;
   setViewport: (x: THREE.Vector4 | number, y?: number, width?: number, height?: number) => void;
   getScissor: (out: THREE.Vector4) => THREE.Vector4;
@@ -50,12 +51,16 @@ const camera = new THREE.OrthographicCamera();
 const [view, cut] = [new THREE.Vector4(), new THREE.Vector4()];
 const [stood, aimed] = [new THREE.Vector3(), new THREE.Vector3()];
 
-/** Takes a photograph of something and puts it on `paper`. Whatever is changed for it is as before when it is done. */
-export function takePhotograph(gl: Renderer, scene: THREE.Scene, thing: PhotoThing, paper: CanvasRenderingContext2D): void {
-  const { width, height } = gl.domElement;
-  const side = Math.min(PHOTOGRAPH.pixels, width, height);
+/**
+ * Draws the scene as `seen` by a camera, so many pixels `wide` and `high`, in
+ * a corner of the screen and copies it onto the whole of `paper`. If it is
+ * said what it is a picture of, the sun's shadows fall there. Whatever is
+ * changed for it is as before when it is done.
+ */
+export function develop(gl: Renderer, scene: THREE.Scene, seen: THREE.Camera, wide: number, high: number, paper: CanvasRenderingContext2D, thing?: Point2): void {
+  const { height } = gl.domElement;
   // The renderer counts in points. A whisker more makes sure that it comes to whole pixels.
-  const points = (side + 1e-3) / gl.getPixelRatio();
+  const [across, up] = [wide, high].map((side) => (side + 1e-3) / gl.getPixelRatio());
   gl.getViewport(view);
   gl.getScissor(cut);
   const cuts = gl.getScissorTest();
@@ -65,7 +70,7 @@ export function takePhotograph(gl: Renderer, scene: THREE.Scene, thing: PhotoThi
     if ((object.userData as Partial<typeof HOVERS>).hovers) hovering.push(object);
   });
   const sun = scene.getObjectByProperty("isDirectionalLight", true) as THREE.DirectionalLight | undefined;
-  if (sun) {
+  if (sun && thing) {
     // The sun's shadows reach only so far round Milo: for the photograph they fall there.
     stood.copy(sun.position);
     aimed.copy(sun.target.position);
@@ -77,23 +82,29 @@ export function takePhotograph(gl: Renderer, scene: THREE.Scene, thing: PhotoThi
     for (const object of hovering) object.visible = false;
     // Nothing melts away here so that Milo can be seen.
     sharedUniforms.uFocusRadius.value = 0;
-    gl.setViewport(0, 0, points, points);
-    gl.setScissor(0, 0, points, points);
+    gl.setViewport(0, 0, across, up);
+    gl.setScissor(0, 0, across, up);
     gl.setScissorTest(true);
-    gl.render(scene, overhead(thing, camera));
-    paper.drawImage(gl.domElement, 0, height - side, side, side, 0, 0, paper.canvas.width, paper.canvas.height);
+    gl.render(scene, seen);
+    paper.drawImage(gl.domElement, 0, height - high, wide, high, 0, 0, paper.canvas.width, paper.canvas.height);
   } finally {
     for (const object of hovering) object.visible = true;
     sharedUniforms.uFocusRadius.value = window;
     gl.setViewport(view);
     gl.setScissor(cut);
     gl.setScissorTest(cuts);
-    if (sun) {
+    if (sun && thing) {
       sun.position.copy(stood);
       sun.target.position.copy(aimed);
       sun.target.updateMatrixWorld();
     }
   }
+}
+
+/** Takes a photograph of something from straight above and puts it on `paper`. */
+export function takePhotograph(gl: Renderer, scene: THREE.Scene, thing: PhotoThing, paper: CanvasRenderingContext2D): void {
+  const side = Math.min(PHOTOGRAPH.pixels, gl.domElement.width, gl.domElement.height);
+  develop(gl, scene, overhead(thing, camera), side, side, paper, thing);
 }
 
 /** What is to be photographed for a round: what is asked for first, and then all else that Milo can take a picture of from that piece of sky. */

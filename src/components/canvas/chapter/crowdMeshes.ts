@@ -13,7 +13,7 @@ import type { Point3, WorldId } from "@/game/world/types";
 import type { Sight } from "../lib/detail";
 import { arrival } from "../worlds/canyon/field";
 import { LIFTED, lookOf } from "./everybody";
-import { CROWD_DETAIL, CrowdDetail, type Family, type Onlooker, type Pose } from "./families";
+import { CrowdDetail, type Family, type Onlooker, type Pose } from "./families";
 
 /** Somebody as they are in one picture. */
 export interface Person extends Point3 {
@@ -39,6 +39,8 @@ export const newPerson = (who: string, world: WorldId): Person => ({ who, world,
 export interface CrowdView {
   camera: THREE.PerspectiveCamera;
   sight: Sight;
+  /** So many triangles there may be of all of them. */
+  most: number;
   now: number;
   /** Less motion is wanted: nobody sways or rocks. */
   calm: boolean;
@@ -106,7 +108,6 @@ export class CrowdMeshes {
   private readonly pool: Seen[] = [];
   private readonly seen: Seen[] = [];
   private readonly pose: Pose = { lift: 0, beat: 0, eyes: 1 };
-  private shadows = false;
 
   constructor() {
     this.group.name = "everybody";
@@ -118,12 +119,11 @@ export class CrowdMeshes {
 
   /** Takes in a family that is ready to be drawn. Whoever of them is in the picture `now` pops up in it. */
   add(family: Family, now: number): void {
-    family.castShadows(this.shadows);
     this.families.set(family.world, { family, since: now });
     this.group.add(family.mesh);
   }
 
-  draw(people: Iterable<Person>, { camera, sight, now, calm }: CrowdView): void {
+  draw(people: Iterable<Person>, { camera, sight, most, now, calm }: CrowdView): void {
     frustum.setFromProjectionMatrix(sees.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     let n = 0;
     for (const person of people) {
@@ -146,7 +146,7 @@ export class CrowdMeshes {
       this.seen[n++] = one;
     }
     this.seen.length = n;
-    this.detail.pick(this.seen, sight, CROWD_DETAIL.most);
+    this.detail.pick(this.seen, sight, most);
 
     for (const { family } of this.families.values()) family.begin();
     for (const { person, mine, grown, level } of this.seen) {
@@ -164,11 +164,6 @@ export class CrowdMeshes {
       family.mesh.visible = family.triangles > 0;
       this.triangles += family.triangles;
     }
-  }
-
-  castShadows(cast: boolean): void {
-    this.shadows = cast;
-    for (const { family } of this.families.values()) family.castShadows(cast);
   }
 
   dispose(): void {
