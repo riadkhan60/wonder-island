@@ -2173,13 +2173,16 @@ The target is a mid-range Android phone.
 
   The last chapter was measured in every picture while a script played it at 1280×720. Over the wide
   sea, with nineteen little islands and everybody who is awake in the air behind Milo, a picture
-  costs at most 50 draw calls and about 193,000 triangles on Low, and 52 and about 248,000 on High.
-  The party was looked at from nine places as well, all eight ways from each: with all two hundred
-  there the fullest view costs 95 draw calls and about 308,000 triangles on Low, 119 and about
-  371,000 on Medium and 126 and about 388,000 on High. To keep it there, half of the small flowers
-  and tufts of grass are drawn at the party, and the animals share what they may cost: all of them
-  as finely as they are made would be about 624,000 triangles, and there they get by with 105,000
-  between them.
+  costs at most 52 draw calls and about 176,000 triangles on Low, 53 and about 231,000 on High.
+  The dearest seconds of the party are its first, when all eighteen clouds come down past the camera
+  at once: at most 104 draw calls and about 303,000 triangles on Low, 130 and about 357,000 on
+  Medium and 132 and about 391,000 on High. Once all two hundred stand there it was looked at from
+  nine places as well, all eight ways from each, and costs at most 95 draw calls and about 295,000
+  triangles on Low, 120 and about 358,000 on Medium and 122 and about 375,000 on High. To keep it
+  there, half of the small flowers and tufts of grass are drawn at the party, every puff of a cloud
+  has the simplest shape that looks the same from where the camera is, and the animals share what
+  they may cost: all of them as finely as they are made would be about 624,000 triangles, and there
+  they get by with 105,000 between them.
 
 - **Auto** picks a level from what the device reports (touch screen, processor cores, memory). If
   the frame rate stays low it steps down a level by itself, and Settings shows which level is in
@@ -2322,7 +2325,7 @@ The target is a mid-range Android phone.
 
 ## Testing
 
-- `pnpm test` runs 14,427 unit tests in 584 files. Most of them cover the rules in `src/game`:
+- `pnpm test` runs 14,437 unit tests in 584 files. Most of them cover the rules in `src/game`:
   movement (how much higher Milo jumps where a world pulls less, and how he swims under the sea: a
   paddle up for as long as jump is held, never above the water's ceiling, and a slow sink when it is
   let go), the ground of all nineteen worlds and where everything stands on it, the hidden gems, the
