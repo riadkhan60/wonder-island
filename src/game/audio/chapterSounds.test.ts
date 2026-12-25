@@ -520,11 +520,12 @@ describe("Friendship Field", () => {
     expect(notes.filter((note) => !inC(note))).toEqual([]);
     expect(((notes[18] % 12) + 12) % 12).toBe(0);
     expect(notes[18]).toBe(Math.max(...notes));
+    expect(notes[18] - notes[0]).toBeGreaterThanOrEqual(12);
     expect(notes[18] - notes[0]).toBeLessThanOrEqual(31);
     for (let i = 4; i < 19; i++) expect(Math.max(...notes.slice(i - 3, i + 1))).toBeGreaterThanOrEqual(Math.max(...notes.slice(0, i - 3)));
   });
 
-  it("everybody cheers when all are there, the louder the more they are", () => {
+  it("everybody cheers when all are there", () => {
     const all = atField({ type: "all-here" });
     expect(ids(all)).toEqual(["hooray"]);
     expect(all[0].volume).toBeGreaterThan(0.9);
@@ -547,6 +548,9 @@ describe("Friendship Field", () => {
       expect(Math.abs(at - 560 * (i + 1))).toBeLessThan(140);
       if (i > 0) expect(volume).toBeLessThan(lands[i - 1].volume);
     });
+    // While only some of them are there, it is a smaller cheer.
+    field({ came: came("forest", "snow") });
+    expect(calls("hooray")[0].volume).toBeLessThan(0.8 * cheers.volume);
   });
 
   it("he whistles for a line, for a shape, and for all together again, and each can be told from the others", () => {

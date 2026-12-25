@@ -376,6 +376,8 @@ export class FieldCrowd {
   go(told: Told, milo: Point3 & { yaw: number }, dt: number): void {
     const { him, lead, spot } = this;
     this.welcome(told, milo);
+    // Where a browser's clock ticks only now and then, two pictures may come at the same moment: nobody can have gone anywhere.
+    if (dt <= 0) return;
     const [fromX, fromZ] = [Number.isNaN(him.x) ? milo.x : him.x, Number.isNaN(him.z) ? milo.z : him.z];
     const steps = Math.max(1, Math.ceil(dt / STEP));
     // Put somewhere else he is there at once, and has not run there in steps.

@@ -50,7 +50,7 @@ export function fieldSounds(event: FieldEvent, field: FieldState): Sound[] {
     case "comes":
       return hopsOn(FIRST[event.world], ARRIVALS[clamp(nth(field, event.world), 1, ARRIVALS.length) - 1], 0.42);
     case "all-here":
-      return [["hooray", { volume: Math.min(1, cheer(howManyFollow(field))) }]];
+      return [["hooray"]];
     case "hello":
       return [voiceOf(event.who)];
     case "calls":

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PLAYER } from "@/game/config/player";
 import { angleDelta } from "@/game/core/math";
 import { WORLD_IDS, type WorldId } from "@/game/world/types";
+import { everybodyRound } from "@/test/onTheField";
 import { FieldCrowd, type Follower, type Told } from "./fieldCrowd";
 import { fieldHeight } from "./fieldGround";
 import { FIELD, FIELD_WORLD, OBSTACLES } from "./fieldPlaces";
@@ -167,13 +168,18 @@ describe("the crowd when Milo runs", () => {
     expect(play.walkers.filter((one) => play.from(one).ahead < 0).length).toBeGreaterThan(0.7 * play.walkers.length);
   });
 
-  it("keeps together while he runs round and round", () => {
-    const play = new Play();
+  it.each(RATES)("keeps together while he runs round and round, and nobody runs in anybody else, at %i pictures a second", (fps) => {
+    const play = new Play(fps);
+    let next = 3;
     play.go({ lasts: 12, speed: RUN, turns: 1.2 }, (spent) => {
       play.mind();
-      if (spent > 3) expect(Math.max(...play.walkers.map((one) => flat(one, play.milo)))).toBeLessThan(20);
+      if (spent < next) return;
+      next += 0.5;
+      expect(Math.max(...play.walkers.map((one) => flat(one, play.milo)))).toBeLessThan(20);
+      const { worst, mean } = play.crowding();
+      expect(worst).toBeLessThan(0.5);
+      expect(mean).toBeLessThan(0.06);
     });
-    expect(play.crowding().mean).toBeLessThan(0.1);
   });
 
   it("walks when he walks", () => {
@@ -185,10 +191,28 @@ describe("the crowd when Milo runs", () => {
     expect(mean).toBeLessThan(PLAYER.walkSpeed + 0.6);
   });
 
-  it("comes along even when he only creeps", () => {
+  it("comes along even when he only creeps, and not only once he is far off", () => {
     const play = new Play();
-    play.go({ lasts: 14, yaw: NORTH, speed: 0.8 });
+    const [from, before] = [{ ...play.milo }, play.walkers.map(({ x, z }) => ({ x, z }))];
+    let gone = 0;
+    play.go({ lasts: 14, yaw: NORTH, speed: 0.8 }, () => {
+      if (gone < 3 && flat(play.milo, from) >= 3) expect(play.walkers.filter((one, i) => flat(one, before[i]) > 0.5).length).toBeGreaterThan(107);
+      gone = flat(play.milo, from);
+    });
+    expect(gone).toBeGreaterThan(9);
     expect(Math.max(...play.walkers.map((one) => flat(one, play.milo)))).toBeLessThan(17);
+  });
+
+  it("turns round as somebody on their feet does, and not like a top", () => {
+    const play = new Play();
+    let [fastest, yaws] = [0, play.walkers.map((one) => one.yaw)];
+    const looks = () => {
+      play.walkers.forEach((one, i) => (fastest = Math.max(fastest, Math.abs(angleDelta(yaws[i], one.yaw)) * 60)));
+      yaws = play.walkers.map((one) => one.yaw);
+    };
+    play.go({ lasts: 3, yaw: NORTH, speed: RUN }, looks).go({ lasts: 2, yaw: 0, speed: RUN }, looks).go({ lasts: 3 }, looks);
+    expect(fastest).toBeGreaterThan(5);
+    expect(fastest).toBeLessThan(10);
   });
 
   it("makes a lane for him where he runs into them, before he is there", () => {
@@ -276,6 +300,14 @@ describe("the crowd when Milo stands", () => {
     for (const one of play.walkers) expect(flat(one, play.milo) - RADIUS.get(one.who)!, one.who).toBeGreaterThan(0.9);
   });
 
+  it("leaves him one by the sea as well, where all of them have to find room on the grass", () => {
+    for (let way = 0; way < 8; way++) {
+      const play = new Play(60, { x: 74 * Math.sin((way * Math.PI) / 4), z: 74 * Math.cos((way * Math.PI) / 4) });
+      play.go({ lasts: 5 });
+      for (const one of play.walkers) expect(flat(one, play.milo) - RADIUS.get(one.who)!, `${one.who} ${way}`).toBeGreaterThan(0.9);
+    }
+  });
+
   it("is not stirred up by a small step", () => {
     const play = new Play();
     play.go({ lasts: 3 });
@@ -352,6 +384,15 @@ describe("coming to the field", () => {
       for (const one of family) expect(flat(one, family[0]), world).toBeLessThan(9);
     }
     expect(Math.max(...crowd.figures.map((one) => flat(one, milo)))).toBeLessThan(14);
+  });
+
+  it("begins far off wherever he is: whoever would come up right beside him comes from the other side", () => {
+    for (let way = 0; way < 8; way++) {
+      const crowd = new FieldCrowd();
+      const milo = { x: 62 * Math.sin((way * Math.PI) / 4), y: 0, z: 62 * Math.cos((way * Math.PI) / 4), yaw: NORTH };
+      crowd.go({ ...quiet, came: everybodyCame }, milo, 1 / 60);
+      for (const one of crowd.figures) expect(flat(one, milo), `${one.who} ${way}`).toBeGreaterThan(38);
+    }
   });
 
   /** Milo on the field while they come, one family every 0.3 s, all but those who never do. */
@@ -497,6 +538,31 @@ describe("what everybody does together", () => {
     expect(play.walkers.filter((one) => flat(one, play.milo) < 25).length).toBeGreaterThan(20);
   });
 
+  it("does not go back along the way he came for a line: it begins where he calls for it", () => {
+    const play = new Play();
+    play.go({ lasts: 6, yaw: NORTH, speed: RUN }).go({ lasts: 4 });
+    const before = play.walkers.map(({ x, z }) => ({ x, z }));
+    play.tell({ call: { kind: "line", at: play.now, yaw: NORTH } });
+    play.go({ lasts: 3 });
+    play.walkers.forEach((one, i) => expect(flat(one, before[i]), one.who).toBeLessThan(1.5));
+  });
+
+  it.each(["heart", "star", "smile"] as ShapeName[])("makes a whole %s on the grass when he calls for it by the sea", (shape) => {
+    const wanted = shapePlaces(shape);
+    /** The middle of so many spots. */
+    const middle = (spots: readonly { x: number; z: number }[]) => ({ x: spots.reduce((sum, { x }) => sum + x, 0) / spots.length, z: spots.reduce((sum, { z }) => sum + z, 0) / spots.length });
+    for (const way of [0.6, 2.2, 3.9, 5.4]) {
+      const play = new Play(60, { x: 76 * Math.sin(way), z: 76 * Math.cos(way) });
+      play.go({ lasts: 3 });
+      play.tell({ call: { kind: "shape", shape, at: play.now, yaw: NORTH } });
+      play.go({ lasts: 6 }, () => play.mind());
+      const [is, was] = [middle(play.walkers), middle(wanted)];
+      const missed = wanted.map((spot) => Math.min(...play.walkers.map((one) => flat(one, { x: is.x + spot.x - was.x, z: is.z + spot.z - was.z }))));
+      expect(missed.filter((far) => far > 0.5).length, `${way}`).toBeLessThan(10);
+      expect(play.crowding().worst, `${way}`).toBeLessThan(0.3);
+    }
+  });
+
   it.each(["heart", "star", "smile"] as ShapeName[])("makes a %s round him, with its top away from the camera, faces to the camera", (shape) => {
     const play = new Play(60, { x: 20, z: 10 });
     play.go({ lasts: 3, yaw: EAST });
@@ -559,7 +625,17 @@ describe("what everybody does together", () => {
     expect(play.walkers.every((one) => one.lift < 0.02)).toBe(true);
   });
 
-  it("dozes off one by one, and wakes up", () => {
+  it("comes in close to him for a hug, and not to where they were gathered before he took a step", () => {
+    const play = new Play();
+    play.go({ lasts: 3 }).go({ lasts: 1.6, yaw: NORTH, speed: 1 }).go({ lasts: 0.5 });
+    const off = () => Math.hypot(...(["x", "z"] as const).map((axis) => play.walkers.reduce((sum, one) => sum + one[axis], 0) / play.walkers.length - play.milo[axis]));
+    expect(off(), "they have not gone with him").toBeGreaterThan(1);
+    play.tell({ call: { kind: "hug", at: play.now, yaw: NORTH } });
+    play.go({ lasts: 2.8 });
+    expect(off()).toBeLessThan(0.5);
+  });
+
+  it("dozes off one by one, while the dragonflies watch over them, and wakes up from him outwards", () => {
     const play = new Play();
     play.go({ lasts: 3 });
     expect(play.crowd.figures.every((one) => one.asleep === 0)).toBe(true);
@@ -570,8 +646,15 @@ describe("what everybody does together", () => {
     expect(some).toBeLessThan(190);
     play.go({ lasts: 5 });
     expect(play.walkers.every((one) => one.asleep === 1)).toBe(true);
+    expect(play.crowd.figures.filter((one) => FLIES.has(one.who)).map((one) => one.asleep)).toEqual([0, 0, 0, 0]);
     play.tell({ dozes: null, woke: play.now });
-    play.go({ lasts: 1.6 });
+    play.go({ lasts: 0.62 });
+    const [near, far] = [play.walkers.filter((one) => flat(one, play.milo) < 3), play.walkers.filter((one) => flat(one, play.milo) > 9)];
+    expect(near.length).toBeGreaterThan(5);
+    expect(far.length).toBeGreaterThan(20);
+    for (const one of near) expect(one.asleep, one.who).toBeLessThan(0.3);
+    for (const one of far) expect(one.asleep, one.who).toBeGreaterThan(0.3);
+    play.go({ lasts: 1 });
     expect(play.crowd.figures.every((one) => one.asleep === 0)).toBe(true);
   });
 
@@ -589,7 +672,7 @@ describe("what everybody does together", () => {
     expect(play.crowd.at(who).hop).toBe(0);
   });
 
-  it("bounces as it runs, each in their own step, and stands on its feet when it stands", () => {
+  it("bounces as it runs, each in their own step and as high as they like, and stands on its feet when it stands", () => {
     const play = new Play();
     play.go({ lasts: 3 });
     expect(play.walkers.every((one) => one.bounce === 0)).toBe(true);
@@ -601,6 +684,7 @@ describe("what everybody does together", () => {
       expect(high, who).toBeGreaterThan(0.04);
       expect(high, who).toBeLessThan(0.4);
     }
+    expect(Math.max(...highs.values())).toBeGreaterThan(1.5 * Math.min(...highs.values()));
     const now = new Set(play.walkers.map((one) => Math.round(one.bounce * 100)));
     expect(now.size).toBeGreaterThan(6);
     play.go({ lasts: 4.5 });
@@ -626,7 +710,11 @@ describe("everybody's feet", () => {
     const play = new Play();
     play.go({ lasts: 3 });
     const many: number[] = [];
-    play.go({ lasts: 2, yaw: NORTH, speed: RUN }, () => many.push(play.crowd.feet.many));
+    play.go({ lasts: 2, yaw: NORTH, speed: RUN }, () => {
+      many.push(play.crowd.feet.many);
+      // As fast as those who run, however slowly the others set out.
+      expect(play.crowd.feet.pace).toBeLessThanOrEqual(Math.max(...play.walkers.map((one) => one.speed)));
+    });
     const [soon, later] = [many[Math.round(0.35 * 60)], many[Math.round(0.8 * 60)]];
     expect(soon).toBeGreaterThan(0.02);
     expect(soon).toBeLessThan(0.7);
@@ -686,13 +774,33 @@ describe("the dragonflies", () => {
 });
 
 describe("being fetched away and coming back", () => {
+  it("does not lose anybody when two pictures come at the same moment, as they do where a browser's clock ticks only now and then", () => {
+    /** Running, standing and running again, with so many pictures at the same moment every so often. */
+    const runs = (again: number): FieldCrowd => {
+      const milo = { x: 0, y: 0, z: 0, yaw: NORTH };
+      const crowd = everybodyRound(milo);
+      for (let i = 1; i <= 240; i++) {
+        const now = 100 + i / 60;
+        if (i < 100 || i > 160) milo.z -= RUN / 60;
+        for (let k = 0; k <= (i % 5 === 0 ? again : 0); k++) crowd.go({ ...quiet, now }, milo, k === 0 ? 1 / 60 : 0);
+      }
+      return crowd;
+    };
+    const [smooth, stutters] = [runs(0), runs(3)];
+    for (const [i, one] of stutters.figures.entries()) expect(one, one.who).toEqual(smooth.figures[i]);
+    // Nor when it is so from the first one on.
+    const fresh = new FieldCrowd();
+    for (const dt of [0, 0, 1 / 60]) fresh.go({ ...quiet, now: 100 }, { x: 0, y: 0, z: 0, yaw: NORTH }, dt);
+    expect(fresh.figures.filter((one) => !Number.isFinite(one.x + one.y + one.z + one.yaw + one.speed + one.bounce))).toHaveLength(0);
+  });
+
   it("does not fling anybody about when Milo is suddenly somewhere else", () => {
     const play = new Play();
     play.go({ lasts: 3 });
     Object.assign(play.milo, { x: 40, z: -30 });
     let most = 0;
     play.go({ lasts: 8 }, () => {
-      for (const one of play.walkers) most = Math.max(most, one.speed);
+      for (const one of play.crowd.figures) most = Math.max(most, one.speed);
     });
     expect(most).toBeLessThan(15);
     expect(Math.max(...play.walkers.map((one) => flat(one, play.milo)))).toBeLessThan(14);

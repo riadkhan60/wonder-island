@@ -273,17 +273,10 @@ function filled(outline: Outline): Place[] {
   }
 }
 
-/** Everybody in a shape, and who of them stand on its outline. */
-interface Filled {
-  places: Place[];
-  rim: readonly number[];
-}
-
 /** The rows of a shape of this size, or null if not everybody finds a place in it. */
-function rowsWithin(parts: readonly Stretch[], size: number, depth: number, nearest: number): Filled | null {
+function rowsWithin(parts: readonly Stretch[], size: number, depth: number, nearest: number): Place[] | null {
   const places: Place[] = WALKERS.map(() => ({ x: 0, z: 0 }));
   const width = (i: number) => 2 * RADII[i] * TIGHT;
-  let rim: readonly number[] = [];
   let next = WALKERS.length - 1;
   for (let scale = size; next >= 0; ) {
     // The last row leaves room for Milo.
@@ -306,30 +299,23 @@ function rowsWithin(parts: readonly Stretch[], size: number, depth: number, near
       });
     }
     const all = rows.flatMap(({ row }) => row);
-    if (rim.length === 0) rim = all;
     // The next row begins a whole body further in.
     const slimmest = Math.min(...all.map((i) => RADII[i]));
     scale -= (slimmest + (next >= 0 ? RADII[next] : slimmest)) / depth;
   }
-  return { places, rim };
+  return places;
 }
 
 /** Where Milo is in a shape. */
 const MIDDLE: Point2 = { x: 0, z: 0 };
-/** How often everybody in a shape shuffles until nobody stands in anybody; and how near to somebody who has no room the others make some. */
+/** How often everybody in a shape shuffles until nobody stands in anybody. */
 const SHUFFLES = 60;
-const ELBOW_ROOM = 2.2;
 
-/** Shuffles everybody in a shape until they all have room, but for those on its outline, who stay where they are. */
-function settled({ places, rim }: Filled): Place[] {
+/** Shuffles everybody in a shape until they all have room: the two sides of an outline are too near each other close to a sharp point. */
+function settled(places: readonly Place[]): Place[] {
   const [x, z] = [Float64Array.from(places, (place) => place.x), Float64Array.from(places, (place) => place.z)];
-  // Close to a sharp point the two sides of the outline are too near each other for that: there they shuffle too, and so do their neighbours.
-  const between = (one: number, other: number) => Math.hypot(places[one].x - places[other].x, places[one].z - places[other].z);
-  const crowded = rim.filter((one) => rim.some((other) => other !== one && between(one, other) < 0.97 * (RADII[one] + RADII[other])));
-  const firm = rim.filter((one) => crowded.every((other) => between(one, other) > ELBOW_ROOM));
   for (let i = 0; i < SHUFFLES; i++) {
     apart.push(x, z, 0.8);
-    for (const one of firm) [x[one], z[one]] = [places[one].x, places[one].z];
     clear(x, z, MIDDLE);
   }
   return places.map((place, i) => ({ ...place, x: x[i], z: z[i] }));
@@ -383,7 +369,7 @@ function smile(): Place[] {
       places[i] = { x: far * Math.sin(way), z: far * Math.cos(way) };
     });
   }
-  return settled({ places, rim: big });
+  return settled(places);
 }
 
 /** Rings round Milo, neat ones this time: they turn, one to the left and the next to the right. */

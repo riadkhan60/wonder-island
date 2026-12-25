@@ -36,7 +36,7 @@ export interface FieldTree extends Point3 {
 }
 
 /** The trees stand in little groups on the edge of the plain, with the sea to be seen between one group and the next. */
-const GROUPS = { many: 11, wide: 0.17, edge: 3.2, apart: 2.6 } as const;
+const GROUPS = { many: 11, wide: 0.17, edge: 3.2 } as const;
 
 export const FIELD_TREES: readonly FieldTree[] = (() => {
   const rng = createRng(71);
@@ -49,7 +49,6 @@ export const FIELD_TREES: readonly FieldTree[] = (() => {
       const at = way + ((i + 0.5) / many - 0.5) * GROUPS.wide + 0.01 * (rng() - 0.5);
       const far = FIELD.roam + 0.9 + GROUPS.edge * rng();
       const spot = onTheGround({ x: far * Math.cos(at), z: far * Math.sin(at) });
-      if (trees.some((one) => Math.hypot(one.x - spot.x, one.z - spot.z) < GROUPS.apart)) continue;
       trees.push({ ...spot, kind, size: randRange(rng, 1, 1.5), turn: rng() * TAU, radius: 0.45 });
     }
   }

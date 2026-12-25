@@ -147,8 +147,6 @@ function RoomForShapes() {
 export function FieldOverlay() {
   const view = useFieldView();
   const said = useSaid("field-event", FIELD);
-  // A friend who speaks has a bubble of their own, with their name on it.
-  const listening = useGameStore(({ dialog }) => dialog !== null);
   const blocked = useGameStore(isInputBlocked);
   const touch = useTouchMode();
   if (!view) return null;
@@ -158,7 +156,7 @@ export function FieldOverlay() {
     <div className="field" data-above={above ? "" : undefined} data-touch={touch ? "" : undefined}>
       <RoomForShapes />
       <div className="field__name" aria-live="polite">
-        {near && !listening && <NamePlate key={near} id={near} />}
+        {near && <NamePlate key={near} id={near} />}
       </div>
       <Words said={said} className="field__said" />
       {pressable && <Map touch={touch} />}

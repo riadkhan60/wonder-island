@@ -2,9 +2,9 @@
 //
 //   node tools/play/play.js tools/play/scenarios/balloon-card.js 1280 720 '?debug'
 //
-//   STATES=closed,part,most,all,rescue,done    how far the child has got (all six unless told otherwise): from no star at
-//                                       all, over every world open and half the friends fetched in the last chapter, to
-//                                       everything there is
+//   STATES=closed,part,most,all,rescue,done,field    how far the child has got (all seven unless told otherwise): from no
+//                                       star at all, over every world open and half the friends fetched in the last
+//                                       chapter, to everything there is and Friendship Field open
 //   WORLD=moon                          the world Milo is in (the first unless told otherwise)
 //   ALL=1                               prints every size and not only the ones with something wrong
 //   SIZES=844x390,360x640               a picture at each of these sizes instead: tools/play/shots/card-<state>-<size>.png
@@ -112,7 +112,7 @@ function look(win, placeCount, sides = 0) {
 
 module.exports = async (page, h) => {
   const pictures = process.env.SIZES?.split(',').map((size) => size.split('x').map(Number));
-  const states = (process.env.STATES || 'closed,part,most,all,rescue,done').split(',');
+  const states = (process.env.STATES || 'closed,part,most,all,rescue,done,field').split(',');
   await page.addScriptTag({ content: `window.__lookAtCard = ${look}` });
   if (process.env.CSS) await page.addStyleTag({ content: require('fs').readFileSync(process.env.CSS, 'utf8') });
   await page.evaluate(() => window.__WONDER__.settings.getState().update({ quality: 'low', voice: false, musicOn: false, soundOn: false, openWorlds: false }));
@@ -123,8 +123,8 @@ module.exports = async (page, h) => {
   }
   await h.wait(1500);
 
-  /** Finds so many stars, world after world from the first; and brings so many islands to the party, once Suki's gliders are home. */
-  const find = (count, islands) => page.evaluate(([count, islands]) => {
+  /** Finds so many stars, world after world from the first; brings so many islands to the party, once Suki's gliders are home; and with the photograph taken opens so many flower pictures. */
+  const find = (count, islands, pictures) => page.evaluate(([count, islands, pictures]) => {
     const { worlds, progress } = window.__WONDER__;
     let left = count;
     progress.getState().apply((before) => {
@@ -136,21 +136,23 @@ module.exports = async (page, h) => {
       }
       const last = worlds[worlds.length - 1];
       if (islands) after[last.id] = { ...after[last.id], mission: 'complete', found: last.mission.littleOnes.map((little) => little.id) };
-      return { ...after, chapter: { ...before.chapter, home: worlds.slice(0, islands).map((world) => world.id) } };
+      return { ...after, chapter: { home: worlds.slice(0, islands).map((world) => world.id), photo: pictures !== null, field: { ...before.chapter.field, pictures: pictures ?? 0 } } };
     });
-  }, [count, islands]);
+  }, [count, islands, pictures]);
   const last = await page.evaluate(() => Math.max(...window.__WONDER__.worlds.map((world) => world.unlockStars)));
-  const found = { closed: 0, part: 40, most: last - 15, all: last, rescue: last, done: 9999 };
-  const fetched = { rescue: 10, done: 18 };
+  const found = { closed: 0, part: 40, most: last - 15, all: last, rescue: last, done: 9999, field: 9999 };
+  const fetched = { rescue: 10, done: 18, field: 18 };
+  /** Every world has a place on the card, and so have the Big Rescue and Friendship Field. */
+  const places = await page.evaluate(() => window.__WONDER__.worlds.length + 2);
 
   /** The card at one size of the window itself. */
   const inGame = async ([width, height]) => {
     await page.setViewportSize({ width, height });
     await h.wait(pictures ? 700 : 350);
-    return page.evaluate(() => window.__lookAtCard(window, window.__WONDER__.worlds.length + 1));
+    return page.evaluate((places) => window.__lookAtCard(window, places), places);
   };
   /** The card, copied into a frame, at every size. */
-  const inFrame = (sizes) => page.evaluate(async (sizes) => {
+  const inFrame = (sizes) => page.evaluate(async ([sizes, places]) => {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'position: fixed; inset: 0 auto auto 0; border: 0; visibility: hidden';
     const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((el) => el.outerHTML).join('');
@@ -166,11 +168,11 @@ module.exports = async (page, h) => {
     const seen = sizes.map(([width, height, sides]) => {
       frame.style.width = `${width}px`;
       frame.style.height = `${height}px`;
-      return window.__lookAtCard(frame.contentWindow, window.__WONDER__.worlds.length + 1, sides);
+      return window.__lookAtCard(frame.contentWindow, places, sides);
     });
     frame.remove();
     return seen;
-  }, sizes);
+  }, [sizes, places]);
 
   let wrong = 0, measured = 0;
   const least = { wide: Infinity, high: Infinity, letters: Infinity };
@@ -183,7 +185,7 @@ module.exports = async (page, h) => {
   };
   for (const state of states) {
     await page.setViewportSize({ width: 1280, height: 720 });
-    await find(found[state], fetched[state] ?? 0);
+    await find(found[state], fetched[state] ?? 0, state === 'field' ? 12 : null);
     await h.wait(300);
     await page.getByRole('button', { name: 'Worlds' }).click({ force: true });
     await h.wait(900);

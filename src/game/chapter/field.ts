@@ -299,11 +299,9 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
   const passed = clamp(now - before.now, 0, 0.1);
   const free = isFieldFree(field);
   if (free) field.view = { yaw: view.yaw, pitch: view.pitch, distance: view.distance };
-  // Where he has been put somewhere else he has not run there.
   const gone = flat(milo, before.at);
-  const speed = passed > 0 && gone < 3 ? gone / passed : 0;
-  if (passed > 0) field.still = speed < STANDS ? before.still + passed : 0;
-  if (hopped && !busy) field.hops = [...field.hops.slice(1 - HOPS.most), { x: milo.x, z: milo.z, at: now }];
+  if (passed > 0) field.still = gone / passed < STANDS ? before.still + passed : 0;
+  if (hopped) field.hops = [...field.hops.slice(1 - HOPS.most), { x: milo.x, z: milo.z, at: now }];
   if (field.hops.length > 0 && now - field.hops[0].at > HOPS.last) field.hops = field.hops.slice(1);
   field.idle = before.idle + passed;
   if (hands || hopped) wake(field, events);
@@ -325,7 +323,7 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
     events.push({ type: "all-here" });
   }
   if (there && !field.followed && free) {
-    field.ran += gone < 3 ? gone : 0;
+    field.ran += gone;
     if (field.ran >= TOGETHER.follows) {
       field.followed = true;
       events.push({ type: "follows" });

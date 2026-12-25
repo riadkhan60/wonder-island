@@ -165,10 +165,11 @@ describe("as he comes to Friendship Field", () => {
 });
 
 describe("whoever he stands beside", () => {
-  it("says who they are as soon as he has stood there for a moment, and nobody while he runs past", () => {
+  it("says who they are as soon as he has stood there for a moment, and nobody while he runs past, or walks", () => {
     const visit = new Visit().settled();
     visit.near = "pip";
     visit.go(5, { way: 0 });
+    visit.go(5, { way: Math.PI, speed: PLAYER.walkSpeed });
     expect(visit.of("hello")).toHaveLength(0);
     expect(visit.field.near).toBeNull();
     visit.go(3);
@@ -318,10 +319,10 @@ describe("the four calls", () => {
     expect(visit.field.call).toBeNull();
     visit.go(2, { call: "shape" });
     visit.go(12);
-    visit.go(9, { call: "shape" });
+    visit.go(11.5, { call: "shape" });
     // To dance once round takes longer.
     expect(visit.field.call?.shape).toBe("dance");
-    visit.go(6);
+    visit.go(3.5);
     expect(visit.field.call).toBeNull();
     // Nothing is said when it is over by itself: they are simply round him again.
     expect(visit.of("calls")).toHaveLength(4);
@@ -399,6 +400,10 @@ describe("a rest", () => {
     expect(reads.of("dozes")).toHaveLength(0);
     const line = new Visit().settled().go(60, (t) => (t === 0 ? { call: "line" } : {}));
     expect(line.of("dozes")).toHaveLength(0);
+    // The rest begins when they have let go of the heart, and not when he called for it.
+    const heart = new Visit().settled().go(TOGETHER.shape + TOGETHER.naps - 2, (t) => (t === 0 ? { call: "shape" } : {}));
+    expect(heart.of("dozes")).toHaveLength(0);
+    expect(heart.go(4).of("dozes")).toHaveLength(1);
     const waits = new Visit();
     waits.ready = (world) => world !== "snow" || waits.spent > 59;
     waits.go(60);
@@ -436,8 +441,8 @@ describe("the flower picture", () => {
     // What it is, is told when it can be seen.
     expect(visit.of("picture")).toEqual([{ type: "picture", n: 0, at: expect.closeTo(looks, 0) }]);
     expect(visit.field.painted).toMatchObject({ x: visit.milo.x, z: visit.milo.z });
-    // They all cheer for it.
-    expect(visit.field.cheered).toBeGreaterThanOrEqual(visit.field.painted!.at);
+    // They all cheer for it as it is seen.
+    expect(visit.field.cheered).toBeCloseTo(100 + looks, 1);
   });
 
   it("holds him still only as long as he is too small to be seen, and a touch brings the camera down", () => {
@@ -567,7 +572,8 @@ describe("the flower picture", () => {
     visit.settled().go(16);
     expect(visit.of("flowers").map(({ n }) => n)).toEqual([1, 2]);
     const [first, second] = visit.of("flowers").map(({ at }) => at);
-    expect(second - first).toBeGreaterThanOrEqual(TOGETHER.after - 0.05);
+    expect(first - visit.of("all-here")[0].at).toBeGreaterThan(4);
+    expect(second - first).toBeGreaterThan(4);
   });
 
   it("rings no note on their way to him, when one family after another is heard to come", () => {
@@ -617,6 +623,11 @@ describe("that everybody follows him", () => {
     expect(visit.of("follows")).toHaveLength(1);
     visit.go(20, (t) => ({ way: t < 10 ? Math.PI : 0 }));
     expect(visit.of("follows")).toHaveLength(1);
+    // Nor as long as one family is still missing.
+    const waits = new Visit();
+    waits.ready = (world) => world !== "snow";
+    waits.settled().go(20, (t) => ({ way: t < 10 ? Math.PI : 0 }));
+    expect(waits.of("follows")).toHaveLength(0);
     const again = new Visit(30, { followed: true }).settled().go(20, (t) => ({ way: t < 10 ? Math.PI : 0 }));
     expect(again.of("follows")).toHaveLength(0);
   });
@@ -634,7 +645,9 @@ describe("on a slow phone and on a fast one", () => {
     for (const visit of all) {
       expect(visit.stages.map(({ stage }) => stage)).toEqual(all[0].stages.map(({ stage }) => stage));
       visit.stages.forEach(({ at, stage }, i) => expect(Math.abs(at - all[2].stages[i].at), stage).toBeLessThan(0.4));
+      // One family after another in step with the clock, and not with the pictures.
       expect(visit.of("comes")).toHaveLength(WORLD_IDS.length);
+      visit.of("comes").forEach(({ at }, i) => expect(Math.abs(at - all[3].of("comes")[i].at)).toBeLessThan(0.12));
     }
   });
 

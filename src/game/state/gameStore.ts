@@ -495,14 +495,14 @@ export const useGameStore = create<GameState>()((set, get) => {
     return events;
   }
 
-  /** When the flowers of the field were last written down, and how much of it was in flower then. */
-  const sown = { at: 0, share: 0 };
+  /** When the flowers of the field were last written down. */
+  let sownAt = 0;
 
   /** Sends Milo to a place. There is a crowd to follow him, and a meadow, only in the field. */
   function sendTo(place: World, field: FieldRuntime | null = null): void {
     placeAtSpawn(place);
     runtime.field = field;
-    if (field) Object.assign(sown, { at: runtime.time, share: field.meadow.share });
+    sownAt = runtime.time;
   }
 
   /** Writes down which flowers are open, so that he finds the field as he left it. A finished picture is saved already, and after it the next one begins with buds. */
@@ -510,8 +510,7 @@ export const useGameStore = create<GameState>()((set, get) => {
     const { chapter } = get();
     if (chapter?.stage !== "field" || !runtime.field || chapter.field.painted) return;
     const { meadow } = runtime.field;
-    if (meadow.share === sown.share) return;
-    Object.assign(sown, { at: runtime.time, share: meadow.share });
+    sownAt = runtime.time;
     applyProgress((p) => keepFlowers(p, meadow.pack()));
   }
 
@@ -1065,7 +1064,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       meadow.go(passed);
       set({ chapter: { stage: "field", field: state } });
       announceField(events);
-      if (now - sown.at >= FLOWERS_SAVED) saveFlowers();
+      if (now - sownAt >= FLOWERS_SAVED) saveFlowers();
       cheerKept();
     },
 
@@ -1083,9 +1082,7 @@ export const useGameStore = create<GameState>()((set, get) => {
 
     sowAgain: () => {
       const sows = inTheField(sowAgain).some((event) => event.type === "buds");
-      if (!sows || !runtime.field) return;
-      runtime.field.meadow = new Meadow();
-      Object.assign(sown, { at: runtime.time, share: 0 });
+      if (sows && runtime.field) runtime.field.meadow = new Meadow();
     },
 
     startMinigame: (id) => {

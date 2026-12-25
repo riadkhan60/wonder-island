@@ -90,6 +90,9 @@ describe("the four calls", () => {
     const line = call(together(), "line");
     expect(fieldView(together()).inLine).toBe(false);
     expect(fieldView(line).inLine).toBe(true);
+    // Whoever only hears the button hears how to get out of it.
+    expect(callLook("line", fieldView(line)).label).toMatch(/together/);
+    expect(callLook("line", fieldView(together())).label).not.toMatch(/together/);
     expect(fieldView(call({ ...line, now: line.now + TOGETHER.press + 1 }, "line")).inLine).toBe(false);
     expect(fieldView(call(together(), "shape")).inLine).toBe(false);
   });

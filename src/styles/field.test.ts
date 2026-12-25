@@ -37,8 +37,16 @@ interface Scene {
   rim?: Rim;
 }
 
-/** Where everything is in the field, from the stylesheets alone. */
+/** Where everything is in the field, from the stylesheets alone: worked out once for each window. */
+const known = new Map<string, ReturnType<typeof workedOut>>();
 function fieldOn(wide: number, high: number, { touch, above = false, rim = PLAIN }: Scene) {
+  const window = JSON.stringify([wide, high, touch, above, rim]);
+  let all = known.get(window);
+  if (!all) known.set(window, (all = workedOut(wide, high, { touch, above, rim })));
+  return all;
+}
+
+function workedOut(wide: number, high: number, { touch, above, rim }: Required<Scene>) {
   const sheets = sheetsFor(wide, high);
   const { isRoot, isPart } = screenOf(".field", { "[data-touch]": touch, "[data-above]": above });
   const rules = rulesAt(sheets, wide, high);

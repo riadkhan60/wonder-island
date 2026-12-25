@@ -140,15 +140,10 @@
     }
   }
 
-  /* On one shorter still, with a browser's bars showing, and on a narrow one the worlds stand closer together, */
-  @media (orientation: portrait) and (max-height: 34.49rem), (orientation: portrait) and (max-width: 22.49rem) {
-    .sheet--worlds {
-      --gap: 0.4rem;
-    }
-  }
-
+  /* On a narrow one the worlds stand closer together, */
   @media (orientation: portrait) and (max-width: 22.49rem) {
     .sheet--worlds {
+      --gap: 0.4rem;
       --beside: 1.2rem;
     }
 
@@ -157,7 +152,7 @@
     }
   }
 
-  /* and on the outer screen of a folding phone the card goes nearly from edge to edge. */
+  /* the outer screen of a folding phone has the card nearly from edge to edge, */
   @media (orientation: portrait) and (max-width: 19.99rem) {
     .sheet--worlds {
       --gap: 0.3rem;
@@ -167,6 +162,21 @@
 
     .sheet--worlds .sheet__card {
       padding-inline: 0.4rem;
+    }
+  }
+
+  /* and a small phone, with its browser's bars showing or without, has the height for the worlds and nothing else (the question: see below). */
+  @media (orientation: portrait) and (max-height: 35.99rem) {
+    .sheet--worlds {
+      --gap: 0.3rem;
+      --around: 2.2rem;
+
+      padding-block: 0.3rem 0.5rem;
+    }
+
+    .sheet--worlds .sheet__card {
+      max-block-size: calc(100 * var(--seen-vh) - 0.8rem);
+      padding-block: 0.35rem 0.2rem;
     }
   }
 
@@ -244,7 +254,7 @@
     }
   }
 
-  /* A small old one held sideways has room for the worlds and nothing else: the question is not written down. It is still read out. */
+  /* A small old one held sideways has room for the worlds and nothing else. */
   @media (orientation: landscape) and (max-height: 41.99rem) and (max-width: 39.99rem) {
     .sheet--worlds {
       --gap: 0.3rem;
@@ -256,7 +266,10 @@
       display: block;
       padding-inline: 0.4rem;
     }
+  }
 
+  /* Where there is no room for it, whichever way the phone is held, the question is not written down. It is still read out. */
+  @media (orientation: landscape) and (max-height: 41.99rem) and (max-width: 39.99rem), (orientation: portrait) and (max-height: 35.99rem) {
     .sheet--worlds :is(.sheet__medallion, .sheet__actions) {
       display: none;
     }

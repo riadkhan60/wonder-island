@@ -507,6 +507,13 @@ describe("in Friendship Field", () => {
     const picture = atField({ type: "picture", n: 0 });
     wait(10);
     expect(heard()).toEqual([`${flowers} …`, paints, picture]);
+    // However slowly the words before it are read, it is told as it is seen.
+    said = [];
+    atField({ type: "paints", n: 0 });
+    wait(0.4);
+    atField({ type: "picture", n: 0 });
+    wait(10);
+    expect(heard()).toEqual([`${paints} …`, picture]);
     said = [];
     const buds = atField({ type: "buds", n: 1 });
     wait(10);

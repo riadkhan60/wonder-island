@@ -56,6 +56,9 @@ describe("a tap on the crowd", () => {
       const point = seen({ x: MILO.x + 4, y: MILO.y + tall * share, z: MILO.z }, shot, wide / high);
       expect(whoIsAt(point, [figure(giraffe)], shot, wide / high, high), `${share}`).toBe(giraffe);
     }
+    // But not the grass beside those long legs.
+    const legs = seen({ x: MILO.x + 4 + 0.6 * tall, y: MILO.y + tall / 2, z: MILO.z }, shot, wide / high);
+    expect(whoIsAt(legs, [figure(giraffe)], shot, wide / high, high)).toBeNull();
     // A finger is forty pixels wide and more: twenty beside the middle of a small one is near enough.
     const least = [...crowd.figures].sort((a, b) => sizeOf(passenger(a.who)).tall - sizeOf(passenger(b.who)).tall)[0].who;
     const small = seen({ x: MILO.x + 4, y: MILO.y + sizeOf(passenger(least)).tall / 2, z: MILO.z }, shot, wide / high);
@@ -64,14 +67,24 @@ describe("a tap on the crowd", () => {
     expect(beside(60)).toBeNull();
   });
 
+  it("means somebody who hops where they are just now, up in the air", () => {
+    const [wide, high] = [1280, 720];
+    const shot = behind(wide / high, 9);
+    const one = { who: "penny", here: true, hop: 1.5, x: MILO.x + 1, y: MILO.y, z: MILO.z };
+    const { tall } = sizeOf(passenger("penny"));
+    const at = (up: number) => whoIsAt(seen({ x: one.x, y: one.y + up, z: one.z }, shot, wide / high), [one], shot, wide / high, high);
+    expect(at(1.5 + 0.8 * tall)).toBe("penny");
+    expect(at(0.1)).toBeNull();
+  });
+
   it("goes by who is there: not by those who are still on their way to the field, nor by anybody behind the camera", () => {
     const shot = behind(1.6);
     const one = { who: "penny", here: true, hop: 0, x: MILO.x, y: MILO.y, z: MILO.z };
     const at = seen({ x: one.x, y: one.y + 0.9, z: one.z }, shot, 1.6);
     expect(whoIsAt(at, [one], shot, 1.6, 720)).toBe("penny");
     expect(whoIsAt(at, [{ ...one, here: false }], shot, 1.6, 720)).toBeNull();
-    // As far behind the camera as Milo is in front of it.
-    const back = { ...one, x: 2 * shot.x - one.x, y: 2 * shot.y - one.y, z: 2 * shot.z - one.z };
+    // As far behind the camera as Milo is in front of it, and head down: that would be the very same spot of the picture.
+    const back = { ...one, x: 2 * shot.x - one.x, y: 2 * shot.y - one.y - sizeOf(passenger("penny")).tall, z: 2 * shot.z - one.z };
     expect(whoIsAt(at, [back], shot, 1.6, 720)).toBeNull();
   });
 });

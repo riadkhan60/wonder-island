@@ -99,6 +99,35 @@ describe("everybody in the field, in pictures", () => {
     expect(rolls).toBeLessThan(0.12);
   });
 
+  it("has them on one foot after the other as they bounce along, and lets the dragonflies fly level", () => {
+    const sides = new Map<string, Set<number>>();
+    field(
+      4,
+      (now) => {
+        if (now < 2) return;
+        for (const { who, roll } of chapterView.people) if (Math.abs(roll) > 0.02) sides.set(who, (sides.get(who) ?? new Set()).add(Math.sign(roll)));
+      },
+      { speed: 6.4 },
+    );
+    expect(walkers().filter(({ who }) => sides.get(who)?.size !== 2).map(({ who }) => who)).toEqual([]);
+    for (const who of FLIES) expect(sides.has(who), who).toBe(false);
+  });
+
+  it("lets them land from a hop with soft knees, which are straight again at once", () => {
+    const softest = new Map<string, number>();
+    field(
+      3.5,
+      () => {
+        for (const { who, hop, landed } of walkers()) if (hop < 0.02) softest.set(who, Math.max(softest.get(who) ?? 0, landed));
+      },
+      { told: { cheered: 0.3 } },
+    );
+    for (const { who, landed } of walkers()) {
+      expect(softest.get(who), who).toBeGreaterThan(0.6);
+      expect(landed, who).toBe(0);
+    }
+  });
+
   it("has nobody leaning, rolling or bouncing who stands", () => {
     // Somebody who still shifts from one foot to the other hardly leaves the ground.
     field(1, () => {

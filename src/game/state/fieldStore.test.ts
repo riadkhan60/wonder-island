@@ -383,6 +383,21 @@ describe("what is kept", () => {
     }
   });
 
+  it("they are written down now and then, and not in every picture", () => {
+    flyTo("field");
+    gather();
+    const written = new Set<string>();
+    const seen = new Set<number>();
+    play(20, () => {
+      written.add(progress().chapter.field.open);
+      seen.add(there().meadow.share);
+      return { way: 2 + runtime.time / 20 };
+    });
+    expect(seen.size).toBeGreaterThan(100);
+    expect(written.size).toBeGreaterThan(2);
+    expect(written.size).toBeLessThan(7);
+  });
+
   it("nothing is written down as long as nothing changes", () => {
     flyTo("field");
     gather();

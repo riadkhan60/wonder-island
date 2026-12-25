@@ -53,6 +53,8 @@ const isFor = (screens: string, wide: number, high: number) =>
     one.split(" and ").every((part) => {
       const [, shape, across, down] = /\((max|min)-aspect-ratio: (\d+)\/(\d+)\)/.exec(part) ?? [];
       if (shape) return shape === "max" ? wide * Number(down) <= high * Number(across) : wide * Number(down) >= high * Number(across);
+      const [, held] = /\(orientation: (portrait|landscape)\)/.exec(part) ?? [];
+      if (held) return held === "portrait" ? high >= wide : high < wide;
       const [, edge, side, rem] = /\((max|min)-(width|height): ([\d.]+)rem\)/.exec(part) ?? [];
       const size = side === "width" ? wide : high;
       return edge === "max" ? size <= Number(rem) * 16 : edge === "min" && size >= Number(rem) * 16;
@@ -94,19 +96,31 @@ function eachSide(says: Record<string, string>): Record<string, string> {
   return all;
 }
 
+/** What `of` says of a selector, or of a list of them, worked out once: there are few of them, and each is asked about for every window. */
+function once<T>(of: (selector: string) => T): (selector: string) => T {
+  const known = new Map<string, T>();
+  return (selector) => {
+    let says = known.get(selector);
+    if (says === undefined) known.set(selector, (says = of(selector)));
+    return says;
+  };
+}
+
+const eachOf = once((selectors): readonly string[] => partsOf(selectors, ","));
+
 /** How exact a selector is: its classes, attributes and states first, and then its elements. */
-function weightOf(selector: string): number {
+const weightOf = once((selector): number => {
   let plain = selector;
   // What stands in the brackets counts, and the brackets themselves do not.
   while (/:(?:is|not|has)\(/.test(plain)) plain = plain.replace(/:(?:is|not|has)\(([^(),]*)[^()]*\)/g, "$1");
   const count = (what: RegExp) => (plain.match(what) ?? []).length;
   return 100 * count(/\.[\w-]+|\[[^\]]*\]|(?<!:):[\w-]+/g) + count(/(^|[\s>+~])[a-z][\w-]*/g);
-}
+});
 
 /** What one thing on the page is told by all the rules that are for it, as a browser weighs them: the more exact rule holds, and of two alike the later one. `is` says whether a selector is for it. */
 export function toldTo(rules: readonly StyleRule[], wide: number, high: number, is: (selector: string) => boolean): Record<string, string> {
   const found = rulesFor(rules, wide, high)
-    .map(({ selector, says }, order) => ({ says, order, weight: Math.max(-1, ...partsOf(selector, ",").filter(is).map(weightOf)) }))
+    .map(({ selector, says }, order) => ({ says, order, weight: Math.max(-1, ...eachOf(selector).filter(is).map(weightOf)) }))
     .filter(({ weight }) => weight >= 0);
   found.sort((a, b) => a.weight - b.weight || a.order - b.order);
   return Object.assign({}, ...found.map(({ says }) => eachSide(says)));

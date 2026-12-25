@@ -44,7 +44,7 @@ export class FieldShown {
       before.bounce = bounce;
       person.hop = Math.max(bounce, figure.hop);
       person.pitch = runs * RUNS.leans;
-      person.roll = i < WALKERS.length ? before.foot * RUNS.sways * runs * Math.min(1, bounce / 0.12) : 0;
+      person.roll = before.foot * RUNS.sways * runs * Math.min(1, bounce / 0.12);
 
       const lands = person.hop < 0.02 && before.high > KNEES.hop;
       before.high = person.hop < 0.02 ? 0 : Math.max(before.high, person.hop);
