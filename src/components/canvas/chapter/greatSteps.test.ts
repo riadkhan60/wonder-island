@@ -7,6 +7,7 @@ import { apart, lightness } from "@/test/colours";
 import { corners, bounds, paintedBetween, paintedIn, triangles } from "@/test/models";
 import { openings } from "@/test/openings";
 import { SCREENS, seen } from "@/test/screen";
+import { alike, shadowOf } from "@/test/shadows";
 import { topAt } from "../lib/geometry";
 import { FACES } from "./clouds";
 import { GREAT_HEAD, buildGreatFace, buildGreatSteps, greatSolids } from "./greatSteps";
@@ -26,12 +27,12 @@ describe("the great cloud at the party", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("bulges out over the edge of every step, but not under the toes of whoever stands before it", () => {
-    for (const { front, half, top } of GREAT_STEPS) {
+  it("bulges out over the edge of every step, simpler or not, but not under the toes of whoever stands before it", () => {
+    for (const shape of [steps, buildGreatSteps(true)]) for (const { front, half, top } of GREAT_STEPS) {
       const reach = (x: number) => {
         // How far to the front it still is higher than the middle of this step's riser.
         let z = front;
-        while ((topAt(steps, x, z) ?? 0) > top - 0.3) z += 0.02;
+        while ((topAt(shape, x, z) ?? 0) > top - 0.3) z += 0.02;
         return z - front;
       };
       // Not right at the ends, where every step is rounded off by a bigger puff.
@@ -152,6 +153,31 @@ describe("the great cloud at the party", () => {
     expect(bright).toBeGreaterThan(0.93);
     expect(dull).toBeGreaterThan(0.72);
     expect(triangles(steps)).toBeLessThan(17_200);
+  });
+
+  it("has a simpler shape for the eye that is far off, which looks the same from there and is as whole", () => {
+    const simple = buildGreatSteps(true);
+    expect(triangles(simple)).toBeLessThan(9_000);
+    expect(triangles(simple)).toBeLessThan(triangles(steps) * 0.55);
+    // Its outline from in front, from the side, from behind and from above, in squares of a quarter of a metre.
+    for (const [x, y, z] of [[0, 0.1, 1], [0.8, 0.3, 0.6], [-1, 0.2, 0], [0.3, 0.2, -1], [0, 1, 0.2]]) {
+      const way = new THREE.Vector3(x, y, z).normalize();
+      expect(alike(shadowOf(steps, way, 0.25), shadowOf(simple, way, 0.25)), `${x}, ${y}, ${z}`).toBeGreaterThan(0.98);
+    }
+    // Nobody hangs in the air over it, or stands deep in it.
+    const wrong = onIt.flatMap(({ who, x, y, z }) => (Math.abs((topAt(simple, x, z) ?? 0) - y) < 0.05 ? [] : [who.id]));
+    expect(wrong).toEqual([]);
+    // Each corner of the one is close to the other's surface, and neither is anywhere bigger.
+    expect(bounds(corners(simple)).min.distanceTo(bounds(corners(steps)).min)).toBeLessThan(0.15);
+    expect(bounds(corners(simple)).max.distanceTo(bounds(corners(steps)).max)).toBeLessThan(0.15);
+    const shots = [
+      ...SCREENS.map(([wide, high]) => ({ aspect: wide / high, shot: photoShot(wide / high) })),
+      ...Array.from({ length: 16 }, (_, i) => (i / 16) * 2 * Math.PI).flatMap((turn) =>
+        [[42, 3.4, 4], [42, 12, 5]].map(([far, y, lookY]) => ({ aspect: 16 / 9, shot: { x: Math.sin(turn) * far, y, z: -12 + Math.cos(turn) * far, lookX: 0, lookY, lookZ: -12 } })),
+      ),
+    ];
+    const open = shots.flatMap(({ shot, aspect }) => openings(simple, shot, aspect).filter((spot) => spot.y > GROUND).map(({ x, y, z }) => `from ${shot.x.toFixed(0)}, ${shot.y}, ${shot.z.toFixed(0)}: ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)}`));
+    expect(open).toEqual([]);
   });
 
   it("is dimmer and bluer in the folds between the puffs of a step, and where the next one stands on it", () => {

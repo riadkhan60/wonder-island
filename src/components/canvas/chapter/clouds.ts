@@ -24,6 +24,8 @@ export type { Puff };
 const OUTER = 13;
 const INNER = 6;
 export const PUFFS_EACH = 1 + OUTER + INNER + 1;
+/** From here on they are the ones further in: the top of a sleeping cloud, and what hangs under the deck of one that is awake. */
+export const UNDER_DECK = 1 + OUTER;
 
 /** Way round from the face, for the puffs outside: evenly, but with room for the face. */
 const outerAt = (i: number): number => ((i + 1) / (OUTER + 1)) * TAU;
@@ -170,15 +172,17 @@ export function buildPuff(detail: number): THREE.BufferGeometry {
 /** The rings of a roll: how far out as a share, and how high. Its back is level almost to the edge. */
 const LEVEL = 6;
 const RINGS = [0.5, 0.78, 0.93, 1] as const;
-const SIDES = 16;
+/** Three corners to round off each of its four, and none in the middle of a side, which is straight there. */
+const CORNERS = Array.from({ length: 16 }, (_, i) => i).filter((i) => i % 4 !== 0).map((i) => (i / 16) * TAU);
+const SIDES = CORNERS.length;
 
 /** A roll to sit on: a cushion two metres wide and deep that is level on top. */
 export function buildRoll(): THREE.BufferGeometry {
   const points: number[] = [0, 1, 0];
   const heights = [...RINGS.map((ring) => ({ ring, y: Math.sqrt(1 - ring ** LEVEL) })), { ring: 0.86, y: -0.7 }];
   for (const { ring, y } of heights) {
-    for (let i = 0; i < SIDES; i++) {
-      const [cos, sin] = [Math.cos((i / SIDES) * TAU), Math.sin((i / SIDES) * TAU)];
+    for (const corner of CORNERS) {
+      const [cos, sin] = [Math.cos(corner), Math.sin(corner)];
       const far = ring * (Math.abs(cos) ** LEVEL + Math.abs(sin) ** LEVEL) ** (-1 / LEVEL);
       points.push(cos * far, y, sin * far);
     }
@@ -243,7 +247,10 @@ function laid(rows: readonly (readonly (readonly [number, number])[])[], { sx, s
     for (let i = 0; i + 1 < across; i++) {
       const a = r * across + i;
       const b = a + across;
-      index.push(a, b, a + 1, a + 1, b, b + 1);
+      index.push(a, b, a + 1);
+      // In the middle of an oval all of a row is one place.
+      const [p, q] = [rows[r + 1][i], rows[r + 1][i + 1]];
+      if (p[0] !== q[0] || p[1] !== q[1]) index.push(a + 1, b, b + 1);
     }
   }
   const geometry = new THREE.BufferGeometry();
@@ -255,9 +262,11 @@ function laid(rows: readonly (readonly (readonly [number, number])[])[], { sx, s
   return paint(geometry, color, 0);
 }
 
-/** An oval, from its rim inwards. */
-const oval = (cx: number, cy: number, rx: number, ry: number, sides = 22): (readonly [number, number])[][] =>
-  [1, 0.55, 0].map((ring) => Array.from({ length: sides + 1 }, (_, i) => [cx + Math.sin((i / sides) * TAU) * rx * ring, cy + Math.cos((i / sides) * TAU) * ry * ring] as const));
+/** An oval, from its rim inwards: with a ring between the two, that it bends as the puff does, unless it is too small for that to matter. */
+const RIM = [1, 0.55, 0] as const;
+const SMALL_RIM = [1, 0] as const;
+const oval = (cx: number, cy: number, rx: number, ry: number, sides = 14, rings: readonly number[] = RIM): (readonly [number, number])[][] =>
+  rings.map((ring) => Array.from({ length: sides + 1 }, (_, i) => [cx + Math.sin((i / sides) * TAU) * rx * ring, cy + Math.cos((i / sides) * TAU) * ry * ring] as const));
 
 /** A line with round ends along an arc that hangs down in the middle by `deep`: a shut eye. */
 function arc(cx: number, cy: number, half: number, deep: number, thick: number): (readonly [number, number])[][] {
@@ -271,7 +280,7 @@ function arc(cx: number, cy: number, half: number, deep: number, thick: number):
 
 /** An open mouth: level above and round below. */
 const smile = (half: number, top: number, deep: number): (readonly [number, number])[][] => {
-  const steps = 16;
+  const steps = 10;
   const at = (share: number) => Array.from({ length: steps + 1 }, (_, i) => [((i / steps) * 2 - 1) * half, top - deep * share * Math.sqrt(1 - ((i / steps) * 2 - 1) ** 2) + 0.12 * Math.abs((i / steps) * 2 - 1) ** 2] as const);
   return [at(0), at(0.55), at(1)];
 };
@@ -279,15 +288,15 @@ const smile = (half: number, top: number, deep: number): (readonly [number, numb
 /** How far apart the eyes are, and how big. */
 const EYES = { apart: 1.12, up: 0.32, wide: 0.4, tall: 0.48 } as const;
 
-const cheeks = (on: FaceOn): THREE.BufferGeometry[] => [-1, 1].map((side) => laid(oval(side * 1.92, -0.3, 0.46, 0.3, 20), on, CLOUDS.cheek));
+const cheeks = (on: FaceOn): THREE.BufferGeometry[] => [-1, 1].map((side) => laid(oval(side * 1.92, -0.3, 0.46, 0.3, 12), on, CLOUDS.cheek));
 const lids = (on: FaceOn): THREE.BufferGeometry[] => [-1, 1].map((side) => laid(arc(side * EYES.apart, EYES.up + 0.14, 0.52, 0.34, 0.19), on, CLOUDS.eye));
 const eyes = (on: FaceOn): THREE.BufferGeometry[] =>
   [-1, 1].flatMap((side) => [
     laid(oval(side * EYES.apart, EYES.up, EYES.wide, EYES.tall), on, CLOUDS.eye),
-    laid(oval(side * EYES.apart + 0.13, EYES.up + 0.18, 0.14, 0.16, 14), on, CLOUDS.glint, 0.008),
+    laid(oval(side * EYES.apart + 0.13, EYES.up + 0.18, 0.14, 0.16, 8, SMALL_RIM), on, CLOUDS.glint, 0.008),
   ]);
 const mouth = (on: FaceOn, half: number, tall: number, down: number): THREE.BufferGeometry[] => [laid(oval(0, down, half, tall), on, CLOUDS.mouth)];
-const grin = (on: FaceOn): THREE.BufferGeometry[] => [laid(smile(0.62, -0.28, 0.62), on, CLOUDS.mouth), laid(oval(0, -0.68, 0.32, 0.16, 14), on, CLOUDS.tongue, 0.008)];
+const grin = (on: FaceOn): THREE.BufferGeometry[] => [laid(smile(0.62, -0.28, 0.62), on, CLOUDS.mouth), laid(oval(0, -0.68, 0.32, 0.16, 10, SMALL_RIM), on, CLOUDS.tongue, 0.008)];
 
 /** A whole face, on a ball a metre in radius that looks along +z: scaled as the puff it is on, it lies on that. Asleep it is made for the blanket, awake for the boat, unless told for what else. */
 export function buildFace(face: Face, on: FaceOn = face === "asleep" || face === "yawning" ? ON.blanket : ON.boat): THREE.BufferGeometry {

@@ -214,7 +214,7 @@ export function PartyScene({ stock }: { stock: ChapterStock }) {
       <CameraRig />
       <Friends moodOf={partyMood} />
       <Things />
-      <Drawn make={() => new GreatMesh()} draw={(great) => great.draw(runtime.time)} />
+      <Drawn make={() => new GreatMesh()} draw={(great, { camera }) => great.draw(runtime.time, camera.position)} />
       <Drawn make={() => new CloudMeshes()} draw={(clouds, { camera }) => clouds.draw(chapterView, camera)} />
       <Drawn
         make={() => new PartyLights(getGlowTexture())}

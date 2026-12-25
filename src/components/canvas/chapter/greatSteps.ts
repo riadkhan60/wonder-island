@@ -54,17 +54,20 @@ const EDGE = {
 } as const;
 type Edge = (typeof EDGE)[keyof typeof EDGE];
 
-/** Over a puff of the edge from its back, which is sunk into the level part, to where it is tucked in under itself: the angles round its middle. */
+/** Over a puff of the edge from its back, which is sunk into the level part, to where it is tucked in under itself: the angles round its middle. For the eye that is far off a few of them do, and fewer strips across. */
 const OVER = [2.4, 1.85, 1.35, 0.85, 0.32, -0.3, -1.1] as const;
+const SIMPLE_OVER = [2.4, 1.5, 0.75, 0, -1.1] as const;
+const SIMPLE_ACROSS = 3;
 
 /** One puff of an edge, between the two folds beside it. In a fold every puff is like the other, so that the two beside it meet there. */
-function edgePuff(x: number, half: number, front: number, top: number, low: number, edge: Edge, own: { out: number; lip: number }, colours: Paint): THREE.BufferGeometry {
-  const { across, behind, back } = edge;
+function edgePuff(x: number, half: number, front: number, top: number, low: number, edge: Edge, own: { out: number; lip: number }, colours: Paint, simple: boolean): THREE.BufferGeometry {
+  const { behind, back } = edge;
+  const across = simple ? SIMPLE_ACROSS : edge.across;
   const fold = { out: (edge.out[0] + edge.out[1]) / 2, lip: edge.lip * 0.78 };
   const middle = lerp(low, top, 0.42);
   const under = (middle - low + 0.04) / Math.sin(-OVER[OVER.length - 1]);
   const bright: number[] = [];
-  const rows = OVER.map((angle) =>
+  const rows = (simple ? SIMPLE_OVER : OVER).map((angle) =>
     Array.from({ length: across + 1 }, (_, i): Vec3 => {
       const u = (i / across) * 2 - 1;
       const deep = Math.sqrt(1 - (0.93 * u) ** 2);
@@ -100,7 +103,7 @@ function closing(...edge: Vec3[]): THREE.BufferGeometry {
   return paint(skin([edge, edge.map(([x, , z]): Vec3 => [x, GROUND - 0.2, z])]), CLOUDS.shade);
 }
 
-function buildStep(step: CloudStep, i: number): THREE.BufferGeometry[] {
+function buildStep(step: CloudStep, i: number, simple: boolean): THREE.BufferGeometry[] {
   const { front, back, half, top } = step;
   const low = i === 0 ? GROUND - 0.06 : GREAT_STEPS[i - 1].top;
   const shape = i < 3 ? EDGE.low : EDGE.high;
@@ -113,7 +116,7 @@ function buildStep(step: CloudStep, i: number): THREE.BufferGeometry[] {
   const edge = widths.map((w) => {
     const mine = (w / whole) * half;
     x += 2 * mine;
-    return edgePuff(x - mine, mine, front, top, low, shape, { out: randRange(rng, shape.out[0], shape.out[1]), lip: shape.lip * randRange(rng, 0.45, 1.1) }, PAINTS[i]);
+    return edgePuff(x - mine, mine, front, top, low, shape, { out: randRange(rng, shape.out[0], shape.out[1]), lip: shape.lip * randRange(rng, 0.45, 1.1) }, PAINTS[i], simple);
   });
   const behind = step === LAST ? REAR - 0.1 : back - 0.6;
   const side = half - 0.3;
@@ -185,19 +188,23 @@ function inTheBody(x: number, y: number, z: number): boolean {
   return step !== undefined && Math.abs(x) < step.half - 0.35 && y < step.top - 0.05;
 }
 
-/** Inside another puff by so much that not even its flat faces leave it in sight. */
-const inPuff = (puff: Puff, x: number, y: number, z: number): boolean => ((x - puff.x) / puff.sx) ** 2 + ((y - puff.y) / puff.sy) ** 2 + ((z - puff.z) / puff.sz) ** 2 < 0.92;
+/** Inside another puff by so much that not even its flat faces leave it in sight; and the same for the simplest of balls. */
+const DEEP = 0.92;
+const SIMPLE_DEEP = 0.86;
+const inPuff = (puff: Puff, x: number, y: number, z: number, deep: number): boolean => ((x - puff.x) / puff.sx) ** 2 + ((y - puff.y) / puff.sy) ** 2 + ((z - puff.z) / puff.sz) ** 2 < deep;
 
 /** Where to look at a face to know whether all of it is hidden: at its corners, in the middle of its sides and in its own. */
 const SHARES: readonly Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [1 / 3, 1 / 3, 1 / 3]];
 
 /** One puff, without the faces that nobody can see. */
-function buildRound(puff: Puff): THREE.BufferGeometry {
+function buildRound(puff: Puff, simple: boolean): THREE.BufferGeometry {
   const { x, y, z, sx, sy, sz } = puff;
-  const geometry = paintGradient(at(ball(1, sx > 4 ? 4 : sx < 1 ? 2 : 3), { p: [x, y, z], s: [sx, sy, sz] }), CLOUDS.shade, CLOUDS.great);
+  const detail = sx > 4 ? 4 : sx < 1 ? 2 : 3;
+  const deep = simple ? SIMPLE_DEEP : DEEP;
+  const geometry = paintGradient(at(ball(1, simple ? detail - 1 : detail), { p: [x, y, z], s: [sx, sy, sz] }), CLOUDS.shade, CLOUDS.great);
   const { array } = geometry.attributes.position;
   const others = PUFFS.filter((other) => other !== puff);
-  const isHidden = (px: number, py: number, pz: number) => inTheBody(px, py, pz) || others.some((other) => inPuff(other, px, py, pz));
+  const isHidden = (px: number, py: number, pz: number) => inTheBody(px, py, pz) || others.some((other) => inPuff(other, px, py, pz, deep));
   const index = geometry.index!;
   const kept: number[] = [];
   for (let i = 0; i < index.count; i += 3) {
@@ -209,8 +216,9 @@ function buildRound(puff: Puff): THREE.BufferGeometry {
   return geometry;
 }
 
-/** All of the great cloud but its face. */
-export const buildGreatSteps = (): THREE.BufferGeometry => merge([...GREAT_STEPS.flatMap(buildStep), closing([14.9, LAST.top, REAR], [-14.9, LAST.top, REAR]), ...PUFFS.map(buildRound)]);
+/** All of the great cloud but its face; `simple` is how it is drawn for the eye that is far off, with half as many corners. */
+export const buildGreatSteps = (simple = false): THREE.BufferGeometry =>
+  merge([...GREAT_STEPS.flatMap((step, i) => buildStep(step, i, simple)), closing([14.9, LAST.top, REAR], [-14.9, LAST.top, REAR]), ...PUFFS.map((puff) => buildRound(puff, simple))]);
 
 /** What the sun is shown of it instead: a plain block for every step and the roughest of balls for every puff, all of them inside what the eye sees. */
 export const buildGreatShade = (): THREE.BufferGeometry =>

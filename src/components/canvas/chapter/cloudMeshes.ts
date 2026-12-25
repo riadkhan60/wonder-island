@@ -10,7 +10,7 @@ import { BOAT } from "@/game/chapter/sea";
 import { smoothstep } from "@/game/core/math";
 import type { Point3 } from "@/game/world/types";
 import { newProp, propMaterial } from "../lib/materials";
-import { BLANKET, FACES, GREAT_BLANKET, PUFFS_EACH, blended, buildFace, buildPuff, buildRoll, rollsOf, type Puff } from "./clouds";
+import { BLANKET, FACES, GREAT_BLANKET, PUFFS_EACH, UNDER_DECK, blended, buildFace, buildPuff, buildRoll, rollsOf, type Puff } from "./clouds";
 import { CLOUDS, TINTS } from "./palette";
 import { CAP, buildNightcap, type CloudLook } from "./snoring";
 
@@ -36,9 +36,16 @@ export interface CloudsShown {
   puffs: readonly DrawnPuff[];
 }
 
-/** From nearer than this the finest puffs are drawn, then the middling ones, and beyond that the simplest; and those of the great cloud, which is so big that its hem would show corners from much further off. */
-const NEAR_BY = 22;
-const MIDDLE_BY = 48;
+/**
+ * Every puff is drawn in the simplest shape whose flat faces are out by no
+ * more than so much of how far off it is, which is about a point and a half on
+ * a phone on its side: with any more the rim of a cloud that comes down past
+ * the camera has corners. And so far the faces of the middling and of the
+ * simplest shape lie inside the ball they stand for, as a share of it.
+ */
+const OUT_BY = 0.0038;
+const FLAT = { middle: 0.0284, far: 0.0659 } as const;
+/** From nearer than this the great cloud is drawn in the finest shape of all: it is so big that its hem would show corners from much further off. */
 const GREAT_BY = 110;
 /** How far a cloud reaches from its middle, at the most: asleep, awake, the great one, and a small puff. */
 const REACH = { blanket: 23, boat: 12, great: 38, small: 2 } as const;
@@ -48,7 +55,7 @@ const SMALL: readonly Puff[] = [
   { x: 0.72, y: -0.5, z: 0.18, sx: 0.62, sy: 0.4, sz: 0.6 },
   { x: -0.7, y: -0.52, z: -0.16, sx: 0.56, sy: 0.38, sz: 0.58 },
 ];
-/** The rolls puff up while a cloud gathers itself, in this part of the way. */
+/** The rolls puff up while a cloud gathers itself, in this part of the way: from then on they lie over all that hangs under the deck. */
 const ROLLS = [0.45, 0.95] as const;
 /** They ride a little lower as they come. */
 const ROLL_RISE = 1.2;
@@ -170,7 +177,7 @@ export class CloudMeshes {
       if (!sees(cloud, reach)) continue;
       const share = Math.max(0, Math.min(1, cloud.awake));
       tint.copy(ASLEEP).lerp(TINT[cloud.world], share);
-      this.cloud(cloud, blended(cloud.world, cloud.boat, shape), cloud.boat, tint, this.puffsFor(ball.radius));
+      this.cloud(cloud, blended(cloud.world, cloud.boat, shape), cloud.boat, tint);
       this.rows(cloud, tint);
     }
     this.cap.visible = great !== null && sees(great, REACH.great);
@@ -184,26 +191,30 @@ export class CloudMeshes {
       ball.center.set(x, y, z);
       ball.radius = REACH.small;
       if (!frustum.intersectsSphere(ball)) continue;
-      const into = this.puffsFor(0);
+      const into = this.shapeFor(x, y, z, SMALL[0].sx * size);
       for (const puff of SMALL) into.add(x + puff.x * size, y + puff.y * size, z + puff.z * size, 0, 1, puff.sx * size, puff.sy * size, puff.sz * size, TINT[world]);
     }
     for (const copies of this.all) copies.end();
   }
 
-  /** The shape for the puffs that reach so far round the middle of the ball. */
-  private puffsFor(reach: number): Copies {
-    return nearerThan(NEAR_BY + reach) ? this.near : nearerThan(MIDDLE_BY + reach) ? this.middle : this.far;
+  /** The shape for a puff at a place that is so big, as whoever looks sees it from there. */
+  private shapeFor(x: number, y: number, z: number, size: number): Copies {
+    const lets = (OUT_BY * Math.hypot(x - eye.x, y - eye.y, z - eye.z)) / size;
+    return FLAT.far <= lets ? this.far : FLAT.middle <= lets ? this.middle : this.near;
   }
 
-  /** The puffs of one cloud, which go `into` a shape, and its face. `boat` is how far it is one that carries somebody. */
-  private cloud(at: Point3 & CloudLook & { yaw: number }, puffs: readonly Puff[], boat: number, color: THREE.Color, into: Copies): void {
+  /** The puffs of one cloud, each in a shape of its own or all of them in `one`, and its face. `boat` is how far it is one that carries somebody. */
+  private cloud(at: Point3 & CloudLook & { yaw: number }, puffs: readonly Puff[], boat: number, color: THREE.Color, one: Copies | null = null): void {
     const [sin, cos] = [Math.sin(at.yaw), Math.cos(at.yaw)];
     const { tall, wide } = at;
     // From where it is stretched: the water it lies on, or its own deck.
     const from = -BOAT.deck * (1 - boat);
+    // From above and from in front nothing is to be seen of what the rolls lie over.
+    const hidden = boat >= ROLLS[1] && eye.y > at.y && (eye.x - at.x) * sin + (eye.z - at.z) * cos > 0;
     puffs.forEach(({ x, y, z, sx, sy, sz }, i) => {
       const [px, py, pz] = [x * wide, from + (y - from) * tall, z * wide];
       const [wx, wy, wz] = [at.x + px * cos + pz * sin, at.y + py, at.z - px * sin + pz * cos];
+      const into = one ?? (hidden && i >= UNDER_DECK ? this.far : this.shapeFor(wx, wy, wz, Math.max(sx, sy, sz)));
       into.add(wx, wy, wz, sin, cos, sx * wide, sy * tall, sz * wide, color);
       if (i === 0) this.faces[at.face].add(wx, wy, wz, sin, cos, sx * wide, sy * tall, sz * wide, null);
     });

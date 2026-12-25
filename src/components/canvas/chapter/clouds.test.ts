@@ -9,7 +9,7 @@ import { sizeOf } from "@/game/chapter/sizes";
 import { apart, lightness } from "@/test/colours";
 import { bounds, corners, facesOf, paintedIn, triangles } from "@/test/models";
 import { topAt } from "../lib/geometry";
-import { BLANKET, FACES, GREAT_BLANKET, PUFFS_EACH, blended, boatOf, buildFace, buildPuff, buildRoll, faceAt, rollsOf, type Puff } from "./clouds";
+import { BLANKET, FACES, GREAT_BLANKET, PUFFS_EACH, UNDER_DECK, blended, boatOf, buildFace, buildPuff, buildRoll, faceAt, rollsOf, type Puff } from "./clouds";
 import { CLOUDS, TINTS } from "./palette";
 
 /** How high a puff's back is over a place, or nothing where there is none of it. */
@@ -143,6 +143,46 @@ describe("a cloud that carries a family", () => {
     expect(faults.slice(0, 14)).toEqual([]);
   });
 
+  it("has a face and a rim that come up to the deck, and under it all the others", () => {
+    for (const world of GUEST_WORLDS) expect(boatOf(world).map(({ y, sy }) => y + sy > 0), world).toEqual(Array.from({ length: PUFFS_EACH }, (_, i) => i < UNDER_DECK));
+  });
+
+  it("hides what hangs under its deck from everybody who looks from above and from in front", () => {
+    const [ball, soft] = [buildPuff(2), buildRoll()];
+    const laid = (geometry: THREE.BufferGeometry, { x, y, z, sx, sy, sz }: Puff) => {
+      const mesh = new THREE.Mesh(geometry);
+      mesh.position.set(x, y, z);
+      mesh.scale.set(sx, sy, sz);
+      mesh.updateMatrixWorld();
+      return mesh;
+    };
+    const ray = new THREE.Raycaster();
+    const to = new THREE.Vector3();
+    const wrong: string[] = [];
+    for (const world of GUEST_WORLDS) {
+      const boat = boatOf(world);
+      const meshes = [...boat.map((puff) => laid(ball, puff)), ...rollsOf(world).map((roll) => laid(soft, roll))];
+      const hanging = new Set(meshes.slice(UNDER_DECK, PUFFS_EACH));
+      let [seen, all] = [0, 0];
+      for (const [round, up, far] of [[-1.5, 0.3, 14], [-0.8, 3, 40], [0, 0.3, 24], [0, 8, 14], [0.8, 0.3, 14], [1.5, 3, 24]]) {
+        ray.ray.origin.set(Math.sin(round) * far, up, Math.cos(round) * far);
+        for (const { x, y, z, sx, sy, sz } of boat.slice(UNDER_DECK)) {
+          for (let i = 0; i < 24; i++) {
+            const [high, turn] = [1 - (2 * i + 1) / 24, i * 2.4];
+            const wide = Math.sqrt(1 - high * high);
+            to.set(x + Math.cos(turn) * wide * sx, y + high * sy, z + Math.sin(turn) * wide * sz);
+            ray.ray.direction.copy(to).sub(ray.ray.origin).normalize();
+            all++;
+            const [first] = ray.intersectObjects(meshes, false);
+            if (first && hanging.has(first.object as THREE.Mesh)) seen++;
+          }
+        }
+      }
+      if (seen > all * 0.005) wrong.push(`${world}: ${seen} of ${all}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it("is as big as its family", () => {
     const wide = (world: (typeof GUEST_WORLDS)[number]) => Math.max(...boatOf(world).map(({ x, sx }) => Math.abs(x) + sx));
     const long = (world: (typeof GUEST_WORLDS)[number]) => Math.max(...boatOf(world).map(({ z, sz }) => z + sz)) - Math.min(...boatOf(world).map(({ z, sz }) => z - sz));
@@ -249,6 +289,21 @@ describe("a cloud's face", () => {
     for (const face of ["asleep", "yawning"] as const) expect(Math.min(...corners(buildFace(face)).map((p) => p.y * blanket.sy + blanket.y + BOAT.deck)), face).toBeGreaterThan(0.6);
   });
 
+  it("has eyes, cheeks and a tongue without a gap, and as round as they look from as near as they come", () => {
+    for (const [kind, color, least] of [["awake", CLOUDS.eye, 14], ["awake", CLOUDS.cheek, 12], ["yawning", CLOUDS.cheek, 12], ["awake", CLOUDS.glint, 8], ["awake", CLOUDS.tongue, 10]] as const) {
+      const mine = facesOf(buildFace(kind)).filter((face) => face.is(color) && (color === CLOUDS.tongue || face.middle.x > 0));
+      const covered = mine.reduce((sum, { corners: [a, b, c] }) => sum + Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2, 0);
+      const points = mine.flatMap((face) => face.corners);
+      const { min, max } = bounds(points);
+      const round = points.map((p) => ({ x: (2 * p.x - max.x - min.x) / (max.x - min.x), y: (2 * p.y - max.y - min.y) / (max.y - min.y) })).filter(({ x, y }) => Math.hypot(x, y) > 0.9);
+      const rim = [...new Map(round.map((p) => [Math.atan2(p.y, p.x).toFixed(2), p] as const)).entries()].sort(([a], [b]) => Number(a) - Number(b)).map(([, p]) => p);
+      expect(rim.length, `${kind} ${color}`).toBeGreaterThanOrEqual(least);
+      const inside = rim.reduce((sum, { x, y }, i) => sum + (x * rim[(i + 1) % rim.length].y - rim[(i + 1) % rim.length].x * y) / 2, 0) * ((max.x - min.x) / 2) * ((max.y - min.y) / 2);
+      expect(covered / inside, `${kind} ${color}`).toBeGreaterThan(0.99);
+      expect(covered / inside, `${kind} ${color}`).toBeLessThan(1.01);
+    }
+  });
+
   it("has puffs and rolls that are white above and bluish below", () => {
     for (const shape of [buildPuff(1), buildPuff(2), buildRoll()]) {
       const { position, color } = shape.attributes;
@@ -259,12 +314,12 @@ describe("a cloud's face", () => {
   });
 
   it("costs a phone next to nothing", () => {
-    for (const kind of FACES) expect(triangles(buildFace(kind)), kind).toBeLessThan(600);
+    for (const kind of FACES) expect(triangles(buildFace(kind)), kind).toBeLessThan(240);
     expect(triangles(buildPuff(1))).toBeLessThan(100);
     expect(triangles(buildPuff(3))).toBeLessThan(340);
     // Only for the great one, right before the camera.
     expect(triangles(buildPuff(5)) * GREAT_BLANKET.length).toBeLessThan(22_000);
-    expect(triangles(buildRoll())).toBeLessThan(260);
+    expect(triangles(buildRoll())).toBeLessThan(130);
     expect(PUFFS_EACH).toBeLessThan(22);
   });
 });

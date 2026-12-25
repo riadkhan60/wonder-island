@@ -78,7 +78,7 @@ module.exports = async (page, h) => {
   /** What the page itself keeps an eye on in every frame: what happens, how fast the picture turns, and how much is drawn. After the page has been loaded again it has to be told once more. */
   const watch = () => W((spent) => {
     const { runtime, events, game } = window.__WONDER__;
-    const seen = (window.__SEEN__ = { events: [], quick: 0, over: 0, cuts: 0, calls: 0, triangles: 0, where: '', most: '', spent: [] });
+    const seen = (window.__SEEN__ = { events: [], quick: 0, over: 0, cuts: 0, calls: 0, triangles: 0, where: '', most: '', spent: [], counted: 0 });
     const place = (chapter) => `${chapter.stage} ${chapter.sea ? `${chapter.sea.phase} ${chapter.sea.show?.kind ?? ''} ${chapter.sea.target}` : chapter.party.stage}`;
     for (const kind of ['sea-event', 'party-event', 'chapter']) events.on(kind, (event) => seen.events.push({ ...event, kind, at: runtime.time }));
     let last = null;
@@ -105,7 +105,11 @@ module.exports = async (page, h) => {
       const { drawCalls, triangles } = window.__WONDER__.stats();
       seen.calls = Math.max(seen.calls, drawCalls);
       if (triangles <= seen.triangles) return;
-      if (spent && triangles > 1.01 * seen.triangles) seen.spent = window.__WONDER__.breakdown().filter(({ picture }) => picture > 0).sort((a, b) => b.picture - a.picture).slice(0, 14).map(({ name, picture }) => `${name || '?'} ${Math.round(picture)}`);
+      // Counted anew when there is a hundredth more than in the picture that was counted last, or a slow rise would go by unseen.
+      if (spent && triangles > 1.01 * seen.counted) {
+        seen.counted = triangles;
+        seen.spent = window.__WONDER__.breakdown().filter(({ picture }) => picture > 0).sort((a, b) => b.picture - a.picture).slice(0, 14).map(({ name, picture }) => `${name || '?'} ${Math.round(picture)}`);
+      }
       seen.triangles = triangles;
       seen.most = place(chapter);
     };
@@ -116,7 +120,7 @@ module.exports = async (page, h) => {
     const { quick, over, cuts, calls, triangles, where: at, most, spent } = await W(() => {
       const seen = window.__SEEN__;
       const now = { ...seen, events: null };
-      Object.assign(seen, { quick: 0, over: 0, cuts: 0, calls: 0, triangles: 0, where: '', most: '', spent: [] });
+      Object.assign(seen, { quick: 0, over: 0, cuts: 0, calls: 0, triangles: 0, where: '', most: '', spent: [], counted: 0 });
       return now;
     });
     h.log(`${what}: the picture turns at ${Math.round((quick * 180) / Math.PI)} degrees a second at the most (${at}), ${cuts} cuts, up to ${calls} draw calls and ${Math.round(triangles)} triangles (${most})`);
@@ -297,17 +301,18 @@ module.exports = async (page, h) => {
     await h.shot(`${tag}-party`);
   }
   if (parts.includes('party') && pilot !== 'nobody') {
-    // Once round the place, between the families: who is met says who they are.
-    for (const [x, z] of [[-9, 17], [-15, 12], [-15, 4], [-8, -4], [8, -4], [15, 4], [15, 12], [9, 17]]) {
+    // Once round the place, between the families, with six stops right beside somebody: whoever is nearest says who they are.
+    for (const [x, z, stops] of [[-9.9, 12.4, true], [-16.6, 12, true], [-16.6, 4, true], [-8, -4], [8, -4], [15.7, 3.4, true], [14.9, 12, true], [15.8, 19.7, true], [9, 17]]) {
       // The card with everything that was won on the way comes up as soon as they are all there: he reads it and closes it.
       const card = await W(() => document.querySelector('dialog[open].sheet--party')?.innerText.replace(/\s+/g, ' ') ?? null);
       if (card) { h.log('  a card:', card); await h.shot(`${tag}-card`); }
       await cards();
-      await walk(x, z, 1.2, 9);
+      await walk(x, z, 0.8, 9);
+      const greeted = () => { const near = window.__WONDER__.game.getState().chapter?.party?.near ?? null; return near !== null && window.__SEEN__.events.some(({ type, who }) => type === 'hello' && who === near); };
+      if (stops && !(await until(greeted, null, 15000))) oops('nobody says who they are at', x, z);
     }
     const met = await W(() => window.__SEEN__.events.filter(({ type }) => type === 'hello').map(({ who }) => who));
     h.log(`  met ${met.length}: ${[...new Set(met)].join(', ')}`);
-    if (new Set(met).size < 4) oops('hardly anybody said who they are');
     await cards();
     await report('at the party');
   }
