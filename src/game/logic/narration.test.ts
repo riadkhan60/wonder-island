@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { GUEST_WORLDS } from "@/game/chapter/cast";
 import { getWorld } from "@/game/world/worlds";
 import { invitedProgress } from "@/test/invited";
-import { collectStar, collectTreasure, createProgress, doJob, startMission, type Progress } from "./progression";
+import { bringHome, collectStar, collectTreasure, createProgress, doJob, startMission, type Progress } from "./progression";
 import {
   balloonLine,
   jobAction,
@@ -499,6 +500,8 @@ describe("balloonLine", () => {
     expect(balloonLine(withStars(240), false)).toBe(all);
     expect(balloonLine(withStars(255), false)).toBe(all);
     expect(balloonLine(invitedProgress(withStars(240)), false)).toBe("Where shall we fly?");
+    // Nor is anything wanted for a party at which everybody is already, however that came about.
+    expect(balloonLine(GUEST_WORLDS.reduce(bringHome, withStars(240)), false)).toBe("Where shall we fly?");
   });
 
   it("asks where to go when a grown-up has opened every world", () => {

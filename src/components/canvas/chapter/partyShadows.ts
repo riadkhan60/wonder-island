@@ -15,6 +15,7 @@ import { getBlobGeometry } from "../effects/BlobShadow";
 import { BLOB_SHADOW_LIFT, blobSize } from "../lib/materials";
 import type { DrawnCloud } from "./cloudMeshes";
 import type { Person } from "./crowdMeshes";
+import { PARTY_LOOK } from "./looks";
 
 /** How much wider than somebody their shadow is: its edge is soft. */
 const WIDER = 1.35;
@@ -32,6 +33,14 @@ interface Floor {
   x: number;
   z: number;
   y: number;
+}
+
+/** The soft shadow under everybody, in the violet of the evening: a copy, for the one that all characters share keeps the color of whatever island they are on. */
+export function eveningShade(shared: THREE.MeshBasicMaterial): THREE.MeshBasicMaterial {
+  const shade = shared.clone();
+  shade.name = "evening-shadow";
+  shade.color.set(PARTY_LOOK.blobShadow);
+  return shade;
 }
 
 export class PartyShadows {

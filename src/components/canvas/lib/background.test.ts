@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { finish, inBackground, workFor } from "./background";
+import { finish, hasWorked, inBackground, workFor } from "./background";
 
 /** Ten steps of work, each taking three milliseconds on `clock`, noting which it took. */
 function* tenSteps(clock: { now: number }, log: number[]): Generator<void, string, void> {
@@ -66,6 +66,27 @@ describe("work done a step at a time", () => {
     vi.runAllTimers();
     expect(turns).toBe(2);
     expect(finished).toBe(false);
+  });
+
+  it("tells whether anything has been got ready in the last few seconds", () => {
+    vi.useFakeTimers();
+    vi.advanceTimersByTime(60_000);
+    expect(hasWorked(3000)).toBe(false);
+    let turns = 0;
+    const stop = inBackground(() => ++turns === 2);
+    expect(hasWorked(3000)).toBe(false);
+    vi.advanceTimersToNextTimer();
+    vi.advanceTimersToNextTimer();
+    expect(turns).toBe(2);
+    vi.advanceTimersByTime(2900);
+    expect(hasWorked(3000)).toBe(true);
+    vi.advanceTimersByTime(200);
+    expect(hasWorked(3000)).toBe(false);
+    stop();
+    // Nothing is being got ready any more by work that has been stopped.
+    inBackground(() => false)();
+    vi.runAllTimers();
+    expect(hasWorked(3000)).toBe(false);
   });
 
   it("stops a task the browser has already been given from doing anything", async () => {

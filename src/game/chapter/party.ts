@@ -339,13 +339,15 @@ export function tickParty(before: PartyState, now: number, { milo, hands, hopped
   const events: PartyEvent[] = [];
   const party: PartyState = { ...before, now };
   const passed = clamp(now - before.now, 0, 0.1);
-  // Whoever is busy is not away from the pads.
-  party.idle = hands || busy ? 0 : before.idle + passed;
+  // Whoever is busy is not away from the pads, nor is one who hops with a tap so short that nobody has seen the button down.
+  party.idle = hands || hopped || busy ? 0 : before.idle + passed;
   if (hopped && !busy) party.hops = [...party.hops.slice(1 - HOPS.most), { x: milo.x, z: milo.z, at: now }];
   if (party.hops.length > 0 && now - party.hops[0].at > HOPS.last) party.hops = party.hops.slice(1);
 
   // The next family, if there is one whose turn it is. Whoever comes while the picture is being taken comes straight into it, unless it is about to click for the last time: then right afterwards.
-  if (now >= party.next && !LAST_MOMENT.includes(party.stage)) {
+  // Nor does any set out so late that everybody else would have to be kept waiting for it to be there.
+  const tooLate = LAST_MOMENT.includes(party.stage) || (party.stage === "gathering" && now - party.since > PARTY.waits - PARTY.late);
+  if (now >= party.next && !tooLate) {
     const world = COMING.find((one) => party.came[one] === null && ready(one));
     if (world) {
       party.came = { ...party.came, [world]: now };

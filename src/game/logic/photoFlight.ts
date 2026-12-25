@@ -21,7 +21,7 @@ import { CARGO_SITE, HEART_BED, LIGHTHOUSE_SITE, PATCHWORK, PATCHWORKS, PIER, SP
 import { wayOf, type CompassPoint } from "@/game/world/compass";
 import type { Point2 } from "@/game/world/types";
 import { newFair, type FairEvent } from "./fairGame";
-import { aroundField, ledOn, letGo, lowPlane, tickLow, type LowField, type LowGameState } from "./lowFlight";
+import { aroundField, found, ledOn, letGo, lowPlane, tickLow, type LowField, type LowGameState } from "./lowFlight";
 import type { PlaneInput } from "./plane";
 import { stirred, tried, turnDone } from "./quayGame";
 
@@ -130,7 +130,7 @@ export function startPhotoFlight(at: number, seed: number, now: number): PhotoFl
     const id = kind === "outline" || i === 0 ? order[i] : from3[randInt(rng, 0, from3.length - 1)];
     photos.push({ thing: id, turned: kind === "patchwork" ? (randInt(rng, 1, 3) as 1 | 2 | 3) : 0 });
   }
-  return { ...fair, need: count, photos, shutter: null, seen: null, other: null, missed: 0, album: [], pressed: false, plane: lowPlane(photoField(fair.round), from) };
+  return { ...fair, need: count, photos, shutter: null, seen: null, other: null, missed: 0, album: [], pressed: false, sought: 0, late: false, plane: lowPlane(photoField(fair.round), from) };
 }
 
 /** The photo to find just now, or null when all are. */
@@ -196,7 +196,7 @@ function developed(state: PhotoFlightState, since: number, events: PhotoFlightEv
     const more = tried({ ...s, other: seen });
     return { state: more.state, events: [...events, ...(more.events as PhotoFlightEvent[])] };
   }
-  const done = turnDone({ ...s, album: [...s.album, seen] });
+  const done = turnDone(found({ ...s, album: [...s.album, seen] }, PHOTO.litTime));
   events.push({ type: "snap", thing: seen, left: done.need - done.right });
   return { state: done.right >= done.need ? { ...done, plane: ledOn(done.plane) } : done, events };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SLOW_HANDS, pointAt, slowly } from "@/test/airfieldGames";
+import { HELD, LITTLE_HOLDS, LITTLE_TAPS, SLOW_HANDS, anyButton, pointAt, slowly, tapping } from "@/test/airfieldGames";
 import { AIRFIELD_SKY } from "./airfieldSite";
 import { LOW } from "./lowFlight";
 import type { PlaneInput } from "./plane";
@@ -234,6 +234,48 @@ describe("Sky Drawing", () => {
       expect(took).toBeLessThan(150);
       at.slice(1).forEach((time, i) => expect(time - at[i]).toBeGreaterThan(DRAWING.breath));
     }
+  });
+
+  it("is drawn with nothing but taps as well, on the right keys or on any at all", () => {
+    for (const round of [1, 2, 3]) {
+      for (const [hold, every] of LITTLE_TAPS) {
+        for (const child of [tapping(keys, hold, every, (s) => s.played), anyButton<SkyDrawingState>(hold, every, 7, (s) => s.played)]) {
+          const { state, took } = play(round, 5, child, { fps: 30, most: 240 });
+          expect(state.phase, `round ${round}, ${hold} of ${every}`).toBe("done");
+          expect(took, `round ${round}, ${hold} of ${every}`).toBeLessThan(90);
+        }
+      }
+    }
+  });
+
+  it("is drawn by whoever holds a button now and then, or one of them all the time: nobody looks for a number for long", () => {
+    const clock = (s: SkyDrawingState) => s.played;
+    const children: [string, Child][] = [
+      ...LITTLE_HOLDS.flatMap(([hold, every]): [string, Child][] => [
+        [`the right keys ${hold} of ${every}`, tapping(keys, hold, every, clock)],
+        [`any key ${hold} of ${every}`, anyButton<SkyDrawingState>(hold, every, 7, clock)],
+      ]),
+      ...HELD.map((held): [string, Child] => [`${JSON.stringify(held)}`, () => held]),
+    ];
+    const wrong: string[] = [];
+    for (const round of [1, 2, 3]) {
+      for (const [name, child] of children) {
+        let [last, longest] = [0, 0];
+        const { state, took } = play(round, 5, child, {
+          fps: 30,
+          most: 400,
+          look: (s, events) => {
+            // Where she takes him is lit, so that he sees what it is about.
+            if (s.late && !s.lit) wrong.push(`round ${round}, ${name}: nothing is lit`);
+            if (!of(events, "puff").length) return;
+            longest = Math.max(longest, s.played - last);
+            last = s.played;
+          },
+        });
+        if (state.phase !== "done" || took > 210 || longest > DRAWING.litTime + LOW.seeks + 8) wrong.push(`round ${round}, ${name}: ${state.phase} after ${took.toFixed(0)} s, ${longest.toFixed(0)} s for one number`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 
   it("tells again what to do after every quiet while, and not while the picture is being looked at", () => {

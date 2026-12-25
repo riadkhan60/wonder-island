@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { blobSize, coatsMaterial, COATS_ORDER, newProp, propMaterial, roadMaterial, solidMaterial } from "./materials";
@@ -14,6 +16,16 @@ describe("the soft shadow under something off the ground", () => {
     }
     expect(blobSize(4)).toBeCloseTo(0.55, 9);
     expect(blobSize(12)).toBeCloseTo(0.55, 9);
+  });
+});
+
+describe("the soft shadow that all characters share", () => {
+  it("takes its color from the island they are on and from nobody else: whoever wants it otherwise has one of their own", () => {
+    const folder = join(process.cwd(), "src/components/canvas");
+    const files = readdirSync(folder, { recursive: true }).map(String).filter((name) => /(?<!\.test)\.tsx?$/.test(name));
+    expect(files.length).toBeGreaterThan(300);
+    const changed = files.filter((name) => /getBlobShadowMaterial\(\)\s*\.(?!clone)/.test(readFileSync(join(folder, name), "utf8")));
+    expect(changed).toEqual([]);
   });
 });
 

@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { TAU, angleDelta } from "@/game/core/math";
+import { createRng } from "@/game/core/rng";
 import { COURSES, RINGS, RING_REACH } from "@/game/world/airfield/courses";
 import { AIRFIELD_FRIENDS, laidGround } from "@/game/world/airfield/layout";
 import { HANGAR, HANGARS } from "@/game/world/airfield/sites";
 import { terrainHeight } from "@/game/world/airfield/terrain";
 import { nearestOnTrack, poseAt, wrapAlong } from "@/game/world/track";
-import { ace, backwards, cutter, dizzy, flyRings, halting, idle, keys, rests, steady, wobbly, type Pilot } from "@/test/airfieldGames";
+import { HELD, LITTLE_TAPS, ace, anyButton, backwards, cutter, dizzy, flyRings, halting, idle, keys, rests, steady, tapping, wobbly, type Pilot } from "@/test/airfieldGames";
 import { RACE_SKY } from "./airfieldSite";
 import { PLANE, type PlaneInput } from "./plane";
-import { RING_RACE, courseOf, nextRing, placeNow, raceGlow, riderNamed, riderPose, ringGuide, startRingRace, tickRingRace, type RingRaceEvent, type RingRaceState } from "./ringRace";
+import { RING_RACE, calledWay, courseOf, isTaken, nextRing, placeNow, raceGlow, riderNamed, riderPose, ringGuide, startRingRace, tickRingRace, type RingRaceEvent, type RingRaceState } from "./ringRace";
 
 const SEEDS = [3, 17, 58, 104, 221, 390];
 const NOTHING: PlaneInput = { steer: 0, throttle: 0, brake: 0 };
@@ -323,6 +324,134 @@ describe("a child who needs a hand", () => {
     }
   }, 60_000);
 
+  it("finishes with nothing but taps as well, on the right buttons or on any at all, and about as soon as without touching anything", () => {
+    for (const round of [1, 2, 3]) {
+      const alone = flyRings(round, 5, idle).took;
+      for (const [hold, every] of LITTLE_TAPS) {
+        for (const pilot of [tapping(keys, hold, every, (race) => race.played), anyButton<RingRaceState>(hold, every, 7, (race) => race.played)]) {
+          const { race, took } = flyRings(round, 5, pilot, { fps: 30, most: 300 });
+          expect(race.phase, `round ${round}, ${hold} of ${every}`).toBe("done");
+          expect(took, `round ${round}, ${hold} of ${every}`).toBeLessThan(alone * 1.2);
+        }
+      }
+      // Nor does the Loop button held down keep her from it.
+      expect(flyRings(round, 5, () => ({ ...NOTHING, hop: true }), { fps: 30, most: 300 }).race.phase, `${round}`).toBe("done");
+    }
+  });
+
+  it("comes home too if he never lets go of a button: she takes him a good way round by herself, now and then", () => {
+    const wrong: string[] = [];
+    const never: [string, () => Pilot][] = [
+      ...HELD.map((held): [string, () => Pilot] => [JSON.stringify(held), () => () => held]),
+      ["any button, one after another", () => anyButton<RingRaceState>(3, 3, 7, (s) => s.played)],
+    ];
+    for (const round of [1, 2, 3]) {
+      for (const [name, pilot] of never) {
+        let [mark, since, longest] = [0, 0, 0];
+        const { race, took } = flyRings(round, 5, pilot(), {
+          fps: 30,
+          most: 500,
+          look: (s, events) => {
+            if (s.phase !== "race") since = s.played;
+            if (s.progress > mark + RING_RACE.stuck.under) [mark, since] = [s.progress, s.played];
+            longest = Math.max(longest, s.played - since);
+            // Nothing is asked of him that he cannot do just now.
+            const asked = events.filter((e) => ["waiting", "astray", "call"].includes(e.type)).map((e) => e.type);
+            if (isTaken(s) && (asked.length > 0 || raceGlow(s) !== null || calledWay(s) !== null)) wrong.push(`round ${round}, ${name}: asked for ${asked.join() || "a button"} at ${s.played.toFixed(1)}`);
+          },
+        });
+        if (race.phase !== "done" || took > 360 || longest > RING_RACE.stuck.after + 22) wrong.push(`round ${round}, ${name}: ${race.phase} after ${took.toFixed(0)} s, ${longest.toFixed(0)} s in one place`);
+      }
+    }
+    expect(wrong.slice(0, 8)).toEqual([]);
+  });
+
+  it("is back on the course soon from wherever he lets go, and never flown round and round one place", () => {
+    const rng = createRng(29);
+    const wrong: string[] = [];
+    for (let i = 0; i < 240; i++) {
+      const round = 1 + (i % 3);
+      const from = underWay(round, (race) => {
+        const progress = race.progress + rng() * courseOf(round).length;
+        const at = poseAt(courseOf(round), progress + rng() * 60);
+        const [way, far, side] = [rng() * TAU, Math.sqrt(rng()) * (RACE_SKY.edge - 10), rng() * 24 - 12];
+        // Anywhere at all; or beside the course a little further round, and flying it the wrong way.
+        const [x, z, y, yaw] = i % 4 === 0 ? [Math.sin(way) * far, Math.cos(way) * far, 14 + rng() * 26, rng() * TAU] : [at.x - at.dirZ * side, at.z + at.dirX * side, at.y, Math.atan2(-at.dirX, -at.dirZ) + rng() - 0.5];
+        return { progress, next: RINGS[round - 1].filter((ring) => ring.along < progress).length, idle: 9, plane: { ...race.plane, x, y, z, level: y, yaw, speed: PLANE.cruise, lift: 0, turning: 0, steer: 0 } };
+      });
+      let now = from;
+      while (now.progress < from.progress + 5 && now.time < from.time + 30) now = tickRingRace(now, now.time + 1 / 30, null, RACE_SKY).state;
+      if (now.progress < from.progress + 5) wrong.push(`round ${round}, from ${from.plane.x.toFixed(0)} ${from.plane.z.toFixed(0)}, ${from.progress.toFixed(0)} m round: still at ${now.plane.x.toFixed(0)} ${now.plane.z.toFixed(0)}`);
+    }
+    expect(wrong).toEqual([]);
+  }, 30_000);
+
+  it("is never taken along like that while he gets round, however he flies, and has the wheel again right after", () => {
+    for (const pilot of [ace, steady, keys, wobbly, halting, idle, cutter]) for (const round of [1, 3]) flyRings(round, 5, pilot, { fps: 30, look: (s) => expect(isTaken(s)).toBe(false) });
+    // For as long as she takes him nothing he holds turns her, though she loops for him; and then the first touch does.
+    let taken = false;
+    let done = false;
+    const right: PlaneInput = { steer: 1, throttle: 0, brake: 0 };
+    flyRings(1, 5, () => right, {
+      most: 60,
+      look: (s) => {
+        if (done) return;
+        if (taken && !isTaken(s)) {
+          done = true;
+          let after = s;
+          for (let i = 1; i <= 75; i++) after = tickRingRace(after, s.time + i / 60, right, RACE_SKY).state;
+          expect(angleDelta(s.plane.yaw, after.plane.yaw)).toBeLessThan(-0.3);
+        }
+        if (!taken && isTaken(s)) {
+          const [turned, looped] = [on(s, 1, right).race.plane, on(s, 1, { ...right, hop: true }).race.plane];
+          expect(turned.loop).toBe(0);
+          expect(looped.loop).toBeGreaterThan(0);
+          expect(angleDelta(turned.yaw, looped.yaw)).toBeCloseTo(0, 1);
+        }
+        taken = isTaken(s);
+      },
+    });
+    expect(done).toBe(true);
+  });
+
+  it("has the wheel for some seconds in between, but not for as long again if he gets nowhere with it", () => {
+    for (const round of [1, 2, 3]) {
+      const waits: number[] = [];
+      let was: RingRaceState | null = null;
+      flyRings(round, 5, () => HELD[0], {
+        fps: 30,
+        most: 150,
+        look: (s) => {
+          if (was && isTaken(s) === isTaken(was)) return;
+          // The time before the word go is not his: nobody can get on then.
+          if (isTaken(s) && !isFinite(was!.till)) expect(s.played - s.since).toBeGreaterThan(RING_RACE.stuck.after - 0.1);
+          // Not the first time, and not when he had got on for a while.
+          if (was && isTaken(s) && isFinite(was.till) && s.progress - was.progress < RING_RACE.stuck.under) waits.push(s.played - was.played);
+          was = s;
+        },
+      });
+      expect(waits.length, `${round}`).toBeGreaterThan(1);
+      expect(Math.min(...waits), `${round}`).toBeGreaterThan(5);
+      expect(Math.max(...waits), `${round}`).toBeLessThan(12);
+    }
+  });
+
+  it("steers for as long as a tap lasts, even while she finds her own way", () => {
+    let from: RingRaceState | null = null;
+    flyRings(2, 9, dizzy(3), { most: 40, look: (race) => void (from ??= race.phase === "race" && race.played - race.since > 3 ? race : null) });
+    const lost = on(from!, 3, NOTHING).race;
+    expect(lost.led).toBe(true);
+    const [left, right] = [-1, 1].map((steer) => on(lost, 0.3, { ...NOTHING, steer }).race);
+    expect(angleDelta(right.plane.yaw, left.plane.yaw)).toBeGreaterThan(0.1);
+    expect(left.led && right.led).toBe(true);
+    // And she loops for him without giving up her way.
+    const loops = on(lost, 0.5, { ...NOTHING, hop: true }).race;
+    expect(loops.plane.loop).toBeGreaterThan(0);
+    expect(loops.led).toBe(true);
+    // Held for longer, she is the child's.
+    expect(on(lost, 1.4, { ...NOTHING, steer: 1 }).race.led).toBe(false);
+  });
+
   it("is left alone while she flies as she should: nobody takes the wheel on a straight, or while a child steers", () => {
     // Hands off on a long straight: she flies as she always does.
     const straight = underWay(1, () => ({}));
@@ -368,8 +497,8 @@ describe("a child who flies somewhere else", () => {
   }, 30_000);
 
   it("wins nothing by it: no lap is flown the wrong way, and none across", () => {
-    // Forty seconds the wrong way is no lap.
-    const wrong = on(underWay(1), 40, backwards(100));
+    // However long he flies the wrong way, it is no lap: and once he has done so for long enough, she turns round with him.
+    const wrong = on(underWay(1), RING_RACE.stuck.after - 0.5, backwards(100));
     expect(wrong.race.progress).toBeLessThan(40);
     expect(count(wrong.events, "lap")).toBe(0);
     // Straight across the garden from one side of the lagoon to the other, past half of the rings.
@@ -495,6 +624,7 @@ describe("a child who flies somewhere else", () => {
     for (const round of [1, 2, 3]) {
       let together = Infinity;
       let furthest = 0;
+      let looked = false;
       const crowded: string[] = [];
       const left: number[] = [];
       const { race } = flyRings(round, 104, dizzy(45), {
@@ -506,6 +636,8 @@ describe("a child who flies somewhere else", () => {
             if (on.length === 0) left.push(since);
             return;
           }
+          // Once she takes him along he is coming, and they go on, one after another.
+          if (now.till > 0) return;
           if (on.length === 7) together = Math.min(together, since);
           now.riders.forEach((_, i) => {
             const at = riderPose(now, i);
@@ -515,7 +647,8 @@ describe("a child who flies somewhere else", () => {
           if (since < together + 6) return;
           if (new Set(on.map((r) => r.progress)).size !== 1) crowded.push(`${since.toFixed(1)} s: more than one wheel`);
           // Evenly spread in each of its rows, once they have had a while to it.
-          for (const row of since > together + 20 ? [0, 1] : []) {
+          for (const row of since > together + 13 ? [0, 1] : []) {
+            looked = true;
             const turns = on.filter((r) => r.rank % 2 === row).map((r) => ((r.circle!.turned % TAU) + TAU) % TAU).sort((a, b) => a - b);
             const gaps = turns.map((t, i) => (i > 0 ? t - turns[i - 1] : t - turns[turns.length - 1] + TAU));
             if (Math.max(...gaps) > (TAU / turns.length) * 1.4) crowded.push(`${since.toFixed(1)} s: row ${row} is spread ${gaps.map((g) => g.toFixed(1)).join(" ")}`);
@@ -524,6 +657,7 @@ describe("a child who flies somewhere else", () => {
         },
       });
       expect(together, `${round}`).toBeLessThan(12);
+      expect(looked, `${round}`).toBe(true);
       expect(furthest, `${round}`).toBeLessThan(135);
       expect(crowded.slice(0, 3), `${round}`).toEqual([]);
       expect(left[0], `${round}`).toBeLessThan(60);

@@ -4,10 +4,10 @@
  * "Skylark Airfield" all through, so wherever a child stops, that is where
  * the game goes on, with every island that has been fetched.
  */
-import { isChapterOpen, isEverybodyHome, isWorldOpen, type Progress } from "@/game/logic/progression";
+import { isChapterComplete, isChapterOpen, isEverybodyHome, isWorldOpen, type Progress } from "@/game/logic/progression";
 import type { WorldId } from "@/game/world/types";
 import { isWorldId } from "@/game/world/worlds";
-import { isAllHere, type PartyState, PARTY } from "./party";
+import { PARTY, isAllHere, newParty, type PartyState } from "./party";
 import { newSea, type SeaState } from "./rescue";
 
 export type Chapter = { stage: "sea"; sea: SeaState } | { stage: "party"; party: PartyState };
@@ -35,8 +35,15 @@ export function mayGo(to: Destination, from: Destination, progress: Progress, ev
   return (to === "airfield" && !isWorldPlace(from)) || isWorldOpen(progress, to, everythingOpen);
 }
 
+/** Whether its ticket can be used, on whatever island he is. Once everybody has been fetched the party is always open, even if Suki's own gliders are still out: a grown-up may have opened everything for a while. */
+export const isTicketOpen = (progress: Progress, everythingOpen: boolean): boolean => mayGo(chapterPlace(progress), "airfield", progress, everythingOpen);
+
 /** He sets out with everybody who has been fetched before; and once all of them have, with nobody: then he flies the whole rescue again for fun. */
 export const newFlight = (progress: Progress, now: number): SeaState => newSea(isEverybodyHome(progress) ? [] : progress.chapter.home, now);
+
+/** The chapter as it begins, over the sea or at the party. */
+export const newChapter = (stage: Chapter["stage"], progress: Progress, now: number): Chapter =>
+  stage === "sea" ? { stage, sea: newFlight(progress, now) } : { stage, party: newParty(now, isChapterComplete(progress)) };
 
 /** Reward cards wait while he is out over the sea, while the families hop off their clouds, and while the photograph is taken: they would cover what there is to see. */
 export function cardsWait(chapter: Chapter | null): boolean {

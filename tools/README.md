@@ -66,7 +66,9 @@ can be changed:
 | `notes-fit.js` | the note for something just found, beside or below the bar | a little one's name, or those styles |
 | `title-fit.js` | the title screen, with the longest level name | a level's name, or the title screen |
 | `camera-turns.js` | how fast the picture turns as the camera goes from one kind of shot to another: into every talk, game and vehicle, and out again; with `CALM=1` as someone sees it who asks for less motion | the camera, or where a game or a vehicle has it |
-| `flights.js` | what the renderer holds after every landing, three times round all the worlds | how a world is put up and taken down |
+| `flights.js` | what the renderer holds after every landing, three times round all the worlds; the sea and the party of the last chapter can be put in its `ROUTE` | how a world is put up and taken down |
+| `rescue-all.js` | that the whole last chapter can be played, from Suki's invitation to The End and back again, by a child who knows only what is on the screen, by one who only taps (`PILOT=tap`), by one who never lets go of a button and by one who touches nothing | anything of the last chapter |
+| `rescue-stops.js` | that nothing is lost and Milo stands on firm ground wherever that chapter is stopped, by the menu or by loading the page again; with `SAVES=1` that old and damaged saves open | the last chapter's rules, or how the game is saved |
 | `plain-build.js`, with `frame-host.js` | the plain-files build in a strict frame of another page: the card, three flights, three lap races | anything, before that build goes anywhere |
 
 `scenarios/canyon-cup-field.js` measures without judging: how long the Canyon Cup's racers take to

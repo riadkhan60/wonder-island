@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EVERYBODY, GUEST_WORLDS } from "@/game/chapter/cast";
+import { mayGo } from "@/game/chapter/chapter";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
 import { invitedProgress } from "@/test/invited";
 import { balloonPlaces, rescuePlace } from "./balloonCard";
@@ -66,6 +67,20 @@ describe("the place of the last chapter on it", () => {
     expect(rescuePlace(invited, "forest", false).state).toBe("open");
     // Or a grown-up has opened everything.
     expect(rescuePlace(createProgress(), "forest", true).state).toBe("open");
+  });
+
+  it("is open whenever he may go there, and only then", () => {
+    // A grown-up had opened everything, everybody was fetched, and the switch is off again: Suki's gliders are still out.
+    const ahead = GUEST_WORLDS.reduce(bringHome, createProgress());
+    expect(rescuePlace(ahead, "forest", false)).toMatchObject({ id: "party", name: "Big Party", state: "open" });
+    for (const progress of [createProgress(), GUEST_WORLDS.slice(0, 9).reduce(bringHome, createProgress()), ahead, invited, half, home]) {
+      for (const here of ["forest", "airfield"] as const) {
+        for (const everythingOpen of [false, true]) {
+          const { id, state } = rescuePlace(progress, here, everythingOpen);
+          expect(state === "open", `${homeSoFar(progress)} from ${here}, ${everythingOpen}`).toBe(mayGo(id, here, progress, everythingOpen));
+        }
+      }
+    }
   });
 
   it("counts who has been fetched, and leads over the sea until that is everybody", () => {

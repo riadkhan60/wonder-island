@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CARGO_SITE, HEART_BED, LIGHTHOUSE_SITE, PATCHWORKS, PIER, SPIRAL, STAR_BED, TENTS } from "@/game/world/airfield/sites";
-import { SLOW_HANDS, pointAt, slowly } from "@/test/airfieldGames";
+import { HELD, LITTLE_HOLDS, LITTLE_TAPS, SLOW_HANDS, anyButton, pointAt, slowly, tapping } from "@/test/airfieldGames";
 import { AIRFIELD_SKY } from "./airfieldSite";
 import { LOW } from "./lowFlight";
 import type { PlaneInput } from "./plane";
@@ -346,8 +346,52 @@ describe("Photo Flight", () => {
     s = { ...s, phase: "rest", right: 1, missed: 3, since: s.played };
     for (let i = 1; s.phase === "rest"; i++) s = tickPhotoFlight(s, s.time + i / 100, null).state;
     expect(s.missed).toBe(0);
-    const { events } = play(2, 14, (s) => pointAt(s.plane, photoTo(s)), { most: 30 });
-    expect(of(events, "click")).toEqual([]);
+    // Whoever steers and does not press is not pressed for, but for a good while only.
+    const steers: Child = (s) => pointAt(s.plane, photoTo(s));
+    expect(of(play(2, 14, steers, { most: PHOTO.litTime + LOW.seeks - 0.5 }).events, "click")).toEqual([]);
+    expect(play(2, 14, steers, { most: 120 }).state.phase).toBe("done");
+  });
+
+  it("is won with nothing but taps as well, on the right buttons or on any at all", () => {
+    for (const round of [1, 2, 3]) {
+      for (const [hold, every] of LITTLE_TAPS) {
+        for (const child of [tapping(finds(true), hold, every, (s) => s.played), anyButton<PhotoFlightState>(hold, every, 7, (s) => s.played)]) {
+          const { state, took } = play(round, 5, child, { fps: 30, most: 240 });
+          expect(state.phase, `round ${round}, ${hold} of ${every}`).toBe("done");
+          expect(took, `round ${round}, ${hold} of ${every}`).toBeLessThan(120);
+        }
+      }
+    }
+  });
+
+  it("is won by whoever holds a button now and then, or one of them all the time: nothing is looked for for long", () => {
+    const clock = (s: PhotoFlightState) => s.played;
+    const children: [string, Child][] = [
+      ...LITTLE_HOLDS.flatMap(([hold, every]): [string, Child][] => [
+        [`the right buttons ${hold} of ${every}`, tapping(finds(true), hold, every, clock)],
+        [`any button ${hold} of ${every}`, anyButton<PhotoFlightState>(hold, every, 7, clock)],
+      ]),
+      ...HELD.map((held): [string, Child] => [`${JSON.stringify(held)}`, () => held]),
+    ];
+    const wrong: string[] = [];
+    for (const round of [1, 2, 3]) {
+      for (const [name, child] of children) {
+        let [last, longest] = [0, 0];
+        const { state, took } = play(round, 5, child, {
+          fps: 30,
+          most: 400,
+          look: (s, events) => {
+            // Where she takes him is lit, so that he sees what it is about.
+            if (s.late && !s.lit) wrong.push(`round ${round}, ${name}: nothing is lit`);
+            if (!of(events, "snap").length) return;
+            longest = Math.max(longest, s.played - last);
+            last = s.played;
+          },
+        });
+        if (state.phase !== "done" || took > 210 || longest > PHOTO.litTime + LOW.seeks + 20) wrong.push(`round ${round}, ${name}: ${state.phase} after ${took.toFixed(0)} s, ${longest.toFixed(0)} s for one photo`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 
   it("is the same from the same seed and at any number of pictures a second, and stands still while the game is paused", () => {

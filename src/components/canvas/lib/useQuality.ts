@@ -2,11 +2,13 @@
 
 import { useMemo } from "react";
 import { create } from "zustand";
+import type { Destination } from "@/game/chapter/chapter";
 import {
   QUALITY_PRESETS,
   detectQualityTier,
   readDeviceHints,
   type QualityPreset,
+  type QualitySetting,
   type QualityTier,
 } from "@/game/config/quality";
 import type { ActivityGame } from "@/game/logic/activities";
@@ -25,6 +27,17 @@ export const usePerformanceStore = create<PerformanceState>()((set) => ({
   drop: 0,
   stepDown: () => set((state) => ({ drop: Math.min(TIERS.length - 1, state.drop + 1) })),
 }));
+
+/**
+ * Whether the frame rate is watched. While the balloon flies it is not: behind
+ * the clouds a whole island is put together, as fast as it goes. It is watched
+ * afresh from when the balloon lands, so that nothing of that is counted.
+ */
+export const isWatched = (setting: QualitySetting, drop: number, flight: Destination | null): boolean => setting === "auto" && drop < TIERS.length - 1 && flight === null;
+
+/** With fewer frames a second than this the device cannot keep up; and with fewer than that even while something is being got ready in the background, which takes a part of every frame. */
+const TOO_FEW = { usual: 38, working: 24 } as const;
+export const tooFewFrames = (working: boolean): number => (working ? TOO_FEW.working : TOO_FEW.usual);
 
 /** Shaders and shadow maps are still being prepared for the first few seconds. */
 const WARM_UP_SECONDS = 6;

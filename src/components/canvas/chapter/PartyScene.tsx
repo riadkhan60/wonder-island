@@ -10,7 +10,7 @@ import { softLights } from "@/game/chapter/softLights";
 import { partyMood } from "@/game/chapter/words";
 import { PLAYER } from "@/game/config/player";
 import { clamp, smoothstep } from "@/game/core/math";
-import { input, readMove } from "@/game/input/input";
+import { handsOn } from "@/game/input/input";
 import { dropAlbum, keepPicture, type PictureNumber } from "@/game/state/album";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
@@ -56,7 +56,7 @@ import { MiloInPhoto } from "./miloInPhoto";
 import { friendsAway } from "./partyFriends";
 import { buildPartyGround } from "./partyGround";
 import { PartyLights } from "./partyLights";
-import { PartyShadows } from "./partyShadows";
+import { PartyShadows, eveningShade } from "./partyShadows";
 import { PartyShown } from "./partyShown";
 import { partySparkles } from "./partySparkles";
 import { buildPartyThings } from "./partyThings";
@@ -73,9 +73,6 @@ function partyNow(): PartyState | null {
   const { chapter } = useGameStore.getState();
   return chapter?.stage === "party" ? chapter.party : null;
 }
-
-/** Whether the child does anything at all: walks, hops, or looks about. */
-const handsOn = (): boolean => readMove().magnitude > 0 || input.jumpHeld || input.cameraDragX !== 0 || input.cameraDragY !== 0 || input.cameraZoom !== 0;
 
 /**
  * Runs the party every frame: moves the rules on with where Milo is and what
@@ -142,18 +139,19 @@ function Things() {
 
 /** The soft shadows of everybody and of the clouds that come down. */
 function SoftShadows({ stock }: { stock: ChapterStock }) {
-  const cloud = useMemo(() => softMaterial("cloud shadow", (u, v) => 1 - smoothstep(0.3, 1, Math.hypot(u, v)), { color: PARTY_LOOK.blobShadow, opacity: 0.26 }), []);
+  const [blob, cloud] = useMemo(
+    () => [eveningShade(getBlobShadowMaterial()), softMaterial("cloud shadow", (u, v) => 1 - smoothstep(0.3, 1, Math.hypot(u, v)), { color: PARTY_LOOK.blobShadow, opacity: 0.26 })],
+    [],
+  );
   useEffect(
     () => () => {
+      blob.dispose();
       cloud.map?.dispose();
       cloud.dispose();
     },
-    [cloud],
+    [blob, cloud],
   );
-  useEffect(() => {
-    getBlobShadowMaterial().color.set(PARTY_LOOK.blobShadow);
-  }, []);
-  return <Drawn make={() => new PartyShadows({ blob: getBlobShadowMaterial(), cloud })} draw={(shadows) => shadows.draw(chapterView.people, chapterView.clouds, (world) => stock.crowd.has(world))} />;
+  return <Drawn make={() => new PartyShadows({ blob, cloud })} draw={(shadows) => shadows.draw(chapterView.people, chapterView.clouds, (world) => stock.crowd.has(world))} />;
 }
 
 /** Takes Quinn's two pictures as it clicks. Comes after everybody has been drawn anew, so that they are in them as they are just then. */

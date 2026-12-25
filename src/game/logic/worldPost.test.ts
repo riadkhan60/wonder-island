@@ -4,7 +4,7 @@ import { HEDGE_ANIMALS, HEDGE_LYING, SLAB_TOP } from "@/game/world/airfield/layo
 import { GARDEN_MAP } from "@/game/world/airfield/sites";
 import { lagoonDistance } from "@/game/world/airfield/terrain";
 import type { Point2 } from "@/game/world/types";
-import { SLOW_HANDS, pointAt, slowly } from "@/test/airfieldGames";
+import { HELD, LITTLE_HOLDS, LITTLE_TAPS, SLOW_HANDS, anyButton, pointAt, slowly, tapping } from "@/test/airfieldGames";
 import { AIRFIELD_SKY } from "./airfieldSite";
 import { LOW } from "./lowFlight";
 import type { PlaneInput } from "./plane";
@@ -406,15 +406,65 @@ describe("World Post", () => {
         expect(took).toBeLessThan(170);
       }
     }
-    // A child who steers and never finds the button is reminded, and shown where; nobody presses it instead.
+    // A child who steers and never finds the button is reminded, and shown where; nobody presses it instead for a good while.
     let lit = Infinity;
-    const { events, state } = play(1, 11, (s) => pointAt(s.plane, postTo(s)), { most: 60, look: (s, told) => told.forEach((e) => e.type === "glow" && (lit = Math.min(lit, s.played))) });
+    const steers: Child = (s) => pointAt(s.plane, postTo(s));
+    const { events, state } = play(1, 11, steers, { most: POST.litTime + LOW.seeks - 0.5, look: (s, told) => told.forEach((e) => e.type === "glow" && (lit = Math.min(lit, s.played))) });
     expect(state.phase).toBe("play");
     expect(of(events, "drop")).toEqual([]);
-    expect(of(events, "remind").length).toBeGreaterThanOrEqual(3);
+    expect(of(events, "remind").length).toBeGreaterThanOrEqual(2);
     expect(of(events, "glow")).toHaveLength(1);
     expect(lit).toBeGreaterThan(12);
     expect(lit).toBeLessThan(22);
+    // Then the parcel goes by itself, so that he sees what it is about; and whoever still does not press has the next one go sooner.
+    const drops: number[] = [];
+    const on = play(1, 11, steers, { most: 100, look: (s, told) => told.forEach((e) => e.type === "drop" && drops.push(s.played)) });
+    expect(on.state.phase).toBe("done");
+    expect(drops[0]).toBeGreaterThan(POST.litTime + LOW.seeks);
+    expect(drops[0]).toBeLessThan(POST.litTime + LOW.seeks + 8);
+    for (const [i, at] of drops.slice(1).entries()) expect(at - drops[i], `${i}`).toBeLessThan(LOW.sooner + 14);
+  });
+
+  it("is all brought with nothing but taps as well, on the right buttons or on any at all", () => {
+    for (const round of [1, 2, 3]) {
+      for (const [hold, every] of LITTLE_TAPS) {
+        for (const child of [tapping(posts(true), hold, every, (s) => s.played), anyButton<WorldPostState>(hold, every, 7, (s) => s.played)]) {
+          const { state, took } = play(round, 5, child, { fps: 30, most: 240 });
+          expect(state.phase, `round ${round}, ${hold} of ${every}`).toBe("done");
+          expect(took, `round ${round}, ${hold} of ${every}`).toBeLessThan(140);
+        }
+      }
+    }
+  });
+
+  it("is all brought by whoever holds a button now and then, or one of them all the time: no parcel is carried about for long", () => {
+    const clock = (s: WorldPostState) => s.played;
+    const children: [string, Child][] = [
+      ...LITTLE_HOLDS.flatMap(([hold, every]): [string, Child][] => [
+        [`the right buttons ${hold} of ${every}`, tapping(posts(true), hold, every, clock)],
+        [`any button ${hold} of ${every}`, anyButton<WorldPostState>(hold, every, 7, clock)],
+      ]),
+      ...HELD.map((held): [string, Child] => [`${JSON.stringify(held)}`, () => held]),
+    ];
+    const wrong: string[] = [];
+    for (const round of [1, 2, 3]) {
+      for (const [name, child] of children) {
+        let [last, longest] = [0, 0];
+        const { state, took } = play(round, 5, child, {
+          fps: 30,
+          most: 400,
+          look: (s, events) => {
+            // Where she takes him is lit, so that he sees what it is about.
+            if (s.late && !s.lit) wrong.push(`round ${round}, ${name}: nothing is lit`);
+            if (!of(events, "post").length) return;
+            longest = Math.max(longest, s.played - last);
+            last = s.played;
+          },
+        });
+        if (state.phase !== "done" || took > 210 || longest > POST.litTime + LOW.seeks + 14) wrong.push(`round ${round}, ${name}: ${state.phase} after ${took.toFixed(0)} s, ${longest.toFixed(0)} s for one parcel`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 
   it("knows where she is to fly: to the nearest lawn that is asked for, and round the garden when all is done", () => {

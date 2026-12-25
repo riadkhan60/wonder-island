@@ -8,9 +8,28 @@ import { angleDelta, clamp } from "@/game/core/math";
 import type { Point2, Point3 } from "@/game/world/types";
 import { PLANE, type Plane, type PlaneInput } from "./plane";
 
-/** Whether a child is doing anything with her at all. */
-export function handsOn(input: PlaneInput | null): input is PlaneInput {
-  return input !== null && (Math.abs(input.steer) > 0.05 || input.throttle > 0 || input.brake > 0 || input.hop === true);
+/** Whether a child has a hand on the wheel, or a foot on a pedal. A Loop takes neither, and a stick that is not quite in its middle is nobody's hand. */
+export const steered = (input: PlaneInput | null): boolean => input !== null && (Math.abs(input.steer) > 0.05 || input.throttle > 0 || input.brake > 0);
+
+/** How long she has been left alone, more or less, and how long something has been held just now, in seconds. */
+export interface Alone {
+  idle: number;
+  press: number;
+}
+/** What is held for no longer than this is a tap. Every second held beyond that takes so many off again, from no more than so many above the time after which she flies herself. */
+export const ALONE = { tap: 0.5, holds: 4, beyond: 1 } as const;
+
+/**
+ * Whose she is, a moment later. `after` is how long she has to be left alone
+ * before she finds her way by herself. A tap turns her for as long as it
+ * lasts, but it does not put that off: a small child who taps the buttons
+ * instead of holding them would else fly worse than one who touches nothing.
+ * Whoever holds one for a second or so has her, and for the longer the longer
+ * they hold it.
+ */
+export function leftAlone({ idle, press }: Alone, held: boolean, dt: number, after: number): Alone {
+  const now = held ? press + dt : 0;
+  return { press: now, idle: now > ALONE.tap ? Math.max(0, Math.min(idle, after + ALONE.beyond) - ALONE.holds * dt) : idle + dt };
 }
 
 /** The wheel and the pedals that take her towards a place in the air. Its height is the one her wheels are to be at. */
@@ -56,6 +75,29 @@ const LOOK_ROUND = 14;
 export function handsRound(plane: Plane, ring: Ring): PlaneInput {
   const ahead = Math.atan2(plane.x - ring.x, plane.z - ring.z) + (ring.turn * LOOK_ROUND) / ring.radius;
   return handsTowards(plane, { x: ring.x + Math.sin(ahead) * ring.radius, y: ring.y, z: ring.z + Math.cos(ahead) * ring.radius });
+}
+
+/** A place on a way, and which way it goes there. */
+export interface WayPoint extends Point3 {
+  dirX: number;
+  dirZ: number;
+}
+/** She comes on to a way straight if that is no more aslant than this, and else by a ring so wide that lies against it, on the side she is on. */
+const ASLANT = 1;
+const ON_TO = 15;
+
+/**
+ * The hands that bring her on to a way, going the way it goes. One who only
+ * makes for a place on it may come to it from the wrong side, turn round, and
+ * come to it from the wrong side again, for ever.
+ */
+export function handsAlong(plane: Plane, to: WayPoint): PlaneInput {
+  const { x, y, z, dirX, dirZ } = to;
+  const aslant = angleDelta(Math.atan2(dirX, dirZ), Math.atan2(x - plane.x, z - plane.z));
+  if (Math.abs(aslant) < ASLANT) return handsTowards(plane, to);
+  // The right of a way is (-dirZ, dirX); and a ring on that side goes round with a shrinking bearing.
+  const side = (plane.x - x) * -dirZ + (plane.z - z) * dirX >= 0 ? 1 : -1;
+  return handsRound(plane, { x: x - dirZ * side * ON_TO, y, z: z + dirX * side * ON_TO, radius: ON_TO, turn: side === 1 ? -1 : 1 });
 }
 
 /** Which way round a place she is going already. */

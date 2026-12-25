@@ -2,11 +2,12 @@
 import { createRng } from "@/game/core/rng";
 import type { GuestWorld } from "@/game/chapter/cast";
 import { guide, newSea, tickSea, type SeaEvent, type SeaState } from "@/game/chapter/rescue";
-import { inTheAir, isletOf } from "@/game/chapter/sea";
+import { inTheAir, isletOf, wayTo } from "@/game/chapter/sea";
 import { NEAR } from "@/game/chapter/snores";
+import { angleDelta } from "@/game/core/math";
 import { handsUpTo } from "@/game/logic/pilot";
 import type { PlaneInput } from "@/game/logic/plane";
-import { SLOW_HANDS, slowly } from "./airfieldGames";
+import { SLOW_HANDS, anyButton, slowly, tapping } from "./airfieldGames";
 
 export type SeaChild = (sea: SeaState) => PlaneInput | null;
 export const NOTHING: PlaneInput = { steer: 0, throttle: 0, brake: 0 };
@@ -44,6 +45,20 @@ export const wild = (seed: number): SeaChild => {
       hands = { steer: rng() * 2 - 1, throttle: rng() < 0.3 ? 1 : 0, brake: rng() < 0.3 ? 1 : 0, hop: rng() < 0.2 };
     }
     return hands;
+  };
+};
+/** Presses what `child` would press, for so many seconds of every so many: somebody who taps the buttons instead of holding them. */
+export const taps = (hold: number, every: number, child: SeaChild = ace): SeaChild => tapping(child, hold, every, (sea) => sea.now);
+/** Presses any button at all for so many seconds of every so many. */
+export const presses = (hold: number, every: number, seed: number): SeaChild => anyButton(hold, every, seed, (sea) => sea.now);
+/** Has an island of their own in mind, whatever the arrow says: turns with the keys until it is ahead, lets go, and presses again when it no longer is. */
+export const wants = (world: GuestWorld): SeaChild => {
+  let turning = 0;
+  return (sea) => {
+    const off = angleDelta(sea.plane.yaw, wayTo(sea.plane, isletOf(world)).yaw);
+    if (turning === 0 && Math.abs(off) > 0.35) turning = -Math.sign(off);
+    if (turning !== 0 && (Math.sign(off) === turning || Math.abs(off) < 0.08)) turning = 0;
+    return { ...NOTHING, steer: turning };
   };
 };
 

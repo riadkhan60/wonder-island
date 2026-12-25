@@ -290,6 +290,14 @@ describe("the photograph", () => {
     expect(party.stage).toBe("end");
   });
 
+  it("does not come over a child who only hops, however short a press it takes", () => {
+    let n = 0;
+    // On a slow phone a quick tap is up again before anybody has looked: only the hop itself is seen.
+    let party = { ...newParty(0, false), stage: "party" as const };
+    for (let i = 1; i <= (PARTY.itself + 10) * 10; i++) party = tickParty(party, i / 10, { milo: START, hands: false, hopped: n++ % 30 === 0, ready: () => true }).state as typeof party;
+    expect(party.stage).toBe("party");
+  });
+
   it("does not come over a child who is busy with the others, but Quinn calls now and then", () => {
     const busy: Child = (_, __, now) => ({ to: GUESTS[Math.floor((now - 100) / 4) % GUESTS.length] });
     const { stages, count, events } = visit(busy, { seconds: 200 });
@@ -392,6 +400,22 @@ describe("the photograph", () => {
     const never = visit(keen, { seconds: 90, ready: (world) => world !== "castle" });
     expect(gathered(never)).toBeLessThan(40);
     expect(never.count("end")).toBe(1);
+  });
+
+  it("keeps him standing there no longer than that, however slowly one family after another is got ready", () => {
+    const wrong: string[] = [];
+    for (const every of [0.9, 1.7, 2.6, 3.4, 5.1]) {
+      // On a slow phone there is one more of them every so many seconds.
+      const { stages, events } = visit(keen, { seconds: 150, ready: (world, now) => now > every * COMING.indexOf(world) });
+      const at = (stage: string) => stages.find((one) => one.stage === stage)!.at;
+      const waited = at("first") - at("gathering");
+      if (waited > PARTY.waits + 0.1) wrong.push(`one every ${every} s: he stands there for ${waited.toFixed(1)} s`);
+      // Nobody hangs in the air as it clicks, and nobody is left out for good.
+      const comes = events.filter((event) => event.type === "comes");
+      for (const click of events.filter((event) => event.type === "click")) if (comes.some((event) => event.at < click.at && event.at > click.at - PARTY.late + 0.01)) wrong.push(`one every ${every} s: somebody is in the air at ${click.at}`);
+      if (comes.length !== GUEST_WORLDS.length) wrong.push(`one every ${every} s: ${comes.length} come`);
+    }
+    expect(wrong).toEqual([]);
   });
 
   it("does not click while somebody is still in the air", () => {

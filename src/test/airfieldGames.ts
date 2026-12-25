@@ -7,6 +7,7 @@
  * button glows.
  */
 import { angleDelta, clamp } from "@/game/core/math";
+import { createRng } from "@/game/core/rng";
 import type { ActivityGame } from "@/game/logic/activities";
 import { RACE_SKY } from "@/game/logic/airfieldSite";
 import { rightPlane } from "@/game/logic/highLow";
@@ -134,6 +135,38 @@ export function slowly<S>(child: (state: S) => PlaneInput | null, late: number, 
     return hands;
   };
 }
+/** Does what `child` would do, but only for so many seconds of every so many: somebody who taps the buttons instead of holding them. */
+export function tapping<S>(child: (state: S) => PlaneInput | null, hold: number, every: number, clock: (state: S) => number): (state: S) => PlaneInput | null {
+  return (state) => (clock(state) % every < hold ? child(state) : NOTHING);
+}
+const BUTTONS: readonly Partial<PlaneInput>[] = [{ steer: 1 }, { steer: -1 }, { steer: 1 }, { steer: -1 }, { throttle: 1 }, { brake: 1 }, { hop: true }];
+/** Presses any button at all for so many seconds of every so many. */
+export function anyButton<S>(hold: number, every: number, seed: number, clock: (state: S) => number): (state: S) => PlaneInput | null {
+  const rng = createRng(seed);
+  let turn = -1;
+  let hands = NOTHING;
+  return (state) => {
+    const now = Math.floor(clock(state) / every);
+    if (now !== turn) [turn, hands] = [now, { ...NOTHING, ...BUTTONS[Math.floor(rng() * BUTTONS.length)] }];
+    return clock(state) % every < hold ? hands : NOTHING;
+  };
+}
+/** How a small child taps: for how long, and how often, in seconds. */
+export const LITTLE_TAPS = [
+  [0.25, 1],
+  [0.25, 2],
+  [0.6, 4],
+] as const;
+/** One who holds a button for a good while and then lets go again, for how long and how often; and what is held by one who never lets go. */
+export const LITTLE_HOLDS = [
+  [2, 6],
+  [3, 6],
+] as const;
+export const HELD: readonly PlaneInput[] = [
+  { ...NOTHING, steer: 1 },
+  { ...NOTHING, throttle: 1 },
+  { ...NOTHING, steer: -1, brake: 1, hop: true },
+];
 /** How late and how seldom, from a child who is a little slow to one who is very slow. */
 export const SLOW_HANDS = [
   [0.5, 0.3],

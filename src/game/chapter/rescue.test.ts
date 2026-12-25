@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NOTHING, ace, besideIsland, fly, held, idle, ofType, type SeaChild } from "@/test/bigRescue";
+import { NOTHING, ace, besideIsland, fly, held, idle, ofType, taps, type SeaChild } from "@/test/bigRescue";
 import { slowly } from "@/test/airfieldGames";
 import { TAU, angleDelta } from "@/game/core/math";
 import { createRng } from "@/game/core/rng";
@@ -53,16 +53,17 @@ describe("waking a cloud", () => {
       for (let i = 1; k < count && i < 60 * 90; i++) {
         // He is put beside the one he wants: only what he comes near pops.
         const at = snoreAt(world, wanted[k], sea.now);
+        const { quiet } = sea;
         const step = tickSea({ ...sea, plane: { ...sea.plane, x: at.x, y: at.y - NEAR.middle, z: at.z } }, i / 60, NOTHING);
         sea = step.state;
         for (const event of step.events) {
           if (event.type !== "pop") continue;
           popped.push({ snore: event.snore, note: event.note, left: event.left });
           k++;
-          // He has got on, and needs no wind.
-          expect(sea.quiet, world).toBe(0);
+          // He has got on, and needs the wind a good deal later, if at all.
+          expect(sea.quiet, world).toBeCloseTo(Math.max(0, quiet - RESCUE.relief), 1);
         }
-        sea = { ...sea, quiet: Math.min(sea.quiet + 0.5, 30) };
+        sea = { ...sea, quiet: Math.min(sea.quiet + 0.5, RESCUE.wind[0] - 1) };
       }
       expect(popped, world).toEqual(wanted.map((snore, note) => ({ snore, note, left: count - 1 - note })));
       expect(sea.islands[world].stage, world).toBe("waking");
@@ -413,6 +414,102 @@ describe("where the arrow points", () => {
       },
     });
     expect(turns).toBeLessThan(6);
+  });
+});
+
+describe("whose hands she is in", () => {
+  /** Out at sea with the one island that is left a good way off to one side. */
+  const away = (over: Partial<SeaState> = {}): SeaState => {
+    const sea = newSea(
+      GUEST_WORLDS.filter((world) => world !== "forest"),
+      0,
+    );
+    const islet = isletOf("forest");
+    return { ...sea, plane: inTheAir({ x: islet.x + 110, y: 14, z: islet.z, yaw: 0 }), ...over };
+  };
+  /** How far she has turned towards the island, in radians, after flying for so long. */
+  const turned = (from: SeaState, child: SeaChild, seconds: number): number => {
+    const { sea } = fly(child, { from, most: seconds / 60 });
+    const to = wayTo(from.plane, isletOf("forest")).yaw;
+    return Math.abs(angleDelta(from.plane.yaw, to)) - Math.abs(angleDelta(sea.plane.yaw, wayTo(sea.plane, isletOf("forest")).yaw));
+  };
+  const right = held({ steer: 1 });
+  const left = held({ steer: -1 });
+  /** The way that is not the way there. */
+  const wrong = angleDelta(0, wayTo(away().plane, isletOf("forest")).yaw) < 0 ? left : right;
+
+  it("are her own when nobody has touched anything for a few seconds", () => {
+    expect(Math.abs(turned(away(), idle, RESCUE.idle - 0.5))).toBeLessThan(0.8);
+    expect(turned(away({ idle: RESCUE.idle + 1 }), idle, 1.5)).toBeGreaterThan(0.6);
+  });
+
+  it("are the child's for as long as a tap lasts, and her own again at once after it", () => {
+    const from = away({ idle: RESCUE.idle + 1 });
+    const tap: SeaChild = (sea) => (sea.now < 0.3 ? wrong(sea) : null);
+    expect(turned(from, tap, 0.3)).toBeLessThan(-0.05);
+    expect(turned(from, tap, 2.3)).toBeGreaterThan(0.6);
+    // One tap after another, before she has begun to fly herself: it does not put that off.
+    expect(fly(taps(0.3, 1.5, wrong), { from: away(), most: (RESCUE.idle + 1) / 60 }).sea.idle).toBeGreaterThan(RESCUE.idle);
+  });
+
+  it("are the child's for a good while after a longer press, the longer the better", () => {
+    const from = away({ idle: 60 });
+    const press = (seconds: number): SeaChild => (sea) => (sea.now < seconds ? { ...NOTHING, throttle: 1 } : NOTHING);
+    /** How long after a press she begins to turn by herself. */
+    const waits = (seconds: number): number => {
+      let at = Infinity;
+      fly(press(seconds), { from, most: 0.25, look: (sea) => void (at = Math.min(at, sea.now > seconds && Math.abs(sea.plane.turning) > 0.1 ? sea.now - seconds : Infinity)) });
+      return at;
+    };
+    expect(waits(0.4)).toBeLessThan(0.5);
+    expect(waits(1.5)).toBeGreaterThan(2);
+    expect(waits(1.5)).toBeLessThan(4.5);
+    expect(waits(2.5)).toBeGreaterThan(RESCUE.idle - 0.5);
+    expect(waits(8)).toBeGreaterThan(RESCUE.idle - 0.5);
+    expect(waits(8)).toBeLessThan(RESCUE.idle + 1);
+  });
+
+  it("are not the child's for a Loop: that takes no wheel, and she loops for it whoever flies her", () => {
+    const from = away({ idle: RESCUE.idle + 1 });
+    expect(turned(from, held({ hop: true }), 1.5)).toBeGreaterThan(0.6);
+    const { events } = fly(taps(0.2, 2.5, held({ hop: true })), { from, most: 0.15 });
+    expect(ofType(events, "loop").length).toBeGreaterThan(2);
+  });
+
+  it("are the wind's between two presses as well, once it helps", () => {
+    const from = away({ quiet: RESCUE.wind[1] + 1 });
+    expect(turned(from, () => NOTHING, 1.5)).toBeGreaterThan(0.6);
+    // It is on its way all the time while a child only presses now and then, and flies away from everything.
+    const off = { ...away().plane, yaw: Math.PI / 2 };
+    expect(fly(taps(1.5, 3, held({ throttle: 1 })), { from: away({ plane: off }), most: 10 / 60 }).sea.quiet).toBeGreaterThan(9);
+  });
+
+  it("stay the wind's while nobody does anything about what it does: only whoever steers as it does is taken to have found the way", () => {
+    // Straight at the island, but far too high, half helped, and nearly sure of the child.
+    const islet = isletOf("forest");
+    const high = away({ quiet: (RESCUE.wind[0] + RESCUE.wind[1]) / 2, agrees: 0.7, plane: inTheAir({ x: islet.x + 110, y: 38, z: islet.z, yaw: -Math.PI / 2 }) });
+    expect(high.plane.y - guide(high).y).toBeGreaterThan(20);
+    expect(fly(() => NOTHING, { from: high, most: 3 / 60 }).sea.quiet).toBeGreaterThan(high.quiet + 2.5);
+    expect(fly(held({ brake: 1 }), { from: high, most: 3 / 60 }).sea.quiet).toBeLessThan(high.quiet - 3);
+  });
+
+  it("are the child's again little by little: what comes to him puts the wind off for some seconds, but not altogether", () => {
+    const snore = (quiet: number): SeaState => {
+      const sea = besideIsland("forest");
+      const at = guide(sea);
+      return { ...sea, quiet, plane: inTheAir({ x: at.x, y: at.y - NEAR.middle, z: at.z, yaw: 0 }) };
+    };
+    const pops = (quiet: number): number => {
+      const { state, events } = tickSea(snore(quiet), 1 / 30, NOTHING);
+      expect(events.some((event) => event.type === "pop")).toBe(true);
+      return state.quiet;
+    };
+    expect(pops(4)).toBe(0);
+    expect(pops(20)).toBeGreaterThan(12);
+    expect(pops(20)).toBeLessThan(16);
+    // The wind that has her already goes on.
+    expect(pops(RESCUE.wind[1] + 20)).toBeGreaterThan(RESCUE.wind[1] - 5);
+    expect(pops(RESCUE.wind[1] + 20)).toBeLessThan(RESCUE.wind[1]);
   });
 });
 

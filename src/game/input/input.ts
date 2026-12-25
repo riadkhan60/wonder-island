@@ -66,6 +66,12 @@ export function readMove(): MoveInput {
   return { x, y, magnitude };
 }
 
+/** Whether somebody is at the pads: any key is down, or the stick is pushed, or he is to hop, or somebody looks round. */
+export function handsOn(): boolean {
+  const { keys, stick, jumpHeld, cameraDragX, cameraDragY, cameraZoom } = input;
+  return Object.values(keys).some(Boolean) || jumpHeld || [stick.x, stick.y, cameraDragX, cameraDragY, cameraZoom].some((moved) => moved !== 0);
+}
+
 /** Run with the run key, or by pushing the joystick nearly all the way. */
 export function wantsRun(magnitude: number): boolean {
   if (magnitude <= 0) return false;

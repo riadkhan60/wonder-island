@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { GUEST_WORLDS, type GuestWorld } from "@/game/chapter/cast";
 import type { Chapter } from "@/game/chapter/chapter";
-import { PARTY, type PartyEvent, type PartyInput, type PartyState } from "@/game/chapter/party";
+import { PARTY, newParty, type PartyEvent, type PartyInput, type PartyState } from "@/game/chapter/party";
 import { PARTY_START, PARTY_WORLD } from "@/game/chapter/partyPlaces";
 import { STAR } from "@/game/chapter/photo";
 import { newSea, type SeaState } from "@/game/chapter/rescue";
@@ -146,6 +146,24 @@ describe("getting to the sea", () => {
     expect(game().nearKart).toBe(false);
   });
 
+  it("begins as the veil lifts: behind it nothing goes on that nobody would see, and nobody is taken for one who has let go", () => {
+    expect(game().takeOff("sea")).toBe(true);
+    expect(game().travel("sea")).toBe(true);
+    game().setWorldReady(true);
+    const waits = sea();
+    // On a slow phone it may take a while until there is enough to be seen.
+    for (let i = 0; i < 8 * FPS; i++) game().tickSea((runtime.time += 1 / FPS), NOTHING);
+    expect(sea()).toEqual(waits);
+    game().land();
+    expect(sea()).toEqual(newSea([], runtime.time));
+    game().tickSea((runtime.time += 1 / FPS), NOTHING);
+    expect(sea().now).toBe(runtime.time);
+    // On his way home she flies on until the veil is closed.
+    expect(game().takeOff("airfield")).toBe(true);
+    game().tickSea((runtime.time += 1 / FPS), NOTHING);
+    expect(sea().now).toBe(runtime.time);
+  });
+
   it("has those with him who were fetched before", () => {
     begin({ done: bringHome(bringHome(INVITED, "snow"), "castle") });
     flyTo("sea");
@@ -166,22 +184,36 @@ describe("out over the sea", () => {
     expect(seen.filter((event) => event.type === "pop")).toHaveLength(5);
   });
 
-  it("an island is saved the moment everybody is aboard, with its points, and no card comes up out there", () => {
+  it("an island is saved the moment it is said that this is everybody, with its points, and no card comes up out there", () => {
     flyTo("sea");
-    const cards = record("celebration");
+    const [cards, seen] = [record("celebration"), record("sea-event")];
     beside("beach");
     const points = computeXp(progress());
-    let early = 0;
+    const thatIsAll = () => seen.some((event) => event.type === "caught" && event.left === 0);
     fly(ace, () => {
-      if (sea().show?.kind === "joining") return true;
-      early += progress().chapter.home.length;
-      return false;
+      expect(progress().chapter.home).toEqual(thatIsAll() ? ["beach"] : []);
+      return thatIsAll();
     });
-    expect(early).toBe(0);
+    // Whoever leaves on that word has it already, a good second before their cloud joins the others.
+    expect(seen.some((event) => event.type === "together")).toBe(false);
+    expect(computeXp(progress())).toBe(points + 10);
+    // And whoever stays gets nothing twice.
+    fly(ace, () => sea().show?.kind === "joining");
     expect(progress().chapter.home).toEqual(["beach"]);
     expect(computeXp(progress())).toBe(points + 10);
     expect(game().celebrations).toEqual([]);
     expect(cards).toEqual([]);
+  });
+
+  it("and in any case once its cloud joins the others", () => {
+    flyTo("sea");
+    const seen = record("sea-event");
+    beside("beach");
+    fly(ace, () => seen.some((event) => event.type === "caught" && event.left === 0));
+    // As if that had not saved it.
+    useProgressStore.setState({ progress: INVITED });
+    fly(ace, () => sea().show?.kind === "joining");
+    expect(progress().chapter.home).toEqual(["beach"]);
   });
 
   it("what was won out there is on one card, once he has been set down on an island", () => {
@@ -308,6 +340,57 @@ describe("at the party", () => {
     celebrate(EVERYBODY_HERE - MAY_GO);
     expect(seen.filter((event) => event.type === "comes")).toHaveLength(18);
     expect(party().now).toBe(runtime.time);
+  });
+
+  it("begins as the veil lifts, however long it took to get it ready, so that he does see all of it", () => {
+    begin({ done: HOME });
+    const seen = record("party-event");
+    expect(game().takeOff("party")).toBe(true);
+    expect(game().travel("party")).toBe(true);
+    game().setWorldReady(true);
+    celebrate(PARTY.arrives.most + 3, { hands: false });
+    expect(seen).toEqual([]);
+    expect(party().stage).toBe("arrival");
+    game().land();
+    expect(party()).toEqual(newParty(runtime.time, false));
+    celebrate(PARTY.arrives.least - 0.2);
+    expect(party().stage).toBe("arrival");
+    celebrate(0.4);
+    expect(party().stage).toBe("party");
+  });
+
+  it("goes on where it was if the balloon comes down again without having gone anywhere, and until the veil is closed", () => {
+    begin({ done: HOME, open: true });
+    flyTo("party");
+    celebrate(EVERYBODY_HERE);
+    expect(game().takeOff("castle")).toBe(true);
+    celebrate(0.5);
+    expect(party().now).toBe(runtime.time);
+    // The grown-ups' switch is turned off just then.
+    useSettingsStore.setState({ openWorlds: false });
+    expect(game().travel("castle")).toBe(false);
+    const goesOn = party();
+    game().land();
+    expect(game().flight).toBeNull();
+    expect(party()).toBe(goesOn);
+  });
+
+  it("a card that is still waiting keeps nobody from talking with a friend: what the button offers, it does", () => {
+    begin({ done: GUEST_WORLDS.slice(0, 17).reduce(bringHome, INVITED) });
+    flyTo("sea");
+    beside("funfair");
+    fly(ace, () => isEverybodyHome(progress()));
+    game().quitToMenu();
+    game().setWorldReady(true);
+    // From the title screen straight to the party, while the families are still coming.
+    flyTo("party");
+    celebrate(MAY_GO);
+    expect(game().celebrations).toHaveLength(1);
+    expect(celebrationUp(game())).toBe(false);
+    game().setNearbyNpc("quinn");
+    expect(actionNow(game())).toBe("talk");
+    game().interact();
+    expect(game().dialog).not.toBeNull();
   });
 
   it("waits while the game is paused", () => {

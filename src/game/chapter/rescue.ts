@@ -10,12 +10,12 @@
  * him. The islands can be done in any order, and one left half done waits.
  *
  * Nobody can fail at any of it. The longer Milo is about a place, the further
- * off things come to him; whoever lets go of the wheel is flown on after a few
- * seconds; and whoever gets nowhere for a while with the wheel in hand is
- * helped along by the wind, until they find the way themselves.
+ * off things come to him; whoever lets go of the wheel, or only taps a button
+ * now and then, is flown on after a few seconds; and whoever gets nowhere for a
+ * while is helped along by the wind, until they find the way themselves.
  */
 import { angleDelta, clamp, expDamp, lerp, smoothstep, wrapAngle } from "@/game/core/math";
-import { goingRound, handsOn, handsRound, handsTowards, handsUpTo, tooNearToTurnTo } from "@/game/logic/pilot";
+import { goingRound, handsRound, handsTowards, handsUpTo, leftAlone, steered, tooNearToTurnTo, type Alone } from "@/game/logic/pilot";
 import { PLANE, stepPlane, type AirSpace, type Plane, type PlaneEvent, type PlaneInput } from "@/game/logic/plane";
 import type { Point3, WorldId } from "@/game/world/types";
 import { littleOnesOf, pickedUpAt } from "./adrift";
@@ -33,10 +33,11 @@ export const RESCUE = {
   calm: 8,
   /** Two things that come to him at once come so far apart, for each to be heard. */
   apart: 0.25,
-  /** Whoever touches nothing for so long is flown on. */
+  /** Whoever leaves her alone for so long is flown on. A tap does not put that off. */
   idle: 6,
-  /** With the wheel in hand, and getting nowhere: the wind begins to help, and has her altogether. */
-  wind: [40, 55],
+  /** For whoever gets nowhere: the wind begins to help, and has her altogether. Whatever comes to him puts it off by so much. */
+  wind: [30, 42],
+  relief: 6,
   /** The cloud yawns for so long, and gets up; so much later it lies beside the island; and the first friends are seen to hop aboard. */
   wakes: 1.5,
   gathers: 2.2,
@@ -89,7 +90,7 @@ export interface Show {
   turn: 1 | -1;
 }
 
-export interface SeaState {
+export interface SeaState extends Alone {
   now: number;
   plane: Plane;
   islands: Islands;
@@ -106,8 +107,7 @@ export interface SeaState {
   /** When each Hooray was, and which way she goes round the great cloud. */
   cheers: readonly number[];
   turn: 1 | -1;
-  /** How long nobody has touched anything, and how long nobody the pedals. */
-  idle: number;
+  /** How long nobody has touched the pedals. */
   level: number;
   /** How long nothing has come of what the child does; the nearest they have come to the target since; and how much they steer as the wind does, 0 to 1. */
   quiet: number;
@@ -193,6 +193,7 @@ export function newSea(home: readonly GuestWorld[], now: number): SeaState {
     cheers: [],
     turn: 1,
     idle: 0,
+    press: 0,
     level: 0,
     quiet: 0,
     nearest: Infinity,
@@ -276,7 +277,7 @@ const NOTHING: PlaneInput = { steer: 0, throttle: 0, brake: 0 };
 /** How much of her the wind has. */
 const windOf = (quiet: number): number => smoothstep(RESCUE.wind[0], RESCUE.wind[1], quiet);
 /** After something has come to him with the wind's help, it goes on helping. */
-const HELPED = 52;
+const HELPED = 39;
 /** How long it takes to see whether a child steers as the wind does, in about this many seconds, and how much of the time they have to. */
 const WATCHED = 3;
 const AGREED = 0.8;
@@ -338,10 +339,9 @@ const GENTLY = 0.6;
 const EASED = 0.4;
 const EASED_TO = [0.1, 0.65] as const;
 
-interface Helped {
+interface Helped extends Alone {
   input: PlaneInput;
   plane: Plane;
-  idle: number;
   level: number;
   quiet: number;
   nearest: number;
@@ -350,36 +350,40 @@ interface Helped {
 
 /** What she does with what the child does, out on the sea. */
 function helped(sea: SeaState, hands: PlaneInput | null, dt: number): Helped {
-  const held = handsOn(hands);
-  const idle = held ? 0 : sea.idle + dt;
-  const level = held && (hands.throttle > 0 || hands.brake > 0) ? 0 : sea.level + dt;
+  // A Loop is no hand on the wheel: she loops for it whoever flies her.
+  const held = steered(hands);
+  const { steer, throttle, brake } = hands && held ? hands : NOTHING;
+  const hop = hands?.hop;
+  const alone = leftAlone(sea, held, dt, RESCUE.idle);
+  const level = throttle > 0 || brake > 0 ? 0 : sea.level + dt;
   const to = guide(sea);
   const way = wayTo(sea.plane, to);
   const plane = level > LEVELS && way.far < NEARBY ? { ...sea.plane, level: to.y - NEAR.middle } : sea.plane;
-  const off = Math.abs(angleDelta(sea.plane.yaw, way.yaw));
-  const ahead = way.far < NEARBY && off < WELL_AHEAD;
-  const loose = ahead ? { ...NOTHING, steer: GENTLY * pilot(sea).steer } : NOTHING;
-  if (!held) return { input: idle > RESCUE.idle ? pilot(sea) : loose, plane, idle, level, quiet: sea.quiet, nearest: sea.nearest, agrees: sea.agrees };
+  const best = pilot(sea);
+  if (!held && alone.idle > RESCUE.idle) return { ...alone, input: { ...best, hop }, plane, level, quiet: sea.quiet, nearest: sea.nearest, agrees: sea.agrees };
 
   const wind = windOf(sea.quiet);
-  const best = pilot(sea);
-  // As the wind steers, and no pedal down that the wind would leave alone.
-  const same = Math.abs(best.steer - hands.steer) < 0.6 && !(hands.throttle > 0 && best.throttle === 0) && !(hands.brake > 0 && best.brake === 0);
-  const agrees = expDamp(sea.agrees, same ? 1 : 0, 1 / WATCHED, dt);
+  // As the wind steers, and no pedal down that the wind would leave alone. To do nothing while there is nothing to do says nothing.
+  const same = held && Math.abs(best.steer - steer) < 0.6 && !(throttle > 0 && best.throttle === 0) && !(brake > 0 && best.brake === 0);
+  const rests = !held && Math.abs(best.steer) < 0.35 && best.throttle === 0 && best.brake === 0;
+  const agrees = rests ? sea.agrees : expDamp(sea.agrees, same ? 1 : 0, 1 / WATCHED, dt);
   const far = farFrom(sea.plane, sea.target);
   const nearest = far < THERE ? Infinity : Math.min(sea.nearest, far);
   let { quiet } = sea;
   if (wind > 0.3) quiet += agrees > AGREED ? -4 * dt : dt;
   else quiet = Math.max(0, quiet + (far >= THERE && far < sea.nearest ? -2 : 1) * dt);
+  const off = Math.abs(angleDelta(sea.plane.yaw, way.yaw));
+  const eased = steer * lerp(EASED, 1, smoothstep(EASED_TO[0], EASED_TO[1], off));
+  const loose = way.far < NEARBY && off < WELL_AHEAD ? GENTLY * best.steer : 0;
   return {
+    ...alone,
     input: {
-      steer: lerp(Math.abs(hands.steer) > 0.05 ? hands.steer * lerp(EASED, 1, smoothstep(EASED_TO[0], EASED_TO[1], off)) : loose.steer, best.steer, wind),
-      throttle: wind > 0.5 ? best.throttle : hands.throttle,
-      brake: wind > 0.5 ? best.brake : hands.brake,
-      hop: hands.hop,
+      steer: lerp(Math.abs(steer) > 0.05 ? eased : loose, best.steer, wind),
+      throttle: wind > 0.5 ? best.throttle : throttle,
+      brake: wind > 0.5 ? best.brake : brake,
+      hop,
     },
     plane,
-    idle,
     level,
     quiet,
     nearest,
@@ -520,7 +524,7 @@ function tickGreat(sea: SeaState, pressed: boolean, events: SeaEvent[]): SeaStat
   return sea;
 }
 
-/** What brings the wind to rest. */
+/** What puts the wind off. */
 const GOT_ON: ReadonlySet<SeaEvent["type"]> = new Set(["near", "pop", "caught", "together"]);
 
 /** The sea a moment later, with what the child does (null: nothing at all), and whatever has happened. */
@@ -590,8 +594,9 @@ export function tickSea(sea: SeaState, now: number, hands: PlaneInput | null): {
     show,
     target,
     idle: help.idle,
+    press: help.press,
     level: help.level,
-    quiet: gotOn ? (windOf(sea.quiet) >= 0.5 ? HELPED : 0) : help.quiet,
+    quiet: !gotOn ? help.quiet : windOf(sea.quiet) >= 0.5 ? HELPED : Math.max(0, help.quiet - RESCUE.relief),
     nearest: target === sea.target ? help.nearest : Infinity,
     agrees: help.agrees,
   };

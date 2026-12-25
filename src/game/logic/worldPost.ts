@@ -23,7 +23,7 @@ import { GARDEN_MAP, LAGOON } from "@/game/world/airfield/sites";
 import { onLagoon } from "@/game/world/airfield/terrain";
 import type { Point2, Point3 } from "@/game/world/types";
 import { newFair, type FairEvent } from "./fairGame";
-import { aroundField, ledOn, letGo, lowPlane, tickLow, type LowField, type LowGameState } from "./lowFlight";
+import { aroundField, found, ledOn, letGo, lowPlane, tickLow, type LowField, type LowGameState } from "./lowFlight";
 import type { PlaneInput } from "./plane";
 import { stepDone, stirred, tried, turnDone } from "./quayGame";
 
@@ -105,7 +105,7 @@ export function startWorldPost(at: number, seed: number, now: number): WorldPost
   const flights = Array.from({ length: count }, (_, i) => all.slice(i * parcels, (i + 1) * parcels));
   // She comes in from the runway in the south, with the whole garden in front of her.
   const plane = lowPlane(POST_FIELD, { x: POST_FIELD.x, z: POST_FIELD.z + POST_FIELD.halfZ - 6, yaw: Math.PI });
-  return { ...fair, need: count, clue, flights, wanted: flights[0], falling: null, wet: 0, landed: [], pressed: false, plane };
+  return { ...fair, need: count, clue, flights, wanted: flights[0], falling: null, wet: 0, landed: [], pressed: false, sought: 0, late: false, plane };
 }
 
 /** The place itself, or if the animal of that lawn is there, the nearest one right beside it, before it or behind it that is still on the lawn. In the round that asks for the animals they lie on their plates, and take up more of it. */
@@ -196,7 +196,7 @@ function arrived(state: WorldPostState, { to, lands }: Falling, events: WorldPos
   }
   const wanted = s.wanted.filter((id) => id !== lands);
   events.push({ type: "post", at: lands, animal: continent(lands).animal, left: wanted.length });
-  const now = { ...s, wanted, landed: [...s.landed, { at: lands, ...to }] };
+  const now = found({ ...s, wanted, landed: [...s.landed, { at: lands, ...to }] }, POST.litTime);
   if (wanted.length > 0) return { state: stepDone(now), events };
   const done = turnDone(now);
   return { state: done.right >= done.need ? { ...done, plane: ledOn(done.plane) } : done, events };

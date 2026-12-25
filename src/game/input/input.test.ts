@@ -6,6 +6,7 @@ import {
   bindKeyboard,
   consumeJump,
   focusOf,
+  handsOn,
   holdJump,
   input,
   jumpNow,
@@ -18,6 +19,29 @@ import {
 } from "./input";
 
 beforeEach(() => resetInput());
+
+describe("whether somebody is at the pads", () => {
+  it("is told by every key, the stick, a hop and looking round, and by nothing else", () => {
+    expect(handsOn()).toBe(false);
+    const every: [string, () => void][] = [
+      ...(Object.keys(input.keys) as (keyof typeof input.keys)[]).map((key): [string, () => void] => [key, () => (input.keys[key] = true)]),
+      // Two that cancel each other out are held down all the same.
+      ["left and right", () => (input.keys.left = input.keys.right = true)],
+      ["the stick", () => (input.stick.y = -0.2)],
+      ["a hop", () => holdJump(true)],
+      ["looking to the side", () => (input.cameraDragX = -3)],
+      ["looking up", () => (input.cameraDragY = 2)],
+      ["nearer", () => (input.cameraZoom = 1)],
+    ];
+    expect(every).toHaveLength(13);
+    for (const [what, press] of every) {
+      press();
+      expect(handsOn(), what).toBe(true);
+      resetInput();
+      expect(handsOn(), what).toBe(false);
+    }
+  });
+});
 
 describe("readMove", () => {
   it("is zero with no input", () => {

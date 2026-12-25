@@ -14,7 +14,7 @@
 import { createRng, randInt, shuffle } from "@/game/core/rng";
 import type { Point2 } from "@/game/world/types";
 import { newFair, type FairEvent } from "./fairGame";
-import { aroundField, goesIn, ledOn, letGo, lowPlane, tickLow, type LowField, type LowGameState } from "./lowFlight";
+import { aroundField, found, goesIn, ledOn, letGo, lowPlane, tickLow, type LowField, type LowGameState } from "./lowFlight";
 import type { PlaneInput } from "./plane";
 import { stepDone, tried, turnDone } from "./quayGame";
 
@@ -160,6 +160,8 @@ export function startSkyDrawing(at: number, seed: number, now: number): SkyDrawi
     next: 0,
     inside: null,
     pressed: false,
+    sought: 0,
+    late: false,
     plane: lowPlane(SKY_FIELD, { ...plane, yaw: Math.atan2(start.x - plane.x, start.z - plane.z) }),
   };
 }
@@ -188,7 +190,7 @@ export function tickSkyDrawing(state: SkyDrawingState, now: number, hands: Plane
   if (far(next) < DRAWING.through) {
     const count = SKY_FIGURES[s.figure].corners.length;
     events.push({ type: "puff", n: next.n, left: count - 1 - s.next, first: s.next === 0 });
-    const taken = { ...s, next: s.next + 1, inside: null };
+    const taken = found({ ...s, next: s.next + 1, inside: null }, DRAWING.litTime);
     if (taken.next < count) return { state: { ...stepDone(taken), plane: letGo(plane, DRAWING.breath) }, events };
     return { state: { ...turnDone(taken), plane: ledOn(plane) }, events };
   }

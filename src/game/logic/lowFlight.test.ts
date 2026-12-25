@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { TAU, angleDelta } from "@/game/core/math";
 import { createRng, randRange } from "@/game/core/rng";
-import { SLOW_HANDS, pointAt, slowly } from "@/test/airfieldGames";
-import { LOW, lowCraft, lowPlane, stepLow, type LowField, type LowPlane } from "./lowFlight";
+import { HELD, LITTLE_TAPS, SLOW_HANDS, anyButton, pointAt, slowly } from "@/test/airfieldGames";
+import { newFair } from "./fairGame";
+import { LOW, found, lowCraft, lowPlane, stepLow, type LowField, type LowGameState, type LowPlane } from "./lowFlight";
 import { PLANE, planePose, type PlaneInput } from "./plane";
 
 const FIELD: LowField = { x: 10, z: -40, halfX: 40, halfZ: 30, pace: 10, height: 12 };
@@ -17,11 +18,11 @@ const push = (compass: number, far = 1): PlaneInput => {
 /** Which way she flies, as the stick says it. */
 const compass = (p: LowPlane) => Math.atan2(Math.sin(p.yaw), -Math.cos(p.yaw));
 const start = (over: Partial<LowPlane> = {}): LowPlane => ({ ...lowPlane(FIELD, { x: FIELD.x, z: FIELD.z, yaw: 0 }), ...over });
-function fly(from: LowPlane, seconds: number, hands: PlaneInput | null | ((p: LowPlane) => PlaneInput | null), { fps = 60, to = null, field = FIELD, look }: { fps?: number; to?: { x: number; z: number } | null; field?: LowField; look?: (now: LowPlane, last: LowPlane) => void } = {}): LowPlane {
+function fly(from: LowPlane, seconds: number, hands: PlaneInput | null | ((p: LowPlane) => PlaneInput | null), { fps = 60, to = null, field = FIELD, late = false, look }: { fps?: number; to?: { x: number; z: number } | null; field?: LowField; late?: boolean; look?: (now: LowPlane, last: LowPlane) => void } = {}): LowPlane {
   let plane = from;
   for (let i = 0; i < Math.round(seconds * fps); i++) {
     const last = plane;
-    plane = stepLow(plane, typeof hands === "function" ? hands(plane) : hands, 1 / fps, field, to);
+    plane = stepLow(plane, typeof hands === "function" ? hands(plane) : hands, 1 / fps, field, to, late);
     look?.(plane, last);
   }
   return plane;
@@ -98,18 +99,68 @@ describe("flying low over something to be looked at", () => {
     expect(fly(start({ yaw: 0.3 }), 8, null).led).toBe(false);
   });
 
-  it("is the child's at the first touch, and hers again only after another quiet while", () => {
+  it("goes where the child points at the first touch, is the child's after a press, and hers again only after another quiet while", () => {
     const to = { x: FIELD.x - 25, z: FIELD.z };
-    const led = fly(start({ yaw: 0 }), LOW.quiet + 0.6, null, { to });
+    const east = push(TAU / 4);
+    const led = fly(start({ yaw: 0 }), LOW.quiet + 0.6, null, { to, field: WIDE });
     expect(led.led).toBe(true);
-    const mine = stepLow(led, push(TAU / 4), 1 / 60, FIELD, to);
+    const off = (plane: LowPlane) => Math.abs(angleDelta(compass(plane), TAU / 4));
+    // A tap turns her for as long as it lasts, and then she finds her way again as if there had been none.
+    const tapped = fly(led, 0.3, east, { to, field: WIDE });
+    expect(off(tapped)).toBeLessThan(off(fly(led, 0.3, null, { to, field: WIDE })) - 0.08);
+    expect(fly(tapped, 0.1, NOTHING, { to, field: WIDE }).led).toBe(true);
+    const mine = fly(led, 2.6, east, { to, field: WIDE });
     expect(mine.led).toBe(false);
     expect(mine.idle).toBe(0);
-    expect(Math.abs(angleDelta(compass(fly(mine, 2.6, push(TAU / 4), { to, field: WIDE })), TAU / 4))).toBeLessThan(0.03);
-    expect(fly(mine, LOW.quiet - 0.3, NOTHING, { to }).led).toBe(false);
-    expect(fly(mine, LOW.quiet + 0.3, NOTHING, { to }).led).toBe(true);
-    // The button alone is a hand too: whoever only presses it is not taken for one who has gone.
-    expect(stepLow(led, { ...NOTHING, hop: true }, 1 / 60, FIELD, to).idle).toBeGreaterThan(0);
+    expect(off(mine)).toBeLessThan(0.03);
+    expect(fly(mine, LOW.quiet - 0.3, NOTHING, { to, field: WIDE }).led).toBe(false);
+    expect(fly(mine, LOW.quiet + 0.3, NOTHING, { to, field: WIDE }).led).toBe(true);
+    // The button alone is no hand on the stick.
+    expect(fly(led, 3, { ...NOTHING, hop: true }, { to, field: WIDE }).led).toBe(true);
+  });
+
+  it("finds her own way for a child who only taps, whichever way the stick is tapped", () => {
+    const to = { x: FIELD.x - 25, z: FIELD.z - 14 };
+    for (const [hold, every] of LITTLE_TAPS) {
+      let t = 0;
+      let there = Infinity;
+      fly(start({ yaw: 0 }), 24, anyButton<LowPlane>(hold, every, 3, () => t), {
+        to,
+        look: (now) => {
+          t += 1 / 60;
+          if (Math.hypot(now.x - to.x, now.z - to.z) < 2.5) there = Math.min(there, t);
+        },
+      });
+      expect(there, `${hold} of ${every}`).toBeLessThan(20);
+    }
+  });
+
+  it("goes to what is asked for whatever is pressed once it has been looked for long enough, and is the child's again right after", () => {
+    const to = { x: FIELD.x - 25, z: FIELD.z - 14 };
+    for (const hands of HELD) {
+      let near = Infinity;
+      fly(start({ yaw: 0 }), 12, hands, { to, late: true, look: (now) => (near = Math.min(near, Math.hypot(now.x - to.x, now.z - to.z))) });
+      expect(near, JSON.stringify(hands)).toBeLessThan(1.5);
+    }
+    // Then she finds her own way, as if nobody had touched her: and with nothing to go to there is no way to find.
+    const east = push(TAU / 4);
+    expect(fly(start(), 1, east, { to, late: true }).led).toBe(true);
+    expect(fly(start(), 1, east, { late: true }).led).toBe(false);
+    expect(Math.abs(angleDelta(compass(fly(start(), 2.6, east, { late: true, field: WIDE })), TAU / 4))).toBeLessThan(0.03);
+    const after = fly(fly(start(), 1, east, { to, late: true }), 2.6, east, { to, field: WIDE });
+    expect(after.led).toBe(false);
+    expect(Math.abs(angleDelta(compass(after), TAU / 4))).toBeLessThan(0.03);
+  });
+
+  it("takes whoever had to be flown to a thing to the next one sooner, and leaves whoever has found it all the time there is", () => {
+    const game = { ...newFair(1, 1, 0, 3), plane: start(), pressed: false, sought: 7, late: false, played: 20 } satisfies LowGameState;
+    const left = (s: LowGameState) => 16 + LOW.seeks - (s.played - s.sought);
+    expect(left(found(game, 16))).toBe(16 + LOW.seeks);
+    expect(left(found({ ...game, late: true, played: 40 }, 16))).toBe(LOW.sooner);
+    expect(LOW.sooner).toBeLessThan(16);
+    // But not at once: there is time to look for it, and to fly some of the way there oneself.
+    expect(LOW.sooner).toBeGreaterThanOrEqual(10);
+    expect(found({ ...game, late: true }, 16).late).toBe(false);
   });
 
   it("goes in to what is asked for once she has been steered all the way round it, so that nobody circles for ever", () => {

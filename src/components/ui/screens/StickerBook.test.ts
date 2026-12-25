@@ -100,6 +100,8 @@ describe("Milo's sticker book", () => {
     // Not before, and not on the other islands: there is enough to do there.
     expect(stickerBook("airfield", createProgress())).not.toContain(RESCUE);
     for (const world of ["forest", "castle"] as const) expect(stickerBook(world, some), world).not.toContain(RESCUE);
+    // What has been done of it is to be seen in any case, even if the grown-ups' switch is off again and Suki's gliders are still out.
+    expect(things(stickerBook("airfield", bringHome(createProgress(), "castle"))).map(({ says }) => says[1])).toEqual(["20 / 200", "0 / 1"]);
     // Where a grown-up has opened everything there is, it can be flown at once.
     shown.openWorlds = true;
     expect(things(stickerBook("airfield", createProgress())).map(({ says }) => says[1])).toEqual(["0 / 200", "0 / 1"]);

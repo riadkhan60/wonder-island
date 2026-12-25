@@ -10,6 +10,7 @@ import {
   computeXp,
   earnedBadges,
   goals,
+  homeSoFar,
   isChapterOpen,
   levelProgress,
   type ChapterGoal,
@@ -216,7 +217,7 @@ export function StickerBook() {
             </div>
           </div>
 
-          {world.id === "airfield" && isChapterOpen(progress, everythingOpen) && (
+          {world.id === "airfield" && (isChapterOpen(progress, everythingOpen) || homeSoFar(progress) > 0) && (
             <Tasks heading="The Big Rescue" tasks={chapterGoals(progress).map((goal) => chapterTask(goal, progress))} />
           )}
 

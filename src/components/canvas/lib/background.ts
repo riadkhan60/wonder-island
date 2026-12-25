@@ -24,6 +24,11 @@ export function finish<T>(work: Iterator<unknown, T, undefined>): T {
   }
 }
 
+/** When a turn was last taken, by `performance.now()`. */
+let lastTurn = -Infinity;
+/** Whether any such work has gone on within the last so many milliseconds: then the pictures may have been slower than the device makes them. */
+export const hasWorked = (within: number): boolean => performance.now() - lastTurn < within;
+
 /** The browser's scheduler, where it has one. */
 interface Scheduler {
   postTask(task: () => void, options: { priority: "user-visible"; signal: AbortSignal }): Promise<unknown>;
@@ -54,6 +59,7 @@ export function inBackground(turn: () => boolean, done?: () => void): () => void
   };
   const take = () => {
     if (signal.aborted) return;
+    lastTurn = performance.now();
     if (turn()) done?.();
     else next();
   };

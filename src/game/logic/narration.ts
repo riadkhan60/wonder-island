@@ -3,10 +3,11 @@
  * might want to see them too, shown on screen. One place, so the voice and the
  * words on the cards never disagree.
  */
+import { isTicketOpen } from "@/game/chapter/chapter";
 import type { JobKind, TreasureKind, WorldId } from "@/game/world/types";
 import { SHUTTERS } from "@/game/world/castle/layout";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
-import { hasStarted, isChapterOpen, isWorldOpen, starsToOpen, type Progress } from "./progression";
+import { hasStarted, isWorldOpen, starsToOpen, type Progress } from "./progression";
 import { TUNE_ROUNDS } from "./tunes";
 
 const FIRST_WELCOME: Record<WorldId, string> = {
@@ -367,7 +368,7 @@ export const GLIDERS_FIRST = "Bring Suki's gliders home";
 export function balloonLine(progress: Progress, everythingOpen: boolean): string {
   const open = ALL_WORLDS.filter((world) => isWorldOpen(progress, world.id, everythingOpen));
   const closed = ALL_WORLDS.find((world) => !open.includes(world));
-  if (!closed) return isChapterOpen(progress, everythingOpen) ? BALLOON_QUESTION : `${BALLOON_QUESTION} ${GLIDERS_FIRST}, and the Big Rescue opens!`;
+  if (!closed) return isTicketOpen(progress, everythingOpen) ? BALLOON_QUESTION : `${BALLOON_QUESTION} ${GLIDERS_FIRST}, and the Big Rescue opens!`;
   const missing = lockedLine(closed.id, starsToOpen(progress, closed.id));
   // With only the first world open the balloon has nowhere to go yet.
   return open.length > 1 ? `${BALLOON_QUESTION} ${missing}` : missing;

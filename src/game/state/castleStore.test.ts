@@ -300,6 +300,14 @@ describe("E while one of the castle's games is played", () => {
     expect(game().activity).toBe(before);
   });
 
+  it("reads aloud all the same while a card for what was found on the way waits for the round to be over", () => {
+    begin("reading");
+    useGameStore.setState({ celebrations: [{ id: 1, kind: "badge", title: "", subtitle: "", badges: [] } as never] });
+    const said = record("say");
+    game().interact();
+    expect(said).toEqual([{ text: readAloud(game().activity!.game)! }]);
+  });
+
   it("stays quiet where there is nothing to read: in the Gallop, and in the games of other worlds", () => {
     const said = record("say");
     for (const id of ["galloping", "planting"] as const) {

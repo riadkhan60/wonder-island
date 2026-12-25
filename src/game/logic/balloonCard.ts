@@ -3,7 +3,7 @@ import { EVERYBODY } from "@/game/chapter/cast";
 import { chapterPlace, isWorldPlace, mayGo, type Chapter, type Destination } from "@/game/chapter/chapter";
 import type { WorldId } from "@/game/world/types";
 import { ALL_WORLDS } from "@/game/world/worlds";
-import { homeSoFar, isChapterOpen, starsToOpen, type Progress } from "./progression";
+import { homeSoFar, starsToOpen, type Progress } from "./progression";
 
 /** The place Milo is in, one he can fly to, or one that wants something done first. */
 export type PlaceState = "here" | "open" | "closed";
@@ -48,7 +48,7 @@ export function rescuePlace(progress: Progress, here: Destination, everythingOpe
   return {
     id,
     name: id === "party" ? "Big Party" : "Big Rescue",
-    state: id === here ? "here" : isChapterOpen(progress, everythingOpen) ? "open" : "closed",
+    state: id === here ? "here" : mayGo(id, here, progress, everythingOpen) ? "open" : "closed",
     found: homeSoFar(progress),
     total: EVERYBODY.length,
   };

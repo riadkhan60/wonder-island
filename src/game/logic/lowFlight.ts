@@ -13,11 +13,14 @@
  *
  * Whoever sees a little late where she is steers her round and round a place
  * and never comes to it, however long they push the stick that way. So once she
- * has been steered all the way round what is asked for, she goes in to it.
+ * has been steered all the way round what is asked for, she goes in to it. And
+ * a small child who presses anything at all, or holds one way and never lets
+ * go, comes to nothing either: so nothing is looked for for ever.
  */
 import { TAU, angleDelta, clamp } from "@/game/core/math";
 import type { Point2 } from "@/game/world/types";
 import { tickFair, type FairEvent, type FairState } from "./fairGame";
+import { leftAlone } from "./pilot";
 import { asPlane, type Plane, type PlaneInput } from "./plane";
 
 /** How she flies there, in metres, seconds and radians. */
@@ -28,7 +31,7 @@ export const LOW = {
   turn: 2.2,
   turnFor: 4,
   turnSoon: 9,
-  /** Nothing touched for this long, and she finds her own way. */
+  /** Left alone for this long, and she finds her own way. A tap does not put that off. */
   quiet: 6,
   /** So far inside the edge of the sky the wind begins to turn her. */
   edge: 10,
@@ -36,6 +39,9 @@ export const LOW = {
   about: 18,
   there: 1.5,
   away: 2.3,
+  /** So long after help is lit for it, what is asked for has been looked for long enough: she goes there whatever is pressed. Whoever had to be flown to a thing has only so long left of that for the next one. */
+  seeks: 10,
+  sooner: 12,
 } as const;
 
 /** The piece of sky a game is flown in: a rectangle, how fast she flies there and how high. */
@@ -51,8 +57,9 @@ export interface LowPlane extends Point2 {
   speed: number;
   /** How fast she turns, to the left. */
   turning: number;
-  /** How long nobody has steered her, and whether she finds her own way just now. */
+  /** How long nobody has steered her, more or less, how long the stick has been held just now, and whether she finds her own way: whoever taps the stick then still turns her for as long as the tap lasts. */
   idle: number;
+  press: number;
   led: boolean;
   /** What is asked for, and how far round it she has been steered, to one side. */
   about: Point2 | null;
@@ -71,7 +78,7 @@ const SWING = 0.6;
 /** A place nearer than so many of her smallest circles, and not in front of her, she cannot turn to: she flies on first. */
 const TOO_NEAR = 2.4;
 
-export const lowPlane = (field: LowField, at: Point2 & { yaw: number }): LowPlane => ({ x: at.x, z: at.z, yaw: at.yaw, speed: field.pace, turning: 0, idle: 0, led: false, about: null, round: 0 });
+export const lowPlane = (field: LowField, at: Point2 & { yaw: number }): LowPlane => ({ x: at.x, z: at.z, yaw: at.yaw, speed: field.pace, turning: 0, idle: 0, press: 0, led: false, about: null, round: 0 });
 
 /** Whether she goes in to what is asked for just now, because she has been steered all the way round it. */
 export const goesIn = (plane: LowPlane): boolean => Math.abs(plane.round) >= TAU;
@@ -149,24 +156,24 @@ function roundIt(plane: LowPlane, at: Point2, points: number | null, to: Point2 
   return goesIn(plane) ? plane.round : plane.round + angleDelta(Math.atan2(plane.x - to.x, plane.z - to.z), Math.atan2(x, z));
 }
 
-/** Buttercup a moment on. `to` is what is asked for just now, if anything is. */
-export function stepLow(plane: LowPlane, hands: PlaneInput | null, dt: number, field: LowField, to: Point2 | null): LowPlane {
+/** Buttercup a moment on. `to` is what is asked for just now, if anything is; and `late`, that it has been looked for long enough. */
+export function stepLow(plane: LowPlane, hands: PlaneInput | null, dt: number, field: LowField, to: Point2 | null, late = false): LowPlane {
   let left = Math.min(Math.max(0, dt), MAX_GAP);
   let now = plane;
   const points = pointed(hands);
   while (left > 1e-9) {
     const step = Math.min(left, MAX_STEP);
     left -= step;
-    const idle = points === null ? now.idle + step : 0;
-    const led = idle >= LOW.quiet && to !== null;
-    const wanted = led || (points !== null && to && goesIn(now)) ? wayTo(now, to!, field) : (points ?? now.yaw);
+    const { idle, press } = leftAlone(now, points !== null, step, LOW.quiet);
+    const led = to !== null && (late || idle >= LOW.quiet);
+    const wanted = to && (late || (points === null ? led : goesIn(now))) ? wayTo(now, to, field) : (points ?? now.yaw);
     const turn = windsTurn(now, wanted, field);
     const want = clamp(turn * LOW.turnFor, -LOW.turn, LOW.turn);
     const turning = now.turning + clamp(want - now.turning, -LOW.turnSoon * step, LOW.turnSoon * step);
     const yaw = now.yaw + turning * step;
     const speed = field.pace * (1 - (1 - LOW.bend) * (Math.abs(turning) / LOW.turn));
     const at = { x: now.x + Math.sin(yaw) * speed * step, z: now.z + Math.cos(yaw) * speed * step };
-    now = { ...at, yaw, speed, turning, idle, led, about: to, round: roundIt(now, at, points, to) };
+    now = { ...at, yaw, speed, turning, idle, press, led, about: to, round: roundIt(now, at, points, to) };
   }
   return now;
 }
@@ -191,7 +198,13 @@ export interface LowGameState extends FairState {
   plane: LowPlane;
   /** Whether the big button was down a moment ago: only going down counts as a press. */
   pressed: boolean;
+  /** Since when the thing asked for has been looked for, in seconds played, and whether that is long enough. */
+  sought: number;
+  late: boolean;
 }
+
+/** A thing asked for has been found: now for the next one. */
+export const found = <S extends LowGameState>(s: S, litTime: number): S => ({ ...s, sought: s.late ? s.played - (litTime + LOW.seeks - LOW.sooner) : s.played, late: false });
 
 /** For a moment nobody leads her: she goes straight on, so that a child can take over. */
 export const letGo = (plane: LowPlane, seconds: number): LowPlane => ({ ...plane, idle: Math.min(plane.idle, LOW.quiet - seconds), led: false });
@@ -215,8 +228,9 @@ export interface LowGame<S, E> {
 export function tickLow<S extends LowGameState, E>(state: S, now: number, hands: PlaneInput | null, game: LowGame<S, E>): { state: S; events: (E | FairEvent)[]; press: boolean } {
   const { state: went, events } = tickFair<S, E>(state, now, false, game.ask, game.next);
   const down = hands?.hop === true;
-  let s: S = { ...went, plane: stepLow(state.plane, hands, now - state.time, game.field, game.to), pressed: down };
-  if (s.phase === "play" && !s.lit && s.played - s.since >= game.litTime) {
+  const late = went.played - went.sought >= game.litTime + LOW.seeks;
+  let s: S = { ...went, plane: stepLow(state.plane, hands, now - state.time, game.field, game.to, late), pressed: down, late };
+  if (s.phase === "play" && !s.lit && (late || s.played - s.since >= game.litTime)) {
     events.push({ type: "glow" });
     s = { ...s, lit: true };
   }

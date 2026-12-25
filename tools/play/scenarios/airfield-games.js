@@ -5,6 +5,8 @@
 //   TOUCH=1 (…) 844 390        with nothing but fingers: the stick, the steering buttons, Up, Down and the big buttons
 //   OTHER=1                    does something else first than what was asked for, to see and hear what is said then
 //   EVERY=1                    a picture after every press as well
+//   HANDS=up                   a small child flies who holds this button and never lets go of it (or left, right, down)
+//   HANDS=tap                  or one who taps one button after another, each for a quarter of a second
 //
 // What to do next comes from the games' own rules, as in the tests. In the Ring Race she is steered full to the left,
 // full to the right or straight on, and goes up and down only when Up or Down lights up. It ends with an error when a
@@ -97,6 +99,17 @@ module.exports = async (page, h) => {
   };
   const letGo = async () => { await hold([]); if (touch) { await push(null); if (fingers) await fingers([]); } };
 
+  /** A small child who has not found out yet what the buttons are for. */
+  const WAYS = { left: { steer: -1, throttle: 0, brake: 0 }, up: { steer: 0, throttle: 1, brake: 0 }, right: { steer: 1, throttle: 0, brake: 0 }, down: { steer: 0, throttle: 0, brake: 1 } };
+  const little = process.env.HANDS;
+  const fumble = async (game, n) => {
+    await fly(game, little === 'tap' ? Object.values(WAYS)[n % 4] : WAYS[little]);
+    await h.wait(250);
+    if (little !== 'tap') return;
+    await letGo();
+    await h.wait(750);
+  };
+
   // ---- The games -------------------------------------------------------------------------------------------------
   await toWorld('airfield');
   await W((quality) => window.__WONDER__.settings.setState({ quality }), process.env.QUALITY || 'low');
@@ -113,7 +126,7 @@ module.exports = async (page, h) => {
       let other = process.env.OTHER === '1' && id !== 'zooming';
       const count = { presses: 0, seen: 0, cheers: 0 };
       let [cost, a] = [{ drawCalls: 0, triangles: 0 }, null];
-      while (Date.now() - from < 280000) {
+      while (Date.now() - from < (little ? 460000 : 280000)) {
         a = await now();
         if (!a || a.status !== 'playing') break;
         const { game } = a;
@@ -128,6 +141,7 @@ module.exports = async (page, h) => {
           await h.wait(250);
           continue;
         }
+        if (little && a.game.state.plane) { await fumble(game, count.presses++); continue; }
         const move = game.id === 'zooming' ? { hands: byKeys(s) } : ((other && airfieldOther(game)) || airfieldMove(game));
         if (!move) { await h.wait(150); continue; }
         if ('tap' in move) {

@@ -12,7 +12,8 @@ import { getBlobGeometry } from "../effects/BlobShadow";
 import { chapterView } from "./chapterView";
 import { newPerson, type Person } from "./crowdMeshes";
 import { BLOB_SHADOW_LIFT } from "../lib/materials";
-import { PartyShadows } from "./partyShadows";
+import { PARTY_LOOK } from "./looks";
+import { PartyShadows, eveningShade } from "./partyShadows";
 import { PartyShown } from "./partyShown";
 
 const FPS = 30;
@@ -161,6 +162,15 @@ describe("soft shadows at the party", () => {
     // All of them are up again, and nobody sees a dark spot on the ground without knowing what it is of.
     expect(clouds(shadows)).toHaveLength(0);
     expect(Math.hypot(FAMILY_PLACES[COMES_FIRST].x, FAMILY_PLACES[COMES_FIRST].z)).toBeGreaterThan(10);
+  });
+
+  it("are as violet as the evening is, and leave the one that all characters share as it was, for every other island", () => {
+    const shared = new THREE.MeshBasicMaterial({ color: "#24503a", map: new THREE.Texture(), transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const mine = eveningShade(shared);
+    expect(`#${mine.color.getHexString()}`).toBe(PARTY_LOOK.blobShadow);
+    expect(`#${shared.color.getHexString()}`).toBe("#24503a");
+    expect(mine).not.toBe(shared);
+    for (const like of ["map", "transparent", "opacity", "depthWrite", "polygonOffset", "polygonOffsetFactor"] as const) expect(mine[like], like).toBe(shared[like]);
   });
 
   it("have room for everybody, take two draws at the most, and give back what is theirs", () => {

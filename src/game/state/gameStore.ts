@@ -4,8 +4,8 @@
  * state and announces what happened on the event bus.
  */
 import { create } from "zustand";
-import { cardsWait, isWorldPlace, mayGo, newFlight, whereIs, type Chapter, type Destination } from "@/game/chapter/chapter";
-import { askForPhoto, closeAlbum, isFree, newParty, tickParty, type PartyEvent, type PartyInput } from "@/game/chapter/party";
+import { cardsWait, isWorldPlace, mayGo, newChapter, whereIs, type Chapter, type Destination } from "@/game/chapter/chapter";
+import { askForPhoto, closeAlbum, isFree, tickParty, type PartyEvent, type PartyInput } from "@/game/chapter/party";
 import { PARTY_WORLD } from "@/game/chapter/partyPlaces";
 import { tickSea, type SeaEvent } from "@/game/chapter/rescue";
 import { partyScript } from "@/game/chapter/words";
@@ -437,10 +437,10 @@ export const useGameStore = create<GameState>()((set, get) => {
     gameEvents.emit("tune-stop", {});
   }
 
-  /** Tells everyone what happened over the sea, and saves an island as soon as everybody of it is aboard. */
+  /** Tells everyone what happened over the sea, and saves an island as soon as everybody of it is aboard: with the last little one, as it is said that this is everybody, and not only once their cloud has joined the others. */
   function announceSea(events: readonly SeaEvent[]): void {
     for (const event of events) {
-      if (event.type === "together") keep(applyProgress((p) => bringHome(p, event.world)));
+      if (event.type === "together" || (event.type === "caught" && event.left === 0)) keep(applyProgress((p) => bringHome(p, event.world)));
       gameEvents.emit("sea-event", event);
     }
   }
@@ -759,7 +759,7 @@ export const useGameStore = create<GameState>()((set, get) => {
         state.advanceDialog();
         return;
       }
-      if (state.panel !== null || state.celebrations.length > 0) return;
+      if (state.panel !== null || celebrationUp(state)) return;
       // Once a mountain game's round is over, E or Enter is its first choice: the next round, another go or the way back.
       if (state.activity) {
         if (state.activity.status !== "playing") {
@@ -939,8 +939,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const world = isWorldPlace(to) ? to : "airfield";
       useProgressStore.getState().travel(world);
       placeAtSpawn(to === "party" ? PARTY_WORLD : getWorld(world));
-      const chapter: Chapter | null =
-        to === "sea" ? { stage: to, sea: newFlight(progress, runtime.time) } : to === "party" ? { stage: to, party: newParty(runtime.time, isChapterComplete(progress)) } : null;
+      const chapter = isWorldPlace(to) ? null : newChapter(to, progress, runtime.time);
       // The new world has to be built before anyone can stand on it. The kart is back in its bay whenever Milo comes back.
       set({ ...NOTHING_IN_FLIGHT, chapter, worldReady: false, drive: null, shimmer: null });
       if (isWorldPlace(to)) gameEvents.emit("travel", { world: to });
@@ -949,13 +948,15 @@ export const useGameStore = create<GameState>()((set, get) => {
     },
 
     land: () => {
-      set({ flight: null });
+      const { flight, chapter } = get();
+      // The last chapter begins as the veil lifts, however long it was got ready behind it.
+      set({ flight: null, chapter: chapter && chapter.stage === flight ? newChapter(flight, currentProgress(), runtime.time) : chapter });
       cheerKept();
     },
 
     tickSea: (now, hands) => {
       const { chapter, phase, panel, flight } = get();
-      if (chapter?.stage !== "sea" || phase !== "playing") return;
+      if (chapter?.stage !== "sea" || phase !== "playing" || flight === "sea") return;
       // Behind a card, and while the balloon is fetching him away, she flies by herself.
       const { state, events } = tickSea(chapter.sea, now, panel === null && flight === null ? hands : null);
       if (state !== chapter.sea) set({ chapter: { stage: "sea", sea: state } });
@@ -966,7 +967,7 @@ export const useGameStore = create<GameState>()((set, get) => {
     tickParty: (now, input) => {
       const game = get();
       const { chapter } = game;
-      if (chapter?.stage !== "party" || game.phase !== "playing") return;
+      if (chapter?.stage !== "party" || game.phase !== "playing" || game.flight === "party") return;
       const busy = game.panel !== null || game.dialog !== null || celebrationUp(game);
       const { state, events } = tickParty(chapter.party, now, { ...input, busy });
       set({ chapter: { stage: "party", party: state } });

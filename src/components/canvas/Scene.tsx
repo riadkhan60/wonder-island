@@ -22,9 +22,10 @@ import { Stars } from "./collectibles/Stars";
 import { Treasures } from "./collectibles/Treasures";
 import { BlobShadow } from "./effects/BlobShadow";
 import { Particles } from "./effects/Particles";
+import { hasWorked } from "./lib/background";
 import { sharedUniforms } from "./lib/materials";
 import { SceneWorldProvider } from "./lib/sceneWorld";
-import { slowFramesCount, usePerformanceStore, useQuality } from "./lib/useQuality";
+import { isWatched, slowFramesCount, tooFewFrames, usePerformanceStore, useQuality } from "./lib/useQuality";
 import { MinigameStage } from "./minigames/MinigameStage";
 import { Balloon } from "./world/Balloon";
 import { Chimes } from "./world/Chimes";
@@ -59,18 +60,22 @@ function GameClock() {
   return null;
 }
 
+/** The frame rate is judged by the last so many milliseconds, and a little more where frames are slow. */
+const WATCHED_MS = 3500;
+
 /**
  * While picture quality is on "auto", watches the frame rate and steps down a
  * tier when the device cannot keep up. It never steps back up by itself, so
  * the picture does not flicker between two looks.
  */
 function AutoQuality() {
-  const auto = useSettingsStore((state) => state.quality === "auto");
-  const atLowest = usePerformanceStore((state) => state.drop >= 2);
-  if (!auto || atLowest) return null;
+  const setting = useSettingsStore((state) => state.quality);
+  const drop = usePerformanceStore((state) => state.drop);
+  const flight = useGameStore((state) => state.flight);
+  if (!isWatched(setting, drop, flight)) return null;
   return (
     <PerformanceMonitor
-      bounds={() => [38, 60]}
+      bounds={() => [tooFewFrames(hasWorked(WATCHED_MS)), 60]}
       onDecline={() => {
         if (slowFramesCount(runtime.time, useGameStore.getState().activity?.game ?? null)) usePerformanceStore.getState().stepDown();
       }}

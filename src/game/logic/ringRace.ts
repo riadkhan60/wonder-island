@@ -30,7 +30,7 @@ import { AIRFIELD_FRIENDS, type AirfieldFriendId } from "@/game/world/airfield/l
 import { HANGAR, HANGARS } from "@/game/world/airfield/sites";
 import { aheadAlong, bendAt, nearestNear, nearestOnTrack, poseAt, wrapAlong, type Track } from "@/game/world/track";
 import type { Point3 } from "@/game/world/types";
-import { handsOn, handsTowards } from "./pilot";
+import { handsAlong, handsTowards, leftAlone, steered, type WayPoint } from "./pilot";
 import { PLANE, asPlane, pushedOn, stepPlane, type AirSpace, type Plane, type PlaneEvent, type PlaneInput, type PlanePose } from "./plane";
 
 /** How the race is run, in metres and seconds. */
@@ -56,12 +56,12 @@ export const RING_RACE = {
   callAfter: 2,
   callFor: 2,
   callAhead: 2.3,
-  /** Nothing touched for this long, and she finds her own way when she has to: so far beside the course, above it or below it, or pointing so far away from it. By herself she keeps to the left of it, where she passes the rings by: those are for whoever flies her. */
+  /** Left alone for this long, and she finds her own way when she has to; a tap does not put that off. That is so far beside the course, above it or below it, or pointing so far away from it. By herself she keeps to the left of it, where she passes the rings by: those are for whoever flies her. */
   handsOff: 2,
   lane: -6.6,
   strayed: { beside: 9.5, above: 4, away: 0.6 },
   onCourse: { beside: 2, above: 1, away: 0.2 },
-  /** Nothing touched for this long, or for so long since it was last told, and the child is told how to steer. */
+  /** Left alone for this long, or for so long since it was last told, and the child is told how to steer. */
   idleTold: 6,
   idleAgain: 14,
   /** What she flies this far from the course is no part of the race. Whoever has been shown the way back is on it again this near to the ring he left out. */
@@ -70,6 +70,8 @@ export const RING_RACE = {
   /** No further round for this long, and the way is shown; and told again after so long. */
   astrayAfter: 3,
   astrayAgain: 12,
+  /** Whoever has got no further round than so far in so long is stuck, whatever is pressed: then she takes him so far by herself, and as far again if he is stuck once more so much sooner after. */
+  stuck: { under: 60, after: 25, takes: 150, sooner: 8 },
   /** How far ahead of Milo each friend likes to be, from the first to the last; and how much that comes and goes, and over how long, so that the order keeps changing. */
   gaps: [34, 22, 12, 3, -8, -19, -30],
   mood: 12,
@@ -179,14 +181,22 @@ export interface RingRaceState {
   calling: boolean;
   caught: number;
   called: number;
-  /** How long nothing has been touched, whether she finds her own way just now, and how long nothing had been touched when that was last spoken of. */
+  /** How long she has been left alone, more or less, how long something has been held just now, whether she finds her own way, and how long she had been left alone when that was last spoken of. */
   idle: number;
+  press: number;
   led: boolean;
   idleTold: number;
+  /** From where round the course, and from when, he is to have got a good way further; and how far she takes him by herself whatever is pressed, once he has not. */
+  mark: number;
+  marked: number;
+  till: number;
   /** When a friend he passed was last named. */
   named: number;
   said: boolean;
 }
+
+/** Whether she takes him along by herself just now, because he was getting nowhere. Nothing is asked of him then: no button would do anything but a Loop. */
+export const isTaken = (s: RingRaceState): boolean => s.phase === "race" && s.progress < s.till;
 
 export type RingWay = "up" | "down" | "left" | "right" | "ahead";
 
@@ -205,7 +215,7 @@ export type RingRaceEvent =
   | { type: "passed"; rider: AirfieldFriendId }
   /** He flies somewhere else, and is shown the way. */
   | { type: "astray" }
-  /** Nobody has touched anything for a while. */
+  /** Nobody has flown her for a while. */
   | { type: "waiting" }
   | { type: "home"; rider: AirfieldFriendId; place: number }
   | { type: "finish"; place: number }
@@ -315,8 +325,12 @@ export function startRingRace(round: number, seed: number, now: number): RingRac
     caught: 0,
     called: -1,
     idle: 0,
+    press: 0,
     led: false,
     idleTold: 0,
+    mark: progress,
+    marked: 0,
+    till: -Infinity,
     named: -Infinity,
     said: false,
   };
@@ -420,7 +434,7 @@ function step(s: RingRaceState, dt: number, hands: PlaneInput | null, sky: AirSp
       };
       if (waited < RING_RACE.ready - 1e-9) return up;
       events.push({ type: "go" });
-      return { ...up, phase: "race", since: s.played, moved: s.played };
+      return { ...up, phase: "race", since: s.played, moved: s.played, mark: progress, marked: s.played };
     }
     case "race":
       return raced(s, dt, hands, sky, events);
@@ -446,9 +460,20 @@ function flown(plane: Plane, hands: PlaneInput, dt: number, sky: AirSpace, event
   return next;
 }
 
-function raced(before: RingRaceState, dt: number, hands: PlaneInput | null, sky: AirSpace, events: RingRaceEvent[]): RingRaceState {
+/** Nobody is stuck for ever, and least of all a small child who holds a button and never lets go of it. */
+function unstuck(s: RingRaceState): RingRaceState {
+  const { under, after, takes, sooner } = RING_RACE.stuck;
+  if (isTaken(s)) return { ...s, mark: s.progress, marked: s.played - (after - sooner) };
+  if (s.progress >= s.mark + under) return { ...s, mark: s.progress, marked: s.played };
+  return s.played - s.marked < after ? s : { ...s, till: s.progress + takes, idle: Math.max(s.idle, RING_RACE.handsOff) };
+}
+
+function raced(state: RingRaceState, dt: number, held: PlaneInput | null, sky: AirSpace, events: RingRaceEvent[]): RingRaceState {
+  const before = unstuck(state);
+  const hands = isTaken(before) && held ? { steer: 0, throttle: 0, brake: 0, hop: held.hop } : held;
   let s = heldBy(before, hands, dt, events);
-  const input = s.led ? handsTowards(s.plane, byHerself(s)) : (hands ?? { steer: 0, throttle: 0, brake: 0 });
+  // Whoever taps a button still turns her for as long as the tap lasts, and she loops for them either way.
+  const input = s.led && !steered(hands) ? { ...handsAlong(s.plane, byHerself(s)), hop: hands?.hop } : (hands ?? { steer: 0, throttle: 0, brake: 0 });
   s = { ...s, plane: drawnIn(s, levelled(s, flown(s.plane, input, dt, sky, events), input), dt) };
   s = further(s, dt, events);
   s = ringed(before.plane, s, events);
@@ -486,30 +511,29 @@ function gotOn(s: RingRaceState, plane: Plane): number {
   return distance > RING_RACE.corridor || away > 1.7 ? 0 : Math.max(0, on);
 }
 
-/** Whether a child has her, or she finds her own way: which she does only when nobody has touched anything for a while, and only till she is on the course again. */
+/** Whether a child has her, or she finds her own way: which she does only when she has been left alone for a while, and only till she is on the course again. */
 function heldBy(s: RingRaceState, hands: PlaneInput | null, dt: number, events: RingRaceEvent[]): RingRaceState {
-  if (handsOn(hands)) return { ...s, idle: 0, led: false, idleTold: 0 };
-  const idle = s.idle + dt;
-  if (idle < RING_RACE.handsOff) return { ...s, idle, led: false };
+  const { idle, press } = leftAlone(s, steered(hands), dt, RING_RACE.handsOff);
+  if (idle < RING_RACE.handsOff) return { ...s, idle, press, led: false, idleTold: 0 };
   const to = byHerself(s);
   const off = Math.abs(angleDelta(s.plane.yaw, Math.atan2(to.x - s.plane.x, to.z - s.plane.z)));
   const { side, distance, up } = besideCourse(s, s.plane);
   const { beside, above, away } = s.led ? RING_RACE.onCourse : RING_RACE.strayed;
   const led = (s.led ? Math.abs(side - laneAt(s, s.progress)) : distance) > beside || Math.abs(up) > above || off > away;
-  if (idle < RING_RACE.idleTold || (s.idleTold > 0 && idle - s.idleTold < RING_RACE.idleAgain)) return { ...s, idle, led };
+  if (idle < RING_RACE.idleTold || (s.idleTold > 0 && idle - s.idleTold < RING_RACE.idleAgain) || isTaken(s)) return { ...s, idle, press, led };
   events.push({ type: "waiting" });
-  return { ...s, idle, led, idleTold: idle };
+  return { ...s, idle, press, led, idleTold: idle };
 }
 
 /** How far to the side of the course she keeps by herself: past the rings, but through the middle of a hangar. */
 const laneAt = (s: RingRaceState, progress: number) => (roofed(s, progress, 34) ? 0 : RING_RACE.lane);
 
-/** Where she flies to by herself: a place a little further round. */
-function byHerself(s: RingRaceState): Point3 {
+/** Where she flies to by herself: a place a little further round, and which way the course goes there. */
+function byHerself(s: RingRaceState): WayPoint {
   const course = courseOf(s.round);
   const { x, z, dirX, dirZ } = poseAt(course, s.progress + LOOK);
   const side = laneAt(s, s.progress + LOOK);
-  return { x: x - dirZ * side, y: poseAt(course, s.progress + LOOK / 2).y, z: z + dirX * side };
+  return { x: x - dirZ * side, y: poseAt(course, s.progress + LOOK / 2).y, z: z + dirX * side, dirX, dirZ };
 }
 
 /** The height she keeps to while neither Up nor Down is pressed: in the first round that of the course, and else that of a called ring as it comes near. */
@@ -611,17 +635,17 @@ function wayTo(s: RingRaceState): RingWay {
 
 /** The button that glows: while the rings are called, the one that takes her to the next, and while the way back is shown, the one that takes her there, after the last ring to the line. */
 export function raceGlow(s: RingRaceState): Exclude<RingWay, "ahead"> | null {
-  if (s.phase !== "race" || !(s.astray || (s.calling && nextRing(s)))) return null;
+  if (s.phase !== "race" || isTaken(s) || !(s.astray || (s.calling && nextRing(s)))) return null;
   const way = wayTo(s);
   return way === "ahead" ? null : way;
 }
 
 /** The way to the ring that has been called, for as long as it is still in front of him: which way she has to be flown just now. */
-export const calledWay = (s: RingRaceState): RingWay | null => (s.calling && s.called === s.next && nextRing(s) ? wayTo(s) : null);
+export const calledWay = (s: RingRaceState): RingWay | null => (s.calling && s.called === s.next && !isTaken(s) && nextRing(s) ? wayTo(s) : null);
 
 /** Amelia calls the next ring when it is time, once, while he still wants it. */
 function called(s: RingRaceState, events: RingRaceEvent[]): RingRaceState {
-  if (!s.calling || s.called >= s.next || !nextRing(s) || nextAt(s) - s.progress > s.plane.speed * RING_RACE.callAhead) return s;
+  if (!s.calling || isTaken(s) || s.called >= s.next || !nextRing(s) || nextAt(s) - s.progress > s.plane.speed * RING_RACE.callAhead) return s;
   events.push({ type: "call", way: wayTo(s) });
   return { ...s, called: s.next };
 }
