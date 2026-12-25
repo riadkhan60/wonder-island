@@ -3,6 +3,7 @@
  * voice and particle effects listen. Logic never calls presentation code.
  */
 import type { Chapter } from "@/game/chapter/chapter";
+import type { FieldEvent } from "@/game/chapter/field";
 import type { PartyEvent } from "@/game/chapter/party";
 import type { SeaEvent } from "@/game/chapter/rescue";
 import type { ActivityEvent } from "@/game/logic/activities";
@@ -49,12 +50,14 @@ export interface GameEventMap {
   /** Milo wandered off, and the tune stopped. */
   "tune-stop": Record<string, never>;
   "rescue-complete": { world: WorldId };
-  /** The last chapter: Milo has come out over the wide sea, or to the party; `again` if he has been there with everything done before. */
+  /** The last chapter: Milo has come out over the wide sea, to the party, or to Friendship Field; `again` if he has been there with everything done before. */
   chapter: { stage: Chapter["stage"]; again: boolean };
   /** Something happened over the sea: a snore popped, a cloud woke up, a friend hopped aboard. */
   "sea-event": SeaEvent;
   /** Something happened at the party: a family landed, somebody said their name, the camera clicked. */
   "party-event": PartyEvent;
+  /** Something happened in Friendship Field: a family came running, everybody answered a call, a flower picture opened. */
+  "field-event": FieldEvent;
   /** On the last card somebody's name is pressed: who they are, and what is read of them. */
   "name-read": { who: string; line: string };
   /** The balloon has landed in another world. */

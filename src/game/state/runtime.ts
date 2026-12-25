@@ -3,6 +3,8 @@
  * where the camera points. Kept out of React and Zustand on purpose so the
  * game loop never triggers a re-render.
  */
+import type { FieldCrowd } from "@/game/chapter/fieldCrowd";
+import type { Meadow } from "@/game/chapter/flowers";
 import { CAMERA } from "@/game/config/player";
 import type { NpcId, World } from "@/game/world/types";
 import { activeWorld } from "@/game/world/worlds";
@@ -100,6 +102,12 @@ export interface ShotRuntime {
   lookZ: number;
 }
 
+/** Everybody in Friendship Field, and its flowers: who is where, and how far each patch is open, in every single frame. */
+export interface FieldRuntime {
+  crowd: FieldCrowd;
+  meadow: Meadow;
+}
+
 export interface TeleportRequest {
   x: number;
   z: number;
@@ -160,6 +168,8 @@ export const runtime = {
   foundRide: false,
   /** Where the little ones who come along with Milo wait and watch while he is on a ride they cannot follow him onto, or busy with a game; null while they follow him. */
   waitAt: null as WaitRuntime | null,
+  /** While Milo is in Friendship Field; null everywhere else. */
+  field: null as FieldRuntime | null,
   /** Seconds of play time, paused with the game. */
   time: 0,
   /**
@@ -204,4 +214,5 @@ export function placeAtSpawn(world: World): void {
   runtime.racing = false;
   runtime.foundRide = false;
   runtime.waitAt = null;
+  runtime.field = null;
 }

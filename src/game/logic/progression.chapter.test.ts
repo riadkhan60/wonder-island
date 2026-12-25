@@ -19,13 +19,17 @@ import {
   describeRewards,
   earnedBadges,
   findLittleOne,
+  finishPicture,
+  followMilo,
   goals,
   homeSoFar,
   isChapterComplete,
   isChapterOpen,
   isEverybodyHome,
+  isFieldOpen,
   isWorldComplete,
   isWorldOpen,
+  keepFlowers,
   levelForXp,
   levelProgress,
   takePhotograph,
@@ -68,7 +72,7 @@ describe("the last chapter", () => {
 
   it("remembers every island that is home, once, and nothing else", () => {
     const start = createProgress();
-    expect(start.chapter).toEqual({ home: [], photo: false });
+    expect(start.chapter).toEqual({ home: [], photo: false, field: { followed: false, pictures: 0, open: "" } });
     const one = bringHome(start, "reef");
     expect(one.chapter.home).toEqual(["reef"]);
     expect(start.chapter.home).toEqual([]);
@@ -127,11 +131,12 @@ describe("the last chapter", () => {
     }
   });
 
-  it("has four stickers of its own, the last of all", () => {
-    expect(BADGE_ORDER).toHaveLength(206);
-    const mine = BADGE_ORDER.slice(202);
+  it("has four stickers of its own, and Friendship Field two, the last of all", () => {
+    expect(BADGE_ORDER).toHaveLength(208);
+    const [mine, fields] = [BADGE_ORDER.slice(202, 206), BADGE_ORDER.slice(206)];
     expect(mine).toEqual(["cloud-waker", "parade-leader", "everybodys-hero", "wonder-family"]);
-    for (const badge of mine) {
+    expect(fields).toEqual(["follow-me", "flower-painter"]);
+    for (const badge of [...mine, ...fields]) {
       expect(BADGES[badge].id).toBe(badge);
       expect(BADGES[badge].icon.length, badge).toBeGreaterThan(0);
       expect(BADGES[badge].description.length, badge).toBeGreaterThan(15);
@@ -148,13 +153,15 @@ describe("the last chapter", () => {
     expect(describeRewards(home(GUEST_WORLDS), takePhotograph(home(GUEST_WORLDS)))).toContainEqual({ type: "badge", badge: "wonder-family" });
   });
 
-  it("has two things to do in the sticker book", () => {
+  it("has three things to do in the sticker book", () => {
     expect(chapterGoals(home(["snow"]))).toMatchObject([
       { id: "gather", current: 6, total: 200, done: false },
       { id: "photograph", current: 0, total: 1, done: false },
+      { id: "picture", current: 0, total: 1, done: false },
     ]);
-    expect(chapterGoals(takePhotograph(home(GUEST_WORLDS))).map((goal) => [goal.current, goal.done])).toEqual([
+    expect(chapterGoals(finishPicture(takePhotograph(home(GUEST_WORLDS)), 0)).map((goal) => [goal.current, goal.done])).toEqual([
       [200, true],
+      [1, true],
       [1, true],
     ]);
     for (const goal of chapterGoals(createProgress())) {
@@ -162,5 +169,51 @@ describe("the last chapter", () => {
       expect(goal.label.length).toBeLessThanOrEqual(30);
       expect(goal.icon.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("Friendship Field", () => {
+  const start = createProgress();
+
+  it("is open once the big photograph has been taken, or with a grown-up's switch", () => {
+    expect(isFieldOpen(start)).toBe(false);
+    expect(isFieldOpen(start, true)).toBe(true);
+    expect(isFieldOpen(home(GUEST_WORLDS))).toBe(false);
+    expect(isFieldOpen(takePhotograph(home(GUEST_WORLDS)))).toBe(true);
+  });
+
+  it("remembers the flowers that are open, and changes nothing where nothing has changed", () => {
+    const some = keepFlowers(start, "abcd");
+    expect(some.chapter.field).toEqual({ followed: false, pictures: 0, open: "abcd" });
+    expect(keepFlowers(some, "abcd")).toBe(some);
+    expect(start.chapter.field.open).toBe("");
+    expect(keepFlowers(some, "").chapter.field.open).toBe("");
+    for (const world of WORLD_IDS) expect(some[world]).toBe(start[world]);
+    expect(some.chapter.home).toBe(start.chapter.home);
+  });
+
+  it("begins the next picture with buds when one is done, and none is done twice", () => {
+    const one = finishPicture(keepFlowers(start, "abcd"), 0);
+    expect(one.chapter.field).toMatchObject({ pictures: 1, open: "" });
+    expect(finishPicture(one, 0)).toBe(one);
+    expect(finishPicture(one, 1).chapter.field.pictures).toBe(2);
+    // The flowers of the next one are not lost if the first is told of once more.
+    const more = keepFlowers(one, "efgh");
+    expect(finishPicture(more, 0)).toBe(more);
+  });
+
+  it("gives a sticker when everybody has run after him, one for the first picture, and no points, so that nothing is missing without them", () => {
+    const followed = followMilo(start);
+    expect(followed.chapter.field.followed).toBe(true);
+    expect(followMilo(followed)).toBe(followed);
+    expect(describeRewards(start, followed)).toEqual([{ type: "badge", badge: "follow-me" }]);
+    expect(describeRewards(followed, finishPicture(followed, 0))).toEqual([{ type: "badge", badge: "flower-painter" }]);
+    expect(describeRewards(finishPicture(start, 0), finishPicture(start, 1))).toEqual([]);
+    expect(describeRewards(start, keepFlowers(start, "abcd"))).toEqual([]);
+    expect(earnedBadges(finishPicture(followed, 0))).toEqual(["follow-me", "flower-painter"]);
+    const all = takePhotograph(home(GUEST_WORLDS, islands()));
+    expect(computeXp(finishPicture(followMilo(all), 0))).toBe(10_000);
+    const card = celebrationFromRewards(describeRewards(start, followed))!;
+    expect(card).toMatchObject({ kind: "badge", badges: ["follow-me"], title: BADGES["follow-me"].title });
   });
 });

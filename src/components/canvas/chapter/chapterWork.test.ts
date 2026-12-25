@@ -1,8 +1,9 @@
-/** What of the last chapter is got ready first: what she flies towards, then what she may turn to, one short step at a time; and at the party whoever comes next. */
+/** What of the last chapter is got ready first: what she flies towards, then what she may turn to, one short step at a time; and at the party and in the field whoever comes next. */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { GUEST_WORLDS, type GuestWorld } from "@/game/chapter/cast";
 import type { Chapter } from "@/game/chapter/chapter";
+import { newField, tickField } from "@/game/chapter/field";
 import { COMING, newParty } from "@/game/chapter/party";
 import { newSea, type SeaState } from "@/game/chapter/rescue";
 import { ISLETS, inTheAir, isletOf, wayTo } from "@/game/chapter/sea";
@@ -95,6 +96,27 @@ describe("what is made next, at the party", () => {
     // It can begin with the first of them.
     expect(isEnough(chapter, new Set())).toBe(false);
     expect(isEnough(chapter, new Set([family(COMING[0])]))).toBe(true);
+  });
+});
+
+describe("what is made next, in Friendship Field", () => {
+  it("is everybody of all nineteen islands, in the order in which they come running", () => {
+    let field = newField(0, 0, false);
+    const chapter: Chapter = { stage: "field", field };
+    const all = inOrder(chapter);
+    const came: string[] = [];
+    for (let now = 0; now < 20; now += 1 / 30) {
+      const step = tickField(field, now, { milo: { x: 0, y: 1, z: 0, yaw: 0 }, hands: false, hopped: false, view: { yaw: 0, pitch: 0.6, distance: 18 }, ready: () => true, near: null, open: 0 });
+      field = step.state;
+      for (const event of step.events) if (event.type === "comes") came.push(family(event.world));
+    }
+    expect(came).toHaveLength(WORLDS.length);
+    expect(all).toEqual(came);
+    // It can begin with the first of them.
+    expect(isEnough(chapter, new Set())).toBe(false);
+    expect(isEnough(chapter, new Set([came[0]]))).toBe(true);
+    // Whoever comes from the party has all of them already.
+    expect(nextPiece(chapter, new Set(inOrder({ stage: "party", party: newParty(0, false) })))).toBeNull();
   });
 });
 

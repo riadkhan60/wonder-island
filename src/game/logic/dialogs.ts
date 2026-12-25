@@ -14,8 +14,8 @@ export type DialogAction =
   /** The little ones are home: the speaker's mission is done. */
   | { type: "complete-rescue" }
   | { type: "start-puzzle"; puzzle: PuzzleId }
-  /** In the last chapter: off he flies over the wide sea, or to the party. */
-  | { type: "fly"; to: "sea" | "party" }
+  /** In the last chapter: off he flies over the wide sea, to the party, or to Friendship Field. */
+  | { type: "fly"; to: "sea" | "party" | "field" }
   /** At the party: everybody together for the big photograph. */
   | { type: "photograph" };
 
@@ -1089,8 +1089,8 @@ export function npcMood(npc: NpcId, progress: Progress): NpcMood {
 
   const world = worldOfNpc(npc).id;
   const { mission } = progress[world];
-  // Suki needs him once more, until the last chapter is over.
-  if (mission === "complete") return world === "airfield" && !isChapterComplete(progress) ? "asking" : "happy";
+  // Suki needs him once more, until the last chapter is over, and then invites him to Friendship Field.
+  if (mission === "complete") return world === "airfield" && !(isChapterComplete(progress) && progress.chapter.field.followed) ? "asking" : "happy";
   if (mission === "active" && !allFound(progress, world)) return "waiting";
   return "asking";
 }

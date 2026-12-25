@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { Meadow } from "@/game/chapter/flowers";
 import {
   bringHome,
   collectStar,
   completePuzzleRound,
   createProgress,
   findLittleOne,
+  finishPicture,
+  followMilo,
+  keepFlowers,
   startMission,
 } from "@/game/logic/progression";
 import { activeWorld, getWorld } from "@/game/world/worlds";
@@ -70,5 +74,11 @@ describe("hasSavedProgress", () => {
     expect(hasSavedProgress(completePuzzleRound(createProgress(), "sizes", 1))).toBe(true);
     // Whoever has every world open can begin with the last chapter.
     expect(hasSavedProgress(bringHome(createProgress(), "meadow"))).toBe(true);
+    // So is a flower that has opened in the big field, where a grown-up has let him go at once.
+    const meadow = new Meadow();
+    meadow.tread(3, 4);
+    expect(hasSavedProgress(keepFlowers(createProgress(), meadow.pack()))).toBe(true);
+    expect(hasSavedProgress(followMilo(createProgress()))).toBe(true);
+    expect(hasSavedProgress(finishPicture(createProgress(), 0))).toBe(true);
   });
 });

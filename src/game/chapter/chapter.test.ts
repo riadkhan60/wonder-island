@@ -1,10 +1,12 @@
 /** Where the balloon can go once there is a last chapter, and when a reward card would cover what is going on in it. */
 import { describe, expect, it } from "vitest";
-import { bringHome, createProgress, type Progress } from "@/game/logic/progression";
+import { bringHome, createProgress, followMilo, finishPicture, takePhotograph, type Progress } from "@/game/logic/progression";
 import { WORLD_IDS } from "@/game/world/types";
 import { invitedProgress } from "@/test/invited";
 import { GUEST_WORLDS } from "./cast";
-import { cardsWait, chapterPlace, isDestination, mayGo, newFlight, whereIs, type Chapter, type Destination } from "./chapter";
+import { cardsWait, chapterPlace, isDestination, mayGo, newChapter, newFlight, whereIs, type Chapter, type Destination } from "./chapter";
+import { TOGETHER, callAll, lookFromAbove, newField, tickField, type FieldState } from "./field";
+import { FIELD_START } from "./fieldPlaces";
 import { PARTY, newParty, tickParty, type PartyState } from "./party";
 import { newSea } from "./rescue";
 
@@ -12,6 +14,8 @@ const FRESH = createProgress();
 /** The gliders are home. */
 const INVITED = invitedProgress();
 const HOME: Progress = GUEST_WORLDS.reduce(bringHome, INVITED);
+/** Everybody is in the big photograph. */
+const TAKEN: Progress = takePhotograph(HOME);
 
 const seaOf = (progress: Progress): Chapter => ({ stage: "sea", sea: newFlight(progress, 0) });
 const NOBODY = { milo: { x: 0, y: 1.6, z: 23.5 }, hands: true, hopped: false, ready: () => true };
@@ -42,19 +46,31 @@ describe("the places of the last chapter", () => {
     expect(mayGo("sea", "party", HOME, false)).toBe(true);
   });
 
+  it("Friendship Field is open once the photograph has been taken, and with a grown-up's switch, from wherever he is", () => {
+    for (const from of [...WORLD_IDS, "sea", "party"] as const) {
+      expect(mayGo("field", from, HOME, false), from).toBe(false);
+      expect(mayGo("field", from, TAKEN, false), from).toBe(true);
+      expect(mayGo("field", from, FRESH, true), from).toBe(true);
+    }
+    // And from there he goes on to the party, or flies the rescue again.
+    expect(mayGo("party", "field", TAKEN, false)).toBe(true);
+    expect(mayGo("sea", "field", TAKEN, false)).toBe(true);
+    expect(mayGo("party", "field", FRESH, true)).toBe(false);
+  });
+
   it("nobody flies to where he is", () => {
-    for (const place of [...WORLD_IDS, "sea", "party"] as const) expect(mayGo(place, place, HOME, true), place).toBe(false);
+    for (const place of [...WORLD_IDS, "sea", "party", "field"] as const) expect(mayGo(place, place, TAKEN, true), place).toBe(false);
   });
 
   it("the way back to the airfield is never closed, not even when the switch is off again", () => {
-    for (const from of ["sea", "party"] as const) expect(mayGo("airfield", from, FRESH, false), from).toBe(true);
+    for (const from of ["sea", "party", "field"] as const) expect(mayGo("airfield", from, FRESH, false), from).toBe(true);
     // From an island the airfield is as open as it always was.
     expect(mayGo("airfield", "forest", FRESH, false)).toBe(false);
     expect(mayGo("airfield", "forest", FRESH, true)).toBe(true);
   });
 
   it("other islands are as open from the chapter as from anywhere", () => {
-    for (const from of ["sea", "party", "airfield"] as const) {
+    for (const from of ["sea", "party", "field", "airfield"] as const) {
       expect(mayGo("forest", from, FRESH, false), from).toBe(true);
       expect(mayGo("castle", from, FRESH, false), from).toBe(false);
       expect(mayGo("castle", from, FRESH, true), from).toBe(true);
@@ -68,7 +84,7 @@ describe("the places of the last chapter", () => {
   });
 
   it("every ticket on the balloon's card is for a place there is, and what else can be pressed there is none", () => {
-    for (const place of [...WORLD_IDS, "sea", "party"]) expect(isDestination(place), place).toBe(true);
+    for (const place of [...WORLD_IDS, "sea", "party", "field"]) expect(isDestination(place), place).toBe(true);
     for (const word of ["stay", "", "Sea", "rescue", "constructor"]) expect(isDestination(word), word).toBe(false);
   });
 
@@ -77,6 +93,7 @@ describe("the places of the last chapter", () => {
     expect(whereIs("castle", null)).toBe<Destination>("castle");
     expect(whereIs("airfield", seaOf(FRESH))).toBe<Destination>("sea");
     expect(whereIs("airfield", partyAt(0))).toBe<Destination>("party");
+    expect(whereIs("airfield", newChapter("field", FRESH, 0))).toBe<Destination>("field");
   });
 });
 
@@ -91,6 +108,14 @@ describe("a flight over the sea", () => {
   it("begins with nobody once everybody is at the party: it is flown again for fun", () => {
     const { islands } = newFlight(HOME, 5);
     for (const world of GUEST_WORLDS) expect(islands[world].stage, world).toBe("asleep");
+  });
+});
+
+describe("Friendship Field as he comes to it", () => {
+  it("has the picture growing on it that comes next, and knows whether they have run after him before", () => {
+    expect(newChapter("field", TAKEN, 9)).toEqual({ stage: "field", field: newField(9, 0, false) });
+    const again = newChapter("field", finishPicture(finishPicture(followMilo(TAKEN), 0), 1), 9);
+    expect(again).toEqual({ stage: "field", field: newField(9, 2, true) });
   });
 });
 
@@ -123,5 +148,34 @@ describe("reward cards", () => {
       const { party } = partyAt(12) as Extract<Chapter, { stage: "party" }>;
       expect(cardsWait({ stage: "party", party: { ...party, stage } }), stage).toBe(true);
     }
+  });
+
+  it("wait in the field while the camera is somewhere else, and until he stands", () => {
+    let field = newField(0, 0, false);
+    const milo = { ...FIELD_START, yaw: 0 };
+    const go = (seconds: number, speed = 0, change?: (field: FieldState) => FieldState): boolean => {
+      const from = field.now;
+      if (change) field = change(field);
+      for (let t = 0.05; t <= seconds + 1e-9; t += 0.05) {
+        milo.x += speed * 0.05;
+        field = tickField(field, from + t, { milo, hands: speed > 0, hopped: false, view: { yaw: 0, pitch: 0.6, distance: 18 }, ready: () => true, near: null, open: 0 }).state;
+      }
+      return cardsWait({ stage: "field", field });
+    };
+    // As he comes.
+    expect(go(1)).toBe(true);
+    expect(go(TOGETHER.arrives.most)).toBe(false);
+    // He runs.
+    expect(go(2, 6)).toBe(true);
+    expect(go(0.5)).toBe(true);
+    expect(go(1)).toBe(false);
+    // They stand in a shape for him, seen from above, or hug him.
+    expect(go(1, 0, (now) => callAll(now, "shape", 0).state)).toBe(true);
+    expect(go(1, 0, (now) => callAll(now, "hug", 0).state)).toBe(true);
+    expect(go(TOGETHER.hug)).toBe(false);
+    // Lined up behind him they can wait for as long as he reads.
+    expect(go(1, 0, (now) => callAll(now, "line", 0).state)).toBe(false);
+    expect(go(2, 0, (now) => lookFromAbove(now).state)).toBe(true);
+    expect(go(TOGETHER.rises + TOGETHER.looks.most + TOGETHER.lands)).toBe(false);
   });
 });

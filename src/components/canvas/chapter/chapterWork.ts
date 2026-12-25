@@ -4,7 +4,7 @@
  * So they are made one after another, a few milliseconds at a time, and always
  * next whatever will be seen soonest from where she is and whichever way she
  * flies. They are kept for as long as the chapter goes on, so that everybody
- * who flew in on their clouds is there at the party as well.
+ * who flew in on their clouds is there at the party as well, and in the field.
  */
 import type { Chapter } from "@/game/chapter/chapter";
 import { GUEST_WORLDS, isGuestWorld } from "@/game/chapter/cast";
@@ -13,7 +13,7 @@ import type { SeaState } from "@/game/chapter/rescue";
 import { HOME_ISLET, isletOf, wayTo } from "@/game/chapter/sea";
 import { angleDelta } from "@/game/core/math";
 import { PLANE } from "@/game/logic/plane";
-import type { WorldId } from "@/game/world/types";
+import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { workFor } from "../lib/background";
 import { propMaterial } from "../lib/materials";
 import { CrowdMeshes } from "./crowdMeshes";
@@ -32,6 +32,10 @@ const WORLDS: readonly WorldId[] = [HOME_ISLET.world, ...GUEST_WORLDS];
 const AT_SEA: readonly Piece[] = [...WORLDS.map((world): Piece => ({ kind: "islet", world })), ...GUEST_WORLDS.map((world): Piece => ({ kind: "family", world }))];
 /** In the order in which they come. Those who live there are about from the beginning, so that nobody but the very first comes before them. */
 const AT_THE_PARTY: readonly Piece[] = [COMING[0], HOME_ISLET.world, ...COMING.slice(1)].map((world): Piece => ({ kind: "family", world }));
+/** To the field they come running as Milo met them, island after island. */
+const IN_THE_FIELD: readonly Piece[] = WORLD_IDS.map((world): Piece => ({ kind: "family", world }));
+/** Wherever they come one after another. */
+const COMERS = { party: AT_THE_PARTY, field: IN_THE_FIELD } as const;
 
 /** What lies this far to either side of the way she flies, in radians, is in the picture. */
 const BEFORE_HER = 1.05;
@@ -55,10 +59,11 @@ function wantedIn({ kind, world }: Piece, { plane, islands, target }: SeaState):
 }
 
 function next(chapter: Chapter, done: ReadonlySet<string>): { piece: Piece; soon: number } | null {
-  if (chapter.stage === "party") {
-    const left = AT_THE_PARTY.findIndex((piece) => !done.has(nameOf(piece)));
+  if (chapter.stage !== "sea") {
+    const comers = COMERS[chapter.stage];
+    const left = comers.findIndex((piece) => !done.has(nameOf(piece)));
     // The first of them come while the picture begins; the others may be a while.
-    return left < 0 ? null : { piece: AT_THE_PARTY[left], soon: left === 0 ? 0 : Infinity };
+    return left < 0 ? null : { piece: comers[left], soon: left === 0 ? 0 : Infinity };
   }
   let best: { piece: Piece; soon: number } | null = null;
   for (const piece of AT_SEA) {

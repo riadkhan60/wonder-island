@@ -426,7 +426,7 @@ describe("fresh progress", () => {
         jobs: [],
         tunes: 0,
       },
-      chapter: { home: [], photo: false },
+      chapter: { home: [], photo: false, field: { followed: false, pictures: 0, open: "" } },
     });
   });
 });
@@ -3212,7 +3212,7 @@ describe("the music box tunes", () => {
       expect(BADGE_ORDER.indexOf(TUNE_STICKERS[world]), world).toBe(BADGE_ORDER.indexOf(JOB_STICKERS[world]) + 1);
       expect(BADGES[TUNE_STICKERS[world]].title, world).toMatch(/music/i);
     }
-    expect(BADGE_ORDER.at(-5)).toBe("airfield-tunes");
+    expect(BADGE_ORDER.at(-7)).toBe("airfield-tunes");
   });
 
   it("counts as having started a world", () => {

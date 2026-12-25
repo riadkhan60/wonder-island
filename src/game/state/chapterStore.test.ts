@@ -405,7 +405,7 @@ describe("at the party", () => {
   });
 
   it("a card for what was won comes up once everybody has hopped off", () => {
-    begin({ done: { ...HOME, chapter: { home: GUEST_WORLDS.slice(0, 17), photo: false } } });
+    begin({ done: { ...HOME, chapter: { ...HOME.chapter, home: GUEST_WORLDS.slice(0, 17) } } });
     flyTo("sea");
     beside("funfair");
     fly(ace, () => game().flight === "party", 6);
@@ -504,11 +504,11 @@ describe("at the party", () => {
     expect(game().chapter).toBeNull();
   });
 
-  it("Suki flies the big rescue with him once more after the photograph, and the balloon goes to every island", () => {
+  it("Amelia flies the big rescue with him once more after the photograph, and the balloon goes to every island", () => {
     begin({ done: takePhotograph(HOME) });
     flyTo("party");
     celebrate(MAY_GO);
-    game().setNearbyNpc("suki");
+    game().setNearbyNpc("amelia");
     game().interact();
     expect(game().dialog?.script.action).toEqual({ type: "fly", to: "sea" });
     for (let i = 0; i < 6 && game().dialog; i++) game().interact();

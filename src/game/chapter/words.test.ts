@@ -1,25 +1,46 @@
-/** What is said and shown in the last chapter: over the sea, at the party, and by the friends of the airfield. */
+/** What is said and shown in the last chapter: over the sea, at the party, in Friendship Field, and by the friends of the airfield. */
 import { describe, expect, it } from "vitest";
 import { sayingTime } from "@/game/audio/director";
 import { npcDialog, npcMood, type DialogScript } from "@/game/logic/dialogs";
 import { numberWord } from "@/game/logic/narration";
-import { bringHome, createProgress, takePhotograph } from "@/game/logic/progression";
+import { bringHome, createProgress, followMilo, takePhotograph } from "@/game/logic/progression";
 import { getWorld } from "@/game/world/worlds";
 import { ace, fly, halting, held, ofType, wild } from "@/test/bigRescue";
 import { invitedProgress } from "@/test/invited";
 import { EVERYBODY, EXTRAS, GUEST_WORLDS, HOSTS, passengersOf } from "./cast";
+import { TOGETHER, callAll, lookFromAbove, newField, sowAgain, tickField, type CallName, type FieldEvent, type FieldState } from "./field";
+import { FIELD_START } from "./fieldPlaces";
+import { PICTURES } from "./flowerPictures";
 import { PARTY, askForPhoto, closeAlbum, newParty, tickParty, type PartyEvent, type PartyState } from "./party";
 import { STAR } from "./photo";
 import { RESCUE, newSea, underWay, type SeaEvent, type SeaState } from "./rescue";
 import { LANDMARKS } from "./sea";
 import { littleOnesOf } from "./adrift";
-import { LAMBS, nameWords, partyByTheWay, partyMood, partyScript, partyWelcome, partyWords, seaByTheWay, seaHow, seaWelcome, seaWords, sukisScript } from "./words";
+import {
+  LAMBS,
+  fieldByTheWay,
+  fieldWelcome,
+  fieldWords,
+  nameWords,
+  partyByTheWay,
+  partyMood,
+  partyScript,
+  partyWelcome,
+  partyWords,
+  seaByTheWay,
+  seaHow,
+  seaWelcome,
+  seaWords,
+  sukisScript,
+} from "./words";
 
 /** Words that would frighten, blame or hurry somebody. */
 const NEVER = /\b(wrong|fail\w*|lose|lost|bad|not|missed|mistake|oops|last place|win|won|winner|prize|crash\w*|fall|falls|falling|fell|hit|hits|shoot\w*|shot|bomb\w*|drop\w*|fire\w*|danger\w*|safe\w*|alarm|emergency|scary|hurry|quick\w*|late|slow|slowest|alone|afraid|cold|cry\w*|dark\w*|storm\w*)\b/i;
 const INVITED = invitedProgress();
 const HOME = GUEST_WORLDS.reduce(bringHome, INVITED);
 const DONE = takePhotograph(HOME);
+/** They have all run after him in Friendship Field. */
+const FOLLOWED = followMilo(DONE);
 /** With so many islands fetched. */
 const home = (n: number) => GUEST_WORLDS.slice(0, n).reduce(bringHome, INVITED);
 
@@ -60,6 +81,24 @@ const PARTY_EVENTS: Record<PartyEvent["type"], boolean> = {
   light: false,
 };
 
+const FIELD_EVENTS: Record<FieldEvent["type"], boolean> = {
+  comes: false,
+  "all-here": true,
+  hello: true,
+  calls: true,
+  dozes: true,
+  wakes: true,
+  flowers: true,
+  // A note of the flowers is only heard, and for a sticker there is its card.
+  blooms: false,
+  follows: false,
+  up: true,
+  down: false,
+  paints: true,
+  picture: true,
+  buds: true,
+};
+
 /** What has no words of its own though others like it have: the last snore wakes the cloud and the last Hooray the great one, and that is told in the same moment. Of the friends who hop aboard one after another only the first is asked to. */
 function goesWithout(event: SeaEvent): boolean {
   if (event.type === "aboard") return event.who !== passengersOf(event.world)[0].id;
@@ -90,6 +129,32 @@ function partyOf({ asks = 14, finds = 12, seconds = 90, taken = false } = {}): {
     const step = tickParty(party, t, { milo, hands: true, hopped: false, ready: () => true });
     party = step.state;
     for (const event of step.events) heard.push({ event, party, at: t });
+  }
+  return heard;
+}
+
+/** A visit to the field in which everything happens that can: one call after another, a nap, a look from above, and four pictures. */
+function fieldVisit(): { event: FieldEvent; field: FieldState; at: number }[] {
+  const heard: { event: FieldEvent; field: FieldState; at: number }[] = [];
+  let field = newField(0, 0, false);
+  let open = 0;
+  const milo = { ...FIELD_START, yaw: 0 };
+  const calls: readonly CallName[] = ["hooray", "line", "line", "shape", "shape", "shape", "shape", "hug"];
+  const does = (step: { state: FieldState; events: FieldEvent[] }) => {
+    field = step.state;
+    for (const event of step.events) heard.push({ event, field, at: field.now });
+  };
+  for (let i = 1; i < 340 * 20; i++) {
+    const t = i / 20;
+    const second = i % 20 === 0 ? i / 20 : -1;
+    if (second >= 40 && second < 40 + 4 * calls.length && second % 4 === 0) does(callAll(field, calls[second / 4 - 10], 0));
+    if (second === 120) does(lookFromAbove(field));
+    // From the third minute on a picture every fifty seconds.
+    if (t > 140) open = (t - 140) % 50 < 45 ? ((t - 140) % 50) / 30 : 0;
+    if (t > 140 && open === 0) does(sowAgain(field));
+    const runs = (t > 20 && t < 30) || (t > 110 && t < 119) || t > 140;
+    if (runs) milo.x = 20 * Math.sin(t);
+    does(tickField(field, t, { milo, hands: runs, hopped: false, view: { yaw: 0, pitch: 0.6, distance: 18 }, ready: () => true, near: t > 14 && t < 20 ? "pip" : null, open }));
   }
   return heard;
 }
@@ -335,6 +400,67 @@ describe("what is said at the party", () => {
   });
 });
 
+describe("what is said in Friendship Field", () => {
+  const HEARD_THERE = fieldVisit();
+
+  it("something is said of everything that is worth it, and nothing against the rules", () => {
+    const heard = new Set<string>();
+    for (const { event, field } of HEARD_THERE) {
+      const words = fieldWords(event, field);
+      expect(words !== null || (event.type === "up" && field.painted !== null), event.type).toBe(FIELD_EVENTS[event.type]);
+      heard.add(event.type);
+      if (words) checkLine(words.line, 64);
+    }
+    expect([...heard].sort()).toEqual(Object.keys(FIELD_EVENTS).sort());
+    expect(new Set(HEARD_THERE.flatMap(({ event }) => (event.type === "calls" ? [event.call] : [])))).toEqual(new Set(["hooray", "line", "together", "heart", "star", "smile", "dance", "hug"]));
+  });
+
+  it("each call has words of its own, and each picture is told what it is", () => {
+    const calls = (["hooray", "line", "together", "heart", "star", "smile", "dance", "hug"] as const).map((call) => fieldWords({ type: "calls", call }, { painted: null })!.line);
+    expect(new Set(calls).size).toBe(8);
+    expect(calls[3]).toMatch(/heart/);
+    expect(calls[4]).toMatch(/star/);
+    const pictures = [0, 1, 2, 3].map((n) => fieldWords({ type: "picture", n }, { painted: null })!.line);
+    expect(new Set(pictures).size).toBe(PICTURES.length);
+    expect(pictures[0]).toMatch(/you/);
+    for (const [n, what] of [[1, /butterfly/], [2, /whale/], [3, /rainbow/]] as const) expect(pictures[n]).toMatch(what);
+    // They come round again, and are the same then.
+    for (let n = 0; n < 4; n++) expect(fieldWords({ type: "picture", n: n + 4 }, { painted: null })!.line).toBe(pictures[n]);
+  });
+
+  it("whoever is met says who they are, as at the party", () => {
+    expect(fieldWords({ type: "hello", who: "olive" }, { painted: null })!.line).toBe(nameWords("olive").line);
+  });
+
+  it("when a picture opens it is told once: the camera going up says nothing of its own", () => {
+    expect(fieldWords({ type: "up" }, { painted: { at: 0, x: 0, z: 0 } })).toBeNull();
+    const [paints] = HEARD_THERE.filter(({ event }) => event.type === "paints");
+    const together = HEARD_THERE.filter(({ at }) => at === paints.at).flatMap(({ event, field }) => fieldWords(event, field) ?? []);
+    expect(together).toHaveLength(1);
+  });
+
+  it("each line can be said before the next one that matters begins", () => {
+    const told = HEARD_THERE.filter(({ event, field }) => fieldWords(event, field) && !fieldByTheWay(event));
+    for (let i = 1; i < told.length; i++) {
+      // Whoever calls before the last call is over wants the next one.
+      if (told[i].event.type === "calls") continue;
+      const { line } = fieldWords(told[i - 1].event, told[i - 1].field)!;
+      expect(sayingTime(line), `${line} (${told[i].event.type})`).toBeLessThan((told[i].at - told[i - 1].at) * 1000);
+    }
+    expect(TOGETHER.rises).toBeGreaterThan(2);
+  });
+
+  it("a name, a nap and a look from above do not take the place of what is being said", () => {
+    expect(new Set(HEARD_THERE.filter(({ event }) => fieldByTheWay(event)).map(({ event }) => event.type))).toEqual(new Set(["hello", "dozes", "wakes", "up"]));
+  });
+
+  it("whoever comes for the first time is asked who may be there, and one who was there before is told who is coming", () => {
+    for (const again of [false, true]) checkLine(fieldWelcome(again), 95);
+    expect(fieldWelcome(false)).toMatch(/big green field/);
+    expect(fieldWelcome(true)).toMatch(/Friendship Field again/);
+  });
+});
+
 describe("what the friends of the airfield say", () => {
   const checkScript = (script: DialogScript): void => {
     for (const line of script.lines) checkLine(line, 90);
@@ -367,22 +493,32 @@ describe("what the friends of the airfield say", () => {
   });
 
   it("with everybody there she takes him to the party", () => {
-    for (const progress of [HOME, DONE]) {
-      checkScript(sukisScript(progress));
-      expect(sukisScript(progress).action).toEqual({ type: "fly", to: "party" });
-    }
+    checkScript(sukisScript(HOME));
+    expect(sukisScript(HOME).action).toEqual({ type: "fly", to: "party" });
   });
 
-  it("her sign asks for him until the photograph is taken", () => {
+  it("and once they are all in the picture to Friendship Field, where everybody wants to run with him", () => {
+    for (const progress of [DONE, FOLLOWED]) {
+      checkScript(sukisScript(progress));
+      expect(sukisScript(progress).action).toEqual({ type: "fly", to: "field" });
+      expect(sukisScript(progress).lines.join(" ")).toMatch(/[Ee]verybody/);
+      expect(sukisScript(progress).lines.join(" ")).toMatch(/\b[Ff]ield\b/);
+      expect(npcDialog("suki", progress)).toEqual(sukisScript(progress));
+    }
+    expect(sukisScript(FOLLOWED).lines).not.toEqual(sukisScript(DONE).lines);
+  });
+
+  it("her sign asks for him until the photograph is taken and they have all run after him", () => {
     expect(npcMood("suki", createProgress())).toBe("asking");
     expect(npcMood("suki", INVITED)).toBe("asking");
     expect(npcMood("suki", HOME)).toBe("asking");
-    expect(npcMood("suki", DONE)).toBe("happy");
+    expect(npcMood("suki", DONE)).toBe("asking");
+    expect(npcMood("suki", FOLLOWED)).toBe("happy");
     // Nobody else's does.
     expect(npcMood("dottie", { ...INVITED, forest: { ...INVITED.forest, mission: "complete" } })).toBe("happy");
   });
 
-  it("at the party each has a word for him, and only Quinn has something to do", () => {
+  it("at the party each has a word for him, and only Quinn has something to do, until everybody is in the picture", () => {
     for (const progress of [HOME, DONE]) {
       const scripts = getWorld("airfield").npcs.map(({ id }) => partyScript(id, progress));
       scripts.forEach(checkScript);
@@ -390,8 +526,8 @@ describe("what the friends of the airfield say", () => {
       expect(scripts.map((script) => script.speaker)).toEqual(getWorld("airfield").npcs.map((npc) => npc.id));
       for (const { speaker, action, actionLabel } of scripts) {
         if (speaker === "quinn") expect(action).toEqual({ type: "photograph" });
-        // The way out over the sea is not offered to anybody who is still to be in the picture.
-        else expect(action).toEqual(speaker === "suki" && progress === DONE ? { type: "fly", to: "sea" } : undefined);
+        // No way out is offered to anybody who is still to be in the picture: after it Suki takes him to the field, and Amelia out over the sea again.
+        else expect(action).toEqual(progress === HOME ? undefined : { suki: { type: "fly", to: "field" }, amelia: { type: "fly", to: "sea" } }[speaker as string]);
         expect(actionLabel === undefined).toBe(action === undefined);
       }
     }
@@ -405,10 +541,11 @@ describe("what the friends of the airfield say", () => {
     expect(partyScript("suki", HOME).lines.join(" ")).toMatch(/Quinn/);
   });
 
-  it("at the party only Quinn's sign asks for him, until the photograph is taken", () => {
+  it("at the party only Quinn's sign asks for him, until the photograph is taken, and then Suki's", () => {
     for (const { id } of getWorld("airfield").npcs) {
       expect(partyMood(id, HOME), id).toBe(id === "quinn" ? "asking" : "happy");
-      expect(partyMood(id, DONE), id).toBe("happy");
+      expect(partyMood(id, DONE), id).toBe(id === "suki" ? "asking" : "happy");
+      expect(partyMood(id, FOLLOWED), id).toBe("happy");
     }
   });
 });

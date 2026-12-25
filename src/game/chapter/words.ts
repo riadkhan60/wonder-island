@@ -1,7 +1,8 @@
 /**
  * What is said in the last chapter: over the sea, where the clouds are woken
- * up; at the party, where everybody says who they are; and by the friends of
- * the airfield. The same words are shown and read aloud. Nobody is told to be
+ * up; at the party, where everybody says who they are; in Friendship Field,
+ * where they all come along; and by the friends of the airfield. The same
+ * words are shown and read aloud. Nobody is told to be
  * quick, and nobody that something was not right.
  */
 import type { ActionWords, WordsTone } from "@/game/logic/actionWords";
@@ -12,6 +13,8 @@ import type { NpcId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { littleOnesOf } from "./adrift";
 import { EXTRAS, GUEST_WORLDS, TO_BRING_HOME, passenger, passengersOf } from "./cast";
+import type { FieldEvent, FieldState } from "./field";
+import { pictureOf, type PictureName } from "./flowerPictures";
 import type { PartyEvent } from "./party";
 import { RESCUE, underWay, type SeaEvent, type SeaState } from "./rescue";
 import { LANDMARKS } from "./sea";
@@ -160,16 +163,88 @@ export function partyWords(event: PartyEvent): ActionWords | null {
 export const partyByTheWay = (event: PartyEvent): boolean => event.type === "hello";
 
 // ---------------------------------------------------------------------------
+// In Friendship Field
+// ---------------------------------------------------------------------------
+
+export const fieldWelcome = (again: boolean): string => (again ? "Friendship Field again, Milo! Look who is coming!" : "What a big green field, Milo! Is anybody here?");
+
+const CALLED: Readonly<Record<Extract<FieldEvent, { type: "calls" }>["call"], ActionWords>> = {
+  hooray: say("Hip, hip, hooray!", "cheer"),
+  line: say("Line up behind me, two by two!", "call"),
+  together: say("And all together again!", "call"),
+  heart: say("Look! All of us are one big heart!", "good"),
+  star: say("Look! Now we are a star!", "good"),
+  smile: say("Look! Now we are one big smile!", "good"),
+  dance: say("Paw in paw, and round we go!", "go"),
+  hug: say("One big hug for everybody!", "good"),
+};
+
+const PAINTED: Readonly<Record<PictureName, string>> = {
+  milo: "Look, Milo! The flowers are you!",
+  butterfly: "It is a butterfly, as big as the whole field!",
+  whale: "It is a whale, and it blows a fountain!",
+  rainbow: "It is a rainbow, with a heart for all of us!",
+};
+
+export function fieldWords(event: FieldEvent, { painted }: Pick<FieldState, "painted">): ActionWords | null {
+  switch (event.type) {
+    case "all-here":
+      return say("Everybody is here! Run, and they all run after you!", "cheer");
+    case "hello":
+      return say(nameWords(event.who).line, "good");
+    case "calls":
+      return CALLED[event.call];
+    case "dozes":
+      return say("Shh! They are all having a little nap.", "help");
+    case "wakes":
+      return say("Good morning, everybody!", "good");
+    case "flowers":
+      return say(event.n === 1 ? "Look! Flowers open wherever we run!" : "So many flowers! They are going to be a picture!", "good");
+    case "up":
+      // Of a picture it is told what it is, as soon as it can be seen.
+      return painted ? null : say("Look how far our flowers reach already!", "good");
+    case "paints":
+      return say("Look! All the flowers are opening!", "cheer");
+    case "picture":
+      return say(PAINTED[pictureOf(event.n).name], "cheer");
+    case "buds":
+      return say("Fresh buds everywhere! What will it be this time?", "go");
+    case "comes":
+    case "blooms":
+    case "follows":
+    case "down":
+      return null;
+  }
+}
+
+/** What does not take the place of words that are still being said. */
+export function fieldByTheWay(event: FieldEvent): boolean {
+  switch (event.type) {
+    case "hello":
+    case "dozes":
+    case "wakes":
+    case "up":
+      return true;
+    default:
+      return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // The friends of the airfield
 // ---------------------------------------------------------------------------
 
-/** What Suki says once her gliders are home: she asks Milo to wake the clouds and, when everybody is there, to the party. */
+/** What Suki says once her gliders are home: she asks Milo to wake the clouds, then to the party, and after the photograph out to the field. */
 export function sukisScript(progress: Progress): DialogScript {
   const speaker = "suki";
+  if (isChapterComplete(progress)) {
+    const lines = progress.chapter.field.followed
+      ? ["Whee-chirrup! Everybody is out on Friendship Field, Milo!", "Shall we go and run with them again?"]
+      : ["Whee-chirrup! Everybody wants to run and play with you, Milo!", "I know a field, wide and green, with room for all of us. Shall we go?"];
+    return { speaker, lines, ...TO_THE_FIELD };
+  }
   if (isEverybodyHome(progress)) {
-    const lines = isChapterComplete(progress)
-      ? ["Whee-chirrup! Everybody is still dancing, Milo!", "Shall we go back to the party?"]
-      : ["Whee-chirrup! Everybody is here, Milo, all two hundred of them!", "The lanterns are lit. Shall we go to the party?"];
+    const lines = ["Whee-chirrup! Everybody is here, Milo, all two hundred of them!", "The lanterns are lit. Shall we go to the party?"];
     return { speaker, lines, action: { type: "fly", to: "party" }, actionLabel: "To the party!" };
   }
   const home = progress.chapter.home.length;
@@ -183,6 +258,8 @@ export function sukisScript(progress: Progress): DialogScript {
       : [`Whee-chirrup! ${number(homeSoFar(progress))} friends are on their way to the party already!`, `${cloudsAre(GUEST_WORLDS.length - home)} still asleep. Shall we fly on?`];
   return { speaker, lines, action: { type: "fly", to: "sea" }, actionLabel: "Let's go!" };
 }
+
+const TO_THE_FIELD: Pick<DialogScript, "action" | "actionLabel"> = { action: { type: "fly", to: "field" }, actionLabel: "To the field!" };
 
 /** What they have to say at the party who only have something to tell. */
 const AT_THE_PARTY: Partial<Record<NpcId, string>> = {
@@ -202,11 +279,15 @@ export function partyScript(npc: NpcId, progress: Progress): DialogScript {
       : ["Skippity-hop! Everybody you know is here, Milo!", "I want us all in one big photograph. Are you ready?"];
     return { speaker: npc, lines, action: { type: "photograph" }, actionLabel: taken ? "Once more!" : "I am ready!" };
   }
-  if (npc !== "suki") return { speaker: npc, lines: [AT_THE_PARTY[npc] ?? `Hello, Milo! What a party!`] };
-  if (taken) return { speaker: npc, lines: ["Whee-chirrup! What a party, Milo! You brought us all together.", "Do you want to fly the Big Rescue again?"], action: { type: "fly", to: "sea" }, actionLabel: "Fly again!" };
   // Nobody is to fly off before they are in the picture.
+  if (npc === "amelia" && taken) return { speaker: npc, lines: ["A-honk, a-honk! What a flight that was, with all those clouds!", "Do you want to fly the Big Rescue again?"], action: { type: "fly", to: "sea" }, actionLabel: "Fly again!" };
+  if (npc !== "suki") return { speaker: npc, lines: [AT_THE_PARTY[npc] ?? `Hello, Milo! What a party!`] };
+  if (taken) return { speaker: npc, lines: ["Whee-chirrup! What a party, Milo! You brought us all together.", "Out there is a wide green field. Shall we all go and run there?"], ...TO_THE_FIELD };
   return { speaker: npc, lines: ["Whee-chirrup! Everybody is here, Milo! You woke every single cloud!", "Quinn wants a picture of us all. Go and ask Quinn!"] };
 }
 
-/** The sign over a friend's head at the party: only Quinn has something for him to do. */
-export const partyMood = (npc: NpcId, progress: Progress): NpcMood => (npc === "quinn" && !isChapterComplete(progress) ? "asking" : "happy");
+/** The sign over a friend's head at the party: at first only Quinn has something for him to do, and after the photograph Suki, until they have all been in the field. */
+export function partyMood(npc: NpcId, progress: Progress): NpcMood {
+  const asks = isChapterComplete(progress) ? (progress.chapter.field.followed ? null : "suki") : "quinn";
+  return npc === asks ? "asking" : "happy";
+}

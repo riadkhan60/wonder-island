@@ -6,11 +6,15 @@
  * with dev tools), so they are always rebuilt field by field.
  */
 import { isGuestWorld, type GuestWorld } from "@/game/chapter/cast";
+import { openIn } from "@/game/chapter/flowers";
 import { clamp } from "@/game/core/math";
 import {
   PUZZLE_ROUNDS,
   bringHome,
   createProgress,
+  finishPicture,
+  followMilo,
+  keepFlowers,
   takePhotograph,
   type MissionStatus,
   type Progress,
@@ -94,12 +98,21 @@ export function sanitizeProgress(raw: unknown): Progress {
   return old ? progress : withChapter(progress, raw.chapter);
 }
 
-/** Brings home again whoever was home, and hangs up the photograph if everybody is on it. */
+/** Brings home again whoever was home, hangs up the photograph if everybody is on it, and leaves the flowers of Friendship Field as open as they were. */
 function withChapter(progress: Progress, raw: unknown): Progress {
-  const { home, photo } = isRecord(raw) ? raw : {};
+  const { home, photo, field } = isRecord(raw) ? raw : {};
   const worlds = Array.isArray(home) ? home.filter((id): id is GuestWorld => isWorldId(id) && isGuestWorld(id)) : [];
   const brought = worlds.reduce(bringHome, progress);
-  return photo === true ? takePhotograph(brought) : brought;
+  return withField(photo === true ? takePhotograph(brought) : brought, field);
+}
+
+/** The field is kept whether or not everybody is home: a grown-up can have opened it before. */
+function withField(progress: Progress, raw: unknown): Progress {
+  const { followed, pictures, open } = isRecord(raw) ? raw : {};
+  const before = followed === true ? followMilo(progress) : progress;
+  const done = typeof pictures === "number" && Number.isFinite(pictures) ? Math.floor(pictures) : 0;
+  const painted = done > 0 ? finishPicture(before, done - 1) : before;
+  return typeof open === "string" && openIn(open) > 0 ? keepFlowers(painted, open) : painted;
 }
 
 /** The world a save was in, or Rainbow Forest for anything else. */

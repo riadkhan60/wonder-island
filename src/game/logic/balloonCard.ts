@@ -1,6 +1,7 @@
-/** What the balloon's card shows: a place for every world of the island, and after them one for the last chapter. */
+/** What the balloon's card shows: a place for every world of the island, and after them one for the last chapter and one for Friendship Field. */
 import { EVERYBODY } from "@/game/chapter/cast";
-import { chapterPlace, isWorldPlace, mayGo, type Chapter, type Destination } from "@/game/chapter/chapter";
+import { chapterPlace, mayGo, type Destination } from "@/game/chapter/chapter";
+import { FIELD_WORLD } from "@/game/chapter/fieldPlaces";
 import type { WorldId } from "@/game/world/types";
 import { ALL_WORLDS } from "@/game/world/worlds";
 import { homeSoFar, starsToOpen, type Progress } from "./progression";
@@ -22,12 +23,21 @@ export interface BalloonPlace {
 
 /** The last chapter's place, which wants no stars but Suki's gliders at home. */
 export interface RescuePlace {
-  id: Chapter["stage"];
+  id: "sea" | "party";
   name: string;
   state: PlaceState;
   /** The friends fetched so far, and how many there are. */
   found: number;
   total: number;
+}
+
+/** Friendship Field's place, which wants the big photograph. */
+export interface FieldPlace {
+  id: "field";
+  name: string;
+  state: PlaceState;
+  /** The flower pictures that have opened there. */
+  pictures: number;
 }
 
 /** Every world's place on the card, in the order the worlds open in. */
@@ -44,12 +54,21 @@ export function balloonPlaces(progress: Progress, here: Destination, everythingO
 
 /** Out over the sea, until everybody has been fetched; from then on to the party. */
 export function rescuePlace(progress: Progress, here: Destination, everythingOpen: boolean): RescuePlace {
-  const id = isWorldPlace(here) ? chapterPlace(progress) : here;
+  const id = here === "sea" || here === "party" ? here : chapterPlace(progress);
   return {
     id,
     name: id === "party" ? "Big Party" : "Big Rescue",
     state: id === here ? "here" : mayGo(id, here, progress, everythingOpen) ? "open" : "closed",
     found: homeSoFar(progress),
     total: EVERYBODY.length,
+  };
+}
+
+export function fieldPlace(progress: Progress, here: Destination, everythingOpen: boolean): FieldPlace {
+  return {
+    id: "field",
+    name: FIELD_WORLD.name,
+    state: here === "field" ? "here" : mayGo("field", here, progress, everythingOpen) ? "open" : "closed",
+    pictures: progress.chapter.field.pictures,
   };
 }

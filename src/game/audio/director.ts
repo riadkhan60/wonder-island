@@ -94,6 +94,7 @@ const TUNES: Record<Destination, MusicId> = {
   airfield: "music-airfield",
   sea: "music-sea",
   party: "music-party",
+  field: "music-party",
 };
 
 /**

@@ -3,8 +3,8 @@ import { EVERYBODY, GUEST_WORLDS } from "@/game/chapter/cast";
 import { mayGo } from "@/game/chapter/chapter";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
 import { invitedProgress } from "@/test/invited";
-import { balloonPlaces, rescuePlace } from "./balloonCard";
-import { bringHome, collectStar, createProgress, homeSoFar, isWorldOpen, starsToOpen, type Progress } from "./progression";
+import { balloonPlaces, fieldPlace, rescuePlace } from "./balloonCard";
+import { bringHome, collectStar, createProgress, finishPicture, homeSoFar, isWorldOpen, starsToOpen, takePhotograph, type Progress } from "./progression";
 
 /** A child who has found every star of the first so many worlds. */
 function finished(worlds: number): Progress {
@@ -94,5 +94,35 @@ describe("the place of the last chapter on it", () => {
     // The card is not to be had over the sea; but there it would be the place he is in as well.
     expect(rescuePlace(half, "sea", false)).toMatchObject({ id: "sea", state: "here" });
     expect(rescuePlace(home, "sea", false)).toMatchObject({ id: "sea", name: "Big Rescue", state: "here" });
+  });
+
+  it("is open from Friendship Field as from any island", () => {
+    expect(rescuePlace(takePhotograph(home), "field", false)).toMatchObject({ id: "party", name: "Big Party", state: "open" });
+    // Whoever has got there with a grown-up's switch, and has fetched only some of them.
+    expect(rescuePlace(half, "field", true)).toMatchObject({ id: "sea", name: "Big Rescue", state: "open" });
+    expect(rescuePlace(createProgress(), "field", false)).toMatchObject({ id: "sea", state: "closed" });
+  });
+});
+
+describe("the place of Friendship Field on it", () => {
+  const home = GUEST_WORLDS.reduce(bringHome, invitedProgress());
+  const taken = takePhotograph(home);
+
+  it("is closed until the big photograph has been taken, and open with a grown-up's switch", () => {
+    expect(fieldPlace(createProgress(), "forest", false)).toEqual({ id: "field", name: "Friendship Field", state: "closed", pictures: 0 });
+    expect(fieldPlace(home, "party", false).state).toBe("closed");
+    expect(fieldPlace(taken, "party", false).state).toBe("open");
+    expect(fieldPlace(taken, "forest", false).state).toBe("open");
+    expect(fieldPlace(createProgress(), "forest", true).state).toBe("open");
+    for (const here of ["forest", "airfield", "party"] as const) {
+      for (const progress of [createProgress(), home, taken]) for (const switched of [false, true]) expect(fieldPlace(progress, here, switched).state === "open").toBe(mayGo("field", here, progress, switched));
+    }
+  });
+
+  it("is where he is, there, and counts the pictures that have opened", () => {
+    expect(fieldPlace(taken, "field", false)).toMatchObject({ state: "here", pictures: 0 });
+    expect(fieldPlace(finishPicture(taken, 0), "field", false).pictures).toBe(1);
+    // The way back to the airfield is open for whoever is there without the stars for it.
+    expect(balloonPlaces(createProgress(), "field", false).filter((place) => place.state === "open").map((place) => place.id)).toEqual(["forest", "airfield"]);
   });
 });

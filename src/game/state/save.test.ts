@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { GUEST_WORLDS } from "@/game/chapter/cast";
-import { bringHome, createProgress, takePhotograph, type Progress } from "@/game/logic/progression";
+import { Meadow } from "@/game/chapter/flowers";
+import { bringHome, createProgress, finishPicture, followMilo, keepFlowers, takePhotograph, type Progress } from "@/game/logic/progression";
 import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { DEFAULT_SETTINGS, sanitizeProgress, sanitizeSettings, sanitizeWorld } from "./save";
+
+/** Friendship Field after a short walk. */
+const SOME_FLOWERS = ((meadow) => {
+  for (let z = -40; z < 40; z++) meadow.tread(z / 2, z);
+  return meadow.pack();
+})(new Meadow());
 
 const starIds = getWorld("forest").stars.map((s) => s.id);
 const snowStarIds = getWorld("snow").stars.map((s) => s.id);
@@ -243,7 +250,7 @@ describe("sanitizeProgress", () => {
         jobs: [airfieldWorld.job.spots[0].id, airfieldWorld.job.spots[4].id],
         tunes: 1,
       },
-      chapter: { home: ["moon", "forest", "city"], photo: false },
+      chapter: { home: ["moon", "forest", "city"], photo: false, field: { followed: true, pictures: 3, open: SOME_FLOWERS } },
     };
     expect(sanitizeProgress(save)).toEqual(save);
   });
@@ -284,11 +291,13 @@ describe("sanitizeProgress", () => {
     expect(sanitizeProgress(broken).forest.mission).toBe("active");
   });
 
-  it("stores nothing personal: only the known worlds with their seven fields and the last chapter with its two survive", () => {
+  it("stores nothing personal: only the known worlds with their seven fields, the last chapter with its three and Friendship Field with its three survive", () => {
     const save = { ...withPage("forest", { name: "Sam", age: 6 }), location: "home" };
     const clean = sanitizeProgress(save);
     expect(Object.keys(clean).sort()).toEqual(["airfield", "beach", "canyon", "castle", "chapter", "city", "forest", "funfair", "garden", "harbour", "jungle", "meadow", "moon", "peaks", "railway", "reef", "savanna", "snow", "town", "valley"]);
-    expect(Object.keys(clean.chapter).sort()).toEqual(["home", "photo"]);
+    expect(Object.keys(clean.chapter).sort()).toEqual(["field", "home", "photo"]);
+    const { field } = sanitizeProgress({ ...save, chapter: { field: { followed: true, pictures: 1, open: "", name: "Sam" } } }).chapter;
+    expect(field).toEqual({ followed: true, pictures: 1, open: "" });
     for (const world of WORLD_IDS) {
       expect(Object.keys(clean[world]).sort(), world).toEqual(["found", "jobs", "mission", "puzzles", "stars", "treasures", "tunes"]);
     }
@@ -999,16 +1008,18 @@ describe("the music box tunes", () => {
 describe("the last chapter", () => {
   const home = GUEST_WORLDS as readonly string[];
   const chapter = (value: unknown) => sanitizeProgress({ ...createProgress(), chapter: value }).chapter;
+  /** Friendship Field as it is before he has been there. */
+  const field = { followed: false, pictures: 0, open: "" };
 
   it("keeps the islands that are home and the photograph", () => {
-    expect(chapter({ home: ["reef", "forest"], photo: false })).toEqual({ home: ["reef", "forest"], photo: false });
-    expect(chapter({ home, photo: true })).toEqual({ home, photo: true });
+    expect(chapter({ home: ["reef", "forest"], photo: false })).toEqual({ home: ["reef", "forest"], photo: false, field });
+    expect(chapter({ home, photo: true })).toEqual({ home, photo: true, field });
     const all = takePhotograph(GUEST_WORLDS.reduce(bringHome, createProgress()));
     expect(sanitizeProgress(JSON.parse(JSON.stringify(all)))).toEqual(all);
   });
 
   it("keeps only islands there are, each once, and no photograph without everybody", () => {
-    expect(chapter({ home: ["reef", "reef", "airfield", "atlantis", 7, null, "toString"], photo: true })).toEqual({ home: ["reef"], photo: false });
+    expect(chapter({ home: ["reef", "reef", "airfield", "atlantis", 7, null, "toString"], photo: true })).toEqual({ home: ["reef"], photo: false, field });
     expect(chapter({ home: home.slice(1), photo: true }).photo).toBe(false);
     for (const photo of ["true", 1, null, {}]) expect(chapter({ home, photo }).photo).toBe(false);
   });
@@ -1017,13 +1028,39 @@ describe("the last chapter", () => {
     const before: Partial<Progress> & Pick<Progress, "snow"> = createProgress();
     delete before.chapter;
     expect(sanitizeProgress({ ...before, snow: { ...before.snow, tunes: 2 } })).toEqual({ ...createProgress(), snow: { ...before.snow, tunes: 2 } });
-    for (const junk of [undefined, null, 4, "sea", [], ["reef"], { home: "reef" }, { home: { 0: "reef" } }]) expect(chapter(junk), JSON.stringify(junk)).toEqual({ home: [], photo: false });
+    for (const junk of [undefined, null, 4, "sea", [], ["reef"], { home: "reef" }, { home: { 0: "reef" } }]) expect(chapter(junk), JSON.stringify(junk)).toEqual({ home: [], photo: false, field });
     // The oldest saves of all were one page, and have no chapter whatever comes with them.
-    expect(sanitizeProgress({ stars: [starIds[0]], ducklings: [], rescue: "active", chapter: { home, photo: true } }).chapter).toEqual({ home: [], photo: false });
+    expect(sanitizeProgress({ stars: [starIds[0]], ducklings: [], rescue: "active", chapter: { home, photo: true } }).chapter).toEqual({ home: [], photo: false, field });
   });
 
   it("does not make a page of an island out of a chapter, nor the other way round", () => {
     const clean = sanitizeProgress({ ...createProgress(), forest: { ...createProgress().forest, home, photo: true } });
     expect(clean).toEqual(createProgress());
+  });
+});
+
+describe("Friendship Field", () => {
+  const field = (value: unknown, photo = true) => sanitizeProgress({ ...createProgress(), chapter: { home: [...GUEST_WORLDS], photo, field: value } }).chapter.field;
+
+  it("keeps which flowers are open, how many pictures have opened, and that everybody has followed him", () => {
+    expect(field({ followed: true, pictures: 2, open: SOME_FLOWERS })).toEqual({ followed: true, pictures: 2, open: SOME_FLOWERS });
+    const mine = keepFlowers(finishPicture(followMilo(createProgress()), 0), SOME_FLOWERS);
+    expect(sanitizeProgress(JSON.parse(JSON.stringify(mine)))).toEqual(mine);
+  });
+
+  it("keeps it also for a child who came there with a grown-up's switch, before the photograph", () => {
+    expect(field({ followed: true, pictures: 1, open: SOME_FLOWERS }, false)).toEqual({ followed: true, pictures: 1, open: SOME_FLOWERS });
+    const before = sanitizeProgress({ ...createProgress(), chapter: { field: { followed: true, pictures: 1, open: "" } } });
+    expect(before.chapter).toEqual({ home: [], photo: false, field: { followed: true, pictures: 1, open: "" } });
+  });
+
+  it("begins with buds for every save from before it, and for anything that is no field", () => {
+    const none = { followed: false, pictures: 0, open: "" };
+    for (const junk of [undefined, null, 7, "field", [], {}, { followed: "yes", pictures: "3", open: 5 }, { followed: 1, pictures: -2, open: "not flowers!" }]) expect(field(junk), JSON.stringify(junk)).toEqual(none);
+    for (const pictures of [NaN, Infinity, -1, "2", null]) expect(field({ pictures }).pictures, String(pictures)).toBe(0);
+    expect(field({ pictures: 2.7 }).pictures).toBe(2);
+    // Of what is broken only that is lost.
+    expect(field({ followed: true, pictures: 4, open: SOME_FLOWERS.slice(5) })).toEqual({ followed: true, pictures: 4, open: "" });
+    expect(field({ followed: true, pictures: 4, open: SOME_FLOWERS + SOME_FLOWERS })).toEqual({ followed: true, pictures: 4, open: "" });
   });
 });

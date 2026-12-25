@@ -31,12 +31,23 @@ export interface WorldProgress {
   tunes: number;
 }
 
+/** What Friendship Field is like, where everybody follows Milo after the party. */
+export interface FieldProgress {
+  /** Whether they have all run after him. */
+  followed: boolean;
+  /** How many flower pictures have opened there. */
+  pictures: number;
+  /** Which flowers of the next one are open already, as the field packs them up (`chapter/flowers.ts`): nothing while there are only buds. */
+  open: string;
+}
+
 /** How far a child has come in the last chapter, in which Milo fetches everybody to the party. */
 export interface ChapterProgress {
   /** The islands whose friends are all at the airfield, in the order in which they came. */
   home: GuestWorld[];
   /** Whether the photograph of everybody has been taken. */
   photo: boolean;
+  field: FieldProgress;
 }
 
 export type Progress = Record<WorldId, WorldProgress> & { chapter: ChapterProgress };
@@ -68,7 +79,7 @@ export function createWorldProgress(world: WorldId): WorldProgress {
 }
 
 export function createProgress(): Progress {
-  const progress = { chapter: { home: [], photo: false } } as unknown as Progress;
+  const progress = { chapter: { home: [], photo: false, field: { followed: false, pictures: 0, open: "" } } } as unknown as Progress;
   for (const id of WORLD_IDS) progress[id] = createWorldProgress(id);
   return progress;
 }
@@ -233,6 +244,28 @@ export function isChapterOpen(progress: Progress, everythingOpen = false): boole
 
 export function isChapterComplete(progress: Progress): boolean {
   return progress.chapter.photo;
+}
+
+/** They all go to Friendship Field once they have been in the big photograph; or sooner, with a grown-up's switch. */
+export function isFieldOpen(progress: Progress, everythingOpen = false): boolean {
+  return everythingOpen || isChapterComplete(progress);
+}
+
+const inTheField = (progress: Progress, change: Partial<FieldProgress>): Progress => ({ ...progress, chapter: { ...progress.chapter, field: { ...progress.chapter.field, ...change } } });
+
+/** Everybody has run after him. */
+export function followMilo(progress: Progress): Progress {
+  return progress.chapter.field.followed ? progress : inTheField(progress, { followed: true });
+}
+
+/** So far the field is in flower. */
+export function keepFlowers(progress: Progress, open: string): Progress {
+  return progress.chapter.field.open === open ? progress : inTheField(progress, { open });
+}
+
+/** The how-manieth picture, from 0, has opened. The next one begins with buds. */
+export function finishPicture(progress: Progress, nth: number): Progress {
+  return nth < progress.chapter.field.pictures ? progress : inTheField(progress, { pictures: nth + 1, open: "" });
 }
 
 // ---------------------------------------------------------------------------
@@ -673,7 +706,9 @@ export type BadgeId =
   | "cloud-waker"
   | "parade-leader"
   | "everybodys-hero"
-  | "wonder-family";
+  | "wonder-family"
+  | "follow-me"
+  | "flower-painter";
 
 export interface BadgeInfo {
   id: BadgeId;
@@ -1764,6 +1799,18 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
     description: "You are all together in the biggest photograph ever!",
     icon: "📸",
   },
+  "follow-me": {
+    id: "follow-me",
+    title: "Follow Me!",
+    description: "Everybody ran after you, all over Friendship Field!",
+    icon: "🐾",
+  },
+  "flower-painter": {
+    id: "flower-painter",
+    title: "Flower Painter",
+    description: "You all ran a green field into a picture of flowers!",
+    icon: "🌼",
+  },
 };
 
 /** Every badge, in the order they are usually earned. */
@@ -1979,6 +2026,8 @@ export function earnedBadges(progress: Progress): BadgeId[] {
   if (progress.chapter.home.length >= GUEST_WORLDS.length / 2) badges.push("parade-leader");
   if (isEverybodyHome(progress)) badges.push("everybodys-hero");
   if (isChapterComplete(progress)) badges.push("wonder-family");
+  if (progress.chapter.field.followed) badges.push("follow-me");
+  if (progress.chapter.field.pictures > 0) badges.push("flower-painter");
   return badges;
 }
 
@@ -2222,13 +2271,14 @@ export function goals(progress: Progress, world: WorldId): Goal[] {
 }
 
 /** Something to do in the last chapter. */
-export type ChapterGoal = Omit<Goal, "id"> & { id: "gather" | "photograph" };
+export type ChapterGoal = Omit<Goal, "id"> & { id: "gather" | "photograph" | "picture" };
 
 /** The things to do in the last chapter, for its own page in the sticker book. */
 export function chapterGoals(progress: Progress): ChapterGoal[] {
   return [
     { id: "gather", label: "Fetch everybody to the party", icon: "☁️", current: homeSoFar(progress), total: TO_BRING_HOME, done: isEverybodyHome(progress) },
     { id: "photograph", label: "Take the big photograph", icon: "📷", current: progress.chapter.photo ? 1 : 0, total: 1, done: isChapterComplete(progress) },
+    { id: "picture", label: "Open a flower picture", icon: "🌼", current: Math.min(1, progress.chapter.field.pictures), total: 1, done: progress.chapter.field.pictures > 0 },
   ];
 }
 

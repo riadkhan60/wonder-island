@@ -25,6 +25,7 @@ import type { JobKind, TreasureKind, World } from "@/game/world/types";
 import { GEM_RAINBOW } from "../../canvas/lib/palette";
 import {
   BadgeSticker,
+  FlowerPictureSticker,
   FriendsSticker,
   GemMark,
   JobSticker,
@@ -67,7 +68,7 @@ interface Task extends Dots {
 /** What there is to do in the last chapter: a dot for every island whose friends are at the party, as two hundred would be too many to count. */
 function chapterTask(goal: ChapterGoal, { chapter }: Progress): Task {
   if (goal.id === "gather") return { ...goal, picture: <FriendsSticker />, dots: { current: chapter.home.length, total: GUEST_WORLDS.length } };
-  return { ...goal, picture: <PhotographSticker /> };
+  return { ...goal, picture: goal.id === "photograph" ? <PhotographSticker /> : <FlowerPictureSticker /> };
 }
 
 /** Things to do, and how far they are done. */
@@ -217,7 +218,7 @@ export function StickerBook() {
             </div>
           </div>
 
-          {world.id === "airfield" && (isChapterOpen(progress, everythingOpen) || homeSoFar(progress) > 0) && (
+          {world.id === "airfield" && (isChapterOpen(progress, everythingOpen) || homeSoFar(progress) > 0 || progress.chapter.field.pictures > 0) && (
             <Tasks heading="The Big Rescue" tasks={chapterGoals(progress).map((goal) => chapterTask(goal, progress))} />
           )}
 

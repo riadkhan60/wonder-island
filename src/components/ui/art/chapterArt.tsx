@@ -1,7 +1,8 @@
 /**
  * The little pictures of the last chapter: a cloud asleep and awake, the
- * parade behind Milo's plane, everybody aboard, and the photograph of them
- * all. Each fills a 48 by 48 sticker; `Stickers.tsx` puts them with the rest.
+ * parade behind Milo's plane, everybody aboard, the photograph of them all,
+ * everybody after Milo in the big field, and a picture out of its flowers.
+ * Each fills a 48 by 48 sticker; `Stickers.tsx` puts them with the rest.
  */
 import { TO_BRING_HOME } from "@/game/chapter/cast";
 import { FRIENDS } from "../../canvas/lib/palette";
@@ -207,6 +208,24 @@ export function AllAboard({ counted = false }: { counted?: boolean }) {
   );
 }
 
+/** Milo from his chest up, about 24 high at size 1. */
+function MiloHimself({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
+  return (
+    <g data-milo="" transform={size === 1 ? `translate(${x} ${y})` : `translate(${x} ${y}) scale(${size})`}>
+      <ellipse cx="-2.6" cy="-9" rx="1.9" ry="4.6" fill="#fff7ec" stroke="#e6d6c4" strokeWidth="0.7" transform="rotate(-8 -2.6 -9)" />
+      <ellipse cx="2.6" cy="-9" rx="1.9" ry="4.6" fill="#fff7ec" stroke="#e6d6c4" strokeWidth="0.7" transform="rotate(8 2.6 -9)" />
+      <ellipse cx="-2.6" cy="-8.6" rx="0.8" ry="3" fill={CHEEK} transform="rotate(-8 -2.6 -8.6)" />
+      <ellipse cx="2.6" cy="-8.6" rx="0.8" ry="3" fill={CHEEK} transform="rotate(8 2.6 -8.6)" />
+      <path d="M-5.4 11Q-5.6 4.6 0 4.6T5.4 11Z" fill="#ff7a66" />
+      <circle r="5.8" fill="#fff7ec" stroke="#e6d6c4" strokeWidth="0.7" />
+      <circle cx="-2.2" cy="-0.6" r="1" fill={EYE} />
+      <circle cx="2.2" cy="-0.6" r="1" fill={EYE} />
+      <ellipse cx="0" cy="1.2" rx="0.9" ry="0.7" fill="#ff8fab" />
+      <path d="M-1.5 2.6q1.5 1.3 3 0" fill="none" stroke="#c98a8a" strokeWidth="0.8" strokeLinecap="round" />
+    </g>
+  );
+}
+
 /** The photograph of everybody: Milo in the middle with a gold star, his friends all round him, lanterns over them. */
 export function FamilyPhoto() {
   const [back, front] = [
@@ -230,19 +249,68 @@ export function FamilyPhoto() {
       {front.map((x, i) => (
         <Head key={x} x={x} y={30} size={0.82} coat={COATS[i + 5]} ears={EARS[i + 4]} />
       ))}
-      <g data-milo="" transform="translate(24 27)">
-        <ellipse cx="-2.6" cy="-9" rx="1.9" ry="4.6" fill="#fff7ec" stroke="#e6d6c4" strokeWidth="0.7" transform="rotate(-8 -2.6 -9)" />
-        <ellipse cx="2.6" cy="-9" rx="1.9" ry="4.6" fill="#fff7ec" stroke="#e6d6c4" strokeWidth="0.7" transform="rotate(8 2.6 -9)" />
-        <ellipse cx="-2.6" cy="-8.6" rx="0.8" ry="3" fill={CHEEK} transform="rotate(-8 -2.6 -8.6)" />
-        <ellipse cx="2.6" cy="-8.6" rx="0.8" ry="3" fill={CHEEK} transform="rotate(8 2.6 -8.6)" />
-        <path d="M-5.4 11Q-5.6 4.6 0 4.6T5.4 11Z" fill="#ff7a66" />
-        <circle r="5.8" fill="#fff7ec" stroke="#e6d6c4" strokeWidth="0.7" />
-        <circle cx="-2.2" cy="-0.6" r="1" fill={EYE} />
-        <circle cx="2.2" cy="-0.6" r="1" fill={EYE} />
-        <ellipse cx="0" cy="1.2" rx="0.9" ry="0.7" fill="#ff8fab" />
-        <path d="M-1.5 2.6q1.5 1.3 3 0" fill="none" stroke="#c98a8a" strokeWidth="0.8" strokeLinecap="round" />
-      </g>
+      <MiloHimself x={24} y={27} />
       <path d="M24 30.4l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z" fill="#ffd84a" stroke="#f0a202" strokeWidth="1" strokeLinejoin="round" />
+    </>
+  );
+}
+
+/** Whoever runs after Milo in the big field, row by row, the last of them farthest away: how high up in the picture, how big, and where from side to side. */
+const AFTER_HIM = [
+  { y: 9.6, size: 0.56, across: [5.2, 12.7, 20.2, 27.8, 35.3, 42.8] },
+  { y: 14.6, size: 0.68, across: [8.4, 16.2, 24, 31.8, 39.6] },
+  { y: 20.4, size: 0.82, across: [10.2, 19.4, 28.6, 37.8] },
+  { y: 27, size: 0.96, across: [12.4, 35.6] },
+] as const;
+
+/** Milo running ahead over the grass, with everybody after him. */
+export function FollowMe() {
+  return (
+    <>
+      <path d="M2.6 25Q24 15 45.4 25V38q0 7-7 7H9.6q-7 0-7-7Z" fill="#8fd45f" />
+      <path d="M17.6 45Q20 34 24 30.6 28 34 30.4 45Z" fill="#a9e27b" />
+      {AFTER_HIM.map(({ y, size, across }, row) => across.map((x, i) => <Head key={`${x} ${y}`} x={x} y={y} size={size} coat={COATS[(2 * row + i) % COATS.length]} ears={EARS[(3 * row + i) % EARS.length]} />))}
+      <MiloHimself x={24} y={32.4} size={1.08} />
+    </>
+  );
+}
+
+const PETALS = { rim: "#ff7fae", wing: "#ffd84a", spot: "#6aa9ff", body: "#6b4bc8" } as const;
+
+/** What color the flower here has in a wing of the butterfly, from its middle: none beside it. */
+function petal(x: number, y: number): string | null {
+  const across = Math.abs(x);
+  if (across < 2.4) return null;
+  const upper = Math.hypot((across - 9.8) / 8.6, (y + 5.2 + 0.3 * (across - 9.8)) / 6.9);
+  const lower = Math.hypot((across - 7.4) / 6.8, (y - 8.4) / 6.8);
+  const inside = Math.min(upper, lower);
+  if (inside > 1) return null;
+  if (inside > 0.7) return PETALS.rim;
+  return inside > 0.36 ? PETALS.wing : PETALS.spot;
+}
+
+/** Her wings, row by row, every other row half a step aside; her body between them, and her two feelers. */
+const FLOWERS: readonly { x: number; y: number; color: string }[] = [
+  ...Array.from({ length: 13 }, (_, row) => Array.from({ length: 6 }, (_, i) => ({ x: (row % 2 ? 1.6 : 0) + 3.2 * i, y: 2.8 * (row - 6) })))
+    .flat()
+    .flatMap(({ x, y }) => {
+      const color = petal(x, y);
+      return color ? [{ x, y, color }] : [];
+    }),
+  ...[2.4, 4.6].map((x, i) => ({ x, y: -11 - 2 * i, color: PETALS.body })),
+]
+  .flatMap(({ x, y, color }) => [-1, 1].map((side) => ({ x: side * x, y, color })))
+  .concat(Array.from({ length: 8 }, (_, i) => ({ x: 0, y: 2.7 * i - 8.4, color: PETALS.body })))
+  .map(({ x, y, color }) => ({ x: Number((24 + x).toFixed(2)), y: Number((24 + y).toFixed(2)), color }));
+
+/** The big field from high above: a butterfly out of nothing but flowers. */
+export function FlowerButterfly() {
+  return (
+    <>
+      <circle cx="24" cy="24" r="21.6" fill="#8fd45f" stroke="#6fb843" strokeWidth="1.6" />
+      {FLOWERS.map(({ x, y, color }) => (
+        <circle key={`${x} ${y}`} data-flower="" cx={x} cy={y} r="1.36" fill={color} />
+      ))}
     </>
   );
 }

@@ -35,7 +35,7 @@ import {
 } from "./castleArt";
 import { Batling, CoasterHills, Fairground, GolfGreen, HoopPegs, MarbleBall, PaperLantern, QuarterWheel, SoftAnimal, StageTiles } from "./funfairArt";
 import { AirfieldView, BigPinwheel, DrawnKite, LevelHolds, LittleGlider, ParcelDrop, PhotoOfHeart, PlaneThroughRing, SingingBlades, StarWings, TwoClouds, TwoHeights } from "./airfieldArt";
-import { AllAboard, CloudFace, FamilyPhoto, ParadeFromAbove, Snore, WakingCloud } from "./chapterArt";
+import { AllAboard, CloudFace, FamilyPhoto, FlowerButterfly, FollowMe, ParadeFromAbove, Snore, WakingCloud } from "./chapterArt";
 import { spikePoints } from "./points";
 import { Fawn, Junction, LittleSleeper, RAILWAY_GAME_ART, ShinyBell } from "./railwayArt";
 
@@ -2947,6 +2947,15 @@ export function PhotographSticker({ className }: StickerProps) {
   );
 }
 
+/** A picture out of flowers in the big field. */
+export function FlowerPictureSticker({ className }: StickerProps) {
+  return (
+    <Sticker className={className}>
+      <FlowerButterfly />
+    </Sticker>
+  );
+}
+
 /** A snore, for what is still to be popped round a sleeping cloud. */
 export function SnoreSticker({ className }: StickerProps) {
   return (
@@ -3779,6 +3788,8 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "parade-leader": { tone: "#ffe3ee", art: <ParadeFromAbove /> },
   "everybodys-hero": { tone: FRIENDS_TONE, art: <AllAboard counted /> },
   "wonder-family": { tone: "#d9f5d3", art: <FamilyPhoto /> },
+  "follow-me": { tone: "#e8ddff", art: <FollowMe /> },
+  "flower-painter": { tone: "#ffe0c4", art: <FlowerButterfly /> },
 };
 
 interface BadgeStickerProps {

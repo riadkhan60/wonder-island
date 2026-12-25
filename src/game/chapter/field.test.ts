@@ -1,0 +1,746 @@
+import { describe, expect, it } from "vitest";
+import { CAMERA, PLAYER } from "@/game/config/player";
+import { orbit, type Shot } from "@/game/logic/cameraGlide";
+import { WORLD_IDS, type Point2, type WorldId } from "@/game/world/types";
+import { SCREENS, seen } from "@/test/screen";
+import {
+  TOGETHER,
+  callAll,
+  fieldShot,
+  howManyFollow,
+  isEverybodyThere,
+  isFieldFree,
+  lookFromAbove,
+  newField,
+  sowAgain,
+  tapOn,
+  tickField,
+  type CallName,
+  type FieldEvent,
+  type FieldInput,
+  type FieldState,
+} from "./field";
+import { fieldHeight } from "./fieldGround";
+import { FIELD, FIELD_START } from "./fieldPlaces";
+import { FLIERS, WALKERS, shapePlaces } from "./formations";
+
+const VIEW = { yaw: Math.PI, pitch: 0.64, distance: 18 };
+
+/** What a pretend child does in a moment: which way they run and how fast; and everything else they may do. */
+interface Does {
+  way?: number;
+  speed?: number;
+  hop?: boolean;
+  hands?: boolean;
+  busy?: boolean;
+  call?: CallName;
+  tap?: string;
+  up?: boolean;
+  sow?: boolean;
+}
+
+/** A visit to the field. Who is near him and how much of it is in flower is made up. */
+class Visit {
+  field: FieldState;
+  readonly milo = { x: FIELD_START.x, y: FIELD_START.y, z: FIELD_START.z, yaw: Math.PI };
+  now = 100;
+  open = 0;
+  near: string | null = null;
+  view = VIEW;
+  ready: (world: WorldId) => boolean = () => true;
+  readonly events: (FieldEvent & { at: number })[] = [];
+  readonly stages: { stage: string; at: number }[] = [];
+
+  constructor(
+    private readonly fps = 30,
+    known: { picture?: number; followed?: boolean } = {},
+  ) {
+    this.field = newField(this.now, known.picture ?? 0, known.followed ?? false);
+    this.note();
+  }
+
+  private note(): void {
+    if (this.field.stage !== this.stages[this.stages.length - 1]?.stage) this.stages.push({ stage: this.field.stage, at: this.now - 100 });
+  }
+
+  private take({ state, events }: { state: FieldState; events: FieldEvent[] }): void {
+    this.field = state;
+    for (const event of events) this.events.push({ ...event, at: this.now - 100 });
+    this.note();
+  }
+
+  go(seconds: number, does: Does | ((spent: number) => Does) = {}): this {
+    for (let i = 0; i < Math.round(seconds * this.fps); i++) {
+      const { way, speed = PLAYER.runSpeed, hop = false, hands = false, busy = false, call, tap, up, sow } = typeof does === "function" ? does(i / this.fps) : i === 0 || typeof does.way === "number" || does.busy || does.hands ? does : {};
+      this.now += 1 / this.fps;
+      const free = isFieldFree(this.field);
+      if (call) this.take(callAll(this.field, call, this.view.yaw));
+      if (tap) this.take(tapOn(this.field, tap));
+      if (up) this.take(lookFromAbove(this.field));
+      if (sow) this.take(sowAgain(this.field));
+      if (free && way !== undefined) {
+        this.milo.x += (Math.sin(way) * speed) / this.fps;
+        this.milo.z += (Math.cos(way) * speed) / this.fps;
+        this.milo.y = fieldHeight(this.milo.x, this.milo.z);
+        this.milo.yaw = way;
+      }
+      const input: FieldInput = { milo: this.milo, hands: hands || hop || way !== undefined, hopped: free && hop, busy, view: this.view, ready: this.ready, near: this.near, open: this.open };
+      this.take(tickField(this.field, this.now, input));
+    }
+    return this;
+  }
+
+  /** Everybody has come, and he stands among them. */
+  settled(): this {
+    return this.go(TOGETHER.arrives.most + 12);
+  }
+
+  of<T extends FieldEvent["type"]>(type: T): (Extract<FieldEvent, { type: T }> & { at: number })[] {
+    return this.events.filter((event): event is Extract<FieldEvent, { type: T }> & { at: number } => event.type === type);
+  }
+
+  get spent(): number {
+    return this.now - 100;
+  }
+}
+
+describe("as he comes to Friendship Field", () => {
+  it("he sees how wide and empty it is for a few seconds, and then the camera is with him", () => {
+    const visit = new Visit().go(12);
+    expect(visit.stages.map(({ stage }) => stage)).toEqual(["arrival", "together"]);
+    expect(visit.stages[1].at).toBeGreaterThan(5);
+    expect(visit.stages[1].at).toBeLessThan(8);
+  });
+
+  it("and whoever wants to be off is off at once, with the camera after him in a moment", () => {
+    const visit = new Visit();
+    expect(isFieldFree(visit.field)).toBe(true);
+    visit.go(4, { way: 0 });
+    expect(visit.milo.z).toBeGreaterThan(20);
+    expect(visit.stages[1].at).toBeGreaterThan(1);
+    expect(visit.stages[1].at).toBeLessThan(2.5);
+  });
+
+  it("everybody comes running, one family after another in the order in which he has met them", () => {
+    const visit = new Visit();
+    expect(howManyFollow(visit.field)).toBe(0);
+    // At first there is nobody: the field has to be seen empty.
+    visit.go(1);
+    expect(visit.of("comes")).toHaveLength(0);
+    let before = 0;
+    for (let i = 0; i < 14; i++) {
+      visit.go(1);
+      expect(howManyFollow(visit.field)).toBeGreaterThanOrEqual(before);
+      before = howManyFollow(visit.field);
+    }
+    const came = visit.of("comes");
+    expect(came.map(({ world }) => world)).toEqual(WORLD_IDS);
+    came.slice(1).forEach(({ at }, i) => expect(at - came[i].at).toBeGreaterThan(0.25));
+    expect(came[came.length - 1].at).toBeLessThan(11);
+    expect(before).toBe(WALKERS.length + FLIERS.length);
+    expect(isEverybodyThere(visit.field)).toBe(true);
+    expect(visit.of("all-here")).toHaveLength(1);
+    // Told when the last ones have reached him, not when they set out.
+    expect(visit.of("all-here")[0].at - came[came.length - 1].at).toBeGreaterThan(3);
+  });
+
+  it("each as soon as it can be drawn, and nobody waits for one that cannot yet", () => {
+    const visit = new Visit();
+    visit.ready = (world) => world !== "snow" && (world !== "valley" || visit.spent > 20);
+    visit.go(30);
+    const at = Object.fromEntries(visit.of("comes").map((event) => [event.world, event.at]));
+    expect(at.airfield).toBeLessThan(11);
+    expect(at.valley).toBeGreaterThan(20);
+    expect(at.valley).toBeLessThan(20.5);
+    expect(at.snow).toBeUndefined();
+    expect(visit.of("all-here")).toHaveLength(0);
+    expect(isEverybodyThere(visit.field)).toBe(false);
+    // The field works with whoever is there.
+    visit.go(1, { call: "line" });
+    expect(visit.field.call?.kind).toBe("line");
+  });
+});
+
+describe("whoever he stands beside", () => {
+  it("says who they are as soon as he has stood there for a moment, and nobody while he runs past", () => {
+    const visit = new Visit().settled();
+    visit.near = "pip";
+    visit.go(5, { way: 0 });
+    expect(visit.of("hello")).toHaveLength(0);
+    expect(visit.field.near).toBeNull();
+    visit.go(3);
+    expect(visit.of("hello").map(({ who }) => who)).toEqual(["pip"]);
+    expect(visit.field.near).toBe("pip");
+    // As he runs off the plate goes, but not before it could be read.
+    visit.go(0.5, { way: 0 });
+    visit.go(3, { way: 0 });
+    expect(visit.field.near).toBeNull();
+  });
+
+  it("one after another, each with time to be heard", () => {
+    const visit = new Visit().settled();
+    const names = ["pip", "pop", "bruno", "hazel"];
+    visit.go(8, (t) => {
+      visit.near = names[Math.floor(t * 4) % names.length];
+      return {};
+    });
+    const said = visit.of("hello");
+    expect(said.length).toBeGreaterThan(3);
+    said.slice(1).forEach(({ at }, i) => expect(at - said[i].at).toBeGreaterThan(1.1));
+  });
+
+  it("is not heard again right away when he stops beside them once more, but their name is on the plate", () => {
+    const visit = new Visit().settled();
+    visit.near = "pip";
+    visit.go(3);
+    visit.go(3, { way: 0 });
+    visit.go(3);
+    expect(visit.of("hello")).toHaveLength(1);
+    expect(visit.field.near).toBe("pip");
+    visit.go(TOGETHER.again, { way: 0 });
+    visit.go(2);
+    expect(visit.of("hello")).toHaveLength(2);
+  });
+
+  it("waits while he reads a card", () => {
+    const visit = new Visit().settled();
+    visit.near = "pip";
+    visit.go(6, { busy: true });
+    expect(visit.of("hello")).toHaveLength(0);
+    visit.go(1);
+    expect(visit.of("hello")).toHaveLength(1);
+  });
+
+  it("answers a tap wherever they are, with a hop and their name", () => {
+    const visit = new Visit().settled();
+    visit.near = "pip";
+    visit.go(2, (t) => (t === 0 ? { tap: "bruno" } : { way: 0 }));
+    expect(visit.of("hello").map(({ who }) => who)).toEqual(["bruno"]);
+    expect(visit.field.tapped).toEqual({ who: "bruno", at: expect.closeTo(visit.now - 2, 1) });
+    // Each tap is answered, also a second one on the same friend.
+    visit.go(0.5, { tap: "bruno" });
+    expect(visit.of("hello")).toHaveLength(2);
+  });
+
+  it("nobody answers who has not come yet, or who is not there at all", () => {
+    const visit = new Visit();
+    visit.ready = (world) => world !== "snow";
+    visit.settled().go(0.2, { tap: "penny" });
+    expect(visit.of("hello")).toHaveLength(0);
+    expect(visit.field.tapped).toBeNull();
+    expect(tapOn(visit.field, "nobody").state).toBe(visit.field);
+  });
+});
+
+describe("the four calls", () => {
+  it("hooray: everybody cheers, and again once they have", () => {
+    const visit = new Visit().settled();
+    visit.go(0.4, { call: "hooray" });
+    const first = visit.field.cheered;
+    expect(first).toBeCloseTo(visit.now - 0.4, 1);
+    // Pressed again and again: they are in the middle of it.
+    visit.go(1, (t) => ({ call: t < 1 ? "hooray" : undefined }));
+    expect(visit.field.cheered).toBe(first);
+    expect(visit.of("calls")).toHaveLength(1);
+    visit.go(1.5).go(0.2, { call: "hooray" });
+    expect(visit.field.cheered).toBeGreaterThan(first);
+    expect(visit.of("calls").map(({ call }) => call)).toEqual(["hooray", "hooray"]);
+  });
+
+  it("line: two by two behind him for as long as he likes, until it is called again", () => {
+    const visit = new Visit().settled();
+    visit.view = { ...VIEW, yaw: 1 };
+    visit.go(1, { call: "line" });
+    expect(visit.field.call).toMatchObject({ kind: "line", yaw: 1 });
+    visit.go(40, { way: 0.3 });
+    expect(visit.field.call?.kind).toBe("line");
+    visit.go(1, { call: "line" });
+    expect(visit.field.call).toBeNull();
+    expect(visit.of("calls").map(({ call }) => call)).toEqual(["line", "together"]);
+  });
+
+  it("shapes: one after another, with him in the middle", () => {
+    const visit = new Visit().settled();
+    const shapes = [];
+    for (let i = 0; i < 5; i++) {
+      visit.go(3, { call: "shape" });
+      shapes.push(visit.field.call?.shape);
+    }
+    expect(shapes).toEqual(["heart", "star", "smile", "dance", "heart"]);
+    expect(visit.of("calls").map(({ call }) => call)).toEqual(shapes);
+    // Each of them is a call of its own for the crowd.
+    expect(visit.field.call!.at).toBeCloseTo(visit.now - 3, 1);
+  });
+
+  it("a shape is over when he walks off, or by itself after a while; the next one comes the next time", () => {
+    const visit = new Visit().settled();
+    visit.go(2, { call: "shape" });
+    // A little step does not matter.
+    visit.go(0.2, { way: 0, speed: 3 });
+    expect(visit.field.call?.shape).toBe("heart");
+    visit.go(1, { way: 0 });
+    expect(visit.field.call).toBeNull();
+    visit.go(2, { call: "shape" });
+    expect(visit.field.call?.shape).toBe("star");
+    visit.go(12);
+    expect(visit.field.call).toBeNull();
+    visit.go(2, { call: "shape" });
+    visit.go(12);
+    visit.go(9, { call: "shape" });
+    // To dance once round takes longer.
+    expect(visit.field.call?.shape).toBe("dance");
+    visit.go(6);
+    expect(visit.field.call).toBeNull();
+    // Nothing is said when it is over by itself: they are simply round him again.
+    expect(visit.of("calls")).toHaveLength(4);
+  });
+
+  it("two presses in one moment are one", () => {
+    const visit = new Visit().settled();
+    visit.go(0.2, () => ({ call: "shape" }));
+    expect(visit.field.call?.shape).toBe("heart");
+    expect(visit.of("calls")).toHaveLength(1);
+  });
+
+  it("hug: everybody comes close, and lets go again", () => {
+    const visit = new Visit().settled();
+    visit.go(2, { call: "hug" });
+    expect(visit.field.call?.kind).toBe("hug");
+    // Another press in the middle of it changes nothing.
+    const { at } = visit.field.call!;
+    visit.go(0.5, { call: "hug" });
+    expect(visit.field.call!.at).toBe(at);
+    visit.go(2);
+    expect(visit.field.call).toBeNull();
+    visit.go(0.5, { call: "hug" }).go(1, { way: 0 });
+    expect(visit.field.call).toBeNull();
+    expect(visit.of("calls").map(({ call }) => call)).toEqual(["hug", "hug"]);
+  });
+
+  it("one takes the place of another", () => {
+    const visit = new Visit().settled();
+    visit.go(1, { call: "line" }).go(1, { call: "hug" });
+    expect(visit.field.call?.kind).toBe("hug");
+    visit.go(1, { call: "shape" });
+    expect(visit.field.call?.kind).toBe("shape");
+    visit.go(1, { call: "line" });
+    expect(visit.field.call?.kind).toBe("line");
+    // They can cheer where they stand.
+    visit.go(1, { call: "hooray" });
+    expect(visit.field.call?.kind).toBe("line");
+  });
+});
+
+describe("a rest", () => {
+  it("sends them to sleep one by one, and a step wakes them", () => {
+    const visit = new Visit().settled();
+    visit.go(1, { way: 0 }).go(TOGETHER.naps - 2);
+    expect(visit.field.dozes).toBeNull();
+    visit.go(4);
+    expect(visit.field.dozes).not.toBeNull();
+    expect(visit.of("dozes")).toHaveLength(1);
+    visit.go(30);
+    expect(visit.of("dozes")).toHaveLength(1);
+    visit.go(1, { way: 0 });
+    expect(visit.field.dozes).toBeNull();
+    expect(visit.field.woke).toBeCloseTo(visit.now - 1, 1);
+    expect(visit.of("wakes")).toHaveLength(1);
+  });
+
+  it.each<[string, Does]>([
+    ["a hop", { hop: true }],
+    ["a call", { call: "hooray" }],
+    ["a tap", { tap: "pip" }],
+  ])("%s wakes them as well", (_, does) => {
+    const visit = new Visit().settled().go(TOGETHER.naps + 5);
+    expect(visit.field.dozes).not.toBeNull();
+    visit.go(0.3, does);
+    expect(visit.field.dozes).toBeNull();
+    expect(visit.of("wakes")).toHaveLength(1);
+    // They were awake all the time in between.
+    visit.go(5);
+    expect(visit.field.dozes).toBeNull();
+  });
+
+  it("does not come while he reads a card, stands in a line or a shape, or as long as somebody is still on the way", () => {
+    const reads = new Visit().settled().go(60, { busy: true });
+    expect(reads.of("dozes")).toHaveLength(0);
+    const line = new Visit().settled().go(60, (t) => (t === 0 ? { call: "line" } : {}));
+    expect(line.of("dozes")).toHaveLength(0);
+    const waits = new Visit();
+    waits.ready = (world) => world !== "snow" || waits.spent > 59;
+    waits.go(60);
+    expect(waits.of("dozes")).toHaveLength(0);
+  });
+
+  it("while they sleep nobody says who they are", () => {
+    const visit = new Visit().settled().go(TOGETHER.naps + 2);
+    visit.near = "pip";
+    visit.go(5);
+    expect(visit.of("hello")).toHaveLength(0);
+  });
+});
+
+describe("the flower picture", () => {
+  /** He has run about until so much of the field is in flower. */
+  const ran = (open: number, known = {}) => {
+    const visit = new Visit(30, known).settled();
+    visit.open = open;
+    return visit;
+  };
+
+  it("opens by itself once seven tenths of the field are in flower: the camera goes up, it is seen, and the camera comes down again", () => {
+    const visit = ran(0.69).go(3, { way: 0 });
+    expect(visit.field.painted).toBeNull();
+    visit.open = 0.7;
+    visit.go(25);
+    expect(visit.stages.slice(2).map(({ stage }) => stage)).toEqual(["rises", "looks", "lands", "together"]);
+    const [rises, looks, lands, back] = visit.stages.slice(2).map(({ at }) => at);
+    expect(looks - rises).toBeGreaterThan(2);
+    // By itself after a good while; and all in all it is over soon enough.
+    expect(lands - looks).toBeGreaterThan(5);
+    expect(back - rises).toBeLessThan(18);
+    expect(visit.of("paints")).toEqual([{ type: "paints", n: 0, at: expect.closeTo(rises, 1) }]);
+    // What it is, is told when it can be seen.
+    expect(visit.of("picture")).toEqual([{ type: "picture", n: 0, at: expect.closeTo(looks, 0) }]);
+    expect(visit.field.painted).toMatchObject({ x: visit.milo.x, z: visit.milo.z });
+    // They all cheer for it.
+    expect(visit.field.cheered).toBeGreaterThanOrEqual(visit.field.painted!.at);
+  });
+
+  it("holds him still only as long as he is too small to be seen, and a touch brings the camera down", () => {
+    const visit = ran(0.75);
+    visit.go(0.2);
+    expect(isFieldFree(visit.field)).toBe(false);
+    visit.go(20, { hands: true });
+    const [rises, looks, lands, back] = visit.stages.slice(2).map(({ at }) => at);
+    expect(lands - looks).toBeGreaterThan(2);
+    expect(lands - looks).toBeLessThan(4.5);
+    expect(back - rises).toBeLessThan(11);
+    expect(isFieldFree(visit.field)).toBe(true);
+  });
+
+  it("does not open a second time, though all of the field is in flower", () => {
+    const visit = ran(0.7).go(20);
+    visit.open = 1;
+    visit.go(30, { way: 0 });
+    expect(visit.of("paints")).toHaveLength(1);
+  });
+
+  it("waits until he has read his card", () => {
+    const visit = ran(0.8).go(5, { busy: true });
+    expect(visit.of("paints")).toHaveLength(0);
+    visit.go(0.1);
+    expect(visit.of("paints")).toHaveLength(1);
+  });
+
+  it("ends whatever they were doing, and wakes them", () => {
+    const visit = ran(0.1).go(2, { call: "line" });
+    visit.open = 0.7;
+    visit.go(0.1);
+    expect(visit.field.call).toBeNull();
+    // And nothing is called or tapped while it is looked at.
+    for (const does of [{ call: "hug" }, { call: "hooray" }, { tap: "pip" }, { up: true }, { sow: true }] as const) {
+      const before = visit.events.length;
+      visit.go(0.1, does);
+      expect(visit.field.call, JSON.stringify(does)).toBeNull();
+      expect(visit.events.length, JSON.stringify(does)).toBe(before);
+    }
+  });
+
+  it("begins anew with the next one when he wants to, and not before this one is done", () => {
+    const visit = ran(0.5, { picture: 2 }).go(0.1, { sow: true });
+    expect(visit.field.picture).toBe(2);
+    expect(visit.of("buds")).toHaveLength(0);
+    visit.open = 0.7;
+    visit.go(20);
+    expect(visit.of("paints").map(({ n }) => n)).toEqual([2]);
+    visit.open = 0;
+    visit.go(0.5, { sow: true });
+    expect(visit.field.picture).toBe(3);
+    expect(visit.field.painted).toBeNull();
+    expect(visit.of("buds").map(({ n }) => n)).toEqual([3]);
+    visit.open = 0.72;
+    visit.go(20, { way: 0 });
+    expect(visit.of("paints").map(({ n }) => n)).toEqual([2, 3]);
+  });
+
+  it("can be looked at from above at any time, as far as it has come", () => {
+    const visit = ran(0.3).go(0.2, { up: true });
+    expect(visit.field.stage).toBe("rises");
+    expect(visit.of("up")).toHaveLength(1);
+    visit.go(20);
+    expect(visit.stages.slice(2).map(({ stage }) => stage)).toEqual(["rises", "looks", "lands", "together"]);
+    // It is no picture yet, and nobody says that it is.
+    expect([...visit.of("paints"), ...visit.of("picture")]).toHaveLength(0);
+    expect(visit.of("down")).toHaveLength(1);
+    // A picture that is done is told again.
+    visit.open = 0.7;
+    visit.go(20).go(20, { up: true });
+    expect(visit.of("picture")).toHaveLength(2);
+  });
+
+  it("rings a note now and then as the flowers open, but not over the cheers when all of them do", () => {
+    const visit = ran(0);
+    visit.go(30, (t) => {
+      visit.open = 0.6 * (t / 30);
+      return { way: Math.floor(t) };
+    });
+    const notes = visit.of("blooms");
+    expect(notes.length).toBeGreaterThan(40);
+    expect(notes.length).toBeLessThan(200);
+    notes.slice(1).forEach(({ n }, i) => expect(n).toBeGreaterThan(notes[i].n));
+    // Two families of cells in one picture are still one note.
+    visit.open = 0.66;
+    visit.go(0.2);
+    expect(visit.of("blooms")).toHaveLength(notes.length + 1);
+    visit.open = 0.7;
+    visit.go(0.2);
+    const so = visit.of("blooms").length;
+    visit.open = 0.9;
+    visit.go(20);
+    expect(visit.of("blooms")).toHaveLength(so);
+  });
+
+  it("is told of twice: that flowers open wherever they run, and that it is going to be a picture", () => {
+    const visit = ran(0);
+    visit.go(40, (t) => {
+      visit.open = 0.6 * (t / 40);
+      return { way: Math.floor(t) };
+    });
+    expect(visit.of("flowers").map(({ n }) => n)).toEqual([1, 2]);
+    const [first, second] = visit.of("flowers").map(({ at }) => at);
+    expect(second - first).toBeGreaterThan(10);
+    // Not in the middle of something else, but afterwards.
+    const waits = ran(0.2).go(5, (t) => (t === 0 ? { call: "shape" } : {}));
+    expect(waits.of("flowers")).toHaveLength(0);
+    waits.go(9);
+    expect(waits.of("flowers").map(({ n }) => n)).toEqual([1]);
+    // With the next picture only that it is going to be one.
+    const next = ran(0.7).go(20);
+    next.open = 0;
+    next.go(1, { sow: true });
+    next.go(10, () => ({ way: 1 }));
+    const so = next.of("flowers").length;
+    next.open = 0.55;
+    next.go(3);
+    expect(next.of("flowers").slice(so).map(({ n }) => n)).toEqual([2]);
+  });
+
+  it("nobody is told of what he has seen before", () => {
+    for (const [open, picture, told] of [[0.2, 0, [2]], [0.5, 0, []], [0, 1, [2]], [0, 0, [1, 2]]] as const) {
+      const visit = new Visit(30, { picture });
+      visit.open = open;
+      visit.settled();
+      visit.go(20, (t) => {
+        visit.open = Math.max(open, 0.6 * (t / 20));
+        return { way: t };
+      });
+      expect(visit.of("flowers").map(({ n }) => n), `${open}, ${picture}`).toEqual(told);
+    }
+  });
+
+  it("rings no note for the flowers that were open when he came", () => {
+    const visit = new Visit();
+    visit.open = 0.5;
+    visit.go(20);
+    expect(visit.of("blooms")).toHaveLength(0);
+  });
+});
+
+describe("that everybody follows him", () => {
+  it("is told once, when they all have run with him for a while", () => {
+    const visit = new Visit().settled().go(30);
+    expect(visit.of("follows")).toHaveLength(0);
+    visit.go(4, { way: 0 });
+    expect(visit.of("follows")).toHaveLength(0);
+    visit.go(12, (t) => ({ way: t < 6 ? Math.PI : 0 }));
+    expect(visit.of("follows")).toHaveLength(1);
+    visit.go(20, (t) => ({ way: t < 10 ? Math.PI : 0 }));
+    expect(visit.of("follows")).toHaveLength(1);
+    const again = new Visit(30, { followed: true }).settled().go(20, (t) => ({ way: t < 10 ? Math.PI : 0 }));
+    expect(again.of("follows")).toHaveLength(0);
+  });
+});
+
+describe("on a slow phone and on a fast one", () => {
+  it("everything takes as long", () => {
+    const all = [12, 30, 60, 144].map((fps) => {
+      const visit = new Visit(fps).settled();
+      visit.go(2, { call: "shape" }).go(12);
+      visit.open = 0.7;
+      visit.go(20);
+      return visit;
+    });
+    for (const visit of all) {
+      expect(visit.stages.map(({ stage }) => stage)).toEqual(all[0].stages.map(({ stage }) => stage));
+      visit.stages.forEach(({ at, stage }, i) => expect(Math.abs(at - all[2].stages[i].at), stage).toBeLessThan(0.4));
+      expect(visit.of("comes")).toHaveLength(WORLD_IDS.length);
+    }
+  });
+
+  it("a hop is remembered for as long as it runs through the crowd", () => {
+    const visit = new Visit().settled();
+    visit.go(1, { hop: true });
+    expect(visit.field.hops).toHaveLength(1);
+    expect(visit.field.hops[0]).toMatchObject({ x: visit.milo.x, z: visit.milo.z });
+    visit.go(8);
+    expect(visit.field.hops).toHaveLength(0);
+    // Whoever hops all the time does not fill the memory.
+    visit.go(6, (t) => ({ hop: Math.round(t * 30) % 12 === 0 }));
+    expect(visit.field.hops.length).toBeLessThanOrEqual(5);
+  });
+});
+
+describe("the camera", () => {
+  const newShot = (): Shot => ({ x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0 });
+  const at = (field: FieldState, aspect: number, calm = false) => ({ ...fieldShot(field, aspect, calm)! });
+  /** Which way it looks. */
+  const looking = (shot: Shot): [number, number, number] => {
+    const [x, y, z] = [shot.lookX - shot.x, shot.lookY - shot.y, shot.lookZ - shot.z];
+    const far = Math.hypot(x, y, z);
+    return [x / far, y / far, z / far];
+  };
+  const turned = (a: Shot, b: Shot) => {
+    const [u, v] = [looking(a), looking(b)];
+    return Math.acos(Math.min(1, u[0] * v[0] + u[1] * v[1] + u[2] * v[2]));
+  };
+  /** How it is behind him while he goes where he likes. */
+  const behind = (visit: Visit, aspect: number, yaw = visit.view.yaw) =>
+    orbit({ ...visit.milo, y: visit.milo.y + CAMERA.targetHeight }, yaw, visit.view.pitch, visit.view.distance * (aspect < 1 ? CAMERA.portraitDistance / CAMERA.distance : 1), newShot());
+
+  it("follows him by itself while nothing is going on", () => {
+    const visit = new Visit().settled();
+    expect(fieldShot(visit.field, 1.6)).toBeNull();
+    visit.go(1, { call: "line" });
+    expect(fieldShot(visit.field, 1.6)).toBeNull();
+    visit.go(1, { call: "hug" });
+    expect(fieldShot(visit.field, 1.6)).toBeNull();
+  });
+
+  it("shows him small in the middle of a wide field as he comes, and comes down to him", () => {
+    for (const [wide, high] of SCREENS) {
+      const aspect = wide / high;
+      const visit = new Visit(60);
+      const first = at(visit.go(0.02).field, aspect);
+      const name = `${wide}x${high}`;
+      const him = seen({ ...visit.milo, y: visit.milo.y + 0.8 }, first, aspect);
+      expect(Math.max(Math.abs(him.x), Math.abs(him.y)), name).toBeLessThan(0.5);
+      // So far to every side there is grass to be seen, where they come from.
+      const across = [-1, 1].map((side) => seen({ x: side * 20, y: 2, z: 0 }, first, aspect).x);
+      expect(Math.max(...across.map(Math.abs)), name).toBeLessThan(1);
+      expect(seen({ x: 0, y: 2, z: -28 }, first, aspect).y, name).toBeLessThan(1);
+      let before = first;
+      while (visit.field.stage === "arrival") {
+        const shot = at(visit.field, aspect);
+        expect(turned(before, shot) * 60, name).toBeLessThan(1.2);
+        expect(shot.y).toBeLessThanOrEqual(before.y + 1e-6);
+        before = shot;
+        visit.go(1 / 60);
+      }
+      // There is only little left to go when it is let go.
+      const next = behind(visit, aspect);
+      expect(Math.hypot(before.x - next.x, before.y - next.y, before.z - next.z), name).toBeLessThan(3);
+    }
+  });
+
+  it("shows a whole shape from above, its top at the top, however he had turned the camera", () => {
+    for (const yaw of [Math.PI, 0.7, -2])
+      for (const [wide, high] of SCREENS) {
+        const aspect = wide / high;
+        const visit = new Visit().settled();
+        visit.view = { ...VIEW, yaw };
+        visit.go(5, { way: 1 }).go(1);
+        for (const name of ["heart", "star", "smile", "dance"] as const) {
+          visit.go(1, { call: "shape" });
+          expect(visit.field.call?.shape).toBe(name);
+          const shot = at(visit.field, aspect);
+          const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+          let [top, bottom] = [-9, 9];
+          for (const place of shapePlaces(name)) {
+            // As the crowd turns it: its top the way the camera looks, its right to the right.
+            const spot = { x: visit.milo.x - place.x * cos - place.z * sin, y: 2.6, z: visit.milo.z + place.x * sin - place.z * cos };
+            const point = seen(spot, shot, aspect);
+            expect(Math.abs(point.x), `${name} at ${wide}x${high}`).toBeLessThan(0.97);
+            expect(point.y, `${name} at ${wide}x${high}`).toBeLessThan(0.92);
+            // Clear of the four buttons at the bottom.
+            expect(point.y, `${name} at ${wide}x${high}`).toBeGreaterThan(-0.74);
+            top = Math.max(top, point.y);
+            bottom = Math.min(bottom, point.y);
+          }
+          // Big enough to be known at a glance.
+          expect(aspect > 1 ? (top - bottom) / 2 : ((top - bottom) / 2) * (high / wide), `${name} at ${wide}x${high}`).toBeGreaterThan(0.45);
+          expect(looking(shot)[1]).toBeLessThan(-0.85);
+        }
+      }
+  });
+
+  it("shows all of the field from high above, the top of the picture at the top", () => {
+    for (const [wide, high] of SCREENS) {
+      const aspect = wide / high;
+      const visit = new Visit().settled();
+      visit.open = 0.7;
+      visit.go(TOGETHER.rises + 0.5);
+      expect(visit.field.stage).toBe("looks");
+      const shot = at(visit.field, aspect);
+      let widest = 0;
+      for (let way = 0; way < 6.28; way += 0.1) {
+        const point = seen({ x: FIELD.flowers * Math.sin(way), y: 2, z: FIELD.flowers * Math.cos(way) }, shot, aspect);
+        widest = Math.max(widest, Math.abs(point.x), Math.abs(point.y));
+      }
+      expect(widest, `${wide}x${high}`).toBeLessThan(1);
+      expect(widest, `${wide}x${high}`).toBeGreaterThan(0.85);
+      const [up, right] = [seen({ x: 0, y: 2, z: -60 }, shot, aspect), seen({ x: 60, y: 2, z: 0 }, shot, aspect)];
+      expect(up.y).toBeGreaterThan(0.3);
+      expect(Math.abs(up.x)).toBeLessThan(0.01);
+      expect(right.x).toBeGreaterThan(0.3);
+    }
+  });
+
+  it("goes up from where it is and comes down behind him, softly and never faster than half a turn in a second", () => {
+    for (const [wide, high] of SCREENS)
+      for (const yaw of [Math.PI, 0, 1.8]) {
+        const aspect = wide / high;
+        const visit = new Visit(60).settled();
+        visit.go(4, { way: 2.2 }).go(0.5);
+        visit.view = { yaw, pitch: 0.5, distance: 21 };
+        visit.go(1 / 60).go(1 / 60, { up: true });
+        const name = `${wide}x${high}, ${yaw}`;
+        let before: Shot = behind(visit, aspect);
+        let highest = 0;
+        while (visit.field.stage !== "together") {
+          const shot = at(visit.field, aspect);
+          expect(turned(before, shot) * 60, `${name}, ${visit.field.stage}`).toBeLessThan(Math.PI * 0.9);
+          expect(shot.y).toBeGreaterThan(fieldHeight(shot.x, shot.z) + 1);
+          // Out of the picture he never is on the way, until he is too small to be made out.
+          const him = seen({ ...visit.milo, y: visit.milo.y + 0.7 }, shot, aspect);
+          expect(Math.max(Math.abs(him.x), Math.abs(him.y)), name).toBeLessThan(1);
+          highest = Math.max(highest, shot.y);
+          before = shot;
+          visit.go(1 / 60);
+        }
+        expect(highest).toBeGreaterThan(150);
+        // Behind him, where the camera goes on.
+        const last = behind(visit, aspect, visit.milo.yaw);
+        expect(Math.hypot(before.x - last.x, before.y - last.y, before.z - last.z), name).toBeLessThan(0.6);
+      }
+  });
+
+  it("cuts from one place to another for whoever wants less motion", () => {
+    const visit = new Visit(60);
+    const first = at(visit.field, 1.6, true);
+    visit.go(4);
+    expect(at(visit.field, 1.6, true)).toEqual(first);
+    visit.settled().go(1 / 60, { up: true });
+    const up = at(visit.field, 1.6, true);
+    expect(up.y).toBeGreaterThan(150);
+    while (visit.field.stage !== "lands") {
+      expect(at(visit.field, 1.6, true)).toEqual(up);
+      visit.go(1 / 60);
+    }
+    const down = at(visit.field, 1.6, true);
+    expect(down.y).toBeLessThan(25);
+    visit.go(1);
+    expect(at(visit.field, 1.6, true)).toEqual(down);
+  });
+});

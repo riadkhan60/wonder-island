@@ -5,10 +5,15 @@
  */
 import { create } from "zustand";
 import { cardsWait, isWorldPlace, mayGo, newChapter, whereIs, type Chapter, type Destination } from "@/game/chapter/chapter";
+import { callAll, isFieldFree, lookFromAbove, openedTo, sowAgain, tapOn, tickField, type CallName, type FieldEvent, type FieldInput, type FieldState, type Step } from "@/game/chapter/field";
+import { FieldCrowd } from "@/game/chapter/fieldCrowd";
+import { FIELD_WORLD } from "@/game/chapter/fieldPlaces";
+import { Meadow } from "@/game/chapter/flowers";
 import { askForPhoto, closeAlbum, isFree, tickParty, type PartyEvent, type PartyInput } from "@/game/chapter/party";
 import { PARTY_WORLD } from "@/game/chapter/partyPlaces";
 import { tickSea, type SeaEvent } from "@/game/chapter/rescue";
 import { partyScript } from "@/game/chapter/words";
+import { clamp } from "@/game/core/math";
 import {
   DROP_OFF,
   SKY_STAR_IDS,
@@ -60,12 +65,15 @@ import {
   collectStar,
   collectTreasure,
   completeMission,
+  completePuzzleRound,
   copyTune,
   doJob,
-  completePuzzleRound,
   findLittleOne,
+  finishPicture,
+  followMilo,
   isChapterComplete,
   isEverybodyHome,
+  keepFlowers,
   nextPuzzleRound,
   startMission,
   takePhotograph,
@@ -280,6 +288,16 @@ interface GameState {
   tickParty: (now: number, input: PartyInput) => void;
   /** The card with the big photograph is closed: back to the party. */
   closeAlbum: () => void;
+  /** Moves Friendship Field on to this moment: everybody in it, its flowers, and what happens there. */
+  tickField: (now: number, input: Pick<FieldInput, "milo" | "hands" | "hopped" | "ready">) => void;
+  /** Milo calls all of them at once. */
+  callEverybody: (call: CallName) => void;
+  /** Somebody in the field is tapped. */
+  tapFriend: (who: string) => void;
+  /** Shows the field, and how far it is in flower, from high above. */
+  lookFromAbove: () => void;
+  /** Lets the next flower picture begin, once one is done. */
+  sowAgain: () => void;
 
   startMinigame: (id: PuzzleId) => void;
   /** Moves the mountain game along to `now` (the game clock), with the child's steering and where Milo is. */
@@ -360,6 +378,9 @@ function canFlyTo(to: Destination): boolean {
 
 /** For so long after Milo gets on a ride at the fair a press does nothing: the second tap of a double tap is no wish to get off. */
 const RIDE_SETTLED = 0.5;
+
+/** So many seconds after they were last written down, the flowers of the field are written down again. */
+const FLOWERS_SAVED = 5;
 
 /** What is left behind whenever Milo leaves a world. */
 const NOTHING_IN_FLIGHT = {
@@ -452,6 +473,39 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (event.type === "click" && event.n === 2) keep(applyProgress(takePhotograph));
       gameEvents.emit("party-event", event);
     }
+  }
+
+  /** Tells everyone what happened in Friendship Field. A picture is saved as the rest of it begins to open, not only once it has. */
+  function announceField(events: readonly FieldEvent[]): void {
+    for (const event of events) {
+      if (event.type === "follows") keep(applyProgress(followMilo));
+      if (event.type === "paints") keep(applyProgress((p) => finishPicture(p, event.n)));
+      gameEvents.emit("field-event", event);
+    }
+  }
+
+  /** Something Milo does in the field, while he is free to and nothing else is on the screen. */
+  function inTheField(does: (field: FieldState) => Step): FieldEvent[] {
+    const { chapter } = get();
+    if (chapter?.stage !== "field" || isInputBlocked(get())) return [];
+    const { state, events } = does(chapter.field);
+    if (state === chapter.field) return [];
+    set({ chapter: { stage: "field", field: state } });
+    announceField(events);
+    return events;
+  }
+
+  /** When the flowers of the field were last written down, and how much of it was in flower then. */
+  const sown = { at: 0, share: 0 };
+
+  /** Writes down which flowers are open, so that he finds the field as he left it. A finished picture is saved already, and after it the next one begins with buds. */
+  function saveFlowers(): void {
+    const { chapter } = get();
+    if (chapter?.stage !== "field" || !runtime.field || chapter.field.painted) return;
+    const { meadow } = runtime.field;
+    if (meadow.share === sown.share) return;
+    Object.assign(sown, { at: runtime.time, share: meadow.share });
+    applyProgress((p) => keepFlowers(p, meadow.pack()));
   }
 
   function keep(rewards: RewardEvent[]): void {
@@ -696,6 +750,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const { activity, ride, bubble, fairRide, chapter, kept } = get();
       keepWonRound();
       if (chapter) {
+        saveFlowers();
         // The menu shows the airfield itself, which has to be built again first.
         placeAtSpawn(currentWorld());
         set({ ...NOTHING_IN_FLIGHT, phase: "menu", chapter: null, kept: [], flight: null, worldReady: false });
@@ -935,15 +990,20 @@ export const useGameStore = create<GameState>()((set, get) => {
 
     travel: (to) => {
       if (!canFlyTo(to)) return false;
+      saveFlowers();
       const progress = currentProgress();
       const world = isWorldPlace(to) ? to : "airfield";
       useProgressStore.getState().travel(world);
-      placeAtSpawn(to === "party" ? PARTY_WORLD : getWorld(world));
+      placeAtSpawn(to === "party" ? PARTY_WORLD : to === "field" ? FIELD_WORLD : getWorld(world));
       const chapter = isWorldPlace(to) ? null : newChapter(to, progress, runtime.time);
+      if (to === "field") {
+        runtime.field = { crowd: new FieldCrowd(), meadow: new Meadow(progress.chapter.field.open) };
+        Object.assign(sown, { at: runtime.time, share: runtime.field.meadow.share });
+      }
       // The new world has to be built before anyone can stand on it. The kart is back in its bay whenever Milo comes back.
       set({ ...NOTHING_IN_FLIGHT, chapter, worldReady: false, drive: null, shimmer: null });
       if (isWorldPlace(to)) gameEvents.emit("travel", { world: to });
-      else gameEvents.emit("chapter", { stage: to, again: to === "sea" ? isEverybodyHome(progress) : isChapterComplete(progress) });
+      else gameEvents.emit("chapter", { stage: to, again: { sea: isEverybodyHome(progress), party: isChapterComplete(progress), field: progress.chapter.field.followed }[to] });
       return true;
     },
 
@@ -981,6 +1041,47 @@ export const useGameStore = create<GameState>()((set, get) => {
       const party = closeAlbum(chapter.party);
       if (party === chapter.party) return;
       set({ chapter: { stage: "party", party } });
+    },
+
+    tickField: (now, input) => {
+      const game = get();
+      const { chapter } = game;
+      const { field: here } = runtime;
+      if (chapter?.stage !== "field" || !here || game.phase !== "playing" || game.flight === "field") return;
+      const { crowd, meadow } = here;
+      const { milo } = input;
+      const busy = game.panel !== null || celebrationUp(game);
+      const { state, events } = tickField(chapter.field, now, { ...input, busy, view: runtime.camera, near: crowd.nearest(milo, chapter.field.near), open: meadow.share });
+      const passed = clamp(now - chapter.field.now, 0, 0.1);
+      crowd.go(state, milo, passed);
+      // Wherever anybody is, flowers open; and all of them, from him outwards, once there are enough.
+      meadow.tread(milo.x, milo.z);
+      for (const one of crowd.figures) if (one.here) meadow.tread(one.x, one.z);
+      if (state.painted) meadow.wave(state.painted, openedTo(state));
+      meadow.go(passed);
+      set({ chapter: { stage: "field", field: state } });
+      announceField(events);
+      if (now - sown.at >= FLOWERS_SAVED) saveFlowers();
+      cheerKept();
+    },
+
+    callEverybody: (call) => {
+      inTheField((field) => callAll(field, call, runtime.camera.yaw));
+    },
+
+    tapFriend: (who) => {
+      inTheField((field) => tapOn(field, who));
+    },
+
+    lookFromAbove: () => {
+      inTheField(lookFromAbove);
+    },
+
+    sowAgain: () => {
+      const sows = inTheField(sowAgain).some((event) => event.type === "buds");
+      if (!sows || !runtime.field) return;
+      runtime.field.meadow = new Meadow();
+      Object.assign(sown, { at: runtime.time, share: 0 });
     },
 
     startMinigame: (id) => {
@@ -1424,6 +1525,19 @@ export function actionNow(
   return state.drive ? "kart-out" : null;
 }
 
+/** Over the sea he sits in his plane; at the party he is held still only while the photograph is taken, and in the field while it is looked at from high above. */
+function isHeld(chapter: Chapter | null): boolean {
+  if (chapter === null) return false;
+  switch (chapter.stage) {
+    case "sea":
+      return true;
+    case "party":
+      return !isFree(chapter.party);
+    case "field":
+      return !isFieldFree(chapter.field);
+  }
+}
+
 /** True whenever Milo should not respond to movement input. */
 export function isInputBlocked(
   state: Pick<GameState, "phase" | "dialog" | "minigame" | "activity" | "ride" | "bubble" | "fairRide" | "celebrations" | "panel" | "flight" | "chapter">,
@@ -1431,8 +1545,7 @@ export function isInputBlocked(
   return (
     state.phase !== "playing" ||
     state.flight !== null ||
-    // Over the sea he sits in his plane; at the party he is held still only while the photograph is taken.
-    (state.chapter !== null && (state.chapter.stage === "sea" || !isFree(state.chapter.party))) ||
+    isHeld(state.chapter) ||
     state.ride !== null ||
     state.bubble !== null ||
     state.fairRide !== null ||

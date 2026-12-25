@@ -29,10 +29,11 @@ import { WorldPicker } from "./screens/WorldPicker";
 /** What the veil shows: the island waking up, or the balloon on its way somewhere. */
 type VeilPicture = "island" | Destination;
 
-/** In the last chapter Milo flies through a cloud, up to the sea and down to the party. */
+/** In the last chapter Milo flies through a cloud, up to the sea, down to the party and over to the wide field. */
 const THROUGH_A_CLOUD = {
   sea: { title: "Up through the clouds!", text: "Flying out over the wide sea…" },
   party: { title: "Down through the clouds!", text: "Everybody is flying to the party…" },
+  field: { title: "Over to the big field!", text: "Everybody is coming to play…" },
 } as const;
 
 /**
@@ -53,7 +54,7 @@ function Veil({ show, flight }: { show: boolean; flight: Destination | null }) {
           <p className="veil__title">Wonder Island</p>
           <p className="veil__text">Waking up the island…</p>
         </>
-      ) : picture === "sea" || picture === "party" ? (
+      ) : picture === "sea" || picture === "party" || picture === "field" ? (
         <>
           <CloudSticker className="veil__star veil__star--balloon" />
           <p className="veil__title">{THROUGH_A_CLOUD[picture].title}</p>
