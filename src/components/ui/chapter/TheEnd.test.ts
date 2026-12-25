@@ -1,9 +1,10 @@
 /** The last card: the photograph with everybody in it, and all their names, island by island. */
-import { createElement } from "react";
+import { createElement, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVERYBODY, EXTRAS, GUEST_WORLDS, HOSTS } from "@/game/chapter/cast";
 import { LAMBS, nameWords } from "@/game/chapter/words";
+import { gameEvents } from "@/game/state/events";
 import { WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { FamilyPhoto } from "../art/chapterArt";
@@ -79,6 +80,22 @@ describe("the names at the end", () => {
     }
     for (const { who } of FAMILIES) for (const one of who) expect(one.line, one.id).toBe(one.name === LAMBS.name ? LAMBS.line : nameWords(one.id).line);
     expect(EXTRAS).toHaveLength(6);
+  });
+
+  it("tell the game who is pressed and what is to be read, so that their own voice is heard with it", () => {
+    const read: unknown[] = [];
+    const stop = gameEvents.on("name-read", (told) => read.push(told));
+    /** Everything in a tree that can be pressed. */
+    const pressed = (node: ReactNode): (() => void)[] => {
+      if (Array.isArray(node)) return node.flatMap(pressed);
+      if (!isValidElement<{ children?: ReactNode; onClick?: () => void }>(node)) return [];
+      return [...(node.props.onClick ? [node.props.onClick] : []), ...pressed(node.props.children)];
+    };
+    const presses = pressed(Credits({ upTo: 2 }));
+    const first = FAMILIES.slice(0, 2).flatMap(({ who }) => who);
+    presses.forEach((press) => press());
+    stop();
+    expect(read).toEqual(first.map(({ who, line }) => ({ who: who.id, line })));
   });
 
   it("end with Milo himself", () => {

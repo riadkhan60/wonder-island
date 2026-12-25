@@ -11,9 +11,9 @@ import { homeSoFar, isChapterComplete, isEverybodyHome, type Progress } from "@/
 import type { NpcId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { littleOnesOf } from "./adrift";
-import { EXTRAS, GUEST_WORLDS, TO_BRING_HOME, passenger } from "./cast";
+import { EXTRAS, GUEST_WORLDS, TO_BRING_HOME, passenger, passengersOf } from "./cast";
 import type { PartyEvent } from "./party";
-import { underWay, type SeaEvent, type SeaState } from "./rescue";
+import { RESCUE, underWay, type SeaEvent, type SeaState } from "./rescue";
 import { LANDMARKS } from "./sea";
 
 const say = (line: string, tone: WordsTone): ActionWords => ({ line, tone });
@@ -44,11 +44,12 @@ export function seaWords(event: SeaEvent, { islands }: Pick<SeaState, "islands">
       if (GUEST_WORLDS.every((world) => islands[world].stage !== "following")) return say("A sleeping cloud! Fly through its snores to wake it!", "call");
       return say(`Look, ${LANDMARKS[event.world].says}! Which island is this?`, "call");
     case "pop":
-      return event.left > 0 ? say(`${number(event.left)} more!`, "count") : say("That was the last snore!", "good");
+      // The last of them wakes the cloud, and that is told in the same moment.
+      return event.left > 0 ? say(`${number(event.left)} more!`, "count") : null;
     case "wakes":
       return say(`It is ${getWorld(event.world).name}! Good morning, cloud!`, "good");
-    case "up":
-      return say("All aboard!", "go");
+    case "aboard":
+      return event.who === passengersOf(event.world)[0].id ? say("Hop aboard!", "go") : null;
     case "fetch": {
       const out = littleOnesOf(event.world).filter((_, i) => islands[event.world].caught[i] === null);
       return out.length > 0 ? say(`Now fetch ${listed(out.map((little) => little.name))}!`, "call") : null;
@@ -67,7 +68,8 @@ export function seaWords(event: SeaEvent, { islands }: Pick<SeaState, "islands">
     case "great":
       return say("The biggest cloud of all! All together now: shout Hooray!", "call");
     case "cheer":
-      return say(event.n === 1 ? "Hooray! Once more!" : event.n === 2 ? "Hooray! It is opening one eye!" : "Hooray!", "cheer");
+      if (event.n === RESCUE.great.cheers) return null;
+      return say(event.n === 1 ? "Hooray! Once more!" : "Hooray! It is opening one eye!", "cheer");
     case "opens":
       return say("The great cloud is awake! Down we go to the party!", "go");
     case "loop":
@@ -77,7 +79,7 @@ export function seaWords(event: SeaEvent, { islands }: Pick<SeaState, "islands">
     case "edge":
       return say("The wind turns you round!", "go");
     // Whoever hops from place to place is heard with their own voice, and the party begins behind a cloud.
-    case "aboard":
+    case "up":
     case "across":
     case "party":
       return null;
@@ -98,8 +100,6 @@ export function seaHow(sea: SeaState): string {
 export function seaByTheWay(event: SeaEvent): boolean {
   switch (event.type) {
     case "pop":
-      return event.left > 0;
-    case "up":
     case "loop":
     case "waggle":
     case "wind":

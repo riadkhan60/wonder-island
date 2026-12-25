@@ -118,6 +118,7 @@ describe("the party, in pictures", () => {
   it("has them dance to the beat of a merry tune, as soon as they have their feet on the ground, and again when they are back from the photograph", () => {
     expect(DANCE.beat).toBeGreaterThan(1.6);
     expect(DANCE.beat).toBeLessThan(2.2);
+    expect(DANCE.beat * PARTY.beat).toBeCloseTo(1, 9);
     const at: Whereabouts = { x: 0, y: 0, z: 0, yaw: 0, on: "ground" };
     const danced = new Map<string, Set<string>>();
     const inTheAir = new Set<string>();

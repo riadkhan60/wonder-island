@@ -10,7 +10,7 @@ import { invitedProgress } from "@/test/invited";
 import { EVERYBODY, EXTRAS, GUEST_WORLDS, HOSTS, passengersOf } from "./cast";
 import { PARTY, askForPhoto, closeAlbum, newParty, tickParty, type PartyEvent, type PartyState } from "./party";
 import { STAR } from "./photo";
-import { newSea, underWay, type SeaEvent, type SeaState } from "./rescue";
+import { RESCUE, newSea, underWay, type SeaEvent, type SeaState } from "./rescue";
 import { LANDMARKS } from "./sea";
 import { littleOnesOf } from "./adrift";
 import { LAMBS, nameWords, partyByTheWay, partyMood, partyScript, partyWelcome, partyWords, seaByTheWay, seaHow, seaWelcome, seaWords, sukisScript } from "./words";
@@ -28,9 +28,9 @@ const SEA: Record<SeaEvent["type"], boolean> = {
   near: true,
   pop: true,
   wakes: true,
-  up: true,
+  up: false,
   fetch: true,
-  aboard: false,
+  aboard: true,
   caught: true,
   across: false,
   together: true,
@@ -59,6 +59,12 @@ const PARTY_EVENTS: Record<PartyEvent["type"], boolean> = {
   place: false,
   light: false,
 };
+
+/** What has no words of its own though others like it have: the last snore wakes the cloud and the last Hooray the great one, and that is told in the same moment. Of the friends who hop aboard one after another only the first is asked to. */
+function goesWithout(event: SeaEvent): boolean {
+  if (event.type === "aboard") return event.who !== passengersOf(event.world)[0].id;
+  return (event.type === "pop" && event.left === 0) || (event.type === "cheer" && event.n === RESCUE.great.cheers);
+}
 
 /** Every event of whole flights by all sorts of children, with the sea as it was right after it. */
 const HEARD: { event: SeaEvent; sea: SeaState; at: number }[] = [];
@@ -105,7 +111,7 @@ describe("what is said over the sea", () => {
     const heard = new Set<string>();
     for (const { event, sea } of HEARD) {
       const words = seaWords(event, sea);
-      expect(words !== null, event.type).toBe(SEA[event.type]);
+      expect(words !== null, event.type).toBe(SEA[event.type] && !goesWithout(event));
       heard.add(event.type);
       // It stands on a plate a phone's screen wide, and is read while flying.
       if (words) checkLine(words.line, 64);
@@ -134,9 +140,13 @@ describe("what is said over the sea", () => {
   it("counts the snores down", () => {
     const lines = HEARD.filter(({ event }) => event.type === "pop" && event.world === "forest" && event.left > 0).map(({ event, sea }) => seaWords(event, sea)!.line);
     expect(lines.slice(0, 4)).toEqual(["Four more!", "Three more!", "Two more!", "One more!"]);
-    const last = HEARD.find(({ event }) => event.type === "pop" && event.left === 0)!;
-    // Then the island is named.
-    expect(seaWords(last.event, last.sea)!.line).toBe("That was the last snore!");
+  });
+
+  it("asks everybody aboard as the first friend hops, once the island has been named", () => {
+    const hops = HEARD.filter(({ event }) => event.type === "aboard");
+    const asked = hops.filter(({ event, sea }) => seaWords(event, sea));
+    expect(asked.map(({ event }) => (event.type === "aboard" ? event.who : ""))).toEqual(HEARD.flatMap(({ event }) => (event.type === "wakes" ? [passengersOf(event.world)[0].id] : [])));
+    for (const { event, sea } of asked) expect(seaWords(event, sea)!.line).toMatch(/\baboard\b/);
   });
 
   it("names the little ones who are still out there", () => {
@@ -196,9 +206,10 @@ describe("what is said over the sea", () => {
   it("each line can be said before the next one that matters begins", () => {
     // Of a sure pilot's flight, who gives them least time.
     const { events } = fly(ace);
-    const said = ["near", "wakes", "fetch", "together", "everybody", "great", "opens"] as const;
-    const told = events.filter((event) => (said as readonly string[]).includes(event.type));
+    const said = ["near", "wakes", "aboard", "fetch", "together", "everybody", "great", "opens"] as const;
     const sea = newSea([], 0);
+    const told = events.filter((event) => (said as readonly string[]).includes(event.type) && seaWords(event, sea));
+    expect(ofType(told, "aboard")).toHaveLength(18);
     for (let i = 1; i < told.length; i++) {
       const line = seaWords(told[i - 1], sea)!.line;
       // A cloud can be woken while it is still being asked whose it is, and he can shout Hooray as soon as he likes.
@@ -252,10 +263,10 @@ describe("what is only said by the way over the sea", () => {
     for (const { event } of HEARD) {
       const { type } = event;
       if (!SEA[type]) continue;
-      by.set(event.type === "pop" && event.left === 0 ? "last pop" : type, seaByTheWay(event));
+      by.set(type, seaByTheWay(event));
     }
-    expect([...by].filter(([, way]) => way).map(([type]) => type).sort()).toEqual(["edge", "loop", "pop", "up", "waggle", "wind"]);
-    expect([...by].filter(([, way]) => !way).map(([type]) => type).sort()).toEqual(["caught", "cheer", "everybody", "fetch", "great", "last pop", "near", "opens", "together", "wakes"]);
+    expect([...by].filter(([, way]) => way).map(([type]) => type).sort()).toEqual(["edge", "loop", "pop", "waggle", "wind"]);
+    expect([...by].filter(([, way]) => !way).map(([type]) => type).sort()).toEqual(["aboard", "caught", "cheer", "everybody", "fetch", "great", "near", "opens", "together", "wakes"]);
   });
 });
 

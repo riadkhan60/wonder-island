@@ -4,7 +4,7 @@
  * island's own tune; with the last of them the cloud wakes up.
  */
 import { TAU } from "@/game/core/math";
-import type { Point3 } from "@/game/world/types";
+import type { Point3, WorldId } from "@/game/world/types";
 import { GUEST_WORLDS, type GuestWorld } from "./cast";
 import { HOME_ISLET, ISLETS, isletOf, wayTo, type Islet } from "./sea";
 
@@ -71,3 +71,18 @@ export const NEAR = { reach: 5.5, tall: 1.4, middle: 0.9 } as const;
 export function near(plane: Point3, at: Point3): number {
   return Math.hypot(at.x - plane.x, (at.y - plane.y - NEAR.middle) / NEAR.tall, at.z - plane.z);
 }
+
+// ---------------------------------------------------------------------------
+// Breathing
+// ---------------------------------------------------------------------------
+
+/** How long a sleeping cloud takes over a breath, half of it in and half of it out, in seconds; and how many times as long the great one does. */
+export const BREATH = { time: 4.4, great: 1.3 } as const;
+
+/** How many breaths a cloud has drawn since the clock began. With each whole number it lies lowest, and half way on to the next one highest. */
+export function breaths(world: WorldId, now: number): number {
+  return world === "airfield" ? now / (BREATH.time * BREATH.great) : now / BREATH.time + GUEST_WORLDS.indexOf(world) * 0.29;
+}
+
+/** How far it has risen with its breath: -1 as it lies lowest, 1 at its highest. It is seen and heard to breathe by this. */
+export const risen = (world: WorldId, now: number): number => -Math.cos(breaths(world, now) * TAU);

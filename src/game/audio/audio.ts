@@ -279,7 +279,16 @@ export type SfxId =
   | "pomp"
   | "camera"
   | "radio"
-  | "skylark";
+  | "skylark"
+  | "snoreIn"
+  | "snoreOut"
+  | "cloudyawn"
+  | "cloudup"
+  | "cloudhop"
+  | "hooray"
+  | "manyfeet"
+  | "softlight"
+  | "theend";
 
 /** Mix level of each effect, relative to the sound volume setting. */
 const SFX_LEVELS: Record<SfxId, number> = {
@@ -551,12 +560,22 @@ const SFX_LEVELS: Record<SfxId, number> = {
   camera: 0.65,
   radio: 0.45,
   skylark: 0.7,
+  // The last chapter. Snores, hops, two hundred friends' feet and the lights in the sky come again and again.
+  snoreIn: 0.6,
+  snoreOut: 0.6,
+  cloudyawn: 0.6,
+  cloudup: 0.55,
+  cloudhop: 0.6,
+  hooray: 0.75,
+  manyfeet: 0.55,
+  softlight: 0.45,
+  theend: 0.75,
 };
 
 /** Every effect, each of which plays once when something happens. */
 export const SFX_IDS = Object.keys(SFX_LEVELS) as SfxId[];
 
-/** One tune per world. */
+/** One tune per world, and two for the last chapter: a lullaby over the wide sea, and a dance for the party. */
 export type MusicId =
   | "music"
   | "music-snow"
@@ -576,13 +595,15 @@ export type MusicId =
   | "music-city"
   | "music-castle"
   | "music-funfair"
-  | "music-airfield";
+  | "music-airfield"
+  | "music-sea"
+  | "music-party";
 
 /**
  * Each music file has one second of lead-in, then a seamless loop:
  * [start, length, repeat] in milliseconds (see scripts/generate-sounds.mjs).
  */
-const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
+export const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
   music: [1000, 20000, true],
   "music-snow": [1000, 24000, true],
   "music-beach": [1000, 19200, true],
@@ -602,6 +623,8 @@ const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
   "music-castle": [1000, 28800, true],
   "music-funfair": [1000, 26400, true],
   "music-airfield": [1000, 26880, true],
+  "music-sea": [1000, 35200, true],
+  "music-party": [1000, 33600, true],
 };
 
 /**

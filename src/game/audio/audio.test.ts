@@ -548,6 +548,19 @@ describe("playing", () => {
     for (const name of ["takeoff", "touchdown", "looping", "gust", "skyring", "skypuff", "pomp", "camera", "radio"] as SfxId[]) expect(loud(name), name).toBeLessThanOrEqual(0.53);
   });
 
+  it("plays none of the last chapter's sounds louder than that either: a snore, a hop, everybody's feet and a light in the sky come again and again", async () => {
+    const { audio, log } = await ready();
+    const loud = (name: SfxId): number => {
+      log.length = 0;
+      audio.play(name);
+      const line = log.find((entry) => entry.includes(" volume "));
+      expect(line, name).toBeDefined();
+      return Number(line!.split(" ")[2]);
+    };
+    for (const name of ["cloudyawn", "cloudup", "hooray", "theend"] as SfxId[]) expect(loud(name), name).toBeLessThanOrEqual(0.6);
+    for (const name of ["snoreIn", "snoreOut", "cloudhop", "manyfeet", "softlight"] as SfxId[]) expect(loud(name), name).toBeLessThanOrEqual(0.5);
+  });
+
   it("plays an effect softer and at another speed when asked", async () => {
     const { audio, log } = await ready();
     audio.play("step", { volume: 0.75, rate: 1.1 });

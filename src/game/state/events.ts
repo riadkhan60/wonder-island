@@ -55,6 +55,8 @@ export interface GameEventMap {
   "sea-event": SeaEvent;
   /** Something happened at the party: a family landed, somebody said their name, the camera clicked. */
   "party-event": PartyEvent;
+  /** On the last card somebody's name is pressed: who they are, and what is read of them. */
+  "name-read": { who: string; line: string };
   /** The balloon has landed in another world. */
   travel: { world: WorldId };
   "dialog-line": { speaker: NpcId; text: string };

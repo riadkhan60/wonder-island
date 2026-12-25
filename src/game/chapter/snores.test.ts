@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PLANE } from "@/game/logic/plane";
 import { GUEST_WORLDS } from "./cast";
 import { ISLETS, LANDMARKS, SEA_SKY } from "./sea";
-import { NEAR, SNORING, near, snoreAt, snoresOf } from "./snores";
+import { BREATH, NEAR, SNORING, breaths, near, risen, snoreAt, snoresOf } from "./snores";
 
 describe("the snores of a sleeping cloud", () => {
   it("are five on the first islands, four on the next and three on the last: the more help he has, the sooner a cloud wakes", () => {
@@ -60,5 +60,41 @@ describe("the snores of a sleeping cloud", () => {
     expect(near(plane, { x: 16, y: 5.9, z: 20 })).toBeGreaterThan(NEAR.reach);
     expect(near(plane, { x: 10, y: 5.9 + 6, z: 20 })).toBeLessThan(NEAR.reach);
     expect(near(plane, { x: 10, y: 5.9 + 9, z: 20 })).toBeGreaterThan(NEAR.reach);
+  });
+});
+
+describe("how a sleeping cloud breathes", () => {
+  const CLOUDS = [...GUEST_WORLDS, "airfield"] as const;
+
+  it("lies lowest as a breath begins, and highest half way through it", () => {
+    for (const world of CLOUDS) {
+      for (let now = 100; now < 112; now += 0.05) {
+        const drawn = breaths(world, now) % 1;
+        const high = risen(world, now);
+        expect(Math.abs(high), world).toBeLessThanOrEqual(1);
+        // It rises in the first half of it, and sinks in the second.
+        const rises = risen(world, now + 0.01) > high;
+        if (Math.abs(drawn - 0.5) > 0.02 && drawn > 0.02 && drawn < 0.98) expect(rises, `${world} ${drawn}`).toBe(drawn < 0.5);
+        if (Math.abs(drawn - 0.5) < 0.02) expect(high, world).toBeGreaterThan(0.98);
+        if (drawn < 0.02) expect(high, world).toBeLessThan(-0.98);
+      }
+    }
+  });
+
+  it("takes some four seconds over it, as whoever sleeps soundly does, and the great cloud longer", () => {
+    for (const world of CLOUDS) {
+      const breath = 1 / (breaths(world, 101) - breaths(world, 100));
+      expect(breath, world).toBeCloseTo(world === "airfield" ? BREATH.time * BREATH.great : BREATH.time, 6);
+    }
+    expect(BREATH.time).toBeGreaterThan(4);
+    expect(BREATH.time * BREATH.great).toBeLessThan(6.5);
+  });
+
+  it("never in step with the next one", () => {
+    GUEST_WORLDS.forEach((world, i) => {
+      if (i === 0) return;
+      const apart = Math.abs(breaths(world, 100) - breaths(GUEST_WORLDS[i - 1], 100)) % 1;
+      expect(Math.min(apart, 1 - apart), world).toBeGreaterThan(0.2);
+    });
   });
 });

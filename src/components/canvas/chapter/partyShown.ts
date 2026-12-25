@@ -4,7 +4,7 @@
  * clouds look. No React in here, so that all of it can be tested as it goes.
  */
 import { GUEST_WORLDS } from "@/game/chapter/cast";
-import type { PartyState } from "@/game/chapter/party";
+import { PARTY, type PartyState } from "@/game/chapter/party";
 import { PartyCrowd, armsUp, type Figure } from "@/game/chapter/partyCrowd";
 import { cloudAt } from "@/game/chapter/partyMoves";
 import { PHOTO_PLACES } from "@/game/chapter/photo";
@@ -17,7 +17,7 @@ import { FRIENDS_HERE, friendsAway } from "./partyFriends";
 import { awakeLook, newLook } from "./snoring";
 
 /** How they dance: how high they bob, and how often in a second, which is how fast the tune of the party goes. */
-export const DANCE = { high: 0.11, beat: 1.9 } as const;
+export const DANCE = { high: 0.11, beat: 1 / PARTY.beat } as const;
 /** How far their arms are up: on the cloud, on a leap, for whoever says their name and for how long, for a hop of so many metres, and how quickly they move. */
 const ARMS = { cloud: 0.55, leap: 0.8, hello: 0.9, hellos: 1.3, hop: 0.6, quick: 4.2 } as const;
 

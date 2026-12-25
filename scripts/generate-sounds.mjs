@@ -3882,6 +3882,141 @@ const sounds = {
     echo(b, 0.13, 0.13);
     return normalize(b, 0.5);
   },
+
+  // --- The last chapter ---
+
+  /** A cloud breathes in as it sleeps: a deep, soft "hrrrrr" that rolls like a purr and swells as the cloud does. */
+  snoreIn() {
+    const b = buffer(1.7);
+    const swells = (t) => Math.sin(Math.min(1, t / 1.55) * Math.PI) ** 0.8;
+    // The roll of the R: quick at first, and slower as the breath is full.
+    const rolls = (t) => 0.5 + 0.5 * Math.sin(TAU * (25 * t - 3.2 * t * t));
+    for (const [semitones, gain] of [[-17, 0.34], [-16.9, 0.2], [-5, 0.12]]) {
+      const freq = note(semitones);
+      const loud = buffer(1.7);
+      tone(loud, { dur: 1.6, freq: (t) => freq * (1 + 0.09 * t), gain, attack: 0.3, release: 0.3, wave: "triangle", partials: [[1, 1], [2, 0.7], [3, 0.42], [4, 0.24], [5, 0.12], [6, 0.06]] });
+      for (let i = 0; i < loud.length; i++) b[i] += loud[i] * swells(i / SR) * (0.4 + 0.6 * rolls(i / SR));
+    }
+    const air = buffer(1.7);
+    noise(air, { dur: 1.6, gain: 0.5, attack: 0.5, decay: 1.6, lowpass: 900, highpass: 220, seed: 1401 });
+    for (let i = 0; i < air.length; i++) b[i] += air[i] * swells(i / SR) * (0.25 + 0.75 * rolls(i / SR));
+    return normalize(b, 0.44);
+  },
+
+  /** And out again: "pheeew", mostly air, with a small round whistle in it that sinks as the cloud does. */
+  snoreOut() {
+    const b = buffer(1.6);
+    noise(b, { dur: 1.45, gain: 0.34, attack: 0.16, decay: 0.55, lowpass: (t) => 1500 - 620 * t, highpass: 260, seed: 1403 });
+    tone(b, {
+      at: 0.05,
+      dur: 1.25,
+      freq: (t) => note(3) * (1 + 0.32 * Math.exp(-t / 0.24)) * (1 - 0.13 * t),
+      gain: 0.2,
+      attack: 0.12,
+      release: 0.5,
+      decay: 0.8,
+      partials: [[1, 1], [2, 0.16], [3, 0.05]],
+      vibrato: { rate: 5.2, depth: 0.012 },
+    });
+    return normalize(b, 0.36);
+  },
+
+  /** A cloud wakes up: a big, warm yawn, "aaa-ooohm", as wide as it stretches, and a small contented squeak at its end. */
+  cloudyawn() {
+    const b = buffer(1.5);
+    const sings = (t) => 196 + 108 * Math.sin(Math.min(1, t / 0.42) * Math.PI * 0.5) - 150 * Math.max(0, (t - 0.42) / 0.8) ** 1.3;
+    // Wide open to begin with, and round at the end: two voices of one throat, the one as the other fades.
+    tone(b, { dur: 0.85, freq: sings, gain: 0.34, attack: 0.16, release: 0.5, wave: "triangle", partials: [[1, 0.7], [2, 0.6], [3, 0.62], [4, 0.4], [5, 0.18]], vibrato: { rate: 4.2, depth: 0.012 } });
+    tone(b, { at: 0.35, dur: 0.88, freq: (t) => sings(t + 0.35), gain: 0.42, attack: 0.3, release: 0.3, wave: "triangle", partials: [[1, 1], [2, 0.42], [3, 0.08]], vibrato: { rate: 4.2, depth: 0.014 } });
+    noise(b, { dur: 1.1, gain: 0.12, attack: 0.2, decay: 0.5, lowpass: 1300, highpass: 300, seed: 1407 });
+    tone(b, { at: 1.22, dur: 0.12, freq: (t) => 460 + 1500 * t, gain: 0.16, attack: 0.02, release: 0.05, partials: [[1, 1], [2, 0.2]] });
+    return normalize(b, 0.48);
+  },
+
+  /** It lets go of its island and floats up: a long soft "fwooom", and its colours come out with three far bells. */
+  cloudup() {
+    const b = buffer(1.7);
+    noise(b, { dur: 1.25, gain: 0.5, attack: 0.42, decay: 0.42, lowpass: (t) => 420 + 1150 * Math.min(1, t / 0.9), highpass: 130, seed: 1411 });
+    tone(b, { dur: 1.2, freq: (t) => 131 + 131 * Math.min(1, t / 1.05) ** 1.4, gain: 0.3, attack: 0.3, release: 0.4, partials: [[1, 1], [2, 0.45], [3, 0.14]] });
+    [N.G5, N.C6, N.E6].forEach((f, i) => bell(b, 0.62 + i * 0.11, f, 0.1, 0.2));
+    echo(b, 0.14, 0.14);
+    return normalize(b, 0.46);
+  },
+
+  /** A hop on to a cloud, as on to a great cushion: a round "bomp" that sings a C. The game plays it higher with every friend. */
+  cloudhop() {
+    const b = buffer(0.42);
+    tone(b, { dur: 0.36, freq: (t) => N.C5 * (1 - 0.38 * Math.exp(-t / 0.028)), gain: 0.46, attack: 0.012, release: 0.08, decay: 0.11, partials: [[1, 1], [2, 0.24], [3, 0.07]] });
+    noise(b, { dur: 0.16, gain: 0.3, attack: 0.012, decay: 0.04, lowpass: 900, highpass: 140, seed: 1415 });
+    return normalize(b, 0.46);
+  },
+
+  /** Everybody together: "hoo-ray!", a crowd of small voices far and near, from a G up home to a C. */
+  hooray() {
+    const b = buffer(1.8);
+    const OO = [[1, 1], [2, 0.3], [3, 0.06]];
+    const AY = [[1, 1], [2, 0.62], [3, 0.44], [4, 0.24], [5, 0.1]];
+    const rand = makeNoise(1419);
+    // Where each of them begins, and where they jump to.
+    const PARTS = [[-14, -9], [-7, -5], [-2, 3], [-2, 3], [2, 7], [2, 3], [5, 10], [5, 7], [10, 15]];
+    PARTS.forEach(([hoo, ray], i) => {
+      const [early, off, soft] = [0.03 + 0.03 * rand(), 1 + 0.006 * rand(), 1 + 0.25 * rand()];
+      const gain = 0.12 * soft * (i === PARTS.length - 1 ? 0.5 : 1);
+      const vibrato = { rate: 5 + rand() * 0.8, depth: 0.011 };
+      tone(b, { at: early, dur: 0.3, freq: (t) => note(hoo) * off * (1 - 0.05 * Math.exp(-t / 0.05)), gain, attack: 0.055, release: 0.09, wave: "triangle", partials: OO, vibrato });
+      const from = note(hoo) * off;
+      const to = note(ray) * off;
+      tone(b, { at: early + 0.29, dur: 0.92 + 0.12 * rand(), freq: (t) => (to + (from - to) * Math.exp(-t / 0.035)) * (1 - 0.05 * Math.max(0, t - 0.45)), gain: gain * 1.2, attack: 0.05, release: 0.42, wave: "triangle", partials: AY, vibrato });
+    });
+    noise(b, { at: 0.02, dur: 0.28, gain: 0.07, attack: 0.05, decay: 0.12, lowpass: 1600, highpass: 400, seed: 1421 });
+    noise(b, { at: 0.32, dur: 0.95, gain: 0.12, attack: 0.07, decay: 0.32, lowpass: 2400, highpass: 600, seed: 1423 });
+    echo(b, 0.12, 0.2);
+    return normalize(b, 0.68);
+  },
+
+  /** Two hundred friends come down from a hop together: many small feet, those near him first. */
+  manyfeet() {
+    const b = buffer(0.62);
+    const rand = makeNoise(1427);
+    for (let i = 0; i < 22; i++) {
+      const late = i / 21;
+      const at = 0.02 + late * 0.4 + 0.022 * (rand() + 1);
+      const gain = 0.3 * (1 - 0.62 * late) * (0.8 + 0.25 * rand());
+      const low = 230 + 75 * (rand() + 1);
+      tone(b, { at, dur: 0.075, freq: (t) => low - 800 * t, gain, attack: 0.006, decay: 0.022, partials: [[1, 1], [2.3, 0.25]] });
+      noise(b, { at, dur: 0.06, gain: gain * 0.8, attack: 0.006, decay: 0.016, lowpass: 1000 + 300 * rand(), highpass: 150, seed: 1431 + i });
+    }
+    return normalize(b, 0.5);
+  },
+
+  /** A light opens in the evening sky like a flower: a breath of air, and two far bells that swell and fade. No bang. */
+  softlight() {
+    const b = buffer(1.9);
+    noise(b, { dur: 0.95, gain: 0.26, attack: 0.34, decay: 0.3, lowpass: (t) => 700 + 1700 * Math.min(1, t / 0.6), highpass: 320, seed: 1461 });
+    [[0.16, N.C6, 0.2], [0.3, N.G6, 0.13], [0.44, N.C7, 0.05]].forEach(([at, freq, gain]) =>
+      tone(b, { at, dur: 1.3, freq, gain, attack: 0.13, release: 0.4, decay: 0.42, partials: [[1, 1], [2, 0.14], [3.01, 0.05]], vibrato: { rate: 4.6, depth: 0.003 } }),
+    );
+    echo(b, 0.17, 0.2);
+    return normalize(b, 0.36);
+  },
+
+  /** The End: how the very first island's tune begins, on a harp, and everybody holds the last chord. */
+  theend() {
+    const b = buffer(4);
+    [[0, N.G5], [0.3, N.E5], [0.6, N.C5], [0.76, N.D5], [0.92, N.E5]].forEach(([at, f], i) => {
+      pluck(b, { at, dur: 1.4, freq: f, gain: 0.42, damp: 0.9968, bright: 0.42, seed: 1471 + i });
+      bell(b, at, f, 0.09, 0.22);
+    });
+    // Up the harp, and home.
+    [N.C4, N.G4, N.C5, N.E5, N.G5, N.C6].forEach((f, i) => pluck(b, { at: 1.32 + i * 0.055, dur: 2.4, freq: f, gain: 0.36, damp: 0.9978, bright: 0.4, seed: 1481 + i }));
+    [[N.C4, 0.12], [N.G4, 0.1], [N.E5, 0.09], [N.C5, 0.08]].forEach(([freq, gain]) =>
+      tone(b, { at: 1.58, dur: 2.1, freq, gain, attack: 0.16, release: 1.1, wave: "triangle", partials: [[1, 1], [2, 0.4], [3, 0.18], [4, 0.06]], vibrato: { rate: 4.8, depth: 0.004 } }),
+    );
+    bell(b, 1.72, N.E6, 0.08, 0.34);
+    bell(b, 1.9, N.G6, 0.06, 0.34);
+    echo(b, 0.17, 0.16);
+    return normalize(b, 0.53);
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -5832,6 +5967,193 @@ function airfieldMusic() {
 }
 
 // ---------------------------------------------------------------------------
+// Music for the last chapter, over the wide sea: the first island's tune gone
+// to sleep, in slow waltz time on a music box, over a harp, and over a sea that
+// comes in and goes out as slowly as the clouds breathe
+// ---------------------------------------------------------------------------
+
+/** How long a sleeping cloud takes to breathe in and out (src/game/chapter/snores.ts): two bars of the tune. */
+const CLOUD_BREATH = 4.4;
+const SEA_BEAT = CLOUD_BREATH / 6;
+const SEA_BARS = 16;
+export const SEA_LOOP_SECONDS = Math.round(SEA_BARS * 3 * SEA_BEAT * 1000) / 1000;
+
+function seaMusic() {
+  const loop = buffer(SEA_LOOP_SECONDS);
+  // [beats, note] per bar: every bar of the first island's tune takes two here.
+  const melody = [
+    [[2, N.G5], [1, N.E5]],
+    [[1, N.C5], [1, N.D5], [1, N.E5]],
+    [[2, N.A5], [1, N.G5]],
+    [[3, N.E5]],
+    [[2, N.F5], [1, N.A5]],
+    [[2, N.C6], [1, N.A5]],
+    [[1.5, N.G5], [0.5, N.A5], [1, N.G5]],
+    [[3, N.D5]],
+    [[2, N.E5], [1, N.G5]],
+    [[2, N.C6], [1, N.G5]],
+    [[1, N.A5], [1, N.C6], [1, N.A5]],
+    [[3, N.E5]],
+    [[2, N.F5], [1, N.E5]],
+    [[2, N.D5], [1, N.F5]],
+    [[2, N.G5], [1, N.D5]],
+    [[3, N.C5]],
+  ];
+  /** Somebody hums along the second time round: one long note to a bar. */
+  const hum = [null, null, null, null, null, null, null, null, N.C5, N.E5, N.C5, N.B4, N.A4, N.A4, N.B4, N.G4];
+  // The four strings of the harp that each chord is broken over, from its bass up.
+  const C = [-21, -14, -9, -5].map(note);
+  const overE = [-17, -14, -9, -5].map(note);
+  const Am = [-24, -17, -12, -9].map(note);
+  const F = [-28, -21, -12, -9].map(note);
+  const G = [-26, -19, -14, -10].map(note);
+  const Em = [-29, -17, -14, -10].map(note);
+  const Dm = [-19, -12, -7, -4].map(note);
+  const chords = [C, C, Am, Am, F, F, G, G, C, overE, Am, Em, F, Dm, G, C];
+
+  let seed = 1501;
+  for (let bar = 0; bar < SEA_BARS; bar++) {
+    const barStart = bar * 3 * SEA_BEAT;
+    let beat = 0;
+    for (const [length, freq] of melody[bar]) {
+      bell(loop, barStart + beat * SEA_BEAT, freq, 0.25, 0.3 + length * 0.17, true);
+      beat += length;
+    }
+    // Up the harp and halfway down again, like a small wave.
+    const [bass, low, middle, high] = chords[bar];
+    [bass, low, middle, high, middle, low].forEach((freq, i) =>
+      pluck(loop, { at: barStart + i * 0.5 * SEA_BEAT, dur: i === 0 ? 2.1 : 1.3, freq, gain: i === 0 ? 0.3 : 0.17, damp: 0.9965, bright: 0.3, seed: seed++, wrap: true }),
+    );
+    // Warm strings under it all, that swell into every bar and out into the next.
+    for (const freq of [low, middle, high]) {
+      tone(loop, { at: barStart, dur: 3 * SEA_BEAT + 0.8, freq, gain: 0.034, attack: 0.8, release: 0.8, wave: "triangle", partials: [[1, 1], [2, 0.4], [3, 0.16], [4, 0.05]], vibrato: { rate: 4.4, depth: 0.003 }, wrap: true });
+    }
+    if (hum[bar]) tone(loop, { at: barStart, dur: 2.9 * SEA_BEAT, freq: hum[bar], gain: 0.07, attack: 0.22, release: 0.4, partials: OCARINA, vibrato: { rate: 4.6, depth: 0.006 }, wrap: true });
+  }
+  echo(loop, SEA_BEAT * 0.75, 0.18, true);
+  // The sea, very softly: in and out once to a breath, and quite still where the tune goes round.
+  const surf = buffer(SEA_LOOP_SECONDS);
+  noise(surf, { dur: SEA_LOOP_SECONDS, gain: 0.42, attack: 0.01, decay: 1e6, lowpass: 640, highpass: 120, seed: 1493 });
+  for (let i = 0; i < loop.length; i++) loop[i] += surf[i] * Math.sin((Math.PI * i) / SR / CLOUD_BREATH) ** 2;
+  normalize(loop, 0.5);
+  return padLoop(loop);
+}
+
+// ---------------------------------------------------------------------------
+// Music for the party: a dance through the tunes of seven islands, each on its
+// own instrument and all in one key, and then everybody together
+// ---------------------------------------------------------------------------
+
+/** The beat to which everybody hops (src/game/chapter/party.ts). */
+const PARTY_BEAT = 0.525;
+const PARTY_BARS = 16;
+export const PARTY_LOOP_SECONDS = Math.round(PARTY_BARS * 4 * PARTY_BEAT * 1000) / 1000;
+
+function partyMusic() {
+  const loop = buffer(PARTY_LOOP_SECONDS);
+  // [beats, note] per bar, null for a rest: two bars of each island's tune, just as it begins there.
+  const melody = [
+    [[1, N.G5], [1, N.E5], [0.5, N.C5], [0.5, N.D5], [1, N.E5]], // Rainbow Forest
+    [[1, N.A5], [1, N.G5], [2, N.E5]],
+    [[1, N.E5], [0.5, N.G5], [1, N.C6], [0.5, N.G5], [1, N.E5]], // Seashell Bay
+    [[1, N.F5], [0.5, N.A5], [1, N.C6], [0.5, N.A5], [1, N.F5]],
+    [[1, N.E5], [0.5, N.G5], [0.5, N.E5], [1, N.C5], [1, N.G4]], // Dino Valley
+    [[0.5, N.C5], [0.5, N.D5], [1, N.E5], [2, N.G5]],
+    [[0.5, N.G4], [0.5, N.C5], [1, N.E5], [0.5, N.D5], [0.5, N.C5], [1, N.G4]], // Breezy Peaks
+    [[0.5, N.B4], [0.5, N.D5], [1, N.G5], [0.5, N.F5], [0.5, N.D5], [1, N.B4]],
+    [[0.5, N.C5], [0.5, N.C5], [1, N.E5], [0.5, N.C5], [0.5, N.C5], [1, N.G5]], // Builder's Town
+    [[0.5, N.E5], [0.5, N.E5], [1, N.G5], [2, N.C6]],
+    [[0.5, N.G4], [0.5, N.C5], [0.5, N.E5], [0.5, N.G5], [1, N.A5], [1, N.G5]], // Turbo Canyon
+    [[0.5, N.E5], [0.5, N.C5], [1, N.D5], [2, N.C5]],
+    [[0.5, N.E5], [0.5, N.G5], [0.5, N.C6], [0.5, N.D6], [2, N.E6]], // Skylark Airfield
+    [[0.5, N.D6], [0.5, N.E6], [1, N.C6], [1.6, N.A5], [0.4, null]],
+    [[1, N.F5], [1, N.G5], [1, N.A5], [1, N.B5]], // and everybody
+    [[3, N.C6], [1, null]],
+  ];
+  // Each half of a bar: the bass's two notes, and the chord that answers it on the off-beat.
+  const C = { bass: [N.C3, N.G2], pah: [N.E4, N.G4, N.C5] };
+  const F = { bass: [N.F2 * 2, N.C3], pah: [N.F4, N.A4, N.C5] };
+  const G = { bass: [N.G2, N.D4 / 2], pah: [N.D4, N.G4, N.B4] };
+  const Am = { bass: [N.A2, N.E4 / 2], pah: [N.E4, N.A4, N.C5] };
+  const chords = [[C, C], [Am, Am], [C, C], [F, F], [C, C], [C, G], [C, C], [G, G], [C, C], [C, F], [C, C], [G, C], [C, C], [Am, Am], [F, G], [C, C]];
+
+  let seed = 1601;
+  let last = N.C5;
+  const musicBox = (at, beats, freq, loud = 1) => bell(loop, at, freq, 0.27 * loud, 0.2 + beats * 0.15, true);
+  const steelPan = (at, beats, freq, loud = 1) =>
+    tone(loop, { at, dur: (0.16 + beats * 0.14) * 5, freq, gain: 0.23 * loud, attack: 0.004, release: 0.05, decay: 0.16 + beats * 0.14, partials: STEEL, wrap: true });
+  const marimba = (at, beats, freq, loud = 1) => {
+    tone(loop, { at, dur: 0.7, freq, gain: 0.25 * loud, attack: 0.002, decay: 0.17, partials: MARIMBA, wrap: true });
+    tone(loop, { at, dur: beats * PARTY_BEAT * 0.9, freq, gain: 0.08 * loud, attack: 0.04, release: 0.08, partials: OCARINA, vibrato: { rate: 5, depth: 0.005 }, wrap: true });
+  };
+  const squeezebox = (at, beats, freq, loud = 1) => {
+    for (const [detune, gain] of [[1, 0.115], [1.004, 0.08]]) {
+      tone(loop, { at, dur: beats * PARTY_BEAT * 0.9, freq: freq * detune, gain: gain * loud, attack: 0.02, release: 0.07, partials: REED, vibrato: { rate: 5.5, depth: 0.003 }, wrap: true });
+    }
+  };
+  const xylophone = (at, beats, freq, loud = 1) => {
+    tone(loop, { at, dur: 0.6, freq, gain: (beats >= 2 ? 0.36 : 0.33) * loud, attack: 0.002, decay: beats >= 2 ? 0.24 : 0.15, partials: XYLOPHONE, wrap: true });
+    if (beats >= 1) bell(loop, at, freq * 2, 0.03 * loud, 0.16, true);
+  };
+  const banjo = (at, beats, freq) => {
+    // With its echo off the red rocks.
+    for (const [late, gain] of [[0, 1.05], [0.11, 0.3]]) pluck(loop, { at: at + late, dur: beats * PARTY_BEAT * 0.95, freq, gain, damp: 0.995, bright: 0.6, seed: seed++, wrap: true });
+  };
+  /** Whoever whistles slides from note to note. */
+  const whistle = (at, beats, freq) => {
+    const from = last;
+    tone(loop, { at, dur: beats * PARTY_BEAT * 0.96, freq: (t) => (freq + (from - freq) * Math.exp(-t / 0.022)) * (1 + (beats >= 1.5 ? 0.008 : 0) * Math.min(1, t / 0.5) * Math.sin(TAU * 5.4 * t)), gain: 0.17, attack: 0.03, release: 0.07, partials: [[1, 1], [2, 0.05], [3, 0.02]], wrap: true });
+    // And a horn an octave under it.
+    tone(loop, { at, dur: beats * PARTY_BEAT * 0.94, freq: freq / 2, gain: 0.1, attack: 0.04, release: 0.09, wave: "triangle", partials: [[1, 1], [2, 0.42], [3, 0.16], [4, 0.05]], wrap: true });
+  };
+  /** All of them at once, and the squeezebox plays the voice under it as well: a third lower all the way up, and home on the chord. */
+  const under = new Map([[N.F5, N.D5], [N.G5, N.E5], [N.A5, N.F5], [N.B5, N.G5], [N.C6, N.E5]]);
+  const everybody = (at, beats, freq) => {
+    musicBox(at, beats, freq * 2, 0.2);
+    steelPan(at, beats, freq, 0.34);
+    marimba(at, beats, freq, 0.33);
+    xylophone(at, beats, freq, 0.26);
+    squeezebox(at, beats, freq, 0.52);
+    squeezebox(at, beats, under.get(freq), 0.43);
+  };
+  const players = [musicBox, steelPan, marimba, squeezebox, xylophone, banjo, whistle, everybody];
+
+  for (let bar = 0; bar < PARTY_BARS; bar++) {
+    const barStart = bar * 4 * PARTY_BEAT;
+    let beat = 0;
+    for (const [length, freq] of melody[bar]) {
+      if (freq) {
+        players[bar >> 1](barStart + beat * PARTY_BEAT, length, freq);
+        last = freq;
+      }
+      beat += length;
+    }
+    const [one, two] = chords[bar];
+    for (const [half, { bass, pah }] of [one, two].entries()) {
+      const at = barStart + half * 2 * PARTY_BEAT;
+      // "Oom": the root, and its fifth if the chord stays; the octave above it carries it on a phone.
+      tone(loop, { at, dur: PARTY_BEAT * 1.1, freq: bass[half === 1 && one === two ? 1 : 0], gain: 0.23, attack: 0.008, release: 0.1, decay: 0.3, wave: "triangle", partials: [[1, 1], [2, 0.55], [3, 0.2]], wrap: true });
+      // "Pah": a light strum and a clap of soft hands.
+      pah.forEach((freq, i) => {
+        pluck(loop, { at: at + PARTY_BEAT + i * 0.01, dur: 0.3, freq, gain: 0.12, damp: 0.985, bright: 0.35, seed: seed++, wrap: true });
+        tone(loop, { at: at + PARTY_BEAT, dur: 0.24, freq, gain: 0.036, attack: 0.004, decay: 0.07, partials: MARIMBA, wrap: true });
+      });
+      for (const late of [0, 0.011, 0.024]) noise(loop, { at: at + PARTY_BEAT + late, dur: 0.09, gain: 0.055, attack: 0.004, decay: 0.022, lowpass: 2600, highpass: 800, seed: seed++ });
+    }
+    // A shaker between the beats.
+    for (let i = 0; i < 4; i++) noise(loop, { at: barStart + (i + 0.5) * PARTY_BEAT, dur: 0.06, gain: 0.022, attack: 0.008, decay: 0.018, lowpass: 7000, highpass: 3400, seed: seed++ });
+  }
+  // Up the bells where everybody takes a breath, and round again.
+  [N.E6, N.G6, N.C7].forEach((freq, i) => bell(loop, ((PARTY_BARS - 1) * 4 + 3 + i / 3) * PARTY_BEAT, freq, 0.055, 0.2, true));
+  echo(loop, PARTY_BEAT * 0.75, 0.1, true);
+  // Plucked and struck notes are all edge: the loudest moments are rounded off, so that the dance sits as loud as the islands' tunes.
+  normalize(loop, 1);
+  for (let i = 0; i < loop.length; i++) loop[i] = Math.tanh(1.9 * loop[i]);
+  normalize(loop, 0.5);
+  return padLoop(loop);
+}
+
+// ---------------------------------------------------------------------------
 // The kart's engine: a soft, low putter on a seamless loop, which the game
 // plays faster and louder as the kart speeds up
 // ---------------------------------------------------------------------------
@@ -6083,6 +6405,8 @@ function main() {
       { name: "engine-ball", samples: rollingBall(), quality: "5" },
       { name: "music-airfield", samples: airfieldMusic(), quality: "6" },
       { name: "engine-plane", samples: planeEngine(), quality: "5" },
+      { name: "music-sea", samples: seaMusic(), quality: "6" },
+      { name: "music-party", samples: partyMusic(), quality: "6" },
     ];
     for (const job of jobs) {
       const wav = join(work, `${job.name}.wav`);
@@ -6101,9 +6425,9 @@ function main() {
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
-  console.log(`\n${Object.keys(sounds).length + 24} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
+  console.log(`\n${Object.keys(sounds).length + 26} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
   console.log(
-    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon), ${TOWN_LOOP_SECONDS} s (music-town), ${RAILWAY_LOOP_SECONDS} s (music-railway), ${HARBOUR_LOOP_SECONDS} s (music-harbour), ${GARDEN_LOOP_SECONDS} s (music-garden), ${CITY_LOOP_SECONDS} s (music-city), ${CASTLE_LOOP_SECONDS} s (music-castle), ${FUNFAIR_LOOP_SECONDS} s (music-funfair), ${AIRFIELD_LOOP_SECONDS} s (music-airfield)`,
+    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon), ${TOWN_LOOP_SECONDS} s (music-town), ${RAILWAY_LOOP_SECONDS} s (music-railway), ${HARBOUR_LOOP_SECONDS} s (music-harbour), ${GARDEN_LOOP_SECONDS} s (music-garden), ${CITY_LOOP_SECONDS} s (music-city), ${CASTLE_LOOP_SECONDS} s (music-castle), ${FUNFAIR_LOOP_SECONDS} s (music-funfair), ${AIRFIELD_LOOP_SECONDS} s (music-airfield), ${SEA_LOOP_SECONDS} s (music-sea), ${PARTY_LOOP_SECONDS} s (music-party)`,
   );
   console.log(`the engine loops after ${ENGINE_PAD_SECONDS} s of lead-in: ${ENGINE_LOOP_SECONDS} s`);
 }

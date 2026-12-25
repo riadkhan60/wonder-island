@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
-import { voice } from "@/game/audio/voice";
 import { EVERYBODY, EXTRAS, HOSTS, type Passenger } from "@/game/chapter/cast";
 import { LAMBS, nameWords } from "@/game/chapter/words";
 import { useAlbum } from "@/game/state/album";
+import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
@@ -50,7 +50,7 @@ export function Credits({ upTo }: { upTo: number }) {
           <ul className="finale__names">
             {who.map((one) => (
               <li key={one.id}>
-                <button type="button" className="finale__one" onClick={() => voice.speak(one.line)}>
+                <button type="button" className="finale__one" onClick={() => gameEvents.emit("name-read", { who: one.id, line: one.line })}>
                   <Portrait who={one.who} />
                   {one.name}
                 </button>

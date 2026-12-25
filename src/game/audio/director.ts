@@ -5,6 +5,10 @@
 import { activityWords, againWords, type WordsTone } from "@/game/logic/actionWords";
 import type { ActivityEvent, ActivityGame } from "@/game/logic/activities";
 import { byTheWay } from "@/game/logic/castleWords";
+import { whereIs, type Destination } from "@/game/chapter/chapter";
+import { howManyHere } from "@/game/chapter/party";
+import type { SeaState } from "@/game/chapter/rescue";
+import { nameWords, partyWelcome, partyWords, seaWelcome, seaWords } from "@/game/chapter/words";
 import { rollSpeed } from "@/game/logic/ball";
 import { chimeRate } from "@/game/logic/chimes";
 import { KART, type KartEvent } from "@/game/logic/kart";
@@ -31,7 +35,7 @@ import { gameEvents } from "@/game/state/events";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
-import { isAirfieldGame, isFunfairGame, type GardenGameId, type JobKind, type LittleKind, type Species, type Surface, type WorldId } from "@/game/world/types";
+import { isAirfieldGame, isFunfairGame, type GardenGameId, type JobKind, type Surface } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { engineSounds, railwaySounds, steamSound } from "./railwaySounds";
 import { audio, type EngineSound, type MusicId, type PlayOptions, type SfxId } from "./audio";
@@ -41,149 +45,9 @@ import { answersCityCall, citySounds, hoverHum, hoverSounds, settlesCityCall, TU
 import { answersCastleCall, castleSounds, GETS_DOWN, GETS_UP, Hooves, ponySounds, riddenNow, settlesCastleCall } from "./castleSounds";
 import { answersFairCall, ballRoll, fairSounds, fairTurn, rideSounds, settlesFairCall } from "./funfairSounds";
 import { airfieldSounds, airfieldTurn, answersAirfieldCall, CALLED_DOWN, chuteSounds, heardFrom, JUMPS_OUT, planeHum, planeSounds, settlesAirfieldCall } from "./airfieldSounds";
+import { EVERYBODY_HOPS, isDone, partySounds, partyTurn, seaSounds, seaTurn, Sleepers, type ChapterTurn } from "./chapterSounds";
 import { voice } from "./voice";
-
-const GREETINGS: Record<Species, SfxId> = {
-  owl: "hoot",
-  duck: "quack",
-  bear: "bear",
-  penguin: "honk",
-  fox: "yip",
-  walrus: "grunt",
-  turtle: "hum",
-  crab: "click",
-  monkey: "ook",
-  hedgehog: "snuffle",
-  squirrel: "chitter",
-  raccoon: "churr",
-  triceratops: "toot",
-  stegosaurus: "coo",
-  trex: "rawr",
-  brontosaurus: "low",
-  ankylosaurus: "knock",
-  elephant: "trumpet",
-  giraffe: "munch",
-  hippo: "blub",
-  zebra: "whinny",
-  meerkat: "chirp",
-  capybara: "squeak",
-  chameleon: "blink",
-  toucan: "squawk",
-  frog: "ribbit",
-  sloth: "yawn",
-  mouse: "patter",
-  cat: "purr",
-  dog: "woof",
-  cow: "moo",
-  sheep: "baa",
-  seahorse: "neigh",
-  otter: "eep",
-  octopus: "bloop",
-  dolphin: "whistle",
-  pufferfish: "puff",
-  redpanda: "twitter",
-  snowleopard: "chuff",
-  eagle: "kee",
-  goat: "maa",
-  llama: "hmm",
-  fennec: "chatter",
-  cheetah: "cheep",
-  ostrich: "boom",
-  kangaroo: "cluck",
-  camel: "grumble",
-  donkey: "heehaw",
-  armadillo: "snort",
-  beaver: "tailslap",
-  badger: "huff",
-  pelican: "beakclap",
-  woodpecker: "rattat",
-  pig: "oink",
-  hamster: "nibble",
-  mole: "sniff",
-  deer: "bleat",
-  ferret: "dook",
-  magpie: "rattle",
-  horse: "nicker",
-  porcupine: "mumble",
-  rooster: "crow",
-  moose: "bellow",
-  puffin: "arrr",
-  albatross: "ahoy",
-  heron: "craw",
-  lobster: "snip",
-  manatee: "hoom",
-  seal: "ork",
-  flamingo: "gabble",
-  ladybird: "tickle",
-  dragonfly: "whir",
-  ant: "tictac",
-  firefly: "twinkle",
-  beetle: "brrm",
-  bee: "bumble",
-  grasshopper: "zither",
-  koala: "burr",
-  lynx: "mrrow",
-  crow: "caw",
-  gorilla: "hoho",
-  gecko: "gekko",
-  lemur: "lilt",
-  platypus: "wuffle",
-  dragon: "burble",
-  lion: "aroom",
-  tiger: "prrow",
-  swan: "whoop",
-  peacock: "peeow",
-  wolf: "awoo",
-  panda: "mip",
-  bat: "flit",
-  pangolin: "skitter",
-  possum: "tutut",
-  kiwi: "keewee",
-  tapir: "wheeoo",
-  wombat: "chortle",
-  nightingale: "warble",
-  sugarglider: "chirrup",
-  goose: "ahonk",
-  macaw: "ara",
-  stork: "clatter",
-  quokka: "skippity",
-  yak: "hrumm",
-  rhino: "snorfle",
-};
-
-/**
- * Every little one peeps, each at its own pitch: a baby mouse, the smallest of
- * them, highest, then a baby seahorse, a chick, a fennec kit, a red panda cub, a hoglet, a
- * beaver kit a little above a duckling, a capybara pup just below, a baby
- * dinosaur a little lower, then a baby turtle, and an elephant calf, the
- * biggest baby of all, lowest.
- */
-const PEEPS: Record<LittleKind, number> = {
-  duckling: 1,
-  chick: 1.22,
-  hatchling: 0.86,
-  hoglet: 1.1,
-  trike: 0.93,
-  calf: 0.78,
-  pup: 0.97,
-  mouseling: 1.34,
-  seafoal: 1.28,
-  cub: 1.16,
-  kit: 1.19,
-  beaverkit: 1.04,
-  fawn: 0.9,
-  puffling: 0.95,
-  // Smaller than any of them, and squeakier: a baby ladybird.
-  buglet: 1.42,
-  // Small, and a little shy: a joey, between a hoglet and a cub.
-  joey: 1.13,
-  // Deep, for one so small: she will be a dragon one day.
-  dragonet: 0.82,
-  // And the highest voice of them all, though not the smallest: a baby bat.
-  batling: 1.52,
-  // Next to it a baby sugar glider, small and light enough to sail from tree to tree.
-  glider: 1.47,
-};
+import { GREETINGS, LAMB, PEEPS, voiceOf } from "./voices";
 
 /** Each helping job sounds like its work, and every one of them ends in a little sparkle. */
 const JOB_SOUNDS: Record<JobKind, SfxId> = {
@@ -208,7 +72,7 @@ const JOB_SOUNDS: Record<JobKind, SfxId> = {
   spin: "pinwheel",
 };
 
-const TUNES: Record<WorldId, MusicId> = {
+const TUNES: Record<Destination, MusicId> = {
   forest: "music",
   snow: "music-snow",
   beach: "music-beach",
@@ -228,6 +92,8 @@ const TUNES: Record<WorldId, MusicId> = {
   castle: "music-castle",
   funfair: "music-funfair",
   airfield: "music-airfield",
+  sea: "music-sea",
+  party: "music-party",
 };
 
 /**
@@ -248,9 +114,6 @@ const vary = (spread: number) => 1 + (Math.random() * 2 - 1) * spread;
 
 /** The two pens' bells: the yellow one a little higher, so each pen can be told by ear. */
 const BELLS: Record<Bell, number> = { blue: 1, yellow: 1.19 };
-
-/** A lamb's baa: the sheep's own, higher. */
-const LAMB = 1.3;
 
 /** A kart's knock against something: louder the harder it hits, but always a soft bonk, never a crash. */
 function knock(speed: number): Sound {
@@ -668,8 +531,11 @@ const rolls = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind 
 /** Whether it is Buttercup, the airfield's little plane. */
 const flies = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "plane";
 
-/** The parts of the game's state that say whether, and how fast, Milo is driving. */
-type AtTheWheel = Pick<ReturnType<typeof useGameStore.getState>, "phase" | "activity" | "drive">;
+/** The parts of the game's state that say whether, and how fast, Milo is driving, or flying over the sea of the last chapter. */
+type AtTheWheel = Pick<ReturnType<typeof useGameStore.getState>, "phase" | "activity" | "drive" | "chapter" | "flight">;
+
+/** The wide sea with Milo out over it: not under the balloon's veil, nor while the game is paused. */
+const overTheSea = ({ phase, flight, chapter }: Pick<AtTheWheel, "phase" | "flight" | "chapter">): SeaState | null => (phase === "playing" && flight === null && chapter?.stage === "sea" ? chapter.sea : null);
 
 /** Whether the machine Milo drives in the world he is in is the town's digger. */
 const digs = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "digger";
@@ -688,6 +554,8 @@ const rideSound = (end: keyof typeof TUBE_SOUNDS): SfxId => (useProgressStore.ge
  * town's digger hums lower and softer.
  */
 function engineSound(state: AtTheWheel): EngineSound | null {
+  const sea = overTheSea(state);
+  if (sea) return planeHum(sea.plane);
   if (state.phase !== "playing" || !atTheWheel(state) || rides()) return null;
   const kart = kartNow(state);
   if (!kart) return null;
@@ -1125,6 +993,9 @@ function cardWords(title: string, subtitle: string): string {
   return /[.!?]$/.test(title) ? `${title} ${subtitle}` : `${title}! ${subtitle}`;
 }
 
+/** What gives way to the news that everybody has been waiting for in the last chapter, a cloud that opens its eyes or a click of the camera: all there is to be said, but for what a child has asked to have read. (A remark by the way gives way to anything.) */
+const OLD_NEWS: readonly Turn[] = ["answer", "call", "round"];
+
 /** Who has the voice while the sound is connected. */
 let live: ReturnType<typeof speechTurns> | null = null;
 
@@ -1154,23 +1025,45 @@ export function connectAudio(): () => void {
     heard.forEach(sound);
   };
   const inActionGame = () => useGameStore.getState().activity !== null;
+  /** What is said of something that happens in the last chapter. */
+  const tells = (line: string, turn: ChapterTurn) => {
+    if (turn === "now") turns.answered(OLD_NEWS);
+    turns.say(line, turn === "now" ? "answer" : turn);
+  };
+  /** Whoever Milo has come to at the party, until they have said who they are. */
+  let shy: string | null = null;
+  /** They say so as soon as nobody else is talking, if he is still beside them. */
+  const introduce = () => {
+    if (shy === null || turns.busy()) return;
+    const { chapter, dialog } = useGameStore.getState();
+    if (dialog) return;
+    if (chapter?.stage === "party" && chapter.party.near === shy) tells(nameWords(shy).line, "aside");
+    shy = null;
+  };
   /** Something found is cheered at once; during a game it is a quick word, which waits its turn behind the friends' words. */
   const cheer = (line: string) => (inActionGame() ? turns.say(line, "word") : voice.speak(line));
 
+  /** The tune of where Milo is. As the balloon sets him down the world changes first, and then the chapter: while it is under way, it is the tune of where it takes him. */
+  const tune = () => {
+    const { flight, chapter } = useGameStore.getState();
+    audio.setMusic(TUNES[flight ?? whereIs(useProgressStore.getState().world, chapter)]);
+  };
   // Each world has its own tune, wherever a change of world comes from.
-  audio.setMusic(TUNES[useProgressStore.getState().world]);
+  tune();
 
   // The kart's engine hums for as long as Milo is at the wheel, and is told only when its hum changes.
   let engine = engineSound(useGameStore.getState());
   audio.setEngine(engine);
-  // Domino's hooves are heard as she goes.
+  // Domino's hooves are heard as she goes, and the clouds snore as they breathe.
   const hooves = new Hooves();
+  const sleepers = new Sleepers();
 
   const unsubscribe = [
     useProgressStore.subscribe((state, before) => {
-      if (state.world !== before.world) audio.setMusic(TUNES[state.world]);
+      if (state.world !== before.world) tune();
     }),
     useGameStore.subscribe((state, before) => {
+      if (state.chapter?.stage !== before.chapter?.stage) tune();
       // A friend left for the title screen is not heard there.
       if (state.phase === "menu" && before.phase !== "menu") {
         turns.clear();
@@ -1181,6 +1074,8 @@ export function connectAudio(): () => void {
       else if (state.phase === "playing") later.carryOn();
       else later.clear();
       for (const hoof of hooves.step(riddenNow(state), runtime.time)) sound(hoof);
+      for (const snore of sleepers.step(overTheSea(state))) sound(snore);
+      introduce();
       const now = engineSound(state);
       if (now?.id === engine?.id && now?.rate === engine?.rate && now?.volume === engine?.volume) return;
       engine = now;
@@ -1245,7 +1140,40 @@ export function connectAudio(): () => void {
       audio.play("whoosh");
       voice.speak(welcomeLine(world, useProgressStore.getState().progress));
     }),
+    // The last chapter: out over the wide sea, at the party, and the names on its last card. What is said is what is shown.
+    gameEvents.on("chapter", ({ again }) => {
+      const { chapter } = useGameStore.getState();
+      later.clear();
+      audio.play("whoosh");
+      // The welcome takes over from whatever was still to be said where he came from.
+      if (chapter) turns.say(chapter.stage === "sea" ? seaWelcome(chapter.sea, again) : partyWelcome(again), "round");
+    }),
+    gameEvents.on("sea-event", (event) => {
+      const { chapter } = useGameStore.getState();
+      if (chapter?.stage !== "sea") return;
+      for (const heard of seaSounds(event, chapter.sea)) sound(heard);
+      if (isDone(event)) turns.answered([]);
+      const words = seaWords(event, chapter.sea);
+      if (words) tells(words.line, seaTurn(event));
+    }),
+    gameEvents.on("party-event", (event) => {
+      partySounds(event).forEach(sound);
+      if (event.type === "hello") {
+        shy = event.who;
+        introduce();
+        return;
+      }
+      const words = partyWords(event);
+      // Nobody talks over a friend whom he has come to talk with.
+      if (words && !useGameStore.getState().dialog) tells(words.line, partyTurn(event));
+    }),
+    gameEvents.on("name-read", ({ who, line }) => {
+      sound(voiceOf(who));
+      turns.say(line, "asked");
+    }),
     gameEvents.on("dialog-line", ({ speaker, text }) => {
+      if (useGameStore.getState().chapter) turns.clear();
+      shy = null;
       // The friend makes their animal sound once, when the chat begins.
       if (speaker !== lastSpeaker) {
         audio.play(GREETINGS[worldOfNpc(speaker).npc(speaker).species]);
@@ -1351,6 +1279,9 @@ export function connectAudio(): () => void {
     gameEvents.on("jump", () => {
       const swims = getWorld(useProgressStore.getState().world).swim !== undefined;
       audio.play(swims ? "paddle" : "jump", { rate: vary(0.05) });
+      // At the party everybody who is there hops with him.
+      const { chapter } = useGameStore.getState();
+      if (chapter?.stage === "party" && howManyHere(chapter.party) > 0) sound(EVERYBODY_HOPS);
     }),
     gameEvents.on("paddle", () => audio.play("paddle", { rate: vary(0.08) })),
     gameEvents.on("land", ({ speed }) => {
@@ -1363,8 +1294,8 @@ export function connectAudio(): () => void {
     gameEvents.on("bounce", () => audio.play("bounce", { rate: vary(0.05) })),
     gameEvents.on("rescued", () => audio.play("bubble")),
     gameEvents.on("ui-tap", () => audio.play("tap")),
-    // What a child asks to have read: in a game it has its turn before all others.
-    gameEvents.on("say", ({ text }) => (inActionGame() ? turns.say(text, "asked") : voice.speak(text))),
+    // What a child asks to have read: in a game, and in the last chapter, it has its turn before all others.
+    gameEvents.on("say", ({ text }) => (inActionGame() || useGameStore.getState().chapter ? turns.say(text, "asked") : voice.speak(text))),
   ];
 
   return () => {

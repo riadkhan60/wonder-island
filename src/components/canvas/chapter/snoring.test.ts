@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { GUEST_WORLDS } from "@/game/chapter/cast";
 import { HOME_LID, BOAT } from "@/game/chapter/sea";
-import { NEAR, snoresOf } from "@/game/chapter/snores";
+import { NEAR, risen, snoresOf } from "@/game/chapter/snores";
 import { RESCUE, newSea, type SeaState } from "@/game/chapter/rescue";
 import { fly } from "@/test/bigRescue";
 import { bounds, corners, facesOf, paintedIn, ready, triangles } from "@/test/models";
@@ -35,6 +35,17 @@ describe("a cloud asleep", () => {
     expect(breaths).toBeGreaterThanOrEqual(2);
     expect(breaths).toBeLessThanOrEqual(4);
     expect(cloudLook(at({}), "forest", newLook()).tall).not.toBeCloseTo(look(at({})).tall, 3);
+  });
+
+  it("is seen to breathe just as it is heard to: every one of them, and the great one", () => {
+    const sleeps = newSea([], 0);
+    const all = [...GUEST_WORLDS, "airfield"] as const;
+    for (const world of all) {
+      const tall = (now: number) => (world === "airfield" ? greatLook({ ...sleeps, now }, newLook()) : cloudLook({ ...sleeps, now }, world, newLook())).tall - 1;
+      // As far as it goes, in the middle of a breath.
+      const most = Math.max(...Array.from({ length: 160 }, (_, i) => tall(100 + i * 0.04)));
+      for (let now = 100; now < 107; now += 0.13) expect(tall(now) / most, `${world} ${now}`).toBeCloseTo(risen(world, now), 1);
+    }
   });
 
   it("wobbles for a moment whenever one of its bubbles pops", () => {

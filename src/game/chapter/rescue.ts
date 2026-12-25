@@ -56,8 +56,8 @@ export const RESCUE = {
   high: 17,
   /** Further from an island than this he is leaving it: the little ones with him hop onto their cloud. */
   leaves: 58,
-  /** The great cloud at home: she begins to circle it from this far off. It wakes at the third Hooray; and from so far out she flies straight in to it, and on under it as it floats up. */
-  great: { near: 84, ring: 52, high: 24, cheers: 3, first: 1.2, every: 0.9, byItself: 5.5, from: { far: 94, high: 14 }, low: 8, opens: 5.8 },
+  /** The great cloud at home: she begins to circle it from this far off. It wakes at the third Hooray, yawns, and leaves the ground; and from so far out she flies straight in to it, and on under it as it floats up. */
+  great: { near: 84, ring: 52, high: 24, cheers: 3, first: 1.2, every: 0.9, byItself: 5.5, from: { far: 94, high: 14 }, low: 8, yawns: 1.25, leaves: 1.4, opens: 5.8 },
 } as const;
 
 export type Stage = "asleep" | "waking" | "boarding" | "joining" | "following";

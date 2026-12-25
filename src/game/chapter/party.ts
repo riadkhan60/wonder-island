@@ -21,6 +21,8 @@ import { STAR, photoShot } from "./photo";
 import { begunBetween } from "./softLights";
 
 export const PARTY = {
+  /** The tune they dance to (scripts/generate-sounds.mjs): so long from one beat to the next. */
+  beat: 0.525,
   /** For so long he sees all of the party as he comes: at least, whatever is touched, and at the most. */
   arrives: { least: 2.4, most: 7 },
   /** The first family's cloud sets out, and then one every so many seconds. */

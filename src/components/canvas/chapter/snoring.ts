@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { GUEST_WORLDS, type GuestWorld } from "@/game/chapter/cast";
 import { RESCUE, type SeaState } from "@/game/chapter/rescue";
+import { risen } from "@/game/chapter/snores";
 import { TAU, clamp, smoothstep } from "@/game/core/math";
 import { hashString } from "@/game/core/rng";
 import { at, ball, merge, paint, paintFaces, tube, type TubeJoint } from "../lib/geometry";
@@ -26,8 +27,8 @@ export interface CloudLook {
 }
 export const newLook = (): CloudLook => ({ face: "asleep", awake: 0, tall: 1, wide: 1, up: 0, away: 0 });
 
-/** How deep a breath is, and how long one takes, asleep and awake. */
-const BREATH = { deep: 0.035, time: 4.4, light: 0.014 } as const;
+/** How deep a breath is, asleep and awake; the great cloud's is not quite so deep for its size. */
+const DEEP = { asleep: 0.035, awake: 0.014, great: 0.0245 } as const;
 /** How far a cloud wobbles when something pops, how often, and how long. */
 const WOBBLE = { far: 0.1, rate: 2.6, time: 1.1 } as const;
 /** How far it stretches at a yawn. */
@@ -62,8 +63,8 @@ export function cloudLook({ islands, now }: SeaState, world: GuestWorld, out: Cl
   const asleep = stage === "asleep";
   /** How far it is awake for its breath: it goes over from the deep one to the light one. */
   const roused = asleep ? 0 : up === null ? smoothstep(0, RESCUE.wakes, now - since) : 1;
-  const deep = BREATH.deep + (BREATH.light - BREATH.deep) * roused;
-  let tall = 1 + deep * Math.sin((now / BREATH.time + seed * 0.29) * TAU);
+  const deep = DEEP.asleep + (DEEP.awake - DEEP.asleep) * roused;
+  let tall = 1 + deep * risen(world, now);
   // The last one makes it yawn instead.
   for (const at of popped) if (at !== null && (asleep || at < since)) tall += wobble(now - at);
   out.up = out.away = 0;
@@ -77,22 +78,22 @@ export function cloudLook({ islands, now }: SeaState, world: GuestWorld, out: Cl
   return stretched(out, tall);
 }
 
-/** How a cloud looks that is wide awake and has nothing else to do, as they all are at the party. Each blinks by itself: `seed` says which one it is. */
+/** How a cloud looks that is wide awake and has nothing else to do, as they all are at the party. Each breathes and blinks by itself: `seed` says which one it is. */
 export function awakeLook<L extends CloudLook>(now: number, seed: number, out: L): L {
   out.up = out.away = 0;
   out.awake = 1;
   out.face = isBlinking(now, seed) ? "blinking" : "awake";
-  stretched(out, 1 + BREATH.light * Math.sin((now / BREATH.time + seed * 0.29) * TAU));
+  stretched(out, 1 + DEEP.awake * risen(GUEST_WORLDS[seed % GUEST_WORLDS.length], now));
   return out;
 }
 
-/** When the great cloud has yawned, when it leaves the ground, when it is up and how high it is then, and when it has floated away and how far: always before Milo, so that it smiles down at him over the airfield. */
-const GREAT = { yawns: 1.25, leaves: 1.4, up: 4.3, high: 17, gone: 5.8, away: 58 } as const;
+/** When the great cloud has yawned and when it leaves the ground, when it is up and how high it is then, and when it has floated away and how far: always before Milo, so that it smiles down at him over the airfield. */
+const GREAT = { yawns: RESCUE.great.yawns, leaves: RESCUE.great.leaves, up: 4.3, high: 17, gone: RESCUE.great.opens, away: 58 } as const;
 
 /** How the great cloud looks. */
 export function greatLook({ now, phase, since, cheers }: SeaState, out: CloudLook): CloudLook {
   const t = phase === "opening" ? now - since : phase === "done" ? Infinity : -1;
-  let tall = 1 + BREATH.deep * 0.7 * Math.sin((now / (BREATH.time * 1.3)) * TAU);
+  let tall = 1 + DEEP.great * risen("airfield", now);
   for (const at of cheers) tall += wobble(now - at) * 0.6;
   if (t >= 0) tall += STRETCH * smoothstep(0, GREAT.yawns * 0.5, t) * smoothstep(GREAT.yawns * 1.8, GREAT.yawns, t);
   out.face = t < 0 ? "asleep" : t < GREAT.yawns ? "yawning" : isBlinking(now, 99) ? "blinking" : "awake";
