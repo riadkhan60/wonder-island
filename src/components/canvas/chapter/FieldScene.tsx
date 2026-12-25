@@ -47,8 +47,9 @@ import { buildFieldTrunks, fieldTrees, placeFieldTree } from "./fieldThings";
 import { FlowerField } from "./flowerField";
 
 const SCENE = { world: FIELD_WORLD, look: FIELD_LOOK };
-/** Physics runs at a fixed 60 steps per second, as on every island. */
+/** Physics runs at a fixed 60 steps per second, as on every island; and when a picture comes late it makes up for it, but for no more than so many seconds (its own limit). */
 const PHYSICS_STEP = 1 / 60;
+const PHYSICS_MOST = 0.5;
 
 /** Friendship Field as it is just now. */
 function fieldNow(): FieldState | null {
@@ -100,7 +101,7 @@ function Running({ stock }: { stock: ChapterStock }) {
     const calm = lessMotion?.matches ?? false;
     if (going) {
       const milo = { x: view.x, y: view.y, z: view.z, yaw: player.yaw };
-      game.tickField(runtime.time, { milo, hands: handsOn(), hopped: hopped.current, touched: touched.current, calm, ready: (world) => stock.has({ kind: "family", world }) });
+      game.tickField(runtime.time, { milo, hands: handsOn(), hopped: hopped.current, touched: touched.current, calm, passed: clamp(rawDelta, 0, PHYSICS_MOST), ready: (world) => stock.has({ kind: "family", world }) });
       hopped.current = touched.current = false;
     }
     const field = fieldNow();

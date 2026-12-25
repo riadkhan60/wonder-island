@@ -53,7 +53,9 @@ function filmed(child: SeaChild, aspect: number, look: (picture: Picture) => voi
 
 const wide = 844 / 390;
 const upright = 390 / 844;
-const aspects = [...SCREENS.map(([w, h]) => w / h), upright];
+const aspects = [...new Set([...SCREENS.map(([w, h]) => w / h), upright])];
+/** One test for each of them, by its name: a whole flight takes a while to look at. */
+const eachScreen = it.each(aspects.map((aspect) => [aspect.toFixed(2), aspect] as const));
 const inside = ({ x, y, far }: { x: number; y: number; far: number }, edge = 0.95) => far > 1 && Math.abs(x) < edge && Math.abs(y) < edge;
 /** Where her middle is drawn, in a loop as well. */
 const hers = ({ plane }: SeaState) => {
@@ -142,16 +144,16 @@ describe("the camera over the sea", () => {
     expect({ ...others.go(round, parade.clouds, wide, 0, false) }).not.toEqual(first);
   });
 
-  it("has Buttercup in the picture, whatever she does and whatever the screen", () => {
-    for (const aspect of aspects) {
-      const lost: string[] = [];
-      filmed(ace, aspect, ({ sea, shot }) => {
-        const at = seen(hers(sea), shot, aspect);
-        if (!inside(at)) lost.push(`${sea.show?.kind ?? sea.phase} at ${sea.now.toFixed(1)}: ${at.x.toFixed(2)}, ${at.y.toFixed(2)}`);
-      }, newSea([], 0), 3);
-      expect(lost.slice(0, 5), aspect.toFixed(2)).toEqual([]);
-    }
-    // Loops and turns as well.
+  eachScreen("has Buttercup in the picture, whatever she does (%s)", (_, aspect) => {
+    const lost: string[] = [];
+    filmed(ace, aspect, ({ sea, shot }) => {
+      const at = seen(hers(sea), shot, aspect);
+      if (!inside(at)) lost.push(`${sea.show?.kind ?? sea.phase} at ${sea.now.toFixed(1)}: ${at.x.toFixed(2)}, ${at.y.toFixed(2)}`);
+    }, newSea([], 0), 3);
+    expect(lost.slice(0, 5)).toEqual([]);
+  });
+
+  it("has her in the picture in loops and turns as well", () => {
     const lost: string[] = [];
     filmed(wild(9), wide, ({ sea, shot }) => {
       const { x, y } = seen(hers(sea), shot, wide);
@@ -160,57 +162,53 @@ describe("the camera over the sea", () => {
     expect(lost.slice(0, 5)).toEqual([]);
   });
 
-  it("shows a cloud as it wakes, yawns and gets up, with its face", () => {
-    for (const aspect of aspects) {
-      const wrong: string[] = [];
-      let watched = 0;
-      filmed(ace, aspect, ({ sea, shot, parade }) => {
-        const { show, now } = sea;
-        if (show?.kind !== "waking") return;
-        watched++;
-        const cloud = parade.clouds[show.world];
-        const face = faceAt(show.world, cloud.boat);
-        const [sin, cos] = [Math.sin(cloud.yaw), Math.cos(cloud.yaw)];
-        const there = { x: cloud.x + face.x * cos + face.z * sin, y: cloud.y + face.y, z: cloud.z - face.x * sin + face.z * cos };
-        const at = seen(there, shot, aspect);
-        if (!inside(at, 0.9)) wrong.push(`${show.world}, ${(now - show.since).toFixed(1)} s: ${at.x.toFixed(2)}, ${at.y.toFixed(2)}`);
-        // As it yawns she flies past below, over the water, and not in front of it.
-        const her = seen(hers(sea), shot, aspect);
-        if (now - show.since < RESCUE.wakes && her.y > at.y - 0.12) wrong.push(`${show.world}, ${(now - show.since).toFixed(1)} s: she is in front of its face`);
-        // Its yawn and its smile from the front, and never its back, on its way to the shore and there.
-        const away = Math.hypot(shot.x - there.x, shot.z - there.z);
-        const front = ((shot.x - there.x) * sin + (shot.z - there.z) * cos) / away;
-        const since = now - show.since;
-        if (front < (since < RESCUE.wakes ? 0.95 : since < RESCUE.wakes + 0.8 ? 0.6 : since < 4.4 ? 0 : 0.6)) wrong.push(`${show.world}, ${since.toFixed(1)} s: from the side (${front.toFixed(2)})`);
-      }, newSea([], 0), 3);
-      expect(watched).toBeGreaterThan(200);
-      expect(wrong.slice(0, 5), aspect.toFixed(2)).toEqual([]);
-    }
+  eachScreen("shows a cloud as it wakes, yawns and gets up, with its face (%s)", (_, aspect) => {
+    const wrong: string[] = [];
+    let watched = 0;
+    filmed(ace, aspect, ({ sea, shot, parade }) => {
+      const { show, now } = sea;
+      if (show?.kind !== "waking") return;
+      watched++;
+      const cloud = parade.clouds[show.world];
+      const face = faceAt(show.world, cloud.boat);
+      const [sin, cos] = [Math.sin(cloud.yaw), Math.cos(cloud.yaw)];
+      const there = { x: cloud.x + face.x * cos + face.z * sin, y: cloud.y + face.y, z: cloud.z - face.x * sin + face.z * cos };
+      const at = seen(there, shot, aspect);
+      if (!inside(at, 0.9)) wrong.push(`${show.world}, ${(now - show.since).toFixed(1)} s: ${at.x.toFixed(2)}, ${at.y.toFixed(2)}`);
+      // As it yawns she flies past below, over the water, and not in front of it.
+      const her = seen(hers(sea), shot, aspect);
+      if (now - show.since < RESCUE.wakes && her.y > at.y - 0.12) wrong.push(`${show.world}, ${(now - show.since).toFixed(1)} s: she is in front of its face`);
+      // Its yawn and its smile from the front, and never its back, on its way to the shore and there.
+      const away = Math.hypot(shot.x - there.x, shot.z - there.z);
+      const front = ((shot.x - there.x) * sin + (shot.z - there.z) * cos) / away;
+      const since = now - show.since;
+      if (front < (since < RESCUE.wakes ? 0.95 : since < RESCUE.wakes + 0.8 ? 0.6 : since < 4.4 ? 0 : 0.6)) wrong.push(`${show.world}, ${since.toFixed(1)} s: from the side (${front.toFixed(2)})`);
+    }, newSea([], 0), 3);
+    expect(watched).toBeGreaterThan(200);
+    expect(wrong.slice(0, 5)).toEqual([]);
   });
 
-  it("shows everybody together from the front: the new cloud, its face, and Milo beside it", () => {
-    for (const aspect of aspects) {
-      const wrong: string[] = [];
-      let watched = 0;
-      filmed(ace, aspect, ({ sea, shot, parade }) => {
-        const { show, now } = sea;
-        if (show?.kind !== "joining") return;
-        watched++;
-        const cloud = parade.clouds[show.world];
-        const [sin, cos] = [Math.sin(cloud.yaw), Math.cos(cloud.yaw)];
-        const tell = (what: string) => wrong.push(`${show.world}, ${(now - show.since).toFixed(1)} s: ${what}`);
-        if (!inside(seen(hers(sea), shot, aspect), 0.92)) tell("no Milo");
-        // The edges of the deck, and the heads of those on it.
-        for (const [dx, dy, dz] of [[4.5, 0, 0], [-4.5, 0, 0], [0, 3, 0], [0, -1, 6]]) {
-          const at = seen({ x: cloud.x + dx * cos + dz * sin, y: cloud.y + dy, z: cloud.z - dx * sin + dz * cos }, shot, aspect);
-          if (now - show.since > 1.2 && !inside(at)) tell(`the cloud's ${dx}, ${dy}, ${dz} is at ${at.x.toFixed(2)}, ${at.y.toFixed(2)}`);
-        }
-        const away = Math.hypot(shot.x - cloud.x, shot.z - cloud.z);
-        if (((shot.x - cloud.x) * sin + (shot.z - cloud.z) * cos) / away < 0.6) tell("from the side");
-      }, newSea([], 0), 3);
-      expect(watched).toBeGreaterThan(400);
-      expect(wrong.slice(0, 5), aspect.toFixed(2)).toEqual([]);
-    }
+  eachScreen("shows everybody together from the front: the new cloud, its face, and Milo beside it (%s)", (_, aspect) => {
+    const wrong: string[] = [];
+    let watched = 0;
+    filmed(ace, aspect, ({ sea, shot, parade }) => {
+      const { show, now } = sea;
+      if (show?.kind !== "joining") return;
+      watched++;
+      const cloud = parade.clouds[show.world];
+      const [sin, cos] = [Math.sin(cloud.yaw), Math.cos(cloud.yaw)];
+      const tell = (what: string) => wrong.push(`${show.world}, ${(now - show.since).toFixed(1)} s: ${what}`);
+      if (!inside(seen(hers(sea), shot, aspect), 0.92)) tell("no Milo");
+      // The edges of the deck, and the heads of those on it.
+      for (const [dx, dy, dz] of [[4.5, 0, 0], [-4.5, 0, 0], [0, 3, 0], [0, -1, 6]]) {
+        const at = seen({ x: cloud.x + dx * cos + dz * sin, y: cloud.y + dy, z: cloud.z - dx * sin + dz * cos }, shot, aspect);
+        if (now - show.since > 1.2 && !inside(at)) tell(`the cloud's ${dx}, ${dy}, ${dz} is at ${at.x.toFixed(2)}, ${at.y.toFixed(2)}`);
+      }
+      const away = Math.hypot(shot.x - cloud.x, shot.z - cloud.z);
+      if (((shot.x - cloud.x) * sin + (shot.z - cloud.z) * cos) / away < 0.6) tell("from the side");
+    }, newSea([], 0), 3);
+    expect(watched).toBeGreaterThan(400);
+    expect(wrong.slice(0, 5)).toEqual([]);
   });
 
   it("goes back and up on the open sea to show the parade, and comes near again at an island", () => {

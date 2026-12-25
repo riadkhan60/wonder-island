@@ -702,6 +702,15 @@ describe("the flower picture", () => {
     expect(visit.field.stage).toBe("arrival");
     expect(visit.of("comes").length).toBeGreaterThan(5);
     expect(visit.of("blooms")).toHaveLength(0);
+    // Nor when the camera is with him already, and the rest of them are still on their way.
+    visit.go(6, (t) => {
+      visit.open = 0.2 + 0.02 * (t / 6);
+      return {};
+    });
+    expect(visit.field.stage).toBe("together");
+    expect(visit.of("comes")).toHaveLength(19);
+    expect(visit.of("all-here")).toHaveLength(0);
+    expect(visit.of("blooms")).toHaveLength(0);
     visit.settled();
     expect(visit.of("blooms")).toHaveLength(0);
     visit.open = 0.23;
@@ -770,6 +779,32 @@ describe("a family that is long in coming", () => {
     expect(visit.of("dozes")).toHaveLength(1);
     // But nobody says that everybody is there.
     expect(visit.of("all-here")).toHaveLength(0);
+  });
+
+  it("finds everybody awake: nobody dozes off while one family after another still comes, however slowly", () => {
+    const visit = new Visit();
+    visit.ready = (world) => visit.spent > 4 * WORLD_IDS.indexOf(world);
+    visit.go(4 * 19 + 6);
+    expect(visit.of("comes")).toHaveLength(19);
+    expect(visit.of("all-here")).toHaveLength(1);
+    expect(visit.of("dozes")).toHaveLength(0);
+    visit.go(24);
+    expect(visit.of("dozes")).toHaveLength(1);
+    expect(visit.of("dozes")[0].at - visit.of("comes")[18].at).toBeGreaterThan(20);
+  });
+
+  it("wakes whoever has dozed off meanwhile, as it comes at last", () => {
+    const visit = without("reef").go(60);
+    expect(visit.of("dozes")).toHaveLength(1);
+    expect(visit.field.dozes).not.toBeNull();
+    visit.ready = () => true;
+    visit.go(0.2);
+    expect(visit.of("comes")).toHaveLength(19);
+    expect(visit.of("wakes")).toHaveLength(1);
+    expect(visit.field.dozes).toBeNull();
+    visit.go(6);
+    expect(visit.of("all-here")).toHaveLength(1);
+    expect(visit.of("dozes")).toHaveLength(1);
   });
 
   it("is told of once it is there, and not in one breath with anything else", () => {

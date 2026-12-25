@@ -45,8 +45,8 @@ module.exports = async (page, h) => {
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => window.__WONDER__ && window.__WONDER__.game.getState().worldReady, null, { timeout: 120000 });
   const wrong = [];
-  /** What was heard since the last time, with the seconds from the first of it; and whether all of `should` is among it. */
-  const told = async (what, should) => {
+  /** What was heard since the last time, with the seconds from the first of it; and whether all of `should` is among it. No sound may come more than eight times in two seconds, or as often as `most` says of it. */
+  const told = async (what, should, most = {}) => {
     const all = await h.eval(() => window.__heard.splice(0));
     const from = all.length ? all[0].at : 0;
     const steps = all.filter((one) => !['step', 'crunch'].includes(one.name));
@@ -54,7 +54,7 @@ module.exports = async (page, h) => {
     for (const name of should) if (!all.some((one) => one.name === name)) wrong.push(`${what}: ${name} was never heard`);
     for (const { name, at } of steps) {
       const often = steps.filter((one) => one.name === name && one.at >= at && one.at < at + 2000).length;
-      if (name && often > 8) { wrong.push(`${what}: ${name} ${often} times in two seconds`); break; }
+      if (name && often > (most[name] ?? 8)) { wrong.push(`${what}: ${name} ${often} times in two seconds`); break; }
     }
   };
   /** Ends with an error if something that should have been heard was not, or came too thick and fast. */

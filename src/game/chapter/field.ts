@@ -351,6 +351,8 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
       // In step with the clock, not with the pictures.
       field.next = Math.max(field.next + TOGETHER.every, now);
       events.push({ type: "comes", world });
+      // Whoever hears them coming does not doze off, and wakes up.
+      wake(field, events);
     }
   }
   const there = isTime(field);
@@ -412,7 +414,7 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
     field.rung = rung;
     if (knows > field.hint) field.hint = knows;
   } else if (field.painted === null) {
-    if (rung > field.rung && field.stage === "together") events.push({ type: "blooms", n: rung });
+    if (rung > field.rung && there && field.stage === "together") events.push({ type: "blooms", n: rung });
     field.rung = rung;
     // Once most of them are there, and however fast the flowers open.
     if (knows > field.hint && there && quiet && field.told !== now && field.stage === "together" && field.call === null) {

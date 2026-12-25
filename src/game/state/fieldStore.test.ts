@@ -218,6 +218,24 @@ describe("in the field", () => {
     expect(crowd.figures.every((one) => one.speed > 3)).toBe(true);
   });
 
+  it.each([8, 5, 3, 2])("they keep up with him on a phone that draws only %i pictures a second: he goes further in one of them than the game's clock does", (fps) => {
+    gather();
+    const { player, view } = runtime;
+    // The clock goes on by a tenth of a second in a picture at the most; Milo is moved by the physics, which make up for what has been missed.
+    for (let i = 0; i < 9 * fps; i++) {
+      runtime.time += Math.min(1 / fps, 0.1);
+      const x = player.x + PLAYER.runSpeed / fps;
+      Object.assign(player, { x, y: FIELD_WORLD.groundHeight(x, player.z), yaw: Math.PI / 2 });
+      Object.assign(view, { x, y: player.y, z: player.z });
+      game().tickField(runtime.time, { milo: { ...view, yaw: player.yaw }, hands: true, hopped: false, passed: 1 / fps, ready: () => true });
+    }
+    expect(player.x).toBeGreaterThan(50);
+    const far = there().crowd.figures.map((one) => flat(one, view)).sort((a, b) => a - b);
+    expect(far[Math.floor(far.length / 2)]).toBeLessThan(12);
+    expect(far.at(-1)).toBeLessThan(24);
+    expect(far[0]).toBeGreaterThan(0.7);
+  });
+
   it("they bring paths of flowers with them from all sides, and leave the field to him: it is green until he runs", () => {
     gather();
     const paths = there().meadow.share;

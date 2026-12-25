@@ -19,4 +19,11 @@ describe("the order of the work in one picture", () => {
     expect(field).toContain("}, FRAME.crowd);");
     expect(field).toContain("updatePriority={FRAME.physics}");
   });
+
+  it("goes on for as long as the physics do, however late a picture comes: they carry him on by half a second at once, where the game's clock goes on by a tenth", () => {
+    expect(readFileSync("node_modules/@react-three/rapier/dist/react-three-rapier.esm.js", "utf8")).toContain("clamp(dt, 0, 0.5)");
+    const field = source("chapter/FieldScene.tsx");
+    expect(field).toContain("const PHYSICS_MOST = 0.5;");
+    expect(field).toContain("passed: clamp(rawDelta, 0, PHYSICS_MOST)");
+  });
 });

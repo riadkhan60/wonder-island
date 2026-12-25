@@ -288,8 +288,8 @@ interface GameState {
   tickParty: (now: number, input: PartyInput) => void;
   /** The card with the big photograph is closed: back to the party. */
   closeAlbum: () => void;
-  /** Moves Friendship Field on to this moment: everybody in it, its flowers, and what happens there. */
-  tickField: (now: number, input: Pick<FieldInput, "milo" | "hands" | "hopped" | "touched" | "calm" | "ready">) => void;
+  /** Moves Friendship Field on to this moment: everybody in it, its flowers, and what happens there. `passed` is for how long Milo has gone on since the last picture: longer than the game's clock says where pictures come slowly, and whoever follows him has to keep up. */
+  tickField: (now: number, input: Pick<FieldInput, "milo" | "hands" | "hopped" | "touched" | "calm" | "ready"> & { passed?: number }) => void;
   /** Milo calls all of them at once. */
   callEverybody: (call: CallName) => void;
   /** Somebody in the field is tapped. */
@@ -1056,7 +1056,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const busy = game.panel !== null || celebrationUp(game);
       const { state, events } = tickField(chapter.field, now, { ...input, busy, view: runtime.camera, near: crowd.nearest(milo, chapter.field.near), open: meadow.share });
       const passed = clamp(now - chapter.field.now, 0, 0.1);
-      crowd.go(state, milo, passed);
+      crowd.go(state, milo, input.passed ?? passed);
       // Wherever he is and all who are with him, flowers open; and all of them, from him outwards, once there are enough.
       meadow.tread(milo.x, milo.z);
       for (const one of crowd.figures) if (one.sows) meadow.tread(one.x, one.z);

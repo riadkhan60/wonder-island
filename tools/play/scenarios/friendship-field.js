@@ -116,8 +116,9 @@ module.exports = async (page, h) => {
     h.log('  in the field again:', await arrives('field'));
     const { share, picture } = await field();
     h.log(`  flowers: ${was.share} before, ${share} now; pictures: ${was.pictures} before, ${picture} now`);
-    // What was sown in the last few seconds may be lost, but no more than that.
-    if (share < was.share - 0.03 || picture < was.pictures) oops('it is not as it was after the page was loaded again', JSON.stringify({ ...was, open: was.open.length, share, picture }));
+    // What was sown in the last few seconds may be lost, but no more than that; and a picture that was finished is kept, and the next one begins with buds.
+    const right = what === 'looks' ? was.pictures > 0 && picture === was.pictures && share < 0.05 : share >= was.share - 0.03 && picture >= was.pictures;
+    if (!right) oops('it is not as it was after the page was loaded again', JSON.stringify({ ...was, open: was.open.length, share, picture }));
     if (!(await everybody())) oops('not everybody comes a second time');
     await plays(6);
     const { stage, call: goesOn, shot: up } = await field();
