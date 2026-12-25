@@ -301,15 +301,23 @@ module.exports = async (page, h) => {
     await h.shot(`${tag}-party`);
   }
   if (parts.includes('party') && pilot !== 'nobody') {
-    // Once round the place, between the families, with six stops right beside somebody: whoever is nearest says who they are.
-    for (const [x, z, stops] of [[-9.9, 12.4, true], [-16.6, 12, true], [-16.6, 4, true], [-8, -4], [8, -4], [15.7, 3.4, true], [14.9, 12, true], [15.8, 19.7, true], [9, 17]]) {
-      // The card with everything that was won on the way comes up as soon as they are all there: he reads it and closes it.
+    // The card with everything that was won on the way comes up as soon as they are all there: he reads it and closes it.
+    const reads = async () => {
       const card = await W(() => document.querySelector('dialog[open].sheet--party')?.innerText.replace(/\s+/g, ' ') ?? null);
       if (card) { h.log('  a card:', card); await h.shot(`${tag}-card`); }
       await cards();
-      await walk(x, z, 0.8, 9);
-      const greeted = () => { const near = window.__WONDER__.game.getState().chapter?.party?.near ?? null; return near !== null && window.__SEEN__.events.some(({ type, who }) => type === 'hello' && who === near); };
-      if (stops && !(await until(greeted, null, 15000))) oops('nobody says who they are at', x, z);
+    };
+    const greeted = () => { const near = window.__WONDER__.game.getState().chapter?.party?.near ?? null; return near !== null && window.__SEEN__.events.some(({ type, who }) => type === 'hello' && who === near); };
+    // Once round the place, between the families, with six stops right beside somebody: whoever is nearest says who they are. (If the card comes up on the way he stands still until he has closed it, and walks on.)
+    for (const [x, z, stops] of [[-9.9, 12.4, true], [-16.6, 12, true], [-16.6, 4, true], [-8, -4], [8, -4], [15.7, 3.4, true], [14.9, 12, true], [15.8, 19.7, true], [9, 17]]) {
+      let said = false;
+      for (const wait of [5000, 15000]) {
+        if (said) break;
+        await reads();
+        await walk(x, z, 0.8, 9);
+        said = !stops || (await until(greeted, null, wait));
+      }
+      if (!said) oops('nobody says who they are at', x, z);
     }
     const met = await W(() => window.__SEEN__.events.filter(({ type }) => type === 'hello').map(({ who }) => who));
     h.log(`  met ${met.length}: ${[...new Set(met)].join(', ')}`);
