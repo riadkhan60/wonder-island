@@ -16,7 +16,7 @@ import { orbit } from "@/game/logic/cameraGlide";
 import type { ShotRuntime } from "@/game/state/runtime";
 import type { Point2, Point3 } from "@/game/world/types";
 import { GUEST_WORLDS, passengersOf, type GuestWorld } from "./cast";
-import { GUESTS, PARTY_START, PARTY_WORLD, QUINNS_CAMERA, type Guest } from "./partyPlaces";
+import { GUESTS, NAMED, PARTY_START, PARTY_WORLD, QUINNS_CAMERA, type Guest } from "./partyPlaces";
 import { STAR, photoShot } from "./photo";
 import { begunBetween } from "./softLights";
 
@@ -37,6 +37,10 @@ export const PARTY = {
   /** Quinn calls for the first time so long after he may go off, and then every so often. */
   calls: 8,
   again: 40,
+  /** For so long after each call he is shown the way to her. */
+  shows: 10,
+  /** So long after a friend has talked with him she calls at the soonest. */
+  after: 1.5,
   /** So long after the last touch the photograph is taken all the same. */
   itself: 45,
   /** Everybody has leapt to their place; whoever comes later has so long for it; and so long is waited at the most for families who are not there yet. */
@@ -129,6 +133,8 @@ export interface PartyInput {
   hands: boolean;
   /** He has just hopped. */
   hopped: boolean;
+  /** He listens to a friend, or reads a card. */
+  busy?: boolean;
   /** Whether a family's shapes are ready to be drawn. */
   ready: (world: GuestWorld) => boolean;
 }
@@ -189,6 +195,18 @@ export const howManyHere = ({ came }: Pick<PartyState, "came">): number => GUEST
 /** Whether Milo goes where the child wants. */
 export function isFree({ stage }: Pick<PartyState, "stage">): boolean {
   return stage === "party" || stage === "missing" || stage === "back";
+}
+
+/** Whether the photograph is being taken or looked at: from the moment everybody goes to their places until the last card is closed. */
+export function isTaking({ stage }: Pick<PartyState, "stage">): boolean {
+  return !["arrival", "party", "leaps", "back"].includes(stage);
+}
+
+/** Whether Quinn has called him a moment ago, and he may want to know where she is. */
+export function isCalling({ stage, taken, now, says }: Pick<PartyState, "stage" | "taken" | "now" | "says">): boolean {
+  // She calls again so long after each time; and the first time sooner than that.
+  const called = says - PARTY.again;
+  return stage === "party" && taken === 0 && now - called < PARTY.shows;
 }
 
 /** Quinn is asked to take the photograph. */
@@ -255,7 +273,7 @@ export function nextName(party: Pick<PartyState, "came" | "now" | "near">, milo:
   let nearest: string | null = null;
   let least: number = PARTY.near;
   let kept = Infinity;
-  for (const guest of GUESTS) {
+  for (const guest of NAMED) {
     const far = flat(guest, milo);
     if (far > PARTY.near + PARTY.sooner) continue;
     const lands = landsAt(party, guest);
@@ -315,12 +333,13 @@ function isGathered(party: PartyState): boolean {
 }
 
 /** Moves the party on to this moment. */
-export function tickParty(before: PartyState, now: number, { milo, hands, hopped, ready }: PartyInput): { state: PartyState; events: PartyEvent[] } {
+export function tickParty(before: PartyState, now: number, { milo, hands, hopped, busy = false, ready }: PartyInput): { state: PartyState; events: PartyEvent[] } {
   const events: PartyEvent[] = [];
   const party: PartyState = { ...before, now };
   const passed = clamp(now - before.now, 0, 0.1);
-  party.idle = hands ? 0 : before.idle + passed;
-  if (hopped) party.hops = [...party.hops.slice(1 - HOPS.most), { x: milo.x, z: milo.z, at: now }];
+  // Whoever is busy is not away from the pads.
+  party.idle = hands || busy ? 0 : before.idle + passed;
+  if (hopped && !busy) party.hops = [...party.hops.slice(1 - HOPS.most), { x: milo.x, z: milo.z, at: now }];
   if (party.hops.length > 0 && now - party.hops[0].at > HOPS.last) party.hops = party.hops.slice(1);
 
   // The next family, if there is one whose turn it is. Whoever comes while the picture is being taken comes straight into it, unless it is about to click for the last time: then right afterwards.
@@ -351,6 +370,11 @@ export function tickParty(before: PartyState, now: number, { milo, hands, hopped
       if (party.asked || (party.taken === 0 && party.idle >= PARTY.itself)) {
         Object.assign(party, { asked: false, near: null, gathered: now });
         enter("gathering", { type: "gather" }, { type: "place", ...BESIDE });
+        break;
+      }
+      if (busy) {
+        // One at a time: nobody else says anything until he is done, and Quinn waits a moment longer.
+        party.says = Math.max(party.says, now + PARTY.after);
         break;
       }
       const near = nextName(party, milo);

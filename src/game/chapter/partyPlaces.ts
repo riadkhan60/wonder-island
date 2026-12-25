@@ -135,3 +135,12 @@ export const PARTY_WORLD: World = createWorld({
   mission: { ...AIRFIELD.mission, littleOnes: [], beds: undefined },
   laidGround: (x, z) => Math.max(laidGround(x, z), onTheSteps(x, z)),
 });
+
+/** Everybody who says their name when Milo comes up to them: all those, and the airfield's seven friends. */
+export const NAMED: readonly Guest[] = [
+  ...GUESTS,
+  ...HOSTS.filter((one) => one.kind === "friend").map((who): Guest => {
+    const { x, y, z, yaw } = PARTY_WORLD.npc(who.id as AirfieldFriendId);
+    return { who, x, y, z, yaw, flies: false };
+  }),
+];

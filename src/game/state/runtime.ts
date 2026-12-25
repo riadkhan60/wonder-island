@@ -144,6 +144,8 @@ export const runtime = {
   carry: null as CarryRuntime | null,
   /** Set while a game frames its own shot, as Milo races, flies or climbs; null for the usual camera. */
   shot: null as ShotRuntime | null,
+  /** What the camera has shown last, whichever shot that was, and on its way from one to the next. */
+  seen: { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 1 } as ShotRuntime,
   /**
    * Whether scenery in front of Milo melts away to keep him in view in a
    * game's own shot. Off for a shot of something else, such as skittles to

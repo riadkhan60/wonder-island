@@ -1,7 +1,7 @@
 "use client";
 
 import { TO_BRING_HOME } from "@/game/chapter/cast";
-import { howManyHere } from "@/game/chapter/party";
+import { howManyHere, isTaking } from "@/game/chapter/party";
 import { LITTLE_ONES, TREASURES, computeXp, levelProgress } from "@/game/logic/progression";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore, useWorld } from "@/game/state/progressStore";
@@ -15,7 +15,7 @@ import { Icon } from "../kit/Icon";
  * this world so far on the left (it opens the sticker book), and the pause
  * button on the right. While a game is on, and over the sea of the last
  * chapter, Leave takes the place of the count; at its party the count is of
- * the friends who have come.
+ * the friends who have come, and there is none while they are photographed.
  */
 export function Hud() {
   const progress = useProgressStore((state) => state.progress);
@@ -28,6 +28,7 @@ export function Hud() {
   // The great cloud has opened its eyes: they are on their way down to the party.
   const goingDown = useGameStore((state) => state.chapter?.stage === "sea" && (state.chapter.sea.phase === "opening" || state.chapter.sea.phase === "done"));
   const here = useGameStore((state) => (state.chapter?.stage === "party" ? howManyHere(state.chapter.party) : null));
+  const taking = useGameStore((state) => state.chapter?.stage === "party" && isTaking(state.chapter.party));
   const pause = useGameStore((state) => state.pause);
   const openPanel = useGameStore((state) => state.openPanel);
   const exitMinigame = useGameStore((state) => state.exitMinigame);
@@ -60,6 +61,9 @@ export function Hud() {
           {/* Where there is little height only the cross is drawn (see hud.css). */}
           <span className="hud__leave-word">Leave</span>
         </Button>
+      ) : taking ? (
+        // Quinn's words stand in this corner; the empty place keeps Pause where it is.
+        <span />
       ) : here !== null ? (
         <Button bare className="pill" data-counts={1} aria-label={`Sticker book. ${here} of ${TO_BRING_HOME} friends are at the party. Level ${level.level}.`} onClick={() => openPanel("goals")}>
           <LevelRing level={level.level} fraction={level.fraction} />

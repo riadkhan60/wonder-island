@@ -28,6 +28,41 @@ function rules(css: string): { selectors: string[]; sets: string }[] {
   return found;
 }
 
+/** What is wrong with the picture that a grid is drawn as, row by row: a browser takes no notice at all of one with rows of different lengths, or with a part that is not a rectangle. */
+function faultsOf(rows: readonly (readonly string[])[]): string[] {
+  const faults = rows.some((row) => row.length !== rows[0].length) ? ["rows of different lengths"] : [];
+  for (const part of new Set(rows.flat())) {
+    if (/^\.+$/.test(part)) continue;
+    const cells = rows.flatMap((row, y) => row.flatMap((one, x) => (one === part ? [{ x, y }] : [])));
+    const [xs, ys] = [cells.map(({ x }) => x), cells.map(({ y }) => y)];
+    const box = (Math.max(...xs) - Math.min(...xs) + 1) * (Math.max(...ys) - Math.min(...ys) + 1);
+    if (box !== cells.length) faults.push(`${part} is no rectangle`);
+  }
+  return faults;
+}
+
+describe("the grids in the stylesheets", () => {
+  it("are all drawn so that a browser takes them", () => {
+    const [bad, seen]: [string[], string[]] = [[], []];
+    for (const file of readdirSync(HERE).filter((name) => name.endsWith(".css"))) {
+      const css = readFileSync(join(HERE, file), "utf8").replace(/\/\*[^]*?\*\//g, "");
+      for (const [, drawn] of css.matchAll(/grid-template(?:-areas)?:([^;}]*)/g)) {
+        const rows = [...drawn.matchAll(/"([^"]*)"/g)].map(([, row]) => row.trim().split(/\s+/));
+        if (rows.length === 0) continue;
+        seen.push(file);
+        bad.push(...faultsOf(rows).map((fault) => `${file}: ${rows.map((row) => row.join(" ")).join(" / ")}: ${fault}`));
+      }
+    }
+    expect(seen.length).toBeGreaterThan(10);
+    expect(new Set(seen)).toContain("gala.css");
+    expect(bad).toEqual([]);
+    // What would be found.
+    expect(faultsOf([["said", "room", "end"], ["room", "room", "end"]])).toEqual(["room is no rectangle"]);
+    expect(faultsOf([["a", "b"], ["a"]])).toContain("rows of different lengths");
+    expect(faultsOf([["a", ".", "b"], ["a", ".", "b"]])).toEqual([]);
+  });
+});
+
 describe("the names in the stylesheets", () => {
   it("lays a class out in one stylesheet only, so that two parts of the interface never share a name", () => {
     const homes = new Map<string, Set<string>>();

@@ -4,12 +4,9 @@
  * edge to edge, whatever shape the screen is. No React in here.
  */
 import * as THREE from "three";
-import { photoShot } from "@/game/chapter/photo";
+import { PAPER, photoShot } from "@/game/chapter/photo";
 import { viewAngle } from "@/game/config/player";
 import { develop, type Renderer } from "../worlds/airfield/darkroom";
-
-/** How much wider than high the paper is, as photographs are, and how many pixels wide at the most. */
-export const PAPER = { shape: 1.5, wide: 1024 } as const;
 
 /** Quinn's camera, set up for the paper. */
 export function photoCamera(): THREE.PerspectiveCamera {

@@ -5,6 +5,7 @@ import { celebrationUp, useGameStore } from "@/game/state/gameStore";
 import type { Destination } from "@/game/chapter/chapter";
 import { getWorld } from "@/game/world/worlds";
 import { BalloonSticker, CloudSticker, StarSticker } from "./art/Stickers";
+import { PartyOverlay } from "./chapter/PartyOverlay";
 import { SeaOverlay } from "./chapter/SeaOverlay";
 import { useBalloonFlight } from "./hooks/useBalloonFlight";
 import { useGameAudio } from "./hooks/useGameAudio";
@@ -85,7 +86,7 @@ export function GameUI() {
   const inDialog = useGameStore((state) => state.dialog !== null);
   const inMinigame = useGameStore((state) => state.minigame !== null);
   const inActivity = useGameStore((state) => state.activity !== null);
-  const atSea = useGameStore((state) => state.chapter?.stage === "sea");
+  const chapter = useGameStore((state) => state.chapter?.stage ?? null);
   // A card found during a mountain game waits until the round is over.
   const celebration = useGameStore((state) => (celebrationUp(state) ? state.celebrations[0] : null));
 
@@ -103,7 +104,8 @@ export function GameUI() {
       {inGame && (inMinigame ? <MinigameOverlay /> : inDialog ? <DialogBubble /> : <PlayControls />)}
       {/* A mountain game's words and buttons. Among the lambs, the stick and jump stay too. */}
       {inGame && inActivity && <ActivityOverlay />}
-      {inGame && atSea && <SeaOverlay />}
+      {inGame && chapter === "sea" && <SeaOverlay />}
+      {inGame && chapter === "party" && <PartyOverlay />}
       {inGame && !inMinigame && !inDialog && <TunePlate />}
       {inGame && !inMinigame && !inDialog && <ShutterCard />}
       {inGame && <Toasts />}

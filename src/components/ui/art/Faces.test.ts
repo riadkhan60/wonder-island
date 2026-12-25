@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { WORLD_IDS } from "@/game/world/types";
@@ -6,6 +6,7 @@ import { getWorld } from "@/game/world/worlds";
 import { lightness } from "@/test/colours";
 import { FRIENDS } from "../../canvas/lib/palette";
 import { Face, type FaceId } from "./Faces";
+import { GUEST_FACES, type GuestId } from "./guestFaces";
 
 const face = (who: FaceId) => renderToStaticMarkup(createElement(Face, { who }));
 
@@ -34,6 +35,15 @@ describe("the portraits", () => {
         expect(faces.get(picture), `${id} has the face of another friend`).toBeUndefined();
         faces.set(picture, id);
       }
+    }
+  });
+
+  it("has those too who live on an island and are not one of its friends", () => {
+    const guests = Object.keys(GUEST_FACES) as GuestId[];
+    expect(guests.length).toBeGreaterThan(20);
+    for (const id of guests) {
+      expect(drawn(face(id)), id).toBe(renderToStaticMarkup(createElement(Fragment, null, GUEST_FACES[id].art)));
+      expect(backdrop(face(id)), id).toBe(GUEST_FACES[id].backdrop);
     }
   });
 

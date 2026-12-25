@@ -13,7 +13,7 @@ import { STAR } from "./photo";
 import { newSea, underWay, type SeaEvent, type SeaState } from "./rescue";
 import { LANDMARKS } from "./sea";
 import { littleOnesOf } from "./adrift";
-import { nameWords, partyMood, partyScript, partyWelcome, partyWords, seaByTheWay, seaHow, seaWelcome, seaWords, sukisScript } from "./words";
+import { LAMBS, nameWords, partyByTheWay, partyMood, partyScript, partyWelcome, partyWords, seaByTheWay, seaHow, seaWelcome, seaWords, sukisScript } from "./words";
 
 /** Words that would frighten, blame or hurry somebody. */
 const NEVER = /\b(wrong|fail\w*|lose|lost|bad|not|missed|mistake|oops|last place|win|won|winner|prize|crash\w*|fall|falls|falling|fell|hit|hits|shoot\w*|shot|bomb\w*|drop\w*|fire\w*|danger\w*|safe\w*|alarm|emergency|scary|hurry|quick\w*|late|slow|slowest|alone|afraid|cold|cry\w*|dark\w*|storm\w*)\b/i;
@@ -286,10 +286,18 @@ describe("what is said at the party", () => {
       const { name, line } = nameWords(lamb.id);
       checkLine(line, 40);
       expect(line).toMatch(/Lola's lambs/);
-      expect(name).toMatch(/Lola's lambs/);
+      expect(name).toBe("Lola's lamb");
     }
+    // At the very end there is one name for all six, and they say it together.
+    checkLine(LAMBS.line, 40);
+    expect(LAMBS.line).toContain(`We are ${LAMBS.name}`);
     expect(partyWords({ type: "hello", who: "olive" })!.line).toBe(nameWords("olive").line);
     expect(() => nameWords("nobody")).toThrow();
+  });
+
+  it("a name does not take the place of what Quinn calls, or of what the photograph needs him to do", () => {
+    const waits = partyOf().filter(({ event }) => partyByTheWay(event));
+    expect(new Set(waits.map(({ event }) => event.type))).toEqual(new Set(["hello"]));
   });
 
   it("he is told that somebody is missing, who it is, and where to run", () => {

@@ -7,7 +7,7 @@ import { CAMERA } from "@/game/config/player";
 import { installDebugBridge } from "@/game/debug/debugBridge";
 import { bindKeyboard } from "@/game/input/input";
 import { bindTapAssist } from "@/game/input/tapAssist";
-import { celebrationUp, useGameStore } from "@/game/state/gameStore";
+import { mayPause, useGameStore } from "@/game/state/gameStore";
 import { GameErrorBoundary } from "./GameErrorBoundary";
 import { Scene } from "./canvas/Scene";
 import { useQuality } from "./canvas/lib/useQuality";
@@ -30,9 +30,7 @@ export default function GameRoot() {
         onPause: () => {
           // The keyboard only ever pauses. The pause card closes itself with Escape, Back or a tap outside.
           const game = useGameStore.getState();
-          if (game.phase !== "playing" || game.panel !== null || celebrationUp(game)) return false;
-          // Up in the balloon there is nothing to pause.
-          if (game.flight !== null || !game.worldReady) return false;
+          if (!mayPause(game)) return false;
           game.pause();
           return true;
         },

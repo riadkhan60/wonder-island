@@ -95,7 +95,7 @@ module.exports = async (page, h) => {
         add('', '.sea .drives button', 8);
         add('the keys', '.sea .hints--action', 4);
         add('Hooray', '.sea__hooray', 9);
-        const space = document.querySelector('.sea__room');
+        const space = document.querySelector('.lead-room');
         const room = space && box(space.getBoundingClientRect());
         if (room) parts.push({ name: "the arrow's room", ...room });
         for (const [i, a] of parts.entries()) {

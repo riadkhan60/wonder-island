@@ -211,6 +211,7 @@ export function CameraRig() {
       Object.assign(now, want);
     }
 
+    Object.assign(runtime.seen, now);
     camera.position.set(now.x, now.y, now.z);
     camera.lookAt(now.lookX, now.lookY, now.lookZ);
 

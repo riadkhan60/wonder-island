@@ -1,8 +1,9 @@
 /** Where it sparkles at the party: round whoever says their name, over the golden star, and all about when everybody is in the picture. */
 import { describe, expect, it } from "vitest";
-import { newParty, type PartyEvent } from "@/game/chapter/party";
-import { GUESTS } from "@/game/chapter/partyPlaces";
+import { newParty, tickParty, type PartyEvent } from "@/game/chapter/party";
+import { GUESTS, NAMED } from "@/game/chapter/partyPlaces";
 import { GREAT_CLOUD, STAR } from "@/game/chapter/photo";
+import { sizeOf } from "@/game/chapter/sizes";
 import { PartyShown } from "./partyShown";
 import { chapterView } from "./chapterView";
 import { TINTS } from "./palette";
@@ -23,6 +24,26 @@ describe("sparkles at the party", () => {
     expect(burst.y).toBeLessThan(person.y + 3.5);
     expect(burst.count).toBeLessThanOrEqual(10);
     expect(burst.colors).toContain(TINTS.beach);
+  });
+
+  it("fly up over everybody who can say it, the airfield's own friends as well: where they stand once they are all here", () => {
+    const shown = new PartyShown();
+    let party = newParty(0, false);
+    for (let i = 1; i <= 300; i++) {
+      party = tickParty(party, i / 10, { milo: NOWHERE, hands: true, hopped: false, ready: () => true }).state;
+      shown.go(party, NOWHERE, 0.1, true, true);
+    }
+    expect(party.stage).toBe("party");
+    const wrong: string[] = [];
+    for (const { who, x, y, z } of NAMED) {
+      const [burst, ...more] = partySparkles({ type: "hello", who: who.id });
+      if (!burst || more.length > 0) wrong.push(`${who.id}: ${burst ? more.length + 1 : "none"}`);
+      else if (Math.hypot(burst.x - x, burst.z - z) > 0.6 || Math.abs(burst.y - y - sizeOf(who).tall) > 1.2) {
+        wrong.push(`${who.id}: at ${[burst.x, burst.y, burst.z].map((v) => v.toFixed(1))}, not over ${[x, y, z].map((v) => v.toFixed(1))}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(NAMED).toHaveLength(218);
   });
 
   it("are at the star when he is there, and all about when the picture with everybody in it is taken", () => {

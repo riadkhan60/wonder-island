@@ -1,10 +1,10 @@
 /** The big photograph as Quinn's camera takes it: everybody on it, right up to its edges, whatever the screen it was taken on. */
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { PHOTO_PLACES, STAR, photoShot } from "@/game/chapter/photo";
+import { PAPER, PHOTO_PLACES, STAR, photoShot } from "@/game/chapter/photo";
 import { sizeOf } from "@/game/chapter/sizes";
 import { sharedUniforms } from "../lib/materials";
-import { PAPER, photoCamera, takeGroupPhoto } from "./quinnsPhoto";
+import { photoCamera, takeGroupPhoto } from "./quinnsPhoto";
 
 /** Something like a renderer, that only notes down what it is asked to do. */
 function newRenderer(width: number, height: number, ratio: number) {

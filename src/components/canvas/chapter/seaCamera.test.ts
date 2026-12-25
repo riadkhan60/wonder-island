@@ -65,23 +65,22 @@ const hers = ({ plane }: SeaState) => {
 const comingHome = (): SeaState => ({ ...newSea(GUEST_WORLDS, 0), plane: inTheAir({ x: 0, y: 20, z: -130, yaw: 0 }) });
 
 describe("the camera over the sea", () => {
-  it("never whips round: it turns gently, or cuts", () => {
-    for (const [name, child, fps] of [
-      ["ace", ace, 60],
-      ["ace at 30", ace, 30],
-      ["keys", keys, 60],
-      ["wild", wild(4), 60],
-    ] as const) {
-      let fastest = 0;
-      const cuts: number[] = [];
-      filmed(child, wide, ({ cut, turned, sea }) => {
-        if (cut) cuts.push(sea.now);
-        else fastest = Math.max(fastest, turned);
-      }, newSea([], 0), 4, fps);
-      expect(fastest, name).toBeLessThan(125);
-      // To the others and back again, and nothing else.
-      cuts.forEach((at, i) => i > 0 && expect(at - cuts[i - 1], name).toBeGreaterThan(1.5));
-    }
+  it.each([
+    ["ace", ace, 60],
+    ["ace at 30 pictures a second", ace, 30],
+    ["keys", keys, 60],
+    ["wild", wild(4), 60],
+  ] as const)("never whips round: it turns gently, or cuts (%s)", (_, child, fps) => {
+    let fastest = 0;
+    const cuts: number[] = [];
+    filmed(child, wide, ({ cut, turned, sea }) => {
+      if (cut) cuts.push(sea.now);
+      else fastest = Math.max(fastest, turned);
+    }, newSea([], 0), 4, fps);
+    expect(fastest).toBeLessThan(125);
+    // To the others and back again, and nothing else.
+    expect(cuts.length).toBeGreaterThan(1);
+    cuts.forEach((at, i) => i > 0 && expect(at - cuts[i - 1]).toBeGreaterThan(1.5));
   });
 
   it("goes over with her when she is put into another picture, and looks at once at what it is to show", () => {

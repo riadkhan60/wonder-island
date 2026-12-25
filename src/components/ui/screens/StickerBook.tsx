@@ -1,18 +1,35 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { BADGES, BADGE_ORDER, allTunesCopied, computeXp, earnedBadges, goals, levelProgress, type Goal } from "@/game/logic/progression";
+import { GUEST_WORLDS } from "@/game/chapter/cast";
+import {
+  BADGES,
+  BADGE_ORDER,
+  allTunesCopied,
+  chapterGoals,
+  computeXp,
+  earnedBadges,
+  goals,
+  isChapterOpen,
+  levelProgress,
+  type ChapterGoal,
+  type Goal,
+  type Progress,
+} from "@/game/logic/progression";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore, useWorld } from "@/game/state/progressStore";
+import { useSettingsStore } from "@/game/state/settingsStore";
 import { voice } from "@/game/audio/voice";
 import type { JobKind, TreasureKind, World } from "@/game/world/types";
 import { GEM_RAINBOW } from "../../canvas/lib/palette";
 import {
   BadgeSticker,
+  FriendsSticker,
   GemMark,
   JobSticker,
   LittleSticker,
   MusicSticker,
+  PhotographSticker,
   PuzzleSticker,
   StarSticker,
   TreasureSticker,
@@ -30,6 +47,54 @@ function goalArt(goal: Goal, world: World): ReactNode {
   if (goal.id === "job") return <JobSticker kind={world.job.kind} />;
   if (goal.id === "tunes") return <MusicSticker world={world.id} />;
   return <PuzzleSticker id={goal.id} />;
+}
+
+interface Dots {
+  current: number;
+  total: number;
+}
+
+/** Something to do, as it stands in the list: with one dot for each time it has to be done, if nothing else is said. */
+interface Task extends Dots {
+  id: string;
+  picture: ReactNode;
+  label: string;
+  done: boolean;
+  dots?: Dots;
+}
+
+/** What there is to do in the last chapter: a dot for every island whose friends are at the party, as two hundred would be too many to count. */
+function chapterTask(goal: ChapterGoal, { chapter }: Progress): Task {
+  if (goal.id === "gather") return { ...goal, picture: <FriendsSticker />, dots: { current: chapter.home.length, total: GUEST_WORLDS.length } };
+  return { ...goal, picture: <PhotographSticker /> };
+}
+
+/** Things to do, and how far they are done. */
+function Tasks({ heading, tasks }: { heading: string; tasks: readonly Task[] }) {
+  return (
+    <>
+      <h2 className="sheet__heading">{heading}</h2>
+      <ul className="goals">
+        {tasks.map(({ id, picture, label, current, total, done, dots = { current, total } }) => (
+          <li key={id} className="goal" data-done={done || undefined}>
+            {picture}
+            <span className="goal__label">{label}</span>
+            {done ? (
+              <span className="goal__done">
+                <Icon name="check" />
+                <span className="sr-only">Done</span>
+              </span>
+            ) : (
+              <span className="goal__count">
+                {current} / {total}
+              </span>
+            )}
+            <Pips {...dots} />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
 }
 
 /** The words for a list of places: its heading, what is said of a place already done, and what a check mark means. */
@@ -109,12 +174,14 @@ function Clues({ words, clues }: { words: ClueWords; clues: readonly Clue[] }) {
 }
 
 /**
- * Milo's sticker book: his level, the things to do in the world he is in, a
- * hint for each of its hidden treasures, for each place that needs his help
- * and for its music box, and every sticker to earn on the whole island.
+ * Milo's sticker book: his level, the things to do in the world he is in (at
+ * the airfield those of the last chapter first, once it has begun), a hint
+ * for each of its hidden treasures, for each place that needs his help and
+ * for its music box, and every sticker to earn on the whole island.
  */
 export function StickerBook() {
   const progress = useProgressStore((state) => state.progress);
+  const everythingOpen = useSettingsStore((state) => state.openWorlds);
   const world = useWorld();
   const closePanel = useGameStore((state) => state.closePanel);
   const titleId = useId();
@@ -149,26 +216,11 @@ export function StickerBook() {
             </div>
           </div>
 
-          <h2 className="sheet__heading">Things to do in {world.name}</h2>
-          <ul className="goals">
-            {goals(progress, world.id).map((goal) => (
-              <li key={goal.id} className="goal" data-done={goal.done || undefined}>
-                {goalArt(goal, world)}
-                <span className="goal__label">{goal.label}</span>
-                {goal.done ? (
-                  <span className="goal__done">
-                    <Icon name="check" />
-                    <span className="sr-only">Done</span>
-                  </span>
-                ) : (
-                  <span className="goal__count">
-                    {goal.current} / {goal.total}
-                  </span>
-                )}
-                <Pips current={goal.current} total={goal.total} />
-              </li>
-            ))}
-          </ul>
+          {world.id === "airfield" && isChapterOpen(progress, everythingOpen) && (
+            <Tasks heading="The Big Rescue" tasks={chapterGoals(progress).map((goal) => chapterTask(goal, progress))} />
+          )}
+
+          <Tasks heading={`Things to do in ${world.name}`} tasks={goals(progress, world.id).map((goal) => ({ ...goal, picture: goalArt(goal, world) }))} />
 
           {world.hunt && (
             <Clues

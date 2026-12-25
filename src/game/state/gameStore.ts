@@ -967,9 +967,8 @@ export const useGameStore = create<GameState>()((set, get) => {
       const game = get();
       const { chapter } = game;
       if (chapter?.stage !== "party" || game.phase !== "playing") return;
-      // Whoever reads a card or listens to a friend is not away from the pads.
       const busy = game.panel !== null || game.dialog !== null || celebrationUp(game);
-      const { state, events } = tickParty(chapter.party, now, busy ? { ...input, hands: true, hopped: false } : input);
+      const { state, events } = tickParty(chapter.party, now, { ...input, busy });
       set({ chapter: { stage: "party", party: state } });
       announceParty(events);
       cheerKept();
@@ -1314,6 +1313,15 @@ export function minigameWords(session: Pick<MinigameSession, "feedback" | "capti
  */
 export function celebrationUp(state: Pick<GameState, "activity" | "celebrations" | "chapter">): boolean {
   return state.celebrations.length > 0 && state.activity?.status !== "playing" && !cardsWait(state.chapter);
+}
+
+/**
+ * Whether Escape or P pauses the game: while he plays, and neither a panel nor
+ * a card is up, which Escape closes. Up in the balloon there is nothing to pause.
+ */
+export function mayPause(state: Pick<GameState, "phase" | "panel" | "activity" | "celebrations" | "chapter" | "flight" | "worldReady">): boolean {
+  const lastCard = state.chapter?.stage === "party" && state.chapter.party.stage === "end";
+  return state.phase === "playing" && state.panel === null && !celebrationUp(state) && !lastCard && state.flight === null && state.worldReady;
 }
 
 /**

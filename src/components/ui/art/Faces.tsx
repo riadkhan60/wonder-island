@@ -7,11 +7,12 @@ import { CITY_FACES } from "./cityFaces";
 import { CASTLE_FACES } from "./castleArt";
 import { FUNFAIR_FACES } from "./funfairFaces";
 import { AIRFIELD_FACES } from "./airfieldFaces";
+import { GUEST_FACES, type GuestId } from "./guestFaces";
 import { spikePoints } from "./points";
 import { ANGUS, CLYDE, DAPHNE, FREDDIE, GILBERT, MAGGIE, PIPPA } from "./railwayArt";
 
-/** Portraits of Milo and his friends, in the same colours as their 3D models. */
-export type FaceId = NpcId | "milo";
+/** Portraits of Milo, his friends and everybody else who lives on the islands, in the same colours as their 3D models. */
+export type FaceId = NpcId | GuestId | "milo";
 
 const EYE = "#3b2a33";
 
@@ -1620,6 +1621,7 @@ const FACES: Record<FaceId, { backdrop: string; art: ReactNode }> = {
   ...CASTLE_FACES,
   ...FUNFAIR_FACES,
   ...AIRFIELD_FACES,
+  ...GUEST_FACES,
   milo: {
     backdrop: "#c8f0d0",
     art: (

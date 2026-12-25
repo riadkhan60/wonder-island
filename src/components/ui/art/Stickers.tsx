@@ -2938,6 +2938,15 @@ export function FriendsSticker({ className }: StickerProps) {
   );
 }
 
+/** The photograph with everybody in it. */
+export function PhotographSticker({ className }: StickerProps) {
+  return (
+    <Sticker className={className}>
+      <FamilyPhoto />
+    </Sticker>
+  );
+}
+
 /** A snore, for what is still to be popped round a sleeping cloud. */
 export function SnoreSticker({ className }: StickerProps) {
   return (

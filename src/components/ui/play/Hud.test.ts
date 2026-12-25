@@ -97,4 +97,13 @@ describe("the strip at the top", () => {
     expect(all).not.toContain("stars");
     expect(press({ chapter: party() }, "pill")).toEqual(["openPanel goals"]);
   });
+
+  it("counts nobody while the photograph is taken: that corner is for what Quinn calls, and Pause stays where it is", () => {
+    for (const stage of ["gathering", "first", "missing", "fetched", "smile", "second", "end"] as const) {
+      const html = page({ chapter: party({ stage }) });
+      expect(names(html), stage).toEqual(["Pause"]);
+      expect(html, stage).toMatch(/^<div class="hud"><span><\/span><button/);
+    }
+    for (const stage of ["arrival", "party", "leaps", "back"] as const) expect(names(page({ chapter: party({ stage }) })), stage).toHaveLength(2);
+  });
 });

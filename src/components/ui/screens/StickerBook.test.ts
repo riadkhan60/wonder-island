@@ -1,26 +1,41 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-import { BADGES, BADGE_ORDER } from "@/game/logic/progression";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GUEST_WORLDS } from "@/game/chapter/cast";
+import { BADGES, BADGE_ORDER, bringHome, createProgress, takePhotograph, type Progress } from "@/game/logic/progression";
 import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
+import { invitedProgress } from "@/test/invited";
+import { FamilyPhoto } from "../art/chapterArt";
+import { FriendsSticker } from "../art/Stickers";
 import { StickerBook } from "./StickerBook";
 
 /**
  * Rendered to text, the stores answer with the state they started with, so
- * the world Milo is in is handed to the sticker book here instead.
+ * the world Milo is in and what the child has done are handed to the sticker
+ * book here instead.
  */
-const shown = vi.hoisted(() => ({ world: "forest" as WorldId }));
+const shown = vi.hoisted(() => ({ world: "forest" as WorldId, progress: null as unknown, openWorlds: false }));
 
 vi.mock("@/game/state/progressStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/progressStore")>();
   const { getWorld: worldOf } = await import("@/game/world/worlds");
-  return { ...real, useWorld: () => worldOf(shown.world) };
+  return { ...real, useWorld: () => worldOf(shown.world), useProgressStore: (pick: (state: unknown) => unknown) => pick(shown) };
+});
+vi.mock("@/game/state/settingsStore", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/game/state/settingsStore")>();
+  return { ...real, useSettingsStore: (pick: (state: unknown) => unknown) => pick(shown) };
 });
 
-/** The sticker book as text, while Milo is in the given world and has not done anything yet. */
-function stickerBook(world: WorldId): string {
+beforeEach(() => {
+  shown.progress = createProgress();
+  shown.openWorlds = false;
+});
+
+/** The sticker book as text, while Milo is in the given world. As long as nothing else is said, he has not done anything yet. */
+function stickerBook(world: WorldId, progress?: Progress): string {
   shown.world = world;
+  if (progress) shown.progress = progress;
   return renderToStaticMarkup(createElement(StickerBook));
 }
 
@@ -50,5 +65,43 @@ describe("Milo's sticker book", () => {
     const windows = getWorld("castle").job.spots;
     expect(windows).toHaveLength(6);
     for (const { hint } of windows) expect(html).toContain(inPage(hint));
+  });
+
+  it("begins with the Big Rescue at the airfield once Suki has invited him: how many are at the party, with a dot for every island, and the big photograph", () => {
+    const RESCUE = "The Big Rescue";
+    const things = (html: string) => {
+      const [, list = ""] = html.match(new RegExp(`${RESCUE}</h2><ul[^>]*>(.*?)</ul>`)) ?? [];
+      return (list.match(/<li.*?<\/li>/g) ?? []).map((one) => ({
+        html: one,
+        // What can be read there, with a bar wherever something else begins.
+        says: one.replace(/<svg.*?<\/svg>/g, "").replace(/(<[^>]*>)+/g, "|").split("|").filter(Boolean),
+        dots: (one.match(/<i( |>)/g) ?? []).length,
+        lit: (one.match(/<i data-on/g) ?? []).length,
+      }));
+    };
+
+    const some = [...GUEST_WORLDS.slice(0, 2), "castle" as const].reduce((progress, world) => bringHome(progress, world), invitedProgress());
+    const html = stickerBook("airfield", some);
+    expect(html.indexOf(RESCUE)).toBeGreaterThan(0);
+    expect(html.indexOf(RESCUE)).toBeLessThan(html.indexOf("Things to do in Skylark Airfield"));
+    const [gather, photograph, ...more] = things(html);
+    expect(more).toEqual([]);
+    expect(gather).toMatchObject({ says: ["Fetch everybody to the party", "32 / 200"], dots: 18, lit: 3 });
+    expect(photograph).toMatchObject({ says: ["Take the big photograph", "0 / 1"], dots: 1, lit: 0 });
+    expect(gather.html).toContain(renderToStaticMarkup(createElement(FriendsSticker)));
+    expect(photograph.html).toContain(renderToStaticMarkup(createElement(FamilyPhoto)));
+
+    const all = takePhotograph(GUEST_WORLDS.reduce((progress, world) => bringHome(progress, world), invitedProgress()));
+    expect(things(stickerBook("airfield", all)).map(({ says, dots, lit }) => [says, dots, lit])).toEqual([
+      [["Fetch everybody to the party", "Done"], 18, 18],
+      [["Take the big photograph", "Done"], 1, 1],
+    ]);
+
+    // Not before, and not on the other islands: there is enough to do there.
+    expect(stickerBook("airfield", createProgress())).not.toContain(RESCUE);
+    for (const world of ["forest", "castle"] as const) expect(stickerBook(world, some), world).not.toContain(RESCUE);
+    // Where a grown-up has opened everything there is, it can be flown at once.
+    shown.openWorlds = true;
+    expect(things(stickerBook("airfield", createProgress())).map(({ says }) => says[1])).toEqual(["0 / 200", "0 / 1"]);
   });
 });

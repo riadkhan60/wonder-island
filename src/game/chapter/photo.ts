@@ -17,6 +17,9 @@ const GROUND = 1.6;
 /** Where Milo stands: on the runway, before the middle of the front row. */
 export const STAR: Point2 = { x: 0, z: -2.4 };
 
+/** The paper it is on: how much wider than high that is, as photographs are, and how many pixels wide at the most. */
+export const PAPER = { shape: 1.5, wide: 1024 } as const;
+
 export interface PhotoPlace {
   who: Passenger;
   /** Where the feet are or, for a dragonfly, the middle of her; and where they look. */

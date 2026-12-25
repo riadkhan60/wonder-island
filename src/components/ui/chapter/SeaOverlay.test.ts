@@ -126,13 +126,13 @@ describe("what there is to press over the sea", () => {
     // Nothing is left to do but to look on when it has opened its eyes, and nothing is in the way.
     const opening = page(until(round, ({ phase }) => phase === "opening"), true);
     expect(names(opening)).toEqual([]);
-    expect(opening).not.toMatch(/sea__(?:plate|map|arrow)/);
+    expect(opening).not.toMatch(/sea__plate|sea__map|lead-arrow/);
   });
 
   it("has an arrow only while he is flying himself", () => {
-    expect(page(newSea([], 0))).toContain("sea__arrow");
-    expect(page(until(besideIsland("forest"), ({ show }) => show !== null))).not.toContain("sea__arrow");
-    expect(page(until(newSea(GUEST_WORLDS, 0), ({ phase }) => phase === "round"))).not.toContain("sea__arrow");
+    expect(page(newSea([], 0))).toContain("lead-arrow");
+    expect(page(until(besideIsland("forest"), ({ show }) => show !== null))).not.toContain("lead-arrow");
+    expect(page(until(newSea(GUEST_WORLDS, 0), ({ phase }) => phase === "round"))).not.toContain("lead-arrow");
   });
 
   it("is nothing when he is not over the sea", () => {

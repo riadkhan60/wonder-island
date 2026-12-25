@@ -120,9 +120,12 @@ export const partyWelcome = (again: boolean): string => (again ? "Welcome back t
 export function nameWords(id: string): { name: string; from: string; line: string } {
   const who = passenger(id);
   const from = getWorld(who.world).name;
-  if (EXTRAS.includes(who)) return { name: "One of Lola's lambs", from, line: "Baa! I am one of Lola's lambs!" };
+  if (EXTRAS.includes(who)) return { name: "Lola's lamb", from, line: "Baa! I am one of Lola's lambs!" };
   return { name: who.name, from, line: `I am ${who.name}!` };
 }
+
+/** Among the names at the very end the six lambs, who are all called the same, are there once for all of them. */
+export const LAMBS = { name: "Lola's lambs", line: "Baa! We are Lola's lambs!" } as const;
 
 export function partyWords(event: PartyEvent): ActionWords | null {
   switch (event.type) {
@@ -152,6 +155,9 @@ export function partyWords(event: PartyEvent): ActionWords | null {
       return null;
   }
 }
+
+/** What does not take the place of words that are still being said: who somebody is stands on their plate as well. */
+export const partyByTheWay = (event: PartyEvent): boolean => event.type === "hello";
 
 // ---------------------------------------------------------------------------
 // The friends of the airfield

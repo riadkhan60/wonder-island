@@ -51,20 +51,77 @@ export function styleRules(file: string): StyleRule[] {
 const isFor = (screens: string, wide: number, high: number) =>
   screens.split(",").some((one) =>
     one.split(" and ").every((part) => {
-      const [, shape] = /\((max|min)-aspect-ratio: 1\/1\)/.exec(part) ?? [];
-      if (shape) return shape === "max" ? wide <= high : wide >= high;
+      const [, shape, across, down] = /\((max|min)-aspect-ratio: (\d+)\/(\d+)\)/.exec(part) ?? [];
+      if (shape) return shape === "max" ? wide * Number(down) <= high * Number(across) : wide * Number(down) >= high * Number(across);
       const [, edge, side, rem] = /\((max|min)-(width|height): ([\d.]+)rem\)/.exec(part) ?? [];
       const size = side === "width" ? wide : high;
       return edge === "max" ? size <= Number(rem) * 16 : edge === "min" && size >= Number(rem) * 16;
     }),
   );
 
+/** The rules that are for a screen so wide and high: to be found once, by whoever asks much of them. */
+export const rulesFor = (rules: readonly StyleRule[], wide: number, high: number): StyleRule[] =>
+  rules.filter(({ screens }) => screens.every((one) => isFor(one, wide, high))).map((rule) => ({ ...rule, screens: [] }));
+
 /** What the rules say for each selector on a screen so wide and high. */
 export function rulesAt(rules: readonly StyleRule[], wide: number, high: number): Rules {
   const all: Rules = {};
-  for (const { screens, selector, says } of rules) if (screens.every((one) => isFor(one, wide, high))) all[selector] = { ...all[selector], ...says };
+  for (const { selector, says } of rulesFor(rules, wide, high)) all[selector] = { ...all[selector], ...says };
   return all;
 }
+
+/** The parts of a value, or of a list of selectors, that stand between spaces or commas; what stands in brackets stays together. */
+export const partsOf = (value: string, between: " " | "," = " "): string[] => {
+  const parts = [""];
+  let depth = 0;
+  for (const char of value) {
+    depth += char === "(" ? 1 : char === ")" ? -1 : 0;
+    if (depth === 0 && char === between) parts.push("");
+    else parts[parts.length - 1] += char;
+  }
+  return parts.map((part) => part.trim()).filter((part) => part !== "");
+};
+
+/** Margins and paddings with each side on its own. */
+function eachSide(says: Record<string, string>): Record<string, string> {
+  const all: Record<string, string> = {};
+  for (const [name, value] of Object.entries(says)) {
+    const [first, second = first, third = first, fourth = second] = partsOf(value);
+    if (/^(margin|padding)$/.test(name)) Object.assign(all, { [`${name}-block-start`]: first, [`${name}-inline-end`]: second, [`${name}-block-end`]: third, [`${name}-inline-start`]: fourth });
+    else if (/^(margin|padding)-(inline|block)$/.test(name)) Object.assign(all, { [`${name}-start`]: first, [`${name}-end`]: second });
+    else all[name] = value;
+  }
+  return all;
+}
+
+/** How exact a selector is: its classes, attributes and states first, and then its elements. */
+function weightOf(selector: string): number {
+  let plain = selector;
+  // What stands in the brackets counts, and the brackets themselves do not.
+  while (/:(?:is|not|has)\(/.test(plain)) plain = plain.replace(/:(?:is|not|has)\(([^(),]*)[^()]*\)/g, "$1");
+  const count = (what: RegExp) => (plain.match(what) ?? []).length;
+  return 100 * count(/\.[\w-]+|\[[^\]]*\]|(?<!:):[\w-]+/g) + count(/(^|[\s>+~])[a-z][\w-]*/g);
+}
+
+/** What one thing on the page is told by all the rules that are for it, as a browser weighs them: the more exact rule holds, and of two alike the later one. `is` says whether a selector is for it. */
+export function toldTo(rules: readonly StyleRule[], wide: number, high: number, is: (selector: string) => boolean): Record<string, string> {
+  const found = rulesFor(rules, wide, high)
+    .map(({ selector, says }, order) => ({ says, order, weight: Math.max(-1, ...partsOf(selector, ",").filter(is).map(weightOf)) }))
+    .filter(({ weight }) => weight >= 0);
+  found.sort((a, b) => a.weight - b.weight || a.order - b.order);
+  return Object.assign({}, ...found.map(({ says }) => eachSide(says)));
+}
+
+/** What has been worked out already: the same few lengths are asked for again and again. */
+const sums = new Map<string, number>();
+const worked = (sum: string): number => {
+  const known = sums.get(sum);
+  if (known !== undefined) return known;
+  const clamp = (least: number, wish: number, most: number) => Math.max(least, Math.min(wish, most));
+  const is = new Function("min", "max", "clamp", `return ${sum};`)(Math.min, Math.max, clamp) as number;
+  sums.set(sum, is);
+  return is;
+};
 
 /** What a length comes to in pixels on a screen so wide and high, given what its own names stand for: so many pixels, or another length. `100%` is one of those names. */
 export function pixels(length: string, wide: number, high: number, names: Readonly<Record<string, number | string | undefined>> = {}): number {
@@ -80,6 +137,5 @@ export function pixels(length: string, wide: number, high: number, names: Readon
     .replace(/([\d.]+)vh/g, `($1 * ${high / 100})`)
     .replace(/([\d.]+)vw/g, `($1 * ${wide / 100})`)
     .replace(/([\d.]+)vmin/g, `($1 * ${Math.min(wide, high) / 100})`);
-  const clamp = (least: number, wish: number, most: number) => Math.max(least, Math.min(wish, most));
-  return new Function("min", "max", "clamp", `return ${sum};`)(Math.min, Math.max, clamp) as number;
+  return worked(sum);
 }

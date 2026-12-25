@@ -82,7 +82,7 @@
     text-align: center;
   }
 
-  .sea__room {
+  .sea .lead-room {
     grid-area: 3 / 1 / 4 / -1;
     place-self: stretch;
     margin: 0.75rem var(--sea-aside) var(--sea-below);
@@ -119,7 +119,7 @@
       grid-template-rows: minmax(calc(3.75rem + 8px), auto) minmax(0, 1fr) auto auto;
     }
 
-    .sea[data-pad="fly"] .sea__room {
+    .sea[data-pad="fly"] .lead-room {
       grid-row: 2 / 3;
     }
 
@@ -147,9 +147,12 @@
    * to in the color of the button that does it. It is moved straight on the
    * page, from the top left corner.
    * --------------------------------------------------------------------- */
-  .sea__arrow {
+  .lead-arrow {
     --arrow: var(--color-sun);
     --arrow-deep: var(--color-sun-deep);
+    /* It nods the way it points. */
+    --nod-x: 0;
+    --nod-y: 0;
 
     position: absolute;
     inset: 0 auto auto 0;
@@ -169,60 +172,76 @@
     pointer-events: none;
   }
 
-  .sea__arrow[data-placed] {
+  .lead-arrow[data-placed] {
     visibility: visible;
   }
 
-  .sea__arrow .icon {
+  .lead-arrow .icon {
     inline-size: 64%;
     block-size: 64%;
   }
 
-  .sea__arrow[data-way="left"] .icon {
+  .lead-arrow[data-way="left"] {
+    --nod-x: -1;
+  }
+
+  .lead-arrow[data-way="right"] {
+    --nod-x: 1;
+  }
+
+  .lead-arrow[data-way="up"] {
+    --nod-y: -1;
+  }
+
+  .lead-arrow[data-way="down"] {
+    --nod-y: 1;
+  }
+
+  .lead-arrow[data-way="left"] .icon {
     rotate: 180deg;
   }
 
-  .sea__arrow[data-way="up"] .icon {
+  .lead-arrow[data-way="up"] .icon {
     rotate: -90deg;
   }
 
-  .sea__arrow[data-way="down"] .icon {
+  .lead-arrow[data-way="down"] .icon {
     rotate: 90deg;
   }
 
-  .sea__arrow[data-press][data-way="left"] {
+  .lead-arrow[data-press][data-way="left"] {
     --arrow: var(--way-left);
     --arrow-deep: var(--way-left-deep);
   }
 
-  .sea__arrow[data-press][data-way="right"] {
+  .lead-arrow[data-press][data-way="right"] {
     --arrow: var(--way-right);
     --arrow-deep: var(--way-right-deep);
   }
 
-  .sea__arrow[data-press][data-way="up"] {
+  .lead-arrow[data-press][data-way="up"] {
     --arrow: var(--way-up);
     --arrow-deep: var(--way-up-deep);
   }
 
-  .sea__arrow[data-press][data-way="down"] {
+  .lead-arrow[data-press][data-way="down"] {
     --arrow: var(--way-down);
     --arrow-deep: var(--way-down-deep);
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .sea__arrow:not([data-press]) {
-      animation: sea-here 0.9s ease-in-out infinite alternate;
+    .lead-arrow:not([data-press]) {
+      animation: lead-here 0.9s ease-in-out infinite alternate;
     }
   }
 
-  @keyframes sea-here {
+  @keyframes lead-here {
     from {
-      transform: translateY(-0.35rem);
+      transform: translate(calc(-0.35rem * var(--nod-x)), calc(-0.35rem * var(--nod-y)));
     }
 
     to {
-      transform: translateY(0.1rem);
+      transform: translate(calc(0.1rem * var(--nod-x)), calc(0.1rem * var(--nod-y)));
     }
   }
 

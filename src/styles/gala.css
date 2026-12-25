@@ -1,0 +1,601 @@
+/* The party at the end of the last chapter: the name of whoever Milo is with, what is said, the two photographs, and the last card. */
+
+@layer components {
+  /* ------------------------------------------------------------------------
+   * At the party. The strip at the top has the count and Pause, and between
+   * them there is a place for a name. The arrow has the middle of the screen,
+   * where Milo is and what he runs to. What is said stands over that; or at
+   * the foot of the screen between the stick and the buttons, where they are
+   * there and it does not come up to Milo's feet.
+   * --------------------------------------------------------------------- */
+  .gala {
+    --gala-strip: minmax(calc(3.75rem + 8px), auto);
+    /* As wide as the count at its widest, with everybody there. */
+    --gala-count: 14rem;
+    --gala-end: var(--pause-size);
+    /* How far the room for the arrow stays off either side, and off the foot of the screen: over the card of keys and "Talk to …". */
+    --gala-aside: 0.5rem;
+    --gala-below: 9.75rem;
+
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template:
+      "count name end" var(--gala-strip)
+      "said said said" auto
+      "room room room" minmax(0, 1fr)
+      / var(--gala-count) minmax(0, 1fr) var(--gala-end);
+    column-gap: 0.75rem;
+    justify-items: center;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  }
+
+  .gala[data-touch] {
+    /* The stick with the patch round it, and the two buttons across from it. */
+    --gala-aside: 12.5rem;
+    --gala-below: 0.5rem;
+
+    grid-template:
+      "count name end" var(--gala-strip)
+      "room room room" minmax(0, 1fr)
+      "said said said" auto
+      / var(--gala-count) minmax(0, 1fr) var(--gala-end);
+  }
+
+  .gala[data-touch] .gala__said {
+    margin-inline: calc(var(--stick-size) + 1.75rem) 12rem;
+  }
+
+  .gala__name {
+    grid-area: name;
+    align-self: start;
+    max-inline-size: 100%;
+  }
+
+  .gala__plate {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-block-size: 3.75rem;
+    margin: 0;
+    padding: 0.3rem 0.45rem;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow:
+      0 5px 0 #c9cdee,
+      0 10px 14px rgb(var(--shadow-ink) / 0.28);
+  }
+
+  .gala__plate .face {
+    inline-size: 3.1rem;
+    block-size: 3.1rem;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .gala__who {
+    display: grid;
+    min-inline-size: 0;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  .gala__who b {
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  .gala__from {
+    color: var(--color-ink-soft);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .gala__island {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.6rem;
+    block-size: 2.6rem;
+    margin-inline-end: 0.2rem;
+    border-radius: 50%;
+  }
+
+  .gala__island .sticker {
+    inline-size: 82%;
+    block-size: 82%;
+  }
+
+  .gala__said {
+    grid-area: said;
+    margin-block-start: 0.35rem;
+    text-align: center;
+  }
+
+  /* As long as the line needs to be read, and then it makes room. */
+  .gala__said span[data-fade] {
+    animation:
+      fade-in 160ms ease-out backwards,
+      said-away 0.5s ease-in var(--stays, 3.2s) forwards;
+  }
+
+  .gala .lead-room {
+    grid-area: room;
+    place-self: stretch;
+    margin: 0.5rem var(--gala-aside) var(--gala-below);
+  }
+
+  /* With room enough the name stands in the middle of the screen. */
+  @media (min-aspect-ratio: 1/1) and (min-width: 56rem) {
+    .gala {
+      --gala-end: var(--gala-count);
+    }
+  }
+
+  /*
+   * On a phone held sideways whoever calls Milo is high up in the picture. As
+   * long as nobody's name stands between the count and Pause the arrow has
+   * that place as well, and is over them all the way there.
+   */
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
+    .gala[data-touch]:not([data-taking]):not(:has(.gala__plate)) .lead-room {
+      grid-area: count / room / room;
+      margin-block-start: 0;
+      margin-inline-start: max(var(--gala-aside), var(--gala-count) + 0.75rem);
+    }
+  }
+
+  /* Smaller windows that are wider than high. */
+  @media (min-aspect-ratio: 1/1) and (max-width: 47.99rem) {
+    .gala__plate {
+      gap: 0.45rem;
+      padding-inline: 0.35rem;
+    }
+
+    .gala__plate .face {
+      inline-size: 2.8rem;
+      block-size: 2.8rem;
+    }
+
+    .gala__who b {
+      font-size: 1.2rem;
+    }
+
+    .gala__from {
+      font-size: 0.95rem;
+    }
+
+    .gala__island {
+      inline-size: 2.3rem;
+      block-size: 2.3rem;
+    }
+  }
+
+  /* Where there is little height, or little width between the stick and the buttons. */
+  @media (max-height: 31rem), (min-aspect-ratio: 1/1) and (max-width: 47.99rem) {
+    .gala__said span {
+      padding: 0.3rem 0.9rem;
+      border-width: 3px;
+      font-size: 1.15rem;
+    }
+  }
+
+  /* In a very low window with a keyboard what is said is in the place of the name, as long as it is there: the arrow, Milo and whom he runs to need all the rest. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 26rem) {
+    .gala:not([data-touch]) {
+      grid-template:
+        "count said end" var(--gala-strip)
+        "room room room" minmax(0, 1fr)
+        / var(--gala-count) minmax(0, 1fr) var(--gala-end);
+    }
+
+    .gala:not([data-touch]) .gala__name {
+      grid-area: said;
+    }
+
+    .gala:not([data-touch]) .gala__name:has(~ .gala__said > span) {
+      opacity: 0;
+    }
+
+    .gala:not([data-touch]) .gala__said {
+      margin-block-start: 0;
+    }
+  }
+
+  /* Held upright, a name has a row of its own under the count and Pause, which is kept for it, so that nothing jumps when somebody comes near. */
+  @media (max-aspect-ratio: 1/1) {
+    .gala,
+    .gala[data-touch] {
+      grid-template:
+        "count . end" var(--gala-strip)
+        "name name name" 4.4rem
+        "said said said" auto
+        "room room room" minmax(0, 1fr)
+        / var(--gala-count) minmax(0, 1fr) var(--gala-end);
+    }
+
+    .gala[data-touch] {
+      --gala-aside: 0.5rem;
+      /* Over the stick, and over "Talk to …", which stands above the jump button. */
+      --gala-below: calc(var(--stick-size) + 3rem);
+    }
+
+    .gala[data-touch] .gala__said {
+      margin-inline: 0;
+    }
+  }
+
+  /* On the narrowest phones "Talk to …" stands straight above the jump button. */
+  @media (max-aspect-ratio: 1/1) and (max-width: 21.9rem) {
+    .gala[data-touch] {
+      --gala-below: 12.75rem;
+    }
+  }
+
+  /* On a long phone there is the room for what is said between Milo's feet and the thumbs. */
+  @media (max-aspect-ratio: 3/5) and (min-width: 22rem) and (min-height: 39rem) {
+    .gala[data-touch] {
+      grid-template:
+        "count . end" var(--gala-strip)
+        "name name name" 4.4rem
+        "room room room" minmax(0, 1fr)
+        "said said said" auto
+        ". . ." var(--gala-below)
+        / var(--gala-count) minmax(0, 1fr) var(--gala-end);
+    }
+
+    .gala[data-touch] .lead-room {
+      margin-block-end: 0.5rem;
+    }
+  }
+
+  /*
+   * While the photograph is taken nobody is counted and nobody is named: what
+   * is said stands in that corner, beside Pause. Everybody else is all over
+   * the rest of the picture, with the great cloud's face in the middle.
+   */
+  .gala[data-taking] {
+    grid-template:
+      "said end" var(--gala-strip)
+      "room room" minmax(0, 1fr)
+      / minmax(0, 1fr) var(--pause-size);
+  }
+
+  /* Its place is empty then, but it must not be outside of the grid: that would grow by it. */
+  .gala[data-taking] .gala__name {
+    grid-area: end;
+  }
+
+  .gala[data-taking] .gala__said {
+    place-self: start;
+    margin: 0;
+    text-align: start;
+  }
+
+  .gala[data-taking] .lead-room {
+    margin-block-end: var(--gala-below);
+  }
+
+  .gala[data-taking] .gala__said span {
+    margin: 0;
+    border-radius: 1.6rem;
+  }
+
+  /* Beside the words the arrow has the room up to the top of the screen: it needs that on a phone held sideways, to stand over the golden star. */
+  @media (min-aspect-ratio: 1/1) {
+    .gala[data-taking] {
+      grid-template:
+        "said room end" var(--gala-strip)
+        ". room end" minmax(0, 1fr)
+        / minmax(0, 2fr) minmax(0, 3fr) var(--pause-size);
+    }
+
+    .gala[data-taking] .lead-room {
+      margin-block-start: 0;
+      margin-inline: 0 max(0rem, var(--gala-aside) - var(--pause-size) - 0.75rem);
+    }
+  }
+
+  @media (max-height: 31rem) {
+    .gala[data-taking] .gala__said span {
+      border-radius: 1.2rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * The first photograph, held up in front of everything: a print with a
+   * white edge, and a ring round the place where nobody stands.
+   * --------------------------------------------------------------------- */
+  .photograph {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 3 / 2;
+    background: var(--color-mist);
+  }
+
+  .gala__print {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    /* As big as the screen lets it be, with a little of the party round it. */
+    inline-size: min(100% - 1.5rem, 1.5 * (100vh - 3.75rem), 52rem);
+    block-size: fit-content;
+    border: 0.6rem solid #fff;
+    border-block-end-width: 1.5rem;
+    border-radius: 0.5rem;
+    background: #fff;
+    box-shadow: 0 14px 30px rgb(var(--shadow-ink) / 0.45);
+    container-type: inline-size;
+    rotate: -2.5deg;
+  }
+
+  .gala__gap {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 5;
+    border: 0.7cqi dashed var(--color-sun);
+    border-radius: 50%;
+    background: rgb(43 42 94 / 0.32);
+    color: var(--color-sun);
+    font-size: 6.4cqi;
+    font-weight: 700;
+    line-height: 1;
+    translate: -50% -50%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .gala__plate {
+      animation: pop-in 260ms var(--ease-pop) backwards;
+    }
+
+    .gala__print {
+      animation: pop-in 420ms var(--ease-pop) backwards;
+    }
+
+    .gala__gap {
+      animation: gala-gap 0.8s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes gala-gap {
+    to {
+      scale: 1.14;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * The last card: the evening of the party, with the photograph in it like
+   * a lit window, and everybody's name beside it or under it.
+   * --------------------------------------------------------------------- */
+  .sheet--finale {
+    --finale-high: calc(100vh - 2.4rem);
+
+    inline-size: min(80rem, calc(100vw - 1.5rem));
+    padding-block: 0.8rem 1.2rem;
+  }
+
+  @supports (height: 1dvh) {
+    .sheet--finale {
+      --finale-high: calc(100dvh - 2.4rem);
+    }
+  }
+
+  .finale {
+    /* How much of its height is not the photograph's: that of what stands over and under it with a few of the names, and of its own white edge. */
+    --finale-other: 19.5rem;
+
+    display: grid;
+    grid-template: "title" auto "photo" auto "thanks" auto "names" minmax(0, 1fr) "back" auto / minmax(0, 1fr);
+    justify-items: center;
+    block-size: var(--finale-high);
+    max-block-size: none;
+    padding: 0.9rem 1rem 0.9rem;
+    background: linear-gradient(165deg, #45479a, var(--color-ink) 62%);
+    color: #fff;
+    box-shadow:
+      0 9px 0 #17163b,
+      0 26px 44px rgb(var(--shadow-ink) / 0.42);
+  }
+
+  .finale :focus-visible {
+    outline-color: #fff;
+  }
+
+  .finale__title {
+    grid-area: title;
+    margin: 0;
+    color: var(--color-sun);
+    font-size: 2.4rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .finale__photo {
+    grid-area: photo;
+    place-self: center;
+    inline-size: min(100%, 1.5 * (var(--finale-high) - var(--finale-other)));
+    margin-block: 0.4rem 0.5rem;
+    border: 0.4rem solid #fff;
+    border-radius: 0.6rem;
+    background: #fff;
+    box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
+  }
+
+  .finale__photo .photograph {
+    border-radius: 0.3rem;
+  }
+
+  .finale__thanks {
+    grid-area: thanks;
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  /* As high as there is room for: how many names there are does not make the card any higher. */
+  .finale__credits {
+    grid-area: names;
+    place-self: stretch;
+    contain: size layout paint;
+    padding-block: 0.9rem 1.5rem;
+    /* A name that is reached with a key comes to stand clear of where they fade away, with the ring round it. */
+    scroll-padding-block: calc(0.9rem + 8px) calc(1.5rem + 8px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.4) transparent;
+    mask-image: linear-gradient(transparent, #000 0.9rem calc(100% - 1.5rem), transparent);
+  }
+
+  /* Families further down than anybody can see at first are only laid out as they come. */
+  .finale__family:nth-of-type(n + 4) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 16rem;
+  }
+
+  .finale__island {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0 0 0.6rem;
+    color: var(--color-sun);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .finale__sticker {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.2rem;
+    block-size: 2.2rem;
+    border-radius: 50%;
+  }
+
+  .finale__sticker .sticker {
+    inline-size: 82%;
+    block-size: 82%;
+  }
+
+  .finale__names {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0 0.4rem 1.4rem;
+    list-style: none;
+  }
+
+  .finale__one {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-block-size: 3rem;
+    padding: 0.2rem 1rem 0.2rem 0.25rem;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.14);
+    color: inherit;
+    font: 600 1.1rem / 1.1 var(--font-sans);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .finale__one .face {
+    inline-size: 2.6rem;
+    block-size: 2.6rem;
+    border-width: 0;
+    box-shadow: none;
+  }
+
+  @media (hover: hover) {
+    .finale__one:hover {
+      background: rgb(255 255 255 / 0.24);
+    }
+  }
+
+  .finale__one:active {
+    scale: 0.96;
+  }
+
+  .finale__milo {
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding-block: 0.6rem 1.2rem;
+    color: var(--color-sun);
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .finale__milo .face {
+    inline-size: 5rem;
+    block-size: 5rem;
+  }
+
+  .finale__back {
+    grid-area: back;
+    margin-block-start: 0.4rem;
+  }
+
+  .finale__back .btn {
+    min-block-size: 3.5rem;
+    font-size: 1.4rem;
+  }
+
+  /* On a screen that is wider than high the names go by beside the photograph, which is as big as the card lets it be. */
+  @media (min-aspect-ratio: 1/1) {
+    .finale {
+      --finale-other: 2.5rem;
+
+      grid-template:
+        "photo title" auto "photo thanks" auto "photo names" minmax(7.5rem, 1fr) "photo back" auto
+        / min(60%, 1.5 * (var(--finale-high) - var(--finale-other))) minmax(0, 1fr);
+      column-gap: 1.25rem;
+      block-size: auto;
+      max-block-size: var(--finale-high);
+      padding: 1.1rem 1.25rem;
+    }
+
+    .finale__photo {
+      margin-block: 0;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
+    .finale {
+      --finale-other: 1.9rem;
+
+      column-gap: 0.9rem;
+      padding: 0.8rem 0.9rem;
+    }
+
+    .finale__title {
+      font-size: 1.7rem;
+    }
+
+    .finale__thanks {
+      font-size: 1.1rem;
+    }
+
+    .finale__island {
+      font-size: 1.1rem;
+    }
+
+    .finale__back .btn {
+      --drop: 5px;
+
+      min-block-size: 3rem;
+      font-size: 1.2rem;
+    }
+  }
+}

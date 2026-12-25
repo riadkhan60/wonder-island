@@ -23,6 +23,7 @@
   .ui {
     --leave-size: 10rem;
     --pause-size: 3.75rem;
+    --stick-size: clamp(7.25rem, 32vmin, 9.25rem);
   }
 
   .hud .hud__leave {
@@ -183,8 +184,6 @@
 
   /* A generous patch around the stick also counts, so a thumb need not land exactly. */
   .stick {
-    --stick-size: clamp(7.25rem, 32vmin, 9.25rem);
-
     display: grid;
     place-items: center;
     padding: 1.5rem 2rem 0.5rem 0.75rem;

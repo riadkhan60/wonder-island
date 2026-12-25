@@ -36,7 +36,7 @@ import { activeWorld, getWorld } from "@/game/world/worlds";
 import { airfieldMove } from "@/test/airfieldGames";
 import { invited as invitedTo } from "@/test/townGames";
 import { gameEvents, type GameEventMap } from "./events";
-import { actionNow, atTheWheel, celebrationUp, isInputBlocked, kartNow, minigameWords, notesWait, useGameStore } from "./gameStore";
+import { actionNow, atTheWheel, celebrationUp, isInputBlocked, kartNow, mayPause, minigameWords, notesWait, useGameStore } from "./gameStore";
 import { useProgressStore } from "./progressStore";
 import { runtime } from "./runtime";
 import { DEFAULT_SETTINGS, PROGRESS_STORAGE_KEY } from "./save";
@@ -111,6 +111,30 @@ describe("phases", () => {
     expect(game().phase).toBe("paused");
     game().resume();
     expect(game().phase).toBe("playing");
+  });
+
+  it("a key pauses it while he plays, and not where Escape is for something else: in the menu, under a panel or a card, or up in the balloon", () => {
+    useGameStore.setState({ worldReady: true });
+    expect(mayPause(game())).toBe(false);
+    game().play();
+    expect(mayPause(game())).toBe(true);
+    game().openPanel("goals");
+    expect(mayPause(game())).toBe(false);
+    game().closePanel();
+    expect(mayPause(game())).toBe(true);
+    // A card for his very first star.
+    game().collectStar(FOREST.stars[0].id);
+    expect(celebrationUp(game())).toBe(true);
+    expect(mayPause(game())).toBe(false);
+    game().dismissCelebration();
+    expect(mayPause(game())).toBe(true);
+    useGameStore.setState({ flight: "snow" });
+    expect(mayPause(game())).toBe(false);
+    useGameStore.setState({ flight: null, worldReady: false });
+    expect(mayPause(game())).toBe(false);
+    useGameStore.setState({ worldReady: true });
+    game().pause();
+    expect(mayPause(game())).toBe(false);
   });
 
   it("drops any open conversation or mini-game when quitting to the menu", () => {

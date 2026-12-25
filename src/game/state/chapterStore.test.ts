@@ -12,7 +12,7 @@ import { getWorld } from "@/game/world/worlds";
 import { NOTHING, ace, besideIsland, idle, type SeaChild } from "@/test/bigRescue";
 import { invitedProgress } from "@/test/invited";
 import { gameEvents, type GameEventMap } from "./events";
-import { actionNow, celebrationUp, isInputBlocked, useGameStore } from "./gameStore";
+import { actionNow, celebrationUp, isInputBlocked, mayPause, useGameStore } from "./gameStore";
 import { useProgressStore } from "./progressStore";
 import { runtime } from "./runtime";
 import { DEFAULT_SETTINGS, sanitizeProgress } from "./save";
@@ -386,15 +386,17 @@ describe("at the party", () => {
     expect(progress().chapter.photo).toBe(true);
     expect(seen.filter((event) => event.type === "click").map((event) => event.n)).toEqual([1, 2]);
     celebrate(20, {}, () => party().stage === "end");
-    // The card with the picture stays until it is closed.
+    // The card with the picture stays until it is closed. The key that closes it does not pause the game as well.
     celebrate(120, { hands: false });
     expect(party().stage).toBe("end");
+    expect(mayPause(game())).toBe(false);
     expect(isInputBlocked(game())).toBe(true);
     expect(game().celebrations).toEqual([]);
     runtime.teleport = null;
     game().closeAlbum();
     // He leaps back with all the others, and only then may he go.
     expect(party().stage).toBe("leaps");
+    expect(mayPause(game())).toBe(true);
     expect(isInputBlocked(game())).toBe(true);
     expect(runtime.teleport).toBeNull();
     celebrate(4, {}, () => party().stage === "back");

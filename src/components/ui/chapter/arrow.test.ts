@@ -6,13 +6,14 @@ import { Parade } from "@/game/chapter/parade";
 import { guide, newSea, type SeaState } from "@/game/chapter/rescue";
 import { inTheAir } from "@/game/chapter/sea";
 import { createRng, randRange } from "@/game/core/rng";
+import { onScreen } from "@/game/logic/onScreen";
 import type { PlaneInput } from "@/game/logic/plane";
 import type { ShotRuntime } from "@/game/state/runtime";
 import type { Point3 } from "@/game/world/types";
 import { fly } from "@/test/bigRescue";
 import { SCREENS } from "@/test/screen";
 import { SEA_ROOMS } from "@/test/seaRooms";
-import { SURE, arrowTo, goalPoint, lit, moved, stageOn, type ArrowPlace, type Pressing, type Stage } from "./arrow";
+import { SURE, arrowTo, follow, goalPoint, lit, moved, stageOn, type ArrowPlace, type Gliding, type Pressing, type Stage } from "./arrow";
 
 /** A camera 10 m over the sea that looks north, a little down. */
 const SHOT: ShotRuntime = { x: 0, y: 10, z: 0, lookX: 0, lookY: 8, lookZ: -20 };
@@ -102,6 +103,210 @@ describe("the arrow over the sea", () => {
     return { x: right, y: SHOT.y + ahead.y * 40 + up.y * over, z: ahead.z * 40 + up.z * over };
   }
 
+  /** Milo on the ground at the party, and the camera behind him. */
+  const MILO = { x: 0, y: 1.6, z: 0 };
+  const behind: ShotRuntime = { x: 0, y: 5.37, z: 9.27, lookX: 0, lookY: 3.3, lookZ: 0 };
+
+  it("shows somebody on foot which way to run, as he sees it: also straight back, to the camera", () => {
+    // Milo runs 10 m ahead of the camera, in the middle of the picture.
+    const milo = { x: 0, y: 0, z: -10 };
+    const onFoot = (degrees: number, far = 30, was: ArrowPlace | null = null) => {
+      const turn = (degrees * Math.PI) / 180;
+      return arrowTo({ x: milo.x + Math.sin(turn) * far, y: 4, z: milo.z - Math.cos(turn) * far }, SHOT, PHONE, was, { at: milo, top: 3.5, foot: 2 });
+    };
+    // In the picture the arrow stands over it, for him as for anybody.
+    expect(onFoot(5)).toMatchObject({ way: "down", press: null });
+    expect(onFoot(5)).toEqual(arrowTo({ x: Math.sin((5 * Math.PI) / 180) * 30, y: 4, z: -10 - Math.cos((5 * Math.PI) / 180) * 30 }, SHOT, PHONE, null));
+    for (const degrees of [50, 90, 125]) {
+      expect(onFoot(degrees), `${degrees}`).toMatchObject({ way: "right", press: "right", x: 610 });
+      expect(onFoot(-degrees), `${-degrees}`).toMatchObject({ way: "left", press: "left", x: 260 });
+    }
+    // Whoever flies has to turn round for it; he only has to run the other way.
+    for (const degrees of [155, 180, -160]) expect(onFoot(degrees), `${degrees}`).toMatchObject({ way: "down", press: "down", y: 300 });
+    // It goes by where he is, not by where the camera is: what lies between the two is behind him.
+    expect(arrowTo({ x: 0, y: 0, z: -2 }, SHOT, PHONE, null, { at: milo, top: 0, foot: 0 })).toMatchObject({ way: "down", press: "down" });
+  });
+
+  it("points to a side for him from out in the open, not from up between the count and Pause", () => {
+    const milo = { x: 0, y: 0, z: -10 };
+    const aside = (degrees: number, top: number, high = PHONE.high) => {
+      const turn = (degrees * Math.PI) / 180;
+      const stage = { ...PHONE, high, free: { ...PHONE.free, top, bottom: high - 90 } };
+      return arrowTo({ x: Math.sin(turn) * 30, y: 4, z: -10 - Math.cos(turn) * 30 }, SHOT, stage, null, { at: milo, top: 3.5, foot: 2 });
+    };
+    for (const degrees of [60, 100, -80]) {
+      // The strip along the top ends 88 points down.
+      expect(aside(degrees, 40).y - 28, `${degrees}`).toBeGreaterThan(68);
+      // It is over his ears all the same.
+      expect(aside(degrees, 40).y, `${degrees}`).toBeLessThan(0.3 * PHONE.high);
+      expect(aside(degrees, 40), `${degrees}`).toEqual(aside(degrees, 70));
+      // On a phone held upright it is as far down in its picture.
+      expect(aside(degrees, 40, 844).y / 844, `${degrees}`).toBeCloseTo(aside(degrees, 40).y / 390, 6);
+      // Where there are words over its room it keeps to its room.
+      expect(aside(degrees, 180).y, `${degrees}`).toBe(180);
+    }
+    // For whoever flies it is where it always was.
+    expect(place(off(60), null, { ...PHONE, free: { ...PHONE.free, top: 40 } })).toMatchObject({ way: "right", y: 40 });
+  });
+
+  it("is still over whoever stands only a little beside its room, and then points to the side", () => {
+    /** Somebody right over whom the arrow would be so many points beside its room. */
+    const beside = (points: number, onFoot: boolean) => {
+      const x = (((610 + points) / PHONE.wide) * 2 - 1) * 20 * Math.tan((25 * Math.PI) / 180) * (PHONE.wide / PHONE.high);
+      return arrowTo({ x, y: 9, z: -20 }, { ...SHOT, lookY: 10 }, PHONE, null, onFoot ? { at: { x: 0, y: 0, z: -10 }, top: 8, foot: 6 } : null);
+    };
+    for (const points of [2, 9, 13]) expect(beside(points, true), `${points}`).toMatchObject({ x: 610, way: "down", press: null });
+    for (const points of [16, 40]) expect(beside(points, true), `${points}`).toMatchObject({ x: 610, way: "right", press: "right" });
+    // Whoever flies has further to go, and turns first.
+    expect(beside(9, false)).toMatchObject({ x: 610, way: "right", press: "right" });
+  });
+
+  it("points straight back from right under his feet, wherever the middle of its room is", () => {
+    const back = (free: Stage["free"]) => arrowTo({ x: 0, y: 5, z: 12 }, behind, { ...PHONE, free }, null, { at: MILO, top: 3.5, foot: 1.6 });
+    expect(back(PHONE.free)).toEqual({ x: 422, y: 300, way: "down", press: "down" });
+    expect(back({ ...PHONE.free, left: 276, right: 732 })).toEqual({ x: 422, y: 300, way: "down", press: "down" });
+    expect(back({ ...PHONE.free, left: 450 })).toMatchObject({ x: 450, y: 300 });
+  });
+
+  /** How far down on the phone a place straight ahead of the camera is that is so high. */
+  const down = (y: number, far: number) => ((1 - onScreen({ x: 0, y, z: -far }, SHOT, PHONE.wide / PHONE.high).y) / 2) * PHONE.high;
+  /** Somebody 20 m ahead who reaches from `foot` to `top`, with the arrow for them as high as `y` if there is the room. */
+  const runs = (y: number, top: number, foot: number, was: ArrowPlace | null = null) => arrowTo({ x: 0, y, z: -20 }, SHOT, PHONE, was, { at: { x: 0, y: 0, z: -10 }, top, foot });
+
+  it("comes closer over whoever he runs to where the plate leaves less room, but does not stand in front of them", () => {
+    // There is the room: it stands where it is to be.
+    expect(runs(8, 7, 5)).toMatchObject({ way: "down", y: down(8, 20) - 28 });
+    // There is less: it goes no higher than it may, and is over them still.
+    expect(down(12, 20) - 28).toBeLessThan(95);
+    expect(down(11, 20)).toBeGreaterThan(95 + 28);
+    expect(runs(12, 11, 9)).toEqual({ x: 422, y: 95, way: "down", press: null });
+    // There is not enough of it: it points up at them from under their feet.
+    expect(down(12, 20)).toBeLessThan(95 + 28);
+    expect(runs(13, 12, 10)).toMatchObject({ x: 422, way: "up", press: null, y: down(10, 20) + 28 });
+    expect(runs(13, 12, 10).hides).toBeUndefined();
+    // They are behind the plate, feet and all.
+    expect(down(14.5, 20)).toBeLessThan(95 - 28);
+    expect(runs(16, 15, 14.5)).toEqual({ x: 422, y: 95, way: "up", press: null });
+  });
+
+  /** The arrow for somebody he looks at who is so far off and reaches so high; on a phone so high. */
+  const after = (far: number, tall: number, high: number, x = 0, was: ArrowPlace | null = null, free = { ...PHONE.free, bottom: high - 90 }) =>
+    arrowTo({ x, y: MILO.y + tall + 1.7, z: -far }, behind, { ...PHONE, high, free }, was, { at: MILO, top: MILO.y + tall, foot: MILO.y });
+
+  it("is not there where it would only be in front of them or of Milo: they are in the picture as they are", () => {
+    // There is the room over them on a phone that is not all too small.
+    expect(after(9, 1.9, 390)).toMatchObject({ way: "down" });
+    expect(after(9, 1.9, 390).hides).toBeUndefined();
+    // On this one there is not, and under their feet there is Milo.
+    const small = after(4, 3.4, 300);
+    expect(small).toMatchObject({ way: "up", hides: true });
+    // To the side of him there is nobody in front of whom it would be.
+    expect(after(4, 3.4, 300, 2.4)).toMatchObject({ way: "up" });
+    expect(after(4, 3.4, 300, 2.4).hides).toBeUndefined();
+    // Nor is there room under them where the buttons begin.
+    expect(after(4, 3.4, 300, 2.4, null, { ...PHONE.free, bottom: 110 })).toMatchObject({ way: "up", hides: true });
+  });
+
+  it("is not in front of anybody whichever way the camera looks", () => {
+    // The same place, with everything turned round to the east.
+    const east: ShotRuntime = { x: -9.27, y: 5.37, z: 0, lookX: 0, lookY: 3.3, lookZ: 0 };
+    const eastward = (far: number, tall: number, high: number, z = 0) =>
+      arrowTo({ x: far, y: MILO.y + tall + 1.7, z }, east, { ...PHONE, high, free: { ...PHONE.free, bottom: high - 90 } }, null, { at: MILO, top: MILO.y + tall, foot: MILO.y });
+    const hides: (true | undefined)[] = [];
+    for (const aside of [0, 1.2, 1.45, 1.6, 1.8, 2.4]) {
+      const [north, there] = [after(4, 3.4, 300, aside), eastward(4, 3.4, 300, aside)];
+      hides.push(there.hides);
+      expect(there.x, `${aside}`).toBeCloseTo(north.x, 6);
+      expect(there.y, `${aside}`).toBeCloseTo(north.y, 6);
+      expect(there.hides, `${aside}`).toBe(north.hides);
+    }
+    expect([hides[0], hides[hides.length - 1]]).toEqual([true, undefined]);
+  });
+
+  it("is not at the side in front of them either, where the room for it is narrow and they are in the picture beside it", () => {
+    const narrow = { ...PHONE.free, left: 390, right: 450, bottom: 300 };
+    // Their head is as high up as the arrow: it would be right over their face.
+    const there = after(9, 3.4, 390, 2, null, narrow);
+    expect(there).toMatchObject({ way: "right", press: "right", x: 450, hides: true });
+    // Further off to the side there is nobody behind it.
+    const beside = after(9, 3.4, 390, 5, null, narrow);
+    expect(beside).toMatchObject({ way: "right", press: "right", x: 450 });
+    expect(beside.hides).toBeUndefined();
+    // Nor where it is all over their heads.
+    expect(after(9, 1.2, 390, 2, null, narrow).hides).toBeUndefined();
+  });
+
+  it("points straight back from beside Milo where there is no room under his feet", () => {
+    const back = (degrees: number, bottom: number) => {
+      const turn = (degrees * Math.PI) / 180;
+      return arrowTo({ x: Math.sin(turn) * 12, y: 5, z: -Math.cos(turn) * 12 }, behind, { ...PHONE, free: { ...PHONE.free, bottom } }, null, { at: MILO, top: 3.5, foot: 1.6 });
+    };
+    // His feet are 265 points down on this phone.
+    expect(back(180, 300)).toMatchObject({ x: 422, y: 300, way: "down", press: "down" });
+    for (const bottom of [285, 260, 220]) {
+      for (const degrees of [165, 180, -165]) {
+        const at = back(degrees, bottom);
+        expect(at, `${degrees} ${bottom}`).toMatchObject({ way: "down", press: "down", y: bottom });
+        // Clear of him, but right beside him, and always on the same side of him.
+        expect(at.x - 422, `${degrees} ${bottom}`).toBeGreaterThan(28 + 10);
+        expect(at.x - 422, `${degrees} ${bottom}`).toBeLessThan(28 + 50);
+      }
+    }
+  });
+
+  it("makes up its mind where there is only just the room over them, or only just not", () => {
+    // Up and down by as much as somebody hops who is glad to see him.
+    for (const first of [10.6, 12.5]) {
+      let was = runs(first + 1, first, first - 1.5);
+      let changes = 0;
+      for (let i = 0; i < 80; i++) {
+        const top = 11.4 + 0.3 * Math.sin(i * 1.3);
+        const now = runs(top + 1, top, top - 1.5, was);
+        if (now.way !== was.way) changes++;
+        was = now;
+      }
+      expect(changes, `from ${first}`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("makes up its mind whether it is there at all, where it would only just be in front of Milo", () => {
+    const there = (aside: number, was: ArrowPlace | null = null) => after(4, 3.4, 300, aside, was);
+    // So far beside him it is just clear of him.
+    let [in_front, clear] = [0, 2.4];
+    expect([there(in_front).hides, there(clear).hides]).toEqual([true, undefined]);
+    for (let i = 0; i < 30; i++) {
+      const middle = (in_front + clear) / 2;
+      if (there(middle).hides) in_front = middle;
+      else clear = middle;
+    }
+    for (const first of [clear - 0.5, clear + 0.5]) {
+      let was = there(first);
+      let changes = 0;
+      for (let i = 0; i < 80; i++) {
+        const now = there(clear + 0.03 * Math.sin(i * 1.3), was);
+        if (now.hides !== was.hides) changes++;
+        was = now;
+      }
+      expect(changes, `from ${first}`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("makes up its mind for him as well, between a side and straight back", () => {
+    const milo = { x: 0, y: 0, z: -10 };
+    const at = (degrees: number, was: ArrowPlace | null) =>
+      arrowTo({ x: Math.sin((degrees * Math.PI) / 180) * 30, y: 4, z: -10 - Math.cos((degrees * Math.PI) / 180) * 30 }, SHOT, PHONE, was, { at: milo, top: 3.5, foot: 2 });
+    for (const first of [100, 175]) {
+      let was = at(first, null);
+      let changes = 0;
+      for (let i = 0; i < 80; i++) {
+        const now = at(138 + 6 * Math.sin(i * 1.3), was);
+        if (now.way !== was.way) changes++;
+        was = now;
+      }
+      expect(changes, `from ${first}`).toBeLessThanOrEqual(1);
+    }
+  });
+
   it("is always in the free part of the screen, wherever anything is", () => {
     const rng = createRng(3);
     const out: string[] = [];
@@ -147,6 +352,57 @@ describe("the arrow over the sea", () => {
       return on.x;
     };
     expect(after(20)).toBeCloseTo(after(60), 6);
+  });
+});
+
+describe("the arrow from one moment to the next", () => {
+  /** Straight ahead, so high up on the phone's screen as `y` says. */
+  const ahead = (y: number): Point3 => {
+    let [low, high] = [-60, 60];
+    for (let i = 0; i < 60; i++) {
+      const middle = (low + high) / 2;
+      if (((1 - onScreen({ x: 0, y: middle, z: -30 }, SHOT, PHONE.wide / PHONE.high).y) / 2) * PHONE.high > y) low = middle;
+      else high = middle;
+    }
+    return { x: 0, y: low, z: -30 };
+  };
+  const at = (goal: Point3, was: Gliding | null, stage = PHONE) => follow(was, { goal, shot: SHOT }, stage, 1 / 60);
+
+  it("stays the way it is where there is only just the room over it, but in another room it finds its place anew", () => {
+    const up = at(ahead(100), null);
+    expect(up.way).toBe("up");
+    const barely = ahead(95 + 28 + 6);
+    expect(at(barely, up).way).toBe("up");
+    // Something is said no more, or the phone is turned: this is another room, if only by a little.
+    expect(at(barely, up, { ...PHONE, free: { ...PHONE.free, bottom: 310 } }).way).toBe("down");
+    expect(at(barely, null).way).toBe("down");
+  });
+
+  it("does not change sides for that while she turns to what is behind her", () => {
+    const left = at(off(-170), null);
+    expect(left.press).toBe("left");
+    const wider = { ...PHONE, free: { ...PHONE.free, top: 130 } };
+    expect(at(off(175), left).press).toBe("left");
+    expect(at(off(175), left, wider).press).toBe("left");
+    expect(at(off(175), null, wider).press).toBe("right");
+  });
+
+  it("glides over into its new room, and back into the picture it comes where it belongs", () => {
+    const left = at(off(-90), null);
+    const wider = { ...PHONE, free: { ...PHONE.free, top: 155 } };
+    const lower = at(off(-90), left, wider);
+    expect(lower.y).toBeGreaterThan(95);
+    expect(lower.y).toBeLessThan(120);
+    expect(at(off(-90), lower, wider).y).toBeGreaterThan(lower.y);
+
+    // Milo is right in front of whom he runs to, and they are up at the plate.
+    const milo = { x: 0, y: 7, z: -12 };
+    const onFoot = (goal: Point3, was: Gliding | null) => follow(was, { goal, shot: SHOT, onFoot: { at: milo, top: goal.y - 0.8, foot: goal.y - 2.8 } }, PHONE, 1 / 60);
+    const gone = onFoot({ x: 0, y: 12.4, z: -20 }, null);
+    expect(gone.hides).toBe(true);
+    const back = onFoot({ x: 4, y: 8, z: -20 }, gone);
+    expect(back.hides).toBeUndefined();
+    expect(back).toMatchObject(arrowTo({ x: 4, y: 8, z: -20 }, SHOT, PHONE, null, { at: milo, top: 7.2, foot: 5.2 }));
   });
 });
 

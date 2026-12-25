@@ -61,6 +61,7 @@ can be changed:
 | `balloon-card.js` | the balloon's card at 1,820 sizes, with few, some and all worlds open, and with the last chapter begun and done | that card, or how many worlds there are |
 | `balloon-press.js` | that every ticket on that card takes Milo where it says, the last chapter's from the title screen too | that card, or how the balloon flies |
 | `sea-fit.js` | the screen over the sea of the last chapter at 39 sizes, in six moments of the flight; with `SAFE=47` beside a notch | that screen or its styles |
+| `party-fit.js` | the screen at the party of the last chapter at 39 sizes, in nine moments of it: what is said, the arrow, the photograph and the last card; with `SAFE=47` beside a notch | that screen or its styles, or how the camera follows Milo |
 | `counters-fit.js` | the bar along the top, with one to three things to count | what a world counts, or the bar's styles |
 | `notes-fit.js` | the note for something just found, beside or below the bar | a little one's name, or those styles |
 | `title-fit.js` | the title screen, with the longest level name | a level's name, or the title screen |

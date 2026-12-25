@@ -3,17 +3,17 @@ import { CAMERA, PLAYER } from "@/game/config/player";
 import { orbit } from "@/game/logic/cameraGlide";
 import { crowns, solids } from "@/game/world/clearance";
 import type { Point3 } from "@/game/world/types";
-import { GUEST_WORLDS, TO_BRING_HOME, passengersOf, type GuestWorld } from "./cast";
-import { COMING, PARTY, askForPhoto, closeAlbum, howManyHere, isFree, leapAt, leaptTo, newParty, nextName, partyShot, rippleAt, tickParty, type PartyEvent, type PartyInput, type PartyState } from "./party";
-import { FAMILY_PLACES, GUESTS, PARTY_START, PARTY_WORLD, QUINNS_CAMERA } from "./partyPlaces";
+import { EVERYBODY, EXTRAS, GUEST_WORLDS, HOSTS, TO_BRING_HOME, passengersOf, type GuestWorld } from "./cast";
+import { COMING, PARTY, askForPhoto, closeAlbum, howManyHere, isCalling, isFree, leapAt, leaptTo, newParty, nextName, partyShot, rippleAt, tickParty, type PartyEvent, type PartyInput, type PartyState } from "./party";
+import { FAMILY_PLACES, GUESTS, NAMED, PARTY_START, PARTY_WORLD, QUINNS_CAMERA } from "./partyPlaces";
 import { SCREENS, seen } from "@/test/screen";
 import { GREAT_CLOUD, PHOTO_PLACES, STAR, photoShot } from "./photo";
 
 const START: Point3 = { x: PARTY_START.x, y: PARTY_START.y, z: PARTY_START.z };
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** What a pretend child does: where they want to go, or nowhere; and whether they hop. */
-type Child = (party: PartyState, milo: Point3, now: number) => { to?: { x: number; z: number }; hop?: boolean; ask?: boolean; close?: boolean };
+/** What a pretend child does: where they want to go, or nowhere; whether they hop; and whether a friend talks with them, or a card is up. */
+type Child = (party: PartyState, milo: Point3, now: number) => { to?: { x: number; z: number }; hop?: boolean; ask?: boolean; close?: boolean; busy?: boolean };
 const idle: Child = () => ({});
 /** Goes to Quinn at once, to the star as soon as he can, and closes the last card after a while. */
 const keen: Child = (party, milo, now) => {
@@ -31,7 +31,7 @@ function visit(child: Child, { seconds = 90, fps = 30, taken = false, ready = ()
   const stages: { stage: string; at: number }[] = [{ stage: party.stage, at: 0 }];
   for (let i = 1; i <= seconds * fps; i++) {
     const now = 100 + i / fps;
-    const { to, hop, ask, close } = child(party, milo, now);
+    const { to, hop, ask, close, busy = false } = child(party, milo, now);
     const free = isFree(party);
     if (free && to && flat(milo, to) > 0.05) {
       const step = Math.min(PLAYER.runSpeed / fps, flat(milo, to));
@@ -39,7 +39,7 @@ function visit(child: Child, { seconds = 90, fps = 30, taken = false, ready = ()
     }
     if (ask) party = askForPhoto(party);
     if (close) party = closeAlbum(party);
-    const input: PartyInput = { milo, hands: Boolean(to || hop), hopped: Boolean(free && hop), ready: (world) => ready(world, now - 100) };
+    const input: PartyInput = { milo, hands: Boolean(to || hop), hopped: Boolean(free && hop), busy, ready: (world) => ready(world, now - 100) };
     const next = tickParty(party, now, input);
     party = next.state;
     for (const event of next.events) {
@@ -147,6 +147,14 @@ describe("names at the party", () => {
     for (const guest of GUESTS) expect(nextName(here, guest), guest.who.id).toBe(guest.who.id);
   });
 
+  it("all two hundred and eighteen of them have one to say, the friends who live here as well", () => {
+    expect(NAMED.map(({ who }) => who.id).sort()).toEqual([...EVERYBODY, ...HOSTS, ...EXTRAS].map(({ id }) => id).sort());
+    for (const npc of PARTY_WORLD.npcs) {
+      expect(NAMED.find(({ who }) => who.id === npc.id), npc.id).toMatchObject({ x: npc.x, y: npc.y, z: npc.z, yaw: npc.yaw, flies: false });
+      expect(nextName(here, { x: npc.x + 1, z: npc.z + 1 }), npc.id).toBe(npc.id);
+    }
+  });
+
   it("nobody of a family that has not come yet, or is only just hopping off its cloud", () => {
     expect(nextName(all, rosie)).toBeNull();
     expect(nextName({ ...here, came: { ...here.came, forest: -1 } }, rosie)).toBeNull();
@@ -177,6 +185,22 @@ describe("names at the party", () => {
     const said = events.flatMap((event) => (event.type === "hello" ? [event.at] : []));
     expect(said.length).toBeGreaterThan(40);
     for (let i = 1; i < said.length; i++) expect(said[i] - said[i - 1]).toBeGreaterThan(1.1);
+  });
+
+  it("nobody does, and Quinn does not call, while he listens to a friend or reads a card; but she does soon after", () => {
+    // He goes past a whole family, and all the time a friend talks to him.
+    const { events, party } = visit((_, __, now) => ({ to: GUESTS[Math.floor(now) % 6], busy: now >= 107 && now < 150 }), { seconds: 60 });
+    const said = events.filter((event) => event.type === "hello" || event.type === "calls").map((event) => event.at);
+    expect(said.filter((at) => at > 7 && at < 50)).toEqual([]);
+    const call = events.find((event) => event.type === "calls")!.at;
+    expect(call).toBeGreaterThan(50.5);
+    expect(call).toBeLessThan(53);
+    // And he was not away from the pads for all that time.
+    expect(party.stage).toBe("party");
+    const quiet = visit((_, __, now) => ({ busy: now >= 108 && now < 200 }), { seconds: 100 });
+    expect(quiet.party.stage).toBe("party");
+    // Nor does he hop.
+    expect(visit(() => ({ busy: true, hop: true }), { seconds: 12 }).party.hops).toEqual([]);
   });
 
   it("and nobody while everybody is at the photograph", () => {
@@ -275,6 +299,38 @@ describe("the photograph", () => {
     const calls = events.filter((event) => event.type === "calls").map((event) => event.at);
     expect(calls[0]).toBeLessThan(12);
     for (let i = 1; i < calls.length; i++) expect(calls[i] - calls[i - 1]).toBeGreaterThan(30);
+  });
+
+  it("is shown the way to for some seconds after every call, but not before the first one, nor once it is taken", () => {
+    const busy: Child = (party, milo) => ({ to: { x: milo.x > 0 ? -6 : 6, z: 20 } });
+    const calling: { at: number; on: boolean }[] = [];
+    const { events } = visit((party, milo, now) => {
+      if (calling[calling.length - 1]?.on !== isCalling(party)) calling.push({ at: now - 100, on: isCalling(party) });
+      return busy(party, milo, now);
+    }, { seconds: 140 });
+    const calls = events.filter((event) => event.type === "calls").map((event) => event.at);
+    expect(calls.length).toBeGreaterThan(2);
+    expect(calling[0]).toMatchObject({ on: false });
+    const begins = calling.filter(({ on }) => on).map(({ at }) => at);
+    const ends = calling.slice(1).filter(({ on }) => !on).map(({ at }) => at);
+    expect(begins).toHaveLength(calls.length);
+    begins.forEach((at, i) => expect(Math.abs(at - calls[i]), `${i}`).toBeLessThan(0.1));
+    // Long enough to look round for it, and gone long before the next call.
+    ends.forEach((at, i) => expect(at - begins[i], `${i}`).toBeCloseTo(PARTY.shows, 0));
+    expect(PARTY.shows).toBeGreaterThanOrEqual(8);
+    expect(PARTY.shows).toBeLessThan(PARTY.again / 2);
+    // Nobody calls while the photograph is taken, nor afterwards.
+    let after = 0;
+    visit((party, milo, now) => {
+      if ((party.stage !== "party" || party.taken > 0) && isCalling(party)) after++;
+      return keen(party, milo, now);
+    }, { seconds: 90 });
+    expect(after).toBe(0);
+    // Not even straight after a call.
+    const called = { ...newParty(0, false), stage: "party", now: 20, says: 20 + PARTY.again } as const;
+    expect(isCalling(called)).toBe(true);
+    expect(isCalling({ ...called, taken: 1 })).toBe(false);
+    expect(isCalling({ ...called, stage: "gathering" })).toBe(false);
   });
 
   it("fetches a child who runs about and does not find the star, after telling where it is", () => {
