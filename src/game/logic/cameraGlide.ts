@@ -9,8 +9,9 @@
  *
  * Pure numbers, so it can be checked without a renderer.
  */
+import { CAMERA } from "@/game/config/player";
 import { clamp, lerp, smoothstep, wrapAngle } from "@/game/core/math";
-import type { Point3, World } from "@/game/world/types";
+import type { CameraRange, Point3, World } from "@/game/world/types";
 
 /** Where a camera is, and the point it looks at. */
 export interface Shot {
@@ -54,6 +55,11 @@ export function orbit(centre: Readonly<Point3>, yaw: number, down: number, far: 
   out.lookY = centre.y;
   out.lookZ = centre.z;
   return out;
+}
+
+/** How far behind Milo the camera follows him: as a child has zoomed it, or `back` of the way from there to as far off as it goes, from 0 to 1; and farther on a screen that stands upright. */
+export function followDistance({ distance, range }: { distance: number; range: Readonly<CameraRange> }, back: number, aspect: number): number {
+  return lerp(distance, range.most, back) * (aspect < 1 ? CAMERA.portraitDistance / CAMERA.distance : 1);
 }
 
 /** How a camera is turned to what it looks at. From straight above there is no telling which way it looks. */

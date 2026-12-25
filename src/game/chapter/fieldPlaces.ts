@@ -56,8 +56,9 @@ export const FIELD_TREES: readonly FieldTree[] = (() => {
   return trees;
 })();
 
-/** How far down the camera looks: more than on the islands, for everybody is to be in the picture. */
+/** How far down the camera looks, and from how far away: more than on the islands, for everybody is to be in the picture. */
 const LOOKS_DOWN = 0.64;
+const LOOKS_FROM = { start: 18, least: 9, most: 26, clear: 0.95 } as const;
 
 /**
  * As a world: a plain to walk on and nothing to be found, won or mended. It
@@ -72,6 +73,7 @@ export const FIELD_WORLD: World = createWorld({
   coastRadius: fieldCoast,
   pathDistance: () => Infinity,
   cameraPitch: LOOKS_DOWN,
+  cameraRange: LOOKS_FROM,
   stars: [],
   npcs: [],
   mission: { ...AIRFIELD.mission, littleOnes: [], beds: undefined },

@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { CAMERA, PLAYER, viewAngle } from "@/game/config/player";
 import { angleDelta, clamp, dampAngle, expDamp } from "@/game/core/math";
 import { input } from "@/game/input/input";
-import { aboveGround, beginGlide, glideOn, orbit, type Glide, type Shot } from "@/game/logic/cameraGlide";
+import { aboveGround, beginGlide, followDistance, glideOn, orbit, type Glide, type Shot } from "@/game/logic/cameraGlide";
 import { createMenuShot, menuShot } from "@/game/logic/menuShot";
 import { MINIGAMES, layoutStage, stageShape } from "@/game/logic/minigames";
 import { frameStage, STAGE_PITCH, stageReach, type StageFrame, type StageFrameInput } from "@/game/logic/stageShot";
@@ -15,11 +15,13 @@ import { runtime } from "@/game/state/runtime";
 import { getFriendModel } from "../characters/friendParts";
 import { SEE_THROUGH_CORE, sharedUniforms } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
-
-type Mode = "menu" | "follow" | "dialog" | "minigame" | "ride";
+import { clearWindow, type Mode } from "./clearWindow";
 
 /** Seconds to glide from one kind of shot to the next, or longer where it is a long way round. */
 const BLEND_SECONDS: Record<Mode, number> = { menu: 1.2, follow: 1.4, dialog: 0.9, minigame: 1.1, ride: 1.0 };
+
+/** How quickly it steps back from Milo and comes nearer again. */
+const STEPS_BACK = 1.5;
 
 const menu = createMenuShot();
 
@@ -50,12 +52,6 @@ export const lessMotion =
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
     : null;
 
-/**
- * Size of the window kept clear of trees around whatever each shot is about,
- * as a fraction of the shorter side of the screen.
- */
-const CLEAR_WINDOW: Record<Mode, number> = { menu: 0, follow: 0.21, dialog: 0.42, minigame: 0.8, ride: 0.24 };
-
 const newShot = (): Shot => ({ x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 1 });
 /** The shot that is wanted in this frame, and what it is about where that is not Milo himself. */
 const want = newShot();
@@ -80,8 +76,12 @@ export function CameraRig() {
     /** What the camera shows, and its way there from the shot before, until it has arrived. */
     shot: newShot(),
     glide: null as Glide | null,
+    /** Which way it looks on after a game's own shot, if that says so. */
+    leaves: undefined as number | undefined,
     manualAt: -100,
     dialogYaw: 0,
+    /** How far it has stepped back, from 0 to 1. */
+    back: 0,
   });
 
   useFrame((frame, rawDelta) => {
@@ -108,10 +108,11 @@ export function CameraRig() {
     const calm = lessMotion?.matches ?? false;
     const changed = mode !== r.mode;
     if (changed && mode === "follow" && (r.mode === "menu" || r.mode === "ride")) {
-      // Start each adventure, and walk on after each ride, from behind Milo.
-      r.yawTarget = runtime.player.yaw;
+      // Start each adventure, and walk on after each ride, from behind Milo, or however the shot before was to be left.
+      r.yawTarget = (r.mode === "ride" ? r.leaves : undefined) ?? runtime.player.yaw;
       cam.yaw = r.yawTarget;
     }
+    if (shot) r.leaves = shot.leaves;
 
     // --- The follow target and orbit are kept up to date in every mode. ---
     const followY = view.y + CAMERA.targetHeight;
@@ -133,7 +134,7 @@ export function CameraRig() {
       }
       r.yawTarget += turnKeys * CAMERA.keyRotateSpeed * dt - input.cameraDragX * CAMERA.dragSensitivity;
       cam.pitch = clamp(cam.pitch + input.cameraDragY * CAMERA.dragSensitivity, CAMERA.minPitch, CAMERA.maxPitch);
-      cam.distance = clamp(cam.distance * (1 + input.cameraZoom * 0.0012), CAMERA.minDistance, CAMERA.maxDistance);
+      cam.distance = clamp(cam.distance * (1 + input.cameraZoom * 0.0012), cam.range.least, cam.range.most);
 
       // Swing gently round behind Milo while he walks, so one thumb is enough to explore.
       const player = runtime.player;
@@ -146,6 +147,7 @@ export function CameraRig() {
     input.cameraDragY = 0;
     input.cameraZoom = 0;
     cam.yaw = dampAngle(cam.yaw, r.yawTarget, CAMERA.rotateLambda, dt);
+    r.back = expDamp(r.back, cam.stepsBack ? 1 : 0, STEPS_BACK, dt);
 
     // --- Work out the shot this mode wants. ---
     if (mode === "menu") {
@@ -197,8 +199,7 @@ export function CameraRig() {
       const distance = Math.max(6.5, Math.hypot(friend.x - view.x, friend.z - view.z) * 1.5 + 3.5) * (aspect < 1 ? 1.25 : 1);
       aboveGround(world, orbit(between, r.dialogYaw, 0.3, distance, want));
     } else {
-      const distance = cam.distance * (aspect < 1 ? CAMERA.portraitDistance / CAMERA.distance : 1);
-      aboveGround(world, orbit(r.target, cam.yaw, cam.pitch, distance, want));
+      aboveGround(world, orbit(r.target, cam.yaw, cam.pitch, followDistance(cam, r.back, aspect), want));
     }
 
     // --- Glide from the previous shot. ---
@@ -216,8 +217,8 @@ export function CameraRig() {
     camera.lookAt(now.lookX, now.lookY, now.lookZ);
 
     // --- Tell the scenery what must stay in view, so it can step aside. ---
-    const clearWindow = mode === "ride" && !runtime.shotKeepsMilo ? 0 : CLEAR_WINDOW[mode];
-    if (clearWindow > 0) {
+    let least = 0;
+    if (mode !== "menu" && (mode !== "ride" || runtime.shotKeepsMilo)) {
       if (mode === "follow" || mode === "ride") {
         focus.set(view.x, view.y + PLAYER.centerHeight + 0.15, view.z);
         sharedUniforms.uFocusFloor.value = view.y;
@@ -230,8 +231,8 @@ export function CameraRig() {
       const depth = -focus.z;
       focus.applyMatrix4(camera.projectionMatrix);
       sharedUniforms.uFocus.value.set((focus.x * 0.5 + 0.5) * canvas.width, (focus.y * 0.5 + 0.5) * canvas.height, depth);
+      least = clearWindow(mode, canvas, (camera.projectionMatrix.elements[5] * canvas.height) / (2 * Math.max(depth, 0.1)), cam.range.clear);
     }
-    const least = clearWindow * Math.min(canvas.width, canvas.height);
     // On a tall screen a play mat reaches further down than the window is wide: there it grows to hold every piece.
     sharedUniforms.uFocusRadius.value =
       mode === "minigame" ? Math.max(least, (stageClear * canvas.height) / SEE_THROUGH_CORE) : least;

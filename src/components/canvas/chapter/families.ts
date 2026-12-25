@@ -171,8 +171,8 @@ export interface Onlooker {
   weights: readonly number[];
 }
 
-/** So many triangles of the whole crowd there are in one picture at the most: out over the sea, and at the party, where the airfield with all that is on it has to be drawn as well. */
-export const CROWD_DETAIL = { sea: 170_000, party: 105_000 } as const;
+/** So many triangles of the whole crowd there are in one picture at the most: out over the sea; at the party, where the airfield with all that is on it has to be drawn as well; and in the open field. */
+export const CROWD_DETAIL = { sea: 170_000, party: 105_000, field: 190_000 } as const;
 /** How much simpler they go at a time where they are too much. */
 const COARSER = 1.25;
 

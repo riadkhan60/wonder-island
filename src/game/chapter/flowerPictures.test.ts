@@ -46,6 +46,14 @@ describe("the flower pictures", () => {
     }
   });
 
+  it("have their dark parts in a deep violet: brown or black flowers would look like mud", () => {
+    for (const { name, ground, layers } of PICTURES)
+      for (const colour of [ground, ...layers.map((layer) => layer.colour)]) {
+        const [r, g, b] = [red(colour), green(colour), blue(colour)];
+        if (Math.max(r, g, b) < 0x90) expect(b, `${name} #${colour.toString(16)}`).toBeGreaterThan(1.4 * Math.max(r, g));
+      }
+  });
+
   it.each(PICTURES)("$name fills the field: what it shows is large, and in the middle", (picture) => {
     const rim = picture.at(0.97, 0);
     let [many, inside, sumX] = [0, 0, 0];
@@ -95,7 +103,7 @@ describe("the flower pictures", () => {
     // His eyes: twice a dark place in one row, with fur between them.
     let eyes = 0;
     for (let y = 0.2; y > -0.4; y -= 0.02) {
-      const dark = row(y).filter((colour) => red(colour) + green(colour) + blue(colour) < 220);
+      const dark = row(y).filter((colour) => red(colour) + green(colour) + blue(colour) < 260);
       if (dark.length === 2) eyes++;
     }
     expect(eyes).toBeGreaterThanOrEqual(5);

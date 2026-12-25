@@ -31,9 +31,11 @@ export interface Person extends Point3 {
   lift: number;
   /** 1 as their feet touch down, and gone soon after: for soft knees. */
   landed: number;
+  /** How fast asleep they are, from 0 to 1. */
+  asleep: number;
   hidden: boolean;
 }
-export const newPerson = (who: string, world: WorldId): Person => ({ who, world, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, size: 1, hop: 0, lift: 0, landed: 0, hidden: true });
+export const newPerson = (who: string, world: WorldId): Person => ({ who, world, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, size: 1, hop: 0, lift: 0, landed: 0, asleep: 0, hidden: true });
 
 /** Who looks at them, how sharply, and when. */
 export interface CrowdView {
@@ -52,6 +54,8 @@ const BLINK = { time: 0.13, open: 0.12, every: [2.4, 5.4] } as const;
 const SWAY = { far: 0.03, quick: 1.7 } as const;
 /** How much lower and wider somebody is as they land. */
 const KNEES = { lower: 0.16, wider: 0.08 } as const;
+/** Whoever is asleep sinks a little, and breathes slowly: how much lower they are, how much of it goes with every breath, and how quickly. */
+const SLEEPS = { lower: 0.07, breath: 0.022, quick: 1.9 } as const;
 /** How quickly those who swim rock up and down. */
 const ROCKS = 1.6;
 
@@ -150,12 +154,13 @@ export class CrowdMeshes {
 
     for (const { family } of this.families.values()) family.begin();
     for (const { person, mine, grown, level } of this.seen) {
-      const { x, y, z, yaw, pitch, roll, hop, lift, landed } = person;
+      const { x, y, z, yaw, pitch, roll, hop, lift, landed, asleep } = person;
       const rock = calm ? 0 : mine.bob * (1 + Math.sin(now * ROCKS + mine.own * 9));
-      at.compose(where.set(x, y + hop + rock, z), turned.setFromEuler(lies.set(pitch, yaw, roll)), big.set(1 + KNEES.wider * landed, 1 - KNEES.lower * landed, 1 + KNEES.wider * landed).multiplyScalar(grown));
+      const sinks = asleep * (SLEEPS.lower - (calm ? 0 : SLEEPS.breath * Math.sin(now * SLEEPS.quick + mine.own * 9)));
+      at.compose(where.set(x, y + hop + rock, z), turned.setFromEuler(lies.set(pitch, yaw, roll)), big.set(1 + KNEES.wider * landed, 1 - KNEES.lower * landed - sinks, 1 + KNEES.wider * landed).multiplyScalar(grown));
       this.pose.lift = LIFTED * lift + (calm ? 0 : SWAY.far * Math.sin(now * SWAY.quick + mine.own * 9));
       this.pose.beat = now + mine.own;
-      this.pose.eyes = blinks(mine.own, now) ? BLINK.open : 1;
+      this.pose.eyes = blinks(mine.own, now) ? BLINK.open : 1 - (1 - BLINK.open) * asleep;
       this.families.get(person.world)!.family.show(person.who, at, level, this.pose);
     }
     this.triangles = 0;

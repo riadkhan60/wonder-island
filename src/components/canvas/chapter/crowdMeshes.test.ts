@@ -130,6 +130,35 @@ describe("everybody in the picture", () => {
     expect(mine.filter((is, i) => is && theirs[i]).length).toBeLessThan(mine.filter(Boolean).length / 2);
   });
 
+  it("shuts the eyes of whoever is asleep, for as long as they sleep, and lets them sink a little and breathe", () => {
+    const crowd = new CrowdMeshes();
+    crowd.add(forest, -10);
+    const seen = (asleep: number, now: number, calm = false) => {
+      crowd.draw([person("dottie", "forest", { asleep })], view(6, { now, calm }));
+      const [body, eyes] = pieces(forest);
+      return { tall: body.size.y, open: eyes.size.y };
+    };
+    const times = Array.from({ length: 200 }, (_, i) => 100 + i / 20);
+    const wide = Math.max(...times.map((now) => seen(0, now).open));
+    // Not a blink is needed: they are shut all the time.
+    for (const now of times) expect(seen(1, now).open).toBeLessThan(wide * 0.2);
+    // Heavy lids on the way there.
+    const nods = Math.max(...times.map((now) => seen(0.5, now).open));
+    expect(nods).toBeGreaterThan(wide * 0.3);
+    expect(nods).toBeLessThan(wide * 0.8);
+    const tall = times.map((now) => seen(1, now).tall);
+    const [least, most] = [Math.min(...tall), Math.max(...tall)];
+    expect(most).toBeLessThan(0.99);
+    expect(least).toBeGreaterThan(0.85);
+    expect(most - least).toBeGreaterThan(0.015);
+    // They breathe more slowly than anybody blinks.
+    const breaths = tall.filter((now, i) => i > 0 && i < tall.length - 1 && now > tall[i - 1] && now >= tall[i + 1]).length;
+    expect(breaths).toBeGreaterThanOrEqual(2);
+    expect(breaths).toBeLessThanOrEqual(4);
+    const calm = times.map((now) => seen(1, now, true).tall);
+    expect(Math.max(...calm) - Math.min(...calm)).toBeLessThan(1e-6);
+  });
+
   it("goes a little down at the knees where they land", () => {
     const crowd = new CrowdMeshes();
     crowd.add(forest, -10);

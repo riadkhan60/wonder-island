@@ -68,19 +68,8 @@ class Play {
     return { ahead: dx * sin + dz * cos, side: dx * cos - dz * sin };
   }
 
-  /** How much of both of them two neighbours stand in each other at the worst, and how much of it there is between all of them. */
   crowding(): { worst: number; mean: number } {
-    const all = this.walkers;
-    let [worst, sum] = [0, 0];
-    all.forEach((a, i) => {
-      for (const b of all.slice(i + 1)) {
-        const over = 1 - flat(a, b) / (RADIUS.get(a.who)! + RADIUS.get(b.who)!);
-        if (over <= 0) continue;
-        worst = Math.max(worst, over);
-        sum += over;
-      }
-    });
-    return { worst, mean: sum / all.length };
+    return crowding(this.walkers);
   }
 
   /** Nobody stands in Milo, in the sea or in the balloon. */
@@ -99,6 +88,20 @@ const RUN = PLAYER.runSpeed;
 const NORTH = Math.PI;
 const EAST = Math.PI / 2;
 const RATES = [12, 30, 60, 144];
+
+/** How much of both of them two neighbours stand in each other at the worst, and how much of it there is between all of them. */
+function crowding(all: readonly Follower[]): { worst: number; mean: number } {
+  let [worst, sum] = [0, 0];
+  all.forEach((a, i) => {
+    for (const b of all.slice(i + 1)) {
+      const over = 1 - flat(a, b) / (RADIUS.get(a.who)! + RADIUS.get(b.who)!);
+      if (over <= 0) continue;
+      worst = Math.max(worst, over);
+      sum += over;
+    }
+  });
+  return { worst, mean: sum / all.length };
+}
 
 describe("the crowd when Milo runs", () => {
   it.each(RATES)("comes after him as one cluster, at %i pictures a second", (fps) => {
@@ -351,19 +354,55 @@ describe("coming to the field", () => {
     expect(Math.max(...crowd.figures.map((one) => flat(one, milo)))).toBeLessThan(14);
   });
 
-  it("can be waited for: whoever is there already follows him without the others", () => {
+  /** Milo on the field while they come, one family every 0.3 s, all but those who never do. */
+  function arrives(seconds: number, way: (now: number) => { yaw: number; speed: number }, never: readonly WorldId[] = []): { crowd: FieldCrowd; milo: { x: number; y: number; z: number; yaw: number }; walkers: Follower[] } {
     const crowd = new FieldCrowd();
     const milo = { x: 0, y: 0, z: 0, yaw: NORTH };
-    const came = { ...nobody, forest: 0, snow: 0 };
-    let now = 0;
-    for (let i = 0; i < 60 * 12; i++) {
-      now += 1 / 60;
-      crowd.go({ ...quiet, now, came }, milo, 1 / 60);
+    const came: Record<WorldId, number | null> = { ...nobody };
+    for (let i = 1; i <= 60 * seconds; i++) {
+      const now = i / 60;
+      const next = WORLD_IDS[Math.floor(now / 0.3)];
+      if (next && !never.includes(next)) came[next] ??= now;
+      const { yaw, speed } = way(now);
+      milo.yaw = yaw;
+      milo.x += (Math.sin(yaw) * speed) / 60;
+      milo.z += (Math.cos(yaw) * speed) / 60;
+      crowd.go({ ...quiet, now, came: { ...came } }, milo, 1 / 60);
     }
+    return { crowd, milo, walkers: crowd.figures.filter((one) => one.here && !FLIES.has(one.who)) };
+  }
+
+  it("ends in a place of their own for everybody, though he has never stirred", () => {
+    const { milo, walkers } = arrives(16, () => ({ yaw: NORTH, speed: 0 }));
+    expect(walkers).toHaveLength(214);
+    expect(crowding(walkers).worst).toBeLessThan(0.06);
+    for (const one of walkers) {
+      expect(flat(one, milo) - RADIUS.get(one.who)!, one.who).toBeGreaterThan(0.9);
+      expect(one.speed, one.who).toBeLessThan(0.1);
+    }
+    // Those from one side stand on that side.
+    const forest = walkers.filter((one) => one.world === "forest");
+    const start = new FieldCrowd();
+    start.go({ ...quiet, now: 1, came: { ...nobody, forest: 1 } }, { x: 0, y: 0, z: 0, yaw: NORTH }, 1 / 60);
+    const from = start.figures.find((one) => one.world === "forest")!;
+    const near = forest.filter((one) => Math.abs(angleDelta(Math.atan2(one.x, one.z), Math.atan2(from.x, from.z))) < 1);
+    expect(near.length).toBeGreaterThan(forest.length * 0.7);
+  });
+
+  it("ends well, too, when he runs to meet them and stops before all of them have come", () => {
+    const { milo, walkers } = arrives(18, (now) => ({ yaw: EAST, speed: now > 1 && now < 4 ? RUN : 0 }));
+    expect(walkers).toHaveLength(214);
+    expect(crowding(walkers).worst).toBeLessThan(0.06);
+    for (const one of walkers) expect(flat(one, milo) - RADIUS.get(one.who)!, one.who).toBeGreaterThan(0.9);
+  });
+
+  it("can be waited for: whoever is there already follows him without the others", () => {
+    const { crowd, milo, walkers } = arrives(16, () => ({ yaw: NORTH, speed: 0 }), WORLD_IDS.slice(2));
     const here = crowd.figures.filter((one) => one.here);
     expect(here.length).toBeGreaterThan(8);
     expect(here.length).toBeLessThan(30);
     for (const one of here) expect(flat(one, milo)).toBeLessThan(14);
+    expect(crowding(walkers).worst).toBeLessThan(0.06);
   });
 });
 

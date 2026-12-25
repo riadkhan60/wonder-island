@@ -111,7 +111,7 @@ import {
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { gameEvents } from "./events";
 import { useProgressStore } from "./progressStore";
-import { placeAtSpawn, requestTeleport, runtime } from "./runtime";
+import { placeAtSpawn, requestTeleport, runtime, type FieldRuntime } from "./runtime";
 import { useSettingsStore } from "./settingsStore";
 
 export type Phase = "menu" | "playing" | "paused";
@@ -498,6 +498,13 @@ export const useGameStore = create<GameState>()((set, get) => {
   /** When the flowers of the field were last written down, and how much of it was in flower then. */
   const sown = { at: 0, share: 0 };
 
+  /** Sends Milo to a place. There is a crowd to follow him, and a meadow, only in the field. */
+  function sendTo(place: World, field: FieldRuntime | null = null): void {
+    placeAtSpawn(place);
+    runtime.field = field;
+    if (field) Object.assign(sown, { at: runtime.time, share: field.meadow.share });
+  }
+
   /** Writes down which flowers are open, so that he finds the field as he left it. A finished picture is saved already, and after it the next one begins with buds. */
   function saveFlowers(): void {
     const { chapter } = get();
@@ -752,7 +759,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (chapter) {
         saveFlowers();
         // The menu shows the airfield itself, which has to be built again first.
-        placeAtSpawn(currentWorld());
+        sendTo(currentWorld());
         set({ ...NOTHING_IN_FLIGHT, phase: "menu", chapter: null, kept: [], flight: null, worldReady: false });
         queueCard(kept);
         return;
@@ -994,12 +1001,9 @@ export const useGameStore = create<GameState>()((set, get) => {
       const progress = currentProgress();
       const world = isWorldPlace(to) ? to : "airfield";
       useProgressStore.getState().travel(world);
-      placeAtSpawn(to === "party" ? PARTY_WORLD : to === "field" ? FIELD_WORLD : getWorld(world));
+      if (to === "field") sendTo(FIELD_WORLD, { crowd: new FieldCrowd(), meadow: new Meadow(progress.chapter.field.open) });
+      else sendTo(to === "party" ? PARTY_WORLD : getWorld(world));
       const chapter = isWorldPlace(to) ? null : newChapter(to, progress, runtime.time);
-      if (to === "field") {
-        runtime.field = { crowd: new FieldCrowd(), meadow: new Meadow(progress.chapter.field.open) };
-        Object.assign(sown, { at: runtime.time, share: runtime.field.meadow.share });
-      }
       // The new world has to be built before anyone can stand on it. The kart is back in its bay whenever Milo comes back.
       set({ ...NOTHING_IN_FLIGHT, chapter, worldReady: false, drive: null, shimmer: null });
       if (isWorldPlace(to)) gameEvents.emit("travel", { world: to });
@@ -1379,6 +1383,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const from = useProgressStore.getState().world;
       useProgressStore.getState().reset();
       const home = currentWorld();
+      runtime.field = null;
       set({ ...NOTHING_IN_FLIGHT, chapter: null, kept: [], flight: null, drive: null, shimmer: null, celebrations: [] });
       if (home.id !== from) {
         // Back in Rainbow Forest, which has to be built again first.

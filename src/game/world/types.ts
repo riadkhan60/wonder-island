@@ -793,6 +793,15 @@ export interface ClearZone {
   radius: number;
 }
 
+/** How far behind Milo the camera is to begin with, and at the least and the most, in metres on a wide screen. */
+export interface CameraRange {
+  start: number;
+  least: number;
+  most: number;
+  /** How many metres round him whatever hides him melts away. Left out where that is a share of the screen. */
+  clear?: number;
+}
+
 /** Everything that defines one world. */
 export interface WorldDef {
   id: WorldId;
@@ -835,6 +844,8 @@ export interface WorldDef {
    * the stars and the Earth are in the picture.
    */
   cameraPitch?: number;
+  /** How far behind Milo the camera is. Left out where it is as on every island. */
+  cameraRange?: CameraRange;
   stars: readonly StarSpec[];
   npcs: readonly NpcSpec[];
   mission: MissionSpec;

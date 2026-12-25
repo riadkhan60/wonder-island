@@ -13,7 +13,7 @@ import { invitedProgress } from "@/test/invited";
 import { gameEvents, type GameEventMap } from "./events";
 import { actionNow, celebrationUp, isInputBlocked, mayPause, notesWait, useGameStore } from "./gameStore";
 import { useProgressStore } from "./progressStore";
-import { runtime } from "./runtime";
+import { placeAtSpawn, runtime } from "./runtime";
 import { DEFAULT_SETTINGS, sanitizeProgress } from "./save";
 import { useSettingsStore } from "./settingsStore";
 
@@ -132,6 +132,17 @@ describe("getting to Friendship Field", () => {
     expect(there().crowd.figures.filter((one) => one.here)).toHaveLength(0);
     expect(there().meadow.share).toBe(0);
     expect(isInputBlocked(game())).toBe(false);
+  });
+
+  it("keeps everybody and all its flowers as Milo is stood at its start once more, when the picture of it comes up", () => {
+    flyTo("field");
+    const { crowd, meadow } = there();
+    placeAtSpawn(FIELD_WORLD);
+    expect(there().crowd).toBe(crowd);
+    expect(there().meadow).toBe(meadow);
+    gather();
+    placeAtSpawn(FIELD_WORLD);
+    expect(there().crowd.figures.filter((one) => one.here).length).toBeGreaterThan(200);
   });
 
   it("begins as the veil lifts, however long it was got ready, and goes on until the next veil has closed", () => {

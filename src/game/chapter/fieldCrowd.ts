@@ -266,6 +266,18 @@ const TRAIL = { every: 0.3, long: 640 } as const;
 
 type Doing = "round" | "fan" | "line" | "shape";
 
+/** How many of their own family come before each of them. */
+const NTH: readonly number[] = EVERYBODY.map((body, i) => EVERYBODY.slice(0, i).filter((other) => other.who.world === body.who.world).length);
+
+/** Where somebody comes from: the edge of the plain, together with their family. */
+function edgeFor(i: number, milo: Point2): Point2 {
+  let way = ((WORLD_IDS.indexOf(EVERYBODY[i].who.world) * COMES.side) / WORLD_IDS.length) * TAU;
+  // Nobody pops up right beside him: if he is over there, they come from the other side.
+  if (long(COMES.from * Math.sin(way) - milo.x, COMES.from * Math.cos(way) - milo.z) < COMES.clear) way += Math.PI;
+  const [off, round] = [COMES.apart * Math.sqrt(NTH[i]), NTH[i] * 2.4];
+  return { x: COMES.from * Math.sin(way) + off * Math.sin(round), z: COMES.from * Math.cos(way) + off * Math.cos(round) };
+}
+
 export class FieldCrowd {
   /** Everybody, those on foot first, from those nearest to Milo at rest to those furthest off. */
   readonly figures: readonly Follower[];
@@ -286,7 +298,8 @@ export class FieldCrowd {
   /** How far they have bounced along, in bounces. */
   private readonly stride = Float64Array.from(WALKERS, (body) => body.own);
 
-  private doing: Doing = "round";
+  /** What they are doing: nothing yet, before they have been told anything. */
+  private doing: Doing | null = null;
   /** The place that each has been given, round the spot where Milo stood; for a dance, in which ring it is. */
   private readonly placeX = new Float64Array(WALKERS.length);
   private readonly placeZ = new Float64Array(WALKERS.length);
@@ -367,14 +380,7 @@ export class FieldCrowd {
     this.figures.forEach((figure, i) => {
       if (figure.here || told.came[figure.world] === null) return;
       figure.here = true;
-      const family = WORLD_IDS.indexOf(figure.world);
-      const nth = EVERYBODY.slice(0, i).filter((body) => body.who.world === figure.world).length;
-      let way = ((family * COMES.side) / WORLD_IDS.length) * TAU;
-      // Nobody pops up right beside him: if he is over there, they come from the other side.
-      if (long(COMES.from * Math.sin(way) - milo.x, COMES.from * Math.cos(way) - milo.z) < COMES.clear) way += Math.PI;
-      const [off, round] = [COMES.apart * Math.sqrt(nth), nth * 2.4];
-      const x = COMES.from * Math.sin(way) + off * Math.sin(round);
-      const z = COMES.from * Math.cos(way) + off * Math.cos(round);
+      const { x, z } = edgeFor(i, milo);
       figure.yaw = Math.atan2(milo.x - x, milo.z - z);
       figure.x = x;
       figure.z = z;
@@ -399,8 +405,12 @@ export class FieldCrowd {
     const { lead } = this;
     this.doing = "round";
     this.middle = { x: lead.x, z: lead.z };
-    const from = WALKERS.map((_, i) => (this.slim[i] > 0 ? { x: this.x[i], z: this.z[i] } : this.middle));
-    this.take(ringPlaces(from, this.middle, this.givePlaces));
+    this.take(ringPlaces(this.whereFrom(), this.middle, this.givePlaces));
+  }
+
+  /** Where they all are; whoever has not come yet will come from the edge of the plain. */
+  private whereFrom(): Point2[] {
+    return WALKERS.map((_, i) => (this.slim[i] > 0 ? { x: this.x[i], z: this.z[i] } : edgeFor(i, this.him)));
   }
 
   /** Gives everybody a place in a shape with him in the middle, its top the way the camera looks. */
@@ -413,8 +423,8 @@ export class FieldCrowd {
     const { middle } = this;
     const [sin, cos] = [Math.sin(call.yaw), Math.cos(call.yaw)];
     // The picture's up is where the camera looks, its right is on the camera's right.
-    const from = WALKERS.map((_, i) => {
-      const [dx, dz] = [this.x[i] - middle.x, this.z[i] - middle.z];
+    const from = this.whereFrom().map(({ x, z }) => {
+      const [dx, dz] = [x - middle.x, z - middle.z];
       return { x: -dx * cos + dz * sin, z: -dx * sin - dz * cos };
     });
     const given = leastWalking(from, places);
@@ -476,6 +486,7 @@ export class FieldCrowd {
       // Whatever they did before, they are round him again, or after him.
       if (this.doing === "line" || this.doing === "shape" || told.call?.kind === "hug") return this.gather();
     }
+    if (this.doing === null) return this.gather();
     if (this.doing === "line" || this.doing === "shape") return;
     if (this.doing === "fan") {
       if (lead.still > EYES.after) this.gather();

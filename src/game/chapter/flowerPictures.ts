@@ -91,7 +91,8 @@ function picture(name: PictureName, ground: number, ...laid: readonly (readonly 
   return { name, ground, layers, at };
 }
 
-const [FUR, PINK, NOSE, DARK, SCARF, SUN] = [0xfff7ec, 0xff9db6, 0xee5c86, 0x4a3340, 0xff7a4d, 0xffd84a];
+/** What is dark is a deep violet, for they are flowers. */
+const [FUR, PINK, NOSE, DARK, SCARF, SUN] = [0xfff7ec, 0xff9db6, 0xee5c86, 0x432f73, 0xff7a4d, 0xffd84a];
 
 const MILO = picture(
   "milo",
@@ -113,13 +114,13 @@ const MILO = picture(
 const BUTTERFLY = picture(
   "butterfly",
   0xfff1ad,
-  [0x4f3b63, both(joined(line(0.03, 0.4, 0.2, 0.7, 0.024), circle(0.21, 0.73, 0.052)))],
+  [DARK, both(joined(line(0.03, 0.4, 0.2, 0.7, 0.024), circle(0.21, 0.73, 0.052)))],
   [0xff8a3d, both(oval(0.37, -0.38, 0.35, 0.3, -0.55))],
   [0x8a55cf, both(oval(0.45, 0.2, 0.45, 0.32, 0.5))],
   [0xff6fae, both(oval(0.47, 0.21, 0.31, 0.2, 0.5))],
   [0xffffff, both(joined(circle(0.61, 0.29, 0.088), circle(0.4, 0.16, 0.057)))],
   [0xf9434f, both(circle(0.41, -0.41, 0.13))],
-  [0x4f3b63, joined(line(0, 0.26, 0, -0.5, 0.068), circle(0, 0.36, 0.105))],
+  [DARK, joined(line(0, 0.26, 0, -0.5, 0.068), circle(0, 0.36, 0.105))],
 );
 
 const [SKY, SEA, WHALE, FIN] = [0xc4ebff, 0x23a6bd, 0x4a77d8, 0x2f4fa8];
@@ -140,7 +141,8 @@ const WHALE_PICTURE = picture(
   [0x7fd9e2, (x, y) => Math.abs(y + 0.72 - 0.04 * Math.sin(x * 11 + 2.4)) - 0.045],
 );
 
-const BANDS = [0xf0484f, 0xff9438, 0xffe04a, 0x3ec9b8, 0x3b8fe6, 0x8a55cf];
+/** The colours of a rainbow, from the outermost to the innermost: no green, for it would be lost on the grass. */
+export const BANDS: readonly number[] = [0xf0484f, 0xff9438, 0xffe04a, 0x3ec9b8, 0x3b8fe6, 0x8a55cf];
 const BOW = { x: 0, y: -0.22, outer: 0.86, wide: 0.075 } as const;
 
 const RAINBOW = picture(

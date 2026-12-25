@@ -1,30 +1,45 @@
 /**
  * Mouse, touch and wheel on the 3D view: drag to look around, pinch or scroll
- * to zoom. Feeds the shared input state; the camera reads it each frame.
+ * to zoom. Feeds the shared input state; the camera reads it each frame. A
+ * short press that stays where it is means whoever stands there.
  */
+import { gameEvents } from "@/game/state/events";
 import { input } from "./input";
 import { createOrbitGesture } from "./orbitGesture";
+import { createStillPress } from "./stillPress";
 
 /** Wires camera gestures to an element. Returns a cleanup function. */
 export function bindCameraPointer(element: HTMLElement): () => void {
   const gesture = createOrbitGesture();
+  const press = createStillPress();
 
   const onDown = (event: PointerEvent) => {
     // Left or right mouse button, any finger, any pen.
     if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 2) return;
     gesture.down(event.pointerId, event.clientX, event.clientY);
+    // The right button only looks round.
+    if (event.button === 0) press.down(event.pointerId, event.clientX, event.clientY, event.timeStamp);
   };
 
   const onMove = (event: PointerEvent) => {
     if (!gesture.active) return;
+    press.move(event.pointerId, event.clientX, event.clientY);
     const delta = gesture.move(event.pointerId, event.clientX, event.clientY);
     input.cameraDragX += delta.dragX;
     input.cameraDragY += delta.dragY;
     input.cameraZoom += delta.zoom;
   };
 
-  const onUp = (event: PointerEvent) => gesture.up(event.pointerId);
-  const onCancel = () => gesture.cancel();
+  const onUp = (event: PointerEvent) => {
+    gesture.up(event.pointerId);
+    if (!press.up(event.pointerId, event.clientX, event.clientY, event.timeStamp)) return;
+    const { left, top, width, height } = element.getBoundingClientRect();
+    gameEvents.emit("view-tap", { x: ((event.clientX - left) / Math.max(1, width)) * 2 - 1, y: 1 - ((event.clientY - top) / Math.max(1, height)) * 2 });
+  };
+  const onCancel = () => {
+    gesture.cancel();
+    press.cancel();
+  };
 
   const onWheel = (event: WheelEvent) => {
     // Lines and pages (old mice) are turned into roughly the same number of pixels.

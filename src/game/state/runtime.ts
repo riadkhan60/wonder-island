@@ -6,7 +6,7 @@
 import type { FieldCrowd } from "@/game/chapter/fieldCrowd";
 import type { Meadow } from "@/game/chapter/flowers";
 import { CAMERA } from "@/game/config/player";
-import type { NpcId, World } from "@/game/world/types";
+import type { CameraRange, NpcId, World } from "@/game/world/types";
 import { activeWorld } from "@/game/world/worlds";
 
 export interface PlayerRuntime {
@@ -42,6 +42,10 @@ export interface CameraRuntime {
   yaw: number;
   pitch: number;
   distance: number;
+  /** How near and how far it can be zoomed here. */
+  range: Readonly<CameraRange>;
+  /** Set while there is so much behind Milo to be seen that it goes as far off as it can, however it is zoomed. */
+  stepsBack: boolean;
 }
 
 /** Where Milo is drawn this frame: his physics position, smoothed between steps. */
@@ -100,6 +104,8 @@ export interface ShotRuntime {
   lookX: number;
   lookY: number;
   lookZ: number;
+  /** Which way the camera looks on along the ground once it follows Milo again; the way he faces if nothing is said. */
+  leaves?: number;
 }
 
 /** Everybody in Friendship Field, and its flowers: who is where, and how far each patch is open, in every single frame. */
@@ -119,6 +125,8 @@ export interface TeleportRequest {
 }
 
 const START = activeWorld().spawn;
+/** How far off the camera is wherever nothing else is said. */
+const USUAL_RANGE: Readonly<CameraRange> = { start: CAMERA.distance, least: CAMERA.minDistance, most: CAMERA.maxDistance };
 
 export const runtime = {
   player: {
@@ -144,6 +152,8 @@ export const runtime = {
     yaw: START.yaw,
     pitch: CAMERA.pitch,
     distance: CAMERA.distance,
+    range: USUAL_RANGE,
+    stepsBack: false,
   } as CameraRuntime,
   view: { x: START.x, y: 0, z: START.z } as ViewRuntime,
   /** Set to move Milo instantly; the controller consumes it on the next step. */
@@ -168,7 +178,7 @@ export const runtime = {
   foundRide: false,
   /** Where the little ones who come along with Milo wait and watch while he is on a ride they cannot follow him onto, or busy with a game; null while they follow him. */
   waitAt: null as WaitRuntime | null,
-  /** While Milo is in Friendship Field; null everywhere else. */
+  /** While Milo is in Friendship Field; null everywhere else. Whoever sends him from place to place sees to it. */
   field: null as FieldRuntime | null,
   /** Seconds of play time, paused with the game. */
   time: 0,
@@ -185,7 +195,8 @@ export function requestTeleport(request: TeleportRequest): void {
 
 /**
  * Stands Milo at a world's starting point, with the camera behind him. Used
- * when a world is first shown, so nothing has to glide over from the last one.
+ * when a world is first shown, so nothing has to glide over from the last one:
+ * as he sets out for it, and again as soon as it is there to be stood on.
  */
 export function placeAtSpawn(world: World): void {
   const { spawn } = world;
@@ -206,6 +217,13 @@ export function placeAtSpawn(world: World): void {
   runtime.camera.yaw = spawn.yaw;
   // The moon has a sky worth looking at: there the camera starts a little lower, looking up more.
   runtime.camera.pitch = world.cameraPitch ?? CAMERA.pitch;
+  // Zoomed in or out it stays so from one island to the next; but not where it has to be further off, nor on the way back from there.
+  const range = world.cameraRange ?? USUAL_RANGE;
+  if (range !== runtime.camera.range) {
+    runtime.camera.range = range;
+    runtime.camera.distance = range.start;
+  }
+  runtime.camera.stepsBack = false;
   runtime.teleport = null;
   runtime.carry = null;
   runtime.shot = null;
@@ -214,5 +232,4 @@ export function placeAtSpawn(world: World): void {
   runtime.racing = false;
   runtime.foundRide = false;
   runtime.waitAt = null;
-  runtime.field = null;
 }

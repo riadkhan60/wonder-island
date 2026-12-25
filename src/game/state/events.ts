@@ -126,6 +126,8 @@ export interface GameEventMap {
   rescued: Record<string, never>;
   /** A UI button was pressed. */
   "ui-tap": Record<string, never>;
+  /** The 3D view was tapped, in one place: from -1 to 1 across it and up it. */
+  "view-tap": { x: number; y: number };
   /** Say something aloud (if voice is on). */
   say: { text: string };
 }

@@ -26,9 +26,15 @@ const BEACH = 0.9;
 const SHELF = -0.6;
 const BED = { deepest: -4, falls: 8 } as const;
 
+/** How the coast wobbles: how far, how many times round the island, and where each wave of it begins. */
+export const COAST_WAVES = [
+  [1.4, 3, 1.2],
+  [1.1, 5, 0.4],
+] as const;
+
 /** How far it is from the middle to the coast in a direction: a wobbly ring. */
 export function fieldCoast(angle: number): number {
-  return GROUND.islandRadius + 1.4 * Math.sin(3 * angle + 1.2) + 1.1 * Math.sin(5 * angle + 0.4);
+  return COAST_WAVES.reduce((far, [high, often, from]) => far + high * Math.sin(often * angle + from), GROUND.islandRadius);
 }
 
 /** How high the ground is. The sea is at 0. */

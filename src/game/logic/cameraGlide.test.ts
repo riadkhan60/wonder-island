@@ -3,7 +3,8 @@ import { angleDelta } from "@/game/core/math";
 import { createRng, randRange } from "@/game/core/rng";
 import type { Point3 } from "@/game/world/types";
 import { ALL_WORLDS } from "@/game/world/worlds";
-import { aboveGround, beginGlide, glideOn, GLIDE, orbit, type Shot } from "./cameraGlide";
+import { CAMERA } from "@/game/config/player";
+import { aboveGround, beginGlide, followDistance, glideOn, GLIDE, orbit, type Shot } from "./cameraGlide";
 import { createMenuShot, menuShot } from "./menuShot";
 import { STAGE_PITCH } from "./stageShot";
 
@@ -261,5 +262,23 @@ describe("a camera over hilly ground", () => {
       }
     }
     expect(lifted).toEqual([]);
+  });
+});
+
+describe("how far behind Milo the camera follows him", () => {
+  const range = { start: 18, least: 9, most: 26 };
+
+  it("is as a child has zoomed it, and farther on a screen that stands upright", () => {
+    expect(followDistance({ distance: 9.5, range: { start: 9.5, least: 6, most: 15 } }, 0, 16 / 9)).toBe(9.5);
+    expect(followDistance({ distance: 12, range }, 0, 1280 / 720)).toBe(12);
+    expect(followDistance({ distance: 12, range }, 0, 390 / 664)).toBeCloseTo((12 * CAMERA.portraitDistance) / CAMERA.distance, 9);
+  });
+
+  it("is as far as it goes once the camera has stepped back, whatever it was, and in between on the way", () => {
+    for (const distance of [9, 18, 26]) {
+      expect(followDistance({ distance, range }, 1, 2)).toBe(26);
+      expect(followDistance({ distance, range }, 0.5, 2)).toBe((distance + 26) / 2);
+    }
+    expect(followDistance({ distance: 18, range }, 1, 0.5)).toBeCloseTo((26 * CAMERA.portraitDistance) / CAMERA.distance, 9);
   });
 });

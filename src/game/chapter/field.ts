@@ -452,27 +452,27 @@ const shot: ShotRuntime = { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0 };
 export function fieldShot(field: FieldState, aspect: number, calm = false): Readonly<ShotRuntime> | null {
   const { stage, call, called, at } = field;
   const spent = field.now - field.since;
-  const show = (look: Look) => orbit(look, look.yaw, look.down, look.far, shot);
+  const show = (look: Look, leaves: number) => Object.assign(orbit(look, look.yaw, look.down, look.far, shot), { leaves });
   const above = (): Look => ({ x: 0, y: OVER_ALL.ground, z: 0, yaw: Math.PI, down: OVER_ALL.down, far: farEnough(OVER_ALL.half, aspect) });
   switch (stage) {
     case "arrival": {
       const first: Look = { ...FIELD_START, y: FIELD_START.y + 1, yaw: FIELD_START.yaw, down: ARRIVAL.down, far: aspect < 1 ? ARRIVAL.upright : ARRIVAL.wide };
       const t = calm ? 0 : smoothstep(ARRIVAL.from * TOGETHER.arrives.most, TOGETHER.arrives.most, spent);
-      return show(between(first, behindHim(field, field.view.yaw, aspect), t));
+      return show(between(first, behindHim(field, field.view.yaw, aspect), t), field.view.yaw);
     }
     case "together": {
       if (call?.kind !== "shape") return null;
       const { half, back } = aspect < 1 ? OVER_A_SHAPE.upright : OVER_A_SHAPE.wide;
       const [x, z] = [called.x - back * Math.sin(call.yaw), called.z - back * Math.cos(call.yaw)];
-      return show({ x, y: at.y + OVER_A_SHAPE.up, z, yaw: call.yaw, down: OVER_A_SHAPE.down, far: farEnough(half, aspect) });
+      return show({ x, y: at.y + OVER_A_SHAPE.up, z, yaw: call.yaw, down: OVER_A_SHAPE.down, far: farEnough(half, aspect) }, call.yaw);
     }
     case "rises":
-      return show(between(behindHim(field, field.view.yaw, aspect), above(), calm ? 1 : smoothstep(0, TOGETHER.rises, spent)));
+      return show(between(behindHim(field, field.view.yaw, aspect), above(), calm ? 1 : smoothstep(0, TOGETHER.rises, spent)), field.faces);
     case "looks":
-      return show(above());
+      return show(above(), field.faces);
     case "lands":
       // The camera goes on behind him.
-      return show(between(above(), behindHim(field, field.faces, aspect), calm ? 1 : smoothstep(0, TOGETHER.lands, spent)));
+      return show(between(above(), behindHim(field, field.faces, aspect), calm ? 1 : smoothstep(0, TOGETHER.lands, spent)), field.faces);
   }
 }
 

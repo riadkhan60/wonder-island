@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { FIELD_WORLD } from "@/game/chapter/fieldPlaces";
+import { PARTY_WORLD } from "@/game/chapter/partyPlaces";
 import { CAMERA } from "@/game/config/player";
-import { getWorld } from "@/game/world/worlds";
+import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
 import { placeAtSpawn, runtime } from "./runtime";
 
 afterEach(() => placeAtSpawn(getWorld("forest")));
@@ -36,6 +38,12 @@ describe("arriving in a world", () => {
     expect(runtime.waitAt).toBeNull();
   });
 
+  it("does not have the camera stand further back than somebody has zoomed, though it did so in the last place", () => {
+    runtime.camera.stepsBack = true;
+    placeAtSpawn(ALL_WORLDS[0]);
+    expect(runtime.camera.stepsBack).toBe(false);
+  });
+
   it("looks down at Milo the usual way on every island", () => {
     runtime.camera.pitch = 0.9;
     placeAtSpawn(getWorld("savanna"));
@@ -54,5 +62,32 @@ describe("arriving in a world", () => {
     placeAtSpawn(getWorld("moon"));
     placeAtSpawn(getWorld("forest"));
     expect(runtime.camera.pitch).toBe(CAMERA.pitch);
+  });
+
+  it("is as far off as somebody has zoomed, from one island to the next, and at the party", () => {
+    runtime.camera.distance = 7;
+    for (const world of [...ALL_WORLDS, PARTY_WORLD]) {
+      placeAtSpawn(world);
+      expect(runtime.camera.distance, world.name).toBe(7);
+      expect(runtime.camera.range, world.name).toEqual({ start: CAMERA.distance, least: CAMERA.minDistance, most: CAMERA.maxDistance });
+    }
+  });
+
+  it("goes much further off in Friendship Field, for everybody is to be in the picture, and is as usual again afterwards", () => {
+    runtime.camera.distance = 7;
+    placeAtSpawn(FIELD_WORLD);
+    const { start, least, most } = runtime.camera.range;
+    expect(runtime.camera.distance).toBe(start);
+    expect(start).toBeGreaterThan(CAMERA.maxDistance);
+    expect(least).toBeLessThan(start);
+    expect(most).toBeGreaterThan(start * 1.3);
+    // As far as that the camera is still well below the trees at the rim.
+    expect(most).toBeLessThan(32);
+    // Whoever flies back to the field has it as they had left it only while they stay there.
+    runtime.camera.distance = most;
+    placeAtSpawn(getWorld("forest"));
+    expect(runtime.camera.distance).toBe(CAMERA.distance);
+    placeAtSpawn(FIELD_WORLD);
+    expect(runtime.camera.distance).toBe(start);
   });
 });

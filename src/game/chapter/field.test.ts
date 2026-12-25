@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CAMERA, PLAYER } from "@/game/config/player";
 import { orbit, type Shot } from "@/game/logic/cameraGlide";
-import { WORLD_IDS, type Point2, type WorldId } from "@/game/world/types";
+import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { SCREENS, seen } from "@/test/screen";
 import {
   TOGETHER,
@@ -46,7 +46,7 @@ class Visit {
   now = 100;
   open = 0;
   near: string | null = null;
-  view = VIEW;
+  view = { ...VIEW };
   ready: (world: WorldId) => boolean = () => true;
   readonly events: (FieldEvent & { at: number })[] = [];
   readonly stages: { stage: string; at: number }[] = [];
@@ -642,6 +642,22 @@ describe("the camera", () => {
       const next = behind(visit, aspect);
       expect(Math.hypot(before.x - next.x, before.y - next.y, before.z - next.z), name).toBeLessThan(3);
     }
+  });
+
+  it("says which way to look on once it follows him again, so that nothing swings round: as before, after a shape as the shape was seen, and behind him when it has come down", () => {
+    const visit = new Visit();
+    visit.view.yaw = 0.8;
+    const coming = visit.go(1, { way: 2, speed: 3 });
+    expect(fieldShot(coming.field, 1.6)!.leaves).toBeCloseTo(0.8, 9);
+    visit.settled();
+    visit.view.yaw = -2.1;
+    visit.go(0.1).go(1, { call: "shape" });
+    expect(fieldShot(visit.field, 1.6)!.leaves).toBeCloseTo(-2.1, 9);
+    visit.go(12);
+    visit.milo.yaw = 1.3;
+    visit.go(0.1, { up: true });
+    while (visit.field.stage !== "lands") visit.go(0.1);
+    expect(fieldShot(visit.field, 1.6)!.leaves).toBeCloseTo(1.3, 9);
   });
 
   it("shows a whole shape from above, its top at the top, however he had turned the camera", () => {
