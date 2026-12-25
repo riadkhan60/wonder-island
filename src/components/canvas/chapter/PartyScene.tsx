@@ -51,7 +51,7 @@ import { CROWD_DETAIL } from "./families";
 import { GoldenStar } from "./goldenStar";
 import { GreatMesh } from "./greatMesh";
 import { HostColliders } from "./HostColliders";
-import { PARTY_LOOK } from "./looks";
+import { PARTY_LOOK, PARTY_PLANTS } from "./looks";
 import { MiloInPhoto } from "./miloInPhoto";
 import { friendsAway } from "./partyFriends";
 import { buildPartyGround } from "./partyGround";
@@ -193,7 +193,7 @@ export function PartyScene({ stock }: { stock: ChapterStock }) {
       <Water />
       <GroundPaint />
       <WorldGarden />
-      <Decor />
+      <Decor share={PARTY_PLANTS} />
       <Breeze />
       <CargoLoads />
       <MiloChute />

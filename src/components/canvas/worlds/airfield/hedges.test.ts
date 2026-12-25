@@ -1,11 +1,13 @@
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { HEDGE_ANIMALS, SLAB_TOP } from "@/game/world/airfield/layout";
 import { apart, lightness } from "@/test/colours";
 import { bounds, corners, type Face, facesOf, paintedIn, reach, ready, triangles } from "@/test/models";
+import { finish } from "../../lib/background";
 import { at, merge } from "../../lib/geometry";
 import { MILO } from "../../lib/palette";
-import { buildAnimal, buildFoot, CLIPPED, hedgeSolids } from "./hedges";
+import { simplifierReady } from "../../lib/simplify";
+import { buildAnimal, buildFoot, CLIPPED, farAnimalSteps, HEDGE_FAR, hedgeSolids } from "./hedges";
 import { HEDGE } from "./palette";
 
 const ANIMALS = HEDGE_ANIMALS.map((spec) => spec.animal);
@@ -35,8 +37,7 @@ function acrossAt(faces: readonly Face[], y: number): number {
   return box.isEmpty() ? 0 : Math.max(box.max.x - box.min.x, box.max.y - box.min.y);
 }
 /** What each face of a hedge is planted with: the tone it is nearest to. */
-function planted(animal: string): { face: Face; tone: string }[] {
-  const { geometry } = hedges[animal];
+function planted(animal: string, geometry = hedges[animal].geometry): { face: Face; tone: string }[] {
   const colour = colourOf(geometry);
   return facesOf(geometry).map((face, i) => {
     const mine = colour(i);
@@ -45,10 +46,10 @@ function planted(animal: string): { face: Face; tone: string }[] {
   });
 }
 /** How much of its skin a hedge has in each tone, above the round foot it stands in. */
-function shares(animal: string): Record<string, number> {
+function shares(animal: string, geometry = hedges[animal].geometry): Record<string, number> {
   const { spec } = hedges[animal];
   const area = (face: Face) => new THREE.Triangle(...face.corners).getArea();
-  const above = planted(animal).filter(({ face }) => face.middle.y > spec.height * 0.16);
+  const above = planted(animal, geometry).filter(({ face }) => face.middle.y > spec.height * 0.16);
   const all = above.reduce((sum, { face }) => sum + area(face), 0);
   const out: Record<string, number> = {};
   for (const { face, tone } of above) out[tone] = (out[tone] ?? 0) + area(face) / all;
@@ -195,5 +196,52 @@ describe("the animals clipped out of hedges", () => {
   it("is cheap enough for all seven to be in one picture", () => {
     const all = Object.values(hedges).reduce((sum, { geometry }) => sum + triangles(geometry), 0);
     expect(all).toBeLessThan(26_000);
+  });
+});
+
+describe("an animal of the garden for further off", () => {
+  const near = Object.fromEntries(ANIMALS.map((animal) => [animal, buildAnimal(animal)]));
+  const far: Record<string, THREE.BufferGeometry> = {};
+  beforeAll(async () => {
+    expect(await simplifierReady()).toBe(true);
+    for (const animal of ANIMALS) far[animal] = finish(farAnimalSteps(animal));
+  });
+
+  it("has less than half as many triangles, and all seven together less than a third", () => {
+    for (const animal of ANIMALS) expect(triangles(far[animal]), animal).toBeLessThan(triangles(near[animal]) / 2);
+    const all = (of: Record<string, THREE.BufferGeometry>) => Object.values(of).reduce((sum, geometry) => sum + triangles(geometry), 0);
+    expect(all(far)).toBeLessThan(all(near) / 3);
+  });
+
+  it.each(ANIMALS)("is the %s in the same place, and nowhere further out than it may be", (animal) => {
+    ready(far[animal]);
+    const places = corners(near[animal]);
+    // Its corners are some of those that the hedge has from close by, but for a leaf that stands a little further out of line.
+    const strange = corners(far[animal]).filter(({ x, y, z }) => !places.some((p) => Math.abs(p.x - x) < 0.017 && Math.abs(p.y - y) < 0.017 && Math.abs(p.z - z) < 0.017));
+    expect(strange).toEqual([]);
+    // Those that are gone lie close to what is left.
+    const skin = facesOf(far[animal]).map((face) => new THREE.Triangle(...face.corners));
+    const nearest = new THREE.Vector3();
+    const out = places.filter((_, i) => i % 61 === 0).map((p) => Math.min(...skin.map((face) => face.closestPointToPoint(p, nearest).distanceTo(p))));
+    expect(Math.max(...out)).toBeLessThan(HEDGE_FAR * 2 + 0.02);
+  });
+
+  it.each(ANIMALS)("is planted like the %s that Milo sees from close by, eyes and all", (animal) => {
+    const [is, was] = [shares(animal, far[animal]), shares(animal, near[animal])];
+    for (const [tone] of TONES) expect(Math.abs((is[tone] ?? 0) - (was[tone] ?? 0)), tone).toBeLessThan(0.1);
+    // And its eyes are as big and as round, or it would look at him in another way from there.
+    const dark = (geometry: THREE.BufferGeometry) => {
+      const faces = facesOf(geometry).filter((face) => face.is(MILO.eye));
+      return faces.reduce((sum, { corners: at }) => sum + new THREE.Triangle(...at).getArea(), 0);
+    };
+    expect(dark(far[animal]) / dark(near[animal])).toBeGreaterThan(0.85);
+    expect(dark(far[animal]) / dark(near[animal])).toBeLessThan(1.05);
+  });
+
+  it("is made a short step at a time", () => {
+    const work = farAnimalSteps("giraffe");
+    let steps = 0;
+    while (!work.next().done) steps++;
+    expect(steps).toBeGreaterThanOrEqual(5);
   });
 });

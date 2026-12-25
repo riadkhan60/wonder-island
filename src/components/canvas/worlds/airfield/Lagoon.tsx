@@ -4,16 +4,24 @@ import { useFrame } from "@react-three/fiber";
 import { RigidBody, TrimeshCollider } from "@react-three/rapier";
 import { useEffect, useMemo, useRef } from "react";
 import type * as THREE from "three";
+import { inBackground, workFor } from "../../lib/background";
+import { DETAIL_TOLERANCE, sightScale } from "../../lib/detail";
 import { Instanced } from "../../lib/Instanced";
 import { propMaterial, sceneryMaterial, solidMaterial } from "../../lib/materials";
+import { simplifierReady } from "../../lib/simplify";
+import { useQuality } from "../../lib/useQuality";
 import { SolidBodies } from "../../world/Colliders";
 import { airfieldView } from "./airfieldView";
 import { AnimalBatch } from "./gardenMap";
 import { hedgeSolids } from "./hedges";
 import { BORDER, buildClump, buildLands, landsSolid, placeClump } from "./worldGarden";
 
-/** The animals clipped out of hedges, each of which lies down on its plate while World Post asks for it. */
+/** How long a turn at making their simpler shapes goes on for, in milliseconds. */
+const TURN = 5;
+
+/** The animals clipped out of hedges, each of which lies down on its plate while World Post asks for it, and is drawn simpler from further off. */
 function Animals() {
+  const { tier } = useQuality();
   const holder = useRef<THREE.Group>(null);
   const batch = useRef<AnimalBatch | null>(null);
   // A batch that has been put away cannot be used again, so each time this is shown it is made anew.
@@ -21,13 +29,26 @@ function Animals() {
     const made = new AnimalBatch(propMaterial);
     batch.current = made;
     holder.current?.add(made.mesh);
+    let left = false;
+    let stop = () => {};
+    // Where the browser cannot make shapes simpler they stay as they are.
+    void simplifierReady().then((simpler) => {
+      if (left || !simpler) return;
+      const work = made.farSteps();
+      stop = inBackground(() => workFor(work, TURN));
+    });
     return () => {
+      left = true;
+      stop();
       batch.current = null;
       made.mesh.removeFromParent();
       made.dispose();
     };
   }, []);
-  useFrame(() => batch.current?.lay(airfieldView.lying));
+  useFrame(({ camera, gl }) => {
+    batch.current?.lay(airfieldView.lying);
+    batch.current?.see(camera.position, { scale: sightScale(gl.domElement.height, (camera as THREE.PerspectiveCamera).fov), tolerance: DETAIL_TOLERANCE[tier] });
+  });
   return <group name="the animals of the garden" ref={holder} />;
 }
 

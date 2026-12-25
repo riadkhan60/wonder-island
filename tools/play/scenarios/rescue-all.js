@@ -1,4 +1,4 @@
-// Plays the whole last chapter as a child does: Suki's invitation at Buttercup, the flight over the wide sea to all eighteen
+// Plays the whole last chapter as a child does: Suki's invitation by her trees, the flight over the wide sea to all eighteen
 // islands, the great cloud, the party, Quinn's photograph, the last card, and away and back again. It takes about 25 minutes.
 //
 //   node tools/play/play.js tools/play/scenarios/rescue-all.js 640 360 '?debug'
@@ -11,6 +11,7 @@
 //   PILOT=tap          he only ever taps, one button after another, each for a quarter of a second
 //   BREAKS=leave:3,reload:5,away:7,pause:9       what he does in between, and with how many islands home
 //   SLOW=4             the processor is so many times slower
+//   SPENT=1            tells for each part what the triangles were spent on in the picture that had the most
 //
 // He knows only what is on the screen: he steers by the arrow, and presses the buttons of the cards. It ends with an error when an
 // island or a friend who was home is not home any more, when he gets nowhere for three minutes, or when the picture whips round.
@@ -75,13 +76,13 @@ module.exports = async (page, h) => {
     if (!(await press('.sheet--worlds .world__tile', { text: name }))) oops('no ticket to', name);
   };
   /** What the page itself keeps an eye on in every frame: what happens, how fast the picture turns, and how much is drawn. After the page has been loaded again it has to be told once more. */
-  const watch = () => W(() => {
+  const watch = () => W((spent) => {
     const { runtime, events, game } = window.__WONDER__;
-    const seen = (window.__SEEN__ = { events: [], quick: 0, over: 0, cuts: 0, calls: 0, triangles: 0, where: '' });
+    const seen = (window.__SEEN__ = { events: [], quick: 0, over: 0, cuts: 0, calls: 0, triangles: 0, where: '', most: '', spent: [] });
+    const place = (chapter) => `${chapter.stage} ${chapter.sea ? `${chapter.sea.phase} ${chapter.sea.show?.kind ?? ''} ${chapter.sea.target}` : chapter.party.stage}`;
     for (const kind of ['sea-event', 'party-event', 'chapter']) events.on(kind, (event) => seen.events.push({ ...event, kind, at: runtime.time }));
     let last = null;
     let before = 0;
-    let frame = 0;
     const look = () => {
       requestAnimationFrame(look);
       const now = window.__WONDER__.camera();
@@ -95,18 +96,31 @@ module.exports = async (page, h) => {
         const move = Math.hypot(now.x - last.x, now.y - last.y, now.z - last.z) / dt;
         // Somewhere else from one frame to the next is a cut, and no whipping round.
         if (move > 90 && move > 8 * before) seen.cuts++;
-        else if (quick > seen.quick) { seen.quick = quick; seen.where = `${chapter.stage} ${chapter.sea ? `${chapter.sea.phase} ${chapter.sea.show?.kind ?? ''} ${chapter.sea.target}` : chapter.party.stage}`; }
+        else if (quick > seen.quick) { seen.quick = quick; seen.where = place(chapter); }
         if (move <= 90 && quick > Math.PI) seen.over += dt;
         before = move;
       }
       last = { ...now, t: runtime.time, open };
-      if (open && ++frame % 40 === 0) { const { drawCalls, triangles } = window.__WONDER__.stats(); seen.calls = Math.max(seen.calls, drawCalls); seen.triangles = Math.max(seen.triangles, triangles); }
+      if (!open) return;
+      const { drawCalls, triangles } = window.__WONDER__.stats();
+      seen.calls = Math.max(seen.calls, drawCalls);
+      if (triangles <= seen.triangles) return;
+      if (spent && triangles > 1.01 * seen.triangles) seen.spent = window.__WONDER__.breakdown().filter(({ picture }) => picture > 0).sort((a, b) => b.picture - a.picture).slice(0, 14).map(({ name, picture }) => `${name || '?'} ${Math.round(picture)}`);
+      seen.triangles = triangles;
+      seen.most = place(chapter);
     };
     requestAnimationFrame(look);
-  });
+  }, process.env.SPENT === '1');
+  /** What was seen since the last report. */
   const report = async (what) => {
-    const { quick, over, cuts, calls, triangles, where: at } = await W(() => ({ ...window.__SEEN__, events: null }));
-    h.log(`${what}: the picture turns at ${Math.round((quick * 180) / Math.PI)} degrees a second at the most (${at}), ${cuts} cuts, up to ${calls} draw calls and ${Math.round(triangles)} triangles`);
+    const { quick, over, cuts, calls, triangles, where: at, most, spent } = await W(() => {
+      const seen = window.__SEEN__;
+      const now = { ...seen, events: null };
+      Object.assign(seen, { quick: 0, over: 0, cuts: 0, calls: 0, triangles: 0, where: '', most: '', spent: [] });
+      return now;
+    });
+    h.log(`${what}: the picture turns at ${Math.round((quick * 180) / Math.PI)} degrees a second at the most (${at}), ${cuts} cuts, up to ${calls} draw calls and ${Math.round(triangles)} triangles (${most})`);
+    if (spent.length) h.log(`  ${spent.join(', ')}`);
     if (over > 0) oops(`the picture whips round for ${over.toFixed(2)} s in ${at}`);
   };
 
@@ -275,7 +289,10 @@ module.exports = async (page, h) => {
   if (parts.includes('party')) {
     await cards();
     h.log('he may walk:', await atStage('party', 40000));
-    h.log('everybody is there:', await until(() => window.__SEEN__.events.some(({ type }) => type === 'all-here'), null, 60000), minutes());
+    // On a slow device it takes a while until the last family is there. He walks up and down meanwhile, as a child does: for one who touches nothing for 45 seconds the photograph begins by itself.
+    const all = () => W(() => window.__SEEN__.events.some(({ type }) => type === 'all-here'));
+    for (let i = 0; pilot !== 'nobody' && i < 50 && !(await all()); i++) await walk(i % 2 ? -3 : 3, 20, 0.8, 4);
+    h.log('everybody is there:', await until(() => window.__SEEN__.events.some(({ type }) => type === 'all-here'), null, pilot === 'nobody' ? 60000 : 1000), minutes());
     await cards();
     await h.shot(`${tag}-party`);
   }

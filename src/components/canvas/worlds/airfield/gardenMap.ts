@@ -9,9 +9,10 @@ import { clamp, lerp, smoothstep } from "@/game/core/math";
 import { continent, type ContinentId } from "@/game/world/airfield/continents";
 import { HEDGE_ANIMALS, type HedgeAnimalSpec } from "@/game/world/airfield/layout";
 import type { Point2 } from "@/game/world/types";
+import { detailFor, type Sight } from "../../lib/detail";
 import { disc, merge, part, turned } from "../../lib/geometry";
 import { flatGlyph } from "../../minigames/glyphs";
-import { buildAnimal, buildFoot } from "./hedges";
+import { buildAnimal, buildFoot, farAnimalSteps, HEDGE_FAR } from "./hedges";
 import { type Geo, roundedRect, slab } from "./kit";
 import { PAINT, PLATE_COAT } from "./palette";
 import { buildPatch } from "./skyPieces";
@@ -80,28 +81,34 @@ export function poseOf({ x, y, z, yaw }: HedgeAnimalSpec, lying: Lying, share: n
   return out.compose(anchor, turn, size).multiply(middle.makeTranslation(-lying.x, -lying.y, -lying.back));
 }
 
-/** The seven animals and their feet, drawn in one go, and each of them to be laid down by itself. */
+/** Room that is kept for the simpler shapes of all seven, in triangles, so that what is there already need not be sent to the graphics chip again when they come. */
+const FAR_ROOM = 7_000;
+
+/** The seven animals and their feet, drawn in one go, each of them to be laid down by itself, and in a simpler shape the further off (see `farSteps`). */
 export class AnimalBatch {
   readonly mesh: THREE.BatchedMesh;
   private readonly lying: Lying[];
   /** How far each lies as it is drawn. */
   private readonly drawn = HEDGE_ANIMALS.map(() => 0);
+  /** The shape of each from close by and from further off, once that is made, and which of the two is drawn. */
+  private readonly shapes: number[][];
+  private readonly level = HEDGE_ANIMALS.map(() => 0);
   private readonly matrix = new THREE.Matrix4();
 
   constructor(material: THREE.Material) {
     const flat = (model: Geo) => (model.index ? model.toNonIndexed() : model);
     const [animals, feet] = [buildAnimal, buildFoot].map((build) => HEDGE_ANIMALS.map(({ animal }) => flat(build(animal))));
     const models = [...animals, ...feet];
-    this.mesh = new THREE.BatchedMesh(models.length, models.reduce((sum, model) => sum + model.attributes.position.count, 0), 0, material);
+    this.mesh = new THREE.BatchedMesh(models.length, models.reduce((sum, model) => sum + model.attributes.position.count, FAR_ROOM * 3), 0, material);
     this.mesh.name = "the animals clipped out of hedges";
     this.mesh.frustumCulled = false;
     this.mesh.sortObjects = false;
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.lying = animals.map(lyingOf);
-    for (const model of models) {
-      this.mesh.addInstance(this.mesh.addGeometry(model));
-      model.dispose();
-    }
+    const ids = models.map((model) => this.mesh.addGeometry(model));
+    for (const id of ids) this.mesh.addInstance(id);
+    this.shapes = HEDGE_ANIMALS.map((_, i) => [ids[i]]);
+    for (const model of models) model.dispose();
     HEDGE_ANIMALS.forEach((spec, i) => {
       this.mesh.setMatrixAt(i, poseOf(spec, this.lying[i], 0, this.matrix));
       this.mesh.setMatrixAt(HEDGE_ANIMALS.length + i, this.matrix.makeRotationY(spec.yaw).setPosition(spec.x, spec.y, spec.z));
@@ -114,6 +121,30 @@ export class AnimalBatch {
       if (shares[i] === this.drawn[i]) return;
       this.drawn[i] = shares[i];
       this.mesh.setMatrixAt(i, poseOf(spec, this.lying[i], shares[i], this.matrix));
+    });
+  }
+
+  /** Makes their simpler shapes for further off, a short step at a time. Wait for `simplifierReady` first. */
+  *farSteps(): Generator<void, void, void> {
+    for (const [i, { animal }] of HEDGE_ANIMALS.entries()) {
+      const far = yield* farAnimalSteps(animal);
+      yield;
+      this.shapes[i].push(this.mesh.addGeometry(far));
+      far.dispose();
+      yield;
+    }
+  }
+
+  /** Draws each of them in the shape that is fine enough from where the eye is. */
+  see(eye: THREE.Vector3, sight: Sight): void {
+    HEDGE_ANIMALS.forEach(({ x, y, z }, i) => {
+      if (this.shapes[i].length < 2) return;
+      // One that has grown on its plate is out by as much more.
+      const out = HEDGE_FAR * lerp(1, this.lying[i].big, this.drawn[i]);
+      const level = detailFor([0, out], Math.hypot(eye.x - x, eye.y - y, eye.z - z), sight, this.level[i]);
+      if (level === this.level[i]) return;
+      this.level[i] = level;
+      this.mesh.setGeometryIdAt(i, this.shapes[i][level]);
     });
   }
 

@@ -25,10 +25,12 @@ function placeLamp({ x, y, z }: Point3, object: THREE.Object3D): void {
  * the trees and bushes, the two flower beds, the patchwork fields, and the
  * lamps along the runway. Everything Milo can bump into is always drawn;
  * pebbles, grass, flowers and crops thin out on lower graphics settings, and
- * the beds and fields keep the colours that are painted under them.
+ * where only a `share` of them is wanted; the beds and fields keep the colours
+ * that are painted under them.
  */
-export function Decor() {
+export function Decor({ share = 1 }: { share?: number }) {
   const { decorDensity } = useQuality();
+  const density = decorDensity * share;
   const shapes = useMemo(
     () => ({
       pine: buildTree("pine"),
@@ -59,12 +61,12 @@ export function Decor() {
       ))}
       <Crowd geometry={shapes.bush} items={bushes} place={placeBush} receiveShadow />
       <Crowd geometry={shapes.rock} items={groups.boulders} place={placeRock} receiveShadow />
-      <Instanced geometry={shapes.pebble} material={sceneryMaterial} items={groups.pebbles} place={placeRock} density={decorDensity} />
-      <Instanced geometry={shapes.tuft} material={sceneryMaterial} items={tufts} place={placeTuft} density={decorDensity} />
-      <Instanced geometry={shapes.flower} material={sceneryMaterial} items={flowers} place={placeFlower} density={decorDensity} />
-      <Instanced geometry={shapes.clump} material={sceneryMaterial} items={BED_CLUMPS} place={placeClump} density={decorDensity} />
+      <Instanced geometry={shapes.pebble} material={sceneryMaterial} items={groups.pebbles} place={placeRock} density={density} />
+      <Instanced geometry={shapes.tuft} material={sceneryMaterial} items={tufts} place={placeTuft} density={density} />
+      <Instanced geometry={shapes.flower} material={sceneryMaterial} items={flowers} place={placeFlower} density={density} />
+      <Instanced geometry={shapes.clump} material={sceneryMaterial} items={BED_CLUMPS} place={placeClump} density={density} />
       {CROP_KINDS.map((crop) => (
-        <Instanced key={crop} geometry={shapes[crop]} material={sceneryMaterial} items={CROP_PLANTS[crop]} place={placeCrop} density={decorDensity} />
+        <Instanced key={crop} geometry={shapes[crop]} material={sceneryMaterial} items={CROP_PLANTS[crop]} place={placeCrop} density={density} />
       ))}
       <Instanced geometry={shapes.lamp} material={signMaterial} items={RUNWAY_LAMPS} place={placeLamp} />
     </>

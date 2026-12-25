@@ -14,6 +14,7 @@ import { buildPanda } from "../../characters/castleFriends";
 import { buildGiraffe, buildKangaroo, buildLlama, buildPenguin, buildRaccoon, restingArm, type FriendModel } from "../../characters/friendParts";
 import { at, cylinder, faceted, merge, paint, part, turned } from "../../lib/geometry";
 import type { ColoursOf } from "../../lib/palette";
+import { simplified, welded } from "../../lib/simplify";
 import { drum, type Drum } from "../../lib/solids";
 import { HEDGE } from "./palette";
 
@@ -179,13 +180,13 @@ function plant({ build, tones, more }: Clipping): { leaves: THREE.BufferGeometry
   const whole = merge([model.body, armOf(model, -1), armOf(model, 1), ...(more ? [more()] : [])]);
   const shape = whole.index ? whole.toNonIndexed() : whole;
   const worn = new THREE.Color(WORN);
-  const { position, color, traits } = shape.attributes;
+  const { position, normal, color, traits } = shape.attributes;
   const kept: number[] = [];
   for (let i = 0; i < position.count; i += 3) {
     if (color.getX(i) !== worn.r || color.getY(i) !== worn.g || color.getZ(i) !== worn.b) kept.push(i, i + 1, i + 2);
   }
   const leaves = new THREE.BufferGeometry();
-  for (const [name, of] of Object.entries({ position, color, traits })) {
+  for (const [name, of] of Object.entries({ position, normal, color, traits })) {
     const array = new Float32Array(kept.length * of.itemSize);
     kept.forEach((corner, i) => array.set((of.array as Float32Array).subarray(corner * of.itemSize, (corner + 1) * of.itemSize), i * of.itemSize));
     leaves.setAttribute(name, new THREE.BufferAttribute(array, of.itemSize));
@@ -195,15 +196,48 @@ function plant({ build, tones, more }: Clipping): { leaves: THREE.BufferGeometry
 
 const specOf = (animal: HedgeAnimal) => HEDGE_ANIMALS.find((spec) => spec.animal === animal)!;
 
-/** One of the seven as it stands on its foot at the origin, looking towards +z. */
-export function buildAnimal(animal: HedgeAnimal): THREE.BufferGeometry {
+/** What one of them is made of, as tall as it is to be and where it stands on its foot at the origin. */
+function planted(animal: HedgeAnimal): { leaves: THREE.BufferGeometry; eyes: THREE.BufferGeometry } {
   const { leaves, eyes } = plant(CLIPPED[animal]);
   leaves.computeBoundingBox();
   const { min, max } = leaves.boundingBox!;
   const scale = (specOf(animal).height - FOOT.height + FOOT.sunk) / max.y;
   // Its feet and its tail share the round foot evenly.
   const place = { p: [0, FOOT.height - FOOT.sunk, (-(min.z + max.z) / 2) * scale] as [number, number, number], s: scale };
-  return merge([dapple(faceted(roughen(at(leaves, place))), HEDGE_ANIMALS.indexOf(specOf(animal)) + 1), at(eyes, place)]);
+  return { leaves: at(leaves, place), eyes: at(eyes, place) };
+}
+
+/** Lets it grow: every face a leaf that stands a little out of line and has a shade of its own. */
+const grow = (animal: HedgeAnimal, leaves: THREE.BufferGeometry, eyes: THREE.BufferGeometry) => merge([dapple(faceted(roughen(leaves)), HEDGE_ANIMALS.indexOf(specOf(animal)) + 1), eyes]);
+
+/** One of the seven as it stands on its foot at the origin, looking towards +z. */
+export function buildAnimal(animal: HedgeAnimal): THREE.BufferGeometry {
+  const { leaves, eyes } = planted(animal);
+  return grow(animal, leaves, eyes);
+}
+
+/** How far the shape of an animal for further off may be out, in metres, as it stands. */
+export const HEDGE_FAR = 0.04;
+/** How far its eyes may be out: hardly at all, for smaller ones with corners would look at Milo in another way. */
+const EYES_FAR = 0.006;
+
+/**
+ * Makes the simpler shape of an animal for further off, a short step at a
+ * time: of the same leaves with fewer corners, before each has a shade of its
+ * own, for by then no two of them could become one. Wait for `simplifierReady`
+ * first.
+ */
+export function* farAnimalSteps(animal: HedgeAnimal): Generator<void, THREE.BufferGeometry, void> {
+  const { leaves, eyes } = planted(animal);
+  yield;
+  const simpler: THREE.BufferGeometry[] = [];
+  for (const [shape, out] of [[leaves, HEDGE_FAR], [eyes, EYES_FAR]] as const) {
+    const joined = welded(shape);
+    yield;
+    simpler.push(simplified(joined, out));
+    yield;
+  }
+  return grow(animal, simpler[0], simpler[1]);
 }
 
 /** The foot it stands on: a round low hedge at the origin. */

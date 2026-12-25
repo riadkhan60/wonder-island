@@ -22,6 +22,9 @@ export const SEA_LOOK: WorldLook = {
   blobShadow: "#17557f",
 };
 
+/** How many of the flowers, crops and tufts of grass that are drawn on other days there are at the party. */
+export const PARTY_PLANTS = 0.5;
+
 /**
  * The same airfield as ever, in the last of the sun. The sky goes from gold
  * through rose to blue, so that lanterns and soft lights show against it, but

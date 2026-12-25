@@ -1,14 +1,18 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { PARTY_START } from "@/game/chapter/partyPlaces";
 import { POST, POST_FIELD } from "@/game/logic/worldPost";
 import { CONTINENTS, continent, continentAt, inside, type ContinentId } from "@/game/world/airfield/continents";
 import { HEDGE_ANIMALS, HEDGE_LYING, SLAB_TOP } from "@/game/world/airfield/layout";
 import { getWorld } from "@/game/world/worlds";
 import { apart } from "@/test/colours";
 import { bounds, corners, type Face, facesOf, holes, inkOn, lookingDownOn, paintedIn, penOf, ready, triangles } from "@/test/models";
+import { finish } from "../../lib/background";
+import { DETAIL_TOLERANCE, sightScale } from "../../lib/detail";
 import { MILO } from "../../lib/palette";
+import { simplifierReady } from "../../lib/simplify";
 import { AnimalBatch, buildCoast, buildFill, buildLight, buildName, buildPlate, COAST, linesOf, lyingOf, NAME, nameCard, PLATE, poseOf } from "./gardenMap";
-import { buildAnimal } from "./hedges";
+import { buildAnimal, farAnimalSteps, HEDGE_FAR } from "./hedges";
 import { BORDER, toEdge } from "./worldGarden";
 import { GARDEN, MARK_FRAME, PAINT, PLATE_COAT } from "./palette";
 
@@ -145,6 +149,90 @@ describe("all the animals in one batch", () => {
     batch.lay([0, 0, 0, 0, 0, 0, 0]);
     expect(matrices()).toEqual(before);
     batch.dispose();
+  });
+
+  describe("from further off", () => {
+    const HIGH = { scale: sightScale(720, 50), tolerance: DETAIL_TOLERANCE.high };
+    const STANDING = HEDGE_ANIMALS.map(() => 0);
+    /** How many triangles of each of them are drawn. */
+    const drawn = (batch: AnimalBatch) => HEDGE_ANIMALS.map((_, i) => batch.mesh.getGeometryRangeAt(batch.mesh.getGeometryIdAt(i))!.count / 3);
+    const eyeAt = (spec: { x: number; y: number; z: number }, away: number) => new THREE.Vector3(spec.x, spec.y, spec.z + away);
+    const made = async () => {
+      expect(await simplifierReady()).toBe(true);
+      const batch = new AnimalBatch(new THREE.MeshBasicMaterial());
+      const whole = drawn(batch);
+      return { batch, whole };
+    };
+
+    it("they are drawn as they are until their simpler shapes are made", async () => {
+      const { batch, whole } = await made();
+      batch.see(new THREE.Vector3(0, 5, 400), HIGH);
+      expect(drawn(batch)).toEqual(whole);
+      const work = batch.farSteps();
+      expect(work.next().done).toBe(false);
+      batch.see(new THREE.Vector3(0, 5, 400), HIGH);
+      expect(drawn(batch)).toEqual(whole);
+      batch.dispose();
+    });
+
+    it("each is drawn simpler from where nobody can tell, and as it is from close by", async () => {
+      const { batch, whole } = await made();
+      finish(batch.farSteps());
+      expect(drawn(batch)).toEqual(whole);
+      // And no room is kept for more than that.
+      expect(batch.mesh.unusedVertexCount / 3).toBeLessThan(2_000);
+      batch.see(new THREE.Vector3(0, 5, 400), HIGH);
+      const simple = drawn(batch);
+      simple.forEach((count, i) => expect(count, HEDGE_ANIMALS[i].animal).toBeLessThan(whole[i] / 2));
+      // Each in a shape of its own kind.
+      expect(simple).toEqual(HEDGE_ANIMALS.map(({ animal }) => triangles(finish(farAnimalSteps(animal)))));
+      // Milo walks up to one of them: only that one, and whoever stands beside it, has all its leaves again.
+      const [first] = HEDGE_ANIMALS;
+      batch.see(eyeAt(first, 12), HIGH);
+      expect(drawn(batch)[0]).toBe(whole[0]);
+      expect(drawn(batch).some((count, i) => count === simple[i])).toBe(true);
+      // Nobody can tell: what it is out by is less than a pixel of the screen.
+      for (let away = 400; away > 5; away -= 1) {
+        batch.see(eyeAt(first, away), HIGH);
+        if (drawn(batch)[0] !== whole[0]) expect((2 * HEDGE_FAR * HIGH.scale) / away, `${away} m`).toBeLessThanOrEqual(HIGH.tolerance);
+      }
+      expect(drawn(batch)[0]).toBe(whole[0]);
+      // Their feet stay as they are, and all of them where they are.
+      const feet = HEDGE_ANIMALS.map((_, i) => batch.mesh.getGeometryIdAt(HEDGE_ANIMALS.length + i));
+      batch.see(new THREE.Vector3(0, 5, 400), HIGH);
+      expect(HEDGE_ANIMALS.map((_, i) => batch.mesh.getGeometryIdAt(HEDGE_ANIMALS.length + i))).toEqual(feet);
+      expect(drawn(batch)).toEqual(simple);
+      batch.dispose();
+    });
+
+    it("one that has grown on its plate goes simpler only from further off, by as much as it has grown", async () => {
+      const { batch, whole } = await made();
+      finish(batch.farSteps());
+      const from = (shares: readonly number[]) => {
+        batch.lay(shares);
+        batch.see(eyeAt(HEDGE_ANIMALS[0], 0), HIGH);
+        for (let away = 10; away < 400; away += 0.5) {
+          batch.see(eyeAt(HEDGE_ANIMALS[0], away), HIGH);
+          if (drawn(batch)[0] !== whole[0]) return away;
+        }
+        return Infinity;
+      };
+      const standing = from(STANDING);
+      expect(standing).toBeLessThan(75);
+      expect(from(STANDING.map((_, i) => (i === 0 ? 1 : 0))) / standing).toBeCloseTo(animals[0].lying.big, 1);
+      batch.dispose();
+    });
+
+    it("all seven are seen from the party in their simpler shapes", async () => {
+      const { batch } = await made();
+      finish(batch.farSteps());
+      // Behind Milo where he comes to the party, and at the front edge of the apron.
+      for (const z of [PARTY_START.z + 9, PARTY_START.z + 16]) {
+        batch.see(new THREE.Vector3(0, PARTY_START.y + 3.8, z), HIGH);
+        expect(drawn(batch).reduce((sum, count) => sum + count, 0), `${z}`).toBeLessThan(8_000);
+      }
+      batch.dispose();
+    });
   });
 });
 

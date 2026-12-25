@@ -1,14 +1,21 @@
 /** The light and the sky of the last chapter: a bright morning over the sea, and a golden evening at the party. */
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { QUALITY_PRESETS } from "@/game/config/quality";
+import { getScenery } from "@/game/world/airfield/scenery";
 import { SUN } from "@/game/world/light";
 import { apart, blueness, lightness, seen, shown, strength } from "@/test/colours";
+import { triangles } from "@/test/models";
 import { BLOB_SHADOW_OPACITY } from "../lib/materials";
+import { BED_CLUMPS, buildCrop, CROP_KINDS, CROP_PLANTS } from "../worlds/airfield/fields";
+import { buildFlower, buildTuft } from "../worlds/airfield/growing";
 import { AIRFIELD_LOOK } from "../worlds/airfield/look";
 import { PAVING } from "../worlds/airfield/palette";
+import { buildClump } from "../worlds/airfield/worldGarden";
 import { FUNFAIR_LOOK } from "../worlds/funfair/look";
 import type { WorldLook } from "../worlds/types";
-import { PARTY_LOOK, SEA_LOOK } from "./looks";
+import { CROWD_DETAIL } from "./families";
+import { PARTY_LOOK, PARTY_PLANTS, SEA_LOOK } from "./looks";
 import { CLOUDS, STAIRS } from "./palette";
 
 /** The light that falls on something that faces a way: the sun's and the sky's together, as the lamps of a world make it. */
@@ -84,6 +91,21 @@ describe("the evening of the party", () => {
     expect(PARTY_LOOK.shadeSpots).toBe(AIRFIELD_LOOK.shadeSpots);
     expect(PARTY_LOOK.plainGround).toBe(true);
     expect(PARTY_LOOK.fogRange).toEqual(AIRFIELD_LOOK.fogRange);
+  });
+});
+
+describe("the meadows round the party", () => {
+  it("have fewer flowers and less grass than on other days, for two hundred guests are to be drawn as well", () => {
+    const { tufts, flowers } = getScenery();
+    const all =
+      triangles(buildTuft()) * tufts.length +
+      triangles(buildFlower()) * flowers.length +
+      triangles(buildClump()) * BED_CLUMPS.length +
+      CROP_KINDS.reduce((sum, crop) => sum + triangles(buildCrop(crop)) * CROP_PLANTS[crop].length, 0);
+    // Whoever has the best graphics sees no more of the two together than a third of the 400,000 triangles there may be in a picture.
+    expect(all * QUALITY_PRESETS.high.decorDensity * PARTY_PLANTS + CROWD_DETAIL.party).toBeLessThan(400_000 / 3);
+    // But they are not bare: on the best graphics there are more of them than on the simplest on any other day.
+    expect(QUALITY_PRESETS.high.decorDensity * PARTY_PLANTS).toBeGreaterThan(QUALITY_PRESETS.low.decorDensity * 1.2);
   });
 });
 
