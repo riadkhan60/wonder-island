@@ -223,6 +223,12 @@ part of the joining. This time:
   `src/game/logic/cupField.ts` lists the worlds that do; do not add yours, and do not touch the grid,
   the karts or the race. Every friend of all three worlds joins together at the end. (Your own lap
   race is another matter: it is yours, and your whole cast is in it.)
+- **The last chapter** (the `chapter/` folders in `src/game`, `src/components/canvas` and
+  `src/components/ui`), in which Milo fetches everybody to a party at Skylark Airfield. It takes the
+  friends and little ones of all the other worlds from the list of worlds, so a new world turns up
+  there by itself, and the types and tests then say what it still needs: its place in the wide sea,
+  the thing that sticks out of its cloud, where its little ones float, its friends' voices, their
+  steps in the photograph, and every number that counts everybody.
 - **The balloon's card** (`src/styles/balloon.css`, `WorldPicker.tsx`). It makes room for one more
   world by itself; look at it at the four sizes above and do not redo its layout.
 - The fifteen worlds there are, and their games and entries anywhere.

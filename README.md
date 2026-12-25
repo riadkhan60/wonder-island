@@ -9,6 +9,10 @@ the friends who live there, looks for hidden gems, lends a hand at six places ar
 copies the tunes of a music box by hopping on singing stones. A hot-air balloon flies him from one
 world to another.
 
+And there is a last chapter. Once he has found his way about the last of the nineteen, Milo flies
+out over a wide sea, wakes the sleepy cloud that lies on every other island, and brings every animal
+he has ever met, two hundred of them, to one big party.
+
 The last fifteen are the big ones, each with twenty stars, five animal friends, four games and
 eight hidden gems (seven friends and six games from Turbo Canyon on). Dino Valley is about twice the
 size of the first four worlds, Sunny Savanna is bigger still, and Jungle Falls, Stardust Moon,
@@ -52,6 +56,12 @@ in each of them Milo has something of his own to drive, ride, sail or fly:
   fly anywhere he likes: a race through rings in the sky, pictures drawn in smoke by counting on,
   parcels for the seven continents, photos taken from straight above, planes to call down by their
   height and a cargo plane to load until she stands level.
+
+Then comes **the last chapter, the Big Rescue**. Everybody is invited to a party at Skylark
+Airfield, but the clouds that hung its lanterns all night have fallen asleep, one on every island,
+and nobody there can see the way. Nobody is in danger, but somebody has to wake the clouds. Milo
+flies out to them in his little plane, comes back with a parade of eighteen clouds full of friends
+behind him, and then there are lanterns, a dance, a photograph of everybody, and The End.
 
 Every model, sound and picture is made by code in this repository: there are no downloaded 3D
 models, textures or audio samples.
@@ -244,12 +254,23 @@ models, textures or audio samples.
 | ![Level Load: two of Rufus's crates stand in hold 2 at the nose of the big cargo plane, one of Milo's stands in hold 4 at the tail, and she balances level on her stand](docs/screenshots/airfield-cargo.jpg) | ![Milo floats down from the highest of three clouds under his red and white parachute, over the fields, the round hedge maze and the end of the runway](docs/screenshots/airfield-clouds.jpg) |
 | ![The music box of Skylark Airfield plays its tune on eight propellers that lie in the grass in an arc](docs/screenshots/airfield-chimes.jpg) | ![The title screen while Milo is at Skylark Airfield, with the apron and its compass, Buttercup, a hangar, the runway and the sea behind](docs/screenshots/airfield-title.jpg) |
 
+**The last chapter: the Big Rescue**
+
+| | |
+| --- | --- |
+| ![Suki the sugar glider, with her five little ones home by her trees, tells Milo: Tonight is our big party, and everybody is invited!](docs/screenshots/rescue-invite.jpg) | ![The wide sea of the last chapter: Buttercup leans into a turn towards a sleeping cloud with a crane sticking out of it; the islands of the snowman and of the lighthouse are awake already, and the five dinosaurs follow on a green cloud with their little ones](docs/screenshots/rescue-sea.jpg) |
+| ![A sleeping cloud lies over an island, and only the top of a rainbow sticks out; its snores float round it as bubbles with a note in each, and an arrow says which way to steer](docs/screenshots/rescue-cloud.jpg) | ![The cloud on Storybook Castle's island has opened its eyes and smiles, and Buttercup flies past in front of it](docs/screenshots/rescue-wakes.jpg) |
+| ![The castle's island has come out from under its cloud in full color, and the panda and the ponies hop up through the air, one after another, to ride on it](docs/screenshots/rescue-aboard.jpg) | ![Four little dragons sit in the cups on Buttercup's wings, the arrow points down to the last one, and the friends of four islands follow on their clouds](docs/screenshots/rescue-littles.jpg) |
+| ![Everybody hops aboard: the eight ponies, the peacock, the panda, the lion and the pink dragon wave from their cloud, and three more clouds full of friends fly behind it](docs/screenshots/rescue-parade.jpg) | ![The great cloud sleeps on in its nightcap, all the clouds full of friends have gathered round, and a big yellow button says Hooray!](docs/screenshots/rescue-great.jpg) |
+| ![The great cloud is awake: white now, and with a wide smile, it rises off the little airfield with its red and blue hangars, and Milo flies in under it](docs/screenshots/rescue-opens.jpg) | ![The party in the evening, under strings of lanterns: Milo walks up to five little dragons in front of the castle's ponies, a card says Wisp from Storybook Castle, and behind them stand a cake with carrots and candles and the friends of many islands](docs/screenshots/rescue-party.jpg) |
+| ![Quinn's photograph: everybody stands on the great cloud's rainbow steps, the little ones in front, but Milo is still beside the camera, and an arrow points to the golden star where he belongs](docs/screenshots/rescue-photo.jpg) | ![The End: the photograph with everybody in it and Milo on the star, and beside it everybody's name with their face, island by island](docs/screenshots/rescue-end.jpg) |
+
 **The balloon, gems, rewards and the sticker book**
 
 | | |
 | --- | --- |
 | ![The card that says Snowflake Hills is open](docs/screenshots/world-open.jpg) | ![Milo at the balloon: the Balloon ride button appears](docs/screenshots/balloon.jpg) |
-| ![The balloon's card asks where to fly](docs/screenshots/worlds.jpg) | ![The flight: a balloon on a sky-colored screen while the other world is built](docs/screenshots/flight.jpg) |
+| ![The balloon's card asks where to fly: a place for each of the nineteen worlds and one for the Big Rescue, the last three still faint outlines](docs/screenshots/worlds.jpg) | ![The flight: a balloon on a sky-colored screen while the other world is built](docs/screenshots/flight.jpg) |
 | ![A reward card for the first star](docs/screenshots/reward.jpg) | ![The sticker book: Milo's level and the things to do in Dino Valley](docs/screenshots/sticker-book.jpg) |
 | ![A hidden gem among the hay bales of Maple Meadow](docs/screenshots/gem.jpg) | |
 
@@ -270,9 +291,9 @@ models, textures or audio samples.
 
 On a phone the same game gets a joystick and a jump button:
 
-<img src="docs/screenshots/phone-title.jpg" alt="Title screen on a phone" width="150"> <img src="docs/screenshots/phone-forest.jpg" alt="Rainbow Forest on a phone held upright" width="150"> <img src="docs/screenshots/phone-worlds.jpg" alt="The balloon's card on a phone: a picture of each of the nineteen worlds, four in a row, the last two still waiting for stars" width="150"> <img src="docs/screenshots/phone-snow.jpg" alt="Snowflake Hills on a phone held upright" width="150"> <img src="docs/screenshots/phone-beach.jpg" alt="Seashell Bay on a phone held upright" width="150"> <img src="docs/screenshots/phone-valley.jpg" alt="Dino Valley on a phone held upright" width="150"> <img src="docs/screenshots/phone-savanna.jpg" alt="Sunny Savanna on a phone held upright" width="150"> <img src="docs/screenshots/phone-jungle.jpg" alt="Jungle Falls on a phone held upright" width="150"> <img src="docs/screenshots/phone-moon.jpg" alt="Stardust Moon on a phone held upright" width="150"> <img src="docs/screenshots/phone-reef.jpg" alt="Sparkle Reef on a phone held upright, the jump button showing an arrow and bubbles for swimming up" width="150"> <img src="docs/screenshots/phone-peaks.jpg" alt="Breezy Peaks on a phone held upright" width="150"> <img src="docs/screenshots/phone-peaks-race.jpg" alt="The sled race on a phone held upright: Yuki calls for a turn to the right, Milo has just passed a marmot, and a big arrow to steer with sits in each bottom corner" width="150"> <img src="docs/screenshots/phone-canyon.jpg" alt="Turbo Canyon on a phone held upright" width="150"> <img src="docs/screenshots/phone-canyon-race.jpg" alt="The Canyon Cup on a phone held upright: the whole field crossing the start line, the game's card cut down to its picture, round dots, lap and place, the friend Milo has just passed named below it, the steering arrows in the bottom left corner and the Brake and Go pedals in the bottom right" width="150"> <img src="docs/screenshots/phone-town.jpg" alt="Builder's Town on a phone held upright" width="150"> <img src="docs/screenshots/phone-town-dig-go-1.jpg" alt="Driving the digger to the sand on a phone held upright: the steering buttons on the left, Go, Brake and the Scoop on the right" width="150"> <img src="docs/screenshots/phone-railway.jpg" alt="Whistle Junction on a phone held upright" width="150"> <img src="docs/screenshots/phone-railway-race.jpg" alt="The Loop Line Race on a phone held upright: Milo is in front in the green engine, puffs of steam rising from its chimney, with Brake and Go on the right and the Whistle on the left" width="150"> <img src="docs/screenshots/phone-harbour.jpg" alt="Puffin Harbour on a phone held upright" width="150"> <img src="docs/screenshots/phone-harbour-regatta.jpg" alt="The Harbour Regatta on a phone held upright: buoy 1 is straight ahead under a yellow arrow, a boat sails on either side, and Gulliver's card says that the buoy is to the east and points the way" width="150"> <img src="docs/screenshots/phone-garden.jpg" alt="Dewdrop Garden on a phone held upright" width="150"> <img src="docs/screenshots/phone-garden-rings.jpg" alt="Pond Laps on a phone held upright: Milo on Shimmer flies in under the first ring, with a joystick on the left and an up and a down button on the right" width="150"> <img src="docs/screenshots/phone-music.jpg" alt="A music box playing, on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle.jpg" alt="Storybook Castle on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle-gallop.jpg" alt="The Castle Gallop on a phone held upright: Milo on Domino is 4th in the first lap and has just ridden past Leo the lion, with the reins at the bottom left, Go and Whoa on the right and Jump above the reins" width="150"> <img src="docs/screenshots/phone-funfair.jpg" alt="Lantern Fair on a phone held upright" width="150"> <img src="docs/screenshots/phone-funfair-race.jpg" alt="The Marble Run on a phone held upright: Milo rolls along in his clear blue ball, 5th in the first lap, with the coaster ahead of him" width="150"> <img src="docs/screenshots/phone-city.jpg" alt="Cogwheel City on a phone held upright" width="150"> <img src="docs/screenshots/phone-city-race.jpg" alt="The Hover Cup on a phone held upright: Milo waits in his red racer at the back of the grid, and Jett says Steady…, with the wheel at the bottom left and Hop, Back and Go on the right" width="150"> <img src="docs/screenshots/phone-airfield.jpg" alt="Skylark Airfield on a phone held upright" width="150"> <img src="docs/screenshots/phone-airfield-race.jpg" alt="The Ring Race on a phone held upright: Milo flies Buttercup towards a glowing ring over the World Garden, 3rd in the first lap, with two round arrows at the bottom left and Up, Down and Loop on the right" width="150">
+<img src="docs/screenshots/phone-title.jpg" alt="Title screen on a phone" width="150"> <img src="docs/screenshots/phone-forest.jpg" alt="Rainbow Forest on a phone held upright" width="150"> <img src="docs/screenshots/phone-worlds.jpg" alt="The balloon's card on a phone: a place for each of the nineteen worlds and one for the Big Rescue, four in a row, the last three still faint outlines" width="150"> <img src="docs/screenshots/phone-snow.jpg" alt="Snowflake Hills on a phone held upright" width="150"> <img src="docs/screenshots/phone-beach.jpg" alt="Seashell Bay on a phone held upright" width="150"> <img src="docs/screenshots/phone-valley.jpg" alt="Dino Valley on a phone held upright" width="150"> <img src="docs/screenshots/phone-savanna.jpg" alt="Sunny Savanna on a phone held upright" width="150"> <img src="docs/screenshots/phone-jungle.jpg" alt="Jungle Falls on a phone held upright" width="150"> <img src="docs/screenshots/phone-moon.jpg" alt="Stardust Moon on a phone held upright" width="150"> <img src="docs/screenshots/phone-reef.jpg" alt="Sparkle Reef on a phone held upright, the jump button showing an arrow and bubbles for swimming up" width="150"> <img src="docs/screenshots/phone-peaks.jpg" alt="Breezy Peaks on a phone held upright" width="150"> <img src="docs/screenshots/phone-peaks-race.jpg" alt="The sled race on a phone held upright: Yuki calls for a turn to the right, Milo has just passed a marmot, and a big arrow to steer with sits in each bottom corner" width="150"> <img src="docs/screenshots/phone-canyon.jpg" alt="Turbo Canyon on a phone held upright" width="150"> <img src="docs/screenshots/phone-canyon-race.jpg" alt="The Canyon Cup on a phone held upright: the whole field crossing the start line, the game's card cut down to its picture, round dots, lap and place, the friend Milo has just passed named below it, the steering arrows in the bottom left corner and the Brake and Go pedals in the bottom right" width="150"> <img src="docs/screenshots/phone-town.jpg" alt="Builder's Town on a phone held upright" width="150"> <img src="docs/screenshots/phone-town-dig-go-1.jpg" alt="Driving the digger to the sand on a phone held upright: the steering buttons on the left, Go, Brake and the Scoop on the right" width="150"> <img src="docs/screenshots/phone-railway.jpg" alt="Whistle Junction on a phone held upright" width="150"> <img src="docs/screenshots/phone-railway-race.jpg" alt="The Loop Line Race on a phone held upright: Milo is in front in the green engine, puffs of steam rising from its chimney, with Brake and Go on the right and the Whistle on the left" width="150"> <img src="docs/screenshots/phone-harbour.jpg" alt="Puffin Harbour on a phone held upright" width="150"> <img src="docs/screenshots/phone-harbour-regatta.jpg" alt="The Harbour Regatta on a phone held upright: buoy 1 is straight ahead under a yellow arrow, a boat sails on either side, and Gulliver's card says that the buoy is to the east and points the way" width="150"> <img src="docs/screenshots/phone-garden.jpg" alt="Dewdrop Garden on a phone held upright" width="150"> <img src="docs/screenshots/phone-garden-rings.jpg" alt="Pond Laps on a phone held upright: Milo on Shimmer flies in under the first ring, with a joystick on the left and an up and a down button on the right" width="150"> <img src="docs/screenshots/phone-music.jpg" alt="A music box playing, on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle.jpg" alt="Storybook Castle on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle-gallop.jpg" alt="The Castle Gallop on a phone held upright: Milo on Domino is 4th in the first lap and has just ridden past Leo the lion, with the reins at the bottom left, Go and Whoa on the right and Jump above the reins" width="150"> <img src="docs/screenshots/phone-funfair.jpg" alt="Lantern Fair on a phone held upright" width="150"> <img src="docs/screenshots/phone-funfair-race.jpg" alt="The Marble Run on a phone held upright: Milo rolls along in his clear blue ball, 5th in the first lap, with the coaster ahead of him" width="150"> <img src="docs/screenshots/phone-city.jpg" alt="Cogwheel City on a phone held upright" width="150"> <img src="docs/screenshots/phone-city-race.jpg" alt="The Hover Cup on a phone held upright: Milo waits in his red racer at the back of the grid, and Jett says Steady…, with the wheel at the bottom left and Hop, Back and Go on the right" width="150"> <img src="docs/screenshots/phone-airfield.jpg" alt="Skylark Airfield on a phone held upright" width="150"> <img src="docs/screenshots/phone-airfield-race.jpg" alt="The Ring Race on a phone held upright: Milo flies Buttercup towards a glowing ring over the World Garden, 3rd in the first lap, with two round arrows at the bottom left and Up, Down and Loop on the right" width="150"> <img src="docs/screenshots/phone-rescue-party.jpg" alt="The party on a phone held upright: Milo stands beside Stefan the stork, and a card says who he is" width="150"> <img src="docs/screenshots/phone-rescue-photo.jpg" alt="The photograph on a phone held upright: everybody is on the steps, and the game asks: But where is Milo? Run to the golden star in the middle!" width="150">
 
-<img src="docs/screenshots/phone-landscape.jpg" alt="Rainbow Forest on a phone held sideways" width="260"> <img src="docs/screenshots/phone-snow-landscape.jpg" alt="Snowflake Hills on a phone held sideways" width="260"> <img src="docs/screenshots/phone-beach-landscape.jpg" alt="Seashell Bay on a phone held sideways" width="260"> <img src="docs/screenshots/phone-music-landscape.jpg" alt="Copying a tune on a phone held sideways: the dots sit at the bottom, between the joystick and the buttons" width="260"> <img src="docs/screenshots/phone-town-wide-scale-2.jpg" alt="The Weighbridge on a phone held sideways: three bricks on Mabel's pan, one on the truck, and the game says: Your side is lighter, so it went up. Add a brick!" width="260"> <img src="docs/screenshots/phone-railway-landscape.jpg" alt="Whistle Junction on a phone held sideways" width="260"> <img src="docs/screenshots/phone-harbour-shop-wide.jpg" alt="The Harbour Shop on a phone held sideways: the lantern costs 9, a 5 and a 2 lie on the counter, and the game says Seven!" width="260"> <img src="docs/screenshots/phone-garden-wings-wide.jpg" alt="Matching Wings on a phone held sideways: two squares of the right wing are painted yellow to match the left" width="260"> <img src="docs/screenshots/phone-castle-moat-wide.jpg" alt="Moat Letters on a phone held sideways: a picture of a cat to spell, nine letter stones in the moat, and the game says: That stone says Y. Try another!" width="260"> <img src="docs/screenshots/phone-funfair-hoops-wide.jpg" alt="Hoop Toss on a phone held sideways: the number to make is 7, and the game says: 5 and 2 make 7! Just right!" width="260"> <img src="docs/screenshots/phone-city-wires.jpg" alt="Bright Sparks on a phone held sideways: the lamp is alight, the wire glows all the way round, and Greta says: You are a bright spark! Thank you!" width="260"> <img src="docs/screenshots/phone-airfield-post-wide.jpg" alt="World Post on a phone held sideways: a parcel for the llama has come down in South America, its name stands beside it, and the game says: South America! The llama says thanks!" width="260">
+<img src="docs/screenshots/phone-landscape.jpg" alt="Rainbow Forest on a phone held sideways" width="260"> <img src="docs/screenshots/phone-snow-landscape.jpg" alt="Snowflake Hills on a phone held sideways" width="260"> <img src="docs/screenshots/phone-beach-landscape.jpg" alt="Seashell Bay on a phone held sideways" width="260"> <img src="docs/screenshots/phone-music-landscape.jpg" alt="Copying a tune on a phone held sideways: the dots sit at the bottom, between the joystick and the buttons" width="260"> <img src="docs/screenshots/phone-town-wide-scale-2.jpg" alt="The Weighbridge on a phone held sideways: three bricks on Mabel's pan, one on the truck, and the game says: Your side is lighter, so it went up. Add a brick!" width="260"> <img src="docs/screenshots/phone-railway-landscape.jpg" alt="Whistle Junction on a phone held sideways" width="260"> <img src="docs/screenshots/phone-harbour-shop-wide.jpg" alt="The Harbour Shop on a phone held sideways: the lantern costs 9, a 5 and a 2 lie on the counter, and the game says Seven!" width="260"> <img src="docs/screenshots/phone-garden-wings-wide.jpg" alt="Matching Wings on a phone held sideways: two squares of the right wing are painted yellow to match the left" width="260"> <img src="docs/screenshots/phone-castle-moat-wide.jpg" alt="Moat Letters on a phone held sideways: a picture of a cat to spell, nine letter stones in the moat, and the game says: That stone says Y. Try another!" width="260"> <img src="docs/screenshots/phone-funfair-hoops-wide.jpg" alt="Hoop Toss on a phone held sideways: the number to make is 7, and the game says: 5 and 2 make 7! Just right!" width="260"> <img src="docs/screenshots/phone-city-wires.jpg" alt="Bright Sparks on a phone held sideways: the lamp is alight, the wire glows all the way round, and Greta says: You are a bright spark! Thank you!" width="260"> <img src="docs/screenshots/phone-airfield-post-wide.jpg" alt="World Post on a phone held sideways: a parcel for the llama has come down in South America, its name stands beside it, and the game says: South America! The llama says thanks!" width="260"> <img src="docs/screenshots/phone-rescue-wide.jpg" alt="Over the wide sea on a phone held sideways: the last of five pufflings has hopped on to Buttercup's wings, with the round map of the sea, the arrows to steer with and Up, Down and Loop at the edges" width="260">
 
 ## Run it
 
@@ -361,6 +382,8 @@ site of your own, and the folder when the game has to live somewhere that only t
 | Climb into or out of Buttercup, the plane (Skylark Airfield) | `E` next to her, and `E` again at any moment: on the ground Milo hops out, and up in the air he jumps and his parachute opens | Hop in the plane button, shown next to her, and Hop out of the plane or Jump out in her |
 | Drive and fly Buttercup (Skylark Airfield) | Hold `↑` to go, until she takes off, and then for up; `↓` to slow down, and in the air for down; `←` `→` to turn; `Space` to loop the loop | Steering buttons bottom left; Go and Slow bottom right, which turn into Up and Down in the air, and the round Loop button over them |
 | The Big Fan and the clouds (Skylark Airfield) | Walk into the wind of the fan, and steer from cloud to cloud with the walking keys | Joystick |
+| Fly over the wide sea (the last chapter) | Hold `↑` for up and `↓` for down, `←` `→` to turn; `Space` to loop the loop. The arrow in the picture says where to, and which key | The same steering buttons, Up, Down and Loop; the one to press lights up |
+| Wake the great cloud (the last chapter) | `Space`, as often as you like | The big Hooray! button |
 | The games played standing (Whistle Junction and the worlds after it) | The arrow keys to choose and `Space` to do it, in some with `Z` and `X` as well; each game shows its keys on a card | The buttons along the bottom of the screen, each with its name; a butterfly's squares, the cards, the stones and the banners are touched themselves |
 | Look around | Drag with the mouse, or `Z` and `X` | Drag on the picture |
 | Zoom | Mouse wheel | Pinch |
@@ -420,13 +443,13 @@ In every world:
   on the screen shows the tune, and fills in with each right stone. There are three tunes, of two,
   three and four notes, each starting like the one before. Copying all three earns the world's music
   sticker; after that the box plays new tunes just for fun.
-- **Rewards**: two hundred and two stickers, a hundred and four levels (Little Hopper to Hero of
-  Skylark Airfield) and a sticker book that shows what has been found in the world Milo is in and
-  what is still waiting.
+- **Rewards**: two hundred and six stickers, a hundred and five levels (Little Hopper to Hero of
+  Wonder Island) and a sticker book that shows what has been found in the world Milo is in and what
+  is still waiting.
 - **Menus**: title screen, pause, settings (music, sounds, voice, picture quality, full screen), a
   page for grown-ups and a "start over" that asks first.
-- **Sound**: soft effects, a quiet music loop for each world, and optional spoken instructions for
-  children who cannot read yet.
+- **Sound**: soft effects, a quiet music loop for each world, one for the wide sea and one for the
+  party, and optional spoken instructions for children who cannot read yet.
 
 ### Rainbow Forest
 
@@ -1223,8 +1246,9 @@ In every world:
 - **A rescue**: the five gliders of Suki the sugar glider, Puff, Gust, Breeze, Flit and Drift, have
   spread their arms and sailed off on the wind. Home is the round nest-house in the tallest pine.
 - **Six games**, three rounds each. Four of them are flown, and two are played standing. Help lights
-  up after two tries or a quiet while; a child who has let go of everything is flown there, and so
-  is one who has flown a whole turn round the very thing they are looking for:
+  up after two tries or a quiet while; a child who has let go of everything, or only taps a button
+  now and then, is flown there, and so is one who has flown a whole turn round the very thing they
+  are looking for, or who has held a button down for half a minute and got nowhere:
   - **Ring Race**, with Amelia the goose. Round the island in the air, against all seven friends in
     planes of their own, and once her gliders are home they ride along with Suki. Every ring flown
     through gives a push, and a ring that is missed only gives none: nobody has to go back for it.
@@ -1257,6 +1281,48 @@ In every world:
 - **Eight singing propellers** in the grass, with the music box beside them.
 - **Six big pinwheels** stand still. Milo gives each one a spin, and it turns in the wind for good.
 
+### The last chapter: the Big Rescue
+
+- **The invitation.** Once Suki's five gliders are home she needs Milo once more: tonight is the big
+  party, but the clouds were up all night hanging lanterns, and now they are fast asleep, one on
+  every island. Will he wake them all? From then on the balloon's card has a twentieth place, too.
+- **A wide sea.** Buttercup climbs through a cloud and comes out over eighteen little islands, laid
+  out in two rings round a little airfield. Each lies under its sleeping cloud, and only its highest
+  thing sticks out: a snowman, a castle's towers, a big wheel, a teapot. Which island is that? An
+  arrow points to the next one, but any other may be taken first.
+- **Waking a cloud.** Its snores float round it as big bubbles. Milo flies through them in any
+  order, and each pops with the next note of the island's own tune. At the last one the cloud opens
+  its eyes, yawns, stretches and floats up, and the island comes out in full color. The first six
+  clouds have five snores each, the next six four and the last six three, since everybody who is
+  aboard already helps to wake them.
+- **All aboard.** The friends of the island hop up on their cloud one after another, each with a
+  voice of their own. Their little ones were asleep on its smallest puffs, and those have floated
+  off: low over the water, high up, on the tops of things, round and round, in a row, or behind
+  something. Milo flies past and each hops into a cup on Buttercup's wings. Then the cloud flies
+  after him with everybody on it, and so does every cloud he wakes after that.
+- **The great cloud** lies on the little airfield's runway, in a nightcap, and sleeps on. Milo
+  cannot wake that one alone: at every press of a big round button all two hundred shout Hooray and
+  hop.
+- **The party.** Through the clouds and down to the real airfield, in the evening. The parade lands
+  behind him and everybody hops off. There are lanterns, a cake, a dance, and soft colored lights
+  that open in the sky without a bang. Everybody says who they are when Milo comes up to them, and
+  hops when he hops.
+- **The photograph.** Quinn takes one of everybody, on the great cloud's steps. But where is Milo?
+  He runs to the golden star in the middle, and it is taken once more. Then comes The End, with the
+  photograph and everybody's name, and each name can be pressed to hear who it is.
+- **Everything stays.** Milo can leave at any moment, and every island he has woken stays awake.
+  After The End the party goes on, the photograph can be taken again, and Suki lets him fly the
+  whole rescue once more for fun, with every cloud asleep again and nothing lost by it.
+- The sticker book has a page for it with a dot for every island, and four stickers: Cloud Waker,
+  Parade Leader, Everybody's Hero and Wonder Island Family. Once Milo is at the airfield it asks for
+  nothing but the five gliders: none of that island's stars, gems or games has to be finished first.
+
+Who comes: the ninety-eight friends of the other eighteen islands and their eighty-two little ones,
+and twenty more who live there and have no game of their own: the marmots of the sled race, the
+canyon's own three racers, Freddie's two cousins, three damselflies, Shimmer the dragonfly and the
+castle's eight ponies. The seven friends of the airfield and their gliders are there already. Lola's
+six lambs come as well, but nobody has ever counted them without falling asleep.
+
 ### From one world to another
 
 - A **hot-air balloon** stands next to Milo's home in each world. Snowflake Hills opens once Milo
@@ -1273,10 +1339,12 @@ In every world:
   and the stars found there, and touching it flies there. One that is not open yet is the faint
   outline its sticker will go in, with the number of stars it still wants. The world Milo is in is
   golden, with his face in its corner, and stays put when it is touched, as the Stay here button
-  does. All nineteen are in view at once at every screen size measured, with nothing to scroll:
-  seven to a row on a wide screen or a phone held sideways, where the balloon and its question move
-  to the side, and four to a row on an upright one. The rows share out whatever height there is, and
-  on a small screen a sticker says only how many stars, "20" for "20 / 20".
+  does. Once Suki has invited him, a last place on the card, Big Rescue, leads from any island
+  straight to the flight over the sea, to where he left off; when everybody is home it is called Big
+  Party, and leads there. All twenty places are in view at once at every screen size measured, with
+  nothing to scroll: seven to a row on a wide screen or a phone held sideways, where the balloon and
+  its question move to the side, and four to a row on an upright one. The rows share out whatever
+  height there is, and on a small screen a sticker says only how many stars, "20" for "20 / 20".
 - Each world keeps its own stars, little ones, gems, game rounds, places helped at and tunes
   copied. Levels and stickers count for all of them.
 - The page for grown-ups has a switch, **Open every world now**, for a child who wants to start on
@@ -1367,6 +1435,18 @@ needed to finish them.
   his parachute opens at once, he comes down on dry land, and she flies herself to the one of her
   four bays that is nearest to him. In all of them a game can be left at any moment, and what Milo
   rides is never out of reach: it waits where he left it, or comes to him.
+- In the last chapter nobody is in danger: it is a fine day, and the clouds are only asleep. Nobody
+  is ever left behind either. An island is saved the moment all its friends are together, the number
+  of friends on the plate only ever goes up, and what Milo has brought home stays, whenever he
+  leaves. Coming near is enough to pop a snore or to pick up a little one, and the longer he is
+  about one, the further off it comes to him. He cannot come down on the sea, bump into an island or
+  fly away, since the wind at the edge turns him round. The clouds may be woken in any order, there
+  is no clock, and a child who touches nothing at all, or only taps a button now and then, is flown
+  from cloud to cloud and sees everything. Whoever holds one and never lets go is helped along by
+  the wind. At the party the others step aside for Milo, as two hundred solid animals would be a
+  maze to a small child. Quinn's photograph is taken by itself when nobody has touched anything for
+  45 seconds, so nobody has to find out how to see the end. And it is an end: the game says so, says
+  thank you, and asks nobody to come back tomorrow.
 - Every puzzle can be tried as often as the child likes. A wrong answer gets a friendly hint such as
   "That basket is red. Try another one!", "That is the number two. Count again and try another one!"
   or, for a row of shells, the row said aloud by its colors: "Pink, blue, pink, blue, pink… Try
@@ -1391,8 +1471,10 @@ needed to finish them.
   Look further north!", "749? One of them flies lower!", "The tail is down. Move your crate nearer
   in!". After a few tries the thing to press, the place to stop or the square to paint lights up
   there as well. In the four games that are flown a child who has let go of everything is taken
-  there after six quiet seconds, and one who sees everything a little late, and so would fly round
-  and round the place, goes in after one whole turn.
+  there after a few quiet seconds, and tapping a button does not put that off. One who sees
+  everything a little late, and so would fly round and round the place, goes in after one whole
+  turn. And one who holds a button and never lets go is taken there all the same, after about half a
+  minute.
 - The music box never hurries a child. Milo's turn lasts as long as he likes, a wrong stone only
   means hearing the same tune again, and after the third time the next stone to hop on glows softly.
   A stone he only walks across on his way to another just sings: it counts against the tune only if
@@ -1401,10 +1483,11 @@ needed to finish them.
 - No advertisements, purchases, links to other sites, accounts or chat.
 - No personal data. The game stores two entries in the browser's LocalStorage, on the device only:
   `wonder-island/progress` (for each world its stars, little ones, gems, game rounds, the places
-  Milo has helped at and how many tunes he has copied, and which world Milo is in) and
+  Milo has helped at and how many tunes he has copied, which world Milo is in, which islands he has
+  brought everybody home from and whether the last photograph is taken) and
   `wonder-island/settings`.
-- A save from before any of the newer worlds, the gems, the helping jobs or the music boxes existed
-  opens with everything it held.
+- A save from before any of the newer worlds, the gems, the helping jobs, the music boxes or the
+  last chapter existed opens with everything it held.
 - If the browser will not let the game save (a private window, blocked site data, some pages that
   show the game in a frame), the game still plays. Progress is then kept until the page is closed,
   and the pause card and the page for grown-ups say so instead of promising a save.
@@ -1446,6 +1529,9 @@ src/
                           ball and the plane, how a kart, a boat or a pony finds a way round
                           things, the cable car and the other rides, the music box's tunes,
                           conversations, spoken lines
+    chapter/              The last chapter: who comes along, the wide sea and its little islands,
+                          the clouds and their snores, the parade, the party, the photograph and
+                          everything that is said there
     input/                Keyboard, joystick, camera gestures, multi-touch taps
     state/                Zustand stores, the save format, browser storage, a small event bus
     audio/                Sound effects and music (Howler), how sounds load, spoken instructions
@@ -1501,6 +1587,9 @@ src/
                           clouds, Buttercup and the friends' planes, the rings, the smoke she
                           draws with, the parcels, the darkroom where photos are developed, the
                           numbered mast and the cargo plane)
+      chapter/            The last chapter's: the little islands and what stands out of the clouds,
+                          the clouds and their faces, the crowd of two hundred, the great cloud and
+                          its steps, the lanterns, the soft lights and the golden star
       characters/         Milo and his bubble helmet, the hundred and five friends, the little ones,
                           the player controller
       camera/             Follow camera and its controls
@@ -1512,6 +1601,8 @@ src/
     ui/                   Everything drawn as HTML on top of the picture
       kit/                Buttons, cards, switches, sliders
       play/               Star counter, touch controls, speech bubble, game overlay, the tune's dots
+      chapter/            The last chapter's: the arrow that leads the way, the map of the sea, the
+                          name plates, the photograph and the last card
       screens/            Title, pause, settings, sticker book, reward cards, the balloon's card
       art/                Stickers and faces, drawn as SVG
       hooks/              Touch detection, full screen, sound, the timing of a balloon ride
@@ -1639,6 +1730,37 @@ A few choices worth knowing about:
   round what is asked for she goes in by herself, and a star in the open sky is caught by flying all
   the way round it. Whoever does not even get round it is helped as well: the longer Milo is about a
   star, the further off it comes to him, up to 18 m (`logic/roundStar.ts`).
+- **A tap is not a hand on the wheel.** Many small children tap a button where they would have to
+  hold it. Every tap used to tell the game that somebody was flying, so the help that comes to a
+  child who has let go of everything never came: a pretend child who only taps did not finish a
+  single race, drawing, flight with the post or photo. Now a press of up to half a second turns the
+  plane for as long as it lasts and she stays in her own hands, and a longer one takes her over, for
+  the longer the longer it is held (`logic/pilot.ts`). The other end of it is a child who holds one
+  button and never lets go. For that one there is a last rule: nothing is looked for longer than
+  about half a minute, whatever is pressed, and whoever gets nowhere in the Ring Race for 25 seconds
+  is taken a good way round.
+- **The last chapter is not a twentieth world.** It has no stars, gems or games, so nothing that
+  counts worlds had to learn an exception. `gameStore` holds a `chapter` beside the world Milo is
+  in: the flight over the sea or the party, each a small state machine on the game clock like the
+  games (`chapter/rescue.ts` and `chapter/party.ts`), which is handed what the child's hands do and
+  gives back where everything is and what has just happened. The save goes on saying that Milo is at
+  Skylark Airfield, so a page that was closed in the middle opens there, on solid ground, with every
+  island he has fetched. The sea is a height like any island's ground, the party is the airfield
+  with its friends at other places, and who comes along is not written down anywhere:
+  `chapter/cast.ts` asks the eighteen islands who lives there.
+- **Everybody is there at once, and nothing stops for it.** Nineteen little islands and two hundred
+  animals are more than a phone can make at a time, so `components/canvas/chapter/chapterWork.ts`
+  makes them a few milliseconds a frame, always next whatever will be seen soonest from where the
+  plane is, and keeps them until the chapter is left. All the animals are drawn together, each with
+  its blinks, arms and knees, and as simply as its distance allows. No picture may spend more than
+  170,000 triangles on them over the sea, or 105,000 at the party: whoever is over that is drawn
+  simpler, the furthest first.
+- **What shows the way is tested by somebody who knows nothing else.** The arrow over the sea
+  (`ui/chapter/arrow.ts`) points at what there is to fly to, and when that is out of the picture it
+  says which button leads there. Tests fly by the arrow alone, on every shape of screen, and a
+  script in the browser plays the whole chapter that way (see Testing). Other tests fly it with
+  pretend children who are half a second late, who let go again and again, who have only four keys
+  or who hold one button all the time.
 - **The games of the last seven worlds share their patience.** What every game of a world does alike
   is written once (`logic/railRound.ts` for the junction, `logic/quayGame.ts` for the quay,
   `logic/workbench.ts` for the city's benches, `logic/castleGame.ts` for the games of words and
@@ -1711,10 +1833,10 @@ A few choices worth knowing about:
    `scripts/generate-sounds.mjs`.
 5. The balloon's card (`styles/balloon.css`): a new world gets its place on it by itself, and the
    rows are counted from the worlds, seven places to a row on a wide or sideways screen and four on
-   an upright one. A twentieth and a twenty-first still fit into the rows there are on a wide one,
-   and a twentieth on an upright one; run `tools/play/scenarios/balloon-card.js`, which measures the
-   card at 1,820 sizes: it says so if a name no longer fits, a place is smaller than a child's
-   finger needs or anything has to scroll.
+   an upright one. The last chapter has the twentieth place, behind all the worlds. With it the rows
+   on an upright screen are full, and on a wide one there is room for one more; run
+   `tools/play/scenarios/balloon-card.js`, which measures the card at 1,820 sizes: it says so if a
+   name no longer fits, a place is smaller than a child's finger needs or anything has to scroll.
 6. The Canyon Cup: a new world's friends join its field once the world is in the list at the top of
    `logic/cupField.ts`. Their karts need their world's colour in `KART_TEAMS`
    (`worlds/canyon/palette.ts`), and the tests in `worlds/canyon/karts.test.ts` check that each new
@@ -1794,7 +1916,9 @@ The target is a mid-range Android phone.
   Fifty-seven flights in a row, three rounds through all nineteen worlds, left nothing behind: every
   world held exactly as many textures on its third visit as on its second, and as many models but
   for the one or two, four at most, that happened to come by while the script looked round on one
-  visit and not on the other. Taken all together it was four fewer.
+  visit and not on the other. Taken all together it was four fewer. The last chapter leaves nothing
+  behind either: between flights to the wide sea and to the party, thirty-four in all, the airfield
+  held 129 to 140 models each time and always the same nine textures.
 - Real shadows are drawn only in a square about 76 m wide that moves with Milo, a little ahead of
   where the camera looks. Dino Valley has more than twice the ground of the first four worlds, Sunny
   Savanna nearly three times, all the later worlds four to five and a half times and Turbo Canyon
@@ -1803,12 +1927,13 @@ The target is a mid-range Android phone.
   so the game uses only a handful of tiny generated textures.
 - The falling snow and the falling leaves are one draw call each: every flake or leaf is a point
   that the graphics chip moves by itself.
-- Sounds are synthesized by a script and stored as small MP3 files: 284 files, about 5.0 MB
-  together. The nineteen tunes are about 3.2 MB of that, and unpacked, as a browser has to hold a
-  sound to play it at once, half a minute of music takes some five megabytes. So a tune is read when
-  Milo first comes to its world, and only the one of the world he is in is held unpacked; the short
-  sounds are all held ready from the first touch, so that each is heard the moment it is wanted.
-  That is about 54 MB of sound held unpacked instead of about 148 MB.
+- Sounds are synthesized by a script and stored as small MP3 files: 295 files, about 5.7 MB
+  together. The twenty-one tunes, with the wide sea's and the party's, are about 3.7 MB of that, and
+  unpacked, as a browser has to hold a sound to play it at once, half a minute of music takes some
+  five megabytes. So a tune is read when Milo first comes to its world, and only the one of the
+  world he is in is held unpacked; the short sounds are all held ready from the first touch, so that
+  each is heard the moment it is wanted. That is about 57 MB of sound held unpacked instead of about
+  165 MB.
 - Picture quality has three levels plus Auto:
 
   | Level | Pixel ratio cap | Shadows | Small decorations |
@@ -1843,7 +1968,7 @@ The target is a mid-range Android phone.
   | Cogwheel City | 99 / about 228,000 | 129 / about 305,000 | 129 / about 307,000 |
   | Storybook Castle | 113 / about 268,000 | 147 / about 340,000 | 147 / about 344,000 |
   | Lantern Fair | 114 / about 285,000 | 146 / about 364,000 | 146 / about 369,000 |
-  | Skylark Airfield | 78 / about 194,000 | 111 / about 279,000 | 110 / about 297,000 |
+  | Skylark Airfield | 78 / about 175,000 | 111 / about 261,000 | 111 / about 279,000 |
 
   The big worlds were also measured from four places near the edge of the island, looking in, where
   most of each is in view: Dino Valley at most 102 draw calls and about 185,000 triangles on Low,
@@ -1859,9 +1984,9 @@ The target is a mid-range Android phone.
   triangles than any view of the other worlds; Cogwheel City at most 107 and about 245,000 on Low,
   132 and about 327,000 on High; Storybook Castle at most 111 and about 269,000 on Low, 150 and
   about 347,000 on High; Lantern Fair at most 117 and about 287,000 on Low, 150 and about 384,000 on
-  High; Skylark Airfield at most 96 and about 200,000 on Low, 116 and about 303,000 on High. The
+  High; Skylark Airfield at most 96 and about 195,000 on Low, 118 and about 284,000 on High. The
   airfield is looked at from the air too: from high over its south shore, with the whole island in
-  view, it costs 105 and about 226,000 on Low, 136 and about 321,000 on High. Breezy Peaks was
+  view, it costs 105 and about 207,000 on Low, 135 and about 304,000 on High. Breezy Peaks was
   measured from its middle too, looking all eight ways, since that is halfway up its mountain:
   looking down over the village it costs 150 draw calls and about 333,000 triangles on High, as many
   draw calls as the garden, the castle and the fair from their edges. Turbo Canyon was measured from
@@ -1875,11 +2000,11 @@ The target is a mid-range Android phone.
   on Low, 103 to 119 and up to about 307,000 on High; Storybook Castle, 62 to 77 and up to about
   211,000 on Low, 116 to 136 and up to about 319,000 on High; Lantern Fair, 45 to 114 and up to
   about 285,000 on Low, 69 to 124 and up to about 345,000 on High; and Skylark Airfield, 48 to 74
-  and up to about 158,000 on Low, 73 to 98 and up to about 224,000 on High. Turbo Canyon and the
+  and up to about 158,000 on Low, 73 to 96 and up to about 222,000 on High. Turbo Canyon and the
   four newest worlds were measured all over as well, on High, from a place every 14 meters that Milo
   can stand on, looking all eight ways from each: 3,696 views. The dearest costs about 387,000
   triangles, at Lantern Fair; in the castle's park it is about 352,000, in the city about 349,000,
-  in the canyon about 332,000 and at the airfield about 298,000, half of the views of each world
+  in the canyon about 332,000 and at the airfield about 286,000, half of the views of each world
   cost less than about 300,000, and none asks for more than 153 draw calls. Of the first nine
   worlds, Jungle Falls costs the most triangles because it is the biggest and the greenest: its
   ground alone is about 72,000 triangles to the savanna's 62,000, and it has 112 trees to the
@@ -1966,13 +2091,14 @@ The target is a mid-range Android phone.
 
   Of the worlds after the mountain only the town is lighter than Skylark Airfield, although the
   airfield's grid is the widest after the canyon's: lawns, runway and sea floor are flat, so about
-  42,000 triangles of 80,000 are left. What is there in many copies comes to about 103,000 in 26
-  draw calls, and a quarter of that is the fourteen animals clipped out of the hedges of the World
-  Garden. What stands once comes to about 77,000 more: the paint on the ground, the runway's stripes
-  and the compass on the apron among it, about 8,000 in one piece; the cargo plane with its crates,
-  about 6,000; the seven friends' planes, 5,000 to 7,000 for all of them together, as each is drawn
-  simpler from afar; and the hangars, the tower, the terminal, the tents and the friends in models
-  of their own.
+  42,000 triangles of 80,000 are left. What is there in many copies comes to about 85,000 in 35 draw
+  calls. The seven animals clipped out of the hedges of the World Garden are part of that: close by
+  they have about 25,000 triangles between them, but from further off each is drawn in a simpler
+  shape, with eyes as big and as round, and all seven together with about 7,000. What stands once
+  comes to about 80,000 more: the paint on the ground, the runway's stripes and the compass on the
+  apron among it, about 8,000 in one piece; the cargo plane with its crates, about 6,000; the seven
+  friends' planes, 5,000 to 7,000 for all of them together, as each is drawn simpler from afar; and
+  the hangars, the tower, the terminal, the tents and the friends in models of their own.
 
   The helping job and the music box add ten draw calls to a world on Low and about fifteen on
   Medium and High, where the parts that cast a shadow are drawn a second time for it: the box is
@@ -2038,22 +2164,35 @@ The target is a mid-range Android phone.
   237,000, the Big Wheel 62 and about 223,000, Hoop Toss 62 and about 209,000, Marble Run Laps 60
   and about 233,000, Lantern Golf 54 and about 192,000 and Tile the Stage 49 and about 191,000;
   rolling about in the ball costs 48 to 82 and about 188,000 to 254,000, and walking about near Vera
-  51 and about 198,000. At Skylark Airfield Level Load costs 84 and about 203,000, High and Low 73
-  and about 184,000, Photo Flight 65 and about 154,000, World Post 59 and about 161,000, Sky Drawing
-  59 and about 120,000 and the Ring Race 57 and about 151,000 as it starts and at most 84 and about
-  219,000 on the way; flying about in Buttercup costs 44 to 61 and about 121,000 to 160,000, and
-  walking about near Suki 56 and about 153,000. On High the dearest of all these games are Royal
+  51 and about 198,000. At Skylark Airfield Level Load costs 84 and about 184,000, High and Low 71
+  and about 163,000, Photo Flight 65 and about 148,000, World Post 57 and about 142,000, Sky Drawing
+  59 and about 120,000 and the Ring Race 55 and about 148,000 as it starts and at most 83 and about
+  194,000 on the way; flying about in Buttercup costs 44 to 61 and about 121,000 to 141,000, and
+  walking about near Suki 56 and about 141,000. On High the dearest of all these games are Royal
   Orders and Build the Coaster, each at 137 draw calls and about 341,000 and 336,000 triangles.
+
+  The last chapter was measured in every picture while a script played it at 1280×720. Over the wide
+  sea, with nineteen little islands and everybody who is awake in the air behind Milo, a picture
+  costs at most 50 draw calls and about 193,000 triangles on Low, and 52 and about 248,000 on High.
+  The party was looked at from nine places as well, all eight ways from each: with all two hundred
+  there the fullest view costs 95 draw calls and about 308,000 triangles on Low, 119 and about
+  371,000 on Medium and 126 and about 388,000 on High. To keep it there, half of the small flowers
+  and tufts of grass are drawn at the party, and the animals share what they may cost: all of them
+  as finely as they are made would be about 624,000 triangles, and there they get by with 105,000
+  between them.
 
 - **Auto** picks a level from what the device reports (touch screen, processor cores, memory). If
   the frame rate stays low it steps down a level by itself, and Settings shows which level is in
-  use. The few seconds in which the racers of the Canyon Cup are got ready do not count.
-- The first visit to the Next.js build downloads about 4.4 MB compressed. The largest part is the
-  sounds of all nineteen worlds with the tune of the one Milo is in (about 2.0 MB), then Three.js,
-  React, the framework and the game itself (about 1,520 kB) and the physics engine (about 830 kB).
-  The tune of another world, about 170 kB, follows when Milo first flies there.
-- The plain-files build is about 13.9 MB on disk, 13.7 MB of it the one script, which also holds the
-  sounds. Where the host compresses text it travels as about 7.0 MB.
+  use. The few seconds in which the racers of the Canyon Cup are got ready do not count, and neither
+  do the balloon's flights, when a whole island is put together behind the clouds. While the last
+  chapter gets its friends ready in the background it asks for fewer pictures a second.
+- The first visit to the Next.js build downloads about 4.6 MB compressed. The largest part is the
+  sounds of all nineteen worlds and of the last chapter with the tune of the world Milo is in (about
+  2.1 MB), then Three.js, React, the framework and the game itself (about 1,600 kB) and the physics
+  engine (about 830 kB). The tune of another world, about 170 kB, follows when Milo first flies
+  there, and so do the two of the last chapter, about 260 kB each.
+- The plain-files build is about 15.0 MB on disk, 14.7 MB of it the one script, which also holds the
+  sounds. Where the host compresses text it travels as about 7.8 MB.
 
 ## Accessibility
 
@@ -2164,6 +2303,15 @@ The target is a mid-range Android phone.
   themselves. A round button beside it, "Read it to me", 50 px across or more, says it at any time
   and as often as a child likes, and so does E on the keyboard; when help comes, the game reads it
   out by itself.
+- Over the wide sea Buttercup has the buttons she has at the airfield, and nobody has to know which
+  of them leads to the next cloud: an arrow in the picture stands over it, or at the side to turn to
+  in the color of the button that does it, and that button is lit. What there is to do is said,
+  shown and read aloud. For screen readers the plate counts the friends who are aboard, the snores
+  and the little ones, and the map says how many clouds are awake. Waking the great cloud takes one
+  big button, or Space, and if nobody presses it the friends shout by themselves. The names on the
+  last card are buttons that say who each one is. They go by slowly, as at the end of a film, until
+  somebody touches them, scrolls, presses a key or comes there with the Tab key, and they stand
+  still for whoever asks for less motion.
 - With "reduce motion" switched on in the operating system, menus fade instead of bouncing, confetti
   is left out, and the camera cuts from one kind of view to the next instead of gliding there.
   Otherwise it goes round Milo in an even curve and never turns the picture faster than 149 degrees
@@ -2174,37 +2322,38 @@ The target is a mid-range Android phone.
 
 ## Testing
 
-- `pnpm test` runs 13,447 unit tests in 511 files. Most of them cover the rules in `src/game`:
+- `pnpm test` runs 14,427 unit tests in 584 files. Most of them cover the rules in `src/game`:
   movement (how much higher Milo jumps where a world pulls less, and how he swims under the sea: a
   paddle up for as long as jump is held, never above the water's ceiling, and a slow sink when it is
   let go), the ground of all nineteen worlds and where everything stands on it, the hidden gems, the
-  helping jobs, the music boxes and their tunes, progress and levels across worlds, the twenty-eight
-  games on play mats, conversations, balloon flights, both versions of the save format and saves
-  from before each newer world, storage that refuses to save, keyboard, joystick, camera and
-  multi-touch input (and whether the jump button is still held), quality detection, how sounds are
-  loaded and played, the text handed to the voice, and what the game calls itself. The baby
-  seahorses have tests of their own: one that follows Milo swims level with him when he swims up,
-  never sinks into the sand and never goes higher than he can. So do the reef's shoals of fish,
-  which swim round the ship, the mast, the arch and everything else tall, never hide a star and
-  never swim between the camera and a game. The others check 3D models without a browser: the
-  friends and their little ones, Milo's bubble helmet (his whole head and both ears inside the
-  glass, his paws always outside it) and his swimming strokes, the game pieces (Sadie's letter
-  cards, Rosie's numbered pumpkins, the footprints of Zara's animals, the hands of Sasha's clocks,
-  the shapes of Luna's moons and the two places of Otis's float-or-sink game among them), the music
-  boxes, the places to help before and after, the bridges, pumpkins and tubes the models are built
-  from, the moon towers, the Earth and the stars of the moon's sky, the four kinds of coral, how
-  many triangles the scenery of the bay, the meadow, the valley, the savanna, the jungle, the moon
-  and the reef may have, and that the baby mice are much darker than the moon dust they hide on, so
-  they can be spotted from far away. A few small tests belong to the interface: the count at the end
-  of a note ("Cheddar found! 5 / 5") is kept in one piece, so a note that has to break on a narrow
-  screen breaks after its words; a press outside a card counts only when the finger both goes down
-  and lifts outside it; and the title screen's card of keys says that Space swims Milo up while he
-  is in Sparkle Reef, and jumps everywhere else. One test looks at the files themselves: no folder
-  may hold two whose names differ only in capitals. Breezy Peaks had `SkyPlaces.tsx`, which draws
-  the places in Skye's sky, beside `skyPlaces.ts`, which builds them; the Next.js build told them
-  apart, but the plain-files build failed, because esbuild looks names up without minding capitals
-  and found the drawing first. Disks on macOS and Windows ignore capitals too, so the Next.js build
-  could have stumbled there as well. The second file is now `skyPlaceShapes.ts`.
+  helping jobs, the music boxes and their tunes, progress and levels across worlds, the last chapter
+  from its invitation to The End, the twenty-eight games on play mats, conversations, balloon
+  flights, both versions of the save format and saves from before each newer world, storage that
+  refuses to save, keyboard, joystick, camera and multi-touch input (and whether the jump button is
+  still held), quality detection, how sounds are loaded and played, the text handed to the voice,
+  and what the game calls itself. The baby seahorses have tests of their own: one that follows Milo
+  swims level with him when he swims up, never sinks into the sand and never goes higher than he
+  can. So do the reef's shoals of fish, which swim round the ship, the mast, the arch and everything
+  else tall, never hide a star and never swim between the camera and a game. The others check 3D
+  models without a browser: the friends and their little ones, Milo's bubble helmet (his whole head
+  and both ears inside the glass, his paws always outside it) and his swimming strokes, the game
+  pieces (Sadie's letter cards, Rosie's numbered pumpkins, the footprints of Zara's animals, the
+  hands of Sasha's clocks, the shapes of Luna's moons and the two places of Otis's float-or-sink
+  game among them), the music boxes, the places to help before and after, the bridges, pumpkins and
+  tubes the models are built from, the moon towers, the Earth and the stars of the moon's sky, the
+  four kinds of coral, how many triangles the scenery of the bay, the meadow, the valley, the
+  savanna, the jungle, the moon and the reef may have, and that the baby mice are much darker than
+  the moon dust they hide on, so they can be spotted from far away. A few small tests belong to the
+  interface: the count at the end of a note ("Cheddar found! 5 / 5") is kept in one piece, so a note
+  that has to break on a narrow screen breaks after its words; a press outside a card counts only
+  when the finger both goes down and lifts outside it; and the title screen's card of keys says that
+  Space swims Milo up while he is in Sparkle Reef, and jumps everywhere else. One test looks at the
+  files themselves: no folder may hold two whose names differ only in capitals. Breezy Peaks had
+  `SkyPlaces.tsx`, which draws the places in Skye's sky, beside `skyPlaces.ts`, which builds them;
+  the Next.js build told them apart, but the plain-files build failed, because esbuild looks names
+  up without minding capitals and found the drawing first. Disks on macOS and Windows ignore
+  capitals too, so the Next.js build could have stumbled there as well. The second file is now
+  `skyPlaceShapes.ts`.
 - For every world, `worlds.test.ts` checks that each star can be reached by standing, jumping or
   bouncing, that friends and little ones stand on dry, gentle ground, and that each gem lies where
   Milo can walk to it, off the trails and away from play mats, the house and anything bouncy. For
@@ -2392,22 +2541,24 @@ The target is a mid-range Android phone.
   softly however fast she arrives, never flies into anything on the island whatever is done with her
   wheel and pedals, goes through both hangars and is turned home at the edge of the sky. Milo comes
   down on dry land wherever he jumps, and she finds her way to the nearest of her bays by herself.
-  The Ring Race is flown by ten kinds of pretend children, among them one who touches nothing at
-  all, one who lets go every few seconds, one who goes round and round on the spot and one who turns
-  back and flies the wrong way: whoever flies on again finishes it, and whoever flies through the
-  rings is among the first. In the other five games following what lights up comes to the end of
-  every round, and doing nothing at all does in the three that are flown. What is said is checked
-  against what is so: the figure is drawn by exactly the numbers that are counted, every animal
-  lives on its own continent, a photo shows what the thing looks like from straight above at the
-  turn it is held in, a plane flies as high as its number says, and the cargo plane tips just as the
-  crates on her weigh. A child who steers well but sees everything half a second to a second late
-  was tried on purpose, since on a phone that is how it often is, and it showed that such a child
-  flies round and round a place for ever; now she goes in after one whole turn, and stars in the
-  open sky come to Milo from further and further off. Of 80 pretend children for each of the five
-  stars, every one who sees up to 1.1 seconds late has it within 80 seconds, and a child who only
-  flies about as the mood takes them finds no more stars than without that help.
+  The Ring Race is flown by twenty kinds of pretend children, among them one who touches nothing at
+  all, one who lets go every few seconds, some who only tap, some who hold a button and never let
+  go, one who goes round and round on the spot and one who turns back and flies the wrong way: all
+  of them come home, and whoever flies through the rings is among the first. In the other five games
+  following what lights up comes to the end of every round. In the three that are flown so does
+  doing nothing at all, tapping any button, or holding one from beginning to end, within three
+  minutes at the most. What is said is checked against what is so: the figure is drawn by exactly
+  the numbers that are counted, every animal lives on its own continent, a photo shows what the
+  thing looks like from straight above at the turn it is held in, a plane flies as high as its
+  number says, and the cargo plane tips just as the crates on her weigh. A child who steers well but
+  sees everything half a second to a second late was tried on purpose, since on a phone that is how
+  it often is, and it showed that such a child flies round and round a place for ever; now she goes
+  in after one whole turn, and stars in the open sky come to Milo from further and further off. Of
+  80 pretend children for each of the five stars, every one who sees up to 1.1 seconds late has it
+  within 80 seconds, and a child who only flies about as the mood takes them finds no more stars
+  than without that help.
 - Its models are checked without a browser as well: the seven friends in their planes and in their
-  karts, the gliders, the fourteen hedge animals, which have to be told apart from straight above,
+  karts, the gliders, the seven hedge animals, which have to be told apart from straight above,
   the tents, which look alike from the side and different from the air, the big numbers on the mast
   and the holds, Milo's rise out of the seat, his parachute, and the views of the six games on every
   shape of screen.
@@ -2522,17 +2673,55 @@ The target is a mid-range Android phone.
   flies away with the balloon and back, loads the page again and finds everything kept. A second
   script (`airfield-games.js`) plays all three rounds of all six games as a child's hands would,
   with keys or with a thumb on the joystick and the buttons, and with `OTHER=1` makes a wrong try
-  before every right one: each is answered with what it was, and nothing is lost. A third
-  (`airfield-hear.js`) writes down every sound the browser really starts and every line that is read
-  aloud, as the fair's does.
+  before every right one: each is answered with what it was, and nothing is lost. With `HANDS=up` or
+  `HANDS=tap` it only holds one button from beginning to end, or only taps, and comes to the end of
+  the four flying games all the same. A third (`airfield-hear.js`) writes down every sound the
+  browser really starts and every line that is read aloud, as the fair's does.
+- The rules of the last chapter are tried out by twenty-five pretend children: one who flies as well
+  as can be, one with four keys, one who never climbs, one who rests half of the time, four who see
+  everything from half a second to more than a second and a half late, one who steers the wrong way
+  every time, five who hold one button or two from beginning to end, two who press just anyhow, four
+  who only tap, four who press for a moment every few seconds, and one who does nothing at all. Each
+  of them brings all two hundred home: sure hands in 12 minutes of the game's own clock, nobody's
+  hands in 13 and the slowest of all in 18, and none of them ever waits longer than 41 seconds for
+  the next thing to come. Others of its tests count everybody at every step, stop a child at
+  fourteen moments (the menu, the way home, the page closed, everything begun anew) and see that
+  nothing is lost, run every event of whole flights and parties past the rules for what may be said,
+  look at the great cloud from a hundred places for a gap one could see into, and see that all 218
+  are in the photograph on every shape of screen, that everybody's face is seen and that nobody
+  stands behind anybody taller.
+- The whole chapter was played in the production build by a script that knows no more than what is
+  on the screen (`rescue-all.js`): it listens to Suki, holds whatever button the arrow asks for and
+  no other, shouts Hooray, walks about among the families, goes to Quinn, runs to the star, closes
+  the last card and flies off again. On the way it goes home to the airfield and comes back, loads
+  the page again, flies to another island and pauses, and looks each time whether everybody it had
+  fetched is still there. It was played in this way from the invitation to The End, away and back
+  again, with the keyboard at 640×360, by touch on a phone held upright (390×844), and with nothing
+  but taps on one held sideways (844×390): it took 15 to 17 minutes, and nothing went wrong. Parts
+  of it were played with one button held all the time, with nobody touching anything, on every
+  graphics quality at 1280×720, and on a processor four and six times slower. Another script
+  (`rescue-stops.js`) leaves the chapter at ten moments, once by the menu and once by loading the
+  page again, and opens it with nine old, damaged and finished saves: nothing that was won is lost,
+  and Milo always stands on solid ground.
+- What is heard there was checked by a script that listens in (`rescue-hear.js`): it writes down
+  every sound the browser really starts and every line that would be read aloud while the first
+  cloud wakes, at the great cloud, and at the party up to a name that is pressed on the last card,
+  and fails when something is missing or when a sound comes so thick and fast that it rattles.
+- The screens of the flight and of the party were measured in the running game in 39 windows, from
+  320×568 to 1920×1080, in six moments of the flight and nine of the party, by touch and with the
+  keyboard, with the longest line that is ever said there: 1,170 screens, and 168 more beside a
+  notch (`sea-fit.js` and `party-fit.js`). Nothing lies on anything else, leaves the window or is
+  too small to press, and on foot the arrow never stands in front of Milo, Quinn or the star.
 - How fast the picture turns was measured on all nineteen islands with one more script
   (`camera-turns.js`). It starts and leaves the games, the rides and the talks from different sides
   of Milo, 551 ways in all, and notes the fastest the camera turned and moved each time. It never
   turns faster than 149 degrees a second, but for the moment Milo leaves the canyon's Long Jump,
-  when it reaches 224 for a fifth of a second. Before the way it glides from one view to the next
-  was mended for this, some turns were over 1,000, too fast to follow for anybody who is easily made
-  dizzy. For players who ask their device for less motion there is no turning at all then, only a
-  cut.
+  when it reaches 224 for a fifth of a second. The last chapter was watched in the same way while it
+  was played from beginning to end: at most 105 degrees a second over the wide sea, about 50 at the
+  party, and 149 while everybody lines up for the photograph. Before the way it glides from one view
+  to the next was mended for this, some turns were over 1,000, too fast to follow for anybody who is
+  easily made dizzy. For players who ask their device for less motion there is no turning at all
+  then, only a cut.
 - Not every child plays the way a script does, so some of the scripts play badly on purpose. In the
   castle's four games of words one presses on before the cheer for the last answer is over, and in
   Royal Orders one rides to other places first, like a child still spelling the order out. One does
@@ -2561,14 +2750,15 @@ The target is a mid-range Android phone.
   reload.
 - The balloon's card shows every world at once and never scrolls. With up to twelve worlds it was a
   list of tickets, and each new world made it too long again for some phones; since there are
-  fifteen it is one page of a sticker book, with a place for each. With nineteen it was measured in
-  the production build at 1,820 sizes, from 280×480 to 2560×1430, with only the first world open,
-  with some, with most and with all of them, and with every star found: 9,100 cards in all. On none
-  of them is a world out of view, a word or a picture cut off or covered, or a place under 61 px
-  across or 70 px high, and the smallest letters are 12 px. The check is a script in the repository
+  fifteen it is one page of a sticker book, with a place for each. With nineteen worlds and the last
+  chapter's place it was measured in the production build at 1,820 sizes, from 280×480 to 2560×1430,
+  with only the first world open, with some, with most and with all of them, with the rescue half
+  done, and with everything found: 10,920 cards in all. On none of them is a place out of view, a
+  word or a picture cut off or covered, or a place under 61 px across or 70 px high, and the
+  smallest letters are 12 px. The check is a script in the repository
   (`tools/play/scenarios/balloon-card.js`): it measures a copy of the card in a frame, a hundred
   times faster than the game's own window, and then a few sizes in the game itself, which come out
-  the same. With `NOTCH=1` it shows another 160 cards on phones held sideways that have a notch, on
+  the same. With `NOTCH=1` it shows another 128 cards on phones held sideways that have a notch, on
   either side: nothing of the card lies under it. A second one, `balloon-press.js`, flies by
   pressing a place, by touch on a 360×640 screen and with the mouse and the keys at 1280×720.
 - The counters at the top were measured at 22 sizes from 280 px wide to 844×390 (with
@@ -2712,12 +2902,12 @@ The target is a mid-range Android phone.
   any phone screen, where the world's ribbon (once, the name of the game) touches the corner buttons
   or the chips run up to 20 px off the bottom. On a screen 280 px wide, the outer screen of some
   folding phones, the Grown-ups button breaks onto two lines; it still fits. The names of the newest
-  worlds' levels are longer ("Hero of Whistle Junction") and there are 202 stickers now, so with
-  fifteen worlds, with eighteen and again with nineteen it was measured once more, with a script
-  that takes the names from the game (`title-fit.js`): in 800 computer windows from 848×497 to
-  1600×900, and on phones at 279 upright sizes from 280×440 to 540×920 and 345 sideways ones from
-  480×280 to 928×500, with the words a returning player sees every day and with the longest there
-  are. Nothing touches anything else or leaves the screen at any of them.
+  worlds' levels are longer ("Hero of Whistle Junction") and there are 206 stickers now, so with
+  fifteen worlds, with eighteen, with nineteen and again with the last chapter it was measured once
+  more, with a script that takes the names from the game (`title-fit.js`): in 800 computer windows
+  from 848×497 to 1600×900, and on phones at 279 upright sizes from 280×440 to 540×920 and 345
+  sideways ones from 480×280 to 928×500, with the words a returning player sees every day and with
+  the longest there are. Nothing touches anything else or leaves the screen at any of them.
 - The dots of a tune were measured with the longest tune at 1280×720, on a phone held upright
   (390×844) and on four held sideways (640×360, 667×375, 800×360 and 915×412). Held sideways, they
   sit at the bottom between the joystick and the buttons, at least 19 px from the nearest button.
@@ -2728,7 +2918,8 @@ The target is a mid-range Android phone.
 - The plain-files build of the nineteen worlds was tried in a strict frame of another page, where it
   may load nothing but its own files (`plain-build.js` with `frame-host.js`): every world has its
   place on the balloon's card, and Milo flies to each of the four newest, walks about, starts its
-  lap race, sets off in the racer, on the pony, in the ball or in the plane, and leaves again. It
+  lap race, sets off in the racer, on the pony, in the ball or in the plane, and leaves again. The
+  last chapter was played there too (`rescue-all.js`), from the last sleeping cloud to The End. It
   was tried in a frame that is refused any storage as well, where only the typeface is missing and
   the device's own letters stand in for it, and opened straight from a disk. The console had no
   error of the game's in any of them.
@@ -2763,7 +2954,7 @@ mesh simplifier inside Three.js is part of the meshoptimizer library, under the 
 (`scripts/notices.ts`, tested in `scripts/notices.test.ts`). The list comes from the bundler's own
 record of what went into the build, so it stays right when dependencies change.
 
-## Nineteen worlds
+## Nineteen worlds and a last chapter
 
 Wonder Island was planned as five worlds; Sunny Savanna came as a sixth, Jungle Falls as a seventh,
 Stardust Moon as an eighth, the first where Milo's jump itself is different, Sparkle Reef as a
@@ -2782,3 +2973,9 @@ where nothing keeps him to the ground: he has a plane of his own there, flies it
 and sees from above what he knew from below. Each was added without changing how the earlier ones
 play, but for the Canyon Cup, which the friends of every newer world join, and "Adding a world"
 above lists what another one would need.
+
+The last chapter came after all of them, and it is an ending: it asks for the one thing the child
+has just learned, to fly, and brings back everybody they have met on the way. A world added after it
+would have its friends asleep under one more cloud: `chapter/cast.ts` takes them from the list of
+worlds, and the tests say what is missing, such as a place in the wide sea, something to stick out
+of the cloud, voices, and a step for each of them in the photograph.
