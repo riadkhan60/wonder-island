@@ -106,7 +106,7 @@ function Running({ stock }: { stock: ChapterStock }) {
     shown.go(runtime.field.crowd, going ? clamp(rawDelta, 0, 0.1) : 0, calm);
     for (const event of happened.current.splice(0)) for (const sparkles of fieldSparkles(event, { milo: view, flower: petalsAt(field.picture, view) })) spawnBurst(sparkles);
     const { width, height } = three.size;
-    runtime.shot = fieldShot(field, width / Math.max(1, height), calm);
+    runtime.shot = fieldShot(field, width / Math.max(1, height), calm, runtime.room ?? undefined);
     // Two by two they reach far back behind him.
     runtime.camera.stepsBack = field.call?.kind === "line";
   }, FIRST);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@/game/core/rng";
 import { FIELD } from "./fieldPlaces";
-import { CELLS, MEADOW, Meadow, openIn } from "./flowers";
+import { CELLS, MEADOW, Meadow, hasFlowers, openIn } from "./flowers";
 
 /** So long after a cell has been trodden on its flowers are open for certain. */
 const OPEN = MEADOW.opens + 0.05;
@@ -21,6 +21,13 @@ function trodden(places: number, seed = 5): Meadow {
 const opened = (meadow: Meadow) => Array.from(meadow.open).flatMap((open, i) => (open ? [i] : []));
 
 describe("a meadow", () => {
+  it("knows in which cells of its square there are flowers at all", () => {
+    const cells = Array.from({ length: MEADOW.across ** 2 }, (_, cell) => cell);
+    expect(cells.filter(hasFlowers)).toHaveLength(CELLS);
+    expect([0, MEADOW.across - 1, MEADOW.across ** 2 - 1].some(hasFlowers)).toBe(false);
+    expect(hasFlowers(new Meadow().cellAt(0, 0))).toBe(true);
+  });
+
   it("has buds everywhere on the grass and none in the sea", () => {
     const meadow = new Meadow();
     expect(meadow.share).toBe(0);

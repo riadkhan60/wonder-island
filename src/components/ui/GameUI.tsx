@@ -5,6 +5,7 @@ import { celebrationUp, useGameStore } from "@/game/state/gameStore";
 import type { Destination } from "@/game/chapter/chapter";
 import { getWorld } from "@/game/world/worlds";
 import { BalloonSticker, CloudSticker, StarSticker } from "./art/Stickers";
+import { FieldOverlay } from "./chapter/FieldOverlay";
 import { PartyOverlay } from "./chapter/PartyOverlay";
 import { SeaOverlay } from "./chapter/SeaOverlay";
 import { useBalloonFlight } from "./hooks/useBalloonFlight";
@@ -107,6 +108,7 @@ export function GameUI() {
       {inGame && inActivity && <ActivityOverlay />}
       {inGame && chapter === "sea" && <SeaOverlay />}
       {inGame && chapter === "party" && <PartyOverlay />}
+      {inGame && chapter === "field" && <FieldOverlay />}
       {inGame && !inMinigame && !inDialog && <TunePlate />}
       {inGame && !inMinigame && !inDialog && <ShutterCard />}
       {inGame && <Toasts />}

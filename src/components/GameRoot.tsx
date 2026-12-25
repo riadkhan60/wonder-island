@@ -11,6 +11,7 @@ import { mayPause, useGameStore } from "@/game/state/gameStore";
 import { GameErrorBoundary } from "./GameErrorBoundary";
 import { Scene } from "./canvas/Scene";
 import { useQuality } from "./canvas/lib/useQuality";
+import { pressInField } from "./ui/chapter/fieldKeys";
 import { GameUI } from "./ui/GameUI";
 
 /** The game itself: a full-screen 3D canvas with the interface layered on top. */
@@ -34,6 +35,7 @@ export default function GameRoot() {
           game.pause();
           return true;
         },
+        onSpare: pressInField,
       }),
     [],
   );

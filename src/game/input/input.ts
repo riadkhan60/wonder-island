@@ -148,12 +148,22 @@ export interface KeyPress {
   focus: KeyFocus;
 }
 
+/** Keys that mean something only in some places: the numbers from 1 to 4, M for a map, and N for something new. */
+export type SpareKey = 1 | 2 | 3 | 4 | "map" | "new";
+
 export type KeyAction =
   | { type: "none" }
   | { type: "hold"; key: keyof InputState["keys"]; preventDefault: boolean }
   | { type: "jump" }
   | { type: "interact" }
-  | { type: "pause" };
+  | { type: "pause" }
+  | { type: "spare"; key: SpareKey };
+
+const SPARE_KEYS: Readonly<Record<string, SpareKey | undefined>> = {
+  ...Object.fromEntries(([1, 2, 3, 4] as const).flatMap((key) => [`Digit${key}`, `Numpad${key}`].map((code) => [code, key]))),
+  KeyM: "map",
+  KeyN: "new",
+};
 
 const NO_ACTION: KeyAction = { type: "none" };
 
@@ -190,8 +200,10 @@ export function keyAction(press: KeyPress): KeyAction {
     case "Escape":
     case "KeyP":
       return { type: "pause" };
-    default:
-      return NO_ACTION;
+    default: {
+      const key = SPARE_KEYS[press.code];
+      return key === undefined ? NO_ACTION : { type: "spare", key };
+    }
   }
 }
 
@@ -200,6 +212,8 @@ export interface KeyboardHandlers {
   onInteract: () => void;
   /** Escape or P: pause. Returns true when the game did pause. */
   onPause: () => boolean;
+  /** One of the keys that mean something only in some places. */
+  onSpare: (key: SpareKey) => void;
 }
 
 type KeyboardSource = Pick<EventTarget, "addEventListener" | "removeEventListener">;
@@ -230,6 +244,9 @@ export function bindKeyboard(handlers: KeyboardHandlers, source: KeyboardSource 
       case "pause":
         // The same press must not go on to close the pause card it has just opened.
         if (handlers.onPause()) event.preventDefault();
+        break;
+      case "spare":
+        handlers.onSpare(action.key);
         break;
     }
   };

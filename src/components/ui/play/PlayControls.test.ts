@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { newField, type FieldState } from "@/game/chapter/field";
 import { hopIn, waitingKart } from "@/game/logic/freeDrive";
 import { vehicleIn } from "@/game/logic/vehicles";
 import type { WorldId } from "@/game/world/types";
@@ -174,5 +175,21 @@ describe("on Domino's back between the games", () => {
 
   it("offers her back to a Milo who stands beside her", () => {
     expect(inside(controls("castle", true, beside("castle")), "Ride Domino")).not.toBeNull();
+  });
+});
+
+describe("in Friendship Field", () => {
+  const field = (over: Partial<FieldState> = {}) => ({ chapter: { stage: "field", field: { ...newField(0, 0, false), stage: "together", ...over } } });
+
+  it("Milo has his stick and his jump button, and they step aside while the field is seen from above", () => {
+    const html = controls("airfield", true, field());
+    expect(html).toContain('class="stick');
+    expect(inside(html, "Jump")).not.toBeNull();
+    for (const stage of ["rises", "looks", "lands"] as const) expect(controls("airfield", true, field({ stage })), stage).toBe("");
+  });
+
+  it("the card of keys for the first steps stays away: the calls stand there", () => {
+    expect(controls("airfield", false, {})).toContain("hints--play");
+    expect(controls("airfield", false, field())).toBe("");
   });
 });

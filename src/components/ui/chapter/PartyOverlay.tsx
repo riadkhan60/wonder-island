@@ -1,19 +1,17 @@
 "use client";
 
 import { useMemo, type CSSProperties } from "react";
-import { passenger } from "@/game/chapter/cast";
 import type { PartyEvent } from "@/game/chapter/party";
-import { nameWords, partyByTheWay, partyWelcome, partyWords } from "@/game/chapter/words";
+import { partyByTheWay, partyWelcome, partyWords } from "@/game/chapter/words";
 import { useAlbum } from "@/game/state/album";
 import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
-import { WorldSticker, worldTone } from "../art/Stickers";
 import { useTouchMode } from "../hooks/useTouchMode";
 import type { Way } from "./arrow";
 import { LeadingArrow } from "./LeadingArrow";
+import { NamePlate } from "./NamePlate";
 import { partyView, partyWay, starOnPaper, type PartyView } from "./partyView";
 import { Photograph } from "./Photograph";
-import { Portrait } from "./Portrait";
 import { TheEnd } from "./TheEnd";
 import { useSaid, Words, type Telling } from "./Words";
 
@@ -38,24 +36,6 @@ function acrossTheParty(): Way | null {
   const { chapter } = useGameStore.getState();
   const way = chapter?.stage === "party" ? partyWay(chapter.party) : null;
   return way && { goal: way.goal, shot: runtime.seen, onFoot: { at: runtime.player, foot: way.foot, top: way.top } };
-}
-
-/** Who Milo is with: their face, their name, and the island they come from, in words and as its sticker. */
-function NamePlate({ id }: { id: string }) {
-  const who = passenger(id);
-  const { name, from } = nameWords(id);
-  return (
-    <p className="gala__plate">
-      <Portrait who={who} />
-      <span className="gala__who">
-        <b>{name}</b>
-        <span className="gala__from">from {from}</span>
-      </span>
-      <span className="gala__island" style={{ backgroundColor: worldTone(who.world) }}>
-        <WorldSticker world={who.world} />
-      </span>
-    </p>
-  );
 }
 
 const share = (part: number): string => `${(100 * part).toFixed(2)}%`;

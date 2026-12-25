@@ -2947,6 +2947,18 @@ export function PhotographSticker({ className }: StickerProps) {
   );
 }
 
+/** The paper of the big field's sticker. */
+export const FIELD_TONE = "#e8ddff";
+
+/** Everybody running after Milo, for the big field. */
+export function FollowMeSticker({ className }: StickerProps) {
+  return (
+    <Sticker className={className}>
+      <FollowMe />
+    </Sticker>
+  );
+}
+
 /** A picture out of flowers in the big field. */
 export function FlowerPictureSticker({ className }: StickerProps) {
   return (
@@ -3788,7 +3800,7 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
   "parade-leader": { tone: "#ffe3ee", art: <ParadeFromAbove /> },
   "everybodys-hero": { tone: FRIENDS_TONE, art: <AllAboard counted /> },
   "wonder-family": { tone: "#d9f5d3", art: <FamilyPhoto /> },
-  "follow-me": { tone: "#e8ddff", art: <FollowMe /> },
+  "follow-me": { tone: FIELD_TONE, art: <FollowMe /> },
   "flower-painter": { tone: "#ffe0c4", art: <FlowerButterfly /> },
 };
 

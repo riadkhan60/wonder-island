@@ -7,7 +7,7 @@ import { gameEvents, type GameEventMap } from "@/game/state/events";
 import { cx } from "../kit/cx";
 import { captions } from "../play/captions";
 
-/** What is told of one part of the last chapter, the flight or the party. */
+/** What is told of one part of the last chapter: the flight, the party or the field. */
 export interface Telling<Happening> {
   /** What it is about, for whoever has just come in; null when they are somewhere else. */
   welcome: () => string | null;
@@ -32,7 +32,7 @@ const stays = (line: string): number => Math.max(LEAST, sayingTime(line) + LINGE
 const LONG_LINE = 40;
 
 /** The last thing said, until it has been read: then its room is free for other things. `telling` is always the same one. */
-export function useSaid<Part extends "sea-event" | "party-event">(part: Part, telling: Telling<GameEventMap[Part]>): Said | null {
+export function useSaid<Part extends "sea-event" | "party-event" | "field-event">(part: Part, telling: Telling<GameEventMap[Part]>): Said | null {
   const [said, setSaid] = useState((): Said | null => {
     const line = telling.welcome();
     return line === null ? null : { serial: 0, line, tone: "call" };

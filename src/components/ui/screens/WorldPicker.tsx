@@ -2,14 +2,26 @@
 
 import { useEffect, useId, type CSSProperties, type ReactNode } from "react";
 import { isDestination, whereIs, type Destination } from "@/game/chapter/chapter";
-import { balloonPlaces, rescuePlace, type BalloonPlace, type RescuePlace } from "@/game/logic/balloonCard";
+import { balloonPlaces, fieldPlace, rescuePlace, type BalloonPlace, type FieldPlace, type RescuePlace } from "@/game/logic/balloonCard";
 import { BALLOON_QUESTION, GLIDERS_FIRST, balloonLine, lockedNote } from "@/game/logic/narration";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { useSettingsStore } from "@/game/state/settingsStore";
 import { Face } from "../art/Faces";
-import { BalloonSticker, CloudSticker, FRIENDS_TONE, FriendsSticker, LittleSticker, StarSticker, WorldSticker, worldTone } from "../art/Stickers";
+import {
+  BalloonSticker,
+  CloudSticker,
+  FIELD_TONE,
+  FRIENDS_TONE,
+  FlowerPictureSticker,
+  FollowMeSticker,
+  FriendsSticker,
+  LittleSticker,
+  StarSticker,
+  WorldSticker,
+  worldTone,
+} from "../art/Stickers";
 import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
 import { Modal, ModalCard } from "../kit/Modal";
@@ -19,7 +31,8 @@ import { useArmed } from "../kit/useArmed";
  * The balloon's card: a page of a sticker book with a place for every world.
  * A world that is open is a sticker to press, and the balloon flies there; a
  * closed one is the dotted place its sticker goes in, with the number of
- * stars it still wants. The last place is the last chapter's.
+ * stars it still wants. The last two places are the last chapter's: the Big
+ * Rescue, which becomes the party, and the big field where all of them play.
  */
 export function WorldPicker() {
   const progress = useProgressStore((state) => state.progress);
@@ -45,7 +58,8 @@ export function WorldPicker() {
   const here = whereIs(world, chapter);
   const places = balloonPlaces(progress, here, everythingOpen);
   const rescue = rescuePlace(progress, here, everythingOpen);
-  const all = [...places, rescue];
+  const field = fieldPlace(progress, here, everythingOpen);
+  const all = [...places, rescue, field];
   const canFly = all.some((place) => place.state === "open");
   const rowsOf = (across: number) => Math.ceil(all.length / across);
 
@@ -62,6 +76,9 @@ export function WorldPicker() {
               ))}
               <li className="world" data-state={rescue.state} style={{ "--tone": FRIENDS_TONE } as CSSProperties}>
                 <RescueTile place={rescue} armed={armed} />
+              </li>
+              <li className="world" data-state={field.state} style={{ "--tone": FIELD_TONE } as CSSProperties}>
+                <FieldTile place={field} armed={armed} />
               </li>
             </ul>
           </div>
@@ -192,6 +209,27 @@ function RescueTile({ place, armed }: { place: RescuePlace; armed: () => boolean
     >
       <CloudSticker />
       <Found found={found} total={total} />
+    </OpenTile>
+  );
+}
+
+/** Friendship Field's place: closed it wants the big photograph, and open it counts the flower pictures that have opened there, of which there is no last one. */
+function FieldTile({ place, armed }: { place: FieldPlace; armed: () => boolean }) {
+  const { id, name, state, pictures } = place;
+  const picture = <FollowMeSticker className="world__picture" />;
+  if (state === "closed") {
+    return (
+      <ClosedTile name={name} picture={picture} wants="Take the big photograph with everybody first">
+        <Icon name="camera" />
+      </ClosedTile>
+    );
+  }
+  const here = state === "here";
+  const so = pictures === 0 ? "All the friends come to play" : `${pictures} flower ${pictures === 1 ? "picture" : "pictures"} so far`;
+  return (
+    <OpenTile name={name} picture={picture} value={here ? "stay" : id} label={here ? `Stay here in ${name}` : `Fly to ${name}. ${so}`} full={false} armed={armed}>
+      <FlowerPictureSticker />
+      {pictures}
     </OpenTile>
   );
 }

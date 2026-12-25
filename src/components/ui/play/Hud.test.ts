@@ -1,12 +1,15 @@
-/** The strip along the top of the screen: what it counts on an island, over the sea and at the party, and when Leave takes the place of the count. */
+/** The strip along the top of the screen: what it counts on an island, over the sea, at the party and in Friendship Field, and when Leave takes the place of the count. */
 import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GUEST_WORLDS, passengersOf } from "@/game/chapter/cast";
 import type { Chapter } from "@/game/chapter/chapter";
+import { newField, type FieldState } from "@/game/chapter/field";
+import { FLIERS, WALKERS } from "@/game/chapter/formations";
 import { newParty, type PartyState } from "@/game/chapter/party";
 import { newSea, type SeaState } from "@/game/chapter/rescue";
 import { createProgress } from "@/game/logic/progression";
+import { WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { Hud } from "./Hud";
 
@@ -34,6 +37,7 @@ beforeEach(() => {
 
 const sea = (over: Partial<SeaState> = {}): Chapter => ({ stage: "sea", sea: { ...newSea([], 0), ...over } });
 const party = (over: Partial<PartyState> = {}): Chapter => ({ stage: "party", party: { ...newParty(0, false), ...over } });
+const field = (over: Partial<FieldState> = {}): Chapter => ({ stage: "field", field: { ...newField(0, 0, false), stage: "together", ...over } });
 
 const page = (game: Record<string, unknown>) => {
   shown.game = game;
@@ -96,6 +100,30 @@ describe("the strip at the top", () => {
     // The airfield's own stars wait until the party is over.
     expect(all).not.toContain("stars");
     expect(press({ chapter: party() }, "pill")).toEqual(["openPanel goals"]);
+  });
+
+  it("counts how many are with him in Friendship Field, and nothing else there", () => {
+    const none = newField(0, 0, false).came;
+    const some = page({ chapter: field({ came: { ...none, forest: 1 } }) });
+    const [, count] = /^Sticker book\. (\d+) friends are with Milo\. Level \d+\.$/.exec(names(some)[0])!;
+    expect(Number(count)).toBeGreaterThan(5);
+    expect(plain(some)).toContain(`|${count}|`);
+    const all = page({ chapter: field({ came: Object.fromEntries(WORLD_IDS.map((world) => [world, 1])) as FieldState["came"] }) });
+    expect(plain(all)).toContain(`|${WALKERS.length + FLIERS.length}|`);
+    // No other number, not even out of how many: nobody is missing.
+    expect(plain(all)).not.toContain("/");
+    expect(all).not.toContain("stars");
+    expect(names(all)).toHaveLength(2);
+    expect(press({ chapter: field() }, "pill")).toEqual(["openPanel goals"]);
+  });
+
+  it("counts nobody while the field is looked at from above, and Pause stays where it is", () => {
+    for (const stage of ["rises", "looks", "lands"] as const) {
+      const html = page({ chapter: field({ stage }) });
+      expect(names(html), stage).toEqual(["Pause"]);
+      expect(html, stage).toMatch(/^<div class="hud"><span><\/span><button/);
+    }
+    for (const stage of ["arrival", "together"] as const) expect(names(page({ chapter: field({ stage }) })), stage).toHaveLength(2);
   });
 
   it("counts nobody while the photograph is taken: that corner is for what Quinn calls, and Pause stays where it is", () => {

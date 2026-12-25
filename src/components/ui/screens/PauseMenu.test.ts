@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PauseMenu } from "./PauseMenu";
 
-const shown = vi.hoisted(() => ({ chapter: null as { stage: "sea" | "party" } | null, touch: false }));
+const shown = vi.hoisted(() => ({ chapter: null as { stage: "sea" | "party" | "field" } | null, touch: false }));
 vi.mock("@/game/state/gameStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/gameStore")>();
   return { ...real, useGameStore: (pick: (state: unknown) => unknown) => pick({ ...real.useGameStore.getInitialState(), chapter: shown.chapter }) };
@@ -32,6 +32,20 @@ describe("the pause card's help", () => {
       shown.touch = true;
       expect(help().join()).toMatch(/stick to walk/);
     }
+  });
+
+  it("is for the four calls and the little map as well in Friendship Field", () => {
+    shown.chapter = { stage: "field" };
+    const keys = help();
+    expect(keys).toContain("W A S D Walk");
+    for (const line of ["1 Hooray", "2 Line", "3 Shapes", "4 Hug", "M See it from above"]) expect(keys).toContain(line);
+    // Nobody there has anything to say in a bubble.
+    expect(keys.join(" ")).not.toMatch(/Talk/);
+    shown.touch = true;
+    const lines = help();
+    expect(lines.join(" ")).toMatch(/stick/i);
+    for (const what of [/Hooray.*Line.*Hug/i, /little map/i, /tap (a friend|somebody)/i]) expect(lines.join(" ")).toMatch(what);
+    expect(lines.length).toBeLessThanOrEqual(5);
   });
 
   it("is for flying over the sea", () => {

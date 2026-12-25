@@ -12,11 +12,11 @@
 import { CAMERA, viewAngle } from "@/game/config/player";
 import { angleDelta, clamp, lerp, smoothstep } from "@/game/core/math";
 import { orbit } from "@/game/logic/cameraGlide";
-import type { CameraRuntime, ShotRuntime } from "@/game/state/runtime";
+import type { CameraRuntime, Room, ShotRuntime } from "@/game/state/runtime";
 import { WORLD_IDS, type Point2, type Point3, type WorldId } from "@/game/world/types";
 import type { Call } from "./fieldCrowd";
 import { FIELD, FIELD_START } from "./fieldPlaces";
-import { FLIERS, WALKERS, type ShapeName } from "./formations";
+import { FLIERS, WALKERS, shapePlaces, type ShapeName } from "./formations";
 import type { Hop } from "./party";
 
 export const TOGETHER = {
@@ -26,9 +26,10 @@ export const TOGETHER = {
   first: 1.6,
   every: 0.42,
   reach: 5,
-  /** Somebody says who they are once he has stood for so long; so long a name is left to be heard; and so long nobody says it again. */
+  /** Somebody says who they are once he has stood for so long; so long a name is left to be heard, and a name that was tapped for to be read as well; and so long nobody says it again. */
   stands: 0.45,
   named: 1.3,
+  tapped: 2.4,
   again: 25,
   /** So long everybody cheers; a hug, a shape and a dance last so long; and he can go so far before they are over. */
   cheer: 2,
@@ -67,6 +68,8 @@ export type FieldStage = "arrival" | "together" | "rises" | "looks" | "lands";
 /** What the four buttons are for. */
 export type CallName = "hooray" | "line" | "shape" | "hug";
 const SHAPES_IN_TURN: readonly ShapeName[] = ["heart", "star", "smile", "dance"];
+/** Which of them they make the next time he calls for one. */
+export const nextShape = ({ shape }: Pick<FieldState, "shape">): ShapeName => SHAPES_IN_TURN[shape % SHAPES_IN_TURN.length];
 
 /** How the camera follows him just now. */
 type View = Readonly<Pick<CameraRuntime, "yaw" | "pitch" | "distance">>;
@@ -109,6 +112,8 @@ export interface FieldState {
   hint: 0 | 1 | 2;
   /** How the camera follows him, and did as it went up. */
   view: View;
+  /** What it shows while they stand in a shape, and shows still as it goes up from there. */
+  over: Gliding | null;
   /** Whether it has been told that they all follow him, and how far they have run with him. */
   followed: boolean;
   ran: number;
@@ -193,6 +198,7 @@ export function newField(now: number, picture: number, followed: boolean): Field
     // Whoever has seen a picture open knows what the flowers are about.
     hint: picture > 0 ? 1 : 0,
     view: { yaw: FIELD_START.yaw, pitch: CAMERA.pitch, distance: CAMERA.distance },
+    over: null,
     followed,
     ran: 0,
   };
@@ -240,8 +246,9 @@ export function callAll(before: FieldState, name: CallName, yaw: number): Step {
     case "hug":
       return calls({ kind: "hug" }, "hug");
     case "shape": {
-      const shape = SHAPES_IN_TURN[field.shape % SHAPES_IN_TURN.length];
+      const shape = nextShape(field);
       field.shape++;
+      field.over = glideTo(frameOf(shape, field.at, yaw), call?.kind === "shape" ? field.over : null, now);
       return calls({ kind: "shape", shape }, shape);
     }
   }
@@ -270,7 +277,7 @@ export function lookFromAbove(before: FieldState): Step {
 }
 
 function goUp(field: FieldState, events: FieldEvent[]): void {
-  Object.assign(field, { stage: "rises", since: field.now, call: null, near: null });
+  Object.assign(field, { stage: "rises", since: field.now, call: null, near: null, over: field.call?.kind === "shape" ? field.over : null });
   events.push({ type: "up" });
 }
 
@@ -386,10 +393,10 @@ function answers(field: FieldState, { busy, near, there }: { busy: boolean; near
     Object.assign(field, { dozes: now, near: null });
     events.push({ type: "dozes" });
   }
-  const heard = now - field.named >= TOGETHER.named;
+  const heard = now - field.named >= (field.tapped?.at === field.named ? TOGETHER.tapped : TOGETHER.named);
   if (busy || field.dozes !== null || !heard) return;
-  if (field.still < TOGETHER.stands || near === null) {
-    // Off he goes, or they do: the plate goes with them.
+  if (field.still < TOGETHER.stands || near === null || field.call?.kind === "shape") {
+    // Off he goes, or they do: the plate goes with them. A shape is to be looked at, and nobody says anything then who has not been asked.
     field.near = null;
     return;
   }
@@ -413,18 +420,91 @@ interface Look extends Point3 {
 
 /** As he comes: from so high, and so far away on a wide screen and on an upright one; and from when on it comes down to him. */
 const ARRIVAL = { down: 0.92, wide: 50, upright: 66, from: 0.3 } as const;
-/**
- * A shape is seen from almost straight above, from so far away that so much of
- * the ground is in the picture. On a wide screen it stands a little above the
- * middle, for the buttons are below it; on an upright one there is room enough.
- */
-const OVER_A_SHAPE = { down: 1.18, up: 0.8, wide: { half: 17.2, back: 2 }, upright: { half: 15, back: 0.6 } } as const;
-/** All of the field, with a little of its shore to every side. */
-const OVER_ALL = { down: 1.46, ground: 2, half: 86 } as const;
+/** A shape is seen from almost straight above; the camera looks so high above the ground that whoever stands at its rim is seen from head to foot, and `stands` is for their width. */
+const OVER_A_SHAPE = { down: 1.18, up: 1, stands: 0.8 } as const;
+/** The room for a shape on the screen as long as nobody has measured it. */
+const SOME_ROOM: Readonly<Room> = { left: 0.22, right: 0.78, top: 0.12, bottom: 0.84 };
+/** From one shape to the next the camera glides for so long, in seconds, and for longer when it has to turn: so many seconds for a radian. */
+const GLIDES = { least: 1.1, turns: 0.62 } as const;
+/** All of the field with its shore, just fitting into the picture. */
+const OVER_ALL = { down: 1.46, ground: 2, half: 97.5 } as const;
+
+/** What a shape takes of the ground: where its middle is, which way it is seen, and how far it reaches from there across and up and down. */
+interface Frame extends Point2 {
+  yaw: number;
+  across: number;
+  deep: number;
+}
+const OF_A_FRAME = ["x", "z", "yaw", "across", "deep"] as const;
+
+/** On the way from what is seen of one shape to what is seen of the next: how fast it went as it began, and so on. */
+interface Gliding {
+  from: Frame;
+  speed: Frame;
+  to: Frame;
+  at: number;
+  takes: number;
+}
+
+/** What a shape takes when it is called for here. */
+function frameOf(shape: ShapeName, { x, z }: Point2, yaw: number): Frame {
+  let [left, top, right, bottom] = [0, 0, 0, 0];
+  for (const place of shapePlaces(shape)) {
+    [left, right] = [Math.min(left, place.x), Math.max(right, place.x)];
+    [top, bottom] = [Math.min(top, place.z), Math.max(bottom, place.z)];
+  }
+  const middle = (top + bottom) / 2;
+  const { stands } = OVER_A_SHAPE;
+  return { x: x - middle * Math.sin(yaw), z: z - middle * Math.cos(yaw), yaw, across: (right - left) / 2 + stands, deep: (bottom - top) / 2 + stands };
+}
+
+/** What is seen on the way, and how fast it changes: it sets out as fast as it was going already, and comes to rest. */
+function onTheWay({ from, speed, to, at, takes }: Gliding, now: number): { frame: Frame; speed: Frame } {
+  const t = clamp((now - at) / takes, 0, 1);
+  if (t === 1) return { frame: to, speed: { x: 0, z: 0, yaw: 0, across: 0, deep: 0 } };
+  const [frame, going] = [{ ...from }, { ...speed }];
+  for (const part of OF_A_FRAME) {
+    const way = to[part] - from[part];
+    frame[part] += way * t * t * (3 - 2 * t) + speed[part] * takes * t * (1 - t) * (1 - t);
+    going[part] = (way * 6 * t * (1 - t)) / takes + speed[part] * (1 - t) * (1 - 3 * t);
+  }
+  return { frame, speed: going };
+}
+
+/** The camera sets out for what a shape takes: from what is seen of the one before, or it is there already. */
+function glideTo(to: Frame, before: Gliding | null, now: number): Gliding {
+  if (!before) return { from: to, speed: to, to, at: -Infinity, takes: 1 };
+  const { frame: from, speed } = onTheWay(before, now);
+  const turn = angleDelta(from.yaw, to.yaw);
+  return { from, speed, to: { ...to, yaw: from.yaw + turn }, at: now, takes: Math.max(GLIDES.least, Math.abs(turn) * GLIDES.turns) };
+}
 
 /** From how far away so many metres to either side of the middle are in the picture, up and down and across. */
 function farEnough(half: number, aspect: number): number {
   return half / (Math.tan((viewAngle(aspect) * Math.PI) / 360) * Math.min(1, aspect));
+}
+
+/**
+ * Over a shape: as near as the room for it on the screen lets the camera be,
+ * and so that it is in the middle of that room. The buttons take another part
+ * of every screen, so the camera looks past the middle of the shape.
+ */
+function overAShape({ x, z, yaw, across, deep }: Frame, y: number, aspect: number, room: Readonly<Room>): Look {
+  const { down, up } = OVER_A_SHAPE;
+  const tall = Math.tan((viewAngle(aspect) * Math.PI) / 360);
+  // For every metre that the camera is away from what it looks at, the ground is seen so far on, at the top of the room, and so far back, at its foot.
+  const ground = (edge: number) => {
+    const steep = (1 - 2 * edge) * tall;
+    return steep / (Math.sin(down) - steep * Math.cos(down));
+  };
+  const [head, foot] = [ground(room.top), ground(room.bottom)];
+  const on = (head + foot) / 2;
+  // And so far to either side of the middle of the picture, as far on as the middle of the room.
+  const wide = tall * aspect * (1 + on * Math.cos(down));
+  const far = Math.max((2 * deep) / (head - foot), across / ((room.right - room.left) * wide));
+  const aside = (room.left + room.right - 1) * wide;
+  const [sin, cos] = [far * Math.sin(yaw), far * Math.cos(yaw)];
+  return { x: x - on * sin + aside * cos, y: y + up, z: z - on * cos - aside * sin, yaw, down, far };
 }
 
 /** Behind him, as the camera follows him. */
@@ -449,8 +529,8 @@ function between(a: Look, b: Look, t: number): Look {
 const shot: ShotRuntime = { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0 };
 
 /** From where to look while it is not simply behind Milo, or null. With less motion (`calm`) the camera does not travel: it is there. */
-export function fieldShot(field: FieldState, aspect: number, calm = false): Readonly<ShotRuntime> | null {
-  const { stage, call, called, at } = field;
+export function fieldShot(field: FieldState, aspect: number, calm = false, room: Readonly<Room> = SOME_ROOM): Readonly<ShotRuntime> | null {
+  const { stage, call, over, at } = field;
   const spent = field.now - field.since;
   const show = (look: Look, leaves: number) => Object.assign(orbit(look, look.yaw, look.down, look.far, shot), { leaves });
   const above = (): Look => ({ x: 0, y: OVER_ALL.ground, z: 0, yaw: Math.PI, down: OVER_ALL.down, far: farEnough(OVER_ALL.half, aspect) });
@@ -461,13 +541,13 @@ export function fieldShot(field: FieldState, aspect: number, calm = false): Read
       return show(between(first, behindHim(field, field.view.yaw, aspect), t), field.view.yaw);
     }
     case "together": {
-      if (call?.kind !== "shape") return null;
-      const { half, back } = aspect < 1 ? OVER_A_SHAPE.upright : OVER_A_SHAPE.wide;
-      const [x, z] = [called.x - back * Math.sin(call.yaw), called.z - back * Math.cos(call.yaw)];
-      return show({ x, y: at.y + OVER_A_SHAPE.up, z, yaw: call.yaw, down: OVER_A_SHAPE.down, far: farEnough(half, aspect) }, call.yaw);
+      if (call?.kind !== "shape" || !over) return null;
+      return show(overAShape(calm ? over.to : onTheWay(over, field.now).frame, at.y, aspect, room), call.yaw);
     }
-    case "rises":
-      return show(between(behindHim(field, field.view.yaw, aspect), above(), calm ? 1 : smoothstep(0, TOGETHER.rises, spent)), field.faces);
+    case "rises": {
+      const from = over ? overAShape(onTheWay(over, field.now).frame, at.y, aspect, room) : behindHim(field, field.view.yaw, aspect);
+      return show(between(from, above(), calm ? 1 : smoothstep(0, TOGETHER.rises, spent)), field.faces);
+    }
     case "looks":
       return show(above(), field.faces);
     case "lands":

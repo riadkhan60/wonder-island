@@ -97,7 +97,8 @@ function FirstStepsHints({ world }: { world: WorldId }) {
  * down, with the button to land over them. On a ride at Lantern Fair there is
  * nothing to steer, and one button to get off.
  * Among Lola's lambs only the stick and jump are left: the round-up's own words
- * and buttons are on screen instead.
+ * and buttons are on screen instead. In Friendship Field the four calls stand
+ * where the card for the first steps would be.
  */
 export function PlayControls() {
   const blocked = useGameStore(isInputBlocked);
@@ -111,6 +112,7 @@ export function PlayControls() {
   const nearCable = useGameStore((state) => state.nearCable);
   const nearRide = useGameStore((state) => state.nearFairRide);
   const inActivity = useGameStore((state) => state.activity !== null);
+  const inField = useGameStore((state) => state.chapter?.stage === "field");
   const tune = useGameStore((state) => state.tune?.phase ?? null);
   const interact = useGameStore((state) => state.interact);
   const world = useWorld();
@@ -212,7 +214,7 @@ export function PlayControls() {
     <>
       {prompt}
       {/* The card sits where the prompts do: while there is something to do, the prompt says which key. */}
-      {!inActivity && action === null && <FirstStepsHints world={world.id} />}
+      {!inActivity && !inField && action === null && <FirstStepsHints world={world.id} />}
     </>
   );
 }

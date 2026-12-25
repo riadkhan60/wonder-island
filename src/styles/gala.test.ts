@@ -4,7 +4,8 @@ import { CAMERA } from "@/game/config/player";
 import { orbit } from "@/game/logic/cameraGlide";
 import { onScreen } from "@/game/logic/onScreen";
 import { PARTY_ROOMS } from "@/test/partyRooms";
-import { partsOf, pixels, rulesAt, rulesFor, styleRules, toldTo, type StyleRule } from "@/test/styles";
+import { partsOf, pixels, rulesAt, rulesFor, screenOf, styleRules, toldTo, type StyleRule } from "@/test/styles";
+import { COUNT, PLAIN, TALK_KEYS, WINDOWS, everywhere, over, whatIsAlwaysThere, type Box, type Rim } from "@/test/windows";
 
 /** Every rule for something that is on the screen at the party. */
 const SHEETS = ["hud.css", "chapter.css", "gala.css"].flatMap(styleRules).filter(({ selector }) => /\.(ui|gala|said|lead-|pad__actions|finale)/.test(selector));
@@ -16,26 +17,6 @@ function sheetsFor(wide: number, high: number): readonly StyleRule[] {
   return found.rules;
 }
 
-interface Box {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-/** What the screen itself keeps free at its rim, in pixels: a notch, and the bar at its foot. */
-type Rim = Readonly<Box>;
-const PLAIN: Rim = { left: 12, top: 12, right: 12, bottom: 12 };
-/** Without a notch, and with one: only long phones have that. */
-const rims = (wide: number, high: number): Rim[] => {
-  if (wide >= Math.max(780, 1.9 * high)) return [PLAIN, { left: 47, top: 12, right: 47, bottom: 21 }];
-  return high >= Math.max(780, 1.9 * wide) ? [PLAIN, { left: 12, top: 47, right: 12, bottom: 21 }] : [PLAIN];
-};
-
-/** The count at its widest and Pause, with the edge they stand on, as measured. */
-const COUNT = { wide: 220, high: 60 + 5 };
-/** With a keyboard: how high up "Talk to ..." reaches, over the card of keys, from where the screen may be used. */
-const TALK_KEYS = 155;
 /** The longest line that is said there on one row, in letters as wide as they are high; and by how much the longest of several rows is longer than its share, as words do not break in the middle. */
 const CALL = 24.5;
 const ROWS = [1, 1.03, 1.06, 1.12, 1.2];
@@ -54,20 +35,7 @@ interface Scene {
 /** Where everything is at the party, from the stylesheets alone. */
 function partyOn(wide: number, high: number, { touch, named = false, taking = false, saying = false, rim = PLAIN }: Scene) {
   const sheets = sheetsFor(wide, high);
-  const is = { "[data-touch]": touch, "[data-taking]": taking, ":has(.gala__plate)": named };
-  const isGala = (selector: string) => {
-    if (!/^\.gala(?![\w-])/.test(selector)) return false;
-    const more = selector.slice(5);
-    const asked = more.match(/:not\((?:\[[\w-]+\]|:has\([^()]*\))\)|\[[\w-]+\]/g) ?? [];
-    return asked.join("") === more && asked.every((one) => (one.startsWith(":not(") ? !is[one.slice(5, -1) as keyof typeof is] : is[one as keyof typeof is]));
-  };
-  /** Whether a selector is for a part of the party's screen, or for the span in it. */
-  const inGala = (what: readonly string[], span = false) => (selector: string) => {
-    const parts = partsOf(selector);
-    if (span && !/^span(\[data-long\])?$/.test(parts.pop() ?? "")) return false;
-    const last = parts.pop();
-    return last !== undefined && what.includes(last) && parts.length < 2 && parts.every(isGala);
-  };
+  const { isRoot: isGala, isPart: inGala } = screenOf(".gala", { "[data-touch]": touch, "[data-taking]": taking, ":has(.gala__plate)": named });
   const gala = toldTo(sheets, wide, high, isGala);
   const inner = { wide: wide - rim.left - rim.right, high: high - rim.top - rim.bottom };
   const names: Record<string, string | number> = { "pause-size": 60, "100%": inner.wide };
@@ -131,36 +99,8 @@ function partyOn(wide: number, high: number, { touch, named = false, taking = fa
   const nameIn = placed(nameAt);
   const name: Box | null = named && nameIn ? { left: nameIn.left, right: nameIn.right, top: top(nameIn.row), bottom: top(nameIn.row) + COUNT.high } : null;
 
-  // Milo's own buttons (see PlayControls).
-  const stickSize = px("var(--stick-size)");
-  const foot = high - rim.bottom - 9.6;
-  const stick: Box = { left: rim.left + 12, right: rim.left + 12 + stickSize, top: foot - 8 - stickSize, bottom: foot - 8 + 4 };
-  const jump: Box = { left: wide - rim.right - 9.6 - 92, right: wide - rim.right - 9.6, top: foot - 92, bottom: foot + 8 };
-  const straight = rulesAt(sheets, wide, high)[".pad__actions"]["flex-direction"] === "column";
-  const talk: Box = straight
-    ? { left: jump.left + 10, right: jump.right - 10, top: jump.top - 9.6 - 72, bottom: jump.top - 9.6 + 8 }
-    : { left: jump.left - 12.8 - 72, right: jump.left - 12.8, top: foot - 68 - 72, bottom: foot - 68 + 8 };
-  const pause: Box = { left: wide - rim.right - 60, right: wide - rim.right, top: rim.top, bottom: rim.top + COUNT.high };
-  const counter: Box = { left: rim.left, right: rim.left + COUNT.wide, top: rim.top, bottom: rim.top + COUNT.high };
-  return { room, said, lines: count, letters, homeless, name, stick, jump, talk, pause, counter };
+  return { room, said, lines: count, letters, homeless, name, ...whatIsAlwaysThere(sheets, wide, high, rim) };
 }
-
-/** Every window from the smallest phone to a big desktop, a step at a time and at every edge where the layout changes. */
-const WINDOWS = [320, 340, 350, 352, 360, 375, 390, 412, 430, 480, 540, 568, 600, 640, 667, 690, 700, 740, 767, 768, 800, 832, 844, 895, 896, 932, 960, 1024, 1180, 1280, 1440, 1920].flatMap((wide) =>
-  [304, 320, 360, 375, 390, 414, 416, 417, 430, 496, 497, 540, 560, 568, 600, 620, 623, 624, 640, 667, 700, 720, 768, 844, 900, 932, 1024, 1080, 1180, 1366]
-    // Nobody has a window that is little in both ways, nor a strip of one.
-    .filter((high) => (high > wide ? high >= 560 && high <= 2.4 * wide : wide >= 568 && high >= 0.4 * wide - 60))
-    .map((high) => [wide, high] as const),
-);
-
-const over = (a: Box, b: Box) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
-
-/** Every window, by touch and with keys, and with a notch where there may be one. */
-const everywhere = function* (hands: readonly boolean[] = [true, false]) {
-  for (const [wide, high] of WINDOWS) for (const touch of hands) for (const rim of rims(wide, high)) {
-    yield { wide, high, touch, rim, name: `${wide}x${high} ${touch ? "by touch" : "with keys"}${rim === PLAIN ? "" : " beside a notch"}` };
-  }
-};
 
 describe("the screen at the party", () => {
   it("leaves the arrow the room that was measured for it", () => {
@@ -247,7 +187,7 @@ describe("the last card", () => {
       const names = { "finale-high": tall, "finale-other": card["--finale-other"], "100%": inside };
       const columns = partsOf(card["grid-template"].split(" / ")[1]);
       const beside = columns.length === 2;
-      const line = (selector: string) => 1.15 * pixels(rules[selector]["font-size"], wide, high);
+      const line = (selector: string) => Math.max(1.15 * pixels(rules[selector]["font-size"], wide, high), pixels(rules[selector]["min-block-size"] ?? "0px", wide, high));
       const button = pixels(rules[".finale__back .btn"]["min-block-size"], wide, high) + 16;
       const rest = 2 * padUp + line(".finale__title") + line(".finale__thanks") + button;
       const [, least] = /names" minmax\(([\w.]+), 1fr\)/.exec(card["grid-template"])!;
@@ -262,6 +202,30 @@ describe("the last card", () => {
       if (beside && inside - across < 180) wrong.push(`${name}: ${(inside - across).toFixed(0)} beside the photograph`);
     }
     expect(wrong).toEqual([]);
+  });
+
+  it("has a cross in its corner that a small finger finds, clear of the title, the thanks and the photograph", () => {
+    // In letters as wide as they are high.
+    const [title, thanks] = [3.75, 7.7];
+    for (const { wide, high, rim, name } of everywhere([true])) {
+      if (rim !== PLAIN) continue;
+      const rules = rulesAt(sheetsFor(wide, high), wide, high);
+      const px = (length: string, names = {}) => pixels(length, wide, high, names);
+      const [card, cross, names] = [rules[".finale"], rules[".finale__close"], rules[".finale__title"]];
+      const [padUp, padSide] = partsOf(card.padding).map((one) => px(one));
+      const inside = Math.min(80 * 16, wide - 24) - 2 * padSide;
+      const columns = partsOf(card["grid-template"].split(" / ")[1]);
+      const across = columns.length === 2 ? inside - px(columns[0], { "finale-high": high - 2.4 * 16, "finale-other": card["--finale-other"], "100%": inside }) - px(card["column-gap"]) : inside;
+      const size = px(cross["inline-size"]);
+      expect(size, name).toBeGreaterThanOrEqual(44);
+      expect(px(cross["block-size"]), name).toBe(size);
+      // How much of the column with the words is taken by it, and how far down it reaches.
+      const taken = px(cross["inset-inline-end"]) + size - padSide;
+      const down = px(cross["inset-block-start"]) + size;
+      expect((across - title * px(names["font-size"])) / 2, `${name}: the title`).toBeGreaterThanOrEqual(taken + 2);
+      const next = padUp + px(names["min-block-size"]);
+      if ((across - thanks * px(rules[".finale__thanks"]["font-size"])) / 2 < taken + 2 || columns.length === 1) expect(down, `${name}: what is under the title`).toBeLessThanOrEqual(next + 2);
+    }
   });
 
   it("shows a name that is reached with the Tab key with all of its ring, clear of where the names fade away", () => {

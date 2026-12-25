@@ -10,9 +10,10 @@ import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { FamilyPhoto } from "../art/chapterArt";
 import { Face } from "../art/Faces";
-import { WorldSticker, worldTone } from "../art/Stickers";
+import { FollowMeSticker, WorldSticker, worldTone } from "../art/Stickers";
 import { everyFrame } from "../hooks/everyFrame";
 import { Button } from "../kit/Button";
+import { Icon } from "../kit/Icon";
 import { Modal } from "../kit/Modal";
 import { useArmed } from "../kit/useArmed";
 import { Photograph } from "./Photograph";
@@ -117,13 +118,19 @@ function Names() {
   );
 }
 
+/** What follows on the last card: over to the big field, where all of them play with Milo; otherwise the party goes on. */
+export function afterTheEnd(choice: string): void {
+  const { takeOff, closeAlbum } = useGameStore.getState();
+  if (choice !== "field" || !takeOff("field")) closeAlbum();
+}
+
 /**
- * The end of the game: the big photograph with everybody in it, and all their
+ * The end of the story: the big photograph with everybody in it, and all their
  * names, which can be pressed to hear them. It stays up for as long as a
- * child likes; then the party goes on.
+ * child likes. Then there is a big field for all of them to play in; and with
+ * the cross the party goes on.
  */
 export function TheEnd() {
-  const closeAlbum = useGameStore((state) => state.closeAlbum);
   const taken = useAlbum(({ pictures }) => pictures[2] !== undefined);
   const titleId = useId();
   // A child who is still pressing for the photograph should not wave it away before seeing it.
@@ -132,7 +139,7 @@ export function TheEnd() {
     if (!armed()) event.preventDefault();
   };
   return (
-    <Modal titleId={titleId} className="sheet--finale" canDismiss={armed} onClose={closeAlbum}>
+    <Modal titleId={titleId} className="sheet--finale" canDismiss={armed} onClose={afterTheEnd}>
       <div className="sheet__card finale">
         <h1 id={titleId} className="finale__title">
           The End
@@ -149,8 +156,12 @@ export function TheEnd() {
         <p className="finale__thanks">Thank you, Milo!</p>
         <Names />
         <form method="dialog" className="finale__back">
-          <Button type="submit" value="ok" tone="sun" size="lg" data-autofocus onClick={holdUntilArmed}>
-            Back to the party
+          <Button type="submit" value="field" tone="sun" size="lg" data-autofocus onClick={holdUntilArmed}>
+            <FollowMeSticker />
+            Let&apos;s play!
+          </Button>
+          <Button bare type="submit" value="ok" className="finale__close" aria-label="Back to the party" onClick={holdUntilArmed}>
+            <Icon name="close" />
           </Button>
         </form>
       </div>

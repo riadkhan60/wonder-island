@@ -33,6 +33,8 @@ const ON_THE_GRASS: readonly number[] = Array.from({ length: ALL }, (_, cell) =>
 const GRASS = new Uint8Array(ALL);
 for (const cell of ON_THE_GRASS) GRASS[cell] = 1;
 export const CELLS = ON_THE_GRASS.length;
+/** Whether a cell of the square has flowers in it, or buds: those in the corners lie outside of the field. */
+export const hasFlowers = (cell: number): boolean => GRASS[cell] === 1;
 
 /** So many bytes hold one bit for each of them. */
 const BYTES = Math.ceil(CELLS / 8);

@@ -403,8 +403,12 @@
     outline-color: #fff;
   }
 
+  /* As high as the cross beside it. */
   .finale__title {
     grid-area: title;
+    display: grid;
+    align-content: center;
+    min-block-size: 2.75rem;
     margin: 0;
     color: var(--color-sun);
     font-size: 2.4rem;
@@ -516,12 +520,12 @@
   }
 
   @media (hover: hover) {
-    .finale__one:hover {
+    :is(.finale__one, .finale__close):hover {
       background: rgb(255 255 255 / 0.24);
     }
   }
 
-  .finale__one:active {
+  :is(.finale__one, .finale__close):active {
     scale: 0.96;
   }
 
@@ -547,9 +551,37 @@
     margin-block-start: 0.4rem;
   }
 
+  /* On to the field where everybody runs after him: the last card is not the end. */
   .finale__back .btn {
     min-block-size: 3.5rem;
     font-size: 1.4rem;
+  }
+
+  .finale__back .sticker {
+    inline-size: 2.2rem;
+    block-size: 2.2rem;
+  }
+
+  /* Back to the party, for whoever would rather stay there: quietly, in the corner. */
+  .finale__close {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    inset-inline-end: 0.5rem;
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.14);
+    color: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .finale__close .icon {
+    inline-size: 1.3rem;
+    block-size: 1.3rem;
   }
 
   /* On a screen that is wider than high the names go by beside the photograph, which is as big as the card lets it be. */
@@ -571,6 +603,13 @@
     }
   }
 
+  /* A narrow column beside the photograph has the title and the cross side by side as well. */
+  @media (min-aspect-ratio: 1/1) and (max-width: 47.99rem) {
+    .finale__title {
+      font-size: 1.8rem;
+    }
+  }
+
   @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
     .finale {
       --finale-other: 1.9rem;
@@ -580,6 +619,7 @@
     }
 
     .finale__title {
+      min-block-size: 2.35rem;
       font-size: 1.7rem;
     }
 
@@ -595,7 +635,13 @@
       --drop: 5px;
 
       min-block-size: 3rem;
+      padding-inline: 1rem;
       font-size: 1.2rem;
+    }
+
+    .finale__back .sticker {
+      inline-size: 1.9rem;
+      block-size: 1.9rem;
     }
   }
 }

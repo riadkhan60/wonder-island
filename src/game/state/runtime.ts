@@ -108,6 +108,14 @@ export interface ShotRuntime {
   leaves?: number;
 }
 
+/** A part of the screen, in shares of its width and its height from the top left corner. */
+export interface Room {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
 /** Everybody in Friendship Field, and its flowers: who is where, and how far each patch is open, in every single frame. */
 export interface FieldRuntime {
   crowd: FieldCrowd;
@@ -187,6 +195,12 @@ export const runtime = {
    * bottom. The interface measures them; the camera frames the play mat between.
    */
   stageInsets: { top: 0.18, bottom: 0.12 },
+  /**
+   * The part of the screen in Friendship Field that no button stands in, as the
+   * interface has measured it: the camera fits what everybody makes together
+   * into it. Null while nobody knows.
+   */
+  room: null as Room | null,
 };
 
 export function requestTeleport(request: TeleportRequest): void {

@@ -78,6 +78,13 @@ export type IconName =
   | "loop"
   | "parcel"
   | "camera"
+  | "hooray"
+  | "line"
+  | "heart"
+  | "star"
+  | "smile"
+  | "ring"
+  | "hug"
   | "less"
   | "more";
 
@@ -748,6 +755,58 @@ const ICONS: Record<IconName, ReactNode> = {
       d="M5.6 8.6h4.6l2-3.2q.7-1 1.9-1h3.8q1.2 0 1.9 1l2 3.2h4.6q3.2 0 3.2 3.2v12.6q0 3.2-3.2 3.2H5.6q-3.2 0-3.2-3.2V11.8q0-3.2 3.2-3.2ZM16 11a7 7 0 1 0 0 14a7 7 0 1 0 0-14ZM16 14.2a3.8 3.8 0 1 1 0 7.6a3.8 3.8 0 1 1 0-7.6Z"
       fill="currentColor"
     />
+  ),
+  // What Milo calls to everybody in Friendship Field. A little one with both arms up who leaps for joy.
+  hooray: (
+    <>
+      <circle cx="16" cy="11.4" r="4.9" fill="currentColor" />
+      <path d="M12 21.4 5.2 9.6M20 21.4 26.8 9.6" {...stroke} strokeWidth={4.2} />
+      <path d="M13.8 24.4 10.4 28.6M18.2 24.4 21.6 28.6" {...stroke} strokeWidth={4} />
+      <path d="M12.8 19.4h6.4l-.6 5h-5.2Z" {...soft} strokeWidth={4} />
+      <path d="M16 1.8v2M9.2 2.6l1.1 1.8M22.8 2.6l-1.1 1.8" {...stroke} strokeWidth={2.4} />
+    </>
+  ),
+  // One behind the other, the first the biggest.
+  line: (
+    <>
+      <circle cx="23.6" cy="10.8" r="4.7" fill="currentColor" />
+      <path d="M16.9 26.6v-3.6a6.7 6.7 0 0 1 13.4 0v3.6Z" fill="currentColor" />
+      <circle cx="12.6" cy="14.2" r="3.5" fill="currentColor" />
+      <path d="M8.7 26.6v-3a4.5 4.5 0 0 1 6.6-3.9q-.6 1.5-.6 3.3v3.6Z" fill="currentColor" />
+      <circle cx="4.9" cy="17.2" r="2.6" fill="currentColor" />
+      <path d="M1.7 26.6v-2.4a3.5 3.5 0 0 1 5.4-2.9q-.4 1-.4 2.3v3Z" fill="currentColor" />
+    </>
+  ),
+  heart: <path d="M16 26.4C8.5 21 4.7 17 4.7 12.2a5.9 5.9 0 0 1 11.3-2.4a5.9 5.9 0 0 1 11.3 2.4C27.3 17 23.5 21 16 26.4Z" {...soft} strokeWidth={2.6} />,
+  star: <path d="M16.0 5.0L19.5 12.2L27.4 13.3L21.6 18.8L23.1 26.7L16.0 22.9L8.9 26.7L10.4 18.8L4.6 13.3L12.5 12.2Z" {...soft} strokeWidth={3} />,
+  smile: (
+    <>
+      <circle cx="16" cy="16" r="13" fill="currentColor" />
+      <g fill="var(--icon-cut, #fff)">
+        <ellipse cx="11.3" cy="13" rx="2" ry="2.7" />
+        <ellipse cx="20.7" cy="13" rx="2" ry="2.7" />
+      </g>
+      <path d="M9.4 18.8q6.6 7.4 13.2 0" fill="none" stroke="var(--icon-cut, #fff)" strokeWidth="2.8" strokeLinecap="round" />
+    </>
+  ),
+  // Everybody in a ring, and one in the middle.
+  ring: (
+    <>
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((turn) => (
+        <circle key={turn} cx="16" cy="4.9" r="3.5" fill="currentColor" transform={`rotate(${turn} 16 16)`} />
+      ))}
+      <circle cx="16" cy="16" r="4.2" fill="currentColor" />
+    </>
+  ),
+  // Two who hold each other tight, and a little heart over them.
+  hug: (
+    <>
+      <circle cx="10.6" cy="13.8" r="4.5" fill="currentColor" />
+      <circle cx="21.4" cy="13.8" r="4.5" fill="currentColor" />
+      <path d="M3.6 28.2v-2.6a7 7 0 0 1 7-7h10.8a7 7 0 0 1 7 7v2.6Z" fill="currentColor" />
+      <path d="M8.2 24.8q4.6 2.4 8.6-.6q3.4-2.4 7-.8" fill="none" stroke="var(--icon-cut, #fff)" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M16 8.8C13.2 6.9 12 5.5 12 3.9a2.1 2.1 0 0 1 4-.9a2.1 2.1 0 0 1 4 .9c0 1.6-1.2 3-4 4.9Z" fill="currentColor" />
+    </>
   ),
   // A pinwheel of four sails on its stick.
   pinwheel: (

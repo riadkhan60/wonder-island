@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { angleDelta } from "@/game/core/math";
 import { CAMERA, PLAYER } from "@/game/config/player";
 import { orbit, type Shot } from "@/game/logic/cameraGlide";
 import { WORLD_IDS, type WorldId } from "@/game/world/types";
@@ -12,6 +13,7 @@ import {
   isFieldFree,
   lookFromAbove,
   newField,
+  nextShape,
   sowAgain,
   tapOn,
   tickField,
@@ -20,6 +22,7 @@ import {
   type FieldInput,
   type FieldState,
 } from "./field";
+import type { Room } from "@/game/state/runtime";
 import { fieldHeight } from "./fieldGround";
 import { FIELD, FIELD_START } from "./fieldPlaces";
 import { FLIERS, WALKERS, shapePlaces } from "./formations";
@@ -222,6 +225,32 @@ describe("whoever he stands beside", () => {
     expect(visit.of("hello")).toHaveLength(2);
   });
 
+  it("leaves a name that was tapped for to be read, before whoever stands beside him has the plate again", () => {
+    const visit = new Visit().settled();
+    visit.near = "pip";
+    visit.go(3).go(2.2, { tap: "bruno" });
+    expect(visit.field.near).toBe("bruno");
+    visit.go(1);
+    expect(visit.field.near).toBe("pip");
+  });
+
+  it("is quiet while they all stand in a shape, for then that is what there is to be seen; but whoever is tapped answers", () => {
+    const visit = new Visit().settled();
+    visit.near = "pip";
+    visit.go(3);
+    visit.near = "pop";
+    visit.go(0.05, { call: "shape" });
+    expect(visit.field.near).toBeNull();
+    visit.go(4);
+    expect(visit.field.near).toBeNull();
+    expect(visit.of("hello").map(({ who }) => who)).toEqual(["pip"]);
+    visit.go(1, { tap: "bruno" });
+    expect(visit.field.near).toBe("bruno");
+    visit.go(TOGETHER.shape);
+    expect(visit.field.call).toBeNull();
+    expect(visit.field.near).toBe("pop");
+  });
+
   it("nobody answers who has not come yet, or who is not there at all", () => {
     const visit = new Visit();
     visit.ready = (world) => world !== "snow";
@@ -267,6 +296,9 @@ describe("the four calls", () => {
       shapes.push(visit.field.call?.shape);
     }
     expect(shapes).toEqual(["heart", "star", "smile", "dance", "heart"]);
+    // And what comes next is known before.
+    expect(nextShape(visit.field)).toBe("star");
+    expect(nextShape(newField(0, 0, false))).toBe("heart");
     expect(visit.of("calls").map(({ call }) => call)).toEqual(shapes);
     // Each of them is a call of its own for the crowd.
     expect(visit.field.call!.at).toBeCloseTo(visit.now - 3, 1);
@@ -594,7 +626,7 @@ describe("on a slow phone and on a fast one", () => {
 
 describe("the camera", () => {
   const newShot = (): Shot => ({ x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0 });
-  const at = (field: FieldState, aspect: number, calm = false) => ({ ...fieldShot(field, aspect, calm)! });
+  const at = (field: FieldState, aspect: number, calm = false, room?: Room) => ({ ...fieldShot(field, aspect, calm, room)! });
   /** Which way it looks. */
   const looking = (shot: Shot): [number, number, number] => {
     const [x, y, z] = [shot.lookX - shot.x, shot.lookY - shot.y, shot.lookZ - shot.z];
@@ -660,35 +692,111 @@ describe("the camera", () => {
     expect(fieldShot(visit.field, 1.6)!.leaves).toBeCloseTo(1.3, 9);
   });
 
-  it("shows a whole shape from above, its top at the top, however he had turned the camera", () => {
+  it("shows a whole shape from above, its top at the top, however he had turned the camera, and as big as fits into the room that the buttons leave", () => {
+    const rooms = SCREENS.flatMap(([wide, high]) =>
+      (wide > high
+        ? [{ left: 0.2, right: 0.8, top: 0.11, bottom: 0.86 }, { left: 0.33, right: 0.85, top: 0.03, bottom: 0.74 }]
+        : [{ left: 0.03, right: 0.78, top: 0.13, bottom: 0.78 }, { left: 0.03, right: 0.97, top: 0.3, bottom: 0.83 }]
+      ).map((room) => [wide, high, room] as const),
+    );
     for (const yaw of [Math.PI, 0.7, -2])
-      for (const [wide, high] of SCREENS) {
+      for (const [wide, high, room] of rooms) {
         const aspect = wide / high;
         const visit = new Visit().settled();
         visit.view = { ...VIEW, yaw };
         visit.go(5, { way: 1 }).go(1);
         for (const name of ["heart", "star", "smile", "dance"] as const) {
-          visit.go(1, { call: "shape" });
+          visit.go(2, { call: "shape" });
           expect(visit.field.call?.shape).toBe(name);
-          const shot = at(visit.field, aspect);
+          const shot = at(visit.field, aspect, false, room);
           const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
-          let [top, bottom] = [-9, 9];
+          const where = `${name} at ${wide}x${high} in ${Object.values(room)}`;
+          // In shares of the screen, from its top left corner.
+          const takes = { left: 9, right: -9, top: 9, bottom: -9 };
           for (const place of shapePlaces(name)) {
             // As the crowd turns it: its top the way the camera looks, its right to the right.
-            const spot = { x: visit.milo.x - place.x * cos - place.z * sin, y: 2.6, z: visit.milo.z + place.x * sin - place.z * cos };
-            const point = seen(spot, shot, aspect);
-            expect(Math.abs(point.x), `${name} at ${wide}x${high}`).toBeLessThan(0.97);
-            expect(point.y, `${name} at ${wide}x${high}`).toBeLessThan(0.92);
-            // Clear of the four buttons at the bottom.
-            expect(point.y, `${name} at ${wide}x${high}`).toBeGreaterThan(-0.74);
-            top = Math.max(top, point.y);
-            bottom = Math.min(bottom, point.y);
+            for (const y of [0.1, 2]) {
+              const spot = { x: visit.milo.x - place.x * cos - place.z * sin, y: visit.milo.y + y, z: visit.milo.z + place.x * sin - place.z * cos };
+              const point = seen(spot, shot, aspect);
+              const [across, down] = [(1 + point.x) / 2, (1 - point.y) / 2];
+              Object.assign(takes, { left: Math.min(takes.left, across), right: Math.max(takes.right, across), top: Math.min(takes.top, down), bottom: Math.max(takes.bottom, down) });
+            }
           }
-          // Big enough to be known at a glance.
-          expect(aspect > 1 ? (top - bottom) / 2 : ((top - bottom) / 2) * (high / wide), `${name} at ${wide}x${high}`).toBeGreaterThan(0.45);
+          // To a hair, or an ear.
+          expect(takes.left, where).toBeGreaterThan(room.left - 0.01);
+          expect(takes.right, where).toBeLessThan(room.right + 0.01);
+          expect(takes.top, where).toBeGreaterThan(room.top - 0.01);
+          expect(takes.bottom, where).toBeLessThan(room.bottom + 0.01);
+          // To be known at a glance it fills the room, one way or the other, and is in the middle of it.
+          const [across, deep] = [(takes.right - takes.left) / (room.right - room.left), (takes.bottom - takes.top) / (room.bottom - room.top)];
+          expect(Math.max(across, deep), where).toBeGreaterThan(0.84);
+          expect(Math.abs(takes.left + takes.right - room.left - room.right) / 2, where).toBeLessThan(0.05 * (room.right - room.left));
+          expect(Math.abs(takes.top + takes.bottom - room.top - room.bottom) / 2, where).toBeLessThan(0.08 * (room.bottom - room.top));
           expect(looking(shot)[1]).toBeLessThan(-0.85);
         }
       }
+  });
+
+  it("goes softly from one shape to the next, however soon he calls for it, and is there at once for whoever wants less motion", () => {
+    for (const aspect of [16 / 9, 9 / 16]) {
+      const [visit, calm] = [new Visit(60), new Visit(60)].map((one) => one.settled().go(3, { call: "shape" }));
+      let [last, ahead] = [at(visit.field, aspect), at(calm.field, aspect, true)];
+      const speeds: number[] = [];
+      let cuts = 0;
+      for (const wait of [2, 0.5, 0.45, 0.6, 2]) {
+        for (let i = 0; i < wait * 60; i++) {
+          for (const one of [visit, calm]) one.go(1 / 60, i === 0 ? { call: "shape" } : {});
+          const [now, there] = [at(visit.field, aspect), at(calm.field, aspect, true)];
+          speeds.push(Math.hypot(now.x - last.x, now.y - last.y, now.z - last.z) * 60);
+          if (Math.hypot(there.x - ahead.x, there.y - ahead.y, there.z - ahead.z) > 0.001) cuts++;
+          [last, ahead] = [now, there];
+        }
+      }
+      expect(Math.max(...speeds), `${aspect}`).toBeGreaterThan(1);
+      expect(Math.max(...speeds), `${aspect}`).toBeLessThan(26);
+      // It speeds up and slows down again: no jump from one picture to the next.
+      expect(Math.max(...speeds.slice(1).map((speed, i) => Math.abs(speed - speeds[i]))), `${aspect}`).toBeLessThan(6);
+      expect(cuts, `${aspect}`).toBe(5);
+      expect(last).toEqual(ahead);
+    }
+  });
+
+  it("goes up from where it is when he wants to see the field while they stand in a shape", () => {
+    for (const aspect of [16 / 9, 9 / 16]) for (const wait of [3, 0.4]) {
+      const visit = new Visit(60).settled().go(3, { call: "shape" }).go(wait, { call: "shape" });
+      const last = at(visit.field, aspect);
+      visit.go(1 / 60, { up: true });
+      expect(visit.field.stage).toBe("rises");
+      const next = at(visit.field, aspect);
+      expect(Math.hypot(next.x - last.x, next.y - last.y, next.z - last.z), `${aspect}`).toBeLessThan(0.5);
+      expect(turned(last, next) * 60, `${aspect}`).toBeLessThan(1.5);
+    }
+    // And from behind him when the shape has been over for long.
+    const visit = new Visit(60).settled().go(20, { call: "shape" });
+    expect(visit.field.call).toBeNull();
+    visit.go(1 / 60, { up: true });
+    const [next, behindHim] = [at(visit.field, 1.6), behind(visit, 1.6)];
+    expect(Math.hypot(next.x - behindHim.x, next.y - behindHim.y, next.z - behindHim.z)).toBeLessThan(0.5);
+  });
+
+  it("goes from a shape to the same shape seen another way without swinging round", () => {
+    for (const turn of [2, 3, -3]) {
+      const visit = new Visit(60).settled().go(3, { call: "shape" });
+      visit.view.yaw += turn;
+      const yaw = () => {
+        const { x, z, lookX, lookZ } = at(visit.field, 1.6);
+        return Math.atan2(lookX - x, lookZ - z);
+      };
+      let last = yaw();
+      let fastest = 0;
+      for (let i = 0; i < 150; i++) {
+        visit.go(1 / 60, i === 0 ? { call: "shape" } : {});
+        fastest = Math.max(fastest, Math.abs(angleDelta(last, yaw())) * 60);
+        last = yaw();
+      }
+      expect(fastest, `${turn}`).toBeLessThan(Math.PI);
+      expect(Math.abs(angleDelta(last, visit.view.yaw)), `${turn}`).toBeLessThan(1e-6);
+    }
   });
 
   it("shows all of the field from high above, the top of the picture at the top", () => {
@@ -699,17 +807,25 @@ describe("the camera", () => {
       visit.go(TOGETHER.rises + 0.5);
       expect(visit.field.stage).toBe("looks");
       const shot = at(visit.field, aspect);
-      let widest = 0;
+      let [widest, shore] = [0, 0];
+      const most = (so: number, x: number, z: number) => {
+        const point = seen({ x, y: 1, z }, shot, aspect);
+        return Math.max(so, Math.abs(point.x), Math.abs(point.y));
+      };
       for (let way = 0; way < 6.28; way += 0.1) {
-        const point = seen({ x: FIELD.flowers * Math.sin(way), y: 2, z: FIELD.flowers * Math.cos(way) }, shot, aspect);
-        widest = Math.max(widest, Math.abs(point.x), Math.abs(point.y));
+        const [sin, cos] = [Math.sin(way), Math.cos(way)];
+        widest = most(widest, FIELD.flowers * sin, FIELD.flowers * cos);
+        let far: number = FIELD.flowers;
+        while (fieldHeight(far * sin, far * cos) > 0) far += 0.5;
+        shore = most(shore, far * sin, far * cos);
       }
-      expect(widest, `${wide}x${high}`).toBeLessThan(1);
-      expect(widest, `${wide}x${high}`).toBeGreaterThan(0.85);
+      // The whole island, with nothing cut off, and the picture on it as big as that lets it be.
+      expect(shore, `${wide}x${high}`).toBeLessThan(1.01);
+      expect(widest, `${wide}x${high}`).toBeGreaterThan(0.81);
       const [up, right] = [seen({ x: 0, y: 2, z: -60 }, shot, aspect), seen({ x: 60, y: 2, z: 0 }, shot, aspect)];
-      expect(up.y).toBeGreaterThan(0.3);
+      expect(up.y).toBeGreaterThan(0.25);
       expect(Math.abs(up.x)).toBeLessThan(0.01);
-      expect(right.x).toBeGreaterThan(0.3);
+      expect(right.x).toBeGreaterThan(0.25);
     }
   });
 

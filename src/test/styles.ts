@@ -82,13 +82,13 @@ export const partsOf = (value: string, between: " " | "," = " "): string[] => {
   return parts.map((part) => part.trim()).filter((part) => part !== "");
 };
 
-/** Margins and paddings with each side on its own. */
+/** Margins, paddings and how far a thing stays off the edges, with each side on its own. */
 function eachSide(says: Record<string, string>): Record<string, string> {
   const all: Record<string, string> = {};
   for (const [name, value] of Object.entries(says)) {
     const [first, second = first, third = first, fourth = second] = partsOf(value);
-    if (/^(margin|padding)$/.test(name)) Object.assign(all, { [`${name}-block-start`]: first, [`${name}-inline-end`]: second, [`${name}-block-end`]: third, [`${name}-inline-start`]: fourth });
-    else if (/^(margin|padding)-(inline|block)$/.test(name)) Object.assign(all, { [`${name}-start`]: first, [`${name}-end`]: second });
+    if (/^(margin|padding|inset)$/.test(name)) Object.assign(all, { [`${name}-block-start`]: first, [`${name}-inline-end`]: second, [`${name}-block-end`]: third, [`${name}-inline-start`]: fourth });
+    else if (/^(margin|padding|inset)-(inline|block)$/.test(name)) Object.assign(all, { [`${name}-start`]: first, [`${name}-end`]: second });
     else all[name] = value;
   }
   return all;
@@ -110,6 +110,23 @@ export function toldTo(rules: readonly StyleRule[], wide: number, high: number, 
     .filter(({ weight }) => weight >= 0);
   found.sort((a, b) => a.weight - b.weight || a.order - b.order);
   return Object.assign({}, ...found.map(({ says }) => eachSide(says)));
+}
+
+/** Which selectors are for one part of the interface, such as `.gala`, while it has the attributes and the things in it that `is` says; and which are for something in it, or for the span in that. */
+export function screenOf(root: string, is: Readonly<Record<string, boolean>>) {
+  const isRoot = (selector: string): boolean => {
+    const more = selector.slice(root.length);
+    if (!selector.startsWith(root) || /^[\w-]/.test(more)) return false;
+    const asked = more.match(/:not\((?:\[[\w-]+\]|:has\([^()]*\))\)|\[[\w-]+\]/g) ?? [];
+    return asked.join("") === more && asked.every((one) => (one.startsWith(":not(") ? !is[one.slice(5, -1)] : is[one]));
+  };
+  const isPart = (what: readonly string[], span = false) => (selector: string): boolean => {
+    const parts = partsOf(selector);
+    if (span && !/^span(\[data-long\])?$/.test(parts.pop() ?? "")) return false;
+    const last = parts.pop();
+    return last !== undefined && what.includes(last) && parts.length < 2 && parts.every(isRoot);
+  };
+  return { isRoot, isPart };
 }
 
 /** What has been worked out already: the same few lengths are asked for again and again. */

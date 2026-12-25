@@ -5,13 +5,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVERYBODY, EXTRAS, GUEST_WORLDS, HOSTS } from "@/game/chapter/cast";
 import { LAMBS, nameWords } from "@/game/chapter/words";
 import { gameEvents } from "@/game/state/events";
+import { useGameStore } from "@/game/state/gameStore";
 import { WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { FamilyPhoto } from "../art/chapterArt";
 import { Face } from "../art/Faces";
 import { WorldSticker } from "../art/Stickers";
 import { Portrait } from "./Portrait";
-import { Credits, FAMILIES, TheEnd } from "./TheEnd";
+import { Credits, FAMILIES, TheEnd, afterTheEnd } from "./TheEnd";
 
 const shown = vi.hoisted(() => ({ pictures: {} as Partial<Record<1 | 2, unknown>> }));
 vi.mock("@/game/state/album", async (importOriginal) => {
@@ -28,15 +29,34 @@ const credits = (upTo = FAMILIES.length) => renderToStaticMarkup(createElement(C
 const plain = (html: string) => html.replace(/<[^>]*>/g, "|").replace(/\|+/g, "|").replace(/&#x27;/g, "'");
 
 describe("the last card", () => {
-  it("is called The End, thanks Milo, and leads back to the party", () => {
+  it("is called The End, thanks Milo, and leads on to where everybody plays", () => {
     const html = card();
     const title = /aria-labelledby="([^"]*)"/.exec(html)![1];
     expect(html).toMatch(new RegExp(`<h1 id="${title}"[^>]*>The End</h1>`));
     expect(plain(html)).toContain("|Thank you, Milo!|");
     const form = /<form[^>]*method="dialog".*<\/form>/.exec(html)![0];
-    expect(plain(form)).toContain("|Back to the party|");
+    const [on, back] = form.match(/<button[^>]*>.*?<\/button>/g)!;
+    expect(on).toContain('value="field"');
+    expect(plain(on)).toContain("|Let's play!|");
     // Enter does it, too.
-    expect(form).toMatch(/<button[^>]*data-autofocus/);
+    expect(on).toContain("data-autofocus");
+    // The cross only puts the card away: the party goes on.
+    expect(back).toContain('aria-label="Back to the party"');
+    expect(back).not.toContain("data-autofocus");
+  });
+
+  it("flies to the big field when that is chosen, and is only put away with the cross, with Esc or by a tap beside it", () => {
+    const { takeOff, closeAlbum } = useGameStore.getState();
+    const told: string[] = [];
+    let flies = true;
+    useGameStore.setState({ takeOff: (to) => (told.push(`to the ${to}`), flies), closeAlbum: () => void told.push("closed") });
+    for (const choice of ["field", "ok", ""]) afterTheEnd(choice);
+    expect(told).toEqual(["to the field", "closed", "closed"]);
+    // If there is no flight, the card does not stay up with nobody to press it.
+    flies = false;
+    afterTheEnd("field");
+    expect(told.slice(3)).toEqual(["to the field", "closed"]);
+    useGameStore.setState({ takeOff, closeAlbum });
   });
 
   it("has the photograph on it with everybody in it, or a drawing of one if there is none to be had", () => {

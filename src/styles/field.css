@@ -1,0 +1,393 @@
+/* Friendship Field, where everybody runs after Milo: the four things he can call to them, the little map, who he is with, and what is said. */
+
+@layer components {
+  /*
+   * Everybody runs behind Milo, in the lower half of the screen, and makes
+   * hearts and stars round him: that is what there is to be seen. So the calls
+   * stand at the foot of a wide screen between the stick and the buttons, and
+   * down the right side of one that is held upright, where the thumb is.
+   */
+  .field {
+    /* The little map: under Pause, or, where there is not much width, beside it. */
+    --field-map: clamp(4.5rem, 14vmin, 6.5rem);
+    /* One of the calls: a square with a picture and a word on it. */
+    --field-call: 4.25rem;
+    --field-high: var(--field-call);
+    --field-gap: 0.5rem;
+    /* Under the count and Pause. */
+    --field-under: calc(var(--safe-top) + 4.6rem);
+    /* As wide as the count with everybody there. */
+    --field-count: 11.75rem;
+
+    position: absolute;
+    inset: 0;
+  }
+
+  /* ------------------------------------------------------------------------
+   * What can be pressed.
+   * --------------------------------------------------------------------- */
+  .field__calls {
+    position: absolute;
+    inset-block-end: calc(var(--safe-bottom) + 0.6rem);
+    inset-inline: var(--safe-left) var(--safe-right);
+    display: flex;
+    justify-content: center;
+    gap: var(--field-gap);
+  }
+
+  .field[data-touch] .field__calls {
+    inset-inline: calc(var(--safe-left) + var(--stick-size) + 1.25rem) calc(var(--safe-right) + 12rem);
+  }
+
+  .field__call,
+  .field__again {
+    --drop: 5px;
+
+    position: relative;
+    flex: none;
+    flex-direction: column;
+    gap: 0.15rem;
+    inline-size: var(--field-call);
+    block-size: var(--field-high);
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: 0;
+    border-radius: 1.35rem;
+  }
+
+  .field__call .icon,
+  .field__again .icon {
+    flex: 0 1 auto;
+    inline-size: 2.1rem;
+    block-size: 2.1rem;
+    min-block-size: 0;
+  }
+
+  .field__word {
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  /* Away from the calls: it is pressed once in a while, and never by mistake. */
+  .field__again {
+    position: absolute;
+    inset-block-start: var(--field-under);
+    inset-inline-start: var(--safe-left);
+    animation: bubble-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards;
+  }
+
+  /* The keys hang on the corners of what they are for. */
+  .field .kbd {
+    position: absolute;
+    inset-block-start: -0.7rem;
+    inset-inline-start: -0.5rem;
+    min-inline-size: 1.6rem;
+    block-size: 1.6rem;
+    padding-inline: 0.3rem;
+  }
+
+  .field__map {
+    position: absolute;
+    inset-block-start: var(--field-under);
+    inset-inline-end: var(--safe-right);
+    inline-size: var(--field-map);
+    block-size: var(--field-map);
+    padding: 0;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow:
+      0 5px 0 #b9bee6,
+      0 10px 12px rgb(var(--shadow-ink) / 0.3);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      translate 80ms ease-out,
+      box-shadow 80ms ease-out;
+  }
+
+  .field__map:active {
+    translate: 0 3px;
+    box-shadow:
+      0 2px 0 #b9bee6,
+      0 4px 6px rgb(var(--shadow-ink) / 0.3);
+  }
+
+  /* Milo's place on it is told in hundredths of its size. */
+  .field__chart {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    border-radius: 50%;
+    overflow: clip;
+  }
+
+  .field__chart canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .field__milo {
+    --head: calc(0.28 * var(--field-map));
+
+    position: absolute;
+    inset-block-start: calc(var(--head) / -2);
+    inset-inline-start: calc(var(--head) / -2);
+    inline-size: var(--head);
+    block-size: var(--head);
+  }
+
+  .field__milo svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* ------------------------------------------------------------------------
+   * What can be read: who he is with, on the plate of the party, and what is said.
+   * --------------------------------------------------------------------- */
+  .field__name {
+    position: absolute;
+    inset-block-start: var(--safe-top);
+    inset-inline: calc(var(--safe-left) + var(--field-count)) calc(var(--safe-right) + var(--pause-size) + 0.75rem);
+    display: grid;
+    justify-items: center;
+  }
+
+  .field__said {
+    position: absolute;
+    inset-block-start: calc(var(--safe-top) + 4.8rem);
+    inset-inline: calc(var(--safe-left) + var(--field-map) + 1rem) calc(var(--safe-right) + var(--field-map) + 1rem);
+    text-align: center;
+  }
+
+  /* As long as the line needs to be read, and then it makes room. */
+  .field__said span[data-fade] {
+    animation:
+      fade-in 160ms ease-out backwards,
+      said-away 0.5s ease-in var(--stays, 3.2s) forwards;
+  }
+
+  /* While all of the field is seen from high above it is a big round picture in the middle: what is said of it is told in the corner where the count was. */
+  .field[data-above] .field__said {
+    inset-block-start: var(--safe-top);
+    inset-inline: var(--safe-left) auto;
+    max-inline-size: clamp(9.5rem, 50vw - 43vh - 1.5rem, 20rem);
+    text-align: start;
+  }
+
+  .field[data-above] .field__said span {
+    margin: 0;
+    padding: 0.4rem 0.9rem;
+    border-width: 3px;
+    border-radius: 1.4rem;
+    font-size: 1.15rem;
+    text-align: start;
+  }
+
+  /* "Fly" at the balloon stands over the row of calls. */
+  .ui:has(> .field) > .talk-prompt {
+    inset-block-end: calc(var(--safe-bottom) + 7rem);
+  }
+
+  /* ------------------------------------------------------------------------
+   * What is left for the hearts and the stars, clear of all that can be
+   * pressed: the camera fits them into it. It is the same whatever is on the
+   * screen just now, so that nothing jumps.
+   * --------------------------------------------------------------------- */
+  .field__room {
+    position: absolute;
+    inset-block: var(--field-under) calc(var(--safe-bottom) + var(--field-high) + 1.5rem);
+    inset-inline: calc(var(--safe-left) + var(--field-count)) calc(var(--safe-right) + var(--field-map) + 0.75rem);
+    visibility: hidden;
+  }
+
+  /* With room enough the name stands in the middle of the screen, and a heart too. */
+  @media (min-aspect-ratio: 1/1) and (min-width: 56rem) {
+    .field__name,
+    .field__room {
+      inset-inline: calc(var(--safe-left) + var(--field-count)) calc(var(--safe-right) + var(--field-count));
+    }
+  }
+
+  @media (min-width: 64rem) and (min-height: 40rem) {
+    .field {
+      --field-call: 5rem;
+    }
+
+    .field__word {
+      font-size: 1.1rem;
+    }
+
+    .field__call .icon,
+    .field__again .icon {
+      inline-size: 2.4rem;
+      block-size: 2.4rem;
+    }
+  }
+
+  @media (min-width: 72rem) and (min-height: 40rem) {
+    .field[data-above] .field__said span {
+      font-size: 1.35rem;
+    }
+  }
+
+  /* On a phone a name and what is said have one place between them, so that everybody else can be seen: as long as something is said the name waits. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem), (max-aspect-ratio: 1/1) and (max-width: 47.99rem) {
+    .field__said span {
+      padding: 0.3rem 0.9rem;
+      border-width: 3px;
+      font-size: 1.15rem;
+    }
+
+    .field__name:has(~ .field__said > span) {
+      opacity: 0;
+    }
+  }
+
+  /* Held sideways it has little height: that place is between the count and Pause, and a heart reaches up there as well. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
+    .field__said {
+      inset-block-start: var(--safe-top);
+      inset-inline: calc(var(--safe-left) + var(--field-count)) calc(var(--safe-right) + var(--pause-size) + 0.75rem);
+    }
+
+    .field__room {
+      inset-block-start: var(--safe-top);
+    }
+
+    .field__again {
+      block-size: 3.5rem;
+    }
+  }
+
+  /* Little width between the stick and the buttons. */
+  @media (min-aspect-ratio: 1/1) and (max-width: 42.99rem) {
+    .field[data-touch] {
+      --field-call: 3.75rem;
+      --field-gap: 0.3125rem;
+    }
+  }
+
+  /* On the smallest phones held sideways the calls are low enough to pass under "Talk". */
+  @media (min-aspect-ratio: 1/1) and (max-width: 39.99rem) {
+    .field[data-touch] {
+      --field-call: 3.65rem;
+      --field-high: 3.25rem;
+      --field-gap: 0.5rem;
+    }
+
+    .field[data-touch] .field__calls {
+      inset-inline-end: calc(var(--safe-right) + 6.85rem);
+    }
+  }
+
+  /* Held upright. */
+  @media (max-aspect-ratio: 1/1) {
+    .field__room {
+      inset-block-start: calc(var(--field-under) + var(--field-map) + 0.75rem);
+      inset-inline: var(--safe-left) var(--safe-right);
+    }
+
+    .field[data-touch] .field__room {
+      inset-block: var(--field-under) calc(var(--safe-bottom) + var(--stick-size) + 1.75rem);
+      inset-inline-end: calc(var(--safe-right) + max(var(--field-map), var(--field-call)) + 0.5rem);
+    }
+
+    .field__again {
+      inset-block: auto calc(var(--safe-bottom) + var(--field-high) + 2rem);
+    }
+
+    .field[data-touch] .field__again {
+      inset-block-end: calc(var(--safe-bottom) + var(--stick-size) + 1.75rem);
+    }
+
+    .field[data-touch] .field__calls {
+      inset-block: calc(var(--field-under) + var(--field-map) + 1rem) calc(var(--safe-bottom) + 7.25rem);
+      inset-inline: auto var(--safe-right);
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .field[data-touch] .field__call {
+      flex-shrink: 1;
+      min-block-size: 3rem;
+    }
+
+    .field[data-above] .field__said {
+      inset-inline-end: calc(var(--safe-right) + var(--pause-size) + 0.75rem);
+      max-inline-size: none;
+    }
+  }
+
+  /* Held upright it is a row of its own, under the count, the map and Pause. */
+  @media (max-aspect-ratio: 1/1) and (max-width: 47.99rem) {
+    .field {
+      --field-map: 4rem;
+    }
+
+    .field__map {
+      inset-block-start: var(--safe-top);
+      inset-inline-end: calc(var(--safe-right) + var(--pause-size) + 0.5rem);
+    }
+
+    .field__name,
+    .field__said {
+      inset-block-start: var(--field-under);
+      inset-inline: var(--safe-left) var(--safe-right);
+    }
+
+    .field__room {
+      inset-block-start: var(--field-under);
+    }
+
+    .field[data-touch] .field__room {
+      inset-inline-end: calc(var(--safe-right) + var(--field-call) + 0.5rem);
+    }
+
+    .field[data-touch] .field__calls {
+      inset-block-start: calc(var(--field-under) + 4.75rem);
+    }
+  }
+
+  /* The narrowest phones have "Talk" straight above the button to jump, so the calls begin right under Pause, and that row is beside them. */
+  @media (max-width: 21.9rem) {
+    .field {
+      --field-call: 4rem;
+      --field-gap: 0.375rem;
+    }
+
+    .field[data-touch] .field__calls {
+      inset-block: var(--field-under) calc(var(--safe-bottom) + 11.7rem);
+    }
+
+    .field[data-touch] .field__name,
+    .field[data-touch] .field__said {
+      inset-inline-end: calc(var(--safe-right) + var(--field-call) + 0.5rem);
+    }
+
+    .field__name .gala__island {
+      display: none;
+    }
+
+    .field__name .gala__plate {
+      gap: 0.45rem;
+      padding-inline: 0.35rem;
+    }
+
+    .field__name .gala__plate .face {
+      inline-size: 2.8rem;
+      block-size: 2.8rem;
+    }
+
+    .field__name .gala__who b {
+      font-size: 1.2rem;
+    }
+
+    .field__name .gala__from {
+      font-size: 0.95rem;
+    }
+  }
+}

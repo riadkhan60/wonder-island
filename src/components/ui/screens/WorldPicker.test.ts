@@ -3,15 +3,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BALLOON_QUESTION } from "@/game/logic/narration";
 import { GUEST_WORLDS } from "@/game/chapter/cast";
-import { bringHome, collectStar, createProgress, type Progress } from "@/game/logic/progression";
+import { bringHome, collectStar, createProgress, takePhotograph, type Progress } from "@/game/logic/progression";
 import type { WorldId } from "@/game/world/types";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
 import { invitedProgress } from "@/test/invited";
 import { LittleSticker, StarSticker } from "../art/Stickers";
+import { Icon } from "../kit/Icon";
 import { WorldPicker } from "./WorldPicker";
 
 /** Rendered to text, the stores answer with the state they started with, so the child's progress is handed to the card here instead. */
-const child = vi.hoisted(() => ({ progress: null as unknown, world: "forest" as WorldId, openWorlds: false, chapter: null as { stage: "sea" | "party" } | null }));
+const child = vi.hoisted(() => ({ progress: null as unknown, world: "forest" as WorldId, openWorlds: false, chapter: null as { stage: "sea" | "party" | "field" } | null }));
 
 vi.mock("@/game/state/progressStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/progressStore")>();
@@ -26,13 +27,13 @@ vi.mock("@/game/state/gameStore", async (importOriginal) => {
   return { ...real, useGameStore: (pick: (state: unknown) => unknown) => pick({ ...real.useGameStore.getInitialState(), chapter: child.chapter }) };
 });
 
-/** The card as text, cut into its places: one piece for every world, by the world's id, and after them one for the last chapter. */
-function places(): Record<WorldId | "rescue", string> {
+/** The card as text, cut into its places: one piece for every world, by the world's id, and after them one for the last chapter and one for Friendship Field. */
+function places(): Record<WorldId | "rescue" | "field", string> {
   const html = renderToStaticMarkup(createElement(WorldPicker));
   expect(html).toContain(BALLOON_QUESTION);
   const items = html.match(/<li.*?<\/li>/g) ?? [];
-  expect(items).toHaveLength(ALL_WORLDS.length + 1);
-  return Object.fromEntries([...ALL_WORLDS.map((world) => world.id), "rescue"].map((id, i) => [id, items[i]])) as Record<WorldId | "rescue", string>;
+  expect(items).toHaveLength(ALL_WORLDS.length + 2);
+  return Object.fromEntries([...ALL_WORLDS.map((world) => world.id), "rescue", "field"].map((id, i) => [id, items[i]])) as Record<WorldId | "rescue" | "field", string>;
 }
 
 /** What a screen reader says of a piece: its label, or the words in it that are not hidden from it. */
@@ -112,8 +113,8 @@ describe("the balloon's card", () => {
 
   it("makes as many rows as the worlds need, for a screen of either shape", () => {
     const html = renderToStaticMarkup(createElement(WorldPicker));
-    expect(html).toContain(`--rows-of-four:${Math.ceil((ALL_WORLDS.length + 1) / 4)}`);
-    expect(html).toContain(`--rows-of-seven:${Math.ceil((ALL_WORLDS.length + 1) / 7)}`);
+    expect(html).toContain(`--rows-of-four:${Math.ceil((ALL_WORLDS.length + 2) / 4)}`);
+    expect(html).toContain(`--rows-of-seven:${Math.ceil((ALL_WORLDS.length + 2) / 7)}`);
   });
 
   it("always has a way out: the place Milo is in, and a button below", () => {
@@ -184,5 +185,56 @@ describe("the last chapter's ticket", () => {
     const html = renderToStaticMarkup(createElement(WorldPicker));
     expect(html.match(/<button[^>]*data-autofocus[^>]*>/)?.[0]).toContain('value="sea"');
     expect(html).toContain("Stay here</button>");
+  });
+});
+
+describe("the ticket to Friendship Field", () => {
+  const home = GUEST_WORLDS.reduce(bringHome, invitedProgress());
+  const photographed = takePhotograph(home);
+
+  it("is a place with a lock and a camera until the big photograph has been taken", () => {
+    for (const progress of [createProgress(), invitedProgress(), home]) {
+      child.progress = progress;
+      const { field } = places();
+      expect(field).not.toContain("<button");
+      expect(field).toContain('data-state="closed"');
+      expect(field).toContain(renderToStaticMarkup(createElement(Icon, { name: "camera" })));
+      expect(field).not.toContain(renderToStaticMarkup(createElement(StarSticker)));
+      expect(seen(field)).toBe("Friendship Field");
+      expect(heard(field)).toBe("Friendship Field. Take the big photograph with everybody first");
+    }
+  });
+
+  it("then flies there, and says how many flower pictures have opened", () => {
+    child.progress = photographed;
+    expect(heard(places().field)).toBe("Fly to Friendship Field. All the friends come to play");
+    const pictures = (n: number) => ({ ...photographed, chapter: { ...photographed.chapter, field: { ...photographed.chapter.field, pictures: n } } });
+    child.progress = pictures(1);
+    expect(heard(places().field)).toBe("Fly to Friendship Field. 1 flower picture so far");
+    child.progress = pictures(3);
+    const { field } = places();
+    expect(field).toMatch(/^<li[^>]*><button.*<\/button><\/li>$/);
+    expect(field).toContain('value="field"');
+    expect(heard(field)).toBe("Fly to Friendship Field. 3 flower pictures so far");
+    expect(seen(field)).toContain("3");
+    // There is always another picture to grow.
+    expect(field).not.toContain("data-full");
+  });
+
+  it("is open with every world when a grown-up has opened them all", () => {
+    child.openWorlds = true;
+    expect(places().field).toContain('value="field"');
+  });
+
+  it("is the way to stay in the field, and every world is a way out of it", () => {
+    child.progress = photographed;
+    child.world = "airfield";
+    child.chapter = { stage: "field" };
+    const all = places();
+    expect(all.field).toContain('value="stay"');
+    expect(heard(all.field)).toBe("Stay here in Friendship Field");
+    expect(all.airfield).toContain('value="airfield"');
+    expect(all.rescue).toContain('value="party"');
+    expect(renderToStaticMarkup(createElement(WorldPicker)).match(/value="stay"/g)).toHaveLength(2);
   });
 });

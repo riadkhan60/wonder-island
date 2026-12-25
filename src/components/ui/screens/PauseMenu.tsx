@@ -4,6 +4,7 @@ import { useId } from "react";
 import { deviceStorage } from "@/game/state/deviceStorage";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
+import { FieldHints } from "../chapter/FieldHints";
 import { SeaHints } from "../chapter/SeaHints";
 import { useTouchMode } from "../hooks/useTouchMode";
 import { KeyboardHints, TouchHints } from "../kit/Bits";
@@ -17,7 +18,7 @@ export function PauseMenu() {
   const openPanel = useGameStore((state) => state.openPanel);
   const quitToMenu = useGameStore((state) => state.quitToMenu);
   const world = useProgressStore((state) => state.world);
-  const atSea = useGameStore((state) => state.chapter?.stage === "sea");
+  const chapter = useGameStore((state) => state.chapter?.stage ?? null);
   const touch = useTouchMode();
   const titleId = useId();
 
@@ -49,7 +50,9 @@ export function PauseMenu() {
             Main menu
           </Button>
         </form>
-        <div className="sheet__help">{atSea ? <SeaHints touch={touch} /> : touch ? <TouchHints world={world} /> : <KeyboardHints world={world} />}</div>
+        <div className="sheet__help">
+          {chapter === "sea" ? <SeaHints touch={touch} /> : chapter === "field" ? <FieldHints touch={touch} /> : touch ? <TouchHints world={world} /> : <KeyboardHints world={world} />}
+        </div>
         <p className="sheet__note">
           {deviceStorage.keepsAfterClosing
             ? "Stars and stickers are saved as you play."

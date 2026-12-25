@@ -241,6 +241,18 @@ describe("keyAction", () => {
     expect(keyAction(press("KeyW", { modified: true }))).toEqual({ type: "none" });
   });
 
+  it("hands on the numbers from 1 to 4, M and N, which mean something only in some places", () => {
+    for (const row of ["Digit", "Numpad"]) for (const key of [1, 2, 3, 4] as const) expect(keyAction(press(`${row}${key}`)), row).toEqual({ type: "spare", key });
+    expect(keyAction(press("KeyM"))).toEqual({ type: "spare", key: "map" });
+    expect(keyAction(press("KeyN"))).toEqual({ type: "spare", key: "new" });
+    for (const code of ["Digit0", "Digit5", "Numpad9"]) expect(keyAction(press(code)), code).toEqual({ type: "none" });
+  });
+
+  it("hands them on once a press, and with the focus on a button too, but not from an open card or with Ctrl", () => {
+    expect(keyAction(press("Digit1", { focus: "button" }))).toEqual({ type: "spare", key: 1 });
+    for (const more of [{ repeat: true }, { focus: "card" }, { focus: "field" }, { modified: true }] as const) expect(keyAction(press("Digit1", more)), JSON.stringify(more)).toEqual({ type: "none" });
+  });
+
   it("ignores keys the game does not use", () => {
     expect(keyAction(press("KeyQ"))).toEqual({ type: "none" });
   });
@@ -290,7 +302,7 @@ describe("bindKeyboard", () => {
 
   function bind(paused = true) {
     const target = new EventTarget();
-    const calls = { interact: 0, pause: 0 };
+    const calls = { interact: 0, pause: 0, spare: [] as unknown[] };
     const unbind = bindKeyboard(
       {
         onInteract: () => {
@@ -299,6 +311,9 @@ describe("bindKeyboard", () => {
         onPause: () => {
           calls.pause += 1;
           return paused;
+        },
+        onSpare: (key) => {
+          calls.spare.push(key);
         },
       },
       target,
@@ -341,6 +356,13 @@ describe("bindKeyboard", () => {
     target.dispatchEvent(key("keydown", "Space"));
     target.dispatchEvent(new Event("blur"));
     expect(input.jumpHeld).toBe(false);
+    unbind();
+  });
+
+  it("passes on the keys that mean something only in some places", () => {
+    const { target, calls, unbind } = bind();
+    for (const code of ["Digit3", "KeyM", "KeyN", "Digit7"]) target.dispatchEvent(key("keydown", code));
+    expect(calls).toEqual({ interact: 0, pause: 0, spare: [3, "map", "new"] });
     unbind();
   });
 
