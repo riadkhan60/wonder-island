@@ -218,6 +218,32 @@ describe("in the field", () => {
     expect(crowd.figures.every((one) => one.speed > 3)).toBe(true);
   });
 
+  it("they bring paths of flowers with them from all sides, and leave the field to him: it is green until he runs", () => {
+    gather();
+    const paths = there().meadow.share;
+    expect(paths).toBeGreaterThan(0.06);
+    expect(paths).toBeLessThan(0.25);
+    // Nothing more opens as long as he stands there.
+    play(8);
+    expect(there().meadow.share).toBeLessThan(paths + 0.01);
+    play(12, { way: 2.5 });
+    expect(there().meadow.share).toBeGreaterThan(paths + 0.05);
+  });
+
+  it("he is told first that flowers open wherever they run, and only then that they are going to be a picture", () => {
+    begin({ done: followMilo(DONE) });
+    flyTo("field");
+    const told: { n: number; at: number; share: number }[] = [];
+    gameEvents.on("field-event", (event) => {
+      if (event.type === "flowers") told.push({ n: event.n, at: runtime.time, share: there().meadow.share });
+    });
+    gather();
+    play(240, mows(), () => field().painted !== null);
+    expect(told.map(({ n }) => n)).toEqual([1, 2]);
+    expect(told[1].at - told[0].at).toBeGreaterThan(15);
+    expect(told[1].share).toBeLessThan(TOGETHER.enough - 0.1);
+  });
+
   it("flowers open wherever they run, many more than under his own feet", () => {
     /** So much of the field opens as he runs on, far from where they all came together. */
     const opens = (ready: () => boolean): number => {

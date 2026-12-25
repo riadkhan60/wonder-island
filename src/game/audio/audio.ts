@@ -288,7 +288,11 @@ export type SfxId =
   | "hooray"
   | "manyfeet"
   | "softlight"
-  | "theend";
+  | "theend"
+  // Friendship Field: Milo's call, everybody's aww, and the bell of a flower that opens.
+  | "followcall"
+  | "aww"
+  | "bluebell";
 
 /** Mix level of each effect, relative to the sound volume setting. */
 const SFX_LEVELS: Record<SfxId, number> = {
@@ -570,6 +574,9 @@ const SFX_LEVELS: Record<SfxId, number> = {
   manyfeet: 0.55,
   softlight: 0.45,
   theend: 0.75,
+  followcall: 0.55,
+  aww: 0.6,
+  bluebell: 0.5,
 };
 
 /** Every effect, each of which plays once when something happens. */
@@ -597,7 +604,8 @@ export type MusicId =
   | "music-funfair"
   | "music-airfield"
   | "music-sea"
-  | "music-party";
+  | "music-party"
+  | "music-field";
 
 /**
  * Each music file has one second of lead-in, then a seamless loop:
@@ -625,18 +633,27 @@ export const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
   "music-airfield": [1000, 26880, true],
   "music-sea": [1000, 35200, true],
   "music-party": [1000, 33600, true],
+  "music-field": [1000, 48000, true],
 };
+
+/** The engines there are to hear: the kart's hum, the steam engine's chuffs, the hover racer's whirr and the little plane's purr, made alike; and, though they have none, the fair's big ball rolling along and everybody's feet as they run after Milo. */
+export type EngineId = "engine" | "engine-steam" | "engine-hover" | "engine-ball" | "engine-plane" | "engine-feet";
 
 /**
  * The kart's engine hums all the while Milo drives: a quarter of a second of
  * lead-in, then a seamless loop, [start, length, repeat] in milliseconds (see
- * scripts/generate-sounds.mjs).
+ * scripts/generate-sounds.mjs). So do the others; and the loop of the feet is
+ * longer, so that no single foot is known again.
  */
-const ENGINE_LOOP: [number, number, boolean] = [250, 1280, true];
-
-/** The engines there are to hear: the kart's hum, the steam engine's chuffs, the hover racer's whirr and the little plane's purr, made alike; and, though it has none, the fair's big ball rolling along. */
-export type EngineId = "engine" | "engine-steam" | "engine-hover" | "engine-ball" | "engine-plane";
-const ENGINES: readonly EngineId[] = ["engine", "engine-steam", "engine-hover", "engine-ball", "engine-plane"];
+const ENGINE_LOOPS: Readonly<Record<EngineId, [number, number, boolean]>> = {
+  engine: [250, 1280, true],
+  "engine-steam": [250, 1280, true],
+  "engine-hover": [250, 1280, true],
+  "engine-ball": [250, 1280, true],
+  "engine-plane": [250, 1280, true],
+  "engine-feet": [250, 3840, true],
+};
+const ENGINES = Object.keys(ENGINE_LOOPS) as readonly EngineId[];
 
 /** The engine's place in the mix at full speed: it hums on and on, so it sits under everything else. */
 const ENGINE_LEVEL = 0.3;
@@ -913,7 +930,7 @@ export class AudioManager {
       isMusic(name)
         ? { volume: 0, sprite: { loop: MUSIC_LOOPS[name] } }
         : isEngine(name)
-          ? { sprite: { loop: ENGINE_LOOP } }
+          ? { sprite: { loop: ENGINE_LOOPS[name] } }
           : undefined,
     );
     if (player === null) {

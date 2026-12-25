@@ -1,6 +1,7 @@
-/** What the last chapter sounds like: the snores and the yawns over the wide sea, everybody who comes along, and the party. */
+/** What the last chapter sounds like: the snores and the yawns over the wide sea, everybody who comes along, the party, and Friendship Field with everybody running after Milo. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EVERYBODY, GUEST_WORLDS, passengersOf, type GuestWorld } from "@/game/chapter/cast";
+import { EVERYBODY, GUEST_WORLDS, HOSTS, passengersOf, type GuestWorld } from "@/game/chapter/cast";
+import { newField, TOGETHER, type FieldEvent, type FieldState } from "@/game/chapter/field";
 import { MOTIFS } from "@/game/chapter/motifs";
 import { COMING, newParty, type PartyEvent } from "@/game/chapter/party";
 import { PARTY_START } from "@/game/chapter/partyPlaces";
@@ -12,10 +13,12 @@ import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
-import type { WorldId } from "@/game/world/types";
+import { WORLD_IDS, type WorldId } from "@/game/world/types";
+import { everybodyRound, NOTHING_GOES_ON } from "@/test/onTheField";
 import { planeHum } from "./airfieldSounds";
 import { audio, SFX_IDS, type PlayOptions, type SfxId } from "./audio";
 import { Sleepers } from "./chapterSounds";
+import { feetSound, Naps } from "./fieldSounds";
 import { connectAudio } from "./director";
 import { voice } from "./voice";
 import { voiceOf } from "./voices";
@@ -48,6 +51,7 @@ function listen(what: () => void, seconds = 3): Heard[] {
 }
 const overSea = (...events: SeaEvent[]) => listen(() => events.forEach((event) => gameEvents.emit("sea-event", event)));
 const atParty = (...events: PartyEvent[]) => listen(() => events.forEach((event) => gameEvents.emit("party-event", event)));
+const atField = (...events: FieldEvent[]) => listen(() => events.forEach((event) => gameEvents.emit("field-event", event)));
 /** Out over the sea with so many islands fetched, and whatever else is to be so. */
 function atSea(home: readonly GuestWorld[] = [], over: Partial<SeaState> = {}): void {
   useGameStore.setState({ chapter: { stage: "sea", sea: { ...newSea(home, 100), ...over } } });
@@ -482,6 +486,306 @@ describe("the party", () => {
   });
 });
 
+describe("Friendship Field", () => {
+  const inC = (note: number) => [0, 2, 4, 5, 7, 9, 11].includes(((note % 12) + 12) % 12);
+  /** How many semitones higher or lower than it was made a sound is played. */
+  const semitones = ({ rate }: Heard) => 12 * Math.log2(rate);
+  const field = (over: Partial<FieldState> = {}) => useGameStore.setState({ chapter: { stage: "field", field: { ...newField(100, 0, false), stage: "together", ...over } } });
+  const came = (...worlds: WorldId[]) => Object.fromEntries(WORLD_IDS.map((world) => [world, worlds.includes(world) ? 101 : null])) as FieldState["came"];
+  const calls = (call: Extract<FieldEvent, { type: "calls" }>["call"]) => atField({ type: "calls", call });
+  const SHAPES = ["heart", "star", "smile", "dance"] as const;
+
+  beforeEach(() => {
+    useProgressStore.setState({ world: "airfield" });
+    field({ came: came(...WORLD_IDS) });
+  });
+
+  it.each([
+    ["in the order of the islands", [...WORLD_IDS]],
+    ["in any other order, when some are ready sooner than others", [...WORLD_IDS].reverse()],
+  ])("one family after another comes running, %s: each is heard in the voice of one of its own, and all of them are a little tune that climbs home", (_, order) => {
+    const notes = order.map((world, i) => {
+      field({ came: came(...order.slice(0, i + 1)) });
+      const sounds = atField({ type: "comes", world });
+      expect(sounds, world).toHaveLength(2);
+      const [hop, hello] = sounds;
+      expect(hop.id).toBe("cloudhop");
+      const voices = [...EVERYBODY, ...HOSTS].filter((one) => one.world === world && one.kind !== "little").map(({ id }) => voiceOf(id)[0]);
+      expect(voices, world).toContain(hello.id);
+      // Nineteen of them within eight seconds, while more and more feet are heard: softer than when Milo talks to them.
+      expect(hello.volume).toBeLessThanOrEqual(0.5);
+      expect(hello.at).toBeLessThan(200);
+      return Math.round(semitones(hop));
+    });
+    expect(notes.filter((note) => !inC(note))).toEqual([]);
+    expect(((notes[18] % 12) + 12) % 12).toBe(0);
+    expect(notes[18]).toBe(Math.max(...notes));
+    expect(notes[18] - notes[0]).toBeLessThanOrEqual(31);
+    for (let i = 4; i < 19; i++) expect(Math.max(...notes.slice(i - 3, i + 1))).toBeGreaterThanOrEqual(Math.max(...notes.slice(0, i - 3)));
+  });
+
+  it("everybody cheers when all are there, the louder the more they are", () => {
+    const all = atField({ type: "all-here" });
+    expect(ids(all)).toEqual(["hooray"]);
+    expect(all[0].volume).toBeGreaterThan(0.9);
+    expect(all[0].volume).toBeLessThanOrEqual(1);
+  });
+
+  it("whoever he stands beside, or taps, says hello in their own voice", () => {
+    for (const { id: who } of [...EVERYBODY, ...HOSTS]) {
+      const [id, options] = voiceOf(who);
+      expect(atField({ type: "hello", who }), who).toEqual([{ id, rate: options?.rate ?? 1, volume: 1, at: 0 }]);
+    }
+  });
+
+  it("at Hooray everybody cheers, and hops three times: their feet are heard as they come down", () => {
+    const [cheers, ...lands] = calls("hooray");
+    expect(cheers).toMatchObject({ id: "hooray", at: 0 });
+    expect(ids(lands)).toEqual(["manyfeet", "manyfeet", "manyfeet"]);
+    // Three hops of a bit more than half a second, and each a little softer.
+    lands.forEach(({ at, volume }, i) => {
+      expect(Math.abs(at - 560 * (i + 1))).toBeLessThan(140);
+      if (i > 0) expect(volume).toBeLessThan(lands[i - 1].volume);
+    });
+  });
+
+  it("he whistles for a line, for a shape, and for all together again, and each can be told from the others", () => {
+    const [line, together] = [calls("line"), calls("together")];
+    expect(ids(line)).toEqual(["followcall"]);
+    expect(ids(together)).toEqual(["followcall"]);
+    // Come after me: up. Come round me: lower.
+    expect(together[0].rate).toBeLessThan(line[0].rate);
+    for (const shape of SHAPES) {
+      const [whistles, ...hops] = calls(shape);
+      expect(whistles, shape).toMatchObject({ id: "followcall", rate: line[0].rate, at: 0 });
+      // They hop to their places, one after another and higher and higher, once he has whistled.
+      expect(new Set(ids(hops)), shape).toEqual(new Set(["cloudhop"]));
+      expect(hops.length).toBeGreaterThanOrEqual(4);
+      expect(hops[0].at).toBeGreaterThanOrEqual(300);
+      hops.slice(1).forEach((hop, i) => {
+        expect(hop.rate).toBeGreaterThan(hops[i].rate);
+        expect(hop.at - hops[i].at).toBeGreaterThanOrEqual(80);
+      });
+      expect(hops[hops.length - 1].at).toBeLessThan(2000);
+    }
+  });
+
+  it("for a hug nobody whistles: they come close, and it is a long soft aww", () => {
+    const hug = calls("hug");
+    expect(ids(hug)).toEqual(["aww"]);
+    expect(hug[0].at).toBeLessThan(700);
+  });
+
+  it("the flowers ring the islands' own tunes as they open, one note after another and one island after another", () => {
+    const all = WORLD_IDS.flatMap((world) => MOTIFS[world]);
+    const notes = Array.from({ length: all.length + 5 }, (_, i) => atField({ type: "blooms", n: i + 1 }));
+    for (const sounds of notes) {
+      expect(ids(sounds)).toEqual(["bluebell"]);
+      // They ring all the while he runs: under everything else.
+      expect(sounds[0].volume).toBeLessThanOrEqual(0.6);
+    }
+    expect(notes.map(([one]) => Math.round(semitones(one)))).toEqual([...all, ...all.slice(0, 5)]);
+  });
+
+  it("the rest of a picture opens in one long run up, and is cheered once it can be seen", () => {
+    const paints = atField({ type: "paints", n: 0 });
+    expect(new Set(ids(paints))).toEqual(new Set(["bluebell"]));
+    expect(paints.length).toBeGreaterThanOrEqual(8);
+    paints.slice(1).forEach((one, i) => {
+      expect(one.rate).toBeGreaterThan(paints[i].rate);
+      expect(one.at).toBeGreaterThan(paints[i].at);
+      expect(one.volume).toBeGreaterThanOrEqual(paints[i].volume);
+    });
+    // While the camera goes up, and no longer.
+    expect(paints[paints.length - 1].at).toBeGreaterThan(1200);
+    expect(paints[paints.length - 1].at).toBeLessThan(TOGETHER.rises * 1000 - 300);
+    const picture = atField({ type: "picture", n: 0 });
+    expect(only(picture, "hooray")).toHaveLength(1);
+    const bells = only(picture, "chime").map((one) => Math.round(semitones(one)));
+    expect(bells.length).toBeGreaterThanOrEqual(3);
+    expect(inOrder(bells)).toBe(true);
+  });
+
+  it("goes up with a long soft breath of air, comes down with the wind, and the buds close with a run down", () => {
+    expect(ids(atField({ type: "up" }))).toEqual(["cloudup"]);
+    const down = atField({ type: "down" });
+    expect(ids(down)).toEqual(["gust"]);
+    expect(down[0].volume).toBeLessThanOrEqual(0.5);
+    const buds = atField({ type: "buds", n: 1 });
+    expect(new Set(ids(buds))).toEqual(new Set(["bluebell"]));
+    expect(inOrder(buds.map(({ rate }) => -rate))).toBe(true);
+    expect(buds.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("what is only told has no sound of its own", () => {
+    expect(atField({ type: "flowers", n: 1 }, { type: "flowers", n: 2 }, { type: "follows" })).toEqual([]);
+  });
+
+  it("everything that sings a note goes with the tune of the field: all of it is in C major", () => {
+    /** The note each of them sings when it is played as it is, in semitones above a C; and two that are whole chords of C, and are played as they are. */
+    const SINGS: Partial<Record<SfxId, number>> = { chime: 0, cloudhop: 0, bluebell: 0, followcall: 0, aww: 0, cloudup: 0 };
+    const everything: [string, Heard[]][] = [
+      ...WORLD_IDS.map((world, i): [string, Heard[]] => {
+        field({ came: came(...WORLD_IDS.slice(0, i + 1)) });
+        return [`${world} comes`, atField({ type: "comes", world })];
+      }),
+      ...(["hooray", "line", "together", "hug", ...SHAPES] as const).map((call): [string, Heard[]] => [call, calls(call)]),
+      ...Array.from({ length: 110 }, (_, n): [string, Heard[]] => [`flower ${n}`, atField({ type: "blooms", n })]),
+      ["paints", atField({ type: "paints", n: 0 })],
+      ["picture", atField({ type: "picture", n: 0 })],
+      ["buds", atField({ type: "buds", n: 0 })],
+      ["up", atField({ type: "up" })],
+      ["dozes", atField({ type: "dozes" })],
+      ["wakes", atField({ type: "wakes" })],
+    ];
+    const faults: string[] = [];
+    const sung = new Set<SfxId>();
+    for (const [when, sounds] of everything) {
+      for (const one of sounds) {
+        const own = SINGS[one.id];
+        if (own === undefined) continue;
+        sung.add(one.id);
+        const note = semitones(one) + own;
+        if (Math.abs(note - Math.round(note)) > 0.01 || !inC(Math.round(note))) faults.push(`${when}: ${one.id} at ${note.toFixed(2)}`);
+        if ((one.id === "aww" || one.id === "cloudup") && one.rate !== 1) faults.push(`${when}: ${one.id} is a chord`);
+      }
+    }
+    expect(faults).toEqual([]);
+    expect([...sung].sort()).toEqual(Object.keys(SINGS).sort());
+  });
+
+  it("when Milo hops everybody hops, and many small feet are heard to land; with nobody there yet only his own hop", () => {
+    const hop = () => listen(() => gameEvents.emit("jump", {}));
+    expect(ids(hop())).toEqual(["jump", "manyfeet"]);
+    field({ came: came() });
+    expect(ids(hop())).toEqual(["jump"]);
+  });
+
+  describe("their naps", () => {
+    const asleep = (dozes: number | null, now: number): FieldState => ({ ...newField(100, 0, false), stage: "together", now, dozes });
+    /** What is heard of their breathing, picture by picture. */
+    function breathes(seconds: number, fps: number, dozes: number | null = 200): { at: number; id: SfxId; volume: number }[] {
+      const naps = new Naps();
+      const all: { at: number; id: SfxId; volume: number }[] = [];
+      for (let i = 0; i <= seconds * fps; i++) for (const [id, options] of naps.step(asleep(dozes, 200 + i / fps))) all.push({ at: i / fps, id, volume: options?.volume ?? 1 });
+      return all;
+    }
+
+    it("begin with a yawn here and a yawn there, and end with a small one and three bells", () => {
+      const dozes = atField({ type: "dozes" });
+      expect(new Set(ids(dozes))).toEqual(new Set(["yawn"]));
+      expect(dozes.length).toBeGreaterThanOrEqual(2);
+      expect(new Set(dozes.map(({ rate }) => rate)).size).toBe(dozes.length);
+      for (const { volume } of dozes) expect(volume).toBeLessThanOrEqual(0.6);
+      const wakes = atField({ type: "wakes" });
+      expect(only(wakes, "bluebell").length).toBeGreaterThanOrEqual(3);
+      expect(inOrder(only(wakes, "bluebell").map(({ rate }) => rate))).toBe(true);
+    });
+
+    it("all of them are heard to breathe, softly, in and out, for as long as they sleep", () => {
+      const heard = breathes(40, 60);
+      expect(heard.length).toBeGreaterThanOrEqual(14);
+      expect(heard.length).toBeLessThanOrEqual(26);
+      heard.forEach(({ id, volume }, i) => {
+        expect(id).toBe(i % 2 ? "snoreOut" : "snoreIn");
+        expect(volume).toBeLessThanOrEqual(0.4);
+      });
+      // Not before most of them have dozed off, and softly at first.
+      expect(heard[0].at).toBeGreaterThan(1.5);
+      expect(heard[0].volume).toBeLessThan(heard[6].volume);
+      const long = heard.slice(1).map(({ at }, i) => at - heard[i].at);
+      for (const half of long) expect(Math.abs(half - long[0])).toBeLessThan(0.05);
+    });
+
+    it("sound the same however many pictures are drawn, and there is no burst of them after a long moment", () => {
+      const [often, seldom] = [breathes(30, 144), breathes(30, 12)];
+      expect(seldom.map(({ id }) => id)).toEqual(often.map(({ id }) => id));
+      seldom.forEach(({ at }, i) => expect(Math.abs(at - often[i].at)).toBeLessThan(0.1));
+      const naps = new Naps();
+      naps.step(asleep(200, 210));
+      expect(naps.step(asleep(200, 250)).length).toBeLessThanOrEqual(1);
+    });
+
+    it("are not heard while they are awake, nor anywhere else", () => {
+      expect(breathes(30, 30, null)).toEqual([]);
+      const naps = new Naps();
+      expect(naps.step(null)).toEqual([]);
+      // A nap after a nap begins as softly as the first.
+      for (let i = 0; i < 600; i++) naps.step(asleep(200, 200 + i / 20));
+      naps.step(asleep(null, 230));
+      const again: number[] = [];
+      for (let i = 0; i < 200; i++) for (const [, options] of naps.step(asleep(260, 260 + i / 20))) again.push(options?.volume ?? 1);
+      expect(again[0]).toBeCloseTo(breathes(20, 20)[0].volume, 6);
+    });
+
+    it("are heard in the game itself, and wait while it is paused", () => {
+      const naps = (from: number, seconds: number, phase: "playing" | "paused" = "playing") =>
+        listen(() => {
+          for (let i = 0; i < seconds * 20; i++) useGameStore.setState({ phase, chapter: { stage: "field", field: asleep(200, from + (phase === "playing" ? i / 20 : 0)) } });
+        });
+      expect(ids(naps(200, 12)).length).toBeGreaterThanOrEqual(4);
+      expect(naps(212, 12, "paused")).toEqual([]);
+    });
+  });
+
+  describe("everybody's feet", () => {
+    it("patter the louder the more of them run, and the quicker the faster they go", () => {
+      const [one, half, all] = [0.05, 0.5, 1].map((many) => feetSound({ many, pace: 6.4 })!);
+      for (const sound of [one, half, all]) expect(sound.id).toBe("engine-feet");
+      expect(one.volume).toBeGreaterThanOrEqual(0.1);
+      expect(half.volume).toBeGreaterThan(one.volume + 0.2);
+      expect(all.volume).toBeGreaterThan(half.volume + 0.1);
+      expect(all.volume).toBeLessThanOrEqual(1);
+      const [walks, runs, hurries] = [3.6, 6.4, 12].map((pace) => feetSound({ many: 1, pace })!.rate);
+      expect(walks).toBeLessThan(runs);
+      expect(runs).toBeLessThan(hurries);
+      expect(walks).toBeGreaterThanOrEqual(0.7);
+      expect(hurries).toBeLessThanOrEqual(1.4);
+      expect(runs).toBeCloseTo(1, 1);
+    });
+
+    it("are not heard while everybody stands", () => {
+      expect(feetSound({ many: 0, pace: 0 })).toBeNull();
+      expect(feetSound({ many: 0.005, pace: 2 })).toBeNull();
+    });
+
+    it("are heard in the game as he runs and they run after him, stop when they stand, and with the pause and the field", () => {
+      const milo = { x: 20, y: 0, z: 20, yaw: 0 };
+      const crowd = everybodyRound(milo);
+      runtime.field = { crowd } as unknown as NonNullable<typeof runtime.field>;
+      let now = 0;
+      const goes = (seconds: number, speed: number) => {
+        for (let i = 0; i < seconds * 60; i++) {
+          now += 1 / 60;
+          milo.z += speed / 60;
+          crowd.go({ ...NOTHING_GOES_ON, now }, milo, 1 / 60);
+          field({ came: came(...WORLD_IDS), now });
+        }
+      };
+      setEngine.mockClear();
+      goes(1, 0);
+      expect(setEngine.mock.calls.filter(([sound]) => sound !== null)).toEqual([]);
+      goes(3, 6.4);
+      const runs = setEngine.mock.lastCall![0]!;
+      expect(runs.id).toBe("engine-feet");
+      expect(runs.volume).toBeGreaterThan(0.8);
+      // It swells: told again only when it can be heard to be another.
+      expect(setEngine.mock.calls.length).toBeGreaterThan(5);
+      expect(setEngine.mock.calls.length).toBeLessThan(90);
+      useGameStore.setState({ phase: "paused" });
+      expect(setEngine.mock.lastCall).toEqual([null]);
+      useGameStore.setState({ phase: "playing" });
+      expect(setEngine.mock.lastCall![0]).toMatchObject({ id: "engine-feet" });
+      goes(5, 0);
+      expect(setEngine.mock.lastCall).toEqual([null]);
+      goes(2, 6.4);
+      useGameStore.setState({ chapter: null });
+      expect(setEngine.mock.lastCall).toEqual([null]);
+      runtime.field = null;
+    });
+  });
+});
+
 describe("everything that happens in the last chapter", () => {
   it("has its sound among the game's own, and none is there for nothing", () => {
     const [olive, , , pip] = passengersOf("forest").map(({ id }) => id);
@@ -498,8 +802,10 @@ describe("everything that happens in the last chapter", () => {
     const used = new Set(ids(overSea(...sea)));
     useGameStore.setState({ chapter: { stage: "party", party: newParty(100, false) } });
     for (const id of ids(atParty({ type: "light", n: 1 }, { type: "end" }, { type: "gather" }))) used.add(id);
+    useGameStore.setState({ chapter: { stage: "field", field: newField(100, 0, false) } });
+    for (const id of ids(atField({ type: "blooms", n: 1 }, { type: "calls", call: "line" }, { type: "calls", call: "hug" }))) used.add(id);
     for (const id of used) expect(SFX_IDS, id).toContain(id);
-    for (const id of ["cloudyawn", "cloudup", "cloudhop", "hooray", "softlight", "theend"] as SfxId[]) expect(used, id).toContain(id);
+    for (const id of ["cloudyawn", "cloudup", "cloudhop", "hooray", "softlight", "theend", "bluebell", "followcall", "aww"] as SfxId[]) expect(used, id).toContain(id);
   });
 });
 
@@ -518,10 +824,10 @@ describe("as the balloon takes him to the sea or the party", () => {
 describe("the tunes of the last chapter", () => {
   const tunes = () => setMusic.mock.calls.map(([tune]) => tune);
   /** As the balloon flies: he is told to go, the veil closes, and the world is changed. */
-  function goes(to: WorldId | "sea" | "party", world: WorldId): void {
+  function goes(to: WorldId | "sea" | "party" | "field", world: WorldId): void {
     useGameStore.setState({ flight: to });
     if (world !== useProgressStore.getState().world) useProgressStore.setState({ world });
-    useGameStore.setState({ chapter: to === "sea" ? { stage: to, sea: newSea([], runtime.time) } : to === "party" ? { stage: to, party: newParty(runtime.time, false) } : null });
+    useGameStore.setState({ chapter: to === "sea" ? { stage: to, sea: newSea([], runtime.time) } : to === "party" ? { stage: to, party: newParty(runtime.time, false) } : to === "field" ? { stage: to, field: newField(runtime.time, 0, false) } : null });
     useGameStore.setState({ flight: null });
   }
 
@@ -535,6 +841,14 @@ describe("the tunes of the last chapter", () => {
     expect(tunes()).toEqual(["music-sea"]);
     goes("party", "airfield");
     expect(tunes()).toEqual(["music-sea", "music-party"]);
+    goes("airfield", "airfield");
+    expect(tunes().slice(2)).toEqual(["music-airfield"]);
+  });
+
+  it("and follow the leader in Friendship Field", () => {
+    goes("party", "airfield");
+    goes("field", "airfield");
+    expect(tunes()).toEqual(["music-party", "music-field"]);
     goes("airfield", "airfield");
     expect(tunes().slice(2)).toEqual(["music-airfield"]);
   });

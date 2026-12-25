@@ -50,7 +50,7 @@
 
 **Interfaces:** produces `FieldState`, `newField(now)`, `tickField(before, now, input) → { state, events }`, `callAll(field, call)`, `fieldShot(field, aspect, calm)`; `Meadow { open(x, z), share, pack(), bloom }`; `PICTURES`; `progress.chapter.field`.
 
-- [ ] Tests: families come one after another when they are ready; the four calls and how each ends; naps and waking; whose name is said; a picture is finished at seven tenths and the next one begins; packing and unpacking; old and broken saves; the ticket opens at the right time; the way back is always open.
+- [ ] Tests: families come one after another when they are ready; the four calls and how each ends; naps and waking; whose name is said; a picture is finished once enough of it is open and the next one begins; packing and unpacking; old and broken saves; the ticket opens at the right time; the way back is always open.
 - [ ] Make it pass. Commit.
 
 ### Task D: the picture

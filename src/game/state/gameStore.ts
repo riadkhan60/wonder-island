@@ -1058,9 +1058,9 @@ export const useGameStore = create<GameState>()((set, get) => {
       const { state, events } = tickField(chapter.field, now, { ...input, busy, view: runtime.camera, near: crowd.nearest(milo, chapter.field.near), open: meadow.share });
       const passed = clamp(now - chapter.field.now, 0, 0.1);
       crowd.go(state, milo, passed);
-      // Wherever anybody is, flowers open; and all of them, from him outwards, once there are enough.
+      // Wherever he is and all who are with him, flowers open; and all of them, from him outwards, once there are enough.
       meadow.tread(milo.x, milo.z);
-      for (const one of crowd.figures) if (one.here) meadow.tread(one.x, one.z);
+      for (const one of crowd.figures) if (one.sows) meadow.tread(one.x, one.z);
       if (state.painted) meadow.wave(state.painted, openedTo(state));
       meadow.go(passed);
       set({ chapter: { stage: "field", field: state } });

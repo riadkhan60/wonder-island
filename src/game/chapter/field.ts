@@ -41,13 +41,13 @@ export const TOGETHER = {
   press: 0.4,
   /** They doze off so long after the last touch. */
   naps: 22,
-  /** So much of the field in flower is enough: the rest opens by itself, in a wave that goes so fast from him outwards. */
-  enough: 0.7,
+  /** So much of the field in flower is enough, which takes a child a minute or two of running: the rest opens by itself, in a wave that goes so fast from him outwards. */
+  enough: 0.45,
   wave: 34,
   /** So many notes there are in all of the field's flowers. */
-  notes: 220,
+  notes: 330,
   /** With so much of it in flower a child is told that flowers open wherever they run, and that it is going to be a picture; but not sooner than so long after everybody was there. */
-  told: [0.04, 0.42],
+  told: [0.04, 0.32],
   after: 5,
   /** So long the camera goes up; the field is looked at, at least and at the most; and so long it comes down. */
   rises: 3.4,
@@ -78,7 +78,7 @@ export interface FieldState {
   now: number;
   /** When each family came running, or null as long as it has not. */
   came: Readonly<Record<WorldId, number | null>>;
-  /** From when on the next one may; and when it was told that everybody is there. */
+  /** From when on the next one may; and when it was told that everybody is there, or after that something of the flowers. */
   next: number;
   told: number | null;
   stage: FieldStage;
@@ -365,18 +365,20 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
       break;
   }
 
-  // The flowers ring as they open; but not those that were open already, nor all at once.
+  // The flowers ring as they open; but not those that were open already, nor all at once, nor while one family after another is heard to come.
   const rung = Math.floor(open * TOGETHER.notes + 1e-6);
   const knows = TOGETHER.told.filter((share) => open >= share).length as 0 | 1 | 2;
   if (field.rung === null) {
     field.rung = rung;
     if (knows > field.hint) field.hint = knows;
   } else if (field.painted === null) {
-    if (rung > field.rung && isFieldFree(field)) events.push({ type: "blooms", n: rung });
+    if (rung > field.rung && field.stage === "together") events.push({ type: "blooms", n: rung });
     field.rung = rung;
+    // One thing after the other, however fast they open.
     if (knows > field.hint && field.stage === "together" && field.call === null && field.told !== null && now - field.told >= TOGETHER.after) {
-      field.hint = knows;
-      events.push({ type: "flowers", n: knows as 1 | 2 });
+      field.hint = (field.hint + 1) as 1 | 2;
+      field.told = now;
+      events.push({ type: "flowers", n: field.hint });
     }
   }
   return { state: field, events };

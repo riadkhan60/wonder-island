@@ -51,6 +51,8 @@ export interface Follower {
   world: WorldId;
   /** Not before their family has come. */
   here: boolean;
+  /** Whether flowers open where they are: once they have come up to Milo. On its way to him only the first of a family leaves some, so that every family brings a path of flowers and the rest of the field is his. */
+  sows: boolean;
   /** The feet or, for a dragonfly, the middle of her. */
   x: number;
   y: number;
@@ -106,8 +108,12 @@ const TURNS = { gentle: 9, most: 9, looks: 0.9 } as const;
 
 /** They bounce along: how long a bounce is for the smallest and how much longer for bigger ones, how high it is, and from which speed on. */
 const BOUNCE = { long: 0.95, longer: 1.7, low: 0.09, high: 0.2, from: 0.15, full: 3 } as const;
+/** So near to him they have come up to him: nobody's place round him is further off. */
+const MET = 15;
+/** Whoever goes slower than this, in metres a second, is not heard to go; and from this speed on their feet are heard in full. */
+const FEET = { from: 0.3, full: 2.6 } as const;
 /** Three hops and a cheer: how high and how long each hop is, and how much later for whoever is further off. */
-const CHEER = { hops: 3, high: 0.55, time: 0.56, later: 0.02, own: 0.12, up: 0.2, down: 0.35 } as const;
+export const CHEER = { hops: 3, high: 0.55, time: 0.56, later: 0.02, own: 0.12, up: 0.2, down: 0.35 } as const;
 /** Two little hops for whoever has been tapped. */
 const TAPPED = { hops: 2, high: 0.45, time: 0.42 } as const;
 
@@ -314,7 +320,7 @@ export class FieldCrowd {
   private readonly spot = { x: 0, z: 0, way: 0 };
 
   constructor() {
-    this.figures = EVERYBODY.map(({ who }): Follower => ({ who: who.id, world: who.world, here: false, x: 0, y: 0, z: 0, yaw: 0, speed: 0, bounce: 0, hop: 0, lift: 0, asleep: 0 }));
+    this.figures = EVERYBODY.map(({ who }): Follower => ({ who: who.id, world: who.world, here: false, sows: false, x: 0, y: 0, z: 0, yaw: 0, speed: 0, bounce: 0, hop: 0, lift: 0, asleep: 0 }));
     this.byName = new Map(this.figures.map((figure) => [figure.who, figure]));
   }
 
@@ -322,6 +328,19 @@ export class FieldCrowd {
     const figure = this.byName.get(id);
     if (!figure) throw new Error(`Nobody in the field is called ${id}`);
     return figure;
+  }
+
+  /** What there is to be heard of their feet: how many of all who have any are on their way, from 0 to 1, and how fast those go, in metres a second. */
+  get feet(): { many: number; pace: number } {
+    let [many, all] = [0, 0];
+    for (let i = 0; i < WALKERS.length; i++) {
+      const { here, speed } = this.figures[i];
+      if (!here || speed <= FEET.from) continue;
+      const heard = smoothstep(FEET.from, FEET.full, speed);
+      many += heard;
+      all += heard * speed;
+    }
+    return { many: many / WALKERS.length, pace: many > 0 ? all / many : 0 };
   }
 
   /** Who is nearest to him and near enough to talk to; whoever was before keeps the word until somebody is clearly nearer. */
@@ -380,6 +399,7 @@ export class FieldCrowd {
     this.figures.forEach((figure, i) => {
       if (figure.here || told.came[figure.world] === null) return;
       figure.here = true;
+      figure.sows = NTH[i] === 0;
       const { x, z } = edgeFor(i, milo);
       figure.yaw = Math.atan2(milo.x - x, milo.z - z);
       figure.x = x;
@@ -703,6 +723,7 @@ export class FieldCrowd {
       const walks = i < WALKERS.length;
       if (walks) this.runs(figure, i, told, dt);
       const far = long(figure.x - him.x, figure.z - him.z);
+      if (far < MET) figure.sows = true;
 
       // Hops: with one of his, for joy, or because somebody has tapped them.
       const cheers = now - told.cheered - CHEER.later * far - CHEER.own * own;

@@ -46,9 +46,9 @@ After the party at Skylark Airfield everybody goes on to a huge open plain. All 
 
 ## The flower picture
 
-- The field is laid out in cells. A cell opens when somebody of the crowd is on it, and stays open. Flowers pop up there, and the ground takes on the colour of the picture at that place.
+- The field is laid out in cells. A cell opens when Milo or somebody who is with him is on it, and stays open. Flowers pop up there, and the ground takes on the colour of the picture at that place. As they all come running to him, only the first of each family leaves flowers: nineteen paths from all sides, and the rest of the field is for the child to open.
 - A picture is a function from a place to a colour. There are several, and they come in turn: Milo, a butterfly, a whale, a heart with a rainbow.
-- When seven tenths are open the rest opens in a wave from Milo outwards. The camera goes up until the whole field is in the picture, a rainbow stands over it, everybody cheers. Then the camera comes down again.
+- When nearly half of it is open (45 %, a minute or two of running) the rest opens in a wave from Milo outwards. The camera goes up until the whole field is in the picture, a rainbow stands over it, everybody cheers. Then the camera comes down again.
 - What is open is kept with the progress. After a picture is done, the next visit begins with fresh buds and the next picture.
 - Nobody counts seconds, nobody can lose anything.
 

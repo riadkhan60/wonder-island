@@ -1,4 +1,4 @@
-/** The last chapter's two tunes: the first island's, gone to sleep, over the wide sea; and a dance out of seven islands' tunes for the party. */
+/** The last chapter's three tunes: the first island's, gone to sleep, over the wide sea; a dance out of seven islands' tunes for the party; and for Friendship Field one in which everybody plays after Milo what he whistles. */
 import { describe, expect, it } from "vitest";
 import { PARTY } from "@/game/chapter/party";
 import { BREATH } from "@/game/chapter/snores";
@@ -49,5 +49,63 @@ describe("the tune of the party", () => {
   it("beats as everybody dances, and goes round without a stumble", () => {
     for (const beats of howLong(party)) expect(beats).toBeCloseTo(4, 9);
     expect(MUSIC_LOOPS["music-party"][1]).toBeCloseTo(party.length * 4 * PARTY.beat * 1000, 6);
+  });
+});
+
+describe("the tune of Friendship Field", () => {
+  const field = melodyOf("fieldMusic");
+  /** A bar, as notes that can be held against each other. */
+  const bar = (n: number) => field[n - 1].map(({ beats, pitch }) => `${beats.toFixed(3)} ${pitch}`);
+  const half = (n: number, second: boolean) => {
+    const notes = field[n - 1];
+    let beats = 0;
+    return notes.filter((note) => {
+      const here = beats >= 2 - 1e-9;
+      beats += note.beats;
+      return here === second;
+    }).map(({ beats: long, pitch }) => `${long.toFixed(3)} ${pitch}`);
+  };
+
+  it("is follow the leader: what Milo whistles everybody plays after him, and closer and closer behind him", () => {
+    // Two bars after him, twice; then one bar; then half a bar, twice.
+    for (const [his, theirs] of [[1, 3], [2, 4], [5, 7], [6, 8], [9, 10]]) expect(bar(theirs), `bar ${theirs}`).toEqual(bar(his));
+    for (const n of [11, 12]) expect(half(n, true), `bar ${n}`).toEqual(half(n, false));
+    // And it is another tune every time.
+    expect(new Set([1, 5, 9, 11, 12].map((n) => bar(n).join())).size).toBe(5);
+  });
+
+  it("then all of them play what he began with together, and run home down the scale", () => {
+    expect(bar(13)).toEqual(bar(1));
+    expect(bar(14)).toEqual(bar(2));
+    const home = field[14].map(({ pitch }) => pitch!);
+    expect(home).toHaveLength(8);
+    home.slice(1).forEach((pitch, i) => expect(pitch).toBeLessThan(home[i]));
+    expect(field[15][0].pitch).toBe(3);
+  });
+
+  it("and the big ones come after them, singing it half as fast and an octave lower", () => {
+    const his = [...field[0], ...field[1]];
+    const theirs = [...field[16], ...field[17], ...field[18], ...field[19]];
+    expect(theirs.map(({ pitch }) => pitch! + 12)).toEqual(his.map(({ pitch }) => pitch));
+    theirs.forEach(({ beats }, i) => expect(beats).toBeCloseTo(his[i].beats * 2, 9));
+  });
+
+  it("is in the key of all that rings in the field, and goes round without a stumble", () => {
+    expect(field).toHaveLength(24);
+    expect(pitches(field).filter((pitch) => !inC(pitch))).toEqual([]);
+    for (const beats of howLong(field)) expect(beats).toBeCloseTo(4, 9);
+    const [from, long, again] = MUSIC_LOOPS["music-field"];
+    expect([from, again]).toEqual([1000, true]);
+    // As fast as somebody skips: two beats to a second, near enough.
+    expect(long / (field.length * 4)).toBeGreaterThan(470);
+    expect(long / (field.length * 4)).toBeLessThan(560);
+    expect(Number.isInteger(long)).toBe(true);
+  });
+
+  it("is a tune of its own, and none that is heard on an island", () => {
+    const begins = (tune: string) => steps(melodyOf(tune).slice(0, 2)).join();
+    for (const other of ["music", "snowMusic", "beachMusic", "meadowMusic", "valleyMusic", "savannaMusic", "jungleMusic", "moonMusic", "reefMusic", "peaksMusic", "canyonMusic", "townMusic", "railwayMusic", "harbourMusic", "gardenMusic", "cityMusic", "castleMusic", "funfairMusic", "airfieldMusic", "partyMusic"]) {
+      expect(begins(other), other).not.toBe(begins("fieldMusic"));
+    }
   });
 });

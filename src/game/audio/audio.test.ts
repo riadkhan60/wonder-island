@@ -559,6 +559,9 @@ describe("playing", () => {
     };
     for (const name of ["cloudyawn", "cloudup", "hooray", "theend"] as SfxId[]) expect(loud(name), name).toBeLessThanOrEqual(0.6);
     for (const name of ["snoreIn", "snoreOut", "cloudhop", "manyfeet", "softlight"] as SfxId[]) expect(loud(name), name).toBeLessThanOrEqual(0.5);
+    // In the field he may call again and again, and its flowers ring all the while they run.
+    for (const name of ["followcall", "aww"] as SfxId[]) expect(loud(name), name).toBeLessThanOrEqual(0.5);
+    expect(loud("bluebell")).toBeLessThanOrEqual(0.4);
   });
 
   it("plays an effect softer and at another speed when asked", async () => {
@@ -719,6 +722,29 @@ describe("playing", () => {
       log.length = 0;
       audio.setEngine(null);
       expect(log).toEqual(["engine stop"]);
+    });
+
+    it("runs as everybody's feet in the field, on a longer loop than an engine's, in which no foot is known again", async () => {
+      const loops: Record<string, [number, number, boolean]> = {};
+      const audio = new AudioManager({
+        read: () => Promise.resolve(null),
+        createPlayer(data, options) {
+          if (options?.sprite?.loop) loops[data.slice("data:".length)] = options.sprite.loop;
+          return fakePlayer([], data);
+        },
+        mute: () => undefined,
+      });
+      audio.embed(everySoundInside);
+      audio.load();
+      expect(loops["engine-feet"][1]).toBeGreaterThanOrEqual(3000);
+      // Whole frames of an MP3, of 1,152 sounds each, so that it joins up.
+      const frames = (loops["engine-feet"][1] / 1000) * (44100 / 1152);
+      expect(Math.abs(frames - Math.round(frames))).toBeLessThan(1e-6);
+      for (const id of ["engine", "engine-steam", "engine-hover", "engine-ball", "engine-plane"]) expect(loops[id], id).toEqual([250, 1280, true]);
+      const { audio: heard, log } = await ready();
+      heard.setEngine({ id: "engine-feet", rate: 1, volume: 0.5 });
+      expect(log).toEqual(["engine-feet play loop", "engine-feet volume 0.12 #1", "engine-feet rate 1 #1"]);
+      expect(SFX_IDS).not.toContain("engine-feet");
     });
 
     it("stops when Milo hops out, and hums afresh when he hops in again", async () => {

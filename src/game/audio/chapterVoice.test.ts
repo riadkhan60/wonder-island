@@ -1,13 +1,15 @@
 /** Who is heard, and when, in the last chapter: nobody talks over anybody who has something to tell, and nothing is said that is over already. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GUEST_WORLDS, passengersOf, type GuestWorld } from "@/game/chapter/cast";
+import { newField, tapOn, type FieldEvent, type FieldState } from "@/game/chapter/field";
 import { newParty, type PartyEvent } from "@/game/chapter/party";
 import { newSea, type SeaEvent, type SeaState } from "@/game/chapter/rescue";
-import { nameWords, partyWelcome, partyWords, seaWelcome, seaWords } from "@/game/chapter/words";
+import { fieldWelcome, fieldWords, nameWords, partyWelcome, partyWords, seaWelcome, seaWords } from "@/game/chapter/words";
 import { bringHome, createProgress, takePhotograph } from "@/game/logic/progression";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
+import { WORLD_IDS } from "@/game/world/types";
 import { audio } from "./audio";
 import { connectAudio, sayingTime } from "./director";
 import { voice } from "./voice";
@@ -398,5 +400,138 @@ describe("at the party", () => {
     gameEvents.emit("name-read", benny);
     wait(10);
     expect(heard().slice(1)).toEqual([`${olive.line} …`, benny.line]);
+  });
+});
+
+describe("in Friendship Field", () => {
+  const TOGETHER_NOW: FieldState = { ...newField(100, 0, false), stage: "together", came: Object.fromEntries(WORLD_IDS.map((world) => [world, 101])) as FieldState["came"] };
+  const now = () => (useGameStore.getState().chapter as { field: FieldState }).field;
+  const set = (over: Partial<FieldState>) => useGameStore.setState({ chapter: { stage: "field", field: { ...now(), ...over } } });
+  const atField = (event: FieldEvent) => {
+    gameEvents.emit("field-event", event);
+    return fieldWords(event, now())?.line ?? null;
+  };
+  /** Time goes by, with Milo beside somebody or nobody. */
+  const beside = (near: string | null, seconds = 1) => {
+    for (let t = 0; t < seconds; t += 0.05) {
+      wait(0.05);
+      set({ near, now: now().now + 0.05 });
+    }
+  };
+  /** He comes to stand beside somebody. */
+  const comesTo = (who: string) => {
+    beside(who, 0.05);
+    return atField({ type: "hello", who });
+  };
+  /** Somebody is tapped. */
+  const taps = (who: string) => {
+    const { state, events } = tapOn(now(), who);
+    useGameStore.setState({ chapter: { stage: "field", field: state } });
+    return events.map(atField).pop()!;
+  };
+  const [olive, benny, poppy] = passengersOf("forest").map(({ id }) => id);
+
+  beforeEach(() => {
+    useProgressStore.setState({ progress: takePhotograph(EVERYBODY) });
+    useGameStore.setState({ chapter: { stage: "field", field: TOGETHER_NOW } });
+  });
+
+  it("he is welcomed, and welcomed back, in the words on the screen, and is told when everybody is there", () => {
+    gameEvents.emit("chapter", { stage: "field", again: false });
+    wait(9);
+    const here = atField({ type: "all-here" });
+    wait(20);
+    expect(heard()).toEqual([fieldWelcome(false), here]);
+    said = [];
+    gameEvents.emit("chapter", { stage: "field", again: true });
+    expect(lines()).toEqual([fieldWelcome(true)]);
+  });
+
+  it("whoever he stands beside says who they are, and not over somebody else: as soon as they have finished, if he is still there", () => {
+    const calls = atField({ type: "flowers", n: 1 });
+    const first = comesTo(olive);
+    beside(olive, 1);
+    beside(null, 0.5);
+    const second = comesTo(benny);
+    beside(benny, 8);
+    // He has run past Olive by the time it is quiet.
+    expect(first).toBe(nameWords(olive).line);
+    expect(heard()).toEqual([calls, second]);
+  });
+
+  it("whoever is tapped says so at once, whoever is talking: the child has asked who it is", () => {
+    const flowers = atField({ type: "flowers", n: 2 });
+    wait(0.6);
+    const who = taps(poppy);
+    expect(lines().pop()).toBe(nameWords(poppy).line);
+    expect(who).toBe(nameWords(poppy).line);
+    wait(0.3);
+    const next = taps(benny);
+    expect(lines().pop()).toBe(next);
+    wait(20);
+    // What was being told is told from its beginning afterwards.
+    expect(heard()).toEqual([`${flowers} …`, `${who} …`, next, flowers]);
+  });
+
+  it("whoever has been tapped does not say it a second time when he stands beside them", () => {
+    taps(poppy);
+    beside(poppy, 6);
+    expect(lines()).toEqual([nameWords(poppy).line]);
+  });
+
+  it("what they do at his call is told as they do it, in place of what was being said", () => {
+    comesTo(olive);
+    wait(0.4);
+    const line = atField({ type: "calls", call: "line" });
+    wait(0.8);
+    const heart = atField({ type: "calls", call: "heart" });
+    wait(10);
+    expect(heard()).toEqual([`${nameWords(olive).line} …`, `${line} …`, heart]);
+    // Nobody talks over it by the way.
+    said = [];
+    const hug = atField({ type: "calls", call: "hug" });
+    wait(0.2);
+    atField({ type: "wakes" });
+    wait(10);
+    expect(heard()).toEqual([hug]);
+  });
+
+  it("the flowers are told of when they all open, and what they are when it can be seen", () => {
+    const flowers = atField({ type: "flowers", n: 2 });
+    wait(0.5);
+    set({ painted: { at: now().now, x: 0, z: 0 } });
+    const paints = atField({ type: "paints", n: 0 });
+    // As the camera goes up nothing more is said.
+    expect(atField({ type: "up" })).toBeNull();
+    wait(3.4);
+    const picture = atField({ type: "picture", n: 0 });
+    wait(10);
+    expect(heard()).toEqual([`${flowers} …`, paints, picture]);
+    said = [];
+    const buds = atField({ type: "buds", n: 1 });
+    wait(10);
+    expect(heard()).toEqual([buds]);
+  });
+
+  it("the naps are told of in a quiet moment only, and nothing is said of the camera while somebody is talking", () => {
+    const dozes = atField({ type: "dozes" });
+    wait(6);
+    const wakes = atField({ type: "wakes" });
+    wait(0.2);
+    atField({ type: "up" });
+    wait(10);
+    expect(heard()).toEqual([dozes, wakes]);
+    said = [];
+    const up = atField({ type: "up" });
+    wait(10);
+    expect(heard()).toEqual([up]);
+  });
+
+  it("nobody says anything of the comings and goings that are only heard", () => {
+    atField({ type: "comes", world: "forest" });
+    atField({ type: "blooms", n: 3 });
+    atField({ type: "follows" });
+    atField({ type: "down" });
+    expect(lines()).toEqual([]);
   });
 });

@@ -144,13 +144,13 @@ function fieldVisit(): { event: FieldEvent; field: FieldState; at: number }[] {
     field = step.state;
     for (const event of step.events) heard.push({ event, field, at: field.now });
   };
-  for (let i = 1; i < 340 * 20; i++) {
+  for (let i = 1; i < 424 * 20; i++) {
     const t = i / 20;
     const second = i % 20 === 0 ? i / 20 : -1;
     if (second >= 40 && second < 40 + 4 * calls.length && second % 4 === 0) does(callAll(field, calls[second / 4 - 10], 0));
     if (second === 120) does(lookFromAbove(field));
-    // From the third minute on a picture every fifty seconds.
-    if (t > 140) open = (t - 140) % 50 < 45 ? ((t - 140) % 50) / 30 : 0;
+    // From the third minute on a picture every seventy seconds: faster than anybody runs.
+    if (t > 140) open = (t - 140) % 70 < 65 ? ((t - 140) % 70) / 100 : 0;
     if (t > 140 && open === 0) does(sowAgain(field));
     const runs = (t > 20 && t < 30) || (t > 110 && t < 119) || t > 140;
     if (runs) milo.x = 20 * Math.sin(t);

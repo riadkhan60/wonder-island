@@ -421,10 +421,10 @@ describe("the flower picture", () => {
     return visit;
   };
 
-  it("opens by itself once seven tenths of the field are in flower: the camera goes up, it is seen, and the camera comes down again", () => {
-    const visit = ran(0.69).go(3, { way: 0 });
+  it("opens by itself once nearly half of the field is in flower: the camera goes up, it is seen, and the camera comes down again", () => {
+    const visit = ran(0.44).go(3, { way: 0 });
     expect(visit.field.painted).toBeNull();
-    visit.open = 0.7;
+    visit.open = 0.45;
     visit.go(25);
     expect(visit.stages.slice(2).map(({ stage }) => stage)).toEqual(["rises", "looks", "lands", "together"]);
     const [rises, looks, lands, back] = visit.stages.slice(2).map(({ at }) => at);
@@ -515,7 +515,7 @@ describe("the flower picture", () => {
   it("rings a note now and then as the flowers open, but not over the cheers when all of them do", () => {
     const visit = ran(0);
     visit.go(30, (t) => {
-      visit.open = 0.6 * (t / 30);
+      visit.open = 0.36 * (t / 30);
       return { way: Math.floor(t) };
     });
     const notes = visit.of("blooms");
@@ -523,10 +523,10 @@ describe("the flower picture", () => {
     expect(notes.length).toBeLessThan(200);
     notes.slice(1).forEach(({ n }, i) => expect(n).toBeGreaterThan(notes[i].n));
     // Two families of cells in one picture are still one note.
-    visit.open = 0.66;
+    visit.open = 0.4;
     visit.go(0.2);
     expect(visit.of("blooms")).toHaveLength(notes.length + 1);
-    visit.open = 0.7;
+    visit.open = 0.45;
     visit.go(0.2);
     const so = visit.of("blooms").length;
     visit.open = 0.9;
@@ -554,13 +554,40 @@ describe("the flower picture", () => {
     next.go(1, { sow: true });
     next.go(10, () => ({ way: 1 }));
     const so = next.of("flowers").length;
-    next.open = 0.55;
+    next.open = 0.4;
     next.go(3);
     expect(next.of("flowers").slice(so).map(({ n }) => n)).toEqual([2]);
   });
 
+  it("is told of one thing after the other, however fast the flowers open", () => {
+    const visit = new Visit();
+    visit.open = 0;
+    visit.go(4);
+    visit.open = 0.4;
+    visit.settled().go(16);
+    expect(visit.of("flowers").map(({ n }) => n)).toEqual([1, 2]);
+    const [first, second] = visit.of("flowers").map(({ at }) => at);
+    expect(second - first).toBeGreaterThanOrEqual(TOGETHER.after - 0.05);
+  });
+
+  it("rings no note on their way to him, when one family after another is heard to come", () => {
+    const visit = new Visit();
+    visit.go(6, (t) => {
+      visit.open = 0.2 * (t / 6);
+      return {};
+    });
+    expect(visit.field.stage).toBe("arrival");
+    expect(visit.of("comes").length).toBeGreaterThan(5);
+    expect(visit.of("blooms")).toHaveLength(0);
+    visit.settled();
+    expect(visit.of("blooms")).toHaveLength(0);
+    visit.open = 0.23;
+    visit.go(0.2);
+    expect(visit.of("blooms")).toHaveLength(1);
+  });
+
   it("nobody is told of what he has seen before", () => {
-    for (const [open, picture, told] of [[0.2, 0, [2]], [0.5, 0, []], [0, 1, [2]], [0, 0, [1, 2]]] as const) {
+    for (const [open, picture, told] of [[0.2, 0, [2]], [0.4, 0, []], [0, 1, [2]], [0, 0, [1, 2]]] as const) {
       const visit = new Visit(30, { picture });
       visit.open = open;
       visit.settled();
@@ -574,7 +601,7 @@ describe("the flower picture", () => {
 
   it("rings no note for the flowers that were open when he came", () => {
     const visit = new Visit();
-    visit.open = 0.5;
+    visit.open = 0.4;
     visit.go(20);
     expect(visit.of("blooms")).toHaveLength(0);
   });

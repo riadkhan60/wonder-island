@@ -1,18 +1,21 @@
-/** Whole flights over the sea and whole parties, with everything read aloud: what is heard is what stands on the screen, and nothing worth knowing is left unsaid. */
+/** Whole flights over the sea, whole parties and whole visits to Friendship Field, with everything read aloud: what is heard is what stands on the screen, and nothing worth knowing is left unsaid. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { audio } from "@/game/audio/audio";
 import { connectAudio, sayingTime } from "@/game/audio/director";
 import { voice } from "@/game/audio/voice";
 import { GUEST_WORLDS, passengersOf, type GuestWorld } from "@/game/chapter/cast";
+import type { CallName, FieldEvent } from "@/game/chapter/field";
+import { FIELD_WORLD } from "@/game/chapter/fieldPlaces";
 import type { PartyEvent, PartyInput } from "@/game/chapter/party";
 import { NAMED, PARTY_START } from "@/game/chapter/partyPlaces";
 import { STAR } from "@/game/chapter/photo";
 import type { SeaEvent } from "@/game/chapter/rescue";
-import { partyByTheWay, partyWelcome, partyWords, seaByTheWay, seaWelcome, seaWords } from "@/game/chapter/words";
+import { fieldByTheWay, fieldWelcome, fieldWords, nameWords, partyByTheWay, partyWelcome, partyWords, seaByTheWay, seaWelcome, seaWords } from "@/game/chapter/words";
+import { PLAYER } from "@/game/config/player";
 import type { ActionWords } from "@/game/logic/actionWords";
-import { bringHome } from "@/game/logic/progression";
+import { bringHome, finishPicture, followMilo, takePhotograph, type Progress } from "@/game/logic/progression";
 import { gameEvents } from "@/game/state/events";
-import { useGameStore } from "@/game/state/gameStore";
+import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { ace, idle, keys, slow, type SeaChild } from "@/test/bigRescue";
@@ -67,9 +70,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** He sets out with so many islands fetched already, and everything that happens is written down with the words that belong to it. */
-function setOut<Event extends SeaEvent | PartyEvent>(to: "sea" | "party", home: readonly GuestWorld[], type: "sea-event" | "party-event", wordsOf: (event: Event) => ActionWords | null, byTheWay: (event: Event) => boolean, welcome: () => string): Told<Event>[] {
-  useProgressStore.setState({ progress: home.reduce(bringHome, invitedProgress()), world: "airfield" });
+/** So far he has come once these islands are fetched. */
+const fetched = (home: readonly GuestWorld[]): Progress => home.reduce(bringHome, invitedProgress());
+
+/** He sets out with so much done already, and everything that happens is written down with the words that belong to it. */
+function setOut<Event extends SeaEvent | PartyEvent | FieldEvent>(to: "sea" | "party" | "field", done: Progress, type: "sea-event" | "party-event" | "field-event", wordsOf: (event: Event) => ActionWords | null, byTheWay: (event: Event) => boolean, welcome: () => string): Told<Event>[] {
+  useProgressStore.setState({ progress: done, world: "airfield" });
   useGameStore.setState(useGameStore.getInitialState(), true);
   game().setWorldReady(true);
   game().play();
@@ -77,7 +83,8 @@ function setOut<Event extends SeaEvent | PartyEvent>(to: "sea" | "party", home: 
   const screen = captions(byTheWay);
   gameEvents.on(type, (event) => {
     const words = wordsOf(event as Event);
-    told.push({ event: event as Event, at: Date.now(), words, shown: words !== null && screen.takes(event as Event, words.line) });
+    // Who somebody is stands on their plate for as long as he is beside them, and not where all else is told.
+    told.push({ event: event as Event, at: Date.now(), words, shown: words !== null && (event.type === "hello" || screen.takes(event as Event, words.line)) });
   });
   expect(game().takeOff(to)).toBe(true);
   expect(game().travel(to)).toBe(true);
@@ -91,7 +98,7 @@ const pass = () => {
   runtime.time += FRAME;
 };
 
-/** What is true of every word that is said: it stands on the screen, or did when it was its turn, and a remark by the way cuts nobody off. */
+/** What is true of every word that is said: it stands on the screen, or did when it was its turn, and a remark by the way cuts nobody off. (Whoever has been tapped has been asked, and that is no remark.) */
 function sayWhatIsShown(told: readonly Told<never>[], welcome: string, byTheWay: (event: never) => boolean): void {
   const shown = new Set([welcome, ...told.filter((one) => one.shown).map(({ words }) => words!.line)]);
   expect(said.filter(({ line }) => !shown.has(line)).map(({ line }) => line)).toEqual([]);
@@ -108,7 +115,7 @@ describe("over the wide sea", () => {
       if (chapter?.stage !== "sea") throw new Error("not at sea");
       return chapter.sea;
     };
-    const told = setOut<SeaEvent>("sea", home, "sea-event", (event) => seaWords(event, seaOf()), seaByTheWay, () => seaWelcome(seaOf(), false));
+    const told = setOut<SeaEvent>("sea", fetched(home), "sea-event", (event) => seaWords(event, seaOf()), seaByTheWay, () => seaWelcome(seaOf(), false));
     for (let t = 0; t < minutes * 60 && game().flight === null; t += FRAME) {
       pass();
       game().tickSea(runtime.time, child(seaOf()));
@@ -178,7 +185,7 @@ describe("over the wide sea", () => {
 describe("at the party", () => {
   /** A party with a child who goes from one place to the next, staying so many seconds at each; Quinn is asked at the end, and then the star is run to. */
   function party(places: readonly { x: number; z: number; stays: number }[], home = [...GUEST_WORLDS]): Told<PartyEvent>[] {
-    const told = setOut<PartyEvent>("party", home, "party-event", (event) => partyWords(event), partyByTheWay, () => partyWelcome(false));
+    const told = setOut<PartyEvent>("party", fetched(home), "party-event", (event) => partyWords(event), partyByTheWay, () => partyWelcome(false));
     const input = (milo: { x: number; z: number }): PartyInput => ({ milo: { ...PARTY_START, ...milo }, hands: true, hopped: false, ready: () => true });
     for (const { stays, ...milo } of places) {
       for (let t = 0; t < stays; t += FRAME) {
@@ -210,8 +217,7 @@ describe("at the party", () => {
     expect(talk).toHaveLength(2);
     const events = said.filter((one) => !talk.includes(one));
     said = events;
-    // Who somebody is stands on their plate for as long as he is beside them.
-    sayWhatIsShown(told.map((one) => (one.event.type === "hello" ? { ...one, shown: true } : one)) as Told<never>[], partyWelcome(false), partyByTheWay);
+    sayWhatIsShown(told as Told<never>[], partyWelcome(false), partyByTheWay);
     const of = (type: PartyEvent["type"]) => told.filter(({ event, words }) => event.type === type && words);
     const faults: string[] = [];
     for (const type of ["all-here", "calls", "gather", "missing", "smile", "click", "end"] as const) {
@@ -228,6 +234,123 @@ describe("at the party", () => {
     }
     expect(names.filter((one) => heard(one, 3.6)).length).toBeGreaterThanOrEqual(4);
     expect(faults).toEqual([]);
+  }, 30_000);
+});
+
+describe("in Friendship Field", () => {
+  const field = () => {
+    const { chapter } = game();
+    if (chapter?.stage !== "field") throw new Error("He is not in the field");
+    return chapter.field;
+  };
+  /** So long he does so: he runs one way, stands, hops, or does something on the screen at first. */
+  interface Does {
+    lasts: number;
+    way?: (spent: number) => number;
+    hop?: boolean;
+    does?: () => void;
+  }
+  /** A card that is on the screen is read, and then closed. */
+  const cards: string[] = [];
+  function visit(done: Progress, all: readonly Does[], ready: (seconds: number) => boolean = () => true): Told<FieldEvent>[] {
+    cards.length = 0;
+    const { followed } = done.chapter.field;
+    const told = setOut<FieldEvent>("field", done, "field-event", (event) => fieldWords(event, field()), fieldByTheWay, () => fieldWelcome(followed));
+    gameEvents.on("celebration", ({ title }) => cards.push(title));
+    const { player, view } = runtime;
+    let up = 0;
+    let since = 0;
+    for (const { lasts, way, hop = false, does } of all) {
+      does?.();
+      for (let t = 0; t < lasts; t += FRAME) {
+        pass();
+        since += FRAME;
+        up = game().celebrations.length > 0 ? up + FRAME : 0;
+        if (up > 4) game().dismissCelebration();
+        const goes = way !== undefined && !isInputBlocked(game());
+        if (goes) {
+          const turn = way(t);
+          const [x, z] = [player.x + Math.sin(turn) * PLAYER.runSpeed * FRAME, player.z + Math.cos(turn) * PLAYER.runSpeed * FRAME];
+          Object.assign(player, { x, z, y: FIELD_WORLD.groundHeight(x, z), yaw: turn });
+          Object.assign(view, { x, z, y: player.y });
+        }
+        game().tickField(runtime.time, { milo: { ...view, yaw: player.yaw }, hands: goes || (hop && t < FRAME), hopped: hop && t < FRAME, ready: () => ready(since) });
+      }
+    }
+    return told;
+  }
+  /** Round and round in a wide ring, so that he never comes to the edge. */
+  const rings = (radius: number) => (spent: number) => (spent * PLAYER.runSpeed) / radius;
+  const calls = (name: CallName) => () => game().callEverybody(name);
+  const PHOTOGRAPHED = takePhotograph(fetched(GUEST_WORLDS));
+  const KNOWN = finishPicture(followMilo(PHOTOGRAPHED), 0);
+  const heardAll = (told: readonly Told<FieldEvent>[], types: readonly FieldEvent["type"][]) => {
+    const faults: string[] = [];
+    for (const type of types) {
+      const of = told.filter(({ event, words }) => event.type === type && words);
+      expect(of.length, type).toBeGreaterThan(0);
+      for (const one of of) if (!heard(one, 6)?.full) faults.push(`${type}: ${one.words!.line}`);
+    }
+    return faults;
+  };
+
+  it("a child who comes for the first time hears why they are here, who is beside him, what they do at his call, and of the flowers", () => {
+    const told = visit(PHOTOGRAPHED, [
+      { lasts: 22 },
+      { lasts: 14, way: rings(20) },
+      { lasts: 7 },
+      { lasts: 6, does: calls("hooray") },
+      { lasts: 9, way: rings(24), does: calls("line") },
+      { lasts: 5, does: calls("line") },
+      { lasts: 12, does: calls("shape") },
+      { lasts: 9, does: calls("hug") },
+      { lasts: 16, way: rings(30) },
+      { lasts: 4 },
+    ]);
+    // What is on a card is read from the card, and takes over from a name.
+    const read = said.filter(({ line }) => cards.some((title) => line.startsWith(title)));
+    expect(read).toHaveLength(cards.length);
+    expect(cards.length).toBeGreaterThan(0);
+    said = said.filter((one, i) => !read.includes(one) && !read.includes(said[i + 1]));
+    sayWhatIsShown(told as Told<never>[], fieldWelcome(false), fieldByTheWay);
+    expect(heardAll(told, ["all-here", "calls", "flowers"])).toEqual([]);
+    const names = told.filter(({ event }) => event.type === "hello");
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.filter((one) => heard(one, 4)).length).toBeGreaterThan(0);
+  }, 30_000);
+
+  it("a child who asks one after another who they are is told at once, every time, and what was being said is said again", () => {
+    const [pip, flap] = [passengersOf("forest")[0].id, passengersOf("snow")[1].id];
+    const told = visit(KNOWN, [
+      { lasts: 20 },
+      { lasts: 0.8, does: calls("hooray") },
+      { lasts: 0.7, does: () => game().tapFriend(pip) },
+      { lasts: 6, does: () => game().tapFriend(flap) },
+    ]);
+    sayWhatIsShown(told as Told<never>[], fieldWelcome(true), (event: FieldEvent) => fieldByTheWay(event) && event.type !== "hello");
+    for (const who of [pip, flap]) {
+      const asked = told.find(({ event }) => event.type === "hello" && event.who === who)!;
+      expect(said.find(({ line }) => line === nameWords(who).line)!.from - asked.at).toBeLessThan(50);
+    }
+    expect(said.find(({ line }) => line === nameWords(flap).line)!.full).toBe(true);
+  }, 30_000);
+
+  it("a nap is told of as they fall asleep, and the morning as they wake up", () => {
+    const told = visit(KNOWN, [{ lasts: 20 }, { lasts: 32 }, { lasts: 6, hop: true }]);
+    sayWhatIsShown(told as Told<never>[], fieldWelcome(true), fieldByTheWay);
+    expect(heardAll(told, ["dozes", "wakes"])).toEqual([]);
+  }, 30_000);
+
+  it("a picture is told of as its flowers open, and what it is once it can be seen; and then of the fresh buds", () => {
+    const told = visit(KNOWN, [
+      { lasts: 20 },
+      { lasts: 20, way: rings(26), does: () => runtime.field!.meadow.wave({ x: 0, z: 0 }, 200) },
+      { lasts: 8, does: () => game().sowAgain() },
+    ]);
+    sayWhatIsShown(told as Told<never>[], fieldWelcome(true), fieldByTheWay);
+    const read = said.filter(({ line }) => cards.some((title) => line.startsWith(title)));
+    expect(read).toEqual([]);
+    expect(heardAll(told, ["paints", "picture", "buds"])).toEqual([]);
   }, 30_000);
 });
 

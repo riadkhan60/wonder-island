@@ -20,7 +20,7 @@ import type { Sound } from "./townSounds";
 import { voiceOf } from "./voices";
 
 /** So many semitones up, as how much faster a sound is played. */
-const up = (semitones: number): number => 2 ** (semitones / 12);
+export const up = (semitones: number): number => 2 ** (semitones / 12);
 
 // ---------------------------------------------------------------------------
 // Snores
@@ -93,7 +93,7 @@ const climb = (i: number, of: number): number => STEPS[of < 2 ? 0 : Math.round((
 const LIGHT = 7;
 
 /** Somebody hops, and says hello a moment later, softer than when Milo talks with them. */
-function hopsOn(who: string, semitones: number, volume: number): Sound[] {
+export function hopsOn(who: string, semitones: number, volume: number): Sound[] {
   const [voice, options] = voiceOf(who);
   return [
     ["cloudhop", { rate: up(semitones), volume: Math.min(1, volume * 1.4) }],
@@ -102,7 +102,7 @@ function hopsOn(who: string, semitones: number, volume: number): Sound[] {
 }
 
 /** How loudly everybody cheers who is with him. */
-const cheer = (many: number): number => 0.45 + 0.5 * Math.sqrt(many / 200);
+export const cheer = (many: number): number => 0.45 + 0.5 * Math.sqrt(many / 200);
 
 /** The Hoorays that wake the great cloud: louder and a little higher every time. */
 const HOORAYS = [

@@ -4017,6 +4017,55 @@ const sounds = {
     echo(b, 0.17, 0.16);
     return normalize(b, 0.53);
   },
+
+  // --- Friendship Field ---
+
+  /** Milo calls everybody on his wooden whistle: two notes up, G and home to a C, with a little breath in them. */
+  followcall() {
+    const b = buffer(0.95);
+    const WOOD = [[1, 1], [2, 0.17], [3, 0.09]];
+    tone(b, { at: 0.01, dur: 0.17, freq: (t) => N.G5 * (1 - 0.1 * Math.exp(-t / 0.018)), gain: 0.4, attack: 0.018, release: 0.05, partials: WOOD });
+    // From the first note up to the second in one breath, which trembles a little as it is held.
+    tone(b, { at: 0.19, dur: 0.46, freq: (t) => (N.C6 + (N.G5 - N.C6) * Math.exp(-t / 0.02)) * (1 + 0.008 * Math.min(1, t / 0.2) * Math.sin(TAU * 5.6 * t)), gain: 0.42, attack: 0.02, release: 0.16, partials: WOOD });
+    noise(b, { at: 0.005, dur: 0.12, gain: 0.09, attack: 0.012, decay: 0.045, lowpass: 4600, highpass: 1700, seed: 1801 });
+    noise(b, { at: 0.185, dur: 0.4, gain: 0.07, attack: 0.02, decay: 0.16, lowpass: 4800, highpass: 1900, seed: 1803 });
+    echo(b, 0.13, 0.2);
+    return normalize(b, 0.36);
+  },
+
+  /** Everybody comes close for a hug: "awww", a crowd of small voices that lean down into a warm chord of C and stay there. */
+  aww() {
+    const b = buffer(2.5);
+    /** A round open mouth: strong low down, and hardly anything high up. */
+    const AW = [[1, 1], [2, 0.66], [3, 0.26], [4, 0.09]];
+    const rand = makeNoise(1811);
+    // Where each of them begins, and where they come to rest: all of them a fourth lower, from a chord of F home to one of C.
+    const PARTS = [[-16, -21], [-9, -14], [-4, -9], [0, -5], [0, -5], [3, -2], [3, -2], [8, 3], [12, 7]];
+    PARTS.forEach(([high, rest], i) => {
+      const [late, off, soft] = [0.05 + 0.05 * rand(), 1 + 0.005 * rand(), 1 + 0.2 * rand()];
+      const gain = 0.12 * soft * (i === PARTS.length - 1 ? 0.55 : 1);
+      const [from, to] = [note(high) * off, note(rest) * off];
+      const bends = 0.42 + 0.04 * rand();
+      const freq = (t) => {
+        // Up a little as they draw breath, and then slowly down.
+        const down = 1 / (1 + Math.exp(-(t - bends) / 0.085));
+        return (from + (to - from) * down) * (1 - 0.04 * Math.exp(-t / 0.07));
+      };
+      tone(b, { at: late, dur: 1.75 + 0.15 * rand(), freq, gain, attack: 0.16, release: 0.85, wave: "triangle", partials: AW, vibrato: { rate: 4.7 + 0.5 * rand(), depth: 0.008 } });
+    });
+    noise(b, { at: 0.04, dur: 1.5, gain: 0.05, attack: 0.18, decay: 0.6, lowpass: 1300, highpass: 350, seed: 1813 });
+    echo(b, 0.15, 0.16);
+    return normalize(b, 0.56);
+  },
+
+  /** A flower opens where he runs: one small soft bell, like a drop of water in it. A C, and played higher for the other notes. */
+  bluebell() {
+    const b = buffer(0.62);
+    tone(b, { dur: 0.6, freq: N.C5, gain: 0.5, attack: 0.004, release: 0.06, decay: 0.15, partials: [[1, 1], [2, 0.2], [3.01, 0.1], [4.98, 0.03]] });
+    // The petals part, a moment before.
+    noise(b, { dur: 0.07, gain: 0.05, attack: 0.012, decay: 0.022, lowpass: 3000, highpass: 900, seed: 1821 });
+    return normalize(b, 0.42);
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -6154,6 +6203,171 @@ function partyMusic() {
 }
 
 // ---------------------------------------------------------------------------
+// Music for Friendship Field: follow the leader. Milo whistles, and everybody
+// plays it after him, closer and closer behind him, until they all play it
+// together; and then come the big ones, half as fast
+// ---------------------------------------------------------------------------
+
+/** As fast as somebody skips. */
+const FIELD_BEAT = 0.5;
+const FIELD_BARS = 24;
+export const FIELD_LOOP_SECONDS = FIELD_BARS * 4 * FIELD_BEAT;
+
+function fieldMusic() {
+  const loop = buffer(FIELD_LOOP_SECONDS);
+  // A skip is a long step and a short one.
+  const [L, S] = [2 / 3, 1 / 3];
+  // [beats, note] per bar, null for a rest.
+  const melody = [
+    [[L, N.C5], [S, N.D5], [L, N.E5], [S, N.C5], [1, N.G5], [1, N.G5]], // Milo,
+    [[L, N.A5], [S, N.G5], [L, N.F5], [S, N.D5], [2, N.G5]],
+    [[L, N.C5], [S, N.D5], [L, N.E5], [S, N.C5], [1, N.G5], [1, N.G5]], // and the small ones after him
+    [[L, N.A5], [S, N.G5], [L, N.F5], [S, N.D5], [2, N.G5]],
+    [[L, N.D5], [S, N.E5], [L, N.F5], [S, N.D5], [1, N.A5], [1, N.A5]], // a step higher,
+    [[L, N.B5], [S, N.A5], [L, N.G5], [S, N.E5], [2, N.C6]],
+    [[L, N.D5], [S, N.E5], [L, N.F5], [S, N.D5], [1, N.A5], [1, N.A5]], // and others after him
+    [[L, N.B5], [S, N.A5], [L, N.G5], [S, N.E5], [2, N.C6]],
+    [[L, N.A5], [S, N.C6], [L, N.A5], [S, N.F5], [2, N.A5]], // One bar,
+    [[L, N.A5], [S, N.C6], [L, N.A5], [S, N.F5], [2, N.A5]],
+    [[L, N.E5], [S, N.G5], [1, N.C6], [L, N.E5], [S, N.G5], [1, N.C6]], // half a bar,
+    [[L, N.D5], [S, N.G5], [1, N.B5], [L, N.D5], [S, N.G5], [1, N.B5]],
+    [[L, N.C5], [S, N.D5], [L, N.E5], [S, N.C5], [1, N.G5], [1, N.G5]], // and all together:
+    [[L, N.A5], [S, N.G5], [L, N.F5], [S, N.D5], [2, N.G5]],
+    [[L, N.C6], [S, N.B5], [L, N.A5], [S, N.G5], [L, N.F5], [S, N.E5], [L, N.D5], [S, N.B4]],
+    [[2, N.C5], [2, null]], // stamp, stamp!
+    [[2 * L, N.C4], [2 * S, N.D4], [2 * L, N.E4], [2 * S, N.C4]], // Here come the big ones.
+    [[2, N.G4], [2, N.G4]],
+    [[2 * L, N.A4], [2 * S, N.G4], [2 * L, N.F4], [2 * S, N.D4]],
+    [[4, N.G4]],
+    [[2 * L, N.D4], [2 * S, N.E4], [2 * L, N.F4], [2 * S, N.D4]],
+    [[2, N.A4], [2, N.A4]],
+    [[2 * L, N.B4], [2 * S, N.A4], [2 * L, N.G4], [2 * S, N.E4]],
+    [[4, N.C5]],
+  ];
+  // Each half of a bar: the bass's two notes, and the chord that answers it on the off-beat.
+  const C = { bass: [N.C3, N.G2], pah: [N.E4, N.G4, N.C5] };
+  const F = { bass: [N.F2 * 2, N.C3], pah: [N.F4, N.A4, N.C5] };
+  const G = { bass: [N.G2, N.D4 / 2], pah: [N.D4, N.G4, N.B4] };
+  const Dm = { bass: [N.D4 / 2, N.A2], pah: [N.D4, N.F4, N.A4] };
+  const Am = { bass: [N.A2, N.E4 / 2], pah: [N.E4, N.A4, N.C5] };
+  const chords = [
+    [C, C], [F, G], [C, C], [F, G], [Dm, Dm], [G, C], [Dm, Dm], [G, C],
+    [F, F], [F, F], [C, C], [G, G], [C, C], [F, G], [F, G], [C, C],
+    [C, C], [C, Am], [F, Dm], [G, G], [Dm, Dm], [F, Dm], [G, G], [C, G],
+  ];
+  // The third below each note of the tune, for a second voice.
+  const under = new Map([[N.B4, N.G4], [N.C5, N.G4], [N.D5, N.B4], [N.E5, N.C5], [N.F5, N.D5], [N.G5, N.E5], [N.A5, N.F5], [N.B5, N.G5], [N.C6, N.E5]]);
+
+  let seed = 1701;
+  let last = N.C5;
+  /** Milo on his wooden whistle: round, with a little breath in it, and it slides from note to note. */
+  const whistle = (at, beats, freq) => {
+    const from = last;
+    const slides = (t) => (freq + (from - freq) * Math.exp(-t / 0.016)) * (1 + (beats >= 1.5 ? 0.007 : 0) * Math.min(1, t / 0.4) * Math.sin(TAU * 5.2 * t));
+    tone(loop, { at, dur: beats * FIELD_BEAT * 0.9, freq: slides, gain: 0.185, attack: 0.022, release: 0.06, partials: [[1, 1], [2, 0.16], [3, 0.08]], wrap: true });
+    noise(loop, { at, dur: Math.min(0.16, beats * FIELD_BEAT), gain: 0.045, attack: 0.012, decay: 0.05, lowpass: 4200, highpass: 1500, seed: seed++ });
+  };
+  const musicBox = (at, beats, freq, loud = 1) => bell(loop, at, freq, 0.25 * loud, 0.16 + beats * 0.12, true);
+  const marimba = (at, beats, freq, loud = 1) => tone(loop, { at, dur: 0.7, freq, gain: 0.27 * loud, attack: 0.002, decay: 0.13 + 0.05 * beats, partials: MARIMBA, wrap: true });
+  const steelPan = (at, beats, freq, loud = 1) =>
+    tone(loop, { at, dur: (0.13 + beats * 0.13) * 5, freq, gain: 0.21 * loud, attack: 0.004, release: 0.05, decay: 0.13 + beats * 0.13, partials: STEEL, wrap: true });
+  const xylophone = (at, beats, freq, loud = 1) => tone(loop, { at, dur: 0.6, freq, gain: 0.3 * loud, attack: 0.002, decay: 0.09 + 0.05 * beats, partials: XYLOPHONE, wrap: true });
+  const squeezebox = (at, beats, freq, loud = 1) => {
+    for (const [detune, gain] of [[1, 0.11], [1.004, 0.08]]) {
+      tone(loop, { at, dur: beats * FIELD_BEAT * 0.86, freq: freq * detune, gain: gain * loud, attack: 0.018, release: 0.06, partials: REED, vibrato: { rate: 5.5, depth: 0.003 }, wrap: true });
+    }
+  };
+  /** Small ones, with the second voice under them. */
+  const small = (at, beats, freq) => {
+    marimba(at, beats, freq, 1.4);
+    marimba(at + 0.008, beats, under.get(freq), 0.5);
+    musicBox(at, beats, freq * 2, 0.26);
+  };
+  const others = (at, beats, freq) => {
+    steelPan(at, beats, freq, 1.12);
+    xylophone(at, beats, freq, 0.45);
+    steelPan(at + 0.008, beats, under.get(freq), 0.42);
+  };
+  const third = (at, beats, freq) => {
+    squeezebox(at, beats, freq);
+    squeezebox(at, beats, under.get(freq), 0.6);
+    marimba(at, beats, freq, 0.4);
+  };
+  const everybody = (at, beats, freq) => {
+    whistle(at, beats, freq);
+    marimba(at, beats, freq, 0.6);
+    steelPan(at, beats, freq, 0.5);
+    xylophone(at, beats, freq, 0.3);
+    squeezebox(at, beats, under.get(freq), 0.6);
+    musicBox(at, beats, freq * 2, 0.26);
+  };
+  /** The big ones: a warm horn with a cello's hum in it. */
+  const big = (at, beats, freq) => {
+    for (const [detune, gain] of [[1, 0.17], [1.0035, 0.11]]) {
+      tone(loop, { at, dur: beats * FIELD_BEAT * 0.97, freq: freq * detune, gain, attack: 0.07, release: 0.12, wave: "triangle", partials: [[1, 1], [2, 0.52], [3, 0.26], [4, 0.12], [5, 0.05]], vibrato: { rate: 4.8, depth: 0.0045 }, wrap: true });
+    }
+    tone(loop, { at, dur: beats * FIELD_BEAT * 0.97, freq: freq / 2, gain: 0.08, attack: 0.08, release: 0.12, wave: "triangle", partials: [[1, 1], [2, 0.5], [3, 0.2]], wrap: true });
+  };
+  /** Who plays each half of a bar. */
+  const players = [whistle, whistle, small, small, whistle, whistle, others, others, whistle, third].flatMap((who) => [who, who]);
+  players.push(whistle, small, whistle, others);
+  while (players.length < 32) players.push(everybody);
+  while (players.length < 2 * FIELD_BARS) players.push(big);
+
+  for (let bar = 0; bar < FIELD_BARS; bar++) {
+    const barStart = bar * 4 * FIELD_BEAT;
+    let beat = 0;
+    for (const [length, freq] of melody[bar]) {
+      if (freq) {
+        players[bar * 2 + (beat >= 2 - 1e-9 ? 1 : 0)](barStart + beat * FIELD_BEAT, length, freq);
+        last = freq;
+      }
+      beat += length;
+    }
+    for (const [half, { bass, pah }] of chords[bar].entries()) {
+      const at = barStart + half * 2 * FIELD_BEAT;
+      const who = players[bar * 2 + half];
+      const same = chords[bar][0] === chords[bar][1];
+      if (who === big) {
+        // Wide and quiet: a long low note, and a harp that goes up through the chord.
+        if (half === 0 || !same) tone(loop, { at, dur: FIELD_BEAT * (same ? 4 : 2) * 1.02, freq: bass[0], gain: 0.15, attack: 0.05, release: 0.2, wave: "triangle", partials: [[1, 1], [2, 0.5], [3, 0.16]], wrap: true });
+        [0, L, 1, 1 + L].forEach((late, i) => pluck(loop, { at: at + late * FIELD_BEAT, dur: 0.9, freq: i === 3 ? pah[0] * 2 : pah[i], gain: 0.2, damp: 0.994, bright: 0.38, seed: seed++, wrap: true }));
+        continue;
+      }
+      // While he whistles by himself they listen; and when they play it after him they dance.
+      const full = who === whistle ? 0.62 : who === everybody ? 1.15 : 1;
+      // "Oom": the root, and its fifth if the chord stays; the octave above it carries it on a phone.
+      tone(loop, { at, dur: FIELD_BEAT * 1.05, freq: bass[half === 1 && same ? 1 : 0], gain: 0.23 * full, attack: 0.008, release: 0.1, decay: 0.28, wave: "triangle", partials: [[1, 1], [2, 0.55], [3, 0.2]], wrap: true });
+      // "Pah": a light strum.
+      pah.forEach((freq, i) => {
+        pluck(loop, { at: at + FIELD_BEAT + i * 0.01, dur: 0.3, freq, gain: 0.13 * full, damp: 0.985, bright: 0.35, seed: seed++, wrap: true });
+        tone(loop, { at: at + FIELD_BEAT, dur: 0.22, freq, gain: 0.036 * full, attack: 0.004, decay: 0.07, partials: MARIMBA, wrap: true });
+      });
+      // Soft hands clap when it is not only him.
+      if (who !== whistle) for (const late of [0, 0.011, 0.024]) noise(loop, { at: at + FIELD_BEAT + late, dur: 0.09, gain: 0.05, attack: 0.004, decay: 0.022, lowpass: 2600, highpass: 800, seed: seed++ });
+      // Feet that skip along in the grass: one pair, or many.
+      for (const [late, gain] of [[0, 1], [L, 0.55], [1, 0.8], [1 + L, 0.55]]) {
+        noise(loop, { at: at + late * FIELD_BEAT, dur: 0.07, gain: gain * (who === whistle ? 0.045 : 0.09), attack: 0.006, decay: 0.018, lowpass: who === whistle ? 2400 : 1500, highpass: 260, seed: seed++ });
+      }
+    }
+  }
+  // Stamp, stamp!
+  for (const beat of [2, 3]) {
+    const at = (15 * 4 + beat) * FIELD_BEAT;
+    tone(loop, { at, dur: 0.24, freq: (t) => 96 + 60 * Math.exp(-t / 0.03), gain: 0.42, attack: 0.004, release: 0.05, decay: 0.07, partials: [[1, 1], [2, 0.4]] });
+    for (const late of [0, 0.012, 0.027, 0.041]) noise(loop, { at: at + late, dur: 0.1, gain: 0.09, attack: 0.004, decay: 0.024, lowpass: 2200, highpass: 420, seed: seed++ });
+  }
+  // The bells call him back, and it begins again.
+  [[2, N.G5], [2 + L, N.A5], [3, N.B5]].forEach(([beat, freq]) => bell(loop, ((FIELD_BARS - 1) * 4 + beat) * FIELD_BEAT, freq, 0.07, 0.2, true));
+  echo(loop, FIELD_BEAT * 0.75, 0.1, true);
+  // Struck notes are all edge: the loudest moments are rounded off, as at the party.
+  normalize(loop, 1);
+  for (let i = 0; i < loop.length; i++) loop[i] = Math.tanh(1.7 * loop[i]);
+  normalize(loop, 0.41);
+  return padLoop(loop);
+}
+
+// ---------------------------------------------------------------------------
 // The kart's engine: a soft, low putter on a seamless loop, which the game
 // plays faster and louder as the kart speeds up
 // ---------------------------------------------------------------------------
@@ -6342,6 +6556,44 @@ function rollingBall() {
   normalize(loop, 0.5);
   return padLoop(loop, ENGINE_PAD_SECONDS);
 }
+
+/** So long is the loop of everybody's feet, so that no single foot is known again: 147 whole frames of an MP3 (each 1,152 sounds long), and a whole number of milliseconds. */
+export const FEET_LOOP_SECONDS = 3.84;
+
+/**
+ * A great many small feet running over grass: a patter that never stops, with
+ * those near him a little clearer than the rest. Everybody keeps a step of
+ * their own, a whole number of them to the loop, and it is all soft: pats, and
+ * no stamping. How many are on their way and how fast they go is played by the
+ * game: louder, and quicker.
+ */
+function manyFeetRunning() {
+  const loop = new Float32Array(Math.round(FEET_LOOP_SECONDS * SR));
+  // The last steps run on over the end; what does is laid over the beginning, where it belongs.
+  const long = buffer(FEET_LOOP_SECONDS + 0.2);
+  const rand = makeNoise(1701);
+  const RUNNERS = 34;
+  for (let who = 0; who < RUNNERS; who++) {
+    // The first ones are near, and each of the others is further off.
+    const far = who / (RUNNERS - 1);
+    const pats = Math.round(17 + 8 * far + 2.4 * rand());
+    const [begins, own] = [(rand() + 1) / 2, 0.88 + 0.24 * ((rand() + 1) / 2)];
+    for (let step = 0; step < pats; step++) {
+      // Nobody runs like a clock; and of two feet one comes down a little harder.
+      const at = (((step + begins + 0.09 * rand()) / pats) * FEET_LOOP_SECONDS + FEET_LOOP_SECONDS) % FEET_LOOP_SECONDS;
+      const gain = (0.2 - 0.155 * far ** 0.35) * (step % 2 ? 0.78 : 1) * (0.85 + 0.2 * rand());
+      const low = (300 + 150 * far) * own;
+      tone(long, { at, dur: 0.06, freq: (t) => low - 1100 * t, gain: gain * 0.8, attack: 0.005, decay: 0.015, partials: [[1, 1], [2.3, 0.3]] });
+      noise(long, { at, dur: 0.075, gain: gain * 1.5, attack: 0.007, decay: 0.016, lowpass: (2900 - 1300 * far) * own, highpass: 420, seed: 1901 + who * 40 + step });
+    }
+  }
+  for (let i = 0; i < long.length; i++) loop[i % loop.length] += long[i];
+  // What comes down together by chance does not stand out of the rest.
+  normalize(loop, 1);
+  for (let i = 0; i < loop.length; i++) loop[i] = Math.tanh(1.8 * loop[i]);
+  normalize(loop, 0.4);
+  return padLoop(loop, ENGINE_PAD_SECONDS);
+}
 // ---------------------------------------------------------------------------
 // Output
 // ---------------------------------------------------------------------------
@@ -6407,6 +6659,8 @@ function main() {
       { name: "engine-plane", samples: planeEngine(), quality: "5" },
       { name: "music-sea", samples: seaMusic(), quality: "6" },
       { name: "music-party", samples: partyMusic(), quality: "6" },
+      { name: "music-field", samples: fieldMusic(), quality: "6" },
+      { name: "engine-feet", samples: manyFeetRunning(), quality: "5" },
     ];
     for (const job of jobs) {
       const wav = join(work, `${job.name}.wav`);
@@ -6425,11 +6679,11 @@ function main() {
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
-  console.log(`\n${Object.keys(sounds).length + 26} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
+  console.log(`\n${Object.keys(sounds).length + 28} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
   console.log(
-    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon), ${TOWN_LOOP_SECONDS} s (music-town), ${RAILWAY_LOOP_SECONDS} s (music-railway), ${HARBOUR_LOOP_SECONDS} s (music-harbour), ${GARDEN_LOOP_SECONDS} s (music-garden), ${CITY_LOOP_SECONDS} s (music-city), ${CASTLE_LOOP_SECONDS} s (music-castle), ${FUNFAIR_LOOP_SECONDS} s (music-funfair), ${AIRFIELD_LOOP_SECONDS} s (music-airfield), ${SEA_LOOP_SECONDS} s (music-sea), ${PARTY_LOOP_SECONDS} s (music-party)`,
+    `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon), ${TOWN_LOOP_SECONDS} s (music-town), ${RAILWAY_LOOP_SECONDS} s (music-railway), ${HARBOUR_LOOP_SECONDS} s (music-harbour), ${GARDEN_LOOP_SECONDS} s (music-garden), ${CITY_LOOP_SECONDS} s (music-city), ${CASTLE_LOOP_SECONDS} s (music-castle), ${FUNFAIR_LOOP_SECONDS} s (music-funfair), ${AIRFIELD_LOOP_SECONDS} s (music-airfield), ${SEA_LOOP_SECONDS} s (music-sea), ${PARTY_LOOP_SECONDS} s (music-party), ${FIELD_LOOP_SECONDS} s (music-field)`,
   );
-  console.log(`the engine loops after ${ENGINE_PAD_SECONDS} s of lead-in: ${ENGINE_LOOP_SECONDS} s`);
+  console.log(`the engine loops after ${ENGINE_PAD_SECONDS} s of lead-in: ${ENGINE_LOOP_SECONDS} s, and the many feet ${FEET_LOOP_SECONDS} s`);
 }
 
 main();

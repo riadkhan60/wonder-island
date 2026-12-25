@@ -372,6 +372,27 @@ describe("coming to the field", () => {
     return { crowd, milo, walkers: crowd.figures.filter((one) => one.here && !FLIES.has(one.who)) };
   }
 
+  it("leaves one path of flowers for every family: the first of them sows it, and all the others only once they are with him", () => {
+    const play = new Play();
+    const crowd = new FieldCrowd();
+    let [most, now] = [0, 0];
+    for (let i = 0; i < 18 * 60; i++) {
+      now += 1 / 60;
+      const came = Object.fromEntries(WORLD_IDS.map((world, k) => [world, now > 1 + 0.42 * k ? 1 + 0.42 * k : null])) as Record<WorldId, number | null>;
+      crowd.go({ ...quiet, now, came }, play.milo, 1 / 60);
+      const far = crowd.figures.filter((one) => one.sows && one.here && Math.hypot(one.x - play.milo.x, one.z - play.milo.z) > 20);
+      expect(new Set(far.map(({ world }) => world)).size).toBe(far.length);
+      most = Math.max(most, far.length);
+      // Nobody sows who is not there.
+      expect(crowd.figures.some((one) => one.sows && !one.here)).toBe(false);
+    }
+    expect(most).toBeGreaterThan(5);
+    expect(crowd.figures.every((one) => one.sows)).toBe(true);
+    // And from then on wherever they are.
+    play.go({ lasts: 4, yaw: NORTH, speed: RUN });
+    expect(play.crowd.figures.every((one) => one.sows)).toBe(true);
+  });
+
   it("ends in a place of their own for everybody, though he has never stirred", () => {
     const { milo, walkers } = arrives(16, () => ({ yaw: NORTH, speed: 0 }));
     expect(walkers).toHaveLength(214);
@@ -584,6 +605,57 @@ describe("what everybody does together", () => {
     expect(now.size).toBeGreaterThan(6);
     play.go({ lasts: 4.5 });
     expect(play.walkers.every((one) => one.bounce < 0.005)).toBe(true);
+  });
+});
+
+describe("everybody's feet", () => {
+  it("are still while they stand, and all of them run as fast as he does", () => {
+    const play = new Play();
+    play.go({ lasts: 3 });
+    expect(play.crowd.feet).toEqual({ many: 0, pace: 0 });
+    play.go({ lasts: 4, yaw: NORTH, speed: RUN });
+    const { many, pace } = play.crowd.feet;
+    expect(many).toBeGreaterThan(0.97);
+    expect(many).toBeLessThanOrEqual(1);
+    expect(Math.abs(pace - RUN)).toBeLessThan(0.7);
+    play.go({ lasts: 6 });
+    expect(play.crowd.feet).toEqual({ many: 0, pace: 0 });
+  });
+
+  it("set out one after another, and there are more and more of them", () => {
+    const play = new Play();
+    play.go({ lasts: 3 });
+    const many: number[] = [];
+    play.go({ lasts: 2, yaw: NORTH, speed: RUN }, () => many.push(play.crowd.feet.many));
+    const [soon, later] = [many[Math.round(0.35 * 60)], many[Math.round(0.8 * 60)]];
+    expect(soon).toBeGreaterThan(0.02);
+    expect(soon).toBeLessThan(0.7);
+    expect(later).toBeGreaterThan(soon + 0.15);
+    // It swells, and does not stutter.
+    many.slice(1).forEach((share, i) => expect(Math.abs(share - many[i])).toBeLessThan(0.08));
+  });
+
+  it("go slower when he walks", () => {
+    const play = new Play();
+    play.go({ lasts: 6, yaw: NORTH, speed: PLAYER.walkSpeed });
+    expect(play.crowd.feet.many).toBeGreaterThan(0.9);
+    expect(Math.abs(play.crowd.feet.pace - PLAYER.walkSpeed)).toBeLessThan(0.7);
+  });
+
+  it("are those of whoever has come, and never a dragonfly's, who has none to run on", () => {
+    const play = new Play();
+    const [few, none] = [new FieldCrowd(), new FieldCrowd()];
+    const only = (...worlds: WorldId[]) => Object.fromEntries(WORLD_IDS.map((world) => [world, worlds.includes(world) ? 0 : null])) as Record<WorldId, number | null>;
+    const forest = WALKERS.filter((body) => body.who.world === "forest").length;
+    for (let i = 1; i <= 90; i++) {
+      const now = i / 60;
+      few.go({ ...quiet, now, came: only("forest") }, play.milo, 1 / 60);
+      none.go({ ...quiet, now, came: only() }, play.milo, 1 / 60);
+    }
+    // All of the first family are on their way to him.
+    expect(few.feet.many).toBeCloseTo(forest / WALKERS.length, 2);
+    expect(few.feet.pace).toBeGreaterThan(4);
+    expect(none.feet).toEqual({ many: 0, pace: 0 });
   });
 });
 

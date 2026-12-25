@@ -6,9 +6,10 @@ import { activityWords, againWords, type WordsTone } from "@/game/logic/actionWo
 import type { ActivityEvent, ActivityGame } from "@/game/logic/activities";
 import { byTheWay } from "@/game/logic/castleWords";
 import { whereIs, type Destination } from "@/game/chapter/chapter";
+import { howManyFollow, type FieldState } from "@/game/chapter/field";
 import { howManyHere } from "@/game/chapter/party";
 import type { SeaState } from "@/game/chapter/rescue";
-import { nameWords, partyWelcome, partyWords, seaWelcome, seaWords } from "@/game/chapter/words";
+import { fieldWelcome, fieldWords, nameWords, partyWelcome, partyWords, seaWelcome, seaWords } from "@/game/chapter/words";
 import { rollSpeed } from "@/game/logic/ball";
 import { chimeRate } from "@/game/logic/chimes";
 import { KART, type KartEvent } from "@/game/logic/kart";
@@ -46,6 +47,7 @@ import { answersCastleCall, castleSounds, GETS_DOWN, GETS_UP, Hooves, ponySounds
 import { answersFairCall, ballRoll, fairSounds, fairTurn, rideSounds, settlesFairCall } from "./funfairSounds";
 import { airfieldSounds, airfieldTurn, answersAirfieldCall, CALLED_DOWN, chuteSounds, heardFrom, JUMPS_OUT, planeHum, planeSounds, settlesAirfieldCall } from "./airfieldSounds";
 import { EVERYBODY_HOPS, isDone, partySounds, partyTurn, seaSounds, seaTurn, Sleepers, type ChapterTurn } from "./chapterSounds";
+import { feetSound, fieldSounds, fieldTurn, Naps } from "./fieldSounds";
 import { voice } from "./voice";
 import { GREETINGS, LAMB, PEEPS, voiceOf } from "./voices";
 
@@ -94,7 +96,7 @@ const TUNES: Record<Destination, MusicId> = {
   airfield: "music-airfield",
   sea: "music-sea",
   party: "music-party",
-  field: "music-party",
+  field: "music-field",
 };
 
 /**
@@ -538,6 +540,9 @@ type AtTheWheel = Pick<ReturnType<typeof useGameStore.getState>, "phase" | "acti
 /** The wide sea with Milo out over it: not under the balloon's veil, nor while the game is paused. */
 const overTheSea = ({ phase, flight, chapter }: Pick<AtTheWheel, "phase" | "flight" | "chapter">): SeaState | null => (phase === "playing" && flight === null && chapter?.stage === "sea" ? chapter.sea : null);
 
+/** Friendship Field with Milo in it, likewise. */
+const inTheField = ({ phase, flight, chapter }: Pick<AtTheWheel, "phase" | "flight" | "chapter">): FieldState | null => (phase === "playing" && flight === null && chapter?.stage === "field" ? chapter.field : null);
+
 /** Whether the machine Milo drives in the world he is in is the town's digger. */
 const digs = (): boolean => vehicleIn(useProgressStore.getState().world)?.kind === "digger";
 
@@ -552,11 +557,13 @@ const rideSound = (end: keyof typeof TUBE_SOUNDS): SfxId => (useProgressStore.ge
  * going on, or null for none: a low, soft idle at rest, rising in pitch and
  * loudness with the kart's speed, forwards or backwards. It is rounded, so it
  * changes only every so often as the kart speeds up or slows down. The
- * town's digger hums lower and softer.
+ * town's digger hums lower and softer. In Friendship Field, where nobody
+ * drives, it is everybody's feet that are heard as they run after him.
  */
 function engineSound(state: AtTheWheel): EngineSound | null {
   const sea = overTheSea(state);
   if (sea) return planeHum(sea.plane);
+  if (inTheField(state)) return runtime.field && feetSound(runtime.field.crowd.feet);
   if (state.phase !== "playing" || !atTheWheel(state) || rides()) return null;
   const kart = kartNow(state);
   if (!kart) return null;
@@ -1031,14 +1038,15 @@ export function connectAudio(): () => void {
     if (turn === "now") turns.answered(OLD_NEWS);
     turns.say(line, turn === "now" ? "answer" : turn);
   };
-  /** Whoever Milo has come to at the party, until they have said who they are. */
+  /** Whoever Milo has come to at the party or in the field, until they have said who they are. */
   let shy: string | null = null;
   /** They say so as soon as nobody else is talking, if he is still beside them. */
   const introduce = () => {
     if (shy === null || turns.busy()) return;
     const { chapter, dialog } = useGameStore.getState();
     if (dialog) return;
-    if (chapter?.stage === "party" && chapter.party.near === shy) tells(nameWords(shy).line, "aside");
+    const near = chapter?.stage === "party" ? chapter.party.near : chapter?.stage === "field" ? chapter.field.near : null;
+    if (near === shy) tells(nameWords(shy).line, "aside");
     shy = null;
   };
   /** Something found is cheered at once; during a game it is a quick word, which waits its turn behind the friends' words. */
@@ -1055,9 +1063,10 @@ export function connectAudio(): () => void {
   // The kart's engine hums for as long as Milo is at the wheel, and is told only when its hum changes.
   let engine = engineSound(useGameStore.getState());
   audio.setEngine(engine);
-  // Domino's hooves are heard as she goes, and the clouds snore as they breathe.
+  // Domino's hooves are heard as she goes, the clouds snore as they breathe, and so do all who have a nap in the field.
   const hooves = new Hooves();
   const sleepers = new Sleepers();
+  const naps = new Naps();
 
   const unsubscribe = [
     useProgressStore.subscribe((state, before) => {
@@ -1076,6 +1085,7 @@ export function connectAudio(): () => void {
       else later.clear();
       for (const hoof of hooves.step(riddenNow(state), runtime.time)) sound(hoof);
       for (const snore of sleepers.step(overTheSea(state))) sound(snore);
+      for (const breath of naps.step(inTheField(state))) sound(breath);
       introduce();
       const now = engineSound(state);
       if (now?.id === engine?.id && now?.rate === engine?.rate && now?.volume === engine?.volume) return;
@@ -1141,13 +1151,13 @@ export function connectAudio(): () => void {
       audio.play("whoosh");
       voice.speak(welcomeLine(world, useProgressStore.getState().progress));
     }),
-    // The last chapter: out over the wide sea, at the party, and the names on its last card. What is said is what is shown.
+    // The last chapter: out over the wide sea, at the party, the names on its last card, and Friendship Field. What is said is what is shown.
     gameEvents.on("chapter", ({ again }) => {
       const { chapter } = useGameStore.getState();
       later.clear();
       audio.play("whoosh");
       // The welcome takes over from whatever was still to be said where he came from.
-      if (chapter) turns.say(chapter.stage === "sea" ? seaWelcome(chapter.sea, again) : partyWelcome(again), "round");
+      if (chapter) turns.say(chapter.stage === "sea" ? seaWelcome(chapter.sea, again) : chapter.stage === "field" ? fieldWelcome(again) : partyWelcome(again), "round");
     }),
     gameEvents.on("sea-event", (event) => {
       const { chapter } = useGameStore.getState();
@@ -1167,6 +1177,22 @@ export function connectAudio(): () => void {
       const words = partyWords(event);
       // Nobody talks over a friend whom he has come to talk with.
       if (words && !useGameStore.getState().dialog) tells(words.line, partyTurn(event));
+    }),
+    gameEvents.on("field-event", (event) => {
+      const { chapter } = useGameStore.getState();
+      if (chapter?.stage !== "field") return;
+      const { field } = chapter;
+      fieldSounds(event, field).forEach(sound);
+      if (event.type === "hello") {
+        // Whoever is tapped has been asked, and says at once who they are; whoever he only stands beside waits until nobody else is talking.
+        const asked = field.tapped !== null && field.tapped.who === event.who && field.tapped.at === field.now;
+        shy = asked ? null : event.who;
+        if (asked) turns.say(nameWords(event.who).line, "asked");
+        else introduce();
+        return;
+      }
+      const words = fieldWords(event, field);
+      if (words) tells(words.line, fieldTurn(event));
     }),
     gameEvents.on("name-read", ({ who, line }) => {
       sound(voiceOf(who));
@@ -1280,9 +1306,10 @@ export function connectAudio(): () => void {
     gameEvents.on("jump", () => {
       const swims = getWorld(useProgressStore.getState().world).swim !== undefined;
       audio.play(swims ? "paddle" : "jump", { rate: vary(0.05) });
-      // At the party everybody who is there hops with him.
+      // At the party and in the field everybody who is there hops with him.
       const { chapter } = useGameStore.getState();
-      if (chapter?.stage === "party" && howManyHere(chapter.party) > 0) sound(EVERYBODY_HOPS);
+      const many = chapter?.stage === "party" ? howManyHere(chapter.party) : chapter?.stage === "field" ? howManyFollow(chapter.field) : 0;
+      if (many > 0) sound(EVERYBODY_HOPS);
     }),
     gameEvents.on("paddle", () => audio.play("paddle", { rate: vary(0.08) })),
     gameEvents.on("land", ({ speed }) => {
