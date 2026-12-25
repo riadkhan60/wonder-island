@@ -2941,7 +2941,9 @@ software rendering, so they say nothing reliable about frame rates on real hardw
 long the Canyon Cup's field takes to be ready there. Nobody has listened to the sounds or the voice
 either: the scripts only confirmed which sounds and spoken lines the game asks the browser to play,
 and that switching them off stops them. Screens smaller than 568×320 held sideways are not covered:
-at 480×320 the longest hint of the counting game runs past the bottom edge.
+at 480×320 the longest hint of the counting game runs past the bottom edge. The other small things
+that are known and still open are listed at the end of
+[the last chapter's ledger](docs/superpowers/ledgers/2026-12-24-last-chapter.md).
 
 Two warnings appear in the browser console when the game starts. Both come from libraries, not from
 this code: Three.js says its `Clock` class is deprecated (React Three Fiber still uses it), and the

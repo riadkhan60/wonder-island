@@ -174,3 +174,32 @@ Plan: `docs/superpowers/plans/2026-12-24-last-chapter.md`. Design: `docs/superpo
   Ruling: the limit stays 400,000 in any picture, and no family is left out or brought later to keep it — if wrong, nothing.
   Found on the way: the play counted who happened to say hello as he ran round the party, which was three to nine by chance; he stops beside six friends now, and each time somebody has to say who they are. With `SPENT=1` it told what a picture was spent on that was not the fullest, when the cost rose slowly; it counts anew now whenever there is more than in the picture counted last.
   41 mistakes put in on purpose, 4 of them not noticed the first time. For three there is a test now, or a sharper one; one showed a height that did nothing, and it is gone.
+
+## What is still open in the whole game
+
+Small things that are known and were left as they are. Nothing that has been saved is lost by any of them. What was put off while Builder's Town was built stands in `2026-12-19-builders-town.md` as well, in the lines that begin with "minor (deferred)".
+
+Not tried at all:
+
+- No real phone or tablet, no Safari, no Firefox and no screen reader. Nobody has listened to the sounds or the voice: how loud they are was measured, and which of them are played was written down.
+- The games of the older islands were not measured in the fourteen low window sizes that were added with the airfield. The edge of the castle's and the harbour's sea was not looked at from high above.
+
+On the screen:
+
+- At the party the arrow to Quinn is missing for most of the way in very low windows with a keyboard, and "Talk to Quinn" lies over Milo at 844×390, where that button is on every island.
+- "The End" has no button in windows under 260 px high. A tap beside the card closes it.
+- On phones 320 px wide and in very small windows a few things of the older islands touch each other. At 640×480 the "Space" key on Anton's button reaches the button's edge.
+- In Moat Letters the strip of letters covers the far stones for about three seconds at 640×360, and Milo stands partly behind the giant books of the Castle Library.
+- Things that come too close to the camera melt away in dots: a mast at the title on 640×360, lanterns at the party.
+- The older style sheets use `dvh` without a `vh` line before it, so browsers that do not know it skip those lines.
+
+In the games:
+
+- In the older islands a right answer that comes very quickly is not always praised aloud, though it is on the screen; a line that was waiting its turn may still be said over a friend's talk that has begun meanwhile, or while the game is paused.
+- Builder's Town: Enter held on a lever keeps the crane stepping; "Lay any plank to start the bridge!" is said but not written; a full truck drives through the digger if the last scoop is tipped from in front of it; the fountain may sound up to two seconds early after two quick turns.
+- Puffin Harbour: the boat's shadow trails a little behind her.
+- Cogwheel City: with a hand up to six tenths of a second late one hop in a hundred over the canal ends in the water, and the racer is put back on the road.
+- Turbo Canyon: the picture turns at 224 degrees a second for a fifth of a second as Milo leaves the Long Jump. The Cup costs up to 578,000 triangles on High. On a very big, sharp screen drawn without a graphics chip its field was not all ready after two minutes.
+- Skylark Airfield: a pretend child who sees everything 1.6 seconds late still misses most of the stars in the open sky.
+- The last chapter: an island of which only a part is aboard is not kept when Milo leaves; it counts when everybody is.
+- If the browser takes the graphics away from the page (a lost WebGL context), the page has to be loaded again. What was won is kept.
