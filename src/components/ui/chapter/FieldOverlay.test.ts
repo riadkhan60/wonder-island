@@ -100,6 +100,18 @@ describe("the four calls in the field", () => {
     expect(page({}).match(/aria-pressed/g)).toHaveLength(1);
   });
 
+  it("the one that waits for him to stand still stays down until it begins", () => {
+    const down = (html: string) => buttons(html).filter((button) => button.includes("data-pressed")).map((button) => plain(button).split("|").find((word) => /^[A-Z][a-z]+$/.test(word)));
+    expect(down(page({}))).toEqual([]);
+    for (const [call, word] of [["shape", "Heart"], ["hug", "Hug"]] as const) {
+      const html = page({ waits: { call, at: 39, told: false } });
+      expect(down(html)).toEqual([word]);
+      // It is no switch: another press changes nothing.
+      expect(html.match(/aria-pressed/g)).toHaveLength(1);
+    }
+    expect(down(page({ waits: { call: "hug", at: 39, told: true }, call: { kind: "line", at: 30, yaw: 0 } }))).toEqual(["Line", "Hug"]);
+  });
+
   it("are gone while he comes, while the field is looked at from above, and while a card is open", () => {
     expect(page({})).toContain("field__calls");
     for (const stage of ["arrival", "rises", "looks", "lands"] as const) expect(page({ stage }), stage).not.toContain("<button");

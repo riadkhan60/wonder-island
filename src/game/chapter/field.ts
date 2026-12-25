@@ -14,7 +14,8 @@ import { angleDelta, clamp, lerp, smoothstep } from "@/game/core/math";
 import { orbit } from "@/game/logic/cameraGlide";
 import type { CameraRuntime, Room, ShotRuntime } from "@/game/state/runtime";
 import { WORLD_IDS, type Point2, type Point3, type WorldId } from "@/game/world/types";
-import type { Call } from "./fieldCrowd";
+import { middleOf, type Call } from "./fieldCrowd";
+import { fieldHeight } from "./fieldGround";
 import { FIELD, FIELD_START } from "./fieldPlaces";
 import { FLIERS, WALKERS, shapePlaces, type ShapeName } from "./formations";
 import type { Hop } from "./party";
@@ -39,6 +40,9 @@ export const TOGETHER = {
   leaves: 1.7,
   /** Two presses closer to each other than this are one. */
   press: 0.4,
+  /** He has come to a stand after so long; and when he is still on his way so long after he has called for a hug or a shape, he is told to stop for it. */
+  stops: 0.12,
+  onTheWay: 0.6,
   /** They doze off so long after the last touch. */
   naps: 22,
   /** So much of the field in flower is enough, which takes a child a minute or two of running: the rest opens by itself, in a wave that goes so fast from him outwards. */
@@ -49,6 +53,8 @@ export const TOGETHER = {
   /** With so much of it in flower a child is told that flowers open wherever they run, and that it is going to be a picture; but not sooner than so long after everybody was there. */
   told: [0.04, 0.32],
   after: 5,
+  /** So long after the first family has set out nothing waits any longer for those that have not come yet. */
+  waits: 20,
   /** So long the camera goes up; the field is looked at, at least and at the most; and so long it comes down. */
   rises: 3.4,
   looks: { least: 3, most: 8.5 },
@@ -78,14 +84,17 @@ export interface FieldState {
   now: number;
   /** When each family came running, or null as long as it has not. */
   came: Readonly<Record<WorldId, number | null>>;
-  /** From when on the next one may; and when it was told that everybody is there, or after that something of the flowers. */
+  /** From when on the next one may; whether it has been told that everybody is there; and when that was told, or something of the flowers. */
   next: number;
-  told: number | null;
+  complete: boolean;
+  told: number;
   stage: FieldStage;
   since: number;
   /** What he has called for, as long as it goes on, and where he stood then. */
   call: Call | null;
   called: Point2;
+  /** What he has called for on his way somewhere: they can only do it where he stands, and begin as soon as he does. And whether he has been told so. */
+  waits: { call: "shape" | "hug"; at: number; told: boolean } | null;
   /** When he last called hooray, or they cheered by themselves. */
   cheered: number;
   /** Which of the shapes comes next. */
@@ -96,6 +105,9 @@ export interface FieldState {
   near: string | null;
   named: number;
   said: { who: string; at: number } | null;
+  /** Whether anything was held down a moment ago, and whether he has touched something since the field is looked at from above: he has seen enough of it. */
+  held: boolean;
+  seen: boolean;
   /** For how long nobody has touched anything; since when they doze off; and when they were last woken. */
   idle: number;
   dozes: number | null;
@@ -125,6 +137,8 @@ export type FieldEvent =
   | { type: "hello"; who: string }
   /** He calls, and they do so: what, or for a shape which. */
   | { type: "calls"; call: "hooray" | "line" | "together" | "hug" | ShapeName }
+  /** They would like to, but he is still on his way. */
+  | { type: "waits"; call: "hug" | ShapeName }
   | { type: "dozes" }
   | { type: "wakes" }
   /** The how-manieth note of the flowers. */
@@ -147,8 +161,12 @@ export interface FieldInput {
   hands: boolean;
   /** He has just hopped. */
   hopped: boolean;
+  /** Somebody has just tapped on the picture. */
+  touched?: boolean;
   /** He reads a card. */
   busy?: boolean;
+  /** Less motion is wanted: the camera does not travel, but is there at once. */
+  calm?: boolean;
   view: View;
   /** Whether a family's shapes are ready to be drawn. */
   ready: (world: WorldId) => boolean;
@@ -174,11 +192,13 @@ export function newField(now: number, picture: number, followed: boolean): Field
     now,
     came: Object.fromEntries(WORLD_IDS.map((world) => [world, null])) as FieldState["came"],
     next: now + TOGETHER.first,
-    told: null,
+    complete: false,
+    told: -Infinity,
     stage: "arrival",
     since: now,
     call: null,
     called: FIELD_START,
+    waits: null,
     cheered: -Infinity,
     shape: 0,
     hops: [],
@@ -186,6 +206,8 @@ export function newField(now: number, picture: number, followed: boolean): Field
     near: null,
     named: -Infinity,
     said: null,
+    held: false,
+    seen: false,
     idle: 0,
     dozes: null,
     woke: -Infinity,
@@ -210,6 +232,11 @@ export const isFieldFree = ({ stage }: Pick<FieldState, "stage">): boolean => st
 /** Whether every family has set out, and the last one has had time to reach him. */
 export const isEverybodyThere = ({ came, now }: Pick<FieldState, "came" | "now">): boolean => WORLD_IDS.every((world) => now - (came[world] ?? Infinity) >= TOGETHER.reach);
 
+/** Whether what is meant for all of them may begin: everybody is there, or whoever is has waited long enough for the others. */
+function isTime(field: FieldState): boolean {
+  return isEverybodyThere(field) || WORLD_IDS.some((world) => field.now - (field.came[world] ?? Infinity) >= TOGETHER.waits);
+}
+
 /** How many of them are with him, all of a family at once as they come running. */
 export const howManyFollow = ({ came }: Pick<FieldState, "came">): number => [...FAMILY_OF.values()].reduce((sum, world) => sum + (came[world] === null ? 0 : 1), 0);
 
@@ -225,31 +252,38 @@ function wake(field: FieldState, events: FieldEvent[]): void {
 
 /** He calls all of them at once. `yaw` is where the camera looks: a shape has its top there. */
 export function callAll(before: FieldState, name: CallName, yaw: number): Step {
-  const { now, call, cheered } = before;
+  const { now, call, cheered, waits } = before;
   if (before.stage !== "together") return nothing(before);
   if (name === "hooray" ? now - cheered < TOGETHER.cheer : call !== null && (now - call.at < TOGETHER.press || (name === "hug" && call.kind === "hug"))) return nothing(before);
   const field = { ...before };
   const events: FieldEvent[] = [];
   wake(field, events);
-  const calls = (next: Partial<Call> | null, told: Extract<FieldEvent, { type: "calls" }>["call"]): Step => {
-    Object.assign(field, { call: next && { at: now, yaw, ...next }, called: { x: field.at.x, z: field.at.z } });
+  if (name === "hooray") {
+    field.cheered = now;
+    events.push({ type: "calls", call: "hooray" });
+  } else if (name === "line" || field.still >= TOGETHER.stops) begin(field, name, yaw, events);
+  else if (waits?.call !== name) field.waits = { call: name, at: now, told: false };
+  return { state: field, events };
+}
+
+/** They do what he has called for, here where he is. */
+function begin(field: FieldState, name: Exclude<CallName, "hooray">, yaw: number, events: FieldEvent[]): void {
+  const { now, at, call } = field;
+  const calls = (next: Partial<Call> | null, told: Extract<FieldEvent, { type: "calls" }>["call"]) => {
+    Object.assign(field, { call: next && { at: now, yaw, ...next }, called: { x: at.x, z: at.z }, waits: null });
     events.push({ type: "calls", call: told });
-    return { state: field, events };
   };
   switch (name) {
-    case "hooray":
-      field.cheered = now;
-      events.push({ type: "calls", call: "hooray" });
-      return { state: field, events };
     case "line":
       return call?.kind === "line" ? calls(null, "together") : calls({ kind: "line" }, "line");
     case "hug":
       return calls({ kind: "hug" }, "hug");
     case "shape": {
       const shape = nextShape(field);
+      const middle = middleOf(shape, at);
       field.shape++;
-      field.over = glideTo(frameOf(shape, field.at, yaw), call?.kind === "shape" ? field.over : null, now);
-      return calls({ kind: "shape", shape }, shape);
+      field.over = glideTo(frameOf(shape, middle, at, yaw), call?.kind === "shape" ? field.over : null, now);
+      return calls({ kind: "shape", shape, middle }, shape);
     }
   }
 }
@@ -277,7 +311,9 @@ export function lookFromAbove(before: FieldState): Step {
 }
 
 function goUp(field: FieldState, events: FieldEvent[]): void {
-  Object.assign(field, { stage: "rises", since: field.now, call: null, near: null, over: field.call?.kind === "shape" ? field.over : null });
+  const { now, call, over } = field;
+  // What they do round him is over; a line is worth seeing from up there.
+  Object.assign(field, { stage: "rises", since: now, call: call?.kind === "line" ? call : null, waits: null, near: null, over: call?.kind === "shape" ? over : null });
   events.push({ type: "up" });
 }
 
@@ -293,9 +329,9 @@ export function sowAgain(before: FieldState): Step {
 }
 
 /** Moves the field on to this moment. */
-export function tickField(before: FieldState, now: number, { milo, hands, hopped, busy = false, view, ready, near, open }: FieldInput): Step {
+export function tickField(before: FieldState, now: number, { milo, hands, hopped, touched = false, busy = false, calm = false, view, ready, near, open }: FieldInput): Step {
   const events: FieldEvent[] = [];
-  const field: FieldState = { ...before, now, at: { x: milo.x, y: milo.y, z: milo.z }, faces: milo.yaw };
+  const field: FieldState = { ...before, now, at: { x: milo.x, y: milo.y, z: milo.z }, faces: milo.yaw, held: hands };
   const passed = clamp(now - before.now, 0, 0.1);
   const free = isFieldFree(field);
   if (free) field.view = { yaw: view.yaw, pitch: view.pitch, distance: view.distance };
@@ -304,7 +340,7 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
   if (hopped) field.hops = [...field.hops.slice(1 - HOPS.most), { x: milo.x, z: milo.z, at: now }];
   if (field.hops.length > 0 && now - field.hops[0].at > HOPS.last) field.hops = field.hops.slice(1);
   field.idle = before.idle + passed;
-  if (hands || hopped) wake(field, events);
+  if (hands || hopped || touched) wake(field, events);
   if (busy || field.call !== null || !free) field.idle = 0;
 
   // The next family, if there is one whose shapes are ready.
@@ -317,9 +353,11 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
       events.push({ type: "comes", world });
     }
   }
-  const there = isEverybodyThere(field);
-  if (there && field.told === null) {
-    field.told = now;
+  const there = isTime(field);
+  // One thing after the other is told.
+  const quiet = now - field.told >= TOGETHER.after;
+  if (!field.complete && quiet && isEverybodyThere(field)) {
+    Object.assign(field, { complete: true, told: now });
     events.push({ type: "all-here" });
   }
   if (there && !field.followed && free) {
@@ -330,7 +368,7 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
     }
   }
 
-  const enter = (stage: FieldStage) => Object.assign(field, { stage, since: now, idle: 0 });
+  const enter = (stage: FieldStage) => Object.assign(field, { stage, since: now, idle: 0, seen: false });
   const spent = now - field.since;
   switch (field.stage) {
     case "arrival":
@@ -341,6 +379,8 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
       if (open >= TOGETHER.enough && field.painted === null && !busy) {
         wake(field, events);
         Object.assign(field, { painted: { at: now, x: milo.x, z: milo.z }, cheered: now });
+        // For this they all leave off whatever they are doing.
+        if (field.call?.kind === "line") field.call = null;
         events.push({ type: "paints", n: field.picture });
         goUp(field, events);
       }
@@ -354,12 +394,14 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
       }
       break;
     case "looks":
-      if (spent < (hands || hopped ? TOGETHER.looks.least : TOGETHER.looks.most)) break;
+      // A tap is over in a moment, but it counts; what he holds down still from before does so only as long as he does.
+      if (touched || (hands && !before.held)) field.seen = true;
+      if (spent < (hands || field.seen ? TOGETHER.looks.least : TOGETHER.looks.most)) break;
       enter("lands");
       events.push({ type: "down" });
       break;
     case "lands":
-      if (spent >= TOGETHER.lands) enter("together");
+      if (calm || spent >= TOGETHER.lands) enter("together");
       break;
   }
 
@@ -372,8 +414,8 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
   } else if (field.painted === null) {
     if (rung > field.rung && field.stage === "together") events.push({ type: "blooms", n: rung });
     field.rung = rung;
-    // One thing after the other, however fast they open.
-    if (knows > field.hint && field.stage === "together" && field.call === null && field.told !== null && now - field.told >= TOGETHER.after) {
+    // Once most of them are there, and however fast the flowers open.
+    if (knows > field.hint && there && quiet && field.told !== now && field.stage === "together" && field.call === null) {
       field.hint = (field.hint + 1) as 1 | 2;
       field.told = now;
       events.push({ type: "flowers", n: field.hint });
@@ -382,12 +424,19 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
   return { state: field, events };
 }
 
-/** How they answer him while they are together: how a call ends, who says who they are, and when they doze off. */
+/** How they answer him while they are together: how a call begins once he stands and how it ends, who says who they are, and when they doze off. */
 function answers(field: FieldState, { busy, near, there }: { busy: boolean; near: string | null; there: boolean }, events: FieldEvent[]): void {
-  const { now, call } = field;
+  const { now, call, waits } = field;
   if (call && call.kind !== "line") {
     const lasts = call.kind === "hug" ? TOGETHER.hug : call.shape === "dance" ? TOGETHER.dance : TOGETHER.shape;
     if (now - call.at >= lasts || flat(field.at, field.called) > TOGETHER.leaves) field.call = null;
+  }
+  if (waits && !busy) {
+    if (field.still >= TOGETHER.stops) begin(field, waits.call, field.view.yaw, events);
+    else if (!waits.told && now - waits.at >= TOGETHER.onTheWay) {
+      field.waits = { ...waits, told: true };
+      events.push({ type: "waits", call: waits.call === "hug" ? "hug" : nextShape(field) });
+    }
   }
   if (field.dozes === null && there && field.call === null && field.idle >= TOGETHER.naps) {
     Object.assign(field, { dozes: now, near: null });
@@ -429,13 +478,13 @@ const GLIDES = { least: 1.1, turns: 0.62 } as const;
 /** All of the field with its shore, just fitting into the picture. */
 const OVER_ALL = { down: 1.46, ground: 2, half: 97.5 } as const;
 
-/** What a shape takes of the ground: where its middle is, which way it is seen, and how far it reaches from there across and up and down. */
-interface Frame extends Point2 {
+/** What a shape takes of the ground: where the middle of that is and how high up the ground there, which way it is seen, and how far it reaches from there across and up and down. */
+interface Frame extends Point3 {
   yaw: number;
   across: number;
   deep: number;
 }
-const OF_A_FRAME = ["x", "z", "yaw", "across", "deep"] as const;
+const OF_A_FRAME = ["x", "y", "z", "yaw", "across", "deep"] as const;
 
 /** On the way from what is seen of one shape to what is seen of the next: how fast it went as it began, and so on. */
 interface Gliding {
@@ -446,22 +495,27 @@ interface Gliding {
   takes: number;
 }
 
-/** What a shape takes when it is called for here. */
-function frameOf(shape: ShapeName, { x, z }: Point2, yaw: number): Frame {
-  let [left, top, right, bottom] = [0, 0, 0, 0];
+/** What a shape takes that is made there: all of it, and Milo, who stands beside it where the grass is too narrow for it to be all round him. */
+function frameOf(shape: ShapeName, middle: Point2, milo: Point2, yaw: number): Frame {
+  const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+  const [dx, dz] = [milo.x - middle.x, milo.z - middle.z];
+  const his = { x: dz * sin - dx * cos, z: -dx * sin - dz * cos };
+  let [left, top, right, bottom] = [his.x, his.z, his.x, his.z];
   for (const place of shapePlaces(shape)) {
     [left, right] = [Math.min(left, place.x), Math.max(right, place.x)];
     [top, bottom] = [Math.min(top, place.z), Math.max(bottom, place.z)];
   }
-  const middle = (top + bottom) / 2;
+  const [x, z] = [(left + right) / 2, (top + bottom) / 2];
   const { stands } = OVER_A_SHAPE;
-  return { x: x - middle * Math.sin(yaw), z: z - middle * Math.cos(yaw), yaw, across: (right - left) / 2 + stands, deep: (bottom - top) / 2 + stands };
+  // By the sea he may stand lower down than all the others.
+  const y = fieldHeight(middle.x, middle.z);
+  return { x: middle.x - x * cos - z * sin, y, z: middle.z + x * sin - z * cos, yaw, across: (right - left) / 2 + stands, deep: (bottom - top) / 2 + stands };
 }
 
 /** What is seen on the way, and how fast it changes: it sets out as fast as it was going already, and comes to rest. */
 function onTheWay({ from, speed, to, at, takes }: Gliding, now: number): { frame: Frame; speed: Frame } {
   const t = clamp((now - at) / takes, 0, 1);
-  if (t === 1) return { frame: to, speed: { x: 0, z: 0, yaw: 0, across: 0, deep: 0 } };
+  if (t === 1) return { frame: to, speed: { x: 0, y: 0, z: 0, yaw: 0, across: 0, deep: 0 } };
   const [frame, going] = [{ ...from }, { ...speed }];
   for (const part of OF_A_FRAME) {
     const way = to[part] - from[part];
@@ -489,7 +543,7 @@ function farEnough(half: number, aspect: number): number {
  * and so that it is in the middle of that room. The buttons take another part
  * of every screen, so the camera looks past the middle of the shape.
  */
-function overAShape({ x, z, yaw, across, deep }: Frame, y: number, aspect: number, room: Readonly<Room>): Look {
+function overAShape({ x, y, z, yaw, across, deep }: Frame, aspect: number, room: Readonly<Room>): Look {
   const { down, up } = OVER_A_SHAPE;
   const tall = Math.tan((viewAngle(aspect) * Math.PI) / 360);
   // For every metre that the camera is away from what it looks at, the ground is seen so far on, at the top of the room, and so far back, at its foot.
@@ -530,7 +584,7 @@ const shot: ShotRuntime = { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0 };
 
 /** From where to look while it is not simply behind Milo, or null. With less motion (`calm`) the camera does not travel: it is there. */
 export function fieldShot(field: FieldState, aspect: number, calm = false, room: Readonly<Room> = SOME_ROOM): Readonly<ShotRuntime> | null {
-  const { stage, call, over, at } = field;
+  const { stage, call, over } = field;
   const spent = field.now - field.since;
   const show = (look: Look, leaves: number) => Object.assign(orbit(look, look.yaw, look.down, look.far, shot), { leaves });
   const above = (): Look => ({ x: 0, y: OVER_ALL.ground, z: 0, yaw: Math.PI, down: OVER_ALL.down, far: farEnough(OVER_ALL.half, aspect) });
@@ -542,10 +596,10 @@ export function fieldShot(field: FieldState, aspect: number, calm = false, room:
     }
     case "together": {
       if (call?.kind !== "shape" || !over) return null;
-      return show(overAShape(calm ? over.to : onTheWay(over, field.now).frame, at.y, aspect, room), call.yaw);
+      return show(overAShape(calm ? over.to : onTheWay(over, field.now).frame, aspect, room), call.yaw);
     }
     case "rises": {
-      const from = over ? overAShape(onTheWay(over, field.now).frame, at.y, aspect, room) : behindHim(field, field.view.yaw, aspect);
+      const from = over ? overAShape(onTheWay(over, field.now).frame, aspect, room) : behindHim(field, field.view.yaw, aspect);
       return show(between(from, above(), calm ? 1 : smoothstep(0, TOGETHER.rises, spent)), field.faces);
     }
     case "looks":

@@ -3,7 +3,7 @@ import { PLAYER } from "@/game/config/player";
 import { angleDelta } from "@/game/core/math";
 import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { everybodyRound } from "@/test/onTheField";
-import { FieldCrowd, type Follower, type Told } from "./fieldCrowd";
+import { FieldCrowd, middleOf, type Follower, type Told } from "./fieldCrowd";
 import { fieldHeight } from "./fieldGround";
 import { FIELD, FIELD_WORLD, OBSTACLES } from "./fieldPlaces";
 import { FLIERS, WALKERS, shapePlaces, type ShapeName } from "./formations";
@@ -563,6 +563,30 @@ describe("what everybody does together", () => {
     }
   });
 
+  it.each(["heart", "star", "smile", "dance"] as ShapeName[])("has the middle of a %s where he is, or by the sea as near to him as all of it has room on the grass, whichever way it is turned", (shape) => {
+    expect(middleOf(shape, { x: 5, z: -7 })).toEqual({ x: 5, z: -7 });
+    const { x, z } = middleOf(shape, { x: 57, z: -76 });
+    let out = 0;
+    for (let yaw = 0; yaw < 6.29; yaw += 0.02) {
+      const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+      shapePlaces(shape).forEach((place, i) => {
+        out = Math.max(out, Math.hypot(x - place.x * cos - place.z * sin, z + place.x * sin - place.z * cos) + WALKERS[i].radius);
+      });
+    }
+    expect(out).toBeLessThanOrEqual(FIELD.roam + 1e-6);
+    expect(out).toBeGreaterThan(FIELD.roam - 0.05);
+    expect(x / z).toBeCloseTo(57 / -76, 6);
+  });
+
+  it("makes a shape where he has been told that its middle is", () => {
+    const play = new Play(60, { x: 20, z: 10 });
+    play.go({ lasts: 3 });
+    play.tell({ call: { kind: "shape", shape: "star", middle: { x: 14, z: 6 }, at: play.now, yaw: NORTH } });
+    play.go({ lasts: 5 }, () => play.mind());
+    const missed = shapePlaces("star").map(({ x, z }) => Math.min(...play.walkers.map((one) => flat(one, { x: 14 + x, z: 6 + z }))));
+    expect(missed.filter((off) => off > 0.4).length).toBeLessThan(12);
+  });
+
   it.each(["heart", "star", "smile"] as ShapeName[])("makes a %s round him, with its top away from the camera, faces to the camera", (shape) => {
     const play = new Play(60, { x: 20, z: 10 });
     play.go({ lasts: 3, yaw: EAST });
@@ -623,6 +647,26 @@ describe("what everybody does together", () => {
     play.go({ lasts: 3 });
     expect(Math.abs(mean() - usual)).toBeLessThan(0.3);
     expect(play.walkers.every((one) => one.lift < 0.02)).toBe(true);
+  });
+
+  it.each([78, 85, 90, 95])("comes as close to him for a hug as the grass reaches when he is by the sea, %i m from the middle of the field", (out) => {
+    for (const way of [0.6, 3.9]) {
+      const play = new Play(60, { x: out * Math.sin(way), z: out * Math.cos(way) });
+      play.go({ lasts: 4 });
+      const far = () => play.walkers.map((one) => flat(one, play.milo) - RADIUS.get(one.who)!);
+      const mean = (all: readonly number[]) => all.reduce((sum, one) => sum + one, 0) / all.length;
+      const before = far();
+      play.tell({ call: { kind: "hug", at: play.now, yaw: NORTH } });
+      play.go({ lasts: 2.6 }, () => play.mind());
+      const hugs = far();
+      expect(Math.min(...hugs), `${way}`).toBeLessThan(Math.min(...before) + 0.1);
+      expect(mean(hugs), `${way}`).toBeLessThan(mean(before) - 1);
+      // Those who can come no nearer do not go on pushing.
+      const still = play.walkers.map(({ x, z }) => ({ x, z }));
+      play.go({ lasts: 0.5 });
+      const moved = play.walkers.map((one, i) => flat(one, still[i])).sort((a, b) => a - b);
+      expect(moved[Math.floor(moved.length * 0.9)], `${way}`).toBeLessThan(0.15);
+    }
   });
 
   it("comes in close to him for a hug, and not to where they were gathered before he took a step", () => {

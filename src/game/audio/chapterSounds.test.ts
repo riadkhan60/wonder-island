@@ -622,7 +622,7 @@ describe("Friendship Field", () => {
   });
 
   it("what is only told has no sound of its own", () => {
-    expect(atField({ type: "flowers", n: 1 }, { type: "flowers", n: 2 }, { type: "follows" })).toEqual([]);
+    expect(atField({ type: "flowers", n: 1 }, { type: "flowers", n: 2 }, { type: "follows" }, { type: "waits", call: "hug" })).toEqual([]);
   });
 
   it("everything that sings a note goes with the tune of the field: all of it is in C major", () => {

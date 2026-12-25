@@ -20,6 +20,7 @@ import { BlobShadow } from "../effects/BlobShadow";
 import { Particles } from "../effects/Particles";
 import { spawnBurst } from "../effects/particleBus";
 import { Crowd as Many } from "../lib/Crowd";
+import { FRAME } from "../lib/frameOrder";
 import { getBlobShadowMaterial } from "../lib/materials";
 import { SceneWorldProvider } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
@@ -46,8 +47,6 @@ import { buildFieldTrunks, fieldTrees, placeFieldTree } from "./fieldThings";
 import { FlowerField } from "./flowerField";
 
 const SCENE = { world: FIELD_WORLD, look: FIELD_LOOK };
-/** Before anything is drawn. */
-const FIRST = -60;
 /** Physics runs at a fixed 60 steps per second, as on every island. */
 const PHYSICS_STEP = 1 / 60;
 
@@ -67,6 +66,7 @@ function Running({ stock }: { stock: ChapterStock }) {
   const size = useThree((state) => state.size);
   const happened = useRef<FieldEvent[]>([]);
   const hopped = useRef(false);
+  const touched = useRef(false);
   useEffect(() => gameEvents.on("field-event", (event) => void happened.current.push(event)), []);
   useEffect(
     () =>
@@ -78,6 +78,7 @@ function Running({ stock }: { stock: ChapterStock }) {
   useEffect(
     () =>
       gameEvents.on("view-tap", (at) => {
+        touched.current = true;
         const who = runtime.field && whoIsAt(at, runtime.field.crowd.figures, runtime.seen, size.width / Math.max(1, size.height), size.height);
         if (who) useGameStore.getState().tapFriend(who);
       }),
@@ -96,20 +97,21 @@ function Running({ stock }: { stock: ChapterStock }) {
     const game = useGameStore.getState();
     const going = game.phase === "playing" && game.worldReady;
     const { view, player } = runtime;
+    const calm = lessMotion?.matches ?? false;
     if (going) {
-      game.tickField(runtime.time, { milo: { x: view.x, y: view.y, z: view.z, yaw: player.yaw }, hands: handsOn(), hopped: hopped.current, ready: (world) => stock.has({ kind: "family", world }) });
-      hopped.current = false;
+      const milo = { x: view.x, y: view.y, z: view.z, yaw: player.yaw };
+      game.tickField(runtime.time, { milo, hands: handsOn(), hopped: hopped.current, touched: touched.current, calm, ready: (world) => stock.has({ kind: "family", world }) });
+      hopped.current = touched.current = false;
     }
     const field = fieldNow();
     if (!field || !runtime.field) return;
-    const calm = lessMotion?.matches ?? false;
     shown.go(runtime.field.crowd, going ? clamp(rawDelta, 0, 0.1) : 0, calm);
     for (const event of happened.current.splice(0)) for (const sparkles of fieldSparkles(event, { milo: view, flower: petalsAt(field.picture, view) })) spawnBurst(sparkles);
     const { width, height } = three.size;
     runtime.shot = fieldShot(field, width / Math.max(1, height), calm, runtime.room ?? undefined);
     // Two by two they reach far back behind him.
     runtime.camera.stepsBack = field.call?.kind === "line";
-  }, FIRST);
+  }, FRAME.crowd);
   return null;
 }
 
@@ -154,7 +156,7 @@ export function FieldScene({ stock }: { stock: ChapterStock }) {
       <Trees />
       <Running stock={stock} />
       <Suspense fallback={null}>
-        <Physics timeStep={PHYSICS_STEP} gravity={[0, -PLAYER.gravity, 0]} paused={paused} interpolate updatePriority={-50}>
+        <Physics timeStep={PHYSICS_STEP} gravity={[0, -PLAYER.gravity, 0]} paused={paused} interpolate updatePriority={FRAME.physics}>
           <Terrain />
           <SolidBodies build={buildFieldTrunks} />
           <Signpost />

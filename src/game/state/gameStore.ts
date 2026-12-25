@@ -289,7 +289,7 @@ interface GameState {
   /** The card with the big photograph is closed: back to the party. */
   closeAlbum: () => void;
   /** Moves Friendship Field on to this moment: everybody in it, its flowers, and what happens there. */
-  tickField: (now: number, input: Pick<FieldInput, "milo" | "hands" | "hopped" | "ready">) => void;
+  tickField: (now: number, input: Pick<FieldInput, "milo" | "hands" | "hopped" | "touched" | "calm" | "ready">) => void;
   /** Milo calls all of them at once. */
   callEverybody: (call: CallName) => void;
   /** Somebody in the field is tapped. */

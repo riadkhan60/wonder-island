@@ -26,6 +26,7 @@ import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { placeAtSpawn, runtime } from "@/game/state/runtime";
 import { springyThings } from "@/game/world/bouncers";
+import { FRAME } from "../lib/frameOrder";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { Milo } from "./Milo";
 
@@ -328,7 +329,7 @@ export function Player() {
     runtime.view.x = holder.position.x;
     runtime.view.y = holder.position.y - PLAYER.centerHeight;
     runtime.view.z = holder.position.z;
-  }, -40);
+  }, FRAME.milo);
 
   return (
     <RigidBody

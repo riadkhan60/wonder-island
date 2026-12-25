@@ -21,6 +21,7 @@ import { Player } from "../characters/Player";
 import { BlobShadow } from "../effects/BlobShadow";
 import { Particles } from "../effects/Particles";
 import { spawnBurst } from "../effects/particleBus";
+import { FRAME } from "../lib/frameOrder";
 import { getBlobShadowMaterial, getGlowTexture, getHaloMaterial, propMaterial, softMaterial } from "../lib/materials";
 import { SceneWorldProvider } from "../lib/sceneWorld";
 import { CHEAP_SHADOW } from "../lib/shadows";
@@ -63,8 +64,6 @@ import { buildPartyThings } from "./partyThings";
 import { takeGroupPhoto } from "./quinnsPhoto";
 
 const SCENE = { world: PARTY_WORLD, look: PARTY_LOOK };
-/** Before anything is drawn. */
-const FIRST = -60;
 /** Physics runs at a fixed 60 steps per second, as on every island. */
 const PHYSICS_STEP = 1 / 60;
 
@@ -117,7 +116,7 @@ function Running({ stock }: { stock: ChapterStock }) {
     runtime.away = friendsAway(party.stage, drawn);
     runtime.carry = shown.milo.go(party, runtime.player.yaw, shown.carry);
     runtime.shot = partyShot(party, width / Math.max(1, height), lessMotion?.matches ?? false);
-  }, FIRST);
+  }, FRAME.rules);
   return null;
 }
 
@@ -199,7 +198,7 @@ export function PartyScene({ stock }: { stock: ChapterStock }) {
       <MiloChute />
       <Running stock={stock} />
       <Suspense fallback={null}>
-        <Physics timeStep={PHYSICS_STEP} gravity={[0, -PLAYER.gravity, 0]} paused={paused} interpolate updatePriority={-50}>
+        <Physics timeStep={PHYSICS_STEP} gravity={[0, -PLAYER.gravity, 0]} paused={paused} interpolate updatePriority={FRAME.physics}>
           <Terrain />
           <WorldGardenGround />
           <AirfieldProps solids={buildPartyGround} />

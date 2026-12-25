@@ -179,6 +179,15 @@ const CALLED: Readonly<Record<Extract<FieldEvent, { type: "calls" }>["call"], Ac
   hug: say("One big hug for everybody!", "good"),
 };
 
+/** What he has to stand still for: they can only do it where he is. */
+const STANDS_FOR: Readonly<Record<Extract<FieldEvent, { type: "waits" }>["call"], string>> = {
+  heart: "Stand still, and we all make a heart!",
+  star: "Stand still, and we all make a star!",
+  smile: "Stand still, and we all make a smile!",
+  dance: "Stand still, and we all dance round you!",
+  hug: "Stand still, and we all hug you!",
+};
+
 const PAINTED: Readonly<Record<PictureName, string>> = {
   milo: "Look, Milo! The flowers are you!",
   butterfly: "It is a butterfly, as big as the whole field!",
@@ -194,6 +203,8 @@ export function fieldWords(event: FieldEvent, { painted }: Pick<FieldState, "pai
       return say(nameWords(event.who).line, "good");
     case "calls":
       return CALLED[event.call];
+    case "waits":
+      return say(STANDS_FOR[event.call], "help");
     case "dozes":
       return say("Shh! They are all having a little nap.", "help");
     case "wakes":

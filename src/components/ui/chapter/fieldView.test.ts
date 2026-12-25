@@ -12,6 +12,7 @@ const together = (over: Partial<FieldState> = {}): FieldState => ({
   now: 40,
   since: 6,
   told: 14,
+  still: 2,
   came: Object.fromEntries(WORLD_IDS.map((world) => [world, 2])) as Record<WorldId, number>,
   at: { x: FIELD_START.x, y: FIELD_START.y, z: FIELD_START.z },
   ...over,
@@ -95,6 +96,23 @@ describe("the four calls", () => {
     expect(callLook("line", fieldView(together())).label).not.toMatch(/together/);
     expect(fieldView(call({ ...line, now: line.now + TOGETHER.press + 1 }, "line")).inLine).toBe(false);
     expect(fieldView(call(together(), "shape")).inLine).toBe(false);
+  });
+});
+
+describe("a call that waits until he stands still", () => {
+  const running = (name: CallName) => call(together({ still: 0 }), name);
+
+  it("is the button that stays down, still with the shape that is coming", () => {
+    expect(fieldView(together()).waits).toBeNull();
+    for (const name of ["shape", "hug"] as const) {
+      const view = fieldView(running(name));
+      expect(view.waits).toBe(name);
+      expect(view.next).toBe("heart");
+      expect(view.calls).toBe(true);
+    }
+    // Those that do not have to wait, and one that has begun.
+    for (const name of ["hooray", "line"] as const) expect(fieldView(running(name)).waits, name).toBeNull();
+    expect(fieldView(call(together({ still: 1 }), "hug")).waits).toBeNull();
   });
 });
 

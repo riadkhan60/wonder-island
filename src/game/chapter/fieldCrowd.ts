@@ -23,12 +23,13 @@ import { FIELD, FIELD_WORLD, OBSTACLES } from "./fieldPlaces";
 import { FLIERS, RADII, WALKERS, leastWalking, ringPlaces, rowsBehind, shapePlaces, type Body, type ShapeName } from "./formations";
 import { rippleAt, type Hop } from "./party";
 
-/** Something that everybody does together because Milo has called for it; `yaw` is where the camera looked when he did. */
+/** Something that everybody does together because Milo has called for it; `yaw` is where the camera looked when he did. Of a shape it is told which, and where its middle is. */
 export interface Call {
   kind: "line" | "shape" | "hug";
   at: number;
   yaw: number;
   shape?: ShapeName;
+  middle?: Point2;
 }
 
 /** What they have to know of what goes on in the field. */
@@ -160,6 +161,12 @@ function inland<Spot extends { x: number; z: number }>({ x, z }: Point2, most: n
   out.x = x * share;
   out.z = z * share;
   return out;
+}
+
+/** Where the middle of a shape is when he calls for it here: he himself, or by the sea the spot nearest to him that leaves all of it on the grass. */
+export function middleOf(shape: ShapeName, milo: Point2): Point2 {
+  const wide = Math.max(...shapePlaces(shape).map((place, i) => long(place.x, place.z) + RADII[i]));
+  return inland(milo, FIELD.roam - wide, { x: 0, z: 0 });
 }
 
 /** Puts somebody who is nearer to this spot than that so far off, on the side where they are. Tells whether they were. */
@@ -435,15 +442,12 @@ export class FieldCrowd {
     return WALKERS.map((_, i) => (this.slim[i] > 0 ? { x: this.x[i], z: this.z[i] } : edgeFor(i, this.him)));
   }
 
-  /** Gives everybody a place in a shape with him in the middle, its top the way the camera looks. */
-  private shape(call: Call): void {
-    const places = shapePlaces(call.shape ?? "heart");
+  /** Gives everybody a place in a shape, its top the way the camera looks. */
+  private shape({ yaw, shape = "heart", middle = middleOf(shape, this.him) }: Call): void {
+    const places = shapePlaces(shape);
     this.doing = "shape";
-    // All of it has to be on the grass.
-    const wide = Math.max(...places.map((place, i) => long(place.x, place.z) + RADII[i]));
-    this.middle = inland(this.him, FIELD.roam - wide, { x: 0, z: 0 });
-    const { middle } = this;
-    const [sin, cos] = [Math.sin(call.yaw), Math.cos(call.yaw)];
+    this.middle = middle;
+    const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
     // The picture's up is where the camera looks, its right is on the camera's right.
     const from = this.whereFrom().map(({ x, z }) => {
       const [dx, dz] = [x - middle.x, z - middle.z];
@@ -591,7 +595,7 @@ export class FieldCrowd {
 
   /** To the place they have been given: round him, not through the middle. */
   private goHome(i: number, told: Told, wants: { x: number; z: number }): number {
-    const { middle } = this;
+    const { him, middle } = this;
     let [px, pz] = [this.placeX[i] - middle.x, this.placeZ[i] - middle.z];
     const home = long(px, pz) || 1e-3;
     let [turnX, turnZ] = [0, 0];
@@ -604,10 +608,13 @@ export class FieldCrowd {
       [turnX, turnZ] = [pz * way, -px * way];
     }
     if (this.call?.kind === "hug") {
+      // To him himself: by the sea he does not stand in the middle of them.
+      const [hisX, hisZ] = [him.x - middle.x, him.z - middle.z];
+      const near = long(px - hisX, pz - hisZ) || 1e-3;
       const off = told.now - this.call.at < HUG.back ? HUG.out : -HUG.in;
-      const share = Math.max(0.1, home + off) / home;
-      px *= share;
-      pz *= share;
+      const share = Math.max(0.1, near + off) / near;
+      px = hisX + (px - hisX) * share;
+      pz = hisZ + (pz - hisZ) * share;
     }
     const [dx, dz] = [this.x[i] - middle.x, this.z[i] - middle.z];
     const far = long(dx, dz) || 1e-3;

@@ -86,6 +86,7 @@ const FIELD_EVENTS: Record<FieldEvent["type"], boolean> = {
   "all-here": true,
   hello: true,
   calls: true,
+  waits: true,
   dozes: true,
   wakes: true,
   flowers: true,
@@ -149,6 +150,9 @@ function fieldVisit(): { event: FieldEvent; field: FieldState; at: number }[] {
     const second = i % 20 === 0 ? i / 20 : -1;
     if (second >= 40 && second < 40 + 4 * calls.length && second % 4 === 0) does(callAll(field, calls[second / 4 - 10], 0));
     if (second === 120) does(lookFromAbove(field));
+    // Once he calls for something as he runs, and once more.
+    if (second === 111) does(callAll(field, "hug", 0));
+    if (second === 114) does(callAll(field, "shape", 0));
     // From the third minute on a picture every seventy seconds: faster than anybody runs.
     if (t > 140) open = (t - 140) % 70 < 65 ? ((t - 140) % 70) / 100 : 0;
     if (t > 140 && open === 0) does(sowAgain(field));
@@ -426,6 +430,15 @@ describe("what is said in Friendship Field", () => {
     for (const [n, what] of [[1, /butterfly/], [2, /whale/], [3, /rainbow/]] as const) expect(pictures[n]).toMatch(what);
     // They come round again, and are the same then.
     for (let n = 0; n < 4; n++) expect(fieldWords({ type: "picture", n: n + 4 }, { painted: null })!.line).toBe(pictures[n]);
+  });
+
+  it("whatever has to wait until he stands still tells him so, and what it is", () => {
+    for (const [call, what] of [["heart", /heart/], ["star", /star/], ["smile", /smile/], ["dance", /dance/], ["hug", /hug/]] as const) {
+      const { line } = fieldWords({ type: "waits", call }, { painted: null })!;
+      checkLine(line, 52);
+      expect(line).toMatch(/^Stand still\b/);
+      expect(line).toMatch(what);
+    }
   });
 
   it("whoever is met says who they are, as at the party", () => {

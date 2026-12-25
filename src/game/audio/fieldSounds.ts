@@ -90,6 +90,7 @@ export function fieldSounds(event: FieldEvent, field: FieldState): Sound[] {
     // Told, and not rung.
     case "flowers":
     case "follows":
+    case "waits":
       return [];
   }
 }

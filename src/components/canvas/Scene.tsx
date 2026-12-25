@@ -23,6 +23,7 @@ import { Treasures } from "./collectibles/Treasures";
 import { BlobShadow } from "./effects/BlobShadow";
 import { Particles } from "./effects/Particles";
 import { hasWorked } from "./lib/background";
+import { FRAME } from "./lib/frameOrder";
 import { sharedUniforms } from "./lib/materials";
 import { SceneWorldProvider } from "./lib/sceneWorld";
 import { isWatched, slowFramesCount, tooFewFrames, usePerformanceStore, useQuality } from "./lib/useQuality";
@@ -55,7 +56,7 @@ function GameClock() {
     if (useGameStore.getState().phase === "paused") return;
     runtime.time += Math.min(delta, 0.1);
     sharedUniforms.uTime.value = runtime.time;
-  }, -100);
+  }, FRAME.clock);
 
   return null;
 }
@@ -199,7 +200,7 @@ function WorldScene({ view }: { view: WorldView }) {
           gravity={[0, -PLAYER.gravity, 0]}
           paused={paused}
           interpolate
-          updatePriority={-50}
+          updatePriority={FRAME.physics}
         >
           <Terrain />
           <Solids />

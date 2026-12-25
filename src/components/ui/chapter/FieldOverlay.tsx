@@ -53,9 +53,10 @@ export function Calls({ view, touch }: { view: FieldView; touch: boolean }) {
     <div className="field__calls" role="group" aria-label="Call everybody">
       {CALLS.map((name, i) => {
         const { icon, word, label, tone } = callLook(name, view);
-        const stays = name === "line" ? { "aria-pressed": view.inLine, "data-pressed": view.inLine ? "" : undefined } : undefined;
+        const line = name === "line";
+        const down = line ? view.inLine : name === view.waits;
         return (
-          <Button key={name} tone={tone} className="field__call" aria-label={label} onClick={call(name)} {...stays}>
+          <Button key={name} tone={tone} className="field__call" aria-label={label} aria-pressed={line ? down : undefined} data-pressed={down ? "" : undefined} onClick={call(name)}>
             <Face icon={icon} word={word} keyboard={touch ? null : `${i + 1}`} />
           </Button>
         );

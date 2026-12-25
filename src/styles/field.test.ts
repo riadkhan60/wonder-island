@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { callAll, fieldShot, lookFromAbove, newField, TOGETHER, type FieldState } from "@/game/chapter/field";
-import { FIELD } from "@/game/chapter/fieldPlaces";
+import { FIELD, FIELD_START } from "@/game/chapter/fieldPlaces";
 import { shapePlaces } from "@/game/chapter/formations";
 import { onScreen } from "@/game/logic/onScreen";
 import { roomOn } from "@/components/ui/chapter/fieldView";
@@ -214,7 +214,7 @@ describe("the screen in Friendship Field", () => {
 });
 
 /** A visit when everybody has come, seen the same way as he came. */
-const together: FieldState = { ...newField(0, 0, false), stage: "together", now: 40, since: 6, at: { x: 0, y: 0, z: 0 } };
+const together: FieldState = { ...newField(0, 0, false), stage: "together", now: 40, since: 6, still: 2 };
 
 describe("what everybody makes together", () => {
   it("is seen as a whole: no part of a shape is behind a button, in any window", () => {
@@ -232,7 +232,7 @@ describe("what everybody makes together", () => {
         const hidden = new Set<string>();
         let [top, bottom, left, right] = [high, 0, wide, 0];
         for (const { x, z } of shapePlaces(shape)) for (const y of [0.3, 2]) {
-          const at = onScreen({ x, y, z }, shot, wide / high);
+          const at = onScreen({ x, y: FIELD_START.y + y, z }, shot, wide / high);
           const [across, down] = [((1 + at.x) / 2) * wide, ((1 - at.y) / 2) * high];
           for (const [what, box] of Object.entries(inTheWay)) if (across > box.left && across < box.right && down > box.top && down < box.bottom) hidden.add(what);
           [top, bottom, left, right] = [Math.min(top, down), Math.max(bottom, down), Math.min(left, across), Math.max(right, across)];

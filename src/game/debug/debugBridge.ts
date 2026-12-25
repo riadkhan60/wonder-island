@@ -2,6 +2,8 @@
  * A small window into the running game for automated play-testing and
  * debugging. Only switched on in development, or with `?debug` in the address.
  */
+import { FIELD_WORLD } from "@/game/chapter/fieldPlaces";
+import { PARTY_WORLD } from "@/game/chapter/partyPlaces";
 import { holdJump, input, queueJump } from "@/game/input/input";
 import { layoutStage, MINIGAMES, stageShape } from "@/game/logic/minigames";
 import { useAlbum } from "@/game/state/album";
@@ -113,6 +115,11 @@ export function installDebugBridge(): () => void {
     /** The world Milo is in right now: its stars, friends, steps, heights and so on. */
     get world() {
       return activeWorld();
+    },
+    /** Where he walks about: that world, or a place of the last chapter with friends, heights and a balloon of its own. */
+    get place() {
+      const stage = useGameStore.getState().chapter?.stage;
+      return stage === "party" ? PARTY_WORLD : stage === "field" ? FIELD_WORLD : activeWorld();
     },
     worlds: ALL_WORLDS,
     /** Every game of every world by its id: whose it is, and what it is called. */

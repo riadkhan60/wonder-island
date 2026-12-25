@@ -19,12 +19,14 @@ export interface FieldView {
   near: string | null;
   /** They stand in a line behind him. */
   inLine: boolean;
+  /** What he has called for on his way somewhere, and what begins once he stands still. */
+  waits: "shape" | "hug" | null;
   /** Which shape they make next. */
   next: ShapeName;
 }
 
 export function fieldView(field: FieldState): FieldView {
-  const { stage, call, near, painted } = field;
+  const { stage, call, waits, near, painted } = field;
   const calls = stage === "together";
   return {
     calls,
@@ -33,6 +35,7 @@ export function fieldView(field: FieldState): FieldView {
     above: stage === "rises" || stage === "looks" || stage === "lands",
     near: calls ? near : null,
     inLine: call?.kind === "line",
+    waits: waits?.call ?? null,
     next: nextShape(field),
   };
 }

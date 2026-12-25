@@ -24,6 +24,7 @@ import {
 } from "./field";
 import type { Room } from "@/game/state/runtime";
 import { fieldHeight } from "./fieldGround";
+import { FieldCrowd } from "./fieldCrowd";
 import { FIELD, FIELD_START } from "./fieldPlaces";
 import { FLIERS, WALKERS, shapePlaces } from "./formations";
 
@@ -40,6 +41,8 @@ interface Does {
   tap?: string;
   up?: boolean;
   sow?: boolean;
+  /** They tap on the picture, and on nobody in it. */
+  touch?: boolean;
 }
 
 /** A visit to the field. Who is near him and how much of it is in flower is made up. */
@@ -49,6 +52,8 @@ class Visit {
   now = 100;
   open = 0;
   near: string | null = null;
+  /** Whether they have asked for less motion. */
+  calm = false;
   view = { ...VIEW };
   ready: (world: WorldId) => boolean = () => true;
   readonly events: (FieldEvent & { at: number })[] = [];
@@ -74,7 +79,7 @@ class Visit {
 
   go(seconds: number, does: Does | ((spent: number) => Does) = {}): this {
     for (let i = 0; i < Math.round(seconds * this.fps); i++) {
-      const { way, speed = PLAYER.runSpeed, hop = false, hands = false, busy = false, call, tap, up, sow } = typeof does === "function" ? does(i / this.fps) : i === 0 || typeof does.way === "number" || does.busy || does.hands ? does : {};
+      const { way, speed = PLAYER.runSpeed, hop = false, hands = false, busy = false, call, tap, up, sow, touch = false } = typeof does === "function" ? does(i / this.fps) : i === 0 || typeof does.way === "number" || does.busy || does.hands ? does : {};
       this.now += 1 / this.fps;
       const free = isFieldFree(this.field);
       if (call) this.take(callAll(this.field, call, this.view.yaw));
@@ -87,7 +92,7 @@ class Visit {
         this.milo.y = fieldHeight(this.milo.x, this.milo.z);
         this.milo.yaw = way;
       }
-      const input: FieldInput = { milo: this.milo, hands: hands || hop || way !== undefined, hopped: free && hop, busy, view: this.view, ready: this.ready, near: this.near, open: this.open };
+      const input: FieldInput = { milo: this.milo, hands: hands || hop || way !== undefined, hopped: free && hop, touched: touch, busy, calm: this.calm, view: this.view, ready: this.ready, near: this.near, open: this.open };
       this.take(tickField(this.field, this.now, input));
     }
     return this;
@@ -350,6 +355,65 @@ describe("the four calls", () => {
     expect(visit.of("calls").map(({ call }) => call)).toEqual(["hug", "hug"]);
   });
 
+  it.each([["shape", "heart"], ["hug", "hug"]] as const)("a %s that he calls for on the run waits until he stands still, and begins there", (name, told) => {
+    for (const speed of [PLAYER.runSpeed, 1.5]) {
+      const visit = new Visit().settled().go(1, { way: 0, speed });
+      visit.go(3, (t) => ({ way: 0, speed, call: t === 0 ? name : undefined }));
+      expect(visit.field.call).toBeNull();
+      expect(visit.field.waits?.call).toBe(name);
+      expect(visit.of("calls")).toHaveLength(0);
+      // It is not used up.
+      expect(nextShape(visit.field)).toBe("heart");
+      visit.view = { ...VIEW, yaw: 0.4 };
+      visit.go(0.4);
+      expect(visit.field.call).toMatchObject({ kind: name, yaw: 0.4 });
+      expect(visit.field.waits).toBeNull();
+      expect(visit.of("calls").map(({ call }) => call)).toEqual([told]);
+      // And it is not over in a moment.
+      visit.go(2.5);
+      expect(visit.field.call?.kind).toBe(name);
+    }
+  });
+
+  it("tells him to stand still for it if he runs on, once, and says nothing when he stops at once", () => {
+    const visit = new Visit().settled().go(1, { way: 0 });
+    visit.go(6, (t) => ({ way: 0, call: t === 0 || Math.abs(t - 2) < 0.01 ? "shape" : undefined }));
+    expect(visit.of("waits")).toEqual([{ type: "waits", call: "heart", at: expect.closeTo(visit.spent - 5.4, 0) }]);
+    visit.go(3).go(1, { way: 1 });
+    // Another one is told of again.
+    visit.go(2, (t) => ({ way: 1, call: t === 0 ? "hug" : undefined }));
+    expect(visit.of("waits").map(({ call }) => call)).toEqual(["heart", "hug"]);
+    const stops = new Visit().settled().go(1, { way: 0 }).go(0.3, (t) => ({ way: 0, call: t === 0 ? "hug" : undefined })).go(2);
+    expect(stops.of("waits")).toHaveLength(0);
+    expect(stops.field.call?.kind).toBe("hug");
+  });
+
+  it("waits for what he has called for last, and not once a line, the camera or a card comes in between", () => {
+    const runs = () => new Visit().settled().go(1, { way: 0 });
+    const presses = (visit: Visit, ...calls: CallName[]) => {
+      for (const name of calls) visit.go(0.2, (t) => ({ way: 0, call: t === 0 ? name : undefined }));
+      return visit;
+    };
+    expect(presses(runs(), "shape", "hug").go(1).field.call?.kind).toBe("hug");
+    expect(presses(runs(), "hug", "shape").go(1).field.call?.kind).toBe("shape");
+    // They can cheer as they run.
+    expect(presses(runs(), "hug", "hooray").go(1).field.call?.kind).toBe("hug");
+    const inLine = presses(runs(), "hug", "line");
+    expect(inLine.field.waits).toBeNull();
+    expect(inLine.go(1).field.call?.kind).toBe("line");
+    // Behind him in a line until he stands, and then all round him.
+    const line = presses(presses(runs(), "line").go(2, { way: 0 }), "shape");
+    expect(line.field.call?.kind).toBe("line");
+    expect(line.go(1).field.call?.kind).toBe("shape");
+    const above = presses(runs(), "shape");
+    above.go(0.1, { way: 0, up: true });
+    expect(above.field.waits).toBeNull();
+    expect(above.go(25).of("calls")).toHaveLength(0);
+    const reads = presses(runs(), "shape").go(2, { busy: true });
+    expect(reads.field.call).toBeNull();
+    expect(reads.go(0.2).field.call?.kind).toBe("shape");
+  });
+
   it("one takes the place of another", () => {
     const visit = new Visit().settled();
     visit.go(1, { call: "line" }).go(1, { call: "hug" });
@@ -384,6 +448,7 @@ describe("a rest", () => {
     ["a hop", { hop: true }],
     ["a call", { call: "hooray" }],
     ["a tap", { tap: "pip" }],
+    ["a tap on the grass", { touch: true }],
   ])("%s wakes them as well", (_, does) => {
     const visit = new Visit().settled().go(TOGETHER.naps + 5);
     expect(visit.field.dozes).not.toBeNull();
@@ -405,8 +470,8 @@ describe("a rest", () => {
     expect(heart.of("dozes")).toHaveLength(0);
     expect(heart.go(4).of("dozes")).toHaveLength(1);
     const waits = new Visit();
-    waits.ready = (world) => world !== "snow" || waits.spent > 59;
-    waits.go(60);
+    waits.ready = () => waits.spent > 40;
+    waits.go(50);
     expect(waits.of("dozes")).toHaveLength(0);
   });
 
@@ -455,6 +520,46 @@ describe("the flower picture", () => {
     expect(lands - looks).toBeLessThan(4.5);
     expect(back - rises).toBeLessThan(11);
     expect(isFieldFree(visit.field)).toBe(true);
+  });
+
+  it("comes down for a tap or a key as well, as soon as it has been seen for a moment, however soon he taps", () => {
+    for (const does of [{ touch: true }, { hands: true }] as const)
+      for (const at of [0.2, 2.5, 5]) {
+        const visit = ran(0.75).go(0.2);
+        while (visit.field.stage !== "looks") visit.go(1 / 30);
+        visit.go(at).go(1 / 30, does).go(12);
+        const [, looks, lands] = visit.stages.slice(2).map((one) => one.at);
+        expect(lands - looks, `${JSON.stringify(does)} after ${at} s`).toBeCloseTo(Math.max(3, at), 0);
+      }
+    // Whoever still runs as the picture opens and then lets go has not had enough of it yet; nor has he who taps while the camera goes up.
+    for (const [does, lasts] of [[{ hands: true }, 5], [{ touch: true }, 3]] as const) {
+      const visit = ran(0.75).go(lasts, () => does).go(14);
+      const [, looks, lands] = visit.stages.slice(2).map((one) => one.at);
+      expect(lands - looks, JSON.stringify(does)).toBeGreaterThan(8);
+    }
+  });
+
+  it("may be seen for as long as ever the next time, though he has tapped the last time", () => {
+    const visit = new Visit().settled().go(12, (t) => (t === 0 ? { up: true } : { touch: t > 5 && t < 5.5 }));
+    expect(visit.field.stage).toBe("together");
+    visit.go(20, (t) => (t === 0 ? { up: true } : {}));
+    const [first, next] = [0, 1].map((n) => {
+      const [looks, lands] = ["looks", "lands"].map((wanted) => visit.stages.filter(({ stage }) => stage === wanted)[n].at);
+      return lands - looks;
+    });
+    expect(first).toBeLessThan(4);
+    expect(next).toBeGreaterThan(8);
+  });
+
+  it("lets him go as soon as the camera is behind him again, which is at once for whoever wants less motion", () => {
+    const [usual, calm] = [false, true].map((less) => {
+      const visit = ran(0.75);
+      visit.calm = less;
+      const [, , lands, back] = visit.go(20).stages.slice(2).map(({ at }) => at);
+      return back - lands;
+    });
+    expect(usual).toBeGreaterThan(2);
+    expect(calm).toBeLessThan(0.1);
   });
 
   it("does not open a second time, though all of the field is in flower", () => {
@@ -515,6 +620,18 @@ describe("the flower picture", () => {
     visit.open = 0.7;
     visit.go(20).go(20, { up: true });
     expect(visit.of("picture")).toHaveLength(2);
+  });
+
+  it("shows him the line that they stand in, and does not send them out of it", () => {
+    const visit = ran(0.3).go(5, (t) => ({ way: 0, call: t === 0 ? "line" : undefined })).go(20, { up: true });
+    expect(visit.of("down")).toHaveLength(1);
+    expect(visit.field.call?.kind).toBe("line");
+    expect(visit.of("calls").map(({ call }) => call)).toEqual(["line"]);
+    // Whatever they do round him is over by then.
+    for (const call of ["shape", "hug"] as const) {
+      const round = ran(0.3).go(1, { call }).go(1, { up: true });
+      expect(round.field.call, call).toBeNull();
+    }
   });
 
   it("rings a note now and then as the flowers open, but not over the cheers when all of them do", () => {
@@ -623,13 +740,50 @@ describe("that everybody follows him", () => {
     expect(visit.of("follows")).toHaveLength(1);
     visit.go(20, (t) => ({ way: t < 10 ? Math.PI : 0 }));
     expect(visit.of("follows")).toHaveLength(1);
-    // Nor as long as one family is still missing.
+    // Nor as long as one family is still missing that is worth waiting for.
     const waits = new Visit();
     waits.ready = (world) => world !== "snow";
-    waits.settled().go(20, (t) => ({ way: t < 10 ? Math.PI : 0 }));
+    waits.go(21, (t) => ({ way: t < 10 ? Math.PI : 0 }));
     expect(waits.of("follows")).toHaveLength(0);
     const again = new Visit(30, { followed: true }).settled().go(20, (t) => ({ way: t < 10 ? Math.PI : 0 }));
     expect(again.of("follows")).toHaveLength(0);
+  });
+});
+
+describe("a family that is long in coming", () => {
+  /** On a slow phone the last of them can take most of a minute to be got ready. */
+  const without = (late: WorldId) => {
+    const visit = new Visit();
+    visit.ready = (world) => world !== late;
+    return visit;
+  };
+
+  it("holds nobody else up: after a while they nap, follow him and are told of the flowers without them", () => {
+    const visit = without("reef").go(16, { way: 0, speed: 2 });
+    expect([...visit.of("flowers"), ...visit.of("follows"), ...visit.of("dozes")]).toHaveLength(0);
+    visit.open = 0.1;
+    visit.go(8, { way: 0, speed: 2 });
+    expect(visit.of("flowers").map(({ n }) => n)).toEqual([1]);
+    visit.go(12, { way: 2 });
+    expect(visit.of("follows")).toHaveLength(1);
+    visit.go(30);
+    expect(visit.of("dozes")).toHaveLength(1);
+    // But nobody says that everybody is there.
+    expect(visit.of("all-here")).toHaveLength(0);
+  });
+
+  it("is told of once it is there, and not in one breath with anything else", () => {
+    const visit = without("reef").go(26, { way: 0, speed: 2 });
+    visit.ready = () => true;
+    visit.go(4, { way: 0, speed: 2 });
+    expect(visit.of("all-here")).toHaveLength(0);
+    // Just now he has heard of the flowers.
+    visit.open = 0.1;
+    visit.go(12, { way: 0, speed: 2 });
+    const [flowers, all] = [visit.of("flowers")[0].at, visit.of("all-here")[0].at];
+    expect(flowers).toBeLessThan(all);
+    expect(all - flowers).toBeGreaterThan(4.9);
+    expect(visit.of("all-here")).toHaveLength(1);
   });
 });
 
@@ -775,6 +929,41 @@ describe("the camera", () => {
           expect(looking(shot)[1]).toBeLessThan(-0.85);
         }
       }
+  });
+
+  it.each(["heart", "star", "smile", "dance"] as const)("shows all of a %s, and Milo, when he calls for it by the sea and they can only make it beside him", (shape) => {
+    const room = { left: 0.2, right: 0.8, top: 0.13, bottom: 0.8 };
+    for (const [out, yaw] of [[72, 0.7], [80, Math.PI], [88, -2], [95, 2.4]]) {
+      const visit = new Visit().settled();
+      const crowd = new FieldCrowd();
+      visit.view = { ...VIEW, yaw };
+      Object.assign(visit.milo, { x: out * Math.sin(2), z: out * Math.cos(2) });
+      visit.milo.y = fieldHeight(visit.milo.x, visit.milo.z);
+      visit.go(0.5);
+      const told = () => ({ now: visit.now, came: visit.field.came, call: visit.field.call, cheered: -Infinity, hops: [], tapped: null, dozes: null, woke: -Infinity });
+      crowd.go(told(), visit.milo, 1 / 30);
+      crowd.settle(visit.milo);
+      while (nextShape(visit.field) !== shape) visit.go(1, { call: "shape" });
+      for (let i = 0; i < 7 * 30; i++) {
+        visit.go(1 / 30, i === 0 ? { call: "shape" } : {});
+        crowd.go(told(), visit.milo, 1 / 30);
+      }
+      expect(visit.field.call?.shape).toBe(shape);
+      for (const aspect of [1280 / 720, 390 / 664]) {
+        const shot = at(visit.field, aspect, false, room);
+        const outside = (all: readonly { x: number; y: number; z: number }[]) =>
+          all.filter(({ x, y, z }) =>
+            [y + 0.1, y + 1.6].some((high) => {
+              const point = seen({ x, y: high, z }, shot, aspect);
+              const [across, down] = [(1 + point.x) / 2, (1 - point.y) / 2];
+              return across < room.left - 0.015 || across > room.right + 0.015 || down < room.top - 0.015 || down > room.bottom + 0.015;
+            }),
+          ).length;
+        const where = `${out} m out, ${aspect.toFixed(2)}`;
+        expect(outside(crowd.figures.slice(0, WALKERS.length)), where).toBe(0);
+        expect(outside([visit.milo]), `Milo, ${where}`).toBe(0);
+      }
+    }
   });
 
   it("goes softly from one shape to the next, however soon he calls for it, and is there at once for whoever wants less motion", () => {

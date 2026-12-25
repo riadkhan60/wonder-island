@@ -27,106 +27,8 @@ module.exports = async (page, h) => {
   const homes = process.env.HOMES || '';
   const home = /^\d+$/.test(homes) ? ISLANDS.slice(1, 1 + +homes) : homes.split(',').filter(Boolean);
   const tag = `rescue-all-${page.viewportSize().width}`;
-  const begun = Date.now();
-  const minutes = () => `${((Date.now() - begun) / 60000).toFixed(1)} min`;
-  const wrong = [];
-  const oops = (...words) => { wrong.push(words.join(' ')); h.log('  WRONG:', ...words); };
   if (process.env.SLOW) { const client = await page.context().newCDPSession(page); await client.send('Emulation.setCPUThrottlingRate', { rate: +process.env.SLOW }); }
-
-  /** Presses a button of the page as a child does: in its middle, where it is, once it is there and nothing lies over it. Some of them never quite stand still, and Playwright's own click waits for that. */
-  const press = async (selector, { text, wait = 8000 } = {}) => {
-    const button = (text ? page.locator(selector, { hasText: text }) : page.locator(selector)).first();
-    for (const until = Date.now() + wait; Date.now() < until; await h.wait(120)) {
-      const at = await button.evaluate((el) => {
-        if (el.disabled) return null;
-        el.scrollIntoView({ block: 'nearest' });
-        const { left, top, width, height } = el.getBoundingClientRect();
-        const [x, y] = [left + width / 2, top + height / 2];
-        return width > 0 && el.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
-      }, null, { timeout: 1000 }).catch(() => null);
-      if (!at) continue;
-      if (touch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
-      return true;
-    }
-    return false;
-  };
-  const act = async () => { if (touch) await press('.pad__talk', { wait: 4000 }); else await page.keyboard.press('KeyE', { delay: 90 }); await h.wait(500); };
-  /** Listens to a friend to the end and says yes. */
-  const listen = async (who) => {
-    await until((id) => window.__WONDER__.game.getState().nearbyNpc === id, who, 6000);
-    await act();
-    const lines = [];
-    for (let i = 0; i < 12; i++) {
-      const line = await W(() => { const { dialog } = window.__WONDER__.game.getState(); return dialog && dialog.script.lines[dialog.index]; });
-      if (!line) break;
-      if (lines.at(-1) !== line) lines.push(line);
-      await h.wait(700);
-      await press('.bubble__next', { wait: 3000 });
-      await h.wait(500);
-    }
-    h.log(`  ${who}: ${lines.join(' / ') || 'SAYS NOTHING'}`);
-    return lines.length > 0;
-  };
-  const walk = (x, z, within = 0.8, timeout = 25) => W(([a, b, w, t]) => window.__WONDER__.walkTo(a, b, { within: w, timeout: t, run: true, hop: true }), [x, z, within, timeout]);
-  const where = () => W(() => { const { chapter, phase, flight, worldReady } = window.__WONDER__.game.getState(); return { at: chapter ? chapter.stage : window.__WONDER__.world.id, phase, there: worldReady && flight === null }; });
-  const arrives = (at, most = 90000) => until((to) => { const { chapter, flight, worldReady } = window.__WONDER__.game.getState(); return worldReady && flight === null && (chapter ? chapter.stage : window.__WONDER__.world.id) === to; }, at, most);
-  const saved = () => W(() => window.__WONDER__.progress.getState().progress.chapter);
-  /** From the balloon's card, wherever that is opened from, to another place. */
-  const ticket = async (name) => {
-    if (!(await press('.sheet--worlds .world__tile', { text: name }))) oops('no ticket to', name);
-  };
-  /** What the page itself keeps an eye on in every frame: what happens, how fast the picture turns, and how much is drawn. After the page has been loaded again it has to be told once more. */
-  const watch = () => W((spent) => {
-    const { runtime, events, game } = window.__WONDER__;
-    const seen = (window.__SEEN__ = { events: [], quick: 0, over: 0, cuts: 0, calls: 0, triangles: 0, where: '', most: '', spent: [], counted: 0 });
-    const place = (chapter) => `${chapter.stage} ${chapter.sea ? `${chapter.sea.phase} ${chapter.sea.show?.kind ?? ''} ${chapter.sea.target}` : chapter.party.stage}`;
-    for (const kind of ['sea-event', 'party-event', 'chapter']) events.on(kind, (event) => seen.events.push({ ...event, kind, at: runtime.time }));
-    let last = null;
-    let before = 0;
-    const look = () => {
-      requestAnimationFrame(look);
-      const now = window.__WONDER__.camera();
-      if (!now || last?.t === runtime.time) return;
-      const { chapter, flight, phase } = game.getState();
-      const open = chapter && flight === null && phase === 'playing';
-      if (open && last?.open && runtime.time - last.t < 0.099) {
-        const dt = runtime.time - last.t;
-        const yaw = Math.atan2(Math.sin(now.yaw - last.yaw), Math.cos(now.yaw - last.yaw));
-        const quick = Math.hypot(yaw, now.down - last.down) / dt;
-        const move = Math.hypot(now.x - last.x, now.y - last.y, now.z - last.z) / dt;
-        // Somewhere else from one frame to the next is a cut, and no whipping round.
-        if (move > 90 && move > 8 * before) seen.cuts++;
-        else if (quick > seen.quick) { seen.quick = quick; seen.where = place(chapter); }
-        if (move <= 90 && quick > Math.PI) seen.over += dt;
-        before = move;
-      }
-      last = { ...now, t: runtime.time, open };
-      if (!open) return;
-      const { drawCalls, triangles } = window.__WONDER__.stats();
-      seen.calls = Math.max(seen.calls, drawCalls);
-      if (triangles <= seen.triangles) return;
-      // Counted anew when there is a hundredth more than in the picture that was counted last, or a slow rise would go by unseen.
-      if (spent && triangles > 1.01 * seen.counted) {
-        seen.counted = triangles;
-        seen.spent = window.__WONDER__.breakdown().filter(({ picture }) => picture > 0).sort((a, b) => b.picture - a.picture).slice(0, 14).map(({ name, picture }) => `${name || '?'} ${Math.round(picture)}`);
-      }
-      seen.triangles = triangles;
-      seen.most = place(chapter);
-    };
-    requestAnimationFrame(look);
-  }, process.env.SPENT === '1');
-  /** What was seen since the last report. */
-  const report = async (what) => {
-    const { quick, over, cuts, calls, triangles, where: at, most, spent } = await W(() => {
-      const seen = window.__SEEN__;
-      const now = { ...seen, events: null };
-      Object.assign(seen, { quick: 0, over: 0, cuts: 0, calls: 0, triangles: 0, where: '', most: '', spent: [], counted: 0 });
-      return now;
-    });
-    h.log(`${what}: the picture turns at ${Math.round((quick * 180) / Math.PI)} degrees a second at the most (${at}), ${cuts} cuts, up to ${calls} draw calls and ${Math.round(triangles)} triangles (${most})`);
-    if (spent.length) h.log(`  ${spent.join(', ')}`);
-    if (over > 0) oops(`the picture whips round for ${over.toFixed(2)} s in ${at}`);
-  };
+  const { press, act, listen, walk, where, arrives, saved, ticket, watch, report, before, oops, wrong, minutes } = require('../chapter')(page, h);
 
   // Everybody is home at the airfield but for the thanks: so Suki has something to say.
   const early = parts.includes('invite');
@@ -143,7 +45,7 @@ module.exports = async (page, h) => {
   await watch();
 
   if (early) {
-    const suki = await W(() => { const { x, z, yaw } = window.__WONDER__.world.npc('suki'); return { x: x + Math.sin(yaw) * 2, z: z + Math.cos(yaw) * 2 }; });
+    const suki = await before('suki');
     h.log('to Suki:', await walk(suki.x, suki.z, 1, 60));
     await listen('suki');
     await h.wait(900);
@@ -209,7 +111,7 @@ module.exports = async (page, h) => {
           h.log('  left:', await arrives('airfield'), JSON.stringify(await saved()));
           await h.wait(1200);
           await cards();
-          const spot = await W(() => { const { x, z, yaw } = window.__WONDER__.world.npc('suki'); return { x: x + Math.sin(yaw) * 2, z: z + Math.cos(yaw) * 2 }; });
+          const spot = await before('suki');
           h.log('  to Suki:', await walk(spot.x, spot.z, 1, 60));
           await listen('suki');
           h.log('  over the sea again:', await arrives('sea'));
@@ -347,7 +249,8 @@ module.exports = async (page, h) => {
     const all = await until(() => document.querySelectorAll('.finale__credits button').length === 213, null, 20000);
     h.log('  names on the last card:', await page.locator('.finale__credits button').count(), 'the picture:', await W(() => !!document.querySelector('.finale img, .finale canvas')));
     if (!all) oops('not everybody is named on the last card');
-    await press('.finale__back .btn');
+    // The big button leads on to Friendship Field (see friendship-field.js); the quiet cross goes back to the party.
+    await press('.finale__close');
     h.log('back at the party:', await atStage('party', 40000), JSON.stringify(await saved()));
     if (!(await saved()).photo) oops('the photograph is not kept');
     await h.wait(6000);
@@ -361,8 +264,9 @@ module.exports = async (page, h) => {
   if (parts.includes('after')) {
     // Away by the balloon, and back to the party by its ticket; and over the sea once more for fun, with every cloud asleep again, and nothing is lost by it.
     if ((await where()).at !== 'party') { await W(() => window.__WONDER__.game.getState().takeOff('party')); await arrives('party'); await atStage('party', 40000); }
-    h.log('to Suki:', await walk(-6.4, 9.6, 0.9, 30));
-    await listen('suki');
+    const amelia = await before('amelia');
+    h.log('to Amelia:', await walk(amelia.x, amelia.z, 0.9, 40));
+    await listen('amelia');
     h.log('once more over the sea:', await arrives('sea'), 'asleep again:', await W(() => Object.values(window.__WONDER__.game.getState().chapter.sea.islands).filter(({ stage: how }) => how === 'asleep').length), 'and still home:', (await saved()).home.length);
     await h.wait(4000);
     await h.shot(`${tag}-again`);

@@ -19,6 +19,7 @@ import { Milo } from "../characters/Milo";
 import { Particles } from "../effects/Particles";
 import { spawnBurst } from "../effects/particleBus";
 import { DETAIL_TOLERANCE, sightScale } from "../lib/detail";
+import { FRAME } from "../lib/frameOrder";
 import { sharedUniforms, softMaterial } from "../lib/materials";
 import { SceneWorldProvider } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
@@ -44,8 +45,6 @@ import { seaSparkles } from "./seaSparkles";
 import { SnoreMeshes } from "./snoreMeshes";
 
 const SCENE = { world: SEA_WORLD, look: SEA_LOOK };
-/** Before anything is drawn. */
-const FIRST = -60;
 /** The bed of the sea lies a little under the feet of the islands. */
 const UNDER = 0.02;
 
@@ -107,7 +106,7 @@ function SeaFlight({ shown }: { shown: SeaShown }) {
     // It looks where the flight is, not where a finger on the picture draws it, and nothing here is in Milo's way.
     input.cameraDragX = input.cameraDragY = input.cameraZoom = 0;
     sharedUniforms.uFocusRadius.value = 0;
-  }, FIRST);
+  }, FRAME.rules);
 
   return (
     <group ref={milo} name="Milo aboard">
