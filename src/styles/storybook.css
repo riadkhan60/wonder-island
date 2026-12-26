@@ -367,11 +367,11 @@
     white-space: nowrap;
   }
 
-  /* Small phones: the three of them have to stand side by side. */
+  /* Small phones: the three of them have to stand side by side, with big letters as well. */
   @media (max-width: 24rem) {
     .story__turn {
-      min-block-size: 3.75rem;
-      min-inline-size: 3.75rem;
+      min-block-size: clamp(60px, 19vw, 3.75rem);
+      min-inline-size: clamp(60px, 19vw, 3.75rem);
     }
 
     .story__turn--back {
@@ -391,6 +391,8 @@
   /* No room for its words, in a low window or with big letters: its picture says what it does. */
   @media (max-width: 19.5rem), (min-aspect-ratio: 5/4) and (max-height: 34rem) {
     .story__read {
+      min-block-size: clamp(60px, 19vw, 3.75rem);
+      min-inline-size: clamp(60px, 19vw, 3.75rem);
       padding: 0;
       border-radius: 50%;
     }

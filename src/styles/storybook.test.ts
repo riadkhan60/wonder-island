@@ -117,8 +117,9 @@ describe("a page of the storybook", () => {
 
   it("keeps its buttons apart and on the screen for whoever has bigger letters, up to half as big again", () => {
     const wrong: string[] = [];
+    // The narrowest is a phone that is folded shut.
     for (const letters of [20, 24])
-      for (const [wide, high] of WINDOWS) {
+      for (const [wide, high] of [[280, 653], ...WINDOWS]) {
         const page = bookIn(wide, high, { left: 12, top: 12, right: 12, bottom: 12 }, letters);
         for (const one of BUTTONS) {
           const { left, right, top, bottom } = page[one];
