@@ -11,6 +11,8 @@ export type IconName =
   | "close"
   | "check"
   | "next"
+  | "back"
+  | "everyone"
   | "home"
   | "gear"
   | "music"
@@ -20,6 +22,7 @@ export type IconName =
   | "restart"
   | "jump"
   | "book"
+  | "stories"
   | "expand"
   | "family"
   | "look"
@@ -138,6 +141,18 @@ const bigBall = (
   </>
 );
 
+/** A pop-up book: open, with a bunny standing up out of its fold. */
+const popUpBook = (
+  <>
+    <path d="M13.3 9.6C12 7.6 11.3 5.2 11.9 3.4M18.7 9.6C20 7.6 20.7 5.2 20.1 3.4" {...stroke} strokeWidth={3.2} />
+    <circle cx="16" cy="12.8" r="5.3" fill="currentColor" />
+    <circle cx="13.9" cy="12.6" r="1.1" fill="var(--icon-cut, #fff)" />
+    <circle cx="18.1" cy="12.6" r="1.1" fill="var(--icon-cut, #fff)" />
+    <path d="M3 17.2c4.6-1.2 9.4-.7 13 2 3.6-2.7 8.4-3.2 13-2v10.4c-4.6-1.1-9.4-.6-13 1.9-3.6-2.5-8.4-3-13-1.9Z" fill="currentColor" stroke="var(--icon-cut, #fff)" strokeWidth={1.7} strokeLinejoin="round" />
+    <path d="M16 21.6v5.4" fill="none" stroke="var(--icon-cut, #fff)" strokeWidth={1.5} strokeLinecap="round" />
+  </>
+);
+
 /** A building brick seen from a corner, its top face light, low on the left: room is left over it for a plus or a minus. */
 const brick = (
   <>
@@ -225,6 +240,21 @@ const ICONS: Record<IconName, ReactNode> = {
   close: <path d="M9 9 23 23M23 9 9 23" {...stroke} strokeWidth={5} />,
   check: <path d="M7 17.5 13.5 23.5 25 10" {...stroke} strokeWidth={5} />,
   next: <path d="M7 16H24M17 8.5 24.5 16 17 23.5" {...stroke} strokeWidth={5} />,
+  back: <path d="M25 16H8M15 8.5 7.5 16 15 23.5" {...stroke} strokeWidth={5} />,
+  // Four animals, each with its two ears.
+  everyone: (
+    <g fill="currentColor">
+      {[8.8, 23.2].flatMap((x) =>
+        [10.4, 24.4].map((y) => (
+          <g key={`${x} ${y}`}>
+            <circle cx={x} cy={y} r="5.1" />
+            <circle cx={x - 3.9} cy={y - 4.5} r="2.3" />
+            <circle cx={x + 3.9} cy={y - 4.5} r="2.3" />
+          </g>
+        )),
+      )}
+    </g>
+  ),
   home: (
     <>
       <path d="M4.5 15.5 16 5.5 27.5 15.5" {...stroke} strokeWidth={4.5} />
@@ -297,6 +327,7 @@ const ICONS: Record<IconName, ReactNode> = {
       <path d="M27 8.5a3 3 0 0 0-3-3h-6.5v20H24a3 3 0 0 1 3 2Z" {...soft} strokeWidth={2} />
     </>
   ),
+  stories: popUpBook,
   expand: <path d="M6 12.5V6h6.5M19.5 6H26v6.5M26 19.5V26h-6.5M12.5 26H6v-6.5" {...stroke} strokeWidth={4.4} />,
   family: (
     <>

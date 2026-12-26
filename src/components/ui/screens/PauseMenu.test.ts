@@ -1,14 +1,23 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useGameStore } from "@/game/state/gameStore";
 import { PauseMenu } from "./PauseMenu";
 
 const shown = vi.hoisted(() => ({ chapter: null as { stage: "sea" | "party" | "field" } | null, touch: false }));
 vi.mock("@/game/state/gameStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/gameStore")>();
-  return { ...real, useGameStore: (pick: (state: unknown) => unknown) => pick({ ...real.useGameStore.getInitialState(), chapter: shown.chapter }) };
+  const { setState, getState } = real.useGameStore;
+  return { ...real, useGameStore: Object.assign((pick: (state: unknown) => unknown) => pick({ ...real.useGameStore.getInitialState(), chapter: shown.chapter }), { setState, getState }) };
 });
 vi.mock("../hooks/useTouchMode", () => ({ useTouchMode: () => shown.touch }));
+/** The card as it is, with what it does once a choice is made remembered. */
+const card = vi.hoisted(() => ({ onClose: null as ((choice: string) => void) | null }));
+vi.mock("../kit/Modal", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../kit/Modal")>();
+  const { createElement: make } = await import("react");
+  return { ...real, Modal: (props: Parameters<typeof real.Modal>[0]) => ((card.onClose = props.onClose), make(real.Modal, props)) };
+});
 
 /** What the card says about how to play, a line each. */
 function help(): string[] {
@@ -57,5 +66,33 @@ describe("the pause card's help", () => {
     // Every one of the plane's buttons, and nothing that is not on the screen there.
     expect(lines.join(" ")).toMatch(/arrows.*Up.*Down.*Loop/);
     expect(lines.join(" ")).not.toMatch(/stick|walk|jump|hop|look around/i);
+  });
+});
+
+describe("the pause card's choices", () => {
+  /** The choices from the first to the last: what each is called, and the word it hands on. */
+  const choices = () =>
+    [...renderToStaticMarkup(createElement(PauseMenu)).matchAll(/<button[^>]*value="([^"]*)"[^>]*>(.*?)<\/button>/g)].map(([, value, inside]) => ({
+      value,
+      words: inside.replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]*>/g, ""),
+    }));
+
+  it("are to play on, the two books, the settings and the title screen", () => {
+    expect(choices().map(({ words }) => words)).toEqual(["Keep playing", "Storybook", "Sticker book", "Settings", "Main menu"]);
+  });
+
+  it("each lead where they say, and any other way out of the card leads back to the game", () => {
+    const after = (words: string | null) => {
+      useGameStore.setState({ phase: "paused", panel: null });
+      card.onClose!(words === null ? "" : choices().find((choice) => choice.words === words)!.value);
+      const { phase, panel } = useGameStore.getState();
+      return [phase, panel];
+    };
+    expect(after("Storybook")).toEqual(["paused", "storybook"]);
+    expect(after("Sticker book")).toEqual(["paused", "goals"]);
+    expect(after("Settings")).toEqual(["paused", "settings"]);
+    expect(after("Main menu")).toEqual(["menu", null]);
+    expect(after("Keep playing")).toEqual(["playing", null]);
+    expect(after(null)).toEqual(["playing", null]);
   });
 });

@@ -68,7 +68,7 @@ export function MainMenu() {
             <Icon name="play" />
             {returning ? (
               <>
-                {/* On the narrowest short screens the round Worlds button only fits beside the short word. */}
+                {/* On narrow short screens the two round buttons only fit beside the short word. */}
                 <span className="menu__play-long">Keep playing</span>
                 <span className="menu__play-short">Play</span>
               </>
@@ -79,6 +79,10 @@ export function MainMenu() {
           <Button tone="sky" className="menu__worlds" aria-label="Worlds" onClick={() => openPanel("worlds")}>
             <Icon name="balloon" />
             <span>Worlds</span>
+          </Button>
+          <Button tone="lilac" className="menu__stories" aria-label="Storybook" onClick={() => openPanel("storybook")}>
+            <Icon name="stories" />
+            <span>Storybook</span>
           </Button>
         </div>
 

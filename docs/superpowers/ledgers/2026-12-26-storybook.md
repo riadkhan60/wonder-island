@@ -30,3 +30,38 @@ Plan: `docs/superpowers/plans/2026-12-26-storybook.md`. Design: `docs/superpower
 - Ruling: a dragonfly's wings are held up, turned to the reader and a quarter shorter in the
   book, and she is seen from the side — flat out, as in the air, they were four thin lines, and
   the face between them was tiny — if wrong, one constant in `figures.ts`.
+
+## The open book (task 5)
+
+- The parts are called other things than in the plan: `StoryWords.tsx` is what is written on a page
+  (profile and tale), `StoryPicture.tsx` the picture with what stands in for it, `ClosedBook.tsx` the
+  cover, `StorybookPanel.tsx` the window that fetches the book, and `readAloud.ts` does the reading,
+  as a class that tests can use without a page.
+- Ruling: a book of two pages in a wide window (picture and profile left, story right, the fold in
+  the middle), and a picture over its words in a high one — it is how picture books lie, and how a
+  phone is held — if wrong, two blocks in `storybook.css`.
+- Ruling: on a phone held sideways the picture has the left page to itself, every button stands at an
+  edge where a thumb is, and "Read to me" is a picture only (its words are still there to be heard);
+  the list of everybody has no heading there, and the islands stand in its place — half the screen
+  was buttons and headings before — if wrong, one block each.
+- Ruling: what an animal says is a speech bubble under the picture with its tail towards it, and
+  there is no other bubble in the picture — the same words twice would be read twice.
+- Ruling: a sentence to a line, as in first readers.
+- Ruling: the picture is drawn at up to twice the pixels at every quality, and only while something
+  in it moves — it is small, and stands still most of the time — if it is too much for a phone, one
+  number in `Stage.tsx`.
+- Ruling: a page turns every 320 ms at most, and a held arrow key turns one page.
+- Ruling: opening the list stops the reading; whoever is chosen there is read about if somebody was
+  being read about before.
+- Ruling: saying hello to an animal is only spoken while nobody is being read to; the hop and its
+  sound are there always.
+- Ruling: the title screen has the islands and the storybook as two picture tiles under "Play", and
+  beside it on a low screen; the pause card has its four other choices two by two — a row more would
+  not have fitted on small phones. On those the pause card's help gives way or is scrolled: it ran
+  out of the card there even before.
+- Ruling: the storybook has a picture of its own (a bunny standing up out of a book), since the plain
+  book has always meant the sticker book.
+- Ruling: whatever sticks out over the edge of a card is part of the card: a tap on the arrow at the
+  side of the book must not put the book away in browsers that do not know `closedby` (`isOutside`).
+- Ruling: in a wide window that is not a big one, a long profile is scrolled rather than that the
+  picture gets less than 12rem — on 700×560 the longest left 118 px of picture.

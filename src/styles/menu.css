@@ -221,17 +221,45 @@
     clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 50%, 100% 100%, 0 100%, 0.6em 50%);
   }
 
-  /* The big Play button, and under it the way to the other worlds. */
+  /* The big Play button, and under it the ways to the other worlds and into the storybook: side by side, and together as wide as Play. */
   .menu__go {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 0.7rem;
   }
 
   /* Never wider than the column it stands in, so it cannot slide off the screen. */
   .menu__play {
+    grid-column: 1 / -1;
     min-inline-size: min(17rem, 78vw, 100cqi);
+  }
+
+  /* A big picture, with its word underneath. */
+  .menu__worlds,
+  .menu__stories {
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.45rem 0.4rem 0.5rem;
+    font-size: 1.25rem;
+  }
+
+  .menu__worlds .icon,
+  .menu__stories .icon {
+    inline-size: 2.1rem;
+    block-size: 2.1rem;
+  }
+
+  @media (min-width: 24rem) and (min-height: 42rem) {
+    .menu__worlds,
+    .menu__stories {
+      font-size: 1.375rem;
+    }
+
+    .menu__worlds .icon,
+    .menu__stories .icon {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
   }
 
   .menu__summary {
@@ -294,17 +322,21 @@
     }
 
     /*
-     * No room for two rows of buttons: the balloon moves next to Play and keeps only its picture.
-     * On the smallest phones the pair is wider than the name above it; "safe" then lines it up
-     * with the left edge instead of letting Play slide off the screen.
+     * No room for two rows of buttons: the balloon and the book move next to Play and keep only
+     * their pictures. On many phones the three are wider than the name above them; "safe" then
+     * lines them up with the left edge instead of letting Play slide off the screen.
      */
     .menu__go {
-      flex-direction: row;
+      grid-template-columns: auto auto auto;
       align-self: safe center;
-      gap: 0.7rem;
     }
 
-    .menu__worlds {
+    .menu__play {
+      grid-column: auto;
+    }
+
+    .menu__worlds,
+    .menu__stories {
       --drop: 7px;
       min-block-size: 4.5rem;
       min-inline-size: 4.5rem;
@@ -312,11 +344,13 @@
       border-radius: 50%;
     }
 
-    .menu__worlds span {
+    .menu__worlds span,
+    .menu__stories span {
       display: none;
     }
 
-    .menu__worlds .icon {
+    .menu__worlds .icon,
+    .menu__stories .icon {
       inline-size: 2.4rem;
       block-size: 2.4rem;
     }
@@ -368,10 +402,10 @@
     display: none;
   }
 
-  @media (max-height: 31rem) and (max-width: 25rem) {
-    /* As wide as the row allows once the round Worlds button and the gap beside it are counted. */
+  @media (max-height: 31rem) and (max-width: 31rem) {
+    /* As wide as the row allows once the two round buttons and the gaps beside them are counted. */
     .menu__play {
-      min-inline-size: min(17rem, 100vw - 7rem);
+      min-inline-size: min(17rem, 100vw - 13rem);
     }
 
     .menu__play-long {
@@ -447,7 +481,8 @@
         play-breathe 2.6s ease-in-out 2.2s infinite;
     }
 
-    .menu__worlds {
+    .menu__worlds,
+    .menu__stories {
       animation: fade-in 300ms ease-out 1300ms backwards;
     }
   }

@@ -23,7 +23,8 @@ export function PauseMenu() {
   const titleId = useId();
 
   const onClose = (choice: string) => {
-    if (choice === "book") openPanel("goals");
+    if (choice === "storybook") openPanel("storybook");
+    else if (choice === "book") openPanel("goals");
     else if (choice === "settings") openPanel("settings");
     else if (choice === "menu") quitToMenu();
     else resume();
@@ -37,6 +38,10 @@ export function PauseMenu() {
             <Icon name="play" />
             Keep playing
           </Button>
+          <Button type="submit" value="storybook" tone="lilac">
+            <Icon name="stories" />
+            Storybook
+          </Button>
           <Button type="submit" value="book" tone="sun">
             <Icon name="book" />
             Sticker book
@@ -45,7 +50,7 @@ export function PauseMenu() {
             <Icon name="gear" />
             Settings
           </Button>
-          <Button type="submit" value="menu" tone="cloud" className="sheet__last">
+          <Button type="submit" value="menu" tone="cloud">
             <Icon name="home" />
             Main menu
           </Button>

@@ -62,6 +62,13 @@ export class ReadAloud {
     else if (this.page) this.read(this.page);
   }
 
+  /** No page is seen for a while. Whoever was being read to is read the one they come to next. */
+  lookAway(): void {
+    const { goesOn } = this;
+    this.close();
+    this.goesOn = goesOn;
+  }
+
   close(): void {
     this.hush();
     this.page = null;

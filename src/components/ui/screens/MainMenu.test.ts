@@ -1,7 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useGameStore } from "@/game/state/gameStore";
 import type { WorldId } from "@/game/world/types";
+import type { ButtonProps } from "../kit/Button";
 import { MainMenu } from "./MainMenu";
 
 /**
@@ -16,9 +18,18 @@ vi.mock("@/game/state/progressStore", async (importOriginal) => {
   return { ...real, useWorld: () => getWorld(shown.world) };
 });
 
+/** The buttons, each as it is but remembered in the order in which they are met. */
+const buttons = vi.hoisted(() => ({ all: [] as unknown[] }));
+vi.mock("../kit/Button", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../kit/Button")>();
+  const { createElement: make } = await import("react");
+  return { ...real, Button: (props: ButtonProps) => (buttons.all.push(props), make(real.Button, props)) };
+});
+
 /** The title screen as text, while Milo is in the given world. */
 function titleScreen(world: WorldId): string {
   shown.world = world;
+  buttons.all = [];
   return renderToStaticMarkup(createElement(MainMenu));
 }
 
@@ -42,5 +53,37 @@ describe("the title screen's card of keys", () => {
 
     expect(html).toContain("Stardust Moon");
     expect(spaceKeyWords(html)).toBe("Jump");
+  });
+});
+
+describe("the title screen's three ways on", () => {
+  beforeEach(() => useGameStore.setState(useGameStore.getInitialState(), true));
+
+  /** The words and names of the big buttons, in the order in which they are met. */
+  const ways = (html: string) => {
+    const go = html.slice(html.indexOf('class="menu__go"'));
+    return [...go.slice(0, go.indexOf("</div>")).matchAll(/<button[^>]*>.*?<\/button>/g)].map(([button]) => ({
+      name: button.match(/aria-label="([^"]*)"/)?.[1] ?? null,
+      words: button.replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]*>/g, ""),
+    }));
+  };
+
+  it("are playing, the worlds and the storybook, which keep their names where a small screen shows only their pictures", () => {
+    expect(ways(titleScreen("forest"))).toEqual([
+      { name: null, words: "Play" },
+      { name: "Worlds", words: "Worlds" },
+      { name: "Storybook", words: "Storybook" },
+    ]);
+  });
+
+  it("each open what they say", () => {
+    titleScreen("forest");
+    const press = (name: string) => (buttons.all as ButtonProps[]).find((button) => button["aria-label"] === name)!.onClick!({} as never);
+    press("Storybook");
+    expect(useGameStore.getState().panel).toBe("storybook");
+    press("Worlds");
+    expect(useGameStore.getState().panel).toBe("worlds");
+    // Still at the title: closing the book leads back to it.
+    expect(useGameStore.getState().phase).toBe("menu");
   });
 });

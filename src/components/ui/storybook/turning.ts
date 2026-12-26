@@ -31,6 +31,24 @@ export function createSwipe(): Swipe {
   };
 }
 
+/** Whether it is time for the next turn: `ms` milliseconds have to go by between two. */
+export function createPace(ms: number): (now: number) => boolean {
+  let last = -Infinity;
+  return (now) => {
+    if (now - last < ms) return false;
+    last = now;
+    return true;
+  };
+}
+
+/** Which of the islands in a row comes with a key, round the ends of the row; null for any other key. */
+export function tabAfter(key: string, at: number, count: number): number | null {
+  if (key === "ArrowRight") return (at + 1) % count;
+  if (key === "ArrowLeft") return (at - 1 + count) % count;
+  if (key === "Home") return 0;
+  return key === "End" ? count - 1 : null;
+}
+
 /** What a key does in the book: turn a page, or move the words by a few lines or by nearly all that is seen of them. */
 export type KeyTurn = Turn | "up" | "down" | "far-up" | "far-down";
 

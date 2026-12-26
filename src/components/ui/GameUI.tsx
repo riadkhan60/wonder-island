@@ -26,6 +26,7 @@ import { PauseMenu } from "./screens/PauseMenu";
 import { SettingsPanel } from "./screens/SettingsPanel";
 import { StickerBook } from "./screens/StickerBook";
 import { WorldPicker } from "./screens/WorldPicker";
+import { StorybookPanel } from "./storybook/StorybookPanel";
 
 /** What the veil shows: the island waking up, or the balloon on its way somewhere. */
 type VeilPicture = "island" | Destination;
@@ -116,6 +117,7 @@ export function GameUI() {
       {phase === "paused" && panel === null && <PauseMenu />}
       {panel === "settings" && <SettingsPanel />}
       {panel === "goals" && <StickerBook />}
+      {panel === "storybook" && <StorybookPanel />}
       {panel === "grownups" && <GrownUpsPanel />}
       {panel === "confirm-reset" && <ConfirmReset />}
       {panel === "worlds" && <WorldPicker />}

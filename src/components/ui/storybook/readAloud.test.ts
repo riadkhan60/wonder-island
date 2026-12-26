@@ -148,6 +148,30 @@ describe("reading the book aloud", () => {
     }
   });
 
+  it("rests while somebody looks for another page, and goes on with the one they choose", () => {
+    const { voice, book } = setUp();
+    book.press();
+    book.lookAway();
+    expect(voice.read_).toBeNull();
+    expect(book.now()).toEqual({ reading: false, piece: null });
+    vi.advanceTimersByTime(60_000);
+    expect(voice.readings).toHaveLength(1);
+    book.open(pip);
+    vi.advanceTimersByTime(PICTURE_FIRST_MS);
+    expect(voice.readings).toEqual([firstWords("olive"), firstWords("pip")]);
+    // Also when they come back to the page where they were.
+    book.lookAway();
+    book.open(pip);
+    vi.advanceTimersByTime(PICTURE_FIRST_MS);
+    expect(voice.readings).toHaveLength(3);
+    // Whoever was not being read to is not read to now either.
+    book.press();
+    book.lookAway();
+    book.open(olive);
+    vi.advanceTimersByTime(60_000);
+    expect(voice.readings).toHaveLength(3);
+  });
+
   it("does not begin again for the page that is open already", () => {
     const { voice, book } = setUp();
     book.press();

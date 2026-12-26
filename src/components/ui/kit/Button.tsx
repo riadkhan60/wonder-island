@@ -7,7 +7,7 @@ import { cx } from "./cx";
 export type ButtonTone = "sun" | "leaf" | "sky" | "coral" | "teal" | "lilac" | "cloud";
 export type ButtonSize = "md" | "lg" | "xl";
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   tone?: ButtonTone;
   size?: ButtonSize;
   /** A circle that holds only an icon. Always give it an aria-label. */

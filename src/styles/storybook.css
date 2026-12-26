@@ -1,0 +1,911 @@
+/*
+ * Everybody's Storybook: a pop-up book with a page for each animal. Held
+ * upright, the picture stands over the words, as in a calendar; sideways it has
+ * the left page to itself; and in a big window the profile is under it, with
+ * the whole story on the page across the fold.
+ */
+
+@layer components {
+  /* The two buttons at its corners stick out a little, and still keep clear of a notch. */
+  .sheet--story {
+    inline-size: min(46rem, calc(100vw - 2 * (0.7rem + max(var(--safe-left), var(--safe-right)))));
+    block-size: min(64rem, calc(100dvh - 2 * (0.7rem + max(var(--safe-top), var(--safe-bottom)))));
+    padding: 0;
+  }
+
+  /* The cover, which is seen all round the paper. */
+  .story {
+    --cover: #6f59c9;
+    --paper: var(--color-cream);
+    --line: rgb(43 42 94 / 0.14);
+
+    position: relative;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    block-size: 100%;
+    padding: 0.7rem;
+    border-radius: 2rem;
+    background: var(--cover);
+    box-shadow:
+      0 10px 0 #53419f,
+      0 26px 44px rgb(var(--shadow-ink) / 0.42);
+  }
+
+  .story__spread {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template:
+      "picture picture picture" minmax(0, 43%)
+      "words words words" minmax(0, 1fr)
+      "back read next" auto / auto minmax(0, 1fr) auto;
+    border-radius: 1.4rem;
+    background: var(--paper);
+    overflow: clip;
+    touch-action: pan-y;
+  }
+
+  /* ------------------------------------------------------------------------
+   * The picture
+   * --------------------------------------------------------------------- */
+  .story__picture {
+    grid-area: picture;
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+
+  .story__stage,
+  .story__hello {
+    position: absolute;
+    inset: 0;
+  }
+
+  .story__portrait.face {
+    inline-size: auto;
+    block-size: 62%;
+    aspect-ratio: 1;
+    border-width: 8px;
+  }
+
+  .story__hello {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: pan-y;
+    transition: background-color 150ms ease-out;
+  }
+
+  .story__hello:focus-visible {
+    outline-offset: -0.7rem;
+    border-radius: 1.4rem;
+  }
+
+  @media (hover: hover) {
+    .story__hello:hover {
+      background: rgb(255 255 255 / 0.12);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * The words
+   * --------------------------------------------------------------------- */
+  .story__words {
+    grid-area: words;
+    padding: 1.2rem 1.4rem 2rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: #cdbb8d transparent;
+    mask-image: linear-gradient(#000 calc(100% - 1.75rem), transparent);
+  }
+
+  .story__profile {
+    container-type: inline-size;
+  }
+
+  .story__name {
+    margin: 0;
+    font-size: 2.125rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .story__name small {
+    font-size: 0.62em;
+    font-weight: 600;
+  }
+
+  .story__from {
+    margin: 0.2rem 0 0;
+    color: var(--color-ink-soft);
+    font-size: 1.05rem;
+  }
+
+  /* What it says comes out of the picture above it. */
+  .story__says {
+    position: relative;
+    inline-size: fit-content;
+    margin: 0.95rem 0 0;
+    padding: 0.45rem 1.05rem 0.5rem;
+    border-radius: 1.3rem;
+    background: #fff;
+    box-shadow: 0 3px 0 var(--line);
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .story__says::before {
+    content: "";
+    position: absolute;
+    inset-block-start: -0.62rem;
+    inset-inline-start: 1.5rem;
+    inline-size: 1.1rem;
+    block-size: 0.7rem;
+    background: #fff;
+    clip-path: polygon(12% 0, 100% 100%, 0 100%);
+  }
+
+  .story__likes {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.45rem 0.8rem;
+    margin: 0.95rem 0 0;
+    font-size: 1.125rem;
+    line-height: 1.35;
+  }
+
+  .story__likes > div {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .story__likes dt {
+    display: flex;
+    align-items: start;
+    gap: 0.45rem;
+    font-weight: 600;
+  }
+
+  .story__likes .icon {
+    inline-size: 1.35rem;
+    block-size: 1.35rem;
+    margin-block-start: 0.05rem;
+    color: var(--color-coral);
+  }
+
+  .story__likes div + div .icon {
+    color: var(--color-sun-deep);
+  }
+
+  .story__likes dd {
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  /* A narrow page: what it loves goes under the word, not beside it. */
+  @container (max-width: 17.5rem) {
+    .story__likes {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0.6rem;
+    }
+  }
+
+  .story__tale {
+    position: relative;
+    margin-block-start: 1.5rem;
+    padding-block-start: 1.4rem;
+    border-block-start: 3px dotted var(--line);
+  }
+
+  .story__title {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  .story__lines {
+    margin: 0.85rem 0 0;
+    font-size: 1.25rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  /* A sentence to a line, as in first readers. */
+  .story__line {
+    display: block;
+  }
+
+  .story__line + .story__line {
+    margin-block-start: 0.2em;
+  }
+
+  /* What is being read aloud, as if somebody went along the line with a marker. */
+  .story [data-piece] {
+    padding: 0.06em 0.18em;
+    margin-inline: -0.18em;
+    border-radius: 0.3em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    scroll-margin-block: 2.5rem;
+    transition: background-color 180ms ease-out;
+  }
+
+  .story [data-now] {
+    background-color: #ffdf6b;
+  }
+
+  .story__fact {
+    margin-block-start: 1.5rem;
+    padding: 0.85rem 1.1rem 0.95rem;
+    border-radius: 1.3rem;
+    background: #d9efff;
+    font-size: 1.125rem;
+    line-height: 1.4;
+  }
+
+  .story__fact h3,
+  .story__fact p {
+    margin: 0;
+  }
+
+  .story__fact h3,
+  .story__circle h3 {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .story__circle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.6rem;
+    margin-block-start: 1.4rem;
+  }
+
+  .story__circle h3 {
+    margin: 0;
+  }
+
+  .story__number {
+    margin: 1.4rem 0 0;
+    color: var(--color-ink-soft);
+    font-size: 1rem;
+    text-align: center;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Somebody's face, which leads to their page
+   * --------------------------------------------------------------------- */
+  .story__faces,
+  .story__crowd {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .story__faces {
+    display: flex;
+    flex-wrap: wrap;
+    margin-inline-start: -0.5rem;
+  }
+
+  .story__who {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    inline-size: 100%;
+    min-inline-size: 5.25rem;
+    padding: 0.45rem 0.35rem 0.5rem;
+    border: 0;
+    border-radius: 1.3rem;
+    background: transparent;
+    color: var(--color-ink);
+    font: inherit;
+    line-height: 1.15;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      background-color 150ms ease-out,
+      translate 80ms ease-out;
+  }
+
+  @media (hover: hover) {
+    .story__who:hover {
+      background: rgb(201 184 255 / 0.42);
+    }
+  }
+
+  .story__who:active {
+    translate: 0 3px;
+    background: rgb(201 184 255 / 0.62);
+  }
+
+  .story__called {
+    margin-block-start: 0.4rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  .story__kind {
+    color: var(--color-ink-soft);
+    font-size: 1rem;
+  }
+
+  /* ------------------------------------------------------------------------
+   * The buttons
+   * --------------------------------------------------------------------- */
+  .story__turn,
+  .story__read {
+    margin-block: 0.35rem 1.1rem;
+  }
+
+  .story__turn {
+    min-block-size: 4.25rem;
+    min-inline-size: 4.25rem;
+    /* Tapped again and again: no waiting for a second tap that would zoom. */
+    touch-action: manipulation;
+  }
+
+  .story__turn--back {
+    grid-area: back;
+    margin-inline-start: 1.1rem;
+  }
+
+  .story__turn--next {
+    grid-area: next;
+    margin-inline-end: 1.1rem;
+  }
+
+  .story__read {
+    grid-area: read;
+    place-self: center;
+    white-space: nowrap;
+  }
+
+  /* Small phones: the three of them have to stand side by side. */
+  @media (max-width: 24rem) {
+    .story__turn {
+      min-block-size: 3.75rem;
+      min-inline-size: 3.75rem;
+    }
+
+    .story__turn--back {
+      margin-inline-start: 0.75rem;
+    }
+
+    .story__turn--next {
+      margin-inline-end: 0.75rem;
+    }
+
+    .story__read {
+      padding-inline: 0.9em;
+      font-size: 1.2rem;
+    }
+  }
+
+  @media (max-width: 19.5rem) {
+    .story__read .icon {
+      display: none;
+    }
+  }
+
+  .story__list,
+  .story__close {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: -0.7rem;
+  }
+
+  .story__list {
+    inset-inline-start: -0.7rem;
+  }
+
+  .story__close {
+    inset-inline-end: -0.7rem;
+  }
+
+  .story__ribbon {
+    position: absolute;
+    inset-block-start: -3px;
+    inset-inline-end: 0.4rem;
+    inline-size: 1.5rem;
+    block-size: 2.7rem;
+    background: var(--color-coral);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+  }
+
+  .story__title:not(:first-child) {
+    padding-inline-end: 2.4rem;
+  }
+
+  .story__who .story__ribbon {
+    inset-block-start: 0.35rem;
+    inset-inline-end: calc(50% - 2.35rem);
+    inline-size: 1rem;
+    block-size: 1.8rem;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Everybody, island by island
+   * --------------------------------------------------------------------- */
+  .story__all {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 1.55rem;
+    inset-inline: 4.5rem;
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  .story__contents {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-block-start: 4.4rem;
+    border-radius: 1.4rem;
+    background: var(--paper);
+    overflow: clip;
+  }
+
+  /* The page waits underneath, with its picture as it stands. */
+  .story__spread[inert] {
+    visibility: hidden;
+  }
+
+  .story__islands {
+    display: flex;
+    /* In the middle as long as all of them fit; from the first one on when they do not. */
+    justify-content: safe center;
+    gap: 0.15rem;
+    padding: 0.5rem 1.4rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 5rem;
+    scrollbar-width: none;
+    touch-action: pan-x;
+    mask-image: linear-gradient(to right, transparent, #000 1.4rem calc(100% - 1.4rem), transparent);
+  }
+
+  .story__island {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 3.9rem;
+    block-size: 4.5rem;
+    padding: 0 0 0.5rem;
+    border: 0;
+    border-radius: 1.2rem;
+    background: transparent;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease-out,
+      translate 80ms ease-out;
+  }
+
+  .story__island .sticker {
+    inline-size: 3.1rem;
+    block-size: 3.1rem;
+  }
+
+  @media (hover: hover) {
+    .story__island:hover {
+      background: rgb(201 184 255 / 0.42);
+    }
+  }
+
+  .story__island:active {
+    translate: 0 3px;
+  }
+
+  .story__island::after {
+    content: "";
+    position: absolute;
+    inset-block-end: 0.15rem;
+    inset-inline: 0.75rem;
+    border-block-end: 5px solid transparent;
+    border-radius: 99px;
+  }
+
+  .story__island[aria-selected="true"]::after {
+    border-color: var(--cover);
+  }
+
+  .story__everybody {
+    padding: 1rem 1rem 2rem;
+    border-block-start: 3px dotted var(--line);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: #cdbb8d transparent;
+    mask-image: linear-gradient(#000 calc(100% - 1.75rem), transparent);
+  }
+
+  .story__isle {
+    margin: 0 0 0.7rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .story__crowd {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 0.2rem;
+  }
+
+  .story__crowd li {
+    flex: 0 0 clamp(5.25rem, 31%, 7.6rem);
+  }
+
+  .story__crowd .story__who {
+    block-size: 100%;
+  }
+
+  .story__who[aria-current] {
+    background: rgb(201 184 255 / 0.3);
+    box-shadow: inset 0 0 0 3px var(--color-lilac-deep);
+  }
+
+  /* ------------------------------------------------------------------------
+   * Before it opens: the cover alone
+   * --------------------------------------------------------------------- */
+  .story--closed {
+    grid-template: none / minmax(0, 1fr);
+    place-content: center;
+    justify-items: center;
+    gap: 1rem;
+    padding: 2rem;
+    color: #fff;
+    text-align: center;
+  }
+
+  .story__book {
+    margin: 0;
+    font-size: 2.1rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .story__emblem.icon {
+    inline-size: 5.5rem;
+    block-size: 5.5rem;
+    color: var(--color-lilac);
+  }
+
+  .story__wait {
+    margin: 0;
+    font-size: 1.2rem;
+    text-wrap: balance;
+  }
+
+  .story__choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.8rem 1rem;
+    margin-block-start: 0.6rem;
+  }
+
+  /* Most often it opens at once, and there is nothing to read. */
+  .story--closed:not([data-lost]) :is(.story__wait, .story__choices) {
+    animation: story-late 1ms 0.6s backwards;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Two pages side by side, with a fold between them
+   * --------------------------------------------------------------------- */
+  @media (min-aspect-ratio: 5/4) {
+    .story__spread {
+      grid-template:
+        "picture tale" minmax(12rem, 1fr)
+        "profile tale" auto
+        "profile read" auto / minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .story__spread::after {
+      content: "";
+      grid-row: 1 / -1;
+      grid-column: 1;
+      justify-self: end;
+      inline-size: 5rem;
+      margin-inline-end: -2.5rem;
+      background: linear-gradient(to right, transparent, rgb(43 42 94 / 0.05) 28%, rgb(43 42 94 / 0.2) 49.6%, rgb(43 42 94 / 0.08) 50.4%, transparent 84%);
+      pointer-events: none;
+    }
+
+    .story__turn {
+      position: absolute;
+      margin: 0;
+    }
+  }
+
+  /* A big window: the picture and the profile on the left, the story on the right. */
+  @media (min-aspect-ratio: 5/4) and (min-height: 34.01rem) {
+    .sheet--story {
+      inline-size: min(78rem, calc(100vw - 2 * (2.4rem + max(var(--safe-left), var(--safe-right)))));
+      block-size: min(48rem, calc(100dvh - 3rem));
+    }
+
+    .story__words {
+      display: contents;
+    }
+
+    /* Each page goes on by itself where it has more words than room. */
+    .story__profile,
+    .story__tale {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      scrollbar-width: thin;
+      scrollbar-color: #cdbb8d transparent;
+      mask-image: linear-gradient(#000 calc(100% - 1.75rem), transparent);
+    }
+
+    .story__profile {
+      grid-area: profile;
+      padding: 1.1rem clamp(1.4rem, 4vw, 3rem) 1.75rem clamp(1.4rem, 4vw, 3.2rem);
+    }
+
+    .story__tale {
+      grid-area: tale;
+      margin: 0;
+      padding: 2.4rem clamp(2.5rem, 4vw, 3.4rem) 2rem clamp(1.4rem, 4vw, 3.2rem);
+      border: 0;
+    }
+
+    .story__read {
+      margin-block-end: 1.5rem;
+    }
+
+    /* The arrows stick out at the sides of the book, where the hand is that turns the page. */
+    .story__turn {
+      inset-block: 0;
+      block-size: 4.5rem;
+      margin-block: auto;
+    }
+
+    .story__turn--back {
+      inset-inline-start: -2.4rem;
+    }
+
+    .story__turn--next {
+      inset-inline-end: -2.4rem;
+    }
+
+    .story__tale > .story__ribbon {
+      inset-inline-end: 3.6rem;
+    }
+
+    .story__island {
+      inline-size: 3.5rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Phones: no cover to be seen, every bit of the screen is paper
+   * --------------------------------------------------------------------- */
+  @media (max-width: 40rem), (max-height: 34rem) {
+    .sheet--story {
+      inline-size: 100vw;
+      block-size: 100dvh;
+      margin: 0;
+    }
+
+    .story:not(.story--closed) {
+      padding: 0;
+      border-radius: 0;
+      background: var(--paper);
+      box-shadow: none;
+    }
+
+    .story--closed,
+    .story__spread,
+    .story__contents {
+      border-radius: 0;
+    }
+
+    .story__list,
+    .story__close {
+      inset-block-start: var(--safe-top);
+    }
+
+    .story__list {
+      inset-inline-start: var(--safe-left);
+    }
+
+    .story__close {
+      inset-inline-end: var(--safe-right);
+    }
+
+    .story__turn,
+    .story__read {
+      margin-block-end: calc(var(--safe-bottom) + 0.35rem);
+    }
+
+    /* The heading of the list stands between the two buttons, in two lines if it has to. */
+    .story__all {
+      inset-block-start: var(--safe-top);
+      inset-inline: calc(var(--safe-left) + 4.25rem) calc(var(--safe-right) + 4.25rem);
+      display: grid;
+      align-content: center;
+      block-size: 3.75rem;
+    }
+
+    .story__contents {
+      padding-block-start: calc(var(--safe-top) + 4.4rem);
+    }
+
+    .story__islands {
+      padding-inline: max(1.4rem, var(--safe-left)) max(1.4rem, var(--safe-right));
+    }
+
+    .story__everybody {
+      padding-inline: max(1rem, var(--safe-left)) max(1rem, var(--safe-right));
+    }
+  }
+
+  /* So low a window has no room for a heading: it is only heard, and the islands have its place. */
+  @media (max-height: 34rem) {
+    .story__all {
+      clip-path: inset(50%);
+    }
+
+    .story__contents {
+      padding-block-start: var(--safe-top);
+    }
+
+    .story__islands {
+      margin-inline: calc(var(--safe-left) + 4.25rem) calc(var(--safe-right) + 4.25rem);
+      padding: 0 1.4rem 0.4rem;
+    }
+
+    .story__everybody {
+      padding-block-start: 0.6rem;
+    }
+
+    .story__isle {
+      margin-block-end: 0.4rem;
+    }
+  }
+
+  /* A phone held sideways: the picture has a page to itself, and every button is where a thumb is. */
+  @media (min-aspect-ratio: 5/4) and (max-height: 34rem) {
+    .story__spread {
+      grid-template: "picture words" minmax(0, 1fr) / minmax(0, 9fr) minmax(0, 11fr);
+    }
+
+    @media (max-width: 40rem) {
+      .story__spread {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      }
+    }
+
+    .story__words {
+      padding: 1rem calc(var(--safe-right) + 4.6rem) 2rem 1.5rem;
+    }
+
+    .story__turn,
+    .story__read {
+      min-inline-size: 3.75rem;
+      min-block-size: 3.75rem;
+    }
+
+    .story__turn {
+      inset-block-end: var(--safe-bottom);
+      margin: 0;
+    }
+
+    .story__turn--back {
+      inset-inline-start: var(--safe-left);
+    }
+
+    .story__turn--next {
+      inset-inline-end: var(--safe-right);
+    }
+
+    .story__read {
+      position: absolute;
+      inset-inline-end: var(--safe-right);
+      inset-block-end: calc(var(--safe-bottom) + 4.7rem);
+      margin: 0 0 var(--drop);
+      padding: 0;
+      border-radius: 50%;
+    }
+
+    .story__read span {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .story__read .icon {
+      inline-size: 1.9rem;
+      block-size: 1.9rem;
+    }
+
+    .story__name {
+      font-size: 1.875rem;
+    }
+
+    .story__lines {
+      font-size: 1.1875rem;
+    }
+
+    .story__says {
+      margin-block-start: 0.75rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * How it moves
+   * --------------------------------------------------------------------- */
+  .story__stage {
+    animation: story-show 0.3s ease-out backwards;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .story {
+      transition:
+        scale 0.34s var(--ease-pop),
+        translate 0.34s var(--ease-pop);
+    }
+
+    .sheet--story[open] .story {
+      @starting-style {
+        scale: 0.9;
+        translate: 0 1.5rem;
+      }
+    }
+
+    .story[data-turned] :is(.story__profile, .story__tale) {
+      animation: story-turn 0.36s cubic-bezier(0.16, 0.84, 0.3, 1) backwards;
+    }
+
+    .story[data-turned="previous"] {
+      --from: -2.5rem;
+    }
+
+    .story__says[data-said] {
+      animation: story-said 0.5s var(--ease-bounce);
+    }
+  }
+
+  @keyframes story-show {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes story-late {
+    from {
+      visibility: hidden;
+    }
+  }
+
+  @keyframes story-turn {
+    from {
+      opacity: 0;
+      translate: var(--from, 2.5rem) 0;
+    }
+  }
+
+  @keyframes story-said {
+    from {
+      scale: 0.86;
+    }
+  }
+}

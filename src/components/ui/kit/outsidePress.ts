@@ -9,6 +9,18 @@ export interface OutsidePress {
   up(id: number, outside: boolean): boolean;
 }
 
+/**
+ * Whether a press is on what lies behind a card. The browser hands such a press
+ * to the card itself, as it does one between the card's edge and what is in it,
+ * so the place counts as well; and whatever is pressed on the card is never
+ * outside, though it may stick out over the edge.
+ */
+export function isOutside(card: Element, { target, clientX, clientY }: Pick<PointerEvent, "target" | "clientX" | "clientY">): boolean {
+  if (target !== card) return false;
+  const { left, right, top, bottom } = card.getBoundingClientRect();
+  return clientX < left || clientX > right || clientY < top || clientY > bottom;
+}
+
 export function createOutsidePress(): OutsidePress {
   /** The finger that pressed outside the card, while it is still down. */
   let pressed: number | null = null;

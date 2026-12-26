@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createSwipe, turnOf } from "./turning";
+import { createPace, createSwipe, tabAfter, turnOf } from "./turning";
 
 describe("a finger that goes over the book", () => {
   /** A finger that goes from here to there. */
@@ -37,6 +37,30 @@ describe("a finger that goes over the book", () => {
     finger.down(4, 200, 300);
     expect(finger.up(4, 40, 300)).toBe("next");
     expect(finger.up(4, 40, 300)).toBeNull();
+  });
+});
+
+describe("how fast the pages can be turned", () => {
+  it("is as fast as a page turns: a second tap that comes too soon, as with small hands, turns no other", () => {
+    const pace = createPace(300);
+    expect(pace(1000)).toBe(true);
+    expect(pace(1100)).toBe(false);
+    expect(pace(1299)).toBe(false);
+    expect(pace(1300)).toBe(true);
+    expect(pace(1599)).toBe(false);
+    expect(pace(5000)).toBe(true);
+  });
+});
+
+describe("the row of islands", () => {
+  it("is gone along with the arrow keys, round its ends, and to its first and last with Home and End", () => {
+    expect(tabAfter("ArrowRight", 3, 19)).toBe(4);
+    expect(tabAfter("ArrowRight", 18, 19)).toBe(0);
+    expect(tabAfter("ArrowLeft", 3, 19)).toBe(2);
+    expect(tabAfter("ArrowLeft", 0, 19)).toBe(18);
+    expect(tabAfter("Home", 7, 19)).toBe(0);
+    expect(tabAfter("End", 7, 19)).toBe(18);
+    for (const key of ["Enter", " ", "Tab", "ArrowDown", "x"]) expect(tabAfter(key, 3, 19), key).toBeNull();
   });
 });
 

@@ -17,7 +17,7 @@ import { GameUI } from "./ui/GameUI";
 /** The game itself: a full-screen 3D canvas with the interface layered on top. */
 export default function GameRoot() {
   const quality = useQuality();
-  const paused = useGameStore((state) => state.phase === "paused");
+  const resting = useGameStore((state) => state.phase === "paused" || state.panel === "storybook");
 
   useEffect(() => installDebugBridge(), []);
 
@@ -55,8 +55,8 @@ export default function GameRoot() {
             toneMapping: THREE.NeutralToneMapping,
           }}
           camera={{ fov: CAMERA.fov, near: 0.3, far: 900, position: [22, 15, 46] }}
-          // Nothing moves while paused, so stop drawing and save the battery.
-          frameloop={paused ? "demand" : "always"}
+          // Nothing moves while paused, and behind the storybook nothing is seen: stop drawing and save the battery.
+          frameloop={resting ? "demand" : "always"}
         >
           <Scene />
         </Canvas>

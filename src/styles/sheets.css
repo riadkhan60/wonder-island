@@ -187,14 +187,18 @@
     margin-block-start: 1.25rem;
   }
 
+  /* It gives way to the buttons over it: where there is little room its lines scroll. */
   .sheet__help {
-    flex: none;
+    flex: 0 1 auto;
     display: flex;
     justify-content: center;
+    min-block-size: 0;
     margin-block-start: 1.1rem;
     padding: 0.8rem 1rem;
     border-radius: 1.25rem;
     background: var(--color-mist);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .sheet__help .hints {
@@ -209,15 +213,71 @@
     text-align: center;
   }
 
-  /* Pause: the main choice across the top, the others side by side when there is room. */
-  @media (min-width: 34rem) {
-    .sheet__actions--grid {
-      grid-template-columns: 1fr 1fr;
+  /* Pause: the main choice across the top, the four others two by two. */
+  .sheet__actions--grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .sheet__actions--grid .sheet__primary {
+    grid-column: 1 / -1;
+  }
+
+  /* On a narrow phone, and on one held sideways, each of the four has its picture above its word. */
+  @media (max-width: 33.99rem), (max-height: 31rem) {
+    .sheet__actions--grid .btn:not(.sheet__primary) {
+      flex-direction: column;
+      gap: 0.15rem;
+      padding: 0.45rem 0.4rem 0.5rem;
+      font-size: 1.1875rem;
     }
 
-    .sheet__actions--grid .sheet__primary,
-    .sheet__actions--grid .sheet__last:nth-child(even) {
-      grid-column: 1 / -1;
+    .sheet__actions--grid .btn:not(.sheet__primary) .icon {
+      inline-size: 1.9rem;
+      block-size: 1.9rem;
+    }
+  }
+
+  /* Held sideways, the main choice stands on the left and is as tall as the two rows beside it. */
+  @media (orientation: landscape) and (max-height: 31rem) {
+    .sheet__actions--grid {
+      grid-template-columns: 1.25fr 1fr 1fr;
+    }
+
+    .sheet__actions--grid .sheet__primary {
+      grid-area: 1 / 1 / span 2;
+      flex-direction: column;
+    }
+
+    .sheet__actions--grid .sheet__primary .icon {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+
+    .sheet__actions--grid .btn:not(.sheet__primary) {
+      font-size: clamp(0.9rem, 3.6vw, 1.1875rem);
+    }
+  }
+
+  /* Upright phones with little height: first the line about saving goes, then the help. */
+  @media (max-width: 33.99rem) and (max-height: 43rem) {
+    .sheet__actions--grid {
+      gap: 0.7rem 0.9rem;
+      margin-block-start: 0.7rem;
+    }
+
+    .sheet__help {
+      margin-block-start: 0.8rem;
+      padding-block: 0.55rem;
+    }
+
+    .sheet__help + .sheet__note {
+      display: none;
+    }
+  }
+
+  @media (max-width: 33.99rem) and (max-height: 36rem) {
+    .sheet__help {
+      display: none;
     }
   }
 
@@ -262,6 +322,22 @@
     .sheet__help,
     .sheet__note {
       display: none;
+    }
+  }
+
+  /* The same with the browser's own bar over it. */
+  @media (max-height: 20rem) {
+    .sheet__card {
+      padding-block: 1.75rem 0.7rem;
+    }
+
+    .sheet__title {
+      margin-block-end: 0.3rem;
+    }
+
+    .sheet__actions {
+      gap: 0.4rem 0.8rem;
+      margin-block-start: 0.45rem;
     }
   }
 

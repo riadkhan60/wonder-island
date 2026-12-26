@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import type { IconName } from "./Icon";
 import { Icon } from "./Icon";
 import { cx } from "./cx";
-import { createOutsidePress } from "./outsidePress";
+import { createOutsidePress, isOutside } from "./outsidePress";
 
 interface ModalProps {
   /** Id of the heading inside, which names the card for screen readers. */
@@ -48,14 +48,9 @@ export function Modal({ titleId, dismiss = "any", canDismiss, onClose, wide, cla
     const dialog = ref.current;
     if (!dialog || dismiss !== "any" || "closedBy" in HTMLDialogElement.prototype) return;
     const press = createOutsidePress();
-    // The pointer position is tested, not the target: the dialog is also the target of its own padding.
-    const outside = (event: PointerEvent) => {
-      const box = dialog.getBoundingClientRect();
-      return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-    };
-    const onDown = (event: PointerEvent) => press.down(event.pointerId, outside(event));
+    const onDown = (event: PointerEvent) => press.down(event.pointerId, isOutside(dialog, event));
     const onUp = (event: PointerEvent) => {
-      if (press.up(event.pointerId, outside(event)) && (canDismiss?.() ?? true)) dialog.close();
+      if (press.up(event.pointerId, isOutside(dialog, event)) && (canDismiss?.() ?? true)) dialog.close();
     };
     dialog.addEventListener("pointerdown", onDown);
     dialog.addEventListener("pointerup", onUp);
