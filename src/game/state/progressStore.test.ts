@@ -12,13 +12,15 @@ import {
   startMission,
 } from "@/game/logic/progression";
 import { activeWorld, getWorld } from "@/game/world/worlds";
+import { NEW_BOOK } from "@/game/storybook/marks";
 import { hasSavedProgress, useProgressStore } from "./progressStore";
+import { PROGRESS_STORAGE_KEY } from "./save";
 
 const store = () => useProgressStore.getState();
 
 beforeEach(() => {
   localStorage.clear();
-  useProgressStore.setState({ progress: createProgress(), world: "forest" });
+  useProgressStore.setState({ progress: createProgress(), world: "forest", book: NEW_BOOK });
 });
 
 describe("the progress store", () => {
@@ -55,6 +57,55 @@ describe("the progress store", () => {
     expect(store().world).toBe("forest");
     expect(activeWorld().id).toBe("forest");
     expect(store().progress).toEqual(createProgress());
+  });
+});
+
+describe("the storybook's marks", () => {
+  const saved = () => JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY)!).state as { book?: unknown; world: string };
+
+  it("begin with nothing read, and are kept on the device with the rest of the save", () => {
+    expect(store().book).toEqual({ read: [], page: null });
+    store().openBookAt("olive");
+    store().readStory("olive");
+    store().readStory("milo");
+    store().readStory("olive");
+    expect(store().book).toEqual({ read: ["olive", "milo"], page: "olive" });
+    expect(saved().book).toEqual({ read: ["olive", "milo"], page: "olive" });
+  });
+
+  it("come back with the save: what is good of them", async () => {
+    store().travel("snow");
+    store().readStory("pip");
+    const kept = saved();
+    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify({ version: 2, state: { ...kept, book: { read: ["pip", "nobody", 7, "pip"], page: "nobody" } } }));
+    await useProgressStore.persist.rehydrate();
+    expect(store().book).toEqual({ read: ["pip"], page: null });
+    // A save from before there was a book has none.
+    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify({ version: 2, state: { ...kept, book: undefined } }));
+    await useProgressStore.persist.rehydrate();
+    expect(store().book).toEqual(NEW_BOOK);
+    expect(store().world).toBe("snow");
+  });
+
+  it("go when everything starts over", () => {
+    store().openBookAt("pip");
+    store().readStory("pip");
+    store().reset();
+    expect(store().book).toEqual(NEW_BOOK);
+  });
+
+  it("are no reason to save again when nothing about them has changed", () => {
+    store().openBookAt("olive");
+    store().readStory("olive");
+    const before = store();
+    store().openBookAt("olive");
+    store().readStory("olive");
+    expect(store()).toBe(before);
+  });
+
+  it("do not make a new game look like one that has been played", () => {
+    store().readStory("olive");
+    expect(hasSavedProgress(store().progress)).toBe(false);
   });
 });
 

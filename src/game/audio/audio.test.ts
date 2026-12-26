@@ -24,7 +24,7 @@ function fakePlayer(log: string[], name: string): Player {
       log.push(`${name} rate ${rate} #${id}`);
     },
     fade(from, to, ms) {
-      log.push(`${name} fade ${from} to ${round(to)} in ${ms}`);
+      log.push(`${name} fade ${round(from)} to ${round(to)} in ${ms}`);
     },
     unload() {
       log.push(`${name} unload`);
@@ -620,6 +620,32 @@ describe("playing", () => {
     expect(log).toEqual(["music volume 0.55"]);
     audio.applySettings({ music: 1, sound: 0.8, musicOn: false, soundOn: true });
     expect(log).toEqual(["music volume 0.55", "music stop"]);
+  });
+
+  it("plays the music softer while a story is read, and as loud as before after it", async () => {
+    const { audio, log } = await ready();
+    audio.startMusic();
+    log.length = 0;
+    audio.setQuiet(true);
+    audio.setQuiet(true);
+    expect(log).toEqual(["music fade 0.275 to 0.11 in 600"]);
+    // Whoever turns the music up or down meanwhile hears it at once.
+    audio.applySettings({ music: 1, sound: 0.8, musicOn: true, soundOn: true });
+    expect(log.slice(1)).toEqual(["music volume 0.22"]);
+    audio.setQuiet(false);
+    expect(log.slice(2)).toEqual(["music fade 0.22 to 0.55 in 600"]);
+  });
+
+  it("begins softly where a story is being read already, and stays off where it is switched off", async () => {
+    const { audio, log } = await ready();
+    audio.setQuiet(true);
+    expect(log).toEqual([]);
+    audio.startMusic();
+    expect(log[log.length - 1]).toBe("music fade 0 to 0.11 in 1500");
+    audio.applySettings({ music: 0.5, sound: 0.8, musicOn: false, soundOn: true });
+    log.length = 0;
+    audio.setQuiet(false);
+    expect(log).toEqual([]);
   });
 
   it("plays Builder's Town's tune on its loop", async () => {

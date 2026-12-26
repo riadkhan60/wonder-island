@@ -182,3 +182,6 @@ export function voiceOf(id: string): Sound {
   if (kind === "little") return ["peep", { rate: PEEPS[getWorld(world).mission.kind] }];
   return kind === "friend" ? [GREETINGS[species!]] : GUESTS.get(id)!;
 }
+
+/** What somebody in the storybook says hello with. Milo hops, and is heard as whenever he does. */
+export const storyVoice = (who: string): Sound => (who === "milo" ? ["jump"] : voiceOf(who));

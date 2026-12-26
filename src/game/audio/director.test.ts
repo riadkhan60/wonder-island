@@ -60,6 +60,47 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("the storybook", () => {
+  afterEach(() => {
+    useGameStore.setState({ panel: null, activity: null });
+    vi.useRealTimers();
+  });
+
+  it("rustles as a page is turned, and lets whoever is tapped in a picture say hello with their own voice", () => {
+    gameEvents.emit("story-turn", {});
+    gameEvents.emit("story-hello", { who: "olive" });
+    gameEvents.emit("story-hello", { who: "pip" });
+    gameEvents.emit("story-hello", { who: "milo" });
+    expect(played()).toEqual(["page", "hoot", "peep", "jump"]);
+    // What they say is on the page, and is read aloud by the book itself.
+    expect(said()).toEqual([]);
+  });
+
+  it("has the music play softly for as long as it is open", () => {
+    const setQuiet = vi.spyOn(audio, "setQuiet").mockImplementation(() => {});
+    const quiet = () => setQuiet.mock.calls.map(([on]) => on);
+    useGameStore.setState({ panel: "goals" });
+    expect(quiet()).not.toContain(true);
+    setQuiet.mockClear();
+    useGameStore.setState({ panel: "storybook" });
+    useGameStore.setState({ panel: "storybook", worldReady: true });
+    expect(quiet().slice(-1)).toEqual([true]);
+    useGameStore.setState({ panel: null });
+    expect(quiet().slice(-1)).toEqual([false]);
+  });
+
+  it("is not talked over by a line of a game that was still waiting its turn as it was opened", () => {
+    vi.useFakeTimers();
+    playing("racing");
+    gameEvents.emit("say", { text: "This is read aloud because a child has asked for it, and it takes a while." });
+    gameEvents.emit("celebration", { kind: "level-up", title: "Level 2", subtitle: "Island Explorer" });
+    useGameStore.setState({ panel: "storybook" });
+    speak.mockClear();
+    vi.advanceTimersByTime(60_000);
+    expect(said()).toEqual([]);
+  });
+});
+
 describe("friends", () => {
   it("each say hello with their own sound", () => {
     const sounds: [NpcId, string][] = [

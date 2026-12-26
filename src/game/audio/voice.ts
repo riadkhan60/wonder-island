@@ -37,10 +37,34 @@ export function speakableText(text: string): string {
     .trim();
 }
 
+/** What whoever has something long read aloud is told about it. */
+export interface Listener {
+  /** A piece begins. They are counted from 0. */
+  onPiece?: (index: number) => void;
+  /** It is over: true when all of it was read, false when it was broken off. Told once. */
+  onEnd?: (whole: boolean) => void;
+}
+
+interface Reading {
+  pieces: readonly string[];
+  listener: Listener;
+  index: number;
+  /** What the browser is saying; null between two pieces. */
+  line: SpeechSynthesisUtterance | null;
+  /** Goes on with the next piece after a breath, or when a line has been waited for long enough. */
+  timer: ReturnType<typeof setTimeout> | undefined;
+}
+
+/** The breath between two pieces that are read one after another. */
+const BREATH_MS = 320;
+/** How long a line is waited for before the browser is asked whether it still speaks: some never say that a line is over. A slow voice says some eleven letters a second. */
+const PATIENCE = { ms: 2500, perLetter: 120 } as const;
+
 class Voice {
   private enabled = true;
   private chosen: SpeechSynthesisVoice | null = null;
   private listening = false;
+  private reading: Reading | null = null;
 
   private get synth(): SpeechSynthesis | null {
     return typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
@@ -81,18 +105,84 @@ class Voice {
     if (!this.chosen) return;
     const line = speakableText(text);
     if (!line) return;
-    synth.cancel();
-    const utterance = new SpeechSynthesisUtterance(line);
-    utterance.voice = this.chosen;
-    utterance.lang = this.chosen.lang;
-    utterance.rate = 0.92;
-    utterance.pitch = 1.15;
-    utterance.volume = 1;
-    synth.speak(utterance);
+    this.stop();
+    synth.speak(this.lineOf(line, this.chosen));
+  }
+
+  /** Reads one piece after another aloud: to the end, or until `stop`, or until something else is said. */
+  read(pieces: readonly string[], listener: Listener = {}): void {
+    this.stop();
+    if (!this.aloud) {
+      listener.onEnd?.(false);
+      return;
+    }
+    this.reading = { pieces, listener, index: -1, line: null, timer: undefined };
+    this.readOn(this.reading);
   }
 
   stop(): void {
     this.synth?.cancel();
+    this.endReading(false);
+  }
+
+  private endReading(whole: boolean): void {
+    const { reading } = this;
+    if (!reading) return;
+    this.reading = null;
+    clearTimeout(reading.timer);
+    reading.listener.onEnd?.(whole);
+  }
+
+  /** The next piece that has something in it to say. */
+  private readOn(reading: Reading): void {
+    if (this.reading !== reading) return;
+    const { pieces, listener } = reading;
+    let line = "";
+    do {
+      reading.index += 1;
+      line = speakableText(pieces[reading.index] ?? "");
+    } while (!line && reading.index < pieces.length);
+    if (!line) return this.endReading(true);
+
+    // The device's own voice may have gone meanwhile.
+    const { synth } = this;
+    this.pickVoice();
+    const { chosen } = this;
+    if (!synth || !chosen) return this.endReading(false);
+    listener.onPiece?.(reading.index);
+    // Whoever was told may have stopped it.
+    if (this.reading !== reading) return;
+
+    const utterance = this.lineOf(line, chosen);
+    const over = () => {
+      if (this.reading !== reading || reading.line !== utterance) return;
+      reading.line = null;
+      clearTimeout(reading.timer);
+      reading.timer = setTimeout(() => this.readOn(reading), BREATH_MS);
+    };
+    const patience = PATIENCE.ms + PATIENCE.perLetter * line.length;
+    const wait = (again: boolean) => {
+      reading.timer = setTimeout(() => {
+        if (again && synth.speaking) return wait(false);
+        synth.cancel();
+        over();
+      }, patience);
+    };
+    utterance.onend = over;
+    utterance.onerror = over;
+    reading.line = utterance;
+    wait(true);
+    synth.speak(utterance);
+  }
+
+  private lineOf(line: string, voice: SpeechSynthesisVoice): SpeechSynthesisUtterance {
+    const utterance = new SpeechSynthesisUtterance(line);
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+    utterance.rate = 0.92;
+    utterance.pitch = 1.15;
+    utterance.volume = 1;
+    return utterance;
   }
 
   private pickVoice(): void {

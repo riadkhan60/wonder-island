@@ -49,7 +49,7 @@ import { airfieldSounds, airfieldTurn, answersAirfieldCall, CALLED_DOWN, chuteSo
 import { EVERYBODY_HOPS, isDone, partySounds, partyTurn, seaSounds, seaTurn, Sleepers, type ChapterTurn } from "./chapterSounds";
 import { feetSound, fieldSounds, fieldTurn, Naps } from "./fieldSounds";
 import { voice } from "./voice";
-import { GREETINGS, LAMB, PEEPS, voiceOf } from "./voices";
+import { GREETINGS, LAMB, PEEPS, storyVoice, voiceOf } from "./voices";
 
 /** Each helping job sounds like its work, and every one of them ends in a little sparkle. */
 const JOB_SOUNDS: Record<JobKind, SfxId> = {
@@ -1079,6 +1079,9 @@ export function connectAudio(): () => void {
         turns.clear();
         voice.stop();
       }
+      // The storybook has the voice to itself, and only soft music with it.
+      if (state.panel === "storybook" && before.panel !== "storybook") turns.clear();
+      audio.setQuiet(state.panel === "storybook");
       // Sounds still to come wait while the game is paused, and go with a game given up for the title screen.
       if (state.phase === "paused") later.hold();
       else if (state.phase === "playing") later.carryOn();
@@ -1322,6 +1325,8 @@ export function connectAudio(): () => void {
     gameEvents.on("bounce", () => audio.play("bounce", { rate: vary(0.05) })),
     gameEvents.on("rescued", () => audio.play("bubble")),
     gameEvents.on("ui-tap", () => audio.play("tap")),
+    gameEvents.on("story-turn", () => audio.play("page")),
+    gameEvents.on("story-hello", ({ who }) => sound(storyVoice(who))),
     // What a child asks to have read: in a game, and in the last chapter, it has its turn before all others.
     gameEvents.on("say", ({ text }) => (inActionGame() || useGameStore.getState().chapter ? turns.say(text, "asked") : voice.speak(text))),
   ];

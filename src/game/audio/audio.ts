@@ -675,6 +675,8 @@ const isEngine = (name: SoundName): name is EngineId => (ENGINES as readonly Sou
 export const SOUND_NAMES: readonly SoundName[] = [...SFX_IDS, ...(Object.keys(MUSIC_LOOPS) as MusicId[]), ...ENGINES];
 
 const MUSIC_LEVEL = 0.55;
+/** How much of that is left while a story is read, and how long it takes to get softer or louder. */
+const QUIET = { level: 0.4, ms: 600 } as const;
 const MUSIC_FADE_MS = 1500;
 
 /** How long after a tune could not be read it is asked for again, in milliseconds. */
@@ -775,6 +777,8 @@ export class AudioManager {
   /** The tune that is sounding right now, if any. */
   private playingTune: MusicId | null = null;
   private musicWanted = false;
+  /** A story is being read, and the music plays softly. */
+  private quiet = false;
   /** How the kart's engine should sound, or null while nobody drives. */
   private engineWanted: EngineSound | null = null;
   /** The engine that is humming, and the one playing of its hum, while it hums. */
@@ -851,6 +855,14 @@ export class AudioManager {
   stopMusic(): void {
     this.musicWanted = false;
     this.syncMusic();
+  }
+
+  /** Lets the music play softly while a story is read, and as loud as before after it. */
+  setQuiet(quiet: boolean): void {
+    if (quiet === this.quiet) return;
+    const before = this.musicVolume();
+    this.quiet = quiet;
+    if (this.playingTune !== null) this.players.get(this.playingTune)?.fade(before, this.musicVolume(), QUIET.ms);
   }
 
   /** Chooses the tune. If music is playing, the old tune stops and the new one fades in as soon as it is here. */
@@ -948,7 +960,7 @@ export class AudioManager {
   }
 
   private musicVolume(): number {
-    return this.settings.musicOn ? this.settings.music * MUSIC_LEVEL : 0;
+    return this.settings.musicOn ? this.settings.music * MUSIC_LEVEL * (this.quiet ? QUIET.level : 1) : 0;
   }
 
   private syncEngine(): void {

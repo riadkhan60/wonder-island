@@ -1,10 +1,11 @@
 /**
- * Saved progress, and the world Milo is in. Kept in the browser on this device
- * only (see deviceStorage).
+ * Saved progress, the world Milo is in, and what has been read in the
+ * storybook. Kept in the browser on this device only (see deviceStorage).
  */
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { createProgress, describeRewards, hasStarted, type Progress, type RewardEvent } from "@/game/logic/progression";
+import { NEW_BOOK, markRead, openAt, sanitizeBook, type Book } from "@/game/storybook/marks";
 import { WORLD_IDS, type World, type WorldId } from "@/game/world/types";
 import { getWorld, setActiveWorld } from "@/game/world/worlds";
 import { deviceStorage } from "./deviceStorage";
@@ -14,16 +15,23 @@ interface ProgressState {
   progress: Progress;
   /** The world Milo is in. */
   world: WorldId;
+  /** Which stories have been read, and at which page the storybook was closed. */
+  book: Book;
   /** Applies a pure change and returns what the player earned from it. */
   apply: (change: (progress: Progress) => Progress) => RewardEvent[];
   /** Moves the save to another world. The game store decides whether Milo may go. */
   travel: (world: WorldId) => void;
+  /** The story of `who` has been read. */
+  readStory: (who: string) => void;
+  /** The storybook is open at the page about `who`, and opens there the next time. */
+  openBookAt: (who: string) => void;
   reset: () => void;
 }
 
 interface SavedState {
   progress?: unknown;
   world?: unknown;
+  book?: unknown;
 }
 
 export const useProgressStore = create<ProgressState>()(
@@ -31,6 +39,7 @@ export const useProgressStore = create<ProgressState>()(
     (set, get) => ({
       progress: createProgress(),
       world: "forest",
+      book: NEW_BOOK,
       apply: (change) => {
         const before = get().progress;
         const after = change(before);
@@ -39,17 +48,27 @@ export const useProgressStore = create<ProgressState>()(
         return describeRewards(before, after);
       },
       travel: (world) => set({ world }),
-      reset: () => set({ progress: createProgress(), world: "forest" }),
+      readStory: (who) => {
+        const { book } = get();
+        const read = markRead(book, who);
+        if (read !== book) set({ book: read });
+      },
+      openBookAt: (who) => {
+        const { book } = get();
+        const open = openAt(book, who);
+        if (open !== book) set({ book: open });
+      },
+      reset: () => set({ progress: createProgress(), world: "forest", book: NEW_BOOK }),
     }),
     {
       name: PROGRESS_STORAGE_KEY,
       version: SAVE_VERSION,
       storage: createJSONStorage(() => deviceStorage),
-      partialize: (state) => ({ progress: state.progress, world: state.world }),
+      partialize: ({ progress, world, book }) => ({ progress, world, book }),
       // Saves are rebuilt field by field, so a damaged or old save can never break the game.
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as SavedState;
-        return { ...current, progress: sanitizeProgress(saved.progress), world: sanitizeWorld(saved.world) };
+        return { ...current, progress: sanitizeProgress(saved.progress), world: sanitizeWorld(saved.world), book: sanitizeBook(saved.book) };
       },
       // Old saves keep their shape here; `merge` recognises and converts them.
       migrate: (persisted) => persisted as SavedState,

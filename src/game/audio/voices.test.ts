@@ -4,7 +4,8 @@ import { EVERYBODY, EXTRAS, HOSTS, passenger, passengersOf } from "@/game/chapte
 import type { WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { SFX_IDS } from "./audio";
-import { GREETINGS, PEEPS, voiceOf } from "./voices";
+import { PAGES } from "../storybook/pages";
+import { GREETINGS, PEEPS, storyVoice, voiceOf } from "./voices";
 
 const everyone = [...EVERYBODY, ...HOSTS, ...EXTRAS];
 const guests = (world: WorldId) => [...passengersOf(world as "peaks"), ...EXTRAS].filter((one) => one.world === world && one.kind === "guest");
@@ -54,5 +55,15 @@ describe("everybody's own voice", () => {
     }
     expect(() => voiceOf("nobody")).toThrow();
     expect(passenger("pony-domino").name).toBe("Domino");
+  });
+});
+
+describe("the voices of the storybook", () => {
+  it("are those of the game: whoever is tapped in a picture says hello as they always do", () => {
+    for (const { who } of PAGES) if (who !== "milo") expect(storyVoice(who), who).toEqual(voiceOf(who));
+  });
+
+  it("let Milo be heard as he is whenever he hops", () => {
+    expect(storyVoice("milo")).toEqual(["jump"]);
   });
 });

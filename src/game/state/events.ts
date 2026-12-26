@@ -126,6 +126,10 @@ export interface GameEventMap {
   rescued: Record<string, never>;
   /** A UI button was pressed. */
   "ui-tap": Record<string, never>;
+  /** Another page of the storybook, or its list of everybody, is opened. */
+  "story-turn": Record<string, never>;
+  /** The picture of `who` in the storybook has been tapped. */
+  "story-hello": { who: string };
   /** The 3D view was tapped, in one place: from -1 to 1 across it and up it. */
   "view-tap": { x: number; y: number };
   /** Say something aloud (if voice is on). */

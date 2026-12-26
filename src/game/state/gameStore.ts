@@ -117,7 +117,7 @@ import { useSettingsStore } from "./settingsStore";
 export type Phase = "menu" | "playing" | "paused";
 
 /** "worlds" is the balloon's card: where shall we fly? */
-export type Panel = "settings" | "grownups" | "goals" | "confirm-reset" | "worlds";
+export type Panel = "settings" | "grownups" | "goals" | "storybook" | "confirm-reset" | "worlds";
 
 export interface QueuedCelebration extends Celebration {
   id: number;
