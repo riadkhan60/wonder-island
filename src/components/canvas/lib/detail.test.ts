@@ -67,7 +67,7 @@ describe("which shape to draw a model with, by how far off it is", () => {
     const [worst, middling, best] = [low, medium, high].map(({ tier, maxDpr }) => CROWD_TOLERANCE[tier] / maxDpr);
     expect(best).toBeLessThan(middling);
     expect(middling).toBeLessThan(worst);
-    expect(CROWD_TOLERANCE.medium).toBeGreaterThan(DETAIL_TOLERANCE.medium);
-    expect([CROWD_TOLERANCE.low, CROWD_TOLERANCE.high]).toEqual([DETAIL_TOLERANCE.low, DETAIL_TOLERANCE.high]);
+    for (const tier of ["medium", "high"] as const) expect(CROWD_TOLERANCE[tier], tier).toBeGreaterThan(DETAIL_TOLERANCE[tier]);
+    expect(CROWD_TOLERANCE.low).toBe(DETAIL_TOLERANCE.low);
   });
 });

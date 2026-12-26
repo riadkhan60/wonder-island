@@ -1,12 +1,15 @@
 import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
+import { CAMERA } from "@/game/config/player";
 import { KART } from "@/game/logic/kart";
-import { CUP_FIELD, CUP_WORLDS, type RacerId } from "@/game/logic/cupField";
+import { CUP_FIELD, CUP_WORLDS, familyOf, type RacerId } from "@/game/logic/cupField";
 import { MARMOTS } from "@/game/logic/sledRace";
+import { GRID } from "@/game/world/canyon/circuit";
 import { apart, lightness, seen as weighed, strength } from "@/test/colours";
 import { miloBody, skeleton } from "@/test/miloBody";
 import { difference, frameAround, picture } from "@/test/pictures";
 import { heldPose } from "../../characters/miloRide";
+import { CROWD_TOLERANCE, detailFor, sightScale } from "../../lib/detail";
 import { FRIENDS as FRIEND_COLOURS, MILO } from "../../lib/palette";
 import { simplifierReady } from "../../lib/simplify";
 import { MARMOT, RACERS as SLED_COLOURS } from "../peaks/palette";
@@ -805,6 +808,30 @@ describe("the field far off: each racer and family drawn simpler the further off
       field += triangles(levels[3]);
     }
     expect(field).toBeLessThan(80_000);
+  }, 60_000);
+
+  it("draws all of the field that Milo sees from the grid, with every family riding, in under 210,000 triangles on the highest setting, wherever on it he starts", () => {
+    // The camera stands behind him and looks along the grid, at a picture 1280 x 720 dots big.
+    const [back, up, wide] = [CAMERA.distance, 3, 16 / 9];
+    const sight = { scale: sightScale(720, CAMERA.fov), tolerance: CROWD_TOLERANCE.high };
+    const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(CAMERA.fov / 2)) * wide);
+    const wheels = WHEELS.map((which) => wheelShapes(which).map(triangles));
+    const families = new Map(CUP_FIELD.flatMap((id) => { const family = familyOf(id); return family ? [[id, familyShapes(family.kind, family.count).map(triangles)] as const] : []; }));
+    const costs: number[] = [];
+    for (let start = 0; start < GRID.length; start += 9) {
+      const others = GRID.filter((_, place) => place !== start);
+      let cost = 0;
+      CUP_FIELD.forEach((id, i) => {
+        const [along, side] = [others[i].along - (GRID[start].along - back), others[i].side - GRID[start].side];
+        if (Math.abs(Math.atan2(side, along)) > half + 0.15) return;
+        const level = detailFor(KART_DETAIL, Math.hypot(along, side, up), sight, 0);
+        const drawn = [levelsOf(id).map(triangles), ...(families.has(id) ? [families.get(id)!] : []), ...wheels, ...wheels];
+        for (const shapes of drawn) cost += shapes[Math.min(level, shapes.length - 1)];
+      });
+      costs.push(cost);
+    }
+    expect(Math.max(...costs)).toBeGreaterThan(50_000);
+    expect(Math.max(...costs)).toBeLessThan(210_000);
   }, 60_000);
 
   it("keeps each racer's size, and draws them looking just as they do close up from where each simpler shape takes over", () => {

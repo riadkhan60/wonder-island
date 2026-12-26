@@ -1,23 +1,33 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
-import { useEffect } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
+import { useEffect, useState } from "react";
 import * as THREE from "three";
 import { CAMERA } from "@/game/config/player";
 import { installDebugBridge } from "@/game/debug/debugBridge";
 import { bindKeyboard } from "@/game/input/input";
 import { bindTapAssist } from "@/game/input/tapAssist";
+import { watchPicture } from "@/game/logic/pictureWatch";
 import { isWorldResting, mayPause, useGameStore } from "@/game/state/gameStore";
 import { GameErrorBoundary } from "./GameErrorBoundary";
 import { Scene } from "./canvas/Scene";
 import { useQuality } from "./canvas/lib/useQuality";
 import { pressInField } from "./ui/chapter/fieldKeys";
 import { GameUI } from "./ui/GameUI";
+import { PictureGone } from "./ui/screens/PictureGone";
+
+/** Inside the canvas: tells when the picture has gone and stays away, and when it is back after all. */
+function PictureWatch({ tell }: { tell: (gone: boolean) => void }) {
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(() => watchPicture(canvas, tell), [canvas, tell]);
+  return null;
+}
 
 /** The game itself: a full-screen 3D canvas with the interface layered on top. */
 export default function GameRoot() {
   const quality = useQuality();
   const resting = useGameStore(isWorldResting);
+  const [pictureGone, setPictureGone] = useState(false);
 
   useEffect(() => installDebugBridge(), []);
 
@@ -58,8 +68,10 @@ export default function GameRoot() {
           frameloop={resting ? "demand" : "always"}
         >
           <Scene />
+          <PictureWatch tell={setPictureGone} />
         </Canvas>
         <GameUI />
+        {pictureGone && <PictureGone />}
       </GameErrorBoundary>
     </div>
   );

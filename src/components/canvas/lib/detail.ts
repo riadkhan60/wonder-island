@@ -19,11 +19,11 @@ export const DETAIL_TOLERANCE: Record<QualityTier, number> = { low: 2, medium: 1
 
 /**
  * The same for a crowd, such as the hundred racers of the Canyon Cup. On the
- * middle setting they take up most of what a phone can draw, and may be out by
- * a little more than everything else: still less than on the lowest, where
- * each pixel is half as big again.
+ * two better settings they take up most of what there is to draw, and may be
+ * out by a little more than everything else: still less of what a child sees
+ * than on the setting below, where each pixel is a good deal bigger.
  */
-export const CROWD_TOLERANCE: Record<QualityTier, number> = { ...DETAIL_TOLERANCE, medium: 2.5 };
+export const CROWD_TOLERANCE: Record<QualityTier, number> = { ...DETAIL_TOLERANCE, medium: 2.5, high: 2.5 };
 
 /** How much further off than it need be a model goes before it is drawn simpler, so it never flickers between two shapes. */
 const LEEWAY = 1.1;
