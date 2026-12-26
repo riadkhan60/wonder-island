@@ -51,7 +51,7 @@ export interface Look {
   pitch: number;
 }
 
-/** How far off the nearest thing that is played with is at least, in metres: what stands nearer than 4 before the lens begins to melt away (see `materials.ts`). */
+/** How far off the nearest thing that is played with is at least, in metres: what stands nearer than 3.4 before the lens begins to melt away (see `nearLens`). */
 const NEAREST = 4.2;
 
 /** What only has to be somewhere on the screen may be anywhere but at its very rim. */

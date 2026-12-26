@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { sharedUniforms, signMaterial } from "../../lib/materials";
+import { nearLens, sharedUniforms, signMaterial } from "../../lib/materials";
 import { glowMaterial, newGlow, newLights, newMelting } from "./glow";
 
 type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
@@ -36,7 +36,7 @@ describe("what glows at the fair", () => {
         expect(fragmentShader).toContain(told);
       }
       expect(vertexShader).toMatch(/vSeeDepth = - mvPosition\.z;/);
-      expect(fragmentShader).toContain("smoothstep( 1.4, 4.0, vSeeDepth )");
+      expect(fragmentShader).toContain(nearLens("vSeeDepth"));
       // Solid things lose some of their dots, soft light its strength.
       expect(fragmentShader).toContain(kind === "basic" ? "discard;" : "diffuseColor.a *= visible;");
       // Programs that differ must not be taken for one another.

@@ -2,7 +2,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { blobSize, coatsMaterial, COATS_ORDER, newProp, propMaterial, roadMaterial, solidMaterial } from "./materials";
+import { worksOut } from "@/test/glsl";
+import { addSeeThrough, blobSize, coatsMaterial, COATS_ORDER, nearLens, newProp, propMaterial, roadMaterial, solidMaterial } from "./materials";
 
 describe("the soft shadow under something off the ground", () => {
   it("is its full size on the ground, and grows steadily smaller the higher up it is, to a little over half its size four metres up and no smaller", () => {
@@ -59,6 +60,28 @@ describe("what many thin coats of paint in one piece are drawn with", () => {
   it("is drawn after the ground it lies on", () => {
     expect(COATS_ORDER).toBeGreaterThan(0);
     expect(COATS_ORDER).toBeLessThan(1000);
+  });
+});
+
+describe("what stands right before the lens", () => {
+  /** How much of something so many metres before the lens is drawn. */
+  const drawn = worksOut(nearLens("depth"), "depth");
+
+  it("is gone where it would fill the picture, and whole before anything a game is played with stands", () => {
+    for (const depth of [0.3, 1.5, 2.5]) expect(drawn(depth), `${depth} m`).toBe(0);
+    for (const depth of [3.5, 4.2, 9.5, 200]) expect(drawn(depth), `${depth} m`).toBe(1);
+  });
+
+  it("is drawn in dots over a short way only, so that a tree beside the camera has a soft rim and is no cloud of dots", () => {
+    const dotted = Array.from({ length: 400 }, (_, i) => i / 100).filter((depth) => drawn(depth) > 0 && drawn(depth) < 1);
+    expect(dotted.length).toBeGreaterThan(40);
+    expect(dotted.length).toBeLessThan(90);
+  });
+
+  it("melts by the same measure whatever it is made of", () => {
+    const shader = { ...THREE.ShaderLib.lambert, uniforms: {} } as unknown as Parameters<THREE.Material["onBeforeCompile"]>[0];
+    addSeeThrough(shader);
+    expect(shader.fragmentShader).toContain(`float visible = ${nearLens("depth")};`);
   });
 });
 

@@ -39,6 +39,17 @@ export const SEE_THROUGH_CORE = 0.5;
 
 type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
 
+/**
+ * How near the lens things melt, in metres before it: gone where the first of
+ * these is, and whole from the second on. They lie close together, so that a
+ * tree beside the camera has a soft rim where it is cut and is not one big
+ * cloud of dots, and nearer than anything that a game is played with.
+ */
+const LENS = { gone: 2.6, whole: 3.4 } as const;
+
+/** How much is drawn of what stands so far before the lens, for a shader in which `depth` says how far. */
+export const nearLens = (depth: string): string => `smoothstep( ${LENS.gone.toFixed(1)}, ${LENS.whole.toFixed(1)}, ${depth} )`;
+
 /** Dithers away fragments that are in front of the lens or hiding the focus. */
 export function addSeeThrough(shader: Shader): void {
   shader.uniforms.uFocus = sharedUniforms.uFocus;
@@ -79,7 +90,7 @@ export function addSeeThrough(shader: Shader): void {
       {
         float depth = vViewPosition.z;
         // Anything right in front of the lens melts away...
-        float visible = smoothstep( 1.4, 4.0, depth );
+        float visible = ${nearLens("depth")};
         // ...and so does anything standing between the camera and its subject.
         float between = 1.0 - smoothstep( uFocus.z - 2.8, uFocus.z - 1.3, depth );
         if ( uFocusRadius > 0.0 ) {

@@ -4,7 +4,7 @@ import { BALL } from "@/game/logic/ball";
 import { MARBLE_FRIENDS } from "@/game/logic/marbleRun";
 import { apart } from "@/test/colours";
 import { corners, triangles } from "@/test/models";
-import { sharedUniforms } from "../../lib/materials";
+import { nearLens, sharedUniforms } from "../../lib/materials";
 import { BALL_PAINT, BALL_TINTS, ballStrength, buildBubble, bubbleField, HALVES, newBubble } from "./bubble";
 import { GROUND, LINING } from "./palette";
 
@@ -128,7 +128,7 @@ describe("the big clear balls", () => {
       expect(fragmentShader).toContain("float melt = vSpin.w;");
       // It melts away before the lens and in front of Milo, as all that glows does.
       expect(uniforms.uFocus).toBe(sharedUniforms.uFocus);
-      expect(fragmentShader).toContain("smoothstep( 1.4, 4.0, vSeeDepth )");
+      expect(fragmentShader).toContain(nearLens("vSeeDepth"));
       expect(fragmentShader).not.toContain("#include <color_fragment>");
     }
     expect(far.customProgramCacheKey()).not.toBe(near.customProgramCacheKey());

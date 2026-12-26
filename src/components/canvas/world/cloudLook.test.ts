@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { worksOut } from "@/test/glsl";
 import { lightness } from "@/test/colours";
+import { nearLens } from "../lib/materials";
 import { WORLD_VIEWS } from "../worlds";
 import { CLOUD_LIT, newClouds, underOf } from "./cloudLook";
 
@@ -39,7 +40,7 @@ describe("the look of the clouds", () => {
     const shader = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: lambert.vertexShader, fragmentShader: lambert.fragmentShader };
     const material = newClouds("#ffffff", "#a9dcff");
     material.onBeforeCompile(shader as never, null as never);
-    expect(shader.fragmentShader).toContain("smoothstep( 1.4, 4.0, depth )");
+    expect(shader.fragmentShader).toContain(nearLens("depth"));
     expect(shader.fragmentShader).toContain(CLOUD_LIT);
     // Worked out after three's own light, in place of it.
     expect(shader.fragmentShader.indexOf(CLOUD_LIT)).toBeGreaterThan(shader.fragmentShader.indexOf("vec3 outgoingLight"));
