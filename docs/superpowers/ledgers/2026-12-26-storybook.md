@@ -65,3 +65,28 @@ Plan: `docs/superpowers/plans/2026-12-26-storybook.md`. Design: `docs/superpower
   side of the book must not put the book away in browsers that do not know `closedby` (`isOutside`).
 - Ruling: in a wide window that is not a big one, a long profile is scrolled rather than that the
   picture gets less than 12rem — on 700×560 the longest left 118 px of picture.
+
+## Played, measured and broken on purpose (task 6)
+
+- `tools/play/scenarios/storybook.js` plays the book in the production build: opening it, leafing with
+  buttons, keys, swipes and somebody hammering on them, reading aloud, hello, the list, visiting
+  friends, all 219 pages one after another, closing it in every way there is, coming in from the pause
+  card, a drawing surface that is taken away or refused, "reduce motion", coming back another day, and
+  a download that fails. Played at 320×568 (processor slowed four times, low graphics), 390×664 and
+  844×390 and 768×1024 by touch, at 1024×600 and 1280×720 with the mouse and keys, and in the
+  plain-files build inside a strict frame.
+- After the whole book as much is kept on the drawing surface as after its first page (41 buffers, 6
+  textures, 3 programs).
+- `tools/play/scenarios/storybook-cost.js` measures it. With the processor slowed four times and low
+  graphics, in a container without a graphics card: the words are there after half a second, the
+  picture begins to stand up after a good second the first time and at once on later pages, and
+  stands after 1.6 to 2.2 s. At most 17 draw calls and 32,000 triangles. The page's file is 211 kB
+  (73 kB compressed) and is not loaded before the book is opened.
+- 162 deliberate breaks: 142 were noticed at once. Of the other 20, 16 have a test now, among them the
+  world that must rest behind the book, which is a rule of the store now (`isWorldResting`). Three
+  broke lines that were not needed, and those are gone. One is noticed only by the play: the portrait
+  in place of a picture that cannot be drawn.
+- Ruling: all figures of the book have one rule for their size — the little ones' own rule gave what
+  the grown-ups' gives, but for 3 % — if wrong, one constant.
+- Ruling: an island's ring for the keyboard goes round inside its button — the row cut it off in low
+  windows.

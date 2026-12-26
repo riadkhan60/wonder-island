@@ -36,7 +36,7 @@ import { activeWorld, getWorld } from "@/game/world/worlds";
 import { airfieldMove } from "@/test/airfieldGames";
 import { invited as invitedTo } from "@/test/townGames";
 import { gameEvents, type GameEventMap } from "./events";
-import { actionNow, atTheWheel, celebrationUp, isInputBlocked, kartNow, mayPause, minigameWords, notesWait, useGameStore } from "./gameStore";
+import { actionNow, atTheWheel, celebrationUp, isInputBlocked, isWorldResting, kartNow, mayPause, minigameWords, notesWait, useGameStore } from "./gameStore";
 import { useProgressStore } from "./progressStore";
 import { runtime } from "./runtime";
 import { DEFAULT_SETTINGS, PROGRESS_STORAGE_KEY } from "./save";
@@ -1785,6 +1785,29 @@ describe("the music box", () => {
     expect(notes.every((n) => VALLEY.chimes.some((c) => c.id === n.id))).toBe(true);
     game().quitToMenu();
     expect(game().tune).toBeNull();
+  });
+});
+
+describe("the world behind a card", () => {
+  it("rests while the game is paused, and while the storybook lies over it", () => {
+    expect(isWorldResting(game())).toBe(false);
+    game().openPanel("storybook");
+    expect(game().phase).toBe("menu");
+    expect(isWorldResting(game())).toBe(true);
+    game().closePanel();
+    expect(isWorldResting(game())).toBe(false);
+    game().play();
+    expect(isWorldResting(game())).toBe(false);
+    game().pause();
+    expect(isWorldResting(game())).toBe(true);
+  });
+
+  it("goes on behind every card that leaves it in view", () => {
+    for (const panel of ["settings", "grownups", "goals", "worlds"] as const) {
+      game().openPanel(panel);
+      expect(isWorldResting(game()), panel).toBe(false);
+      game().closePanel();
+    }
   });
 });
 

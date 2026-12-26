@@ -506,6 +506,11 @@
     translate: 0 3px;
   }
 
+  /* The row cuts off whatever sticks out of it, so the ring goes round inside. */
+  .story__island:focus-visible {
+    outline-offset: -4px;
+  }
+
   .story__island::after {
     content: "";
     position: absolute;

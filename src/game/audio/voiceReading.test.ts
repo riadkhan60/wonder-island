@@ -71,6 +71,7 @@ describe("reading something long aloud", () => {
     expect(told).toEqual([0]);
     speech.over();
     // A breath first.
+    vi.advanceTimersByTime(200);
     expect(speech.words).toHaveLength(1);
     vi.advanceTimersByTime(BREATH);
     expect(speech.words).toEqual(PIECES.slice(0, 2));
@@ -142,6 +143,21 @@ describe("reading something long aloud", () => {
     expect(told).toContain(2);
     vi.advanceTimersByTime(60_000);
     expect(told).toEqual([0, 1, 2, true]);
+  });
+
+  it("does not mind when a line that was cut short is said to be over after all, however late", async () => {
+    for (const late of [100, BREATH]) {
+      const { voice, speech, told, on } = await setUp();
+      voice.read(PIECES, on);
+      speech.speaking = false;
+      // Not a word comes from the browser, until the first line has been given up.
+      while (speech.cancelled < 2) vi.advanceTimersByTime(50);
+      vi.advanceTimersByTime(late);
+      speech.said[0].onend?.();
+      vi.advanceTimersByTime(BREATH);
+      expect(speech.words).toEqual(PIECES.slice(0, 2));
+      expect(told).toEqual([0, 1]);
+    }
   });
 
   it("gives a long sentence the time it needs, also with a slow voice", async () => {

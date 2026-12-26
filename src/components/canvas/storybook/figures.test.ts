@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { EVERYBODY, EXTRAS, HOSTS } from "@/game/chapter/cast";
+import { getWorld } from "@/game/world/worlds";
 import { limbAt } from "../chapter/everybody";
+import { KART_WHEELS } from "../worlds/canyon/karts";
 import { buildCompanion, buildFigure } from "./figures";
 
 const everybody = ["milo", ...[...EVERYBODY, ...HOSTS, ...EXTRAS].map((one) => one.id)];
@@ -45,12 +47,24 @@ describe("everybody at the size of the book", () => {
     }
   });
 
+  it("makes a little one that is on a visit about half as high as its grown-up on their own page", () => {
+    for (const { id, world } of EVERYBODY.filter((one) => one.kind === "little")) {
+      const box = boxOf(buildCompanion(id).shape);
+      expect((box.max.y - Math.min(0, box.min.y)) / buildFigure(getWorld(world).mission.host).size.y, id).toBeLessThan(0.62);
+    }
+  });
+
   it("has two arms that Milo can lift, and seats the racers in their karts, on wheels", () => {
     expect(buildFigure("milo").limbs.map((limb) => limb.side)).toEqual([-1, 1]);
     for (const racer of ["skip", "pepper", "monty"]) {
-      const { limbs, size } = buildFigure(racer);
+      const { body, limbs, size } = buildFigure(racer);
       expect(limbs).toEqual([]);
       expect(size.z).toBeGreaterThan(size.x);
+      // Something round stands on the ground at each of its four corners.
+      const position = body.attributes.position as THREE.BufferAttribute;
+      const corners = new Set<string>();
+      for (let i = 0; i < position.count; i++) if (position.getY(i) < 0.05) corners.add(`${Math.sign(position.getX(i))} ${Math.sign(position.getZ(i))}`);
+      expect(corners.size, `${racer}, ${Object.keys(KART_WHEELS).join(" and ")}`).toBe(4);
     }
   });
 

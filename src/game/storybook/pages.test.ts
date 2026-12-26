@@ -17,10 +17,7 @@ describe("the pages of the storybook", () => {
   it("has a page for Milo, who comes first, and one for everybody else", () => {
     expect(PAGES[0].who).toBe("milo");
     expect(twice(PAGES.map((page) => page.who))).toEqual([]);
-    const written = new Set(PAGES.map((page) => page.world));
-    // Whoever lives on an island of the book is in the book.
-    for (const { id, world } of everybody) if (written.has(world)) expect(PAGES.some((page) => page.who === id), id).toBe(true);
-    for (const { who } of PAGES) if (who !== "milo") expect(passenger(who).id).toBe(who);
+    expect(PAGES.map((page) => page.who).sort()).toEqual(["milo", ...everybody.map(({ id }) => id)].sort());
   });
 
   it("goes from island to island in the order in which a child meets them, and numbers its pages", () => {
@@ -93,6 +90,8 @@ describe("the pages of the storybook", () => {
     });
 
     it("shows only what there is", () => {
+      // Two places behind the animal, one on either side of it, and one at its feet.
+      expect(page.scene).toHaveLength(5);
       const shown = page.scene.filter((prop) => typeof prop === "string");
       expect(shown.length).toBeGreaterThanOrEqual(2);
       expect(twice(shown)).toEqual([]);

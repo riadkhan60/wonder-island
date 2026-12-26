@@ -214,9 +214,6 @@ export class PopUp {
     this.object.traverse((one) => {
       if (one instanceof THREE.Mesh) (one.geometry as Geo).dispose();
     });
-    // Made, but not in the picture yet.
-    this.figure?.body.dispose();
-    this.figure?.limbs.forEach((limb) => limb.shape.dispose());
     this.object.clear();
     this.land.dispose();
   }

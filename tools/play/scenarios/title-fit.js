@@ -85,7 +85,7 @@ module.exports = async (page, h) => {
     const visible = (el) => el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0;
     const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
     const things = {};
-    for (const [name, sel] of [['logo', '.logo'], ['ribbon', '.ribbon'], ['play', '.menu__play'], ['worlds', '.menu__worlds'], ['corner', '.menu__corner'], ['hints', '.menu__hints']]) {
+    for (const [name, sel] of [['logo', '.logo'], ['ribbon', '.ribbon'], ['play', '.menu__play'], ['worlds', '.menu__worlds'], ['stories', '.menu__stories'], ['corner', '.menu__corner'], ['hints', '.menu__hints']]) {
       const el = document.querySelector(sel); if (visible(el)) things[name] = box(el);
     }
     document.querySelectorAll('.menu__summary .chip').forEach((el, i) => { if (visible(el)) things[`chip${i + 1}`] = box(el); });

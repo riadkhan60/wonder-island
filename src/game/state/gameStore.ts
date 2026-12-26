@@ -1540,6 +1540,9 @@ function isHeld(chapter: Chapter | null): boolean {
   }
 }
 
+/** True while nothing of the world is seen to move: it is paused, or the storybook covers it. Then nothing of it need be drawn, which saves the battery. */
+export const isWorldResting = ({ phase, panel }: Pick<GameState, "phase" | "panel">): boolean => phase === "paused" || panel === "storybook";
+
 /** True whenever Milo should not respond to movement input. */
 export function isInputBlocked(
   state: Pick<GameState, "phase" | "dialog" | "minigame" | "activity" | "ride" | "bubble" | "fairRide" | "celebrations" | "panel" | "flight" | "chapter">,

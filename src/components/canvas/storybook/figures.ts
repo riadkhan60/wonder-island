@@ -27,8 +27,7 @@ export interface Figure {
 }
 
 /** How high somebody of a middling size is on their page, and how high such a one is in the game. */
-const GROWN = { page: 2.25, game: 1.7 } as const;
-const LITTLE = { page: 1.6, game: 0.6 } as const;
+const MIDDLING = { page: 2.25, game: 1.7 } as const;
 /** How much of the difference between big and small is left: with 0 all would be as high as each other, with 1 as they are. */
 const LEFT_OVER = 0.3;
 /** Nobody is wider than this, with their claws or their wings. */
@@ -104,9 +103,8 @@ function measured(who: string) {
     box.union(limbBox.setFromBufferAttribute(moved.attributes.position as THREE.BufferAttribute));
   }
   const little = who !== "milo" && passenger(who).kind === "little";
-  const { page, game } = little ? LITTLE : GROWN;
   const [wide, high] = [box.max.x - box.min.x, box.max.y - box.min.y];
-  const scale = Math.min((page / high) * (high / game) ** LEFT_OVER, WIDEST / wide);
+  const scale = Math.min((MIDDLING.page / high) * (high / MIDDLING.game) ** LEFT_OVER, WIDEST / wide);
   return { body, limbs: look.limbs, scale, little, up: FLYERS.includes(who) ? HOVER : 0 };
 }
 

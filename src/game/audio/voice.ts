@@ -135,7 +135,6 @@ class Voice {
 
   /** The next piece that has something in it to say. */
   private readOn(reading: Reading): void {
-    if (this.reading !== reading) return;
     const { pieces, listener } = reading;
     let line = "";
     do {
