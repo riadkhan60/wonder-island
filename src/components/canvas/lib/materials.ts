@@ -40,7 +40,7 @@ export const SEE_THROUGH_CORE = 0.5;
 type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
 
 /** Dithers away fragments that are in front of the lens or hiding the focus. */
-function addSeeThrough(shader: Shader): void {
+export function addSeeThrough(shader: Shader): void {
   shader.uniforms.uFocus = sharedUniforms.uFocus;
   shader.uniforms.uFocusRadius = sharedUniforms.uFocusRadius;
   shader.uniforms.uFocusFloor = sharedUniforms.uFocusFloor;

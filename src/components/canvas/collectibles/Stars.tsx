@@ -15,36 +15,15 @@ import type { StarSpec } from "@/game/world/types";
 import { extrude, starShape } from "../lib/geometry";
 import { HOVERS } from "../lib/hovers";
 import { getHaloMaterial, starMaterial } from "../lib/materials";
-import { STAR } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { caughtStar, catchSeconds, comesToHim } from "./caughtStar";
+import { buildStarLight, newStarLight } from "./starLight";
 
-const BEAM_HEIGHT = 7;
 const NO_STARS: readonly StarSpec[] = [];
 
 const dummy = new THREE.Object3D();
 const centre = { x: 0, y: 0, z: 0 };
 const place = { x: 0, y: 0, z: 0 };
-
-/** A tall, faint column of light so stars can be spotted from far away. */
-function buildBeamGeometry(): THREE.BufferGeometry {
-  const geometry = new THREE.CylinderGeometry(0.34, 0.22, BEAM_HEIGHT, 10, 1, true);
-  geometry.translate(0, BEAM_HEIGHT / 2, 0);
-  geometry.deleteAttribute("uv");
-  geometry.deleteAttribute("normal");
-  const positions = geometry.attributes.position;
-  const colors = new Float32Array(positions.count * 4);
-  const glow = new THREE.Color(STAR.glow);
-  for (let i = 0; i < positions.count; i++) {
-    const fade = 1 - positions.getY(i) / BEAM_HEIGHT;
-    colors[i * 4] = glow.r;
-    colors[i * 4 + 1] = glow.g;
-    colors[i * 4 + 2] = glow.b;
-    colors[i * 4 + 3] = fade * fade * 0.2;
-  }
-  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 4));
-  return geometry;
-}
 
 /**
  * The stars of this world. They spin, bob and glow; when Milo touches one it
@@ -64,21 +43,9 @@ export function Stars() {
 
   const starGeometry = useMemo(() => extrude(starShape(0.5, 0.27), 0.12, 0.09, 1), []);
   const haloGeometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
-  const beamGeometry = useMemo(() => buildBeamGeometry(), []);
+  const beamGeometry = useMemo(() => buildStarLight(), []);
   const haloMaterial = useMemo(() => getHaloMaterial(), []);
-  const beamMaterial = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        vertexColors: true,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-        fog: false,
-        toneMapped: false,
-      }),
-    [],
-  );
+  const beamMaterial = useMemo(() => newStarLight(), []);
   useEffect(
     () => () => {
       starGeometry.dispose();

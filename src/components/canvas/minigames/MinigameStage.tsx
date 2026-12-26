@@ -24,7 +24,7 @@ import type { StageSpec } from "@/game/world/types";
 import { spawnBurst } from "../effects/particleBus";
 import { getHaloMaterial, solidMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
-import { MAT_TOP } from "../world/PlayMats";
+import { MAT_TOP } from "../world/playMat";
 import { itemGeometry, restPose, sparkleColor, targetGeometry } from "./pieces";
 import { DINO_THICKNESS } from "./valleyPieces";
 

@@ -5,11 +5,11 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { runtime } from "@/game/state/runtime";
 import { SUN } from "@/game/world/light";
-import { ball, paint } from "../lib/geometry";
+import { ball } from "../lib/geometry";
 import { Instanced } from "../lib/Instanced";
-import { sceneryMaterial } from "../lib/materials";
 import { useSceneWorld, useWorldLook } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
+import { newClouds } from "./cloudLook";
 import { buildPuffs, type CloudRing, type Puff } from "./clouds";
 
 /** Direction towards the sun, of length one. */
@@ -90,13 +90,15 @@ function placePuff(puff: Puff, object: THREE.Object3D) {
 }
 
 /** Fluffy clouds that drift slowly around the island. */
-function Clouds({ colour, ring }: { colour: string; ring?: CloudRing }) {
+function Clouds({ colour, sky, ring }: { colour: string; sky: string; ring?: CloudRing }) {
   const { clouds } = useQuality();
   const world = useSceneWorld();
   const group = useRef<THREE.Group>(null);
   const puffs = useMemo(() => buildPuffs(clouds, world.config.seed, ring), [clouds, world, ring]);
-  const puffGeometry = useMemo(() => paint(ball(1, 1), colour), [colour]);
+  const puffGeometry = useMemo(() => ball(1, 1), []);
+  const material = useMemo(() => newClouds(colour, sky), [colour, sky]);
   useEffect(() => () => puffGeometry.dispose(), [puffGeometry]);
+  useEffect(() => () => material.dispose(), [material]);
 
   useFrame(() => {
     if (group.current) group.current.rotation.y = runtime.time * 0.006;
@@ -104,18 +106,18 @@ function Clouds({ colour, ring }: { colour: string; ring?: CloudRing }) {
 
   return (
     <group ref={group}>
-      <Instanced geometry={puffGeometry} material={sceneryMaterial} items={puffs} place={placePuff} />
+      <Instanced geometry={puffGeometry} material={material} items={puffs} place={placePuff} />
     </group>
   );
 }
 
 /** The sky every world shares: a gradient dome and, where there is air, drifting clouds. Each world adds its own wonders. */
 export function Sky() {
-  const { cloud, cloudRing } = useWorldLook();
+  const { cloud, cloudRing, sky } = useWorldLook();
   return (
     <>
       <SkyDome />
-      {cloud !== null && <Clouds colour={cloud} ring={cloudRing} />}
+      {cloud !== null && <Clouds colour={cloud} sky={sky.middle} ring={cloudRing} />}
     </>
   );
 }
