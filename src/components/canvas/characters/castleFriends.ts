@@ -10,6 +10,7 @@
 import * as THREE from "three";
 import { at, ball, box, capsule, cone, cylinder, disc, extrude, heartShape, merge, paint, paintGradient, part, rod, sheet, skin, softBox, torus, tube, turnTo, turned, type TubeJoint, type Vec3 } from "../lib/geometry";
 import { type ColoursOf, FRIENDS, MILO } from "../lib/palette";
+import { egg, onEgg, patch, placeAt, skinZ, towards, type Egg, type Place } from "./eggs";
 import type { FriendModel } from "./friendParts";
 
 const EYE = MILO.eye;
@@ -20,87 +21,6 @@ const BOTH = [-1, 1] as const;
 // ---------------------------------------------------------------------------
 // Building blocks
 // ---------------------------------------------------------------------------
-
-/** A ball stretched its own way in each direction: a body or a head. */
-interface Egg {
-  centre: Vec3;
-  radii: Vec3;
-}
-
-/** A place on the skin of an egg: `round` turns from its front towards +x, and `up` climbs from its middle. */
-type Place = readonly [round: number, up: number];
-
-const egg = ({ centre, radii }: Egg, detail = 3) => at(ball(1, detail), { p: centre, s: radii });
-
-/** The point of an egg's skin in the direction of `d`, and the way the skin faces there. */
-function towards({ centre, radii }: Egg, d: THREE.Vector3): { p: THREE.Vector3; n: THREE.Vector3 } {
-  const u = d.clone().normalize();
-  return {
-    p: new THREE.Vector3(centre[0] + radii[0] * u.x, centre[1] + radii[1] * u.y, centre[2] + radii[2] * u.z),
-    n: new THREE.Vector3(u.x / radii[0], u.y / radii[1], u.z / radii[2]).normalize(),
-  };
-}
-
-const onEgg = (on: Egg, [round, up]: Place) => towards(on, new THREE.Vector3(Math.cos(up) * Math.sin(round), Math.sin(up), Math.cos(up) * Math.cos(round)));
-
-/** How far forward the skin of an egg is at (x, y). */
-function skinZ({ centre, radii }: Egg, x: number, y: number): number {
-  return centre[2] + radii[2] * Math.sqrt(Math.max(0, 1 - ((x - centre[0]) / radii[0]) ** 2 - ((y - centre[1]) / radii[1]) ** 2));
-}
-
-/** Where on an egg the point of its front at (x, y) is. */
-function placeAt({ centre, radii }: Egg, x: number, y: number): Place {
-  const up = Math.asin(Math.max(-1, Math.min(1, (y - centre[1]) / radii[1])));
-  return [Math.asin(Math.max(-1, Math.min(1, (x - centre[0]) / (radii[0] * Math.cos(up))))), up];
-}
-
-interface PatchLook {
-  /** How far it is turned on the skin, towards +x at its foot. */
-  spin?: number;
-  /** How far it stands out from the skin, in metres. */
-  proud?: number;
-  sides?: number;
-  rings?: number;
-}
-
-/**
- * A round patch lying on an egg, reaching `wide` and `high` metres from a
- * place on it: a pale tummy, a cheek, the dark round a panda's eye. Its edge
- * is smooth however few corners the egg has, and it is lit as the skin is.
- */
-function patch(on: Egg, [round, up]: Place, wide: number, high: number, color: string, { spin = 0, proud = 0.007, sides = 10, rings = 1 }: PatchLook = {}): THREE.BufferGeometry {
-  const { radii } = on;
-  const level = Math.hypot(radii[0] * Math.cos(round), radii[2] * Math.sin(round));
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const put = (place: Place) => {
-    const { p, n } = onEgg(on, place);
-    p.addScaledVector(n, proud);
-    positions.push(p.x, p.y, p.z);
-    normals.push(n.x, n.y, n.z);
-  };
-  put([round, up]);
-  for (let ring = 1; ring <= rings; ring++) {
-    for (let k = 0; k < sides; k++) {
-      const a = (k * Math.PI * 2) / sides;
-      const x = (Math.cos(a) * wide * ring) / rings;
-      const y = (Math.sin(a) * high * ring) / rings;
-      const climb = up + (x * Math.sin(spin) + y * Math.cos(spin)) / radii[1];
-      put([round + (x * Math.cos(spin) - y * Math.sin(spin)) / (level * Math.max(0.5, Math.cos(climb))), climb]);
-    }
-  }
-  const index: number[] = [];
-  const own = (ring: number, k: number) => (ring === 0 ? 0 : 1 + (ring - 1) * sides + (k % sides));
-  for (let k = 0; k < sides; k++) {
-    index.push(0, own(1, k), own(1, k + 1));
-    for (let ring = 1; ring < rings; ring++) index.push(own(ring, k), own(ring + 1, k), own(ring + 1, k + 1), own(ring, k), own(ring + 1, k + 1), own(ring, k + 1));
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-  geometry.setIndex(index);
-  return paint(geometry, color);
-}
 
 /** Something small lying on the front of an egg at (x, y). */
 const onSkin = (of: Egg, x: number, y: number, size: number, color: string, [wide, high]: readonly [number, number] = [1, 0.7], spin = 0) =>

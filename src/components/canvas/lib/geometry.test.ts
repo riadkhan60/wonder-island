@@ -213,6 +213,17 @@ describe("a shape turned on a lathe: a pot, a vase, a plate", () => {
   it("can be painted and joined to the other parts of a model", () => {
     expect(() => merge([paint(top, "#ffcc00"), paint(ball(0.2), "#ffffff")])).not.toThrow();
   });
+
+  it("has no triangles without a size where its outline touches the middle, so that a leg or a hat costs what can be seen of it", () => {
+    // Closed at both ends: a fan of eight at the foot and at the top, and two for each side of each band between them.
+    const drop = turned([[0, 0], [1, 0.2], [1, 1.6], [0, 2]], 8);
+    expect(triangles(drop)).toHaveLength(8 + 16 + 8);
+    const points = corners(drop);
+    for (const [a, b, c] of triangles(drop)) expect(points[b].clone().sub(points[a]).cross(points[c].clone().sub(points[a])).length()).toBeGreaterThan(1e-6);
+    expect(volume(drop)).toBeGreaterThan(0);
+    // Open at both ends, nothing is left out.
+    expect(triangles(turned([[1, 0], [1, 1]], 8))).toHaveLength(16);
+  });
 });
 
 describe("the lit part of a moon", () => {

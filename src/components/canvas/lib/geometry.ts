@@ -243,12 +243,23 @@ export function skin(rows: readonly (readonly Vec3[])[], flip = false): THREE.Bu
  * the foot upward, spun round the upright middle line. A pot, a vase, a plate.
  */
 export function turned(outline: readonly (readonly [radius: number, height: number])[], sides = 12): THREE.BufferGeometry {
-  return clean(
+  const shape = clean(
     new THREE.LatheGeometry(
       outline.map(([radius, height]) => new THREE.Vector2(radius, height)),
       sides,
     ),
   );
+  // Each side of each stretch is two triangles; where the outline touches the middle, one of the two has no size and is left out.
+  const rows = outline.length;
+  const inTheMiddle = (corner: number) => outline[corner % rows][0] === 0;
+  const all = shape.index!;
+  const kept: number[] = [];
+  for (let i = 0; i < all.count; i += 3) {
+    const triangle = [all.getX(i), all.getX(i + 1), all.getX(i + 2)];
+    if (triangle.filter(inTheMiddle).length < 2) kept.push(...triangle);
+  }
+  shape.setIndex(kept);
+  return shape;
 }
 
 /** A flat ring lying down, its top at the origin's height: a counter, a rim, a round step. */
