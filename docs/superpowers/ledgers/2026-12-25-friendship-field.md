@@ -99,4 +99,8 @@ Plan: `docs/superpowers/plans/2026-12-25-friendship-field.md`. Design: `docs/sup
   Ruling: lids out to 45 m from the camera; from above, where the whole field is in view, nobody could tell — if wrong, `LIDS` in `crowdMeshes.ts`.
   Found in the running game, and by no test: there was not a lid to be seen. While the game is being worked on React begins everything twice, and the crowd had let go of its lids the first time. "lets go of everything, and can begin again after that".
   68 more mistakes put in on purpose. Six were not noticed the first time: one was in a line that did nothing, which is gone, and the others are noticed now.
+  What a sleeping crowd costs, on the finished build, looked at from three places in the field, four ways and from 18 and 26 m: at most 281,195 triangles in 51 draw calls on High at 1280×720, 263,811 in 51 on Medium, and 208,670 in 43 on Low in a phone's 390×664. In the plays of a visit, from other places, it was 273,693 in 52 on High and 210,124 in 42 on Low. The lids and the Z's are two of the draw calls and at most 15,448 of the triangles.
+  The play of a whole visit counts the lids and the Z's now while they sleep: 428 and 140, and none once Milo runs.
+  Seen while choosing pictures for the README: a hug has rosy sparkles, and the README said little hearts. The words were changed and not the hug.
+  At the end: 14,932 tests in 611 files passed; on the finished build a visit on a phone held upright, by touch, and the last chapter from the photograph on: nothing wrong.
   Not known: how it sounds, and how it looks and runs on a real phone. Sounds were measured, pictures looked at in a browser on this computer.

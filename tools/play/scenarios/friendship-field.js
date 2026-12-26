@@ -317,6 +317,12 @@ module.exports = async (page, h) => {
     const { asleep, said } = await field();
     h.log(`they doze off: ${dozed}, ${asleep} of them are fast asleep (“${said}”)`);
     if (asleep < ALL / 2) oops('they do not doze off');
+    // How many of a thing are in the picture. The lids were missing here once, though every test had seen them.
+    const drawn = (name) => W((start) => window.__WONDER__.breakdown().filter((one) => one.name.startsWith(start)).reduce((sum, one) => sum + one.meshes, 0), name);
+    const [lids, letters] = [await drawn('closed eyelids'), await drawn("the Z's")];
+    h.log(`  ${lids} eyelids are down, and ${letters} Z's are in the air`);
+    if (lids < 100) oops('they sleep with their eyes open');
+    if (letters < 20) oops('nobody snores');
     await shot('nap');
     await run(0, 1);
     await plays(3);
@@ -325,6 +331,7 @@ module.exports = async (page, h) => {
     const after = await field();
     h.log(`  he moves, and ${after.asleep} are still asleep`);
     if (after.asleep > 0 || after.dozes !== null) oops('somebody sleeps on');
+    if ((await drawn('closed eyelids')) + (await drawn("the Z's")) > 0) oops('somebody runs with their eyes shut');
     await report('the nap');
   }
 
