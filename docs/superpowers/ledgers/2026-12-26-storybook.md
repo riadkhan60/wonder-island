@@ -148,3 +148,26 @@ Plan: `docs/superpowers/plans/2026-12-26-storybook.md`. Design: `docs/superpower
   the game, so that the space bar goes on being Milo's jump.
 - Open: a press in the very moment in which a card closes can get lost (one in 42 tries of a
   script), with every card of the game.
+- Open: with letters a quarter or half as big again, "Read to me" and the closing button lie over
+  each other in windows of 900 to 1000 pixels by only 250 to 300. No phone's window is so low and so
+  wide.
+
+## The finished book
+
+- 17,650 tests in 631 files pass.
+- The play (`storybook.js`) passes on the production build at 390×664 and 844×390 by touch, at
+  320×568 by touch with the processor slowed four times, at 768×1024 by touch, and at 1024×600 and
+  1280×720 with mouse and keys, all 219 pages one after another included; and in the plain-files
+  build inside a strict frame at 1280×720 with keys, and at 390×664 and 844×390 by touch. What came
+  last, the ring round a profile, was played once more in both builds.
+- Measured again on the finished build in a browser without a graphics card, with the processor
+  slowed four times, at 390×664 with low graphics: the first picture stands after 3.4 s, later ones
+  after 1.5 to 2.3 s, and the longest frame while turning is 133 ms. At most 19 draw calls and
+  42,774 triangles with high graphics at 1280×720. The page's memory went from 24.5 to 25.9 MB in 8
+  openings, and from 24.4 to 30.3 MB in 20, with one drawing surface at a time.
+- The first visit is 4,850,916 bytes, 76 kB more than before there was a book.
+- The title screen with its new button was measured at 816 computer windows, 279 upright and 345
+  sideways phone sizes, with everyday words, with the longest and, on phones, as on a first visit:
+  nothing touches anything else or leaves the screen.
+- Never tried: a real phone, Safari, Firefox, a screen reader, a child. Nobody has listened to it
+  being read aloud: which line is read and when was checked with a voice that only pretends to speak.
