@@ -9,7 +9,7 @@ import { sizeOf } from "@/game/chapter/sizes";
 import { angleDelta } from "@/game/core/math";
 import { everybodyRound } from "@/test/onTheField";
 import { chapterView, clearView } from "./chapterView";
-import { CrowdShadows, floorInTheField } from "./crowdShadows";
+import { CrowdShadows, floorInTheField, slopeInTheField } from "./crowdShadows";
 import { newPerson } from "./crowdMeshes";
 import { FieldShown } from "./fieldShown";
 
@@ -54,6 +54,32 @@ describe("the soft shadows of a crowd", () => {
         expect(share, person.who).toBeLessThan(flies ? 1 : 1.7);
       }
     }
+  });
+
+  it("lie along the beach under the dragonflies when he goes down to the sea, and are not half in the sand", () => {
+    const shadows = new CrowdShadows(new THREE.MeshBasicMaterial(), 218);
+    const [matrix, point] = [new THREE.Matrix4(), new THREE.Vector3()];
+    let slopes = 0;
+    for (const far of [76, 82, 85, 88, 91, 94, 98]) {
+      for (let k = 0; k < 9; k++) {
+        const [x, z] = [far * Math.sin(k * 0.7), far * Math.cos(k * 0.7)];
+        new FieldShown().go(everybodyRound({ x, y: fieldHeight(x, z), z, yaw: k }), 0, false);
+        shadows.draw(chapterView.people, everybody, floorInTheField, slopeInTheField);
+        for (let i = shadows.mesh.count - FLIERS.length; i < shadows.mesh.count; i++) {
+          shadows.mesh.getMatrixAt(i, matrix);
+          // As far out as there is something to be seen of it.
+          for (let a = 0; a < 12; a++) {
+            point.set(0.7 * Math.sin(a * 0.5236), 0, 0.7 * Math.cos(a * 0.5236)).applyMatrix4(matrix);
+            const over = point.y - fieldHeight(point.x, point.z);
+            expect(over, `${far} m out, ${k}`).toBeGreaterThan(0);
+            expect(over, `${far} m out, ${k}`).toBeLessThan(0.5);
+          }
+          const low = point.set(0, 0, 0.5).applyMatrix4(matrix).y;
+          if (Math.abs(point.set(0, 0, -0.5).applyMatrix4(matrix).y - low) > 0.2) slopes++;
+        }
+      }
+    }
+    expect(slopes).toBeGreaterThan(20);
   });
 
   it("get smaller for a hop, and are not there for whoever is not", () => {

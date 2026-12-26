@@ -36,7 +36,7 @@ import { ChapterReady } from "./ChapterReady";
 import { chapterView, clearView } from "./chapterView";
 import type { ChapterStock } from "./chapterWork";
 import { Crowd } from "./Crowd";
-import { CrowdShadows, floorInTheField } from "./crowdShadows";
+import { CrowdShadows, floorInTheField, slopeInTheField } from "./crowdShadows";
 import { Drawn } from "./Drawn";
 import { CROWD_DETAIL } from "./families";
 import { petalsAt } from "./fieldFlowers";
@@ -170,7 +170,7 @@ export function FieldScene({ stock }: { stock: ChapterStock }) {
       <Flowers />
       <Drawn
         make={() => new CrowdShadows(getBlobShadowMaterial(), WALKERS.length + FLIERS.length)}
-        draw={(soft) => soft.draw(chapterView.people, (world) => stock.crowd.has(world), floorInTheField)}
+        draw={(soft) => soft.draw(chapterView.people, (world) => stock.crowd.has(world), floorInTheField, slopeInTheField)}
       />
       <Particles />
       {!shadows && <BlobShadow source={runtime.view} />}

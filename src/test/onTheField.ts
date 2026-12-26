@@ -12,12 +12,13 @@ export const NOTHING_GOES_ON: Told = {
   tapped: null,
   dozes: null,
   woke: -Infinity,
+  view: { yaw: Math.PI },
 };
 
 /** All of them in their places round him. */
 export function everybodyRound(milo: Point3 & { yaw: number }): FieldCrowd {
   const crowd = new FieldCrowd();
   crowd.go(NOTHING_GOES_ON, milo, 1 / 60);
-  crowd.settle(milo);
+  crowd.settle(NOTHING_GOES_ON, milo);
   return crowd;
 }

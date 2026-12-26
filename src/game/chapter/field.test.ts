@@ -975,9 +975,9 @@ describe("the camera", () => {
       Object.assign(visit.milo, { x: out * Math.sin(2), z: out * Math.cos(2) });
       visit.milo.y = fieldHeight(visit.milo.x, visit.milo.z);
       visit.go(0.5);
-      const told = () => ({ now: visit.now, came: visit.field.came, call: visit.field.call, cheered: -Infinity, hops: [], tapped: null, dozes: null, woke: -Infinity });
+      const told = () => ({ now: visit.now, came: visit.field.came, call: visit.field.call, cheered: -Infinity, hops: [], tapped: null, dozes: null, woke: -Infinity, view: visit.field.view });
       crowd.go(told(), visit.milo, 1 / 30);
-      crowd.settle(visit.milo);
+      crowd.settle(told(), visit.milo);
       while (nextShape(visit.field) !== shape) visit.go(1, { call: "shape" });
       for (let i = 0; i < 7 * 30; i++) {
         visit.go(1 / 30, i === 0 ? { call: "shape" } : {});

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PLAYER } from "@/game/config/player";
-import { angleDelta } from "@/game/core/math";
+import { CAMERA, PLAYER } from "@/game/config/player";
+import { TAU, angleDelta, dampAngle } from "@/game/core/math";
 import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { everybodyRound } from "@/test/onTheField";
 import { FieldCrowd, middleOf, type Follower, type Told } from "./fieldCrowd";
@@ -13,7 +13,7 @@ const RADIUS = new Map([...WALKERS, ...FLIERS].map((body) => [body.who.id, body.
 const FLIES = new Set(FLIERS.map((body) => body.who.id));
 
 const everybodyCame = Object.fromEntries(WORLD_IDS.map((world) => [world, -100])) as Record<WorldId, number>;
-const quiet: Told = { now: 0, came: everybodyCame, call: null, cheered: -Infinity, hops: [], tapped: null, dozes: null, woke: -Infinity };
+const quiet: Told = { now: 0, came: everybodyCame, call: null, cheered: -Infinity, hops: [], tapped: null, dozes: null, woke: -Infinity, view: { yaw: Math.PI } };
 
 /** A child who plays: where they send Milo, as long as a stretch lasts; `yaw` as everywhere, 0 along +z. */
 type Stretch = { lasts: number; yaw?: number; speed?: number; turns?: number };
@@ -32,7 +32,7 @@ class Play {
   ) {
     Object.assign(this.milo, at);
     this.crowd.go(this.told, this.milo, 1 / fps);
-    this.crowd.settle(this.milo);
+    this.crowd.settle(this.told, this.milo);
   }
 
   /** Goes on for a while; `each` is asked after every picture. */
@@ -817,6 +817,41 @@ describe("the dragonflies", () => {
   });
 });
 
+describe("the dragonflies and the camera", () => {
+  /** How near the nearest of them comes to the line from the camera to Milo's middle, while it is between the two. */
+  const nearest = (stick: number, pitch: number, turns = 0): number => {
+    const milo = { x: 0, y: 0, z: 0, yaw: NORTH };
+    const crowd = everybodyRound(milo);
+    let [yaw, behind, least] = [NORTH, NORTH, Infinity];
+    for (let i = 1; i <= 60 * 9; i++) {
+      // He goes the way the stick is held, as it is seen in the picture, and the camera comes round behind him by and by.
+      milo.yaw += angleDelta(milo.yaw, yaw - stick) * (1 - Math.exp(-12 / 60));
+      const [x, z] = [milo.x + (Math.sin(milo.yaw) * RUN) / 60, milo.z + (Math.cos(milo.yaw) * RUN) / 60];
+      if (Math.hypot(x, z) < 70) Object.assign(milo, { x, z, y: fieldHeight(x, z) });
+      behind += (turns !== 0 ? turns : Math.sin(angleDelta(behind, milo.yaw)) * CAMERA.autoTurnSpeed) / 60;
+      yaw = dampAngle(yaw, behind, CAMERA.rotateLambda, 1 / 60);
+      crowd.go({ ...quiet, now: 100 + i / 60, view: { yaw } }, milo, 1 / 60);
+      if (i < 60) continue;
+      const to = { x: -Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: -Math.cos(yaw) * Math.cos(pitch) };
+      for (const { who } of FLIERS) {
+        const one = crowd.at(who.id);
+        const [dx, dy, dz] = [one.x - milo.x, one.y - milo.y - 0.75, one.z - milo.z];
+        const along = dx * to.x + dy * to.y + dz * to.z;
+        if (along > 0) least = Math.min(least, Math.hypot(dx - along * to.x, dy - along * to.y, dz - along * to.z));
+      }
+    }
+    return least;
+  };
+
+  it.each([["low", 0.25], ["as it is at first", 0.64], ["high", 1.1]] as const)("never come between it and Milo, whichever way he runs (%s)", (_, pitch) => {
+    for (let k = 0; k < 16; k++) expect(nearest((k / 16) * TAU, pitch), `${Math.round((k / 16) * 360)}°`).toBeGreaterThan(2.2);
+  });
+
+  it("nor while it is turned by the keys", () => {
+    for (const turns of [CAMERA.keyRotateSpeed, -CAMERA.keyRotateSpeed]) for (const stick of [0, 2.4, Math.PI]) expect(nearest(stick, 0.64, turns), `${turns}, ${stick}`).toBeGreaterThan(2.2);
+  });
+});
+
 describe("being fetched away and coming back", () => {
   it("does not lose anybody when two pictures come at the same moment, as they do where a browser's clock ticks only now and then", () => {
     /** Running, standing and running again, with so many pictures at the same moment every so often. */
@@ -842,11 +877,16 @@ describe("being fetched away and coming back", () => {
     const play = new Play();
     play.go({ lasts: 3 });
     Object.assign(play.milo, { x: 40, z: -30 });
-    let most = 0;
+    let [most, darts] = [0, 0];
     play.go({ lasts: 8 }, () => {
-      for (const one of play.crowd.figures) most = Math.max(most, one.speed);
+      for (const one of play.crowd.figures) {
+        // A dragonfly darts when she is with him already, and only then.
+        if (FLIES.has(one.who) && flat(one, play.milo) < 13) darts = Math.max(darts, one.speed);
+        else most = Math.max(most, one.speed);
+      }
     });
     expect(most).toBeLessThan(15);
+    expect(darts).toBeLessThan(19);
     expect(Math.max(...play.walkers.map((one) => flat(one, play.milo)))).toBeLessThan(14);
   });
 });

@@ -9,7 +9,7 @@ import { FieldShown } from "./fieldShown";
 
 const FPS = 30;
 const CAME = Object.fromEntries(WORLD_IDS.map((world) => [world, -100])) as Record<WorldId, number>;
-const QUIET: Told = { now: 0, came: CAME, call: null, cheered: -Infinity, hops: [], tapped: null, dozes: null, woke: -Infinity };
+const QUIET: Told = { now: 0, came: CAME, call: null, cheered: -Infinity, hops: [], tapped: null, dozes: null, woke: -Infinity, view: { yaw: Math.PI } };
 const FLIES = new Set(FLIERS.map((body) => body.who.id));
 
 interface Going {
@@ -25,7 +25,7 @@ function field(seconds: number, look: (now: number) => void, { speed = 0, told =
   const shown = new FieldShown();
   const milo = { x: 20, y: 0, z: 40, yaw: Math.PI };
   crowd.go(QUIET, milo, 1 / FPS);
-  crowd.settle(milo);
+  crowd.settle(QUIET, milo);
   for (let i = 1; i <= seconds * FPS; i++) {
     const now = i / FPS;
     milo.z -= speed / FPS;

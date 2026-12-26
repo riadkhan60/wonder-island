@@ -45,6 +45,8 @@ export interface Told {
   /** Since when they have been dozing off, or null while they are awake; and when he last woke them. */
   dozes: number | null;
   woke: number;
+  /** Which way the camera looks. */
+  view: Readonly<{ yaw: number }>;
 }
 
 export interface Follower {
@@ -129,14 +131,14 @@ const DOZE = { own: 3.6, falls: 0.9, wakes: 0.35, later: 0.045, wakesOwn: 0.2 } 
 /** They come from so far away, from the edge of the plain, each family from a side of its own; nobody appears nearer to Milo than this. */
 const COMES = { from: 74, side: 8, apart: 0.95, clear: 45 } as const;
 
-/** Where the dragonflies fly: how far round from straight ahead of him, how far off and how high; how lazily they follow, and how they bob. */
+/** Where the dragonflies fly: how far round him from straight away from the camera, so that they never come between the two; how far off and how high; how quickly they follow and how fast they dart when they are `near` that place already, and how they bob. */
 const AIR: readonly { way: number; far: number; high: number }[] = [
   { way: 0.95, far: 5.4, high: 3.9 },
   { way: -0.95, far: 5.8, high: 4.5 },
-  { way: 2.05, far: 6.6, high: 4.8 },
-  { way: -2.05, far: 6.2, high: 4.2 },
+  { way: 1.95, far: 6.6, high: 4.8 },
+  { way: -1.95, far: 6.2, high: 4.2 },
 ];
-const FLIES = { follows: 2.6, turns: 2.2, bob: 0.22, beat: 1.3 } as const;
+const FLIES = { follows: 4.4, darts: 18, near: 5, turns: 2.2, bob: 0.22, beat: 1.3 } as const;
 
 /** How near somebody has to be to be the one who says their name, and how much nearer than the one before. */
 const NEAR = { within: 3.4, sooner: 0.4 } as const;
@@ -365,7 +367,7 @@ export class FieldCrowd {
   }
 
   /** Puts everybody who is here where they belong round Milo, at once. */
-  settle(milo: Point2): void {
+  settle(told: Told, milo: Point2): void {
     this.gather();
     for (let i = 0; i < WALKERS.length; i++) {
       if (this.slim[i] === 0) continue;
@@ -375,7 +377,7 @@ export class FieldCrowd {
       this.vx[i] = this.vz[i] = 0;
       this.figures[i].yaw = Math.atan2(milo.x - this.x[i], milo.z - this.z[i]);
     }
-    for (let k = 0; k < FLIERS.length; k++) this.hover(k, 0, Infinity);
+    for (let k = 0; k < FLIERS.length; k++) this.hover(k, told, Infinity);
     this.show();
   }
 
@@ -398,7 +400,7 @@ export class FieldCrowd {
       lead.go(spot.x, spot.z, milo.yaw, dt / steps);
       this.step(told, dt / steps);
     }
-    for (let k = 0; k < FLIERS.length; k++) this.hover(k, told.now, dt);
+    for (let k = 0; k < FLIERS.length; k++) this.hover(k, told, dt);
     this.manners(told, dt);
     this.show();
   }
@@ -703,17 +705,18 @@ export class FieldCrowd {
   // -------------------------------------------------------------------------
 
   /** A dragonfly on her way to where she flies, near him. */
-  private hover(k: number, now: number, dt: number): void {
+  private hover(k: number, { now, view }: Told, dt: number): void {
     const figure = this.figures[WALKERS.length + k];
     if (!figure.here) return;
     const { him } = this;
     const { way, far, high } = AIR[k];
-    const at = him.way + way;
+    const at = view.yaw + way;
     const [toX, toZ] = [him.x + far * Math.sin(at), him.z + far * Math.cos(at)];
     const [wasX, wasZ] = [figure.x, figure.z];
     const share = 1 - Math.exp(-FLIES.follows * dt);
-    // From far away she comes as fast as the others and no faster.
-    const step = Math.min(1, (FASTEST.far * dt) / (long(toX - wasX, toZ - wasZ) * share || 1)) * share;
+    const left = long(toX - wasX, toZ - wasZ);
+    // From far away she comes as fast as the others and no faster. Near him she would fall behind then, and into the picture of him, while the camera turns as he runs.
+    const step = Math.min(1, ((left < FLIES.near ? FLIES.darts : FASTEST.far) * dt) / (left * share || 1)) * share;
     figure.x += (toX - wasX) * step;
     figure.z += (toZ - wasZ) * step;
     const speed = Number.isFinite(dt) ? long(figure.x - wasX, figure.z - wasZ) / dt : 0;
