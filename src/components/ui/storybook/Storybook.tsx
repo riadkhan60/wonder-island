@@ -75,14 +75,14 @@ export function Storybook({ titleId }: { titleId: string }) {
     goesTo.current = null;
   }, [who, listed]);
 
+  /** When the button or the key was pressed that the book is just answering to. */
+  const made = useRef(0);
+  const press = () => ({ made: made.current, heard: performance.now() });
   const [pace] = useState(createPace);
   const [listPace] = useState(createPace);
   const [readingPace] = useState(createPace);
   /** For a button with two meanings, which must not be undone at once: it holds up only itself. */
-  const inTime = (own: typeof pace) => {
-    const now = performance.now();
-    return pace(now, 0) && own(now, SECOND_TAP_MS);
-  };
+  const inTime = (own: typeof pace) => pace(press(), 0) && own(press(), SECOND_TAP_MS);
   const open = (to: string, how: Turn, byName: boolean) => {
     gameEvents.emit("story-turn", {});
     if (byName) goesTo.current = ".story__name";
@@ -93,13 +93,13 @@ export function Storybook({ titleId }: { titleId: string }) {
     openBookAt(to);
   };
   const turn = (how: Turn) => {
-    if (!pace(performance.now(), TURN_MS)) return;
+    if (!pace(press(), TURN_MS)) return;
     // Whatever has the keyboard on this page goes with it.
     const onPage = !!document.activeElement?.closest(".story__words");
     open((how === "next" ? nextPage : previousPage)(page).who, how, onPage);
   };
   const visit = (to: string) => {
-    if (pace(performance.now(), SECOND_TAP_MS)) open(to, pageOf(to).number < page.number ? "previous" : "next", true);
+    if (pace(press(), SECOND_TAP_MS)) open(to, pageOf(to).number < page.number ? "previous" : "next", true);
   };
   const listOrPage = () => {
     if (!inTime(listPace)) return;
@@ -122,10 +122,11 @@ export function Storybook({ titleId }: { titleId: string }) {
     swiped.current = false;
     if (pointerType !== "mouse") swipe.down(pointerId, clientX, clientY);
   };
-  const onPointerUp = ({ pointerId, clientX, clientY }: PointerEvent) => {
+  const onPointerUp = ({ pointerId, clientX, clientY, timeStamp }: PointerEvent) => {
     const how = swipe.up(pointerId, clientX, clientY);
     if (!how) return;
     swiped.current = true;
+    made.current = timeStamp;
     turn(how);
   };
 
@@ -144,6 +145,7 @@ export function Storybook({ titleId }: { titleId: string }) {
       if (!how) return;
       event.preventDefault();
       event.stopPropagation();
+      made.current = event.timeStamp;
       if (how !== "next" && how !== "previous") move(how);
       else if (!event.repeat) turn(how);
     };
@@ -152,7 +154,14 @@ export function Storybook({ titleId }: { titleId: string }) {
   });
 
   return (
-    <div ref={book} className="story" data-turned={turned}>
+    <div
+      ref={book}
+      className="story"
+      data-turned={turned}
+      onClickCapture={({ timeStamp }) => {
+        made.current = timeStamp;
+      }}
+    >
       <h1 id={titleId} className={listed ? "story__all" : "sr-only"}>
         Everybody&rsquo;s Storybook
       </h1>

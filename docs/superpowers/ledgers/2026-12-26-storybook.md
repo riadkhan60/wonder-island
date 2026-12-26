@@ -122,7 +122,9 @@ Plan: `docs/superpowers/plans/2026-12-26-storybook.md`. Design: `docs/superpower
   - soft dark spots lay in the picture before the things that stand on them.
 - Ruling: whatever puts something else under the finger (a face in the list, a friend's face) holds
   up all other presses for 600 ms; the list's and the reading button hold up only themselves — small
-  fingers tap twice — if wrong, whoever picks a page and turns it at once waits up to 0.6 s.
+  fingers tap twice — if wrong, whoever picks a page and turns it at once waits up to 0.6 s. A press
+  is judged by when it was made and not by when the page gets round to it: a busy phone hears both of
+  two taps late.
 - Of the 225 changes to the stories 209 are taken as they were proposed, eleven in other words, and
   five left out. Most are a smoother word or a clearer sentence. Some were things that a child had
   better not copy (eating while bouncing, licking the dust, pressing a red button, brushing a
@@ -137,7 +139,7 @@ Plan: `docs/superpowers/plans/2026-12-26-storybook.md`. Design: `docs/superpower
 - With letters of 24 pixels the lower buttons of the pause card were out of reach on phones held
   sideways. In windows as low as that (18rem) every card has the whole of the window, and the pause
   card's buttons scroll where they do not all fit; on the narrowest phones they stand in one column.
-- 45 more deliberate breaks: 44 were noticed. The other left out the giving back of the paints when
+- 56 more deliberate breaks: 55 were noticed. The other left out the giving back of the paints when
   the book is closed, which nobody would notice: they go with the book.
 - Not a fault, though it looked like one: after closing the book the keyboard is at the button that
   opened it only if that was pressed with a key. A finger or a mouse never puts it there anywhere in

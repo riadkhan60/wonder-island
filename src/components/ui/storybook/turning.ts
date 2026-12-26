@@ -31,12 +31,21 @@ export function createSwipe(): Swipe {
   };
 }
 
+/** When a button or a key was pressed, and when the page got round to it, both in milliseconds: on a slow phone the one is well before the other. */
+export interface PressedAt {
+  made: number;
+  heard: number;
+}
+
+/** No press is held up for longer than this after the next one may count, whatever its browser says of when it was made. */
+const LATE_MS = 1000;
+
 /** Whether a press counts yet. One that does says for how many milliseconds after it no other will: that would be the second tap of two. */
-export function createPace(): (now: number, wait: number) => boolean {
+export function createPace(): (press: PressedAt, wait: number) => boolean {
   let free = -Infinity;
-  return (now, wait) => {
-    if (now < free) return false;
-    free = now + wait;
+  return ({ made, heard }, wait) => {
+    if (Math.min(made, heard) < free && heard < free + LATE_MS) return false;
+    free = heard + wait;
     return true;
   };
 }

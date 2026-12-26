@@ -41,24 +41,46 @@ describe("a finger that goes over the book", () => {
 });
 
 describe("how soon the next press counts", () => {
+  /** A press, and when the page got round to it. */
+  const at = (made: number, heard = made) => ({ made, heard });
+
   it("is as soon as the page has turned: a second tap that comes before that, as with small hands, turns no other", () => {
     const pace = createPace();
-    expect(pace(1000, 300)).toBe(true);
-    expect(pace(1100, 300)).toBe(false);
-    expect(pace(1299, 300)).toBe(false);
-    expect(pace(1300, 300)).toBe(true);
-    expect(pace(1599, 300)).toBe(false);
-    expect(pace(5000, 300)).toBe(true);
+    expect(pace(at(1000), 300)).toBe(true);
+    expect(pace(at(1100), 300)).toBe(false);
+    expect(pace(at(1299), 300)).toBe(false);
+    expect(pace(at(1300), 300)).toBe(true);
+    expect(pace(at(1599), 300)).toBe(false);
+    expect(pace(at(5000), 300)).toBe(true);
   });
 
   it("is later after a press that has put something else under the finger, whatever that is", () => {
     const pace = createPace();
-    expect(pace(1000, 600)).toBe(true);
-    expect(pace(1400, 300)).toBe(false);
-    expect(pace(1599, 0)).toBe(false);
-    expect(pace(1600, 0)).toBe(true);
+    expect(pace(at(1000), 600)).toBe(true);
+    expect(pace(at(1400), 300)).toBe(false);
+    expect(pace(at(1599), 0)).toBe(false);
+    expect(pace(at(1600), 0)).toBe(true);
     // What needs no wait after it holds nothing up.
-    expect(pace(1600, 300)).toBe(true);
+    expect(pace(at(1600), 300)).toBe(true);
+  });
+
+  it("is told by when it was made: a slow phone hears both of two taps late, and the second later still", () => {
+    const pace = createPace();
+    expect(pace(at(1000, 1400), 300)).toBe(true);
+    // Made before anybody could see what the first had changed.
+    expect(pace(at(1200, 1950), 300)).toBe(false);
+    expect(pace(at(1690, 1960), 300)).toBe(false);
+    expect(pace(at(1700, 1970), 300)).toBe(true);
+  });
+
+  it("is after a second at the latest, whatever a browser says of when it was made", () => {
+    const pace = createPace();
+    expect(pace(at(0, 1000), 300)).toBe(true);
+    expect(pace(at(0, 1200), 300)).toBe(false);
+    expect(pace(at(0, 2300), 300)).toBe(true);
+    // Not every browser counts from the same moment: a press is never later than it is heard.
+    expect(pace(at(1.7e12, 2500), 300)).toBe(false);
+    expect(pace(at(1.7e12, 2600), 300)).toBe(true);
   });
 });
 

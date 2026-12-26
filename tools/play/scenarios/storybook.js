@@ -104,6 +104,9 @@ module.exports = async (page, h) => {
     },
 
     async leaf() {
+      // Whatever was played before this.
+      await W(() => window.__WONDER__.progress.getState().openBookAt('milo'));
+      await h.wait(400);
       const names = [];
       for (const button of ['next', 'next', 'back', 'back', 'back', 'next']) { await press(`.story__turn--${button}`); await h.wait(380); names.push((await book()).number); }
       check(`the arrows turn the pages, and go round: ${names.join(', ')}`, names.join() === '2,3,2,1,219,1');
@@ -201,6 +204,23 @@ module.exports = async (page, h) => {
       for (let i = 0; i < 14; i++) { await page.keyboard.down('ArrowRight'); await h.wait(60); }
       await page.keyboard.up('ArrowRight');
       check('a key that is held down turns one page', (await book()).number === number + 1);
+      // A slow phone gets round to both of two taps late, and a third that is really meant is heard all the same.
+      const late = await W(async () => {
+        const next = document.querySelector('.story__turn--next');
+        const number = () => +document.querySelector('.story__number').textContent.match(/\d+/)[0];
+        const busy = (ms) => { for (const until = performance.now() + ms; performance.now() < until; ); };
+        const before = number();
+        next.click();
+        const second = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
+        busy(700);
+        next.dispatchEvent(second);
+        await new Promise((done) => setTimeout(done, 60));
+        const after = number();
+        next.click();
+        await new Promise((done) => setTimeout(done, 60));
+        return [after - before, number() - after];
+      });
+      check(`a tap that was made at once and is heard late does not count (${late[0]} page turned), and the next one does (${late[1]})`, late.join() === '1,1');
       await said();
     },
 
