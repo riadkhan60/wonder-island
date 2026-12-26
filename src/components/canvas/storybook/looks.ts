@@ -12,7 +12,7 @@ export interface PictureLook {
   strong: number;
 }
 
-const NIGHT: PictureLook = { sky: ["#232a63", "#4a4f97", "#8f86c4"], above: "#a9b6f2", below: "#56518c", soft: 1.8, sun: "#e4e8ff", strong: 1.5 };
+const NIGHT: PictureLook = { sky: ["#232a63", "#4a4f97", "#8f86c4"], above: "#a9b6f2", below: "#56518c", soft: 2.3, sun: "#f2ecff", strong: 1.9 };
 
 export function lookOf({ world, night }: Pick<Page, "world" | "night">): PictureLook {
   if (night) return NIGHT;

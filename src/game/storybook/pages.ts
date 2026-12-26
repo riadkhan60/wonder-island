@@ -2,10 +2,25 @@
 import { passenger } from "@/game/chapter/cast";
 import type { WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
+import { AIRFIELD } from "./chapters/airfield";
 import { BEACH } from "./chapters/beach";
+import { CANYON } from "./chapters/canyon";
+import { CASTLE } from "./chapters/castle";
+import { CITY } from "./chapters/city";
 import { FOREST } from "./chapters/forest";
+import { FUNFAIR } from "./chapters/funfair";
+import { GARDEN } from "./chapters/garden";
+import { HARBOUR } from "./chapters/harbour";
+import { JUNGLE } from "./chapters/jungle";
 import { MEADOW } from "./chapters/meadow";
+import { MOON } from "./chapters/moon";
+import { PEAKS } from "./chapters/peaks";
+import { RAILWAY } from "./chapters/railway";
+import { REEF } from "./chapters/reef";
+import { SAVANNA } from "./chapters/savanna";
 import { SNOW } from "./chapters/snow";
+import { TOWN } from "./chapters/town";
+import { VALLEY } from "./chapters/valley";
 import type { Chapter, PageWords } from "./types";
 
 /** One page, with all that is known about whose page it is. */
@@ -27,7 +42,7 @@ export interface Page extends Omit<PageWords, "name" | "story"> {
   scene: readonly (string | null)[];
 }
 
-const CHAPTERS: readonly Chapter[] = [FOREST, SNOW, BEACH, MEADOW];
+const CHAPTERS: readonly Chapter[] = [FOREST, SNOW, BEACH, MEADOW, VALLEY, SAVANNA, JUNGLE, MOON, REEF, PEAKS, CANYON, TOWN, RAILWAY, HARBOUR, GARDEN, CITY, CASTLE, FUNFAIR, AIRFIELD];
 
 const paragraphs = (story: string) =>
   story

@@ -11,3 +11,22 @@ Plan: `docs/superpowers/plans/2026-12-26-storybook.md`. Design: `docs/superpower
   Ruling: every other picture is mirrored, and bedtime pages have a night sky — 219 pictures from one arrangement would look alike.
   Ruling: the models of Rainbow Forest and Snowflake Hills moved out of their components into `models.ts` files, unchanged — the book needs them without the island round them.
   Ruling: a doubled last corner of an outline no longer moves the corners after it in the castle's word pictures (`layered`) — the book's "hut" showed it as a stray corner; the game's own pictures are the same as before (its tests pass) — if wrong, a one-line change.
+
+## The other chapters (tasks 1, 3 and 4)
+
+- All 219 pages are written: Milo, 105 friends, 87 little ones, 20 guests and the six lambs.
+- Ruling: stories of little ones and lambs have 40 to 80 words, all others 60 to 100 — a page
+  should be read in a minute or so, and the pages of the little ones are the simplest — if wrong,
+  a number in `pages.test.ts`.
+- Ruling: every animal has a best friend who names it as theirs too, mostly on another island —
+  so that a child who follows the friends gets about the book — if wrong, one word on two pages.
+- Ruling: facts are told as they are for the kind of animal in general, the way a picture book
+  does ("a moose's antlers fall off every winter", which is true of the bulls), and facts with a
+  number that nobody could back up lost the number: the muscles in an elephant's trunk, how many
+  years a donkey remembers — if wrong, a sentence on a page.
+- Looked up: the red dragon of Wales, how big the first dragonflies were, the elephant's trunk,
+  the donkey's memory, how far a fennec jumps, how many songs a nightingale knows. The rest is
+  general knowledge and was not looked up one by one.
+- Ruling: a dragonfly's wings are held up, turned to the reader and a quarter shorter in the
+  book, and she is seen from the side — flat out, as in the air, they were four thin lines, and
+  the face between them was tiny — if wrong, one constant in `figures.ts`.

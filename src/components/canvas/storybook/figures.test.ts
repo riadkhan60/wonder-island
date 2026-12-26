@@ -54,6 +54,27 @@ describe("everybody at the size of the book", () => {
     }
   });
 
+  it("holds up the four wings of whoever flies, turned to the one who looks, so that they are seen", () => {
+    const place = new THREE.Matrix4();
+    for (const who of ["shimmer", "glint", "twizzle", "sunbeam"]) {
+      const { body, limbs, size } = buildFigure(who);
+      const wings = limbs.map((limb) => boxOf(limb.shape.clone().applyMatrix4(limbAt(limb, { lift: 0, beat: 0 }, place))));
+      expect(wings).toHaveLength(4);
+      for (const [i, wing] of wings.entries()) {
+        // Flat out, a wing is a thin line from in front.
+        expect(wing.max.y - wing.min.y, `${who} ${i}`).toBeGreaterThan(0.3);
+        // It goes out to its own side.
+        expect(Math.sign(wing.min.x + wing.max.x)).toBe(limbs[i].side);
+      }
+      // The front pair is held up high, and the back pair low, so that no wing hides another.
+      expect(wings[0].max.y).toBeGreaterThan(wings[2].max.y + 0.5);
+      // The body is no smaller for them than somebody little's.
+      const own = boxOf(body);
+      expect(own.max.y - own.min.y, who).toBeGreaterThan(0.85);
+      expect(size.y, who).toBeGreaterThan(1.6);
+    }
+  });
+
   it("can be made as often as a page is opened", () => {
     const one = buildFigure("olive");
     one.body.dispose();

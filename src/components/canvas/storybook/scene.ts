@@ -37,8 +37,8 @@ export function groundAt(x: number, z: number): number {
 // Where everything goes
 // ---------------------------------------------------------------------------
 
-/** Where the animal stands, a step in front of the top of the hill. */
-export const ANIMAL = { z: 1.2, yaw: 0.22 } as const;
+/** Where the animal stands, a step in front of the top of the hill, how far it is turned, and how far somebody long is. */
+export const ANIMAL = { z: 1.2, yaw: 0.22, aside: 0.75 } as const;
 /** A picture is seen at least so wide, where the animal stands. */
 export const MOST_WIDE = 8.2;
 

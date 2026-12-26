@@ -63,7 +63,7 @@ describe("the pages of the storybook", () => {
     it("has a story as long as a bedtime needs, in short sentences", () => {
       const words = wordsOf(page);
       expect(words).toBeGreaterThanOrEqual(isShort(page.who) ? 40 : 60);
-      expect(words).toBeLessThanOrEqual(isShort(page.who) ? 72 : 97);
+      expect(words).toBeLessThanOrEqual(isShort(page.who) ? 80 : 100);
       expect(page.story.length).toBeGreaterThan(1);
       for (const line of page.story.flat()) {
         expect(line, line).toMatch(/^["A-Z0-9].*[.!?]"?$/);

@@ -165,9 +165,8 @@ export class PopUp {
 
   /** Whoever the page is about comes last, with a hop. */
   private enter(): void {
-    const { body, limbs, size, up } = this.figure!;
-    // Somebody long is seen from the side.
-    const yaw = (size.z > size.x * 1.2 ? 0.75 : ANIMAL.yaw) * (this.flip ? -1 : 1);
+    const { body, limbs, size, up, long } = this.figure!;
+    const yaw = (long ? ANIMAL.aside : ANIMAL.yaw) * (this.flip ? -1 : 1);
     const turns = this.stand(this.page.who, { x: 0, y: groundAt(0, ANIMAL.z) + up, z: ANIMAL.z, yaw }, Math.min(size.x, 2.4) * 1.1, false);
     turns.add(this.hops.add(this.mesh(body)));
     for (const limb of limbs) {

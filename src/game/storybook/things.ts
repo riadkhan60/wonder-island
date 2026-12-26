@@ -120,8 +120,8 @@ export const THINGS = {
     rock: 0.8,
     stone: 2.4,
     trampoline: 0.7,
-    earth: [1.1, 3.1],
-    planet: [0.8, 3.3],
+    earth: [1.1, 2.75],
+    planet: [0.8, 3],
   },
   reef: {
     ship: 3.2,
@@ -383,7 +383,7 @@ export interface Thing {
 const PAPER: Readonly<Record<string, Size>> = {
   sun: [1.3, 2.75],
   moon: [1.2, 2.8],
-  star: [0.9, 3],
+  star: [0.9, 2.85],
   rain: [1.3, 2.6],
   rainbow: [1.5, 2.4],
   balloon: [1.6, 2.1],
