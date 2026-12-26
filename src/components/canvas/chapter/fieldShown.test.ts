@@ -1,8 +1,10 @@
 /** Everybody in Friendship Field, one picture after the other: running, hopping, cheering and asleep. */
 import { describe, expect, it } from "vitest";
+import { passenger } from "@/game/chapter/cast";
 import { FieldCrowd, type Told } from "@/game/chapter/fieldCrowd";
 import { FIELD_WORLD } from "@/game/chapter/fieldPlaces";
-import { FLIERS } from "@/game/chapter/formations";
+import { FLIERS, WALKERS } from "@/game/chapter/formations";
+import { sizeOf } from "@/game/chapter/sizes";
 import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { chapterView, clearView } from "./chapterView";
 import { FieldShown } from "./fieldShown";
@@ -157,6 +159,78 @@ describe("everybody in the field, in pictures", () => {
       expect(asleep, who).toBe(crowd.at(who).asleep);
       expect(asleep, who).toBe(FLIES.has(who) ? 0 : 1);
     }
+  });
+
+  it("has whoever dozes off go down on their belly and slump, each in a way of their own, and get up again", () => {
+    let first = 0;
+    const lying = new Map<string, { pitch: number; roll: number }>();
+    for (const calm of [false, true]) {
+      const crowd = new FieldCrowd();
+      const shown = new FieldShown();
+      const milo = { x: 20, y: 0, z: 40, yaw: Math.PI };
+      crowd.go(QUIET, milo, 1 / FPS);
+      crowd.settle(QUIET, milo);
+      const before = new Map<string, number>();
+      for (let i = 1; i <= 12 * FPS; i++) {
+        const now = i / FPS;
+        // They doze off after a second, and he wakes them after seven.
+        crowd.go({ ...QUIET, now, dozes: now > 1 && now < 7 ? 1 : null, woke: now < 7 ? -Infinity : 7 }, milo, 1 / FPS);
+        shown.go(crowd, 1 / FPS, calm);
+        // They have come to a stand behind him by then.
+        if (now >= 1) for (const { who, y, hop, pitch, roll } of chapterView.people) {
+          const legs = FLIES.has(who) ? 0 : sizeOf(passenger(who)).legs;
+          // Their feet are where the rules have them, and their shadows stay with those.
+          expect(y, who).toBe(crowd.at(who).y);
+          expect(hop, who).toBeGreaterThanOrEqual(-legs - 1e-9);
+          expect(hop, who).toBeLessThanOrEqual(0);
+          // Nobody drops, and nobody is thrown up: from 0 to 1 metre and more in no less than a third of a second.
+          expect(Math.abs(hop - (before.get(who) ?? 0)), who).toBeLessThan(0.02 + legs * 0.2);
+          before.set(who, hop);
+          if (now > 1.2 && hop < -0.1) first = first || now;
+          if (now > 6.8 && now < 7) {
+            expect(hop, who).toBeCloseTo(-legs, 6);
+            if (!calm && legs > 0) lying.set(who, { pitch, roll });
+            expect(Math.abs(roll), who).toBeLessThan(0.16);
+            expect(pitch, who).toBeGreaterThanOrEqual(0);
+            expect(pitch, who).toBeLessThan(0.3);
+          }
+          if (now === 1 || now > 10) expect([hop, pitch, roll].map(Math.abs), who).toEqual([0, 0, 0]);
+        }
+      }
+    }
+    expect(first).toBeLessThan(3);
+    // They nod, some to the one side and some to the other.
+    const all = [...lying.values()];
+    expect(all).toHaveLength(WALKERS.length);
+    const nods = all.map(({ pitch }) => pitch);
+    expect(Math.min(...nods)).toBeGreaterThan(0.05);
+    expect(Math.max(...nods) - Math.min(...nods)).toBeGreaterThan(0.08);
+    expect(all.filter(({ roll }) => roll > 0.03).length).toBeGreaterThan(50);
+    expect(all.filter(({ roll }) => roll < -0.03).length).toBeGreaterThan(50);
+  });
+
+  it("has their knees give way only when their feet are on the ground, though they cheer while they are still half asleep", () => {
+    const crowd = new FieldCrowd();
+    const shown = new FieldShown();
+    const milo = { x: 20, y: 0, z: 40, yaw: Math.PI };
+    crowd.go(QUIET, milo, 1 / FPS);
+    crowd.settle(QUIET, milo);
+    const before = new Map<string, number>();
+    const lands = new Set<string>();
+    for (let i = 1; i <= 9 * FPS; i++) {
+      const now = i / FPS;
+      const called = now >= 7;
+      crowd.go({ ...QUIET, now, dozes: now > 1 && !called ? 1 : null, woke: called ? 7 : -Infinity, cheered: called ? 7 : -Infinity }, milo, 1 / FPS);
+      shown.go(crowd, 1 / FPS, false);
+      for (const { who, landed } of walkers()) {
+        if (landed > (before.get(who) ?? 0) + 0.3) {
+          lands.add(who);
+          expect(crowd.at(who).hop, `${who} at ${now.toFixed(2)}`).toBeLessThan(0.03);
+        }
+        before.set(who, landed);
+      }
+    }
+    expect(lands.size).toBe(WALKERS.length);
   });
 
   it("with less motion lets nobody bounce, lean or roll as they run; a hop for joy stays one", () => {

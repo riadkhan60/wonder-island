@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { GUEST_WORLDS, passenger } from "@/game/chapter/cast";
+import { FLIERS } from "@/game/chapter/formations";
 import { sizeOf } from "@/game/chapter/sizes";
 import { ALL_WORLDS } from "@/game/world/worlds";
 import type { WorldId } from "@/game/world/types";
@@ -9,6 +10,7 @@ import { finish } from "../lib/background";
 import { sightScale } from "../lib/detail";
 import { simplifierReady } from "../lib/simplify";
 import { CrowdMeshes, newPerson, type CrowdView, type Person } from "./crowdMeshes";
+import { lookOf, shapeSteps } from "./everybody";
 import { CROWD_DETAIL, familySteps, membersOf, type Family } from "./families";
 
 const material = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -44,12 +46,22 @@ function pieces(family: Family) {
 }
 /** The body is the piece that stands where they do. */
 const bodyOf = (family: Family) => pieces(family)[0];
+const lidsIn = (crowd: CrowdMeshes) => crowd.group.children.find(({ name }) => name === "closed eyelids") as THREE.InstancedMesh;
+/** The eyelids there are in the picture: the middle of each, and how high it is. */
+function lids(crowd: CrowdMeshes) {
+  const matrix = new THREE.Matrix4();
+  const mesh = lidsIn(crowd);
+  return Array.from({ length: mesh.count }, (_, i) => {
+    mesh.getMatrixAt(i, matrix);
+    return { at: new THREE.Vector3().setFromMatrixPosition(matrix), high: new THREE.Vector3().setFromMatrixColumn(matrix, 1).length() };
+  });
+}
 
 describe("everybody in the picture", () => {
   it("stands where the rules have them, turned as they are, as big as they are, and as high as they hop", () => {
     const crowd = new CrowdMeshes();
     crowd.add(forest, -10);
-    expect(crowd.group.children).toEqual([forest.mesh]);
+    expect(crowd.group.children).toEqual([lidsIn(crowd), forest.mesh]);
     crowd.draw([person("dottie", "forest", { x: 1, y: 0.5, z: -2, yaw: 0.8, hop: 0.3, size: 0.62 })], view());
     const { at, size, ahead } = bodyOf(forest);
     expect(at.toArray().map((n) => +n.toFixed(4))).toEqual([1, 0.8, -2]);
@@ -159,6 +171,81 @@ describe("everybody in the picture", () => {
     expect(Math.max(...calm) - Math.min(...calm)).toBeLessThan(1e-6);
   });
 
+  it("has a lid over each eye of whoever is asleep, near by and far off, however they lie, and over nobody else's", () => {
+    const crowd = new CrowdMeshes();
+    crowd.add(forest, -10);
+    const lies = { x: 1, y: 0.5, z: -2, yaw: 0.8, pitch: 0.15, roll: -0.1, hop: -0.3 };
+    const [middle, apart] = [new THREE.Vector3(), new THREE.Matrix4()];
+    // A friend, whose eyes are apart from them near by and painted in their face from further off, and a little one, who has them in their face always.
+    const apartIn: Record<string, boolean> = {};
+    for (const [who, far] of [["dottie", 6], ["dottie", 34], ["puddle", 6], ["puddle", 34]] as const) {
+      crowd.draw([person(who, "forest", { ...lies, asleep: 1 }), person("pip", "forest", { x: -2 })], view(far));
+      const name = `${who} from ${far} m`;
+      apartIn[name] = forest.levelOf(who) === 0;
+      const both = lids(crowd);
+      expect(both, name).toHaveLength(2);
+      // Where they lie, by the piece that is their body, and where their eyes are in that.
+      const own = forest.mesh;
+      const body = Array.from({ length: own.instanceCount }, (_, i) => i).find((i) => own.getVisibleAt(i) && (own.getMatrixAt(i, apart), Math.abs(apart.elements[12] - lies.x) < 1e-6))!;
+      own.getMatrixAt(body, apart);
+      const { at } = finish(shapeSteps(lookOf(passenger(who)), false)).lids!;
+      for (const side of [1, -1]) {
+        middle.set(side * at[0], at[1], at[2]).applyMatrix4(apart);
+        expect(Math.min(...both.map((lid) => lid.at.distanceTo(middle))), name).toBeLessThan(0.001);
+      }
+    }
+    expect([apartIn["dottie from 6 m"], apartIn["dottie from 34 m"]]).toEqual([true, false]);
+    // Nobody has any who is awake, hidden, behind the camera, or so far off that nobody could tell.
+    for (const [over, far] of [[{ asleep: 0 }, 6], [{ asleep: 0.3 }, 6], [{ asleep: 1, hidden: true }, 6], [{ asleep: 1, z: 20 }, 6], [{ asleep: 1 }, 60]] as const) {
+      crowd.draw([person("dottie", "forest", over)], view(far));
+      expect(lids(crowd), JSON.stringify(over)).toEqual([]);
+    }
+  });
+
+  it("lets their lids sink as they nod off, and lifts them again as they wake", () => {
+    const crowd = new CrowdMeshes();
+    crowd.add(forest, -10);
+    const high = (asleep: number) => {
+      crowd.draw([person("puddle", "forest", { asleep })], view(6));
+      return lids(crowd)[0]?.high ?? 0;
+    };
+    const falls = Array.from({ length: 41 }, (_, i) => high(i / 40));
+    const all = falls[40];
+    expect(all).toBeGreaterThan(0.05);
+    falls.forEach((now, i) => {
+      if (i === 0) return;
+      expect(now).toBeGreaterThanOrEqual(falls[i - 1]);
+      // They never snap shut.
+      expect(now - falls[i - 1]).toBeLessThan(all * 0.09);
+    });
+    expect(high(0.68)).toBeGreaterThan(all * 0.3);
+    expect(high(0.68)).toBeLessThan(all * 0.7);
+  });
+
+  it("is ready to draw their lids before anybody falls asleep, so that nothing stops when they do", () => {
+    const crowd = new CrowdMeshes();
+    expect(lidsIn(crowd).visible).toBe(true);
+    expect(lidsIn(crowd).count).toBe(0);
+  });
+
+  it("lets go of everything, and can begin again after that, as it has to while the game is being worked on", () => {
+    const crowd = new CrowdMeshes();
+    const first = makeFamily("snow");
+    crowd.add(first, -10);
+    let gone = 0;
+    lidsIn(crowd).geometry.addEventListener("dispose", () => gone++);
+    const spy = vi.spyOn(first, "dispose");
+    crowd.dispose();
+    expect(gone).toBe(1);
+    expect(spy).toHaveBeenCalledOnce();
+    expect(crowd.has("snow")).toBe(false);
+    crowd.add(forest, -10);
+    expect(crowd.group.children).toEqual([lidsIn(crowd), forest.mesh]);
+    crowd.draw([person("dottie", "forest", { asleep: 1 })], view(6));
+    expect(pieces(forest).length).toBeGreaterThan(0);
+    expect(lids(crowd)).toHaveLength(2);
+  });
+
   it("goes a little down at the knees where they land", () => {
     const crowd = new CrowdMeshes();
     crowd.add(forest, -10);
@@ -193,12 +280,14 @@ describe("everybody in the picture", () => {
     const crowd = new CrowdMeshes();
     crowd.add(reef, -10);
     const swimmer = membersOf("reef").find((who) => who.kind === "friend")!;
-    const heights = (calm: boolean) =>
+    const heights = (calm: boolean, asleep = 0) =>
       Array.from({ length: 60 }, (_, i) => {
-        crowd.draw([person(swimmer.id, "reef")], view(8, { now: 100 + i * 0.1, calm }));
+        crowd.draw([person(swimmer.id, "reef", { asleep })], view(8, { now: 100 + i * 0.1, calm }));
         return bodyOf(reef).at.y;
       });
     const [moving, still] = [heights(false), heights(true)];
+    // In their sleep they lie in the grass as everybody does.
+    expect(Math.max(...heights(false, 1))).toBeLessThan(0.001);
     expect(Math.max(...moving) - Math.min(...moving)).toBeGreaterThan(0.04);
     expect(Math.min(...moving)).toBeGreaterThanOrEqual(0);
     expect(Math.max(...still) - Math.min(...still)).toBe(0);
@@ -257,13 +346,17 @@ describe("everybody in the picture", () => {
       expect(crowd.triangles).toBeLessThanOrEqual(most);
     }
     expect(families.reduce((sum, family) => sum + pieces(family).reduce((all, piece) => all + piece.triangles, 0), 0)).toBe(crowd.triangles);
+    // Everybody's eyes can be shut at once, but for the dragonflies', who fly on.
+    crowd.draw(everybody.map((one) => ({ ...one, asleep: 1 })), view(22));
+    expect(lids(crowd)).toHaveLength(2 * (everybody.length - FLIERS.length));
+    crowd.draw(everybody, view(14, { most: CROWD_DETAIL.party, sight: { scale: sightScale(780, 50), tolerance: 1.5 } }));
     const levels = everybody.map(({ who, world }) => families.find((family) => family.world === world)!.levelOf(who));
     const [front, back] = [levels.slice(0, 24), levels.slice(-24)].map((row) => row.reduce((sum, level) => sum + level, 0));
     expect(front).toBeLessThanOrEqual(back);
     const gone = families.map((family) => vi.spyOn(family, "dispose"));
     crowd.dispose();
     for (const spy of gone) expect(spy).toHaveBeenCalledOnce();
-    expect(crowd.group.children).toEqual([]);
+    expect(crowd.group.children).toEqual([lidsIn(crowd)]);
     expect(crowd.has("forest")).toBe(false);
     expect(GUEST_WORLDS.length + 1).toBe(families.length);
   }, 30_000);

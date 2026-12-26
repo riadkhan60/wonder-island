@@ -191,6 +191,7 @@ On the screen:
 - On phones 320 px wide and in very small windows a few things of the older islands touch each other. At 640×480 the "Space" key on Anton's button reaches the button's edge.
 - In Moat Letters the strip of letters covers the far stones for about three seconds at 640×360, and Milo stands partly behind the giant books of the Castle Library.
 - Things that come too close to the camera melt away in dots: a mast at the title on 640×360, lanterns at the party.
+- In Friendship Field, in small windows that are nearly square, what is said while it is seen from above stands over the rim of the picture until it has been read.
 - The older style sheets use `dvh` without a `vh` line before it, so browsers that do not know it skip those lines.
 
 In the games:

@@ -6,14 +6,16 @@
  * their clouds are there at the party too. No React in here.
  */
 import * as THREE from "three";
-import { passenger } from "@/game/chapter/cast";
+import { EVERYBODY, EXTRAS, HOSTS, passenger } from "@/game/chapter/cast";
 import { sizeOf } from "@/game/chapter/sizes";
+import { smoothstep } from "@/game/core/math";
 import { hashString } from "@/game/core/rng";
 import type { Point3, WorldId } from "@/game/world/types";
 import type { Sight } from "../lib/detail";
 import { arrival } from "../worlds/canyon/field";
 import { LIFTED, lookOf } from "./everybody";
 import { CrowdDetail, type Family, type Onlooker, type Pose } from "./families";
+import { Lids } from "./lids";
 
 /** Somebody as they are in one picture. */
 export interface Person extends Point3 {
@@ -56,6 +58,8 @@ const SWAY = { far: 0.03, quick: 1.7 } as const;
 const KNEES = { lower: 0.16, wider: 0.08 } as const;
 /** Whoever is asleep sinks a little, and breathes slowly: how much lower they are, how much of it goes with every breath, and how quickly. */
 const SLEEPS = { lower: 0.07, breath: 0.022, quick: 1.9 } as const;
+/** Their lids begin to sink when they are so far asleep, and from further off than this, in metres, nobody could tell whether they do. */
+const LIDS = { from: 0.35, far: 45 } as const;
 /** How quickly those who swim rock up and down. */
 const ROCKS = 1.6;
 
@@ -112,9 +116,12 @@ export class CrowdMeshes {
   private readonly pool: Seen[] = [];
   private readonly seen: Seen[] = [];
   private readonly pose: Pose = { lift: 0, beat: 0, eyes: 1 };
+  /** In the picture from the start, with none of them drawn: so they are ready before anybody falls asleep. */
+  private readonly lids = new Lids(2 * (EVERYBODY.length + HOSTS.length + EXTRAS.length));
 
   constructor() {
     this.group.name = "everybody";
+    this.group.add(this.lids.mesh);
   }
 
   has(world: WorldId): boolean {
@@ -152,17 +159,22 @@ export class CrowdMeshes {
     this.seen.length = n;
     this.detail.pick(this.seen, sight, most);
 
+    this.lids.begin();
     for (const { family } of this.families.values()) family.begin();
-    for (const { person, mine, grown, level } of this.seen) {
+    for (const { person, mine, grown, level, distance } of this.seen) {
       const { x, y, z, yaw, pitch, roll, hop, lift, landed, asleep } = person;
-      const rock = calm ? 0 : mine.bob * (1 + Math.sin(now * ROCKS + mine.own * 9));
+      const rock = calm ? 0 : mine.bob * (1 - asleep) * (1 + Math.sin(now * ROCKS + mine.own * 9));
       const sinks = asleep * (SLEEPS.lower - (calm ? 0 : SLEEPS.breath * Math.sin(now * SLEEPS.quick + mine.own * 9)));
       at.compose(where.set(x, y + hop + rock, z), turned.setFromEuler(lies.set(pitch, yaw, roll)), big.set(1 + KNEES.wider * landed, 1 - KNEES.lower * landed - sinks, 1 + KNEES.wider * landed).multiplyScalar(grown));
       this.pose.lift = LIFTED * lift + (calm ? 0 : SWAY.far * Math.sin(now * SWAY.quick + mine.own * 9));
       this.pose.beat = now + mine.own;
       this.pose.eyes = blinks(mine.own, now) ? BLINK.open : 1 - (1 - BLINK.open) * asleep;
-      this.families.get(person.world)!.family.show(person.who, at, level, this.pose);
+      const { family } = this.families.get(person.world)!;
+      family.show(person.who, at, level, this.pose);
+      const lids = asleep > LIDS.from && distance < LIDS.far && family.lidsOf(person.who);
+      if (lids) this.lids.put(at, lids, smoothstep(LIDS.from, 1, asleep));
     }
+    this.lids.end();
     this.triangles = 0;
     for (const { family } of this.families.values()) {
       family.end();
@@ -171,9 +183,13 @@ export class CrowdMeshes {
     }
   }
 
+  /** Lets go of everything, and leaves the lids where they are: they are there again as soon as somebody else falls asleep. */
   dispose(): void {
-    for (const { family } of this.families.values()) family.dispose();
+    for (const { family } of this.families.values()) {
+      family.dispose();
+      this.group.remove(family.mesh);
+    }
     this.families.clear();
-    this.group.clear();
+    this.lids.dispose();
   }
 }

@@ -331,3 +331,32 @@ export function floating(geometry: THREE.BufferGeometry, floor: (x: number, z: n
   const middle = new THREE.Vector3();
   return all.flatMap((piece, i) => (standing.has(groups.of(i)) ? [] : [piece.box.getCenter(middle).toArray().map((v) => v.toFixed(2)).join(" ")]));
 }
+
+/** How much of a level slice through a shape is inside of it, at a height, in square metres. `points` are its corners, three to a face; where two parts of it lie in one another it counts twice. */
+function sliceOf(points: readonly THREE.Vector3[], height: number): number {
+  let area = 0;
+  for (let i = 0; i + 2 < points.length; i += 3) {
+    /** Where the face is cut on its way up through the slice, and where on its way down. */
+    let [up, down]: (Pick<THREE.Vector3, "x" | "z"> | null)[] = [null, null];
+    for (let k = 0; k < 3; k++) {
+      const [from, to] = [points[i + k], points[i + ((k + 1) % 3)]];
+      if (from.y < height === to.y < height) continue;
+      const share = (height - from.y) / (to.y - from.y);
+      const cut = { x: from.x + share * (to.x - from.x), z: from.z + share * (to.z - from.z) };
+      if (from.y < height) up = cut;
+      else down = cut;
+    }
+    if (up && down) area += (up.x * down.z - down.x * up.z) / 2;
+  }
+  return Math.abs(area);
+}
+
+/** How high somebody's belly is off the ground: from there on up they are at least half as big round as they are at their biggest. */
+export function bellyOf(geometry: THREE.BufferGeometry): number {
+  const points = corners(geometry.index ? geometry.toNonIndexed() : geometry);
+  const { min, max } = bounds(points);
+  // Up to where their neck is.
+  const slices = Array.from({ length: 28 }, (_, i) => min.y + ((i + 0.5) / 40) * (max.y - min.y)).map((height) => ({ height, big: sliceOf(points, height) }));
+  const most = Math.max(...slices.map(({ big }) => big));
+  return slices.find(({ big }) => big >= most / 2)!.height;
+}

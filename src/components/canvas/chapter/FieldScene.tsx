@@ -45,6 +45,7 @@ import { FieldShown } from "./fieldShown";
 import { fieldSparkles } from "./fieldSparkles";
 import { buildFieldTrunks, fieldTrees, placeFieldTree } from "./fieldThings";
 import { FlowerField } from "./flowerField";
+import { Snoozes } from "./snoozes";
 
 const SCENE = { world: FIELD_WORLD, look: FIELD_LOOK };
 /** Physics runs at a fixed 60 steps per second, as on every island; and when a picture comes late it makes up for it, but for no more than so many seconds (its own limit). */
@@ -172,6 +173,7 @@ export function FieldScene({ stock }: { stock: ChapterStock }) {
         make={() => new CrowdShadows(getBlobShadowMaterial(), WALKERS.length + FLIERS.length)}
         draw={(soft) => soft.draw(chapterView.people, (world) => stock.crowd.has(world), floorInTheField, slopeInTheField)}
       />
+      <Drawn make={() => new Snoozes()} draw={(snoozes, { camera }) => snoozes.draw(chapterView.people, camera, runtime.time, lessMotion?.matches ?? false)} />
       <Particles />
       {!shadows && <BlobShadow source={runtime.view} />}
       <Crowd stock={stock} most={CROWD_DETAIL.field} />

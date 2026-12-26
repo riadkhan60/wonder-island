@@ -91,6 +91,8 @@ describe("the soft shadows of a crowd", () => {
       return laid(shadows)[0]?.wide;
     };
     expect(wide({ hop: 0.55 })).toBeLessThan(wide({})! * 0.97);
+    // Whoever has gone down to sleep has as big a one as before.
+    expect(wide({ hop: -0.7 })).toBe(wide({}));
     expect(wide({ hidden: true })).toBeUndefined();
     expect(wide({}, () => false)).toBeUndefined();
     expect(shadows.mesh.visible).toBe(false);

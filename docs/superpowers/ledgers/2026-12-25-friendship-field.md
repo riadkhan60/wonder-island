@@ -79,7 +79,7 @@ Plan: `docs/superpowers/plans/2026-12-25-friendship-field.md`. Design: `docs/sup
   Ruling: twenty seconds after the first family has set out nothing waits any longer for the others, as at the party; "Everybody is here!" is still said only when it is true — if wrong, `TOGETHER.waits`.
   56 more mistakes put in on purpose, in what was mended. Three were not noticed the first time and are now.
   What the fresh reader left to me:
-  Ruling: a picture that is finished cuts off a heart that has just been called for — the picture is ten minutes' work and the heart one more press — if wrong, one press.
+  Ruling: a picture that is finished cuts off a heart that has just been called for — the picture is minutes of running about and the heart one more press — if wrong, one press.
   Ruling: whoever closes the page in the field begins again at the airfield, as after the sea and the party — if wrong, one ride in the balloon.
   Ruling: the balloon is not on the little map — it stands high over the grass, and the pause card leads out as well — if wrong, one more dot in `fieldMap.ts`.
   Ruling: a tap on a dragonfly is measured as if her feet were where her middle is — a finger 24 pixels beside anybody still means them, and her wings are wider than that — if wrong, `whoIsAt.ts`.
@@ -93,4 +93,10 @@ Plan: `docs/superpowers/plans/2026-12-25-friendship-field.md`. Design: `docs/sup
   Found in the same pictures: down at the beach their round shadows were cut off along a line, for they lay flat where the sand slopes. They lie along it now.
   Fourteen more mistakes in these, one of them not noticed the first time.
   Three tests of the camera over the sea went through all screens in one go and took up to seven seconds each, and more than twenty on a busy computer, where they fail for that alone. There is one test for each screen now.
+  Found by holding the README against the picture of the nap: the words said that all of them lie down and sleep. In the picture they stood there with their eyes half shut, and from a little further off with their eyes wide open. Now they go down on their bellies in the grass, nod and lean a little, each in a way of their own; lids in the colour of their faces go down over their eyes, near by and far off; and Z's float up from some of them.
+  Ruling: they settle on their bellies as they are, and nobody lies on their side — each is one model with stiff legs, and would look hurt — if wrong, `SLUMPS` in `fieldShown.ts` and `legs` in `sizes.ts`.
+  Ruling: Z's from two in five of the friends and guests and from one in five of the little ones, who lie close together round Milo and would be hidden behind more of them — if wrong, `SNOOZES` in `snoozes.ts`.
+  Ruling: lids out to 45 m from the camera; from above, where the whole field is in view, nobody could tell — if wrong, `LIDS` in `crowdMeshes.ts`.
+  Found in the running game, and by no test: there was not a lid to be seen. While the game is being worked on React begins everything twice, and the crowd had let go of its lids the first time. "lets go of everything, and can begin again after that".
+  68 more mistakes put in on purpose. Six were not noticed the first time: one was in a line that did nothing, which is gone, and the others are noticed now.
   Not known: how it sounds, and how it looks and runs on a real phone. Sounds were measured, pictures looked at in a browser on this computer.

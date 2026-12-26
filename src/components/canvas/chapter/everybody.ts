@@ -23,6 +23,7 @@ import { HINGES, buildDragonflyBody, buildWing, wingLift } from "../worlds/garde
 import { FLYERS } from "../worlds/garden/palette";
 import { buildLamb, buildMarmot } from "../worlds/peaks/creatures";
 import { ENGINE_SIZE, buildCousin } from "../worlds/railway/train";
+import { lidsOf, type Shut } from "./lids";
 
 type Geo = THREE.BufferGeometry;
 
@@ -173,6 +174,8 @@ export interface Shapes {
   eyes: Geo | null;
   /** Each arm's or wing's own shapes, likewise. */
   limbs: Geo[][];
+  /** Where their lids go when they are asleep; null for whoever never is. */
+  lids: Shut | null;
 }
 
 const ATTRIBUTES = ["position", "normal", "color"] as const;
@@ -180,12 +183,14 @@ const ATTRIBUTES = ["position", "normal", "color"] as const;
 /** Makes somebody's shapes, a short step at a time; only as they are where the browser cannot make them `simpler`. Wait for `simplifierReady` first. */
 export function* shapeSteps(look: Look, simpler: boolean): Generator<void, Shapes, void> {
   const errors = simpler ? FAR_DETAIL[look.cast].slice(1) : [];
+  const lids = lidsOf(look);
+  yield;
   const near = welded(look.body, ATTRIBUTES);
   yield;
   const eyes = look.eyes && welded(look.eyes.shape, ATTRIBUTES);
   const face = eyes ? mergeGeometries([near, eyes.clone().translate(...look.eyes!.at)]) : near;
   if (!face) throw new Error("Could not put the eyes in a face.");
-  const shapes: Shapes = { look, body: [near], eyes, limbs: [] };
+  const shapes: Shapes = { look, body: [near], eyes, limbs: [], lids };
   if (!simpler && eyes) shapes.body.push(face);
   for (const error of errors) {
     yield;

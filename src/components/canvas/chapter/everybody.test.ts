@@ -3,13 +3,14 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import { EVERYBODY, EXTRAS, HOSTS, passenger, type Passenger } from "@/game/chapter/cast";
 import { sizeOf } from "@/game/chapter/sizes";
-import { bounds, corners, facesOf, paintedIn, triangles } from "@/test/models";
+import { bellyOf, bounds, corners, facesOf, paintedIn, triangles } from "@/test/models";
 import { finish } from "../lib/background";
 import { FAR_DETAIL } from "../characters/farShapes";
 import { MILO } from "../lib/palette";
 import { simplifierReady } from "../lib/simplify";
 import { DRAGONFLY, FLYERS } from "../worlds/garden/palette";
 import { LIFTED, lookKey, lookOf, limbAt, shapeSteps, wholeOf, type Look, type Shapes } from "./everybody";
+import { lidsOf } from "./lids";
 
 const ALL: readonly Passenger[] = [...EVERYBODY, ...HOSTS, ...EXTRAS];
 /** One of everybody who is drawn alike. */
@@ -58,6 +59,22 @@ describe("everybody as they are drawn in the last chapter", () => {
       }
       // The rows are put in order by how tall everybody is, so nobody is said to be much taller than they are.
       if (is.tall < size.tall * 0.65) faults.push(`${who.id} is only ${is.tall.toFixed(2)} tall, not ${size.tall}`);
+    }
+    expect(faults).toEqual([]);
+  });
+
+  it("stands as high on their legs as the rules say, so that they lie on their belly and not in the ground", () => {
+    const faults: string[] = [];
+    for (const who of EACH) {
+      const { legs, tall } = sizeOf(who);
+      if (who.world === "garden" && who.kind === "guest") {
+        // The dragonflies never lie down.
+        expect(legs, who.id).toBe(0);
+        continue;
+      }
+      // Whoever has next to no legs sinks into the grass a little all the same.
+      const belly = Math.max(bellyOf(looks.get(lookKey(who))!.body), 0.15 * tall);
+      if (legs > belly + 0.1 || legs < belly - 0.2) faults.push(`${who.id} has legs of ${belly.toFixed(2)}, not ${legs}`);
     }
     expect(faults).toEqual([]);
   });
@@ -185,6 +202,9 @@ describe("their shapes for every distance", () => {
     while (!work.next().done) steps++;
     expect(steps).toBeGreaterThanOrEqual(6);
     const plain = finish(shapeSteps(lookOf(passenger("gigi")), false));
+    // What shuts their eyes is found once, with the shapes.
+    expect(plain.lids).toEqual(lidsOf(lookOf(passenger("gigi"))));
+    expect(plain.lids).not.toBeNull();
     expect(plain.body).toHaveLength(2);
     expect(triangles(plain.body[1])).toBe(triangles(plain.body[0]) + triangles(plain.eyes!));
     for (const limb of plain.limbs) expect(limb).toHaveLength(1);

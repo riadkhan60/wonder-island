@@ -15,6 +15,7 @@ import type { WorldId } from "@/game/world/types";
 import { FAR_DETAIL, type Cast } from "../characters/farShapes";
 import { detailFor, type Sight } from "../lib/detail";
 import { limbAt, lookKey, lookOf, shapeSteps, type Moves, type Shapes } from "./everybody";
+import type { Shut } from "./lids";
 
 /** Who is drawn together: everybody of an island. Lola's six lambs are with the mountain's. */
 export function membersOf(world: WorldId): readonly Passenger[] {
@@ -90,6 +91,11 @@ export class Family {
 
   levelOf(id: string): number {
     return this.of(id).level;
+  }
+
+  /** Where somebody's lids go when they are asleep; null for whoever never is. */
+  lidsOf(id: string): Shut | null {
+    return this.of(id).shapes.lids;
   }
 
   dispose(): void {
