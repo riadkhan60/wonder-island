@@ -65,6 +65,8 @@ can be changed:
 | `counters-fit.js` | the bar along the top, with one to three things to count | what a world counts, or the bar's styles |
 | `notes-fit.js` | the note for something just found, beside or below the bar | a little one's name, or those styles |
 | `title-fit.js` | the title screen, with the longest level name | a level's name, or the title screen |
+| `storybook.js` | that the storybook works as a child uses it: opened, leafed through, read aloud, closed and found again another day; without the internet, with "reduce motion", and with a picture that is refused or taken away; `PARTS=` plays only some of that | the storybook, or where it is opened |
+| `storybook-cost.js` | how soon a page's picture stands, the longest picture of the screen meanwhile, and what is drawn for it | the storybook's pictures |
 | `camera-turns.js` | how fast the picture turns as the camera goes from one kind of shot to another: into every talk, game and vehicle, and out again; with `CALM=1` as someone sees it who asks for less motion | the camera, or where a game or a vehicle has it |
 | `flights.js` | what the renderer holds after every landing, three times round all the worlds; the sea and the party of the last chapter can be put in its `ROUTE` | how a world is put up and taken down |
 | `rescue-all.js` | that the whole last chapter can be played, from Suki's invitation to The End and back again, by a child who knows only what is on the screen, by one who only taps (`PILOT=tap`), by one who never lets go of a button and by one who touches nothing | anything of the last chapter |

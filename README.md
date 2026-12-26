@@ -71,6 +71,12 @@ line up behind him, stand in a big heart or come close for a hug. And wherever t
 running, flowers open in the grass, until the field is one great picture that can only be seen from
 high above.
 
+And everybody has a page in **Everybody's Storybook**, which lies on the title screen: 219 pages,
+Milo's and one for each of the others. As a page is opened, a little picture stands up out of it.
+Beside it is what that animal says, what it loves and what it is good at, then a story about it,
+something that is true of real animals of its kind, and its best friend. The game reads any page
+aloud and marks each line as it goes.
+
 Every model, sound and picture is made by code in this repository: there are no downloaded 3D
 models, textures or audio samples.
 
@@ -282,6 +288,13 @@ models, textures or audio samples.
 | ![A hug: everybody has come close to Milo from all sides, with their arms wide open](docs/screenshots/field-hug.jpg) | ![Milo has stood still for a while, and all of them have fallen asleep in the grass round him, with their eyes shut and little Z's in the air](docs/screenshots/field-nap.jpg) |
 | ![Milo in the middle of all the animals, the little ones nearest to him; a card says who it is that hopped, Suki, and from which island](docs/screenshots/field-name.jpg) | ![The field from high above, all of it in flower: a picture of Milo himself, with the sea round it](docs/screenshots/field-picture.jpg) |
 
+**Everybody's Storybook**
+
+| | |
+| --- | --- |
+| ![The storybook lies open at Milo's page: on the left a picture of him in front of his little round house with a duck, and under it what he says, loves and is good at; on the right a story about a map with nothing on it](docs/screenshots/storybook-milo.jpg) | ![A bedtime page: Esme the dragon stands under a night sky between a tower and her sleepy round house, with two dragonets and a big bubble hoop, and the line that is being read aloud is marked in yellow](docs/screenshots/storybook-read.jpg) |
+| ![Ellie the elephant in her straw hat, a mouse and a big cup of tea on the savanna, beside the story Where Is Mimi?](docs/screenshots/storybook-ellie.jpg) | ![The list of everybody: a row with a picture for each of the nineteen islands, and under it the fifteen animals of Turbo Canyon with their faces, names and kinds](docs/screenshots/storybook-list.jpg) |
+
 **The balloon, gems, rewards and the sticker book**
 
 | | |
@@ -308,9 +321,9 @@ models, textures or audio samples.
 
 On a phone the same game gets a joystick and a jump button:
 
-<img src="docs/screenshots/phone-title.jpg" alt="Title screen on a phone" width="150"> <img src="docs/screenshots/phone-forest.jpg" alt="Rainbow Forest on a phone held upright" width="150"> <img src="docs/screenshots/phone-worlds.jpg" alt="The balloon's card on a phone: a place for each of the nineteen worlds, one for the Big Rescue and one for Friendship Field, four in a row, the last four still faint outlines" width="150"> <img src="docs/screenshots/phone-snow.jpg" alt="Snowflake Hills on a phone held upright" width="150"> <img src="docs/screenshots/phone-beach.jpg" alt="Seashell Bay on a phone held upright" width="150"> <img src="docs/screenshots/phone-valley.jpg" alt="Dino Valley on a phone held upright" width="150"> <img src="docs/screenshots/phone-savanna.jpg" alt="Sunny Savanna on a phone held upright" width="150"> <img src="docs/screenshots/phone-jungle.jpg" alt="Jungle Falls on a phone held upright" width="150"> <img src="docs/screenshots/phone-moon.jpg" alt="Stardust Moon on a phone held upright" width="150"> <img src="docs/screenshots/phone-reef.jpg" alt="Sparkle Reef on a phone held upright, the jump button showing an arrow and bubbles for swimming up" width="150"> <img src="docs/screenshots/phone-peaks.jpg" alt="Breezy Peaks on a phone held upright" width="150"> <img src="docs/screenshots/phone-peaks-race.jpg" alt="The sled race on a phone held upright: Yuki calls for a turn to the right, Milo has just passed a marmot, and a big arrow to steer with sits in each bottom corner" width="150"> <img src="docs/screenshots/phone-canyon.jpg" alt="Turbo Canyon on a phone held upright" width="150"> <img src="docs/screenshots/phone-canyon-race.jpg" alt="The Canyon Cup on a phone held upright: the whole field crossing the start line, the game's card cut down to its picture, round dots, lap and place, the friend Milo has just passed named below it, the steering arrows in the bottom left corner and the Brake and Go pedals in the bottom right" width="150"> <img src="docs/screenshots/phone-town.jpg" alt="Builder's Town on a phone held upright" width="150"> <img src="docs/screenshots/phone-town-dig-go-1.jpg" alt="Driving the digger to the sand on a phone held upright: the steering buttons on the left, Go, Brake and the Scoop on the right" width="150"> <img src="docs/screenshots/phone-railway.jpg" alt="Whistle Junction on a phone held upright" width="150"> <img src="docs/screenshots/phone-railway-race.jpg" alt="The Loop Line Race on a phone held upright: Milo is in front in the green engine, puffs of steam rising from its chimney, with Brake and Go on the right and the Whistle on the left" width="150"> <img src="docs/screenshots/phone-harbour.jpg" alt="Puffin Harbour on a phone held upright" width="150"> <img src="docs/screenshots/phone-harbour-regatta.jpg" alt="The Harbour Regatta on a phone held upright: buoy 1 is straight ahead under a yellow arrow, a boat sails on either side, and Gulliver's card says that the buoy is to the east and points the way" width="150"> <img src="docs/screenshots/phone-garden.jpg" alt="Dewdrop Garden on a phone held upright" width="150"> <img src="docs/screenshots/phone-garden-rings.jpg" alt="Pond Laps on a phone held upright: Milo on Shimmer flies in under the first ring, with a joystick on the left and an up and a down button on the right" width="150"> <img src="docs/screenshots/phone-music.jpg" alt="A music box playing, on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle.jpg" alt="Storybook Castle on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle-gallop.jpg" alt="The Castle Gallop on a phone held upright: Milo on Domino is 4th in the first lap and has just ridden past Leo the lion, with the reins at the bottom left, Go and Whoa on the right and Jump above the reins" width="150"> <img src="docs/screenshots/phone-funfair.jpg" alt="Lantern Fair on a phone held upright" width="150"> <img src="docs/screenshots/phone-funfair-race.jpg" alt="The Marble Run on a phone held upright: Milo rolls along in his clear blue ball, 5th in the first lap, with the coaster ahead of him" width="150"> <img src="docs/screenshots/phone-city.jpg" alt="Cogwheel City on a phone held upright" width="150"> <img src="docs/screenshots/phone-city-race.jpg" alt="The Hover Cup on a phone held upright: Milo waits in his red racer at the back of the grid, and Jett says Steady…, with the wheel at the bottom left and Hop, Back and Go on the right" width="150"> <img src="docs/screenshots/phone-airfield.jpg" alt="Skylark Airfield on a phone held upright" width="150"> <img src="docs/screenshots/phone-airfield-race.jpg" alt="The Ring Race on a phone held upright: Milo flies Buttercup towards a glowing ring over the World Garden, 3rd in the first lap, with two round arrows at the bottom left and Up, Down and Loop on the right" width="150"> <img src="docs/screenshots/phone-rescue-party.jpg" alt="The party on a phone held upright: Milo stands beside Stefan the stork, and a card says who he is" width="150"> <img src="docs/screenshots/phone-rescue-photo.jpg" alt="The photograph on a phone held upright: everybody is on the steps, and the game asks: But where is Milo? Run to the golden star in the middle!" width="150"> <img src="docs/screenshots/phone-field.jpg" alt="Friendship Field on a phone held upright: the whole crowd runs after Milo through the flowers" width="150">
+<img src="docs/screenshots/phone-title.jpg" alt="Title screen on a phone" width="150"> <img src="docs/screenshots/phone-forest.jpg" alt="Rainbow Forest on a phone held upright" width="150"> <img src="docs/screenshots/phone-worlds.jpg" alt="The balloon's card on a phone: a place for each of the nineteen worlds, one for the Big Rescue and one for Friendship Field, four in a row, the last four still faint outlines" width="150"> <img src="docs/screenshots/phone-snow.jpg" alt="Snowflake Hills on a phone held upright" width="150"> <img src="docs/screenshots/phone-beach.jpg" alt="Seashell Bay on a phone held upright" width="150"> <img src="docs/screenshots/phone-valley.jpg" alt="Dino Valley on a phone held upright" width="150"> <img src="docs/screenshots/phone-savanna.jpg" alt="Sunny Savanna on a phone held upright" width="150"> <img src="docs/screenshots/phone-jungle.jpg" alt="Jungle Falls on a phone held upright" width="150"> <img src="docs/screenshots/phone-moon.jpg" alt="Stardust Moon on a phone held upright" width="150"> <img src="docs/screenshots/phone-reef.jpg" alt="Sparkle Reef on a phone held upright, the jump button showing an arrow and bubbles for swimming up" width="150"> <img src="docs/screenshots/phone-peaks.jpg" alt="Breezy Peaks on a phone held upright" width="150"> <img src="docs/screenshots/phone-peaks-race.jpg" alt="The sled race on a phone held upright: Yuki calls for a turn to the right, Milo has just passed a marmot, and a big arrow to steer with sits in each bottom corner" width="150"> <img src="docs/screenshots/phone-canyon.jpg" alt="Turbo Canyon on a phone held upright" width="150"> <img src="docs/screenshots/phone-canyon-race.jpg" alt="The Canyon Cup on a phone held upright: the whole field crossing the start line, the game's card cut down to its picture, round dots, lap and place, the friend Milo has just passed named below it, the steering arrows in the bottom left corner and the Brake and Go pedals in the bottom right" width="150"> <img src="docs/screenshots/phone-town.jpg" alt="Builder's Town on a phone held upright" width="150"> <img src="docs/screenshots/phone-town-dig-go-1.jpg" alt="Driving the digger to the sand on a phone held upright: the steering buttons on the left, Go, Brake and the Scoop on the right" width="150"> <img src="docs/screenshots/phone-railway.jpg" alt="Whistle Junction on a phone held upright" width="150"> <img src="docs/screenshots/phone-railway-race.jpg" alt="The Loop Line Race on a phone held upright: Milo is in front in the green engine, puffs of steam rising from its chimney, with Brake and Go on the right and the Whistle on the left" width="150"> <img src="docs/screenshots/phone-harbour.jpg" alt="Puffin Harbour on a phone held upright" width="150"> <img src="docs/screenshots/phone-harbour-regatta.jpg" alt="The Harbour Regatta on a phone held upright: buoy 1 is straight ahead under a yellow arrow, a boat sails on either side, and Gulliver's card says that the buoy is to the east and points the way" width="150"> <img src="docs/screenshots/phone-garden.jpg" alt="Dewdrop Garden on a phone held upright" width="150"> <img src="docs/screenshots/phone-garden-rings.jpg" alt="Pond Laps on a phone held upright: Milo on Shimmer flies in under the first ring, with a joystick on the left and an up and a down button on the right" width="150"> <img src="docs/screenshots/phone-music.jpg" alt="A music box playing, on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle.jpg" alt="Storybook Castle on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle-gallop.jpg" alt="The Castle Gallop on a phone held upright: Milo on Domino is 4th in the first lap and has just ridden past Leo the lion, with the reins at the bottom left, Go and Whoa on the right and Jump above the reins" width="150"> <img src="docs/screenshots/phone-funfair.jpg" alt="Lantern Fair on a phone held upright" width="150"> <img src="docs/screenshots/phone-funfair-race.jpg" alt="The Marble Run on a phone held upright: Milo rolls along in his clear blue ball, 5th in the first lap, with the coaster ahead of him" width="150"> <img src="docs/screenshots/phone-city.jpg" alt="Cogwheel City on a phone held upright" width="150"> <img src="docs/screenshots/phone-city-race.jpg" alt="The Hover Cup on a phone held upright: Milo waits in his red racer at the back of the grid, and Jett says Steady…, with the wheel at the bottom left and Hop, Back and Go on the right" width="150"> <img src="docs/screenshots/phone-airfield.jpg" alt="Skylark Airfield on a phone held upright" width="150"> <img src="docs/screenshots/phone-airfield-race.jpg" alt="The Ring Race on a phone held upright: Milo flies Buttercup towards a glowing ring over the World Garden, 3rd in the first lap, with two round arrows at the bottom left and Up, Down and Loop on the right" width="150"> <img src="docs/screenshots/phone-rescue-party.jpg" alt="The party on a phone held upright: Milo stands beside Stefan the stork, and a card says who he is" width="150"> <img src="docs/screenshots/phone-rescue-photo.jpg" alt="The photograph on a phone held upright: everybody is on the steps, and the game asks: But where is Milo? Run to the golden star in the middle!" width="150"> <img src="docs/screenshots/phone-field.jpg" alt="Friendship Field on a phone held upright: the whole crowd runs after Milo through the flowers" width="150"> <img src="docs/screenshots/phone-storybook.jpg" alt="Everybody's Storybook on a phone held upright: Opal the octopus with a seahorse and its foal in front of her cave, and under the picture what she says, what she loves and what she is good at" width="150">
 
-<img src="docs/screenshots/phone-landscape.jpg" alt="Rainbow Forest on a phone held sideways" width="260"> <img src="docs/screenshots/phone-snow-landscape.jpg" alt="Snowflake Hills on a phone held sideways" width="260"> <img src="docs/screenshots/phone-beach-landscape.jpg" alt="Seashell Bay on a phone held sideways" width="260"> <img src="docs/screenshots/phone-music-landscape.jpg" alt="Copying a tune on a phone held sideways: the dots sit at the bottom, between the joystick and the buttons" width="260"> <img src="docs/screenshots/phone-town-wide-scale-2.jpg" alt="The Weighbridge on a phone held sideways: three bricks on Mabel's pan, one on the truck, and the game says: Your side is lighter, so it went up. Add a brick!" width="260"> <img src="docs/screenshots/phone-railway-landscape.jpg" alt="Whistle Junction on a phone held sideways" width="260"> <img src="docs/screenshots/phone-harbour-shop-wide.jpg" alt="The Harbour Shop on a phone held sideways: the lantern costs 9, a 5 and a 2 lie on the counter, and the game says Seven!" width="260"> <img src="docs/screenshots/phone-garden-wings-wide.jpg" alt="Matching Wings on a phone held sideways: two squares of the right wing are painted yellow to match the left" width="260"> <img src="docs/screenshots/phone-castle-moat-wide.jpg" alt="Moat Letters on a phone held sideways: a picture of a cat to spell, nine letter stones in the moat, and the game says: That stone says Y. Try another!" width="260"> <img src="docs/screenshots/phone-funfair-hoops-wide.jpg" alt="Hoop Toss on a phone held sideways: the number to make is 7, and the game says: 5 and 2 make 7! Just right!" width="260"> <img src="docs/screenshots/phone-city-wires.jpg" alt="Bright Sparks on a phone held sideways: the lamp is alight, the wire glows all the way round, and Greta says: You are a bright spark! Thank you!" width="260"> <img src="docs/screenshots/phone-airfield-post-wide.jpg" alt="World Post on a phone held sideways: a parcel for the llama has come down in South America, its name stands beside it, and the game says: South America! The llama says thanks!" width="260"> <img src="docs/screenshots/phone-rescue-wide.jpg" alt="Over the wide sea on a phone held sideways: the last of five pufflings has hopped on to Buttercup's wings, with the round map of the sea, the arrows to steer with and Up, Down and Loop at the edges" width="260"> <img src="docs/screenshots/phone-field-wide.jpg" alt="Friendship Field on a phone held sideways: everybody stands in one big heart, over the four calls" width="260">
+<img src="docs/screenshots/phone-landscape.jpg" alt="Rainbow Forest on a phone held sideways" width="260"> <img src="docs/screenshots/phone-snow-landscape.jpg" alt="Snowflake Hills on a phone held sideways" width="260"> <img src="docs/screenshots/phone-beach-landscape.jpg" alt="Seashell Bay on a phone held sideways" width="260"> <img src="docs/screenshots/phone-music-landscape.jpg" alt="Copying a tune on a phone held sideways: the dots sit at the bottom, between the joystick and the buttons" width="260"> <img src="docs/screenshots/phone-town-wide-scale-2.jpg" alt="The Weighbridge on a phone held sideways: three bricks on Mabel's pan, one on the truck, and the game says: Your side is lighter, so it went up. Add a brick!" width="260"> <img src="docs/screenshots/phone-railway-landscape.jpg" alt="Whistle Junction on a phone held sideways" width="260"> <img src="docs/screenshots/phone-harbour-shop-wide.jpg" alt="The Harbour Shop on a phone held sideways: the lantern costs 9, a 5 and a 2 lie on the counter, and the game says Seven!" width="260"> <img src="docs/screenshots/phone-garden-wings-wide.jpg" alt="Matching Wings on a phone held sideways: two squares of the right wing are painted yellow to match the left" width="260"> <img src="docs/screenshots/phone-castle-moat-wide.jpg" alt="Moat Letters on a phone held sideways: a picture of a cat to spell, nine letter stones in the moat, and the game says: That stone says Y. Try another!" width="260"> <img src="docs/screenshots/phone-funfair-hoops-wide.jpg" alt="Hoop Toss on a phone held sideways: the number to make is 7, and the game says: 5 and 2 make 7! Just right!" width="260"> <img src="docs/screenshots/phone-city-wires.jpg" alt="Bright Sparks on a phone held sideways: the lamp is alight, the wire glows all the way round, and Greta says: You are a bright spark! Thank you!" width="260"> <img src="docs/screenshots/phone-airfield-post-wide.jpg" alt="World Post on a phone held sideways: a parcel for the llama has come down in South America, its name stands beside it, and the game says: South America! The llama says thanks!" width="260"> <img src="docs/screenshots/phone-rescue-wide.jpg" alt="Over the wide sea on a phone held sideways: the last of five pufflings has hopped on to Buttercup's wings, with the round map of the sea, the arrows to steer with and Up, Down and Loop at the edges" width="260"> <img src="docs/screenshots/phone-field-wide.jpg" alt="Friendship Field on a phone held sideways: everybody stands in one big heart, over the four calls" width="260"> <img src="docs/screenshots/phone-storybook-landscape.jpg" alt="Everybody's Storybook on a phone held sideways: Luna the cat with a small mouse and her telescope on the moon, the Earth hanging above them on a string, and beside the picture the story Who Is Eating the Earth?" width="260">
 
 ## Run it
 
@@ -405,6 +418,11 @@ site of your own, and the folder when the game has to live somewhere that only t
 | Meet somebody in the crowd (Friendship Field) | Stand beside them, or click them | Stand beside them, or tap them |
 | See the field from above (Friendship Field) | `M`, or click the little map | The little map, top right |
 | Let new flowers grow (Friendship Field) | `N`, once a picture is done | The New button, once a picture is done |
+| Open the storybook | The Storybook button on the title screen or the pause card | Same |
+| Turn a page of it | `←` `→`, or the arrows at its sides | Swipe, or the arrows at its sides |
+| Have a page read aloud, or stop it | The Read to me button | Same |
+| Say hello to whoever is in the picture | Click them | Tap them |
+| Look somebody up in it | The button with four little faces, then an island, then a face | Same |
 | The games played standing (Whistle Junction and the worlds after it) | The arrow keys to choose and `Space` to do it, in some with `Z` and `X` as well; each game shows its keys on a card | The buttons along the bottom of the screen, each with its name; a butterfly's squares, the cards, the stones and the banners are touched themselves |
 | Look around | Drag with the mouse, or `Z` and `X` | Drag on the picture |
 | Zoom | Mouse wheel | Pinch |
@@ -467,8 +485,8 @@ In every world:
 - **Rewards**: two hundred and eight stickers, a hundred and five levels (Little Hopper to Hero of
   Wonder Island) and a sticker book that shows what has been found in the world Milo is in and what
   is still waiting.
-- **Menus**: title screen, pause, settings (music, sounds, voice, picture quality, full screen), a
-  page for grown-ups and a "start over" that asks first.
+- **Menus**: title screen, pause, settings (music, sounds, voice, picture quality, full screen), the
+  storybook, a page for grown-ups and a "start over" that asks first.
 - **Sound**: soft effects, a quiet music loop for each world, one for the wide sea, one for the
   party and one for Friendship Field, and optional spoken instructions for children who cannot read
   yet.
@@ -1379,6 +1397,32 @@ six lambs come as well, but nobody has ever counted them without falling asleep.
   rounds, nothing to finish. The flowers that are open stay open, and the balloon's card leads back
   there from any island.
 
+### Everybody's Storybook
+
+- **A page for every single animal**: Milo, the hundred and five friends, their eighty-seven little
+  ones, the twenty who have no game of their own, and Lola's six lambs, in the order of the islands.
+  The lambs, and the ponies that the castle's friends ride, have names of their own in the book.
+- **A picture that stands up.** Every page has a round hill, green, golden, sandy or white as its
+  island is, and things from that island rise out of it one after another: Bruno's tree stump, the
+  savanna's baobab, a digger shed, a lighthouse. Then come a friend or the little ones, and last of
+  all whoever the page is about. A tap on them and they hop with their arms up and say hello. The
+  stories that are told at night have a night sky, and those in the snow have white ground.
+- **A profile**: what they say, what they love and what they are good at; and after the story
+  something that is true of real animals of their kind, their best friend and their family. All of
+  those faces are buttons that lead to their own pages. Whoever is somebody's best friend has them
+  for a best friend too; only the three marmots go round in a ring, as they are all each other's.
+- **A story of their own**, 40 to 100 words long, with a sentence or two to a line, as in first
+  readers: a berry that is red on one side and blue on the other and belongs in no basket, an
+  elephant who does not dare to move because a mouse has come to tea, a badger who keeps a diary of
+  his holes, a dragon who tries to breathe fire and gets bubbles.
+- **Read to me.** The device's own voice reads the whole page, one line after another, and each is
+  marked while it is read. When the page is turned it goes on with the next one. The music is softer
+  for as long as the book is open.
+- **The list of everybody.** The round button with four faces shows the nineteen islands in a row
+  and all who live on the one that is chosen. A page whose story has been read has a ribbon in it,
+  and in the list too.
+- The book opens where it was closed, from the title screen as well as from the pause card.
+
 ### From one world to another
 
 - A **hot-air balloon** stands next to Milo's home in each world. Snowflake Hills opens once Milo
@@ -1512,6 +1556,13 @@ needed to finish them.
   instead of doing nothing. The flower picture has no clock and no wrong place: it grows wherever
   Milo happens to run, so a child who only runs about finishes it. While the camera is high up he
   waits safely where he is, and a tap or a key brings it down again.
+- The storybook has nothing to win. All of its pages are open from the first day, those of islands
+  that are not open yet as well, and there is no star, sticker or point for reading: the ribbon only
+  says where one has been. No page turns by itself, and a picture stands still once it is up. In the
+  stories nobody is hurt, scolded or laughed at, and whatever goes wrong comes right by somebody
+  having a good idea or being kind. They were gone through once more for what a child had better not
+  copy, and that was taken out. What the book says about real animals is told apart from what is
+  made up, dragons included ("Dragons live only in stories").
 - Every puzzle can be tried as often as the child likes. A wrong answer gets a friendly hint such as
   "That basket is red. Try another one!", "That is the number two. Count again and try another one!"
   or, for a row of shells, the row said aloud by its colors: "Pink, blue, pink, blue, pink… Try
@@ -1549,10 +1600,11 @@ needed to finish them.
 - No personal data. The game stores two entries in the browser's LocalStorage, on the device only:
   `wonder-island/progress` (for each world its stars, little ones, gems, game rounds, the places
   Milo has helped at and how many tunes he has copied, which world Milo is in, which islands he has
-  brought everybody home from, whether the last photograph is taken, and how far the flowers of
-  Friendship Field are open) and `wonder-island/settings`.
+  brought everybody home from, whether the last photograph is taken, how far the flowers of
+  Friendship Field are open, which stories have been read and where the storybook was closed) and
+  `wonder-island/settings`.
 - A save from before any of the newer worlds, the gems, the helping jobs, the music boxes, the last
-  chapter or Friendship Field existed opens with everything it held.
+  chapter, Friendship Field or the storybook existed opens with everything it held.
 - If the browser will not let the game save (a private window, blocked site data, some pages that
   show the game in a frame), the game still plays. Progress is then kept until the page is closed,
   and the pause card and the page for grown-ups say so instead of promising a save.
@@ -1598,6 +1650,9 @@ src/
                           the clouds and their snores, the parade, the party, the photograph,
                           Friendship Field with its crowd, its calls and its flower pictures, and
                           everything that is said there
+    storybook/            The words of the storybook, an island to a file, with what stands in each
+                          picture; who belongs to whom, what is read aloud and in which order, and
+                          which stories have been read
     input/                Keyboard, joystick, camera gestures, multi-touch taps
     state/                Zustand stores, the save format, browser storage, a small event bus
     audio/                Sound effects and music (Howler), how sounds load, spoken instructions
@@ -1657,6 +1712,9 @@ src/
                           the clouds and their faces, the crowd of two hundred, the great cloud and
                           its steps, the lanterns, the soft lights and the golden star, and the
                           wide field with its flowers
+      storybook/          The storybook's pictures: the hill, where everything stands on it, how it
+                          rises, the animals and the things of the islands made to fit a page, and
+                          little paper cut-outs
       characters/         Milo and his bubble helmet, the hundred and five friends, the little ones,
                           the player controller
       camera/             Follow camera and its controls
@@ -1671,6 +1729,8 @@ src/
       chapter/            The last chapter's: the arrow that leads the way, the map of the sea, the
                           name plates, the photograph and the last card, and in Friendship Field
                           the four calls and the little map
+      storybook/          The storybook itself: its pages, the list of everybody, turning pages and
+                          reading aloud
       screens/            Title, pause, settings, sticker book, reward cards, the balloon's card
       art/                Stickers and faces, drawn as SVG
       hooks/              Touch detection, full screen, sound, the timing of a balloon ride
@@ -1846,6 +1906,19 @@ A few choices worth knowing about:
   and only its color further off, where they run together into the picture. It reads two small
   sheets that lie over the whole field, one with how far each of its patches is open and one with
   the picture. Real little flowers stand only round Milo, in a carpet that moves along with him.
+- **A page of the storybook is a few lines of words.** Everything that is written on it, and what
+  stands in its picture, is in `game/storybook/chapters`, an island to a file. A thing is named as
+  it is on its island (`"tower"`), another animal by its name (`"@waffle"`), and what no island has
+  is one of the castle's word pictures cut out of paper (`"*cup"`). The compiler refuses a thing
+  that the island does not have. The models are the ones the islands themselves are made of, so
+  nothing had to be drawn twice, and tests hold every page to the rest: everybody in the game has
+  one, friends are friends both ways, no story is too long and no line takes more than a breath.
+- **Its pictures have a canvas of their own.** Behind the open book the island rests, and nothing of
+  it is drawn (`isWorldResting`). The book's picture is a second small canvas that draws only while
+  something in it moves. It is made one piece in a frame, so turning a page holds nothing up, and
+  given back whole when the page is turned: after all 219 pages the graphics card holds what it held
+  after the first. Where a browser refuses a second canvas, or takes it away, the animal's painted
+  face stands in the picture, and every word and button is there all the same.
 - **One order for every picture.** What happens in one frame happens in a fixed order, and it has
   names (`canvas/lib/frameOrder.ts`): the clock, the rules, the physics, where Milo is drawn, and
   then those who go by where he is. The crowd used to come before Milo and made room for where he
@@ -1947,6 +2020,9 @@ A few choices worth knowing about:
    which keeps a copy of every screen, and hand it that file.
 8. Everybody has a name of their own: a test in `worlds.test.ts` holds the friends, the little ones,
    the racers, the boats and the engines to that.
+9. A chapter in the storybook: a file in `game/storybook/chapters` with a page for everybody who
+   lives there, and what may stand in their pictures in `canvas/storybook/things.ts`. The tests in
+   `game/storybook/pages.test.ts` name everybody who has no page yet.
 
 ## Performance
 
@@ -2287,18 +2363,29 @@ The target is a mid-range Android phone.
   where everybody goes took 0.3 ms a frame on the computer this was made on, and less than 1.3 ms in
   ninety-nine frames of a hundred.
 
+  The storybook's own picture costs at most 19 draw calls and about 43,000 triangles on High at
+  1280×720, and 18 and 23,000 on Low on a phone of 390×664, and while the book is open nothing of
+  the island behind it is drawn. With the processor held to a quarter of its speed the words of a
+  page are there at once and its picture stands after about two seconds, the very first one after
+  about three and a half; no picture of the screen took longer than 135 ms while a page was turned.
+  The words of the whole book are part of the game's own script, so it opens without a wait and
+  without the internet. It was tried as a file of its own that is fetched when the book is opened:
+  the first visit became no smaller, as the game's script then falls into twice as many pieces that
+  compress less well.
+
 - **Auto** picks a level from what the device reports (touch screen, processor cores, memory). If
   the frame rate stays low it steps down a level by itself, and Settings shows which level is in
   use. The few seconds in which the racers of the Canyon Cup are got ready do not count, and neither
   do the balloon's flights, when a whole island is put together behind the clouds. While the last
   chapter gets its friends ready in the background it asks for fewer pictures a second.
-- The first visit to the Next.js build downloads about 4.8 MB compressed. The largest part is the
+- The first visit to the Next.js build downloads about 4.9 MB compressed. The largest part is the
   sounds of all nineteen worlds and of the last chapter with the tune of the world Milo is in (about
-  2.2 MB), then Three.js, React, the framework and the game itself (about 1,640 kB) and the physics
-  engine (about 830 kB). The tune of another world, about 170 kB, follows when Milo first flies
-  there, and so do the three of the last chapter, 260 to 360 kB each.
-- The plain-files build is about 15.6 MB on disk, 15.4 MB of it the one script, which also holds the
-  sounds. Where the host compresses text it travels as about 8.2 MB.
+  2.2 MB), then Three.js, React, the framework and the game itself (about 1,710 kB, of which the
+  storybook is about 75 kB) and the physics engine (about 830 kB). The tune of another world, about
+  170 kB, follows when Milo first flies there, and so do the three of the last chapter, 260 to 360
+  kB each.
+- The plain-files build is about 15.9 MB on disk, 15.6 MB of it the one script, which also holds the
+  sounds. Where the host compresses text it travels as about 8.3 MB.
 
 ## Accessibility
 
@@ -2427,6 +2514,17 @@ The target is a mid-range Android phone.
   anything else. It takes no aim to meet somebody: to stop beside them is enough. With "reduce
   motion" the camera cuts to the view from above and back, and does not glide there, nobody bobs as
   they run, and the Z's of the sleepers stay where they are.
+- The storybook can be read with keys alone: `←` and `→` turn its pages, `↑`, `↓`, Page Up and Page
+  Down move the words where they do not all fit, and Tab goes from the list to the picture, the
+  faces, the arrows and Read to me. Whoever goes to somebody's page by their face starts at their
+  name there. Screen readers hear whose page it is and its number as it is turned, the picture is a
+  button ("Say hello to Olive"), and the islands in the list are tabs with their names. All of the
+  buttons are at least 60 px across, but for the islands in the list, which are 56 by 72 px in a big
+  window; the words of a story are 19 px and more, and the line that is being read aloud lies on a
+  yellow ground. On a small screen the words are scrolled, never the buttons or the picture. Where
+  "Read aloud" is switched off, or the device has no voice, there is no Read to me button. With
+  "reduce motion" the pages do not slide, the picture is simply there, and whoever is tapped nods
+  instead of hopping.
 - With "reduce motion" switched on in the operating system, menus fade instead of bouncing, confetti
   is left out, and the camera cuts from one kind of view to the next instead of gliding there.
   Otherwise it goes round Milo in an even curve and never turns the picture faster than 149 degrees
@@ -2437,7 +2535,7 @@ The target is a mid-range Android phone.
 
 ## Testing
 
-- `pnpm test` runs 14,932 unit tests in 611 files. Most of them cover the rules in `src/game`:
+- `pnpm test` runs 17,650 unit tests in 631 files. Most of them cover the rules in `src/game`:
   movement (how much higher Milo jumps where a world pulls less, and how he swims under the sea: a
   paddle up for as long as jump is held, never above the water's ceiling, and a slow sink when it is
   let go), the ground of all nineteen worlds and where everything stands on it, the hidden gems, the
@@ -2852,6 +2950,26 @@ The target is a mid-range Android phone.
   with their eyes open. Each has a test now.
   `friendship-hear.js` listens there: every sound and every line that belongs to a call, a nap or a
   picture is heard, and none so often that it rattles.
+- The storybook's pages are held to their rules by tests: every single animal has one, with a whole
+  profile, a story of 40 to 100 words in lines of at most 24, a fact and a best friend, and no
+  two pages have the same title, fact, love or talent. All 219 pictures are built without a browser
+  and looked at from the picture's own camera, in shapes from a narrow phone's to a wide window's:
+  everybody is in it, nobody stands in front of the one it is about, and none is heavier than its
+  budget allows. Where its buttons, picture and words lie was worked out from the stylesheet for the
+  724 windows above, the buttons also with letters a quarter and half as big again.
+- It is played in the browser by `storybook.js`: opened, leafed through with buttons, keys and
+  swipes and by somebody who hammers on the arrow, read aloud, all 219 pages one after another,
+  friends visited, the list, closed in every way there is, from the pause card, on another day, with
+  the internet switched off, with "reduce motion", and with a drawing surface that is refused or
+  taken away. That was done in six windows from 320×568 to 1280×720, by touch and with the
+  keyboard, with the processor held to a quarter of its speed, and in the plain-files build inside a
+  strict frame. A second script, `storybook-cost.js`, measures it.
+- 220 lines of the storybook were then broken on purpose, one at a time. 199 of these breaks were
+  noticed at once, and sixteen more have a test now. Three were lines that nobody needed, one is
+  noticed only where the game is played, and one changes nothing that anybody would notice.
+- All of the stories were gone through once more from beginning to end with fresh eyes, for what is
+  true, what is kind and how they sound. 220 of the 225 changes that came of it were made; the other
+  five would have called something by another word than the game itself does.
 - How fast the picture turns was measured on all nineteen islands with one more script
   (`camera-turns.js`). It starts and leaves the games, the rides and the talks from different sides
   of Milo, 551 ways in all, and notes the fastest the camera turned and moved each time. It never
@@ -3043,11 +3161,12 @@ The target is a mid-range Android phone.
   or the chips run up to 20 px off the bottom. On a screen 280 px wide, the outer screen of some
   folding phones, the Grown-ups button breaks onto two lines; it still fits. The names of the newest
   worlds' levels are longer ("Hero of Whistle Junction") and there were 206 stickers by then, so
-  with fifteen worlds, with eighteen, with nineteen and again with the last chapter it was measured
-  once more, with a script that takes the names from the game (`title-fit.js`): in 800 computer
-  windows from 848×497 to 1600×900, and on phones at 279 upright sizes from 280×440 to 540×920 and
-  345 sideways ones from 480×280 to 928×500, with the words a returning player sees every day and
-  with the longest there are. Nothing touches anything else or leaves the screen at any of them.
+  with fifteen worlds, with eighteen, with nineteen, with the last chapter and again with the
+  storybook's button beside the balloon's it was measured once more, with a script that takes the
+  names from the game (`title-fit.js`): in 816 computer windows from 848×497 to 1600×897, and on
+  phones at 279 upright sizes from 280×440 to 540×920 and 345 sideways ones from 480×280 to 928×500,
+  with the words a returning player sees every day, with the longest there are and, on phones, as a
+  first visit has it. Nothing touches anything else or leaves the screen at any of them.
 - The dots of a tune were measured with the longest tune at 1280×720, on a phone held upright
   (390×844) and on four held sideways (640×360, 667×375, 800×360 and 915×412). Held sideways, they
   sit at the bottom between the joystick and the buttons, at least 19 px from the nearest button.
@@ -3096,7 +3215,7 @@ mesh simplifier inside Three.js is part of the meshoptimizer library, under the 
 (`scripts/notices.ts`, tested in `scripts/notices.test.ts`). The list comes from the bundler's own
 record of what went into the build, so it stays right when dependencies change.
 
-## Nineteen worlds, a last chapter and a field
+## Nineteen worlds, a last chapter, a field and a book
 
 Wonder Island was planned as five worlds; Sunny Savanna came as a sixth, Jungle Falls as a seventh,
 Stardust Moon as an eighth, the first where Milo's jump itself is different, Sparkle Reef as a
@@ -3126,3 +3245,8 @@ Friendship Field came after the end, for a wish that the end had left open: to h
 animal with you, and to run. It has nothing to learn and nothing to win, and it is the one place
 where everybody a child has ever helped is there at the same time and comes along. A world added
 later needs nothing there: whoever is in the photograph runs across the field as well.
+
+The storybook is for the time when nobody is running. By then a child has met more than two hundred
+animals and knows most of them by what they needed; the book says who they are when nobody needs
+anything. It is also the one part of the game for a lap and a bedtime, and a grown-up can read it
+aloud as well as the game can.
