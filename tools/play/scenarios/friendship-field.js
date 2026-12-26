@@ -26,7 +26,8 @@ module.exports = async (page, h) => {
   const reloads = (process.env.RELOAD || '').split(',').filter(Boolean);
   const tag = `friendship-field-${page.viewportSize().width}`;
   const shot = (name) => h.shot(`${tag}-${name}`);
-  const client = await page.context().newCDPSession(page);
+  // For fingers and for a slow processor. The keyboard needs none, so the visit can be played in a frame as well.
+  const client = touch || process.env.SLOW ? await page.context().newCDPSession(page) : null;
   if (process.env.SLOW) await client.send('Emulation.setCPUThrottlingRate', { rate: +process.env.SLOW });
 
   const field = () => W(() => {
@@ -66,8 +67,8 @@ module.exports = async (page, h) => {
     requestAnimationFrame(look);
   });
   const near = async (what) => {
-    const { closest, who, far } = await W(() => { const now = { ...window.__CROWD__ }; Object.assign(window.__CROWD__, { closest: 9, who: '' }); return now; });
-    h.log(`  ${what}: nobody came nearer to his middle than ${closest.toFixed(2)} m (${who}), and the last of them is ${far.toFixed(0)} m from him`);
+    const { closest, who, far, out } = await W(() => { const { x, z } = window.__WONDER__.runtime.view; const now = { ...window.__CROWD__, out: Math.hypot(x, z) }; Object.assign(window.__CROWD__, { closest: 9, who: '' }); return now; });
+    h.log(`  ${what}: nobody came nearer to his middle than ${closest.toFixed(2)} m (${who}), and the last of them is ${far.toFixed(0)} m from him, ${out.toFixed(0)} m from the middle of the field`);
     if (closest < 0.45) oops(`${who} stood in Milo as he ${what}`);
   };
 
@@ -389,7 +390,16 @@ module.exports = async (page, h) => {
     const { x, z, radius } = await W(() => ({ ...window.__WONDER__.place.balloon }));
     const at = await field();
     const way = Math.atan2(at.x - x, at.z - z);
-    h.log('to the balloon:', await walk(x + Math.sin(way) * (radius - 0.6), z + Math.cos(way) * (radius - 0.6), 0.6, 60), await until(() => window.__WONDER__.game.getState().nearBalloon, null, 6000));
+    // Where pictures come slowly he stops a step before it or behind it, and takes that step as a child would.
+    const beside = () => until(() => window.__WONDER__.game.getState().nearBalloon, null, 4000);
+    let there = false;
+    for (let i = 0; i < 4 && !there; i++) {
+      await walk(x + Math.sin(way) * (radius - 0.6), z + Math.cos(way) * (radius - 0.6), i === 0 ? 0.6 : 0.35, 60);
+      there = await beside();
+    }
+    const from = await field();
+    h.log(`to the balloon: ${there}, ${Math.hypot(from.x - x, from.z - z).toFixed(2)} m from its middle`);
+    if (!there) oops('the balloon does not notice him');
     await cards();
     await shot('balloon');
     await plays(6);

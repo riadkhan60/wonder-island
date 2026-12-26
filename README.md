@@ -2292,13 +2292,13 @@ The target is a mid-range Android phone.
   use. The few seconds in which the racers of the Canyon Cup are got ready do not count, and neither
   do the balloon's flights, when a whole island is put together behind the clouds. While the last
   chapter gets its friends ready in the background it asks for fewer pictures a second.
-- The first visit to the Next.js build downloads about 4.6 MB compressed. The largest part is the
+- The first visit to the Next.js build downloads about 4.8 MB compressed. The largest part is the
   sounds of all nineteen worlds and of the last chapter with the tune of the world Milo is in (about
-  2.1 MB), then Three.js, React, the framework and the game itself (about 1,600 kB) and the physics
+  2.2 MB), then Three.js, React, the framework and the game itself (about 1,640 kB) and the physics
   engine (about 830 kB). The tune of another world, about 170 kB, follows when Milo first flies
   there, and so do the three of the last chapter, 260 to 360 kB each.
-- The plain-files build is about 15.0 MB on disk, 14.7 MB of it the one script, which also holds the
-  sounds. Where the host compresses text it travels as about 7.8 MB.
+- The plain-files build is about 15.6 MB on disk, 15.4 MB of it the one script, which also holds the
+  sounds. Where the host compresses text it travels as about 8.2 MB.
 
 ## Accessibility
 
