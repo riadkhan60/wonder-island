@@ -8,13 +8,13 @@ export const HARBOUR = chapter("harbour", [
     loves: "fish biscuits, and knowing where everybody is",
     goodAt: "knitting in the wind",
     friend: "simon",
-    fact: "A puffin's beak is only so colorful in summer. In winter it is much paler.",
+    fact: "A puffin's beak is colorful only in summer. In winter it is much paler.",
     title: "One Scarf for Five",
     story: `
       Marnie knitted a scarf for Sprat, and it came out a little too long.
-      So she knitted on, and then Minnow could fit in it too.
+      So Minnow took hold of the other end, and Marnie knitted on.
       She knitted all winter.
-      Now there is one very long scarf, with five pufflings in it, all in a row.
+      Now it is very long, and five pufflings hold on to it, all in a row.
 
       If one of them wants to go left and one wants to go right, they have to talk about it first.
       "That must have been a mistake," said Sylvie.
@@ -33,7 +33,7 @@ export const HARBOUR = chapter("harbour", [
     title: "Good Morning, Good Night",
     story: `
       Sprat gets up before the sun does.
-      On the roof of the harbor office sits Dusky, who is a bat and on his way to bed.
+      On the roof of the harbor office sits Dusky the bat, on his way home to bed.
       "Good morning," says Sprat.
       "Good night," says Dusky.
 
@@ -55,8 +55,8 @@ export const HARBOUR = chapter("harbour", [
     title: "The Song in the Glass",
     story: `
       Minnow found a glass ball on the beach, still wet from the sea.
-      She tapped it, and it sang a song that nobody knew.
-      Only Gulliver knew it, because he has been everywhere.
+      She tapped it, and it sang a song that she did not know.
+      But Gulliver knew it, because he has been everywhere.
       "They sing that on the other side of the world," he said, "when the boats come home."
 
       So Minnow taught the glass ball one of our songs.
@@ -90,11 +90,11 @@ export const HARBOUR = chapter("harbour", [
     who: "winkle",
     kind: "Puffling",
     says: "Arr! Look at me!",
-    loves: "sitting in shop windows",
-    goodAt: "looking expensive",
+    loves: "pretending to be a teapot",
+    goodAt: "sitting quite still, for a while",
     friend: "lamb-blue-3",
     fact: "Puffins dig themselves a tunnel in the ground and lay their egg at the end of it.",
-    title: "What Does a Winkle Cost?",
+    title: "Between Two Teapots",
     story: `
       Winkle sat down in the window of Lottie's shop, between two teapots.
       "What does this one cost?" asked Hector.
@@ -143,7 +143,7 @@ export const HARBOUR = chapter("harbour", [
       "Storm Queen!" said Hector.
       "Lightning!" said Sprat.
       Gulliver shook his head.
-      "A boat should be called after something you are really fond of," he said.
+      "A boat should be named after something you are really fond of," he said.
       That is why the other three are called Teacup, Custard and Plum.
 
       They waited until noon.
@@ -158,8 +158,8 @@ export const HARBOUR = chapter("harbour", [
     who: "sylvie",
     kind: "Heron",
     says: "Kraak, kraak!",
-    loves: "white bits on the map",
-    goodAt: "going to have a look",
+    loves: "the white parts of the map",
+    goodAt: "going to see for herself",
     friend: "nell",
     fact: "A heron can stand so still, and for so long, that the fish swim right up to its legs.",
     title: "The Edge of the Map",
@@ -174,8 +174,8 @@ export const HARBOUR = chapter("harbour", [
       There sat a small yellow duck.
       "Good evening," it said.
 
-      Sylvie rubbed out the monster and drew the duck.
-      It is a very good likeness.
+      Sylvie erased the monster and drew the duck.
+      It is a very good picture.
       "And what is behind the duck?" asked Shrimp.`,
     scene: ["beacon", "pine", "@shrimp", "@puddle"],
   },
@@ -204,7 +204,7 @@ export const HARBOUR = chapter("harbour", [
     who: "winnie",
     kind: "Manatee",
     says: "Mmmm, mmmm!",
-    loves: "the same for everybody",
+    loves: "giving everybody the same",
     goodAt: "having something left over",
     friend: "hugo",
     fact: "A manatee is a cousin of the elephant. It even has fingernails on its flippers.",
@@ -222,8 +222,8 @@ export const HARBOUR = chapter("harbour", [
       Outside sat a gull with crumbs on its beak.
 
       "That is fair," said Winnie. "It had not had any."
-      And she laid another place.`,
-    scene: ["cottage", "pine", "@hector", "@shrimp", "crate"],
+      And she set another place.`,
+    scene: ["cottage", "@flora", "@hector", "@shrimp"],
   },
   {
     who: "hector",
@@ -233,7 +233,7 @@ export const HARBOUR = chapter("harbour", [
     goodAt: "measuring anything that lies still",
     friend: "wally",
     fact: "Seals can sleep in the water. They come up to breathe without waking up.",
-    title: "Half a Wally",
+    title: "Two Hectors Long",
     story: `
       Hector measures everything.
       The jetty is forty steps long. The clock tower is nine ladders high.
@@ -243,7 +243,7 @@ export const HARBOUR = chapter("harbour", [
 
       Nobody had ever asked him that.
       Wally lay down beside him, and there was a lot of Wally left over.
-      "You are half a Wally," he said.
+      "You are half a Wally," said Wally.
       Hector was a little quiet after that.
 
       "But it is the better half," said Wally. "It has the hat on."`,
@@ -256,7 +256,7 @@ export const HARBOUR = chapter("harbour", [
     loves: "every fifth mark, the one that goes across",
     goodAt: "noticing nice things",
     friend: "cordelia",
-    fact: "Flamingos are pink because of the tiny shrimps they eat. Their chicks are gray.",
+    fact: "Flamingos get their pink color from what they eat. Their chicks are gray.",
     title: "The Fifth Mark",
     story: `
       Flora makes a mark for every nice thing in the day.
@@ -265,7 +265,7 @@ export const HARBOUR = chapter("harbour", [
       The fifth mark goes across, and then the bundle is full.
 
       One Tuesday there were only four.
-      Flora waited on the quay until it grew cold, and then she went home.
+      Flora waited on the jetty until it grew cold, and then she went home.
       Somebody came running behind her, out of breath.
       "You forgot your pencil!" said Shrimp.
 

@@ -32,15 +32,15 @@ export const MOON = chapter("moon", [
     loves: "trying a little bit of everything",
     goodAt: "not giving up",
     friend: "pickle",
-    fact: "A mouse eats up to twenty tiny meals a day.",
+    fact: "A mouse eats many tiny meals, a little here and a little there, all night long.",
     title: "Not Cheese Yet",
     story: `
-      Somebody told Nibble that the moon is made of cheese, so he tasted it.
-      It was dust.
-      He tried a bit from the Big Crater. Dust.
-      He tried a bit from Flag Hill. Dust, with a stone in it.
+      Somebody told Nibble that the moon is made of cheese, so he sniffed at it.
+      It smelled of dust.
+      He sniffed at the Big Crater. Dust.
+      He sniffed at Flag Hill. Dust, and a little flag.
 
-      Cosmo lent him a map, and Nibble made a small cross on it wherever he had tried.
+      Cosmo lent him a map, and Nibble made a small cross on it wherever he had sniffed.
       Now there are a hundred and fourteen crosses.
       "It could still be cheese," says Nibble. "There is a lot of moon left."`,
     scene: ["flag", "spire", "@cosmo", "rock"],
@@ -132,14 +132,14 @@ export const MOON = chapter("moon", [
     kind: "Cat",
     says: "Purr, purr!",
     loves: "looking at the Earth",
-    goodAt: "waiting for the moon to be round again",
+    goodAt: "waiting for the Earth to be round again",
     friend: "vera",
     fact: "A cat's eyes shine at night because there is something like a little mirror at the back of them.",
     title: "Who Is Eating the Earth?",
     story: `
       Every night Luna looks at the Earth through her telescope.
       On Monday it was round and blue.
-      On Thursday there was a bit missing on one side.
+      On Thursday there was a piece missing on one side.
       "Nibble!" called Luna.
       "It wasn't me!" said Nibble.
 
@@ -178,7 +178,7 @@ export const MOON = chapter("moon", [
     who: "nova",
     kind: "Cow",
     says: "Moo, moo!",
-    loves: "jumping, and the quiet bit in the middle",
+    loves: "jumping, and the quiet part in the middle",
     goodAt: "counting stars on the way up",
     friend: "mabel",
     fact: "Cows have best friends. They are calmer when they can be together.",
@@ -189,7 +189,7 @@ export const MOON = chapter("moon", [
       "Was it far?"
       "It was mostly up."
       "And what was it like?"
-      "Quiet," said Nova. "And from above, the moon looked so pretty that I came down again to have a closer look.
+      "Quiet," said Nova. "And from above, the moon looked so pretty that I came down again to take a closer look.
       I have been looking ever since."
 
       Crumb looked at the big dish on the hill, and at the spoon that is as tall as a rocket.
@@ -209,7 +209,7 @@ export const MOON = chapter("moon", [
     story: `
       If you cannot sleep, you count sheep.
       Dusty tried it. "One," he said.
-      That was all the sheep there was, for he is the only one on the moon.
+      That was all, because he is the only sheep on the moon.
       He tried it again. "One."
       It was not at all tiring.
 

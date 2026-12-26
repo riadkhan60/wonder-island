@@ -18,7 +18,7 @@ export const CANYON = chapter("canyon", [
       The wind is humming round the rocks.
       Far away Daisy is talking in her sleep about parking.
       Four small foxes are breathing in and out.
-      Four?
+      Four? There should be five.
 
       "Bolt," says Juno, without opening her eyes.
       "How did you know?" asks Bolt. "I was as quiet as anything!"
@@ -56,8 +56,8 @@ export const CANYON = chapter("canyon", [
     loves: "things that roll",
     goodAt: "giving a small push",
     friend: "gadget",
-    fact: "A fennec fox can hear a beetle that is walking about under the sand.",
-    title: "The Tire That Went for a Walk",
+    fact: "A fennec fox can hear a beetle that is walking around under the sand.",
+    title: "The Tire That Knew the Way",
     story: `
       Scoot gave an old tire a push, only a small one.
       It rolled past the garage and round the big cactus.
@@ -83,7 +83,7 @@ export const CANYON = chapter("canyon", [
       Rally thought that there was one missing.
       So one night he painted it himself, a small one, a little crooked.
 
-      The next day the race was over, and all the drivers followed the arrow.
+      When the race was over the next day, all the drivers followed the arrow.
       Twelve karts stopped in front of the foxes' den.
       "Does it go on from here?" asked Zola.
       "No," said Juno, and tied on her apron.
@@ -118,35 +118,36 @@ export const CANYON = chapter("canyon", [
     kind: "Kit",
     says: "Yip! Yip! Yip!",
     loves: "the big bouncy tire",
-    goodAt: "eating in the air",
+    goodAt: "smelling a sandwich from above",
     friend: "gizmo",
     fact: "A fennec fox is smaller than a cat, but it can jump about as far as you are tall.",
-    title: "Lunch on the Way Up",
+    title: "Up, Down and Lunch",
     story: `
       Whizz was bouncing on the big tire when lunch was ready.
       "Come down!" called Juno.
       "I am coming down!" called Whizz.
       And so he was. But then he went up again.
 
-      So Juno threw him his sandwich.
-      He caught it on the way up, he chewed it at the top, and he swallowed it on the way down.
+      So Juno held up his sandwich.
+      He smelled it on the way up, and he smelled it on the way down.
+      Then he sat quite still and ate it.
       "And who is going to wash the dishes?" asked Juno.
-      "I can't hear you up here!" called Whizz.`,
+      Boing! "I can't hear you up here!" called Whizz.`,
     scene: ["palm", "saguaro", "tyres", "@juno"],
   },
   {
     who: "zola",
     kind: "Cheetah",
     says: "Vroom, vroom!",
-    loves: "the finish, and now also the third bend",
-    goodAt: "being fast, and once being slow",
+    loves: "the finish, and somebody to wave to on the way",
+    goodAt: "being fast, and now and then slow",
     friend: "yuki",
     fact: "A cheetah is the fastest runner on land. It steers with its long tail.",
     title: "The Slowest Lap",
     story: `
       Zola has raced round the canyon a thousand times.
       "What do you like best on the way?" asked Monty.
-      Zola thought about it. "The end," she said.
+      "The end," said Zola at once.
 
       So Monty took her along in his kart, and Monty is in no hurry.
       On the third bend sat a lizard, and it waved to them.
@@ -221,11 +222,11 @@ export const CANYON = chapter("canyon", [
 
       Knock, knock.
       "Is anybody in?" asked Skip.
-      "I will have a look," said Monty. It took a while. "Yes," he said.
+      "I will take a look," said Monty. It took a while. "Yes," he said.
       "Can I come in too?"
-      "It is a house for one," said Monty. "But there is plenty of room in the garage."
+      "It is a house for one," said Monty. "But we can talk at the door."
 
-      So Skip crept under Monty's kart, and they talked until the sun came out.`,
+      So Skip fetched an umbrella, and they talked until the sun came out.`,
     scene: ["arch", "*rain", "@skip", "barrelCactus"],
   },
   {
@@ -235,7 +236,7 @@ export const CANYON = chapter("canyon", [
     loves: "shoes that match",
     goodAt: "adding up on the run",
     friend: "kiri",
-    fact: "Ostriches lay the biggest eggs in the world. One of them weighs as much as two dozen hen's eggs.",
+    fact: "Ostriches lay the biggest eggs in the world. One of them weighs as much as two dozen chicken eggs.",
     title: "Two Left Shoes",
     story: `
       One morning Ozzie put on his running shoes in the dark.
@@ -292,18 +293,18 @@ export const CANYON = chapter("canyon", [
       "Is this yours?" he asked.
       "No," they said, every one of them, and smiled.
 
-      "Then I shall have to open it," said Humphrey, and he read it out.
+      "Then I will have to open it," said Humphrey, and he read it out.
       "Dear Humphrey, thank you for all the letters. Please come to tea. From all eight houses."
 
       He looked up.
-      The table was already laid.`,
+      The table was already set.`,
     scene: ["postOffice", "saguaro", "mailbox", "@juno", "parcel"],
   },
   {
     who: "daisy",
     kind: "Donkey",
     says: "Hee-haw!",
-    loves: "everybody between the lines",
+    loves: "karts that stay between the lines",
     goodAt: "waving karts into tight places",
     friend: "gus",
     fact: "A donkey has a very good memory. It still knows a place, or a friend, after many years.",
@@ -315,7 +316,7 @@ export const CANYON = chapter("canyon", [
       Daisy waited until supper. She waited until the stars came out.
 
       Then the moon rose over the canyon wall.
-      It shone down, and there was a big round light on the ground.
+      It shone down, and there was a big bright light on the ground.
       Daisy went up to it on tiptoe.
       "A little to the left," she whispered. "A little more. Stop!"
 
@@ -338,13 +339,13 @@ export const CANYON = chapter("canyon", [
       Nine skittles fell over, and the tenth one stayed where it was.
       He rolled again, and it still stood there.
 
-      Arlo went up to it and had a close look.
+      Arlo went up to it and took a close look.
       It had two very large ears.
       "Do skittles have ears?" asked Arlo.
       "No," said the tenth skittle.
       "Then everything is all right," said Arlo.
 
-      He put his bow tie straight and rolled once more, very slowly.
+      He straightened his bow tie and rolled once more, very slowly.
       This time the tenth skittle fell over all by itself.
       It was laughing too much to stand.`,
     scene: ["palm", "saguaro", "skittle", "@rally"],

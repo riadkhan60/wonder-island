@@ -6,12 +6,12 @@ export const AIRFIELD = chapter("airfield", [
     kind: "Sugar Glider",
     says: "Whee-chirrup!",
     loves: "counting noses at bedtime",
-    goodAt: "long jumps and short good-byes",
+    goodAt: "long jumps and short goodbyes",
     friend: "sadie",
     fact: "A sugar glider can sail half as far as a soccer field, from one tree to another.",
     title: "Letting Go",
     story: `
-      The highest branch of the tallest pine is a very good place to start.
+      For a sugar glider, the highest branch of the tallest pine is a very good place to start.
       "First you look," said Suki. "Then you spread your arms. Then you let go."
       Puff looked. Gust looked. Flit had looked already and was gone.
       Breeze spread her arms, and the wind did the rest.
@@ -62,7 +62,7 @@ export const AIRFIELD = chapter("airfield", [
       "Tower to Glider," she said. "Runway one is free. How big is your plane?"
       "I am the plane," said Gust.
       Yasmin put on all the lights, left and right.
-      Gust sailed down from the terminal roof.
+      Gust came sailing in over the terminal.
       He landed on the white line, and took up one inch of it.
 
       "Welcome," said Yasmin. "Please keep your seat belt on."
@@ -76,7 +76,7 @@ export const AIRFIELD = chapter("airfield", [
     loves: "sleeping planes",
     goodAt: "tucking people in",
     friend: "heather",
-    fact: "Sugar gliders are awake at night. In the daytime they sleep in a hollow tree, all in one heap.",
+    fact: "Sugar gliders sleep in a hollow tree, all in one heap, so that nobody gets cold.",
     title: "Buttercup's Blanket",
     story: `
       At night it gets cool in the hangar.
@@ -111,7 +111,8 @@ export const AIRFIELD = chapter("airfield", [
       High above, somebody was looking down.
       "How nice," said the moon. "Somebody has tucked in the island."
       And it turned its light down a little.`,
-    scene: ["birch", "oak", "tent", "@quinn"],
+    scene: ["birch", "*moon", "tent", "pinwheel"],
+    night: true,
   },
   {
     who: "drift",
@@ -121,7 +122,7 @@ export const AIRFIELD = chapter("airfield", [
     goodAt: "getting there in the end",
     friend: "lamb-blue-1",
     fact: "A baby sugar glider rides on its mother's back while she sails from tree to tree.",
-    title: "What Is in the Crate?",
+    title: "The Crate from Far Away",
     story: `
       A big crate had come from the other side of the world.
       "Skates!" said Gust. "Bananas!" said Flit.
@@ -199,9 +200,9 @@ export const AIRFIELD = chapter("airfield", [
       They were so pleased that it rained.
 
       The last parcel was very light, and there was only one word on it. Somebody.
-      I carried it about all day.
+      I carried it around all day.
       In the evening I opened it. There was a cookie in it, and a note.
-      It said, You look tired.
+      It said, You look tired. Love, Suki.
 
       How are things with you?
       Your friend, Stefan.`,
@@ -221,7 +222,7 @@ export const AIRFIELD = chapter("airfield", [
       Gust blinked. Rufus sneezed. Stefan looked at his shoes.
       "Once more," said Quinn.
       Now Suki was talking, and Drift had walked out of the picture.
-      They tried it eleven times, and then they gave up.
+      They tried it seven times, and then they gave up.
       "It does not matter," said Yasmin, and brought out the tea.
 
       Somebody told a joke, and somebody spilled the milk.
@@ -237,7 +238,7 @@ export const AIRFIELD = chapter("airfield", [
     loves: "a sky where everybody has room",
     goodAt: "talking calmly to planes",
     friend: "mika",
-    fact: "A yak's coat hangs down almost to the ground. It lives higher up than nearly any other big animal.",
+    fact: "A yak's coat hangs down almost to the ground. Yaks live higher up than nearly any other big animal.",
     title: "Tower to Cloud",
     story: `
       A small cloud hung over the runway, and nobody could land.
@@ -257,7 +258,7 @@ export const AIRFIELD = chapter("airfield", [
     who: "rufus",
     kind: "Rhino",
     says: "Snort, snort!",
-    loves: "the same on both sides",
+    loves: "a plane with the same weight on both sides",
     goodAt: "very small steps",
     friend: "angus",
     fact: "A rhino's horn is made of the same stuff as your hair and your fingernails.",

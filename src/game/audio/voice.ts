@@ -51,8 +51,10 @@ interface Reading {
   index: number;
   /** What the browser is saying; null between two pieces. */
   line: SpeechSynthesisUtterance | null;
-  /** Goes on with the next piece after a breath, or when a line has been waited for long enough. */
+  /** Begins, goes on with the next piece after a breath, or does so when a line has been waited for long enough. */
   timer: ReturnType<typeof setTimeout> | undefined;
+  /** How many lines running could not be said. */
+  failed: number;
 }
 
 /** The breath between two pieces that are read one after another. */
@@ -109,15 +111,17 @@ class Voice {
     synth.speak(this.lineOf(line, this.chosen));
   }
 
-  /** Reads one piece after another aloud: to the end, or until `stop`, or until something else is said. */
-  read(pieces: readonly string[], listener: Listener = {}): void {
+  /** Reads one piece after another aloud, beginning `after` so many milliseconds: to the end, or until `stop`, or until something else is said. */
+  read(pieces: readonly string[], listener: Listener = {}, after = 0): void {
     this.stop();
     if (!this.aloud) {
       listener.onEnd?.(false);
       return;
     }
-    this.reading = { pieces, listener, index: -1, line: null, timer: undefined };
-    this.readOn(this.reading);
+    const reading: Reading = { pieces, listener, index: -1, line: null, timer: undefined, failed: 0 };
+    this.reading = reading;
+    if (after > 0) reading.timer = setTimeout(() => this.readOn(reading), after);
+    else this.readOn(reading);
   }
 
   stop(): void {
@@ -153,10 +157,13 @@ class Voice {
     if (this.reading !== reading) return;
 
     const utterance = this.lineOf(line, chosen);
-    const over = () => {
+    const over = (failed = false) => {
       if (this.reading !== reading || reading.line !== utterance) return;
       reading.line = null;
       clearTimeout(reading.timer);
+      // A line that cannot be said is left out; a voice that fails twice running says nothing at all.
+      reading.failed = failed ? reading.failed + 1 : 0;
+      if (reading.failed > 1) return this.endReading(false);
       reading.timer = setTimeout(() => this.readOn(reading), BREATH_MS);
     };
     const patience = PATIENCE.ms + PATIENCE.perLetter * line.length;
@@ -167,8 +174,8 @@ class Voice {
         over();
       }, patience);
     };
-    utterance.onend = over;
-    utterance.onerror = over;
+    utterance.onend = () => over();
+    utterance.onerror = () => over(true);
     reading.line = utterance;
     wait(true);
     synth.speak(utterance);

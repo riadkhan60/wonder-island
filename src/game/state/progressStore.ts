@@ -85,6 +85,11 @@ export function useWorld(): World {
   return getWorld(useProgressStore((state) => state.world));
 }
 
+/** True where starting over would clear something: a game, or what is marked in the storybook. */
+export function hasAnythingSaved({ progress, book }: Pick<ProgressState, "progress" | "book">): boolean {
+  return hasSavedProgress(progress) || book.read.length > 0 || book.page !== null;
+}
+
 /** True once the player has done anything worth continuing, in any world. */
 export function hasSavedProgress(progress: Progress): boolean {
   const { home, field } = progress.chapter;

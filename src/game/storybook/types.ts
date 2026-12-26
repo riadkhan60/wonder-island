@@ -40,6 +40,8 @@ export interface PageWords {
   story: string;
   /** A bedtime story, told under the stars. */
   night?: true;
+  /** It happens in the snow, on an island that is green. */
+  snowy?: true;
 }
 
 /** One page as it is written down. */

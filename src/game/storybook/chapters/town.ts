@@ -18,10 +18,10 @@ export const TOWN = chapter("town", [
       Then Birch came home with a stick. Willow brought two.
       Rowan brought one with a leaf still on it.
       "If somebody brings you a stick, you cannot throw it away," said Bea.
-      The house has eleven rooms now, and a tower.
+      The house has fourteen rooms now, and a tower.
 
       "And when will it be finished?"
-      "When nobody brings me anything any more," said Bea.
+      "When nobody brings me anything anymore," said Bea.
       "I hope it takes a long time."`,
     scene: ["lodge", "tallTree", "@birch", "@willow", "@rowan"],
   },
@@ -38,11 +38,11 @@ export const TOWN = chapter("town", [
       The digger had been eating mud all day.
       So before bedtime Birch brushed its teeth.
       He took a broom and a bucket of water.
-      "Open wide," said Birch, and Digby pulled a lever.
-      Birch brushed them up and down, from the front and from behind.
+      "Open wide," said Birch. Digby pulled a lever and switched the engine off.
+      Birch brushed them up and down, in front and behind.
       "Five teeth," he told Digby, "and not one of them is loose."
 
-      Then he put the broom away and went home, very tired.
+      Then he put the broom away and went home.
       Bea was waiting with a small brush.
       "Open wide," said Bea.`,
     scene: ["shed", "tree", "digger", "@digby", "*brush"],
@@ -55,10 +55,10 @@ export const TOWN = chapter("town", [
     goodAt: "moving a hill, a little at a time",
     friend: "wisp",
     fact: "The front door of a beaver's house is under water.",
-    title: "The Hill Moves House",
+    title: "The Hill That Moved",
     story: `
       All day long Willow plays on the big sand pile.
-      In the evening Bea takes off her daughter's boots and empties them behind the house.
+      In the evening Bea takes off Willow's boots and empties them behind the house.
       It is never much. There is a handful in the left one and a handful in the right.
 
       When summer was over, there was a small hill behind the house.
@@ -102,7 +102,7 @@ export const TOWN = chapter("town", [
     story: `
       Hazel's new road was finished.
       Everybody stood there with flags, to see who would be the first one on it.
-      "There is somebody on it already," said Alder, who was lying on his tummy.
+      "There is somebody on it already," said Alder, who was lying in the grass.
 
       It was a snail.
       It had started when the road was still a meadow, and now it was nearly across.
@@ -114,7 +114,7 @@ export const TOWN = chapter("town", [
     who: "acorn",
     kind: "Kit",
     says: "Slap-slap-crunch!",
-    loves: "sums you can eat",
+    loves: "math you can eat",
     goodAt: "sitting still on the scale",
     friend: "nutmeg",
     fact: "Young beavers stay at home for two years and help to look after the babies.",
@@ -143,7 +143,7 @@ export const TOWN = chapter("town", [
     story: `
       Monday. Dug a hole. It is a good hole.
       Tuesday. Dug deeper. Found a spoon.
-      Wednesday. Found a cup, and then another cup with a blue rim.
+      Wednesday. Found a cup, and then a red mug with a star.
       Thursday. Found a teapot. It was still warm.
 
       Friday. Found Wilf.
@@ -152,7 +152,7 @@ export const TOWN = chapter("town", [
 
       Saturday. Put everything back, and the roof on top.
       Sunday. No digging today. Wilf has invited me to tea.
-      I have the cup with the blue rim.`,
+      I have the mug with the star.`,
     scene: ["shed", "tallTree", "digger", "@wilf", "*mug"],
   },
   {
@@ -178,7 +178,7 @@ export const TOWN = chapter("town", [
       "Lunch!" she called. "I said, there is enough for everybody!"
 
       They looked at the house.
-      It was the prettiest one in the street.`,
+      It was the prettiest one on the street.`,
     scene: ["crane", "house", "@hazel", "@sprout"],
   },
   {

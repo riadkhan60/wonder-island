@@ -341,6 +341,51 @@
     }
   }
 
+  /* Lower still, or with big letters: the card has the whole of the window. */
+  @media (max-height: 18rem) {
+    .sheet {
+      padding-block: 0.6rem;
+    }
+
+    .sheet__card {
+      max-block-size: calc(100dvh - 1.2rem);
+      padding-block: 0.7rem;
+    }
+
+    .sheet__medallion {
+      display: none;
+    }
+  }
+
+  /* And where not even the buttons all fit, they scroll. There is room round them for the ring of the one that has the keyboard. */
+  @media (max-height: 18rem), (max-width: 14rem) {
+    .sheet__actions--grid {
+      grid-auto-rows: max-content;
+      flex: 0 1 auto;
+      min-block-size: 0;
+      margin: 0 -0.75rem;
+      padding: 0.5rem 0.75rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .sheet__help {
+      flex-shrink: 99;
+    }
+  }
+
+  /* With letters as big as this, two of their words are too much for one row. */
+  @media (max-width: 14rem) {
+    .sheet__actions--grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sheet__actions--grid .btn:not(.sheet__primary) {
+      flex-direction: row;
+      gap: 0.5em;
+    }
+  }
+
   /* ------------------------------------------------------------------------
    * Settings rows: picture, name, switch; anything wider goes underneath.
    * --------------------------------------------------------------------- */

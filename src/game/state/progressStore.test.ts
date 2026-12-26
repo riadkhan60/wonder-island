@@ -13,7 +13,7 @@ import {
 } from "@/game/logic/progression";
 import { activeWorld, getWorld } from "@/game/world/worlds";
 import { NEW_BOOK } from "@/game/storybook/marks";
-import { hasSavedProgress, useProgressStore } from "./progressStore";
+import { hasAnythingSaved, hasSavedProgress, useProgressStore } from "./progressStore";
 import { PROGRESS_STORAGE_KEY } from "./save";
 
 const store = () => useProgressStore.getState();
@@ -106,6 +106,19 @@ describe("the storybook's marks", () => {
   it("do not make a new game look like one that has been played", () => {
     store().readStory("olive");
     expect(hasSavedProgress(store().progress)).toBe(false);
+  });
+
+  it("are something to start over with all the same, and so is the page at which it is open", () => {
+    expect(hasAnythingSaved(store())).toBe(false);
+    store().openBookAt("olive");
+    expect(hasAnythingSaved(store())).toBe(true);
+    store().reset();
+    expect(hasAnythingSaved(store())).toBe(false);
+    store().readStory("olive");
+    expect(hasAnythingSaved(store())).toBe(true);
+    store().reset();
+    store().apply((p) => collectStar(p, getWorld("snow").stars[0].id));
+    expect(hasAnythingSaved(store())).toBe(true);
   });
 });
 

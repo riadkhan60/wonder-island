@@ -10,9 +10,9 @@ import { cutOutOf, thingOf } from "@/game/storybook/things";
 import type { WorldId } from "@/game/world/types";
 import { limbAt, type Limb } from "../chapter/everybody";
 import { cylinder, merge, part } from "../lib/geometry";
-import { solidMaterial } from "../lib/materials";
 import { buildCutOut } from "./cutOuts";
 import { buildCompanion, buildFigure, type Figure } from "./figures";
+import { groundOf } from "./looks";
 import { ANIMAL, HILL, HOP, RISE, groundAt, hopped, risen, spotFor, type Measure, type Slot } from "./scene";
 import { buildThing } from "./things";
 
@@ -41,16 +41,28 @@ export const LAND: Readonly<Record<WorldId, string>> = {
   airfield: "#8fcf62",
 };
 
+/** What a picture is painted with. */
+export interface Paints {
+  /** Everything that is built. */
+  solid: THREE.Material;
+  /** The hill, in the color of its island. */
+  land: THREE.MeshLambertMaterial;
+  /** The soft dark spot that lies under everything where there are no shadows; null where there are. */
+  spot: THREE.Material | null;
+}
+
 export interface PopUpOptions {
   /** Everything is simply there: for whoever wants no movement. */
   still: boolean;
-  /** The soft dark spot that lies under everything where there are no shadows; null where there are. */
-  blob: THREE.Material | null;
+  /** These are only lent: the next page is painted with them as well. */
+  paints: Paints;
 }
 
 /** Something that stands up. */
 interface Piece {
-  /** What turns up out of the page; the group it is in stands where it belongs. */
+  /** Where it stands, with the dark spot under it. */
+  place: THREE.Group;
+  /** What turns up out of the page there. */
   turns: THREE.Group;
   /** Hangs on a thread, and comes down from above instead. */
   hangs: boolean;
@@ -60,8 +72,8 @@ interface Piece {
 
 /** From how far up something comes down on its thread, and how high the thread goes. */
 const THREAD = { from: 3, top: 9, wide: 0.012, color: "#fffdf6" } as const;
-/** How far a spot of shadow lies over the ground, so that it does not flicker. */
-const BLOB_LIFT = 0.03;
+/** How far a dark spot lies over the ground, so that it does not flicker. */
+const SPOT_LIFT = 0.03;
 
 const box = new THREE.Box3();
 
@@ -91,7 +103,6 @@ export class PopUp {
   /** What still has to be made, one after another. */
   private readonly toMake: (() => void)[] = [];
   private readonly pieces: Piece[] = [];
-  private readonly land: THREE.MeshLambertMaterial;
   private figure: Figure | null = null;
   private readonly hops = new THREE.Group();
   private readonly limbs: { limb: Limb; mesh: THREE.Mesh }[] = [];
@@ -105,9 +116,10 @@ export class PopUp {
     private readonly options: PopUpOptions,
   ) {
     const hill = new THREE.SphereGeometry(HILL.radius, 64, 24, 0, Math.PI * 2, 0, 0.75).scale(HILL.wide, 1, 1).translate(0, -HILL.radius, 0);
-    this.land = new THREE.MeshLambertMaterial({ color: LAND[page.world] });
-    const ground = new THREE.Mesh(hill, this.land);
-    ground.receiveShadow = options.blob === null;
+    const { land, spot } = options.paints;
+    land.color.set(LAND[groundOf(page)]);
+    const ground = new THREE.Mesh(hill, land);
+    ground.receiveShadow = spot === null;
     this.object.add(ground);
 
     const alone = page.scene[0] === null || page.scene[1] === null;
@@ -126,8 +138,9 @@ export class PopUp {
   }
 
   private mesh(shape: Geo): THREE.Mesh {
-    const mesh = new THREE.Mesh(shape, solidMaterial);
-    mesh.castShadow = mesh.receiveShadow = this.options.blob === null;
+    const { solid, spot } = this.options.paints;
+    const mesh = new THREE.Mesh(shape, solid);
+    mesh.castShadow = mesh.receiveShadow = spot === null;
     return mesh;
   }
 
@@ -139,14 +152,14 @@ export class PopUp {
     place.rotation.y = yaw;
     const turns = new THREE.Group();
     place.add(turns);
-    const { blob } = this.options;
-    if (blob && !hangs) {
-      const spot = new THREE.Mesh(new THREE.PlaneGeometry(foot, foot).rotateX(-Math.PI / 2), blob);
-      spot.position.y = BLOB_LIFT + groundAt(x, z) - y;
-      place.add(spot);
+    const { spot } = this.options.paints;
+    if (spot && !hangs) {
+      const under = new THREE.Mesh(new THREE.PlaneGeometry(foot, foot).rotateX(-Math.PI / 2), spot);
+      under.position.y = SPOT_LIFT + groundAt(x, z) - y;
+      place.add(under);
     }
     const last = this.pieces[this.pieces.length - 1];
-    this.pieces.push({ turns, hangs, begins: last ? Math.max(this.clock, last.begins + RISE.apart) : this.clock });
+    this.pieces.push({ place, turns, hangs, begins: last ? Math.max(this.clock, last.begins + RISE.apart) : this.clock });
     this.object.add(place);
     return turns;
   }
@@ -185,13 +198,13 @@ export class PopUp {
     this.toMake.shift()?.();
     const { still } = this.options;
     let moves = false;
-    for (const { turns, hangs, begins } of this.pieces) {
+    for (const { place, turns, hangs, begins } of this.pieces) {
       const { turn, size } = risen(still ? RISE.lasts : this.clock - begins);
       moves ||= turn !== 0;
       turns.rotation.x = hangs ? 0 : turn;
       turns.position.y = hangs ? (-turn / RISE.flat) * THREAD.from : 0;
       turns.scale.setScalar(hangs ? 1 : size);
-      turns.visible = still || this.clock >= begins;
+      place.visible = still || this.clock >= begins;
     }
     const since = this.clock - this.hopFrom;
     const { y, tall, lift } = hopped(since);
@@ -215,6 +228,5 @@ export class PopUp {
       if (one instanceof THREE.Mesh) (one.geometry as Geo).dispose();
     });
     this.object.clear();
-    this.land.dispose();
   }
 }

@@ -6,10 +6,25 @@ import { soundUrl } from "./soundFiles";
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
-/** A player that only writes down what it is asked to do. */
-function fakePlayer(log: string[], name: string): Player {
+/** A player that only writes down what it is asked to do. What it holds is unpacked already, unless a test says when. */
+function fakePlayer(log: string[], name: string, levels = new Map<string, number>(), packed?: Map<string, () => void>): Player {
   let plays = 0;
+  const loaded: (() => void)[] = [];
+  packed?.set(name, () => {
+    packed.delete(name);
+    for (const then of loaded.splice(0)) then();
+  });
+  function volume(): number;
+  function volume(volume: number, id?: number): void;
+  function volume(volume?: number, id?: number): number | void {
+    if (volume === undefined) return levels.get(name)!;
+    if (id === undefined) levels.set(name, volume);
+    log.push(id === undefined ? `${name} volume ${round(volume)}` : `${name} volume ${round(volume)} #${id}`);
+  }
   return {
+    state: () => (packed?.has(name) ? "loading" : "loaded"),
+    once: (_, then) => loaded.push(then),
+    volume,
     play(sprite) {
       log.push(sprite ? `${name} play ${sprite}` : `${name} play`);
       return ++plays;
@@ -17,13 +32,11 @@ function fakePlayer(log: string[], name: string): Player {
     stop() {
       log.push(`${name} stop`);
     },
-    volume(volume, id) {
-      log.push(id === undefined ? `${name} volume ${round(volume)}` : `${name} volume ${round(volume)} #${id}`);
-    },
     rate(rate, id) {
       log.push(`${name} rate ${rate} #${id}`);
     },
     fade(from, to, ms) {
+      levels.set(name, to);
       log.push(`${name} fade ${round(from)} to ${round(to)} in ${ms}`);
     },
     unload() {
@@ -35,9 +48,12 @@ function fakePlayer(log: string[], name: string): Player {
 /** A sound's data in these tests is just "data:" and its name. */
 const dataOf = (name: string) => `data:${name}`;
 
-/** Stands in for the browser: files arrive when a test says so, and players only keep a log. */
-function fakeBrowser({ engine = true }: { engine?: boolean } = {}) {
+/** Stands in for the browser: files arrive when a test says so, and players only keep a log. With `slow` they are unpacked when it says so, too. */
+function fakeBrowser({ engine = true, slow = false }: { engine?: boolean; slow?: boolean } = {}) {
   const log: string[] = [];
+  /** How loud each player is just now. */
+  const levels = new Map<string, number>();
+  const packed = new Map<string, () => void>();
   const reads: string[] = [];
   const made: string[] = [];
   const waiting = new Map<string, (data: string | null) => void>();
@@ -48,7 +64,7 @@ function fakeBrowser({ engine = true }: { engine?: boolean } = {}) {
     },
     createPlayer(data) {
       made.push(data);
-      return engine ? fakePlayer(log, data.slice("data:".length)) : null;
+      return engine ? fakePlayer(log, data.slice("data:".length), levels, slow ? packed : undefined) : null;
     },
     mute(muted) {
       log.push(muted ? "hush" : "unhush");
@@ -59,8 +75,10 @@ function fakeBrowser({ engine = true }: { engine?: boolean } = {}) {
   return {
     browser,
     log,
+    levels,
     reads,
     made,
+    unpack: (name: string) => packed.get(name)!(),
     async arrive(...names: string[]) {
       for (const name of names) waiting.get(soundUrl(name))?.(dataOf(name));
       await settle();
@@ -634,6 +652,28 @@ describe("playing", () => {
     expect(log.slice(1)).toEqual(["music volume 0.22"]);
     audio.setQuiet(false);
     expect(log.slice(2)).toEqual(["music fade 0.22 to 0.55 in 600"]);
+  });
+
+  it("gets louder again from where it is, when the book is closed before it is soft", async () => {
+    const { audio, log, levels } = await ready();
+    audio.startMusic();
+    audio.setQuiet(true);
+    levels.set("music", 0.2);
+    audio.setQuiet(false);
+    expect(log[log.length - 1]).toBe("music fade 0.2 to 0.275 in 600");
+  });
+
+  it("waits for its tune to be unpacked, and begins it once, as softly as it has to be by then: the storybook may be what is touched first", () => {
+    const { browser, log, unpack } = fakeBrowser({ slow: true });
+    const audio = new AudioManager(browser);
+    audio.embed(everySoundInside);
+    audio.load();
+    audio.startMusic();
+    audio.setQuiet(true);
+    audio.applySettings({ music: 1, sound: 0.8, musicOn: true, soundOn: true });
+    expect(log).toEqual([]);
+    unpack("music");
+    expect(log).toEqual(["music stop", "music volume 0", "music play loop", "music fade 0 to 0.22 in 1500"]);
   });
 
   it("begins softly where a story is being read already, and stays off where it is switched off", async () => {

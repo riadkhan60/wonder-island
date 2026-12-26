@@ -1,11 +1,11 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Page } from "@/game/storybook/pages";
-import { getBlobShadowMaterial } from "../lib/materials";
 import { lookOf } from "./looks";
+import { ownPaints } from "./paints";
 import { PopUp } from "./popUp";
 import { CAMERA_ANGLE, cameraFor } from "./scene";
 
@@ -27,9 +27,11 @@ function Picture({ page, still, shadows, hellos }: PictureProps) {
   const popUp = useRef<PopUp>(null);
   const invalidate = useThree((state) => state.invalidate);
   const look = lookOf(page);
+  const paints = useMemo(() => ownPaints(shadows), [shadows]);
+  useEffect(() => () => paints.dispose(), [paints]);
 
   useEffect(() => {
-    const made = new PopUp(page, { still, blob: shadows ? null : getBlobShadowMaterial() });
+    const made = new PopUp(page, { still, paints });
     paper.current?.add(made.object);
     popUp.current = made;
     invalidate();
@@ -38,7 +40,7 @@ function Picture({ page, still, shadows, hellos }: PictureProps) {
       made.object.removeFromParent();
       made.dispose();
     };
-  }, [page, still, shadows, invalidate]);
+  }, [page, still, paints, invalidate]);
 
   useEffect(() => {
     if (hellos === 0) return;

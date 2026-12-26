@@ -40,7 +40,7 @@ function seen(object: THREE.Object3D, camera: THREE.Camera): Rect {
 }
 
 describe.each(PAGES.map((page) => [page.fullName, page] as const))("the picture of %s", (_, page) => {
-  const pop = new PopUp(page, { still: true, blob: null });
+  const pop = new PopUp(page, { still: true, paints: { solid: new THREE.MeshLambertMaterial(), land: new THREE.MeshLambertMaterial(), spot: null } });
   for (let i = 0; i < 20; i++) pop.advance(0.1);
   pop.object.updateMatrixWorld(true);
   const pieces = pop.object.children.slice(1);

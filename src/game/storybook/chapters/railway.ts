@@ -16,7 +16,7 @@ export const RAILWAY = chapter("railway", [
       Thistle's still has some earth on it.
       Heather brings hers with a bee inside, and the bee has to be asked to leave.
       Conker's is not a bluebell at all. It is a chestnut.
-      Bracken gets up late, so his one comes in the evening.
+      Bracken gets up late, so his comes in the evening.
 
       Daphne ties them all in.
       "It is a little crooked," said Maggie.
@@ -31,7 +31,7 @@ export const RAILWAY = chapter("railway", [
     goodAt: "counting his spots",
     friend: "freckle",
     fact: "A fawn's white spots look like sunlight on the ground. They are gone before its first winter.",
-    title: "How Many Spots?",
+    title: "Forty Spots and More",
     story: `
       Dapple counted his spots, and there were forty.
       Then he lay down under the big oak and counted again.
@@ -55,7 +55,7 @@ export const RAILWAY = chapter("railway", [
     fact: "When a white-tailed deer wants to say look out, it lifts up its tail like a flag.",
     title: "Thistle Waves",
     story: `
-      Thistle waves to every train.
+      Thistle stands behind the fence and waves to every train.
       When the yellow engine comes, Tansy waves back.
       When the blue engine comes, Teasel waves back with both paws.
 
@@ -69,7 +69,7 @@ export const RAILWAY = chapter("railway", [
   {
     who: "heather",
     kind: "Fawn",
-    says: "Tip-tap! Mind the flowers!",
+    says: "Tip-tap! Watch out for the flowers!",
     loves: "the purple hill",
     goodAt: "looking after things",
     friend: "breeze",
@@ -102,9 +102,9 @@ export const RAILWAY = chapter("railway", [
       Down the hill it was faster than he was. Up the hill it was not.
 
       At the crossing Freddie's engine was just coming along.
-      It stopped, and puffed quietly.
-      The chestnut rolled over the first rail, and then over the second.
-      "After you," said Freddie, and lifted his cap to it.`,
+      Conker put his hoof on the chestnut. "After you," he said.
+      The train rolled by, and Freddie lifted his cap to both of them.
+      Then it was the chestnut's turn.`,
     scene: ["oak", "poplar", "engine", "@freddie"],
   },
   {
@@ -148,7 +148,7 @@ export const RAILWAY = chapter("railway", [
 
       In the evening he went to his secret place, to put his cap away.
       There lay the whistle.
-      Beside it lay seven spoons, a doorknob, one of Angus's gloves and half a biscuit.
+      Beside it lay seven spoons, a doorknob, one of Angus's gloves and half a cookie.
       Freddie shook his head.
 
       "Somebody has hidden all this here," he said. "Somebody very clever."`,
@@ -159,7 +159,7 @@ export const RAILWAY = chapter("railway", [
     kind: "Ferret",
     says: "Dook! All aboard!",
     loves: "her yellow engine, Marigold",
-    goodAt: "driving with one ear out of the window",
+    goodAt: "driving with her ears wide open",
     friend: "teasel",
     fact: "When a ferret is happy, it dances. It hops sideways and backward, and bumps into things.",
     title: "Side by Side",
@@ -206,10 +206,10 @@ export const RAILWAY = chapter("railway", [
     who: "maggie",
     kind: "Magpie",
     says: "Chack, chack! Tickets!",
-    loves: "ten in every coach",
+    loves: "ten passengers in every coach",
     goodAt: "making room for one more",
     friend: "iris",
-    fact: "A magpie can recognize itself in a mirror. Only very few animals can do that.",
+    fact: "A magpie often builds a roof of thorny twigs over its nest, with a door in the side.",
     title: "The Eleventh Passenger",
     story: `
       There are ten seats in a coach.
@@ -221,7 +221,7 @@ export const RAILWAY = chapter("railway", [
       Then she put her head in at the full one.
       "There are nine seats free next door," she called, "and the best view on the train!"
 
-      At the next stop everybody changed.`,
+      At the next stop they all moved in with Prickle.`,
     scene: ["station", "oak", "coach", "@prickle"],
   },
   {
@@ -229,12 +229,12 @@ export const RAILWAY = chapter("railway", [
     kind: "Horse",
     says: "Neigh, neigh!",
     loves: "a walk along the numbers",
-    goodAt: "knowing what comes after sixty-nine",
+    goodAt: "knowing what comes after fifty-nine",
     friend: "leo",
     fact: "Horses can sleep standing up. Their knees lock, so that they do not fall over.",
     title: "At Number Zero",
     story: `
-      All along the line there are numbers, from zero to a hundred.
+      Beside the tracks runs a path with numbers along it, from zero to a hundred.
       "What is there at zero?" asked Dapple.
       "Nothing," said Clyde.
       "Can we go and see it?"
@@ -258,7 +258,7 @@ export const RAILWAY = chapter("railway", [
     fact: "A porcupine cannot shoot its quills. It only shakes them, and they rattle.",
     title: "A Balloon for Pippa",
     story: `
-      Pippa loves balloons, but it never lasts.
+      Pippa loves balloons, but they never last.
       The first one got as far as the signal box. Pop!
       The second one got as far as the bridge. Pop!
       The third one saw her coming.
@@ -268,7 +268,7 @@ export const RAILWAY = chapter("railway", [
 
       On Sunday she walked along the platform with an apple on a string.
       "What a beautiful balloon!" said Hattie.
-      "It does not fly very high," said Pippa. "But afterwards you can eat it."`,
+      "It does not fly very high," said Pippa. "But afterward you can eat it."`,
     scene: ["signalBox", "oak", "@hattie", "*apple"],
   },
   {
@@ -285,7 +285,7 @@ export const RAILWAY = chapter("railway", [
       The station clock said one minute past.
       "I have lost a minute," said Gilbert, and began to look for it.
 
-      He looked in the waiting room and under platform two.
+      He looked in the waiting room and behind the big clock.
       "What does it look like?" asked Clyde.
       "Short," said Gilbert.
 

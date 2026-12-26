@@ -5,7 +5,7 @@ export const CITY = chapter("city", [
     who: "kora",
     kind: "Koala",
     says: "Cuddle, cuddle!",
-    loves: "being hung on to",
+    loves: "being hugged from all sides",
     goodAt: "testing inventions",
     friend: "ruby",
     fact: "A koala sleeps for about twenty hours a day.",
@@ -13,13 +13,13 @@ export const CITY = chapter("city", [
     story: `
       The joeys had built a machine for Kora's birthday.
       It had five wheels, a hot-water bottle and two big gloves full of wool.
-      "It is a cuddle machine," said Widget. "Now you can have a rest."
+      "It is a cuddle machine," said Widget. "Now you can take a rest."
 
       They switched it on.
       It put both gloves round Kora, and went pfff.
       It was very warm and very soft.
       "And?" they asked.
-      "It is a good prototype," said Kora. "There is only one thing missing."
+      "It is a good first try," said Kora. "There is only one thing missing."
       "What is it?"
       "Come a little closer," said Kora, "and I will show you."
       Then she put her arms round all five of them.`,
@@ -58,7 +58,7 @@ export const CITY = chapter("city", [
     title: "The Button in the Hangar",
     story: `
       Gadget found a button on the hangar wall.
-      There was no sign beside it, so she pressed it.
+      It was round and yellow, so she pressed it.
       Nothing happened.
       She pressed it again, a little longer. She pressed it with her nose.
       She pressed it all afternoon, and nothing ever happened.
@@ -66,7 +66,7 @@ export const CITY = chapter("city", [
       On the other side of the city Gordon went to his front door for the twentieth time.
       He looked to the left, and he looked to the right.
       "How strange," said Gordon. "There is nobody here again."`,
-    scene: ["hangar", "tree", "racer", "@gordon"],
+    scene: ["hangar", "tree", "racer", "lantern"],
   },
   {
     who: "gizmo",
@@ -75,7 +75,7 @@ export const CITY = chapter("city", [
     loves: "the big gear in the park",
     goodAt: "walking without getting anywhere",
     friend: "whizz",
-    fact: "Koalas eat hardly anything but eucalyptus leaves. They even smell of them, like cough drops.",
+    fact: "Koalas eat hardly anything but eucalyptus leaves. That is why they smell a little like cough drops.",
     title: "The Way to the Ice Cream",
     story: `
       The big gear in the park turns slowly, and Gizmo was walking on it.
@@ -94,19 +94,19 @@ export const CITY = chapter("city", [
     who: "sprocket",
     kind: "Joey",
     says: "Cuddle-tick!",
-    loves: "taking clocks to pieces",
+    loves: "taking clocks apart",
     goodAt: "putting most of them back together",
     friend: "birch",
     fact: "A koala is not a bear. It is a cousin of the wombat, and it carries its baby in a pouch.",
-    title: "One Screw Left Over",
+    title: "A Cup Full of Screws",
     story: `
-      Sprocket took the alarm clock to pieces and put it together again.
+      Sprocket took the alarm clock apart and put it together again.
       One screw was left over. The clock went tick, tock.
       So he did it once more.
       Now there were two screws and a small wheel. Tick, tock.
       The third time there was a whole cup full.
 
-      "If I go on like this," Sprocket told Ada, "I shall have a clock with nothing in it at all."
+      "If I go on like this," Sprocket told Ada, "I will have a clock with nothing in it at all."
       "There is such a thing," said Ada. "It is called a sundial."`,
     scene: ["workshop", "tree", "@ada", "coil"],
   },
@@ -170,7 +170,7 @@ export const CITY = chapter("city", [
       Prototype number three had a watering can. Nobody wants to talk about it.
 
       Prototype number four smelled of toast.
-      Everybody in the street sat up in bed and smiled.
+      Everybody on the street sat up in bed and smiled.
       "That is it!" cried Ada.
 
       Sprocket walked round it twice.
@@ -196,7 +196,7 @@ export const CITY = chapter("city", [
       The moving pavement stopped. The letters stopped in the tube.
       Gordon walked from gear to gear, and listened to each of them.
       There was a daisy petal in the teeth of the smallest one.
-      He took it out, with the tips of two fingers.
+      He took it out with his smallest tweezers.
       "Hoom," said Gordon, and everything began to move.
 
       "Not much," said Gizmo. "Only everything."`,

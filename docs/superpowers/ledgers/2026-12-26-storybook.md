@@ -90,3 +90,57 @@ Plan: `docs/superpowers/plans/2026-12-26-storybook.md`. Design: `docs/superpower
   the grown-ups' gives, but for 3 % — if wrong, one constant.
 - Ruling: an island's ring for the keyboard goes round inside its button — the row cut it off in low
   windows.
+
+## Read with fresh eyes (task 7)
+
+- Ruling: the words and pictures of the book come along with the game. The plan had them fetched
+  when the book is opened, so that the first visit would not grow. Measured, it grew all the same:
+  4,774,691 bytes before there was a book, 4,848,917 with the book as a file of its own (and 73 kB
+  more when it is opened), 4,850,422 with everything in it. What the book shares with the game has
+  to be handed from file to file then, and twice as many smaller files compress less well. So nobody
+  waits for the book, it opens without internet, and the cover that said it did not come is gone —
+  if wrong, `StorybookPanel` fetches it again.
+- Two readers who had not seen any of it made went through the book: one read the code and played
+  it, the other read all 219 pages with their pictures. The first found thirteen things and none of
+  them grave; the second proposed 225 changes on 140 pages.
+- Of the thirteen, each with a test that failed first:
+  - a tune that was not unpacked yet when the book was opened began at its full loudness, or was
+    turned down from a loudness it did not have;
+  - with the screen switched off, the page that was about to be read was read all the same;
+  - the second of two quick taps went through what the first had opened: to a page beyond the chosen
+    one, or out of the list again;
+  - a voice that cannot speak raced through the whole book in silence; after two lines running that
+    cannot be said the reading ends now;
+  - after turning the page the keyboard's place was lost, and the page was announced twice;
+  - whoever had only read could not start over;
+  - with letters of 20 and 24 pixels the reading button lay under the arrows of a low window;
+  - each opening of the book left its drawing surface in memory, because paints that the whole game
+    shares remember who draws with them: the book has paints of its own (`paints.ts`);
+  - a guest who was waiting to say who they are said it into the story;
+  - after turning a page with a finger, the next button pressed with a key did nothing;
+  - the arrow keys moved the story while the keyboard was in the profile;
+  - soft dark spots lay in the picture before the things that stand on them.
+- Ruling: whatever puts something else under the finger (a face in the list, a friend's face) holds
+  up all other presses for 600 ms; the list's and the reading button hold up only themselves — small
+  fingers tap twice — if wrong, whoever picks a page and turns it at once waits up to 0.6 s.
+- Of the 225 changes to the stories 209 are taken as they were proposed, eleven in other words, and
+  five left out. Most are a smoother word or a clearer sentence. Some were things that a child had
+  better not copy (eating while bouncing, licking the dust, pressing a red button, brushing a
+  machine that is running), and some facts that said more than is known.
+- Ruling: the book speaks as the game does. "Round" for "around", "straight on", "signal box",
+  "jetty", "Post!", "Ladybird", "car park" and "biscuit" stay where the game says them too, and
+  "tyre", the game's only one, is "tire" now, as in the book — if wrong, a later pass changes both.
+- A story can happen in the snow on a green island (`snowy`): the ground is white then. Four of
+  Breezy Peaks do.
+- The page for grown-ups says where the book is, that what was read is kept on the device, and that
+  starting over clears it as well.
+- With letters of 24 pixels the lower buttons of the pause card were out of reach on phones held
+  sideways. In windows as low as that (18rem) every card has the whole of the window, and the pause
+  card's buttons scroll where they do not all fit; on the narrowest phones they stand in one column.
+- 45 more deliberate breaks: 44 were noticed. The other left out the giving back of the paints when
+  the book is closed, which nobody would notice: they go with the book.
+- Not a fault, though it looked like one: after closing the book the keyboard is at the button that
+  opened it only if that was pressed with a key. A finger or a mouse never puts it there anywhere in
+  the game, so that the space bar goes on being Milo's jump.
+- Open: a press in the very moment in which a card closes can get lost (one in 42 tries of a
+  script), with every card of the game.

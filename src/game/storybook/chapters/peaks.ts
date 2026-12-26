@@ -11,7 +11,7 @@ export const PEAKS = chapter("peaks", [
     fact: "When a red panda is cold, it wraps itself in its own big tail like a blanket.",
     title: "Six Tails",
     story: `
-      The five cubs had crawled under the leaves, and only their tails looked out.
+      The five cubs had crawled under the leaves, and only their tails stuck out.
       Ruby counted the tails. There were six.
       She began again from the other end, and there were still six.
 
@@ -34,13 +34,13 @@ export const PEAKS = chapter("peaks", [
     fact: "The red panda had its name first. The big black-and-white panda was named after it.",
     title: "What Ginger Drew",
     story: `
-      Ginger walked round the lake in the snow, and her tail came along behind.
+      Ginger walked round the lake in the wet grass, and her tail came along behind.
       She went to look at a frog. She went to look at a stone.
       Then she went back, to say goodbye to the frog.
 
       "What a beautiful snail!" called Skye from the sky.
       "Which snail?" asked Ginger.
-      Skye carried her up, and there it was, drawn in the snow all round the lake.
+      Skye carried her up, and there it was, drawn in the grass all round the lake.
       "Oh," said Ginger. "I thought I was only going for a walk."`,
     scene: [null, "spruce", "nest", "@skye", "*frog"],
   },
@@ -80,9 +80,9 @@ export const PEAKS = chapter("peaks", [
       "Thr," said Toffee, and slept till lunch.
 
       Then she had to start again. One. Two. Thr.
-      She has been counting since Tuesday.
       "How many are there?" asked Ruby.
-      "I am not finished," said Toffee. "But there are at least two."`,
+      "I am not finished," said Toffee. "But there are at least two."
+      She has been counting since Tuesday.`,
     scene: ["spruce", "birch", "hay", "@lamb-blue-1", "@lamb-yellow-2"],
   },
   {
@@ -98,21 +98,22 @@ export const PEAKS = chapter("peaks", [
       Everybody cheers for the first sled, and then they go home.
       Cocoa stays.
       She stayed for the second sled, and for the third.
-      It was nearly dark when Clover came, who had stopped on the way to look at the sunset.
+      It was nearly dark when Clover came. Clover had stopped on the way to look at the sunset.
 
       "Hooray!" shouted Cocoa, as loud as ten.
       "Was I the last?" asked Clover.
       "No," said Cocoa. "You were the one with the sunset."`,
     scene: ["finishArch", "snowyFir", "@clover", "runFlag"],
+    snowy: true,
   },
   {
     who: "fudge",
     kind: "Cub",
     says: "Huff-huff-ho!",
-    loves: "being where it does not go any higher",
+    loves: "the very top of everything",
     goodAt: "picking the right pebble",
     friend: "lamb-yellow-3",
-    fact: "A red panda can climb down a tree with its head first.",
+    fact: "A red panda can climb down a tree headfirst.",
     title: "How to Make a Mountain Higher",
     story: `
       At the very top of the mountain there is a pile of stones.
@@ -125,6 +126,7 @@ export const PEAKS = chapter("peaks", [
       "How much is still missing?" asked Milo.
       "Not much," said Fudge, and went to look for another pebble.`,
     scene: ["snowyFir", "cabin", "cairn", "@milo"],
+    snowy: true,
   },
   {
     who: "yuki",
@@ -148,6 +150,7 @@ export const PEAKS = chapter("peaks", [
       "Who won?" asked the marmots.
       "It was very close," said Yuki.`,
     scene: ["startGate", "snowyFir", "@zola", "sled"],
+    snowy: true,
   },
   {
     who: "barley",
@@ -167,12 +170,13 @@ export const PEAKS = chapter("peaks", [
       That did not sound like one thing at all.
 
       So when the leaves fell again, Barley did not go to bed.
-      He put on a yellow hat and sat by the window, and he pinched himself whenever he yawned.
+      He put on a yellow hat and sat by the window, and he sang whenever he yawned.
       One morning he opened the door.
       "Oh!" said Barley.
 
       He has not slept through a winter since.`,
     scene: ["chalet", "snowyFir", "@yuki", "*bed"],
+    snowy: true,
   },
   {
     who: "bramble",
@@ -185,10 +189,10 @@ export const PEAKS = chapter("peaks", [
     title: "Two Whistles",
     story: `
       One whistle means look out. Two whistles mean cake.
-      One morning Bramble wanted to whistle once, because of a loose stone.
-      But then he had the hiccups.
+      On Monday Bramble wanted to whistle once, because of a loose stone.
+      But he had the hiccups, and so it was two.
 
-      They came from all sides.
+      Everybody came, from all sides.
       Yuki brought a plate. Gus brought a fork. Six lambs came running down the hill.
       "Where is the cake?" they asked.
       Bramble looked at them, and he looked at the stone.
@@ -208,7 +212,7 @@ export const PEAKS = chapter("peaks", [
     title: "Three Hats",
     story: `
       Barley's hat is yellow, Bramble's is purple and Clover's is green.
-      One morning they swapped.
+      On Sunday they swapped.
       "Good morning, Barley," said Yuki.
       "Good morning," said Clover, under the yellow hat.
 
@@ -240,7 +244,7 @@ export const PEAKS = chapter("peaks", [
       So she flew over three islands and a great deal of sea.
 
       "Toot!" said Ellie. "And I thought it was gone for good!"
-      She put it on, and gave Skye a peanut for the way.
+      She put it on, and gave Skye a slice of melon for the way.
       Then Skye took the next wind home.`,
     scene: [null, "spruce", "nest", "@ellie"],
   },
@@ -263,7 +267,7 @@ export const PEAKS = chapter("peaks", [
       Then Daisy put down a pea.
 
       Gus walked round it once.
-      He looked at it for a long time, from very near.
+      He looked at it from very close, first with one eye and then with the other.
       "This one," said Gus, "I would rather eat."`,
     scene: ["climbingRock", "birch", "@daisy", "*apple"],
   },
@@ -277,11 +281,11 @@ export const PEAKS = chapter("peaks", [
     fact: "Llamas hum to each other when they are happy, or curious, or a little tired.",
     title: "One Stripe Each",
     story: `
-      Lola's blanket has six stripes, one for every lamb.
-      Cotton sleeps under the red one and Thimble under the blue.
-      Periwinkle has the green one, and Crumpet the one like the sun.
-      Dandelion has the pink one.
-      Buttermilk has the stripe at the edge, because she likes to look out.
+      Lola's blanket has a stripe for every lamb.
+      On windy nights Cotton sleeps under a yellow one, and Crumpet under the other.
+      Thimble has the green one in the middle, because she is the smallest.
+      Periwinkle and Dandelion have a pink one each.
+      Buttermilk has the pink one at the edge, because she likes to look out.
 
       When the wind comes down from the mountain, Lola spreads her blanket out and hums.
       Then all six come running.
@@ -309,7 +313,7 @@ export const PEAKS = chapter("peaks", [
       "You look just like me!" said Cotton.
       The cloud was so pleased that it grew six more legs.
 
-      Then the wind called, and it had to go.
+      Then the wind called, and the cloud had to go.
       Cotton waved with her tail for as long as she could see it.`,
     scene: ["spruce", "birch", "hay", "@lola"],
   },
@@ -321,7 +325,7 @@ export const PEAKS = chapter("peaks", [
     loves: "being found",
     goodAt: "fitting under things",
     friend: "widget",
-    fact: "A lamb can stand up and walk when it is less than an hour old.",
+    fact: "Sheep do not like to be alone. When one of them walks off, the others follow.",
     title: "The Quiet Bell",
     story: `
       Thimble is so small that you hear her bell before you see her.
@@ -332,7 +336,7 @@ export const PEAKS = chapter("peaks", [
       A beetle walked by. It was not looking for her either.
       Then Thimble pulled the wool out again.
       Ding!
-      "There you are!" they all shouted, and that was the best bit.`,
+      "There you are!" they all shouted, and that was the best part.`,
     scene: ["fir", "birch", "hay", "@lamb-yellow-1"],
   },
   {
@@ -361,19 +365,19 @@ export const PEAKS = chapter("peaks", [
     name: "Crumpet",
     kind: "Lamb",
     says: "Baa! Mmm!",
-    loves: "finding out what things taste of",
+    loves: "finding out what things smell like",
     goodAt: "knowing about tomorrow",
     friend: "dimple",
     fact: "Sheep have no front teeth at the top. They have a hard pad there, and bite off the grass against it.",
-    title: "What the Evening Tasted Of",
+    title: "What the Evening Smelled Like",
     story: `
-      Crumpet tastes everything.
+      Crumpet sniffs at everything.
       Grass is good. A daisy is good. Lola's blanket is woolly.
       Gus's rope is no good at all.
 
-      One evening he stood on the hill and opened his mouth.
-      "What are you eating?" asked Dandelion.
-      "The evening," said Crumpet. "It tastes of hay and chimney smoke, with a little snow at the end."
+      One evening he stood on the hill and put his nose in the air.
+      "What are you sniffing at?" asked Dandelion.
+      "The evening," said Crumpet. "It smells of hay and chimney smoke, with a little snow at the end."
       "There is no snow," said Dandelion.
       In the morning everything was white.`,
     scene: ["birch", "spruce", "@lola", "@lamb-yellow-2"],
@@ -383,7 +387,7 @@ export const PEAKS = chapter("peaks", [
     name: "Dandelion",
     kind: "Lamb",
     says: "Baa! Pfff!",
-    loves: "blowing",
+    loves: "blowing seeds into the wind",
     goodAt: "planting flowers without a spade",
     friend: "puff",
     fact: "Happy lambs jump straight up into the air, with all four feet at once.",
@@ -416,7 +420,7 @@ export const PEAKS = chapter("peaks", [
       So at night Buttermilk pushed her nose through the fence, and Thimble did the same from the other side.
 
       In the morning there was a hole in the fence, just as big as two noses.
-      Lola looked at it for a while.
+      Lola looked at it from both sides.
       "Hmm," she said. "I think that is going to be a gate."`,
     scene: ["spruce", "birch", "@lamb-blue-2", "hay"],
   },

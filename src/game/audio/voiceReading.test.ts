@@ -182,6 +182,46 @@ describe("reading something long aloud", () => {
     expect(told).toEqual([0, 2]);
   });
 
+  it("gives up when two pieces running cannot be said: no page is raced through in silence", async () => {
+    const { voice, speech, told, on } = await setUp();
+    voice.read(["One.", "Two.", "Three.", "Four.", "Five.", "Six."], on);
+    speech.said[0].onerror?.();
+    vi.advanceTimersByTime(BREATH);
+    // The one after it can be said, so it was only that one.
+    speech.over();
+    vi.advanceTimersByTime(BREATH);
+    speech.said[2].onerror?.();
+    vi.advanceTimersByTime(BREATH);
+    speech.said[3].onerror?.();
+    vi.advanceTimersByTime(60_000);
+    expect(speech.words).toEqual(["One.", "Two.", "Three.", "Four."]);
+    expect(told).toEqual([0, 1, 2, 3, false]);
+  });
+
+  it("can wait a moment before it begins, and does not begin at all when it is stopped, switched off or spoken over meanwhile", async () => {
+    const { voice, speech, told, on } = await setUp();
+    voice.read(PIECES, on, 900);
+    vi.advanceTimersByTime(899);
+    expect(speech.words).toEqual([]);
+    expect(told).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(speech.words).toEqual(PIECES.slice(0, 1));
+    expect(told).toEqual([0]);
+    voice.stop();
+    for (const end of ["stopped", "switched off", "spoken over"]) {
+      const { voice, speech, told, on } = await setUp();
+      voice.read(PIECES, on, 900);
+      vi.advanceTimersByTime(500);
+      if (end === "stopped") voice.stop();
+      else if (end === "switched off") voice.setEnabled(false);
+      else voice.speak("Hello!");
+      expect(told, end).toEqual([false]);
+      vi.advanceTimersByTime(60_000);
+      expect(speech.words, end).toEqual(end === "spoken over" ? ["Hello!"] : []);
+      expect(told, end).toEqual([false]);
+    }
+  });
+
   it("says at once that nothing was read where there is no voice, or where it is switched off", async () => {
     const { voice, speech, told, on } = await setUp();
     voice.setEnabled(false);

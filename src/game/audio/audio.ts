@@ -701,9 +701,14 @@ export interface Player {
   /** Starts the sound, or the named part of it. The number stands for this one playing of it. */
   play(part?: string): number;
   stop(): unknown;
+  /** How loud it is just now, half way through a fade as well. */
+  volume(): number;
   volume(volume: number, playing?: number): unknown;
   rate(rate: number, playing: number): unknown;
   fade(from: number, to: number, ms: number): unknown;
+  /** "loaded" once the sound is unpacked. All that is asked of it before that is done at once then, and not in any order one can count on. */
+  state(): string;
+  once(event: "load", then: () => void): unknown;
   /** Stops the sound and lets go of the room it takes unpacked. The player is of no more use. */
   unload(): unknown;
 }
@@ -860,9 +865,10 @@ export class AudioManager {
   /** Lets the music play softly while a story is read, and as loud as before after it. */
   setQuiet(quiet: boolean): void {
     if (quiet === this.quiet) return;
-    const before = this.musicVolume();
     this.quiet = quiet;
-    if (this.playingTune !== null) this.players.get(this.playingTune)?.fade(before, this.musicVolume(), QUIET.ms);
+    const music = this.playingTune === null ? undefined : this.players.get(this.playingTune);
+    // It may not be as loud or as soft yet as it was last asked to be.
+    music?.fade(music.volume(), this.musicVolume(), QUIET.ms);
   }
 
   /** Chooses the tune. If music is playing, the old tune stops and the new one fades in as soon as it is here. */
@@ -951,8 +957,9 @@ export class AudioManager {
       return;
     }
     this.players.set(name, player);
-    // The engine may have been asked for before its sound was here.
+    // The engine may have been asked for before its sound was here, and a tune before it was unpacked.
     if (isEngine(name)) this.syncEngine();
+    else if (isMusic(name)) player.once("load", () => this.syncMusic());
   }
 
   private announce(): void {
@@ -990,8 +997,8 @@ export class AudioManager {
 
     this.makePlayer(wanted);
     const music = this.players.get(wanted);
-    // Not here yet: this runs again when its sound arrives.
-    if (!music) return;
+    // Not here yet, or still being unpacked: this runs again when it is.
+    if (music?.state() !== "loaded") return;
     if (this.playingTune === wanted) {
       music.volume(this.musicVolume());
       return;

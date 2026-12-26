@@ -31,12 +31,12 @@ export function createSwipe(): Swipe {
   };
 }
 
-/** Whether it is time for the next turn: `ms` milliseconds have to go by between two. */
-export function createPace(ms: number): (now: number) => boolean {
-  let last = -Infinity;
-  return (now) => {
-    if (now - last < ms) return false;
-    last = now;
+/** Whether a press counts yet. One that does says for how many milliseconds after it no other will: that would be the second tap of two. */
+export function createPace(): (now: number, wait: number) => boolean {
+  let free = -Infinity;
+  return (now, wait) => {
+    if (now < free) return false;
+    free = now + wait;
     return true;
   };
 }
@@ -47,6 +47,19 @@ export function tabAfter(key: string, at: number, count: number): number | null 
   if (key === "ArrowLeft") return (at - 1 + count) % count;
   if (key === "Home") return 0;
   return key === "End" ? count - 1 : null;
+}
+
+/** Something with words in it, and as much of it as has to be known to move them. */
+interface WordBox {
+  readonly scrollHeight: number;
+  readonly clientHeight: number;
+  contains(other: Node | null): boolean;
+}
+
+/** Which of these an arrow key moves: the one the keyboard is in, or else the last; only such as hold more than they show. */
+export function boxToMove<Box extends WordBox>(boxes: readonly Box[], focused: Node | null): Box | undefined {
+  const long = boxes.filter((box) => box.clientHeight > 0 && box.scrollHeight > box.clientHeight + 1);
+  return long.find((box) => box.contains(focused)) ?? long[long.length - 1];
 }
 
 /** What a key does in the book: turn a page, or move the words by a few lines or by nearly all that is seen of them. */

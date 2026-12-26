@@ -17,6 +17,12 @@ describe("the light and the sky of a picture", () => {
     }
   });
 
+  it("are those of the snow from below where a story is told in the snow, under the island's own sky", () => {
+    const [green, white] = [lookOf({ world: "peaks" }), lookOf({ world: "peaks", snowy: true })];
+    expect(white).toEqual({ ...green, below: lookOf({ world: "snow" }).below });
+    expect(white.below).not.toBe(green.below);
+  });
+
   it("are those of the night where a story is about the night: dark blue above, and light enough to see everybody", () => {
     const nights = PAGES.filter(({ night }) => night);
     expect(nights.length).toBeGreaterThan(3);

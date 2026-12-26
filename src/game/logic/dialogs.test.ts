@@ -601,7 +601,7 @@ describe("Juno the Fennec Fox", () => {
     expect(after([dash]).lines[1]).toMatch(/Scoot.*house in the east/i);
     expect(after([dash, scoot]).lines[1]).toMatch(/Rally.*house in the south-west/i);
     expect(after([dash, scoot, rally]).lines[1]).toMatch(/Bolt.*house in the north.*canyon wall/i);
-    expect(after([dash, scoot, rally, bolt]).lines[1]).toMatch(/Whizz.*tyre.*west of Arlo/i);
+    expect(after([dash, scoot, rally, bolt]).lines[1]).toMatch(/Whizz.*tire.*west of Arlo/i);
     // Found in another order, the hint is for the first one still out.
     expect(after([whizz, dash]).lines[1]).toMatch(/^Scoot/);
   });

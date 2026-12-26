@@ -6,7 +6,7 @@ export const CASTLE = chapter("castle", [
     kind: "Dragon",
     says: "Bibble, bubble!",
     loves: "a bath with lots of foam",
-    goodAt: "lighting candles very carefully",
+    goodAt: "blowing bubbles that last all evening",
     friend: "tessa",
     fact: "Dragons live only in stories. But stories about them are told all over the world.",
     title: "The Dragon Who Had Bubbles",
@@ -42,7 +42,7 @@ export const CASTLE = chapter("castle", [
       They found Toasty behind the armor.
       Toasty lay on top of all the slippers, like a hen on her eggs.
       "What are you doing?" asked Leo.
-      "Ssh," said Toasty. "They are nearly done."
+      "Shh," said Toasty. "They are nearly done."
 
       Leo put his slippers on.
       They were as warm as fresh toast.
@@ -98,7 +98,7 @@ export const CASTLE = chapter("castle", [
     who: "cinder",
     kind: "Dragonet",
     says: "Bib-bib-where?",
-    loves: "getting lost on purpose",
+    loves: "the maze, and all of its corners",
     goodAt: "turning left",
     friend: "ginger",
     fact: "In a maze, keep one hand on the hedge and never take it off. You will nearly always get out.",
@@ -134,15 +134,15 @@ export const CASTLE = chapter("castle", [
       Waffle turned the apple round and ate the other side.
       He ate the top and the bottom, very carefully, all around the worm.
       In the end there was a little house with a stem.
-      "It has got lighter," said the worm.
+      "How light it is!" said the worm.
       "It has windows on both sides now," said Waffle.`,
-    scene: ["appleTree", "oak", "*apple", "@button"],
+    scene: ["appleTree", "oak", "*apple", "barrel"],
   },
   {
     who: "leo",
     kind: "Lion",
     says: "Rumble, rumble!",
-    loves: "gold buttons, all of them done up",
+    loves: "gold buttons, every one of them buttoned",
     goodAt: "opening every party with a speech",
     friend: "clyde",
     fact: "You can hear a lion's roar from five miles away.",
@@ -184,7 +184,8 @@ export const CASTLE = chapter("castle", [
       But you could see the sea from there, all of it, with the sun going down in it.
 
       "You see?" said Bramley.
-      Leo ate an apple. "A very good shortcut," he said.`,
+      "A very good shortcut," said Leo.
+      They shared the last apple.`,
     scene: ["appleTree", "poplar", "barrel", "@leo"],
   },
   {
@@ -200,7 +201,7 @@ export const CASTLE = chapter("castle", [
       Tabitha unrolled the scroll. "By royal order!" she read out.
       "Everybody must jump three times." Everybody jumped.
       "Everybody must sit down next to somebody they have never sat next to."
-      There was a lot of moving about.
+      There was a lot of moving around.
       "And everybody must share a cake."
 
       "Which king wrote that?" asked Cinder.
@@ -214,7 +215,7 @@ export const CASTLE = chapter("castle", [
     who: "pony-tabitha",
     name: "Truffle",
     kind: "Pony",
-    says: "Clip, clop! Mind my socks!",
+    says: "Clip, clop! Watch out for my socks!",
     loves: "her four white socks",
     goodAt: "going round puddles",
     friend: "pony-leo",
@@ -266,7 +267,7 @@ export const CASTLE = chapter("castle", [
     goodAt: "hide-and-seek after dark",
     friend: "pony-esme",
     fact: "Horses have bigger eyes than almost any other animal on land. They see very well at night.",
-    title: "Where Is Midnight?",
+    title: "Midnight Holds Her Breath",
     story: `
       Midnight is as dark as the night. When she shuts her eyes, she is gone.
       They were playing hide-and-seek after supper.
@@ -275,11 +276,11 @@ export const CASTLE = chapter("castle", [
       Nobody could find Midnight.
       They looked in the stables and behind the hedge.
 
-      Midnight stood in the middle of the meadow and held her breath.
+      Midnight stood in the tallest grass, so that nobody saw her white socks, and held her breath.
       Then she heard Moonbeam say, "It is no fun without her."
 
-      Four white socks came dancing out of the dark, all by themselves.
-      "Here I am," said Midnight.`,
+      "Here I am," said Midnight.
+      Four white socks came dancing out of the dark, all by themselves.`,
     scene: ["poplar", "*moon", "@pony-esme", "topiary"],
     night: true,
   },
@@ -401,7 +402,7 @@ export const CASTLE = chapter("castle", [
       Then she sat with them until something happened.
 
       It took her a year and nineteen pencils.
-      You are holding it in your hands.`,
+      And here it is.`,
     scene: ["library", "oak", "books", "@pebble", "*pen"],
   },
   {
@@ -419,13 +420,13 @@ export const CASTLE = chapter("castle", [
       Rosehip carries two baskets full of books, one on the left and one on the right.
       The thick ones have to be shared out well, or she goes in circles.
 
-      "Have you got something about apples?" asked Bramley.
+      "Do you have something about apples?" asked Bramley.
       "Something with ghosts," said Cinder, "but nice ones."
       At the stream an old toad wanted a book without any words.
       Rosehip thought about it.
       She gave him the empty one, the one for drawing in.
 
-      A week later he gave it back. It was not empty any more.
+      A week later he gave it back. It was not empty anymore.
       They had to read it twice.`,
     scene: ["stables", "poplar", "books", "@pandora"],
   },
@@ -437,7 +438,7 @@ export const CASTLE = chapter("castle", [
     loves: "bubbles that land on her back",
     goodAt: "galloping without a sound",
     friend: "pony-cordelia",
-    fact: "A foal can stand up an hour after it is born, and it can run on the same day.",
+    fact: "A foal is born with very long legs. They are nearly as long as its mother's.",
     title: "The Rider Who Weighed Nothing",
     story: `
       A dragon is heavy, even a friendly one.

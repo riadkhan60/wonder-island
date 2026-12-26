@@ -15,12 +15,14 @@ import { Contents } from "./Contents";
 import { ReadAloud } from "./readAloud";
 import { StoryPicture } from "./StoryPicture";
 import { StoryWords } from "./StoryWords";
-import { createPace, createSwipe, turnOf, type KeyTurn, type Turn } from "./turning";
+import { boxToMove, createPace, createSwipe, turnOf, type KeyTurn, type Turn } from "./turning";
 
 /** Whoever reads for themselves has read a story when its page has been open for so long. */
 const LOOKED_AT_MS = 8000;
-/** A page takes so long to turn. */
+/** A page takes so long to turn, and no other is turned in that time. */
 const TURN_MS = 320;
+/** Small fingers often tap twice. The second tap is meant for what the first one has already changed or put away, and does not count for so long. */
+const SECOND_TAP_MS = 600;
 /** How far the words move with an arrow key, and how much of them is still seen after a whole page of them. */
 const STEP = { lines: 72, stays: 56 } as const;
 
@@ -37,6 +39,8 @@ export function Storybook({ titleId }: { titleId: string }) {
   const [island, setIsland] = useState<WorldId | null>(null);
   const [turned, setTurned] = useState<Turn | undefined>();
   const [hellos, setHellos] = useState(0);
+  /** The keyboard has gone to the name at the head of the page, which is read out for that. */
+  const [named, setNamed] = useState(false);
   const listed = island !== null;
 
   const [reader] = useState(() => new ReadAloud(voice, readStory));
@@ -65,30 +69,45 @@ export function Storybook({ titleId }: { titleId: string }) {
   }, [piece, still]);
 
   /** Where the keyboard is to go once the page is there: the button that was pressed is gone with the page it was on. */
-  const goesTo = useRef<string | null>("[data-first]");
+  const goesTo = useRef<string | null>(null);
   useEffect(() => {
     if (goesTo.current) book.current?.querySelector<HTMLElement>(goesTo.current)?.focus({ preventScroll: true });
     goesTo.current = null;
   }, [who, listed]);
 
-  const [pace] = useState(() => createPace(TURN_MS));
-  const open = (to: string, how: Turn) => {
+  const [pace] = useState(createPace);
+  const [listPace] = useState(createPace);
+  const [readingPace] = useState(createPace);
+  /** For a button with two meanings, which must not be undone at once: it holds up only itself. */
+  const inTime = (own: typeof pace) => {
+    const now = performance.now();
+    return pace(now, 0) && own(now, SECOND_TAP_MS);
+  };
+  const open = (to: string, how: Turn, byName: boolean) => {
     gameEvents.emit("story-turn", {});
+    if (byName) goesTo.current = ".story__name";
+    setNamed(byName);
     setTurned(how);
     setHellos(0);
     setIsland(null);
     openBookAt(to);
   };
   const turn = (how: Turn) => {
-    if (pace(performance.now())) open((how === "next" ? nextPage : previousPage)(page).who, how);
+    if (!pace(performance.now(), TURN_MS)) return;
+    // Whatever has the keyboard on this page goes with it.
+    const onPage = !!document.activeElement?.closest(".story__words");
+    open((how === "next" ? nextPage : previousPage)(page).who, how, onPage);
   };
   const visit = (to: string) => {
-    goesTo.current = ".story__name";
-    open(to, pageOf(to).number < page.number ? "previous" : "next");
+    if (pace(performance.now(), SECOND_TAP_MS)) open(to, pageOf(to).number < page.number ? "previous" : "next", true);
   };
-  const list = () => {
-    gameEvents.emit("story-turn", {});
-    setIsland(page.world);
+  const listOrPage = () => {
+    if (!inTime(listPace)) return;
+    if (!listed) gameEvents.emit("story-turn", {});
+    setIsland(listed ? null : page.world);
+  };
+  const readOrStop = () => {
+    if (inTime(readingPace)) reader.press();
   };
   const hello = () => {
     setHellos((times) => times + 1);
@@ -111,7 +130,7 @@ export function Storybook({ titleId }: { titleId: string }) {
   };
 
   const move = (how: Exclude<KeyTurn, Turn>) => {
-    const words = [...(book.current?.querySelectorAll(".story__words, .story__profile, .story__tale") ?? [])].reverse().find((box) => box.scrollHeight > box.clientHeight + 1 && box.clientHeight > 0);
+    const words = boxToMove([...(book.current?.querySelectorAll(".story__words, .story__profile, .story__tale") ?? [])], document.activeElement);
     if (!words) return;
     const far = how.startsWith("far") ? words.clientHeight - STEP.stays : STEP.lines;
     words.scrollBy({ top: how.endsWith("up") ? -far : far, behavior: still ? "auto" : "smooth" });
@@ -137,7 +156,7 @@ export function Storybook({ titleId }: { titleId: string }) {
       <h1 id={titleId} className={listed ? "story__all" : "sr-only"}>
         Everybody&rsquo;s Storybook
       </h1>
-      <Button round tone="cloud" className="story__list" aria-label={listed ? `Back to ${page.name}` : "Everybody"} onClick={listed ? () => setIsland(null) : list}>
+      <Button round tone="cloud" className="story__list" aria-label={listed ? `Back to ${page.name}` : "Everybody"} onClick={listOrPage}>
         <Icon name={listed ? "back" : "everyone"} />
       </Button>
 
@@ -148,7 +167,8 @@ export function Storybook({ titleId }: { titleId: string }) {
         onPointerUp={onPointerUp}
         onPointerCancel={() => swipe.cancel()}
         onClickCapture={(event) => {
-          if (!swiped.current) return;
+          // A key that presses a button is nobody's finger.
+          if (!swiped.current || event.detail === 0) return;
           swiped.current = false;
           event.preventDefault();
           event.stopPropagation();
@@ -162,12 +182,12 @@ export function Storybook({ titleId }: { titleId: string }) {
           <Icon name="back" />
         </Button>
         {readsAloud && (
-          <Button tone={reading ? "coral" : "sun"} className="story__read" data-first="" onClick={() => reader.press()}>
+          <Button tone={reading ? "coral" : "sun"} className="story__read" data-autofocus="" onClick={readOrStop}>
             <Icon name={reading ? "pause" : "talk"} />
             <span>{reading ? "Stop" : "Read to me"}</span>
           </Button>
         )}
-        <Button round tone="lilac" className="story__turn story__turn--next" aria-label="Next page" data-first={readsAloud ? undefined : ""} onClick={() => turn("next")}>
+        <Button round tone="lilac" className="story__turn story__turn--next" aria-label="Next page" data-autofocus={readsAloud ? undefined : ""} onClick={() => turn("next")}>
           <Icon name="next" />
         </Button>
       </div>
@@ -180,7 +200,7 @@ export function Storybook({ titleId }: { titleId: string }) {
         </Button>
       </form>
       <p className="sr-only" role="status">
-        {listed ? "" : `Page ${page.number}: ${page.fullName}`}
+        {listed || named ? "" : `Page ${page.number}: ${page.fullName}`}
       </p>
     </div>
   );

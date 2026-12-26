@@ -449,6 +449,17 @@ describe("the party", () => {
     expect(leaps[leaps.length - 1].at).toBeLessThan(1500);
   });
 
+  it("a guest who still waits to say who they are leaves the voice to the storybook when that is opened", () => {
+    useGameStore.setState({ chapter: { stage: "party", party: { ...newParty(100, false), near: "olive" } } });
+    gameEvents.emit("say", { text: "This is said for a while, so whoever wants to say who they are has to wait for it." });
+    gameEvents.emit("party-event", { type: "hello", who: "olive" });
+    speak.mockClear();
+    useGameStore.setState({ panel: "storybook" });
+    vi.advanceTimersByTime(60_000);
+    expect(speak.mock.calls).toEqual([]);
+    useGameStore.setState({ panel: null });
+  });
+
   it("the soft lights open with a whisper, no two after one another alike", () => {
     const lights = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => atParty({ type: "light", n }));
     for (const light of lights) {

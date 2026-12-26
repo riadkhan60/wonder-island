@@ -7,7 +7,8 @@
 
 **Architecture:** words and rules in `src/game/storybook` (plain data, tested without a browser); the
 pop-up picture in `src/components/canvas/storybook` (a small second R3F canvas, on demand); the book's
-screen in `src/components/ui/storybook`, loaded when it is first opened. What has been read is kept in
+screen in `src/components/ui/storybook` (loaded when it is first opened; the ledger says why that was
+given up). What has been read is kept in
 the progress store beside the progress.
 
 **Tech stack:** as the game; nothing new is installed.

@@ -1080,7 +1080,10 @@ export function connectAudio(): () => void {
         voice.stop();
       }
       // The storybook has the voice to itself, and only soft music with it.
-      if (state.panel === "storybook" && before.panel !== "storybook") turns.clear();
+      if (state.panel === "storybook" && before.panel !== "storybook") {
+        turns.clear();
+        shy = null;
+      }
       audio.setQuiet(state.panel === "storybook");
       // Sounds still to come wait while the game is paused, and go with a game given up for the title screen.
       if (state.phase === "paused") later.hold();

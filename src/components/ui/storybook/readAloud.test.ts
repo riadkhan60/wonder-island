@@ -8,13 +8,21 @@ import { PICTURE_FIRST_MS, ReadAloud } from "./readAloud";
 class FakeVoice {
   read_: { pieces: readonly string[]; listener: Listener } | null = null;
   readings: string[] = [];
-  read = (pieces: readonly string[], listener: Listener = {}) => {
+  private waiting: ReturnType<typeof setTimeout> | undefined;
+  read = (pieces: readonly string[], listener: Listener = {}, after = 0) => {
     this.stop();
     this.read_ = { pieces, listener };
-    this.readings.push(pieces[0]);
-    this.piece(0);
+    const begin = () => {
+      this.readings.push(pieces[0]);
+      this.piece(0);
+    };
+    if (after > 0) this.waiting = setTimeout(begin, after);
+    else begin();
   };
-  stop = () => this.over(false);
+  stop = () => {
+    clearTimeout(this.waiting);
+    this.over(false);
+  };
   piece(index: number): void {
     this.read_!.listener.onPiece?.(index);
   }
@@ -78,7 +86,6 @@ describe("reading the book aloud", () => {
     const { voice, book } = setUp();
     book.press();
     book.open(pip);
-    expect(voice.read_).toBeNull();
     expect(book.now()).toEqual({ reading: true, piece: null });
     vi.advanceTimersByTime(PICTURE_FIRST_MS - 1);
     expect(voice.readings).toHaveLength(1);
@@ -127,6 +134,17 @@ describe("reading the book aloud", () => {
     book.open(pip);
     vi.advanceTimersByTime(60_000);
     expect(voice.readings).toHaveLength(1);
+  });
+
+  it("does not begin the next page either when the voice is stopped while its picture still stands up: the screen may have been switched off", () => {
+    const { voice, book } = setUp();
+    book.press();
+    book.open(pip);
+    vi.advanceTimersByTime(PICTURE_FIRST_MS / 2);
+    voice.stop();
+    expect(book.now()).toEqual({ reading: false, piece: null });
+    vi.advanceTimersByTime(60_000);
+    expect(voice.readings).toEqual([firstWords("olive")]);
   });
 
   it("falls silent when the book is closed, also while it waits for a picture, and can be opened again", () => {

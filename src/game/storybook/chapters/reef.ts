@@ -5,7 +5,7 @@ export const REEF = chapter("reef", [
     who: "simon",
     kind: "Seahorse",
     says: "Blub, blub!",
-    loves: "five small tails holding on to his",
+    loves: "five small tails, holding on to his own",
     goodAt: "being a father and a king",
     friend: "marnie",
     fact: "With seahorses it is the father who carries the eggs. He keeps them safe in a pouch on his tummy.",
@@ -92,7 +92,7 @@ export const REEF = chapter("reef", [
     kind: "Baby Seahorse",
     says: "Blub-a-whee!",
     loves: "dancing with somebody bigger",
-    goodAt: "going round without getting dizzy",
+    goodAt: "spinning around without getting dizzy",
     friend: "polka",
     fact: "Two seahorses who like each other meet every morning and dance.",
     title: "The Dancing Lesson",
@@ -105,7 +105,7 @@ export const REEF = chapter("reef", [
 
       "Then you stay in the middle," said Twirl, and she danced round them instead.
       Della swam by, high above.
-      "Look!" she called. "The biggest flower in the sea is turning round!"`,
+      "Look!" she called. "The biggest flower in the sea is spinning!"`,
     scene: ["fish", "tableCoral", "anemone", "@della"],
   },
   {
@@ -135,10 +135,10 @@ export const REEF = chapter("reef", [
     who: "otis",
     kind: "Otter",
     says: "Chirp, chirp!",
-    loves: "finding things out lying down",
+    loves: "finding things out while lying on his back",
     goodAt: "telling what floats and what sinks",
     friend: "pascal",
-    fact: "Sea otters hold paws while they sleep, so that they do not drift apart.",
+    fact: "Sea otters sometimes hold paws while they sleep, so that they do not drift apart.",
     title: "Otis Keeps a List",
     story: `
       A cork floats. A key sinks.

@@ -13,12 +13,12 @@ export const GARDEN = chapter("garden", [
     story: `
       Lacey's five children have four spots each, and that makes twenty.
       In the evening she counts the spots, and not the children.
-      Children run about, but spots stay where they are.
+      Children run around, but spots stay where they are.
 
       One evening there were twenty-three.
       Lacey took a drop of dew and a soft leaf.
       The first spot came off. It was jam.
-      The second one came off as well. It was paint, from Bert's.
+      The second one came off as well. It was paint, from Bert's house.
 
       The third spot was a very small beetle.
       He had only wanted to know what it is like to go to bed in a leaf house.
@@ -33,16 +33,16 @@ export const GARDEN = chapter("garden", [
     goodAt: "dropping in for breakfast",
     friend: "shrimp",
     fact: "A brand-new ladybird is yellow all over. Its spots come out a few hours later.",
-    title: "The Longest Slide in the Garden",
+    title: "Breakfast at the End of the Slide",
     story: `
-      Milo lives in a teapot, and its spout is the longest slide in the garden.
+      In Dewdrop Garden Milo lives in a teapot, and its spout is the longest slide there is.
       Fleck climbed to the top and let go.
       It was dark and round and very fast. Wheee!
 
       He landed on Milo's kitchen table, between the toast and the jam.
       "Good morning," said Milo.
       "Is this the end of the slide?" asked Fleck.
-      Milo thought about it, and moved the jam.
+      Milo moved the jam.
       Then he put a cushion there.
       "It is now," he said.`,
     scene: ["teapot", "grass", "@milo", "daisy"],
@@ -86,7 +86,8 @@ export const GARDEN = chapter("garden", [
       He got a cloth and wiped, and he wiped with all his might.
       Now there was one big brown swirl.
       Just then Bert came along, and took off his beret.
-      "How beautiful," he said. "Could you do one for my house?"`,
+      "How beautiful," he said. "Who did that?"
+      "Me!" said Smudge. "And the footprints too."`,
     scene: ["grass", "tulip", "apple", "@bert"],
   },
   {
@@ -101,7 +102,7 @@ export const GARDEN = chapter("garden", [
     story: `
       Pippin wanted to know what it is like on the other side of the pond.
       So he hopped over, from one lily pad to the next.
-      On the other side sat Pip, looking across.
+      There sat Pip, on a visit, and looked across.
       "I was wondering what it is like over there," said Pip.
       "Nice," said Pippin. "And here?"
       "Nice too," said Pip.
@@ -118,7 +119,7 @@ export const GARDEN = chapter("garden", [
     loves: "one, two, three and hop",
     goodAt: "not walking",
     friend: "twirl",
-    fact: "A ladybird eats fifty greenflies a day. Gardeners are very pleased about that.",
+    fact: "A ladybird can eat fifty aphids in a day. Gardeners are very pleased about that.",
     title: "Polka Fetches the Flour",
     story: `
       Polka cannot walk. She has tried.
@@ -136,13 +137,13 @@ export const GARDEN = chapter("garden", [
     who: "darcy",
     kind: "Dragonfly",
     says: "Whirry, whirry!",
-    loves: "butterflies in her tummy",
+    loves: "the pitter-pat before a race",
     goodAt: "flying round corners, both ways",
     friend: "freddie",
     fact: "A dragonfly can fly forward, backward and sideways, and it can stand still in the air.",
     title: "The Backward Race",
     story: `
-      Dragonflies can fly backward, so Darcy tried a whole race that way round.
+      Dragonflies can fly backward, so Darcy tried a whole race like that.
       She began with the cheering. Everybody clapped.
       Then she flew through the finish, tail first.
       She flew the third lap, and the second, and the first.
@@ -198,7 +199,7 @@ export const GARDEN = chapter("garden", [
       Glint looked behind the pot. He looked inside it.
       It was very empty without his friend.
 
-      "I am not the same one," said somebody behind him, "but would I do?"
+      "I am not the same one," said somebody behind him, "but I can dance too."
       It was Ember, and she was glowing.`,
     scene: ["potHouse", "tulip", "@ember", "clover"],
   },
@@ -209,7 +210,7 @@ export const GARDEN = chapter("garden", [
     loves: "loops",
     goodAt: "calming down a garden",
     friend: "glint",
-    fact: "A dragonfly's head is nearly all eyes. Each eye is made of thousands of tiny ones.",
+    fact: "A damselfly has its eyes far apart, one on each side of its head. Each eye is made of thousands of tiny ones.",
     title: "Ten Loops",
     story: `
       Twizzle flew ten loops, one after another.
@@ -235,15 +236,15 @@ export const GARDEN = chapter("garden", [
     fact: "Young damselflies live under water. One day they climb up a stalk, and there they get their wings.",
     title: "We Used to Be Neighbors",
     story: `
-      Sunbeam sat on the flower on Fern's head.
+      Fern came to visit, and Sunbeam sat on the flower on her head.
       "When I was small, I lived in a pond," said Fern. "I had a tail."
       "I lived in a pond too," said Sunbeam. "I had no wings."
 
       "Was there a round stone in your pond?" asked Fern.
-      "Yes," said Sunbeam. "And a tadpole who always swam right through the middle of my nap."
+      "Yes," said Sunbeam. "And a tadpole who always swam right through my nap."
       "In my pond there was somebody thin and brown," said Fern. "She always said, do you mind?"
 
-      They looked at each other for a long time.
+      They looked at each other very closely.
       "Do you mind?" said Sunbeam softly.
       "It was you!" said Fern.`,
     scene: ["reed", "bluebell", "@fern", "lilyPad"],
@@ -302,7 +303,7 @@ export const GARDEN = chapter("garden", [
     loves: "paint under his fingernails",
     goodAt: "painting wings",
     friend: "annie",
-    fact: "There are more kinds of beetle in the world than of any other animal.",
+    fact: "We know more kinds of beetles than of any other animal.",
     title: "The Butterfly That Stayed",
     story: `
       Bert paints paper butterflies.
@@ -326,13 +327,13 @@ export const GARDEN = chapter("garden", [
     loves: "honey in everything",
     goodAt: "cutting a cake into four",
     friend: "bruno",
-    fact: "When a bee has found good flowers, it goes home and dances. The dance tells the others where they are.",
+    fact: "When a bee has found good flowers, it goes home and dances. The dance tells the others where the flowers are.",
     title: "Barnaby's Petal Cake",
     story: `
       Take a bowl. Take two cups of dew and one of honey.
       Stir to the left until you are dizzy.
       Stir to the right until you are not.
-      Now add the petals, pink ones for the top and blue ones for luck.
+      Now add sugar petals, pink ones for the top and blue ones for luck.
 
       Put it in the sun until it smells good.
       Do not lift the lid.

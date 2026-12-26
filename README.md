@@ -758,7 +758,7 @@ In every world:
   round a hairpin and a last bend to the start line. Big white arrows are painted in both of its
   lanes all the way round, pointing the way the races go. Around it are a pit lane, a winners'
   podium, a garage, a car park, a jump strip with a ramp, a lane of skittles behind hay bales, two
-  big tyres to bounce on, dunes, mesas and the fennec foxes' den, and a post office with eight
+  big tires to bounce on, dunes, mesas and the fennec foxes' den, and a post office with eight
   houses spread round the island, one at each point of the compass from it. Milo's house is a
   round caravan.
 - **Milo's own kart** waits in its bay beside the garage. Standing next to it, Milo can hop in,
@@ -769,7 +769,7 @@ In every world:
   and when a game ends Milo is still at the wheel, ready to drive on.
 - **Twenty stars**, among them one in the air past the jump ramp, caught only by flying off it in
   the kart, one over the middle of the oasis pool, one on top of the winners' podium, one on top
-  of the canyon wall, two high above the big tyres and three on the race track itself.
+  of the canyon wall, two high above the big tires and three on the race track itself.
 - **A rescue**: the five kits of Juno the fennec fox, Dash, Scoot, Rally, Bolt and Whizz, have run
   off to watch the karts, all round the island. Find them, they follow Milo home, and they curl up
   in their den.
@@ -816,7 +816,7 @@ In every world:
     house is worked out from a turn: "from north, a quarter turn clockwise". A house pulled up at
     by mistake is only marked. After two such stops, or a minute's driving about with the parcel,
     the right house lights up, and after three, or two minutes, an arrow on Humphrey's card shows
-    the way there, a way a kart can drive, round the houses, rocks and tyre walls in between. The
+    the way there, a way a kart can drive, round the houses, rocks and tire walls in between. The
     arrow turns as the kart turns, so it always points the way to go as the screen shows it.
   - **Park It!**, with Daisy the donkey. Five parking bays stand in a row, each with a number on
     the sign behind it. A question is asked, and Milo parks in the bay that shows its answer, nose
@@ -1732,7 +1732,7 @@ A few choices worth knowing about:
   finds a way a kart can drive from anywhere to a spot: it cuts the ground into squares two metres
   across, shuts the ones too near anything solid, too steep or by deep water, and works out once,
   from the spot outwards, which square comes next on the shortest way. Parcel Post's arrow points
-  along that way, so it leads round the houses, rocks and tyre walls instead of straight at the
+  along that way, so it leads round the houses, rocks and tire walls instead of straight at the
   mailbox. The squares are worked out as a round starts, so the arrow never makes the game pause
   when it appears. The arrow is drawn on Humphrey's card, not in the scene: over the kart it was
   hidden behind the game's plate and cards on every screen shape measured, and on the card nothing
@@ -1962,7 +1962,7 @@ The target is a mid-range Android phone.
   jellyfish, its bubbles and shafts of sunlight, stars, gems, singing stones, little drums,
   singing logs, singing crystals, singing shells, cowbells, the dots that show a lamb its way home,
   the snow spray behind the sleds, the canyon's cacti, prickly pears, pebbles, tufts, crags, mesas
-  and walls of tyres, the posts of Ozzie's gates, Arlo's skittles, the racing karts' wheels, the
+  and walls of tires, the posts of Ozzie's gates, Arlo's skittles, the racing karts' wheels, the
   town's trees, bushes, boulders, traffic cones, pallets and stacks of bricks and pipes, its
   singing pipes, the tiles of Wilf's pipe yard, the railway's oaks, poplars, hedges, milk churns,
   crates and stacks of old sleepers, its wheels, coaches and trucks, the friends who ride in them

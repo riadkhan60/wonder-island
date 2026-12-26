@@ -1,4 +1,4 @@
-/** The storybook as it stands on the screen: all that is on a page, the list of everybody, and the cover while it opens. */
+/** The storybook as it stands on the screen: all that is on a page, and the list of everybody. */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,9 +8,9 @@ import { familyOf } from "@/game/storybook/family";
 import { spokenPieces } from "@/game/storybook/spoken";
 import { WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import { ClosedBook } from "./ClosedBook";
 import { Contents } from "./Contents";
 import { Storybook } from "./Storybook";
+import { StorybookPanel } from "./StorybookPanel";
 import { StoryWords } from "./StoryWords";
 import { typeset } from "./typeset";
 
@@ -105,7 +105,7 @@ describe("the open book", () => {
   });
 
   it("starts the keyboard at reading aloud, and at the next page where there is none", () => {
-    const first = (html: string) => [...html.matchAll(/<button[^>]*data-first=""[^>]*>.*?<\/button>/g)].flatMap(([button]) => buttons(button));
+    const first = (html: string) => [...html.matchAll(/<button[^>]*data-autofocus=""[^>]*>.*?<\/button>/g)].flatMap(([button]) => buttons(button));
     expect(first(openAt("olive"))).toEqual(["Read to me"]);
     child.speaks = false;
     expect(first(openAt("olive"))).toEqual(["Next page"]);
@@ -142,19 +142,14 @@ describe("the list of everybody", () => {
   });
 });
 
-describe("the cover of the book", () => {
-  const cover = (lost: boolean) => renderToStaticMarkup(createElement(ClosedBook, { titleId: "title", lost, onAgain: () => {} }));
-
-  it("says that the book is opening, and lets a child go", () => {
-    const html = cover(false);
-    expect(html).toMatch(/<h1 id="title"/);
-    expect(words(html)).toContain("Opening the book");
-    expect(buttons(html)).toEqual(["Close"]);
-  });
-
-  it("says what is wrong when it does not come, and offers to ask again", () => {
-    const html = cover(true);
-    expect(words(html)).toContain("The book did not come. Is there internet here?");
-    expect(buttons(html)).toEqual(["Try again", "Close"]);
+describe("the window of the book", () => {
+  it("has the page in it as soon as it opens: a child waits for nothing, and needs no internet for it", () => {
+    child.book = { read: [], page: "olive" };
+    const html = renderToStaticMarkup(createElement(StorybookPanel));
+    expect(words(html)).toContain("Olive the Owl");
+    expect(buttons(html)).toContain("Read to me");
+    // It is called what its heading says.
+    const [, title] = html.match(/<dialog[^>]*aria-labelledby="([^"]+)"/)!;
+    expect(html).toMatch(new RegExp(`<h1 id="${title}"[^>]*>Everybody`));
   });
 });

@@ -154,7 +154,7 @@ const worked = (sum: string): number => {
   return is;
 };
 
-/** What a length comes to in pixels on a screen so wide and high, given what its own names stand for: so many pixels, or another length. `100%` is one of those names. */
+/** What a length comes to in pixels on a screen so wide and high, given what its own names stand for: so many pixels, or another length. `100%` is one of those names, and so is `rem`, for whoever has bigger letters than most. */
 export function pixels(length: string, wide: number, high: number, names: Readonly<Record<string, number | string | undefined>> = {}): number {
   const known: Readonly<Record<string, number | string | undefined>> = { "seen-vh": high / 100, ...names };
   let sum = length;
@@ -162,7 +162,7 @@ export function pixels(length: string, wide: number, high: number, names: Readon
   for (let i = 0; i < 4; i++) sum = sum.replace(/var\(--([\w-]+)\)/g, (_, name: string) => `(${known[name]})`);
   sum = sum
     .replace(/calc/g, "")
-    .replace(/([\d.]+)rem/g, "($1 * 16)")
+    .replace(/([\d.]+)rem/g, `($1 * ${known.rem ?? 16})`)
     .replace(/([\d.]+)px/g, "$1")
     .replace(/([\d.]+)%/g, `($1 / 100 * ${known["100%"]})`)
     .replace(/([\d.]+)vh/g, `($1 * ${high / 100})`)

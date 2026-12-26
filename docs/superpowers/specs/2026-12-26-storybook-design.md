@@ -66,7 +66,8 @@ Where a browser refuses a second context the page shows the animal's face from t
 - `src/game/storybook` holds words and rules and knows nothing of three or React.
 - The picture is made in small steps, one thing a frame, so that the words are there at once and no
   phone stands still. At most 40 draw calls and 80,000 triangles.
-- Not loaded before the book is opened.
+- It comes along with the game, so that it opens at once and without internet. (Planned as a file of
+  its own, fetched when the book is opened; measured, that saved nothing on the first visit.)
 - With "reduce motion" the picture is simply there, and pages change without sliding.
 
 ## Left out

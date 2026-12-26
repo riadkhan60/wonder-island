@@ -11,7 +11,7 @@ export const BEACH = chapter("beach", [
     fact: "A mother sea turtle often comes back to the very beach where she hatched, to lay her own eggs.",
     title: "The Sea Writes Back",
     story: `
-      Every morning Tilly writes a word in the sand.
+      Every morning Tilly writes something in the sand.
       On Monday she wrote HELLO.
       A wave came up, read it and took it away.
       On Tuesday she wrote HOW ARE YOU. The wave took that as well.
@@ -68,9 +68,9 @@ export const BEACH = chapter("beach", [
     kind: "Baby Turtle",
     says: "Yawn-peep!",
     loves: "a cool patch of shade",
-    goodAt: "moving house in his sleep",
+    goodAt: "changing beds in his sleep",
     friend: "sploosh",
-    fact: "A turtle cannot climb out of its shell. The shell has grown together with its back.",
+    fact: "A turtle cannot climb out of its shell. The shell is part of its back.",
     title: "The Shadow That Went for a Walk",
     story: `
       Ripple lay down in the shadow of the parasol and shut his eyes.
@@ -112,8 +112,8 @@ export const BEACH = chapter("beach", [
     loves: "a chat with somebody who listens",
     goodAt: "peeling a banana with his feet",
     friend: "toby",
-    fact: "Some monkeys can hang by their tail alone. It is as useful as a fifth hand.",
-    title: "What the Coconut Said",
+    fact: "Some monkeys can hang by the tail alone. It is as useful as a fifth hand.",
+    title: "A Chat with a Coconut",
     story: `
       Mango knocked on a coconut. Tock, tock.
       Something inside said slosh.
@@ -126,7 +126,7 @@ export const BEACH = chapter("beach", [
       Then Toby flew by and asked what was for lunch.
       Mango looked at the coconut. He looked at Toby.
       "Bananas," he said.
-      And he tucked his friend up in the sand, with a leaf on top.`,
+      And he tucked the coconut into the sand, with a leaf on top.`,
     scene: ["tallPalm", "hut", "jungle/banana", "@toby"],
   },
 ]);

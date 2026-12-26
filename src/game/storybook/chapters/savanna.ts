@@ -32,7 +32,7 @@ export const SAVANNA = chapter("savanna", [
     loves: "being up high",
     goodAt: "getting down again",
     friend: "zig",
-    fact: "A baby elephant sucks its trunk, just as some babies suck their thumb.",
+    fact: "A baby elephant sucks its trunk, just as some babies suck their thumbs.",
     title: "The Biggest Elephant in the World",
     story: `
       Everybody says that Peanut is small.
@@ -62,9 +62,10 @@ export const SAVANNA = chapter("savanna", [
       Boom, said the sky, a little nearer.
 
       They played together for a long time, first Biscuit and then the thunder.
-      Then the rain came, and it played on all the drums at once.
-      "Now we are a band!" said Biscuit, and danced till she was wet through.`,
-    scene: ["acacia", "*rain", "drum", "bush"],
+      When the sky came very near, Ellie called her into the hut.
+      The rain played on the roof, and on all the drums at once.
+      "Now we are a band!" said Biscuit, and danced until bedtime.`,
+    scene: ["hut", "*rain", "drum", "bush"],
   },
   {
     who: "tumble",
@@ -73,7 +74,7 @@ export const SAVANNA = chapter("savanna", [
     loves: "getting up again",
     goodAt: "falling into soft things",
     friend: "drip",
-    fact: "Elephants can swim. They hold their trunk up out of the water and breathe through it.",
+    fact: "An elephant can swim. It holds its trunk up out of the water and breathes through it.",
     title: "Five Stones and a Splash",
     story: `
       Tumble stepped on the first stone in the watering hole, and fell in.
@@ -97,7 +98,7 @@ export const SAVANNA = chapter("savanna", [
     fact: "A baby elephant can stand up within an hour or two of being born.",
     title: "Three Jumps",
     story: `
-      In the tall grass you can see nothing but grass, so Popcorn jumps.
+      In the tall grass you can see nothing but grass, so Popcorn jumped.
       Pop! There was a tree. Pop! There was Gigi.
       "What are you doing?" asked Gigi.
 
@@ -150,7 +151,7 @@ export const SAVANNA = chapter("savanna", [
       "Like a rainbow," said Gigi, and hummed.
 
       The next day Benny came to visit.
-      He looked at all those scarves for a long time.
+      He looked at all those scarves, from the lowest to the highest.
       Then he coughed.`,
     scene: ["acacia", "baobab", "@zara", "@benny"],
   },
@@ -214,10 +215,10 @@ export const SAVANNA = chapter("savanna", [
       She packed a sandwich, and set out on a long, long journey.
       After two steps she bumped into Ellie's knee.
 
-      "You are holding them the wrong way round," said Ellie, and turned the binoculars for her.
+      "You are holding them backward," said Ellie, and turned the binoculars for her.
       Mika looked again. Now there was nothing in the world but knee.
       "I liked you better as a dot," she said.
-      But she gave her half of the sandwich.`,
+      But she gave Ellie half of the sandwich.`,
     scene: ["acacia", "baobab", "termites", "@ellie"],
   },
 ]);

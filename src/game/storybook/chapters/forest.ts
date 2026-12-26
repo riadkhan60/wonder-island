@@ -21,7 +21,7 @@ export const FOREST = chapter("forest", [
 
       By bedtime there was a pond on the map, and a bridge, a duck, an owl and a bear.
       The rest of the paper was still white.
-      "Good," said Milo. "That bit is for tomorrow."`,
+      "Good," said Milo. "That part is for tomorrow."`,
     scene: ["house", "cloudTree", "@dottie", "stump", "flower"],
   },
   {
@@ -32,7 +32,7 @@ export const FOREST = chapter("forest", [
     goodAt: "putting things where they belong",
     friend: "milo",
     fact: "An owl cannot move its eyes. It turns its whole head instead, almost all the way round.",
-    title: "The Berry with No Basket",
+    title: "Red, Blue and Both",
     story: `
       Olive had a red basket, a blue basket and a yellow basket.
       Every evening she put her berries to bed, each with its own color.
@@ -40,7 +40,7 @@ export const FOREST = chapter("forest", [
       One evening there was a berry left over.
       It was red on one side and blue on the other.
       "Hoo-hoo," said Olive. "And where do you belong?"
-      She turned the berry round. She turned her head round. It was still both.
+      She turned the berry round. She turned her head round. The berry was still both.
 
       So Olive ate it, slowly, first the red side and then the blue.
       "Some berries," she said, "belong in an owl."`,
@@ -69,7 +69,7 @@ export const FOREST = chapter("forest", [
       Dottie said nothing at all.
       She fed all four of them and tucked all four of them in.
       In the morning there were three again, and a thank-you carrot.`,
-    scene: ["house", "reeds", "@milo", "@pip", "@pop"],
+    scene: ["house", "@puddle", "@milo", "@pip", "@pop"],
   },
   {
     who: "pip",
@@ -87,7 +87,7 @@ export const FOREST = chapter("forest", [
       "Do you want to come for a swim?"
       The wind stopped, and the flower stood quite still.
 
-      So Pip went to the pond by himself.
+      So Pip went to the pond without it.
       He filled his beak with water, and brought the pond to the flower.`,
     scene: ["roundTree", "bush", "castle/flower", "flower"],
   },
@@ -122,7 +122,7 @@ export const FOREST = chapter("forest", [
     story: `
       Puddle was named after what he liked best.
       He had splashed in little puddles and in middle-sized puddles.
-      One day he walked all the way to the beach, and there was the sea.
+      One day Dottie took him all the way to the beach, and there was the sea.
 
       Puddle looked at it for a long time.
       "Who spilled that?" he said.
@@ -141,7 +141,7 @@ export const FOREST = chapter("forest", [
     title: "The Very Small Button",
     story: `
       Bruno had very big paws, and his nightshirt had a very small button.
-      Every night he tried to do it up.
+      Every night he tried to close it.
       He tried with one paw, with two paws and with his nose.
 
       "I can do it," said a small voice.

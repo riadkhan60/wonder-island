@@ -7,7 +7,7 @@ const SHEETS = ["controls.css", "sheets.css", "storybook.css"].flatMap(styleRule
 
 /** The least a small finger needs, and what the buttons of a page have. */
 const FINGER = 60;
-/** "Read to me" in letters as wide as they are high, with and without its picture and the gap beside that, as measured. */
+/** "Read to me" in letters as wide as they are high, and its picture with the gap beside that, as measured. */
 const READ = { words: 5.05, picture: 1.75 };
 /** The name of the book in the same measure, and the longer of its two words. */
 const NAME = { whole: 10.5, word: 5.6 };
@@ -16,12 +16,14 @@ const LIP = 6;
 
 type Told = Record<string, string>;
 
-/** Where everything of an open page is, from the stylesheets alone. */
-function bookIn(wide: number, high: number, rim: Rim) {
-  const rules = rulesFor(SHEETS, wide, high);
+/** Where everything of an open page is, from the stylesheets alone. `letters` is how high the browser is told to make its letters; most people leave them at 16. */
+function bookIn(wide: number, high: number, rim: Rim, letters = 16) {
+  // The rules ask how many letters fit into the window.
+  const [across, up] = [(wide * 16) / letters, (high * 16) / letters];
+  const rules = rulesFor(SHEETS, across, up);
   /** What one thing is told that has these classes. */
-  const told = (...names: string[]): Told => toldTo(rules, wide, high, (selector) => names.some((name) => selector === name || selector === `.story ${name}` || selector === `${name}:not(.story--closed)`));
-  const names = { "safe-top": rim.top, "safe-right": rim.right, "safe-bottom": rim.bottom, "safe-left": rim.left, drop: LIP };
+  const told = (...names: string[]): Told => toldTo(rules, across, up, (selector) => names.some((name) => selector === name || selector === `.story ${name}`));
+  const names = { rem: letters, "safe-top": rim.top, "safe-right": rim.right, "safe-bottom": rim.bottom, "safe-left": rim.left, drop: LIP };
   const px = (length: string | undefined, whole = 0) => pixels((length ?? "0px").replace(/dvh/g, "vh"), wide, high, { ...names, "100%": whole });
 
   const sheet = told(".sheet", ".sheet--wide", ".sheet--story");
@@ -44,7 +46,8 @@ function bookIn(wide: number, high: number, rim: Rim) {
   const corner = (name: string): Box => {
     const { left, right, top } = pinned(name);
     // The button in its form is as big as every round one.
-    return name === ".story__close" ? { left: right - FINGER, right, top, bottom: top + FINGER } : { left, right: left + FINGER, top, bottom: top + FINGER };
+    const big = px(told(".btn")["min-block-size"]);
+    return name === ".story__close" ? { left: right - big, right, top, bottom: top + big } : { left, right: left + big, top, bottom: top + big };
   };
 
   const spread = told(".story__spread");
@@ -52,10 +55,10 @@ function bookIn(wide: number, high: number, rim: Rim) {
   const beside = /picture (tale|words)/.test(rows);
   const words = told(".story__words");
   const read = told(".btn", ".btn--sun", ".story__read");
-  const letters = px(/ (\S+)rem /.exec(` ${read.font} `)?.[1] + "rem");
-  const type = read["font-size"] ? px(read["font-size"]) : letters;
-  const hasPicture = told(".story__read .icon").display !== "none";
-  const readWide = Math.max(px(read["min-inline-size"]), (READ.words + (hasPicture ? READ.picture : 0)) * type + 2 * px(read["padding-inline-start"].replace(/([\d.]+)em/, (_, times: string) => `${Number(times) * type}px`)) + 8);
+  const type = px(read["font-size"] ?? / (\S+rem) /.exec(` ${read.font} `)![1]);
+  // Where there is no room for its words they are only heard, and it is a round button with a picture.
+  const hasWords = told(".story__read span")["clip-path"] === undefined;
+  const readWide = Math.max(px(read["min-inline-size"]), hasWords ? (READ.words + READ.picture) * type + 2 * px(read["padding-inline-start"].replace(/([\d.]+)em/, (_, times: string) => `${Number(times) * type}px`)) + 8 : 0);
 
   const box: Record<"list" | "close" | "back" | "next" | "read" | "picture" | "words", Box> = {} as never;
   box.list = corner(".story__list");
@@ -109,6 +112,23 @@ describe("a page of the storybook", () => {
         for (const other of BUTTONS) if (one < other && over({ ...page[one], bottom: bottom + LIP }, page[other])) wrong.push(`${name}: ${one} and ${other}`);
       }
     }
+    expect(wrong).toEqual([]);
+  });
+
+  it("keeps its buttons apart and on the screen for whoever has bigger letters, up to half as big again", () => {
+    const wrong: string[] = [];
+    for (const letters of [20, 24])
+      for (const [wide, high] of WINDOWS) {
+        const page = bookIn(wide, high, { left: 12, top: 12, right: 12, bottom: 12 }, letters);
+        for (const one of BUTTONS) {
+          const { left, right, top, bottom } = page[one];
+          const name = `${wide}x${high} at ${letters}: ${one}`;
+          if (![left, right, top, bottom].every(Number.isFinite)) wrong.push(`${name} is nowhere`);
+          if (left < 0 || right > wide || top < 0 || bottom + LIP > high) wrong.push(`${name} at ${[left, top, right, bottom].map(Math.round)}`);
+          if (right - left < FINGER || bottom - top < FINGER) wrong.push(`${name} is ${Math.round(right - left)}x${Math.round(bottom - top)}`);
+          for (const other of BUTTONS) if (one < other && over({ ...page[one], bottom: bottom + LIP }, page[other])) wrong.push(`${name} and ${other}`);
+        }
+      }
     expect(wrong).toEqual([]);
   });
 

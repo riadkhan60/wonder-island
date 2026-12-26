@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPace, createSwipe, tabAfter, turnOf } from "./turning";
+import { boxToMove, createPace, createSwipe, tabAfter, turnOf } from "./turning";
 
 describe("a finger that goes over the book", () => {
   /** A finger that goes from here to there. */
@@ -40,15 +40,44 @@ describe("a finger that goes over the book", () => {
   });
 });
 
-describe("how fast the pages can be turned", () => {
-  it("is as fast as a page turns: a second tap that comes too soon, as with small hands, turns no other", () => {
-    const pace = createPace(300);
-    expect(pace(1000)).toBe(true);
-    expect(pace(1100)).toBe(false);
-    expect(pace(1299)).toBe(false);
-    expect(pace(1300)).toBe(true);
-    expect(pace(1599)).toBe(false);
-    expect(pace(5000)).toBe(true);
+describe("how soon the next press counts", () => {
+  it("is as soon as the page has turned: a second tap that comes before that, as with small hands, turns no other", () => {
+    const pace = createPace();
+    expect(pace(1000, 300)).toBe(true);
+    expect(pace(1100, 300)).toBe(false);
+    expect(pace(1299, 300)).toBe(false);
+    expect(pace(1300, 300)).toBe(true);
+    expect(pace(1599, 300)).toBe(false);
+    expect(pace(5000, 300)).toBe(true);
+  });
+
+  it("is later after a press that has put something else under the finger, whatever that is", () => {
+    const pace = createPace();
+    expect(pace(1000, 600)).toBe(true);
+    expect(pace(1400, 300)).toBe(false);
+    expect(pace(1599, 0)).toBe(false);
+    expect(pace(1600, 0)).toBe(true);
+    // What needs no wait after it holds nothing up.
+    expect(pace(1600, 300)).toBe(true);
+  });
+});
+
+describe("the words that an arrow key moves", () => {
+  const box = (name: string, holds: number, shows: number, ...inside: string[]) => ({ name, scrollHeight: holds, clientHeight: shows, contains: (one: unknown) => inside.includes(one as string) });
+  const moved = (boxes: ReturnType<typeof box>[], focused: string | null) => boxToMove(boxes, focused as never)?.name;
+
+  it("are those the keyboard is in, and the story's where it is in neither", () => {
+    const both = [box("profile", 500, 420, "friend"), box("story", 700, 420, "title")];
+    expect(moved(both, "friend")).toBe("profile");
+    expect(moved(both, "title")).toBe("story");
+    expect(moved(both, "next")).toBe("story");
+    expect(moved(both, null)).toBe("story");
+  });
+
+  it("are only such as go on out of sight", () => {
+    expect(moved([box("profile", 500, 420, "friend"), box("story", 421, 420)], "next")).toBe("profile");
+    expect(moved([box("profile", 420, 420, "friend"), box("story", 700, 420)], "friend")).toBe("story");
+    expect(moved([box("all", 900, 0, "friend"), box("profile", 420, 420, "friend"), box("story", 400, 420)], "friend")).toBeUndefined();
   });
 });
 

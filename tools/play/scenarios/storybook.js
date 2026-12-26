@@ -1,20 +1,19 @@
 // Plays with Everybody's Storybook as a child does: opens it on the title screen, leafs through it with buttons, keys and
 // fingers, has pages read aloud, says hello, goes to a friend and to somebody in the list, closes it, finds it again on the pause
-// card and after coming back another day. And what can go wrong: the book does not come, a second picture cannot be drawn beside
-// the island, or is taken away again. It takes about two minutes.
+// card and after coming back another day, and has it forget everything again. And what can go wrong: there is no internet,
+// a second picture cannot be drawn beside the island, or is taken away again. It takes about two minutes.
 //
 //   node tools/play/play.js tools/play/scenarios/storybook.js 390 664 '?debug'
 //   TOUCH=1            buttons are tapped and pages are turned with a finger as well
-//   PARTS=open,leaf,read,hello,list,friends,whole,close,pause,taken,refused,still,again,lost     (all by default, in this order;
-//                      the last two load the page again, which cannot be done in a frame)
+//   PARTS=open,leaf,twice,read,hello,list,friends,whole,close,pause,taken,refused,still,again,offline,over     (all by default, in this
+//                      order; "again" and "offline" load the page again, which cannot be done in a frame)
 //   QUALITY=low        SLOW=4 for a slow processor        SHOTS=1 for pictures of it: tools/play/shots/storybook-<width>-<what>.png
 //
-// `lost` needs the production build or the plain files: in development the book's code is asked for in another way.
 // It ends with an error when anything is not as it should be.
 module.exports = async (page, h) => {
   const { W, until } = require('../common')(page, h);
   const touch = process.env.TOUCH === '1';
-  const parts = (process.env.PARTS || 'open,leaf,read,hello,list,friends,whole,close,pause,taken,refused,still,again,lost').split(',');
+  const parts = (process.env.PARTS || 'open,leaf,twice,read,hello,list,friends,whole,close,pause,taken,refused,still,again,offline,over').split(',');
   const { width, height } = page.viewportSize();
   const shot = (name) => (process.env.SHOTS === '1' ? h.shot(`storybook-${width}-${name}`) : null);
   const client = touch || process.env.SLOW ? await page.context().newCDPSession(page) : null;
@@ -124,6 +123,17 @@ module.exports = async (page, h) => {
       check(`and up and down move the words (by ${Math.round(down)})`, down > 20 && (await scrolled()) < 2);
       await key('ArrowRight');
       check('a new page begins at its top', (await scrolled()) === 0);
+      // In a window of this shape the profile and the story scroll each on its own.
+      await page.setViewportSize({ width: 700, height: 560 });
+      await W(() => window.__WONDER__.progress.getState().openBookAt('nibble'));
+      await h.wait(500);
+      await W(() => document.querySelector('.story__profile').focus());
+      await page.keyboard.press('ArrowDown');
+      await h.wait(500);
+      const moved = await W(() => ['.story__profile', '.story__tale'].map((one) => Math.round(document.querySelector(one).scrollTop)));
+      check(`an arrow key moves the words that the keyboard is in (the profile by ${moved[0]}, the story by ${moved[1]})`, moved[0] > 10 && moved[1] === 0);
+      await page.setViewportSize({ width, height });
+      await h.wait(400);
       if (!touch) return;
       const { number } = await book();
       const middle = await W(() => { const words = document.querySelector('.story__words').getBoundingClientRect(); return [words.left + words.width / 2, words.top + words.height / 2]; });
@@ -137,6 +147,61 @@ module.exports = async (page, h) => {
       await said();
       await swipe([picture[0] + 60, picture[1]], [picture[0] - 60, picture[1]]);
       check('a finger that turns the page over the picture does not say hello as well', (await book()).number === number + 1 && (await said()).length === 0);
+      await W(() => document.querySelector('.story__turn--next').focus());
+      await page.keyboard.press('Enter');
+      check('and after a finger a button can be pressed with a key at once', await until((n) => +document.querySelector('.story__number').textContent.match(/\d+/)[0] === n, number + 2, 1000));
+    },
+
+    // Small fingers tap twice where once was meant, and lie on a key for longer than they mean to.
+    async twice() {
+      /** Taps twice at the middle of something, the second time on whatever is there by then; how many milliseconds were between the two. */
+      const tapTwice = (selector, which = 0) => W(async ([selector, which]) => {
+        const box = document.querySelectorAll(selector)[which].getBoundingClientRect();
+        const tap = () => document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest('button')?.click();
+        const first = performance.now();
+        tap();
+        await new Promise((done) => setTimeout(done, 200));
+        const between = performance.now() - first;
+        tap();
+        return between;
+      }, [selector, which]);
+      const quick = [];
+      // The page before this may have been turned only just now.
+      await h.wait(700);
+      quick.push(await tapTwice('.story__list'));
+      await h.wait(700);
+      check('two quick taps on "Everybody" open the list, and do not close it again', (await book()).listed);
+      const over = await W(async () => {
+        [...document.querySelectorAll('.story [role=tab]')].find((tab) => tab.textContent.includes('Dino Valley')).click();
+        await new Promise((done) => setTimeout(done, 200));
+        const boxes = (selector) => [...document.querySelectorAll(selector)].map((one) => one.getBoundingClientRect());
+        const buttons = boxes('.story__turn, .story__read, .story__circle .story__who');
+        const middle = (box) => [box.left + box.width / 2, box.top + box.height / 2];
+        const on = ([x, y]) => buttons.some((box) => x > box.left && x < box.right && y > box.top && y < box.bottom);
+        return boxes('.story__crowd .story__who').flatMap((box, i) => (on(middle(box)) && middle(box)[1] < innerHeight ? [i] : [])).slice(0, 4);
+      });
+      let [stayed, tried] = [0, 0];
+      for (const which of over.length ? over : [0]) {
+        if (!(await book()).listed) { await press('.story__list'); await h.wait(700); }
+        const name = await W((i) => document.querySelectorAll('.story__crowd .story__who')[i].querySelector('.story__called').textContent, which);
+        quick.push(await tapTwice('.story__crowd .story__who', which));
+        await h.wait(700);
+        tried++;
+        if ((await book()).name?.startsWith(name)) stayed++;
+      }
+      check(`and two on a face in it lead to its page and no further (${stayed} of ${tried}, ${over.length} of them over a button of the page)`, stayed === tried);
+      quick.push(await tapTwice('.story__read'));
+      await h.wait(400);
+      check('two on "Read to me" do not stop it again', (await book()).button === 'Stop');
+      await h.wait(400);
+      await press('.story__read');
+      h.log(`  between two taps were ${quick.map(Math.round).join(', ')} ms`);
+      const { number } = await book();
+      await h.wait(400);
+      for (let i = 0; i < 14; i++) { await page.keyboard.down('ArrowRight'); await h.wait(60); }
+      await page.keyboard.up('ArrowRight');
+      check('a key that is held down turns one page', (await book()).number === number + 1);
+      await said();
     },
 
     async read() {
@@ -178,12 +243,23 @@ module.exports = async (page, h) => {
       await said();
       await h.wait(900);
       check('and Stop stops', (await said()).length === 0 && (await book()).now === null && (await book()).button === 'Read to me');
+      // The screen goes off while the next page is about to be read.
+      await press('.story__read');
+      await h.wait(250);
+      await press('.story__turn--next');
+      await h.wait(100);
+      const screen = (is) => W((is) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => is }); document.dispatchEvent(new Event('visibilitychange')); }, is);
+      await screen('hidden');
+      await said();
+      await h.wait(1800);
+      check('nothing is said while the screen is off', (await said()).length === 0 && (await book()).button === 'Read to me');
+      await screen('visible');
       await press('.story__read');
       await h.wait(300);
       await press('.story__list');
       await h.wait(100);
       await said();
-      await h.wait(700);
+      await h.wait(800);
       check('the list of everybody is quiet', (await said()).length === 0);
       await press('.story__list');
       check('and back at the page it is read again', await until((lines) => window.__SAID__.length > lines, heard, 5000));
@@ -226,8 +302,16 @@ module.exports = async (page, h) => {
       await h.wait(300);
       const luna = await book();
       check(`the keyboard goes on from the name: ${luna.focus}`, luna.focus === luna.name && !luna.listed);
+      await h.wait(400);
+      await page.keyboard.press('ArrowRight');
+      await h.wait(400);
+      const after = await book();
+      check(`and stays with the name as the page is turned: ${after.focus}`, after.focus === after.name && after.name !== luna.name);
+      check('which nobody is told twice', luna.status === '' && after.status === '');
+      await page.keyboard.press('ArrowLeft');
+      await h.wait(400);
       await press('.story__list');
-      await h.wait(200);
+      await h.wait(700);
       check('the list opens where the book is', (await book()).isle === 'Stardust Moon');
       await press('.story__list');
       await h.wait(200);
@@ -241,6 +325,7 @@ module.exports = async (page, h) => {
       await h.wait(400);
       const to = await book();
       check(`the best friend's face leads to their page: ${from}, ${to.page}`, to.page !== from && to.focus === to.name);
+      await h.wait(400);
       await friend[touch ? 'tap' : 'click']();
       await h.wait(400);
       check('whose best friend it is, too', (await book()).page === from);
@@ -372,6 +457,8 @@ module.exports = async (page, h) => {
     },
 
     async again() {
+      // Whether or not the part that reads about Olive was played before this one.
+      await W(() => window.__WONDER__.progress.getState().readStory('olive'));
       const before = await book();
       await page.reload({ waitUntil: 'load' });
       await page.waitForFunction(() => window.__WONDER__?.game.getState().worldReady, null, { timeout: 120000 });
@@ -386,20 +473,35 @@ module.exports = async (page, h) => {
       check('but after eight seconds it is', await until(() => window.__WONDER__.progress.getState().book.read.includes('mimi'), null, 5000));
     },
 
-    async lost() {
+    async offline() {
       await page.reload({ waitUntil: 'load' });
       await page.waitForFunction(() => window.__WONDER__?.game.getState().worldReady, null, { timeout: 120000 });
       await fresh();
       await h.wait(1500);
-      await page.route(/\.js(\?|$)/, (route) => route.abort());
+      await page.context().setOffline(true);
       await press('.menu__stories');
-      check('a book that does not come says so', await until(() => /did not come/.test(document.querySelector('dialog[open] .story--closed')?.textContent ?? ''), null, 10000));
-      await shot('lost');
-      await page.locator('dialog[open] button', { hasText: 'Try again' })[touch ? 'tap' : 'click']();
-      check('asked again without internet it says so again', await until(() => /did not come/.test(document.querySelector('dialog[open] .story--closed')?.textContent ?? ''), null, 10000));
-      await page.unroute(/\.js(\?|$)/);
-      await page.locator('dialog[open] button', { hasText: 'Try again' })[touch ? 'tap' : 'click']();
-      check('and with it the book opens', await there());
+      check('the book opens without internet too', await there());
+      const at = (await book()).page;
+      await page.keyboard.press('ArrowRight');
+      check('and is leafed through', await until((before) => { const now = document.querySelector('.story__name')?.textContent; return !!now && window.__WONDER__.progress.getState().book.page !== before; }, at, 5000));
+      check('with its pictures', await stands());
+      await page.keyboard.press('Escape');
+      await gone();
+      await page.context().setOffline(false);
+    },
+
+    // Last of all, since nothing is left after it.
+    async over() {
+      await W(() => { const { game, progress } = window.__WONDER__; game.getState().resetProgress(); progress.getState().readStory('olive'); game.getState().openPanel('grownups'); });
+      const startOver = () => W(() => { const button = [...document.querySelectorAll('dialog[open] .sheet__body button')].find((one) => one.textContent.trim() === 'Start over'); const can = !!button && !button.disabled; button?.click(); return can; });
+      await until(() => !!document.querySelector('dialog[open] .sheet__body'), null, 5000);
+      check('whoever has only read can start over as well', await startOver());
+      await until(() => !!document.querySelector('dialog[open] [value=reset]'), null, 5000);
+      await press('dialog[open] [value=reset]');
+      check('and nobody has been read about then', await until(() => window.__WONDER__.progress.getState().book.read.length === 0, null, 5000));
+      await until(() => !!document.querySelector('.menu__stories') && !document.querySelector('dialog[open]'), null, 5000);
+      await openOnTitle();
+      check(`and the book opens at its first page: ${(await book()).name}`, (await book()).number === 1);
       await page.keyboard.press('Escape');
       await gone();
     },
@@ -408,7 +510,7 @@ module.exports = async (page, h) => {
   for (const part of parts) {
     h.log(`${part}:`);
     // Whatever part is played first finds the book open, but for those that open it themselves.
-    if (!['open', 'pause', 'taken', 'refused', 'still', 'again', 'lost'].includes(part) && !(await book()).open) await openOnTitle();
+    if (!['open', 'pause', 'taken', 'refused', 'still', 'again', 'offline', 'over'].includes(part) && !(await book()).open) await openOnTitle();
     await play[part]();
   }
   if (wrong.length) throw new Error(`${wrong.length} not as it should be: ${wrong.join('; ')}`);

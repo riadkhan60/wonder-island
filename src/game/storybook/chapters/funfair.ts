@@ -5,7 +5,7 @@ export const FUNFAIR = chapter("funfair", [
     who: "vera",
     kind: "Bat",
     says: "Swoop, swoop!",
-    loves: "her five, all in a row",
+    loves: "her five batlings, all in a row",
     goodAt: "telling stories upside down",
     friend: "luna",
     fact: "Bats are the only furry animals that can really fly.",
@@ -62,7 +62,7 @@ export const FUNFAIR = chapter("funfair", [
     title: "Up the Slide",
     story: `
       Everybody goes up the stairs and down the slide.
-      Velvet flew up the slide and walked down the stairs.
+      Velvet flew up beside the slide and walked down the stairs.
       On every step she met somebody.
       "Excuse me," said Velvet. "Excuse me. What a lovely hat."
 
@@ -70,7 +70,7 @@ export const FUNFAIR = chapter("funfair", [
       Everybody else said, "Wheee!" and that was all.
       "Which way is better?" asked Milo.
       "Up is faster," said Velvet. "But down is nicer. You meet people."`,
-    scene: ["helter", "lime", "@tilly", "@wilf"],
+    scene: ["helter", "lime", "@dottie", "@wilf"],
   },
   {
     who: "echo",
@@ -107,9 +107,9 @@ export const FUNFAIR = chapter("funfair", [
     goodAt: "leaving a mark",
     friend: "smudge",
     fact: "Baby bats are called pups. In a cave full of thousands, each mother finds her own.",
-    title: "The Black Spot",
+    title: "The Purple Spot",
     story: `
-      There was a black spot in the grassy dish.
+      There was a purple spot in the grassy dish.
       "Somebody spilled ink," said Tulip, and fetched a cloth.
       She rubbed it, and it giggled.
       She rubbed again, and it rolled over.
@@ -117,7 +117,7 @@ export const FUNFAIR = chapter("funfair", [
 
       She fetched a bucket.
       Then the spot opened two eyes and two wings, and sat on her nose.
-      "I was having a nap," said Inky.
+      "I was taking a nap," said Inky.
       "I beg your pardon," said Tulip.
       "You were just getting to my ears," said Inky. "Please go on."`,
     scene: ["hoopTent", "lime", "@tulip", "bush"],
@@ -132,8 +132,8 @@ export const FUNFAIR = chapter("funfair", [
     fact: "The smallest bat in the world weighs less than a penny.",
     title: "Something Glittered",
     story: `
-      Something glittered under the coaster.
-      It was a silver button, and it was Leo's.
+      Something glittered behind the stage.
+      It was a gold button, and it was Leo's.
       Something glittered beside the lake. It was a spoon.
       That was Freddie's, or somebody else's.
       Tinsel brought them all back, one after another.
@@ -156,7 +156,7 @@ export const FUNFAIR = chapter("funfair", [
     title: "The Ball with a Scarf",
     story: `
       Kiri was playing golf, and she needed a ball.
-      There lay a big round one with a scarf round it. How practical, thought Kiri.
+      There lay a big round one with a scarf round it. How handy, thought Kiri.
       She gave it a push. "Oh!" said the ball, and rolled away.
       It rolled round the lake and up a small hill, and down the other side.
       "Sorry!" it called. "Excuse me! Sorry!"
@@ -171,14 +171,14 @@ export const FUNFAIR = chapter("funfair", [
     kind: "Possum",
     says: "Swing-a-ling!",
     loves: "the top of the coaster, where it goes quiet",
-    goodAt: "playing asleep",
+    goodAt: "falling over softly",
     friend: "pepper",
-    fact: "When a possum gets a fright, it falls over and looks as if it were fast asleep.",
+    fact: "When a possum gets very scared, it falls over and looks as if it were fast asleep.",
     title: "Posy Is Not Asleep",
     story: `
-      When Posy gets a fright, she falls over and is fast asleep. She can't help it.
+      When Posy gets scared, she falls over and is fast asleep. She can't help it.
       Pepper honked. Plop, there lay Posy.
-      A balloon went off. Plop.
+      A balloon popped. Plop.
       Somebody said, "Surprise!" and that was her whole birthday.
 
       So the next year they did it differently.
@@ -194,7 +194,7 @@ export const FUNFAIR = chapter("funfair", [
     who: "kiri",
     kind: "Kiwi",
     says: "Kee-wee!",
-    loves: "a green with dew on it",
+    loves: "short grass with dew on it",
     goodAt: "looking very closely",
     friend: "ozzie",
     fact: "A kiwi has its nostrils at the very tip of its beak. No other bird has them there.",
@@ -205,7 +205,7 @@ export const FUNFAIR = chapter("funfair", [
       There was a ladder in the way.
       It was as long as a match, and an ant was carrying it.
       Behind her came another ant with a bucket.
-      "We shall be finished by Thursday," said the first ant.
+      "We will be finished by Thursday," said the first ant.
 
       So Kiri put up a small flag. It says, Please go round.
       It is Thursday now.
@@ -216,7 +216,7 @@ export const FUNFAIR = chapter("funfair", [
     who: "tulip",
     kind: "Tapir",
     says: "Wuffle, wuffle!",
-    loves: "tulips, for the smell and for lunch",
+    loves: "tulips, for the smell and for the color",
     goodAt: "catching things with her nose",
     friend: "greta",
     fact: "A baby tapir has stripes and spots like a little watermelon. It loses them when it grows up.",
@@ -243,12 +243,12 @@ export const FUNFAIR = chapter("funfair", [
     loves: "a wheel that stops gently",
     goodAt: "keeping calm for others",
     friend: "polly",
-    fact: "A wombat's droppings are square, like little blocks. So they do not roll away.",
+    fact: "A wombat's droppings look like little blocks. No other animal makes them like that.",
     title: "A Quarter of the Way Up",
     story: `
       "I would like to go on the big wheel," said Pippa, "but not high."
       "Then we will go a quarter of the way," said Wallace.
-      He turned the handle very slowly.
+      The big wheel began to turn, very slowly.
       At a quarter she could see the lake. At a quarter she was not afraid at all.
       "A bit more," said Pippa.
 

@@ -5,7 +5,7 @@ import { ABOUT, practices, unlockSummary, worldSummary } from "@/game/config/abo
 import { numberWord } from "@/game/logic/narration";
 import { deviceStorage } from "@/game/state/deviceStorage";
 import { useGameStore } from "@/game/state/gameStore";
-import { hasSavedProgress, useProgressStore } from "@/game/state/progressStore";
+import { hasAnythingSaved, useProgressStore } from "@/game/state/progressStore";
 import { useSettingsStore } from "@/game/state/settingsStore";
 import { ALL_WORLDS } from "@/game/world/worlds";
 import { WorldSticker, worldTone } from "../art/Stickers";
@@ -22,7 +22,7 @@ const HOW_MANY_WORLDS = numberWord(ALL_WORLDS.length);
 export function GrownUpsPanel() {
   const closePanel = useGameStore((state) => state.closePanel);
   const openPanel = useGameStore((state) => state.openPanel);
-  const hasProgress = useProgressStore((state) => hasSavedProgress(state.progress));
+  const canStartOver = useProgressStore(hasAnythingSaved);
   const openWorlds = useSettingsStore((state) => state.openWorlds);
   const updateSettings = useSettingsStore((state) => state.update);
   const titleId = useId();
@@ -101,20 +101,24 @@ export function GrownUpsPanel() {
           <TouchHints />
           <p>In Sparkle Reef Milo swims: hold Space or the jump button to swim up, and let go to sink slowly.</p>
           <p>The game pauses by itself when the screen is switched off or another app is opened.</p>
+          <p>
+            Everybody&rsquo;s Storybook has a page for every animal: a picture, a few facts and a little story, which it can
+            read aloud. It is on the title screen and on the pause card, and all of its pages are open from the start.
+          </p>
 
           <h2 className="sheet__heading">Saved adventure</h2>
           {deviceStorage.keepsAfterClosing ? (
             <p>
-              Stars, stickers and settings are remembered on this device. Clearing the browser&rsquo;s site data also
-              clears them.
+              Stars, stickers, settings and what was read in the storybook are remembered on this device. Clearing the
+              browser&rsquo;s site data also clears them.
             </p>
           ) : (
             <p>
-              This browser is not letting the game save, so stars, stickers and settings are kept only until this
-              page is closed. Private windows and blocked site data are the usual reasons.
+              This browser is not letting the game save, so stars, stickers, settings and what was read in the storybook
+              are kept only until this page is closed. Private windows and blocked site data are the usual reasons.
             </p>
           )}
-          <Button tone="cloud" disabled={!hasProgress} onClick={() => openPanel("confirm-reset")}>
+          <Button tone="cloud" disabled={!canStartOver} onClick={() => openPanel("confirm-reset")}>
             <Icon name="restart" />
             Start over
           </Button>
@@ -152,7 +156,8 @@ export function ConfirmReset() {
     <Modal titleId={titleId} dismiss="closerequest" onClose={onClose}>
       <ModalCard titleId={titleId} title="Start over?" icon="restart" tone="coral">
         <p className="sheet__text">
-          Every star and sticker goes back to the island, and Milo starts from the beginning. This cannot be undone.
+          Every star and sticker goes back to the island, the storybook forgets what was read, and Milo starts from the
+          beginning. This cannot be undone.
         </p>
         <form method="dialog" className="sheet__actions">
           <Button type="submit" value="keep" tone="leaf" size="lg" data-autofocus>

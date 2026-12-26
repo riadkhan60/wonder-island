@@ -76,7 +76,7 @@ const HIDING_HINTS: Record<string, string> = {
   scoot: "Scoot hides behind the house in the east, across the race track.",
   rally: "Rally plays behind the house in the south-west, past the garage.",
   bolt: "Bolt hides behind the house in the north, by the canyon wall.",
-  whizz: "Whizz loves the big bouncy tyre, just west of Arlo and his skittles.",
+  whizz: "Whizz loves the big bouncy tire, just west of Arlo and his skittles.",
   birch: "Birch plays just past the digger shed, west of your hut.",
   willow: "Willow plays far in the west, past the sand pile in the quarry.",
   rowan: "Rowan plays across the stream, east of the singing pipes.",

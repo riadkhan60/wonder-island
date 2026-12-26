@@ -16,7 +16,7 @@ import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { CITY_GAMES, type CityGameId, type LittleKind, type NpcId } from "@/game/world/types";
 import { byTouch, STANDING } from "@/test/cityGames";
-import { audio, AudioManager, SFX_IDS, SOUND_NAMES, type SfxId } from "./audio";
+import { audio, AudioManager, SFX_IDS, SOUND_NAMES, type Player, type SfxId } from "./audio";
 import { answersCityCall, settlesCityCall } from "./citySounds";
 import { connectAudio, sayingTime, talking } from "./director";
 import { voice } from "./voice";
@@ -126,7 +126,7 @@ describe("the sounds of Cogwheel City", () => {
     const loud = new Map<string, number>();
     const manager = new AudioManager({
       read: () => Promise.resolve(null),
-      createPlayer: (name) => ({ play: () => 1, stop: () => undefined, volume: (volume) => loud.set(name, volume), rate: () => undefined, fade: () => undefined, unload: () => undefined }),
+      createPlayer: (name) => ({ play: () => 1, stop: () => undefined, volume: ((volume: number) => loud.set(name, volume)) as Player["volume"], rate: () => undefined, fade: () => undefined, state: () => "loaded", once: () => undefined, unload: () => undefined }),
       mute: () => undefined,
     });
     manager.embed(Object.fromEntries(SOUND_NAMES.map((name) => [name, name])));

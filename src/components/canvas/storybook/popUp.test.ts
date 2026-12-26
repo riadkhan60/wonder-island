@@ -2,13 +2,15 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { PAGES, pageOf } from "@/game/storybook/pages";
 import { cutOutOf, thingOf } from "@/game/storybook/things";
-import { PopUp } from "./popUp";
+import { LAND, PopUp, type Paints } from "./popUp";
 import { HOP, groundAt } from "./scene";
 
 const FRAME = 1 / 60;
 const page = pageOf("dottie");
 const things = page.scene.filter((prop) => prop !== null).length;
-const open = (options: Partial<ConstructorParameters<typeof PopUp>[1]> = {}, who = page) => new PopUp(who, { still: false, blob: null, ...options });
+/** Paints as a drawing surface has them: with a dark spot to lay under everything, or with real shadows. */
+const paintsWith = (spot: THREE.Material | null = null): Paints => ({ solid: new THREE.MeshLambertMaterial({ vertexColors: true }), land: new THREE.MeshLambertMaterial(), spot });
+const open = (options: Partial<ConstructorParameters<typeof PopUp>[1]> = {}, who = page) => new PopUp(who, { still: false, paints: paintsWith(), ...options });
 const parts = (pop: PopUp) => pop.object.children.length;
 /** Goes on until nothing moves any more; how many frames that took. */
 function settle(pop: PopUp): number {
@@ -22,6 +24,8 @@ const meshes = (object: THREE.Object3D) => {
   });
   return all;
 };
+/** Whether it can be seen: it and all that it is in. */
+const shown = (one: THREE.Object3D | null): boolean => one === null || (one.visible && shown(one.parent));
 /** Everything as it stands, as numbers. */
 const pose = (pop: PopUp) => {
   pop.object.updateMatrixWorld(true);
@@ -57,7 +61,7 @@ describe("a picture that stands up out of the page", () => {
 
   it("comes up one after another, and nothing is seen lying there before", () => {
     const pop = open();
-    const up = () => pop.object.children.slice(1).filter((child) => child.children[0].visible);
+    const up = () => pop.object.children.slice(1).filter((child) => shown(child.children[0]));
     let before = 0;
     let waited = false;
     while (pop.advance(FRAME)) {
@@ -89,6 +93,17 @@ describe("a picture that stands up out of the page", () => {
     }
     expect(still.advance(FRAME)).toBe(false);
     expect(pose(still)).toEqual(pose(moving));
+  });
+
+  it("stands on white ground where the story is told in the snow, on whatever island", () => {
+    const snowy = PAGES.filter((one) => one.snowy);
+    expect(snowy.length).toBeGreaterThan(2);
+    for (const one of snowy) {
+      const paints = paintsWith();
+      open({ paints }, one);
+      expect(LAND[one.world], one.who).not.toBe(LAND.snow);
+      expect(`#${paints.land.color.getHexString()}`, one.who).toBe(LAND.snow);
+    }
   });
 
   it("hops when it is asked to, and stands still again afterwards", () => {
@@ -144,24 +159,52 @@ describe("a picture that stands up out of the page", () => {
   });
 
   it("throws shadows, or lays a soft dark spot under everything that stands on the ground", () => {
-    const blob = new THREE.MeshBasicMaterial();
-    const [shadows, spots] = [open(), open({ blob })];
+    const spot = new THREE.MeshBasicMaterial();
+    const [shadows, spots] = [open(), open({ paints: paintsWith(spot) })];
     settle(shadows);
     settle(spots);
-    expect(meshes(shadows.object).some((mesh) => mesh.material === blob)).toBe(false);
+    expect(meshes(shadows.object).some((mesh) => mesh.material === spot)).toBe(false);
     expect(meshes(shadows.object).filter((mesh) => mesh.castShadow).length).toBeGreaterThanOrEqual(things + 1);
-    expect(meshes(spots.object).filter((mesh) => mesh.material === blob)).toHaveLength(things + 1);
+    expect(meshes(spots.object).filter((mesh) => mesh.material === spot)).toHaveLength(things + 1);
     expect(meshes(spots.object).some((mesh) => mesh.castShadow)).toBe(false);
   });
 
+  it("lays the dark spot under something when that begins to stand up, not before", () => {
+    const pop = open({ paints: paintsWith(new THREE.MeshBasicMaterial()) });
+    let waited = false;
+    while (pop.advance(FRAME)) {
+      for (const place of pop.object.children.slice(1)) {
+        const seen = meshes(place).map(shown);
+        expect(new Set(seen).size, place.name).toBe(1);
+        waited ||= !seen[0];
+      }
+    }
+    expect(waited).toBe(true);
+  });
+
+  it("is painted with nothing but the paints it is given, and leaves them good for the next page", () => {
+    const paints = paintsWith(new THREE.MeshBasicMaterial());
+    const all = [paints.solid, paints.land, paints.spot!];
+    let given = 0;
+    for (const paint of all) paint.addEventListener("dispose", () => given++);
+    for (const who of ["milo", "penny"]) {
+      const pop = open({ paints }, pageOf(who));
+      settle(pop);
+      expect(new Set(meshes(pop.object).map(({ material }) => material))).toEqual(new Set(all));
+      expect(`#${paints.land.color.getHexString()}`).toBe(LAND[pageOf(who).world]);
+      pop.dispose();
+    }
+    expect(given).toBe(0);
+  });
+
   it("has its spots on the ground, not in it, and none under what hangs in the air", () => {
-    const blob = new THREE.MeshBasicMaterial();
+    const dark = new THREE.MeshBasicMaterial();
     const hangs = (world: (typeof page)["world"], prop: string | null) => prop !== null && !prop.startsWith("@") && (cutOutOf(prop) ?? thingOf(world, prop))!.up > 0;
     const airy = PAGES.find(({ scene, world }) => scene.some((prop) => hangs(world, prop)))!;
-    const pop = open({ blob }, airy);
+    const pop = open({ paints: paintsWith(dark) }, airy);
     settle(pop);
     pop.object.updateMatrixWorld(true);
-    const spots = meshes(pop.object).filter((mesh) => mesh.material === blob);
+    const spots = meshes(pop.object).filter((mesh) => mesh.material === dark);
     expect(spots).toHaveLength(airy.scene.filter((prop) => prop !== null && !hangs(airy.world, prop)).length + 1);
     for (const spot of spots) {
       const { x, y, z } = new THREE.Vector3().setFromMatrixPosition(spot.matrixWorld);
@@ -182,16 +225,12 @@ describe("a picture that stands up out of the page", () => {
           geometry.addEventListener("dispose", () => gone.add(geometry));
         });
       watch();
-      // The ground is painted anew for each page; everything else is in the colors the whole game shares.
-      let paint = 0;
-      (meshes(pop.object)[0].material as THREE.Material).addEventListener("dispose", () => paint++);
       for (let i = 0; i < frames; i++) {
         pop.advance(FRAME);
         watch();
       }
       pop.dispose();
       expect(gone.size).toBe(seen.size);
-      expect(paint).toBe(1);
       expect(pop.object.children).toHaveLength(0);
       // Whoever still asks gets nothing more.
       expect(pop.advance(FRAME)).toBe(false);

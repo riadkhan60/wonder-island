@@ -5,7 +5,7 @@ import { spokenPieces } from "@/game/storybook/spoken";
 
 /** The device's voice, as much of it as the book needs. */
 export interface Reader {
-  read(pieces: readonly string[], listener?: Listener): void;
+  read(pieces: readonly string[], listener?: Listener, after?: number): void;
   stop(): void;
 }
 
@@ -26,7 +26,6 @@ export class ReadAloud {
   private state: Reading = SILENT;
   /** Whoever has asked to be read to is read the next page as well. */
   private goesOn = false;
-  private waiting: ReturnType<typeof setTimeout> | undefined;
   private readonly listeners = new Set<() => void>();
 
   constructor(
@@ -50,10 +49,7 @@ export class ReadAloud {
     const { goesOn } = this;
     this.hush();
     this.page = page;
-    if (!goesOn) return;
-    this.goesOn = true;
-    this.tell({ reading: true, piece: null });
-    this.waiting = setTimeout(() => this.read(page), PICTURE_FIRST_MS);
+    if (goesOn) this.read(page, PICTURE_FIRST_MS);
   }
 
   /** The button: reads the open page, or stops. */
@@ -74,26 +70,26 @@ export class ReadAloud {
     this.page = null;
   }
 
-  private read(page: Page): void {
+  /** The voice waits as well, and not the book: so whatever stops the voice stops what it is about to say, too. */
+  private read(page: Page, after = 0): void {
     const pieces = spokenPieces(page);
+    this.goesOn = true;
+    this.tell({ reading: true, piece: null });
     this.voice.read(
       pieces.map(({ text }) => text),
       {
-        onPiece: (index) => {
-          this.goesOn = true;
-          this.tell({ reading: true, piece: pieces[index].id });
-        },
+        onPiece: (index) => this.tell({ reading: true, piece: pieces[index].id }),
         onEnd: (whole) => {
           this.goesOn = whole;
           this.tell(SILENT);
           if (whole) this.onRead(page.who);
         },
       },
+      after,
     );
   }
 
   private hush(): void {
-    clearTimeout(this.waiting);
     this.voice.stop();
     this.goesOn = false;
     this.tell(SILENT);

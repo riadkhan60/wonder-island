@@ -32,7 +32,7 @@ export const JUNGLE = chapter("jungle", [
     loves: "the top of the waterfall",
     goodAt: "running down hills",
     friend: "zip",
-    fact: "A capybara can stay under water for five minutes.",
+    fact: "A capybara can stay under water for up to five minutes.",
     title: "The Race with the Leaf",
     story: `
       Splish put a leaf into the water at the top of the waterfall.
@@ -40,8 +40,8 @@ export const JUNGLE = chapter("jungle", [
       At the bottom the leaf had been waiting for a long time.
 
       She tried a red leaf, and she tried a yellow one. It was always the same.
-      So she sent Drip down first.
-      "Tell the leaf not to start without me," said Splish.
+      So she sent Drip down the path first.
+      "Tell the leaf not to go on without me," said Splish.
       And it did not, because Drip was sitting on it.`,
     scene: ["palm", "tree", "boulder", "@drip"],
   },
@@ -53,7 +53,7 @@ export const JUNGLE = chapter("jungle", [
     goodAt: "teaching parrots",
     friend: "puddle",
     fact: "Capybaras have a little skin between their toes, like ducks. It helps them swim.",
-    title: "What the Parrots Learned",
+    title: "Only the Beginning",
     story: `
       Splash taught the parrots a tune. Plink, plonk, plink.
       By noon they could sing it.
@@ -121,7 +121,7 @@ export const JUNGLE = chapter("jungle", [
       It took him under the first rope bridge, and under the second.
       "Shh," said the frogs. "Shh," said the leaves.
 
-      At the bottom stood Lulu, and lifted him out.
+      Lulu walked along beside him, and at the end she lifted him out.
       "I dreamed I was a boat," said Sploosh.
       "Did you?" said Lulu. "And where did you go?"
       "Here," said Sploosh.`,
@@ -203,14 +203,14 @@ export const JUNGLE = chapter("jungle", [
     loves: "the hour between two naps",
     goodAt: "being just in time",
     friend: "tilly",
-    fact: "Sloths are so slow that green algae grow in their fur, as if they were a pond.",
+    fact: "A sloth is so slow that green algae grow in its fur, as if it were a pond.",
     title: "Breakfast at Seven",
     story: `
       Lulu asked Sasha to come to breakfast at seven o'clock.
       At seven o'clock Sasha set out.
       At nine o'clock she had reached the next branch.
       At noon she stopped to look at a snail, and it passed her.
-      At four o'clock she had a nap, because it was four o'clock.
+      At four o'clock she took a nap, because it was four o'clock.
       All night long she climbed down the big kapok tree, and the stars went by much faster than she did.
 
       "Good morning," said Lulu at the warm pool. "Just in time!"

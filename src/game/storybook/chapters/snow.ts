@@ -5,7 +5,7 @@ export const SNOW = chapter("snow", [
     who: "penny",
     kind: "Penguin",
     says: "Hello, hello! Brr!",
-    loves: "hide-and-seek, and cocoa afterwards",
+    loves: "hide-and-seek, and cocoa afterward",
     goodAt: "looking in all the wrong places on purpose",
     friend: "dottie",
     fact: "Penguins cannot fly through the air, but under water they beat their wings as if they were flying.",
@@ -41,7 +41,7 @@ export const SNOW = chapter("snow", [
 
       Then he wanted to get down.
       "Hmm," said Flip.
-      He sat on the edge and slid. Wheee!
+      He sat on the edge and slid. Wheee! And Mother caught him.
       Since then, all his towers have a slide on one side.`,
     scene: ["tallPine", "snowman", "iceBlock", "@penny"],
   },
@@ -52,10 +52,11 @@ export const SNOW = chapter("snow", [
     loves: "wind from behind",
     goodAt: "sliding standing up",
     friend: "gust",
-    fact: "Penguins huddle together to keep warm, and take turns at standing in the middle.",
+    fact: "Emperor penguins huddle together to keep warm, and take turns standing in the middle.",
     title: "Across the Frozen Lake",
     story: `
-      Flap wanted to walk across the frozen lake.
+      Mother had tried the ice, and it was very thick.
+      So Flap set out across the frozen lake.
       She took two steps, and slid back three.
       She took three steps, and slid back two.
       So she opened her wings and waited.
@@ -80,10 +81,10 @@ export const SNOW = chapter("snow", [
       So Flop did the talking for both of them.
       "How are you?" asked Flop.
       "A little cold," said Flop, in a deep voice.
-      "Would you like my scarf?"
+      "Would you like my scarf as well?"
       "Oh, yes, please."
 
-      When Penny came, she found a snowman in a pink scarf and a chick with a red nose.
+      When Penny came, she found a snowman in two scarves and a chick with a red nose.
       "He says I can come back tomorrow," said Flop.`,
     scene: ["pine", "igloo", "snowman", "@penny"],
   },
@@ -94,7 +95,7 @@ export const SNOW = chapter("snow", [
     loves: "winter berries in warm milk",
     goodAt: "counting, as long as nobody says a number",
     friend: "juno",
-    fact: "A fox can hear a mouse that is moving about under the deep snow.",
+    fact: "A fox can hear a mouse that is moving around under the deep snow.",
     title: "Finn Loses Count",
     story: `
       "One berry, two berries, three berries," said Finn.
@@ -125,12 +126,12 @@ export const SNOW = chapter("snow", [
       The small one is for small fish, the medium one for medium fish and the big one for big fish.
 
       One morning the big bucket was gone.
-      Wally looked behind the ice. He looked under his hat.
+      Wally looked behind the ice. He looked inside the igloo.
       Then he heard a splish, a splash and three small voices singing.
 
-      The chicks were having a bath in it.
+      The chicks were taking a bath in it.
       "Ho ho!" said Wally. "That is right. Three small ones make one big one."
       And he scrubbed their backs with his whiskers.`,
-    scene: ["igloo", "tallPine", "@flip", "@flop", "*soap"],
+    scene: ["igloo", "@flap", "@flip", "@flop", "*soap"],
   },
 ]);

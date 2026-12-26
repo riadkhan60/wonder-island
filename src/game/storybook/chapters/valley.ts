@@ -37,7 +37,7 @@ export const VALLEY = chapter("valley", [
       Zig goes left, then right, then left again, and needs three hundred.
 
       "You are late," said Zag.
-      "I saw a snail," said Zig. "I saw an egg with blue spots. I saw a fern that looks like Rory."
+      "I saw a snail," said Zig. "I saw an egg with pink spots. I saw a fern that looks like Rory."
       Zag looked back along his own straight line.
       "I saw the lake," he said.
       The next day they both went left.`,
@@ -74,7 +74,7 @@ export const VALLEY = chapter("valley", [
     fact: "Some dinosaurs walked through mud, and the mud turned to stone. You can still see their footprints.",
     title: "How to Make a Splash",
     story: `
-      You need one lake and one Zip.
+      You need one lake, one Zip and one mother who has said yes.
       First, take ten steps back.
       Next, look at the lake as if you were not going to do anything.
       Then run, and shout, "Look out!"
@@ -142,11 +142,11 @@ export const VALLEY = chapter("valley", [
 
       She looked behind the pillars. She swished through all the ferns.
       At last she found it under the arch, full of rain.
-      A small bird was having a bath in it.
+      A small bird was taking a bath in it.
       Stella did not say, "That is mine."
       She set her own half down beside it and waited until it had rained again.
 
-      Now two birds can have a bath at the same time.
+      Now two birds can take a bath at the same time.
       "There," said Stella. "They do belong together."`,
     scene: ["arch", "giantFern", "egg", "flower"],
   },
@@ -187,7 +187,7 @@ export const VALLEY = chapter("valley", [
       Benny opened his mouth for the last one.
       "Good morning," said the leaf.
 
-      It was a green butterfly, and it had been asleep.
+      It was a butterfly, folded up like a leaf, and it had been asleep.
       Benny shut his mouth again, very slowly.
       He held the branch still until the butterfly had finished yawning.
 

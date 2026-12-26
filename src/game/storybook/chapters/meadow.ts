@@ -47,7 +47,7 @@ export const MEADOW = chapter("meadow", [
     who: "tickle",
     kind: "Hoglet",
     says: "Hee-hee!",
-    loves: "hay in her toes",
+    loves: "hay between her toes",
     goodAt: "making anybody laugh",
     friend: "whisker",
     fact: "Baby hedgehogs are born with their first soft spines hidden under their skin.",
@@ -80,7 +80,7 @@ export const MEADOW = chapter("meadow", [
       "Peek!" said the nose.
       It was Sadie's.
 
-      They went round the tree eleven times that way, and neither of them caught the other.
+      They went round the tree nine times that way, and neither of them caught the other.
       It was the best afternoon of the whole week.`,
     scene: ["windmill", "maple", "appleTree", "@sadie"],
   },
@@ -96,7 +96,7 @@ export const MEADOW = chapter("meadow", [
     story: `
       Sadie hid forty acorns, each in a place of its own.
       Then she made a list, so that she would not forget.
-      A is under the apple tree. B is by the bridge.
+      Number one is under the apple tree. Number two is by the bridge.
       When the list was finished, she hid it.
 
       In winter she could not find the list.
@@ -116,12 +116,12 @@ export const MEADOW = chapter("meadow", [
     goodAt: "finding things in the dark",
     friend: "digby",
     fact: "A raccoon can find its supper in muddy water without looking. It feels for it with its clever paws.",
-    title: "The Cleanest Pumpkin in the Meadow",
+    title: "The Raccoon in the Pumpkin",
     story: `
       Rosie carried a muddy pumpkin to the brook and washed it.
       She scrubbed it, she dried it and she polished it with her bandana.
       At last it was so shiny that there was a raccoon in it.
-      "Hello," said Rosie, and put her bandana straight.
+      "Hello," said Rosie, and straightened her bandana.
 
       Sadie came along and combed her tail in front of it.
       Hattie came and looked at her apple.

@@ -388,9 +388,24 @@
     }
   }
 
-  @media (max-width: 19.5rem) {
+  /* No room for its words, in a low window or with big letters: its picture says what it does. */
+  @media (max-width: 19.5rem), (min-aspect-ratio: 5/4) and (max-height: 34rem) {
+    .story__read {
+      padding: 0;
+      border-radius: 50%;
+    }
+
+    .story__read span {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
     .story__read .icon {
-      display: none;
+      inline-size: 1.9rem;
+      block-size: 1.9rem;
     }
   }
 
@@ -564,51 +579,6 @@
   }
 
   /* ------------------------------------------------------------------------
-   * Before it opens: the cover alone
-   * --------------------------------------------------------------------- */
-  .story--closed {
-    grid-template: none / minmax(0, 1fr);
-    place-content: center;
-    justify-items: center;
-    gap: 1rem;
-    padding: 2rem;
-    color: #fff;
-    text-align: center;
-  }
-
-  .story__book {
-    margin: 0;
-    font-size: 2.1rem;
-    font-weight: 700;
-    line-height: 1.1;
-  }
-
-  .story__emblem.icon {
-    inline-size: 5.5rem;
-    block-size: 5.5rem;
-    color: var(--color-lilac);
-  }
-
-  .story__wait {
-    margin: 0;
-    font-size: 1.2rem;
-    text-wrap: balance;
-  }
-
-  .story__choices {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.8rem 1rem;
-    margin-block-start: 0.6rem;
-  }
-
-  /* Most often it opens at once, and there is nothing to read. */
-  .story--closed:not([data-lost]) :is(.story__wait, .story__choices) {
-    animation: story-late 1ms 0.6s backwards;
-  }
-
-  /* ------------------------------------------------------------------------
    * Two pages side by side, with a fold between them
    * --------------------------------------------------------------------- */
   @media (min-aspect-ratio: 5/4) {
@@ -708,14 +678,13 @@
       margin: 0;
     }
 
-    .story:not(.story--closed) {
+    .story {
       padding: 0;
       border-radius: 0;
       background: var(--paper);
       box-shadow: none;
     }
 
-    .story--closed,
     .story__spread,
     .story__contents {
       border-radius: 0;
@@ -801,10 +770,11 @@
       padding: 1rem calc(var(--safe-right) + 4.6rem) 2rem 1.5rem;
     }
 
+    /* Three of them stand over one another: with big letters they get no higher than the window allows. */
     .story__turn,
     .story__read {
-      min-inline-size: 3.75rem;
-      min-block-size: 3.75rem;
+      min-inline-size: clamp(60px, 19vh, 3.75rem);
+      min-block-size: clamp(60px, 19vh, 3.75rem);
     }
 
     .story__turn {
@@ -825,21 +795,6 @@
       inset-inline-end: var(--safe-right);
       inset-block-end: calc(var(--safe-bottom) + 4.7rem);
       margin: 0 0 var(--drop);
-      padding: 0;
-      border-radius: 50%;
-    }
-
-    .story__read span {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-
-    .story__read .icon {
-      inline-size: 1.9rem;
-      block-size: 1.9rem;
     }
 
     .story__name {
@@ -892,12 +847,6 @@
   @keyframes story-show {
     from {
       opacity: 0;
-    }
-  }
-
-  @keyframes story-late {
-    from {
-      visibility: hidden;
     }
   }
 
