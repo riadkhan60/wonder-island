@@ -16,7 +16,8 @@ module.exports = async (page, h) => {
   const parts = (process.env.PARTS || 'open,leaf,twice,read,hello,list,friends,whole,close,pause,taken,refused,still,again,offline,over').split(',');
   const { width, height } = page.viewportSize();
   const shot = (name) => (process.env.SHOTS === '1' ? h.shot(`storybook-${width}-${name}`) : null);
-  const client = touch || process.env.SLOW ? await page.context().newCDPSession(page) : null;
+  // In a frame it is the page around it that a finger touches.
+  const client = touch || process.env.SLOW ? await page.context().newCDPSession(page.context().pages()[0]) : null;
   if (process.env.SLOW) await client.send('Emulation.setCPUThrottlingRate', { rate: +process.env.SLOW });
   const wrong = [];
   const check = (what, is) => { h.log(`  ${is ? 'ok   ' : 'WRONG'} ${what}`); if (!is) wrong.push(what); };
@@ -340,7 +341,8 @@ module.exports = async (page, h) => {
 
     async friends() {
       const friend = page.locator('.story__circle .story__who').first();
-      const from = (await book()).page;
+      // Nobody has turned a page yet where this is played first.
+      const from = (await book()).page ?? 'milo';
       await friend[touch ? 'tap' : 'click']();
       await h.wait(400);
       const to = await book();
