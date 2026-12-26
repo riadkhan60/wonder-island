@@ -36,7 +36,8 @@ export function layered(layers: readonly Layer[], place: (x: number, y: number) 
       colour.toArray(color, at);
     }
     for (const face of THREE.ShapeUtils.triangulateShape(outline, [])) index.push(...face.map((corner) => first + corner));
-    first += outline.length;
+    // Not `outline.length`: whoever cuts it into faces takes its last corner away if that is the first one again.
+    first += layer.points.length / 2;
   });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));

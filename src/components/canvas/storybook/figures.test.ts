@@ -1,0 +1,64 @@
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { EVERYBODY, EXTRAS, HOSTS } from "@/game/chapter/cast";
+import { limbAt } from "../chapter/everybody";
+import { buildCompanion, buildFigure } from "./figures";
+
+const everybody = ["milo", ...[...EVERYBODY, ...HOSTS, ...EXTRAS].map((one) => one.id)];
+const boxOf = (geometry: THREE.BufferGeometry) => new THREE.Box3().setFromBufferAttribute(geometry.attributes.position as THREE.BufferAttribute);
+const little = [...EVERYBODY, ...HOSTS].filter((one) => one.kind === "little").map((one) => one.id);
+
+describe("everybody at the size of the book", () => {
+  it.each(everybody)("makes %s, on the ground or in the air, and as big as fits a page", (who) => {
+    const { body, limbs, size, up } = buildFigure(who);
+    const box = boxOf(body);
+    const place = new THREE.Matrix4();
+    for (const limb of limbs) box.union(boxOf(limb.shape.clone().applyMatrix4(limbAt(limb, { lift: 0, beat: 0 }, place))));
+    // What it says it measures is what it measures, with all its limbs at rest.
+    expect(box.max.x - box.min.x).toBeCloseTo(size.x, 3);
+    expect(box.max.y - Math.min(0, box.min.y)).toBeCloseTo(size.y, 3);
+    expect(box.max.z - box.min.z).toBeCloseTo(size.z, 3);
+    expect(size.x).toBeLessThan(3.05);
+    expect(up).toBeGreaterThanOrEqual(0);
+    if (up === 0) {
+      expect(box.min.y).toBeGreaterThan(-0.06);
+      expect(box.min.y).toBeLessThan(0.12);
+      expect(size.y).toBeGreaterThan(little.includes(who) ? 1.15 : 1.3);
+      expect(size.y).toBeLessThan(2.95);
+    } else expect(up + box.min.y).toBeGreaterThan(0.4);
+  });
+
+  it("makes the little ones smaller than their grown-ups, but not so small as they are", () => {
+    const [dottie, pip] = [buildFigure("dottie").size.y, buildFigure("pip").size.y];
+    expect(pip / dottie).toBeGreaterThan(0.55);
+    expect(pip / dottie).toBeLessThan(0.85);
+    expect(buildFigure("gigi").size.y).toBeGreaterThan(buildFigure("mika").size.y);
+  });
+
+  it("makes whoever is only on a visit in one piece, and smaller than on their own page", () => {
+    for (const who of ["olive", "pip", "milo", "skip", "shimmer", "pony-domino", "barley"]) {
+      const [own, visit] = [buildFigure(who), buildCompanion(who)];
+      const box = boxOf(visit.shape);
+      expect((box.max.x - box.min.x) / own.size.x, who).toBeLessThan(0.95);
+      expect((box.max.x - box.min.x) / own.size.x, who).toBeGreaterThan(0.6);
+      expect(visit.up === 0, who).toBe(own.up === 0);
+    }
+  });
+
+  it("has two arms that Milo can lift, and seats the racers in their karts, on wheels", () => {
+    expect(buildFigure("milo").limbs.map((limb) => limb.side)).toEqual([-1, 1]);
+    for (const racer of ["skip", "pepper", "monty"]) {
+      const { limbs, size } = buildFigure(racer);
+      expect(limbs).toEqual([]);
+      expect(size.z).toBeGreaterThan(size.x);
+    }
+  });
+
+  it("can be made as often as a page is opened", () => {
+    const one = buildFigure("olive");
+    one.body.dispose();
+    const other = buildFigure("olive");
+    expect(other.body).not.toBe(one.body);
+    expect(other.size).toEqual(one.size);
+  });
+});
