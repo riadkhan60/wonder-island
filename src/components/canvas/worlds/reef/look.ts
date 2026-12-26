@@ -21,7 +21,9 @@ import { CORAL_SIZE, getScenery } from "@/game/world/reef/scenery";
 import { KELP_FOREST, RIDGE } from "@/game/world/reef/sites";
 import { pathDistance, ridgeLift } from "@/game/world/reef/terrain";
 import { sharedUniforms } from "../../lib/materials";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { addLayers } from "../../world/groundMaterial";
+import { PATH_HALF, inLayers, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
 const sand = new THREE.Color(GROUND.sand);
@@ -36,7 +38,7 @@ const shelf = new THREE.Color(GROUND.shelf);
 const shallows = new THREE.Color(GROUND.shallows);
 const seaBed = new THREE.Color(GROUND.seaBed);
 
-function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Pale sand: lighter where the current has washed it clean, a shade deeper in the hollows.
   const wide = fbm2D(x * 0.05 + 7, z * 0.05 - 3, WORLD.seed + 9, 2);
   color.copy(sand).lerp(sandDeep, smoothstep(0.52, 0.72, wide) * 0.8);
@@ -58,14 +60,15 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
   color.lerp(shadeColour, Math.min(1, shade * 2));
 
   // Trails of pink coral sand.
-  const onTrail = smoothstep(1.9, 0.8, pathDistance(x, z)) * smoothstep(0.3, 0.8, h);
-  color.lerp(trail, onTrail * 0.95);
+  wear(layers, trail, PATH_HALF - pathDistance(x, z));
 
   // Where the sand slopes down into the deep it turns blue, then as blue as the water over it.
-  color.lerp(shelf, smoothstep(0.95, 0.3, h) * 0.9);
-  color.lerp(shallows, smoothstep(0.35, -0.3, h));
-  color.lerp(seaBed, smoothstep(-0.45, -1.5, h));
-}
+  for (const layer of [color, layers.under]) {
+    layer.lerp(shelf, smoothstep(0.95, 0.3, h) * 0.9);
+    layer.lerp(shallows, smoothstep(0.35, -0.3, h));
+    layer.lerp(seaBed, smoothstep(-0.45, -1.5, h));
+  }
+});
 
 /** Soft shade round the foot of the corals, the big rocks, the sunken ship and every landmark that stands on the sand. */
 function shadeSpots(): ShadeSpot[] {
@@ -98,6 +101,7 @@ function shadeSpots(): ShadeSpot[] {
  */
 const sandMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
 sandMaterial.name = "reef-sand";
+const soil = { value: new THREE.Vector3(0.12, 0, 0.24) };
 sandMaterial.onBeforeCompile = (shader) => {
   shader.uniforms.uTime = sharedUniforms.uTime;
   shader.uniforms.uSway = sharedUniforms.uSway;
@@ -138,6 +142,8 @@ sandMaterial.onBeforeCompile = (shader) => {
         diffuseColor.rgb *= 0.9 + net * 0.36;
       }`,
     );
+  // The paint in its two layers goes in where the shared colour stood, before the light falls on it.
+  addLayers(shader, soil);
 };
 
 export const REEF_LOOK: WorldLook = {

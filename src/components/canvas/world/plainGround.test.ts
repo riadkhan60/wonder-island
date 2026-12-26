@@ -1,16 +1,26 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { smoothstep } from "@/game/core/math";
+import { clamp } from "@/game/core/math";
 import { getWorld } from "@/game/world/worlds";
+import { EDGE_REACH } from "./groundMaterial";
 import { plainGround } from "./plainGround";
+import { buildTerrainGeometry } from "./terrainGeometry";
 import { AIRFIELD_LOOK } from "../worlds/airfield/look";
 import { CANYON_LOOK } from "../worlds/canyon/look";
 import { CASTLE_LOOK } from "../worlds/castle/look";
 import { CITY_LOOK } from "../worlds/city/look";
 import { FUNFAIR_LOOK } from "../worlds/funfair/look";
 
+/** The two layers of the ground at a point: the top and how much of it is grass, what lies under it, and how far inside of a worn place the point is. */
+interface Paint {
+  top: THREE.Color;
+  grass?: number;
+  under?: THREE.Color;
+  inside?: number;
+}
+
 /** A ground as the terrain is made: a sheet of squares `cell` wide, each cut along the same diagonal. */
-function sheet(segments: number, cell: number, height: (x: number, z: number) => number, colour: (x: number, z: number, h: number, steepness: number) => THREE.Color) {
+function sheet(segments: number, cell: number, height: (x: number, z: number) => number, paint: (x: number, z: number) => Paint) {
   const n = segments + 1;
   const half = (segments * cell) / 2;
   const geometry = new THREE.BufferGeometry();
@@ -25,13 +35,16 @@ function sheet(segments: number, cell: number, height: (x: number, z: number) =>
     }
   }
   geometry.setIndex(index);
-  geometry.computeVertexNormals();
-  const { normal } = geometry.attributes;
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(spots.flatMap(({ x, z }, i) => colour(x, z, heights[i], 1 - normal.getY(i)).toArray()), 3));
+  const paints = spots.map(({ x, z }) => paint(x, z));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(paints.flatMap(({ top, grass = 1 }) => [...top.toArray(), grass]), 4));
+  geometry.setAttribute("under", new THREE.Float32BufferAttribute(paints.flatMap(({ under = black, inside = -3 }) => [...under.toArray(), inside]), 4));
   return geometry;
 }
 
-const grass = new THREE.Color("#7cc464");
+const green = new THREE.Color("#7cc464");
+const sand = new THREE.Color("#c9a26a");
+const black = new THREE.Color(0, 0, 0);
+const grass = (): Paint => ({ top: green });
 const flat = () => 1.6;
 
 type Drawn = { index: ArrayLike<number>; count: number };
@@ -59,11 +72,11 @@ function seams({ index, count }: Drawn, segments: number): string[] {
   return wrong;
 }
 
-/** How far the ground as drawn is from the real one at each of its corners: in metres, and in colour (as a screen shows it, 0 to 255). */
+/** How far the ground as drawn is from the real one at each of its corners: in metres, in the colour of what shows there or close by (as a screen shows it, 0 to 255), and in how far it is to the edge of a worn place. */
 function errors(geometry: THREE.BufferGeometry, { index, count }: Drawn, segments: number) {
   const n = segments + 1;
-  const { position, color } = geometry.attributes;
-  const found: { height: number; colour: number; real: number }[] = Array.from({ length: n * n }, () => ({ height: Infinity, colour: Infinity, real: 0 }));
+  const { position, color, under } = geometry.attributes;
+  const found: { height: number; colour: number; edge: number; real: number }[] = Array.from({ length: n * n }, () => ({ height: Infinity, colour: Infinity, edge: Infinity, real: 0 }));
   const shown = (value: number) => 255 * Math.max(0, value) ** (1 / 2.2);
   let least = Infinity;
   for (let i = 0; i < count; i += 3) {
@@ -81,7 +94,11 @@ function errors(geometry: THREE.BufferGeometry, { index, count }: Drawn, segment
         const off = found[spot];
         off.real = position.getY(spot);
         off.height = Math.min(off.height, Math.abs(mix((i) => position.getY(i)) - position.getY(spot)));
-        off.colour = Math.min(off.colour, Math.max(...[0, 1, 2].map((k) => Math.abs(shown(mix((i) => color.getComponent(i, k))) - shown(color.getComponent(spot, k))))));
+        const differs = (paint: typeof color) => Math.max(...[0, 1, 2].map((k) => Math.abs(shown(mix((i) => paint.getComponent(i, k))) - shown(paint.getComponent(spot, k)))));
+        const inside = under.getW(spot);
+        off.colour = Math.min(off.colour, Math.max(inside < EDGE_REACH ? Math.max(differs(color), 60 * Math.abs(mix((i) => color.getW(i)) - color.getW(spot))) : 0, inside > -EDGE_REACH ? differs(under) : 0));
+        const near = (metres: number) => clamp(metres, -EDGE_REACH, EDGE_REACH);
+        off.edge = Math.min(off.edge, Math.abs(near(mix((i) => under.getW(i))) - near(inside)));
       }
     }
   }
@@ -90,18 +107,37 @@ function errors(geometry: THREE.BufferGeometry, { index, count }: Drawn, segment
 
 describe("a ground of fewer triangles that looks the same", () => {
   it("draws a flat lawn of one green in a handful of pieces, and one of two greens finer where they meet", () => {
-    const lawn = drawn(plainGround(sheet(32, 1, flat, () => grass), 32, 0));
+    const lawn = drawn(plainGround(sheet(32, 1, flat, grass), 32, 0));
     expect(lawn.count / 3).toBe(32);
-    const path = drawn(plainGround(sheet(32, 1, flat, (x) => (x > 3 ? grass : new THREE.Color("#c9a26a"))), 32, 0));
+    const path = drawn(plainGround(sheet(32, 1, flat, (x) => ({ top: x > 3 ? green : sand })), 32, 0));
     expect(path.count / 3).toBeGreaterThan(32);
     expect(path.count / 3).toBeLessThan(32 * 32);
     expect(seams(path, 32)).toEqual([]);
   });
 
+  it("draws a lawn of one green finer where a path runs through it, for the edge of the path to stay where it is", () => {
+    const way = sheet(32, 1, flat, (x, z) => ({ top: green, under: sand, inside: Math.max(-3, 1.25 - Math.abs(x * 0.8 + z * 0.6 - 2)) }));
+    const pieces = drawn(plainGround(way, 32, 0));
+    expect(seams(pieces, 32)).toEqual([]);
+    expect(Math.max(...errors(way, pieces, 32).found.map((e) => e.edge))).toBeLessThan(0.08);
+    expect(pieces.count / 3).toBeLessThan(32 * 32);
+  });
+
+  it("does not trouble with what lies under the lawn far from any edge, nor with what grew where all is worn away", () => {
+    const patches = (x: number) => new THREE.Color(0.3 + 0.2 * Math.sin(x * 1.9), 0.4, 0.2);
+    const lawn = drawn(plainGround(sheet(32, 1, flat, (x) => ({ top: green, under: patches(x), inside: -2 + 0.5 * Math.sin(x) })), 32, 0));
+    expect(lawn.count / 3).toBe(32);
+    const yard = drawn(plainGround(sheet(32, 1, flat, (x) => ({ top: patches(x), grass: 0.5 + 0.5 * Math.sin(x), under: sand, inside: 2 + 0.5 * Math.sin(x) })), 32, 0));
+    expect(yard.count / 3).toBe(32);
+    // A lawn that goes over into bare sand of the very same colour is still told apart: blades grow on one of them.
+    const bare = drawn(plainGround(sheet(32, 1, flat, (x) => ({ top: green, grass: x > 3 ? 1 : 0 })), 32, 0));
+    expect(bare.count / 3).toBeGreaterThan(32);
+  });
+
   it("keeps every hump, step and slope, and a slope that is even all over in big pieces", () => {
-    const even = drawn(plainGround(sheet(32, 1, (x) => 2 + x * 0.1, () => grass), 32, 0));
+    const even = drawn(plainGround(sheet(32, 1, (x) => 2 + x * 0.1, grass), 32, 0));
     expect(even.count / 3).toBe(32);
-    const hump = sheet(32, 1, (x, z) => 1.6 + Math.max(0, 1 - Math.hypot(x - 5, z + 4) / 4), () => grass);
+    const hump = sheet(32, 1, (x, z) => 1.6 + Math.max(0, 1 - Math.hypot(x - 5, z + 4) / 4), grass);
     const drawnHump = drawn(plainGround(hump, 32, 0));
     expect(seams(drawnHump, 32)).toEqual([]);
     expect(Math.max(...errors(hump, drawnHump, 32).found.map((e) => e.height))).toBeLessThan(0.006);
@@ -110,7 +146,7 @@ describe("a ground of fewer triangles that looks the same", () => {
   it("draws a sheet of any number of squares right to its edge", () => {
     for (const segments of [7, 13, 30]) {
       for (const [height, all] of [[flat, false], [(x: number, z: number) => 1.6 + 0.3 * Math.sin(x * 2.1) * Math.cos(z * 1.7), true]] as const) {
-        const ground = sheet(segments, 1, height, () => grass);
+        const ground = sheet(segments, 1, height, grass);
         const pieces = drawn(plainGround(ground, segments, 0));
         expect(seams(pieces, segments)).toEqual([]);
         expect(errors(ground, pieces, segments).found.every((e) => Number.isFinite(e.height)), `${segments}`).toBe(true);
@@ -121,10 +157,10 @@ describe("a ground of fewer triangles that looks the same", () => {
 
   it("does not trouble with the shape of what lies deep under the sea", () => {
     const rough = (x: number, z: number) => -3.2 + 0.4 * Math.sin(x * 2.1) * Math.cos(z * 1.7);
-    const deep = drawn(plainGround(sheet(32, 1, rough, () => grass), 32, 0));
+    const deep = drawn(plainGround(sheet(32, 1, rough, grass), 32, 0));
     expect(deep.count / 3).toBe(32);
     // The same bed close under the surface keeps its shape.
-    const shallow = drawn(plainGround(sheet(32, 1, (x, z) => rough(x, z) + 3, () => grass), 32, 0));
+    const shallow = drawn(plainGround(sheet(32, 1, (x, z) => rough(x, z) + 3, grass), 32, 0));
     expect(shallow.count / 3).toBeGreaterThan(1500);
   });
 
@@ -138,16 +174,8 @@ describe("a ground of fewer triangles that looks the same", () => {
   ] as const)("draws the ground of %s with far less, with no seam, and nothing out of place that could be seen", { timeout: 60000 }, (_name, id, look, left) => {
     expect(look.plainGround).toBe(true);
     const world = getWorld(id);
-    const { size, segments, heights } = world.heightGrid();
-    const [n, cell, half] = [segments + 1, size / segments, size / 2];
-    const at = (x: number, z: number) => heights[Math.round((z + half) / cell) * n + Math.round((x + half) / cell)];
-    const spots = look.shadeSpots();
-    const geometry = sheet(segments, cell, at, (x, z, height, steepness) => {
-      const colour = new THREE.Color();
-      const shade = spots.reduce((most, spot) => Math.max(most, smoothstep(spot.radius, spot.radius * 0.25, Math.hypot(x - spot.x, z - spot.z)) * 0.3), 0);
-      look.paintGround(colour, { x, z, height, steepness, shade });
-      return colour;
-    });
+    const { segments } = world.heightGrid();
+    const geometry = buildTerrainGeometry(world, { ...look, plainGround: undefined });
     const ground = drawn(plainGround(geometry, segments, world.config.seaLevel));
     expect(ground.count / 3).toBeLessThan(segments * segments * 2 * left);
     expect(seams(ground, segments)).toEqual([]);
@@ -158,6 +186,7 @@ describe("a ground of fewer triangles that looks the same", () => {
     expect(seen.length).toBeGreaterThan(15000);
     expect(Math.max(...seen.map((e) => e.height))).toBeLessThan(0.006);
     expect(Math.max(...seen.map((e) => e.colour))).toBeLessThan(6);
+    expect(Math.max(...seen.map((e) => e.edge))).toBeLessThan(0.08);
     // Not one corner of it is left out: a hole would show the sea.
     expect(found.every((e) => Number.isFinite(e.height))).toBe(true);
   });

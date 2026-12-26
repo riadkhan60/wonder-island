@@ -8,7 +8,8 @@ import { runCover } from "@/game/world/peaks/run";
 import { BAMBOO_SIZE, getScenery, TREE_SIZE } from "@/game/world/peaks/scenery";
 import { LAKE, MEADOW } from "@/game/world/peaks/sites";
 import { lakeDistance, pathDistance, snowCover } from "@/game/world/peaks/terrain";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { PATH_HALF, inLayers, low, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
 const grass = new THREE.Color(GROUND.grass);
@@ -42,7 +43,7 @@ function insideMeadow(x: number, z: number): number {
   return smoothstep(0.6, -0.6, out);
 }
 
-function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Meadow grass: lighter patches in the sun, deeper ones where it grows thick.
   const thick = fbm2D(x * 0.06 + 3, z * 0.06 - 11, WORLD.seed + 9, 2);
   const sunny = fbm2D(x * 0.03 + 21, z * 0.03 + 8, WORLD.seed + 21, 2);
@@ -71,31 +72,31 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
     color.lerp(white, cover);
   }
 
+  layers.grass = (1 - rocky) * (1 - cover);
+
   // Soft shade under the trees: a deeper green on the grass, blue on the snow.
   shadeColour.copy(grassShade).lerp(snowShade, cover);
   color.lerp(shadeColour, Math.min(1, shade * 1.6));
 
   // Trails of trodden earth, and of trodden snow where they climb into the snow.
-  const onTrail = smoothstep(1.8, 0.8, pathDistance(x, z)) * smoothstep(0.35, 0.8, h) * (1 - runCover(x, z));
+  // They stop at the sled run, whose snow lies over them.
   trail.copy(earth).lerp(trodden, smoothstep(0.3, 0.7, cover));
-  color.lerp(trail, onTrail);
+  wear(layers, trail, Math.min(PATH_HALF - pathDistance(x, z), 2 - 4 * runCover(x, z)));
 
   // Glittering lilac sand on the floor of the crystal grotto.
   const fromGrotto = Math.hypot(x - GROTTO.x, z - GROTTO.z);
-  if (fromGrotto < GROTTO.radius) color.lerp(grotto, smoothstep(GROTTO.radius - 0.3, GROTTO.radius - 1.4, fromGrotto));
+  wear(layers, grotto, GROTTO.radius - 0.85 - fromGrotto);
 
   // Down at the sea: a pebbly shore, then the sea bed.
-  color.lerp(shore, smoothstep(0.75, 0.3, h));
-  color.lerp(wetShore, smoothstep(0.15, -0.1, h));
-  color.lerp(seaBed, smoothstep(-0.3, -1.6, h));
+  wear(layers, shore, low(0.525, h));
+  layers.under.lerp(wetShore, smoothstep(0.15, -0.1, h));
+  layers.under.lerp(seaBed, smoothstep(-0.3, -1.6, h));
 
   // The lake: a pebbly shore round it, and a turquoise bed under its clear water.
   const fromLake = lakeDistance(x, z);
-  if (fromLake < LAKE.radius + LAKE.shore + 1) {
-    color.lerp(shore, smoothstep(LAKE.radius + 2.6, LAKE.radius + 1, fromLake) * 0.9);
-    color.lerp(lakeBed, smoothstep(0.25, -0.3, h));
-  }
-}
+  wear(layers, shore, LAKE.radius + 1.8 - fromLake);
+  if (fromLake < LAKE.radius + LAKE.shore + 1) layers.under.lerp(lakeBed, smoothstep(0.25, -0.3, h));
+});
 
 /** Soft shade under the trees, the bamboo and the boulders, and round the chalet. */
 function shadeSpots(): ShadeSpot[] {
@@ -124,4 +125,5 @@ export const PEAKS_LOOK: WorldLook = {
   blobShadow: "#4a6670",
   shadeSpots,
   paintGround,
+  soil: { ripples: 0.05, pebbles: 0.1 },
 };

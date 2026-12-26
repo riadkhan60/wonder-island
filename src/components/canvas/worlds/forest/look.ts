@@ -5,7 +5,8 @@ import { fbm2D } from "@/game/core/noise";
 import { WORLD } from "@/game/world/forest/config";
 import { getScenery } from "@/game/world/forest/scenery";
 import { coastRadius, pathDistance } from "@/game/world/forest/terrain";
-import type { GroundSample, WorldLook } from "../types";
+import { PATH_HALF, inLayers, low, wear } from "../layers";
+import type { WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
 const grass = new THREE.Color(GROUND.grass);
@@ -18,7 +19,7 @@ const riverBed = new THREE.Color(GROUND.riverBed);
 const seaBed = new THREE.Color(GROUND.seaBed);
 const shade = new THREE.Color(GROUND.shade);
 
-function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade: shadeAmount }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, steepness, shade: shadeAmount }, layers) => {
   // Meadow: patches of deeper and sunnier green.
   const patch = fbm2D(x * 0.07 + 11, z * 0.07 + 3, WORLD.seed + 9, 2);
   const sunny = fbm2D(x * 0.035 - 20, z * 0.035 + 40, WORLD.seed + 21, 2);
@@ -31,18 +32,19 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade: sh
   // Tree shade.
   color.lerp(shade, shadeAmount);
 
-  // Sandy footpaths on dry land.
-  const pathMask = smoothstep(1.9, 0.8, pathDistance(x, z)) * smoothstep(0.35, 0.8, h);
-  color.lerp(path, pathMask * 0.92);
+  layers.grass = 1;
+
+  // Sandy footpaths.
+  wear(layers, path, PATH_HALF - pathDistance(x, z));
 
   // Beaches are wide at the sea and narrow along the river.
   const coast = Math.hypot(x, z) / coastRadius(Math.atan2(z, x));
   const sandTop = lerp(0.5, 1.0, smoothstep(0.72, 0.88, coast));
-  color.lerp(sand, smoothstep(sandTop, sandTop - 0.4, h));
-  color.lerp(wetSand, smoothstep(0.14, -0.08, h));
-  color.lerp(riverBed, smoothstep(-0.15, -0.55, h) * 0.6);
-  color.lerp(seaBed, smoothstep(-0.7, -2.6, h));
-}
+  wear(layers, sand, low(sandTop - 0.2, h));
+  layers.under.lerp(wetSand, smoothstep(0.14, -0.08, h));
+  layers.under.lerp(riverBed, smoothstep(-0.15, -0.55, h) * 0.6);
+  layers.under.lerp(seaBed, smoothstep(-0.7, -2.6, h));
+});
 
 export const FOREST_LOOK: WorldLook = {
   sky: SKY,

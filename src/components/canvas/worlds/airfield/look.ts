@@ -7,7 +7,8 @@ import { LANDMARKS } from "@/game/world/airfield/layout";
 import { BUSH_SIZE, getScenery, TREE_SIZE } from "@/game/world/airfield/scenery";
 import { HILLS, LAWNS, ROCK } from "@/game/world/airfield/sites";
 import { coastRadius, lagoonDistance } from "@/game/world/airfield/terrain";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { inLayers, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
 const paint = (hex: string) => new THREE.Color(hex);
@@ -33,7 +34,7 @@ function insideLawns(x: number, z: number): number {
   return Math.max(...LAWNS.map((lawn) => Math.min(lawn.halfLength - Math.abs(x - lawn.x), lawn.halfWidth - Math.abs(z - lawn.z))));
 }
 
-function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Meadow grass in soft patches of two greens, a drier one up on the hills.
   const patch = fbm2D(x * 0.045 + 5, z * 0.045 - 8, WORLD.seed + 9, 2);
   color.copy(grass).lerp(grassDeep, smoothstep(0.36, 0.64, patch));
@@ -46,29 +47,31 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
 
   // Soft shade under the trees and round everything that stands.
   color.lerp(grassShade, Math.min(1, shade * 1.7));
+  layers.grass = 1;
 
   // The lagoon: a rim of pale stone all round it, and a blue bed.
   const lagoon = lagoonDistance(x, z);
   if (lagoon < 4) {
-    color.lerp(lagoonRim, smoothstep(2.6, 1.5, lagoon));
-    color.lerp(lagoonBed, smoothstep(0.2, -0.9, lagoon));
+    wear(layers, lagoonRim, 2.05 - lagoon);
+    layers.under.lerp(lagoonBed, smoothstep(0.2, -0.9, lagoon));
   }
 
-  // Down at the sea, a beach. The grass goes over into it softly: a sharp edge would have the squares of the ground for teeth.
+  // Down at the sea, a beach.
   const out = Math.hypot(x, z) / coastRadius(Math.atan2(z, x));
   const seaside = smoothstep(0.86, 0.93, out) * smoothstep(0, 1.5, lagoon);
-  color.lerp(shore, smoothstep(3.4, 2, h) * seaside);
-  color.lerp(wetShore, smoothstep(0.15, -0.1, h) * seaside);
-  color.lerp(seaBed, smoothstep(-0.3, -1.4, h) * seaside);
+  wear(layers, shore, Math.min((2.7 - h) * 2.5, (out - 0.895) * WORLD.islandRadius, lagoon - 0.75));
+  layers.under.lerp(wetShore, smoothstep(0.15, -0.1, h) * seaside);
+  layers.under.lerp(seaBed, smoothstep(-0.3, -1.4, h) * seaside);
 
   // The lighthouse's rock comes up out of the sea by itself: stone down its sides, darker where they are steepest and where they are wet, and grass on top.
   const off = Math.hypot(x - ROCK.x, z - ROCK.z);
   if (off < ROCK.radius) {
     stone.copy(rock).lerp(rockDeep, Math.max(smoothstep(0.02, 0.09, steepness), smoothstep(0.5, 0, h)));
-    color.lerp(stone, smoothstep(ROCK.top - 0.4, ROCK.top + 1.4, off) * smoothstep(-1.6, -0.6, h));
+    layers.under.lerp(stone, smoothstep(-1.6, -0.6, h));
+    layers.inside = off - ROCK.top - 0.3;
     color.lerp(grass, smoothstep(ROCK.top, ROCK.top - 1, off));
   }
-}
+});
 
 function shadeSpots(): ShadeSpot[] {
   const { trees, bushes, rocks } = getScenery();

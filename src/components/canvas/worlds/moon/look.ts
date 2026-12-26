@@ -7,7 +7,8 @@ import { GARDEN, HOME, MOON_ROCKS, STONE_RING } from "@/game/world/moon/layout";
 import { getScenery, SPIRE_SIZE } from "@/game/world/moon/scenery";
 import { BIG_CRATER, CRATER_SKIRT, CRATERS } from "@/game/world/moon/sites";
 import { craterDistance, gateShare, pathDistance } from "@/game/world/moon/terrain";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { PATH_HALF, inLayers, low, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
 const dust = new THREE.Color(GROUND.dust);
@@ -21,8 +22,9 @@ const shore = new THREE.Color(GROUND.shore);
 const wetShore = new THREE.Color(GROUND.wetShore);
 const shallows = new THREE.Color(GROUND.shallows);
 const seaBed = new THREE.Color(GROUND.seaBed);
+const gold = new THREE.Color();
 
-function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Pale dust, with wide paler and deeper patches like the seas on the real moon, and a fine grain.
   const wide = fbm2D(x * 0.03 + 5, z * 0.03 - 12, WORLD.seed + 9, 2);
   const grain = fbm2D(x * 0.19 - 17, z * 0.19 + 5, WORLD.seed + 13, 2);
@@ -58,17 +60,17 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
     color.lerp(crest, smoothstep(0.78, 0.97, t) * smoothstep(1.32, 1.05, t) * 0.85);
   }
 
-  // Trails of trodden dust, sprinkled with gold.
+  // Trails of trodden dust, sprinkled with gold, down to where the sea of stars begins.
   const sprinkle = fbm2D(x * 0.45 + 31, z * 0.45 - 7, WORLD.seed + 27, 1);
-  const onTrail = smoothstep(1.9, 0.7, pathDistance(x, z)) * smoothstep(0.3, 0.7, h);
-  color.lerp(trail, onTrail * (0.72 + 0.28 * sprinkle));
+  gold.copy(color).lerp(trail, 0.72 + 0.28 * sprinkle);
+  wear(layers, gold, Math.min(PATH_HALF - pathDistance(x, z), -low(0.6, h)));
 
   // Down at the sea of stars the dust turns lilac, then violet, then as deep as the sea.
   color.lerp(shore, smoothstep(0.8, 0.35, h));
   color.lerp(wetShore, smoothstep(0.2, -0.05, h));
   color.lerp(shallows, smoothstep(-0.1, -0.5, h) * 0.9);
   color.lerp(seaBed, smoothstep(-0.7, -2.6, h));
-}
+});
 
 /** Soft shade round the foot of the spires, the boulders, the big rocks, the standing stones, the giant crystals and the rocket. */
 function shadeSpots(): ShadeSpot[] {
@@ -100,4 +102,5 @@ export const MOON_LOOK: WorldLook = {
   blobShadow: "#55598f",
   shadeSpots,
   paintGround,
+  soil: { pebbles: 0.2 },
 };

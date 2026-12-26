@@ -78,11 +78,16 @@ export interface DeviceHints {
   coarsePointer: boolean;
 }
 
-/** Guesses a sensible tier. Touch devices never start on high. */
+/**
+ * Guesses a sensible tier. Touch devices never start on high. Few cores tell
+ * of a weak one only where the browser tells its memory as well: Safari does
+ * not, and it says 4 cores for every iPhone, whatever is inside. There it
+ * starts on medium, and steps down if the frame rate says so.
+ */
 export function detectQualityTier(device: DeviceHints): QualityTier {
   const { cores, memoryGb, coarsePointer } = device;
   if (coarsePointer) {
-    if ((cores !== undefined && cores <= 4) || (memoryGb !== undefined && memoryGb <= 3)) return "low";
+    if (memoryGb !== undefined && (memoryGb <= 3 || (cores !== undefined && cores <= 4))) return "low";
     return "medium";
   }
   if ((cores !== undefined && cores <= 2) || (memoryGb !== undefined && memoryGb <= 2)) return "low";

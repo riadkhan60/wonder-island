@@ -8,7 +8,8 @@ import { GARDEN_TUBS, HOME, HOUSES, STANDING } from "@/game/world/city/layout";
 import { BUSH_SIZE, getScenery, PARTS_SIZE, TREE_SIZE } from "@/game/world/city/scenery";
 import { CIRCUIT, HILL } from "@/game/world/city/sites";
 import { canalDistance, coastRadius } from "@/game/world/city/terrain";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { inLayers, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, PAVING, RACE, SKY, WATER } from "./palette";
 import { COURTS, pavedDistance } from "@/game/world/city/paving";
 
@@ -30,31 +31,32 @@ function courtShare(x: number, z: number): number {
   return smoothstep(0, -1.6, Math.max(Math.abs(x - light.x) - light.halfX, Math.abs(z - light.z) - light.halfZ));
 }
 
-function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, shade }, layers) => {
   const road = roadNearest(x, z);
   // Grass, in soft drifts of two greens, brighter up on the hill.
   const drift = fbm2D(x * 0.055 + 4, z * 0.055 - 7, WORLD.seed + 9, 2);
   color.copy(colour.grass).lerp(colour.grassDeep, clamp(smoothstep(0.36, 0.66, drift), 0, 1));
   color.lerp(colour.hill, 0.75 * smoothstep(HILL.radius, HILL.radius * 0.4, Math.hypot(x - HILL.x, z - HILL.z)));
   color.lerp(colour.grassShade, Math.min(1, shade * 1.7));
+  layers.grass = 1;
 
   // Pale grit along the race road, and what lies under the honeycomb and shows in its joints.
-  color.lerp(verge, smoothstep(CIRCUIT.halfWidth + 2.3, CIRCUIT.halfWidth - 0.4, road.distance));
-  color.lerp(joint, smoothstep(1.6, -0.6, pavedDistance(x, z)));
-  color.lerp(court, courtShare(x, z));
+  wear(layers, verge, CIRCUIT.halfWidth + 0.95 - road.distance);
+  wear(layers, joint, 0.5 - pavedDistance(x, z));
+  layers.under.lerp(court, courtShare(x, z));
 
   // The canal: stone banks, wet at the water's edge, and its bed.
   const canal = canalDistance(x, z);
   const outwards = Math.hypot(x, z) / coastRadius(Math.atan2(z, x));
   const seaside = smoothstep(0.9, 0.96, outwards);
-  color.lerp(colour.bank, smoothstep(4.2, 2.2, canal));
-  color.lerp(colour.wetBank, smoothstep(0.9, -0.1, canal));
+  wear(layers, colour.bank, 3.2 - canal);
+  layers.under.lerp(colour.wetBank, smoothstep(0.9, -0.1, canal));
   // The shore: sand, wet sand, and the bed of the sea.
-  color.lerp(colour.shore, smoothstep(0.92, 0.975, outwards) * smoothstep(-0.5, 1.5, canal));
-  color.lerp(colour.wetShore, seaside * smoothstep(0.2, -0.15, h));
+  wear(layers, colour.shore, Math.min((outwards - 0.9475) * WORLD.islandRadius, canal - 0.5));
+  layers.under.lerp(colour.wetShore, seaside * smoothstep(0.2, -0.15, h));
   bed.copy(colour.canalBed).lerp(colour.seaBed, seaside);
-  color.lerp(bed, Math.max(smoothstep(-0.2, -1.5, canal), smoothstep(-0.25, -1.2, h)));
-}
+  layers.under.lerp(bed, Math.max(smoothstep(-0.2, -1.5, canal), smoothstep(-0.25, -1.2, h)));
+});
 
 function shadeSpots(): ShadeSpot[] {
   const { trees, bushes, parts } = getScenery();

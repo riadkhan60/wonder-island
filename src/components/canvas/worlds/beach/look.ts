@@ -7,7 +7,8 @@ import { PARASOLS, ROCK_POOLS } from "@/game/world/beach/layout";
 import { getScenery, type PalmKind } from "@/game/world/beach/scenery";
 import { HILLS } from "@/game/world/beach/sites";
 import { pathDistance } from "@/game/world/beach/terrain";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { PATH_HALF, inLayers, low, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { PALM_LEAN } from "./models";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -26,7 +27,7 @@ const meadow = new THREE.Color();
 
 const lighthouseHill = HILLS[0];
 
-function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade: shadeAmount }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, steepness, shade: shadeAmount }, layers) => {
   // Sand: warmer hollows and sun-bleached patches.
   const patch = fbm2D(x * 0.07 + 11, z * 0.07 + 3, WORLD.seed + 9, 2);
   const bleach = fbm2D(x * 0.035 - 20, z * 0.035 + 40, WORLD.seed + 21, 2);
@@ -42,14 +43,14 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade: sh
   if (grassMask > 0) {
     meadow.copy(grass).lerp(grassDeep, smoothstep(0.4, 0.7, bleach));
     color.lerp(meadow, grassMask);
+    layers.grass = grassMask;
   }
 
   // Shade under the palms and the parasols.
   color.lerp(shade, shadeAmount);
 
-  // Trails of crushed pink shells.
-  const trailMask = smoothstep(1.8, 0.75, pathDistance(x, z)) * smoothstep(0.35, 0.8, h);
-  color.lerp(trail, trailMask * 0.85);
+  // Trails of crushed pink shells, down to where the waves come.
+  wear(layers, trail, Math.min(PATH_HALF - pathDistance(x, z), -low(0.5, h)));
 
   // The sand around a rock pool is damp.
   for (const pool of ROCK_POOLS) {
@@ -62,7 +63,7 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade: sh
   color.lerp(wetSand, smoothstep(0.16, -0.06, h));
   color.lerp(lagoonBed, smoothstep(-0.12, -0.42, h) * 0.9);
   color.lerp(seaBed, smoothstep(-0.7, -2.6, h));
-}
+});
 
 /** How far the crown of a palm hangs over from its foot, and how wide its shade is. */
 const CROWNS: Record<PalmKind, { lean: number; radius: number }> = {
@@ -100,4 +101,5 @@ export const BEACH_LOOK: WorldLook = {
   blobShadow: "#7a5530",
   shadeSpots,
   paintGround,
+  soil: { ripples: 0.13 },
 };

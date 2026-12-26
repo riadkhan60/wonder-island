@@ -17,7 +17,6 @@ import { TOWN_VIEW } from "../town";
 import { VALLEY_VIEW } from "../valley";
 import { CITY_LOOK } from "./look";
 import { GROUND, PAVING, RACE, SKY } from "./palette";
-import { pavedDistance } from "@/game/world/city/paving";
 
 const paint = (x: number, z: number, shade = 0) => {
   const colour = new THREE.Color();
@@ -66,19 +65,6 @@ describe("the look of Cogwheel City", () => {
     });
     expect(blueness(beach[3])).toBeGreaterThan(blueness(beach[1]) + 0.08);
     expect(apart(beach[1], GROUND.shore)).toBeLessThan(apart(beach[1], GROUND.grass));
-  });
-
-  it("paints no edge between two colours so sharp that the squares of the ground would show as teeth", () => {
-    // Over the metre and a bit from one painted point of the ground to the next.
-    let sharpest = 0;
-    for (let x = -88; x < 88; x += 3.1) {
-      for (let z = -88; z < 88; z += 2.9) {
-        // Down at the water the canal's bank runs along the squares, and shows no teeth; and what is paved is covered with stones.
-        if ((Math.abs(z - CANAL.z) < 7 && x < CANAL.end + 6) || pavedDistance(x, z) < -0.3) continue;
-        sharpest = Math.max(sharpest, apart(paint(x, z), paint(x + 0.55, z)), apart(paint(x, z), paint(x, z + 0.55)));
-      }
-    }
-    expect(sharpest).toBeLessThan(0.12);
   });
 
   it("draws the flat parts of its ground in bigger pieces, for the whole city can be in sight at once", () => {

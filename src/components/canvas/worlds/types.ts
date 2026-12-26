@@ -14,6 +14,26 @@ export interface GroundSample {
   shade: number;
 }
 
+/** What is painted of the ground besides the colour of its top (see layers.ts). */
+export interface GroundLayers {
+  /** What shows where the top is worn away: a footpath, a yard, a beach. */
+  under: THREE.Color;
+  /** How many metres a point is inside the edge of that; less than nothing outside of it. */
+  inside: number;
+  /** How much of the top is grass, from 0 to 1. Grass is drawn with blades, and all else as bare soil. */
+  grass: number;
+}
+
+/** How strongly the soil shows its grain close up, from 0 for quite smooth to about 0.3. */
+export interface Soil {
+  /** Ripples where no grass grows, as the wind leaves them in sand and snow. */
+  ripples?: number;
+  /** Pebbles and little dents where no grass grows. */
+  pebbles?: number;
+  /** Pebbles where the top is worn away: on footpaths and beaches. Left out, as many as on a path of earth. */
+  worn?: number;
+}
+
 /** A round patch of soft shade baked into the ground, such as under a tree. */
 export interface ShadeSpot {
   x: number;
@@ -59,7 +79,9 @@ export interface WorldLook {
   blobShadow: string;
   shadeSpots(): readonly ShadeSpot[];
   /** Colours one point of the ground. */
-  paintGround(out: THREE.Color, sample: GroundSample): void;
+  paintGround(out: THREE.Color, sample: GroundSample, layers?: GroundLayers): void;
+  /** What the soil is like between the grass, or where there is no grass at all. */
+  soil?: Soil;
   /**
    * What the ground is drawn with, where a world's floor does something the
    * shared one cannot: light that ripples over the sand of the sea bed. It is

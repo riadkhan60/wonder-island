@@ -7,7 +7,8 @@ import { BUILDINGS, HOME } from "@/game/world/harbour/layout";
 import { BUSH_SIZE, getScenery, TREE_SIZE } from "@/game/world/harbour/scenery";
 import { ROAD_HALF } from "@/game/world/harbour/sites";
 import { coastRadius, pathDistance, shoreDistance } from "@/game/world/harbour/terrain";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { inLayers, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, ROAD, SKY, WATER } from "./palette";
 
 const colour = Object.fromEntries(Object.entries(GROUND).map(([name, hex]) => [name, new THREE.Color(hex)])) as Record<keyof typeof GROUND, THREE.Color>;
@@ -51,7 +52,7 @@ export function shingleShare(x: number, z: number, h: number): number {
   return outwards(x, z) > 0 ? Math.max(bank, smoothstep(1.25, 0.8, h)) : bank;
 }
 
-function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, shade }, layers) => {
   const shore = shoreDistance(x, z);
   const patch = fbm2D(x * 0.07 + 5, z * 0.07 - 13, WORLD.seed + 9, 2);
   color.copy(colour.grass).lerp(colour.grassDeep, clamp(smoothstep(8, 26, shore) + (patch - 0.5) * 0.7, 0, 1));
@@ -59,23 +60,24 @@ function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSampl
   const drift = fbm2D(x * 0.13 - 21, z * 0.13 + 4, WORLD.seed + 27, 2);
   color.lerp(colour.dry, smoothstep(0.56, 0.7, drift) * 0.55 * smoothstep(3, 5, shore));
   color.lerp(colour.grassShade, Math.min(1, shade * 1.8));
+  layers.grass = 1;
 
   // The quays, in big worn slabs of two shades.
   const quay = quayShare(x, z);
   if (quay > 0) {
     stone.copy(colour.quay).lerp(colour.quayDark, smoothstep(0.42, 0.62, fbm2D(x * 0.2 + 3, z * 0.2, WORLD.seed + 31, 2)));
     stone.lerp(colour.grassShade, Math.min(0.35, shade));
-    color.lerp(stone, quay);
+    wear(layers, stone, (quay - 0.5) * 3.8);
   }
-  color.lerp(road, roadShare(x, z) * smoothstep(1.1, 1.4, h));
+  wear(layers, road, (roadShare(x, z) * smoothstep(1.1, 1.4, h) - 0.5) * 2.4);
 
   // Down at the water: shingle, then wet shingle, then the bed.
   const outside = outwards(x, z);
-  color.lerp(colour.shingle, shingleShare(x, z, h));
-  color.lerp(colour.wetShingle, Math.max(smoothstep(SHORE.wet[0], SHORE.wet[1], shore), outside > 0 ? smoothstep(0.25, -0.05, h) : 0));
+  wear(layers, colour.shingle, (shingleShare(x, z, h) - 0.5) * 2.4);
+  layers.under.lerp(colour.wetShingle, Math.max(smoothstep(SHORE.wet[0], SHORE.wet[1], shore), outside > 0 ? smoothstep(0.25, -0.05, h) : 0));
   bed.copy(colour.bayBed).lerp(colour.seaBed, outside);
-  color.lerp(bed, Math.max(smoothstep(SHORE.bed[0], SHORE.bed[1], shore), outside > 0 ? smoothstep(-0.3, -1.2, h) : 0));
-}
+  layers.under.lerp(bed, Math.max(smoothstep(SHORE.bed[0], SHORE.bed[1], shore), outside > 0 ? smoothstep(-0.3, -1.2, h) : 0));
+});
 
 function shadeSpots(): ShadeSpot[] {
   const { trees, bushes, rocks, cargo } = getScenery();

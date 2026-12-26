@@ -167,32 +167,6 @@ describe("the paint on the ground of Skylark Airfield", () => {
     expect(looked).toBeGreaterThan(40);
   });
 
-  it("goes over from grass to beach softly enough for the squares of the ground, which would make teeth of a sharp edge", () => {
-    let looked = 0;
-    for (let i = 0; i < 90; i++) {
-      const angle = (i / 90) * Math.PI * 2;
-      const [ux, uz] = [Math.cos(angle), Math.sin(angle)];
-      const coast = coastRadius(angle);
-      if (Math.hypot(ux * coast - ROCK.x, uz * coast - ROCK.z) < ROCK.radius + 4 || lagoonDistance(ux * coast * 0.9, uz * coast * 0.9) < 8) continue;
-      // Where a hill comes down to the sea the bank is steep, and green further down.
-      if (terrainHeight(ux * coast * 0.86, uz * coast * 0.86) > 2.2) continue;
-      // How far it is from where it is still nearly all grass to where it is nearly all sand.
-      const sand = (out: number) => {
-        const here = painted(ux * out, uz * out);
-        return apart(here, painted(ux * coast * 0.84, uz * coast * 0.84)) / apart(GROUND.shore, painted(ux * coast * 0.84, uz * coast * 0.84));
-      };
-      let [from, to] = [0, 0];
-      for (let out = coast * 0.84; out < coast; out += 0.1) {
-        if (!from && sand(out) > 0.25) from = out;
-        if (!to && sand(out) > 0.75) to = out;
-      }
-      looked++;
-      expect(to - from, `${((angle * 180) / Math.PI).toFixed(0)}`).toBeGreaterThan(2);
-      expect(to - from, `${((angle * 180) / Math.PI).toFixed(0)}`).toBeLessThan(6);
-    }
-    expect(looked).toBeGreaterThan(50);
-  });
-
   it("has a blue bed under the lagoon with a pale rim round it, and a beach all round the sea", () => {
     expect(apart(painted(LAGOON.x - 45, LAGOON.z + 24), GROUND.lagoonBed)).toBeLessThan(0.05);
     expect(blueness(GROUND.lagoonBed)).toBeGreaterThan(0.06);

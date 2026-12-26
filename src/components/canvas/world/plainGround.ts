@@ -3,10 +3,12 @@
  * sheet of small squares, all of one size, though most of them lie flat among
  * others of their own colour, or so deep under the sea that nobody can see
  * their shape. Here such squares are drawn together, two by two, four by four
- * or eight by eight, and every place where the ground bends or changes colour
- * is drawn as finely as before. Milo walks on the sheet itself, not on this.
+ * or eight by eight, and every place where the ground bends or changes colour,
+ * or where the edge of a path runs through it, is drawn as finely as before.
+ * Milo walks on the sheet itself, not on this.
  */
 import * as THREE from "three";
+import { EDGE_REACH } from "./groundMaterial";
 
 /** The biggest square drawn in one piece, in squares of the sheet. A power of two, for it is halved until its parts are plain. */
 const LARGEST = 8;
@@ -14,19 +16,27 @@ const LARGEST = 8;
 const FLAT = 0.003;
 /** ... and how far its colour from the even blend there, as the eye sees it, black being 0 and white 1. */
 const SAME = 0.01;
+/** How far the share of grass in it may be from the even blend there ... */
+const GRASSY = 0.05;
+/** ... and how far the edge of a worn place may lie from where it is (metres). */
+const EDGE = 0.05;
 /** How deep under the sea the shape of the ground can no longer be made out (metres): the water is at its darkest there. */
 const UNSEEN = 2.4;
 
-/** Which corners to draw the ground with, three for each triangle, for a sheet of `segments` squares each way whose corners are painted. */
+/** Which corners to draw the ground with, three for each triangle, for a sheet of `segments` squares each way whose corners are painted in two layers. */
 export function plainGround(sheet: THREE.BufferGeometry, segments: number, seaLevel: number): THREE.BufferAttribute {
-  const { position, color } = sheet.attributes;
+  const { position, color, under } = sheet.attributes;
   const n = segments + 1;
   const corner = (x: number, z: number) => z * n + x;
-  const heights = Float32Array.from({ length: n * n }, (_, i) => position.getY(i));
-  const paints = [0, 1, 2].map((k) => Float32Array.from({ length: n * n }, (_, i) => color.getComponent(i, k)));
+  const part = (paint: typeof color, k: number) => Float32Array.from({ length: n * n }, (_, i) => paint.getComponent(i, k));
+  const heights = part(position, 1);
+  const [tops, grass] = [[0, 1, 2].map((k) => part(color, k)), part(color, 3)];
+  const [lows, inside] = [[0, 1, 2].map((k) => part(under, k)), part(under, 3)];
   const level = (drawn: number, real: number) => Math.abs(drawn - real) <= FLAT;
   // The eye tells dark shades apart better than bright ones, which a square root allows for closely enough.
   const alike = (drawn: number, real: number) => Math.abs(Math.sqrt(Math.max(0, drawn)) - Math.sqrt(real)) <= SAME;
+  const asGrassy = (drawn: number, real: number) => Math.abs(drawn - real) <= GRASSY;
+  const asFarInside = (drawn: number, real: number) => Math.abs(drawn - real) <= EDGE;
 
   /** Whether everything in a square is as good as on the flat sheet through three of its corners. */
   const even = (values: Float32Array, x: number, z: number, wide: number, close: (drawn: number, real: number) => boolean) => {
@@ -39,13 +49,28 @@ export function plainGround(sheet: THREE.BufferGeometry, segments: number, seaLe
     }
     return true;
   };
-  const unseen = (x: number, z: number, wide: number) => {
+  /** The least and the most of anything in a square. */
+  const span = (values: Float32Array, x: number, z: number, wide: number) => {
+    let [least, most] = [Infinity, -Infinity];
     for (let dz = 0; dz <= wide; dz++) {
-      for (let dx = 0; dx <= wide; dx++) if (heights[corner(x + dx, z + dz)] > seaLevel - UNSEEN) return false;
+      for (let dx = 0; dx <= wide; dx++) {
+        const value = values[corner(x + dx, z + dz)];
+        least = Math.min(least, value);
+        most = Math.max(most, value);
+      }
     }
-    return true;
+    return [least, most] as const;
   };
-  const plain = (x: number, z: number, wide: number) => unseen(x, z, wide) || (even(heights, x, z, wide, level) && paints.every((paint) => even(paint, x, z, wide, alike)));
+  const plain = (x: number, z: number, wide: number) => {
+    if (span(heights, x, z, wide)[1] <= seaLevel - UNSEEN) return true;
+    if (!even(heights, x, z, wide, level)) return false;
+    const [least, most] = span(inside, x, z, wide);
+    // Only the layers that show matter: far from any edge there is but one, and by an edge the edge itself matters too.
+    const [topShows, lowShows] = [least < EDGE_REACH, most > -EDGE_REACH];
+    if (topShows && lowShows && !even(inside, x, z, wide, asFarInside)) return false;
+    if (topShows && !(even(grass, x, z, wide, asGrassy) && tops.every((paint) => even(paint, x, z, wide, alike)))) return false;
+    return !lowShows || lows.every((paint) => even(paint, x, z, wide, alike));
+  };
 
   const squares: [x: number, z: number, wide: number][] = [];
   const cut = (x: number, z: number, wide: number): void => {

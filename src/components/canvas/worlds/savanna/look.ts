@@ -7,7 +7,8 @@ import { BAOBAB, TERMITE_TOWERS } from "@/game/world/savanna/layout";
 import { getScenery } from "@/game/world/savanna/scenery";
 import { LAKE, RIVER, TABLE_ROCK } from "@/game/world/savanna/sites";
 import { coastRadius, lakeDistance, pathDistance, riverDistance, rockDistance, rockRise } from "@/game/world/savanna/terrain";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { PATH_HALF, inLayers, low, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { TREE_CROWN } from "./models";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -39,7 +40,7 @@ const TOWERS = {
   z: TERMITE_TOWERS.reduce((sum, tower) => sum + tower.z, 0) / TERMITE_TOWERS.length,
 };
 
-function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Golden grass, with deeper patches and patches the sun has bleached pale.
   const patch = fbm2D(x * 0.05 + 5, z * 0.05 + 17, WORLD.seed + 9, 2);
   const sunny = fbm2D(x * 0.03 - 31, z * 0.03 + 12, WORLD.seed + 21, 2);
@@ -72,22 +73,22 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
     mixed.lerp(rockTop, smoothstep(TABLE_ROCK.topRadius + 1.5, TABLE_ROCK.topRadius - 0.5, fromRock));
     color.lerp(mixed, bare);
   }
+  layers.grass = 1 - bare;
 
   // Trails of trodden red earth; up on the rock they are worn pale.
   path.copy(trail).lerp(rockTop, bare * 0.7);
-  const trailMask = smoothstep(1.9, 0.8, pathDistance(x, z)) * smoothstep(0.35, 0.8, h);
-  color.lerp(path, trailMask * 0.9);
+  wear(layers, path, PATH_HALF - pathDistance(x, z));
 
   // The banks of the river and the watering hole are sandy; down at the sea they turn to beach, and widen.
   const coast = Math.hypot(x, z) / coastRadius(Math.atan2(z, x));
   const seaside = smoothstep(0.72, 0.88, coast);
   const bankTop = lerp(0.5, 1.05, seaside);
   mixed.copy(bank).lerp(sand, seaside);
-  color.lerp(mixed, smoothstep(bankTop, bankTop - 0.4, h));
-  color.lerp(wetSand, smoothstep(0.14, -0.08, h));
-  color.lerp(riverBed, smoothstep(-0.15, -0.5, h) * 0.6);
-  color.lerp(seaBed, smoothstep(-0.7, -2.6, h));
-}
+  wear(layers, mixed, low(bankTop - 0.2, h));
+  layers.under.lerp(wetSand, smoothstep(0.14, -0.08, h));
+  layers.under.lerp(riverBed, smoothstep(-0.15, -0.5, h) * 0.6);
+  layers.under.lerp(seaBed, smoothstep(-0.7, -2.6, h));
+});
 
 /** Shade, and so greener grass, under every tree and under the big old baobab. */
 function shadeSpots(): ShadeSpot[] {
@@ -114,4 +115,5 @@ export const SAVANNA_LOOK: WorldLook = {
   blobShadow: "#6a5426",
   shadeSpots,
   paintGround,
+  soil: { pebbles: 0.16 },
 };

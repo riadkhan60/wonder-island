@@ -5,7 +5,8 @@ import { fbm2D } from "@/game/core/noise";
 import { WORLD } from "@/game/world/meadow/config";
 import { getScenery } from "@/game/world/meadow/scenery";
 import { coastRadius, pathDistance } from "@/game/world/meadow/terrain";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { PATH_HALF, inLayers, low, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { APPLE_CROWN, MAPLE_CROWN } from "./models";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -21,7 +22,7 @@ const brookBed = new THREE.Color(GROUND.brookBed);
 const seaBed = new THREE.Color(GROUND.seaBed);
 const shore = new THREE.Color();
 
-function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Meadow: patches of deeper green, and patches the late sun has turned to gold.
   const patch = fbm2D(x * 0.07 + 11, z * 0.07 + 3, WORLD.seed + 9, 2);
   const sunny = fbm2D(x * 0.035 - 20, z * 0.035 + 40, WORLD.seed + 21, 2);
@@ -33,21 +34,21 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
 
   // Under every tree lies a carpet of the leaves it has dropped.
   color.lerp(litter, Math.min(1, shade * 2.6));
+  layers.grass = 1;
 
   // Trails of trodden earth.
-  const trailMask = smoothstep(1.9, 0.8, pathDistance(x, z)) * smoothstep(0.35, 0.8, h);
-  color.lerp(trail, trailMask * 0.92);
+  wear(layers, trail, PATH_HALF - pathDistance(x, z));
 
   // The banks of the brook and the pond are pebbly; down at the sea they turn to sand, and widen.
   const coast = Math.hypot(x, z) / coastRadius(Math.atan2(z, x));
   const seaside = smoothstep(0.72, 0.88, coast);
   const bankTop = lerp(0.5, 1.0, seaside);
   shore.copy(bank).lerp(sand, seaside);
-  color.lerp(shore, smoothstep(bankTop, bankTop - 0.4, h));
-  color.lerp(wetSand, smoothstep(0.14, -0.08, h));
-  color.lerp(brookBed, smoothstep(-0.15, -0.55, h) * 0.6);
-  color.lerp(seaBed, smoothstep(-0.7, -2.6, h));
-}
+  wear(layers, shore, low(bankTop - 0.2, h));
+  layers.under.lerp(wetSand, smoothstep(0.14, -0.08, h));
+  layers.under.lerp(brookBed, smoothstep(-0.15, -0.55, h) * 0.6);
+  layers.under.lerp(seaBed, smoothstep(-0.7, -2.6, h));
+});
 
 /** Shade, and so fallen leaves, under every maple and apple tree. */
 function shadeSpots(): ShadeSpot[] {

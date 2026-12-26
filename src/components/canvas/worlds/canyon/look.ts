@@ -8,7 +8,8 @@ import { GARAGE_HOUSE, GIANT_CACTUS, HOME, HOUSES, MESAS, POST } from "@/game/wo
 import { CACTUS_SIZE, CRAG_SIZE, PALM_SIZE, getScenery } from "@/game/world/canyon/scenery";
 import { CIRCUIT, OASIS, PAVED } from "@/game/world/canyon/sites";
 import { BASE_HEIGHT, pathDistance } from "@/game/world/canyon/terrain";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { PATH_HALF, inLayers, low, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
 const sand = new THREE.Color(GROUND.sand);
@@ -47,7 +48,7 @@ function insidePaved(x: number, z: number): number {
   return best;
 }
 
-function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Sand: bleached lighter in patches, and deeper where it lies thick.
   const thick = fbm2D(x * 0.06 - 9, z * 0.06 + 23, WORLD.seed + 9, 2);
   const bleached = fbm2D(x * 0.035 + 17, z * 0.035 - 4, WORLD.seed + 21, 2);
@@ -65,14 +66,16 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
   }
 
   // Trails of pale packed sand.
-  color.lerp(trail, smoothstep(1.8, 0.8, pathDistance(x, z)));
+  wear(layers, trail, Math.min(PATH_HALF - pathDistance(x, z), -low(0.6, h)));
 
   // Soft shade under the cacti, the palms and the rocks, and round the houses.
   color.lerp(sandShade, Math.min(1, shade * 1.6));
 
   // Dark under the road and the paved grounds.
   const fromRoad = roadDistance(x, z, CIRCUIT.halfWidth + 2);
-  color.lerp(tarmac, Math.max(smoothstep(CIRCUIT.halfWidth - DARK_TO, CIRCUIT.halfWidth - DARK_FROM, fromRoad), smoothstep(DARK_TO, DARK_FROM, insidePaved(x, z))));
+  const dark = Math.max(smoothstep(CIRCUIT.halfWidth - DARK_TO, CIRCUIT.halfWidth - DARK_FROM, fromRoad), smoothstep(DARK_TO, DARK_FROM, insidePaved(x, z)));
+  color.lerp(tarmac, dark);
+  layers.under.lerp(tarmac, dark);
 
   // Down at the sea: a pale beach, then the sea bed.
   color.lerp(shore, smoothstep(1, 0.6, h));
@@ -82,10 +85,12 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
   // The oasis: grass right down to the water, and a turquoise bed under it.
   const fromOasis = Math.hypot(x - OASIS.x, z - OASIS.z);
   if (fromOasis < OASIS.radius + OASIS.shore + 1.5) {
-    color.lerp(oasis, smoothstep(OASIS.radius + OASIS.shore + 1.5, OASIS.radius + 1.5, fromOasis) * 0.95);
+    const green = smoothstep(OASIS.radius + OASIS.shore + 1.5, OASIS.radius + 1.5, fromOasis);
+    color.lerp(oasis, green * 0.95);
     color.lerp(poolBed, smoothstep(0.3, -0.25, h));
+    layers.grass = green * smoothstep(0, 0.4, h);
   }
-}
+});
 
 /** Soft shade under everything that grows or stands on the sand: narrow round a cactus, wide under a palm, and widest round a mesa. */
 function shadeSpots(): ShadeSpot[] {
@@ -118,5 +123,6 @@ export const CANYON_LOOK: WorldLook = {
   blobShadow: "#2e2236",
   shadeSpots,
   paintGround,
+  soil: { ripples: 0.1, pebbles: 0.05 },
   plainGround: true,
 };

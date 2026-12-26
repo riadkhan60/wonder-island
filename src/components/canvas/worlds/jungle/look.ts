@@ -16,7 +16,8 @@ import {
   riverDistance,
   skyPoolDistance,
 } from "@/game/world/jungle/terrain";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { PATH_HALF, inLayers, low, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { bareRock, TREE_CROWN } from "./models";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -41,7 +42,7 @@ const path = new THREE.Color();
 /** How far the banks of the river reach from its middle line. */
 const RIVER_REACH = RIVER.halfWidth + RIVER.bank;
 
-function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Lush green from shore to shore, with deeper patches and patches where the sun gets through.
   const patch = fbm2D(x * 0.06 + 11, z * 0.06 - 4, WORLD.seed + 9, 2);
   const sunny = fbm2D(x * 0.035 - 23, z * 0.035 + 9, WORLD.seed + 21, 2);
@@ -64,6 +65,7 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
   const bare = bareRock(x, z);
   color.lerp(rockMoss, smoothstep(0.12, 0.42, bare) * 0.8);
   color.lerp(rockDeep, smoothstep(0.42, 0.55, bare));
+  layers.grass = 1 - smoothstep(0.3, 0.55, bare);
 
   // Splashed by the falling water, the rock at the foot of the falls is dark and wet.
   const underFalls = Math.abs(x - FALLS.x) < FALLS.width ? smoothstep(FALLS.width, FALLS.width * 0.4, Math.abs(x - FALLS.x)) : 0;
@@ -72,11 +74,10 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
 
   // Trails of trodden earth; up on the plateau they are worn pale.
   path.copy(trail).lerp(trailPale, smoothstep(0.6, 0.95, rise));
-  const trailMask = smoothstep(1.9, 0.8, pathDistance(x, z)) * smoothstep(0.35, 0.8, h);
-  color.lerp(path, trailMask * 0.9);
+  wear(layers, path, PATH_HALF - pathDistance(x, z));
 
   // The pool on the plateau has a bed of green pebbles.
-  color.lerp(riverBed, smoothstep(SKY_POOL.radius + 0.4, SKY_POOL.radius - 0.4, skyPoolDistance(x, z)) * 0.85);
+  wear(layers, riverBed, SKY_POOL.radius - skyPoolDistance(x, z));
   // The flat top of the plateau, out in the sun, is a little paler.
   color.lerp(grassSun, smoothstep(PLATEAU.topRadius, PLATEAU.topRadius - 5, plateauDistance(x, z)) * (1 - bare) * 0.25);
 
@@ -85,11 +86,12 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
   const seaside = smoothstep(0.72, 0.88, coast);
   const bankTop = lerp(0.45, 1.05, seaside);
   mixed.copy(bank).lerp(sand, seaside);
-  color.lerp(mixed, smoothstep(bankTop, bankTop - 0.4, h) * (1 - bare));
-  color.lerp(wetSand, smoothstep(0.14, -0.08, h));
-  color.lerp(riverBed, smoothstep(-0.12, -0.45, h) * 0.65);
-  color.lerp(seaBed, smoothstep(-0.7, -2.6, h));
-}
+  mixed.lerp(rockDeep, bare);
+  wear(layers, mixed, low(bankTop - 0.2, h));
+  layers.under.lerp(wetSand, smoothstep(0.14, -0.08, h));
+  layers.under.lerp(riverBed, smoothstep(-0.12, -0.45, h) * 0.65);
+  layers.under.lerp(seaBed, smoothstep(-0.7, -2.6, h));
+});
 
 /** Deep shade under every tree, under the ring of palms and under the great kapok. */
 function shadeSpots(): ShadeSpot[] {
@@ -116,4 +118,5 @@ export const JUNGLE_LOOK: WorldLook = {
   blobShadow: "#2f5a2a",
   shadeSpots,
   paintGround,
+  soil: { pebbles: 0.16 },
 };

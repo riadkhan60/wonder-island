@@ -21,7 +21,8 @@ import {
   type LevelRect,
 } from "@/game/world/town/sites";
 import { coastRadius } from "@/game/world/town/terrain";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { PATH_HALF, inLayers, low, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
 /** The grounds paved pale like the streets: the town square, and the bay in front of the digger's shed. */
@@ -62,9 +63,8 @@ const bed = new THREE.Color();
 const UNDER_FROM = 1.7;
 const UNDER_TO = 0.7;
 
-/** Nothing is laid over the earth of a yard, so it reaches its edge: full `EARTH_FROM` beyond it, and gone `EARTH_TO` beyond it. */
-const EARTH_FROM = 0.4;
-const EARTH_TO = 1.2;
+/** Nothing is laid over the earth of a yard, so it reaches its edge, and so far beyond it. */
+const EARTH_REACH = 0.8;
 
 /** The grass is light and fresh up to `WORK_NEAR` from the building work, and at its deepest and greenest from `WORK_FAR`. */
 const WORK_NEAR = 8;
@@ -89,7 +89,7 @@ function fromWork(x: number, z: number): number {
   return Math.max(0, Math.min(pathsDistance(STREETS, x, z) - STREET.halfWidth, fromRects(PALE_GROUNDS, x, z), fromRects(DIRT_GROUNDS, x, z)));
 }
 
-function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, shade }, layers) => {
   // Grass: light and fresh by the building work, deeper and greener out in
   // the meadows away from it, in soft patches either way.
   const patch = fbm2D(x * 0.07 + 5, z * 0.07 - 13, WORLD.seed + 9, 2);
@@ -97,13 +97,14 @@ function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSampl
 
   // Soft shade under the trees, the bushes and the boulders, and round the houses.
   color.lerp(grassShade, Math.min(1, shade * 1.8));
+  layers.grass = 1;
 
   // The sand hill heaped up behind the quarry.
   const hill = QUARRY.hill;
-  color.lerp(sand, smoothstep(hill.radius * 0.9, hill.radius * 0.6, Math.hypot(x - hill.x, z - hill.z)));
+  wear(layers, sand, hill.radius * 0.75 - Math.hypot(x - hill.x, z - hill.z));
 
   // Footpaths of beaten earth.
-  color.lerp(path, smoothstep(1.6, 0.8, pathsDistance(PATHS, x, z)));
+  wear(layers, path, PATH_HALF - pathsDistance(PATHS, x, z));
 
   // Pale under the streets, the square and the digger's bay.
   const pale = Math.max(
@@ -111,28 +112,26 @@ function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSampl
     smoothstep(UNDER_TO, UNDER_FROM, insideRects(PALE_GROUNDS, x, z)),
   );
   color.lerp(paving, pale);
+  layers.under.lerp(paving, pale);
 
   // Packed earth on the quarry and the yards, darker in patches where the
   // wheels have pressed it. Inside a yard it is all earth, even where a
-  // street runs in; beyond its edge it fades, but never onto a street.
-  const intoYard = fromRects(DIRT_GROUNDS, x, z);
-  const earthShare = intoYard === 0 ? 1 : smoothstep(EARTH_TO, EARTH_FROM, intoYard) * (1 - pale);
-  if (earthShare > 0) {
-    const pressed = fbm2D(x * 0.15 - 3, z * 0.15 + 7, WORLD.seed + 31, 2);
-    earth.copy(dirt).lerp(dirtDark, smoothstep(0.45, 0.6, pressed));
-    color.lerp(earth, earthShare);
-  }
+  // street runs in; it reaches a little beyond its edge, but never onto a street.
+  const intoYard = insideRects(DIRT_GROUNDS, x, z);
+  const pressed = fbm2D(x * 0.15 - 3, z * 0.15 + 7, WORLD.seed + 31, 2);
+  earth.copy(dirt).lerp(dirtDark, smoothstep(0.45, 0.6, pressed));
+  wear(layers, earth, intoYard > 0 ? EARTH_REACH + intoYard : Math.min(EARTH_REACH - fromRects(DIRT_GROUNDS, x, z), 1 - 3 * pale));
 
   // Down at the water: a muddy edge to the pond and the stream, a beach by
   // the sea, and the bed under the water, blue-green in the pond and deep
   // blue out at sea.
   const seaside = smoothstep(0.7, 0.85, Math.hypot(x, z) / coastRadius(Math.atan2(z, x)));
   edge.copy(bank).lerp(shore, seaside);
-  color.lerp(edge, smoothstep(1, 0.6, h));
-  color.lerp(wetShore, smoothstep(0.15, -0.1, h) * seaside);
+  wear(layers, edge, low(0.8, h));
+  layers.under.lerp(wetShore, smoothstep(0.15, -0.1, h) * seaside);
   bed.copy(pondBed).lerp(seaBed, seaside);
-  color.lerp(bed, smoothstep(-0.3, -1.2, h));
-}
+  layers.under.lerp(bed, smoothstep(-0.3, -1.2, h));
+});
 
 /** Soft shade under everything that grows or stands on the grass: under a tree's crown, round a bush or a boulder, and round every building. */
 function shadeSpots(): ShadeSpot[] {

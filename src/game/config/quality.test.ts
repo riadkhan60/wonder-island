@@ -10,6 +10,17 @@ describe("detectQualityTier", () => {
     expect(detectQualityTier({ cores: 8, memoryGb: 6, coarsePointer: true })).toBe("medium");
   });
 
+  it("picks medium for an iPhone, whose browser says 4 cores whatever is inside and nothing of its memory", () => {
+    expect(detectQualityTier({ cores: 4, coarsePointer: true })).toBe("medium");
+    expect(detectQualityTier({ cores: 2, coarsePointer: true })).toBe("medium");
+  });
+
+  it("picks low for a phone with little memory, however many cores it has, and for one with few cores that tells its memory", () => {
+    expect(detectQualityTier({ cores: 8, memoryGb: 3, coarsePointer: true })).toBe("low");
+    expect(detectQualityTier({ cores: 4, memoryGb: 4, coarsePointer: true })).toBe("low");
+    expect(detectQualityTier({ memoryGb: 4, coarsePointer: true })).toBe("medium");
+  });
+
   it("never picks high on a touch device, to protect the battery and frame rate", () => {
     expect(detectQualityTier({ cores: 12, memoryGb: 16, coarsePointer: true })).toBe("medium");
   });

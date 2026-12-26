@@ -6,7 +6,8 @@ import { WORLD } from "@/game/world/valley/config";
 import { getScenery } from "@/game/world/valley/scenery";
 import { MOUNTAIN } from "@/game/world/valley/sites";
 import { coastRadius, mountainDistance, pathDistance } from "@/game/world/valley/terrain";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { PATH_HALF, inLayers, low, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { TREE_CROWN } from "./models";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -30,7 +31,7 @@ const shore = new THREE.Color();
 const ROCK_FROM = 4.4;
 const ROCK_FULL = 6.3;
 
-function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Lush grass, with deeper green patches and patches the sun has made bright.
   const patch = fbm2D(x * 0.06 + 5, z * 0.06 + 17, WORLD.seed + 9, 2);
   const sunny = fbm2D(x * 0.03 - 31, z * 0.03 + 12, WORLD.seed + 21, 2);
@@ -42,6 +43,7 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
 
   // Moss grows in the shade under every tree.
   color.lerp(moss, Math.min(1, shade * 2.4));
+  layers.grass = 1;
 
   // Bubble Mountain is warm bare rock higher up, in ragged bands like an old layer cake.
   const fromMountain = mountainDistance(x, z);
@@ -51,6 +53,7 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
     const band = 0.5 + 0.5 * Math.sin(h * 3.1 + ragged * 2);
     shore.copy(rock).lerp(rockDeep, band * 0.55 + smoothstep(0.08, 0.3, steepness) * 0.3);
     color.lerp(shore, bare);
+    layers.grass = 1 - bare;
     // The rim of the bowl on top is pale, and its floor is the mint green of the warm spring.
     const { crater } = MOUNTAIN;
     color.lerp(rim, smoothstep(MOUNTAIN.topRadius + 2.2, MOUNTAIN.topRadius, fromMountain) * 0.8);
@@ -58,19 +61,18 @@ function paintGround(color: THREE.Color, { x, z, height: h, steepness, shade }: 
   }
 
   // Sandy trails.
-  const trailMask = smoothstep(1.9, 0.8, pathDistance(x, z)) * smoothstep(0.35, 0.8, h);
-  color.lerp(trail, trailMask * 0.9);
+  wear(layers, trail, PATH_HALF - pathDistance(x, z));
 
   // The banks of the river and the lake are pebbly; down at the sea they turn to sand, and widen.
   const coast = Math.hypot(x, z) / coastRadius(Math.atan2(z, x));
   const seaside = smoothstep(0.72, 0.88, coast);
   const bankTop = lerp(0.5, 1.05, seaside);
   shore.copy(bank).lerp(sand, seaside);
-  color.lerp(shore, smoothstep(bankTop, bankTop - 0.4, h));
-  color.lerp(wetSand, smoothstep(0.14, -0.08, h));
-  color.lerp(riverBed, smoothstep(-0.15, -0.5, h) * 0.6);
-  color.lerp(seaBed, smoothstep(-0.7, -2.6, h));
-}
+  wear(layers, shore, low(bankTop - 0.2, h));
+  layers.under.lerp(wetSand, smoothstep(0.14, -0.08, h));
+  layers.under.lerp(riverBed, smoothstep(-0.15, -0.5, h) * 0.6);
+  layers.under.lerp(seaBed, smoothstep(-0.7, -2.6, h));
+});
 
 /** Shade, and so moss, under every tree. */
 function shadeSpots(): ShadeSpot[] {
@@ -94,4 +96,5 @@ export const VALLEY_LOOK: WorldLook = {
   blobShadow: "#2c5a3a",
   shadeSpots,
   paintGround,
+  soil: { pebbles: 0.16 },
 };

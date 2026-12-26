@@ -105,17 +105,4 @@ describe("the paint on the castle's ground", () => {
     }
   });
 
-  it("runs every colour into the next, so that no edge has teeth like a saw", () => {
-    const cell = WORLD.size / WORLD.segments;
-    let most = 0;
-    for (let x = -96; x < 96; x += cell) {
-      let before: THREE.Color | null = null;
-      for (let z = -96; z < 96; z += cell) {
-        const here = painted(x, z);
-        if (before) most = Math.max(most, apart(here, before));
-        before = here;
-      }
-    }
-    expect(most).toBeLessThan(0.33);
-  }, 30000);
 });

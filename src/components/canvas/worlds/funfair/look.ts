@@ -1,6 +1,6 @@
 /** How Lantern Fair looks: its evening sky, its light, its water and the paint on its ground. */
 import * as THREE from "three";
-import { clamp, smoothstep } from "@/game/core/math";
+import { clamp, lerp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { WORLD } from "@/game/world/funfair/config";
 import { LANDMARKS, STAGE_SHELL } from "@/game/world/funfair/layout";
@@ -8,7 +8,8 @@ import { nearestOnRun, runHalf } from "@/game/world/funfair/run";
 import { BUSH_SIZE, getScenery, TREE_SIZE } from "@/game/world/funfair/scenery";
 import { CAROUSEL_SITE, DISH, GOLF_SITE, HELTER_SITE, HILLS, HOOPS_SITE, JUMPING_CLOTH, MUSIC_SITE, PATH_HALF, STAGE_SITE, WHEEL_SITE } from "@/game/world/funfair/sites";
 import { coastRadius, lakeDistance, pathDistance } from "@/game/world/funfair/terrain";
-import type { GroundSample, ShadeSpot, WorldLook } from "../types";
+import { inLayers, low, wear } from "../layers";
+import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, LINING, SHORT_WAY, SKY, WATER } from "./palette";
 import { lanternLight } from "./pools";
 
@@ -44,7 +45,7 @@ const TRODDEN = [
   { ...JUMPING_CLOTH, radius: 4.4 },
 ] as const;
 
-function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSample): void {
+const paintGround = inLayers((color, { x, z, height: h, shade }, layers) => {
   // Grass in soft patches of two cool greens, warmer on the tops of the hills, where the last of the light is.
   const patch = fbm2D(x * 0.05 + 11, z * 0.05 - 4, WORLD.seed + 9, 2);
   color.copy(grass).lerp(grassDeep, clamp(smoothstep(0.38, 0.66, patch), 0, 1));
@@ -59,6 +60,7 @@ function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSampl
 
   // Soft shade under the trees and round everything that stands.
   color.lerp(grassShade, Math.min(1, shade * 1.7));
+  layers.grass = 1;
 
   // The lanterns' light lies on the grass in warm pools, and on the sand of the paths.
   const light = lanternLight(x, z);
@@ -69,13 +71,13 @@ function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSampl
 
   // Down at the water: a sandy bank round the lake, a beach by the sea.
   const seaside = smoothstep(0.72, 0.87, Math.hypot(x, z) / coastRadius(Math.atan2(z, x)));
-  if (lakeDistance(x, z) < 6) {
-    color.lerp(lakeBank, smoothstep(0.9, 0.35, h) * (1 - seaside));
-    color.lerp(lakeBed, smoothstep(0.05, -0.9, h) * (1 - seaside));
+  if (lakeDistance(x, z) < 6 || seaside > 0) {
+    under.copy(lakeBank).lerp(shore, seaside);
+    wear(layers, under, low(lerp(0.62, 0.92, seaside), h));
+    layers.under.lerp(lakeBed, smoothstep(0.05, -0.9, h) * (1 - seaside));
+    layers.under.lerp(wetShore, smoothstep(0.15, -0.1, h) * seaside);
+    layers.under.lerp(seaBed, smoothstep(-0.3, -1.4, h) * seaside);
   }
-  color.lerp(shore, smoothstep(1.15, 0.7, h) * seaside);
-  color.lerp(wetShore, smoothstep(0.15, -0.1, h) * seaside);
-  color.lerp(seaBed, smoothstep(-0.3, -1.4, h) * seaside);
 
   // The run is lined; what is under the lining is painted like it, but not past its edges. Its lip is trodden short.
   const run = nearestOnRun(x, z);
@@ -90,7 +92,8 @@ function paintGround(color: THREE.Color, { x, z, height: h, shade }: GroundSampl
   color.lerp(trodden, smoothstep(half + 2.6, half + 0.4, run.distance) * 0.5);
   under.copy(lining).lerp(liningSide, smoothstep(half * 0.55, half, run.distance));
   color.lerp(under, smoothstep(half - 0.1, half - 1, run.distance));
-}
+  layers.grass = smoothstep(half - 1, half - 0.1, run.distance);
+});
 
 function shadeSpots(): ShadeSpot[] {
   const { trees, bushes, rocks } = getScenery();
