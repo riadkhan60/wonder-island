@@ -139,7 +139,9 @@ Plan: `docs/superpowers/plans/2026-12-26-storybook.md`. Design: `docs/superpower
 - With letters of 24 pixels the lower buttons of the pause card were out of reach on phones held
   sideways. In windows as low as that (18rem) every card has the whole of the window, and the pause
   card's buttons scroll where they do not all fit; on the narrowest phones they stand in one column.
-- 56 more deliberate breaks: 55 were noticed. The other left out the giving back of the paints when
+- Where a profile has more words than room, browsers let the keyboard stop at it. The page draws its
+  ring: its own was a hair thin and faded out with the last line.
+- 58 more deliberate breaks: 57 were noticed. The other left out the giving back of the paints when
   the book is closed, which nobody would notice: they go with the book.
 - Not a fault, though it looked like one: after closing the book the keyboard is at the button that
   opened it only if that was pressed with a key. A finger or a mouse never puts it there anywhere in

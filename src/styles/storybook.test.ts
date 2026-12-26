@@ -147,6 +147,23 @@ describe("a page of the storybook", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("draws the keyboard's ring for a profile that goes on out of sight, whose own would fade out with its words", () => {
+    // The keyboard can stop at whatever scrolls and has no button in it.
+    const { outline } = styleRules("theme.css").find(({ selector }) => selector.endsWith(":focus-visible"))!.says;
+    const scrolling = WINDOWS.filter(([wide, high]) => {
+      const rules = rulesFor(SHEETS, wide, high);
+      const told = (name: string) => toldTo(rules, wide, high, (selector) => selector === name);
+      const profile = told(".story__profile");
+      if (profile["overflow-y"] !== "auto") return false;
+      expect(profile["mask-image"]).toContain("transparent");
+      expect(told(".story__profile:focus-visible").outline).toBe("none");
+      const ring = told(".story__spread:has(.story__profile:focus-visible)::before");
+      expect(ring).toMatchObject({ content: '""', "grid-area": profile["grid-area"], outline });
+      return true;
+    });
+    expect(scrolling.length).toBeGreaterThan(100);
+  });
+
   it("is a book of two pages in a wide window, and a picture over its words in a high one", () => {
     const beside = (wide: number, high: number) => {
       const { picture, words } = bookIn(wide, high, { left: 12, top: 12, right: 12, bottom: 12 });

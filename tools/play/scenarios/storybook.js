@@ -136,6 +136,9 @@ module.exports = async (page, h) => {
       await h.wait(500);
       const moved = await W(() => ['.story__profile', '.story__tale'].map((one) => Math.round(document.querySelector(one).scrollTop)));
       check(`an arrow key moves the words that the keyboard is in (the profile by ${moved[0]}, the story by ${moved[1]})`, moved[0] > 10 && moved[1] === 0);
+      const ring = await W(() => { const { outlineStyle, outlineWidth, width, height } = getComputedStyle(document.querySelector('.story__spread'), '::before'); return `${outlineStyle} ${outlineWidth}, ${Math.round(parseFloat(width))} x ${Math.round(parseFloat(height))}`; });
+      check(`and a ring shows where that is (${ring})`, /^solid 4px, [23]\d\d x [23]\d\d$/.test(ring));
+      await shot('ring');
       await page.setViewportSize({ width, height });
       await h.wait(400);
       if (!touch) return;

@@ -635,6 +635,20 @@
       padding: 1.1rem clamp(1.4rem, 4vw, 3rem) 1.75rem clamp(1.4rem, 4vw, 3.2rem);
     }
 
+    /* Browsers let the keyboard stop at a profile that goes on out of sight. It fades out at its lower edge, and its own ring would as well: the page draws one for it. */
+    .story__profile:focus-visible {
+      outline: none;
+    }
+
+    .story__spread:has(.story__profile:focus-visible)::before {
+      content: "";
+      grid-area: profile;
+      margin: 0.6rem;
+      border-radius: 1rem;
+      outline: 4px solid var(--color-ink);
+      pointer-events: none;
+    }
+
     .story__tale {
       grid-area: tale;
       margin: 0;
