@@ -195,6 +195,15 @@ export const runtime = {
    * bottom. The interface measures them; the camera frames the play mat between.
    */
   stageInsets: { top: 0.18, bottom: 0.12 },
+  /** The share of the screen's height that the card with a friend's words covers. The interface measures it; the camera shows the two who talk above it. */
+  talkCard: 0.38,
+  /**
+   * How far Milo and the friend he talks with turn from each other towards the
+   * camera, so that both their faces show, in radians: the friend to its left
+   * and Milo to his right, or the other way round where it is under 0. While
+   * nobody talks it is 0.
+   */
+  talkTurn: 0,
   /**
    * The part of the screen in Friendship Field that no button stands in, as the
    * interface has measured it: the camera fits what everybody makes together

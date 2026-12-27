@@ -4,18 +4,20 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 import { CAMERA, PLAYER, viewAngle } from "@/game/config/player";
-import { angleDelta, clamp, dampAngle, expDamp } from "@/game/core/math";
+import { angleDelta, clamp, dampAngle, expDamp, lerp } from "@/game/core/math";
 import { input } from "@/game/input/input";
 import { aboveGround, beginGlide, followDistance, glideOn, orbit, type Glide, type Shot } from "@/game/logic/cameraGlide";
 import { createMenuShot, menuShot } from "@/game/logic/menuShot";
 import { MINIGAMES, layoutStage, stageShape } from "@/game/logic/minigames";
 import { frameStage, STAGE_PITCH, stageReach, type StageFrame, type StageFrameInput } from "@/game/logic/stageShot";
+import { sideOfTalk, talkShot, type TalkShot, type TalkShotInput } from "@/game/logic/talkShot";
 import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { getFriendModel } from "../characters/friendParts";
 import { SEE_THROUGH_CORE, sharedUniforms } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { clearWindow, type Mode } from "./clearWindow";
+import { talkerOf } from "./talkers";
 
 /** Seconds to glide from one kind of shot to the next, or longer where it is a long way round. */
 const BLEND_SECONDS: Record<Mode, number> = { menu: 1.2, follow: 1.4, dialog: 0.9, minigame: 1.1, ride: 1.0 };
@@ -44,6 +46,8 @@ const stageInput: StageFrameInput = {
   minDistance: 7,
 };
 const stageFrame: StageFrame = { distance: 0, lookZ: 0 };
+const talkInput: TalkShotInput = { friend: { tall: 0, face: 0, eyes: 0, back: 0, side: 0 }, apart: 1, rise: 0, aspect: 1, fov: 1, card: 0 };
+const talk: TalkShot = { side: 0, turn: 0, down: 0, up: 0, along: 0, far: 0 };
 /** How far from the middle of the screen the pieces of the game that is on reach, in screen heights. */
 let stageClear = 0;
 /** Players who ask their device for less motion get a title shot that holds still, and cuts from one kind of shot to the next. */
@@ -60,7 +64,7 @@ const focus = new THREE.Vector3();
 
 /**
  * One camera, five kinds of shot: a slow fly-around for the menu, a smooth
- * follow camera for play, a close two-shot for conversations, a fixed view
+ * follow camera for play, a close picture of two from the side for talks, a fixed view
  * over the play mat for mini-games, and whatever shot a game played out in
  * the world asks for, as Milo races, flies or climbs. It glides between them,
  * going round Milo.
@@ -79,7 +83,10 @@ export function CameraRig() {
     /** Which way it looks on after a game's own shot, if that says so. */
     leaves: undefined as number | undefined,
     manualAt: -100,
-    dialogYaw: 0,
+    /** On which side of Milo and a friend it looks at the two of them while they talk. */
+    talkSide: 1 as 1 | -1,
+    /** The share of the screen that the card with the words covers. It follows slowly as the card grows and shrinks with what is said. */
+    talkCard: 0,
     /** How far it has stepped back, from 0 to 1. */
     back: 0,
   });
@@ -189,18 +196,27 @@ export function CameraRig() {
       aboveGround(world, Object.assign(want, shot));
     } else if (mode === "dialog" && game.dialog) {
       const friend = world.npc(game.dialog.script.speaker);
+      const towards = Math.atan2(friend.x - view.x, friend.z - view.z);
       if (r.mode !== "dialog") {
-        // Look from beside Milo towards the friend, on whichever side is nearer the current view.
-        const towards = Math.atan2(friend.x - view.x, friend.z - view.z);
-        r.dialogYaw = towards + (angleDelta(towards, cam.yaw) >= 0 ? 0.55 : -0.55);
+        r.talkSide = sideOfTalk(towards, cam.yaw);
+        r.talkCard = runtime.talkCard;
       }
-      // Aim low, so the two of them stand above the speech bubble instead of behind it.
-      between.set((view.x + friend.x) / 2, (view.y + friend.y) / 2 + (aspect < 1 ? 0.8 : 0.3), (view.z + friend.z) / 2);
-      const distance = Math.max(6.5, Math.hypot(friend.x - view.x, friend.z - view.z) * 1.5 + 3.5) * (aspect < 1 ? 1.25 : 1);
-      aboveGround(world, orbit(between, r.dialogYaw, 0.3, distance, want));
+      r.talkCard = calm ? runtime.talkCard : expDamp(r.talkCard, runtime.talkCard, 4, dt);
+      // From the side, between the upper edge and the card with the words, and each of the two turned a little to the child.
+      talkInput.friend = talkerOf(friend.species);
+      talkInput.apart = Math.hypot(friend.x - view.x, friend.z - view.z);
+      talkInput.rise = friend.y - view.y;
+      talkInput.aspect = aspect;
+      talkInput.fov = THREE.MathUtils.degToRad(fov);
+      talkInput.card = r.talkCard;
+      talkShot(talkInput, talk);
+      between.set(lerp(view.x, friend.x, talk.along), Math.min(view.y, friend.y) + talk.up, lerp(view.z, friend.z, talk.along));
+      aboveGround(world, orbit(between, towards + r.talkSide * talk.side, talk.down, talk.far, want));
     } else {
       aboveGround(world, orbit(r.target, cam.yaw, cam.pitch, followDistance(cam, r.back, aspect), want));
     }
+
+    runtime.talkTurn = mode === "dialog" ? r.talkSide * talk.turn : 0;
 
     // --- Glide from the previous shot. ---
     const now = r.shot;

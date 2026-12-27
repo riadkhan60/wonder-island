@@ -119,7 +119,7 @@ function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far:
     const talking = game.dialog?.script.speaker === npc.id;
 
     // --- Turn to watch Milo (or the play mat while hosting a game) ---
-    const wantYaw = hosting ? 0 : inWorld && distance < LOOK_RANGE ? Math.atan2(dx, dz) : npc.yaw;
+    const wantYaw = hosting ? 0 : inWorld && distance < LOOK_RANGE ? Math.atan2(dx, dz) + (talking ? runtime.talkTurn : 0) : npc.yaw;
     a.yaw = dampAngle(a.yaw, wantYaw, 5, dt);
     turn.current.rotation.y = a.yaw;
 

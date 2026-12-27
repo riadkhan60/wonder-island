@@ -165,7 +165,8 @@ export function Player() {
       if (game.dialog) {
         const speaker = game.dialog.script.speaker;
         const friend = scene.npcs.find((npc) => npc.id === speaker);
-        if (friend) face = Math.atan2(friend.x - position.x, friend.z - position.z);
+        // A little to the child as well, as the friend does: see talkShot.ts.
+        if (friend) face = Math.atan2(friend.x - position.x, friend.z - position.z) - runtime.talkTurn;
       } else if (game.minigame) {
         const host = MINIGAMES[game.minigame.id].host;
         const stage = scene.npcs.find((npc) => npc.id === host)?.stage;
