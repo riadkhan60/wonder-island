@@ -5,6 +5,7 @@ import { sayingTime } from "@/game/audio/director";
 import type { ActionWords, WordsTone } from "@/game/logic/actionWords";
 import { gameEvents, type GameEventMap } from "@/game/state/events";
 import { cx } from "../kit/cx";
+import { Sentences } from "../kit/Sentences";
 import { captions } from "../play/captions";
 
 /** What is told of one part of the last chapter: the flight, the party or the field. */
@@ -63,7 +64,7 @@ export function Words({ said, className }: { said: Said | null; className: strin
     <p className={cx("said", className)} aria-live="polite">
       {said && (
         <span key={said.serial} data-tone={said.tone} data-fade="" data-long={said.line.length > LONG_LINE ? "" : undefined} style={{ "--stays": `${stays(said.line)}ms` } as CSSProperties}>
-          {said.line}
+          <Sentences line={said.line} />
         </span>
       )}
     </p>

@@ -472,6 +472,22 @@
     gap: 0.45rem;
   }
 
+  /* For fingers: the pictures under each other, and the words beside them. */
+  .hints--touch {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .hints--touch li {
+    display: grid;
+    grid-template-columns: 1.9rem 1fr;
+    gap: 0.7rem;
+  }
+
+  .hints--touch li > :first-child {
+    justify-self: center;
+  }
+
   .hints__keys {
     display: inline-flex;
     gap: 0.2rem;

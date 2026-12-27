@@ -76,6 +76,18 @@ describe("the title screen's three ways on", () => {
     ]);
   });
 
+  it("have pictures in colour, which a child tells apart at a glance", () => {
+    const html = titleScreen("forest");
+    for (const name of ["Worlds", "Storybook"]) {
+      const from = html.indexOf(`aria-label="${name}"`);
+      const picture = html.slice(from, html.indexOf("</svg>", from));
+      expect(picture, name).toContain('class="sticker"');
+      expect(new Set(picture.match(/fill="#[0-9a-f]{3,6}"/g)).size, name).toBeGreaterThan(3);
+    }
+    // Milo looks out of the storybook.
+    expect(html.slice(html.indexOf('aria-label="Storybook"'))).toMatch(/^[^>]*><svg.*?data-milo/);
+  });
+
   it("each open what they say", () => {
     titleScreen("forest");
     const press = (name: string) => (buttons.all as ButtonProps[]).find((button) => button["aria-label"] === name)!.onClick!({} as never);

@@ -3,7 +3,9 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { IconName } from "./Icon";
 import { Icon } from "./Icon";
+import { answered } from "./answerKey";
 import { cx } from "./cx";
+import { dimBehind, leaveSoftly } from "./leaving";
 import { createOutsidePress, isOutside } from "./outsidePress";
 
 interface ModalProps {
@@ -43,6 +45,8 @@ export function Modal({ titleId, dismiss = "any", canDismiss, onClose, wide, cla
     dialog.showModal();
   }, []);
 
+  useEffect(() => dimBehind(), []);
+
   // Tapping outside closes the card. Browsers that do not know `closedby` yet get the same by hand.
   useEffect(() => {
     const dialog = ref.current;
@@ -66,6 +70,7 @@ export function Modal({ titleId, dismiss = "any", canDismiss, onClose, wide, cla
       className={cx("sheet", wide && "sheet--wide", className)}
       aria-labelledby={titleId}
       closedby={dismiss}
+      onKeyDown={(event) => answered(event.nativeEvent, event.currentTarget, document.activeElement)?.click()}
       onCancel={(event) => {
         if (canDismiss && !canDismiss()) event.preventDefault();
       }}
@@ -74,6 +79,7 @@ export function Modal({ titleId, dismiss = "any", canDismiss, onClose, wide, cla
         const choice = dialog.returnValue;
         // Esc leaves no value, and browsers differ on clearing the old one.
         dialog.returnValue = "";
+        leaveSoftly(dialog);
         onClose(choice);
       }}
     >

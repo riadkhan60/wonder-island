@@ -43,7 +43,7 @@ const page = (game: Record<string, unknown>) => {
   shown.game = game;
   return renderToStaticMarkup(createElement(Hud));
 };
-const plain = (html: string) => html.replace(/<[^>]*>/g, "|").replace(/\|+/g, "|");
+const plain = (html: string) => html.replace(/<\/?bdi[^>]*>/g, "").replace(/<[^>]*>/g, "|").replace(/\|+/g, "|");
 const names = (html: string) => (html.match(/<button[^>]*>.*?<\/button>/g) ?? []).map((button) => /aria-label="([^"]*)"/.exec(button)?.[1] ?? plain(button).replace(/\|/g, ""));
 
 /** Everything drawn by it, as it is before the page has it. */

@@ -2,7 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { celebrationFromRewards } from "@/game/logic/celebrations";
-import type { RewardEvent } from "@/game/logic/progression";
+import { BADGES, type BadgeId, type RewardEvent } from "@/game/logic/progression";
+import { ALL_WORLDS } from "@/game/world/worlds";
 import { CelebrationCard } from "./CelebrationCard";
 
 const card = (...rewards: RewardEvent[]) => renderToStaticMarkup(createElement(CelebrationCard, { celebration: { ...celebrationFromRewards(rewards)!, id: 1 } }));
@@ -30,5 +31,26 @@ describe("the reward card", () => {
     const both = card({ type: "chapter-open" }, { type: "badge", badge: "bridge-builder" } as RewardEvent);
     expect(prize(both)).toBe(prize(html));
     expect(both).toContain("party__stickers");
+  });
+
+  it("shows a champion's sticker once: as the prize, and not again in the row below", () => {
+    for (const { id, name } of ALL_WORLDS) {
+      const champion: RewardEvent = { type: "badge", badge: `${id}-champion` as BadgeId };
+      const alone = card({ type: "world-complete", world: id }, champion);
+      expect(alone, name).toContain(`${name.replace("'", "&#x27;")} Champion!`);
+      expect(alone, name).not.toContain("party__stickers");
+      const withAnother = card({ type: "world-complete", world: id }, champion, { type: "badge", badge: "bridge-builder" });
+      expect(withAnother.match(/<li>/g), name).toHaveLength(1);
+      expect(withAnother, name).toContain(BADGES["bridge-builder"].title);
+    }
+  });
+
+  it("keeps its buttons outside the part that rolls, so that they are always on the screen", () => {
+    const html = card({ type: "world-open", world: "snow" }, { type: "badge", badge: "bridge-builder" });
+    const body = html.indexOf("sheet__body");
+    expect(body).toBeGreaterThan(-1);
+    expect(html.indexOf("party__stickers")).toBeGreaterThan(body);
+    // The rolling part has ended where the buttons begin.
+    expect(html).toMatch(/<\/ul><\/div><form class="sheet__actions sheet__actions--pair"/);
   });
 });

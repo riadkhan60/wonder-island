@@ -66,24 +66,83 @@
   .sheet::backdrop {
     overflow: hidden;
     overscroll-behavior: contain;
-    background-color: rgb(43 42 94 / 0);
-    transition-property: background-color, display, overlay;
-    transition-duration: 0.3s;
-    transition-timing-function: ease-out;
-    transition-behavior: allow-discrete;
+    background: transparent;
   }
 
-  .sheet[open]::backdrop {
-    background-color: rgb(43 42 94 / 0.52);
+  /*
+   * The game is dimmed behind a card. One layer does it for all cards, so it
+   * stays where one card follows another, and the game never flashes up
+   * between them. See `dimBehind`.
+   */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgb(43 42 94 / 0.52);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease-out;
+  }
 
-    @starting-style {
-      background-color: rgb(43 42 94 / 0);
+  :root[data-dimmed] body::after {
+    opacity: 1;
+  }
+
+  /* A question over a card that stays up behind it: that card is dimmed as well. */
+  .sheet--over::backdrop {
+    background: rgb(43 42 94 / 0.52);
+  }
+
+  /* A card that has been answered shrinks a little and is gone. It is a copy: see `leaveSoftly`. */
+  .sheet--leaving {
+    position: fixed;
+    inset: 0;
+    z-index: 101;
+    block-size: fit-content;
+    pointer-events: none;
+    animation: card-fades 0.16s ease-in both;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet--leaving .sheet__card {
+      animation: card-shrinks 0.16s ease-in both;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .sheet::backdrop {
+    body::after,
+    .sheet--leaving {
       transition-duration: 0.1s;
+      animation-duration: 0.1s;
+    }
+  }
+
+  @property --rolled {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @keyframes rolled-up {
+    to {
+      --rolled: 1.5rem;
+    }
+  }
+
+  @keyframes card-fades {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes card-shrinks {
+    to {
+      scale: 0.94;
+      translate: 0 0.6rem;
     }
   }
 
@@ -158,6 +217,9 @@
    * end keeps that fade off the final line once everything is scrolled up.
    */
   .sheet__body {
+    /* How much of it fades out at the top: nothing until it has been rolled up a little, where a browser can tell. */
+    --rolled: 0px;
+
     flex: 1 1 auto;
     min-block-size: 0;
     margin: 0 -0.5rem;
@@ -167,7 +229,16 @@
     touch-action: pan-y;
     scrollbar-width: thin;
     scrollbar-color: #b9bee6 transparent;
-    mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(transparent, #000 var(--rolled), #000 calc(100% - 1.5rem), transparent);
+    animation: rolled-up linear both;
+    animation-timeline: scroll(self);
+    animation-range: 0 1.5rem;
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    .sheet__body {
+      animation: none;
+    }
   }
 
   .sheet__body + .sheet__actions {
@@ -213,9 +284,24 @@
     text-align: center;
   }
 
+  /* Two answers: side by side where there is little height, or else one over the other. */
+  @media (max-height: 31rem) and (min-width: 30rem) {
+    .sheet__actions--pair {
+      grid-template-columns: auto auto;
+      align-items: center;
+    }
+  }
+
   /* Pause: the main choice across the top, the four others two by two. */
   .sheet__actions--grid {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .sheet__actions--grid .sticker {
+    flex: none;
+    inline-size: 2em;
+    block-size: 2em;
+    margin-block: -0.35em;
   }
 
   .sheet__actions--grid .sheet__primary {
@@ -509,6 +595,39 @@
     }
   }
 
+  /* In a low window they stand in two columns, so that the last of them is not out of sight. */
+  @media (max-height: 31rem) and (min-width: 46rem) {
+    .sheet--wide:has(.settings) {
+      inline-size: min(52rem, calc(100vw - 1.5rem));
+    }
+
+    .settings {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-content: start;
+      column-gap: 2rem;
+    }
+
+    .settings .setting {
+      grid-template-columns: auto 1fr auto;
+      align-content: start;
+      padding-block: 0.2rem;
+    }
+
+    /* Music and sounds are one row together, each with its slider beside its switch. */
+    .settings .setting--volume {
+      grid-template-columns: auto auto auto 1fr;
+    }
+
+    .settings .setting--choice .setting__wide {
+      grid-column: 1 / -1;
+    }
+
+    .settings .setting:nth-child(2) {
+      border-block-start: 0;
+    }
+  }
+
   /* A card whose buttons close it from among its content: the form takes the card's place in the layout. */
   .sheet__form {
     display: flex;
@@ -732,8 +851,58 @@
     margin-block-end: 0.75rem;
   }
 
-  .prose .btn {
+  .prose__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
     margin-block-start: 0.25rem;
+  }
+
+  /* A long list, folded up until somebody asks for it. */
+  .fold {
+    margin-block-end: 0.75rem;
+    border-radius: 1.25rem;
+    background: var(--color-mist);
+  }
+
+  .fold > summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: 3.5rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: inherit;
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.2;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .fold > summary::after {
+    content: "";
+    inline-size: 0.65rem;
+    block-size: 0.65rem;
+    margin-inline-end: 0.3rem;
+    border: solid var(--color-lilac-deep);
+    border-width: 0 0.22rem 0.22rem 0;
+    border-radius: 0.1rem;
+    rotate: 45deg;
+    translate: 0 -0.15rem;
+  }
+
+  .fold[open] > summary::after {
+    rotate: -135deg;
+    translate: 0 0.15rem;
+  }
+
+  .fold > :not(summary) {
+    margin-inline: 1.1rem;
   }
 
   /* Every world in a line of its own: its picture, its name, and what it holds. */
@@ -857,6 +1026,14 @@
 
   .party__prize > :not(.party__rays) {
     position: relative;
+  }
+
+  /* Over the rays, which reach further down than the prize. */
+  .party__words {
+    position: relative;
+    align-self: stretch;
+    padding-block: 0 1.25rem;
+    mask-image: linear-gradient(transparent, #000 var(--rolled), #000 calc(100% - 1.25rem), transparent);
   }
 
   .badge--hero {
@@ -1001,6 +1178,9 @@
     .level-ring--hero {
       inline-size: 5.25rem;
       block-size: 5.25rem;
+    }
+
+    .badge--hero {
       border-width: 5px;
     }
 
@@ -1014,6 +1194,56 @@
 
     .party__subtitle {
       font-size: 1.15rem;
+    }
+
+    .party__words {
+      padding-block-end: 0.75rem;
+      mask-image: linear-gradient(transparent, #000 var(--rolled), #000 calc(100% - 0.75rem), transparent);
+    }
+  }
+
+  /* On a phone held sideways the prize stands beside the words, and the buttons have the whole width under both. */
+  @media (max-height: 31rem) and (min-width: 34rem) {
+    .sheet--party {
+      inline-size: min(37rem, calc(100vw - 1.5rem));
+      padding-block-start: 0.9rem;
+    }
+
+    .party {
+      display: grid;
+      grid-template:
+        "prize words" minmax(0, 1fr)
+        "answer answer" auto / 8.5rem minmax(0, 1fr);
+      align-items: center;
+      max-block-size: calc(100dvh - 2rem);
+      padding-block-start: 1.1rem;
+    }
+
+    .party__prize {
+      position: relative;
+      inset: auto;
+      translate: none;
+      grid-area: prize;
+      place-self: center;
+      inline-size: 7rem;
+      block-size: 7rem;
+    }
+
+    .party .badge--hero,
+    .party .level-ring--hero {
+      inline-size: 6.5rem;
+      block-size: 6.5rem;
+    }
+
+    .party__words {
+      grid-area: words;
+      align-self: center;
+      max-block-size: 100%;
+    }
+
+    .party .sheet__actions {
+      grid-area: answer;
+      justify-content: center;
     }
   }
 }

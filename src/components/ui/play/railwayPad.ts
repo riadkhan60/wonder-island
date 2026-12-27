@@ -114,7 +114,7 @@ export function pressPad(game: ActivityGame): PressPad | null {
               make("right", "Lay an arrow to the right", "sky", { icon: "next", turn: 3.5 }),
             ],
           },
-          { caption: null, buttons: [make("down", "Take the last arrow back", "sun", { icon: "restart" })] },
+          { caption: null, buttons: [make("down", "Take the last arrow back", "sun", { icon: "undo" })] },
         ],
         go: make("go", "Send the train", "leaf", { text: "Send!" }),
         ready: state.phase === "plan",

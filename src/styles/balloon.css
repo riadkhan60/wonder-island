@@ -1,6 +1,15 @@
 /* The balloon's card: a page of a sticker book with a place on it for every world. */
 
 @layer components {
+  /* The button below says the same as the place he is in, with his face on it. */
+  .worlds__milo {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    margin-block: -0.35rem;
+    margin-inline-start: -0.2rem;
+    border-width: 3px;
+  }
+
   /*
    * Every world is in view at once, however small the screen: four to a row
    * on an upright one, and seven to a row on one held sideways. A row is as

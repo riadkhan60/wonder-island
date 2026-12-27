@@ -123,7 +123,9 @@ describe("the balloon's card", () => {
       expect(places().forest).toContain('value="stay"');
       const html = renderToStaticMarkup(createElement(WorldPicker));
       expect(html.match(/value="stay"/g)).toHaveLength(2);
-      expect(html).toContain(openWorlds ? "Stay here</button>" : "OK</button>");
+      // It says what it does, with Milo's face for who cannot read it, whether or not there is somewhere else to fly.
+      const below = html.slice(html.indexOf("sheet__actions"));
+      expect(below).toMatch(/<svg.*Stay here<\/button>/);
     }
   });
 });

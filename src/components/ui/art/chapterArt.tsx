@@ -209,7 +209,7 @@ export function AllAboard({ counted = false }: { counted?: boolean }) {
 }
 
 /** Milo from his chest up, about 24 high at size 1. */
-function MiloHimself({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
+export function MiloHimself({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
   return (
     <g data-milo="" transform={size === 1 ? `translate(${x} ${y})` : `translate(${x} ${y}) scale(${size})`}>
       <ellipse cx="-2.6" cy="-9" rx="1.9" ry="4.6" fill="#fff7ec" stroke="#e6d6c4" strokeWidth="0.7" transform="rotate(-8 -2.6 -9)" />

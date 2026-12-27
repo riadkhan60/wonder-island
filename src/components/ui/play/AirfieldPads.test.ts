@@ -25,7 +25,7 @@ const tags = (html: string) => html.match(/<button[^>]*>/g) ?? [];
 const buttons = (html: string) => html.split("<button").slice(1);
 const word = (button: string) => />([^<>]+)<\/span>/.exec(button)?.[1] ?? null;
 const named = (button: string) => /^[^>]*aria-label="([^"]*)"/.exec(button)?.[1] ?? word(button);
-const plain = (html: string) => html.replace(/<[^>]*>/g, "|").replace(/\|+/g, "|");
+const plain = (html: string) => html.replace(/<\/?bdi[^>]*>/g, "").replace(/<[^>]*>/g, "|").replace(/\|+/g, "|");
 /** What the plane is told while a thumb is on something that pushes. */
 function under(what: Parameters<typeof push>[0]) {
   push(what, true);

@@ -30,7 +30,9 @@ export function CelebrationCard({ celebration }: { celebration: QueuedCelebratio
   const titleId = useId();
   // A child mid-tap should not wave the card away before seeing it.
   const armed = useArmed();
-  const { kind, level, badges, world } = celebration;
+  const { kind, level, world } = celebration;
+  // Stickers earned by the same deed, beyond what is already in the spotlight: a finished world shows its champion's sticker there.
+  const badges = kind === "badge" ? celebration.badges.slice(1) : celebration.badges.filter((id) => kind !== "world-complete" || id !== `${world}-champion`);
 
   const onClose = (choice: string) => {
     dismissCelebration();
@@ -76,29 +78,31 @@ export function CelebrationCard({ celebration }: { celebration: QueuedCelebratio
           ) : kind === "level-up" && level ? (
             <LevelRing level={level.level} fraction={1} className="level-ring--hero" />
           ) : (
-            badges[0] && <BadgeSticker id={badges[0]} className="badge--hero" />
+            celebration.badges[0] && <BadgeSticker id={celebration.badges[0]} className="badge--hero" />
           )}
         </div>
 
-        <h1 id={titleId} className="sheet__title">
-          {celebration.title}
-        </h1>
-        <p className="party__subtitle">{celebration.subtitle}</p>
+        {/* Where the screen is low this part rolls, and the buttons stay. */}
+        <div className="party__words sheet__body">
+          <h1 id={titleId} className="sheet__title">
+            {celebration.title}
+          </h1>
+          <p className="party__subtitle">{celebration.subtitle}</p>
 
-        {/* Stickers earned by the same deed, beyond the one already in the spotlight. */}
-        {(kind === "badge" ? badges.slice(1) : badges).length > 0 && (
-          <ul className="party__stickers" aria-label="New stickers">
-            {(kind === "badge" ? badges.slice(1) : badges).map((id) => (
-              <li key={id}>
-                <BadgeSticker id={id} />
-                {BADGES[id].title}
-              </li>
-            ))}
-          </ul>
-        )}
+          {badges.length > 0 && (
+            <ul className="party__stickers" aria-label="New stickers">
+              {badges.map((id) => (
+                <li key={id}>
+                  <BadgeSticker id={id} />
+                  {BADGES[id].title}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
         {kind === "world-open" && world ? (
-          <form method="dialog" className="sheet__actions">
+          <form method="dialog" className="sheet__actions sheet__actions--pair">
             <Button type="submit" value="fly" tone="leaf" size="lg" data-autofocus onClick={holdUntilArmed}>
               <Icon name="balloon" />
               Fly there now

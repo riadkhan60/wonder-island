@@ -6,7 +6,7 @@ import { computeXp, earnedBadges, levelProgress } from "@/game/logic/progression
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { hasSavedProgress, useProgressStore, useWorld } from "@/game/state/progressStore";
-import { StarSticker } from "../art/Stickers";
+import { BalloonSticker, StarSticker, StorybookSticker } from "../art/Stickers";
 import { useTouchMode } from "../hooks/useTouchMode";
 import { KeyboardHints, LevelRing } from "../kit/Bits";
 import { Button } from "../kit/Button";
@@ -77,11 +77,11 @@ export function MainMenu() {
             )}
           </Button>
           <Button tone="sky" className="menu__worlds" aria-label="Worlds" onClick={() => openPanel("worlds")}>
-            <Icon name="balloon" />
+            <BalloonSticker />
             <span>Worlds</span>
           </Button>
           <Button tone="lilac" className="menu__stories" aria-label="Storybook" onClick={() => openPanel("storybook")}>
-            <Icon name="stories" />
+            <StorybookSticker />
             <span>Storybook</span>
           </Button>
         </div>

@@ -186,7 +186,7 @@ export function fairPad(game: ActivityGame): FairPad | null {
           picked: i === state.pick,
           laid: false,
         })),
-        undo: { word: "Take back", name: "Take one hoop back", icon: "restart", key: "↓", does: { press: "down" }, glow: back, ready },
+        undo: { word: "Take back", name: "Take one hoop back", icon: "undo", key: "↓", does: { press: "down" }, glow: back, ready },
         hints: [
           { keys: ["←", "→"], what: "Pick a peg" },
           { keys: ["Space"], what: "Toss a hoop" },

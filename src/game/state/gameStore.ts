@@ -180,6 +180,8 @@ interface GameState {
   worldReady: boolean;
   /** A card shown on top of the menu, the pause screen or the game. */
   panel: Panel | null;
+  /** The card that was closed last on the pause card, so that the keys go on from its button. */
+  lastPanel: Panel | null;
   dialog: { script: DialogScript; index: number } | null;
   minigame: MinigameSession | null;
   /** The mountain game being played out in the world, if any. */
@@ -344,7 +346,10 @@ interface GameState {
 
   dismissCelebration: () => void;
   dismissToast: (id: number) => void;
+  /** Starts over. The adventure so far is put aside: see `bringAdventureBack`. */
   resetProgress: () => void;
+  /** Goes on with the adventure that was put aside when somebody started over. */
+  bringAdventureBack: () => void;
 }
 
 let serial = 0;
@@ -421,6 +426,22 @@ export const useGameStore = create<GameState>()((set, get) => {
     const isNews = (reward: RewardEvent) => (reward.type === "world-open" ? !everythingOpen && reward.world !== here : reward.type !== "chapter-open" || !everythingOpen);
     const celebration = celebrationFromRewards(rewards.filter(isNews));
     if (celebration) set((state) => ({ celebrations: [...state.celebrations, { ...celebration, id: nextId() }] }));
+  }
+
+  /** Puts another adventure in the place of this one, and Milo where that one begins or was left. */
+  function changeAdventure(change: () => void): void {
+    const from = useProgressStore.getState().world;
+    change();
+    const home = currentWorld();
+    runtime.field = null;
+    set({ ...NOTHING_IN_FLIGHT, chapter: null, kept: [], flight: null, drive: null, shimmer: null, celebrations: [] });
+    if (home.id !== from) {
+      // On another island, which has to be built first.
+      placeAtSpawn(home);
+      set({ worldReady: false });
+    } else {
+      requestTeleport({ x: home.spawn.x, z: home.spawn.z, yaw: home.spawn.yaw });
+    }
   }
 
   /** What was won in the last chapter comes on one card, as soon as that covers nothing; and so does a card that was waiting when he set out. */
@@ -711,6 +732,7 @@ export const useGameStore = create<GameState>()((set, get) => {
     phase: "menu",
     worldReady: false,
     panel: null,
+    lastPanel: null,
     dialog: null,
     minigame: null,
     activity: null,
@@ -739,7 +761,7 @@ export const useGameStore = create<GameState>()((set, get) => {
     setWorldReady: (worldReady) => set({ worldReady }),
 
     play: () => {
-      set({ phase: "playing", panel: null });
+      set({ phase: "playing", panel: null, lastPanel: null });
       // A card still waiting from a game left for the menu comes up now.
       cheerCardUp();
     },
@@ -749,7 +771,7 @@ export const useGameStore = create<GameState>()((set, get) => {
     },
 
     resume: () => {
-      if (get().phase === "paused") set({ phase: "playing", panel: null });
+      if (get().phase === "paused") set({ phase: "playing", panel: null, lastPanel: null });
     },
 
     quitToMenu: () => {
@@ -766,7 +788,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       // Milo is set down on his feet, rather than left on a sled, in the sky or in a cabin:
       // by the game's friend, at the station the cable car, the balcony the letter tube or the hoop the bubble was taking him to, or beside the fair's ride.
       const spot = activity ? DROP_OFF[activity.id] : ride ? rideLine(currentWorld().id).stops[ride.to] : bubble ? bubbleStand(bubble.to) : fairRide ? fairRideOff(fairRide, runtime.time) : null;
-      set({ phase: "menu", panel: null, dialog: null, minigame: null, activity: null, ride: null, bubble: null, fairRide: null, tune: null });
+      set({ phase: "menu", panel: null, lastPanel: null, dialog: null, minigame: null, activity: null, ride: null, bubble: null, fairRide: null, tune: null });
       // Out of a driving game he stays in his kart, just where it was.
       const kart = activity ? stillIn(activity.game) : null;
       if (activity && kart) set({ drive: drivenOn(activity.game, kart) });
@@ -776,7 +798,7 @@ export const useGameStore = create<GameState>()((set, get) => {
     },
 
     openPanel: (panel) => set({ panel }),
-    closePanel: () => set({ panel: null }),
+    closePanel: () => set(({ panel }) => ({ panel: null, lastPanel: panel })),
 
     setNearbyNpc: (nearbyNpc) => {
       if (get().nearbyNpc !== nearbyNpc) set({ nearbyNpc });
@@ -1376,20 +1398,9 @@ export const useGameStore = create<GameState>()((set, get) => {
 
     dismissToast: (id) => set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
 
-    resetProgress: () => {
-      const from = useProgressStore.getState().world;
-      useProgressStore.getState().reset();
-      const home = currentWorld();
-      runtime.field = null;
-      set({ ...NOTHING_IN_FLIGHT, chapter: null, kept: [], flight: null, drive: null, shimmer: null, celebrations: [] });
-      if (home.id !== from) {
-        // Back in Rainbow Forest, which has to be built again first.
-        placeAtSpawn(home);
-        set({ worldReady: false });
-      } else {
-        requestTeleport({ x: home.spawn.x, z: home.spawn.z, yaw: home.spawn.yaw });
-      }
-    },
+    resetProgress: () => changeAdventure(useProgressStore.getState().reset),
+
+    bringAdventureBack: () => changeAdventure(useProgressStore.getState().bringBack),
   };
 });
 

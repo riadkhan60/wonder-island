@@ -6,6 +6,7 @@ import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { FieldHints } from "../chapter/FieldHints";
 import { SeaHints } from "../chapter/SeaHints";
+import { StarSticker, StorybookSticker } from "../art/Stickers";
 import { useTouchMode } from "../hooks/useTouchMode";
 import { KeyboardHints, TouchHints } from "../kit/Bits";
 import { Button } from "../kit/Button";
@@ -19,8 +20,13 @@ export function PauseMenu() {
   const quitToMenu = useGameStore((state) => state.quitToMenu);
   const world = useProgressStore((state) => state.world);
   const chapter = useGameStore((state) => state.chapter?.stage ?? null);
+  // Back from one of the pages: the keys go on from its button.
+  const lastPanel = useGameStore((state) => state.lastPanel);
   const touch = useTouchMode();
   const titleId = useId();
+
+  const from = lastPanel === "storybook" || lastPanel === "goals" || lastPanel === "settings" ? lastPanel : null;
+  const here = (panel: typeof from) => (panel === from ? true : undefined);
 
   const onClose = (choice: string) => {
     if (choice === "storybook") openPanel("storybook");
@@ -34,19 +40,19 @@ export function PauseMenu() {
     <Modal titleId={titleId} wide onClose={onClose}>
       <ModalCard titleId={titleId} title="Paused" icon="pause" tone="sky">
         <form method="dialog" className="sheet__actions sheet__actions--grid">
-          <Button type="submit" value="resume" tone="leaf" size="lg" className="sheet__primary" data-autofocus>
+          <Button type="submit" value="resume" tone="leaf" size="lg" className="sheet__primary" data-autofocus={here(null)}>
             <Icon name="play" />
             Keep playing
           </Button>
-          <Button type="submit" value="storybook" tone="lilac">
-            <Icon name="stories" />
+          <Button type="submit" value="storybook" tone="lilac" data-autofocus={here("storybook")}>
+            <StorybookSticker />
             Storybook
           </Button>
-          <Button type="submit" value="book" tone="sun">
-            <Icon name="book" />
+          <Button type="submit" value="book" tone="sun" data-autofocus={here("goals")}>
+            <StarSticker />
             Sticker book
           </Button>
-          <Button type="submit" value="settings" tone="sky">
+          <Button type="submit" value="settings" tone="sky" data-autofocus={here("settings")}>
             <Icon name="gear" />
             Settings
           </Button>

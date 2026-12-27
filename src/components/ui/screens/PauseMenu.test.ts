@@ -4,11 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useGameStore } from "@/game/state/gameStore";
 import { PauseMenu } from "./PauseMenu";
 
-const shown = vi.hoisted(() => ({ chapter: null as { stage: "sea" | "party" | "field" } | null, touch: false }));
+const shown = vi.hoisted(() => ({ chapter: null as { stage: "sea" | "party" | "field" } | null, touch: false, lastPanel: null as string | null }));
 vi.mock("@/game/state/gameStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/gameStore")>();
   const { setState, getState } = real.useGameStore;
-  return { ...real, useGameStore: Object.assign((pick: (state: unknown) => unknown) => pick({ ...real.useGameStore.getInitialState(), chapter: shown.chapter }), { setState, getState }) };
+  return { ...real, useGameStore: Object.assign((pick: (state: unknown) => unknown) => pick({ ...real.useGameStore.getInitialState(), chapter: shown.chapter, lastPanel: shown.lastPanel }), { setState, getState }) };
 });
 vi.mock("../hooks/useTouchMode", () => ({ useTouchMode: () => shown.touch }));
 /** The card as it is, with what it does once a choice is made remembered. */
@@ -29,6 +29,7 @@ function help(): string[] {
 beforeEach(() => {
   shown.chapter = null;
   shown.touch = false;
+  shown.lastPanel = null;
 });
 
 describe("the pause card's help", () => {
@@ -79,6 +80,31 @@ describe("the pause card's choices", () => {
 
   it("are to play on, the two books, the settings and the title screen", () => {
     expect(choices().map(({ words }) => words)).toEqual(["Keep playing", "Storybook", "Sticker book", "Settings", "Main menu"]);
+  });
+
+  it("show the child's own two in colour, and those for grown-ups as plain signs", () => {
+    const html = renderToStaticMarkup(createElement(PauseMenu));
+    const inside = (value: string) => {
+      const from = html.indexOf(`value="${value}"`);
+      return html.slice(from, html.indexOf("</button>", from));
+    };
+    for (const own of ["storybook", "book"]) expect(inside(own), own).toContain('class="sticker"');
+    for (const other of ["resume", "settings", "menu"]) expect(inside(other), other).not.toContain('class="sticker"');
+  });
+
+  it("has the first ready for the keys, or the one whose page has just been closed", () => {
+    const ready = () => renderToStaticMarkup(createElement(PauseMenu)).match(/<button[^>]*data-autofocus[^>]*>/g)!.map((button) => button.match(/value="(\w+)"/)![1]);
+    expect(ready()).toEqual(["resume"]);
+    for (const [panel, choice] of [["storybook", "storybook"], ["goals", "book"], ["settings", "settings"]]) {
+      shown.lastPanel = panel;
+      expect(ready()).toEqual([choice]);
+    }
+    // And the store knows which one that was, until the game goes on.
+    useGameStore.setState({ phase: "paused", panel: "settings", lastPanel: null });
+    useGameStore.getState().closePanel();
+    expect(useGameStore.getState()).toMatchObject({ panel: null, lastPanel: "settings" });
+    useGameStore.getState().resume();
+    expect(useGameStore.getState().lastPanel).toBeNull();
   });
 
   it("each lead where they say, and any other way out of the card leads back to the game", () => {

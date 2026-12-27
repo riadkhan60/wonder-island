@@ -42,6 +42,16 @@
 }
 
 @layer base {
+  /*
+   * Letters as big as somebody has set them for all their pages, but never so
+   * big that a card's words and buttons no longer fit in the window: the
+   * usual ones are left alone in every window from 320 by 304 pixels on.
+   */
+  html {
+    font-size: min(100%, 100vw / 18, 100vh / 19);
+    font-size: min(100%, 100vw / 18, 100dvh / 19);
+  }
+
   html,
   body {
     height: 100%;

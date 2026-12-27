@@ -243,10 +243,10 @@
     font-size: 1.25rem;
   }
 
-  .menu__worlds .icon,
-  .menu__stories .icon {
-    inline-size: 2.1rem;
-    block-size: 2.1rem;
+  .menu__worlds .sticker,
+  .menu__stories .sticker {
+    inline-size: 2.6rem;
+    block-size: 2.6rem;
   }
 
   @media (min-width: 24rem) and (min-height: 42rem) {
@@ -255,10 +255,10 @@
       font-size: 1.375rem;
     }
 
-    .menu__worlds .icon,
-    .menu__stories .icon {
-      inline-size: 2.75rem;
-      block-size: 2.75rem;
+    .menu__worlds .sticker,
+    .menu__stories .sticker {
+      inline-size: 3.4rem;
+      block-size: 3.4rem;
     }
   }
 
@@ -349,10 +349,10 @@
       display: none;
     }
 
-    .menu__worlds .icon,
-    .menu__stories .icon {
-      inline-size: 2.4rem;
-      block-size: 2.4rem;
+    .menu__worlds .sticker,
+    .menu__stories .sticker {
+      inline-size: 3.1rem;
+      block-size: 3.1rem;
     }
   }
 
@@ -418,10 +418,11 @@
   }
 
   /*
-   * Sideways windows narrower than 40rem: the corner keeps only the pictures, so the name of the
-   * game keeps clear of it. The button is still called Grown-ups for screen readers.
+   * Sideways windows narrower than 40rem, and phones held sideways: the corner keeps only the
+   * pictures, so the name of the game keeps clear of it and the child's own buttons are the ones
+   * that stand out. The button is still called Grown-ups for screen readers.
    */
-  @media (orientation: landscape) and (max-width: 39.99rem) {
+  @media (orientation: landscape) and (max-width: 39.99rem), (orientation: landscape) and (max-height: 31rem) {
     .menu__grownups {
       padding: 0;
       border-radius: 50%;

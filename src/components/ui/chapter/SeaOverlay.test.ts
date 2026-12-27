@@ -40,7 +40,7 @@ function page(sea: SeaState | null, touch = false): string {
   shown.chapter = sea && ({ stage: "sea", sea } satisfies Chapter);
   return renderToStaticMarkup(createElement(SeaOverlay));
 }
-const plain = (html: string) => html.replace(/<[^>]*>/g, "|").replace(/\|+/g, "|");
+const plain = (html: string) => html.replace(/<\/?bdi[^>]*>/g, "").replace(/<[^>]*>/g, "|").replace(/\|+/g, "|");
 const names = (html: string) => (html.match(/<button[^>]*>.*?<\/button>/g) ?? []).map((button) => /aria-label="([^"]*)"/.exec(button)?.[1] ?? plain(button).replace(/\|/g, ""));
 /** What a picture with this class is called, for whoever cannot see it. */
 const called = (html: string, part: string) => new RegExp(`<[a-z]+[^>]*class="[^"]*${part}[^"]*"[^>]*aria-label="([^"]*)"`).exec(html)?.[1];

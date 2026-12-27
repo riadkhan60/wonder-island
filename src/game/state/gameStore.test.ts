@@ -1967,6 +1967,27 @@ describe("saving", () => {
     expect(runtime.player.z).toBe(FOREST.spawn.z);
   });
 
+  it("brings the adventure back that was put aside, on the island where it was left", () => {
+    useSettingsStore.getState().update({ openWorlds: true });
+    game().setWorldReady(true);
+    game().play();
+    game().travel("snow");
+    game().setWorldReady(true);
+    game().collectStar(snowStarIds[0]);
+    const before = progress();
+    game().resetProgress();
+    game().setWorldReady(true);
+    game().collectStar(starIds[0]);
+    game().bringAdventureBack();
+    expect(progress()).toEqual(before);
+    expect(world()).toBe("snow");
+    expect(activeWorld().id).toBe("snow");
+    expect(game().worldReady).toBe(false);
+    expect(runtime.player.x).toBe(getWorld("snow").spawn.x);
+    expect(game().celebrations).toEqual([]);
+    expect(game().toasts).toEqual([]);
+  });
+
   it("starts over in the same world by walking Milo back to his house", () => {
     game().setWorldReady(true);
     game().play();

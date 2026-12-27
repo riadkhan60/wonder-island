@@ -20,6 +20,7 @@ export type IconName =
   | "talk"
   | "picture"
   | "restart"
+  | "undo"
   | "jump"
   | "book"
   | "stories"
@@ -311,6 +312,8 @@ const ICONS: Record<IconName, ReactNode> = {
       <path d="M22.5 4.5v6.5H16" {...stroke} strokeWidth={4.2} />
     </>
   ),
+  // Out and back to where it came from: what was put down last is taken up again.
+  undo: <path d="M11.5 6 5 12.5l6.5 6.5M6 12.5h12.5a7 7 0 0 1 0 14H12" {...stroke} strokeWidth={4.2} />,
   jump: <path d="M16 6 25.5 16.5H20V24a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-7.5H6.5Z" {...soft} />,
   // The jump arrow under the sea, with bubbles rising beside it: holding the button paddles Milo upwards.
   swimUp: (

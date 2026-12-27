@@ -42,7 +42,7 @@ export function SettingsPanel() {
   return (
     <Modal titleId={`${id}-title`} wide onClose={closePanel}>
       <ModalCard titleId={`${id}-title`} title="Settings" icon="gear" tone="sky">
-        <div className="sheet__body">
+        <div className="sheet__body settings">
           <div className="setting setting--volume">
             <label htmlFor={`${id}-music`} className="setting__name">
               <span className="setting__icon setting__icon--lilac">

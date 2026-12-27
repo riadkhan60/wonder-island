@@ -6,9 +6,10 @@ import { worldOfPuzzle } from "@/game/logic/progression";
 import { minigameWords, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import type { WorldId } from "@/game/world/types";
-import { PuzzleSticker } from "../art/Stickers";
+import { PuzzleSticker, StarSticker } from "../art/Stickers";
 import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
+import { Sentences } from "../kit/Sentences";
 
 /** On the button that ends a game: back to where the play mat lies. */
 const WAY_BACK: Record<WorldId, string> = {
@@ -104,7 +105,8 @@ export function MinigameOverlay() {
           {words && (
             // The key replays the pop for every new line, even when the words repeat.
             <span key={words.serial} data-result={words.tone} data-long={words.line.length > LONG_LINE ? "" : undefined}>
-              {words.line}
+              {words.tone === "correct" && <StarSticker className="cheer__star" />}
+              <Sentences line={words.line} />
             </span>
           )}
         </p>

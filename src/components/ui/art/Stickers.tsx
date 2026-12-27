@@ -35,7 +35,7 @@ import {
 } from "./castleArt";
 import { Batling, CoasterHills, Fairground, GolfGreen, HoopPegs, MarbleBall, PaperLantern, QuarterWheel, SoftAnimal, StageTiles } from "./funfairArt";
 import { AirfieldView, BigPinwheel, DrawnKite, LevelHolds, LittleGlider, ParcelDrop, PhotoOfHeart, PlaneThroughRing, SingingBlades, StarWings, TwoClouds, TwoHeights } from "./airfieldArt";
-import { AllAboard, CloudFace, FamilyPhoto, FlowerButterfly, FollowMe, ParadeFromAbove, Snore, WakingCloud } from "./chapterArt";
+import { AllAboard, CloudFace, FamilyPhoto, FlowerButterfly, FollowMe, MiloHimself, ParadeFromAbove, Snore, WakingCloud } from "./chapterArt";
 import { spikePoints } from "./points";
 import { Fawn, Junction, LittleSleeper, RAILWAY_GAME_ART, ShinyBell } from "./railwayArt";
 
@@ -2913,6 +2913,19 @@ export function BalloonSticker({ className }: StickerProps) {
   return (
     <Sticker className={className}>
       <Balloon />
+    </Sticker>
+  );
+}
+
+/** Milo standing up out of an open book, for the storybook. */
+export function StorybookSticker({ className }: StickerProps) {
+  return (
+    <Sticker className={className}>
+      <MiloHimself x={24} y={17.2} size={1.24} />
+      <path d="M2.6 27.4c7.4-2.1 15-1.2 21.4 3 6.4-4.2 14-5.1 21.4-3v16.4c-7.4-1.9-15-1-21.4 2.6-6.4-3.6-14-4.5-21.4-2.6Z" fill="#ff8a5c" stroke="#d9623a" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M5.4 28.4c6.6-1.4 13-.4 18.6 3.4v12c-5.8-3-12-3.8-18.6-2.6Z" fill="#fffaf0" />
+      <path d="M42.6 28.4c-6.6-1.4-13-.4-18.6 3.4v12c5.8-3 12-3.8 18.6-2.6Z" fill="#fff1d6" />
+      <path d="M9 32.6c3.8-.4 7.6.2 11 1.9M9 36.8c3.8-.4 7.6.2 11 1.9M28 34.5c3.4-1.7 7.2-2.3 11-1.9M28 38.7c3.4-1.7 7.2-2.3 11-1.9" fill="none" stroke="#c9b28f" strokeWidth="1.5" strokeLinecap="round" />
     </Sticker>
   );
 }

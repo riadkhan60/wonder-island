@@ -19,6 +19,7 @@ import { KeyCard } from "../kit/Bits";
 import { Button, type ButtonTone } from "../kit/Button";
 import { Key } from "../kit/Fields";
 import { Icon, type IconName } from "../kit/Icon";
+import { Sentences } from "../kit/Sentences";
 import {
   activityView,
   keyHints,
@@ -406,7 +407,7 @@ export function ActivityOverlay() {
             data-fade={FADING.has(said.tone) ? "" : undefined}
             data-long={said.line.length > LONG_LINE ? "" : undefined}
           >
-            {said.line}
+            <Sentences line={said.line} />
           </span>
         )}
       </p>

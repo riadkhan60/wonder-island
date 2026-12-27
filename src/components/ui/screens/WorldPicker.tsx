@@ -86,7 +86,8 @@ export function WorldPicker() {
           {/* On a screen with the height for it, a way out below as well: a short one leaves that room to the worlds. */}
           <div className="sheet__actions">
             <Button type="submit" value="stay" tone="cloud" data-autofocus={canFly ? undefined : true}>
-              {canFly ? "Stay here" : "OK"}
+              <Face who="milo" className="worlds__milo" />
+              Stay here
             </Button>
           </div>
         </form>

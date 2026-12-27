@@ -605,10 +605,11 @@
     margin: 0;
   }
 
+  /* A plate for words, soft and flat: a white rim and an edge below are for what can be pressed. */
   :is(.cheer, .said) span {
     display: inline-block;
     padding: 0.5rem 1.4rem;
-    border: 4px solid #fff;
+    border: 4px solid transparent;
     border-radius: 999px;
     background: var(--color-cream);
     font-size: 1.45rem;
@@ -616,12 +617,24 @@
     line-height: 1.15;
     text-align: center;
     text-wrap: balance;
-    box-shadow: 0 5px 0 rgb(var(--shadow-ink) / 0.18);
+    box-shadow: 0 3px 14px rgb(var(--shadow-ink) / 0.28);
     animation: fade-in 160ms ease-out backwards;
   }
 
+  /* One sentence of such a line: the line breaks after it before it breaks within it. */
+  .sentence {
+    display: inline-block;
+  }
+
   .cheer span[data-result="correct"] {
-    background: var(--color-leaf);
+    background: #fff3b8;
+  }
+
+  .cheer__star {
+    inline-size: 1.35em;
+    block-size: 1.35em;
+    margin-inline: -0.3em 0.35em;
+    vertical-align: -0.32em;
   }
 
   /* Up to here the words can wrap, so the play mat keeps two lines free for them. */
@@ -711,11 +724,11 @@
   }
 
   .said span[data-tone="good"] {
-    background: var(--color-leaf);
+    background: #dcf8d4;
   }
 
   .said span[data-tone="cheer"] {
-    background: var(--color-sun);
+    background: #fff3b8;
   }
 
   .said span[data-tone="count"] {
@@ -2439,12 +2452,12 @@
   }
 
   /*
-   * A phone held sideways has no room for it under the bar, where it would
-   * cover Milo: it sits at the bottom instead, between the stick and the buttons.
+   * On a phone held sideways it is right under the bar, over Milo's ears. At
+   * the bottom, between the stick and the buttons, it would hide a stone.
    */
   @media (max-height: 31rem) {
     .ui:has(> .pad) > .tune {
-      inset-block: auto calc(var(--safe-bottom) + 0.75rem);
+      inset-block-start: calc(var(--safe-top) + 3.7rem);
     }
 
     .ui:has(> .pad):has(> .tune) .toast {

@@ -86,7 +86,7 @@ function buttonsOf(game: QuayGame): Omit<QuayPad, "hints"> {
       const help = shopHelp(state);
       return {
         picks: state.purse.map((coin, i) => ({ key: `coin-${coin}`, label: `${coin}`, coin, does: { answer: coin }, glow: help === coin, picked: i === state.pick, ready: true })),
-        acts: [act("back", "Take one back", "down", help === "back", "restart"), act("pay", state.task === "change" ? "Give the change!" : "Pay!", "go", help === "pay")],
+        acts: [act("back", "Take one back", "down", help === "back", "undo"), act("pay", state.task === "change" ? "Give the change!" : "Pay!", "go", help === "pay")],
       };
     }
     case "sharing": {

@@ -36,7 +36,7 @@ const page = (party: Partial<PartyState> | null): string => {
   shown.chapter = party && ({ stage: "party", party: { ...PARTY_NOW, ...party } } satisfies Chapter);
   return renderToStaticMarkup(createElement(PartyOverlay));
 };
-const plain = (html: string) => html.replace(/<[^>]*>/g, "|").replace(/\|+/g, "|");
+const plain = (html: string) => html.replace(/<\/?bdi[^>]*>/g, "").replace(/<[^>]*>/g, "|").replace(/\|+/g, "|");
 
 describe("the name plate at the party", () => {
   it("has the face, the name and the island of whoever Milo is with", () => {

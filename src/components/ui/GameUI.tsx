@@ -118,7 +118,8 @@ export function GameUI() {
       {panel === "settings" && <SettingsPanel />}
       {panel === "goals" && <StickerBook />}
       {panel === "storybook" && <StorybookPanel />}
-      {panel === "grownups" && <GrownUpsPanel />}
+      {/* The question is asked over the page, which is just as it was when it has been answered. */}
+      {(panel === "grownups" || panel === "confirm-reset") && <GrownUpsPanel />}
       {panel === "confirm-reset" && <ConfirmReset />}
       {panel === "worlds" && <WorldPicker />}
       {phase === "playing" && panel === null && !veiled && celebration && (

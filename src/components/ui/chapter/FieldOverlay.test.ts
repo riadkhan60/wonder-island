@@ -34,7 +34,7 @@ const page = (field: Partial<FieldState> | null, game: Record<string, unknown> =
   shown.game = { ...game, chapter: field && ({ stage: "field", field: { ...TOGETHER_NOW, ...field } } satisfies Chapter) };
   return renderToStaticMarkup(createElement(FieldOverlay));
 };
-const plain = (html: string) => html.replace(/<[^>]*>/g, "|").replace(/\|+/g, "|").replace(/&#x27;/g, "'");
+const plain = (html: string) => html.replace(/<\/?bdi[^>]*>/g, "").replace(/<[^>]*>/g, "|").replace(/\|+/g, "|").replace(/&#x27;/g, "'");
 const buttons = (html: string) => html.match(/<button[^>]*>.*?<\/button>/g) ?? [];
 const names = (html: string) => buttons(html).map((button) => /aria-label="([^"]*)"/.exec(button)![1]);
 

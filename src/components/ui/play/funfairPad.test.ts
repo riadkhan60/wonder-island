@@ -240,7 +240,7 @@ describe("Tulip's pegs", () => {
   it("are four buttons with what they count, the lowest first, and one to take a hoop back", () => {
     const p = pad(game("tossing", 1));
     expect(p.picks.map((one) => one.look)).toEqual(PEGS.map((worth) => ({ kind: "peg", worth })));
-    expect(p.undo).toMatchObject({ word: "Take back", key: "↓" });
+    expect(p.undo).toMatchObject({ word: "Take back", icon: "undo", key: "↓" });
     expect(p.go).toBeNull();
     const { events } = act(game("tossing", 1, { total: 20 }), p.picks[2].does);
     expect(events.map((e) => e.event)).toEqual([{ type: "throw", peg: 5 }]);

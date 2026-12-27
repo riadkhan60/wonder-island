@@ -11,12 +11,18 @@ import { getWorld, setActiveWorld } from "@/game/world/worlds";
 import { deviceStorage } from "./deviceStorage";
 import { PROGRESS_STORAGE_KEY, SAVE_VERSION, sanitizeProgress, sanitizeWorld } from "./save";
 
-interface ProgressState {
+/** Everything that is kept of one adventure. */
+export interface Adventure {
   progress: Progress;
   /** The world Milo is in. */
   world: WorldId;
   /** Which stories have been read, and at which page the storybook was closed. */
   book: Book;
+}
+
+interface ProgressState extends Adventure {
+  /** The adventure that was played before somebody started over, for as long as it can be brought back. */
+  aside: Adventure | null;
   /** Applies a pure change and returns what the player earned from it. */
   apply: (change: (progress: Progress) => Progress) => RewardEvent[];
   /** Moves the save to another world. The game store decides whether Milo may go. */
@@ -25,21 +31,36 @@ interface ProgressState {
   readStory: (who: string) => void;
   /** The storybook is open at the page about `who`, and opens there the next time. */
   openBookAt: (who: string) => void;
+  /** Starts a new adventure. What there was of the old one is put aside. */
   reset: () => void;
+  /** Goes on with the adventure that was put aside, and puts the present one aside in its place. */
+  bringBack: () => void;
 }
 
 interface SavedState {
   progress?: unknown;
   world?: unknown;
   book?: unknown;
+  aside?: unknown;
 }
+
+const NEW_ADVENTURE = (): Adventure => ({ progress: createProgress(), world: "forest", book: NEW_BOOK });
+
+/** What to put aside when another adventure takes the place of this one: nothing where nothing has happened in it. */
+const worthKeeping = ({ progress, world, book }: Adventure): Adventure | null => (hasAnythingSaved({ progress, book }) ? { progress, world, book } : null);
+
+/** Saves are rebuilt field by field, so a damaged or old save can never break the game. */
+const readAdventure = (saved: SavedState): Adventure => ({
+  progress: sanitizeProgress(saved.progress),
+  world: sanitizeWorld(saved.world),
+  book: sanitizeBook(saved.book),
+});
 
 export const useProgressStore = create<ProgressState>()(
   persist(
     (set, get) => ({
-      progress: createProgress(),
-      world: "forest",
-      book: NEW_BOOK,
+      ...NEW_ADVENTURE(),
+      aside: null,
       apply: (change) => {
         const before = get().progress;
         const after = change(before);
@@ -58,17 +79,17 @@ export const useProgressStore = create<ProgressState>()(
         const open = openAt(book, who);
         if (open !== book) set({ book: open });
       },
-      reset: () => set({ progress: createProgress(), world: "forest", book: NEW_BOOK }),
+      reset: () => set((now) => ({ ...NEW_ADVENTURE(), aside: worthKeeping(now) ?? now.aside })),
+      bringBack: () => set((now) => (now.aside ? { ...now.aside, aside: worthKeeping(now) } : now)),
     }),
     {
       name: PROGRESS_STORAGE_KEY,
       version: SAVE_VERSION,
       storage: createJSONStorage(() => deviceStorage),
-      partialize: ({ progress, world, book }) => ({ progress, world, book }),
-      // Saves are rebuilt field by field, so a damaged or old save can never break the game.
+      partialize: ({ progress, world, book, aside }) => ({ progress, world, book, aside }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as SavedState;
-        return { ...current, progress: sanitizeProgress(saved.progress), world: sanitizeWorld(saved.world), book: sanitizeBook(saved.book) };
+        return { ...current, ...readAdventure(saved), aside: worthKeeping(readAdventure((saved.aside ?? {}) as SavedState)) };
       },
       // Old saves keep their shape here; `merge` recognises and converts them.
       migrate: (persisted) => persisted as SavedState,

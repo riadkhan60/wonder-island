@@ -20,7 +20,7 @@ const store = () => useProgressStore.getState();
 
 beforeEach(() => {
   localStorage.clear();
-  useProgressStore.setState({ progress: createProgress(), world: "forest", book: NEW_BOOK });
+  useProgressStore.setState({ progress: createProgress(), world: "forest", book: NEW_BOOK, aside: null });
 });
 
 describe("the progress store", () => {
@@ -57,6 +57,86 @@ describe("the progress store", () => {
     expect(store().world).toBe("forest");
     expect(activeWorld().id).toBe("forest");
     expect(store().progress).toEqual(createProgress());
+  });
+});
+
+describe("the adventure that was put aside", () => {
+  const star = getWorld("snow").stars[0].id;
+  /** Some way into the game: a star on the snow, and a story read. */
+  const play = () => {
+    store().travel("snow");
+    store().apply((p) => collectStar(p, star));
+    store().readStory("olive");
+  };
+
+  it("is what starting over leaves behind, whole, and comes back whole", () => {
+    expect(store().aside).toBeNull();
+    play();
+    const before = { progress: store().progress, world: store().world, book: store().book };
+    store().reset();
+    expect(store().aside).toEqual(before);
+
+    store().bringBack();
+    expect(store().progress).toEqual(before.progress);
+    expect(store().book).toEqual(before.book);
+    expect(store().world).toBe("snow");
+    expect(activeWorld().id).toBe("snow");
+    // Nothing had been done in between, so nothing is left to put aside.
+    expect(store().aside).toBeNull();
+  });
+
+  it("changes places with the one that is played now, so that neither is ever lost", () => {
+    play();
+    const first = store().progress;
+    store().reset();
+    store().apply((p) => collectStar(p, getWorld("forest").stars[0].id));
+    const second = store().progress;
+    store().bringBack();
+    expect(store().progress).toEqual(first);
+    expect(store().aside?.progress).toEqual(second);
+    store().bringBack();
+    expect(store().progress).toEqual(second);
+    expect(store().aside?.progress).toEqual(first);
+  });
+
+  it("stays when somebody starts over again before anything has happened", () => {
+    play();
+    store().reset();
+    const { aside } = store();
+    store().reset();
+    expect(store().aside).toEqual(aside);
+  });
+
+  it("is nothing to bring back where nothing was put aside", () => {
+    play();
+    const now = store().progress;
+    store().bringBack();
+    expect(store().progress).toBe(now);
+    expect(store().world).toBe("snow");
+  });
+
+  it("is kept on the device with the rest of the save, and read as carefully", async () => {
+    play();
+    const { progress } = store();
+    store().reset();
+    const kept = JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY)!);
+    await useProgressStore.persist.rehydrate();
+    expect(store().aside).toEqual({ progress, world: "snow", book: { read: ["olive"], page: null } });
+
+    kept.state.aside = { progress: { snow: { stars: [star, "nobody"] } }, world: "nowhere", book: 7 };
+    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(kept));
+    await useProgressStore.persist.rehydrate();
+    expect(store().aside?.progress.snow.stars).toEqual([star]);
+    expect(store().aside?.world).toBe("forest");
+    expect(store().aside?.book).toEqual(NEW_BOOK);
+
+    // A save from before there was such a thing, and one in which nothing is left of it.
+    for (const aside of [undefined, null, "old", {}, { progress: {} }]) {
+      kept.state.aside = aside;
+      localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(kept));
+      await useProgressStore.persist.rehydrate();
+      expect(store().aside).toBeNull();
+    }
   });
 });
 

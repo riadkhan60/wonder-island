@@ -68,6 +68,8 @@ describe("the buttons of the quay's games", () => {
     const pad = quayPad(shop(2))!;
     expect(pad.picks.map((b) => b.coin)).toEqual([1, 2, 5, 10, 20]);
     expect(pad.acts.map((b) => b.label)).toEqual(["Take one back", "Pay!"]);
+    // A picture of its own: the round arrow is for turning and for starting again.
+    expect(pad.acts[0].icon).toBe("undo");
     expect(quayPad(shop(3))!.acts[1].label).toBe("Give the change!");
   });
 

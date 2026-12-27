@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonHTMLAttributes, MouseEvent } from "react";
+import type { ButtonHTMLAttributes, MouseEvent, PointerEvent } from "react";
 import { gameEvents } from "@/game/state/events";
 import { cx } from "./cx";
 
@@ -16,6 +16,30 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   wide?: boolean;
   /** Keep the behaviour but skip the sticker look, for controls with their own style. */
   bare?: boolean;
+}
+
+type Pressing = Pick<ButtonProps, "disabled" | "aria-disabled" | "onPointerDown" | "onPointerUp" | "onPointerCancel" | "onPointerLeave">;
+
+/**
+ * Lets a button sink as the finger lands on it. Left to themselves browsers
+ * on phones wait until they know that the finger does not want to scroll,
+ * and a quick tap is over before anything has moved.
+ */
+export function sinking({ disabled, "aria-disabled": resting, onPointerDown, onPointerUp, onPointerCancel, onPointerLeave }: Pressing) {
+  const rises = (told?: (event: PointerEvent<HTMLButtonElement>) => void) => (event: PointerEvent<HTMLButtonElement>) => {
+    event.currentTarget.removeAttribute("data-pressed");
+    told?.(event);
+  };
+  return {
+    onPointerDown(event: PointerEvent<HTMLButtonElement>) {
+      const other = event.pointerType === "mouse" && event.button !== 0;
+      if (!other && !disabled && !resting) event.currentTarget.setAttribute("data-pressed", "");
+      onPointerDown?.(event);
+    },
+    onPointerUp: rises(onPointerUp),
+    onPointerCancel: rises(onPointerCancel),
+    onPointerLeave: rises(onPointerLeave),
+  };
 }
 
 /**
@@ -55,6 +79,7 @@ export function Button({
       )}
       onClick={handleClick}
       {...rest}
+      {...(rest["data-pressed" as keyof typeof rest] === undefined && sinking(rest))}
     >
       {children}
     </button>
