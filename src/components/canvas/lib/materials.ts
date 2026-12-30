@@ -55,6 +55,18 @@ type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
 /** How much is drawn of what stands so far before the lens, for a shader in which `depth` says how far, and `uLens` where things are gone and where they are whole. */
 export const nearLens = (depth: string): string => `smoothstep( uLens.x, uLens.y, ${depth} )`;
 
+/**
+ * How much wider the window is right at the lens than at Milo. A crown halfway
+ * between the two looks twice as big as one beside him, and a window of one
+ * width was a small hole in it: he was in the hole, and the star he was after
+ * was not.
+ */
+const WIDER = 1;
+
+/** How much of the window round the focus lies over a fragment, from 0 to 1, for a shader in which `depth` says how far before the lens it is. */
+export const seeThroughWindow = (depth: string, apart = "distance( gl_FragCoord.xy, uFocus.xy )", radius = "uFocusRadius", focus = "uFocus.z"): string =>
+  `( 1.0 - smoothstep( ${SEE_THROUGH_CORE.toFixed(3)}, 1.0, ${apart} / ( ${radius} * ( 1.0 + ${WIDER.toFixed(2)} * max( 1.0 - ${depth} / ${focus}, 0.0 ) ) ) ) )`;
+
 /** Dithers away fragments that are in front of the lens or hiding the focus. */
 export function addSeeThrough(shader: Shader): void {
   shader.uniforms.uFocus = sharedUniforms.uFocus;
@@ -101,7 +113,7 @@ export function addSeeThrough(shader: Shader): void {
         // ...and so does anything standing between the camera and its subject.
         float between = 1.0 - smoothstep( uFocus.z - 2.8, uFocus.z - 1.3, depth );
         if ( uFocusRadius > 0.0 ) {
-          float window = 1.0 - smoothstep( uFocusRadius * ${SEE_THROUGH_CORE.toFixed(3)}, uFocusRadius, distance( gl_FragCoord.xy, uFocus.xy ) );
+          float window = ${seeThroughWindow("depth")};
           // Paths, mats and bridge decks lie under the subject's feet and never hide it.
           float above = smoothstep( uFocusFloor + 0.2, uFocusFloor + 0.7, vSeeHeight );
           visible = min( visible, 1.0 - between * window * above * 0.94 );

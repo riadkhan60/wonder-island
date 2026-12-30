@@ -1098,6 +1098,10 @@ export function connectAudio(): () => void {
       engine = now;
       audio.setEngine(now);
     }),
+    // Whoever is talking is let finish: the words are on the screen all the same.
+    gameEvents.on("tip", ({ line }) => {
+      if (!voice.talking && !turns.busy()) voice.speak(line);
+    }),
     gameEvents.on("star-collected", ({ count, total }) => {
       audio.play("star");
       const line = starLine(count, total);
@@ -1324,6 +1328,11 @@ export function connectAudio(): () => void {
     gameEvents.on("step", ({ surface, running }) => {
       const { sound, rate } = FOOTSTEPS[surface];
       audio.play(sound, { volume: running ? 1 : 0.75, rate: rate * vary(0.12) });
+    }),
+    // Softly: it is no mistake to have gone so far.
+    gameEvents.on("deep", () => {
+      const swims = getWorld(useProgressStore.getState().world).swim !== undefined;
+      audio.play(swims ? "paddle" : "splash", { volume: 0.7, rate: 0.8 * vary(0.05) });
     }),
     gameEvents.on("bounce", () => audio.play("bounce", { rate: vary(0.05) })),
     gameEvents.on("rescued", () => audio.play("bubble")),

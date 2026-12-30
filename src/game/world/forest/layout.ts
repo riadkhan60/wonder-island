@@ -34,7 +34,7 @@ const BRIDGE_LENGTH = 14;
 const BRIDGE_WIDTH = 3.4;
 const BRIDGE_ARCH = 1.1;
 
-function buildBridge(id: string, nearX: number): BridgeSpec {
+function buildBridge({ id, nearX, southX }: (typeof BRIDGE_CROSSINGS)[number]): BridgeSpec {
   let index = 1;
   let best = Infinity;
   for (let i = 1; i < RIVER_CENTERLINE.length - 1; i++) {
@@ -58,6 +58,10 @@ function buildBridge(id: string, nearX: number): BridgeSpec {
     dirZ = -dirZ;
   }
   const half = BRIDGE_LENGTH / 2;
+  if (southX !== undefined) {
+    dirX = (southX - p.x) / half;
+    dirZ = Math.sqrt(1 - dirX * dirX);
+  }
   return {
     id,
     x: p.x,
@@ -73,7 +77,7 @@ function buildBridge(id: string, nearX: number): BridgeSpec {
   };
 }
 
-export const BRIDGES: readonly BridgeSpec[] = BRIDGE_CROSSINGS.map((c) => buildBridge(c.id, c.nearX));
+export const BRIDGES: readonly BridgeSpec[] = BRIDGE_CROSSINGS.map(buildBridge);
 
 // ---------------------------------------------------------------------------
 // Climbing props

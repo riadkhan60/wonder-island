@@ -7,9 +7,11 @@
  */
 import * as THREE from "three";
 import { BRIDGES, DRAWBRIDGE, JETTIES, LANDINGS, ROCK_BRIDGE, WHARF_EAST, WHARF_WEST } from "@/game/world/harbour/layout";
+import { terrainHeight } from "@/game/world/harbour/terrain";
 import { bridgeDeckHeight, bridgeLocal } from "@/game/world/props";
 import type { BridgeSpec } from "@/game/world/types";
 import { at, ball, box, cylinder, merge, paint, part, rod, torus, type Vec3 } from "../../lib/geometry";
+import { floorBoxes, underBoxes, wallBox, type DeckBox } from "../../world/deckBoxes";
 import { METAL, PAINT, PLANKS, ROPE, RING, STONE } from "./palette";
 
 type Geo = THREE.BufferGeometry;
@@ -18,6 +20,8 @@ type Geo = THREE.BufferGeometry;
 export const RAIL = { height: 0.8, inset: 0.12, kerb: 0.42 } as const;
 /** How far along each jetty from the land its rails begin: before that there is grass or stone on both sides. */
 const JETTY_OPEN = 3.4;
+/** Half the way through the rope beside a boat that is tied up, where one steps down into it. */
+const GANGWAY = 1;
 
 /** One stretch of rail: along the deck from `from` to `to`, `across` from its middle; or, with `end`, across the end of the deck. */
 export interface RailRun {
@@ -34,7 +38,11 @@ export interface DeckRails {
   end: boolean;
 }
 
-/** Where the rails of a deck run. Nothing here opens straight onto deep water. */
+/**
+ * Where the rails of a deck run. Nothing here opens straight onto deep water
+ * but the way down into a boat, and there he stops by himself at the edge (see
+ * keepOnLand).
+ */
 export function railsOf(deck: BridgeSpec): DeckRails {
   const half = deck.length / 2;
   const side = deck.width / 2 - RAIL.inset;
@@ -42,8 +50,18 @@ export function railsOf(deck: BridgeSpec): DeckRails {
     // The wharves run eastwards, so +x of their own space is the side of the water. The land side is open.
     return { sides: [{ from: -half, to: half, across: side, low: true }], start: true, end: true };
   }
-  const from = JETTIES.includes(deck) ? -half + JETTY_OPEN : -half;
-  return { sides: [-1, 1].map((s) => ({ from, to: half, across: s * side })), start: false, end: JETTIES.includes(deck) };
+  const landing = LANDINGS[JETTIES.indexOf(deck)];
+  if (!landing) return { sides: [-1, 1].map((s) => ({ from: -half, to: half, across: s * side })), start: false, end: false };
+  const boat = bridgeLocal(deck, landing.boat.x, landing.boat.z);
+  const from = -half + JETTY_OPEN;
+  return {
+    sides: [-1, 1].flatMap((s) => {
+      const across = s * side;
+      return s === Math.sign(boat.w) ? [{ from, to: boat.s - GANGWAY, across }, { from: boat.s + GANGWAY, to: half, across }] : [{ from, to: half, across }];
+    }),
+    start: false,
+    end: true,
+  };
 }
 
 const slopeOf = (deck: BridgeSpec, s: number) => (bridgeDeckHeight(deck, s + 0.1) - bridgeDeckHeight(deck, s - 0.1)) / 0.2;
@@ -180,42 +198,17 @@ export function buildDecks(): Geo {
   return merge(BRIDGES.map((deck) => at(buildDeck(deck), { p: [deck.x, 0, deck.z], r: [0, deck.yaw, 0] })));
 }
 
-/** A box that holds Milo up or in, in its deck's own space: half its size, its middle, and how far it is tipped along the deck. */
-export interface DeckBox {
-  half: Vec3;
-  middle: Vec3;
-  pitch: number;
-}
-
-const FLOOR_HALF = 0.15;
 /** How many straight pieces an arched deck is walked on in. */
 const ARCH_PIECES = 12;
-/** How high over the deck what keeps Milo in reaches: higher than he hops. */
-const KEEP = 1.15;
+/** And how many pieces what is under a level one is made in. */
+const UNDER_PIECES = 6;
 
-/** What holds Milo up on a deck, and what keeps him on it. */
+/** What holds Milo up on a deck, what keeps him on it, and what keeps him out from under it. */
 export function deckBoxes(deck: BridgeSpec): DeckBox[] {
   const half = deck.length / 2;
-  const pieces = deck.arch ? ARCH_PIECES : 1;
-  const step = deck.length / pieces;
-  const floor: DeckBox[] = Array.from({ length: pieces }, (_, i) => {
-    const s0 = -half + i * step;
-    const [y0, y1] = [bridgeDeckHeight(deck, s0), bridgeDeckHeight(deck, s0 + step)];
-    const angle = Math.atan2(y1 - y0, step);
-    return {
-      half: [deck.width / 2, FLOOR_HALF, Math.hypot(step, y1 - y0) / 2 + (deck.arch ? 0.04 : 0)],
-      middle: [0, (y0 + y1) / 2 - Math.cos(angle) * FLOOR_HALF, s0 + step / 2 + Math.sin(angle) * FLOOR_HALF],
-      pitch: -angle,
-    };
-  });
   const rails = railsOf(deck);
-  const upright = (across: number, wide: number, from: number, to: number): DeckBox => {
-    const heights = [from, (from + to) / 2, to].map((s) => bridgeDeckHeight(deck, s));
-    const [low, high] = [Math.min(...heights) - 0.1, Math.max(...heights) + KEEP];
-    return { half: [wide, (high - low) / 2, (to - from) / 2], middle: [across, (low + high) / 2, (from + to) / 2], pitch: 0 };
-  };
-  const walls = rails.sides.map((run) => upright(run.across, 0.1, run.from, run.to));
-  if (rails.start) walls.push(upright(0, deck.width / 2, -half, -half + 0.2));
-  if (rails.end) walls.push(upright(0, deck.width / 2, half - 0.2, half));
-  return [...floor, ...walls];
+  const walls = rails.sides.map((run) => wallBox(deck, run.across, 0.1, run.from, run.to));
+  if (rails.start) walls.push(wallBox(deck, 0, deck.width / 2, -half, -half + 0.2));
+  if (rails.end) walls.push(wallBox(deck, 0, deck.width / 2, half - 0.2, half));
+  return [...floorBoxes(deck, deck.arch ? ARCH_PIECES : 1), ...walls, ...underBoxes(deck, deck.arch ? ARCH_PIECES : UNDER_PIECES, { terrainHeight })];
 }

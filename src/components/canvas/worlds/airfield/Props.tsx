@@ -13,7 +13,7 @@ import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, StepCollider } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
 import { buildSails, SAILS } from "./buildings";
-import { buildFootbridge, buildPier } from "./decks";
+import { buildFootbridge, buildPier, KEEPS_IN_HERE } from "./decks";
 import { hangarShell } from "./hangar";
 import { hangarPlace, PLACES } from "./places";
 import { buildFloors, buildSolids } from "./solids";
@@ -100,7 +100,7 @@ export function AirfieldProps({ solids = buildSolids }: { solids?: () => readonl
         </RigidBody>
       ))}
       {BRIDGES.map((bridge) => (
-        <ArchedBridge key={bridge.id} bridge={bridge} build={bridge.id === "airfield-pier" ? buildPier : buildFootbridge} />
+        <ArchedBridge key={bridge.id} bridge={bridge} build={bridge.id === "airfield-pier" ? buildPier : buildFootbridge} rail={KEEPS_IN_HERE} />
       ))}
     </>
   );

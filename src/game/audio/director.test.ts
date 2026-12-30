@@ -2122,3 +2122,25 @@ describe("the kart's engine", () => {
     expect(setEngine).not.toHaveBeenCalled();
   });
 });
+
+describe("a word of help while he is on foot", () => {
+  it("is read aloud, but talks over nobody", () => {
+    const talking = vi.spyOn(voice, "talking", "get").mockReturnValue(true);
+    gameEvents.emit("tip", { line: "Push the blue ball up!" });
+    expect(said()).toEqual([]);
+    talking.mockReturnValue(false);
+    gameEvents.emit("tip", { line: "Push the blue ball up!" });
+    expect(said()).toEqual(["Push the blue ball up!"]);
+  });
+});
+
+describe("the water that is too deep", () => {
+  it("answers with a soft splash, and under the sea with a swish", () => {
+    gameEvents.emit("deep", {});
+    expect(played()).toEqual(["splash"]);
+    useProgressStore.setState({ world: "reef" });
+    gameEvents.emit("deep", {});
+    expect(played()).toEqual(["splash", "paddle"]);
+    useProgressStore.setState({ world: "forest" });
+  });
+});

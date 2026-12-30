@@ -26,6 +26,7 @@ import { controlsNow, playButton } from "./playButton";
 import { engineKeys } from "./railwayPad";
 import { DrivePad, WingsPad } from "./Steering";
 import { TrainPad } from "./TrainPad";
+import { useFirstSteps } from "./useFirstSteps";
 
 /**
  * Jumps the moment it is touched; waiting for the finger to lift would feel
@@ -68,7 +69,7 @@ function JumpButton({ world }: { world: WorldId }) {
 /** Milo has walked this far before the keyboard hints step aside. */
 const HINTS_UNTIL_DISTANCE = 14;
 
-function FirstStepsHints({ world }: { world: WorldId }) {
+function FirstStepsHints({ world, teach }: { world: WorldId; teach: boolean }) {
   // Read once on the way in too: the card steps aside for a prompt and must not flash back after it.
   const [learned, setLearned] = useState(() => runtime.player.distance > HINTS_UNTIL_DISTANCE);
 
@@ -80,7 +81,7 @@ function FirstStepsHints({ world }: { world: WorldId }) {
     return () => window.clearInterval(timer);
   }, [learned]);
 
-  return learned ? null : <KeyboardHints className="hints--play" world={world} />;
+  return learned ? null : <KeyboardHints className="hints--play" world={world} walk="arrows" teach={teach} />;
 }
 
 /**
@@ -117,6 +118,8 @@ export function PlayControls() {
   const interact = useGameStore((state) => state.interact);
   const world = useWorld();
   const touch = useTouchMode();
+  // Only where there is nothing but walking to do is anybody shown how.
+  const teach = useFirstSteps(world.id, touch, !blocked && !seated && !flying && !inActivity && !inField);
 
   // On one of the fair's rides Milo is carried along: the way off is all there is to press.
   const riding = action === "ride-out";
@@ -181,7 +184,7 @@ export function PlayControls() {
     const alone = shown === "button";
     return (
       <div className="pad">
-        {alone ? <span /> : <Joystick />}
+        {alone ? <span /> : <Joystick teach={teach} />}
         <div className="pad__actions">
           {round}
           {!alone && <JumpButton world={world.id} />}
@@ -214,7 +217,7 @@ export function PlayControls() {
     <>
       {prompt}
       {/* The card sits where the prompts do: while there is something to do, the prompt says which key. */}
-      {!inActivity && !inField && action === null && <FirstStepsHints world={world.id} />}
+      {!inActivity && !inField && action === null && <FirstStepsHints world={world.id} teach={teach} />}
     </>
   );
 }

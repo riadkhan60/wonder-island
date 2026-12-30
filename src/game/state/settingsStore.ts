@@ -28,6 +28,7 @@ export const useSettingsStore = create<SettingsState>()(
         voice: state.voice,
         quality: state.quality,
         openWorlds: state.openWorlds,
+        walked: state.walked,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizeSettings(persisted) }),
       migrate: (persisted) => persisted as Settings,

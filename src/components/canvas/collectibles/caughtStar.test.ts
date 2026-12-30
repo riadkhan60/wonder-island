@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PLAYER } from "@/game/config/player";
 import { PLANE } from "@/game/logic/plane";
-import { caughtStar, catchSeconds, comesToHim } from "./caughtStar";
+import { caughtStar, catchSeconds, comesToHim, starYaw } from "./caughtStar";
 
 const star = { x: 20, y: 14, z: -30 };
 const milo = { x: 11, y: 12, z: -24 };
@@ -44,5 +44,21 @@ describe("a star that has been caught", () => {
     expect(catchSeconds(false)).toBeCloseTo(0.55, 6);
     expect(catchSeconds(true)).toBeGreaterThan(0.8);
     expect(catchSeconds(true)).toBeLessThan(1.3);
+  });
+});
+
+describe("a star that waits", () => {
+  it("swings to and fro and is never seen from its edge, from wherever the child looks", () => {
+    for (const from of [0, 1, 2.5, -2]) {
+      const away = { x: Math.sin(from) * 9, z: Math.cos(from) * 9 };
+      const widths = Array.from({ length: 200 }, (_, i) => Math.cos(starYaw(away, i / 20, 0) - from));
+      expect(Math.min(...widths)).toBeGreaterThan(0.6);
+      expect(Math.min(...widths)).toBeLessThan(0.7);
+      expect(Math.max(...widths)).toBeCloseTo(1, 2);
+    }
+  });
+
+  it("whirls round as it is caught", () => {
+    expect(starYaw({ x: 0, z: 9 }, 0, 1)).toBeGreaterThan(Math.PI * 4);
   });
 });

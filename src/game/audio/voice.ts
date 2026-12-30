@@ -83,6 +83,11 @@ class Voice {
     return this.enabled && this.available;
   }
 
+  /** Something is being read aloud at this moment. */
+  get talking(): boolean {
+    return this.synth?.speaking === true;
+  }
+
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
     if (!enabled) this.stop();

@@ -58,16 +58,18 @@ interface HintsProps {
   world?: WorldId;
 }
 
-/** How to play with a keyboard and mouse. */
-export function KeyboardHints({ className, world }: HintsProps) {
+/** The keys that walk: the letters for whoever knows them, and the arrows, which a small child can read, for the first steps. */
+const WALK_KEYS = { letters: ["W", "A", "S", "D"], arrows: ["↑", "←", "↓", "→"] } as const;
+
+/** How to play with a keyboard and mouse. With `teach` the key that goes forwards lights up again and again. */
+export function KeyboardHints({ className, world, walk = "letters", teach = false }: HintsProps & { walk?: keyof typeof WALK_KEYS; teach?: boolean }) {
   return (
     <ul className={cx("hints", className)}>
       <li>
-        <span className="hints__keys">
-          <Key>W</Key>
-          <Key>A</Key>
-          <Key>S</Key>
-          <Key>D</Key>
+        <span className="hints__keys" data-teach={teach || undefined}>
+          {WALK_KEYS[walk].map((key) => (
+            <Key key={key}>{key}</Key>
+          ))}
         </span>
         Walk
       </li>

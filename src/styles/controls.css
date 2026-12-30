@@ -493,6 +493,31 @@
     gap: 0.2rem;
   }
 
+  /* Nobody has walked here before: the key that goes forwards lights up, softly, again and again. */
+  .hints__keys[data-teach] > .kbd:first-child {
+    background: var(--color-sun);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: key-lit 2.6s ease-in-out infinite;
+    }
+  }
+
+  @keyframes key-lit {
+    0%,
+    22%,
+    84%,
+    100% {
+      translate: 0 0;
+      background: #fff;
+    }
+
+    50%,
+    74% {
+      translate: 0 2px;
+      background: var(--color-sun);
+    }
+  }
+
   .hints .icon {
     inline-size: 1.6rem;
     block-size: 1.6rem;

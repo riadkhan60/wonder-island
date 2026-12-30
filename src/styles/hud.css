@@ -182,29 +182,34 @@
     padding: 0 calc(var(--safe-right) + 0.6rem) calc(var(--safe-bottom) + 0.6rem) var(--safe-left);
   }
 
-  /* A generous patch around the stick also counts, so a thumb need not land exactly. */
+  /* A generous patch around the stick is its own too; further out it comes to a thumb on the picture (Joystick.tsx). */
   .stick {
+    position: relative;
     display: grid;
     place-items: center;
     padding: 1.5rem 2rem 0.5rem 0.75rem;
     touch-action: none;
   }
 
+  /* Under a thumb the ring lies over the picture, and must not be in the way of a tap on what is there: the patch around it is what feels. */
   .stick__base {
     display: grid;
     place-items: center;
+    pointer-events: none;
     inline-size: var(--stick-size);
     block-size: var(--stick-size);
     border: 4px solid rgb(255 255 255 / 0.92);
     border-radius: 50%;
-    /* Four dots show the ways the stick can go. */
+    /* Four dots show the ways the stick can go. The ground is dark enough for them to show on snow and light walls. */
     background:
       radial-gradient(circle at 50% 11%, #fff 0 4.5%, transparent 5.5%),
       radial-gradient(circle at 50% 89%, #fff 0 4.5%, transparent 5.5%),
       radial-gradient(circle at 11% 50%, #fff 0 4.5%, transparent 5.5%),
       radial-gradient(circle at 89% 50%, #fff 0 4.5%, transparent 5.5%),
-      rgb(255 255 255 / 0.3);
-    box-shadow: 0 6px 14px rgb(var(--shadow-ink) / 0.22);
+      rgb(var(--shadow-ink) / 0.24);
+    box-shadow:
+      0 0 0 2px rgb(var(--shadow-ink) / 0.3),
+      0 6px 14px rgb(var(--shadow-ink) / 0.22);
   }
 
   .stick__knob {
@@ -218,13 +223,93 @@
       0 10px 10px rgb(var(--shadow-ink) / 0.3);
   }
 
-  /* Let go, and the knob springs back to the middle. */
+  /* Let go, and the ring glides home and the knob springs back to the middle. */
+  .stick:not([data-active]) .stick__base {
+    transition: translate 160ms ease-out;
+  }
+
   .stick:not([data-active]) .stick__knob {
     transition: translate 160ms var(--ease-pop);
   }
 
   .stick[data-active] .stick__knob {
     background: #9bd8ff;
+  }
+
+  /* He runs. */
+  .stick[data-running] .stick__knob {
+    background: var(--color-sun);
+    box-shadow:
+      0 5px 0 var(--color-sun-deep),
+      0 10px 10px rgb(var(--shadow-ink) / 0.3);
+  }
+
+  /*
+   * Nobody has walked here before: a see-through thumb pushes the ball up and
+   * lets go, slowly, again and again. Whoever wants less motion sees it lie on
+   * the ball that is pushed up already.
+   */
+  .stick {
+    --taught: calc(var(--stick-size) * -0.27);
+  }
+
+  .stick__thumb {
+    display: block;
+    inline-size: 82%;
+    margin: 18% auto 0;
+    overflow: visible;
+    fill: rgb(255 255 255 / 0.72);
+    stroke: rgb(var(--shadow-ink) / 0.55);
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+
+  .stick[data-active] .stick__thumb {
+    visibility: hidden;
+  }
+
+  .stick[data-teach]:not([data-active]) .stick__knob {
+    translate: 0 var(--taught);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .stick[data-teach]:not([data-active]) .stick__knob {
+      animation: push-up 2.6s ease-in-out infinite;
+    }
+
+    .stick[data-teach]:not([data-active]) .stick__thumb {
+      animation: thumb-there 2.6s ease-in-out infinite;
+    }
+  }
+
+  @keyframes push-up {
+    0%,
+    22% {
+      translate: 0 0;
+    }
+
+    50%,
+    74% {
+      translate: 0 var(--taught);
+    }
+
+    84%,
+    100% {
+      translate: 0 0;
+    }
+  }
+
+  @keyframes thumb-there {
+    0%,
+    90%,
+    100% {
+      opacity: 0;
+    }
+
+    12%,
+    76% {
+      opacity: 1;
+    }
   }
 
   .pad__actions {
@@ -278,6 +363,44 @@
     position: static;
   }
 
+  /* A word of help: at the feet of the picture, where it hides neither Milo nor what lies ahead of him. */
+  .tip {
+    position: absolute;
+    inset-inline: 0;
+    /* Over the card of keys, or over the stick and the jump button. */
+    inset-block-end: calc(var(--safe-bottom) + 4.5rem);
+    inline-size: fit-content;
+    max-inline-size: min(34rem, 100% - 1.5rem);
+    margin: 0 auto;
+    padding: 0.55rem 1.3rem 0.65rem;
+    border-radius: 1.6rem;
+    background: #fff;
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+    box-shadow: 0 8px 18px rgb(var(--shadow-ink) / 0.3);
+    animation: fade-in 240ms ease-out backwards;
+  }
+
+  .ui:has(> .talk-prompt) > .tip {
+    inset-block-end: calc(var(--safe-bottom) + 9.5rem);
+  }
+
+  /* Upright, Milo stands right above the stick: the sky over the island is free. */
+  .ui:has(> .pad) > .tip {
+    inset-block: calc(var(--safe-top) + 5rem) auto;
+  }
+
+  /* Between the two thumbs where there is room. */
+  @media (min-width: 44rem), (min-width: 34rem) and (max-height: 31rem) {
+    .ui:has(> .pad) > .tip {
+      inset-block: auto calc(var(--safe-bottom) + 0.6rem);
+      max-inline-size: calc(100% - 2 * (var(--stick-size) + 3.4rem));
+    }
+  }
+
   .hints--play {
     position: absolute;
     inset-inline: 0;
@@ -290,6 +413,40 @@
     border-radius: 1.25rem;
     background: rgb(255 255 255 / 0.9);
     box-shadow: 0 4px 0 rgb(var(--shadow-ink) / 0.14);
+  }
+
+  /*
+   * In a low window Milo stands right above the middle. The card of keys keeps
+   * to one low row, and the prompt, for which it steps aside on foot, takes its
+   * place at the bottom.
+   */
+  @media (max-height: 31rem) {
+    .talk-prompt {
+      inset-block-end: var(--safe-bottom);
+      min-block-size: 3.5rem;
+      font-size: 1.35rem;
+    }
+
+    .ui:has(> .talk-prompt) > .tip {
+      inset-block-end: calc(var(--safe-bottom) + 4.4rem);
+    }
+
+    .hints--play {
+      gap: 0.3rem 0.8rem;
+      padding: 0.35rem 0.9rem 0.45rem;
+      font-size: 0.875rem;
+    }
+
+    .hints--play .kbd {
+      min-inline-size: 1.6rem;
+      block-size: 1.6rem;
+      padding-inline: 0.35rem;
+      font-size: 0.8rem;
+    }
+
+    .kart-keys {
+      gap: 0.5rem;
+    }
   }
 
   /* ------------------------------------------------------------------------

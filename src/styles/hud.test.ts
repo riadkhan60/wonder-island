@@ -42,3 +42,40 @@ describe("the tune that Milo copies", () => {
     }
   });
 });
+
+describe("the stick that comes to the thumb", () => {
+  it("lies over the picture without taking the tap that is meant for what is under it", () => {
+    expect(rulesAt(HUD, 844, 390)[".stick__base"]).toMatchObject({ "pointer-events": "none" });
+  });
+
+  it("glides home when it is let go, but comes at once, and is yellow while he runs", () => {
+    const all = rulesAt(HUD, 844, 390);
+    expect(all[".stick:not([data-active]) .stick__base"]?.transition).toMatch(/^translate 160ms/);
+    expect(all[".stick__base"]?.transition).toBeUndefined();
+    expect(all[".stick[data-running] .stick__knob"]?.background).toBe("var(--color-sun)");
+  });
+});
+
+describe("what stands at the bottom of a low window with a keyboard", () => {
+  const rem = (length: string) => Number(/([\d.]+)rem/.exec(length)?.[1] ?? 0) * 16;
+
+  it("leaves Milo in view: his feet are at two thirds of the height, and the prompt begins below them", () => {
+    for (const [wide, high] of [[844, 390], [740, 360], [640, 360]]) {
+      const prompt = rulesAt(HUD, wide, high)[".talk-prompt"];
+      expect(high - 12 - rem(prompt["inset-block-end"]) - rem(prompt["min-block-size"]), `${wide} × ${high}`).toBeGreaterThan(high * 0.67);
+    }
+  });
+
+  it("is a lower card of keys than in a big window", () => {
+    const [low, big] = [rulesAt(HUD, 844, 390), rulesAt(HUD, 1280, 720)];
+    expect(rem(low[".hints--play .kbd"]["block-size"])).toBeLessThan(28);
+    expect(rem(low[".hints--play"].padding)).toBeLessThan(rem(big[".hints--play"].padding));
+  });
+});
+
+describe("a word of help on an upright phone", () => {
+  it("is up in the sky, for Milo stands right above the stick, and between the thumbs on one held sideways", () => {
+    expect(rulesAt(HUD, 390, 664)[".ui:has(> .pad) > .tip"]["inset-block"]).toMatch(/safe-top.* auto$/);
+    expect(rulesAt(HUD, 844, 390)[".ui:has(> .pad) > .tip"]["inset-block"]).toMatch(/^auto /);
+  });
+});

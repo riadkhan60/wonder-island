@@ -132,6 +132,10 @@ export interface GameEventMap {
   "story-hello": { who: string };
   /** The 3D view was tapped, in one place: from -1 to 1 across it and up it. */
   "view-tap": { x: number; y: number };
+  /** Milo is held back where the water is too deep for him. */
+  deep: Record<string, never>;
+  /** A word of help while Milo is on foot, to be read aloud and shown for as long. */
+  tip: { line: string };
   /** Say something aloud (if voice is on). */
   say: { text: string };
 }

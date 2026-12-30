@@ -13,7 +13,7 @@ import { PlayControls } from "./PlayControls";
  * what the game holds, the world Milo is in and the kind of screen are handed
  * to the controls here instead.
  */
-const shown = vi.hoisted(() => ({ world: "forest", touch: false, game: {} as Record<string, unknown> }));
+const shown = vi.hoisted(() => ({ world: "forest", touch: false, walked: false, game: {} as Record<string, unknown> }));
 
 vi.mock("@/game/state/progressStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/progressStore")>();
@@ -27,6 +27,13 @@ vi.mock("@/game/state/gameStore", async (importOriginal) => {
   const held = (): State => ({ ...real.useGameStore.getInitialState(), phase: "playing", ...shown.game }) as State;
   const useGameStore = Object.assign(<T>(pick: (state: State) => T): T => pick(held()), real.useGameStore);
   return { ...real, useGameStore };
+});
+
+vi.mock("@/game/state/settingsStore", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/game/state/settingsStore")>();
+  type State = ReturnType<typeof real.useSettingsStore.getState>;
+  const useSettingsStore = Object.assign(<T>(pick: (state: State) => T): T => pick({ ...real.useSettingsStore.getState(), walked: shown.walked }), real.useSettingsStore);
+  return { ...real, useSettingsStore };
 });
 
 vi.mock("../hooks/useTouchMode", () => ({ useTouchMode: () => shown.touch }));
@@ -191,5 +198,20 @@ describe("in Friendship Field", () => {
   it("the card of keys for the first steps stays away: the calls stand there", () => {
     expect(controls("airfield", false, {})).toContain("hints--play");
     expect(controls("airfield", false, field())).toBe("");
+  });
+});
+
+describe("somebody who has never walked", () => {
+  it("is shown how with what is on the screen, and nobody who has is", () => {
+    const thumb = controls("forest", true, {});
+    expect(thumb).toMatch(/class="stick"[^>]*data-teach/);
+    expect(thumb).toContain("stick__thumb");
+    expect(controls("forest", false, {})).toMatch(/hints__keys" data-teach="true"><kbd[^>]*>↑</);
+    // Not at the wheel, where there is another way to go.
+    expect(controls("canyon", true, seated("canyon"))).not.toContain("teach");
+    shown.walked = true;
+    expect(controls("forest", true, {})).not.toContain("teach");
+    expect(controls("forest", false, {})).not.toContain("teach");
+    shown.walked = false;
   });
 });

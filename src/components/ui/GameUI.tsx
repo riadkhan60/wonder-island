@@ -16,6 +16,7 @@ import { DialogBubble } from "./play/DialogBubble";
 import { Hud } from "./play/Hud";
 import { MinigameOverlay } from "./play/MinigameOverlay";
 import { PlayControls } from "./play/PlayControls";
+import { Tip } from "./play/Tip";
 import { Announcer, Toasts } from "./play/Toasts";
 import { TunePlate } from "./play/TunePlate";
 import { ShutterCard } from "./play/ShutterCard";
@@ -113,6 +114,7 @@ export function GameUI() {
       {inGame && !inMinigame && !inDialog && <TunePlate />}
       {inGame && !inMinigame && !inDialog && <ShutterCard />}
       {inGame && <Toasts />}
+      {inGame && phase === "playing" && !inMinigame && !inDialog && !inActivity && <Tip />}
 
       {phase === "paused" && panel === null && <PauseMenu />}
       {panel === "settings" && <SettingsPanel />}

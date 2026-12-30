@@ -192,9 +192,10 @@ describe("the decks", () => {
     for (const jetty of JETTIES) {
       const rails = railsOf(jetty);
       expect(rails.end).toBe(true);
-      expect(rails.sides).toHaveLength(2);
-      for (const run of rails.sides) {
-        const s = run.from;
+      expect(new Set(rails.sides.map((run) => run.across)).size).toBe(2);
+      for (const across of new Set(rails.sides.map((run) => run.across))) {
+        // Where the rail on this side begins. (Beside the boat there is a way through it: see deckBoxes.test.ts.)
+        const s = Math.min(...rails.sides.filter((run) => run.across === across).map((run) => run.from));
         const x = jetty.x + jetty.dirX * s;
         const z = jetty.z + jetty.dirZ * s;
         expect(terrainHeight(x, z)).toBeGreaterThan(-0.4);

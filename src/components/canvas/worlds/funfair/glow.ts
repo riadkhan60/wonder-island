@@ -7,7 +7,7 @@
  * window round Milo this shares).
  */
 import * as THREE from "three";
-import { getGlowTexture, nearLens, SEE_THROUGH_CORE, sharedUniforms, signMaterial } from "../../lib/materials";
+import { getGlowTexture, nearLens, seeThroughWindow, sharedUniforms, signMaterial } from "../../lib/materials";
 
 type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
 
@@ -60,7 +60,7 @@ export function meltAway(shader: Shader, then: string): void {
         float visible = ${nearLens("vSeeDepth")};
         float between = 1.0 - smoothstep( uFocus.z - 2.8, uFocus.z - 1.3, vSeeDepth );
         if ( uFocusRadius > 0.0 ) {
-          float window = 1.0 - smoothstep( uFocusRadius * ${SEE_THROUGH_CORE.toFixed(3)}, uFocusRadius, distance( gl_FragCoord.xy, uFocus.xy ) );
+          float window = ${seeThroughWindow("vSeeDepth")};
           float above = smoothstep( uFocusFloor + 0.2, uFocusFloor + 0.7, vSeeHeight );
           visible = min( visible, 1.0 - between * window * above * 0.94 );
         }

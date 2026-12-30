@@ -15,9 +15,11 @@ import {
   type RockPoolSpec,
 } from "@/game/world/beach/layout";
 import { HILLS } from "@/game/world/beach/sites";
-import { bridgeDeckHeight } from "@/game/world/props";
 import { propMaterial } from "../../lib/materials";
+import { useSceneWorld } from "../../lib/sceneWorld";
+import { DeckColliders } from "../../world/ArchedBridge";
 import { Bouncer, Step } from "../../world/Climbables";
+import { bridgeBoxes } from "../../world/deckBoxes";
 import {
   buildBeachBall,
   buildBeachHut,
@@ -37,23 +39,16 @@ import {
 // The pier
 // ---------------------------------------------------------------------------
 
-const DECK_HALF_THICKNESS = 0.15;
-
 /** The wooden pier over the lagoon: a level deck with a rope rail on both sides and across the far end. */
 function Pier() {
   const geometry = useMemo(() => buildPier(PIER), []);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  const deck = bridgeDeckHeight(PIER, 0);
-  const half = PIER.length / 2;
-  const railX = PIER.width / 2 - 0.14;
+  const world = useSceneWorld();
+  const boxes = useMemo(() => bridgeBoxes(PIER, world, { closedEnd: true }), [world]);
   return (
     <RigidBody type="fixed" colliders={false} position={[PIER.x, 0, PIER.z]} rotation={[0, PIER.yaw, 0]}>
       <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
-      <CuboidCollider args={[PIER.width / 2, DECK_HALF_THICKNESS, half]} position={[0, deck - DECK_HALF_THICKNESS, 0]} />
-      {/* Rails keep little bunnies from tumbling into the water. */}
-      <CuboidCollider args={[0.1, 0.55, half]} position={[-railX, deck + 0.6, 0]} />
-      <CuboidCollider args={[0.1, 0.55, half]} position={[railX, deck + 0.6, 0]} />
-      <CuboidCollider args={[PIER.width / 2, 0.55, 0.1]} position={[0, deck + 0.6, half - 0.3]} />
+      <DeckColliders boxes={boxes} />
     </RigidBody>
   );
 }

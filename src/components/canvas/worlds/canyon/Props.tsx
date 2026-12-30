@@ -9,7 +9,7 @@ import { propMaterial, sceneryMaterial } from "../../lib/materials";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, Step } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
-import { buildBays, buildGantry, buildHayWall, buildPodiumBlock, buildRamp, buildTyreBouncer, buildTyreStack, GANTRY_PLACE } from "./furniture";
+import { buildBays, buildGantry, buildHayWall, buildPodiumBlock, buildRamp, buildTyreBouncer, buildTyreStack, GANTRY_PLACE, RAMP_RAIL } from "./furniture";
 import { buildCaravan, buildGarage, buildKitDen, buildMesa, buildPostOffice, buildRockArch, buildVillage } from "./landmarks";
 import { placeMesa, placeTyreStack } from "./placing";
 import { buildSolids, DEN_PLACE } from "./solids";
@@ -78,7 +78,7 @@ export function CanyonProps() {
       {STEPS.map((step) => (
         <Step key={step.id} step={step} build={buildPodiumBlock} />
       ))}
-      <ArchedBridge bridge={RAMP} build={buildRamp} />
+      <ArchedBridge bridge={RAMP} build={buildRamp} rail={RAMP_RAIL} />
       {TYRE_BOUNCERS.map((spec) => (
         <Bouncer key={spec.id} spec={spec} build={buildTyreBouncer} />
       ))}

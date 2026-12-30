@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gameEvents } from "@/game/state/events";
 import { input } from "./input";
 import { bindCameraPointer } from "./pointer";
+import { thumbs } from "./thumbStick";
 
 /** A 3D view that lies somewhere in the window, and the window itself. */
 const page = new EventTarget();
@@ -19,6 +20,7 @@ beforeEach(() => {
   Object.assign(input, { cameraDragX: 0, cameraDragY: 0, cameraZoom: 0 });
 });
 afterEach(() => {
+  thumbs.take = null;
   letGo();
   vi.unstubAllGlobals();
 });
@@ -74,5 +76,33 @@ describe("the 3D view under a finger", () => {
     pointer("down", 500, 250);
     pointer("up", 500, 250);
     expect(taps).toEqual([]);
+  });
+
+  it("does not look round with the thumb that has the stick, but does with another finger at the same time", () => {
+    thumbs.take = (event) => event.clientX < 400;
+    pointer("down", 200, 350);
+    pointer("move", 200, 300);
+    expect([input.cameraDragX, input.cameraDragY]).toEqual([0, 0]);
+    pointer("down", 700, 250, { pointerId: 2 });
+    pointer("move", 730, 240, { pointerId: 2 });
+    pointer("move", 200, 290);
+    expect([input.cameraDragX, input.cameraDragY, input.cameraZoom]).toEqual([30, -10, 0]);
+    pointer("up", 730, 240, { pointerId: 2 });
+    pointer("up", 200, 290);
+    expect(taps).toEqual([]);
+  });
+
+  it("is tapped where the stick may be as anywhere else, and by the other thumb while one is walking", () => {
+    thumbs.take = (event) => event.clientX < 400;
+    pointer("down", 300, 350);
+    pointer("up", 303, 350);
+    expect(taps).toHaveLength(1);
+    pointer("down", 200, 350);
+    pointer("move", 200, 300);
+    pointer("down", 700, 250, { pointerId: 2 });
+    pointer("up", 700, 250, { pointerId: 2 });
+    expect(taps).toHaveLength(2);
+    pointer("up", 200, 300);
+    expect(taps).toHaveLength(2);
   });
 });

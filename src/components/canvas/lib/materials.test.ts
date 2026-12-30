@@ -3,7 +3,7 @@ import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { worksOut } from "@/test/glsl";
-import { addSeeThrough, blobSize, coatsMaterial, COATS_ORDER, LENS, nearLens, newProp, propMaterial, roadMaterial, sharedUniforms, solidMaterial } from "./materials";
+import { addSeeThrough, blobSize, coatsMaterial, COATS_ORDER, LENS, nearLens, newProp, propMaterial, roadMaterial, seeThroughWindow, sharedUniforms, solidMaterial } from "./materials";
 
 describe("the soft shadow under something off the ground", () => {
   it("is its full size on the ground, and grows steadily smaller the higher up it is, to a little over half its size four metres up and no smaller", () => {
@@ -60,6 +60,29 @@ describe("what many thin coats of paint in one piece are drawn with", () => {
   it("is drawn after the ground it lies on", () => {
     expect(COATS_ORDER).toBeGreaterThan(0);
     expect(COATS_ORDER).toBeLessThan(1000);
+  });
+});
+
+describe("the window kept clear round Milo", () => {
+  /** How clear it is so far before the lens and so many pixels from him, who is 10 m off, with a window of 100 pixels. */
+  const clear = worksOut(seeThroughWindow("depth", "apart", "100.0", "10.0"), "depth", "apart");
+
+  it("is as wide as it is set beside him and beyond, and wider the nearer the lens a crown is, so that the star he is after shows too", () => {
+    for (const depth of [10, 14]) {
+      expect(clear(depth, 45), `${depth} m`).toBe(1);
+      expect(clear(depth, 100), `${depth} m`).toBe(0);
+    }
+    expect(clear(5, 74)).toBe(1);
+    expect(clear(5, 100)).toBeGreaterThan(0.5);
+    expect(clear(5, 151)).toBe(0);
+    expect(clear(3, 200)).toBe(0);
+  });
+
+  it("is the same whatever something is made of", () => {
+    const shader = { ...THREE.ShaderLib.lambert, uniforms: {} } as unknown as Parameters<THREE.Material["onBeforeCompile"]>[0];
+    addSeeThrough(shader);
+    expect(shader.fragmentShader).toContain(`float window = ${seeThroughWindow("depth")};`);
+    expect(readFileSync(join(process.cwd(), "src/components/canvas/worlds/funfair/glow.ts"), "utf8")).toContain('float window = ${seeThroughWindow("vSeeDepth")};');
   });
 });
 

@@ -49,10 +49,14 @@ export const PLAYER = {
 
   /** Grace periods that make jumps feel fair for young players. */
   coyoteTime: 0.15,
-  jumpBufferTime: 0.15,
+  jumpBufferTime: 0.3,
+  /** The same where a hop is an answer or a note: only just early enough to be meant for this one. */
+  strictBufferTime: 0.15,
+  /** With the button held he hops again and again, and stands this long in between. */
+  hopRest: 0.12,
 
-  /** Joystick tilt beyond which Milo runs instead of walks. */
-  runThreshold: 0.82,
+  /** Joystick push beyond which Milo runs instead of walks: the knob is three quarters of its way out then. */
+  runThreshold: 0.7,
 
   /** Distance from Milo's centre at which a star is collected. */
   collectRadius: 1.3,

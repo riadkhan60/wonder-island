@@ -918,6 +918,7 @@ describe("sanitizeSettings", () => {
       musicOn: false,
       soundOn: true,
       openWorlds: true,
+      walked: false,
     };
     expect(sanitizeSettings(settings)).toEqual(settings);
   });
@@ -934,6 +935,13 @@ describe("sanitizeSettings", () => {
     const old = { music: 0.5, sound: 0.8, musicOn: true, soundOn: true, voice: true, quality: "auto" };
     expect(sanitizeSettings(old).openWorlds).toBe(false);
     expect(sanitizeSettings({ ...old, openWorlds: "yes" }).openWorlds).toBe(false);
+  });
+
+  it("knows whether anybody has walked here before: nobody on a new device, and somebody where settings are older than that note", () => {
+    expect(DEFAULT_SETTINGS.walked).toBe(false);
+    expect(sanitizeSettings(undefined).walked).toBe(false);
+    expect(sanitizeSettings({ music: 0.5, voice: true }).walked).toBe(true);
+    expect(sanitizeSettings({ ...DEFAULT_SETTINGS, walked: true }).walked).toBe(true);
   });
 });
 

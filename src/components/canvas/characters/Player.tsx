@@ -17,10 +17,11 @@ import { PLAYER } from "@/game/config/player";
 import { clamp, lerp } from "@/game/core/math";
 import { consumeJump, input, readMove, wantsRun } from "@/game/input/input";
 import { airAround, caughtByCloud } from "@/game/logic/aloft";
-import { bounceUp, createLocomotion, isLost, jumpOut, keepOnLand, stepLocomotion, tuningIn } from "@/game/logic/locomotion";
+import { bounceUp, createLocomotion, isLost, jumpHeightIn, jumpOut, keepOnLand, stepLocomotion, tuningIn } from "@/game/logic/locomotion";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { STILL, carriedAt, legsDid } from "@/game/logic/movers";
-import { landOnSpringy } from "@/game/logic/springyLanding";
+import { landOnSpringy, PUSHES, pushesAgainst } from "@/game/logic/springyLanding";
+import { deepLine, newDeep, pushOut } from "@/game/logic/tooDeep";
 import { gameEvents } from "@/game/state/events";
 import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
@@ -54,6 +55,9 @@ export function Player() {
   const controller = useRef<CharacterController | null>(null);
   const locomotion = useRef(createLocomotion(spawn.yaw));
   const steps = useRef(0);
+  /** Seconds that he has walked against the side of something springy. */
+  const pushing = useRef(0);
+  const deep = useRef(newDeep());
   const safe = useRef({ x: spawn.x, y: 0, z: spawn.z, timer: 0, rescuedAt: -10 });
   const { world: physics } = useRapier();
 
@@ -175,6 +179,12 @@ export function Player() {
     }
 
     const wasGrounded = p.grounded;
+    // Where a hop is an answer or a note, each one is asked for by itself.
+    const strict = game.activity !== null || game.tune !== null;
+    if (pushing.current >= PUSHES) {
+      pushing.current = 0;
+      jump = true;
+    }
     const onIce = scene.slippery(position.x, position.z);
     const here = { x: position.x, y: position.y - PLAYER.centerHeight, z: position.z };
     const air = scene.chute ? airAround(scene, here, state.chute) : undefined;
@@ -186,6 +196,7 @@ export function Player() {
         run,
         jump,
         jumpHeld,
+        strict,
         height: here.y,
         air,
         grounded: wasGrounded,
@@ -213,6 +224,11 @@ export function Player() {
     const allowed = high ? { dx, dz } : keepOnLand(position.x, position.z, dx, dz, scene.supportHeight, scene.config.deepWaterLimit);
     if (allowed.dx !== dx) state.vx = 0;
     if (allowed.dz !== dz) state.vz = 0;
+    const wanted = Math.hypot(moveX, moveZ) * (run ? PLAYER.runSpeed : PLAYER.walkSpeed);
+    const held = (allowed.dx !== dx || allowed.dz !== dz) && Math.hypot(allowed.dx, allowed.dz) < wanted * dt * 0.35;
+    const answer = pushOut(deep.current, held, runtime.time, dt);
+    if (answer) gameEvents.emit("deep", {});
+    if (answer === "say" && game.activity === null) gameEvents.emit("tip", { line: deepLine(scene.id) });
 
     // --- Let the physics engine resolve the move against the world ---
     if (state.vy > 0) character.disableSnapToGround();
@@ -253,6 +269,9 @@ export function Player() {
     // --- Report what happened: how far his own legs took him, whatever the ground did ---
     const travelled = legsDid(moved.x, moved.z, ground, dt);
     const speed = travelled / dt;
+    const asked = { x: moveX, z: moveZ, speed, wanted };
+    const pushes = grounded && !strict && scene.swim === undefined && pushesAgainst({ x: next.x, y: feet, z: next.z }, asked, springy, jumpHeightIn(scene));
+    pushing.current = pushes ? pushing.current + dt : 0;
     if (step.jumped) {
       p.sinceJump = 0;
       gameEvents.emit("jump", {});

@@ -132,6 +132,8 @@ export interface Settings {
   quality: QualitySetting;
   /** A grown-up's switch: every world can be visited without collecting stars first. */
   openWorlds: boolean;
+  /** Somebody has walked with Milo on this device before: nobody needs to be shown how. */
+  walked: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -142,6 +144,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voice: true,
   quality: "auto",
   openWorlds: false,
+  walked: false,
 };
 
 const QUALITY_SETTINGS: readonly QualitySetting[] = ["auto", "low", "medium", "high"];
@@ -167,5 +170,7 @@ export function sanitizeSettings(raw: unknown): Settings {
       ? (raw.quality as QualitySetting)
       : DEFAULT_SETTINGS.quality,
     openWorlds: flag(raw.openWorlds, DEFAULT_SETTINGS.openWorlds),
+    // Settings from before this was noted belong to somebody who has played already.
+    walked: flag(raw.walked, true),
   };
 }

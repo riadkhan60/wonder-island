@@ -5,12 +5,16 @@
  * across it, and y is the real height in the world (see ArchedBridge). No
  * React in here: only shapes.
  */
+import { SEA_WIND } from "@/game/logic/aloft";
 import { terrainHeight } from "@/game/world/airfield/terrain";
 import { BRIDGE_RAIL_INSET, bridgeDeckHeight } from "@/game/world/props";
 import type { BridgeSpec } from "@/game/world/types";
 import { ball, box, cylinder, merge, part, type Vec3 } from "../../lib/geometry";
 import { bar, type Geo, rail } from "./kit";
 import { PAINT, WOOD } from "./palette";
+
+/** How high the unseen walls along the railings are: higher than he hops, and lower than the wind from the sea holds somebody under a parachute, whom it blows over them. */
+export const KEEPS_IN_HERE = SEA_WIND.holds - 0.5;
 
 /** How far the posts go down into the sand. */
 const DEEP = 0.5;

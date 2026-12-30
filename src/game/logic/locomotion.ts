@@ -17,6 +17,8 @@ export interface Locomotion {
   airTime: number;
   /** Seconds left in which a queued jump still counts. */
   jumpBuffer: number;
+  /** Seconds that he has stood since he last landed. */
+  stood: number;
   /** True from take-off until the next landing. */
   jumping: boolean;
   /** True from being thrown up by something springy until the next landing: a flight, and not a hop of his own. */
@@ -52,8 +54,10 @@ export interface LocomotionInput {
   onIce?: boolean;
   /** Direction to turn towards while standing still (for example a friend he is talking to). */
   face?: number;
-  /** The jump button is down. Only the water cares: there, holding it paddles again and again. */
+  /** The jump button is down: he hops again and again, and in the water he paddles. */
   jumpHeld?: boolean;
+  /** A hop has a meaning of its own now, as in a game: each one is asked for by itself. */
+  strict?: boolean;
   /** How high Milo's feet are. Only the water cares: he never paddles past its ceiling. */
   height?: number;
   /** The air round him, where he has a parachute. */
@@ -93,6 +97,8 @@ export type LocomotionTuning = Readonly<
     | "maxFallSpeed"
     | "coyoteTime"
     | "jumpBufferTime"
+    | "strictBufferTime"
+    | "hopRest"
     | "paddleSpeed"
     | "paddleInterval"
     | "chuteOpens"
@@ -159,7 +165,7 @@ export function bounceHeightIn(world: Pull, speed: number): number {
 }
 
 export function createLocomotion(yaw: number): Locomotion {
-  return { vx: 0, vz: 0, vy: 0, yaw, airTime: 0, jumpBuffer: 0, jumping: false, thrown: false, sincePaddle: 10, chute: false };
+  return { vx: 0, vz: 0, vy: 0, yaw, airTime: 0, jumpBuffer: 0, stood: 0, jumping: false, thrown: false, sincePaddle: 10, chute: false };
 }
 
 /**
@@ -175,6 +181,7 @@ export function stepLocomotion(
   // --- Timers ---
   if (input.grounded) {
     state.airTime = 0;
+    state.stood += dt;
     state.chute = false;
     if (state.vy <= 0) {
       state.jumping = false;
@@ -184,13 +191,16 @@ export function stepLocomotion(
     }
   } else {
     state.airTime += dt;
+    state.stood = 0;
   }
   // Under the sea a held button asks for the next paddle, and a tap is remembered until the water allows one.
   const ceiling = tuning.swimCeiling;
   const swims = ceiling !== undefined;
   state.sincePaddle += dt;
-  if (input.jump || (swims && input.jumpHeld === true)) {
-    state.jumpBuffer = swims ? Math.max(tuning.jumpBufferTime, tuning.paddleInterval) : tuning.jumpBufferTime;
+  const again = input.jumpHeld === true && (swims || (input.strict !== true && state.stood >= tuning.hopRest));
+  if (input.jump || again) {
+    const early = input.strict ? tuning.strictBufferTime : tuning.jumpBufferTime;
+    state.jumpBuffer = swims ? Math.max(early, tuning.paddleInterval) : early;
   } else {
     state.jumpBuffer = Math.max(0, state.jumpBuffer - dt);
   }

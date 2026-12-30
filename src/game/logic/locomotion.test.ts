@@ -220,7 +220,7 @@ describe("jumping", () => {
   it("remembers a jump pressed just before landing", () => {
     const state = createLocomotion(0);
     run(state, 30, { grounded: false });
-    // Pressed 0.1 s before touching down: inside the 0.15 s buffer.
+    // Pressed 0.1 s before touching down: well inside the 0.3 s buffer.
     stepLocomotion(state, input({ grounded: false, jump: true }), DT);
     run(state, 5, { grounded: false });
     const step = stepLocomotion(state, input({ grounded: true }), DT);
@@ -536,14 +536,36 @@ describe("swimming", () => {
     expect(Math.hypot(state.vx, state.vz)).toBeCloseTo(PLAYER.walkSpeed, 5);
   });
 
-  it("holding jump on dry land is one jump, not a row of them", () => {
+  it("hops again after a short rest on dry land, while jump is still held", () => {
     const state = createLocomotion(0);
-    const first = stepLocomotion(state, input({ jump: true, jumpHeld: true }), DT);
-    expect(first.jumped).toBe(true);
-    for (let i = 0; i < 40; i++) stepLocomotion(state, input({ grounded: false, jumpHeld: true }), DT);
+    expect(run(state, 1, { jump: true, jumpHeld: true }).jumps).toBe(1);
+    run(state, 40, { grounded: false, jumpHeld: true });
     state.vy = -1;
-    const landed = stepLocomotion(state, input({ grounded: true, jumpHeld: true }), DT);
-    expect(landed.jumped).toBe(false);
+    // He stands for a moment first, so that it reads as hop after hop.
+    expect(run(state, 6, { jumpHeld: true }).jumps).toBe(0);
+    expect(run(state, 4, { jumpHeld: true }).jumps).toBe(1);
+  });
+});
+
+describe("a hop that has a meaning of its own", () => {
+  it("is asked for each by itself: holding jump is one jump, not a row of them", () => {
+    const state = createLocomotion(0);
+    const first = stepLocomotion(state, input({ jump: true, jumpHeld: true, strict: true }), DT);
+    expect(first.jumped).toBe(true);
+    for (let i = 0; i < 40; i++) stepLocomotion(state, input({ grounded: false, jumpHeld: true, strict: true }), DT);
+    state.vy = -1;
+    expect(run(state, 60, { jumpHeld: true, strict: true }).jumps).toBe(0);
+  });
+
+  it("is not remembered as long as on a walk", () => {
+    for (const [strict, jumps] of [[false, 1], [true, 0]] as const) {
+      const state = createLocomotion(0);
+      run(state, 30, { grounded: false });
+      stepLocomotion(state, input({ grounded: false, jump: true, strict }), DT);
+      // 0.25 s too early.
+      run(state, 14, { grounded: false, strict });
+      expect(run(state, 1, { strict }).jumps).toBe(jumps);
+    }
   });
 });
 

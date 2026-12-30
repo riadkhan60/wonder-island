@@ -38,6 +38,7 @@ import {
   buildDen,
   buildFinishFlag,
   buildGangplank,
+  GANGPLANK_RAIL,
   buildGiantAnemone,
   buildGiantClam,
   buildHelmet,
@@ -294,7 +295,7 @@ export function ReefProps() {
   return (
     <>
       <Ship />
-      <ArchedBridge bridge={GANGPLANK} build={buildGangplank} />
+      <ArchedBridge bridge={GANGPLANK} build={buildGangplank} rail={GANGPLANK_RAIL} />
       <Submarine />
       <TableCorals />
       <GiantClam />

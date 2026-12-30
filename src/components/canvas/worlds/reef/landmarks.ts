@@ -590,6 +590,9 @@ export function buildShip(): THREE.BufferGeometry {
 // The gangplank
 // ---------------------------------------------------------------------------
 
+/** How high the handrail along the gangplank is. */
+export const GANGPLANK_RAIL = 1;
+
 /**
  * The gangplank, in its bridge's own frame: across is x, along is z from its
  * foot on the sand to its head at the deck, and heights are the reef's own.
@@ -622,7 +625,7 @@ export function buildGangplank(bridge: BridgeSpec): THREE.BufferGeometry {
       parts.push(part(box(0.09, 1.02, 0.09), WRECK.mast, { p: [side * railX, deckAt(s) + 0.49, s] }));
     }
     const [from, to] = [-half + 0.3, half - 0.4];
-    parts.push(part(rod([side * railX, deckAt(from) + 0.98, from], [side * railX, deckAt(to) + 0.98, to], 0.045, 5), WRECK.mast));
+    parts.push(part(rod([side * railX, deckAt(from) + GANGPLANK_RAIL - 0.02, from], [side * railX, deckAt(to) + GANGPLANK_RAIL - 0.02, to], 0.045, 5), WRECK.mast));
   }
   return merge(parts);
 }

@@ -61,11 +61,16 @@ export const STATIONS = {
 
 export type StationId = keyof typeof STATIONS;
 
-/** Where the two bridges cross the river, as x positions along its course. */
-export const BRIDGE_CROSSINGS = [
-  { id: "rainbow-bridge", nearX: 0 },
+/**
+ * Where the two bridges cross the river, as x positions along its course, and
+ * where the south end of one lies that does not cross it squarely: the rainbow
+ * bridge begins on the path, so that whoever simply walks on from the very
+ * start comes up onto it, and not past its post into the river.
+ */
+export const BRIDGE_CROSSINGS: readonly { id: string; nearX: number; southX?: number }[] = [
+  { id: "rainbow-bridge", nearX: 0, southX: 0 },
   { id: "willow-bridge", nearX: 34 },
-] as const;
+];
 
 /** Sandy footpaths that lead from Milo's home to every friend. */
 export const PATHS: readonly (readonly Point2[])[] = [

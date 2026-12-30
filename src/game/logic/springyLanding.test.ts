@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { PLAYER } from "@/game/config/player";
 import type { BouncerSpec } from "../world/types";
 import { ALL_WORLDS } from "../world/worlds";
-import { bounceUp, createLocomotion, stepLocomotion, tuningIn, type Pull } from "./locomotion";
-import { landOnSpringy } from "./springyLanding";
+import { bounceUp, createLocomotion, jumpHeightIn, stepLocomotion, tuningIn, type Pull } from "./locomotion";
+import { landOnSpringy, pushesAgainst } from "./springyLanding";
 
 const DT = 1 / 60;
 /** The solid part of something springy is a little narrower than its top. */
@@ -185,5 +185,34 @@ describe("where nothing holds him back", () => {
     state.vz = 3;
     landOnSpringy(state, { x: 0, y: 0, z: -1.6 }, [], PLAYER);
     expect(state.vz).toBe(3);
+  });
+});
+
+describe("walking against the side of something springy", () => {
+  const hopHeight = jumpHeightIn(EARTH);
+  const at = { x: 0, y: 0, z: -beside(mushroom()) - 0.02 };
+  const held = { x: 0, z: 1, speed: 0.1, wanted: PLAYER.walkSpeed };
+
+  it("is noticed, for a hop onto it, on every island", () => {
+    expect(pushesAgainst(at, held, [mushroom()], hopHeight)).toBe(true);
+    for (const world of ALL_WORLDS.filter((one) => !one.swim)) {
+      for (const thing of world.bouncers.filter((one) => one.capHeight > 0.4)) {
+        const from = { x: thing.x, y: thing.y, z: thing.z - beside(thing) - 0.02 };
+        expect(pushesAgainst(from, held, world.bouncers, jumpHeightIn(world)), `${world.id} ${thing.id}`).toBe(true);
+      }
+    }
+  });
+
+  it("is not meant by one who stands there, walks past it, or gets on", () => {
+    expect(pushesAgainst(at, { ...held, z: 0 }, [mushroom()], hopHeight)).toBe(false);
+    expect(pushesAgainst(at, { ...held, x: 1, z: 0 }, [mushroom()], hopHeight)).toBe(false);
+    expect(pushesAgainst(at, { ...held, z: -1 }, [mushroom()], hopHeight)).toBe(false);
+    expect(pushesAgainst(at, { ...held, speed: PLAYER.walkSpeed * 0.8 }, [mushroom()], hopHeight)).toBe(false);
+    expect(pushesAgainst({ ...at, z: -3 }, held, [mushroom()], hopHeight)).toBe(false);
+  });
+
+  it("does not send him at what no hop reaches, or what he walks onto anyway", () => {
+    expect(pushesAgainst(at, held, [mushroom({ capHeight: 2.5 })], hopHeight)).toBe(false);
+    expect(pushesAgainst(at, held, [mushroom({ capHeight: 0.3 })], hopHeight)).toBe(false);
   });
 });

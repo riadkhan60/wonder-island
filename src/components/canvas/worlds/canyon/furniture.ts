@@ -331,6 +331,9 @@ export function buildPodiumBlock(step: StepSpec): THREE.BufferGeometry {
 // The jump ramp
 // ---------------------------------------------------------------------------
 
+/** How high what stops Milo along each side of the ramp is: a little over the rail that is drawn, so that he does not step up on it but hops over it. */
+export const RAMP_RAIL = 0.45;
+
 /**
  * The jump ramp, made for the body of a bridge: its deck runs along +z and
  * its heights are heights in the world. A solid red wedge with a yellow deck

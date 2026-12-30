@@ -16,7 +16,7 @@ import { extrude, starShape } from "../lib/geometry";
 import { HOVERS } from "../lib/hovers";
 import { getHaloMaterial, starMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
-import { caughtStar, catchSeconds, comesToHim } from "./caughtStar";
+import { caughtStar, catchSeconds, comesToHim, starYaw } from "./caughtStar";
 import { buildStarLight, newStarLight } from "./starLight";
 
 const NO_STARS: readonly StarSpec[] = [];
@@ -24,9 +24,10 @@ const NO_STARS: readonly StarSpec[] = [];
 const dummy = new THREE.Object3D();
 const centre = { x: 0, y: 0, z: 0 };
 const place = { x: 0, y: 0, z: 0 };
+const away = { x: 0, z: 0 };
 
 /**
- * The stars of this world. They spin, bob and glow; when Milo touches one it
+ * The stars of this world. They swing, bob and glow; when Milo touches one it
  * whirls up into the air and is saved as collected. One that he catches from
  * his plane, high in the sky, flies over to him.
  */
@@ -115,7 +116,9 @@ export function Stars() {
       const size = leaving ? (1 + Math.sin(Math.min(1, k * 2.5) * Math.PI) * 0.45) * (1 - k * k) : pulse;
 
       dummy.position.set(place.x, place.y + bob, place.z);
-      dummy.rotation.set(0, t * 1.5 + i * 0.9 + k * k * 22, Math.sin(t * 1.3 + i) * 0.12);
+      away.x = state.camera.position.x - place.x;
+      away.z = state.camera.position.z - place.z;
+      dummy.rotation.set(0, starYaw(away, t + i * 0.6, k), Math.sin(t * 1.3 + i) * 0.12);
       dummy.scale.setScalar(size);
       dummy.updateMatrix();
       body.setMatrixAt(i, dummy.matrix);
