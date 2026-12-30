@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { apart, lightness } from "@/test/colours";
+import { inFront } from "@/test/models";
 import { FRIENDS, FRIEND_SIGNS, MILO } from "../lib/palette";
 import { GROUND } from "../worlds/funfair/palette";
 import { getFriendModel, getLittleOneGeometry } from "./friendParts";
@@ -29,6 +30,36 @@ function seen(geometry: THREE.BufferGeometry, across: number, up: number, from: 
   const hit = ray.intersectObject(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })))[0];
   return hit?.face ? `#${new THREE.Color().fromBufferAttribute(geometry.attributes.color, hit.face.a).getHexString()}` : null;
 }
+
+/**
+ * How far the edge of a patch of colour turns to and fro, in degrees, looked at from straight in front and
+ * followed round a point in it. An oval turns one way only, which is nothing; a torn edge turns back at every
+ * tooth. What is hidden by a chin or a hat is left out by where to start and where to end, from +x upwards.
+ */
+function teeth(geometry: THREE.BufferGeometry, color: string, [x, y]: readonly [number, number], [from, to]: readonly [number, number] = [0, 360], far = 0.5): number {
+  const seen = inFront(geometry);
+  expect(seen(x, y)).toBe(color);
+  const edge: THREE.Vector2[] = [];
+  for (let angle = from; angle <= to; angle += 4) {
+    const way = new THREE.Vector2(Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180));
+    const own = (out: number) => seen(x + way.x * out, y + way.y * out) === color;
+    let [inside, outside] = [far, far];
+    while (inside > 0 && !own(inside)) [inside, outside] = [inside - 0.02, inside];
+    for (let i = 0; i < 12; i++) {
+      const half = (inside + outside) / 2;
+      if (own(half)) inside = half;
+      else outside = half;
+    }
+    edge.push(way.multiplyScalar(inside));
+  }
+  const steps = edge.slice(1).map((p, i) => p.clone().sub(edge[i]));
+  const turns = steps.slice(1).map((step, i) => Math.atan2(steps[i].cross(step), steps[i].dot(step)));
+  const total = (list: number[]) => list.reduce((sum, turn) => sum + turn, 0);
+  return ((total(turns.map(Math.abs)) - Math.abs(total(turns))) * 180) / Math.PI;
+}
+
+/** The same model turned, so that somebody in front of it looks at another side of it: 90 degrees is its right side. */
+const turnedBy = (geometry: THREE.BufferGeometry, degrees: number) => geometry.clone().rotateY((-degrees * Math.PI) / 180);
 
 describe("the friends of Lantern Fair", () => {
   it("all have big round eyes and pink cheeks, and eyes that show on their faces", () => {
@@ -161,6 +192,71 @@ describe("the friends of Lantern Fair", () => {
     expect(height).toBeLessThan(getFriendModel("bat").height);
     expect(rig.eyes[1]).toBeLessThan(getFriendModel("bat").rig.eyes[1]);
   });
+
+  it.each([
+    ["Vera's tummy", "bat", FRIENDS.bat.fluff, [0, 0.52], [-210, 30], 0.35],
+    ["Vera's mask", "bat", FRIENDS.bat.face, [0, 1.38], [0, 180]],
+    ["Paco's tummy", "pangolin", FRIENDS.pangolin.belly, [0, 0.55], [-210, 30]],
+    ["Posy's tummy", "possum", FRIENDS.possum.face, [0, 0.5], [-210, 30], 0.35],
+    ["Posy's face", "possum", FRIENDS.possum.face, [0, 1.38], [0, 180]],
+    ["Kiri's face", "kiwi", FRIENDS.kiwi.face, [0, 1.36], [-60, 10]],
+    ["Tulip's face", "tapir", FRIENDS.tapir.face, [0, 1.4], [0, 180]],
+    ["Wallace's face", "wombat", FRIENDS.wombat.face, [0, 1.36], [0, 180]],
+    ["Nina's breast", "nightingale", FRIENDS.nightingale.breast, [0, 0.55], [-210, 30]],
+    ["Nina's face", "nightingale", FRIENDS.nightingale.breast, [0, 1.2], [0, 180]],
+  ] as const)("end in a smooth line where one colour meets another: %s", (_, kind, color, at, range, far?: number) => {
+    expect(teeth(getFriendModel(kind).body, color, at, range, far)).toBeLessThan(40);
+  });
+
+  it("have the rosy inside of an ear lie smoothly in it: Vera", () => {
+    const { body } = getFriendModel("bat");
+    for (const side of [-1, 1]) {
+      const middle = reach(painted(body, FRIENDS.bat.earInside).filter((p) => p.x * side > 0 && p.y > 1.6)).getCenter(new THREE.Vector3());
+      expect(teeth(body, FRIENDS.bat.earInside, [middle.x, middle.y], side > 0 ? [-20, 160] : [20, 200], 0.3)).toBeLessThan(40);
+    }
+  });
+
+  it("wear what they wear level all the way round: Tulip's white saddle and Wallace's waistcoat, with no fur showing through it", () => {
+    const [tulip, wallace] = [getFriendModel("tapir").body, getFriendModel("wombat").body];
+    const round = [0, 40, 90, 140, 180, 220, 270, 320];
+    const edges = (body: THREE.BufferGeometry, color: string, from: number, to: number) =>
+      round.map((degrees) => {
+        const look = inFront(turnedBy(body, degrees));
+        let y = from;
+        while (Math.abs(y - to) > 0.001 && look(0.06, y) !== color) y += Math.sign(to - from) * 0.001;
+        return y;
+      });
+    const level = (heights: number[]) => Math.max(...heights) - Math.min(...heights);
+    expect(level(edges(tulip, FRIENDS.tapir.saddle, 0.2, 0.6))).toBeLessThan(0.006);
+    expect(level(edges(tulip, FRIENDS.tapir.saddle, 1.0, 0.6))).toBeLessThan(0.006);
+    expect(level(edges(wallace, FRIENDS.wombat.waistcoat, 0.2, 0.6))).toBeLessThan(0.006);
+    for (const degrees of round) {
+      const look = inFront(turnedBy(wallace, degrees));
+      for (let y = 0.45; y < 0.95; y += 0.01) for (let x = -0.36; x < 0.37; x += 0.02) expect([FRIENDS.wombat.waistcoat, FRIENDS.wombat.button, FRIENDS.wombat.face], `${degrees}: ${x.toFixed(2)}, ${y.toFixed(2)}`).toContain(look(x, y));
+    }
+  });
+
+  it("wind Paco's scarf round his neck with no scale sticking through it", () => {
+    const paco = getFriendModel("pangolin").body;
+    for (let degrees = 0; degrees < 360; degrees += 10) expect([FRIENDS.pangolin.scarf, FRIENDS.pangolin.scarfPale], `${degrees}`).toContain(inFront(turnedBy(paco, degrees))(0.001, 1.0));
+  });
+
+  it("let Paco's small ears look out round between the scales on either side of his head", () => {
+    const paco = getFriendModel("pangolin").body;
+    for (const side of [-1, 1]) {
+      const look = inFront(turnedBy(paco, side * 90));
+      for (let angle = 0; angle < 360; angle += 15) for (const out of [0, 0.03, 0.055]) expect(look(out * Math.cos((angle * Math.PI) / 180), 1.36 + out * Math.sin((angle * Math.PI) / 180)), `${side}: ${angle}, ${out}`).toBe(FRIENDS.pangolin.skin);
+    }
+  });
+
+  it("check Kiri's cap in even checks", () => {
+    // Round the middle of the lowest row of the cap: eight checks, all of them as wide.
+    const cap = getFriendModel("kiwi").body.clone().translate(0, 0, -0.074);
+    const row = Array.from({ length: 96 }, (_, i) => inFront(turnedBy(cap, i * 3.75 + 1.5))(0, 1.49));
+    const first = row.findIndex((color, i) => color !== row[(i + 95) % 96]);
+    for (let i = 0; i < 96; i++) expect(row[(first + i) % 96], `${i}`).toBe(row[(first + (Math.floor(i / 12) % 2) * 12) % 96]);
+    expect(new Set(row)).toEqual(new Set([FRIENDS.kiwi.cap, FRIENDS.kiwi.capPale]));
+  });
 });
 
 describe("a batling", () => {
@@ -177,6 +273,18 @@ describe("a batling", () => {
     for (const side of [-1, 1]) expect(wings.filter((p) => p.x * side > 0.1).length).toBeGreaterThan(8);
     for (const grass of GRASS) expect(apart(c.fur, grass)).toBeGreaterThan(0.2);
     expect(apart(c.fur, FRIENDS.bat.fur)).toBeLessThan(0.2);
+  });
+
+  it("has a mask, a tummy and rosy ears that end in smooth lines, and a shine in both eyes", () => {
+    const batling = getLittleOneGeometry("batling");
+    const c = FRIENDS.batling;
+    expect(teeth(batling, c.face, [0, 0.42], [-8, 188], 0.17)).toBeLessThan(40);
+    expect(teeth(batling, c.fluff, [0, 0.17], [-210, 30], 0.13)).toBeLessThan(40);
+    for (const side of [-1, 1]) {
+      const middle = reach(painted(batling, c.earInside).filter((p) => p.x * side > 0 && p.y > 0.54)).getCenter(new THREE.Vector3());
+      expect(teeth(batling, c.earInside, [middle.x, middle.y], side > 0 ? [-20, 160] : [20, 200], 0.15)).toBeLessThan(40);
+      expect(painted(batling, "#ffffff").filter((p) => p.x * side > 0.03).length).toBeGreaterThan(6);
+    }
   });
 
   it("has feet close together at the very bottom of it, to hang on by", () => {

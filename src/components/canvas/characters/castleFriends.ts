@@ -10,8 +10,9 @@
 import * as THREE from "three";
 import { at, ball, box, capsule, cone, cylinder, disc, extrude, heartShape, merge, paint, paintGradient, part, rod, sheet, skin, softBox, torus, tube, turnTo, turned, type TubeJoint, type Vec3 } from "../lib/geometry";
 import { type ColoursOf, FRIENDS, MILO } from "../lib/palette";
-import { egg, onEgg, patch, placeAt, skinZ, towards, type Egg, type Place } from "./eggs";
+import { blob, egg, lookingOut, onEgg, patch, placeAt, skinZ, towards, type Egg, type Place } from "./eggs";
 import type { FriendModel } from "./friendParts";
+import { palm } from "./gardenFriends";
 
 const EYE = MILO.eye;
 const FORWARD = new THREE.Vector3(0, 0, 1);
@@ -22,9 +23,9 @@ const BOTH = [-1, 1] as const;
 // Building blocks
 // ---------------------------------------------------------------------------
 
-/** Something small lying on the front of an egg at (x, y). */
+/** Something small lying on the front of an egg at (x, y): too small to need a hem. */
 const onSkin = (of: Egg, x: number, y: number, size: number, color: string, [wide, high]: readonly [number, number] = [1, 0.7], spin = 0) =>
-  patch(of, placeAt(of, x, y), size * wide, size * high, color, { spin });
+  patch(of, placeAt(of, x, y), size * wide, size * high, color, { spin, hem: false });
 
 const cheeks = (of: Egg, x: number, y: number, color: string, size = 0.05) => BOTH.map((side) => onSkin(of, side * x, y, size, color));
 
@@ -99,6 +100,29 @@ const smile = (of: Egg, y: number, size: number, color: string, lean = 0.3) => p
 /** A tube through joints, darker at its foot. */
 const limb = (joints: readonly TubeJoint[], from: string, to: string, sides = 9, steps = 3) => paintGradient(tube(joints, sides, steps), from, to);
 
+/**
+ * A limb with stretches of it in another colour: rings round a tail, or its pale end. Its stretches are counted from its
+ * first joint on, `steps` to a joint, and `other` says which they are. Each ends at a ring of the tube itself, and so in a
+ * level line.
+ */
+function ringed(joints: readonly TubeJoint[], [from, to]: readonly [string, string], color: string, other: (stretch: number) => boolean, sides: number, steps: number): THREE.BufferGeometry {
+  const geometry = limb(joints, from, to, sides, steps).toNonIndexed();
+  const count = (joints.length - 1) * steps;
+  const line = new THREE.CatmullRomCurve3(joints.map(({ p }) => new THREE.Vector3(...p)), false, "centripetal").getPoints(count * 12);
+  const { position, color: colors } = geometry.attributes;
+  const paintOf = new THREE.Color(color);
+  const [middle, corner] = [new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i < position.count; i += 3) {
+    middle.set(0, 0, 0);
+    for (let k = 0; k < 3; k++) middle.addScaledVector(corner.fromBufferAttribute(position, i + k), 1 / 3);
+    const far = line.map((p) => p.distanceToSquared(middle));
+    // Its round ends belong to the first stretch and the last.
+    if (!other(Math.min(count - 1, Math.floor(far.indexOf(Math.min(...far)) / 12)))) continue;
+    for (let k = 0; k < 3; k++) (colors as THREE.BufferAttribute).setXYZ(i + k, paintOf.r, paintOf.g, paintOf.b);
+  }
+  return geometry;
+}
+
 /** A round soft foot with three toes. */
 const paw = (side: number, x: number, color: string, toe: string, size = 1): THREE.BufferGeometry[] => [
   part(ball(0.17 * size, 1), color, { p: [side * x, 0.115 * size, 0.18], s: [1, 0.68, 1.4] }),
@@ -108,7 +132,7 @@ const paw = (side: number, x: number, color: string, toe: string, size = 1): THR
 /** An arm hanging from its shoulder, with a round hand. */
 const softArm = (color: string, shade: string, hand: string, radius = 0.105): THREE.BufferGeometry[] => [
   paintGradient(at(capsule(radius, 0.3, 8, 2), { p: [0, -0.23, 0] }), shade, color),
-  part(ball(radius * 1.12, 1), hand, { p: [0, -0.45, 0.02] }),
+  palm(radius * 1.15, hand, -0.45),
 ];
 
 function topOf(body: THREE.BufferGeometry): number {
@@ -296,6 +320,8 @@ export function buildLion(): FriendModel {
   const trims = BOTH.map((side) => paint(tube(heights.map((y) => ({ p: edgeAt(y, side * gap, 0.025), r: 0.02 })), 5, 2), c.trim));
   const pin = onEgg(trunk, [-0.66, 0.16]);
   const face = turnTo(pin.n, FORWARD);
+  // His ears stand in front of the mane, clear of its locks.
+  const ear = (side: number) => blob(0.14, { p: [side * 0.31, 1.8, 0.285], s: [1, 1, 0.5] });
   const pinned = (out: number, down = 0): Vec3 => pin.p.clone().addScaledVector(pin.n, out).add(new THREE.Vector3(0, -down, 0)).toArray() as Vec3;
   return friend({
     body: [
@@ -307,8 +333,8 @@ export function buildLion(): FriendModel {
       ...mane,
       paintGradient(egg(head), c.shade, c.fur),
       ...BOTH.flatMap((side) => [
-        part(ball(0.14, 1), c.fur, { p: [side * 0.31, 1.8, 0.24], s: [1, 1, 0.5] }),
-        part(ball(0.088, 0), c.earInside, { p: [side * 0.305, 1.79, 0.292], s: [1, 1, 0.42] }),
+        part(egg(ear(side), 1), c.fur),
+        lookingOut(ear(side), blob(0.088, { p: [side * 0.305, 1.79, 0.337], s: [1, 1, 0.42] }), c.earInside, { sides: 12, rings: 2 }),
         part(ball(0.13, 1), c.pale, { p: [side * 0.085, 1.29, 0.39], s: [1.1, 0.85, 0.8] }),
       ]),
       part(ball(0.09, 1), c.pale, { p: [0, 1.2, 0.36], s: [1, 0.75, 0.8] }),
@@ -353,13 +379,7 @@ export function buildTiger(): FriendModel {
     { p: [-0.84, 0.62, -0.32], r: 0.07 },
     { p: [-0.72, 0.9, -0.26], r: 0.06 },
   ];
-  const curve = new THREE.CatmullRomCurve3(tail.map((joint) => new THREE.Vector3(...joint.p)), false, "centripetal");
-  const tailRing = (t: number) => {
-    const p = curve.getPoint(t);
-    const runs = curve.getTangent(t).normalize();
-    return part(torus(0.076 - t * 0.012, 0.018, 8, 3), c.stripe, { p: [p.x, p.y, p.z], r: turnTo(runs, FORWARD) });
-  };
-  const capAt: Vec3 = [0.05, 1.71, -0.02];
+  const ear = (side: number) => blob(0.12, { p: [side * 0.31, 1.655, 0], s: [1, 1, 0.5] });
   return friend({
     body: [
       paintGradient(egg(trunk), c.shade, c.fur),
@@ -371,9 +391,7 @@ export function buildTiger(): FriendModel {
         [[2.95, -0.36], [1.05, -0.44], 0.08],
       ]),
       ...BOTH.flatMap((side) => paw(side, 0.21, c.fur, c.pale)),
-      limb(tail, c.shade, c.fur, 8, 3),
-      ...[0.2, 0.42, 0.62, 0.8].map(tailRing),
-      part(ball(0.066, 1), c.stripe, { p: [...tail[4].p] }),
+      ringed(tail, [c.shade, c.fur], c.stripe, (k) => [5, 10, 15, 19, 23].includes(k), 8, 6),
       paintGradient(egg(head), c.shade, c.fur),
       // Three stripes on her brow, and three on each cheek.
       stripe(head, [0, 0.42], [0, 0.86], 0.06, c.stripe, 4),
@@ -386,8 +404,8 @@ export function buildTiger(): FriendModel {
         [[2.95, 0.05], [2.05, 0.02], 0.08],
       ]),
       ...BOTH.flatMap((side) => [
-        part(ball(0.12, 1), c.fur, { p: [side * 0.31, 1.655, 0], s: [1, 1, 0.5] }),
-        part(ball(0.075, 0), c.earInside, { p: [side * 0.31, 1.645, 0.045], s: [1, 1, 0.45] }),
+        part(egg(ear(side), 1), c.fur),
+        lookingOut(ear(side), blob(0.075, { p: [side * 0.31, 1.645, 0.045], s: [1, 1, 0.45] }), c.earInside, { sides: 12, rings: 2 }),
         // Pale over each eye, and a pale muzzle.
         onSkin(head, side * 0.165, eyeY + 0.115, 0.07, c.pale, [1, 0.6], side * -0.2),
         part(ball(0.135, 1), c.pale, { p: [side * 0.09, 1.21, 0.36], s: [1.15, 0.85, 0.8] }),
@@ -396,12 +414,12 @@ export function buildTiger(): FriendModel {
       part(ball(0.048, 1), c.nose, { p: [0, 1.285, 0.475], s: [1.4, 0.85, 0.8] }),
       part(torus(0.042, 0.011, 9, 4, Math.PI), c.mouth, { p: [0, 1.175, 0.462], r: [0, 0, Math.PI] }),
       ...cheeks(head, 0.29, 1.235, c.cheek, 0.05),
-      // A soft plum cap on one side of her head, with a gold feather.
-      part(ball(1, 2), c.cap, { p: [capAt[0] + 0.03, capAt[1] + 0.055, capAt[2]], r: [0.05, 0, -0.16], s: [0.33, 0.115, 0.32] }),
-      part(cylinder(0.235, 0.25, 0.07, 20), c.capBand, { p: capAt, r: [0.05, 0, -0.16] }),
-      drop(c.feather, { p: [0.3, 1.94, -0.06], r: [-0.25, 0, -0.5], s: [0.05, 0.2, 0.085] }),
-      drop(c.feather, { p: [0.4, 2.08, -0.1], r: [-0.3, 0, -0.85], s: [0.04, 0.12, 0.065] }),
-      part(ball(0.035, 0), c.sashEdge, { p: [0.2, 1.75, 0.16] }),
+      // A soft plum cap between her ears, a little to one side, with a gold feather and the pin that holds it.
+      part(ball(1, 2), c.cap, { p: [0, 1.815, -0.02], r: [0.05, 0, -0.1], s: [0.26, 0.11, 0.31] }),
+      part(cylinder(0.235, 0.25, 0.07, 20), c.capBand, { p: [-0.005, 1.7, -0.02], r: [0.05, 0, -0.1], s: [0.8, 1, 1] }),
+      drop(c.feather, { p: [0.24, 1.96, -0.06], r: [-0.25, 0, -0.5], s: [0.05, 0.2, 0.085] }),
+      drop(c.feather, { p: [0.34, 2.1, -0.1], r: [-0.3, 0, -0.85], s: [0.04, 0.12, 0.065] }),
+      part(ball(0.035, 0), c.sashEdge, { p: [0.13, 1.866, 0.18] }),
       // Her sash, edged with gold, and the scroll with the orders on it.
       band(trunk, 0.72, 0.13, 0.03, c.sash, 0.06),
       band(trunk, 0.72, 0.024, 0.034, c.sashEdge, 0.21),
@@ -413,8 +431,8 @@ export function buildTiger(): FriendModel {
     eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.055),
     eyeY,
     arm: [
-      ...softArm(c.fur, c.shade, c.pale),
-      ...[-0.16, -0.29].map((y) => part(torus(0.104, 0.017, 9, 3), c.stripe, { p: [0, y, 0], r: [Math.PI / 2 + 0.15, 0, 0] })),
+      ringed([{ p: [0, -0.38, 0], r: 0.105 }, { p: [0, -0.08, 0], r: 0.105 }], [c.shade, c.fur], c.stripe, (k) => k % 2 === 1, 8, 5),
+      palm(0.12, c.pale, -0.45),
     ],
     shoulder: [0.39, 0.92, 0.03],
     radius: 0.7,
@@ -439,6 +457,11 @@ export function buildSwan(): FriendModel {
     { p: [0, 1.28, 0.34], r: 0.122 },
     { p: [0, 1.54, 0.16], r: 0.115 },
     { p: [0, 1.82, 0.12], r: 0.15 },
+  ];
+  const beak: TubeJoint[] = [
+    { p: [0, 0, 0], r: 0.075 },
+    { p: [0, -0.04, 0.15], r: 0.066 },
+    { p: [0, -0.11, 0.29], r: 0.05 },
   ];
   // The lily sits at one side of her head and looks a little forward, so its gold heart shows.
   const lilyAt = new THREE.Vector3(-0.115, 2.1, 0.17);
@@ -465,11 +488,10 @@ export function buildSwan(): FriendModel {
       paint(tube(neck, 12, 3), c.body),
       part(egg(head), c.body),
       ...cheeks(head, 0.165, 1.885, c.cheek, 0.042),
-      // Her beak: orange, dark where it meets her face, with a round knob on top.
+      // Her beak: orange, dark where it meets her face, with a round knob on top and a deeper colour at its end.
       part(ball(1, 1), c.knob, { p: [0, 1.935, 0.385], s: [0.07, 0.04, 0.05] }),
       part(ball(0.046, 1), c.knob, { p: [0, 1.968, 0.408] }),
-      paint(at(tube([{ p: [0, 0, 0], r: 0.075 }, { p: [0, -0.04, 0.15], r: 0.066 }, { p: [0, -0.11, 0.29], r: 0.05 }], 10, 3), { p: [0, 1.88, 0.37], s: [1.15, 0.8, 1] }), c.beak),
-      part(ball(0.052, 1), c.beakTip, { p: [0, 1.79, 0.664], s: [1.12, 0.7, 0.8] }),
+      at(ringed(beak, [c.beak, c.beak], c.beakTip, (k) => k === 5, 10, 3), { p: [0, 1.88, 0.37], s: [1.15, 0.8, 1] }),
       // A blue ribbon at the foot of her neck, tied in a bow.
       part(torus(0.165, 0.032, 16, 5), c.ribbon, { p: [0, 1.04, 0.39], r: [Math.PI / 2 - 0.12, 0, 0] }),
       part(ball(0.045, 1), c.ribbon, { p: [0, 1.05, 0.57] }),
@@ -503,10 +525,10 @@ export function buildSwan(): FriendModel {
 /** How Percy wears his tail: spread in a fan; half closed, which is how he drives a kart; or folded into a train behind him, which is how he rides. */
 export type PeacockTail = "fan" | "half" | "train";
 
-/** How far round to either side of straight up a fan reaches, how many feathers it has, always as far apart, and how many of its outermost on each side have no eye of the inner row between them. */
+/** How far round to either side of straight up the outermost feathers of a fan stand, how many it has, always as far apart, and how many of its outermost on each side have no eye of the inner row between them. The whole fan is `over` wider still at either end, half a feather, so that its last feathers are whole too. */
 const FANS = {
-  fan: { reach: 1.72, feathers: 13, bare: 2 },
-  half: { reach: 0.5733, feathers: 5, bare: 0 },
+  fan: { reach: 1.72, feathers: 13, bare: 2, over: 2 },
+  half: { reach: 0.5733, feathers: 5, bare: 0, over: 0 },
 } as const;
 
 /** The eye of a peacock's feather, facing along `n`: gold, with blue in it, and ink in that. */
@@ -519,7 +541,7 @@ function featherEye(p: THREE.Vector3, r: Vec3, n: THREE.Vector3, size: number): 
   return [oval(size, 1.25, 0.008, c.eyeGold), oval(size * 0.7, 1.15, 0.018, c.eyeBlue), oval(size * 0.4, 1.05, 0.028, c.eyeInk)];
 }
 
-function peacockFan({ reach, feathers, bare }: (typeof FANS)[keyof typeof FANS]): THREE.BufferGeometry[] {
+function peacockFan({ reach, feathers, bare, over }: (typeof FANS)[keyof typeof FANS]): THREE.BufferGeometry[] {
   const c = FRIENDS.peacock;
   const foot = new THREE.Vector3(0, 0.55, -0.3);
   const lean = -0.18;
@@ -532,21 +554,21 @@ function peacockFan({ reach, feathers, bare }: (typeof FANS)[keyof typeof FANS])
   const rim = (k: number) => -reach + (2 * reach * k) / (feathers - 1);
   const across = (feathers - 1) * 4;
   const row = (out: number, scallop: number) =>
-    Array.from({ length: across + 1 }, (_, i) => {
-      const a = -reach + (2 * reach * i) / across;
-      return place(a, out + scallop * Math.abs(Math.cos((i * Math.PI) / 4))).toArray() as Vec3;
+    Array.from({ length: across + 1 + 2 * over }, (_, i) => {
+      const a = -reach + (2 * reach * (i - over)) / across;
+      return place(a, out + scallop * Math.abs(Math.cos(((i - over) * Math.PI) / 4))).toArray() as Vec3;
     });
   const forward = new THREE.Vector3(0, Math.sin(-lean), Math.cos(lean));
   // The eyes lie on the fan: each is turned to stand along its own feather.
   const eyeAt = (a: number, out: number, size: number) => {
     const turn = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, forward).premultiply(new THREE.Quaternion().setFromAxisAngle(forward, -a)));
     // A little in front of the fan, which curls: nothing of an eye shows from behind.
-    return featherEye(place(a, out, 0.028), [turn.x, turn.y, turn.z], forward, size);
+    return featherEye(place(a, out, 0.036), [turn.x, turn.y, turn.z], forward, size);
   };
   return [
     paint(sheet([row(0.08, 0), row(0.55, 0), row(0.98, 0)], "each"), c.fanShade),
     paint(sheet([row(0.98, 0), row(1.22, 0.02), row(1.38, 0.09)], "each"), c.fan),
-    ...Array.from({ length: feathers }, (_, k) => paint(rod(place(rim(k), 0.2, 0.012).toArray() as Vec3, place(rim(k), 1.12, 0.012).toArray() as Vec3, 0.011, 4), c.rib)),
+    ...Array.from({ length: feathers }, (_, k) => paint(rod(place(rim(k), 0.2, 0.02).toArray() as Vec3, place(rim(k), 1.12, 0.02).toArray() as Vec3, 0.011, 4), c.rib)),
     ...Array.from({ length: feathers }, (_, k) => eyeAt(rim(k), 1.26, 0.105)).flat(),
     ...Array.from({ length: feathers - 1 - 2 * bare }, (_, k) => eyeAt(rim(k + bare) + reach / (feathers - 1), 0.86, 0.082)).flat(),
   ];
@@ -600,13 +622,13 @@ export function buildPeacock(tail: PeacockTail = "fan"): FriendModel {
   return friend({
     body: [
       ...(tail === "train" ? peacockTrain() : peacockFan(FANS[tail])),
-      paintGradient(egg(trunk), c.shade, c.body),
+      // Painted as one, so that his neck grows out of his chest.
+      paintGradient(merge([part(egg(trunk), c.body), paint(tube(neck, 12, 3), c.body)]), c.shade, c.body),
       ...BOTH.flatMap((side) => [
         part(cylinder(0.032, 0.034, 0.34, 7), c.feet, { p: [side * 0.13, 0.2, 0] }),
         ...[-1, 0, 1].map((toe) => part(capsule(0.024, 0.12, 5, 1), c.feet, { p: [side * 0.13 + toe * 0.065, 0.024, 0.075], r: [Math.PI / 2, 0, -toe * 0.5] })),
         part(ball(0.04, 1), c.feet, { p: [side * 0.13, 0.038, 0] }),
       ]),
-      paintGradient(tube(neck, 12, 3), c.shade, c.body),
       part(egg(head), c.body),
       // White above and below each eye, as if he had been painted.
       ...BOTH.flatMap((side) => [
@@ -622,9 +644,9 @@ export function buildPeacock(tail: PeacockTail = "fan"): FriendModel {
         part(ball(1, 1), c.bow, { p: [side * 0.135, bowAt[1] + 0.03, bowAt[2] - 0.01], r: [0, side * 0.25, side * 0.3], s: [0.125, 0.082, 0.045] }),
         part(box(0.07, 0.2, 0.022), c.bow, { p: [side * 0.06, bowAt[1] - 0.13, bowAt[2] + 0.005], r: [0.05, 0, side * 0.3] }),
       ]),
-      // A quill behind his ear.
-      drop(c.quill, { p: [0.265, 1.68, -0.02], r: [-0.6, 0, -0.2], s: [0.022, 0.19, 0.055] }),
-      part(cone(0.017, 0.09, 6), c.nib, { p: [0.228, 1.49, 0.115], r: [Math.PI - 0.6, 0, -0.2] }),
+      // A quill at the side of his head, its nib just clear of his cheek.
+      drop(c.quill, { p: [0.29, 1.68, -0.02], r: [-0.6, 0, -0.2], s: [0.022, 0.19, 0.055] }),
+      part(cone(0.017, 0.09, 6), c.nib, { p: [0.256, 1.49, 0.11], r: [Math.PI - 0.6, 0, -0.2] }),
     ],
     eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.01, 0.047),
     eyeY,
@@ -669,6 +691,9 @@ export function buildWolf(): FriendModel {
       part(cylinder(0.014, 0.095, 0.24, 8), c.earInside, { p: from(0.115, 0.055), r: [-0.2, 0, turn[2]], s: [1, 1, 0.36] }),
     ];
   };
+  // His smile lies on his muzzle, from one side of it round to the other.
+  const half: Vec3[] = [[0.108, 1.323, 0.555], [0.092, 1.276, 0.616], [0.052, 1.254, 0.666]];
+  const smiling: Vec3[] = [...half.map(([x, y, z]): Vec3 => [-x, y, z]), [0, 1.249, 0.68], ...half.reverse()];
   // Shaggy tufts at his cheeks, and down his pale chest.
   const tuft = (x: number, y: number, z: number, turn: number, long: number, color: string) => drop(color, { p: [x, y, z], r: [0.15, 0, turn], s: [0.075, long, 0.065] });
   return friend({
@@ -677,8 +702,7 @@ export function buildWolf(): FriendModel {
       patch(trunk, [0, -0.05], 0.25, 0.44, c.pale, { proud: 0.012, sides: 14, rings: 3 }),
       ...BOTH.flatMap((side) => paw(side, 0.21, c.fur, c.pale)),
       // A great bushy tail, held up and out to one side, pale at its tip.
-      limb(tail.slice(0, 4), c.shade, c.fur, 10, 3),
-      paint(tube([{ p: [0.715, 0.67, -0.515], r: 0.155 }, tail[3], { p: [0.765, 0.88, -0.46], r: 0.09 }, tail[4]], 10, 2), c.pale),
+      ringed(tail, [c.shade, c.fur], c.pale, (k) => k > 7, 10, 3),
       paintGradient(egg(head), c.shade, c.fur),
       ...BOTH.flatMap((side) => [
         tuft(side * 0.34, 1.36, 0.08, side * 0.75, 0.19, c.pale),
@@ -692,7 +716,7 @@ export function buildWolf(): FriendModel {
       part(ball(0.095, 1), c.pale, { p: [0, 1.305, 0.6] }),
       paint(tube([{ p: [0, 1.45, 0.3], r: 0.085 }, { p: [0, 1.385, 0.46], r: 0.075 }, { p: [0, 1.36, 0.6], r: 0.055 }], 9, 3), c.fur),
       part(ball(0.058, 1), c.nose, { p: [0, 1.365, 0.675], s: [1.2, 0.85, 0.8] }),
-      part(torus(0.085, 0.012, 11, 3, Math.PI), c.smile, { p: [0, 1.285, 0.605], r: [0.95, 0, Math.PI], s: [1.05, 1.1, 1] }),
+      paint(tube(smiling.map((p) => ({ p, r: 0.012 })), 4, 1), c.smile),
       ...cheeks(head, 0.26, 1.35, c.cheek, 0.046),
       ...BOTH.flatMap(ear),
       // Half-moon glasses, low down, so that he looks over them.
@@ -738,8 +762,8 @@ export function buildPanda(c: ColoursOf<"panda"> = FRIENDS.panda): FriendModel {
   return friend({
     body: [
       paintGradient(egg(trunk), c.shade, c.white),
-      // Black over her shoulders and down her legs.
-      cloth(trunk, 0.8, 1.06, 0, Math.PI * 2, 0.012, c.black, 26, 4),
+      // Black over her shoulders, up to under her chin, and down her legs.
+      cloth(trunk, 0.8, 1.1, 0, Math.PI * 2, 0.012, c.black, 26, 3),
       ...BOTH.flatMap((side) => [
         part(ball(0.2, 2), c.black, { p: [side * 0.25, 0.14, 0.14], s: [1, 0.72, 1.4] }),
         part(ball(0.1, 1), c.shade, { p: [side * 0.25, 0.14, 0.395], s: [1, 0.95, 0.35] }),
@@ -801,7 +825,7 @@ export function buildDragonet(): THREE.BufferGeometry {
   const eyeY = 0.5;
   return merge([
     paintGradient(egg(trunk, 2), c.shade, c.skin),
-    patch(trunk, [0, -0.1], 0.1, 0.145, c.belly, { proud: 0.008, sides: 12, rings: 3 }),
+    patch(trunk, [0, -0.1], 0.1, 0.145, c.belly, { proud: 0.006, sides: 12, rings: 3 }),
     ...BOTH.map((side) => drop(c.skin, { p: [side * 0.085, 0.036, 0.06], r: [Math.PI / 2, 0, 0], s: [0.062, 0.088, 0.037] })),
     limb([{ p: [0, 0.14, -0.12], r: 0.08 }, { p: [0, 0.07, -0.27], r: 0.05 }, { p: [0, 0.15, -0.37], r: 0.026 }], c.shade, c.skin, 7, 2),
     part(extrude(heartShape(0.068), 0.016, 0.01, 2), c.leaf, { p: [0, 0.21, -0.385], r: [0.25, 0, Math.PI] }),

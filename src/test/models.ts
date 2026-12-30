@@ -173,6 +173,46 @@ export function frontAt(geometry: THREE.BufferGeometry, x: number, y: number): n
   return topAt(geometry.clone().rotateX(-Math.PI / 2), x, -y);
 }
 
+/** The side of the squares that a model's triangles are sorted by, looked at from in front, in metres. */
+const PANE = 0.05;
+
+/**
+ * What somebody straight in front of a model sees at (x, y): the colour there,
+ * or nothing beside it. The triangles are sorted by where they are first, so
+ * that it may be asked thousands of times.
+ */
+export function inFront(geometry: THREE.BufferGeometry): (x: number, y: number) => string {
+  const { position, color } = (geometry.index ? geometry.toNonIndexed() : geometry).attributes;
+  const at = position.array;
+  const panes = new Map<string, number[]>();
+  for (let i = 0; i < at.length; i += 9) {
+    const [xs, ys] = [[at[i], at[i + 3], at[i + 6]], [at[i + 1], at[i + 4], at[i + 7]]];
+    // A little over the edge, for what is asked right on the border of a square.
+    for (let u = Math.floor(Math.min(...xs) / PANE - 1e-4); u <= Math.floor(Math.max(...xs) / PANE + 1e-4); u++) {
+      for (let v = Math.floor(Math.min(...ys) / PANE - 1e-4); v <= Math.floor(Math.max(...ys) / PANE + 1e-4); v++) {
+        const pane = panes.get(`${u},${v}`);
+        if (pane) pane.push(i);
+        else panes.set(`${u},${v}`, [i]);
+      }
+    }
+  }
+  return (x, y) => {
+    let nearest = -Infinity;
+    let first = -1;
+    for (const i of panes.get(`${Math.floor(x / PANE)},${Math.floor(y / PANE)}`) ?? []) {
+      const [ax, bx, cx] = [at[i] - x, at[i + 3] - x, at[i + 6] - x];
+      const [ay, by, cy] = [at[i + 1] - y, at[i + 4] - y, at[i + 7] - y];
+      // How much of each corner there is at the place looked at: none of them less than nothing inside the triangle.
+      const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+      const [a, b, c] = [(bx * cy - cx * by) / area, (cx * ay - ax * cy) / area, (ax * by - bx * ay) / area];
+      if (area === 0 || Math.min(a, b, c) < -1e-6) continue;
+      const z = a * at[i + 2] + b * at[i + 5] + c * at[i + 8];
+      if (z > nearest) [nearest, first] = [z, i / 3];
+    }
+    return first < 0 ? "" : `#${new THREE.Color().fromBufferAttribute(color, first).getHexString()}`;
+  };
+}
+
 /** Points measured across and up a face, with the middle of all of them at nought. */
 function centred(points: readonly (readonly [number, number])[]): [number, number][] {
   const us = points.map(([u]) => u);

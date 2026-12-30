@@ -5,9 +5,11 @@
  * way as the friends of the other worlds (see friendParts, which lists them).
  */
 import * as THREE from "three";
-import { at, ball, capsule, cylinder, dome, merge, paint, paintGradient, part, rod, torus, tube, turnTo, turned, type Vec3 } from "../lib/geometry";
+import { at, ball, capsule, cylinder, merge, paintGradient, part, rod, torus, tube, turnTo, turned, type Vec3 } from "../lib/geometry";
 import { FRIENDS, MILO } from "../lib/palette";
+import { lookingOut, lyingOn } from "./eggs";
 import type { FriendModel } from "./friendParts";
+import { littleEyes } from "./littleParts";
 
 /** A round body part: its middle, and how far it reaches across, up and forward. */
 export interface Round {
@@ -30,6 +32,15 @@ export function spot(on: Round, way: Vec3, size: number, color: string, detail =
   const p: Vec3 = [on.centre[0] + w.x * on.radii[0], on.centre[1] + w.y * on.radii[1], on.centre[2] + w.z * on.radii[2]];
   const out = new THREE.Vector3(w.x / on.radii[0], w.y / on.radii[1], w.z / on.radii[2]).normalize();
   return part(ball(size, detail), color, { p, r: turnTo(out, FORWARD), s: [1, 1, 0.22] });
+}
+
+/** A level band round a body or a head, a little proud of it, from one height to another. */
+export function bandOn({ centre, radii }: Round, low: number, high: number, color: string, { proud = 0.02, steps = 5, sides = 24 } = {}): THREE.BufferGeometry {
+  const line = Array.from({ length: steps + 1 }, (_, i) => {
+    const y = low + ((high - low) * i) / steps;
+    return [(1 + proud) * Math.sqrt(Math.max(0, 1 - ((y - centre[1]) / radii[1]) ** 2)), y] as const;
+  });
+  return part(turned(line, sides), color, { p: [centre[0], 0, centre[2]], s: [radii[0], 1, radii[2]] });
 }
 
 /** Big dark eyes with a shine in each, centred on the eye line. */
@@ -69,9 +80,15 @@ export function smile(face: Round, y: number, cheekX: number, cheek: string, mou
 
 export const feet = (color: string, x = 0.19, z = 0.1) => [-1, 1].map((side) => part(ball(0.13, 2), color, { p: [side * x, 0.065, z], s: [1, 0.5, 1.35] }));
 
+/** A round hand, or a mitten, for an arm with eight sides that hangs straight down: turned round the middle of the arm, so that the two meet in a level cuff. */
+export function palm(size: number, color: string, y: number): THREE.BufferGeometry {
+  const outline = [[0, -1], [0.42, -0.91], [0.77, -0.64], [0.97, -0.26], [0.99, 0.14], [0.85, 0.53], [0.6, 0.8]].map(([out, up]) => [out * size, up * size] as const);
+  return part(turned(outline, 8), color, { p: [0, y, 0] });
+}
+
 /** A soft arm with a round hand, or a mitten. */
 export function softArm(color: string, hand: string, radius = 0.08): THREE.BufferGeometry {
-  return merge([part(capsule(radius, 0.26, 8, 3), color, { p: [0, -0.21, 0] }), part(ball(radius * 1.2, 2), hand, { p: [0, -0.4, 0.01] })]);
+  return merge([part(capsule(radius, 0.26, 8, 3), color, { p: [0, -0.21, 0] }), palm(radius * 1.2, hand, -0.4)]);
 }
 
 export function friend(parts: THREE.BufferGeometry[], face: Round, eye: { x: number; y: number; size: number }, arm: THREE.BufferGeometry, shoulder: Vec3, radius = 0.62): FriendModel {
@@ -113,6 +130,7 @@ function wingPair(root: Vec3, end: Vec3, wide: number, color: string, tip?: stri
 function buildLadybird(): FriendModel {
   const c = FRIENDS.ladybird;
   const coat: Round = { centre: [0, 0.68, -0.08], radii: [0.54, 0.6, 0.46] };
+  const hood: Round = { centre: [0, 1.36, -0.03], radii: [0.4, 0.35, 0.32] };
   const head: Round = { centre: [0, 1.32, 0.06], radii: [0.36, 0.31, 0.32] };
   const spots: [Vec3, number][] = [
     [[0.62, 0.55, -0.5], 0.12],
@@ -128,10 +146,10 @@ function buildLadybird(): FriendModel {
       // The line down the middle of her back, where the two halves of the coat meet.
       ...[0.5, 0, -0.5].map((up) => spot(coat, [0, up, -1], 0.03, c.spot)),
       ...spots.flatMap(([[x, y, z], size]) => [-1, 1].map((side) => spot(coat, [side * x, y, z], size, c.spot))),
-      part(lump({ centre: [0, 0.66, 0.16], radii: [0.37, 0.48, 0.28] }, 2), c.belly),
+      lookingOut(coat, { centre: [0, 0.66, 0.16], radii: [0.37, 0.48, 0.28] }, c.belly, { sides: 20 }),
       // A dark hood round a cream face.
-      part(lump({ centre: [0, 1.36, -0.03], radii: [0.4, 0.35, 0.32] }), c.hood),
-      part(lump(head), c.face),
+      part(lump(hood), c.hood),
+      lookingOut(hood, head, c.face, { sides: 24 }),
       ...smile(head, 1.2, 0.25, c.cheek, c.mouth),
       ...feelers([0.14, 1.62, 0.02], [0.27, 1.9, 0.1], 0.02, c.hood, c.feelerTip),
       ...feet(c.hood),
@@ -158,12 +176,14 @@ function buildDragonfly(): FriendModel {
     { p: [0, 0.2, -0.66], r: 0.11 },
     { p: [0, 0.24, -0.86], r: 0.08 },
   ];
+  /** Which way the tail runs at one of its joints, for a ring to sit square on it. */
+  const along = (i: number) => new THREE.Vector3(...tail[Math.min(i + 1, tail.length - 1)].p).sub(new THREE.Vector3(...tail[i - 1].p));
   return friend(
     [
       part(tube(tail, 9, 3), c.bodyShade),
-      ...tail.slice(1).map(({ p, r }) => part(torus(r * 0.98, 0.028, 10, 4), c.ring, { p, r: [0.35, 0, 0] })),
+      ...[1, 2, 3].map((i) => part(torus(tail[i].r * 0.98, 0.028, 10, 4), c.ring, { p: tail[i].p, r: turnTo(along(i), FORWARD) })),
       paintGradient(lump(chest), c.bodyShade, c.body),
-      part(lump({ centre: [0, 0.7, 0.14], radii: [0.25, 0.35, 0.23] }, 2), c.belly),
+      lookingOut(chest, { centre: [0, 0.7, 0.14], radii: [0.25, 0.35, 0.23] }, c.belly, { sides: 20 }),
       ...[-1, 1].map((side) => part(cylinder(0.055, 0.06, 0.3, 8), c.bodyShade, { p: [side * 0.15, 0.22, 0.02] })),
       ...wingPair([0.12, 1.0, -0.24], [1.02, 1.36, -0.36], 0.14, c.wing, c.wingTip),
       ...wingPair([0.12, 0.88, -0.26], [0.94, 0.72, -0.38], 0.12, c.wing, c.wingTip),
@@ -191,20 +211,22 @@ function buildDragonfly(): FriendModel {
 
 function buildAnt(): FriendModel {
   const c = FRIENDS.ant;
+  const behind: Round = { centre: [0, 0.52, -0.38], radii: [0.34, 0.33, 0.4] };
   const chest: Round = { centre: [0, 0.82, 0], radii: [0.3, 0.32, 0.27] };
+  const trousers: Round = { centre: [0, 0.6, 0.02], radii: [0.33, 0.27, 0.3] };
   const head: Round = { centre: [0, 1.34, 0.06], radii: [0.36, 0.31, 0.32] };
   return friend(
     [
       // The big round part behind.
-      paintGradient(lump({ centre: [0, 0.52, -0.38], radii: [0.34, 0.33, 0.4] }), c.shade, c.body),
+      paintGradient(lump(behind), c.shade, c.body),
       paintGradient(lump(chest), c.shade, c.body),
       // Dungarees: trousers, a bib and two straps with buttons.
-      part(lump({ centre: [0, 0.6, 0.02], radii: [0.33, 0.27, 0.3] }, 2), c.dungarees),
-      part(ball(1, 2), c.dungarees, { p: [0, 0.8, 0.2], s: [0.19, 0.19, 0.1] }),
+      lookingOut([chest, behind], trousers, c.dungarees, { sides: 24 }),
+      lookingOut([chest, trousers], { centre: [0, 0.8, 0.2], radii: [0.19, 0.19, 0.1] }, c.dungarees),
       ...[-1, 1].flatMap((side) => [
         part(rod([side * 0.14, 0.9, 0.26], [side * 0.19, 1.08, 0.06], 0.03, 6), c.dungarees),
         part(ball(0.03, 1), c.button, { p: [side * 0.13, 0.91, 0.29], s: [1, 1, 0.6] }),
-        part(cylinder(0.12, 0.13, 0.32, 10), c.dungarees, { p: [side * 0.16, 0.28, 0.03] }),
+        part(cylinder(0.1, 0.13, 0.32, 10), c.dungarees, { p: [side * 0.16, 0.28, 0.03] }),
       ]),
       paintGradient(lump(head), c.shade, c.body),
       ...smile(head, 1.21, 0.25, c.cheek, c.mouth),
@@ -222,10 +244,10 @@ function buildAnt(): FriendModel {
           18,
         ),
         c.hat,
-        { p: [0, 0, 0], r: [-0.06, 0, 0] },
+        { p: [0, 0.015, 0.05], r: [-0.06, 0, 0] },
       ),
-      part(torus(0.262, 0.03, 18, 5), c.dungarees, { p: [0, 1.62, -0.1], r: [Math.PI / 2 - 0.06, 0, 0] }),
-      ...feelers([0.33, 1.52, 0.08], [0.46, 1.8, 0.2], 0.02, c.shade, c.feelerTip),
+      part(torus(0.262, 0.03, 18, 5), c.dungarees, { p: [0, 1.635, -0.05], r: [Math.PI / 2 - 0.06, 0, 0] }),
+      ...feelers([0.28, 1.56, 0.08], [0.46, 1.8, 0.2], 0.02, c.shade, c.feelerTip),
       ...feet(c.shade, 0.17, 0.08),
     ],
     head,
@@ -244,12 +266,15 @@ function buildFirefly(): FriendModel {
   const c = FRIENDS.firefly;
   const trunk: Round = { centre: [0, 0.62, 0], radii: [0.42, 0.55, 0.4] };
   const head: Round = { centre: [0, 1.32, 0.05], radii: [0.37, 0.32, 0.33] };
+  /** How far the lamp reaches to the side at a height; it is as much flatter from front to back as she is. */
+  const lamp = (y: number) => 0.44 * Math.sqrt(Math.max(0, 1 - ((y - 0.42) / 0.33) ** 2));
+  const flat = trunk.radii[2] / trunk.radii[0];
   return friend(
     [
       paintGradient(lump(trunk), c.glow, c.body),
-      // The lamp: three bright bands round the tummy, the lowest the brightest.
-      part(lump({ centre: [0, 0.42, 0.04], radii: [0.42, 0.33, 0.41] }), c.glow),
-      ...[0.36, 0.52].map((y) => part(torus(1, 0.05, 22, 5), c.glowBand, { p: [0, y, 0.04], r: [Math.PI / 2, 0, 0], s: [0.415, 0.405, 0.4] })),
+      // The lamp: a bright round tummy with two brighter bands, the upper one over its level edge.
+      part(turned([0.09, 0.11, 0.17, 0.26, 0.36, 0.45, 0.535].map((y) => [lamp(y), y] as const), 22), c.glow, { s: [1, 1, flat] }),
+      ...[0.36, 0.52].map((y) => part(torus(lamp(y), 0.021, 22, 5), c.glowBand, { p: [0, y, 0], r: [Math.PI / 2, 0, 0], s: [1, flat, 1] })),
       ...wingPair([0.12, 0.98, -0.27], [0.7, 0.6, -0.52], 0.2, c.wing),
       paintGradient(lump(head), c.shade, c.body),
       ...smile(head, 1.19, 0.26, c.cheek, c.mouth),
@@ -273,6 +298,7 @@ function buildFirefly(): FriendModel {
 function buildBeetle(): FriendModel {
   const c = FRIENDS.beetle;
   const coat: Round = { centre: [0, 0.66, -0.06], radii: [0.52, 0.62, 0.46] };
+  const belly: Round = { centre: [0, 0.64, 0.16], radii: [0.36, 0.5, 0.28] };
   const head: Round = { centre: [0, 1.32, 0.08], radii: [0.36, 0.3, 0.32] };
   return friend(
     [
@@ -280,16 +306,14 @@ function buildBeetle(): FriendModel {
       ...[0.6, 0.2, -0.2, -0.6].map((up) => spot(coat, [0, up, -1], 0.03, c.shellShade)),
       // A soft shine on each half of the coat.
       ...[-1, 1].map((side) => part(ball(1, 1), c.shine, { p: [side * 0.36, 0.98, -0.27], r: [0.5, side * 0.9, side * -0.4], s: [0.05, 0.13, 0.02] })),
-      part(lump({ centre: [0, 0.64, 0.16], radii: [0.36, 0.5, 0.28] }, 2), c.belly),
+      lookingOut(coat, belly, c.belly, { sides: 20 }),
       // Dabs of paint on his front: he has been busy.
-      ...([[-0.4, 0.3, 1, c.paintA], [0.45, 0.05, 1, c.paintB], [-0.15, -0.35, 1, c.paintC]] as const).map(([x, y, z, color]) =>
-        spot({ centre: [0, 0.64, 0.16], radii: [0.36, 0.5, 0.28] }, [x, y, z], 0.055, color),
-      ),
+      ...([[-0.4, 0.3, 1, c.paintA], [0.45, 0.05, 1, c.paintB], [-0.15, -0.35, 1, c.paintC]] as const).map(([x, y, z, color]) => spot(belly, [x, y, z], 0.055, color)),
       paintGradient(lump(head), c.shellShade, c.face),
       ...smile(head, 1.2, 0.25, c.cheek, c.mouth),
       // The beret, tipped to one side.
-      part(ball(1, 2), c.beret, { p: [0.05, 1.63, -0.01], r: [0, 0, -0.2], s: [0.36, 0.12, 0.34] }),
-      part(ball(0.035, 1), c.beret, { p: [0.08, 1.77, -0.01] }),
+      part(ball(1, 2), c.beret, { p: [0, 1.64, -0.06], r: [0, 0, -0.2], s: [0.36, 0.12, 0.34] }),
+      part(ball(0.035, 1), c.beret, { p: [0.03, 1.78, -0.06] }),
       ...feelers([0.27, 1.5, 0.14], [0.45, 1.74, 0.24], 0.022, c.shellShade, c.feelerTip),
       ...feet(c.shellShade),
     ],
@@ -309,20 +333,11 @@ function buildBee(): FriendModel {
   const c = FRIENDS.bee;
   const trunk: Round = { centre: [0, 0.62, 0], radii: [0.5, 0.56, 0.46] };
   const head: Round = { centre: [0, 1.32, 0.06], radii: [0.37, 0.31, 0.32] };
-  /** A band of the coat, a little proud of it, from one height to another. */
-  const band = (low: number, high: number) => {
-    const line: [number, number][] = [];
-    for (let i = 0; i <= 5; i++) {
-      const y = low + ((high - low) * i) / 5;
-      line.push([1.02 * Math.sqrt(Math.max(0, 1 - ((y - trunk.centre[1]) / trunk.radii[1]) ** 2)), y]);
-    }
-    return part(turned(line, 24), c.stripe, { s: [trunk.radii[0], 1, trunk.radii[2]] });
-  };
   return friend(
     [
       paintGradient(lump(trunk), c.shade, c.fluff),
-      band(0.3, 0.46),
-      band(0.64, 0.8),
+      bandOn(trunk, 0.3, 0.46, c.stripe),
+      bandOn(trunk, 0.64, 0.8, c.stripe),
       ...wingPair([0.14, 1.02, -0.32], [0.74, 1.3, -0.5], 0.21, c.wing),
       ...wingPair([0.14, 0.86, -0.38], [0.62, 0.8, -0.56], 0.14, c.wing),
       paintGradient(lump(head), c.shade, c.fluff),
@@ -350,15 +365,10 @@ function buildGrasshopper(): FriendModel {
   const c = FRIENDS.grasshopper;
   const trunk: Round = { centre: [0, 0.68, 0], radii: [0.35, 0.56, 0.33] };
   const head: Round = { centre: [0, 1.38, 0.07], radii: [0.34, 0.34, 0.32] };
-  const band: [number, number][] = [];
-  for (let i = 0; i <= 3; i++) {
-    const y = 1.54 + i * 0.03;
-    band.push([1.03 * Math.sqrt(Math.max(0, 1 - ((y - head.centre[1]) / head.radii[1]) ** 2)), y]);
-  }
   return friend(
     [
       paintGradient(lump(trunk), c.shade, c.body),
-      part(lump({ centre: [0, 0.64, 0.12], radii: [0.24, 0.45, 0.24] }, 2), c.belly),
+      lookingOut(trunk, { centre: [0, 0.64, 0.12], radii: [0.24, 0.45, 0.24] }, c.belly, { sides: 20 }),
       // Long wing cases folded down his back.
       ...[-1, 1].map((side) => part(ball(1, 2), c.shade, { p: [side * 0.12, 0.7, -0.29], r: [0.2, 0, side * 0.12], s: [0.14, 0.5, 0.07] })),
       // His jumping legs: up to a high knee and down to the ground again.
@@ -371,7 +381,7 @@ function buildGrasshopper(): FriendModel {
       paintGradient(lump(head), c.shade, c.body),
       ...smile(head, 1.24, 0.24, c.cheek, c.mouth),
       // The headband, with a knot at the side.
-      paint(at(turned(band, 20), { p: [0, 0, head.centre[2]], s: [head.radii[0], 1, head.radii[2]] }), c.band),
+      bandOn(head, 1.54, 1.63, c.band, { proud: 0.03, steps: 3, sides: 20 }),
       part(ball(0.055, 1), c.band, { p: [0.32, 1.58, 0.0] }),
       ...feelers([0.12, 1.68, 0.1], [0.36, 2.0, -0.12], 0.018, c.shade, c.feelerTip),
       ...feet(c.shade, 0.14, 0.12),
@@ -399,19 +409,17 @@ export const GARDEN_FRIENDS = {
 export function buildBuglet(): THREE.BufferGeometry {
   const c = FRIENDS.buglet;
   const coat: Round = { centre: [0, 0.24, -0.07], radii: [0.24, 0.21, 0.27] };
+  const hood: Round = { centre: [0, 0.36, 0.12], radii: [0.175, 0.16, 0.15] };
   const head: Round = { centre: [0, 0.34, 0.17], radii: [0.16, 0.145, 0.14] };
   return merge([
     ...[-0.2, -0.03, 0.12].flatMap((z) => [-1, 1].map((side) => part(ball(0.05, 0), c.hood, { p: [side * 0.16, 0.035, z], s: [1, 0.7, 1.1] }))),
     paintGradient(lump(coat, 2), c.shellShade, c.shell),
     ...([[0.55, 0.75, 0.1], [0.75, 0.45, -0.5], [0.3, 0.7, -0.75]] as Vec3[]).flatMap(([x, y, z]) => [-1, 1].map((side) => spot(coat, [side * x, y, z], 0.055, c.spot, 0))),
     ...[0.35, -0.1, -0.55].map((z) => spot(coat, [0, 1, z], 0.018, c.spot, 0)),
-    part(dome(1, 12, 4), c.hood, { p: [0, 0.37, 0.12], r: [-0.45, 0, 0], s: [0.175, 0.16, 0.15] }),
-    part(lump(head, 2), c.face),
-    ...[-1, 1].flatMap((side) => [
-      part(ball(0.036, 1), MILO.eye, { p: [side * 0.065, 0.37, frontOf(head, 0.065, 0.37) - 0.006], s: [1, 1.15, 0.6] }),
-      part(ball(0.012, 0), "#ffffff", { p: [side * 0.065 + 0.012, 0.388, frontOf(head, 0.065, 0.388) + 0.012] }),
-      part(ball(0.028, 1), c.cheek, { p: [side * 0.11, 0.305, frontOf(head, 0.11, 0.305) - 0.004], r: [0, side * 0.7, 0], s: [1, 0.7, 0.4] }),
-    ]),
+    part(lump(hood, 2), c.hood),
+    lookingOut(hood, head, c.face, { sides: 20 }),
+    ...littleEyes(0.065, 0.37, frontOf(head, 0.065, 0.37) - 0.012, 0.038),
+    ...[-1, 1].map((side) => lyingOn(head, side * 0.11, 0.305, 0.028, c.cheek, { proud: 0.009 })),
     ...feelers([0.06, 0.47, 0.14], [0.13, 0.6, 0.2], 0.01, c.hood, c.feelerTip),
   ]);
 }

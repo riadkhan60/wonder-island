@@ -60,6 +60,18 @@ function sides(found: THREE.Vector3[]): { left: number; right: number } {
 
 const nearest = (point: THREE.Vector3, others: THREE.Vector3[]) => Math.min(...others.map((other) => other.distanceTo(point)));
 
+/** How many of a model's faces are painted one colour at one corner and another at the next, where the first is `colour`: its edge is blurred there. */
+function blurred(geometry: THREE.BufferGeometry, colour: string): number {
+  const { color } = geometry.attributes;
+  const index = geometry.index!;
+  let count = 0;
+  for (let i = 0; i < index.count; i += 3) {
+    const own = [0, 1, 2].filter((k) => same(new THREE.Color().fromBufferAttribute(color, index.getX(i + k)), colour)).length;
+    if (own === 1 || own === 2) count++;
+  }
+  return count;
+}
+
 /** True when every corner has its mirror image on the other side of the model's middle. */
 function mirrored(found: THREE.Vector3[]): boolean {
   return found.every((corner) => nearest(new THREE.Vector3(-corner.x, corner.y, corner.z), found) < 1e-3);
@@ -184,6 +196,17 @@ describe("the marmots of the race", () => {
     }
   });
 
+  it("gives each marmot a pale tummy with a clear edge, seen from in front between its paws", () => {
+    for (const { id } of MARMOTS) {
+      const marmot = buildMarmot(id);
+      expect(blurred(marmot, MARMOT.belly), id).toBe(0);
+      for (const [x, y] of [[0, 0.12], [0, 0.23], [0, 0.35], [-0.09, 0.2], [0.09, 0.2]]) {
+        const hit = seen(marmot, new THREE.Vector3(x, y, 5), new THREE.Vector3(0, 0, -1))!;
+        expect(same(hit.color, MARMOT.belly), `${id} at ${x}, ${y}`).toBe(true);
+      }
+    }
+  });
+
   it("puts a bobble hat in its own colour on each marmot's head, with its ears poking out underneath", () => {
     for (const { id } of MARMOTS) {
       const marmot = buildMarmot(id);
@@ -256,6 +279,43 @@ describe("the lambs of the round-up", () => {
         [1, -1],
       ]) {
         expect(hooves.filter((corner) => corner.x * x > 0.03 && corner.z * z > 0.03).length, `${bell} ${x} ${z}`).toBeGreaterThan(5);
+      }
+    }
+  });
+
+  it("grows each leg out of the fleece, no open end of it looking out at the top, and none of its hooves open round the leg", () => {
+    for (const bell of BELLS) {
+      const lamb = buildLamb(bell);
+      const legs = painted(lamb, LAMB.face).filter((corner) => corner.y < 0.45);
+      for (const x of [-1, 1]) for (const z of [-1, 1]) {
+        const leg = legs.filter((corner) => corner.x * x > 0.03 && corner.z * z > 0.03);
+        const top = Math.max(...leg.map((corner) => corner.y));
+        const foot = new THREE.Vector3(x * 0.11, 0, z > 0 ? 0.13 : -0.17);
+        for (const corner of leg.filter((each) => each.y > top - 0.001)) {
+          const out = new THREE.Vector3(corner.x, 0, corner.z).normalize();
+          const hit = seen(lamb, corner.clone().addScaledVector(out, 1), out.negate())!;
+          expect(same(hit.color, LAMB.face), `${bell} ${x} ${z}`).toBe(false);
+        }
+        // Looking down beside the leg, there is the top of the hoof and not the ground inside it.
+        for (let i = 0; i < 6; i++) {
+          const angle = (i * Math.PI) / 3;
+          const [px, pz] = [foot.x + 0.05 * Math.sin(angle), foot.z + 0.05 * Math.cos(angle)];
+          const hit = seen(lamb, new THREE.Vector3(px, 0.2, pz), new THREE.Vector3(0, -1, 0));
+          expect(hit !== null && hit.point.y > 0.03, `${bell} ${x} ${z} ${i}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("shows the pink inside of both its ears to anyone in front of it", () => {
+    for (const bell of BELLS) {
+      const lamb = buildLamb(bell);
+      const pink = painted(lamb, LAMB.earInside);
+      for (const side of [-1, 1]) {
+        const own = pink.filter((corner) => corner.x * side > 0);
+        const middle = own.reduce((sum, corner) => sum.add(corner), new THREE.Vector3()).divideScalar(own.length);
+        const hit = seen(lamb, new THREE.Vector3(middle.x, middle.y, 5), new THREE.Vector3(0, 0, -1))!;
+        expect(same(hit.color, LAMB.earInside), `${bell} ${side}`).toBe(true);
       }
     }
   });
@@ -359,7 +419,7 @@ describe("the lambs of the round-up", () => {
     }
   });
 
-  it("draws a lamb in under 1,800 triangles", () => {
-    for (const bell of BELLS) expect(triangles(buildLamb(bell)), bell).toBeLessThan(1800);
+  it("draws a lamb, soft legs and bright eyes and all, in under 1,950 triangles", () => {
+    for (const bell of BELLS) expect(triangles(buildLamb(bell)), bell).toBeLessThan(1950);
   });
 });

@@ -9,10 +9,11 @@
 import * as THREE from "three";
 import { at, ball, box, capsule, cone, cylinder, merge, paint, paintFaces, paintGradient, part, rod, sheet, skin, softBox, torus, tube, turnTo, turned, UPWARD, type TubeJoint, type Vec3 } from "../lib/geometry";
 import { type ColoursOf, FRIENDS, MILO } from "../lib/palette";
+import { egg, lookingOut, lyingOn, patch, placeAt, skinZ, type Egg } from "./eggs";
 import type { FriendModel } from "./friendParts";
 import { feet } from "./gardenFriends";
+import { littleEyes } from "./littleParts";
 
-const FORWARD = new THREE.Vector3(0, 0, 1);
 const TURN = Math.PI * 2;
 const BOTH = [-1, 1] as const;
 
@@ -20,33 +21,11 @@ const BOTH = [-1, 1] as const;
 // Building blocks
 // ---------------------------------------------------------------------------
 
-/** A ball stretched its own way in each direction: a body or a head. */
-interface Egg {
-  centre: Vec3;
-  radii: Vec3;
-}
-
-const egg = ({ centre, radii }: Egg, detail: number) => at(ball(1, detail), { p: centre, s: radii });
-
-/** How far forward the skin of an egg is at (x, y). */
-function skinZ({ centre, radii }: Egg, x: number, y: number): number {
-  const inside = 1 - ((x - centre[0]) / radii[0]) ** 2 - ((y - centre[1]) / radii[1]) ** 2;
-  return centre[2] + radii[2] * Math.sqrt(Math.max(0, inside));
-}
-
-/** Something small lying on the front of an egg at (x, y), facing the way its skin does there. */
-function onSkin(of: Egg, x: number, y: number, size: number, color: string, s: Vec3 = [1, 0.7, 0.3], detail = 1): THREE.BufferGeometry {
-  const z = skinZ(of, x, y);
-  const { centre, radii } = of;
-  const n = new THREE.Vector3((x - centre[0]) / radii[0] ** 2, (y - centre[1]) / radii[1] ** 2, (z - centre[2]) / radii[2] ** 2).normalize();
-  return part(ball(size, detail), color, { p: [x, y, z], r: turnTo(n, FORWARD), s });
-}
-
-const cheeks = (of: Egg, x: number, y: number, color: string, size = 0.05) => [-1, 1].map((side) => onSkin(of, side * x, y, size, color));
+const cheeks = (of: Egg, x: number, y: number, color: string, size = 0.05) => BOTH.map((side) => lyingOn(of, side * x, y, size, color, { rings: 2, proud: 0.009 }));
 
 /** Two dark eyes on the front of a head, just proud of it, with a spark of light in each. */
-function eyesOn(head: Egg, x: number, y: number, radius: number): THREE.BufferGeometry {
-  const [shine, forward] = [radius * 0.36, skinZ(head, x, y) - 0.012];
+function eyesOn(head: Egg, x: number, y: number, radius: number, proud = -0.012): THREE.BufferGeometry {
+  const [shine, forward] = [radius * 0.36, skinZ(head, x, y) + proud];
   return merge(
     [-1, 1].flatMap((side) => [
       part(ball(radius, 2), MILO.eye, { p: [side * x, 0, forward], s: [1, 1.15, 0.55] }),
@@ -82,19 +61,49 @@ function friend({ body, eyes, eyeY, arm, shoulder, radius, armRest = 0.14 }: Fri
   };
 }
 
-/** The peak of a cap: half a ring of cloth standing out over the eyes. */
+/** The peak of a cap: half a ring of cloth standing out over the eyes, and dipping most in front. It begins a little inside the cap, so that the two meet in an even line. */
 function peak(width: number, out: number, y: number, z: number, dip: number): THREE.BufferGeometry {
   const rows: Vec3[][] = [[], []];
   for (let k = 0; k <= 12; k++) {
     const a = -Math.PI / 2 + (Math.PI * k) / 12;
-    rows[0].push([Math.sin(a) * width, y, z + Math.cos(a) * width]);
-    rows[1].push([Math.sin(a) * width * 1.06, y - dip, z + Math.cos(a) * (width + out)]);
+    const low = dip * (0.4 + 0.6 * Math.cos(a));
+    rows[0].push([Math.sin(a) * width * 0.9, y + low * 0.2, z + Math.cos(a) * width * 0.9]);
+    rows[1].push([Math.sin(a) * width * 1.06, y - low, z + Math.cos(a) * (width + out)]);
   }
   return sheet(rows, "each");
 }
 
+/**
+ * The same sheet with a hem that goes straight down all round into the egg it lies on, for a wing or a stripe. The hem of
+ * a patch leans towards the middle of its egg, and on a wing, which is long and thin, it would show beside the edge.
+ */
+function hemmed(sheet: THREE.BufferGeometry, on: Egg): THREE.BufferGeometry {
+  const index = Array.from(sheet.index!.array);
+  const rim = new Map<string, readonly [from: number, to: number]>();
+  index.forEach((from, i) => {
+    const to = index[i % 3 === 2 ? i - 2 : i + 1];
+    // Two triangles that share an edge run along it in opposite ways. The edges left over are the rim.
+    if (!rim.delete(`${to} ${from}`)) rim.set(`${from} ${to}`, [from, to]);
+  });
+  const [positions, normals] = [sheet.attributes.position, sheet.attributes.normal].map((own) => Array.from(own.array));
+  const under = new Map<number, number>();
+  for (const [from] of rim.values()) {
+    under.set(from, positions.length / 3);
+    const p = new THREE.Vector3().fromArray(positions, from * 3);
+    const inwards = new THREE.Vector3(...on.centre.map((middle, k) => (middle - p.getComponent(k)) / on.radii[k] ** 2)).setLength(0.025);
+    positions.push(...p.add(inwards).toArray());
+    normals.push(...normals.slice(from * 3, from * 3 + 3));
+  }
+  for (const [from, to] of rim.values()) index.push(from, under.get(to)!, to, from, under.get(from)!, under.get(to)!);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setIndex(index);
+  return paint(geometry, new THREE.Color().fromBufferAttribute(sheet.attributes.color, 0));
+}
+
 /** A band of colour that lies on an egg along the middle of it, over the top from front to back: from and to are how far round, 0 straight ahead and half a turn straight behind. */
-function stripe(of: Egg, from: number, to: number, wide: (t: number) => number, color: string, steps = 8): THREE.BufferGeometry {
+function stripe(of: Egg, from: number, to: number, wide: (t: number) => number, color: string, steps = 8, [edge, ridge] = [0.003, 0.014]): THREE.BufferGeometry {
   const { centre: [cx, cy, cz], radii: [rx, ry, rz] } = of;
   const rows = Array.from({ length: steps + 1 }, (_, i) => {
     const t = i / steps;
@@ -102,11 +111,11 @@ function stripe(of: Egg, from: number, to: number, wide: (t: number) => number, 
     // Proud of the skin in the middle, and hardly so at both edges.
     return [-1, 0, 1].map((k): Vec3 => {
       const x = k * wide(t);
-      const [inward, proud] = [Math.sqrt(1 - (x / rx) ** 2), k ? 0.003 : 0.014];
+      const [inward, proud] = [Math.sqrt(1 - (x / rx) ** 2), k ? edge : ridge];
       return [cx + x, cy + Math.sin(round) * (ry * inward + proud), cz + Math.cos(round) * (rz * inward + proud)];
     });
   });
-  return part(skin(rows, true), color);
+  return hemmed(part(skin(rows, true), color), of);
 }
 
 /** A sheet of thin skin stretched between two lines of points, seen from both sides, with a hem along the second of them. */
@@ -118,14 +127,19 @@ function stretched(held: readonly Vec3[], free: readonly Vec3[], hem: number, co
 /** A pair of broad ears, or whatever else stands up on either side of a head: a flat round leaf, and a smaller one on the front of it. */
 function leaves(p: Vec3, size: readonly [wide: number, tall: number], lean: number, color: string, inside: string, detail = 2): THREE.BufferGeometry[] {
   const [wide, tall] = size;
+  const leaf: Egg = { centre: [0, 0, 0], radii: [wide, tall, 0.05] };
   return BOTH.flatMap((side) => {
-    const r: Vec3 = [-0.05, side * 0.25, -side * lean];
-    const out = new THREE.Vector3(0, -tall * 0.06, 0.03).applyEuler(new THREE.Euler(...r));
-    return [
-      part(ball(1, detail), color, { p: [side * p[0], p[1], p[2]], r, s: [wide, tall, 0.05] }),
-      part(ball(1, detail - 1), inside, { p: [side * p[0] + out.x, p[1] + out.y, p[2] + out.z], r, s: [wide * 0.66, tall * 0.72, 0.036] }),
-    ];
+    const stand = { p: [side * p[0], p[1], p[2]] as Vec3, r: [-0.05, side * 0.25, -side * lean] as Vec3 };
+    const lining = lookingOut(leaf, { centre: [0, -tall * 0.06, 0.03], radii: [wide * 0.66, tall * 0.72, 0.036] }, inside, { sides: 8 + detail * 4, rings: detail, proud: 0.004 });
+    return [part(egg(leaf, detail), color, stand), at(lining, stand)];
   });
+}
+
+/** A tail or a horn with a darker end, which begins in a level line at one of its joints. */
+function dippedTube(joints: readonly TubeJoint[], from: number, color: string, end: string, sides: number, steps: number): THREE.BufferGeometry {
+  const [before, line, after] = [-1, 0, 1].map((k) => new THREE.Vector3(...joints[from + k].p));
+  const along = after.sub(before);
+  return paintFaces(tube(joints, sides, steps), (p) => (p.clone().sub(line).dot(along) > 0 ? end : color));
 }
 
 /** A ring of fleece, lying in the xy plane as a torus does: as thick as an arm, and all in lumps. */
@@ -167,37 +181,31 @@ function waistcoat(outline: readonly (readonly [out: number, up: number])[], dee
 export function buildSugarGlider(c: ColoursOf<"sugarglider"> = FRIENDS.sugarglider): FriendModel {
   const trunk: Egg = { centre: [0, 0.6, 0], radii: [0.35, 0.53, 0.33] };
   const head: Egg = { centre: [0, 1.27, 0.05], radii: [0.4, 0.33, 0.34] };
-  const face: Egg = { centre: [0, 1.25, 0.125], radii: [0.335, 0.262, 0.285] };
   const snout: Egg = { centre: [0, 1.165, 0.37], radii: [0.12, 0.09, 0.1] };
   const tail: TubeJoint[] = [
     { p: [0.03, 0.24, -0.26], r: 0.075 },
     { p: [0.24, 0.15, -0.46], r: 0.095 },
     { p: [0.5, 0.26, -0.5], r: 0.11 },
     { p: [0.66, 0.56, -0.46], r: 0.112 },
-    { p: [0.68, 0.88, -0.42], r: 0.105 },
-  ];
-  const tip: TubeJoint[] = [
-    { p: [0.679, 0.86, -0.423], r: 0.111 },
+    { p: [0.68, 0.87, -0.42], r: 0.11 },
     { p: [0.67, 1.12, -0.4], r: 0.1 },
     { p: [0.58, 1.3, -0.38], r: 0.055 },
   ];
   const neck = { y: 0.985, z: 0.02, wide: 0.25, thick: 0.072 };
   const body = merge([
     paintGradient(egg(trunk, 3), c.shade, c.fur),
-    part(egg({ centre: [0, 0.57, 0.11], radii: [0.26, 0.42, 0.25] }, 2), c.belly),
+    lookingOut(trunk, { centre: [0, 0.57, 0.11], radii: [0.26, 0.42, 0.25] }, c.belly, { sides: 20 }),
     stripe(trunk, 2.0, 3.75, () => 0.075, c.stripe, 8),
     paintGradient(egg(head, 3), c.shade, c.fur),
-    part(egg(face, 2), c.face),
-    stripe(face, 0.05, 1.05, (t) => 0.022 + 0.034 * t, c.stripe, 5),
-    stripe(head, 0.42, 3.5, (t) => 0.05 + 0.036 * Math.sin(t * Math.PI), c.stripe, 10),
+    patch(head, placeAt(head, 0, 1.225), 0.3, 0.195, c.face, { sides: 24, rings: 4, proud: 0.004 }),
+    stripe(head, 0, 3.5, (t) => 0.022 + 0.064 * Math.sin(t * 2.76), c.stripe, 14, [0.007, 0.016]),
     ...leaves([0.31, 1.62, 0], [0.165, 0.195], 0.42, c.fur, c.earInside),
-    part(egg(snout, 1), c.face),
+    lookingOut(head, snout, c.face, { proud: 0.003 }),
     part(ball(0.042, 1), c.nose, { p: [0, 1.205, 0.455], s: [1.2, 0.85, 0.75] }),
     smile(snout, 1.135, 0.042, c.mouth),
-    ...cheeks(face, 0.24, 1.16, c.cheek, 0.056),
+    ...cheeks(head, 0.24, 1.16, c.cheek, 0.056),
     // Her tail, thick and soft, curls up beside her where it shows.
-    part(tube(tail, 8, 2), c.fur),
-    part(tube(tip, 8, 2), c.stripe),
+    dippedTube(tail, 4, c.fur, c.stripe, 8, 2),
     // The skin at her sides, from under her arms to her ankles. The rest of it moves with her arms.
     ...BOTH.flatMap((side) =>
       stretched(
@@ -224,7 +232,7 @@ export function buildSugarGlider(c: ColoursOf<"sugarglider"> = FRIENDS.sugarglid
     part(ball(0.085, 1), c.paw, { p: [0, -0.4, 0.01] }),
     paint(sheet([[[0.04, 0, 0.004], [0.2, -0.08, 0.004]], [[0, -0.4, 0.004], [0.24, -0.27, 0.004]]], "each"), c.skin),
   ]);
-  return friend({ body, eyes: eyesOn(face, 0.15, 1.3, 0.09), eyeY: 1.3, arm, shoulder: [0.25, 0.93, 0.02], radius: 0.7, armRest: 1.05 });
+  return friend({ body, eyes: eyesOn(head, 0.15, 1.3, 0.09, -0.002), eyeY: 1.3, arm, shoulder: [0.25, 0.93, 0.02], radius: 0.7, armRest: 1.05 });
 }
 
 // ---------------------------------------------------------------------------
@@ -266,7 +274,7 @@ export function buildGoose(c: ColoursOf<"goose"> = FRIENDS.goose): FriendModel {
   };
   const body = merge([
     paintGradient(egg(trunk, 3), c.shade, c.body),
-    part(egg({ centre: [0, 0.6, 0.05], radii: [0.33, 0.34, 0.43] }, 2), c.breast),
+    lookingOut(trunk, { centre: [0, 0.6, 0.05], radii: [0.33, 0.34, 0.43] }, c.breast, { sides: 24 }),
     // A short tail, pale under and grey over.
     ...[-1, 0, 1].map((k) => part(ball(1, 1), c.wing, { p: [k * 0.1, 0.79, -0.56], r: [-1.15, 0, k * 0.28], s: [0.09, 0.2, 0.035] })),
     part(ball(1, 1), c.breast, { p: [0, 0.71, -0.53], r: [-1.15, 0, 0], s: [0.15, 0.15, 0.05] }),
@@ -296,11 +304,16 @@ export function buildGoose(c: ColoursOf<"goose"> = FRIENDS.goose): FriendModel {
     part(fleecy(0.2, 0.088, 9), c.fleece, { p: [0, 1.0, 0.2], r: [Math.PI / 2 + 0.26, 0, 0] }),
     ...BOTH.flatMap((side) => [part(rod([side * 0.16, 0.36, 0.02], [side * 0.17, 0.04, 0.06], 0.036, 6), c.feet), ...webbedFoot(side * 0.17, 0.08, c.feet)]),
   ]);
-  const wing = merge([
-    part(ball(1, 2), c.body, { p: [-0.01, -0.16, -0.05], r: [0.35, 0, 0], s: [0.07, 0.24, 0.2] }),
-    part(ball(1, 1), c.wing, { p: [0.0, -0.3, -0.14], r: [0.6, 0, 0], s: [0.055, 0.23, 0.13] }),
-    part(ball(1, 1), c.wingEdge, { p: [-0.014, -0.27, -0.09], r: [0.35, 0, 0], s: [0.064, 0.022, 0.145] }),
-  ]);
+  // Her wing leans back as a whole. Its dark tip looks out from under the grey, which has a pale edge drawn on its outer side.
+  const plain: Egg = { centre: [-0.01, -0.167, 0.008], radii: [0.07, 0.24, 0.2] };
+  const wing = at(
+    merge([
+      part(egg(plain, 2), c.body),
+      hemmed(lookingOut(plain, { centre: [0, -0.33, -0.029], radii: [0.055, 0.23, 0.13], turn: [0.25, 0, 0] }, c.wing, { sides: 14, rings: 3, proud: 0.003, hem: false }), plain),
+      patch(plain, [-Math.PI / 2, -0.51], 0.1, 0.011, c.wingEdge, { sides: 8, proud: 0.005 }),
+    ]),
+    { r: [0.35, 0, 0] },
+  );
   return friend({ body, eyes: eyesOn(head, 0.12, eyeY, 0.054), eyeY, arm: wing, shoulder: [0.38, 0.95, -0.02], radius: 0.62, armRest: 0.12 });
 }
 
@@ -312,7 +325,6 @@ export function buildGoose(c: ColoursOf<"goose"> = FRIENDS.goose): FriendModel {
 export function buildMacaw(c: ColoursOf<"macaw"> = FRIENDS.macaw): FriendModel {
   const trunk: Egg = { centre: [0, 0.72, 0], radii: [0.35, 0.48, 0.34] };
   const head: Egg = { centre: [0, 1.34, 0.05], radii: [0.37, 0.315, 0.32] };
-  const face: Egg = { centre: [0, 1.335, 0.125], radii: [0.345, 0.21, 0.265] };
   const eyeY = 1.37;
   const beret = { x: -0.07, y: 1.635, z: 0.0, lean: 0.3 };
   const inBeret = new THREE.Euler(-0.12, 0, beret.lean);
@@ -327,10 +339,10 @@ export function buildMacaw(c: ColoursOf<"macaw"> = FRIENDS.macaw): FriendModel {
     // His long tail: red in the middle with a blue feather on either side.
     ...[-1, 0, 1].map((k) => part(ball(1, 1), k ? c.blue : c.shade, { p: [k * 0.085, k ? 0.38 : 0.33, k ? -0.4 : -0.43], r: [0.5, 0, k * 0.06], s: [0.07, k ? 0.3 : 0.36, 0.04] })),
     paintGradient(egg(head, 3), c.shade, c.body),
-    part(egg(face, 2), c.face),
+    patch(head, placeAt(head, 0, 1.328), 0.43, 0.132, c.face, { sides: 24, rings: 4, proud: 0.006 }),
     // A row of tiny feathers crosses the white of his face under either eye, as it does on every macaw.
-    ...BOTH.map((side) => onSkin(face, side * 0.255, 1.292, 0.055, c.body, [1, 0.14, 0.3])),
-    ...cheeks(face, 0.225, 1.232, c.cheek, 0.042),
+    ...BOTH.map((side) => lyingOn(head, side * 0.255, 1.292, 0.055, c.body, { high: 0.14, rings: 2, proud: 0.009 })),
+    ...cheeks(head, 0.225, 1.245, c.cheek, 0.042),
     part(tube([{ p: [0, 1.36, 0.34], r: 0.1 }, { p: [0, 1.375, 0.47], r: 0.108 }, { p: [0, 1.31, 0.59], r: 0.092 }, { p: [0, 1.19, 0.62], r: 0.06 }, { p: [0, 1.11, 0.6], r: 0.038 }], 10, 3), c.beak),
     part(tube([{ p: [0, 1.22, 0.33], r: 0.088 }, { p: [0, 1.175, 0.43], r: 0.08 }, { p: [0, 1.175, 0.52], r: 0.052 }], 8, 2), c.beakDark),
     // The painter's cap, worn aslant, and the brush he keeps in it, wet with the colour of his smoke.
@@ -343,7 +355,7 @@ export function buildMacaw(c: ColoursOf<"macaw"> = FRIENDS.macaw): FriendModel {
       return [
         part(rod(from, along(0.72), 0.019, 6), c.brush),
         part(rod(along(0.7), along(0.84), 0.027, 6), c.ferrule),
-        part(tube([{ p: along(0.82), r: 0.03 }, { p: along(1), r: 0.046 }, { p: along(1.16), r: 0.02 }], 7, 2), c.paint),
+        part(tube([{ p: along(0.84), r: 0.021 }, { p: along(1), r: 0.046 }, { p: along(1.16), r: 0.02 }], 7, 2), c.paint),
       ];
     })(),
     // Two toes before and two behind.
@@ -352,12 +364,17 @@ export function buildMacaw(c: ColoursOf<"macaw"> = FRIENDS.macaw): FriendModel {
       ...[[0.16, 0.24], [0.16, -0.24], [-0.1, 0.5], [-0.1, -0.5]].map(([long, turn]) => part(capsule(0.03, Math.abs(long) * 0.8, 5, 2), c.leg, { p: [side * 0.15 + Math.sin(turn) * long * 0.5, 0.03, 0.02 + Math.cos(turn) * long * 0.6], r: [Math.PI / 2, 0, -turn] })),
     ]),
   ]);
-  const wing = merge([
-    part(ball(1, 2), c.body, { p: [-0.01, -0.12, 0], r: [0.12, 0, 0], s: [0.075, 0.2, 0.17] }),
-    part(ball(1, 1), c.green, { p: [-0.008, -0.27, -0.03], r: [0.2, 0, 0], s: [0.068, 0.14, 0.145] }),
-    part(ball(1, 1), c.blue, { p: [0, -0.42, -0.08], r: [0.32, 0, 0], s: [0.054, 0.19, 0.11] }),
-  ]);
-  return friend({ body, eyes: eyesOn(face, 0.19, eyeY, 0.06), eyeY, arm: wing, shoulder: [0.35, 1.02, 0.02], radius: 0.58, armRest: 0.12 });
+  // His wing is red, then green, then blue, each lying over the next, and leans back as a whole.
+  const [upper, lower]: Egg[] = [{ centre: [-0.01, -0.119, 0.014], radii: [0.075, 0.2, 0.17] }, { centre: [-0.008, -0.272, 0.003], radii: [0.068, 0.14, 0.145] }];
+  const wing = at(
+    merge([
+      part(egg(upper, 2), c.body),
+      hemmed(lookingOut(upper, lower, c.green, { sides: 14, rings: 3, proud: 0.003, hem: false }), upper),
+      hemmed(lookingOut([upper, lower], { centre: [0, -0.427, -0.029], radii: [0.054, 0.19, 0.11], turn: [0.2, 0, 0] }, c.blue, { sides: 14, rings: 3, proud: 0.003, hem: false }), lower),
+    ]),
+    { r: [0.12, 0, 0] },
+  );
+  return friend({ body, eyes: eyesOn(head, 0.19, eyeY, 0.06, 0.006), eyeY, arm: wing, shoulder: [0.35, 1.02, 0.02], radius: 0.58, armRest: 0.12 });
 }
 
 // ---------------------------------------------------------------------------
@@ -395,9 +412,8 @@ export function buildStork(c: ColoursOf<"stork"> = FRIENDS.stork): FriendModel {
     part(cone(0.075, 0.66, 10), c.beak, { p: [0, 2.03, 0.68], r: [Math.PI / 2 + 0.06, 0, 0], s: [1, 1, 0.95] }),
     // His cap: a round crown over a red band, a gold badge in front and a peak over his eyes.
     part(cylinder(0.225, 0.215, 0.07, 20), c.capBand, { p: [0, cap.y, cap.z], r: [cap.tilt, 0, 0] }),
-    part(cylinder(0.27, 0.225, 0.07, 20), c.cap, { p: [0, cap.y + 0.068, cap.z - 0.007], r: [cap.tilt, 0, 0] }),
-    part(ball(1, 2), c.cap, { p: [0, cap.y + 0.1, cap.z - 0.01], r: [cap.tilt, 0, 0], s: [0.27, 0.06, 0.27] }),
-    paint(peak(0.215, 0.11, cap.y - 0.01, cap.z, 0.035), c.visor),
+    part(turned([[0.225, -0.035], [0.27, 0.033], [0.254, 0.053], [0.19, 0.075], [0.092, 0.088], [0, 0.092]], 20), c.cap, { p: [0, cap.y + 0.068, cap.z - 0.007], r: [cap.tilt, 0, 0] }),
+    part(peak(0.215, 0.11, -0.01, 0, 0.065), c.visor, { p: [0, cap.y, cap.z], r: [cap.tilt, 0, 0] }),
     part(ball(1, 1), c.badge, { p: [0, cap.y + 0.05, cap.z + 0.243], s: [0.05, 0.05, 0.02] }),
     // His bag, on a strap over his shoulder, with letters looking out of it: the first is sealed in red.
     part(torus(0.375, 0.022, 18, 4), c.strap, { p: [0.02, 1.16, -0.06], r: [0.05, 0, 0.62], s: [0.98, 1.12, 1] }),
@@ -430,7 +446,7 @@ export function buildQuokka(c: ColoursOf<"quokka"> = FRIENDS.quokka): FriendMode
   /** A piece of the open mouth, lying on the face between two curves, from one corner of the smile to the other. */
   const mouth = (wide: number, top: (x: number) => number, bottom: (x: number) => number, proud: number, across: number, color: string) =>
     paint(
-      sheet(
+      skin(
         Array.from({ length: 4 }, (_, row) =>
           Array.from({ length: across + 1 }, (_, i): Vec3 => {
             const x = -wide + (2 * wide * i) / across;
@@ -438,7 +454,7 @@ export function buildQuokka(c: ColoursOf<"quokka"> = FRIENDS.quokka): FriendMode
             return [x, y, front(x, y) + proud];
           }),
         ),
-        "each",
+        true,
       ),
       color,
     );
@@ -446,19 +462,19 @@ export function buildQuokka(c: ColoursOf<"quokka"> = FRIENDS.quokka): FriendMode
   const chin = (x: number) => 1.032 + 5.8 * x * x;
   const body = merge([
     paintGradient(egg(trunk, 3), c.shade, c.fur),
-    part(egg({ centre: [0, 0.5, 0.13], radii: [0.33, 0.42, 0.31] }, 2), c.belly),
+    lookingOut(trunk, { centre: [0, 0.5, 0.13], radii: [0.33, 0.42, 0.31] }, c.belly, { sides: 20 }),
     paint(waistcoat([[0.42, 0.3], [0.485, 0.45], [0.49, 0.62], [0.435, 0.8], [0.31, 0.98]], 0.94, 1.35, 16), c.vest),
     ...BOTH.map((side) => part(box(0.13, 0.11, 0.03), c.pocket, { p: [side * 0.375, 0.45, 0.295], r: [0, side * 0.88, 0] })),
     paintGradient(egg(head, 3), c.shade, c.fur),
-    part(egg(muzzle, 2), c.face),
-    ...pouches.map((of) => part(egg(of, 2), c.face)),
+    lookingOut([head, ...pouches], muzzle, c.face, { sides: 20, proud: 0.0015 }),
+    ...pouches.map((of) => lookingOut(head, of, c.face, { sides: 16, proud: 0.0015 })),
     // Two small round ears, far apart.
     ...leaves([0.29, 1.56, 0], [0.1, 0.105], 0.4, c.fur, c.earInside),
     part(ball(1, 1), c.nose, { p: [0, 1.265, 0.44], s: [0.06, 0.042, 0.036] }),
     // The smile that everybody knows a quokka by.
-    mouth(0.158, lip, chin, 0.007, 10, c.mouth),
-    mouth(0.075, () => 1.082, (x) => 1.04 + 6 * x * x, 0.012, 4, c.tongue),
-    ...pouches.map((of, i) => onSkin(of, BOTH[i] * 0.262, 1.205, 0.052, c.cheek)),
+    mouth(0.158, lip, chin, 0.012, 10, c.mouth),
+    mouth(0.075, () => 1.082, (x) => 1.04 + 6 * x * x, 0.017, 4, c.tongue),
+    ...pouches.map((of, i) => lyingOn(of, BOTH[i] * 0.262, 1.205, 0.052, c.cheek, { rings: 2 })),
     // The camera, and the strap it hangs by.
     part(box(0.29, 0.18, 0.11), c.camera, { p: camera }),
     part(box(0.292, 0.05, 0.112), c.silver, { p: [camera[0], camera[1] + 0.07, camera[2]] }),
@@ -503,9 +519,9 @@ export function buildYak(c: ColoursOf<"yak"> = FRIENDS.yak): FriendModel {
     paintGradient(egg(trunk, 3), c.shade, c.hair),
     ...locks,
     paintGradient(egg(head, 3), c.shade, c.hair),
-    part(egg(face, 2), c.face),
-    part(egg(muzzle, 2), c.muzzle),
-    ...BOTH.map((side) => onSkin(muzzle, side * 0.075, 1.265, 0.028, c.nostril, [1, 0.7, 0.4])),
+    lookingOut(head, face, c.face, { sides: 24, proud: 0.004 }),
+    lookingOut([head, face], muzzle, c.muzzle, { sides: 20, proud: 0.003 }),
+    ...BOTH.map((side) => lyingOn(muzzle, side * 0.075, 1.265, 0.028, c.nostril, { thick: 0.4, rings: 2 })),
     smile(muzzle, 1.15, 0.06, c.mouth),
     ...cheeks(face, 0.225, 1.305, c.cheek, 0.05),
     // Her forelock, parted over her eyes.
@@ -513,12 +529,11 @@ export function buildYak(c: ColoursOf<"yak"> = FRIENDS.yak): FriendModel {
     part(ball(1, 1), c.hair, { p: [0, 1.67, 0.1], s: [0.22, 0.09, 0.2] }),
     // Her horns grow out sideways, curve up and end round.
     ...BOTH.flatMap((side) => [
-      part(tube([{ p: [side * 0.18, 1.6, 0.04], r: 0.085 }, { p: [side * 0.42, 1.66, 0.03], r: 0.078 }, { p: [side * 0.6, 1.8, 0.05], r: 0.064 }], 8, 3), c.horn),
-      part(tube([{ p: [side * 0.6, 1.8, 0.05], r: 0.062 }, { p: [side * 0.645, 1.95, 0.08], r: 0.052 }, { p: [side * 0.6, 2.07, 0.11], r: 0.036 }], 8, 2), c.hornTip),
+      dippedTube([{ p: [side * 0.18, 1.6, 0.04], r: 0.085 }, { p: [side * 0.42, 1.66, 0.03], r: 0.078 }, { p: [side * 0.6, 1.8, 0.05], r: 0.064 }, { p: [side * 0.645, 1.95, 0.08], r: 0.052 }, { p: [side * 0.6, 2.07, 0.11], r: 0.036 }], 2, c.horn, c.hornTip, 8, 3),
       // Ears that hang a little, under the horns.
       part(ball(1, 1), c.hair, { p: [side * 0.44, 1.5, -0.02], r: [0, side * 0.2, -side * 1.15], s: [0.07, 0.15, 0.05] }),
       // The headset: a red cup with a soft cushion over either ear.
-      part(cylinder(0.12, 0.12, 0.05, 14), c.cushion, { p: [side * (cup.x - 0.035), cup.y, cup.z], r: [0, 0, Math.PI / 2] }),
+      part(cylinder(0.12, 0.12, 0.05, 14, true), c.cushion, { p: [side * (cup.x - 0.035), cup.y, cup.z], r: [0, 0, Math.PI / 2] }),
       part(ball(1, 2), c.cup, { p: [side * cup.x, cup.y, cup.z], s: [0.06, 0.115, 0.115] }),
     ]),
     part(torus(cup.x, 0.026, 18, 5, Math.PI), c.band, { p: [0, cup.y, cup.z - 0.1], r: [-0.16, 0, 0], s: [1, 0.98, 1] }),
@@ -553,13 +568,14 @@ export function buildRhino(c: ColoursOf<"rhino"> = FRIENDS.rhino): FriendModel {
   };
   const body = merge([
     paintGradient(egg(trunk, 3), c.shade, c.skin),
-    part(egg({ centre: [0, 0.62, 0.13], radii: [0.4, 0.47, 0.355] }, 2), c.belly),
+    // His tummy reaches under the waistcoat on both sides.
+    patch(trunk, placeAt(trunk, 0, 0.47), 0.32, 0.33, c.belly, { sides: 20, rings: 4 }),
     paint(waistcoat(outline, 0.88, 0.9, 22), c.vest),
     banded(1),
     banded(3),
     paintGradient(egg(head, 3), c.shade, c.skin),
     paintGradient(egg(snout, 2), c.skin, c.face),
-    ...BOTH.map((side) => onSkin(snout, side * 0.12, 1.345, 0.03, c.nostril, [1, 0.75, 0.4])),
+    ...BOTH.map((side) => lyingOn(snout, side * 0.12, 1.345, 0.03, c.nostril, { high: 0.75, thick: 0.4, rings: 2 })),
     smile(snout, 1.235, 0.075, c.mouth, 0.013),
     ...cheeks(head, 0.265, 1.385, c.cheek, 0.055),
     // The great horn on his nose leans back a little, and the small one stands behind it.
@@ -589,21 +605,18 @@ export function buildRhino(c: ColoursOf<"rhino"> = FRIENDS.rhino): FriendModel {
 export function buildGlider(c: ColoursOf<"glider"> = FRIENDS.glider): THREE.BufferGeometry {
   const trunk: Egg = { centre: [0, 0.19, 0], radii: [0.115, 0.165, 0.11] };
   const head: Egg = { centre: [0, 0.42, 0.03], radii: [0.17, 0.142, 0.148] };
-  const face: Egg = { centre: [0, 0.412, 0.062], radii: [0.143, 0.113, 0.125] };
   return merge([
     paintGradient(egg(trunk, 1), c.shade, c.fur),
-    part(egg({ centre: [0, 0.18, 0.04], radii: [0.083, 0.125, 0.082] }, 1), c.belly),
-    stripe(trunk, 2.1, 3.7, () => 0.03, c.stripe, 4),
+    patch(trunk, placeAt(trunk, 0, 0.17), 0.075, 0.11, c.belly, { sides: 16, rings: 2, proud: 0.002 }),
+    stripe(trunk, 2.1, 3.7, () => 0.03, c.stripe, 4, [0, 0.004]),
     paintGradient(egg(head, 2), c.shade, c.fur),
-    part(egg(face, 1), c.face),
-    stripe(face, 0.2, 1.1, (t) => 0.011 + 0.014 * t, c.stripe, 3),
-    stripe(head, 0.42, 3.5, (t) => 0.022 + 0.015 * Math.sin(t * Math.PI), c.stripe, 8),
+    patch(head, placeAt(head, 0, 0.402), 0.13, 0.088, c.face, { sides: 18, rings: 2, proud: 0.003 }),
+    stripe(head, 0.1, 3.5, (t) => 0.011 + 0.026 * Math.sin(t * 2.76), c.stripe, 9, [0.007, 0.01]),
     ...leaves([0.125, 0.57, 0.01], [0.07, 0.082], 0.4, c.fur, c.earInside, 1),
-    part(ball(0.018, 0), c.nose, { p: [0, 0.392, skinZ(face, 0, 0.392) + 0.006], s: [1.3, 0.9, 0.9] }),
-    ...BOTH.map((side) => onSkin(face, side * 0.1, 0.372, 0.028, c.cheek, [1, 0.7, 0.3], 0)),
+    part(ball(0.018, 0), c.nose, { p: [0, 0.392, skinZ(head, 0, 0.392) + 0.01], s: [1.3, 0.9, 0.9] }),
+    ...BOTH.map((side) => lyingOn(head, side * 0.1, 0.36, 0.027, c.cheek, { sides: 8, rings: 1, proud: 0.005 })),
+    ...littleEyes(0.066, 0.43, skinZ(head, 0.066, 0.43) - 0.01, 0.037),
     ...BOTH.flatMap((side) => [
-      part(ball(0.036, 1), MILO.eye, { p: [side * 0.066, 0.43, skinZ(face, 0.066, 0.43) - 0.006], s: [1, 1.15, 0.6] }),
-      part(ball(0.012, 0), "#ffffff", { p: [side * 0.066 + 0.012, 0.448, skinZ(face, 0.066, 0.448) + 0.013] }),
       part(rod([side * 0.08, 0.29, 0], [side * 0.235, 0.33, 0.01], 0.026, 6), c.fur),
       part(ball(0.036, 0), c.paw, { p: [side * 0.25, 0.335, 0.01] }),
       part(ball(0.046, 0), c.paw, { p: [side * 0.065, 0.032, 0.03], s: [1, 0.7, 1.3] }),
@@ -615,8 +628,7 @@ export function buildGlider(c: ColoursOf<"glider"> = FRIENDS.glider): THREE.Buff
         c.hem,
       ),
     ]),
-    part(tube([{ p: [0, 0.09, -0.08], r: 0.026 }, { p: [0.03, 0.08, -0.17], r: 0.036 }, { p: [0.05, 0.15, -0.25], r: 0.036 }], 6, 2), c.fur),
-    part(tube([{ p: [0.05, 0.145, -0.247], r: 0.037 }, { p: [0.05, 0.22, -0.27], r: 0.02 }], 6, 1), c.stripe),
+    dippedTube([{ p: [0, 0.09, -0.08], r: 0.026 }, { p: [0.03, 0.08, -0.17], r: 0.036 }, { p: [0.05, 0.145, -0.247], r: 0.036 }, { p: [0.05, 0.22, -0.27], r: 0.02 }], 2, c.fur, c.stripe, 6, 2),
   ]);
 }
 

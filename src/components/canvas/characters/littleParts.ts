@@ -8,7 +8,7 @@ import { egg, patch, type Egg } from "./eggs";
 export function littleEyes(x: number, y: number, z: number, radius: number): THREE.BufferGeometry[] {
   return [-1, 1].flatMap((side) => {
     const eye: Egg = { centre: [side * x, y, z], radii: [radius, radius * 1.1, radius] };
-    return [part(egg(eye, 1), MILO.eye), patch(eye, [0.38, 0.5], radius * 0.36, radius * 0.36, "#ffffff", { sides: 8, proud: radius * 0.05 })];
+    return [part(egg(eye, 1), MILO.eye), patch(eye, [0.38, 0.5], radius * 0.36, radius * 0.36, "#ffffff", { sides: 8, proud: radius * 0.05, hem: false })];
   });
 }
 

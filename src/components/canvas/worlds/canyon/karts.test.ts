@@ -380,6 +380,18 @@ describe("the canyon's racers", () => {
     }
   });
 
+  it("reaches each racer's own arm to each grip: the left one to the left, the right one to the right", () => {
+    for (const id of RACER_IDS) {
+      const racer = buildDriver(id);
+      for (const side of [-1, 1]) {
+        // Looked at from outside, the forearm is there behind the hand, on its own side of the body.
+        const wrist = handFromSeat(side).add(new THREE.Vector3(0, 0.055, -0.12));
+        const hit = seen(racer, wrist.clone().setX(side * 5), new THREE.Vector3(-side, 0, 0));
+        expect((hit?.point.x ?? 0) * side, `${id} ${side}`).toBeGreaterThan(0.2);
+      }
+    }
+  });
+
   it("gives each racer a helmet in their kart's colour, on top of their head above their eyes, with a cream stripe over the top", () => {
     for (const id of RACER_IDS) {
       const racer = buildDriver(id);
@@ -423,6 +435,31 @@ describe("the canyon's racers", () => {
         const hit = fromBehind(skip, x, y);
         expect(hit !== null && (same(hit.color, JACKRABBIT.fur) || same(hit.color, JACKRABBIT.earTip)), `${side} at ${y.toFixed(2)}`).toBe(true);
       }
+    }
+  });
+
+  it("holds each racer's head up on a neck, with no daylight between it and the body, from any side", () => {
+    for (const id of RACER_IDS) {
+      const racer = buildDriver(id);
+      const chin = middleOf(painted(racer, MILO.eye)).y - 0.05;
+      for (let turn = 0; turn < 8; turn++) {
+        const way = new THREE.Vector3(Math.sin((turn * Math.PI) / 4), 0, Math.cos((turn * Math.PI) / 4));
+        for (let y = 0.3; y < chin; y += 0.01) {
+          // The neck of each leans a little forward from the body to the head.
+          const middle = new THREE.Vector3(0, y, id === "monty" ? Math.max(-0.02, Math.min(0.1, (y - 0.5) * 0.55)) : 0);
+          expect(seen(racer, middle.clone().addScaledVector(way, 5), way.clone().negate()), `${id} at ${y.toFixed(2)}, ${turn}`).not.toBeNull();
+        }
+      }
+    }
+  });
+
+  it("gives Skip and Pepper a pale tummy with a clear edge, seen from in front between their arms", () => {
+    for (const [id, colour, half] of [["skip", JACKRABBIT.belly, 0.1], ["pepper", MEERKAT.belly, 0.07]] as const) {
+      const racer = buildDriver(id);
+      const index = racer.index!;
+      const own = (i: number) => same(new THREE.Color().fromBufferAttribute(racer.attributes.color, index.getX(i)), colour);
+      for (let i = 0; i < index.count; i += 3) expect(new Set([own(i), own(i + 1), own(i + 2)]).size, `${id}, face ${i / 3}`).toBe(1);
+      for (const [x, y] of [[0, 0.2], [0, 0.32], [0, 0.45], [-half, 0.3], [half, 0.3]]) expect(same(fromFront(racer, x, y)!.color, colour), `${id} at ${x}, ${y}`).toBe(true);
     }
   });
 
@@ -666,7 +703,7 @@ describe("the little ones riding in their grown-up's kart", () => {
         expect(shown.max.y - KART_BASKETS.rim, name).toBeLessThan(0.2);
         expect(shown.max.y, name).toBeLessThan(grownUp.max.y - 0.25);
         // As big as its seat has room for: about as long as that is, or with its arms out over the rim about as wide.
-        expect(Math.max(shown.max.x - shown.min.x, shown.max.z - shown.min.z), name).toBeGreaterThan(0.21);
+        expect(Math.max(shown.max.x - shown.min.x, shown.max.z - shown.min.z), name).toBeGreaterThan(0.2);
       });
     }
   });

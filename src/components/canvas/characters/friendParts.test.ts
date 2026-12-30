@@ -1,12 +1,16 @@
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { LittleKind, Species } from "@/game/world/types";
 import { ALL_WORLDS } from "@/game/world/worlds";
-import { corners } from "@/test/models";
-import { mirrored, topAt } from "../lib/geometry";
+import { corners, facesOf, type Face } from "@/test/models";
+import { mirrored, topAt, type Vec3 } from "../lib/geometry";
 import { FRIENDS, MILO } from "../lib/palette";
+import { simplified, simplifierReady, welded } from "../lib/simplify";
 import { buildNest } from "../worlds/peaks/models";
 import { buildDriver, KART_HANDS, KART_SEAT } from "../worlds/canyon/karts";
+import { buildAnimal } from "../worlds/airfield/hedges";
+import { HEDGE } from "../worlds/airfield/palette";
+import { FAR_DETAIL } from "./farShapes";
 import { getFriendModel, getLittleOneGeometry, inOnePiece, restingArm } from "./friendParts";
 
 /** Every kind of friend, and every kind of little one, that lives in some world. */
@@ -226,7 +230,488 @@ describe("the animal friends", () => {
   });
 });
 
+/** What is seen first from a place, looking along `way`: where it is and what colour it has. */
+function firstSeen(geometry: THREE.BufferGeometry, from: Vec3, way: Vec3): { p: THREE.Vector3; color: THREE.Color } | null {
+  raycaster.set(new THREE.Vector3(...from), new THREE.Vector3(...way).normalize());
+  const hit = raycaster.intersectObject(new THREE.Mesh(geometry, material))[0];
+  return hit?.face ? { p: hit.point, color: new THREE.Color().fromBufferAttribute(geometry.attributes.color, hit.face.a) } : null;
+}
+
+/** From the left (-1) or from the right (1), looking straight at the point (z, y). */
+const fromTheSide = (geometry: THREE.BufferGeometry, side: number, z: number, y: number) => firstSeen(geometry, [side * 10, y, z], [-side, 0, 0]);
+
+/** The numbers from one to another in even steps, both ends among them. */
+const between = (from: number, to: number, steps: number) => Array.from({ length: steps + 1 }, (_, i) => from + ((to - from) * i) / steps);
+
+/** Every friend of Sunny Savanna, Jungle Falls and Stardust Moon with a pale tummy in front, and between which heights its edges are in view and run steeply. */
+const TUMMIES: [species: Species, color: string, from: number, to: number][] = [
+  ["hippo", FRIENDS.hippo.belly, 0.64, 1.04],
+  ["meerkat", FRIENDS.meerkat.cream, 0.54, 0.92],
+  ["chameleon", FRIENDS.chameleon.belly, 0.44, 0.98],
+  ["frog", FRIENDS.frog.belly, 0.36, 0.66],
+  ["sloth", FRIENDS.sloth.belly, 0.4, 0.92],
+  ["mouse", FRIENDS.mouse.belly, 0.24, 0.66],
+  ["cat", FRIENDS.cat.belly, 0.32, 0.8],
+  ["dog", FRIENDS.dog.belly, 0.32, 0.76],
+];
+
+describe("the pale tummies", () => {
+  it.each(TUMMIES)("gives the %s one with an even edge all the way down, not a torn one", (species, color, from, to) => {
+    const { body } = getFriendModel(species);
+    /** How far out the pale fur goes at a height, to the left (-1) or to the right (1). */
+    const edge = (side: number, y: number) => {
+      const pale = (x: number) => sameColor(seenFromTheFront(body, side * x, y)!.color, color);
+      expect(pale(0), `pale in the middle at ${y.toFixed(2)}`).toBe(true);
+      let [inside, outside] = [0, 0.01];
+      while (pale(outside)) [inside, outside] = [outside, outside + 0.01];
+      for (let i = 0; i < 8; i++) {
+        const half = (inside + outside) / 2;
+        if (pale(half)) inside = half;
+        else outside = half;
+      }
+      return inside;
+    };
+    for (const side of [-1, 1]) {
+      const edges = between(from, to, Math.round((to - from) / 0.02)).map((y) => edge(side, y));
+      // Where a piece is bitten out of it or a tooth stands out, the edge is far from the middle of its neighbours.
+      const uneven = edges.slice(1, -1).map((own, i) => Math.abs((edges[i] + edges[i + 2]) / 2 - own));
+      expect(Math.max(...uneven)).toBeLessThan(0.006);
+    }
+  });
+});
+
+describe("what is painted on an animal, from further off, where they are drawn with fewer corners", () => {
+  beforeAll(async () => {
+    expect(await simplifierReady()).toBe(true);
+  });
+
+  it.each<[species: Species, what: string, color: string]>([
+    ["elephant", "pink ears", FRIENDS.elephant.earInside],
+    ["hippo", "pale tummy", FRIENDS.hippo.belly],
+    ["meerkat", "pale tummy", FRIENDS.meerkat.cream],
+    ["chameleon", "pale tummy", FRIENDS.chameleon.belly],
+    ["frog", "pale tummy", FRIENDS.frog.belly],
+    ["sloth", "pale tummy", FRIENDS.sloth.belly],
+    ["mouse", "pale tummy", FRIENDS.mouse.belly],
+    ["mouse", "pink ears", FRIENDS.mouse.earInside],
+    ["cat", "pale tummy", FRIENDS.cat.belly],
+    ["dog", "pale tummy", FRIENDS.dog.belly],
+    ["dog", "brown patch", FRIENDS.dog.patch],
+    ["cow", "dark patches", FRIENDS.cow.patch],
+  ])("keeps the %s's %s whole: the coat does not come up through it in flecks", (species, _what, color) => {
+    const { body } = getFriendModel(species);
+    const far = simplified(welded(body, ["position", "normal", "color"]), FAR_DETAIL.friend[1]);
+    const shows = (model: THREE.BufferGeometry, p: THREE.Vector3, looks: THREE.Vector3) => {
+      const from = p.clone().addScaledVector(looks, 0.3);
+      const seen = firstSeen(model, [from.x, from.y, from.z], [-looks.x, -looks.y, -looks.z]);
+      return seen !== null && sameColor(seen.color, color);
+    };
+    let [inside, flecks] = [0, 0];
+    for (const { middle, looks } of facesOf(body).filter((face) => face.is(color))) {
+      // Its edge may move a little, but not what has its own colour all round it.
+      const across = new THREE.Vector3(looks.z, 0, -looks.x).setLength(0.03);
+      const along = new THREE.Vector3().crossVectors(looks, across);
+      if (![across, along].every((step) => [-1, 1].every((way) => shows(body, middle.clone().addScaledVector(step, way), looks)))) continue;
+      inside++;
+      if (!shows(far, middle, looks)) flecks++;
+    }
+    expect(inside).toBeGreaterThan(30);
+    expect(flecks / inside).toBeLessThan(0.01);
+  });
+});
+
+describe("the tummies, faces and tails of the friends of the first islands and of Dino Valley", () => {
+  type Seen = THREE.Color | null;
+  type Look = (x: number, y: number) => Seen;
+  /** The colour somebody straight in front of a model sees at (x, y); or somebody at its right side, for whom -z is on the right. */
+  const lookAt = (geometry: THREE.BufferGeometry, from: "front" | "right" = "front"): Look => {
+    const turned = from === "front" ? geometry : geometry.clone().rotateY(-Math.PI / 2);
+    return (x, y) => seenFromTheFront(turned, x, y)?.color ?? null;
+  };
+  const oneOf = (colors: readonly string[]) => (seen: Seen) => seen !== null && colors.some((each) => sameColor(seen, each));
+  /** How much of a colour is seen in a window of the picture, in square metres. */
+  const areaOf = (look: Look, color: string, [left, right]: number[], [low, high]: number[], step = 0.01): number => {
+    let area = 0;
+    for (let x = left; x < right; x += step) for (let y = low; y < high; y += step) if (oneOf([color])(look(x, y))) area += step * step;
+    return area;
+  };
+
+  interface PaintedPart {
+    /** What belongs to it: its own colour, and those of what is painted on it. */
+    mine: (seen: Seen) => boolean;
+    /** What hangs over its edge, such as the end of a scarf: there, its edge is not felt for. */
+    over?: (seen: Seen) => boolean;
+    /** A place inside it, and the directions its edge is felt for from there, in degrees. */
+    at: [number, number];
+    sweep?: [number, number];
+  }
+  /** How deep the edge of a painted part dips in from the line round it, in metres. An oval has no bays; torn paper has one beside each of its teeth. */
+  function deepestBay(look: Look, { mine, over = () => false, at: [x, y], sweep: [from, to] = [0, 354] }: PaintedPart): number {
+    const edge: THREE.Vector2[] = [];
+    for (let turn = from; turn <= to; turn += 6) {
+      const angle = THREE.MathUtils.degToRad(turn);
+      const place = (reach: number) => new THREE.Vector2(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
+      const seen = (reach: number) => look(place(reach).x, place(reach).y);
+      let inside = 0;
+      while (mine(seen(inside + 0.02))) inside += 0.02;
+      let outside = inside + 0.02;
+      for (let i = 0; i < 6; i++) {
+        const half = (inside + outside) / 2;
+        if (mine(seen(half))) inside = half;
+        else outside = half;
+      }
+      if (!over(seen(outside + 0.002))) edge.push(place(inside));
+    }
+    expect(edge.length, "most of its edge is in view").toBeGreaterThan((to - from) / 12);
+    // The line round it, anticlockwise: along its foot, and back along its top.
+    const left = (a: THREE.Vector2, b: THREE.Vector2, p: THREE.Vector2) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    const along = (row: THREE.Vector2[]) => {
+      const line: THREE.Vector2[] = [];
+      for (const p of row) {
+        while (line.length > 1 && left(line.at(-2)!, line.at(-1)!, p) <= 0) line.pop();
+        line.push(p);
+      }
+      return line.slice(0, -1);
+    };
+    const across = [...edge].sort((a, b) => a.x - b.x || a.y - b.y);
+    const line = [...along(across), ...along([...across].reverse())];
+    const depth = (p: THREE.Vector2) => Math.min(...line.map((a, i) => left(a, line[(i + 1) % line.length], p) / a.distanceTo(line[(i + 1) % line.length])));
+    return Math.max(...edge.map(depth));
+  }
+  /** Torn edges had bays of six millimetres and more. */
+  const EVEN = 0.004;
+
+  const bodyOf = (who: Species | LittleKind) => (LITTLE_KINDS.some((kind) => kind === who) ? getLittleOneGeometry(who as LittleKind) : getFriendModel(who as Species).body);
+
+  it.each<[string, Species | LittleKind, string, Omit<PaintedPart, "mine" | "over"> & { over?: string[]; on?: string[]; from?: "front" | "right" }]>([
+    ["Finn's tummy", "fox", FRIENDS.fox.cream, { at: [0.04, 0.55], over: [FRIENDS.fox.scarfDark] }],
+    ["Wally's tummy", "walrus", FRIENDS.walrus.muzzle, { at: [0, 0.64] }],
+    ["Coral's tummy", "crab", FRIENDS.crab.belly, { at: [0, 0.33], on: [MILO.eye, FRIENDS.crab.cheek] }],
+    ["Mango's tummy", "monkey", FRIENDS.monkey.cream, { at: [0, 0.54], over: [FRIENDS.monkey.leiPink, FRIENDS.monkey.leiYellow] }],
+    ["Sadie's tummy", "squirrel", FRIENDS.squirrel.cream, { at: [0, 0.52] }],
+    ["Rosie's tummy", "raccoon", FRIENDS.raccoon.light, { at: [0, 0.5], over: [FRIENDS.raccoon.scarf] }],
+    ["Tessa's tummy, from her side", "triceratops", FRIENDS.triceratops.belly, { at: [-0.05, 0.36], sweep: [-90, 60], from: "right" }],
+    ["Stella's tummy, from her side", "stegosaurus", FRIENDS.stegosaurus.belly, { at: [-0.05, 0.4], sweep: [0, 180], from: "right" }],
+    ["Rory's tummy", "trex", FRIENDS.trex.belly, { at: [0, 0.88], over: [FRIENDS.trex.scarf] }],
+    ["Benny's tummy, from his side", "brontosaurus", FRIENDS.brontosaurus.belly, { at: [0, 0.46], sweep: [0, 180], from: "right" }],
+    ["a penguin chick's tummy", "chick", FRIENDS.chick.face, { at: [0, 0.2] }],
+    ["a penguin chick's face, under its cap", "chick", FRIENDS.chick.face, { at: [0, 0.53], sweep: [0, 180], on: [MILO.eye, "#ffffff"] }],
+    ["the middle of a baby triceratops's frill", "trike", FRIENDS.trike.frill, { at: [0, 0.52], sweep: [0, 180] }],
+  ])("ends %s in an even line, not a torn one", (_, who, color, { over = [], on = [], from, ...part }) => {
+    const look = lookAt(bodyOf(who), from);
+    expect(deepestBay(look, { ...part, mine: oneOf([color, ...on]), over: oneOf(over) })).toBeLessThan(EVEN);
+  });
+
+  it("ends Annie the ankylosaurus's armour in an even line round her sides", () => {
+    // Her armour goes from dark to light, so it is known by being more green than red. Little spikes stand along its edge.
+    const look = lookAt(getFriendModel("ankylosaurus").body, "right");
+    const mine = (seen: Seen) => seen !== null && seen.g > seen.r;
+    expect(deepestBay(look, { mine, over: oneOf([FRIENDS.ankylosaurus.horn]), at: [0.24, 1], sweep: [196, 344] })).toBeLessThan(EVEN);
+  });
+
+  it("grows Benny the brontosaurus's long neck out of his body in an even line", () => {
+    const { body } = getFriendModel("brontosaurus");
+    // The two meet in a crease: the deepest place on the way from his chest up to his neck.
+    const crease: number[] = [];
+    for (let x = -0.24; x <= 0.241; x += 0.03) {
+      let deepest = { y: 0, z: Infinity };
+      for (let y = 0.9; y < 1.3; y += 0.002) {
+        const { z } = seenFromTheFront(body, x, y)!;
+        if (z < deepest.z) deepest = { y, z };
+      }
+      crease.push(deepest.y);
+    }
+    for (let i = 1; i < crease.length - 1; i++) expect(Math.abs(crease[i] - (crease[i - 1] + crease[i + 1]) / 2), `at ${i} of ${crease.length}`).toBeLessThan(0.005);
+  });
+
+  it("lets Coral the crab smile: her smile is seen from end to end, over her pale tummy", () => {
+    const { body } = getFriendModel("crab");
+    const look = lookAt(body);
+    const smile = bounds(new THREE.BufferGeometry().setFromPoints(painted(body, MILO.eye))).clone();
+    expect(smile.max.x - smile.min.x).toBeGreaterThan(0.2);
+    for (const share of [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95]) {
+      const x = THREE.MathUtils.lerp(smile.min.x, smile.max.x, share);
+      let seen = false;
+      for (let y = smile.min.y; y <= smile.max.y; y += 0.004) seen ||= oneOf([MILO.eye])(look(x, y));
+      expect(seen, `${share} of the way along it`).toBe(true);
+    }
+    expect(oneOf([FRIENDS.crab.belly])(look(0, smile.min.y - 0.06))).toBe(true);
+  });
+
+  it.each<[string, Species, string]>([
+    ["Sadie the squirrel", "squirrel", FRIENDS.squirrel.cheek],
+    ["Rosie the raccoon", "raccoon", FRIENDS.raccoon.cheek],
+  ])("gives %s two rosy cheeks that are seen on her cheek fur", (_, who, cheek) => {
+    const { body, rig } = getFriendModel(who);
+    const look = lookAt(body);
+    const heights = [rig.eyes[1] - 0.35, rig.eyes[1] - 0.05];
+    for (const side of [[-0.5, -0.15], [0.15, 0.5]]) expect(areaOf(look, cheek, side, heights)).toBeGreaterThan(0.004);
+  });
+
+  it("lays the band of Wally the walrus's hat round its crown, on top of the brim", () => {
+    const look = lookAt(getFriendModel("walrus").body);
+    const { hat, hatBand } = FRIENDS.walrus;
+    for (const x of [-0.25, 0, 0.25]) {
+      // What is seen of the hat from its top down, and how much of each: the brim is some centimetres thick from in front.
+      const down: { color: string; high: number }[] = [];
+      for (let y = 2.2; y > 1.75; y -= 0.002) {
+        const color = [hat, hatBand].find((each) => oneOf([each])(look(x, y)));
+        if (!color) continue;
+        if (color === down.at(-1)?.color) down.at(-1)!.high += 0.002;
+        else down.push({ color, high: 0.002 });
+      }
+      expect(down.filter(({ high }) => high > 0.015).map(({ color }) => color), `at ${x}`).toEqual([hat, hatBand, hat]);
+    }
+  });
+
+  it("grows Tilly the turtle's little tail out of her shell", () => {
+    const { body } = getFriendModel("turtle");
+    const tail = painted(body, FRIENDS.turtle.skin).filter((corner) => corner.z < -0.3);
+    const tip = tail.reduce((far, p) => (p.z < far.z ? p : far));
+    const round = tail.filter((corner) => corner.distanceTo(tip) > 0.15);
+    const foot = round.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(round.length);
+    // On along the tail from its tip, and a little further: no daylight between it and the shell.
+    for (let share = 0.1; share < 1.5; share += 0.05) {
+      const place = new THREE.Vector3().lerpVectors(tip, foot, share);
+      expect(seenFromTheRight(body, place.z, place.y), `${share.toFixed(2)} of the way along it`).not.toBeNull();
+    }
+  });
+
+  it("grows the four little spikes on the end of Stella the stegosaurus's tail out of it, points outwards", () => {
+    const { body } = getFriendModel("stegosaurus");
+    const mesh = new THREE.Mesh(body, material);
+    const through = (from: THREE.Vector3, way: THREE.Vector3) => {
+      raycaster.set(from, way);
+      return raycaster.intersectObject(mesh);
+    };
+    const all = painted(body, FRIENDS.stegosaurus.spike);
+    const each = all.length / 4;
+    for (let i = 0; i < 4; i++) {
+      const spike = all.slice(i * each, (i + 1) * each);
+      const middle = spike.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(each);
+      const tip = spike.reduce((far, p) => (p.distanceTo(middle) > far.distanceTo(middle) ? p : far));
+      const round = spike.filter((p) => p.distanceTo(tip) > 0.15);
+      const foot = round.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(round.length);
+      const out = new THREE.Vector3().subVectors(tip, foot).normalize();
+      const beyond = through(tip.clone().addScaledVector(out, 0.001), out);
+      expect(beyond.length % 2 === 0 && (beyond[0]?.distance ?? 1) > 0.05, `the point of spike ${i + 1} is free`).toBe(true);
+      // Backwards from the middle of its foot there is one skin to go out through: that of the tail it stands in.
+      const back = out.clone().negate().add(new THREE.Vector3(0.013, 0.007, 0.011)).normalize();
+      expect(through(foot.addScaledVector(out, -0.002), back).length % 2, `behind the foot of spike ${i + 1}`).toBe(1);
+    }
+  });
+
+  /** Where the shapes of a model are open: at the edges that only one triangle has, by the shape they belong to. A smile is let off: it is a line, and one looks at it from in front. */
+  function openEdges(geometry: THREE.BufferGeometry): { shape: number; place: THREE.Vector3 }[] {
+    const { corners: names, shapeOf } = shapesOf(geometry);
+    const { position, color } = geometry.attributes;
+    const edges = new Map<string, { corner: number; triangles: number }>();
+    for (let i = 0; i < names.length; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [names[i + k], names[i + ((k + 1) % 3)]];
+        const edge = [a, b].sort((m, n) => m - n).join(" to ");
+        if (a !== b) edges.set(edge, { corner: a, triangles: (edges.get(edge)?.triangles ?? 0) + 1 });
+      }
+    }
+    const isSmile = (corner: number) => [MILO.eye, FRIENDS.monkey.nose].some((dark) => sameColor(new THREE.Color().fromBufferAttribute(color, corner), dark));
+    const open = [...edges.values()].filter(({ triangles, corner }) => triangles === 1 && !isSmile(corner));
+    return open.map(({ corner }) => ({ shape: shapeOf(corner), place: new THREE.Vector3().fromBufferAttribute(position, corner) }));
+  }
+  /** The corners of a model's triangles, where those in one place and of one colour are one corner; and which shape a corner belongs to: those that hang together are one. */
+  function shapesOf(geometry: THREE.BufferGeometry): { corners: number[]; shapeOf: (corner: number) => number } {
+    const { position, color } = geometry.attributes;
+    const { index } = geometry;
+    const first = new Map<string, number>();
+    const own = Array.from({ length: position.count }, (_, i) => {
+      const name = [position.getX(i), position.getY(i), position.getZ(i), color.getX(i), color.getY(i), color.getZ(i)].map((v) => Math.round(v * 1e4)).join();
+      if (!first.has(name)) first.set(name, i);
+      return first.get(name)!;
+    });
+    const triangleCorners = Array.from({ length: (index ?? position).count }, (_, i) => own[index ? index.getX(i) : i]);
+    const next = own.map((_, i) => i);
+    const shapeOf = (corner: number): number => {
+      let at = corner;
+      while (next[at] !== at) at = next[at] = next[next[at]];
+      return at;
+    };
+    for (let i = 0; i < triangleCorners.length; i += 3) for (const k of [1, 2]) next[shapeOf(triangleCorners[i])] = shapeOf(triangleCorners[i + k]);
+    return { corners: triangleCorners, shapeOf };
+  }
+  /** How far a place on one shape of a model is from the nearest of its other shapes. */
+  function gapAt(geometry: THREE.BufferGeometry, { shape, place }: { shape: number; place: THREE.Vector3 }): number {
+    const { corners: names, shapeOf } = shapesOf(geometry);
+    const triangle = new THREE.Triangle();
+    const near = new THREE.Vector3();
+    let least = Infinity;
+    for (let i = 0; i < names.length; i += 3) {
+      if (shapeOf(names[i]) === shape) continue;
+      triangle.setFromAttributeAndIndices(geometry.attributes.position, names[i], names[i + 1], names[i + 2]);
+      least = Math.min(least, triangle.closestPointToPoint(place, near).distanceTo(place));
+    }
+    return least;
+  }
+  /** How many closed shapes of a model a place is inside of: from in there, a shape is seen all round; from outside, as much of its inside as of its outside. */
+  function insideOf(geometry: THREE.BufferGeometry, place: THREE.Vector3): number {
+    const { position } = geometry.attributes;
+    const { index } = geometry;
+    const [a, b, c, across] = Array.from({ length: 4 }, () => new THREE.Vector3());
+    let seen = 0;
+    for (let i = 0; i < (index ?? position).count; i += 3) {
+      [a, b, c].forEach((corner, k) => corner.fromBufferAttribute(position, index ? index.getX(i + k) : i + k).sub(place));
+      const [la, lb, lc] = [a.length(), b.length(), c.length()];
+      seen += 2 * Math.atan2(a.dot(across.crossVectors(b, c)), la * lb * lc + a.dot(b) * lc + b.dot(c) * la + c.dot(a) * lb);
+    }
+    return seen / (4 * Math.PI);
+  }
+
+  it.each<[string, Species | LittleKind]>([
+    ["Finn the fox", "fox"],
+    ["Wally the walrus", "walrus"],
+    ["Tilly the turtle", "turtle"],
+    ["Coral the crab", "crab"],
+    ["Mango the monkey", "monkey"],
+    ["Hattie the hedgehog", "hedgehog"],
+    ["Sadie the squirrel", "squirrel"],
+    ["Rosie the raccoon", "raccoon"],
+    ["Tessa the triceratops", "triceratops"],
+    ["Stella the stegosaurus", "stegosaurus"],
+    ["Rory the tyrannosaurus", "trex"],
+    ["Benny the brontosaurus", "brontosaurus"],
+    ["Annie the ankylosaurus", "ankylosaurus"],
+    ["a duckling", "duckling"],
+    ["a penguin chick", "chick"],
+    ["a baby turtle", "hatchling"],
+    ["a hoglet", "hoglet"],
+    ["a baby triceratops", "trike"],
+  ])("lets nobody look into %s, or under the edge of a patch", (_, who) => {
+    const body = bodyOf(who);
+    const bare = openEdges(body).filter(({ place }) => insideOf(body, place) < 0.6);
+    // A cheek, or the corner of a prickle, may end just over the skin: it is too small and too near for anybody to look in under it.
+    for (const shape of new Set(bare.map((edge) => edge.shape))) {
+      const own = bare.filter((edge) => edge.shape === shape);
+      const size = new THREE.Box3().setFromPoints(own.map(({ place }) => place)).getSize(new THREE.Vector3());
+      const where = own[0].place.toArray().map((v) => v.toFixed(2)).join(", ");
+      expect(Math.max(size.x, size.y, size.z), `how wide the open edge at ${where} is`).toBeLessThan(0.17);
+      expect(Math.max(...own.map((edge) => gapAt(body, edge))), `how far the open edge at ${where} is from the body`).toBeLessThan(0.02);
+    }
+  });
+
+  it("gives Mango the monkey a curly tail with a round end that is closed", () => {
+    const { body } = getFriendModel("monkey");
+    const isTail = (place: THREE.Vector3) => place.y < 1 && place.x > 0.1 && place.z < -0.1;
+    expect(painted(body, FRIENDS.monkey.fur).filter(isTail).length).toBeGreaterThan(50);
+    expect(openEdges(body).filter(({ place }) => isTail(place))).toEqual([]);
+  });
+
+  it.each<[string, Species, string]>([
+    ["Finn the fox", "fox", FRIENDS.fox.paw],
+    ["Mango the monkey", "monkey", FRIENDS.monkey.cream],
+    ["Sadie the squirrel", "squirrel", FRIENDS.squirrel.paw],
+    ["Rosie the raccoon", "raccoon", FRIENDS.raccoon.paw],
+  ])("closes the hands of %s round the wrists in an even line", (_, who, hand) => {
+    const { arm } = getFriendModel(who);
+    const look = lookAt(arm);
+    const line: number[] = [];
+    for (let x = -0.06; x <= 0.06; x += 0.01) {
+      let y = -0.25;
+      while (!oneOf([hand])(look(x, y))) y -= 0.001;
+      line.push(y);
+    }
+    for (let i = 1; i < line.length - 1; i++) expect(Math.abs(line[i] - (line[i - 1] + line[i + 1]) / 2), `at ${i} of ${line.length}`).toBeLessThan(0.002);
+  });
+});
+
 describe("the friends of Sunny Savanna", () => {
+  it("sits Ellie's sun hat on her head clear of her ears, so that neither comes up through its brim", () => {
+    const { body } = getFriendModel("elephant");
+    const c = FRIENDS.elephant;
+    const straw = [...painted(body, c.hat), ...painted(body, c.hatShade)];
+    const box = new THREE.Box3().setFromPoints(straw);
+    const middle = box.getCenter(new THREE.Vector3());
+    const reach = (box.max.x - box.min.x) / 2;
+    expect(reach).toBeGreaterThan(0.38);
+    for (const share of [0.8, 0.88, 0.95]) {
+      for (const turn of between(0, Math.PI * 2, 48)) {
+        const [x, z] = [middle.x + Math.cos(turn) * reach * share, middle.z + Math.sin(turn) * reach * share];
+        // Looking down on the brim there is straw everywhere: nothing comes up through it.
+        const seen = firstSeen(body, [x, 10, z], [0, -1, 0])!;
+        expect(sameColor(seen.color, c.hat), `from above at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(true);
+      }
+    }
+  });
+
+  it("shows Gigi's pale tummy under her, from either side and all the way between her legs", () => {
+    const gigi = inOnePiece(getFriendModel("giraffe"));
+    const c = FRIENDS.giraffe;
+    for (const side of [-1, 1]) {
+      for (const z of between(-0.34, 0.1, 8)) {
+        expect(sameColor(fromTheSide(gigi, side, z, 1.27)!.color, c.muzzle), `side ${side}, at ${z.toFixed(2)}`).toBe(true);
+        // Higher up she is yellow, with her patches.
+        expect(sameColor(fromTheSide(gigi, side, z, 1.6)!.color, c.muzzle), `side ${side}, higher up at ${z.toFixed(2)}`).toBe(false);
+      }
+    }
+  });
+
+  /** Faces of one colour, sorted into the pieces they make: those that share a corner belong together. */
+  const piecesOf = (faces: readonly Face[]): Face[][] => {
+    const named = (corner: THREE.Vector3) => corner.toArray().map((value) => value.toFixed(4)).join();
+    let pieces: { own: Set<string>; faces: Face[] }[] = [];
+    for (const face of faces) {
+      const own = face.corners.map(named);
+      const joined = pieces.filter((piece) => own.some((corner) => piece.own.has(corner)));
+      pieces = pieces.filter((piece) => !joined.includes(piece));
+      pieces.push({ own: new Set([...own, ...joined.flatMap((piece) => [...piece.own])]), faces: [face, ...joined.flatMap((piece) => piece.faces)] });
+    }
+    return pieces.map((piece) => piece.faces);
+  };
+  const middleOf = (faces: readonly Face[]) => new THREE.Box3().setFromPoints(faces.flatMap((face) => [...face.corners])).getCenter(new THREE.Vector3());
+
+  it("leaves some of Gigi's yellow coat between any two of the patches on her back and sides", () => {
+    const patches = piecesOf(facesOf(getFriendModel("giraffe").body).filter((face) => face.is(FRIENDS.giraffe.patch)))
+      .map((faces) => ({ middle: middleOf(faces), edges: faces.flatMap(({ corners: three }) => three.flatMap((corner, i) => between(0, 1, 6).map((share) => corner.clone().lerp(three[(i + 1) % 3], share)))) }))
+      // Those on her neck lie further forward or higher.
+      .filter(({ middle }) => middle.y < 2.05 && middle.z < 0.22);
+    expect(patches).toHaveLength(16);
+    patches.forEach((one, i) => {
+      for (const other of patches.slice(i + 1).filter(({ middle }) => middle.distanceTo(one.middle) < 0.35)) {
+        const apart = Math.min(...one.edges.map((a) => Math.min(...other.edges.map((b) => a.distanceTo(b)))));
+        expect(apart, `at ${one.middle.toArray().map((value) => value.toFixed(2)).join(", ")}`).toBeGreaterThan(0.012);
+      }
+    });
+  });
+
+  it("raises Gigi's patches far enough for the hedge that has her shape: no pale leaf comes up through a dark one", () => {
+    const hedge = buildAnimal("giraffe");
+    const nearer = (color: THREE.Color, one: string, other: string) => {
+      const far = (hex: string) => new THREE.Vector3(...new THREE.Color(hex).toArray()).normalize().distanceTo(new THREE.Vector3(...color.toArray()).normalize());
+      return far(one) < far(other);
+    };
+    const dark = piecesOf(facesOf(hedge).filter((face) => nearer(face.colour, HEDGE.deep, HEDGE.young) && nearer(face.colour, HEDGE.deep, HEDGE.white)));
+    const trunk = dark.map((faces) => ({ faces, middle: middleOf(faces) })).filter(({ middle }) => middle.y > 1.5 && middle.y < 2.25 && middle.z < 0.1);
+    expect(trunk.length).toBeGreaterThan(13);
+    for (const { faces, middle } of trunk) {
+      const out = middle.clone().sub(new THREE.Vector3(0, 1.68, -0.1)).normalize();
+      const rim = faces.flatMap((face) => [...face.corners]);
+      for (const at of [middle, ...rim.map((corner) => middle.clone().lerp(corner, 0.4))]) {
+        const seen = firstSeen(hedge, at.clone().addScaledVector(out, 0.5).toArray(), out.clone().negate().toArray())!;
+        expect(nearer(seen.color, HEDGE.deep, HEDGE.young), `at ${at.toArray().map((value) => value.toFixed(2)).join(", ")}`).toBe(true);
+      }
+    }
+  });
+
+  it("stands Mika's legs on her long feet, with no gap in between", () => {
+    const { body } = getFriendModel("meerkat");
+    for (const side of [-1, 1]) {
+      for (const z of [0.04, 0.08, 0.12]) {
+        for (const y of between(0.04, 0.4, 36)) {
+          const seen = fromTheSide(body, side, z, y);
+          // Looking through a gap, one would see her other leg or nothing at all.
+          expect(seen !== null && seen.p.x * side > 0, `side ${side}, at ${z}, ${y.toFixed(2)}`).toBe(true);
+        }
+      }
+    }
+  });
+
   it("hangs Ellie the elephant's trunk down in front of her face, and spreads her big ears wide", () => {
     const ellie = getFriendModel("elephant");
     const [, eyeY, eyeZ] = ellie.rig.eyes;
@@ -316,6 +801,76 @@ describe("the friends of Sunny Savanna", () => {
       expect(corner.z).toBeLessThan(-0.4);
       expect(corner.y).toBeLessThan(0.3);
     }
+  });
+});
+
+describe("the friends of Jungle Falls", () => {
+  it("shows Lulu the capybara's pale tummy from the front and from either side, all the way between her legs", () => {
+    const lulu = inOnePiece(getFriendModel("capybara"));
+    const c = FRIENDS.capybara;
+    for (const x of [-0.12, 0, 0.12]) {
+      for (const y of [0.36, 0.44, 0.52]) expect(sameColor(seenFromTheFront(lulu, x, y)!.color, c.belly), `from the front at ${x}, ${y}`).toBe(true);
+    }
+    for (const side of [-1, 1]) {
+      for (const z of between(-0.44, 0.04, 8)) {
+        expect(sameColor(fromTheSide(lulu, side, z, 0.38)!.color, c.belly), `side ${side}, at ${z.toFixed(2)}`).toBe(true);
+        // Higher up she is caramel.
+        expect(sameColor(fromTheSide(lulu, side, z, 0.62)!.color, c.belly), `side ${side}, higher up at ${z.toFixed(2)}`).toBe(false);
+      }
+    }
+  });
+
+  it("puts two yellow spots on each of Cleo the chameleon's sides, where her arms do not hide them", () => {
+    const cleo = inOnePiece(getFriendModel("chameleon"));
+    const shoulderY = getFriendModel("chameleon").rig.armRight[1];
+    for (const side of [-1, 1]) {
+      const yellow = between(-0.34, 0.3, 32).flatMap((z) => between(0.4, shoulderY + 0.14, 36).filter((y) => {
+        const seen = fromTheSide(cleo, side, z, y);
+        return seen !== null && sameColor(seen.color, FRIENDS.chameleon.spot);
+      }));
+      expect(yellow.filter((y) => y < shoulderY - 0.08).length, `the lower one, side ${side}`).toBeGreaterThan(8);
+      expect(yellow.filter((y) => y > shoulderY - 0.08).length, `the upper one, side ${side}`).toBeGreaterThan(8);
+    }
+  });
+
+  it("joins Toby the toucan's short legs to his body, and draws a whole blue ring round each of his eyes", () => {
+    const toby = getFriendModel("toucan");
+    const c = FRIENDS.toucan;
+    const feet = painted(toby.body, c.feet).filter((corner) => corner.x > 0).map((corner) => corner.x);
+    const legX = (Math.min(...feet) + Math.max(...feet)) / 2;
+    for (const side of [-1, 1]) {
+      for (const y of between(0.05, 0.4, 70)) {
+        const seen = seenFromTheFront(toby.body, side * legX, y);
+        // Through a gap one would see his tail, or nothing at all.
+        expect(seen !== null && seen.z > 0, `side ${side}, at ${y.toFixed(3)}`).toBe(true);
+      }
+    }
+    const [eyeX, eyeY] = toby.rig.eyes;
+    for (const eye of eyeSpots(toby.eyes)) {
+      const round = between(0, Math.PI * 2, 24).slice(1);
+      const blue = round.filter((turn) => sameColor(seenFromTheFront(toby.body, eyeX + eye.x + Math.cos(turn) * 0.068, eyeY + Math.sin(turn) * 0.076)!.color, c.eyeRing));
+      expect(blue).toHaveLength(round.length);
+    }
+  });
+
+  it("leaves Fern the frog a chin under her wide smile, and lays the smile on her face", () => {
+    const { body } = getFriendModel("frog");
+    const c = FRIENDS.frog;
+    const nostrils = Math.min(...between(1, 1.14, 28).filter((y) => sameColor(seenFromTheFront(body, 0.06, y)!.color, c.nostril)));
+    const smile = painted(body, c.mouth).filter((corner) => corner.y < nostrils - 0.02);
+    const low = Math.min(...smile.map((corner) => corner.y));
+    expect(Math.max(...smile.map((corner) => corner.x))).toBeGreaterThan(0.22);
+    const chin = seenFromTheFront(body, 0, low - 0.02)!;
+    expect(sameColor(chin.color, c.belly)).toBe(false);
+    expect(sameColor(chin.color, c.mouth)).toBe(false);
+    // Nothing of it stands out in front of her face like a stick: without it, her skin is right behind every bit of it.
+    const face = body.toNonIndexed();
+    const kept: number[] = [];
+    for (let i = 0; i < face.attributes.position.count; i += 3) {
+      if (!sameColor(new THREE.Color().fromBufferAttribute(face.attributes.color, i), c.mouth)) kept.push(i, i + 1, i + 2);
+    }
+    face.setIndex(kept);
+    for (const corner of smile) expect(corner.z - seenFromTheFront(face, corner.x, corner.y)!.z).toBeLessThan(0.045);
   });
 });
 
@@ -459,6 +1014,45 @@ describe("the friends of Stardust Moon", () => {
       expect(sameColor(seen.color, c.face), `at ${x.toFixed(2)}`).toBe(true);
     }
   });
+
+  it("sets Luna's ears into her head without a corner of them standing out at the side", () => {
+    const { body } = getFriendModel("cat");
+    const tip = Math.max(...corners(body).map((corner) => corner.y));
+    for (const side of [-1, 1]) {
+      // From the widest part of her head up to the tip of an ear, her outline never goes out again.
+      let last = Infinity;
+      for (const y of between(1.32, tip - 0.02, 100)) {
+        const out = between(0.6, 0.2, 200).find((x) => seenFromTheFront(body, side * x, y) !== null)!;
+        expect(out, `side ${side}, at ${y.toFixed(2)}`).toBeLessThan(last + 0.004);
+        last = Math.min(last, out);
+      }
+    }
+  });
+
+  it("shows both of Cosmo's eyes whole, the one on his brown patch as well as the other", () => {
+    const dog = getFriendModel("dog");
+    const cosmo = inOnePiece(dog);
+    const [eyeX, eyeY] = dog.rig.eyes;
+    /** How much of an eye is seen from the front, dark and shine together. */
+    const seen = eyeSpots(dog.eyes).map((eye) => {
+      const spots = between(-0.07, 0.07, 24).flatMap((dx) => between(-0.08, 0.08, 24).map((dy) => seenFromTheFront(cosmo, eyeX + eye.x + dx, eyeY + dy)!.color));
+      return spots.filter((color) => sameColor(color, MILO.eye) || sameColor(color, "#ffffff")).length;
+    });
+    expect(Math.min(...seen) / Math.max(...seen)).toBeGreaterThan(0.93);
+  });
+
+  it("ties Dusty's red bow in front of his wool, with both of its loops whole", () => {
+    const { body } = getFriendModel("sheep");
+    const c = FRIENDS.sheep;
+    const tie = [...painted(body, c.tie), ...painted(body, c.tieKnot)];
+    const box = new THREE.Box3().setFromPoints(tie);
+    const [across, y] = [box.max.x, (box.min.y + box.max.y) / 2];
+    expect(across).toBeGreaterThan(0.15);
+    for (const x of between(-across + 0.015, across - 0.015, 24)) {
+      const seen = seenFromTheFront(body, x, y + Math.abs(x) * 0.1)!;
+      expect(sameColor(seen.color, c.tie) || sameColor(seen.color, c.tieKnot), `at ${x.toFixed(2)}`).toBe(true);
+    }
+  });
 });
 
 describe("the friends of Sparkle Reef", () => {
@@ -553,6 +1147,8 @@ describe("the friends of Sparkle Reef", () => {
     expect(sides(ears).right).toBeGreaterThan(5);
     expect(sides(ears).left).toBe(sides(ears).right);
     for (const corner of ears) expect(corner.y).toBeGreaterThan(eyeY + 0.1);
+    // His pale tummy shows above the ring, and comes out under it again.
+    for (const y of [0.85, 0.7, 0.32, 0.29]) expect(sameColor(seenFromTheFront(otis.body, 0, y)!.color, c.belly), `at ${y}`).toBe(true);
     // His tail is thick, and trails behind him below the ring.
     const tail = painted(otis.body, c.tail);
     expect(tail.length).toBeGreaterThan(30);
@@ -730,6 +1326,16 @@ describe("the friends of Breezy Peaks", () => {
       const muzzle = seenFromTheFront(ruby.body, eyeX + eye.x * 0.6, eyeY - 0.17)!;
       expect(sameColor(muzzle.color, c.face)).toBe(true);
     }
+    // Out on her white cheeks there is pink blush, a round spot and not only a sliver of it.
+    for (const side of [-1, 1]) {
+      let [wide, high] = [0, 0];
+      for (let i = 0; i < 40; i++) {
+        if (sameColor(seenFromTheFront(ruby.body, eyeX + side * (0.22 + i * 0.005), eyeY - 0.18)!.color, c.cheek)) wide++;
+        if (sameColor(seenFromTheFront(ruby.body, eyeX + side * 0.33, eyeY - 0.28 + i * 0.005)!.color, c.cheek)) high++;
+      }
+      expect(wide, `blush across the cheek on the side of ${side}`).toBeGreaterThan(12);
+      expect(high, `blush up the cheek on the side of ${side}`).toBeGreaterThan(8);
+    }
     // Dark feet: everything of her that touches the ground is dark brown, on both sides of her.
     const ground = cornersBelow(ruby.body, 0.05);
     const feet = painted(ruby.body, c.leg).filter((corner) => corner.y < 0.05);
@@ -832,8 +1438,12 @@ describe("the friends of Breezy Peaks", () => {
       const lens = seenFromTheFront(yuki.body, eyeX + eye.x, lensY)!;
       expect(sameColor(lens.color, c.goggles)).toBe(true);
     }
-    // The strap goes all the way round the back of her head.
+    // The strap goes all the way round the back of her head, and lies close to it: from the side it is no brim of a hat.
     const strap = painted(yuki.body, c.strap);
+    raycaster.set(new THREE.Vector3(0, strap.reduce((sum, corner) => sum + corner.y, 0) / strap.length, -10), new THREE.Vector3(0, 0, 1));
+    const behind = raycaster.intersectObject(new THREE.Mesh(yuki.body, material)).map((hit) => ({ z: hit.point.z, color: new THREE.Color().fromBufferAttribute(yuki.body.attributes.color, hit.face!.a) }));
+    expect(sameColor(behind[0].color, c.strap)).toBe(true);
+    expect(behind.find((hit) => !sameColor(hit.color, c.strap))!.z - behind[0].z).toBeLessThan(0.045);
     expect(strap.length).toBeGreaterThan(30);
     const lensFront = Math.max(...goggles.map((corner) => corner.z));
     expect(Math.min(...strap.map((corner) => corner.z))).toBeLessThan(lensFront - 0.6);
@@ -949,6 +1559,14 @@ describe("the friends of Breezy Peaks", () => {
     expect(rope.some((corner) => corner.x > 0.3)).toBe(true);
     expect(rope.some((corner) => corner.x < -0.3)).toBe(true);
     expect(rope.some((corner) => corner.z > gus.rig.armRight[2] + 0.15)).toBe(true);
+    // The coil hangs along his side, front and back, and not in the air beside him: looking at him from the front, no daylight shows between them.
+    const coil = rope.filter((corner) => corner.x > 0.2 && corner.y < 0.95);
+    for (const z of [0.02, 0.2]) {
+      const near = Math.min(...coil.filter((corner) => Math.abs(corner.z - z) < 0.06).map((corner) => corner.x));
+      raycaster.set(new THREE.Vector3(0.05, 0.9, z), new THREE.Vector3(1, 0, 0));
+      const side = raycaster.intersectObject(new THREE.Mesh(gus.body, material))[0].point.x;
+      expect(near - side, `at ${z}`).toBeLessThan(0.015);
+    }
     const hooves = painted(gus.body, c.hoof);
     expect(sides(hooves).right).toBeGreaterThan(10);
     expect(sides(hooves).left).toBe(sides(hooves).right);
@@ -1982,7 +2600,378 @@ describe("the friends of Builder's Town", () => {
   });
 });
 
+describe("the smooth edges of the friends from the reef, the mountain, the canyon and the town", () => {
+  /**
+   * How deep the notches are in the edge of a painted part, in metres, looked at from the front: from a point in it, the
+   * edge is found in directions 7.5 degrees apart, and no place on it should lie nearer than the straight line between two
+   * of its neighbours. An oval has no notches, torn paper has many. Where one of the colours in `over` lies on the edge,
+   * such as a scarf, a belt or a chin, there is no edge to look at.
+   */
+  function notches(geometry: THREE.BufferGeometry, inside: readonly string[], over: readonly string[], [x, y]: readonly [number, number]): { deepest: number; looked: number } {
+    const edge = Array.from({ length: 48 }, (_, k) => {
+      const out = new THREE.Vector2(Math.cos((k * Math.PI) / 24), Math.sin((k * Math.PI) / 24));
+      const seen = (far: number) => seenFromTheFront(geometry, x + out.x * far, y + out.y * far)?.color;
+      const isIn = (color: THREE.Color | undefined) => color !== undefined && inside.some((each) => sameColor(color, each));
+      let [near, far] = [0, 0.02];
+      while (far < 1 && isIn(seen(far))) [near, far] = [far, far + 0.02];
+      if ([seen(far), seen(far + 0.012)].some((color) => color && over.some((each) => sameColor(color, each)))) return null;
+      for (let i = 0; i < 8; i++) {
+        const half = (near + far) / 2;
+        if (isIn(seen(half))) near = half;
+        else far = half;
+      }
+      return out.multiplyScalar(near);
+    });
+    let [deepest, looked] = [0, 0];
+    edge.forEach((own, k) => {
+      for (const step of [1, 2, 3]) {
+        const [before, after] = [edge[(k + 48 - step) % 48], edge[(k + step) % 48]];
+        if (!own || !before || !after) continue;
+        const along = after.clone().sub(before);
+        looked++;
+        deepest = Math.max(deepest, -along.cross(own.clone().sub(before)) / -along.length());
+      }
+    });
+    return { deepest, looked };
+  }
+
+  const PARTS: readonly (readonly [string, Species, (c: Record<string, string>) => { inside: string[]; over?: string[] }, readonly [number, number]])[] = [
+    ["Simon's belly", "seahorse", (c) => ({ inside: [c.belly, c.ridge] }), [0, 0.9]],
+    ["Otis's face", "otter", (c) => ({ inside: [c.face, c.nose, c.mouth, c.cheek], over: [c.whisker, c.belly] }), [0, 1.17]],
+    ["Della's belly", "dolphin", (c) => ({ inside: [c.belly], over: [c.ribbon, c.whistle, c.whistleShade, c.fluke] }), [0, 0.7]],
+    ["the white round Polly's eyes", "pufferfish", (c) => ({ inside: [c.eyeWhite] }), [0.2, 0.64]],
+    ["Yuki's tummy", "snowleopard", (c) => ({ inside: [c.belly], over: [c.spot, c.scarf, c.scarfDark] }), [0, 0.45]],
+    ["Juno's tummy", "fennec", (c) => ({ inside: [c.face], over: [c.check, c.checkLight] }), [0, 0.55]],
+    ["Zola's tummy", "cheetah", (c) => ({ inside: [c.belly], over: [c.spot] }), [0, 0.5]],
+    ["Roxy's tummy", "kangaroo", (c) => ({ inside: [c.belly], over: [c.pouch, c.pouchRim] }), [0, 0.9]],
+    ["Bea's tummy", "beaver", (c) => ({ inside: [c.face] }), [0, 0.6]],
+    ["Digby's dark front", "badger", (c) => ({ inside: [c.belly] }), [0, 0.6]],
+    ["Hazel's white chest", "woodpecker", (c) => ({ inside: [c.chest] }), [0, 0.66]],
+    ["Sprout's tummy", "hamster", (c) => ({ inside: [c.face], over: [c.belt, c.buckle, c.pouch] }), [0, 0.7]],
+    ["Bea's muzzle", "beaver", (c) => ({ inside: [c.face, c.nose, c.mouth], over: [c.teeth] }), [0, 1.24]],
+  ];
+
+  it.each(PARTS)("ends %s in a smooth line, not in a jagged one", (_, species, colours, middle) => {
+    const { inside, over = [] } = colours(FRIENDS[species as keyof typeof FRIENDS] as unknown as Record<string, string>);
+    const { deepest, looked } = notches(getFriendModel(species).body, inside, over, middle);
+    expect(looked).toBeGreaterThan(20);
+    expect(deepest).toBeLessThan(0.0017);
+  });
+
+  it("ends a baby seahorse's belly in a smooth line too", () => {
+    const { deepest, looked } = notches(getLittleOneGeometry("seafoal"), [FRIENDS.seafoal.belly], [], [0, 0.35]);
+    expect(looked).toBeGreaterThan(20);
+    expect(deepest).toBeLessThan(0.001);
+  });
+
+  it("brings Hazel's red cap down to one even line round her head", () => {
+    const { body } = getFriendModel("woodpecker");
+    const { crest } = FRIENDS.woodpecker;
+    /** How far down the red reaches at `x`. */
+    const hem = (x: number) => {
+      const isRed = (y: number) => {
+        const seen = seenFromTheFront(body, x, y);
+        return !!seen && sameColor(seen.color, crest);
+      };
+      let [red, white] = [1.6, 1.3];
+      expect(isRed(red), `red at ${x.toFixed(2)}`).toBe(true);
+      for (let i = 0; i < 14; i++) {
+        const half = (red + white) / 2;
+        if (isRed(half)) red = half;
+        else white = half;
+      }
+      return red;
+    };
+    for (let x = -0.16; x < 0.165; x += 0.01) expect(Math.abs(hem(x - 0.015) + hem(x + 0.015) - 2 * hem(x)), `at ${x.toFixed(2)}`).toBeLessThan(0.003);
+  });
+});
+
+describe("the parts of these friends that hung loose, stopped in the air or were sunk", () => {
+  const colours = (species: Species) => FRIENDS[species as keyof typeof FRIENDS] as unknown as Record<string, string>;
+  /** Everything a straight look meets, one thing behind the other: how far off, in which colour, and which way it is lit there. Only what faces the looker is drawn. */
+  const drawn = new THREE.MeshBasicMaterial();
+  const lookAlong = (geometry: THREE.BufferGeometry, from: THREE.Vector3, way: THREE.Vector3) => {
+    raycaster.set(from, way);
+    return raycaster.intersectObject(new THREE.Mesh(geometry, drawn)).map((hit) => ({
+      point: hit.point,
+      color: new THREE.Color().fromBufferAttribute(geometry.attributes.color, hit.face!.a),
+      lit: hit.normal!.clone().normalize(),
+    }));
+  };
+  const [AWAY, LEFTWARDS, RIGHTWARDS] = [new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(1, 0, 0)];
+
+  /** How far to the side of the middle a neck is looked at. */
+  const BESIDE = [0.07, 0.1, 0.13];
+  /** Necks and legs that grow out of a body: what it is, whose, the colours of the coat, between which heights to look at it, and how far to the side. */
+  const GROWN: readonly (readonly [string, Species, readonly string[], number, number, readonly number[]])[] = [
+    ["Gus's neck", "goat", ["coat", "shade"], 0.88, 1.2, BESIDE],
+    ["Lola's neck", "llama", ["wool", "shade"], 1.4, 1.85, BESIDE],
+    ["Humphrey's neck", "camel", ["coat", "shade"], 0.98, 1.4, BESIDE],
+    ["Daisy's neck", "donkey", ["coat", "shade"], 0.88, 1.2, BESIDE],
+    ["Nell's neck", "pelican", ["body", "shade"], 1, 1.3, [0.12, 0.13, 0.14]],
+    ["Mabel's leg", "pig", ["skin", "shade"], 0.07, 0.35, [0.15, 0.2, 0.25]],
+  ];
+  it.each(GROWN)("lets %s grow out of the body, with no hard edge where the two meet", (_, species, coat, low, high, beside) => {
+    const { body } = getFriendModel(species);
+    const [one, other] = coat.map((name) => new THREE.Color(colours(species)[name]));
+    /** Whether a colour lies between the two of the coat. */
+    const inCoat = ({ r, g, b }: THREE.Color) => {
+      const between = (at: number, a: number, z: number) => at > Math.min(a, z) - 0.01 && at < Math.max(a, z) + 0.01;
+      return between(r, one.r, other.r) && between(g, one.g, other.g) && between(b, one.b, other.b);
+    };
+    let [sharpest, looked] = [0, 0];
+    for (const x of beside.flatMap((far) => [-far, far])) {
+      let below: ReturnType<typeof lookAlong>[number] | undefined;
+      for (let y = low; y < high; y += 0.005) {
+        const here = lookAlong(body, new THREE.Vector3(x, y, 10), AWAY)[0];
+        if (here && below && inCoat(here.color) && inCoat(below.color) && Math.abs(here.point.z - below.point.z) < 0.03) {
+          looked++;
+          sharpest = Math.max(sharpest, here.lit.angleTo(below.lit));
+        }
+        below = here;
+      }
+    }
+    expect(looked).toBeGreaterThan(100);
+    expect(sharpest).toBeLessThan(0.2);
+  });
+
+  /** The friends of these islands who smile with a drawn mouth: whose, how high its corners are, and how wide it is. */
+  const SMILING: readonly (readonly [string, Species, number, number])[] = [
+    ["Otis", "otter", 1.07, 0.05],
+    ["Opal", "octopus", 0.68, 0.085],
+    ["Polly", "pufferfish", 0.46, 0.06],
+    ["Ruby", "redpanda", 1.205, 0.045],
+    ["Yuki", "snowleopard", 1.17, 0.04],
+    ["Gus", "goat", 1.4, 0.05],
+    ["Lola", "llama", 2.27, 0.035],
+    ["Juno", "fennec", 1.14, 0.04],
+    ["Zola", "cheetah", 1.135, 0.04],
+    ["Roxy", "kangaroo", 1.33, 0.04],
+    ["Humphrey", "camel", 2.0, 0.05],
+    ["Daisy", "donkey", 1.38, 0.05],
+    ["Bea", "beaver", 1.21, 0.035],
+    ["Digby", "badger", 1.13, 0.035],
+    ["Mabel", "pig", 1.17, 0.05],
+    ["Sprout", "hamster", 1.17, 0.03],
+    ["Wilf", "mole", 1.05, 0.03],
+  ];
+  it.each(SMILING)("draws %s's smile on the face, all of it, and hangs no part of it in the air under the chin", (_, species, high, wide) => {
+    const { body } = getFriendModel(species);
+    const { mouth } = colours(species);
+    const [low, top] = [high - wide - 0.025, high + 0.025];
+    const smile = painted(body, mouth).filter(({ x, y, z }) => Math.abs(x) < wide + 0.02 && y > low && y < top && z > 0);
+    expect(smile.length).toBeGreaterThan(10);
+    for (const corner of smile) {
+      const face = lookAlong(body, new THREE.Vector3(corner.x, corner.y, 10), AWAY).find((each) => !sameColor(each.color, mouth));
+      const where = `at (${corner.x.toFixed(3)}, ${corner.y.toFixed(3)})`;
+      expect(face, `there is a face behind the smile ${where}`).toBeDefined();
+      expect(corner.z - face!.point.z, `off the face ${where}`).toBeLessThan(0.035);
+    }
+    // And it is seen from one corner of it to the other.
+    let [shown, columns] = [0, 0];
+    for (let x = -wide + 0.0025; x < wide; x += 0.005) {
+      columns++;
+      let seen = false;
+      for (let y = low; y < top && !seen; y += 0.004) {
+        const here = seenFromTheFront(body, x, y);
+        seen = !!here && sameColor(here.color, mouth);
+      }
+      if (seen) shown++;
+    }
+    expect(shown / columns).toBeGreaterThan(0.9);
+  });
+
+  it("joins Roxy's head to her body with a neck", () => {
+    const { body } = getFriendModel("kangaroo");
+    for (let y = 1.1; y < 1.35; y += 0.01) {
+      const neck = lookAlong(body, new THREE.Vector3(10, y, 0.02), LEFTWARDS)[0];
+      expect(neck, `there is something at ${y.toFixed(2)}`).toBeDefined();
+      expect(neck.point.x, `at ${y.toFixed(2)}`).toBeGreaterThan(0.08);
+    }
+  });
+
+  it("stands Roxy on her long feet, with nothing between them and her haunches", () => {
+    const { body } = getFriendModel("kangaroo");
+    for (let y = 0.02; y < 0.3; y += 0.005) {
+      const leg = lookAlong(body, new THREE.Vector3(10, y, 0), LEFTWARDS)[0];
+      expect(leg, `there is something at ${y.toFixed(3)}`).toBeDefined();
+      expect(leg.point.x, `at ${y.toFixed(3)}`).toBeGreaterThan(0.2);
+    }
+  });
+
+  it("runs the strap of Humphrey's mailbag down his other side and under his belly, where it does not stop in the air", () => {
+    const { body } = getFriendModel("camel");
+    const { strap } = FRIENDS.camel;
+    for (const y of [1.5, 1.4, 1.3, 1.2, 1.1, 1.02]) {
+      const seen = [-0.18, -0.16, -0.14].map((z) => lookAlong(body, new THREE.Vector3(-10, y, z), RIGHTWARDS)[0]);
+      expect(seen.some((each) => each && sameColor(each.color, strap)), `strap at ${y}`).toBe(true);
+    }
+    // It lies against his side all the way down, and does not stand off it.
+    for (const corner of painted(body, strap).filter((each) => each.x < -0.2 && each.y < 1.45 && each.y > 1.1)) {
+      const [skin] = lookAlong(body, new THREE.Vector3(-10, corner.y, corner.z), RIGHTWARDS).filter((each) => !sameColor(each.color, strap));
+      expect(skin.point.x - corner.x, `at ${corner.y.toFixed(2)}`).toBeLessThan(0.08);
+    }
+  });
+
+  it("gives Arlo claws at the ends of his paws, where they can be seen", () => {
+    const { arm } = getFriendModel("armadillo");
+    const { claw, shade } = FRIENDS.armadillo;
+    const claws = painted(arm, claw);
+    expect(claws.length).toBeGreaterThan(10);
+    const paw = painted(arm, shade);
+    const middle = paw.reduce((sum, corner) => sum.add(corner), new THREE.Vector3()).divideScalar(paw.length);
+    // They are on the front of the paw, below its middle, and each of them shows.
+    for (const corner of claws) expect(corner.y).toBeLessThan(middle.y);
+    const wide = new THREE.Box3().setFromPoints(claws);
+    let shown = 0;
+    for (let x = wide.min.x; x <= wide.max.x; x += 0.004) {
+      const column = [...Array(20).keys()].map((k) => lookAlong(arm, new THREE.Vector3(x, wide.min.y + ((wide.max.y - wide.min.y) * k) / 19, 10), AWAY)[0]);
+      if (column.some((each) => each && sameColor(each.color, claw))) shown++;
+    }
+    expect(shown).toBeGreaterThan(8);
+  });
+
+  it("lays Juno's blush on her white cheeks, a round spot on each and not a sliver at the edge of her face", () => {
+    const juno = getFriendModel("fennec");
+    const { cheek } = FRIENDS.fennec;
+    for (const side of [-1, 1]) {
+      const pink = painted(juno.body, cheek).filter((corner) => corner.x * side > 0);
+      const middle = pink.reduce((sum, corner) => sum.add(corner), new THREE.Vector3()).divideScalar(pink.length);
+      let [wide, high] = [0, 0];
+      for (let i = -12; i <= 12; i++) {
+        const across = seenFromTheFront(juno.body, middle.x + i * 0.005, middle.y);
+        const up = seenFromTheFront(juno.body, middle.x, middle.y + i * 0.005);
+        if (across && sameColor(across.color, cheek)) wide++;
+        if (up && sameColor(up.color, cheek)) high++;
+      }
+      expect(wide, `across, on the side of ${side}`).toBeGreaterThan(12);
+      expect(high, `up, on the side of ${side}`).toBeGreaterThan(8);
+    }
+  });
+
+  it("shows the ridge along the top of Bea's hard hat, from the front of it over to the back", () => {
+    const { body } = getFriendModel("beaver");
+    const { hatShade } = FRIENDS.beaver;
+    const straight = (from: THREE.Vector3, way: THREE.Vector3) => {
+      const [first] = lookAlong(body, from, way);
+      return !!first && sameColor(first.color, hatShade);
+    };
+    for (const x of [-0.02, 0, 0.02]) {
+      for (let y = 1.62; y < 1.8; y += 0.02) expect(straight(new THREE.Vector3(x, y, 10), AWAY), `from the front at (${x}, ${y.toFixed(2)})`).toBe(true);
+      for (let z = -0.26; z < 0.36; z += 0.02) expect(straight(new THREE.Vector3(x, 10, z), new THREE.Vector3(0, -1, 0)), `from above at (${x}, ${z.toFixed(2)})`).toBe(true);
+    }
+  });
+
+  it("stands Hazel on her feet, with legs between them and her body", () => {
+    const { body } = getFriendModel("woodpecker");
+    for (const side of [-1, 1]) {
+      for (let y = 0.02; y < 0.25; y += 0.01) expect(seenFromTheFront(body, side * 0.13, y), `something at ${y.toFixed(2)} on the side of ${side}`).not.toBeNull();
+    }
+  });
+
+  it("runs the arms of Wilf's glasses along the sides of his head in one piece, and lets no end of them poke out of it", () => {
+    const { body } = getFriendModel("mole");
+    const { rims } = FRIENDS.mole;
+    for (const [from, way] of [[10, LEFTWARDS], [-10, RIGHTWARDS]] as const) {
+      const gold: boolean[] = [];
+      for (let z = 0.5; z > -0.1; z -= 0.005) {
+        gold.push([...Array(24).keys()].some((k) => {
+          const [first] = lookAlong(body, new THREE.Vector3(from, 1.25 + k * 0.0035, z), way);
+          return !!first && sameColor(first.color, rims);
+        }));
+      }
+      const pieces = gold.filter((here, i) => here && !gold[i - 1]).length;
+      expect(pieces, `pieces seen from ${from}`).toBe(1);
+      // They reach well back from the rims, to where an ear would be.
+      expect(gold.filter(Boolean).length * 0.005, `length seen from ${from}`).toBeGreaterThan(0.2);
+    }
+  });
+
+  /** Tubes that end in a tip of another colour: whose, the two colours, from where it is looked at, and where the border lies. */
+  const TIPPED: readonly (readonly [string, () => THREE.BufferGeometry, readonly [string, string], "front" | "side", readonly [number, number], readonly [number, number]])[] = [
+    ["Nell's beak", () => getFriendModel("pelican").body, [FRIENDS.pelican.beak, FRIENDS.pelican.beakTip], "front", [-0.08, 0.08], [0.84, 0.96]],
+    ["a fennec kit's tail", () => getLittleOneGeometry("kit"), [FRIENDS.kit.tail, FRIENDS.kit.tailTip], "side", [-0.52, -0.36], [0.3, 0.42]],
+  ];
+  it.each(TIPPED)("ends the tip of %s in one line, with no teeth along it", (_, model, colors, from, [left, right], [low, high]) => {
+    const geometry = model();
+    let bordered = 0;
+    for (let y = low; y < high; y += 0.002) {
+      const seen: string[] = [];
+      for (let across = left; across <= right; across += 0.002) {
+        const [first] = from === "front" ? lookAlong(geometry, new THREE.Vector3(across, y, 10), AWAY) : lookAlong(geometry, new THREE.Vector3(10, y, across), LEFTWARDS);
+        const name = first && colors.find((each) => sameColor(first.color, each));
+        if (name && name !== seen[seen.length - 1]) seen.push(name);
+      }
+      if (seen.length > 1) bordered++;
+      expect(seen.length, `colours across it at ${y.toFixed(3)}`).toBeLessThan(4);
+    }
+    expect(bordered).toBeGreaterThan(0);
+  });
+
+  it("rings Zola's tail in straight bands, with no teeth along their edges", () => {
+    const { body } = getFriendModel("cheetah");
+    const { fur, ring, tailTip } = FRIENDS.cheetah;
+    // Straight across it there is one colour, or two with one border between them on a slant.
+    for (let y = 0.75; y < 1.2; y += 0.005) {
+      const seen: string[] = [];
+      for (let x = 0.73; x <= 0.86; x += 0.0065) {
+        const here = seenFromTheFront(body, x, y);
+        const name = here && [fur, ring, tailTip].find((each) => sameColor(here.color, each));
+        if (name && name !== seen[seen.length - 1]) seen.push(name);
+      }
+      expect(seen.length, `colours across the tail at ${y.toFixed(3)}`).toBeGreaterThan(0);
+      expect(seen.length, `colours across the tail at ${y.toFixed(3)}`).toBeLessThan(4);
+    }
+  });
+});
+
 describe("the little ones", () => {
+  /** The little ones of the reef, the mountain, the canyon and the town. */
+  const OF_THESE_ISLANDS = ["seafoal", "cub", "kit", "beaverkit"] as const;
+
+  it.each(OF_THESE_ISLANDS)("puts a white shine in each eye of a %s, where whoever looks at it sees it", (kind) => {
+    const baby = getLittleOneGeometry(kind);
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Box3().setFromPoints(painted(baby, MILO.eye).filter((corner) => corner.z > 0.1 && corner.x * side > 0.02));
+      let [white, dark] = [0, 0];
+      for (let x = eye.min.x; x <= eye.max.x; x += 0.002) {
+        for (let y = eye.min.y; y <= eye.max.y; y += 0.002) {
+          const seen = seenFromTheFront(baby, x, y);
+          if (seen && sameColor(seen.color, "#ffffff")) white++;
+          if (seen && sameColor(seen.color, MILO.eye)) dark++;
+        }
+      }
+      expect(white, `the eye on the side of ${side}`).toBeGreaterThan(12);
+      expect(dark, `the eye on the side of ${side}`).toBeGreaterThan(white * 3);
+    }
+  });
+
+  it.each(["cub", "kit", "beaverkit"] as const)("lets no flat end of a leg look out of a %s's body", (kind) => {
+    const baby = getLittleOneGeometry(kind);
+    const { position, color } = baby.attributes;
+    const { leg, fur } = FRIENDS[kind] as unknown as Record<string, string>;
+    const own = (i: number) => (baby.index ? baby.index.getX(i) : i);
+    const corner = (i: number) => new THREE.Vector3().fromBufferAttribute(position, own(i));
+    const seenAt: string[] = [];
+    for (let i = 0; i < triangles(baby) * 3; i += 3) {
+      const face = [corner(i), corner(i + 1), corner(i + 2)];
+      const level = face.every(({ y }) => Math.abs(y - face[0].y) < 1e-5) && face[0].y > 0.1 && face[0].y < 0.3;
+      if (!level || !sameColor(new THREE.Color().fromBufferAttribute(color, own(i)), leg ?? fur)) continue;
+      const middle = face[0].clone().add(face[1]).add(face[2]).divideScalar(3);
+      // Whether some place near its rim can be seen by anybody who walks round it and looks down on it a little.
+      for (const each of face) {
+        const spot = each.clone().lerp(middle, 0.1);
+        for (let turn = 0; turn < 16; turn++) {
+          const angle = (turn / 16) * Math.PI * 2;
+          const out = new THREE.Vector3(Math.sin(angle), 0.5, Math.cos(angle)).normalize();
+          raycaster.set(spot.clone().addScaledVector(out, 0.002), out);
+          if (!raycaster.intersectObject(new THREE.Mesh(baby, material)).length) seenAt.push(`(${spot.x.toFixed(2)}, ${spot.y.toFixed(2)}, ${spot.z.toFixed(2)})`);
+        }
+      }
+    }
+    expect([...new Set(seenAt)]).toEqual([]);
+  });
+
   it("gives a baby seahorse a snout, a little crest and a tail that curls forward under it", () => {
     const baby = getLittleOneGeometry("seafoal");
     const c = FRIENDS.seafoal;
@@ -2044,6 +3033,38 @@ describe("the little ones", () => {
     expect(ears.filter((corner) => corner.x > 0.2).length).toBeGreaterThan(5);
   });
 
+  it.each(["calf", "pup", "mouseling"] as const)("lights a white shine in each eye of a %s, so that it looks at whoever looks at it", (kind) => {
+    const baby = getLittleOneGeometry(kind);
+    const eyes = painted(baby, MILO.eye);
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Box3().setFromPoints(eyes.filter((corner) => corner.x * side > 0));
+      const white = between(eye.min.x, eye.max.x, 24).flatMap((x) => between(eye.min.y, eye.max.y, 24).filter((y) => sameColor(seenFromTheFront(baby, x, y)!.color, "#ffffff")));
+      expect(white.length, `side ${side}`).toBeGreaterThan(10);
+    }
+  });
+
+  it.each(["calf", "pup"] as const)("stands a %s on four soft legs, with no flat end of one looking out of its body", (kind) => {
+    const baby = getLittleOneGeometry(kind);
+    const legs = facesOf(baby).filter((face) => face.is(FRIENDS[kind].shade) && face.middle.y > 0.03 && face.middle.y < 0.24 && face.middle.z > -0.28);
+    expect(legs.length).toBeGreaterThan(40);
+    for (const face of legs) expect(face.looks.y, `at ${face.middle.toArray().map((value) => value.toFixed(2)).join(", ")}`).toBeLessThan(0.99);
+  });
+
+  it("sits a baby mouse on its four feet, with no gap between them and its body", () => {
+    const baby = getLittleOneGeometry("mouseling");
+    const feet = painted(baby, FRIENDS.mouseling.ear).filter((corner) => corner.y < 0.12);
+    for (const side of [-1, 1]) {
+      for (const end of [-1, 1]) {
+        const own = new THREE.Box3().setFromPoints(feet.filter((corner) => corner.x * side > 0 && (corner.z + 0.05) * end > 0));
+        const middle = own.getCenter(new THREE.Vector3());
+        for (const y of between(middle.y, 0.2, 32)) {
+          const seen = fromTheSide(baby, side, middle.z, y);
+          expect(seen !== null && seen.p.x * side > 0, `at ${middle.z.toFixed(2)}, ${y.toFixed(3)}`).toBe(true);
+        }
+      }
+    }
+  });
+
   it("gives a baby mouse round ears, pink inside, and a little tail behind it", () => {
     const baby = getLittleOneGeometry("mouseling");
     const c = FRIENDS.mouseling;
@@ -2070,6 +3091,24 @@ describe("the little ones", () => {
     const eyeLine = Math.min(...eyes.map((corner) => corner.z));
     for (const tip of tips) expect(tip.z).toBeLessThan(eyeLine);
   });
+
+  it.each<LittleKind>(["duckling", "chick", "hatchling", "hoglet", "trike"])("puts a small white shine into each eye of a %s", (kind) => {
+    const little = getLittleOneGeometry(kind);
+    for (const side of [-1, 1]) {
+      const eye = painted(little, MILO.eye).filter((corner) => corner.x * side > 0.02 && corner.z > 0.1);
+      const middle = eye.reduce((sum, corner) => sum.add(corner), new THREE.Vector3()).divideScalar(eye.length);
+      let shine = 0;
+      for (let x = -0.015; x <= 0.0151; x += 0.003) for (let y = -0.015; y <= 0.0151; y += 0.003) if (sameColor(seenFromTheFront(little, middle.x + x, middle.y + y)!.color, "#ffffff")) shine++;
+      expect(shine).toBeGreaterThan(5);
+      expect(shine).toBeLessThan(50);
+    }
+  });
+
+  it("shows the pale tummy of a baby triceratops between its front legs, from under its chin down", () => {
+    const trike = getLittleOneGeometry("trike");
+    for (const y of [0.08, 0.095, 0.11, 0.125, 0.14]) for (const x of [-0.035, 0, 0.035]) expect(sameColor(seenFromTheFront(trike, x, y)!.color, FRIENDS.trike.belly), `at ${x}, ${y}`).toBe(true);
+  });
+
   it("gives a fennec kit great big ears, pink inside, and a dark-tipped tail behind it", () => {
     const kit = getLittleOneGeometry("kit");
     const c = FRIENDS.kit;

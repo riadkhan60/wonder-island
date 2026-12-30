@@ -10,8 +10,10 @@ import * as THREE from "three";
 import type { Bell } from "@/game/logic/lambRoundUp";
 import { SLED, type MarmotId } from "@/game/logic/sledRace";
 import { SKYE_STAND } from "@/game/world/peaks/skyPath";
-import { at, ball, box, cylinder, disc, dome, merge, paint, paintGradient, part, rod, torus, tube, turnTo, turned, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, disc, dome, merge, paint, paintGradient, part, rod, torus, tube, turnTo, turned, type Vec3 } from "../../lib/geometry";
 import { MILO } from "../../lib/palette";
+import { lookingOut, lyingOn, patch, placeAt } from "../../characters/eggs";
+import { littleEyes } from "../../characters/littleParts";
 import { LAMB, LAMB_BELLS, MARMOT, RACERS, SLED_TRIM } from "./palette";
 
 /** Whoever rides a sled: Milo, or one of the marmots. */
@@ -32,19 +34,6 @@ export function skinZ({ centre, radii }: Egg, x: number, y: number): number {
   const across = (x - centre[0]) / radii[0];
   const up = (y - centre[1]) / radii[1];
   return centre[2] + radii[2] * Math.sqrt(Math.max(0, 1 - across * across - up * up));
-}
-
-/** Repaints the forward-facing skin of a painted part between two heights: a pale tummy whose edge is soft. */
-function paintFront(geometry: THREE.BufferGeometry, color: string, facing: number, from: number, to: number): THREE.BufferGeometry {
-  const positions = geometry.attributes.position;
-  const normals = geometry.attributes.normal;
-  const colors = geometry.attributes.color;
-  const pale = new THREE.Color(color);
-  for (let i = 0; i < positions.count; i++) {
-    const y = positions.getY(i);
-    if (normals.getZ(i) > facing && y >= from && y <= to) colors.setXYZ(i, pale.r, pale.g, pale.b);
-  }
-  return geometry;
 }
 
 /** Two dark eyes, each with a spark of light, looking out of the skin of `head` at height y. */
@@ -189,14 +178,15 @@ export function buildMarmot(id: MarmotId, hold: Vec3 = [SLED_HANDS[id][0], SLED_
       part(ball(0.05, 1), MARMOT.paw, { p: [x, y, z], s: [1, 0.9, 1.1] }),
     ];
   };
+  const earAt = (side: number): Egg => ({ centre: [side * 0.165, 0.665, 0], radii: [0.05, 0.05, 0.0275] });
   const ear = (side: number) => [
-    part(ball(0.05, 1), MARMOT.furShade, { p: [side * 0.165, 0.665, 0.0], s: [1, 1, 0.55] }),
-    part(ball(0.03, 0), MARMOT.earInside, { p: [side * 0.18, 0.66, 0.022], r: [0, side * 0.5, 0], s: [1, 1, 0.4] }),
+    part(egg(earAt(side), 1), MARMOT.furShade),
+    lookingOut(earAt(side), { centre: [side * 0.18, 0.66, 0.022], radii: [0.03, 0.03, 0.012], turn: [0, side * 0.5, 0] }, MARMOT.earInside, { sides: 10, rings: 1, hem: false }),
   ];
-  const cheek = (side: number) =>
-    part(ball(0.04, 0), MARMOT.cheek, { p: [side * 0.12, 0.565, skinZ(head, 0.12, 0.565) - 0.012], r: [0, side * 0.6, 0], s: [1, 0.7, 0.35] });
+  const cheek = (side: number) => lyingOn(head, side * 0.13, 0.56, 0.032, MARMOT.cheek, { rings: 1, hem: true });
   return merge([
-    paintFront(paintGradient(egg(trunk), MARMOT.furShade, MARMOT.fur), MARMOT.belly, 0.55, 0.04, 0.42),
+    paintGradient(egg(trunk), MARMOT.furShade, MARMOT.fur),
+    patch(trunk, placeAt(trunk, 0, 0.225), 0.178, 0.19, MARMOT.belly, { sides: 16, rings: 3 }),
     // Its feet stick out in front of it, on the seat, and its short tail lies behind.
     part(ball(0.06, 0), MARMOT.paw, { p: [-0.1, 0.035, 0.2], s: [0.95, 0.6, 1.4] }),
     part(ball(0.06, 0), MARMOT.paw, { p: [0.1, 0.035, 0.2], s: [0.95, 0.6, 1.4] }),
@@ -204,19 +194,19 @@ export function buildMarmot(id: MarmotId, hold: Vec3 = [SLED_HANDS[id][0], SLED_
     ...arm(-1),
     ...arm(1),
     paintGradient(egg(head), MARMOT.furShade, MARMOT.fur),
-    part(egg(muzzle, 1), MARMOT.muzzle),
+    lookingOut(head, muzzle, MARMOT.muzzle, { sides: 12, rings: 2 }),
     part(ball(0.028, 0), MARMOT.nose, { p: [0, 0.585, skinZ(muzzle, 0, 0.585)], s: [1.3, 0.9, 0.9] }),
     // Two white front teeth under its nose.
     part(box(0.028, 0.045, 0.014), MARMOT.teeth, { p: [-0.016, 0.49, 0.198] }),
     part(box(0.028, 0.045, 0.014), MARMOT.teeth, { p: [0.016, 0.49, 0.198] }),
-    ...eyes(head, 0.075, eyeY, 0.03),
+    ...littleEyes(0.075, eyeY, skinZ(head, 0.075, eyeY) - 0.011, 0.03),
     cheek(-1),
     cheek(1),
     ...ear(-1),
     ...ear(1),
-    // A bobble hat pulled down over the top of its head, with a band round it, a shade darker.
+    // A bobble hat pulled down over the top of its head, with a band round it, a shade darker, its corners where the hat has its own.
     part(dome(0.172, 12, 4), color, { p: [0, brim, 0.025], s: [1.02, 0.92, 1] }),
-    part(torus(0.15, 0.035, 14, 4), dark, { p: [0, brim + 0.005, 0.025], r: [Math.PI / 2, 0, 0], s: [1.06, 1.08, 1] }),
+    part(torus(0.15, 0.035, 12, 4), dark, { p: [0, brim + 0.005, 0.025], r: [Math.PI / 2, 0, 0], s: [1.06, 1.08, 1] }),
     part(ball(0.055, 1), SLED_TRIM.bobble, { p: [0, brim + 0.17, 0.025] }),
   ]);
 }
@@ -245,7 +235,8 @@ export function buildLamb(bell: Bell): THREE.BufferGeometry {
   const ribbon = LAMB_BELLS[bell];
   const head: Egg = { centre: [0, 0.64, 0.25], radii: [0.12, 0.12, 0.13] };
   const eyeY = 0.665;
-  // Puffs of wool all over its back, its sides, its rump and its chest.
+  // Puffs of wool all over its back, its sides, its rump.
+  const trunk: Egg = { centre: [0, 0.44, -0.04], radii: [0.23, 0.19, 0.27] };
   const puffs: [Vec3, number][] = [
     [[0, 0.6, -0.02], 0.12],
     [[0, 0.6, -0.2], 0.12],
@@ -254,19 +245,24 @@ export function buildLamb(bell: Bell): THREE.BufferGeometry {
     [[-0.17, 0.49, -0.17], 0.11],
     [[0.17, 0.49, -0.17], 0.11],
     [[0, 0.47, -0.27], 0.11],
-    [[0, 0.43, 0.15], 0.1],
   ];
-  // Open-ended: the top of each leg is inside the fleece, its foot inside the hoof, and the hoof's sole on the ground.
+  // Each leg narrows to a point inside the fleece, and the hoof closes round its foot; the hoof's sole is on the ground.
   const leg = (x: number, z: number) => [
-    part(cylinder(0.05, 0.045, 0.28, 5, true), LAMB.face, { p: [x, 0.2, z] }),
-    part(cylinder(0.055, 0.058, 0.06, 5, true), LAMB.hoof, { p: [x, 0.03, z] }),
+    part(turned([[0.045, 0.03], [0.05, 0.3], [0, 0.42]], 6), LAMB.face, { p: [x, 0, z] }),
+    part(turned([[0.058, 0], [0.055, 0.055], [0.04, 0.066]], 6), LAMB.hoof, { p: [x, 0, z] }),
   ];
-  const ear = (side: number) => [
-    part(ball(0.055, 0), LAMB.face, { p: [side * 0.155, 0.65, 0.2], r: [0, 0, -side * 0.35], s: [1.8, 0.55, 1] }),
-    part(ball(0.035, 0), LAMB.earInside, { p: [side * 0.16, 0.649, 0.222], r: [0, 0, -side * 0.35], s: [1.6, 0.4, 0.5] }),
-  ];
-  const cheek = (side: number) =>
-    part(ball(0.03, 0), LAMB.cheek, { p: [side * 0.085, 0.61, skinZ(head, 0.085, 0.61) - 0.008], r: [0, side * 0.6, 0], s: [1, 0.7, 0.4] });
+  // An ear is made lying across the origin, and then hung a little.
+  const earSkin: Egg = { centre: [0, 0, 0], radii: [0.099, 0.03, 0.055] };
+  const ear = (side: number) =>
+    at(
+      merge([
+        part(egg(earSkin, 1), LAMB.face),
+        lookingOut(earSkin, { centre: [side * 0.015, 0, 0.034], radii: [0.066, 0.018, 0.03] }, LAMB.earInside, { sides: 12, rings: 1, hem: false, proud: 0.004 }),
+      ]),
+      { p: [side * 0.155, 0.65, 0.2], r: [0, 0, -side * 0.35] },
+    );
+  const cheek = (side: number) => lyingOn(head, side * 0.085, 0.61, 0.028, LAMB.cheek, { rings: 1, hem: true });
+  const topKnot: Egg = { centre: [0, 0.745, 0.21], radii: [0.085, 0.085, 0.085] };
   // The collar goes round its neck, square to it.
   const neck = new THREE.Vector3(0, 0.785, 0.62).normalize();
   // The bell's rounded top touches the front of the collar.
@@ -276,7 +272,8 @@ export function buildLamb(bell: Bell): THREE.BufferGeometry {
   const loop = (side: number) =>
     part(ball(0.05, 0), ribbon.bell, { p: [bowAt[0] + side * 0.065, bowAt[1], bowAt[2]], r: [-0.5, 0, side * 0.35], s: [1.5, 0.9, 0.5] });
   return merge([
-    part(at(ball(1, 2), { p: [0, 0.44, -0.04], s: [0.23, 0.19, 0.27] }), LAMB.woolShade),
+    part(egg(trunk), LAMB.woolShade),
+    lookingOut(trunk, { centre: [0, 0.43, 0.15], radii: [0.1, 0.1, 0.1] }, LAMB.wool, { sides: 14, rings: 2 }),
     ...puffs.map(([p, r]) => part(ball(r, 1), LAMB.wool, { p })),
     part(ball(0.075, 0), LAMB.wool, { p: [0, 0.5, -0.33] }),
     ...leg(-0.11, 0.13),
@@ -285,11 +282,11 @@ export function buildLamb(bell: Bell): THREE.BufferGeometry {
     ...leg(0.11, -0.17),
     part(egg(head), LAMB.face),
     // A tuft of wool on top of its head.
-    part(ball(0.085, 1), LAMB.wool, { p: [0, 0.745, 0.21] }),
-    part(ball(0.05, 0), LAMB.wool, { p: [0, 0.72, 0.29] }),
-    ...ear(-1),
-    ...ear(1),
-    ...eyes(head, 0.055, eyeY, 0.024),
+    part(egg(topKnot, 1), LAMB.wool),
+    lookingOut([head, topKnot], { centre: [0, 0.72, 0.29], radii: [0.05, 0.05, 0.05] }, LAMB.wool, { sides: 10, rings: 2, hem: false }),
+    ear(-1),
+    ear(1),
+    ...littleEyes(0.055, eyeY, skinZ(head, 0.055, eyeY) - 0.009, 0.024),
     part(ball(0.02, 0), LAMB.nose, { p: [0, 0.615, skinZ(head, 0, 0.615) - 0.004], s: [1.4, 0.8, 0.6] }),
     cheek(-1),
     cheek(1),

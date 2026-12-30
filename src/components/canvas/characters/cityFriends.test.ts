@@ -1,4 +1,4 @@
-import type * as THREE from "three";
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { apart } from "@/test/colours";
 import { bounds, corners, facesOf, paintedIn, runs, triangles } from "@/test/models";
@@ -16,6 +16,45 @@ const middle = (points: readonly THREE.Vector3[]) => ({
   z: points.reduce((sum, p) => sum + p.z, 0) / points.length,
 });
 const sides = (points: readonly THREE.Vector3[]) => ({ left: points.filter((p) => p.x > 0.02).length, right: points.filter((p) => p.x < -0.02).length });
+
+const BOTH_SIDES = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+/** What someone meets who looks at a model along a line: how far off it is, and its colour. */
+function seenAlong(geometry: THREE.BufferGeometry, from: THREE.Vector3, way: THREE.Vector3): { distance: number; colour: string } | null {
+  const [hit] = new THREE.Raycaster(from, way.clone().normalize()).intersectObject(new THREE.Mesh(geometry, BOTH_SIDES));
+  return hit ? { distance: hit.distance, colour: `#${new THREE.Color().fromBufferAttribute(geometry.attributes.color as THREE.BufferAttribute, hit.face!.a).getHexString()}` } : null;
+}
+/** The colour someone standing in front of a model sees at (x, y). */
+const seenAt = (geometry: THREE.BufferGeometry, x: number, y: number) => seenAlong(geometry, new THREE.Vector3(x, y, 10), new THREE.Vector3(0, 0, -1))?.colour ?? null;
+/** A model without what it has in some colours. */
+const without = (geometry: THREE.BufferGeometry, ...colours: string[]) =>
+  new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(facesOf(geometry).filter((face) => !colours.some(face.is)).flatMap((face) => face.corners)), BOTH_SIDES);
+/** How far a point is from the nearest place on a model. */
+function offSkin(skin: THREE.Mesh, p: THREE.Vector3): number {
+  const { position } = skin.geometry.attributes;
+  const [face, near] = [new THREE.Triangle(), new THREE.Vector3()];
+  let least = Infinity;
+  for (let i = 0; i < position.count; i += 3) least = Math.min(least, face.setFromAttributeAndIndices(position, i, i + 1, i + 2).closestPointToPoint(p, near).distanceTo(p));
+  return least;
+}
+/** How much of what a model has in one colour can be seen: the share of its faces with nothing of the model in front of them. */
+function shown(geometry: THREE.BufferGeometry, colour: string): number {
+  const mesh = new THREE.Mesh(geometry, BOTH_SIDES);
+  const faces = facesOf(geometry).filter((face) => face.is(colour));
+  return faces.filter(({ middle: at, looks }) => new THREE.Raycaster(at.clone().addScaledVector(looks, 1e-3), looks).intersectObject(mesh).length === 0).length / faces.length;
+}
+/** How many edges there are between faces of one colour and faces of another. */
+function borders(geometry: THREE.BufferGeometry, one: string, other: string): number {
+  const key = (p: THREE.Vector3) => p.toArray().map((v) => Math.round(v * 1e4)).join();
+  const met = new Map<string, Set<string>>();
+  for (const face of facesOf(geometry)) {
+    const colour = face.is(one) ? one : face.is(other) ? other : null;
+    if (colour) for (let i = 0; i < 3; i++) {
+      const edge = [key(face.corners[i]), key(face.corners[(i + 1) % 3])].sort().join("|");
+      met.set(edge, (met.get(edge) ?? new Set()).add(colour));
+    }
+  }
+  return [...met.values()].filter((colours) => colours.size === 2).length;
+}
 
 describe("the friends of Cogwheel City", () => {
   it("are the seven the city has: a koala, a lynx, a crow, a gorilla, a gecko, a lemur and a platypus", () => {
@@ -65,6 +104,29 @@ describe("the friends of Cogwheel City", () => {
     const leaves = paintedIn(body, c.leaf).filter((p) => p.y > rig.eyes[1]);
     expect(leaves.length).toBeGreaterThan(10);
     expect(Math.min(sides(leaves).left, sides(leaves).right)).toBe(0);
+  });
+
+  it("carry the straps of Kora's and Gordon's aprons all the way round behind their necks, lying on them", () => {
+    const [apron, strap] = [FRIENDS.koala.apron, FRIENDS.gorilla.strap];
+    for (const [kind, colour, low, high] of [["koala", apron, 0.9, 1.12], ["gorilla", strap, 1.2, 1.5]] as const) {
+      const { body } = ALL[kind];
+      const skin = without(body, colour);
+      for (const x of [-0.2, -0.1, 0, 0.1, 0.2]) {
+        const seen = Array.from({ length: 40 }, (_, i) => seenAlong(body, new THREE.Vector3(x, low + ((high - low) * i) / 39, -10), new THREE.Vector3(0, 0, 1))?.colour);
+        expect(seen, `${kind} from behind at ${x}`).toContain(colour);
+      }
+      // Above the apron itself there is only the strap.
+      for (const p of paintedIn(body, colour).filter((q) => q.y > low + 0.05)) expect(offSkin(skin, p), `${kind} ${p.toArray().map((v) => v.toFixed(2)).join()}`).toBeLessThan(0.06);
+    }
+  });
+
+  it("pass the strap of Jett's goggles below her ears, not through them", () => {
+    const { body } = ALL.lynx;
+    for (const side of [-1, 1]) {
+      const seen = Array.from({ length: 50 }, (_, i) => seenAlong(body, new THREE.Vector3(side * 10, 1.36 + i * 0.005, 0), new THREE.Vector3(-side, 0, 0))?.colour);
+      // All six centimetres of it are to be seen where it goes by an ear.
+      expect(seen.filter((colour) => colour === FRIENDS.lynx.strap).length * 0.005, `${side}`).toBeGreaterThan(0.05);
+    }
   });
 
   it("give Jett pointed ears with dark tufts, a ruff either side of her face, goggles pushed up and a scarf that flies out behind", () => {
@@ -152,6 +214,43 @@ describe("the friends of Cogwheel City", () => {
     expect(Math.max(...tail.map((p) => p.y))).toBeGreaterThan(0.45);
   });
 
+  it("lay the string of Greta's lamps on her shoulders all the way round, not in the air", () => {
+    const { body } = ALL.gecko;
+    const c = FRIENDS.gecko;
+    const skin = without(body, c.cord, c.lampA, c.lampB, c.lampC, c.lampD, c.lampE);
+    for (const p of paintedIn(body, c.cord)) expect(offSkin(skin, p), p.toArray().map((v) => v.toFixed(2)).join()).toBeLessThan(0.045);
+    for (const lamp of [c.lampA, c.lampB, c.lampC, c.lampD, c.lampE]) expect(shown(body, lamp), lamp).toBeGreaterThan(0.45);
+  });
+
+  it("change the colour of Greta's and Iris's tails along clean rings", () => {
+    // Nine bands meet along eight rings, and thirteen along twelve, each ring with the eight corners of the tail.
+    expect(borders(ALL.gecko.body, FRIENDS.gecko.skin, FRIENDS.gecko.spot)).toBe(8 * 8);
+    expect(borders(ALL.lemur.body, FRIENDS.lemur.ringDark, FRIENDS.lemur.ringPale)).toBe(12 * 8);
+  });
+
+  it("show a whole ring of amber round each of Iris's eyes, and dark fur all round that", () => {
+    const { body, rig } = ALL.lemur;
+    const c = FRIENDS.lemur;
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 8; i++) {
+        const [across, up] = [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)];
+        expect(seenAt(body, side * 0.135 + across * 0.055, rig.eyes[1] + up * 0.058), `${side}, ${i}`).toBe(c.amber);
+        expect(seenAt(body, side * 0.135 + across * 0.078, rig.eyes[1] + up * 0.088), `${side}, ${i}`).toBe(c.mask);
+      }
+    }
+  });
+
+  it("keep Iris's arms under her cape while she stands", () => {
+    const { body, arm, armRest, rig } = ALL.lemur;
+    const cape = new THREE.Mesh(body, BOTH_SIDES);
+    const hem = Math.min(...paintedIn(body, FRIENDS.lemur.capeShade).map((p) => p.y));
+    for (const p of corners(arm).map((q) => q.applyAxisAngle(new THREE.Vector3(0, 0, 1), armRest).add(new THREE.Vector3(...rig.armRight)))) {
+      if (p.y < hem + 0.03) continue;
+      const out = new THREE.Vector3(p.x, 0, p.z).normalize();
+      expect(new THREE.Raycaster(p, out).intersectObject(cape).length, p.toArray().map((v) => v.toFixed(2)).join()).toBeGreaterThan(0);
+    }
+  });
+
   it("ring Iris's long tail dark and pale by turns, higher than her eyes, and hang a little mirror round her neck", () => {
     const { body, rig } = ALL.lemur;
     const c = FRIENDS.lemur;
@@ -190,6 +289,30 @@ describe("the friends of Cogwheel City", () => {
     expect(blades.max.x - blades.min.x).toBeGreaterThan(0.3);
   });
 
+  it("cut Pascal's cap into its four colours along straight lines, the front ones from the back ones", () => {
+    const { body } = ALL.platypus;
+    const c = FRIENDS.platypus;
+    expect(Math.min(...paintedIn(body, c.capA, c.capC).map((p) => p.z))).toBeGreaterThan(-0.03);
+    expect(Math.max(...paintedIn(body, c.capB, c.capD).map((p) => p.z))).toBeLessThan(0.03);
+  });
+
+  it("stand Pascal on two short legs, with no daylight between him and his feet", () => {
+    const { body } = ALL.platypus;
+    for (const side of [-1, 1]) for (const y of [0.06, 0.075, 0.09]) expect(seenAt(body, side * 0.21, y), `${side}, ${y}`).not.toBeNull();
+    for (const y of [0.075, 0.09]) expect(seenAlong(body, new THREE.Vector3(10, y, 0.03), new THREE.Vector3(-1, 0, 0)), `${y}`).not.toBeNull();
+  });
+
+  it("tie Pascal's bow tie at his neck and draw his smile on his bill and his face, neither of them in the air", () => {
+    const { body } = ALL.platypus;
+    const { tie, mouth } = FRIENDS.platypus;
+    const skin = without(body, tie, mouth);
+    // The back of the knot in the middle of the tie.
+    const knot = paintedIn(body, tie).filter((p) => Math.abs(p.x) < 0.02);
+    const back = Math.min(...knot.map((p) => p.z));
+    for (const p of knot.filter((q) => q.z < back + 0.005)) expect(offSkin(skin, p)).toBeLessThan(0.02);
+    for (const p of paintedIn(body, mouth)) expect(offSkin(skin, p), p.toArray().map((v) => v.toFixed(2)).join()).toBeLessThan(0.03);
+  });
+
   it("have skins that face outwards: nothing is lit from inside", () => {
     for (const kind of KINDS) {
       const faces = facesOf(ALL[kind].body);
@@ -218,6 +341,18 @@ describe("a joey", () => {
     const nose = bounds(paintedIn(joey, c.nose));
     expect(nose.max.y - nose.min.y).toBeGreaterThan(nose.max.x - nose.min.x);
     expect(apart(c.fur, FRIENDS.koala.fur)).toBeLessThan(0.12);
+  });
+
+  it("has its neckerchief tied round the outside of its neck, where it shows from both sides and from behind", () => {
+    // The other half of the ring is in the crease.
+    expect(shown(joey, c.scarf)).toBeGreaterThan(0.25);
+    for (const side of [-1, 1]) {
+      const seen = Array.from({ length: 50 }, (_, i) => seenAlong(joey, new THREE.Vector3(side * 10, 0.2 + i * 0.005, 0.02), new THREE.Vector3(-side, 0, 0))?.colour);
+      expect(seen, `${side}`).toContain(c.scarf);
+    }
+    // And looking down on it from behind.
+    const back = Array.from({ length: 50 }, (_, i) => seenAlong(joey, new THREE.Vector3(0, 10 + i * 0.005, -9.8), new THREE.Vector3(0, -1, 1))?.colour);
+    expect(back).toContain(c.scarf);
   });
 
   it("wears a bright neckerchief, so that it can be found on the grass and on the paving", () => {

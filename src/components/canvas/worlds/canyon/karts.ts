@@ -20,9 +20,12 @@ import { clamp } from "@/game/core/math";
 import { CUP_WORLDS, type RacerId } from "@/game/logic/cupField";
 import type { MarmotId } from "@/game/logic/sledRace";
 import type { LittleKind, Species } from "@/game/world/types";
+import { lookingOut, lyingOn, patch, placeAt, type Bump } from "../../characters/eggs";
+import { grown } from "../../characters/harbourFriends";
+import { littleEyes } from "../../characters/littleParts";
 import { buildPeacock } from "../../characters/castleFriends";
 import { getFriendModel, getLittleOneGeometry, restingArm, type FriendModel } from "../../characters/friendParts";
-import { at, ball, box, clipBelow, cylinder, disc, dome, merge, paintGradient, part, rod, softBox, torus, tube, turnTo, twoSided, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, clipBelow, cylinder, disc, dome, merge, paintGradient, part, rod, softBox, torus, tube, turned, twoSided, type Vec3 } from "../../lib/geometry";
 import { finish } from "../../lib/background";
 import { MILO } from "../../lib/palette";
 import { simplified, welded } from "../../lib/simplify";
@@ -80,7 +83,6 @@ export const KART_WHEELS = {
   rear: { x: 0.44, z: -0.46, radius: 0.21, width: 0.2 },
 } as const;
 
-const FORWARD = new THREE.Vector3(0, 0, 1);
 /** Turns a part made standing up, round the y axis, to lie along the x axis, like an axle. */
 const ACROSS: Vec3 = [0, 0, Math.PI / 2];
 /** How far the back of the seat leans back, in radians. */
@@ -101,19 +103,6 @@ function skinZ({ centre, radii }: Egg, x: number, y: number): number {
   return centre[2] + radii[2] * Math.sqrt(Math.max(0, 1 - across * across - up * up));
 }
 
-/** Repaints the forward-facing skin of a painted part between two heights: a pale tummy whose edge is soft. */
-function paintFront(geometry: THREE.BufferGeometry, color: string, facing: number, from: number, to: number): THREE.BufferGeometry {
-  const positions = geometry.attributes.position;
-  const normals = geometry.attributes.normal;
-  const colors = geometry.attributes.color;
-  const pale = new THREE.Color(color);
-  for (let i = 0; i < positions.count; i++) {
-    const y = positions.getY(i);
-    if (normals.getZ(i) > facing && y >= from && y <= to) colors.setXYZ(i, pale.r, pale.g, pale.b);
-  }
-  return geometry;
-}
-
 /** Repaints the part of a painted geometry that faces backwards, towards -z. */
 function paintBehind(geometry: THREE.BufferGeometry, color: string): THREE.BufferGeometry {
   const normals = geometry.attributes.normal;
@@ -124,20 +113,10 @@ function paintBehind(geometry: THREE.BufferGeometry, color: string): THREE.Buffe
 }
 
 /** Two dark eyes, each with a spark of light, looking out of the skin of `head` at height y. */
-function eyes(head: Egg, x: number, y: number, size: number): THREE.BufferGeometry[] {
-  return [-1, 1].flatMap((side) => {
-    const z = skinZ(head, side * x, y) - size * 0.3;
-    return [
-      part(ball(size, 1), MILO.eye, { p: [side * x, y, z], s: [1, 1.15, 0.8] }),
-      part(ball(size * 0.36, 0), "#ffffff", { p: [side * x + size * 0.35, y + size * 0.4, z + size * 0.7] }),
-    ];
-  });
-}
+const eyes = (head: Egg, x: number, y: number, size: number) => littleEyes(x, y, skinZ(head, x, y) - size * 0.36, size);
 
-/** A rosy cheek on the skin of `head`, low on its side, turned to follow it round. */
-function cheek(head: Egg, side: number, x: number, y: number, size: number, color: string): THREE.BufferGeometry {
-  return part(ball(size, 0), color, { p: [side * x, y, skinZ(head, x, y) - size * 0.3], r: [0, side * 0.6, 0], s: [1, 0.7, 0.35] });
-}
+/** A rosy cheek on the skin of `head`, low on its side. */
+const cheek = (head: Egg, side: number, x: number, y: number, size: number, color: string) => lyingOn(head, side * x, y, size, color, { rings: 1, hem: true });
 
 // ---------------------------------------------------------------------------
 // The karts
@@ -265,22 +244,22 @@ function helmet(driver: CanyonRacer, centre: Vec3, radius: number): THREE.Buffer
   });
   return [
     part(dome(radius, 12, 4), color, { p: centre }),
-    part(torus(radius * 0.99, 0.018, 14, 3), dark, { p: [x, y + 0.01, z], r: [Math.PI / 2, 0, 0] }),
+    part(torus(radius * 0.99, 0.018, 12, 3), dark, { p: [x, y + 0.01, z], r: [Math.PI / 2, 0, 0] }),
     part(tube(stripe, 6, 1), KART_TRIM.cream),
   ];
 }
 
 /** An arm reaching from the shoulder to where the hand holds a grip, and the hand. */
 function arm(side: number, shoulder: Vec3, thick: number, fur: [string, string], paw: string, pawSize: number): THREE.BufferGeometry[] {
-  const [, hy, hz] = KART_HANDS;
-  const hand: Vec3 = [side * KART_HANDS[0], hy - KART_SEAT.y, hz - KART_SEAT.z];
+  const [hx, hy, hz] = KART_HANDS;
+  const hand: Vec3 = [side * hx, hy - KART_SEAT.y, hz - KART_SEAT.z];
   return [
     paintGradient(
       tube(
         [
           { p: [side * shoulder[0], shoulder[1], shoulder[2]], r: thick },
-          { p: [side * (hand[0] - 0.025), (shoulder[1] + hand[1]) / 2 + 0.01, (shoulder[2] + hand[2]) / 2 + 0.02], r: thick * 0.85 },
-          { p: [side * hand[0], hand[1] + 0.005, hand[2] - 0.04], r: thick * 0.75 },
+          { p: [side * (hx - 0.025), (shoulder[1] + hand[1]) / 2 + 0.01, (shoulder[2] + hand[2]) / 2 + 0.02], r: thick * 0.85 },
+          { p: [hand[0], hand[1] + 0.005, hand[2] - 0.04], r: thick * 0.75 },
         ],
         6,
         2,
@@ -298,13 +277,16 @@ function buildSkip(): THREE.BufferGeometry {
   const trunk: Egg = { centre: [0, 0.3, -0.06], radii: [0.22, 0.3, 0.2] };
   const head: Egg = { centre: [0, 0.8, 0.02], radii: [0.19, 0.18, 0.18] };
   const muzzle: Egg = { centre: [0, 0.735, 0.15], radii: [0.085, 0.06, 0.06] };
-  // Each ear is made standing straight up from its own middle, then leaned out a little.
+  // Each ear is made standing straight up from its own middle, then leaned out a little. Its fur turns black along a ring.
+  const earSkin: Egg = { centre: [0, 0, 0], radii: [0.065, 0.31, 0.035] };
+  const inside: Bump = { centre: [0, -0.02, 0.02], radii: [0.04, 0.22, 0.02] };
+  const stretch = (from: number, to: number) => at(turned([0, 1, 2, 3].map((i) => from + ((to - from) * i) / 3).map((up) => [Math.abs(up) === Math.PI / 2 ? 0 : Math.cos(up), Math.sin(up)] as const), 10), { s: earSkin.radii });
   const ear = (side: number) =>
     at(
       merge([
-        part(egg({ centre: [0, 0, 0], radii: [0.065, 0.3, 0.035] }, 1), c.fur),
-        part(egg({ centre: [0, -0.02, 0.02], radii: [0.04, 0.22, 0.02] }, 1), c.earInside),
-        part(egg({ centre: [0, 0.23, 0], radii: [0.05, 0.08, 0.03] }, 0), c.earTip),
+        part(stretch(-0.9, 0.6), c.fur),
+        part(stretch(0.6, Math.PI / 2), c.earTip),
+        lookingOut(earSkin, inside, c.earInside, { sides: 14, rings: 1, proud: 0.004, hem: false }),
       ]),
       { p: [side * 0.1, 1.2, -0.01], r: [0, 0, -side * 0.12] },
     );
@@ -313,17 +295,19 @@ function buildSkip(): THREE.BufferGeometry {
     part(egg({ centre: [side * 0.13, 0.05, 0.3], radii: [0.07, 0.05, 0.16] }, 1), c.fur),
   ];
   return merge([
-    paintFront(paintGradient(egg(trunk), c.shade, c.fur), c.belly, 0.5, 0.06, 0.5),
+    paintGradient(egg(trunk), c.shade, c.fur),
+    patch(trunk, placeAt(trunk, 0, 0.29), 0.17, 0.225, c.belly, { sides: 16, rings: 3 }),
+    grown(part(tube([{ p: [0, 0.54, -0.04], r: 0.1 }, { p: [0, 0.68, 0], r: 0.09 }], 8, 2), c.fur), trunk, c.shade, c.fur),
     ...leg(-1),
     ...leg(1),
-    ...arm(-1, [0.18, 0.47, -0.02], 0.055, [c.shade, c.fur], c.belly, 0.048),
-    ...arm(1, [0.18, 0.47, -0.02], 0.055, [c.shade, c.fur], c.belly, 0.048),
+    ...arm(-1, [0.15, 0.46, -0.02], 0.055, [c.shade, c.fur], c.belly, 0.048),
+    ...arm(1, [0.15, 0.46, -0.02], 0.055, [c.shade, c.fur], c.belly, 0.048),
     paintGradient(egg(head), c.shade, c.fur),
-    part(egg(muzzle, 1), c.belly),
+    lookingOut(head, muzzle, c.belly, { sides: 14, rings: 2 }),
     part(ball(0.026, 0), c.nose, { p: [0, 0.77, skinZ(muzzle, 0, 0.77) - 0.004], s: [1.3, 0.9, 0.8] }),
     ...eyes(head, 0.08, 0.81, 0.036),
-    cheek(head, -1, 0.12, 0.745, 0.038, c.cheek),
-    cheek(head, 1, 0.12, 0.745, 0.038, c.cheek),
+    cheek(head, -1, 0.125, 0.745, 0.034, c.cheek),
+    cheek(head, 1, 0.125, 0.745, 0.034, c.cheek),
     ear(-1),
     ear(1),
     ...helmet("skip", [0, 0.875, 0.02], 0.2),
@@ -338,18 +322,18 @@ function buildPepper(): THREE.BufferGeometry {
   const snout: Egg = { centre: [0, 0.775, 0.15], radii: [0.07, 0.055, 0.1] };
   const eyeX = 0.072;
   const eyeY = 0.845;
-  const patch = (side: number) =>
-    part(ball(1, 1), c.patch, { p: [side * eyeX, eyeY - 0.006, skinZ(head, eyeX, eyeY) - 0.012], r: [0, side * 0.45, 0], s: [0.06, 0.054, 0.022] });
+  const eyePatch = (side: number) => patch(head, placeAt(head, side * eyeX, eyeY - 0.006), 0.058, 0.052, c.patch, { sides: 14, rings: 2, proud: 0.005, hem: false });
   const leg = (side: number) => [
     part(egg({ centre: [side * 0.11, 0.08, 0.04], radii: [0.075, 0.08, 0.14] }, 1), c.shade),
     part(egg({ centre: [side * 0.1, 0.035, 0.22], radii: [0.05, 0.035, 0.08] }, 0), c.patch),
   ];
   return merge([
-    paintFront(paintGradient(egg(trunk), c.shade, c.fur), c.belly, 0.5, 0.06, 0.56),
+    paintGradient(egg(trunk), c.shade, c.fur),
+    patch(trunk, placeAt(trunk, 0, 0.32), 0.132, 0.245, c.belly, { sides: 16, rings: 3 }),
     ...leg(-1),
     ...leg(1),
-    ...arm(-1, [0.14, 0.5, -0.02], 0.045, [c.shade, c.fur], c.patch, 0.04),
-    ...arm(1, [0.14, 0.5, -0.02], 0.045, [c.shade, c.fur], c.patch, 0.04),
+    ...arm(-1, [0.11, 0.49, -0.02], 0.045, [c.shade, c.fur], c.patch, 0.04),
+    ...arm(1, [0.11, 0.49, -0.02], 0.045, [c.shade, c.fur], c.patch, 0.04),
     // Her tail comes out from under her and stands up behind her back, in front of the seat's back, its dark tip over the top of it.
     paintGradient(
       tube(
@@ -366,15 +350,15 @@ function buildPepper(): THREE.BufferGeometry {
       c.fur,
     ),
     part(egg({ centre: [0.17, 0.6, -0.29], radii: [0.036, 0.09, 0.036] }, 1), c.patch),
-    paintGradient(tube([{ p: [0, 0.56, -0.04], r: 0.085 }, { p: [0, 0.7, 0.01], r: 0.075 }], 8, 2), c.shade, c.fur),
+    grown(part(tube([{ p: [0, 0.56, -0.04], r: 0.085 }, { p: [0, 0.7, 0.01], r: 0.075 }], 8, 2), c.fur), trunk, c.shade, c.fur),
     paintGradient(egg(head), c.shade, c.fur),
-    part(egg(snout, 1), c.belly),
+    lookingOut(head, snout, c.belly, { sides: 14, rings: 3 }),
     part(ball(0.026, 0), c.nose, { p: [0, 0.79, skinZ(snout, 0, 0.79) - 0.003], s: [1.2, 0.9, 0.9] }),
-    patch(-1),
-    patch(1),
+    eyePatch(-1),
+    eyePatch(1),
     ...eyes(head, eyeX, eyeY, 0.03),
-    cheek(head, -1, 0.1, 0.77, 0.03, c.cheek),
-    cheek(head, 1, 0.1, 0.77, 0.03, c.cheek),
+    cheek(head, -1, 0.105, 0.77, 0.026, c.cheek),
+    cheek(head, 1, 0.105, 0.77, 0.026, c.cheek),
     part(ball(0.04, 0), c.patch, { p: [-0.148, 0.835, -0.005], s: [0.55, 0.8, 0.9] }),
     part(ball(0.04, 0), c.patch, { p: [0.148, 0.835, -0.005], s: [0.55, 0.8, 0.9] }),
     ...helmet("pepper", [0, 0.9, 0.03], 0.165),
@@ -396,30 +380,25 @@ function buildMonty(): THREE.BufferGeometry {
   ];
   const plates = rows.flatMap(([y, xs]) =>
     xs.map((x) => {
-      const [cx, cy, cz] = shell.centre;
-      const [rx, ry, rz] = shell.radii;
-      const across = (x - cx) / rx;
-      const up = (y - cy) / ry;
-      const z = cz - rz * Math.sqrt(Math.max(0, 1 - across * across - up * up));
-      const out = new THREE.Vector3((x - cx) / (rx * rx), (y - cy) / (ry * ry), (z - cz) / (rz * rz)).normalize();
-      return part(ball(1, 0), c.shellDark, { p: [x + out.x * 0.004, y + out.y * 0.004, z + out.z * 0.004], r: turnTo(out, FORWARD), s: [0.055, 0.055, 0.016] });
+      const [round, up] = placeAt(shell, x, y);
+      return patch(shell, [Math.PI - round, up], 0.053, 0.053, c.shellDark, { sides: 6, proud: 0.012 });
     }),
   );
   const leg = (side: number) => part(egg({ centre: [side * 0.12, 0.07, 0.16], radii: [0.08, 0.07, 0.15] }, 1), c.shade);
   return merge([
     part(egg(shell), c.shell),
     ...plates,
-    part(egg(front), c.belly),
+    lookingOut(shell, front, c.belly, { sides: 18, rings: 4 }),
     leg(-1),
     leg(1),
-    ...arm(-1, [0.19, 0.48, 0], 0.06, [c.shade, c.skin], c.skin, 0.05),
-    ...arm(1, [0.19, 0.48, 0], 0.06, [c.shade, c.skin], c.skin, 0.05),
+    ...arm(-1, [0.16, 0.47, -0.02], 0.06, [c.shade, c.skin], c.skin, 0.05),
+    ...arm(1, [0.16, 0.47, -0.02], 0.06, [c.shade, c.skin], c.skin, 0.05),
     paintGradient(tube([{ p: [0, 0.5, -0.02], r: 0.08 }, { p: [0, 0.62, 0.04], r: 0.075 }, { p: [0, 0.72, 0.1], r: 0.07 }], 8, 2), c.shade, c.skin),
     paintGradient(egg(head), c.shade, c.skin),
     ...[-1, 1].map((side) => part(ball(0.014, 0), c.nose, { p: [side * 0.025, 0.785, skinZ(head, side * 0.025, 0.785) - 0.003] })),
     ...eyes(head, 0.07, 0.83, 0.03),
-    cheek(head, -1, 0.1, 0.77, 0.035, c.cheek),
-    cheek(head, 1, 0.1, 0.77, 0.035, c.cheek),
+    cheek(head, -1, 0.1, 0.77, 0.032, c.cheek),
+    cheek(head, 1, 0.1, 0.77, 0.032, c.cheek),
     ...helmet("monty", [0, 0.885, 0.12], 0.16),
   ]);
 }

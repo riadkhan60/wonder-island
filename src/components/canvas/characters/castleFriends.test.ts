@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { bounds, corners, facesOf, paintedIn, reach } from "@/test/models";
+import { apart } from "@/test/colours";
+import { bounds, corners, facesOf, holes, inFront, paintedIn, reach } from "@/test/models";
 import { buildBaskets, buildRider, familySeats, KART_BASKETS } from "../worlds/canyon/karts";
 import { TREES, GROUND, STONE } from "../worlds/castle/palette";
 import { FRIENDS, MILO } from "../lib/palette";
@@ -30,6 +31,36 @@ const isPaint = (color: THREE.Color | null, ...wanted: string[]) =>
     const w = new THREE.Color(each);
     return Math.abs(color.r - w.r) + Math.abs(color.g - w.g) + Math.abs(color.b - w.b) < 1e-3;
   });
+
+/**
+ * How far the edge of a patch of colour turns to and fro, in degrees, looked at from straight in front and
+ * followed round a point in it. An oval turns one way only, which is nothing; a torn edge turns back at every
+ * tooth. What is hidden by a chin or a hat is left out by where to start and where to end, from +x upwards.
+ */
+function teeth(geometry: THREE.BufferGeometry, color: string, [x, y]: readonly [number, number], [from, to]: readonly [number, number] = [0, 360], far = 0.5): number {
+  const seen = inFront(geometry);
+  expect(seen(x, y)).toBe(color);
+  const edge: THREE.Vector2[] = [];
+  for (let angle = from; angle <= to; angle += 4) {
+    const way = new THREE.Vector2(Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180));
+    const own = (out: number) => seen(x + way.x * out, y + way.y * out) === color;
+    let [inside, outside] = [far, far];
+    while (inside > 0 && !own(inside)) [inside, outside] = [inside - 0.02, inside];
+    for (let i = 0; i < 12; i++) {
+      const half = (inside + outside) / 2;
+      if (own(half)) inside = half;
+      else outside = half;
+    }
+    edge.push(way.multiplyScalar(inside));
+  }
+  const steps = edge.slice(1).map((p, i) => p.clone().sub(edge[i]));
+  const turns = steps.slice(1).map((step, i) => Math.atan2(steps[i].cross(step), steps[i].dot(step)));
+  const total = (list: number[]) => list.reduce((sum, turn) => sum + turn, 0);
+  return ((total(turns.map(Math.abs)) - Math.abs(total(turns))) * 180) / Math.PI;
+}
+
+/** The same model turned, so that somebody in front of it looks at another side of it: 90 degrees is its right side. */
+const turnedBy = (geometry: THREE.BufferGeometry, degrees: number) => geometry.clone().rotateY((-degrees * Math.PI) / 180);
 
 describe("the friends of Storybook Castle", () => {
   it("stand on the ground, face forward and keep inside the room they are given", () => {
@@ -287,6 +318,147 @@ describe("the friends of Storybook Castle", () => {
       expect(bounds(book).max.y).toBeGreaterThan(apron.min.y + 0.2);
     }
     expect(paintedIn(ALL.panda.body, c.pencil).length).toBeGreaterThan(8);
+  });
+
+  it.each([
+    ["the rosy inside of Leo's ear", ALL.lion.body, FRIENDS.lion.earInside, [0.305, 1.79], [0, 360], 0.5],
+    ["the rosy inside of Tabitha's ear", ALL.tiger.body, FRIENDS.tiger.earInside, [-0.31, 1.65], [0, 360], 0.5],
+    ["the dark end of Tabitha's tail", ALL.tiger.body, FRIENDS.tiger.stripe, [-0.72, 0.91], [-160, -20], 0.15],
+    ["the dark end of Cordelia's beak", turnedBy(ALL.swan.body, 90), FRIENDS.swan.beakTip, [-0.68, 1.79], [-80, 80], 0.5],
+    ["the pale end of Walter's tail", ALL.wolf.body, FRIENDS.wolf.pale, [0.75, 0.86], [-150, -30], 0.5],
+  ] as const)("end in a smooth line where one colour meets another: %s", (_, body, color, at, range, far) => {
+    expect(teeth(body, color, at, range, far)).toBeLessThan(40);
+  });
+
+  it("have hands that meet the arm in a level line at the wrist: Leo, Tabitha and Walter", () => {
+    for (const who of ["lion", "tiger", "wolf"] as const) {
+      const at = inFront(ALL[who].arm);
+      const tops = [-0.08, -0.05, -0.02, 0, 0.02, 0.05, 0.08].map((x) => {
+        let y = -0.47;
+        while (at(x, y) === FRIENDS[who].pale) y += 0.001;
+        return y;
+      });
+      expect(Math.min(...tops), who).toBeGreaterThan(-0.44);
+      expect(Math.max(...tops) - Math.min(...tops), who).toBeLessThan(0.004);
+    }
+  });
+
+  it("stripe Tabitha's arms and her tail with whole rings, as broad on every side of them", () => {
+    const { stripe } = FRIENDS.tiger;
+    /** How broad each dark ring is that somebody going up at x passes. */
+    const rings = (at: (x: number, y: number) => string, x: (y: number) => number, from: number, to: number) => {
+      const broad: number[] = [];
+      let dark = false;
+      for (let y = from; y < to; y += 0.002) {
+        const now = at(x(y), y) === stripe;
+        if (now && !dark) broad.push(0);
+        if (now) broad[broad.length - 1] += 0.002;
+        dark = now;
+      }
+      return broad;
+    };
+    for (const turn of [0, 90, 180, 270]) {
+      const arm = inFront(turnedBy(ALL.tiger.arm, turn));
+      for (const x of [-0.07, 0, 0.07]) {
+        const broad = rings(arm, () => x, -0.36, -0.05);
+        expect(broad.length, `arm from ${turn} at ${x}`).toBe(2);
+        for (const each of broad) expect(each, `arm from ${turn} at ${x}`).toBeGreaterThan(0.04);
+      }
+    }
+    // Where her tail climbs beside her, on its middle line and to either side of it.
+    for (const turn of [0, 180]) {
+      const way = turn ? -1 : 1;
+      const tail = inFront(turnedBy(ALL.tiger.body, turn));
+      const middle = (y: number) => {
+        const own = Array.from({ length: 80 }, (_, i) => way * (-1 + i * 0.005)).filter((x) => tail(x, y));
+        return (own[0] + own[own.length - 1]) / 2;
+      };
+      for (const aside of [-0.04, 0, 0.04]) {
+        const broad = rings(tail, (y) => middle(y) + aside, 0.36, 0.8);
+        expect(broad.length, `tail from ${turn} at ${aside}`).toBe(2);
+        for (const each of broad) expect(each, `tail from ${turn} at ${aside}`).toBeGreaterThan(0.03);
+      }
+    }
+  });
+
+  it("set Tabitha's cap between her ears: both of them are whole, and the gold pin that holds the feather shows", () => {
+    const c = FRIENDS.tiger;
+    const at = inFront(ALL.tiger.body);
+    const ear = (side: number) => {
+      let own = 0;
+      for (let x = 0.18; x < 0.45; x += 0.01) for (let y = 1.52; y < 1.79; y += 0.01) if ([c.fur, c.earInside].includes(at(side * x, y) as never)) own++;
+      return own;
+    };
+    expect(ear(-1)).toBeGreaterThan(150);
+    expect(ear(1) / ear(-1)).toBeGreaterThan(0.93);
+    let pin = 0;
+    for (let x = -0.3; x < 0.4; x += 0.01) for (let y = 1.68; y < 1.98; y += 0.01) if (at(x, y) === c.sashEdge) pin++;
+    expect(pin).toBeGreaterThan(10);
+  });
+
+  it("let Leo's ears stand in front of his mane: no lock grows through one", () => {
+    const c = FRIENDS.lion;
+    const at = inFront(ALL.lion.body);
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 24; k++) {
+        const a = (k * Math.PI) / 12;
+        expect([c.fur, c.earInside], `${side} ${k * 15}`).toContain(at(side * 0.31 + Math.cos(a) * 0.115, 1.8 + Math.sin(a) * 0.115));
+      }
+    }
+  });
+
+  it("draw Walter's smile right round his muzzle, under his nose and up at both ends", () => {
+    const { smile } = FRIENDS.wolf;
+    const at = inFront(ALL.wolf.body);
+    const line = [-0.075, -0.05, -0.025, 0, 0.025, 0.05, 0.075].map((x) => {
+      const own = Array.from({ length: 200 }, (_, i) => 1.18 + i * 0.001).filter((y) => at(x, y) === smile);
+      expect(own.length, `at ${x}`).toBeGreaterThan(8);
+      return own[own.length >> 1];
+    });
+    for (let i = 0; i < 3; i++) {
+      expect(line[i]).toBeGreaterThan(line[i + 1]);
+      expect(line[6 - i]).toBeGreaterThan(line[5 - i]);
+    }
+  });
+
+  it("tuck Percy's quill at the side of his head with its gold nib out, and keep his feathers' eyes to the front of his fan", () => {
+    const c = FRIENDS.peacock;
+    const beside = inFront(turnedBy(ALL.peacock.body, 90));
+    // All of the nib, in one piece with the feather, from where the one ends to the point of the other.
+    const nib = Array.from({ length: 40 }, (_, i) => i * 0.01).flatMap((x) => Array.from({ length: 40 }, (_, j) => [-0.3 + x, 1.35 + j * 0.01] as const)).filter(([x, y]) => beside(x, y) === c.nib);
+    expect(nib.length).toBeGreaterThan(8);
+    const rows = new Set(nib.map(([, y]) => Math.round(y * 100)));
+    expect(rows.size).toBe(Math.max(...rows) - Math.min(...rows) + 1);
+    expect(rows.size).toBeGreaterThan(5);
+    const behind = inFront(turnedBy(ALL.peacock.body, 180));
+    for (let x = -1.4; x < 1.4; x += 0.01) for (let y = 0.3; y < 2; y += 0.01) expect([c.eyeGold, c.eyeBlue, c.eyeInk, c.rib], `${x.toFixed(2)}, ${y.toFixed(2)}`).not.toContain(behind(x, y));
+  });
+
+  it("let Percy's neck grow out of his chest in the same blue", () => {
+    const c = FRIENDS.peacock;
+    // With his tail folded away behind him, so that nothing but he is to be seen.
+    const at = inFront(buildPeacock("train").body);
+    for (const x of [-0.22, -0.19, -0.16, 0.16, 0.19, 0.22]) {
+      const down = Array.from({ length: 90 }, (_, i) => at(x, 1.1 - i * 0.005)).filter((colour) => colour && colour !== c.bow);
+      for (let i = 1; i < down.length; i++) expect(apart(down[i - 1], down[i]), `${x}, ${i} down`).toBeLessThan(0.02);
+    }
+  });
+
+  it("keep Pandora black right up to her chin, all the way round", () => {
+    const c = FRIENDS.panda;
+    for (let turn = 0; turn < 360; turn += 15) {
+      const at = inFront(turnedBy(ALL.panda.body, turn));
+      for (const x of [-0.15, 0, 0.15]) {
+        const up = Array.from({ length: 80 }, (_, i) => at(x, 0.96 + i * 0.002)).filter((colour) => colour !== c.apron);
+        const chin = up.find((colour) => colour !== c.black)!;
+        expect(apart(chin, c.shade), `${turn} at ${x}`).toBeLessThan(apart(chin, c.white));
+      }
+    }
+  });
+
+  it("leave no gap behind the dragonets' tummies, from any side", () => {
+    // Its head begins at 0.4: the cheeks on it are too small to need a hem.
+    expect(holes(buildDragonet(), 2000).filter((at) => Number(at.split(" ")[1]) < 0.4)).toEqual([]);
   });
 
   it("makes a dragonet a small warm-coloured dragon with two little wings, two horn buds and a leaf at the end of its tail", () => {

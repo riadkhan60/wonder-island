@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import { GALLOP } from "@/game/logic/gallopRace";
 import { GAITS, PONY, type Gait } from "@/game/logic/pony";
-import { bounds, corners, facesOf, triangles, undersideAt } from "@/test/models";
+import { apart } from "@/test/colours";
+import { bounds, corners, facesOf, triangles, undersideAt, type Face } from "@/test/models";
 import { topAt } from "../../lib/geometry";
 import { CASTLE_FRIENDS } from "@/game/world/castle/layout";
 import { HANDLE, PASSENGER_SEATS, PONIES, PONY_NAMES, PONY_PLACES, RIDERS, buildBaskets, buildPassenger, buildPony, buildRider, noseAt, placeParts, riderFit, type PonyModel, type PonyName, type RiderName } from "./ponies";
@@ -137,13 +138,34 @@ describe("the ponies", () => {
     }
   });
 
+  it("lay Domino's patches clear on her coat and her ribbon over them: nothing grows through either of them", () => {
+    const { coat, shade, patch, cloth } = PONIES.domino;
+    const [body, neck] = posed(of("domino"), standing);
+    const around = [body, neck].map((part) => ({ faces: facesOf(part), mesh: new THREE.Mesh(part, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })) }));
+    const pale = (color: THREE.Color) => apart(color, coat) < apart(coat, shade) + 0.01;
+    /** The places on faces of a colour that lie inside something of another: going straight out from there, one leaves it from within. */
+    const under = (faces: readonly Face[], own: string, over: (color: THREE.Color) => boolean, far: number) =>
+      faces
+        .filter((face) => face.is(own))
+        .flatMap(({ corners, middle, looks }) => [...corners.map((p) => p.clone().lerp(middle, 0.02)), middle].map((p) => ({ p, looks })))
+        .filter(({ p, looks }) =>
+          around.some(({ faces: others, mesh }) => {
+            const colors = (mesh.geometry as THREE.BufferGeometry).attributes.color as THREE.BufferAttribute;
+            return new THREE.Raycaster(p, looks, 1e-4, far).intersectObject(mesh).some(({ faceIndex, face }) => over(new THREE.Color().fromBufferAttribute(colors, face!.a)) && others[faceIndex!].looks.dot(looks) > 0.1);
+          }),
+        )
+        .map(({ p }) => p.toArray().map((v) => v.toFixed(2)).join(" "));
+    expect(under(around[0].faces, patch!, pale, 0.12)).toEqual([]);
+    expect(under(around[1].faces, cloth, (color) => apart(color, patch!) < 0.01, 0.012)).toEqual([]);
+  });
+
   it("are every one of another colour", () => {
     const colours = PONY_NAMES.map((name) => new THREE.Color(PONIES[name].coat));
     const manes = PONY_NAMES.map((name) => new THREE.Color(PONIES[name].mane));
-    const apart = (a: THREE.Color, b: THREE.Color) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+    const far = (a: THREE.Color, b: THREE.Color) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
     PONY_NAMES.forEach((one, i) =>
       PONY_NAMES.forEach((other, j) => {
-        if (j > i) expect(apart(colours[i], colours[j]) + apart(manes[i], manes[j]), `${one} and ${other}`).toBeGreaterThan(0.12);
+        if (j > i) expect(far(colours[i], colours[j]) + far(manes[i], manes[j]), `${one} and ${other}`).toBeGreaterThan(0.12);
       }),
     );
   });

@@ -241,13 +241,14 @@ export const HANDLE: Readonly<Vec3> = [0.135, 1.265, 0.268];
 
 const SEAT = PONY_RIG.seat;
 
-/** The great patches on Domino: where the middle of each is on her body, how big it is, and how it is shaped. */
+/** The great patches on Domino: where the middle of each is on her body, how big it is, and how it is shaped. They keep clear of her neck and of the end of her back, where they would be cut off in jags. */
 const PATCHES: readonly (readonly [along: number, round: number, size: number, seed: number])[] = [
-  [-0.5, -0.5, 0.21, 0.4],
-  [0.36, 1.35, 0.2, 1.9],
+  [-0.43, -0.5, 0.18, 0.4],
+  [-0.5, 1, 0.12, 0.9],
+  [0.31, 1.55, 0.15, 1.9],
   [-0.33, 1.75, 0.17, 3.1],
   [-0.02, -1.95, 0.2, 5.2],
-  [0.43, -1.0, 0.13, 2.4],
+  [0.31, -1.5, 0.12, 2.4],
 ];
 
 function buildBody(c: Coat, detail: boolean): Geo {
@@ -293,7 +294,7 @@ function buildNeck(c: Coat, detail: boolean): Geo {
   const bell = ringAt(NECK, 0.15);
   return neckUp([
     paintGradient(loft(NECK, 10), c.shade, c.coat),
-    ...(c.patch ? [blotch(NECK, 0.3, 1.75, wavy(0.12, 1.2), c.patch, { sides: 18 }), blotch(NECK, 0.1, -1.7, wavy(0.12, 4), c.patch, { sides: 18 })] : []),
+    ...(c.patch ? [blotch(NECK, 0.34, 1.75, wavy(0.12, 1.2), c.patch, { sides: 18 }), blotch(NECK, 0.32, -1.7, wavy(0.1, 4), c.patch, { sides: 18 })] : []),
     paint(tube(crest, 5, 1), c.mane),
     ...falling,
     ...other,

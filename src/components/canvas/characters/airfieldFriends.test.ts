@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { apart, lightness } from "@/test/colours";
-import { bounds, corners, facesOf, floating, holes, paintedIn, runs, triangles } from "@/test/models";
+import { bounds, corners, facesOf, floating, holes, inFront, paintedIn, runs, triangles } from "@/test/models";
 import { FRIENDS, FRIEND_SIGNS, MILO } from "../lib/palette";
 import { BUTTERCUP, GROUND, PAINT } from "../worlds/airfield/palette";
 import { buildGlider, buildGoose, buildMacaw, buildQuokka, buildRhino, buildStork, buildSugarGlider, buildYak } from "./airfieldFriends";
@@ -96,6 +96,33 @@ function pieces(geometry: THREE.BufferGeometry, ...hexes: string[]): THREE.Vecto
   const size = (points: THREE.Vector3[]) => bounds(points).getSize(new THREE.Vector3()).length();
   return groups.map((group) => group.points).sort((a, b) => size(b) - size(a));
 }
+/**
+ * How far the edge of a patch of colour turns to and fro, in degrees, looked at from straight in front and
+ * followed round a point in it. An oval turns one way only, which is nothing; a torn edge turns back at every
+ * tooth. What is hidden by a chin or a hat is left out by where to start and where to end, from +x upwards.
+ */
+function teeth(geometry: THREE.BufferGeometry, color: string, [x, y]: readonly [number, number], [from, to]: readonly [number, number] = [0, 360], far = 0.5): number {
+  const seen = inFront(geometry);
+  expect(seen(x, y)).toBe(color);
+  const edge: THREE.Vector2[] = [];
+  for (let angle = from; angle <= to; angle += 4) {
+    const way = new THREE.Vector2(Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180));
+    const own = (out: number) => seen(x + way.x * out, y + way.y * out) === color;
+    let [inside, outside] = [far, far];
+    while (inside > 0 && !own(inside)) [inside, outside] = [inside - 0.02, inside];
+    for (let i = 0; i < 12; i++) {
+      const half = (inside + outside) / 2;
+      if (own(half)) inside = half;
+      else outside = half;
+    }
+    edge.push(way.multiplyScalar(inside));
+  }
+  const steps = edge.slice(1).map((p, i) => p.clone().sub(edge[i]));
+  const turns = steps.slice(1).map((step, i) => Math.atan2(steps[i].cross(step), steps[i].dot(step)));
+  const total = (list: number[]) => list.reduce((sum, turn) => sum + turn, 0);
+  return ((total(turns.map(Math.abs)) - Math.abs(total(turns))) * 180) / Math.PI;
+}
+
 const furthest = (points: readonly THREE.Vector3[], by: (p: THREE.Vector3) => number) => points.reduce((best, p) => (by(p) > by(best) ? p : best));
 
 describe("the friends of Skylark Airfield", () => {
@@ -148,6 +175,21 @@ describe("the friends of Skylark Airfield", () => {
     }
   });
 
+  it.each([
+    ["Suki's tummy", "sugarglider", FRIENDS.sugarglider.belly, [0, 0.52]],
+    ["Suki's face", "sugarglider", FRIENDS.sugarglider.face, [0, 1.25], [-8, 64]],
+    ["the dark end of Suki's tail", "sugarglider", FRIENDS.sugarglider.stripe, [0.68, 0.95], [-130, -50], 0.3],
+    ["Amelia's breast", "goose", FRIENDS.goose.breast, [0, 0.5]],
+    ["the white of Marco's face", "macaw", FRIENDS.macaw.face, [0.2, 1.37], [-15, 100]],
+    ["Quinn's tummy", "quokka", FRIENDS.quokka.belly, [0, 0.42], [-50, 40]],
+    ["Quinn's full cheeks", "quokka", FRIENDS.quokka.face, [0.2, 1.15], [-80, 20]],
+    ["Yasmin's face", "yak", FRIENDS.yak.face, [0.15, 1.36], [-60, 20]],
+    ["the dark ends of Yasmin's horns", "yak", FRIENDS.yak.hornTip, [0.63, 1.92], [-140, -60], 0.2],
+    ["Rufus's tummy", "rhino", FRIENDS.rhino.belly, [0, 0.5], [-150, -30]],
+  ] as const)("end in a smooth line where one colour meets another: %s", (_, who, color, at, range?: readonly [number, number], far?: number) => {
+    expect(teeth(ALL[who].body, color, at, range, far)).toBeLessThan(40);
+  });
+
   it("leave the yellow of a buttercup to Buttercup", () => {
     for (const [who, piece] of Object.entries({ ...WHOLE, glider: buildGlider() })) expect(share(piece, (colour) => apart(colour, BUTTERCUP) < 0.1), who).toBeLessThan(0.02);
   });
@@ -189,6 +231,15 @@ describe("the friends of Skylark Airfield", () => {
     expect(Math.sign(middle(letters).x)).toBe(Math.sign(middle(bag).x));
     // A cap to the eyes, not a hat box: it hides neither his eyes nor his beak.
     expect(Math.min(...cap.map((p) => p.y))).toBeGreaterThan(rig.eyes[1] + 0.06);
+  });
+
+  it("sit Stefan's cap over his forehead: nothing of his head looks out between its band and its peak", () => {
+    const c = FRIENDS.stork;
+    for (let x = -0.18; x < 0.19; x += 0.03) {
+      const down = Array.from({ length: 140 }, (_, i) => seen(ALL.stork.body, [x, 2.42 - i * 0.002, 0]));
+      expect(down, x.toFixed(2)).toContain(c.visor);
+      expect(down.slice(0, down.lastIndexOf(c.visor)), x.toFixed(2)).not.toContain(c.body);
+    }
   });
 
   it("spread Suki's arms, and between each of them and her side the skin she sails on, down to her ankles", () => {
@@ -305,6 +356,15 @@ describe("the friends of Skylark Airfield", () => {
     expect(bounds(tail).max.y - bounds(tail).min.y).toBeGreaterThan(0.35);
     expect(bounds(tail).min.y).toBeLessThan(0.2);
     expect(rig.eyes[1]).toBeGreaterThan(1.2);
+  });
+
+  it.each([
+    ["red over green", "macaw", FRIENDS.macaw.body, [0, -0.13], [-135, -55]],
+    ["green over blue", "macaw", FRIENDS.macaw.green, [-0.03, -0.3], [-130, -65]],
+    ["grey over its dark tip", "goose", FRIENDS.goose.body, [-0.05, -0.16], [-160, -80]],
+  ] as const)("lay the colours of a wing over one another in smooth lines: %s", (_, who, color, at, range) => {
+    // Seen from beside the bird, with its front to the right of the picture.
+    expect(teeth(ALL[who].arm.clone().rotateY(Math.PI / 2), color, at, range, 0.4)).toBeLessThan(40);
   });
 
   it("give Marco a big beak, pale above and dark below, that hooks over and ends round", () => {
@@ -439,7 +499,8 @@ describe("the friends of Skylark Airfield", () => {
       const up = Array.from({ length: 70 }, (_, i) => seen(body, [at[0], 0.36 + i * 0.01, at[1]], from)).filter((colour) => colour === c.vest || colour === c.band);
       expect(runs(up), from).toBeGreaterThanOrEqual(5);
     }
-    for (const across of [-0.16, 0, 0.16]) expect(seen(body, [across, 0.62, 0]), `${across}`).toBe(c.belly);
+    // Nothing but his pale tummy looks out of it in front, from one side of it to the other.
+    for (let x = -0.24; x < 0.25; x += 0.02) expect(seen(body, [x, 0.62, 0]), x.toFixed(2)).toBe(c.belly);
     for (const side of ["right", "left", "back"] as const) expect(under(body, c.vest, [0, 0.7, 0], side), side).toBeLessThan(0.07);
   });
 });
@@ -463,6 +524,18 @@ describe("a little glider", () => {
     expect(seen(glider, [0, middle(eyes).y + 0.05, 0])).toBe(c.stripe);
     expect(seen(glider, [0, middle(eyes).y, 0], "back")).toBe(c.stripe);
     expect(apart(c.fur, FRIENDS.sugarglider.fur)).toBeLessThan(0.15);
+  });
+
+  it("has a face, a tummy, rosy ears and a dark tail that end in smooth lines, and a shine in both eyes", () => {
+    expect(teeth(glider, c.face, [0, 0.36], [-160, -20], 0.15)).toBeLessThan(40);
+    expect(teeth(glider, c.belly, [0, 0.17], [0, 360], 0.12)).toBeLessThan(40);
+    for (const side of BOTH) {
+      const ear = bounds(onSide(paintedIn(glider, c.earInside), side)).getCenter(new THREE.Vector3());
+      expect(teeth(glider, c.earInside, [ear.x, ear.y], side > 0 ? [-20, 160] : [20, 200], 0.1)).toBeLessThan(40);
+      expect(onSide(paintedIn(glider, "#ffffff"), side).length).toBeGreaterThan(20);
+    }
+    // The tail from beside it: it is dark from one line on.
+    expect(teeth(glider.clone().rotateY(-Math.PI / 2), c.stripe, [0.26, 0.18], [-145, -80], 0.1)).toBeLessThan(40);
   });
 
   it("shows on every green of the island, and costs little", () => {

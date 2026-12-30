@@ -50,11 +50,14 @@ function edgeOf(geometry: THREE.BufferGeometry): THREE.Vector3[] {
   return loop.map((i) => new THREE.Vector3().fromBufferAttribute(geometry.attributes.position, i));
 }
 
+/** What looks out of a body, without its hem: all that is seen of it from in front. */
+const sheet = (body: Egg | Egg[], bump: Bump) => lookingOut(body, bump, "#ffffff", { hem: false });
+
 describe("what looks out of a body", () => {
   it.each(each)("ends in a smooth line, with no teeth: %s", (_, [body, bump]) => {
     // Where it goes over from one egg to the next there is a fold in the skin, and its edge follows that.
     const most = Array.isArray(body) ? 4 : 3;
-    const edge = edgeOf(lookingOut(body, bump, "#ffffff"));
+    const edge = edgeOf(sheet(body, bump));
     expect(edge.length).toBeGreaterThanOrEqual(10);
     const turns = edge.map((p, i) => {
       const before = p.clone().sub(edge[(i + edge.length - 1) % edge.length]).normalize();
@@ -66,7 +69,7 @@ describe("what looks out of a body", () => {
   });
 
   it.each(each)("has its edge close on the skin it looks out of: %s", (_, [body, bump]) => {
-    for (const p of edgeOf(lookingOut(body, bump, "#ffffff"))) {
+    for (const p of edgeOf(sheet(body, bump))) {
       const out = Math.min(...several(body).map((egg) => inEgg(egg, p).length() - 1));
       expect(out).toBeGreaterThan(0);
       expect(out).toBeLessThan(0.03);
@@ -74,7 +77,7 @@ describe("what looks out of a body", () => {
   });
 
   it.each(each)("is nowhere hidden under that skin: %s", (_, [body, bump]) => {
-    for (const [a, b, c] of trianglesOf(lookingOut(body, bump, "#ffffff"))) {
+    for (const [a, b, c] of trianglesOf(sheet(body, bump))) {
       for (const [i, j] of [[1, 1], [2, 2], [1, 4], [4, 1], [3, 3], [0, 3], [3, 0], [3, 2]]) {
         const p = a.clone().multiplyScalar(6 - i - j).addScaledVector(b, i).addScaledVector(c, j).divideScalar(6);
         expect(outside(body, p)).toBeGreaterThan(0);
@@ -83,7 +86,7 @@ describe("what looks out of a body", () => {
   });
 
   it.each(each)("shows all of the bump that a ball in the same place would show: %s", (_, [body, bump]) => {
-    const mesh = new THREE.Mesh(lookingOut(body, bump, "#ffffff"), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    const mesh = new THREE.Mesh(sheet(body, bump), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
     const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(bump.turn ?? [0, 0, 0])));
     const corners = ball(1, 3).attributes.position;
     const places = Array.from({ length: corners.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(corners, i).multiply(new THREE.Vector3(...bump.radii)).applyQuaternion(turn).add(new THREE.Vector3(...bump.centre)));
@@ -102,7 +105,7 @@ describe("what looks out of a body", () => {
   });
 
   it.each(each)("faces outwards everywhere, in its winding and in its light: %s", (_, [body, bump]) => {
-    const geometry = lookingOut(body, bump, "#ffffff");
+    const geometry = sheet(body, bump);
     const inside = new THREE.Vector3(...bump.centre);
     const { normal } = geometry.attributes;
     const index = geometry.index!;
@@ -130,7 +133,7 @@ describe("what looks out of a body", () => {
 });
 
 describe("a pale tummy painted on a body", () => {
-  const tummy = patch(BODY, placeAt(BODY, 0, 0.66), 0.38, 0.44, "#f3d9b8", { sides: 20, rings: 4 });
+  const tummy = patch(BODY, placeAt(BODY, 0, 0.66), 0.38, 0.44, "#f3d9b8", { sides: 20, rings: 4, hem: false });
 
   it("ends in an even oval, as wide and as high as it was asked for along the skin", () => {
     const edge = edgeOf(tummy);
@@ -153,6 +156,52 @@ describe("a pale tummy painted on a body", () => {
         expect(outside(BODY, p)).toBeGreaterThan(0);
         expect(inEgg(BODY, p).length()).toBeLessThan(1.02);
       }
+    }
+  });
+});
+
+describe("the hem of what is painted on a body or looks out of it", () => {
+  const TUMMY = { sides: 20, rings: 4 };
+  const HEMMED: Record<string, [Egg | Egg[], (hem?: false) => THREE.BufferGeometry]> = {
+    "a painted tummy": [BODY, (hem) => patch(BODY, placeAt(BODY, 0, 0.66), 0.38, 0.44, "#f3d9b8", { ...TUMMY, hem })],
+    "a spot, slightly turned": [HEAD, (hem) => patch(HEAD, [0.7, 0.2], 0.08, 0.05, "#7a4a2a", { spin: 0.4, hem })],
+    "a cheek": [HEAD, (hem) => lyingOn(HEAD, 0.28, 1.5, 0.08, "#ff9db6", { hem: hem ?? true })],
+    ...Object.fromEntries(each.map(([name, [body, bump]]) => [`${name} that looks out`, [body, (hem?: false) => lookingOut(body, bump, "#ffffff", { hem })] as const])),
+  };
+  const hemmed = Object.entries(HEMMED);
+
+  it.each(hemmed)("goes down into the body all round: %s", (_, [body, build]) => {
+    for (const p of edgeOf(build())) expect(outside(body, p)).toBeLessThan(-0.015);
+  });
+
+  it.each(hemmed)("lets nobody look in under the edge from beside it: %s", (_, [body, build]) => {
+    // Once with the hem and once without, so that it is known to be the hem that closes the gap.
+    const closed = [build(), build(false)].map((geometry) => {
+      const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+      const edge = edgeOf(build(false));
+      const middle = edge.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(edge.length);
+      return edge.filter((p, i) => {
+        const next = edge[(i + 1) % edge.length];
+        const half = p.clone().add(next).divideScalar(2);
+        const { centre, radii } = several(body).reduce((a, b) => (inEgg(a, half).length() <= inEgg(b, half).length() ? a : b));
+        const up = new THREE.Vector3((half.x - centre[0]) / radii[0] ** 2, (half.y - centre[1]) / radii[1] ** 2, (half.z - centre[2]) / radii[2] ** 2).normalize();
+        const inwards = middle.clone().sub(half).projectOnPlane(up).normalize();
+        // A hair under the edge, coming from outside, level with the skin.
+        const from = half.clone().addScaledVector(up, -0.003).addScaledVector(inwards, -0.02);
+        return new THREE.Raycaster(from, inwards, 0, 0.03).intersectObject(mesh).length > 0;
+      }).length / edge.length;
+    });
+    expect(closed).toEqual([1, 0]);
+  });
+
+  it.each(hemmed)("has the colour and the light of the edge it hangs from, and costs two triangles for each corner of it: %s", (_, [, build]) => {
+    const [whole, bare] = [build(), build(false)];
+    const corners = edgeOf(bare).length;
+    expect(whole.index!.count / 3).toBe(bare.index!.count / 3 + corners * 2);
+    const { position, normal, color } = whole.attributes;
+    expect(position.count).toBe(bare.attributes.position.count + corners);
+    for (let i = position.count - corners; i < position.count; i++) {
+      for (const own of [normal, color]) expect([own.getX(i), own.getY(i), own.getZ(i)]).toEqual([own.getX(i - corners), own.getY(i - corners), own.getZ(i - corners)]);
     }
   });
 });
