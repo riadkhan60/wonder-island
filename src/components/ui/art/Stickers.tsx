@@ -2917,6 +2917,18 @@ export function BalloonSticker({ className }: StickerProps) {
   );
 }
 
+/** The balloon with Milo in its basket, waving over the edge. */
+export function MiloAloftSticker({ className }: StickerProps) {
+  return (
+    <Sticker className={className}>
+      <Balloon />
+      <MiloHimself x={24} y={36.2} size={0.62} />
+      <path d="M18.5 39.5h11v4.3a2.2 2.2 0 0 1-2.2 2.2h-6.6a2.2 2.2 0 0 1-2.2-2.2Z" fill="#d9a066" />
+      <path d="M18.5 41.3h11" fill="none" stroke="#b97f4a" strokeWidth="1.4" />
+    </Sticker>
+  );
+}
+
 /** Milo standing up out of an open book, for the storybook. */
 export function StorybookSticker({ className }: StickerProps) {
   return (
@@ -3819,23 +3831,25 @@ const BADGE_ART: Record<BadgeId, { tone: string; art: ReactNode }> = {
 
 interface BadgeStickerProps {
   id: BadgeId;
-  /** Stickers not yet earned are shown as an empty outline. */
+  /** A sticker not yet earned shows its own shape in pale grey. */
   earned?: boolean;
+  /** It has just been won, and flies into the sticker book as its card goes. */
+  won?: boolean;
   className?: string;
 }
 
 /** A round sticker for the sticker book. */
-export function BadgeSticker({ id, earned = true, className }: BadgeStickerProps) {
-  if (!earned) {
+export function BadgeSticker({ id, earned = true, won, className }: BadgeStickerProps) {
+  const { tone, art } = BADGE_ART[id] ?? { tone: "", art: null };
+  if (!art) {
     return (
       <span className={cx("badge badge--empty", className)} aria-hidden="true">
         ?
       </span>
     );
   }
-  const { tone, art } = BADGE_ART[id];
   return (
-    <span className={cx("badge", className)} style={{ backgroundColor: tone }} aria-hidden="true">
+    <span className={cx("badge", !earned && "badge--waiting", className)} data-won={won ? "" : undefined} style={earned ? { backgroundColor: tone } : undefined} aria-hidden="true">
       <Sticker>{art}</Sticker>
     </span>
   );

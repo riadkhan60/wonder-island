@@ -454,6 +454,26 @@
     box-shadow: none;
   }
 
+  /* One on its way from its card into the book: see `flyIntoBook`. Under the next card, over all the rest. */
+  .badge--flying {
+    position: fixed;
+    z-index: 102;
+    margin: 0;
+    pointer-events: none;
+  }
+
+  /* A sticker still to come: its own shape, in pale grey. */
+  .badge--waiting {
+    border-color: transparent;
+    background: rgb(255 255 255 / 0.75);
+    box-shadow: none;
+  }
+
+  .badge--waiting svg {
+    filter: grayscale(1) contrast(0.55) brightness(1.25);
+    opacity: 0.6;
+  }
+
   /* How-to-play hints: a key or symbol, then what it does. */
   .hints {
     display: flex;

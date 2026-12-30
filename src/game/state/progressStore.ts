@@ -1,10 +1,11 @@
 /**
- * Saved progress, the world Milo is in, and what has been read in the
- * storybook. Kept in the browser on this device only (see deviceStorage).
+ * Saved progress, the world Milo is in, what has been read in the storybook,
+ * and which stickers are new in the sticker book. Kept in the browser on this device only (see deviceStorage).
  */
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { createProgress, describeRewards, hasStarted, type Progress, type RewardEvent } from "@/game/logic/progression";
+import { createProgress, describeRewards, earnedBadges, hasStarted, type BadgeId, type Progress, type RewardEvent } from "@/game/logic/progression";
+import { NO_NEWS, newsFrom, sanitizeNews, wasLookedAt, wasTouched, type BookPage, type StickerNews } from "@/game/logic/stickerBook";
 import { NEW_BOOK, markRead, openAt, sanitizeBook, type Book } from "@/game/storybook/marks";
 import { WORLD_IDS, type World, type WorldId } from "@/game/world/types";
 import { getWorld, setActiveWorld } from "@/game/world/worlds";
@@ -18,6 +19,8 @@ export interface Adventure {
   world: WorldId;
   /** Which stories have been read, and at which page the storybook was closed. */
   book: Book;
+  /** Which stickers nobody has looked at or touched yet. */
+  news: StickerNews;
 }
 
 interface ProgressState extends Adventure {
@@ -31,6 +34,10 @@ interface ProgressState extends Adventure {
   readStory: (who: string) => void;
   /** The storybook is open at the page about `who`, and opens there the next time. */
   openBookAt: (who: string) => void;
+  /** The sticker book is open at this page. */
+  lookAtStickers: (page: BookPage) => void;
+  /** A sticker in the book has been touched. */
+  touchSticker: (id: BadgeId) => void;
   /** Starts a new adventure. What there was of the old one is put aside. */
   reset: () => void;
   /** Goes on with the adventure that was put aside, and puts the present one aside in its place. */
@@ -41,20 +48,20 @@ interface SavedState {
   progress?: unknown;
   world?: unknown;
   book?: unknown;
+  news?: unknown;
   aside?: unknown;
 }
 
-const NEW_ADVENTURE = (): Adventure => ({ progress: createProgress(), world: "forest", book: NEW_BOOK });
+const NEW_ADVENTURE = (): Adventure => ({ progress: createProgress(), world: "forest", book: NEW_BOOK, news: NO_NEWS });
 
 /** What to put aside when another adventure takes the place of this one: nothing where nothing has happened in it. */
-const worthKeeping = ({ progress, world, book }: Adventure): Adventure | null => (hasAnythingSaved({ progress, book }) ? { progress, world, book } : null);
+const worthKeeping = ({ progress, world, book, news }: Adventure): Adventure | null => (hasAnythingSaved({ progress, book }) ? { progress, world, book, news } : null);
 
 /** Saves are rebuilt field by field, so a damaged or old save can never break the game. */
-const readAdventure = (saved: SavedState): Adventure => ({
-  progress: sanitizeProgress(saved.progress),
-  world: sanitizeWorld(saved.world),
-  book: sanitizeBook(saved.book),
-});
+function readAdventure(saved: SavedState): Adventure {
+  const progress = sanitizeProgress(saved.progress);
+  return { progress, world: sanitizeWorld(saved.world), book: sanitizeBook(saved.book), news: sanitizeNews(saved.news, earnedBadges(progress)) };
+}
 
 /** While the save is read again in the middle of a game: the island where Milo is, and stays. */
 let staysOn: WorldId | null = null;
@@ -68,8 +75,10 @@ export const useProgressStore = create<ProgressState>()(
         const before = get().progress;
         const after = change(before);
         if (after === before) return [];
-        set({ progress: after });
-        return describeRewards(before, after);
+        const rewards = describeRewards(before, after);
+        const won = rewards.flatMap((reward) => (reward.type === "badge" ? [reward.badge] : []));
+        set({ progress: after, news: newsFrom(get().news, won) });
+        return rewards;
       },
       travel: (world) => set({ world }),
       readStory: (who) => {
@@ -82,6 +91,16 @@ export const useProgressStore = create<ProgressState>()(
         const open = openAt(book, who);
         if (open !== book) set({ book: open });
       },
+      lookAtStickers: (page) => {
+        const { news } = get();
+        const seen = wasLookedAt(news, page);
+        if (seen !== news) set({ news: seen });
+      },
+      touchSticker: (id) => {
+        const { news } = get();
+        const touched = wasTouched(news, id);
+        if (touched !== news) set({ news: touched });
+      },
       reset: () => set((now) => ({ ...NEW_ADVENTURE(), aside: worthKeeping(now) ?? now.aside })),
       bringBack: () => set((now) => (now.aside ? { ...now.aside, aside: worthKeeping(now) } : now)),
     }),
@@ -89,7 +108,7 @@ export const useProgressStore = create<ProgressState>()(
       name: PROGRESS_STORAGE_KEY,
       version: SAVE_VERSION,
       storage: createJSONStorage(() => deviceStorage),
-      partialize: ({ progress, world, book, aside }) => ({ progress, world, book, aside }),
+      partialize: ({ progress, world, book, news, aside }) => ({ progress, world, book, news, aside }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as SavedState;
         const adventure = readAdventure(saved);

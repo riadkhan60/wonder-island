@@ -20,9 +20,10 @@ interface ModalProps {
   canDismiss?: () => boolean;
   /**
    * Called once the card has closed. `choice` is the value of the button that
-   * closed it, or "" when it was dismissed without choosing.
+   * closed it, or "" when it was dismissed without choosing; `leaving` is the
+   * copy of the card that is just fading away, if it has one.
    */
-  onClose: (choice: string) => void;
+  onClose: (choice: string, leaving?: HTMLElement | null) => void;
   wide?: boolean;
   className?: string;
   children: ReactNode;
@@ -79,8 +80,7 @@ export function Modal({ titleId, dismiss = "any", canDismiss, onClose, wide, cla
         const choice = dialog.returnValue;
         // Esc leaves no value, and browsers differ on clearing the old one.
         dialog.returnValue = "";
-        leaveSoftly(dialog);
-        onClose(choice);
+        onClose(choice, leaveSoftly(dialog));
       }}
     >
       {children}

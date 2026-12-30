@@ -1,0 +1,917 @@
+/*
+ * Milo's sticker book: an album with a page for each island, on paper of that
+ * island's colour. Held upright, the stickers fill the page and what is said
+ * of them stands between the two arrows; sideways that has the left page.
+ */
+
+@layer components {
+  .sheet--stickers {
+    inline-size: min(46rem, calc(100vw - 2 * (0.7rem + max(var(--safe-left), var(--safe-right)))));
+    block-size: min(64rem, calc(100dvh - 2 * (0.7rem + max(var(--safe-top), var(--safe-bottom)))));
+    padding: 0;
+  }
+
+  /* The cover, which is seen all round the paper. */
+  .stickerbook {
+    --tone: #ffd9a8;
+    --cover: #ff8a73;
+    --paper: #fff8ea;
+    --line: rgb(43 42 94 / 0.14);
+
+    position: relative;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    block-size: 100%;
+    padding: 0.7rem;
+    border-radius: 2rem;
+    background: var(--cover);
+    box-shadow:
+      0 10px 0 var(--color-coral-deep),
+      0 26px 44px rgb(var(--shadow-ink) / 0.42);
+  }
+
+  .stickerbook__spread {
+    display: grid;
+    grid-template:
+      "strip strip strip" auto
+      "head head head" auto
+      "page page page" minmax(0, 1fr)
+      "back said next" auto / auto minmax(0, 1fr) auto;
+    border-radius: 1.4rem;
+    background: var(--paper);
+    background: linear-gradient(color-mix(in srgb, var(--tone) 58%, #fff), color-mix(in srgb, var(--tone) 26%, #fff));
+    overflow: clip;
+  }
+
+  /* It only says which part of the book a finger can sweep over: its three parts stand in the spread themselves. */
+  .stickerbook__paper {
+    display: contents;
+  }
+
+  /* ------------------------------------------------------------------------
+   * The small pictures of all pages
+   * --------------------------------------------------------------------- */
+  .stickerbook__strip {
+    grid-area: strip;
+    display: flex;
+    justify-content: safe center;
+    gap: 0.1rem;
+    margin-inline-end: 3.4rem;
+    padding: 0.45rem 0.9rem 0.3rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    touch-action: pan-x;
+    mask-image: linear-gradient(to right, transparent, #000 0.9rem calc(100% - 0.9rem), transparent);
+  }
+
+  .stickerbook__tab {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 3.75rem;
+    block-size: 4.1rem;
+    padding: 0 0 0.5rem;
+    border: 0;
+    border-radius: 1.1rem;
+    background: transparent;
+    cursor: pointer;
+    transition: translate 80ms ease-out;
+  }
+
+  .stickerbook__tab > :is(.sticker, .face) {
+    inline-size: 2.9rem;
+    block-size: 2.9rem;
+  }
+
+  @media (hover: hover) {
+    .stickerbook__tab:hover {
+      background: rgb(255 255 255 / 0.6);
+    }
+  }
+
+  .stickerbook__tab:active {
+    translate: 0 3px;
+  }
+
+  /* The row cuts off whatever sticks out of it, so the ring goes round inside. */
+  .stickerbook__tab:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .stickerbook__tab::after {
+    content: "";
+    position: absolute;
+    inset-block-end: 0.1rem;
+    inset-inline: 0.7rem;
+    border-block-end: 5px solid transparent;
+    border-radius: 99px;
+  }
+
+  .stickerbook__tab[aria-selected="true"]::after {
+    border-color: var(--color-coral-deep);
+  }
+
+  .stickerbook__tab[data-closed] > .sticker {
+    filter: grayscale(1);
+    opacity: 0.5;
+  }
+
+  .stickerbook__tab[data-new]::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 0.15rem;
+    inset-inline-end: 0.2rem;
+    inline-size: 1rem;
+    block-size: 1rem;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: var(--color-sun-deep);
+  }
+
+  /* ------------------------------------------------------------------------
+   * Whose page it is
+   * --------------------------------------------------------------------- */
+  .stickerbook__head {
+    grid-area: head;
+    display: flex;
+    align-items: center;
+    justify-self: center;
+    gap: 0.8rem;
+    max-inline-size: 100%;
+    padding: 0.35rem 1.1rem;
+    border: 0;
+    border-radius: 1.4rem;
+    background: transparent;
+    color: var(--color-ink);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+
+  .stickerbook__head:active {
+    scale: 0.98;
+  }
+
+  .stickerbook__picture {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 5rem;
+    block-size: 5rem;
+  }
+
+  .stickerbook__view {
+    display: grid;
+    place-items: center;
+    inline-size: 82%;
+    block-size: 82%;
+    border-radius: 50%;
+    background: var(--tone);
+  }
+
+  .stickerbook__view > .sticker {
+    inline-size: 82%;
+    block-size: 82%;
+  }
+
+  .stickerbook__view > .face {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .stickerbook__head[data-closed] .stickerbook__view {
+    filter: grayscale(1);
+    opacity: 0.55;
+  }
+
+  .stickerbook__ring {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    fill: none;
+    stroke: rgb(43 42 94 / 0.13);
+    stroke-width: 3.4;
+  }
+
+  .stickerbook__ring [data-filled] {
+    stroke: var(--color-leaf-deep);
+    stroke-linecap: round;
+  }
+
+  .stickerbook__title {
+    display: grid;
+    gap: 0.3rem;
+    min-inline-size: 0;
+  }
+
+  .stickerbook__name {
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .stickerbook__counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.5rem;
+  }
+
+  .stickerbook__counts > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.1rem 0.65rem;
+    border-radius: 99px;
+    background: #fff;
+    font-size: 1.1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .stickerbook__stars .sticker {
+    inline-size: 1.4rem;
+    block-size: 1.4rem;
+  }
+
+  /* ------------------------------------------------------------------------
+   * The page and its stickers
+   * --------------------------------------------------------------------- */
+  .stickerbook__page {
+    grid-area: page;
+    padding: 0.5rem 0.9rem 2rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(43 42 94 / 0.3) transparent;
+    mask-image: linear-gradient(transparent, #000 0.5rem calc(100% - 1.5rem), transparent);
+  }
+
+  .stickerbook__page:focus-visible {
+    outline-offset: -4px;
+    border-radius: 1.4rem;
+  }
+
+  .stickerbook__stickers,
+  .stickerbook__clues,
+  .stickerbook__guests {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .stickerbook__stickers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+    gap: 0.3rem 0.2rem;
+  }
+
+  .stickerbook__page > .level-card + .stickerbook__stickers {
+    margin-block-start: 1rem;
+  }
+
+  .stickerbook__spot {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 0.3rem;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0.4rem 0.2rem 0.5rem;
+    border: 0;
+    border-radius: 1.3rem;
+    background: transparent;
+    color: var(--color-ink-soft);
+    font: 600 1.02rem / 1.12 var(--font-sans);
+    text-align: center;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+
+  .stickerbook__spot[data-earned] {
+    color: var(--color-ink);
+  }
+
+  .stickerbook__spot:focus-visible {
+    outline-offset: -3px;
+  }
+
+  @media (hover: hover) {
+    .stickerbook__spot:hover {
+      background: rgb(255 255 255 / 0.5);
+    }
+  }
+
+  .stickerbook__sticker {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 5.6rem;
+    block-size: 5.6rem;
+  }
+
+  .stickerbook__sticker .badge {
+    inline-size: 100%;
+    block-size: 100%;
+    border-width: 5px;
+  }
+
+  /* Stuck on by a child's hand: none of them quite straight. */
+  .stickerbook__stickers li:nth-child(3n + 1) .badge:not(.badge--waiting) {
+    rotate: -4deg;
+  }
+
+  .stickerbook__stickers li:nth-child(3n) .badge:not(.badge--waiting) {
+    rotate: 5deg;
+  }
+
+  .stickerbook__sticker .badge--waiting {
+    inline-size: 84%;
+    block-size: 84%;
+    border-width: 0;
+  }
+
+  /* The newest one shines until it is touched: a wide soft light behind it that comes and goes. */
+  .stickerbook__spot[data-fresh] .stickerbook__sticker::before {
+    content: "";
+    position: absolute;
+    inset: -0.85rem;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #ffc21a 76%, rgb(255 194 26 / 0));
+  }
+
+  .stickerbook__heading {
+    margin: 1.2rem 0 0.5rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Where to look: each clue is a button that says it
+   * --------------------------------------------------------------------- */
+  .stickerbook__clues {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 0.6rem;
+  }
+
+  .stickerbook__clue {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.6rem;
+    inline-size: 100%;
+    min-block-size: 3.75rem;
+    margin-block-end: 4px;
+    padding: 0.35rem 0.6rem;
+    border: 3px solid #fff;
+    border-radius: 1.25rem;
+    background: #fff;
+    color: var(--color-ink);
+    font: 600 1.1rem / 1.2 var(--font-sans);
+    text-align: start;
+    box-shadow: 0 4px 0 rgb(var(--shadow-ink) / 0.2);
+    cursor: pointer;
+    touch-action: pan-y;
+    transition:
+      translate 80ms ease-out,
+      box-shadow 80ms ease-out;
+  }
+
+  .stickerbook__clue:active {
+    translate: 0 3px;
+    box-shadow: 0 1px 0 rgb(var(--shadow-ink) / 0.2);
+  }
+
+  .stickerbook__clue[data-found] {
+    background: #dcf5d6;
+  }
+
+  .stickerbook__clue .sticker {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+  }
+
+  .stickerbook__hint {
+    text-wrap: pretty;
+  }
+
+  .stickerbook__mark {
+    display: grid;
+    place-items: center;
+    inline-size: 2.1rem;
+    block-size: 2.1rem;
+    border-radius: 50%;
+    background: var(--color-leaf-deep);
+    color: #fff;
+  }
+
+  .stickerbook__mark[data-speaker] {
+    background: var(--color-sun);
+    color: var(--color-ink);
+  }
+
+  .stickerbook__mark .icon {
+    inline-size: 1.35rem;
+    block-size: 1.35rem;
+  }
+
+  .stickerbook__guests {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+
+  .stickerbook__guests .sticker {
+    display: block;
+    inline-size: 2.9rem;
+    block-size: 2.9rem;
+  }
+
+  .stickerbook__guests li:not([data-home]) .sticker {
+    filter: grayscale(1);
+    opacity: 0.4;
+  }
+
+  /* ------------------------------------------------------------------------
+   * What was touched, big: nothing on the page is ever covered by it
+   * --------------------------------------------------------------------- */
+  .stickerbook__said {
+    grid-area: said;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-block-size: 6.4rem;
+    padding: 0.3rem 0.4rem calc(0.5rem + var(--drop, 0px));
+    line-height: 1.18;
+    text-wrap: pretty;
+  }
+
+  .stickerbook__said p {
+    display: grid;
+    gap: 0.1rem;
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .stickerbook__said b {
+    font-size: 1.2em;
+    font-weight: 700;
+  }
+
+  .stickerbook__said:not([data-touched]) p {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-ink-soft);
+    font-size: 1.25rem;
+    text-align: center;
+  }
+
+  .stickerbook__said p .icon {
+    flex: none;
+    inline-size: 1.6rem;
+    block-size: 1.6rem;
+  }
+
+  .stickerbook__said > :is(.badge, .sticker) {
+    inline-size: 4rem;
+    block-size: 4rem;
+  }
+
+  /* ------------------------------------------------------------------------
+   * The buttons
+   * --------------------------------------------------------------------- */
+  .stickerbook__turn {
+    align-self: center;
+    min-block-size: 4.25rem;
+    min-inline-size: 4.25rem;
+    margin-block: 0.35rem 1rem;
+    touch-action: manipulation;
+  }
+
+  .stickerbook__turn--back {
+    grid-area: back;
+    margin-inline-start: 0.9rem;
+  }
+
+  .stickerbook__turn--next {
+    grid-area: next;
+    margin-inline-end: 0.9rem;
+  }
+
+  .stickerbook__close {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: -0.7rem;
+    inset-inline-end: -0.7rem;
+  }
+
+  /* A tablet held upright: four big ones to a row, as many as fill it. */
+  @media (min-width: 40.01rem) and (max-aspect-ratio: 5/4) {
+    .stickerbook__stickers {
+      grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+      gap: 0.8rem 0.4rem;
+    }
+
+    .stickerbook__sticker {
+      inline-size: 7.5rem;
+      block-size: 7.5rem;
+    }
+
+    .stickerbook__spot {
+      font-size: 1.2rem;
+    }
+
+    .stickerbook__said p {
+      font-size: 1.35rem;
+    }
+
+    .stickerbook__said > :is(.badge, .sticker) {
+      inline-size: 5rem;
+      block-size: 5rem;
+    }
+  }
+
+  /* Narrow phones: what is said has a line to itself over the arrows. */
+  @media (max-width: 26rem) and (max-aspect-ratio: 5/4) {
+    .stickerbook__spread {
+      grid-template:
+        "strip strip" auto
+        "head head" auto
+        "page page" minmax(0, 1fr)
+        "said said" auto
+        "back next" auto / minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .stickerbook__said {
+      min-block-size: 5.2rem;
+      padding: 0.3rem 0.9rem 0;
+    }
+
+    .stickerbook__turn {
+      min-block-size: 3.75rem;
+      min-inline-size: 6rem;
+      inline-size: calc(100% - 1.4rem);
+      border-radius: 1.5rem;
+      aspect-ratio: auto;
+      margin: 0.2rem 0.7rem 0.9rem;
+    }
+
+    .stickerbook__turn .icon {
+      inline-size: 2rem;
+      block-size: 2rem;
+    }
+
+    .stickerbook__picture {
+      inline-size: 4rem;
+      block-size: 4rem;
+    }
+
+    .stickerbook__name {
+      font-size: 1.4rem;
+    }
+
+    .stickerbook__stickers {
+      grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
+    }
+
+    .stickerbook__sticker {
+      inline-size: 5rem;
+      block-size: 5rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Two pages side by side, with a fold between them
+   * --------------------------------------------------------------------- */
+  @media (min-aspect-ratio: 5/4) {
+    .stickerbook__spread {
+      grid-template:
+        "strip strip" auto
+        "head page" auto
+        "said page" minmax(0, 1fr) / minmax(0, 9fr) minmax(0, 14fr);
+    }
+
+    .stickerbook__spread::after {
+      content: "";
+      grid-row: 2 / -1;
+      grid-column: 1;
+      justify-self: end;
+      inline-size: 5rem;
+      margin-inline-end: -2.5rem;
+      background: linear-gradient(to right, transparent, rgb(43 42 94 / 0.05) 28%, rgb(43 42 94 / 0.18) 49.6%, rgb(43 42 94 / 0.07) 50.4%, transparent 84%);
+      pointer-events: none;
+    }
+
+    .stickerbook__head,
+    .stickerbook__said {
+      flex-direction: column;
+      gap: 0.5rem;
+      text-align: center;
+    }
+
+    .stickerbook__head .stickerbook__counts,
+    .stickerbook__said p {
+      justify-content: center;
+    }
+
+    .stickerbook__said {
+      margin: 0.6rem 1.8rem 1.6rem 1.4rem;
+      padding: 0.8rem;
+      border-radius: 1.6rem;
+      background: rgb(255 255 255 / 0.65);
+      overflow-y: auto;
+    }
+
+    .stickerbook__said p {
+      font-size: 1.5rem;
+    }
+
+    .stickerbook__said:not([data-touched]) p {
+      font-size: 1.5rem;
+    }
+
+    .stickerbook__said > :is(.badge, .sticker) {
+      inline-size: 8rem;
+      block-size: 8rem;
+    }
+
+    .stickerbook__picture {
+      inline-size: 9rem;
+      block-size: 9rem;
+    }
+
+    .stickerbook__page {
+      padding-inline: 2.2rem 1.6rem;
+    }
+  }
+
+  /* A big window. */
+  @media (min-aspect-ratio: 5/4) and (min-height: 34.01rem) {
+    .sheet--stickers {
+      inline-size: min(78rem, calc(100vw - 2 * (2.4rem + max(var(--safe-left), var(--safe-right)))));
+      block-size: min(48rem, calc(100dvh - 3rem));
+    }
+
+    .stickerbook__stickers {
+      grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr));
+      gap: 0.6rem 0.4rem;
+    }
+
+    .stickerbook__sticker {
+      inline-size: 7rem;
+      block-size: 7rem;
+    }
+
+    .stickerbook__spot {
+      font-size: 1.15rem;
+    }
+
+    .stickerbook__name {
+      font-size: 2rem;
+    }
+
+    /* The arrows stick out at the sides of the book, where the hand is that turns the page. */
+    .stickerbook__turn {
+      position: absolute;
+      inset-block: 0;
+      block-size: 4.5rem;
+      margin: auto 0;
+    }
+
+    .stickerbook__turn--back {
+      inset-inline-start: -2.4rem;
+    }
+
+    .stickerbook__turn--next {
+      inset-inline-end: -2.4rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Phones: no cover to be seen, every bit of the screen is paper
+   * --------------------------------------------------------------------- */
+  @media (max-width: 40rem), (max-height: 34rem) {
+    .sheet--stickers {
+      inline-size: 100vw;
+      block-size: 100dvh;
+      margin: 0;
+    }
+
+    .stickerbook {
+      padding: 0;
+      border-radius: 0;
+      background: var(--paper);
+      box-shadow: none;
+    }
+
+    .stickerbook__spread {
+      padding: calc(var(--safe-top) - 0.75rem) calc(var(--safe-right) - 0.75rem) calc(var(--safe-bottom) - 0.75rem) calc(var(--safe-left) - 0.75rem);
+      border-radius: 0;
+    }
+
+    .stickerbook__strip {
+      margin-inline-end: 4.4rem;
+    }
+
+    .stickerbook__close {
+      inset-block-start: calc(var(--safe-top) - 0.45rem);
+      inset-inline-end: calc(var(--safe-right) - 0.3rem);
+    }
+  }
+
+  /* A phone held sideways: the arrows stand under the left page, one for each thumb. */
+  @media (min-aspect-ratio: 5/4) and (max-height: 34rem) {
+    .stickerbook__spread {
+      grid-template:
+        "strip strip strip" auto
+        "head head page" auto
+        "said said page" minmax(0, 1fr)
+        "back next page" auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 3.2fr);
+    }
+
+    .stickerbook__spread::after {
+      grid-column: 1 / 3;
+    }
+
+    .stickerbook__strip {
+      padding-block: 0.15rem 0;
+    }
+
+    .stickerbook__head {
+      flex-direction: row;
+      gap: 0.5rem;
+      padding: 0.1rem 1.6rem 0.1rem 0.6rem;
+      text-align: start;
+    }
+
+    .stickerbook__head .stickerbook__counts {
+      justify-content: start;
+    }
+
+    .stickerbook__picture {
+      inline-size: 3.6rem;
+      block-size: 3.6rem;
+    }
+
+    .stickerbook__name {
+      font-size: 1.2rem;
+    }
+
+    .stickerbook__counts > span {
+      padding-inline: 0.45rem;
+      font-size: 0.95rem;
+    }
+
+    .stickerbook__said {
+      flex-direction: row;
+      min-block-size: 0;
+      margin: 0.2rem 1.5rem 0.3rem 0.6rem;
+      padding: 0.35rem 0.5rem;
+      border-radius: 1.1rem;
+      text-align: start;
+    }
+
+    .stickerbook__said p,
+    .stickerbook__said:not([data-touched]) p {
+      font-size: 1.05rem;
+    }
+
+    .stickerbook__said > :is(.badge, .sticker) {
+      inline-size: 3.2rem;
+      block-size: 3.2rem;
+    }
+
+    .stickerbook__turn {
+      justify-self: stretch;
+      min-block-size: 3.75rem;
+      min-inline-size: 0;
+      margin: 0 0.3rem 0.7rem 0.6rem;
+      border-radius: 1.4rem;
+      aspect-ratio: auto;
+    }
+
+    .stickerbook__turn .icon {
+      inline-size: 1.9rem;
+      block-size: 1.9rem;
+    }
+
+    .stickerbook__turn--next {
+      margin-inline: 0.3rem 1.5rem;
+    }
+
+    .stickerbook__page {
+      padding-inline: 1.6rem 0.7rem;
+    }
+  }
+
+  /* The lowest windows: the left page is wider, for the longest clue has to stand on it whole. */
+  @media (min-aspect-ratio: 5/4) and (max-height: 23.99rem) {
+    .stickerbook__spread {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2.35fr);
+    }
+
+    .stickerbook__said {
+      gap: 0.4rem;
+      margin-block: 0 0.2rem;
+      padding: 0.2rem 0.4rem;
+      line-height: 1.1;
+    }
+
+    .stickerbook__said p {
+      font-size: 0.95rem;
+    }
+
+    .stickerbook__said b {
+      font-size: 1.1em;
+    }
+
+    .stickerbook__said > :is(.badge, .sticker) {
+      inline-size: 2.5rem;
+      block-size: 2.5rem;
+      border-width: 3px;
+    }
+  }
+
+  /* With a little more height, what was touched is shown big over its words. */
+  @media (min-aspect-ratio: 5/4) and (min-height: 24rem) and (max-height: 34rem) {
+    .stickerbook__said {
+      flex-direction: column;
+      gap: 0.3rem;
+      text-align: center;
+    }
+
+    .stickerbook__said > :is(.badge, .sticker) {
+      inline-size: 5rem;
+      block-size: 5rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * How it moves
+   * --------------------------------------------------------------------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .stickerbook {
+      transition:
+        scale 0.34s var(--ease-pop),
+        translate 0.34s var(--ease-pop);
+    }
+
+    .sheet--stickers[open] .stickerbook {
+      @starting-style {
+        scale: 0.9;
+        translate: 0 1.5rem;
+      }
+    }
+
+    .stickerbook[data-turned] :is(.stickerbook__head, .stickerbook__page) {
+      animation: stickerbook-turn 0.36s cubic-bezier(0.16, 0.84, 0.3, 1) backwards;
+    }
+
+    .stickerbook[data-turned="previous"] {
+      --from: -2.5rem;
+    }
+
+    .stickerbook__sticker[data-touched] {
+      animation: stickerbook-hop 0.55s var(--ease-bounce);
+    }
+
+    .stickerbook__spot[data-fresh] .stickerbook__sticker::before {
+      animation: stickerbook-shine 2.6s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes stickerbook-turn {
+    from {
+      opacity: 0;
+      translate: var(--from, 2.5rem) 0;
+    }
+  }
+
+  @keyframes stickerbook-hop {
+    from {
+      scale: 0.8;
+    }
+  }
+
+  @keyframes stickerbook-shine {
+    from {
+      opacity: 0.45;
+      scale: 0.92;
+    }
+  }
+}

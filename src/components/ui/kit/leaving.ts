@@ -25,10 +25,11 @@ const GONE_AFTER = 600;
 /**
  * Lets a card that has just closed go softly. The card itself is taken away
  * at once, so that the game goes on without waiting for it; what shrinks and
- * fades is a copy, which nothing can press and nobody hears of.
+ * fades is a copy, which nothing can press and nobody hears of. Returns that
+ * copy, if there is one.
  */
-export function leaveSoftly(dialog: HTMLDialogElement): void {
-  if (dialog.querySelector("canvas") || dialog.getElementsByTagName("*").length > LIGHT) return;
+export function leaveSoftly(dialog: HTMLDialogElement): HTMLElement | null {
+  if (dialog.querySelector("canvas") || dialog.getElementsByTagName("*").length > LIGHT) return null;
   const copy = document.createElement("div");
   copy.className = `${dialog.className} sheet--leaving`;
   copy.inert = true;
@@ -43,4 +44,5 @@ export function leaveSoftly(dialog: HTMLDialogElement): void {
     if (event.target === copy) remove();
   });
   window.setTimeout(remove, GONE_AFTER);
+  return copy;
 }

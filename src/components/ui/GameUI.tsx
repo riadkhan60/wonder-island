@@ -1,10 +1,6 @@
 "use client";
 
-import { useState } from "react";
 import { celebrationUp, useGameStore } from "@/game/state/gameStore";
-import type { Destination } from "@/game/chapter/chapter";
-import { getWorld } from "@/game/world/worlds";
-import { BalloonSticker, CloudSticker, StarSticker } from "./art/Stickers";
 import { FieldOverlay } from "./chapter/FieldOverlay";
 import { PartyOverlay } from "./chapter/PartyOverlay";
 import { SeaOverlay } from "./chapter/SeaOverlay";
@@ -28,51 +24,7 @@ import { SettingsPanel } from "./screens/SettingsPanel";
 import { StickerBook } from "./screens/StickerBook";
 import { WorldPicker } from "./screens/WorldPicker";
 import { StorybookPanel } from "./storybook/StorybookPanel";
-
-/** What the veil shows: the island waking up, or the balloon on its way somewhere. */
-type VeilPicture = "island" | Destination;
-
-/** In the last chapter Milo flies through a cloud, up to the sea, down to the party and over to the wide field. */
-const THROUGH_A_CLOUD = {
-  sea: { title: "Up through the clouds!", text: "Flying out over the wide sea…" },
-  party: { title: "Down through the clouds!", text: "Everybody is flying to the party…" },
-  field: { title: "Over to the big field!", text: "Everybody is coming to play…" },
-} as const;
-
-/**
- * Covers the canvas while a world is being built: when the game starts, and
- * during a balloon ride. Then it fades away.
- */
-function Veil({ show, flight }: { show: boolean; flight: Destination | null }) {
-  const wanted: VeilPicture = flight ?? "island";
-  // While the veil fades away it keeps the picture it had.
-  const [picture, setPicture] = useState<VeilPicture>(wanted);
-  if (show && picture !== wanted) setPicture(wanted);
-
-  return (
-    <div className="veil" data-hidden={show ? undefined : ""} role="status" aria-hidden={!show}>
-      {picture === "island" ? (
-        <>
-          <StarSticker className="veil__star" />
-          <p className="veil__title">Wonder Island</p>
-          <p className="veil__text">Waking up the island…</p>
-        </>
-      ) : picture === "sea" || picture === "party" || picture === "field" ? (
-        <>
-          <CloudSticker className="veil__star veil__star--balloon" />
-          <p className="veil__title">{THROUGH_A_CLOUD[picture].title}</p>
-          <p className="veil__text">{THROUGH_A_CLOUD[picture].text}</p>
-        </>
-      ) : (
-        <>
-          <BalloonSticker className="veil__star veil__star--balloon" />
-          <p className="veil__title">Up, up and away!</p>
-          <p className="veil__text">Flying to {getWorld(picture).name}…</p>
-        </>
-      )}
-    </div>
-  );
-}
+import { Veil } from "./Veil";
 
 /**
  * Everything that is not 3D: menus, the bar at the top, speech bubbles, touch

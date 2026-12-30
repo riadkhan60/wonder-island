@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { collectStar, createProgress } from "@/game/logic/progression";
 import type { Adventure } from "@/game/state/progressStore";
 import { NEW_BOOK, type Book } from "@/game/storybook/marks";
+import { NO_NEWS } from "@/game/logic/stickerBook";
 import { getWorld } from "@/game/world/worlds";
 import { asideInWords, ConfirmReset, GrownUpsPanel } from "./GrownUpsPanel";
 
@@ -35,6 +36,7 @@ const adventure = (stars: number, read: string[] = []): Adventure => ({
   progress: getWorld("forest").stars.slice(0, stars).reduce((p, star) => collectStar(p, star.id), createProgress()),
   world: "forest",
   book: { read, page: null },
+  news: NO_NEWS,
 });
 
 describe("starting over", () => {

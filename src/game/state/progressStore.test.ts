@@ -11,6 +11,7 @@ import {
   keepFlowers,
   startMission,
 } from "@/game/logic/progression";
+import { NO_NEWS } from "@/game/logic/stickerBook";
 import { activeWorld, getWorld } from "@/game/world/worlds";
 import { NEW_BOOK } from "@/game/storybook/marks";
 import { hasAnythingSaved, hasSavedProgress, useProgressStore } from "./progressStore";
@@ -20,7 +21,7 @@ const store = () => useProgressStore.getState();
 
 beforeEach(() => {
   localStorage.clear();
-  useProgressStore.setState({ progress: createProgress(), world: "forest", book: NEW_BOOK, aside: null });
+  useProgressStore.setState({ progress: createProgress(), world: "forest", book: NEW_BOOK, news: NO_NEWS, aside: null });
 });
 
 describe("the progress store", () => {
@@ -72,7 +73,7 @@ describe("the adventure that was put aside", () => {
   it("is what starting over leaves behind, whole, and comes back whole", () => {
     expect(store().aside).toBeNull();
     play();
-    const before = { progress: store().progress, world: store().world, book: store().book };
+    const before = { progress: store().progress, world: store().world, book: store().book, news: store().news };
     store().reset();
     expect(store().aside).toEqual(before);
 
@@ -121,7 +122,7 @@ describe("the adventure that was put aside", () => {
     store().reset();
     const kept = JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY)!);
     await useProgressStore.persist.rehydrate();
-    expect(store().aside).toEqual({ progress, world: "snow", book: { read: ["olive"], page: null } });
+    expect(store().aside).toEqual({ progress, world: "snow", book: { read: ["olive"], page: null }, news: { fresh: ["first-star"], unseen: true } });
 
     kept.state.aside = { progress: { snow: { stars: [star, "nobody"] } }, world: "nowhere", book: 7 };
     localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(kept));
@@ -199,6 +200,59 @@ describe("the storybook's marks", () => {
     store().reset();
     store().apply((p) => collectStar(p, getWorld("snow").stars[0].id));
     expect(hasAnythingSaved(store())).toBe(true);
+  });
+});
+
+describe("the new stickers", () => {
+  const star = () => store().apply((p) => collectStar(p, getWorld("snow").stars[0].id));
+
+  it("are kept from the moment they are won until they are touched, and with the save", async () => {
+    expect(store().news).toEqual(NO_NEWS);
+    star();
+    expect(store().news).toEqual({ fresh: ["first-star"], unseen: true });
+    // Another star brings no other sticker, and changes nothing about this one.
+    store().apply((p) => collectStar(p, getWorld("snow").stars[1].id));
+    await useProgressStore.persist.rehydrate();
+    expect(store().news).toEqual({ fresh: ["first-star"], unseen: true });
+    store().lookAtStickers("milo");
+    expect(store().news).toEqual({ fresh: ["first-star"], unseen: false });
+    store().touchSticker("first-star");
+    await useProgressStore.persist.rehydrate();
+    expect(store().news).toEqual(NO_NEWS);
+  });
+
+  it("are no reason to save again when nothing about them has changed", () => {
+    star();
+    store().lookAtStickers("milo");
+    const before = store();
+    store().lookAtStickers("milo");
+    store().lookAtStickers("snow");
+    store().touchSticker("duck-hero");
+    expect(store()).toBe(before);
+  });
+
+  it("are none in a save from before there was such a thing, and only such as have been won in a damaged one", async () => {
+    star();
+    const kept = JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY)!);
+    for (const [news, read] of [
+      [undefined, NO_NEWS],
+      [7, NO_NEWS],
+      [{ fresh: "first-star" }, NO_NEWS],
+      [{ fresh: ["duck-hero", "nobody", "first-star", "first-star"], unseen: "yes" }, { fresh: ["first-star"], unseen: false }],
+    ]) {
+      kept.state.news = news;
+      localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(kept));
+      await useProgressStore.persist.rehydrate();
+      expect(store().news).toEqual(read);
+    }
+  });
+
+  it("go with the adventure they were won in", () => {
+    star();
+    store().reset();
+    expect(store().news).toEqual(NO_NEWS);
+    store().bringBack();
+    expect(store().news.fresh).toEqual(["first-star"]);
   });
 });
 

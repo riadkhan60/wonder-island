@@ -54,10 +54,10 @@ module.exports = async (page, h) => {
         const card = top.querySelector('.sheet__card') || top;
         const [left, up, right, down] = box(card);
         if (left < 0 || right > w || down > hh || up < 0) faults.push(`the card is at ${[left, up, right, down]} in a window of ${w}x${hh}`);
-        // On the balloon's card the lower button is left out on purpose where the places need its room.
-        for (const button of [...top.querySelectorAll('.sheet__actions button')].filter((one) => one.getClientRects().length > 0)) {
+        // On the balloon's card the lower button is left out on purpose where the places need its room. The sticker book has arrows and a cross.
+        for (const button of [...top.querySelectorAll('.sheet__actions button, .stickerbook__turn, .stickerbook__close button')].filter((one) => one.getClientRects().length > 0)) {
           const [l, t, r, b] = box(button);
-          const words = button.textContent.trim();
+          const words = button.textContent.trim() || button.getAttribute('aria-label');
           if (l < 0 || t < 0 || r > w || b > hh - 2) faults.push(`"${words}" is at ${[l, t, r, b]}`);
           if (r - l < 44 || b - t < 40) faults.push(`"${words}" is only ${Math.round(r - l)} by ${Math.round(b - t)}`);
           const at = document.elementFromPoint((l + r) / 2, (t + b) / 2);

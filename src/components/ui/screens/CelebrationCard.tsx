@@ -3,11 +3,12 @@
 import { useId, type CSSProperties, type MouseEvent } from "react";
 import { BADGES } from "@/game/logic/progression";
 import { useGameStore, type QueuedCelebration } from "@/game/state/gameStore";
-import { BadgeSticker, BalloonSticker, FRIENDS_TONE, FriendsSticker, WorldSticker, worldTone } from "../art/Stickers";
+import { BadgeSticker, FRIENDS_TONE, FriendsSticker, MiloAloftSticker, WorldSticker, worldTone } from "../art/Stickers";
 import { LevelRing } from "../kit/Bits";
 import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
 import { Modal } from "../kit/Modal";
+import { flyIntoBook } from "../kit/flying";
 import { useArmed } from "../kit/useArmed";
 
 const CONFETTI_TONES = ["#ff6b6b", "#ffd43b", "#5fd068", "#4dabf7", "#9d7bff", "#f783ac"] as const;
@@ -34,9 +35,10 @@ export function CelebrationCard({ celebration }: { celebration: QueuedCelebratio
   // Stickers earned by the same deed, beyond what is already in the spotlight: a finished world shows its champion's sticker there.
   const badges = kind === "badge" ? celebration.badges.slice(1) : celebration.badges.filter((id) => kind !== "world-complete" || id !== `${world}-champion`);
 
-  const onClose = (choice: string) => {
+  const onClose = (choice: string, leaving?: HTMLElement | null) => {
     dismissCelebration();
     if (choice === "fly" && world) takeOff(world);
+    else flyIntoBook(leaving);
   };
   const holdUntilArmed = (event: MouseEvent<HTMLButtonElement>) => {
     if (!armed()) event.preventDefault();
@@ -64,12 +66,15 @@ export function CelebrationCard({ celebration }: { celebration: QueuedCelebratio
         <div className="party__prize">
           <span className="party__rays" aria-hidden="true" />
           {kind === "world-complete" && world ? (
-            <span className="badge badge--hero" style={{ backgroundColor: worldTone(world) }} aria-hidden="true">
+            <span className="badge badge--hero" data-won="" style={{ backgroundColor: worldTone(world) }} aria-hidden="true">
               <WorldSticker world={world} />
             </span>
-          ) : kind === "world-open" ? (
-            <span className="badge badge--hero" style={{ backgroundColor: "#bfe6ff" }} aria-hidden="true">
-              <BalloonSticker />
+          ) : kind === "world-open" && world ? (
+            <span className="party__isle">
+              <span className="badge badge--hero" style={{ backgroundColor: worldTone(world) }} aria-hidden="true">
+                <WorldSticker world={world} />
+              </span>
+              <MiloAloftSticker className="party__balloon" />
             </span>
           ) : kind === "chapter-open" ? (
             <span className="badge badge--hero" style={{ backgroundColor: FRIENDS_TONE }} aria-hidden="true">
@@ -78,7 +83,7 @@ export function CelebrationCard({ celebration }: { celebration: QueuedCelebratio
           ) : kind === "level-up" && level ? (
             <LevelRing level={level.level} fraction={1} className="level-ring--hero" />
           ) : (
-            celebration.badges[0] && <BadgeSticker id={celebration.badges[0]} className="badge--hero" />
+            celebration.badges[0] && <BadgeSticker id={celebration.badges[0]} won className="badge--hero" />
           )}
         </div>
 
@@ -93,7 +98,7 @@ export function CelebrationCard({ celebration }: { celebration: QueuedCelebratio
             <ul className="party__stickers" aria-label="New stickers">
               {badges.map((id) => (
                 <li key={id}>
-                  <BadgeSticker id={id} />
+                  <BadgeSticker id={id} won />
                   {BADGES[id].title}
                 </li>
               ))}

@@ -1,6 +1,5 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import { welcomeLine } from "@/game/logic/narration";
 import { computeXp, earnedBadges, levelProgress } from "@/game/logic/progression";
 import { gameEvents } from "@/game/state/events";
@@ -11,14 +10,7 @@ import { useTouchMode } from "../hooks/useTouchMode";
 import { KeyboardHints, LevelRing } from "../kit/Bits";
 import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
-
-/** The colours of the rainbow bridge, one per letter of the name. */
-const LETTER_TONES = ["#ff6b6b", "#ffa23f", "#ffd43b", "#5fd068", "#4dabf7", "#9d7bff", "#f783ac"] as const;
-
-const LOGO = (() => {
-  let index = 0;
-  return ["Wonder", "Island"].map((word) => [...word].map((char) => ({ char, index: index++ })));
-})();
+import { Logo } from "../kit/Logo";
 
 /** The title screen, laid over a slow flight around the world Milo is in. */
 export function MainMenu() {
@@ -43,23 +35,7 @@ export function MainMenu() {
       <div className="menu__lockup">
         {/* The name takes the height left over above the buttons, so they always fit on the screen. */}
         <div className="menu__brand">
-          <p className="logo">
-            <span className="sr-only">Wonder Island</span>
-            {LOGO.map((word, row) => (
-              <span key={row} className="logo__word" aria-hidden="true">
-                {word.map(({ char, index }) => (
-                  <span
-                    key={index}
-                    className="logo__letter"
-                    data-char={char}
-                    style={{ "--i": index, "--tone": LETTER_TONES[index % LETTER_TONES.length] } as CSSProperties}
-                  >
-                    {char}
-                  </span>
-                ))}
-              </span>
-            ))}
-          </p>
+          <Logo />
         </div>
         <p className="ribbon">{world.name}</p>
 

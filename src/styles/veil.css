@@ -1,0 +1,236 @@
+/*
+ * The veil over the island: while it wakes up, and while the balloon is on its
+ * way to another. The browser has much else to do then, so nothing on it moves
+ * but what can be moved without it: `translate`, `rotate` and `opacity`.
+ */
+
+@layer components {
+  .veil {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.4rem;
+    padding: 1.5rem;
+    background: linear-gradient(#bfe6ff, #e9f7ff 55%, #fff6e2);
+    color: var(--color-ink);
+    text-align: center;
+    overflow: clip;
+    pointer-events: auto;
+    transition:
+      opacity 500ms ease-out,
+      visibility 0s linear 0s;
+  }
+
+  .veil[data-hidden] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 500ms ease-out,
+      visibility 0s linear 500ms;
+  }
+
+  .veil__star {
+    inline-size: 6rem;
+    block-size: 6rem;
+  }
+
+  .veil__title {
+    margin: 0.6rem 0 0;
+    font-size: clamp(2.25rem, 8vmin, 3.5rem);
+    font-weight: 700;
+    line-height: 1.05;
+  }
+
+  .veil__text {
+    margin: 0;
+    color: var(--color-ink-soft);
+    font-size: 1.35rem;
+    font-weight: 500;
+  }
+
+  .veil__text--problem {
+    max-inline-size: 30ch;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  .veil > .logo {
+    position: relative;
+    margin-block-end: 1rem;
+    font-size: clamp(3.4rem, min(22vmin, 17vw), 9rem);
+  }
+
+  /* ------------------------------------------------------------------------
+   * The sky, and what drifts by in it
+   * --------------------------------------------------------------------- */
+  .veil--flight {
+    background: var(--sky);
+    background: linear-gradient(var(--sky), color-mix(in srgb, var(--sky) 45%, #fff));
+  }
+
+  .veil__sky {
+    position: absolute;
+    inset: 0;
+  }
+
+  .veil__cloud {
+    position: absolute;
+    inset-inline-start: 0;
+    inline-size: var(--wide);
+    fill: #fff;
+    opacity: 0.8;
+    translate: var(--at) 0;
+  }
+
+  .veil__cloud:nth-child(1) {
+    --wide: 9rem;
+    --at: 8vw;
+    inset-block-start: 9%;
+  }
+
+  .veil__cloud:nth-child(2) {
+    --wide: 13rem;
+    --at: 68vw;
+    inset-block-start: 20%;
+  }
+
+  .veil__cloud:nth-child(3) {
+    --wide: 7rem;
+    --at: 82vw;
+    inset-block-start: 66%;
+    opacity: 0.6;
+  }
+
+  .veil__cloud:nth-child(4) {
+    --wide: 15rem;
+    --at: -6vw;
+    inset-block-start: 74%;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Where it goes, and the balloon on its way there
+   * --------------------------------------------------------------------- */
+  .veil__stage {
+    position: relative;
+    display: grid;
+    --isle: clamp(8rem, 46vmin, 19rem);
+    margin-inline-start: calc(var(--isle) * 0.3);
+  }
+
+  .veil__isle {
+    display: grid;
+    place-items: center;
+    inline-size: var(--isle);
+    block-size: var(--isle);
+    border: clamp(6px, 1.6vmin, 12px) solid #fff;
+    border-radius: 50%;
+    background: var(--sky);
+    box-shadow: 0 0.5rem 0 rgb(var(--shadow-ink) / 0.16);
+  }
+
+  .veil__isle .sticker {
+    inline-size: 78%;
+    block-size: 78%;
+  }
+
+  .veil__balloon {
+    position: absolute;
+    inset-block-end: -6%;
+    inset-inline-start: calc(var(--isle) * -0.5);
+    inline-size: calc(var(--isle) * 0.78);
+    block-size: calc(var(--isle) * 0.78);
+  }
+
+  /* White under the words: on every sky they can be read. */
+  .veil__plate {
+    position: relative;
+    display: grid;
+    gap: 0.15rem;
+    margin-block-start: clamp(0.5rem, 3vmin, 1.5rem);
+    padding: 0.5rem 1.7rem 0.7rem;
+    border-radius: 1.8rem;
+    background: #fff;
+    box-shadow: 0 5px 0 rgb(var(--shadow-ink) / 0.16);
+  }
+
+  .veil__plate .veil__title {
+    margin: 0;
+    font-size: clamp(1.6rem, 7vmin, 3rem);
+  }
+
+  .veil__plate .veil__text {
+    font-size: clamp(1.15rem, 4vmin, 1.6rem);
+    text-wrap: balance;
+  }
+
+  /* ------------------------------------------------------------------------
+   * How it moves
+   * --------------------------------------------------------------------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .veil__star {
+      animation: veil-bob 1.4s ease-in-out infinite alternate;
+    }
+
+    .veil__balloon {
+      animation: veil-balloon 2.4s ease-in-out infinite alternate;
+    }
+
+    /* They come in at one side and leave at the other; each is somewhere on its way at once. */
+    .veil__cloud {
+      animation: veil-cloud 16s linear -9s infinite;
+    }
+
+    .veil__cloud:nth-child(1) {
+      animation-delay: -13s;
+    }
+
+    .veil__cloud:nth-child(2) {
+      animation-duration: 12s;
+      animation-delay: -4.5s;
+    }
+
+    .veil__cloud:nth-child(3) {
+      animation-duration: 21s;
+      animation-delay: -5.5s;
+    }
+
+    /* It stops where it is while the veil fades away, and costs nothing once that has gone. */
+    .veil[data-hidden] * {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes veil-balloon {
+    from {
+      translate: -4% 5%;
+      rotate: -4deg;
+    }
+    to {
+      translate: 5% -6%;
+      rotate: 4deg;
+    }
+  }
+
+  @keyframes veil-cloud {
+    from {
+      translate: 108vw 0;
+    }
+    to {
+      translate: -16rem 0;
+    }
+  }
+
+  @keyframes veil-bob {
+    from {
+      translate: 0 0.5rem;
+      rotate: -9deg;
+    }
+    to {
+      translate: 0 -0.5rem;
+      rotate: 9deg;
+    }
+  }
+}

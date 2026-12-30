@@ -8,6 +8,7 @@
 @import "../styles/railway.css";
 @import "../styles/harbour.css";
 @import "../styles/menu.css";
+@import "../styles/veil.css";
 @import "../styles/garden.css";
 @import "../styles/city.css";
 @import "../styles/castle.css";
@@ -17,3 +18,4 @@
 @import "../styles/gala.css";
 @import "../styles/field.css";
 @import "../styles/storybook.css";
+@import "../styles/stickerbook.css";

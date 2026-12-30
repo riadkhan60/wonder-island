@@ -483,8 +483,12 @@ In every world:
   three and four notes, each starting like the one before. Copying all three earns the world's music
   sticker; after that the box plays new tunes just for fun.
 - **Rewards**: two hundred and eight stickers, a hundred and five levels (Little Hopper to Hero of
-  Wonder Island) and a sticker book that shows what has been found in the world Milo is in and what
-  is still waiting.
+  Wonder Island) and a sticker book with a page for each island. A sticker Milo has is there in
+  color, hops when it is touched and says what it was for; one still to come shows its own shape in
+  pale grey, in a ring that fills as he gets nearer, and says how to get it. The newest one glows
+  until it has been touched.
+  A new sticker flies from its card into the sticker book's button, and the card for a new island
+  shows that island, with Milo's balloon on its way there.
 - **Menus**: title screen, pause, settings (music, sounds, voice, picture quality, full screen), the
   storybook, a page for grown-ups and a "start over" that asks first and puts the old adventure
   aside, so that it can be brought back.
@@ -1355,7 +1359,7 @@ In every world:
   After The End the party goes on, the photograph can be taken again, and Amelia lets him
   fly the whole rescue once more for fun, with every cloud asleep again and nothing lost by it. Suki
   asks him along to Friendship Field, and so does the last card.
-- The sticker book has a page for it with a dot for every island, and four stickers: Cloud Waker,
+- The sticker book has a page for it with a picture for every island, and four stickers: Cloud Waker,
   Parade Leader, Everybody's Hero and Wonder Island Family. Once Milo is at the airfield it asks for
   nothing but the five gliders: none of that island's stars, gems or games has to be finished first.
 
@@ -1466,9 +1470,9 @@ So they are a bonus:
   the tunes a Music Maker for each world.
 - A child who flies back to such a world hears what is new there, the job first: "Welcome back to
   Rainbow Forest! Six flower beds are thirsty. Can you water them?", or, once the job has begun,
-  "Five gems are hidden here. Can you find them?" while no gem is found. The sticker book lists
-  them after the world's own goals, with a clue for each gem and each place to help and one for
-  the music box.
+  "Five gems are hidden here. Can you find them?" while no gem is found. The sticker book has
+  a clue for each gem and each place to help and one for the music box on the island's page, under
+  its stickers.
 
 The worlds from Sunny Savanna on came after all of this and have their gems, their jobs and their
 music boxes from the start. Their gems belong to them as Dino Valley's do; their jobs and music
@@ -1746,6 +1750,7 @@ src/
                           the four calls and the little map
       storybook/          The storybook itself: its pages, the list of everybody, turning pages and
                           reading aloud
+      stickerbook/        The sticker book: a page of stickers, the clues, the strip of all pages
       screens/            Title, pause, settings, sticker book, reward cards, the balloon's card
       art/                Stickers and faces, drawn as SVG
       hooks/              Touch detection, full screen, sound, the timing of a balloon ride

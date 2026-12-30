@@ -1,100 +1,6 @@
-/* The title screen and the veil shown while the island wakes up. */
+/* The title screen, and the name of the game. */
 
 @layer components {
-  /* ------------------------------------------------------------------------
-   * Loading veil.
-   * --------------------------------------------------------------------- */
-  .veil {
-    position: fixed;
-    inset: 0;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 0.4rem;
-    padding: 1.5rem;
-    background: linear-gradient(#bfe6ff, #e9f7ff 55%, #fff6e2);
-    color: var(--color-ink);
-    text-align: center;
-    pointer-events: auto;
-    transition:
-      opacity 500ms ease-out,
-      visibility 0s linear 0s;
-  }
-
-  .veil[data-hidden] {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      opacity 500ms ease-out,
-      visibility 0s linear 500ms;
-  }
-
-  .veil__star {
-    inline-size: 6rem;
-    block-size: 6rem;
-  }
-
-  .veil__title {
-    margin: 0.6rem 0 0;
-    font-size: clamp(2.25rem, 8vmin, 3.5rem);
-    font-weight: 700;
-    line-height: 1.05;
-  }
-
-  .veil__text {
-    margin: 0;
-    color: var(--color-ink-soft);
-    font-size: 1.35rem;
-    font-weight: 500;
-  }
-
-  .veil__text--problem {
-    max-inline-size: 30ch;
-    color: var(--color-ink);
-    text-wrap: balance;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .veil:not([data-hidden]) .veil__star {
-      animation: veil-bob 1.4s ease-in-out infinite alternate;
-    }
-  }
-
-  /* The balloon on its way to another world: bigger, and it drifts instead of twinkling. */
-  .veil__star--balloon {
-    inline-size: 7.5rem;
-    block-size: 7.5rem;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .veil:not([data-hidden]) .veil__star--balloon {
-      animation: balloon-drift 2.2s ease-in-out infinite alternate;
-    }
-  }
-
-  @keyframes balloon-drift {
-    from {
-      translate: -0.7rem 0.6rem;
-      rotate: -5deg;
-    }
-    to {
-      translate: 0.7rem -0.6rem;
-      rotate: 5deg;
-    }
-  }
-
-  @keyframes veil-bob {
-    from {
-      translate: 0 0.5rem;
-      rotate: -9deg;
-    }
-    to {
-      translate: 0 -0.5rem;
-      rotate: 9deg;
-    }
-  }
-
   /* ------------------------------------------------------------------------
    * Title screen. The island turns slowly behind it.
    * --------------------------------------------------------------------- */
@@ -465,7 +371,7 @@
    * Play button lands and keeps breathing gently so small eyes find it.
    */
   @media (prefers-reduced-motion: no-preference) {
-    .logo__letter {
+    .menu .logo__letter {
       animation:
         fade-in 180ms ease-out calc(var(--i) * 60ms + 150ms) backwards,
         letter-hop 700ms var(--ease-bounce) calc(var(--i) * 60ms + 150ms) backwards;

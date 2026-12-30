@@ -361,7 +361,7 @@ module.exports = async (page, h) => {
     await clear();
 // The sticker book, opened at the city's page: what is still to do, and its stickers.
     await W(() => window.__WONDER__.game.getState().openPanel('goals')); await h.wait(1500); await shot('book');
-    h.log('still to do:', JSON.stringify(await W(() => [...document.querySelectorAll('.goal:not([data-done])')].map((e) => e.innerText.replace(/\s+/g, ' ')))), 'done:', await W(() => document.querySelectorAll('.goal[data-done]').length));
+    h.log('still to do:', JSON.stringify(await W(() => [...document.querySelectorAll('.stickerbook__spot:not([data-earned])')].map((e) => e.innerText.replace(/\s+/g, ' ')))), 'done:', await W(() => document.querySelectorAll('.stickerbook__spot[data-earned]').length));
     await W(() => document.querySelectorAll('dialog *').forEach((el) => { if (el.scrollHeight > el.clientHeight + 20) el.scrollTop = el.scrollHeight; })); await h.wait(500); await shot('book-end');
     await W(() => window.__WONDER__.game.getState().closePanel()); await h.wait(700);
   }

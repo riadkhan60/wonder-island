@@ -42,8 +42,15 @@ describe("the stickers to earn", () => {
     }
   });
 
-  it("shows a sticker not yet earned as a question mark, whichever it is", () => {
-    for (const id of BADGE_ORDER) expect(badge(id, false), id).toContain("?");
+  it("shows a sticker not yet earned as its own shape, without its colour, whichever it is", () => {
+    const drawing = (html: string) => html.slice(html.indexOf("<svg"));
+    for (const id of BADGE_ORDER) {
+      const html = badge(id, false);
+      expect(html, id).toContain("badge--waiting");
+      expect(html, id).not.toMatch(/\?|background-color/);
+      expect(drawing(html), id).toBe(drawing(badge(id)));
+      expect(badge(id), id).not.toContain("badge--waiting");
+    }
   });
 
   it("needs no picture for a sticker not yet earned, so one still to be drawn cannot stop the page", () => {
