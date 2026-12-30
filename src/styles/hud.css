@@ -626,6 +626,48 @@
     color: var(--color-ink);
   }
 
+  /* The speaker beside the words it reads. The whole plate can be pressed. */
+  .minigame .plate {
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .plate__task {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+
+  .btn.plate__speaker {
+    --drop: 4px;
+
+    flex: none;
+    inline-size: 3.1rem;
+    block-size: 3.1rem;
+    min-inline-size: 0;
+    min-block-size: 0;
+    margin-block-start: 0.2rem;
+  }
+
+  /* The keys of the play mat, in the corner beside it. */
+  .hints--mat {
+    display: none;
+  }
+
+  @media (min-width: 64rem) and (min-height: 38rem) {
+    .hints--mat {
+      position: absolute;
+      inset-inline-start: var(--safe-left);
+      inset-block-end: var(--safe-bottom);
+      display: grid;
+      padding: 0.65rem 1.1rem;
+      border-radius: 1.25rem;
+      background: rgb(255 255 255 / 0.9);
+      box-shadow: 0 4px 0 rgb(var(--shadow-ink) / 0.14);
+    }
+  }
+
   .plate__how {
     margin: 0.3rem 0 0;
     font-size: 1.25rem;
@@ -2967,6 +3009,18 @@
     .plate__how {
       margin: 0;
       font-size: 1rem;
+    }
+
+    /* Long words go on in a second line of their own, beside the speaker, and leave the plate as low as it was. */
+    .plate__task {
+      flex: 1 1 13rem;
+      min-inline-size: 0;
+    }
+
+    .btn.plate__speaker {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+      margin: 0;
     }
 
     .race,

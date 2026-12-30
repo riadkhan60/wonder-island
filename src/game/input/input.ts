@@ -214,6 +214,8 @@ export interface KeyboardHandlers {
   onPause: () => boolean;
   /** One of the keys that mean something only in some places. */
   onSpare: (key: SpareKey) => void;
+  /** Asked before all others: a play mat has a use of its own for the walking keys and Space. True if the press was for it. */
+  onMat?: (press: KeyPress) => boolean;
 }
 
 type KeyboardSource = Pick<EventTarget, "addEventListener" | "removeEventListener">;
@@ -222,12 +224,17 @@ type KeyboardSource = Pick<EventTarget, "addEventListener" | "removeEventListene
 export function bindKeyboard(handlers: KeyboardHandlers, source: KeyboardSource = window): () => void {
   const onKeyDown = (raw: Event) => {
     const event = raw as KeyboardEvent;
-    const action = keyAction({
+    const press: KeyPress = {
       code: event.code,
       repeat: event.repeat,
       modified: event.metaKey || event.ctrlKey || event.altKey,
       focus: focusOf(event.target),
-    });
+    };
+    if (handlers.onMat?.(press)) {
+      event.preventDefault();
+      return;
+    }
+    const action = keyAction(press);
     switch (action.type) {
       case "hold":
         input.keys[action.key] = true;

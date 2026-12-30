@@ -5,8 +5,12 @@ import { MINIGAMES } from "@/game/logic/minigames";
 import { worldOfPuzzle } from "@/game/logic/progression";
 import { minigameWords, type MinigameWords, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
+import { useSettingsStore } from "@/game/state/settingsStore";
 import type { WorldId } from "@/game/world/types";
 import { PuzzleSticker, StarSticker } from "../art/Stickers";
+import { useCanSpeak } from "../hooks/useCanSpeak";
+import { useTouchMode } from "../hooks/useTouchMode";
+import { KeyCard } from "../kit/Bits";
 import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
 import { Sentences } from "../kit/Sentences";
@@ -49,15 +53,27 @@ export function Said({ tone, line }: Pick<MinigameWords, "tone" | "line">) {
   );
 }
 
+/** The mat with the keyboard alone (see matKeys.ts). */
+const KEYS = [
+  { keys: ["←", "→"], what: "Choose" },
+  { keys: ["Space"], what: "Pick up, put down" },
+  { keys: ["Esc"], what: "Let go" },
+] as const;
+
 /**
  * Words around the play mat: which game this is, how far along it is, the
  * name of a thing that was just picked up, a kind word after every try, and a
- * button for the next round. There is no clock and no score to lose; a child
- * can try as often as they like.
+ * button for the next round. The plate says the task aloud again wherever it is
+ * pressed, and the speaker on it shows that. There is no clock and no score to
+ * lose; a child can try as often as they like.
  */
 export function MinigameOverlay() {
   const session = useGameStore((state) => state.minigame);
   const nextRound = useGameStore((state) => state.nextRound);
+  const hearTask = useGameStore((state) => state.hearTask);
+  const voiceOn = useSettingsStore((state) => state.voice);
+  const canSpeak = useCanSpeak();
+  const touch = useTouchMode();
   const rootRef = useRef<HTMLDivElement>(null);
   const plateRef = useRef<HTMLElement>(null);
   const cheerRef = useRef<HTMLParagraphElement>(null);
@@ -94,7 +110,7 @@ export function MinigameOverlay() {
 
   return (
     <div ref={rootRef} className="minigame">
-      <header ref={plateRef} className="plate">
+      <header ref={plateRef} className="plate" onClick={hearTask}>
         <div className="plate__title">
           <PuzzleSticker id={session.id} />
           <h2>{info.title}</h2>
@@ -109,7 +125,15 @@ export function MinigameOverlay() {
             ))}
           </ol>
         </div>
-        <p className="plate__how">{info.instruction}</p>
+        <div className="plate__task">
+          {voiceOn && canSpeak && (
+            // Its press goes on to the plate, which does the reading.
+            <Button round tone="sun" className="plate__speaker" aria-label="Read it to me">
+              <Icon name="sound" />
+            </Button>
+          )}
+          <p className="plate__how">{info.instruction}</p>
+        </div>
       </header>
 
       <div className="minigame__foot">
@@ -119,7 +143,9 @@ export function MinigameOverlay() {
             <Said key={words.serial} tone={words.tone} line={words.line} />
           )}
         </p>
-        {roundDone && (
+        {!touch && !roundDone && <KeyCard className="hints--mat" hints={KEYS} />}
+        {/* First the pieces, the friend and Milo have their small party. */}
+        {roundDone && !session.party && (
           <Button tone="leaf" size="lg" className="minigame__next" onClick={nextRound}>
             {finished ? WAY_BACK[worldOfPuzzle(session.id)] : "Next round"}
             <Icon name="next" />

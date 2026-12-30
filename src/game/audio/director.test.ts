@@ -20,6 +20,7 @@ import { runtime } from "@/game/state/runtime";
 import { DRIVING_GAMES, type ActionGameId, type JobKind, type NpcId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { audio, type SfxId } from "./audio";
+import { endLine, GAME_ENDS, ROUND_ENDS } from "../logic/roundEnds";
 import { connectAudio, sayingTime } from "./director";
 import { voice } from "./voice";
 
@@ -794,6 +795,98 @@ describe("the music", () => {
     setMusic.mockClear();
     useProgressStore.getState().travel("snow");
     expect(setMusic).not.toHaveBeenCalled();
+  });
+});
+
+describe("a game on a play mat", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    useGameStore.setState(useGameStore.getInitialState(), true);
+    useGameStore.getState().play();
+    useGameStore.getState().startMinigame("colors");
+  });
+
+  afterEach(() => {
+    useGameStore.setState(useGameStore.getInitialState(), true);
+    vi.useRealTimers();
+  });
+
+  const game = () => useGameStore.getState();
+  function solve(): void {
+    const { items, targets } = game().minigame!.sort.round;
+    for (const item of items) game().placeItem(item.id, targets.find((t) => t.kind === item.kind)!.id);
+  }
+
+  it("says the praise for the last piece in full before the round's end", () => {
+    solve();
+    const praise = game().minigame!.feedback!.line;
+    expect(said().at(-1)).toBe(praise);
+    vi.advanceTimersByTime(sayingTime(praise) - 50);
+    expect(said().at(-1)).toBe(praise);
+    vi.advanceTimersByTime(100);
+    expect(said().at(-1)).toBe(ROUND_ENDS[0]);
+  });
+
+  it("ends each round with other words, and the last round with words of its own", () => {
+    const ends: string[] = [];
+    for (let round = 0; round < 3; round++) {
+      solve();
+      vi.advanceTimersByTime(20_000);
+      ends.push(said().at(-1)!);
+      game().nextRound();
+    }
+    expect(ends).toEqual([ROUND_ENDS[0], ROUND_ENDS[1], GAME_ENDS[0]]);
+  });
+
+  it("has a note for every piece, each higher than the last, and then the fanfare", () => {
+    solve();
+    play.mockClear();
+    vi.advanceTimersByTime(3000);
+    expect(played()).toEqual(["chime", "chime", "chime", "chime"]);
+    expect(rates()).toEqual([...rates()].sort((a, b) => a - b));
+    expect(new Set(rates()).size).toBe(4);
+    for (let i = 0; i < 50; i++) game().tickMinigame(0.05);
+    expect(played().filter((id) => id === "win")).toHaveLength(1);
+  });
+
+  it("says the task again at once to a child who asks, once and not twice, whatever is being said", () => {
+    speak.mockClear();
+    game().hearTask();
+    vi.advanceTimersByTime(60_000);
+    expect(said()).toEqual([MINIGAMES.colors.instruction]);
+  });
+
+  it("says it again by itself only into silence, never over what is being said", () => {
+    const again = () => gameEvents.emit("minigame-again", { id: "colors", line: MINIGAMES.colors.instruction, asked: false });
+    const { items, targets } = game().minigame!.sort.round;
+    vi.advanceTimersByTime(60_000);
+    game().placeItem(items[0].id, targets.find((t) => t.kind !== items[0].kind)!.id);
+    const answer = game().minigame!.feedback!.line;
+    again();
+    vi.advanceTimersByTime(60_000);
+    expect(said().at(-1)).toBe(answer);
+    again();
+    expect(said().at(-1)).toBe(MINIGAMES.colors.instruction);
+  });
+
+  it("answers every touch with a soft sound, and leaves the talking to the first one on a place", () => {
+    play.mockClear();
+    speak.mockClear();
+    game().touchMat("mat");
+    game().touchMat("place");
+    game().touchMat("place");
+    expect(played()).toEqual(["pick", "pick", "pick"]);
+    expect(said()).toEqual(["First pick up a berry!"]);
+  });
+
+  it("has nothing more to say or play once Milo has left", () => {
+    solve();
+    speak.mockClear();
+    play.mockClear();
+    game().exitMinigame();
+    vi.advanceTimersByTime(60_000);
+    expect(said()).toEqual([]);
+    expect(played()).toEqual([]);
   });
 });
 
@@ -1816,7 +1909,7 @@ describe("the driving games", () => {
     }
 
     it("the last answer's words, the friend's cheer, the round's end and its reward card are each said in full, in turn", () => {
-      for (const { start, last, finish } of ENDS) {
+      for (const [before, { start, last, finish }] of ENDS.entries()) {
         const game = start();
         const at = timed();
         happen(last);
@@ -1825,7 +1918,7 @@ describe("the driving games", () => {
         gameEvents.emit("minigame-round-complete", { id: game.id, round: 1, finished: false });
         gameEvents.emit("celebration", firstStar);
         vi.advanceTimersByTime(60_000);
-        expect(at.map(([, line]) => line), game.id).toEqual([activityWords(last, game)!.line, activityWords(finish, game)!.line, round, card]);
+        expect(at.map(([, line]) => line), game.id).toEqual([activityWords(last, game)!.line, activityWords(finish, game)!.line, endLine(false, before), card]);
         inFull(at, game.id);
       }
     });

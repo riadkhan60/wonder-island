@@ -12,6 +12,8 @@ import type { SeaState } from "@/game/chapter/rescue";
 import { fieldWelcome, fieldWords, nameWords, partyWelcome, partyWords, seaWelcome, seaWords } from "@/game/chapter/words";
 import { rollSpeed } from "@/game/logic/ball";
 import { chimeRate, starRate } from "@/game/logic/chimes";
+import { partyHop } from "@/game/logic/matParty";
+import { endLine } from "@/game/logic/roundEnds";
 import { KART, type KartEvent } from "@/game/logic/kart";
 import type { ShimmerEvent } from "@/game/logic/dragonflyFlight";
 import type { Bell } from "@/game/logic/lambRoundUp";
@@ -1013,6 +1015,7 @@ function cardWords(title: string, subtitle: string): string {
 
 /** What gives way to the news that everybody has been waiting for in the last chapter, a cloud that opens its eyes or a click of the camera: all there is to be said, but for what a child has asked to have read. (A remark by the way gives way to anything.) */
 const OLD_NEWS: readonly Turn[] = ["answer", "call", "round"];
+const EVERY_TURN: readonly Turn[] = ["aside", "word", "answer", "call", "asked", "round", "end", "card"];
 
 /** Who has the voice while the sound is connected. */
 let live: ReturnType<typeof speechTurns> | null = null;
@@ -1036,6 +1039,14 @@ export function connectAudio(): () => void {
   const turns = speechTurns();
   live = turns;
   const later = soundsToCome();
+  /** How many rounds, and how many last rounds, have ended since the page was opened: their words take turns. */
+  let roundsEnded = 0;
+  let gamesEnded = 0;
+  /** What is said in answer to a touch on a play mat takes the place of whatever is being said. */
+  const answerNow = (line: string) => {
+    turns.answered(EVERY_TURN);
+    turns.say(line, "answer");
+  };
   /** Whether the round being played began with its game's instruction in full, not just with the round's number. */
   let toldInFull = false;
   /** Plays a sound now, or when its moment comes. */
@@ -1263,15 +1274,36 @@ export function connectAudio(): () => void {
     gameEvents.on("minigame-select", ({ line }) => {
       audio.play("pick", { rate: vary(0.06) });
       // "Kite", "Seven": in the games where hearing the name is how a child finds the answer.
-      if (line) voice.speak(line);
+      if (line) answerNow(line);
     }),
     gameEvents.on("minigame-result", ({ result, line }) => {
       audio.play(result === "correct" ? "correct" : "tryagain");
-      voice.speak(line);
+      // The round's end, which may come with it, waits until this has been said.
+      answerNow(line);
+    }),
+    gameEvents.on("minigame-again", ({ line, asked }) => {
+      if (asked) answerNow(line);
+      else turns.say(line, "aside");
+    }),
+    gameEvents.on("minigame-touch", ({ what, line }) => {
+      audio.play("pick", { volume: what === "place" ? 0.6 : 0.4, rate: vary(0.06) });
+      if (line) answerNow(line);
+    }),
+    gameEvents.on("minigame-left", () => {
+      turns.clear();
+      later.clear();
+    }),
+    gameEvents.on("minigame-party-over", () => {
+      later.clear();
+      audio.play("win");
     }),
     gameEvents.on("minigame-round-complete", ({ finished }) => {
-      audio.play("win");
-      turns.say(finished ? "You did it! You finished the whole game!" : "Great job! Ready for the next one?", "end");
+      const mat = useGameStore.getState().minigame;
+      const pieces = mat?.party ? mat.sort.round.items.length : 0;
+      // On a mat the pieces hop first, each with its own note, and the fanfare comes as the party is over.
+      for (let order = 0; order < pieces; order++) later.add(() => audio.play("chime", { rate: chimeRate(order), volume: 0.6 }), partyHop(order, pieces) * 1000);
+      if (!pieces) audio.play("win");
+      turns.say(endLine(finished, finished ? gamesEnded++ : roundsEnded++), "end");
     }),
     // The action games: their sounds, and the very words shown on screen, read aloud as they are said.
     gameEvents.on("activity-event", (activity) => {

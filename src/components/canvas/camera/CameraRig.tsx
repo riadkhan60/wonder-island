@@ -191,9 +191,10 @@ export function CameraRig() {
       const host = world.npc(MINIGAMES[game.minigame.id].host);
       const stage = host.stage ?? host;
       const round = game.minigame.sort.round;
-      const layout = layoutStage(round.targets.length, round.items.length, aspect, stageShape(game.minigame.id));
+      const shape = stageShape(game.minigame.id);
+      const layout = layoutStage(round.targets.length, round.items.length, aspect, shape);
       // Frame the friend at the back and the pieces at the front, between the words the interface shows.
-      stageInput.pitch = aspect < 1 ? STAGE_PITCH.upright : STAGE_PITCH.wide;
+      stageInput.pitch = shape.pitch ?? (aspect < 1 ? STAGE_PITCH.upright : STAGE_PITCH.wide);
       stageInput.fov = THREE.MathUtils.degToRad(fov);
       stageInput.aspect = aspect;
       stageInput.width = layout.width + 0.6;
@@ -202,13 +203,13 @@ export function CameraRig() {
       stageInput.backHeight = friend.lift + friend.height + HEAD_ROOM + host.y - stage.y;
       let frontRow = 0;
       for (const spot of layout.items) frontRow = Math.max(frontRow, spot.z);
-      stageInput.frontZ = frontRow + PIECE_REACH;
+      stageInput.frontZ = frontRow + layout.itemReach;
       stageInput.topInset = runtime.stageInsets.top + STAGE_BREATHING_ROOM;
       stageInput.bottomInset = runtime.stageInsets.bottom + STAGE_BREATHING_ROOM;
       frameStage(stageInput, stageFrame);
       // Wherever the shape of the screen has put them, no tree may stand in front of a piece or of a place for one.
       stageClear = Math.max(
-        stageReach(stageFrame, stageInput, layout.items, PIECE_REACH),
+        stageReach(stageFrame, stageInput, layout.items, Math.max(PIECE_REACH, layout.itemReach)),
         stageReach(stageFrame, stageInput, layout.targets, Math.max(PIECE_REACH, layout.targetReach)),
       );
       // Always from the south, looking north.

@@ -2101,7 +2101,15 @@ export function buildRound(game: MatPuzzleId, level: number, rng: Rng): SortRoun
   }
 }
 
-const CHEERS = ["Yes!", "Great job!", "You did it!", "Wonderful!", "Hooray!"] as const;
+/** What is said first when a piece is in its place. "Great job!" and "You did it!" are kept for the end of a round. */
+export const CHEERS = ["Yes!", "Wonderful!", "Just right!", "Hooray!", "That fits!", "Lovely!", "Good eyes!"] as const;
+/** The short ones, for a line that is long already. */
+const SHORT_CHEERS = ["Yes!", "Lovely!", "Hooray!"] as const;
+
+/** One of `cheers`, but not the one that `last` began with. */
+function cheerAfter(cheers: readonly string[], last: string, rng: Rng): string {
+  return pick(rng, cheers.filter((cheer) => !last.startsWith(cheer)));
+}
 
 const NUMBER_WORDS: Record<string, string> = {
   "0": "zero",
@@ -2184,7 +2192,6 @@ function chant(shells: readonly string[]): string {
   return shells.map((shell) => SHELL_COLOR_WORDS[shell as ShellKind] ?? shell).join(", ");
 }
 
-/** What was picked up and where it was put down. */
 /** "Two, four, six" for 6: counting in twos aloud is how it sticks. */
 function countInTwos(kind: string): string {
   const words = PAIR_NUMBERS.filter((number) => Number(number) <= Number(kind)).map((number) => NUMBER_WORDS[number]);
@@ -2202,11 +2209,14 @@ function heaps(starfish: number, shells: number): string {
   return `${NUMBER_WORDS[String(starfish)]} starfish and ${NUMBER_WORDS[String(shells)]} ${shells === 1 ? "shell" : "shells"}`;
 }
 
+/** What was picked up and where it was put down. */
 export interface PlacementDetail {
   itemKind: string;
   targetKind: string;
   itemShows?: readonly string[];
   targetShows?: readonly string[];
+  /** What was said of the last piece that found its place, so that the same cheer never comes twice running. */
+  lastPraise?: string;
 }
 
 /** "One, two, three" for 3: counting aloud is how the number sticks. */
@@ -2331,7 +2341,7 @@ export function feedbackLine(
   rng: Rng = Math.random,
 ): string {
   if (result === "correct") {
-    const cheer = pick(rng, CHEERS);
+    const cheer = cheerAfter(CHEERS, detail.lastPraise ?? "", rng);
     switch (game) {
       case "colors":
         return `${cheer} ${capitalize(detail.itemKind)} goes with ${detail.targetKind}!`;
@@ -2440,8 +2450,8 @@ export function feedbackLine(
         const place = PLACE_WORDS[detail.itemKind as PlaceKind];
         if (!place) return `${cheer} That is its place!`;
         if (detail.itemKind === "1") return `${cheer} The orange fish is first. It leads the race!`;
-        // Counted from the flag, the way a child counts along the card. The count is long, so the cheer is the shortest one.
-        return `${CHEERS[0]} ${countPlaces(detail.itemKind)}! ${capitalize(place)} place!`;
+        // Counted from the flag, the way a child counts along the card. The count is long, so the cheer is a short one.
+        return `${cheerAfter(SHORT_CHEERS, detail.lastPraise ?? "", rng)} ${countPlaces(detail.itemKind)}! ${capitalize(place)} place!`;
       }
       case "comparing": {
         const [starfish, shells] = (detail.itemShows ?? []).map(Number);
@@ -2546,6 +2556,136 @@ export function feedbackLine(
   }
 }
 
+/** What each game is played with and where it goes, in a child's words. */
+interface MatWords {
+  /** One loose piece: "First pick up a berry!" */
+  piece: string;
+  /** The place the ring and the arrow are at: "Look for the basket with the ring!" */
+  place: string;
+}
+
+const MAT_WORDS: Record<MatPuzzleId, MatWords> = {
+  colors: { piece: "a berry", place: "basket" },
+  shapes: { piece: "a shape", place: "hole" },
+  counting: { piece: "a plate", place: "number" },
+  sizes: { piece: "a fish", place: "bucket" },
+  patterns: { piece: "a shell", place: "spot" },
+  adding: { piece: "a leaf", place: "number" },
+  letters: { piece: "one of the things", place: "letter" },
+  sequence: { piece: "a pumpkin", place: "spot" },
+  halves: { piece: "half an egg", place: "egg" },
+  shadows: { piece: "a dinosaur", place: "shadow" },
+  subtracting: { piece: "a branch", place: "number" },
+  mixing: { piece: "two paints", place: "pot" },
+  heights: { piece: "a giraffe", place: "tree" },
+  fives: { piece: "a plate", place: "tray" },
+  tracks: { piece: "an animal", place: "footprints" },
+  solids: { piece: "a block", place: "thing" },
+  opposites: { piece: "a picture", place: "card" },
+  weather: { piece: "one of the things", place: "picture" },
+  growing: { piece: "a picture", place: "spot" },
+  clocks: { piece: "a number", place: "clock" },
+  phases: { piece: "a moon", place: "spot" },
+  arrows: { piece: "an arrow", place: "flag" },
+  teens: { piece: "a card of stars", place: "number" },
+  lowercase: { piece: "a small letter", place: "letter" },
+  floating: { piece: "one of the things", place: "spot" },
+  twos: { piece: "a tray", place: "number" },
+  ordinals: { piece: "a rosette", place: "card" },
+  comparing: { piece: "a tray", place: "sign" },
+};
+
+/** Said once a round to a child who touches a place with nothing in hand. */
+export function pickFirstLine(game: MatPuzzleId): string {
+  return `First pick up ${MAT_WORDS[game].piece}!`;
+}
+
+/**
+ * Said after a second try that did not come out, as a ring and an arrow come
+ * up at the right place. Only the ring is spoken of: some of the loose pieces
+ * are arrows themselves.
+ */
+export function lookLine(game: MatPuzzleId): string {
+  return `Look for the ${MAT_WORDS[game].place} with the ring!`;
+}
+
+/** Without its article: "beach ball" for "a beach ball". */
+const bare = (name: string) => name.replace(/^an? /, "");
+
+/**
+ * Said after a third try and every one after it: what the piece in hand is,
+ * and where it goes. `detail` is the piece and the place it belongs on.
+ */
+export function showLine(game: MatPuzzleId, { itemKind: kind, itemShows = [], targetShows = [] }: PlacementDetail): string {
+  const number = NUMBER_WORDS[kind] ?? kind;
+  switch (game) {
+    case "colors":
+      return `The ${kind} berry goes in the ${kind} basket!`;
+    case "shapes":
+      return `The ${kind} goes in the ${kind} hole!`;
+    case "counting":
+      return kind === "1" ? "One berry goes on the number one!" : `${capitalize(number)} berries go on the number ${number}!`;
+    case "sizes":
+      return `The ${kind} fish goes in the ${kind} bucket!`;
+    case "patterns":
+      return `The ${SHELL_COLOR_WORDS[kind as ShellKind] ?? "next"} shell comes next in the row with the ring!`;
+    case "adding":
+      return `${capitalize(itemShows.map((shown) => NUMBER_WORDS[shown] ?? shown).join(" and "))} make ${number}. Put it on the ${number}!`;
+    case "letters":
+      return `${capitalize(itemShows[0] ?? "it")} starts with ${kind}. Put it on the ${kind}!`;
+    case "sequence":
+      return `${countAlong(targetShows, number)}. Put the ${number} there!`;
+    case "halves": {
+      const { color, pattern } = eggLook(kind);
+      return `${capitalize(color)} with ${pattern} goes on ${color} with ${pattern}!`;
+    }
+    case "shadows":
+      return `The shadow with the ring has ${dinoSign(kind).has}!`;
+    case "subtracting":
+      return kind === "0" ? "No leaves are left. Put it on the zero!" : `${capitalize(number)} ${kind === "1" ? "leaf is" : "leaves are"} left. Put it on the ${number}!`;
+    case "mixing":
+      return `${capitalize(itemShows.join(" and "))} go on the ${mixWord(kind)} pot!`;
+    case "heights":
+      return "The tree with the ring is just as tall as this giraffe!";
+    case "fives":
+      return kind === "1" ? "One melon fills one empty hole!" : `${capitalize(number)} melons fill ${number} empty holes!`;
+    case "tracks":
+      return `${trackSign(kind).feet}. Put it there!`;
+    case "solids":
+      return `The ${kind} goes by the ${solidThing(kind)}!`;
+    case "opposites": {
+      const pair = OPPOSITE_PAIRS[kind as OppositeKind] ?? [];
+      const shown = itemShows[0];
+      const other = pair.find((side) => side !== shown);
+      return shown && other ? `The opposite of ${shown} is ${other}!` : lookLine(game);
+    }
+    case "weather":
+      return `${capitalize(WEATHER_THING_NAMES[itemShows[0] as WeatherThing] ?? "this")} for a ${kind} day. Put it there!`;
+    case "growing":
+      return `${capitalize(bare(STAGE_NAMES[kind as StageKind] ?? "this"))} goes in the row with the ring!`;
+    case "clocks":
+      return `The clock with the ring says ${number} o'clock!`;
+    case "phases":
+      return `The ${bare(PHASE_NAMES[kind as PhaseKind] ?? "moon")} goes in the row with the ring!`;
+    case "arrows":
+      return `This arrow points ${WAY_WORDS[kind as WayKind]?.drives ?? "there"}, to the flag with the ring!`;
+    case "teens":
+      return `${capitalize(itemShows.map((shown) => NUMBER_WORDS[shown] ?? shown).join(" and "))} make ${number}. Put it there!`;
+    case "lowercase":
+      return `Small ${itemShows[0] ?? kind.toLowerCase()} goes with big ${kind}!`;
+    case "floating": {
+      const thing = capitalize(FLOAT_THING_NAMES[itemShows[0] as FloatThing] ?? "it");
+      return kind === "floats" ? `${thing} floats. Put it on the water!` : `${thing} sinks. Put it on the sand!`;
+    }
+    case "twos":
+      return `${countInTwos(kind)}! Put it on the number ${number}!`;
+    case "ordinals":
+      return `On the card with the ring, the orange fish is ${PLACE_WORDS[kind as PlaceKind] ?? "there"}!`;
+    case "comparing":
+      return kind === "same" ? "Just as many! Put it by the sign with the ring." : `More ${kind === "starfish" ? "starfish" : "shells"}! Put it by the sign with the ring.`;
+  }
+}
+
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
@@ -2571,6 +2711,12 @@ export interface StageLayout {
   targetScale: number;
   /** How far a target reaches to either side of its middle, as it is drawn. */
   targetReach: number;
+  /** How much bigger than life the loose pieces are drawn. */
+  itemScale: number;
+  /** How far a loose piece reaches towards the camera from its middle, with a little free floor. */
+  itemReach: number;
+  /** How far around its middle a loose piece can be pressed. */
+  itemTouch: number;
 }
 
 /** The play mat is a round rug; its coloured rim is the last 0.4 of this. */
@@ -2604,6 +2750,14 @@ export interface StageShape {
   targetsPerRow: (count: number, portrait: boolean) => number;
   itemSpacing: number;
   itemRowSpacing: number;
+  /**
+   * For loose pieces that would be small on a phone: how wide and how deep the
+   * biggest of them is, and how much bigger than life they are drawn on a wide
+   * screen and on one held upright. They are set further apart where they must be.
+   */
+  piece?: { width: number; depth: number; wide: number; upright: number };
+  /** How steeply the camera looks down on this mat, in radians, where that is not as on every other. */
+  pitch?: number;
   /** How much bigger than life the targets are drawn, when the mat has room to spare. 1 if left out. */
   targetScale?: number;
   /**
@@ -2637,6 +2791,7 @@ const ROW_SHAPE: StageShape = {
   targetsPerRow: (_count, portrait) => (portrait ? 1 : 2),
   // A loose shell is 0.92 across, and so are a loose pumpkin and a picture of a growing thing.
   itemSpacing: 1.25,
+  piece: { width: 0.96, depth: 0.96, wide: 1.25, upright: 1.25 },
   // Drawn as big as the mat allows: the shells in a row are then easy to tell apart, and the numbers easy to read.
   targetScale: 1.5,
   tall: { targetScale: 1.6, targetRowSpacing: 1.3, itemsPerRow: 4 },
@@ -2645,17 +2800,35 @@ const ROW_SHAPE: StageShape = {
 /** Loose pieces that are longer than they are deep: a leaf with its stalk is 1.7 long, and so is a branch. */
 const LONG_PIECE_SHAPE: StageShape = { ...DEFAULT_SHAPE, itemSpacing: 1.8 };
 
-/** Gigi's trees stand in one line, so their heights can be compared at a glance. A tree is narrow, so they stand close. */
+/** A shape whose loose pieces are `width` by `depth` at the most, and are drawn bigger than life. */
+const bigger = (shape: StageShape, width: number, depth: number, wide: number, upright = wide): StageShape => ({
+  ...shape,
+  piece: { width, depth, wide, upright },
+});
+
+/**
+ * Gigi's trees stand in one line, so their heights can be compared at a glance,
+ * and so do her giraffes. The camera looks at them from the side, for from
+ * above a tall giraffe looks just like a short one. A tree is narrow, so they
+ * stand close, and trees and giraffes are drawn bigger by just as much.
+ */
 const TREE_LINE_SHAPE: StageShape = {
   ...DEFAULT_SHAPE,
   targetWidth: 1.1,
-  targetSpacing: 1.3,
+  targetDepth: 1.3,
+  targetSpacing: 1.15,
   targetsPerRow: (count) => count,
+  itemSpacing: 1.4,
+  targetScale: 1.6,
+  piece: { width: 0.8, depth: 0.25, wide: 1.6, upright: 1.6 },
+  tall: { targetScale: 1.6, targetRowSpacing: 1.8, itemsPerRow: 5 },
+  pitch: 0.45,
 };
 
 /**
- * Hugo's trays are long, two side by side on every screen, and life-size: a
- * plate of melons is as long as the holes it fills, and needs the room.
+ * Hugo's trays are long, two side by side on every screen. A plate of melons
+ * is as long as the holes it fills, so trays and plates are drawn bigger by
+ * just as much, and it needs the room.
  */
 const TRAY_SHAPE: StageShape = {
   ...DEFAULT_SHAPE,
@@ -2663,11 +2836,13 @@ const TRAY_SHAPE: StageShape = {
   targetDepth: 0.62,
   targetReach: 0.85,
   targetSpacing: 2.35,
-  targetRowSpacing: 1.15,
+  targetRowSpacing: 1.25,
   targetsPerRow: (count) => Math.min(2, count),
   itemSpacing: 1.95,
   itemRowSpacing: 1.1,
-  tall: { targetScale: 1, targetRowSpacing: 1.15, itemsPerRow: 2 },
+  targetScale: 1.25,
+  piece: { width: 1.85, depth: 0.55, wide: 1.25, upright: 1.25 },
+  tall: { targetScale: 1.25, targetRowSpacing: 1.25, itemsPerRow: 2 },
 };
 
 /** Pieces as long as a dinosaur, which is 1.4 from nose to tail, or an elephant. */
@@ -2680,20 +2855,33 @@ const STAR_CARD_SHAPE: StageShape = { ...DEFAULT_SHAPE, itemSpacing: 1.6, itemRo
 const WIDE_TRAY_SHAPE: StageShape = { ...DEFAULT_SHAPE, itemSpacing: 1.5 };
 
 const STAGE_SHAPES: Partial<Record<PuzzleId, StageShape>> = {
+  colors: bigger(DEFAULT_SHAPE, 0.8, 0.8, 1.4),
+  shapes: bigger(DEFAULT_SHAPE, 1.25, 1.25, 1.15),
+  sizes: bigger(DEFAULT_SHAPE, 1.1, 0.6, 1.7),
   patterns: ROW_SHAPE,
   adding: LONG_PIECE_SHAPE,
+  letters: bigger(DEFAULT_SHAPE, 1, 1.05, 1.25),
   sequence: ROW_SHAPE,
-  shadows: LONG_ANIMAL_SHAPE,
-  subtracting: LONG_PIECE_SHAPE,
+  halves: bigger(DEFAULT_SHAPE, 1.05, 0.8, 1.2),
+  shadows: bigger(LONG_ANIMAL_SHAPE, 1.4, 1.06, 1.2),
+  subtracting: bigger(LONG_PIECE_SHAPE, 1.65, 0.83, 1.05, 1.3),
+  mixing: bigger(DEFAULT_SHAPE, 1.12, 0.8, 1.15),
   heights: TREE_LINE_SHAPE,
   fives: TRAY_SHAPE,
-  tracks: LONG_ANIMAL_SHAPE,
+  tracks: bigger(LONG_ANIMAL_SHAPE, 1.3, 0.6, 1.34, 1.7),
+  solids: bigger(DEFAULT_SHAPE, 0.55, 0.55, 1.8),
+  opposites: bigger(DEFAULT_SHAPE, 0.7, 0.7, 1.5),
+  weather: bigger(DEFAULT_SHAPE, 1, 1.05, 1.25),
   growing: ROW_SHAPE,
+  clocks: bigger(DEFAULT_SHAPE, 0.68, 0.68, 1.6),
   phases: ROW_SHAPE,
+  arrows: bigger(DEFAULT_SHAPE, 0.84, 0.84, 1.3),
   teens: STAR_CARD_SHAPE,
-  twos: WIDE_TRAY_SHAPE,
+  lowercase: bigger(DEFAULT_SHAPE, 1, 1, 1.15),
+  floating: bigger(DEFAULT_SHAPE, 0.9, 0.9, 1.3),
+  twos: bigger(WIDE_TRAY_SHAPE, 1.3, 0.56, 1.25),
   ordinals: ROW_SHAPE,
-  comparing: WIDE_TRAY_SHAPE,
+  comparing: bigger(WIDE_TRAY_SHAPE, 1.3, 0.54, 1.3),
 };
 
 /** The shape of a game's play mat. */
@@ -2722,6 +2910,11 @@ export function targetFocusX(game: PuzzleId, target: Pick<SortTarget, "shows">):
 
 /** Room one loose piece takes up, and the free edge around everything. */
 const ITEM_WIDTH = 1.6;
+/** Free cloth between one loose piece and the next, and beside the outermost, where they are drawn bigger than life. */
+const PIECE_GAP = 0.2;
+/** What the camera leaves in front of the middle of a loose piece of life size, and how far around it a finger may press. */
+const PIECE_REACH = 0.75;
+const PIECE_TOUCH = 0.66;
 const EDGE = 0.5;
 const MARGIN = 0.9;
 /** From the front edge of the targets to the middle of the first row of loose pieces. */
@@ -2763,12 +2956,18 @@ export function layoutStage(
   else itemsPerRow = itemCount > 6 ? 4 : Math.min(tall?.itemsPerRow ?? 3, itemCount);
 
   const targets = gridRows(targetCount, targetsPerRow, targetSpacing, targetRowSpacing);
-  const items = gridRows(itemCount, itemsPerRow, shape.itemSpacing, shape.itemRowSpacing);
+  const piece = shape.piece;
+  const itemScale = piece ? (portrait ? piece.upright : piece.wide) : 1;
+  const itemWidth = piece ? piece.width * itemScale : 0;
+  const itemHalfDepth = piece ? (piece.depth * itemScale) / 2 : 0;
+  const itemSpacing = Math.max(shape.itemSpacing, itemWidth + PIECE_GAP);
+  const itemRowSpacing = Math.max(shape.itemRowSpacing, itemHalfDepth * 2 + PIECE_GAP);
+  const items = gridRows(itemCount, itemsPerRow, itemSpacing, itemRowSpacing);
 
   const targetHalfDepth = (shape.targetDepth * targetScale) / 2;
-  const blockGap = targetHalfDepth + BLOCK_FREE;
+  const blockGap = targetHalfDepth + Math.max(BLOCK_FREE, itemHalfDepth + PIECE_GAP);
   const targetDepth = (Math.ceil(targetCount / targetsPerRow) - 1) * targetRowSpacing;
-  const itemDepth = (Math.ceil(itemCount / itemsPerRow) - 1) * shape.itemRowSpacing;
+  const itemDepth = (Math.ceil(itemCount / itemsPerRow) - 1) * itemRowSpacing;
   const total = targetDepth + blockGap + itemDepth;
 
   // Targets at the back, loose pieces in front, the whole arrangement in the middle of the mat.
@@ -2781,7 +2980,7 @@ export function layoutStage(
   const width =
     Math.max(
       (targetsPerRow - 1) * targetSpacing + shape.targetWidth * targetScale,
-      (itemsPerRow - 1) * shape.itemSpacing + ITEM_WIDTH,
+      (itemsPerRow - 1) * itemSpacing + (piece ? itemWidth + PIECE_GAP * 2 : ITEM_WIDTH),
     ) +
     EDGE * 2;
   return {
@@ -2791,6 +2990,9 @@ export function layoutStage(
     depth: total + forward * 2 + MARGIN * 2 + 0.6,
     targetScale,
     targetReach: shape.targetReach * targetScale,
+    itemScale,
+    itemReach: piece ? itemHalfDepth + PIECE_GAP : PIECE_REACH,
+    itemTouch: Math.min(PIECE_TOUCH * itemScale, Math.max(PIECE_TOUCH, Math.min(itemSpacing, itemRowSpacing) / 2)),
   };
 }
 
@@ -2806,6 +3008,29 @@ export function targetDistance(
   z: number,
 ): number {
   return Math.hypot(Math.max(0, Math.abs(x - target.x) - drawn.targetReach), z - target.z);
+}
+
+/** A piece let go this close to the middle of its nearest place, or to the line of a long one, is meant for it... */
+const DROP_REACH = 1.6;
+/** ...and this close it is so even when it is closer still to where it lay. */
+const DROP_SURE = 1.05;
+
+/**
+ * Which place a piece is meant for that is let go at (x, z), or -1 for none:
+ * then it goes back to `home`, where it lay. Small fingers let go beside
+ * things; but one that has hardly been moved is not meant for the row that
+ * lies just behind it.
+ */
+export function dropTarget(drawn: Pick<StageLayout, "targets" | "targetReach">, home: StagePoint, x: number, z: number): number {
+  let best = -1;
+  let nearest: number = DROP_REACH;
+  drawn.targets.forEach((target, i) => {
+    const distance = targetDistance(drawn, target, x, z);
+    if (distance >= nearest) return;
+    best = i;
+    nearest = distance;
+  });
+  return nearest < DROP_SURE || nearest < Math.hypot(x - home.x, z - home.z) ? best : -1;
 }
 
 // ---------------------------------------------------------------------------

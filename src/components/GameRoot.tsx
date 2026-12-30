@@ -16,6 +16,7 @@ import { Scene } from "./canvas/Scene";
 import { useQuality } from "./canvas/lib/useQuality";
 import { pressInField } from "./ui/chapter/fieldKeys";
 import { GameUI } from "./ui/GameUI";
+import { pressOnMat } from "./ui/play/matPress";
 import { PictureGone } from "./ui/screens/PictureGone";
 
 /** Inside the canvas: tells when the picture has gone and stays away, and when it is back after all. */
@@ -51,6 +52,7 @@ export default function GameRoot() {
         // The keyboard only ever pauses. The pause card closes itself with Escape, Back or a tap outside.
         onPause: pauseGame,
         onSpare: pressInField,
+        onMat: pressOnMat,
       }),
     [],
   );

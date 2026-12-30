@@ -394,7 +394,8 @@ describe("Annie's palettes and paint pots", () => {
     for (const kind of MIXES) {
       const [a, b] = MIX_RECIPES[kind];
       const own = wood(palette(a, b));
-      expect(own.box.equals(first.box), kind).toBe(true);
+      // A mark on the paint (see colourMarks.ts) may stand up a hair higher.
+      expect(own.box.min.distanceTo(first.box.min) + own.box.max.distanceTo(first.box.max), kind).toBeLessThan(0.02);
       expect(own.top, kind).toBe(first.top);
       expect(own.hole, kind).toBe(first.hole);
     }
@@ -409,9 +410,17 @@ describe("Annie's palettes and paint pots", () => {
     expect(spread(xs(paint))).toBeGreaterThan((box.max.x - box.min.x) * 0.6);
   });
 
-  it("makes all the pots alike but for the paint in them", () => {
-    const first = unpainted(pot("orange"), [GAME_MIXES.orange]);
-    for (const kind of MIXES) expect(unpainted(pot(kind), [GAME_MIXES[kind]]), kind).toEqual(first);
+  it("makes all the pots alike but for the paint in them and the picture that lies on it", () => {
+    /** Without what lies on the paint, inside the pot's mouth. */
+    const bare = (kind: MixKind) => {
+      const rest = unpainted(pot(kind), [GAME_MIXES[kind]]);
+      const kept: number[] = [];
+      for (let i = 0; i < rest.length; i += 6) if (rest[i + 1] < POT_PAINT_LEVEL - 1e-4 || Math.hypot(rest[i], rest[i + 2]) > 0.45) kept.push(...rest.slice(i, i + 6));
+      return kept;
+    };
+    const first = bare("orange");
+    expect(first.length).toBeGreaterThan(600);
+    for (const kind of MIXES) expect(bare(kind), kind).toEqual(first);
   });
 
   it("gives the five mixed colours and the four paints nine colours that are all different", () => {

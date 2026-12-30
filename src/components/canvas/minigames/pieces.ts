@@ -97,6 +97,7 @@ import {
   teenTileGeometry,
   wayCardGeometry,
 } from "./moonPieces";
+import { basketMark, berryMark } from "./colourMarks";
 import { PANEL_TOP, PLATE_SPOT, ROW_HEIGHT, TILE_HEIGHT, cached, openPlace, shade, tile } from "./pieceKit";
 import {
   PAIR_TILE_COLOR,
@@ -172,6 +173,7 @@ export function berryGeometry(kind: string): THREE.BufferGeometry {
       part(cone(0.045, 0.16, 6), "#7a9a45", { p: [0.01, 0.8, 0], r: [0, 0, -0.2] }),
       part(ball(0.13, 1), "#69c765", { p: [0.11, 0.765, 0.01], s: [1.25, 0.24, 0.7] }),
       part(ball(0.13, 1), "#57b85a", { p: [-0.1, 0.765, 0.03], r: [0, 0.7, 0], s: [1.25, 0.24, 0.7] }),
+      ...berryMark(kind, BERRY_RADIUS, [0, 0.38, 0]),
     ]);
   });
 }
@@ -189,10 +191,11 @@ export function basketGeometry(kind: string): THREE.BufferGeometry {
       paint(insideOut(at(cylinder(0.7, 0.53, BASKET_HEIGHT - 0.06, 18, true), { p: [0, BASKET_HEIGHT / 2 + 0.03, 0] })), inner),
       part(disc(0.53, 18), shade(color, -0.36), { p: [0, 0.06, 0] }),
       // Woven bands, a chunky rim and a handle.
-      part(torus(0.615, 0.03, 20, 4), shade(color, 0.32), { p: [0, 0.2, 0], r: [Math.PI / 2, 0, 0] }),
-      part(torus(0.675, 0.03, 20, 4), shade(color, 0.32), { p: [0, 0.4, 0], r: [Math.PI / 2, 0, 0] }),
+      part(torus(0.615, 0.03, 20, 4), shade(color, 0.16), { p: [0, 0.2, 0], r: [Math.PI / 2, 0, 0] }),
+      part(torus(0.675, 0.03, 20, 4), shade(color, 0.16), { p: [0, 0.4, 0], r: [Math.PI / 2, 0, 0] }),
       part(torus(0.73, 0.075, 20, 6), shade(color, 0.42), { p: [0, BASKET_HEIGHT, 0], r: [Math.PI / 2, 0, 0] }),
       part(torus(0.62, 0.05, 16, 5, Math.PI), shade(color, 0.42), { p: [0, BASKET_HEIGHT, 0], s: [1, 0.85, 1] }),
+      ...basketMark(kind, { height: BASKET_HEIGHT, outerTop: 0.74, outerFoot: 0.56, innerTop: 0.7, innerFoot: 0.53, rim: 0.73 }),
     ]);
   });
 }

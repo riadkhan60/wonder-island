@@ -59,7 +59,10 @@ import {
 } from "@/game/logic/dragonflyFlight";
 import { GARDEN_AIR } from "@/game/logic/gardenAir";
 import type { Kart } from "@/game/logic/kart";
-import { MINIGAMES, buildRound, feedbackLine, pickUpLine } from "@/game/logic/minigames";
+import { choices, stepChoice, type MatKey } from "@/game/logic/matKeys";
+import { PARTY } from "@/game/logic/matParty";
+import { newMatWait, passWait, touchWait } from "@/game/logic/matWait";
+import { MINIGAMES, buildRound, feedbackLine, lookLine, pickFirstLine, pickUpLine, showLine } from "@/game/logic/minigames";
 import {
   allFound,
   allTunesCopied,
@@ -83,7 +86,7 @@ import {
   type PuzzleId,
   type RewardEvent,
 } from "@/game/logic/progression";
-import { attemptPlace, createSortState, hintFor, isRoundComplete, type SortState } from "@/game/logic/sortingGame";
+import { attemptPlace, correctTargetFor, createSortState, HINT_AFTER_MISSES, hintFor, isRoundComplete, remainingItems, type SortState } from "@/game/logic/sortingGame";
 import {
   TUNE_REACH,
   TUNE_ROUNDS,
@@ -152,6 +155,12 @@ export interface MinigameSession {
   selected: string | null;
   status: "playing" | "round-complete" | "finished";
   hint: { itemId: string; targetId: string } | null;
+  /** One loose piece and its place, which hop together once: the child has only looked for a while. */
+  nudge: { serial: number; itemId: string; targetId: string } | null;
+  /** The piece or place chosen with the keyboard, before it is picked up or used. */
+  chosen: string | null;
+  /** The round is done and its small party is still on: the button and the cards come after it. */
+  party: boolean;
   feedback: MinigameFeedback | null;
   /**
    * The name of the piece that was picked up last, in the games that say it.
@@ -353,6 +362,16 @@ interface GameState {
   hopShimmer: () => void;
   selectItem: (itemId: string | null) => void;
   placeItem: (itemId: string, targetId: string) => void;
+  /** Lets `dt` seconds of play go by on the mat: a child who only looks is helped along, and a party comes to its end. */
+  tickMinigame: (dt: number) => void;
+  /** The child asks to hear the task again. */
+  hearTask: () => void;
+  /** A place, or the mat, was touched where nothing could be put down. */
+  touchMat: (what: "place" | "mat") => void;
+  /** A touch during the party at the end of a round: it is over at once. */
+  hurryParty: () => void;
+  /** A key on the mat. False if it means nothing there just now. */
+  pressMatKey: (key: MatKey) => boolean;
   nextRound: () => void;
   exitMinigame: () => void;
 
@@ -742,6 +761,14 @@ export const useGameStore = create<GameState>()((set, get) => {
     gameEvents.emit("bubble-down", { to: bubble.to });
   }
 
+  /** How long the child on the mat has only looked, and what has been done about it. Kept outside the state, for it changes in every frame. */
+  let matWait = newMatWait();
+  /** A child who touched a place with nothing in hand has been told in this round what comes first. */
+  let toldFirst = false;
+  /** How long the party at the end of a round has been going on. */
+  let partied = 0;
+  let lastPraise = "";
+
   function newSession(id: MatPuzzleId, round: number): MinigameSession {
     return {
       id,
@@ -750,9 +777,34 @@ export const useGameStore = create<GameState>()((set, get) => {
       selected: null,
       status: "playing",
       hint: null,
+      nudge: null,
+      chosen: null,
+      party: false,
       feedback: null,
       caption: null,
     };
+  }
+
+  /** Begins a round on a mat, with nothing done and nothing said in it yet. */
+  function dealRound(id: MatPuzzleId, round: number): void {
+    matWait = newMatWait();
+    toldFirst = false;
+    set({ minigame: newSession(id, round), dialog: null });
+  }
+
+  /** The party at the end of a round is over: now for the button, and for any card the round has earned. */
+  function endParty(): void {
+    const session = get().minigame;
+    if (!session?.party) return;
+    set({ minigame: { ...session, party: false } });
+    gameEvents.emit("minigame-party-over", {});
+    cheerCardUp();
+  }
+
+  /** Where `itemId` belongs, as a hint shows it. */
+  function placeOf(sort: SortState, itemId: string): { itemId: string; targetId: string } | null {
+    const target = correctTargetFor(sort.round, itemId);
+    return target ? { itemId, targetId: target.id } : null;
   }
 
   return {
@@ -1180,7 +1232,7 @@ export const useGameStore = create<GameState>()((set, get) => {
         const { shimmer } = get();
         if (shimmer && shimmer.mode !== "parked") set({ shimmer: restShimmer(shimmer, runtime.time, GARDEN_AIR) });
       } else {
-        set({ minigame: newSession(id, round), dialog: null });
+        dealRound(id, round);
       }
       gameEvents.emit("minigame-started", { id, round, instruction: MINIGAMES[id].instruction });
     },
@@ -1387,42 +1439,54 @@ export const useGameStore = create<GameState>()((set, get) => {
     selectItem: (itemId) => {
       const session = get().minigame;
       if (!session || session.status !== "playing") return;
+      touchWait(matWait);
       if (itemId === null || itemId === session.selected || itemId in session.sort.placed) {
-        if (session.selected !== null) set({ minigame: { ...session, selected: null } });
+        if (session.selected !== null || session.chosen !== null) set({ minigame: { ...session, selected: null, chosen: null } });
         return;
       }
       const item = session.sort.round.items.find((candidate) => candidate.id === itemId);
       if (!item) return;
       const line = pickUpLine(session.id, item);
       const caption = line === null ? session.caption : { serial: nextId(), line };
-      set({ minigame: { ...session, selected: itemId, caption } });
+      // Help that is up is for the piece in hand.
+      const hint = session.hint && placeOf(session.sort, itemId);
+      set({ minigame: { ...session, selected: itemId, chosen: null, caption, hint } });
       gameEvents.emit("minigame-select", { itemId, line });
     },
 
     placeItem: (itemId, targetId) => {
       const session = get().minigame;
       if (!session || session.status !== "playing") return;
+      touchWait(matWait);
       const { state: sort, result } = attemptPlace(session.sort, itemId, targetId);
       if (result === "ignored") return;
 
       const item = sort.round.items.find((i) => i.id === itemId)!;
       const target = sort.round.targets.find((t) => t.id === targetId)!;
-      const line = feedbackLine(session.id, result, {
-        itemKind: item.kind,
-        targetKind: target.kind,
-        itemShows: item.shows,
-        targetShows: target.shows,
-      });
+      const helped = result === "wrong" && sort.missStreak >= HINT_AFTER_MISSES;
+      // Help that has come stays until a piece is in its place.
+      const hint = hintFor(sort, itemId) ?? (result === "wrong" && session.hint ? placeOf(sort, itemId) : null);
+      const detail = { itemKind: item.kind, targetKind: target.kind, itemShows: item.shows, targetShows: target.shows };
+      const right = correctTargetFor(sort.round, itemId) ?? target;
+      const line = !helped
+        ? feedbackLine(session.id, result, { ...detail, lastPraise })
+        : sort.missStreak === HINT_AFTER_MISSES
+          ? lookLine(session.id)
+          : showLine(session.id, { ...detail, targetKind: right.kind, targetShows: right.shows });
+      if (result === "correct") lastPraise = line;
       const complete = isRoundComplete(sort);
       const finished = complete && session.round >= MINIGAMES[session.id].rounds;
 
+      partied = 0;
       set({
         minigame: {
           ...session,
           sort,
           // After a miss the child keeps holding the item, ready to try another target.
           selected: result === "correct" ? null : itemId,
-          hint: hintFor(sort),
+          chosen: null,
+          hint,
+          party: complete,
           feedback: { serial: nextId(), result, itemId, targetId, line },
           status: complete ? (finished ? "finished" : "round-complete") : "playing",
         },
@@ -1436,20 +1500,112 @@ export const useGameStore = create<GameState>()((set, get) => {
       }
     },
 
+    tickMinigame: (dt) => {
+      const state = get();
+      const session = state.minigame;
+      if (!session || state.phase !== "playing" || state.panel !== null || celebrationUp(state)) return;
+      if (session.party) {
+        partied += dt;
+        if (partied >= PARTY.seconds) endParty();
+        return;
+      }
+      if (session.status !== "playing") return;
+      const due = passWait(matWait, dt);
+      if (due === null) return;
+      const itemId = session.selected ?? remainingItems(session.sort)[0]?.id;
+      const place = itemId === undefined ? null : placeOf(session.sort, itemId);
+      if (!place) return;
+      if (due === "help") {
+        set({ minigame: { ...session, hint: place } });
+        return;
+      }
+      set({ minigame: { ...session, nudge: { serial: nextId(), ...place } } });
+      if (due === "again") gameEvents.emit("minigame-again", { id: session.id, line: MINIGAMES[session.id].instruction, asked: false });
+    },
+
+    hearTask: () => {
+      const session = get().minigame;
+      if (!session || session.status !== "playing") return;
+      touchWait(matWait);
+      gameEvents.emit("minigame-again", { id: session.id, line: MINIGAMES[session.id].instruction, asked: true });
+    },
+
+    touchMat: (what) => {
+      const session = get().minigame;
+      if (!session || session.status !== "playing") return;
+      touchWait(matWait);
+      const line = what === "place" && session.selected === null && !toldFirst ? pickFirstLine(session.id) : null;
+      if (line !== null) {
+        toldFirst = true;
+        set({ minigame: { ...session, caption: { serial: nextId(), line } } });
+      }
+      gameEvents.emit("minigame-touch", { what, line });
+    },
+
+    hurryParty: () => {
+      if (partied >= PARTY.least) endParty();
+    },
+
+    pressMatKey: (key) => {
+      const state = get();
+      const session = state.minigame;
+      if (!session || state.phase !== "playing" || state.panel !== null || celebrationUp(state)) return false;
+      if (session.party) {
+        if (key !== "go") return false;
+        state.hurryParty();
+        return true;
+      }
+      if (session.status !== "playing") {
+        if (key !== "go") return false;
+        state.nextRound();
+        return true;
+      }
+      const { selected, chosen, sort } = session;
+      const choose = (next: string | null) => set(({ minigame }) => (minigame && minigame.status === "playing" ? { minigame: { ...minigame, chosen: next } } : {}));
+      if (key === "letGo") {
+        if (selected === null) return false;
+        state.selectItem(null);
+        choose(selected);
+        return true;
+      }
+      if (key !== "go" || chosen === null) {
+        touchWait(matWait);
+        choose(stepChoice(sort, selected, chosen, key === "back" ? "back" : "on"));
+        return true;
+      }
+      if (selected === null) {
+        state.selectItem(chosen);
+        choose(choices(sort, chosen)[0] ?? null);
+        return true;
+      }
+      state.placeItem(selected, chosen);
+      const after = get().minigame;
+      // In its place: on to the next loose piece. Not yet: the same place stays chosen, and the arrows go on from there.
+      if (after) choose(after.selected === null ? (choices(after.sort, null)[0] ?? null) : chosen);
+      return true;
+    },
+
     nextRound: () => {
       const session = get().minigame;
       if (!session) return;
+      endParty();
       if (session.status === "finished") {
         get().exitMinigame();
         return;
       }
       if (session.status !== "round-complete") return;
       const round = session.round + 1;
-      set({ minigame: newSession(session.id, round) });
+      dealRound(session.id, round);
       gameEvents.emit("minigame-started", { id: session.id, round, instruction: `Round ${round}!` });
     },
 
-    exitMinigame: () => set({ minigame: null }),
+    exitMinigame: () => {
+      if (!get().minigame) return;
+      set({ minigame: null });
+      gameEvents.emit("minigame-left", {});
+      // A card that waited for the party comes up now.
+      cheerCardUp();
+    },
 
     dismissCelebration: () => {
       set((state) => ({ celebrations: state.celebrations.slice(1) }));
@@ -1484,10 +1640,11 @@ export function minigameWords(session: Pick<MinigameSession, "feedback" | "capti
  * on the move under it. A card found during a race, a flight, a climb or a
  * round-up waits, with its fanfare and words, until the round is over or Milo
  * is set down, so it never covers the game or talks over the friend playing it.
- * So does one that was still waiting when he set out into the last chapter.
+ * So does one that was still waiting when he set out into the last chapter, and
+ * one a round on a mat has earned, until the party at its end is over.
  */
-export function celebrationUp(state: Pick<GameState, "activity" | "celebrations" | "chapter">): boolean {
-  return state.celebrations.length > 0 && state.activity?.status !== "playing" && !cardsWait(state.chapter);
+export function celebrationUp(state: Pick<GameState, "activity" | "celebrations" | "chapter"> & Partial<Pick<GameState, "minigame">>): boolean {
+  return state.celebrations.length > 0 && state.activity?.status !== "playing" && !state.minigame?.party && !cardsWait(state.chapter);
 }
 
 /** Whether the veil is before the world: while it is got ready, and on a flight whenever the balloon is not to be seen. */
@@ -1497,7 +1654,7 @@ export const isVeiled = ({ worldReady, flight, aloft }: Pick<GameState, "worldRe
  * Whether Escape or P pauses the game: while he plays, and neither a panel nor
  * a card is up, which Escape closes. Up in the balloon there is nothing to pause.
  */
-export function mayPause(state: Pick<GameState, "phase" | "panel" | "activity" | "celebrations" | "chapter" | "flight" | "worldReady">): boolean {
+export function mayPause(state: Pick<GameState, "phase" | "panel" | "activity" | "celebrations" | "chapter" | "flight" | "worldReady"> & Partial<Pick<GameState, "minigame">>): boolean {
   const lastCard = state.chapter?.stage === "party" && state.chapter.party.stage === "end";
   return state.phase === "playing" && state.panel === null && !celebrationUp(state) && !lastCard && state.flight === null && state.worldReady;
 }
@@ -1509,7 +1666,7 @@ export function mayPause(state: Pick<GameState, "phase" | "panel" | "activity" |
  * found mid-race or flown past on Skye's back is cheered there and then; its
  * note comes up once Milo is set down, and after any card waiting for him.
  */
-export function notesWait(state: Pick<GameState, "phase" | "panel" | "activity" | "celebrations" | "chapter">): boolean {
+export function notesWait(state: Pick<GameState, "phase" | "panel" | "activity" | "celebrations" | "chapter"> & Partial<Pick<GameState, "minigame">>): boolean {
   return state.phase !== "playing" || state.panel !== null || state.activity !== null || celebrationUp(state);
 }
 

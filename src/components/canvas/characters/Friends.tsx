@@ -31,6 +31,8 @@ const isAway = (id: NpcId) => runtime.racing || runtime.away.includes(id);
 const LOOK_RANGE = 10;
 const WAVE_SECONDS = 1.3;
 const HOP_SECONDS = 0.45;
+/** How far a friend turns from side to side in the dance at the end of a round. */
+const PARTY_TURN = 0.7;
 const BLINK_SECONDS = 0.13;
 
 /** What everybody is drawn with from further off, as far as it is ready, and how the screen shows things. */
@@ -89,7 +91,8 @@ function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far:
         if (result === "correct" && hosts(id)) hop(1);
       }),
       gameEvents.on("minigame-round-complete", ({ id }) => {
-        if (hosts(id)) hop(3);
+        // On a mat the friend hops on until the party is over.
+        if (hosts(id)) hop(useGameStore.getState().minigame?.party ? 5 : 3);
       }),
       gameEvents.on("rescue-complete", (rescue) => {
         if (rescue.world === world.id && npc.id === world.mission.host) hop(3);
@@ -119,7 +122,7 @@ function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far:
     const talking = game.dialog?.script.speaker === npc.id;
 
     // --- Turn to watch Milo (or the play mat while hosting a game) ---
-    const wantYaw = hosting ? 0 : inWorld && distance < LOOK_RANGE ? Math.atan2(dx, dz) + (talking ? runtime.talkTurn : 0) : npc.yaw;
+    const wantYaw = hosting ? (game.minigame?.party ? Math.sin(now * 7) * PARTY_TURN : 0) : inWorld && distance < LOOK_RANGE ? Math.atan2(dx, dz) + (talking ? runtime.talkTurn : 0) : npc.yaw;
     a.yaw = dampAngle(a.yaw, wantYaw, 5, dt);
     turn.current.rotation.y = a.yaw;
 
@@ -183,6 +186,14 @@ function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far:
 
   const onTap = (event: ThreeEvent<MouseEvent>) => {
     const game = useGameStore.getState();
+    // The friend whose game it is says once more what there is to do.
+    if (game.minigame && MINIGAMES[game.minigame.id].host === npc.id) {
+      event.stopPropagation();
+      pose.current.hopAt = runtime.time;
+      pose.current.hops = 1;
+      game.hearTask();
+      return;
+    }
     if (game.phase !== "playing" || game.nearbyNpc !== npc.id || game.dialog) return;
     event.stopPropagation();
     game.interact();

@@ -321,6 +321,34 @@ describe("bindKeyboard", () => {
     return { target, calls, unbind };
   }
 
+  it("asks a play mat first: a key that was for the mat makes nobody walk, hop or talk", () => {
+    const target = new EventTarget();
+    const heard: string[] = [];
+    let talked = 0;
+    const unbind = bindKeyboard(
+      {
+        onInteract: () => (talked += 1),
+        onPause: () => false,
+        onSpare: () => {},
+        onMat: ({ code }) => {
+          heard.push(code);
+          return code !== "KeyP";
+        },
+      },
+      target,
+    );
+    for (const code of ["ArrowLeft", "Space", "Enter"]) {
+      const event = key("keydown", code);
+      target.dispatchEvent(event);
+      expect(event.defaultPrevented, code).toBe(true);
+    }
+    expect(heard).toEqual(["ArrowLeft", "Space", "Enter"]);
+    expect(input.keys.left).toBe(false);
+    expect(consumeJump()).toBe(false);
+    expect(talked).toBe(0);
+    unbind();
+  });
+
   it("holds a movement key until it is released", () => {
     const { target, unbind } = bind();
     target.dispatchEvent(key("keydown", "KeyW"));

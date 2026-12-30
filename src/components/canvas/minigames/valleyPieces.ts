@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { DINO_KINDS, eggLook, type DinoKind, type EggPattern, type MixKind, type PaintKind } from "@/game/logic/minigames";
 import { at, ball, cylinder, disc, extrude, merge, paint, paintGradient, part, rod, softBox, torus, type Vec3 } from "../lib/geometry";
 import { GAME_DINOS, GAME_EGGS, GAME_MIXES, GAME_PAINTS, GAME_TOYS, MILO } from "../lib/palette";
+import { dabMark, potPicture } from "./colourMarks";
 import { DINO_OUTLINES, blobCorners, dinoBox, type Point } from "./dinoOutlines";
 import { cached, shade } from "./pieceKit";
 
@@ -349,6 +350,7 @@ export function paletteGeometry(first: string, second: string): THREE.BufferGeom
         // A darker rim, so even white paint shows on the pale wood.
         part(ball(PALETTE.blobRadius + 0.03, 1), shade(color, -0.24), { p: [side * PALETTE.blobX, top, -0.03], s: [1, 0.16, 1] }),
         part(ball(PALETTE.blobRadius, 2), color, { p: [side * PALETTE.blobX, top + 0.012, -0.03], s: [1, 0.4, 1] }),
+        ...dabMark(kind, color, side * PALETTE.blobX, -0.03, PALETTE.blobRadius, top + 0.012 + PALETTE.blobRadius * 0.4),
       ];
     };
     return merge([
@@ -369,11 +371,12 @@ function isMix(kind: string): kind is MixKind {
   return kind in GAME_MIXES;
 }
 
-/** A pot full of paint, with a little of it running down the front. Every pot looks the same but for its paint. */
+/** A pot full of paint, with a little of it running down the front. Every pot looks the same but for its paint and the picture on it. */
 export function paintPotGeometry(kind: string): THREE.BufferGeometry {
   return cached(`pot-${kind}`, () => {
     const toys = GAME_TOYS;
-    const color = GAME_MIXES[isMix(kind) ? kind : "orange"];
+    const mix = isMix(kind) ? kind : "orange";
+    const color = GAME_MIXES[mix];
     const drip = (x: number, length: number) => {
       const turn = Math.atan2(x, Math.sqrt(POT.radius * POT.radius - x * x));
       return part(ball(0.075, 1), color, {
@@ -388,6 +391,7 @@ export function paintPotGeometry(kind: string): THREE.BufferGeometry {
       part(torus((POT.radius + POT.foot) / 2 + 0.012, 0.022, 20, 4), toys.potRim, { p: [0, POT.height * 0.42, 0], r: [Math.PI / 2, 0, 0] }),
       // The paint, right up to the brim.
       part(disc(POT.radius - 0.03, 20), color, { p: [0, POT.paint, 0] }),
+      ...potPicture(mix, POT.paint),
       drip(-0.16, 0.2),
       drip(0.1, 0.13),
     ]);

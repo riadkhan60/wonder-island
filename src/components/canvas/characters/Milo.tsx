@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { clamp, dampAngle, expDamp, lerp, smoothstep } from "@/game/core/math";
 import { gameEvents } from "@/game/state/events";
+import { useGameStore } from "@/game/state/gameStore";
 import { carried, runtime } from "@/game/state/runtime";
 import { getGlassMaterial, solidMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
@@ -82,6 +83,8 @@ export function Milo() {
     const p = runtime.player;
     const t = runtime.time;
     const a = pose.current;
+    // He cheers on for as long as the party at the end of a round on a mat lasts.
+    if (t - a.cheerAt > CHEER_SECONDS && useGameStore.getState().minigame?.party) a.cheerAt = t;
     if (
       !root.current ||
       !body.current ||

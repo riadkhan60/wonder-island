@@ -75,6 +75,14 @@ export interface GameEventMap {
     targetId: string;
     line: string;
   };
+  /** The task of a game on a mat is to be heard again: because the child asked for it, or because they have only looked for a while. */
+  "minigame-again": { id: PuzzleId; line: string; asked: boolean };
+  /** A place, or the mat itself, was touched where nothing could be put down; `line` says what comes first, once a round. */
+  "minigame-touch": { what: "place" | "mat"; line: string | null };
+  /** The small party at the end of a round on a mat is over. */
+  "minigame-party-over": Record<string, never>;
+  /** Milo has left the mat. */
+  "minigame-left": Record<string, never>;
   "minigame-round-complete": { id: PuzzleId; round: number; finished: boolean };
   /** Something happened in one of Breezy Peaks' games out in the world: a call, a whoosh, a lamb trotting in. */
   "activity-event": ActivityEvent;

@@ -97,6 +97,11 @@ flight there and back, and walks and hops to everything there is to find in it; 
 so by finger. `fingers.js` holds several fingers down at once, on a wheel and a pedal for one, which
 Playwright's own `tap` cannot. Copy both for a new world.
 
+`scenarios/mats-look.js` takes a picture of every game on a play mat (`WORLDS=forest,snow`, with
+`MISSES=2` after two misses), and `scenarios/mats-play.js` plays one of them (`WORLD=forest
+GAME=colors ROUND=1`), waits for the help that comes by itself, touches what a child might touch, and
+tells what was said and when. `KEYS=1` plays with the keyboard alone.
+
 `scenarios/funfair-hear.js`, `scenarios/airfield-hear.js` and `scenarios/rescue-hear.js` listen in,
 with `listen.js`: they write down every sound the browser really starts, when and how high, and every
 line that would be read aloud. They end with an error when something that should be heard is not, or

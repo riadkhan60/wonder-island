@@ -460,6 +460,252 @@ describe("mini-games", () => {
   });
 });
 
+describe("a child who only looks at the mat", () => {
+  const wait = (seconds: number) => {
+    for (let i = 0; i < seconds * 10; i++) game().tickMinigame(0.1);
+  };
+
+  beforeEach(() => {
+    game().play();
+    game().startMinigame("colors");
+  });
+
+  it("hears the task again, and sees one loose piece and its own place hop together", () => {
+    const again = record("minigame-again");
+    wait(11);
+    expect(again).toEqual([]);
+    wait(2);
+    expect(again).toEqual([{ id: "colors", line: MINIGAMES.colors.instruction, asked: false }]);
+    const { nudge, sort, hint } = game().minigame!;
+    const kindOf = (all: readonly { id: string; kind: string }[], id: string) => all.find((one) => one.id === id)!.kind;
+    expect(kindOf(sort.round.items, nudge!.itemId)).toBe(kindOf(sort.round.targets, nudge!.targetId));
+    expect(hint).toBeNull();
+  });
+
+  it("is shown the place after a while longer, for the piece in hand if there is one, and then left in peace", () => {
+    const again = record("minigame-again");
+    const held = game().minigame!.sort.round.items[2];
+    game().selectItem(held.id);
+    wait(26);
+    expect(game().minigame!.hint!.itemId).toBe(held.id);
+    wait(200);
+    expect(again).toHaveLength(1);
+  });
+
+  it("is not helped while the game is paused, or while a panel or a card is over the mat", () => {
+    const again = record("minigame-again");
+    game().pause();
+    wait(60);
+    game().resume();
+    game().openPanel("settings");
+    wait(60);
+    game().closePanel();
+    expect(again).toEqual([]);
+    expect(game().minigame!.hint).toBeNull();
+    wait(13);
+    expect(again).toHaveLength(1);
+  });
+
+  it("can ask for the task at any time, as often as they like, and is then left to think for as long as at first", () => {
+    const again = record("minigame-again");
+    wait(10);
+    for (let i = 0; i < 4; i++) game().hearTask();
+    expect(again.map(({ asked }) => asked)).toEqual([true, true, true, true]);
+    wait(11);
+    expect(again).toHaveLength(4);
+  });
+});
+
+describe("a touch on the mat with nothing in hand", () => {
+  it("is always answered, and once a round it is said what comes first", () => {
+    const touches = record("minigame-touch");
+    game().play();
+    game().startMinigame("colors");
+    game().touchMat("mat");
+    game().touchMat("place");
+    game().touchMat("place");
+    expect(touches).toEqual([
+      { what: "mat", line: null },
+      { what: "place", line: "First pick up a berry!" },
+      { what: "place", line: null },
+    ]);
+    expect(minigameWords(game().minigame!)).toMatchObject({ line: "First pick up a berry!", tone: "name" });
+    solveRound();
+    game().nextRound();
+    game().touchMat("place");
+    expect(touches.at(-1)!.line).toBe("First pick up a berry!");
+  });
+
+  it("is not told to pick something up while a piece is in hand", () => {
+    const touches = record("minigame-touch");
+    game().play();
+    game().startMinigame("colors");
+    game().selectItem(game().minigame!.sort.round.items[0].id);
+    game().touchMat("place");
+    expect(touches).toEqual([{ what: "place", line: null }]);
+  });
+});
+
+describe("help after misses on a mat", () => {
+  beforeEach(() => {
+    game().play();
+    game().startMinigame("colors");
+  });
+
+  it("first says to look for the place with the ring, and from then on what goes where", () => {
+    const { items, targets } = game().minigame!.sort.round;
+    const wrong = targets.find((t) => t.kind !== items[0].kind)!;
+    const lines = [1, 2, 3, 4].map(() => {
+      game().placeItem(items[0].id, wrong.id);
+      return game().minigame!.feedback!.line;
+    });
+    const named = `The ${items[0].kind} berry goes in the ${items[0].kind} basket!`;
+    expect(lines.slice(1)).toEqual(["Look for the basket with the ring!", named, named]);
+    expect(lines[0]).toContain("Try another one!");
+  });
+
+  it("points at the place of the piece in hand, not at that of the piece that was held before", () => {
+    const { items, targets } = game().minigame!.sort.round;
+    const [first] = items;
+    const other = items.find((item) => item.kind !== first.kind)!;
+    const wrong = targets.find((t) => t.kind !== first.kind)!;
+    game().placeItem(first.id, wrong.id);
+    game().placeItem(first.id, wrong.id);
+    game().selectItem(other.id);
+    expect(game().minigame!.hint).toEqual({ itemId: other.id, targetId: targets.find((t) => t.kind === other.kind)!.id });
+  });
+
+  it("that came by itself stays through a miss, until a piece is in its place", () => {
+    const { items, targets } = game().minigame!.sort.round;
+    for (let i = 0; i < 260; i++) game().tickMinigame(0.1);
+    const right = targets.find((t) => t.kind === items[0].kind)!;
+    game().placeItem(items[0].id, targets.find((t) => t.kind !== items[0].kind)!.id);
+    expect(game().minigame!.hint).toEqual({ itemId: items[0].id, targetId: right.id });
+    game().placeItem(items[0].id, right.id);
+    expect(game().minigame!.hint).toBeNull();
+  });
+});
+
+describe("the party at the end of a round on a mat", () => {
+  const party = (seconds: number) => {
+    for (let i = 0; i < seconds * 20; i++) game().tickMinigame(0.05);
+  };
+
+  it("comes before any card the round has earned, but the round is saved from the first moment", () => {
+    const cards = record("celebration");
+    const over = record("minigame-party-over");
+    game().play();
+    for (let round = 0; round < 3; round++) {
+      if (round === 0) game().startMinigame("colors");
+      else game().nextRound();
+      while (celebrationUp(game())) game().dismissCelebration();
+      solveRound();
+    }
+    cards.length = 0;
+    expect(progress().forest.puzzles.colors).toBe(3);
+    expect(game().minigame!.party).toBe(true);
+    expect(game().celebrations.length).toBeGreaterThan(0);
+    expect(celebrationUp(game())).toBe(false);
+    const before = over.length;
+    party(1.8);
+    expect(cards).toEqual([]);
+    party(0.6);
+    expect(over).toHaveLength(before + 1);
+    expect(game().minigame!.party).toBe(false);
+    expect(celebrationUp(game())).toBe(true);
+    expect(cards).toHaveLength(1);
+  });
+
+  it("is ended by a touch, but not by the one that put the last piece down", () => {
+    game().play();
+    game().startMinigame("colors");
+    solveRound();
+    party(0.2);
+    game().hurryParty();
+    expect(game().minigame!.party).toBe(true);
+    party(0.6);
+    game().hurryParty();
+    expect(game().minigame!.party).toBe(false);
+    expect(game().minigame!.status).toBe("round-complete");
+  });
+
+  it("brings its card up at once if Milo leaves the mat", () => {
+    const left = record("minigame-left");
+    game().play();
+    game().startMinigame("colors");
+    solveRound();
+    game().nextRound();
+    solveRound();
+    game().nextRound();
+    solveRound();
+    game().exitMinigame();
+    expect(left).toHaveLength(1);
+    expect(celebrationUp(game())).toBe(true);
+  });
+});
+
+describe("a mat with the keyboard", () => {
+  it("is played from the first piece to the last with the arrows and Space", () => {
+    game().play();
+    game().startMinigame("colors");
+    const press = (key: "back" | "on" | "go" | "letGo") => game().pressMatKey(key);
+    press("on");
+    expect(game().minigame!.chosen).toBe(game().minigame!.sort.round.items[0].id);
+    for (let tries = 0; tries < 40 && game().minigame!.status === "playing"; tries++) {
+      const { selected, chosen, sort } = game().minigame!;
+      if (selected === null) {
+        press("go");
+        expect(game().minigame!.selected).toBe(chosen);
+        continue;
+      }
+      const right = sort.round.targets.find((t) => t.kind === sort.round.items.find((i) => i.id === selected)!.kind)!;
+      press(chosen === right.id ? "go" : "on");
+    }
+    expect(game().minigame!.status).toBe("round-complete");
+    expect(game().minigame!.sort.mistakes).toBe(0);
+    // Space hurries the party, and then begins the next round.
+    expect(press("go")).toBe(true);
+    for (let i = 0; i < 40 && game().minigame!.party; i++) game().tickMinigame(0.1);
+    expect(game().minigame).toMatchObject({ status: "round-complete", round: 1, party: false });
+    expect(press("go")).toBe(true);
+    expect(game().minigame).toMatchObject({ status: "playing", round: 2, party: false });
+  });
+
+  it("lets go of a piece with Escape, and with nothing in hand leaves Escape to the pause card", () => {
+    game().play();
+    game().startMinigame("colors");
+    game().pressMatKey("on");
+    game().pressMatKey("go");
+    const held = game().minigame!.selected;
+    expect(held).not.toBeNull();
+    expect(game().pressMatKey("letGo")).toBe(true);
+    expect(game().minigame).toMatchObject({ selected: null, chosen: held });
+    expect(game().pressMatKey("letGo")).toBe(false);
+  });
+
+  it("shows nothing chosen to a child who plays with a finger", () => {
+    game().play();
+    game().startMinigame("colors");
+    const { items, targets } = game().minigame!.sort.round;
+    game().pressMatKey("on");
+    game().selectItem(items[1].id);
+    expect(game().minigame!.chosen).toBeNull();
+    game().placeItem(items[1].id, targets.find((t) => t.kind === items[1].kind)!.id);
+    expect(game().minigame!.chosen).toBeNull();
+  });
+
+  it("does nothing under a card, a panel or the pause card", () => {
+    game().play();
+    game().startMinigame("colors");
+    game().pause();
+    expect(game().pressMatKey("on")).toBe(false);
+    game().resume();
+    game().openPanel("settings");
+    expect(game().pressMatKey("on")).toBe(false);
+    expect(game().minigame!.chosen).toBeNull();
+  });
+});
+
 describe("the balloon", () => {
   it("opens the world picker when Milo stands by it", () => {
     game().play();

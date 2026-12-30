@@ -40,7 +40,12 @@ import {
   WEATHER_THINGS,
   buildRound,
   eggLook,
+  CHEERS,
+  dropTarget,
   feedbackLine,
+  lookLine,
+  pickFirstLine,
+  showLine,
   layoutStage,
   meansTarget,
   minigameOfHost,
@@ -1767,6 +1772,78 @@ describe("game definitions", () => {
   });
 });
 
+describe("what is said to a child who is stuck", () => {
+  /** Every piece of every round, dealt a dozen ways, with the place it belongs on. */
+  const pieces = ALL_GAMES.flatMap((game) =>
+    [1, 2, 3].flatMap((level) =>
+      Array.from({ length: 12 }, (_, seed) => buildRound(game, level, createRng(seed * 31 + level))).flatMap((round) =>
+        round.items.map((item) => {
+          const target = round.targets.find((t) => t.kind === item.kind)!;
+          return { game, detail: { itemKind: item.kind, targetKind: target.kind, itemShows: item.shows, targetShows: target.shows } };
+        }),
+      ),
+    ),
+  );
+
+  it("says which piece to pick up first, and which place to look for, in a few words of each game's own", () => {
+    expect(pickFirstLine("colors")).toBe("First pick up a berry!");
+    expect(lookLine("colors")).toBe("Look for the basket with the ring!");
+    for (const game of ALL_GAMES) {
+      expect(pickFirstLine(game), game).toMatch(/^First pick up [a-z ]+!$/);
+      expect(lookLine(game), game).toMatch(/^Look for the [a-z]+ with the ring!$/);
+    }
+  });
+
+  it("names the piece in hand and its place in the end", () => {
+    const show = (game: MatPuzzleId, itemKind: string, itemShows?: string[], targetShows?: string[]) => showLine(game, { itemKind, targetKind: itemKind, itemShows, targetShows });
+    expect(show("colors", "blue")).toBe("The blue berry goes in the blue basket!");
+    expect(show("counting", "1")).toBe("One berry goes on the number one!");
+    expect(show("adding", "5", ["2", "3"])).toBe("Two and three make five. Put it on the five!");
+    expect(show("sequence", "5", undefined, ["3", "4", SEQUENCE_GAP, "6"])).toBe("Three, four, five, six. Put the five there!");
+    expect(show("subtracting", "0", ["2", "2"])).toBe("No leaves are left. Put it on the zero!");
+    expect(show("opposites", "hot-cold", ["hot"])).toBe("The opposite of hot is cold!");
+    expect(show("floating", "sinks", ["key"])).toBe("A key sinks. Put it on the sand!");
+    expect(show("phases", "full")).toBe("The full moon goes in the row with the ring!");
+  });
+
+  it("has whole, kind and short words for every piece of every round", () => {
+    for (const { game, detail } of pieces) {
+      const line = showLine(game, detail);
+      expect(line, game).toMatch(/^[A-Z].*[.!]$/);
+      expect(line, game).not.toMatch(/undefined|null|NaN|wrong|no,|\bnot\b| {2}/i);
+      // The help on a mat is a ring and an arrow: nothing there glows.
+      expect(line, game).not.toMatch(/glow|\blit\b|lights? up/i);
+      // Two lines of big letters on a small phone, as for every other line here.
+      expect(line.length, line).toBeLessThanOrEqual(60);
+    }
+  });
+});
+
+describe("the cheer for a piece in its place", () => {
+  it("is never the one that was said for the piece before", () => {
+    const detail = { itemKind: "3", targetKind: "3" };
+    const cheerOf = (line: string) => CHEERS.find((cheer) => line.startsWith(cheer));
+    for (const game of ["colors", "ordinals"] as const) {
+      const rng = createRng(4);
+      let last = "";
+      const heard = new Set<string | undefined>();
+      for (let i = 0; i < 60; i++) {
+        const line = feedbackLine(game, "correct", { ...detail, lastPraise: last }, rng);
+        expect(cheerOf(line), line).toBeDefined();
+        if (last) expect(cheerOf(line), line).not.toBe(cheerOf(last));
+        heard.add(cheerOf(line));
+        last = line;
+      }
+      expect(heard.size, game).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("leaves the words of the round's end to the round's end", () => {
+    expect(CHEERS).not.toContain("Great job!");
+    expect(CHEERS).not.toContain("You did it!");
+  });
+});
+
 describe("feedbackLine", () => {
   it("names the colour of the basket after a wrong try, so the child learns it", () => {
     const line = feedbackLine("colors", "wrong", { itemKind: "red", targetKind: "blue" });
@@ -1835,7 +1912,7 @@ describe("feedbackLine", () => {
             for (const target of round.targets) {
               const result = item.kind === target.kind ? "correct" : "wrong";
               const detail = { itemKind: item.kind, targetKind: target.kind, itemShows: item.shows, targetShows: target.shows };
-              // The longest cheer is "Wonderful!": try every cheer the game knows.
+              // Try every cheer the game knows.
               for (let pickAt = 0; pickAt < 1; pickAt += 0.1) {
                 most = Math.max(most, feedbackLine(game, result, detail, () => pickAt).length);
               }
@@ -2247,8 +2324,8 @@ describe("feedbackLine", () => {
   it("counts the places from the flag, and names the place the orange fish is in", () => {
     const said = (place: string) => feedbackLine("ordinals", "correct", { itemKind: place, targetKind: place, targetShows: ["5"] });
     expect(said("3")).toContain("First, second, third! Third place!");
-    // The longest line of the game: it always starts with the shortest cheer, so it fits the bubble.
-    expect(said("5")).toBe("Yes! First, second, third, fourth, fifth! Fifth place!");
+    // The longest line of the game: it always starts with a short cheer, so it fits the bubble.
+    expect(said("5")).toMatch(/^(Yes|Lovely|Hooray)! First, second, third, fourth, fifth! Fifth place!$/);
     expect(said("2")).toContain("First, second! Second place!");
     expect(said("1")).toContain("The orange fish is first. It leads the race!");
   });
@@ -2505,10 +2582,20 @@ describe("layoutStage", () => {
 });
 
 describe("stageShape", () => {
+  /** Who stands beside whom, and in which row, whatever size the loose pieces are drawn in. */
+  const plan = ({ targets, items, targetScale }: ReturnType<typeof layoutStage>) => {
+    const rows = (points: readonly { x: number; z: number }[]) => {
+      const inRow = new Map<string, number>();
+      for (const { z } of points) inRow.set(z.toFixed(6), (inRow.get(z.toFixed(6)) ?? 0) + 1);
+      return [...inRow.values()];
+    };
+    return { targetScale, across: targets.map((p) => p.x), places: rows(targets), pieces: rows(items) };
+  };
+
   it("leaves the four older games laid out exactly as they were", () => {
     for (const game of ["colors", "shapes", "counting", "sizes"] as const) {
       for (const aspect of [0.46, 16 / 9]) {
-        expect(layoutStage(4, 8, aspect, stageShape(game))).toEqual(layoutStage(4, 8, aspect));
+        expect(plan(layoutStage(4, 8, aspect, stageShape(game)))).toEqual(plan(layoutStage(4, 8, aspect)));
       }
     }
   });
@@ -2596,7 +2683,7 @@ describe("stageShape", () => {
   });
 
   it("lays Sadie's letter cards out like Finn's number tiles", () => {
-    expect(layoutStage(5, 5, 0.5625, stageShape("letters"))).toEqual(layoutStage(5, 5, 0.5625, stageShape("counting")));
+    expect(plan(layoutStage(5, 5, 0.5625, stageShape("letters")))).toEqual(plan(layoutStage(5, 5, 0.5625, stageShape("counting"))));
   });
 
   it("lays Fern's rows of growing things out just like Rosie's rows of pumpkins", () => {
@@ -2605,9 +2692,9 @@ describe("stageShape", () => {
 
   it("lays Cleo's cards, Toby's weather and Sasha's clocks out like the baskets and tiles of the older games", () => {
     for (const aspect of [0.46, 16 / 9]) {
-      expect(layoutStage(5, 5, aspect, stageShape("opposites"))).toEqual(layoutStage(5, 5, aspect));
-      expect(layoutStage(4, 8, aspect, stageShape("weather"))).toEqual(layoutStage(4, 8, aspect));
-      expect(layoutStage(5, 5, aspect, stageShape("clocks"))).toEqual(layoutStage(5, 5, aspect));
+      expect(plan(layoutStage(5, 5, aspect, stageShape("opposites")))).toEqual(plan(layoutStage(5, 5, aspect)));
+      expect(plan(layoutStage(4, 8, aspect, stageShape("weather")))).toEqual(plan(layoutStage(4, 8, aspect)));
+      expect(plan(layoutStage(5, 5, aspect, stageShape("clocks")))).toEqual(plan(layoutStage(5, 5, aspect)));
     }
   });
 
@@ -2618,7 +2705,7 @@ describe("stageShape", () => {
   it("lays Cosmo's cards and Dusty's letters out like the baskets and tiles of the older games", () => {
     for (const game of ["arrows", "lowercase"] as const) {
       for (const aspect of [0.46, 16 / 9]) {
-        expect(layoutStage(5, 5, aspect, stageShape(game))).toEqual(layoutStage(5, 5, aspect));
+        expect(plan(layoutStage(5, 5, aspect, stageShape(game)))).toEqual(plan(layoutStage(5, 5, aspect)));
       }
     }
   });
@@ -2640,7 +2727,7 @@ describe("stageShape", () => {
 
   it("lays Otis's two places out like the baskets of the older games", () => {
     for (const aspect of [0.46, 16 / 9]) {
-      expect(layoutStage(2, 8, aspect, stageShape("floating"))).toEqual(layoutStage(2, 8, aspect));
+      expect(plan(layoutStage(2, 8, aspect, stageShape("floating")))).toEqual(plan(layoutStage(2, 8, aspect)));
     }
   });
 
@@ -2665,8 +2752,38 @@ describe("stageShape", () => {
     expect(stageShape("ordinals")).toEqual(stageShape("sequence"));
   });
 
+  it("draws Gigi's giraffes and Hugo's plates bigger by just as much as the trees and trays they are held against", () => {
+    for (const game of ["heights", "fives"] as const) {
+      for (const aspect of [0.46, 0.5625, 1, 16 / 9]) {
+        const { targetScale, itemScale } = layoutStage(4, 4, aspect, stageShape(game));
+        expect(itemScale, game).toBe(targetScale);
+        expect(itemScale, game).toBeGreaterThan(1.2);
+      }
+    }
+  });
+
+  it("leaves free cloth between loose pieces that are drawn bigger than life, and never lets two of them be pressed at once", () => {
+    for (const game of ALL_GAMES) {
+      const { piece } = stageShape(game);
+      if (!piece) continue;
+      for (const aspect of [0.46, 0.5625, 1, 16 / 9]) {
+        for (const count of [3, 4, 5, 8]) {
+          const { items, itemScale, itemTouch } = layoutStage(3, count, aspect, stageShape(game));
+          for (const [i, a] of items.entries()) {
+            for (const b of items.slice(i + 1)) {
+              const free = Math.max(Math.abs(a.x - b.x) - piece.width * itemScale, Math.abs(a.z - b.z) - piece.depth * itemScale);
+              expect(free, `${game}: ${count} at ${aspect}`).toBeGreaterThanOrEqual(0.15);
+              expect(itemTouch * 2, game).toBeLessThanOrEqual(Math.max(1.33, Math.hypot(a.x - b.x, a.z - b.z) + 0.001));
+            }
+          }
+        }
+      }
+    }
+  });
+
   it("draws every other game's targets life-size on every screen", () => {
-    const rows = ["patterns", "sequence", "growing", "phases", "ordinals"];
+    // Gigi's and Hugo's grow together with their pieces: see above.
+    const rows = ["patterns", "sequence", "growing", "phases", "ordinals", "heights", "fives"];
     for (const game of ALL_GAMES.filter((g) => !rows.includes(g))) {
       for (const aspect of [0.46, 0.5625, 1, 16 / 9]) {
         expect(layoutStage(4, 4, aspect, stageShape(game)).targetScale, game).toBe(1);
@@ -2685,8 +2802,8 @@ describe("stageShape", () => {
   });
 
   it("gives Benny's long branches as much room as Mango's leaves", () => {
-    expect(layoutStage(5, 5, 16 / 9, stageShape("subtracting"))).toEqual(layoutStage(5, 5, 16 / 9, stageShape("adding")));
-    expect(layoutStage(5, 5, 0.46, stageShape("subtracting"))).toEqual(layoutStage(5, 5, 0.46, stageShape("adding")));
+    expect(plan(layoutStage(5, 5, 16 / 9, stageShape("subtracting")))).toEqual(plan(layoutStage(5, 5, 16 / 9, stageShape("adding"))));
+    expect(plan(layoutStage(5, 5, 0.46, stageShape("subtracting")))).toEqual(plan(layoutStage(5, 5, 0.46, stageShape("adding"))));
   });
 
   it("gives Rory's dinosaurs room from nose to tail", () => {
@@ -2704,7 +2821,7 @@ describe("stageShape", () => {
   it("lays Stella's eggs and Annie's pots out like the baskets and tiles of the older games", () => {
     for (const game of ["halves", "mixing"] as const) {
       for (const aspect of [0.46, 16 / 9]) {
-        expect(layoutStage(5, 5, aspect, stageShape(game))).toEqual(layoutStage(5, 5, aspect));
+        expect(plan(layoutStage(5, 5, aspect, stageShape(game)))).toEqual(plan(layoutStage(5, 5, aspect)));
       }
     }
   });
@@ -2756,7 +2873,7 @@ describe("stageShape", () => {
 
   it("lays Mika's things out like the baskets and tiles of the older games", () => {
     for (const aspect of [0.46, 16 / 9]) {
-      expect(layoutStage(5, 5, aspect, stageShape("solids"))).toEqual(layoutStage(5, 5, aspect));
+      expect(plan(layoutStage(5, 5, aspect, stageShape("solids")))).toEqual(plan(layoutStage(5, 5, aspect)));
     }
   });
 
@@ -3006,6 +3123,40 @@ describe("targetDistance", () => {
           }
         }
       }
+    }
+  });
+});
+
+describe("dropTarget", () => {
+  const SCREENS = [0.46, 0.5625, 1, 16 / 9, 2.2];
+  const mats = ALL_GAMES.flatMap((game) =>
+    [1, 2, 3].flatMap((level) => {
+      const round = buildRound(game, level, createRng(level));
+      return SCREENS.map((aspect) => ({ name: `${game} ${level} at ${aspect}`, layout: layoutStage(round.targets.length, round.items.length, aspect, stageShape(game)) }));
+    }),
+  );
+
+  it("takes a piece let go a finger's breadth beside the right place for that place", () => {
+    const layout = layoutStage(2, 4, 0.5625);
+    const [left, right] = layout.targets;
+    expect(dropTarget(layout, layout.items[0], left.x - 1.5, left.z)).toBe(0);
+    expect(dropTarget(layout, layout.items[0], right.x + 1.5, right.z)).toBe(1);
+    expect(dropTarget(layout, layout.items[0], left.x - 1.7, left.z)).toBe(-1);
+  });
+
+  it("goes by the nearest, wherever on a place the piece is let go", () => {
+    for (const { name, layout } of mats) {
+      for (const [i, target] of layout.targets.entries()) {
+        for (const home of layout.items) {
+          expect(dropTarget(layout, home, target.x + layout.targetReach, target.z + 0.3), name).toBe(i);
+        }
+      }
+    }
+  });
+
+  it("leaves a piece alone that was hardly moved from where it lay", () => {
+    for (const { name, layout } of mats) {
+      for (const home of layout.items) expect(dropTarget(layout, home, home.x + 0.1, home.z - 0.15), name).toBe(-1);
     }
   });
 });

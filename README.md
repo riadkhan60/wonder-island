@@ -345,9 +345,9 @@ pnpm start          # serve the production build
 pnpm build:standalone   # writes ./dist
 ```
 
-`dist/` is the whole game without Next.js: one page, one script, one style sheet, two icons, the font
-and the licence notices, 9 files in all. The sounds travel inside the script. Nothing in the folder
-needs a server that runs code, and every address is relative, so the folder can be
+`dist/` is the whole game without Next.js: one page, one script, one style sheet, two icons, the
+font and the licence notices, 9 files in all. The sounds travel inside the script. Nothing in the
+folder needs a server that runs code, and every address is relative, so the folder can be
 
 - uploaded to any static web host, in any sub-folder,
 - shown inside another page in a frame, or
@@ -429,21 +429,24 @@ site of your own, and the folder when the game has to live somewhere that only t
 | Pause | `Esc` or `P` | Pause button, top right, or the phone's Back button |
 
 In the games, tap a piece and then tap where it belongs, or drag it there. Both work with a mouse
-and with a finger. On Breezy Peaks the games are steered instead: the sled turns for as long as an
-arrow is held (a thumb that slides off its button keeps steering until it lifts), and for Skye one
-push is enough, since she carries on that way by herself. In Turbo Canyon every game is driven in
-the kart, with the same pedals and wheel as driving about. At the Long Jump the wheel moves the
-kart from one start line to the next and Go sends it off by itself, so the brake is not shown
-there, and Arlo's questions at the skittles are answered with the number buttons on the screen.
-In Builder's Town two games are driven in the digger, with a Scoop button added at the sand pile,
-and the other four are worked from where Milo stands, with two or three big round buttons in the
-bottom corners of the screen for the crane, the scale and the ramp. The planks and the pipes are
-simply tapped. In the seven newest worlds the race and sometimes a second game are played at the
-controls of the engine, the boat, the dragonfly, the hover racer, the pony, the ball or the plane,
-just as Milo gets about between the games, and the others with a few big named buttons: "Whistle!",
-"Send it!", "Pay!", "All fair!", "Plant", "Shine". At Skylark Airfield three more games are flown,
-low over something to be looked at: there Buttercup keeps her height by herself and flies wherever
-the joystick or the arrow keys point, and a big button lets a parcel go or takes the photo.
+and with a finger. On a keyboard `←` and `→` choose a piece, `Space` or `Enter` picks it up, the
+arrows then choose a place, `Space` or `Enter` puts it down, and `Esc` lets go of it. The yellow
+speaker on the card, the card itself or a tap on the friend says the task again. On Breezy Peaks the
+games are steered instead: the sled turns for as long as an arrow is held (a thumb that slides off
+its button keeps steering until it lifts), and for Skye one push is enough, since she carries on
+that way by herself. In Turbo Canyon every game is driven in the kart, with the same pedals and
+wheel as driving about. At the Long Jump the wheel moves the kart from one start line to the next
+and Go sends it off by itself, so the brake is not shown there, and Arlo's questions at the skittles
+are answered with the number buttons on the screen. In Builder's Town two games are driven in the
+digger, with a Scoop button added at the sand pile, and the other four are worked from where Milo
+stands, with two or three big round buttons in the bottom corners of the screen for the crane, the
+scale and the ramp. The planks and the pipes are simply tapped. In the seven newest worlds the race
+and sometimes a second game are played at the controls of the engine, the boat, the dragonfly, the
+hover racer, the pony, the ball or the plane, just as Milo gets about between the games, and the
+others with a few big named buttons: "Whistle!", "Send it!", "Pay!", "All fair!", "Plant", "Shine".
+At Skylark Airfield three more games are flown, low over something to be looked at: there Buttercup
+keeps her height by herself and flies wherever the joystick or the arrow keys point, and a big
+button lets a parcel go or takes the photo.
 
 ## What is in the game
 
@@ -2485,6 +2488,14 @@ The target is a mid-range Android phone.
   hear. On the title screen the name of the game shrinks to the room the buttons leave, and on
   sideways windows narrower than 640 px the Grown-ups button shows only its picture and keeps its
   name for screen readers.
+- On the play mats a child who does nothing for 12 seconds hears the task once more, while a piece
+  and its place hop together; after 25 seconds a ring and an arrow show where that piece goes. Then
+  the game waits quietly. The same ring and arrow come after two misses, and they stand out from the
+  cloth of all 28 mats.
+- No game on a play mat asks for red and green to be told apart by color alone: yellow berries,
+  their basket and yellow paint have spots, blue ones a band, green ones stripes and red ones
+  nothing, and each pot of mixed paint has a picture on it: a carrot, a leaf, grapes, a pig or a
+  cloud.
 - In a game the instructions have a column of their own between the Leave and the Pause button, so
   they cannot slide under either, however long they are. Where there is little height, as on a phone
   held sideways, Leave becomes a round button with a cross (its name stays for screen readers) and
