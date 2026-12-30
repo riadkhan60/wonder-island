@@ -370,9 +370,9 @@ site of your own, and the folder when the game has to live somewhere that only t
 
 | | Keyboard and mouse | Phone or tablet |
 | --- | --- | --- |
-| Walk | `W` `A` `S` `D` or the arrow keys | Joystick, bottom left |
-| Run | Hold `Shift` | Push the joystick all the way |
-| Jump | `Space` | Jump button, bottom right |
+| Walk | `W` `A` `S` `D` or the arrow keys | Joystick, bottom left: it comes to wherever the thumb goes down there |
+| Run | Hold `Shift` | Push the joystick three quarters of the way or more |
+| Jump | `Space`; hold it to hop on and on | Jump button, bottom right, held in the same way |
 | Swim up (Sparkle Reef) | Hold `Space`; let go to sink slowly | Hold the same button, called Swim up there |
 | Talk, next line | `E` or `Enter` | Talk button, then Next in the speech bubble |
 | Balloon ride | `E` next to the balloon | Balloon button, shown next to the balloon |
@@ -425,7 +425,7 @@ site of your own, and the folder when the game has to live somewhere that only t
 | Look somebody up in it | The button with four little faces, then an island, then a face | Same |
 | The games played standing (Whistle Junction and the worlds after it) | The arrow keys to choose and `Space` to do it, in some with `Z` and `X` as well; each game shows its keys on a card | The buttons along the bottom of the screen, each with its name; a butterfly's squares, the cards, the stones and the banners are touched themselves |
 | Look around | Drag with the mouse, or `Z` and `X` | Drag on the picture |
-| Zoom | Mouse wheel | Pinch |
+| Zoom | Mouse wheel | Pinch, with both fingers away from the joystick |
 | Pause | `Esc` or `P` | Pause button, top right, or the phone's Back button |
 
 In the games, tap a piece and then tap where it belongs, or drag it there. Both work with a mouse
@@ -494,7 +494,9 @@ In every world:
   aside, so that it can be brought back.
 - **Sound**: soft effects, a quiet music loop for each world, one for the wide sea, one for the
   party and one for Friendship Field, and optional spoken instructions for children who cannot read
-  yet.
+  yet. Falling water, brooks, the town's fountain, the city's water wheel and the waves along the
+  shore swell as Milo comes near them and fade as he goes. Each star chimes a step higher than the
+  one before it, up to the island's last, and the tune steps back while somebody speaks.
 
 ### Rainbow Forest
 
@@ -816,10 +818,11 @@ In every world:
     friends!", and one after another they pop up in their places on the grid before the first word
     is said. A lap is counted by the white stripes painted across the road, crossed in turn, so
     there is no short way round; a child who misses one is told which, and can go back for it.
-    Coming in the first three finishes the round, and a place gained in the first three is always
-    said. Further back Milo often gets past several friends in a row, so the friend he has just got
-    past is named ("You passed Juno!") at most once every five seconds, and only while nothing else
-    is being said. On the screen the race shows only the lap and the place, never a time.
+    Every place finishes the round ("26th! What a race!"), with a few soft horns from those who are
+    home already, and a place gained in the first three is always said. Further back Milo often gets
+    past several friends in a row, so the friend he has just got past is named ("You passed Juno!")
+    at most once every five seconds, and only while nothing else is being said. On the screen the
+    race shows only the lap and the place, never a time.
   - **Sum Gates**, with Ozzie the ostrich. Rows of three numbered gates stand across the circuit.
     A sum is asked, and Milo drives through the gate that shows its answer: adding within twenty
     in the first round, taking away within twenty in the second and the two, five and ten times
@@ -1029,7 +1032,9 @@ In every world:
     tiller. Two laps of four buoys against two boats in the first round, two laps of six against
     three in the second and three laps in the third. The next buoy is always lit, an arrow points to
     it, and Gulliver says which way it lies: "Buoy 3! Now 4, to the north-east!". The other boats
-    ease off when they get well ahead, and whatever place Milo comes in is cheered.
+    ease off when they get well ahead, and whatever place Milo comes in is cheered. A boat that has
+    run ashore is told how to come off, "Hold Brake, and sail out backwards!", and a child who has
+    come no nearer for a while is told the way again.
   - **Captain's Compass**, with Sylvie the heron. The bay is laid out in squares like the chart on
     Sylvie's wall, A to D across and 1 to 4 up. Milo sails to the square he is asked for and stops
     there: "Sail to C2" in the first round, "From C1: 1 east, then 1 north!" in the second, and in
@@ -1359,9 +1364,10 @@ In every world:
   After The End the party goes on, the photograph can be taken again, and Amelia lets him
   fly the whole rescue once more for fun, with every cloud asleep again and nothing lost by it. Suki
   asks him along to Friendship Field, and so does the last card.
-- The sticker book has a page for it with a picture for every island, and four stickers: Cloud Waker,
-  Parade Leader, Everybody's Hero and Wonder Island Family. Once Milo is at the airfield it asks for
-  nothing but the five gliders: none of that island's stars, gems or games has to be finished first.
+- The sticker book has a page for it with a picture for every island, and four stickers: Cloud
+  Waker, Parade Leader, Everybody's Hero and Wonder Island Family. Once Milo is at the airfield it
+  asks for nothing but the five gliders: none of that island's stars, gems or games has to be
+  finished first.
 
 Who comes: the ninety-eight friends of the other eighteen islands and their eighty-two little ones,
 and twenty more who live there and have no game of their own: the marmots of the sled race, the
@@ -1498,6 +1504,20 @@ needed to finish them.
   only sinks slowly back to the sand. On the mountain he never slips off the climbing rock, Skye
   flies well clear of every hoop, rainbow and cloud, and the sleds never bump: Milo rides the middle
   of the run and the marmots its outer lanes.
+- Nobody has to be shown how to walk. Until Milo has gone his first three meters a thumb on the
+  screen shows how the joystick is pushed, or the up arrow lights up on the card of keys, and it is
+  said aloud after 8 quiet seconds and once more after 25. The joystick comes to wherever the thumb
+  goes down. A hop counts though it is pressed a little early, a held button hops on and on, and
+  Milo hops onto a trampoline by himself when he is walked against its side.
+- Milo is never stuck. The room under bridges and jetties is closed, and their railings reach up
+  further than can be seen, so that no hop carries him over one. Where the water gets too deep for
+  him, a child who goes on pushing hears a soft splash and, now and then, "That is deep! Let's go
+  back to dry land."
+- Neither is what he drives or rides. Small children keep Go pressed and nothing else, so a nose
+  that stands against something comes gently round after a third of a second, and on it goes. It is
+  left alone where standing is the point, in a parking bay or at a mailbox. At the end of a siding
+  the child is told to brake, and then the engine rolls back by itself, and Shimmer turns to her
+  next ring when she has lost her way.
 - No timers and no countdowns anywhere, not even for the toy rockets on the moon: each one takes off
   the moment Milo launches it. The sled race has no clock either: the marmots pace themselves by
   Milo, a sled that comes to a fork waits there until the child has chosen a way, and a race with

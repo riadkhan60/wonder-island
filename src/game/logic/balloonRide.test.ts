@@ -96,6 +96,13 @@ describe("as the balloon takes him along", () => {
     }
   });
 
+  it("turns him right about always the same way round, though the camera is never quite still", () => {
+    const place = beside(forest)[0];
+    const towards = Math.atan2(forest.balloon.x - place.x, forest.balloon.z - place.z);
+    const halfRound = (camera: number) => rideAt(up(place), forest, RIDE.hop + 0.3, towards + Math.PI + camera).milo.yaw;
+    expect(Math.abs(angleDelta(halfRound(-0.02), halfRound(0.02)))).toBeLessThan(0.1);
+  });
+
   it("is only for whoever stands beside it: not from high above it, or from far below", () => {
     const { balloon } = forest;
     const from = (over: number) => canHopIn({ x: balloon.x + 2, y: balloon.y + over, z: balloon.z }, balloon);
