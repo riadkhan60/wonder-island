@@ -15,6 +15,17 @@ import * as THREE from "three";
 import { clamp } from "@/game/core/math";
 import { GLASS, STAR } from "./palette";
 
+/**
+ * How near the lens things melt, in metres before it: gone where the first of
+ * these is, and whole from the second on. They lie close together, so that a
+ * tree beside the camera has a soft rim where it is cut and is not one big
+ * cloud of dots, and nearer than anything that a game is played with. In a
+ * picture that is made for a game, where the camera looks at a stall or a
+ * table and not at Milo, all that is there belongs to it, and only what the
+ * lens would all but touch is left out.
+ */
+export const LENS = { free: [2.6, 3.4], made: [0.6, 1] } as const;
+
 /** Uniforms shared by every animated material; updated once per frame. */
 export const sharedUniforms = {
   uTime: { value: 0 },
@@ -29,6 +40,8 @@ export const sharedUniforms = {
   uFocusRadius: { value: 0 },
   /** Height of the ground under the focus. Anything lower never hides it, so it stays solid. */
   uFocusFloor: { value: 0 },
+  /** How near the lens things are gone, and from where on they are whole (see `LENS`). */
+  uLens: { value: new THREE.Vector2(...LENS.free) },
 };
 
 /**
@@ -39,22 +52,15 @@ export const SEE_THROUGH_CORE = 0.5;
 
 type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
 
-/**
- * How near the lens things melt, in metres before it: gone where the first of
- * these is, and whole from the second on. They lie close together, so that a
- * tree beside the camera has a soft rim where it is cut and is not one big
- * cloud of dots, and nearer than anything that a game is played with.
- */
-const LENS = { gone: 2.6, whole: 3.4 } as const;
-
-/** How much is drawn of what stands so far before the lens, for a shader in which `depth` says how far. */
-export const nearLens = (depth: string): string => `smoothstep( ${LENS.gone.toFixed(1)}, ${LENS.whole.toFixed(1)}, ${depth} )`;
+/** How much is drawn of what stands so far before the lens, for a shader in which `depth` says how far, and `uLens` where things are gone and where they are whole. */
+export const nearLens = (depth: string): string => `smoothstep( uLens.x, uLens.y, ${depth} )`;
 
 /** Dithers away fragments that are in front of the lens or hiding the focus. */
 export function addSeeThrough(shader: Shader): void {
   shader.uniforms.uFocus = sharedUniforms.uFocus;
   shader.uniforms.uFocusRadius = sharedUniforms.uFocusRadius;
   shader.uniforms.uFocusFloor = sharedUniforms.uFocusFloor;
+  shader.uniforms.uLens = sharedUniforms.uLens;
   shader.vertexShader = shader.vertexShader
     .replace(
       "#include <common>",
@@ -82,6 +88,7 @@ export function addSeeThrough(shader: Shader): void {
       uniform vec3 uFocus;
       uniform float uFocusRadius;
       uniform float uFocusFloor;
+      uniform vec2 uLens;
       varying float vSeeHeight;`,
     )
     .replace(

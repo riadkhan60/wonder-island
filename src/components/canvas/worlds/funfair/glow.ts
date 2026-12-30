@@ -19,6 +19,7 @@ export function meltAway(shader: Shader, then: string): void {
   shader.uniforms.uFocus = sharedUniforms.uFocus;
   shader.uniforms.uFocusRadius = sharedUniforms.uFocusRadius;
   shader.uniforms.uFocusFloor = sharedUniforms.uFocusFloor;
+  shader.uniforms.uLens = sharedUniforms.uLens;
   shader.vertexShader = shader.vertexShader
     .replace(
       "#include <common>",
@@ -48,6 +49,7 @@ export function meltAway(shader: Shader, then: string): void {
       uniform vec3 uFocus;
       uniform float uFocusRadius;
       uniform float uFocusFloor;
+      uniform vec2 uLens;
       varying float vSeeDepth;
       varying float vSeeHeight;`,
     )

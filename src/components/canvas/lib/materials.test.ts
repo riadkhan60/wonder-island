@@ -3,7 +3,7 @@ import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { worksOut } from "@/test/glsl";
-import { addSeeThrough, blobSize, coatsMaterial, COATS_ORDER, nearLens, newProp, propMaterial, roadMaterial, solidMaterial } from "./materials";
+import { addSeeThrough, blobSize, coatsMaterial, COATS_ORDER, LENS, nearLens, newProp, propMaterial, roadMaterial, sharedUniforms, solidMaterial } from "./materials";
 
 describe("the soft shadow under something off the ground", () => {
   it("is its full size on the ground, and grows steadily smaller the higher up it is, to a little over half its size four metres up and no smaller", () => {
@@ -65,7 +65,8 @@ describe("what many thin coats of paint in one piece are drawn with", () => {
 
 describe("what stands right before the lens", () => {
   /** How much of something so many metres before the lens is drawn. */
-  const drawn = worksOut(nearLens("depth"), "depth");
+  const drawnBy = ([gone, whole]: readonly [number, number]) => worksOut(nearLens("depth").replace("uLens.x", `${gone}`).replace("uLens.y", `${whole}`), "depth");
+  const drawn = drawnBy(LENS.free);
 
   it("is gone where it would fill the picture, and whole before anything a game is played with stands", () => {
     for (const depth of [0.3, 1.5, 2.5]) expect(drawn(depth), `${depth} m`).toBe(0);
@@ -78,10 +79,20 @@ describe("what stands right before the lens", () => {
     expect(dotted.length).toBeLessThan(90);
   });
 
+  it("is whole in a picture that is made for a game, the edge of an awning over the camera too, and only what the lens would touch is left out", () => {
+    const made = drawnBy(LENS.made);
+    for (const depth of [1.1, 2.6, 3, 9.5]) expect(made(depth), `${depth} m`).toBe(1);
+    for (const depth of [0.1, 0.5]) expect(made(depth), `${depth} m`).toBe(0);
+  });
+
   it("melts by the same measure whatever it is made of", () => {
     const shader = { ...THREE.ShaderLib.lambert, uniforms: {} } as unknown as Parameters<THREE.Material["onBeforeCompile"]>[0];
     addSeeThrough(shader);
     expect(shader.fragmentShader).toContain(`float visible = ${nearLens("depth")};`);
+    expect(shader.fragmentShader).toContain("uniform vec2 uLens;");
+    expect(shader.uniforms.uLens).toBe(sharedUniforms.uLens);
+    // Until the camera says otherwise a child walks about.
+    expect(sharedUniforms.uLens.value.toArray()).toEqual([...LENS.free]);
   });
 });
 

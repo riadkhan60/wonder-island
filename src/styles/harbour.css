@@ -27,6 +27,7 @@
     --drop: 6px;
 
     display: grid;
+    place-content: stretch;
     place-items: center;
     inline-size: var(--quay-size);
     min-inline-size: 0;

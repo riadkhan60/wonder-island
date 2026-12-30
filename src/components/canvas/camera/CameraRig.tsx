@@ -17,6 +17,7 @@ import { getFriendModel } from "../characters/friendParts";
 import { SEE_THROUGH_CORE, sharedUniforms } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { clearWindow, type Mode } from "./clearWindow";
+import { setLens } from "./lens";
 import { talkerOf } from "./talkers";
 
 /** Seconds to glide from one kind of shot to the next, or longer where it is a long way round. */
@@ -233,6 +234,7 @@ export function CameraRig() {
     camera.lookAt(now.lookX, now.lookY, now.lookZ);
 
     // --- Tell the scenery what must stay in view, so it can step aside. ---
+    setLens(mode === "ride" && !runtime.shotKeepsMilo, dt);
     let least = 0;
     if (mode !== "menu" && (mode !== "ride" || runtime.shotKeepsMilo)) {
       if (mode === "follow" || mode === "ride") {

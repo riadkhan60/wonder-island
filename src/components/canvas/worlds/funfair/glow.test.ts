@@ -37,6 +37,8 @@ describe("what glows at the fair", () => {
       }
       expect(vertexShader).toMatch(/vSeeDepth = - mvPosition\.z;/);
       expect(fragmentShader).toContain(nearLens("vSeeDepth"));
+      expect(fragmentShader).toContain("uniform vec2 uLens;");
+      expect(uniforms.uLens).toBe(sharedUniforms.uLens);
       // Solid things lose some of their dots, soft light its strength.
       expect(fragmentShader).toContain(kind === "basic" ? "discard;" : "diffuseColor.a *= visible;");
       // Programs that differ must not be taken for one another.
