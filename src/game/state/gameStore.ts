@@ -31,6 +31,7 @@ import {
   stopActivity,
   tapActivity,
   tickActivity,
+  startNextRound,
   tryActivityAgain,
   type ActivityEvent,
   type ActivityGame,
@@ -1219,7 +1220,8 @@ export const useGameStore = create<GameState>()((set, get) => {
         gameEvents.emit("minigame-started", { id: session.id, round: session.round, instruction: MINIGAMES[session.id].instruction });
       } else if (session.status === "round-complete") {
         const round = session.round + 1;
-        set({ activity: newActivity(session.id, round) });
+        const game = startNextRound(session.game, round, newSeed(), runtime.time);
+        set({ activity: { ...session, round, game, status: "playing", leaving: false } });
         gameEvents.emit("minigame-started", { id: session.id, round, instruction: `Round ${round}!` });
       }
     },

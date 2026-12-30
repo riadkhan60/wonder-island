@@ -345,8 +345,8 @@ pnpm start          # serve the production build
 pnpm build:standalone   # writes ./dist
 ```
 
-`dist/` is the whole game without Next.js: one page, one script, one style sheet, an icon, the font
-and the licence notices, 8 files in all. The sounds travel inside the script. Nothing in the folder
+`dist/` is the whole game without Next.js: one page, one script, one style sheet, two icons, the font
+and the licence notices, 9 files in all. The sounds travel inside the script. Nothing in the folder
 needs a server that runs code, and every address is relative, so the folder can be
 
 - uploaded to any static web host, in any sub-folder,
@@ -1532,19 +1532,20 @@ needed to finish them.
   has no clock and never shows a time, and a race starts with "Ready… Steady… Go!", never a count of
   numbers. The whole field eases off together while the leader is far ahead of Milo, so that he can
   catch them, and the race waits for him for as long as a child likes after the others are home.
-  Each time it is raced again the others go a little more gently: all but the two quickest go no
-  quicker than Milo managed last time, spread out one behind another so that they never make a wall
-  he cannot get through, and he starts nearer the front, so a child who came well down the field has
-  the first three to aim for. A friend Milo gets past may be named; one who gets past him never is,
-  and a place lost is never mentioned. A child going the wrong way round is told after a moment to
-  turn round and follow the arrows painted on the road, and reminded every few seconds while they
-  still are. One who gets no further is told how to: "Hold GO to drive on!" to a kart that stands
-  still, "Hold BRAKE to back up, then steer round!" to one that is held by something, each with its
-  pedal lit up, and "Follow the arrows round the road!" to one that drives about and gets nowhere.
-  That comes after eight seconds, and then no oftener than every fourteen, for a child who only
-  wants to sit and watch the others go by. A kart whose driver is busy with something else, a
-  friend's words or a card on the screen, pulls up by itself, and Milo can hop out at any moment: he
-  is never set down inside anything, in deep water or out of reach of his kart.
+  Every place finishes a round and is cheered. The round after one in which Milo came in behind the
+  first three is a gentler one: all but the two quickest go no quicker than he managed last time,
+  spread out one behind another so that they never make a wall he cannot get through, and he starts
+  nearer the front, so that a place in the first three is there to drive for. A friend Milo gets
+  past may be named; one who gets past him never is, and a place lost is never mentioned. A child
+  going the wrong way round is told after a moment to turn round and follow the arrows painted on
+  the road, and reminded every few seconds while they still are. One who gets no further is told how
+  to: "Hold GO to drive on!" to a kart that stands still, "Hold BRAKE to back up, then steer round!"
+  to one that is held by something, each with its pedal lit up, and "Follow the arrows round the
+  road!" to one that drives about and gets nowhere. That comes after eight seconds, and then no
+  oftener than every fourteen, for a child who only wants to sit and watch the others go by. A kart
+  whose driver is busy with something else, a friend's words or a card on the screen, pulls up by
+  itself, and Milo can hop out at any moment: he is never set down inside anything, in deep water or
+  out of reach of his kart.
 - In Builder's Town nothing is dropped and nothing falls on anyone: the crane sets each block down
   on its place or carries it back to its spot in the yard, a barrel that misses its cart rests where
   it stopped and then comes back up to the top of the ramp, and the scale only tips one way or the
@@ -1699,10 +1700,10 @@ src/
     storybook/            The words of the storybook, an island to a file, with what stands in each
                           picture; who belongs to whom, what is read aloud and in which order, and
                           which stories have been read
-    input/                Keyboard, joystick, camera gestures, multi-touch taps
+    input/                Keyboard, joystick, camera gestures, multi-touch taps, the browser's Back
     state/                Zustand stores, the save format, browser storage, a small event bus
-    audio/                Sound effects and music (Howler), how sounds load, spoken instructions
-                          and when each one is said
+    audio/                Sound effects and music (Howler), how sounds load, the places that sound,
+                          spoken instructions and when each one is said
     debug/                Test hooks for automated play-testing
   components/
     canvas/               Everything drawn in 3D (React Three Fiber)
@@ -1804,6 +1805,12 @@ A few choices worth knowing about:
   him just up to the water's ceiling. The input only had to learn whether the button is still held
   (`jumpHeld`), the button only changes its name and picture, and the tests swim Milo up and down
   as they make him jump.
+- **The stick comes to the thumb.** A small child does not look where the joystick is, so the lower
+  left part of the picture is all its own: wherever a finger lands there, the stick has its middle
+  under it (`input/thumbStick.ts`). Past the rim the ring goes along with the thumb, so that turning
+  back is never a long way, and close to the edge of the glass, where a thumb has no room left to
+  push, a shorter push counts as a whole one. It knows nothing of the page it is drawn on, so the
+  tests slide thumbs over it as they like.
 - **Each world is built from one seed.** Its folder works out heights, water and the position of
   every tree and stone from a fixed number, so a world is the same on every device and the tests
   can check that every star, friend and little one can be reached. Trees and stones are scattered
@@ -1996,6 +2003,12 @@ A few choices worth knowing about:
   call it answers; a call the child has already answered is never said late; a quick word that
   would cut off something that matters more is left unsaid (its sound still plays, and it is still
   shown on the screen); a round's end is always said.
+- **A place sounds where it is drawn.** `audio/places.ts` takes the brooks, the rivers, the
+  waterfall and the harbour from the very lines the islands are made of, so nobody has to keep a
+  second list in step with them, and finds the sea by asking how high the ground is further on in
+  the direction Milo stands in. `audio/placesNow.ts` looks four times a second where he is. There
+  are only two sounds, water that runs and waves along a shore, each without an end: a waterfall is
+  the brook played deeper and louder.
 - **A tune is a small state machine on the game clock.** `logic/tunes.ts` moves a tune from
   listening to copying to cheering, one note at a time, with the same play time that stops when
   the game is paused, so the tests can play a whole tune note by note without a browser. The
@@ -2688,45 +2701,46 @@ The target is a mid-range Android phone.
   way; and it tells a child who stands still, is held by something or drives about how to get on,
   with the pedal lit until they do. It waits for the others to come to the grid before its first
   word, though never for more than twenty seconds. It never ends by itself and can be raced again as
-  often as a child likes. The racers drive round Milo without touching him. Each time a round is
-  raced again they go more gently, all but the two quickest no quicker than Milo managed last time
-  and spread out down from there, so that a child who came well down the field has someone to beat;
-  that is all the race keeps his time for, and it never shows it. The whole field of 112 is raced in
-  the tests too. A child who drives well comes in the first three from any draw, and often wins; a
-  steady one still comes in the first three from part-way down the grid; a slow one comes well down
-  the field, then in the first three the next time, driving no better, crossing the line with more
-  than forty of the others still racing: beaten on the road, not waved through, and never walled in
-  behind a field all at one pace; one who drives at a tenth of the kart's best, or stands still half
-  the time, is in the first three by the third time they race it again; and the back of the field is
-  never so far behind that the front comes round to lap it. A friend Milo gets past is named no more
-  often than every five seconds however many he gets past, and the whole field finishes the same on
-  a phone that manages thirty frames a second. At Sum Gates a gate with another number is marked on
-  every row and the same sum stays to be tried; after two slips the right gate lights up on every
-  row. The Long Jump flies the kart from each line to the middle of the pad of the same number, says
-  whether a jump was too short or too far, and after misses shows the pad, then lights the line,
-  then puts the kart on it. Parcel Post never sends two parcels of a game to the same house, lights
-  the house up after two stops at others and, after three, shows an arrow along a way a kart can
-  drive, round fences and walls, from every house to every other. Park It! puts a different number
-  on each of its five signs and counts a kart parked nose in, backed in or right across the bay. In
-  Kart Skittles a kart that is never steered always knocks something over and never everything, and
-  after two misses the set is stood in the middle of the lane. Each game with a question can be
-  finished by a child who does not yet know the answers: by driving down the middle at Sum Gates,
-  pressing go at the Long Jump, driving from house to house, parking in one bay after another or
-  trying Arlo's answers in turn. All six play the same on a phone that manages thirty frames a
-  second, and go on from where they were after a long pause in the background. Getting in and out of
-  the kart has tests too: Milo hops in only from beside it, a moving kart is pulled up before he is
-  set down, and he is set down clear of everything, on dry ground, on whichever side has room.
-  Without a browser the models are checked as well: Juno and her kits, Zola, Ozzie, Roxy, Humphrey,
-  Daisy and Arlo, the karts and the racers Skip, Pepper and Monty, Milo at the wheel, the number
-  gates, skittles, parcels, bay signs and pad markers, the village and its mailboxes, the post
-  office, the garage, the start gantry, the jump ramp, the mesas and the arch of rock. So is every
-  racer of the Canyon Cup: each sits in a kart of their own, facing forward with both eyes up over
-  the front of it and, wherever their arms can reach, their hands on the handlebars, about as big in
-  it as the canyon's own racers are in theirs and never wider than it; each little one sits in a
-  basket of its own, clear of its grown-up and the wheels; and each simpler shape for far off is
-  drawn from where it takes over and may change no more than a twenty-fifth of the picture, the
-  simplest of all a sixteenth. So is what the friends say: the end of a round waits for the friend's
-  last words, and a star or gem found in the middle of a game waits its turn.
+  often as a child likes. The racers drive round Milo without touching him. After a race that he
+  finishes behind the first three they go more gently in the next round, all but the two quickest no
+  quicker than he managed last time and spread out down from there, so that a child who came well
+  down the field has someone to beat; that is all the race keeps his time for, and it never shows
+  it. The whole field of 112 is raced in the tests too. A child who drives well comes in the first
+  three from any draw, and often wins; a steady one still comes in the first three from part-way
+  down the grid; a slow one comes well down the field, then in the first three in the next round,
+  driving no better, crossing the line with more than forty of the others still racing: beaten on
+  the road, not waved through, and never walled in behind a field all at one pace; one who drives at
+  a tenth of the kart's best, or stands still half the time, is in the first three by the third
+  round; and the back of the field is never so far behind that the front comes round to lap it. A
+  friend Milo gets past is named no more often than every five seconds however many he gets past,
+  and the whole field finishes the same on a phone that manages thirty frames a second. At Sum Gates
+  a gate with another number is marked on every row and the same sum stays to be tried; after two
+  slips the right gate lights up on every row. The Long Jump flies the kart from each line to the
+  middle of the pad of the same number, says whether a jump was too short or too far, and after
+  misses shows the pad, then lights the line, then puts the kart on it. Parcel Post never sends two
+  parcels of a game to the same house, lights the house up after two stops at others and, after
+  three, shows an arrow along a way a kart can drive, round fences and walls, from every house to
+  every other. Park It! puts a different number on each of its five signs and counts a kart parked
+  nose in, backed in or right across the bay. In Kart Skittles a kart that is never steered always
+  knocks something over and never everything, and after two misses the set is stood in the middle of
+  the lane. Each game with a question can be finished by a child who does not yet know the answers:
+  by driving down the middle at Sum Gates, pressing go at the Long Jump, driving from house to
+  house, parking in one bay after another or trying Arlo's answers in turn. All six play the same on
+  a phone that manages thirty frames a second, and go on from where they were after a long pause in
+  the background. Getting in and out of the kart has tests too: Milo hops in only from beside it, a
+  moving kart is pulled up before he is set down, and he is set down clear of everything, on dry
+  ground, on whichever side has room. Without a browser the models are checked as well: Juno and her
+  kits, Zola, Ozzie, Roxy, Humphrey, Daisy and Arlo, the karts and the racers Skip, Pepper and
+  Monty, Milo at the wheel, the number gates, skittles, parcels, bay signs and pad markers, the
+  village and its mailboxes, the post office, the garage, the start gantry, the jump ramp, the mesas
+  and the arch of rock. So is every racer of the Canyon Cup: each sits in a kart of their own,
+  facing forward with both eyes up over the front of it and, wherever their arms can reach, their
+  hands on the handlebars, about as big in it as the canyon's own racers are in theirs and never
+  wider than it; each little one sits in a basket of its own, clear of its grown-up and the wheels;
+  and each simpler shape for far off is drawn from where it takes over and may change no more than a
+  twenty-fifth of the picture, the simplest of all a sixteenth. So is what the friends say: the end
+  of a round waits for the friend's last words, and a star or gem found in the middle of a game
+  waits its turn.
 - Builder's Town's digger and its six games have tests of their own in `src/game/logic` as well, and
   none of them has a clock either. The digger keeps to its gear in the games as out of them, bumps
   softly off the houses, fences, friends and everything else solid, is stopped by the pond's deep

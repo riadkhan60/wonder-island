@@ -24,6 +24,7 @@ import {
   stopActivity,
   tapActivity,
   tickActivity,
+  startNextRound,
   tryActivityAgain,
   type ActivityEvent,
   type ActivityGame,
@@ -408,23 +409,33 @@ describe("the canyon's driving games", () => {
     expect(activityOutcome({ id: "laps", state: { ...cup.state, phase: "finish", placing: 1 } })).toBeNull();
   });
 
-  it("race the cup again with the others going more gently, and start the other games afresh", () => {
-    const cup = driving("laps", 2);
-    if (cup.id !== "laps") throw new Error("not the cup");
-    const lost: ActivityGame = { id: "laps", state: { ...cup.state, phase: "done", placing: 4, took: 200 } };
-    const again = tryActivityAgain(lost, 8, 300);
-    if (again.id !== "laps") throw new Error("not the cup");
-    expect(again.state.round).toBe(2);
-    expect(again.state.tries).toBe(2);
-    expect(again.state.phase).toBe("ready");
-    expect(again.state.placing).toBeNull();
-    // Who is quick is drawn afresh, so it is the quickest against the quickest, the next against the next, and so on down.
+  it("go on to a gentler round of the cup for a child who came in behind the first three, and to the usual one in every other case", () => {
+    /** The first round of the cup, with Milo home in that place after so many seconds. */
+    const home = (placing: number, took: number): ActivityGame => {
+      const cup = driving("laps", 1);
+      if (cup.id !== "laps") throw new Error("not the cup");
+      return { id: "laps", state: { ...cup.state, phase: "done", placing, took } };
+    };
+    const usual = startActivity("laps", 2, 8, 300);
+    const next = startNextRound(home(40, 200), 2, 8, 300);
+    if (next.id !== "laps" || usual.id !== "laps") throw new Error("not the cup");
+    expect(next.state).toMatchObject({ round: 2, laps: usual.state.laps, phase: "ready", since: 300, placing: null, held: true });
+    // The quickest goes more gently than the quickest would, the next than the next, and so on down the whole field.
     const paces = (rivals: readonly { pace: number }[]) => rivals.map((rival) => rival.pace).sort((a, b) => b - a);
-    const before = paces(cup.state.rivals);
-    paces(again.state.rivals).forEach((pace, k) => expect(pace, `${k}`).toBeLessThan(before[k]));
-    expect(activityOutcome(again)).toBeNull();
+    const before = paces(usual.state.rivals);
+    expect(next.state.rivals).toHaveLength(before.length);
+    paces(next.state.rivals).forEach((pace, k) => expect(pace, `${k}`).toBeLessThan(before[k]));
+    expect(next.state.place).toBeLessThan(usual.state.place);
+    // Twice running it is gentler again, by what he managed in the race just over.
+    const third = startNextRound({ id: "laps", state: { ...next.state, phase: "done", placing: 4, took: 400 } }, 3, 8, 900);
+    expect(third).toMatchObject({ state: { round: 3, tries: 3, held: true } });
+    // In the first three a child needs no help.
+    for (const placing of [1, 3]) expect(startNextRound(home(placing, 90), 2, 8, 300)).toEqual(usual);
+    for (const id of DRIVING_GAMES.filter((game) => game !== "laps")) expect(startNextRound(driving(id, 1), 2, 8, 300), id).toEqual(startActivity(id, 2, 8, 300));
+  });
 
-    for (const id of DRIVING_GAMES.filter((game) => game !== "laps")) {
+  it("start afresh when a round is played again", () => {
+    for (const id of DRIVING_GAMES) {
       const moved = play(driving(id, 3), 2, () => -1, 0, FAR_AWAY, GO);
       const fresh = tryActivityAgain(moved.game, 8, moved.now);
       expect(fresh.id, id).toBe(id);

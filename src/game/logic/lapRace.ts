@@ -263,7 +263,7 @@ export interface CupState {
   waited: number;
   milo: MiloEntry;
   rivals: readonly Rival[];
-  /** Whether all but the two quickest are held under the pace Milo managed last time: raced again after he finished outside the first three. */
+  /** Whether all but the two quickest are held under the pace Milo managed last time: in the round after one that he finished outside the first three. */
   held: boolean;
   /** Milo's place in the race as it stands, from 1. */
   place: number;
@@ -470,11 +470,11 @@ export function startCup(
   };
 }
 
-/** Everyone races again, for the same round, with the others going a little more gently: all but the two quickest no quicker than Milo was this time. */
-export function rematch(state: CupState, seed: number, now: number, course: CupCourse): CupState {
+/** Everyone races again, in the same round or another, with the others going a little more gently: all but the two quickest no quicker than Milo was this time. */
+export function rematch(state: CupState, seed: number, now: number, course: CupCourse, round: number = state.round): CupState {
   const managed = state.took === null ? Infinity : (state.laps * course.road.track.length) / state.took / KART.top;
   return startCup(
-    state.round,
+    round,
     state.tries + 1,
     seed,
     now,

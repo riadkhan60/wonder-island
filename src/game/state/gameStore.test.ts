@@ -2929,6 +2929,24 @@ describe("Milo's kart in Turbo Canyon", () => {
       expect(actionNow(game())).toBeNull();
     });
 
+    it("holds the others back in the next round of the Canyon Cup for a child who came in well behind", () => {
+      driveOn(STEP, IDLE, AT_HOME);
+      const homeIn = (placing: number) => {
+        game().startMinigame("laps");
+        const { activity } = game();
+        if (activity?.game.id !== "laps") throw new Error("not the cup");
+        useGameStore.setState({ activity: { ...activity, round: 1, status: "round-complete", game: { id: "laps", state: { ...activity.game.state, phase: "done", placing, took: 300 } } } });
+        game().nextActivity();
+        const next = game().activity;
+        if (next?.game.id !== "laps") throw new Error("not the cup");
+        expect(next).toMatchObject({ round: 2, status: "playing", leaving: false, game: { state: { round: 2, phase: "ready" } } });
+        game().leaveActivity();
+        return next.game.state.held;
+      };
+      expect(homeIn(60)).toBe(true);
+      expect(homeIn(2)).toBe(false);
+    });
+
     it("is the same everywhere else, where there is no kart to hop into", () => {
       useProgressStore.setState({ progress: createProgress(), world: "peaks" });
       driveOn(STEP, IDLE, AT_HOME);

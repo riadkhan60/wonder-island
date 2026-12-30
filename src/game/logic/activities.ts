@@ -49,7 +49,7 @@ import type { HoverInput } from "./hover";
 import type { Kart } from "./kart";
 import { chooseSkittles, skittlesResult, startSkittles, tickSkittles, type SkittlesEvent, type SkittlesState } from "./kartSkittles";
 import { startHerd, tickHerd, type HerdEvent, type HerdField, type HerdState, type Lamb } from "./lambRoundUp";
-import { cupResult, rematch as raceCupAgain, startCup, tickCup, type CupEvent, type CupState } from "./lapRace";
+import { CUP, cupResult, rematch as raceCupAgain, startCup, tickCup, type CupEvent, type CupState } from "./lapRace";
 import { startLoopRace, tickLoopRace, type LoopRaceEvent, type LoopRaceState } from "./loopRace";
 import { jumpResult, startJump, tickJump, type JumpEvent, type JumpState } from "./longJump";
 import { answerBerth, pressBerth, startBerth, tickBerth, type BerthEvent, type BerthState } from "./measureBerth";
@@ -957,8 +957,13 @@ export const afterRound = (game: ActivityGame, now: number): ActivityGame => (is
 /** The same round once more: a race again with a little more help, the others from the start. */
 export function tryActivityAgain(game: ActivityGame, seed: number, now: number): ActivityGame {
   if (game.id === "racing") return { id: "racing", state: rematch(game.state, seed, now, RACE_COURSE) };
-  if (game.id === "laps") return { id: "laps", state: raceCupAgain(game.state, seed, now, CANYON_CUP) };
   return startActivity(game.id, game.state.round, seed, now);
+}
+
+/** The next round of a game. In the Cup the others hold back for a child who has just come in behind the first three, so that there is a place among them to drive for. */
+export function startNextRound(game: ActivityGame, round: number, seed: number, now: number): ActivityGame {
+  if (game.id === "laps" && cupResult(game.state).placing > CUP.podium) return { id: "laps", state: raceCupAgain(game.state, seed, now, CANYON_CUP, round) };
+  return startActivity(game.id, round, seed, now);
 }
 
 /**
