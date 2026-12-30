@@ -17,6 +17,7 @@
  * missing the game stays silent, and Settings says so.
  */
 import { Howl, Howler } from "howler";
+import type { PlaceId, PlaceSound } from "./places";
 import { soundUrl, toDataAddress } from "./soundFiles";
 
 export type SfxId =
@@ -294,12 +295,16 @@ export type SfxId =
   | "aww"
   | "bluebell";
 
-/** Mix level of each effect, relative to the sound volume setting. */
+/**
+ * Mix level of each effect, relative to the sound volume setting. The friends'
+ * hellos are set by how loud each is on a phone's little speaker, all within
+ * eight decibels: see `hellos.test.ts`.
+ */
 const SFX_LEVELS: Record<SfxId, number> = {
   star: 0.9,
   jump: 0.55,
-  land: 0.5,
-  step: 0.35,
+  land: 0.7,
+  step: 0.45,
   splash: 0.45,
   tap: 0.6,
   pick: 0.6,
@@ -320,14 +325,14 @@ const SFX_LEVELS: Record<SfxId, number> = {
   whoosh: 0.7,
   sand: 0.4,
   hum: 0.8,
-  click: 0.65,
+  click: 0.83,
   ook: 0.7,
   rustle: 0.4,
-  snuffle: 0.75,
+  snuffle: 0.5,
   chitter: 0.65,
   churr: 0.75,
   toot: 0.7,
-  coo: 0.75,
+  coo: 0.9,
   rawr: 0.7,
   low: 0.8,
   knock: 0.7,
@@ -339,34 +344,34 @@ const SFX_LEVELS: Record<SfxId, number> = {
   sprout: 0.8,
   dig: 0.8,
   trumpet: 0.7,
-  munch: 0.7,
-  blub: 0.85,
+  munch: 0.74,
+  blub: 0.88,
   whinny: 0.7,
-  chirp: 0.65,
+  chirp: 0.45,
   glug: 0.8,
-  squeak: 0.65,
+  squeak: 0.49,
   blink: 0.75,
   squawk: 0.65,
   ribbit: 0.75,
   yawn: 0.7,
   tweet: 0.8,
-  patter: 0.65,
-  purr: 0.8,
+  patter: 0.46,
+  purr: 0.75,
   woof: 0.7,
   moo: 0.8,
   baa: 0.7,
   liftoff: 0.8,
   neigh: 0.7,
-  eep: 0.65,
+  eep: 0.46,
   bloop: 0.75,
-  whistle: 0.65,
+  whistle: 0.47,
   puff: 0.75,
   pearl: 0.8,
   // Milo paddles three times a second while the button is held: a soft swish, like a footstep.
   paddle: 0.3,
-  kee: 0.7,
-  twitter: 0.65,
-  chuff: 0.75,
+  kee: 0.52,
+  twitter: 0.6,
+  chuff: 0.86,
   maa: 0.7,
   hmm: 0.75,
   flutter: 0.8,
@@ -381,11 +386,11 @@ const SFX_LEVELS: Record<SfxId, number> = {
   slide: 0.6,
   jingle: 0.7,
   clunk: 0.75,
-  chatter: 0.7,
-  cheep: 0.7,
+  chatter: 0.6,
+  cheep: 0.46,
   boom: 0.75,
   cluck: 0.75,
-  grumble: 0.75,
+  grumble: 0.88,
   heehaw: 0.65,
   snort: 0.75,
   hoist: 0.8,
@@ -405,10 +410,10 @@ const SFX_LEVELS: Record<SfxId, number> = {
   // of a lever, so they are softer; nothing here is louder than the canyon's loudest.
   tailslap: 0.7,
   huff: 0.75,
-  beakclap: 0.7,
+  beakclap: 0.75,
   rattat: 0.65,
   oink: 0.7,
-  nibble: 0.65,
+  nibble: 0.49,
   sniff: 0.75,
   scoop: 0.65,
   sandpour: 0.6,
@@ -424,8 +429,8 @@ const SFX_LEVELS: Record<SfxId, number> = {
   brush: 0.75,
   bleat: 0.7,
   dook: 0.7,
-  rattle: 0.65,
-  nicker: 0.75,
+  rattle: 0.85,
+  nicker: 0.9,
   mumble: 0.75,
   crow: 0.6,
   bellow: 0.8,
@@ -443,9 +448,9 @@ const SFX_LEVELS: Record<SfxId, number> = {
   bong: 0.75,
   arrr: 0.75,
   ahoy: 0.7,
-  craw: 0.65,
-  snip: 0.65,
-  hoom: 0.8,
+  craw: 0.68,
+  snip: 0.76,
+  hoom: 0.84,
   ork: 0.7,
   gabble: 0.7,
   mend: 0.8,
@@ -455,12 +460,12 @@ const SFX_LEVELS: Record<SfxId, number> = {
   buoy: 0.65,
   shipbell: 0.75,
   tickle: 0.65,
-  whir: 0.6,
+  whir: 0.8,
   tictac: 0.65,
   twinkle: 0.7,
   brrm: 0.75,
   bumble: 0.7,
-  zither: 0.55,
+  zither: 0.68,
   liftwings: 0.65,
   foldwings: 0.6,
   seed: 0.6,
@@ -470,7 +475,7 @@ const SFX_LEVELS: Record<SfxId, number> = {
   drum: 0.75,
   twine: 0.75,
   // Cogwheel City. What sounds with every press or every step of a robot is softer than a one-off.
-  burr: 0.75,
+  burr: 0.8,
   mrrow: 0.7,
   caw: 0.65,
   hoho: 0.8,
@@ -503,7 +508,7 @@ const SFX_LEVELS: Record<SfxId, number> = {
   plop: 0.55,
   cityclock: 0.75,
   burble: 0.8,
-  aroom: 0.75,
+  aroom: 0.77,
   prrow: 0.7,
   whoop: 0.7,
   peeow: 0.65,
@@ -530,7 +535,7 @@ const SFX_LEVELS: Record<SfxId, number> = {
   tutut: 0.7,
   keewee: 0.5,
   wheeoo: 0.48,
-  chortle: 0.8,
+  chortle: 0.86,
   warble: 0.54,
   inflate: 0.8,
   ballin: 0.7,
@@ -612,9 +617,9 @@ export type MusicId =
  * [start, length, repeat] in milliseconds (see scripts/generate-sounds.mjs).
  */
 export const MUSIC_LOOPS: Record<MusicId, [number, number, boolean]> = {
-  music: [1000, 20000, true],
+  music: [1000, 40000, true],
   "music-snow": [1000, 24000, true],
-  "music-beach": [1000, 19200, true],
+  "music-beach": [1000, 38400, true],
   "music-meadow": [1000, 24000, true],
   "music-valley": [1000, 28800, true],
   "music-savanna": [1000, 24000, true],
@@ -666,17 +671,49 @@ export interface EngineSound {
   volume: number;
 }
 
-type SoundName = SfxId | MusicId | EngineId;
+/** Falling and running water, and the waves along a shore: a quarter of a second of lead-in and a loop, as with the engines (see scripts/generate-sounds.mjs). */
+const PLACE_LOOPS: Readonly<Record<PlaceId, [number, number, boolean]>> = {
+  "place-water": [250, 3840, true],
+  "place-shore": [250, 7680, true],
+};
+const PLACE_IDS = Object.keys(PLACE_LOOPS) as readonly PlaceId[];
+
+/** The place in the mix of a place at its loudest: under the tune, which is under all that happens. */
+const PLACE_LEVEL = 0.26;
+/** How long it takes to get as loud as it should be, or to fade away: longer than it is from one look at where Milo is to the next, so that it swells evenly. */
+const PLACE_FADE_MS = 700;
+
+type SoundName = SfxId | MusicId | EngineId | PlaceId;
 
 const isMusic = (name: SoundName): name is MusicId => name in MUSIC_LOOPS;
 const isEngine = (name: SoundName): name is EngineId => (ENGINES as readonly SoundName[]).includes(name);
 
-/** Every sound the game has: the effects, the music and the engines. */
-export const SOUND_NAMES: readonly SoundName[] = [...SFX_IDS, ...(Object.keys(MUSIC_LOOPS) as MusicId[]), ...ENGINES];
+const isPlace = (name: SoundName): name is PlaceId => name in PLACE_LOOPS;
+
+/** Every sound the game has: the effects, the music, the engines and the places. */
+export const SOUND_NAMES: readonly SoundName[] = [...SFX_IDS, ...(Object.keys(MUSIC_LOOPS) as MusicId[]), ...ENGINES, ...PLACE_IDS];
+
+/** After an effect has begun, the same one is not begun again for so long: at most three times a second, whatever asks for it. */
+export const SAME_AGAIN_MS = 330;
+
+/**
+ * The effects that may come as fast as they are asked for, because each of
+ * them counts: the notes of a run, what is counted or drummed aloud, what a
+ * child's own finger does, and feet, on
+ * land and in the water, which keep their own time.
+ */
+const EACH_COUNTS: ReadonlySet<SfxId> = new Set<SfxId>([
+  ...(["chime", "bluebell", "cloudhop", "ding", "zither", "spark", "glint", "seed", "drip", "skyring", "skypuff", "coin", "skittle"] as const),
+  ...(["tock", "tick", "drum", "bip", "chalk", "apple", "ratchet"] as const),
+  ...(["tap", "pick", "click", "flick", "dab", "twist", "clip", "card"] as const),
+  ...(["step", "crunch", "sand", "rustle", "hoof", "hoofcanter", "hoofgallop", "paddle"] as const),
+]);
 
 const MUSIC_LEVEL = 0.55;
 /** How much of that is left while a story is read, and how long it takes to get softer or louder. */
 const QUIET = { level: 0.4, ms: 600 } as const;
+/** While somebody says a line the tune takes half such a step back: soon, and it comes back slowly. */
+const SAID = { level: 0.7, down: 200, up: 600 } as const;
 const MUSIC_FADE_MS = 1500;
 
 /** How long after a tune could not be read it is asked for again, in milliseconds. */
@@ -694,6 +731,8 @@ export interface PlayOptions {
   volume?: number;
   /** Playback speed; small random changes keep repeated sounds fresh. */
   rate?: number;
+  /** Heard even right after the last one of its name: it keeps a time of its own, like a foot in the water. */
+  each?: boolean;
 }
 
 /** The part of a Howler player the game uses. */
@@ -762,6 +801,8 @@ const webBrowser: AudioBrowser = {
  */
 export class AudioManager {
   private readonly browser: AudioBrowser;
+  /** Milliseconds since some moment. */
+  private readonly clock: () => number;
   /** The sounds the game holds as data, each ready to become a player. */
   private data = new Map<SoundName, string>();
   private players = new Map<SoundName, Player>();
@@ -784,14 +825,22 @@ export class AudioManager {
   private musicWanted = false;
   /** A story is being read, and the music plays softly. */
   private quiet = false;
+  private said = false;
   /** How the kart's engine should sound, or null while nobody drives. */
   private engineWanted: EngineSound | null = null;
   /** The engine that is humming, and the one playing of its hum, while it hums. */
   private engineHum: { id: EngineId; playing: number } | null = null;
+  /** What is to be heard of the place Milo is at, or null where all is quiet. */
+  private placeWanted: PlaceSound | null = null;
+  /** The places' sounds that are playing: which playing of it, how loud and how fast it was last told to be, and what stops it once it has faded away. */
+  private places = new Map<PlaceId, { playing: number; volume: number; rate: number; ends?: ReturnType<typeof setTimeout> }>();
+  /** When each effect last began. */
+  private began = new Map<SfxId, number>();
   private settings: AudioSettings = { music: 0.5, sound: 0.8, musicOn: true, soundOn: true };
 
-  constructor(browser: AudioBrowser = webBrowser) {
+  constructor(browser: AudioBrowser = webBrowser, clock: () => number = () => performance.now()) {
     this.browser = browser;
+    this.clock = clock;
   }
 
   /**
@@ -846,6 +895,11 @@ export class AudioManager {
     // Not here yet, or no sound on this page at all: an effect that would come late is better left out.
     const player = this.players.get(id);
     if (!player) return;
+    if (!options.each && !EACH_COUNTS.has(id)) {
+      const now = this.clock();
+      if (now - (this.began.get(id) ?? -Infinity) < SAME_AGAIN_MS) return;
+      this.began.set(id, now);
+    }
     const playing = player.play();
     player.volume(SFX_LEVELS[id] * this.settings.sound * (options.volume ?? 1), playing);
     if (options.rate !== undefined) player.rate(options.rate, playing);
@@ -866,9 +920,20 @@ export class AudioManager {
   setQuiet(quiet: boolean): void {
     if (quiet === this.quiet) return;
     this.quiet = quiet;
+    this.fadeMusic(QUIET.ms);
+  }
+
+  /** Lets the tune step back a little while a line is said, and come back after it. Where a story is read it is softer than that already. */
+  setSaid(said: boolean): void {
+    if (said === this.said) return;
+    this.said = said;
+    if (!this.quiet) this.fadeMusic(said ? SAID.down : SAID.up);
+  }
+
+  private fadeMusic(ms: number): void {
     const music = this.playingTune === null ? undefined : this.players.get(this.playingTune);
     // It may not be as loud or as soft yet as it was last asked to be.
-    music?.fade(music.volume(), this.musicVolume(), QUIET.ms);
+    music?.fade(music.volume(), this.musicVolume(), ms);
   }
 
   /** Chooses the tune. If music is playing, the old tune stops and the new one fades in as soon as it is here. */
@@ -888,12 +953,19 @@ export class AudioManager {
     this.syncEngine();
   }
 
+  /** Lets the place Milo is at be heard as loud and as deep as asked, or fade away with null. It never begins or ends at once. */
+  setPlace(place: PlaceSound | null): void {
+    this.placeWanted = place;
+    this.syncPlaces();
+  }
+
   applySettings(settings: AudioSettings): void {
     const wasOn = this.musicVolume() > 0;
     this.settings = { ...settings };
     if (!wasOn) this.readTune();
     this.syncMusic();
     this.syncEngine();
+    this.syncPlaces();
   }
 
   /** Silences everything while the tab is hidden. */
@@ -949,7 +1021,9 @@ export class AudioManager {
         ? { volume: 0, sprite: { loop: MUSIC_LOOPS[name] } }
         : isEngine(name)
           ? { sprite: { loop: ENGINE_LOOPS[name] } }
-          : undefined,
+          : isPlace(name)
+            ? { volume: 0, sprite: { loop: PLACE_LOOPS[name] } }
+            : undefined,
     );
     if (player === null) {
       this.engine = false;
@@ -960,6 +1034,10 @@ export class AudioManager {
     // The engine may have been asked for before its sound was here, and a tune before it was unpacked.
     if (isEngine(name)) this.syncEngine();
     else if (isMusic(name)) player.once("load", () => this.syncMusic());
+    else if (isPlace(name)) {
+      player.once("load", () => this.syncPlaces());
+      this.syncPlaces();
+    }
   }
 
   private announce(): void {
@@ -967,7 +1045,7 @@ export class AudioManager {
   }
 
   private musicVolume(): number {
-    return this.settings.musicOn ? this.settings.music * MUSIC_LEVEL * (this.quiet ? QUIET.level : 1) : 0;
+    return this.settings.musicOn ? this.settings.music * MUSIC_LEVEL * (this.quiet ? QUIET.level : this.said ? SAID.level : 1) : 0;
   }
 
   private syncEngine(): void {
@@ -984,6 +1062,38 @@ export class AudioManager {
     this.engineHum ??= { id, playing: player.play("loop") };
     player.volume(ENGINE_LEVEL * this.settings.sound * wanted.volume, this.engineHum.playing);
     player.rate(wanted.rate, this.engineHum.playing);
+  }
+
+  private syncPlaces(): void {
+    const wanted = this.settings.soundOn && this.settings.sound > 0 ? this.placeWanted : null;
+    for (const id of PLACE_IDS) {
+      const player = this.players.get(id);
+      // Not here yet, or still being unpacked: this runs again when it is.
+      if (player?.state() !== "loaded") continue;
+      let now = this.places.get(id);
+      if (wanted?.id === id) {
+        if (!now) {
+          player.volume(0);
+          now = { playing: player.play("loop"), volume: 0, rate: 1 };
+          this.places.set(id, now);
+        }
+        clearTimeout(now.ends);
+        now.ends = undefined;
+        if (now.rate !== wanted.rate) player.rate(wanted.rate, now.playing);
+        now.rate = wanted.rate;
+        const volume = PLACE_LEVEL * this.settings.sound * wanted.volume;
+        // It may not be as loud or as soft yet as it was last asked to be.
+        if (now.volume !== volume) player.fade(player.volume(), volume, PLACE_FADE_MS);
+        now.volume = volume;
+      } else if (now && now.ends === undefined) {
+        now.volume = 0;
+        player.fade(player.volume(), 0, PLACE_FADE_MS);
+        now.ends = setTimeout(() => {
+          player.stop();
+          this.places.delete(id);
+        }, PLACE_FADE_MS);
+      }
+    }
   }
 
   private syncMusic(): void {

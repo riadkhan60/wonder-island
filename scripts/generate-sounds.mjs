@@ -1,7 +1,10 @@
 /**
  * Synthesizes every sound in Wonder Island from scratch: no samples, no
  * downloads, no licences. Run with `pnpm generate:sounds` (needs ffmpeg to
- * compress the result to small MP3 files in public/audio).
+ * compress the result to small MP3 files in public/audio). With names after it,
+ * `node scripts/generate-sounds.mjs step land`, it makes only those and leaves
+ * every other file as it is. Sounds that were not changed come out the same,
+ * byte for byte.
  *
  * All sounds are deliberately soft and round: this is a game for small ears.
  */
@@ -149,6 +152,12 @@ const N = {
 const BELL = [[1, 1], [2, 0.32], [3, 0.1], [4.2, 0.06]];
 /** Soft wooden marimba voice. */
 const MARIMBA = [[1, 1], [4, 0.18], [9.2, 0.04]];
+/**
+ * The upper overtones of a deep voice, between 500 and 1500 Hz. A phone's
+ * little speaker plays nothing below that, but an ear that hears these still
+ * hears the deep note they belong to.
+ */
+const SMALL = [[5, 0.25], [7, 0.16], [9, 0.08]];
 
 function bell(buf, at, freq, gain = 0.4, decay = 0.28, wrap = false) {
   tone(buf, { at, dur: decay * 5, freq, gain, decay, partials: BELL, attack: 0.002, release: 0.05, wrap });
@@ -158,6 +167,15 @@ function bell(buf, at, freq, gain = 0.4, decay = 0.28, wrap = false) {
 function clop(buf, at, freq, gain, seed) {
   tone(buf, { at, dur: 0.12, freq: (t) => freq - freq * 0.9 * t, gain, attack: 0.005, decay: 0.026, partials: [[1, 1], [2.7, 0.2]] });
   noise(buf, { at, dur: 0.07, gain: gain * 0.45, attack: 0.005, decay: 0.02, lowpass: 700, highpass: 70, seed });
+}
+
+/** A soft tap between 900 and 1600 Hz: what is left of a dull thud on a phone's little speaker, which plays nothing much lower. */
+function softTap(buf, at, gain, seed) {
+  const tap = buffer(0.06);
+  noise(tap, { dur: 0.05, attack: 0.004, decay: 0.016, gain: 1, lowpass: 1600, highpass: 900, seed });
+  normalize(tap, gain);
+  const start = Math.floor(at * SR);
+  for (let i = 0; i < tap.length && start + i < buf.length; i++) buf[start + i] += tap[i];
 }
 
 // ---------------------------------------------------------------------------
@@ -186,6 +204,7 @@ const sounds = {
     const b = buffer(0.2);
     tone(b, { dur: 0.18, freq: (t) => 150 - 380 * t, gain: 0.7, decay: 0.05 });
     noise(b, { dur: 0.08, gain: 0.25, decay: 0.02, lowpass: 700, seed: 3 });
+    softTap(b, 0, 0.42, 6);
     return normalize(b, 0.5);
   },
 
@@ -194,6 +213,7 @@ const sounds = {
     const b = buffer(0.09);
     noise(b, { dur: 0.08, gain: 0.5, decay: 0.018, lowpass: 1100, highpass: 150, seed: 5 });
     tone(b, { dur: 0.06, freq: (t) => 210 - 900 * t, gain: 0.3, decay: 0.02 });
+    softTap(b, 0, 0.14, 7);
     return normalize(b, 0.35);
   },
 
@@ -329,7 +349,7 @@ const sounds = {
         attack: 0.04,
         release: 0.1,
         wave: "triangle",
-        partials: [[1, 1], [2, 0.4], [3, 0.2]],
+        partials: [[1, 1], [2, 0.4], [3, 0.2], ...SMALL],
         vibrato: { rate: 6, depth: 0.015 },
       });
     hum(0, 0.24, 147);
@@ -387,7 +407,7 @@ const sounds = {
         attack: 0.03,
         release: 0.12,
         wave: "triangle",
-        partials: [[1, 1], [2, 0.6], [3, 0.4], [4, 0.2]],
+        partials: [[1, 1], [2, 0.6], [3, 0.4], [4, 0.2], [6, 0.5], [9, 0.35], [12, 0.2]],
         tremolo: { rate: 21, depth: 0.45 },
       });
     hrum(0, 0.26, 104);
@@ -636,7 +656,7 @@ const sounds = {
       gain: 0.5,
       attack: 0.09,
       release: 0.3,
-      partials: [[1, 1], [2, 0.55], [3, 0.3], [4, 0.1]],
+      partials: [[1, 1], [2, 0.55], [3, 0.3], [4, 0.1], ...SMALL],
       vibrato: { rate: 4.5, depth: 0.012 },
     });
     return normalize(b, 0.5);
@@ -717,7 +737,7 @@ const sounds = {
       release: 0.1,
       wave: "triangle",
       // Low notes vanish on a phone speaker: the overtones carry the "hmmf".
-      partials: [[1, 1], [2, 0.7], [3, 0.45], [4, 0.2]],
+      partials: [[1, 1], [2, 0.7], [3, 0.45], [4, 0.2], [6, 0.5], [8, 0.4], [11, 0.2]],
       tremolo: { rate: 22, depth: 0.5 },
     });
     [0.36, 0.48, 0.6].forEach((at, i) =>
@@ -1627,7 +1647,7 @@ const sounds = {
         attack: 0.05,
         release: dur * 0.4,
         // A hollow "oo": strong low overtones, which a phone speaker still carries.
-        partials: [[1, 1], [2, 0.55], [3, 0.2], [4, 0.06]],
+        partials: [[1, 1], [2, 0.55], [3, 0.2], [4, 0.06], ...SMALL],
         vibrato: { rate: 5, depth: 0.01 },
       });
     hoot(0, 0.2, 175, 170);
@@ -1834,7 +1854,8 @@ const sounds = {
       partials: [[1, 1], [2, 0.2]],
     });
     noise(b, { dur: 0.12, gain: 0.2, attack: 0.002, decay: 0.03, lowpass: 2200, highpass: 250, seed: 531 });
-    return normalize(b, 0.5);
+    softTap(b, 0, 0.5, 532);
+    return normalize(b, 0.62);
   },
 
   /** The kart flies off the ramp: a slide whistle swoops up, "wheee!", with a rush of air. */
@@ -2036,7 +2057,7 @@ const sounds = {
       attack: 0.03,
       release: 0.14,
       wave: "triangle",
-      partials: [[1, 1], [2, 0.6], [3, 0.4], [4, 0.2]],
+      partials: [[1, 1], [2, 1], [3, 0.8], [4, 0.4]],
       tremolo: { rate: 26, depth: 0.35 },
     });
     return normalize(b, 0.5);
@@ -2745,8 +2766,8 @@ const sounds = {
   /** Bert the beetle's hello: a round, comfortable "brrrm-bm". */
   brrm() {
     const b = buffer(0.85);
-    tone(b, { dur: 0.42, freq: (t) => 165 - 30 * t, gain: 0.5, attack: 0.03, release: 0.12, wave: "triangle", partials: [[1, 1], [2, 0.5], [3, 0.22]], tremolo: { rate: 17, depth: 0.5 } });
-    tone(b, { at: 0.5, dur: 0.24, freq: 196, gain: 0.5, attack: 0.015, release: 0.12, wave: "triangle", partials: [[1, 1], [2, 0.5], [3, 0.2]] });
+    tone(b, { dur: 0.42, freq: (t) => 165 - 30 * t, gain: 0.5, attack: 0.03, release: 0.12, wave: "triangle", partials: [[1, 1], [2, 0.5], [3, 0.22], ...SMALL], tremolo: { rate: 17, depth: 0.5 } });
+    tone(b, { at: 0.5, dur: 0.24, freq: 196, gain: 0.5, attack: 0.015, release: 0.12, wave: "triangle", partials: [[1, 1], [2, 0.5], [3, 0.2], ...SMALL] });
     return normalize(b, 0.55);
   },
 
@@ -2901,7 +2922,7 @@ const sounds = {
   hoho() {
     const b = buffer(1);
     [0, 0.26].forEach((at, i) =>
-      tone(b, { at, dur: 0.23, freq: (t) => 175 - i * 14 - 60 * t, gain: 0.5, attack: 0.03, release: 0.09, partials: [[1, 1], [2, 0.6], [3, 0.28], [4, 0.1]] }),
+      tone(b, { at, dur: 0.23, freq: (t) => 175 - i * 14 - 60 * t, gain: 0.5, attack: 0.03, release: 0.09, partials: [[1, 1], [2, 0.6], [3, 0.28], [4, 0.1], ...SMALL] }),
     );
     [0.58, 0.73].forEach((at) => tone(b, { at, dur: 0.15, freq: (t) => 150 - 150 * t, gain: 0.4, attack: 0.003, decay: 0.045, partials: [[1, 1], [1.6, 0.35], [2.4, 0.15]] }));
     return normalize(b, 0.55);
@@ -2998,8 +3019,8 @@ const sounds = {
   /** The letter tube draws Milo in: "shhh-toop!". */
   tubeIn() {
     const b = buffer(0.95);
-    noise(b, { dur: 0.62, gain: 0.3, attack: 0.3, decay: 0.3, lowpass: (t) => 700 + 4200 * t, highpass: 300, seed: 881 });
-    tone(b, { at: 0.5, dur: 0.26, freq: (t) => 260 + 1400 * t, gain: 0.42, attack: 0.01, decay: 0.085, partials: [[1, 1], [2, 0.25]] });
+    noise(b, { dur: 0.62, gain: 0.3, attack: 0.03, decay: 0.32, lowpass: (t) => 1400 + 3400 * t, highpass: 300, seed: 881 });
+    tone(b, { at: 0.4, dur: 0.26, freq: (t) => 260 + 1400 * t, gain: 0.42, attack: 0.01, decay: 0.085, partials: [[1, 1], [2, 0.25]] });
     return normalize(b, 0.5);
   },
 
@@ -3174,7 +3195,7 @@ const sounds = {
       attack: 0.06,
       release: 0.16,
       wave: "triangle",
-      partials: [[1, 1], [2, 0.55], [3, 0.25]],
+      partials: [[1, 1], [2, 0.55], [3, 0.25], ...SMALL],
       tremolo: { rate: 20, depth: 0.35 },
     });
     [0.47, 0.63, 0.77].forEach((at, i) =>
@@ -3424,9 +3445,9 @@ const sounds = {
   /** A book slides home on the shelf, and stands. */
   shelve() {
     const b = buffer(0.45);
-    noise(b, { dur: 0.16, gain: 0.2, attack: 0.04, decay: 0.07, lowpass: 1400, highpass: 250, seed: 981 });
-    tone(b, { at: 0.14, dur: 0.18, freq: (t) => 208 - 160 * t, gain: 0.5, attack: 0.004, decay: 0.045, partials: [[1, 1], [2.3, 0.3], [4.1, 0.08]] });
-    noise(b, { at: 0.14, dur: 0.06, gain: 0.14, attack: 0.004, decay: 0.016, lowpass: 1300, seed: 983 });
+    noise(b, { dur: 0.16, gain: 0.3, attack: 0.006, decay: 0.05, lowpass: 1400, highpass: 250, seed: 981 });
+    tone(b, { at: 0.06, dur: 0.18, freq: (t) => 208 - 160 * t, gain: 0.5, attack: 0.004, decay: 0.045, partials: [[1, 1], [2.3, 0.3], [4.1, 0.08]] });
+    noise(b, { at: 0.06, dur: 0.06, gain: 0.14, attack: 0.004, decay: 0.016, lowpass: 1300, seed: 983 });
     return normalize(b, 0.48);
   },
 
@@ -3691,7 +3712,7 @@ const sounds = {
   /** Yasmin the yak's hello: two deep, woolly hums, "hrumm, hrumm", with a purr in them. */
   hrumm() {
     const b = buffer(1.25);
-    const WOOL = [[1, 0.8], [2, 1], [3, 0.6], [4, 0.3], [5, 0.12]];
+    const WOOL = [[1, 0.8], [2, 1], [3, 0.6], [4, 0.3], [5, 0.5], [7, 0.4], [9, 0.2]];
     [[0, 0.44, 122], [0.56, 0.54, 134]].forEach(([at, dur, freq], i) => {
       noise(b, { at, dur: 0.12, gain: 0.16, attack: 0.04, decay: 0.05, lowpass: 900, highpass: 160, seed: 931 + i });
       tone(b, { at: at + 0.04, dur, freq: (t) => freq * (1 + 0.1 * Math.sin((t / dur) * Math.PI)), gain: 0.4, attack: 0.07, release: 0.18, wave: "triangle", partials: WOOL, tremolo: { rate: 19, depth: 0.42 } });
@@ -3704,9 +3725,9 @@ const sounds = {
     const b = buffer(1.15);
     [0, 0.27].forEach((at, i) => {
       noise(b, { at, dur: 0.22, gain: 0.95, attack: 0.03, decay: 0.07, lowpass: (t) => 1500 - 3600 * t, highpass: 150, seed: 941 + i });
-      tone(b, { at, dur: 0.19, freq: (t) => 142 - 170 * t, gain: 0.36, attack: 0.025, release: 0.08, wave: "triangle", partials: [[1, 1], [2, 0.8], [3, 0.45], [4, 0.18]], tremolo: { rate: 33, depth: 0.5 } });
+      tone(b, { at, dur: 0.19, freq: (t) => 142 - 170 * t, gain: 0.36, attack: 0.025, release: 0.08, wave: "triangle", partials: [[1, 1], [2, 0.8], [3, 0.45], [4, 0.4], [6, 0.7], [8, 0.4]], tremolo: { rate: 33, depth: 0.5 } });
     });
-    tone(b, { at: 0.63, dur: 0.42, freq: (t) => 165 + 30 * Math.sin((t / 0.42) * Math.PI), gain: 0.34, attack: 0.08, release: 0.18, wave: "triangle", partials: [[1, 0.9], [2, 0.9], [3, 0.4], [4, 0.14]] });
+    tone(b, { at: 0.63, dur: 0.42, freq: (t) => 165 + 30 * Math.sin((t / 0.42) * Math.PI), gain: 0.34, attack: 0.08, release: 0.18, wave: "triangle", partials: [[1, 0.9], [2, 0.9], [3, 0.4], [4, 0.35], [6, 0.4]] });
     return normalize(b, 0.52);
   },
 
@@ -4075,7 +4096,8 @@ const sounds = {
 const BPM = 96;
 const BEAT = 60 / BPM;
 const BARS = 8;
-export const MUSIC_LOOP_SECONDS = BARS * 4 * BEAT;
+/** The tune, and then an answer to it over the same chords. */
+export const MUSIC_LOOP_SECONDS = 2 * BARS * 4 * BEAT;
 /** Extra audio before and after the loop so MP3 padding can never cause a gap. */
 const MUSIC_PAD_SECONDS = 1;
 
@@ -4092,6 +4114,18 @@ function music() {
     [[1, N.F5], [1, N.E5], [1, N.D5], [1, N.F5]],
     [[1, N.G5], [1, N.D5], [2, N.C5]],
   ];
+  // The second time round: half as many notes, a rest before each few, and nothing at all in the last two bars.
+  const answer = [
+    [[1, null], [1, N.E5], [2, N.G5]],
+    [[1, null], [1, N.C5], [2, N.E5]],
+    [[1, null], [0.5, N.A4], [0.5, N.C5], [2, N.F5]],
+    [[2, N.D5], [2, null]],
+    [[1, null], [1, N.G5], [1, N.E5], [1, N.C5]],
+    [[1, null], [1, N.A4], [2, N.C5]],
+    [[4, null]],
+    [[4, null]],
+  ];
+  const tune = [...melody, ...answer];
   const chords = [
     { bass: N.C3, arp: [N.C4, N.G4, N.E4, N.G4] },
     { bass: N.A2, arp: [N.A4 / 2, N.E4, N.C4, N.E4] },
@@ -4099,18 +4133,19 @@ function music() {
     { bass: N.G2, arp: [N.G4 / 2, N.D4, N.B4 / 2, N.D4] },
   ];
 
-  for (let bar = 0; bar < BARS; bar++) {
+  for (let bar = 0; bar < tune.length; bar++) {
     const barStart = bar * 4 * BEAT;
     const chord = chords[bar % 4];
+    const quiet = bar >= tune.length - 2;
 
     let beat = 0;
-    for (const [length, freq] of melody[bar]) {
-      bell(loop, barStart + beat * BEAT, freq, 0.26, 0.2 + length * 0.16, true);
+    for (const [length, freq] of tune[bar]) {
+      if (freq) bell(loop, barStart + beat * BEAT, freq, bar < BARS ? 0.26 : 0.2, 0.2 + length * 0.16, true);
       beat += length;
     }
 
-    // Soft broken chord underneath, two notes per beat.
-    for (let i = 0; i < 8; i++) {
+    // Soft broken chord underneath, two notes per beat, or one where it is quiet.
+    for (let i = 0; i < 8; i += quiet ? 2 : 1) {
       tone(loop, {
         at: barStart + i * 0.5 * BEAT,
         dur: 0.5,
@@ -4136,7 +4171,7 @@ function music() {
     });
   }
   echo(loop, BEAT * 0.75, 0.22, true);
-  normalize(loop, 0.5);
+  normalize(loop, 0.56);
   return padLoop(loop);
 }
 
@@ -4270,7 +4305,8 @@ function snowMusic() {
 
 const BEACH_BPM = 100;
 const BEACH_BEAT = 60 / BEACH_BPM;
-export const BEACH_LOOP_SECONDS = BARS * 4 * BEACH_BEAT;
+/** As in the forest, the tune and then an answer to it. */
+export const BEACH_LOOP_SECONDS = 2 * BARS * 4 * BEACH_BEAT;
 
 /** A steel drum: round, with a ringing octave. */
 const STEEL = [[1, 1], [2, 0.55], [3, 0.16], [4, 0.1]];
@@ -4290,22 +4326,35 @@ function beachMusic() {
     [[0.5, N.D6], [0.5, N.B5], [1, N.G5], [0.5, N.A5], [0.5, N.B5], [1, N.D6]],
     [[1, N.C6], [0.5, N.G5], [0.5, N.E5], [2, N.C5]],
   ];
+  // The second time round: half as many notes, a rest before each few, and nothing at all in the last two bars.
+  const answer = [
+    [[1.5, null], [0.5, N.G5], [2, N.E5]],
+    [[1.5, null], [0.5, N.A5], [2, N.F5]],
+    [[1.5, null], [0.5, N.G5], [1, N.C6], [1, N.G5]],
+    [[2, N.D5], [2, null]],
+    [[1.5, null], [0.5, N.E5], [2, N.G5]],
+    [[1.5, null], [0.5, N.C6], [1, N.A5], [1, N.F5]],
+    [[4, null]],
+    [[4, null]],
+  ];
+  const tune = [...melody, ...answer];
   const C = { bass: N.C3, fifth: N.G2, strum: [N.E4, N.G4, N.C5] };
   const F = { bass: N.F2, fifth: N.C3, strum: [N.F4, N.A4, N.C5] };
   const G = { bass: N.G2, fifth: N.D4 / 2, strum: [N.D4, N.G4, N.B4] };
   const chords = [C, F, C, G, C, F, G, C];
 
-  for (let bar = 0; bar < BARS; bar++) {
+  for (let bar = 0; bar < tune.length; bar++) {
     const barStart = bar * 4 * BEACH_BEAT;
-    const chord = chords[bar];
+    const chord = chords[bar % BARS];
+    const quiet = bar >= tune.length - 2;
 
     let beat = 0;
-    for (const [length, freq] of melody[bar]) {
-      tone(loop, {
+    for (const [length, freq] of tune[bar]) {
+      if (freq) tone(loop, {
         at: barStart + beat * BEACH_BEAT,
         dur: (0.16 + length * 0.14) * 5,
         freq,
-        gain: 0.24,
+        gain: bar < BARS ? 0.24 : 0.19,
         decay: 0.16 + length * 0.14,
         partials: STEEL,
         attack: 0.004,
@@ -4316,7 +4365,7 @@ function beachMusic() {
     }
 
     // A light strum between the beats: the three strings a hair apart.
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 4; i += quiet ? 2 : 1) {
       chord.strum.forEach((freq, string) => {
         tone(loop, {
           at: barStart + (i + 0.5) * BEACH_BEAT + string * 0.012,
@@ -4347,7 +4396,7 @@ function beachMusic() {
     }
 
     // A soft shaker on every half beat, a little louder off the beat.
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 8 && !quiet; i++) {
       noise(loop, {
         at: barStart + i * 0.5 * BEACH_BEAT,
         dur: 0.05,
@@ -4361,7 +4410,7 @@ function beachMusic() {
     }
   }
   echo(loop, BEACH_BEAT * 0.75, 0.16, true);
-  normalize(loop, 0.5);
+  normalize(loop, 0.6);
   return padLoop(loop);
 }
 
@@ -4564,7 +4613,7 @@ function valleyMusic() {
     }
   }
   echo(loop, VALLEY_BEAT * 0.75, 0.16, true);
-  normalize(loop, 0.38);
+  normalize(loop, 0.7);
   return padLoop(loop);
 }
 
@@ -4695,7 +4744,7 @@ function savannaMusic() {
   }
   echo(loop, SAVANNA_STEP * 2, 0.16, true);
   // The plucked notes peak sharply: a higher peak brings the tune up to the loudness of the others.
-  normalize(loop, 0.5);
+  normalize(loop, 0.7);
   return padLoop(loop);
 }
 
@@ -4848,7 +4897,7 @@ function jungleMusic() {
   }
   echo(loop, JUNGLE_BEAT * 0.75, 0.15, true);
   // Peaks of the same height as the forest's tune leave this one about as loud as the savanna's.
-  normalize(loop, 0.5);
+  normalize(loop, 0.7);
   return padLoop(loop);
 }
 
@@ -6594,6 +6643,96 @@ function manyFeetRunning() {
   normalize(loop, 0.4);
   return padLoop(loop, ENGINE_PAD_SECONDS);
 }
+
+// ---------------------------------------------------------------------------
+// Places that sound: running water, and the sea along the shore. The game
+// plays them louder and softer as Milo comes and goes, and deeper or higher.
+// ---------------------------------------------------------------------------
+
+/** 147 whole frames of an MP3, as with the feet. */
+export const WATER_LOOP_SECONDS = 3.84;
+/** Twice as long: time for two slow waves, no two alike. */
+export const SHORE_LOOP_SECONDS = 7.68;
+
+/**
+ * Noise that goes round a loop without a seam, softened twice above `lowpass`
+ * and thinned below `highpass`. Both may change along the loop, if they end
+ * where they began.
+ */
+function roundNoise(length, { lowpass, highpass, seed }) {
+  const rand = makeNoise(seed);
+  const raw = Float32Array.from({ length }, () => rand());
+  const out = new Float32Array(length);
+  const step = (hertz) => 1 - Math.exp((-TAU * hertz) / SR);
+  const [high, at] = [step(highpass), typeof lowpass === "function" ? lowpass : () => lowpass];
+  let [one, two, deep, deeper] = [0, 0, 0, 0];
+  // Run round twice, so that the end joins the start.
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < length; i++) {
+      const low = step(at(i / length));
+      one += (raw[i] - one) * low;
+      two += (one - two) * low;
+      deep += (two - deep) * high;
+      deeper += (two - deep - deeper) * high;
+      out[i] = two - deep - deeper;
+    }
+  }
+  return out;
+}
+
+/**
+ * Water that falls and runs: a soft, even rush in the middle of what a small
+ * speaker can play, with some hundred tiny plips in it so that it is wet and
+ * not just wind. Nothing in it stands out, so that nobody hears it come round.
+ */
+function runningWater() {
+  const length = Math.round(WATER_LOOP_SECONDS * SR);
+  const loop = new Float32Array(length);
+  const rush = roundNoise(length, { lowpass: 1500, highpass: 260, seed: 2101 });
+  const body = roundNoise(length, { lowpass: 520, highpass: 150, seed: 2111 });
+  for (let i = 0; i < length; i++) {
+    const turn = (i / length) * TAU;
+    // It is never quite the same from one moment to the next: slow swells that fit the loop.
+    loop[i] = rush[i] * (1 + 0.1 * Math.sin(2 * turn + 1) + 0.07 * Math.sin(5 * turn)) + body[i] * 0.8 * (1 + 0.12 * Math.sin(3 * turn + 2));
+  }
+  const rand = makeNoise(2131);
+  const chance = () => (rand() + 1) / 2;
+  for (let k = 0; k < 110; k++) {
+    const freq = 420 + 900 * chance() ** 1.6;
+    const rise = 1500 + 2500 * chance();
+    tone(loop, { at: chance() * WATER_LOOP_SECONDS, dur: 0.07, freq: (t) => freq + rise * t, gain: 0.007 + 0.016 * chance(), attack: 0.006, decay: 0.018, wrap: true });
+  }
+  normalize(loop, 0.4);
+  return padLoop(loop, ENGINE_PAD_SECONDS);
+}
+
+/**
+ * The sea on a flat beach: a wave comes up slowly, turns over softly and runs
+ * back through the sand, then a smaller one. Between them it never falls
+ * quite silent, and no wave breaks with a crash.
+ */
+function shoreWaves() {
+  const length = Math.round(SHORE_LOOP_SECONDS * SR);
+  const loop = new Float32Array(length);
+  // [when it is highest, how high, how long it takes to come up and to run back], in parts of the loop.
+  const waves = [[0.3, 1, 0.2, 0.3], [0.8, 0.66, 0.19, 0.27]];
+  const swell = (turn) =>
+    waves.reduce((sum, [top, high, up, back]) => {
+      // How far before or after the top of the wave, the short way round the loop.
+      const off = ((turn - top + 1.5) % 1) - 0.5;
+      const t = off < 0 ? 1 + off / up : 1 - off / back;
+      return sum + (t > 0 ? high * t * t * (3 - 2 * t) : 0);
+    }, 0);
+  const foam = roundNoise(length, { lowpass: (turn) => 700 + 1100 * swell(turn), highpass: 320, seed: 2201 });
+  const deep = roundNoise(length, { lowpass: 420, highpass: 130, seed: 2211 });
+  for (let i = 0; i < length; i++) {
+    const high = swell(i / length);
+    loop[i] = foam[i] * (0.34 + 0.66 * high) + deep[i] * (0.5 + 0.5 * high);
+  }
+  normalize(loop, 0.45);
+  return padLoop(loop, ENGINE_PAD_SECONDS);
+}
+
 // ---------------------------------------------------------------------------
 // Output
 // ---------------------------------------------------------------------------
@@ -6619,6 +6758,41 @@ function wavBytes(samples) {
   return data;
 }
 
+/** Every sound there is, by the name of its file: what makes it, and how finely it is compressed (a smaller number is finer). */
+export const JOBS = [
+  ...Object.entries(sounds).map(([name, build]) => ({ name, build: () => fadeEdges(build()), quality: "5" })),
+  { name: "music", build: music, quality: "6" },
+  { name: "music-snow", build: snowMusic, quality: "6" },
+  { name: "music-beach", build: beachMusic, quality: "6" },
+  { name: "music-meadow", build: meadowMusic, quality: "6" },
+  { name: "music-valley", build: valleyMusic, quality: "6" },
+  { name: "music-savanna", build: savannaMusic, quality: "6" },
+  { name: "music-jungle", build: jungleMusic, quality: "6" },
+  { name: "music-moon", build: moonMusic, quality: "6" },
+  { name: "music-reef", build: reefMusic, quality: "6" },
+  { name: "music-peaks", build: peaksMusic, quality: "6" },
+  { name: "music-canyon", build: canyonMusic, quality: "6" },
+  { name: "music-town", build: townMusic, quality: "6" },
+  { name: "music-harbour", build: harbourMusic, quality: "6" },
+  { name: "music-garden", build: gardenMusic, quality: "6" },
+  { name: "music-castle", build: castleMusic, quality: "6" },
+  { name: "engine", build: engine, quality: "5" },
+  { name: "music-railway", build: railwayMusic, quality: "6" },
+  { name: "engine-steam", build: steamEngine, quality: "5" },
+  { name: "music-city", build: cityMusic, quality: "6" },
+  { name: "engine-hover", build: hoverEngine, quality: "5" },
+  { name: "music-funfair", build: funfairMusic, quality: "6" },
+  { name: "engine-ball", build: rollingBall, quality: "5" },
+  { name: "music-airfield", build: airfieldMusic, quality: "6" },
+  { name: "engine-plane", build: planeEngine, quality: "5" },
+  { name: "music-sea", build: seaMusic, quality: "6" },
+  { name: "music-party", build: partyMusic, quality: "6" },
+  { name: "music-field", build: fieldMusic, quality: "6" },
+  { name: "engine-feet", build: manyFeetRunning, quality: "5" },
+  { name: "place-water", build: runningWater, quality: "6" },
+  { name: "place-shore", build: shoreWaves, quality: "6" },
+];
+
 function main() {
   try {
     execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
@@ -6628,44 +6802,21 @@ function main() {
   }
 
   mkdirSync(OUT_DIR, { recursive: true });
-  const work = mkdtempSync(join(tmpdir(), "wonder-island-audio-"));
+  const only = process.argv.slice(2);
+  const unknown = only.filter((name) => !JOBS.some((job) => job.name === name));
+  if (unknown.length > 0) {
+    console.error(`There is no sound called ${unknown.join(", ")}.`);
+    process.exit(1);
+  }
   let total = 0;
+  const jobs = only.length > 0 ? JOBS.filter(({ name }) => only.includes(name)) : JOBS;
+  const work = mkdtempSync(join(tmpdir(), "wonder-island-audio-"));
   try {
-    const jobs = [
-      ...Object.entries(sounds).map(([name, build]) => ({ name, samples: fadeEdges(build()), quality: "5" })),
-      { name: "music", samples: music(), quality: "6" },
-      { name: "music-snow", samples: snowMusic(), quality: "6" },
-      { name: "music-beach", samples: beachMusic(), quality: "6" },
-      { name: "music-meadow", samples: meadowMusic(), quality: "6" },
-      { name: "music-valley", samples: valleyMusic(), quality: "6" },
-      { name: "music-savanna", samples: savannaMusic(), quality: "6" },
-      { name: "music-jungle", samples: jungleMusic(), quality: "6" },
-      { name: "music-moon", samples: moonMusic(), quality: "6" },
-      { name: "music-reef", samples: reefMusic(), quality: "6" },
-      { name: "music-peaks", samples: peaksMusic(), quality: "6" },
-      { name: "music-canyon", samples: canyonMusic(), quality: "6" },
-      { name: "music-town", samples: townMusic(), quality: "6" },
-      { name: "music-harbour", samples: harbourMusic(), quality: "6" },
-      { name: "music-garden", samples: gardenMusic(), quality: "6" },
-      { name: "music-castle", samples: castleMusic(), quality: "6" },
-      { name: "engine", samples: engine(), quality: "5" },
-      { name: "music-railway", samples: railwayMusic(), quality: "6" },
-      { name: "engine-steam", samples: steamEngine(), quality: "5" },
-      { name: "music-city", samples: cityMusic(), quality: "6" },
-      { name: "engine-hover", samples: hoverEngine(), quality: "5" },
-      { name: "music-funfair", samples: funfairMusic(), quality: "6" },
-      { name: "engine-ball", samples: rollingBall(), quality: "5" },
-      { name: "music-airfield", samples: airfieldMusic(), quality: "6" },
-      { name: "engine-plane", samples: planeEngine(), quality: "5" },
-      { name: "music-sea", samples: seaMusic(), quality: "6" },
-      { name: "music-party", samples: partyMusic(), quality: "6" },
-      { name: "music-field", samples: fieldMusic(), quality: "6" },
-      { name: "engine-feet", samples: manyFeetRunning(), quality: "5" },
-    ];
     for (const job of jobs) {
+      const samples = job.build();
       const wav = join(work, `${job.name}.wav`);
       const mp3 = join(OUT_DIR, `${job.name}.mp3`);
-      writeFileSync(wav, wavBytes(job.samples));
+      writeFileSync(wav, wavBytes(samples));
       execFileSync(
         "ffmpeg",
         ["-y", "-loglevel", "error", "-i", wav, "-ac", "1", "-c:a", "libmp3lame", "-q:a", job.quality, mp3],
@@ -6673,17 +6824,18 @@ function main() {
       );
       const size = statSync(mp3).size;
       total += size;
-      const seconds = (job.samples.length / SR).toFixed(2);
+      const seconds = (samples.length / SR).toFixed(2);
       console.log(`${job.name.padEnd(14)} ${seconds.padStart(6)} s  ${(size / 1024).toFixed(1).padStart(6)} KB`);
     }
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
-  console.log(`\n${Object.keys(sounds).length + 28} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
+  console.log(`\n${jobs.length} files, ${(total / 1024).toFixed(0)} KB in ${OUT_DIR}`);
   console.log(
     `music loops after ${MUSIC_PAD_SECONDS} s of lead-in: ${MUSIC_LOOP_SECONDS} s (music), ${SNOW_LOOP_SECONDS} s (music-snow), ${BEACH_LOOP_SECONDS} s (music-beach), ${MEADOW_LOOP_SECONDS} s (music-meadow), ${VALLEY_LOOP_SECONDS} s (music-valley), ${SAVANNA_LOOP_SECONDS} s (music-savanna), ${JUNGLE_LOOP_SECONDS} s (music-jungle), ${MOON_LOOP_SECONDS} s (music-moon), ${REEF_LOOP_SECONDS} s (music-reef), ${PEAKS_LOOP_SECONDS} s (music-peaks), ${CANYON_LOOP_SECONDS} s (music-canyon), ${TOWN_LOOP_SECONDS} s (music-town), ${RAILWAY_LOOP_SECONDS} s (music-railway), ${HARBOUR_LOOP_SECONDS} s (music-harbour), ${GARDEN_LOOP_SECONDS} s (music-garden), ${CITY_LOOP_SECONDS} s (music-city), ${CASTLE_LOOP_SECONDS} s (music-castle), ${FUNFAIR_LOOP_SECONDS} s (music-funfair), ${AIRFIELD_LOOP_SECONDS} s (music-airfield), ${SEA_LOOP_SECONDS} s (music-sea), ${PARTY_LOOP_SECONDS} s (music-party), ${FIELD_LOOP_SECONDS} s (music-field)`,
   );
-  console.log(`the engine loops after ${ENGINE_PAD_SECONDS} s of lead-in: ${ENGINE_LOOP_SECONDS} s, and the many feet ${FEET_LOOP_SECONDS} s`);
+  console.log(`the engine loops after ${ENGINE_PAD_SECONDS} s of lead-in: ${ENGINE_LOOP_SECONDS} s, the many feet ${FEET_LOOP_SECONDS} s, running water ${WATER_LOOP_SECONDS} s and the shore ${SHORE_LOOP_SECONDS} s`);
 }
 
-main();
+// The tests take single sounds from here to measure them; then nothing is written.
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();

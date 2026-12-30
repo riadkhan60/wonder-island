@@ -366,6 +366,8 @@ describe("Domino, who is a friend and not a machine", () => {
     expect(ringing!.rate!).toBeGreaterThan(soft!.rate! * 1.1);
     expect(hollow!.rate!).toBeLessThan(soft!.rate! * 0.9);
     expect(trot(LAWN.x, sea - 0.3, LAWN.z).map(([id]) => id)).toContain("splash");
+    // Each hoof in the water is heard, though one follows the other fast.
+    for (const [id, options] of trot(LAWN.x, sea - 0.3, LAWN.z)) if (id === "splash") expect(options!.each).toBe(true);
   });
 });
 

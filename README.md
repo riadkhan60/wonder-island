@@ -2147,13 +2147,13 @@ The target is a mid-range Android phone.
   Milo, only the first 60 centimeters are left out.
 - The falling snow and the falling leaves are one draw call each: every flake or leaf is a point
   that the graphics chip moves by itself.
-- Sounds are synthesized by a script and stored as small MP3 files: 300 files, about 6.1 MB
-  together. The twenty-two tunes, with those of the last chapter, are about 4.1 MB of that, and
+- Sounds are synthesized by a script and stored as small MP3 files: 302 files, about 6.4 MB
+  together. The twenty-two tunes, with those of the last chapter, are about 4.3 MB of that, and
   unpacked, as a browser has to hold a sound to play it at once, half a minute of music takes some
   five megabytes. So a tune is read when Milo first comes to its world, and only the one of the
   world he is in is held unpacked; the short sounds are all held ready from the first touch, so that
-  each is heard the moment it is wanted. That is about 59 MB of sound held unpacked instead of about
-  177 MB.
+  each is heard the moment it is wanted. That is about 61 MB of sound held unpacked instead of about
+  186 MB.
 - Picture quality has three levels plus Auto:
 
   | Level | Pixel ratio cap | Shadows | Small decorations |

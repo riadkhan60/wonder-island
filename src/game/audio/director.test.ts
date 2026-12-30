@@ -198,6 +198,13 @@ describe("finding things", () => {
     expect(said()).toEqual([]);
   });
 
+  it("chimes one step higher with every star", () => {
+    for (let count = 1; count <= 10; count++) gameEvents.emit("star-collected", { id: "s", count, total: 10 });
+    const rates = play.mock.calls.filter(([id]) => id === "star").map(([, options]) => options!.rate!);
+    expect(rates).toHaveLength(10);
+    for (let i = 1; i < 10; i++) expect(rates[i]).toBeGreaterThan(rates[i - 1]);
+  });
+
   it("peeps for a duckling, and a little higher for a chick", () => {
     gameEvents.emit("little-one-found", { id: "d", name: "Pip", kind: "duckling", count: 1, total: 3 });
     gameEvents.emit("little-one-found", { id: "c", name: "Flip", kind: "chick", count: 1, total: 3 });
@@ -545,6 +552,8 @@ describe("footsteps", () => {
     gameEvents.emit("step", { surface: "sand", running: false });
     gameEvents.emit("step", { surface: "leaves", running: false });
     expect(played()).toEqual(["step", "crunch", "splash", "step", "sand", "rustle"]);
+    // Every foot is heard, however fast he runs through the shallows.
+    for (const [, options] of play.mock.calls) expect(options).toMatchObject({ each: true });
   });
 
   it("are soft puffs on moon dust: the sound of sand, lower", () => {

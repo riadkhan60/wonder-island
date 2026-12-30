@@ -101,7 +101,7 @@ export class Hooves {
         if (beat <= from || beat > until) return;
         const wait = Math.max(0, Math.round(((beat - stride) / gone) * time * 1000));
         heard.push([sound, { rate: tones[i] * RINGS[footing] * vary(0.03), volume }, wait]);
-        if (footing === "water") heard.push(["splash", { rate: 1.1 * vary(0.1), volume: 0.45 * volume }, wait]);
+        if (footing === "water") heard.push(["splash", { rate: 1.1 * vary(0.1), volume: 0.45 * volume, each: true }, wait]);
       });
     }
     return heard;

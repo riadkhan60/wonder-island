@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AudioManager, SFX_IDS, SOUND_NAMES, TUNE_AGAIN_MS, type AudioBrowser, type MusicId, type Player, type SfxId } from "./audio";
+import { PLAYER } from "@/game/config/player";
+import { decibels, loud, loudest, samplesOf } from "@/test/soundMeasure";
+import { AudioManager, SAME_AGAIN_MS, SFX_IDS, SOUND_NAMES, TUNE_AGAIN_MS, type AudioBrowser, type MusicId, type Player, type SfxId } from "./audio";
 import { soundUrl } from "./soundFiles";
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -124,7 +126,7 @@ describe("the sounds of the game", () => {
     }
   });
 
-  it("keep each tune's loop, and each engine's, in the middle of its file: as much after it as before it", () => {
+  it("keep each tune's loop, each engine's and each place's, in the middle of its file: as much after it as before it", () => {
     // Where each looping sound is told to loop, as the players hear it.
     const loops = new Map<string, [number, number, boolean]>();
     const browser: AudioBrowser = {
@@ -142,7 +144,7 @@ describe("the sounds of the game", () => {
     audio.load();
     audio.startMusic();
     for (const tune of TUNES) audio.setMusic(tune);
-    const looping = SOUND_NAMES.filter((name) => name.startsWith("music") || name.startsWith("engine"));
+    const looping = SOUND_NAMES.filter((name) => /^(music|engine|place)/.test(name));
     expect([...loops.keys()].sort()).toEqual([...looping].sort());
     for (const [name, [leadIn, length]] of loops) {
       const after = playingTime(join(process.cwd(), "public", soundUrl(name))) - leadIn - length;
@@ -585,7 +587,7 @@ describe("playing", () => {
   it("plays an effect softer and at another speed when asked", async () => {
     const { audio, log } = await ready();
     audio.play("step", { volume: 0.75, rate: 1.1 });
-    expect(log).toEqual(["step play", "step volume 0.21 #1", "step rate 1.1 #1"]);
+    expect(log).toEqual(["step play", "step volume 0.27 #1", "step rate 1.1 #1"]);
   });
 
   it("leaves out an effect whose sound has not arrived", async () => {
@@ -652,6 +654,30 @@ describe("playing", () => {
     expect(log.slice(1)).toEqual(["music volume 0.22"]);
     audio.setQuiet(false);
     expect(log.slice(2)).toEqual(["music fade 0.22 to 0.55 in 600"]);
+  });
+
+  it("lets the tune step back a little while a line is said, soon, and come back slowly", async () => {
+    const { audio, log } = await ready();
+    audio.startMusic();
+    log.length = 0;
+    audio.setSaid(true);
+    audio.setSaid(true);
+    expect(log).toEqual(["music fade 0.275 to 0.193 in 200"]);
+    audio.setSaid(false);
+    expect(log.slice(1)).toEqual(["music fade 0.193 to 0.275 in 600"]);
+  });
+
+  it("does not move the tune for a line that is part of a story: it is softer than that already", async () => {
+    const { audio, log } = await ready();
+    audio.startMusic();
+    audio.setQuiet(true);
+    log.length = 0;
+    audio.setSaid(true);
+    audio.setSaid(false);
+    expect(log).toEqual([]);
+    audio.setSaid(true);
+    audio.setQuiet(false);
+    expect(log).toEqual(["music fade 0.11 to 0.193 in 600"]);
   });
 
   it("gets louder again from where it is, when the book is closed before it is soft", async () => {
@@ -856,6 +882,178 @@ describe("playing", () => {
       expect(SFX_IDS).not.toContain("engine-steam");
       expect(SOUND_NAMES).toContain("engine-steam");
       expect(SOUND_NAMES).toContain("engine");
+    });
+  });
+
+  describe("the places that sound", () => {
+    // 0.26 for a place's part in the mix, times the sound volume of 0.8, times how near he is.
+    it("swell from silence on their loop, and get louder, softer and deeper from where they are", async () => {
+      const { audio, log } = await ready();
+      audio.setPlace({ id: "place-water", rate: 0.8, volume: 0.5 });
+      expect(log).toEqual(["place-water volume 0", "place-water play loop", "place-water rate 0.8 #1", "place-water fade 0 to 0.104 in 700"]);
+      log.length = 0;
+      audio.setPlace({ id: "place-water", rate: 0.8, volume: 1 });
+      expect(log).toEqual(["place-water fade 0.104 to 0.208 in 700"]);
+      log.length = 0;
+      audio.setPlace({ id: "place-water", rate: 0.8, volume: 1 });
+      expect(log).toEqual([]);
+      audio.setPlace({ id: "place-water", rate: 0.9, volume: 1 });
+      expect(log).toEqual(["place-water rate 0.9 #1"]);
+    });
+
+    it("fade away and only then stop, and are found again where they are if he comes back before that", async () => {
+      vi.useFakeTimers();
+      try {
+        const { browser, log } = fakeBrowser();
+        const audio = new AudioManager(browser);
+        audio.embed(everySoundInside);
+        audio.load();
+        audio.setPlace({ id: "place-water", rate: 1, volume: 1 });
+        log.length = 0;
+        audio.setPlace(null);
+        audio.setPlace(null);
+        expect(log).toEqual(["place-water fade 0.208 to 0 in 700"]);
+        vi.advanceTimersByTime(300);
+        audio.setPlace({ id: "place-water", rate: 1, volume: 1 });
+        vi.advanceTimersByTime(5000);
+        expect(log).toEqual(["place-water fade 0.208 to 0 in 700", "place-water fade 0 to 0.208 in 700"]);
+        log.length = 0;
+        audio.setPlace(null);
+        vi.advanceTimersByTime(699);
+        expect(log).toEqual(["place-water fade 0.208 to 0 in 700"]);
+        vi.advanceTimersByTime(1);
+        expect(log.at(-1)).toBe("place-water stop");
+        audio.setPlace({ id: "place-water", rate: 1, volume: 1 });
+        expect(log.slice(2)).toEqual(["place-water volume 0", "place-water play loop", "place-water fade 0 to 0.208 in 700"]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("go over into one another: one fades as the other swells", async () => {
+      const { audio, log } = await ready();
+      audio.setPlace({ id: "place-water", rate: 1, volume: 0.5 });
+      log.length = 0;
+      audio.setPlace({ id: "place-shore", rate: 1, volume: 0.5 });
+      expect(log).toEqual(["place-water fade 0.104 to 0 in 700", "place-shore volume 0", "place-shore play loop", "place-shore fade 0 to 0.104 in 700"]);
+    });
+
+    it("follow the sound volume, fade away where sounds are switched off, and swell again when they are back on", async () => {
+      const { audio, log } = await ready();
+      audio.setPlace({ id: "place-shore", rate: 1, volume: 1 });
+      log.length = 0;
+      audio.applySettings({ music: 0.5, sound: 0.4, musicOn: true, soundOn: true });
+      expect(log).toEqual(["place-shore fade 0.208 to 0.104 in 700"]);
+      log.length = 0;
+      audio.applySettings({ music: 0.5, sound: 0.4, musicOn: true, soundOn: false });
+      expect(log).toEqual(["place-shore fade 0.104 to 0 in 700"]);
+      log.length = 0;
+      audio.applySettings({ music: 0.5, sound: 0.4, musicOn: true, soundOn: true });
+      expect(log).toEqual(["place-shore fade 0 to 0.104 in 700"]);
+    });
+
+    it("begin once their sound is here and unpacked, if he stands there still", async () => {
+      const { browser, log, arrive, unpack } = fakeBrowser({ slow: true });
+      const audio = new AudioManager(browser);
+      audio.load();
+      audio.setPlace({ id: "place-water", rate: 1, volume: 1 });
+      await arrive("place-water");
+      expect(log).toEqual([]);
+      unpack("place-water");
+      expect(log).toEqual(["place-water volume 0", "place-water play loop", "place-water fade 0 to 0.208 in 700"]);
+    });
+
+    it("are never louder than the tune, and are heard beside the engine and not in its place", async () => {
+      const { audio, log } = await ready();
+      audio.setEngine({ rate: 1, volume: 1 });
+      log.length = 0;
+      audio.setPlace({ id: "place-shore", rate: 1, volume: 1 });
+      expect(log.some((line) => line.startsWith("engine"))).toBe(false);
+      expect(SFX_IDS).not.toContain("place-water");
+      // With both volumes as they are at first; the tunes themselves are at about 30 under full scale in the mix.
+      const mix = (name: string, level: number) => loud(samplesOf(name)) + decibels(level);
+      const tune = mix("music", 0.5 * 0.55);
+      for (const name of ["place-water", "place-shore"]) {
+        expect(mix(name, 0.26 * 0.8), name).toBeLessThan(tune - 3);
+        expect(mix(name, 0.26 * 0.8), name).toBeGreaterThan(-39);
+        // Something of it is left on the little speaker of a phone.
+        expect(loudest(samplesOf(name), 400, true) + decibels(0.26 * 0.8), name).toBeGreaterThan(-37);
+      }
+    });
+  });
+
+  describe("the same effect again and again", () => {
+    const played = (log: readonly string[], name: string) => log.filter((line) => line === `${name} play`).length;
+    async function withClock() {
+      const { browser, log } = fakeBrowser();
+      const time = { now: 5000 };
+      const audio = new AudioManager(browser, () => time.now);
+      audio.embed(everySoundInside);
+      audio.load();
+      return { audio, log, time };
+    }
+
+    it("is heard three times a second at most, however often it is asked for", async () => {
+      const { audio, log, time } = await withClock();
+      // Two in every picture for two seconds, as when a pony leans on deep water.
+      for (let frame = 0; frame < 120; frame++) {
+        audio.play("splash");
+        audio.play("splash");
+        time.now += 1000 / 60;
+      }
+      expect(played(log, "splash")).toBeGreaterThanOrEqual(5);
+      expect(played(log, "splash")).toBeLessThanOrEqual(6);
+    });
+
+    it("does not keep another one waiting, and comes at once after a pause", async () => {
+      const { audio, log, time } = await withClock();
+      audio.play("splash");
+      audio.play("bonk");
+      expect([played(log, "splash"), played(log, "bonk")]).toEqual([1, 1]);
+      time.now += SAME_AGAIN_MS;
+      audio.play("splash");
+      expect(played(log, "splash")).toBe(2);
+    });
+
+    it("is heard every time where each one counts: the notes of a run, a count, a finger's tap, and feet", async () => {
+      const { audio, log, time } = await withClock();
+      for (const id of ["chime", "bluebell", "cloudhop", "tock", "drum", "tap", "pick", "step", "hoof", "paddle", "skittle", "coin"] as const) {
+        for (let i = 0; i < 6; i++) {
+          audio.play(id);
+          time.now += 100;
+        }
+        expect(played(log, id), id).toBe(6);
+      }
+    });
+
+    it("is heard every time where it keeps a time of its own, like feet in shallow water", async () => {
+      const { audio, log, time } = await withClock();
+      for (let i = 0; i < 6; i++) {
+        audio.play("splash", { each: true });
+        time.now += 250;
+      }
+      expect(played(log, "splash")).toBe(6);
+      // And it takes nobody else's turn.
+      audio.play("splash");
+      expect(played(log, "splash")).toBe(7);
+    });
+
+    it("lets Milo paddle: his strokes come a little faster than three a second", async () => {
+      const { audio, log, time } = await withClock();
+      for (let i = 0; i < 9; i++) {
+        audio.play("paddle");
+        time.now += PLAYER.paddleInterval * 1000;
+      }
+      expect(played(log, "paddle")).toBe(9);
+    });
+
+    it("does not lose its turn to one that could not be heard", async () => {
+      const { audio, log } = await withClock();
+      audio.applySettings({ music: 0.5, sound: 0.8, musicOn: true, soundOn: false });
+      audio.play("splash");
+      audio.applySettings({ music: 0.5, sound: 0.8, musicOn: true, soundOn: true });
+      audio.play("splash");
+      expect(played(log, "splash")).toBe(1);
     });
   });
 

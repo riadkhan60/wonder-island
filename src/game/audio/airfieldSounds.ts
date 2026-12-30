@@ -72,7 +72,7 @@ export function planeSounds(event: PlaneEvent, knock: Knock): Sound[] {
     case "waggle":
       return [
         ["swish", { rate: 0.85, volume: 0.7 }],
-        ["swish", { rate: 1, volume: 0.7 }, Math.round(PLANE.waggleTime * 500)],
+        ["swish", { rate: 1, volume: 0.7, each: true }, Math.round(PLANE.waggleTime * 500)],
       ];
     case "edge":
       return [["gust"]];

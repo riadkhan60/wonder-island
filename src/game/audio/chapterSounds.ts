@@ -153,7 +153,7 @@ export function seaSounds(event: SeaEvent, sea: SeaState): Sound[] {
     case "waggle":
       return [
         ["swish", { rate: 0.85, volume: 0.7 }],
-        ["swish", { rate: 1, volume: 0.7 }, 200],
+        ["swish", { rate: 1, volume: 0.7, each: true }, 200],
       ];
     case "cheer":
       return [["hooray", HOORAYS[clamp(event.n, 1, HOORAYS.length) - 1]]];

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { chimeRate } from "./chimes";
+import { ALL_WORLDS } from "@/game/world/worlds";
+import { chimeRate, starRate } from "./chimes";
 
 describe("the notes of the singing stones", () => {
   it("plays the first stone's bell just as it was recorded", () => {
@@ -26,5 +27,28 @@ describe("the notes of the singing stones", () => {
 
   it("never plays the bell so fast that it stops sounding like a bell", () => {
     for (let note = 0; note < 8; note++) expect(chimeRate(note)).toBeLessThan(2.6);
+  });
+});
+
+describe("the chime of a star", () => {
+  const climb = (total: number) => Array.from({ length: total }, (_, i) => starRate(i + 1, total));
+
+  it("goes up one step of the scale with every star, and the last one is at the top", () => {
+    const ten = climb(10);
+    for (let i = 1; i < 10; i++) expect(Math.round(12 * Math.log2(ten[i] / ten[i - 1])), `star ${i + 1}`).toBeGreaterThanOrEqual(2);
+    for (let i = 1; i < 10; i++) expect(Math.round(12 * Math.log2(ten[i] / ten[i - 1])), `star ${i + 1}`).toBeLessThanOrEqual(3);
+  });
+
+  it("climbs twice where there are twenty", () => {
+    expect(climb(20)).toEqual([...climb(10), ...climb(10)]);
+  });
+
+  it("is neither a slow gong nor a squeak on any island", () => {
+    for (const world of ALL_WORLDS) {
+      const all = climb(world.stars.length);
+      expect(all[all.length - 1], world.id).toBe(Math.max(...all));
+      expect(Math.min(...all), world.id).toBeGreaterThan(0.4);
+      expect(Math.max(...all), world.id).toBeLessThan(1.6);
+    }
   });
 });

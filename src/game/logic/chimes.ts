@@ -17,3 +17,16 @@ export function chimeRate(note: number): number {
   const semitones = SCALE[note - octave * SCALE.length] + 12 * octave;
   return 2 ** (semitones / 12);
 }
+
+/** How many stars a climb has: two octaves of the scale. The big islands' twenty stars are two climbs. */
+const CLIMB = 10;
+/** The stone whose note the last star of a climb has: high and bright, but not shrill. */
+const TOP = 3;
+
+/**
+ * How fast to play the star's chime: one step of the scale higher with every
+ * star of an island, counted back from the last, which is always at the top.
+ */
+export function starRate(count: number, total: number): number {
+  return chimeRate(TOP - ((total - count) % CLIMB));
+}

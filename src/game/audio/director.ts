@@ -11,7 +11,7 @@ import { howManyHere } from "@/game/chapter/party";
 import type { SeaState } from "@/game/chapter/rescue";
 import { fieldWelcome, fieldWords, nameWords, partyWelcome, partyWords, seaWelcome, seaWords } from "@/game/chapter/words";
 import { rollSpeed } from "@/game/logic/ball";
-import { chimeRate } from "@/game/logic/chimes";
+import { chimeRate, starRate } from "@/game/logic/chimes";
 import { KART, type KartEvent } from "@/game/logic/kart";
 import type { ShimmerEvent } from "@/game/logic/dragonflyFlight";
 import type { Bell } from "@/game/logic/lambRoundUp";
@@ -1126,7 +1126,7 @@ export function connectAudio(): () => void {
       if (!voice.talking && !turns.busy()) voice.speak(line);
     }),
     gameEvents.on("star-collected", ({ count, total }) => {
-      audio.play("star");
+      audio.play("star", { rate: starRate(count, total) });
       const line = starLine(count, total);
       if (line) cheer(line);
     }),
@@ -1357,7 +1357,7 @@ export function connectAudio(): () => void {
     }),
     gameEvents.on("step", ({ surface, running }) => {
       const { sound, rate } = FOOTSTEPS[surface];
-      audio.play(sound, { volume: running ? 1 : 0.75, rate: rate * vary(0.12) });
+      audio.play(sound, { volume: running ? 1 : 0.75, rate: rate * vary(0.12), each: true });
     }),
     // Softly: it is no mistake to have gone so far.
     gameEvents.on("deep", () => {

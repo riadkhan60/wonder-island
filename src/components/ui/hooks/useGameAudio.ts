@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { audio } from "@/game/audio/audio";
 import { connectAudio } from "@/game/audio/director";
+import { connectPlaces } from "@/game/audio/placesNow";
+import { connectSaid } from "@/game/audio/said";
 import { voice } from "@/game/audio/voice";
 import { resetInput } from "@/game/input/input";
 import { useGameStore } from "@/game/state/gameStore";
@@ -16,6 +18,12 @@ import { useSettingsStore } from "@/game/state/settingsStore";
 export function useGameAudio(): void {
   // Game events decide what is played and said.
   useEffect(() => connectAudio(), []);
+
+  // The waterfall, the brooks and the sea are heard as Milo comes near them.
+  useEffect(() => connectPlaces(), []);
+
+  // The tune steps back while somebody speaks.
+  useEffect(() => connectSaid(), []);
 
   // Settings apply at once and whenever they change.
   useEffect(() => {
