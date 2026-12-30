@@ -83,6 +83,8 @@ export type EngineEvent =
   | { type: "wobble" }
   /** It stopped by itself at the end of a line. */
   | { type: "end"; node: string }
+  /** Between the games: Go has been held for a while at the end of a line, where it does nothing. */
+  | { type: "buffers" }
   /** The turntable starts to turn, and has turned it right round. */
   | { type: "turning" }
   | { type: "turned" };
@@ -186,6 +188,11 @@ export function onTurntable(engine: Engine, rails: Rails): boolean {
   if (engine.speed !== 0) return false;
   const { node } = nodeAhead(rails.graph, { edge: engine.edge, way: engine.way });
   return rails.graph.nodes[node].turntable === true && roomLeft(engine, engine.way, rails) < 0.02;
+}
+
+/** Whether the engine stands at the end of a line it cannot go on from, however long Go is held: before a pair of buffers, not on a turntable. */
+export function atBuffers(engine: Engine, rails: Rails): boolean {
+  return engine.speed === 0 && engine.turn === 0 && roomLeft(engine, engine.way, rails) < 0.02 && !onTurntable(engine, rails);
 }
 
 /** Whether an engine has come to rest. */

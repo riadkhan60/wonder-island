@@ -167,8 +167,16 @@ export function againWords(id: ActionGameId): ActionWords {
   return { line: AGAIN[id], tone: "cheer" };
 }
 
-/** The places of a race that are told of: the three that stand on the podium. */
+/** The places of a race that are told of as he races: the three that stand on the podium. */
 const PLACE_WORDS = ["first", "second", "third"] as const;
+
+/** A place in a race, in short, as on a podium: 1st, 2nd, 3rd, 4th. */
+export function placeWord(place: number): string {
+  const ones = place % 10;
+  const teen = Math.floor(place / 10) % 10 === 1;
+  const end = teen ? "th" : ones === 1 ? "st" : ones === 2 ? "nd" : ones === 3 ? "rd" : "th";
+  return `${place}${end}`;
+}
 
 /** What Zola tells a child who gets no further round: each pedal by the word that is on it. */
 const CUP_HELP: Readonly<Record<Help, string>> = {
@@ -366,10 +374,10 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
           return event.passed ? { line: `You passed ${racerName(event.passed)}!`, tone: "good" } : null;
         }
         case "finish": {
-          // A place on the podium is named; any other is over the line all the same.
+          // Every place is told of, and cheered alike: a place on the podium by its name, any other as it is on the plate.
           const named = PLACE_WORDS[event.placing - 1];
           if (event.placing === 1) return { line: "First over the line!", tone: "cheer" };
-          return { line: named ? `${capitalised(named)} place! What a race!` : "Over the line! What a race!", tone: "cheer" };
+          return { line: `${named ? `${capitalised(named)} place` : placeWord(event.placing)}! What a race!`, tone: "cheer" };
         }
         case "mark":
         case "nudge":
@@ -776,5 +784,7 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
  * child was told to do goes as soon as it is done, and everything else stays.
  */
 export function stillTrue(activity: ActivityEvent, game: ActivityGame | null, line: string, then: ActivityGame | null): boolean {
+  // "Hold Brake, and sail out backwards!" is done with as soon as the boat is clear.
+  if (activity.game === "sailing" && activity.event.type === "hint" && activity.event.hint === "back" && game?.id === "sailing") return game.state.hint === "back";
   return castleStands(activity, game, line) && (!game || (cityStands(activity, game, line, then) && airfieldStands(activity, game, line, then)));
 }

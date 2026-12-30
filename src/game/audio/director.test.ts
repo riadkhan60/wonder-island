@@ -1310,8 +1310,27 @@ describe("the driving games", () => {
 
     it("toots the horn as Milo crosses the line at the end", () => {
       playing("laps");
-      happen({ game: "laps", event: { type: "finish", placing: 2 } });
+      happen({ game: "laps", event: { type: "finish", placing: 1 } });
+      vi.advanceTimersByTime(5000);
       expect(played()).toEqual(["beep"]);
+    });
+
+    it("lets a few of those who are home already honk back softly, one after another, whatever his place", () => {
+      for (const [placing, horns] of [[2, 1], [5, 4], [26, 6], [112, 6]]) {
+        play.mockClear();
+        playing("laps");
+        happen({ game: "laps", event: { type: "finish", placing } });
+        expect(played()).toEqual(["beep"]);
+        let before = 1;
+        for (let ms = 0; ms < 2000; ms += 100) {
+          vi.advanceTimersByTime(100);
+          // Never two in one go.
+          expect(played().length - before).toBeLessThanOrEqual(1);
+          before = played().length;
+        }
+        expect(played()).toEqual(Array(1 + horns).fill("beep"));
+        for (const volume of volumes().slice(1)) expect(volume).toBeLessThanOrEqual(0.4);
+      }
     });
 
     it("makes no sound of its own for a stripe crossed in turn, another racer home, or the race over", () => {
@@ -1985,6 +2004,9 @@ describe("the railway", () => {
     expect(heard({ type: "turning" })).toEqual(["turntable"]);
     expect(heard({ type: "turned" })).toEqual(["coupling"]);
     expect(said()).toEqual([]);
+    // Go held on at the end of a siding: told in words, not with a sound.
+    expect(heard({ type: "buffers" })).toEqual([]);
+    expect(said()).toEqual(["The end of the line! Hold Brake to go back!"]);
   });
 
   it("chimes for each thing done right in its games, and never for a slip, which has only the gentle sound", () => {

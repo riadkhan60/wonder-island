@@ -232,9 +232,18 @@ export function tickOrders(state: OrdersState, now: number, reins: PonyInput | n
   return { state: strayed(on.state, events), events };
 }
 
+/** Whether a place is where the order asks her to stop next. */
+function whereAsked(s: OrdersState, x: number, z: number): boolean {
+  if (s.phase !== "play") return false;
+  const step = stepNow(s);
+  return step.do === "stop" && ORDER_PLACES[step.where].inside(x, z);
+}
+
 /** Domino a moment on, and whether that was an answer to the order. */
 function ridden(s: OrdersState, dt: number, reins: PonyInput | null, world: PonyWorld, events: OrdersEvent[]): OrdersState {
-  const { pony, events: told } = stepPony(s.pony, reins ?? { ...IDLE_REINS, ...halting(s.pony.kart) }, dt, world);
+  // Up against the barrel where she was asked to stop, her nose stays where it is until the child lets go of Go.
+  const there = whereAsked(s, s.pony.kart.x, s.pony.kart.z);
+  const { pony, events: told } = stepPony(s.pony, reins ?? { ...IDLE_REINS, ...halting(s.pony.kart) }, dt, world, reins !== null && !there);
   let on: OrdersState = { ...s, pony };
   for (const event of told) {
     events.push({ type: "pony", event });

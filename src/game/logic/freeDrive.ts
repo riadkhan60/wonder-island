@@ -45,10 +45,20 @@ export interface DriveState {
   time: number;
   /** Set for the steam engine: where it is on the rails. Its `kart` is then only where that puts it on the ground. */
   engine?: Engine;
+  /** Set while the steam engine is, or has just been, at the end of a line with Go held. */
+  ended?: LineEnded;
   /** Set for the castle's pony: her gait, her leaps, and what she has been asked to jump. */
   pony?: PonyMind;
   /** Set for the plane while she flies home by herself: Milo has jumped out of her in the air. */
   alone?: FlightHome;
+}
+
+/** The steam engine at the buffers: where that is, how long Go has been held there, and whether she is rolling back to the points by herself. */
+export interface LineEnded {
+  x: number;
+  z: number;
+  held: number;
+  back: boolean;
 }
 
 export type DriveEvent =
@@ -127,7 +137,7 @@ export function tickDrive(state: DriveState, now: number, input: KartInput | nul
   // A parked kart stands where it is: it is not moved on at all, so it cannot creep.
   if (state.mode === "parked" || dt <= 0) return { state: { ...state, time: now }, events: [] };
   const hand = state.mode === "driving" && input ? geared(input, gear) : halting(state.kart);
-  const moved = stepKart(state.kart, hand, dt, world);
+  const moved = stepKart(state.kart, hand, dt, world, state.mode === "driving");
   const events: DriveEvent[] = moved.events.map((event) => ({ type: "kart", event }));
   const on: DriveState = { ...state, kart: moved.kart, time: now };
   if (state.mode === "stopping" && atRest(moved.kart)) return { state: steppedOut(on, world, events), events };

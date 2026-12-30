@@ -247,6 +247,22 @@ describe("what is under the wheels", () => {
     const out = drive(kart, STOP, 3, shore).kart;
     expect(out.z).toBeLessThan(kart.z - 3);
   });
+
+  it("splashes once however long it is pressed against the water, and again when it comes back to it later", () => {
+    const shore = world({ ground: (_x, z) => (z < 10 ? 0 : -(z - 10) * 0.5), surface: (_x, z) => (z < 10 ? "sand" : "water") });
+    const wet = (events: KartEvent[]) => events.filter((event) => event.type === "splash").length;
+    for (const yaw of [0, 0.5, 1.2]) {
+      const pressed = drive(start({ z: 5, speed: 8, yaw }), GO, 12, shore);
+      expect(wet(pressed.events), `turned ${yaw}`).toBe(1);
+      // Off it for longer than it stays quiet, and at it again.
+      const off = drive(pressed.kart, STOP, KART.splashPause + 1, shore);
+      expect(wet(off.events)).toBe(0);
+      expect(wet(drive(off.kart, GO, 4, shore).events), `turned ${yaw}, again`).toBe(1);
+    }
+    // Let down to it as slowly as a kart can go, it makes no splash at all.
+    const slow = drive(start({ z: 12.7, speed: 0 }), { ...GO, throttle: 0.03 }, 6, shore);
+    expect(wet(slow.events)).toBe(0);
+  });
 });
 
 describe("bumping into things", () => {

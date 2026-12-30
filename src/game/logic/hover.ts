@@ -20,7 +20,8 @@
  * off anything by mistake; and out of any water it floats up the bank by
  * itself.
  */
-import { thingsNear, wrapYaw, type DriveSurface, type Kart, type KartEvent, type KartInput, type Round } from "./kart";
+import { clearOf, comeRound, heldStill, mayStand, thingsNear, wrapYaw, type DriveSurface, type Kart, type KartEvent, type KartInput, type Round } from "./kart";
+import type { Room } from "./nosedIn";
 
 /** How a racer handles, in metres and seconds. */
 export const HOVER = {
@@ -384,12 +385,18 @@ function moved(hover: Hover, input: HoverInput, dt: number, world: HoverWorld, e
   return { x, y, z, yaw, speed: speed + 0, steer, lift, airborne, leftX, leftZ, held: pedals.held, touching: touched, drift: drift + 0, boost, strip, wish, waits, crosses: airborne ? crosses : null, pressed: input.hop === true };
 }
 
+/** The places near a racer: where nothing stands, and the water does not turn it back. */
+function hoverRoom(hover: Hover, world: HoverWorld): Room {
+  return { y: hover.y, climb: HOVER.climb, at: (x, z) => (world.ground(x, z) < world.deepWater || !clearOf(world.obstacles, x, z, HOVER.radius) ? NaN : world.floor(x, z, hover.y)) };
+}
+
 /**
  * Where a racer is `dt` seconds on, with the pedals, the wheel and Hop held
  * as they are, and what happened on the way. Like a kart, it takes a long
- * moment in short steps, and lets a long pause go by.
+ * moment in short steps, and lets a long pause go by. With `round`, one that a
+ * child holds nose-in against something comes round by itself (`nosedIn.ts`).
  */
-export function stepHover(kart: Kart, input: HoverInput, dt: number, world: HoverWorld): { hover: Hover; events: HoverEvent[] } {
+export function stepHover(kart: Kart, input: HoverInput, dt: number, world: HoverWorld, round = false): { hover: Hover; events: HoverEvent[] } {
   const events: HoverEvent[] = [];
   let left = Math.min(dt, MAX_GAP);
   let now = asHover(kart);
@@ -398,5 +405,5 @@ export function stepHover(kart: Kart, input: HoverInput, dt: number, world: Hove
     now = moved(now, input, step, world, events);
     left -= step;
   }
-  return { hover: now, events };
+  return { hover: round && mayStand(kart, now) ? comeRound(kart, now, input, Math.min(dt, MAX_GAP), hoverRoom(now, world)) : heldStill(now), events };
 }

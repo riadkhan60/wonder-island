@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { createRng, pick } from "@/game/core/rng";
 import { pressesFor, type PressKeys } from "@/game/logic/actionInput";
-import { climbAskLine, flightCallLine, jumpAskLine, parcelAskLine, raceCallLine, skittleAskLine } from "@/game/logic/actionWords";
+import { climbAskLine, flightCallLine, jumpAskLine, parcelAskLine, placeWord, raceCallLine, skittleAskLine } from "@/game/logic/actionWords";
 import { answerActivity, FLIGHT_COURSE, pickActivityHold, pressActivity, roundCount, startActivity, tickActivity, type ActivityEvent, type ActivityGame, type ActivityPress } from "@/game/logic/activities";
 import { BRIDGING, bridgeGuide } from "@/game/logic/bridgeBuilder";
 import { CANYON_POST } from "@/game/logic/canyonDriving";
@@ -22,7 +22,7 @@ import { TOWN_BRIDGE, TOWN_DIG } from "@/game/logic/townSite";
 import { WEIGHING } from "@/game/logic/weighbridge";
 import type { ActivitySession } from "@/game/state/gameStore";
 import { ACTION_GAMES, BUILDING_GAMES, DRIVING_GAMES, type BuildingGameId } from "@/game/world/types";
-import { activityView, answerButtons, callCard, climbStrip, freeDriveHints, holdButtons, keyHints, lambTokens, lapLine, leverButtons, padKind, padNow, pedalsFor, placeWord, plankButtons, raceCard, roundChoices, shotHeading, sumLine, talkByButtons, taskCard, wayGuide, wayTurn } from "./actionPad";
+import { activityView, answerButtons, callCard, climbStrip, freeDriveHints, holdButtons, keyHints, lambTokens, lapLine, leverButtons, padKind, padNow, pedalsFor, plankButtons, raceCard, roundChoices, shotHeading, sumLine, onTheCard, talkByButtons, taskCard, wayGuide, wayTurn } from "./actionPad";
 
 const STEP = 1 / 60;
 const FAR = { x: 0, z: -400 };
@@ -760,6 +760,14 @@ describe("where the friend's words go", () => {
 
   it("go down by the pedals in the harbour's boat, clear of the number over the next buoy and of the squares ahead", () => {
     for (const id of ["sailing", "charting"] as const) expect(talkByButtons(id)).toBe(true);
+  });
+
+  it("are left out of an upright phone where they only say again which buoy is next, as the card does; not what the card does not say", () => {
+    expect(onTheCard({ game: "sailing", event: { type: "buoy", buoy: 1, next: 2, point: "north" } })).toBe(true);
+    expect(onTheCard({ game: "sailing", event: { type: "go", next: 1, point: "north" } })).toBe(true);
+    expect(onTheCard({ game: "sailing", event: { type: "hint", hint: "back", next: 1, point: "north" } })).toBe(false);
+    expect(onTheCard({ game: "sailing", event: { type: "home", boat: "plum", placing: 1 } })).toBe(false);
+    expect(onTheCard({ game: "laps", event: { type: "go" } })).toBe(false);
   });
 
   it("stay under the name plate in every other game", () => {

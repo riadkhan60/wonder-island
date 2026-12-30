@@ -15,6 +15,8 @@ import { wrapYaw } from "./kart";
 const STEP = 1 / 60;
 const NONE: HoverInput = { steer: 0, throttle: 0, brake: 0 };
 const GO: HoverInput = { steer: 0, throttle: 1, brake: 0 };
+/** Go pumped rather than held: lifted for a blink three times a second. Up against something, a nose does not come round by itself then, and what is told of Back is the way out. */
+const PUMPED = (t: number): HoverInput => (Math.floor(t * 60 + 0.5) % 20 === 0 ? NONE : GO);
 const L = LAP_LENGTH;
 
 type Hand = (s: HoverCupState, t: number) => HoverInput;
@@ -718,13 +720,13 @@ describe("a child who does not get on", () => {
   });
 
   it("is shown Back when he is up against something, and only until he is clear of it", () => {
-    // With his nose against a lamp beside the road, and Go held down.
+    // With his nose against a lamp beside the road, and Go pumped.
     const thing = CITY_AIR.obstacles.map((o) => ({ ...o, ...roadNearest(o.x, o.z) })).filter((o) => o.reach < 0.5 && o.distance > CIRCUIT.halfWidth + 1 && o.distance < CIRCUIT.halfWidth + 4)[0];
     const road = roadSpot(thing.along, 0);
     const yaw = Math.atan2(thing.x - road.x, thing.z - road.z);
     const gap = thing.reach + HOVER.radius + 0.05;
     const from = put(alone(off()), thing.x - Math.sin(yaw) * gap, thing.z - Math.cos(yaw) * gap, yaw);
-    const { times, state } = told(from, () => GO, HOVER_CUP.quiet + 1);
+    const { times, state } = told(from, (_, t) => PUMPED(t), HOVER_CUP.quiet + 1);
     expect(times.map((time) => time.hint)).toEqual(["back"]);
     expect(hoverGlow(state, CITY_CUP)).toBe("back");
     // He holds Back: it stays lit until he is a length away, and no longer; and nobody tells him anything else at once.
@@ -912,7 +914,7 @@ describe("a child who does not get on", () => {
       let yaw = randRange(rng, -3, 3);
       const pushing = n % 10 === 9;
       if (pushing) {
-        // With his nose right up against something, the pedal down, and the road straight on behind it.
+        // With his nose right up against something, the pedal pumped, and the road straight on behind it.
         do {
           const thing = CITY_AIR.obstacles[Math.floor(rng() * CITY_AIR.obstacles.length)];
           const { along, side } = roadNearest(thing.x, thing.z);
@@ -932,7 +934,7 @@ describe("a child who does not get on", () => {
       const obey: Hand = (s, t) => {
         const { racer } = s.milo;
         const guide = hoverGuide(s, CITY_CUP);
-        if (hint === "") return pushing ? { steer: 0, throttle: 1, brake: 0 } : NONE;
+        if (hint === "") return pushing ? PUMPED(t) : NONE;
         if (hint === "back" && t - since < 1.2) return { steer: 1, throttle: 0, brake: 1 };
         if (guide) return { steer: towards(racer, racer.x + Math.sin(guide.yaw) * 9, racer.z + Math.cos(guide.yaw) * 9), throttle: 0.7, brake: 0 };
         return steady(0.7, false)(s, t);

@@ -11,7 +11,7 @@ import { COMPASS_COURSE, REGATTA_COURSES } from "@/game/logic/harbourSite";
 import { shopHelp, type Coin } from "@/game/logic/harbourShop";
 import { CATCH_NAMES, compassAskLine, shareAskLine, shopAskLine, tallyQuestionLine } from "@/game/logic/harbourWords";
 import { berthHelp } from "@/game/logic/measureBerth";
-import { lapNow, nextBuoy, pointTowards, regattaGuide, type RegattaState } from "@/game/logic/regatta";
+import { lapNow, nextBuoy, regattaGuide, type RegattaState } from "@/game/logic/regatta";
 import { byPicture, CATCH, tallyHelp, type Catch } from "@/game/logic/tallyCatch";
 import type { IconName } from "../kit/Icon";
 import type { KeyHint, RaceCard, TaskCard } from "./actionPad";
@@ -130,9 +130,8 @@ export function harbourTask(game: ActivityGame): TaskCard | null {
     case "sailing": {
       const { state } = game;
       if (state.phase !== "race") return null;
-      const next = nextBuoy(state, state.milo);
-      const buoy = REGATTA_COURSES[state.round - 1].buoys[next];
-      return card(`Buoy\u00a0${next + 1}: ${pointTowards(state.milo.boat, buoy)}!`, true);
+      // Its number and the arrow. The point of the compass is said as each buoy is rounded, and is right from there: beside an arrow that turns with the boat it would be a riddle.
+      return card(`Buoy\u00a0${nextBuoy(state, state.milo) + 1}!`, true);
     }
     case "charting":
       return game.state.phase === "sail" && game.state.said ? card(compassAskLine(game.state.clue), compassGuide(game.state, COMPASS_COURSE) !== null) : null;

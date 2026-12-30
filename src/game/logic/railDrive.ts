@@ -2,11 +2,23 @@
  * Driving the steam engine about between the games at Whistle Junction, by
  * the same rules as the kart and the digger: hop in when standing by it, hop
  * out at any moment (it is pulled up first), and it stays where it stopped.
- * What differs is that it runs on rails, so where it is comes from them.
+ * What differs is that it runs on rails, so where it is comes from them. And
+ * a line can end: a small child with Go held at the buffers of a siding is
+ * told of the brake, and if Go is all they know, the engine rolls back to the
+ * points by itself, and down another line.
  */
-import { hopIn, setDownSpot, type DriveEvent, type DriveState } from "./freeDrive";
+import { hopIn, setDownSpot, type DriveEvent, type DriveState, type LineEnded } from "./freeDrive";
 import { parkedKart, type Kart, type KartWorld } from "./kart";
-import { engineAtRest, enginePose, haltingEngine, standingEngine, stepEngine, type Engine, type EngineInput, type Rails } from "./railEngine";
+import { atBuffers, engineAtRest, enginePose, haltingEngine, pointsAhead, standingEngine, stepEngine, type Engine, type EngineInput, type Rails } from "./railEngine";
+
+export const BUFFERS = {
+  /** Go held this long at the end of a line, and the child is told of the brake. */
+  tell: 1.5,
+  /** Held for this long all the same, long enough for that to be heard and tried, and the engine rolls back by itself. */
+  roll: 5,
+  /** The brake is lit until the engine is this far from where it stood. */
+  clear: 4,
+} as const;
 
 /** The lines an engine runs on, the ground beside them, and where on them it waits for Milo. */
 export interface EngineLine {
@@ -55,14 +67,48 @@ export function hopDown(state: DriveState, line: EngineLine): { state: DriveStat
   return { state: steppedDown(state, line, events), events };
 }
 
+/** The levers of an engine that rolls back by itself. */
+const BACKING: EngineInput = { steer: 0, throttle: 0, brake: 1 };
+const onlyGo = (input: EngineInput) => input.throttle > 0.1 && input.brake <= 0.1;
+
+/** What there is to remember of the end of a line after another moment there, or on the way back from it; nothing once the engine is well clear of it. */
+function atEnd(was: LineEnded | undefined, now: DriveState, input: EngineInput, dt: number, line: EngineLine, events: DriveEvent[]): LineEnded | undefined {
+  const { x, z } = now.kart;
+  const engine = now.engine!;
+  const go = onlyGo(input);
+  if (atBuffers(engine, line.rails)) {
+    // Go let go of and pressed again counts on from where it was: a small hand taps as often as it holds.
+    const held = (was?.held ?? 0) + (go ? dt : 0);
+    if (held === 0) return undefined;
+    if (held >= BUFFERS.tell && (was?.held ?? 0) < BUFFERS.tell) events.push({ type: "engine", event: { type: "buffers" } });
+    return { x, z, held, back: go && held >= BUFFERS.roll };
+  }
+  if (!was) return undefined;
+  // Rolling back by itself it goes on until there is another way to take from there, for as long as only Go is held.
+  const back = was.back && go && pointsAhead({ ...engine, speed: 0 }, line.rails).length < 2;
+  return back || Math.hypot(x - was.x, z - was.z) < BUFFERS.clear ? { ...was, back } : undefined;
+}
+
+/** Whether the brake is what helps now: the engine stands at the end of a line, or has not come far from it yet. */
+export const brakeHelps = (state: DriveState | null): boolean => state?.ended !== undefined && state.ended.held >= BUFFERS.tell && Math.hypot(state.kart.x - state.ended.x, state.kart.z - state.ended.z) < BUFFERS.clear;
+
 /** Moves the engine on to `now`. `input` is null while the child's hands are busy with something else, when it pulls up by itself. */
 export function tickEngine(state: DriveState, now: number, input: EngineInput | null, line: EngineLine): { state: DriveState; events: DriveEvent[] } {
   const dt = now - state.time;
   if (state.mode === "parked" || dt <= 0 || !state.engine) return { state: { ...state, time: now }, events: [] };
-  const hand = state.mode === "driving" && input ? input : haltingEngine(state.engine);
+  const driven = state.mode === "driving" && input !== null;
+  const hand = !driven ? haltingEngine(state.engine) : state.ended?.back && onlyGo(input) ? BACKING : input;
   const { engine, events: happened } = stepEngine(state.engine, hand, dt, line.rails);
   const events: DriveEvent[] = happened.map((event) => ({ type: "engine", event }));
   const on: DriveState = { ...state, engine, kart: engineKart(engine, line), time: now };
+  const ended = driven ? atEnd(state.ended, on, input, dt, line, events) : undefined;
+  if (ended) on.ended = ended;
+  else delete on.ended;
+  // Come back to the points by itself, it takes another way than the one it has just been down.
+  if (state.ended?.back && engine.edge !== state.engine.edge) {
+    const other = pointsAhead({ ...engine, speed: 0 }, line.rails).find((way) => way.edge !== state.engine!.edge);
+    if (other) on.engine = { ...engine, lever: other.lever };
+  }
   if (state.mode === "stopping" && engineAtRest(engine)) return { state: steppedDown(on, line, events), events };
   return { state: on, events };
 }

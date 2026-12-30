@@ -4,7 +4,7 @@ import { BOAT, type Boat } from "./boat";
 import { COMPASS_GAME, compassGuide, compassHelp, sameSquare, squareAt, squareLook, squareName, squaresAlong, startCompass, tickCompass, type CompassEvent, type CompassState } from "./captainsCompass";
 import { COMPASS_COURSE, REGATTA_COURSES, waterEdge } from "./harbourSite";
 import { IDLE, wrapYaw, type KartInput } from "./kart";
-import { REGATTA, lapNow, nextBuoy, pointTowards, regattaGuide, startRegatta, tickRegatta, type RegattaEvent, type RegattaState } from "./regatta";
+import { REGATTA, lapNow, nextBuoy, pointTowards, regattaGlow, regattaGuide, startRegatta, tickRegatta, type RegattaCourse, type RegattaEvent, type RegattaState } from "./regatta";
 
 const STEP = 1 / 30;
 const GO: KartInput = { steer: 0, throttle: 1, brake: 0 };
@@ -145,6 +145,88 @@ describe("Harbour Regatta", () => {
     expect(astray).toHaveLength(2);
     expect(astray[0]).toEqual({ type: "astray", at: 3, next: 1, point: pointTowards({ x: -4, z: -38 }, course.buoys[0]) });
     expect(s.milo.rounded).toBe(0);
+  });
+
+  /** A long straight beach beside the start, so that a boat put with her bow to it stays where she is. */
+  const BEACH = REGATTA_COURSES[0].grid[0].x + 6;
+  const shore: RegattaCourse = {
+    ...REGATTA_COURSES[0],
+    // The buoys out at sea, where he can sail to them.
+    buoys: REGATTA_COURSES[0].buoys.map((buoy, i) => ({ x: BEACH - 20 - 15 * i, z: buoy.z })),
+    water: { ...REGATTA_COURSES[0].water, obstacles: [], edge: (x) => x - BEACH, ground: (x) => (x - BEACH <= -BOAT.reach + 1e-3 ? 0 : -9) },
+  };
+  const beached = (): RegattaState => {
+    let state = startRegatta(1, 3, 0, shore);
+    while (state.phase !== "race") state = tickRegatta(state, state.time + STEP, IDLE, shore).state;
+    // Without the other boats, who cannot get through such a beach either, and would lie in his way.
+    return { ...state, rivals: [], touching: [], milo: { ...state.milo, boat: { ...state.milo.boat, x: BEACH - BOAT.reach - 0.2, yaw: Math.PI / 2 } } };
+  };
+  const on = (from: RegattaState, hands: (s: RegattaState, t: number) => KartInput, seconds: number, look: (s: RegattaState, e: RegattaEvent[]) => void = () => {}) => {
+    let state = from;
+    const events: RegattaEvent[] = [];
+    for (let i = 1; i <= seconds / STEP; i++) {
+      const step = tickRegatta(state, from.time + i * STEP, hands(state, i * STEP), shore);
+      state = step.state;
+      events.push(...step.events);
+      look(state, step.events);
+    }
+    return { state, events };
+  };
+  /** Go pumped, so that her bow never comes round by itself. */
+  const pump = (_: RegattaState, t: number): KartInput => (Math.floor(t / STEP + 0.5) % 9 === 0 ? IDLE : GO);
+
+  it("tells a child who is held up on the beach to hold Brake, and lights it until the boat is well off", () => {
+    const from = beached();
+    let when = 0;
+    const { state, events } = on(from, pump, 9, (s, e) => {
+      if (!when && e.some((x) => x.type === "hint")) when = s.time - from.time;
+    });
+    expect(of(events, "hint").map((e) => e.hint)).toEqual(["back"]);
+    expect(when).toBeGreaterThan(REGATTA.stood - 0.5);
+    expect(when).toBeLessThan(REGATTA.stood + 2);
+    expect(regattaGlow(state)).toBe("brake");
+    // Still held up, he is told again, now and then; the pedal is lit all the while.
+    const long = on(state, pump, 21, (s) => expect(regattaGlow(s)).toBe("brake"));
+    expect(of(long.events, "hint").length).toBeGreaterThanOrEqual(1);
+    expect(of(long.events, "hint").length).toBeLessThanOrEqual(2);
+    // He backs off: lit until she is clear, and dark then.
+    let dark = Infinity;
+    on(long.state, () => BACK, 5, (s) => {
+      const away = Math.hypot(s.milo.boat.x - from.milo.boat.x, s.milo.boat.z - from.milo.boat.z);
+      if (regattaGlow(s) === null) dark = Math.min(dark, away);
+      else expect(away).toBeLessThan(REGATTA.clearOf + 0.6);
+    });
+    expect(dark).toBeLessThan(REGATTA.clearOf + 0.6);
+  });
+
+  it("tells the way to the next buoy again when he has come no nearer for a good while, and lights Go for a boat that lies still", () => {
+    const from = beached();
+    const told: { t: number; hint: string }[] = [];
+    const { state } = on(from, () => IDLE, 60, (s, e) => {
+      for (const x of of(e, "hint")) told.push({ t: s.time - from.time, hint: x.hint });
+    });
+    expect(told.map((x) => x.hint)).toEqual(["way", "way", "way"]);
+    expect(told[0].t).toBeGreaterThan(REGATTA.quiet - 4);
+    expect(told[1].t - told[0].t).toBeGreaterThan(REGATTA.quietAgain - 0.5);
+    expect(regattaGlow(state)).toBe("go");
+    // The way told is the way from there.
+    const last = of(on(from, () => IDLE, 16).events, "hint")[0];
+    expect(last).toMatchObject({ next: 1, point: pointTowards(from.milo.boat, shore.buoys[0]) });
+    // Once he sails on for it, nothing is lit and nothing more is said.
+    const { x, z } = shore.buoys[0];
+    const going = on(state, (s) => (s.time - state.time < 2 ? BACK : follow(s.milo.boat, Math.atan2(x - s.milo.boat.x, z - s.milo.boat.z))), 12);
+    expect(regattaGlow(going.state)).toBeNull();
+    expect(of(going.events, "hint")).toEqual([]);
+  });
+
+  it.each([1, 2, 3])("says nothing of the kind to a child who sails round %i well", (round) => {
+    expect(of(sail(round, 3, skilled, 400).events, "hint")).toEqual([]);
+  });
+
+  it("brings the bow round for a child who only holds Go, so that the beach is no end of the race", () => {
+    const from = beached();
+    const { state } = on(from, () => GO, 6);
+    expect(Math.hypot(state.milo.boat.x - from.milo.boat.x, state.milo.boat.z - from.milo.boat.z)).toBeGreaterThan(5);
   });
 
   it("says which way a buoy lies by the compass", () => {

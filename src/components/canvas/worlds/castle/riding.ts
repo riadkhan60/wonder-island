@@ -45,6 +45,7 @@ export function dominoHow({ kart, mind }: Pony, alert = false, look = 0): PonyHo
     slope: slopeUnder(kart.x, kart.z, kart.yaw, over),
     alert,
     look,
+    shies: kart.soaked !== undefined,
   };
 }
 
@@ -122,7 +123,7 @@ export function movePony(drawn: DrawnPony, to: { x: number; y: number; z: number
   at.z = to.z;
   at.yaw = to.yaw;
   stepLook(look, how, dt);
-  ponyPose({ mix: look.mix, stride: how.stride, leap: how.leap, hop: how.hop, over: how.over, graze: look.graze, time: look.time, munch, turn: look.turn }, pose);
+  ponyPose({ mix: look.mix, stride: how.stride, leap: how.leap, hop: how.hop, over: how.over, graze: look.graze, time: look.time, munch, turn: look.turn + look.shake, toss: look.toss }, pose);
   ponyBody(at, look, pose, place);
   return drawn;
 }

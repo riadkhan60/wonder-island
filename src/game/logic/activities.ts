@@ -943,8 +943,8 @@ export function roundWon(game: ActivityGame): boolean {
  * is played again. Null while it is still going.
  *
  * A sled race needs enough of Yuki's calls followed, a flight all the places
- * its round asks, and the Canyon Cup a place among the first three home. The
- * other games always finish: they go on until they are done.
+ * its round asks. The other games always finish: they go on until they are
+ * done, and a race is, in whatever place, once Milo is over the line.
  */
 export function activityOutcome(game: ActivityGame): "passed" | "again" | null {
   if (game.state.phase !== "done") return null;

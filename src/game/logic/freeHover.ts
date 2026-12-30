@@ -32,7 +32,7 @@ export function tickHover(state: DriveState, now: number, input: HoverInput | nu
   const dt = now - state.time;
   // A parked racer stands where it is: it is not moved on at all, so it cannot drift.
   if (state.mode === "parked" || dt <= 0) return { state: { ...state, time: now }, events: [] };
-  const moved = stepHover(state.kart, state.mode === "driving" && input ? input : stopping(state.kart), dt, world);
+  const moved = stepHover(state.kart, state.mode === "driving" && input ? input : stopping(state.kart), dt, world, state.mode === "driving");
   const events: DriveEvent[] = moved.events.map((event) => ({ type: "hover", event }));
   const on: DriveState = { ...state, kart: moved.hover, time: now };
   if (state.mode !== "stopping" || !atRest(moved.hover)) return { state: on, events };

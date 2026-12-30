@@ -13,6 +13,7 @@
  * These are rules only: where a kart is after a moment, given the pedals and
  * the wheel. They know nothing of the canyon, of drawing or of sound.
  */
+import { nosedFor, noseTurn, type Room, type Standing } from "./nosedIn";
 
 /** What is under a kart's wheels. */
 export type DriveSurface = "road" | "sand" | "water";
@@ -86,6 +87,8 @@ export const KART = {
   crawl: 1.5,
   /** A touch gentler than this makes no bump worth telling of. */
   bumpQuiet: 0.8,
+  /** Once deep water has been heard, it is quiet for this long after the last touch of it: one long push is one splash. */
+  splashPause: 2,
   /** How high the middle of Milo's body is above the wheels when he sits in it. */
   seat: 0.6,
 } as const;
@@ -111,6 +114,10 @@ export interface Kart {
   held: number;
   /** Whether it is pressed against something, so one long push is one bump. */
   touching: boolean;
+  /** How much longer deep water is quiet for it (`KART.splashPause`); not there while the next touch would be heard. */
+  soaked?: number;
+  /** How long it has stood nose-in with only Go held (`nosedIn.ts`); not there while it does not. */
+  nosed?: Standing;
 }
 
 export type KartEvent =
@@ -328,6 +335,13 @@ function pedalled(kart: Kart, throttle: number, brake: number, cap: number, dt: 
   return { speed, held };
 }
 
+/** How much longer deep water is quiet: that begins again with every touch of it. Undefined once the next is to be heard. */
+export function dried({ soaked }: Pick<Kart, "soaked">, wet: boolean, dt: number): number | undefined {
+  if (soaked === undefined) return undefined;
+  if (wet) return KART.splashPause;
+  return soaked > dt ? soaked - dt : undefined;
+}
+
 /** One short moment of a kart on the ground. */
 function driven(kart: Kart, input: KartInput, dt: number, world: KartWorld, events: KartEvent[]): Kart {
   const throttle = clamp(input.throttle, 0, 1);
@@ -383,13 +397,18 @@ function driven(kart: Kart, input: KartInput, dt: number, world: KartWorld, even
   }
 
   let touching = false;
+  let soaked = dried(kart, wet, dt);
   if (squarely > GRAZE) {
     touching = true;
     let pace = Math.abs(speed);
     if (!kart.touching) {
       const closing = pace * squarely;
-      if (wet) events.push({ type: "splash", x, z });
-      else if (closing >= KART.bumpQuiet) events.push({ type: "bump", x, z, speed: closing });
+      if (wet) {
+        if (closing >= KART.bumpQuiet && !soaked) {
+          events.push({ type: "splash", x, z });
+          soaked = KART.splashPause;
+        }
+      } else if (closing >= KART.bumpQuiet) events.push({ type: "bump", x, z, speed: closing });
       pace *= 1 - (1 - KART.bumpKeep) * squarely * squarely;
     }
     // Pushing on takes its speed away, down to a crawl that lets it steer round whatever is there.
@@ -402,9 +421,9 @@ function driven(kart: Kart, input: KartInput, dt: number, world: KartWorld, even
   const free = kart.y + kart.lift * dt - (KART.gravity * dt * dt) / 2;
   if (free - support > KART.hop) {
     events.push({ type: "takeoff", x: kart.x, z: kart.z });
-    return { ...kart, x, y: free, z, yaw, speed, steer, lift: kart.lift - KART.gravity * dt, airborne: true, leftX: kart.x, leftZ: kart.z, held, touching: false };
+    return { ...kart, x, y: free, z, yaw, speed, steer, lift: kart.lift - KART.gravity * dt, airborne: true, leftX: kart.x, leftZ: kart.z, held, touching: false, soaked };
   }
-  return { ...kart, x, y: support, z, yaw, speed, steer, lift: (support - kart.y) / dt + 0, held, touching };
+  return { ...kart, x, y: support, z, yaw, speed, steer, lift: (support - kart.y) / dt + 0, held, touching, soaked };
 }
 
 /** One short moment of a kart in the air: it keeps its speed and its heading, and comes down when it meets the ground. */
@@ -423,13 +442,51 @@ function flown(kart: Kart, dt: number, world: KartWorld, events: KartEvent[]): K
   return { ...kart, x, y: world.support(x, z), z, lift: 0, airborne: false };
 }
 
+/** The places near a kart: where nothing stands and the water is not deep. */
+function kartRoom(kart: Kart, world: KartWorld): Room {
+  return { y: kart.y, climb: KART.climb, at: (x, z) => (world.ground(x, z) < world.deepWater || !clearOf(world.obstacles, x, z, KART.radius) ? NaN : world.support(x, z)) };
+}
+
+/** Whether a round vehicle that reaches so far stands clear of everything at a place. */
+export function clearOf(things: readonly Round[], x: number, z: number, radius: number): boolean {
+  const near = thingsNear(things, x, z);
+  for (let k = 0; k < (near ?? things).length; k++) {
+    const thing = near ? things[near[k]] : things[k];
+    if (Math.hypot(thing.x - x, thing.z - z) < thing.reach + radius) return false;
+  }
+  return true;
+}
+
+/**
+ * A vehicle after a moment in which it came from `before`, its nose turned a
+ * little further round if a child who only holds Go has it standing against
+ * something. `room` tells of the places near it.
+ */
+export function comeRound<K extends Kart>(before: Kart, after: K, input: KartInput, dt: number, room: Room): K {
+  const nosed = after.airborne ? undefined : nosedFor(before, after, input, dt);
+  if (!nosed) return heldStill(after);
+  const { turn, stood } = noseTurn(after, nosed, input.steer, dt, room);
+  return { ...after, nosed: stood, yaw: wrapYaw(after.yaw + turn) };
+}
+
+/** Whether a vehicle is up against something, or was a moment ago: only then is there anything to look at. */
+export function mayStand(before: Kart, after: Kart): boolean {
+  return after.touching || before.nosed !== undefined;
+}
+
+/** A vehicle that is where a game wants it: its nose is left where it is. */
+export function heldStill<K extends Kart>(after: K): K {
+  return after.nosed === undefined ? after : { ...after, nosed: undefined };
+}
+
 /**
  * Where a kart is `dt` seconds on, with the pedals and the wheel held as they
  * are, and what happened on the way. A long moment is taken in short steps; a
  * pause longer than a tenth of a second (the game was in the background) is
- * let go by rather than made up for.
+ * let go by rather than made up for. With `round`, a kart that a child holds
+ * nose-in against something comes round by itself (`nosedIn.ts`).
  */
-export function stepKart(kart: Kart, input: KartInput, dt: number, world: KartWorld): { kart: Kart; events: KartEvent[] } {
+export function stepKart(kart: Kart, input: KartInput, dt: number, world: KartWorld, round = false): { kart: Kart; events: KartEvent[] } {
   const events: KartEvent[] = [];
   let left = Math.min(dt, MAX_GAP);
   let now = kart;
@@ -438,7 +495,7 @@ export function stepKart(kart: Kart, input: KartInput, dt: number, world: KartWo
     now = now.airborne ? flown(now, step, world, events) : driven(now, input, step, world, events);
     left -= step;
   }
-  return { kart: now, events };
+  return { kart: round && mayStand(kart, now) ? comeRound(kart, now, input, Math.min(dt, MAX_GAP), kartRoom(now, world)) : heldStill(now), events };
 }
 
 /** What became of two karts that touched. */

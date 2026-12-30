@@ -3,6 +3,7 @@
 import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { holdJump, queueJump } from "@/game/input/input";
 import { jumpAction } from "@/game/logic/narration";
+import { brakeHelps } from "@/game/logic/railDrive";
 import { rideLine } from "@/game/logic/rideLines";
 import { vehicleIn } from "@/game/logic/vehicles";
 import { actionNow, atTheWheel, isInputBlocked, onWings, useGameStore } from "@/game/state/gameStore";
@@ -64,6 +65,12 @@ function JumpButton({ world }: { world: WorldId }) {
       <Icon name={jumpIcon(world)} />
     </button>
   );
+}
+
+/** The cab between the games: the brake is lit where it is the way on, at the end of a siding. */
+function EnginePad() {
+  const brake = useGameStore((state) => brakeHelps(state.drive));
+  return <TrainPad points glow={brake ? "brake" : null} />;
 }
 
 /** Milo has walked this far before the keyboard hints step aside. */
@@ -167,7 +174,7 @@ export function PlayControls() {
     if (seated) {
       return (
         <div className="kart-pad">
-          {engine ? <TrainPad points /> : racer ? <HoverPad /> : pony ? <PonyPad /> : plane ? <PlanePad aloft={aloft} /> : <DrivePad kind="drive" />}
+          {engine ? <EnginePad /> : racer ? <HoverPad /> : pony ? <PonyPad /> : plane ? <PlanePad aloft={aloft} /> : <DrivePad kind="drive" />}
           {round}
         </div>
       );

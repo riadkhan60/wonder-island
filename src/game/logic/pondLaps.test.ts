@@ -199,3 +199,47 @@ describe("Pond Laps", () => {
     expect(after.rivals[0].progress - s.rivals[0].progress).toBeLessThan(2);
   });
 });
+
+describe("a child who only pushes forward", () => {
+  const FORWARD: FlightHands = { go: 1, turn: 0, lift: 0 };
+
+  it("is not left among the bulrushes: her nose comes round to the next ring, and on she flies", () => {
+    for (const round of [1, 2, 3]) {
+      const { s, events } = fly(startLaps(round, 4, 0), 400, () => FORWARD);
+      // The last round has a lap more, and rings she would have to go up and down for.
+      if (round < 3) expect(s.phase, `round ${round}`).toBe("done");
+      expect(s.progress, `round ${round}`).toBeGreaterThan(1.5 * POND_TRACK.length);
+      expect(count(events, "waiting"), `round ${round}`).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("has her turn gently, and never against the child's own turning", () => {
+    let s = fly(startLaps(1, 4, 0), LAPS.ready + 0.1, () => FORWARD).s;
+    for (let t = 0; t < 8; t += FRAME) {
+      const on = tickLaps(s, s.time + FRAME, FORWARD, GARDEN_AIR).state;
+      expect(Math.abs(angleDelta(s.flyer.yaw, on.flyer.yaw))).toBeLessThan(LAPS.noseTurn * FRAME * 1.3);
+      s = on;
+    }
+    const turning = fly({ ...s, held: 60, nosing: true }, FRAME * 1.5, () => ({ go: 1, turn: 1, lift: 0 }));
+    expect(turning.s.nosing).toBe(false);
+    expect(turning.s.held).toBe(0);
+  });
+
+  it("is told where the next ring is, which is lit then, with the way shown to it", () => {
+    const start = fly(startLaps(1, 4, 0), LAPS.ready + 0.1, () => STILL).s;
+    const ring = nextRing(start)!;
+    const to = Math.atan2(ring.x - start.flyer.x, ring.z - start.flyer.z);
+    const told = (yaw: number, y = ring.y) => {
+      const { s, events } = fly({ ...start, flyer: { ...start.flyer, yaw, y } }, LAPS.still + 0.5, () => STILL);
+      expect(s.lit).toBe(1);
+      return events.flatMap((e) => (e.type === "waiting" ? [e.way] : []));
+    };
+    expect(told(to)).toEqual(["ahead"]);
+    // A ring behind her is not straight on.
+    expect(["left", "right"]).toContain(told(to + Math.PI)[0]);
+    // Turned a quarter to her left, she has it on her right.
+    expect(told(to + 1.5)).toEqual(["right"]);
+    expect(told(to - 1.5)).toEqual(["left"]);
+    expect(told(to, ring.y + 3)).toEqual(["down"]);
+  });
+});

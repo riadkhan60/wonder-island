@@ -241,12 +241,17 @@ export function tickPost(state: PostState, now: number, input: KartInput, course
   return { state: { ...s, time: now }, events };
 }
 
+/** The house whose mailbox a kart is at. */
+const boxNear = (kart: Kart, course: PostCourse) => course.houses.find((house) => Math.hypot(kart.x - house.x, kart.z - house.z) <= PARCELS.reach);
+
 function step(state: PostState, dt: number, input: KartInput, course: PostCourse, events: PostEvent[]): PostState {
   if (state.phase === "done") return state;
   const played = state.played + dt;
   const driving = state.phase === "drive";
   // The kart is the child's to drive. Once the last parcel is delivered it is left to roll to a stop: it was all but standing already.
-  const moved = stepKart(state.kart, driving ? input : IDLE, dt, course.world);
+  // Held up by something beside a mailbox it has pulled up there: its nose is left alone until that stop has been told of.
+  const beside = boxNear(state.kart, course);
+  const moved = stepKart(state.kart, driving ? input : IDLE, dt, course.world, driving && (!beside || beside.point === state.spent));
   for (const event of moved.events) events.push({ type: "kart", event });
   const kart = moved.kart;
 
@@ -256,8 +261,10 @@ function step(state: PostState, dt: number, input: KartInput, course: PostCourse
     return { ...state, phase: "done", played, kart };
   }
 
-  const still = Math.abs(kart.speed) < PARCELS.slow ? state.still + dt : 0;
-  const at = course.houses.find((house) => Math.hypot(kart.x - house.x, kart.z - house.z) <= PARCELS.reach);
+  // Pulled up is as good as standing, whatever the pedals are doing: pushed against a house it keeps a crawl it cannot make.
+  const pace = Math.hypot(kart.x - state.kart.x, kart.z - state.kart.z) / dt;
+  const still = pace < PARCELS.slow ? state.still + dt : 0;
+  const at = boxNear(kart, course);
   const spent = at && at.point === state.spent ? state.spent : null;
   const on: PostState = { ...state, played, kart, still, spent };
   if (!at || spent !== null || still < PARCELS.settle) return helped(state, on, events);

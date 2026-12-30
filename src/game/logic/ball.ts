@@ -13,7 +13,7 @@
  * of anywhere. The brake stops it on any slope, and a ball that stands still
  * stays where it is until Milo runs again.
  */
-import { wrapYaw, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
+import { KART, dried, wrapYaw, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
 
 /** Both pedals at once: the ball is stopped, whichever way it rolls, and held where it stands. */
 export const HOLD: KartInput = { steer: 0, throttle: 1, brake: 1 };
@@ -267,10 +267,15 @@ function rolled(ball: Ball, input: KartInput, dt: number, world: BallWorld, even
     }
     if (clear) break;
   }
+  let soaked = dried(ball, wet, dt);
   if (touched && !ball.touching) {
     // Out along the jetty it is turned back too, but there no water splashes.
-    if (wet && world.support(x, z) < 0.05) events.push({ type: "splash", x, z });
-    else if (closing >= BALL.bumpQuiet) events.push({ type: "bump", x, z, speed: closing });
+    if (wet && world.support(x, z) < 0.05) {
+      if (closing >= BALL.bumpQuiet && !soaked) {
+        events.push({ type: "splash", x, z });
+        soaked = KART.splashPause;
+      }
+    } else if (closing >= BALL.bumpQuiet) events.push({ type: "bump", x, z, speed: closing });
   }
 
   // Up and down: it falls freely until the ground is there, and gives a little of a hard landing back.
@@ -291,7 +296,7 @@ function rolled(ball: Ball, input: KartInput, dt: number, world: BallWorld, even
     events.push({ type: "takeoff", x, z });
   } else if (flying && !airborne) events.push({ type: "land", x, z, distance: Math.hypot(x - leftX, z - leftZ) });
 
-  return { x, y, z, yaw, speed: velX * headX + velZ * headZ + 0, drift: -velX * headZ + velZ * headX + 0, steer, lift, airborne, leftX, leftZ, held, touching: touched };
+  return { x, y, z, yaw, speed: velX * headX + velZ * headZ + 0, drift: -velX * headZ + velZ * headX + 0, steer, lift, airborne, leftX, leftZ, held, touching: touched, soaked };
 }
 
 /**

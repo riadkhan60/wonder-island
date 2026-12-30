@@ -405,6 +405,18 @@ describe("what is in Domino's way", () => {
     }
   });
 
+  it("shies once however long she is pressed against deep water, and again when she comes back to it later", () => {
+    const world = field([], { ground: (x) => (x > 5 ? -3 : 0), support: (x) => (x > 5 ? -3 : 0) });
+    const shies = (events: PonyEvent[]) => events.filter((e) => e.type === "shy").length;
+    for (const yaw of [Math.PI / 2, 1.1, 0.4]) {
+      const pressed = ride(at(0, PONY.tops.canter, yaw), 14, () => go, world);
+      expect(shies(pressed.events), `turned ${yaw}`).toBe(1);
+      const off = ride(pressed.pony, 4, { ...IDLE_REINS, brake: 1 }, world);
+      expect(shies(off.events)).toBe(0);
+      expect(shies(ride(off.pony, 5, () => go, world).events), `turned ${yaw}, again`).toBe(1);
+    }
+  });
+
   it("cannot be stuck: from anywhere among trees, walls, jumps and water, some way of riding gets her away", () => {
     const rng = createRng(5);
     const obstacles = Array.from({ length: 30 }, () => ({ x: randRange(rng, -20, 20), z: randRange(rng, -20, 20), reach: randRange(rng, 0.3, 1.2) }));

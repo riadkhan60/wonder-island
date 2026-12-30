@@ -457,7 +457,7 @@ function step(state: HoverCupState, dt: number, input: HoverInput, course: Hover
     return { ...state, clock, words, phase: words === HOVER_CUP.readyAt.length ? "race" : "ready", quietSince: clock };
   }
 
-  const moved = stepHover(state.milo.racer, state.phase === "race" ? input : pullUp(state.milo, course), dt, course.world);
+  const moved = stepHover(state.milo.racer, state.phase === "race" ? input : pullUp(state.milo, course), dt, course.world, state.phase === "race");
   for (const event of moved.events) events.push({ type: "hover", event });
   const drawn: HoverCupState = { ...state, clock, milo: { ...state.milo, racer: moved.hover } };
   const met = together({ ...drawn, rivals: driven(drawn, dt, course) }, course, events);

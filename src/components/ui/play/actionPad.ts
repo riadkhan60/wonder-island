@@ -10,7 +10,7 @@
 import { angleDelta } from "@/game/core/math";
 import { climbAskLine, flightCallLine, jumpAskLine, parcelAskLine, raceCallLine, skittleAskLine, wantGoesUp } from "@/game/logic/actionWords";
 import { climbHint, type ClimbState } from "@/game/logic/abcClimb";
-import { ACTIVITY_HOSTS, FLIGHT_COURSE, HERD_FIELD, roundCount, type ActivityGame, type ActivityPress, type RoundCount } from "@/game/logic/activities";
+import { ACTIVITY_HOSTS, FLIGHT_COURSE, HERD_FIELD, roundCount, type ActivityEvent, type ActivityGame, type ActivityPress, type RoundCount } from "@/game/logic/activities";
 import { BRIDGING, bridgeGuide, plankLook, type BridgeState } from "@/game/logic/bridgeBuilder";
 import { CANYON_POST } from "@/game/logic/canyonDriving";
 import { CITY_CUP } from "@/game/logic/cityDriving";
@@ -21,6 +21,7 @@ import { hoverGlow } from "@/game/logic/hoverCup";
 import { choiceLook, SKITTLES, type SkittlesState } from "@/game/logic/kartSkittles";
 import type { Bell, HerdState } from "@/game/logic/lambRoundUp";
 import { cupGlow, type CupState } from "@/game/logic/lapRace";
+import { regattaGlow } from "@/game/logic/regatta";
 import { JUMP, padLabel } from "@/game/logic/longJump";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { postGuide } from "@/game/logic/parcelPost";
@@ -542,14 +543,6 @@ export function raceCard(cup: CupState): RaceCard {
   };
 }
 
-/** A place in a race, in short, as on a podium: 1st, 2nd, 3rd, 4th. */
-export function placeWord(place: number): string {
-  const ones = place % 10;
-  const teen = Math.floor(place / 10) % 10 === 1;
-  const end = teen ? "th" : ones === 1 ? "st" : ones === 2 ? "nd" : ones === 3 ? "rd" : "th";
-  return `${place}${end}`;
-}
-
 /** The lap Milo is on, of the round's laps; once he is over the line, that he has finished, whatever his place. */
 export function lapLine(race: RaceCard): string {
   return race.home ? "Finished!" : `Lap ${race.lap} of ${race.laps}`;
@@ -870,7 +863,7 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
               : (engineRace(game) ?? fairRace(game) ?? airfieldRace(game)),
     // In Photo Flight the album on the card shows how many there are.
     tally: game.id === "galloping" || game.id === "spotting" ? null : roundCount(game),
-    pedal: (game.id === "laps" && cupGlow(game.state)) || fairPedal(game),
+    pedal: (game.id === "laps" && cupGlow(game.state)) || (game.id === "sailing" && regattaGlow(game.state)) || fairPedal(game),
     levers: leverButtons(game),
     planks: game.id === "bridging" ? plankButtons(game.state) : null,
     presses: pressPad(game) ?? undefined,
@@ -893,6 +886,9 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
 export function talkByButtons(id: ActionGameId): boolean {
   return id === "climbing" || id === "gates" || id === "sailing" || id === "charting";
 }
+
+/** Whether what is said only says again what the friend's card shows: which buoy is next in the regatta. Where there is no room for both, the card is enough. */
+export const onTheCard = ({ game, event }: ActivityEvent): boolean => game === "sailing" && (event.type === "go" || event.type === "buoy");
 
 const BESIDE: ReadonlySet<ActionGameId> = new Set(["putting", "tossing", "wheeling", "tiling", "drawing", "posting", "spotting", "landing"] as const);
 

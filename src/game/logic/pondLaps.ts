@@ -12,9 +12,11 @@
  * After two missed the next few glow, Darcy calls which way each is, and they
  * draw Shimmer gently in. The others wait for a child who is far
  * behind and catch up with one who is far ahead, and whoever flies all the
- * laps has finished the round, whatever the place.
+ * laps has finished the round, whatever the place. A child who only pushes
+ * forward soon has her nose among the bulrushes: there it comes round to the
+ * next ring by itself, so that forward is right again.
  */
-import { clamp, lerp, smoothstep } from "@/game/core/math";
+import { angleDelta, clamp, lerp, smoothstep, wrapAngle } from "@/game/core/math";
 import { createRng, randRange } from "@/game/core/rng";
 import { POND } from "@/game/world/garden/sites";
 import { aheadAlong, nearestNear, poseAt, skyLoop, wrapAlong, type Track } from "@/game/world/track";
@@ -42,6 +44,11 @@ export const LAPS = {
   astrayAfter: 3,
   /** This long without getting anywhere, or since the way back was told, and Darcy says how to fly on. */
   still: 14,
+  /** Pushed on for this long and coming on no faster than this, she is held among the stems: then her nose turns towards the next ring, this fast, until it is this near to it. */
+  held: 2,
+  heldPace: 1.5,
+  noseTurn: 0.8,
+  noseNear: 0.15,
   /** The others' pace round the course, how much each is slower than the one before, and how far ahead of Milo they wait. */
   rivalPace: 8.2,
   rivalLess: 0.6,
@@ -130,6 +137,9 @@ export interface LapsState {
   /** Since when she has been far from the course, or null; and whether the way back has been shown. */
   offSince: number | null;
   astray: boolean;
+  /** How long she has been held up with go held, and whether her nose is coming round. */
+  held: number;
+  nosing: boolean;
   rivals: readonly Rival[];
   /** Milo's place once he is home, from 1. */
   place: number | null;
@@ -148,7 +158,8 @@ export type LapsEvent =
   /** A lap flown; `left` are still to fly. */
   | { type: "lap"; lap: number; left: number }
   | { type: "astray" }
-  | { type: "waiting" }
+  /** She has not come on for a good while: which way the next ring is, which is lit now. */
+  | { type: "waiting"; way: RingWay }
   | { type: "fly"; event: ShimmerEvent }
   | { type: "finish"; place: number }
   | { type: "done"; passed: true };
@@ -183,6 +194,8 @@ export function startLaps(round: number, seed: number, now: number): LapsState {
     through: 0,
     offSince: null,
     astray: false,
+    held: 0,
+    nosing: false,
     rivals: RIVALS[at - 1].map((id, i) => ({ id, progress: 1.5 - i * 1.5, pace: LAPS.rivalPace - i * LAPS.rivalLess + randRange(rng, -0.3, 0.3) })),
     place: null,
     said: false,
@@ -271,7 +284,7 @@ function moved(s: LapsState, hands: FlightHands | null, world: AirWorld, events:
 }
 
 function raced(before: LapsState, dt: number, hands: FlightHands | null, world: AirWorld, events: LapsEvent[]): LapsState {
-  let s: LapsState = { ...before, flyer: drawnIn(before, moved(before, hands, world, events), hands, dt) };
+  let s: LapsState = nosed(before, { ...before, flyer: drawnIn(before, moved(before, hands, world, events), hands, dt) }, hands, dt);
   s = { ...s, rivals: othersOn(s, dt) };
   s = further(s, events);
   s = ringed(before.flyer, s, events);
@@ -279,6 +292,20 @@ function raced(before: LapsState, dt: number, hands: FlightHands | null, world: 
   const place = 1 + s.rivals.filter((r) => r.progress >= whole(s)).length;
   events.push({ type: "finish", place });
   return { ...s, phase: "finish", place, since: s.played, lit: 0 };
+}
+
+/** Held up among the stems with go held, or gone astray and still only going forward, she turns her nose to the next ring; not while the child turns her. */
+function nosed(before: LapsState, s: LapsState, hands: FlightHands | null, dt: number): LapsState {
+  const ring = nextRing(s);
+  if (!ring || !hands || hands.go < 0.3 || Math.abs(hands.turn) > 0.3) return { ...s, held: 0, nosing: false };
+  const { x, z, yaw } = s.flyer;
+  const pace = Math.hypot(x - before.flyer.x, z - before.flyer.z) / dt;
+  const held = pace < LAPS.heldPace ? s.held + dt : 0;
+  const nosing = s.nosing || s.astray || held >= LAPS.held;
+  if (!nosing) return { ...s, held };
+  const off = angleDelta(yaw, Math.atan2(ring.x - x, ring.z - z));
+  const turn = clamp(off, -LAPS.noseTurn * dt, LAPS.noseTurn * dt);
+  return { ...s, held, nosing: Math.abs(off) > LAPS.noseNear, flyer: { ...s.flyer, yaw: wrapAngle(yaw + turn) } };
 }
 
 /** A lit ring draws her gently towards the line through its middle as she comes up to it. */
@@ -311,8 +338,9 @@ function further(s: LapsState, events: LapsEvent[]): LapsState {
   const back: LapsState = { ...s, offSince: null, astray: false };
   if (on <= 0.01) {
     if (s.played - s.since < LAPS.still) return back;
-    events.push({ type: "waiting" });
-    return { ...back, since: s.played };
+    const ring = nextRing(s);
+    events.push({ type: "waiting", way: ring ? wayRound(s.flyer, ring) : "ahead" });
+    return { ...back, since: s.played, lit: Math.max(1, s.lit) };
   }
   const progress = s.progress + on;
   const lap = Math.floor(progress / POND_TRACK.length);
@@ -363,6 +391,12 @@ function wayTo(flyer: ShimmerState, ring: LapRing): RingWay {
   const right = (-dx * Math.cos(flyer.yaw) + dz * Math.sin(flyer.yaw)) / (Math.hypot(dx, dz) || 1);
   if (Math.abs(right) < 0.3) return "ahead";
   return right > 0 ? "right" : "left";
+}
+
+/** Which way to turn for a ring she may be facing away from, before how high it hangs. */
+function wayRound(flyer: ShimmerState, ring: LapRing): RingWay {
+  const off = angleDelta(flyer.yaw, Math.atan2(ring.x - flyer.x, ring.z - flyer.z));
+  return Math.abs(off) > 0.35 ? (off > 0 ? "left" : "right") : wayTo(flyer, ring);
 }
 
 /** The others a moment on: easing off when they are ahead of Milo, and pressing on when he is ahead of them. */

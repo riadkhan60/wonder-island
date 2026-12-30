@@ -55,6 +55,17 @@ export const REGATTA = {
   homeNear: 3,
   /** Another buoy than the next one is told of at most this often, in seconds. */
   tellEvery: 6,
+  /** With Go down for this long and no further than this from where he was, he is told how to get off; and again after so long. The pedal stays lit until he is this far away. */
+  stood: 6,
+  about: 1,
+  backAgain: 9,
+  clearOf: 3,
+  /** Slower than this the boat lies still. */
+  still: 0.5,
+  /** No nearer to the next buoy by this much for this long, and he is told the way to it again; then less often. */
+  nearer: 3,
+  quiet: 14,
+  quietAgain: 20,
   /** How long the cheer lasts, once Milo is home. */
   cheer: 2.6,
 } as const;
@@ -99,7 +110,19 @@ export interface RegattaState {
   told: number;
   /** Which rivals were touching Milo's boat a moment ago. */
   touching: readonly boolean[];
+  /** The nearest he has been to the next buoy, and since when he has come no nearer or been told of it. */
+  nearest: number;
+  quietSince: number;
+  /** Where he has been held up, and for how long. */
+  held: Point;
+  stood: number;
+  /** What he has been told, until it is done; and where he was then. */
+  hint: RegattaHint | null;
+  stuck: Point;
 }
+
+/** What Milo is told when he gets nowhere: to hold Brake and come off what he is up against, or where the next buoy lies. */
+export type RegattaHint = "back" | "way";
 
 export type RegattaEvent =
   | { type: "ready" }
@@ -112,6 +135,8 @@ export type RegattaEvent =
   | { type: "lap"; lap: number; last: boolean }
   /** Milo is at a buoy that is not the next one. */
   | { type: "astray"; at: number; next: number; point: CompassPoint }
+  /** Milo is getting nowhere, and is told what to do; the next buoy, and which way it lies. */
+  | { type: "hint"; hint: RegattaHint; next: number; point: CompassPoint }
   | { type: "place"; place: number; was: number }
   | { type: "nudge"; boat: RegattaBoatId; speed: number }
   | { type: "kart"; event: KartEvent }
@@ -163,6 +188,12 @@ export function startRegatta(round: number, seed: number, now: number, course: R
     homes: 0,
     told: -Infinity,
     touching: paces.map(() => false),
+    nearest: Infinity,
+    quietSince: 0,
+    held: { x: 0, z: 0 },
+    stood: 0,
+    hint: null,
+    stuck: { x: 0, z: 0 },
   };
 }
 
@@ -224,7 +255,7 @@ function step(state: RegattaState, dt: number, input: KartInput, course: Regatta
   }
 
   const racing = state.phase === "race";
-  const moved = stepBoat(state.milo.boat, racing ? input : state.milo.boat.speed > 0.5 ? halting(state.milo.boat) : IDLE, dt, course.water);
+  const moved = stepBoat(state.milo.boat, racing ? input : state.milo.boat.speed > 0.5 ? halting(state.milo.boat) : IDLE, dt, course.water, racing);
   for (const event of moved.events) events.push({ type: "kart", event });
   let milo: RegattaSailor = { ...state.milo, boat: moved.kart };
 
@@ -273,7 +304,38 @@ function step(state: RegattaState, dt: number, input: KartInput, course: Regatta
     events.push({ type: "done", placing: milo.home!, passed: true });
     return { ...on, phase: "done" };
   }
-  return placed(marked(on, course, events), course, events);
+  return placed(helped(marked(on, course, events), dt, input, course, events), course, events);
+}
+
+/** The pedal to light: Brake until he has come off what held him up, or Go for a child who has been told the way and lies still. */
+export function regattaGlow({ phase, hint, milo }: Pick<RegattaState, "phase" | "hint" | "milo">): "go" | "brake" | null {
+  if (phase !== "race" || hint === null) return null;
+  if (hint === "back") return "brake";
+  return Math.abs(milo.boat.speed) < REGATTA.still ? "go" : null;
+}
+
+/** A child who gets nowhere is told what to do, now and then: how to come off the beach, or where the next buoy lies. */
+function helped(state: RegattaState, dt: number, input: KartInput, course: RegattaCourse, events: RegattaEvent[]): RegattaState {
+  if (state.phase !== "race") return state;
+  const { boat } = state.milo;
+  const next = nextBuoy(state, state.milo);
+  const far = apart(boat, course.buoys[next]);
+  const moved = apart(boat, state.held) > REGATTA.about || input.brake >= 0.2;
+  const pushing = input.throttle > 0.2 && input.brake < 0.2;
+  // A pedal let go for a moment is still the same push.
+  const stood = moved ? 0 : state.stood + (pushing ? dt : 0);
+  const s: RegattaState = { ...state, stood, held: moved ? { x: boat.x, z: boat.z } : state.held };
+  const tell = (hint: RegattaHint): RegattaState => {
+    events.push({ type: "hint", hint, next: next + 1, point: pointTowards(boat, course.buoys[next]) });
+    return { ...s, hint, stood: 0, nearest: far, quietSince: state.played, stuck: { x: boat.x, z: boat.z } };
+  };
+  if (state.hint === "back") {
+    if (apart(boat, state.stuck) >= REGATTA.clearOf) return { ...s, hint: null, nearest: far, quietSince: state.played };
+    return stood >= REGATTA.backAgain ? tell("back") : s;
+  }
+  if (stood >= REGATTA.stood) return tell("back");
+  if (far <= state.nearest - REGATTA.nearer) return { ...s, hint: null, nearest: far, quietSince: state.played };
+  return state.played - state.quietSince >= (state.hint === "way" ? REGATTA.quietAgain : REGATTA.quiet) ? tell("way") : s;
 }
 
 /** Milo at a buoy: the next one is rounded, and at any other he is told which it is. */
@@ -285,7 +347,7 @@ function marked(state: RegattaState, course: RegattaCourse, events: RegattaEvent
     const at = course.buoys.findIndex((buoy, i) => i !== last && apart(milo.boat, buoy) <= REGATTA.reach);
     if (at < 0 || state.played - state.told < REGATTA.tellEvery) return state;
     events.push({ type: "astray", at: at + 1, next: next + 1, point: pointTowards(milo.boat, course.buoys[next]) });
-    return { ...state, told: state.played };
+    return { ...state, told: state.played, quietSince: state.played };
   }
   const rounded = milo.rounded + 1;
   if (rounded >= state.laps * state.buoys) {
@@ -299,7 +361,7 @@ function marked(state: RegattaState, course: RegattaCourse, events: RegattaEvent
     const lap = rounded / state.buoys + 1;
     events.push({ type: "lap", lap, last: lap === state.laps });
   }
-  return { ...state, milo: { ...milo, rounded } };
+  return { ...state, milo: { ...milo, rounded }, hint: null, nearest: Infinity, quietSince: state.played };
 }
 
 function placed(state: RegattaState, course: RegattaCourse, events: RegattaEvent[]): RegattaState {

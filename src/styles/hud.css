@@ -1519,6 +1519,48 @@
     }
   }
 
+  @media (max-width: 34rem) and (max-aspect-ratio: 1/1) {
+    /*
+     * In the regatta what is said would lie on Milo's boat there. Her foot
+     * gives up its box, so that the words come after the plate, straight
+     * under it: the buoy's card at the left, and beside it what is said, but
+     * for a line that only says again what is on the card. The card is no
+     * more than the number and the arrow, and keeps to the edge, so that the
+     * sign over a buoy straight ahead is seen past it.
+     */
+    .activity[data-game="sailing"][data-steering="drive"] .activity__foot {
+      display: contents;
+    }
+
+    .activity[data-game="sailing"][data-steering="drive"] .activity__foot > .activity__talk {
+      position: static;
+      align-self: stretch;
+      flex-direction: row;
+      justify-content: flex-start;
+      margin-block-start: 0.2rem;
+      margin-inline: 0.25rem;
+    }
+
+    .activity[data-game="sailing"][data-steering="drive"] .task {
+      gap: 0.35rem;
+      margin-inline: 0;
+      padding: 0.15rem 0.15rem 0.15rem 0.7rem;
+    }
+
+    .activity[data-game="sailing"][data-steering="drive"] .task__face {
+      display: none;
+    }
+
+    .activity[data-game="sailing"][data-steering="drive"] .activity__foot > .activity__talk .said {
+      margin-block-end: 0;
+      text-align: start;
+    }
+
+    .activity[data-game="sailing"] .said span[data-same] {
+      display: none;
+    }
+  }
+
   /* On a phone less than 375 px wide the card itself has to be small to stand clear of the pedals, whatever the sum. */
   @media (max-width: 23.4rem) {
     .activity[data-steering="drive"] .activity__foot > .activity__talk {

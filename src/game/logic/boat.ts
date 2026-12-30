@@ -11,7 +11,8 @@
  * turn a boat softly aside, and it slides along them; with the go pedal held
  * it always comes round, and it can always back out. Nothing tips over.
  */
-import { wrapYaw, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
+import { clearOf, comeRound, heldStill, mayStand, wrapYaw, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
+import type { Room } from "./nosedIn";
 
 /** How a boat handles, in metres and seconds. */
 export const BOAT = {
@@ -145,12 +146,18 @@ function sailed(boat: Boat, input: KartInput, dt: number, water: BoatWater, even
   return { ...boat, x, y: water.support(x, z), z, yaw, speed: speed + 0, steer, held: pedals.held, touching: touched, drift };
 }
 
+/** The places near a boat: where it is clear of the shore, and of everything that lies in the water. */
+function boatRoom(water: BoatWater): Room {
+  return { y: 0, climb: 0, at: (x, z) => (water.edge(x, z) <= -BOAT.reach && clearOf(water.obstacles, x, z, BOAT.reach) ? 0 : NaN) };
+}
+
 /**
  * Where a boat is `dt` seconds on, with the pedals and the wheel held as they
  * are, and what happened on the way. Like a kart, it takes a long moment in
- * short steps, and lets a long pause go by.
+ * short steps, and lets a long pause go by. With `round`, one that a child
+ * holds nose-in against something comes round by itself (`nosedIn.ts`).
  */
-export function stepBoat(boat: Kart, input: KartInput, dt: number, water: BoatWater): { kart: Boat; events: KartEvent[] } {
+export function stepBoat(boat: Kart, input: KartInput, dt: number, water: BoatWater, round = false): { kart: Boat; events: KartEvent[] } {
   const events: KartEvent[] = [];
   let left = Math.min(dt, MAX_GAP);
   let now: Boat = { ...boat, drift: driftOf(boat) };
@@ -159,7 +166,7 @@ export function stepBoat(boat: Kart, input: KartInput, dt: number, water: BoatWa
     now = sailed(now, input, step, water, events);
     left -= step;
   }
-  return { kart: now, events };
+  return { kart: round && mayStand(boat, now) ? comeRound(boat, now, input, Math.min(dt, MAX_GAP), boatRoom(water)) : heldStill(now), events };
 }
 
 /**

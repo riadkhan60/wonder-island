@@ -126,11 +126,11 @@ describe("what the harbour's friends ask, kept up on a card", () => {
     expect(harbourTask({ ...shop(1), state: { ...shop(1).state, phase: "rest" } } as ActivityGame)).toBeNull();
   });
 
-  it("names the next buoy and the way it lies, with an arrow, all through the race", () => {
+  it("names the next buoy, with an arrow, all through the race, and no point of the compass that would change beside it", () => {
     const game = regatta(1);
     if (game.id !== "sailing") return;
     expect(harbourTask(game)).toMatchObject({ who: "gulliver", way: true });
-    expect(harbourTask(game)!.words).toContain(`Buoy\u00a0${nextBuoy(game.state, game.state.milo) + 1}`);
+    expect(harbourTask(game)!.words).toBe(`Buoy\u00a0${nextBuoy(game.state, game.state.milo) + 1}!`);
     const way = harbourWay(game)!;
     const buoy = REGATTA_COURSES[0].buoys[0];
     const boat = game.state.milo.boat;

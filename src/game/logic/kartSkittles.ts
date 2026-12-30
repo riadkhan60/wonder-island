@@ -318,7 +318,9 @@ export function tickSkittles(state: SkittlesState, now: number, input: KartInput
 function step(state: SkittlesState, dt: number, input: KartInput, course: SkittleCourse, events: SkittlesEvent[]): SkittlesState {
   if (state.phase === "done") return state;
   // The kart is the child's to drive while a go lasts. At every other time it is stopped for them, and stands.
-  const moved = stepKart(state.kart, state.phase === "go" ? input : halting(state.kart), dt, course.world);
+  // Held up by the hay at the end of a go it has pulled up there. Only on the way to the skittles does its nose come round for a child who holds Go.
+  const onItsWay = state.phase === "go" && state.hit === null && onRunUp(course, state.kart);
+  const moved = stepKart(state.kart, state.phase === "go" ? input : halting(state.kart), dt, course.world, onItsWay);
   for (const event of moved.events) events.push({ type: "kart", event });
   const on: SkittlesState = { ...state, played: state.played + dt, kart: moved.kart };
   switch (state.phase) {

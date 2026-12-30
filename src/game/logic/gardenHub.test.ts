@@ -126,9 +126,11 @@ describe("the words of the garden's games", () => {
       [
         ...["doubling done", "doubling drop", "drumming band", "drumming done", "drumming hear", "drumming move", "drumming set", "drumming tap"],
         ...["mirroring done", "mirroring move", "mirroring paint", "planting done", "planting plant", "planting set"],
-        ...["skimming done", "skimming fly", "skimming miss", "skimming ring", "slicing cut", "slicing done", "slicing set"],
+        ...["skimming done", "skimming miss", "skimming ring", "slicing cut", "slicing done", "slicing set"],
       ].sort(),
     );
+    // None of these children brushes against anything, now that her nose comes round to the next ring by itself; that is quiet too.
+    expect(activityWords({ game: "skimming", event: { type: "fly", event: { type: "brush" } } }, startActivity("skimming", 1, 7, 0))).toBeNull();
     expect([...spoken].sort()).toEqual(
       [
         ...["ask", "finish", "glow", "nudge", "other", "right", "row", "slip"].map((t) => `planting ${t}`),

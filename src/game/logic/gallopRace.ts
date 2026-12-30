@@ -372,7 +372,7 @@ function step(s: GallopState, dt: number, reins: PonyInput | null, world: PonyWo
 
 /** Domino a moment on, by her own rules. */
 function riddenBy(s: GallopState, reins: PonyInput | null, dt: number, world: PonyWorld, events: GallopEvent[]): Pony {
-  const { pony, events: told } = stepPony(s.pony, reins ?? { ...IDLE_REINS, ...halting(s.pony.kart) }, dt, world);
+  const { pony, events: told } = stepPony(s.pony, reins ?? { ...IDLE_REINS, ...halting(s.pony.kart) }, dt, world, reins !== null);
   for (const event of told) events.push({ type: "pony", event });
   return pony;
 }

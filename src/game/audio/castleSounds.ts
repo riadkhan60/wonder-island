@@ -140,7 +140,8 @@ export function ponySounds(event: PonyEvent): Sound[] {
     case "bump":
       return [["patpat", { rate: 0.8, volume: Math.min(1, 0.4 + event.speed / 12) }]];
     case "shy":
-      return [["splash", { volume: 0.8 }]];
+      // It is Domino who says no to deep water, softly, and tosses her head.
+      return [["whicker", { rate: 0.95, volume: 0.6 }]];
     case "gait":
     case "over":
       return [];

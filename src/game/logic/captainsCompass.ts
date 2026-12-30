@@ -245,7 +245,7 @@ function step(state: CompassState, dt: number, input: KartInput, course: Compass
   if (state.phase === "done") return state;
   const played = state.played + dt;
   const sailing = state.phase === "sail";
-  const moved = stepBoat(state.boat, sailing ? input : IDLE, dt, course.water);
+  const moved = stepBoat(state.boat, sailing ? input : IDLE, dt, course.water, sailing);
   for (const event of moved.events) events.push({ type: "kart", event });
   const boat = moved.kart;
   if (!sailing) {

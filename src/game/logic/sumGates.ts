@@ -173,7 +173,7 @@ function step(state: GatesState, t: number, dt: number, input: KartInput, course
   const driving = state.phase === "drive";
   // The child's own pedals and wheel, with the go pedal geared down. After the last gate the kart is stopped for them, whichever way it is going.
   const hand: KartInput = driving ? { steer: input.steer, throttle: Math.min(1, input.throttle) * GATES.gear, brake: input.brake } : halting(state.kart);
-  const moved = stepKart(state.kart, hand, dt, course.world);
+  const moved = stepKart(state.kart, hand, dt, course.world, driving);
   for (const event of moved.events) events.push({ type: "kart", event });
   const kart = moved.kart;
 

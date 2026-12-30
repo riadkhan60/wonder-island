@@ -170,14 +170,21 @@ describe("driving about", () => {
     expect(state.kart.z).toBeLessThan(-1);
   });
 
-  it("tells of what happens to the kart, for the sound of it", () => {
+  it("tells of what happens to the kart, for the sound of it, and lets it come round by itself with only Go held", () => {
     const world = flat({ obstacles: [{ x: 0, z: 12, reach: 1 }] });
-    const { state, events } = drive(seated(world), 3, GO, world);
-    const bumps = events.filter((event) => event.type === "kart" && event.event.type === "bump");
-    expect(bumps).toHaveLength(1);
-    expect(types(events)).toEqual(["kart"]);
+    let state = seated(world);
+    const events: ReturnType<typeof drive>["events"] = [];
+    while (events.length === 0) {
+      const next = drive(state, 1 / 60, GO, world);
+      state = next.state;
+      events.push(...next.events);
+    }
     // It bumped softly, and stands against the thing it met.
     expect(state.kart.z).toBeLessThan(12 - 1 - KART.radius + 0.05);
+    expect(state.kart.z).toBeGreaterThan(12 - 1 - KART.radius - 0.5);
+    const after = drive(state, 4, GO, world);
+    expect([...events, ...after.events].map((event) => event.type === "kart" && event.event.type)).toEqual(["bump"]);
+    expect(after.state.kart.z).toBeGreaterThan(14);
   });
 
   it("pulls up by itself while the child's hands are busy with something else", () => {

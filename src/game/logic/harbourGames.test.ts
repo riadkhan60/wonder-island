@@ -5,7 +5,7 @@ import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
 import { createRng, pick } from "@/game/core/rng";
 import { compassGuide, sameSquare, squareAt } from "./captainsCompass";
 import { pressesFor, type PressKeys } from "./actionInput";
-import { activityWords, againWords, type ActionWords } from "./actionWords";
+import { activityWords, stillTrue, againWords, type ActionWords } from "./actionWords";
 import { ACTIVITY_HOSTS, DROP_OFF, activityKart, activityOutcome, answerActivity, pressActivity, regattaCourse, startActivity, stopActivity, tapActivity, tickActivity, tryActivityAgain, type ActivityEvent, type ActivityGame, type ActivityInput } from "./activities";
 import { npcDialog } from "./dialogs";
 import { sharesHelp } from "./fairShares";
@@ -194,7 +194,7 @@ describe("the words of a harbour game", () => {
     const spoken = new Set<string>();
     for (const [event, game] of everyEvent()) (activityWords(event, game) ? spoken : quiet).add(`${event.game} ${event.event.type}`);
     const games: Record<HarbourGameId, string[]> = {
-      sailing: ["ready", "steady", "go", "buoy", "lap", "astray", "home", "finish"],
+      sailing: ["ready", "steady", "go", "buoy", "lap", "astray", "hint", "home", "finish"],
       charting: ["ask", "reached", "other", "glow", "lead", "finish"],
       paying: ["ask", "coin", "back", "nudge", "off", "many", "right", "glow", "finish"],
       sharing: ["ask", "load", "unload", "nudge", "uneven", "again", "fair", "question", "other", "right", "glow", "finish"],
@@ -278,6 +278,16 @@ describe("the words of a harbour game", () => {
       expect(script.lines[0].split("!")[0]).toBe(after[i].lines[0].split("!")[0]);
       for (const line of [...script.lines, ...after[i].lines]) expect(line.length, line).toBeLessThanOrEqual(90);
     }
+  });
+
+  it("takes the words about the brake away as soon as the boat is clear, and leaves the others where they are", () => {
+    const race = startActivity("sailing", 1, 5, 0);
+    if (race.id !== "sailing") throw new Error("not the regatta");
+    const told = (hint: "back" | "way"): ActivityEvent => ({ game: "sailing", event: { type: "hint", hint, next: 1, point: "north" } });
+    const stands = (hint: "back" | "way", now: "back" | "way" | null) => stillTrue(told(hint), { id: "sailing", state: { ...race.state, hint: now } }, "Hold Brake!", race);
+    expect(stands("back", "back")).toBe(true);
+    expect(stands("back", null)).toBe(false);
+    expect(stands("way", null)).toBe(true);
   });
 });
 

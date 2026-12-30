@@ -401,14 +401,16 @@ describe("Zola at the Canyon Cup", () => {
     expect(help("arrows")).toEqual({ line: "Follow the arrows round the road!", tone: "help" });
   });
 
-  it("counts Milo onto the podium at the finish, and never calls him last", () => {
+  it("tells Milo his place at the finish, whichever it is, with the same cheer for all of them, and never calls him last", () => {
     const cup = started("laps");
     const finish = (placing: number) => say({ game: "laps", event: { type: "finish", placing } }, cup);
     expect(finish(1)).toEqual({ line: "First over the line!", tone: "cheer" });
     expect(finish(2)).toEqual({ line: "Second place! What a race!", tone: "cheer" });
     expect(finish(3)).toEqual({ line: "Third place! What a race!", tone: "cheer" });
-    expect(finish(4)?.tone).toBe("cheer");
-    expect(finish(4)?.line).not.toMatch(/\d|first|last|second|third|fourth|place/i);
+    expect(finish(4)).toEqual({ line: "4th! What a race!", tone: "cheer" });
+    expect(finish(26)).toEqual({ line: "26th! What a race!", tone: "cheer" });
+    expect(finish(111)).toEqual({ line: "111th! What a race!", tone: "cheer" });
+    for (let placing = 1; placing <= 112; placing++) expect(finish(placing)?.line).not.toMatch(/last|only|try|more/i);
   });
 });
 
@@ -737,7 +739,7 @@ function everyDrivingEvent(): [ActivityEvent, ActivityGame][] {
     { type: "finish", placing: 2 },
     { type: "finish", placing: 3 },
     { type: "finish", placing: 4 },
-    { type: "done", placing: 4, passed: false },
+    { type: "done", placing: 4, passed: true },
   ] as const)
     pairs.push([{ game: "laps", event }, cup]);
 
@@ -887,7 +889,8 @@ describe("the words of a driving game", () => {
       // A question has a card of its own to be written on; everything else shares one line of the screen.
       expect(words.line.length, label).toBeLessThanOrEqual(words.tone === "call" ? 64 : 40);
       for (const line of [words.line, words.say ?? words.line]) {
-        expect(line, label).toMatch(/^[A-Z]/);
+        // But for a place in the Cup, told as it stands on the plate: "26th!".
+        expect(line, label).toMatch(event.game === "laps" && event.event.type === "finish" ? /^([A-Z]|\d+(st|nd|rd|th)! )/ : /^[A-Z]/);
         expect(line, label).toMatch(/[!?.…]$/);
         expect(line, label).not.toMatch(/\b(wrong|fail|failed|lose|lost|bad|no|not|missed|mistake|last place)\b/i);
         expect(line, label).not.toMatch(/undefined|NaN|null/);
@@ -1086,9 +1089,9 @@ function crane(mood: Mood): Child {
   };
 }
 
-/** Go held all the way up the new road; or, waiting for the help, not until the way is shown. */
+/** Go held all the way up the new road; or, waiting for the help, not until the way is shown: standing till then, not backing away across the town. */
 const upTheRoad = (mood: Mood) => (game: ActivityGame): ActivityInput =>
-  mood === "quiet" && game.id === "bridging" && game.state.phase === "drive" && !game.state.lit ? { ...STILL, brake: 1 } : GO;
+  mood === "quiet" && game.id === "bridging" && game.state.phase === "drive" && !game.state.lit ? { ...STILL, brake: game.state.kart.speed > 0.5 ? 1 : 0 } : GO;
 
 /** Is driven up the road, and taps the plank that fits; muddling, it first taps two that do not, on each ditch's last plank. */
 function bridger(mood: Mood): Child {

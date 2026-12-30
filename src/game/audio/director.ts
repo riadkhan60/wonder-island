@@ -38,6 +38,7 @@ import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { isAirfieldGame, isFunfairGame, type GardenGameId, type JobKind, type Surface } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
+import { BUFFERS_LINE } from "@/game/logic/railwayWords";
 import { engineSounds, railwaySounds, steamSound } from "./railwaySounds";
 import { audio, type EngineSound, type MusicId, type PlayOptions, type SfxId } from "./audio";
 import { answersTownCall, diggerHum, DIGGER_STARTS, settlesTownCall, townSounds, type Sound } from "./townSounds";
@@ -219,6 +220,14 @@ function gardenSounds(activity: Extract<ActivityEvent, { game: GardenGameId }>):
 }
 
 /**
+ * The horns of those who are home already, as Milo comes over the line of the
+ * Canyon Cup: softly, one after another and never more than a few of them,
+ * however many stand there, each kart's a little higher or lower than the last.
+ */
+const WELCOME = { most: 6, first: 450, every: 230, volume: 0.4, rates: [1.18, 0.88, 1.32, 1, 0.8, 1.45] } as const;
+const welcome = (home: number): Sound[] => Array.from({ length: Math.min(home, WELCOME.most) }, (_, i) => ["beep", { rate: WELCOME.rates[i], volume: WELCOME.volume }, WELCOME.first + WELCOME.every * i]);
+
+/**
  * What each thing that happens in an action game sounds like. A friend's call
  * is rung in, so a child looks up to hear it; doing it right chimes as in every
  * other game, and going the other way makes the same gentle sound as ever. In
@@ -343,8 +352,9 @@ function activitySounds(activity: ActivityEvent, game?: ActivityGame): Sound[] {
           return [knock(event.speed)];
         case "kart":
           return kartSounds(event.event);
+        // His own horn; and those who are home already honk back to him, whatever his place.
         case "finish":
-          return [["beep"]];
+          return [["beep"], ...welcome(event.placing - 1)];
         case "mark":
         case "home":
         case "done":
@@ -1278,6 +1288,7 @@ export function connectAudio(): () => void {
     gameEvents.on("bubble-out", () => audio.play("bubbleoff")),
     gameEvents.on("engine-event", (event) => {
       for (const heard of engineSounds(event)) sound(heard);
+      if (event.type === "buffers") voice.speak(BUFFERS_LINE);
     }),
     gameEvents.on("kart-event", (event) => {
       for (const heard of kartSounds(event)) sound(heard);

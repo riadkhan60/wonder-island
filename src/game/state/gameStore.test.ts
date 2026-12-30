@@ -3237,8 +3237,8 @@ describe("Milo's digger in Builder's Town", () => {
     // Milo at the wheel on the top of the pond's west bank, pointing at its middle.
     const start = { x: POND.x - (POND.radius + POND.shore + 0.5), z: POND.z, yaw: Math.PI / 2 };
     useGameStore.setState({ drive: hopIn(waitingKart(start, TOWN_ROADS, runtime.time), runtime.time).state });
-    // Down the bank, into the shallows, and up against the deep water.
-    driveOn(6, GO);
+    // Down the bank, into the shallows, and up against the deep water; not on until its nose comes round.
+    for (let frame = 0; frame < 6 / STEP && !game().drive!.kart.touching; frame++) driveOn(STEP, GO);
     expect(game().drive!.kart.x).toBeGreaterThan(start.x + POND.shore);
     // Let go of the pedal, and once the digger stands still Milo is out of it at once.
     driveOn(1, IDLE);

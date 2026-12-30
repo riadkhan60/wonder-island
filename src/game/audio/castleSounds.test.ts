@@ -188,7 +188,7 @@ describe("Domino, who is a friend and not a machine", () => {
     [{ type: "late", id: "a", kind: "log" }, ["whicker"]],
     [{ type: "over", id: "a", kind: "log" }, []],
     [{ type: "bump", x: 0, z: 0, speed: 5 }, ["patpat"]],
-    [{ type: "shy", x: 0, z: 0 }, ["splash"]],
+    [{ type: "shy", x: 0, z: 0 }, ["whicker"]],
   ];
   it.each(said)("%j sounds of her, never of a machine", (event, expected) => {
     play.mockClear();

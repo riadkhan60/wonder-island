@@ -169,7 +169,7 @@ export const CUP = {
   /** The race is done only once Milo has had this long over the line; and after this long, whether his kart has stopped or not. */
   cheer: 2.4,
   giveUp: 10,
-  /** The places that finish a round. */
+  /** The places on the podium, each with words of its own. A round is finished in any place: whoever drives all the way round has raced. */
   podium: 3,
   /** The longest the start waits, before its first word, for everyone in the race to be there to be seen, in seconds: never for ever. */
   longestWait: 20,
@@ -486,7 +486,7 @@ export function rematch(state: CupState, seed: number, now: number, course: CupC
 
 /** How a race went: Milo's place, and whether it finishes the round. Until he is over the line, his place as it stands. */
 export function cupResult(state: CupState): { placing: number; passed: boolean } {
-  return { placing: state.placing ?? state.place, passed: state.placing !== null && state.placing <= CUP.podium };
+  return { placing: state.placing ?? state.place, passed: state.placing !== null };
 }
 
 /** The plan for a kart that is over the line for the last time: across to its place at the side of the road, slowing to stop there. */
@@ -610,7 +610,7 @@ function step(state: CupState, t: number, dt: number, input: KartInput, course: 
       hand = guide.input;
       driver = guide.driver;
     }
-    const moved = stepKart(entrant.kart, hand, dt, course.world);
+    const moved = stepKart(entrant.kart, hand, dt, course.world, who === 0 && racing);
     if (who === 0) for (const event of moved.events) events.push({ type: "kart", event });
     karts.push(moved.kart);
     drivers.push(driver);
@@ -765,7 +765,7 @@ function step(state: CupState, t: number, dt: number, input: KartInput, course: 
     if ((over >= CUP.cheer && kart.speed === 0) || over >= CUP.giveUp) {
       phase = "done";
       since = t;
-      events.push({ type: "done", placing: placing!, passed: placing! <= CUP.podium });
+      events.push({ type: "done", placing: placing!, passed: true });
     }
   }
   return { ...state, phase, since, milo, rivals, place: standing, named, homes, placing, took, touching };

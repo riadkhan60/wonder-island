@@ -23,7 +23,8 @@
  * everything that follows a kart about can follow her.
  */
 import type { HurdleSpec } from "@/game/world/castle/layout";
-import { KART, parkedKart, wrapYaw, type Kart, type KartInput, type KartWorld, type Round } from "./kart";
+import { KART, comeRound, dried, heldStill, mayStand, parkedKart, wrapYaw, type Kart, type KartInput, type KartWorld, type Round } from "./kart";
+import type { Room } from "./nosedIn";
 
 export type Hurdle = HurdleSpec;
 
@@ -536,13 +537,18 @@ function ridden(pony: Pony, input: PonyInput, dt: number, world: PonyWorld, even
   }
 
   let touching = false;
+  let soaked = dried(kart, step.wet, dt);
   if (step.squarely > GRAZE && speed !== 0) {
     touching = true;
     let pace = Math.abs(speed);
     if (!kart.touching) {
       const closing = pace * step.squarely;
-      if (step.wet) events.push({ type: "shy", x, z });
-      else if (closing >= KART.bumpQuiet) events.push({ type: "bump", x, z, speed: closing });
+      if (step.wet) {
+        if (closing >= KART.bumpQuiet && !soaked) {
+          events.push({ type: "shy", x, z });
+          soaked = KART.splashPause;
+        }
+      } else if (closing >= KART.bumpQuiet) events.push({ type: "bump", x, z, speed: closing });
       pace *= 1 - (1 - KART.bumpKeep) * step.squarely * step.squarely;
     }
     // Pressing on she keeps to a slow walk, to go round whatever is there.
@@ -569,17 +575,25 @@ function ridden(pony: Pony, input: PonyInput, dt: number, world: PonyWorld, even
   if (gait !== was) events.push({ type: "gait", gait, up: GAITS.indexOf(gait) > GAITS.indexOf(was) });
   const walked = Math.abs(speed) * dt + (speed === 0 ? Math.abs(turn) * 0.6 : 0);
   return {
-    kart: { ...kart, x, y, z, yaw, speed: speed + 0, steer, lift: dt > 0 ? (y - kart.y) / dt : 0, airborne: false, held, touching },
+    kart: { ...kart, x, y, z, yaw, speed: speed + 0, steer, lift: dt > 0 ? (y - kart.y) / dt : 0, airborne: false, held, touching, soaked },
     mind: { ...mind, gait, settled, stride: mind.stride + walked / STRIDE[gait], over },
   };
+}
+
+/** The places near her: where nothing stands and the water is not deep. */
+function ponyRoom(world: PonyWorld, kart: Kart): Room {
+  const stands = (x: number, z: number) => thingsNear(world.obstacles, x, z).some((thing) => Math.hypot(thing.x - x, thing.z - z) < thing.reach + PONY.radius);
+  return { y: world.support(kart.x, kart.z), climb: PONY.climb, at: (x, z) => (world.ground(x, z) < world.deepWater || stands(x, z) ? NaN : world.support(x, z)) };
 }
 
 /**
  * Where she is `dt` seconds on, with the reins held as they are, and what
  * happened on the way. A long moment is taken in short steps; a pause longer
- * than a tenth of a second is let go by rather than made up for.
+ * than a tenth of a second is let go by rather than made up for. With `round`,
+ * a pony that a child holds nose-in against something comes round by herself
+ * (`nosedIn.ts`).
  */
-export function stepPony(pony: Pony, input: PonyInput, dt: number, world: PonyWorld): { pony: Pony; events: PonyEvent[] } {
+export function stepPony(pony: Pony, input: PonyInput, dt: number, world: PonyWorld, round = false): { pony: Pony; events: PonyEvent[] } {
   const events: PonyEvent[] = [];
   let left = Math.min(dt, MAX_GAP);
   let now = pony;
@@ -592,5 +606,7 @@ export function stepPony(pony: Pony, input: PonyInput, dt: number, world: PonyWo
       left += after.left;
     } else now = ridden(now, input, step, world, events);
   }
-  return { pony: now, events };
+  const at = now.kart;
+  const kart = round && mayStand(pony.kart, at) ? comeRound(pony.kart, at, input, Math.min(dt, MAX_GAP), ponyRoom(world, at)) : heldStill(at);
+  return { pony: kart === at ? now : { ...now, kart }, events };
 }

@@ -130,6 +130,28 @@ describe("a pony followed from frame to frame", () => {
     expect(run(() => going("stand", { alert: true }), 5, 60).graze).toBe(0);
   });
 
+  it("tosses her head once when deep water turns her: up, and quietly down again, however long she is kept at it", () => {
+    const look = newLook();
+    const heights: number[] = [];
+    const sides: number[] = [];
+    for (let i = 0; i < 240; i++) {
+      stepLook(look, { ...going("stand", { alert: true }), shies: i >= 30 }, 1 / 60);
+      heights.push(muzzleAt(ponyPose({ mix: only("stand"), stride: 0, toss: look.toss })).y);
+      sides.push(look.shake);
+    }
+    const still = heights[10];
+    expect(Math.max(...heights) - still).toBeGreaterThan(0.08);
+    expect(Math.max(...heights) - still).toBeLessThan(0.3);
+    expect(heights.findIndex((y) => y > still + 0.05)).toBeLessThan(50);
+    for (const y of heights.slice(100)) expect(Math.abs(y - still)).toBeLessThan(0.01);
+    // To one side and to the other, for a child who sees her from behind.
+    expect(Math.max(...sides)).toBeGreaterThan(0.25);
+    expect(Math.min(...sides)).toBeLessThan(-0.1);
+    expect(Math.abs(sides[239])).toBeLessThan(0.01);
+    // No jerk: never more than two centimetres in a frame.
+    for (let i = 1; i < heights.length; i++) expect(Math.abs(heights[i] - heights[i - 1])).toBeLessThan(0.02);
+  });
+
   it("leans into a bend and tips with the ground, never far", () => {
     // Yaw going down is a turn to her right, where x is less: she tips over to that side, which is above 0 about z.
     const right = run((t) => going("gallop", { yaw: -0.6 * t }), 2, 60);

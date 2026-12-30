@@ -306,7 +306,8 @@ function step(state: BridgeState, dt: number, input: KartInput, course: BridgeCo
   const played = state.played + dt;
   // The digger is the child's to drive, in its low gear, on the way to a ditch and across it; it stands still while a ditch is measured and bridged, and for the cheer.
   const hand = state.phase === "drive" ? { ...input, throttle: Math.min(1, input.throttle) * BRIDGING.gear } : halting(state.kart);
-  const moved = stepKart(state.kart, hand, dt, groundOf(state, course));
+  // Against the posts of an open ditch it has come where Hazel measures: there its nose stays where it is.
+  const moved = stepKart(state.kart, hand, dt, groundOf(state, course), state.phase === "drive" && !atDitch(state, state.kart, course));
   for (const event of moved.events) events.push({ type: "kart", event });
   // Still is how little it moves, not the speed it is set at: pushed against the posts, it keeps a crawl it cannot make.
   const pace = Math.hypot(moved.kart.x - state.kart.x, moved.kart.z - state.kart.z) / dt;
@@ -326,13 +327,18 @@ function step(state: BridgeState, dt: number, input: KartInput, course: BridgeCo
   }
 }
 
-/** The digger standing still at the near edge of the ditch it has come to, on the road or by the posts beyond it: Hazel measures it. */
+/** Whether the digger is at the near edge of the ditch it is on its way to, on the road or by the posts beyond it, and the ditch is still open. */
+function atDitch(state: BridgeState, kart: Kart, course: BridgeCourse): boolean {
+  const ditch = state.ditches[state.at];
+  if (gapOf(ditch) <= 0) return false;
+  const ahead = along(course, kart.x, kart.z);
+  return ahead >= ditch.along - BRIDGING.edge && ahead <= ditch.along && Math.abs(aside(course, kart.x, kart.z)) <= course.road.halfWidth + BEYOND;
+}
+
+/** The digger standing still at the edge of the ditch it has come to: Hazel measures it. */
 function stopped(state: BridgeState, course: BridgeCourse, events: BridgeEvent[]): BridgeState {
   const ditch = state.ditches[state.at];
-  if (state.still < BRIDGING.settle || gapOf(ditch) <= 0) return state;
-  const ahead = along(course, state.kart.x, state.kart.z);
-  if (ahead < ditch.along - BRIDGING.edge || ahead > ditch.along) return state;
-  if (Math.abs(aside(course, state.kart.x, state.kart.z)) > course.road.halfWidth + BEYOND) return state;
+  if (state.still < BRIDGING.settle || !atDitch(state, state.kart, course)) return state;
   events.push({ type: "measure", ditch: state.at, width: ditch.width, gap: gapOf(ditch) });
   return { ...state, phase: "measure", since: state.played, lit: false };
 }

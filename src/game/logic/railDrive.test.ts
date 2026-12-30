@@ -3,7 +3,7 @@ import { INNER_LOOP, RAILS } from "@/game/world/railway/tracks";
 import { BASE_HEIGHT } from "@/game/world/railway/terrain";
 import { poseAt } from "@/game/world/track";
 import { DRIVE, hopIn, type DriveEvent, type DriveState } from "./freeDrive";
-import { climbIn, drivenEngine, hopDown, tickEngine, waitingEngine, type EngineLine } from "./railDrive";
+import { BUFFERS, brakeHelps, climbIn, drivenEngine, hopDown, tickEngine, waitingEngine, type EngineLine } from "./railDrive";
 import { ENGINE, standingEngine, type EngineInput } from "./railEngine";
 import { ENGINE_HOME, ENGINE_LINE, LOOP_LINE, RAILWAY_GROUND, RAILWAY_LINES, loopAlong, onLoop, pointsShown } from "./railwaySite";
 
@@ -172,5 +172,71 @@ describe("driving the engine about", () => {
         for (const thing of RAILWAY_GROUND.obstacles) expect(Math.hypot(out.x - thing.x, out.z - thing.z) - thing.reach, what).toBeGreaterThan(0.4);
       }
     }
+  });
+});
+
+describe("the end of a siding", () => {
+  /** On the way up to the first halt with Go held, and what happened there. */
+  const arriving = () => ({ ...waitingEngine(LINE, 0, standingEngine({ edge: "north-1>halt-1", along: 6, way: 1 })), mode: "driving" as const });
+  const kinds = (events: readonly DriveEvent[]) => events.map((e) => (e.type === "engine" ? e.event.type : e.type));
+  const upTo = (state: DriveState, input: EngineInput, until: (s: DriveState) => boolean) => {
+    let s = state;
+    for (let i = 0; i < 40 * 30 && !until(s); i++) s = tickEngine(s, s.time + 1 / 30, input, LINE).state;
+    expect(until(s)).toBe(true);
+    return s;
+  };
+  const there = () => upTo(arriving(), GO, (s) => s.engine!.along > 6 && s.engine!.speed === 0);
+
+  it("tells a child who holds Go there of the brake, once, and lights it until the engine is well clear", () => {
+    const end = there();
+    expect(brakeHelps(end)).toBe(false);
+    const early = drive(end, BUFFERS.tell - 0.2, GO);
+    expect(kinds(early.events)).toEqual([]);
+    const told = drive(early.state, 1, GO);
+    expect(kinds(told.events)).toEqual(["buffers"]);
+    expect(brakeHelps(told.state)).toBe(true);
+    // A hand that lets go for a while has not been helped yet.
+    const idle = drive(told.state, 20, { ...GO, throttle: 0 });
+    expect(kinds(idle.events)).toEqual([]);
+    expect(brakeHelps(idle.state)).toBe(true);
+    const back = upTo(idle.state, { steer: 0, throttle: 0, brake: 1 }, (s) => !brakeHelps(s));
+    expect(Math.hypot(back.kart.x - end.kart.x, back.kart.z - end.kart.z)).toBeCloseTo(BUFFERS.clear, 0);
+  });
+
+  it("says nothing to a child who only stands there, or who backs out at once", () => {
+    const end = there();
+    expect(kinds(drive(end, 30, { ...GO, throttle: 0 }).events)).toEqual([]);
+    expect(kinds(drive(end, 6, { steer: 0, throttle: 0, brake: 1 }).events)).not.toContain("buffers");
+  });
+
+  it("rolls back to the points by itself for a child who knows only Go, and goes down the other line", () => {
+    const end = there();
+    const waits = drive(end, BUFFERS.roll - 0.2, GO).state;
+    expect(waits.kart).toMatchObject({ x: end.kart.x, z: end.kart.z });
+    const next = upTo(waits, GO, (s) => s.engine!.edge === "north-1>halt-2");
+    expect(next.engine!.speed).toBeGreaterThan(0);
+    // And so on for as long as Go is held: it is never stuck.
+    let s: DriveState = next;
+    const been = new Set<string>();
+    for (let i = 0; i < 180 * 30; i++) {
+      s = tickEngine(s, s.time + 1 / 30, GO, LINE).state;
+      been.add(s.engine!.edge);
+    }
+    expect(been).toContain("north-1>halt-1");
+  });
+
+  it("stops rolling as soon as Go is let go of, and leaves the brake to the child", () => {
+    const rolling = upTo(there(), GO, (s) => s.engine!.speed < -1);
+    const let1 = drive(rolling, 6, { ...GO, throttle: 0 });
+    expect(let1.state.engine!.speed).toBe(0);
+    const on = drive(let1.state, 1, GO).state;
+    expect(on.engine!.speed).toBeGreaterThan(0);
+  });
+
+  it("does nothing of the kind on the turntable, which turns it round for Go", () => {
+    const shed = { ...waitingEngine(LINE, 0, standingEngine({ edge: "shed", along: 4, way: 1 })), mode: "driving" as const };
+    const { events } = drive(shed, 40, GO);
+    expect(kinds(events)).toContain("turned");
+    expect(kinds(events)).not.toContain("buffers");
   });
 });

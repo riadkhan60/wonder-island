@@ -45,6 +45,9 @@ export function engineSounds(event: EngineEvent): Sound[] {
       return [["wobble"]];
     case "end":
       return [["hiss"]];
+    // That is told in words.
+    case "buffers":
+      return [];
     case "turning":
       return [["turntable"]];
     case "turned":

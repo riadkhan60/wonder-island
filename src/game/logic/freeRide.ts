@@ -41,7 +41,7 @@ export function tickRiding(state: DriveState, now: number, input: Reins | null, 
   const dt = now - state.time;
   if (state.mode === "parked" || dt <= 0) return { state: { ...state, time: now }, events: [] };
   const hands = state.mode === "driving" ? input : null;
-  const moved = stepPony(ponyOf(state), hands ? { ...hands, jump: hands.jump ?? false } : { ...halting(state.kart), jump: false }, dt, park);
+  const moved = stepPony(ponyOf(state), hands ? { ...hands, jump: hands.jump ?? false } : { ...halting(state.kart), jump: false }, dt, park, hands !== null);
   // A key held down all the while a friend was talking is no new word to jump.
   const mind = hands ? moved.pony.mind : { ...moved.pony.mind, held: true };
   const events: DriveEvent[] = moved.events.map((event) => ({ type: "pony", event }));

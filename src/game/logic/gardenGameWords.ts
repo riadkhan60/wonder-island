@@ -39,7 +39,7 @@ function lapsWords(event: LapsEvent): ActionWords | null {
     case "astray":
       return { line: "The rings are back over the pond. Follow the arrow!", tone: "help" };
     case "waiting":
-      return { line: "Go forward and follow the rings!", tone: "help" };
+      return { line: WAY_WORDS[event.way], tone: "help" };
     case "finish":
       return { line: "All the way round! What lovely flying!", tone: "cheer" };
     // A ring sounds and sparkles, and one that is missed costs nothing, so nothing is said of it.

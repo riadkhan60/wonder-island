@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { dampAngle } from "@/game/core/math";
-import { activityWords, againWords, stillTrue, type WordsTone } from "@/game/logic/actionWords";
+import { activityWords, againWords, placeWord, stillTrue, type WordsTone } from "@/game/logic/actionWords";
 import type { ActivityEvent, ActivityGame, RoundCount } from "@/game/logic/activities";
 import { byTheWay } from "@/game/logic/castleWords";
 import { MINIGAMES } from "@/game/logic/minigames";
@@ -24,8 +24,8 @@ import {
   activityView,
   keyHints,
   lapLine,
+  onTheCard,
   padNow,
-  placeWord,
   shotHeading,
   standsBeside,
   sumLine,
@@ -405,6 +405,7 @@ export function ActivityOverlay() {
             key={said.serial}
             data-tone={said.tone}
             data-fade={FADING.has(said.tone) ? "" : undefined}
+            data-same={said.of && onTheCard(said.of.event) ? "" : undefined}
             data-long={said.line.length > LONG_LINE ? "" : undefined}
           >
             <Sentences line={said.line} />

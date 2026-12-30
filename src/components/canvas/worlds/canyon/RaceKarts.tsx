@@ -6,9 +6,12 @@ import * as THREE from "three";
 import { CANYON_ROADS } from "@/game/logic/canyonDriving";
 import { CUP_FIELD, passengers } from "@/game/logic/cupField";
 import { useGameStore } from "@/game/state/gameStore";
+import { gameEvents } from "@/game/state/events";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
+import { roadSpot } from "@/game/world/canyon/circuit";
 import { getBlobGeometry } from "../../effects/BlobShadow";
+import { spawnBurst } from "../../effects/particleBus";
 import { inBackground, workFor } from "../../lib/background";
 import { CROWD_TOLERANCE, detailFor, sightScale, type Sight } from "../../lib/detail";
 import { getBlobShadowMaterial, shadeTexture, solidMaterial } from "../../lib/materials";
@@ -32,6 +35,7 @@ import {
   waitingTurn,
   type FieldReady,
 } from "./field";
+import { CONFETTI } from "./inPlay";
 import { KART_DETAIL, KART_WHEELS, SMALL_LEVELS, buildKart, buildWheel } from "./karts";
 
 /**
@@ -40,6 +44,9 @@ import { KART_DETAIL, KART_WHEELS, SMALL_LEVELS, buildKart, buildWheel } from ".
  * while a Cup waits for the field before its first word (see `waitingTurn`).
  */
 const BACKGROUND_TURN = 6;
+
+/** Where the confetti comes from as Milo crosses the line: from both sides of the road, a little way on, where he looks. */
+const CONFETTI_FROM = [-1, 1].map((side) => roadSpot(12, side * 6.5));
 
 const kartMatrix = new THREE.Matrix4();
 const wheelMatrix = new THREE.Matrix4();
@@ -197,6 +204,16 @@ export function RaceKarts() {
       for (const geometry of Object.values(geometries)) geometry.dispose();
     },
     [geometries],
+  );
+
+  // Over the line, in whatever place: confetti from both sides of the road ahead of him.
+  useEffect(
+    () =>
+      gameEvents.on("activity-event", (activity) => {
+        if (activity.game !== "laps" || activity.event.type !== "finish") return;
+        for (const { x, z } of CONFETTI_FROM) spawnBurst({ x, y: CANYON_ROADS.support(x, z) + 2, z, count: 30, colors: CONFETTI, speed: 4.2, lift: 3, gravity: 3, life: 2, size: 0.3 });
+      }),
+    [],
   );
 
   const milo = useRef<THREE.Mesh>(null);

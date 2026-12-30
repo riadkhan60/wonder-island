@@ -203,7 +203,9 @@ function step(state: ParkState, dt: number, input: KartInput, course: ParkCourse
   const driving = state.phase === "drive";
   // The kart is the child's to drive, in a low gear. Once the last sum is parked at it is left to roll to a stop: it was all but standing already.
   const hand = driving ? { ...input, throttle: Math.min(1, input.throttle) * PARKING.gear } : IDLE;
-  const moved = stepKart(state.kart, hand, dt, course.world);
+  // Held up at the back of a bay it is parked there: its nose is left alone until that stop has been told of, and comes round for the way out after that.
+  const there = course.bays.findIndex((each) => over(each, state.kart));
+  const moved = stepKart(state.kart, hand, dt, course.world, driving && (there < 0 || there === state.spent));
   for (const event of moved.events) events.push({ type: "kart", event });
   const kart = moved.kart;
 

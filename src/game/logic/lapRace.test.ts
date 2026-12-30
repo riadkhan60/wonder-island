@@ -76,6 +76,8 @@ const upTo = (state: CupState, lap: number, mark: number): CupState => ({ ...sta
 
 const track = CANYON_CUP.road.track;
 const BACK: KartInput = { steer: 0, throttle: 0, brake: 1 };
+/** Go pumped rather than held: lifted for a blink three times a second. Held up by something, such a child's nose does not come round by itself, and what is told of Brake is the way out. */
+const pumping: Child = (state) => ({ steer: 0, throttle: Math.floor(state.time * FPS + 0.5) % 20 === 0 ? 0 : 1, brake: 0 });
 
 /** The place at the right-hand end of the front row of the grid. */
 const FRONT_RIGHT = GRID.filter((slot) => slot.along === GRID[0].along).reduce((most, slot) => (slot.side > most.side ? slot : most));
@@ -521,7 +523,7 @@ describe("a race Milo sits out on the grid", () => {
     expect(waited.state.phase).toBe("race");
     const late = play(waited.state, driving(), 120, saw("done"));
     expect(of(late.events, "finish")).toEqual([{ type: "finish", placing: 4 }]);
-    expect(of(late.events, "done")).toEqual([{ type: "done", placing: 4, passed: false }]);
+    expect(of(late.events, "done")).toEqual([{ type: "done", placing: 4, passed: true }]);
     // His place stays what it was at the line.
     expect(late.state.place).toBe(4);
     // Round the karts that have pulled up, without touching them.
@@ -665,12 +667,13 @@ describe("the finish", () => {
     expect(end.state.milo.kart.speed).toBeGreaterThan(1);
   });
 
-  it("finishes the round for any of the first three places, and not for the fourth or any further back", () => {
+  it("finishes the round in whatever place he comes home, the last of all as well as the first", () => {
     const state = away();
     expect(cupResult({ ...state, placing: 1 }).passed).toBe(true);
     expect(cupResult({ ...state, placing: 3 })).toEqual({ placing: 3, passed: true });
-    expect(cupResult({ ...state, placing: 4 })).toEqual({ placing: 4, passed: false });
-    expect(cupResult({ ...state, placing: 30 })).toEqual({ placing: 30, passed: false });
+    expect(cupResult({ ...state, placing: 4 })).toEqual({ placing: 4, passed: true });
+    expect(cupResult({ ...state, placing: 30 })).toEqual({ placing: 30, passed: true });
+    expect(cupResult({ ...state, placing: CUP_FIELD.length + 1 })).toEqual({ placing: CUP_FIELD.length + 1, passed: true });
     // Until he is over the line nothing is finished, wherever he is in the race.
     expect(cupResult({ ...state, place: 2 })).toEqual({ placing: 2, passed: false });
     expect(cupResult({ ...state, place: 1 })).toEqual({ placing: 1, passed: false });
@@ -754,7 +757,7 @@ describe("the end of a race for the racers outside the first three", () => {
   it("pulls Milo up in the last place by the line, wherever he comes", () => {
     const late = play(later.state, driving(), 200, saw("done"));
     expect(of(late.events, "finish")).toEqual([{ type: "finish", placing: 6 }]);
-    expect(of(late.events, "done")).toEqual([{ type: "done", placing: 6, passed: false }]);
+    expect(of(late.events, "done")).toEqual([{ type: "done", placing: 6, passed: true }]);
     const slot = HOME_SLOTS[HOME_SLOTS.length - 1];
     const spot = roadSpot(slot.along, slot.side);
     expect(late.state.milo.kart.speed).toBe(0);
@@ -942,10 +945,19 @@ describe("which way round", () => {
       expect(apart(told.state.milo.kart, from.milo.kart)).toBeGreaterThan(0.5);
     });
 
-    it("tells a child who holds the go pedal down against something in the way to back up, and lights the brake", () => {
+    it("brings the nose round for a child who only holds the go pedal down, before there is anything to tell", () => {
       const wall = [-2.2, 0, 2.2].map((side) => ({ ...roadSpot(34, side), reach: 1.2 }));
       const walled: CupCourse = { ...CANYON_CUP, world: withRounds(CANYON_CUP.world, wall) };
-      const told = play(setOff(), flatOut, CUP.remind + 3, saw("help"), undefined, FPS, walled);
+      const met = play(setOff(), flatOut, 9, (state) => state.milo.kart.touching, undefined, FPS, walled).state;
+      const on = play(met, flatOut, 4, undefined, undefined, FPS, walled);
+      expect(helps(on.events)).toEqual([]);
+      expect(apart(on.state.milo.kart, met.milo.kart)).toBeGreaterThan(5);
+    });
+
+    it("tells a child who pumps the go pedal against something in the way to back up, and lights the brake", () => {
+      const wall = [-2.2, 0, 2.2].map((side) => ({ ...roadSpot(34, side), reach: 1.2 }));
+      const walled: CupCourse = { ...CANYON_CUP, world: withRounds(CANYON_CUP.world, wall) };
+      const told = play(setOff(), pumping, CUP.remind + 3, saw("help"), undefined, FPS, walled);
       expect(helps(told.events)).toEqual(["back"]);
       expect(cupGlow(told.state)).toBe("brake");
       // Still lit while the child backs away; and once they drive on again it has done its work.
@@ -958,7 +970,7 @@ describe("which way round", () => {
     it("says nothing more for a while to a child who has backed off for a good while and is driving on again", () => {
       const wall = [-2.2, 0, 2.2].map((side) => ({ ...roadSpot(34, side), reach: 1.2 }));
       const walled: CupCourse = { ...CANYON_CUP, world: withRounds(CANYON_CUP.world, wall) };
-      const told = play(setOff(), flatOut, CUP.remind + 3, saw("help"), undefined, FPS, walled).state;
+      const told = play(setOff(), pumping, CUP.remind + 3, saw("help"), undefined, FPS, walled).state;
       const off = play(told, () => BACK, CUP.remind + 1, undefined, undefined, FPS, walled);
       expect(helps(off.events)).toEqual([]);
       expect(cupGlow(off.state)).toBe("brake");
@@ -972,7 +984,7 @@ describe("which way round", () => {
     it("keeps the brake lit while the kart bumps along what is in its way, clear of it for a moment and against it again, and until the child has backed off", () => {
       const wall = [-2.2, 0, 2.2].map((side) => ({ ...roadSpot(34, side), reach: 1.2 }));
       const walled: CupCourse = { ...CANYON_CUP, world: withRounds(CANYON_CUP.world, wall) };
-      const told = play(setOff(), flatOut, CUP.remind + 3, saw("help"), undefined, FPS, walled).state;
+      const told = play(setOff(), pumping, CUP.remind + 3, saw("help"), undefined, FPS, walled).state;
       expect(told.milo.kart.touching).toBe(true);
       expect(told.milo.kart.speed).toBeGreaterThan(0);
       for (const [doing, child] of [["pushing", flatOut], ["braking", () => BACK]] as [string, Child][]) {

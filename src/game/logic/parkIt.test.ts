@@ -177,7 +177,7 @@ describe("the car park of Turbo Canyon, as Park It! is played on it", () => {
   it("holds a kart at the back of whichever bay it drives into, wherever across the bay it comes in: there is no way out between the sign and the posts", () => {
     for (const [i, bay] of bays.entries()) {
       for (const across of [-1.3, -0.7, 0, 0.7, 1.3]) {
-        const driven = play(put(begun(), { x: bay.x + across, z: CAR_PARK.front + 2 }, 3), () => GO, 5);
+        const driven = play(put(begun(), { x: bay.x + across, z: CAR_PARK.front + 2 }, 3), () => GO, 5, saw("slip", "parked"));
         const { kart } = driven.state;
         expect(kart.z, `bay ${i}, ${across}`).toBeGreaterThan(CAR_PARK.back);
         expect(kart.z, `bay ${i}, ${across}`).toBeLessThan(bay.z);
@@ -188,7 +188,7 @@ describe("the car park of Turbo Canyon, as Park It! is played on it", () => {
   });
 
   it("lets a kart that is held at the back of a bay back out again", () => {
-    const held = play(put(begun(), { x: bays[1].x + 0.7, z: CAR_PARK.front + 2 }, 3), () => GO, 5).state;
+    const held = play(put(begun(), { x: bays[1].x + 0.7, z: CAR_PARK.front + 2 }, 3), () => GO, 5, saw("slip", "parked")).state;
     const backed = play(held, () => BRAKE, 3).state;
     expect(backed.kart.z).toBeGreaterThan(CAR_PARK.front);
     expect(backed.kart.speed).toBe(-KART.reverseTop);

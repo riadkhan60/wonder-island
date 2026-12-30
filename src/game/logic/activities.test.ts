@@ -36,7 +36,6 @@ import { pressStack } from "./craneStack";
 import { scoopDig } from "./diggerDig";
 import { FLIGHT, isUp, upcomingSite } from "./eagleFlight";
 import { IDLE, KART, type KartInput } from "./kart";
-import { CUP } from "./lapRace";
 import { MINIGAMES } from "./minigames";
 import { pressPipes, tapPipes } from "./pipeTunnels";
 import { pressRoll } from "./rampRoll";
@@ -397,7 +396,7 @@ describe("the canyon's driving games", () => {
     }
   });
 
-  it("always finish, but for the cup: that is raced again unless Milo comes home in the first three", () => {
+  it("always finish, the cup as well, in whatever place Milo comes home", () => {
     const done = (game: ActivityGame): ActivityGame => ({ ...game, state: { ...game.state, phase: "done" } }) as ActivityGame;
     for (const id of DRIVING_GAMES.filter((game) => game !== "laps")) {
       expect(activityOutcome(driving(id)), id).toBeNull();
@@ -405,9 +404,7 @@ describe("the canyon's driving games", () => {
     }
     const cup = driving("laps", 2);
     if (cup.id !== "laps") throw new Error("not the cup");
-    expect(CUP.podium).toBe(3);
-    for (const placing of [1, 2, 3]) expect(activityOutcome({ id: "laps", state: { ...cup.state, phase: "done", placing } }), `${placing}`).toBe("passed");
-    expect(activityOutcome({ id: "laps", state: { ...cup.state, phase: "done", placing: 4 } })).toBe("again");
+    for (const placing of [1, 3, 4, 26, 112]) expect(activityOutcome({ id: "laps", state: { ...cup.state, phase: "done", placing } }), `${placing}`).toBe("passed");
     expect(activityOutcome({ id: "laps", state: { ...cup.state, phase: "finish", placing: 1 } })).toBeNull();
   });
 

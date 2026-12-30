@@ -91,6 +91,8 @@ export function harbourWords(activity: ActivityEvent, game: ActivityGame): Actio
           return { line: event.last ? "Last lap! Round to buoy 1 again!" : `Lap ${event.lap}! Round to buoy 1 again!`, tone: "good" };
         case "astray":
           return { line: `That is buoy ${event.at}. Buoy ${event.next} is to the ${event.point}!`, tone: "oops" };
+        case "hint":
+          return { line: event.hint === "back" ? "Hold Brake, and sail out backwards!" : `Buoy ${event.next} is to the ${event.point}!`, tone: "help" };
         case "home":
           // Once Milo is home too, the cheer is his.
           return game.state.phase !== "race" ? null : { line: `${BOAT_NAMES[event.boat]} is home! Sail on, Milo!`, tone: "go" };

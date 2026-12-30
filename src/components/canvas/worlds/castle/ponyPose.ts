@@ -96,6 +96,8 @@ export interface PoseHow {
   munch?: number;
   /** How far she looks round, from -1 to 1 (see `PonyPose.turn`). */
   turn?: number;
+  /** How high she tosses her head, from 0 to 1. */
+  toss?: number;
 }
 
 /** How she goes in one gait. Times are shares of a stride, from the moment her hind foot on the -x side comes down. */
@@ -203,7 +205,7 @@ function swish(time: number): number {
 }
 
 /** How a pony holds herself at a moment. */
-export function ponyPose({ mix, stride, leap = null, hop = false, graze = 0, over = false, time = 0, munch: given = 0, turn = 0 }: PoseHow, out: PonyPose = newPose()): PonyPose {
+export function ponyPose({ mix, stride, leap = null, hop = false, graze = 0, over = false, time = 0, munch: given = 0, turn = 0, toss = 0 }: PoseHow, out: PonyPose = newPose()): PonyPose {
   let rise = 0;
   let pitch = 0;
   let neck = 0;
@@ -238,6 +240,8 @@ export function ponyPose({ mix, stride, leap = null, hop = false, graze = 0, ove
   // Given something, she puts her head down to it a little, and nods as she eats.
   neck += given * 0.34;
   head += given * (0.1 + Math.sin(time * 9) * 0.07);
+  neck -= toss * 0.12;
+  head -= toss * 0.3;
   out.rise = rise + breath * 0.004;
   out.pitch = pitch;
   out.neck = lerp(neck + breath * 0.015, GRAZING.neck, graze);
@@ -322,6 +326,8 @@ export interface PonyHow {
   alert?: boolean;
   /** How far round she looks at somebody, from -1 to 1 (see `PonyPose.turn`). */
   look?: number;
+  /** Deep water has just turned her. */
+  shies?: boolean;
 }
 
 /** What is remembered of a pony from one frame to the next, so that everything about her goes over smoothly. */
@@ -336,13 +342,18 @@ export interface PonyLook {
   stood: number;
   /** How far she has turned her head. */
   turn: number;
+  /** How high she tosses her head just now (see `ponyPose`), and since when she has been turned by deep water, if she is. */
+  toss: number;
+  /** How far she shakes it to a side as she does, as `turn`: from behind, Milo hides all but that. */
+  shake: number;
+  shied: number | null;
   yaw: number | null;
   time: number;
 }
 
 /** `since` sets her clock going somewhere of its own, so that no two ponies swish their tails together. */
 export function newLook(since = 0): PonyLook {
-  return { mix: { stand: 1, walk: 0, trot: 0, canter: 0, gallop: 0 }, lean: 0, tip: 0, graze: 0, lowered: 0, stood: 0, turn: 0, yaw: null, time: since };
+  return { mix: { stand: 1, walk: 0, trot: 0, canter: 0, gallop: 0 }, lean: 0, tip: 0, graze: 0, lowered: 0, stood: 0, turn: 0, toss: 0, shake: 0, shied: null, yaw: null, time: since };
 }
 
 const LOOK = {
@@ -355,6 +366,10 @@ const LOOK = {
   patience: 1.6,
   down: 1.3,
   up: 0.5,
+  /** How long a toss of the head takes, and how many times it goes up. */
+  toss: 1.1,
+  tosses: 2,
+  shake: 0.9,
   /** How far she leans for each radian a second she turns at a metre a second, and at most. */
   each: 0.014,
   most: 0.2,
@@ -374,6 +389,11 @@ export function stepLook(look: PonyLook, how: PonyHow, dt: number): PonyLook {
   look.lowered = clamp(look.lowered + (look.stood > LOOK.patience ? dt / LOOK.down : resting ? 0 : -dt / LOOK.up), 0, 1);
   look.graze = smoothstep(0, 1, look.lowered);
   look.turn = expDamp(look.turn, how.look ?? 0, LOOK.turn, dt);
+  look.shied = how.shies ? (look.shied ?? 0) + dt : null;
+  // Up twice, the second time lower; and that is all, however long she is kept at the water.
+  const tossed = look.shied === null ? 1 : Math.min(1, look.shied / LOOK.toss);
+  look.toss = expDamp(look.toss, (1 - tossed) * Math.sin(Math.PI * LOOK.tosses * tossed) ** 2, 18, dt);
+  look.shake = expDamp(look.shake, (1 - tossed) * Math.sin(2 * Math.PI * tossed) * LOOK.shake, 18, dt);
   return look;
 }
 

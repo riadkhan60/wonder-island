@@ -193,7 +193,8 @@ function step(state: DigState, dt: number, input: KartInput, course: DigCourse, 
   // The digger is the child's to drive, in its low gear; it stands still while the bucket moves, and once the last truck is full.
   const free = state.phase === "dig" && !moving(state.bucket);
   const hand = free ? { ...input, throttle: Math.min(1, input.throttle) * DIGGING.gear } : halting(state.kart);
-  const moved = stepKart(state.kart, hand, dt, course.world);
+  // At the pile with the bucket empty, or at the truck with it full, it is where it should be: its nose stays where it is, however long Go is held.
+  const moved = stepKart(state.kart, hand, dt, course.world, free && scoopWould(state, course) === null);
   for (const event of moved.events) events.push({ type: "kart", event });
   const on: DigState = { ...state, played, kart: moved.kart };
 

@@ -220,3 +220,6 @@ export function railwayWords(activity: RailwayEvent, game: ActivityGame): Action
 
 /** The line of Gilbert's timetable for a train: its time in words, with the figures beneath. */
 export const timetable = (minutes: number): { words: string; figures: string } => ({ words: capitalised(timeWords(minutes)), figures: timeFigures(minutes) });
+
+/** What is said to a child who holds Go at the end of a siding, between the games. */
+export const BUFFERS_LINE = "The end of the line! Hold Brake to go back!";

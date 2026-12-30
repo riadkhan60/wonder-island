@@ -272,6 +272,12 @@ describe("what a ball meets", () => {
     expect(events.some((e) => e.type === "splash")).toBe(true);
   });
 
+  it("splashes once however long it is pushed at the water", () => {
+    const shore = place((_, z) => 1 + Math.min(0, z + 10) * 0.25);
+    const { events } = roll(shore, at(shore), go, 20);
+    expect(events.filter((e) => e.type === "splash")).toHaveLength(1);
+  });
+
   it("flies a little over a sudden edge and lands softly", () => {
     const step = place((_, z) => (z > -10 ? 2 : 1));
     const { ball, events } = roll(step, at(step), go, 4);

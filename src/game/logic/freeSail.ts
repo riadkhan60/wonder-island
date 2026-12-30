@@ -174,7 +174,7 @@ export function tickSail(state: DriveState, now: number, input: KartInput | null
   const dt = now - state.time;
   if (state.mode === "parked" || dt <= 0) return { state: { ...state, time: now }, events: [] };
   if (state.mode === "driving") {
-    const moved = stepBoat(state.kart, input ?? halting(state.kart), dt, water);
+    const moved = stepBoat(state.kart, input ?? halting(state.kart), dt, water, true);
     return { state: { ...state, kart: moved.kart, time: now }, events: moved.events.map((event) => ({ type: "kart", event })) };
   }
   const homing = (state as SailState).homing;
