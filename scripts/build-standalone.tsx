@@ -77,6 +77,7 @@ function page(): string {
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="${escapeHtml(ABOUT.name)}">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-icon.png">
     <link rel="stylesheet" href="game.css">
     <script src="game.js" defer></script>
   </head>
@@ -182,9 +183,11 @@ async function listFiles(dir: string, prefix = ""): Promise<string[]> {
 async function main(): Promise<void> {
   await rm(out, { recursive: true, force: true });
 
-  // Whatever /public holds travels as files, except the sounds: those go inside the script.
-  await cp(path.join(root, "public"), out, { recursive: true, filter: (source) => source !== soundFolder });
-  await cp(path.join(root, "src", "app", "icon.svg"), path.join(out, "icon.svg"));
+  // Whatever /public holds travels as files, except the sounds, which go inside the script, and
+  // the pictures of the manifest, which these pages do not have.
+  const left = [soundFolder, path.join(root, "public", "icons")];
+  await cp(path.join(root, "public"), out, { recursive: true, filter: (source) => !left.includes(source) });
+  for (const icon of ["icon.svg", "apple-icon.png"]) await cp(path.join(root, "src", "app", icon), path.join(out, icon));
 
   // Styles: the font's own style sheet first, then the game's. The font files land in dist/fonts.
   const styles = await build({

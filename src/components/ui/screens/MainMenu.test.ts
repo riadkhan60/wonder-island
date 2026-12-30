@@ -18,6 +18,10 @@ vi.mock("@/game/state/progressStore", async (importOriginal) => {
   return { ...real, useWorld: () => getWorld(shown.world) };
 });
 
+/** Whether the player is using fingers. */
+const fingers = vi.hoisted(() => ({ touch: false }));
+vi.mock("../hooks/useTouchMode", () => ({ useTouchMode: () => fingers.touch }));
+
 /** The buttons, each as it is but remembered in the order in which they are met. */
 const buttons = vi.hoisted(() => ({ all: [] as unknown[] }));
 vi.mock("../kit/Button", async (importOriginal) => {
@@ -97,5 +101,24 @@ describe("the title screen's three ways on", () => {
     expect(useGameStore.getState().panel).toBe("worlds");
     // Still at the title: closing the book leads back to it.
     expect(useGameStore.getState().phase).toBe("menu");
+  });
+});
+
+describe("the title screen for a player with a keyboard", () => {
+  beforeEach(() => {
+    fingers.touch = false;
+    useGameStore.setState(useGameStore.getInitialState(), true);
+  });
+
+  /** The words of the button at which the keyboard stands when the title comes up. */
+  const ready = (html: string) => [...html.matchAll(/<button[^>]*autofocus[^>]*>.*?<\/button>/g)].map(([button]) => button.replace(/<[^>]*>/g, ""));
+
+  it("stands ready at Play, so that Enter or Space begins the game", () => {
+    expect(ready(titleScreen("forest"))).toEqual(["Play"]);
+  });
+
+  it("marks no button for a finger, which would only see a ring around it", () => {
+    fingers.touch = true;
+    expect(ready(titleScreen("forest"))).toEqual([]);
   });
 });

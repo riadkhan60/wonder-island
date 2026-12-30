@@ -64,7 +64,9 @@ can be changed:
 | `party-fit.js` | the screen at the party of the last chapter at 39 sizes, in nine moments of it: what is said, the arrow, the photograph and the last card; with `SAFE=47` beside a notch | that screen or its styles, or how the camera follows Milo |
 | `counters-fit.js` | the bar along the top, with one to three things to count | what a world counts, or the bar's styles |
 | `notes-fit.js` | the note for something just found, beside or below the bar | a little one's name, or those styles |
+| `cards-fit.js` | the cards that interrupt the game, the settings and the pause at 13 sizes: that nothing hangs over an edge, that every button is whole and big enough to press, and that the game stays dimmed where one card follows another | a card, a button or their styles |
 | `title-fit.js` | the title screen, with the longest level name | a level's name, or the title screen |
+| `sturdy.js` | that the phone's Back button pauses the game instead of leaving it, that a second tab loses no stars, and that the game still comes when its script breaks off on the way; `PARTS=` plays only some of that; on the built game | how the game is loaded, saved or left |
 | `storybook.js` | that the storybook works as a child uses it: opened, leafed through, read aloud, closed and found again another day; without the internet, with "reduce motion", and with a picture that is refused or taken away; `PARTS=` plays only some of that | the storybook, or where it is opened |
 | `storybook-cost.js` | how soon a page's picture stands, the longest picture of the screen meanwhile, and what is drawn for it | the storybook's pictures |
 | `camera-turns.js` | how fast the picture turns as the camera goes from one kind of shot to another: into every talk, game and vehicle, and out again; with `CALM=1` as someone sees it who asks for less motion | the camera, or where a game or a vehicle has it |
@@ -140,3 +142,5 @@ break again. Do not run breaks while the whole suite or a development server is 
 - `suite.sh <folder>` runs the whole test suite in three parts at the same time.
 - `first-visit.js <address>` lists what a first visit to the Next.js build downloads, by kind.
 - `readme-wrap.py` wraps the README's long lines again after a change to its words.
+- `icons.js` draws the pictures for home screens from `src/app/icon.svg`, after that picture has
+  changed.

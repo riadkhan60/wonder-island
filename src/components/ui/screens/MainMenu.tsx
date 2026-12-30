@@ -64,7 +64,7 @@ export function MainMenu() {
         <p className="ribbon">{world.name}</p>
 
         <div className="menu__go">
-          <Button tone="leaf" size="xl" className="menu__play" onClick={start}>
+          <Button tone="leaf" size="xl" className="menu__play" autoFocus={!touch} onClick={start}>
             <Icon name="play" />
             {returning ? (
               <>

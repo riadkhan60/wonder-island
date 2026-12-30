@@ -56,6 +56,9 @@ const readAdventure = (saved: SavedState): Adventure => ({
   book: sanitizeBook(saved.book),
 });
 
+/** While the save is read again in the middle of a game: the island where Milo is, and stays. */
+let staysOn: WorldId | null = null;
+
 export const useProgressStore = create<ProgressState>()(
   persist(
     (set, get) => ({
@@ -89,13 +92,22 @@ export const useProgressStore = create<ProgressState>()(
       partialize: ({ progress, world, book, aside }) => ({ progress, world, book, aside }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as SavedState;
-        return { ...current, ...readAdventure(saved), aside: worthKeeping(readAdventure((saved.aside ?? {}) as SavedState)) };
+        const adventure = readAdventure(saved);
+        return { ...current, ...adventure, world: staysOn ?? adventure.world, aside: worthKeeping(readAdventure((saved.aside ?? {}) as SavedState)) };
       },
       // Old saves keep their shape here; `merge` recognises and converts them.
       migrate: (persisted) => persisted as SavedState,
     },
   ),
 );
+
+/** Reads the save again, because another copy of the game has written it. Milo stays where he is. */
+export function readAdventureAgain(): void {
+  staysOn = useProgressStore.getState().world;
+  // The storage answers at once, and so this is done before the next line.
+  void useProgressStore.persist.rehydrate();
+  staysOn = null;
+}
 
 // Game code outside React asks `activeWorld()`, so keep it in step with the save.
 setActiveWorld(useProgressStore.getState().world);
