@@ -192,6 +192,23 @@ describe("getting to Friendship Field", () => {
     expect(runtime.field).toBeNull();
   });
 
+  it("he is seen to hop into the balloon there as on any island; to come here by it is a flight behind the veil, for the field has an arrival of its own", () => {
+    expect(game().takeOff("field")).toBe(true);
+    game().travel("field");
+    game().bringDown();
+    expect(game().aloft).toBeNull();
+    game().setWorldReady(true);
+    game().arrive();
+    expect([game().flight, game().aloft]).toEqual([null, null]);
+    gather();
+    const { balloon } = FIELD_WORLD;
+    const beside = { x: balloon.x - 2, y: balloon.y, z: balloon.z, yaw: 0 };
+    Object.assign(runtime.player, beside);
+    game().setNearBalloon(true);
+    expect(game().takeOff("airfield")).toBe(true);
+    expect(game().aloft).toEqual({ way: "up", place: beside, seen: true, hurried: false });
+  });
+
   it("from the title screen its ticket starts the game at once", () => {
     game().quitToMenu();
     expect(game().takeOff("field")).toBe(true);

@@ -1,6 +1,6 @@
 "use client";
 
-import { celebrationUp, useGameStore } from "@/game/state/gameStore";
+import { celebrationUp, isVeiled, useGameStore } from "@/game/state/gameStore";
 import { FieldOverlay } from "./chapter/FieldOverlay";
 import { PartyOverlay } from "./chapter/PartyOverlay";
 import { SeaOverlay } from "./chapter/SeaOverlay";
@@ -37,7 +37,7 @@ export function GameUI() {
 
   const phase = useGameStore((state) => state.phase);
   const panel = useGameStore((state) => state.panel);
-  const worldReady = useGameStore((state) => state.worldReady);
+  const veiled = useGameStore(isVeiled);
   const flight = useGameStore((state) => state.flight);
   const inDialog = useGameStore((state) => state.dialog !== null);
   const inMinigame = useGameStore((state) => state.minigame !== null);
@@ -46,9 +46,8 @@ export function GameUI() {
   // A card found during a mountain game waits until the round is over.
   const celebration = useGameStore((state) => (celebrationUp(state) ? state.celebrations[0] : null));
 
-  // Nothing is offered under the veil: there is no world to act on yet.
-  const veiled = !worldReady || flight !== null;
-  const inGame = phase !== "menu" && !veiled;
+  // Nothing is offered under the veil: there is no world to act on yet. Nor on a flight: there is nothing to do but look.
+  const inGame = phase !== "menu" && !veiled && flight === null;
 
   return (
     <div className="ui">
@@ -76,7 +75,7 @@ export function GameUI() {
       {(panel === "grownups" || panel === "confirm-reset") && <GrownUpsPanel />}
       {panel === "confirm-reset" && <ConfirmReset />}
       {panel === "worlds" && <WorldPicker />}
-      {phase === "playing" && panel === null && !veiled && celebration && (
+      {phase === "playing" && panel === null && !veiled && flight === null && celebration && (
         <CelebrationCard key={celebration.id} celebration={celebration} />
       )}
 

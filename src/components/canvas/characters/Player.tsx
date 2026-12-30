@@ -25,7 +25,7 @@ import { deepLine, newDeep, pushOut } from "@/game/logic/tooDeep";
 import { gameEvents } from "@/game/state/events";
 import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
-import { placeAtSpawn, runtime } from "@/game/state/runtime";
+import { carried, placeAtSpawn, runtime } from "@/game/state/runtime";
 import { springyThings } from "@/game/world/bouncers";
 import { FRAME } from "../lib/frameOrder";
 import { useSceneWorld } from "../lib/sceneWorld";
@@ -125,7 +125,7 @@ export function Player() {
     }
 
     // --- Carried on his sled, on Skye's back, up the rock or in a cabin: he goes where he is taken ---
-    const carry = runtime.carry;
+    const carry = carried();
     if (carry) {
       consumeJump();
       rigidBody.setNextKinematicTranslation({ x: carry.x, y: carry.y + PLAYER.centerHeight + SKIN, z: carry.z });
@@ -138,11 +138,15 @@ export function Player() {
       p.z = carry.z;
       p.yaw = carry.yaw;
       p.speed = 0;
-      p.verticalSpeed = 0;
-      p.grounded = true;
+      // Hopping into what carries him, or out of it, he is in the air as in any hop.
+      p.verticalSpeed = carry.hops ?? 0;
+      p.grounded = carry.hops === undefined;
       p.inWater = false;
       p.chute = false;
       p.running = false;
+      p.sinceJump += dt;
+      p.sinceLand += dt;
+      p.sincePaddle += dt;
       return;
     }
 
@@ -336,7 +340,7 @@ export function Player() {
     const drawn = visual.current;
     const holder = drawn?.parent;
     if (!drawn || !holder) return;
-    const carry = runtime.carry;
+    const carry = carried();
     if (carry) {
       // Carried, he is drawn exactly where he is this frame, on his sled or on Skye, not a smoothed step behind.
       drawn.position.set(carry.x - holder.position.x, carry.y - holder.position.y, carry.z - holder.position.z);

@@ -38,6 +38,7 @@ import {
   type AnyPress,
 } from "@/game/logic/activities";
 import { startCableRide, type CableRide, type CableStop } from "@/game/logic/cableRide";
+import { canHopIn, type BalloonRide } from "@/game/logic/balloonRide";
 import { bubbleStand, comeDown, earlyStop, startBubble, tickBubble, type BubbleRide, type BubbleStopId } from "@/game/logic/bubbleRide";
 import { readAloud } from "@/game/logic/castleWords";
 import { fairRideNear, fairRideOff, leaveCarousel, spinNow, startFairRide, tickFairRide, type CarouselSpin, type FairRide, type FairRideId } from "@/game/logic/fairRides";
@@ -230,6 +231,8 @@ interface GameState {
   kept: RewardEvent[];
   /** Where the balloon is heading while Milo is up in the air; null on the ground. */
   flight: Destination | null;
+  /** What is to be seen of that: the balloon as it takes him along, or as it brings him. Null on the ground, and where only the veil is to be seen. */
+  aloft: BalloonRide | null;
   celebrations: QueuedCelebration[];
   toasts: Toast[];
 
@@ -282,6 +285,14 @@ interface GameState {
   takeOff: (to: Destination) => boolean;
   /** Swaps the world under the balloon, if it is open. True when Milo went. */
   travel: (to: Destination) => boolean;
+  /** Has the balloon be seen to bring Milo to the island he has flown to. Until there is an island to see, it waits over it. */
+  bringDown: () => void;
+  /** There is something to see where he has flown to: the balloon comes down with him, or else he stands there already. */
+  arrive: () => void;
+  /** All that is to be seen of the balloon has been: now the veil closes over it, or he is on his feet. */
+  endRide: () => void;
+  /** The child would like to be there: what is left of the ride goes by faster. */
+  hurryRide: () => void;
   /** The balloon has set Milo down, and he can run about again. */
   land: () => void;
   /** Moves the flight over the sea along to `now` (the game clock), with the child's hands. An island is saved as soon as everybody of it is aboard. */
@@ -367,6 +378,12 @@ function currentWorld(): World {
   return getWorld(useProgressStore.getState().world);
 }
 
+/** Where Milo is: on an island, at the party over it, or in Friendship Field. */
+function placeNow(): World {
+  const stage = useGameStore.getState().chapter?.stage;
+  return stage === "party" ? PARTY_WORLD : stage === "field" ? FIELD_WORLD : currentWorld();
+}
+
 /** The world whose page differs between two snapshots of progress. */
 function changedWorld(before: Progress, after: Progress): World | null {
   for (const id of WORLD_IDS) {
@@ -407,6 +424,7 @@ const NOTHING_IN_FLIGHT = {
   nearBubble: null,
   panel: null,
   toasts: [],
+  aloft: null,
 };
 
 export const useGameStore = create<GameState>()((set, get) => {
@@ -524,6 +542,14 @@ export const useGameStore = create<GameState>()((set, get) => {
     placeAtSpawn(place);
     runtime.field = field;
     sownAt = runtime.time;
+  }
+
+  /** Out of the balloon: he stands where it sets him down, or where he hopped in if it is not to fly after all. */
+  function setDown(): void {
+    const { aloft } = get();
+    if (!aloft) return;
+    set({ aloft: null });
+    requestTeleport({ ...aloft.place });
   }
 
   /** Writes down which flowers are open, so that he finds the field as he left it. A finished picture is saved already, and after it the next one begins with buds. */
@@ -755,6 +781,7 @@ export const useGameStore = create<GameState>()((set, get) => {
     chapter: null,
     kept: [],
     flight: null,
+    aloft: null,
     celebrations: [],
     toasts: [],
 
@@ -785,6 +812,7 @@ export const useGameStore = create<GameState>()((set, get) => {
         queueCard(kept);
         return;
       }
+      setDown();
       // Milo is set down on his feet, rather than left on a sled, in the sky or in a cabin:
       // by the game's friend, at the station the cable car, the balcony the letter tube or the hoop the bubble was taking him to, or beside the fair's ride.
       const spot = activity ? DROP_OFF[activity.id] : ride ? rideLine(currentWorld().id).stops[ride.to] : bubble ? bubbleStand(bubble.to) : fairRide ? fairRideOff(fairRide, runtime.time) : null;
@@ -1004,11 +1032,15 @@ export const useGameStore = create<GameState>()((set, get) => {
     },
 
     takeOff: (to) => {
-      const { flight, drive, shimmer } = get();
+      const { flight, drive, shimmer, phase, nearBalloon } = get();
       if (flight !== null || !canFlyTo(to)) return false;
+      const { x, y, z, yaw } = runtime.player;
+      // From beside it he is seen to hop in. From anywhere else on the island, and from the title screen, the veil closes at once.
+      const hopsIn = phase === "playing" && nearBalloon && canHopIn({ x, y, z }, placeNow().balloon);
       // A kart or a digger Milo was sitting in is left standing where it is, with nobody in it.
       const vehicle = vehicleIn(currentWorld().id);
-      set({ ...NOTHING_IN_FLIGHT, flight: to, drive: drive && vehicle && leftStanding(drive, vehicle, runtime.time) });
+      const aloft: BalloonRide | null = hopsIn ? { way: "up", place: { x, y, z, yaw }, seen: true, hurried: false } : null;
+      set({ ...NOTHING_IN_FLIGHT, flight: to, aloft, drive: drive && vehicle && leftStanding(drive, vehicle, runtime.time) });
       // The chapter has no title screen: chosen there, it starts at once.
       if (!isWorldPlace(to)) set({ phase: "playing" });
       // Shimmer flies no further than the garden: she waits on the nearest leaf.
@@ -1032,8 +1064,34 @@ export const useGameStore = create<GameState>()((set, get) => {
       return true;
     },
 
+    bringDown: () => {
+      const { flight, phase, chapter } = get();
+      if (flight === null || phase !== "playing" || chapter) return;
+      const { spawn, groundHeight } = currentWorld();
+      const place = { x: spawn.x, y: groundHeight(spawn.x, spawn.z), z: spawn.z, yaw: spawn.yaw };
+      set({ aloft: { way: "down", place, seen: false, hurried: false } });
+    },
+
+    arrive: () => {
+      const { aloft } = get();
+      if (aloft?.way === "down") set({ aloft: { ...aloft, seen: true } });
+      else get().land();
+    },
+
+    endRide: () => {
+      const { aloft } = get();
+      if (aloft?.way === "down") get().land();
+      else if (aloft) set({ aloft: { ...aloft, seen: false } });
+    },
+
+    hurryRide: () => {
+      const { aloft } = get();
+      if (aloft?.seen) set({ aloft: { ...aloft, hurried: true } });
+    },
+
     land: () => {
       const { flight, chapter } = get();
+      setDown();
       // The last chapter begins as the veil lifts, however long it was got ready behind it.
       set({ flight: null, chapter: chapter && chapter.stage === flight ? newChapter(flight, currentProgress(), runtime.time) : chapter });
       cheerKept();
@@ -1429,6 +1487,9 @@ export function minigameWords(session: Pick<MinigameSession, "feedback" | "capti
 export function celebrationUp(state: Pick<GameState, "activity" | "celebrations" | "chapter">): boolean {
   return state.celebrations.length > 0 && state.activity?.status !== "playing" && !cardsWait(state.chapter);
 }
+
+/** Whether the veil is before the world: while it is got ready, and on a flight whenever the balloon is not to be seen. */
+export const isVeiled = ({ worldReady, flight, aloft }: Pick<GameState, "worldReady" | "flight" | "aloft">): boolean => !worldReady || (flight !== null && !aloft?.seen);
 
 /**
  * Whether Escape or P pauses the game: while he plays, and neither a panel nor

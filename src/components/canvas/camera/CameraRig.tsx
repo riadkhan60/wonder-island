@@ -7,13 +7,13 @@ import { CAMERA, PLAYER, viewAngle } from "@/game/config/player";
 import { angleDelta, clamp, dampAngle, expDamp, lerp } from "@/game/core/math";
 import { input } from "@/game/input/input";
 import { aboveGround, beginGlide, followDistance, glideOn, orbit, type Glide, type Shot } from "@/game/logic/cameraGlide";
-import { FOLLOW, comesHome, heightToFollow, looksOver } from "@/game/logic/followShot";
+import { FOLLOW, comesHome, heightToFollow, looksOver, looksUp } from "@/game/logic/followShot";
 import { createMenuShot, menuShot } from "@/game/logic/menuShot";
 import { MINIGAMES, layoutStage, stageShape } from "@/game/logic/minigames";
 import { frameStage, STAGE_PITCH, stageReach, type StageFrame, type StageFrameInput } from "@/game/logic/stageShot";
 import { sideOfTalk, talkShot, type TalkShot, type TalkShotInput } from "@/game/logic/talkShot";
 import { useGameStore } from "@/game/state/gameStore";
-import { runtime } from "@/game/state/runtime";
+import { carried, runtime } from "@/game/state/runtime";
 import { getFriendModel } from "../characters/friendParts";
 import { SEE_THROUGH_CORE, sharedUniforms } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
@@ -116,7 +116,9 @@ export function CameraRig() {
       camera.updateProjectionMatrix();
     }
 
-    const shot = runtime.shot;
+    // Whatever goes on where the balloon stands: as it takes him along, or brings him, he is what there is to see.
+    const { lifted } = runtime;
+    const shot = lifted ? null : runtime.shot;
     const mode: Mode =
       game.phase === "menu" ? "menu" : game.minigame ? "minigame" : game.dialog ? "dialog" : shot ? "ride" : "follow";
     const playing = game.phase === "playing";
@@ -130,16 +132,19 @@ export function CameraRig() {
     if (shot) r.leaves = shot.leaves;
 
     // --- The follow target and orbit are kept up to date in every mode. ---
-    const inTheAir = !runtime.player.grounded && !runtime.player.chute && world.swim === undefined && runtime.carry === null;
-    r.ground = heightToFollow(r.ground, view.y, inTheAir && r.targetReady);
+    const carry = carried();
+    const inTheAir = !runtime.player.grounded && !runtime.player.chute && world.swim === undefined && carry === null;
+    // The balloon it only looks after.
+    const follows = lifted?.eye ?? view;
+    r.ground = heightToFollow(r.ground, follows.y, inTheAir && r.targetReady);
     const followY = r.ground + CAMERA.targetHeight;
     if (!r.targetReady || (changed && calm)) {
       // At first, and at every cut, the camera is with Milo at once, wherever he has been put meanwhile.
-      r.target.set(view.x, followY, view.z);
+      r.target.set(follows.x, followY, follows.z);
       r.targetReady = true;
     } else {
-      r.target.x = expDamp(r.target.x, view.x, CAMERA.followLambda, dt);
-      r.target.z = expDamp(r.target.z, view.z, CAMERA.followLambda, dt);
+      r.target.x = expDamp(r.target.x, follows.x, CAMERA.followLambda, dt);
+      r.target.z = expDamp(r.target.z, follows.z, CAMERA.followLambda, dt);
       // Softer vertically: up a stair, and where he lands on something.
       r.target.y = expDamp(r.target.y, followY, CAMERA.followLambda * 0.55, dt);
     }
@@ -167,7 +172,7 @@ export function CameraRig() {
     r.back = expDamp(r.back, cam.stepsBack ? 1 : 0, STEPS_BACK, dt);
     // As he comes towards the child the way ahead of him would be below the picture. Turning would lead him in circles, so it looks ahead.
     const goes = runtime.player.yaw;
-    const home = mode === "follow" && playing && !calm && runtime.carry === null ? comesHome(cam.yaw, goes, runtime.player.speed / PLAYER.walkSpeed) : 0;
+    const home = mode === "follow" && playing && !calm && carry === null ? comesHome(cam.yaw, goes, runtime.player.speed / PLAYER.walkSpeed) : 0;
     r.home = expDamp(r.home, home, FOLLOW.eases, dt);
     r.aheadX = expDamp(r.aheadX, Math.sin(goes) * home * FOLLOW.ahead, FOLLOW.eases, dt);
     r.aheadZ = expDamp(r.aheadZ, Math.cos(goes) * home * FOLLOW.ahead, FOLLOW.eases, dt);
@@ -234,6 +239,7 @@ export function CameraRig() {
       aboveGround(world, orbit(between, cam.yaw, cam.pitch, far, want));
       // Upright, more of the island and less of the near ground; but the near ground is the way ahead of one who comes home.
       want.lookY += looksOver(aspect, far) * (1 - r.home);
+      if (lifted) want.lookY += looksUp(lifted.eye.higher, far);
     }
 
     runtime.talkTurn = mode === "dialog" ? r.talkSide * talk.turn : 0;

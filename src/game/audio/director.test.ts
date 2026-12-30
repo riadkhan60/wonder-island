@@ -16,6 +16,7 @@ import type { Sum } from "@/game/logic/sums";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
+import { runtime } from "@/game/state/runtime";
 import { DRIVING_GAMES, type ActionGameId, type JobKind, type NpcId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { audio, type SfxId } from "./audio";
@@ -637,6 +638,32 @@ describe("the balloon", () => {
     gameEvents.emit("travel", { world: "canyon" });
     expect(played()).toEqual(["whoosh"]);
     expect(said()[0]).toContain("Welcome to Turbo Canyon! Hop in the kart and drive.");
+  });
+
+  it("is heard as he hops in and it lifts off with him, and as he hops out of it", () => {
+    gameEvents.emit("balloon-ride", { moment: "hops" });
+    gameEvents.emit("balloon-ride", { moment: "lands" });
+    gameEvents.emit("balloon-ride", { moment: "lifts" });
+    expect(played()).toEqual(["jump", "land", "whoosh"]);
+    expect(play.mock.calls[1][1]?.volume).toBeLessThan(0.8);
+  });
+
+  it("whooshes once on a flight: as it lifts off, or else as the veil closes", () => {
+    gameEvents.emit("balloon-ride", { moment: "lifts" });
+    runtime.time += 2.4;
+    gameEvents.emit("travel", { world: "snow" });
+    expect(played()).toEqual(["whoosh"]);
+    expect(said()[0]).toContain("Welcome to Snowflake Hills!");
+    // The next time he is sent off from a card, far from the balloon.
+    runtime.time += 20;
+    gameEvents.emit("travel", { world: "beach" });
+    expect(played()).toEqual(["whoosh", "whoosh"]);
+  });
+
+  it("is hopped into with a swish of water under the sea", () => {
+    useProgressStore.setState({ world: "reef" });
+    gameEvents.emit("balloon-ride", { moment: "hops" });
+    expect(played()).toEqual(["paddle"]);
   });
 
   it("says a short hello in a world he knows", () => {

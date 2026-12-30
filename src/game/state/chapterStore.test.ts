@@ -375,6 +375,24 @@ describe("at the party", () => {
     expect(party()).toBe(goesOn);
   });
 
+  it("he is seen to hop into the balloon there as on any island; to come here by it is a flight behind the veil, for the party has an arrival of its own", () => {
+    begin({ done: HOME });
+    expect(game().takeOff("party")).toBe(true);
+    game().travel("party");
+    game().bringDown();
+    expect(game().aloft).toBeNull();
+    game().setWorldReady(true);
+    game().arrive();
+    expect([game().flight, game().aloft]).toEqual([null, null]);
+    celebrate(EVERYBODY_HERE);
+    const { balloon } = PARTY_WORLD;
+    const beside = { x: balloon.x - 2, y: balloon.y, z: balloon.z, yaw: 0 };
+    Object.assign(runtime.player, beside);
+    game().setNearBalloon(true);
+    expect(game().takeOff("airfield")).toBe(true);
+    expect(game().aloft).toEqual({ way: "up", place: beside, seen: true, hurried: false });
+  });
+
   it("a card that is still waiting keeps nobody from talking with a friend: what the button offers, it does", () => {
     begin({ done: GUEST_WORLDS.slice(0, 17).reduce(bringHome, INVITED) });
     flyTo("sea");

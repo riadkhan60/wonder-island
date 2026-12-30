@@ -46,7 +46,8 @@ function atTheCheer(id: ActionGameId): ActivityGame {
       case "herding":
         return { phase: "cheer" };
       case "laps":
-        return { phase: "finish", placing: 2 };
+        // In the Cup every place counts.
+        return { phase: "finish", placing: 9 };
       case "skimming":
         return { phase: "finish", place: 1, progress: need * POND_TRACK.length };
       case "galloping":
@@ -155,10 +156,9 @@ describe("a round that is won", () => {
       game().leaveActivity();
       expect(roundsDone(id), id).toBe(0);
     }
-    // A race with too few calls followed, a Cup outside the first three, or one still being raced with Milo in front, and a flight brought home early.
+    // A race with too few calls followed, a Cup still being raced with Milo in front, and a flight brought home early.
     const over = [
       ["racing", { phase: "finish", whooshes: 0 }],
-      ["laps", { phase: "finish", placing: 9 }],
       ["laps", { phase: "race", place: 1, placing: null }],
       ["flying", { phase: "landing", landing: 5 }],
     ] as const;

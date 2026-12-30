@@ -1017,6 +1017,9 @@ const OLD_NEWS: readonly Turn[] = ["answer", "call", "round"];
 /** Who has the voice while the sound is connected. */
 let live: ReturnType<typeof speechTurns> | null = null;
 
+/** From the balloon's being seen to lift off with him to the change of islands it is hardly two seconds: a whoosh so many ago was that of the same flight. */
+const LIFTED_LATELY = 5;
+
 /**
  * Whether somebody is being heard to talk in an action game: what is there to
  * be listened to can wait until they have done. It is never so while nothing
@@ -1066,6 +1069,16 @@ export function connectAudio(): () => void {
   const tune = () => {
     const { flight, chapter } = useGameStore.getState();
     audio.setMusic(TUNES[flight ?? whereIs(useProgressStore.getState().world, chapter)]);
+  };
+  // Under the sea a push off the sand is a paddle like any other: a swish of bubbles, not a boing.
+  const hop = () => {
+    const swims = getWorld(useProgressStore.getState().world).swim !== undefined;
+    audio.play(swims ? "paddle" : "jump", { rate: vary(0.05) });
+  };
+  // Each flight whooshes once: as the balloon is seen to lift off with him, or else as the veil closes.
+  let liftedOff = -Infinity;
+  const flyOff = () => {
+    if (runtime.time - liftedOff > LIFTED_LATELY) audio.play("whoosh");
   };
   // Each world has its own tune, wherever a change of world comes from.
   tune();
@@ -1165,17 +1178,25 @@ export function connectAudio(): () => void {
       audio.play("win");
       audio.play("peep", { rate: 1.1 });
     }),
+    gameEvents.on("balloon-ride", ({ moment }) => {
+      if (moment === "hops") hop();
+      else if (moment === "lands") audio.play("land", { volume: 0.6, rate: vary(0.08) });
+      else {
+        audio.play("whoosh");
+        liftedOff = runtime.time;
+      }
+    }),
     gameEvents.on("travel", ({ world }) => {
       // What was still to be said on the island he has left is old news: so is a card that sent him here.
       turns.clear();
-      audio.play("whoosh");
+      flyOff();
       voice.speak(welcomeLine(world, useProgressStore.getState().progress));
     }),
     // The last chapter: out over the wide sea, at the party, the names on its last card, and Friendship Field. What is said is what is shown.
     gameEvents.on("chapter", ({ again }) => {
       const { chapter } = useGameStore.getState();
       later.clear();
-      audio.play("whoosh");
+      flyOff();
       // The welcome takes over from whatever was still to be said where he came from.
       if (chapter) turns.say(chapter.stage === "sea" ? seaWelcome(chapter.sea, again) : chapter.stage === "field" ? fieldWelcome(again) : partyWelcome(again), "round");
     }),
@@ -1323,10 +1344,8 @@ export function connectAudio(): () => void {
       audio.play(kind === "badge" ? "win" : "levelup");
       turns.say(cardWords(title, subtitle), "card");
     }),
-    // Under the sea a push off the sand is a paddle like any other: a swish of bubbles, not a boing.
     gameEvents.on("jump", () => {
-      const swims = getWorld(useProgressStore.getState().world).swim !== undefined;
-      audio.play(swims ? "paddle" : "jump", { rate: vary(0.05) });
+      hop();
       // At the party and in the field everybody who is there hops with him.
       const { chapter } = useGameStore.getState();
       const many = chapter?.stage === "party" ? howManyHere(chapter.party) : chapter?.stage === "field" ? howManyFollow(chapter.field) : 0;

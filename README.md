@@ -1439,6 +1439,13 @@ six lambs come as well, but nobody has ever counted them without falling asleep.
   hundred and ninety-five, Storybook Castle at two hundred and ten, Lantern Fair at two hundred and
   twenty-five and Skylark Airfield at two hundred and forty, counted over all worlds; a card says so
   the moment it happens and offers the first flight.
+- **The flight is there to be seen.** Beside the balloon Milo hops into the basket, turns round to
+  the child with his arms in the air, and is lifted up until the clouds close. On the next island
+  the balloon comes down with him beside the path, he hops out where every visit begins, and it
+  sails over the trees to its own place. That takes about two seconds at each end, nothing in it can
+  go wrong, and a press anywhere makes it go by faster. A flight that begins on the title screen, or
+  leads to the sea, the party or the field, has only the clouds, and so has every flight on a
+  device that is set to show less motion.
 - The **Worlds** button on the title screen opens the same card as the balloon, a page of a sticker
   book with a place for every world. A world that is open is a sticker, with its picture, its name
   and the stars found there, and touching it flies there. One that is not open yet is the faint
@@ -1974,10 +1981,14 @@ A few choices worth knowing about:
   the game is paused, so the tests can play a whole tune note by note without a browser. The
   stones only report which stone Milo is on and whether he has stopped there; the rules decide
   what that means for the tune.
-- **A balloon ride has three beats**, all in `gameStore`: `takeOff` (Milo can no longer be steered,
-  cards are put away), `travel` once the screen is covered (the world is swapped) and `land` when
-  the new world has been built. The cover hides the change of scenery, so the child never sees a
-  half-made world.
+- **A balloon ride goes from beat to beat**, all in `gameStore`: `takeOff` (Milo can no longer be
+  steered, cards are put away, and beside the balloon he hops in), `travel` once the screen is
+  covered (the world is swapped), `arrive` when the new world has been built (the cover opens, and
+  the balloon comes down) and `land` when he is on his feet. The cover hides the change of scenery,
+  so the child never sees a half-made world. Where the basket, Milo and the camera's eye are at any
+  moment in between is a pure rule, `logic/balloonRide.ts`, so the tests can see to it on every
+  island that he hops over the rim and not through it, and that the balloon passes over whatever
+  stands on its way.
 - **Saves are treated as untrusted.** They are rebuilt field by field on load, so an old or damaged
   save cannot break the game. Version 2 keeps one page of progress per world; a version 1 save is
   recognised by its shape and becomes the Rainbow Forest page. Points and levels are always worked

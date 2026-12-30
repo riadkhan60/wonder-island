@@ -3,9 +3,25 @@ import { FIELD_WORLD } from "@/game/chapter/fieldPlaces";
 import { PARTY_WORLD } from "@/game/chapter/partyPlaces";
 import { CAMERA } from "@/game/config/player";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
-import { placeAtSpawn, runtime } from "./runtime";
+import { carried, placeAtSpawn, runtime, type CarryRuntime } from "./runtime";
 
 afterEach(() => placeAtSpawn(getWorld("forest")));
+
+const inBasket = (): CarryRuntime => ({ x: 1, y: 9, z: 3, yaw: 0, pitch: 0, roll: 0, pose: "stand", steer: 0, speed: 0, grips: [[0, 0, 0], [0, 0, 0]] });
+
+describe("what carries Milo", () => {
+  it("is the balloon before anything else, for a game's own runner sets him down in every frame in which it has nothing for him to do", () => {
+    expect(carried()).toBeNull();
+    const kart = { ...inBasket(), y: 1 };
+    runtime.carry = kart;
+    expect(carried()).toBe(kart);
+    const basket = inBasket();
+    runtime.lifted = { carry: basket, waits: { x: 1, y: 2, z: 3 }, eye: { x: 1, y: 0, z: 3, higher: 1 } };
+    expect(carried()).toBe(basket);
+    runtime.carry = null;
+    expect(carried()).toBe(basket);
+  });
+});
 
 describe("arriving in a world", () => {
   it("stands Milo on the ground at the start, with the camera behind him", () => {
@@ -29,8 +45,10 @@ describe("arriving in a world", () => {
     runtime.racing = true;
     runtime.away = ["vera"];
     runtime.waitAt = { x: 1, y: 2, z: 3 };
+    runtime.lifted = { carry: inBasket(), waits: { x: 1, y: 2, z: 3 }, eye: { x: 1, y: 0, z: 3, higher: 1 } };
     placeAtSpawn(getWorld("beach"));
     expect(runtime.carry).toBeNull();
+    expect(runtime.lifted).toBeNull();
     expect(runtime.shot).toBeNull();
     expect(runtime.shotKeepsMilo).toBe(true);
     expect(runtime.racing).toBe(false);

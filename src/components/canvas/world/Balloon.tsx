@@ -5,6 +5,8 @@ import { CylinderCollider, RigidBody } from "@react-three/rapier";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { isAloft } from "@/game/logic/aloft";
+import { BASKET, newRun } from "@/game/logic/balloonRide";
+import { tickBalloon } from "@/game/state/balloonLift";
 import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import {
@@ -23,6 +25,7 @@ import {
   torus,
   type Vec3,
 } from "../lib/geometry";
+import { FRAME } from "../lib/frameOrder";
 import { propMaterial } from "../lib/materials";
 import { BALLOON, MILO, RAINBOW, WOOD } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
@@ -34,8 +37,10 @@ const ENVELOPE_STRETCH = 1.08;
 const ENVELOPE_SWEEP = Math.PI * 0.8;
 const MOUTH_HEIGHT = 3.2;
 const MOUTH_RADIUS = 0.82;
-const RIM_HEIGHT = 1.1;
-const BASKET_RADIUS = 0.98;
+const BASKET_RADIUS = BASKET.radius;
+/** The rolled rim lies on top of the basket's side. */
+const RIM_ROLL = 0.09;
+const RIM_HEIGHT = BASKET.rim - RIM_ROLL - 0.03;
 
 /** A hot-air balloon with a rainbow envelope and a wicker basket, standing on the origin. */
 function buildBalloon(): THREE.BufferGeometry {
@@ -75,7 +80,7 @@ function buildBalloon(): THREE.BufferGeometry {
     part(cylinder(0.86, 0.86, 0.1, 14), BALLOON.basketDark, { p: [0, 0.07, 0] }),
     part(torus(0.9, 0.035, 14, 4), BALLOON.rim, { p: [0, 0.45, 0], r: [Math.PI / 2, 0, 0] }),
     part(torus(0.94, 0.035, 14, 4), BALLOON.rim, { p: [0, 0.78, 0], r: [Math.PI / 2, 0, 0] }),
-    part(torus(BASKET_RADIUS, 0.09, 14, 6), BALLOON.rim, { p: [0, RIM_HEIGHT + 0.03, 0], r: [Math.PI / 2, 0, 0] }),
+    part(torus(BASKET_RADIUS, RIM_ROLL, 14, 6), BALLOON.rim, { p: [0, RIM_HEIGHT + 0.03, 0], r: [Math.PI / 2, 0, 0] }),
     // Milo's star on the front.
     part(extrude(starShape(0.26, 0.13), 0.05, 0.02, 1), MILO.star, { p: [0, 0.62, 0.95] }),
   );
@@ -109,7 +114,8 @@ function buildBalloon(): THREE.BufferGeometry {
 /**
  * The hot-air balloon that carries Milo from world to world. It stands by the
  * path near his home, sways a little in the breeze, and notices when he is
- * close enough to climb in.
+ * close enough to climb in. On a flight it is seen to take him along, and to
+ * bring him.
  */
 export function Balloon() {
   const world = useSceneWorld();
@@ -120,24 +126,45 @@ export function Balloon() {
   // The star on the basket faces the place where Milo starts.
   const yaw = Math.atan2(spawn.x - balloon.x, spawn.z - balloon.z);
 
-  useEffect(() => () => useGameStore.getState().setNearBalloon(false), []);
+  const ride = useRef(newRun());
+  const lastTime = useRef(runtime.time);
+  /** Whether it stands in its place, and not in the air. */
+  const home = useRef(true);
+
+  useEffect(
+    () => () => {
+      useGameStore.getState().setNearBalloon(false);
+      runtime.lifted = null;
+    },
+    [],
+  );
+
+  // Before anything else is moved: Milo goes where the basket goes.
+  useFrame(() => {
+    const t = runtime.time;
+    const away = tickBalloon(ride.current, world, Math.max(0, t - lastTime.current));
+    lastTime.current = t;
+    home.current = away === null;
+    if (!mesh.current) return;
+    if (away) mesh.current.position.set(away.x - balloon.x, away.y - balloon.y, away.z - balloon.z);
+    else mesh.current.position.set(0, 0, 0);
+    // The whole balloon leans a touch from side to side, as if it would like to take off.
+    mesh.current.rotation.set(Math.cos(t * 0.63) * 0.012, yaw, Math.sin(t * 0.8) * 0.015);
+  }, FRAME.rules);
 
   useFrame(() => {
     const game = useGameStore.getState();
+    // On a flight there is nothing to choose, and it takes nobody along until it has come down.
+    if (game.flight !== null) return;
     const { x, z } = runtime.player;
-    const near = game.phase !== "menu" && Math.hypot(x - balloon.x, z - balloon.z) < balloon.radius && !isAloft(world, runtime.player);
+    const near = home.current && game.phase !== "menu" && Math.hypot(x - balloon.x, z - balloon.z) < balloon.radius && !isAloft(world, runtime.player);
     game.setNearBalloon(near);
-
-    if (mesh.current) {
-      // The whole balloon leans a touch from side to side, as if it would like to take off.
-      const t = runtime.time;
-      mesh.current.rotation.set(Math.cos(t * 0.63) * 0.012, yaw, Math.sin(t * 0.8) * 0.015);
-    }
   });
 
   return (
     <RigidBody type="fixed" colliders={false} position={[balloon.x, balloon.y, balloon.z]}>
       <mesh ref={mesh} geometry={geometry} material={propMaterial} rotation={[0, yaw, 0]} castShadow receiveShadow />
+      {/* It stays while the balloon is away, so that nobody stands where it comes down. */}
       <CylinderCollider args={[0.65, BASKET_RADIUS + 0.05]} position={[0, 0.6, 0]} />
     </RigidBody>
   );

@@ -15,6 +15,8 @@ export const FOLLOW = {
   eases: 4,
   /** On an upright screen it looks so much higher, in radians: the near ground is one empty colour. */
   higher: 0.1,
+  /** And after the balloon that takes Milo along so much higher still. */
+  aloft: 0.26,
 } as const;
 
 /**
@@ -36,3 +38,6 @@ export function comesHome(yaw: number, goes: number, pace: number): number {
 export function looksOver(aspect: number, far: number): number {
   return Math.tan(FOLLOW.higher) * far * clamp((1 - aspect) / 0.4, 0, 1);
 }
+
+/** How far over Milo the camera looks to see him up in the balloon, `far` from him: `share` of the most it does, from 0 to 1. */
+export const looksUp = (share: number, far: number): number => Math.tan(FOLLOW.aloft) * far * share;

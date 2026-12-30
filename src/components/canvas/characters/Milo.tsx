@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { clamp, dampAngle, expDamp, lerp, smoothstep } from "@/game/core/math";
 import { gameEvents } from "@/game/state/events";
-import { runtime } from "@/game/state/runtime";
+import { carried, runtime } from "@/game/state/runtime";
 import { getGlassMaterial, solidMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { HELMET, getHelmetParts } from "./miloHelmet";
@@ -124,7 +124,7 @@ export function Milo() {
     const cheerSpin = cheering ? smoothstep(0, 1, cheer) * Math.PI * 2 : 0;
 
     // --- Carried: sitting on his sled, riding on Skye, holding on to the rock ---
-    const carry = runtime.carry;
+    const carry = carried();
     const h = held.current;
     const kind: HeldKind | null = carry && carry.pose !== "stand" ? carry.pose : null;
     // His turn comes straight from whatever carries him, so he never lags behind his sled or Skye.

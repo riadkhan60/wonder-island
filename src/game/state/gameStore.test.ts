@@ -36,7 +36,7 @@ import { activeWorld, getWorld } from "@/game/world/worlds";
 import { airfieldMove } from "@/test/airfieldGames";
 import { invited as invitedTo } from "@/test/townGames";
 import { gameEvents, type GameEventMap } from "./events";
-import { actionNow, atTheWheel, celebrationUp, isInputBlocked, isWorldResting, kartNow, mayPause, minigameWords, notesWait, useGameStore } from "./gameStore";
+import { actionNow, atTheWheel, celebrationUp, isInputBlocked, isVeiled, isWorldResting, kartNow, mayPause, minigameWords, notesWait, useGameStore } from "./gameStore";
 import { useProgressStore } from "./progressStore";
 import { runtime } from "./runtime";
 import { DEFAULT_SETTINGS, PROGRESS_STORAGE_KEY } from "./save";
@@ -662,6 +662,128 @@ describe("flying to another world", () => {
     game().takeOff("snow");
     game().resetProgress();
     expect(game().flight).toBeNull();
+  });
+
+  describe("with the balloon in view", () => {
+    const { balloon, spawn } = FOREST;
+    const [x, y, z] = [balloon.x + 2, FOREST.groundHeight(balloon.x + 2, balloon.z), balloon.z];
+
+    /** Milo stands beside the balloon, as when he has looked at its card. */
+    function besideBalloon(): void {
+      useSettingsStore.getState().update({ openWorlds: true });
+      game().setWorldReady(true);
+      game().play();
+      Object.assign(runtime.player, { x, y, z, yaw: 1 });
+      runtime.teleport = null;
+      game().setNearBalloon(true);
+      game().interact();
+    }
+
+    it("is seen to hop in and to rise before the veil closes", () => {
+      besideBalloon();
+      expect(game().aloft).toBeNull();
+      game().takeOff("snow");
+      expect(game().aloft).toEqual({ way: "up", place: { x, y, z, yaw: 1 }, seen: true, hurried: false });
+      expect(isVeiled(game())).toBe(false);
+      // Nobody can do anything meanwhile.
+      expect([isInputBlocked(game()), mayPause(game()), actionNow(game())]).toEqual([true, false, null]);
+      game().endRide();
+      expect(isVeiled(game())).toBe(true);
+      // It goes on rising behind the veil.
+      expect(game().aloft?.way).toBe("up");
+      expect(game().flight).toBe("snow");
+    });
+
+    it("has the veil close at once where he is not beside it, or swims high over it", () => {
+      for (const [near, high] of [[false, 0], [true, 6]] as const) {
+        besideBalloon();
+        runtime.player.y += high;
+        game().closePanel();
+        game().setNearBalloon(near);
+        game().takeOff("snow");
+        expect(game().aloft).toBeNull();
+        expect(isVeiled(game())).toBe(true);
+        game().land();
+      }
+    });
+
+    it("has the veil close at once on the title screen", () => {
+      useSettingsStore.getState().update({ openWorlds: true });
+      game().setWorldReady(true);
+      Object.assign(runtime.player, { x, y, z });
+      game().setNearBalloon(true);
+      game().takeOff("snow");
+      expect(game().aloft).toBeNull();
+      game().travel("snow");
+      game().bringDown();
+      expect(game().aloft).toBeNull();
+      game().setWorldReady(true);
+      game().arrive();
+      expect(game().flight).toBeNull();
+    });
+
+    it("comes down to the start of the new island, once there is one to see, and is over when he stands there", () => {
+      besideBalloon();
+      game().takeOff("snow");
+      game().endRide();
+      game().travel("snow");
+      expect(game().aloft).toBeNull();
+      game().bringDown();
+      const { spawn: start } = SNOW;
+      const place = { x: start.x, y: SNOW.groundHeight(start.x, start.z), z: start.z, yaw: start.yaw };
+      expect(game().aloft).toEqual({ way: "down", place, seen: false, hurried: false });
+      game().setWorldReady(true);
+      expect(isVeiled(game())).toBe(true);
+      game().arrive();
+      expect(game().aloft).toEqual({ way: "down", place, seen: true, hurried: false });
+      expect(isVeiled(game())).toBe(false);
+      expect(isInputBlocked(game())).toBe(true);
+      runtime.teleport = null;
+      game().endRide();
+      expect([game().aloft, game().flight, isInputBlocked(game())]).toEqual([null, null, false]);
+      expect(runtime.teleport).toEqual(place);
+    });
+
+    it("goes by quickly once somebody presses, and only then", () => {
+      besideBalloon();
+      game().hurryRide();
+      expect(game().aloft).toBeNull();
+      game().takeOff("snow");
+      game().hurryRide();
+      expect(game().aloft?.hurried).toBe(true);
+      game().endRide();
+      game().travel("snow");
+      game().bringDown();
+      // Behind the veil there is nothing to be quicker about: what he sees next he sees as it is.
+      game().hurryRide();
+      expect(game().aloft?.hurried).toBe(false);
+    });
+
+    it("sets him back on the ground where he was if the flight comes to nothing", () => {
+      besideBalloon();
+      game().takeOff("snow");
+      runtime.player.y += 3;
+      useSettingsStore.getState().update({ openWorlds: false });
+      game().endRide();
+      expect(game().travel("snow")).toBe(false);
+      game().land();
+      expect(game().aloft).toBeNull();
+      expect(runtime.teleport).toEqual({ x, y, z, yaw: 1 });
+    });
+
+    it("leaves nobody up there for the menu, or for a new adventure", () => {
+      besideBalloon();
+      game().takeOff("snow");
+      game().quitToMenu();
+      expect(game().aloft).toBeNull();
+      expect(runtime.teleport).toEqual({ x, y, z, yaw: 1 });
+      game().land();
+      besideBalloon();
+      game().takeOff("snow");
+      game().resetProgress();
+      expect(game().aloft).toBeNull();
+      expect(runtime.teleport).toEqual({ x: spawn.x, z: spawn.z, yaw: spawn.yaw });
+    });
   });
 
   it("does nothing when asked to fly to the world Milo is already in", () => {

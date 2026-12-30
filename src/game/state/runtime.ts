@@ -84,8 +84,19 @@ export interface CarryRuntime {
   size?: number;
   /** How far his arms are up for joy while he only stands there, from 0 to 1; they hang down if nothing is said. */
   cheer?: number;
+  /** How fast he goes up, in metres a second, while he hops into what carries him or out of it; below 0 down again. While he is in it nothing is said. */
+  hops?: number;
   /** Where his paws hold on, in his own frame: the paw on his -x side first. Standing, he holds nothing. */
   grips: [CarryGrip, CarryGrip];
+}
+
+/** Milo on his way into the balloon, in its basket and out of it: see `balloonRide.ts`. */
+export interface LiftedRuntime {
+  carry: CarryRuntime;
+  /** Where on the ground the little ones who come along with him wait for him. */
+  waits: ViewRuntime;
+  /** Where on the ground the camera stays meanwhile, and how much of the most it looks up after him, from 0 to 1. */
+  eye: ViewRuntime & { higher: number };
 }
 
 /** A place to wait at. With a `row` the little ones stand side by side there, on along that way; otherwise one behind the other, as they came. */
@@ -168,6 +179,8 @@ export const runtime = {
   teleport: null as TeleportRequest | null,
   /** Set while the game carries Milo, every frame before the physics steps; null on his own feet. */
   carry: null as CarryRuntime | null,
+  /** Set while the balloon takes him along or brings him, whatever else is going on where it stands. */
+  lifted: null as LiftedRuntime | null,
   /** Set while a game frames its own shot, as Milo races, flies or climbs; null for the usual camera. */
   shot: null as ShotRuntime | null,
   /** What the camera has shown last, whichever shot that was, and on its way from one to the next. */
@@ -216,6 +229,9 @@ export function requestTeleport(request: TeleportRequest): void {
   runtime.teleport = request;
 }
 
+/** What carries Milo in this frame: the balloon before anything else. Null on his own feet. */
+export const carried = (): CarryRuntime | null => runtime.lifted?.carry ?? runtime.carry;
+
 /**
  * Stands Milo at a world's starting point, with the camera behind him. Used
  * when a world is first shown, so nothing has to glide over from the last one:
@@ -249,6 +265,7 @@ export function placeAtSpawn(world: World): void {
   runtime.camera.stepsBack = false;
   runtime.teleport = null;
   runtime.carry = null;
+  runtime.lifted = null;
   runtime.shot = null;
   runtime.shotKeepsMilo = true;
   runtime.away = [];

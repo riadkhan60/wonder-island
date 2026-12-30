@@ -85,11 +85,12 @@ export function LittleOnes() {
     const followers = progress.found;
     const home = world.npc(world.mission.host);
     const view = runtime.view;
-    const lead = runtime.waitAt ?? view;
+    const lead = runtime.lifted?.waits ?? runtime.waitAt ?? view;
     const t = runtime.time;
     // Nobody is found from high up in the air.
     const aloft = isAloft(world, runtime.player);
-    const how = following(world, runtime.player, flock.current.how);
+    // Up in the balloon he is only away for a moment, and they stay on their feet.
+    const how = runtime.lifted ? "walk" : following(world, runtime.player, flock.current.how);
     const was = flock.current.milo;
     const moved = { x: view.x - was.x, y: view.y - was.y, z: view.z - was.z };
     flock.current = { how, milo: { x: view.x, y: view.y, z: view.z } };

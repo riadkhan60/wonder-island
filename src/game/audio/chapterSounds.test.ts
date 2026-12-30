@@ -834,6 +834,15 @@ describe("as the balloon takes him to the sea or the party", () => {
     });
     expect(ids(sounds)).toEqual(["whoosh"]);
   });
+
+  it("it is heard once: he was seen to lift off, and that was the whoosh", () => {
+    atSea(["snow"]);
+    const sounds = listen(() => {
+      gameEvents.emit("balloon-ride", { moment: "lifts" });
+      gameEvents.emit("chapter", { stage: "party", again: false });
+    });
+    expect(ids(sounds)).toEqual(["whoosh"]);
+  });
 });
 
 describe("the tunes of the last chapter", () => {

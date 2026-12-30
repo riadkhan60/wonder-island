@@ -42,7 +42,7 @@ module.exports = async (page, h) => {
   // To the party one flies only with everybody aboard.
   if ((process.env.ROUTE || '').split(',').includes('party')) await W(() => {
     const { progress, worlds } = window.__WONDER__;
-    progress.setState((s) => ({ progress: { ...s.progress, chapter: { home: worlds.map(({ id }) => id).filter((id) => id !== 'airfield'), photo: true } } }));
+    progress.setState((s) => ({ progress: { ...s.progress, chapter: { ...s.progress.chapter, home: worlds.map(({ id }) => id).filter((id) => id !== 'airfield'), photo: true } } }));
   });
   await h.wait(800);
   await page.locator('.menu__play').click({ force: true });

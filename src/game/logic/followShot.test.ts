@@ -1,7 +1,7 @@
 /** How the camera takes Milo's hops, shows him the way home, and looks on an upright screen. */
 import { describe, expect, it } from "vitest";
 import { PLAYER } from "@/game/config/player";
-import { FOLLOW, comesHome, heightToFollow, looksOver } from "./followShot";
+import { FOLLOW, comesHome, heightToFollow, looksOver, looksUp } from "./followShot";
 import { bounceHeightIn, jumpHeightIn } from "./locomotion";
 
 /** The heights that are followed as he flies up from a height and comes down on another. */
@@ -45,6 +45,14 @@ describe("the way home", () => {
     expect(comesHome(1, 1 + Math.PI / 2, 1)).toBeCloseTo(0);
     expect(comesHome(1, 1 + Math.PI, 0)).toBe(0);
     expect(comesHome(1, 1 + Math.PI * 0.75, 1)).toBeCloseTo(Math.SQRT1_2);
+  });
+});
+
+describe("a ride with the balloon", () => {
+  it("is looked up at, more and more as he goes up, and not at all once he is down", () => {
+    expect(looksUp(0, 9.5)).toBe(0);
+    expect(looksUp(1, 9.5)).toBeCloseTo(9.5 * Math.tan(FOLLOW.aloft));
+    expect(looksUp(0.5, 9.5)).toBeCloseTo(looksUp(1, 9.5) / 2);
   });
 });
 
