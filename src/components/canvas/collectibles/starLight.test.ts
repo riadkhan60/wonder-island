@@ -2,7 +2,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { worksOut } from "@/test/glsl";
-import { buildStarLight, LIGHT_AT, newStarLight, STAR_LIGHT } from "./starLight";
+import { STAR } from "../lib/palette";
+import { buildStarLight, LIGHT_AT, LIGHT_WIDE, newStarLight, STAR_LIGHT } from "./starLight";
 
 /** How strong the light is so far from its middle line (0 to 1 at its edge), so far up (0 to 1 at its top) and so many metres from the eye. */
 const light = worksOut(LIGHT_AT, "across", "up", "away");
@@ -31,6 +32,15 @@ describe("the light over a star", () => {
     expect(light(0, 0, 200)).toBeCloseTo(STAR_LIGHT.strong, 6);
   });
 
+  it("is a slim column a little wider at its top, and grows no thinner on the screen however far away it is", () => {
+    const wide = worksOut(LIGHT_WIDE, "up", "far");
+    expect(wide(0, 10)).toBeCloseTo(STAR_LIGHT.foot, 6);
+    expect(wide(1, 10)).toBeCloseTo(STAR_LIGHT.top, 6);
+    // What it takes up of the picture is its width by how far away it is.
+    for (const far of [60, 90, 180]) expect(wide(0, far) / far, `${far} m`).toBeCloseTo(wide(0, 45) / 45, 6);
+    expect(wide(0, 90) / 90).toBeGreaterThan(0.005);
+  });
+
   it("is one flat strip that the shader turns to whoever looks, with the numbers above in it", () => {
     const strip = buildStarLight();
     expect(strip.index!.count / 3).toBe(2);
@@ -38,6 +48,8 @@ describe("the light over a star", () => {
     expect([box.min.x, box.max.x, box.min.y, box.max.y, box.min.z, box.max.z]).toEqual([-1, 1, 0, 1, 0, 0]);
     const material = newStarLight();
     expect(material.fragmentShader).toContain(LIGHT_AT);
+    expect(material.vertexShader).toContain(LIGHT_WIDE);
+    expect((material.uniforms.uColour.value as THREE.Color).getHexString()).toBe(new THREE.Color(STAR.glow).getHexString());
     expect(material.vertexShader).toContain("instanceMatrix");
     expect(material.blending).toBe(THREE.AdditiveBlending);
     expect(material.depthWrite).toBe(false);

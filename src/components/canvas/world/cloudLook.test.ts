@@ -41,7 +41,8 @@ describe("the look of the clouds", () => {
     const material = newClouds("#ffffff", "#a9dcff");
     material.onBeforeCompile(shader as never, null as never);
     expect(shader.fragmentShader).toContain(nearLens("depth"));
-    expect(shader.fragmentShader).toContain(CLOUD_LIT);
+    // Its own colour where it is lit, and that of the underside where it is not.
+    expect(shader.fragmentShader).toContain(`outgoingLight = mix( uUnder, diffuseColor.rgb, ${CLOUD_LIT} );`);
     // Worked out after three's own light, in place of it.
     expect(shader.fragmentShader.indexOf(CLOUD_LIT)).toBeGreaterThan(shader.fragmentShader.indexOf("vec3 outgoingLight"));
     expect(shader.fragmentShader.indexOf(CLOUD_LIT)).toBeLessThan(shader.fragmentShader.indexOf("#include <opaque_fragment>"));

@@ -2,7 +2,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { GRAIN_SIZE } from "./groundGrain";
-import { grainTexture, newGround } from "./groundMaterial";
+import { EDGE_REACH, grainTexture, newGround } from "./groundMaterial";
+import { PATH_HALF } from "../worlds/layers";
 
 function build(material: THREE.MeshLambertMaterial) {
   const lambert = THREE.ShaderLib.lambert;
@@ -28,6 +29,11 @@ describe("what the ground is drawn with", () => {
     expect(build(dust).uniforms.uSoil.value.toArray()).toEqual([0, 0.3, 0.1]);
     expect(sand.customProgramCacheKey()).toBe(dust.customProgramCacheKey());
     expect(build(sand).fragmentShader).toBe(build(dust).fragmentShader);
+  });
+
+  it("has ragged edges with a little shade along them, and yet the middle of a footpath is always bare", () => {
+    expect(EDGE_REACH).toBeGreaterThan(0.8);
+    expect(EDGE_REACH).toBeLessThan(PATH_HALF);
   });
 
   it("has a picture for its grain that repeats, and that is made smaller for what is far off", () => {

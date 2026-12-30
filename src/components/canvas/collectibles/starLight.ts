@@ -12,6 +12,9 @@ export const STAR_LIGHT = { high: 7, foot: 0.32, top: 0.5, from: 2.5, whole: 9, 
 /** From so far away it grows no thinner on the screen, in metres. */
 const WIDER = 45;
 
+/** How far it reaches either way, in metres, so far up (0 to 1) and `far` metres away. */
+export const LIGHT_WIDE = `mix( ${STAR_LIGHT.foot.toFixed(2)}, ${STAR_LIGHT.top.toFixed(2)}, up ) * max( 1.0, far / ${WIDER.toFixed(1)} )`;
+
 /** How strong it is so far across (-1 to 1), so far up (0 to 1) and so many metres away. */
 export const LIGHT_AT = `${STAR_LIGHT.strong} * ( 1.0 - across * across ) * ( 1.0 - across * across ) * ( 1.0 - up ) * ( 1.0 - up ) * smoothstep( ${STAR_LIGHT.from.toFixed(1)}, ${STAR_LIGHT.whole.toFixed(1)}, away )`;
 
@@ -36,7 +39,8 @@ const vertexShader = /* glsl */ `
     vec2 toEye = cameraPosition.xz - foot.xz;
     float far = max( length( toEye ), 0.001 );
     vec3 side = vec3( toEye.y, 0.0, - toEye.x ) / far;
-    float wide = mix( ${STAR_LIGHT.foot.toFixed(2)}, ${STAR_LIGHT.top.toFixed(2)}, position.y ) * max( 1.0, far / ${WIDER.toFixed(1)} );
+    float up = position.y;
+    float wide = ${LIGHT_WIDE};
     vec4 seen = viewMatrix * vec4( foot + side * position.x * wide * size + vec3( 0.0, position.y * ${STAR_LIGHT.high.toFixed(1)} * size, 0.0 ), 1.0 );
     vAway = - seen.z;
     gl_Position = projectionMatrix * seen;

@@ -7,7 +7,7 @@ const FRIEND: Talker = { tall: 1.9, face: 0.45, eyes: 0.22, back: 0.6, side: 0.5
 /** One on four legs, whose head is far before its middle. */
 const LONG: Talker = { tall: 1.8, face: 1.08, eyes: 0.22, back: 1.1, side: 0.6 };
 
-const SCREENS = { "a phone held sideways": [844, 390], "a phone held upright": [390, 664], "a laptop": [1280, 720], "a tall phone": [360, 780] } as const;
+const SCREENS = { "a phone held sideways": [844, 390], "a phone held upright": [390, 664], "a laptop": [1280, 720], "a tall phone": [360, 780], "a very narrow window": [280, 653] } as const;
 
 const input = (over: Partial<TalkShotInput> = {}, screen: readonly [number, number] = [844, 390]): TalkShotInput => {
   const aspect = screen[0] / screen[1];
@@ -48,9 +48,12 @@ describe("where the camera stands while Milo talks with a friend", () => {
         // The taller of them fills what is free, unless it is the width that keeps the camera away.
         const highest = Math.max(at(0, MILO_TALKS.tall, 0).y, at(0, friend.tall, apart).y);
         if (given.aspect > 1.3 && apart <= 1.3) expect(highest).toBeGreaterThan(0.45);
-        // Neither is cut off at the sides.
-        expect(Math.abs(at(0, 1, 0).x)).toBeLessThan(0.9);
-        expect(Math.abs(at(0, 1, apart).x)).toBeLessThan(0.9);
+        // Neither is cut off at the sides: not Milo's back on the left, nor the friend's on the right.
+        const [aside, along] = [Math.cos(shot.side), Math.sin(shot.side)];
+        const off = shot.side - shot.turn;
+        const reach = friend.back * Math.sin(off) + friend.side * Math.cos(off);
+        expect(at(aside * MILO_TALKS.back, 1, -along * MILO_TALKS.back).x, `Milo's back, ${apart} m apart`).toBeGreaterThan(-1);
+        expect(at(-aside * reach, 1, apart + along * reach).x, `the friend's back, ${apart} m apart`).toBeLessThan(1);
       }
     }
   });
@@ -125,12 +128,19 @@ describe("where the camera stands while Milo talks with a friend", () => {
     }
   });
 
+  it("has a place to stand even if Milo is right where his friend is", () => {
+    for (const apart of [0, 0.2]) expect(talkShot(input({ apart }))).toEqual(talkShot(input({ apart: 0.5 })));
+    expect(Object.values(talkShot(input({ apart: 0 }))).every(Number.isFinite)).toBe(true);
+  });
+
   it("gives way to a card that covers more of the screen, and to one that covers nearly all of it no further", () => {
     const [low, high] = [talkShot(input({ card: 0.3 })), talkShot(input({ card: 0.5 }))];
     expect(high.far).toBeGreaterThan(low.far);
-    const most = talkShot(input({ card: 0.95 }));
-    expect(Number.isFinite(most.far)).toBe(true);
+    const most = talkShot(input({ card: 0.6 }));
+    expect(most.far).toBeGreaterThan(high.far);
     expect(most.far).toBeLessThan(14);
+    // From there on it stays where it is, however much the card claims.
+    for (const card of [0.7, 0.8, 0.95]) expect(talkShot(input({ card })).far, `a card over ${card}`).toBeCloseTo(most.far);
   });
 });
 

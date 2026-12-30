@@ -15,6 +15,15 @@ describe("a card that has just come up", () => {
     expect(createArming(700).ready(50000)).toBe(false);
   });
 
+  it("waits as long again when the next one comes up in its place", () => {
+    const arming = createArming(700);
+    arming.start(0);
+    expect(arming.ready(900)).toBe(true);
+    arming.start(1000);
+    expect(arming.ready(1100)).toBe(false);
+    expect(arming.ready(1700)).toBe(true);
+  });
+
   it("is no more in a hurry if somebody hammers on it, unless it asks for calm", () => {
     const arming = createArming(700);
     arming.start(0);

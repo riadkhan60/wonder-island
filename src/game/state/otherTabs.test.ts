@@ -88,6 +88,16 @@ describe("a game that is open twice", () => {
     expect(here().progress, "the very same, so that nothing is drawn again").toBe(before);
   });
 
+  it("reads nothing again when something else on the same page was written", () => {
+    const { window, document, written } = page();
+    followOtherTabs(window, document);
+    here().apply((progress) => collectStar(progress, stars[0]));
+    const before = here().progress;
+    written("somebody-elses");
+    written(SETTINGS_STORAGE_KEY);
+    expect(here().progress, "the very same, so that nothing is drawn again").toBe(before);
+  });
+
   it("keeps all it knows when the browser has thrown the save away", () => {
     const { window, document, turn, written } = page();
     followOtherTabs(window, document);
