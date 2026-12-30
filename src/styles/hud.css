@@ -627,14 +627,21 @@
   }
 
   .cheer span[data-result="correct"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
     background: #fff3b8;
   }
 
   .cheer__star {
-    inline-size: 1.35em;
-    block-size: 1.35em;
-    margin-inline: -0.3em 0.35em;
-    vertical-align: -0.32em;
+    flex: none;
+    inline-size: 1.6em;
+    block-size: 1.6em;
+    margin-inline-start: -0.35em;
+  }
+
+  .cheer__words {
+    text-wrap: balance;
   }
 
   /* Up to here the words can wrap, so the play mat keeps two lines free for them. */
@@ -2826,10 +2833,16 @@
     }
 
     .cheer span {
-      padding: 0.35rem 1rem;
+      padding: 0.35rem 0.8rem;
       border-radius: 1.4rem;
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       text-align: start;
+    }
+
+    .cheer__star {
+      inline-size: 1.35em;
+      block-size: 1.35em;
+      margin-inline-start: -0.2em;
     }
 
     .minigame__next {

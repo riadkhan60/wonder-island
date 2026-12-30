@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { worldOfPuzzle } from "@/game/logic/progression";
-import { minigameWords, useGameStore } from "@/game/state/gameStore";
+import { minigameWords, type MinigameWords, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import type { WorldId } from "@/game/world/types";
 import { PuzzleSticker, StarSticker } from "../art/Stickers";
@@ -36,6 +36,18 @@ const WAY_BACK: Record<WorldId, string> = {
 
 /** Lines longer than this are set a little smaller on a phone, so they still fit in two lines (see hud.css). */
 const LONG_LINE = 40;
+
+/** What is said about a try, or the name of a piece: in one piece, so that it stands beside the star of a right answer however many lines it takes. */
+export function Said({ tone, line }: Pick<MinigameWords, "tone" | "line">) {
+  return (
+    <span data-result={tone} data-long={line.length > LONG_LINE ? "" : undefined}>
+      {tone === "correct" && <StarSticker className="cheer__star" />}
+      <bdi className="cheer__words">
+        <Sentences line={line} />
+      </bdi>
+    </span>
+  );
+}
 
 /**
  * Words around the play mat: which game this is, how far along it is, the
@@ -104,10 +116,7 @@ export function MinigameOverlay() {
         <p ref={cheerRef} className="cheer" aria-live="polite">
           {words && (
             // The key replays the pop for every new line, even when the words repeat.
-            <span key={words.serial} data-result={words.tone} data-long={words.line.length > LONG_LINE ? "" : undefined}>
-              {words.tone === "correct" && <StarSticker className="cheer__star" />}
-              <Sentences line={words.line} />
-            </span>
+            <Said key={words.serial} tone={words.tone} line={words.line} />
           )}
         </p>
         {roundDone && (

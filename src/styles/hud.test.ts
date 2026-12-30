@@ -18,6 +18,12 @@ describe("what is said about a try", () => {
     }
   });
 
+  it("has the star of a right answer beside the words, not on a line of its own above them", () => {
+    for (const [wide, high] of [[390, 664], [844, 390], [1280, 720]]) {
+      expect(rulesAt(HUD, wide, high)['.cheer span[data-result="correct"]'], `${wide} × ${high}`).toMatchObject({ display: "inline-flex", "align-items": "center" });
+    }
+  });
+
   it("breaks between two sentences before it breaks within one", () => {
     expect(rulesAt(HUD, 390, 664)[".sentence"]).toMatchObject({ display: "inline-block" });
   });
