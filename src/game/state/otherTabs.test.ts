@@ -57,6 +57,9 @@ describe("a game that is open twice", () => {
     elsewhere(stars.slice(0, 2));
     written(PROGRESS_STORAGE_KEY);
     expect(here().world).toBe("forest");
+    // That is for this one reading only: whoever opens the game anew is where it was saved.
+    void useProgressStore.persist.rehydrate();
+    expect(here().world).toBe("snow");
   });
 
   it("does not answer by saving again, or two copies would answer each other for ever", () => {

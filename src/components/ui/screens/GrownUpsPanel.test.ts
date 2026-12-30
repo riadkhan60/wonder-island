@@ -15,6 +15,14 @@ vi.mock("@/game/state/progressStore", async (importOriginal) => {
   return { ...real, useProgressStore: (pick: (state: unknown) => unknown) => pick({ ...real.useProgressStore.getInitialState(), ...child }) };
 });
 
+/** The buttons as they are, with what each does remembered by the answer it stands for; and whether it has been quiet long enough. */
+const card = vi.hoisted(() => ({ press: new Map<unknown, unknown>(), quiet: false, waits: [] as unknown[][] }));
+vi.mock("../kit/Button", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../kit/Button")>();
+  return { ...real, Button: (props: Parameters<typeof real.Button>[0]) => (card.press.set(props.value, props.onClick), createElement(real.Button, props)) };
+});
+vi.mock("../kit/useArmed", () => ({ useArmed: (...how: unknown[]) => (card.waits.push(how), () => card.quiet) }));
+
 beforeEach(() => {
   child.book = NEW_BOOK;
   child.aside = null;
@@ -41,6 +49,23 @@ describe("starting over", () => {
     child.book = { read: ["olive"], page: null };
     expect(button()).toMatch(/^<button[^>]*>/);
     expect(button()).not.toContain("disabled");
+  });
+
+  it("is answered only after a second of quiet, so that a child who drums on the card starts nothing over", () => {
+    card.waits.length = 0;
+    says(ConfirmReset);
+    expect(card.waits).toEqual([[1000, "calm"]]);
+    const goesThrough = () => {
+      let through = true;
+      (card.press.get("reset") as (event: unknown) => void)({ preventDefault: () => (through = false) });
+      return through;
+    };
+    card.quiet = false;
+    expect(goesThrough()).toBe(false);
+    card.quiet = true;
+    expect(goesThrough()).toBe(true);
+    // The way back is open at any time.
+    expect(card.press.get("keep")).toBeUndefined();
   });
 });
 

@@ -99,6 +99,9 @@ describe("the pause card's choices", () => {
       shown.lastPanel = panel;
       expect(ready()).toEqual([choice]);
     }
+    // A page that is not on this card, such as the balloon's, leaves the keys at the first.
+    shown.lastPanel = "worlds";
+    expect(ready()).toEqual(["resume"]);
     // And the store knows which one that was, until the game goes on.
     useGameStore.setState({ phase: "paused", panel: "settings", lastPanel: null });
     useGameStore.getState().closePanel();

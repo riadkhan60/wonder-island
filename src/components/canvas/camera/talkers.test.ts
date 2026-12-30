@@ -118,4 +118,14 @@ describe("a talk with each of the friends", () => {
     );
     expect(cut).toEqual([]);
   });
+
+  it("goes no further off for a tail or for wings than a metre: rather a feather is cut off than a face is small", () => {
+    const measures = [...new Set(FRIENDS.map((npc) => npc.species))].map((species) => ({ species, ...talkerOf(species) }));
+    for (const { species, back, side } of measures) {
+      expect(back, species).toBeLessThanOrEqual(1);
+      expect(side, species).toBeLessThanOrEqual(1);
+    }
+    // There are some with more than that behind them.
+    expect(measures.filter(({ back }) => back === 1).length).toBeGreaterThan(0);
+  });
 });
