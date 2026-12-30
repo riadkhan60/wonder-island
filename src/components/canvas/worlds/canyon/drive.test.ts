@@ -18,6 +18,7 @@ import {
   AIR_TIP,
   CHASE_SHOT,
   COUNT_SHOT,
+  FAST,
   JUMP_SHOT,
   KART_SHADOW,
   PARK_SHOT,
@@ -26,11 +27,13 @@ import {
   bayRowShot,
   carryInKart,
   chaseShot,
+  fastShare,
   followHeading,
   jumpShot,
   kartPlace,
   kartShade,
   kartShadow,
+  leanIntoBend,
   rollWheel,
   showsBayRow,
   skittleShot,
@@ -145,6 +148,32 @@ describe("the wheels", () => {
   });
 });
 
+describe("a kart leaning into a bend", () => {
+  const lowest = (place: ReturnType<typeof kartPlace>) =>
+    [-1, 1].map((side) => placePoint(place, [side * KART_WHEELS.rear.x, 0, 0]).y);
+
+  it("dips on the inside, more the faster it goes and the harder it steers, and only by a few degrees", () => {
+    const lean = (steer: number, fast: number) => leanIntoBend(kartPlace(kartAt(0, 0, 0.4), flat), steer, fast);
+    expect(lean(0, 1).roll).toBeCloseTo(0, 9);
+    expect(lean(1, 0).roll).toBeCloseTo(0, 9);
+    expect(lean(1, 1).roll).toBeCloseTo(FAST.lean, 9);
+    expect(lean(-1, 1).roll).toBeCloseTo(-FAST.lean, 9);
+    expect(lean(0.5, 0.5).roll).toBeCloseTo(FAST.lean / 4, 9);
+    expect(FAST.lean).toBeLessThan(0.08);
+    // Steering right, its right side is the lower one: the kart's own +x is its left.
+    const [right, left] = lowest(lean(1, 1));
+    expect(right).toBeLessThan(left);
+  });
+
+  it("keeps its inner wheels on the ground, not in it", () => {
+    for (const steer of [-1, -0.4, 0.7, 1]) {
+      const inner = Math.min(...lowest(leanIntoBend(kartPlace(kartAt(0, 0, 0), flat), steer, 1)));
+      expect(inner).toBeGreaterThan(2 - 0.005);
+      expect(inner).toBeLessThan(2 + 0.01);
+    }
+  });
+});
+
 describe("the chase camera", () => {
   it("watches from behind and above the kart on open ground, looking past it the way it heads", () => {
     const kart = kartAt(10, 20, Math.PI / 2);
@@ -200,6 +229,35 @@ describe("the chase camera", () => {
     expect(PARK_SHOT.up).toBeGreaterThan(CHASE_SHOT.up + 1);
     expect(shot.y).toBeCloseTo(2 + PARK_SHOT.up, 9);
     expect(shot.z).toBeCloseTo(-PARK_SHOT.back, 9);
+  });
+
+  it("opens out as the kart goes faster: a little further back, a little wider, still clear of what stands behind; and not for whoever asks for less motion", () => {
+    const kart = kartAt(0, 0, 0);
+    const [slow, half, full] = [0, 0.5, 1].map((fast) => chaseShot(kart, 0, open, newShot(), CHASE_SHOT, fast));
+    expect([slow.z, half.z, full.z]).toEqual([-CHASE_SHOT.back, -CHASE_SHOT.back - FAST.back / 2, -CHASE_SHOT.back - FAST.back]);
+    expect([slow.wider, half.wider, full.wider]).toEqual([0, FAST.wider / 2, FAST.wider]);
+    expect(FAST.wider).toBeLessThanOrEqual(5);
+    // From no higher up, and looking at the same place.
+    expect([full.y, full.lookX, full.lookY, full.lookZ]).toEqual([slow.y, slow.lookX, slow.lookY, slow.lookZ]);
+    const wall: Round = { x: 0, z: -8, reach: 1.5 };
+    const close = chaseShot(kart, 0, { ground: () => 2, obstacles: [wall] }, newShot(), CHASE_SHOT, 1);
+    expect(Math.hypot(close.x - wall.x, close.z - wall.z)).toBeGreaterThanOrEqual(wall.reach + CHASE_SHOT.room - 1e-9);
+    expect([fastShare(0, 17, false), fastShare(8.5, 17, false), fastShare(17, 17, false), fastShare(25, 17, false), fastShare(-5, 17, false)]).toEqual([0, 0.5, 1, 1, 0]);
+    expect(fastShare(17, 17, true)).toBe(0);
+  });
+
+  it("glides wider and back again, never at a jerk, and is told to a shot that is cut to", () => {
+    const [wide, plain] = [chaseShot(kartAt(0, 0, 0), 0, open, newShot(), CHASE_SHOT, 1), chaseShot(kartAt(0, 0, 0), 0, open, newShot())];
+    const shot = dampShot(newShot(), plain, 0, true);
+    let before = shot.wider!;
+    for (let i = 0; i < 120; i++) {
+      dampShot(shot, wide, 1 / 60, false);
+      expect(shot.wider! - before).toBeLessThan(0.35);
+      before = shot.wider!;
+    }
+    expect(shot.wider).toBeCloseTo(FAST.wider, 1);
+    dampShot(shot, plain, 0, true);
+    expect(shot.wider).toBe(0);
   });
 
   it("turns its heading after the kart's, the short way round, and settles on it", () => {

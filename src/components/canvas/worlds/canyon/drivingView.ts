@@ -15,6 +15,8 @@ export interface DrawnKart {
   rear: number;
   /** How big it is drawn, as a share of its own size: 1, but nothing until it is ready to be drawn, and growing as it pops up on the grid. */
   size: number;
+  /** Whether the sun casts a shadow of it: of Milo's where anything has one, and of the racers nearest the camera where a crowd has. */
+  shadow: boolean;
 }
 
 export const drivingView = {

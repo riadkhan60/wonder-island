@@ -787,14 +787,15 @@ const SIGHTS = [new THREE.Vector3(0, 0.3, -1), new THREE.Vector3(-0.7, 0.3, -0.7
  * Each level further off looks just as the model does close up from where it takes over: seen against the
  * road from every side, a pixel twice its error across, as it is from the distance it is first drawn at (see
  * `detailFor`), no more than one pixel in 25 shows a colour that pixel or one beside it does not show close up:
- * one in 16 at the last level, where a racer is no more than two or three hundred pixels in all.
+ * one in 16 at the last level but one, where a racer is no more than two or three hundred pixels in all, and
+ * one in 8 at the very last, where they are twenty or thirty.
  */
 function looksTheSame(levels: THREE.BufferGeometry[], name: string) {
   for (const from of SIGHTS) {
     for (let i = 1; i < levels.length; i++) {
       const frame = frameAround(levels[0], from, 2 * KART_DETAIL[i]);
       const changed = difference(picture(levels[0], frame, GROUND.tarmac), picture(levels[i], frame, GROUND.tarmac));
-      expect(changed, `${name} level ${i} from ${from.toArray()}`).toBeLessThan(i < SMALL_LEVELS ? 1 / 25 : 1 / 16);
+      expect(changed, `${name} level ${i} from ${from.toArray()}`).toBeLessThan(i < SMALL_LEVELS ? 1 / 25 : i < KART_DETAIL.length - 1 ? 1 / 16 : 1 / 8);
     }
   }
 }
@@ -834,7 +835,7 @@ describe("the field far off: each racer and family drawn simpler the further off
   it("draws each racer close up just as they are made, and simpler at each level further off: far off, in under a third of the triangles, the whole field in under 80,000", () => {
     expect(KART_DETAIL[0]).toBe(0);
     for (let i = 1; i < KART_DETAIL.length; i++) expect(KART_DETAIL[i]).toBeGreaterThan(KART_DETAIL[i - 1]);
-    let field = 0;
+    let [field, specks] = [0, 0];
     for (const id of CUP_FIELD) {
       const levels = levelsOf(id);
       expect(levels.length, id).toBe(KART_DETAIL.length);
@@ -843,14 +844,18 @@ describe("the field far off: each racer and family drawn simpler the further off
       expect(triangles(levels[2]), id).toBeLessThan(triangles(levels[0]) / 3);
       expect(triangles(levels[3]), id).toBeLessThan(triangles(levels[2]));
       field += triangles(levels[3]);
+      // And next to nothing where they are only a speck of their colours, but for the hedgehogs' many spines.
+      expect(triangles(levels[4]), id).toBeLessThan(700);
+      specks += triangles(levels[4]);
     }
     expect(field).toBeLessThan(80_000);
+    expect(specks).toBeLessThan(30_000);
   }, 60_000);
 
   it("draws all of the field that Milo sees from the grid, with every family riding, in under 210,000 triangles on the highest setting, wherever on it he starts", () => {
     // The camera stands behind him and looks along the grid, at a picture 1280 x 720 dots big.
     const [back, up, wide] = [CAMERA.distance, 3, 16 / 9];
-    const sight = { scale: sightScale(720, CAMERA.fov), tolerance: CROWD_TOLERANCE.high };
+    const sight = { scale: sightScale(720, CAMERA.fov), tolerance: CROWD_TOLERANCE };
     const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(CAMERA.fov / 2)) * wide);
     const wheels = WHEELS.map((which) => wheelShapes(which).map(triangles));
     const families = new Map(CUP_FIELD.flatMap((id) => { const family = familyOf(id); return family ? [[id, familyShapes(family.kind, family.count).map(triangles)] as const] : []; }));
@@ -943,7 +948,7 @@ describe("the field far off: each racer and family drawn simpler the further off
 
   it("rolls each kart on wheels drawn simpler far off as well, the same size and looking just the same from where each simpler wheel takes over", () => {
     // Down to very little already at the last but one of the racers' levels, and drawn no simpler than that.
-    expect(SMALL_LEVELS).toBe(KART_DETAIL.length - 1);
+    expect(SMALL_LEVELS).toBe(KART_DETAIL.length - 2);
     for (const which of WHEELS) {
       const levels = wheelShapes(which);
       expect(levels.length, which).toBe(SMALL_LEVELS);

@@ -6,6 +6,8 @@ import { BRIDGE_RAIL_INSET, bridgeLocal } from "@/game/world/props";
 import { WORLD } from "@/game/world/town/config";
 import { BALLOON, BRIDGES, CUSHIONS, DOORS, HOME, KIT_NEST, MUSIC_BOX, NPCS, SIGNPOST, STEPS } from "@/game/world/town/layout";
 import { DIGGER_BAY, POND, STREET, STREETS } from "@/game/world/town/sites";
+import { STARS as RAILWAY_STARS } from "@/game/world/railway/layout";
+import { onRails, RAILS } from "@/game/world/railway/tracks";
 import { BASE_HEIGHT } from "@/game/world/town/terrain";
 import { PLANE_GAMES, WORLD_IDS, type ActionGameId, type WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
@@ -186,14 +188,14 @@ describe("how near a star has to be", () => {
     expect(PLANE.wing).toBeLessThan(2.5);
   });
 
-  it("is a step, on foot and from every other seat but one: in the hover racer, whose stars have to be hopped for, a touch of its side will do, driven about or in its race", () => {
+  it("is a step, on foot and from every other seat but the engine's and one: in the hover racer, whose stars have to be hopped for, a touch of its side will do, driven about or in its race", () => {
     const race = startActivity("hovering", 1, 1, 0);
     for (const world of WORLD_IDS) {
       const vehicle = vehicleIn(world);
       const waiting = vehicle && waitingVehicle(vehicle, 0);
       expect(starReach(world, waiting, null), `${world}, on foot`).toBe(PLAYER.collectRadius);
       const seat = waiting && { ...waiting, mode: "driving" as const };
-      if (world === "airfield") continue;
+      if (world === "airfield" || world === "railway") continue;
       expect(starReach(world, seat, null), `${world}, driving`).toBe(world === "city" ? starReach("city", null, race) : PLAYER.collectRadius);
     }
     // Half a metre of star, and the metre from the racer's middle to its side; and well short of what would pull a star in from afar.
@@ -201,6 +203,31 @@ describe("how near a star has to be", () => {
     expect(starReach("city", null, race)).toBeLessThanOrEqual(HOVER.radius + 1);
     expect(starReach("city", null, startActivity("coding", 1, 1, 0))).toBe(PLAYER.collectRadius);
     expect(starReach("canyon", null, startActivity("laps", 1, 1, 0))).toBe(PLAYER.collectRadius);
+  });
+});
+
+describe("the stars beside the railway's tracks", () => {
+  /** How near Milo's middle comes to a star, wherever the engine goes. */
+  const nearest = (star: { x: number; y: number; z: number }) => {
+    let best = Infinity;
+    for (const edge of Object.values(RAILS.edges)) {
+      for (let along = 0; along <= edge.track.length; along += 0.25) {
+        const { x, z } = onRails(edge.id, along);
+        const y = vehicleIn("railway")!.roads.support(x, z) + 1.09 + PLAYER.centerHeight;
+        best = Math.min(best, Math.hypot(star.x - x, star.y - y, star.z - z));
+      }
+    }
+    return best;
+  };
+
+  it("are caught as he steams by: on the viaduct, in the tunnel and on the turntable, and none that is further off", () => {
+    const waiting = waitingVehicle(vehicleIn("railway")!, 0);
+    const reach = starReach("railway", { ...waiting, mode: "driving" }, null);
+    expect(starReach("railway", waiting, null)).toBe(PLAYER.collectRadius);
+    const caught = RAILWAY_STARS.filter((star) => nearest(star) <= reach).map((star) => star.id);
+    expect(caught.sort()).toEqual(["railway-star-tunnel", "railway-star-turntable", "railway-star-viaduct"]);
+    // Not by a hair, and nothing else nearly.
+    for (const star of RAILWAY_STARS) expect(Math.abs(nearest(star) - reach), star.id).toBeGreaterThan(0.2);
   });
 });
 

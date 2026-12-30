@@ -17,6 +17,7 @@ import { INNER_LOOP, OUTER_LOOP } from "@/game/world/railway/tracks";
 import { aheadAlong, nearestOnTrack } from "@/game/world/track";
 import { LOOP_LINE, loopAlong, onLoop } from "./railwaySite";
 import { bendSpeed, haltingEngine, standingEngine, stepEngine, type Engine, type EngineInput } from "./railEngine";
+import { closePace, closest, wantBehind } from "./closeBehind";
 import { ROUND, lasted, sinceTick, startClock, type RoundClock } from "./railRound";
 
 export const RACE = {
@@ -209,8 +210,9 @@ function boards(state: LoopRaceState, along: number, whistled: boolean, events: 
   return board === s.board ? s : { ...s, board };
 }
 
-/** The cousins a moment on: at their own pace, a little quicker behind Milo and a little slower ahead of him. */
+/** The cousins a moment on: at their own pace, a little quicker behind Milo and a little slower ahead of him. In the first round one of them keeps close behind him. */
 function rolled(state: LoopRaceState, dt: number): Rival[] {
+  const close = state.round === 1 && state.phase === "race" ? closest(state.run, state.rivals.map((rival) => rival.run)) : -1;
   return state.rivals.map((rival, i) => {
     const along = (((RACE.start + rival.run) % LAP) + LAP) % LAP;
     const at = onLoop(along);
@@ -218,7 +220,8 @@ function rolled(state: LoopRaceState, dt: number): Rival[] {
     const lead = rival.run - state.run;
     const hurry = Math.max(-RACE.waitMost, Math.min(RACE.waitMost, -lead * RACE.wait));
     const home = state.phase === "finish" && rival.run >= state.need * LAP + 12;
-    const aim = home ? 0 : (RACE.pace[state.round - 1] * RACE.rivals[i].eager + hurry) * (inBend ? RACE.bendPace : 1);
+    let aim = home ? 0 : (RACE.pace[state.round - 1] * RACE.rivals[i].eager + hurry) * (inBend ? RACE.bendPace : 1);
+    if (i === close) aim = closePace(aim, -lead, wantBehind(state.played, state.need * LAP - state.run), state.engine.speed, RACE.burstTop);
     const speed = rival.speed < aim ? Math.min(aim, rival.speed + RACE.accel * dt) : Math.max(aim, rival.speed - RACE.accel * dt);
     return { ...rival, speed, run: rival.run + speed * dt };
   });

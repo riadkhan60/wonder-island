@@ -6,13 +6,14 @@ import { expDamp } from "@/game/core/math";
 import { input } from "@/game/input/input";
 import { driveFor } from "@/game/logic/actionInput";
 import { CANYON_GATES, CANYON_JUMP, CANYON_PARK, CANYON_ROADS, CANYON_SKITTLES } from "@/game/logic/canyonDriving";
-import type { Kart } from "@/game/logic/kart";
+import { KART, type Kart } from "@/game/logic/kart";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
+import { lessMotion } from "../../camera/CameraRig";
 import { newCarry } from "../peaks/carry";
 import type { Place } from "../peaks/rides";
 import { dampShot, newShot } from "../peaks/shots";
-import { CHASE_SHOT, PARK_SHOT, bayRowShot, carryInKart, chaseShot, followHeading, jumpShot, kartPlace, rollWheel, showsBayRow, skittleShot } from "./drive";
+import { CHASE_SHOT, PARK_SHOT, bayRowShot, carryInKart, chaseShot, fastShare, followHeading, jumpShot, kartPlace, leanIntoBend, rollWheel, showsBayRow, skittleShot } from "./drive";
 import { drivingView, type DrawnKart } from "./drivingView";
 import { KART_WHEELS, type Driver } from "./karts";
 
@@ -30,11 +31,12 @@ const aimed: Place = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
  * Where a kart is drawn this frame: where the rules have it, its tip and lean
  * settled smoothly after the ground under it, and its wheels rolled on.
  */
-function drawKart(drawn: Map<Driver, DrawnKart>, driver: Driver, kart: Kart, dt: number): DrawnKart {
+function drawKart(drawn: Map<Driver, DrawnKart>, driver: Driver, kart: Kart, dt: number, calm: boolean): DrawnKart {
   kartPlace(kart, CANYON_ROADS, aimed);
+  if (!kart.airborne) leanIntoBend(aimed, kart.steer, fastShare(kart.speed, KART.top, calm));
   let held = drawn.get(driver);
   if (!held) {
-    held = { driver, place: { ...aimed }, steer: kart.steer, front: 0, rear: 0, size: driver === "milo" ? 1 : 0 };
+    held = { driver, place: { ...aimed }, steer: kart.steer, front: 0, rear: 0, size: driver === "milo" ? 1 : 0, shadow: false };
     drawn.set(driver, held);
   }
   const { place } = held;
@@ -103,12 +105,13 @@ export function DrivingGames() {
     game = useGameStore.getState();
 
     // --- Where each kart is drawn: Milo's, then the racers' in the Cup. ---
+    const calm = lessMotion?.matches ?? false;
     const karts = drivingView.karts;
     karts.length = 0;
     const mine = kartNow(game);
-    if (mine) karts.push(drawKart(h.drawn, "milo", mine, dt));
+    if (mine) karts.push(drawKart(h.drawn, "milo", mine, dt, calm));
     const played = game.activity?.game;
-    if (played?.id === "laps") for (const rival of played.state.rivals) karts.push(drawKart(h.drawn, rival.id, rival.kart, dt));
+    if (played?.id === "laps") for (const rival of played.state.rivals) karts.push(drawKart(h.drawn, rival.id, rival.kart, dt, calm));
     // Everyone is in the race: nobody is left standing about the canyon.
     runtime.racing = played?.id === "laps";
 
@@ -121,10 +124,11 @@ export function DrivingGames() {
       const counted = played?.id === "skittles" && played.state.sum ? played.state.pins : null;
       // While Park It!'s kart stands still, the camera rises over the apron to show the number on the floor of every bay.
       const overBays = played?.id === "parking" && showsBayRow(played.state);
+      h.target.wider = 0;
       if (played?.id === "jumps") jumpShot(mine, CANYON_JUMP, h.target);
       else if (counted) skittleShot(counted, CANYON_SKITTLES, h.target);
       else if (overBays) bayRowShot(CANYON_PARK, three.size.width / three.size.height, h.target);
-      else chaseShot(mine, h.heading, played?.id === "gates" ? CANYON_GATES.world : CANYON_ROADS, h.target, played?.id === "parking" ? PARK_SHOT : CHASE_SHOT);
+      else chaseShot(mine, h.heading, played?.id === "gates" ? CANYON_GATES.world : CANYON_ROADS, h.target, played?.id === "parking" ? PARK_SHOT : CHASE_SHOT, played?.id === "parking" ? 0 : fastShare(mine.speed, KART.top, calm));
       runtime.carry = h.carry;
       runtime.shot = dampShot(h.shot, h.target, dt, !h.framed);
       runtime.shotKeepsMilo = counted === null && !overBays;

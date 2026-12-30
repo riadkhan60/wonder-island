@@ -8,10 +8,11 @@ import { input, jumpNow } from "@/game/input/input";
 import { reinsFor, type PressKeys } from "@/game/logic/actionInput";
 import { activityPony } from "@/game/logic/activities";
 import { bubbleStopNear } from "@/game/logic/bubbleRide";
-import { RESTING, type Pony } from "@/game/logic/pony";
+import { PONY, RESTING, type Pony } from "@/game/logic/pony";
 import { gameEvents } from "@/game/state/events";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
+import { fastShare } from "../canyon/drive";
 import { carryInCabin, newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
 import { bubbleShot, floating, newFloatEye } from "./bubbleView";
@@ -142,7 +143,7 @@ export function CastleGames() {
     // --- Milo in the saddle, with the camera riding along behind. ---
     if (seated) {
       carryOnPony(castleView.domino, pony.kart.speed, h.carry);
-      rideShot(pony.kart, h.eye, dt, h.target, played?.id === "reading" ? MEADOW_SHOT : RIDE_SHOT);
+      rideShot(pony.kart, h.eye, dt, h.target, played?.id === "reading" ? MEADOW_SHOT : RIDE_SHOT, fastShare(pony.kart.speed, PONY.tops.gallop, lessMotion?.matches ?? false));
     } else h.eye.last = null;
 
     // --- Milo in a bubble, on his way over the castle, with the camera floating along behind. ---
@@ -150,6 +151,7 @@ export function CastleGames() {
       const at = floating(bubble, now, lessMotion?.matches);
       carryInCabin({ x: at.x, y: at.y, z: at.z, facing: at.yaw }, h.carry);
       if (!h.framed) h.float = newFloatEye();
+      h.target.wider = 0;
       bubbleShot(at, h.float, dt, h.target);
     }
 
@@ -164,6 +166,7 @@ export function CastleGames() {
       h.way = h.leap.follow(spot, dt);
       h.facing = dampAngle(h.facing, spot.yaw, TURNS, dt);
       carryInCabin({ x: h.way.x, y: h.way.y, z: h.way.z, facing: h.facing }, h.carry);
+      h.target.wider = 0;
       wordShot(words, three.size.width, three.size.height, h.target);
     } else h.way = null;
 

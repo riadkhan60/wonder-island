@@ -97,6 +97,26 @@ describe("Loop Line Race", () => {
     }
   });
 
+  it("has a cousin puffing along close behind whoever leads in the first round, and now and then beside him, but never past him at the end", () => {
+    for (const driver of [careful, (() => GO) as Driver]) {
+      let [led, near, beside] = [0, 0, 0];
+      const { s } = race(1, (x) => {
+        // From half a lap on, wherever he is in front.
+        if (x.phase === "race" && x.place === 1 && x.run > INNER_LOOP.length / 2) {
+          led++;
+          const back = Math.min(...x.rivals.map((r) => x.run - r.run));
+          if (back < 12) near++;
+          if (back < 2.5) beside++;
+        }
+        return driver(x);
+      });
+      expect(s.place).toBe(1);
+      expect(near / led).toBeGreaterThan(0.75);
+      expect(beside).toBeGreaterThan(15);
+      expect(beside / led).toBeLessThan(0.4);
+    }
+  });
+
   it("gives a clear line for a whistle at a board, once a lap, and eases off without one", () => {
     const { events } = race(1, careful);
     expect(events.filter((e) => e.type === "ease")).toEqual([]);
@@ -127,8 +147,8 @@ describe("Loop Line Race", () => {
   });
 
   it("has the cousins wait for an engine that dawdles, and hurry after one that is well ahead", () => {
-    // Half-way along the north side, with straight line before and behind.
-    const running = race(1, () => GO, 60, (s) => s.run > INNER_LOOP.length / 2 + 9).s;
+    // Half-way along the north side, with straight line before and behind; in the first round one of them keeps close behind instead.
+    const running = race(2, () => GO, 60, (s) => s.run > INNER_LOOP.length / 2 + 9).s;
     const speed = (lead: number) => {
       let s: LoopRaceState = { ...running, rivals: running.rivals.map((r) => ({ ...r, run: running.run + lead })) };
       for (let i = 0; i < 30; i++) s = tickLoopRace(s, s.time + 1 / 30, NOTHING).state;

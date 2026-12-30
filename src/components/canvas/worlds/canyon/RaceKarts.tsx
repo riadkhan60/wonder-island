@@ -24,14 +24,14 @@ import {
   comingInTurn,
   Comings,
   disposeShapes,
-  EVERY_WHEEL,
   familiesToReady,
   FIELD_ROOM,
   FieldArrivals,
-  MILOS_WHEELS_ALONE,
+  NEAR_WHEELS,
+  NearShadows,
   newFieldShapes,
   readyField,
-  softlyShadowed,
+  shadowWheels,
   waitingTurn,
   type FieldReady,
 } from "./field";
@@ -55,6 +55,11 @@ const position = new THREE.Vector3();
 const quaternion = new THREE.Quaternion();
 const turned = new THREE.Euler(0, 0, 0, "YXZ");
 const scale = new THREE.Vector3(1, 1, 1);
+const lens = new THREE.Frustum();
+const seen = new THREE.Matrix4();
+const around = new THREE.Sphere();
+/** How far any of a kart's wheels is from the middle of it, and as much again for the camera, which moves on after the karts are placed. */
+const KART_REACH = 3;
 
 /** A wheel on a kart: at its place under its arch, turned about the upright by `turn`, and rolled about its axle by `roll`. */
 function wheelAt(side: number, wheel: (typeof KART_WHEELS)[keyof typeof KART_WHEELS], turn: number, roll: number): THREE.Matrix4 {
@@ -86,12 +91,11 @@ function kartShadowMaterial(): THREE.MeshBasicMaterial {
 
 /**
  * The karts' soft shadows where the sun casts none for them (see
- * `softlyShadowed`): one under each kart drawn, as the characters have
+ * `NearShadows`): one under each kart drawn, as the characters have
  * theirs, lying on the ground under it however high it flies, so that a child
  * can see where a jump will land.
  */
 function KartShadows() {
-  const quality = useQuality();
   const { blobShadow } = useWorldLook();
   const material = useMemo(() => kartShadowMaterial(), []);
   useEffect(
@@ -114,7 +118,7 @@ function KartShadows() {
     for (const kart of drivingView.karts) {
       if (count === FIELD_ROOM.shadows) break;
       // The racers' only once they are drawn, and as big.
-      if (kart.size === 0 || !softlyShadowed(kart.driver, quality)) continue;
+      if (kart.size === 0 || kart.shadow) continue;
       mesh.setMatrixAt(count++, kartShadow(kart.place, CANYON_ROADS, shadowMatrix).scale(scale.setScalar(kart.size)));
     }
     mesh.count = count;
@@ -193,10 +197,12 @@ function useField(): RefObject<Readying> {
  * can. Each body tips with the ground; its wheels roll with its speed and the
  * front ones turn with its steering. Whoever the sun casts no shadow for has a
  * soft one of their own on the ground: where there are to be shadows, but not
- * of a crowd, only Milo's kart has a real one.
+ * of a crowd, only Milo's kart has a real one, and where a crowd has, only
+ * the nearest.
  */
 export function RaceKarts() {
-  const { crowdShadows, tier } = useQuality();
+  const quality = useQuality();
+  const { crowdShadows } = quality;
   const field = useField();
   const geometries = useMemo(() => ({ milo: buildKart("milo"), front: buildWheel("front"), rear: buildWheel("rear") }), []);
   useEffect(
@@ -223,6 +229,7 @@ export function RaceKarts() {
   const rears = useRef<(THREE.InstancedMesh | null)[]>([]);
   const sight = useRef<Sight>({ scale: 1, tolerance: 1 });
   const comings = useMemo(() => new Comings(), []);
+  const near = useMemo(() => new NearShadows(), []);
   /** How long the last turn at getting the field ready was to go on for while a Cup waited, in milliseconds. */
   const turn = useRef(0);
 
@@ -251,8 +258,8 @@ export function RaceKarts() {
     }
 
     const camera = three.camera as THREE.PerspectiveCamera;
-    sight.current.scale = sightScale(three.gl.domElement.height, camera.fov);
-    sight.current.tolerance = CROWD_TOLERANCE[tier];
+    sight.current.scale = sightScale(three.size.height, camera.fov);
+    sight.current.tolerance = CROWD_TOLERANCE;
     const errors = KART_DETAIL.slice(0, drawing.levels);
     const progress = useProgressStore.getState().progress;
     const wheels = wheelCounts.fill(0);
@@ -260,7 +267,18 @@ export function RaceKarts() {
     comings.begin(racing);
     drawing.castShadows(crowdShadows);
     drawing.begin();
-    for (const kart of karts) {
+    camera.updateMatrixWorld();
+    lens.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    near.cast(karts, camera.position, quality);
+    // Whoever has a real shadow comes first, so that their wheels are the first of each kind (see `shadowWheels`).
+    for (let i = 0; i < 2 * karts.length; i++) {
+      const kart = karts[i % karts.length];
+      if (i === karts.length) {
+        wheels.forEach((count, level) => {
+          for (const mesh of [fronts.current[level], rears.current[level]]) if (mesh) shadowWheels(mesh, count);
+        });
+      }
+      if (kart.shadow !== i < karts.length) continue;
       placeKart(kart);
       let level = 0;
       if (kart.driver === "milo") {
@@ -272,11 +290,13 @@ export function RaceKarts() {
       } else {
         level = detailFor(errors, camera.position.distanceTo(position), sight.current, drawing.levelOf(kart.driver));
         kart.size = 0;
-        if (!drawing.show(kart.driver, kartMatrix, level, passengers(kart.driver, progress) !== null)) continue;
+        if (!drawing.show(kart.driver, kartMatrix, level, passengers(kart.driver, progress) !== null, kart.shadow)) continue;
         kart.size = comings.sizeOf(kart.driver, runtime.time);
         // Somebody popping up is small to begin with, their wheels and all.
-        if (kart.size !== 1) drawing.show(kart.driver, placeKart(kart, kart.size), level, passengers(kart.driver, progress) !== null);
+        if (kart.size !== 1) drawing.show(kart.driver, placeKart(kart, kart.size), level, passengers(kart.driver, progress) !== null, kart.shadow);
       }
+      // The wheels are drawn all together, seen or not: only of those karts that are in sight, or that cast a shadow into it.
+      if (!kart.shadow && !lens.intersectsSphere(around.set(position, KART_REACH))) continue;
       const round = Math.min(level, SMALL_LEVELS - 1);
       const front = fronts.current[round];
       const rear = rears.current[round];
@@ -313,7 +333,7 @@ export function RaceKarts() {
             frustumCulled={false}
             visible={false}
             castShadow={crowdShadows || level === 0}
-            {...(crowdShadows ? EVERY_WHEEL : MILOS_WHEELS_ALONE)}
+            {...NEAR_WHEELS}
           />
           <instancedMesh
             name={`kart back wheels, level ${level}`}
@@ -324,11 +344,11 @@ export function RaceKarts() {
             frustumCulled={false}
             visible={false}
             castShadow={crowdShadows || level === 0}
-            {...(crowdShadows ? EVERY_WHEEL : MILOS_WHEELS_ALONE)}
+            {...NEAR_WHEELS}
           />
         </group>
       ))}
-      {!crowdShadows && <KartShadows />}
+      <KartShadows />
     </>
   );
 }

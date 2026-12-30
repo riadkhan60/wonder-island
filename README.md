@@ -741,14 +741,15 @@ In every world:
 - **Four games**, three rounds each, all steered rather than tapped:
   - **The sled race**, with Yuki the snow leopard. Milo and three marmots sled down the run. The
     sleds slide by themselves; a child only steers left or right. Before each of the three forks
-    Yuki calls "Left!" or "Right!", and a sled that takes the fork on that side gets a whoosh
-    that carries Milo past one more marmot, so where he comes is simply how many calls the child
+    Yuki calls "Left!" or "Right!", and a sled that takes the fork on that side gets a whoosh that
+    carries Milo past one more marmot, so where he comes is simply how many calls the child
     followed. A sled that comes to a fork still in the middle of the run slows down and waits for
-    the child to choose, however long that takes, and the marmots wait too. Two whooshes finish a
-    round; with fewer, everyone simply races again. The first round shows an arrow for the way to
-    go and makes the button to press glow, the second shows the arrow, the third leaves it to
-    Yuki's call, and each race run again gives a little more help. With the voice off the arrow
-    is always there.
+    the child to choose, however long that takes, and the marmots wait too. The first round is one
+    run down the hill, the second two in one go and the third three, with new calls on each. Two
+    whooshes on the last run, or half of all there were to get, finish a round; with fewer, everyone
+    simply races again, one run this time. The first round shows an arrow for the way to go and
+    makes the button to press glow, the second shows the arrow, the third leaves it to Yuki's call,
+    and each race run again gives a little more help. With the voice off the arrow is always there.
   - **The flight**, with Skye the eagle. Milo rides once round the mountain on her back, and a
     child only steers her up or down. Before each place she says where she would like to go:
     through the high hoop or the low one, over the rainbow or under it, over the cloud or under it.
@@ -789,12 +790,14 @@ In every world:
   big tires to bounce on, dunes, mesas and the fennec foxes' den, and a post office with eight
   houses spread round the island, one at each point of the compass from it. Milo's house is a
   round caravan.
-- **Milo's own kart** waits in its bay beside the garage. Standing next to it, Milo can hop in,
-  and from then on it is the child's to drive wherever they like at its full pace: hold Go to go,
-  hold Brake to slow down and then back up, and steer with the wheel. Hopping out is allowed at
-  any moment: the kart pulls up first, however fast it was going, Milo is set down beside it, and
-  the kart waits where it stopped until he comes back for it. Every game is played in the kart,
-  and when a game ends Milo is still at the wheel, ready to drive on.
+- **Milo's own kart** waits in its bay beside the garage. Standing next to it, Milo can hop in, and
+  from then on it is the child's to drive wherever they like at its full pace: hold Go to go, hold
+  Brake to slow down and then back up, and steer with the wheel. Hopping out is allowed at any
+  moment: the kart pulls up first, however fast it was going, Milo is set down beside it, and the
+  kart waits where it stopped until he comes back for it. On open sand its back wheels throw up soft
+  puffs of dust, it leans into the bends, and the faster it goes the further back and the wider the
+  camera looks, by one meter and five degrees at most. Every game is played in the kart, and when a
+  game ends Milo is still at the wheel, ready to drive on.
 - **Twenty stars**, among them one in the air past the jump ramp, caught only by flying off it in
   the kart, one over the middle of the oasis pool, one on top of the winners' podium, one on top
   of the canyon wall, two high above the big tires and three on the race track itself.
@@ -976,8 +979,10 @@ In every world:
     a bend well only if it is slowed in good time, and at two whistle boards, before the tunnel and
     before the level crossing, a whistle gets a clear line and a burst of steam. Without one the
     engine eases off until it has seen that the way is clear. The cousins wait a little for an
-    engine that has fallen behind and hurry a little after one that is ahead. Driving all the laps
-    finishes the round, and whoever comes last is cheered as loudly as whoever comes first.
+    engine that has fallen behind and hurry a little after one that is ahead. In the first round the
+    quicker of them keeps close behind a child who leads, comes up beside now and then, and leaves
+    the last stretch to the child. Driving all the laps finishes the round, and whoever comes last
+    is cheered as loudly as whoever comes first.
   - **Tens and Ones Train**, with Maggie the magpie. So many friends are waiting on the platform,
     and the train is to have just enough seats: a coach has ten and a little truck has one. The
     child adds and takes off coaches and trucks and blows the whistle to see if it fits. Up to 29 in
@@ -1153,8 +1158,9 @@ In every world:
     riding with Kora: two in the first round and three after that. Strips on the road push whoever
     floats over them, and the canal that runs across it is there to be hopped: Jett calls it well
     ahead, and from then on one press of Hop is kept until Milo is at the edge and carries him over.
-    Any place finishes the round, and once the first friend is home everybody finishes the lap they
-    are on.
+    A child who is in front in the first round has somebody close behind, as on the Loop Line. Any
+    place finishes the round, and once the first friend is home everybody finishes the lap they are
+    on.
   - **Robot Orders**, with Ada the crow. The child lays a row of cards and presses Go, and Tock the
     clockwork robot does just what they say. In the second round a short row is done three times
     over, so the part of the way that comes again and again has to be found; in the third there is a
@@ -1521,6 +1527,11 @@ needed to finish them.
   left alone where standing is the point, in a parking bay or at a mailbox. At the end of a siding
   the child is told to brake, and then the engine rolls back by itself, and Shimmer turns to her
   next ring when she has lost her way.
+- What is parked is solid, and a hop is a way in. Milo bumps softly into a parked kart, digger,
+  engine or plane where he used to walk into the middle of it, and a hop at it, on it or across it,
+  a step down into the boat, or floating down on the plane puts him in the seat just as the button
+  does. A vehicle that comes to stand where it would shut him in is as open as air until he has
+  gone.
 - No timers and no countdowns anywhere, not even for the toy rockets on the moon: each one takes off
   the moment Milo launches it. The sled race has no clock either: the marmots pace themselves by
   Milo, a sled that comes to a fork waits there until the child has chosen a way, and a race with
@@ -1770,7 +1781,7 @@ src/
       camera/             Follow camera and its controls
       collectibles/       Stars and gems
       minigames/          The play mat and its pieces
-      effects/            Particles, blob shadows
+      effects/            Particles, puffs of dust, blob shadows
       lib/                Shared geometries, materials, palette, instancing helper, simpler
                           models for far off, long work done a step at a time
     ui/                   Everything drawn as HTML on top of the picture
@@ -1865,18 +1876,18 @@ A few choices worth knowing about:
   as Milo can talk to them, and ask for both of their eyes, but where a long beak or a horn is
   before one.
 - **The digger is the kart in a low gear, and the town's machines are plain maths.**
-  `logic/vehicles.ts` says what there is to drive in each world, on which ground and in which
-  gear: the kart in the canyon, in the town a digger whose go pedal is worth six tenths of the
-  kart's, at the junction the engine and in the harbour the boat. Getting in and out, the pedals,
-  the camera behind and the soft bumps are the kart's own code, and `logic/townSite.ts` is the town
-  as a place to drive, as the canyon's driving ground is for the kart. `logic/activities.ts` runs
-  the six building games as it runs the others, each with its own module of rules (`diggerDig.ts`,
-  `craneStack.ts`, `bridgeBuilder.ts`, `weighbridge.ts`, `rampRoll.ts`, `pipeTunnels.ts`). Where the
-  crane's hook hangs, how far the scale's beam tilts, where the barrel is on its ramp and how far
-  the water has run through the pipes are worked out from the rules' states in
-  `worlds/town/playKit.ts`, with nothing drawn there, so the tests check every machine's movement
-  without a browser. Digby's arrow to the sand pile or the truck is Parcel Post's arrow given
-  another place to point at (`wayGuide` in `actionPad.ts`).
+  `logic/vehicles.ts` says what there is to drive in each world, on which ground and in which gear:
+  the kart in the canyon, in the town a digger whose go pedal is worth six tenths of the kart's, at
+  the junction the engine and in the harbour the boat. Getting in and out, the pedals, the camera
+  behind and the soft bumps are the kart's own code, what is solid of each while it is parked is in
+  `logic/parkedBody.ts`, and `logic/townSite.ts` is the town as a place to drive, as the canyon's
+  driving ground is for the kart. `logic/activities.ts` runs the six building games as it runs the
+  others, each with its own module of rules (`diggerDig.ts`, `craneStack.ts`, `bridgeBuilder.ts`,
+  `weighbridge.ts`, `rampRoll.ts`, `pipeTunnels.ts`). Where the crane's hook hangs, how far the
+  scale's beam tilts, where the barrel is on its ramp and how far the water has run through the
+  pipes are worked out from the rules' states in `worlds/town/playKit.ts`, with nothing drawn there,
+  so the tests check every machine's movement without a browser. Digby's arrow to the sand pile or
+  the truck is Parcel Post's arrow given another place to point at (`wayGuide` in `actionPad.ts`).
 - **The engine runs on a graph, and the boat is a kart that glides.** The junction's railway is
   stretches of track joined end to end (`game/world/railway/graph.ts`), so `logic/railEngine.ts`
   only has to know how far along which stretch the engine is; at a set of points the lever picks the
@@ -2134,29 +2145,31 @@ The target is a mid-range Android phone.
 - What is both scattered about and shown up close has two models. Each shell has a detailed one
   for Coral's game (530 to 1,280 triangles) and a plain one of the same shape and color (100 to
   140) for the 240 that lie on the sand.
-- The Canyon Cup's 111 racers are drawn as one. Each racer in their kart has four shapes, and each
+- The Canyon Cup's 111 racers are drawn as one. Each racer in their kart has five shapes, and each
   family riding with one has three: as made, for close up, and simpler ones for further off, made
   with the mesh simplifier that comes with three.js, which keeps how each corner it keeps is lit.
   All of them sit in one batched mesh, and each frame every kart is given the shape for how far off
-  it is, so the whole field takes one draw call, one more for its shadow on Medium and High, and the
-  wheels a few more. Far off, the 111 racers come to about 79,000 triangles instead of about
-  537,000, and tests draw each simpler shape from where it takes over and allow it to change no more
-  than a twenty-fifth of the picture, or a sixteenth for the simplest of a racer's four, which takes
-  over where a kart is no more than twenty pixels high on High and forty on Low. Shadows are cast
-  with the simplest shapes, which show all a shadow can. The shapes are too many to make at once on
-  a phone, so they are made a few milliseconds at a time from the moment Milo lands in the canyon,
-  in tasks of their own at the browser's priority for what is soon to be seen. Its background
-  priority waits for a moment with nothing else to do, which a page drawing every frame may never
-  have. A child who starts the Cup before the shapes are all made hears "Here come all our
-  friends!", and the rest are made in bigger steps, those in view of Milo and those behind him by
-  turns; each friend pops up on the grid as soon as their own shape is there. Zola says "Ready…"
-  once all of them are, or after twenty seconds at most, and whoever is still missing then joins as
-  the race goes on. Making all the shapes is a few seconds of work on the machine the tests run on;
-  how long that takes spread between frames depends on how long the frames themselves take. In the
-  production build in the test browser, which draws without a graphics chip and took about 83 ms
-  over each frame of the canyon, the field was ready 31 to 33 seconds after landing; started the
-  moment Milo landed, the Cup waited four seconds for them on Low and five on Medium. While the Cup
-  is on, the friends who stand about the canyon are hidden: they are out racing.
+  it is, so the whole field takes one draw call, one more for its shadows on High, and the wheels a
+  few more. Furthest off, the 111 racers come to about 27,000 triangles instead of about 529,000,
+  and tests draw each simpler shape from where it takes over and allow it to change no more than a
+  twenty-fifth of the picture, or a sixteenth for the fourth of a racer's five, which takes over
+  where a kart is about fifty of the page's pixels high from its wheels to its pennant, and an
+  eighth for the last, where it is about twenty. That goes by the page's pixels and not the screen's
+  own, as a finer screen shows nobody more of a kart so small. Shadows are cast with the fourth
+  shape, which shows all a shadow can, and only by the racers nearest the camera. The shapes are too
+  many to make at once on a phone, so they are made a few milliseconds at a time from the moment
+  Milo lands in the canyon, in tasks of their own at the browser's priority for what is soon to be
+  seen. Its background priority waits for a moment with nothing else to do, which a page drawing
+  every frame may never have. A child who starts the Cup before the shapes are all made hears "Here
+  come all our friends!", and the rest are made in bigger steps, those in view of Milo and those
+  behind him by turns; each friend pops up on the grid as soon as their own shape is there. Zola
+  says "Ready…" once all of them are, or after twenty seconds at most, and whoever is still missing
+  then joins as the race goes on. Making all the shapes is a few seconds of work on the machine the
+  tests run on; how long that takes spread between frames depends on how long the frames themselves
+  take. In the production build in the test browser, which draws without a graphics chip and took
+  about 83 ms over each frame of the canyon, the field was ready 31 to 33 seconds after landing;
+  started the moment Milo landed, the Cup waited four seconds for them on Low and five on Medium.
+  While the Cup is on, the friends who stand about the canyon are hidden: they are out racing.
 - Only the world Milo is in is built in 3D. Flying away releases the ground, water, trees,
   decorations and special effects of the world he leaves. The small models of the animal friends,
   their little ones and the game pieces are kept, so a return visit does not build them again.
@@ -2199,7 +2212,7 @@ The target is a mid-range Android phone.
   | High | 2 | 2048 px shadow map | 100% |
 
   On Medium the 111 racers around Milo in the Canyon Cup have soft round shadows too; only his own
-  kart casts a real one.
+  kart casts a real one. On High the twenty nearest the camera cast real ones as well.
 
   What each world costs on the view it starts with, in draw calls / triangles, measured in the
   production build at 1280×720:
@@ -2749,9 +2762,9 @@ The target is a mid-range Android phone.
   hands on the handlebars, about as big in it as the canyon's own racers are in theirs and never
   wider than it; each little one sits in a basket of its own, clear of its grown-up and the wheels;
   and each simpler shape for far off is drawn from where it takes over and may change no more than a
-  twenty-fifth of the picture, the simplest of all a sixteenth. So is what the friends say: the end
-  of a round waits for the friend's last words, and a star or gem found in the middle of a game
-  waits its turn.
+  twenty-fifth of the picture, the last two a sixteenth and an eighth. So is what the friends say:
+  the end of a round waits for the friend's last words, and a star or gem found in the middle of a
+  game waits its turn.
 - Builder's Town's digger and its six games have tests of their own in `src/game/logic` as well, and
   none of them has a clock either. The digger keeps to its gear in the games as out of them, bumps
   softly off the houses, fences, friends and everything else solid, is stopped by the pond's deep

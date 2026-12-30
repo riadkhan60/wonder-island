@@ -273,6 +273,8 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
           const marmot = MARMOTS.find((m) => m.id === event.marmot);
           return { line: `You passed ${marmot?.name ?? "a marmot"}!`, tone: "good" };
         }
+        case "again":
+          return { line: event.left === 1 ? "One more run!" : `${capitalised(numberWord(event.left))} more runs!`, tone: "go" };
         case "finish":
           return { line: event.placing === 1 ? "First over the line!" : "Over the line! Hooray!", tone: "cheer" };
         case "done":

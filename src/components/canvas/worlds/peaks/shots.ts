@@ -136,6 +136,7 @@ function copyShot(to: ShotRuntime, from: ShotRuntime): ShotRuntime {
   to.lookX = from.lookX;
   to.lookY = from.lookY;
   to.lookZ = from.lookZ;
+  to.wider = from.wider;
   return to;
 }
 
@@ -148,5 +149,6 @@ export function dampShot(shot: ShotRuntime, target: ShotRuntime, dt: number, sna
   shot.lookX = expDamp(shot.lookX, target.lookX, SHOT_DAMP.look, dt);
   shot.lookY = expDamp(shot.lookY, target.lookY, SHOT_DAMP.look, dt);
   shot.lookZ = expDamp(shot.lookZ, target.lookZ, SHOT_DAMP.look, dt);
+  shot.wider = expDamp(shot.wider ?? 0, target.wider ?? 0, SHOT_DAMP.position, dt);
   return shot;
 }

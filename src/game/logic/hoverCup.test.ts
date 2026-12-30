@@ -171,6 +171,20 @@ describe("a race of the Hover Cup", () => {
     expect(gentle[0].every((place) => place < 8), `${gentle}`).toBe(true);
   }, 90_000);
 
+  it("has a friend gliding along close behind whoever leads in the first round, and he still comes first", () => {
+    for (let seed = 1; seed <= 4; seed++) {
+      let [led, near] = [0, 0];
+      const { state } = race(off(1, seed), steady(), 200, (s) => {
+        if (s.phase !== "race" || s.place !== 1 || s.lap < 1) return;
+        led++;
+        if (Math.min(...s.rivals.map((r) => s.milo.far - r.far)) < 14) near++;
+      });
+      expect(state.place, `seed ${seed}`).toBe(1);
+      expect(led, `seed ${seed}`).toBeGreaterThan(100);
+      expect(near / led, `seed ${seed}`).toBeGreaterThan(0.75);
+    }
+  }, 60_000);
+
   it("is finished in any place, and everybody is cheered: the round is always won", () => {
     const { state, events } = race(off(3, 2), steady(0.5, false), 400);
     expect(state.phase).toBe("done");

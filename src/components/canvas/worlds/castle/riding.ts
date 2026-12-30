@@ -187,7 +187,7 @@ export const newRideEye = (): RideEye => ({ last: null, heading: 0, height: 0, p
 let tall: { ground: typeof supportHeight; obstacles: ReturnType<typeof tallRounds> } | null = null;
 
 /** The camera riding along behind her: it turns after her, comes in closer before it goes into a wall, and goes over ground and jumps smoothly, never with her stride. */
-export function rideShot(kart: Pick<Kart, "x" | "y" | "z" | "yaw">, eye: RideEye, dt: number, out: ShotRuntime, frame = RIDE_SHOT): ShotRuntime {
+export function rideShot(kart: Pick<Kart, "x" | "y" | "z" | "yaw">, eye: RideEye, dt: number, out: ShotRuntime, frame = RIDE_SHOT, fast = 0): ShotRuntime {
   tall ??= { ground: supportHeight, obstacles: tallRounds() };
   const ground = supportHeight(kart.x, kart.z);
   const height = ground + Math.max(0, kart.y - ground) * EYE.leap;
@@ -200,7 +200,7 @@ export function rideShot(kart: Pick<Kart, "x" | "y" | "z" | "yaw">, eye: RideEye
     eye.heading = followHeading(eye.heading, kart.yaw, dt);
     eye.height = expDamp(eye.height, height, EYE.height, dt);
   }
-  return chaseShot({ x: kart.x, y: eye.height, z: kart.z }, eye.heading, tall, out, frame);
+  return chaseShot({ x: kart.x, y: eye.height, z: kart.z }, eye.heading, tall, out, frame, fast);
 }
 
 // ---------------------------------------------------------------------------

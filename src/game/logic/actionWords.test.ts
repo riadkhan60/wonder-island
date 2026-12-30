@@ -93,6 +93,8 @@ function everyEvent(): [ActivityEvent, ActivityGame][] {
     { type: "whoosh", fork: 0, side: "left" },
     { type: "missed", fork: 0, called: "left", taken: "right" },
     { type: "overtake", marmot: "bramble" },
+    { type: "again", left: 1 },
+    { type: "again", left: 2 },
     { type: "finish", placing: 1, whooshes: 4 },
     { type: "finish", placing: 3, whooshes: 2 },
     { type: "done", placing: 1, whooshes: 4, passed: true },

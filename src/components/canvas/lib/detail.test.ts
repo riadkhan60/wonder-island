@@ -61,13 +61,11 @@ describe("which shape to draw a model with, by how far off it is", () => {
     expect(DETAIL_TOLERANCE.high).toBeGreaterThan(0);
   });
 
-  it("is a little more for a crowd, of which there is so much to draw, but never as much of what a child sees as on the setting below", () => {
-    const { low, medium, high } = QUALITY_PRESETS;
-    // Out by so much of a page's pixel, each of which is several of the screen's own on a sharper setting.
-    const [worst, middling, best] = [low, medium, high].map(({ tier, maxDpr }) => CROWD_TOLERANCE[tier] / maxDpr);
-    expect(best).toBeLessThan(middling);
-    expect(middling).toBeLessThan(worst);
-    for (const tier of ["medium", "high"] as const) expect(CROWD_TOLERANCE[tier], tier).toBeGreaterThan(DETAIL_TOLERANCE[tier]);
-    expect(CROWD_TOLERANCE.low).toBe(DETAIL_TOLERANCE.low);
+  it("is a little more for a crowd, of which there is so much to draw: the same of what a child sees on every setting", () => {
+    // Counted in the page's pixels: on the lowest setting, which draws one dot for each, a little more than for anything else.
+    expect(CROWD_TOLERANCE).toBeGreaterThan(DETAIL_TOLERANCE.low / QUALITY_PRESETS.low.maxDpr);
+    expect(CROWD_TOLERANCE).toBeLessThanOrEqual(2.5);
+    // And so a sharper screen gives a crowd no more to draw.
+    for (const { tier, maxDpr } of Object.values(QUALITY_PRESETS)) expect(CROWD_TOLERANCE * maxDpr, tier).toBeGreaterThan(DETAIL_TOLERANCE[tier]);
   });
 });

@@ -7,6 +7,7 @@ import type { WorldView } from "../types";
 import { Decor } from "./Decor";
 import { DrivingGames } from "./DrivingGames";
 import { GamePieces } from "./GamePieces";
+import { KartDust } from "./KartDust";
 import { RaceKarts } from "./RaceKarts";
 import { CANYON_LOOK } from "./look";
 import { CanyonProps } from "./Props";
@@ -19,6 +20,7 @@ function Scenery() {
       <Roadway />
       <Decor />
       <RaceKarts />
+      <KartDust />
       <GamePieces />
     </>
   );

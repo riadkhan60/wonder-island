@@ -75,8 +75,8 @@ export const HOVER_SHOT: { readonly [key in keyof typeof CHASE_SHOT]: number } =
 const SLIM = 1.15;
 const ROUND_ABOUT = { ground: (x: number, z: number) => Math.max(CITY_AIR.ground(x, z), WORLD.seaLevel), obstacles: CITY_AIR.obstacles.filter((thing) => thing.reach > SLIM) };
 
-/** Where the camera is, behind a racer and looking the way `heading` says. */
-export const racerShot = (racer: Pick<Hover, "x" | "y" | "z">, heading: number, out: ShotRuntime): ShotRuntime => chaseShot(racer, heading, ROUND_ABOUT, out, HOVER_SHOT);
+/** Where the camera is, behind a racer and looking the way `heading` says, going at `fast` of its top speed. */
+export const racerShot = (racer: Pick<Hover, "x" | "y" | "z">, heading: number, out: ShotRuntime, fast = 0): ShotRuntime => chaseShot(racer, heading, ROUND_ABOUT, out, HOVER_SHOT, fast);
 
 /**
  * Once Milo is home the camera leaves its place behind him after so long, and
@@ -115,6 +115,7 @@ export function closingShot(since: number, behind: ShotRuntime, aspect: number, 
   out.lookX = lerp(behind.lookX, gathered.lookX, round);
   out.lookY = lerp(behind.lookY, gathered.lookY, round);
   out.lookZ = lerp(behind.lookZ, gathered.lookZ, round);
+  out.wider = lerp(behind.wider ?? 0, 0, round);
   return out;
 }
 

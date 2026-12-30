@@ -110,7 +110,8 @@ export function CameraRig() {
     const aspect = size.width / Math.max(1, size.height);
 
     // Tall phone screens get a wider lens so the world does not feel cramped.
-    const fov = viewAngle(aspect);
+    // And whoever rides something fast sees the picture open out a little with it.
+    const fov = viewAngle(aspect) + (runtime.shot?.wider ?? 0);
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov;
       camera.updateProjectionMatrix();

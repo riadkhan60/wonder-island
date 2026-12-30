@@ -9,6 +9,7 @@ import {
   raceCalls,
   raceResult,
   READY_WORDS,
+  RUNS,
   rematch,
   SLED,
   startRace,
@@ -360,5 +361,60 @@ describe("on the mountain's own sled run", () => {
         }
       }
     }
+  });
+});
+
+describe("the later rounds of the sled race", () => {
+  const types = (events: readonly RaceEvent[], type: RaceEvent["type"]) => events.filter((e) => e.type === type);
+
+  it("are two runs down the hill and three, one straight after the other, and only the last one ends", () => {
+    for (const round of [1, 2, 3]) {
+      const { state, events } = race(listening, MOUNTAIN, { round });
+      expect(state.phase).toBe("done");
+      expect(types(events, "again")).toMatchObject(Array.from({ length: round - 1 }, (_, i) => ({ left: round - 1 - i })));
+      expect(types(events, "go")).toHaveLength(round);
+      // The words to get ready are said once: after that it is up and off again.
+      expect(types(events, "ready")).toHaveLength(1);
+      expect(types(events, "whoosh")).toHaveLength(3 * round);
+      expect(types(events, "finish")).toMatchObject([{ placing: 1, whooshes: 3 * round }]);
+      expect(events[events.length - 1]).toMatchObject({ type: "done", passed: true, placing: 1 });
+    }
+  });
+
+  it("have new calls on every run, always with some of each side, the same from the same seed", () => {
+    let differ = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const sides = types(race(listening, COURSE, { round: 3, seed }).events, "call").map((e) => (e.type === "call" ? e.side : ""));
+      const runs = [0, 3, 6].map((from) => sides.slice(from, from + 3));
+      for (const run of runs) expect(new Set(run).size).toBe(2);
+      if (new Set(runs.map(String)).size > 1) differ++;
+      expect(types(race(listening, COURSE, { round: 3, seed }).events, "call").map((e) => (e.type === "call" ? e.side : ""))).toEqual(sides);
+    }
+    expect(differ).toBeGreaterThan(15);
+  });
+
+  it("keep nobody waiting in between, and start everybody from the top again", () => {
+    const { states, events } = race(listening, MOUNTAIN, { round: 2 });
+    const [over, off] = [types(events, "again")[0], types(events, "go")[1]] as unknown as { at: number }[];
+    expect(off.at - over.at).toBeGreaterThan(1.5);
+    expect(off.at - over.at).toBeLessThan(3.2);
+    const top = states[states.findIndex((s) => s.run === 2)];
+    expect(top.milo).toEqual({ along: 0, across: 0, speed: 0 });
+    expect(top.marmots.map((m) => m.along)).toEqual(MARMOTS.map((m) => m.start));
+    expect(states.every((s, i) => i === 0 || s.run >= states[i - 1].run)).toBe(true);
+  });
+
+  it("are finished by two whooshes on the last run, or by half of all there were; and another go is one run only", () => {
+    const at = (before: number, whooshes: number, round: number) => raceResult({ ...startRace(round, 1, 1, 0, COURSE), run: round, before, whooshes });
+    expect(at(0, 2, 3)).toMatchObject({ passed: true, placing: 2, whooshes: 2 });
+    expect(at(4, 1, 3).passed).toBe(true);
+    expect(at(3, 1, 3).passed).toBe(false);
+    expect(at(2, 1, 2).passed).toBe(true);
+    expect(at(1, 1, 2).passed).toBe(false);
+    expect(at(0, 1, 1).passed).toBe(false);
+    const missed = race(contrary, COURSE, { round: 3 }).state;
+    expect(raceResult(missed).passed).toBe(false);
+    expect(missed.runs).toBe(RUNS.rounds[2]);
+    expect(rematch(missed, 4, 0, COURSE).runs).toBe(1);
   });
 });

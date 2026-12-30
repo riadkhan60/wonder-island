@@ -16,6 +16,7 @@
  * brought home takes them along, in wicker baskets hung on their kart.
  */
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clamp } from "@/game/core/math";
 import { CUP_WORLDS, type RacerId } from "@/game/logic/cupField";
 import type { MarmotId } from "@/game/logic/sledRace";
@@ -729,17 +730,42 @@ export function buildFamily(kind: LittleKind, count: number): THREE.BufferGeomet
  * are made, at each level of detail, nearest first: none close up (see
  * `simplified` and `detailFor`).
  */
-export const KART_DETAIL = [0, 0.008, 0.03, 0.05] as const;
+export const KART_DETAIL = [0, 0.008, 0.03, 0.05, 0.12] as const;
+
+/** The last of those levels is for a racer so far off that they are no more than a speck of their colours (see `simplified`). */
+const SPECK = KART_DETAIL.length - 1;
+/** How far that shape may move as it is made: less than it is taken to, since its colours move as well. */
+const SPECK_ERROR = 0.08;
 
 /**
  * How many of those levels the little ones' baskets and the karts' wheels
- * come in: all but the last. They are down to very little by then, and any
- * simpler a whole family of the smallest would lose its shape.
+ * come in: all but the last two. They are down to very little by then, and
+ * any simpler a whole family of the smallest would lose its shape.
  */
-export const SMALL_LEVELS = KART_DETAIL.length - 1;
+export const SMALL_LEVELS = KART_DETAIL.length - 2;
+
+/** The level a racer's real shadow is cast at: it shows all a shadow can, and still fits them so closely that it never falls on themselves. */
+export const SHADOW_LEVEL = 3;
 
 /** What the whole field is drawn with: where each corner is, how it is lit and its colour. */
 const FIELD_ATTRIBUTES = ["position", "normal", "color"] as const;
+
+/** Whether a corner is on the whip or its pennant, up over the kart. */
+const onWhip = (x: number, y: number, z: number) =>
+  (y > WHIP.foot - 0.01 && Math.hypot(x - WHIP.x, z - WHIP.z) < 0.02) || (y > WHIP.top - 0.23 && Math.abs(x - WHIP.x + 0.065) < 0.1 && Math.abs(z - WHIP.z + 0.04) < 0.08);
+
+/** A racer as no more than a speck of their colours, but for the whip and its pennant: that is what is still seen of them over all the others. */
+function speck(racer: THREE.BufferGeometry): THREE.BufferGeometry {
+  const { position } = racer.attributes;
+  const index = racer.index!;
+  const [rest, whip]: [number[], number[]] = [[], []];
+  for (let i = 0; i < index.count; i += 3) {
+    const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+    (corners.every((corner) => onWhip(position.getX(corner), position.getY(corner), position.getZ(corner))) ? whip : rest).push(...corners);
+  }
+  const piece = (order: number[]) => racer.clone().setIndex(order);
+  return mergeGeometries([simplified(piece(rest), SPECK_ERROR, true), simplified(piece(whip), KART_DETAIL[SPECK - 1])]);
+}
 
 /**
  * A model at each of so many levels of detail, nearest first, each corner
@@ -749,9 +775,9 @@ const FIELD_ATTRIBUTES = ["position", "normal", "color"] as const;
 function* levelSteps(model: THREE.BufferGeometry, simpler: boolean, levels: number = KART_DETAIL.length): Generator<void, THREE.BufferGeometry[], void> {
   const joined = welded(model, FIELD_ATTRIBUTES);
   const shapes = [joined];
-  for (const error of simpler ? KART_DETAIL.slice(1, levels) : []) {
+  for (let level = 1; simpler && level < levels; level++) {
     yield;
-    shapes.push(simplified(joined, error));
+    shapes.push(level === SPECK ? speck(joined) : simplified(joined, KART_DETAIL[level]));
   }
   return shapes;
 }

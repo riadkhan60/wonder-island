@@ -14,7 +14,8 @@ import type { Progress } from "@/game/logic/progression";
 import { GRID } from "@/game/world/canyon/circuit";
 import type { LittleKind } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import { familySteps, racerSteps, wheelSteps, type Driver, type KART_WHEELS } from "./karts";
+import type { DrawnKart } from "./drivingView";
+import { familySteps, racerSteps, SHADOW_LEVEL, wheelSteps, type Driver, type KART_WHEELS } from "./karts";
 
 /**
  * The room there is to draw karts in: one for every place on the Cup's grid,
@@ -189,47 +190,63 @@ export interface FieldDrawing {
   /**
    * Shows racer `id` in their kart where `matrix` puts it, with the shape for
    * `level`, and their family riding with them, likewise, if they are
-   * `riding`. False for a racer who is not ready to be shown.
+   * `riding`; with a real shadow, unless it is said that they have none.
+   * False for a racer who is not ready to be shown.
    */
-  show(id: RacerId, matrix: THREE.Matrix4, level: number, riding: boolean): boolean;
+  show(id: RacerId, matrix: THREE.Matrix4, level: number, riding: boolean, shadow?: boolean): boolean;
   /** Ends a frame of drawing: whoever was not shown since `begin` is hidden. */
   end(): void;
-  /** Whether the racers and families cast shadows, which costs drawing every one of them once more. They do unless it is said. */
+  /** Whether any of the racers and families cast shadows. They do unless it is said. */
   castShadows(cast: boolean): void;
   /** The level of detail racer `id` is drawn at now, or was last. */
   levelOf(id: RacerId): number;
 }
 
+/** How many racers have a real shadow at once, where a crowd has any: the nearest, and the next few behind those as long as they had one, so that nobody's comes and goes. */
+export const REAL_SHADOWS = { most: 20, stay: 25 } as const;
+
 /**
- * Whether a kart has a soft shadow of its own on the ground, since the sun
- * casts none for it: Milo's where nothing has a real one, and the racers'
- * also where they are too many for that.
+ * Whose shadow the sun casts: always Milo's where anything has one, and where
+ * a crowd has, the racers' nearest the camera. Every real shadow is a racer
+ * drawn once more, and further off a soft one on the ground looks the same.
  */
-export function softlyShadowed(driver: Driver, { shadows, crowdShadows }: Pick<QualityPreset, "shadows" | "crowdShadows">): boolean {
-  return driver === "milo" ? !shadows : !crowdShadows;
+export class NearShadows {
+  private readonly far = new Float32Array(FIELD_ROOM.karts);
+
+  /** Says of each of the `karts` whether it has one, for a camera at `eye`. */
+  cast(karts: readonly DrawnKart[], eye: { x: number; y: number; z: number }, { shadows, crowdShadows }: Pick<QualityPreset, "shadows" | "crowdShadows">): void {
+    const off = ({ place }: DrawnKart) => Math.hypot(place.x - eye.x, place.y - eye.y, place.z - eye.z);
+    this.far.fill(Infinity);
+    if (crowdShadows) {
+      let n = 0;
+      for (const kart of karts) if (kart.driver !== "milo" && n < this.far.length) this.far[n++] = off(kart);
+      this.far.sort();
+    }
+    const [near, still] = [this.far[REAL_SHADOWS.most - 1], this.far[REAL_SHADOWS.stay - 1]];
+    for (const kart of karts) {
+      if (kart.driver === "milo") kart.shadow = shadows;
+      else kart.shadow = crowdShadows && off(kart) <= (kart.shadow ? still : near);
+    }
+  }
 }
 
-/** How many wheels of each size a kart has. */
-const PAIR = 2;
+/** Says how many of the `wheels` of one size, drawn all together at one level of detail, have a real shadow: the first of them. */
+export function shadowWheels(wheels: THREE.InstancedMesh, count: number): void {
+  wheels.userData.casting = count;
+}
 
-/**
- * For the wheels drawn in most detail, where the racers cast no shadows:
- * they are drawn all together, Milo's first, and for the shadows just his.
- */
-export const MILOS_WHEELS_ALONE = {
+/** For those wheels: just the ones with a shadow are drawn for the sun, and every one is there again to be seen. */
+export const NEAR_WHEELS = {
   onBeforeShadow(_renderer: unknown, wheels: THREE.Object3D): void {
     const mesh = wheels as THREE.InstancedMesh;
     mesh.userData.seen = mesh.count;
-    mesh.count = Math.min(PAIR, mesh.count);
+    mesh.count = Math.min((mesh.userData.casting as number | undefined) ?? 0, mesh.count);
   },
   onAfterShadow(_renderer: unknown, wheels: THREE.Object3D): void {
     const mesh = wheels as THREE.InstancedMesh;
     mesh.count = mesh.userData.seen as number;
   },
 };
-
-/** And where they do: for the shadows all the wheels there are. */
-export const EVERY_WHEEL = { onBeforeShadow(): void {}, onAfterShadow(): void {} };
 
 /** How long a turn at getting the field ready goes on for while a Cup waits, in milliseconds: at least this long, and never longer than that. */
 const WAITING = { least: 30, most: 200 } as const;
@@ -311,14 +328,14 @@ export class FieldArrivals implements FieldDrawing {
     for (const mesh of this.group.children) mesh.visible = false;
   }
 
-  show(id: RacerId, matrix: THREE.Matrix4, level: number, riding: boolean): boolean {
+  show(id: RacerId, matrix: THREE.Matrix4, level: number, riding: boolean, shadow = true): boolean {
     const racer = this.shapes.racers.get(id);
     const family = this.shapes.families.get(id);
     // A grown-up waits for the family riding with them, so that they come together.
     if (!racer || (riding && !family)) return false;
     this.at.set(id, level);
-    this.place(this.racers, id, racer, matrix, level);
-    if (riding) this.place(this.families, id, family!, matrix, level);
+    this.place(this.racers, id, racer, matrix, level, shadow);
+    if (riding) this.place(this.families, id, family!, matrix, level, shadow);
     return true;
   }
 
@@ -334,16 +351,16 @@ export class FieldArrivals implements FieldDrawing {
     return this.at.get(id) ?? 0;
   }
 
-  private place(meshes: Map<RacerId, THREE.Mesh>, id: RacerId, levels: readonly THREE.BufferGeometry[], matrix: THREE.Matrix4, level: number): void {
+  private place(meshes: Map<RacerId, THREE.Mesh>, id: RacerId, levels: readonly THREE.BufferGeometry[], matrix: THREE.Matrix4, level: number, shadow: boolean): void {
     let mesh = meshes.get(id);
     if (!mesh) {
       mesh = new THREE.Mesh(levels[0], this.material);
       mesh.name = this.group.name;
-      mesh.castShadow = this.casting;
       mesh.matrixAutoUpdate = false;
       meshes.set(id, mesh);
       this.group.add(mesh);
     }
+    mesh.castShadow = this.casting && shadow;
     mesh.geometry = levels[Math.min(level, levels.length - 1)];
     mesh.matrix.copy(matrix);
     mesh.matrixWorldNeedsUpdate = true;
@@ -359,10 +376,12 @@ interface Drawn {
 
 /** The whole field in one batch, every racer and family in it once. */
 export class FieldBatch implements FieldDrawing {
-  /** Who has been shown since `begin`. */
+  /** Who has been shown since `begin`, and which of them have a real shadow. */
   private readonly shown = new Set<RacerId>();
-  /** The shape each instance is drawn with, kept while the sun's view of the field is got ready. */
+  private readonly shadowed = new Set<RacerId>();
+  /** The shape each instance is drawn with, and whether it is drawn at all, kept while the sun's view of the field is got ready. */
   private readonly asShown: number[] = [];
+  private readonly seen: boolean[] = [];
 
   constructor(
     readonly mesh: THREE.BatchedMesh,
@@ -370,26 +389,33 @@ export class FieldBatch implements FieldDrawing {
     private readonly riders: ReadonlyMap<RacerId, Drawn>,
     readonly levels: number,
   ) {
-    // A shadow shows nothing of a racer that the simplest shape of them lacks, so the sun's view of the field is
-    // drawn with those alone, and the camera's with the shapes shown.
+    // A shadow shows nothing of a racer that a simple shape of them lacks (see `SHADOW_LEVEL`), so the sun's view of the
+    // field is drawn with those alone, and only of whoever has a real one; the camera's with the shapes shown.
     mesh.onBeforeShadow = (...sun) => {
-      this.shapeEach((drawn) => {
-        this.asShown[drawn.instance] = mesh.getGeometryIdAt(drawn.instance);
-        return drawn.shapes[drawn.shapes.length - 1];
+      this.each((id, { shapes, instance }) => {
+        this.asShown[instance] = mesh.getGeometryIdAt(instance);
+        this.seen[instance] = mesh.getVisibleAt(instance);
+        mesh.setGeometryIdAt(instance, shapes[Math.min(SHADOW_LEVEL, shapes.length - 1)]);
+        if (!this.shadowed.has(id)) mesh.setVisibleAt(instance, false);
       });
       THREE.BatchedMesh.prototype.onBeforeShadow.apply(mesh, sun);
-      this.shapeEach((drawn) => this.asShown[drawn.instance]);
+      this.each((_, { instance }) => {
+        mesh.setGeometryIdAt(instance, this.asShown[instance]);
+        mesh.setVisibleAt(instance, this.seen[instance]);
+      });
     };
   }
 
   begin(): void {
     this.shown.clear();
+    this.shadowed.clear();
   }
 
-  show(id: RacerId, matrix: THREE.Matrix4, level: number, riding: boolean): boolean {
+  show(id: RacerId, matrix: THREE.Matrix4, level: number, riding: boolean, shadow = true): boolean {
     const kart = this.karts.get(id);
     if (!kart) return false;
     this.shown.add(id);
+    if (shadow) this.shadowed.add(id);
     this.place(kart, matrix, level);
     const rider = this.riders.get(id);
     if (rider && riding) this.place(rider, matrix, level);
@@ -419,10 +445,10 @@ export class FieldBatch implements FieldDrawing {
     this.mesh.dispose();
   }
 
-  /** Gives every racer's kart and every family the shape `pick` picks for them. */
-  private shapeEach(pick: (drawn: Drawn) => number): void {
-    for (const drawn of this.karts.values()) this.mesh.setGeometryIdAt(drawn.instance, pick(drawn));
-    for (const drawn of this.riders.values()) this.mesh.setGeometryIdAt(drawn.instance, pick(drawn));
+  /** Does something for every racer's kart and every family, told whose it is. */
+  private each(what: (id: RacerId, drawn: Drawn) => void): void {
+    for (const [id, drawn] of this.karts) what(id, drawn);
+    for (const [id, drawn] of this.riders) what(id, drawn);
   }
 
   private place({ shapes, instance }: Drawn, matrix: THREE.Matrix4, level: number): void {

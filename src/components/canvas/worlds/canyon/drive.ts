@@ -211,11 +211,35 @@ export const CHASE_SHOT = {
 /** For parking: higher up and further back, looking down near the kart, so the lines of the bays round it show. */
 export const PARK_SHOT: { readonly [key in keyof typeof CHASE_SHOT]: number } = { ...CHASE_SHOT, back: 6.4, up: 4.6, ahead: 1.5, lookUp: 0 };
 
-export function chaseShot(kart: Point3, heading: number, world: ShotWorld, out: ShotRuntime, frame: { readonly [key in keyof typeof CHASE_SHOT]: number } = CHASE_SHOT): ShotRuntime {
+/** How fast looks fast: at top speed the camera is this much further back and its lens this much wider, in degrees, and a kart leans this far into its bends. */
+export const FAST = { back: 1, wider: 5, lean: (4 * Math.PI) / 180 } as const;
+
+/** What share of its top speed something goes at, from 0 to 1; backwards is nothing. For a player who asks for less motion (`calm`), always nothing. */
+export const fastShare = (speed: number, top: number, calm: boolean): number => (calm ? 0 : clamp(speed / top, 0, 1));
+
+/** Leans a kart drawn at `place` into the bend it is steering round, going at `fast` of its top speed, up on its outer wheels: the inner ones stay on the ground. */
+export function leanIntoBend(place: Place, steer: number, fast: number): Place {
+  // Right side down is above 0, and so is steering right.
+  const lean = clamp(steer, -1, 1) * fast * FAST.lean;
+  place.roll += lean;
+  place.y += (TRACK / 2) * Math.sin(Math.abs(lean));
+  return place;
+}
+
+export function chaseShot(
+  kart: Point3,
+  heading: number,
+  world: ShotWorld,
+  out: ShotRuntime,
+  frame: { readonly [key in keyof typeof CHASE_SHOT]: number } = CHASE_SHOT,
+  /** How fast it goes, as a share of its top speed (see `fastShare`). */
+  fast = 0,
+): ShotRuntime {
   const aheadX = Math.sin(heading);
   const aheadZ = Math.cos(heading);
   // How far back the camera can go before something solid is in the way behind the kart.
-  let back = frame.back;
+  const whole = frame.back + fast * FAST.back;
+  let back = whole;
   for (const round of world.obstacles) {
     const dx = round.x - kart.x;
     const dz = round.z - kart.z;
@@ -229,7 +253,7 @@ export function chaseShot(kart: Point3, heading: number, world: ShotWorld, out: 
   back = Math.max(back, frame.nearest);
   out.x = kart.x - aheadX * back;
   out.z = kart.z - aheadZ * back;
-  out.y = Math.max(kart.y + frame.up + (frame.back - back) * frame.rise, world.ground(out.x, out.z) + frame.clear);
+  out.y = Math.max(kart.y + frame.up + (whole - back) * frame.rise, world.ground(out.x, out.z) + frame.clear);
   for (const round of world.obstacles) {
     if (Math.hypot(out.x - round.x, out.z - round.z) < round.reach) {
       out.y = Math.max(out.y, kart.y + frame.over);
@@ -239,6 +263,7 @@ export function chaseShot(kart: Point3, heading: number, world: ShotWorld, out: 
   out.lookX = kart.x + aheadX * frame.ahead;
   out.lookY = kart.y + frame.lookUp;
   out.lookZ = kart.z + aheadZ * frame.ahead;
+  out.wider = fast * FAST.wider;
   return out;
 }
 

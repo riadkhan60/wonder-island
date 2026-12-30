@@ -163,13 +163,16 @@ export function vehicleIn(world: WorldId): Vehicle | null {
 /** Half a star: so much further than a wing reaches a touch of it is enough; and a metre more up in the air, where it is hard to see how far off one is. */
 const STAR = 0.5;
 const STAR_ALOFT = 1.5;
+/** From his seat in the engine to the middle between two tracks, two metres off, and a star's half. */
+const ENGINE_STAR_REACH = 2.5;
 
 /**
  * How near a star has to be for Milo to catch it: a step, on foot and from
- * every seat but two. The stars that hang over a road or the canal have to be
+ * every seat but three. The stars that hang over a road or the canal have to be
  * hopped for, so in the hover racer a touch of its side is enough, whether he
- * drives about or races. And the plane catches them with her wings, also in the
- * games that are flown.
+ * drives about or races. The steam engine cannot be steered to one: whatever
+ * hangs between two tracks is caught from either of them. And the plane catches
+ * them with her wings, also in the games that are flown.
  */
 export function starReach(world: WorldId, drive: DriveState | null, game: ActivityGame | null): number {
   if (game?.id === "hovering") return HOVER_STAR_REACH;
@@ -177,6 +180,7 @@ export function starReach(world: WorldId, drive: DriveState | null, game: Activi
   if (drive?.mode !== "driving") return PLAYER.collectRadius;
   const kind = vehicleIn(world)?.kind;
   if (kind === "plane") return PLANE.wing + (drive.kart.airborne ? STAR_ALOFT : STAR);
+  if (kind === "engine") return ENGINE_STAR_REACH;
   return kind === "hover" ? HOVER_STAR_REACH : PLAYER.collectRadius;
 }
 

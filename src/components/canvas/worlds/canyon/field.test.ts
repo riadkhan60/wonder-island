@@ -16,17 +16,20 @@ import {
   FIELD_ROOM,
   FieldArrivals,
   fieldWork,
-  MILOS_WHEELS_ALONE,
+  NEAR_WHEELS,
+  NearShadows,
   newFieldShapes,
   readyField,
-  softlyShadowed,
+  REAL_SHADOWS,
+  shadowWheels,
   waitingTurn,
   type Family,
   type FieldBatch,
   type FieldReady,
   type FieldShapes,
 } from "./field";
-import { KART_DETAIL, SMALL_LEVELS } from "./karts";
+import type { DrawnKart } from "./drivingView";
+import { KART_DETAIL, SHADOW_LEVEL, SMALL_LEVELS } from "./karts";
 
 /** Two racers, the first with her ducklings riding along, the second with nobody. */
 const RACERS: readonly RacerId[] = ["dottie", "skip"];
@@ -444,7 +447,7 @@ describe("drawing the field", () => {
     expect(drawn(batch.mesh)).toEqual([{ corners: corners(shapes.racers.get("skip")!.at(-1)!), at: new THREE.Vector3(3, 0, 4) }]);
   });
 
-  it("casts each racer's and family's shadow with the simplest shape of them, which shows all a shadow can, and draws them as they were shown", () => {
+  it("casts each racer's and family's shadow with a simple shape of them, which shows all a shadow can, and draws them as they were shown", () => {
     batch.begin();
     batch.show("dottie", placed(1, 2), 0, true);
     batch.show("skip", placed(5, 6), 1, false);
@@ -461,7 +464,7 @@ describe("drawing the field", () => {
     } finally {
       sun.mockRestore();
     }
-    const simplest = (levels: THREE.BufferGeometry[]) => corners(levels.at(-1)!);
+    const simplest = (levels: THREE.BufferGeometry[]) => corners(levels[Math.min(SHADOW_LEVEL, levels.length - 1)]);
     const at = (x: number, z: number) => new THREE.Vector3(x, 0, z);
     expect(shadowed).toEqual(
       [
@@ -471,6 +474,32 @@ describe("drawing the field", () => {
       ].sort((a, b) => a.corners - b.corners),
     );
     expect(drawn(batch.mesh)).toEqual(shown);
+  });
+
+  it("casts no shadow of a racer said to have none, nor of the family riding with them, and draws them all the same", () => {
+    batch.begin();
+    batch.show("dottie", placed(1, 2), 0, true, false);
+    batch.show("skip", placed(5, 6), 1, false, true);
+    batch.end();
+    const shown = drawn(batch.mesh);
+    expect(shown).toHaveLength(3);
+    let shadowed: ReturnType<typeof drawn> = [];
+    const sun = vi.spyOn(THREE.BatchedMesh.prototype, "onBeforeShadow").mockImplementation(function (this: THREE.BatchedMesh) {
+      shadowed = drawn(this);
+    });
+    try {
+      batch.mesh.onBeforeShadow({} as THREE.WebGLRenderer, new THREE.Scene(), new THREE.PerspectiveCamera(), new THREE.OrthographicCamera(), batch.mesh.geometry, new THREE.MeshDepthMaterial(), {} as THREE.Group);
+    } finally {
+      sun.mockRestore();
+    }
+    expect(shadowed.map((one) => one.at)).toEqual([new THREE.Vector3(5, 0, 6)]);
+    expect(drawn(batch.mesh)).toEqual(shown);
+    const arrivals = new FieldArrivals(shapes, new THREE.MeshBasicMaterial());
+    arrivals.show("dottie", placed(1, 2), 0, true, false);
+    arrivals.show("skip", placed(5, 6), 0, false);
+    expect(arrivals.group.children.map((mesh) => mesh.castShadow)).toEqual([false, false, true]);
+    arrivals.show("dottie", placed(1, 2), 0, true, true);
+    expect(arrivals.group.children.map((mesh) => mesh.castShadow)).toEqual([true, true, true]);
   });
 
   it("draws a racer nobody got ready as nothing at all", () => {
@@ -484,18 +513,65 @@ describe("drawing the field", () => {
 describe("the karts' shadows", () => {
   const { low, medium, high } = QUALITY_PRESETS;
 
-  it("are soft ones for everybody where the sun casts none, for the racers alone where they are too many for real ones, and for nobody where all have real ones", () => {
-    expect([low, medium, high].map((quality) => softlyShadowed("milo", quality))).toEqual([true, false, false]);
-    expect([low, medium, high].map((quality) => softlyShadowed("skip", quality))).toEqual([true, true, false]);
+  /** Milo's kart, and so many racers one behind the other, a metre apart, the first a metre from the camera. */
+  const lined = (racers: number): DrawnKart[] =>
+    [0, ...Array.from({ length: racers }, (_, i) => i + 1)].map((z, i) => ({
+      driver: i === 0 ? "milo" : CUP_FIELD[i - 1],
+      place: { x: 0, y: 0, z, yaw: 0, pitch: 0, roll: 0 },
+      steer: 0,
+      front: 0,
+      rear: 0,
+      size: 1,
+      shadow: false,
+    }));
+  const eye = (z: number) => ({ x: 0, y: 0, z });
+  const real = (karts: DrawnKart[]) => karts.filter((kart) => kart.shadow).map((kart) => kart.place.z);
+  const upTo = (n: number) => Array.from({ length: n + 1 }, (_, i) => i);
+
+  it("are real for nobody on the lowest setting, for Milo alone on the middle one, and for him and the nearest racers on the highest", () => {
+    const karts = lined(60);
+    const near = new NearShadows();
+    near.cast(karts, eye(0), low);
+    expect(real(karts)).toEqual([]);
+    near.cast(karts, eye(0), medium);
+    expect(real(karts)).toEqual([0]);
+    near.cast(karts, eye(0), high);
+    expect(real(karts)).toEqual(upTo(REAL_SHADOWS.most));
+    // And back again, when a grown-up changes the setting.
+    near.cast(karts, eye(0), medium);
+    expect(real(karts)).toEqual([0]);
   });
 
-  it("are cast by Milo's wheels alone where the racers cast none, and every wheel is there again to be seen", () => {
+  it("are real for everybody where there are no more than that", () => {
+    const karts = lined(6);
+    new NearShadows().cast(karts, eye(0), high);
+    expect(real(karts)).toEqual(upTo(6));
+  });
+
+  it("go by where the camera is, and nobody's comes and goes as two race side by side about there", () => {
+    const karts = lined(100);
+    const near = new NearShadows();
+    near.cast(karts, eye(0), high);
+    let changes = 0;
+    let before = real(karts).join();
+    for (let frame = 0; frame < 40; frame++) {
+      near.cast(karts, eye(frame % 2), high);
+      if (real(karts).join() !== before) changes++;
+      before = real(karts).join();
+    }
+    expect(changes).toBeLessThanOrEqual(1);
+    near.cast(karts, eye(100), high);
+    expect(real(karts)).toEqual([0, ...Array.from({ length: REAL_SHADOWS.most }, (_, i) => 100 - REAL_SHADOWS.most + 1 + i)]);
+  });
+
+  it("are cast by just the wheels that have one, the first of them, and every wheel is there again to be seen", () => {
     const wheels = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), FIELD_ROOM.wheels);
-    const { onBeforeShadow, onAfterShadow } = MILOS_WHEELS_ALONE;
-    for (const count of [30, 2]) {
+    const { onBeforeShadow, onAfterShadow } = NEAR_WHEELS;
+    for (const [count, casting, shadowed] of [[30, 2, 2], [2, 2, 2], [60, 42, 42], [60, 0, 0], [4, 10, 4]]) {
       wheels.count = count;
+      shadowWheels(wheels, casting);
       onBeforeShadow(null, wheels);
-      expect(wheels.count).toBe(2);
+      expect(wheels.count).toBe(shadowed);
       onAfterShadow(null, wheels);
       expect(wheels.count).toBe(count);
     }

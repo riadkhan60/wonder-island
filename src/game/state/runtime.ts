@@ -115,6 +115,8 @@ export interface ShotRuntime {
   lookX: number;
   lookY: number;
   lookZ: number;
+  /** How much more than usual the lens takes in from top to bottom, in degrees, for something going fast; nothing if it is not said. */
+  wider?: number;
   /** Which way the camera looks on along the ground once it follows Milo again; the way he faces if nothing is said. */
   leaves?: number;
 }

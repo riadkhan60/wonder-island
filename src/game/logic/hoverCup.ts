@@ -24,6 +24,7 @@
  */
 import { createRng, randRange, shuffle } from "@/game/core/rng";
 import type { TrackNearest } from "@/game/world/track";
+import { closePace, closest, wantBehind } from "./closeBehind";
 import { HOVER, hopsOver, restingHover, stepHover, type Hover, type HoverEvent, type HoverInput, type HoverWorld } from "./hover";
 import { wrapYaw } from "./kart";
 
@@ -555,7 +556,7 @@ function raced(rival: HoverRival, self: number, seen: readonly (Seen | null)[], 
   if (strip >= 0 && strip !== racer.strip) boost = HOVER.boostTime;
 
   // How fast it would like to go, and which side of the road it would like to be on.
-  let wish = paceOf(rival, state) * (1 - HOVER_CUP.bendEase * Math.min(1, Math.abs(bend) * 16)) * (boost > 0 ? HOVER.boost : 1);
+  let wish = paceOf(rival, state, course) * (1 - HOVER_CUP.bendEase * Math.min(1, Math.abs(bend) * 16)) * (boost > 0 ? HOVER.boost : 1);
   let want = course.line(along + racer.speed * 0.3) + rival.lane;
   // In the water of the canal.
   if (!racer.airborne && racer.y < course.height(0) - 1) wish = Math.min(wish, HOVER.top * 0.62);
@@ -589,14 +590,17 @@ function raced(rival: HoverRival, self: number, seen: readonly (Seen | null)[], 
 }
 
 /** Its own pace, as it comes and goes, and as it waits for Milo or goes after him. */
-function paceOf(rival: HoverRival, state: HoverCupState): number {
+function paceOf(rival: HoverRival, state: HoverCupState, course: HoverCourse): number {
   if (rival.home !== null || state.phase === "finish") return HOVER.top;
   const { easeFrom, easeStep, easeOver, ease, hurryFrom, hurryOver, hurry, mood } = HOVER_CUP;
   // How far on it is from where it begins to ease off.
   const on = rival.far - state.milo.far - easeFrom + easeStep * rival.rank;
   const band = on > 0 ? 1 - ease * Math.min(1, on / easeOver) : 1 + hurry * clamp((-on - hurryFrom) / hurryOver, 0, 1);
   const now = 1 + mood * Math.sin(rival.sway + (state.clock * Math.PI * 2) / rival.every);
-  return HOVER.top * Math.min(1, rival.pace * band * now);
+  const pace = HOVER.top * Math.min(1, rival.pace * band * now);
+  // In the first round one of those behind him keeps close.
+  if (state.round > 1 || state.phase !== "race" || state.rivals[closest(state.milo.far, state.rivals.map((other) => other.far))] !== rival) return pace;
+  return closePace(pace, state.milo.far - rival.far, wantBehind(state.clock, state.laps * course.lap - state.milo.far), state.milo.racer.speed, HOVER.top * HOVER.boost);
 }
 
 /** A friend's racer set down where it is on the road, or in the air over it. */

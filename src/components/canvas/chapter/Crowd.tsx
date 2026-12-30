@@ -5,19 +5,17 @@ import type * as THREE from "three";
 import { runtime } from "@/game/state/runtime";
 import { lessMotion } from "../camera/CameraRig";
 import { CROWD_TOLERANCE, sightScale } from "../lib/detail";
-import { useQuality } from "../lib/useQuality";
 import { chapterView } from "./chapterView";
 import type { ChapterStock } from "./chapterWork";
 
 /** Everybody of the last chapter, wherever they are in this picture, in `most` triangles altogether. Comes last in its scene, so that it goes by where the camera is now. */
 export function Crowd({ stock, most }: { stock: ChapterStock; most: number }) {
-  const { tier } = useQuality();
   useFrame((three) => {
     const camera = three.camera as THREE.PerspectiveCamera;
     camera.updateMatrixWorld();
     stock.crowd.draw(chapterView.people, {
       camera,
-      sight: { scale: sightScale(three.gl.domElement.height, camera.fov), tolerance: CROWD_TOLERANCE[tier] },
+      sight: { scale: sightScale(three.size.height, camera.fov), tolerance: CROWD_TOLERANCE },
       most,
       now: runtime.time,
       calm: lessMotion?.matches ?? false,

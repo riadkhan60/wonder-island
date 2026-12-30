@@ -7,11 +7,16 @@
  * side gets a whoosh, a burst of speed that carries Milo past one more marmot.
  * So where Milo comes is simply how many calls a child followed.
  *
+ * The first round is one run down the hill, the second two and the third
+ * three, one straight after the other: over the line, back at the top and off
+ * again, with new calls each time.
+ *
  * There is no clock and nothing to lose. A sled that comes to a fork still in
  * the middle of the run slows down and waits for the child to choose, however
  * long that takes; the marmots, who pace themselves by Milo, wait too. Two
- * whooshes or more finish a round. Fewer, and everyone races again, with more
- * help to see which way is which, as often as a child likes.
+ * whooshes or more on the last run, or half of all there were, finish a round.
+ * Fewer, and everyone races again, a single run with more help to see which
+ * way is which, as often as a child likes.
  *
  * Milo rides the middle of the run and the marmots its outer lanes, so no two
  * sleds ever bump, and every sled keeps clear of the snowman, the rock and the
@@ -85,8 +90,11 @@ export const READY_WORDS = ["Ready…", "Steady…", "Go!"] as const;
 /** Seconds after the race is set up at which Yuki says each of her words. */
 const READY_AT = [0.5, 1.5, 2.5] as const;
 
-/** Whooshes that finish a round. */
+/** Whooshes that finish a round: so many on its last run. */
 export const PASS_WHOOSHES = 2;
+
+/** How many runs down the hill each round is; how long the sleds glide on over the line before the next, and how soon after that it is "Go!" again. */
+export const RUNS = { rounds: [1, 2, 3], glide: 1.7, off: 0.9 } as const;
 
 /**
  * The three marmots, in the order Milo passes them: each rides its own outer
@@ -128,7 +136,8 @@ export interface MarmotSled extends Sled {
   id: MarmotId;
 }
 
-export type RacePhase = "ready" | "race" | "finish" | "done";
+/** `again` is over the line of a run that is not the last: the sleds glide on for a moment. */
+export type RacePhase = "ready" | "race" | "again" | "finish" | "done";
 
 export interface RaceState {
   phase: RacePhase;
@@ -136,7 +145,13 @@ export interface RaceState {
   round: number;
   tries: number;
   cue: CueLevel;
-  /** Yuki's call for each fork. */
+  /** How many runs down the hill this race is, which one it is on, from 1, and the whooshes of those before. */
+  runs: number;
+  run: number;
+  before: number;
+  /** What the calls are drawn from. */
+  seed: number;
+  /** Yuki's call for each fork of this run. */
   calls: readonly Side[];
   /** Game time at which the phase began, and of the last step. */
   since: number;
@@ -180,7 +195,9 @@ export type RaceEvent =
   | { type: "missed"; fork: number; called: Side; taken: Side }
   /** Milo sled past a marmot. */
   | { type: "overtake"; marmot: MarmotId }
-  /** Milo crossed the finish line. */
+  /** Milo is over the line, and there are so many runs to come. */
+  | { type: "again"; left: number }
+  /** Milo crossed the finish line of the last run. */
   | { type: "finish"; placing: number; whooshes: number }
   /** Every sled has come to a stop. */
   | { type: "done"; placing: number; whooshes: number; passed: boolean };
@@ -203,11 +220,17 @@ export function raceCalls(seed: number, forks: number): Side[] {
 
 /** Sets up a race at the start gate: Milo in the middle, the marmots in their lanes beside him. */
 export function startRace(round: number, tries: number, seed: number, now: number, course: RaceCourse): RaceState {
+  const { rounds } = RUNS;
   return {
     phase: "ready",
     round,
     tries,
     cue: cueLevel(round, tries),
+    // Whoever has to have another go is not kept at it as long again.
+    runs: tries > 1 ? 1 : rounds[Math.max(0, Math.min(rounds.length, round) - 1)],
+    run: 1,
+    before: 0,
+    seed,
     calls: raceCalls(seed, course.forks.length),
     since: now,
     time: now,
@@ -227,17 +250,26 @@ export function startRace(round: number, tries: number, seed: number, now: numbe
   };
 }
 
+/** Back at the top of the hill for the next run, with new calls, and only "Go!" to wait for. */
+function nextRun(state: RaceState, now: number, course: RaceCourse): RaceState {
+  const { round, tries, runs, run, before, whooshes, seed } = state;
+  const top = startRace(round, tries, seed + 7919 * run, now, course);
+  const last = READY_AT.length - 1;
+  return { ...top, since: now - READY_AT[last] + RUNS.off, said: last, runs, run: run + 1, before: before + whooshes, seed };
+}
+
 /** Everyone races again, for the same round, with a little more help. */
 export function rematch(state: RaceState, seed: number, now: number, course: RaceCourse): RaceState {
   return startRace(state.round, state.tries + 1, seed, now, course);
 }
 
-/** How a race went: Milo's place, his whooshes, and whether they finish the round. */
+/** How a race went: Milo's place at the last line, his whooshes on all its runs, and whether they finish the round. */
 export function raceResult(state: RaceState): { whooshes: number; placing: number; passed: boolean } {
+  const whooshes = state.before + state.whooshes;
   return {
-    whooshes: state.whooshes,
+    whooshes,
     placing: MARMOTS.length + 1 - state.whooshes,
-    passed: state.whooshes >= Math.min(PASS_WHOOSHES, state.calls.length),
+    passed: state.whooshes >= Math.min(PASS_WHOOSHES, state.calls.length) || (state.runs > 1 && whooshes * 2 >= state.runs * state.calls.length),
   };
 }
 
@@ -316,6 +348,8 @@ function step(state: RaceState, t: number, dt: number, steer: number, course: Ra
     return { ...state, said, phase: "race", since: t };
   }
 
+  if (state.phase === "again" && t - state.since >= RUNS.glide) return nextRun(state, t, course);
+
   const s: RaceState = { ...state, milo: { ...state.milo } };
   const milo = s.milo;
   const fork = course.forks[s.next];
@@ -335,7 +369,7 @@ function step(state: RaceState, t: number, dt: number, steer: number, course: Ra
   let target = SLED.cruise + boost;
   if (holding) target = Math.min(target, Math.sqrt(2 * SLED.wait * Math.max(0, waitAt - milo.along)));
   const end = stopAt(course, null);
-  if (s.phase === "finish") target = Math.min(target, Math.sqrt(2 * SLED.brake * Math.max(0, end - milo.along)));
+  if (s.phase !== "race") target = Math.min(target, Math.sqrt(2 * SLED.brake * Math.max(0, end - milo.along)));
   milo.speed = milo.speed < target ? Math.min(target, milo.speed + (boost > 0 ? SLED.burst : SLED.accel) * dt) : target;
   const was = milo.along;
   milo.along = Math.min(end, milo.along + milo.speed * dt);
@@ -353,7 +387,7 @@ function step(state: RaceState, t: number, dt: number, steer: number, course: Ra
   } else if (!holding) {
     s.waiting = -1;
   }
-  if (s.phase === "finish" && end - milo.along < 1e-6) {
+  if (s.phase !== "race" && end - milo.along < 1e-6) {
     milo.along = end;
     milo.speed = 0;
   }
@@ -396,10 +430,16 @@ function step(state: RaceState, t: number, dt: number, steer: number, course: Ra
 
   // The finish line.
   if (s.phase === "race" && was < course.finish && milo.along >= course.finish) {
-    s.phase = "finish";
     s.since = t;
-    s.placing = MARMOTS.length + 1 - s.whooshes;
-    events.push({ type: "finish", placing: s.placing, whooshes: s.whooshes });
+    if (s.run < s.runs) {
+      s.phase = "again";
+      events.push({ type: "again", left: s.runs - s.run });
+    } else {
+      s.phase = "finish";
+      const { placing, whooshes } = raceResult(s);
+      s.placing = placing;
+      events.push({ type: "finish", placing, whooshes });
+    }
   }
 
   // The marmots pace themselves by Milo: each keeps to its place ahead of him or behind,
@@ -407,11 +447,11 @@ function step(state: RaceState, t: number, dt: number, steer: number, course: Ra
   let settled = milo.speed === 0 && milo.along >= end - 1e-6;
   s.marmots = state.marmots.map((marmot, index) => {
     const goal = stopAt(course, index);
-    const want = s.phase === "finish" ? goal : Math.min(goal, milo.along + slot(index, s.whooshes));
+    const want = s.phase !== "race" ? goal : Math.min(goal, milo.along + slot(index, s.whooshes));
     let speed = Math.max(0, Math.min(MARMOT_TOP, milo.speed + FOLLOW * (want - marmot.along)));
     speed = Math.min(speed, Math.sqrt(2 * SLED.brake * Math.max(0, goal - marmot.along)));
     let along = Math.min(goal, marmot.along + speed * dt);
-    if (s.phase === "finish" && settled && Math.abs(want - along) < 0.01) {
+    if (s.phase !== "race" && settled && Math.abs(want - along) < 0.01) {
       along = want;
       speed = 0;
     }

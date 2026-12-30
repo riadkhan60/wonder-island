@@ -16,6 +16,7 @@ import { CameraControls } from "./camera/CameraControls";
 import { CameraRig } from "./camera/CameraRig";
 import { ChapterScenes } from "./chapter/ChapterScenes";
 import { FriendColliders, Friends } from "./characters/Friends";
+import { ParkedVehicle } from "./characters/ParkedVehicle";
 import { LittleOnes } from "./characters/LittleOnes";
 import { Player } from "./characters/Player";
 import { Stars } from "./collectibles/Stars";
@@ -208,6 +209,7 @@ function WorldScene({ view }: { view: WorldView }) {
           <Signpost />
           <Balloon />
           <FriendColliders />
+          <ParkedVehicle />
           <JobColliders />
           <MusicBoxCollider />
           <Player />

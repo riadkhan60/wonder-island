@@ -17,6 +17,7 @@ import { endLine } from "@/game/logic/roundEnds";
 import { KART, type KartEvent } from "@/game/logic/kart";
 import type { ShimmerEvent } from "@/game/logic/dragonflyFlight";
 import type { Bell } from "@/game/logic/lambRoundUp";
+import { RUNS } from "@/game/logic/sledRace";
 import { CUP } from "@/game/logic/lapRace";
 import { MINIGAMES } from "@/game/logic/minigames";
 import {
@@ -264,6 +265,9 @@ function activitySounds(activity: ActivityEvent, game?: ActivityGame): Sound[] {
           return [["chirp", { rate: vary(0.08) }]];
         case "finish":
           return [["ding"]];
+        case "again":
+          // Over the line, and a soft whoosh as they are off to the top again.
+          return [["ding"], ["swish", { volume: 0.7 }, (RUNS.glide - 0.2) * 1000]];
         case "remind":
         case "wait":
         case "done":
