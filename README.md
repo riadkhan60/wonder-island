@@ -426,7 +426,7 @@ site of your own, and the folder when the game has to live somewhere that only t
 | The games played standing (Whistle Junction and the worlds after it) | The arrow keys to choose and `Space` to do it, in some with `Z` and `X` as well; each game shows its keys on a card | The buttons along the bottom of the screen, each with its name; a butterfly's squares, the cards, the stones and the banners are touched themselves |
 | Look around | Drag with the mouse, or `Z` and `X` | Drag on the picture |
 | Zoom | Mouse wheel | Pinch |
-| Pause | `Esc` or `P` | Pause button, top right |
+| Pause | `Esc` or `P` | Pause button, top right, or the phone's Back button |
 
 In the games, tap a piece and then tap where it belongs, or drag it there. Both work with a mouse
 and with a finger. On Breezy Peaks the games are steered instead: the sled turns for as long as an
@@ -486,7 +486,8 @@ In every world:
   Wonder Island) and a sticker book that shows what has been found in the world Milo is in and what
   is still waiting.
 - **Menus**: title screen, pause, settings (music, sounds, voice, picture quality, full screen), the
-  storybook, a page for grown-ups and a "start over" that asks first.
+  storybook, a page for grown-ups and a "start over" that asks first and puts the old adventure
+  aside, so that it can be brought back.
 - **Sound**: soft effects, a quiet music loop for each world, one for the wide sea, one for the
   party and one for Friendship Field, and optional spoken instructions for children who cannot read
   yet.
@@ -1610,8 +1611,22 @@ needed to finish them.
   and the pause card and the page for grown-ups say so instead of promising a save.
 - If a page cannot play the game's sounds, the game plays without them, and Settings shows the music
   and sound switches as off with a line that says so.
-- If the browser cannot start the 3D picture (WebGL is switched off or missing), the child sees a
-  calm card, "The island is still asleep", with a Try again button, instead of a blank page.
+- Nobody can lose the saved game by accident. "Start over" waits for a second of quiet before it
+  takes an answer, so a child who drums on the card starts nothing, and the old adventure is put
+  aside in the same save: a grown-up can change the two for each other at any time.
+- The game may be open in two tabs, as phones keep a forgotten one for weeks. A copy reads the save
+  again as soon as another has written it, and when somebody turns back to it, so an old one never
+  wipes out the stars of a newer one.
+- In the middle of the game the browser's Back, which two busy thumbs at the edge of a phone touch
+  all the time, pauses the game instead of leaving it. From the pause card or the title screen it
+  leaves, as anywhere else. Where the game stands inside another page, Back belongs to that page.
+- If the game cannot start, the child sees a calm card, "The island is still asleep", with a Try
+  again button, instead of a blank page. It asks a grown-up to look at the internet where the
+  game's code did not arrive, after it has been asked for four times within ten seconds, and at the
+  browser where the code came and could not run (WebGL is switched off or missing).
+- If a phone takes the picture away in the middle of the game, as it may when it runs short of
+  memory, and does not give it back within two and a half seconds, a card says "Where did the
+  island go?" and that the stars are safe, with one green button that brings it back.
 - No requests to other servers. The font and all sounds are served with the game. Spoken
   instructions only use voices that run on the device itself; browsers' online voices are skipped.
 
@@ -1799,6 +1814,14 @@ A few choices worth knowing about:
   can cover it. Each frame it is turned by how far the way to go is round from where the camera
   looks (`wayTurn` and `shotHeading` in `components/ui/play/actionPad.ts`), outside React, so
   straight up on the card is straight ahead on the screen.
+- **In a talk the camera stands at their side.** `logic/talkShot.ts` works out where, from how tall
+  the friend is, where its eyes are and how far it reaches to the back: both of them are seen from
+  their feet, just over the card with the words, to the top of their heads, neither stands before
+  the other, and each turns a little from the other towards the child, as actors on a stage do. On
+  an upright phone the camera goes further round behind Milo, and only then further away. The tests
+  look at every friend through it, on a phone held either way and a laptop, from as near and as far
+  as Milo can talk to them, and ask for both of their eyes, but where a long beak or a horn is
+  before one.
 - **The digger is the kart in a low gear, and the town's machines are plain maths.**
   `logic/vehicles.ts` says what there is to drive in each world, on which ground and in which
   gear: the kart in the canyon, in the town a digger whose go pedal is worth six tenths of the
@@ -2097,6 +2120,15 @@ The target is a mid-range Android phone.
   more than six times, but their shadows cost the same.
 - Almost everything is colored through vertex colors on a few shared, cheap (Lambert) materials,
   so the game uses only a handful of tiny generated textures.
+- The ground of every island is one mesh, and its footpaths, yards and beaches have crisp, slightly
+  ragged edges although its corners are about a meter apart: each corner knows what lies on top,
+  what shows where that is worn away, and how far inside such a place it is, and the edge between
+  the two is worked out for each pixel (`worlds/layers.ts`, `world/groundMaterial.ts`), with a
+  fine grain over it. That needs no texture, and works the same on every level of quality.
+- While the camera follows Milo, whatever stands within 2.6 meters of its lens is left out of the
+  picture, with a soft rim, and what stands before him further off gets a round window to see him
+  through. In a picture made for a game, where the camera looks at a stall or a board and not at
+  Milo, only the first 60 centimeters are left out.
 - The falling snow and the falling leaves are one draw call each: every flake or leaf is a point
   that the graphics chip moves by itself.
 - Sounds are synthesized by a script and stored as small MP3 files: 300 files, about 6.1 MB
@@ -2373,11 +2405,13 @@ The target is a mid-range Android phone.
   the first visit became no smaller, as the game's script then falls into twice as many pieces that
   compress less well.
 
-- **Auto** picks a level from what the device reports (touch screen, processor cores, memory). If
-  the frame rate stays low it steps down a level by itself, and Settings shows which level is in
-  use. The few seconds in which the racers of the Canyon Cup are got ready do not count, and neither
-  do the balloon's flights, when a whole island is put together behind the clouds. While the last
-  chapter gets its friends ready in the background it asks for fewer pictures a second.
+- **Auto** picks a level from what the device reports (touch screen, processor cores, memory).
+  iPhones keep their memory to themselves and name few cores, however many they have, so few cores
+  count as a sign of a weak phone only where the memory is named too. If the frame rate stays low it
+  steps down a level by itself, and Settings shows which level is in use. The few seconds in which
+  the racers of the Canyon Cup are got ready do not count, and neither do the balloon's flights,
+  when a whole island is put together behind the clouds. While the last chapter gets its friends
+  ready in the background it asks for fewer pictures a second.
 - The first visit to the Next.js build downloads about 4.9 MB compressed. The largest part is the
   sounds of all nineteen worlds and of the last chapter with the tune of the world Milo is in (about
   2.2 MB), then Three.js, React, the framework and the game itself (about 1,710 kB, of which the
@@ -2529,6 +2563,10 @@ The target is a mid-range Android phone.
   is left out, and the camera cuts from one kind of view to the next instead of gliding there.
   Otherwise it goes round Milo in an even curve and never turns the picture faster than 149 degrees
   a second as it does so.
+- With a keyboard Enter begins the game from the title screen, E presses the marked button on every
+  card, and whoever comes back to the pause card from one of its pages stands at that page's button.
+- Bigger letters, as somebody has set them in their browser for all pages, make everything on the
+  screen bigger, as far as the window has room for it.
 - Spoken instructions can be switched off, and sound and music have separate switches and volumes.
 - The page itself does not pinch-zoom, because pinching moves the game camera. Text is large
   throughout to make up for it.
