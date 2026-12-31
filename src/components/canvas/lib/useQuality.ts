@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import { create } from "zustand";
 import type { Destination } from "@/game/chapter/chapter";
 import {
   QUALITY_PRESETS,
@@ -12,21 +11,10 @@ import {
   type QualityTier,
 } from "@/game/config/quality";
 import type { ActivityGame } from "@/game/logic/activities";
+import { usePictureStore } from "@/game/state/pictureStore";
 import { useSettingsStore } from "@/game/state/settingsStore";
 
 const TIERS: readonly QualityTier[] = ["low", "medium", "high"];
-
-interface PerformanceState {
-  /** How many tiers "auto" has stepped down because the device was struggling. */
-  drop: number;
-  stepDown: () => void;
-}
-
-/** Remembers when automatic quality had to lower itself during this visit. */
-export const usePerformanceStore = create<PerformanceState>()((set) => ({
-  drop: 0,
-  stepDown: () => set((state) => ({ drop: Math.min(TIERS.length - 1, state.drop + 1) })),
-}));
 
 /**
  * Whether the frame rate is watched. While the balloon flies it is not: behind
@@ -56,7 +44,7 @@ export function slowFramesCount(now: number, game: ActivityGame | null): boolean
 /** The graphics preset in use right now. */
 export function useQuality(): QualityPreset {
   const setting = useSettingsStore((state) => state.quality);
-  const drop = usePerformanceStore((state) => state.drop);
+  const drop = usePictureStore((state) => state.drop);
   return useMemo(() => {
     if (setting !== "auto") return QUALITY_PRESETS[setting];
     const detected = TIERS.indexOf(detectQualityTier(readDeviceHints()));

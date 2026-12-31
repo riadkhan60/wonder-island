@@ -1,17 +1,35 @@
-import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { soundUrl, toDataAddress } from "./soundFiles";
+import nextConfig from "../../../next.config";
+import { SOUNDS_ARE, soundFile, soundUrl, toDataAddress } from "./soundFiles";
 
 describe("where the sound files are", () => {
   it("addresses a sound relative to the page, so the game also plays from a sub-folder or inside another page", () => {
-    expect(soundUrl("star")).toBe("audio/star.mp3");
-    expect(soundUrl("music")).toBe("audio/music.mp3");
+    expect(soundUrl("star")).toBe(`audio/star.mp3?v=${SOUNDS_ARE}`);
+    expect(soundUrl("music")).toBe(`audio/music.mp3?v=${SOUNDS_ARE}`);
   });
 
   it("points at a file that ships with the game", () => {
-    expect(existsSync(join(process.cwd(), "public", soundUrl("star")))).toBe(true);
-    expect(existsSync(join(process.cwd(), "public", soundUrl("music")))).toBe(true);
+    expect(existsSync(join(process.cwd(), "public", soundFile("star")))).toBe(true);
+    expect(existsSync(join(process.cwd(), "public", soundFile("music")))).toBe(true);
+  });
+});
+
+// A browser that keeps a file for good would play an old tune by the new one's loop.
+describe("a sound that a browser has fetched before", () => {
+  it("is kept, and not asked for again on the next visit", async () => {
+    const [{ source, headers }] = await nextConfig.headers!();
+    expect(source).toBe("/audio/:path*");
+    expect(headers).toEqual([{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }]);
+  });
+
+  it("has another address as soon as any sound has changed: SOUNDS_ARE is the beginning of a sum over all the files", () => {
+    const folder = join(process.cwd(), "public/audio");
+    const sum = createHash("sha256");
+    for (const name of readdirSync(folder).sort()) sum.update(name).update(readFileSync(join(folder, name)));
+    expect(SOUNDS_ARE).toBe(sum.digest("hex").slice(0, 8));
   });
 });
 

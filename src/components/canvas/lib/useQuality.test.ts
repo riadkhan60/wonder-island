@@ -1,7 +1,38 @@
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { QUALITY_PRESETS } from "@/game/config/quality";
 import { startActivity, type ActivityGame } from "@/game/logic/activities";
 import { ACTION_GAMES, WORLD_IDS } from "@/game/world/types";
-import { isWatched, slowFramesCount, tooFewFrames } from "./useQuality";
+import { isWatched, slowFramesCount, tooFewFrames, useQuality } from "./useQuality";
+
+/** How far the picture has been stepped down on this device. */
+const kept = vi.hoisted(() => ({ drop: 0 }));
+vi.mock("@/game/state/pictureStore", () => ({ usePictureStore: (choose: (state: typeof kept) => unknown) => choose(kept) }));
+
+describe("the picture, while its quality sets itself", () => {
+  afterEach(() => {
+    kept.drop = 0;
+    vi.unstubAllGlobals();
+  });
+
+  const Preset = () => createElement("i", null, JSON.stringify(useQuality()));
+  const shown = () => JSON.parse(renderToStaticMarkup(createElement(Preset)).replace(/<[^>]*>/g, "").replaceAll("&quot;", '"')) as unknown;
+
+  it("is as good as the device looks, one step lower for each time it could not keep up, and never lower than low", () => {
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal("navigator", { hardwareConcurrency: 16, deviceMemory: 16 });
+    expect(shown()).toEqual(QUALITY_PRESETS.high);
+    kept.drop = 1;
+    expect(shown()).toEqual(QUALITY_PRESETS.medium);
+    kept.drop = 2;
+    expect(shown()).toEqual(QUALITY_PRESETS.low);
+    // A phone that begins at medium.
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+    vi.stubGlobal("navigator", { hardwareConcurrency: 8, deviceMemory: 8 });
+    expect(shown()).toEqual(QUALITY_PRESETS.low);
+  });
+});
 
 describe("the frame rate", () => {
   it("is watched only while picture quality sets itself and can still go down", () => {

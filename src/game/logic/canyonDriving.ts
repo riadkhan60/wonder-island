@@ -4,6 +4,7 @@
  * circuit a kart is. The kart's own rules know nothing of the canyon; this
  * is where the two meet.
  */
+import { once, sameBut } from "@/game/core/once";
 import { solids } from "@/game/world/clearance";
 import { CIRCUIT_TRACK, GATE_OFFSETS, GATE_ROWS, GRID, HOME_SLOTS, LAP_LENGTH, LAP_MARKS, roadSpot } from "@/game/world/canyon/circuit";
 import { WORLD } from "@/game/world/canyon/config";
@@ -45,6 +46,7 @@ function standing(): Round[] {
     ...FLAGS.map((flag) => ({ x: flag.x, z: flag.z, reach: POLE_REACH })),
   ];
 }
+const obstacles = once(standing);
 
 /** The canyon's ground and everything that stands on it. */
 export const CANYON_ROADS: KartWorld = {
@@ -52,12 +54,19 @@ export const CANYON_ROADS: KartWorld = {
   ground: terrainHeight,
   surface: drivingSurface,
   deepWater: WORLD.deepWaterLimit,
-  obstacles: standing(),
+  get obstacles() {
+    return obstacles();
+  },
 };
 
 /** The same ground with more things to bump into: the other karts in a race, or the pieces of a game. */
 export function withRounds(world: KartWorld, more: readonly Round[]): KartWorld {
-  return { ...world, obstacles: [...world.obstacles, ...more] };
+  const all = once(() => [...world.obstacles, ...more]);
+  return sameBut(world, {
+    get obstacles() {
+      return all();
+    },
+  });
 }
 
 /** Where Milo's kart waits when nobody is driving it: in its bay beside the garage, pointing along the pit lane. */

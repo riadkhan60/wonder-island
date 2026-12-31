@@ -39,7 +39,7 @@ import { gameEvents } from "@/game/state/events";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
-import { isAirfieldGame, isFunfairGame, type GardenGameId, type JobKind, type Surface } from "@/game/world/types";
+import { isAirfieldGame, isFunfairGame, type GardenGameId, type Surface } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { BUFFERS_LINE } from "@/game/logic/railwayWords";
 import { engineSounds, railwaySounds, steamSound } from "./railwaySounds";
@@ -52,31 +52,9 @@ import { answersFairCall, ballRoll, fairSounds, fairTurn, rideSounds, settlesFai
 import { airfieldSounds, airfieldTurn, answersAirfieldCall, CALLED_DOWN, chuteSounds, heardFrom, JUMPS_OUT, planeHum, planeSounds, settlesAirfieldCall } from "./airfieldSounds";
 import { EVERYBODY_HOPS, isDone, partySounds, partyTurn, seaSounds, seaTurn, Sleepers, type ChapterTurn } from "./chapterSounds";
 import { feetSound, fieldSounds, fieldTurn, Naps } from "./fieldSounds";
+import { JOB_SOUNDS, nearbySounds } from "./nearby";
 import { voice } from "./voice";
 import { GREETINGS, LAMB, PEEPS, storyVoice, voiceOf } from "./voices";
-
-/** Each helping job sounds like its work, and every one of them ends in a little sparkle. */
-const JOB_SOUNDS: Record<JobKind, SfxId> = {
-  water: "pour",
-  light: "glow",
-  build: "pat",
-  plant: "sprout",
-  dig: "dig",
-  fill: "glug",
-  hang: "tweet",
-  launch: "liftoff",
-  wake: "pearl",
-  fly: "flutter",
-  raise: "hoist",
-  paint: "brush",
-  polish: "polish",
-  mend: "mend",
-  prop: "twine",
-  wind: "windup",
-  open: "shutters",
-  pump: "inflate",
-  spin: "pinwheel",
-};
 
 const TUNES: Record<Destination, MusicId> = {
   forest: "music",
@@ -1080,10 +1058,16 @@ export function connectAudio(): () => void {
   /** Something found is cheered at once; during a game it is a quick word, which waits its turn behind the friends' words. */
   const cheer = (line: string) => (inActionGame() ? turns.say(line, "word") : voice.speak(line));
 
-  /** The tune of where Milo is. As the balloon sets him down the world changes first, and then the chapter: while it is under way, it is the tune of where it takes him. */
+  /**
+   * The tune of where Milo is, and what else is heard there, for as long as sounds are still on their way. As the
+   * balloon sets him down the world changes first, and then the chapter: while it is under way, it is all of where
+   * it takes him.
+   */
   const tune = () => {
     const { flight, chapter } = useGameStore.getState();
-    audio.setMusic(TUNES[flight ?? whereIs(useProgressStore.getState().world, chapter)]);
+    const place = flight ?? whereIs(useProgressStore.getState().world, chapter);
+    audio.setMusic(TUNES[place]);
+    audio.setNearby(nearbySounds(place));
   };
   // Under the sea a push off the sand is a paddle like any other: a swish of bubbles, not a boing.
   const hop = () => {

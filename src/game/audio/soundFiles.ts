@@ -1,11 +1,20 @@
 /**
- * Where a sound file lives. The address is relative to the page on purpose: the
- * game also has to play from a sub-folder and inside another page, where
- * "/audio/…" would point elsewhere.
+ * The beginning of a sum over all the sound files. It stands behind the
+ * address of each of them, so a browser may keep them for good (see
+ * `next.config.ts`): as soon as any sound changes they all have new
+ * addresses. When it has to be changed, `soundFiles.test.ts` says to what.
  */
-export function soundUrl(name: string): string {
-  return `audio/${name}.mp3`;
-}
+export const SOUNDS_ARE = "125c7bee";
+
+/** A sound's own file, from the public folder on. */
+export const soundFile = (name: string): string => `audio/${name}.mp3`;
+
+/**
+ * Where a sound is fetched from. The address is relative to the page on
+ * purpose: the game also has to play from a sub-folder and inside another
+ * page, where "/audio/…" would point elsewhere.
+ */
+export const soundUrl = (name: string): string => `${soundFile(name)}?v=${SOUNDS_ARE}`;
 
 /**
  * A sound written out as an address that holds the sound itself. Players are

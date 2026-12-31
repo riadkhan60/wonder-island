@@ -4,7 +4,7 @@ import { WakingUp } from "./ui/VeilParts";
 export function LoadingScreen() {
   return (
     <div className="veil" role="status">
-      <WakingUp />
+      <WakingUp done="page" />
     </div>
   );
 }

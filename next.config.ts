@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
+  // The sounds are kept once they have been fetched: their addresses change with them (see src/game/audio/soundFiles.ts).
+  headers: () => [{ source: "/audio/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }],
   turbopack: {
     rules: {
       "*.css": {

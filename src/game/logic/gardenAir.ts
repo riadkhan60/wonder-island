@@ -2,6 +2,7 @@
  * The air of Dewdrop Garden, as Shimmer flies it: what lies below her, how
  * far out she may go, and every stem, petal and pot that is in her way.
  */
+import { once } from "@/game/core/once";
 import {
   BALLOON,
   BRIDGES,
@@ -63,6 +64,7 @@ function gardenRounds(): AirRound[] {
     { x: BALLOON.x, z: BALLOON.z, radius: BALLOON.radius, bottom: BALLOON.y + ENVELOPE.bottom, top: BALLOON.y + ENVELOPE.top },
   ];
 }
+const rounds = once(gardenRounds);
 
 /** Steepest ground Milo is set down on, in degrees. */
 const LEVEL_ENOUGH = 28;
@@ -95,6 +97,8 @@ export const GARDEN_AIR: AirWorld = {
   standing: (x, z) => onTop(x, z) ?? onLand(x, z),
   // A little way out over the sea, so the garden can be seen from there.
   edge: (x, z) => coastRadius(Math.atan2(z, x)) + 12,
-  rounds: gardenRounds(),
+  get rounds() {
+    return rounds();
+  },
   landings: LANDING_LEAVES,
 };

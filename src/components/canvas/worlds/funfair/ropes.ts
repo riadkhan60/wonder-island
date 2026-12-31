@@ -8,6 +8,7 @@
  */
 import * as THREE from "three";
 import { clamp } from "@/game/core/math";
+import { once } from "@/game/core/once";
 import { FORK, fromStart, ROPE_OUT } from "@/game/logic/fairSite";
 import { nearestOnRun, nearestOnWay, RUN_TRACK, runHalf, trackOf, type RunWay } from "@/game/world/funfair/run";
 import { poseAt } from "@/game/world/track";
@@ -212,12 +213,12 @@ export function buildRope(): THREE.BufferGeometry {
 // ---------------------------------------------------------------------------
 
 /** On the tip of the bank between the two ways, looking at whoever comes. */
-export const FORK_SIGN: Point3 & { yaw: number } = (() => {
+export const forkSign = once((): Point3 & { yaw: number } => {
   const [run, short] = [beside("run", 1, FORK.in + 22), beside("short", -1, 22)];
   const [x, z] = [(run.x + short.x) / 2, (run.z + short.z) / 2];
   const coming = poseAt(RUN_TRACK, FORK.in - 12);
   return { x, y: getWorld("funfair").groundHeight(x, z), z, yaw: Math.atan2(coming.x - x, coming.z - z) };
-})();
+});
 
 /** A flat board with corners in the order they come round it, a little bigger behind in cream. */
 function board(points: readonly [number, number][], colour: string): THREE.BufferGeometry[] {

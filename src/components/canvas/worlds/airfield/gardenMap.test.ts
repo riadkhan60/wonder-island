@@ -13,7 +13,7 @@ import { MILO } from "../../lib/palette";
 import { simplifierReady } from "../../lib/simplify";
 import { AnimalBatch, buildCoast, buildFill, buildLight, buildName, buildPlate, COAST, linesOf, lyingOf, NAME, nameCard, PLATE, poseOf } from "./gardenMap";
 import { buildAnimal, farAnimalSteps, HEDGE_FAR } from "./hedges";
-import { BORDER, toEdge } from "./worldGarden";
+import { border, toEdge } from "./worldGarden";
 import { GARDEN, MARK_FRAME, PAINT, PLATE_COAT } from "./palette";
 
 const IDS = CONTINENTS.map((c) => c.id);
@@ -23,7 +23,7 @@ const animals = HEDGE_ANIMALS.map((spec) => {
 });
 const posed = ({ spec, figure, lying }: (typeof animals)[number], share: number) => figure.clone().applyMatrix4(poseOf(spec, lying, share, new THREE.Matrix4()));
 /** How high the flowers along the coasts reach. */
-const FLOWERS = Math.max(...BORDER.map(({ y, scale }) => y + 0.3 * scale));
+const FLOWERS = Math.max(...border().map(({ y, scale }) => y + 0.3 * scale));
 
 describe("the plate an animal lies on", () => {
   it("is round and pale with a dark rim, stands over the flowers, and lets a parcel pass over it", () => {

@@ -8,6 +8,7 @@
  * game starts: it takes the island's trees, and growing those takes a moment
  * that nobody should wait for who is on another island.
  */
+import { once } from "@/game/core/once";
 import { WORLD } from "@/game/world/airfield/config";
 import {
   BALLOON,
@@ -46,12 +47,6 @@ import { getWorld } from "@/game/world/worlds";
 import type { PlaneBay, PlaneField } from "./freePlane";
 import type { KartWorld, Round } from "./kart";
 import { parkedPlane, type AirRound, type AirSpace, type Hall, type Plane } from "./plane";
-
-/** Something that is made when it is first asked for, and kept. */
-function once<T>(make: () => T): () => T {
-  let made: T | undefined;
-  return () => (made ??= make());
-}
 
 /** The height of the ground as it is drawn, so that she touches just what a child sees her touch. */
 const drawnGround = (x: number, z: number) => getWorld("airfield").groundHeight(x, z);

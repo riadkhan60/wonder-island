@@ -4,6 +4,7 @@
  * ball is. The ball's own rules know nothing of the fair; this is where the
  * two meet.
  */
+import { once, sameBut } from "@/game/core/once";
 import { solids } from "@/game/world/clearance";
 import { WORLD } from "@/game/world/funfair/config";
 import {
@@ -60,6 +61,7 @@ function standing(): Round[] {
     ...CHIMES.map((lantern) => ({ x: lantern.x, z: lantern.z, reach: lantern.radius })),
   ];
 }
+const obstacles = once(standing);
 
 /** How far round the run the short way leaves it, and how far round it joins it again. */
 export const FORK = {
@@ -107,7 +109,9 @@ export const FAIR_GROUND: BallWorld = {
     return onRun(x, z) && nearestOnRun(x, z)!.way === "run" ? "road" : "sand";
   },
   deepWater: WORLD.deepWaterLimit,
-  obstacles: standing(),
+  get obstacles() {
+    return obstacles();
+  },
   /** Whichever way round he is going, he goes on that way. */
   channel(x, z, yaw, ahead) {
     const at = nearestOnRun(x, z);
@@ -147,8 +151,7 @@ function betweenRopes(shut: boolean): Raceway {
     const at = by && by.distance <= runHalf(by.way, by.along) ? by : find(x, z);
     return at && alongTheRun(x, z, at, 1, ahead);
   };
-  const waiting: BallWorld = {
-    ...FAIR_GROUND,
+  const waiting = sameBut(FAIR_GROUND, {
     // Nothing stands between the ropes.
     obstacles: [],
     channel: lead(),
@@ -159,7 +162,7 @@ function betweenRopes(shut: boolean): Raceway {
       const middle = poseAt(trackOf(at.way), at.along);
       return { outX: (x - middle.x) / at.distance, outZ: (z - middle.z) / at.distance, past };
     },
-  };
+  });
   const world: BallWorld = {
     ...waiting,
     heading(x, z) {

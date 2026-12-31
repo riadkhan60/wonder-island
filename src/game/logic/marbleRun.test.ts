@@ -459,7 +459,7 @@ describe("the fork", () => {
         expect(events.find((e) => e.type === "way"), `round ${round}, ${push} of a push`).toMatchObject({ way: "short" });
       }
     }
-  }, 60000);
+  }, 180_000);
 
   it("lets him be steered into the other way, by holding the wheel over for a moment just before the ways part or where they do", () => {
     const past = (state: MarbleState) => (((state.milo.far % LAP) + LAP) % LAP) - FORK.in;

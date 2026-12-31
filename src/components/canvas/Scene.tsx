@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { registerDebugView } from "@/game/debug/debugBridge";
 import { useGameStore } from "@/game/state/gameStore";
+import { usePictureStore } from "@/game/state/pictureStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { useSettingsStore } from "@/game/state/settingsStore";
@@ -27,7 +28,7 @@ import { hasWorked } from "./lib/background";
 import { FRAME } from "./lib/frameOrder";
 import { sharedUniforms } from "./lib/materials";
 import { SceneWorldProvider } from "./lib/sceneWorld";
-import { isWatched, slowFramesCount, tooFewFrames, usePerformanceStore, useQuality } from "./lib/useQuality";
+import { isWatched, slowFramesCount, tooFewFrames, useQuality } from "./lib/useQuality";
 import { MinigameStage } from "./minigames/MinigameStage";
 import { Balloon } from "./world/Balloon";
 import { Chimes } from "./world/Chimes";
@@ -67,19 +68,20 @@ const WATCHED_MS = 3500;
 
 /**
  * While picture quality is on "auto", watches the frame rate and steps down a
- * tier when the device cannot keep up. It never steps back up by itself, so
- * the picture does not flicker between two looks.
+ * tier when the device cannot keep up. It never steps back up during a visit,
+ * so the picture does not flicker between two looks; `pictureStore.ts` keeps
+ * it for the next ones.
  */
 function AutoQuality() {
   const setting = useSettingsStore((state) => state.quality);
-  const drop = usePerformanceStore((state) => state.drop);
+  const drop = usePictureStore((state) => state.drop);
   const flight = useGameStore((state) => state.flight);
   if (!isWatched(setting, drop, flight)) return null;
   return (
     <PerformanceMonitor
       bounds={() => [tooFewFrames(hasWorked(WATCHED_MS)), 60]}
       onDecline={() => {
-        if (slowFramesCount(runtime.time, useGameStore.getState().activity?.game ?? null)) usePerformanceStore.getState().stepDown();
+        if (slowFramesCount(runtime.time, useGameStore.getState().activity?.game ?? null)) usePictureStore.getState().stepDown();
       }}
     />
   );

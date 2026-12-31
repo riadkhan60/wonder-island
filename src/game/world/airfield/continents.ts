@@ -139,12 +139,13 @@ interface Lawn {
 function middleOf(outline: readonly Point2[]): Point2 {
   const xs = outline.map((p) => p.x);
   const zs = outline.map((p) => p.z);
+  const [west, east, north, south] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
   let best = { x: xs[0], z: zs[0] };
   let room = -1;
   for (let i = 1; i < 40; i++) {
     for (let j = 1; j < 40; j++) {
-      const x = Math.min(...xs) + ((Math.max(...xs) - Math.min(...xs)) * i) / 40;
-      const z = Math.min(...zs) + ((Math.max(...zs) - Math.min(...zs)) * j) / 40;
+      const x = west + ((east - west) * i) / 40;
+      const z = north + ((south - north) * j) / 40;
       const d = inside(outline, x, z) ? edgeDistance(outline, x, z) : -1;
       if (d > room) [best, room] = [{ x, z }, d];
     }

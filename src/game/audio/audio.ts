@@ -683,7 +683,7 @@ const PLACE_LEVEL = 0.26;
 /** How long it takes to get as loud as it should be, or to fade away: longer than it is from one look at where Milo is to the next, so that it swells evenly. */
 const PLACE_FADE_MS = 700;
 
-type SoundName = SfxId | MusicId | EngineId | PlaceId;
+export type SoundName = SfxId | MusicId | EngineId | PlaceId;
 
 const isMusic = (name: SoundName): name is MusicId => name in MUSIC_LOOPS;
 const isEngine = (name: SoundName): name is EngineId => (ENGINES as readonly SoundName[]).includes(name);
@@ -708,6 +708,27 @@ const EACH_COUNTS: ReadonlySet<SfxId> = new Set<SfxId>([
   ...(["tap", "pick", "click", "flick", "dab", "twist", "clip", "card"] as const),
   ...(["step", "crunch", "sand", "rustle", "hoof", "hoofcanter", "hoofgallop", "paddle"] as const),
 ]);
+
+/**
+ * What is heard on every island, and so is asked for before all the other
+ * effects: a finger's tap first, then what Milo does by himself, what he
+ * finds, and what every game sounds like.
+ */
+export const HEARD_EVERYWHERE: readonly SfxId[] = [
+  ...(["tap", "jump", "land", "step", "sand", "crunch", "rustle", "splash"] as const),
+  ...(["star", "gem", "chime", "bounce", "peep", "whoosh"] as const),
+  ...(["pick", "correct", "tryagain", "win", "levelup"] as const),
+];
+
+/**
+ * So many sound files are on their way at the same time. On a slow line what
+ * is asked for all at once arrives all at once, at the end; but a phone that is
+ * busy building the island gets round to asking for more only now and then, and
+ * the line must not stand still meanwhile. A tune is as big as some thirty of
+ * the others: so many of them are asked for with it, and hardly any more until
+ * it is here, or it would never be.
+ */
+const AT_ONCE = { most: 48, withTune: 24, besideTune: 2 } as const;
 
 const MUSIC_LEVEL = 0.55;
 /** How much of that is left while a story is read, and how long it takes to get softer or louder. */
@@ -759,8 +780,8 @@ interface PlayerOptions {
 
 /** What the sound needs from the browser. The tests hand in a stand-in. */
 export interface AudioBrowser {
-  /** A sound file as a data address, or null where this page cannot read it. */
-  read(url: string): Promise<string | null>;
+  /** A sound file as a data address, or null where this page cannot read it. One that is not wanted just now lets the game's code go first. */
+  read(url: string, wantedNow: boolean): Promise<string | null>;
   /** A player for a sound held as data, or null where the browser has no Web Audio engine. */
   createPlayer(data: string, options?: PlayerOptions): Player | null;
   /** Silences or restores everything at once. */
@@ -768,9 +789,9 @@ export interface AudioBrowser {
 }
 
 const webBrowser: AudioBrowser = {
-  async read(url) {
+  async read(url, wantedNow) {
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, { priority: wantedNow ? "auto" : "low" });
       if (!response.ok) return null;
       return toDataAddress(new Uint8Array(await response.arrayBuffer()));
     } catch {
@@ -794,10 +815,11 @@ const webBrowser: AudioBrowser = {
 
 /**
  * Plays the game's sounds. The effects and the engines are all read at the
- * start and held ready, so that each is heard the moment it is wanted. The
- * worlds' tunes are most of all there is to read, and half a minute of music
- * takes some five megabytes unpacked, so a tune is read when Milo first comes
- * to its world and only the one of the world he is in is held ready.
+ * start and held ready, so that each is heard the moment it is wanted: those
+ * first that will be wanted first. The worlds' tunes are most of all there is
+ * to read, and half a minute of music takes some five megabytes unpacked, so
+ * a tune is read when Milo first comes to its world and only the one of the
+ * world he is in is held ready.
  */
 export class AudioManager {
   private readonly browser: AudioBrowser;
@@ -808,6 +830,12 @@ export class AudioManager {
   private players = new Map<SoundName, Player>();
   /** The files that are being read. */
   private reading = new Set<SoundName>();
+  /** How many have been asked for since a tune was. */
+  private sinceTune = 0;
+  /** Those that will be asked for as soon as others have come, in this order. */
+  private queue: SoundName[] = [];
+  /** What is heard on the island where Milo is, or is on his way to. */
+  private nearby: readonly SoundName[] = [];
   /** Asks again for a tune that could not be read. */
   private again: ReturnType<typeof setTimeout> | undefined;
   private prepared = false;
@@ -877,8 +905,10 @@ export class AudioManager {
   prepare(): void {
     if (this.prepared) return;
     this.prepared = true;
-    for (const name of SOUND_NAMES) if (!isMusic(name)) this.read(name);
+    const inOrder = new Set<SoundName>([...HEARD_EVERYWHERE, ...this.nearby, ...SOUND_NAMES]);
+    this.queue = [...inOrder].filter((name) => !isMusic(name) && !this.data.has(name));
     this.readTune();
+    this.readOn();
   }
 
   /** Makes the players, at the first touch of the page. Safe to call more than once. */
@@ -892,9 +922,9 @@ export class AudioManager {
 
   play(id: SfxId, options: PlayOptions = {}): void {
     if (!this.settings.soundOn || this.settings.sound <= 0) return;
-    // Not here yet, or no sound on this page at all: an effect that would come late is better left out.
+    // Not here yet, or no sound on this page at all: an effect that would come late is better left out, but it is here for the next time.
     const player = this.players.get(id);
-    if (!player) return;
+    if (!player) return this.askNow(id);
     if (!options.each && !EACH_COUNTS.has(id)) {
       const now = this.clock();
       if (now - (this.began.get(id) ?? -Infinity) < SAME_AGAIN_MS) return;
@@ -947,6 +977,12 @@ export class AudioManager {
     this.syncMusic();
   }
 
+  /** What is heard on the island where Milo is, or is on his way to: it is asked for before what is only heard elsewhere. */
+  setNearby(sounds: readonly SoundName[]): void {
+    this.nearby = sounds;
+    this.askFirst(sounds);
+  }
+
   /** Hums the kart's engine as fast and as loud as asked, the same hum from one call to the next, or stops it with null. */
   setEngine(engine: EngineSound | null): void {
     this.engineWanted = engine;
@@ -973,11 +1009,13 @@ export class AudioManager {
     this.browser.mute(suspended);
   }
 
-  private read(name: SoundName): void {
+  private read(name: SoundName, wantedNow = false): void {
     if (this.data.has(name) || this.reading.has(name)) return;
     this.reading.add(name);
-    void this.browser.read(soundUrl(name)).then((data) => {
+    this.sinceTune = isMusic(name) ? 0 : this.sinceTune + 1;
+    void this.browser.read(soundUrl(name), wantedNow).then((data) => {
       this.reading.delete(name);
+      this.readOn();
       if (this.reading.size === 0) this.settled = true;
       if (data !== null) this.hold(name, data);
       else {
@@ -987,9 +1025,36 @@ export class AudioManager {
     });
   }
 
+  /** Asks for this one there and then, if it has not been asked for yet: it would be heard now. */
+  private askNow(name: SoundName): void {
+    const place = this.queue.indexOf(name);
+    if (place < 0) return;
+    this.queue.splice(place, 1);
+    this.read(name, true);
+  }
+
+  /** Lets these come next, of those that have not been asked for yet. */
+  private askFirst(names: readonly SoundName[]): void {
+    if (this.queue.length === 0) return;
+    const waiting = new Set(this.queue);
+    this.queue = [...new Set([...names.filter((name) => waiting.has(name)), ...this.queue])];
+  }
+
+  /** Asks for the next files, as many as may be on their way now. */
+  private readOn(): void {
+    while (this.queue.length > 0 && this.mayAsk()) this.read(this.queue.shift()!);
+  }
+
+  /** Whether one more may be on its way. */
+  private mayAsk(): boolean {
+    const { size } = this.reading;
+    if (!this.reading.has(this.tune)) return size < AT_ONCE.most;
+    return size - 1 < AT_ONCE.besideTune || (this.sinceTune < AT_ONCE.withTune && size < AT_ONCE.most);
+  }
+
   /** Reads the tune of the world Milo is in, unless the music is switched off. */
   private readTune(): void {
-    if (this.prepared && this.musicVolume() > 0) this.read(this.tune);
+    if (this.prepared && this.musicVolume() > 0) this.read(this.tune, true);
   }
 
   /**
@@ -1057,8 +1122,9 @@ export class AudioManager {
       this.engineHum = null;
     }
     const player = this.players.get(id);
+    if (wanted === null) return;
     // Not here yet: this runs again when its sound arrives.
-    if (wanted === null || !player) return;
+    if (!player) return this.askNow(id);
     this.engineHum ??= { id, playing: player.play("loop") };
     player.volume(ENGINE_LEVEL * this.settings.sound * wanted.volume, this.engineHum.playing);
     player.rate(wanted.rate, this.engineHum.playing);
@@ -1066,6 +1132,7 @@ export class AudioManager {
 
   private syncPlaces(): void {
     const wanted = this.settings.soundOn && this.settings.sound > 0 ? this.placeWanted : null;
+    if (wanted && !this.players.has(wanted.id)) this.askNow(wanted.id);
     for (const id of PLACE_IDS) {
       const player = this.players.get(id);
       // Not here yet, or still being unpacked: this runs again when it is.

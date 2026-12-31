@@ -1,7 +1,8 @@
 /*
  * The veil over the island: while it wakes up, and while the balloon is on its
  * way to another. The browser has much else to do then, so nothing on it moves
- * but what can be moved without it: `translate`, `rotate` and `opacity`.
+ * but what can be moved without it: `translate`, `rotate`, `scale` and
+ * `opacity`.
  */
 
 @layer components {
@@ -47,8 +48,13 @@
   .veil__text {
     margin: 0;
     color: var(--color-ink-soft);
-    font-size: 1.35rem;
+    font-size: clamp(1.35rem, 3.4vmin, 2.4rem);
     font-weight: 500;
+  }
+
+  /* No cloud drifts past in front of what is to be read. */
+  .veil > .veil__text {
+    position: relative;
   }
 
   .veil__text--problem {
@@ -61,6 +67,71 @@
     position: relative;
     margin-block-end: 1rem;
     font-size: clamp(3.4rem, min(22vmin, 17vw), 9rem);
+  }
+
+  /* ------------------------------------------------------------------------
+   * How far it has come: a star for the page, one for the game, one for the island
+   * --------------------------------------------------------------------- */
+  .veil__steps {
+    position: relative;
+    display: flex;
+    gap: clamp(0.4rem, 2vmin, 1rem);
+    margin-block-end: 0.2rem;
+  }
+
+  .veil__step {
+    position: relative;
+    display: grid;
+    inline-size: clamp(2.9rem, 11vmin, 5rem);
+    block-size: clamp(2.9rem, 11vmin, 5rem);
+    touch-action: manipulation;
+  }
+
+  /* The light round a star that is tapped. */
+  .veil__step::before {
+    content: "";
+    position: absolute;
+    inset: -45%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 236 150 / 0.95) 18%, rgb(255 236 150 / 0) 68%);
+    opacity: 0;
+    transition: opacity 700ms ease-out;
+    pointer-events: none;
+  }
+
+  .veil__step:active::before {
+    opacity: 1;
+    transition-duration: 60ms;
+  }
+
+  .veil__step > svg {
+    position: relative;
+    grid-area: 1 / 1;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+    stroke-linejoin: round;
+    stroke-width: 3.4;
+  }
+
+  .veil__hollow {
+    fill: #fff;
+    stroke: #c9d6f2;
+  }
+
+  .veil__gold {
+    fill: #ffd43b;
+    stroke: #f2a516;
+    opacity: 0;
+  }
+
+  .veil__step[data-lit] .veil__gold {
+    opacity: 1;
+  }
+
+  /* The one that is being worked on. */
+  .veil__step[data-next] .veil__gold {
+    opacity: 0.4;
   }
 
   /* ------------------------------------------------------------------------
@@ -197,8 +268,25 @@
       animation-delay: -5.5s;
     }
 
-    /* It stops where it is while the veil fades away, and costs nothing once that has gone. */
-    .veil[data-hidden] * {
+    .veil__step {
+      transition: translate 600ms var(--ease-bounce);
+    }
+
+    .veil__step:active {
+      translate: 0 -0.7rem;
+      transition-duration: 60ms;
+    }
+
+    .veil__step[data-new] .veil__gold {
+      animation: veil-star 500ms var(--ease-bounce) backwards;
+    }
+
+    .veil__step[data-next] .veil__gold {
+      animation: veil-glimmer 1.3s ease-in-out infinite alternate;
+    }
+
+    /* It stops where it is while the veil fades away, and costs nothing once that has gone. The last star is still filled. */
+    .veil[data-hidden] *:not(.veil__gold) {
       animation-play-state: paused;
     }
   }
@@ -220,6 +308,22 @@
     }
     to {
       translate: -16rem 0;
+    }
+  }
+
+  @keyframes veil-star {
+    from {
+      opacity: 0;
+      scale: 0.3;
+    }
+  }
+
+  @keyframes veil-glimmer {
+    from {
+      opacity: 0.12;
+    }
+    to {
+      opacity: 0.6;
     }
   }
 

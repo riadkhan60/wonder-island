@@ -8,7 +8,7 @@ import { terrainHeight } from "@/game/world/airfield/terrain";
 import { apart } from "@/test/colours";
 import { bounds, corners, type Face, facesOf, lookingDownOn, paintedIn, ready, triangles } from "@/test/models";
 import { GARDEN, GROUND } from "./palette";
-import { BEDS, BORDER, buildBeds, buildClump, buildLands, landsSolid, RIVERS } from "./worldGarden";
+import { BEDS, border, buildBeds, buildClump, buildLands, landsSolid, RIVERS } from "./worldGarden";
 
 const lands = buildLands();
 const landAt = lookingDownOn(facesOf(lands));
@@ -138,7 +138,7 @@ describe("the flowers along the coasts of the World Garden", () => {
       for (const lawn of Object.values(GARDEN.lawns)) expect(apart(one!, lawn), `${one} ${lawn}`).toBeGreaterThan(0.1);
     });
     expect(GARDEN.flowers.antarctica).toBeNull();
-    for (const spot of BORDER) {
+    for (const spot of border()) {
       expect(spot.colour).toBe(GARDEN.flowers[continentAt(spot.x, spot.z)!]);
       const greenland = CONTINENTS[0].lands[1];
       expect(inside(greenland, spot.x, spot.z)).toBe(false);
@@ -146,16 +146,16 @@ describe("the flowers along the coasts of the World Garden", () => {
   });
 
   it("stand in a row a step in from the edge, all along every coast, each with room for itself", () => {
-    expect(BORDER.length).toBeGreaterThan(350);
-    expect(BORDER.length).toBeLessThan(700);
-    BORDER.forEach((spot, i) => {
+    expect(border().length).toBeGreaterThan(350);
+    expect(border().length).toBeLessThan(700);
+    border().forEach((spot, i) => {
       const from = nearestContinent(spot.x, spot.z);
       expect(from?.distance, `${spot.x}, ${spot.z}`).toBe(0);
       const outline = CONTINENTS.flatMap((c) => c.lands).find((land) => inside(land, spot.x, spot.z))!;
       const inland = edge(outline, spot.x, spot.z);
       expect(inland, `${spot.x}, ${spot.z}`).toBeGreaterThan(0.3);
       expect(inland, `${spot.x}, ${spot.z}`).toBeLessThan(0.5);
-      for (const other of BORDER.slice(i + 1)) expect(Math.hypot(spot.x - other.x, spot.z - other.z)).toBeGreaterThan(0.6);
+      for (const other of border().slice(i + 1)) expect(Math.hypot(spot.x - other.x, spot.z - other.z)).toBeGreaterThan(0.6);
       for (const animal of HEDGE_ANIMALS) expect(Math.hypot(spot.x - animal.x, spot.z - animal.z)).toBeGreaterThan(animal.radius + 0.25);
       expect(spot.y).toBe(SLAB_TOP);
     });
@@ -168,7 +168,7 @@ describe("the flowers along the coasts of the World Garden", () => {
         const long = Math.hypot(b.x - a.x, b.z - a.z);
         for (let s = 0; s < long; s += 0.1) {
           const [x, z] = [a.x + ((b.x - a.x) * s) / long, a.z + ((b.z - a.z) * s) / long];
-          bare = BORDER.some((spot) => Math.hypot(spot.x - x, spot.z - z) < 1.2) ? 0 : bare + 0.1;
+          bare = border().some((spot) => Math.hypot(spot.x - x, spot.z - z) < 1.2) ? 0 : bare + 0.1;
           longest = Math.max(longest, bare);
         }
       });
@@ -274,7 +274,7 @@ describe("the beds in the lawns of the World Garden", () => {
       expect(across(run[run.length - 2]), id).toBeLessThan(0.7);
     }
     // No flower stands in the water.
-    for (const spot of BORDER) expect(bedAt(spot.x, spot.z)?.is(GARDEN.river) ?? false, `${spot.x}, ${spot.z}`).toBe(false);
+    for (const spot of border()) expect(bedAt(spot.x, spot.z)?.is(GARDEN.river) ?? false, `${spot.x}, ${spot.z}`).toBe(false);
     for (const bed of [GARDEN.sand, GARDEN.forest, GARDEN.lawns.africa, GARDEN.lawns["south-america"]]) expect(apart(GARDEN.river, bed)).toBeGreaterThan(0.15);
   });
 });

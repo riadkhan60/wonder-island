@@ -23,7 +23,7 @@ import { ace, airfieldMove, airfieldOther, halting, keys, steady, wobbly, type P
 import { answersAirfieldCall, planeHum, settlesAirfieldCall } from "./airfieldSounds";
 import { audio, SFX_IDS, SOUND_NAMES, type SfxId } from "./audio";
 import { connectAudio, sayingTime } from "./director";
-import { soundUrl } from "./soundFiles";
+import { soundFile } from "./soundFiles";
 import { voice } from "./voice";
 
 let disconnect: () => void;
@@ -811,7 +811,7 @@ describe("the airfield's games with everything read aloud", () => {
 
 /** How long the file of a sound plays, in milliseconds, by the count of its frames (see audio.test.ts). */
 function playingTime(name: SfxId): number {
-  const bytes = readFileSync(join(process.cwd(), "public", soundUrl(name)));
+  const bytes = readFileSync(join(process.cwd(), "public", soundFile(name)));
   const start = bytes.toString("latin1", 0, 3) === "ID3" ? 10 + ((bytes.readUInt8(6) << 21) | (bytes.readUInt8(7) << 14) | (bytes.readUInt8(8) << 7) | bytes.readUInt8(9)) : 0;
   const head = bytes.toString("latin1", start, start + 256);
   const count = Math.max(head.indexOf("Xing"), head.indexOf("Info"));

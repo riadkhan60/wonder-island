@@ -34,6 +34,8 @@ import { getWorld, isWorldId } from "@/game/world/worlds";
 export const SAVE_VERSION = 2;
 export const PROGRESS_STORAGE_KEY = "wonder-island/progress";
 export const SETTINGS_STORAGE_KEY = "wonder-island/settings";
+/** How well this device keeps up with the picture: see `pictureStore.ts`. */
+export const PICTURE_STORAGE_KEY = "wonder-island/picture";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

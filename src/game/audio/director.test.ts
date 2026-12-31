@@ -22,6 +22,7 @@ import { getWorld } from "@/game/world/worlds";
 import { audio, type SfxId } from "./audio";
 import { endLine, GAME_ENDS, ROUND_ENDS } from "../logic/roundEnds";
 import { connectAudio, sayingTime } from "./director";
+import { nearbySounds } from "./nearby";
 import { voice } from "./voice";
 
 let disconnect: () => void;
@@ -60,6 +61,19 @@ beforeEach(() => {
 afterEach(() => {
   disconnect();
   vi.restoreAllMocks();
+});
+
+describe("which sounds are asked for first, for as long as some are still on their way", () => {
+  it("are those of the island Milo is on, and of the next as soon as he flies there", () => {
+    disconnect();
+    const near = vi.spyOn(audio, "setNearby").mockImplementation(() => {});
+    disconnect = connectAudio();
+    expect(near.mock.lastCall![0]).toEqual(nearbySounds("forest"));
+    expect(near.mock.lastCall![0]).toContain("hoot");
+    useProgressStore.setState({ world: "castle" });
+    expect(near.mock.lastCall![0]).toEqual(nearbySounds("castle"));
+    expect(near.mock.lastCall![0]).not.toContain("hoot");
+  });
 });
 
 describe("the storybook", () => {

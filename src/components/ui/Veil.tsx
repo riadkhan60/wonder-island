@@ -67,7 +67,7 @@ export function Veil({ show, flight }: { show: boolean; flight: Destination | nu
       role="status"
       aria-hidden={!show}
     >
-      {going ? <FlightPicture {...going} /> : <WakingUp />}
+      {going ? <FlightPicture {...going} /> : <WakingUp done={show ? "game" : "island"} />}
     </div>
   );
 }

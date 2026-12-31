@@ -7,6 +7,7 @@
  */
 import * as THREE from "three";
 import { distanceToSegment2D, lerp } from "@/game/core/math";
+import { once } from "@/game/core/once";
 import { createRng, randRange } from "@/game/core/rng";
 import { pathsDistance } from "@/game/world/curves";
 import { CONTINENTS, inGarden, inside, type ContinentId } from "@/game/world/airfield/continents";
@@ -227,7 +228,7 @@ function growBorder(): FlowerSpot[] {
 }
 
 /** The flowers along every green coast. */
-export const BORDER: readonly FlowerSpot[] = growBorder();
+export const border: () => readonly FlowerSpot[] = once(growBorder);
 
 const LEAF = "#4fae4c";
 

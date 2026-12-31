@@ -114,6 +114,18 @@
     translate: 0 0.03em;
   }
 
+  /* A letter that is tapped hops: something to do for small fingers, while the game is on its way too. */
+  @media (prefers-reduced-motion: no-preference) {
+    .logo__letter {
+      transition: translate 600ms var(--ease-bounce);
+    }
+
+    .logo__letter:active {
+      translate: 0 -0.2em;
+      transition-duration: 60ms;
+    }
+  }
+
   .ribbon {
     margin: 0.2rem 0 0.9rem;
     padding: 0.3em 1.8em 0.34em;

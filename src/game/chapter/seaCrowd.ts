@@ -9,6 +9,7 @@
  * Only for the drawing: one `go` for every picture, after the parade's.
  */
 import { angleDelta, clamp, lerp, smoothstep } from "@/game/core/math";
+import { once } from "@/game/core/once";
 import type { Point3 } from "@/game/world/types";
 import { adriftAt, littleOnesOf } from "./adrift";
 import { EXTRAS, GUEST_WORLDS, passengersOf, type GuestWorld, type Passenger } from "./cast";
@@ -100,10 +101,10 @@ function shoreFor(world: GuestWorld): ShorePlace[] {
   return [...places, ...others.map((who, i) => at(who, (i - (others.length - 1) / 2) * 4.2, SHORE.flies + (i % 2) * 0.8))];
 }
 
-const SHORES = Object.fromEntries(GUEST_WORLDS.map((world) => [world, shoreFor(world)])) as unknown as Readonly<Record<GuestWorld, readonly ShorePlace[]>>;
+const SHORES = Object.fromEntries(GUEST_WORLDS.map((world) => [world, once(() => shoreFor(world))])) as unknown as Readonly<Record<GuestWorld, () => readonly ShorePlace[]>>;
 
 /** Where the friends of an island wait for their cloud, and whoever else hops up with them. */
-export const shorePlaces = (world: GuestWorld): readonly ShorePlace[] => SHORES[world];
+export const shorePlaces = (world: GuestWorld): readonly ShorePlace[] => SHORES[world]();
 
 // ---------------------------------------------------------------------------
 // Everybody

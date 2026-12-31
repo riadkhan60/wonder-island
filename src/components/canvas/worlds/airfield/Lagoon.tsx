@@ -14,7 +14,7 @@ import { SolidBodies } from "../../world/Colliders";
 import { airfieldView } from "./airfieldView";
 import { AnimalBatch } from "./gardenMap";
 import { hedgeSolids } from "./hedges";
-import { BORDER, buildClump, buildLands, landsSolid, placeClump } from "./worldGarden";
+import { border, buildClump, buildLands, landsSolid, placeClump } from "./worldGarden";
 
 /** How long a turn at making their simpler shapes goes on for, in milliseconds. */
 const TURN = 5;
@@ -64,7 +64,7 @@ export function WorldGarden() {
   return (
     <>
       <mesh geometry={lands} material={solidMaterial} receiveShadow />
-      <Instanced geometry={clump} material={sceneryMaterial} items={BORDER} place={placeClump} />
+      <Instanced geometry={clump} material={sceneryMaterial} items={border()} place={placeClump} />
       <Animals />
     </>
   );

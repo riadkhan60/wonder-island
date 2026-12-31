@@ -1644,12 +1644,13 @@ needed to finish them.
   he stops on it. Going back onto the stone he has just hopped on never counts either, since a tune
   never asks for the same stone twice in a row.
 - No advertisements, purchases, links to other sites, accounts or chat.
-- No personal data. The game stores two entries in the browser's LocalStorage, on the device only:
+- No personal data. The game stores three entries in the browser's LocalStorage, on the device only:
   `wonder-island/progress` (for each world its stars, little ones, gems, game rounds, the places
   Milo has helped at and how many tunes he has copied, which world Milo is in, which islands he has
   brought everybody home from, whether the last photograph is taken, how far the flowers of
-  Friendship Field are open, which stories have been read and where the storybook was closed) and
-  `wonder-island/settings`.
+  Friendship Field are open, which stories have been read and where the storybook was closed),
+  `wonder-island/settings` and, once a device could not keep up, `wonder-island/picture` (how far
+  the picture was made simpler for it).
 - A save from before any of the newer worlds, the gems, the helping jobs, the music boxes, the last
   chapter, Friendship Field or the storybook existed opens with everything it held.
 - If the browser will not let the game save (a private window, blocked site data, some pages that
@@ -2210,6 +2211,19 @@ The target is a mid-range Android phone.
   world he is in is held unpacked; the short sounds are all held ready from the first touch, so that
   each is heard the moment it is wanted. That is about 61 MB of sound held unpacked instead of about
   186 MB.
+- The sounds come in the order in which they will be heard: first the tune of the island Milo is on,
+  with two dozen of what is heard everywhere, then that island's own sounds, and then all the
+  others, never more than four dozen at a time. They let what is left of the game's code go first.
+  One that is wanted and is not there yet is asked for there and then (`audio/audio.ts`,
+  `audio/nearby.ts`). The browser may keep each of them for good, as its address changes when the
+  sounds do (`audio/soundFiles.ts`).
+- An island is laid out when Milo first goes there: where its trees, stones and flowers stand, and
+  all that a kart, a pony or a plane could bump into. The title waits for none of it
+  (`core/once.ts`), and a test counts what is worked out while the game is loaded
+  (`components/startUp.test.ts`).
+- While the game is on its way three stars fill one after another: one for the page, one for the
+  game's code and one for the island. They need no script, and neither does the hop of a star or a
+  letter that is tapped, so there is something to do on a slow line from the first second.
 - Picture quality has three levels plus Auto:
 
   | Level | Pixel ratio cap | Shadows | Small decorations |
@@ -2480,7 +2494,9 @@ The target is a mid-range Android phone.
 - **Auto** picks a level from what the device reports (touch screen, processor cores, memory).
   iPhones keep their memory to themselves and name few cores, however many they have, so few cores
   count as a sign of a weak phone only where the memory is named too. If the frame rate stays low it
-  steps down a level by itself, and Settings shows which level is in use. The few seconds in which
+  steps down a level by itself, and Settings shows which level is in use. The next visits begin with
+  that level, so the picture does not jerk and change before a child's eyes every time; after three
+  of them, and after every ten from then on, it is tried one level higher. The few seconds in which
   the racers of the Canyon Cup are got ready do not count, and neither do the balloon's flights,
   when a whole island is put together behind the clouds. While the last chapter gets its friends
   ready in the background it asks for fewer pictures a second.

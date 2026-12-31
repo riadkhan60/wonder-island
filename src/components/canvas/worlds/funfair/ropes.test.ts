@@ -8,7 +8,7 @@ import { poseAt } from "@/game/world/track";
 import { getWorld } from "@/game/world/worlds";
 import { bounds, corners, paintedIn, triangles } from "@/test/models";
 import { LINING, SHORT_WAY } from "./palette";
-import { buildForkSign, buildPost, buildRope, FORK_SIGN, HOOK, ropeMatrix, ropesOf, RopesDrawn, type Rope } from "./ropes";
+import { buildForkSign, buildPost, buildRope, forkSign, HOOK, ropeMatrix, ropesOf, RopesDrawn, type Rope } from "./ropes";
 
 const WAYS = [true, false] as const;
 const ground = (x: number, z: number) => getWorld("funfair").groundHeight(x, z);
@@ -134,7 +134,7 @@ describe("what they are made of", () => {
 
 describe("the sign at the fork", () => {
   it("stands on the bank between the two ways, behind the rope, and looks at whoever comes", () => {
-    const { x, z, yaw } = FORK_SIGN;
+    const { x, z, yaw } = forkSign();
     for (const way of ["run", "short"] as const) {
       const at = nearestOnWay(way, x, z)!;
       expect(at.distance - runHalf(way, at.along)).toBeGreaterThan(1.1);

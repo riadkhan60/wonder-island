@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PLAYER } from "@/game/config/player";
 import { decibels, loud, loudest, samplesOf } from "@/test/soundMeasure";
 import { AudioManager, SAME_AGAIN_MS, SFX_IDS, SOUND_NAMES, TUNE_AGAIN_MS, type AudioBrowser, type MusicId, type Player, type SfxId } from "./audio";
-import { soundUrl } from "./soundFiles";
+import { soundFile, soundUrl } from "./soundFiles";
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
@@ -59,10 +59,14 @@ function fakeBrowser({ engine = true, slow = false }: { engine?: boolean; slow?:
   const reads: string[] = [];
   const made: string[] = [];
   const waiting = new Map<string, (data: string | null) => void>();
+  /** Files that are not on their way yet: what they will turn out to be. */
+  const later = new Map<string, string | null>();
   const browser: AudioBrowser = {
     read(url) {
       reads.push(url);
-      return new Promise((resolve) => waiting.set(url, resolve));
+      const known = later.get(url);
+      later.delete(url);
+      return known === undefined ? new Promise((resolve) => waiting.set(url, resolve)) : Promise.resolve(known);
     },
     createPlayer(data) {
       made.push(data);
@@ -74,19 +78,29 @@ function fakeBrowser({ engine = true, slow = false }: { engine?: boolean; slow?:
   };
   /** Lets the game see what has just arrived. */
   const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+  /** A file has come, or has turned out not to; or it will as soon as it is asked for. */
+  const answer = (name: string, data: string | null) => {
+    const url = soundUrl(name);
+    const asked = waiting.get(url);
+    if (asked) {
+      waiting.delete(url);
+      asked(data);
+    } else later.set(url, data);
+  };
   return {
     browser,
     log,
     levels,
     reads,
+    waiting,
     made,
     unpack: (name: string) => packed.get(name)!(),
     async arrive(...names: string[]) {
-      for (const name of names) waiting.get(soundUrl(name))?.(dataOf(name));
+      for (const name of names) answer(name, dataOf(name));
       await settle();
     },
     async fail(...names: string[]) {
-      for (const name of names) waiting.get(soundUrl(name))?.(null);
+      for (const name of names) answer(name, null);
       await settle();
     },
   };
@@ -122,7 +136,7 @@ function playingTime(file: string): number {
 describe("the sounds of the game", () => {
   it("have a file each", () => {
     for (const name of SOUND_NAMES) {
-      expect(existsSync(join(process.cwd(), "public", soundUrl(name))), name).toBe(true);
+      expect(existsSync(join(process.cwd(), "public", soundFile(name))), name).toBe(true);
     }
   });
 
@@ -147,7 +161,7 @@ describe("the sounds of the game", () => {
     const looping = SOUND_NAMES.filter((name) => /^(music|engine|place)/.test(name));
     expect([...loops.keys()].sort()).toEqual([...looping].sort());
     for (const [name, [leadIn, length]] of loops) {
-      const after = playingTime(join(process.cwd(), "public", soundUrl(name))) - leadIn - length;
+      const after = playingTime(join(process.cwd(), "public", soundFile(name))) - leadIn - length;
       // The file runs on after the loop for as long as its lead-in, and an MP3 adds a few hundredths of a second.
       expect(after, name).toBeGreaterThanOrEqual(leadIn);
       expect(after, name).toBeLessThan(leadIn + 100);
@@ -191,14 +205,15 @@ describe("sounds that travel inside the script", () => {
 });
 
 describe("sounds that are read from files", () => {
-  it("are each read once, from next to the page, and of the tunes only the one of the world Milo is in", () => {
-    const { browser, reads } = fakeBrowser();
+  it("are each read once, from next to the page, and of the tunes only the one of the world Milo is in", async () => {
+    const { browser, reads, arrive } = fakeBrowser();
     const audio = new AudioManager(browser);
     audio.setMusic("music-snow");
     audio.prepare();
     audio.prepare();
     audio.load();
     audio.startMusic();
+    await arrive(...SOUND_NAMES);
     expect([...reads].sort()).toEqual([...SHORT_SOUNDS, "music-snow"].map(soundUrl).sort());
   });
 
@@ -206,10 +221,10 @@ describe("sounds that are read from files", () => {
     const { browser, made, arrive } = fakeBrowser();
     const audio = new AudioManager(browser);
     audio.prepare();
-    await arrive("star", "tap");
+    await arrive("tap", "jump");
     expect(made).toEqual([]);
     audio.load();
-    expect([...made].sort()).toEqual([dataOf("star"), dataOf("tap")]);
+    expect([...made].sort()).toEqual([dataOf("jump"), dataOf("tap")]);
   });
 
   it("become players as they arrive after the first touch", async () => {
@@ -222,11 +237,112 @@ describe("sounds that are read from files", () => {
     expect(made).toEqual([dataOf("jump")]);
   });
 
-  it("are read at the first touch if nothing asked for them earlier", () => {
-    const { browser, reads } = fakeBrowser();
+  it("are read at the first touch if nothing asked for them earlier", async () => {
+    const { browser, reads, arrive } = fakeBrowser();
     const audio = new AudioManager(browser);
     audio.load();
+    await arrive(...SOUND_NAMES);
     expect(reads).toHaveLength(SHORT_SOUNDS.length + 1);
+  });
+
+  // On a slow line all of them take some fifteen seconds, and what is asked for all at once arrives all at once, at the end.
+  describe("come some at a time, those first that will be heard first", () => {
+    const nameOf = (url: string) => SOUND_NAMES.find((name) => soundUrl(name) === url)!;
+
+    /** Lets every file arrive, one after another as they were asked for. Gives their names in that order, and how many were on their way at most. */
+    async function oneByOne({ waiting, reads, arrive }: ReturnType<typeof fakeBrowser>, until = Infinity) {
+      let most = 0;
+      for (let n = 0; n < until && waiting.size > 0; n++) {
+        most = Math.max(most, waiting.size);
+        await arrive(nameOf([...waiting.keys()][0]));
+      }
+      return { order: reads.map(nameOf), most };
+    }
+
+    // A slow phone that is busy building the island gets round to asking for more only now and then: the line would stand still between.
+    it("the tune before any other, and some dozens together, though never all of them", async () => {
+      const web = fakeBrowser();
+      new AudioManager(web.browser).prepare();
+      const { order, most } = await oneByOne(web);
+      expect(order[0]).toBe("music");
+      expect(most).toBeGreaterThan(40);
+      expect(most).toBeLessThanOrEqual(48);
+      expect([...order].sort()).toEqual([...SHORT_SOUNDS, "music"].sort());
+    });
+
+    // It is as big as some thirty of the others: if new ones shared the line with it all the time, it would be the last to be here.
+    it("two dozen others with the tune, and then no more than two at a time until it is here", async () => {
+      const web = fakeBrowser();
+      new AudioManager(web.browser).prepare();
+      const others = () => [...web.waiting.keys()].filter((url) => url !== soundUrl("music"));
+      expect(others()).toHaveLength(24);
+      while (others().length > 2) await web.arrive(nameOf(others()[0]));
+      expect(web.reads).toHaveLength(1 + 24);
+      for (let i = 0; i < 5; i++) {
+        await web.arrive(nameOf(others()[0]));
+        expect(others()).toHaveLength(2);
+      }
+      await web.arrive("music");
+      expect(others().length).toBeGreaterThan(40);
+    });
+
+    it("and many at once where the music is switched off", () => {
+      const web = fakeBrowser();
+      const audio = new AudioManager(web.browser);
+      audio.applySettings({ music: 0.5, sound: 0.8, musicOn: false, soundOn: true });
+      audio.prepare();
+      expect(web.reads).not.toContain(soundUrl("music"));
+      expect(web.reads.length).toBeGreaterThan(40);
+      expect(web.reads.length).toBeLessThanOrEqual(48);
+    });
+
+    // They come over the same line as what is left of the game's code, and nobody can play without that.
+    it("behind the game's code, but for the tune and what somebody would be hearing now", () => {
+      const asked: string[] = [];
+      vi.stubGlobal("fetch", (url: string, how?: RequestInit) => {
+        asked.push(`${nameOf(url)} ${how?.priority ?? "auto"}`);
+        return new Promise(() => {});
+      });
+      try {
+        const audio = new AudioManager();
+        audio.prepare();
+        expect(asked[0]).toBe("music auto");
+        expect(asked.slice(1)).toHaveLength(24);
+        for (const one of asked.slice(1)) expect(one).toMatch(/ low$/);
+        audio.play("trundle");
+        expect(asked.slice(25)).toEqual(["trundle auto"]);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("then what is heard on every island, beginning with the tap on a button, and then the island's own", async () => {
+      const web = fakeBrowser();
+      const audio = new AudioManager(web.browser);
+      audio.setNearby(["burr", "mrrow", "windup"]);
+      audio.prepare();
+      const { order } = await oneByOne(web);
+      expect(order[1]).toBe("tap");
+      const own = order.indexOf("burr");
+      expect(order.slice(own, own + 3)).toEqual(["burr", "mrrow", "windup"]);
+      for (const id of ["jump", "land", "star", "step", "sand", "crunch", "rustle", "splash", "pick", "correct", "tryagain", "win", "peep", "bounce", "chime", "gem", "whoosh"] as const) expect(order.indexOf(id), id).toBeLessThan(own);
+      expect(own).toBeLessThan(25);
+    });
+
+    it("and those of the next island if he flies on before they are all here", async () => {
+      const web = fakeBrowser();
+      const audio = new AudioManager(web.browser);
+      audio.setNearby(["quack", "hoot"]);
+      audio.prepare();
+      await oneByOne(web, 40);
+      const asked = web.reads.length;
+      audio.setMusic("music-castle");
+      audio.setNearby(["burble", "aroom"]);
+      const { order } = await oneByOne(web);
+      expect(order.slice(asked, asked + 3)).toEqual(["music-castle", "burble", "aroom"]);
+      expect(new Set(order).size).toBe(order.length);
+      expect(order).toHaveLength(SHORT_SOUNDS.length + 2);
+    });
   });
 });
 
@@ -273,11 +389,13 @@ describe("the tunes, which take the most room", () => {
     audio.load();
     audio.startMusic();
     audio.setMusic("music-beach");
+    await arrive(...SHORT_SOUNDS);
     expect([...reads].sort()).toEqual(SHORT_SOUNDS.map(soundUrl).sort());
+    expect(made).toHaveLength(SHORT_SOUNDS.length);
     audio.applySettings({ music: 0.5, sound: 0.8, musicOn: true, soundOn: true });
     expect(reads.slice(SHORT_SOUNDS.length)).toEqual([soundUrl("music-beach")]);
     await arrive("music-beach");
-    expect(made).toEqual([dataOf("music-beach")]);
+    expect(made.slice(SHORT_SOUNDS.length)).toEqual([dataOf("music-beach")]);
     expect(log.at(-1)).toBe("music-beach fade 0 to 0.275 in 1500");
   });
 
@@ -590,15 +708,23 @@ describe("playing", () => {
     expect(log).toEqual(["step play", "step volume 0.27 #1", "step rate 1.1 #1"]);
   });
 
-  it("leaves out an effect whose sound has not arrived", async () => {
-    const { browser, log, arrive } = fakeBrowser();
+  it("leaves out an effect whose sound has not arrived, and asks for it there and then, once", async () => {
+    const { browser, reads, log, arrive } = fakeBrowser();
     const audio = new AudioManager(browser);
     audio.load();
+    const asked = reads.length;
+    expect(reads).not.toContain(soundUrl("trundle"));
+    audio.play("trundle");
+    expect(reads.slice(asked)).toEqual([soundUrl("trundle")]);
+    audio.play("trundle");
     audio.play("star");
-    await arrive("star");
+    expect(reads).toHaveLength(asked + 1);
+    await arrive("trundle", "star");
     expect(log).toEqual([]);
     audio.play("star");
     expect(log).toEqual(["star play", "star volume 0.72 #1"]);
+    await arrive(...SOUND_NAMES);
+    expect(reads.filter((url) => url === soundUrl("trundle"))).toHaveLength(1);
   });
 
   it("plays no effect while sounds are switched off", async () => {
@@ -867,12 +993,14 @@ describe("playing", () => {
       expect(log).toEqual(["engine play loop", "engine volume 0.12 #2", "engine rate 1.4 #2"]);
     });
 
-    it("starts when its sound arrives after Milo has hopped in", async () => {
-      const { browser, log, arrive } = fakeBrowser();
+    it("starts when its sound arrives after Milo has hopped in, and that is asked for there and then", async () => {
+      const { browser, reads, log, arrive } = fakeBrowser();
       const audio = new AudioManager(browser);
       audio.load();
+      expect(reads).not.toContain(soundUrl("engine"));
       audio.setEngine({ rate: 1, volume: 1 });
       expect(log).toEqual([]);
+      expect(reads.at(-1)).toBe(soundUrl("engine"));
       await arrive("engine");
       expect(log).toEqual(["engine play loop", "engine volume 0.24 #1", "engine rate 1 #1"]);
     });
@@ -953,10 +1081,12 @@ describe("playing", () => {
     });
 
     it("begin once their sound is here and unpacked, if he stands there still", async () => {
-      const { browser, log, arrive, unpack } = fakeBrowser({ slow: true });
+      const { browser, reads, log, arrive, unpack } = fakeBrowser({ slow: true });
       const audio = new AudioManager(browser);
       audio.load();
+      expect(reads).not.toContain(soundUrl("place-water"));
       audio.setPlace({ id: "place-water", rate: 1, volume: 1 });
+      expect(reads.at(-1)).toBe(soundUrl("place-water"));
       await arrive("place-water");
       expect(log).toEqual([]);
       unpack("place-water");

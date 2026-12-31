@@ -4,6 +4,7 @@
  * and where Milo's racer waits for him. The racer's own rules know nothing of
  * the city; this is where the two meet.
  */
+import { once, sameBut } from "@/game/core/once";
 import { solids } from "@/game/world/clearance";
 import { CIRCUIT_TRACK, GRID, HOP_LINE, LAP_LENGTH, ROAD_CALLS, raceLine, roadBend, roadNearest, roadSpot, roundTheLap, stripAt, stripOn } from "@/game/world/city/circuit";
 import { WORLD } from "@/game/world/city/config";
@@ -139,7 +140,7 @@ function standing(): Round[] {
   ];
 }
 
-const OBSTACLES: readonly Round[] = standing();
+const obstacles = once(standing);
 
 /** What a racer is over at a point: water, the race road, or anything else there is to drive on. */
 function surface(x: number, z: number): DriveSurface {
@@ -221,7 +222,9 @@ export const CITY_GROUND: KartWorld = {
   ground: terrainHeight,
   surface,
   deepWater: WORLD.deepWaterLimit,
-  obstacles: OBSTACLES,
+  get obstacles() {
+    return obstacles();
+  },
 };
 
 /** The city as a racer floats about in it. */
@@ -230,7 +233,9 @@ export const CITY_AIR: HoverWorld = {
   ground: terrainHeight,
   deepWater: WORLD.deepWaterLimit,
   surface,
-  obstacles: OBSTACLES,
+  get obstacles() {
+    return obstacles();
+  },
   strip: stripAt,
   ledge,
   crossing,
@@ -257,7 +262,12 @@ const HOME_ROWS: readonly HoverSlot[] = Array.from({ length: 8 }, (_, i) => {
 });
 
 /** The city as those see it who look for a way over it. The ways are measured for a pony, and a racer is a little wider: everything in the way is so much wider here. */
-const WAYS_OVER: TrailGround = { ...CITY_GROUND, obstacles: OBSTACLES.map((thing) => ({ ...thing, reach: thing.reach + HOVER.radius - PONY.radius })) };
+const widened = once(() => obstacles().map((thing) => ({ ...thing, reach: thing.reach + HOVER.radius - PONY.radius })));
+const WAYS_OVER: TrailGround = sameBut(CITY_GROUND, {
+  get obstacles() {
+    return widened();
+  },
+});
 /** The middle of the race road, a place for every metre of it. */
 const ROAD_LINE: readonly Point2[] = Array.from({ length: Math.ceil(LAP_LENGTH) }, (_, along) => {
   const { x, z } = roadSpot(along, 0);
@@ -283,7 +293,7 @@ const CITY_WAYS: HoverWays = {
 
 /** The race road as the Hover Cup is raced on it. From where Jett calls the canal, a press of Hop is for the canal, and is kept until Milo is there. */
 export const CITY_CUP: HoverCourse = {
-  world: { ...CITY_AIR, ledge: calledLedge, keeps: onTheWay },
+  world: sameBut(CITY_AIR, { ledge: calledLedge, keeps: onTheWay }),
   lap: LAP_LENGTH,
   halfWidth: CIRCUIT.halfWidth,
   nearest: roadNearest,

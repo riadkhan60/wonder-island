@@ -7,6 +7,7 @@
  */
 import * as THREE from "three";
 import { angleDelta, clamp, expDamp, lerp, smoothstep } from "@/game/core/math";
+import { once } from "@/game/core/once";
 import { CITY_AIR, CITY_CUP } from "@/game/logic/cityDriving";
 import { HOVER, type Hover, type HoverWorld } from "@/game/logic/hover";
 import { HOVER_RACERS } from "@/game/logic/hoverCup";
@@ -73,7 +74,13 @@ export const HOVER_SHOT: { readonly [key in keyof typeof CHASE_SHOT]: number } =
 
 /** What the camera keeps clear of: the ground or the water under it, and every wall. Lamps, masts, bushes and trees are no wider than this, and melt away before it. */
 const SLIM = 1.15;
-const ROUND_ABOUT = { ground: (x: number, z: number) => Math.max(CITY_AIR.ground(x, z), WORLD.seaLevel), obstacles: CITY_AIR.obstacles.filter((thing) => thing.reach > SLIM) };
+const walls = once(() => CITY_AIR.obstacles.filter((thing) => thing.reach > SLIM));
+const ROUND_ABOUT = {
+  ground: (x: number, z: number) => Math.max(CITY_AIR.ground(x, z), WORLD.seaLevel),
+  get obstacles() {
+    return walls();
+  },
+};
 
 /** Where the camera is, behind a racer and looking the way `heading` says, going at `fast` of its top speed. */
 export const racerShot = (racer: Pick<Hover, "x" | "y" | "z">, heading: number, out: ShotRuntime, fast = 0): ShotRuntime => chaseShot(racer, heading, ROUND_ABOUT, out, HOVER_SHOT, fast);

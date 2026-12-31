@@ -30,8 +30,8 @@ function nearestOf(i: number, x: number, z: number): TrackNearest {
   return { along: along[i] + (along[i + 1] - along[i]) * t, distance: Math.hypot(dx, dz), side: (dx * -ez + dz * ex) / Math.sqrt(lengthSq) };
 }
 
-/** For each square, the stretches near enough to its middle that one of them is the nearest to any spot in it. */
-const STRETCHES: readonly (readonly number[])[] = Array.from({ length: ACROSS * ACROSS }, (_, square) => {
+/** The stretches near enough to the middle of a square that one of them is the nearest to any spot in it. */
+function stretchesNear(square: number): readonly number[] {
   const x = ((square % ACROSS) + 0.5) * SQUARE - HALF;
   const z = (Math.floor(square / ACROSS) + 0.5) * SQUARE - HALF;
   const { xs, zs } = CIRCUIT_TRACK;
@@ -43,7 +43,10 @@ const STRETCHES: readonly (readonly number[])[] = Array.from({ length: ACROSS * 
   const list: number[] = [];
   for (let i = 0; i < count; i++) if (Math.hypot(xs[i] - x, zs[i] - z) <= reach) list.push(i);
   return list;
-});
+}
+
+/** What each square remembers, from when a spot in it is first asked about. */
+const STRETCHES: (readonly number[] | undefined)[] = Array.from({ length: ACROSS * ACROSS }, () => undefined);
 
 const squareOf = (v: number) => Math.min(ACROSS - 1, Math.max(0, Math.floor((v + HALF) / SQUARE)));
 
@@ -53,7 +56,8 @@ const squareOf = (v: number) => Math.min(ACROSS - 1, Math.max(0, Math.floor((v +
  * way the race goes). Quick, since it only looks at the road close by.
  */
 export function roadNearest(x: number, z: number): TrackNearest {
-  const list = STRETCHES[squareOf(z) * ACROSS + squareOf(x)];
+  const square = squareOf(z) * ACROSS + squareOf(x);
+  const list = (STRETCHES[square] ??= stretchesNear(square));
   let best = nearestOf(list[0], x, z);
   for (let k = 1; k < list.length; k++) {
     const next = nearestOf(list[k], x, z);
