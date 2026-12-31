@@ -1,6 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { collectStar, createProgress, type Progress } from "@/game/logic/progression";
+import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import type { WorldId } from "@/game/world/types";
 import type { ButtonProps } from "../kit/Button";
@@ -8,14 +10,20 @@ import { MainMenu } from "./MainMenu";
 
 /**
  * Rendered to text, the stores answer with the state they started with, so
- * the world Milo is in is handed to the title screen here instead.
+ * the world Milo is in and what was done before are handed to the title
+ * screen here instead.
  */
-const shown = vi.hoisted(() => ({ world: "forest" as WorldId }));
+const shown = vi.hoisted(() => ({ world: "forest" as WorldId, progress: null as Progress | null }));
 
 vi.mock("@/game/state/progressStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/progressStore")>();
   const { getWorld } = await import("@/game/world/worlds");
-  return { ...real, useWorld: () => getWorld(shown.world) };
+  const start = real.useProgressStore.getInitialState();
+  const useProgressStore = Object.assign(
+    (pick: (state: typeof start) => unknown) => pick({ ...start, progress: shown.progress ?? start.progress }),
+    real.useProgressStore,
+  );
+  return { ...real, useProgressStore, useWorld: () => getWorld(shown.world) };
 });
 
 /** Whether the player is using fingers. */
@@ -101,6 +109,30 @@ describe("the title screen's three ways on", () => {
     expect(useGameStore.getState().panel).toBe("worlds");
     // Still at the title: closing the book leads back to it.
     expect(useGameStore.getState().phase).toBe("menu");
+  });
+});
+
+describe("what is said as a child presses Play", () => {
+  /** Presses Play on the title screen of somebody who has done so much before. */
+  function said(progress: Progress): string {
+    shown.progress = progress;
+    const heard: string[] = [];
+    const off = gameEvents.on("say", ({ text }) => heard.push(text));
+    try {
+      titleScreen("forest");
+      (buttons.all as ButtonProps[]).find((button) => button.className === "menu__play")!.onClick!({} as never);
+    } finally {
+      off();
+      shown.progress = null;
+      useGameStore.setState(useGameStore.getInitialState(), true);
+    }
+    expect(heard).toHaveLength(1);
+    return heard[0];
+  }
+
+  it("is a welcome to the island at first, and one thing to do next for whoever comes back", () => {
+    expect(said(createProgress())).toContain("Welcome to Rainbow Forest!");
+    expect(said(collectStar(createProgress(), "star-mushroom"))).toMatch(/^Hello again! .+ stars are still hiding\.$/);
   });
 });
 

@@ -47,6 +47,18 @@ describe("after a friend's finished game", () => {
     expect(told).toHaveLength(1);
   });
 
+  it.each(["dialog", "ride", "bubble", "fairRide"] as const)("waits while Milo is busy with something else by then (%s)", (what) => {
+    game().startMinigame("colors");
+    finish();
+    game().exitMinigame();
+    useGameStore.setState({ [what]: {} });
+    game().tickCards(1);
+    expect(told).toEqual([]);
+    useGameStore.setState({ [what]: null });
+    game().tickCards(2);
+    expect(told).toHaveLength(1);
+  });
+
   it("nothing is said of a game that is left before it is finished, nor from far away", () => {
     game().startMinigame("colors");
     game().exitMinigame();

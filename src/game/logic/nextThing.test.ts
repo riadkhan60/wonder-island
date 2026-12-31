@@ -3,7 +3,7 @@ import { WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { npcDialog } from "./dialogs";
 import { MINIGAMES } from "./minigames";
-import { helloLine, nextThing } from "./nextThing";
+import { helloLine, isUnderWay, nextThing } from "./nextThing";
 import { collectStar, completePuzzleRound, copyTune, createProgress, findLittleOne, startMission, type Progress, type PuzzleId } from "./progression";
 
 const forest = getWorld("forest");
@@ -24,6 +24,14 @@ describe("the next thing to do", () => {
     const all = next(findLittleOne(two, "puddle"))!;
     expect(all.line).toBe("Now bring them all home to Dottie.");
     expect(all.at).toMatchObject({ x: forest.npc("dottie").x });
+  });
+
+  it("is the nearest of its kind, from where Milo begins", () => {
+    const far = ({ x, z }: { x: number; z: number }) => Math.hypot(x - here.x, z - here.z);
+    const star = next(createProgress())!.at;
+    expect(far(star)).toBe(Math.min(...forest.stars.map(far)));
+    const duckling = next(startMission(createProgress(), "forest"))!.at;
+    expect(far(duckling)).toBe(Math.min(...forest.mission.littleOnes.map(far)));
   });
 
   it("goes on through the sticker book until everything is done", () => {
@@ -82,5 +90,6 @@ describe("a friend whose game is under way", () => {
     const done = completePuzzleRound(two, id, 3);
     expect(npcDialog(host, done, begun(id))).toEqual(npcDialog(host, done));
     expect(npcDialog(host, done).actionLabel).toBe("Play again!");
+    expect([fresh, one, two, done].map((progress) => isUnderWay(progress, id, true))).toEqual([true, true, true, false]);
   });
 });

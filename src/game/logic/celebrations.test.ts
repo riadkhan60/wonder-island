@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WORLD_IDS } from "@/game/world/types";
-import { celebrationFromRewards } from "./celebrations";
+import { celebrationFromRewards, furtherStickers, withoutOpening } from "./celebrations";
 import { LEVELS } from "./progression";
 
 describe("celebrationFromRewards", () => {
@@ -249,5 +249,34 @@ describe("celebrationFromRewards", () => {
     ])!;
     expect(card.kind).toBe("world-complete");
     expect(card.level).toEqual({ level: 5, title: "Wonder Hero" });
+  });
+});
+
+describe("the stickers a card brings besides what it is called after", () => {
+  it("are all but the first on a card for a sticker, and all of them on a card for a level", () => {
+    const stickers = [{ type: "badge", badge: "first-star" }, { type: "badge", badge: "duck-hero" }] as const;
+    expect(furtherStickers(celebrationFromRewards([...stickers])!)).toEqual(["duck-hero"]);
+    expect(furtherStickers(celebrationFromRewards([{ type: "level-up", level: 2, title: "Star Seeker" }, ...stickers])!)).toEqual(["first-star", "duck-hero"]);
+  });
+
+  it("do not name the champion a second time on the card that is called after it", () => {
+    const card = celebrationFromRewards([{ type: "badge", badge: "gem-hunter" }, { type: "badge", badge: "valley-champion" }, { type: "world-complete", world: "valley" }])!;
+    expect(card.title).toContain("Champion");
+    expect(furtherStickers(card)).toEqual(["gem-hunter"]);
+  });
+});
+
+describe("a card whose news is old", () => {
+  it("keeps the stickers and the level it brings as well", () => {
+    const card = celebrationFromRewards([{ type: "badge", badge: "star-collector" }, { type: "level-up", level: 2, title: "Star Seeker" }, { type: "world-open", world: "snow" }])!;
+    expect(withoutOpening(card, "snow")).toMatchObject({ kind: "level-up", title: "Level 2!", badges: ["star-collector"] });
+    const sticker = celebrationFromRewards([{ type: "badge", badge: "star-collector" }, { type: "world-open", world: "snow" }])!;
+    expect(withoutOpening(sticker, "snow")).toMatchObject({ kind: "badge", badges: ["star-collector"] });
+  });
+
+  it("goes altogether when the news was all of it, and stays as it is when the news is of another island", () => {
+    const card = celebrationFromRewards([{ type: "world-open", world: "snow" }])!;
+    expect(withoutOpening(card, "snow")).toBeNull();
+    expect(withoutOpening(card, "beach")).toBe(card);
   });
 });

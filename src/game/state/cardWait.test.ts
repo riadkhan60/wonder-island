@@ -143,6 +143,13 @@ describe("a reward card and the moment that earned it", () => {
     expect(celebrationUp(game())).toBe(true);
   });
 
+  it("comes up at once for what is earned just as such a round ends", () => {
+    useGameStore.setState({ activity: { id: "racing", round: 1, game: startActivity("racing", 1, 7, 0), status: "playing", leaving: false } });
+    game().collectStar(forest.stars[0].id);
+    useGameStore.setState({ activity: { ...game().activity!, status: "again" } });
+    expect(celebrationUp(game())).toBe(true);
+  });
+
   it("tells nobody that the island is open on which he has landed meanwhile", () => {
     const stars = forest.stars.slice(0, 5).map((star) => star.id);
     for (const id of stars.slice(0, 4)) game().collectStar(id);
@@ -152,6 +159,38 @@ describe("a reward card and the moment that earned it", () => {
     expect(game().takeOff("snow")).toBe(true);
     expect(game().travel("snow")).toBe(true);
     expect(game().celebrations.some((card) => card.kind === "world-open")).toBe(false);
+  });
+});
+
+describe("the card for the little ones who are home again", () => {
+  /** All of them are found, and their grown-up has just said thank you to the last word. */
+  function thanked(): void {
+    const { host, littleOnes } = forest.mission;
+    useProgressStore.setState(({ progress }) => ({ progress: { ...progress, forest: { ...progress.forest, mission: "active", found: littleOnes.map(({ id }) => id) } } }));
+    game().setNearbyNpc(host);
+    game().interact();
+    for (let i = 0; i < 12 && game().dialog; i++) game().interact();
+    expect(useProgressStore.getState().progress.forest.mission).toBe("complete");
+    expect(game().celebrations.length).toBeGreaterThan(0);
+  }
+
+  it("waits until the last of them is beside their grown-up", () => {
+    thanked();
+    runtime.homing = true;
+    pass(CARD_WAIT.home + 1);
+    expect(celebrationUp(game())).toBe(false);
+    runtime.homing = false;
+    pass(0.1);
+    expect(celebrationUp(game())).toBe(true);
+  });
+
+  it("does not wait for ever for one who is held up", () => {
+    thanked();
+    runtime.homing = true;
+    pass(CARD_WAIT.homeMost - 0.2);
+    expect(celebrationUp(game())).toBe(false);
+    pass(0.4);
+    expect(celebrationUp(game())).toBe(true);
   });
 });
 

@@ -117,6 +117,8 @@ describe("the way the picture looks", () => {
     expect(staysInPicture(true, TUNE_SHOT.strays - 0.1)).toBe(true);
     expect(staysInPicture(true, TUNE_SHOT.strays + 0.1)).toBe(false);
     expect(staysInPicture(false, TUNE_SHOT.strays - 0.1)).toBe(false);
+    // Twelve meters off he is on his way to something else.
+    expect(staysInPicture(true, 12)).toBe(false);
     // Wherever the box can be asked again, on the widest arc too, it is the stones that are seen.
     for (const { music, chimes } of ALL_WORLDS) expect(nearMusicBox({ x: music.x + TUNE_SHOT.returns, y: music.y, z: music.z }, music, chimes)).toBe(false);
   });

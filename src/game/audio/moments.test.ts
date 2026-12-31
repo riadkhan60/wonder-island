@@ -11,6 +11,7 @@ import { getWorld } from "@/game/world/worlds";
 import { audio } from "./audio";
 import { connectAudio, CRY_FIRST, sayingTime } from "./director";
 import { voice } from "./voice";
+import { PEEPS } from "./voices";
 
 const forest = getWorld("forest");
 const start = useGameStore.getState();
@@ -274,6 +275,18 @@ describe("a pause", () => {
     pass(100);
     // It had been cut short.
     expect(said()).toEqual([FIRST, "Where shall we fly?", FIRST]);
+  });
+});
+
+describe("a little one who is looked for", () => {
+  it("calls in its own voice, as loud as the way to it is short", () => {
+    for (const volume of [0.2, 0.6]) gameEvents.emit("little-one-calls", { kind: "chick", volume });
+    expect(play.mock.calls).toEqual([
+      ["peep", { rate: PEEPS.chick, volume: 0.2 }],
+      ["peep", { rate: PEEPS.chick, volume: 0.6 }],
+    ]);
+    // Only a call: nothing is said over it.
+    expect(said()).toEqual([]);
   });
 });
 
