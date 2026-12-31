@@ -1,3 +1,5 @@
+import { ShaderChunk } from "three";
+
 /** Works out an expression of a shader in a test: what it is made of is written the same in both languages. */
 const smoothstep = (from: number, to: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
@@ -21,6 +23,30 @@ export type ShaderValue = number | readonly number[] | Readonly<Record<string, n
 export function worksOut(expression: string, ...names: string[]): (...values: ShaderValue[]) => number {
   const run = new Function(...Object.keys(KNOWN), ...names, `return ${expression};`);
   return (...values) => run(...Object.values(KNOWN), ...values) as number;
+}
+
+/** A shader with what three puts in for every `#include`, as it stands in there just now. */
+export function resolved(shader: string): string {
+  return shader.replace(/^[ \t]*#include +<([\w\d./]+)>/gm, (_, name: keyof typeof ShaderChunk) => resolved(ShaderChunk[name]));
+}
+
+/** The lines of a shader that are left for the graphics chip once it is known what is defined: only questions that ask for one name are answered, and the others stay. */
+export function defined(shader: string, names: readonly string[]): string {
+  const kept: string[] = [];
+  /** For each question that is open: whether what follows is kept, or null for one that nobody answers here. */
+  const open: (boolean | null)[] = [];
+  for (const line of shader.split("\n")) {
+    const asks = /^\s*#if(n?)def (\w+)\s*$/.exec(line);
+    const last = open.length - 1;
+    if (asks) open.push(names.includes(asks[2]) !== (asks[1] === "n"));
+    else if (/^\s*#if/.test(line)) open.push(null);
+    else if (/^\s*#else/.test(line) && open[last] !== null) {
+      open[last] = !open[last];
+      continue;
+    } else if (/^\s*#endif/.test(line) && open.pop() !== null) continue;
+    if (!asks && open.every((is) => is !== false)) kept.push(line);
+  }
+  return kept.join("\n");
 }
 
 function found(what: RegExp, shader: string, name: string): string {

@@ -61,6 +61,25 @@ interface Laid {
   grown: number;
 }
 
+/**
+ * A spot fades with the ground that it lies on, and takes nothing of the
+ * haze's own light away: so the haze is worked out as for anything else, but
+ * only to know how much is still seen through it. The new one lies before the
+ * old one, which hides the end of the sea (see `hazeShader.ts`).
+ */
+const IN_THE_HAZE = /* glsl */ `
+#ifdef USE_FOG
+vec3 shade = gl_FragColor.rgb;
+#include <fog_fragment>
+gl_FragColor.rgb = shade;
+#ifdef FOG_EXP2
+float seen = ( 1.0 - groundHaze ) * ( 1.0 - fogFactor );
+#else
+float seen = 1.0 - fogFactor;
+#endif
+gl_FragColor.a *= seen;
+#endif`;
+
 const asked = { x: 0, y: 0, z: 0 };
 const found = { y: 0, level: false };
 
@@ -112,18 +131,7 @@ export class SoftSpots {
 float softly = vSoft.z * ( 1.0 - smoothstep( 0.0, 1.0, length( vec2( max( vSoft.x, 0.0 ), max( vSoft.y, 0.0 ) ) ) ) );
 diffuseColor.a *= softly;`,
       );
-      // It fades with the ground that it lies on, and takes nothing of the haze's own light away.
-      after(
-        shader,
-        "fragmentShader",
-        "#include <colorspace_fragment>",
-        /* glsl */ `
-#ifdef USE_FOG
-float seen = 1.0 - smoothstep( fogNear, fogFar, vFogDepth );
-gl_FragColor.a *= seen;
-#endif`,
-      );
-      shader.fragmentShader = shader.fragmentShader.replace("#include <fog_fragment>", "");
+      shader.fragmentShader = shader.fragmentShader.replace("#include <fog_fragment>", () => IN_THE_HAZE);
     };
 
     this.mesh = new THREE.Mesh(geometry, this.material);

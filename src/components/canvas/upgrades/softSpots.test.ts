@@ -4,11 +4,12 @@ import { describe, expect, it } from "vitest";
 import { shadowFloor } from "@/game/logic/aloft";
 import { WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import { given, worksOut } from "@/test/glsl";
+import { defined, given, resolved, worksOut } from "@/test/glsl";
 import { BLOB_SHADOW_LIFT, blobSize } from "../lib/materials";
 import { SUN_DIRECTION } from "../world/Sky";
 import { WORLD_VIEWS } from "../worlds";
 import { kartShade } from "../worlds/canyon/drive";
+import { layHaze } from "./hazeShader";
 import { DARK, shadeOn, SoftSpots, type FloorAt, type SpotSize } from "./softSpots";
 
 const FEET: SpotSize = { halfWidth: 0.2, halfLength: 0.3, fade: 0.4 };
@@ -154,14 +155,35 @@ describe("a soft spot", () => {
     expect(material.toneMapped).toBe(false);
   });
 
-  it("is lost in the haze, and brings none of its colour with it", () => {
+  it.each([
+    ["the old haze alone", false],
+    ["the new one as well", true],
+  ])("is lost in the haze, and brings none of its colour with it: %s", (_, laid) => {
+    const plain = { ...THREE.ShaderChunk };
+    layHaze(laid);
     const { material } = new SoftSpots("#224466");
     const shader = { vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader, uniforms: {} };
     material.onBeforeCompile(shader as never, null as never);
-    expect(shader.fragmentShader).not.toContain("#include <fog_fragment>");
-    const left = worksOut(given(shader.fragmentShader, "seen"), "fogNear", "fogFar", "vFogDepth");
-    expect([10, 40, 70, 100, 200].map((far) => left(40, 100, far))).toEqual([1, 1, 0.5, 0, 0]);
-    expect(shader.fragmentShader).toContain("gl_FragColor.a *= seen;");
+    // The text as the graphics chip gets it, of a scene that has this fog.
+    const text = defined(resolved(shader.fragmentShader), laid ? ["USE_FOG", "FOG_EXP2"] : ["USE_FOG"]);
+    expect(THREE.ShaderChunk.fog_fragment === plain.fog_fragment).toBe(!laid);
+    layHaze(false);
+
+    const left = worksOut(given(text, "seen"), ...(laid ? ["groundHaze", "fogFactor"] : ["fogFactor"]));
+    // As much as is left of what is behind both.
+    if (laid) expect([[0, 0], [0.5, 0], [0, 0.5], [0.5, 0.5], [1, 0], [0, 1]].map(([near, far]) => left(near, far))).toEqual([1, 0.5, 0.5, 0.25, 0, 0]);
+    else expect([0, 0.25, 1].map((far) => left(far))).toEqual([1, 0.75, 0]);
+    // Whatever it asks for has been worked out before that, in the same place.
+    for (const name of laid ? ["groundHaze", "fogFactor"] : ["fogFactor"]) {
+      expect(text.indexOf(`float ${name}`), name).toBeGreaterThan(0);
+      expect(text.indexOf(`float ${name}`), name).toBeLessThan(text.indexOf("float seen = "));
+    }
+    // The colour of the haze goes where it came from: the spot has its own again.
+    const [kept, back] = [text.indexOf("vec3 shade = gl_FragColor.rgb;"), text.indexOf("gl_FragColor.rgb = shade;")];
+    const veiled = [...text.matchAll(/gl_FragColor\.rgb = mix\( gl_FragColor\.rgb, fogColor/g)].map(({ index }) => index);
+    expect(veiled.length).toBe(laid ? 2 : 1);
+    for (const at of veiled) expect(kept < at && at < back).toBe(true);
+    expect(text.indexOf("gl_FragColor.a *= seen;")).toBeGreaterThan(back);
   });
 
   it("is dark in the middle and fades out evenly all round, as the shadow of a kart always has", () => {
