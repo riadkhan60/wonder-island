@@ -19,8 +19,13 @@ export interface Waiting {
   told: number;
 }
 
-/** A little later. `tell` is true when it is time to say how. */
-export function waitForSteps(waiting: Waiting, seconds: number, busy: boolean): Waiting & { tell: boolean } {
+/**
+ * A little later. `tell` is true when it is time to say how. Whoever has
+ * `sent` Milo to something by touching it knows what to do: while he is on his
+ * way nothing is said, and the wait begins anew after it.
+ */
+export function waitForSteps(waiting: Waiting, seconds: number, busy: boolean, sent: boolean): Waiting & { tell: boolean } {
+  if (sent) return { stood: waiting.told === 0 ? 0 : FIRST_STEPS.sayAfter[waiting.told - 1], told: waiting.told, tell: false };
   if (busy) return { ...waiting, tell: false };
   const stood = waiting.stood + seconds;
   const tell = waiting.told < FIRST_STEPS.sayAfter.length && stood >= FIRST_STEPS.sayAfter[waiting.told];

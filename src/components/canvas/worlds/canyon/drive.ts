@@ -209,6 +209,14 @@ export const CHASE_SHOT = {
   turn: 4,
 } as const;
 
+/**
+ * The middle of a kart is this high over its wheels, and never further below
+ * the middle of the picture than this, in radians. From close by and high up
+ * it would be, and would sink out of the picture: there the camera looks at a
+ * point nearer to it.
+ */
+const KEPT = { high: 0.6, below: 0.3 } as const;
+
 /** For parking: higher up and further back, looking down near the kart, so the lines of the bays round it show. */
 export const PARK_SHOT: { readonly [key in keyof typeof CHASE_SHOT]: number } = { ...CHASE_SHOT, back: 6.4, up: 4.6, ahead: 1.5, lookUp: 0 };
 
@@ -288,9 +296,11 @@ export function chaseShot(
       break;
     }
   }
-  out.lookX = kart.x + aheadX * frame.ahead;
+  const down = Math.atan2(out.y - kart.y - KEPT.high, back) - KEPT.below;
+  const ahead = down > 0 ? Math.min(frame.ahead, (out.y - kart.y - frame.lookUp) / Math.tan(down) - back) : frame.ahead;
+  out.lookX = kart.x + aheadX * ahead;
   out.lookY = kart.y + frame.lookUp;
-  out.lookZ = kart.z + aheadZ * frame.ahead;
+  out.lookZ = kart.z + aheadZ * ahead;
   out.wider = fast * FAST.wider;
   return out;
 }

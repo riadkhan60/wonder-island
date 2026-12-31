@@ -26,9 +26,9 @@ const PLACES = ["first", "second", "third"] as const;
 function raceWords(event: LoopRaceEvent): ActionWords | null {
   switch (event.type) {
     case "ready":
-      return { line: `${event.laps} times round! Pull Go when you are ready!`, tone: "call" };
+      return { line: `${event.laps} times round! Press Go when you are ready!`, tone: "call" };
     case "go":
-      return { line: "Off we go! Brake for the bends!", tone: "go" };
+      return { line: "Off we go! Brake for the bends!", again: "Hold Go to drive on!", tone: "go" };
     case "wobble":
       return event.told ? { line: "Wibble, wobble! Brake before the bend!", tone: "oops" } : null;
     case "clear":

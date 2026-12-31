@@ -159,6 +159,11 @@ describe("the buttons of the fair's games", () => {
     expect(glows(game("tossing", 1, { total: 7, over: [5, 5], ...told }))).toEqual(["Take one hoop back"]);
     expect(glows(game("tossing", 1, { total: 7, over: [5, 5] }))).toEqual([]);
     expect(glows(game("tossing", 2, { total: 20, over: [5, 5, 5], ...told }))).toEqual(["Take one hoop back"]);
+    // A child who goes on tossing is shown it at once, and until one is taken back.
+    const refused = act(game("tossing", 1, { total: 7, over: [5, 5] }), { tap: 0 }).game;
+    expect(glows(refused)).toEqual(["Take one hoop back"]);
+    expect(glows(act(refused, { tap: 2 }).game)).toEqual(["Take one hoop back"]);
+    expect(glows(act(refused, { press: "down" }).game)).toEqual([]);
     // The hills stand as they should: there is only the car to send.
     expect(glows(game("coasting", 1, { hills: [7, 3, 1], ...told }))).toEqual(["Send the car"]);
     expect(glows(game("coasting", 1, { hills: [7, 3, 1] }))).toEqual([]);

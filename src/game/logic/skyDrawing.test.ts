@@ -217,7 +217,7 @@ describe("Sky Drawing", () => {
     s = { ...s, plane: { ...s.plane, x: strange.x, z: strange.z } };
     let told = 0;
     for (let i = 1; i < 60; i++) {
-      const step = tickSkyDrawing({ ...s, plane: { ...s.plane, x: strange.x, z: strange.z } }, i / 60, null);
+      const step = tickSkyDrawing({ ...s, plane: { ...s.plane, x: strange.x, z: strange.z } }, i / 60, { steer: 1, throttle: 0, brake: 0 });
       s = step.state;
       told += of(step.events, "other").length;
     }
@@ -227,13 +227,58 @@ describe("Sky Drawing", () => {
   it("draws itself for a child who touches nothing, one number after another with time in between to take over", () => {
     for (const [round, seed] of [[1, 12], [1, 5], [2, 12], [2, 5], [3, 12], [3, 31]]) {
       const at: number[] = [];
-      const { state, events, took } = play(round, seed, nobody, { look: (s, told) => told.forEach((e) => e.type === "puff" && at.push(s.played)) });
+      const { state, took } = play(round, seed, nobody, { look: (s, told) => told.forEach((e) => e.type === "puff" && at.push(s.played)) });
       expect(state.phase).toBe("done");
-      expect(of(events, "other").length).toBeLessThanOrEqual(3);
       expect(took).toBeGreaterThan(34);
       expect(took).toBeLessThan(150);
       at.slice(1).forEach((time, i) => expect(time - at[i]).toBeGreaterThan(DRAWING.breath));
     }
+  });
+
+  it("never holds against a child what she flies through by herself, neither said nor counted", () => {
+    for (const round of [1, 2, 3]) {
+      for (const seed of SEEDS) {
+        const { state, events } = play(round, seed, nobody, { fps: 30 });
+        expect(state.phase).toBe("done");
+        expect(of(events, "other"), `round ${round}, seed ${seed}`).toEqual([]);
+        expect(state.tries).toBe(0);
+      }
+    }
+  });
+
+  it("holds nothing against a child who let go once a number was reached, and names what is steered into after that", () => {
+    // Steers up to the second number and then leaves her to herself.
+    let through = 0;
+    for (const seed of SEEDS) {
+      let hands: PlaneInput | null = null;
+      const { events } = play(3, seed, (s) => (hands = s.next < 2 ? counts(s) : null), { fps: 30, look: (s) => (through += s.next >= 2 && s.inside !== null ? 1 : 0) });
+      const second = events.findIndex((e) => e.type === "puff" && !e.first);
+      expect(hands).toBeNull();
+      expect(of(events.slice(second), "other"), `seed ${seed}`).toEqual([]);
+    }
+    // There was something in her way.
+    expect(through).toBeGreaterThan(0);
+    // Steered to the first number, and then into one that does not come next.
+    const { events } = play(3, 5, (s) => (s.next < 1 ? counts(s) : guesses(s)), { most: 60 });
+    expect(of(events, "other").filter((e) => e.after !== null).length).toBeGreaterThan(0);
+  });
+
+  it("goes by who flies her, not by what is pressed: led, going in or looking for it long enough, she is not the child's", () => {
+    const start = startSkyDrawing(3, 5, 0);
+    const strange = start.puffs.find((p) => p.step === null)!;
+    // The number of the count that is nearest to it is the one asked for when she goes in.
+    const next = start.puffs.filter((p) => p.step !== null).sort((a, b) => Math.hypot(a.x - strange.x, a.z - strange.z) - Math.hypot(b.x - strange.x, b.z - strange.z))[0];
+    const into = { ...start.plane, x: strange.x - 1, z: strange.z, yaw: Math.PI / 2 };
+    const told = (s: SkyDrawingState, hands: PlaneInput = { steer: 1, throttle: 0, brake: 0 }) => {
+      const { state, events } = tickSkyDrawing(s, 1 / 60, hands);
+      return [of(events, "other").length, state.tries];
+    };
+    expect(told({ ...start, plane: into })).toEqual([1, 1]);
+    expect(told({ ...start, plane: { ...into, led: true, idle: LOW.quiet } })).toEqual([0, 0]);
+    const going = { ...into, x: strange.x, about: { x: next.x, z: next.z } };
+    expect(told({ ...start, next: next.step!, plane: { ...going, round: 1 } }, pointAt(going, next))).toEqual([1, 1]);
+    expect(told({ ...start, next: next.step!, plane: { ...going, round: 7 } }, pointAt(going, next))).toEqual([0, 0]);
+    expect(told({ ...start, plane: into, sought: -100 })).toEqual([0, 0]);
   });
 
   it("is drawn with nothing but taps as well, on the right keys or on any at all", () => {

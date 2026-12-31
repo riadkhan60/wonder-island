@@ -24,7 +24,7 @@ import { STILL, carriedAt, legsDid } from "@/game/logic/movers";
 import { landOnSpringy, PUSHES, pushesAgainst } from "@/game/logic/springyLanding";
 import { deepLine, newDeep, pushOut } from "@/game/logic/tooDeep";
 import { gameEvents } from "@/game/state/events";
-import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
+import { hasOtherThings, isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { carried, placeAtSpawn, runtime } from "@/game/state/runtime";
 import { springyThings } from "@/game/world/bouncers";
@@ -194,14 +194,15 @@ export function Player() {
       }
     } else {
       consumeJump();
-      runtime.errand = null;
+      // A reward card only holds him up: he goes on to what was touched when it is put away.
+      if (hasOtherThings(game)) runtime.errand = null;
       runtime.turnTo = null;
       // Turn to face whoever, or whatever, has Milo's attention.
       if (game.dialog) {
         const speaker = game.dialog.script.speaker;
         const friend = scene.npcs.find((npc) => npc.id === speaker);
-        // A little to the child as well, as the friend does: see talkShot.ts.
-        if (friend) face = Math.atan2(friend.x - position.x, friend.z - position.z) - runtime.talkTurn;
+        // Partly to the child as well, as the friend does: see talkShot.ts.
+        if (friend) face = Math.atan2(friend.x - position.x, friend.z - position.z) - runtime.talkMilo;
       } else if (game.minigame) {
         const host = MINIGAMES[game.minigame.id].host;
         const stage = scene.npcs.find((npc) => npc.id === host)?.stage;

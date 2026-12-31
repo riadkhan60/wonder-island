@@ -385,6 +385,32 @@ describe("bumping into things", () => {
   });
 });
 
+describe("in water that is too deep", () => {
+  /** A bay that gets deeper all the way out: too deep to go into from z = 5 on. */
+  const bay = world({ ground: (_x, z) => -0.15 * z, support: (_x, z) => -0.15 * z });
+
+  it("is let in by nobody, but whoever has come down in it gets out where it is less deep", () => {
+    expect(bay.deepWater).toBeGreaterThan(-1.2);
+    expect(bay.deepWater).toBeLessThan(-0.6);
+    const edge = -bay.deepWater / 0.15;
+    expect(drive(start(), GO, 6, bay).kart.z).toBeLessThan(edge + 1e-6);
+    // Out of the air: with the nose straight out to sea Go alone is enough, and from any other way the wheel turned to the beach.
+    for (const yaw of [0, 1, 2, -0.6, -2.4]) {
+      let kart: Kart = start({ z: edge + 1.5, y: 0.5, yaw, speed: 3, airborne: true });
+      while (kart.airborne) kart = stepKart(kart, GO, 1 / 60, bay, true).kart;
+      const down = kart.z;
+      expect(down, `nose at ${yaw}`).toBeGreaterThan(edge);
+      for (let t = 0; t < 12; t += 1 / 60) {
+        const off = Math.sin(kart.yaw);
+        const steer = yaw === 0 || (Math.abs(off) < 0.1 && Math.cos(kart.yaw) < 0) ? 0 : -Math.sign(off);
+        kart = stepKart(kart, { ...GO, steer }, 1 / 60, bay, true).kart;
+        expect(kart.z, `nose at ${yaw}, ${t.toFixed(1)} s after it came down`).toBeLessThan(down + 0.01);
+      }
+      expect(kart.z, `nose at ${yaw}`).toBeLessThan(edge);
+    }
+  });
+});
+
 describe("pressing on", () => {
   const BOTH: KartInput = { steer: 0, throttle: 1, brake: 1 };
 
@@ -569,6 +595,33 @@ describe("flying off a ramp", () => {
     expect(airTime).toBeGreaterThan(1.2);
     expect(airTime).toBeLessThan(2.6);
     expect(KART.gravity).toBeLessThan(12);
+  });
+
+  it("rolls up a kerb, or up the side of a ramp, and is not thrown into the air by it, however short the moments are", () => {
+    for (const high of [0.05, 0.12, 0.2, 0.34]) {
+      const kerb = world({ support: (_x, z) => (z > 10 ? high : 0) });
+      for (const dt of [1 / 30, 1 / 60, 1 / 90, 1 / 120, 0.017, 0.0167, 0.01668]) {
+        for (const speed of [4, 9, KART.top]) {
+          let kart = start({ speed });
+          let top = 0;
+          for (let t = 0; t < 3.2; t += dt) {
+            kart = { ...stepKart(kart, IDLE, dt, kerb).kart, speed };
+            top = Math.max(top, kart.y);
+          }
+          expect(kart.z).toBeGreaterThan(11);
+          expect(top, `up ${high} m at ${speed}, ${(dt * 1000).toFixed(2)} ms at a time`).toBeLessThan(high + 0.05);
+        }
+      }
+    }
+  });
+
+  it("rises and falls with the ground: down a bank, and no more once that is behind it", () => {
+    const bank = world({ support: (_x, z) => Math.max(0, 5 - z) * 0.6 });
+    const { path } = drive(start({ y: 3, speed: 10 }), IDLE, 0.8, bank);
+    for (const at of path.slice(1)) if (at.z < 5) expect(at.lift).toBeCloseTo(-0.6 * at.speed, 6);
+    expect(path[path.length - 1].z).toBeGreaterThan(5.5);
+    // The very first moment on level ground.
+    expect(stepKart(start({ speed: 10, lift: -6 }), IDLE, 1 / 60, world()).kart.lift).toBe(0);
   });
 
   it("does not take off over a gentle bump in the ground", () => {

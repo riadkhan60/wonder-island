@@ -9,7 +9,7 @@ import { isCastleGame, type ActionGameId, type CastleGameId } from "@/game/world
 import { COURSE_LAP } from "@/game/world/castle/terrain";
 import { chooseBook, pressLibrary, startLibrary, tickLibrary, type LibraryEvent, type LibraryState } from "./castleLibrary";
 import { GAME_PARK, courseGround } from "./castleSite";
-import { GALLOP, gallopGuide, startGallop, tickGallop, type GallopEvent, type GallopState } from "./gallopRace";
+import { GALLOP, gallopGuide, startGallop, tickGallop, type GallopEvent, type GallopState, type Steer } from "./gallopRace";
 import { chooseStone, pressLetters, startLetters, tapStone, tickLetters, type LettersEvent, type LettersState } from "./moatLetters";
 import { wrapYaw } from "./kart";
 import type { PonyInput } from "./pony";
@@ -81,6 +81,44 @@ export function ponyGuide(game: CastleActivity): { x: number; z: number } | null
   return to && (game.id === "galloping" || game.id === "reading") ? headFor(trailTo(GAME_PARK, to), game.state.pony.kart) : null;
 }
 
+/** Pointing no further off than this, she goes the right way as it is, in radians. */
+const NEAR_ENOUGH = 0.35;
+
+const turnTo = ({ kart }: GallopState["pony"], to: { x: number; z: number }) => wrapYaw(Math.atan2(to.x - kart.x, to.z - kart.z) - kart.yaw);
+
+/**
+ * Which way to steer, for a child who has lost the way: back to it, and at the
+ * Gallop on round the bends for a lap, or she would be off it again at the
+ * next. Null while nobody needs to be shown.
+ */
+function steerFor(game: CastleActivity): Steer | null {
+  if (game.id !== "galloping" && game.id !== "reading") return null;
+  const onCourse = game.id === "galloping" && game.state.phase === "race" && !game.state.astray && game.state.progress < game.state.guided;
+  const to = onCourse ? gallopGuide(game.state) : game.state.astray ? ponyGuide(game) : null;
+  if (!to) return null;
+  const turn = turnTo(game.state.pony, to);
+  // Steering to the right takes her heading down.
+  return Math.abs(turn) < NEAR_ENOUGH ? "on" : turn > 0 ? "left" : "right";
+}
+
+/** A side that is shown stays so for this long at the least: it is a light, and must not flicker as she turns. */
+const SHOWN_FOR = 0.5;
+
+/** Shows whoever has lost the way which way to steer; and says whether Go is held already, so that nobody is told to press it who does. */
+function shownTheSide(step: CastleActivityStep, reins: PonyInput): CastleActivityStep {
+  const { game } = step;
+  if (game.id !== "galloping" && game.id !== "reading") return step;
+  const steer = steerFor(game);
+  const { shown, shownAt, time } = game.state;
+  const turned = steer !== shown && time - shownAt >= SHOWN_FOR;
+  const told = reins.throttle > 0 && step.events.some(({ event }) => event.type === "astray");
+  if (!turned && !told) return step;
+  return {
+    game: turned ? ({ id: game.id, state: { ...game.state, shown: steer, shownAt: time } } as CastleActivity) : game,
+    events: told ? step.events.map((each) => (each.event.type === "astray" ? ({ ...each, event: { ...each.event, held: true } } as CastleActivityEvent) : each)) : step.events,
+  };
+}
+
 /**
  * How Domino goes for a child who has lost the way. She turns only so hard for
  * a rein, and past the way she turns but slowly until she is so far round:
@@ -94,8 +132,7 @@ const LOST = { lean: 0.5, past: 0.2, until: 1, pace: 0.5 } as const;
 function knowsTheWay(game: Extract<CastleActivity, { id: "galloping" | "reading" }>, reins: PonyInput): PonyInput {
   const to = game.state.astray && reins.throttle > 0 ? ponyGuide(game) : null;
   if (!to) return reins;
-  const { x, z, yaw } = game.state.pony.kart;
-  const turn = wrapYaw(Math.atan2(to.x - x, to.z - z) - yaw);
+  const turn = turnTo(game.state.pony, to);
   // Steering to the right takes her heading down.
   const past = reins.steer * turn > 0 && Math.abs(turn) < LOST.until;
   if (reins.steer !== 0) return { ...reins, steer: reins.steer * (past ? LOST.past : LOST.lean) };
@@ -116,9 +153,9 @@ function lookedOut(before: CastleActivity, step: CastleActivityStep): CastleActi
 export function tickCastleActivity(game: CastleActivity, now: number, reins: PonyInput, talking = false): CastleActivityStep {
   switch (game.id) {
     case "galloping":
-      return lookedOut(game, stepOf(game, tickGallop(game.state, now, knowsTheWay(game, reins), courseGround(game.state.round - 1))));
+      return shownTheSide(lookedOut(game, stepOf(game, tickGallop(game.state, now, knowsTheWay(game, reins), courseGround(game.state.round - 1)))), reins);
     case "reading":
-      return lookedOut(game, stepOf(game, tickOrders(game.state, now, knowsTheWay(game, reins), GAME_PARK)));
+      return shownTheSide(lookedOut(game, stepOf(game, tickOrders(game.state, now, knowsTheWay(game, reins), GAME_PARK))), reins);
     case "spelling":
       return stepOf(game, tickLetters(game.state, now, talking));
     case "rhyming":

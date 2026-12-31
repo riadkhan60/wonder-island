@@ -88,6 +88,19 @@ describe("a scoop on a free ride in the digger", () => {
     expect(state.scoop!.busy).toBeGreaterThan(DIGGING.scoopTime + FREE_SCOOP.turn - 2 * STEP);
   });
 
+  it("keeps clear of the little ones too, wherever they are just now, and digs straight ahead where they are further off", () => {
+    const world = flat();
+    const here = { x: 0, z: 0, yaw: 0 };
+    for (const near of [[{ x: 0.3, z: 1.8 }], [{ x: 0, z: 2.6 }, { x: 1.5, z: 1.4 }]]) {
+      const { state } = tickDigger(seated(world), STEP, { ...SCOOP, near }, world, 0.6);
+      const slew = state.scoop!.slew;
+      expect(slew).toBe(digSpot(here, world, 0, near));
+      expect(slew).not.toBe(0);
+      for (const kit of near) for (const out of FREE_SCOOP.passes) expect(Math.hypot(Math.sin(slew) * out - kit.x, Math.cos(slew) * out - kit.z)).toBeGreaterThan(0.7);
+    }
+    expect(digSpot(here, world, 0, [{ x: 0, z: 4 }, { x: 0, z: -3 }])).toBe(0);
+  });
+
   it("only shakes its head, so to say, where there is no room for the arm at all", () => {
     const crowd = Array.from({ length: 16 }, (_, i) => ({ x: 2.4 * Math.sin((i * Math.PI) / 8), z: 2.4 * Math.cos((i * Math.PI) / 8), reach: 0.6 }));
     const world = flat({ obstacles: crowd });

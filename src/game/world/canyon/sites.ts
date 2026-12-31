@@ -11,9 +11,12 @@
  * stand round the island at the eight points of the compass.
  */
 import { COMPASS, type CompassPoint } from "../compass";
+import { looking } from "../looking";
 import type { Point2, Spawn } from "../types";
 
 export const SPAWN: Spawn = { x: 0, z: 72, yaw: Math.PI };
+/** And how: his first look is towards Zola. */
+export const LANDS = looking(SPAWN, 8);
 
 /**
  * The kart circuit: straights joined by round bends, driven anticlockwise as

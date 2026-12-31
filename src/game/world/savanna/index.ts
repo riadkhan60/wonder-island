@@ -4,10 +4,9 @@
  * savanna animals.
  */
 import type { WorldDef } from "../types";
-import { looking } from "../looking";
 import { WORLD } from "./config";
 import { BALLOON, BRIDGES, CALF_BEDS, CALVES, CHIMES, DRINKING_POOLS, DRUMS, GEMS, HOME, MUSIC_BOX, NPCS, SIGNPOST, STARS, STEPS } from "./layout";
-import { SPAWN, TABLE_ROCK } from "./sites";
+import { LANDS, TABLE_ROCK } from "./sites";
 import { coastRadius, pathDistance, terrainHeight } from "./terrain";
 
 export const SAVANNA: WorldDef = {
@@ -16,8 +15,7 @@ export const SAVANNA: WorldDef = {
   unlockStars: 45,
   config: WORLD,
   ground: "grass",
-  // Towards Ellie.
-  spawn: looking(SPAWN, 12),
+  spawn: LANDS,
   terrainHeight,
   pathDistance,
   coastRadius,

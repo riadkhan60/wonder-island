@@ -13,7 +13,8 @@
  * of anywhere. The brake stops it on any slope, and a ball that stands still
  * stays where it is until Milo runs again.
  */
-import { KART, dried, wrapYaw, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
+import { KART, clearOf, comeRound, dried, heldStill, mayStand, wrapYaw, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
+import type { Room } from "./nosedIn";
 
 /** Both pedals at once: the ball is stopped, whichever way it rolls, and held where it stands. */
 export const HOLD: KartInput = { steer: 0, throttle: 1, brake: 1 };
@@ -299,21 +300,29 @@ function rolled(ball: Ball, input: KartInput, dt: number, world: BallWorld, even
   return { x, y, z, yaw, speed: velX * headX + velZ * headZ + 0, drift: -velX * headZ + velZ * headX + 0, steer, lift, airborne, leftX, leftZ, held, touching: touched, soaked };
 }
 
+/** The places near a ball: where nothing stands, and the water is no deeper than it wades. */
+function ballRoom(ball: Ball, world: BallWorld): Room {
+  return { y: ball.y, climb: KART.climb, at: (x, z) => (world.ground(x, z) < BALL.wade || !clearOf(world.obstacles, x, z, BALL.radius) ? NaN : world.support(x, z)) };
+}
+
 /**
  * Where a ball is `dt` seconds on, with the pedals and the wheel held as they
  * are, and what happened on the way. Like a kart, it takes a long moment in
- * short steps, and lets a long pause go by.
+ * short steps, and lets a long pause go by. With `round`, one that a child
+ * holds up against something comes round by itself (`nosedIn.ts`).
  */
-export function stepBall(ball: Kart, input: KartInput, dt: number, world: BallWorld): { kart: Ball; events: KartEvent[] } {
+export function stepBall(ball: Kart, input: KartInput, dt: number, world: BallWorld, round = false): { kart: Ball; events: KartEvent[] } {
   const events: KartEvent[] = [];
   let left = Math.min(dt, MAX_GAP);
   let now: Ball = { ...ball, drift: sideways(ball) };
+  let met = false;
   while (left > 1e-9) {
     const step = Math.min(left, MAX_STEP);
     now = rolled(now, input, step, world, events);
+    met ||= now.touching;
     left -= step;
   }
-  return { kart: now, events };
+  return { kart: round && mayStand(ball, met) ? comeRound(ball, now, met, input, Math.min(dt, MAX_GAP), ballRoom(now, world)) : heldStill(now), events };
 }
 
 /** How much of the speed two balls meet at they give back to each other: a soft push. */

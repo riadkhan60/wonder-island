@@ -1,5 +1,10 @@
+import { readFileSync } from "node:fs";
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { CAMERA, viewAngle } from "@/game/config/player";
 import { QUALITY_PRESETS } from "@/game/config/quality";
+import { aboveGround, followDistance, orbit, type Shot } from "@/game/logic/cameraGlide";
+import { looksOver } from "@/game/logic/followShot";
 import { MESAS, ROCK_ARCH } from "@/game/world/canyon/layout";
 import * as canyon from "@/game/world/canyon/scenery";
 import { CLOCK_TOWER } from "@/game/world/harbour/layout";
@@ -8,10 +13,10 @@ import { CLOCK_TOWER as STATION_TOWER } from "@/game/world/railway/layout";
 import * as railway from "@/game/world/railway/scenery";
 import { CRANE } from "@/game/world/town/layout";
 import * as town from "@/game/world/town/scenery";
-import type { WorldId } from "@/game/world/types";
+import type { World, WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { bounds, corners, triangles } from "@/test/models";
-import { birdAt, buildHalfBird, FLOCKS, flying, type BirdNow, type Flock } from "./flocks";
+import { birdAt, buildHalfBird, FLOCKS, flying, hasTheAir, unfolded, type BirdNow, type Flock } from "./flocks";
 
 const flocks = Object.entries(FLOCKS) as [WorldId, Flock][];
 const at = (flock: Flock, i: number, time: number): BirdNow => {
@@ -74,5 +79,77 @@ describe("the birds over the later islands", () => {
     expect(box.max.x).toBeCloseTo(flock.wing.span, 5);
     expect(box.max.z).toBeGreaterThan(0.4);
     expect(box.min.x).toBeGreaterThanOrEqual(0);
+  });
+
+  it("are only there while Milo walks about: every game has the picture to itself", () => {
+    expect(hasTheAir({ activity: null, minigame: null })).toBe(true);
+    expect(hasTheAir({ activity: {}, minigame: null })).toBe(false);
+    expect(hasTheAir({ activity: null, minigame: {} })).toBe(false);
+    expect(readFileSync("src/components/canvas/world/Flock.tsx", "utf8")).toContain("instanced.visible = hasTheAir(useGameStore.getState());");
+  });
+
+  it("fold away softly before they come between the camera and Milo", () => {
+    for (const milo of [4.5, CAMERA.minDistance, CAMERA.distance, CAMERA.portraitDistance, 19.7]) {
+      let before = 0;
+      for (let away = 0; away < 40; away += 0.1) {
+        const size = unfolded(away, milo);
+        if (away < Math.max(milo, 9)) expect(size).toBe(0);
+        // At the pace of a bird that is never a jump from one picture to the next.
+        expect(size - before).toBeGreaterThanOrEqual(0);
+        expect(size - before).toBeLessThan(0.04);
+        before = size;
+      }
+      expect(before).toBe(1);
+    }
+    // While the picture shows the whole island, Milo is far off, and the birds are not hidden for that.
+    expect(unfolded(30, 90)).toBe(1);
+  });
+
+  /** Wherever a child stops for something: Milo landing, with a friend, a star, a job or the music box, and eight ways to look, sideways and upright, flat and steep. */
+  const looks = (world: World) =>
+    [world.spawn, world.balloon, world.music, ...world.npcs, ...world.stars, ...world.job.spots].flatMap((place) =>
+      [844 / 390, 390 / 664].flatMap((aspect) =>
+        [CAMERA.minPitch, world.cameraPitch ?? CAMERA.pitch, 0.8].flatMap((pitch) => Array.from({ length: 8 }, (_, k) => ({ place, aspect, pitch, yaw: (k * Math.PI) / 4 }))),
+      ),
+    );
+
+  it.each(flocks)("never fill the picture over %s, and never cover Milo, wherever he stops", { timeout: 120_000 }, (id, flock) => {
+    const world = getWorld(id);
+    const camera = new THREE.PerspectiveCamera();
+    const [shot, spot]: [Shot, THREE.Vector3] = [{ x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0 }, new THREE.Vector3()];
+    const range = { start: CAMERA.distance, least: CAMERA.minDistance, most: CAMERA.maxDistance };
+    let seen = 0;
+    const all = looks(world);
+    for (const { place, aspect, pitch, yaw } of all) {
+      const feet = Math.max(0, world.terrainHeight(place.x, place.z));
+      const far = followDistance({ distance: world.cameraRange?.start ?? CAMERA.distance, range }, 0, aspect);
+      aboveGround(world, orbit({ x: place.x, y: feet + CAMERA.targetHeight, z: place.z }, yaw, pitch, far, shot));
+      camera.fov = viewAngle(aspect);
+      camera.aspect = aspect;
+      camera.position.set(shot.x, shot.y, shot.z);
+      camera.lookAt(shot.lookX, shot.lookY + looksOver(aspect, far), shot.lookZ);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      const milo = Math.hypot(shot.x - place.x, shot.y - feet, shot.z - place.z);
+      let here = false;
+      flock.flights.forEach((flight, i) => {
+        for (let time = 0; time < 60; time++) {
+          const bird = at(flock, i, time);
+          const away = camera.position.distanceTo(spot.set(bird.x, bird.y, bird.z));
+          const span = 2 * flock.wing.span * flight.size * unfolded(away, milo);
+          if (span === 0) continue;
+          expect(away, `${i} at ${time}`).toBeGreaterThan(milo);
+          const { x, y, z } = spot.project(camera);
+          if (z > 1 || Math.abs(x) > 1 || Math.abs(y) > 1) continue;
+          here = true;
+          // Of the height of a phone held sideways, or the width of one held upright.
+          const wide = span / (2 * away * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, aspect));
+          expect(wide, `${i} at ${time} from ${place.x}, ${place.z}`).toBeLessThan(0.55);
+        }
+      });
+      if (here) seen++;
+    }
+    // And yet they are there to be seen: in a quarter of all looks one comes by within a minute.
+    expect(seen / all.length).toBeGreaterThan(0.25);
   });
 });

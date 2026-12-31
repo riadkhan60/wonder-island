@@ -28,8 +28,8 @@ const named = (letters: string) => letters.toUpperCase().split("").join(" ");
 
 const PLACES = ["First", "Second", "Third"] as const;
 
-/** For one who has lost the course or the meadow. The arrow shows the way too, but nobody has to follow it by themselves. */
-const LOST_THE_WAY = "Domino knows the way back. Just press Go!";
+/** For one who has lost the course or the meadow. The arrow shows the way too, but nobody has to follow it by themselves: pressing Go is enough. Whoever presses it already is told to steer, by the arrow and the side that is lit, and not by words: those are out of date as soon as she has turned. */
+const lostTheWay = (held = false) => `Domino knows the way back${held ? "! Follow the arrow!" : ". Just press Go!"}`;
 
 function gallopWords(event: GallopEvent): ActionWords | null {
   switch (event.type) {
@@ -47,7 +47,7 @@ function gallopWords(event: GallopEvent): ActionWords | null {
     case "wide":
       return { line: "That was a tight bend! Ease off before the next.", tone: "go" };
     case "astray":
-      return { line: LOST_THE_WAY, tone: "help" };
+      return { line: lostTheWay(event.held), tone: "help" };
     case "waiting":
       return { line: "Press Go, and off she walks!", tone: "help" };
     case "finish": {
@@ -85,7 +85,7 @@ function orderWords(event: OrdersEvent, state: OrdersState): ActionWords | null 
     case "glow":
       return { line: "Follow the arrow!", say: `${text} Follow the arrow!`, tone: "help" };
     case "astray":
-      return { line: LOST_THE_WAY, tone: "help" };
+      return { line: lostTheWay(event.held), tone: "help" };
     case "finish":
       return { line: "Every order done! Hooray!", tone: "cheer" };
     case "pony":

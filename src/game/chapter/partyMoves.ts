@@ -1,6 +1,6 @@
 /**
  * How everybody moves at the party. The families' clouds wait in the sky round
- * about; each comes low over its family's place, they hop off one after
+ * about; each comes low over its family's place, or near it, they hop off one after
  * another, and it goes back up with its lanterns. For the photograph everybody
  * leaps to their place on the great cloud, from wherever they are, and back
  * again afterwards.
@@ -24,6 +24,16 @@ export const CLOUD_ROOM = { wide: 8, under: 2.6, tall: 8 } as const;
 const RING = { radius: 45, opens: 2.27, low: 14.4, high: 24 } as const;
 /** How high its deck is over the ground while they hop off, over the lanterns and their poles, how long it waits after the last one, how long it goes back up, and how high they hop. */
 const OVER = { deck: 7.9, waits: 0.4, back: 2.8, hop: 2.5 } as const;
+/**
+ * These two families stand on either side of the place where Milo comes in, and their clouds
+ * would come down right before the camera behind him: a wall with half a face. So they stop
+ * further on, where they are seen whole, and everybody hops off towards him.
+ */
+const STOPS: { readonly [world in GuestWorld]?: Point2 } = { forest: { x: -8.7, z: 11 }, funfair: { x: 9.8, z: 11 } };
+/** Where a family's cloud stops: over the place where they stand, or where it is said. */
+export const stopOf = (world: GuestWorld): Point2 => STOPS[world] ?? FAMILY_PLACES[world];
+/** From about here, behind Milo as he comes in, a child sees them come down. */
+const SEEN_FROM = PARTY_START.z + 11;
 /** How a cloud sways up in the sky. */
 const SWAY = { up: 0.4, aside: 0.35 } as const;
 
@@ -87,15 +97,16 @@ function cloudWhen(party: PartyState, world: GuestWorld, now: number, out: Cloud
   const angle = (i / (GUEST_WORLDS.length - 1) - 0.5) * 2 * RING.opens;
   const [x, z] = [Math.sin(angle) * RING.radius, -Math.cos(angle) * RING.radius];
   const since = comesDown(party, world) ? now - (party.came[world] ?? now) : 0;
-  // 0 up in the sky, 1 over the family's place.
+  // 0 up in the sky, 1 where they hop off.
   const down = smoothstep(0, PARTY.over, since) - smoothstep(0, OVER.back, since - STAYS[world]);
-  const place = FAMILY_PLACES[world];
+  const place = stopOf(world);
   const sway = 1 - down;
   const looks = Math.atan2(-x, -z);
   out.x = lerp(x, place.x, down) + Math.sin(now * 0.37 + i * 2.1) * SWAY.aside * sway;
   out.y = lerp(i % 2 === 0 ? RING.low : RING.high, PARTY_START.y + OVER.deck, down) + Math.sin(now * 0.62 + i * 1.3) * SWAY.up * sway;
   out.z = lerp(z, place.z, down) + Math.cos(now * 0.31 + i * 1.7) * SWAY.aside * sway;
-  out.yaw = looks + angleDelta(looks, place.yaw) * down;
+  // Its face is to the child as it stops, and so are theirs: from the side it is only something big and smooth.
+  out.yaw = looks + angleDelta(looks, Math.atan2(PARTY_START.x - place.x, SEEN_FROM - place.z)) * down;
   out.boat = 1;
   return out;
 }

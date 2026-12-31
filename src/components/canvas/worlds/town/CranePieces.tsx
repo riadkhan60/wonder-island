@@ -3,16 +3,17 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { STACKING, nextNeeded, type StackState } from "@/game/logic/craneStack";
+import { smoothstep } from "@/game/core/math";
+import { STACKING, type StackState } from "@/game/logic/craneStack";
 import { TOWN_ROADS } from "@/game/logic/townSite";
 import { gameEvents } from "@/game/state/events";
 import { runtime } from "@/game/state/runtime";
 import { CRANE_PLOT } from "@/game/world/town/sites";
 import { spawnBurst } from "../../effects/particleBus";
-import { propMaterial } from "../../lib/materials";
+import { newProp, propMaterial, shadeTexture } from "../../lib/materials";
 import { CONFETTI, GOLD, gameOn, haloPulse, newHaloMaterial } from "../canyon/inPlay";
 import { BLOCK_SIZE, buildBlock, buildCable, buildHook, buildJib, buildPlanBoard, buildPlanPicture, buildStopMark, buildTrolley, HOOK, JIB, stackHeight, TROLLEY } from "./pieces";
-import { blocksNow, CARRY, craneAtRest, hookAt, hookNow, newCraneMemory, newHookNow, planBoardSpot, rockBlock, shapesOf, stackShown, stopSpot, watchCrane, type BlockPlace } from "./playKit";
+import { blocksNow, CARRY, craneAtRest, craneLight, hookAt, hookNow, newCraneMemory, newHookNow, planBoardSpot, rockBlock, sameBlock, shapesOf, stackShown, stopSpot, watchCrane, type BlockPlace } from "./playKit";
 import { buildCraneCab, CAB_PLACE } from "./works";
 
 /** The most blocks a round has, and the most spots in the yard and towers on the pad. */
@@ -24,8 +25,22 @@ const MOST = STACKING.rounds.reduce(
   { blocks: 0, towers: 0 },
 );
 
-/** The halo round the block lit up to help and round the place it goes: how big it is, across and up. */
-const HALO_SIZE = [2.6, 2.6] as const;
+/** The halos that help: how wide the one round a block is, how wide the one on the empty place it goes, and how brightly the block itself shines. */
+const LIGHT = { block: 4.4, place: 2.9, shine: 0.16 } as const;
+
+/** The light round a block: a soft ring, which leaves the block its own colour, for its colour is what is looked for. */
+const ringShade = (u: number, v: number) => {
+  const r = Math.hypot(u, v);
+  return smoothstep(0.27, 0.5, r) * (1 - smoothstep(0.5, 1, r));
+};
+
+/** The ring is seen over whatever stands beside the block or before it: in a row of blocks nothing of it would be left. */
+function newRingMaterial(): THREE.SpriteMaterial {
+  const material = newHaloMaterial();
+  material.map = shadeTexture(ringShade);
+  material.depthTest = false;
+  return material;
+}
 
 const matrix = new THREE.Matrix4();
 const spot = { x: 0, z: 0 };
@@ -39,6 +54,17 @@ function groundAt(stop: number): number {
   return TOWN_ROADS.support(spot.x, spot.z);
 }
 
+/** Sets a halo, so wide and so bright, on what is lit up; with nothing to light it is put out. */
+function shine(halo: THREE.Sprite | null, light: { stop: number; middle: number } | null, wide: number, bright: number): void {
+  if (!halo) return;
+  halo.visible = light !== null;
+  if (!light) return;
+  const y = groundAt(light.stop) + light.middle;
+  halo.position.set(spot.x, y, spot.z);
+  halo.scale.set(wide, wide, 1);
+  halo.material.opacity = bright;
+}
+
 /**
  * The crane's cab, jib, trolley, cable and hook, which stand over the plot
  * whether a game is on or not. Between games the crane rests over the first
@@ -47,9 +73,9 @@ function groundAt(stop: number): number {
  * is on the jib swings and the hook comes down as the levers tell it; the
  * blocks stand in the yard, hang from the hook and go up on the pad, the
  * last one set down wobbling a little; every stop has its mark on the
- * ground; the picture to build stands on its board behind the yard; and the
- * block wanted next and the place it goes are haloed while the way is lit up
- * to help. What is built stays built until the round is over.
+ * ground; the picture to build stands on its board behind the yard; and while
+ * the way is lit up to help, the block wanted next shines, and once it hangs
+ * on the hook the place it goes. What is built stays built until the round is over.
  */
 export function CranePieces() {
   const kit = useMemo(
@@ -67,6 +93,8 @@ export function CranePieces() {
   );
   const blocks = useMemo(() => shapesOf(buildBlock), []);
   const halo = useMemo(() => newHaloMaterial(), []);
+  const ring = useMemo(() => newRingMaterial(), []);
+  const shining = useMemo(() => newProp("lit block", { emissive: "#fff3b0", emissiveIntensity: LIGHT.shine }), []);
   const held = useRef({
     memory: newCraneMemory(),
     now: newHookNow(),
@@ -83,11 +111,14 @@ export function CranePieces() {
       for (const geometry of Object.values(kit)) geometry.dispose();
       blocks.dispose();
       halo.dispose();
+      ring.map?.dispose();
+      ring.dispose();
+      shining.dispose();
       h.picture?.dispose();
       h.picture = null;
       h.plan = null;
     };
-  }, [kit, blocks, halo]);
+  }, [kit, blocks, halo, ring, shining]);
 
   const top = useRef<THREE.Group>(null);
   const trolley = useRef<THREE.Mesh>(null);
@@ -184,6 +215,7 @@ export function CranePieces() {
 
     // --- The blocks: in the yard, under the hook and on the pad; and between games the one the crane holds up. ---
     const count = game ? blocksNow(h.memory, game, h.now, h.places) : craneAtRest(h.places);
+    const light = game && craneLight(game);
     for (let i = 0; i < MOST.blocks; i++) {
       const mesh = blockMeshes.current[i];
       if (!mesh) continue;
@@ -193,6 +225,7 @@ export function CranePieces() {
       stopSpot(place.stop, CRANE_PLOT, spot);
       rockBlock(place.lean, BLOCK_SIZE.wide / 2, rock);
       mesh.geometry = blocks.of(place.block.shape, place.block.colour);
+      mesh.material = light && sameBlock(place.block, light.block) ? shining : propMaterial;
       mesh.position.set(spot.x + rock.x, groundAt(place.stop) + place.base + rock.y, spot.z);
       mesh.rotation.z = place.lean;
     }
@@ -208,30 +241,10 @@ export function CranePieces() {
     }
     if (!game) h.puffed = -1;
 
-    // --- The halos: round the block wanted next, wherever it is, and round the place it goes. ---
-    const need = game && game.lit ? nextNeeded(game) : null;
+    // --- The light that helps: on the block wanted next, or on the place it goes once it is on the hook. ---
     const { bright, size } = haloPulse(time);
-    if (blockGlow.current) {
-      blockGlow.current.visible = need !== null;
-      if (game && need) {
-        const high = BLOCK_SIZE.high[need.block.shape];
-        const at = need.from ?? h.now.stop;
-        stopSpot(at, CRANE_PLOT, spot);
-        blockGlow.current.material.opacity = bright;
-        blockGlow.current.position.set(spot.x, groundAt(at) + (need.from === null ? h.now.hang - high / 2 : high / 2), spot.z);
-        blockGlow.current.scale.set(HALO_SIZE[0] * size, HALO_SIZE[1] * size, 1);
-      }
-    }
-    if (placeGlow.current) {
-      placeGlow.current.visible = need !== null;
-      if (game && need) {
-        const at = game.yard.length + need.place;
-        stopSpot(at, CRANE_PLOT, spot);
-        const under = stackHeight(game.pad[need.place].map((block) => block.shape));
-        placeGlow.current.position.set(spot.x, groundAt(at) + under + BLOCK_SIZE.high[need.block.shape] / 2, spot.z);
-        placeGlow.current.scale.set(HALO_SIZE[0] * size, HALO_SIZE[1] * size, 1);
-      }
-    }
+    shine(blockGlow.current, light !== null && light.block !== null ? light : null, LIGHT.block * size, bright);
+    shine(placeGlow.current, light !== null && light.block === null ? light : null, LIGHT.place * size, bright);
   });
 
   return (
@@ -262,7 +275,7 @@ export function CranePieces() {
           receiveShadow
         />
       ))}
-      <sprite ref={blockGlow} material={halo} visible={false} renderOrder={2} />
+      <sprite ref={blockGlow} material={ring} visible={false} renderOrder={2} />
       <sprite ref={placeGlow} material={halo} visible={false} renderOrder={2} />
     </>
   );

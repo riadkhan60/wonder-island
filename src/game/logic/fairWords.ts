@@ -267,11 +267,11 @@ function hoopWords(event: HoopEvent, state: HoopState): ActionWords | null {
 // Wallace: The Big Wheel
 // ---------------------------------------------------------------------------
 
-const TURN_NAMES = ["", "a quarter turn", "a half turn", "three quarter turns", "a whole turn"] as const;
+const TURN_NAMES = ["", "a quarter turn", "a half turn", "three quarters", "a whole turn"] as const;
 const SPOT_WORDS: Readonly<Record<WheelSpot, string>> = { platform: "down here", left: "on the left", top: "at the top", right: "on the right" };
 
 /** A turn by its size and its way, as the cards have it. */
-export const turnWords = (turn: Turn): string => `${TURN_NAMES[turn.quarters]} ${turn.way === 1 ? "clockwise" : "anticlockwise"}`;
+export const turnWords = (turn: Turn): string => `${TURN_NAMES[turn.quarters]} ${turn.way === 1 ? "clockwise" : "counterclockwise"}`;
 
 function wheelAskLine(round: number, first: boolean, ask: WheelAsk): string {
   if (ask.kind === "tell") return `${capitalised(turnWords(ask.turn))}! Who will be ${SPOT_WORDS[ask.spot]}?`;

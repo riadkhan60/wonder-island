@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { IconName } from "./Icon";
 import { Icon } from "./Icon";
 import { answered } from "./answerKey";
 import { cx } from "./cx";
 import { dimBehind, leaveSoftly } from "./leaving";
-import { createOutsidePress, isOutside } from "./outsidePress";
+import { createOutsidePress, isOutside, swallowClick } from "./outsidePress";
 
 interface ModalProps {
   /** Id of the heading inside, which names the card for screen readers. */
@@ -36,6 +36,7 @@ interface ModalProps {
  */
 export function Modal({ titleId, dismiss = "any", canDismiss, onClose, wide, className, children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [press] = useState(createOutsidePress);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -48,29 +49,38 @@ export function Modal({ titleId, dismiss = "any", canDismiss, onClose, wide, cla
 
   useEffect(() => dimBehind(), []);
 
-  // Tapping outside closes the card. Browsers that do not know `closedby` yet get the same by hand.
+  // Tapping outside closes the card. The browser's own way (`closedby="any"`) also counts the end of a press that
+  // opened the card, or began before it was there, and Safari does not know it: so it is done by hand everywhere.
   useEffect(() => {
     const dialog = ref.current;
-    if (!dialog || dismiss !== "any" || "closedBy" in HTMLDialogElement.prototype) return;
-    const press = createOutsidePress();
+    if (!dialog) return;
     const onDown = (event: PointerEvent) => press.down(event.pointerId, isOutside(dialog, event));
     const onUp = (event: PointerEvent) => {
-      if (press.up(event.pointerId, isOutside(dialog, event)) && (canDismiss?.() ?? true)) dialog.close();
+      if (!press.up(event.pointerId, isOutside(dialog, event)) || dismiss !== "any" || !(canDismiss?.() ?? true)) return;
+      swallowClick();
+      dialog.close();
+    };
+    const onClick = (event: MouseEvent) => {
+      if (press.means(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
     };
     dialog.addEventListener("pointerdown", onDown);
     dialog.addEventListener("pointerup", onUp);
+    dialog.addEventListener("click", onClick, true);
     return () => {
       dialog.removeEventListener("pointerdown", onDown);
       dialog.removeEventListener("pointerup", onUp);
+      dialog.removeEventListener("click", onClick, true);
     };
-  }, [dismiss, canDismiss]);
+  }, [press, dismiss, canDismiss]);
 
   return (
     <dialog
       ref={ref}
       className={cx("sheet", wide && "sheet--wide", className)}
       aria-labelledby={titleId}
-      closedby={dismiss}
+      closedby="closerequest"
       onKeyDown={(event) => answered(event.nativeEvent, event.currentTarget, document.activeElement)?.click()}
       onCancel={(event) => {
         if (canDismiss && !canDismiss()) event.preventDefault();

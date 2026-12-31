@@ -321,7 +321,7 @@ models, textures or audio samples.
 
 On a phone the same game gets a joystick and a jump button:
 
-<img src="docs/screenshots/phone-title.jpg" alt="Title screen on a phone" width="150"> <img src="docs/screenshots/phone-forest.jpg" alt="Rainbow Forest on a phone held upright" width="150"> <img src="docs/screenshots/phone-worlds.jpg" alt="The balloon's card on a phone: a place for each of the nineteen worlds, one for the Big Rescue and one for Friendship Field, four in a row, the last four still faint outlines" width="150"> <img src="docs/screenshots/phone-snow.jpg" alt="Snowflake Hills on a phone held upright" width="150"> <img src="docs/screenshots/phone-beach.jpg" alt="Seashell Bay on a phone held upright" width="150"> <img src="docs/screenshots/phone-valley.jpg" alt="Dino Valley on a phone held upright" width="150"> <img src="docs/screenshots/phone-savanna.jpg" alt="Sunny Savanna on a phone held upright" width="150"> <img src="docs/screenshots/phone-jungle.jpg" alt="Jungle Falls on a phone held upright" width="150"> <img src="docs/screenshots/phone-moon.jpg" alt="Stardust Moon on a phone held upright" width="150"> <img src="docs/screenshots/phone-reef.jpg" alt="Sparkle Reef on a phone held upright, the jump button showing an arrow and bubbles for swimming up" width="150"> <img src="docs/screenshots/phone-peaks.jpg" alt="Breezy Peaks on a phone held upright" width="150"> <img src="docs/screenshots/phone-peaks-race.jpg" alt="The sled race on a phone held upright: Yuki calls for a turn to the right, Milo has just passed a marmot, and a big arrow to steer with sits in each bottom corner" width="150"> <img src="docs/screenshots/phone-canyon.jpg" alt="Turbo Canyon on a phone held upright" width="150"> <img src="docs/screenshots/phone-canyon-race.jpg" alt="The Canyon Cup on a phone held upright: the whole field crossing the start line, the game's card cut down to its picture, round dots, lap and place, the friend Milo has just passed named below it, the steering arrows in the bottom left corner and the Brake and Go pedals in the bottom right" width="150"> <img src="docs/screenshots/phone-town.jpg" alt="Builder's Town on a phone held upright" width="150"> <img src="docs/screenshots/phone-town-dig-go-1.jpg" alt="Driving the digger to the sand on a phone held upright: the steering buttons on the left, Go, Brake and the Scoop on the right" width="150"> <img src="docs/screenshots/phone-railway.jpg" alt="Whistle Junction on a phone held upright" width="150"> <img src="docs/screenshots/phone-railway-race.jpg" alt="The Loop Line Race on a phone held upright: Milo is in front in the green engine, puffs of steam rising from its chimney, with Brake and Go on the right and the Whistle on the left" width="150"> <img src="docs/screenshots/phone-harbour.jpg" alt="Puffin Harbour on a phone held upright" width="150"> <img src="docs/screenshots/phone-harbour-regatta.jpg" alt="The Harbor Regatta on a phone held upright: buoy 1 is straight ahead under a yellow arrow, a boat sails on either side, and Gulliver's card says that the buoy is to the east and points the way" width="150"> <img src="docs/screenshots/phone-garden.jpg" alt="Dewdrop Garden on a phone held upright" width="150"> <img src="docs/screenshots/phone-garden-rings.jpg" alt="Pond Laps on a phone held upright: Milo on Shimmer flies in under the first ring, with a joystick on the left and an up and a down button on the right" width="150"> <img src="docs/screenshots/phone-music.jpg" alt="A music box playing, on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle.jpg" alt="Storybook Castle on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle-gallop.jpg" alt="The Castle Gallop on a phone held upright: Milo on Domino is 4th in the first lap and has just ridden past Leo the lion, with the reins at the bottom left, Go and Whoa on the right and Jump above the reins" width="150"> <img src="docs/screenshots/phone-funfair.jpg" alt="Lantern Fair on a phone held upright" width="150"> <img src="docs/screenshots/phone-funfair-race.jpg" alt="The Marble Run on a phone held upright: Milo rolls along in his clear blue ball, 5th in the first lap, with the coaster ahead of him" width="150"> <img src="docs/screenshots/phone-city.jpg" alt="Cogwheel City on a phone held upright" width="150"> <img src="docs/screenshots/phone-city-race.jpg" alt="The Hover Cup on a phone held upright: Milo waits in his red racer at the back of the grid, and Jett says Steady…, with the wheel at the bottom left and Hop, Back and Go on the right" width="150"> <img src="docs/screenshots/phone-airfield.jpg" alt="Skylark Airfield on a phone held upright" width="150"> <img src="docs/screenshots/phone-airfield-race.jpg" alt="The Ring Race on a phone held upright: Milo flies Buttercup towards a glowing ring over the World Garden, 3rd in the first lap, with two round arrows at the bottom left and Up, Down and Loop on the right" width="150"> <img src="docs/screenshots/phone-rescue-party.jpg" alt="The party on a phone held upright: Milo stands beside Stefan the stork, and a card says who he is" width="150"> <img src="docs/screenshots/phone-rescue-photo.jpg" alt="The photograph on a phone held upright: everybody is on the steps, and the game asks: But where is Milo? Run to the golden star in the middle!" width="150"> <img src="docs/screenshots/phone-field.jpg" alt="Friendship Field on a phone held upright: the whole crowd runs after Milo through the flowers" width="150"> <img src="docs/screenshots/phone-storybook.jpg" alt="Everybody's Storybook on a phone held upright: Opal the octopus with a seahorse and its foal in front of her cave, and under the picture what she says, what she loves and what she is good at" width="150">
+<img src="docs/screenshots/phone-title.jpg" alt="Title screen on a phone" width="150"> <img src="docs/screenshots/phone-forest.jpg" alt="Rainbow Forest on a phone held upright" width="150"> <img src="docs/screenshots/phone-worlds.jpg" alt="The balloon's card on a phone: a place for each of the nineteen worlds, one for the Big Rescue and one for Friendship Field, four in a row, the last four still faint outlines" width="150"> <img src="docs/screenshots/phone-snow.jpg" alt="Snowflake Hills on a phone held upright" width="150"> <img src="docs/screenshots/phone-beach.jpg" alt="Seashell Bay on a phone held upright" width="150"> <img src="docs/screenshots/phone-valley.jpg" alt="Dino Valley on a phone held upright" width="150"> <img src="docs/screenshots/phone-savanna.jpg" alt="Sunny Savanna on a phone held upright" width="150"> <img src="docs/screenshots/phone-jungle.jpg" alt="Jungle Falls on a phone held upright" width="150"> <img src="docs/screenshots/phone-moon.jpg" alt="Stardust Moon on a phone held upright" width="150"> <img src="docs/screenshots/phone-reef.jpg" alt="Sparkle Reef on a phone held upright, the jump button showing an arrow and bubbles for swimming up" width="150"> <img src="docs/screenshots/phone-peaks.jpg" alt="Breezy Peaks on a phone held upright" width="150"> <img src="docs/screenshots/phone-peaks-race.jpg" alt="The sled race on a phone held upright: Yuki calls for a turn to the right, Milo has just passed a marmot, and a big arrow to steer with sits in each bottom corner" width="150"> <img src="docs/screenshots/phone-canyon.jpg" alt="Turbo Canyon on a phone held upright" width="150"> <img src="docs/screenshots/phone-canyon-race.jpg" alt="The Canyon Cup on a phone held upright: the whole field crossing the start line, the game's card cut down to its picture, round dots, lap and place, the friend Milo has just passed named below it, the steering arrows in the bottom left corner and the Brake and Go pedals in the bottom right" width="150"> <img src="docs/screenshots/phone-town.jpg" alt="Builder's Town on a phone held upright" width="150"> <img src="docs/screenshots/phone-town-dig-go-1.jpg" alt="Driving the digger to the sand on a phone held upright: the steering buttons on the left, Go, Brake and the Scoop on the right" width="150"> <img src="docs/screenshots/phone-railway.jpg" alt="Whistle Junction on a phone held upright" width="150"> <img src="docs/screenshots/phone-railway-race.jpg" alt="The Loop Line Race on a phone held upright: Milo is in front in the green engine, puffs of steam rising from its chimney, with Brake and Go on the right and the Whistle on the left" width="150"> <img src="docs/screenshots/phone-harbour.jpg" alt="Puffin Harbour on a phone held upright" width="150"> <img src="docs/screenshots/phone-harbour-regatta.jpg" alt="The Harbor Regatta on a phone held upright: buoy 1 is straight ahead under a yellow arrow, a boat sails on either side, and Gulliver's card says that the buoy is to the east and points the way" width="150"> <img src="docs/screenshots/phone-garden.jpg" alt="Dewdrop Garden on a phone held upright" width="150"> <img src="docs/screenshots/phone-garden-rings.jpg" alt="Pond Laps on a phone held upright: Milo on Shimmer flies in under the first ring, with a joystick on the left and an up and a down button on the right" width="150"> <img src="docs/screenshots/phone-music.jpg" alt="A music box playing, on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle.jpg" alt="Storybook Castle on a phone held upright" width="150"> <img src="docs/screenshots/phone-castle-gallop.jpg" alt="The Castle Gallop on a phone held upright: Milo on Domino is 4th in the first lap and has just ridden past Leo the lion, with the reins at the bottom left, Go and Whoa on the right and Jump above the reins" width="150"> <img src="docs/screenshots/phone-funfair.jpg" alt="Lantern Fair on a phone held upright" width="150"> <img src="docs/screenshots/phone-funfair-race.jpg" alt="The Marble Run on a phone held upright: Milo rolls along in his clear blue ball, 5th in the first lap, with the coaster ahead of him" width="150"> <img src="docs/screenshots/phone-city.jpg" alt="Cogwheel City on a phone held upright" width="150"> <img src="docs/screenshots/phone-city-race.jpg" alt="The Hover Cup on a phone held upright: Milo waits in his red racer at the back of the grid, and Jett says Steady…, with Hop and the wheel on the left and Back and Go on the right" width="150"> <img src="docs/screenshots/phone-airfield.jpg" alt="Skylark Airfield on a phone held upright" width="150"> <img src="docs/screenshots/phone-airfield-race.jpg" alt="The Ring Race on a phone held upright: Milo flies Buttercup towards a glowing ring over the World Garden, 3rd in the first lap, with two round arrows at the bottom left and Up, Down and Loop on the right" width="150"> <img src="docs/screenshots/phone-rescue-party.jpg" alt="The party on a phone held upright: Milo stands beside Stefan the stork, and a card says who he is" width="150"> <img src="docs/screenshots/phone-rescue-photo.jpg" alt="The photograph on a phone held upright: everybody is on the steps, and the game asks: But where is Milo? Run to the golden star in the middle!" width="150"> <img src="docs/screenshots/phone-field.jpg" alt="Friendship Field on a phone held upright: the whole crowd runs after Milo through the flowers" width="150"> <img src="docs/screenshots/phone-storybook.jpg" alt="Everybody's Storybook on a phone held upright: Opal the octopus with a seahorse and its foal in front of her cave, and under the picture what she says, what she loves and what she is good at" width="150">
 
 <img src="docs/screenshots/phone-landscape.jpg" alt="Rainbow Forest on a phone held sideways" width="260"> <img src="docs/screenshots/phone-snow-landscape.jpg" alt="Snowflake Hills on a phone held sideways" width="260"> <img src="docs/screenshots/phone-beach-landscape.jpg" alt="Seashell Bay on a phone held sideways" width="260"> <img src="docs/screenshots/phone-music-landscape.jpg" alt="Copying a tune on a phone held sideways: the dots sit at the bottom, between the joystick and the buttons" width="260"> <img src="docs/screenshots/phone-town-wide-scale-2.jpg" alt="The Weighbridge on a phone held sideways: three bricks on Mabel's pan, one on the truck, and the game says: Your side is lighter, so it went up. Add a brick!" width="260"> <img src="docs/screenshots/phone-railway-landscape.jpg" alt="Whistle Junction on a phone held sideways" width="260"> <img src="docs/screenshots/phone-harbour-shop-wide.jpg" alt="The Harbor Shop on a phone held sideways: the lantern costs 9, a 5 and a 2 lie on the counter, and the game says Seven!" width="260"> <img src="docs/screenshots/phone-garden-wings-wide.jpg" alt="Matching Wings on a phone held sideways: two squares of the right wing are painted yellow to match the left" width="260"> <img src="docs/screenshots/phone-castle-moat-wide.jpg" alt="Moat Letters on a phone held sideways: a picture of a cat to spell, nine letter stones in the moat, and the game says: That stone says Y. Try another!" width="260"> <img src="docs/screenshots/phone-funfair-hoops-wide.jpg" alt="Hoop Toss on a phone held sideways: the number to make is 7, and the game says: 5 and 2 make 7! Just right!" width="260"> <img src="docs/screenshots/phone-city-wires.jpg" alt="Bright Sparks on a phone held sideways: the lamp is alight, the wire glows all the way round, and Greta says: You are a bright spark! Thank you!" width="260"> <img src="docs/screenshots/phone-airfield-post-wide.jpg" alt="World Post on a phone held sideways: a parcel for the llama has come down in South America, its name stands beside it, and the game says: South America! The llama says thanks!" width="260"> <img src="docs/screenshots/phone-rescue-wide.jpg" alt="Over the wide sea on a phone held sideways: the last of five pufflings has hopped on to Buttercup's wings, with the round map of the sea, the arrows to steer with and Up, Down and Loop at the edges" width="260"> <img src="docs/screenshots/phone-field-wide.jpg" alt="Friendship Field on a phone held sideways: everybody stands in one big heart, over the four calls" width="260"> <img src="docs/screenshots/phone-storybook-landscape.jpg" alt="Everybody's Storybook on a phone held sideways: Luna the cat with a small mouse and her telescope on the moon, the Earth hanging above them on a string, and beside the picture the story Who Is Eating the Earth?" width="260">
 
@@ -464,13 +464,15 @@ In every world:
   his own. He says hello as the game begins, helps with his own paws, hops for joy over what he
   finds, and sits down and yawns when he is left alone for a while.
 - **Everybody answers.** Touch Milo, a friend, a star, a little one or the balloon in the picture
-  and they answer, and Milo walks over by himself. A friend who still wants something waves and
-  calls when he comes near, after a star golden sparkles run on towards the next one, and the
-  balloon says when it can fly somewhere new.
+  and they answer, and Milo walks over by himself. Where a star hangs too high for him, the game
+  says how to get it: "Hop up the steps!" A friend who still wants something waves and calls when he
+  comes near, after a star golden sparkles run on towards the next one, and the balloon says when it
+  can fly somewhere new.
 - **Things answer too.** Houses, stones, crystals, pumpkins, trees and nearly everything else that
-  looks like a toy swell a little when Milo bumps into them, let a few sparkles or leaves go and
-  make one soft sound. Bushes and tall grass rustle and lean aside as he runs through them, and his
-  feet leave dust on the paths, prints in snow and sand, and rings in the water.
+  looks like a toy swell a little when Milo bumps into them, let a few sparkles go, or a few leaves
+  that flutter down, and make one soft sound. Bushes and tall grass rustle and lean aside as he runs
+  through them, and his feet leave dust on the paths, prints in snow and sand, and rings in the
+  water.
 - **Little ones to find.** The friend who misses them says where the first one is hiding and looks
   that way, and one who is hiding peeps softly when Milo is near. When all of them are back they run
   to their grown-up during the thank-you, where the picture shows them.
@@ -822,8 +824,9 @@ In every world:
   moment: the kart pulls up first, however fast it was going, Milo is set down beside it, and the
   kart waits where it stopped until he comes back for it. On open sand its back wheels throw up soft
   puffs of dust, it leans into the bends, and the faster it goes the further back and the wider the
-  camera looks, by one meter and five degrees at most. Every game is played in the kart, and when a
-  game ends Milo is still at the wheel, ready to drive on.
+  camera looks, by one meter and five degrees at most. Where a wall or a rock stands close behind,
+  the camera comes nearer, and the kart stays in the picture. Every game is played in the kart, and
+  when a game ends Milo is still at the wheel, ready to drive on.
 - **Twenty stars**, among them one in the air past the jump ramp, caught only by flying off it in
   the kart, one over the middle of the oasis pool, one on top of the winners' podium, one on top
   of the canyon wall, two high above the big tires and three on the race track itself.
@@ -891,7 +894,8 @@ In every world:
     left standing in the first round, how many fell in the second, and in the third, with two sets
     of ten, how many of the twenty are left. Three questions answered finish a round. While he asks,
     every skittle is in the picture, and no card or button lies over any of them. And from the start
-    line on, all the skittles still standing show above Milo's ears.
+    line on, all the skittles still standing show above Milo's ears. A kart that stands still for a
+    long while has its Go button lit, and Arlo says what it is for.
 - **Eight hidden gems**, part of the canyon from the start. One lies on top of the far wall of the
   canyon, another behind the start lines of the jump strip.
 - **Eight painted barrels** sunk in the sand in an arc west of the caravan, with the music box
@@ -917,7 +921,7 @@ In every world:
   Hopping out is allowed at any moment, as with the kart: the digger pulls up first, Milo is set
   down beside it, and it waits where it stopped. Scoop works on a free ride too: one press digs one
   bucket of earth and tips it out again, and nothing is counted. The arm looks for a free place
-  first and never comes down on a friend. Two of the games are played in it.
+  first and never comes down on a friend or a kit. Two of the games are played in it.
 - **Twenty stars**, among them one high above the bouncy cushion, one on top of the brick stacks,
   one on each bridge over the stream, one on top of the sand hill, one in the middle of the
   singing pipes and three far out by the sea.
@@ -942,7 +946,8 @@ In every world:
     little house of seven, with an arch for its door and a roof on top. A spare block or two wait in
     the yard as well. A block the picture did not want next is carried back to its place in the
     yard, and Nell says which one the picture wanted; what is built stays built. After two blocks
-    carried back, or a long quiet while, the next block and its place light up.
+    carried back, or a long quiet while, the next block shines, and once it hangs on the hook, the
+    place where it goes.
   - **Bridge Builder**, with Hazel the woodpecker. Three ditches cross Hazel's new road. Milo
     drives the digger up to each, Hazel measures it, and three planks are offered: the child
     picks the one just as long as the gap, the digger lays it across, and on they drive. The
@@ -1010,15 +1015,15 @@ In every world:
   quiet while, the thing to press or the place to stop lights up:
   - **Loop Line Race**, with Freddie the ferret. Milo drives his engine round the inner track, and
     two of Freddie's cousins race him on the outer one, Tansy in the yellow Marigold and Teasel in
-    the blue Bluebell: two laps in the first two rounds and three in the last. A heavy engine takes
-    a bend well only if it is slowed in good time, or else it wobbles, which is spoken of twice in a
-    race at most. At two whistle boards, before the tunnel and before the level crossing, a whistle
-    gets a clear line and a burst of steam. Without one the engine eases off until it has seen that
-    the way is clear. The cousins wait a little for an engine that has fallen behind and hurry a
-    little after one that is ahead. In the first round the quicker of them keeps close behind a
-    child who leads, comes up beside now and then, and leaves the last stretch to the child. Driving
-    all the laps finishes the round, and whoever comes last is cheered as loudly as whoever comes
-    first.
+    the blue Bluebell: two laps in the first two rounds and three in the last, as a card says before
+    the start. A heavy engine takes a bend well only if it is slowed in good time, or else it
+    wobbles, which is spoken of twice in a race at most. At two whistle boards, before the tunnel
+    and before the level crossing, a whistle gets a clear line and a burst of steam. Without one the
+    engine eases off until it has seen that the way is clear. The cousins wait a little for an
+    engine that has fallen behind and hurry a little after one that is ahead. In the first round the
+    quicker of them keeps close behind a child who leads, comes up beside now and then, and leaves
+    the last stretch to the child. Driving all the laps finishes the round, and whoever comes last
+    is cheered as loudly as whoever comes first.
   - **Tens and Ones Train**, with Maggie the magpie. So many friends are waiting on the platform,
     and the train is to have just enough seats: a coach has ten and a little truck has one. The
     child adds and takes off coaches and trucks and blows the whistle to see if it fits. Up to 29 in
@@ -1253,7 +1258,8 @@ In every world:
     round is finished and everybody is cheered.
   - **Royal Orders**, with Tabitha the tiger. The child reads a written order and does it on Domino
     in the riding meadow: one thing to do, then a place to stop that turns on a little word like
-    *behind* or *between*, then two things in the order asked.
+    *behind* or *between*, then two things in the order asked. Whoever loses the way with Go held
+    down, here or in the Gallop, is told to follow the arrow, and the side to steer to is lit.
   - **Moat Letters**, with Cordelia the swan. A picture stands on the far bank and the stones across
     the moat have letters on them, and Milo spells the word as he hops over: three letters, then two
     that go together at the start, then a word with its middle missing.
@@ -1308,7 +1314,8 @@ In every world:
     turn before the ball comes out again.
   - **Hoop Toss**, with Tulip the tapir. The pegs are worth 2, 3, 5 and 10, and every hoop lands on
     the peg it is thrown at. The child makes the number Tulip says, with as many hoops as they like,
-    then with just three, then the same number in two ways.
+    then with just three, then the same number in two ways. A hoop too many is refused, and the
+    button that takes one back lights up.
   - **The Big Wheel**, with Wallace the wombat. A quarter, a half, three quarters or right round?
     Wallace's card shows a friend, who hops in the seat, and the child turns the wheel to bring that
     friend to the platform. Next comes the way round as well, and in the third round the child says
@@ -1572,21 +1579,26 @@ needed to finish them.
   him, a child who goes on pushing hears a soft splash and, now and then, "That is deep! Let's go
   back to dry land."
 - Neither is what he drives or rides. Small children keep Go pressed and nothing else, so a nose
-  that stands against something comes gently round after a third of a second, and on it goes. It is
-  left alone where standing is the point, in a parking bay or at a mailbox. At the end of a siding
-  the child is told to brake, and then the engine rolls back by itself, and Shimmer turns to her
-  next ring when she has lost her way. At the sea the kart, the digger and the pony stop where the
-  water is a hand deep or a little more, so only wheels and hooves get wet. A pedal, a key or a
-  button that is still held down when a card has closed counts again, so nobody has to let go and
-  press anew.
+  that stands against something, or at the edge of deep water, comes gently round after a third of a
+  second, and on it goes. The marble ball does so too. It is left alone where standing is the point,
+  in a parking bay or at a mailbox. At the end of a siding the child is told to brake, and then the
+  engine rolls back by itself, and Shimmer turns to her next ring when she has lost her way. At the
+  sea the kart, the digger and the pony stop where the water is a hand deep or a little more, so
+  only wheels and hooves get wet, and one that has flown in further still drives out by itself. A
+  kerb or the side of a ramp lifts a kart no higher than it is. A pedal, a key or a button that is
+  still held down when a card has closed counts again, so nobody has to let go and press anew.
 - Hints name what a child can see, a thing and its color or a friend close by, and never a point of
   the compass. The friends speak in short sentences, fourteen words at most, and name each button
-  just as it is written on it; whoever plays with keys hears the key instead.
+  just as it is written on it; whoever plays with keys sees on the card which key it is, and hears
+  of the key for walking and for swimming up.
 - Help comes by itself. In the action games the task is said again after about 12 quiet seconds, and
   the next step lights up after about 25. At the wheel only standing still or driving away counts as
-  quiet, so a child on the long way round is left in peace. A touch on a friend's card says the task
-  again. Every big green button has a picture before its word, and the same word has the same
-  picture on every island, for a child who cannot read yet.
+  quiet, so a child on the long way round is left in peace. Yuki and Skye, who wait at every fork
+  and every hoop, call again after three and a half seconds, then after twelve and then every
+  twenty-five, and from the second time on they show the way. A touch on a friend's card says the
+  task again. Every big green button has a picture beside its word, for a child who cannot read yet,
+  and the same word has the same picture on every island; only "Turn" shows the thing that is
+  turned.
 - Every start has a hello and one next thing to do: "Hello again! Two ducklings are still hiding." A
   friend whose game is finished tells of the next one and looks to where it is, and a game that was
   left half way is not explained all over again.
@@ -1946,10 +1958,11 @@ A few choices worth knowing about:
   the friend is, where its eyes are and how far it reaches to the back: both of them are seen from
   their feet, just over the card with the words, to the top of their heads, neither stands before
   the other, and each turns a little from the other towards the child, as actors on a stage do. On
-  an upright phone the camera goes further round behind Milo, and only then further away. The tests
-  look at every friend through it, on a phone held either way and a laptop, from as near and as far
-  as Milo can talk to them, and ask for both of their eyes, but where a long beak or a horn is
-  before one.
+  an upright phone the camera goes further round behind Milo, and only then further away. The
+  further behind him it is, the more Milo turns to the child, first with his body and then with his
+  head, so that his face shows and not only the back of it. The tests look at every friend through
+  it, on a phone held either way and a laptop, from as near and as far as Milo can talk to them, and
+  ask for both of their eyes, but where a long beak or a horn is before one.
 - **The digger is the kart in a low gear, and the town's machines are plain maths.**
   `logic/vehicles.ts` says what there is to drive in each world, on which ground and in which gear:
   the kart in the canyon, in the town a digger whose go pedal is worth six tenths of the kart's, at
@@ -2196,33 +2209,11 @@ A few choices worth knowing about:
 
 The target is a mid-range Android phone.
 
-- Trees, bushes, flowers, grass, rocks, mushrooms, reeds, pines, ice crystals, snow drifts, palms,
-  shells, dune grass, maples, apple trees, pumpkins, hay bales, fallen leaves, ferns, cycads, giant
-  eggs, acacias, little baobabs, tall grass, jungle trees, banana plants, water lilies, giant
-  leaves, moon rocks, rock spires, crystals, little craters, staghorn corals, sea fans, tube
-  sponges, round coral domes, kelp, sea grass, starfish, firs and spruces with and without snow,
-  birches, clumps of bamboo, the flags along the sled run, sailing boats, gulls, geese,
-  pterosaurs, the savanna's birds, the jungle's parrots, the reef's shoals of fish, rays and
-  jellyfish, its bubbles and shafts of sunlight, stars, gems, singing stones, little drums,
-  singing logs, singing crystals, singing shells, cowbells, the dots that show a lamb its way home,
-  the snow spray behind the sleds, the canyon's cacti, prickly pears, pebbles, tufts, crags, mesas
-  and walls of tires, the posts of Ozzie's gates, Arlo's skittles, the racing karts' wheels, the
-  town's trees, bushes, boulders, traffic cones, pallets and stacks of bricks and pipes, its
-  singing pipes, the tiles of Wilf's pipe yard, the railway's oaks, poplars, hedges, milk churns,
-  crates and stacks of old sleepers, its wheels, coaches and trucks, the friends who ride in them
-  and the steam from its chimneys, the harbour's pines, round trees, thrift, barrels, crates and
-  coils of rope, its racing boats, gulls, wakes and buoys and the goods on its quays, the garden's
-  flower stems and flower heads, grass, reeds, clover and paving stones, its dragonflies, their
-  wings and the rings they fly through, the seeds, drops, squares and lights of its games, the
-  castle park's oaks and poplars, its roses, the stepping stones in its moat and its soap bubbles,
-  the fair's limes, its blossom trees and the lights in them, the cabins of its big wheel, the
-  animals of its carousel, the clear balls of its race and the lights that float on its lake, the
-  city's round trees, poplars, bushes, pebbles and tufts, the letters in its tube and the big keys
-  that turn on its racers, the airfield's pines, oaks, birches, rose bushes, stones, grass and
-  flowers, what grows in its flower beds and its fields, the lamps along its runway, the rings of
-  its race, the propellers and shadows of the planes in it, and the parcels, crates, clouds and
-  lines of its games, and the places Milo helps at in every world, before and after, are drawn as
-  instanced meshes: a few draw calls for hundreds of objects.
+- Whatever there are many of is drawn as instanced meshes, a few draw calls for hundreds of objects:
+  what grows on an island, its rocks, shells and crystals, its birds, fish and bubbles, the gems and
+  the singing stones, the posts, skittles, rings, seeds and crates of its games, the wheels of karts
+  and trains, the friends who ride in the trains, the lamps along the runway, and the places Milo
+  helps at, before and after.
 - Geometries and materials are created once and shared (`components/canvas/lib`).
 - What is both scattered about and shown up close has two models. Each shell has a detailed one
   for Coral's game (530 to 1,280 triangles) and a plain one of the same shape and color (100 to
@@ -2282,7 +2273,9 @@ The target is a mid-range Android phone.
   through. In a picture made for a game, where the camera looks at a stall or a board and not at
   Milo, only the first 60 centimeters are left out.
 - The falling snow and the falling leaves are one draw call each: every flake or leaf is a point
-  that the graphics chip moves by itself.
+  that the graphics chip moves by itself. So are the sparkles and the leaves that come out of a tree
+  together: `effects/sparks.ts` makes one shape with two outlines, a star and a leaf, and each of
+  them says which one it is.
 - What answers when Milo bumps into it swells in the shader, and what grows leans aside for him
   there too: both add no draw call. The dust, the prints and the rings his feet leave behind are
   one, and only while there is something to see.
@@ -2600,12 +2593,14 @@ The target is a mid-range Android phone.
   Settings the switches and sliders are 44 to 48 px, and a switch also flips when its picture or
   name is pressed.
 - Nothing is cut off down to a screen 320 px wide: on the narrowest phones the counters shrink, the
-  talk button moves above the jump button and the places on the balloon's card get smaller. Each
-  place there is one big button, at least 70 px high and 61 px across at every size measured; where
-  it is narrow it leaves out "more" and how many stars there are in all, which screen readers still
-  hear. On the title screen the name of the game shrinks to the room the buttons leave, and on
-  sideways windows narrower than 640 px the Grown-ups button shows only its picture and keeps its
-  name for screen readers.
+  talk button moves above the jump button and the places on the balloon's card get smaller. What a
+  friend says has the whole width of its card, with the yellow speaker on the card's edge, and
+  stands beside the big button only where a low screen is wide enough for both. Each place there is
+  one big button, at least 70 px high and 61 px across at every size measured; where it is narrow it
+  leaves out "more" and how many stars there are in all, which screen readers still hear. On the
+  title screen the name of the game shrinks to the room the buttons leave, and on sideways windows
+  narrower than 640 px the Grown-ups button shows only its picture and keeps its name for screen
+  readers.
 - On the play mats a child who does nothing for 12 seconds hears the task once more, while a piece
   and its place hop together; after 25 seconds a ring and an arrow show where that piece goes. Then
   the game waits quietly. The same ring and arrow come after two misses, and they stand out from the
@@ -2667,10 +2662,10 @@ The target is a mid-range Android phone.
   takes a tap that is a little early or late, and after three tries waits at every beat until the
   child has tapped it; nothing else asks for speed.
 - Milo's hover racer is worked like the kart as well, with two round arrows of 88 to 112 px under
-  one thumb and Go and Back under the other, Go up to 140 px tall, and a round Hop button of 84 to
-  106 px above them. Once Jett has called the canal, one press of Hop is kept until Milo is at the
-  edge, and the button stays pressed in for as long, so nobody has to press at just the right
-  moment; a hop that comes too late is only a splash. On the keyboard Space hops.
+  one thumb, a round Hop button of 76 to 96 px over them, and Go and Back under the other, Go up to
+  140 px tall. Once Jett has called the canal, one press of Hop is kept until Milo is at the edge,
+  and the button stays pressed in for as long, so nobody has to press at just the right moment; a
+  hop that comes too late is only a splash. On the keyboard Space hops.
 - Cogwheel City's other five games stand still. Their buttons are 56 px high or more and named for
   what they do ("Turn left", "12 teeth: the middle gear", "Switch it on", "Others: to the right");
   the smallest are the cards that give a robot its orders, 48 px wide on a small phone held
@@ -2701,7 +2696,7 @@ The target is a mid-range Android phone.
   320 px wide.
 - The other games of Storybook Castle and Lantern Fair are played standing still, and are played
   with the arrow keys and Space or with buttons, most of them 60 to 130 px across, each named for
-  what it does ("Toss a hoop over the 5", "Three quarter turns anticlockwise", "Hang it up"). The
+  what it does ("Toss a hoop over the 5", "Three quarters counterclockwise", "Hang it up"). The
   smallest are the four round ones that turn the arrow and set the push at Lantern Golf: 52 to 64
   px, and 44 px on a phone 320 px wide.
 - Storybook Castle is the island for reading, so its games do not say what there is to read by
@@ -3420,10 +3415,10 @@ Not tested yet: real phones and tablets, Safari and Firefox. The automated runs 
 software rendering, so they say nothing reliable about frame rates on real hardware, nor about how
 long the Canyon Cup's field takes to be ready there. Nobody has listened to the sounds or the voice
 either: the scripts only confirmed which sounds and spoken lines the game asks the browser to play,
-and that switching them off stops them. Screens smaller than 568×320 held sideways are not covered:
-at 480×320 the longest hint of the counting game runs past the bottom edge. The other small things
-that are known and still open are listed at the end of
-[the last chapter's ledger](docs/superpowers/ledgers/2026-12-24-last-chapter.md).
+and that switching them off stops them. Screens smaller than 568×320 held sideways are not promised
+to work well. The other small things that are known and still open are listed at the end of
+[the polish's ledger](docs/superpowers/ledgers/2026-12-26-polish.md) and of
+[the last chapter's](docs/superpowers/ledgers/2026-12-24-last-chapter.md).
 
 Two warnings appear in the browser console when the game starts. Both come from libraries, not from
 this code: Three.js says its `Clock` class is deprecated (React Three Fiber still uses it), and the

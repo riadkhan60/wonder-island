@@ -153,6 +153,11 @@ export interface GallopState {
   /** Since when he has been far off the course, or null; and whether the way on is being shown, which it is until he gets further. */
   offSince: number | null;
   astray: boolean;
+  /** How far round he is to be shown which way to steer: for a lap from where he last lost the way. */
+  guided: number;
+  /** Which way to steer, as it is shown to one who has lost the way, and since when. */
+  shown: Steer | null;
+  shownAt: number;
   /** Whether he has been told how to go, and she still stands. */
   waiting: boolean;
   /** Whether Domino was on the mown way a moment ago; when a bend was last spoken of, and how often. */
@@ -176,11 +181,15 @@ export type GallopEvent =
   | { type: "passed"; rider: CastleFriendId }
   /** She ran wide of a bend, off the mown way, going too fast for it. */
   | { type: "wide" }
-  | { type: "astray" }
+  /** `held` where he holds Go already. */
+  | { type: "astray"; held?: true }
   | { type: "waiting" }
   | { type: "home"; rider: CastleFriendId; place: number }
   | { type: "finish"; place: number }
   | { type: "done"; passed: true };
+
+/** Which way a child is told to steer, or that it is right as it is. */
+export type Steer = "left" | "right" | "on";
 
 type Played = { state: GallopState; events: GallopEvent[] };
 
@@ -267,6 +276,9 @@ export function startGallop(round: number, seed: number, now: number): GallopSta
     called: -Infinity,
     offSince: null,
     astray: false,
+    guided: -Infinity,
+    shown: null,
+    shownAt: -Infinity,
     waiting: false,
     onWay: true,
     wideAt: -Infinity,
@@ -424,7 +436,7 @@ function further(s: GallopState, dt: number, events: GallopEvent[]): GallopState
     // One who stands, or goes backwards, is told how to go; one who rides about is shown the way.
     const lost = away || rides;
     events.push({ type: lost ? "astray" : "waiting" });
-    return { ...still, astray: s.astray || lost, waiting: !rides, moved: s.played };
+    return { ...still, astray: s.astray || lost, guided: lost ? s.progress + COURSE_LAP : s.guided, waiting: !rides, moved: s.played };
   }
   const progress = s.progress + on;
   const lap = Math.floor(progress / COURSE_LAP);

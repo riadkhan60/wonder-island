@@ -149,7 +149,7 @@ export function fairPad(game: ActivityGame): FairPad | null {
       const send = next ? next.do === "send" : round < 3 && !held && beckons(state) && ready && tooTall(start, hills) === null;
       const { press, upDown } = kit(ready, next && (next.do === "up" || next.do === "down" || next.do === "drop") ? (next.do === "drop" ? "go" : next.do) : null);
       if (held) {
-        return { ...NO_BUTTONS, go: press("go", "Space", "Put the hill down", "Put down"), hints: [{ keys: ["←", "→"], what: "Carry the hill" }] };
+        return { ...NO_BUTTONS, go: press("go", "Space", "Put the hill down", "Put down", "putDown"), hints: [{ keys: ["←", "→"], what: "Carry the hill" }] };
       }
       const go: FairAct = { word: "Send", name: "Send the car", icon: "play", key: round === 3 || pick === 0 ? "Space" : null, does: { tap: 0 }, glow: send, ready };
       if (round === 3) return { ...NO_BUTTONS, steppers: [upDown("Start", `${start}`, "Start lower", "Start higher")], go };
@@ -171,7 +171,7 @@ export function fairPad(game: ActivityGame): FairPad | null {
       const { state } = game;
       const ready = hoopsFree(state);
       const next = hoopHelp(state);
-      const back = next ? next.do === "take" : beckons(state) && ready && tossStop(state) !== null;
+      const back = next ? next.do === "take" : (state.refused || beckons(state)) && ready && tossStop(state) !== null;
       return {
         ...NO_BUTTONS,
         sum: sumOf(state.over),

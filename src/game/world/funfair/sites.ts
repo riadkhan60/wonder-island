@@ -5,11 +5,14 @@
  * (`terrain.ts`) is shaped round them and `layout.ts` puts things on them.
  * North is -z.
  */
+import { looking } from "../looking";
 import type { RoundedCorner } from "../track";
 import type { Point2 } from "../types";
 
 /** Milo starts south of the fair, looking up the promenade over the run's starting line to the lake and the big wheel. */
 export const SPAWN = { x: -4, z: 76, yaw: Math.PI } as const;
+/** And how: his first look is towards Paco. */
+export const LANDS = looking(SPAWN, -17);
 
 /** The lake in the middle of the fair, with the lanterns floating on it: its middle, how far it reaches, and how deep it is. */
 export const LAKE = { x: 0, z: 2, radius: 15, depth: -1.9 } as const;

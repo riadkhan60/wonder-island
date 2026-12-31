@@ -9,7 +9,8 @@
  *
  * Flying through a number that does not come next takes nothing away: Marco
  * says which it is, and what he counted last. After two of those, or a while,
- * the next one lights up.
+ * the next one lights up. What she flies through by herself, before a child has
+ * steered her or while she finds her own way, is passed without a word.
  */
 import { createRng, randInt, shuffle } from "@/game/core/rng";
 import type { Point2 } from "@/game/world/types";
@@ -102,6 +103,8 @@ export interface SkyDrawingState extends LowGameState {
   next: number;
   /** The number she is in just now, if it is not the one that comes next. */
   inside: number | null;
+  /** Whether the way she is on is the child's: steered since the start or since the last number, and not her own again since. */
+  steered: boolean;
 }
 
 export type SkyDrawingEvent =
@@ -159,6 +162,7 @@ export function startSkyDrawing(at: number, seed: number, now: number): SkyDrawi
     puffs,
     next: 0,
     inside: null,
+    steered: false,
     pressed: false,
     sought: 0,
     late: false,
@@ -185,12 +189,15 @@ export function tickSkyDrawing(state: SkyDrawingState, now: number, hands: Plane
   let s = step.state;
   const { plane } = s;
   if (s.phase !== "play") return { state: s, events };
+  // Led or going in, she flies by herself whatever is pressed.
+  const steered = (s.steered || plane.press > 0) && !plane.led && !goesIn(plane);
+  if (steered !== s.steered) s = { ...s, steered };
   const far = (p: Point2) => Math.hypot(p.x - plane.x, p.z - plane.z);
   const next = numberAt(s, s.next)!;
   if (far(next) < DRAWING.through) {
     const count = SKY_FIGURES[s.figure].corners.length;
     events.push({ type: "puff", n: next.n, left: count - 1 - s.next, first: s.next === 0 });
-    const taken = found({ ...s, next: s.next + 1, inside: null }, DRAWING.litTime);
+    const taken = found({ ...s, next: s.next + 1, inside: null, steered: false }, DRAWING.litTime);
     if (taken.next < count) return { state: { ...stepDone(taken), plane: letGo(plane, DRAWING.breath) }, events };
     return { state: { ...turnDone(taken), plane: ledOn(plane) }, events };
   }
@@ -200,9 +207,9 @@ export function tickSkyDrawing(state: SkyDrawingState, now: number, hands: Plane
   if (s.inside !== null) return { state: s, events };
   const other = s.puffs.find((p) => (p.step === null || p.step > s.next) && far(p) < DRAWING.brushes);
   if (!other) return { state: s, events };
-  events.push({ type: "other", n: other.n, after: s.next > 0 ? numberAt(s, s.next - 1)!.n : null, by: s.by, next: next.n });
   // She flies by herself past whatever hangs in the way: that is nobody's try.
-  if (plane.led || goesIn(plane)) return { state: { ...s, inside: other.n }, events: events.slice(0, -1) };
+  if (!s.steered) return { state: { ...s, inside: other.n }, events };
+  events.push({ type: "other", n: other.n, after: s.next > 0 ? numberAt(s, s.next - 1)!.n : null, by: s.by, next: next.n });
   const more = tried(s);
   return { state: { ...more.state, inside: other.n }, events: [...events, ...more.events] };
 }

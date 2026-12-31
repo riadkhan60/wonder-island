@@ -42,24 +42,34 @@ function browser({ framed = false, state = null as unknown } = {}) {
 /** The game as far as Back is concerned. */
 function game({ held = false } = {}) {
   let phase: "menu" | "playing" | "paused" = "menu";
+  let page = false;
   const listeners = new Set<() => void>();
   const to = (next: typeof phase) => {
     phase = next;
     for (const listener of listeners) listener();
   };
+  const turn = (open: boolean) => {
+    page = open;
+    to(phase);
+  };
   return {
     to,
     phase: () => phase,
+    /** The storybook, the sticker book or another page is opened or closed. */
+    turn,
+    page: () => page,
     /** A card is up, or the balloon is in the air: it cannot be paused now. */
     hold: (on: boolean) => void (held = on),
     listening: () => listeners.size,
     asked: {
       phase: () => phase,
       pause: () => {
-        if (held) return false;
+        if (held || page) return false;
         to("paused");
         return true;
       },
+      hasPage: () => page,
+      closePage: () => turn(false),
       follow: (listener: () => void) => {
         listeners.add(listener);
         return () => void listeners.delete(listener);
@@ -119,6 +129,48 @@ describe("the Back button", () => {
     hold(false);
     back();
     expect(phase()).toBe("paused");
+  });
+
+  it("closes a book that was opened from the pause card, and leaves only from the card itself", () => {
+    for (const byBack of [true, false]) {
+      const [{ window, back, left }, { to, turn, page, phase, asked }] = [browser(), game()];
+      guardBack(asked, window);
+      to("playing");
+      if (byBack) back();
+      else to("paused");
+      for (let i = 0; i < 3; i++) {
+        turn(true);
+        back();
+        expect(page()).toBe(false);
+        expect(phase()).toBe("paused");
+        expect(left()).toBe(false);
+      }
+      back();
+      expect(left(), `paused with Back: ${byBack}`).toBe(true);
+    }
+  });
+
+  it("closes a book that was opened from the title, or in the middle of the game", () => {
+    const [{ window, back, arrive, left, length }, { to, turn, page, phase, asked }] = [browser(), game()];
+    guardBack(asked, window);
+    turn(true);
+    back();
+    expect([page(), left()]).toEqual([false, false]);
+    // Put away with its own button it leaves nothing behind.
+    turn(true);
+    turn(false);
+    arrive();
+    expect(left()).toBe(false);
+    to("playing");
+    turn(true);
+    back();
+    expect([page(), phase(), left()]).toEqual([false, "playing", false]);
+    back();
+    expect(phase()).toBe("paused");
+    expect(length()).toBe(3);
+    to("menu");
+    back();
+    expect(left()).toBe(true);
   });
 
   it("is itself again once the child is back at the title", () => {

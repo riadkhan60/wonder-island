@@ -19,6 +19,8 @@ export interface Burst {
   /** Seconds each sparkle lives. */
   life: number;
   size: number;
+  /** Leaves instead of sparkles: they come away one after the other and flutter down. */
+  leaves?: boolean;
 }
 
 const DEFAULTS: Omit<Burst, "x" | "y" | "z"> = {

@@ -3,6 +3,7 @@
  * stars, gems, the sunken ship, table corals, bubble vents, shells that sing,
  * animal friends, wandering baby seahorses and the landmarks they drift to.
  */
+import { ahead } from "../looking";
 import { musicBox } from "../music";
 import { hideGem, jobSpot, propHeightAt } from "../props";
 import type {
@@ -23,7 +24,7 @@ import type {
   StepSpec,
   TreasureSpec,
 } from "../types";
-import { HILLS, KELP_FOREST, PATHS, RIDGE, SHIP_BED, SPAWN, STATIONS, type StationId } from "./sites";
+import { HILLS, KELP_FOREST, LANDS, PATHS, RIDGE, SHIP_BED, SPAWN, STATIONS, type StationId } from "./sites";
 import { coastRadius, terrainHeight } from "./terrain";
 
 // ---------------------------------------------------------------------------
@@ -419,7 +420,7 @@ const ridgeTop = PATHS[PATHS.length - 1][PATHS[PATHS.length - 1].length - 1];
 
 /** The twenty stars of Sparkle Reef. The first one is right in front of Milo's submarine. */
 export const STARS: readonly StarSpec[] = [
-  star("reef-star-submarine", SPAWN.x, SPAWN.z - 7, 1.2, "Right in front of Milo's submarine."),
+  star("reef-star-submarine", ...ahead(LANDS, 7), 1.2, "Right in front of Milo's submarine."),
   ventStar("reef-star-vent", 0, "High above the bubble vent by the submarine."),
   star("reef-star-mound", sandyMound.x, sandyMound.z, 1.4, "On top of the sandy mound, near the seahorse nursery."),
   edgeStar("reef-star-south", 88, "On the sandy edge behind the submarine."),

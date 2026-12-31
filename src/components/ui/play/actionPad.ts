@@ -17,12 +17,13 @@ import { CITY_CUP } from "@/game/logic/cityDriving";
 import { stackGlow, stopCount, type StackState } from "@/game/logic/craneStack";
 import { digGlow, digGuide, scoopWould, type DigState } from "@/game/logic/diggerDig";
 import type { VehicleKind } from "@/game/logic/vehicles";
-import { flightCue, upcomingSite } from "@/game/logic/eagleFlight";
+import { flightCue, upcomingSite, wayShown } from "@/game/logic/eagleFlight";
 import { hoverGlow } from "@/game/logic/hoverCup";
-import { choiceLook, SKITTLES, type SkittlesState } from "@/game/logic/kartSkittles";
+import { choiceLook, SKITTLES, skittlesGlow, type SkittlesState } from "@/game/logic/kartSkittles";
 import type { Bell, HerdState } from "@/game/logic/lambRoundUp";
 import { cupGlow, type CupState } from "@/game/logic/lapRace";
 import { regattaGlow } from "@/game/logic/regatta";
+import { forkShown } from "@/game/logic/sledRace";
 import { JUMP, padLabel } from "@/game/logic/longJump";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { postGuide } from "@/game/logic/parcelPost";
@@ -343,7 +344,8 @@ export function callCard(game: ActivityGame, voice: boolean): CallCard | null {
       const race = game.state;
       if (race.phase !== "race" || race.called <= race.next || race.next >= race.calls.length) return null;
       const side = race.calls[race.next];
-      return { who: ACTIVITY_HOSTS.racing, word: raceCallLine(side), arrow: race.cue >= 1 || !voice ? side : null, glow: race.cue >= 2 };
+      const shown = forkShown(race);
+      return { who: ACTIVITY_HOSTS.racing, word: raceCallLine(side), arrow: race.cue >= 1 || shown || !voice ? side : null, glow: race.cue >= 2 || shown };
     }
     case "flying": {
       const flight = game.state;
@@ -351,7 +353,8 @@ export function callCard(game: ActivityGame, voice: boolean): CallCard | null {
       const up = upcomingSite(flight, FLIGHT_COURSE);
       if (!up || flight.calledPass < up.pass) return null;
       const want = flight.wants[up.index];
-      const cue = flightCue(flight.round, flight.misses[up.index]);
+      // Whoever has let her hover for a while is shown the way as in the first round.
+      const cue = wayShown(flight, up.pass) ? 2 : flightCue(flight.round, flight.misses[up.index]);
       return {
         who: ACTIVITY_HOSTS.flying,
         word: flightCallLine(FLIGHT_COURSE.sites[up.index].kind, want),
@@ -880,7 +883,7 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
               : (engineRace(game) ?? fairRace(game) ?? airfieldRace(game)),
     // In Photo Flight the album on the card shows how many there are.
     tally: game.id === "galloping" || game.id === "spotting" ? null : roundCount(game),
-    pedal: (game.id === "laps" && cupGlow(game.state)) || (game.id === "sailing" && regattaGlow(game.state)) || fairPedal(game) || goFirst(game),
+    pedal: (game.id === "laps" && cupGlow(game.state)) || (game.id === "sailing" && regattaGlow(game.state)) || (game.id === "skittles" && skittlesGlow(game.state)) || fairPedal(game) || goFirst(game),
     levers: leverButtons(game),
     planks: game.id === "bridging" ? plankButtons(game.state) : null,
     presses: pressPad(game) ?? undefined,

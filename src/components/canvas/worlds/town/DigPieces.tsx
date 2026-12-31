@@ -14,7 +14,7 @@ import { GOLD, gameOn, haloPulse, newHaloMaterial } from "../canyon/inPlay";
 import { popScale } from "../canyon/playKit";
 import { SANDS } from "./palette";
 import { buildSandPile, buildTruck, buildTruckBoard, buildTruckLoad, CRATE, TRUCK_BOARD, TRUCK_SIZE, truckBoxSpot } from "./pieces";
-import { shapesOf, shownLoad, truckAway } from "./playKit";
+import { backsOut, shapesOf, shownLoad, truckAway } from "./playKit";
 
 /** How many boxes the truck that waits in the quarry between games has. */
 const AT_REST = 3;
@@ -33,8 +33,8 @@ const HALOS = { pile: { up: 0.8, size: [6.4, 3.4] }, truck: { up: 0.9, size: [5.
  * whether a game is on or not (what stops Milo at them is among the town's
  * solids). While Digger Dig is on the truck has the boxes the game deals it,
  * the sand in those that are full, and its number on a board; a full truck
- * drives off and the next pops up in its place; and the pile or the truck is
- * haloed while the way is lit up to help.
+ * drives off, never through the digger, and the next pops up in its place;
+ * and the pile or the truck is haloed while the way is lit up to help.
  */
 export function DigPieces() {
   const pile = useMemo(() => buildSandPile(), []);
@@ -64,8 +64,9 @@ export function DigPieces() {
     /** How many boxes were drawn full last frame, and on which truck: one more is a puff of sand. */
     shown: 0,
     asked: -1,
-    /** When the truck that is there now came. */
+    /** When the truck that is there now came, and whether it backs out, as the digger stood when it was full. */
     came: -10,
+    back: false,
   });
 
   useEffect(
@@ -91,7 +92,8 @@ export function DigPieces() {
     if (game) {
       h.boxes = game.truck.boxes;
       full = shownLoad(game.truck, game.bucket, game.busy - game.played);
-      const away = truckAway(game.truck.leaving === null ? null : game.played - game.truck.leaving);
+      if (game.truck.leaving === null) h.back = backsOut(game.kart, TRUCK);
+      const away = truckAway(game.truck.leaving === null ? null : game.played - game.truck.leaving, h.back);
       along = away.along;
       scale = away.scale * popScale(now - h.came, COMES);
       // A puff of sand from a box as it fills.
@@ -108,7 +110,7 @@ export function DigPieces() {
       h.came = -10;
     }
 
-    // The truck, driving off along its own heading once it is full.
+    // The truck, driving off along its own heading once it is full, or backing out.
     if (group.current) {
       const at = beside(TRUCK, 0, along);
       group.current.position.set(at.x, TRUCK.y, at.z);

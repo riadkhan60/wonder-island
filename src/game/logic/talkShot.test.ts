@@ -81,12 +81,24 @@ describe("where the camera stands while Milo talks with a friend", () => {
     }
   });
 
-  it("sees them from the side, so that Milo's face shows too", () => {
-    for (const apart of [1, 1.3, 2, 3.4]) {
-      const { side, turn } = talkShot(input({ apart }, SCREENS["a laptop"]));
+  it.each(Object.entries(SCREENS))("sees Milo's face too, on %s", (_, screen) => {
+    for (const apart of [1, 1.3, 2, 2.3, 3.4]) {
+      const { side, turn, milo, look } = talkShot(input({ apart }, screen));
       // From no further than this off his front: past his cheek, his nose and one eye are to be seen.
-      expect(Math.PI - side - turn).toBeLessThan(1.4);
+      expect(Math.PI - side - milo - look, `${apart} m apart`).toBeLessThan(1.4);
+      // The further behind him it is, the more he turns; his body no further than the friend's may, and the rest is his head alone, no further than a head looks round.
+      expect(milo).toBeGreaterThanOrEqual(turn);
+      expect(milo).toBeLessThanOrEqual(TALK.turn);
+      expect(look).toBeGreaterThanOrEqual(0);
+      expect(look).toBeLessThanOrEqual(0.6);
+      if (look > 0) expect(milo).toBeCloseTo(TALK.turn);
     }
+  });
+
+  it("has Milo turn no further than he must: seen well from the side, his head stays as his body is", () => {
+    const { turn, milo, look } = talkShot(input({}, SCREENS["a laptop"]));
+    expect(milo).toBe(turn);
+    expect(look).toBe(0);
   });
 
   it("goes behind Milo on an upright screen where they stand far apart, before it goes far away", () => {

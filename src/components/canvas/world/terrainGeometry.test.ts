@@ -195,11 +195,11 @@ describe("the ground of an island", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("is made of the squares Milo walks on, cut along the same line", () => {
+  it("lies on the squares Milo walks on, and is drawn with fewer where nobody could tell", () => {
     const { segments, heights } = getWorld("forest").heightGrid();
     const { position } = ground("forest").attributes;
     expect(position.count).toBe((segments + 1) ** 2);
-    expect(ground("forest").index!.count).toBe(segments * segments * 6);
     for (const i of [0, 777, 8200, 16000]) expect(position.getY(i)).toBe(heights[i]);
+    expect(ground("forest").index!.count).toBeLessThan(segments * segments * 6);
   });
 });

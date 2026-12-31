@@ -2,9 +2,12 @@
  * Hand-placed landmarks of the Stardust Moon. Everything here is plain data
  * with no dependency on the terrain, so the terrain can shape itself around it.
  */
+import { looking } from "../looking";
 import type { Hill, Point2, Spawn, Station } from "../types";
 
 export const SPAWN: Spawn = { x: 0, z: 58, yaw: Math.PI };
+/** And how: his first look is towards Mimi. */
+export const LANDS = looking(SPAWN, 15);
 
 /**
  * The Big Crater: a ring-shaped wall in the north-west, the highest ground on

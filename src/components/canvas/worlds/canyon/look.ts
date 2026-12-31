@@ -129,5 +129,4 @@ export const CANYON_LOOK: WorldLook = {
   paintGround,
   pathBorder: GROUND.pathBorder,
   soil: { ripples: 0.1, pebbles: 0.05 },
-  plainGround: true,
 };

@@ -38,7 +38,7 @@ export function useFirstSteps(world: WorldId, touch: boolean, onFoot: boolean): 
         useSettingsStore.getState().update({ walked: true });
         return;
       }
-      const next = waitForSteps(waiting, LOOK_EVERY, handsOn() || voice.talking);
+      const next = waitForSteps(waiting, LOOK_EVERY, handsOn() || voice.talking, runtime.errand !== null);
       waiting = next;
       if (next.tell) gameEvents.emit("tip", { line: howToWalk(world, touch) });
     }, LOOK_EVERY * 1000);

@@ -11,6 +11,7 @@ import { Key } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
 import { useReadAloud } from "../hooks/useCanSpeak";
 import { useTouchMode } from "../hooks/useTouchMode";
+import { talkPicture } from "./doPicture";
 import { coveredByTalk } from "./talkCard";
 
 /** A second tap this soon after the last one is taken for a slip of the finger. */
@@ -80,8 +81,9 @@ export function DialogBubble() {
           ))}
         </span>
         <Button tone={last ? "leaf" : "sun"} size="lg" className="bubble__next" onClick={next}>
+          {last && <Icon name={talkPicture(script.action)} />}
           {last ? (script.actionLabel ?? "OK") : "Next"}
-          {last ? null : <Icon name="next" />}
+          {!last && <Icon name="next" />}
           {!touch && <Key>E</Key>}
         </Button>
       </div>

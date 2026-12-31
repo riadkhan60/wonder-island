@@ -50,7 +50,7 @@ const stageInput: StageFrameInput = {
 };
 const stageFrame: StageFrame = { distance: 0, lookZ: 0 };
 const talkInput: TalkShotInput = { friend: { tall: 0, face: 0, eyes: 0, back: 0, side: 0 }, apart: 1, rise: 0, aspect: 1, fov: 1, card: 0 };
-const talk: TalkShot = { side: 0, turn: 0, down: 0, up: 0, along: 0, far: 0 };
+const talk: TalkShot = { side: 0, turn: 0, milo: 0, look: 0, down: 0, up: 0, along: 0, far: 0 };
 /** How far from the middle of the screen the pieces of the game that is on reach, in screen heights. */
 let stageClear = 0;
 /** Players who ask their device for less motion get a title shot that holds still, and cuts from one kind of shot to the next. */
@@ -272,7 +272,10 @@ export function CameraRig() {
       if (lifted) want.lookY += looksUp(lifted.eye.higher, far);
     }
 
-    runtime.talkTurn = mode === "dialog" ? r.talkSide * talk.turn : 0;
+    const turns = mode === "dialog" ? r.talkSide : 0;
+    runtime.talkTurn = turns * talk.turn;
+    runtime.talkMilo = turns * talk.milo;
+    runtime.talkLook = turns * talk.look;
     runtime.talkView = mode === "dialog" ? talkView : null;
 
     // --- Glide from the previous shot. ---

@@ -7,6 +7,7 @@
  * jumping cloth, the six soft animals, the stars, the gems, the singing
  * lanterns, the friends and Vera's five batlings.
  */
+import { ahead } from "../looking";
 import { musicBox } from "../music";
 import { hideGem, jobSpot, propHeightAt } from "../props";
 import type {
@@ -42,6 +43,7 @@ import {
   JETTY,
   JUMPING_CLOTH,
   LAKE,
+  LANDS,
   LANTERN_TREE_SITE,
   MUSIC_SITE,
   RAIL,
@@ -303,7 +305,7 @@ const topDrum = SHOW_DRUMS[SHOW_DRUMS.length - 1];
 
 /** The twenty stars of the fair. The first waits a few steps up the lantern path from where Milo starts. */
 export const STARS: readonly StarSpec[] = [
-  star("promenade", SPAWN.x, 67.4, "Up the lantern path, straight ahead."),
+  star("promenade", ...ahead(LANDS, 8.6), "Up the lantern path, straight ahead."),
   {
     id: "funfair-star-cloth",
     x: cloth.x,

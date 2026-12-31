@@ -24,7 +24,7 @@ import { FOUNTAIN } from "@/game/world/town/layout";
 import { CRANE_PLOT, PIPE_YARD, RAMP_RUN, SCALE_YARD } from "@/game/world/town/sites";
 import type { Point2, Point3 } from "@/game/world/types";
 import { carryInCabin } from "../peaks/carry";
-import { BARREL, BLOCK_SIZE, CART, DITCH, HOOK, PIPE_TILE, PLAN_BOARD, RAMP_BOARD, rampTilt } from "./pieces";
+import { BARREL, BLOCK_SIZE, CART, DITCH, HOOK, PIPE_TILE, PLAN_BOARD, RAMP_BOARD, TRUCK_SIZE, rampTilt, stackHeight } from "./pieces";
 import { RAMP_FRAME, SCALE_FRAME } from "./works";
 
 const DEGREE = Math.PI / 180;
@@ -294,7 +294,8 @@ export interface BlockPlace {
   lean: number;
 }
 
-const sameBlock = (a: Block, b: Block | null) => b !== null && a.shape === b.shape && a.colour === b.colour;
+/** Whether two are one and the same block: no two of a round are alike. */
+export const sameBlock = (a: Block, b: Block | null) => b !== null && a.shape === b.shape && a.colour === b.colour;
 
 function putBlock(out: BlockPlace[], at: number, block: Block, stop: number, base: number, lean: number): number {
   const place = out[at] ?? (out[at] = { block, stop, base, lean });
@@ -333,6 +334,20 @@ export function blocksNow(memory: CraneMemory, state: StackState, now: HookNow, 
   }
   if (now.block) count = putBlock(out, count, now.block, now.stop, now.hang - BLOCK_SIZE.high[now.block.shape], 0);
   return count;
+}
+
+/**
+ * What is lit up to help at the crane, one thing at a time: the block wanted
+ * next while it waits in the yard, and once it hangs on the hook the place it
+ * goes. `middle` is how high the middle of it is over the ground, and `block`
+ * the block itself, or null for the empty place. Null while nothing is lit.
+ */
+export function craneLight(state: StackState): { block: Block | null; stop: number; middle: number } | null {
+  const need = state.lit ? nextNeeded(state) : null;
+  if (!need) return null;
+  const half = BLOCK_SIZE.high[need.block.shape] / 2;
+  if (need.from !== null) return { block: need.block, stop: need.from, middle: half };
+  return { block: null, stop: state.yard.length + need.place, middle: stackHeight(state.pad[need.place].map((block) => block.shape)) + half };
 }
 
 /** The round whose stops are marked on the crane's ground: the game's own while Crane Stack is on, and between games the one that waits. */
@@ -669,14 +684,22 @@ export function sandInBucket(bucket: Bucket, busy: number): boolean {
 /** How a full truck leaves: how far it has driven when it is gone, and the share of its leaving for which it stays whole. */
 const LEAVES = { far: 6.5, whole: 0.5 } as const;
 
+/** Whether the digger stands before the truck, where it would be driven through: then the truck backs out. */
+export function backsOut(kart: Readonly<Point2>, truck: Readonly<Point2 & { yaw: number }>): boolean {
+  const [dx, dz] = [kart.x - truck.x, kart.z - truck.z];
+  const [sin, cos] = [Math.sin(truck.yaw), Math.cos(truck.yaw)];
+  return dx * sin + dz * cos > 0 && Math.abs(dx * cos - dz * sin) < TRUCK_SIZE.half + KART.radius;
+}
+
 /**
  * A truck `since` seconds after it filled up and set off, or one still
- * waiting (`null`): how far forward it has driven, gathering speed, and how
- * big it is drawn, which is nothing by the time the next truck is dealt.
+ * waiting (`null`): how far forward it has driven, or `back`, gathering
+ * speed, and how big it is drawn, which is nothing by the time the next truck
+ * is dealt.
  */
-export function truckAway(since: number | null, out: { along: number; scale: number } = { along: 0, scale: 1 }): { along: number; scale: number } {
+export function truckAway(since: number | null, back = false, out: { along: number; scale: number } = { along: 0, scale: 1 }): { along: number; scale: number } {
   const done = since === null ? 0 : clamp(since / DIGGING.leave, 0, 1);
-  out.along = LEAVES.far * done * done;
+  out.along = LEAVES.far * done * done * (back ? -1 : 1);
   out.scale = 1 - smoothstep(LEAVES.whole, 1, done);
   return out;
 }
@@ -850,6 +873,8 @@ function sightsOf(id: MachineGame, round: number, done: boolean): Sights {
       played: [
         at(first.x, ground, first.z),
         at(last.x, ground, last.z),
+        // The foot of a block on Milo's side, as low on the screen as any: right over the card with the picture to build.
+        at(first.x, ground, first.z + BLOCK_SIZE.deep / 2),
         at(first.x, ground + CARRY.hang + HOOK.drop, first.z),
         at(last.x, ground + CARRY.hang + HOOK.drop, last.z),
         at(board.x - PLAN_BOARD.wide / 2, ground + PLAN_BOARD.foot, board.z),

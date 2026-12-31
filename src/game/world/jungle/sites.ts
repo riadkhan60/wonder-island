@@ -2,9 +2,12 @@
  * Hand-placed landmarks of Jungle Falls. Everything here is plain data with
  * no dependency on the terrain, so the terrain can shape itself around it.
  */
+import { looking } from "../looking";
 import type { Hill, Point2, Spawn, Station } from "../types";
 
 export const SPAWN: Spawn = { x: 0, z: 58, yaw: Math.PI };
+/** And how: his first look is towards Lulu. */
+export const LANDS = looking(SPAWN, 14);
 
 /**
  * Falls Plateau: a high hill with a flat top in the north. Its sides are

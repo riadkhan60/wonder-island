@@ -14,11 +14,13 @@ import {
   startFlight,
   tickFlight,
   upcomingSite,
+  wayShown,
   type FlightCourse,
   type FlightEvent,
   type FlightState,
   type Want,
 } from "./eagleFlight";
+import { CALL_SOON, WAIT } from "./waiting";
 
 /**
  * A plain loop 320 long with the eight places spread round it, like the
@@ -199,18 +201,24 @@ describe("a flight with Skye", () => {
     expect(five.state.phase).toBe("done");
   });
 
-  it("hovers in front of a place for a child who has not chosen, reminding them now and then, and flies on once they do", () => {
-    const { states, events } = fly((state, now, course) => (now < 30 ? 0 : listening(state, now, course)), COURSE, { round: 1 });
+  it("hovers in front of a place for a child who has not chosen, reminding them soon and then only now and then, and flies on once they do", () => {
+    const { states, events } = fly((state, now, course) => (now < 80 ? 0 : listening(state, now, course)), COURSE, { round: 1 });
     const first = COURSE.sites[0].at;
-    const hovering = states.filter((s) => s.time > 15 && s.time < 30);
+    const hovering = states.filter((s) => s.time > 15 && s.time < 80);
     for (const s of hovering) {
       expect(s.speed).toBe(0);
       expect(first - s.flown).toBeGreaterThan(FLIGHT.passZone);
     }
     expect(ofType(events, "hover")).toHaveLength(1);
-    const reminders = ofType(events, "remind").filter((e) => e.at < 30);
-    expect(reminders.length).toBeGreaterThanOrEqual(3);
-    for (let i = 1; i < reminders.length; i++) expect(reminders[i].at - reminders[i - 1].at).toBeGreaterThanOrEqual(FLIGHT.remindEvery - 1e-6);
+    const from = ofType(events, "hover")[0].at;
+    const told = [from, ...ofType(events, "remind").filter((e) => e.at > from && e.at < 80).map((e) => e.at)];
+    // The first time soon, and then in the rhythm of the other games.
+    const gaps = told.slice(1).map((at, i) => at - told[i]);
+    [CALL_SOON, WAIT.again, WAIT.help].forEach((gap, i) => expect(gaps[i], `${i}`).toBeCloseTo(gap, 1));
+    expect(gaps.slice(3).every((gap) => gap > WAIT.help - 0.1)).toBe(true);
+    // Once she has asked twice more, the way is shown.
+    expect(hovering.map((s) => wayShown(s, 0))).toEqual(hovering.map((s) => s.time >= told[2] - 1e-6));
+    expect(wayShown(hovering[hovering.length - 1], 1)).toBe(false);
     expect(ofType(events, "through")).toHaveLength(4);
   });
 

@@ -4,6 +4,7 @@
  * on, little drums that sing, animal friends, wandering calves and the
  * landmarks they wander to.
  */
+import { ahead } from "../looking";
 import { hideGem, jobSpot, propHeightAt } from "../props";
 import { musicBox } from "../music";
 import type {
@@ -25,7 +26,7 @@ import type {
   TreasureSpec,
 } from "../types";
 import { WORLD } from "./config";
-import { BRIDGE_CROSSINGS, HILLS, LAKE, PATHS, SPAWN, STATIONS, TABLE_ROCK, type StationId } from "./sites";
+import { BRIDGE_CROSSINGS, HILLS, LAKE, LANDS, PATHS, SPAWN, STATIONS, TABLE_ROCK, type StationId } from "./sites";
 import { RIVER_CENTERLINE, terrainHeight } from "./terrain";
 
 // ---------------------------------------------------------------------------
@@ -282,7 +283,7 @@ const ledgeOnTrail = PATHS[1][2];
 
 /** The twenty stars of Sunny Savanna. The first one is right in front of Milo's grass hut. */
 export const STARS: readonly StarSpec[] = [
-  star("savanna-star-hut", SPAWN.x, SPAWN.z - 7, 1.2, "Right in front of the grass hut."),
+  star("savanna-star-hut", ...ahead(LANDS, 7), 1.2, "Right in front of the grass hut."),
   drumStar("savanna-star-drum", 0, "High above the big drum by the hut."),
   star("savanna-star-lookout", lookoutHill.x, lookoutHill.z, 1.4, "On top of the lookout hill, near the hut."),
   star("savanna-star-south-shore", 6, 62, 1.2, "At the edge of the sea, past the big drum by the hut."),

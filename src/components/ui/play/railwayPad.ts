@@ -134,6 +134,9 @@ export function leverGlow(game: ActivityGame): LeverKind | null {
 export function railwayTask(game: ActivityGame): TaskCard | null {
   const card = (id: RailwayGameId, words: string | null, sum: string | null): TaskCard => ({ who: ACTIVITY_HOSTS[id], words, sum, way: false });
   switch (game.id) {
+    // Up till the race is on: from then on its plate says how many times round are left.
+    case "steaming":
+      return game.state.phase === "ready" ? card("steaming", `${game.state.need} times round! Press Go!`, null) : null;
     case "coupling": {
       const { phase, waiting, aboard } = game.state;
       return phase === "build" ? card("coupling", "Make seats for", aboard > 0 ? `${waiting} + ${aboard}` : `${waiting}`) : null;

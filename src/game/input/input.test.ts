@@ -259,13 +259,14 @@ describe("keyAction", () => {
   });
 });
 
-describe("focusOf", () => {
-  const element = (tagName: string, insideDialog = false, isContentEditable = false) => ({
-    tagName,
-    isContentEditable,
-    closest: (selector: string) => (insideDialog && selector === "dialog" ? {} : null),
-  });
+/** Something on the page that has the keyboard. */
+const element = (tagName: string, insideDialog = false, isContentEditable = false) => ({
+  tagName,
+  isContentEditable,
+  closest: (selector: string) => (insideDialog && selector === "dialog" ? {} : null),
+});
 
+describe("focusOf", () => {
   it("is the page when nothing in particular has the focus", () => {
     expect(focusOf(null)).toBe("page");
     expect(focusOf(new EventTarget())).toBe("page");
@@ -347,6 +348,28 @@ describe("bindKeyboard", () => {
     expect(input.keys.left).toBe(false);
     expect(consumeJump()).toBe(false);
     expect(talked).toBe(0);
+    unbind();
+  });
+
+  it("lets an Enter that is held down press a button once, on a card as well, and not again and again", () => {
+    // A browser presses a button anew with every repeat of the key, unless it is told not to.
+    const { target, calls, unbind } = bind();
+    const held = (code: string, repeat: boolean, on: string, card = false) => {
+      const event = Object.assign(key("keydown", code), { repeat });
+      Object.defineProperty(event, "target", { value: element(on, card) });
+      target.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    for (const code of ["Enter", "NumpadEnter"]) {
+      for (const [on, card] of [["BUTTON", false], ["BUTTON", true], ["SUMMARY", true]] as const) {
+        expect(held(code, false, on, card), `${code}, the first press`).toBe(false);
+        expect(held(code, true, on, card), `${code}, held`).toBe(true);
+      }
+    }
+    // A slider goes on for as long as its key is down, and Space presses a button only as it comes up.
+    expect(held("ArrowRight", true, "INPUT", true)).toBe(false);
+    expect(held("Space", true, "BUTTON", true)).toBe(false);
+    expect(calls.interact).toBe(0);
     unbind();
   });
 

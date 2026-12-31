@@ -5,11 +5,14 @@
  * North is -z. Everything a game is played at faces south, with room for the
  * camera in front of it.
  */
+import { looking } from "../looking";
 import type { RoundedCorner } from "../track";
 import type { Point2 } from "../types";
 
 /** Milo starts at the south end of the avenue, looking up it over the race road to Switch Square. */
 export const SPAWN = { x: 0, z: 64, yaw: Math.PI } as const;
+/** And how: his first look is towards Kora. */
+export const LANDS = looking(SPAWN, -12);
 
 /**
  * The race road, corner by corner in the order it is driven: from the start

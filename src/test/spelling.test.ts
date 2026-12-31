@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
  * Everything a child or a grown-up reads or hears is spelled the American way:
  * a child who learns to read here meets one spelling only. The words of the
  * game stand in its source, so every piece of text there is looked at: what is
- * in quotes and what is between tags, not names of things and not comments.
+ * in quotes and what is between tags, not names of things and not comments. A
+ * word that stands in quotes by itself may be a piece of a sentence too, so it
+ * is looked at as well, unless it is one of the few that are names in the code.
  */
 
 const SRC = join(__dirname, "..");
@@ -22,12 +24,15 @@ const BRITISH = new RegExp(
       "\\w*(?:metre|litre|centre|theatre|fibre|lustre|sombre)s?", "centred",
       "travell\\w*", "marvell\\w*", "jewell\\w*", "cancell\\w*", "levell\\w*", "labell\\w*", "modell\\w*", "signall\\w*", "counsell\\w*", "woollen", "fulfil", "skilful\\w*",
       "(?:recogn|organ|real|apolog|tid|memor|summar|special|energ|ideal|categor|item|minim|maxim|synchron|symbol|final|harmon|visual|character)is(?:e|es|ed|ing|ation)", "analys(?:e|es|ed|ing)",
-      "anti-?clockwise", "car parks?", "lorry", "lorries", "ladybirds?", "rowing boats?", "zebra crossings?", "level crossings?", "goods (?:yards?|trains?|wagons?)", "sweets", "crisps", "trousers", "wellies", "wellingtons?", "spanners?", "torch(?:es)?", "rubbish", "rucksacks?", "maths", "mum", "mummy", "autumn", "whilst", "amongst", "learnt", "dreamt", "spelt", "burnt",
+      "anti-?clockwise", "moving pavements?", "car parks?", "lorry", "lorries", "ladybirds?", "rowing boats?", "zebra crossings?", "level crossings?", "goods (?:yards?|trains?|wagons?)", "sweets", "crisps", "trousers", "wellies", "wellingtons?", "spanners?", "torch(?:es)?", "rubbish", "rucksacks?", "maths", "mum", "mummy", "autumn", "whilst", "amongst", "learnt", "dreamt", "spelt", "burnt",
       "half-way", "half way", "fortnight", "queue\\w*",
     ].join("|") +
     ")\\b",
   "gi",
 );
+
+/** British words that stand alone in quotes only as the code's own names for things: an island, a prop, a side of a drawing. */
+const CODE_NAMES: ReadonlySet<string> = new Set(["centre", "harbour", "tyres", "armour", "ladybird"]);
 
 const files = (folder: string): string[] =>
   readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -36,8 +41,10 @@ const files = (folder: string): string[] =>
     return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
   });
 
-/** Words to be read: with a space in it or a capital at its start. Ids, file names, class names and paint have neither. */
-const isText = (text: string) => /[A-Za-z]/.test(text) && (/^[^#\n]*[A-Za-z][^\n]* [^\n]*$/.test(text.trim()) || /^[A-Z][a-z]/.test(text.trim()));
+/** One small word by itself: a piece of a sentence, or a name in the code. */
+const isWord = (text: string) => /^[a-z]+$/.test(text.trim());
+/** Words to be read: with a space in it, a capital at its start, or one small word. Longer ids, file names, class names and paint are none of these. */
+const isText = (text: string) => /[A-Za-z]/.test(text) && (isWord(text) || /^[^#\n]*[A-Za-z][^\n]* [^\n]*$/.test(text.trim()) || /^[A-Z][a-z]/.test(text.trim()));
 
 interface Text { text: string; where: string }
 
@@ -62,17 +69,17 @@ describe("the words of the game", () => {
 
   it("are found where they stand", () => {
     expect(texts.length).toBeGreaterThan(4000);
-    for (const known of ["Pebble", "Puffin Harbour"]) expect(texts.some(({ text }) => text.includes(known)), known).toBe(true);
+    for (const known of ["Pebble", "Puffin Harbour", "counterclockwise"]) expect(texts.some(({ text }) => text.includes(known)), known).toBe(true);
   });
 
   it("are spelled the American way", () => {
-    const british = texts.flatMap(({ text, where }) => (text.replace(NAMES, "").match(BRITISH) ?? []).map((word) => `${where} ${word}: ${text.slice(0, 110)}`));
+    const british = texts.filter(({ text }) => !CODE_NAMES.has(text)).flatMap(({ text, where }) => (text.replace(NAMES, "").match(BRITISH) ?? []).map((word) => `${where} ${word}: ${text.slice(0, 110)}`));
     expect(british.join("\n")).toBe("");
   });
 
   it("would show a British word", () => {
-    for (const word of ["colourful", "tyres", "travelling", "chequered", "practise", "recognising", "anticlockwise", "car park", "ladybird", "grey", "favourite", "neighbours", "rowing boat", "half way", "harbour"]) expect(`A ${word} one`.match(BRITISH), word).not.toBeNull();
-    for (const word of ["colorful", "tires", "traveling", "checkered", "practice", "recognizing", "counterclockwise", "parking lot", "ladybug", "gray", "favorite", "neighbors", "rowboat", "halfway", "harbor"]) expect(`A ${word} one`.match(BRITISH), word).toBeNull();
+    for (const word of ["colourful", "tyres", "travelling", "chequered", "practise", "recognising", "anticlockwise", "moving pavement", "car park", "ladybird", "grey", "favourite", "neighbours", "rowing boat", "half way", "harbour"]) expect(`A ${word} one`.match(BRITISH), word).not.toBeNull();
+    for (const word of ["colorful", "tires", "traveling", "checkered", "practice", "recognizing", "counterclockwise", "moving sidewalk", "parking lot", "ladybug", "gray", "favorite", "neighbors", "rowboat", "halfway", "harbor"]) expect(`A ${word} one`.match(BRITISH), word).toBeNull();
   });
 });
 

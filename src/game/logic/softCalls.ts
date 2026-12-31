@@ -1,4 +1,5 @@
 /** The little ones who are still hiding call softly when Milo is near: when, how loud, and how the small note over the hiding place comes and goes. */
+import type { GameState } from "@/game/state/gameStore";
 import type { Point2 } from "@/game/world/types";
 
 export const CALLS = {
@@ -28,6 +29,11 @@ export const newCalls = (): SoftCalls => ({ who: -1, next: null, at: -Infinity }
 
 /** How loud a call is from so far off. */
 export const loudness = (away: number): number => CALLS.far + (CALLS.near - CALLS.far) * Math.max(0, 1 - away / CALLS.within);
+
+/** Whether there is nothing else to look at or to hear, on the screen or over it: not a talk, a game, a tune, a page, a flight or a reward card. */
+export function isQuiet({ phase, dialog, minigame, activity, tune, panel, flight, celebrations }: Pick<GameState, "phase" | "dialog" | "minigame" | "activity" | "tune" | "panel" | "flight" | "celebrations">): boolean {
+  return phase === "playing" && !dialog && !minigame && !activity && !tune && !panel && !flight && celebrations.length === 0;
+}
 
 /**
  * Moves the calls on to `now`: only the nearest one of those who are still

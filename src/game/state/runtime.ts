@@ -226,12 +226,14 @@ export const runtime = {
   /** The share of the screen's height that the card with a friend's words covers. The interface measures it; the camera shows the two who talk above it. */
   talkCard: 0.38,
   /**
-   * How far Milo and the friend he talks with turn from each other towards the
-   * camera, so that both their faces show, in radians: the friend to its left
-   * and Milo to his right, or the other way round where it is under 0. While
-   * nobody talks it is 0.
+   * How far the friend whom Milo talks with turns from him towards the camera,
+   * so that its face shows, in radians: to its left, or to its right where it
+   * is under 0. While nobody talks it is 0.
    */
   talkTurn: 0,
+  /** How far Milo turns from the friend, to his right or to his left where it is under 0: further than the friend where the camera is more behind him. And how much further than that his head does. */
+  talkMilo: 0,
+  talkLook: 0,
   /** What the picture of a talk shows, once the camera has framed it: where it goes on seeing the two from, and its lens. Null while nobody talks. The little ones who come home stand where it shows them. */
   talkView: null as TalkView | null,
   /** Whether there is something solid at a point that a little one could not stand in; null while no world is there. Whoever keeps what stops Milo answers it. */

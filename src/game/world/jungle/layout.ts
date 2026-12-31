@@ -4,6 +4,7 @@
  * stones, giant flowers to bounce on, logs that sing, animal friends,
  * wandering capybara pups and the landmarks they wander to.
  */
+import { ahead } from "../looking";
 import { hideGem, jobSpot, LOG_TOP, propHeightAt } from "../props";
 import { musicBox } from "../music";
 import type {
@@ -25,7 +26,7 @@ import type {
   TreasureSpec,
 } from "../types";
 import { WORLD } from "./config";
-import { BRIDGE_CROSSINGS, HILLS, PATHS, PLATEAU, POOL, SKY_POOL, SPAWN, STATIONS, type StationId } from "./sites";
+import { BRIDGE_CROSSINGS, HILLS, LANDS, PATHS, PLATEAU, POOL, SKY_POOL, SPAWN, STATIONS, type StationId } from "./sites";
 import { RIVER_CENTERLINE, terrainHeight } from "./terrain";
 
 // ---------------------------------------------------------------------------
@@ -322,7 +323,7 @@ const behindTheFalls = PATHS[2][2];
 
 /** The twenty stars of Jungle Falls. The first one is right in front of Milo's hut on stilts. */
 export const STARS: readonly StarSpec[] = [
-  star("jungle-star-hut", SPAWN.x, SPAWN.z - 7, 1.2, "Right in front of the hut on stilts."),
+  star("jungle-star-hut", ...ahead(LANDS, 7), 1.2, "Right in front of the hut on stilts."),
   flowerStar("jungle-star-flower", 0, "High above the big flower by the hut."),
   star("jungle-star-lookout", lookoutHill.x, lookoutHill.z, 1.4, "On top of the lookout hill, near the hut."),
   star("jungle-star-south-shore", 6, 68, 1.2, "At the edge of the sea, past the big flower by the hut."),

@@ -11,6 +11,7 @@ import {
   READY_WORDS,
   RUNS,
   rematch,
+  forkShown,
   SLED,
   startRace,
   tickRace,
@@ -19,6 +20,7 @@ import {
   type RaceState,
   type Side,
 } from "./sledRace";
+import { CALL_SOON, WAIT } from "./waiting";
 
 /** A plain test run: straight, 60 long, widening round forks at 16, 32 and 46 like the real one. */
 const COURSE: RaceCourse = {
@@ -178,18 +180,24 @@ describe("racing down", () => {
     expect(state.phase).toBe("done");
   });
 
-  it("waits at a fork for a child who has not steered, reminding them now and then, and goes on once they do", () => {
-    // Steer nowhere for 25 seconds, then follow the calls.
-    const { states, events } = race((state, now) => (now < 25 ? 0 : listening(state, now)));
-    const waiting = states.filter((s) => s.time > 10 && s.time < 25);
+  it("waits at a fork for a child who has not steered, reminding them soon and then only now and then, and goes on once they do", () => {
+    // Steer nowhere for 80 seconds, then follow the calls.
+    const { states, events } = race((state, now) => (now < 80 ? 0 : listening(state, now)));
+    const waiting = states.filter((s) => s.time > 10 && s.time < 80);
     for (const s of waiting) {
       expect(s.milo.speed).toBe(0);
       expect(COURSE.forks[0].at - s.milo.along).toBeGreaterThan(SLED.markerZone);
     }
-    expect(events.filter((e) => e.type === "wait")).toHaveLength(1);
-    const reminders = events.filter((e) => e.type === "remind" && e.at < 25);
-    expect(reminders.length).toBeGreaterThanOrEqual(3);
-    for (let i = 1; i < reminders.length; i++) expect(reminders[i].at - reminders[i - 1].at).toBeGreaterThanOrEqual(SLED.remindEvery - 1e-6);
+    const [wait, ...more] = events.filter((e) => e.type === "wait");
+    expect(more).toEqual([]);
+    const told = [wait.at, ...events.filter((e) => e.type === "remind" && e.at > wait.at && e.at < 80).map((e) => e.at)];
+    // The first time soon, and then in the rhythm of the other games.
+    const gaps = told.slice(1).map((at, i) => at - told[i]);
+    [CALL_SOON, WAIT.again, WAIT.help, WAIT.help].forEach((gap, i) => expect(gaps[i], `${i}`).toBeCloseTo(gap, 1));
+    expect(gaps).toHaveLength(4);
+    // Once it has been said twice more, the way is shown until the sled is off again.
+    expect(waiting.map((s) => forkShown(s))).toEqual(waiting.map((s) => s.time >= told[2] - 1e-6));
+    expect(states.filter((s) => s.time > 82).some(forkShown)).toBe(false);
     expect(events.filter((e) => e.type === "whoosh")).toHaveLength(3);
     expect(states[states.length - 1].phase).toBe("done");
   });

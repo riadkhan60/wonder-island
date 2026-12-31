@@ -3,6 +3,7 @@
  * gems, two bridges, stone steps, stepping stones, bubble fountains, singing
  * stones, dinosaur friends, hiding little ones and the landmarks they hide by.
  */
+import { ahead } from "../looking";
 import { hideGem, jobSpot, propHeightAt } from "../props";
 import { musicBox } from "../music";
 import type {
@@ -24,7 +25,7 @@ import type {
   TreasureSpec,
 } from "../types";
 import { WORLD } from "./config";
-import { BRIDGE_CROSSINGS, HILLS, LAKE, MOUNTAIN, PATHS, SPAWN, STATIONS, type StationId } from "./sites";
+import { BRIDGE_CROSSINGS, HILLS, LAKE, LANDS, MOUNTAIN, PATHS, SPAWN, STATIONS, type StationId } from "./sites";
 import { RIVER_CENTERLINE, terrainHeight } from "./terrain";
 
 // ---------------------------------------------------------------------------
@@ -288,7 +289,7 @@ const middleStone = LAKE_STONES[LAKE_STONES.length - 1];
 
 /** The twenty stars of Dino Valley. The first one is right in front of Milo's egg house. */
 export const STARS: readonly StarSpec[] = [
-  star("valley-star-house", SPAWN.x, SPAWN.z - 7, 1.2, "Right in front of the egg house."),
+  star("valley-star-house", ...ahead(LANDS, 7), 1.2, "Right in front of the egg house."),
   fountainStar("valley-star-fountain", 0, "High above the bubble fountain by the egg house."),
   star("valley-star-lookout", lookoutHill.x, lookoutHill.z, 1.4, "On top of the lookout hill, near the egg house."),
   star("valley-star-south-shore", 3, 57, 1.2, "At the edge of the sea, not far from the egg house."),

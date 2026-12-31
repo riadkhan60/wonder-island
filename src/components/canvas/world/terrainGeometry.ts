@@ -100,7 +100,8 @@ export function buildTerrainGeometry(world: World, look: WorldLook): THREE.Buffe
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 4));
   geometry.setAttribute("under", new THREE.BufferAttribute(under, 4));
   geometry.setAttribute("trail", new THREE.BufferAttribute(trail, 4));
-  if (look.plainGround) geometry.setIndex(plainGround(geometry, segments, world.config.seaLevel));
+  // How it is lit and painted comes from the whole sheet; it is drawn with fewer triangles wherever nobody could tell.
+  geometry.setIndex(plainGround(geometry, segments, world.config.seaLevel));
   geometry.computeBoundingSphere();
   return geometry;
 }

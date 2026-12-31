@@ -161,12 +161,14 @@ export function stepBoat(boat: Kart, input: KartInput, dt: number, water: BoatWa
   const events: KartEvent[] = [];
   let left = Math.min(dt, MAX_GAP);
   let now: Boat = { ...boat, drift: driftOf(boat) };
+  let met = false;
   while (left > 1e-9) {
     const step = Math.min(left, MAX_STEP);
     now = sailed(now, input, step, water, events);
+    met ||= now.touching;
     left -= step;
   }
-  return { kart: round && mayStand(boat, now) ? comeRound(boat, now, input, Math.min(dt, MAX_GAP), boatRoom(water)) : heldStill(now), events };
+  return { kart: round && mayStand(boat, met) ? comeRound(boat, now, met, input, Math.min(dt, MAX_GAP), boatRoom(water)) : heldStill(now), events };
 }
 
 /**

@@ -193,7 +193,7 @@ export const CITY = chapter("city", [
       "Not much," said Gordon. "It turns."
 
       One morning the whole city stood still.
-      The moving pavement stopped. The letters stopped in the tube.
+      The moving sidewalk stopped. The letters stopped in the tube.
       Gordon walked from gear to gear, and listened to each of them.
       There was a daisy petal in the teeth of the smallest one.
       He took it out with his smallest tweezers.

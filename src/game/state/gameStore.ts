@@ -193,7 +193,7 @@ export interface ActivitySession {
   leaving: boolean;
 }
 
-interface GameState {
+export interface GameState {
   phase: Phase;
   /** True once the 3D world and physics are up. */
   worldReady: boolean;
@@ -1388,7 +1388,9 @@ export const useGameStore = create<GameState>()((set, get) => {
       }
       // Whenever Milo himself would have to stand and wait, the kart pulls up by itself. Parked it is not moved on at all, but for a plane that flies home without him.
       const waits = drive.mode === "parked" && !drive.alone;
-      const moved = waits ? { state: drive, events: [] } : tickVehicle(drive, now, isInputBlocked(state) ? null : input, vehicle, milo.y === undefined ? null : { x: milo.x, y: milo.y, z: milo.z });
+      // The digger's bucket comes down on none of the little ones, hidden or running along.
+      const hands = isInputBlocked(state) ? null : input?.scoop ? { ...input, near: runtime.littleOnes } : input;
+      const moved = waits ? { state: drive, events: [] } : tickVehicle(drive, now, hands, vehicle, milo.y === undefined ? null : { x: milo.x, y: milo.y, z: milo.z });
       const near = state.flight === null && withinReach(moved.state, milo, vehicle.reach);
       // A kart that only stands wakes nobody who is watching it.
       if (moved.state !== state.drive || near !== state.nearKart) set({ drive: moved.state, nearKart: near });
@@ -1850,10 +1852,19 @@ function isHeld(chapter: Chapter | null): boolean {
 /** True while nothing of the world is seen to move: it is paused, or the storybook covers it. Then nothing of it need be drawn, which saves the battery. */
 export const isWorldResting = ({ phase, panel }: Pick<GameState, "phase" | "panel">): boolean => phase === "paused" || panel === "storybook";
 
+type AtHand = Pick<GameState, "phase" | "dialog" | "minigame" | "activity" | "ride" | "bubble" | "fairRide" | "celebrations" | "panel" | "flight" | "chapter">;
+
 /** True whenever Milo should not respond to movement input. */
-export function isInputBlocked(
-  state: Pick<GameState, "phase" | "dialog" | "minigame" | "activity" | "ride" | "bubble" | "fairRide" | "celebrations" | "panel" | "flight" | "chapter">,
-): boolean {
+export function isInputBlocked(state: AtHand): boolean {
+  return hasOtherThings(state) || celebrationUp(state);
+}
+
+/**
+ * True while something else has Milo's attention: a talk, a game, a ride, a
+ * page or a pause. Whatever he was on his way to is forgotten then. A reward
+ * card is none of these: it only holds him up, and he goes on after it.
+ */
+export function hasOtherThings(state: Omit<AtHand, "celebrations">): boolean {
   return (
     state.phase !== "playing" ||
     state.flight !== null ||
@@ -1865,7 +1876,6 @@ export function isInputBlocked(
     state.minigame !== null ||
     // Among the lambs Milo walks about himself; sledding, flying and climbing, the game moves him.
     (state.activity !== null && (state.activity.id !== "herding" || state.activity.status !== "playing")) ||
-    state.panel !== null ||
-    celebrationUp(state)
+    state.panel !== null
   );
 }

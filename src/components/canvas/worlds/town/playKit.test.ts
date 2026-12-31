@@ -14,9 +14,10 @@ import { CRANE_PLOT, NEW_ROAD, PIPE_YARD, RAMP_RUN, SCALE_YARD } from "@/game/wo
 import { newCarry } from "../peaks/carry";
 import { newShot } from "../peaks/shots";
 import { ARM, CAB, DIGGER_SEAT } from "./digger";
-import { BARREL, BLOCK_SIZE, CART, DITCH, HOOK, JIB, PIPE_TILE, PLAN_BOARD, RAMP_BOARD, ROLL_MARKS, SPRAY, TAP, rampTilt, stackHeight } from "./pieces";
+import { BARREL, BLOCK_SIZE, CART, DITCH, HOOK, JIB, PIPE_TILE, PLAN_BOARD, RAMP_BOARD, ROLL_MARKS, SPRAY, TAP, TRUCK_SIZE, rampTilt, stackHeight } from "./pieces";
 import {
   atWork,
+  backsOut,
   barrelPose,
   beamTilt,
   blockWobble,
@@ -24,6 +25,7 @@ import {
   CARRY,
   carryAtControls,
   craneAtRest,
+  craneLight,
   ditchFrame,
   ditchShot,
   hookAt,
@@ -256,6 +258,31 @@ describe("the crane's hook in play", () => {
     expect(drawnAt(next.block)).toMatchObject({ stop: tower, base: 0 });
     expect(drawnAt(second.block).stop).toBe(tower);
     expect(drawnAt(second.block).base).toBeCloseTo(high, 9);
+  });
+
+  it("lights the block wanted next while it waits, and only once it hangs on the hook the place it goes", () => {
+    for (const round of [1, 2, 3]) {
+      for (const seed of [2, 5, 9]) {
+        const game = crane(round, seed);
+        expect(craneLight(game.state())).toBeNull();
+        const lit = () => craneLight({ ...game.state(), lit: true });
+        for (let next = nextNeeded(game.state()); next !== null; next = nextNeeded(game.state())) {
+          const half = BLOCK_SIZE.high[next.block.shape] / 2;
+          expect(lit()).toEqual({ block: next.block, stop: next.from, middle: half });
+          game.swingTo(next.from!);
+          game.press("down");
+          game.run(STACKING.drop + DT);
+          const under = stackHeight(game.state().pad[next.place].map((block) => block.shape));
+          const tower = game.state().yard.length + next.place;
+          expect(lit()).toEqual({ block: null, stop: tower, middle: under + half });
+          game.swingTo(tower);
+          game.press("down");
+          game.run(STACKING.drop + DT);
+        }
+        // The picture is built: nothing is lit.
+        expect(lit()).toBeNull();
+      }
+    }
   });
 
   it("carries a block that is not the next one back to its spot, and draws every block once all the while", () => {
@@ -1085,6 +1112,31 @@ describe("the digger's arm, the truck and the sand in play", () => {
     expect(truckAway(DIGGING.leave).along).toBeLessThan(8);
     expect(truckAway(DIGGING.leave).along).toBeGreaterThan(4);
   });
+
+  it("drives off away from the digger: backwards where that stands before it, so that it never drives through it", () => {
+    const { truck } = TOWN_DIG;
+    const { sin, cos, hypot } = Math;
+    let [before, others] = [0, 0];
+    for (let turn = 0; turn < 72; turn++) {
+      for (const far of [KART.radius + TRUCK_SIZE.half, truck.reach]) {
+        const kart = { x: truck.x + sin(turn * 5 * DEGREE) * far, z: truck.z + cos(turn * 5 * DEGREE) * far };
+        const back = backsOut(kart, truck);
+        if (back) before += 1;
+        else others += 1;
+        // Its middle keeps clear of the digger all the way, but for where it stood already.
+        const stood = hypot(kart.x - truck.x, kart.z - truck.z);
+        for (let since = 0; since <= DIGGING.leave; since += DT) {
+          const { along } = truckAway(since, back);
+          const off = hypot(kart.x - truck.x - sin(truck.yaw) * along, kart.z - truck.z - cos(truck.yaw) * along);
+          expect(off, `the digger ${turn * 5} degrees round, ${far.toFixed(1)} m off, after ${since.toFixed(2)} s`).toBeGreaterThan(Math.min(stood, KART.radius + TRUCK_SIZE.half) - 1e-9);
+        }
+      }
+    }
+    // Forwards, as trucks do, wherever that is just as good.
+    expect(before).toBeGreaterThan(8);
+    expect(others).toBeGreaterThan(before * 2);
+    expect(truckAway(DIGGING.leave, true).along).toBe(-truckAway(DIGGING.leave).along);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1148,6 +1200,8 @@ function mustSee(id: MachineGame, round: number): [number, number, number][] {
       const tall = stop < state.yard.length ? BLOCK_SIZE.high.cube : stackHeight(state.plan[stop - state.yard.length].map((block) => block.shape));
       // The block or tower at the stop, and the hook over it as high as it rides.
       points.push([x - BLOCK_SIZE.wide / 2, ground, z], [x + BLOCK_SIZE.wide / 2, ground, z], [x, ground + tall, z], [x, ground + CARRY.hang + HOOK.drop, z]);
+      // Its foot on Milo's side, which is the lowest on the screen.
+      points.push([x, ground, z + BLOCK_SIZE.deep / 2]);
     }
     const board = planBoardSpot(state);
     const ground = floor(board.x, board.z);
@@ -1325,6 +1379,27 @@ describe("the cameras at the machines and the ditches", () => {
           const highest = Math.min(...mustSee(id, round).map(([x, y, z]) => ((1 - see(x, y, z).y) / 2) * height));
           expect(highest, `${id} round ${round} at ${width}x${height}`).toBeGreaterThanOrEqual(id === "stacking" ? plateFoot(height) : cardFoot(height));
         }
+      }
+    }
+  });
+
+  /**
+   * How far down a wide screen the card with the picture to build begins, in
+   * pixels, as measured in the running game: on phones and tablets, and in
+   * the windows of computers, where the card of keys is under it in all but
+   * the low ones.
+   */
+  it("keeps the feet of the crane's blocks above the card with the picture to build on every screen held sideways", () => {
+    const CARDS = [
+      [568, 320, 235], [640, 360, 272], [667, 331, 246], [740, 360, 272], [844, 390, 297], [932, 430, 330], [1024, 768, 575], [1180, 820, 627],
+      [1024, 600, 465], [1280, 620, 482], [1366, 650, 507], [1024, 700, 557],
+      [1280, 720, 527], [1280, 800, 607], [1366, 768, 562], [1440, 900, 683], [1536, 730, 535], [1600, 900, 659], [1920, 950, 696], [1920, 1080, 791], [2560, 1300, 952],
+    ];
+    for (const [width, height, card] of CARDS) {
+      for (const round of [1, 2, 3]) {
+        const see = lens(machineShot("stacking", round, width / height, newShot()), width / height);
+        const lowest = Math.max(...mustSee("stacking", round).map(([x, y, z]) => ((1 - see(x, y, z).y) / 2) * height));
+        expect(lowest, `round ${round} at ${width}x${height}`).toBeLessThan(card);
       }
     }
   });

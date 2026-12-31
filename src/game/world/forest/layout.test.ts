@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WORLD } from "./config";
 import { PLAYER } from "@/game/config/player";
-import { SPAWN, STATIONS } from "./sites";
+import { LANDS, SPAWN, STATIONS } from "./sites";
 import { terrainHeight, terrainSlopeDegrees } from "./terrain";
 import {
   BOUNCE_MUSHROOMS,
@@ -26,11 +26,11 @@ describe("stars", () => {
   });
 
   it("puts the first star straight ahead of the spawn point, within a short walk", () => {
-    const first = STARS[0];
-    expect(Math.abs(first.x - SPAWN.x)).toBeLessThan(0.5);
-    // Milo faces north (-z), so "ahead" means a smaller z.
-    expect(SPAWN.z - first.z).toBeGreaterThan(3);
-    expect(SPAWN.z - first.z).toBeLessThan(10);
+    const [dx, dz] = [STARS[0].x - LANDS.x, STARS[0].z - LANDS.z];
+    const [forwards, aside] = [dx * Math.sin(LANDS.yaw) + dz * Math.cos(LANDS.yaw), dx * Math.cos(LANDS.yaw) - dz * Math.sin(LANDS.yaw)];
+    expect(Math.abs(aside)).toBeLessThan(0.1);
+    expect(forwards).toBeGreaterThan(3);
+    expect(forwards).toBeLessThan(10);
   });
 
   it("keeps every star above walkable ground, never out at sea", () => {

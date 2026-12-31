@@ -27,6 +27,7 @@ export type IconName =
   | "expand"
   | "family"
   | "look"
+  | "find"
   | "leaf"
   | "balloon"
   | "lock"
@@ -74,6 +75,7 @@ export type IconName =
   | "ballOut"
   | "slide"
   | "carousel"
+  | "putDown"
   | "hopOff"
   | "planeIn"
   | "planeOut"
@@ -344,6 +346,13 @@ const ICONS: Record<IconName, ReactNode> = {
     <>
       <circle cx="16" cy="16" r="4" fill="currentColor" />
       <path d="M9 10.5 3.5 16 9 21.5M23 10.5 28.5 16 23 21.5" {...stroke} strokeWidth={4} />
+    </>
+  ),
+  // A glass to look for somebody with.
+  find: (
+    <>
+      <circle cx="13" cy="13" r="8.4" {...stroke} strokeWidth={4.2} />
+      <path d="m19.6 19.6 7.2 7.2" {...stroke} strokeWidth={5.6} />
     </>
   ),
   leaf: <path d="M6 26C5 14 12 6 26 6c1 13-6 20-17 19.5M6 26l9-9" {...stroke} strokeWidth={3.6} />,
@@ -736,6 +745,13 @@ const ICONS: Record<IconName, ReactNode> = {
       <path d="M16 10.400v16M9 10.400v16M23 10.400v16" {...stroke} strokeWidth={2} />
       <path d="M4.800 19.800c0-1.400 1-2.300 2.400-2.300h2.600l1.900-2.400c1.200.4 1.700 1.500 1.400 2.600l-.9 3.100c-.3 1-1.100 1.600-2.100 1.600H7.200c-1.400 0-2.400-1.100-2.400-2.600ZM18.800 21.400c0-1.400 1-2.300 2.400-2.300h2.600l1.900-2.400c1.200.4 1.700 1.500 1.400 2.600l-.9 3.100c-.3 1-1.100 1.600-2.100 1.600h-2.900c-1.400 0-2.400-1.100-2.400-2.600Z" fill="currentColor" />
       <path d="M4 28h24" {...stroke} strokeWidth={3} />
+    </>
+  ),
+  // Down onto the ground with it.
+  putDown: (
+    <>
+      <path d="M16 4.5v14M9.6 13 16 19.4 22.4 13" {...stroke} strokeWidth={4.4} />
+      <path d="M5.5 26.8h21" {...stroke} strokeWidth={4.4} />
     </>
   ),
   // A hop over and down to the ground: get off.

@@ -181,6 +181,16 @@ describe("Hoop Toss", () => {
     expect(takeHoop(set(1, 9)).events).toEqual([{ type: "nudge", why: "empty" }]);
   });
 
+  it("keeps in mind that a hoop was refused until one is taken back, however often it is tried", () => {
+    let { state } = thrown(set(1, 9), [10]);
+    expect(state.refused).toBe(false);
+    for (let i = 0; i < 5; i++) state = waitOn(tickHoops, throwHoop(state, 5).state, 3).state;
+    expect(state).toMatchObject({ refused: true, over: [10] });
+    expect(takeHoop(state).state).toMatchObject({ refused: false, over: [] });
+    // And a new number begins without it.
+    expect(turnsOf(3, 5).map((turn) => turn.refused)).not.toContain(true);
+  });
+
   it("wants just three hoops in the second round, and says so when the number is there with fewer, or three are on and it is not", () => {
     const two = thrown(set(2, 10), [5, 5]);
     expect(two.events).toContainEqual({ type: "count", hoops: 2 });

@@ -9,7 +9,6 @@
  * him to them, and a parachute to come down with.
  */
 import { AIRFIELD_GAMES, type WorldDef } from "../types";
-import { looking } from "../looking";
 import { WORLD } from "./config";
 import {
   BALLOON,
@@ -30,7 +29,7 @@ import {
   STARS,
   laidGround,
 } from "./layout";
-import { SPAWN } from "./sites";
+import { LANDS } from "./sites";
 import { coastRadius, pathDistance, terrainHeight } from "./terrain";
 
 export const AIRFIELD: WorldDef = {
@@ -39,8 +38,7 @@ export const AIRFIELD: WorldDef = {
   unlockStars: 240,
   config: WORLD,
   ground: "grass",
-  // Towards Yasmin.
-  spawn: looking(SPAWN, 20),
+  spawn: LANDS,
   terrainHeight,
   pathDistance,
   coastRadius,
@@ -65,7 +63,7 @@ export const AIRFIELD: WorldDef = {
   home: HOME,
   signpost: SIGNPOST,
   balloon: BALLOON,
-  // The title screen flies round the runway, with the hangars before it and the World Garden behind.
-  menuFocus: { x: 0, y: 4, z: 6 },
-  menuHeight: 22,
+  // The title screen flies round the green between the terminal and the tower, well clear of the tall mast, with the hangars and the runway behind them.
+  menuFocus: { x: -2, y: 4, z: 28 },
+  menuHeight: 26,
 };

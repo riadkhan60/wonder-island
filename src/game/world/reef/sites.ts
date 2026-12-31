@@ -2,9 +2,12 @@
  * Hand-placed landmarks of Sparkle Reef. Everything here is plain data with
  * no dependency on the terrain, so the terrain can shape itself around it.
  */
+import { looking } from "../looking";
 import type { Hill, Point2, Spawn, Station } from "../types";
 
 export const SPAWN: Spawn = { x: 0, z: 58, yaw: Math.PI };
+/** And how: his first look is towards Simon. */
+export const LANDS = looking(SPAWN, 17);
 
 /**
  * The coral ridge: a long curve of old coral round the north-west of the

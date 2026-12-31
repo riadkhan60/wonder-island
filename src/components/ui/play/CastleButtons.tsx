@@ -238,8 +238,8 @@ export function PonyPad({ lit = null }: { lit?: Rein | null }) {
   return (
     <div className="drives reins" data-kind="pony">
       <div className="drives__wheel" role="group" aria-label="Reins">
-        <SteerButton way="left" />
-        <SteerButton way="right" />
+        <SteerButton way="left" glow={lit === "left"} />
+        <SteerButton way="right" glow={lit === "right"} />
       </div>
       <div className="drives__pedals" role="group" aria-label="Words for Domino">
         <ReinButton word="Whoa" push="back" look="brake" />

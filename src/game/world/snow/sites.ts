@@ -2,9 +2,12 @@
  * Hand-placed landmarks of Snowflake Hills. Everything here is plain data with
  * no dependency on the terrain, so the terrain can shape itself around it.
  */
+import { looking } from "../looking";
 import type { Hill, Point2, Spawn, Station } from "../types";
 
 export const SPAWN: Spawn = { x: 0, z: 28, yaw: Math.PI };
+/** And how: his first look is towards Penny. */
+export const LANDS = looking(SPAWN, -20);
 
 /** A frozen lake in the middle of the island. The ice is thick: Milo walks, and slides, right across. */
 export const LAKE = {

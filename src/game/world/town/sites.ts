@@ -18,9 +18,12 @@
  * so nothing that stands is nearer a street's middle than its half width and
  * verge together.
  */
+import { looking } from "../looking";
 import type { Point2, Spawn } from "../types";
 
 export const SPAWN: Spawn = { x: 0, z: 60, yaw: Math.PI };
+/** And how: his first look is towards Nell. */
+export const LANDS = looking(SPAWN, 8);
 
 /** Every street is this wide either side of its middle, with this much level ground beyond its kerbs. */
 export const STREET = { halfWidth: 3.5, verge: 1.5 } as const;

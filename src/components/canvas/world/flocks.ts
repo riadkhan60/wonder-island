@@ -3,11 +3,13 @@
  * over the town's square, swallows at the viaduct and two big birds high over
  * the canyon. Each glides round a circle of its own, and says nothing: they
  * are there so that something moves in the air. All fly low enough to pass the
- * strip of sky a child sees over Milo's head, and clear of every tree. How
+ * strip of sky a child sees over Milo's head, and clear of every tree. That is
+ * as high as the camera itself, so a bird that comes near it folds away. How
  * they look, where they fly and where each is at a moment; nothing here knows
  * about React.
  */
 import * as THREE from "three";
+import { clamp, smoothstep } from "@/game/core/math";
 import type { WorldId } from "@/game/world/types";
 
 /** One bird's way: round and round a circle, a little up and down. */
@@ -150,4 +152,16 @@ export function birdAt(flock: Flock, index: number, time: number, now: BirdNow):
   const beating = Math.min(1, Math.max(0, Math.sin(time * 0.5 + index * 1.7) - (1 - 2 * share)) * 2);
   now.flap = 0.16 + Math.sin(time * pace + index * 1.3) * 0.5 * beating;
   now.bank = -0.2 * way;
+}
+
+/** Whether the birds are there at all. A game has the picture to itself: some of its cameras look down through where they fly. */
+export const hasTheAir = ({ activity, minigame }: { readonly activity: object | null; readonly minigame: object | null }): boolean => !activity && !minigame;
+
+/** A bird is gone a little behind Milo as the camera sees him, but never nearer to it than `least`, nor farther than `most`; and so much farther off it is whole. */
+const FOLDS = { behind: 1, least: 9, most: 21, over: 8 } as const;
+
+/** How much of its size a bird has, from 0 to 1, so far from the camera, with Milo so far from it: nothing ever flies between the two. */
+export function unfolded(away: number, milo: number): number {
+  const gone = clamp(milo + FOLDS.behind, FOLDS.least, FOLDS.most);
+  return smoothstep(gone, gone + FOLDS.over, away);
 }

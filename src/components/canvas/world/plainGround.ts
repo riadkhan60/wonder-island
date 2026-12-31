@@ -28,7 +28,12 @@ export function plainGround(sheet: THREE.BufferGeometry, segments: number, seaLe
   const { position, color, under, trail } = sheet.attributes;
   const n = segments + 1;
   const corner = (x: number, z: number) => z * n + x;
-  const part = (paint: typeof color, k: number) => Float32Array.from({ length: n * n }, (_, i) => paint.getComponent(i, k));
+  const part = (paint: typeof color, k: number) => {
+    const { array, itemSize } = paint;
+    const values = new Float32Array(n * n);
+    for (let i = 0; i < values.length; i++) values[i] = array[i * itemSize + k];
+    return values;
+  };
   const heights = part(position, 1);
   const [tops, grass] = [[0, 1, 2].map((k) => part(color, k)), part(color, 3)];
   const [lows, inside] = [[0, 1, 2].map((k) => part(under, k)), part(under, 3)];
@@ -97,6 +102,12 @@ export function plainGround(sheet: THREE.BufferGeometry, segments: number, seaLe
   /** Twice the size of a triangle, seen from above; nothing for three corners in a line. */
   const size = (a: number, b: number, c: number) => ((b / n) | 0) * (c % n) - (b % n) * ((c / n) | 0) + ((c / n) | 0) * (a % n) - (c % n) * ((a / n) | 0) + ((a / n) | 0) * (b % n) - (a % n) * ((b / n) | 0);
   for (const [x, z, wide] of squares) {
+    // Most squares are small ones, with nothing along their edges.
+    if (wide === 1) {
+      const [north, south] = [corner(x, z), corner(x, z + 1)];
+      drawn.push(north, south, south + 1, north, south + 1, north + 1);
+      continue;
+    }
     // Round the square by the south, starting in its north-west, so that every triangle looks up.
     const rim: number[] = [];
     for (let i = 0; i < wide; i++) rim.push(corner(x, z + i));

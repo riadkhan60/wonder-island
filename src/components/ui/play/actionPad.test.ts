@@ -32,10 +32,10 @@ const FAR = { x: 0, z: -400 };
  * A game moved on frame by frame until `until` says stop. In a race Milo
  * steers the way Yuki called; in the sky he steers the way Skye asked.
  */
-function play(game: ActivityGame, until: (game: ActivityGame, events: ActivityEvent[]) => boolean, start = 0, seconds = 90): { game: ActivityGame; time: number } {
+function play(game: ActivityGame, until: (game: ActivityGame, events: ActivityEvent[]) => boolean, start = 0, seconds = 90, steers = steering): { game: ActivityGame; time: number } {
   let g = game;
   for (let t = start + STEP; t < start + seconds; t += STEP) {
-    const step = tickActivity(g, t, { ...IDLE, steer: steering(g), milo: FAR });
+    const step = tickActivity(g, t, { ...IDLE, steer: steers(g), milo: FAR });
     g = step.game;
     if (until(g, step.events)) return { game: g, time: t };
   }
@@ -95,6 +95,15 @@ describe("Yuki's call on screen", () => {
     expect(callCard(third, true)).toMatchObject({ word: raceCallLine(third.state.calls[third.state.next]), arrow: null, glow: false });
   });
 
+  it("shows the arrow, and the button to press, to a child who lets the sled wait for a while, in the later rounds too", () => {
+    for (const round of [2, 3]) {
+      const { game } = play(startActivity("racing", round, 4, 0), called("wait"), 0, 90, () => 0);
+      if (game.id !== "racing") throw new Error("not a race");
+      expect(callCard(game, true)?.glow).toBe(false);
+      expect(callCard({ id: "racing", state: { ...game.state, reminds: 2 } }, true)).toMatchObject({ arrow: game.state.calls[game.state.next], glow: true });
+    }
+  });
+
   it("always shows the arrow when the voice is off, so a child who cannot hear her can still go her way", () => {
     const third = play(startActivity("racing", 3, 4, 0), called("call")).game;
     if (third.id !== "racing") throw new Error("not a race");
@@ -137,6 +146,15 @@ describe("Skye's call on screen", () => {
       return up !== null && g.state.calledPass < up.pass;
     });
     expect(callCard(game, true)).toBeNull();
+  });
+
+  it("shows the arrow, and the button to press, to a child who lets her hover for a while, in the later rounds too", () => {
+    for (const round of [2, 3]) {
+      const { game } = play(startActivity("flying", round, 4, 0), called("hover"), 0, 90, () => 0);
+      if (game.id !== "flying") throw new Error("not a flight");
+      expect(callCard(game, true)?.glow).toBe(false);
+      expect(callCard({ id: "flying", state: { ...game.state, reminds: 2 } }, true)).toMatchObject({ arrow: expect.stringMatching(/^(up|down)$/), glow: true });
+    }
   });
 
   it("brings the arrow back at a place that was passed the other way", () => {
@@ -417,6 +435,9 @@ describe("the pedal that lights up in the Cup", () => {
   it("is lit in no other driving game", () => {
     for (const id of DRIVING_GAMES) {
       if (id !== "laps") expect(activityView(session(startActivity(id, 1, 4, 0)), true).pedal, id).toBeUndefined();
+      // At Kart Skittles it lights up for a kart that has long been standing.
+      const game = startActivity(id, 1, 4, 0);
+      if (game.id === "skittles") expect(activityView(session({ ...game, state: { ...game.state, still: SKITTLES.glowTime } }), true).pedal).toBe("go");
     }
   });
 });

@@ -4,10 +4,9 @@
  * friendly dinosaurs.
  */
 import type { WorldDef } from "../types";
-import { looking } from "../looking";
 import { WORLD } from "./config";
 import { BALLOON, BRIDGES, CHIMES, FOSSIL_DIGS, FOUNTAINS, GEMS, HOME, MUSIC_BOX, NPCS, SIGNPOST, STARS, STEPS, TRIKES, TRIKE_BEDS } from "./layout";
-import { MOUNTAIN, SPAWN } from "./sites";
+import { LANDS, MOUNTAIN } from "./sites";
 import { coastRadius, pathDistance, terrainHeight } from "./terrain";
 
 export const VALLEY: WorldDef = {
@@ -16,8 +15,7 @@ export const VALLEY: WorldDef = {
   unlockStars: 30,
   config: WORLD,
   ground: "grass",
-  // Towards Tessa.
-  spawn: looking(SPAWN, -12),
+  spawn: LANDS,
   terrainHeight,
   pathDistance,
   coastRadius,

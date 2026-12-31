@@ -3,9 +3,11 @@
  * little one in its hiding place, the balloon. He goes straight there, and
  * slides along whatever is in his way as on any walk. Where he gets no
  * further he tries to go round it, first on one side and then on the other,
- * and a little further each time. If that does not help he just stops:
- * nothing is said about it, and the child takes over.
+ * and a little further each time. If that does not help he just stops, and
+ * the child takes over. Only a star that he could not get, because it hangs
+ * too high or over the water, then has its hint told: "Hop up the steps!"
  */
+import type { PlayAction } from "@/game/state/gameStore";
 import type { TouchedKind } from "./touched";
 
 export const ERRAND = {
@@ -26,6 +28,9 @@ export const ERRAND = {
   triesUnder: 1,
   /** A child would not wait longer than so many seconds. */
   longest: 20,
+  /** Where he has stood for so many seconds without the star he was sent to, its hint is told; so many metres further on he is after something else. */
+  stands: 1.5,
+  leaves: 1.5,
 } as const;
 
 export interface Errand {
@@ -48,6 +53,53 @@ export interface Errand {
 
 export function setOut({ kind, id, x, z }: Pick<Errand, "kind" | "id" | "x" | "z">): Errand {
   return { kind, id, x, z, state: "going", time: 0, since: 0, before: Infinity, best: Infinity, tries: 0, round: 0, side: 1 };
+}
+
+/** Who and what is beside Milo, and what the button on the screen is for. */
+export interface Beside {
+  nearbyNpc: string | null;
+  nearBalloon: boolean;
+  action: PlayAction | null;
+}
+
+/** So many pictures long it may take until it is known who is beside him. */
+const PATIENCE = 5;
+
+/** Whether the talk with this friend, or the balloon's card, is what the button on the screen is for. */
+export function isBeside({ kind, id }: Pick<Errand, "kind" | "id">, { nearbyNpc, action }: Pick<Beside, "nearbyNpc" | "action">): boolean {
+  return (kind === "friend" && action === "talk" && nearbyNpc === id) || (kind === "balloon" && action === "balloon");
+}
+
+/**
+ * What comes once he goes no further: the talk he came for or the balloon's
+ * card begins, or it is over. A star or a little one notices him by itself.
+ * Who is beside him is known a picture later than where he is, so he has
+ * `waited` a few pictures before nobody is there.
+ */
+export function whatComes(errand: Errand, beside: Beside, waited: number): "begin" | "wait" | "over" {
+  if (isBeside(errand, beside)) return "begin";
+  const unknown = (errand.kind === "friend" && beside.nearbyNpc === null) || (errand.kind === "balloon" && !beside.nearBalloon);
+  return errand.state === "there" && unknown && waited < PATIENCE ? "wait" : "over";
+}
+
+/** A star he was sent to, where he stopped, and for how many seconds he has stood there without it. */
+export interface Missed {
+  id: string;
+  x: number;
+  z: number;
+  stood: number;
+}
+
+/** What is left of an errand that is over: perhaps a star that he has not got yet. He may just be bouncing up to it, so nothing is said at once. */
+export function missedBy({ kind, id }: Pick<Errand, "kind" | "id">, { x, z }: { x: number; z: number }): Missed | null {
+  return kind === "star" ? { id, x, z, stood: 0 } : null;
+}
+
+/** Whether the hint of the star is told now. It is not when he has got it, when the child has gone on, or when something else has begun. */
+export function tellsHint(missed: Missed, at: { x: number; z: number; grounded: boolean }, { has, busy }: { has: boolean; busy: boolean }, dt: number): "wait" | "tell" | "over" {
+  if (has || busy || Math.hypot(at.x - missed.x, at.z - missed.z) > ERRAND.leaves) return "over";
+  if (at.grounded) missed.stood += dt;
+  return missed.stood >= ERRAND.stands ? "tell" : "wait";
 }
 
 /** Which way he goes now, as a step of length 1, and whether he runs. */

@@ -61,6 +61,9 @@ function childsTurn(game: ActivityGame): boolean | null {
       return game.state.phase === "set";
     case "piping":
       return game.state.phase === "turn";
+    // The race stands still till Go is pressed, and whenever the engine does.
+    case "steaming":
+      return game.state.phase === "ready" || (game.state.phase === "race" && Math.abs(game.state.engine.speed) < 0.5);
     case "stopping":
       return game.state.phase === "drive" && Math.abs(game.state.engine.speed) < 0.5;
     case "shunting":
@@ -93,7 +96,7 @@ export function heardAsked(asked: Asked, events: readonly ActivityEvent[], game:
     const words = activityWords(event, game);
     // The skittles are bowled at with a word to go, as a race is begun, and asked about afterwards: both are to be done. And with such a word the lambs are gone after.
     const asks = words?.tone === "call" || ((event.game === "skittles" || event.game === "herding") && words?.tone === "go");
-    const say = asks && words ? (words.say ?? words.line) : next.say;
+    const say = words?.again ?? (asks && words ? (words.say ?? words.line) : next.say);
     // Help that lights up by itself does not make the while any less quiet.
     next = event.event.type === "glow" ? { ...next, say } : { ...next, say, quiet: 0, again: 0 };
   }

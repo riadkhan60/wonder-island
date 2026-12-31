@@ -2,11 +2,10 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import { PLAYER } from "@/game/config/player";
-import { setOut } from "@/game/logic/errand";
+import { isBeside, missedBy, setOut, tellsHint, whatComes, type Missed } from "@/game/logic/errand";
 import { isMeant, whatIsTouched, type Touchable } from "@/game/logic/touched";
 import { gameEvents } from "@/game/state/events";
-import { actionNow, isInputBlocked, useGameStore } from "@/game/state/gameStore";
+import { actionNow, celebrationUp, isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { carried, runtime } from "@/game/state/runtime";
 import type { World } from "@/game/world/types";
@@ -20,9 +19,6 @@ const MILO = { tall: 1.7, wide: 0.42 } as const;
 const STAR = { tall: 0.9, wide: 0.5 } as const;
 const LITTLE = { tall: 0.6, wide: 0.35 } as const;
 const BALLOON = { tall: 9.4, wide: 2.2 } as const;
-
-/** So many pictures long it may take until it is known who is beside him. */
-const PATIENCE = 5;
 
 /** Everything on this island that answers a touch, as it stands just now. */
 function touchables(world: World): Touchable[] {
@@ -45,13 +41,15 @@ function touchables(world: World): Touchable[] {
 /**
  * Whoever is touched in the picture answers: Milo, his friends, the stars,
  * the little ones and the balloon. To what is further off Milo sets out by
- * himself, and the talk with a friend begins when he is there. A touch on
- * anything else calls him back, and so does the stick.
+ * himself, and when he is there the talk with a friend begins, or the
+ * balloon's card comes up; under a star that hangs too high its hint is told.
+ * A touch on anything else calls him back, and so does the stick.
  */
 export function Touches() {
   const world = useSceneWorld();
   const size = useThree((state) => state.size);
   const waited = useRef(0);
+  const missed = useRef<Missed | null>(null);
   /** How often Milo himself has been touched: he waves and giggles by turns. */
   const touches = useRef(0);
 
@@ -60,13 +58,13 @@ export function Touches() {
       gameEvents.on("view-tap", (at) => {
         const game = useGameStore.getState();
         runtime.errand = null;
+        missed.current = null;
         if (game.activity !== null || isInputBlocked(game)) return;
         const thing = whatIsTouched(at, touchables(world), runtime.seen, size.width / Math.max(1, size.height), size.height);
         if (!thing) return;
         const { kind, id } = thing;
         // Right beside him it is what the button on the screen is for.
-        const action = actionNow(game);
-        if ((kind === "friend" && action === "talk" && game.nearbyNpc === id) || (kind === "balloon" && action === "balloon")) {
+        if (isBeside(thing, { nearbyNpc: game.nearbyNpc, action: actionNow(game) })) {
           game.interact();
           return;
         }
@@ -79,20 +77,31 @@ export function Touches() {
     [world, size],
   );
 
-  // What he came for: a talk. A star or a little one notices him by itself.
-  useFrame(() => {
+  // What he came for begins by itself, as if the button on the screen had been pressed.
+  useFrame((_, dt) => {
     const { errand } = runtime;
-    if (!errand || errand.state === "going") return;
     const game = useGameStore.getState();
-    // Who is beside him is known a picture later than where he is.
-    const { x, z } = runtime.player;
-    if (errand.kind === "friend" && errand.state === "there" && game.nearbyNpc === null && waited.current < PATIENCE && Math.hypot(errand.x - x, errand.z - z) < PLAYER.interactRadius) {
-      waited.current++;
+    if (missed.current) {
+      const { id } = missed.current;
+      const has = useProgressStore.getState().progress[world.id].stars.includes(id);
+      const busy = isInputBlocked(game) || game.activity !== null || game.tune !== null || carried() !== null;
+      const comes = tellsHint(missed.current, runtime.player, { has, busy }, dt);
+      if (comes !== "wait") missed.current = null;
+      const star = comes === "tell" ? world.stars.find((one) => one.id === id) : undefined;
+      if (star) gameEvents.emit("tip", { line: star.hint });
+    }
+    if (!errand || errand.state === "going") {
+      waited.current = 0;
       return;
     }
-    waited.current = 0;
+    // Under a reward card nothing begins: it does when the card has been put away.
+    if (celebrationUp(game)) return;
+    const { nearbyNpc, nearBalloon } = game;
+    const comes = whatComes(errand, { nearbyNpc, nearBalloon, action: actionNow(game) }, waited.current++);
+    if (comes === "wait") return;
     runtime.errand = null;
-    if (errand.kind === "friend" && game.nearbyNpc === errand.id && actionNow(game) === "talk") game.interact();
+    missed.current = missedBy(errand, runtime.player);
+    if (comes === "begin") game.interact();
   });
 
   return null;

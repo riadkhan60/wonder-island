@@ -601,6 +601,7 @@ export function stepPony(pony: Pony, input: PonyInput, dt: number, world: PonyWo
   const events: PonyEvent[] = [];
   let left = Math.min(dt, MAX_GAP);
   let now = pony;
+  let met = false;
   while (left > 1e-9) {
     const step = Math.min(left, MAX_STEP);
     left -= step;
@@ -609,8 +610,9 @@ export function stepPony(pony: Pony, input: PonyInput, dt: number, world: PonyWo
       now = { kart: after.pony.kart, mind: { ...after.pony.mind, held: input.jump } };
       left += after.left;
     } else now = ridden(now, input, step, world, events);
+    met ||= now.kart.touching;
   }
   const at = now.kart;
-  const kart = round && mayStand(pony.kart, at) ? comeRound(pony.kart, at, input, Math.min(dt, MAX_GAP), ponyRoom(world, at)) : heldStill(at);
+  const kart = round && mayStand(pony.kart, met) ? comeRound(pony.kart, at, met, input, Math.min(dt, MAX_GAP), ponyRoom(world, at)) : heldStill(at);
   return { pony: kart === at ? now : { ...now, kart }, events };
 }

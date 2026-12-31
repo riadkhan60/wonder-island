@@ -1,5 +1,8 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { createOutsidePress, isOutside } from "./outsidePress";
+import { Modal } from "./Modal";
+import { createOutsidePress, isOutside, swallowClick } from "./outsidePress";
 
 describe("outside press", () => {
   it("notices a finger that presses and lifts outside the card", () => {
@@ -36,6 +39,77 @@ describe("outside press", () => {
     const press = createOutsidePress();
     press.down(1, true);
     expect(press.up(2, true)).toBe(false);
+  });
+});
+
+describe("a card that came up in the middle of a press", () => {
+  /** How a browser tells a finger's click from one of the keyboard, or of a screen reader: that one counts no presses. */
+  const [finger, keyboard] = [{ detail: 1 }, { detail: 0 }];
+
+  it("takes no click that belongs to the press which opened it", () => {
+    const press = createOutsidePress();
+    expect(press.up(1, true)).toBe(false);
+    expect(press.means(finger)).toBe(false);
+  });
+
+  it("takes every click of a press that began while it was up", () => {
+    const press = createOutsidePress();
+    press.up(1, true);
+    press.down(2, false);
+    press.up(2, false);
+    expect(press.means(finger)).toBe(true);
+    expect(press.means(finger)).toBe(true);
+  });
+
+  it("takes a click without any press before it from the first moment", () => {
+    expect(createOutsidePress().means(keyboard)).toBe(true);
+  });
+
+  it("stays up when the thumb that was on the stick lifts, after another finger has touched something on it", () => {
+    const press = createOutsidePress();
+    press.down(2, false);
+    press.up(2, false);
+    expect(press.up(1, true)).toBe(false);
+  });
+});
+
+describe("the click of the press that has put a card away", () => {
+  /** A card is put away, and behind it something listens for clicks. */
+  const page = () => {
+    const window = new EventTarget();
+    const heard: number[] = [];
+    swallowClick(window as Window);
+    window.addEventListener("click", (event) => heard.push((event as CustomEvent<number>).detail));
+    const click = (detail: number) => window.dispatchEvent(new CustomEvent("click", { detail, cancelable: true }));
+    return { window, heard, click };
+  };
+
+  it("does not press what lay behind the card, and only that one click is kept from it", () => {
+    const { heard, click } = page();
+    expect(click(1), "and nothing else comes of it").toBe(false);
+    expect(heard).toEqual([]);
+    click(1);
+    expect(heard).toEqual([1]);
+  });
+
+  it("is waited for no longer once another press begins", () => {
+    const { window, heard, click } = page();
+    window.dispatchEvent(new Event("pointerdown"));
+    click(1);
+    expect(heard).toEqual([1]);
+  });
+
+  it("is never one of the keyboard", () => {
+    const { heard, click } = page();
+    click(0);
+    expect(heard).toEqual([0]);
+  });
+});
+
+describe("the browser's own way to close a card", () => {
+  it("is Esc and Back alone: its press outside also counts one that began before the card was there", () => {
+    const card = createElement(() => Modal({ titleId: "card", onClose: () => {}, children: "Hello" }));
+    expect(renderToStaticMarkup(card)).toMatch(/<dialog[^>]* closedby="closerequest"/i);
   });
 });
 

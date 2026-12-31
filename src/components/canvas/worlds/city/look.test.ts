@@ -66,10 +66,6 @@ describe("the look of Cogwheel City", () => {
     expect(apart(beach[1], GROUND.shore)).toBeLessThan(apart(beach[1], GROUND.grass));
   });
 
-  it("draws the flat parts of its ground in bigger pieces, for the whole city can be in sight at once", () => {
-    expect(CITY_LOOK.plainGround).toBe(true);
-  });
-
   it("has a music box of beaten copper, unlike any other world's, that shows on the paving and shows its gold", () => {
     const [bottom, top] = MUSIC_BOX_COLOURS.city;
     expect(lightness(bottom)).toBeLessThan(lightness(top));

@@ -8,6 +8,7 @@ import {
   choiceLook,
   chooseSkittles,
   skittleLook,
+  skittlesGlow,
   skittlesResult,
   startSkittles,
   tickSkittles,
@@ -235,7 +236,8 @@ describe("a game of Kart Skittles as it starts", () => {
     expect(first.state.kart).toMatchObject({ x: start.x, z: start.z, yaw: EAST, speed: 0 });
     expectTriangle(first.state.pins);
     const waited = play(first.state, idle, 600, undefined, FPS, BARE);
-    expect(waited.events).toEqual([]);
+    // Nothing comes of it but the light on Go.
+    expect(waited.events).toEqual([{ type: "glow" }]);
     expect(waited.state.kart).toMatchObject({ x: start.x, z: start.z, yaw: EAST, speed: 0 });
     expect(waited.state.phase).toBe("go");
     expect(skittlesResult(waited.state)).toEqual({ right: 0, need: SKITTLES.need, passed: false });
@@ -549,6 +551,29 @@ describe("the end of a go", () => {
       expect(waited.events, `${spot.x}, ${spot.z}`).toEqual([]);
       expect(waited.state.phase).toBe("go");
     }
+  });
+
+  it("lights Go up for a child whose kart has stood for a long while, once, till it drives on, and as long again after it", () => {
+    const early = play(begun(), idle, SKITTLES.glowTime - 1);
+    expect(told(early.events)).toEqual([]);
+    expect(skittlesGlow(early.state)).toBeNull();
+    const late = play(early.state, idle, 2);
+    expect(told(late.events)).toEqual([{ type: "glow" }]);
+    expect(skittlesGlow(late.state)).toBe("go");
+    const later = play(late.state, idle, 60);
+    expect(told(later.events)).toEqual([]);
+    expect(skittlesGlow(later.state)).toBe("go");
+    // On its way again the light goes out, and the while begins anew.
+    const on = play(later.state, flatOut, 1);
+    expect(skittlesGlow(on.state)).toBeNull();
+    // The kart that is back at the start for its second go has only just begun to stand there.
+    const second = play(later.state, quick, 40, saw("back"));
+    expect(second.state.go).toBe(2);
+    expect(skittlesGlow(second.state)).toBeNull();
+    expect(told(play(second.state, idle, SKITTLES.glowTime - 1).events)).toEqual([]);
+    expect(told(play(second.state, idle, SKITTLES.glowTime + 1).events)).toEqual([{ type: "glow" }]);
+    // Nor is it lit while a question is asked.
+    expect(skittlesGlow(play(asked().state, idle, SKITTLES.glowTime + 2).state)).toBeNull();
   });
 
   it("calls a go that knocked nothing over a miss once the kart has pulled up past the last row, and after a moment sets the kart back at the start for the same go", () => {

@@ -2,6 +2,7 @@
  * Everything hand-placed in Snowflake Hills, resolved against the terrain:
  * stars, animal friends, hiding chicks, ice steps, snow tubes and snowmen.
  */
+import { ahead } from "../looking";
 import { hideGem, jobSpot, propHeightAt } from "../props";
 import { musicBox, stonesBehind } from "../music";
 import type {
@@ -20,7 +21,7 @@ import type {
   StepSpec,
   TreasureSpec,
 } from "../types";
-import { HILLS, LAKE, SPAWN, STATIONS, type StationId } from "./sites";
+import { HILLS, LAKE, LANDS, SPAWN, STATIONS, type StationId } from "./sites";
 import { terrainHeight } from "./terrain";
 
 // ---------------------------------------------------------------------------
@@ -74,7 +75,7 @@ const topStep = ICE_STEPS[ICE_STEPS.length - 1];
 
 /** The ten stars of Snowflake Hills. The first one is right in front of Milo's igloo. */
 export const STARS: readonly StarSpec[] = [
-  star("snow-star-igloo", SPAWN.x, SPAWN.z - 7, 1.2, "Right in front of the igloo."),
+  star("snow-star-igloo", ...ahead(LANDS, 5.8), 1.2, "Right in front of the igloo."),
   star("snow-star-lake", LAKE.x, LAKE.z, 1.2, "In the middle of the frozen lake."),
   star("snow-star-aurora-hill", auroraHill.x, auroraHill.z, 1.4, "On top of the big snowy hill."),
   {
@@ -234,7 +235,8 @@ export function buildClearZones(): ClearZone[] {
     const station = STATIONS[n.id as SnowNpcId];
     zones.push({ x: station.x, z: station.z, radius: station.inner + 1.5 });
   }
-  for (const s of STARS) zones.push({ x: s.x, z: s.z, radius: 2.4 });
+  // The first star's room lies due north of Milo, where it hung before he looked towards a friend: were it moved, every tree and stone would be dealt anew.
+  for (const s of [{ x: SPAWN.x, z: SPAWN.z - 7 }, ...STARS.slice(1)]) zones.push({ x: s.x, z: s.z, radius: 2.4 });
   for (const c of CHICKS) zones.push({ x: c.x, z: c.z, radius: 2.6 });
   for (const t of SNOW_TUBES) zones.push({ x: t.x, z: t.z, radius: 2.8 });
   for (const s of ICE_STEPS) zones.push({ x: s.x, z: s.z, radius: 2.6 });

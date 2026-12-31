@@ -4,7 +4,7 @@ import { startActivity } from "@/game/logic/activities";
 import { createProgress } from "@/game/logic/progression";
 import { getWorld } from "@/game/world/worlds";
 import { gameEvents } from "./events";
-import { actionNow, celebrationUp, isInputBlocked, mayPause, notesWait, useGameStore } from "./gameStore";
+import { actionNow, celebrationUp, hasOtherThings, isInputBlocked, mayPause, notesWait, useGameStore } from "./gameStore";
 import { useProgressStore } from "./progressStore";
 import { runtime } from "./runtime";
 
@@ -58,6 +58,20 @@ describe("a reward card and the moment that earned it", () => {
     expect(isInputBlocked(game())).toBe(true);
     game().dismissCelebration();
     expect(notesWait(game())).toBe(false);
+  });
+
+  it("does not take Milo's mind off what he was sent to, as a talk, a pause or a page does", () => {
+    game().collectStar(forest.stars[0].id);
+    pass(CARD_WAIT.moment + 0.1);
+    expect(isInputBlocked(game())).toBe(true);
+    expect(hasOtherThings(game())).toBe(false);
+    game().openPanel("worlds");
+    expect(hasOtherThings(game())).toBe(true);
+    game().closePanel();
+    game().dismissCelebration();
+    expect(hasOtherThings(game())).toBe(false);
+    game().pause();
+    expect(hasOtherThings(game())).toBe(true);
   });
 
   it("does not use the moment up in a pause", () => {

@@ -6,10 +6,13 @@
  * Numbers only; the ground (`terrain.ts`) is shaped round them and
  * `layout.ts` puts things on them. North is -z.
  */
+import { looking } from "../looking";
 import type { Point2 } from "../types";
 
 /** Milo starts in the south, looking up the path to the terminal, the tower and the apron. */
 export const SPAWN = { x: 0, z: 66, yaw: Math.PI } as const;
+/** And how: his first look is towards Yasmin. */
+export const LANDS = looking(SPAWN, 20);
 
 /** The runway, from west to east: its middle, half its length and half its width. */
 export const RUNWAY = { x: 0, z: -8, halfLength: 56, halfWidth: 7 } as const;

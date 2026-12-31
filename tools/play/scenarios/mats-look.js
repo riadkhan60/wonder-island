@@ -2,7 +2,8 @@
 //
 //   WORLDS=forest,snow ROUNDS=1,3 TAG=before TOUCH=1 node tools/play/play.js tools/play/scenarios/mats-look.js 390 664
 //
-// GAMES= plays only some; HELD=1 picks up the first piece; MISSES=2 puts it on a wrong place so many times.
+// GAMES= plays only some; HELD=1 picks up the first piece; MISSES=2 puts it on a wrong place so many times. Each line
+// also says what that picture costs to draw: ROUNDS=3 QUALITY=high at 1280 720 for the dearest of every game.
 // Pictures: tools/play/shots/mat-<tag>-<game>-<round>-<width>.png
 module.exports = async (page, h) => {
   const { W, until, toWorld } = require(process.env.COMMON || require('path').join(__dirname, '../common.js'))(page, h);
@@ -42,7 +43,8 @@ module.exports = async (page, h) => {
         await h.shot(`mat-${tag}-${id}-${round}-${width}`);
         h.log(JSON.stringify(await W(() => {
           const w = window.__WONDER__; const m = w.game.getState().minigame; const { stageInsets } = w.runtime;
-          return { id: m.id, round: m.round, items: m.sort.round.items.length, targets: m.sort.round.targets.length, top: +stageInsets.top.toFixed(4), bottom: +stageInsets.bottom.toFixed(4), said: document.querySelector('.cheer')?.textContent };
+          const { drawCalls, triangles } = w.stats();
+          return { id: m.id, round: m.round, items: m.sort.round.items.length, targets: m.sort.round.targets.length, drawCalls, triangles, top: +stageInsets.top.toFixed(4), bottom: +stageInsets.bottom.toFixed(4), said: document.querySelector('.cheer')?.textContent };
         })));
         await W(() => window.__WONDER__.game.getState().exitMinigame());
         await h.wait(200);

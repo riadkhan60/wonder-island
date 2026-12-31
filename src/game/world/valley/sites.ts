@@ -2,9 +2,12 @@
  * Hand-placed landmarks of Dino Valley. Everything here is plain data with no
  * dependency on the terrain, so the terrain can shape itself around it.
  */
+import { looking } from "../looking";
 import type { Hill, Point2, Spawn, Station } from "../types";
 
 export const SPAWN: Spawn = { x: 0, z: 44, yaw: Math.PI };
+/** And how: his first look is towards Tessa. */
+export const LANDS = looking(SPAWN, -12);
 
 /** A wide, shallow lake in the west, where the river begins. */
 export const LAKE = {

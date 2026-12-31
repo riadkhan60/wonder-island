@@ -87,10 +87,18 @@ island is in the picture at once, so run it after any change to what stands or l
 PLACES=start,over,edge node tools/play/play.js tools/play/scenarios/airfield-look.js 1280 720
 ```
 
-`scenarios/city-cost.js` measures a world from all over it and not only from its handsome places: it
-looks eight ways from places 14 metres apart and lists the dearest views. It is run at 320×180, which
-draws the same triangles as 1280×720 many times as fast. Cogwheel City was over the limit in one
-corner until it was measured like this.
+`scenarios/worlds-cost.js` says what every world costs to draw, on the view it starts with and on
+each level of picture quality. With `ALL_OVER=14` it measures a world from all over it and not only
+from its handsome places: it stands Milo on every spot he can stand on, 14 metres apart, looks eight
+ways from each, tells the dearest view and ends with an error if one on High is over the limit. That
+is run at 320×180, which draws the same as 1280×720 to within two percent and many times as fast:
+
+```bash
+WORLDS=garden,peaks ALL_OVER=14 node tools/play/play.js tools/play/scenarios/worlds-cost.js 320 180 '?debug'
+```
+
+Cogwheel City was over the limit in one corner until it was measured like this (then with a script of
+its own, `scenarios/city-cost.js`).
 
 `scenarios/city-all.js` plays a whole world, from the balloon's card to the last sticker and on a
 flight there and back, and walks and hops to everything there is to find in it; with `TOUCH=1` it does

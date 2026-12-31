@@ -2,9 +2,12 @@
  * Hand-placed landmarks of Sunny Savanna. Everything here is plain data with
  * no dependency on the terrain, so the terrain can shape itself around it.
  */
+import { looking } from "../looking";
 import type { Hill, Point2, Spawn, Station } from "../types";
 
 export const SPAWN: Spawn = { x: 0, z: 48, yaw: Math.PI };
+/** And how: his first look is towards Ellie. */
+export const LANDS = looking(SPAWN, 12);
 
 /** The watering hole in the north-east, where everybody comes to drink and Hugo comes to wallow. */
 export const LAKE = {

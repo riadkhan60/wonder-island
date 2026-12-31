@@ -7,9 +7,12 @@
  * eagle's nest at its east end and the cable car's top station on its south
  * side. The village lies in the south, round Milo's chalet.
  */
+import { looking } from "../looking";
 import type { Point2, Point3, Spawn, Station } from "../types";
 
 export const SPAWN: Spawn = { x: 0, z: 60, yaw: Math.PI };
+/** And how: his first look is towards Lola. */
+export const LANDS = looking(SPAWN, -23);
 
 /**
  * The mountain. Its crest is a line from west to east; the ground is flat on

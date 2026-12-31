@@ -8,6 +8,7 @@
  * boxes to climb, the six pinwheels, the stars, the gems, the singing
  * propellers, the friends and Suki's five gliders.
  */
+import { ahead } from "../looking";
 import { musicBox } from "../music";
 import { hideGem, jobSpot, propHeightAt } from "../props";
 import type {
@@ -45,6 +46,7 @@ import {
   HEART_BED,
   HOME_SITE,
   LAGOON,
+  LANDS,
   LIGHTHOUSE_SITE,
   MAST_SITE,
   MUSIC_SITE,
@@ -348,7 +350,7 @@ const australia = continent("australia").middle;
 
 /** The twenty stars of the airfield: fourteen for whoever goes on foot, one on a cloud and five for the plane. The first waits up the path from where Milo starts. */
 export const STARS: readonly StarSpec[] = [
-  star("path", SPAWN.x, 60.2, "Up the path, straight ahead."),
+  star("path", ...ahead(LANDS, 5.8), "Up the path, straight ahead."),
   {
     id: "airfield-star-cushion",
     x: cushion.x,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { QUALITY_PRESETS } from "@/game/config/quality";
 import { coversMat } from "../matView";
 import {
   buildClearZones,
@@ -235,6 +236,16 @@ describe("moon scenery", () => {
         for (const thing of obstacles(s)) expect(apart(c, thing), what).toBeGreaterThanOrEqual(c.scale + thing.scale + 0.3);
         expect(poolDistance(c.x, c.z), what).toBeGreaterThanOrEqual(POOL.radius + POOL.bank + c.scale);
       }
+    }
+  });
+
+  it("leaves hardly a bare stretch on the plain, on Low and Medium either, where only some of the little craters are drawn", () => {
+    const plain = dryLand().filter(({ x, z }) => terrainSlopeDegrees(x, z) < 6.5 && craterDistance(x, z) > BIG_CRATER.footRadius && Math.hypot(x, z) < coastRadius(Math.atan2(z, x)) * 0.84);
+    for (const [tier, most] of [["low", 0.08], ["medium", 0.03], ["high", 0.02]] as const) {
+      const drawn = scenery.craterlets.slice(0, Math.round(scenery.craterlets.length * QUALITY_PRESETS[tier].decorDensity));
+      const things = [...drawn, ...obstacles(scenery)];
+      const bare = plain.filter((spot) => things.every((thing) => apart(thing, spot) > 9));
+      expect(bare.length / plain.length, tier).toBeLessThan(most);
     }
   });
 

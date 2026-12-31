@@ -5,10 +5,13 @@
  * Axes: +x is east, +z is south. Milo starts in the south looking north (-z).
  */
 
+import { looking } from "../looking";
 import type { Hill, Point2, Station } from "../types";
 
 /** Yaw 0 faces +z (south); PI faces -z (north). */
 export const SPAWN = { x: 0, z: 27, yaw: Math.PI } as const;
+/** And how: his first look is towards Dottie. */
+export const LANDS = looking(SPAWN, 10);
 
 export const RIVER = {
   /** Half width of the flat river bed. */

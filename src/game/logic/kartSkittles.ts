@@ -11,7 +11,8 @@
  * again, and after two of those the set is stood up in the middle of the
  * lane, where a kart that is not steered at all runs into it. An answer
  * other than the right one is marked and the same question stays; after
- * two, or a long while, the right answer lights up.
+ * two, or a long while, the right answer lights up. And for a child who lets
+ * the kart stand for a long while, Go does.
  */
 import { createRng, shuffle } from "@/game/core/rng";
 import { KART, halting, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
@@ -71,7 +72,7 @@ export const SKITTLES = {
   easeAfter: 2,
   /** The rest between one part of a frame and the next. */
   rest: 1.6,
-  /** After this many other answers to a question, or this long with it, the right one lights up. */
+  /** After this many other answers to a question, or this long with it, the right one lights up; and after standing this long before the skittles, Go does. */
   glowAfter: 2,
   glowTime: WAIT.help,
   /** The game is done only once there has been this long for a cheer. */
@@ -132,7 +133,7 @@ export type SkittlesEvent =
   | { type: "right"; answer: number; right: number; need: number }
   /** Another answer is given; `slips` is how many times that makes at this question. */
   | { type: "slip"; chosen: number; slips: number }
-  /** The right answer has lit up. */
+  /** The right answer has lit up, or the go pedal for a kart that has long been standing. */
   | { type: "glow" }
   /** A second go is over: so many more fell, and so many still stand. */
   | { type: "spare"; fell: number; left: number }
@@ -219,6 +220,11 @@ export function skittlesResult(state: SkittlesState): { right: number; need: num
 /** Whether the question being asked has come to its help: the right answer lit up. */
 function lit(state: SkittlesState): boolean {
   return state.slips >= SKITTLES.glowAfter || state.played - state.since >= SKITTLES.glowTime;
+}
+
+/** The pedal to light up: Go, once the kart has stood for a long while with the skittles still before it. Anywhere else a go is over long before that. */
+export function skittlesGlow(state: SkittlesState): "go" | null {
+  return state.still >= SKITTLES.glowTime ? "go" : null;
 }
 
 /** How an answer on offer looks: lit up as the right one, marked as one already tried, or plain. */
@@ -351,7 +357,9 @@ function bowled(before: SkittlesState, on: SkittlesState, dt: number, course: Sk
     const pulledUp = still >= SKITTLES.settle;
     // With something knocked over, the go ends when the kart pulls up, or after a while anyway. With nothing, it ends only when the kart pulls up somewhere other than on its way to the skittles.
     const over = hit === null ? pulledUp && !onRunUp(course, on.kart) : pulledUp || on.played - hit >= SKITTLES.window;
-    return { ...after, phase: over ? "roll" : "go", still };
+    const waiting: SkittlesState = { ...after, phase: over ? "roll" : "go", still };
+    if (!skittlesGlow(before) && skittlesGlow(waiting)) events.push({ type: "glow" });
+    return waiting;
   }
 
   // The go is over, and whatever the kart still touches as it stops counts. Once it stands, the go is told of.

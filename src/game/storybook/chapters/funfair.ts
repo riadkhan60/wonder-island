@@ -55,7 +55,7 @@ export const FUNFAIR = chapter("funfair", [
     who: "velvet",
     kind: "Batling",
     says: "Eek! Again!",
-    loves: "the helter-skelter",
+    loves: "the big slide",
     goodAt: "going up the wrong way",
     friend: "swish",
     fact: "A bat's wing is a hand. There is thin skin between its very long fingers.",

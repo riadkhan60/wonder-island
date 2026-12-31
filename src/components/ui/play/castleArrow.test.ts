@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { startActivity } from "@/game/logic/activities";
 import { tickCastleActivity, type CastleActivity } from "@/game/logic/castleHub";
 import { GAME_PARK, courseGround } from "@/game/logic/castleSite";
 import { castleWords } from "@/game/logic/castleWords";
@@ -14,6 +15,7 @@ import { nearestNear } from "@/game/world/track";
 import { steerOn } from "@/test/castleGames";
 import { reachedBy } from "@/test/castleGround";
 import { wayGuide } from "./actionPad";
+import { castleView } from "./castlePad";
 
 const FPS = 20;
 /** How far apart the places are that she is lost at. Whoever changes the ground, or how a way is found, tries many more of them by hand: `APART=5`, which takes some minutes. */
@@ -103,6 +105,40 @@ describe("a child who has lost the way in one of the castle's ridden games", () 
     for (const game of [strayed({ x: 0, z: 0 }, 1, 100), orders({ x: 40, z: -30 }, 1)]) {
       const told = castleWords(game.id === "galloping" ? { game: "galloping", event: { type: "astray" } } : { game: "reading", event: { type: "astray" } }, game);
       expect(told?.line, game.id).toMatch(/Domino knows the way back.*press Go/);
+    }
+  }, LIMIT);
+
+  /** A round of the Gallop by a child who holds Go all the while and steers only to the side that is lit, `late` seconds after it is. */
+  function ledRound(nth: number, seed: number, late: number) {
+    let game = startActivity("galloping", nth, seed, 0)! as Ridden;
+    const lines: string[] = [];
+    const lit: (string | null)[] = [null];
+    let changes: number[] = [];
+    let most = 0;
+    for (let i = 1; i <= 300 * FPS && game.state.phase !== "done"; i++) {
+      lit.push(castleView(game, true)!.rein);
+      const seen = lit[Math.max(0, i - Math.round(late * FPS))];
+      const step = tickCastleActivity(game, i / FPS, { ...IDLE_REINS, throttle: 1, steer: seen === "left" ? -1 : seen === "right" ? 1 : 0 });
+      if ((step.game as Ridden).state.shown !== game.state.shown) changes.push(i / FPS);
+      changes = changes.filter((at) => at > i / FPS - 1);
+      most = Math.max(most, changes.length);
+      game = step.game as Ridden;
+      for (const event of step.events) if (event.event.type === "astray") lines.push(castleWords(event, game)!.line);
+    }
+    return { lines, most, home: game.state.phase === "done" };
+  }
+
+  it("is told to follow the arrow and shown which way to steer when Go is held already, and gets round the whole race by that alone", () => {
+    for (const nth of [1, 2, 3]) for (const seed of [3, 11, 99]) for (const late of [0.1, 0.4]) {
+      const label = `${nth} ${seed} ${late}`;
+      const { lines, most, home } = ledRound(nth, seed, late);
+      for (const line of lines) expect(line, label).toBe("Domino knows the way back! Follow the arrow!");
+      // Whoever steers at nothing leaves the way about twenty times in as long, and never comes home.
+      expect(home, label).toBe(true);
+      expect(lines.length, label).toBeGreaterThan(0);
+      expect(lines.length, label).toBeLessThanOrEqual(5);
+      // The side to steer to goes on and off no more often than that in a second.
+      expect(most, label).toBeLessThanOrEqual(3);
     }
   }, LIMIT);
 

@@ -7,6 +7,7 @@ import { BALL_HOME, FAIR_GROUND } from "./fairSite";
 import { DRIVE, hopIn, nearKart, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
 import { leaveBall, tickRoll } from "./freeRoll";
 import type { KartInput } from "./kart";
+import { NOSED } from "./nosedIn";
 import { boardVehicle, leaveVehicle, leftStanding, tickVehicle, vehicleIn, waitingVehicle } from "./vehicles";
 
 const go: KartInput = { steer: 0, throttle: 1, brake: 0 };
@@ -114,5 +115,66 @@ describe("the fair's ball among the things to drive", () => {
       events.push(...step.events);
     }
     expect(events.some((e) => e.type === "out")).toBe(true);
+  });
+});
+
+describe("the ball up against something, with only Go held", () => {
+  /** Rolls on for ten seconds with Go held: the longest time that it stays within a metre of one place. */
+  function stays(from: { x: number; z: number; yaw: number }, rate = 60): number {
+    let state = rolling(standingBall(FAIR_GROUND, from));
+    let at = { x: from.x, z: from.z, since: state.time };
+    let longest = 0;
+    for (let i = 0; i < 10 * rate; i++) {
+      state = tickRoll(state, state.time + 1 / rate, go, FAIR_GROUND).state;
+      const { x, z } = state.kart;
+      expect(FAIR_GROUND.ground(x, z)).toBeGreaterThan(BALL.wade - 0.05);
+      if (Math.hypot(x - at.x, z - at.z) > 1) at = { x, z, since: state.time };
+      longest = Math.max(longest, state.time - at.since);
+    }
+    return longest;
+  }
+  const clear = ({ x, z }: { x: number; z: number }) => FAIR_GROUND.obstacles.every((thing) => Math.hypot(thing.x - x, thing.z - z) > thing.reach + BALL.radius);
+
+  it("comes round from the edge of the sea by itself, wherever on the shore it was rolled there", () => {
+    const stayed: number[] = [];
+    for (let i = 0; i < 90; i++) {
+      const a = (i / 90) * 2 * Math.PI;
+      let shore = 20;
+      while (FAIR_GROUND.ground(Math.sin(a) * shore, Math.cos(a) * shore) > BALL.wade) shore += 0.5;
+      const from = { x: Math.sin(a) * (shore - 5), z: Math.cos(a) * (shore - 5) };
+      // At 59.9 pictures a second each of them ends with a tiny short step, in which it touches nothing.
+      if (clear(from)) for (const off of [-0.5, 0, 0.2]) stayed.push(stays({ ...from, yaw: a + off }, 59.9));
+    }
+    expect(stayed.length).toBeGreaterThan(200);
+    expect(Math.max(...stayed)).toBeLessThan(3);
+  });
+
+  it("comes round from whatever stands about at the fair", () => {
+    const stayed: number[] = [];
+    for (const thing of FAIR_GROUND.obstacles) {
+      for (const yaw of [0, 1.6, 3.1, -1.6]) {
+        const off = thing.reach + BALL.radius + 0.6;
+        const from = { x: thing.x - Math.sin(yaw) * off, z: thing.z - Math.cos(yaw) * off };
+        if (clear(from) && FAIR_GROUND.ground(from.x, from.z) > 0.2) stayed.push(stays({ ...from, yaw }));
+      }
+    }
+    expect(stayed.length).toBeGreaterThan(100);
+    // A little longer where it starts from a stand on the steep side of a mound.
+    expect(Math.max(...stayed)).toBeLessThan(5);
+  });
+
+  it("comes round gently, to the side the wheel is held to, and not at all with Go up", () => {
+    const thing = FAIR_GROUND.obstacles.find((one) => one.reach > 1.5)!;
+    const start = rolling(standingBall(FAIR_GROUND, { x: thing.x, z: thing.z - thing.reach - BALL.radius - 0.02, yaw: 0 }));
+    let state = start;
+    let most = 0;
+    for (let i = 0; i < 90; i++) {
+      const next = tickRoll(state, state.time + 1 / 60, go, FAIR_GROUND).state;
+      most = Math.max(most, Math.abs(next.kart.yaw - state.kart.yaw) * 60);
+      state = next;
+    }
+    expect(Math.abs(state.kart.yaw)).toBeGreaterThan(0.3);
+    expect(most).toBeLessThan(BALL.swingMost + NOSED.turn);
+    expect(run(start, idle, 3).state.kart.yaw).toBe(0);
   });
 });

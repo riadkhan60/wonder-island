@@ -275,7 +275,8 @@ function generateCraterlets(rng: Rng, seed: number, zones: readonly ClearZone[],
   const later = createRng(seed + 61);
   addCraterlets(craterlets, CRATERLETS.all, 6000, later, zones, obstacles, BARE);
   addCraterlets(craterlets, CRATERLETS.all, 6000, later, zones, obstacles, 0);
-  return craterlets;
+  // Those of the bare stretches first: where a phone draws only some of them, it leaves out the last.
+  return [...craterlets.slice(CRATERLETS.first), ...craterlets.slice(0, CRATERLETS.first)];
 }
 
 function addCraterlets(craterlets: CraterletInstance[], count: number, attempts: number, rng: Rng, zones: readonly ClearZone[], obstacles: readonly (Spot & { scale: number })[], bare: number): void {

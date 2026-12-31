@@ -61,12 +61,12 @@ export interface Room {
   climb: number;
 }
 
-/** How a vehicle stands nose-in after another moment: from the first touch, for as long as only Go is held and it hardly moves. */
-export function nosedFor(before: Nosed, after: Nosed, pedals: { throttle: number; brake: number }, dt: number): Standing | undefined {
+/** How a vehicle stands nose-in after another moment, in which it `met` something or not: from the first touch, for as long as only Go is held and it hardly moves. */
+export function nosedFor(before: Nosed, after: Nosed, met: boolean, pedals: { throttle: number; brake: number }, dt: number): Standing | undefined {
   if (dt <= 0 || pedals.throttle <= 0 || pedals.brake > 0) return undefined;
   const pace = Math.hypot(after.x - before.x, after.z - before.z) / dt;
   const was = before.nosed;
-  if (!was) return after.touching && pace < NOSED.slow ? { time: dt, pace, side: 0 } : undefined;
+  if (!was) return met && pace < NOSED.slow ? { time: dt, pace, side: 0 } : undefined;
   const lately = was.pace + (pace - was.pace) * Math.min(1, dt / NOSED.over);
   return lately < NOSED.slow ? { time: was.time + dt, pace: lately, side: was.side } : undefined;
 }

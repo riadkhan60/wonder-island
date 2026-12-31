@@ -3621,6 +3621,22 @@ describe("Milo's digger in Builder's Town", () => {
     expect(fastest).toBeGreaterThan(0.9 * DIGGER.gear * KART.top);
   });
 
+  it("puts the bucket down beside a kit that sits right before the digger, wherever it ran to", () => {
+    const before = { x: DIGGER_HOME.x + 2 * Math.sin(DIGGER_HOME.yaw), z: DIGGER_HOME.z + 2 * Math.cos(DIGGER_HOME.yaw) };
+    const scoop = { ...IDLE, scoop: true };
+    driveOn(STEP, IDLE, AT_BAY);
+    game().hopKart();
+    driveOn(STEP, scoop);
+    // Straight ahead while nobody is there.
+    expect(game().drive!.scoop!.slew).toBe(0);
+    driveOn(6, IDLE);
+    expect(game().drive!.scoop).toBeUndefined();
+    runtime.littleOnes = [{ id: "kit", ...before, y: 0 }];
+    driveOn(STEP, scoop);
+    runtime.littleOnes = [];
+    expect(Math.abs(game().drive!.scoop!.slew)).toBeGreaterThan(0.3);
+  });
+
   it("hands the kart back in the canyon exactly as before, at the kart's own pace", () => {
     useProgressStore.setState({ progress: createProgress(), world: "canyon" });
     driveOn(STEP, IDLE, { x: KART_HOME.x + 1.5, z: KART_HOME.z });

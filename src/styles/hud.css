@@ -514,35 +514,37 @@
 
   .bubble__foot {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.4rem 1rem;
     margin-block-start: 0.75rem;
   }
 
+  /* At the end of the row of dots, or in a row of its own where a long word leaves no room beside them. */
   .bubble__next {
     min-inline-size: 9rem;
+    margin-inline-start: auto;
   }
 
+  /* On a narrow phone the picture beside the word takes its room from the margins, so that the word stays on one line. */
+  @media (max-width: 29.99rem) {
+    .bubble__next {
+      padding-inline: 0.65em;
+    }
+  }
+
+  /* On the upper edge of the card, across from the face: the words below it and the big button have the whole width. */
   .btn.bubble__again {
     --drop: 5px;
 
-    flex: none;
+    position: absolute;
+    inset-block-start: -2rem;
+    inset-inline-end: 1.1rem;
     inline-size: 3.5rem;
     block-size: 3.5rem;
     min-inline-size: 0;
     min-block-size: 0;
-  }
-
-  /* The way from the speaker to the big button is the dots'. */
-  .bubble__again + .pips {
-    flex: none;
-    flex-wrap: nowrap;
-    margin-inline-end: auto;
-  }
-
-  .bubble__foot:has(> .bubble__again) {
-    gap: 0.7rem;
   }
 
   /* ------------------------------------------------------------------------
@@ -691,6 +693,14 @@
       border-radius: 1.25rem;
       background: rgb(255 255 255 / 0.9);
       box-shadow: 0 4px 0 rgb(var(--shadow-ink) / 0.14);
+    }
+  }
+
+  /* In smaller windows the leftmost piece would lie under them: there they stand below the way out, where no mat has anything. */
+  @media (min-width: 64rem) and (max-width: 79.99rem) and (min-height: 38rem) {
+    .hints--mat {
+      inset-block-start: calc(var(--safe-top) + 9.4rem);
+      inset-block-end: auto;
     }
   }
 
@@ -2186,6 +2196,13 @@
     }
   }
 
+  /* At the crane the card with the picture to build is at the bottom too, and on top of the keys it would stand on the row of blocks. */
+  @media (max-height: 44.99rem) {
+    .activity[data-machine="crane"] .hints--action {
+      display: none;
+    }
+  }
+
   /*
    * In the driving games of Turbo Canyon and the games of Whistle Junction
    * and Dewdrop Garden the friend's card and words are under the plate and
@@ -2784,10 +2801,15 @@
     padding-inline: 0.75rem;
   }
 
-  /* The foot of the screen is as wide as what is in it, so what this card keeps clear at its sides has to be a margin: the foot counts that in, and the keys stay on one row wherever one fits. */
+  /*
+   * The foot of the screen is as wide as what is in it, so what this card
+   * keeps clear at its sides has to be a margin: the foot counts that in. It
+   * has no limit of its own in hundredths of the foot, which would come out
+   * a hair too narrow where a letter is not a whole number of pixels high:
+   * so the keys stay on one row wherever one fits.
+   */
   .hints--action {
     justify-content: center;
-    max-inline-size: calc(100% - 1rem);
     margin-inline: 0.5rem;
     padding: 0.55rem 1.1rem;
     border-radius: 1.25rem;
@@ -2937,6 +2959,13 @@
   /* Where notes sit below the bar, they make room for the tune while one is going. */
   .ui:has(> .tune) .toast {
     --slot-shift: 1;
+  }
+
+  /* And for a word of help, which has two rows and comes under the bar where a phone is held upright. */
+  @media (max-width: 33.99rem), (max-width: 43.99rem) and (min-height: 31.01rem) {
+    .ui:has(> .pad):has(> .tip) .toast {
+      --slot-shift: 1.6;
+    }
   }
 
   /*
@@ -3168,12 +3197,12 @@
    * --------------------------------------------------------------------- */
   @media (max-height: 31rem) {
     .bubble {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: end;
-      column-gap: 1rem;
       padding: 1.5rem 1.1rem 0.7rem 1.25rem;
       border-radius: 1.75rem;
+    }
+
+    .btn.bubble__again {
+      inset-block-start: -2.2rem;
     }
 
     .bubble__face {
@@ -3188,29 +3217,40 @@
     }
 
     .bubble__line {
-      align-self: center;
       min-block-size: 0;
     }
 
     .bubble__foot {
-      flex-flow: row wrap;
-      justify-content: flex-end;
-      gap: 0.4rem 0.7rem;
-      max-inline-size: 21rem;
-      margin-block-start: 0;
-    }
-
-    /* The dots have a line to themselves over the buttons. */
-    .bubble__foot .pips {
-      order: -1;
-      flex-basis: 100%;
-      justify-content: flex-end;
-      margin: 0;
+      margin-block-start: 0.35rem;
     }
 
     .bubble__next {
       min-block-size: 3.75rem;
       font-size: 1.375rem;
+    }
+
+    /* The words beside the big button, and the dots in a row to themselves over it. In a narrower window the words would stand one below the other. */
+    @media (min-width: 40rem) {
+      .bubble {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        column-gap: 1rem;
+      }
+
+      .bubble__line {
+        align-self: center;
+      }
+
+      .bubble__foot {
+        justify-content: flex-end;
+        max-inline-size: 21rem;
+        margin-block-start: 0;
+      }
+
+      .bubble__foot .pips {
+        flex-basis: 100%;
+      }
     }
 
     /*

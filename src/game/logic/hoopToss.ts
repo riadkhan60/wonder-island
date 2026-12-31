@@ -77,6 +77,8 @@ export interface HoopState extends FairState {
   /** When the same number is asked for again: how it was made the first time. */
   before: readonly number[] | null;
   dealt: readonly number[];
+  /** Whether a hoop was refused since the last one was taken back: then the button that takes one back is lit. */
+  refused: boolean;
 }
 
 export type HoopEvent =
@@ -109,7 +111,7 @@ function deal(state: HoopState): HoopState {
 
 export function startHoops(round: number, seed: number, now: number): HoopState {
   const fair = newFair(round, seed, now, 0);
-  return deal({ ...fair, need: HOOPS.turns[fair.round - 1], total: 0, over: [], flying: null, before: null, dealt: [] });
+  return deal({ ...fair, need: HOOPS.turns[fair.round - 1], total: 0, over: [], flying: null, before: null, dealt: [], refused: false });
 }
 
 /** Whether the game is waiting for the child. */
@@ -151,7 +153,7 @@ export function tossStop(state: Pick<HoopState, "over" | "total" | "round">): "o
 export function throwHoop(state: HoopState, peg: number): Played {
   if (!hoopsFree(state) || !PEGS.some((p) => p === peg)) return { state, events: [] };
   const why = tossStop(state);
-  if (why) return { state: stirred(state), events: [{ type: "nudge", why }] };
+  if (why) return { state: { ...stirred(state), refused: true }, events: [{ type: "nudge", why }] };
   return { state: { ...stirred(state), flying: { since: state.played, peg } }, events: [{ type: "throw", peg }] };
 }
 
@@ -160,7 +162,7 @@ export function takeHoop(state: HoopState): Played {
   if (!hoopsFree(state)) return { state, events: [] };
   if (state.over.length === 0) return { state: stirred(state), events: [{ type: "nudge", why: "empty" }] };
   const over = state.over.slice(0, -1);
-  return { state: { ...stirred(state), over }, events: [{ type: "take", peg: state.over[over.length], sum: hoopTotal(over) }] };
+  return { state: { ...stirred(state), over, refused: false }, events: [{ type: "take", peg: state.over[over.length], sum: hoopTotal(over) }] };
 }
 
 /** The buttons: along the pegs, a throw at the one picked out, and the last hoop back. */

@@ -37,13 +37,15 @@ export class Swelling {
   }
 }
 
-const GREENS = ["#5fb04a", "#8ccf5a", "#3f9447"] as const;
-/** The leaves that come down, on the islands where they are not green. */
+/** Two greens, both lighter than the grass they are seen against. */
+const GREENS = ["#c8f284", "#aee86a"] as const;
+/** The leaves that come down where they are not green, or where the ground is so light that a deep green shows better. */
 const LEAVES: Partial<Record<WorldId, readonly string[]>> = {
-  forest: ["#ff9ec4", "#8fd46a", "#ffc65c", "#b79af0"],
+  forest: ["#ff9ec4", "#d6f79a", "#ffc65c", "#b79af0"],
+  beach: ["#5fb04a", "#3f9447"],
   meadow: ["#ee5d48", "#ff9440", "#ffbd48"],
   funfair: ["#ffb3cf", "#a6d957", "#ffd0a6"],
-  savanna: ["#a8b84a", "#d8c454", "#7f9e3e"],
+  savanna: ["#a8b84a", "#8fae3c", "#7f9e3e"],
 };
 
 const LIGHT = ["#ffd84a", "#ffffff"] as const;
@@ -64,7 +66,7 @@ export function comesOff(thing: Toy, world: WorldId, milo: { x: number; y: numbe
   if (thing.kind === "tree" || thing.kind === "leaf") {
     const out = Math.min(thing.reach * 0.5, 1.3) / apart;
     const colors = (thing.kind === "tree" && LEAVES[world]) || GREENS;
-    return { x: thing.x + dx * out, y: milo.y + 2.5, z: thing.z + dz * out, count: 6, colors, speed: 1.1, lift: 0.1, gravity: 1.5, life: 1.9, size: 0.24 };
+    return { x: thing.x + dx * out, y: milo.y + 2.5, z: thing.z + dz * out, count: 6, colors, leaves: true, speed: 0.6, lift: 0.1, gravity: 0, life: 4, size: 0.3 };
   }
   const out = Math.min(thing.radius + 0.1, apart) / apart;
   return { x: thing.x + dx * out, y: milo.y + Math.min(Math.max(thing.tall, 0.8), 1.5) + 0.2, z: thing.z + dz * out, count: 6, colors: COMES_OFF[thing.kind] ?? LIGHT, speed: 1.9, lift: 0.9, gravity: 3, life: 0.8, size: 0.2 };

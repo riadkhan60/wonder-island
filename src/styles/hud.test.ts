@@ -1,6 +1,6 @@
 /** What stands over the game while Milo plays. */
 import { describe, expect, it } from "vitest";
-import { rulesAt, styleRules } from "@/test/styles";
+import { pixels, rulesAt, styleRules, toldTo } from "@/test/styles";
 
 const HUD = styleRules("hud.css");
 const BUTTONS = ["leaf", "sun", "sky", "coral", "teal", "lilac"].map((tone) => `var(--color-${tone})`);
@@ -43,6 +43,30 @@ describe("the tune that Milo copies", () => {
   });
 });
 
+describe("a note for something found while a word of help is up", () => {
+  const names = { "safe-top": 12, "safe-bottom": 12, slot: 0, "slot-shift": 0 };
+  const isTip = (selector: string) => [".tip", ".ui:has(> .pad) > .tip"].includes(selector);
+  const isNote = (selector: string) => [".toast", ".ui:has(> .pad):has(> .tip) .toast"].includes(selector);
+
+  it("stands below it on a phone held upright, where both come under the bar", () => {
+    for (const [wide, high] of [[390, 664], [360, 640], [375, 553], [320, 568], [430, 932], [600, 960]]) {
+      const [tip, note] = [toldTo(HUD, wide, high, isTip), toldTo(HUD, wide, high, isNote)];
+      const px = (length: string, more = {}) => pixels(length.replace(/(--[\w-]+), 0\)/g, "$1)"), wide, high, { ...names, ...more });
+      // The longest of these lines take two rows, and three on the narrowest phones.
+      const rows = wide < 360 ? 3 : 2;
+      const foot = px(tip["inset-block-start"]) + px(tip["padding-block-start"]) + px(tip["padding-block-end"]) + rows * Number(tip["line-height"]) * px(tip["font-size"]);
+      expect(px(note["inset-block-start"], { "slot-shift": note["--slot-shift"] ?? 0 }), `${wide} × ${high}`).toBeGreaterThan(foot + 4);
+    }
+  });
+
+  it("stays where it is on wider screens and on a phone held sideways, where the word of help is at the bottom", () => {
+    for (const [wide, high] of [[844, 390], [640, 360], [568, 320], [820, 1180], [720, 1000]]) {
+      expect(toldTo(HUD, wide, high, isTip)["inset-block-start"], `${wide} × ${high}`).toBe("auto");
+      expect(toldTo(HUD, wide, high, isNote)["--slot-shift"] ?? "0", `${wide} × ${high}`).toBe("0");
+    }
+  });
+});
+
 describe("the stick that comes to the thumb", () => {
   it("lies over the picture without taking the tap that is meant for what is under it", () => {
     expect(rulesAt(HUD, 844, 390)[".stick__base"]).toMatchObject({ "pointer-events": "none" });
@@ -77,5 +101,77 @@ describe("a word of help on an upright phone", () => {
   it("is up in the sky, for Milo stands right above the stick, and between the thumbs on one held sideways", () => {
     expect(rulesAt(HUD, 390, 664)[".ui:has(> .pad) > .tip"]["inset-block"]).toMatch(/safe-top.* auto$/);
     expect(rulesAt(HUD, 844, 390)[".ui:has(> .pad) > .tip"]["inset-block"]).toMatch(/^auto /);
+  });
+});
+
+describe("the card of a talk", () => {
+  const SIZES = [[320, 568], [360, 640], [390, 664], [412, 915], [480, 320], [568, 320], [640, 360], [844, 390], [768, 1024], [1280, 720]];
+  const rem = (size: string) => Number(/^-?[\d.]+(?=rem)/.exec(size)![0]);
+
+  it("has the button that reads aloud on its upper edge, above the words, so that they and the big button have the whole width", () => {
+    for (const [wide, high] of SIZES) {
+      const all = rulesAt(HUD, wide, high);
+      const again = all[".btn.bubble__again"];
+      expect(again, `${wide} × ${high}`).toMatchObject({ position: "absolute", "inset-inline-end": "1.1rem" });
+      expect(rem(again["inset-block-start"]) + rem(again["block-size"]), `${wide} × ${high}`).toBeLessThanOrEqual(rem(all[".bubble"].padding));
+    }
+  });
+
+  it("has the words beside the big button only on a low screen that is wide enough for both, and else above it", () => {
+    for (const [wide, high] of SIZES) {
+      const all = rulesAt(HUD, wide, high);
+      const beside = high < 497 && wide >= 640;
+      expect(all[".bubble"].display, `${wide} × ${high}`).toBe(beside ? "grid" : undefined);
+      // The dots have a row to themselves there, from its start: at its end they would be under the speaker. Elsewhere they do where the big button leaves them no room.
+      if (beside) expect(all[".bubble__foot .pips"]).toEqual({ "flex-basis": "100%" });
+      expect(`${all[".bubble__foot"]["flex-wrap"]} ${all[".bubble__foot"]["flex-flow"]}`, `${wide} × ${high}`).toContain("wrap");
+      expect(all[".bubble__next"]["margin-inline-start"]).toBe("auto");
+    }
+  });
+
+  /** The picture takes room beside the word: with the usual margins "I will find them!" would break in two on many phones. */
+  it("has slimmer margins in its big button on narrow upright phones, so that the word stays on one line", () => {
+    for (const [wide, high] of [[320, 568], [360, 640], [390, 664], [412, 915]]) expect(rulesAt(HUD, wide, high)[".bubble__next"]["padding-inline"], `${wide} × ${high}`).toBe("0.65em");
+    for (const [wide, high] of [[480, 320], [640, 360], [844, 390], [768, 1024], [1280, 720]]) expect(rulesAt(HUD, wide, high)[".bubble__next"]["padding-inline"], `${wide} × ${high}`).toBeUndefined();
+  });
+});
+
+describe("the card of keys in a game with buttons", () => {
+  /**
+   * The foot it stands in is just as wide as the widest thing in it, and that is often this card. A limit taken from the
+   * foot's width comes out a hair narrower than the keys where the letters are not a whole number of pixels, as on most
+   * laptops, and then the last key fell into a row of its own.
+   */
+  it("has no limit in width but the room there is, so that its keys stay on one row wherever one fits", () => {
+    for (const [wide, high] of [[1024, 768], [1280, 720], [1366, 768], [1536, 864], [1920, 1080]]) {
+      const card = rulesAt(HUD, wide, high)[".hints--action"];
+      expect(card["max-inline-size"], `${wide} × ${high}`).toBeUndefined();
+      expect(card["margin-inline"], `${wide} × ${high}`).toBe("0.5rem");
+    }
+  });
+
+  it("makes way at the crane in a low window, where the card with the picture to build would stand on the blocks", () => {
+    const gone = (wide: number, high: number) => rulesAt(HUD, wide, high)['.activity[data-machine="crane"] .hints--action']?.display;
+    for (const [wide, high] of [[1024, 600], [1280, 620], [1366, 650], [1024, 700]]) expect(gone(wide, high), `${wide} × ${high}`).toBe("none");
+    for (const [wide, high] of [[1024, 768], [1280, 720], [1366, 768], [1920, 1080]]) expect(gone(wide, high), `${wide} × ${high}`).toBeUndefined();
+  });
+});
+
+describe("the card of keys beside a mat", () => {
+  it("is there in every window with room for it, and in no lower or narrower one", () => {
+    for (const [wide, high] of [[1024, 620], [1024, 768], [1280, 620], [1920, 1080]]) expect(rulesAt(HUD, wide, high)[".hints--mat"].display, `${wide} × ${high}`).toBe("grid");
+    for (const [wide, high] of [[1000, 700], [1280, 560], [844, 390], [820, 1180]]) expect(rulesAt(HUD, wide, high)[".hints--mat"].display, `${wide} × ${high}`).toBe("none");
+  });
+
+  /** Measured in the running game with all 28 mats: there nothing lies under it that has to be counted. */
+  it("stands in the lower corner only where the leftmost piece keeps clear of it, and else below the way out", () => {
+    for (const [wide, high] of [[1280, 620], [1280, 720], [1920, 1080]]) {
+      const card = rulesAt(HUD, wide, high)[".hints--mat"];
+      expect([card["inset-block-start"], card["inset-block-end"]], `${wide} × ${high}`).toEqual([undefined, "var(--safe-bottom)"]);
+    }
+    for (const [wide, high] of [[1024, 620], [1024, 768], [1200, 720], [1279, 700]]) {
+      const card = rulesAt(HUD, wide, high)[".hints--mat"];
+      expect([card["inset-block-start"], card["inset-block-end"]], `${wide} × ${high}`).toEqual(["calc(var(--safe-top) + 9.4rem)", "auto"]);
+    }
   });
 });

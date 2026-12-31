@@ -2,6 +2,7 @@
  * Everything hand-placed in Rainbow Forest, resolved against the terrain:
  * stars, bridges, animal friends, ducklings and climbing props.
  */
+import { ahead } from "../looking";
 import { bridgeDeckHeight, bridgeLocal, hideGem, jobSpot, propHeightAt } from "../props";
 import { musicBox, stonesBehind } from "../music";
 import type {
@@ -21,7 +22,7 @@ import type {
   StepSpec,
   TreasureSpec,
 } from "../types";
-import { BRIDGE_CROSSINGS, HILLS, POND, SPAWN, STATIONS, type StationId } from "./sites";
+import { BRIDGE_CROSSINGS, HILLS, LANDS, POND, SPAWN, STATIONS, type StationId } from "./sites";
 import { RIVER_CENTERLINE, terrainHeight } from "./terrain";
 
 export { bridgeDeckHeight, bridgeLocal };
@@ -136,7 +137,7 @@ const topStump = STUMPS[STUMPS.length - 1];
 
 /** The ten stars of Rainbow Forest. The first one is right in front of Milo's home. */
 export const STARS: readonly StarSpec[] = [
-  star("star-home", SPAWN.x, SPAWN.z - 7, 1.2, "Right in front of Milo's house."),
+  star("star-home", ...ahead(LANDS, 7), 1.2, "Right in front of Milo's house."),
   star("star-bridge", BRIDGES[0].x, BRIDGES[0].z, 1.3, "In the middle of the rainbow bridge."),
   star("star-sunny-hill", sunnyHill.x, sunnyHill.z, 1.4, "On top of the big sunny hill."),
   {
@@ -278,7 +279,8 @@ export function buildClearZones(): ClearZone[] {
     const station = STATIONS[n.id as ForestNpcId];
     zones.push({ x: station.x, z: station.z, radius: station.inner + 1.5 });
   }
-  for (const s of STARS) zones.push({ x: s.x, z: s.z, radius: 2.4 });
+  // The first star's room lies due north of Milo, where it hung before he looked towards a friend: were it moved, every tree and stone would be dealt anew.
+  for (const s of [{ x: SPAWN.x, z: SPAWN.z - 7 }, ...STARS.slice(1)]) zones.push({ x: s.x, z: s.z, radius: 2.4 });
   for (const d of DUCKLINGS) zones.push({ x: d.x, z: d.z, radius: 2.6 });
   for (const m of BOUNCE_MUSHROOMS) zones.push({ x: m.x, z: m.z, radius: 2.8 });
   for (const s of STUMPS) zones.push({ x: s.x, z: s.z, radius: 2.6 });

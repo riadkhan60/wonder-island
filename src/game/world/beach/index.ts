@@ -1,9 +1,8 @@
 /** Seashell Bay, the third world: a sunny island wrapped around a shallow lagoon. */
 import type { WorldDef } from "../types";
-import { looking } from "../looking";
 import { WORLD } from "./config";
 import { BALLOON, BEACH_BALLS, CASTLE_STEPS, CHIMES, GEMS, HATCHLINGS, HOME, MUSIC_BOX, NPCS, PIERS, SAND_PILES, SIGNPOST, STARS } from "./layout";
-import { SPAWN } from "./sites";
+import { LANDS } from "./sites";
 import { coastRadius, pathDistance, terrainHeight } from "./terrain";
 
 export const BEACH: WorldDef = {
@@ -12,8 +11,7 @@ export const BEACH: WorldDef = {
   unlockStars: 12,
   config: WORLD,
   ground: "sand",
-  // Towards Tilly.
-  spawn: looking(SPAWN, -5),
+  spawn: LANDS,
   terrainHeight,
   pathDistance,
   coastRadius,

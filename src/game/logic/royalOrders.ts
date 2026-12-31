@@ -16,6 +16,7 @@ import { createRng, pick, randInt, shuffle, type Rng } from "@/game/core/rng";
 import { MEADOW_FENCES, MEADOW_THINGS, supportHeight, type FenceSign } from "@/game/world/castle/layout";
 import { MEADOW } from "@/game/world/castle/sites";
 import { TOLD_AGAIN, newCastle, tickCastle, type CastleEvent, type CastleState } from "./castleGame";
+import type { Steer } from "./gallopRace";
 import { halting } from "./kart";
 import { hurdleAhead, IDLE_REINS, PONY, standingPony, stepPony, type Pony, type PonyEvent, type PonyInput, type PonyWorld } from "./pony";
 import { playedRound, stepDone, tried, turnDone } from "./quayGame";
@@ -106,6 +107,9 @@ export interface OrdersState extends CastleState {
   /** Since when she has been far off the meadow, or null; and whether the way back is being shown. */
   offSince: number | null;
   astray: boolean;
+  /** Which way to steer, as it is shown to one who has lost the way, and since when. */
+  shown: Steer | null;
+  shownAt: number;
 }
 
 export type OrdersEvent =
@@ -121,7 +125,7 @@ export type OrdersEvent =
   | { type: "other"; did: OrderStep }
   | { type: "early"; did: OrderStep }
   /** She is far off the meadow. */
-  | { type: "astray" };
+  | { type: "astray"; held?: true };
 
 /** Whether standing where one place asks her to stop is all but standing at the other. */
 const near = (a: OrderPlace, b: OrderPlace) => Math.hypot(ORDER_PLACES[a].x - ORDER_PLACES[b].x, ORDER_PLACES[a].z - ORDER_PLACES[b].z) < 5.5;
@@ -173,6 +177,8 @@ export function startOrders(wanted: number, seed: number, now: number): OrdersSt
     at: [],
     offSince: null,
     astray: false,
+    shown: null,
+    shownAt: -Infinity,
   };
 }
 

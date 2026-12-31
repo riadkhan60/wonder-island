@@ -88,7 +88,6 @@ describe("the evening of the party", () => {
   it("leaves the ground of the airfield as it is", () => {
     expect(PARTY_LOOK.paintGround).toBe(AIRFIELD_LOOK.paintGround);
     expect(PARTY_LOOK.shadeSpots).toBe(AIRFIELD_LOOK.shadeSpots);
-    expect(PARTY_LOOK.plainGround).toBe(true);
     expect(PARTY_LOOK.fogRange).toEqual(AIRFIELD_LOOK.fogRange);
   });
 });

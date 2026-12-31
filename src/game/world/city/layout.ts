@@ -5,6 +5,7 @@
  * the stars, the gems, the singing cogs, the clockwork robots that have run
  * down, the friends, and Kora's five joeys.
  */
+import { ahead } from "../looking";
 import { musicBox } from "../music";
 import { hideGem, jobSpot, propHeightAt } from "../props";
 import type {
@@ -47,6 +48,7 @@ import {
   HOME_SITE,
   HOUSE_HALF,
   LAMP_SITES,
+  LANDS,
   LETTER_HOUSE_SITE,
   MUSIC_SITE,
   OTHER_HOUSE_SITES,
@@ -328,9 +330,9 @@ const canalRoad = { x: CIRCUIT.corners[CIRCUIT.corners.length - 1].x - 0.8, z: C
 
 /** The twenty stars of the city. The first waits a few steps up the avenue from where Milo starts; three are for hopping to in the racer, and one is up on the tower. */
 export const STARS: readonly StarSpec[] = [
-  star("start", 0, 57.2, "Straight up the avenue from the Copper Pot."),
+  star("start", ...ahead(LANDS, 6.8), "Straight up the avenue from the Copper Pot."),
   hopStar("avenue", AVENUE.x, 29, "High over the avenue. Hop there in the racer!"),
-  star("pavement", 3.6, 15, "Where the moving pavement comes to an end."),
+  star("pavement", 3.6, 15, "Where the moving sidewalk comes to an end."),
   star("square", -9.6, 8.4, "At the edge of Switch Square, across from Greta."),
   star("footbridge", FOOTBRIDGE.x + 0.2, FOOTBRIDGE.z, "On the little bridge by the water wheel."),
   hopStar("canal", canalRoad.x, canalRoad.z, "Over the canal on the race road. Hop, racer!"),

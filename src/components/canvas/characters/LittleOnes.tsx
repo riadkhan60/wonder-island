@@ -9,7 +9,7 @@ import { isAloft } from "@/game/logic/aloft";
 import { cloudSpot, following, glideDown, restingSpot, ridesAlong, sailingSpot, sailOn, swimHeight, waitingSpot, type Following } from "@/game/logic/family";
 import { shareOut, wayRound, welcomeSpots } from "@/game/logic/homecoming";
 import { MILO_TALKS } from "@/game/logic/talkShot";
-import { CALLS, loudness, moveCalls, newCalls, noteSize } from "@/game/logic/softCalls";
+import { CALLS, isQuiet, loudness, moveCalls, newCalls, noteSize } from "@/game/logic/softCalls";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
@@ -151,7 +151,7 @@ export function LittleOnes() {
     }
     let homing = false;
     // One of those who are still hiding calls when he is near, and a small note rises over it.
-    const free = game.phase === "playing" && progress.mission !== "complete" && !aloft && !game.dialog && !game.minigame && !game.activity && !game.tune && !game.panel && !game.flight;
+    const free = progress.mission !== "complete" && !aloft && isQuiet(game);
     if (moveCalls(calls.current, t, runtime.player, littleOnes, stillHides, free)) {
       const { x, z } = littleOnes[calls.current.who];
       gameEvents.emit("little-one-calls", { kind, volume: loudness(Math.hypot(x - runtime.player.x, z - runtime.player.z)) });

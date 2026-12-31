@@ -400,10 +400,12 @@ export function stepHover(kart: Kart, input: HoverInput, dt: number, world: Hove
   const events: HoverEvent[] = [];
   let left = Math.min(dt, MAX_GAP);
   let now = asHover(kart);
+  let met = false;
   while (left > 1e-9) {
     const step = Math.min(left, MAX_STEP);
     now = moved(now, input, step, world, events);
+    met ||= now.touching;
     left -= step;
   }
-  return { hover: round && mayStand(kart, now) ? comeRound(kart, now, input, Math.min(dt, MAX_GAP), hoverRoom(now, world)) : heldStill(now), events };
+  return { hover: round && mayStand(kart, met) ? comeRound(kart, now, met, input, Math.min(dt, MAX_GAP), hoverRoom(now, world)) : heldStill(now), events };
 }

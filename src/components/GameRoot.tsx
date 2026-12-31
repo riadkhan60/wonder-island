@@ -57,7 +57,10 @@ export default function GameRoot() {
     [],
   );
 
-  useEffect(() => guardBack({ phase: () => useGameStore.getState().phase, pause: pauseGame, follow: useGameStore.subscribe }), []);
+  useEffect(() => {
+    const game = useGameStore.getState;
+    return guardBack({ phase: () => game().phase, pause: pauseGame, hasPage: () => game().panel !== null, closePage: () => game().closePanel(), follow: useGameStore.subscribe });
+  }, []);
 
   // The same save may be open in another tab.
   useEffect(() => followOtherTabs(), []);

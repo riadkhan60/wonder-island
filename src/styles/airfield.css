@@ -484,6 +484,11 @@
       font-size: 1rem;
     }
 
+    /* With no face before them the words stand where the small speaker is, and begin beside it. */
+    .clue[data-clue="name"] .say-again ~ .clue__ask {
+      padding-inline-start: 0.75rem;
+    }
+
     .clue[data-clue="name"] .clue__parcels {
       gap: 0.25rem;
     }

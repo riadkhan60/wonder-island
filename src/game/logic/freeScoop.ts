@@ -12,9 +12,13 @@ import { DIGGING } from "./diggerDig";
 import { hopOut, tickDrive, type DriveEvent, type DriveState } from "./freeDrive";
 import { clearOf, type KartInput, type KartWorld } from "./kart";
 
+/** Where the middle of somebody small is. */
+type Spot = Readonly<{ x: number; z: number }>;
+
 export interface DiggerInput extends KartInput {
-  /** Scoop has just been pressed. */
+  /** Scoop has just been pressed; and the little ones, where they are at that moment. */
   scoop?: boolean;
+  near?: readonly Spot[];
 }
 
 export interface FreeScoop {
@@ -31,6 +35,8 @@ export const FREE_SCOOP = {
   /** Where the arm and the bucket pass on their way down, in metres ahead of the digger's middle, and the room they need there. */
   passes: [1.3, 2, 2.7],
   room: 0.4,
+  /** How far a little one reaches from its middle. */
+  little: 0.35,
   /** Ground no more than this higher or lower than the tracks is ground that the bucket reaches. */
   level: 0.5,
   /** The ways it looks for a free place, nearest to straight ahead first. */
@@ -40,22 +46,25 @@ export const FREE_SCOOP = {
 /** The longest pause that is made up for, as the wheels' own rule has it. */
 const MAX_GAP = 0.1;
 
-/** How far the house has to turn for the bucket to come down where nothing stands; null where there is no such place. */
-export function digSpot(kart: { x: number; z: number; yaw: number }, world: KartWorld, y: number): number | null {
+const NOBODY: readonly Spot[] = [];
+
+/** How far the house has to turn for the bucket to come down where nothing and nobody is; null where there is no such place. */
+export function digSpot(kart: { x: number; z: number; yaw: number }, world: KartWorld, y: number, near = NOBODY): number | null {
+  const wide = FREE_SCOOP.room + FREE_SCOOP.little;
   const free = (slew: number) =>
     FREE_SCOOP.passes.every((out) => {
       const x = kart.x + Math.sin(kart.yaw + slew) * out;
       const z = kart.z + Math.cos(kart.yaw + slew) * out;
-      return clearOf(world.obstacles, x, z, FREE_SCOOP.room) && Math.abs(world.support(x, z) - y) < FREE_SCOOP.level;
+      return clearOf(world.obstacles, x, z, FREE_SCOOP.room) && near.every((one) => Math.hypot(one.x - x, one.z - z) > wide) && Math.abs(world.support(x, z) - y) < FREE_SCOOP.level;
     });
   return FREE_SCOOP.ways.find(free) ?? null;
 }
 
 /** The arm moved on, or set moving by a press. */
-function armMoved({ scoop, kart, mode }: DriveState, dt: number, pressed: boolean, world: KartWorld, events: DriveEvent[]): FreeScoop | undefined {
+function armMoved({ scoop, kart, mode }: DriveState, dt: number, input: DiggerInput | null, world: KartWorld, events: DriveEvent[]): FreeScoop | undefined {
   if (!scoop) {
-    if (!pressed || mode !== "driving" || kart.airborne) return undefined;
-    const slew = digSpot(kart, world, kart.y);
+    if (!input?.scoop || mode !== "driving" || kart.airborne) return undefined;
+    const slew = digSpot(kart, world, kart.y, input.near);
     events.push({ type: "dig", does: slew === null ? "tight" : "scoop", x: kart.x, z: kart.z });
     return slew === null ? undefined : { bucket: "scooping", busy: DIGGING.scoopTime + (slew === 0 ? 0 : FREE_SCOOP.turn), slew };
   }
@@ -77,7 +86,7 @@ export function tickDigger(state: DriveState, now: number, input: DiggerInput | 
   const dt = Math.min(MAX_GAP, now - state.time);
   if (state.mode === "parked" || dt <= 0) return tickDrive(state, now, input, world, gear);
   const events: DriveEvent[] = [];
-  const scoop = armMoved(state, dt, input?.scoop === true, world, events);
+  const scoop = armMoved(state, dt, input, world, events);
   if (!scoop) {
     const moved = tickDrive(state.scoop ? { ...state, scoop: undefined } : state, now, input, world, gear);
     return { state: moved.state, events: [...events, ...moved.events] };

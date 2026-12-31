@@ -1,7 +1,6 @@
 // How fast the picture turns as the camera goes from one kind of shot to another: out of the title, into a talk with a friend, into
 // each friend's game and out of it again, and into the world's vehicle and out of it. More than half a turn a second is marked: it whips.
-// A picture that is another one from one frame to the next, and rests before and after, is a cut. One place is known to be too
-// quick: out of the Long Jump, in the canyon, the picture turns at 224 degrees a second for a moment.
+// A picture that is another one from one frame to the next, and rests before and after, is a cut.
 //   WORLDS=airfield,castle GAMES=drawing,balancing (all six by default) SIDES=0,90,180,270 (where Milo stands round the friend, in degrees)
 //   TURN=180 (the vehicle is climbed into with the camera turned so far round from behind it) NEXT=1 (each game's second round as well)
 //   TRACE=1 (every frame round the quickest turn, wherever it whips)

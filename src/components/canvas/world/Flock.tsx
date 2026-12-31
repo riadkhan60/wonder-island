@@ -7,7 +7,7 @@ import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import type { WorldId } from "@/game/world/types";
 import { useQuality } from "../lib/useQuality";
-import { birdAt, buildHalfBird, FLOCKS, flying, type BirdNow, type Flock as Birds } from "./flocks";
+import { birdAt, buildHalfBird, FLOCKS, flying, hasTheAir, unfolded, type BirdNow, type Flock as Birds } from "./flocks";
 
 const dummy = new THREE.Object3D();
 const now: BirdNow = { x: 0, y: 0, z: 0, heading: 0, flap: 0, bank: 0 };
@@ -27,16 +27,17 @@ function FlockOf({ flock }: { flock: Birds }) {
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const instanced = mesh.current;
     if (!instanced) return;
-    // A game has the picture to itself: some of its cameras look down through where the birds fly.
-    const { activity, minigame } = useGameStore.getState();
-    instanced.visible = !activity && !minigame;
+    instanced.visible = hasTheAir(useGameStore.getState());
     if (!instanced.visible) return;
+    const { view } = runtime;
+    const eye = camera.position;
+    const milo = Math.hypot(view.x - eye.x, view.y - eye.y, view.z - eye.z);
     for (let i = 0; i < count; i++) {
       birdAt(flock, i, runtime.time, now);
-      const { size } = flock.flights[i];
+      const size = flock.flights[i].size * unfolded(Math.hypot(now.x - eye.x, now.y - eye.y, now.z - eye.z), milo);
       dummy.position.set(now.x, now.y, now.z);
       dummy.scale.set(size, size, size);
       dummy.rotation.set(0, now.heading, now.flap + now.bank, "YXZ");

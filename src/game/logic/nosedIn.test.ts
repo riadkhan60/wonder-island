@@ -17,7 +17,7 @@ const FLAT = { support: () => 0, ground: () => 0, surface: () => "road" as const
 const SHORE = { ...FLAT, ground: (_: number, z: number) => (z > 9 ? -3 : 0) };
 const LEDGE = { ...FLAT, support: (_: number, z: number) => (z > 9 ? 1.5 : 0) };
 
-type Step = (kart: Kart, input: KartInput, world: KartWorld, helped: boolean) => Kart;
+type Step = (kart: Kart, input: KartInput, world: KartWorld, helped: boolean, dt: number) => Kart;
 const start = { x: 0, z: 0, yaw: 0 };
 const water = (world: KartWorld): BoatWater => ({ ...world, edge: (_x, z) => (world.obstacles.length > 0 ? -100 : z - 9) });
 const air = (world: KartWorld): HoverWorld => ({ ...world, floor: (x, z) => world.support(x, z), strip: () => -1, ledge: () => null, crossing: () => null });
@@ -25,13 +25,13 @@ const park = (world: KartWorld): PonyWorld => ({ ...world, hurdles: [] });
 let mind = standingPony(start, FLAT).mind;
 
 const VEHICLES: Record<string, { fresh: () => Kart; step: Step }> = {
-  kart: { fresh: () => parkedKart(start, FLAT), step: (k, i, w, h) => stepKart(k, i, STEP, w, h).kart },
-  boat: { fresh: () => mooredBoat(start), step: (k, i, w, h) => stepBoat(k, i, STEP, water(w), h).kart },
-  hover: { fresh: () => restingHover(start, air({ ...FLAT, obstacles: [] })), step: (k, i, w, h) => stepHover(k, i, STEP, air(w), h).hover },
+  kart: { fresh: () => parkedKart(start, FLAT), step: (k, i, w, h, dt) => stepKart(k, i, dt, w, h).kart },
+  boat: { fresh: () => mooredBoat(start), step: (k, i, w, h, dt) => stepBoat(k, i, dt, water(w), h).kart },
+  hover: { fresh: () => restingHover(start, air({ ...FLAT, obstacles: [] })), step: (k, i, w, h, dt) => stepHover(k, i, dt, air(w), h).hover },
   pony: {
     fresh: () => ((mind = standingPony(start, FLAT).mind), standingPony(start, FLAT).kart),
-    step: (k, i, w, h) => {
-      const { pony } = stepPony({ kart: k, mind }, { ...i, jump: false }, STEP, park(w), h);
+    step: (k, i, w, h, dt) => {
+      const { pony } = stepPony({ kart: k, mind }, { ...i, jump: false }, dt, park(w), h);
       mind = pony.mind;
       return pony.kart;
     },
@@ -39,11 +39,11 @@ const VEHICLES: Record<string, { fresh: () => Kart; step: Step }> = {
 };
 const WAYS: Record<string, KartWorld> = { posts: { ...FLAT, obstacles: WALL }, "deep water": { ...SHORE, obstacles: [] }, "a high step": { ...LEDGE, obstacles: [] } };
 
-/** Drives on for a while and keeps every moment. */
-function drive(name: string, world: KartWorld, input: KartInput | ((t: number) => KartInput), seconds: number, helped = true, from?: Kart): Kart[] {
+/** Drives on for a while and keeps every moment, so many of them a second as the picture is drawn. */
+function drive(name: string, world: KartWorld, input: KartInput | ((t: number) => KartInput), seconds: number, helped = true, from?: Kart, dt = STEP): Kart[] {
   const { fresh, step } = VEHICLES[name];
   const path = [from ?? fresh()];
-  for (let i = 0; i < seconds / STEP; i++) path.push(step(path[path.length - 1], typeof input === "function" ? input(i * STEP) : input, world, helped));
+  for (let i = 0; i < seconds / dt; i++) path.push(step(path[path.length - 1], typeof input === "function" ? input(i * dt) : input, world, helped, dt));
   return path;
 }
 const gone = (a: Kart, b: Kart) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -94,6 +94,22 @@ describe("a nose against something, with only Go held", () => {
     });
   }
 
+  // Turned back by water a racer touches it at every other one of its short steps, and a picture may be drawn after two of them;
+  // and a picture a little longer than one short step ends with a tiny one, in which nothing gets as far as what is in its way.
+  it.each(Object.keys(VEHICLES))("the %s comes round and goes on however often the picture is drawn", (name) => {
+    for (const [what, world] of Object.entries(WAYS)) {
+      for (const rate of [10, 15, 20, 30, 40, 50, 59.9, 90, 120]) {
+        const path = drive(name, world, GO, 14, true, undefined, 1 / rate);
+        const last = path[path.length - 1];
+        expect(gone(last, path[path.length - 1 - Math.round(rate)]), `off ${what}, ${rate} pictures a second`).toBeGreaterThan(2);
+        // It has begun to come round a moment after it got there.
+        const met = path.findIndex((now, i) => i > 0 && now.z > 7 && gone(now, path[i - 1]) < NOSED.slow / rate);
+        const turns = path.findIndex((now) => Math.abs(now.yaw) > 0.01);
+        expect((turns - met) / rate, `off ${what}, ${rate} pictures a second`).toBeLessThan(NOSED.after + 0.45 + 2 / rate);
+      }
+    }
+  });
+
   it("keeps on the way the wheel says, though the other way is nearer", () => {
     // Pointing a little to the left of a wall, the free way to the left is near: a child who holds right is taken right.
     const from = { ...parkedKart({ x: 0, z: 8.4, yaw: 0.9 }, FLAT) };
@@ -116,8 +132,8 @@ describe("a nose against something, with only Go held", () => {
   });
 });
 
-/** A child who only ever holds Go, on a free ride for three minutes: the share of the time it stands, and the longest it stands in one place. */
-function onlyGo(world: WorldId): { stands: number; longest: number } {
+/** A child who only ever holds Go, on a free ride for three minutes, with so many pictures a second: the share of the time it stands, and the longest it stands in one place. */
+function onlyGo(world: WorldId, rate = 60): { stands: number; longest: number } {
   const vehicle = vehicleIn(world)!;
   let drive = boardVehicle(waitingVehicle(vehicle, 0), vehicle, 0).state;
   const input = { steer: 0, throttle: 1, brake: 0 } as DriverInput;
@@ -125,13 +141,13 @@ function onlyGo(world: WorldId): { stands: number; longest: number } {
   let stands = 0;
   let longest = 0;
   const seconds = 180;
-  for (let i = 1; i <= seconds * 60; i++) {
-    const now = i / 60;
+  for (let i = 1; i <= seconds * rate; i++) {
+    const now = i / rate;
     drive = tickVehicle(drive, now, input, vehicle).state;
     if (Math.hypot(drive.kart.x - at.x, drive.kart.z - at.z) > 2) {
       longest = Math.max(longest, now - at.since);
       at = { x: drive.kart.x, z: drive.kart.z, since: now };
-    } else if (now - at.since > 1) stands += 1 / 60;
+    } else if (now - at.since > 1) stands += 1 / rate;
   }
   return { stands: stands / seconds, longest: Math.max(longest, seconds - at.since) };
 }
@@ -141,11 +157,13 @@ it("counts scraping along a coast at a crawl as standing", () => {
 });
 
 describe("a small child who never lets go of Go", () => {
-  for (const world of ["canyon", "town", "harbour", "castle", "city"] as const) {
+  for (const world of ["canyon", "town", "harbour", "castle", "city", "funfair"] as const) {
     it(`gets about in ${world}, and never stands anywhere for long`, () => {
-      const { stands, longest } = onlyGo(world);
-      expect(longest).toBeLessThan(6);
-      expect(stands).toBeLessThan(0.3);
+      for (const rate of [60, 50, 30]) {
+        const { stands, longest } = onlyGo(world, rate);
+        expect(longest, `${rate} pictures a second`).toBeLessThan(6);
+        expect(stands, `${rate} pictures a second`).toBeLessThan(0.3);
+      }
     }, 60_000);
   }
 });

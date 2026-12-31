@@ -3,6 +3,7 @@
  * stars, gems, moon towers and stepping stones, trampolines, crystals that
  * sing, animal friends, wandering baby mice and the landmarks they wander to.
  */
+import { ahead } from "../looking";
 import { musicBox } from "../music";
 import { hideGem, jobSpot, propHeightAt } from "../props";
 import type {
@@ -23,7 +24,7 @@ import type {
   TreasureSpec,
 } from "../types";
 import { WORLD } from "./config";
-import { BIG_CRATER, CRATERS, HILLS, PATHS, POOL, SPAWN, STATIONS, type StationId } from "./sites";
+import { BIG_CRATER, CRATERS, HILLS, LANDS, PATHS, POOL, SPAWN, STATIONS, type StationId } from "./sites";
 import { terrainHeight } from "./terrain";
 
 // ---------------------------------------------------------------------------
@@ -287,7 +288,7 @@ const [littleCrater] = CRATERS;
 
 /** The twenty stars of the Stardust Moon. The first one is right in front of Milo's rocket. */
 export const STARS: readonly StarSpec[] = [
-  star("moon-star-rocket", SPAWN.x, SPAWN.z - 7, 1.2, "Right in front of Milo's rocket."),
+  star("moon-star-rocket", ...ahead(LANDS, 7), 1.2, "Right in front of Milo's rocket."),
   trampolineStar("moon-star-trampoline", 0, "High above the trampoline by the rocket."),
   star("moon-star-hill", earthriseHill.x, earthriseHill.z, 1.4, "On top of the little hill, near Mimi's picnic."),
   star("moon-star-south-shore", 6, 72, 1.2, "By the sea of stars, past the trampoline near the rocket."),

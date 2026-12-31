@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PLAYER } from "@/game/config/player";
 import { decibels, loud, loudest, samplesOf } from "@/test/soundMeasure";
-import { AudioManager, SAME_AGAIN_MS, SFX_IDS, SOUND_NAMES, TUNE_AGAIN_MS, type AudioBrowser, type MusicId, type Player, type SfxId } from "./audio";
+import { AGAIN_MS, AudioManager, SAME_AGAIN_MS, SFX_IDS, SOUND_NAMES, type AudioBrowser, type MusicId, type Player, type SfxId } from "./audio";
 import { soundFile, soundUrl } from "./soundFiles";
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -480,7 +480,7 @@ describe("the tunes, which take the most room", () => {
       audio.setMusic("music-snow");
       for (let times = 1; times <= 3; times++) {
         await seen(fail("music-snow"));
-        await vi.advanceTimersByTimeAsync(TUNE_AGAIN_MS - 1);
+        await vi.advanceTimersByTimeAsync(AGAIN_MS - 1);
         expect(reads).toHaveLength(times);
         await vi.advanceTimersByTimeAsync(1);
         expect(reads).toHaveLength(times + 1);
@@ -488,7 +488,7 @@ describe("the tunes, which take the most room", () => {
       log.length = 0;
       await seen(arrive("music-snow"));
       expect(log.at(-1)).toBe("music-snow fade 0 to 0.275 in 1500");
-      await vi.advanceTimersByTimeAsync(10 * TUNE_AGAIN_MS);
+      await vi.advanceTimersByTimeAsync(10 * AGAIN_MS);
       expect(reads).toHaveLength(4);
     });
 
@@ -499,7 +499,7 @@ describe("the tunes, which take the most room", () => {
       await seen(fail("music-snow"));
       audio.setMusic("music-beach");
       await seen(arrive("music-beach"));
-      await vi.advanceTimersByTimeAsync(10 * TUNE_AGAIN_MS);
+      await vi.advanceTimersByTimeAsync(10 * AGAIN_MS);
       expect(reads).toEqual([soundUrl("music-snow"), soundUrl("music-beach")]);
     });
 
@@ -508,12 +508,12 @@ describe("the tunes, which take the most room", () => {
       vi.useFakeTimers();
       audio.setMusic("music-snow");
       await seen(fail("music-snow"));
-      await vi.advanceTimersByTimeAsync(TUNE_AGAIN_MS / 3);
+      await vi.advanceTimersByTimeAsync(AGAIN_MS / 3);
       audio.setMusic("music");
       audio.setMusic("music-snow");
       await seen(fail("music-snow"));
       expect(reads).toHaveLength(2);
-      await vi.advanceTimersByTimeAsync(TUNE_AGAIN_MS - 1);
+      await vi.advanceTimersByTimeAsync(AGAIN_MS - 1);
       expect(reads).toHaveLength(2);
       await vi.advanceTimersByTimeAsync(1);
       expect(reads).toHaveLength(3);
@@ -525,12 +525,12 @@ describe("the tunes, which take the most room", () => {
       audio.setMusic("music-snow");
       await seen(fail("music-snow"));
       audio.applySettings({ music: 0.5, sound: 0.8, musicOn: false, soundOn: true });
-      await vi.advanceTimersByTimeAsync(10 * TUNE_AGAIN_MS);
+      await vi.advanceTimersByTimeAsync(10 * AGAIN_MS);
       expect(reads).toHaveLength(1);
       audio.applySettings({ music: 0.5, sound: 0.8, musicOn: true, soundOn: true });
       expect(reads).toHaveLength(2);
       await seen(fail("music-snow"));
-      await vi.advanceTimersByTimeAsync(TUNE_AGAIN_MS);
+      await vi.advanceTimersByTimeAsync(AGAIN_MS);
       expect(reads).toHaveLength(3);
     });
 
@@ -545,9 +545,73 @@ describe("the tunes, which take the most room", () => {
       await seen(fail(...SHORT_SOUNDS));
       expect(audio.available).toBe(false);
       const asked = reads.length;
-      await vi.advanceTimersByTimeAsync(10 * TUNE_AGAIN_MS);
+      await vi.advanceTimersByTimeAsync(10 * AGAIN_MS);
       expect(reads).toHaveLength(asked);
     });
+  });
+});
+
+describe("an effect that could not be read, with the network gone for a moment", () => {
+  /** All sounds are here but these, which have just turned out not to come. */
+  async function without(...lost: (typeof SOUND_NAMES)[number][]) {
+    const time = { now: 0 };
+    const fake = fakeBrowser();
+    const audio = new AudioManager(fake.browser, () => time.now);
+    audio.load();
+    await fake.fail(...lost);
+    await fake.arrive(...SHORT_SOUNDS.filter((name) => !lost.includes(name)), "music");
+    fake.reads.length = fake.log.length = 0;
+    return { ...fake, audio, time };
+  }
+
+  it("is asked for again when it is wanted a while later, and heard from then on", async () => {
+    const { audio, time, reads, log, arrive } = await without("jump", "star");
+    time.now = AGAIN_MS;
+    audio.play("jump");
+    expect(reads).toEqual([soundUrl("jump")]);
+    await arrive("jump");
+    // It is better left out than heard late.
+    expect(log).toEqual([]);
+    audio.play("jump");
+    expect(log[0]).toBe("jump play");
+    expect(reads).toHaveLength(1);
+  });
+
+  it("is not asked for at every step while the network is gone", async () => {
+    const { audio, time, reads, fail } = await without("step");
+    for (let times = 1; times <= 3; times++) {
+      time.now += AGAIN_MS - 1;
+      audio.play("step");
+      expect(reads).toHaveLength(times - 1);
+      time.now += 1;
+      audio.play("step");
+      audio.play("step");
+      expect(reads).toHaveLength(times);
+      await fail("step");
+    }
+  });
+
+  it("is asked for again too if it is the hum of an engine, or what is heard of a place", async () => {
+    const { audio, time, reads, log, arrive } = await without("engine", "place-water");
+    time.now = AGAIN_MS;
+    audio.setEngine({ rate: 1, volume: 1 });
+    audio.setPlace({ id: "place-water", rate: 1, volume: 1 });
+    expect(reads).toEqual([soundUrl("engine"), soundUrl("place-water")]);
+    await arrive("engine", "place-water");
+    expect(log).toContain("engine play loop");
+    expect(log).toContain("place-water play loop");
+  });
+
+  it("is left alone where no sound can be read at all", async () => {
+    let now = 0;
+    const { browser, reads, fail } = fakeBrowser();
+    const audio = new AudioManager(browser, () => now);
+    audio.load();
+    await fail(...SHORT_SOUNDS, "music");
+    const asked = reads.length;
+    now = 10 * AGAIN_MS;
+    audio.play("jump");
+    expect(reads).toHaveLength(asked);
   });
 });
 

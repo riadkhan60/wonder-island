@@ -6,6 +6,7 @@
  * flags, the singing barrels, the animal friends and the fennec kits.
  */
 import { COMPASS, type CompassPoint } from "../compass";
+import { ahead } from "../looking";
 import { musicBox } from "../music";
 import { hideGem, jobSpot, propHeightAt } from "../props";
 import { bendAt } from "../track";
@@ -37,6 +38,7 @@ import {
   GARAGE,
   HOUSES as HOUSE_SITES,
   HOUSE_RADIUS,
+  LANDS,
   MAILBOX_ROOM,
   JUMP_STRIP,
   OASIS,
@@ -399,7 +401,7 @@ const outerRidge = CANYON_BANKS[1].ridge[0].z;
 
 /** The twenty stars of Turbo Canyon. The first one is right in front of Milo's caravan. */
 export const STARS: readonly StarSpec[] = [
-  star("caravan", SPAWN.x, SPAWN.z - 8, 1.2, "Right in front of Milo's caravan."),
+  star("caravan", ...ahead(LANDS, 8), 1.2, "Right in front of Milo's caravan."),
   tyreStar("tyre-village", 0, "High above the big tire by the caravan."),
   star("podium", firstPlace.x, firstPlace.z, 1.2, "On top of the winners' podium. Hop up!"),
   star("dune-east", dune("dune-south-east").x, dune("dune-south-east").z, 1.2, "On top of the big dune, past the winners' podium."),

@@ -35,7 +35,7 @@ export function leaveBall(state: DriveState, world: BallWorld): { state: DriveSt
 export function tickRoll(state: DriveState, now: number, input: KartInput | null, world: BallWorld): { state: DriveState; events: DriveEvent[] } {
   const dt = now - state.time;
   if (state.mode === "parked" || dt <= 0) return { state: { ...state, time: now }, events: [] };
-  const moved = stepBall(state.kart, state.mode === "driving" && input ? input : HOLD, dt, world);
+  const moved = stepBall(state.kart, state.mode === "driving" && input ? input : HOLD, dt, world, true);
   const events: DriveEvent[] = moved.events.map((event) => ({ type: "kart", event }));
   const on: DriveState = { ...state, kart: moved.kart, time: now };
   if (state.mode === "stopping" && atRest(moved.kart)) return { state: steppedDown(on, world, events), events };

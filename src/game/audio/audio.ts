@@ -737,8 +737,8 @@ const QUIET = { level: 0.4, ms: 600 } as const;
 const SAID = { level: 0.7, down: 200, up: 600 } as const;
 const MUSIC_FADE_MS = 1500;
 
-/** How long after a tune could not be read it is asked for again, in milliseconds. */
-export const TUNE_AGAIN_MS = 15_000;
+/** How long after a sound could not be read it is asked for again, in milliseconds: a tune by itself, and any other the next time it is wanted. */
+export const AGAIN_MS = 15_000;
 
 export interface AudioSettings {
   music: number;
@@ -836,6 +836,8 @@ export class AudioManager {
   private queue: SoundName[] = [];
   /** What is heard on the island where Milo is, or is on his way to. */
   private nearby: readonly SoundName[] = [];
+  /** When each of the short sounds turned out not to come, of those that could not be read. */
+  private missed = new Map<SoundName, number>();
   /** Asks again for a tune that could not be read. */
   private again: ReturnType<typeof setTimeout> | undefined;
   private prepared = false;
@@ -1021,13 +1023,20 @@ export class AudioManager {
       else {
         this.announce();
         if (name === this.tune) this.readTuneLater();
+        else if (!isMusic(name)) this.missed.set(name, this.clock());
       }
     });
   }
 
-  /** Asks for this one there and then, if it has not been asked for yet: it would be heard now. Its turn in the row then passes without it. */
+  /** Asks for this one there and then, if it has not been asked for yet: it would be heard now. Its turn in the row then passes without it. And one that could not be read a while ago is asked for once more. */
   private askNow(name: SoundName): void {
-    if (this.queue.includes(name)) this.read(name, true);
+    if (this.queue.includes(name) || this.isMissing(name)) this.read(name, true);
+  }
+
+  /** Whether it could not be read, long enough ago for the network to be back. Where not one sound could be read, asking again will not change it. */
+  private isMissing(name: SoundName): boolean {
+    const since = this.missed.get(name);
+    return since !== undefined && this.data.size > 0 && this.clock() - since >= AGAIN_MS;
   }
 
   /** Lets these come next, of those that have not been asked for yet. */
@@ -1063,7 +1072,7 @@ export class AudioManager {
     clearTimeout(this.again);
     this.again = setTimeout(() => {
       if (this.available) this.readTune();
-    }, TUNE_AGAIN_MS);
+    }, AGAIN_MS);
   }
 
   private hold(name: SoundName, data: string): void {

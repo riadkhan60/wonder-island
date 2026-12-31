@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { PLAYER, viewAngle } from "@/game/config/player";
 import { orbit } from "@/game/logic/cameraGlide";
+import { ERRAND } from "@/game/logic/errand";
 import { talkShot } from "@/game/logic/talkShot";
 import { ALL_WORLDS } from "@/game/world/worlds";
 import type { NpcSpec } from "@/game/world/types";
@@ -18,8 +21,8 @@ const SCREENS = [
 
 const FRIENDS: readonly NpcSpec[] = ALL_WORLDS.flatMap((world) => world.npcs);
 
-/** Milo as he stands and talks, in one piece: what may stand in front of a friend. */
-function milo(): THREE.Group {
+/** Milo as he stands and talks, his head turned so far towards the child: what may stand in front of a friend. */
+function milo(look: number): THREE.Group {
   const parts = getMiloParts();
   const material = new THREE.MeshBasicMaterial();
   const group = new THREE.Group();
@@ -31,6 +34,7 @@ function milo(): THREE.Group {
   };
   add(parts.torso, [0, 0, 0]);
   const head = add(parts.head, MILO_RIG.neck);
+  head.rotation.y = -look;
   add(parts.ear, MILO_RIG.earLeft, head);
   add(parts.ear, MILO_RIG.earRight, head);
   return group;
@@ -46,9 +50,9 @@ function talk(npc: NpcSpec, screen: (typeof SCREENS)[number], apart: number) {
   const friend = new THREE.Group().add(body);
   friend.position.y = model.lift;
   friend.rotation.y = shot.turn;
-  const bunny = milo();
+  const bunny = milo(shot.look);
   bunny.position.z = apart;
-  bunny.rotation.y = Math.PI - shot.turn;
+  bunny.rotation.y = Math.PI - shot.milo;
 
   // Milo looks from +z towards the friend, and the camera has gone round to one side of him.
   const at = orbit({ x: 0, y: shot.up, z: apart * (1 - shot.along) }, Math.PI + shot.side, shot.down, shot.far, { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0 });
@@ -65,7 +69,7 @@ function talk(npc: NpcSpec, screen: (typeof SCREENS)[number], apart: number) {
     const [x, y, z] = model.rig.eyes;
     return friend.localToWorld(new THREE.Vector3(x + side * half * 0.72, y, z + max.z));
   });
-  return { model, friend, bunny, camera, eyes };
+  return { model, friend, bunny, camera, eyes, shot };
 }
 
 /** Whether something stands between the camera and a place. */
@@ -102,6 +106,30 @@ describe("a talk with each of the friends", () => {
       }),
     );
     expect(unseen).toEqual([]);
+  });
+
+  it("shows Milo's face too, and not the back of his head, however far behind him a narrow screen has the camera go", () => {
+    const narrow = [...SCREENS, { name: "a tall phone", wide: 360, high: 780, card: 0.36 }, { name: "a tablet held upright", wide: 768, high: 1024, card: 0.3 }] as const;
+    // Where a touch on a friend has him stop, as well.
+    const away = FRIENDS.flatMap((npc) =>
+      narrow.flatMap((screen) =>
+        [...distances(npc), ERRAND.near.friend].flatMap((apart) => {
+          const { shot } = talk(npc, screen as (typeof SCREENS)[number], apart);
+          // How far his nose is from pointing straight away from the child: past a right angle, his eye and his nose show.
+          const nose = THREE.MathUtils.radToDeg(shot.side + shot.milo + shot.look);
+          return nose >= 100 ? [] : [`${npc.id}, ${apart.toFixed(2)} m, ${screen.name}: ${nose.toFixed(0)}`];
+        }),
+      ),
+    );
+    expect(away).toEqual([]);
+  });
+
+  it("has Milo turn as far as that, and his head too", () => {
+    const text = (file: string) => readFileSync(join(__dirname, "..", file), "utf8");
+    expect(text("camera/CameraRig.tsx")).toContain("runtime.talkMilo = turns * talk.milo;");
+    expect(text("camera/CameraRig.tsx")).toContain("runtime.talkLook = turns * talk.look;");
+    expect(text("characters/Player.tsx")).toMatch(/face = .* - runtime\.talkMilo;/);
+    expect(text("characters/Milo.tsx")).toMatch(/head\.current\.rotation\.y = .* - a\.look/);
   });
 
   it("shows them whole, from their feet over the card to the top of their heads", () => {

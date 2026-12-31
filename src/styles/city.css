@@ -378,6 +378,8 @@
   @media (min-aspect-ratio: 1/1) {
     .activity[data-bench] {
       --city-column: clamp(15rem, 36vw, 24rem);
+      /* What the friend's face and the longest words in one piece ("4 rows of") need of it. */
+      --city-words: 17rem;
 
       &::before {
         content: "";
@@ -404,6 +406,11 @@
         margin-inline: 0;
       }
 
+      /* What is asked for, drawn, has what they leave. */
+      .task__picture > .picture__wide {
+        max-inline-size: calc(var(--city-column) - var(--city-words));
+      }
+
       .said span {
         margin-inline: 0;
         border-radius: 1.4rem;
@@ -425,6 +432,7 @@
         position: absolute;
         inset-inline-start: var(--safe-left);
         inset-block-start: calc(var(--safe-top) + 16rem);
+        flex-wrap: wrap;
         max-inline-size: var(--city-column);
         justify-content: flex-start;
       }
@@ -458,6 +466,7 @@
     .activity[data-bench] {
       --city-size: 3.5rem;
       --city-card: 3.1rem;
+      --city-words: 11.55rem;
 
       .btn.city-btn {
         --drop: 5px;

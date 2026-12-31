@@ -76,7 +76,7 @@ export interface CastleCard {
 }
 
 /** Domino's two buttons that can light up. */
-export type Rein = "go" | "jump";
+export type Rein = "go" | "jump" | "left" | "right";
 
 export interface CastleView {
   pad: CastlePad;
@@ -285,11 +285,14 @@ function cardOf(game: Exclude<CastleActivity, { id: "galloping" }>): Card | null
   }
 }
 
-/** The word that Domino is waiting for: to jump what is coming, or to go when she stands and he has been told how. */
+/** What Domino is waiting for: to jump what is coming, to go when she stands and he has been told how, or, for one who has lost the way, to be steered. */
 function reinOf(game: CastleActivity): Rein | null {
-  if (game.id === "galloping") return jumpNow(game.state) ? "jump" : game.state.waiting && game.state.phase === "race" ? "go" : null;
-  if (game.id !== "reading") return null;
-  return orderJumpNow(game.state) ? "jump" : orderGoNow(game.state) ? "go" : null;
+  if (game.id !== "galloping" && game.id !== "reading") return null;
+  const [jump, go] = game.id === "galloping" ? [jumpNow(game.state), game.state.waiting && game.state.phase === "race"] : [orderJumpNow(game.state), orderGoNow(game.state)];
+  if (jump) return "jump";
+  if (go) return "go";
+  const { shown } = game.state;
+  return shown === "on" ? null : shown;
 }
 
 /** What one of the castle's games shows on the screen right now, or null for the games of other worlds. `voice` is whether the game can speak. */

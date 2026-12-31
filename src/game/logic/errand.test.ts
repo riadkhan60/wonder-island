@@ -1,6 +1,7 @@
 /** Milo walks by himself to what a child has touched. */
 import { describe, expect, it } from "vitest";
-import { ERRAND, errandStep, setOut, type Errand } from "./errand";
+import { ALL_WORLDS } from "@/game/world/worlds";
+import { ERRAND, errandStep, missedBy, setOut, tellsHint, whatComes, type Errand, type Missed } from "./errand";
 
 interface Post {
   x: number;
@@ -93,5 +94,76 @@ describe("an errand", () => {
     const errand = setOut({ kind: "star", id: "s", x: 0, z: 500 });
     walk(errand, { x: 0, z: 0 }, [], 200);
     expect(errand.state).toBe("given-up");
+  });
+});
+
+describe("what comes at the end of an errand", () => {
+  const arrived = (kind: Errand["kind"], id: string, state: Errand["state"] = "there"): Errand => ({ ...setOut({ kind, id, x: 0, z: 0 }), state });
+  const nobody = { nearbyNpc: null, nearBalloon: false, action: null } as const;
+
+  it("is the talk with the friend he was sent to, and the card of the balloon", () => {
+    expect(whatComes(arrived("friend", "olive"), { ...nobody, nearbyNpc: "olive", action: "talk" }, 0)).toBe("begin");
+    expect(whatComes(arrived("balloon", "balloon"), { ...nobody, nearBalloon: true, action: "balloon" }, 0)).toBe("begin");
+  });
+
+  it("is waited for only as long as it is not known who is beside him", () => {
+    for (const errand of [arrived("friend", "olive"), arrived("balloon", "balloon")]) {
+      expect(whatComes(errand, nobody, 0), errand.kind).toBe("wait");
+      expect(whatComes(errand, nobody, 60), errand.kind).toBe("over");
+      expect(whatComes({ ...errand, state: "given-up" }, nobody, 0), errand.kind).toBe("over");
+    }
+  });
+
+  it("is nothing with somebody else, where the button is for something else, or at a star, which notices him by itself", () => {
+    expect(whatComes(arrived("friend", "olive"), { ...nobody, nearbyNpc: "dottie", action: "talk" }, 0)).toBe("over");
+    expect(whatComes(arrived("balloon", "balloon"), { ...nobody, nearbyNpc: "olive", nearBalloon: true, action: "talk" }, 0)).toBe("over");
+    expect(whatComes(arrived("star", "s"), { ...nobody, nearBalloon: true, action: "balloon" }, 0)).toBe("over");
+  });
+
+  it("finds him near enough to the balloon on every island", () => {
+    for (const { id, balloon } of ALL_WORLDS) expect(balloon.radius, id).toBeGreaterThan(ERRAND.near.balloon + 0.4);
+  });
+});
+
+describe("a star he was sent to and does not get", () => {
+  const under = { x: 3, z: 14, grounded: true };
+  const free = { has: false, busy: false };
+  const missed = () => missedBy({ kind: "star", id: "s" }, under)!;
+  /** What comes, and after how many seconds. */
+  const wait = (star: Missed, at: typeof under, now: typeof free, most = 10) => {
+    for (let time = 0; time < most; time += 0.1) {
+      const comes = tellsHint(star, at, now, 0.1);
+      if (comes !== "wait") return { comes, time };
+    }
+    return { comes: "wait", time: most };
+  };
+
+  it("has its hint told once he has stood under it for a moment", () => {
+    const { comes, time } = wait(missed(), under, free);
+    expect(comes).toBe("tell");
+    expect(time).toBeGreaterThan(1);
+    expect(time).toBeLessThan(3);
+  });
+
+  it("is not told about while he is in the air: he may be on his way up to it from something bouncy", () => {
+    const star = missed();
+    expect(wait(star, { ...under, grounded: false }, free).comes).toBe("wait");
+    expect(tellsHint(star, { ...under, grounded: false }, { ...free, has: true }, 0.1)).toBe("over");
+  });
+
+  it("is let be when he has got it, when the child has gone on, or when something else has begun", () => {
+    expect(wait(missed(), under, { ...free, has: true })).toEqual({ comes: "over", time: 0 });
+    expect(wait(missed(), under, { ...free, busy: true })).toEqual({ comes: "over", time: 0 });
+    expect(wait(missed(), { ...under, x: under.x + 2 }, free)).toEqual({ comes: "over", time: 0 });
+    // A small step aside is not going on.
+    expect(wait(missed(), { ...under, x: under.x + 0.5 }, free).comes).toBe("tell");
+  });
+
+  it("is never a friend, a little one or the balloon", () => {
+    for (const kind of ["friend", "little", "balloon", "milo"] as const) expect(missedBy({ kind, id: "x" }, under), kind).toBeNull();
+  });
+
+  it("has a hint on every island", () => {
+    for (const { id, stars } of ALL_WORLDS) for (const star of stars) expect(star.hint.length, `${id} ${star.id}`).toBeGreaterThan(10);
   });
 });

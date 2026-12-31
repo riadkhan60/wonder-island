@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { CAMERA } from "@/game/config/player";
 import { angleDelta } from "@/game/core/math";
+import { orbit, type Shot } from "@/game/logic/cameraGlide";
+import { looksOver } from "@/game/logic/followShot";
 import { LANDMARKS } from "@/game/world/airfield/layout";
 import { HANGAR, HANGARS } from "@/game/world/airfield/sites";
 import type { Point3 } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
+import { SCREENS, seen } from "@/test/screen";
 import { GUEST_WORLDS, type GuestWorld } from "./cast";
-import { PARTY, askForPhoto, closeAlbum, landsAt, newParty, tickParty, type PartyState } from "./party";
-import { CLOUD_ROOM, cloudAt, guestAt, leapsAt, type Whereabouts } from "./partyMoves";
+import { PARTY, askForPhoto, closeAlbum, landsAt, newParty, partyShot, tickParty, type PartyState } from "./party";
+import { CLOUD_ROOM, cloudAt, guestAt, leapsAt, stopOf, type Whereabouts } from "./partyMoves";
 import { FAMILY_PLACES, GUESTS, PARTY_START, PARTY_WORLD } from "./partyPlaces";
 import { GREAT_CLOUD, PHOTO_PLACES } from "./photo";
 
@@ -61,19 +65,48 @@ describe("the clouds at the party", () => {
     }
   });
 
-  it("each comes low over its family's place, lets everybody off and goes back to where it was", () => {
+  it("each comes low over its family's place, or a little further on, lets everybody off and goes back to where it was", () => {
     for (const world of GUEST_WORLDS) {
       const waits = cloudAt(partyAt(0), world, cloud());
       const there = cloudAt(partyAt(PARTY.over, { [world]: 0 }), world, cloud());
-      expect(flat(there, FAMILY_PLACES[world]), world).toBeLessThan(0.6);
+      expect(flat(there, stopOf(world)), world).toBeLessThan(0.6);
+      expect(flat(stopOf(world), FAMILY_PLACES[world]), world).toBeLessThan(14);
       expect(there.y - ground, world).toBeGreaterThan(CLOUD_ROOM.under + 2.2);
       expect(there.y - ground, world).toBeLessThan(8);
+      // With its face to the child who looks on from behind Milo.
+      expect(Math.abs(angleDelta(there.yaw, Math.atan2(PARTY_START.x - there.x, PARTY_START.z + 11 - there.z))), world).toBeLessThan(0.1);
       // It stays until the last one is off.
       const last = Math.max(...GUESTS.filter((guest) => guest.who.world === world).map((guest) => landsAt(partyAt(0, { [world]: 0 }), guest) ?? NaN));
-      expect(flat(cloudAt(partyAt(last - PARTY.hop, { [world]: 0 }), world, cloud()), FAMILY_PLACES[world]), world).toBeLessThan(0.6);
+      expect(flat(cloudAt(partyAt(last - PARTY.hop, { [world]: 0 }), world, cloud()), stopOf(world)), world).toBeLessThan(0.6);
       const back = cloudAt(partyAt(last + 5, { [world]: 0 }), world, cloud());
       expect(flat(back, waits), world).toBeLessThan(1.5);
       expect(Math.abs(back.y - waits.y), world).toBeLessThan(1);
+    }
+  });
+
+  it("none of them comes between the camera and the party as Milo has just landed, whichever family is ready first", () => {
+    const under = cloud();
+    for (const [width, height] of SCREENS) {
+      const aspect = width / height;
+      // Behind Milo where he lands, and all of the party as he comes.
+      const far = aspect < 1 ? CAMERA.portraitDistance : CAMERA.distance;
+      const behind = orbit({ ...PARTY_START, y: ground + CAMERA.targetHeight }, PARTY_START.yaw, PARTY_WORLD.cameraPitch!, far, {} as Shot);
+      behind.lookY += looksOver(aspect, far);
+      for (const shot of [behind, ...[0, PARTY.arrives.least, PARTY.arrives.most].map((now) => partyShot(partyAt(now), aspect)!)]) {
+        for (const world of GUEST_WORLDS) {
+          for (let now = 0; now < 12; now += 0.1) {
+            cloudAt(partyAt(now, { [world]: 0 }), world, under);
+            for (let turn = 0; turn < 16; turn++) {
+              const [x, z] = [under.x + Math.cos((turn * Math.PI) / 8) * (CLOUD_ROOM.wide - 1), under.z + Math.sin((turn * Math.PI) / 8) * (CLOUD_ROOM.wide - 1)];
+              for (const up of [-1.3, 0, 2]) {
+                const at = { x, y: under.y + up, z };
+                const point = seen(at, shot, aspect);
+                if (point.far > 0 && Math.abs(point.x) < 1 && Math.abs(point.y) < 1) expect(apart(at, shot), `${world} after ${now.toFixed(1)} s at ${width}x${height}`).toBeGreaterThan(14);
+              }
+            }
+          }
+        }
+      }
     }
   });
 

@@ -124,6 +124,8 @@ describe("the cards with pictures", () => {
       const free = stick(wide, high) - top(wide, high, "parcel") - tall - words(wide, high, "parcel");
       if (free < -1) wrong.push(`${rows} on ${wide}x${high}: ${free.toFixed(0)}`);
       expect(size).toBeGreaterThanOrEqual(16);
+      // Without a face the words begin beside the small speaker in the corner, not under it: it reaches 17.6 px into the card.
+      if (faceless) expect(side + px(rules['.clue[data-clue="name"] .say-again ~ .clue__ask']?.["padding-inline-start"] ?? "0px"), `${wide}x${high}`).toBeGreaterThan(17.6 + 2);
     }
     expect(wrong).toEqual([]);
   });

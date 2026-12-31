@@ -96,5 +96,4 @@ export const AIRFIELD_LOOK: WorldLook = {
   blobShadow: "#24503a",
   shadeSpots,
   paintGround,
-  plainGround: true,
 };

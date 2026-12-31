@@ -7,7 +7,7 @@
 import { smoothstep } from "@/game/core/math";
 
 /** How near and how far behind it goes, in metres, how long from one coming up to the next, in seconds, and how far before the line it stays back. */
-export const CLOSE = { near: 2, far: 10, every: 16, line: 60, stays: 6, firm: 0.5, keeps: 4 } as const;
+export const CLOSE = { near: 2, far: 10, every: 16, line: 100, stays: 6, firm: 0.5, keeps: 4 } as const;
 
 /** Which of those behind is the quickest just now: its place in the list, or -1 if nobody is. */
 export function closest(own: number, others: readonly number[]): number {

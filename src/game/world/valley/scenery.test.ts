@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { QUALITY_PRESETS } from "@/game/config/quality";
 import { coversMat } from "../matView";
 import { WORLD } from "./config";
 import {
@@ -230,6 +231,23 @@ describe("valley scenery", () => {
       const gardens = rocks.filter((rock) => rock.scale === 0.38 && close(ferns, rock).length >= 3 && close(flowers, rock).length >= 3 && close(tufts, rock).length >= 1);
       expect(gardens.length, `seed ${seed}`).toBeGreaterThanOrEqual(6);
       for (const garden of gardens) expect(pathDistance(garden.x, garden.z), `seed ${seed}`).toBeLessThan(6);
+    }
+  });
+
+  it("draws every one of those gardens whole on Low and Medium too, where a phone starts", () => {
+    for (const { tier, decorDensity } of Object.values(QUALITY_PRESETS)) {
+      const drawn = <T,>(things: readonly T[]) => things.slice(0, Math.round(things.length * decorDensity));
+      const pebbles = scenery.rocks.filter((rock) => !rock.solid);
+      const middles = pebbles.filter((rock) => rock.scale === 0.38);
+      expect(middles.length).toBeGreaterThanOrEqual(8);
+      for (const stone of middles) {
+        const near = (things: readonly { x: number; z: number }[]) => drawn(things).filter((thing) => apart(thing, stone) < 2.4).length;
+        const what = `${tier}: the garden at ${stone.x.toFixed(1)}, ${stone.z.toFixed(1)}`;
+        expect(drawn(pebbles), what).toContain(stone);
+        expect(near(scenery.ferns), what).toBeGreaterThanOrEqual(3);
+        expect(near(scenery.flowers), what).toBeGreaterThanOrEqual(3);
+        expect(near(scenery.tufts), what).toBeGreaterThanOrEqual(1);
+      }
     }
   });
 

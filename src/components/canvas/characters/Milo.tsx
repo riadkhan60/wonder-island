@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { angleDelta, clamp, dampAngle, expDamp, lerp, smoothstep } from "@/game/core/math";
+import { TALK } from "@/game/logic/talkShot";
 import { gameEvents } from "@/game/state/events";
 import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { carried, runtime } from "@/game/state/runtime";
@@ -74,6 +75,8 @@ export function Milo() {
     swim: 0,
     /** 0 without his parachute .. 1 hanging under it. */
     chute: 0,
+    /** How far his head is turned to the child while he talks with a friend, in radians: to his right above 0. */
+    look: 0,
     cheerAt: -10,
     blinkAt: 1.5,
   });
@@ -267,9 +270,11 @@ export function Milo() {
     body.current.rotation.z = lerp(lift * 0.045 * a.move, hp.tilt, w) - g.roll;
     body.current.scale.set(scaleXZ, scaleY, scaleXZ);
 
-    // --- Head: stays level, and looks around when Milo has nothing to do ---
+    // --- Head: stays level, and looks around when Milo has nothing to do; in a talk it is partly turned to the child, and the more it is, the less it looks around ---
+    a.look = expDamp(a.look, runtime.talkLook, 6, dt);
+    const about = 1 - Math.abs(a.look) / TALK.look;
     head.current.rotation.x = lerp(-lean * HEAD_STEADY + Math.sin(t * 0.9) * 0.03 * idle - cheerArc * 0.18, hp.headPitch, w) + g.nod;
-    head.current.rotation.y = lerp(Math.sin(t * 0.37) * 0.28 * idle * (1 - air), hp.headTurn, w) + g.look;
+    head.current.rotation.y = lerp(Math.sin(t * 0.37) * 0.28 * idle * about * (1 - air) - a.look, hp.headTurn, w) + g.look;
     head.current.rotation.z = Math.sin(t * 0.61 + 1) * 0.045 * idle * (1 - w) - g.cock;
 
     // --- Eyes: blink now and then, and squint happily while cheering ---

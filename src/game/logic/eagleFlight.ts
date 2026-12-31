@@ -19,6 +19,7 @@
  */
 import { createRng } from "@/game/core/rng";
 import type { CueLevel } from "./sledRace";
+import { CALL_SOON, againAfter } from "./waiting";
 
 export type Want = "high" | "low" | "over" | "under";
 
@@ -75,9 +76,8 @@ export const FLIGHT = {
   passZone: 3,
   /** How far off the middle of the loop counts as having chosen. */
   decided: 0.35,
-  /** Where she asks again of a child steering the other way, and how often while she hovers. */
+  /** Where she asks again of a child steering the other way. */
   remindAhead: 12,
-  remindEvery: 3.5,
 } as const;
 
 /** `from` moved towards `to` by at most `most`. */
@@ -117,6 +117,8 @@ export interface FlightState {
   calledPass: number;
   remindedPass: number;
   remindedAt: number;
+  /** How often she has asked again while she hovers there. */
+  reminds: number;
   hoveredPass: number;
   lockPass: number;
   lockSide: -1 | 0 | 1;
@@ -196,6 +198,7 @@ export function startFlight(round: number, seed: number, now: number, course: Fl
     calledPass: -1,
     remindedPass: -1,
     remindedAt: -Infinity,
+    reminds: 0,
     hoveredPass: -1,
     lockPass: -1,
     lockSide: 0,
@@ -249,6 +252,9 @@ export function upcomingSite(state: FlightState, course: FlightCourse): { index:
   }
   return null;
 }
+
+/** Whether the way is shown to a child who has let her hover for a while, in whichever round: once she has asked again twice. */
+export const wayShown = (state: Pick<FlightState, "hoveredPass" | "reminds">, pass: number): boolean => state.hoveredPass === pass && state.reminds >= 2;
 
 /** Whether Skye has said which way to go at the place ahead, and is not past it yet. */
 export function asksTheWay(state: Pick<FlightState, "calledPass" | "nextPass">): boolean {
@@ -328,9 +334,11 @@ function step(state: FlightState, t: number, dt: number, steer: number, course: 
     if (s.hoveredPass !== up!.pass) {
       s.hoveredPass = up!.pass;
       s.remindedAt = t;
+      s.reminds = 0;
       events.push({ type: "hover", site: up!.index, want: s.wants[up!.index] });
-    } else if (t - s.remindedAt >= FLIGHT.remindEvery) {
+    } else if (t - s.remindedAt >= (s.reminds === 0 ? CALL_SOON : againAfter(s.reminds))) {
       s.remindedAt = t;
+      s.reminds++;
       events.push({ type: "remind", site: up!.index, want: s.wants[up!.index] });
     }
   }

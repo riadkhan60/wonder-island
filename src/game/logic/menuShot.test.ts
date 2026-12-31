@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ALL_WORLDS } from "@/game/world/worlds";
+import { STANDING } from "@/game/world/airfield/layout";
+import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
 import { MENU_FOCUS, createMenuShot, menuShot } from "./menuShot";
 
 const LANDSCAPE = 16 / 9;
@@ -81,6 +82,21 @@ describe("menuShot", () => {
           const shot = menuShot(createMenuShot(), time, aspect, false, world.menuFocus, world.menuHeight);
           const ground = Math.max(world.terrainHeight(shot.position.x, shot.position.z), world.config.seaLevel);
           expect(shot.position.y - ground, `${world.id} at ${time}s`).toBeGreaterThan(3);
+        }
+      }
+    }
+  });
+
+  it("has the airfield's tower, its mast and its other tall things in the picture, and none of them right before the camera", () => {
+    const { menuFocus, menuHeight } = getWorld("airfield");
+    for (const aspect of [LANDSCAPE, PORTRAIT]) {
+      for (let time = 0; time < 210; time++) {
+        const { position, look } = menuShot(createMenuShot(), time, aspect, false, menuFocus, menuHeight);
+        for (const { x, z, radius, height } of STANDING) {
+          const ahead = (x - position.x) * (look.x - position.x) + (z - position.z) * (look.z - position.z) > 0;
+          const down = Math.max(0, position.y - getWorld("airfield").terrainHeight(x, z) - height);
+          const gap = Math.hypot(x - position.x, z - position.z, down) - radius;
+          if (ahead) expect(gap, `${x}, ${z} at ${time} s`).toBeGreaterThan(12);
         }
       }
     }

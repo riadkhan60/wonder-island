@@ -8,10 +8,9 @@
  * and a tally board.
  */
 import { HARBOUR_GAMES, type WorldDef } from "../types";
-import { looking } from "../looking";
 import { WORLD } from "./config";
 import { BALLOON, BRIDGES, CHIMES, GEMS, HOME, LIFE_RINGS, MUSIC_BOX, NETS, NPCS, PUFFLINGS, PUFFLING_BEDS, SIGNPOST, STARS, STEPS } from "./layout";
-import { SPAWN } from "./sites";
+import { LANDS } from "./sites";
 import { coastRadius, pathDistance, terrainHeight } from "./terrain";
 
 export const HARBOUR: WorldDef = {
@@ -20,8 +19,7 @@ export const HARBOUR: WorldDef = {
   unlockStars: 165,
   config: WORLD,
   ground: "grass",
-  // Towards Lottie.
-  spawn: looking(SPAWN, 14),
+  spawn: LANDS,
   terrainHeight,
   pathDistance,
   coastRadius,

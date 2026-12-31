@@ -233,10 +233,14 @@ export interface KeyboardHandlers {
 
 type KeyboardSource = Pick<EventTarget, "addEventListener" | "removeEventListener">;
 
+/** A browser presses a button anew with every repeat of Enter. Somebody who holds the key down means one press. */
+const pressesAgain = ({ code, repeat }: KeyboardEvent): boolean => repeat && (code === "Enter" || code === "NumpadEnter");
+
 /** Wires the keyboard to the input state. Returns a cleanup function. */
 export function bindKeyboard(handlers: KeyboardHandlers, source: KeyboardSource = window): () => void {
   const onKeyDown = (raw: Event) => {
     const event = raw as KeyboardEvent;
+    if (pressesAgain(event)) event.preventDefault();
     const press: KeyPress = {
       code: event.code,
       repeat: event.repeat,

@@ -5,10 +5,13 @@
  * ground (`terrain.ts`) is shaped round them and `layout.ts` puts things on
  * them. North is -z.
  */
+import { looking } from "../looking";
 import type { Point2 } from "../types";
 
 /** Milo starts at the south end of the harbour lane, looking up it towards the water. */
 export const SPAWN = { x: 0, z: 61, yaw: Math.PI } as const;
+/** And how: his first look is towards Lottie. */
+export const LANDS = looking(SPAWN, 14);
 
 /** The bay: a rectangle with rounded corners, given by its middle, how far it goes each way, and how round its corners are. */
 export const BAY = { x: 0, z: -15, halfX: 44, halfZ: 39, corner: 12 } as const;

@@ -549,11 +549,12 @@ describe.each(ALL_WORLDS.map((world) => [world.name, world] as const))("%s", (_n
     });
 
     it("puts the first star straight ahead of the spawn point, within a short walk", () => {
-      const first = stars[0];
-      expect(Math.abs(first.x - spawn.x)).toBeLessThan(0.5);
-      // Milo faces north (-z), so "ahead" means a smaller z.
-      expect(spawn.z - first.z).toBeGreaterThan(3);
-      expect(spawn.z - first.z).toBeLessThan(10);
+      const [dx, dz] = [stars[0].x - spawn.x, stars[0].z - spawn.z];
+      // Ahead is where he looks as he lands: firstStar.test.ts walks there.
+      const [forwards, aside] = [dx * Math.sin(spawn.yaw) + dz * Math.cos(spawn.yaw), dx * Math.cos(spawn.yaw) - dz * Math.sin(spawn.yaw)];
+      expect(Math.abs(aside)).toBeLessThan(0.1);
+      expect(forwards).toBeGreaterThan(3);
+      expect(forwards).toBeLessThan(10);
     });
 
     it("keeps every star above walkable ground, never out at sea", () => {

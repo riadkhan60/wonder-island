@@ -38,7 +38,7 @@ describe("Loop Line Race", () => {
     }
   });
 
-  it("waits for the child to pull Go before anyone sets off", () => {
+  it("waits for the child to press Go before anyone sets off", () => {
     const { s, types } = race(1, () => NOTHING, 20);
     expect(s.phase).toBe("ready");
     expect(s.rivals.map((r) => r.run)).toEqual(RACE.rivals.map((r) => r.ahead));
@@ -108,7 +108,7 @@ describe("Loop Line Race", () => {
 
   it("has a cousin puffing along close behind whoever leads in the first round, and now and then beside him, but never past him at the end", () => {
     for (const driver of [careful, (() => GO) as Driver]) {
-      let [led, near, beside] = [0, 0, 0];
+      let [led, near, beside, last, home] = [0, 0, 0, Infinity, Infinity];
       const { s } = race(1, (x) => {
         // From half a lap on, wherever he is in front.
         if (x.phase === "race" && x.place === 1 && x.run > INNER_LOOP.length / 2) {
@@ -116,6 +116,9 @@ describe("Loop Line Race", () => {
           const back = Math.min(...x.rivals.map((r) => x.run - r.run));
           if (back < 12) near++;
           if (back < 2.5) beside++;
+          const left = x.need * INNER_LOOP.length - x.run;
+          if (left < 60) last = Math.min(last, back);
+          if (left < 15) home = Math.min(home, back);
         }
         return driver(x);
       });
@@ -123,6 +126,10 @@ describe("Loop Line Race", () => {
       expect(near / led).toBeGreaterThan(0.75);
       expect(beside).toBeGreaterThan(15);
       expect(beside / led).toBeLessThan(0.4);
+      // The last stretch is his, even where he takes its bend too fast and slows right down for that.
+      expect(last).toBeGreaterThan(0.5);
+      expect(home).toBeGreaterThan(4.5);
+      expect(home).toBeLessThan(40);
     }
   });
 

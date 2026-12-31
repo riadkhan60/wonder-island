@@ -30,7 +30,7 @@ import { DIGGING, digGlow } from "./diggerDig";
 import { fairWords } from "./fairWords";
 import type { SkyKind, Want } from "./eagleFlight";
 import { harbourWords } from "./harbourWords";
-import { SKITTLES, choiceLook } from "./kartSkittles";
+import { SKITTLES, choiceLook, skittlesGlow } from "./kartSkittles";
 import type { Bell } from "./lambRoundUp";
 import { gardenWords } from "./gardenGameWords";
 import { castleStands, castleWords } from "./castleWords";
@@ -57,6 +57,8 @@ export interface ActionWords {
   line: string;
   /** As it is read aloud, where that is not simply what is written: a sum written in signs is said in words. */
   say?: string;
+  /** What a child who goes quiet after it is told, where that is something else. */
+  again?: string;
   tone: WordsTone;
 }
 
@@ -204,7 +206,7 @@ export function jumpAskLine(label: number, by: number): string {
 /** A turn on the compass, said. Half a turn comes to the same point either way round, so the way is left out. */
 function turnWords(turn: Turn): string {
   if (turn.quarters === 2) return "a half turn";
-  return `a ${turn.quarters === 1 ? "quarter" : "three-quarter"} turn ${turn.clockwise ? "clockwise" : "anticlockwise"}`;
+  return `a ${turn.quarters === 1 ? "quarter" : "three-quarter"} turn ${turn.clockwise ? "clockwise" : "counterclockwise"}`;
 }
 
 /** Humphrey's words for a parcel: the house it is for, or in the last round the turn that leads to it. */
@@ -535,6 +537,7 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
           return { line: lit ? "Look for the glowing number!" : sizeHint(event.chosen, state.sum.answer), tone: "oops" };
         }
         case "glow":
+          if (skittlesGlow(state)) return { line: "Hold Go to drive!", tone: "help" };
           return state.slips < SKITTLES.glowAfter ? { line: "Look for the glowing number!", tone: "help" } : null;
         case "spare":
           if (event.left === 0) return { line: "Every skittle down! Hooray!", tone: "good" };

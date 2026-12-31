@@ -25,7 +25,37 @@ describe("the settings", () => {
       // Each slider beside its switch, so that music and sounds are one row together.
       expect(rules[".settings .setting--volume"]["grid-template-columns"]).toBe("auto auto auto 1fr");
     }
-    for (const [wide, high] of [[640, 300], [390, 664], [1280, 720], [768, 1024]]) expect(rulesAt(SHEETS, wide, high)[".settings"], `${wide} × ${high}`).toBeUndefined();
+    for (const [wide, high] of [[568, 320], [390, 664], [1280, 720], [768, 1024]]) expect(rulesAt(SHEETS, wide, high)[".settings"], `${wide} × ${high}`).toBeUndefined();
+  });
+
+  it("do so on small phones held sideways too, with each slider below its name, so that half of the next row shows there is more", () => {
+    for (const [wide, high] of [[608, 340], [640, 360], [667, 375], [720, 360]]) {
+      const rules = rulesAt(SHEETS, wide, high);
+      expect(rules[".settings"]?.["grid-template-columns"], `${wide} × ${high}`).toBe("1fr 1fr");
+      expect(rules[".settings .setting--volume"]?.["grid-template-columns"], `${wide} × ${high}`).toBeUndefined();
+      expect(rules[".settings .setting"]["grid-template-columns"]).toBe("auto 1fr auto");
+      expect(rules[".settings .setting--volume .slider, .settings .setting--choice .setting__wide"]["grid-column"]).toBe("1 / -1");
+      // A little lower than elsewhere, and no lower than a finger is wide.
+      expect(parseFloat(rules[".settings .setting__name"]["min-block-size"])).toBeLessThan(parseFloat(rules[".setting__name"]["min-block-size"]));
+      expect(parseFloat(rules[".settings .setting__name"]["min-block-size"]) * 16).toBeGreaterThanOrEqual(44);
+    }
+    expect(rulesAt(SHEETS, 844, 390)[".settings .setting--volume .slider"]["grid-column"]).toBe("auto");
+  });
+
+  it("have music and sounds in one row each on the smallest phones held sideways, and the beginning of the third row in view", () => {
+    for (const [wide, high] of [[480, 320], [568, 320], [600, 331]]) {
+      const rules = rulesAt(SHEETS, wide, high);
+      expect(rules[".settings"], `${wide} × ${high}`).toBeUndefined();
+      expect(rules[".settings .setting--volume"]?.["grid-template-columns"], `${wide} × ${high}`).toBe("auto 5.5rem auto 1fr");
+      expect(rules[".settings .setting--volume .slider"]["grid-column"]).toBe("auto");
+      const name = parseFloat(rules[".settings .setting__name"]["min-block-size"]);
+      expect(name * 16).toBeGreaterThanOrEqual(44);
+      const row = Math.max(name, parseFloat(rules[".settings .setting__icon"]["block-size"])) + 2 * parseFloat(rules[".settings .setting"]["padding-block"]);
+      // 132 px of them are in view there, and 1.25rem of the third row should be.
+      expect(2 * row + 1.25).toBeLessThan(132 / 16);
+    }
+    // Upright there is room below each other.
+    expect(rulesAt(SHEETS, 390, 664)[".settings .setting--volume"]).toBeUndefined();
   });
 });
 

@@ -1,15 +1,12 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { clamp } from "@/game/core/math";
+import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
+import { WORLD_VIEWS } from "../worlds";
 import { EDGE_REACH } from "./groundMaterial";
 import { plainGround } from "./plainGround";
 import { buildTerrainGeometry } from "./terrainGeometry";
-import { AIRFIELD_LOOK } from "../worlds/airfield/look";
-import { CANYON_LOOK } from "../worlds/canyon/look";
-import { CASTLE_LOOK } from "../worlds/castle/look";
-import { CITY_LOOK } from "../worlds/city/look";
-import { FUNFAIR_LOOK } from "../worlds/funfair/look";
 
 /** The two layers of the ground at a point: the top and how much of it is grass, what lies under it, and how far inside of a worn place the point is. */
 interface Paint {
@@ -163,7 +160,9 @@ describe("a ground of fewer triangles that looks the same", () => {
         const pieces = drawn(plainGround(ground, segments, 0));
         expect(seams(pieces, segments)).toEqual([]);
         expect(errors(ground, pieces, segments).found.every((e) => Number.isFinite(e.height)), `${segments}`).toBe(true);
-        if (all) expect(pieces.count / 3).toBe(segments * segments * 2);
+        // Where nothing is plain it is the sheet itself, each square cut along the line that Milo walks over.
+        const triangles = ({ index, count }: Drawn) => Array.from({ length: count / 3 }, (_, i) => [index[3 * i], index[3 * i + 1], index[3 * i + 2]].join(" ")).sort();
+        if (all) expect(triangles(pieces)).toEqual(triangles(drawn(ground.index!)));
       }
     }
   });
@@ -177,26 +176,21 @@ describe("a ground of fewer triangles that looks the same", () => {
     expect(shallow.count / 3).toBeGreaterThan(1500);
   });
 
-  // The big islands that would cost too much otherwise, and the share of its triangles that is left of each: the fair is painted with many small pools of light.
-  it.each([
-    ["Turbo Canyon", "canyon", CANYON_LOOK, 2 / 3],
-    ["Cogwheel City", "city", CITY_LOOK, 2 / 3],
-    ["Storybook Castle", "castle", CASTLE_LOOK, 2 / 3],
-    ["Lantern Fair", "funfair", FUNFAIR_LOOK, 4 / 5],
-    ["Skylark Airfield", "airfield", AIRFIELD_LOOK, 2 / 3],
-  ] as const)("draws the ground of %s with far less, with no seam, and nothing out of place that could be seen", { timeout: 60000 }, (_name, id, look, left) => {
-    expect(look.plainGround).toBe(true);
+  /** The share of its triangles that is left of an island's ground, at most: the fair is painted with many small pools of light, and the railway's lies on a coarser sheet than the others. */
+  const LEFT: Partial<Record<WorldId, number>> = { funfair: 0.78, railway: 0.73 };
+
+  it.each(WORLD_IDS)("draws the ground of %s with far less, with no seam, and nothing out of place that could be seen", { timeout: 60000 }, (id) => {
     const world = getWorld(id);
     const { segments } = world.heightGrid();
-    const geometry = buildTerrainGeometry(world, { ...look, plainGround: undefined });
-    const ground = drawn(plainGround(geometry, segments, world.config.seaLevel));
-    expect(ground.count / 3).toBeLessThan(segments * segments * 2 * left);
+    const geometry = buildTerrainGeometry(world, WORLD_VIEWS[id].look);
+    const ground = drawn(geometry.index!);
+    expect(ground.count / 3).toBeLessThan(segments * segments * 2 * (LEFT[id] ?? 0.7));
     expect(seams(ground, segments)).toEqual([]);
     const { found, least } = errors(geometry, ground, segments);
     // Every triangle looks up and none is a mere line.
     expect(least).toBeGreaterThan(0.5);
     const seen = found.filter((e) => e.real > world.config.seaLevel - 2.4);
-    expect(seen.length).toBeGreaterThan(15000);
+    expect(seen.length).toBeGreaterThan(segments * segments * 0.4);
     expect(Math.max(...seen.map((e) => e.height))).toBeLessThan(0.006);
     expect(Math.max(...seen.map((e) => e.colour))).toBeLessThan(6);
     expect(Math.max(...seen.map((e) => e.edge))).toBeLessThan(0.08);

@@ -3,7 +3,7 @@
  *
  * Milo's green engine goes round the inner loop, and two of Freddie's cousins
  * race him on the fast line outside it: Tansy in yellow Marigold and Teasel in
- * blue Bluebell. The race waits until the child pulls Go. A heavy engine
+ * blue Bluebell. The race waits until the child presses Go. A heavy engine
  * takes the bends well only if it is slowed for them in good time, and at the
  * two whistle boards, before the level crossing and before the tunnel, a
  * whistle gets a clear line and a burst of steam; without one the engine
@@ -88,7 +88,7 @@ export interface LoopRaceState extends RoundClock {
 }
 
 export type LoopRaceEvent =
-  /** Everyone is at the start, waiting for Milo to pull Go. */
+  /** Everyone is at the start, waiting for Milo to press Go. */
   | { type: "ready"; laps: number }
   | { type: "go" }
   | { type: "whistle" }
@@ -256,7 +256,7 @@ function raced(state: LoopRaceState, dt: number, events: LoopRaceEvent[]): LoopR
 
 /**
  * What the child might do now, lit up on the screen: brake in good time for a
- * bend before anything else, whistle at a board, or pull Go when nothing has been touched for
+ * bend before anything else, whistle at a board, or press Go when nothing has been touched for
  * a while.
  */
 export function raceGlow(state: LoopRaceState): "go" | "brake" | "whistle" | null {

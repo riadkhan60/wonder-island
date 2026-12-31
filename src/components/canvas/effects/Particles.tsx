@@ -8,12 +8,12 @@ import { gameEvents } from "@/game/state/events";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { springyThings } from "@/game/world/bouncers";
-import { starShape } from "../lib/geometry";
 import { HOVERS } from "../lib/hovers";
 import { GEM_RAINBOW } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
 import { drainBursts, spawnBurst } from "./particleBus";
+import { drawnSpark, leafDrift, leafScale, sparkGeometry, sparkMaterial } from "./sparks";
 import { starToTwinkle } from "./twinkles";
 
 interface Particle {
@@ -28,9 +28,12 @@ interface Particle {
   life: number;
   size: number;
   spin: number;
+  leaf: boolean;
 }
 
 const POOL_SIZE = 120;
+/** The leaves of one tree come away within so many seconds, and so far from one another, in metres. */
+const LEAVES = { within: 0.8, apart: 1.7 } as const;
 
 const dummy = new THREE.Object3D();
 const color = new THREE.Color();
@@ -48,12 +51,14 @@ function createPool(): Particle[] {
     life: 0,
     size: 0,
     spin: 0,
+    leaf: false,
   }));
 }
 
 /**
  * Every sparkle in the game, drawn in one call: bursts when Milo collects a
- * star or finds a little one, and soft twinkles around the stars still waiting.
+ * star or finds a little one, soft twinkles around the stars still waiting,
+ * and the leaves that come down from a tree he bumps into.
  */
 export function Particles() {
   const world = useSceneWorld();
@@ -64,13 +69,13 @@ export function Particles() {
   const cursor = useRef(0);
   const twinkleAt = useRef(0);
 
-  // A flat four-pointed twinkle that always faces the camera.
-  const geometry = useMemo(() => new THREE.ShapeGeometry(starShape(1, 0.32, 4), 1), []);
-  const material = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, fog: false, toneMapped: false }),
-    [],
-  );
+  // A flat four-pointed twinkle that always faces the camera, or a leaf that rocks before it.
+  const geometry = useMemo(() => {
+    const shape = sparkGeometry();
+    shape.setAttribute("leaf", new THREE.InstancedBufferAttribute(new Float32Array(POOL_SIZE), 1));
+    return shape;
+  }, []);
+  const material = useMemo(() => sparkMaterial(), []);
   useEffect(
     () => () => {
       geometry.dispose();
@@ -177,10 +182,13 @@ export function Particles() {
     const dt = Math.min(rawDelta, 0.1);
     const particles = pool.current;
 
-    const emit = (p: Omit<Particle, "age">, tint: string) => {
+    const emit = (p: Particle, tint: string) => {
       const index = cursor.current;
       cursor.current = (index + 1) % POOL_SIZE;
-      Object.assign(particles[index], p, { age: 0 });
+      Object.assign(particles[index], p);
+      const leaf = instanced.geometry.attributes.leaf as THREE.InstancedBufferAttribute;
+      leaf.setX(index, p.leaf ? 1 : 0);
+      leaf.needsUpdate = true;
       instanced.setColorAt(index, color.set(tint));
       if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true;
     };
@@ -192,18 +200,23 @@ export function Particles() {
         const upward = Math.random() * 0.9 - 0.2;
         const flat = Math.sqrt(Math.max(0, 1 - upward * upward));
         const speed = burst.speed * (0.45 + Math.random() * 0.55);
+        const leaf = burst.leaves === true;
+        const apart = leaf ? LEAVES.apart : 0;
         emit(
           {
-            x: burst.x,
-            y: burst.y,
-            z: burst.z,
+            x: burst.x + (Math.random() - 0.5) * apart,
+            y: burst.y + (Math.random() - 0.5) * apart * 0.5,
+            z: burst.z + (Math.random() - 0.5) * apart,
             vx: Math.cos(angle) * flat * speed,
             vy: upward * speed + burst.lift,
             vz: Math.sin(angle) * flat * speed,
             gravity: burst.gravity,
+            // Under 0 it has not come away yet.
+            age: leaf ? -Math.random() * LEAVES.within : 0,
             life: burst.life * (0.6 + Math.random() * 0.4),
             size: burst.size * (0.55 + Math.random() * 0.45),
             spin: (Math.random() - 0.5) * 6,
+            leaf,
           },
           burst.colors[i % burst.colors.length],
         );
@@ -230,6 +243,8 @@ export function Particles() {
             life: 0.9 + Math.random() * 0.5,
             size: 0.1 + Math.random() * 0.1,
             spin: 1.5,
+            age: 0,
+            leaf: false,
           },
           Math.random() < 0.5 ? "#fff2a6" : "#ffffff",
         );
@@ -243,19 +258,24 @@ export function Particles() {
       if (p.age >= p.life) {
         dummy.scale.setScalar(0);
         dummy.position.set(0, -100, 0);
+      } else if (p.age < 0) {
+        alive = true;
+        p.age += dt;
+        dummy.scale.setScalar(0);
       } else {
         alive = true;
         p.age += dt;
-        p.vy -= p.gravity * dt;
+        if (p.leaf) leafDrift(p, dt);
+        else p.vy -= p.gravity * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.z += p.vz * dt;
         const t = p.age / p.life;
         // Pop in quickly, then shrink away.
-        const scale = p.size * Math.sin(Math.min(1, t * 4) * Math.PI * 0.5) * (1 - t * t);
+        const scale = p.size * (p.leaf ? leafScale(t) : Math.sin(Math.min(1, t * 4) * Math.PI * 0.5) * (1 - t * t));
         dummy.position.set(p.x, p.y, p.z);
         dummy.quaternion.copy(state.camera.quaternion);
-        dummy.rotateZ(p.spin * p.age);
+        drawnSpark(dummy, p);
         dummy.scale.setScalar(Math.max(0, scale));
       }
       dummy.updateMatrix();

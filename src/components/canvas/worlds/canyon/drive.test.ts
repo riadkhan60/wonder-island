@@ -6,6 +6,7 @@ import { IDLE, parkedKart, type Kart, type KartInput, type Round } from "@/game/
 import { startSkittles, tickSkittles, type Skittle, type SkittlesState } from "@/game/logic/kartSkittles";
 import { startJump, tickJump, type JumpState } from "@/game/logic/longJump";
 import { startPark, tickPark, type ParkState } from "@/game/logic/parkIt";
+import { onScreen as inPicture } from "@/game/logic/onScreen";
 import { PLANE } from "@/game/logic/plane";
 import { spotOn } from "@/game/logic/roadMarks";
 import type { ShotRuntime } from "@/game/state/runtime";
@@ -218,6 +219,26 @@ describe("the chase camera", () => {
     const shot = chaseShot(kart, 0, hugging, newShot());
     expect(Math.hypot(shot.x, shot.z)).toBeCloseTo(CHASE_SHOT.nearest, 9);
     expect(shot.y).toBeGreaterThanOrEqual(2 + CHASE_SHOT.over - 1e-9);
+  });
+
+  it("looks nearer to the kart the nearer it has to come, so that the kart never sinks out of the picture", () => {
+    const kart = kartAt(0, 0, 0);
+    for (const frame of [CHASE_SHOT, PARK_SHOT, SKITTLE_SHOT]) {
+      for (let behind = 1.8; behind < 9; behind += 0.1) {
+        for (const reach of [0.4, 1.2, 2.5]) {
+          const shot = chaseShot(kart, 0, { ground: () => 2, obstacles: [{ x: 0.2, z: -behind - reach, reach }] }, newShot(), frame);
+          for (const aspect of [844 / 390, 390 / 664]) {
+            const { y, far } = inPicture({ x: 0, y: 2.6, z: 0 }, shot, aspect);
+            expect(far).toBeGreaterThan(0);
+            // From the top of the picture, 0, to its foot, 1.
+            expect((1 - y) / 2, `something ${behind.toFixed(1)} m behind`).toBeLessThan(0.88);
+          }
+          // It still looks ahead of the kart, and never further than in the open.
+          expect(shot.lookZ).toBeGreaterThan(0.5);
+          expect(shot.lookZ).toBeLessThanOrEqual(frame.ahead + 1e-9);
+        }
+      }
+    }
   });
 
   it("stays above the ground under it, up a hill behind the kart", () => {

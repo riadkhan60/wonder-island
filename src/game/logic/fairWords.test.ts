@@ -366,7 +366,7 @@ describe("what is said is true", () => {
     expect(tells.length).toBeGreaterThan(10);
     for (const { event, line } of tells) {
       expect(line).toMatch([/./, /^A quarter turn/, /^A half turn/, /^Three quarter/, /^A whole turn/][event.turn.quarters]);
-      expect(line).toMatch(event.turn.way === 1 ? / clockwise/ : / anticlockwise/);
+      expect(line).toMatch(event.turn.way === 1 ? / clockwise/ : / counterclockwise/);
       expect(line).toMatch(event.spot === "top" ? /at the top\?$/ : /down here\?$/);
     }
   });

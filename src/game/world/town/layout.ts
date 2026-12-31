@@ -7,6 +7,7 @@
  * Milo's site hut, the stars, the gems, the singing pipes, the friends and
  * Bea's five kits.
  */
+import { ahead } from "../looking";
 import { musicBox } from "../music";
 import { hideGem, jobSpot, propHeightAt } from "../props";
 import type {
@@ -42,6 +43,7 @@ import {
   HUT,
   KIT_NEST as NEST_SITE,
   LODGE as LODGE_SITE,
+  LANDS,
   MUSIC_CORNER,
   NEW_ROAD,
   PATHS,
@@ -324,7 +326,7 @@ const topStack = STEPS[STEPS.length - 1];
 
 /** The twenty stars of the town. The first waits a few steps up the main street from where Milo starts. */
 export const STARS: readonly StarSpec[] = [
-  star("street", 0, 52, 1.2, "Up the main street from Milo's hut."),
+  star("street", ...ahead(LANDS, 8), 1.2, "Up the main street from Milo's hut."),
   {
     id: "town-star-cushion",
     x: cushion.x,

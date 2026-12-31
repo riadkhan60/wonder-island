@@ -70,7 +70,10 @@ describe("what was asked, kept up on a card", () => {
     expect(railwayTask(game("shunting", 1, { front: 6, goal: 10 }))).toMatchObject({ who: "pippa", sum: "6 + ? = 10" });
     expect(railwayTask(game("chiming", 3, { target: 195 }))).toMatchObject({ who: "gilbert", words: "Quarter past 3", sum: "3:15" });
     expect(railwayTask(game("routing", 1, { halt: "halt-5" }))).toMatchObject({ who: "angus", sum: "5" });
-    expect(railwayTask(game("steaming"))).toBeNull();
+    // The race has its task up till it is on.
+    expect(railwayTask(game("steaming"))).toMatchObject({ who: "freddie", words: "2 times round! Press Go!", sum: null });
+    expect(railwayTask(game("steaming", 3))?.words).toBe("3 times round! Press Go!");
+    expect(railwayTask(game("steaming", 1, { phase: "race" }))).toBeNull();
   });
 
   it("counts what is done, and the race by its laps", () => {

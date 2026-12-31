@@ -370,7 +370,8 @@ const CLUMPS = { count: 8, apart: 9, from: 3.1, to: 4.2 } as const;
  * else grows near: three big ferns, three flowers of one colour, a tuft and a
  * stone, close together. They have a dealer of their own, so nothing else moves.
  */
-function plantClumps(rng: Rng, { trees, groveTrees, ferns, flowers, tufts, rocks }: { trees: readonly Spot[]; groveTrees: readonly Spot[] } & Pick<ValleyScenery, "ferns" | "flowers" | "tufts" | "rocks">): void {
+function plantClumps(rng: Rng, { trees, groveTrees, ferns, flowers, tufts, rocks }: { trees: readonly Spot[]; groveTrees: readonly Spot[] } & Pick<ValleyScenery, "ferns" | "flowers" | "tufts" | "rocks">): Pick<ValleyScenery, "ferns" | "flowers" | "tufts" | "rocks"> {
+  const clumps: ReturnType<typeof plantClumps> = { ferns: [], flowers: [], tufts: [], rocks: [] };
   const middles: Spot[] = [];
   const grown = [...trees, ...rocks.filter((rock) => rock.solid)];
   const small = [...ferns, ...flowers, ...tufts, ...rocks];
@@ -394,11 +395,12 @@ function plantClumps(rng: Rng, { trees, groveTrees, ferns, flowers, tufts, rocks
     middles.push(middle);
     const stand = spots.map((spot) => ({ ...spot, y: terrainHeight(spot.x, spot.z) }));
     const tint = middles.length % FLOWER_TINTS;
-    ferns.push(...stand.slice(0, 3).map((fern) => ({ ...fern, scale: fern.scale + 0.15 })));
-    flowers.push(...stand.slice(3, 6).map((flower) => ({ ...flower, tint })));
-    tufts.push(stand[6]);
-    rocks.push({ ...stand[7], scale: 0.38, squash: 0.7, solid: false });
+    clumps.ferns.push(...stand.slice(0, 3).map((fern) => ({ ...fern, scale: fern.scale + 0.15 })));
+    clumps.flowers.push(...stand.slice(3, 6).map((flower) => ({ ...flower, tint })));
+    clumps.tufts.push(stand[6]);
+    clumps.rocks.push({ ...stand[7], scale: 0.38, squash: 0.7, solid: false });
   }
+  return clumps;
 }
 
 /** True where a clump of reeds may stand: feet wet or nearly wet, clear of the trails and of everything Milo steps on. */
@@ -464,14 +466,16 @@ export function generateScenery(seed: number = WORLD.seed): ValleyScenery {
   const allTrees: Spot[] = [...trees, ...groveTrees];
   const ferns = generateFerns(rng, trees, groveTrees);
   const flowers = generateFlowers(rng, seed, groveTrees);
-  const rocks = generateRocks(rng, zones, allTrees, groveTrees);
+  const scattered = generateRocks(rng, zones, allTrees, groveTrees);
   const tufts = generateTufts(rng, zones, groveTrees);
-  plantClumps(createRng(seed + 83), { trees: allTrees, groveTrees, ferns, flowers, tufts, rocks });
+  const clumps = plantClumps(createRng(seed + 83), { trees: allTrees, groveTrees, ferns, flowers, tufts, rocks: scattered });
   const reeds = generateReeds(rng, groveTrees);
   const lilyPads = generateLilyPads(rng);
+  // The little gardens first: where a phone draws only some of the small things, it leaves out the last of them.
+  const rocks = [...clumps.rocks, ...scattered];
   // Bridges, helping jobs and little ones came later than the plants; none grows through them, or through a big rock.
   const open = openGround({ rocks, bridges: BRIDGES, jobs: FOSSIL_DIGS, littleOnes: TRIKES });
-  return { trees: trees.filter(standsFree("valley")), groveTrees, ferns: ferns.filter(open(0.6)), reeds, flowers: flowers.filter(open(0.15)), rocks, tufts: tufts.filter(open(0.2)), lilyPads };
+  return { trees: trees.filter(standsFree("valley")), groveTrees, ferns: [...clumps.ferns, ...ferns].filter(open(0.6)), reeds, flowers: [...clumps.flowers, ...flowers].filter(open(0.15)), rocks, tufts: [...clumps.tufts, ...tufts].filter(open(0.2)), lilyPads };
 }
 
 let sharedScenery: ValleyScenery | null = null;

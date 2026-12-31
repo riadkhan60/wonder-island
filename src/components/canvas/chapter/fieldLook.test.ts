@@ -60,7 +60,6 @@ describe("the grass of Friendship Field", () => {
 
   it("has its flowers drawn into it, and no second ground painted over the first", () => {
     expect(FIELD_LOOK.groundMaterial).toBe(groundMaterial);
-    expect(FIELD_LOOK.plainGround).toBe(true);
   });
 
   it("is shaded softly under the trees, the balloon and the signpost", () => {

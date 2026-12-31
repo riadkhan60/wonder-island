@@ -173,15 +173,19 @@ describe("a race of the Hover Cup", () => {
 
   it("has a friend gliding along close behind whoever leads in the first round, and he still comes first", () => {
     for (let seed = 1; seed <= 4; seed++) {
-      let [led, near] = [0, 0];
+      let [led, near, last] = [0, 0, Infinity];
       const { state } = race(off(1, seed), steady(), 200, (s) => {
         if (s.phase !== "race" || s.place !== 1 || s.lap < 1) return;
+        const back = Math.min(...s.rivals.map((r) => s.milo.far - r.far));
         led++;
-        if (Math.min(...s.rivals.map((r) => s.milo.far - r.far)) < 14) near++;
+        if (back < 14) near++;
+        if (s.milo.far > s.laps * LAP_LENGTH - 30) last = Math.min(last, back);
       });
       expect(state.place, `seed ${seed}`).toBe(1);
       expect(led, `seed ${seed}`).toBeGreaterThan(100);
       expect(near / led, `seed ${seed}`).toBeGreaterThan(0.75);
+      // The last stretch is his.
+      expect(last, `seed ${seed}`).toBeGreaterThan(4.5);
     }
   }, 60_000);
 

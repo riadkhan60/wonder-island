@@ -79,11 +79,14 @@ const PICTURES: Record<Exclude<DoPicture, "on">, ReactNode> = {
       <path d="M12 20 6.5 26" {...line} strokeWidth={4.6} />
     </>
   ),
+  // A slice of cake with cream in it and a cherry on it, on a flat plate.
   plate: (
     <>
-      <path d="M10 18.5 16 7l6 11.5Z" {...soft} strokeWidth={3} />
-      <circle cx="16" cy="5.5" r="2.2" fill="currentColor" />
-      <path d="M3.5 23h25c-1.5 3-4.5 4-7.5 4H11c-3 0-6-1-7.5-4Z" {...soft} />
+      <path d="M5 13.4 19.5 9.6 27 13.4Z" {...soft} />
+      <circle cx="18" cy="5" r="3.3" fill="currentColor" />
+      <path d="M5 15.4h22v8.2H5Z" {...soft} />
+      <path d="M4.2 19.5h23.6" {...line} stroke={cut} strokeWidth={1.7} strokeLinecap="butt" />
+      <path d="M2.8 27.6h26.4" {...line} strokeWidth={3} />
     </>
   ),
   drum: (

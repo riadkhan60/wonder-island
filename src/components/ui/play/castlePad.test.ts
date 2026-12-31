@@ -375,6 +375,9 @@ describe("on Domino's back", () => {
     const rein = (g: ActivityGame) => castleView(g, true)!.rein;
     expect(rein(game("galloping", 1, { phase: "race" }))).toBeNull();
     expect(rein(game("galloping", 1, { phase: "race", waiting: true }))).toBe("go");
+    // Lost, he is shown the side to steer to, but a jump or Go comes first.
+    expect((["left", "right", "on"] as const).map((shown) => rein(game("galloping", 1, { phase: "race", shown })))).toEqual(["left", "right", null]);
+    expect(rein(game("galloping", 1, { phase: "race", waiting: true, shown: "left" }))).toBe("go");
     expect(rein(game("reading", 1))).toBeNull();
     // She stands in the middle of the meadow while the way to a fence is shown.
     const orders: Order[] = [{ steps: [{ do: "jump", what: "moon" }] }];

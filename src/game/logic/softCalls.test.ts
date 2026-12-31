@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CALLS, loudness, moveCalls, newCalls, noteSize } from "./softCalls";
+import { CALLS, isQuiet, loudness, moveCalls, newCalls, noteSize } from "./softCalls";
 
 const ones = [{ x: 0, z: 0 }, { x: 10, z: 0 }];
 const all = () => true;
@@ -25,6 +25,14 @@ describe("the soft calls of those who hide", () => {
     expect(play({ x: -8, z: 0 }, 20, () => false)).toEqual([]);
     expect(play({ x: 9, z: 0 }, 8, ((i: number) => i === 0) as never).map(({ who }) => who)).toEqual([0, 0]);
     expect(play({ x: 0, z: 1 }, 20, all, false)).toEqual([]);
+  });
+
+  it("wait while there is something else to look at or to hear: a talk, a game, a tune, a page, a flight or a reward card", () => {
+    const outside = { phase: "playing", dialog: null, minigame: null, activity: null, tune: null, panel: null, flight: null, celebrations: [] } satisfies Parameters<typeof isQuiet>[0];
+    expect(isQuiet(outside)).toBe(true);
+    for (const what of ["dialog", "minigame", "activity", "tune", "panel", "flight"] as const) expect(isQuiet({ ...outside, [what]: {} }), what).toBe(false);
+    expect(isQuiet({ ...outside, phase: "paused" })).toBe(false);
+    expect(isQuiet({ ...outside, celebrations: [{} as never] })).toBe(false);
   });
 
   it("never come thick and fast, however often Milo comes and goes", () => {

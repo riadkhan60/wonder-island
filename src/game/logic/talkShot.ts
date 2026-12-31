@@ -7,7 +7,9 @@
  * what the card with the words leaves free of the screen, from their feet
  * just over the card to the taller one's head under the upper edge. Where the
  * screen is too narrow for that it goes further behind Milo, and only then
- * further away.
+ * further away; and the further behind him it is, the more he turns to the
+ * child, first with all of him and then with his head: what is seen is never
+ * only the back of it.
  *
  * Pure numbers, so it can be checked without a renderer.
  */
@@ -42,8 +44,11 @@ export interface TalkShotInput {
 export interface TalkShot {
   /** How far round it has gone from looking past Milo straight at the friend, in radians. */
   side: number;
-  /** How far each of the two turns from the other towards the camera. */
+  /** How far the friend turns from Milo towards the camera. */
   turn: number;
+  /** How far Milo turns from the friend towards the camera, and how much further than that his head does. */
+  milo: number;
+  look: number;
   /** How steeply it looks down. */
   down: number;
   /** The point it looks at: so far over the lower one's feet, and at this share of the way from Milo to the friend. */
@@ -62,6 +67,9 @@ export const TALK = {
   /** So far off its front is a face seen, if whoever it belongs to may turn as far as that takes. */
   front: 0.6,
   turn: 0.65,
+  /** So far round from its back is Milo's face seen: his nose and an eye. And so much further than the rest of him does his head turn for that at most. */
+  profile: 1.8,
+  look: 0.6,
   /** How steeply it looks down. */
   down: 0.2,
   /** Air between Milo's head and the friend's eyes, and beside the two of them, in metres. */
@@ -81,7 +89,7 @@ const NEXT_TO = 0.5;
 /** The camera's way round is tried out in steps of so many radians. */
 const STEP = 0.01;
 
-/** How far both of them turn towards the camera if it has gone so far round. */
+/** How far the friend turns towards the camera if it has gone so far round, and Milo at least. */
 const turnFor = (side: number) => clamp(side - TALK.front, 0, TALK.turn);
 
 /** How much of the picture's width a friend takes up on the side away from Milo, if the camera has gone so far round. */
@@ -99,7 +107,7 @@ function hidden(friend: Readonly<Talker>, apart: number, side: number): boolean 
 /** Pass `out` to have an existing shot filled in, which saves making a new one every frame. */
 export function talkShot(
   { friend, apart: between, rise, aspect, fov, card }: Readonly<TalkShotInput>,
-  out: TalkShot = { side: 0, turn: 0, down: 0, up: 0, along: 0, far: 0 },
+  out: TalkShot = { side: 0, turn: 0, milo: 0, look: 0, down: 0, up: 0, along: 0, far: 0 },
 ): TalkShot {
   // Nobody stands inside anybody else, whatever the numbers say.
   const apart = Math.max(NEXT_TO, between);
@@ -144,6 +152,8 @@ export function talkShot(
   let side: number = TALK.side.least;
   while (side + STEP <= TALK.side.most && (!from(side + STEP) || hidden(friend, apart, side))) side += STEP;
   from(side);
+  out.milo = clamp(TALK.profile - side, out.turn, TALK.turn);
+  out.look = clamp(TALK.profile - side - out.milo, 0, TALK.look);
   return out;
 }
 

@@ -595,8 +595,8 @@
     }
   }
 
-  /* In a low window they stand in two columns, so that the last of them is not out of sight. */
-  @media (max-height: 31rem) and (min-width: 46rem) {
+  /* In a low window they stand in two columns: the last of them is not out of sight then, or half of the next row shows that there is more. */
+  @media (max-height: 31rem) and (min-width: 38rem) {
     .sheet--wide:has(.settings) {
       inline-size: min(52rem, calc(100vw - 1.5rem));
     }
@@ -605,7 +605,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       align-content: start;
-      column-gap: 2rem;
+      column-gap: 1.5rem;
     }
 
     .settings .setting {
@@ -614,17 +614,60 @@
       padding-block: 0.2rem;
     }
 
-    /* Music and sounds are one row together, each with its slider beside its switch. */
-    .settings .setting--volume {
-      grid-template-columns: auto auto auto 1fr;
+    .settings .setting__name {
+      min-block-size: 3rem;
     }
 
+    .settings .setting--volume .slider,
     .settings .setting--choice .setting__wide {
       grid-column: 1 / -1;
     }
 
     .settings .setting:nth-child(2) {
       border-block-start: 0;
+    }
+  }
+
+  /* Where the columns are broad enough, music and sounds are one row together, each with its slider beside its switch. */
+  @media (max-height: 31rem) and (min-width: 46rem) {
+    .settings {
+      column-gap: 2rem;
+    }
+
+    .settings .setting__name {
+      min-block-size: 3.5rem;
+    }
+
+    .settings .setting--volume {
+      grid-template-columns: auto auto auto 1fr;
+    }
+
+    .settings .setting--volume .slider {
+      grid-column: auto;
+    }
+  }
+
+  /* On the smallest phones held sideways each slider stands beside its switch: two rows are in view then, and the beginning of the next one shows that there is more. */
+  @media (max-height: 31rem) and (max-width: 37.99rem) {
+    .settings .setting {
+      padding-block: 0.2rem;
+    }
+
+    .settings .setting__name {
+      min-block-size: 2.75rem;
+    }
+
+    .settings .setting__icon {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+
+    .settings .setting--volume {
+      grid-template-columns: auto 5.5rem auto 1fr;
+    }
+
+    .settings .setting--volume .slider {
+      grid-column: auto;
     }
   }
 

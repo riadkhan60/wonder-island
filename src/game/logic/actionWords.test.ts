@@ -537,8 +537,8 @@ describe("Humphrey at the Parcel Post", () => {
     const ask = (house: (typeof COMPASS)[number], from: (typeof COMPASS)[number], quarters: 1 | 2 | 3, clockwise: boolean) =>
       say({ game: "parcels", event: { type: "ask", clue: { house, turn: { from, quarters, clockwise } }, parcel: 1, first: true } }, post);
     expect(ask("east", "north", 1, true)).toEqual({ line: "Face north, then a quarter turn clockwise!", tone: "call" });
-    expect(ask("west", "north", 1, false)).toEqual({ line: "Face north, then a quarter turn anticlockwise!", tone: "call" });
-    expect(ask("north-east", "south-west", 3, false)?.line).toBe("Face south-west, then a three-quarter turn anticlockwise!");
+    expect(ask("west", "north", 1, false)).toEqual({ line: "Face north, then a quarter turn counterclockwise!", tone: "call" });
+    expect(ask("north-east", "south-west", 3, false)?.line).toBe("Face south-west, then a three-quarter turn counterclockwise!");
     // Half a turn comes to the same house either way round, so the way is left out.
     expect(ask("south", "north", 2, true)?.line).toBe("Face north, then a half turn!");
     expect(ask("south", "north", 2, false)?.line).toBe("Face north, then a half turn!");
@@ -677,6 +677,9 @@ describe("Arlo at Kart Skittles", () => {
 
   it("says whether to look for a bigger number or a smaller after another answer, and points to the glowing one once it is lit", () => {
     const game = asking(1, 6);
+    // Standing about before the skittles it is Go that is lit.
+    const { state: before } = started("skittles", 1);
+    expect(say({ game: "skittles", event: { type: "glow" } }, { id: "skittles", state: { ...before, still: SKITTLES.glowTime } })).toEqual({ line: "Hold Go to drive!", tone: "help" });
     const slip = (chosen: number, state = game.state) => say({ game: "skittles", event: { type: "slip", chosen, slips: 1 } }, { id: "skittles", state });
     expect(slip(5)).toEqual({ line: "Try a smaller one!", tone: "oops" });
     expect(slip(3)).toEqual({ line: "Try a bigger one!", tone: "oops" });

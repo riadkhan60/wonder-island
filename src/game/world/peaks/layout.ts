@@ -4,6 +4,7 @@
  * jetty on the lake, the cowbells, the kites, the animal friends, the red
  * panda cubs and the landmarks of the four games and the cable car.
  */
+import { ahead } from "../looking";
 import { musicBox } from "../music";
 import { hideGem, jobSpot, propHeightAt } from "../props";
 import { poseAt } from "../track";
@@ -27,7 +28,7 @@ import type {
 } from "../types";
 import { CABIN_PATH, CABLE_CAR, CLIMBING_WALL, NEST, PADDOCK, SKY_STAR_SHARES, skyPointAt } from "./courses";
 import { RUN_FINISH, RUN_FORKS, RUN_TRACK, runHalfWidth } from "./run";
-import { BAMBOO, CABLE_LINE, CREST_WEST, LAKE, MEADOW, PATHS, SPAWN, STATIONS, type StationId } from "./sites";
+import { BAMBOO, CABLE_LINE, CREST_WEST, LAKE, LANDS, MEADOW, PATHS, SPAWN, STATIONS, type StationId } from "./sites";
 import { coastRadius, terrainHeight } from "./terrain";
 
 // ---------------------------------------------------------------------------
@@ -345,7 +346,7 @@ const trailBend = PATHS[8][2];
 
 /** The twenty stars of Breezy Peaks. The first one is right in front of Milo's chalet. */
 export const STARS: readonly StarSpec[] = [
-  star("peaks-star-chalet", SPAWN.x, SPAWN.z - 8, 1.2, "Right in front of Milo's chalet."),
+  star("peaks-star-chalet", ...ahead(LANDS, 4.8), 1.2, "Right in front of Milo's chalet."),
   trampolineStar("peaks-star-garden", 0, "High above the trampoline by the chalet."),
   star("peaks-star-jetty", JETTY.x + JETTY.dirX * jettyEnd, JETTY.z + JETTY.dirZ * jettyEnd, 1.2, "At the end of the jetty on the lake."),
   star("peaks-star-hay", topHay.x, topHay.z, 1.2, "On top of the hay bales. Hop up!"),

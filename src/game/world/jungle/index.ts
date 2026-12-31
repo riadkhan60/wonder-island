@@ -4,10 +4,9 @@
  * rope bridges, and five friendly jungle animals.
  */
 import type { WorldDef } from "../types";
-import { looking } from "../looking";
 import { WORLD } from "./config";
 import { BALLOON, BIRDHOUSES, BRIDGES, CHIMES, FLOWERS, GEMS, HOME, MUSIC_BOX, NPCS, PUP_BEDS, PUPS, SIGNPOST, STARS, STEPS } from "./layout";
-import { PLATEAU, SPAWN } from "./sites";
+import { LANDS, PLATEAU } from "./sites";
 import { coastRadius, pathDistance, terrainHeight } from "./terrain";
 
 export const JUNGLE: WorldDef = {
@@ -16,8 +15,7 @@ export const JUNGLE: WorldDef = {
   unlockStars: 60,
   config: WORLD,
   ground: "grass",
-  // Towards Lulu.
-  spawn: looking(SPAWN, 14),
+  spawn: LANDS,
   terrainHeight,
   pathDistance,
   coastRadius,

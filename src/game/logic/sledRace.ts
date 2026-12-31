@@ -23,6 +23,7 @@
  * little pine that stand in the forks.
  */
 import { createRng } from "@/game/core/rng";
+import { CALL_SOON, againAfter } from "./waiting";
 
 export type Side = "left" | "right";
 export type MarmotId = "barley" | "bramble" | "clover";
@@ -77,9 +78,8 @@ export const SLED = {
   markerZone: 2.5,
   /** How far off the middle of the run a sled must be to have chosen a side. */
   decided: 0.25,
-  /** Where Yuki says the call again to a child heading the other way, and how often while a sled waits. */
+  /** Where Yuki says the call again to a child heading the other way. */
   remindAhead: 5,
-  remindEvery: 3.5,
   /** Where the sleds stop, short of the end of the run. */
   stopBeforeEnd: 0.8,
 } as const;
@@ -171,8 +171,9 @@ export interface RaceState {
   /** The last fork Milo's sled waited at, and the last fork Yuki reminded him of as he came to it. */
   waited: number;
   remindedFork: number;
-  /** When Yuki last said a call again. */
+  /** When Yuki last said a call again, and how often to a sled that waits. */
   remindedAt: number;
+  reminds: number;
   /** How many of Yuki's starting words she has said. */
   said: number;
   /** Milo's place at the finish, from 1, once he is past the line. */
@@ -245,6 +246,7 @@ export function startRace(round: number, tries: number, seed: number, now: numbe
     waited: -1,
     remindedFork: -1,
     remindedAt: -Infinity,
+    reminds: 0,
     said: 0,
     placing: null,
   };
@@ -272,6 +274,9 @@ export function raceResult(state: RaceState): { whooshes: number; placing: numbe
     passed: state.whooshes >= Math.min(PASS_WHOOSHES, state.calls.length) || (state.runs > 1 && whooshes * 2 >= state.runs * state.calls.length),
   };
 }
+
+/** Whether the way is shown to a child who has let the sled wait for a while, in whichever round: once the call has been said again twice. */
+export const forkShown = (state: RaceState): boolean => state.waiting === state.next && state.reminds >= 2;
 
 /** The side of the run a sled is on. */
 export function sideOf(across: number): Side {
@@ -381,6 +386,7 @@ function step(state: RaceState, t: number, dt: number, steer: number, course: Ra
       if (s.waited !== s.next) {
         s.waited = s.next;
         s.remindedAt = t;
+        s.reminds = 0;
         events.push({ type: "wait", fork: s.next, side: call });
       }
     }
@@ -416,14 +422,15 @@ function step(state: RaceState, t: number, dt: number, steer: number, course: Ra
     s.next++;
     s.waiting = -1;
   } else if (fork && s.called > s.next) {
-    // Saying the call again: once as Milo comes close heading the wrong way, and now and then while he waits.
+    // Saying the call again: once as Milo comes close heading the wrong way, and to a sled that waits soon, and then only now and then.
     const astray = undecided || sideOf(milo.across) !== call;
     if (s.remindedFork !== s.next && milo.along >= fork.at - SLED.remindAhead && astray && s.waiting !== s.next) {
       s.remindedFork = s.next;
       s.remindedAt = t;
       events.push({ type: "remind", fork: s.next, side: call });
-    } else if (s.waiting === s.next && t - s.remindedAt >= SLED.remindEvery) {
+    } else if (s.waiting === s.next && t - s.remindedAt >= (s.reminds === 0 ? CALL_SOON : againAfter(s.reminds))) {
       s.remindedAt = t;
+      s.reminds++;
       events.push({ type: "remind", fork: s.next, side: call });
     }
   }

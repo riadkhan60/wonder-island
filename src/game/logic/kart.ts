@@ -38,13 +38,14 @@ export function shoreOf(coastRadius: (angle: number) => number, deepest: number)
 
 /**
  * Whether the water at a point is too deep to go into from a place where the
- * ground is at `here`. Whoever has come down a stream to the sea stands
- * deeper than the sea lets anybody in, and may always go where it is less deep.
+ * ground is at `here`. Whoever has come down a stream to the sea, or down out
+ * of the air into the deep, stands deeper than anybody is let in, and may
+ * always go where it is less deep.
  */
 export function tooDeep(world: Pick<KartWorld, "ground" | "deepWater" | "shore">, x: number, z: number, here = Infinity): boolean {
   const bed = world.ground(x, z);
   const { shore } = world;
-  return bed < world.deepWater || (shore !== undefined && bed < Math.min(shore.deepest, here) && shore.atSea(x, z));
+  return bed < Math.min(world.deepWater, here) || (shore !== undefined && bed < Math.min(shore.deepest, here) && shore.atSea(x, z));
 }
 
 /** The ground a kart drives on, and what stands on it. */
@@ -104,6 +105,8 @@ export const KART = {
   gravity: 7.5,
   /** The ground has to fall away this far under it before it leaves the ground. */
   hop: 0.12,
+  /** How quickly the ground can set it rising, in metres a second every second: a ramp has long done so before its lip, and the one short step up a kerb throws nobody into the air. */
+  spring: 150,
   /** The share of its speed it keeps when it bumps into something head on. */
   bumpKeep: 0.3,
   /** How quickly pushing against something takes its speed away, and the crawl it keeps so that it can steer round, or get up a steep bank. */
@@ -450,7 +453,8 @@ function driven(kart: Kart, input: KartInput, dt: number, world: KartWorld, even
     events.push({ type: "takeoff", x: kart.x, z: kart.z });
     return { ...kart, x, y: free, z, yaw, speed, steer, lift: kart.lift - KART.gravity * dt, airborne: true, leftX: kart.x, leftZ: kart.z, held, touching: false, soaked };
   }
-  return { ...kart, x, y: support, z, yaw, speed, steer, lift: (support - kart.y) / dt + 0, held, touching, soaked };
+  const lift = Math.min((support - kart.y) / dt, Math.max(0, kart.lift) + KART.spring * dt) + 0;
+  return { ...kart, x, y: support, z, yaw, speed, steer, lift, held, touching, soaked };
 }
 
 /** One short moment of a kart in the air: it keeps its speed and its heading, and comes down when it meets the ground. */
@@ -488,18 +492,20 @@ export function clearOf(things: readonly Round[], x: number, z: number, radius: 
 /**
  * A vehicle after a moment in which it came from `before`, its nose turned a
  * little further round if a child who only holds Go has it standing against
- * something. `room` tells of the places near it.
+ * something. `met` says whether it touched anything in any of the moment's
+ * short steps: water turns it back, and one of them later it stands free.
+ * `room` tells of the places near it.
  */
-export function comeRound<K extends Kart>(before: Kart, after: K, input: KartInput, dt: number, room: Room): K {
-  const nosed = after.airborne ? undefined : nosedFor(before, after, input, dt);
+export function comeRound<K extends Kart>(before: Kart, after: K, met: boolean, input: KartInput, dt: number, room: Room): K {
+  const nosed = after.airborne ? undefined : nosedFor(before, after, met, input, dt);
   if (!nosed) return heldStill(after);
   const { turn, stood } = noseTurn(after, nosed, input.steer, dt, room);
   return { ...after, nosed: stood, yaw: wrapYaw(after.yaw + turn) };
 }
 
-/** Whether a vehicle is up against something, or was a moment ago: only then is there anything to look at. */
-export function mayStand(before: Kart, after: Kart): boolean {
-  return after.touching || before.nosed !== undefined;
+/** Whether a vehicle came up against something just now, or stood there already: only then is there anything to look at. */
+export function mayStand(before: Kart, met: boolean): boolean {
+  return met || before.nosed !== undefined;
 }
 
 /** A vehicle that is where a game wants it: its nose is left where it is. */
@@ -518,12 +524,14 @@ export function stepKart(kart: Kart, input: KartInput, dt: number, world: KartWo
   const events: KartEvent[] = [];
   let left = Math.min(dt, MAX_GAP);
   let now = kart;
+  let met = false;
   while (left > 1e-9) {
     const step = Math.min(left, MAX_STEP);
     now = now.airborne ? flown(now, step, world, events) : driven(now, input, step, world, events);
+    met ||= now.touching;
     left -= step;
   }
-  return { kart: round && mayStand(kart, now) ? comeRound(kart, now, input, Math.min(dt, MAX_GAP), kartRoom(now, world)) : heldStill(now), events };
+  return { kart: round && mayStand(kart, met) ? comeRound(kart, now, met, input, Math.min(dt, MAX_GAP), kartRoom(now, world)) : heldStill(now), events };
 }
 
 /** What became of two karts that touched. */

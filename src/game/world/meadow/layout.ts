@@ -3,6 +3,7 @@
  * the bridge, the windmill, animal friends, hiding hoglets, stacks of hay
  * bales, piles of leaves, the pumpkin patch and the scarecrow.
  */
+import { ahead } from "../looking";
 import { bridgeDeckHeight, hideGem, jobSpot, propHeightAt } from "../props";
 import { musicBox, stonesBehind } from "../music";
 import type {
@@ -22,7 +23,7 @@ import type {
   StepSpec,
   TreasureSpec,
 } from "../types";
-import { BRIDGE_CROSSING, BROOK, HILLS, POND, SPAWN, STATIONS, type StationId } from "./sites";
+import { BRIDGE_CROSSING, BROOK, HILLS, LANDS, POND, SPAWN, STATIONS, type StationId } from "./sites";
 import { BROOK_CENTERLINE, terrainHeight } from "./terrain";
 
 // ---------------------------------------------------------------------------
@@ -203,7 +204,7 @@ const topStack = HAY_STEPS[HAY_STEPS.length - 1];
 
 /** The ten stars of Maple Meadow. The first one is right in front of Milo's pumpkin house. */
 export const STARS: readonly StarSpec[] = [
-  star("meadow-star-house", SPAWN.x, SPAWN.z - 7, 1.2, "Right in front of the pumpkin house."),
+  star("meadow-star-house", ...ahead(LANDS, 6.2), 1.2, "Right in front of the pumpkin house."),
   star("meadow-star-bridge", BRIDGE.x, BRIDGE.z, 1.3, "On the little bridge over the brook."),
   star("meadow-star-windmill", windmillHill.x - 1.6, windmillHill.z + 1.4, 1.4, "Up on the hill, beside the windmill."),
   {

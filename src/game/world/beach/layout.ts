@@ -3,6 +3,7 @@
  * the pier, the lighthouse, animal friends, hiding hatchlings, sandcastle
  * towers, beach balls, a rowing boat and the rock pools.
  */
+import { ahead } from "../looking";
 import { bridgeDeckHeight, hideGem, jobSpot, propHeightAt } from "../props";
 import { musicBox, stonesBehind } from "../music";
 import type {
@@ -22,7 +23,7 @@ import type {
   StepSpec,
   TreasureSpec,
 } from "../types";
-import { HILLS, LAGOON, PIER_SITE, SANDBAR, SPAWN, STATIONS, type StationId } from "./sites";
+import { HILLS, LAGOON, LANDS, PIER_SITE, SANDBAR, SPAWN, STATIONS, type StationId } from "./sites";
 import { terrainHeight } from "./terrain";
 
 // ---------------------------------------------------------------------------
@@ -124,7 +125,7 @@ const pierEnd = PIER.length / 2 - 1.2;
 
 /** The ten stars of Seashell Bay. The first one is right in front of Milo's beach hut. */
 export const STARS: readonly StarSpec[] = [
-  star("beach-star-hut", SPAWN.x, SPAWN.z - 7, 1.2, "Right in front of the beach hut."),
+  star("beach-star-hut", ...ahead(LANDS, 7), 1.2, "Right in front of the beach hut."),
   star("beach-star-pier", PIER.x + PIER.dirX * pierEnd, PIER.z + PIER.dirZ * pierEnd, 1.3, "At the far end of the wooden pier."),
   star("beach-star-lighthouse", lighthouseHill.x - 1.6, lighthouseHill.z + 1.4, 1.4, "Up on the hill, beside the lighthouse."),
   {

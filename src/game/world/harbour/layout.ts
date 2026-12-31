@@ -5,6 +5,7 @@
  * the stars, the gems, the glass floats that sing, the torn nets, the
  * friends, and Marnie's five pufflings.
  */
+import { ahead } from "../looking";
 import { musicBox } from "../music";
 import { hideGem, jobSpot, propHeightAt } from "../props";
 import type {
@@ -37,6 +38,7 @@ import {
   FRIEND_SITES,
   HILL,
   HOME_SITE,
+  LANDS,
   MARKET_SITE,
   MUSIC_SITE,
   NEST_SITE,
@@ -255,7 +257,7 @@ const ring = LIFE_RINGS[0];
 
 /** The twenty stars of the harbour. The first waits a few steps up the lane from where Milo starts; three are out on the water. */
 export const STARS: readonly StarSpec[] = [
-  star("lane", 0, 52, "Up the harbor lane from Milo's house."),
+  star("lane", ...ahead(LANDS, 9), "Up the harbor lane from Milo's house."),
   { id: "harbour-star-ring", x: ring.x, z: ring.z, y: ring.y + ring.capHeight + RING_STAR_LIFT, hint: "High above the big life-ring. Bounce!" },
   star("crates", STEPS[2].x, STEPS[2].z, "On top of the stacks of crates. Hop up!"),
   star("clock", 8, 43.5, "Behind the clock tower."),
