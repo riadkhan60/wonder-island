@@ -3,6 +3,8 @@
  * is warm but pale, so shells, friends and stars stand out on it.
  */
 
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#2fb2ea",
   middle: "#96e0f2",
@@ -144,3 +146,16 @@ export const POOL = {
   water: "#8fe9de",
   waterDeep: "#5fd3cf",
 } as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [ROWBOAT.inside, ROWBOAT.floor, ROWBOAT.seat, CASTLE.door, PALM.coconut],
+  painted: [BOAT.hullShade, HUT.wallShade, HUT.stripe, ROWBOAT.hull, ROWBOAT.hullShade],
+  bark: [PALM.trunk, PALM.trunkDark],
+  rock: [POOL.rock, POOL.rockDark],
+  stone: LIGHTHOUSE.stone,
+  tiles: [HUT.roof, HUT.roofDark],
+  plaster: [LIGHTHOUSE.white, LIGHTHOUSE.whiteShade],
+  sand: [CASTLE.sand, CASTLE.sandShade, CASTLE.top],
+  lamp: LIGHTHOUSE.lamp,
+});

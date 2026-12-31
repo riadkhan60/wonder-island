@@ -13,7 +13,7 @@ import { BASKET, CAROUSEL_KERB, SLIDE, SLIDE_CUSHION, SLIDE_LENGTH, slideAt } fr
 import { COASTER_SITE, GOLF_SITE, RAIL, STAGE_SITE } from "@/game/world/funfair/sites";
 import { terrainHeight } from "@/game/world/funfair/terrain";
 import type { BouncerSpec, BridgeSpec, Point3, StepSpec } from "@/game/world/types";
-import { at, ball, box, cone, cylinder, disc, dome, extrude, merge, paint, paintFaces, paintGradient, part, rod, skin, softBox, starShape, torus, tube, turned, twoSided, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, cone, cylinder, disc, dome, extrude, madeOf, merge, paint, paintFaces, paintGradient, part, rod, skin, softBox, starShape, torus, tube, turned, twoSided, type Vec3 } from "../../lib/geometry";
 import { archShape, bulbs, built, door, lantern, moved, ring, ringOf, roundWall, roundWindow, sliceOf, star, steps, stood, stripedPole, STRIPES, tentRoof, together, valance, type Built } from "./kit";
 import { CLOTH, CREAM, GOLD, GREEN, INSIDE, PAINT, ROPE, STAGE, WOOD } from "./palette";
 import { buildHoop, buildPegs, HOOP } from "./pieces";
@@ -382,7 +382,7 @@ export function buildHangingHouse(): Built {
   const ropes = [-1, 1].flatMap((x) => [-1, 1].map((z) => part(rod([x * half * 0.86, floor, z * deep * 0.8], [x * 1.0, 5.75, z * 0.95], 0.045, 5), ROPE)));
 
   const wall = "#c3aef2";
-  const house: THREE.BufferGeometry[] = [part(softBox(half * 2, floor - eaves, deep * 2, 0.06, 1), wall, { p: [0, (floor + eaves) / 2, 0] }), part(softBox(half * 2 + 0.24, 0.16, deep * 2 + 0.24, 0.05, 1), CREAM, { p: [0, floor, 0] })];
+  const house: THREE.BufferGeometry[] = [madeOf(part(softBox(half * 2, floor - eaves, deep * 2, 0.06, 1), wall, { p: [0, (floor + eaves) / 2, 0] }), "painted"), part(softBox(half * 2 + 0.24, 0.16, deep * 2 + 0.24, 0.05, 1), CREAM, { p: [0, floor, 0] })];
   // The roof, pointing down: two slopes of tiles in rows, and the gables between them.
   const [over, out] = [half + 0.3, deep + 0.22];
   const rows = 5;
@@ -392,10 +392,10 @@ export function buildHangingHouse(): Built {
       const [x0, x1] = [over * (1 - from), over * (1 - to)].map((x) => x * side);
       const [y0, y1] = [from, to].map((t) => eaves + 0.08 - t * (eaves + 0.08 - ridge));
       const [lap, tile] = [0.05 * side, k % 2 ? "#7d5bc4" : PAINT.plum];
-      house.push(paint(twoSided([[[x0 + lap, y0, -out], [x0 + lap, y0, out], [x1, y1, out]], [[x0 + lap, y0, -out], [x1, y1, out], [x1, y1, -out]]], "each"), tile));
+      house.push(madeOf(paint(twoSided([[[x0 + lap, y0, -out], [x0 + lap, y0, out], [x1, y1, out]], [[x0 + lap, y0, -out], [x1, y1, out], [x1, y1, -out]]], "each"), tile), "tiles"));
     }
   }
-  for (const z of [-1, 1]) house.push(paint(twoSided([[[-half, eaves + 0.02, z * deep], [half, eaves + 0.02, z * deep], [0, ridge + 0.12, z * deep]]], "each"), wall));
+  for (const z of [-1, 1]) house.push(madeOf(paint(twoSided([[[-half, eaves + 0.02, z * deep], [half, eaves + 0.02, z * deep], [0, ridge + 0.12, z * deep]]], "each"), wall), "painted"));
   house.push(part(rod([0, ridge, -out - 0.05], [0, ridge, out + 0.05], 0.09, 6), GOLD), part(softBox(0.42, 0.95, 0.42, 0.05, 1), "#e2738f", { p: [0.8, 1.6, -0.4] }), part(softBox(0.54, 0.14, 0.54, 0.04, 1), CREAM, { p: [0.8, 1.13, -0.4] }));
   // Its front looks south: the door with its round top down, two round windows with a light on, and flowers hanging from their boxes.
   house.push(...door(0.85, 1.35, CREAM, PAINT.rose).map((g) => at(g, { r: [0, 0, Math.PI], p: [0, floor - 0.08, deep + 0.03] })));
@@ -580,9 +580,9 @@ export function buildLanternTree(): Built {
   const solid = [
     part(tube([{ p: [0, 0, 0], r: 0.95 }, { p: [0.1, 0.8, 0.05], r: 0.7 }, { p: [-0.25, 2.2, 0.1], r: 0.56 }, { p: [0.15, 4, -0.1], r: 0.5 }, { p: [0.1, 5.4, 0], r: 0.3 }], 9, 3), WOOD.dark),
     ...[[-2.7, 4.7, 0.7], [2.6, 5, 0.5], [0.5, 4.9, 2.7], [-0.6, 5.2, -2.5]].map((to) => part(tube([{ p: [0, 3.1, 0], r: 0.3 }, { p: [to[0] * 0.5, 4.1, to[2] * 0.5], r: 0.22 }, { p: to as Vec3, r: 0.12 }], 6, 2), WOOD.dark)),
-  ];
+  ].map((limb) => madeOf(limb, "bark"));
   const crown: readonly (readonly [Vec3, number])[] = [[[0, 7.1, 0], 2.3], [[-2.9, 5.7, 0.8], 1.9], [[2.8, 5.9, 0.4], 2], [[0.6, 5.6, 2.8], 1.9], [[-0.7, 5.9, -2.6], 2], [[-2.1, 6.4, -1.6], 1.7], [[2, 6.5, -1.9], 1.6], [[-1.7, 6.2, 2.3], 1.6]];
-  for (const [p, r] of crown) solid.push(at(paintGradient(ball(r, 2), "#3f8c78", "#8fcf84"), { p, s: [1, 0.72, 1] }));
+  for (const [p, r] of crown) solid.push(at(madeOf(paintGradient(ball(r, 2), "#3f8c78", "#8fcf84"), "crown"), { p, s: [1, 0.72, 1] }));
   const tones = ["gold", "rose", "aqua", "peach", "lilac"] as const;
   const glow = Array.from({ length: 15 }, (_, i) => {
     const angle = i * 2.4;

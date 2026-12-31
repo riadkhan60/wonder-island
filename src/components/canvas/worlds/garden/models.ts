@@ -7,7 +7,7 @@
  */
 import * as THREE from "three";
 import { FLOWER_SIZE, GRASS_SIZE, REED_SIZE, type FlowerKind } from "@/game/world/garden/scenery";
-import { at, ball, cone, cylinder, faceted, insideOut, merge, normalsUp, paint, paintGradient, part, sheet, swayByHeight, turned, type Vec3 } from "../../lib/geometry";
+import { at, ball, cone, cylinder, faceted, insideOut, madeOf, merge, normalsUp, paint, paintGradient, part, sheet, swayByHeight, turned, type Vec3 } from "../../lib/geometry";
 import { CLOVER, DEW, FLOWER, REED } from "./palette";
 
 /** How far the top of a flower, a clump of blades and a reed sway in the breeze. */
@@ -49,7 +49,7 @@ export function buildStem(): THREE.BufferGeometry {
 }
 
 const petalRing = (count: number, turn: number, make: () => THREE.BufferGeometry, color: string, tilt = 0) =>
-  Array.from({ length: count }, (_, i) => paint(at(at(make(), { r: [tilt, 0, 0] }), { r: [0, turn + (i * Math.PI * 2) / count, 0] }), color, 1, SWAY.flower));
+  Array.from({ length: count }, (_, i) => madeOf(paint(at(at(make(), { r: [tilt, 0, 0] }), { r: [0, turn + (i * Math.PI * 2) / count, 0] }), color, 1, SWAY.flower), "petal"));
 
 /** A flower's head, for a scale of one, its middle on the origin. Its petals are painted white and take its own colour. */
 export function buildFlowerHead(kind: FlowerKind): THREE.BufferGeometry {
@@ -77,11 +77,11 @@ export function buildFlowerHead(kind: FlowerKind): THREE.BufferGeometry {
   // A bell: it hangs open downwards under the bent end of its stem.
   const outline: [number, number][] = [[reach * 0.96, -below], [reach * 0.72, -below * 0.62], [reach * 0.62, -0.1], [reach * 0.44, above * 0.6], [0, above * 0.9]];
   return merge([
-    paint(turned(outline, 11), "#ffffff", 1, SWAY.flower),
-    paint(insideOut(turned(outline.map(([r, y]) => [Math.max(0, r - 0.05), y - 0.03]), 11)), FLOWER.inside, 1, SWAY.flower),
+    madeOf(paint(turned(outline, 11), "#ffffff", 1, SWAY.flower), "petal"),
+    madeOf(paint(insideOut(turned(outline.map(([r, y]) => [Math.max(0, r - 0.05), y - 0.03]), 11)), FLOWER.inside, 1, SWAY.flower), "petal"),
     ...Array.from({ length: 7 }, (_, i) => {
       const a = (i / 7) * Math.PI * 2;
-      return part(ball(0.3, 0), "#ffffff", { p: [Math.cos(a) * reach * 0.88, -below + 0.06, Math.sin(a) * reach * 0.88], s: [0.9, 0.6, 0.9] }, 1, SWAY.flower);
+      return madeOf(part(ball(0.3, 0), "#ffffff", { p: [Math.cos(a) * reach * 0.88, -below + 0.06, Math.sin(a) * reach * 0.88], s: [0.9, 0.6, 0.9] }, 1, SWAY.flower), "petal");
     }),
     part(ball(0.2, 1), FLOWER.heart, { p: [0, -below * 0.95, 0], s: [1, 1.5, 1] }, 0, SWAY.flower),
     part(cone(0.42, 0.4, 8), FLOWER.leaf, { p: [0, above * 0.8, 0] }, 0, SWAY.flower),
@@ -104,7 +104,7 @@ export function buildGrassClump(): THREE.BufferGeometry {
     const start = foot * (i === 0 ? 0.1 : 0.55);
     const out = reach * (i === 0 ? 0.35 : 0.62 + (i % 3) * 0.19);
     const rows = [0, 0.4, 0.8, 1].map((t): Rib => [start + (out - start) * t ** 2.2, tall * (1 - (1 - t) ** 1.7), 0.21 * (1 - t ** 3) + 0.012]);
-    parts.push(at(paintGradient(blade(rows, 0), "#a8b8a8", "#ffffff", 1), { r: [0, turn, 0] }));
+    parts.push(at(madeOf(paintGradient(blade(rows, 0), "#a8b8a8", "#ffffff", 1), "blade"), { r: [0, turn, 0] }));
     if (i === 0 || i === 4) {
       const [z, y] = rows[2];
       // Round drops once the clump is stretched to its full height.
@@ -142,7 +142,7 @@ export function buildRock(): THREE.BufferGeometry {
     positions.setXYZ(i, x * by * 0.94, y * by, z * by * 0.94);
   }
   rock.deleteAttribute("uv");
-  return paintGradient(faceted(rock), "#c4c4c4", "#ffffff", 1);
+  return madeOf(paintGradient(faceted(rock), "#c4c4c4", "#ffffff", 1), "rock");
 }
 
 /** A tuft of short grass, up to Milo's knees. */
@@ -150,7 +150,7 @@ export function buildTuft(): THREE.BufferGeometry {
   const parts = Array.from({ length: 6 }, (_, i) => {
     const turn = (i / 6) * Math.PI * 2 + (i % 2) * 0.25;
     const tall = 0.42 + (i % 3) * 0.13;
-    return at(paintGradient(blade([[0.03, -0.05, 0.06], [0.1, tall * 0.6, 0.055], [0.24, tall, 0]]), "#b9c4b4", "#ffffff", 1), { r: [0, turn, 0] });
+    return at(madeOf(paintGradient(blade([[0.03, -0.05, 0.06], [0.1, tall * 0.6, 0.055], [0.24, tall, 0]]), "#b9c4b4", "#ffffff", 1), "blade"), { r: [0, turn, 0] });
   });
   return normalsUp(swayByHeight(merge(parts), SWAY.small));
 }
@@ -192,5 +192,5 @@ export function buildPavingStone(): THREE.BufferGeometry {
   for (let i = 0; i < sides; i++) points.push(...rows[2][i], ...rows[2][i + 1], 0, 0.065, 0);
   stone.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
   stone.computeVertexNormals();
-  return paintGradient(stone, "#cfcfcf", "#ffffff", 1);
+  return madeOf(paintGradient(stone, "#cfcfcf", "#ffffff", 1), "stone");
 }

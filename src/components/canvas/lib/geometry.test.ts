@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { at, ball, box, clipBelow, leafy, merge, mirrored, moonShape, paint, paintGradient, skin, topAt, tube, turned, windOnly } from "./geometry";
+import { at, ball, box, clipBelow, insideOut, leafy, madeBy, madeOf, merge, mirrored, moonShape, paint, paintFaces, paintGradient, skin, topAt, tube, turned, unmarked, windOnly, withoutMarks } from "./geometry";
+import { SURFACES, surfaces, type Surface } from "./surfaces";
 
 /** Every corner of a geometry. */
 function corners(geometry: THREE.BufferGeometry): THREE.Vector3[] {
@@ -452,5 +453,97 @@ describe("a bush that gives way", () => {
     const arm = windOnly(leafy(paint(new THREE.SphereGeometry(1, 8, 6), "#ffffff"), 0.05));
     const { position, traits } = arm.attributes;
     for (let i = 0; i < position.count; i++) expect(traits.getY(i)).toBeCloseTo(-Math.max(0, position.getY(i)) * 0.05, 6);
+  });
+});
+
+describe("what a model is made of", () => {
+  const WOODEN = "#0a0b0c";
+  const STONY = "#0a0b0d";
+  surfaces({ wood: WOODEN, stone: STONY });
+  const idOf = (surface: Surface) => SURFACES.indexOf(surface);
+  /** The surfaces its corners are said to have, each once. */
+  const madeIn = (geometry: THREE.BufferGeometry) => [...new Set(Array.from({ length: geometry.attributes.made?.count ?? 0 }, (_, i) => geometry.attributes.made.getX(i)))];
+
+  it("is remembered corner by corner from the colour it is painted in", () => {
+    const plank = paint(box(1, 1, 1), WOODEN);
+    expect(plank.attributes.made.count).toBe(plank.attributes.position.count);
+    expect(plank.attributes.made.array).toBeInstanceOf(Int16Array);
+    expect(madeIn(plank)).toEqual([idOf("wood")]);
+    // Either end of a gradient says it.
+    expect(madeIn(paintGradient(box(1, 1, 1), "#0a0b0e", WOODEN))).toEqual([idOf("wood")]);
+    expect(madeIn(paintGradient(box(1, 1, 1), STONY, "#0a0b0e"))).toEqual([idOf("stone")]);
+  });
+
+  it("is told face by face where every face has a colour of its own", () => {
+    const pillar = paintFaces(box(1, 1, 1), (middle) => (middle.y > 0.4 ? STONY : middle.y < -0.4 ? WOODEN : "#0a0b0e"));
+    const { made, position } = pillar.attributes;
+    for (let i = 0; i < made.count; i += 3) {
+      const y = (position.getY(i) + position.getY(i + 1) + position.getY(i + 2)) / 3;
+      for (let k = 0; k < 3; k++) expect(made.getX(i + k)).toBe(y > 0.4 ? idOf("stone") : y < -0.4 ? idOf("wood") : 0);
+    }
+  });
+
+  it("is not carried by what is made of nothing in particular", () => {
+    expect(paint(box(1, 1, 1), "#0a0b0e").attributes.made).toBeUndefined();
+    expect(paintFaces(box(1, 1, 1), () => "#0a0b0e").attributes.made).toBeUndefined();
+    expect(merge([paint(box(1, 1, 1), "#0a0b0e"), paint(ball(1, 1), "#0a0b0e")]).attributes.made).toBeUndefined();
+    // Painted over in a colour that says nothing, it is nothing again.
+    expect(paint(paint(box(1, 1, 1), WOODEN), "#0a0b0e").attributes.made).toBeUndefined();
+  });
+
+  it("stays with every part when parts are joined, cut and turned", () => {
+    const plain = paint(ball(0.5, 1), "#0a0b0e");
+    const cut = clipBelow(paint(box(1, 1, 1), STONY), 0);
+    const whole = merge([paint(box(1, 1, 1), WOODEN), plain, cut, mirrored(insideOut(paint(box(1, 1, 1), STONY)))]);
+    expect(whole.attributes.made.count).toBe(whole.attributes.position.count);
+    expect(whole.attributes.made.array).toBeInstanceOf(Int16Array);
+    expect(madeIn(whole).sort()).toEqual([0, idOf("wood"), idOf("stone")].sort());
+    // The parts themselves are left as they were.
+    expect(plain.attributes.made).toBeUndefined();
+  });
+
+  it("can be said outright, where the colours do not tell", () => {
+    const crown = madeOf(paint(ball(1, 1), "#bdbdbd", 1, 0.04), "leaf");
+    expect(madeIn(crown)).toEqual([idOf("leaf")]);
+    const cap = madeOf(paint(ball(1, 1), "#0a0b0e"), "snow", (i, geometry) => geometry.attributes.position.getY(i) > 0);
+    const { made, position } = cap.attributes;
+    for (let i = 0; i < made.count; i++) expect(made.getX(i)).toBe(position.getY(i) > 0 ? idOf("snow") : 0);
+  });
+
+  it("can be told afterwards from the colours somebody wrote in by hand, corner by corner", () => {
+    const written = (i: number) => (i < 6 ? WOODEN : i < 12 ? "#0a0b0e" : STONY);
+    const { made } = madeBy(box(1, 1, 1), written).attributes;
+    expect(made.array).toBeInstanceOf(Int16Array);
+    for (let i = 0; i < made.count; i++) expect(made.getX(i)).toBe(i < 6 ? idOf("wood") : i < 12 ? 0 : idOf("stone"));
+    // It says anew what was said before, or nothing at all where no colour says anything, and nothing of somebody.
+    expect(madeIn(madeBy(paint(box(1, 1, 1), WOODEN), () => STONY))).toEqual([idOf("stone")]);
+    expect(madeBy(paint(box(1, 1, 1), WOODEN), () => "#0a0b0e").attributes.made).toBeUndefined();
+    expect(unmarked(() => madeBy(box(1, 1, 1), () => WOODEN)).attributes.made).toBeUndefined();
+  });
+
+  it("is not said of what is built unmarked: brown fur is not wood", () => {
+    const [body, scarf] = unmarked(() => [paint(ball(1, 1), WOODEN), unmarked(() => paintFaces(box(1, 1, 1), () => STONY))]);
+    expect(body.attributes.made).toBeUndefined();
+    expect(scarf.attributes.made).toBeUndefined();
+    // One within another does not end the outer one early.
+    expect(unmarked(() => [unmarked(() => 1), paint(ball(1, 1), WOODEN)] as const)[1].attributes.made).toBeUndefined();
+    // Afterwards everything is marked again, even when the building came to nothing.
+    expect(() => unmarked(() => { throw new Error("no wool left"); })).toThrow("no wool left");
+    expect(madeIn(paint(box(1, 1, 1), WOODEN))).toEqual([idOf("wood")]);
+  });
+
+  it("can be left behind without copying a corner", () => {
+    const plank = paint(box(1, 1, 1), WOODEN);
+    plank.computeBoundingBox();
+    plank.computeBoundingSphere();
+    const plain = withoutMarks(plank);
+    expect(Object.keys(plain.attributes).sort()).toEqual(["color", "normal", "position", "traits"]);
+    for (const name of Object.keys(plain.attributes)) expect(plain.attributes[name]).toBe(plank.attributes[name]);
+    expect(plain.index).toBe(plank.index);
+    expect(plain.boundingBox).toEqual(plank.boundingBox);
+    expect(plain.boundingSphere).toEqual(plank.boundingSphere);
+    // The plank itself still knows, and what never had any marks is handed back as it is.
+    expect(madeIn(plank)).toEqual([idOf("wood")]);
+    expect(withoutMarks(plain)).toBe(plain);
   });
 });

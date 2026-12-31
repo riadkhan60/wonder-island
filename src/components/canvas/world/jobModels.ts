@@ -26,6 +26,7 @@ import {
   cylinder,
   dome,
   extrude,
+  madeOf,
   merge,
   paint,
   paintFaces,
@@ -931,7 +932,7 @@ function launchPad(): JobModels {
     part(extrude(starShape(0.36, 0.17, 5), 0.008, 0, 1), "#ffffff", { p: [0, padTop + 0.006, 0], r: [-Math.PI / 2, 0, 0] }, 1),
     part(rod([0, padTop, 0], [0, poleTop, 0], 0.02, 6), TOY_ROCKET.pole),
     part(ball(0.035, 0), TOY_ROCKET.ring, { p: [0, poleTop + 0.015, 0] }),
-    part(extrude(cloth, 0.016, 0, 1), "#ffffff", {}, 1),
+    madeOf(part(extrude(cloth, 0.016, 0, 1), "#ffffff", {}, 1), "cloth"),
   ];
 
   return { base: merge(base), before: merge(rocket).translate(0, padTop, 0), after: merge(gone), focus: 0.6 };
@@ -1235,7 +1236,7 @@ function kiteSail(): THREE.BufferGeometry[] {
   ];
   const back = 0.014;
   const parts = [
-    paint(twoSided(coloured, "each"), KITE.sail, 1),
+    madeOf(paint(twoSided(coloured, "each"), KITE.sail, 1), "cloth"),
     paint(twoSided(white, "each"), KITE.white),
     part(rod([0, nose, back], [0, -tip, back], 0.013, 5), KITE.spar),
     part(rod([-half, 0, back], [half, 0, back], 0.013, 5), KITE.spar),
@@ -1406,7 +1407,7 @@ function raceFlag(): THREE.BufferGeometry {
       chequer.push([a, b, c], [a, c, d]);
     }
   }
-  const flag = merge([paint(twoSided(coloured, "each"), RACE_FLAG.check, 1), paint(twoSided(white, "each"), RACE_FLAG.white)]);
+  const flag = merge([madeOf(paint(twoSided(coloured, "each"), RACE_FLAG.check, 1), "cloth"), paint(twoSided(white, "each"), RACE_FLAG.white)]);
   return swayBy(flag, (at) => RACE_FLAG.flutter * (at.z / fly));
 }
 

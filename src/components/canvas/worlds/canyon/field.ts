@@ -14,6 +14,7 @@ import type { Progress } from "@/game/logic/progression";
 import { GRID } from "@/game/world/canyon/circuit";
 import type { LittleKind } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
+import { withoutMarks } from "../../lib/geometry";
 import type { DrawnKart } from "./drivingView";
 import { familySteps, racerSteps, SHADOW_LEVEL, wheelSteps, type Driver, type KART_WHEELS } from "./karts";
 
@@ -485,7 +486,7 @@ export function* batchField(shapes: FieldShapes, material: THREE.Material, most 
         copied = 0;
         yield;
       }
-      ids.push(mesh.addGeometry(shape));
+      ids.push(mesh.addGeometry(withoutMarks(shape)));
       copied += shape.attributes.position.count;
     }
     const instance = mesh.addInstance(ids[0]);

@@ -1,11 +1,13 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { NO_UPGRADES, STRENGTHS } from "@/game/config/graphics";
 import { groundMaterial, carpetMaterial } from "../chapter/fieldFlowers";
 import { newGround } from "../world/groundMaterial";
 import { newMelting } from "../worlds/funfair/glow";
 import { REEF_LOOK } from "../worlds/reef/look";
-import { coatsMaterial, newProp, propMaterial, roadMaterial, sceneryMaterial, solidMaterial } from "./materials";
+import { lookOf, takeLook } from "./look";
+import { coatsMaterial, newProp, propMaterial, roadMaterial, rugMaterial, sceneryMaterial, solidMaterial, stillMaterial } from "./materials";
 
 const folder = join(process.cwd(), "src/components/canvas");
 const files = readdirSync(folder, { recursive: true })
@@ -39,11 +41,13 @@ describe("what the sun shines on", () => {
 
   it("keeps the names its shaders had, so that with all upgrades off nothing is made that was not made before", () => {
     const names = Object.fromEntries(
-      [solidMaterial, roadMaterial, coatsMaterial, propMaterial, newProp("cloud"), sceneryMaterial, newGround(), newMelting("rider"), groundMaterial, carpetMaterial, REEF_LOOK.groundMaterial!].map((material) => [material.name, material.customProgramCacheKey()]),
+      [solidMaterial, stillMaterial, roadMaterial, rugMaterial, coatsMaterial, propMaterial, newProp("cloud"), sceneryMaterial, newGround(), newMelting("rider"), groundMaterial, carpetMaterial, REEF_LOOK.groundMaterial!].map((material) => [material.name, material.customProgramCacheKey()]),
     );
     expect(names).toEqual({
       solid: "",
+      still: "",
       road: "",
+      rug: "",
       coats: "",
       prop: "prop-see-through-swells-3",
       cloud: "prop-see-through-swells-3",
@@ -54,6 +58,29 @@ describe("what the sun shines on", () => {
       "field-carpet": "field-carpet-3",
       "reef-sand": "reef-sand",
     });
+  });
+});
+
+describe("what is nobody", () => {
+  it("is not taken for somebody: the cliff of the falls, the lawns in the lagoon, the tracks and their turntable, and the rugs", () => {
+    const sourceOf = (name: string) => readFileSync(join(folder, name), "utf8");
+    for (const name of ["worlds/jungle/Falls.tsx", "worlds/airfield/Lagoon.tsx", "worlds/railway/rails.ts", "world/PlayMats.tsx"]) expect(sourceOf(name), name).not.toMatch(/\bsolidMaterial\b/);
+    expect(sourceOf("worlds/railway/Engines.tsx")).toMatch(/ref=\{ref\} geometry=\{geometry\} material=\{trackMaterial\}/);
+  });
+
+  it("follows the look of its own kind", () => {
+    takeLook(STRENGTHS.high);
+    expect(stillMaterial.customProgramCacheKey()).toBe(lookOf("prop"));
+    expect(rugMaterial.customProgramCacheKey()).toBe(lookOf("paint"));
+    takeLook(NO_UPGRADES);
+  });
+});
+
+describe("what goes into a batch", () => {
+  it("leaves behind the marks of what it is made of, as a batch wants the same of every shape", () => {
+    const into = files.flatMap((name) => [...readFileSync(join(folder, name), "utf8").matchAll(/\.addGeometry\((.*)/g)].map(([, what]) => `${name}: ${what}`));
+    expect(into.length).toBeGreaterThan(6);
+    expect(into.filter((one) => !one.includes(": withoutMarks("))).toEqual([]);
   });
 });
 

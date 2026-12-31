@@ -5,6 +5,7 @@
  * that a sailor could tell apart from the far side of the bay.
  */
 import type { Coin } from "@/game/logic/harbourShop";
+import { surfaces } from "../../lib/surfaces";
 
 export const SKY = {
   top: "#4b9fdc",
@@ -91,3 +92,15 @@ export const COIN_LOOK: Readonly<Record<Coin, { radius: number; face: string; ri
   10: { radius: 0.21, face: "#ffd45c", rim: "#d79a1d" },
   20: { radius: 0.23, face: "#e6a4d2", rim: "#ae5f97" },
 };
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [PLANKS.light, PLANKS.mid, PLANKS.dark, PLANKS.post, PLANKS.new, CARGO.stave, CARGO.staveDark, CARGO.crateDark],
+  painted: [PAINT.coral, PAINT.mustard, PAINT.mint, PAINT.sky, PAINT.navy, PAINT.red, PAINT.teal, PAINT.plum],
+  stone: [STONE.light, STONE.mid, STONE.dark],
+  tiles: [ROOFS.slate, ROOFS.slateDark, ROOFS.tile, ROOFS.teal],
+  straw: [ROPE.light, ROPE.dark],
+  plaster: [PAINT.cream, PAINT.white],
+  metal: [METAL.iron, METAL.brass, METAL.steel],
+  lamp: WINDOW.lit,
+});

@@ -11,7 +11,7 @@ import { BASE_HEIGHT } from "@/game/world/railway/terrain";
 import { BALLAST, BRANCH_EDGES, GAUGE, HALT_IDS, INNER_LOOP, LOOP, OUTER_LOOP, RAILS } from "@/game/world/railway/tracks";
 import { groundTrack, poseAt, type Track } from "@/game/world/track";
 import { YARD } from "@/game/logic/tenYard";
-import { solidMaterial } from "../../lib/materials";
+import { stillMaterial } from "../../lib/materials";
 import { Mason } from "./mason";
 import { BRICK, PAINT, STONE, TIMBER, TRACK } from "./palette";
 
@@ -23,7 +23,7 @@ import { BRICK, PAINT, STONE, TIMBER, TRACK } from "./palette";
  * left of a track was a grey band. The tracks lie clear of the level ground,
  * so they need no such pull.
  */
-export const trackMaterial = solidMaterial;
+export const trackMaterial = stillMaterial;
 
 /** How a track is laid: heights over the level ground, and the sizes of its sleepers and rails. Milo walks over all of it. */
 export const LAY = {

@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { MAT_RADIUS } from "@/game/logic/minigames";
+import { ALL_WORLDS } from "@/game/world/worlds";
 import { apart } from "@/test/colours";
 import { PLAY_MATS } from "../lib/palette";
 import { buildPennants, buildRug, buildSewing, MAT_TOP, PENNANT_AT, PLAIN_MAT } from "./playMat";
@@ -60,6 +61,15 @@ describe("the rug a game is played on", () => {
       expect(scallops.length, who).toBeGreaterThan(100);
       for (const { far } of scallops) expect(far, who).toBeGreaterThan(MAT_RADIUS - 0.85);
       expect(apart(colours[0], colours[1]), who).toBeGreaterThan(0.09);
+    }
+  });
+});
+
+describe("a rug and all that goes with it", () => {
+  it("is made of nothing in particular, whatever a palette calls its colors: no pattern lies under the pieces of a game", async () => {
+    await Promise.all(ALL_WORLDS.map(({ id }) => import(`../worlds/${id}/palette.ts`)));
+    for (const [id, colours] of Object.entries(PLAY_MATS)) {
+      for (const shape of [buildRug(colours), buildSewing(colours), buildPennants(colours, 0)]) expect(shape.attributes.made, id).toBeUndefined();
     }
   });
 });

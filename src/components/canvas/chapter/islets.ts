@@ -19,7 +19,7 @@ import { nearestOnTrack, poseAt, type Track } from "@/game/world/track";
 import type { WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { finish } from "../lib/background";
-import { at, ball, box, cone, cylinder, dome, merge, paint, paintFaces, part, rod, skin, turned } from "../lib/geometry";
+import { at, ball, box, cone, cylinder, dome, madeOf, merge, paint, paintFaces, part, rod, skin, turned } from "../lib/geometry";
 import { simplified, welded } from "../lib/simplify";
 import { AIRFIELD_LOOK } from "../worlds/airfield/look";
 import { buildTree as airfieldTree } from "../worlds/airfield/growing";
@@ -310,7 +310,7 @@ const STRIPED_TENT = (): Geo => {
 const LITTLE_FLOWER = (kind: "daisy" | "cup") => (): Geo => merge([paint(rod([0, 0, 0], [0, 3.4, 0], 0.26, 6), FLOWER.stem), at(buildFlowerHead(kind), { p: [0, 3.6, 0.1], r: [0.5, 0, 0], s: 0.95 })]);
 
 /** A banner on its pole. */
-const BANNER = (): Geo => merge([paint(rod([0, 0, 0], [0, 4.6, 0], 0.12, 5), CLOTH.cream), paint(at(box(1.3, 2.1, 0.08), { p: [0.72, 3.4, 0] }), "#ffffff", 1)]);
+const BANNER = (): Geo => merge([paint(rod([0, 0, 0], [0, 4.6, 0], 0.12, 5), CLOTH.cream), madeOf(paint(at(box(1.3, 2.1, 0.08), { p: [0.72, 3.4, 0] }), "#ffffff", 1), "cloth")]);
 
 const things = (make: () => Geo, many: number, least: number, most: number, tints?: readonly string[]): Kind => ({ make, many, size: [least, most], tints });
 

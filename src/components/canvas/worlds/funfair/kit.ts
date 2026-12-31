@@ -6,7 +6,7 @@
  */
 import * as THREE from "three";
 import type { Point3 } from "@/game/world/types";
-import { archShape, at, ball, box, cylinder, disc, extrude, insideOut, merge, paint, paintFaces, part, rod, starShape, torus, turned, twoSided, type Transform, type Triangle, type Vec3 } from "../../lib/geometry";
+import { archShape, at, ball, box, cylinder, disc, extrude, insideOut, madeOf, merge, paint, paintFaces, part, rod, starShape, torus, turned, twoSided, type Transform, type Triangle, type Vec3 } from "../../lib/geometry";
 import { CREAM, GOLD, INSIDE, LAMP, LIT_WINDOW, WOOD, type LampTone } from "./palette";
 
 export { archShape, ring } from "../../lib/geometry";
@@ -54,7 +54,7 @@ export function tentRoof(radius: number, height: number, stripes: readonly strin
     [0.05, height],
   ] as const;
   return [
-    paintFaces(turned(outline, slices), (p) => stripes[sliceOf(p, slices) % stripes.length]),
+    madeOf(paintFaces(turned(outline, slices), (p) => stripes[sliceOf(p, slices) % stripes.length]), "cloth"),
     part(insideOut(turned(outline.map(([r, y]): [number, number] => [r, y - 0.05]), slices)), inside),
   ];
 }
@@ -68,7 +68,7 @@ export function valance(radius: number, slices: number, drop: number, colours: r
     const top = on(0.5, 0.02);
     const faces: Triangle[] = [[on(0, 0.02), edge[0], top], [top, edge[4], on(1, 0.02)]];
     for (let k = 0; k + 1 < edge.length; k++) faces.push([edge[k], edge[k + 1], top]);
-    return paint(twoSided(faces, "each"), colours[i % colours.length]);
+    return madeOf(paint(twoSided(faces, "each"), colours[i % colours.length]), "cloth");
   });
 }
 

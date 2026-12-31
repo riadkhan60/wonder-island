@@ -8,6 +8,7 @@
  */
 import * as THREE from "three";
 import { dampAngle, expDamp } from "@/game/core/math";
+import { withoutMarks } from "../../lib/geometry";
 import { popScale } from "../canyon/playKit";
 import type { Thing } from "./castleKit";
 import { buildLook, type Look } from "./wordModels";
@@ -176,7 +177,7 @@ export class WordField {
       this.room.index = Math.ceil(Math.max(this.room.index * 1.5, this.room.index + index));
       this.mesh.setGeometrySize(this.room.corners, this.room.index);
     }
-    const id = this.mesh.addGeometry(shape);
+    const id = this.mesh.addGeometry(withoutMarks(shape));
     shape.dispose();
     return id;
   }

@@ -6,7 +6,7 @@
  */
 import * as THREE from "three";
 import { BUSH_SIZE, CARGO_SIZE, TREE_SIZE, type CargoKind, type TreeKind } from "@/game/world/harbour/scenery";
-import { at, ball, box, cone, cylinder, faceted, leafy, merge, paint, paintGradient, part, rod, swayByHeight, torus, turned, twoSided, type Triangle } from "../../lib/geometry";
+import { at, ball, box, cone, cylinder, faceted, leafy, madeOf, merge, paint, paintGradient, part, rod, swayByHeight, torus, turned, twoSided, type Triangle } from "../../lib/geometry";
 import { WOOD } from "../../lib/palette";
 import { BUSHES, CARGO, METAL, ROPE } from "./palette";
 
@@ -23,8 +23,8 @@ export function buildTree(kind: TreeKind): THREE.BufferGeometry {
   if (kind === "round") {
     return merge([
       paintGradient(at(cylinder(0.18, trunk, 2.2, 7, true), { p: [0, 0.9, 0] }), WOOD.trunkDark, WOOD.trunk),
-      paintGradient(at(ball(1.35, 1), { p: [0, height - 1.35, 0], s: [1.05, 0.95, 1.05] }), SHADE, LIGHT, 1, CROWN_SWAY),
-      ...[0.4, 2.5, 4.6].map((angle) => paintGradient(at(ball(0.85, 1), { p: [Math.cos(angle) * 0.95, height - 1.9, Math.sin(angle) * 0.95] }), SHADE, LIGHT, 1, CROWN_SWAY)),
+      madeOf(paintGradient(at(ball(1.35, 1), { p: [0, height - 1.35, 0], s: [1.05, 0.95, 1.05] }), SHADE, LIGHT, 1, CROWN_SWAY), "crown"),
+      ...[0.4, 2.5, 4.6].map((angle) => madeOf(paintGradient(at(ball(0.85, 1), { p: [Math.cos(angle) * 0.95, height - 1.9, Math.sin(angle) * 0.95] }), SHADE, LIGHT, 1, CROWN_SWAY), "crown")),
     ]);
   }
   const tiers = [
@@ -35,7 +35,7 @@ export function buildTree(kind: TreeKind): THREE.BufferGeometry {
   return merge([
     paint(rod([0, -0.2, 0], [0.2, 4, 0], trunk * 0.62, 7), WOOD.trunkDark),
     paintGradient(at(cylinder(trunk * 0.6, trunk, 0.8, 7, true), { p: [0, 0.2, 0] }), WOOD.trunkDark, WOOD.trunk),
-    ...tiers.map((t) => paintGradient(at(cone(t.wide, t.tall, 9), { p: [t.lean, t.low + t.tall / 2, 0], r: [0, 0, -0.05] }), SHADE, LIGHT, 1, CROWN_SWAY)),
+    ...tiers.map((t) => madeOf(paintGradient(at(cone(t.wide, t.tall, 9), { p: [t.lean, t.low + t.tall / 2, 0], r: [0, 0, -0.05] }), SHADE, LIGHT, 1, CROWN_SWAY), "needle")),
   ]);
 }
 
@@ -43,8 +43,8 @@ export function buildTree(kind: TreeKind): THREE.BufferGeometry {
 export function buildBush(flowers: boolean): THREE.BufferGeometry {
   const { reach, height } = BUSH_SIZE;
   const parts = [
-    paintGradient(at(ball(0.72, 1), { p: [0, height * 0.42, 0], s: [1, (height * 0.55) / 0.72, 1] }), SHADE, LIGHT, 1, 0.03),
-    ...[0.3, 2.3, 4.3].map((angle) => paintGradient(at(ball(0.45, 0), { p: [Math.cos(angle) * (reach - 0.47), 0.24, Math.sin(angle) * (reach - 0.47)], s: [1, 0.75, 1] }), SHADE, LIGHT, 1, 0.02)),
+    madeOf(paintGradient(at(ball(0.72, 1), { p: [0, height * 0.42, 0], s: [1, (height * 0.55) / 0.72, 1] }), SHADE, LIGHT, 1, 0.03), "crown"),
+    ...[0.3, 2.3, 4.3].map((angle) => madeOf(paintGradient(at(ball(0.45, 0), { p: [Math.cos(angle) * (reach - 0.47), 0.24, Math.sin(angle) * (reach - 0.47)], s: [1, 0.75, 1] }), SHADE, LIGHT, 1, 0.02), "crown")),
   ];
   if (flowers) {
     for (let i = 0; i < 9; i++) {
@@ -59,11 +59,11 @@ export function buildBush(flowers: boolean): THREE.BufferGeometry {
 
 /** A sea-worn boulder: one across from its middle, half of it under the ground. */
 export function buildRock(): THREE.BufferGeometry {
-  return paintGradient(at(faceted(ball(1, 1)), { r: [0.3, 0.7, 0.1] }), "#cfcfcf", LIGHT, 1);
+  return madeOf(paintGradient(at(faceted(ball(1, 1)), { r: [0.3, 0.7, 0.1] }), "#cfcfcf", LIGHT, 1), "rock");
 }
 
 export function buildPebble(): THREE.BufferGeometry {
-  return paint(faceted(ball(1, 0)), LIGHT, 1);
+  return madeOf(paint(faceted(ball(1, 0)), LIGHT, 1), "rock");
 }
 
 /** A tuft of long grass, blowing. */
@@ -78,7 +78,7 @@ export function buildTuft(): THREE.BufferGeometry {
       [cos * 0.26 + 0.06, tall, sin * 0.26],
     ];
   });
-  return swayByHeight(paintGradient(twoSided(blades), "#c4c4c4", LIGHT, 1), 0.16);
+  return swayByHeight(madeOf(paintGradient(twoSided(blades), "#c4c4c4", LIGHT, 1), "blade"), 0.16);
 }
 
 /** How tall each of the odds and ends is, for a scale of one. */

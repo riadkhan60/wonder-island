@@ -64,7 +64,10 @@ up under it, the ten. Both can be used in the middle of a game, and the picture 
   writes anew for everything there is, such as the haze, are changed in there as well and nowhere else.
 - `src/components/canvas/lib/useUpgrades.ts`: `useUpgrades()` for components, like `useQuality()`.
 - `src/components/canvas/upgrades/`: one file, or a few, for each upgrade. `patches.ts` lists what they add to shaders, in order.
-- `<Instanced>` and `<Model>` take what a thing is (`is="rock"`, `is="tree"` …), and with it the shape an upgrade makes of it.
+- What a thing is made of is remembered by its corners: whatever is painted in a colour that a palette calls a plank, a leaf or a
+  lamp carries that along (the attribute `made`; `lib/surfaces.ts` holds the list, and each palette tells its colours at its end).
+  So the shaders can give wood its grain and let the sun through a leaf, and `<Instanced>` can grow leaves on a crown, without any
+  of the models having to say what they are. Animals are left out: brown fur is not wood.
 
 What an upgrade needs is made when it is switched on and given back when it is switched off.
 

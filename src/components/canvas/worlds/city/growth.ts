@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { gearRadius } from "@/game/logic/gears";
 import { BUSH_SIZE, getScenery, PARTS_SIZE, TREE_SIZE, type BushInstance, type PartsKind, type PebbleInstance, type ScatterInstance, type TreeInstance, type TreeKind, type TuftInstance } from "@/game/world/city/scenery";
 import { terrainHeight } from "@/game/world/city/terrain";
-import { at, ball, box, cylinder, disc, extrude, faceted, leafy, merge, paint, paintFaces, paintGradient, part, swayByHeight, type Triangle, tube, turned, twoSided } from "../../lib/geometry";
+import { at, ball, box, cylinder, disc, extrude, faceted, leafy, madeOf, merge, paint, paintFaces, paintGradient, part, swayByHeight, type Triangle, tube, turned, twoSided } from "../../lib/geometry";
 import { withSimpleShadow } from "../../lib/shadows";
 import { settle } from "../../lib/settle";
 import { cogOutline, cogReach } from "./cogs";
@@ -25,18 +25,18 @@ const CROWN_SWAY = 0.05;
 export function buildTree(kind: TreeKind): Geo {
   const { trunk, reach, height } = TREE_SIZE[kind];
   const stem = (top: number) => [
-    part(cylinder(trunk * 0.62, trunk * 0.9, top + 0.3, 6, true), WOOD.dark, { p: [0, (top - 0.3) / 2, 0] }),
+    madeOf(part(cylinder(trunk * 0.62, trunk * 0.9, top + 0.3, 6, true), WOOD.dark, { p: [0, (top - 0.3) / 2, 0] }), "bark"),
     part(cylinder(trunk + 0.04, trunk + 0.12, 0.34, 6, true), COPPER.mid, { p: [0, 0.05, 0] }),
   ];
   if (kind === "round") {
     return merge([
       ...stem(1.7),
-      paintGradient(at(ball(reach - 0.08, 1), { p: [0, 2.6, 0], s: [1, 0.84, 1] }), SHADE, LIGHT, 1, CROWN_SWAY),
-      paintGradient(at(ball(0.58, 1), { p: [0, height - 0.56, 0] }), "#cfcfcf", LIGHT, 1, CROWN_SWAY),
+      madeOf(paintGradient(at(ball(reach - 0.08, 1), { p: [0, 2.6, 0], s: [1, 0.84, 1] }), SHADE, LIGHT, 1, CROWN_SWAY), "crown"),
+      madeOf(paintGradient(at(ball(0.58, 1), { p: [0, height - 0.56, 0] }), "#cfcfcf", LIGHT, 1, CROWN_SWAY), "crown"),
     ]);
   }
   const tiers = [[0.3, 1.05], [reach * 0.93, 1.55], [reach, 2.3], [reach * 0.5, 3], [reach * 0.8, 3.35], [reach * 0.72, 4.15], [reach * 0.36, 4.7], [reach * 0.55, 5], [reach * 0.4, 5.7], [0, height]] as const;
-  return merge([...stem(1.4), paintGradient(turned(tiers, 8), SHADE, LIGHT, 1, CROWN_SWAY)]);
+  return merge([...stem(1.4), madeOf(paintGradient(turned(tiers, 8), SHADE, LIGHT, 1, CROWN_SWAY), "needle")]);
 }
 
 /** What casts a tree's shadow: a rougher tree of the same outline, for there are many trees and each is drawn once more for its shadow. */
@@ -54,7 +54,7 @@ export function buildTreeShadow(kind: TreeKind): Geo {
 export function buildBush(flowers: boolean): Geo {
   const { reach, height } = BUSH_SIZE;
   const [middle, high] = [height * 0.38, height * 0.62];
-  const pieces = [paintGradient(at(ball(reach - 0.05, 1), { p: [0, middle, 0], s: [1, high / (reach - 0.05), 1] }), SHADE, LIGHT, 1, 0.02), paintGradient(at(ball(0.4, 0), { p: [0.42, 0.24, 0.16] }), SHADE, LIGHT, 1, 0.02)];
+  const pieces = [madeOf(paintGradient(at(ball(reach - 0.05, 1), { p: [0, middle, 0], s: [1, high / (reach - 0.05), 1] }), SHADE, LIGHT, 1, 0.02), "crown"), madeOf(paintGradient(at(ball(0.4, 0), { p: [0.42, 0.24, 0.16] }), SHADE, LIGHT, 1, 0.02), "crown")];
   if (flowers) {
     for (let i = 0; i < 7; i++) {
       const angle = i * 2.4;
@@ -72,7 +72,7 @@ export function buildBushShadow(): Geo {
   return paint(at(ball(reach * 1.03, 0), { p: [0, height * 0.38, 0], s: [1, (height * 0.65) / reach, 1] }), SHADE);
 }
 
-export const buildPebble = (): Geo => paint(faceted(ball(1, 0)), LIGHT, 1);
+export const buildPebble = (): Geo => madeOf(paint(faceted(ball(1, 0)), LIGHT, 1), "rock");
 
 /** A tuft of grass. */
 export function buildTuft(): Geo {
@@ -86,7 +86,7 @@ export function buildTuft(): Geo {
       [cos * 0.22, tall, sin * 0.22],
     ];
   });
-  return swayByHeight(paintGradient(twoSided(blades), "#c4c4c4", LIGHT, 1), 0.1);
+  return swayByHeight(madeOf(paintGradient(twoSided(blades), "#c4c4c4", LIGHT, 1), "blade"), 0.1);
 }
 
 /** The model of each thing that is drawn many at once. The trees and bushes let a rougher shape cast their shadow; grass and pebbles cast none. */

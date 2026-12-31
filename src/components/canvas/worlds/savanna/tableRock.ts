@@ -6,6 +6,7 @@ import { WORLD } from "@/game/world/savanna/config";
 import { CALVES, CHIMES, DRINKING_POOLS, NPCS } from "@/game/world/savanna/layout";
 import { TABLE_ROCK } from "@/game/world/savanna/sites";
 import { pathDistance, terrainHeight } from "@/game/world/savanna/terrain";
+import { madeOf } from "../../lib/geometry";
 import { TABLE_STONE } from "./palette";
 
 /** So many corners round the rock, and so many steps on each of its two slopes. */
@@ -88,5 +89,5 @@ export function buildTableStone(): THREE.BufferGeometry {
   geometry.setAttribute("traits", new THREE.Float32BufferAttribute(new Float32Array((positions.length / 3) * 2), 2));
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
-  return geometry;
+  return madeOf(geometry, "rock");
 }

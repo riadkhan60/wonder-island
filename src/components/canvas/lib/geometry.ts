@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { surfaceOf, SURFACES, type Surface } from "./surfaces";
 
 export type Vec3 = [number, number, number];
 
@@ -367,6 +368,72 @@ export function tube(joints: readonly TubeJoint[], sides = 10, steps = 3): THREE
 // ---------------------------------------------------------------------------
 
 /**
+ * Gives a geometry room to remember what it is made of, corner by corner:
+ * four whole numbers each, of which the first is the surface (see
+ * `surfaces.ts`) and the second and third are where on it the corner lies.
+ * Only what is made of something in particular carries them.
+ */
+function marked(geometry: THREE.BufferGeometry): THREE.BufferAttribute {
+  const made = new THREE.BufferAttribute(new Int16Array(geometry.attributes.position.count * 4), 4);
+  geometry.setAttribute("made", made);
+  return made;
+}
+
+/** Whether what is painted now remembers what it is made of. */
+let marking = true;
+
+/**
+ * Builds somebody, of whom no colour says what they are made of: brown fur is
+ * not wood, whatever board has the same brown.
+ */
+export function unmarked<T>(build: () => T): T {
+  const before = marking;
+  marking = false;
+  try {
+    return build();
+  } finally {
+    marking = before;
+  }
+}
+
+/** The same shape without what it is made of, for a batch, which wants the same of every shape in it. The two share their corners. */
+export function withoutMarks(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (!geometry.attributes.made) return geometry;
+  const plain = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(geometry.attributes)) if (name !== "made") plain.setAttribute(name, attribute);
+  plain.setIndex(geometry.index);
+  plain.boundingBox = geometry.boundingBox;
+  plain.boundingSphere = geometry.boundingSphere;
+  return plain;
+}
+
+/** Says of a geometry whose colours somebody wrote in by hand what it is made of, from the colour each corner was given. */
+export function madeBy(geometry: THREE.BufferGeometry, colorAt: (corner: number) => unknown): THREE.BufferGeometry {
+  geometry.deleteAttribute("made");
+  const { count } = geometry.attributes.position;
+  let made: THREE.BufferAttribute | null = null;
+  for (let i = 0; marking && i < count; i++) {
+    const surface = surfaceOf(colorAt(i));
+    if (!surface) continue;
+    made ??= marked(geometry);
+    made.setX(i, surface);
+  }
+  return geometry;
+}
+
+/**
+ * Says what a painted geometry is made of where its colours do not tell: a
+ * crown to which every tree gives a green of its own, or a rock in any grey.
+ * With `where`, only the corners it picks.
+ */
+export function madeOf(geometry: THREE.BufferGeometry, surface: Surface, where?: (corner: number, geometry: THREE.BufferGeometry) => boolean): THREE.BufferGeometry {
+  const made = (geometry.attributes.made as THREE.BufferAttribute | undefined) ?? marked(geometry);
+  const id = SURFACES.indexOf(surface);
+  for (let i = 0; i < made.count; i++) if (!where || where(i, geometry)) made.setX(i, id);
+  return geometry;
+}
+
+/**
  * Colours a whole geometry.
  * `tint` marks how much an instance colour may recolour these vertices
  * (1 for a tree canopy or flower petals, 0 for a trunk or a stem), and `sway`
@@ -413,6 +480,11 @@ export function paintGradient(
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.setAttribute("traits", new THREE.BufferAttribute(traits, 2));
+  const surface = marking && (surfaceOf(top) || surfaceOf(bottom));
+  if (surface) {
+    const made = marked(geometry);
+    for (let i = 0; i < count; i++) made.setX(i, surface);
+  } else geometry.deleteAttribute("made");
   return geometry;
 }
 
@@ -427,15 +499,17 @@ export function paintFaces(geometry: THREE.BufferGeometry, colorAt: (middle: THR
   const middle = new THREE.Vector3();
   const corner = new THREE.Vector3();
   const color = new THREE.Color();
+  const chosen: string[] = [];
   for (let i = 0; i < positions.count; i += 3) {
     middle.set(0, 0, 0);
     for (let k = 0; k < 3; k++) middle.add(corner.fromBufferAttribute(positions, i + k));
-    color.set(colorAt(middle.divideScalar(3)));
+    chosen[i / 3] = colorAt(middle.divideScalar(3));
+    color.set(chosen[i / 3]);
     for (let k = 0; k < 3; k++) color.toArray(colors, (i + k) * 3);
   }
   flat.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   flat.setAttribute("traits", new THREE.BufferAttribute(new Float32Array(positions.count * 2), 2));
-  return flat;
+  return madeBy(flat, (i) => chosen[Math.floor(i / 3)]);
 }
 
 /** The turn, as XYZ angles, that points a part's `from` axis along `to` and then spins it `spin` round that axis. */
@@ -663,13 +737,29 @@ export function topAt(geometry: THREE.BufferGeometry, x: number, z: number): num
   return top;
 }
 
+/** A part as it is joined to others of which some remember what they are made of: with the same kind of numbers as they, or with nothing but noughts. */
+function remembering(part: THREE.BufferGeometry): THREE.BufferGeometry {
+  const made = part.attributes.made as THREE.BufferAttribute | undefined;
+  if (made && made.array instanceof Int16Array) return part;
+  const joined = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(part.attributes)) joined.setAttribute(name, attribute);
+  if (part.index) joined.setIndex(part.index);
+  const own = marked(joined);
+  if (made) for (let i = 0; i < made.count; i++) for (let c = 0; c < 4; c++) own.setComponent(i, c, Math.round(made.getComponent(i, c)));
+  return joined;
+}
+
 /** Merges painted parts into a single geometry. */
 export function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   for (const part of parts) {
     if (!part.attributes.color || !part.attributes.traits) throw new Error("Every part must be painted before merging.");
   }
   const anyFlat = parts.some((part) => !part.index);
-  const ready = anyFlat ? parts.map((part) => (part.index ? part.toNonIndexed() : part)) : parts;
+  const anyMade = parts.some((part) => part.attributes.made);
+  const ready = parts.map((part) => {
+    const one = anyFlat && part.index ? part.toNonIndexed() : part;
+    return anyMade ? remembering(one) : one;
+  });
   const merged = mergeGeometries(ready, false);
   if (!merged) throw new Error("Could not merge model parts.");
   merged.computeBoundingSphere();

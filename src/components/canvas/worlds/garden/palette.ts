@@ -4,6 +4,8 @@
  * greens, petals in four bright colours, terracotta pots, and a pale, cool
  * shine wherever there is a drop of water.
  */
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#6fb4ea",
   middle: "#c4e3f2",
@@ -84,7 +86,7 @@ export const DRAGONFLY = { shade: "#c9c9c9", belly: "#fff1f8", ring: "#ffe27a", 
 export const FLYERS = { shimmer: "#c768e8", glint: "#ffbd2e", twizzle: "#ff7352", sunbeam: "#4a7be0" } as const;
 
 /** The rings of bent reed over the pond: resting, next, and lit up to help. */
-export const RINGS = { rest: "#d8efc4", next: "#ffd23f", lit: "#ff9a3c", bow: "#ff86b3" } as const;
+export const RINGS = { rest: "#d8efc4", next: "#ffd23f", lit: "#FF9A3C", bow: "#ff86b3" } as const;
 
 /** Anton's cabbages, green and red, and his carrots, on ridges a little darker than the ground of his patch. */
 export const VEGETABLES = {
@@ -122,14 +124,14 @@ export const PLAY = {
   mushroom: "#e9d9bd",
   mushroomTop: "#d9574a",
   sponge: "#f3c778",
-  cream: "#fffaf0",
-  icing: "#ff9ec4",
+  cream: "#FFFAF0",
+  icing: "#FF9EC4",
   icingEdge: "#ec7fac",
   plate: "#8fb4ea",
   plateRim: "#4a7fd0",
   cutter: "#f7fbff",
   cutterEdge: "#5d7ea3",
-  cutterGrip: "#4fae5a",
+  cutterGrip: "#4FAE5A",
   drumSkin: "#b9e27a",
   drumSkinRing: "#8cc450",
   drumShell: "#a9693c",
@@ -143,3 +145,22 @@ export const PLAY = {
 } as const;
 /** The three paints of the butterfly, as light, middling and dark as they are different. */
 export const PAINTS = ["#ffd23f", "#ee5a7c", "#2f62c9"] as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [DOOR.wood, DOOR.woodLight, SILK.post, SILK.postTop, TWIG.wood, TWIG.light, PLAY.boardRim],
+  rock: [ROCKS.light, ROCKS.dark, ROCKS.foot],
+  stone: PAVING,
+  plaster: [LEAFY.wall, POT.clay, POT.clayShade, POT.rim, POT.top],
+  cloth: SILK.deck,
+  metal: [CAN.body, CAN.shade],
+  leaf: [
+    FLOWER.stem, FLOWER.stemFoot, FLOWER.leaf, FLOWER.leafShade, CLOVER.leaf, REED.stem, REED.leaf, LEAFY.roof, LEAFY.roofShade,
+    LEAFY.stalk, APPLE_PAINT.leaf, PAD.top, PAD.edge, LANDING.leaf, LANDING.edge, VEGETABLES.cabbage.leaf, VEGETABLES.cabbage.outer,
+    VEGETABLES.redCabbage.leaf, VEGETABLES.redCabbage.outer, VEGETABLES.carrotLeaf, VEGETABLES.carrotLeafLight, PLAY.dewLeaf,
+    PLAY.dewLeafRim,
+  ],
+  petal: [CLOVER.flower, CLOVER.flowerTop, PAD.flower],
+  earth: [VEGETABLES.ridge, VEGETABLES.ridgeTop, PLAY.furrow, PLAY.holeRim],
+  lamp: DOOR.glass,
+});

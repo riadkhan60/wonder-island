@@ -13,7 +13,7 @@ import { pathsDistance } from "@/game/world/curves";
 import { CONTINENTS, inGarden, inside, type ContinentId } from "@/game/world/airfield/continents";
 import { KERB, SLAB_TOP } from "@/game/world/airfield/layout";
 import type { Point2, Point3 } from "@/game/world/types";
-import { at, cylinder, merge, paint, skin, type Vec3 } from "../../lib/geometry";
+import { at, cylinder, madeOf, merge, paint, skin, type Vec3 } from "../../lib/geometry";
 import { GARDEN } from "./palette";
 
 // ---------------------------------------------------------------------------
@@ -238,7 +238,7 @@ export function buildClump(): THREE.BufferGeometry {
   for (let i = 0; i < 3; i++) {
     const angle = (i / 3) * Math.PI * 2 + 0.4;
     const blossom = at(cylinder(0, 0.215, 0.07, 5, true), { p: [0, 0.035, 0], r: [0.34, 0, 0] });
-    parts.push(paint(at(blossom, { p: [Math.sin(angle) * 0.19, 0.16, Math.cos(angle) * 0.19], r: [0, angle, 0] }), "#ffffff", 1));
+    parts.push(madeOf(paint(at(blossom, { p: [Math.sin(angle) * 0.19, 0.16, Math.cos(angle) * 0.19], r: [0, angle, 0] }), "#ffffff", 1), "petal"));
   }
   return merge(parts);
 }

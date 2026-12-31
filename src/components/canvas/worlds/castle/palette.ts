@@ -5,6 +5,8 @@
  * as a picture book is: few colours, each one clear.
  */
 
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#5e96d2",
   middle: "#b4d4ea",
@@ -139,3 +141,17 @@ export const COATS = {
   walter: { coat: "#c8733f", shade: "#a6562c", mane: "#e5a663", tip: "#f4c88e", nose: "#9c5b45", sock: "#fff3e2", hoof: "#6b4437", cloth: CLOTH.ink, trim: ROOF.gold },
   pandora: { coat: "#e6c1ae", shade: "#cb9c88", mane: "#94625b", tip: "#7c4f4b", nose: "#b77f76", sock: "#94625b", hoof: "#6d4a48", cloth: CLOTH.cream, trim: CLOTH.coral },
 } as const satisfies Record<string, Coat>;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [TIMBER.light, TIMBER.mid, TIMBER.dark, TIMBER.pale, PAVING.boards],
+  stone: [STONE.pale, STONE.light, STONE.mid, STONE.dark, STONE.deep, GREY.light, GREY.mid, GREY.dark, PAVING.stones],
+  tiles: [ROOF.plum, ROOF.moss],
+  straw: [THATCH.light, THATCH.dark, HAY.light, HAY.mid, HAY.dark],
+  cloth: [CLOTH.plum, CLOTH.rose, CLOTH.gold, CLOTH.moss, CLOTH.sky, CLOTH.coral, CLOTH.cream, PAVING.rug],
+  metal: [METAL.silver, METAL.silverDark, METAL.iron, METAL.gold, ROOF.goldDark],
+  leaf: [LEAF.ivy, LEAF.ivyDark],
+  crown: [LEAF.hedge, LEAF.hedgeTop, LEAF.hedgeDark],
+  moss: GREY.moss,
+  lamp: WINDOW.lit,
+});

@@ -17,6 +17,7 @@ import {
   dome,
   faceted,
   leafy,
+  madeOf,
   merge,
   normalsUp,
   paint,
@@ -38,8 +39,8 @@ function trunk(height: number, top: number, bottom: number): THREE.BufferGeometr
   return paintGradient(at(cylinder(top, bottom, height, 7, true), { p: [0, height / 2 - 0.2, 0] }), WOOD.trunkDark, WOOD.trunk);
 }
 
-function leaves(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
-  return paintGradient(geometry, LEAF_SHADE, LEAF_LIGHT, 1, CANOPY_SWAY);
+function leaves(geometry: THREE.BufferGeometry, made: "crown" | "needle" = "crown"): THREE.BufferGeometry {
+  return madeOf(paintGradient(geometry, LEAF_SHADE, LEAF_LIGHT, 1, CANOPY_SWAY), made);
 }
 
 /** A classic lollipop tree: one big round crown with two smaller puffs. */
@@ -68,9 +69,9 @@ export function buildCloudTree(): THREE.BufferGeometry {
 export function buildPineTree(): THREE.BufferGeometry {
   return merge([
     trunk(1.3, 0.2, 0.3),
-    leaves(at(cone(1.2, 1.7, 9), { p: [0, 1.7, 0] })),
-    leaves(at(cone(0.95, 1.5, 9), { p: [0, 2.65, 0] })),
-    leaves(at(cone(0.66, 1.3, 9), { p: [0, 3.55, 0] })),
+    leaves(at(cone(1.2, 1.7, 9), { p: [0, 1.7, 0] }), "needle"),
+    leaves(at(cone(0.95, 1.5, 9), { p: [0, 2.65, 0] }), "needle"),
+    leaves(at(cone(0.66, 1.3, 9), { p: [0, 3.55, 0] }), "needle"),
   ]);
 }
 
@@ -115,7 +116,7 @@ function petals(count: number, radius: number, lift: number, width = 0.5): THREE
 
 export function buildFlower(): THREE.BufferGeometry {
   const stem = swayByHeight(part(cylinder(0.016, 0.022, 0.42, 3, true), STEM, { p: [0, 0.21, 0] }), 0.05);
-  const head = paint(normalsUp(at(petals(5, 0.17, 0.05), { p: [0, 0.42, 0], r: [0.3, 0, 0] })), "#ffffff", 1, 0.05);
+  const head = madeOf(paint(normalsUp(at(petals(5, 0.17, 0.05), { p: [0, 0.42, 0], r: [0.3, 0, 0] })), "#ffffff", 1, 0.05), "petal");
   const centre = paint(
     at(new THREE.OctahedronGeometry(0.055, 0).deleteAttribute("uv"), { p: [0, 0.445, 0.012], s: [1, 0.6, 1] }),
     "#ffd84a",
@@ -130,7 +131,7 @@ export function buildGrass(): THREE.BufferGeometry {
     const geometry = new THREE.ConeGeometry(0.06, height, 3, 1, true).deleteAttribute("uv");
     at(geometry, { p: [0, height / 2, 0] });
     at(geometry, { r: [lean, turn, 0] });
-    return swayByHeight(paintGradient(normalsUp(geometry), "#d2d2d2", "#ffffff", 1), 0.06);
+    return swayByHeight(madeOf(paintGradient(normalsUp(geometry), "#d2d2d2", "#ffffff", 1), "blade"), 0.06);
   };
   return merge([blade(0.25, 0, 0.34), blade(0.3, 2.2, 0.28), blade(0.22, 4.3, 0.24)]);
 }
@@ -143,11 +144,11 @@ export function buildRock(): THREE.BufferGeometry {
     const bump = 0.84 + rng() * 0.3;
     positions.setXYZ(i, positions.getX(i) * bump, positions.getY(i) * bump, positions.getZ(i) * bump);
   }
-  return paintGradient(faceted(geometry), "#a9a9a9", "#ffffff", 1);
+  return madeOf(paintGradient(faceted(geometry), "#a9a9a9", "#ffffff", 1), "rock");
 }
 
 export function buildBush(): THREE.BufferGeometry {
-  const leaf = (geometry: THREE.BufferGeometry) => paintGradient(geometry, "#b5b5b5", "#ffffff", 1, 0.02);
+  const leaf = (geometry: THREE.BufferGeometry) => madeOf(paintGradient(geometry, "#b5b5b5", "#ffffff", 1, 0.02), "crown");
   const berry = (x: number, y: number, z: number) =>
     paint(at(new THREE.OctahedronGeometry(0.07, 0).deleteAttribute("uv"), { p: [x, y, z] }), "#ff7d9c", 0, 0.02);
   return leafy(

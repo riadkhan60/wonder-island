@@ -20,6 +20,7 @@ import {
   dome,
   faceted,
   leafy,
+  madeOf,
   merge,
   normalsUp,
   paint,
@@ -82,7 +83,7 @@ function buildAcacia(): THREE.BufferGeometry {
     paintGradient(limb([0, -0.3, 0], fork, trunk, trunk * 0.72, 7), TRUNKS.acaciaDark, TRUNKS.acacia),
   ];
   const pad = (centre: Vec3, radius: number, thickness: number, tilt: number, turn: number, sides: number) =>
-    paintGradient(at(dome(1, sides, 3), { p: centre, r: [tilt, turn, -tilt * 0.6], s: [radius, thickness, radius * 0.9] }), LEAF_SHADE, LEAF_LIGHT, 1);
+    madeOf(paintGradient(at(dome(1, sides, 3), { p: centre, r: [tilt, turn, -tilt * 0.6], s: [radius, thickness, radius * 0.9] }), LEAF_SHADE, LEAF_LIGHT, 1), "crown");
 
   // The big pad on top, held up by a branch of its own.
   const middleRadius = 1.75;
@@ -161,10 +162,10 @@ export function buildBaobab({ trunkRadius: R, reach, height }: BaobabShape, crow
     const foot: Vec3 = [Math.cos(angle) * R * 0.3, crownFoot - R * 0.05, Math.sin(angle) * R * 0.3];
     const tip: Vec3 = [Math.cos(angle) * out, tipY, Math.sin(angle) * out];
     parts.push(paintGradient(limb(foot, tip, R * 0.3, R * 0.12, big ? 6 : 5), TRUNKS.baobabDark, TRUNKS.baobab));
-    parts.push(paintGradient(faceted(at(lumpy(detail, 60 + i, 0.94, 1), { p: tip, s: [tuft, tuft * squash, tuft] })), leafShade, leafLight, leafTint));
+    parts.push(madeOf(paintGradient(faceted(at(lumpy(detail, 60 + i, 0.94, 1), { p: tip, s: [tuft, tuft * squash, tuft] })), leafShade, leafLight, leafTint), "crown"));
     // A second, smaller tuft a little way back along the branch.
     const back: Vec3 = [Math.cos(angle) * (out - tuft * 0.55), tipY - tuft * 0.25, Math.sin(angle) * (out - tuft * 0.55)];
-    parts.push(paintGradient(faceted(at(lumpy(detail, 70 + i, 0.94, 1), { p: back, s: tuft * 0.72 })), leafShade, leafLight, leafTint));
+    parts.push(madeOf(paintGradient(faceted(at(lumpy(detail, 70 + i, 0.94, 1), { p: back, s: tuft * 0.72 })), leafShade, leafLight, leafTint), "crown"));
   }
   if (big) {
     // Long fruits hang from the old tree on stalks, like sleepy green mice.
@@ -197,8 +198,8 @@ function fanLeaf(stalk: number, span: number, spread: number, pleats: number): T
   const triangles: Triangle[] = [];
   for (let j = 0; j < pleats; j++) triangles.push([pivot, rim[j], rim[j + 1]]);
   return merge([
-    paint(limb([0, 0, 0], pivot, 0.045, 0.03, 3), "#c8c8c8", 1),
-    paintGradient(twoSided(triangles), LEAF_SHADE, LEAF_LIGHT, 1),
+    madeOf(paint(limb([0, 0, 0], pivot, 0.045, 0.03, 3), "#c8c8c8", 1), "leaf"),
+    madeOf(paintGradient(twoSided(triangles), LEAF_SHADE, LEAF_LIGHT, 1), "leaf"),
   ]);
 }
 
@@ -225,7 +226,7 @@ function buildPalm(): THREE.BufferGeometry {
     parts.push(paintGradient(ring, TRUNKS.palmDark, TRUNKS.palm));
   }
   const top: Vec3 = [bend(crown), crown, 0];
-  parts.push(paint(at(ball(0.3, 0), { p: top, s: [1, 0.8, 1] }), "#c4c4c4", 1));
+  parts.push(madeOf(paint(at(ball(0.3, 0), { p: top, s: [1, 0.8, 1] }), "#c4c4c4", 1), "leaf"));
   for (const [x, y, z] of [
     [0.22, -0.22, 0.1],
     [-0.12, -0.26, -0.18],
@@ -272,7 +273,7 @@ export const TREE_CROWN: Record<TreeKind, number> = {
 export function buildBush(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const lump = (radius: number, p: Vec3, seed: number) =>
-    paintGradient(faceted(at(lumpy(0, seed, 0.95, 1.05), { p, s: radius })), LEAF_SHADE, LEAF_LIGHT, 1);
+    madeOf(paintGradient(faceted(at(lumpy(0, seed, 0.95, 1.05), { p, s: radius })), LEAF_SHADE, LEAF_LIGHT, 1), "crown");
   parts.push(lump(0.64, [0, 0.7, 0], 11));
   for (let i = 0; i < 4; i++) {
     const angle = 0.4 + (i / 4) * Math.PI * 2;
@@ -295,7 +296,7 @@ export function buildTuft(): THREE.BufferGeometry {
     at(geometry, { p: [0, height / 2, 0] });
     // Each blade leans out its own way.
     at(at(geometry, { r: [lean, 0, 0] }), { r: [0, turn, 0] });
-    return swayByHeight(paintGradient(normalsUp(geometry), "#c9c9c9", "#ffffff", 1), 0.09);
+    return swayByHeight(madeOf(paintGradient(normalsUp(geometry), "#c9c9c9", "#ffffff", 1), "blade"), 0.09);
   };
   return merge([blade(0.32, 0, 0.74), blade(0.46, 1.3, 0.58), blade(0.38, 2.6, 0.68), blade(0.55, 3.9, 0.5), blade(0.28, 5.1, 0.62)]);
 }
@@ -328,7 +329,7 @@ export function buildFlower(): THREE.BufferGeometry {
         ]),
         FLOWER.leaf,
       ),
-      paint(twoSided(petals), "#ffffff", 1),
+      madeOf(paint(twoSided(petals), "#ffffff", 1), "petal"),
       part(ball(0.05, 0), FLOWER.heart, { p: [0, top + 0.02, 0], s: [1, 0.7, 1] }),
     ]),
     0.06,
@@ -398,7 +399,7 @@ export function buildLilyFlower(): THREE.BufferGeometry {
 
 /** A bumpy rock. Painted in greys; the instance tint gives the colour. */
 export function buildRock(): THREE.BufferGeometry {
-  return paintGradient(faceted(lumpy(1, 808, 0.84, 1.14)), "#a9a9a9", "#ffffff", 1);
+  return madeOf(paintGradient(faceted(lumpy(1, 808, 0.84, 1.14)), "#a9a9a9", "#ffffff", 1), "rock");
 }
 
 /**

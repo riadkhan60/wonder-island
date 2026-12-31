@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { BOAT_TOP } from "@/game/logic/boat";
 import type { RegattaBoatId } from "@/game/logic/regatta";
 import type { CarryRuntime } from "@/game/state/runtime";
-import { at, ball, box, cone, cylinder, merge, paint, part, rod, sheet, skin, torus, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, cone, cylinder, madeOf, merge, paint, part, rod, sheet, skin, torus, type Vec3 } from "../../lib/geometry";
 import { seatOn, type Place } from "../peaks/rides";
 import { METAL, PAINT, PLANKS } from "./palette";
 
@@ -55,8 +55,8 @@ export function buildBoat(): Geo {
     });
   const mast = BOAT_SIZE.long / 2 - 0.5;
   return merge([
-    paint(skin(outside, true), "#ffffff", 1),
-    paint(skin([middle, stern], true), "#ffffff", 1),
+    madeOf(paint(skin(outside, true), "#ffffff", 1), "painted"),
+    madeOf(paint(skin([middle, stern], true), "#ffffff", 1), "painted"),
     paint(skin(inside), PLANKS.light),
     paint(skin([inside[0].map((p): Vec3 => [0, p[1], p[2]]), inside[0]]), PLANKS.light),
     ...rim(1),
@@ -74,7 +74,7 @@ export function buildBoat(): Geo {
     part(ball(0.05, 1), METAL.brass, { p: [0, hy + 0.01, hz - 0.03] }),
     paint(rod([0, 0.5, mast], [0, 1.75, mast], 0.035, 6), PLANKS.dark),
     part(ball(0.055, 1), METAL.brass, { p: [0, 1.78, mast] }),
-    paint(sheet([[[0, 1.7, mast], [0, 1.36, mast]], [[0, 1.6, mast - 0.32], [0, 1.4, mast - 0.32]], [[0, 1.5, mast - 0.62], [0, 1.49, mast - 0.62]]], "each"), "#ffffff", 1),
+    madeOf(paint(sheet([[[0, 1.7, mast], [0, 1.36, mast]], [[0, 1.6, mast - 0.32], [0, 1.4, mast - 0.32]], [[0, 1.5, mast - 0.62], [0, 1.49, mast - 0.62]]], "each"), "#ffffff", 1), "cloth"),
     // A fat rubber ring at each side, for soft bumps.
     ...[-1, 1].map((side) => part(torus(0.15, 0.06, 12, 5), PAINT.navy, { p: [side * (BOAT_SIZE.half + 0.03), 0.2, -0.75], r: [0, Math.PI / 2, 0] })),
   ]);
@@ -169,7 +169,7 @@ export function buildBoatLength(which: "bow" | "middle" | "stern"): Geo {
   const steps = which === "bow" ? 5 : 1;
   const shares = Array.from({ length: steps + 1 }, (_, i) => i / steps);
   const outside = shares.map((t) => row(t, 0));
-  const parts = [paint(skin(outside, true), "#ffffff", 1), paint(skin(shares.map((t) => row(t * (which === "bow" ? 0.93 : 1), 0.08))), PLANKS.light)];
+  const parts = [madeOf(paint(skin(outside, true), "#ffffff", 1), "painted"), paint(skin(shares.map((t) => row(t * (which === "bow" ? 0.93 : 1), 0.08))), PLANKS.light)];
   for (const end of [0, 6]) {
     for (let i = 0; i < steps; i++) parts.push(paint(rod(outside[i][end], outside[i + 1][end], 0.05, 5), PAINT.cream));
   }
@@ -177,7 +177,7 @@ export function buildBoatLength(which: "bow" | "middle" | "stern"): Geo {
   else parts.push(paint(sheet([outside[1], outside[3], outside[5]].map((r): Vec3[] => [r[0], r[6]])), PLANKS.light));
   if (which === "stern") {
     const back = outside[0];
-    parts.push(paint(skin([back.map((p): Vec3 => [0, p[1], p[2]]), back], true), "#ffffff", 1));
+    parts.push(madeOf(paint(skin([back.map((p): Vec3 => [0, p[1], p[2]]), back], true), "#ffffff", 1), "painted"));
     parts.push(paint(rod(back[0], back[6], 0.05, 5), PAINT.cream));
     // A low cabin, all within the length.
     parts.push(part(box(1, 0.62, 0.52), PAINT.white, { p: [0, floor + 0.31, -0.16] }), part(box(1.12, 0.08, 0.64), PAINT.navy, { p: [0, floor + 0.65, -0.16] }));

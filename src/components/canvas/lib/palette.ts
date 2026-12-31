@@ -6,6 +6,7 @@
 import type { DinoKind, EggColor, MixKind, PaintKind, SolidKind } from "@/game/logic/minigames";
 import type { ShellKind } from "@/game/world/beach/shells";
 import type { NpcId, WorldId } from "@/game/world/types";
+import { surfaces } from "./surfaces";
 
 export const WOOD = {
   trunk: "#b98863",
@@ -2326,3 +2327,9 @@ export const BALLOON = {
   flame: "#ffb347",
   sandbag: "#f6e6c8",
 } as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [WOOD.plank, WOOD.plankDark],
+  bark: [WOOD.trunk, WOOD.trunkDark],
+});

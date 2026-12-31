@@ -27,6 +27,16 @@ module.exports = async (page, world, settings, url = page.url()) => {
       WebAssembly[name] = (...args) => { window.__making++; const over = () => { window.__making--; }; const made = real.apply(WebAssembly, args); made.then(over, over); return made; };
     }
   });
+  // Whatever three makes gets a name made of chance, so a look drawn with more things would use up the chance the game goes
+  // by: sparks would fly another way, and carts would stand elsewhere at the start. The names have a chance of their own here.
+  let named = 0;
+  await own.addInitScript(() => { let n = 1; window.__name = () => { n = (n * 48271) % 2147483647; return n / 2147483647; }; });
+  await own.route(/\.js(\?|$)/, async (route) => {
+    const response = await route.fetch();
+    const text = await response.text();
+    const body = text.replace(/\b(0xffffffff|4294967295)\*Math\.random\(\)/g, (_, most) => { named++; return `${most}*window.__name()`; });
+    await route.fulfill({ response, body });
+  });
   /** Waits until everything is there that has been asked for, and the page has nothing left to do. */
   const quiet = async () => {
     for (let still = 0; still < 3;) {
@@ -51,11 +61,26 @@ module.exports = async (page, world, settings, url = page.url()) => {
   /** Always the same numbers in the same order, from the beginning again. */
   const chance = () => W(() => { let n = 1; Math.random = () => { n = (n * 48271) % 2147483647; return n / 2147483647; }; });
   await chance();
-  // Nothing but loading takes real time now, and the clock waits for it: so the world is there after the same number of frames every time.
-  for (let i = 0; i < 30; i++) { await quiet(); await own.clock.runFor(FRAME * 2); }
-  if (!(await W((id) => window.__WONDER__?.world.id === id && window.__WONDER__.game.getState().worldReady, world))) throw new Error(`${world} was not ready in time`);
+  // Nothing but loading takes real time now, and the clock waits for it. On a busy machine it may still come a few frames
+  // late: so what counts is how many go by from when the world is there, and that is the same number every time.
+  const ready = () => W((id) => window.__WONDER__?.world.id === id && window.__WONDER__.game.getState().worldReady, world);
+  for (let i = 0; !(await ready()); i++) {
+    if (i === 400) throw new Error(`${world} was not ready in time`);
+    await quiet();
+    await own.clock.runFor(FRAME);
+  }
+  if (!named) throw new Error('nothing in the built game makes the names of three the way it did: see where they come from now');
   let held = [];
-  const go = async (ms) => { for (let left = Math.round(ms / FRAME); left > 0; left -= 10) { await quiet(); await own.clock.runFor(FRAME * Math.min(left, 10)); } };
+  // One frame at a time, with all that follows from it done before the next: a note on the screen would otherwise count its
+  // seconds from a frame later now and then.
+  const settled = () => W(() => new Promise((done) => scheduler.postTask(done, { priority: 'background' })));
+  const go = async (ms) => {
+    for (let i = 0; i < Math.round(ms / FRAME); i++) {
+      if (i % 10 === 0) await quiet();
+      await own.clock.runFor(FRAME);
+      await settled();
+    }
+  };
   const keys = async (next) => {
     for (const key of held) if (!next.includes(key)) await own.keyboard.up(key);
     for (const key of next) if (!held.includes(key)) await own.keyboard.down(key);
@@ -78,6 +103,7 @@ module.exports = async (page, world, settings, url = page.url()) => {
     };
     return JSON.stringify({ runtime, camera: camera(), phase, activity, celebrations, toasts, nearbyNpc, nearBalloon, nearbyJob, dialog, progress: progress.getState().progress }, plain, 1);
   });
+  await go(800);
   await chance();
   await W(() => { window.__WONDER__.runtime.time = 0; window.__WONDER__.game.getState().play(); });
   await go(3000);

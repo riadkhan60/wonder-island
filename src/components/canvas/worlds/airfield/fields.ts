@@ -13,7 +13,7 @@ import { HEART_BED, PATCHWORK, PATCHWORKS, SPIRAL, STAR_BED, type Crop } from "@
 import { terrainHeight } from "@/game/world/airfield/terrain";
 import type { Point2, Point3 } from "@/game/world/types";
 import { wayPatches, type Canvas, type Corner } from "../../lib/drape";
-import { at, ball, cylinder, merge, paint, paintGradient, turnTo, twoSided, UPWARD, type Triangle, type Vec3 } from "../../lib/geometry";
+import { at, ball, cylinder, madeOf, merge, paint, paintGradient, turnTo, twoSided, UPWARD, type Triangle, type Vec3 } from "../../lib/geometry";
 import type { Geo } from "./kit";
 import { BEDS_OF_FLOWERS, CROPS, GROUND } from "./palette";
 import { alongCoast, ROW, toEdge, type FlowerSpot } from "./worldGarden";
@@ -192,27 +192,27 @@ const PLANTS: Readonly<Record<Crop, () => Geo[]>> = {
   // A low cushion of leaves, and slender spikes of blossom that lean out of it.
   lavender: () => [
     paintGradient(at(cylinder(0, 0.27, 0.24, 6, true), { p: [0, 0.12, 0] }), "#6f9a6a", "#93b487"),
-    ...round(7, (c, s, i) => paintGradient(spike([c * 0.08, 0.1, s * 0.08], [c * (0.16 + (i % 2) * 0.1), 0.5 + (i % 3) * 0.05, s * (0.16 + (i % 2) * 0.1)], 0.06, 3), SHADE, LIGHT, 1)),
+    ...round(7, (c, s, i) => madeOf(paintGradient(spike([c * 0.08, 0.1, s * 0.08], [c * (0.16 + (i % 2) * 0.1), 0.5 + (i % 3) * 0.05, s * (0.16 + (i % 2) * 0.1)], 0.06, 3), SHADE, LIGHT, 1), "blade")),
   ],
   // Stalks that grow thicker towards the ear.
   wheat: () =>
     round(5, (c, s, i) => {
       const [low, high]: Vec3[] = [[c * 0.17, 0.46 + (i % 2) * 0.05, s * 0.17], [c * 0.25, 0.7 + (i % 2) * 0.06, s * 0.25]];
-      return [paintGradient(spike(low, [c * 0.03, 0, s * 0.03], 0.05, 3), "#a9a39a", LIGHT, 1), paint(spike(low, high, 0.05, 3), LIGHT, 1)];
+      return [madeOf(paintGradient(spike(low, [c * 0.03, 0, s * 0.03], 0.05, 3), "#a9a39a", LIGHT, 1), "blade"), madeOf(paint(spike(low, high, 0.05, 3), LIGHT, 1), "blade")];
     }).flat(),
   // Three closed blossoms, each on its stalk, over two broad leaves.
   tulips: () => [
     ...round(3, (c, s, i) => {
       const [x, y, z] = [c * 0.14, 0.36 + i * 0.05, s * 0.14];
       const stalk: Triangle = [[x * 0.3 - 0.015, 0, z * 0.3], [x * 0.3 + 0.015, 0, z * 0.3], [x, y, z]];
-      return [paintGradient(at(cylinder(0.078, 0, 0.07, 4, true), { p: [x, y - 0.01, z] }), SHADE, LIGHT, 1), paint(at(cylinder(0, 0.078, 0.13, 4, true), { p: [x, y + 0.09, z] }), LIGHT, 1), paint(twoSided([stalk]), "#5cae52")];
+      return [madeOf(paintGradient(at(cylinder(0.078, 0, 0.07, 4, true), { p: [x, y - 0.01, z] }), SHADE, LIGHT, 1), "petal"), madeOf(paint(at(cylinder(0, 0.078, 0.13, 4, true), { p: [x, y + 0.09, z] }), LIGHT, 1), "petal"), paint(twoSided([stalk]), "#5cae52")];
     }).flat(),
     paint(twoSided([[[-0.04, 0, 0.03], [0.05, 0, -0.03], [0.22, 0.24, 0.06]], [[0.04, 0, -0.03], [-0.05, 0, 0.03], [-0.2, 0.21, -0.1]]]), "#4f9d4c"),
   ],
   // A round head in a collar of open leaves.
   cabbages: () => [
-    paintGradient(at(ball(0.17, 0), { p: [0, 0.12, 0], s: [1, 0.86, 1] }), SHADE, LIGHT, 1),
-    paint(twoSided(round(6, (c, s): Triangle => [[c * 0.05 - s * 0.13, 0.03, s * 0.05 + c * 0.13], [c * 0.05 + s * 0.13, 0.03, s * 0.05 - c * 0.13], [c * 0.32, 0.15, s * 0.32]])), "#e4efe2", 1),
+    madeOf(paintGradient(at(ball(0.17, 0), { p: [0, 0.12, 0], s: [1, 0.86, 1] }), SHADE, LIGHT, 1), "leaf"),
+    madeOf(paint(twoSided(round(6, (c, s): Triangle => [[c * 0.05 - s * 0.13, 0.03, s * 0.05 + c * 0.13], [c * 0.05 + s * 0.13, 0.03, s * 0.05 - c * 0.13], [c * 0.32, 0.15, s * 0.32]])), "#e4efe2", 1), "leaf"),
   ],
 };
 

@@ -15,7 +15,7 @@ import { MARBLE_FRIENDS, type MarbleFriendId } from "@/game/logic/marbleRun";
 import { getWorld } from "@/game/world/worlds";
 import { getFriendModel, getLittleOneGeometry } from "../../characters/friendParts";
 import { detailFor, type Sight } from "../../lib/detail";
-import { ball, merge, mirrored, part, rod } from "../../lib/geometry";
+import { ball, merge, mirrored, part, rod, withoutMarks } from "../../lib/geometry";
 import { simplified, welded } from "../../lib/simplify";
 import { GOLD, WOOD } from "./palette";
 import { BALL_FLOOR } from "./rolling";
@@ -148,7 +148,7 @@ export class RidersDrawn {
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     for (const [key, levels] of all) {
-      const ids = levels.map((shape) => this.mesh.addGeometry(shape));
+      const ids = levels.map((shape) => this.mesh.addGeometry(withoutMarks(shape)));
       const instance = this.mesh.addInstance(ids[0]);
       this.mesh.setVisibleAt(instance, false);
       this.riders.set(key, { shapes: ids, errors: ERRORS.slice(0, ids.length), instance });

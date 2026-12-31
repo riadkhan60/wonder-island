@@ -3,6 +3,8 @@
  * the world stays gentle on the eyes and easy to read.
  */
 
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#62b8ff",
   middle: "#a9dcff",
@@ -56,3 +58,11 @@ export const HOUSE = {
   window: "#bfeaff",
   chimney: "#e9c9a6",
 } as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  painted: HOUSE.door,
+  brick: HOUSE.chimney,
+  tiles: [HOUSE.roof, HOUSE.roofDark],
+  plaster: HOUSE.wall,
+});

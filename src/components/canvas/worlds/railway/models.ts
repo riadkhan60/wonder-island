@@ -7,7 +7,7 @@
  */
 import * as THREE from "three";
 import { BUSH_SIZE, CLUTTER_SIZE, TREE_SIZE, type TreeKind } from "@/game/world/railway/scenery";
-import { at, ball, box, cylinder, disc, faceted, leafy, merge, normalsUp, paint, paintGradient, part, rod, swayByHeight, torus, turned } from "../../lib/geometry";
+import { at, ball, box, cylinder, disc, faceted, leafy, madeOf, merge, normalsUp, paint, paintGradient, part, rod, swayByHeight, torus, turned } from "../../lib/geometry";
 import { WOOD } from "../../lib/palette";
 import { lidless } from "../town/models";
 import { BUSHES, CHURN, CRATE, TRACK } from "./palette";
@@ -53,19 +53,19 @@ export function buildTree(kind: TreeKind): THREE.BufferGeometry {
       paintGradient(at(cylinder(trunk * 0.72, trunk, 2.3, 8, true), { p: [0, 0.95, 0] }), WOOD.trunkDark, WOOD.trunk),
       part(rod([0, 1.5, 0], [0.75, 2.5, 0.2], 0.13, 5), WOOD.trunk),
       part(rod([0, 1.4, 0], [-0.6, 2.4, -0.35], 0.12, 5), WOOD.trunk),
-      paintGradient(crown, TINT_SHADE, TINT_LIGHT, 1, CROWN_SWAY),
+      madeOf(paintGradient(crown, TINT_SHADE, TINT_LIGHT, 1, CROWN_SWAY), "crown"),
     ]);
   }
   const crown = merge([lump(1, 1, 0, 0, 0, 2.7), lump(0.55, 0, 0.45, -1.3, 0.2, 1.5), lump(0.5, 0, -0.4, -1, -0.35, 1.5), lump(0.42, 0, -0.1, 0.4, 0.5, 1.6)]);
   fit(crown, reach * 0.97, 1.0, height * 0.99);
-  return merge([paintGradient(at(cylinder(trunk * 0.6, trunk, 1.8, 7, true), { p: [0, 0.7, 0] }), WOOD.trunkDark, WOOD.trunk), paintGradient(crown, TINT_SHADE, TINT_LIGHT, 1, CROWN_SWAY)]);
+  return merge([paintGradient(at(cylinder(trunk * 0.6, trunk, 1.8, 7, true), { p: [0, 0.7, 0] }), WOOD.trunkDark, WOOD.trunk), madeOf(paintGradient(crown, TINT_SHADE, TINT_LIGHT, 1, CROWN_SWAY), "crown")]);
 }
 
 /** A hedgerow bush: three lumps of leaves in the bush's own green; one in flower wears heather, mayflower and wild rose all over it. */
 export function buildBush(flowers: boolean): THREE.BufferGeometry {
   const leaves = merge([lump(1, 1, 0, 0.3, 0, 0.8), lump(0.65, 1, 0.75, 0.05, 0.25, 0.85), lump(0.6, 1, -0.65, 0, -0.35, 0.85)]);
   fit(leaves, BUSH_SIZE.reach * 0.96, -0.1, BUSH_SIZE.height * 0.96);
-  const parts = [paintGradient(leaves, TINT_SHADE, TINT_LIGHT, 1, 0.03)];
+  const parts = [madeOf(paintGradient(leaves, TINT_SHADE, TINT_LIGHT, 1, 0.03), "crown")];
   if (flowers) {
     const up = new THREE.Vector3();
     for (let i = 0; i < 14; i++) {
@@ -89,11 +89,11 @@ export function buildRock(): THREE.BufferGeometry {
     const k = 1 - 0.07 * (1 + Math.sin(x * 5.1 + z * 3.3) * Math.cos(y * 4.7));
     p.setXYZ(i, x * k, y * k, z * k);
   }
-  return paintGradient(faceted(rock), TINT_SHADE, TINT_LIGHT, 1);
+  return madeOf(paintGradient(faceted(rock), TINT_SHADE, TINT_LIGHT, 1), "rock");
 }
 
 export function buildPebble(): THREE.BufferGeometry {
-  return paintGradient(faceted(ball(1, 0)), TINT_SHADE, TINT_LIGHT, 1);
+  return madeOf(paintGradient(faceted(ball(1, 0)), TINT_SHADE, TINT_LIGHT, 1), "rock");
 }
 
 /** A tuft of long grass, or of heather: blades leaning out from one root, in the tuft's own colour. */
@@ -111,7 +111,7 @@ export function buildTuft(): THREE.BufferGeometry {
     const b = [root[0] + s * wide, 0, root[2] - c * wide];
     geometry.setAttribute("position", new THREE.Float32BufferAttribute([...a, ...b, ...tip, ...b, ...a, ...tip], 3));
     geometry.computeVertexNormals();
-    return paintGradient(geometry, "#9a9a9a", TINT_LIGHT, 1);
+    return madeOf(paintGradient(geometry, "#9a9a9a", TINT_LIGHT, 1), "blade");
   });
   return swayByHeight(normalsUp(merge(blades)), 0.1);
 }

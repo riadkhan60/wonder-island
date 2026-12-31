@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { smoothstep } from "@/game/core/math";
 import { BIG_FAN, CLOUDS, FAN_GRILLE, WINDSOCK } from "@/game/world/airfield/layout";
 import type { BouncerSpec } from "@/game/world/types";
-import { at, ball, box, cylinder, disc, merge, paint, paintFaces, paintGradient, part, skin, torus, turned, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, cylinder, disc, madeOf, merge, paint, paintFaces, paintGradient, part, skin, torus, turned, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
 import { flatGlyph } from "../../minigames/glyphs";
 import { rail, type Geo, type Writing } from "./kit";
 import { FLOWERS, PAINT, PUFF } from "./palette";
@@ -124,7 +124,7 @@ export function buildStroke(): Geo {
 }
 
 /** A petal, white, for each to be given a colour. */
-export const buildPetal = (): Geo => paint(twoSided([[[-0.09, 0, -0.03], [0, 0.02, 0.16], [0.09, 0, -0.03]], [[-0.09, 0, -0.03], [0.09, 0, -0.03], [0, 0.03, -0.13]]]), "#ffffff", 1);
+export const buildPetal = (): Geo => madeOf(paint(twoSided([[[-0.09, 0, -0.03], [0, 0.02, 0.16], [0.09, 0, -0.03]], [[-0.09, 0, -0.03], [0.09, 0, -0.03], [0, 0.03, -0.13]]]), "#ffffff", 1), "petal");
 /** The petals are those of the flowers that grow round the fan. */
 export const PETALS = FLOWERS;
 

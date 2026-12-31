@@ -4,7 +4,7 @@
  * eyes, arms, feet) are separate so they can be animated.
  */
 import * as THREE from "three";
-import { at, ball, capsule, extrude, merge, paintGradient, part, softBox, starShape, torus } from "../lib/geometry";
+import { at, ball, capsule, extrude, merge, paintGradient, part, softBox, starShape, torus, unmarked } from "../lib/geometry";
 import { MILO } from "../lib/palette";
 import { blob, egg, lookingOut, lyingOn, patch, placeAt } from "./eggs";
 
@@ -100,14 +100,14 @@ let parts: MiloParts | null = null;
 
 export function getMiloParts(): MiloParts {
   if (!parts) {
-    parts = {
+    parts = unmarked(() => ({
       torso: buildTorso(),
       head: buildHead(),
       eyes: buildEyes(),
       ear: buildEar(),
       arm: buildArm(),
       foot: buildFoot(),
-    };
+    }));
   }
   return parts;
 }

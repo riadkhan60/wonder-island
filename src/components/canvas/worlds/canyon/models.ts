@@ -8,7 +8,7 @@
  */
 import * as THREE from "three";
 import { CACTUS_SIZE, CRAG_SIZE, PALM_SIZE, type CactusKind } from "@/game/world/canyon/scenery";
-import { at, ball, cylinder, faceted, merge, normalsUp, paint, paintFaces, paintGradient, part, sheet, swayByHeight, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
+import { at, ball, cylinder, faceted, madeOf, merge, normalsUp, paint, paintFaces, paintGradient, part, sheet, swayByHeight, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
 import { CACTUS, PALM, STRATA } from "./palette";
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -457,7 +457,7 @@ export function buildCactusFlower(): THREE.BufferGeometry {
     const direction = new THREE.Vector3(Math.cos(angle), inner ? 1.1 : 0.45, Math.sin(angle));
     petals.push(...leaf([Math.cos(angle) * 0.02, -0.02, Math.sin(angle) * 0.02], direction, inner ? 0.16 : 0.24, inner ? 0.05 : 0.07));
   }
-  return merge([paint(twoSided(petals), "#ffffff", 1), part(ball(0.055, 0), CACTUS.flowerEye, { p: [0, 0.06, 0] })]);
+  return merge([madeOf(paint(twoSided(petals), "#ffffff", 1), "petal"), part(ball(0.055, 0), CACTUS.flowerEye, { p: [0, 0.06, 0] })]);
 }
 
 // ---------------------------------------------------------------------------
@@ -495,11 +495,12 @@ function stone(detail: number, seed: number): THREE.BufferGeometry {
     top = Math.max(top, point.y);
   }
   const block = faceted(at(rough, { s: [1 / wide, 1 / top, 1 / wide] }));
-  return paintGreys(block, (middle) => {
+  const grey = (middle: THREE.Vector3) => {
     const up = THREE.MathUtils.clamp((middle.y + 0.2) / 1.1, 0, 1);
     const layer = Math.floor((middle.y + 2) / STONE_LAYER.high) % 2 === 0 ? 1 : STONE_LAYER.dark;
     return stoneGrey.copy(stoneShade).lerp(stoneLight, up).multiplyScalar(layer);
-  });
+  };
+  return madeOf(paintGreys(block, grey), "rock");
 }
 
 /** A boulder: big enough to stop a kart. */
@@ -519,7 +520,7 @@ export function buildTuft(): THREE.BufferGeometry {
     at(geometry, { p: [0, height / 2, 0] });
     // Each blade leans out its own way.
     at(at(geometry, { r: [lean, 0, 0] }), { r: [0, turn, 0] });
-    return paintGradient(normalsUp(geometry), "#cfcfcf", "#ffffff", 1);
+    return madeOf(paintGradient(normalsUp(geometry), "#cfcfcf", "#ffffff", 1), "blade");
   };
   return swayByHeight(merge([blade(0.3, 0, 0.74), blade(0.5, 1.1, 0.56), blade(0.4, 2.3, 0.68), blade(0.58, 3.4, 0.5), blade(0.26, 4.4, 0.62), blade(0.46, 5.4, 0.58)]), 0.09);
 }

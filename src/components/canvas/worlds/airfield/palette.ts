@@ -5,6 +5,8 @@
  * is built or flies is cream, signal red or sky blue, and only Buttercup is
  * the yellow of a buttercup.
  */
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#1c76da",
   middle: "#74bcf8",
@@ -183,8 +185,8 @@ export const PLANES = {
   suki: { color: "#8a62dc", tip: "#ffb38a", sign: { moon: "#fff0dc" } },
   amelia: { color: "#2f62c9", tip: "#ff9a4a", sign: { cloud: "#ffffff" } },
   marco: { color: "#fdfaf2", tip: "#2fae6b", sign: { red: "#e63b3f", blue: "#2f7fe0", purple: "#8a62dc" } },
-  stefan: { color: "#e2433c", tip: "#2f4a7d", sign: { paper: "#fffaf0", flap: "#c9d8ee" } },
-  quinn: { color: "#14a79c", tip: "#ff8f5a", sign: { sun: "#fff3c4" } },
+  stefan: { color: "#e2433c", tip: "#2f4a7d", sign: { paper: "#FFFAF0", flap: "#c9d8ee" } },
+  quinn: { color: "#14a79c", tip: "#ff8f5a", sign: { sun: "#FFF3C4" } },
   yasmin: { color: "#ff86b8", tip: "#6f483d", sign: { heart: "#fff6f8" } },
   rufus: { color: "#ff8a1e", tip: "#5b667e", sign: { crate: "#ffe3b8", band: "#a8622a" } },
 } as const;
@@ -197,7 +199,7 @@ export const CRATE_PAINTS = {
 
 /** What all the planes are made of besides: cream bellies, white bands and floats, brown leather, dark insides. */
 export const PLANE_TRIM = {
-  belly: "#fff3dc",
+  belly: "#FFF3DC",
   band: "#fdfdff",
   float: "#f7f8fb",
   leather: "#8f5f3f",
@@ -249,7 +251,7 @@ export const HAT_BOX_PAINTS = [
 ] as const;
 
 /** What is left to see of a propeller that goes round quickly. */
-export const DISC = "#fff6e0";
+export const DISC = "#FFF6E0";
 
 /** The stripes of colored smoke behind a loop. */
 export const SMOKE = ["#f2574c", "#ff9f3f", "#ffd84a", "#4cc27a", "#4a9df0", "#a874e6"] as const;
@@ -266,7 +268,7 @@ export const PARACHUTE_CLOTH = { panels: [PAINT.red, PAINT.cream], inside: ["#c9
 export const MARK_FRAME = { pick: "#2468d8", lit: "#ffb70f" } as const;
 
 /** The parcels of World Post: brown paper, its sides in the shade a little darker, on a pale rope, and tied with a ribbon that is red on the first of them and blue on the second. */
-export const POSTAGE = { paper: "#d99a5b", paperDark: "#bf8246", rope: "#fff3d8", ribbons: ["#d6242a", "#2468d8"] } as const;
+export const POSTAGE = { paper: "#D99A5B", paperDark: "#bf8246", rope: "#fff3d8", ribbons: ["#d6242a", "#2468d8"] } as const;
 
 /** The plates that the animals of the garden lie on while World Post is played: violet, which none of them has on and no lawn is, with a white edge. */
 export const PLATE_COAT = { face: "#8f7fd8", rim: "#fbfcfd" } as const;
@@ -284,7 +286,7 @@ export const DRAWN = {
  * that is flown through next turns to gold, and gold is the light round it.
  */
 export const RING = {
-  stripes: ["#ee3f3b", "#fffdf6"],
+  stripes: ["#ee3f3b", "#FFFDF6"],
   checks: ["#2a3f72", "#fffdf5"],
   balloons: ["#ff9a2e", "#3fbf7f", "#a06fe0"],
   string: "#f6efe0",
@@ -294,3 +296,20 @@ export const RING = {
 
 /** The arrow to the next ring: gold as the ring is, with a rim that shows on sky and sea, on grass and on sand. */
 export const ARROW = { face: "#ffcf2b", rim: "#27407a" } as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [WOOD.light, WOOD.mid, WOOD.dark, PLANE_TRIM.blade],
+  painted: [PAINT.sky, PAINT.skyDeep, PAINT.redDeep],
+  bark: [BARK.pine, BARK.oak, BARK.birch, NEST.bark],
+  stone: [STONE.light, STONE.mid, STONE.dark, PAVING.stone, GARDEN.kerb],
+  straw: [NEST.straw, NEST.strawDeep],
+  plaster: [PAINT.cream, PAINT.creamDeep, PAINT.white, PAINT.lining],
+  cloth: [NEST.cushions, PARACHUTE_CLOTH.inside],
+  metal: PAINT.metal,
+  crown: [HEDGE.deep, HEDGE.leaf, HEDGE.young, GARDEN.forest],
+  needle: [NEST.needles, NEST.needlesHigh],
+  petal: [BARK.rose, BARK.roseLight],
+  paper: POSTAGE.paperDark,
+  lamp: PAINT.lamp,
+});

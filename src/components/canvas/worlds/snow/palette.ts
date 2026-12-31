@@ -3,6 +3,8 @@
  * The snow is never pure white, so hills and drifts keep their shape in the sun.
  */
 
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#6f9df2",
   middle: "#b9d2ff",
@@ -77,7 +79,7 @@ export const IGLOO = {
 
 /** Stripes and seat of the three snow tubes. */
 export const TUBES = [
-  { stripe: "#ff7a8a", seat: "#5fc9d8" },
+  { stripe: "#ff7a8a", seat: "#5FC9D8" },
   { stripe: "#8fb2ff", seat: "#ffd45a" },
   { stripe: "#9fe58c", seat: "#ff9fcc" },
 ] as const;
@@ -92,3 +94,11 @@ export const SNOWMAN = {
 
 /** Curtains of light in the northern sky. */
 export const AURORA = ["#8ff5c8", "#7fdcff", "#d9a8ff", "#ff9fd0"] as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  needle: [PINE.needle, PINE.needleDark, PINE.tall, PINE.tallDark],
+  snow: [PINE.snowShade, SNOWMAN.snowShade, IGLOO.block, IGLOO.blockShade, ICE.floe, ICE.floeEdge],
+  lamp: IGLOO.window,
+  crystal: CRYSTAL,
+});

@@ -7,6 +7,7 @@
  * together cost a phone one draw call.
  */
 import * as THREE from "three";
+import { withoutMarks } from "../../lib/geometry";
 
 /** A kind of piece: how it is made, the most there are of it at once, and whether each may have a colour of its own, which that of the model is taken times. */
 export interface PieceKind {
@@ -54,7 +55,7 @@ export function newPieceKit<Name extends string>(kinds: Readonly<Record<Name, Pi
   mesh.receiveShadow = true;
   const slots = new Map<Name, { ids: number[]; tinted: boolean; used: number; shown: number }>();
   for (const { name, most, tinted, model } of models) {
-    const shape = mesh.addGeometry(model);
+    const shape = mesh.addGeometry(withoutMarks(model));
     model.dispose();
     const ids = Array.from({ length: most }, () => mesh.addInstance(shape));
     for (const id of ids) {

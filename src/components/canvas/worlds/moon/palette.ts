@@ -6,6 +6,8 @@
  * moon friends and their games stand out against the sky.
  */
 
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#10143f",
   middle: "#2a2d7c",
@@ -115,7 +117,7 @@ export const TRAMPOLINE = {
 
 /** Milo's rocket house. */
 export const ROCKET = {
-  body: "#fffaf0",
+  body: "#FFFAF0",
   bodyShade: "#e4e2ee",
   nose: "#ff6b6b",
   noseShade: "#e5534f",
@@ -125,7 +127,7 @@ export const ROCKET = {
   band: "#4dabf7",
   door: "#ffa94d",
   doorDark: "#e8853a",
-  frame: "#ffe9a8",
+  frame: "#FFE9A8",
   knob: "#ffd43b",
   window: "#a5d8ff",
   windowShine: "#e7f5ff",
@@ -167,7 +169,7 @@ export const BUGGY = {
   dome: "#a5d8ff",
   domeShine: "#e7f5ff",
   lamp: "#ffd43b",
-  seat: "#fffaf0",
+  seat: "#FFFAF0",
   aerial: "#c9cfe6",
   aerialTip: "#f03e7a",
 } as const;
@@ -178,3 +180,12 @@ export const SPOON = { silver: "#e4e7f5", shade: "#b4b9d6", shine: "#ffffff" } a
 
 /** The giant crystals of the garden, one in each crystal colour and one in gold. */
 export const GIANT_CRYSTALS = ["#7fe3ff", "#b79cff", "#ff9fd6", "#8ff0b8", "#ffe066"] as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  rock: [ROCK.light, ROCK.dark, ROCK.deep, TOWER.rock, TOWER.rockDark, TOWER.band, TOWER.top, POOL_STONE.top, POOL_STONE.side],
+  cloth: [PICNIC.cloth, PICNIC.check, PICNIC.edge, FLAG.cloth, FLAG.clothShade],
+  metal: [ROCKET.noseShade, ROCKET.fin, ROCKET.finShade, ROCKET.band, ROCKET.bodyShade, ROCKET.bell, ROCKET.rampDark, ROCKET.foot, DISH.stand, SPOON.silver, SPOON.shade],
+  lamp: POOL_STAR.heart,
+  crystal: CRYSTALS,
+});

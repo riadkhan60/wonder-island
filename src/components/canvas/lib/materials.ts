@@ -2,7 +2,7 @@
  * Shared materials. Almost everything in the world is drawn with one of three
  * tiny shader programs, which keeps loading fast and memory low on phones:
  *
- *  - `solidMaterial`   for the ground and the characters
+ *  - `solidMaterial`   for the characters, the vehicles and the pieces of a game in play
  *  - `propMaterial`    for single models that could block the view (house, bridges, ...)
  *  - `sceneryMaterial` for instanced scenery (trees, flowers, grass, ...),
  *                      with a per-instance tint and a gentle breeze
@@ -142,6 +142,14 @@ export function addSeeThrough(shader: Shader): void {
 
 export const solidMaterial = dress(new THREE.MeshLambertMaterial({ vertexColors: true }), "body");
 solidMaterial.name = "solid";
+
+/** What stands or lies there and never comes between the camera and Milo, such as the cliff of a waterfall or a railway track: drawn as plainly as somebody is, but not taken for somebody. */
+export const stillMaterial = dress(solidMaterial.clone(), "prop");
+stillMaterial.name = "still";
+
+/** The rugs that games are played on. */
+export const rugMaterial = dress(solidMaterial.clone(), "paint");
+rugMaterial.name = "rug";
 
 /**
  * What roads and paint on the ground are drawn with: the ground's own

@@ -24,7 +24,7 @@ import {
 import { ROCK } from "@/game/world/harbour/sites";
 import { terrainHeight } from "@/game/world/harbour/terrain";
 import type { BouncerSpec, StepSpec } from "@/game/world/types";
-import { at, ball, box, capsule, cone, cylinder, disc, dome, extrude, insideOut, merge, paint, paintGradient, part, rod, sheet, skin, softBox, torus, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, capsule, cone, cylinder, disc, dome, extrude, insideOut, madeOf, merge, paint, paintGradient, part, rod, sheet, skin, softBox, torus, type Vec3 } from "../../lib/geometry";
 import { CARGO, CORK, COTTAGE_PAINTS, GROUND, METAL, PAINT, PLANKS, RING, ROOFS, ROPE, STONE, WINDOW } from "./palette";
 
 type Geo = THREE.BufferGeometry;
@@ -365,7 +365,7 @@ export function buildChartRoom(): Geo {
 export function buildBurrow(): Geo {
   const { radius, height } = SIZES.burrow;
   return merge([
-    paintGradient(at(dome(1, 16, 6), { s: [radius, height, radius], p: [0, -0.1, 0] }), GROUND.grassShade, GROUND.grass),
+    madeOf(paintGradient(at(dome(1, 16, 6), { s: [radius, height, radius], p: [0, -0.1, 0] }), GROUND.grassShade, GROUND.grass), "moss"),
     ...[0.4, 1.3, 2.4, 3.6, 4.8, 5.6].flatMap((a, i) => {
       const lift = 0.5 + (i % 3) * 0.17;
       const out = Math.cos(lift * 1.2) * radius * 1.02;

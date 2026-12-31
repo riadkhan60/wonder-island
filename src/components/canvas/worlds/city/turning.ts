@@ -12,7 +12,7 @@ import { GREAT_GEARS, GREAT_TOOTH, greatGearAngle } from "@/game/world/city/grea
 import { ENGINE, HELPERS, MOVERS, PARK_GEAR, TOWER, WIND_ENGINE } from "@/game/world/city/layout";
 import { GEAR_TRAIN_Z, PARK_GEAR_SITE, WHEEL_SITE } from "@/game/world/city/sites";
 import type { Point2 } from "@/game/world/types";
-import { ball, box, cylinder, dome, extrude, merge, paint, paintFaces, part, rod, sheet, torus, turned, type Vec3 } from "../../lib/geometry";
+import { ball, box, cylinder, dome, extrude, merge, paint, paintFaces, part, rod, sheet, torus, turned, withoutMarks, type Vec3 } from "../../lib/geometry";
 import { SIZES } from "./buildings";
 import { buildCog, cogOutline, type CogLook } from "./cogs";
 import { buildHelper, helperAt } from "./helpers";
@@ -312,7 +312,7 @@ export function batchTurning(material: THREE.Material): THREE.BatchedMesh {
   const corners = models.reduce((sum, [, model]) => sum + model.attributes.position.count, 0);
   const batch = new THREE.BatchedMesh(TURNERS.length, corners, 0, material);
   batch.name = "what turns";
-  const ids = new Map(models.map(([shape, model]) => [shape, batch.addGeometry(model)]));
+  const ids = new Map(models.map(([shape, model]) => [shape, batch.addGeometry(withoutMarks(model))]));
   for (const [, model] of models) model.dispose();
   const place = new THREE.Matrix4();
   for (const turner of TURNERS) batch.setMatrixAt(batch.addInstance(ids.get(turner.shape)!), turner.place(0, place));

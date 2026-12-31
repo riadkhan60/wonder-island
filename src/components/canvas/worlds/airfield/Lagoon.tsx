@@ -7,7 +7,7 @@ import type * as THREE from "three";
 import { inBackground, workFor } from "../../lib/background";
 import { DETAIL_TOLERANCE, sightScale } from "../../lib/detail";
 import { Instanced } from "../../lib/Instanced";
-import { propMaterial, sceneryMaterial, solidMaterial } from "../../lib/materials";
+import { propMaterial, sceneryMaterial, stillMaterial } from "../../lib/materials";
 import { simplifierReady } from "../../lib/simplify";
 import { useQuality } from "../../lib/useQuality";
 import { SolidBodies } from "../../world/Colliders";
@@ -63,7 +63,7 @@ export function WorldGarden() {
   );
   return (
     <>
-      <mesh geometry={lands} material={solidMaterial} receiveShadow />
+      <mesh geometry={lands} material={stillMaterial} receiveShadow />
       <Instanced geometry={clump} material={sceneryMaterial} items={border()} place={placeClump} />
       <Animals />
     </>

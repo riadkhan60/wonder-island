@@ -8,7 +8,7 @@
  */
 import * as THREE from "three";
 import { BUSH_SIZE, TREE_SIZE, type TreeKind } from "@/game/world/town/scenery";
-import { at, ball, box, cylinder, disc, faceted, leafy, merge, normalsUp, paint, paintGradient, swayByHeight } from "../../lib/geometry";
+import { at, ball, box, cylinder, disc, faceted, leafy, madeOf, merge, normalsUp, paint, paintGradient, swayByHeight } from "../../lib/geometry";
 import { WOOD } from "../../lib/palette";
 import { BRICKS, BUSHES, CONE, PIPES, TIMBER } from "./palette";
 
@@ -115,7 +115,7 @@ export function buildTree(kind: TreeKind): THREE.BufferGeometry {
           at(ball(0.45, 0), { p: [-0.1, 0.2, 0.55] }),
         );
   fit(crown, size.reach * 0.97, bottom, size.height * 0.98);
-  return merge([trunk(trunkTop + 0.2, trunkThin, size.trunk), paintGradient(crown, TINT_SHADE, TINT_LIGHT, 1, CROWN_SWAY)]);
+  return merge([trunk(trunkTop + 0.2, trunkThin, size.trunk), madeOf(paintGradient(crown, TINT_SHADE, TINT_LIGHT, 1, CROWN_SWAY), "crown")]);
 }
 
 /** How many flowers a bush in flower wears, and how big each is across. */
@@ -141,7 +141,7 @@ function flower(elevation: number, angle: number, colour: string): THREE.BufferG
 
 /** A round bush that sits down into the ground and takes its own green; a bush in flower wears flowers in their own colours, which no tint changes. */
 export function buildBush(flowers: boolean): THREE.BufferGeometry {
-  const leaves = paintGradient(lumps(at(ball(1, 1), { s: [1, 0.85, 1] }), at(ball(0.6, 0), { p: [0.55, 0.35, 0.3] })), TINT_SHADE, TINT_LIGHT, 1);
+  const leaves = madeOf(paintGradient(lumps(at(ball(1, 1), { s: [1, 0.85, 1] }), at(ball(0.6, 0), { p: [0.55, 0.35, 0.3] })), TINT_SHADE, TINT_LIGHT, 1), "crown");
   const blooms = flowers
     ? Array.from({ length: FLOWERS.count }, (_, k) => flower(0.45 + (k % 2) * 0.35, 0.4 + k * ((Math.PI * 2) / FLOWERS.count), BUSHES.flowers[k % BUSHES.flowers.length]))
     : [];
@@ -168,7 +168,7 @@ function stone(detail: number, seed: number): THREE.BufferGeometry {
     positions.setXYZ(i, point.x, point.y, point.z);
   }
   const { wide, high } = extent(rough);
-  return paintGradient(faceted(at(rough, { s: [1 / wide, 1 / high, 1 / wide] })), TINT_SHADE, TINT_LIGHT, 1);
+  return madeOf(paintGradient(faceted(at(rough, { s: [1 / wide, 1 / high, 1 / wide] })), TINT_SHADE, TINT_LIGHT, 1), "rock");
 }
 
 /** A boulder: big enough to stop the digger. */
@@ -192,7 +192,7 @@ export function buildTuft(): THREE.BufferGeometry {
     // Each blade leans out its own way, its foot staying on the ground.
     geometry.applyMatrix4(new THREE.Matrix4().set(1, lean, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));
     at(geometry, { r: [0, turn, 0] });
-    return paintGradient(normalsUp(geometry), "#cfcfcf", "#ffffff", 1);
+    return madeOf(paintGradient(normalsUp(geometry), "#cfcfcf", "#ffffff", 1), "blade");
   };
   return swayByHeight(
     merge([blade(0.3, 0, 0.7), blade(0.5, 1.1, 0.52), blade(0.38, 2.2, 0.64), blade(0.55, 3.3, 0.46), blade(0.28, 4.4, 0.6), blade(0.45, 5.4, 0.55)]),

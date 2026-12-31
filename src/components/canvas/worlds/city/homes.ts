@@ -5,7 +5,7 @@
  * with its copper frame and its four tubs.
  */
 import { GARDEN_LEGS, GLASS_GARDEN, JOEY_BEDS, SAUCER } from "@/game/world/city/layout";
-import { ball, cylinder, dome, merge, paint, paintGradient, part, rod, sheet, torus, tube, turned, type Vec3 } from "../../lib/geometry";
+import { ball, cylinder, dome, madeOf, merge, paint, paintGradient, part, rod, sheet, torus, tube, turned, type Vec3 } from "../../lib/geometry";
 import { moved, porthole, type Geo } from "./kit";
 import { BRASS, COPPER, ENAMEL, LEAF, PANE, WALL, WOOD } from "./palette";
 
@@ -49,9 +49,11 @@ export function buildHome(): Geo {
     }),
     ...[0, 2, 5, 7].map((i) => part(ball(0.13, 0), [ENAMEL.red, ENAMEL.yellow, "#f59ac0", ENAMEL.cream][i % 4], { p: [Math.cos(0.35 + (i * Math.PI) / 5) * 2.15, high + 0.32, Math.sin(0.35 + (i * Math.PI) / 5) * 2.15] })),
     // The gum tree: a smooth pale trunk that parts in three.
-    paintGradient(tube([{ p: [0, high - 0.3, -0.2], r: 0.52 }, { p: [0.08, high + 1.1, -0.2], r: 0.4 }, { p: [-0.1, high + 2.2, -0.15], r: 0.34 }, { p: [0.05, 6.9, -0.5], r: 0.2 }], 9, 3), "#d8c3a4", "#efe4cf"),
-    paint(tube([{ p: [-0.05, 4.7, -0.15], r: 0.24 }, { p: [-0.8, 5.5, 0.1], r: 0.18 }, { p: [-1.5, 6.4, 0.3], r: 0.1 }], 7, 2), "#efe4cf"),
-    paint(tube([{ p: [0, 4.4, -0.15], r: 0.24 }, { p: [0.9, 5.4, -0.1], r: 0.18 }, { p: [1.6, 6.7, -0.2], r: 0.1 }], 7, 2), "#efe4cf"),
+    ...[
+      paintGradient(tube([{ p: [0, high - 0.3, -0.2], r: 0.52 }, { p: [0.08, high + 1.1, -0.2], r: 0.4 }, { p: [-0.1, high + 2.2, -0.15], r: 0.34 }, { p: [0.05, 6.9, -0.5], r: 0.2 }], 9, 3), "#d8c3a4", "#efe4cf"),
+      paint(tube([{ p: [-0.05, 4.7, -0.15], r: 0.24 }, { p: [-0.8, 5.5, 0.1], r: 0.18 }, { p: [-1.5, 6.4, 0.3], r: 0.1 }], 7, 2), "#efe4cf"),
+      paint(tube([{ p: [0, 4.4, -0.15], r: 0.24 }, { p: [0.9, 5.4, -0.1], r: 0.18 }, { p: [1.6, 6.7, -0.2], r: 0.1 }], 7, 2), "#efe4cf"),
+    ].map((limb) => madeOf(limb, "bark")),
     ...[[0.36, 3.9, 0.12], [-0.26, 4.6, 0.12], [0.3, 5.0, -0.02]].map(([x, y, z]) => part(ball(0.16, 0), "#c89f7a", { p: [x, y, z], s: [0.5, 1.3, 0.5] })),
     ...clouds.map(([x, y, z, size], i) => paintGradient(part(ball(1, 2), LEAF.gum, { p: [x, y, z], s: [size, size * 0.72, size] }), LEAF.gumDeep, i % 2 ? LEAF.gum : "#a5cbb0")),
     ...clouds.flatMap(([x, y, z, size], i) =>

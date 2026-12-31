@@ -14,7 +14,7 @@ import { nearestOnRun, nearestOnWay, RUN_TRACK, runHalf, trackOf, type RunWay } 
 import { poseAt } from "@/game/world/track";
 import type { Point2, Point3 } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import { at, cylinder, disc, extrude, merge, paint, part, turned, twoSided } from "../../lib/geometry";
+import { at, cylinder, disc, extrude, madeOf, merge, paint, part, turned, twoSided } from "../../lib/geometry";
 import { sceneryMaterial } from "../../lib/materials";
 import { glowMaterial } from "./glow";
 import { lantern, paperLight, stripedPole } from "./kit";
@@ -197,7 +197,7 @@ export function buildRope(): THREE.BufferGeometry {
   const flags = Array.from({ length: FLAGS.count }, (_, i) => {
     const [a, b, middle] = [on((i + 0.1) / FLAGS.count), on((i + 0.9) / FLAGS.count), on((i + 0.5) / FLAGS.count)];
     const flag = twoSided([[a, [middle[0], middle[1] - FLAGS.size, 0], b]], "each");
-    return i % 2 === 0 ? paint(flag, TINTED, 1) : paint(flag, CREAM);
+    return i % 2 === 0 ? madeOf(paint(flag, TINTED, 1), "cloth") : paint(flag, CREAM);
   });
   // A strip that stands on its edge: a cord of so many faces would cost as much as the posts.
   const steps = 4;

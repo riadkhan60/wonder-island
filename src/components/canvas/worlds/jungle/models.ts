@@ -29,6 +29,8 @@ import {
   extrude,
   faceted,
   leafy,
+  madeBy,
+  madeOf,
   merge,
   normalsUp,
   paint,
@@ -184,6 +186,7 @@ function paintMossy(
   const colour = new THREE.Color();
   const colors = new Float32Array(positions.count * 3);
   const traits = new Float32Array(positions.count * 2);
+  const grown: boolean[] = [];
   for (let i = 0; i + 2 < positions.count; i += 3) {
     let x = 0;
     let y = 0;
@@ -195,6 +198,7 @@ function paintMossy(
     }
     const share = (y - low) / (high - low || 1);
     const mossy = share + x * lean[0] + z * lean[1] > mossFrom + (scatter(x, z) * 2 - 1) * ragged;
+    grown.push(mossy);
     if (mossy) colour.copy(mossDeep).lerp(mossSun, smoothstep(mossFrom, 1, share));
     else colour.copy(stoneDark).lerp(stoneLight, share);
     for (let k = 0; k < 3; k++) {
@@ -204,7 +208,7 @@ function paintMossy(
   }
   flat.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   flat.setAttribute("traits", new THREE.BufferAttribute(traits, 2));
-  return flat;
+  return madeOf(madeOf(flat, "rock"), "moss", (corner) => grown[Math.floor(corner / 3)]);
 }
 
 // ---------------------------------------------------------------------------
@@ -251,7 +255,7 @@ function buildCanopyTree(): THREE.BufferGeometry {
     ),
   ];
   const clump = (radius: number, p: Vec3, squash: number, detail: number, seed: number) =>
-    paintGradient(faceted(at(lumpy(detail, seed, 0.92, 1), { p, s: [radius, radius * squash, radius] })), LEAF_SHADE, LEAF_LIGHT, 1);
+    madeOf(paintGradient(faceted(at(lumpy(detail, seed, 0.92, 1), { p, s: [radius, radius * squash, radius] })), LEAF_SHADE, LEAF_LIGHT, 1), "crown");
 
   // The top of the crown, right on the trunk. Its highest corner is exactly as high as the tree.
   const topRadius = 1.35;
@@ -306,7 +310,7 @@ function featherLeaf(length: number, rise: number, droop: number, width: number)
       [x, y - hang, w],
     ];
   });
-  return paintGradient(sheet(rows), LEAF_SHADE, LEAF_LIGHT, 1);
+  return madeOf(paintGradient(sheet(rows), LEAF_SHADE, LEAF_LIGHT, 1), "leaf");
 }
 
 /** A coconut palm by the water: a ringed trunk that leans a little, long feathery leaves and a few coconuts. */
@@ -328,7 +332,7 @@ function buildPalm(): THREE.BufferGeometry {
     parts.push(paintGradient(ring, TRUNKS.palmDark, TRUNKS.palm));
   }
   const top: Vec3 = [bend(crown), crown, 0];
-  parts.push(paint(at(ball(0.28, 0), { p: top, s: [1, 0.8, 1] }), "#c4c4c4", 1));
+  parts.push(madeOf(paint(at(ball(0.28, 0), { p: top, s: [1, 0.8, 1] }), "#c4c4c4", 1), "leaf"));
   for (const [x, y, z] of [
     [0.2, -0.2, 0.12],
     [-0.12, -0.24, -0.16],
@@ -356,7 +360,7 @@ function paddleLeaf(length: number, rise: number, droop: number, width: number):
       [x, y - w * 0.18, w],
     ];
   });
-  return paintGradient(sheet(rows), LEAF_SHADE, LEAF_LIGHT, 1);
+  return madeOf(paintGradient(sheet(rows), LEAF_SHADE, LEAF_LIGHT, 1), "leaf");
 }
 
 /** A banana plant: a green stem with six great paddle leaves, and a bunch of bananas with a purple bud below it. */
@@ -601,7 +605,7 @@ function blossom(centre: Vec3, size: number): Triangle[] {
 /** A round leafy bush about as tall as Milo, with big pointed leaves sticking out and two bright blossoms. Painted in greys; the instance tint gives the green. */
 export function buildBush(): THREE.BufferGeometry {
   const lump = (radius: number, p: Vec3, seed: number) =>
-    paintGradient(faceted(at(lumpy(0, seed, 0.95, 1.04), { p, s: [radius, radius * 0.88, radius] })), LEAF_SHADE, LEAF_LIGHT, 1);
+    madeOf(paintGradient(faceted(at(lumpy(0, seed, 0.95, 1.04), { p, s: [radius, radius * 0.88, radius] })), LEAF_SHADE, LEAF_LIGHT, 1), "crown");
   const parts: THREE.BufferGeometry[] = [lump(0.6, [0, 0.72, 0], 31), lump(0.5, [0.4, 0.34, 0.18], 32), lump(0.48, [-0.36, 0.32, -0.22], 33)];
   for (let i = 0; i < 6; i++) {
     const angle = 0.5 + (i / 6) * Math.PI * 2;
@@ -609,7 +613,7 @@ export function buildBush(): THREE.BufferGeometry {
     const foot = out(angle, 0.4, 0.52 + lift);
     const tip = out(angle, 1.02, 0.44 + lift);
     parts.push(
-      paintGradient(
+      madeOf(paintGradient(
         sheet([
           [foot, foot, foot],
           [out(angle, 0.72, 0.64 + lift, -0.17), out(angle, 0.72, 0.66 + lift), out(angle, 0.72, 0.64 + lift, 0.17)],
@@ -618,7 +622,7 @@ export function buildBush(): THREE.BufferGeometry {
         LEAF_SHADE,
         LEAF_LIGHT,
         1,
-      ),
+      ), "leaf"),
     );
   }
   parts.push(paint(twoSided(blossom([0.28, 1.07, 0.24], 0.11)), FLOWERS[0]), paint(twoSided(blossom([-0.5, 0.74, 0.1], 0.1)), FLOWERS[1]));
@@ -639,7 +643,7 @@ export function buildFern(): THREE.BufferGeometry {
     const right = out(angle, length * 0.48, 0.42 * rise, 0.15);
     triangles.push([foot, left, middle], [foot, middle, right], [middle, left, tip], [middle, tip, right]);
   }
-  return swayByHeight(paintGradient(facingUp(triangles), "#9c9c9c", "#ffffff", 1), 0.09);
+  return swayByHeight(madeOf(paintGradient(facingUp(triangles), "#9c9c9c", "#ffffff", 1), "leaf"), 0.09);
 }
 
 /** A jungle flower: five wide petals cupped round a long yellow stamen. The petals are painted white and take their colour from the instance tint. */
@@ -672,7 +676,7 @@ export function buildFlower(): THREE.BufferGeometry {
         ]),
         FLOWER.leaf,
       ),
-      paint(twoSided(petals), "#ffffff", 1),
+      madeOf(paint(twoSided(petals), "#ffffff", 1), "petal"),
       paint(limb([0, top, 0], [0.04, top + 0.2, 0.02], 0.016, 0.012, 3), FLOWER.heart),
     ]),
     0.06,
@@ -1444,6 +1448,7 @@ export function buildCliffFace(): THREE.BufferGeometry {
   }
   const positions: number[] = [];
   const colours: number[] = [];
+  const painted: string[] = [];
   const colour = new THREE.Color();
   const middle = new THREE.Vector3();
   const normal = new THREE.Vector3();
@@ -1452,7 +1457,9 @@ export function buildCliffFace(): THREE.BufferGeometry {
     middle.copy(a).add(b).add(c).divideScalar(3);
     if (bareRock(middle.x, middle.z) < 0.5) return;
     normal.subVectors(b, a).cross(along.subVectors(c, a)).normalize();
-    colour.set(cliffColour(middle, normal.y));
+    const chosen = cliffColour(middle, normal.y);
+    painted.push(chosen);
+    colour.set(chosen);
     for (const corner of [a, b, c]) {
       positions.push(corner.x, corner.y, corner.z);
       colours.push(colour.r, colour.g, colour.b);
@@ -1480,7 +1487,7 @@ export function buildCliffFace(): THREE.BufferGeometry {
   geometry.setAttribute("traits", new THREE.Float32BufferAttribute(new Float32Array((positions.length / 3) * 2), 2));
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
-  return geometry;
+  return madeBy(geometry, (corner) => painted[Math.floor(corner / 3)]);
 }
 
 /** A stone half sunk into the ground, with flat faces of one colour each like the rock of the face. */

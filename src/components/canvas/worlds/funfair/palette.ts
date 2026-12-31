@@ -6,6 +6,7 @@
  * whatever is lit is warm.
  */
 import type { TileKind } from "@/game/logic/stageShapes";
+import { surfaces } from "../../lib/surfaces";
 
 export const SKY = {
   top: "#5d5bbd",
@@ -53,7 +54,7 @@ export const LINING = {
   floor: ["#e9e1ff", "#d8ccfa"],
   side: ["#b7a5ee", "#a794e6"],
   cream: "#fff6e4",
-  arrow: "#fffaf0",
+  arrow: "#FFFAF0",
   dark: "#4b3f8f",
 } as const;
 /** The colours of the run's painted edges, one after another round the lap, so that each stretch has its own. */
@@ -104,3 +105,14 @@ export const INSIDE = "#5a3f7d";
 export const GREEN = { felt: "#7fd6a4", feltDeep: "#6bc795", ring: "#ffffff" } as const;
 /** The boards of the stage. */
 export const STAGE = { board: "#f3c98f", boardDeep: "#e8b779", shell: ["#7a55cf", "#ef6f9c", "#ffb16b", "#ef6f9c", "#7a55cf"], rib: "#fff3dc" } as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [WOOD.light, WOOD.plain, WOOD.deep, WOOD.dark, STAGE.board, STAGE.boardDeep],
+  painted: [LINING.floor, LINING.side],
+  plaster: CREAM,
+  cloth: [CLOTH.inside, CLOTH.insideCool],
+  metal: GOLD,
+  paper: [LAMP.gold[1], LAMP.peach[1], LAMP.rose[1], LAMP.aqua[1], LAMP.lilac[1], LAMP.leaf[1]],
+  lamp: [LAMP.gold[0], LAMP.peach[0], LAMP.rose[0], LAMP.aqua[0], LAMP.lilac[0], LAMP.leaf[0], LIT_WINDOW],
+});

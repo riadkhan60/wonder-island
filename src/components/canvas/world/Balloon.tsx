@@ -22,6 +22,7 @@ import {
   cylinder,
   disc,
   extrude,
+  madeOf,
   merge,
   paint,
   paintGradient,
@@ -65,17 +66,20 @@ function buildBalloon(): THREE.BufferGeometry {
   for (let i = 0; i < gores; i++) {
     const gore = new THREE.SphereGeometry(ENVELOPE_RADIUS, 2, 9, i * slice, slice, 0, ENVELOPE_SWEEP).deleteAttribute("uv");
     parts.push(
-      paint(at(gore, { p: [0, ENVELOPE_CENTRE, 0], s: [1, ENVELOPE_STRETCH, 1] }), RAINBOW[i % RAINBOW.length]),
+      madeOf(paint(at(gore, { p: [0, ENVELOPE_CENTRE, 0], s: [1, ENVELOPE_STRETCH, 1] }), RAINBOW[i % RAINBOW.length]), "cloth"),
     );
   }
   const seamRadius = ENVELOPE_RADIUS * Math.sin(ENVELOPE_SWEEP);
   const seamHeight = ENVELOPE_CENTRE + ENVELOPE_RADIUS * Math.cos(ENVELOPE_SWEEP) * ENVELOPE_STRETCH;
   const skirt = seamHeight - MOUTH_HEIGHT;
   parts.push(
-    paintGradient(
-      at(cylinder(seamRadius, MOUTH_RADIUS, skirt, gores, true), { p: [0, MOUTH_HEIGHT + skirt / 2, 0] }),
-      "#ffe9c4",
-      "#fff8ea",
+    madeOf(
+      paintGradient(
+        at(cylinder(seamRadius, MOUTH_RADIUS, skirt, gores, true), { p: [0, MOUTH_HEIGHT + skirt / 2, 0] }),
+        "#ffe9c4",
+        "#fff8ea",
+      ),
+      "cloth",
     ),
     part(torus(seamRadius + 0.02, 0.07, gores, 5), "#ffffff", { p: [0, seamHeight, 0], r: [Math.PI / 2, 0, 0] }),
     part(torus(MOUTH_RADIUS, 0.07, gores, 5), MILO.scarf, { p: [0, MOUTH_HEIGHT, 0], r: [Math.PI / 2, 0, 0] }),
@@ -84,16 +88,19 @@ function buildBalloon(): THREE.BufferGeometry {
 
   // --- Basket ---
   parts.push(
-    paintGradient(
-      at(cylinder(BASKET_RADIUS, 0.84, RIM_HEIGHT, 14, true), { p: [0, RIM_HEIGHT / 2 + 0.03, 0] }),
-      BALLOON.basketDark,
-      BALLOON.basket,
+    madeOf(
+      paintGradient(
+        at(cylinder(BASKET_RADIUS, 0.84, RIM_HEIGHT, 14, true), { p: [0, RIM_HEIGHT / 2 + 0.03, 0] }),
+        BALLOON.basketDark,
+        BALLOON.basket,
+      ),
+      "straw",
     ),
     part(disc(0.84, 14), BALLOON.basketDark, { p: [0, 0.16, 0] }),
-    part(cylinder(0.86, 0.86, 0.1, 14), BALLOON.basketDark, { p: [0, 0.07, 0] }),
-    part(torus(0.9, 0.035, 14, 4), BALLOON.rim, { p: [0, 0.45, 0], r: [Math.PI / 2, 0, 0] }),
-    part(torus(0.94, 0.035, 14, 4), BALLOON.rim, { p: [0, 0.78, 0], r: [Math.PI / 2, 0, 0] }),
-    part(torus(BASKET_RADIUS, RIM_ROLL, 14, 6), BALLOON.rim, { p: [0, RIM_HEIGHT + 0.03, 0], r: [Math.PI / 2, 0, 0] }),
+    madeOf(part(cylinder(0.86, 0.86, 0.1, 14), BALLOON.basketDark, { p: [0, 0.07, 0] }), "straw"),
+    madeOf(part(torus(0.9, 0.035, 14, 4), BALLOON.rim, { p: [0, 0.45, 0], r: [Math.PI / 2, 0, 0] }), "straw"),
+    madeOf(part(torus(0.94, 0.035, 14, 4), BALLOON.rim, { p: [0, 0.78, 0], r: [Math.PI / 2, 0, 0] }), "straw"),
+    madeOf(part(torus(BASKET_RADIUS, RIM_ROLL, 14, 6), BALLOON.rim, { p: [0, RIM_HEIGHT + 0.03, 0], r: [Math.PI / 2, 0, 0] }), "straw"),
     // Milo's star on the front.
     part(extrude(starShape(0.26, 0.13), 0.05, 0.02, 1), MILO.star, { p: [0, 0.62, 0.95] }),
   );

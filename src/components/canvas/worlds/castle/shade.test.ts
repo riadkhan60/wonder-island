@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { ball, box, paint } from "../../lib/geometry";
+import { ball, box, madeOf, paint } from "../../lib/geometry";
+import { SURFACES } from "../../lib/surfaces";
 import { bounds, corners, ready, triangles } from "@/test/models";
 import { castOnly, quiet, showAll, whole, withShade } from "./shade";
 
@@ -65,6 +66,17 @@ describe("shadows that cost less than what casts them", () => {
     expect(Math.max(...drawn(tree).map((p) => p.length()))).toBeCloseTo(0.9);
     after(tree);
     expect(drawn(tree).length).toBe(180 * 3);
+  });
+
+  it("remembers what each piece is made of, trimmings and all, and says nothing where no piece does", () => {
+    const [stone, petal] = [SURFACES.indexOf("stone"), SURFACES.indexOf("petal")];
+    const tree = withShade(whole([paint(box(1, 3, 1), "#112233"), madeOf(wall(), "stone"), ...quiet([madeOf(flower(), "petal")])]), wall());
+    const { made, position } = tree.attributes;
+    expect(made.count).toBe(position.count);
+    expect(made.array).toBeInstanceOf(Int16Array);
+    const [plain, stones, petals] = [box(1, 1, 1), wall(), flower()].map((g) => g.attributes.position.count);
+    for (let i = 0; i < made.count; i++) expect(made.getX(i), `corner ${i}`).toBe(i < plain ? 0 : i < plain + stones ? stone : i < plain + stones + petals ? petal : 0);
+    expect(whole([wall(), flower()]).attributes.made).toBeUndefined();
   });
 
   it("leaves a model it knows nothing about as it is", () => {

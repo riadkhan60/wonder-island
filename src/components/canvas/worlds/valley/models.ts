@@ -18,6 +18,7 @@ import {
   disc,
   dome,
   faceted,
+  madeOf,
   merge,
   normalsUp,
   paint,
@@ -89,7 +90,7 @@ function buildPalm(): THREE.BufferGeometry {
   }
   const top: Vec3 = [bend(height), height, 0];
   // The heart of the crown, where the leaves grow from, and two coconuts under it.
-  parts.push(paint(at(ball(0.3, 0), { p: top, s: [1, 0.8, 1] }), "#c4c4c4", 1));
+  parts.push(madeOf(paint(at(ball(0.3, 0), { p: top, s: [1, 0.8, 1] }), "#c4c4c4", 1), "leaf"));
   parts.push(part(ball(0.17, 0), TRUNKS.coconut, { p: [top[0] + 0.2, top[1] - 0.2, 0.12] }));
   parts.push(part(ball(0.17, 0), TRUNKS.coconut, { p: [top[0] - 0.14, top[1] - 0.23, -0.16] }));
   const leaves = 7;
@@ -99,7 +100,7 @@ function buildPalm(): THREE.BufferGeometry {
     const leaf = frond(1.75 * (upper ? 0.8 : 1), 0.84, upper ? 0.95 : 0.5, upper ? 0.3 : 1.0, 4);
     at(leaf, { r: [0, (i / leaves) * Math.PI * 2 + 0.3, 0] });
     at(leaf, { p: top });
-    parts.push(paintGradient(leaf, LEAF_SHADE, LEAF_LIGHT, 1));
+    parts.push(madeOf(paintGradient(leaf, LEAF_SHADE, LEAF_LIGHT, 1), "leaf"));
   }
   return swayByHeight(merge(parts), 0.11);
 }
@@ -128,19 +129,19 @@ function buildCycad(): THREE.BufferGeometry {
     // Two rings of trunk, like a pineapple.
     paintGradient(at(cylinder(0.37, 0.44, 0.85, 8, true), { p: [0, 0.2, 0] }), TRUNKS.cycadDark, TRUNKS.cycad),
     paintGradient(at(cylinder(0.3, 0.4, 0.5, 8, true), { p: [0, 0.85, 0] }), TRUNKS.cycadDark, TRUNKS.cycad),
-    paint(at(ball(0.3, 0), { p: [0, 1.08, 0], s: [1, 0.6, 1] }), "#c4c4c4", 1),
+    madeOf(paint(at(ball(0.3, 0), { p: [0, 1.08, 0], s: [1, 0.6, 1] }), "#c4c4c4", 1), "leaf"),
   ];
   const low = 6;
   for (let i = 0; i < low; i++) {
     const leaf = cycadLeaf(1.46, 0.5, 0.3, 0.3);
     at(leaf, { r: [0, (i / low) * Math.PI * 2, 0] });
-    parts.push(paintGradient(at(leaf, { p: crown }), LEAF_SHADE, LEAF_LIGHT, 1));
+    parts.push(madeOf(paintGradient(at(leaf, { p: crown }), LEAF_SHADE, LEAF_LIGHT, 1), "leaf"));
   }
   const high = 5;
   for (let i = 0; i < high; i++) {
     const leaf = cycadLeaf(0.8, 0.4, 1.3 + (i % 2) * 0.32, 0.12);
     at(leaf, { r: [0, ((i + 0.5) / high) * Math.PI * 2, 0] });
-    parts.push(paintGradient(at(leaf, { p: crown }), LEAF_SHADE, LEAF_LIGHT, 1));
+    parts.push(madeOf(paintGradient(at(leaf, { p: crown }), LEAF_SHADE, LEAF_LIGHT, 1), "leaf"));
   }
   return swayByHeight(merge(parts), 0.07);
 }
@@ -148,14 +149,14 @@ function buildCycad(): THREE.BufferGeometry {
 /** A pine that grows in tiers, like three green parasols one above the other. */
 function buildPine(): THREE.BufferGeometry {
   const tier = (y: number, radius: number, tilt: number) =>
-    paintGradient(at(dome(1, 9, 3), { p: [0, y, 0], r: [tilt, 0, -tilt], s: [radius, radius * 0.5, radius] }), LEAF_SHADE, LEAF_LIGHT, 1);
+    madeOf(paintGradient(at(dome(1, 9, 3), { p: [0, y, 0], r: [tilt, 0, -tilt], s: [radius, radius * 0.5, radius] }), LEAF_SHADE, LEAF_LIGHT, 1), "needle");
   return swayByHeight(
     merge([
       paintGradient(at(cylinder(0.1, 0.3, 5.6, 7, true), { p: [0, 2.55, 0] }), TRUNKS.pineDark, TRUNKS.pine),
       tier(3.3, 1.36, 0.05),
       tier(4.4, 1.08, -0.06),
       tier(5.35, 0.76, 0.05),
-      paint(at(ball(0.34, 0), { p: [0, 5.92, 0], s: [1, 1.1, 1] }), LEAF_LIGHT, 1),
+      madeOf(paint(at(ball(0.34, 0), { p: [0, 5.92, 0], s: [1, 1.1, 1] }), LEAF_LIGHT, 1), "needle"),
     ]),
     0.05,
   );
@@ -242,7 +243,7 @@ export function buildFlower(): THREE.BufferGeometry {
         ]),
         FLOWER.stem,
       ),
-      paint(twoSided(petals), "#ffffff", 1),
+      madeOf(paint(twoSided(petals), "#ffffff", 1), "petal"),
       part(ball(0.055, 0), FLOWER.heart, { p: [0, top + 0.03, 0], s: [1, 0.7, 1] }),
     ]),
     0.06,
@@ -256,7 +257,7 @@ export function buildTuft(): THREE.BufferGeometry {
     at(geometry, { p: [0, height / 2, 0] });
     // Each blade leans out its own way.
     at(at(geometry, { r: [lean, 0, 0] }), { r: [0, turn, 0] });
-    return swayByHeight(paintGradient(normalsUp(geometry), "#cdcdcd", "#ffffff", 1), 0.08);
+    return swayByHeight(madeOf(paintGradient(normalsUp(geometry), "#cdcdcd", "#ffffff", 1), "blade"), 0.08);
   };
   return merge([blade(0.3, 0, 0.6), blade(0.44, 1.3, 0.46), blade(0.36, 2.6, 0.54), blade(0.52, 3.9, 0.4), blade(0.26, 5.1, 0.5)]);
 }
@@ -325,7 +326,7 @@ export function buildRock(): THREE.BufferGeometry {
     const bump = 0.84 + rng() * 0.3;
     positions.setXYZ(i, positions.getX(i) * bump, positions.getY(i) * bump, positions.getZ(i) * bump);
   }
-  return paintGradient(faceted(geometry), "#a9a9a9", "#ffffff", 1);
+  return madeOf(paintGradient(faceted(geometry), "#a9a9a9", "#ffffff", 1), "rock");
 }
 
 /** A fern as tall as two bunnies: seven arching leaves and two young ones still curled up. */
@@ -534,7 +535,7 @@ export function buildBoulder(): THREE.BufferGeometry {
     positions.setXYZ(i, positions.getX(i) * bump, positions.getY(i) * bump * 0.88 - 0.06, positions.getZ(i) * bump);
     top = Math.max(top, positions.getY(i));
   }
-  return paintGradient(at(geometry, { s: [1, BOULDER_HEIGHT / top, 1] }), "#b0b0b0", "#ffffff", 1);
+  return madeOf(paintGradient(at(geometry, { s: [1, BOULDER_HEIGHT / top, 1] }), "#b0b0b0", "#ffffff", 1), "rock");
 }
 
 // ---------------------------------------------------------------------------

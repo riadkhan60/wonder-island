@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { at, merge, type Vec3 } from "../lib/geometry";
-import { COATS_ORDER, coatsMaterial, solidMaterial } from "../lib/materials";
+import { COATS_ORDER, coatsMaterial, rugMaterial } from "../lib/materials";
 import { PLAY_MATS } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { buildPennants, buildRug, buildSewing, MAT_LIFT, PLAIN_MAT } from "./playMat";
@@ -33,7 +33,7 @@ export function PlayMats() {
   if (!mats) return null;
   return (
     <>
-      <mesh geometry={mats.rugs} material={solidMaterial} receiveShadow />
+      <mesh geometry={mats.rugs} material={rugMaterial} receiveShadow />
       <mesh geometry={mats.sewing} material={coatsMaterial} renderOrder={COATS_ORDER} receiveShadow />
     </>
   );

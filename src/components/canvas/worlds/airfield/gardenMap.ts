@@ -10,7 +10,7 @@ import { continent, type ContinentId } from "@/game/world/airfield/continents";
 import { HEDGE_ANIMALS, type HedgeAnimalSpec } from "@/game/world/airfield/layout";
 import type { Point2 } from "@/game/world/types";
 import { detailFor, type Sight } from "../../lib/detail";
-import { disc, merge, part, turned } from "../../lib/geometry";
+import { disc, merge, part, turned, withoutMarks } from "../../lib/geometry";
 import { flatGlyph } from "../../minigames/glyphs";
 import { buildAnimal, buildFoot, farAnimalSteps, HEDGE_FAR } from "./hedges";
 import { type Geo, roundedRect, slab } from "./kit";
@@ -105,7 +105,7 @@ export class AnimalBatch {
     this.mesh.sortObjects = false;
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.lying = animals.map(lyingOf);
-    const ids = models.map((model) => this.mesh.addGeometry(model));
+    const ids = models.map((model) => this.mesh.addGeometry(withoutMarks(model)));
     for (const id of ids) this.mesh.addInstance(id);
     this.shapes = HEDGE_ANIMALS.map((_, i) => [ids[i]]);
     for (const model of models) model.dispose();
@@ -129,7 +129,7 @@ export class AnimalBatch {
     for (const [i, { animal }] of HEDGE_ANIMALS.entries()) {
       const far = yield* farAnimalSteps(animal);
       yield;
-      this.shapes[i].push(this.mesh.addGeometry(far));
+      this.shapes[i].push(this.mesh.addGeometry(withoutMarks(far)));
       far.dispose();
       yield;
     }

@@ -4,6 +4,8 @@
  * terracotta, so that the five savanna friends stand out wherever they are.
  */
 
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#3f9fe0",
   middle: "#a6d8f0",
@@ -171,3 +173,22 @@ export const BIRD = {
 
 /** The knobs on the bridge posts wear the colours of the five savanna friends. */
 export const BRIDGE_KNOBS = ["#a9bde0", "#ffc457", "#c9a0e8", "#f4f4f4", "#e3a76b"] as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [DRUM.wood, DRUM.woodDark, HUT.step, HUT.stepDark],
+  painted: [HUT.door, HUT.doorDark],
+  bark: [TRUNKS.acacia, TRUNKS.acaciaDark, TRUNKS.baobab, TRUNKS.baobabDark, TRUNKS.palm, TRUNKS.palmDark],
+  rock: [
+    TABLE_STONE.bands, TABLE_STONE.pale, TABLE_STONE.riser, ROCK_PILE.stone, ROCK_PILE.stoneDark, ROCK_PILE.pale, ROCK_PILE.paleDark,
+    ROCK_PILE.top, HOLE_STONE.top, HOLE_STONE.side,
+  ],
+  straw: [HUT.thatch, HUT.thatchDark, HUT.thatchBand, HUT.under],
+  plaster: [HUT.wall, HUT.wallShade, HUT.frame],
+  leaf: [FLOWER.leaf, LILY.pad],
+  petal: LILY.petalPale,
+  blade: [TALL_GRASS.base, TALL_GRASS.blade, TALL_GRASS.tip],
+  moss: HOLE_STONE.moss,
+  earth: [MUD.rim, MUD.rimDark, TOWER.tints, TOWER.dark],
+  lamp: HUT.window,
+});

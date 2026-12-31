@@ -6,6 +6,8 @@
  * so they show on the green below and the white above alike.
  */
 
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#3d86e0",
   middle: "#8fc4f7",
@@ -196,7 +198,7 @@ export const JETTY = { plank: "#c9935e", plankDark: "#a87344", post: "#8f5f38" }
 
 /** The lambs: creamy fleece, soft taupe faces and legs with pink in their ears, and darker little hooves. */
 export const LAMB = {
-  wool: "#fffaf0",
+  wool: "#FFFAF0",
   woolShade: "#efe4d1",
   face: "#a08876",
   faceShade: "#8b735f",
@@ -239,3 +241,22 @@ export const RACERS = {
 
 /** The white bobbles on the marmots' hats, and the creamy rope on every sled. */
 export const SLED_TRIM = { bobble: "#ffffff", rope: "#f5e6cc" } as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [
+    BAMBOO.cane, BAMBOO.caneShade, CHALET.wall, CHALET.wallDark, CHALET.log, CHALET.door, CHALET.doorDark, CHALET.box, BELL.postTop,
+    CABLE.hut, PENS.fence, PENS.fenceDark, PENS.post, JETTY.plank, JETTY.plankDark, JETTY.post, NEST.twig, NEST.twigLight,
+  ],
+  painted: [CHALET.shutter, CABLE.cabin, CABLE.cabinDark],
+  bark: [BIRCH.bark, BIRCH.barkShade],
+  stone: [CHALET.base, CHALET.baseDark],
+  tiles: [CHALET.roof, CHALET.roofDark, CABLE.hutRoof],
+  straw: [HAY.straw, HAY.strawDark, HAY.strawLight],
+  metal: [BELL.metalShade, CABLE.tower, CABLE.towerDark, CABLE.hanger],
+  leaf: [BAMBOO.leaf, BAMBOO.leafLight, FLOWER_STEM, LEAF_BED.leaf, LEAF_BED.leafLight, LEAF_BED.leafDark],
+  rock: [ROCK.light, ROCK.dark],
+  moss: ROCK.moss,
+  snow: [SNOW.shade, DRIFT.foot],
+  crystal: [CRYSTALS[0], CRYSTALS[2], CRYSTALS[3]],
+});

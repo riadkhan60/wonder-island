@@ -122,6 +122,24 @@ a bonk thirty-six times in eight seconds was found. The last chapter is listened
 `PARTS=sea`, `PARTS=great` and `PARTS=party`. `airfield-places.json` says where everything is at
 Skylark Airfield.
 
+### The old look and the new one
+
+Three scenarios compare the game as it was drawn before the ten graphics upgrades with the game as
+it is drawn with them (`docs/superpowers/specs/2026-12-31-graphics-upgrade-design.md`). All of them
+need the built game and `'?debug'`. Each says at its top what can be asked of it.
+
+| Script | What it tells |
+| --- | --- |
+| `same-play.js` | that a look changes nothing but the picture: it plays the same ten seconds twice, on foot, in a kart or swimming (`PLAY=`), with the same presses, the same dice and a clock that ticks evenly (`steady.js`), and compares where Milo is and everything the game counts, moment by moment. It ends with an error at the first number that differs |
+| `both-looks.js` | what a look changes: pictures of the same places at the same moment with the old look and with the new one, and what each costs to draw. `ONLY=softShadows` shows one upgrade by itself |
+| `look-cost.js` | how much longer a picture takes with it: the two looks take turns, so that whatever else the machine is busy with slows down both |
+
+```bash
+PLAY=race node tools/play/play.js tools/play/scenarios/same-play.js 480 270 '?debug'
+WORLDS=forest,harbour node tools/play/play.js tools/play/scenarios/both-looks.js 1280 720 '?debug'
+WORLDS=forest LEVELS=medium,high node tools/play/play.js tools/play/scenarios/look-cost.js 960 540 '?debug'
+```
+
 ### The game's test hooks
 
 In development (and with `?debug` in the address of a production build) the page has

@@ -5,6 +5,8 @@
  * smooth race road of deep blue.
  */
 
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#2f93b4",
   middle: "#a3d9d6",
@@ -93,7 +95,7 @@ export const RACE = {
   boost: "#ffcf3d",
   hop: "#4fdcc8",
   pit: "#64779c",
-  bay: "#ffe08a",
+  bay: "#FFE08A",
   /** The strip of pale grit along either side of it. */
   verge: "#d9c8a4",
 } as const;
@@ -111,7 +113,7 @@ export const RACERS = {
 } as const;
 
 /** What every racer is made of besides its colour. */
-export const RACER_TRIM = { ring: "#fff3dc", hull: COPPER.dark, seat: "#5b4a57", grip: "#39455e", lamp: "#fff4c2", floor: "#3a4258" } as const;
+export const RACER_TRIM = { ring: "#FFF3DC", hull: COPPER.dark, seat: "#5b4a57", grip: "#39455e", lamp: "#fff4c2", floor: "#3a4258" } as const;
 
 /** The light under a racer that keeps it up, and the warmer light while a boost strip pushes it along. */
 export const LIFT_LIGHT = { calm: "#6ff0e0", boost: "#ffd23f" } as const;
@@ -120,7 +122,7 @@ export const LIFT_LIGHT = { calm: "#6ff0e0", boost: "#ffd23f" } as const;
 /** The helper robots: a coat for each kind of work, unlike Tock's orange and Tick's blue, and what they hold. */
 export const HELPER_PAINT = {
   coats: { sweep: "#f4c744", water: "#5fb878", post: "#d8506e", flag: "#b472d0" },
-  trim: "#fff3dc",
+  trim: "#FFF3DC",
   face: "#fff6e2",
   hand: "#e8b65a",
   letters: ["#fff8e8", "#cfe4f2", "#ffe2a4", "#f9d3ca", "#fff8e8"],
@@ -142,8 +144,8 @@ export const WAY_PAINT = { parts: ["#eeb022", "#e0628c", "#7a62c8"], dot: "#fffd
 /** The gears of Gordon's board: a colour for each size, by its teeth, and the one tooth of each that the eyes can follow. */
 export const GEAR_PAINT = {
   8: { face: "#ffc933", side: "#cf9620", mark: "#d8433a" },
-  12: { face: "#f2806a", side: "#bb5243", mark: "#fff3dc" },
-  16: { face: "#fff3dc", side: "#d3bd95", mark: "#d8433a" },
+  12: { face: "#f2806a", side: "#bb5243", mark: "#FFF3DC" },
+  16: { face: "#FFF3DC", side: "#d3bd95", mark: "#d8433a" },
   32: { face: "#8ecbf0", side: "#4f8fb8", mark: "#d8433a" },
 } as const;
 
@@ -180,14 +182,14 @@ export const SPARK_PAINT = {
 export const COURT_PAINT = {
   table: COPPER.dark,
   tick: BRASS.light,
-  rail: "#ffe08a",
+  rail: "#FFE08A",
   silver: "#d9ebf3",
   shine: "#ffffff",
   glassRail: "#5db4f2",
   glassDark: "#2f7cba",
-  lens: "#fff3c4",
-  petals: ["#ff8fb4", "#ffb340", "#c6b0ff"],
-  heart: "#ffe08a",
+  lens: "#FFF3C4",
+  petals: ["#FF8FB4", "#ffb340", "#c6b0ff"],
+  heart: "#FFE08A",
   cheek: "#ffb27d",
   ink: "#5a3b2e",
   earth: "#7b5238",
@@ -204,7 +206,7 @@ export const SORT_PAINT = {
   coat: "#fff8e8",
   bow: "#ffd23f",
   bowKnot: "#e0a21c",
-  sign: "#fff3dc",
+  sign: "#FFF3DC",
   ink: "#22404d",
   pale: "#d3c3a0",
   no: "#e0483e",
@@ -216,6 +218,15 @@ export const SORT_PAINT = {
   // The machine's own: lilac over violet, which neither box has.
   body: "#6a58a6",
   head: "#b9a0e6",
-  eye: "#fffaf0",
+  eye: "#FFFAF0",
   pupil: "#2b3a4c",
 } as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [WOOD.light, WOOD.mid, WOOD.dark],
+  plaster: [WALL.cream, WALL.shade, WALL.plinth, WALL.peach, WALL.mint, WALL.sky, WALL.butter, WALL.rose],
+  metal: [COPPER.light, COPPER.mid, COPPER.dark, COPPER.deep, BRASS.light, BRASS.mid, BRASS.dark, STEEL.light, STEEL.mid, STEEL.dark, ENAMEL],
+  crown: [LEAF.light, LEAF.mid, LEAF.deep, LEAF.gum, LEAF.gumDeep],
+  lamp: [PANE.warm, RACER_TRIM.lamp, ROBOT_PAINT.lamp, LIFT_LIGHT.calm],
+});

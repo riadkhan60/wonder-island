@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { createRng } from "@/game/core/rng";
 import { WORLD } from "@/game/world/reef/config";
 import { CORAL_SIZE, KELP_SIZE, type CoralKind } from "@/game/world/reef/scenery";
-import { ball, cylinder, faceted, merge, normalsUp, paint, paintGradient, swayByHeight, turned, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
+import { ball, cylinder, faceted, madeOf, merge, normalsUp, paint, paintGradient, swayByHeight, turned, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
 import { KELP, ROCK, SEA_GRASS, SHELL } from "./palette";
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -355,6 +355,7 @@ export function buildRock(): THREE.BufferGeometry {
   const [a, b, c, normal] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const colors = new Float32Array(positions.count * 3);
   const traits = new Float32Array(positions.count * 2);
+  const covered: boolean[] = [];
   for (let i = 0; i + 2 < positions.count; i += 3) {
     a.fromBufferAttribute(positions, i);
     b.fromBufferAttribute(positions, i + 1);
@@ -363,6 +364,7 @@ export function buildRock(): THREE.BufferGeometry {
     const middle = (a.y + b.y + c.y) / 3;
     normal.crossVectors(b.sub(a), c.sub(a)).normalize();
     const sandy = normal.y > 0.5 && (lowest - low) / span > 0.68;
+    covered.push(sandy);
     if (sandy) colour.copy(sand);
     else colour.copy(dark).lerp(light, (middle - low) / span);
     for (let k = 0; k < 3; k++) {
@@ -372,12 +374,12 @@ export function buildRock(): THREE.BufferGeometry {
   }
   flat.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   flat.setAttribute("traits", new THREE.BufferAttribute(traits, 2));
-  return flat;
+  return madeOf(madeOf(flat, "rock"), "sand", (corner) => covered[Math.floor(corner / 3)]);
 }
 
 /** A pebble: the same kind of lump as a big rock, with a quarter of the corners. It takes the instance tint all over. */
 export function buildPebble(): THREE.BufferGeometry {
-  return paintGradient(faceted(lumpy(0, 523, 0.9, 1.12)), TINT_SHADE, TINT_LIGHT, 1);
+  return madeOf(paintGradient(faceted(lumpy(0, 523, 0.9, 1.12)), TINT_SHADE, TINT_LIGHT, 1), "rock");
 }
 
 /** The outline of a seashell from the lip of its mouth to its point: [how wide, how far along]. Whorls that hardly narrow, with shoulders between them. */

@@ -6,6 +6,8 @@
  * green, Marigold in yellow and Bluebell in blue.
  */
 
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#4f9fe6",
   middle: "#a9d6f5",
@@ -90,7 +92,7 @@ export const TRACK = {
 export const LEAVES = ["#3f8f48", "#2f7f58", "#5b9636"] as const;
 
 /** Bushes: hedgerow greens, and heather, mayflower and wild rose on those in bloom. */
-export const BUSHES = { greens: ["#4d9a44", "#3d8854", "#74953c"], flowers: ["#c58be0", "#fffaf0", "#ff9dbb"] } as const;
+export const BUSHES = { greens: ["#4d9a44", "#3d8854", "#74953c"], flowers: ["#c58be0", "#FFFAF0", "#ff9dbb"] } as const;
 
 /** Grey stones, each a shade of its own between these two. */
 export const ROCKS = { light: "#c0bbb2", dark: "#989389" } as const;
@@ -133,7 +135,7 @@ export interface EnginePaint {
 /** Milo's tank engine in apple green, and the cousins' engines in the race: Marigold and Bluebell. */
 export const ENGINES = {
   milo: { body: "#7cc93f", dark: "#4f9a2c", line: "#fff3b8", roof: "#fbf0d4" },
-  marigold: { body: "#ffc22e", dark: "#df951a", line: "#fffaf0", roof: "#fff3d6" },
+  marigold: { body: "#ffc22e", dark: "#df951a", line: "#FFFAF0", roof: "#fff3d6" },
   bluebell: { body: "#4a7fe0", dark: "#3360b4", line: "#fff3b8", roof: "#e8eeff" },
 } as const satisfies Record<string, EnginePaint>;
 
@@ -184,4 +186,22 @@ export const SIGNALS = { glow: "#ffbf14", arrow: "#ffffff", arrowEdge: "#1f6b4a"
 export const WHISTLE_SIGN = { board: "#ffd23f", rim: PAINT.green, ink: PAINT.ink, hole: "#fff4c9", post: PAINT.white, y: 1.9, face: 0.52 } as const;
 
 /** The clock's face: ink on cream, its hour hand short and red and its minute hand long and blue, as Gilbert says. */
-export const CLOCK_FACE = { face: "#fffaf0", rim: PAINT.brass, ink: "#2c3440", hour: "#dd4238", minute: "#2f6fd0", hub: PAINT.brass, quarter: "#fbe3a8" } as const;
+export const CLOCK_FACE = { face: "#FFFAF0", rim: PAINT.brass, ink: "#2c3440", hour: "#dd4238", minute: "#2f6fd0", hub: PAINT.brass, quarter: "#fbe3a8" } as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [TIMBER.light, TIMBER.dark, TRACK.sleeper, CRATE.board, CRATE.slat],
+  painted: [PAINT.green, PAINT.greenDark, CARRIAGE.lower, CARRIAGE.lowerDark, PAINT.creamDark],
+  rock: [TRACK.ballast, TRACK.ballastDark],
+  stone: [STONE.light, STONE.dark, STONE.mortar],
+  brick: [BRICK.light, BRICK.dark],
+  tiles: [SLATE.light, SLATE.dark],
+  plaster: [PAINT.cream, PAINT.white],
+  cloth: [LUGGAGE.bag, LUGGAGE.bagDark],
+  metal: [
+    IRON.light, TRACK.rail, TRACK.railSide, CARRIAGE.roof, CHURN.body, CHURN.band, CHURN.lid, ENGINE_PARTS.boiler, ENGINE_PARTS.tyre,
+    ENGINE_PARTS.rod, ENGINE_PARTS.funnel, PAINT.brass, PAINT.brassDark,
+  ],
+  leaf: [FERNS.light, FERNS.dark, CRATE.leaf],
+  lamp: [GLASS.lit, ENGINE_PARTS.lamp],
+});

@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import { BUSH_SIZE, TREE_SIZE, type TreeKind } from "@/game/world/airfield/scenery";
-import { at, ball, cylinder, faceted, leafy, merge, paint, paintGradient, part, skin, swayByHeight, turned, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
+import { at, ball, cylinder, faceted, leafy, madeOf, merge, paint, paintGradient, part, skin, swayByHeight, turned, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
 import { rail, type Geo } from "./kit";
 import { BARK, PAINT } from "./palette";
 
@@ -16,7 +16,7 @@ const LIGHT = "#ffffff";
 const SHADE = "#a3b8ae";
 const SWAY = 0.04;
 
-const leaves = (geometry: Geo, transform: Parameters<typeof at>[1] = {}) => paintGradient(at(geometry, transform), SHADE, LIGHT, 1, SWAY);
+const leaves = (geometry: Geo, transform: Parameters<typeof at>[1] = {}, made: "crown" | "needle" = "crown") => madeOf(paintGradient(at(geometry, transform), SHADE, LIGHT, 1, SWAY), made);
 
 /** One tier of a pine, unpainted: branches that end in points and hang down a little. */
 export function pineShape(radius: number, height: number, points: number, turn: number): Geo {
@@ -53,7 +53,7 @@ function buildPine(): Geo {
   return merge([
     paint(at(cylinder(trunk * 0.62, trunk, 2.95, 7, true), { p: [0, 1.125, 0] }), BARK.pine),
     // Five tiers of branches, each smaller than the one under it and begun inside it.
-    ...([[1, 1.72, 1.95, 8], [0.85, 2.87, 1.85, 7], [0.68, 3.97, 1.7, 7], [0.5, 5.02, 1.5, 6], [0.31, 6.05, height - 6.05, 5]] as const).map(([wide, from, high, points], i) => leaves(pineShape(reach * wide, high, points, i * 0.55), { p: [0, from, 0] })),
+    ...([[1, 1.72, 1.95, 8], [0.85, 2.87, 1.85, 7], [0.68, 3.97, 1.7, 7], [0.5, 5.02, 1.5, 6], [0.31, 6.05, height - 6.05, 5]] as const).map(([wide, from, high, points], i) => leaves(pineShape(reach * wide, high, points, i * 0.55), { p: [0, from, 0] }, "needle")),
   ]);
 }
 
@@ -108,9 +108,9 @@ export function buildBush(): Geo {
 }
 
 /** A boulder: one across from its middle, half of it under the ground. */
-export const buildRock = (): Geo => paintGradient(at(faceted(ball(1, 1)), { r: [0.9, 0.4, 0.2] }), "#c4c6cd", LIGHT, 1);
+export const buildRock = (): Geo => madeOf(paintGradient(at(faceted(ball(1, 1)), { r: [0.9, 0.4, 0.2] }), "#c4c6cd", LIGHT, 1), "rock");
 
-export const buildPebble = (): Geo => paint(faceted(ball(1, 0)), LIGHT, 1);
+export const buildPebble = (): Geo => madeOf(paint(faceted(ball(1, 0)), LIGHT, 1), "rock");
 
 /** Blades of grass that lean outwards from one root. */
 function blades(count: number, tall: number, wide: number, lean: number): Triangle[] {
@@ -127,15 +127,15 @@ function blades(count: number, tall: number, wide: number, lean: number): Triang
 }
 
 /** A tuft of long meadow grass, blowing. */
-export const buildTuft = (): Geo => swayByHeight(paintGradient(twoSided(blades(8, 0.52, 0.045, 0.24)), "#b4c4a8", LIGHT, 1), 0.17);
+export const buildTuft = (): Geo => swayByHeight(madeOf(paintGradient(twoSided(blades(8, 0.52, 0.045, 0.24)), "#b4c4a8", LIGHT, 1), "blade"), 0.17);
 
 /** A clump of three meadow flowers over a few blades. The heads take the colour they are given, and look up. */
 export function buildFlower(): Geo {
   const heads = ([[0.13, 0.47, 0.05], [-0.12, 0.38, 0.06], [0.01, 0.31, -0.15]] as const).flatMap(([x, y, z], k) => {
     const stem: Triangle = [[x * 0.3 - 0.02, 0, z * 0.3], [x * 0.3 + 0.02, 0, z * 0.3], [x, y, z]];
     return [
-      paint(at(cylinder(0, 0.115, 0.045, 6, true), { p: [x, y, z], r: [0.18, k, 0] }), LIGHT, 1),
-      part(cylinder(0, 0.042, 0.05, 4, true), PAINT.lamp, { p: [x, y + 0.028, z] }),
+      madeOf(paint(at(cylinder(0, 0.115, 0.045, 6, true), { p: [x, y, z], r: [0.18, k, 0] }), LIGHT, 1), "petal"),
+      madeOf(part(cylinder(0, 0.042, 0.05, 4, true), PAINT.lamp, { p: [x, y + 0.028, z] }), "petal"),
       paint(twoSided([stem]), "#5cae52"),
     ];
   });

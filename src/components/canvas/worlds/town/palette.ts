@@ -6,6 +6,7 @@
  * colours on everything they bring: safety yellow, orange and brick red.
  */
 import type { BlockColour } from "@/game/logic/craneStack";
+import { surfaces } from "../../lib/surfaces";
 
 export const SKY = {
   top: "#5aa6ea",
@@ -240,3 +241,18 @@ export const PIPEWORK = {
   spray: "#e4f6fc",
   sprayFoot: "#a9e2f2",
 } as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [TIMBER.light, TIMBER.dark, BRICKWORK.board, STICKS.light, STICKS.dark, PLANKS.light, PLANKS.dark, PLANKS.side, LORRY.rim],
+  stone: [CONCRETE.light, CONCRETE.dark],
+  brick: [SITE.brick, BRICKS, BRICKWORK.pale],
+  cloth: WEIGH.sack,
+  metal: [
+    SITE.yellow, SITE.orange, MACHINE.shade, STEEL.light, STEEL.dark, SCAFFOLD.pole, CABIN.roof, SHED.shutter, DIGGER.wheel, DIGGER.frame, DIGGER.floor, DIGGER.teeth, LORRY.body,
+    LORRY.shade, LORRY.hub,
+  ],
+  sand: [SANDS.light, SANDS.shade],
+  earth: [STICKS.mud, DITCHES.mud, DITCHES.deep],
+  lamp: LORRY.lamp,
+});

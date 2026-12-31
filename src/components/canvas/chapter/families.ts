@@ -14,6 +14,7 @@ import { EXTRAS, HOSTS, isGuestWorld, passengersOf, type Passenger } from "@/gam
 import type { WorldId } from "@/game/world/types";
 import { FAR_DETAIL, type Cast } from "../characters/farShapes";
 import { detailFor, type Sight } from "../lib/detail";
+import { withoutMarks } from "../lib/geometry";
 import { limbAt, lookKey, lookOf, shapeSteps, type Moves, type Shapes } from "./everybody";
 import type { Shut } from "./lids";
 
@@ -146,7 +147,7 @@ export function* familySteps(world: WorldId, simpler: boolean, material: THREE.M
 
   const ids = new Map<THREE.BufferGeometry, number>();
   for (const shape of all) {
-    ids.set(shape, mesh.addGeometry(shape));
+    ids.set(shape, mesh.addGeometry(withoutMarks(shape)));
     yield;
   }
   const drawn = new Map<string, Member>();

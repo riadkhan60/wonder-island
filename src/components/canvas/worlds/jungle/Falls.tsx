@@ -7,7 +7,7 @@ import { runtime } from "@/game/state/runtime";
 import { FALLS, SKY_POOL_WATER } from "@/game/world/jungle/layout";
 import { SKY_POOL } from "@/game/world/jungle/sites";
 import { terrainHeight } from "@/game/world/jungle/terrain";
-import { getGlowTexture, sharedUniforms, solidMaterial } from "../../lib/materials";
+import { getGlowTexture, sharedUniforms, stillMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
 import { buildFallsRock, buildFallsSheet, buildSkyPool } from "./models";
 import { FALLS as FALLS_COLOURS } from "./palette";
@@ -209,7 +209,7 @@ export function Falls() {
 
   return (
     <>
-      <mesh geometry={cliff} material={solidMaterial} receiveShadow />
+      <mesh geometry={cliff} material={stillMaterial} receiveShadow />
       <mesh geometry={pool} material={poolMaterial} position={[SKY_POOL_WATER.x, SKY_POOL_WATER.y, SKY_POOL_WATER.z]} renderOrder={1} />
       <mesh geometry={stream} material={water} renderOrder={2} />
       <mesh geometry={sheet} material={water} position={[0, LIFT, 0]} renderOrder={2} />

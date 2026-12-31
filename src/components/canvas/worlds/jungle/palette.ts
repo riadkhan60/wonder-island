@@ -6,6 +6,8 @@
  * leaves.
  */
 
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#3aa2dc",
   middle: "#a3dbe6",
@@ -217,3 +219,25 @@ export const PARROT = {
   tail: "#3f8ff0",
   beak: "#fff1d0",
 } as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [
+    STUMP.top, HUT.wall, HUT.wallDark, HUT.board, HUT.stiltDark, HUT.deck, HUT.deckDark, HUT.ladder, ROPE_BRIDGE.plank,
+    ROPE_BRIDGE.plankDark, ROPE_BRIDGE.post, ROPE_BRIDGE.postDark,
+  ],
+  painted: [HUT.door, HUT.doorDark, HUT.shutter],
+  bark: [TRUNKS.canopy, TRUNKS.canopyDark, TRUNKS.palm, TRUNKS.palmDark, KAPOK.bark, KAPOK.barkDark, STUMP.bark, STUMP.barkDark],
+  rock: [
+    CLIFF.stone, CLIFF.light, CLIFF.warm, CLIFF.dark, CLIFF.wet, CLIFF.wetDark, BOULDER.stone, BOULDER.stoneDark, POOL_STONE.top,
+    POOL_STONE.side, WARM_POOL.stone, WARM_POOL.stoneDark,
+  ],
+  leaf: [
+    TRUNKS.banana, TRUNKS.bananaDark, VINE.leaf, FLOWER.leaf, REEDS.leaf, LILY.pad, LILY.padDark, BOULDER.fern, GIANT_LEAF.leaf,
+    GIANT_LEAF.leafLight, BIG_FLOWER.leaf, HUT.roof, HUT.roofUnder, ROPE_BRIDGE.leaf,
+  ],
+  crown: [KAPOK.crown, KAPOK.crownLight],
+  petal: [LILY.petal, LILY.petalPale, BIG_FLOWER.petals, BIG_FLOWER.petalShade],
+  moss: [CLIFF.moss, CLIFF.mossLight, BOULDER.moss, BOULDER.mossDark, STUMP.moss, POOL_STONE.moss, ROCK.moss],
+  lamp: HUT.window,
+});

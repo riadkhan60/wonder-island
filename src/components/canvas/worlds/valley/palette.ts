@@ -4,6 +4,8 @@
  * in five bright colours stand out wherever they are.
  */
 
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#4db3d8",
   middle: "#b5ebdc",
@@ -100,7 +102,7 @@ export const FOUNTAIN = {
   stone: "#dccbb6",
   stoneDark: "#b9a68f",
   water: "#aeeee0",
-  bubbles: ["#ffbddd", "#b5e2ff", "#bdf5d3", "#d6c4ff", "#ffe59a"],
+  bubbles: ["#ffbddd", "#b5e2ff", "#bdf5d3", "#d6c4ff", "#FFE59A"],
   shine: "#ffffff",
 } as const;
 
@@ -139,7 +141,7 @@ export const ARCH = {
 
 export const GIANT_EGG = {
   shell: "#fff8e8",
-  shellShade: "#ecdcc0",
+  shellShade: "#ECDCC0",
   /** One colour of spots for each egg. */
   spots: ["#ff9ec4", "#7cc4f5", "#ffc94d"],
 } as const;
@@ -157,8 +159,25 @@ export const PTEROSAUR = {
   wing: "#ffc48a",
   tip: "#e87a4a",
   crest: "#ff6f8a",
-  beak: "#ffe08a",
+  beak: "#FFE08A",
 } as const;
 
 /** The knobs on the bridge posts wear the colours of the five dinosaur friends. */
 export const BRIDGE_KNOBS = ["#ff9a8b", "#b79cf5", "#7fd67a", "#7cc4f5", "#ffb565"] as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [TRUNKS.coconut, REEDS.head],
+  painted: [EGG_HOUSE.door, EGG_HOUSE.doorDark],
+  bark: [TRUNKS.palm, TRUNKS.palmDark, TRUNKS.cycad, TRUNKS.cycadDark, TRUNKS.pine, TRUNKS.pineDark],
+  rock: [
+    PILLAR.stone, PILLAR.stoneDark, PILLAR.top, LAKE_STONE.top, LAKE_STONE.side, FOUNTAIN.stone, FOUNTAIN.stoneDark, ARCH.stone,
+    ARCH.stoneDark, BOULDER.tints,
+  ],
+  straw: [NEST.straw, NEST.strawShade],
+  plaster: [EGG_HOUSE.shell, EGG_HOUSE.shellShade],
+  leaf: [FERN, GIANT_FERN.frond, GIANT_FERN.tip, LILY.pad, LILY.padDark],
+  petal: [LILY.petal, LILY.petalPale],
+  moss: [PILLAR.moss, LAKE_STONE.moss, ARCH.moss, ARCH.mossDark],
+  lamp: EGG_HOUSE.window,
+});

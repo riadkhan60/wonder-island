@@ -15,7 +15,7 @@ import { useQuality } from "../../lib/useQuality";
 import { frameStep } from "../canyon/inPlay";
 import { buildHand, TOWER_SIZE } from "./landmarks";
 import { ENGINES, STEAM } from "./palette";
-import { buildTurntable, RAIL_TOP } from "./rails";
+import { buildTurntable, RAIL_TOP, trackMaterial } from "./rails";
 import { railView } from "./railView";
 import { Moving, type Put } from "./Moving";
 import { newSteam, stepSteam, puffSize, PUFFS } from "./steam";
@@ -73,7 +73,7 @@ function Table() {
   useFrame(() => {
     if (ref.current) ref.current.rotation.y = railView.table;
   });
-  return <mesh ref={ref} geometry={geometry} material={solidMaterial} position={[TURNTABLE.x, BASE_HEIGHT, TURNTABLE.z]} receiveShadow />;
+  return <mesh ref={ref} geometry={geometry} material={trackMaterial} position={[TURNTABLE.x, BASE_HEIGHT, TURNTABLE.z]} receiveShadow />;
 }
 
 /** Steam from every funnel, and a long white plume when Milo blows his whistle. */

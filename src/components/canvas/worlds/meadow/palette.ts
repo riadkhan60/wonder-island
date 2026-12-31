@@ -3,6 +3,8 @@
  * still green, which lets the red, orange and gold of the maples sing.
  */
 
+import { surfaces } from "../../lib/surfaces";
+
 export const SKY = {
   top: "#62a9e8",
   middle: "#bfe0f2",
@@ -89,7 +91,7 @@ export const WINDMILL = {
   doorDark: "#3a9892",
   window: "#bfeaff",
   frame: "#ffffff",
-  sail: "#fffaf0",
+  sail: "#FFFAF0",
   sailShade: "#efe3cf",
   flag: "#ffd55e",
   sack: "#f3e3c3",
@@ -121,10 +123,10 @@ export const HOUSE = {
   bodyShade: "#ea7a2a",
   door: "#4fb3ad",
   doorDark: "#3a9892",
-  frame: "#fff6e6",
+  frame: "#FFF6E6",
   /** A lamp is lit inside. */
   window: "#fff0a6",
-  step: "#e9c9a6",
+  step: "#E9C9A6",
   stalk: "#7c9a48",
   stalkDark: "#63803a",
   leaf: "#69b85c",
@@ -144,3 +146,17 @@ export const GOOSE = {
   tip: "#5f5148",
   neck: "#4a4040",
 } as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [CART.wheelLight, CART.wheel],
+  painted: [WINDMILL.door, WINDMILL.doorDark],
+  stone: [WINDMILL.stone, WINDMILL.stoneShade],
+  tiles: [WINDMILL.roof, WINDMILL.roofDark],
+  straw: [HAY.straw, HAY.shade, HAY.swirl, SCARECROW.hat, SCARECROW.hatDark],
+  plaster: [WINDMILL.wall, WINDMILL.wallShade],
+  cloth: [WINDMILL.sailShade, WINDMILL.sack, SCARECROW.sack, SCARECROW.sackShade, SCARECROW.shirt, SCARECROW.shirtShade],
+  leaf: [PUMPKIN.leaf, PUMPKIN.leafShade],
+  crown: [APPLE_TREE.crown, APPLE_TREE.crownShade],
+  lamp: HOUSE.window,
+});

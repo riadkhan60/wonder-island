@@ -12,7 +12,7 @@ import { tileSquares, WHOLE, type TileKind } from "@/game/logic/stageShapes";
 import type { RiderId } from "@/game/logic/bigWheel";
 import { getWorld } from "@/game/world/worlds";
 import { getFriendModel } from "../../characters/friendParts";
-import { at, ball, box, cylinder, disc, extrude, merge, paint, paintFaces, part, rod, softBox, starShape, torus, tube, twoSided, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, cylinder, disc, extrude, madeOf, merge, paint, paintFaces, part, rod, softBox, starShape, torus, tube, twoSided, type Vec3 } from "../../lib/geometry";
 import { FRIEND_SIGNS } from "../../lib/palette";
 import { flatGlyph } from "../../minigames/glyphs";
 import { archShape, bulbs, built, ring, sliceOf, star, stripedPole, type Built } from "./kit";
@@ -256,7 +256,7 @@ export const buildGolfBall = (): Geo =>
 /** A lamp that stands on the wall round the green. Its paper takes the colour it is given. */
 export function buildLamp(): Geo {
   return merge([
-    part(ball(0.21, 1), "#ffffff", { p: [0, 0.29, 0], s: [1, 1.12, 1] }, 1),
+    madeOf(part(ball(0.21, 1), "#ffffff", { p: [0, 0.29, 0], s: [1, 1.12, 1] }, 1), "lamp"),
     part(cylinder(0.07, 0.1, 0.1, 7), WOOD.dark, { p: [0, 0.05, 0] }),
     part(cylinder(0.05, 0.09, 0.07, 7), WOOD.dark, { p: [0, 0.53, 0] }),
   ]);

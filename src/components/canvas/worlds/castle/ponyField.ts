@@ -5,6 +5,7 @@
  * never stops while they are got ready (as the Canyon Cup's field is).
  */
 import * as THREE from "three";
+import { withoutMarks } from "../../lib/geometry";
 import { propMaterial, solidMaterial } from "../../lib/materials";
 import { simplified, welded } from "../../lib/simplify";
 import { PASSENGER_SEATS, PONY_PLACES, buildBaskets, buildPassenger, buildPony, buildRider, placeParts, type PonyName, type PonyPart } from "./ponies";
@@ -171,7 +172,7 @@ export function* ponyFieldSteps(names: readonly PonyName[], simpler: boolean): G
   // Each thing is left out by itself when it is out of sight: the batch as a whole goes all over the park.
   mesh.frustumCulled = false;
   mesh.castShadow = true;
-  const add = (levels: readonly THREE.BufferGeometry[]) => levels.map((shape) => mesh.addGeometry(shape));
+  const add = (levels: readonly THREE.BufferGeometry[]) => levels.map((shape) => mesh.addGeometry(withoutMarks(shape)));
   const thing = (ids: readonly number[]): Drawn => {
     const instance = mesh.addInstance(ids[0]);
     mesh.setVisibleAt(instance, false);

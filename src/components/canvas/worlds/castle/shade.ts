@@ -40,6 +40,16 @@ export function whole(parts: Geo[]): Geo {
     }
     joined.setAttribute(name, new THREE.BufferAttribute(all, each[0].itemSize));
   }
+  // What each piece is made of, where any of them says so.
+  if (parts.some((g) => g.attributes.made)) {
+    const made = new Int16Array(joined.attributes.position.count * 4);
+    let next = 0;
+    for (const g of parts) {
+      if (g.attributes.made) made.set(g.attributes.made.array, next);
+      next += g.attributes.position.count * 4;
+    }
+    joined.setAttribute("made", new THREE.BufferAttribute(made, 4));
+  }
   const casts = (g: Geo) => (g.userData.quiet ? 0 : (stretches(g)?.sun[1] ?? long(g)));
   const total = parts.reduce((sum, g) => sum + long(g), 0);
   const loud = parts.reduce((sum, g) => sum + casts(g), 0);

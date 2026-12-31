@@ -5,12 +5,14 @@
  * of faces that would cost far more as models merged together one by one.
  */
 import * as THREE from "three";
-import type { Vec3 } from "../../lib/geometry";
+import { madeBy, madeOf, type Vec3 } from "../../lib/geometry";
 
 export class Mason {
   private readonly positions: number[] = [];
   private readonly normals: number[] = [];
   private readonly colours: number[] = [];
+  /** The colour every triangle was laid in, or that it is turf. */
+  private readonly laid: string[] = [];
   private readonly colour = new THREE.Color();
   private readonly u = new THREE.Vector3();
   private readonly v = new THREE.Vector3();
@@ -22,6 +24,7 @@ export class Mason {
     this.v.set(d[0] - b[0], d[1] - b[1], d[2] - b[2]);
     this.u.cross(this.v).normalize();
     this.colour.set(colour);
+    this.laid.push(colour, colour);
     for (const p of [a, b, c, a, c, d]) {
       this.positions.push(p[0], p[1], p[2]);
       this.normals.push(this.u.x, this.u.y, this.u.z);
@@ -32,6 +35,7 @@ export class Mason {
   /** A four-sided piece of ground, laid like a face, but with a colour and a way it looks for each corner: so it runs on into its neighbours without an edge. */
   turf(corners: readonly [Vec3, Vec3, Vec3, Vec3], look: (p: Vec3, normal: THREE.Vector3, colour: THREE.Color) => void): void {
     const [a, b, c, d] = corners;
+    this.laid.push("turf", "turf");
     for (const p of [a, b, c, a, c, d]) {
       look(p, this.u, this.colour);
       this.positions.push(p[0], p[1], p[2]);
@@ -70,6 +74,8 @@ export class Mason {
     geometry.setAttribute("traits", new THREE.BufferAttribute(new Float32Array(count * 2), 2));
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
-    return geometry;
+    const of = (corner: number) => this.laid[Math.floor(corner / 3)];
+    madeBy(geometry, of);
+    return this.laid.includes("turf") ? madeOf(geometry, "moss", (corner) => of(corner) === "turf") : geometry;
   }
 }

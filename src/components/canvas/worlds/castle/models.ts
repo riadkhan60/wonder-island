@@ -7,7 +7,7 @@
  */
 import type * as THREE from "three";
 import { BUSH_SIZE, TREE_SIZE, type TreeKind } from "@/game/world/castle/scenery";
-import { at, ball, cone, cylinder, faceted, leafy, merge, paint, paintGradient, part, rod, swayByHeight, twoSided, type Triangle } from "../../lib/geometry";
+import { at, ball, cone, cylinder, faceted, leafy, madeOf, merge, paint, paintGradient, part, rod, swayByHeight, twoSided, type Triangle } from "../../lib/geometry";
 import { WOOD } from "../../lib/palette";
 import { BUSHES, FRUIT } from "./palette";
 import { withShade } from "./shade";
@@ -19,7 +19,7 @@ const SHADE = "#b0b0b0";
 const SWAY = 0.05;
 
 /** A round of leaves, darker underneath. */
-const leaves = (radius: number, detail: number, p: [number, number, number], s: [number, number, number] = [1, 1, 1]) => paintGradient(at(ball(radius, detail), { p, s }), SHADE, LIGHT, 1, SWAY);
+const leaves = (radius: number, detail: number, p: [number, number, number], s: [number, number, number] = [1, 1, 1]) => madeOf(paintGradient(at(ball(radius, detail), { p, s }), SHADE, LIGHT, 1, SWAY), "crown");
 
 const trunkOf = (thin: number, thick: number, tall: number) => paintGradient(at(cylinder(thin, thick, tall + 0.3, 7, true), { p: [0, tall / 2 - 0.15, 0] }), WOOD.trunkDark, WOOD.trunk);
 
@@ -91,10 +91,10 @@ export function buildBush(roses: boolean): THREE.BufferGeometry {
 
 /** A smooth old boulder: one across from its middle, half of it under the ground. */
 export function buildRock(): THREE.BufferGeometry {
-  return paintGradient(at(faceted(ball(1, 1)), { r: [0.3, 0.7, 0.1] }), "#c6c6c6", LIGHT, 1);
+  return madeOf(paintGradient(at(faceted(ball(1, 1)), { r: [0.3, 0.7, 0.1] }), "#c6c6c6", LIGHT, 1), "rock");
 }
 
-export const buildPebble = (): THREE.BufferGeometry => paint(faceted(ball(1, 0)), LIGHT, 1);
+export const buildPebble = (): THREE.BufferGeometry => madeOf(paint(faceted(ball(1, 0)), LIGHT, 1), "rock");
 
 /** Blades that grow out of one place and lean apart, as flat triangles. */
 const blades = (count: number, tall: number, lean: number): Triangle[] =>
@@ -110,7 +110,7 @@ const blades = (count: number, tall: number, lean: number): Triangle[] =>
   });
 
 /** A tuft of long grass. */
-export const buildTuft = (): THREE.BufferGeometry => swayByHeight(paintGradient(twoSided(blades(6, 0.46, 0.24)), "#c4c4c4", LIGHT, 1), 0.1);
+export const buildTuft = (): THREE.BufferGeometry => swayByHeight(madeOf(paintGradient(twoSided(blades(6, 0.46, 0.24)), "#c4c4c4", LIGHT, 1), "blade"), 0.1);
 
 /** Three wild flowers on one root: green stalks, and a cup of petals each in the colour of its place. */
 export function buildFlower(): THREE.BufferGeometry {
@@ -124,7 +124,7 @@ export function buildFlower(): THREE.BufferGeometry {
       paint(twoSided(blades(3, 0.22, 0.14)), "#6f9d4c"),
       ...heads.map(([x, y, z]) => paint(twoSided([[[x * 0.4 - 0.015, 0, z * 0.4], [x * 0.4 + 0.015, 0, z * 0.4], [x, y, z]]]), "#6f9d4c")),
       // A little cup of petals with six sides, open end up, and tipped to the south so that it is seen into.
-      ...heads.map(([x, y, z]) => paint(at(cone(0.11, 0.075, 6), { p: [x, y, z], r: [Math.PI + 0.35, x * 4, 0] }), LIGHT, 1)),
+      ...heads.map(([x, y, z]) => madeOf(paint(at(cone(0.11, 0.075, 6), { p: [x, y, z], r: [Math.PI + 0.35, x * 4, 0] }), LIGHT, 1), "petal")),
     ]),
     0.1,
   );

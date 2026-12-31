@@ -7,7 +7,7 @@
  */
 import { STRIPED_TENTS, type TentSpec } from "@/game/world/airfield/layout";
 import { TENT_RADIUS } from "@/game/world/airfield/sites";
-import { ball, cylinder, merge, part, skin, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
+import { ball, cylinder, madeOf, merge, part, skin, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
 import { type Geo, stood } from "./kit";
 import { PAINT } from "./palette";
 
@@ -72,7 +72,7 @@ export function buildTent(id: TentId): Geo {
   // The pole through the top, with a pennant.
   const flag: Triangle = [[0.03, TENT.height + 0.72, 0], [0.03, TENT.height + 0.34, 0], [0.78, TENT.height + 0.53, 0]];
   parts.push(part(cylinder(0.04, 0.05, 1.1, 5, true), PAINT.cream, { p: [0, TENT.height + 0.25, 0] }), part(ball(0.085, 0), PAINT.red, { p: [0, TENT.height + 0.82, 0] }), part(twoSided([flag], "each"), PAINT.sky));
-  return merge(parts);
+  return madeOf(merge(parts), "cloth");
 }
 
 /** All three where they stand, in one piece. */

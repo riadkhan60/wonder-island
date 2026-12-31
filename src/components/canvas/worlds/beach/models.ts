@@ -21,6 +21,7 @@ import {
   dome,
   extrude,
   faceted,
+  madeOf,
   merge,
   normalsUp,
   paint,
@@ -79,7 +80,7 @@ function crown(leaves: number, length: number, width: number, top: Vec3): THREE.
     const leaf = frond(length * (upper ? 0.8 : 1), width, upper ? 0.95 : 0.5, upper ? 0.3 : 1.0);
     at(leaf, { r: [0, (i / leaves) * Math.PI * 2 + 0.3, 0] });
     at(leaf, { p: top });
-    parts.push(paintGradient(leaf, LEAF_SHADE, LEAF_LIGHT, 1));
+    parts.push(madeOf(paintGradient(leaf, LEAF_SHADE, LEAF_LIGHT, 1), "leaf"));
   }
   return parts;
 }
@@ -119,7 +120,7 @@ function coconuts(top: Vec3): THREE.BufferGeometry[] {
 /** Puts a crown of leaves and a few coconuts on a trunk. */
 function finishPalm(trunk: { parts: THREE.BufferGeometry[]; top: Vec3 }, leafLength: number, leafWidth: number): THREE.BufferGeometry {
   // The heart of the crown, where the leaves grow from. The leaves hide most of it.
-  const heart = paint(at(ball(0.3, 0), { p: trunk.top, s: [1, 0.8, 1] }), "#c4c4c4", 1);
+  const heart = madeOf(paint(at(ball(0.3, 0), { p: trunk.top, s: [1, 0.8, 1] }), "#c4c4c4", 1), "leaf");
   return swayByHeight(merge([...trunk.parts, ...coconuts(trunk.top), heart, ...crown(10, leafLength, leafWidth, trunk.top)]), PALM_SWAY);
 }
 
@@ -157,8 +158,8 @@ function fanLeaf(stalk: number, radius: number): THREE.BufferGeometry[] {
   const triangles: Triangle[] = [];
   for (let k = 0; k < ribs; k++) triangles.push([centre, rim[k], rim[k + 1]]);
   return [
-    paintGradient(twoSided(triangles), LEAF_SHADE, LEAF_LIGHT, 1),
-    paint(rod([0, 0, 0], [0, stalk + 0.05, 0], 0.035, 5), "#c4c4c4", 1),
+    madeOf(paintGradient(twoSided(triangles), LEAF_SHADE, LEAF_LIGHT, 1), "leaf"),
+    madeOf(paint(rod([0, 0, 0], [0, stalk + 0.05, 0], 0.035, 5), "#c4c4c4", 1), "leaf"),
   ];
 }
 
@@ -192,7 +193,7 @@ export function buildRock(): THREE.BufferGeometry {
     const bump = 0.84 + rng() * 0.3;
     positions.setXYZ(i, positions.getX(i) * bump, positions.getY(i) * bump, positions.getZ(i) * bump);
   }
-  return paintGradient(faceted(geometry), "#a9a9a9", "#ffffff", 1);
+  return madeOf(paintGradient(faceted(geometry), "#a9a9a9", "#ffffff", 1), "rock");
 }
 
 /** A tuft of long dune grass that leans in the wind. */
@@ -201,7 +202,7 @@ export function buildTuft(): THREE.BufferGeometry {
     const geometry = new THREE.ConeGeometry(0.05, height, 3, 1, true).deleteAttribute("uv");
     at(geometry, { p: [0, height / 2, 0] });
     at(geometry, { r: [lean, turn, 0] });
-    return swayByHeight(paintGradient(normalsUp(geometry), "#cdcdcd", "#ffffff", 1), 0.08);
+    return swayByHeight(madeOf(paintGradient(normalsUp(geometry), "#cdcdcd", "#ffffff", 1), "blade"), 0.08);
   };
   return merge([blade(0.3, 0, 0.66), blade(0.44, 1.3, 0.5), blade(0.36, 2.6, 0.58), blade(0.52, 3.9, 0.44), blade(0.26, 5.1, 0.54)]);
 }
@@ -239,11 +240,11 @@ export function buildSailboat(): THREE.BufferGeometry {
       paintGradient(hull, BOAT.hullShade, BOAT.hull),
       part(disc(1, 14), BOAT.deck, { p: [0, deck + 0.004, 0], s: [0.54, 1, 1.52] }),
       // A stripe round the hull in the colour of the sails.
-      paint(at(torus(1, 0.06, 18, 5), { p: [0, deck - 0.07, 0], r: [Math.PI / 2, 0, 0], s: [0.6, 1.6, 1] }), "#ffffff", 1),
+      madeOf(paint(at(torus(1, 0.06, 18, 5), { p: [0, deck - 0.07, 0], r: [Math.PI / 2, 0, 0], s: [0.6, 1.6, 1] }), "#ffffff", 1), "painted"),
       part(cylinder(0.035, 0.055, 3.5, 6), BOAT.mast, { p: [0, deck + 1.75, 0.15] }),
       paint(rod([0, 0.8, 0.12], [0, 0.8, -1.45], 0.03, 5), BOAT.mast),
-      paintGradient(twoSided(mainSail, "each"), "#e2e2e2", "#ffffff", 1),
-      paintGradient(twoSided(jib, "each"), "#e2e2e2", "#ffffff", 1),
+      madeOf(paintGradient(twoSided(mainSail, "each"), "#e2e2e2", "#ffffff", 1), "cloth"),
+      madeOf(paintGradient(twoSided(jib, "each"), "#e2e2e2", "#ffffff", 1), "cloth"),
       paint(twoSided(pennant, "each"), BOAT.pennant),
     ]),
     0.16,
@@ -349,7 +350,7 @@ export function buildLighthouse(baseRadius: number): THREE.BufferGeometry {
     parts.push(
       i % 2 === 0
         ? paintGradient(band, LIGHTHOUSE.whiteShade, LIGHTHOUSE.white)
-        : paintGradient(band, LIGHTHOUSE.bandShade, LIGHTHOUSE.band),
+        : madeOf(paintGradient(band, LIGHTHOUSE.bandShade, LIGHTHOUSE.band), "plaster"),
     );
   }
 
@@ -389,7 +390,7 @@ export function buildLighthouse(baseRadius: number): THREE.BufferGeometry {
     parts.push(paint(rod([x, gallery, z], [x, gallery + 0.8, z], 0.03, 4), LIGHTHOUSE.white));
   }
   parts.push(
-    paintGradient(at(cone(narrow + 0.24, 0.62, 14), { p: [0, gallery + 0.8 + 0.31, 0] }), LIGHTHOUSE.bandShade, LIGHTHOUSE.band),
+    madeOf(paintGradient(at(cone(narrow + 0.24, 0.62, 14), { p: [0, gallery + 0.8 + 0.31, 0] }), LIGHTHOUSE.bandShade, LIGHTHOUSE.band), "tiles"),
     part(ball(0.1, 1), LIGHTHOUSE.white, { p: [0, gallery + 0.8 + 0.66, 0] }),
   );
   return merge(parts);

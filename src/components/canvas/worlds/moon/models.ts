@@ -26,6 +26,7 @@ import {
   extrude,
   faceted,
   insideOut,
+  madeOf,
   merge,
   paint,
   paintFaces,
@@ -332,6 +333,7 @@ function paintDusty(
   const normal = new THREE.Vector3();
   const colors = new Float32Array(positions.count * 3);
   const traits = new Float32Array(positions.count * 2);
+  const dusted: boolean[] = [];
   for (let i = 0; i + 2 < positions.count; i += 3) {
     a.fromBufferAttribute(positions, i);
     b.fromBufferAttribute(positions, i + 1);
@@ -340,6 +342,7 @@ function paintDusty(
     const middle = (a.y + b.y + c.y) / 3;
     normal.crossVectors(b.sub(a), c.sub(a)).normalize();
     const dusty = normal.y > 0.5 && (lowest - low) / span > dustFrom;
+    dusted.push(dusty);
     if (dusty) colour.copy(dust);
     else colour.copy(stoneDark).lerp(stoneLight, (middle - low) / span);
     for (let k = 0; k < 3; k++) {
@@ -349,7 +352,7 @@ function paintDusty(
   }
   flat.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   flat.setAttribute("traits", new THREE.BufferAttribute(traits, 2));
-  return flat;
+  return madeOf(madeOf(flat, "rock"), "sand", (corner) => dusted[Math.floor(corner / 3)]);
 }
 
 /** A number above 1 for `dustFrom`: no dust at all. */
@@ -412,7 +415,7 @@ function buildCrystalSpire(): THREE.BufferGeometry {
     shard([0.14, foot, -0.2], [0.46, 1.2, -0.66], 0.13, 5, 2.2),
   ];
   return merge([
-    ...crystals.map((crystal) => paintGradient(crystal, "#c2c2c2", TINT_LIGHT, 1)),
+    ...crystals.map((crystal) => madeOf(paintGradient(crystal, "#c2c2c2", TINT_LIGHT, 1), "crystal")),
     paintDusty(faceted(at(lumpy(0, 47, 0.85, 1.1), { p: [0, -0.02, 0], s: [0.42, 0.17, 0.42] })), ROCK.dark, ROCK.light, NO_DUST),
   ]);
 }
@@ -486,13 +489,13 @@ export function buildSprout(): THREE.BufferGeometry {
       ]),
       SPROUT.leaf,
     ),
-    paint(at(faces(star), { p: [0, top, 0], r: [-0.18, 0, 0] }), TINT_LIGHT, 1),
+    madeOf(paint(at(faces(star), { p: [0, top, 0], r: [-0.18, 0, 0] }), TINT_LIGHT, 1), "lamp"),
   ]);
 }
 
 /** A little golden star that floats on the Star Pool, lying flat on the water. */
 export function buildPoolStar(): THREE.BufferGeometry {
-  return merge([paint(flatStar(0.4, 0.19, 0.008, 0.027), POOL_STAR.star), part(disc(0.09, 6), POOL_STAR.heart, { p: [0, 0.042, 0] })]);
+  return merge([madeOf(paint(flatStar(0.4, 0.19, 0.008, 0.027), POOL_STAR.star), "lamp"), part(disc(0.09, 6), POOL_STAR.heart, { p: [0, 0.042, 0] })]);
 }
 
 // ---------------------------------------------------------------------------

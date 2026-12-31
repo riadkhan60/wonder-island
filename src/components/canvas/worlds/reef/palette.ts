@@ -5,6 +5,8 @@
  * show up against sand and water alike.
  */
 
+import { surfaces } from "../../lib/surfaces";
+
 /** Looking up through the water: light where the sun comes through, a deeper blue all round. */
 export const SKY = {
   top: "#a6e6fb",
@@ -183,3 +185,14 @@ export const BUBBLE = { rim: "#ffffff", fill: "#cdefff", shine: "#ffffff" } as c
 
 /** The shafts of sunlight that slant down through the water. */
 export const SUNBEAM = "#fff8d6";
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [WRECK.hull, WRECK.hullDark, WRECK.deck, WRECK.deckDark, WRECK.mast, TREASURE.wood, TREASURE.woodDark],
+  rock: [ROCK.dark, ROCK.foot, VENT_ROCK.light, VENT_ROCK.dark, STONE.light, STONE.mid, STONE.dark],
+  straw: [HOOP.weave, HOOP.weaveDark],
+  cloth: [WRECK.sail, WRECK.sailShade],
+  metal: [SUB.body, SUB.bodyShade, SUB.skid, IRON.iron, IRON.ironDark, IRON.chain, TREASURE.band, BRASS.brass, BRASS.brassDark],
+  leaf: [KELP.blade, KELP.bladeLight, KELP.stalk, SEA_GRASS.blade, SEA_GRASS.tip, WRECK.weed, NURSERY_BED.bed, NURSERY_BED.bedEdge],
+  moss: STONE.moss,
+});

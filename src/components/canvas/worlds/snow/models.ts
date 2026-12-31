@@ -18,6 +18,7 @@ import {
   dome,
   extrude,
   faceted,
+  madeOf,
   merge,
   paint,
   paintGradient,
@@ -82,7 +83,7 @@ export function buildTallPine(): THREE.BufferGeometry {
  * pastel colour from the instance tint; the snow on top stays white.
  */
 export function buildFrostTree(): THREE.BufferGeometry {
-  const frost = (geometry: THREE.BufferGeometry) => paintGradient(geometry, "#b9b9b9", "#ffffff", 1, SWAY);
+  const frost = (geometry: THREE.BufferGeometry) => madeOf(paintGradient(geometry, "#b9b9b9", "#ffffff", 1, SWAY), "crown");
   const snowCap = (geometry: THREE.BufferGeometry) => paintGradient(geometry, PINE.snowShade, PINE.snow, 0, SWAY);
   return merge([
     trunk(2.1, 0.16, 0.28),
@@ -101,7 +102,7 @@ export function buildCrystals(): THREE.BufferGeometry {
     const geometry = cone(radius, height, 5);
     at(geometry, { p: [0, height / 2 - 0.04, 0] });
     at(geometry, { p: [x, 0, z], r: [leanX, 0, leanZ] });
-    return paintGradient(faceted(geometry), "#a8a8a8", "#ffffff", 1);
+    return madeOf(paintGradient(faceted(geometry), "#a8a8a8", "#ffffff", 1), "crystal");
   };
   return merge([
     shard(0.11, 0.62, 0, 0, 0, 0),
@@ -121,14 +122,14 @@ export function buildRock(): THREE.BufferGeometry {
     positions.setXYZ(i, positions.getX(i) * bump, positions.getY(i) * bump, positions.getZ(i) * bump);
   }
   return merge([
-    paintGradient(faceted(stone), "#a9a9a9", "#ffffff", 1),
+    madeOf(paintGradient(faceted(stone), "#a9a9a9", "#ffffff", 1), "rock"),
     paintGradient(at(ball(0.78, 1), { p: [0, 0.74, 0], s: [1, 0.55, 1] }), PINE.snowShade, PINE.snow),
   ]);
 }
 
 /** A soft drift of snow. */
 export function buildMound(): THREE.BufferGeometry {
-  return merge([paintGradient(dome(1, 12, 4), "#d3e2f6", "#ffffff")]);
+  return madeOf(merge([paintGradient(dome(1, 12, 4), "#d3e2f6", "#ffffff")]), "snow");
 }
 
 /** A slab of ice adrift on the sea. It rocks a little with the waves. */

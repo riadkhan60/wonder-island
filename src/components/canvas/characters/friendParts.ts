@@ -32,6 +32,7 @@ import {
   starShape,
   torus,
   turnTo,
+  unmarked,
   type TubeJoint,
   type Vec3,
 } from "../lib/geometry";
@@ -5445,7 +5446,7 @@ const models = new Map<Species, FriendModel>();
 export function getFriendModel(species: Species): FriendModel {
   let model = models.get(species);
   if (!model) {
-    model = builders[species]();
+    model = unmarked(builders[species]);
     models.set(species, model);
   }
   return model;
@@ -5899,7 +5900,7 @@ const littleOnes = new Map<LittleKind, THREE.BufferGeometry>();
 export function getLittleOneGeometry(kind: LittleKind): THREE.BufferGeometry {
   let geometry = littleOnes.get(kind);
   if (!geometry) {
-    geometry = littleBuilders[kind]();
+    geometry = unmarked(littleBuilders[kind]);
     littleOnes.set(kind, geometry);
   }
   return geometry;

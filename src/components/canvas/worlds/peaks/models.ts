@@ -27,6 +27,8 @@ import {
   extrude,
   faceted,
   heartShape,
+  madeBy,
+  madeOf,
   merge,
   paint,
   paintFaces,
@@ -159,7 +161,7 @@ function capOf(stone: THREE.BufferGeometry, from: number, colour: string, also: 
   stone.computeBoundingBox();
   const top = stone.boundingBox!.max.y;
   const cover = keepFaces(at(stone.clone(), { s: 1.035 }), (middle) => middle.y > top * 1.035 * from && also(middle));
-  return paint(cover, colour);
+  return madeOf(paint(cover, colour), colour === ROCK.moss ? "moss" : "snow");
 }
 
 /** Paints each triangle in one colour, chosen by where its middle is and which way it faces. */
@@ -179,13 +181,15 @@ function paintByFace(
   const middle = new THREE.Vector3();
   const normal = new THREE.Vector3();
   const color = new THREE.Color();
+  const chosen: string[] = [];
   for (let i = 0; i < positions.count; i += 3) {
     a.fromBufferAttribute(positions, i);
     b.fromBufferAttribute(positions, i + 1);
     c.fromBufferAttribute(positions, i + 2);
     middle.copy(a).add(b).add(c).divideScalar(3);
     normal.subVectors(c, b).cross(a.clone().sub(b)).normalize();
-    color.set(colorAt(middle, normal));
+    chosen.push(colorAt(middle, normal));
+    color.set(chosen[i / 3]);
     for (let k = 0; k < 3; k++) {
       color.toArray(colors, (i + k) * 3);
       traits[(i + k) * 2] = tint;
@@ -193,8 +197,11 @@ function paintByFace(
   }
   flat.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   flat.setAttribute("traits", new THREE.BufferAttribute(traits, 2));
-  return flat;
+  return madeBy(flat, (corner) => chosen[Math.floor(corner / 3)]);
 }
+
+/** Rock wherever nothing grows on it: its shades are mixed, so its colours alone do not say it. */
+const rocky = (stone: THREE.BufferGeometry): THREE.BufferGeometry => madeOf(stone, "rock", (corner, { attributes }) => attributes.made.getX(corner) === 0);
 
 const along = new THREE.Vector3();
 const across = new THREE.Vector3();
@@ -298,7 +305,7 @@ function conifer(trunk: { radius: number; top: number }, tiers: readonly Tier[],
   ];
   for (const tier of tiers) {
     const needles = at(turned(outline(TIER, tier.radius, tier.height), 8), { p: [0, tier.bottom, 0] });
-    parts.push(paintGradient(needles, colours?.shade ?? TINT_SHADE, colours?.needle ?? TINT_LIGHT, colours ? 0 : 1, SWAY));
+    parts.push(madeOf(paintGradient(needles, colours?.shade ?? TINT_SHADE, colours?.needle ?? TINT_LIGHT, colours ? 0 : 1, SWAY), "needle"));
     if (snowy) parts.push(tierSnow(tier));
   }
   return merge(parts);
@@ -339,7 +346,7 @@ export function buildBirch(): THREE.BufferGeometry {
   const { height } = TREE_SIZE.birch;
   const trunkTop = 3;
   const trunkAt = (y: number) => TREE_TRUNK.birch + (0.1 - TREE_TRUNK.birch) * ((y + 0.2) / (trunkTop + 0.2));
-  const crown = (geometry: THREE.BufferGeometry) => paintGradient(geometry, TINT_SHADE, TINT_LIGHT, 1, SWAY * 1.3);
+  const crown = (geometry: THREE.BufferGeometry) => madeOf(paintGradient(geometry, TINT_SHADE, TINT_LIGHT, 1, SWAY * 1.3), "crown");
   const parts = [paintGradient(at(cylinder(0.1, TREE_TRUNK.birch, trunkTop + 0.2, 7, true), { p: [0, (trunkTop - 0.2) / 2, 0] }), BIRCH.barkShade, BIRCH.bark)];
   for (let i = 0; i < 6; i++) {
     const y = 0.55 + i * 0.4;
@@ -368,7 +375,7 @@ export function buildBirch(): THREE.BufferGeometry {
 export function buildRock(snowy: boolean): THREE.BufferGeometry {
   const stone = boulder(1, 1, 1.7);
   const cover = snowy ? capOf(stone, 0.5, SNOW.cap) : capOf(stone, 0.7, ROCK.moss, (middle) => middle.x + middle.z * 0.5 < 0.2);
-  return merge([paintGradient(faceted(stone), TINT_SHADE, TINT_LIGHT, 1), cover]);
+  return merge([madeOf(paintGradient(faceted(stone), TINT_SHADE, TINT_LIGHT, 1), "rock"), cover]);
 }
 
 /** A soft mound of snow, its top blown a little downwind. One wide and one high; the instance squashes it. */
@@ -398,7 +405,7 @@ export function buildFlower(): THREE.BufferGeometry {
   const flower = merge([
     paint(rod([0, -0.05, 0], [0, head, 0], 0.016, 4), FLOWER_STEM),
     paint(twoSided(leaves), FLOWER_STEM),
-    paint(twoSided(petals), "#ffffff", 1),
+    madeOf(paint(twoSided(petals), "#ffffff", 1), "petal"),
     part(ball(0.032, 0), FLOWER_EYE, { p: [0, head + 0.025, 0] }),
   ]);
   return swayByHeight(flower, 0.08);
@@ -705,12 +712,14 @@ export function buildCrag(): THREE.BufferGeometry {
   const faceLight = ROCK.light;
   const faceShade = mixed(ROCK.light, ROCK.dark, 0.25);
   const sideShade = mixed(ROCK.dark, ROCK.light, 0.35);
-  const body = paintByFace(faceted(skin(rows)), (middle, normal) => {
-    if (normal.y > 0.55) return ROCK.moss;
-    const even = cragLayer(middle.y) % 2 === 0;
-    if (normal.z > 0.8 && middle.z > -0.5) return even ? faceLight : faceShade;
-    return even ? sideShade : ROCK.dark;
-  });
+  const body = rocky(
+    paintByFace(faceted(skin(rows)), (middle, normal) => {
+      if (normal.y > 0.55) return ROCK.moss;
+      const even = cragLayer(middle.y) % 2 === 0;
+      if (normal.z > 0.8 && middle.z > -0.5) return even ? faceLight : faceShade;
+      return even ? sideShade : ROCK.dark;
+    }),
+  );
   const pole: Vec3 = [0.3, summit[0] + 0.1, -CRAG_DEPTH * 0.95];
   const flagTop = summit[0] + 1.5;
   return merge([
@@ -981,7 +990,7 @@ export function buildFinishArch(): THREE.BufferGeometry {
 export function buildRunFlag(): THREE.BufferGeometry {
   return merge([
     paint(at(cylinder(0.025, 0.03, 1.5, 4), { p: [0, 0.55, 0] }), FLAGS.pole),
-    paint(twoSided([[[0, 1.28, 0], [0, 0.98, 0], [0, 1.13, 0.42]]], "each"), "#ffffff", 1, 0.05),
+    madeOf(paint(twoSided([[[0, 1.28, 0], [0, 0.98, 0], [0, 1.13, 0.42]]], "each"), "#ffffff", 1, 0.05), "cloth"),
   ]);
 }
 
@@ -1068,7 +1077,7 @@ export function buildGrottoWall(index: number): THREE.BufferGeometry {
   rows.push(rows[0].map(() => [0, tall + 0.08, 0] as Vec3));
   const rockShade = mixed(ROCK.dark, ROCK.light, 0.4);
   const parts = [
-    paintByFace(faceted(skin(rows, true)), (middle, normal) => (normal.y > 0.6 ? ROCK.moss : Math.floor((Math.atan2(middle.x, middle.z) + Math.PI) / (TURN / PILLAR_SIDES)) % 2 ? ROCK.dark : rockShade)),
+    rocky(paintByFace(faceted(skin(rows, true)), (middle, normal) => (normal.y > 0.6 ? ROCK.moss : Math.floor((Math.atan2(middle.x, middle.z) + Math.PI) / (TURN / PILLAR_SIDES)) % 2 ? ROCK.dark : rockShade))),
   ];
   const radiusAt = (y: number) => {
     for (let i = 0; i < rings.length - 1; i++) {
@@ -1249,7 +1258,7 @@ export function buildLookoutStone(step: StepSpec): THREE.BufferGeometry {
   );
   const shade = mixed(ROCK.dark, ROCK.light, 0.45);
   return merge([
-    paintByFace(faceted(pillar), (middle, normal) => (normal.y > 0.7 ? ROCK.light : Math.floor((Math.atan2(middle.x, middle.z) + Math.PI) / (TURN / 9)) % 2 ? ROCK.dark : shade)),
+    rocky(paintByFace(faceted(pillar), (middle, normal) => (normal.y > 0.7 ? ROCK.light : Math.floor((Math.atan2(middle.x, middle.z) + Math.PI) / (TURN / 9)) % 2 ? ROCK.dark : shade))),
     part(cylinder(r * 0.86, r * 0.9, 0.05, 9), SNOW.cap, { p: [0, h + 0.005, 0] }),
   ]);
 }

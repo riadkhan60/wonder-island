@@ -21,6 +21,7 @@ import {
   dome,
   extrude,
   faceted,
+  madeOf,
   merge,
   normalsUp,
   paint,
@@ -61,7 +62,7 @@ function trunk(height: number, top: number, bottom: number): THREE.BufferGeometr
 }
 
 function leaves(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
-  return paintGradient(geometry, LEAF_SHADE, LEAF_LIGHT, 1, CROWN_SWAY);
+  return madeOf(paintGradient(geometry, LEAF_SHADE, LEAF_LIGHT, 1, CROWN_SWAY), "crown");
 }
 
 /** An old maple: a stout trunk, two boughs, and a crown as wide as a parasol. */
@@ -179,12 +180,12 @@ export function buildAppleTree(): THREE.BufferGeometry {
 
 /** One fallen maple leaf, lying flat. Painted white; the instance tint gives the colour. */
 export function buildFallenLeaf(): THREE.BufferGeometry {
-  return paint(flatLeaf(), "#ffffff", 1);
+  return madeOf(paint(flatLeaf(), "#ffffff", 1), "leaf");
 }
 
 /** A leaf floating on the pond: looked at more closely, so it has every notch, and it drifts a little. */
 export function buildFloatingLeaf(): THREE.BufferGeometry {
-  return paint(flatLeaf("full"), "#ffffff", 1, 0.22);
+  return madeOf(paint(flatLeaf("full"), "#ffffff", 1, 0.22), "leaf");
 }
 
 /** A bumpy rock. Painted in greys; the instance tint gives the colour. */
@@ -196,7 +197,7 @@ export function buildRock(): THREE.BufferGeometry {
     const bump = 0.84 + rng() * 0.3;
     positions.setXYZ(i, positions.getX(i) * bump, positions.getY(i) * bump, positions.getZ(i) * bump);
   }
-  return paintGradient(faceted(geometry), "#a9a9a9", "#ffffff", 1);
+  return madeOf(paintGradient(faceted(geometry), "#a9a9a9", "#ffffff", 1), "rock");
 }
 
 /** A tuft of long dry grass that leans in the wind. */
@@ -205,7 +206,7 @@ export function buildTuft(): THREE.BufferGeometry {
     const geometry = new THREE.ConeGeometry(0.05, height, 3, 1, true).deleteAttribute("uv");
     at(geometry, { p: [0, height / 2, 0] });
     at(geometry, { r: [lean, turn, 0] });
-    return swayByHeight(paintGradient(normalsUp(geometry), "#cdcdcd", "#ffffff", 1), 0.08);
+    return swayByHeight(madeOf(paintGradient(normalsUp(geometry), "#cdcdcd", "#ffffff", 1), "blade"), 0.08);
   };
   return merge([blade(0.3, 0, 0.62), blade(0.44, 1.3, 0.48), blade(0.36, 2.6, 0.56), blade(0.52, 3.9, 0.42), blade(0.26, 5.1, 0.5)]);
 }
@@ -575,7 +576,7 @@ export function buildWindmillSails(): THREE.BufferGeometry {
       ],
       "each",
     );
-    parts.push(paint(turn(cloth), WINDMILL.sail));
+    parts.push(madeOf(paint(turn(cloth), WINDMILL.sail), "cloth"));
   }
   return merge(parts);
 }

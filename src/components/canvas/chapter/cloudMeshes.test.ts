@@ -48,6 +48,12 @@ const puffAt = (puffs: readonly Drawn[], x: number, y: number, z: number): Drawn
   expect(near).toHaveLength(1);
   return near[0];
 };
+/** The shaders a material comes out with. */
+const shadersOf = (material: THREE.Material) => {
+  const shader = { ...THREE.ShaderLib.lambert, uniforms: {} } as unknown as Parameters<THREE.Material["onBeforeCompile"]>[0];
+  material.onBeforeCompile(shader, null as never);
+  return { vertex: shader.vertexShader, fragment: shader.fragmentShader };
+};
 /** What all of it costs. */
 const costOf = (meshes: CloudMeshes): number => (meshes.group.children as THREE.InstancedMesh[]).filter((mesh) => mesh.visible).reduce((sum, mesh) => sum + triangles(mesh.geometry) * (mesh.count ?? 1), 0);
 
@@ -63,7 +69,7 @@ describe("the clouds as they are drawn", () => {
   it("melt away where one comes between the camera and Milo, with their faces and all", () => {
     for (const mesh of new CloudMeshes().group.children as THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]) {
       const { material } = mesh;
-      expect(material.onBeforeCompile, mesh.name).toBe(propMaterial.onBeforeCompile);
+      expect(shadersOf(material), mesh.name).toEqual(shadersOf(propMaterial));
       expect(material.customProgramCacheKey(), mesh.name).toBe(propMaterial.customProgramCacheKey());
     }
   });

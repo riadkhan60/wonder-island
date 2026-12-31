@@ -7,6 +7,7 @@
  */
 import type { CompassPoint } from "@/game/world/compass";
 import type { CupWorldId } from "@/game/logic/cupField";
+import { surfaces } from "../../lib/surfaces";
 
 export const SKY = {
   top: "#2f7fd9",
@@ -161,7 +162,7 @@ export const WORKSHOP = {
 
 /** Milo's caravan. */
 export const CARAVAN = {
-  body: "#fff3dc",
+  body: "#FFF3DC",
   stripe: "#2fb8b0",
   door: "#e2483f",
   hub: "#cfd6e6",
@@ -224,7 +225,7 @@ export const KARTS = {
 export const KART_TEAMS: Record<CupWorldId, { color: string; dark: string }> = {
   forest: { color: "#ff8ec4", dark: "#e0649e" },
   snow: { color: "#f2f7ff", dark: "#c3d6ec" },
-  beach: { color: "#ff9a3c", dark: "#e0771e" },
+  beach: { color: "#FF9A3C", dark: "#e0771e" },
   meadow: { color: "#c6e03a", dark: "#9fbd1c" },
   valley: { color: "#b39bff", dark: "#8a6fe6" },
   savanna: { color: "#1fa896", dark: "#158677" },
@@ -320,3 +321,18 @@ export const TORTOISE = {
   nose: "#5b5640",
   cheek: "#ffa8a0",
 } as const;
+
+/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+surfaces({
+  wood: [ADOBE.wood, ADOBE.woodDark],
+  bark: [PALM.trunk, PALM.trunkDark],
+  rock: [STRATA.rock, STRATA.rockDark, STRATA.pale],
+  tiles: HOUSE_COLOURS,
+  straw: [TRACK.straw, TRACK.strawDark, KART_BASKET.wicker, KART_BASKET.weave],
+  plaster: [ADOBE.wall, ADOBE.base, ADOBE.terrace, WORKSHOP.wall],
+  cloth: KART_BASKET.blanket,
+  metal: [WORKSHOP.roof, WORKSHOP.shutter, TRACK.metal, TRACK.metalDark, TRACK.silver, KART_TRIM.metal],
+  leaf: [PALM.leaf, PALM.leafShade],
+  sand: [DEN.sand, DEN.mound],
+  paper: [GAME_PIECES.paper, GAME_PIECES.paperDark],
+});
