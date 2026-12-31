@@ -429,8 +429,8 @@ export function buildRock(): THREE.BufferGeometry {
 
 /**
  * A little crater pressed into the dust: a low ring with a pale rim, one unit
- * from its middle, and a darker slope inside. The floor inside is the moon's
- * own ground. Both its edges go down into the dust.
+ * from its middle, whose outer edge goes down into the dust, and a flat dark
+ * floor inside. The floor lies a hair above the moon's own ground.
  */
 export function buildCraterlet(): THREE.BufferGeometry {
   const geometry = paint(
@@ -438,8 +438,8 @@ export function buildCraterlet(): THREE.BufferGeometry {
       [
         [1.5, -0.2],
         [1, 0.12],
-        [0.84, 0.02],
-        [0.56, -0.2],
+        [0.78, 0.04],
+        [0, 0.03],
       ],
       16,
     ),
@@ -449,11 +449,10 @@ export function buildCraterlet(): THREE.BufferGeometry {
   const colors = geometry.attributes.color;
   const dust = new THREE.Color(GROUND.dust);
   const rim = new THREE.Color(CRATERLET.rim);
-  const slope = new THREE.Color(CRATERLET.slope);
   const floor = new THREE.Color(CRATERLET.floor);
   for (let i = 0; i < positions.count; i++) {
     const from = Math.hypot(positions.getX(i), positions.getZ(i));
-    const colour = from > 1.25 ? dust : from > 0.92 ? rim : from > 0.7 ? slope : floor;
+    const colour = from > 1.25 ? dust : from > 0.92 ? rim : floor;
     colors.setXYZ(i, colour.r, colour.g, colour.b);
   }
   return geometry;

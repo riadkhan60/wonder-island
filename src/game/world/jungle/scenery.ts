@@ -7,6 +7,7 @@ import { smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import { coversMat } from "../matView";
+import { openGround } from "../openGround";
 import type { ClearZone } from "../types";
 import { WORLD } from "./config";
 import {
@@ -26,6 +27,8 @@ import {
   STARS,
   STEPS,
   WARM_POOL,
+  BIRDHOUSES,
+  BRIDGES,
 } from "./layout";
 import { PLATEAU, POOL, RIVER, STATIONS } from "./sites";
 import {
@@ -453,7 +456,9 @@ export function generateScenery(seed: number = WORLD.seed): JungleScenery {
   const rocks = generateRocks(rng, zones, [...allTrees, ...bushes], ringPalms);
   const reeds = generateReeds(rng, ringPalms);
   const lilies = generateLilies(rng);
-  return { trees, ringPalms, bushes, ferns, flowers, reeds, rocks, lilies };
+  // Bridges, helping jobs and little ones came later than the plants; none grows through them, or through a big rock.
+  const open = openGround({ rocks, bridges: BRIDGES, jobs: BIRDHOUSES, littleOnes: PUPS });
+  return { trees, ringPalms, bushes, ferns: ferns.filter(open(0.6)), flowers: flowers.filter(open(0.15)), reeds, rocks, lilies };
 }
 
 let sharedScenery: JungleScenery | null = null;

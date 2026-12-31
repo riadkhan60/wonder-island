@@ -17,7 +17,7 @@ describe("generateScenery", () => {
   });
 
   it("grows a proper forest of all three tree shapes", () => {
-    expect(scenery.trees.length).toBeGreaterThanOrEqual(110);
+    expect(scenery.trees.length).toBeGreaterThanOrEqual(100);
     expect(scenery.trees.length).toBeLessThanOrEqual(230);
     expect(new Set(scenery.trees.map((t) => t.kind))).toEqual(new Set(["round", "cloud", "pine"]));
   });

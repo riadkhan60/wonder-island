@@ -8,6 +8,7 @@
 import { fbm2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import { leavesRoomForMusic } from "../music";
+import { standsFree } from "../standsFree";
 import type { ClearZone } from "../types";
 import { roadNearest } from "./circuit";
 import { WORLD } from "./config";
@@ -225,10 +226,11 @@ export function generateScenery(seed: number = WORLD.seed): CityScenery {
   const pebbles = layPebbles(rng, placed);
   const tufts = growTufts(rng, seed, placed);
   const music = leavesRoomForMusic(MUSIC_BOX, CHIMES);
+  const free = standsFree("city");
   // No crown hangs over a clockwork robot or a singing cog.
   const overRobot = (t: TreeInstance) => ROBOTS.some((r) => Math.hypot(r.x - t.x, r.z - t.z) <= TREE_SIZE[t.kind].reach * t.scale + 0.6);
   return {
-    trees: trees.filter((t) => music.big(TREE_SIZE[t.kind].reach)(t) && !overRobot(t)),
+    trees: trees.filter((t) => music.big(TREE_SIZE[t.kind].reach)(t) && !overRobot(t) && free(t)),
     bushes: bushes.filter(music.big(BUSH_SIZE.reach)),
     parts: parts.filter((c) => music.big(PARTS_SIZE[c.kind])(c)),
     pebbles: pebbles.filter(music.small),

@@ -5,15 +5,18 @@ import * as THREE from "three";
 import { WORLD } from "@/game/world/moon/config";
 import {
   getScenery,
+  SPIRE_SIZE,
   type CraterletInstance,
   type MoonRockInstance,
   type PoolStarInstance,
   type SpireInstance,
   type SproutInstance,
 } from "@/game/world/moon/scenery";
+import { terrainHeight } from "@/game/world/moon/terrain";
 import { Instanced } from "../../lib/Instanced";
 import { sceneryMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
+import { layOn, settle } from "../../lib/settle";
 import { buildCraterlet, buildPoolStar, buildRock, buildSpire, buildSprout } from "./models";
 import { CRYSTALS, ROCK, SPROUTS } from "./palette";
 
@@ -32,6 +35,7 @@ function placeRockSpire(spire: SpireInstance, object: THREE.Object3D, color: THR
   object.rotation.y = spire.yaw;
   object.scale.setScalar(spire.scale);
   stoneGrey(color, index);
+  settle(object, terrainHeight, SPIRE_SIZE.rock.base * spire.scale);
 }
 
 function placeCrystal(spire: SpireInstance, object: THREE.Object3D, color: THREE.Color) {
@@ -39,6 +43,7 @@ function placeCrystal(spire: SpireInstance, object: THREE.Object3D, color: THREE
   object.rotation.y = spire.yaw;
   object.scale.setScalar(spire.scale);
   color.copy(crystalTints[spire.tint % crystalTints.length]);
+  settle(object, terrainHeight, SPIRE_SIZE.crystal.base * spire.scale);
 }
 
 function placeRock(rock: MoonRockInstance, object: THREE.Object3D, color: THREE.Color, index: number) {
@@ -50,8 +55,8 @@ function placeRock(rock: MoonRockInstance, object: THREE.Object3D, color: THREE.
 
 function placeCraterlet(craterlet: CraterletInstance, object: THREE.Object3D) {
   object.position.set(craterlet.x, craterlet.y, craterlet.z);
-  object.rotation.y = craterlet.yaw;
   object.scale.setScalar(craterlet.scale);
+  layOn(object, terrainHeight, craterlet.scale, craterlet.yaw);
 }
 
 function placeSprout(sprout: SproutInstance, object: THREE.Object3D, color: THREE.Color) {

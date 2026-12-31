@@ -8,6 +8,7 @@
  * the kart waits outside the garage, to be driven anywhere on the island.
  */
 import type { WorldDef } from "../types";
+import { looking } from "../looking";
 import { WORLD } from "./config";
 import { BALLOON, BREEZE, BRIDGES, CHIMES, FLAGS, GEMS, HOME, KIT_PLACES, KITS, MUSIC_BOX, NPCS, SIGNPOST, STARS, STEPS, TYRE_BOUNCERS } from "./layout";
 import { CIRCUIT, KART_BAY, SPAWN } from "./sites";
@@ -19,7 +20,8 @@ export const CANYON: WorldDef = {
   unlockStars: 120,
   config: WORLD,
   ground: "sand",
-  spawn: SPAWN,
+  // Towards Zola.
+  spawn: looking(SPAWN, 8),
   terrainHeight,
   pathDistance,
   coastRadius,

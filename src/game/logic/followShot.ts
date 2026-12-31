@@ -3,7 +3,7 @@
  * his hops, how it shows a child who calls him home the way he comes, and
  * where it looks on a screen that stands upright. Pure numbers.
  */
-import { clamp, angleDelta } from "@/game/core/math";
+import { clamp, angleDelta, expDamp } from "@/game/core/math";
 
 export const FOLLOW = {
   /** In the air Milo leaves the height the camera keeps by so much, up or down, before it comes after him. */
@@ -15,6 +15,9 @@ export const FOLLOW = {
   eases: 4,
   /** On an upright screen it looks so much higher, in radians: the near ground is one empty colour. */
   higher: 0.1,
+  /** From the first look at an island to the usual view: it begins once Milo is so far from where he landed, and is soft enough not to be noticed. */
+  leavesFirstLook: 4,
+  settles: 0.8,
   /** And after the balloon that takes Milo along so much higher still. */
   aloft: 0.26,
 } as const;
@@ -37,6 +40,12 @@ export function comesHome(yaw: number, goes: number, pace: number): number {
 /** How far over Milo the camera looks besides, `far` from him, on a screen `aspect` times as wide as it is tall: nothing on one that lies on its side. */
 export function looksOver(aspect: number, far: number): number {
   return Math.tan(FOLLOW.higher) * far * clamp((1 - aspect) / 0.4, 0, 1);
+}
+
+/** How far down it looks a moment later, on its way from the first look at an island to the usual view. There it is once they are the same. */
+export function settlesTo(pitch: number, usual: number, dt: number): number {
+  const next = expDamp(pitch, usual, FOLLOW.settles, dt);
+  return Math.abs(next - usual) < 0.002 ? usual : next;
 }
 
 /** How far over Milo the camera looks to see him up in the balloon, `far` from him: `share` of the most it does, from 0 to 1. */

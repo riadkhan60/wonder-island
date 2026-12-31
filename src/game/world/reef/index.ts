@@ -6,6 +6,7 @@
  * grows in the west, and five friendly sea animals live here.
  */
 import type { WorldDef } from "../types";
+import { looking } from "../looking";
 import { GRAVITY, SWIM, WORLD } from "./config";
 import { BALLOON, BRIDGES, CHIMES, CLAMS, GEMS, HOME, MUSIC_BOX, NPCS, NURSERY_PLACES, SEAHORSES, SIGNPOST, STARS, STEPS, VENTS } from "./layout";
 import { SHIP_BED, SPAWN } from "./sites";
@@ -18,7 +19,8 @@ export const REEF: WorldDef = {
   config: WORLD,
   // The sea floor is sand, like the beach of Seashell Bay.
   ground: "sand",
-  spawn: SPAWN,
+  // Towards Simon.
+  spawn: looking(SPAWN, 17),
   terrainHeight,
   pathDistance,
   coastRadius,

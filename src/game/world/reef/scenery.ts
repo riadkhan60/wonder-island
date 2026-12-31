@@ -1,14 +1,15 @@
 /**
  * Procedural scenery of Sparkle Reef: where every coral, stalk of kelp,
  * rock, pebble, shell, starfish and tuft of sea grass goes, and the jellyfish
- * that drift high above them. Pure data, generated once from a seed. Corals
- * grow in loose gardens with wide stretches of open sand between them, so
- * from nearly everywhere Milo sees the next place to go.
+ * that drift high above them. Pure data, generated once from a seed. Every
+ * big coral stands in a little garden of small ones, and more small ones grow
+ * in between; none of those is higher than Milo's ears, so from nearly everywhere Milo sees the next place to go.
  */
 import { smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { createRng, randRange, type Rng } from "@/game/core/rng";
 import { coversMat } from "../matView";
+import { openGround } from "../openGround";
 import type { ClearZone } from "../types";
 import { SWIM, WORLD } from "./config";
 import {
@@ -38,6 +39,7 @@ import {
   STEPS,
   TABLE_CORALS,
   VENTS,
+  BRIDGES,
 } from "./layout";
 import { KELP_FOREST, PATHS, RIDGE, STATIONS } from "./sites";
 import { coastRadius, pathDistance, ridgeDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
@@ -132,6 +134,10 @@ export interface JellyInstance {
 
 export interface ReefScenery {
   corals: CoralInstance[];
+  /** The small corals of the little gardens, round the big ones and by themselves. */
+  sisters: CoralInstance[];
+  /** The middles of all the gardens, each with the colour its sand takes after. */
+  gardens: { x: number; z: number; tint: number }[];
   kelp: KelpInstance[];
   rocks: ReefRockInstance[];
   shells: ShellInstance[];
@@ -267,6 +273,64 @@ function generateCorals(rng: Rng, seed: number, zones: readonly ClearZone[]): Co
     stand(x, z, 22);
   }
   return corals;
+}
+
+/** How many small corals grow round a big one, where there is room, and in a garden that has only small ones. */
+const SISTERS = 3;
+const LOW_GARDEN = 5;
+/** So many gardens of small corals alone lie in the open sand between the others, and so far from the next one. */
+const LOW_GARDENS = 44;
+const GARDENS_APART = 6;
+
+/**
+ * The little gardens: small corals of all kinds and colours round every big
+ * one, and here and there a few of them alone, no higher than Milo's ears.
+ * They come last of all, with chances of their own, so that everything else on
+ * the reef stays where it always was.
+ */
+function plantGardens(seed: number, zones: readonly ClearZone[], grown: Omit<ReefScenery, "sisters" | "gardens" | "jellies">): Pick<ReefScenery, "sisters" | "gardens"> {
+  const rng = createRng(seed + 71);
+  const sisters: CoralInstance[] = [];
+  const small = [...grown.shells, ...grown.grass];
+  /** Lets small corals grow in a ring round a place; the first is of the kind after `kind`. */
+  const plant = (centre: Spot, inner: number, outer: number, most: number, kind: number, tint: number, steepest: number): number => {
+    let grownHere = 0;
+    for (let attempt = 0; attempt < 60 && grownHere < most; attempt++) {
+      const own = CORAL_KINDS[(kind + 1 + grownHere) % CORAL_KINDS.length];
+      const scale = randRange(rng, 0.35, 0.6);
+      const base = CORAL_SIZE[own].base * scale;
+      const { x, z } = pointAround(rng, centre, inner + base, outer + base);
+      const apartFrom = (other: Spot, least: number) => Math.hypot(other.x - x, other.z - z) > base + least;
+      if (!canStand(zones, x, z, steepest, 2.2) || inZones(zones, x, z, 0.5) || inKelpForest(x, z, 1)) continue;
+      if (![...grown.corals, ...sisters].every((c) => apartFrom(c, CORAL_SIZE[c.kind].base * c.scale + 0.15))) continue;
+      if (!grown.rocks.every((r) => apartFrom(r, r.scale + (r.solid ? 1.4 : 0.05))) || !grown.kelp.every((k) => apartFrom(k, 1)) || !small.every((s) => apartFrom(s, 0.25))) continue;
+      if (PLAY_MATS.some((mat) => coversMat(mat, { x, z, reach: CORAL_SIZE[own].reach * scale, height: CORAL_SIZE[own].height * scale }))) continue;
+      sisters.push({ x, y: terrainHeight(x, z), z, yaw: rng() * Math.PI * 2, scale, kind: own, tint: (tint + 1 + ((grownHere * 2) % (CORAL_TINTS - 1))) % CORAL_TINTS });
+      grownHere++;
+    }
+    return grownHere;
+  };
+  const gardens = grown.corals.map(({ x, z, tint }) => ({ x, z, tint }));
+  for (const mother of grown.corals) {
+    const steepest = ridgeDistance(mother.x, mother.z) < RIDGE.footWidth ? 34 : 22;
+    const foot = CORAL_SIZE[mother.kind].base * mother.scale;
+    plant(mother, foot + 0.2, foot + 0.8, SISTERS, CORAL_KINDS.indexOf(mother.kind), mother.tint, steepest);
+  }
+  let low = 0;
+  for (let attempt = 0; attempt < 4000 && low < LOW_GARDENS; attempt++) {
+    const centre = randomPoint(rng);
+    if (!canStand(zones, centre.x, centre.z, 16, 3) || inKelpForest(centre.x, centre.z, 3)) continue;
+    if (gardens.some((garden) => apart(garden, centre) < GARDENS_APART)) continue;
+    const before = sisters.length;
+    if (plant(centre, 0, 1.5, LOW_GARDEN, low, low, 22) < 2) {
+      // One alone is no garden.
+      sisters.length = before;
+      continue;
+    }
+    gardens.push({ ...centre, tint: low % CORAL_TINTS });
+    low++;
+  }
+  return { sisters, gardens };
 }
 
 /** How much smaller or bigger than its model a stalk of kelp grows. */
@@ -423,7 +487,10 @@ export function generateScenery(seed: number = WORLD.seed): ReefScenery {
   const shells = generateShells(rng, solids);
   const grass = generateGrass(rng, solids);
   const jellies = generateJellies(rng);
-  return { corals, kelp, rocks, shells, grass, jellies };
+  const { sisters, gardens } = plantGardens(seed, zones, { corals, kelp, rocks, shells, grass });
+  // Bridges, helping jobs and little ones came later than the plants; none grows through them, or through a big rock.
+  const open = openGround({ rocks, bridges: BRIDGES, jobs: CLAMS, littleOnes: SEAHORSES });
+  return { corals, sisters, gardens, kelp, rocks, shells: shells.filter(open(0.1)), grass: grass.filter(open(0.2)), jellies };
 }
 
 let sharedScenery: ReefScenery | null = null;

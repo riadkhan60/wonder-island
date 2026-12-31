@@ -6,6 +6,8 @@
  */
 import * as THREE from "three";
 import { getScenery, type BushInstance, type ClutterInstance, type RockInstance, type TreeInstance, type TuftInstance } from "@/game/world/railway/scenery";
+import { terrainHeight } from "@/game/world/railway/terrain";
+import { settle } from "../../lib/settle";
 import { BUSHES, LEAVES, ROCKS, TUFTS } from "./palette";
 
 const leaves = LEAVES.map((hex) => new THREE.Color(hex));
@@ -49,6 +51,7 @@ export function placeTree(tree: TreeInstance, object: THREE.Object3D, color: THR
 export function placeBush(bush: BushInstance, object: THREE.Object3D, color: THREE.Color): void {
   placeThing(bush, object);
   color.copy(bushGreens[bush.tint % bushGreens.length]);
+  settle(object, terrainHeight, 0.85 * bush.scale);
 }
 
 /** A boulder or a pebble: its model is widest through its middle, and lies there on the ground. Each is a grey of its own. */

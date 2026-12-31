@@ -88,6 +88,75 @@ export function facesOf(geometry: THREE.BufferGeometry): Face[] {
   return faces;
 }
 
+/** A closed piece of a model: how much it holds, less than nothing if its faces look inward, and the room it takes up. */
+interface Closed {
+  holds: number;
+  box: THREE.Box3;
+}
+
+/** The closed pieces of a model: faces belong together if they share a corner, and a piece is closed if every side of a face has another face beyond it. */
+function closedPieces(geometry: THREE.BufferGeometry): Closed[] {
+  const spots: THREE.Vector3[] = [];
+  const numbers = new Map<string, number>();
+  const all = corners(geometry).map((p) => {
+    const key = `${Math.round(p.x * 2000)},${Math.round(p.y * 2000)},${Math.round(p.z * 2000)}`;
+    if (!numbers.has(key)) numbers.set(key, spots.push(p) - 1);
+    return numbers.get(key)!;
+  });
+  const { index } = geometry;
+  const count = index ? index.count : all.length;
+  const above = spots.map((_, i) => i);
+  const root = (i: number) => {
+    while (above[i] !== i) i = above[i] = above[above[i]];
+    return i;
+  };
+  const faces: [number, number, number][] = [];
+  for (let i = 0; i + 2 < count; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => all[index ? index.getX(i + k) : i + k]);
+    if (a === b || b === c || c === a) continue;
+    faces.push([a, b, c]);
+    above[root(a)] = root(b);
+    above[root(b)] = root(c);
+  }
+  const groups = new Map<number, [number, number, number][]>();
+  for (const face of faces) {
+    const group = groups.get(root(face[0]));
+    if (group) group.push(face);
+    else groups.set(root(face[0]), [face]);
+  }
+  return [...groups.values()].flatMap((group) => {
+    // Each side is walked one way by its own face and the other way by the next one.
+    const sides = new Map<string, number>();
+    for (const [a, b, c] of group) {
+      for (const [from, to] of [[a, b], [b, c], [c, a]]) {
+        const key = from < to ? `${from},${to}` : `${to},${from}`;
+        sides.set(key, (sides.get(key) ?? 0) + (from < to ? 1 : -1));
+      }
+    }
+    if ([...sides.values()].some((left) => left !== 0)) return [];
+    const box = new THREE.Box3();
+    let holds = 0;
+    for (const face of group) {
+      const [a, b, c] = face.map((i) => spots[i]);
+      for (const corner of [a, b, c]) box.expandByPoint(corner);
+      holds += a.dot(b.clone().cross(c)) / 6;
+    }
+    return [{ holds, box }];
+  });
+}
+
+/**
+ * The closed pieces of a model that are inside out: their faces look inward,
+ * so a child would see their far side from within and nothing of the near one.
+ * Each is told by where it is and how big.
+ */
+export function insideOutPieces(geometry: THREE.BufferGeometry): string[] {
+  const told = (v: THREE.Vector3) => v.toArray().map((n) => n.toFixed(2)).join(", ");
+  return closedPieces(geometry)
+    .filter(({ holds }) => holds < -1e-6)
+    .map(({ box }) => `at (${told(box.getCenter(new THREE.Vector3()))}), ${told(box.getSize(new THREE.Vector3()))} big`);
+}
+
 /** Whether a spot, seen from above, is inside a face. */
 function holds({ corners: [a, b, c] }: Face, x: number, z: number): boolean {
   const side = (p: THREE.Vector3, q: THREE.Vector3) => (q.x - p.x) * (z - p.z) - (q.z - p.z) * (x - p.x);

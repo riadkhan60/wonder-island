@@ -6,9 +6,11 @@
 import { fbm2D, valueNoise2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import { leavesRoomForMusic } from "../music";
+import { openGround } from "../openGround";
+import { standsFree } from "../standsFree";
 import type { ClearZone } from "../types";
 import { WORLD } from "./config";
-import { BALLOON, CHIMES, MUSIC_BOX, buildClearZones } from "./layout";
+import { BALLOON, CHIMES, MUSIC_BOX, buildClearZones, BRIDGES, DUCKLINGS, FLOWER_BEDS } from "./layout";
 import { HILLS, POND, RIVER, STATIONS } from "./sites";
 import { RIVER_CENTERLINE, pathDistance, riverDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
 
@@ -360,13 +362,16 @@ export function generateScenery(seed: number = WORLD.seed): Scenery {
     Math.hypot(item.x - BALLOON.x, item.z - BALLOON.z) >= radius;
   // So did the music box, much later, and the same goes for it and its singing stones.
   const music = leavesRoomForMusic(MUSIC_BOX, CHIMES);
+  const free = standsFree("forest");
+  // Bridges, helping jobs and little ones came later than the plants; none grows through them, or through a big rock.
+  const open = openGround({ rocks, bridges: BRIDGES, jobs: FLOWER_BEDS, littleOnes: DUCKLINGS });
   return {
-    trees: trees.filter((t) => clearOf(5.2)(t) && music.big(TREE_CROWNS[t.kind])(t)),
-    flowers: flowers.filter((f) => clearOf(1.9)(f) && music.small(f)),
+    trees: trees.filter((t) => clearOf(5.2)(t) && music.big(TREE_CROWNS[t.kind])(t) && free(t)),
+    flowers: flowers.filter((f) => clearOf(1.9)(f) && music.small(f) && open(0.15)(f)),
     rocks: rocks.filter((r) => clearOf(3.2)(r) && (r.solid ? music.big(1)(r) : music.small(r))),
     bushes: bushes.filter((b) => clearOf(3.2)(b) && music.big(1.1)(b)),
-    mushrooms: mushrooms.filter((m) => clearOf(2.4)(m) && music.small(m)),
-    grass: grass.filter((g) => clearOf(1.7)(g) && music.small(g)),
+    mushrooms: mushrooms.filter((m) => clearOf(2.4)(m) && music.small(m) && open(0.2)(m)),
+    grass: grass.filter((g) => clearOf(1.7)(g) && music.small(g) && open(0.2)(g)),
     lilyPads,
     reeds,
   };

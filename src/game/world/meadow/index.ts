@@ -1,5 +1,6 @@
 /** Maple Meadow, the fourth world: an autumn island of golden trees, with a brook, a windmill and a pumpkin patch. */
 import type { WorldDef } from "../types";
+import { looking } from "../looking";
 import { WORLD } from "./config";
 import { BALLOON, BRIDGES, CHIMES, GEMS, HAY_STEPS, HOGLETS, HOME, LEAF_PILES, MUSIC_BOX, NPCS, SEED_PATCHES, SIGNPOST, STARS } from "./layout";
 import { SPAWN } from "./sites";
@@ -11,7 +12,8 @@ export const MEADOW: WorldDef = {
   unlockStars: 20,
   config: WORLD,
   ground: "leaves",
-  spawn: SPAWN,
+  // Towards Hattie.
+  spawn: looking(SPAWN, -10),
   terrainHeight,
   pathDistance,
   coastRadius,

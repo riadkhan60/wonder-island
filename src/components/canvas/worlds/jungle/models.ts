@@ -156,6 +156,7 @@ function scatter(x: number, z: number): number {
  * over its top: each triangle higher than `mossFrom` of the way up (give or
  * take `ragged`, so the edge of the moss is uneven) is moss. The stone takes
  * `stoneTint` of the instance colour; the moss always keeps its own green.
+ * With a `lean` it reaches further down on that side, and less far on the other.
  */
 function paintMossy(
   geometry: THREE.BufferGeometry,
@@ -165,6 +166,7 @@ function paintMossy(
   mossFrom: number,
   ragged: number,
   stoneTint: number,
+  lean: readonly [x: number, z: number] = [0, 0],
 ): THREE.BufferGeometry {
   const flat = geometry.index ? geometry.toNonIndexed() : geometry;
   const positions = flat.attributes.position;
@@ -191,7 +193,7 @@ function paintMossy(
       z += positions.getZ(i + k) / 3;
     }
     const share = (y - low) / (high - low || 1);
-    const mossy = share > mossFrom + (scatter(x, z) * 2 - 1) * ragged;
+    const mossy = share + x * lean[0] + z * lean[1] > mossFrom + (scatter(x, z) * 2 - 1) * ragged;
     if (mossy) colour.copy(mossDeep).lerp(mossSun, smoothstep(mossFrom, 1, share));
     else colour.copy(stoneDark).lerp(stoneLight, share);
     for (let k = 0; k < 3; k++) {
@@ -983,22 +985,38 @@ export function buildBigFlower(spec: BouncerSpec, colour: number): THREE.BufferG
 // The great mossy boulders
 // ---------------------------------------------------------------------------
 
+/** How high up a mossy boulder is cut flat, as a share of its half height: a flat top says that one can climb it. */
+const BOULDER_TOP = 0.9;
+
 /** A great round boulder, green with moss on top, with a little fern growing in the moss. */
 export function buildMossyBoulder(spec: BoulderSpec): THREE.BufferGeometry {
   const { radius: r, height: h } = spec;
   const seed = 400 + Math.round(Math.abs(spec.x * 7 + spec.z * 13));
-  const stone = faceted(at(lumpy(1, seed, 0.9, 1), { p: [0, h * 0.38, 0], s: [r, h * 0.62, r] }));
+  // An old stone that has lost pieces: cut flat on four sides, and on top, where Milo stands.
+  const whole = lumpy(2, seed, 0.97, 1);
+  const { position } = whole.attributes;
+  const cuts = [0.3, 1.8, 3.5, 4.9].map((angle, i) => ({ x: Math.cos(angle) * 0.96, y: i % 2 === 0 ? 0.28 : -0.1, z: Math.sin(angle) * 0.96, deep: 0.74 + (i % 3) * 0.05 }));
+  for (let i = 0; i < position.count; i++) {
+    let [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+    for (const cut of cuts) {
+      const over = Math.max(0, x * cut.x + y * cut.y + z * cut.z - cut.deep);
+      [x, y, z] = [x - cut.x * over, y - cut.y * over, z - cut.z * over];
+    }
+    position.setXYZ(i, x, Math.min(y, BOULDER_TOP), z);
+  }
+  const stone = faceted(at(whole, { p: [0, h * 0.38, 0], s: [r, (h * 0.62) / BOULDER_TOP, r] }));
+  const fern = out(2.6, r * 0.7, 0.02);
   const sprig: Triangle[] = [];
-  for (let i = 0; i < 3; i++) {
-    const angle = 0.4 + (i / 3) * Math.PI * 2;
+  for (let i = 0; i < 5; i++) {
+    const angle = 2.6 + (i - 2) * 0.62;
     const foot = out(angle, 0.02, 0);
-    const tip = out(angle, 0.32, 0.06);
-    sprig.push([foot, out(angle, 0.16, 0.16, -0.07), tip], [foot, tip, out(angle, 0.16, 0.16, 0.07)]);
+    const tip = out(angle, 0.4, 0.12);
+    sprig.push([foot, out(angle, 0.2, 0.24, -0.09), tip], [foot, tip, out(angle, 0.2, 0.24, 0.09)]);
   }
   return at(
     merge([
-      paintMossy(stone, BOULDER.stoneDark, BOULDER.stone, BOULDER.moss, 0.56, 0.07, 0),
-      paint(at(facingUp(sprig), { p: [r * 0.15, h * 0.97, r * 0.1] }), BOULDER.fern),
+      paintMossy(stone, BOULDER.stoneDark, BOULDER.stone, BOULDER.moss, 0.92, 0.09, 0, [-0.34 / r, 0.2 / r]),
+      paint(at(facingUp(sprig), { p: fern }), BOULDER.fern),
     ]),
     { r: [0, spec.yaw, 0] },
   );

@@ -223,6 +223,16 @@ describe("valley scenery", () => {
     }
   });
 
+  it("plants little gardens beside the trails: ferns, flowers of one colour, a tuft and a stone close together", () => {
+    for (const seed of SEEDS) {
+      const { ferns, flowers, tufts, rocks } = generateScenery(seed);
+      const close = <T extends { x: number; z: number }>(things: readonly T[], at: { x: number; z: number }) => things.filter((thing) => apart(thing, at) < 2.4);
+      const gardens = rocks.filter((rock) => rock.scale === 0.38 && close(ferns, rock).length >= 3 && close(flowers, rock).length >= 3 && close(tufts, rock).length >= 1);
+      expect(gardens.length, `seed ${seed}`).toBeGreaterThanOrEqual(6);
+      for (const garden of gardens) expect(pathDistance(garden.x, garden.z), `seed ${seed}`).toBeLessThan(6);
+    }
+  });
+
   it("keeps the play mats and the singing stones free of plants and rocks", () => {
     for (const seed of SEEDS) {
       const s = generateScenery(seed);

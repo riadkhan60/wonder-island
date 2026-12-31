@@ -5,7 +5,7 @@ import * as THREE from "three";
  * east and `rise` is above the edge of the sky, both in degrees; `size` is how
  * big the thing looks, from its middle to its edge, in degrees too.
  *
- * Milo faces north when he lands, so the Earth hangs a little to the right of
+ * Milo looks nearly north when he lands, so the Earth hangs close to
  * straight ahead, low enough for all of it to be in the picture.
  */
 export const EARTH_PLACE = { bearing: 8, rise: 5.8, size: 4 } as const;

@@ -598,10 +598,10 @@ export function buildBaskets(): Geo {
     });
   const rows = [wall(low, 0.02), wall(low, 0.82), wall((low + high) / 2, 0.96), wall(high, 1)];
   const outside = (side: number) => rows.map((row) => row.map(([px, y, z]): Vec3 => [px + side * x, y, z]));
-  // A bed of hay in each, just under the rim.
+  // A bed of hay in each, up to the rim: a gap would show the far side of the basket from behind, where nothing is drawn.
   const hay = (side: number) => {
-    const edge = wall(high - 0.045, 0.98);
-    return skinned([edge.map((): Vec3 => [side * x, high - 0.03, middle]), edge.map(([px, y, z]): Vec3 => [px + side * x, y, z])]);
+    const edge = wall(high - 0.018, 0.98);
+    return skinned([edge.map(([px, y, z]): Vec3 => [px + side * x, y, z]), edge.map((): Vec3 => [side * x, high, middle])]);
   };
   const rim = (side: number): TubeJoint[] => wall(high, 1).map(([px, y, z]) => ({ p: [px + side * x, y, z], r: 0.018 }));
   return merge(
@@ -613,7 +613,7 @@ export function buildBaskets(): Geo {
   );
 }
 
-/** A smooth skin through rows going up, seen from outside; or from above, through rows going out. */
+/** A smooth skin through rows going up, seen from outside; or from above, through rows going in to the middle. */
 function skinned(rows: readonly (readonly Vec3[])[]): Geo {
   const width = rows[0].length;
   const positions = rows.flat().flat();

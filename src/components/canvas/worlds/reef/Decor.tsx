@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import {
   CORAL_KINDS,
+  CORAL_SIZE,
   getScenery,
   type CoralInstance,
   type KelpInstance,
@@ -11,9 +12,11 @@ import {
   type SeaGrassInstance,
   type ShellInstance,
 } from "@/game/world/reef/scenery";
+import { terrainHeight } from "@/game/world/reef/terrain";
 import { Instanced } from "../../lib/Instanced";
 import { sceneryMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
+import { settle } from "../../lib/settle";
 import { buildCoral, buildKelp, buildPebble, buildRock, buildSeaGrass, buildShell, buildStarfish } from "./models";
 import { CORALS, ROCK, SHELLS } from "./palette";
 
@@ -27,6 +30,7 @@ function placeCoral(coral: CoralInstance, object: THREE.Object3D, color: THREE.C
   object.rotation.y = coral.yaw;
   object.scale.setScalar(coral.scale);
   color.copy(coralTints[coral.tint % coralTints.length]);
+  settle(object, terrainHeight, CORAL_SIZE[coral.kind].base * coral.scale);
 }
 
 function placeKelp(kelp: KelpInstance, object: THREE.Object3D) {
@@ -85,6 +89,7 @@ export function Decor() {
   const sorted = useMemo(
     () => ({
       corals: CORAL_KINDS.map((kind) => ({ kind, items: scenery.corals.filter((coral) => coral.kind === kind) })),
+      sisters: CORAL_KINDS.map((kind) => ({ kind, items: scenery.sisters.filter((coral) => coral.kind === kind) })),
       boulders: scenery.rocks.filter((rock) => rock.solid),
       pebbles: scenery.rocks.filter((rock) => !rock.solid),
       shells: scenery.shells.filter((shell) => shell.kind === "shell"),
@@ -97,6 +102,10 @@ export function Decor() {
     <>
       {sorted.corals.map(({ kind, items }) => (
         <Instanced key={kind} geometry={geometries[kind]} material={sceneryMaterial} items={items} place={placeCoral} castShadow receiveShadow />
+      ))}
+      {/* The small ones throw no shadow: they are many, and the coloured sand under them holds them to the ground. */}
+      {sorted.sisters.map(({ kind, items }) => (
+        <Instanced key={kind} geometry={geometries[kind]} material={sceneryMaterial} items={items} place={placeCoral} receiveShadow />
       ))}
       <Instanced geometry={geometries.kelp} material={sceneryMaterial} items={scenery.kelp} place={placeKelp} castShadow />
       <Instanced geometry={geometries.rock} material={sceneryMaterial} items={sorted.boulders} place={placeRock} castShadow receiveShadow />

@@ -6,6 +6,7 @@ import { BoulderColliders, TrunkColliders } from "../../world/Colliders";
 import type { WorldView } from "../types";
 import { Bubbles } from "./Bubbles";
 import { Decor } from "./Decor";
+import { TrailFootprints } from "./Footprints";
 import { VALLEY_LOOK } from "./look";
 import { TREE_TRUNK } from "./models";
 import { ValleyProps } from "./Props";
@@ -17,6 +18,7 @@ function Scenery() {
     <>
       <Trees />
       <Decor />
+      <TrailFootprints />
       <Pterosaurs />
       <Bubbles />
     </>

@@ -3,7 +3,7 @@
  * fern, flower, reed, lily pad, boulder and tuft of grass goes. Pure data,
  * generated once from a seed.
  */
-import { smoothstep } from "@/game/core/math";
+import { lerp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import { coversMat } from "../matView";
@@ -25,8 +25,10 @@ import {
   STARS,
   STEPS,
   TRIKES,
+  BRIDGES,
+  FOSSIL_DIGS,
 } from "./layout";
-import { LAKE, MOUNTAIN, RIVER, STATIONS } from "./sites";
+import { LAKE, MOUNTAIN, PATHS, RIVER, STATIONS } from "./sites";
 import {
   coastRadius,
   lakeDistance,
@@ -37,6 +39,8 @@ import {
   terrainHeight,
   terrainSlopeDegrees,
 } from "./terrain";
+import { openGround } from "../openGround";
+import { standsFree } from "../standsFree";
 
 /** Palms with a tuft of fronds on a tall trunk, squat cycads, and pines that grow in tiers. */
 export type TreeKind = "palm" | "cycad" | "pine";
@@ -358,6 +362,45 @@ function generateTufts(rng: Rng, zones: readonly ClearZone[], groveTrees: readon
   return tufts;
 }
 
+/** So many clumps stand beside the trails, at least so far apart, so far from the middle of the trail. */
+const CLUMPS = { count: 8, apart: 9, from: 3.1, to: 4.2 } as const;
+
+/**
+ * Little gardens beside the trails that cross the wide lawns, where nothing
+ * else grows near: three big ferns, three flowers of one colour, a tuft and a
+ * stone, close together. They have a dealer of their own, so nothing else moves.
+ */
+function plantClumps(rng: Rng, { trees, groveTrees, ferns, flowers, tufts, rocks }: { trees: readonly Spot[]; groveTrees: readonly Spot[] } & Pick<ValleyScenery, "ferns" | "flowers" | "tufts" | "rocks">): void {
+  const middles: Spot[] = [];
+  const grown = [...trees, ...rocks.filter((rock) => rock.solid)];
+  const small = [...ferns, ...flowers, ...tufts, ...rocks];
+  for (let attempt = 0; attempt < 1500 && middles.length < CLUMPS.count; attempt++) {
+    const path = PATHS[randInt(rng, 0, PATHS.length - 1)];
+    const k = randInt(rng, 0, path.length - 2);
+    const middle = pointAround(rng, { x: lerp(path[k].x, path[k + 1].x, rng()), z: lerp(path[k].z, path[k + 1].z, rng()) }, CLUMPS.from, CLUMPS.to);
+    if (pathDistance(middle.x, middle.z) < CLUMPS.from || inBareClearing(middle.x, middle.z)) continue;
+    if (NPCS.some(({ stage }) => stage && apart(stage, middle) < 7.4)) continue;
+    if (middles.some((other) => apart(other, middle) < CLUMPS.apart) || grown.some((thing) => apart(thing, middle) < 3.4)) continue;
+    // Each stands at its own place in the clump; all of them have to find room.
+    const turn = rng() * Math.PI * 2;
+    const spots = Array.from({ length: 8 }, (_, i) => {
+      const away = i < 3 ? 0.62 : i < 6 ? 1.25 : 1.05;
+      const angle = turn + (i / 3) * Math.PI * 2 + (i < 3 ? 0 : i < 6 ? 0.9 : 1.7);
+      return { x: middle.x + Math.cos(angle) * away, z: middle.z + Math.sin(angle) * away, yaw: rng() * Math.PI * 2, scale: randRange(rng, 0.9, 1.3) };
+    });
+    const fits = ({ x, z }: Spot) =>
+      terrainHeight(x, z) > 1.2 && terrainSlopeDegrees(x, z) < 20 && clearOfThings(x, z, groveTrees) && !small.some((thing) => apart(thing, { x, z }) < 0.75) && !STARS.some((star) => apart(star, { x, z }) < 1.6);
+    if (!spots.every(fits)) continue;
+    middles.push(middle);
+    const stand = spots.map((spot) => ({ ...spot, y: terrainHeight(spot.x, spot.z) }));
+    const tint = middles.length % FLOWER_TINTS;
+    ferns.push(...stand.slice(0, 3).map((fern) => ({ ...fern, scale: fern.scale + 0.15 })));
+    flowers.push(...stand.slice(3, 6).map((flower) => ({ ...flower, tint })));
+    tufts.push(stand[6]);
+    rocks.push({ ...stand[7], scale: 0.38, squash: 0.7, solid: false });
+  }
+}
+
 /** True where a clump of reeds may stand: feet wet or nearly wet, clear of the trails and of everything Milo steps on. */
 function reedCanStand(x: number, z: number, others: readonly Spot[], groveTrees: readonly Spot[]): boolean {
   const y = terrainHeight(x, z);
@@ -423,9 +466,12 @@ export function generateScenery(seed: number = WORLD.seed): ValleyScenery {
   const flowers = generateFlowers(rng, seed, groveTrees);
   const rocks = generateRocks(rng, zones, allTrees, groveTrees);
   const tufts = generateTufts(rng, zones, groveTrees);
+  plantClumps(createRng(seed + 83), { trees: allTrees, groveTrees, ferns, flowers, tufts, rocks });
   const reeds = generateReeds(rng, groveTrees);
   const lilyPads = generateLilyPads(rng);
-  return { trees, groveTrees, ferns, reeds, flowers, rocks, tufts, lilyPads };
+  // Bridges, helping jobs and little ones came later than the plants; none grows through them, or through a big rock.
+  const open = openGround({ rocks, bridges: BRIDGES, jobs: FOSSIL_DIGS, littleOnes: TRIKES });
+  return { trees: trees.filter(standsFree("valley")), groveTrees, ferns: ferns.filter(open(0.6)), reeds, flowers: flowers.filter(open(0.15)), rocks, tufts: tufts.filter(open(0.2)), lilyPads };
 }
 
 let sharedScenery: ValleyScenery | null = null;

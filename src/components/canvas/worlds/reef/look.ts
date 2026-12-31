@@ -1,6 +1,7 @@
 /** How Sparkle Reef looks: the water over it, its light, the deep all round and the paint on its sand. */
 import * as THREE from "three";
 import { smoothstep } from "@/game/core/math";
+import { once } from "@/game/core/once";
 import { fbm2D } from "@/game/core/noise";
 import { waysTo } from "@/game/world/curves";
 import { WORLD } from "@/game/world/reef/config";
@@ -12,7 +13,7 @@ import { sharedUniforms } from "../../lib/materials";
 import { addLayers, borderOf } from "../../world/groundMaterial";
 import { inLayers, tread } from "../layers";
 import type { ShadeSpot, WorldLook } from "../types";
-import { GROUND, LIGHT, SKY, WATER } from "./palette";
+import { GARDEN_SAND, GROUND, LIGHT, SKY, WATER } from "./palette";
 
 const sand = new THREE.Color(GROUND.sand);
 const sandLight = new THREE.Color(GROUND.sandLight);
@@ -29,6 +30,22 @@ const seaBed = new THREE.Color(GROUND.seaBed);
 /** The paths, and a little way from them to everybody who stands beside one. */
 const WAYS = [...PATHS, ...waysTo(PATHS, NPCS)];
 
+/** How far the coloured sand of a little garden reaches, in metres, and how much of its colour it takes on. */
+const GARDEN = { reach: 3.6, colour: 0.6 } as const;
+const gardens = once(() => getScenery().gardens.map(({ x, z, tint }) => ({ x, z, color: new THREE.Color(GARDEN_SAND[tint]) })));
+
+/** The sand of a garden is coloured, with a ragged edge: the garden is one place, and not a few things on a bare floor. */
+function plantGardens(color: THREE.Color, x: number, z: number, height: number): void {
+  if (height < 0.6) return;
+  for (const garden of gardens()) {
+    const dx = x - garden.x;
+    const dz = z - garden.z;
+    if (Math.abs(dx) > GARDEN.reach + 1 || Math.abs(dz) > GARDEN.reach + 1) continue;
+    const far = Math.hypot(dx, dz) + (fbm2D(x * 0.5, z * 0.5, WORLD.seed + 13, 2) - 0.5) * 2.4;
+    color.lerp(garden.color, smoothstep(GARDEN.reach, GARDEN.reach * 0.35, far) * GARDEN.colour);
+  }
+}
+
 const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Pale sand: lighter where the current has washed it clean, a shade deeper in the hollows.
   const wide = fbm2D(x * 0.05 + 7, z * 0.05 - 3, WORLD.seed + 9, 2);
@@ -41,6 +58,8 @@ const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, laye
   // The floor of the kelp forest is green with moss, with a ragged edge.
   const fromForest = Math.hypot(x - KELP_FOREST.x, z - KELP_FOREST.z) + (wide - 0.5) * 2.5;
   color.lerp(kelpFloor, smoothstep(KELP_FOREST.radius + 2.2, KELP_FOREST.radius - 1.6, fromForest) * 0.92);
+
+  plantGardens(color, x, z, h);
 
   // The coral ridge is old lilac coral, paler along its top.
   const lift = ridgeLift(x, z) / RIDGE.height;

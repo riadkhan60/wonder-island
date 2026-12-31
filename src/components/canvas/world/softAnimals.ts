@@ -98,7 +98,7 @@ export function buildFullAnimal(): THREE.BufferGeometry {
     ...BOTH.flatMap((side) => [
       skin(at(ball(1, 1), { p: [side * 0.64, 0.78, 0.34], r: [0, side * 0.3, 0], s: [0.31, 0.33, 0.07] })),
       part(disc(0.21, 9), ANIMAL.earInside, { p: [side * 0.665, 0.78, 0.413], r: [Math.PI / 2, 0, -side * 0.3], s: [1, 1, 1.08] }),
-      ...[-0.56, 0.22].map((z) => skin(cylinder(0.19, 0.22, 0.34, 8, true).translate(side * 0.42, 0.17, z), "#c4c4cc")),
+      ...[-0.56, 0.22].map((z) => skin(cylinder(0.19, 0.22, 0.6, 8, true).translate(side * 0.42, 0.3, z), "#c4c4cc")),
       part(dome(0.064, 9, 2), MILO.eye, { p: [side * 0.17, 0.82, 0.745], r: [Math.PI / 2 - 0.2, 0, -side * 0.3], s: [1, 0.7, 1.15] }),
       part(ball(0.02, 0), "#ffffff", { p: [side * 0.17 + 0.02, 0.85, 0.785] }),
       part(ball(0.06, 0), ANIMAL.cheek, { p: [side * 0.28, 0.67, 0.7], r: [0, side * 0.7, 0], s: [1, 0.75, 0.4] }),

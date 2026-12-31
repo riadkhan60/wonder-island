@@ -6,9 +6,11 @@ import { smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { createRng, pick, randInt, randRange, type Rng } from "@/game/core/rng";
 import { leavesRoomForMusic } from "../music";
+import { openGround } from "../openGround";
+import { standsFree } from "../standsFree";
 import type { ClearZone } from "../types";
 import { WORLD } from "./config";
-import { CHIMES, MUSIC_BOX, buildClearZones, PALM_GROVE } from "./layout";
+import { CHIMES, MUSIC_BOX, buildClearZones, PALM_GROVE, HATCHLINGS, PIERS, SAND_PILES } from "./layout";
 import { SHELL_KINDS, type ShellKind } from "./shells";
 import { STATIONS } from "./sites";
 import { coastRadius, lagoonEdgeDistance, pathDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
@@ -256,13 +258,16 @@ export function generateScenery(seed: number = WORLD.seed): BeachScenery {
   // The music box was set out long after the palms grew: whatever stood in its way is taken out
   // afterwards, so every other palm and shell stays exactly where it always was.
   const music = leavesRoomForMusic(MUSIC_BOX, CHIMES);
+  const free = standsFree("beach");
   const clearOfMusic = (p: PalmInstance) =>
     music.big(0.3)(p) && music.big(PALM_CROWNS[p.kind].reach)({ ...palmCrown(p), scale: p.scale });
+  // Bridges, helping jobs and little ones came later than the plants; none grows through them, or through a big rock.
+  const open = openGround({ rocks, bridges: PIERS, jobs: SAND_PILES, littleOnes: HATCHLINGS });
   return {
-    palms: palms.filter(clearOfMusic),
-    shells: shells.filter(music.small),
+    palms: palms.filter((p) => clearOfMusic(p) && free(p)),
+    shells: shells.filter((s) => music.small(s) && open(0.15)(s)),
     rocks: rocks.filter((r) => (r.solid ? music.big(1)(r) : music.small(r))),
-    tufts: tufts.filter(music.small),
+    tufts: tufts.filter((t) => music.small(t) && open(0.3)(t)),
     boats,
   };
 }

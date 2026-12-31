@@ -7,6 +7,8 @@ import { smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import { leavesRoomForMusic } from "../music";
+import { openGround } from "../openGround";
+import { standsFree } from "../standsFree";
 import { poseAt } from "../track";
 import type { ClearZone, Point3 } from "../types";
 import { SNOW_LINE, WORLD } from "./config";
@@ -383,10 +385,13 @@ export function generateScenery(seed: number = WORLD.seed): PeakScenery {
   const flowers = generateFlowers(rng, seed);
   const drifts = generateDrifts(rng, zones, rocks);
   const music = leavesRoomForMusic(MUSIC_BOX, CHIMES);
+  const free = standsFree("peaks");
+  // Bridges, helping jobs and little ones came later than the plants; none grows through them, or through a big rock.
+  const open = openGround({ rocks, bridges: BRIDGES, jobs: KITES, littleOnes: CUBS });
   return {
-    trees: trees.filter((t) => music.big(TREE_SIZE[t.kind].reach)(t)),
+    trees: trees.filter((t) => music.big(TREE_SIZE[t.kind].reach)(t) && free(t)),
     rocks: rocks.filter((r) => (r.solid ? music.big(1)(r) : music.small(r))),
-    flowers: flowers.filter(music.small),
+    flowers: flowers.filter((f) => music.small(f) && open(0.15)(f)),
     drifts: drifts.filter(music.big(1)),
     bamboo,
   };

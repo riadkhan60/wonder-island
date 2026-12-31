@@ -8,8 +8,10 @@
 import * as THREE from "three";
 import { gearRadius } from "@/game/logic/gears";
 import { BUSH_SIZE, getScenery, PARTS_SIZE, TREE_SIZE, type BushInstance, type PartsKind, type PebbleInstance, type ScatterInstance, type TreeInstance, type TreeKind, type TuftInstance } from "@/game/world/city/scenery";
+import { terrainHeight } from "@/game/world/city/terrain";
 import { at, ball, box, cylinder, disc, extrude, faceted, merge, paint, paintFaces, paintGradient, part, swayByHeight, type Triangle, tube, turned, twoSided } from "../../lib/geometry";
 import { withSimpleShadow } from "../../lib/shadows";
+import { settle } from "../../lib/settle";
 import { cogOutline, cogReach } from "./cogs";
 import type { Geo } from "./kit";
 import { BRASS, COPPER, ENAMEL, GROWTH, STEEL, WOOD } from "./palette";
@@ -175,6 +177,7 @@ export function placeTree(tree: TreeInstance, object: THREE.Object3D, color: THR
 export function placeBush(bush: BushInstance, object: THREE.Object3D, color: THREE.Color): void {
   stand(bush, object);
   color.copy(greens[bush.tint % greens.length]);
+  settle(object, terrainHeight, 0.85 * bush.scale);
 }
 
 export function placePebble(pebble: PebbleInstance, object: THREE.Object3D, color: THREE.Color, index: number): void {

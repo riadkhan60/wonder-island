@@ -24,7 +24,7 @@ import {
 import { ROCK } from "@/game/world/harbour/sites";
 import { terrainHeight } from "@/game/world/harbour/terrain";
 import type { BouncerSpec, StepSpec } from "@/game/world/types";
-import { at, ball, box, capsule, cone, cylinder, disc, dome, extrude, merge, paint, paintGradient, part, rod, sheet, skin, softBox, torus, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, capsule, cone, cylinder, disc, dome, extrude, insideOut, merge, paint, paintGradient, part, rod, sheet, skin, softBox, torus, type Vec3 } from "../../lib/geometry";
 import { CARGO, CORK, COTTAGE_PAINTS, GROUND, METAL, PAINT, PLANKS, RING, ROOFS, ROPE, STONE, WINDOW } from "./palette";
 
 type Geo = THREE.BufferGeometry;
@@ -318,6 +318,7 @@ export function buildBoatyard(): Geo {
   const end = arch.map(([x, y]): Vec3 => [x * 0.94, y - 0.04, -deep]);
   const boat = [
     repaint(hull(0.95, 4.2, 1), PLANKS.new),
+    repaint(insideOut(at(hull(0.95, 4.2, 1), { s: [0.96, 1, 0.98] })), PLANKS.light),
     ...[-1.3, -0.5, 0.3, 1.0].map((z) => part(torus(0.82, 0.05, 10, 4, Math.PI), PLANKS.dark, { p: [0, 1.0, z], r: [0, 0, Math.PI], s: [1, 1.05, 1] })),
     part(box(1.7, 0.08, 0.3), PLANKS.light, { p: [0, 0.8, -0.6] }),
   ];
@@ -513,10 +514,12 @@ export function buildFloatLine(): Geo {
 
 /** The red lightship outside the mouth, with a tall lamp amidships and big white portholes. */
 export function buildLightship(): Geo {
-  const long = 11;
+  const [half, long, deep] = [2, 11, 2.6];
+  // Her deck goes from rim to rim and right into the bow, a hand's breadth down: nobody looks into the empty hull.
+  const deck = Array.from({ length: 11 }, (_, i): Vec3[] => [-1, 1].map((side) => [side * rib(i / 10, half, deep)[3][0] * 0.99, deep - 0.98, (i / 10 - 0.5) * long]));
   return merge([
-    repaint(at(hull(2, long, 2.6), { p: [0, -0.9, 0] }), PAINT.red),
-    part(box(3.3, 0.14, long * 0.66), PLANKS.light, { p: [0, 1.55, -1.2] }),
+    repaint(at(hull(half, long, deep), { p: [0, -0.9, 0] }), PAINT.red),
+    paint(skin(deck), PLANKS.light),
     part(softBox(2.3, 1.4, 3.4, 0.15, 1), PAINT.white, { p: [0, 2.3, -2] }),
     part(box(2.6, 0.14, 3.7), PAINT.red, { p: [0, 3.05, -2] }),
     ...[-1, 1].flatMap((x) => [-3, -2, -1].map((z) => part(cylinder(0.24, 0.24, 0.06, 10), WINDOW.glass, { p: [x * 1.17, 2.4, z], r: [0, 0, Math.PI / 2] }))),

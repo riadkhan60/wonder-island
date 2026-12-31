@@ -6,6 +6,7 @@
  * and what a slope gives and takes back.
  */
 import { FUNFAIR_GAMES, type WorldDef } from "../types";
+import { looking } from "../looking";
 import { WORLD } from "./config";
 import { ANIMAL_BOUNCE, BALLOON, BATLINGS, BATLING_BEDS, BATLING_RAIL, BRIDGES, CHIMES, GEMS, HOME, JUMPING_CLOTHS, MUSIC_BOX, NPCS, SHOW_DRUMS, SIGNPOST, SOFT_ANIMALS, STARS } from "./layout";
 import { SPAWN } from "./sites";
@@ -17,7 +18,8 @@ export const FUNFAIR: WorldDef = {
   unlockStars: 225,
   config: WORLD,
   ground: "grass",
-  spawn: SPAWN,
+  // Towards Paco.
+  spawn: looking(SPAWN, -17),
   terrainHeight,
   pathDistance,
   coastRadius,

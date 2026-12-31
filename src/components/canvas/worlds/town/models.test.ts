@@ -280,6 +280,16 @@ describe("the builders' things", () => {
     expect(still(bricks)).toBe(true);
   });
 
+  it("closes each pipe right at its edge, corner on corner, so that no gap shows between its wall and its dark inside", () => {
+    const position = buildPipeStack().attributes.position;
+    const dark = paintedIn(buildPipeStack(), PIPES.inside);
+    const long = Math.max(...Array.from({ length: position.count }, (_, i) => position.getX(i)));
+    const edge = (inside: boolean) => new Set(Array.from({ length: position.count }, (_, i) => i).filter((i) => dark[i] === inside && position.getX(i) > long - 1e-4).map((i) => `${(position.getY(i) + 1e-6).toFixed(3)} ${(position.getZ(i) + 1e-6).toFixed(3)}`));
+    const [wall, end] = [edge(false), edge(true)];
+    expect(wall.size).toBe(21);
+    for (const corner of wall) expect(end.has(corner), corner).toBe(true);
+  });
+
   it("stacks pipes on their sides on the ground, in the stack's own colour, with dark open ends", () => {
     const pipes = buildPipeStack();
     const box = bounds(pipes);

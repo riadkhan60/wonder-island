@@ -641,6 +641,24 @@ const CRAG_RINGS: readonly (readonly [y: number, half: number, back: number, cut
   [SHELF + 1.35, 1.35, 1.6, LEDGE.back + 0.35],
 ];
 
+/** Where the layers of stone below the shelf begin: as high as the rows of holds are apart, the topmost reaching up to the shelf. */
+const CRAG_LAYERS = Math.floor(SHELF / CLIMBING_WALL.rowGap);
+
+/** Which layer of stone a height is in. */
+const cragLayer = (y: number) => (y > SHELF ? CRAG_LAYERS + Math.floor((y - SHELF) / 0.75) : Math.min(CRAG_LAYERS - 1, Math.max(0, Math.floor(y / CLIMBING_WALL.rowGap))));
+
+/** The rock's rings, with one at the foot of every layer: a layer is painted in one colour, so its edges have to be edges of faces too. */
+function cragRings(): (typeof CRAG_RINGS)[number][] {
+  const shelf = CRAG_RINGS.findIndex(([y]) => y === SHELF);
+  const between = (y: number): (typeof CRAG_RINGS)[number] => {
+    const above = CRAG_RINGS.findIndex((ring) => ring[0] >= y);
+    const [a, b] = [CRAG_RINGS[above - 1], CRAG_RINGS[above]];
+    const t = (y - a[0]) / (b[0] - a[0]);
+    return [y, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 0];
+  };
+  return [CRAG_RINGS[0], ...Array.from({ length: CRAG_LAYERS - 1 }, (_, i) => between((i + 1) * CLIMBING_WALL.rowGap)), ...CRAG_RINGS.slice(shelf)];
+}
+
 /** How many points round the back of the rock, from one edge of its face to the other. */
 const CRAG_BACK = 12;
 
@@ -680,17 +698,18 @@ function cutBack(ring: readonly Vec3[], cutBack: number): Vec3[] {
  * z = 0 and the middle of the rock CRAG_DEPTH behind it.
  */
 export function buildCrag(): THREE.BufferGeometry {
-  const rows = CRAG_RINGS.map((ring) => cutBack(cragRing(ring), ring[3]));
+  const rows = cragRings().map((ring) => cutBack(cragRing(ring), ring[3]));
   const summit = CRAG_RINGS[CRAG_RINGS.length - 1];
   const peak: Vec3 = [0, summit[0] + 0.3, -CRAG_DEPTH * 0.95];
   rows.push(rows[0].map(() => peak));
   const faceLight = ROCK.light;
   const faceShade = mixed(ROCK.light, ROCK.dark, 0.25);
   const sideShade = mixed(ROCK.dark, ROCK.light, 0.35);
-  const body = paintByFace(faceted(skin(rows, true)), (middle, normal) => {
+  const body = paintByFace(faceted(skin(rows)), (middle, normal) => {
     if (normal.y > 0.55) return ROCK.moss;
-    if (normal.z > 0.8 && middle.z > -0.5) return Math.floor(middle.y / CLIMBING_WALL.rowGap) % 2 ? faceShade : faceLight;
-    return Math.floor(middle.y / 1.5) % 2 ? ROCK.dark : sideShade;
+    const even = cragLayer(middle.y) % 2 === 0;
+    if (normal.z > 0.8 && middle.z > -0.5) return even ? faceLight : faceShade;
+    return even ? sideShade : ROCK.dark;
   });
   const pole: Vec3 = [0.3, summit[0] + 0.1, -CRAG_DEPTH * 0.95];
   const flagTop = summit[0] + 1.5;

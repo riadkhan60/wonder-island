@@ -89,7 +89,7 @@ export const SPROUTS = ["#ffe066", "#8ff0d0", "#ffa3d7", "#9ec5ff"] as const;
 export const SPROUT = { stem: "#9aa3d8", leaf: "#b9c2ee" } as const;
 
 /** The little craters pressed into the dust. */
-export const CRATERLET = { rim: "#e6e8f6", slope: "#a9add3", floor: "#9a9ecb" } as const;
+export const CRATERLET = { rim: "#e6e8f6", floor: "#8b8fc2" } as const;
 
 /** The little stars that float on the Star Pool. */
 export const POOL_STAR = { star: "#ffe27a", heart: "#fff6c9" } as const;

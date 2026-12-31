@@ -24,6 +24,8 @@ import {
   STEPS,
   TALL_GRASS,
   TERMITE_TOWERS,
+  BRIDGES,
+  DRINKING_POOLS,
 } from "./layout";
 import { LAKE, RIVER, STATIONS, TABLE_ROCK } from "./sites";
 import {
@@ -36,6 +38,8 @@ import {
   terrainHeight,
   terrainSlopeDegrees,
 } from "./terrain";
+import { openGround } from "../openGround";
+import { standsFree } from "../standsFree";
 
 /** Acacias with a flat crown like an umbrella, little baobabs with a fat trunk, and palms by the water. */
 export type TreeKind = "acacia" | "baobab" | "palm";
@@ -339,6 +343,21 @@ function generateFlowers(rng: Rng, groveTrees: readonly Spot[]): SavannaFlowerIn
   return flowers;
 }
 
+/** Six more big rocks along the foot of Table Rock, on the side one sees from the bridges. They have a dealer of their own, so nothing else moves. */
+function addFootRocks(rng: Rng, rocks: SavannaRockInstance[], zones: readonly ClearZone[], others: readonly Spot[]): void {
+  const until = rocks.length + 6;
+  for (let attempt = 0; attempt < 600 && rocks.length < until; attempt++) {
+    const angle = Math.PI * randRange(rng, 0.05, 0.95);
+    const away = TABLE_ROCK.radius + randRange(rng, -3.5, 1);
+    const [x, z] = [TABLE_ROCK.x + Math.cos(angle) * away, TABLE_ROCK.z + Math.sin(angle) * away];
+    const y = terrainHeight(x, z);
+    if (y < 0.95 || inZones(zones, x, z, 0.4) || pathDistance(x, z) < PATH_MARGIN) continue;
+    if (riverDistance(x, z) < RIVER_REACH || lakeDistance(x, z) < LAKE_REACH) continue;
+    if (others.some((thing) => apart(thing, { x, z }) < 2.4) || rocks.some((rock) => apart(rock, { x, z }) < (rock.solid ? 3 : 1.4))) continue;
+    rocks.push({ x, y, z, yaw: rng() * Math.PI * 2, scale: randRange(rng, 0.9, 1.5), squash: randRange(rng, 0.7, 0.95), solid: true });
+  }
+}
+
 function generateRocks(rng: Rng, zones: readonly ClearZone[], trees: readonly Spot[], groveTrees: readonly Spot[]): SavannaRockInstance[] {
   const rocks: SavannaRockInstance[] = [];
   const settle = (x: number, z: number, steepest: number): boolean => {
@@ -440,9 +459,12 @@ export function generateScenery(seed: number = WORLD.seed): SavannaScenery {
   const tufts = generateTufts(rng, zones, groveTrees);
   const flowers = generateFlowers(rng, groveTrees);
   const rocks = generateRocks(rng, zones, [...allTrees, ...bushes], groveTrees);
+  addFootRocks(createRng(seed + 83), rocks, zones, [...allTrees, ...bushes]);
   const reeds = generateReeds(rng, groveTrees);
   const lilies = generateLilies(rng);
-  return { trees, groveTrees, bushes, tufts, flowers, reeds, rocks, lilies };
+  // Bridges, helping jobs and little ones came later than the plants; none grows through them, or through a big rock.
+  const open = openGround({ rocks, bridges: BRIDGES, jobs: DRINKING_POOLS, littleOnes: CALVES });
+  return { trees: trees.filter(standsFree("savanna")), groveTrees, bushes, tufts: tufts.filter(open(0.3)), flowers: flowers.filter(open(0.15)), reeds, rocks, lilies };
 }
 
 let sharedScenery: SavannaScenery | null = null;

@@ -704,8 +704,8 @@ export function buildCarriageHome(): Piece {
       if (!i) return;
       const [pz, py] = rows[i - 1];
       const x = end * (half + 0.12);
-      if (end > 0) ends.face([x, eaves, 0], [x, py, pz], [x, y, z], [x, y, z], PAINT.cream);
-      else ends.face([x, eaves, 0], [x, y, z], [x, py, pz], [x, py, pz], PAINT.cream);
+      if (end > 0) ends.face([x, eaves, 0], [x, y, z], [x, py, pz], [x, py, pz], PAINT.cream);
+      else ends.face([x, eaves, 0], [x, py, pz], [x, y, z], [x, y, z], PAINT.cream);
     });
   }
   const window = (x: number): Piece[] => [

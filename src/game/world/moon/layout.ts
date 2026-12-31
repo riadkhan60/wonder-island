@@ -341,7 +341,7 @@ export const LAUNCH_PADS: readonly JobSpotSpec[] = [
   pad("moon-rocket-rocks", -45.5, -15, "Next to the big moon rocks."),
   pad("moon-rocket-dusty", 66, 15, "Near Dusty."),
   pad("moon-rocket-mimi", 12, 28, "Near Mimi."),
-  pad("moon-rocket-hill", 26, 44, "At the foot of the little hill."),
+  pad("moon-rocket-hill", 25, 44, "At the foot of the little hill."),
   pad("moon-rocket-stones", -37, -23.5, "Beside the ring of tall stones."),
 ];
 

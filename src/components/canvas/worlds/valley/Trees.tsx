@@ -3,8 +3,10 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { getScenery, type TreeInstance, type TreeKind } from "@/game/world/valley/scenery";
+import { terrainHeight } from "@/game/world/valley/terrain";
 import { Instanced } from "../../lib/Instanced";
 import { sceneryMaterial } from "../../lib/materials";
+import { settle } from "../../lib/settle";
 import { buildTree } from "./models";
 import { TREES } from "./palette";
 
@@ -15,6 +17,7 @@ function placeTree(tree: TreeInstance, object: THREE.Object3D, color: THREE.Colo
   object.rotation.y = tree.yaw;
   object.scale.setScalar(tree.scale);
   color.copy(crownTints[tree.tint % crownTints.length]);
+  settle(object, terrainHeight, 0.35 * tree.scale);
 }
 
 const KINDS: readonly TreeKind[] = ["palm", "cycad", "pine"];

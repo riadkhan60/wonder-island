@@ -60,11 +60,11 @@ export function buildMat(): THREE.BufferGeometry {
   return merge([
     ...Array.from({ length: strips }, (_, i) => part(skin([row(i / strips, MAT.thick), row((i + 1) / strips, MAT.thick)]), i % 2 ? PAINT.violet : CREAM)),
     // Its underside, and its edge all round.
-    part(skin([row(1, 0), row(0, 0)]), PAINT.plum),
+    part(skin([1, 0.86, 0].map((t) => row(t, 0))), PAINT.plum),
     ...[-1, 1].map((x) => {
       const edge = (t: number): Vec3[] => [[x * half, over(t), (t - 0.5) * MAT.long], [x * half, over(t) + MAT.thick, (t - 0.5) * MAT.long]];
       const ends = [0, 0.86, 1].map(edge);
-      return part(skin(x > 0 ? ends : [...ends].reverse()), PAINT.plum);
+      return part(skin(x < 0 ? ends : [...ends].reverse()), PAINT.plum);
     }),
     ...[0, 1].map((t) => part(skin(t ? [[row(1, 0)[1], row(1, 0)[0]], [row(1, MAT.thick)[1], row(1, MAT.thick)[0]]] : [row(0, 0), row(0, MAT.thick)]), PAINT.plum)),
   ]);

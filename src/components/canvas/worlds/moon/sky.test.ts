@@ -9,8 +9,12 @@ const DEGREES = 180 / Math.PI;
 const moon = getWorld("moon");
 /** How far down the camera looks when Milo arrives, in degrees. */
 const pitch = (moon.cameraPitch ?? CAMERA.pitch) * DEGREES;
-/** How far to the right of straight ahead a place in the sky is, when Milo arrives: he faces north then. */
-const toTheRight = (bearing: number) => ((bearing + 180) % 360) - 180;
+/** A turn, the short way round, in degrees. */
+const shortWay = (turn: number) => ((turn + 540) % 360) - 180;
+/** Which way Milo looks as he arrives, in degrees from north to the east. */
+const ahead = 180 - moon.spawn.yaw * DEGREES;
+/** How far to the right of straight ahead a place in the sky is, when Milo arrives. */
+const toTheRight = (bearing: number) => shortWay(bearing - ahead);
 
 describe("places in the moon's sky", () => {
   it("points north along -z, east along +x and up along +y", () => {
@@ -36,8 +40,8 @@ describe("places in the moon's sky", () => {
     expect(out.x).toBeCloseTo(1, 9);
   });
 
-  it("faces north when Milo arrives, which is where the Earth hangs", () => {
-    expect(Math.cos(moon.spawn.yaw)).toBeCloseTo(-1, 6);
+  it("faces nearly north when Milo arrives, which is where the Earth hangs", () => {
+    expect(Math.cos(moon.spawn.yaw)).toBeLessThan(-0.95);
   });
 
   it("hangs the whole Earth just above the edge of the sky", () => {
@@ -64,7 +68,7 @@ describe("places in the moon's sky", () => {
 
   it("keeps the Earth a little to one side, so the flag on Flag Hill does not stand right in front of it", () => {
     const flag = HILLS.find((hill) => hill.id === "flag-hill")!;
-    const toFlag = Math.atan2(flag.x - moon.spawn.x, -(flag.z - moon.spawn.z)) * DEGREES;
+    const toFlag = toTheRight(Math.atan2(flag.x - moon.spawn.x, -(flag.z - moon.spawn.z)) * DEGREES);
     expect(Math.abs(toTheRight(EARTH_PLACE.bearing) - toFlag)).toBeGreaterThan(EARTH_PLACE.size);
   });
 
@@ -108,7 +112,7 @@ describe("shooting stars", () => {
 
   /** How far to the side of a streak something in the sky is, in degrees: 0 when the streak passes over or under it. */
   function beside(streak: { from: { bearing: number }; to: { bearing: number } }, bearing: number, ahead: number): number {
-    const b = ahead + toTheRight(bearing - ahead);
+    const b = ahead + shortWay(bearing - ahead);
     const left = Math.min(streak.from.bearing, streak.to.bearing);
     const right = Math.max(streak.from.bearing, streak.to.bearing);
     return Math.max(0, left - b, b - right);

@@ -5,6 +5,7 @@
  * the sea of stars, and five friendly animals live on it.
  */
 import type { WorldDef } from "../types";
+import { looking } from "../looking";
 import { CAMERA_PITCH, GRAVITY, WORLD } from "./config";
 import { BALLOON, CHIMES, GEMS, HOME, LAUNCH_PADS, MICE, MUSIC_BOX, NPCS, PICNIC_PLACES, SIGNPOST, STARS, STEPS, TRAMPOLINES } from "./layout";
 import { BIG_CRATER, SPAWN } from "./sites";
@@ -16,7 +17,8 @@ export const MOON: WorldDef = {
   unlockStars: 75,
   config: WORLD,
   ground: "dust",
-  spawn: SPAWN,
+  // Towards Mimi.
+  spawn: looking(SPAWN, 15),
   terrainHeight,
   pathDistance,
   coastRadius,

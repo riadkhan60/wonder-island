@@ -25,7 +25,7 @@ import { apart, blueness, lightness } from "@/test/colours";
 import { FRIENDS } from "../../lib/palette";
 import { solidMaterial } from "../../lib/materials";
 import { REEF_LOOK } from "./look";
-import { GROUND } from "./palette";
+import { GARDEN_SAND, GROUND } from "./palette";
 
 /** The colour the floor is painted at a point, with as much shade on it as asked. */
 function painted(x: number, z: number, shade = 0): THREE.Color {
@@ -49,19 +49,22 @@ function everywhere(): { x: number; z: number }[] {
 /** The little ways that lead from a trail to a friend beside it. */
 const LITTLE_WAYS = waysTo(PATHS, NPCS);
 
-/** Open sand: well inside the reef, away from the trails, the ridge and the kelp forest. */
+const inGarden = (x: number, z: number) => getScenery().gardens.some((garden) => Math.hypot(garden.x - x, garden.z - z) < 5);
+
+/** Open sand: well inside the reef, away from the trails, the ridge, the kelp forest and the coloured sand of the gardens. */
 const openSand = everywhere().filter(
   ({ x, z }) =>
     Math.hypot(x, z) < coastRadius(Math.atan2(z, x)) * 0.72 &&
     pathDistance(x, z) > 4 &&
     pathsDistance(LITTLE_WAYS, x, z) > 4 &&
     ridgeDistance(x, z) > RIDGE.footWidth + 2 &&
-    fromForest(x, z) > KELP_FOREST.radius + 6,
+    fromForest(x, z) > KELP_FOREST.radius + 6 &&
+    !inGarden(x, z),
 );
 
 describe("the paint on the floor of Sparkle Reef", () => {
   it("is pale sand out in the open, lighter here and a shade deeper there", () => {
-    expect(openSand.length).toBeGreaterThan(300);
+    expect(openSand.length).toBeGreaterThan(200);
     const colours = openSand.map(({ x, z }) => painted(x, z));
     for (const colour of colours) {
       expect(apart(colour, GROUND.sand)).toBeLessThan(0.06);
@@ -182,8 +185,8 @@ describe("the paint on the floor of Sparkle Reef", () => {
       const colour = painted(x, z);
       expect(apart(colour, GROUND.shallows), `at ${x}, ${z}`).toBeGreaterThan(0.15);
       expect(apart(colour, GROUND.seaBed), `at ${x}, ${z}`).toBeGreaterThan(0.15);
-      // ...and off the lilac ridge there is no blue in it at all.
-      if (ridgeLift(x, z) === 0) expect(blueness(colour), `at ${x}, ${z}`).toBeLessThan(0.02);
+      // ...and off the lilac ridge and the gardens there is no blue in it at all.
+      if (ridgeLift(x, z) === 0 && !inGarden(x, z)) expect(blueness(colour), `at ${x}, ${z}`).toBeLessThan(0.02);
     }
     expect(checked).toBeGreaterThan(1000);
   });
@@ -200,6 +203,16 @@ describe("the paint on the floor of Sparkle Reef", () => {
       }
     }
     expect(checked).toBeGreaterThan(12);
+  });
+
+  it("is coloured in the little gardens, and plain sand a few steps off", () => {
+    const { gardens } = getScenery();
+    const open = gardens.filter((c) => ridgeLift(c.x, c.z) < 0.01 && terrainHeight(c.x + 4.9, c.z) > 1.05 && pathDistance(c.x + 4.9, c.z) > 2 && gardens.every((other) => other === c || Math.hypot(other.x - c.x, other.z - c.z) > 9.5));
+    expect(open.length).toBeGreaterThan(5);
+    for (const garden of open) {
+      const own = GARDEN_SAND[garden.tint];
+      expect(apart(painted(garden.x + 0.5, garden.z), own), `${garden.x}, ${garden.z}`).toBeLessThan(apart(painted(garden.x + 4.9, garden.z), own) * 0.75);
+    }
   });
 
   it("darkens the sand a little in the shade", () => {

@@ -6,6 +6,8 @@
 import * as THREE from "three";
 import { MEADOW_THINGS } from "@/game/world/castle/layout";
 import { TREE_SIZE, getScenery, type BushInstance, type RockInstance, type ScatterInstance, type TreeInstance, type TuftInstance } from "@/game/world/castle/scenery";
+import { terrainHeight } from "@/game/world/castle/terrain";
+import { settle } from "../../lib/settle";
 import { BUSHES, FLOWERS, ROCKS, TREES, TUFTS } from "./palette";
 
 const shades = (list: readonly string[]) => list.map((hex) => new THREE.Color(hex));
@@ -47,6 +49,7 @@ export function placeTree(tree: TreeInstance, object: THREE.Object3D, color: THR
 export function placeBush(bush: BushInstance, object: THREE.Object3D, color: THREE.Color): void {
   stand(bush, object);
   color.copy(greens[bush.tint % greens.length]);
+  settle(object, terrainHeight, 0.85 * bush.scale);
 }
 
 export function placeRock(rock: RockInstance, object: THREE.Object3D, color: THREE.Color, index: number): void {

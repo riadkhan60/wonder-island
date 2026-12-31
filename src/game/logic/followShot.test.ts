@@ -1,7 +1,7 @@
 /** How the camera takes Milo's hops, shows him the way home, and looks on an upright screen. */
 import { describe, expect, it } from "vitest";
 import { PLAYER } from "@/game/config/player";
-import { FOLLOW, comesHome, heightToFollow, looksOver, looksUp } from "./followShot";
+import { FOLLOW, comesHome, heightToFollow, looksOver, looksUp, settlesTo } from "./followShot";
 import { bounceHeightIn, jumpHeightIn } from "./locomotion";
 
 /** The heights that are followed as he flies up from a height and comes down on another. */
@@ -61,5 +61,22 @@ describe("an upright screen", () => {
     expect(looksOver(844 / 390, 9.5)).toBe(0);
     expect(looksOver(390 / 664, 12.5)).toBeCloseTo(12.5 * Math.tan(FOLLOW.higher));
     expect(looksOver(0.9, 12.5)).toBeLessThan(0.4);
+  });
+});
+
+describe("the first look at an island", () => {
+  it("goes over to the usual view softly, and arrives", () => {
+    let pitch = 0.2;
+    let seconds = 0;
+    while (pitch !== 0.4 && seconds < 20) {
+      const next = settlesTo(pitch, 0.4, 1 / 60);
+      expect(next).toBeGreaterThan(pitch);
+      // Slower than ten degrees a second: the island does not nod.
+      expect((next - pitch) * 60).toBeLessThan(0.175);
+      pitch = next;
+      seconds += 1 / 60;
+    }
+    expect(pitch).toBe(0.4);
+    expect(seconds).toBeLessThan(7);
   });
 });

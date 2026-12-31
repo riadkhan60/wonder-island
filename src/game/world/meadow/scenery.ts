@@ -8,6 +8,8 @@ import { fbm2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import { coversMat } from "../matView";
 import { leavesRoomForMusic } from "../music";
+import { openGround } from "../openGround";
+import { standsFree } from "../standsFree";
 import type { ClearZone } from "../types";
 import { WORLD } from "./config";
 import {
@@ -24,6 +26,8 @@ import {
   PUMPKIN_CART,
   SCARECROW,
   STARS,
+  BRIDGES,
+  SEED_PATCHES,
 } from "./layout";
 import { BROOK, POND, SPAWN, STATIONS } from "./sites";
 import { brookDistance, pathDistance, pondDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
@@ -381,13 +385,16 @@ export function generateScenery(seed: number = WORLD.seed): MeadowScenery {
   // The music box was set out long after the meadow grew: whatever stood in its way is taken out
   // afterwards, so every other tree and leaf stays exactly where it always was.
   const music = leavesRoomForMusic(MUSIC_BOX, CHIMES);
+  const free = standsFree("meadow");
+  // Bridges, helping jobs and little ones came later than the plants; none grows through them, or through a big rock.
+  const open = openGround({ rocks: [...rocks, ...bales.map((bale) => ({ ...bale, solid: true }))], bridges: BRIDGES, jobs: SEED_PATCHES, littleOnes: HOGLETS });
   return {
-    maples: maples.filter((m) => music.big(MAPLE_SIZE[m.kind].reach)(m)),
-    appleTrees: appleTrees.filter(music.big(APPLE_TREE_SIZE.reach)),
-    leaves: leaves.filter(music.small),
+    maples: maples.filter((m) => music.big(MAPLE_SIZE[m.kind].reach)(m) && free(m)),
+    appleTrees: appleTrees.filter((t) => music.big(APPLE_TREE_SIZE.reach)(t) && free(t)),
+    leaves: leaves.filter((l) => music.small(l) && open(0.1)(l)),
     rocks: rocks.filter((r) => (r.solid ? music.big(1)(r) : music.small(r))),
-    tufts: tufts.filter(music.small),
-    pumpkins: pumpkins.filter(music.small),
+    tufts: tufts.filter((t) => music.small(t) && open(0.2)(t)),
+    pumpkins: pumpkins.filter((p) => music.small(p) && open(0.2)(p)),
     bales: bales.filter(music.big(1.1)),
     floaters,
   };

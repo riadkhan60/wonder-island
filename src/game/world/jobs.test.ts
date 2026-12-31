@@ -483,6 +483,13 @@ describe("the toy rockets of the Stardust Moon", () => {
   const world = getWorld("moon");
   const spot = (id: string) => find(moon.LAUNCH_PADS, id);
 
+  it("stands every launch pad on level ground, so that none is half under the dust", () => {
+    for (const { id, x, y, z } of moon.LAUNCH_PADS) {
+      const rises = Array.from({ length: 16 }, (_, i) => world.terrainHeight(x + Math.cos(i * 0.3927) * 0.9, z + Math.sin(i * 0.3927) * 0.9) - y);
+      expect(Math.max(...rises), id).toBeLessThan(0.06);
+    }
+  });
+
   it("names each place", () => {
     expect(moon.LAUNCH_PADS.map((s) => s.id)).toEqual([
       "moon-rocket-dish",

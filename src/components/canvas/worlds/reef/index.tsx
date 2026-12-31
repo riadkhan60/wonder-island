@@ -3,6 +3,8 @@
 import { CylinderCollider, RigidBody } from "@react-three/rapier";
 import { useMemo } from "react";
 import { CORAL_SIZE, getScenery, type CoralInstance } from "@/game/world/reef/scenery";
+import { terrainHeight } from "@/game/world/reef/terrain";
+import { lowestUnder } from "../../lib/settle";
 import { BoulderColliders } from "../../world/Colliders";
 import type { WorldView } from "../types";
 import { Decor } from "./Decor";
@@ -27,7 +29,7 @@ function CoralColliders({ corals }: { corals: readonly CoralInstance[] }) {
       posts: corals.filter((coral) => coral.kind !== "dome"),
       domes: corals
         .filter((coral) => coral.kind === "dome")
-        .map((coral) => ({ x: coral.x, y: coral.y, z: coral.z, scale: CORAL_SIZE.dome.base * coral.scale, squash: CORAL_SIZE.dome.height / CORAL_SIZE.dome.base })),
+        .map((coral) => ({ x: coral.x, y: lowestUnder(terrainHeight, coral.x, coral.z, CORAL_SIZE.dome.base * coral.scale), z: coral.z, scale: CORAL_SIZE.dome.base * coral.scale, squash: CORAL_SIZE.dome.height / CORAL_SIZE.dome.base })),
     }),
     [corals],
   );
@@ -61,11 +63,12 @@ function Scenery() {
 }
 
 function Solids() {
-  const { corals, rocks } = getScenery();
+  const { corals, sisters, rocks } = getScenery();
+  const all = useMemo(() => [...corals, ...sisters], [corals, sisters]);
   const boulders = useMemo(() => rocks.filter((rock) => rock.solid), [rocks]);
   return (
     <>
-      <CoralColliders corals={corals} />
+      <CoralColliders corals={all} />
       <BoulderColliders rocks={boulders} />
       <ReefProps />
     </>

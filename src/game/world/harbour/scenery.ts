@@ -8,6 +8,7 @@
 import { fbm2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import { leavesRoomForMusic } from "../music";
+import { standsFree } from "../standsFree";
 import type { ClearZone } from "../types";
 import { WORLD } from "./config";
 import { BALLOON, BRIDGES, BUILDINGS, CHIMES, HOME, LIFE_RINGS, MUSIC_BOX, NETS, NPCS, PUFFLINGS, PUFFLING_NEST, STEPS, buildClearZones } from "./layout";
@@ -224,8 +225,9 @@ export function generateScenery(seed: number = WORLD.seed): HarbourScenery {
   const rocks = settleRocks(rng, zones, placed);
   const tufts = growTufts(rng, seed, placed);
   const music = leavesRoomForMusic(MUSIC_BOX, CHIMES);
+  const free = standsFree("harbour");
   return {
-    trees: trees.filter((t) => music.big(TREE_SIZE[t.kind].reach)(t) && NETS.every((n) => Math.hypot(n.x - t.x, n.z - t.z) > TREE_SIZE[t.kind].reach * t.scale + 0.6)),
+    trees: trees.filter((t) => free(t) && music.big(TREE_SIZE[t.kind].reach)(t) && NETS.every((n) => Math.hypot(n.x - t.x, n.z - t.z) > TREE_SIZE[t.kind].reach * t.scale + 0.6)),
     bushes: bushes.filter(music.big(BUSH_SIZE.reach)),
     rocks: rocks.filter((r) => (r.solid ? music.big(1)(r) : music.small(r))),
     cargo: cargo.filter((c) => music.big(CARGO_SIZE[c.kind])(c)),

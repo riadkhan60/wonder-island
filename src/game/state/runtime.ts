@@ -47,6 +47,8 @@ export interface CameraRuntime {
   range: Readonly<CameraRange>;
   /** Set while there is so much behind Milo to be seen that it goes as far off as it can, however it is zoomed. */
   stepsBack: boolean;
+  /** Set while it looks at the island as he lands, and not yet the usual way down. */
+  firstLook: boolean;
 }
 
 /** Where Milo is drawn this frame: his physics position, smoothed between steps. */
@@ -176,6 +178,7 @@ export const runtime = {
     distance: CAMERA.distance,
     range: USUAL_RANGE,
     stepsBack: false,
+    firstLook: false,
   } as CameraRuntime,
   view: { x: START.x, y: 0, z: START.z } as ViewRuntime,
   /** Set to move Milo instantly; the controller consumes it on the next step. */
@@ -264,7 +267,8 @@ export function placeAtSpawn(world: World): void {
   runtime.view.z = p.z;
   runtime.camera.yaw = spawn.yaw;
   // The moon has a sky worth looking at: there the camera starts a little lower, looking up more.
-  runtime.camera.pitch = world.cameraPitch ?? CAMERA.pitch;
+  runtime.camera.pitch = world.firstLook ?? world.cameraPitch ?? CAMERA.pitch;
+  runtime.camera.firstLook = world.firstLook !== undefined;
   // Zoomed in or out it stays so from one island to the next; but not where it has to be further off, nor on the way back from there.
   const range = world.cameraRange ?? USUAL_RANGE;
   if (range !== runtime.camera.range) {

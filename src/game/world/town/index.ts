@@ -9,6 +9,7 @@
  * games the digger waits in its bay by the shed, to be driven anywhere.
  */
 import { BUILDING_GAMES, type WorldDef } from "../types";
+import { looking } from "../looking";
 import { WORLD } from "./config";
 import { BALLOON, BRIDGES, CHIMES, CUSHIONS, DOORS, GEMS, HOME, KIT_PLACES, KITS, MUSIC_BOX, NPCS, SIGNPOST, STARS, STEPS } from "./layout";
 import { SPAWN } from "./sites";
@@ -20,7 +21,8 @@ export const TOWN: WorldDef = {
   unlockStars: 135,
   config: WORLD,
   ground: "grass",
-  spawn: SPAWN,
+  // Towards Nell.
+  spawn: looking(SPAWN, 8),
   terrainHeight,
   pathDistance,
   coastRadius,

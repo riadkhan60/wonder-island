@@ -6,6 +6,7 @@ import { smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import { leavesRoomForMusic } from "../music";
+import { standsFree } from "../standsFree";
 import type { ClearZone } from "../types";
 import { WORLD } from "./config";
 import { CHIMES, MUSIC_BOX, buildClearZones } from "./layout";
@@ -213,8 +214,9 @@ export function generateScenery(seed: number = WORLD.seed): SnowScenery {
   // The music box was set out long after the snow fell: whatever stood in its way is taken out
   // afterwards, so every other tree and drift stays exactly where it always was.
   const music = leavesRoomForMusic(MUSIC_BOX, CHIMES);
+  const free = standsFree("snow");
   return {
-    trees: trees.filter((t) => music.big(TREE_CROWNS[t.kind])(t)),
+    trees: trees.filter((t) => music.big(TREE_CROWNS[t.kind])(t) && free(t)),
     crystals: crystals.filter(music.small),
     rocks: rocks.filter((r) => (r.solid ? music.big(1)(r) : music.small(r))),
     mounds: mounds.filter(music.big(1)),

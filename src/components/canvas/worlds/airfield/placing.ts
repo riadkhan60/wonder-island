@@ -5,6 +5,8 @@
  */
 import * as THREE from "three";
 import { getScenery, TREE_KINDS, type Growing, type RockInstance, type TreeInstance, type TreeKind, type TuftInstance } from "@/game/world/airfield/scenery";
+import { terrainHeight } from "@/game/world/airfield/terrain";
+import { settle } from "../../lib/settle";
 import { BUSHES, FLOWERS, LEAVES, ROCKS, TUFTS } from "./palette";
 
 const [rockLight, rockDark] = [new THREE.Color(ROCKS.light), new THREE.Color(ROCKS.dark)];
@@ -32,6 +34,7 @@ export function placeTree(tree: TreeInstance, object: THREE.Object3D, color: THR
 export function placeBush(bush: Growing, object: THREE.Object3D, color: THREE.Color, index: number): void {
   stand(bush, object);
   color.set(BUSHES[index % BUSHES.length]);
+  settle(object, terrainHeight, 0.85 * bush.scale);
 }
 
 export function placeRock(rock: RockInstance, object: THREE.Object3D, color: THREE.Color, index: number): void {

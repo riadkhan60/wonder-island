@@ -3,8 +3,10 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { getScenery, type PeakTreeInstance } from "@/game/world/peaks/scenery";
+import { terrainHeight } from "@/game/world/peaks/terrain";
 import { Instanced } from "../../lib/Instanced";
 import { sceneryMaterial } from "../../lib/materials";
+import { settle } from "../../lib/settle";
 import { buildBirch, buildFir, buildSpruce } from "./models";
 import { NEEDLES } from "./palette";
 
@@ -33,6 +35,7 @@ function placeTree(tree: PeakTreeInstance, object: THREE.Object3D, color: THREE.
   object.scale.set(tree.scale, tree.scale * stretch, tree.scale);
   const greens = tints[tree.kind];
   color.copy(greens[tree.tint % greens.length]);
+  settle(object, terrainHeight, 0.3 * tree.scale);
 }
 
 /** The mountain's woods: firs and spruces, snowy higher up, and birches lower down, each look drawn in a single call. */

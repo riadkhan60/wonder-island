@@ -12,9 +12,11 @@ import {
   type SmallPlantInstance,
   type WaterLilyInstance,
 } from "@/game/world/jungle/scenery";
+import { terrainHeight } from "@/game/world/jungle/terrain";
 import { Instanced } from "../../lib/Instanced";
 import { sceneryMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
+import { settle } from "../../lib/settle";
 import { buildBush, buildFern, buildFlower, buildLeafClump, buildLilyFlower, buildLilyPad, buildReeds, buildRock } from "./models";
 import { BUSHES, FERNS, FLOWERS, ROCK } from "./palette";
 
@@ -29,6 +31,7 @@ function placeBush(bush: BushInstance, object: THREE.Object3D, color: THREE.Colo
   object.rotation.y = bush.yaw;
   object.scale.setScalar(bush.scale);
   color.copy(bushTints[bush.tint % bushTints.length]);
+  settle(object, terrainHeight, 0.85 * bush.scale);
 }
 
 function placeFern(fern: SmallPlantInstance, object: THREE.Object3D, color: THREE.Color, index: number) {

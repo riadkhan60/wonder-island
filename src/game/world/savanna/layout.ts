@@ -235,7 +235,7 @@ export const TERMITE_TOWERS: readonly TowerSpec[] = [
 const TOWERS_MIDDLE: Point2 = { x: -50, z: -14 };
 
 /** A ring of flat-topped acacia trees, north of the trail to Gigi, who likes the leaves at the very top. */
-export const GROVE = { x: 2, z: -50, radius: 3.4, trees: 5, turn: 0.47 } as const;
+export const GROVE = { x: 2, z: -50, radius: 3.4, trees: 5, turn: 0.94 } as const;
 
 export interface GrassClumpSpec extends Point3 {
   id: string;
@@ -333,7 +333,7 @@ const spot = (id: string, x: number, z: number, hint: string) => jobSpot(terrain
 /** Six dry drinking pools. Milo pours water in, and a thirsty bird comes for a drink. */
 export const DRINKING_POOLS: readonly JobSpotSpec[] = [
   spot("savanna-pool-towers", -52, -8, "Next to the termite towers."),
-  spot("savanna-pool-acacias", 8.9, -51.1, "Beside the ring of acacia trees."),
+  spot("savanna-pool-acacias", 9.3, -51.1, "Beside the ring of acacia trees."),
   spot("savanna-pool-mika", -40, -6, "Near Mika."),
   spot("savanna-pool-baobab", -14, 13, "Near the big baobab tree."),
   spot("savanna-pool-zara", 40, 30, "Near Zara."),

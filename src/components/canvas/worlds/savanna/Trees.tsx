@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { getScenery, type SavannaTreeInstance, type TreeKind } from "@/game/world/savanna/scenery";
+import { TREE_TRUNK, getScenery, type SavannaTreeInstance, type TreeKind } from "@/game/world/savanna/scenery";
+import { terrainHeight } from "@/game/world/savanna/terrain";
 import { Instanced } from "../../lib/Instanced";
 import { sceneryMaterial } from "../../lib/materials";
+import { settle } from "../../lib/settle";
 import { buildTree } from "./models";
 import { TREES } from "./palette";
 
@@ -15,6 +17,7 @@ function placeTree(tree: SavannaTreeInstance, object: THREE.Object3D, color: THR
   object.rotation.y = tree.yaw;
   object.scale.setScalar(tree.scale);
   color.copy(crownTints[tree.tint % crownTints.length]);
+  settle(object, terrainHeight, TREE_TRUNK[tree.kind] * 1.25 * tree.scale);
 }
 
 const KINDS: readonly TreeKind[] = ["acacia", "baobab", "palm"];

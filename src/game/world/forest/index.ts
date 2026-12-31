@@ -1,5 +1,6 @@
 /** Rainbow Forest, the first world: a green island with a river, a duck pond and two hills. */
 import type { WorldDef } from "../types";
+import { looking } from "../looking";
 import { WORLD } from "./config";
 import { BALLOON, BOUNCE_MUSHROOMS, BRIDGES, CHIMES, DUCKLINGS, FLOWER_BEDS, GEMS, HOME, MUSIC_BOX, NPCS, SIGNPOST, STARS, STUMPS } from "./layout";
 import { SPAWN } from "./sites";
@@ -11,7 +12,8 @@ export const FOREST: WorldDef = {
   unlockStars: 0,
   config: WORLD,
   ground: "grass",
-  spawn: SPAWN,
+  // Towards Dottie.
+  spawn: looking(SPAWN, 10),
   terrainHeight,
   pathDistance,
   coastRadius,

@@ -490,7 +490,7 @@ export function buildKitchenGarden(): Geo {
       for (let j = 0; j < rows; j++) {
         const px = x - halfX + ((i + 0.5) * halfX * 2) / cols + randRange(rng, -0.05, 0.05);
         const pz = z - halfZ + ((j + 0.5) * halfZ * 2) / rows;
-        if (kind === "cabbage") grown.push(part(ball(0.23, 0), "#a5d58b", { p: [px, 0.24, pz], s: [1, 0.8, 1] }), part(cylinder(0.34, 0.12, 0.15, 6, true), "#74ad63", { p: [px, 0.15, pz] }));
+        if (kind === "cabbage") grown.push(part(ball(0.23, 0), "#a5d58b", { p: [px, 0.24, pz], s: [1, 0.8, 1] }), part(cone(0.34, 0.24, 6), "#74ad63", { p: [px, 0.105, pz], r: [Math.PI, 0, 0] }));
         else if (kind === "carrot") grown.push(part(cone(0.09, 0.16, 6), FRUIT.pumpkin, { p: [px, 0.13, pz], r: [Math.PI, 0, 0] }), part(cone(0.13, 0.42, 5), "#6faa4f", { p: [px, 0.36, pz], r: [Math.PI, 0, 0] }));
         else if (kind === "lettuce") grown.push(part(cone(0.3, 0.26, 7), "#93c45a", { p: [px, 0.2, pz], r: [Math.PI, 0, 0] }), part(cone(0.17, 0.2, 5), "#c9e88f", { p: [px, 0.3, pz] }));
         else grown.push(part(ball(0.2, 0), "#5f9a4f", { p: [px, 0.16, pz], s: [1, 0.7, 1] }), part(ball(0.06, 0), FRUIT.apple, { p: [px + 0.1, 0.2, pz + 0.14] }));

@@ -7,7 +7,7 @@ import { CAMERA, PLAYER, viewAngle } from "@/game/config/player";
 import { angleDelta, clamp, dampAngle, expDamp, lerp } from "@/game/core/math";
 import { input } from "@/game/input/input";
 import { aboveGround, beginGlide, followDistance, glideOn, orbit, type Glide, type Shot } from "@/game/logic/cameraGlide";
-import { FOLLOW, comesHome, heightToFollow, looksOver, looksUp } from "@/game/logic/followShot";
+import { FOLLOW, comesHome, heightToFollow, looksOver, looksUp, settlesTo } from "@/game/logic/followShot";
 import { createMenuShot, menuShot } from "@/game/logic/menuShot";
 import { MINIGAMES, layoutStage, stageShape } from "@/game/logic/minigames";
 import { frameStage, STAGE_PITCH, stageReach, type StageFrame, type StageFrameInput } from "@/game/logic/stageShot";
@@ -166,6 +166,12 @@ export function CameraRig() {
       }
       r.yawTarget += turnKeys * CAMERA.keyRotateSpeed * dt - input.cameraDragX * CAMERA.dragSensitivity;
       cam.pitch = clamp(cam.pitch + input.cameraDragY * CAMERA.dragSensitivity, CAMERA.minPitch, CAMERA.maxPitch);
+      if (input.cameraDragY !== 0) cam.firstLook = false;
+      if (cam.firstLook && Math.hypot(view.x - world.spawn.x, view.z - world.spawn.z) > FOLLOW.leavesFirstLook) {
+        const usual = world.cameraPitch ?? CAMERA.pitch;
+        cam.pitch = settlesTo(cam.pitch, usual, dt);
+        cam.firstLook = cam.pitch !== usual;
+      }
       cam.distance = clamp(cam.distance * (1 + input.cameraZoom * 0.0012), cam.range.least, cam.range.most);
 
       // Swing gently round behind Milo while he walks, so one thumb is enough to explore.

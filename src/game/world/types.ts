@@ -844,6 +844,12 @@ export interface WorldDef {
    * the stars and the Earth are in the picture.
    */
   cameraPitch?: number;
+  /**
+   * The same for the first moments only: how far down it looks until Milo has
+   * walked a few metres, where the best of the island is so high up that the
+   * usual view cuts it off.
+   */
+  firstLook?: number;
   /** How far behind Milo the camera is. Left out where it is as on every island. */
   cameraRange?: CameraRange;
   stars: readonly StarSpec[];

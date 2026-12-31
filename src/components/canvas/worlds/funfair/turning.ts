@@ -103,10 +103,10 @@ export function buildCabin(): Built {
   const solid = [
     tinted(turned([[radius * 0.62, floor - 0.12], [radius * 0.86, floor + 0.02], [radius, floor + 0.26], [radius, rim]], 12), "#ffffff"),
     part(turned([[radius - 0.05, rim], [radius - 0.06, floor + 0.24], [radius * 0.6, floor], [0, floor]], 12), CLOTH.inside),
-    part(ring(radius - 0.07, radius + 0.05, 0.08, 12), CREAM, { p: [0, rim + 0.05, 0] }),
+    part(ring(radius - 0.07, radius + 0.05, 0.08, 12), CREAM, { p: [0, rim + 0.03, 0] }),
     part(ring(radius * 0.99, radius + 0.025, 0.1, 12), CREAM, { p: [0, floor + 0.32, 0] }),
     part(cylinder(0.1, 0.32, 0.1, 10), WOOD.deep, { p: [0, floor - 0.13, 0] }),
-    tinted(turned([[radius + 0.12, eaves], [radius * 0.6, eaves + 0.17], [0.12, eaves + 0.34]], 12), "#ffffff"),
+    tinted(turned([[radius + 0.12, eaves], [radius * 0.6, eaves + 0.17], [0.045, eaves + 0.34]], 12), "#ffffff"),
     part(at(turned([[0.1, eaves + 0.3], [radius * 0.6, eaves + 0.14], [radius + 0.1, eaves - 0.02]], 12), {}), CLOTH.inside),
     part(cylinder(0.05, 0.05, 0.12, 6), GOLD, { p: [0, -0.02, 0] }),
     part(torus(0.07, 0.03, 8, 4), GOLD, { p: [0, 0.01, 0], r: [0, Math.PI / 2, 0] }),

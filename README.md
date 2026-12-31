@@ -463,6 +463,9 @@ In every world:
 - **Little ones to find.** The friend who misses them says where the first one is hiding and looks
   that way, and one who is hiding peeps softly when Milo is near. When all of them are back they run
   to their grown-up during the thank-you, where the picture shows them.
+- **A place for every game.** In the first nine worlds a sewn rug lies by each friend who has a
+  game, and little pennants fly at its far side, so that it can be seen from afar that something is
+  played there. From Breezy Peaks on the games are played out on the island itself.
 - **Hidden gems** that float a little above the ground, with no beam of light to give them away. The
   sticker book has a clue for each one ("Behind the igloo.", "Beside the little rowboat.") and reads
   it aloud when it is pressed.
@@ -576,9 +579,10 @@ In every world:
 
 ### Dino Valley
 
-- **A bigger island**, with about twice the ground of each of the others: a river and a lake,
-  giant ferns, a stone arch, a lookout hill, giant spotted eggs, Milo's egg house, flying
-  pterosaurs, and Bubble Mountain, which blows big soap-like bubbles into the sky.
+- **A bigger island**, with about twice the ground of each of the others: a river and a lake, giant
+  ferns, a stone arch, a lookout hill, giant spotted eggs, Milo's egg house, flying pterosaurs, and
+  Bubble Mountain, which blows big soap-like bubbles into the sky. Three-toed footprints lead along
+  its trails, away from the egg house, and little gardens of ferns and flowers grow beside them.
 - **Twenty stars**, among them one in the middle of the lake that Milo reaches by hopping along
   stepping stones, one above the tallest of four stone pillars, one under the stone arch, and four
   high above bubble fountains: warm springs whose bubbles float Milo gently upwards, the last of
@@ -600,10 +604,10 @@ In every world:
 
 - **A bigger island still**, with about two and a half times the ground of each of the first four
   worlds and a quarter more than Dino Valley: golden grass, a river with two wooden bridges, a
-  watering hole with stepping stones, Table Rock (a great flat-topped rock with a trail up to a
-  ledge), rock steps to hop up, termite towers, a ring of flat-topped acacias, grass taller than
-  Milo, a big old baobab, fan palms, Ellie's mud pool, Milo's grass hut and bright birds circling
-  overhead.
+  watering hole with stepping stones, Table Rock (a great flat-topped rock whose sides are steps of
+  red stone, with gaps where the trails go up), rock steps to hop up, termite towers, a ring of
+  flat-topped acacias, grass taller than Milo, a big old baobab, fan palms, Ellie's mud pool, Milo's
+  grass hut and bright birds circling overhead.
 - **Twenty stars**, among them one in the middle of the watering hole that Milo reaches by hopping
   along the stones, one half-way up Table Rock, one in the tall grass, one above the tallest rock
   step, and four high above big drums that bounce Milo up, one of them on top of Table Rock.
@@ -683,17 +687,17 @@ In every world:
 
 ### Sparkle Reef
 
-- **A coral reef at the bottom of a warm, clear sea**, as big as Jungle Falls and the moon, its
-  sand sloping away into deep blue water all round. A sunken ship lies in the middle, with a
-  gangplank up to its deck, a mast with a lookout's basket and a tattered sail, and the wheel on
-  its stern deck. Elsewhere lie a treasure chest heaped with gold beside an old brass diving
-  helmet, and a big anchor stuck in the sand. A kelp forest grows in the west, four table corals
-  stand like steps, a giant clam holds a pearl, a stone arch spans the trail, hoops of woven sea
-  grass hang over it, and there are brain corals, a garden of giant anemones, Opal's den of
-  stones, Della's chequered finish flag and Simon's nursery. Shoals of little fish swim about, rays
-  glide round the edge, jellyfish drift high in the west, a whale passes far out in the blue, and
-  shafts of sunlight slant down through the water. Milo's house is a little sunshine-yellow
-  submarine with a periscope.
+- **A coral reef at the bottom of a warm, clear sea**, as big as Jungle Falls and the moon, its sand
+  sloping away into deep blue water all round. A sunken ship lies in the middle, with a gangplank up
+  to its deck, a mast with a lookout's basket and a tattered sail, and the wheel on its stern deck.
+  Elsewhere lie a treasure chest heaped with gold beside an old brass diving helmet, and a big
+  anchor stuck in the sand. A kelp forest grows in the west, four table corals stand like steps, a
+  giant clam holds a pearl, a stone arch spans the trail, hoops of woven sea grass hang over it, and
+  there are brain corals, a garden of giant anemones, Opal's den of stones, Della's chequered finish
+  flag and Simon's nursery. Shoals of little fish swim about, rays glide round the edge, jellyfish
+  drift high in the west, a whale passes far out in the blue, and shafts of sunlight slant down
+  through the water. Nearly every coral has a little garden of smaller ones round it, on sand of its
+  own color. Milo's house is a little sunshine-yellow submarine with a periscope.
 - **Milo swims.** He wears a bubble helmet, so he never needs to come up for air. Holding the
   jump button paddles him up through the water, and letting go lets him sink slowly back to the
   sand; there the button is called Swim up, with bubbles beside its arrow. He can swim up high

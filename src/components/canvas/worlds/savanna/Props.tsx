@@ -10,6 +10,7 @@ import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, Step } from "../../world/Climbables";
 import { buildBaobab, buildDrum, buildHoleStone, buildHut, buildMudPool, buildRockPile, buildTermiteTower, HUT_HEIGHT, HUT_WALL } from "./models";
 import { BRIDGE_KNOBS, TREES } from "./palette";
+import { buildTableStone } from "./tableRock";
 
 /** Plain planks, with a knob in the colour of one of the five savanna friends on every post. */
 const SAVANNA_BRIDGE: BridgeColors = {
@@ -42,6 +43,13 @@ function BigBaobab() {
       <CylinderCollider args={[trunkHeight / 2, BAOBAB.trunkRadius]} position={[0, trunkHeight / 2 - 0.3, 0]} />
     </RigidBody>
   );
+}
+
+/** The stone on the slopes of Table Rock. Milo walks on the ground just under it. */
+function TableStone() {
+  const geometry = useMemo(() => buildTableStone(), []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} material={propMaterial} receiveShadow />;
 }
 
 /** Ellie's mud pool is soft: Milo and the calves walk right in. */
@@ -91,6 +99,7 @@ export function SavannaProps() {
       <GrassHut />
       <BigBaobab />
       <MudPool />
+      <TableStone />
       <TermiteTowers />
     </>
   );

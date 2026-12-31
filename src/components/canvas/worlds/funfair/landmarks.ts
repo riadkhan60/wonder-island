@@ -169,7 +169,7 @@ export function buildCarouselStand(): Built {
     };
     const [inner, outer] = [CAROUSEL_KERB - 0.1, CAROUSEL_KERB + 0.1];
     const loop = (k: number) => [point(k, inner, -0.06), point(k, inner, 0.1), point(k, outer, 0.1), point(k, outer, -0.06)];
-    return paint(skin([loop(i), loop(i + 1)]), i % 2 ? PAINT.rose : CREAM);
+    return paint(skin([loop(i), loop(i + 1)], true), i % 2 ? PAINT.rose : CREAM);
   });
   return built([part(cylinder(4.55, 4.7, 0.5, 32), WOOD.deep, { p: [0, -0.09, 0] }), ...kerb]);
 }

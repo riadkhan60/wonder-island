@@ -1,5 +1,6 @@
 /** Snowflake Hills, the second world: a snowy island with a frozen lake and two hills. */
 import type { WorldDef } from "../types";
+import { looking } from "../looking";
 import { WORLD } from "./config";
 import { BALLOON, CHICKS, CHIMES, GEMS, HOME, ICE_LANTERNS, ICE_STEPS, MUSIC_BOX, NPCS, SIGNPOST, SNOW_TUBES, STARS } from "./layout";
 import { SPAWN } from "./sites";
@@ -11,7 +12,8 @@ export const SNOW: WorldDef = {
   unlockStars: 5,
   config: WORLD,
   ground: "snow",
-  spawn: SPAWN,
+  // Towards Penny.
+  spawn: looking(SPAWN, -20),
   terrainHeight,
   pathDistance,
   coastRadius,

@@ -58,6 +58,7 @@ export function buildBoat(): Geo {
     paint(skin(outside, true), "#ffffff", 1),
     paint(skin([middle, stern], true), "#ffffff", 1),
     paint(skin(inside), PLANKS.light),
+    paint(skin([inside[0].map((p): Vec3 => [0, p[1], p[2]]), inside[0]]), PLANKS.light),
     ...rim(1),
     ...rim(-1),
     paint(rod(stern[0], stern[stern.length - 1], 0.055, 6), PAINT.cream),

@@ -281,8 +281,21 @@ describe("a little crater pressed into the dust", () => {
   const craterlet = buildCraterlet();
   const all = corners(craterlet);
 
-  it("is a ring, not a lid: the dust inside it is the moon's own ground", () => {
-    expect(Math.min(...all.map(out))).toBeGreaterThan(0.45);
+  it("has a flat floor inside, a hair above the dust and clearly darker than its rim", () => {
+    const { position, color } = craterlet.attributes;
+    const light = (i: number) => color.getX(i) + color.getY(i) + color.getZ(i);
+    const floor: number[] = [];
+    const rim: number[] = [];
+    for (let i = 0; i < position.count; i++) {
+      const far = Math.hypot(position.getX(i), position.getZ(i));
+      if (far < 0.8) {
+        floor.push(light(i));
+        expect(position.getY(i)).toBeGreaterThan(0.015);
+        expect(position.getY(i)).toBeLessThan(0.05);
+      } else if (far < 1.1) rim.push(light(i));
+    }
+    expect(Math.min(...all.map(out))).toBeLessThan(0.01);
+    expect(Math.max(...floor)).toBeLessThan(Math.min(...rim) * 0.6);
     expect(reach(craterlet)).toBeLessThan(1.6);
   });
 
@@ -296,8 +309,8 @@ describe("a little crater pressed into the dust", () => {
     }
   });
 
-  it("goes down into the ground on both sides of its rim, so it never floats on a gentle slope", () => {
-    const edges = all.filter((p) => out(p) > 1.4 || out(p) < 0.62);
+  it("goes down into the ground all round, so it never floats", () => {
+    const edges = all.filter((p) => out(p) > 1.4);
     expect(edges.length).toBeGreaterThan(0);
     for (const p of edges) expect(p.y).toBeLessThan(-0.15);
     expect(traitsOf(craterlet).tinted).toBe(0);

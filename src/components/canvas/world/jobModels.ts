@@ -16,7 +16,7 @@
  * is one geometry, so the six places of a world cost three draw calls.
  */
 import * as THREE from "three";
-import type { JobKind, JobSpec } from "@/game/world/types";
+import type { JobKind, JobSpec, JobSpotSpec } from "@/game/world/types";
 import {
   at,
   ball,
@@ -44,6 +44,7 @@ import {
   type Triangle,
   type Vec3,
 } from "../lib/geometry";
+import { layOn } from "../lib/settle";
 import { GEM_RAINBOW } from "../lib/palette";
 import { pumpkinParts } from "../lib/pumpkin";
 import { TRACK } from "../worlds/canyon/palette";
@@ -79,6 +80,20 @@ export const JOB_REACH = 2.3;
  */
 export function placeTurn(job: JobSpec, index: number): number {
   return job.breeze ?? job.spots[index].turn ?? index * 2.4 + 0.6;
+}
+
+/** What lies flat on the ground: on a gentle slope one side of it would be under the grass if it did not lean. */
+const LIES: readonly JobKind[] = ["water", "build", "plant", "dig", "fill", "wake"];
+/** How far from its middle such a thing reaches. */
+export const LIES_WIDE = 0.9;
+
+/** How the thing at a job's place stands: upright and turned as it is, or, if it lies flat, leaning as the ground leans. */
+export function stanceOf(kind: JobKind, spot: JobSpotSpec, turn: number, ground: (x: number, z: number) => number): THREE.Quaternion {
+  const stance = new THREE.Object3D();
+  stance.position.set(spot.x, spot.y, spot.z);
+  if (LIES.includes(kind)) layOn(stance, ground, LIES_WIDE, turn);
+  else stance.rotation.y = turn;
+  return stance.quaternion;
 }
 
 /**
@@ -166,7 +181,7 @@ const shade = new THREE.Color();
 
 /** A flower's colour once it has gone thirsty: paler, and browner. */
 function faded(hex: string): string {
-  return `#${shade.set(hex).lerp(DRY, 0.5).getHexString()}`;
+  return `#${shade.set(hex).lerp(DRY, 0.32).getHexString()}`;
 }
 
 /** A round bed of earth with a ring of pale stones round it. */
@@ -189,7 +204,7 @@ function bed(radius: number, earth: string, stones: readonly string[]): THREE.Bu
 function flowerBed(): JobModels {
   const base = merge(bed(0.86, SOIL, ["#d9d0c2", "#c4b8a6"]));
 
-  // Before: the earth dry and cracked, every stem bent over, its flower hanging its head, the leaves gone yellow.
+  // Before: the earth dry and cracked, every stem bent over near its top, its flower hanging its head, the leaves gone yellow.
   const wilted: THREE.BufferGeometry[] = [part(cylinder(0.76, 0.78, 0.03, 14), "#b48f63", { p: [0, 0.08, 0] })];
   for (let k = 0; k < 6; k++) {
     const angle = (k / 6) * Math.PI * 2 + 0.5;
@@ -201,17 +216,17 @@ function flowerBed(): JobModels {
     const away = Math.atan2(z, x) + (i === 0 ? 0.8 : 0);
     const dx = Math.cos(away);
     const dz = Math.sin(away);
-    const knee: Vec3 = [x + dx * 0.05, tall * 0.5, z + dz * 0.05];
-    const tip: Vec3 = [x + dx * 0.27, tall * 0.42, z + dz * 0.27];
+    const knee: Vec3 = [x + dx * 0.04, tall * 0.84, z + dz * 0.04];
+    const tip: Vec3 = [x + dx * 0.21, tall * 0.76, z + dz * 0.21];
     const dry = faded(petal);
     wilted.push(paint(rod([x, 0.04, z], knee, 0.026, 4), "#9c9a5a"));
     wilted.push(paint(rod(knee, tip, 0.024, 4), "#9c9a5a"));
     // A shut flower hanging from the tip, with a limp petal on either side.
-    wilted.push(part(ball(0.085, 0), dry, { p: [tip[0], tip[1] - 0.07, tip[2]], s: [0.85, 1.25, 0.85] }));
+    wilted.push(part(ball(0.13, 0), dry, { p: [tip[0], tip[1] - 0.1, tip[2]], s: [0.85, 1.2, 0.85] }));
     for (const side of [-1, 1]) {
-      wilted.push(part(ball(0.07, 0), dry, { p: [tip[0] - dz * side * 0.075, tip[1] - 0.1, tip[2] + dx * side * 0.075], s: [0.5, 1.3, 0.5] }));
+      wilted.push(part(ball(0.105, 0), dry, { p: [tip[0] - dz * side * 0.115, tip[1] - 0.15, tip[2] + dx * side * 0.115], s: [0.55, 1.3, 0.55] }));
     }
-    wilted.push(part(ball(0.085, 0), "#b6a865", { p: [x - dz * 0.09, 0.11, z + dx * 0.09], r: [0, away, -0.4], s: [1.4, 0.25, 0.6] }));
+    wilted.push(part(ball(0.085, 0), "#b6a865", { p: [x - dz * 0.11, 0.15, z + dx * 0.11], r: [0, away, -0.4], s: [1.7, 0.25, 0.95] }));
   });
 
   // After: every stem straight, with an open flower on top.

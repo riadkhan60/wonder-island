@@ -17,7 +17,9 @@ import {
   KITE,
   NEW_DOOR,
   placeColour,
+  LIES_WIDE,
   placeTurn,
+  stanceOf,
   POOL,
   RACE_FLAG,
   SEEDLING,
@@ -1555,5 +1557,25 @@ describe("the seedlings of the garden", () => {
 
   it("stop Milo nowhere: he brushes past them", () => {
     expect(JOB_SOLIDS.prop).toBeNull();
+  });
+});
+
+describe("how the things at the places of a job stand", () => {
+  it("lets what lies flat lean with its ground, so that no side of it is buried, on every island", () => {
+    let leaning = 0;
+    for (const world of WORLD_IDS.map(getWorld)) {
+      const { kind, spots } = world.job;
+      spots.forEach((spot, i) => {
+        const stance = stanceOf(kind, spot, placeTurn(world.job, i), world.terrainHeight);
+        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(stance);
+        if (!["water", "build", "plant", "dig", "fill", "wake"].includes(kind)) return expect(up.y, spot.id).toBeCloseTo(1, 9);
+        if (up.y < 0.999) leaning++;
+        for (let angle = 0; angle < 6; angle += 0.5) {
+          const rim = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle)).multiplyScalar(LIES_WIDE).applyQuaternion(stance);
+          expect(world.terrainHeight(spot.x + rim.x, spot.z + rim.z) - spot.y - rim.y, spot.id).toBeLessThan(0.1);
+        }
+      });
+    }
+    expect(leaning).toBeGreaterThan(5);
   });
 });

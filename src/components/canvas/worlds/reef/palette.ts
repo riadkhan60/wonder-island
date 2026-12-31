@@ -57,6 +57,9 @@ export const WATER = {
 /** The colours a coral can wear: rose, amber, lilac, teal and lime. None is the red of a baby seahorse. */
 export const CORALS = ["#fb6fc0", "#ffb83a", "#b98cf2", "#3fd0c0", "#9bdc4a"] as const;
 
+/** The sand of a little garden, one for each colour of its corals: moss and tiny things grow on it. Never the pink of a trail. */
+export const GARDEN_SAND = ["#cfa8ee", "#ffd079", "#c3a6f0", "#8fdcc8", "#b9dc84"] as const;
+
 export const KELP = { blade: "#4fae4a", bladeLight: "#8fd45e", stalk: "#3f8f4a" } as const;
 
 /** The colours of the shells and starfish that lie on the sand. */

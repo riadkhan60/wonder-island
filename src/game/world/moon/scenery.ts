@@ -9,6 +9,7 @@ import { smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import { coversMat } from "../matView";
+import { openGround } from "../openGround";
 import type { ClearZone } from "../types";
 import { WORLD } from "./config";
 import {
@@ -262,9 +263,23 @@ function generateRocks(rng: Rng, zones: readonly ClearZone[], spires: readonly S
   return rocks;
 }
 
-function generateCraterlets(rng: Rng, zones: readonly ClearZone[], obstacles: readonly (Spot & { scale: number })[]): CraterletInstance[] {
+/** So many little craters are dealt out all over the plain first, and so many in all once the bare stretches have theirs. */
+const CRATERLETS = { first: 60, all: 90 } as const;
+/** A stretch is bare where nothing stands or lies so near, in metres. */
+const BARE = 4;
+
+function generateCraterlets(rng: Rng, seed: number, zones: readonly ClearZone[], obstacles: readonly (Spot & { scale: number })[]): CraterletInstance[] {
   const craterlets: CraterletInstance[] = [];
-  for (let attempt = 0; attempt < 12000 && craterlets.length < 60; attempt++) {
+  addCraterlets(craterlets, CRATERLETS.first, 12000, rng, zones, obstacles, 0);
+  // With a dealer of their own, so that everything that is dealt out later stays where it was.
+  const later = createRng(seed + 61);
+  addCraterlets(craterlets, CRATERLETS.all, 6000, later, zones, obstacles, BARE);
+  addCraterlets(craterlets, CRATERLETS.all, 6000, later, zones, obstacles, 0);
+  return craterlets;
+}
+
+function addCraterlets(craterlets: CraterletInstance[], count: number, attempts: number, rng: Rng, zones: readonly ClearZone[], obstacles: readonly (Spot & { scale: number })[], bare: number): void {
+  for (let attempt = 0; attempt < attempts && craterlets.length < count; attempt++) {
     const { x, z } = randomPoint(rng);
     // Many small ones and a few wide ones, like the real moon.
     const scale = 0.6 + rng() * rng();
@@ -276,11 +291,10 @@ function generateCraterlets(rng: Rng, zones: readonly ClearZone[], obstacles: re
     if (craterDistance(x, z) < BIG_CRATER.footRadius + scale || poolDistance(x, z) < POOL.radius + POOL.bank + scale) continue;
     if (CRATERS.some((c) => apart(c, { x, z }) < c.radius * CRATER_SKIRT + scale)) continue;
     if (!clearOfThings(x, z)) continue;
-    if (craterlets.some((c) => apart(c, { x, z }) < c.scale + scale + 0.9)) continue;
-    if (obstacles.some((o) => apart(o, { x, z }) < o.scale + scale + 0.4)) continue;
+    if (craterlets.some((c) => apart(c, { x, z }) < c.scale + scale + Math.max(bare, 0.9))) continue;
+    if (obstacles.some((o) => apart(o, { x, z }) < o.scale + scale + Math.max(bare, 0.4))) continue;
     craterlets.push({ x, y, z, yaw: rng() * Math.PI * 2, scale });
   }
-  return craterlets;
 }
 
 function generateSprouts(rng: Rng): SproutInstance[] {
@@ -318,10 +332,12 @@ export function generateScenery(seed: number = WORLD.seed): MoonScenery {
   const zones = buildClearZones();
   const spires = generateSpires(rng, seed, zones);
   const rocks = generateRocks(rng, zones, spires);
-  const craterlets = generateCraterlets(rng, zones, [...spires, ...rocks.filter((r) => r.solid)]);
+  const craterlets = generateCraterlets(rng, seed, zones, [...spires, ...rocks.filter((r) => r.solid)]);
   const sprouts = generateSprouts(rng);
   const poolStars = generatePoolStars(rng);
-  return { spires, rocks, craterlets, sprouts, poolStars };
+  // Bridges, helping jobs and little ones came later than the plants; none grows through them, or through a big rock.
+  const open = openGround({ rocks, jobs: LAUNCH_PADS, littleOnes: MICE });
+  return { spires, rocks, craterlets, sprouts: sprouts.filter(open(0.2)), poolStars };
 }
 
 let sharedScenery: MoonScenery | null = null;

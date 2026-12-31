@@ -8,6 +8,7 @@
 import { fbm2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import { leavesRoomForMusic } from "../music";
+import { standsFree } from "../standsFree";
 import { nearestOnTrack, poseAt } from "../track";
 import type { ClearZone } from "../types";
 import { WORLD } from "./config";
@@ -277,7 +278,7 @@ export function generateScenery(seed: number = WORLD.seed): AirfieldScenery {
   const tufts = growSmall(rng, seed, placed, 260, 5, 0.8, TUFT_TINTS);
   const flowers = growSmall(rng, seed, placed, 170, 17, 0.55, FLOWER_TINTS);
   const music = leavesRoomForMusic(MUSIC_BOX, CHIMES);
-  return { trees, bushes, rocks, tufts: tufts.filter(music.small), flowers: flowers.filter(music.small) };
+  return { trees: trees.filter(standsFree("airfield")), bushes, rocks, tufts: tufts.filter(music.small), flowers: flowers.filter(music.small) };
 }
 
 let sharedScenery: AirfieldScenery | null = null;

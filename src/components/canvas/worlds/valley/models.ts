@@ -5,6 +5,7 @@
  * React; the components beside this file put the models into the world.
  */
 import * as THREE from "three";
+import { valueNoise2D } from "@/game/core/noise";
 import { createRng } from "@/game/core/rng";
 import { WORLD } from "@/game/world/valley/config";
 import type { ArchSpec } from "@/game/world/valley/layout";
@@ -24,11 +25,12 @@ import {
   part,
   rod,
   sheet,
+  softBox,
   swayByHeight,
   torus,
+  type Triangle,
   turned,
   twoSided,
-  type Triangle,
   type Vec3,
 } from "../../lib/geometry";
 import { ARCH, EGG_HOUSE, FERN, FLOWER, FOUNTAIN, GIANT_EGG, GIANT_FERN, LAKE_STONE, LILY, NEST, PILLAR, REEDS, TRUNKS } from "./palette";
@@ -664,46 +666,45 @@ export function buildNest(radius: number): THREE.BufferGeometry {
   return merge(parts);
 }
 
-/** One lumpy stone of the arch: a ball with dents, `size` wide, high and deep. */
+/** One stone of the arch: a flat block with soft edges and a dent here and there, `size` from its middle to its sides, turned a little. */
 function archStone(size: Vec3, centre: Vec3, seed: number): THREE.BufferGeometry {
-  const geometry = ball(1, 1);
-  const rng = createRng(WORLD.seed + seed);
+  const geometry = softBox(2, 2, 2, 0.36, 1);
   const positions = geometry.attributes.position;
   for (let i = 0; i < positions.count; i++) {
-    const bump = 0.94 + rng() * 0.12;
-    positions.setXYZ(i, positions.getX(i) * bump, positions.getY(i) * bump, positions.getZ(i) * bump);
+    const [x, y, z] = [positions.getX(i), positions.getY(i), positions.getZ(i)];
+    // Asked of the place and not of a dealer, so that corners that lie together stay together.
+    const bump = 0.87 + 0.13 * valueNoise2D(x * 1.7 + y * 3.1 + 40, z * 1.7 - y * 2.3 + 40, WORLD.seed + seed);
+    positions.setXYZ(i, x * bump, y, z * bump);
   }
-  return paintGradient(faceted(at(geometry, { p: centre, s: size })), ARCH.stoneDark, ARCH.stone);
+  return paintGradient(faceted(at(geometry, { p: centre, r: [0, ((seed * 7) % 5) * 0.05 - 0.1, 0], s: size })), ARCH.stoneDark, ARCH.stone);
 }
 
 /**
  * A natural stone arch. Its two legs stand at x = -span/2 and +span/2, each
- * three stones high, and five more stones lie across the top. The trail runs
- * under it along z.
+ * four flat stones high, each a little narrower than the one it lies on, and
+ * five more lie across the top under one strip of moss. All reach into their
+ * neighbours. The trail runs under it along z.
  */
 export function buildArch(arch: ArchSpec): THREE.BufferGeometry {
   const half = arch.span / 2;
   const leg = arch.legRadius;
   const top = arch.height;
   const parts: THREE.BufferGeometry[] = [];
+  const layers = 4;
   for (const side of [-1, 1]) {
-    const x = side * half;
-    parts.push(
-      archStone([leg * 1.02, top * 0.235, leg * 1.1], [x, top * 0.14, 0], 11 + side),
-      archStone([leg * 0.94, top * 0.2, leg * 1.0], [x + side * 0.03, top * 0.49, 0.04], 21 + side),
-      archStone([leg * 0.86, top * 0.18, leg * 0.92], [x - side * 0.02, top * 0.8, -0.03], 31 + side),
-    );
+    for (let i = 0; i < layers; i++) {
+      const slim = 1 - i * 0.05;
+      parts.push(archStone([leg * 1.1 * slim, top * 0.165, leg * 1.16 * slim], [side * (half + (i % 2) * 0.05), top * (0.09 + i * 0.27), (i % 2) * 0.06 - 0.03], 11 + i * 3 + side));
+    }
   }
   // The stones across the top rise a little towards the middle.
   const across = 5;
   for (let i = 0; i < across; i++) {
     const t = i / (across - 1);
     const x = (t * 2 - 1) * half;
-    const rise = Math.sin(Math.PI * t);
-    const y = top + 0.36 + rise * 0.5;
-    parts.push(archStone([half * 0.33, 0.5, leg * 0.92], [x, y + 0.02, 0], 41 + i));
-    // Moss grows on top of each.
-    parts.push(paintGradient(at(dome(1, 8, 2), { p: [x + 0.06, y + 0.3, 0.02], s: [half * 0.27, 0.26, leg * 0.74] }), ARCH.mossDark, ARCH.moss));
+    const y = top + 0.47 + Math.sin(Math.PI * t) * 0.38;
+    parts.push(archStone([half * 0.38, 0.42, leg * (1 + (i % 2) * 0.1)], [x, y, 0], 41 + i));
+    parts.push(paintGradient(at(dome(1, 8, 2), { p: [x, y + 0.34, 0.02], s: [half * 0.36, 0.24, leg * 0.8] }), ARCH.mossDark, ARCH.moss));
   }
   return merge(parts);
 }

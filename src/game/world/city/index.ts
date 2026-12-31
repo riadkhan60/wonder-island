@@ -9,6 +9,7 @@
  * train of gears, a loop of wire, a beam of light and a sorting machine.
  */
 import { CITY_GAMES, type WorldDef } from "../types";
+import { looking } from "../looking";
 import { WORLD } from "./config";
 import { BALLOON, BRIDGES, CHIMES, COILS, GEMS, HOME, JOEYS, JOEY_BEDS, MOVERS, MUSIC_BOX, NPCS, ROBOTS, SIGNPOST, STARS, STEPS } from "./layout";
 import { BAY, CIRCUIT, SPAWN } from "./sites";
@@ -20,7 +21,8 @@ export const CITY: WorldDef = {
   unlockStars: 195,
   config: WORLD,
   ground: "grass",
-  spawn: SPAWN,
+  // Towards Kora.
+  spawn: looking(SPAWN, -12),
   terrainHeight,
   pathDistance,
   coastRadius,

@@ -12,9 +12,11 @@ import {
   type ReedInstance,
   type RockInstance,
 } from "@/game/world/forest/scenery";
+import { terrainHeight } from "@/game/world/forest/terrain";
 import { Instanced } from "../../lib/Instanced";
 import { sceneryMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
+import { settle } from "../../lib/settle";
 import { buildBush, buildFlower, buildGrass, buildLilyPad, buildLotus, buildReeds, buildRock, buildToadstool } from "./models";
 import { BUSH, FLOWER, ROCK, TOADSTOOL } from "./palette";
 
@@ -51,6 +53,7 @@ function placeBush(bush: BushInstance, object: THREE.Object3D, color: THREE.Colo
   object.rotation.y = bush.yaw;
   object.scale.setScalar(bush.scale * 1.15);
   color.copy(bushTints[bush.tint % bushTints.length]);
+  settle(object, terrainHeight, 0.85 * bush.scale);
 }
 
 function placeToadstool(mushroom: MushroomInstance, object: THREE.Object3D, color: THREE.Color) {

@@ -40,7 +40,10 @@ describe("putting the town's scenery in its place", () => {
     }
     for (const bush of scenery.bushes) {
       const { object } = placed(placeBush, bush);
-      plain(bush, object);
+      // On a slope a bush stands at the lowest ground under its foot.
+      expect(object.position.y).toBeLessThanOrEqual(bush.y);
+      expect(object.position.y).toBeGreaterThan(bush.y - 0.5);
+      plain({ ...bush, y: object.position.y }, object);
       evenly(object, bush.scale);
     }
     scenery.rocks.forEach((rock, i) => {

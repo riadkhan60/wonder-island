@@ -76,6 +76,15 @@ describe("arriving in a world", () => {
     expect(runtime.camera.pitch).toBeGreaterThanOrEqual(CAMERA.minPitch);
   });
 
+  it("looks up at the summit of Breezy Peaks as Milo lands, and not on the next island", () => {
+    const peaks = getWorld("peaks");
+    placeAtSpawn(peaks);
+    expect(runtime.camera).toMatchObject({ pitch: peaks.firstLook, firstLook: true });
+    expect(runtime.camera.pitch).toBeLessThan(CAMERA.pitch);
+    placeAtSpawn(getWorld("forest"));
+    expect(runtime.camera).toMatchObject({ pitch: CAMERA.pitch, firstLook: false });
+  });
+
   it("goes back to the usual view when Milo flies home from the moon", () => {
     placeAtSpawn(getWorld("moon"));
     placeAtSpawn(getWorld("forest"));

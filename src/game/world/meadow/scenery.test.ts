@@ -30,7 +30,8 @@ describe("meadow scenery", () => {
     const pickle = HOGLETS.find((h) => h.id === "pickle")!;
     for (const seed of SEEDS) {
       const { appleTrees } = generateScenery(seed);
-      expect(appleTrees.length, `seed ${seed}`).toBe(ORCHARD.trees);
+      // Two have made way for a child who comes from the path: the star shows between the others.
+      expect(appleTrees.length, `seed ${seed}`).toBeGreaterThanOrEqual(ORCHARD.trees - 2);
       for (const tree of appleTrees) {
         const away = Math.hypot(tree.x - ORCHARD.x, tree.z - ORCHARD.z);
         expect(Math.abs(away - ORCHARD.radius), `seed ${seed}`).toBeLessThan(0.5);

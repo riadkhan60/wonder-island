@@ -45,6 +45,9 @@ export const GROUND = {
   ledge: "#e9b382",
 } as const;
 
+/** The steps of stone on the slopes of Table Rock: a shade for each in turn, a paler stone here and there, and the edge of a step in shadow. */
+export const TABLE_STONE = { bands: ["#d98d5c", "#e8a878", "#c97b50"], pale: "#f0c294", riser: "#a9603c" } as const;
+
 export const WATER = {
   shallow: "#9fe2cc",
   deep: "#3aa1b4",

@@ -270,9 +270,9 @@ function shipHull(): Reach[] {
 }
 
 function reefSolids(): Reach[] {
-  const { corals, rocks } = reefScenery();
+  const { corals, sisters, rocks } = reefScenery();
   return [
-    ...corals.map((c) => ({ x: c.x, z: c.z, reach: CORAL_SIZE[c.kind].base * c.scale })),
+    ...[...corals, ...sisters].map((c) => ({ x: c.x, z: c.z, reach: CORAL_SIZE[c.kind].base * c.scale })),
     ...rocks.filter((r) => r.solid).map((r) => ({ x: r.x, z: r.z, reach: r.scale })),
     ...[...BRAIN_CORALS, ...ARCH_PILLARS, ...GIANT_ANEMONES, DEN, FINISH_FLAG, ANCHOR, CHEST, HELMET, MAST, NURSERY, ...SINGING_SHELLS].map((thing) => ({
       x: thing.x,
@@ -527,10 +527,10 @@ export function crowns(world: WorldId): Reach[] {
         ...GIANT_CRYSTALS.map((c) => ({ x: c.x, z: c.z, reach: c.radius + GIANT_CRYSTAL_LEAN })),
       ];
     case "reef": {
-      const { corals, kelp } = reefScenery();
+      const { corals, sisters, kelp } = reefScenery();
       return [
         ...kelp.map((k) => ({ x: k.x, z: k.z, reach: KELP_SIZE.reach * k.scale })),
-        ...corals.map((c) => ({ x: c.x, z: c.z, reach: CORAL_SIZE[c.kind].reach * c.scale })),
+        ...[...corals, ...sisters].map((c) => ({ x: c.x, z: c.z, reach: CORAL_SIZE[c.kind].reach * c.scale })),
         ...GIANT_ANEMONES.map((a) => ({ x: a.x, z: a.z, reach: a.radius + ANEMONE_ARMS })),
       ];
     }

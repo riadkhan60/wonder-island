@@ -13,6 +13,7 @@ import { getScenery, TREE_KINDS, type Growing, type RockInstance, type TreeInsta
 import { PATH_HALF, PATHS } from "@/game/world/funfair/sites";
 import { pathDistance, terrainHeight } from "@/game/world/funfair/terrain";
 import type { Point3 } from "@/game/world/types";
+import { settle } from "../../lib/settle";
 import { footLamp, moved, together, type Built } from "./kit";
 import { BUSHES, FLOWERS, LEAVES, ROCKS, TUFTS, type LampTone } from "./palette";
 
@@ -41,6 +42,7 @@ export function placeTree(tree: TreeInstance, object: THREE.Object3D, color: THR
 export function placeBush(bush: Growing, object: THREE.Object3D, color: THREE.Color, index: number): void {
   stand(bush, object);
   color.set(BUSHES[index % BUSHES.length]);
+  settle(object, terrainHeight, 0.85 * bush.scale);
 }
 
 export function placeRock(rock: RockInstance, object: THREE.Object3D, color: THREE.Color, index: number): void {

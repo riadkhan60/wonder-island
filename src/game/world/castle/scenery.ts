@@ -13,6 +13,7 @@ import { WORLD } from "./config";
 import { AVENUE, AVENUE_REACH, BALLOON, BUBBLE_STOPS, DEN, DRAGONETS, DRAGONET_NEST, HAYSTACKS, HOME, HURDLES, LANDMARKS, MEADOW_THINGS, ORDER_POLES, NPCS, ORCHARD, SHUTTERS, SIGNPOST, buildClearZones } from "./layout";
 import { COURSE_HALF, HILL, MAZE_SITE, PATH_HALF } from "./sites";
 import { brookDistance, coastRadius, courseDistance, insideMoat, moatDistance, pathDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
+import { standsFree } from "../standsFree";
 
 /** A broad round oak, a tall slim poplar, and an apple tree. */
 export type TreeKind = "oak" | "poplar" | "apple";
@@ -210,7 +211,7 @@ export function generateScenery(seed: number = WORLD.seed): CastleScenery {
   const rocks = settleRocks(rng, zones, placed);
   const tufts = growDrifts(rng, seed + 11, placed, TUFT_COUNT, TUFT_TINTS, 0.8);
   const flowers = growDrifts(rng, seed + 23, placed, FLOWER_COUNT, FLOWER_TINTS, 0.6);
-  return { trees, bushes, rocks, tufts, flowers };
+  return { trees: trees.filter(standsFree("castle")), bushes, rocks, tufts, flowers };
 }
 
 let sharedScenery: CastleScenery | null = null;

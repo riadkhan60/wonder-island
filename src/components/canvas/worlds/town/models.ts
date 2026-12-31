@@ -276,8 +276,8 @@ export function buildPipeStack(): THREE.BufferGeometry {
   const sides = 7;
   const pipe = (y: number, z: number) => [
     paintGradient(at(cylinder(radius, radius, length, sides, true), { p: [0, y, z], r: [0, 0, Math.PI / 2] }), TINT_SHADE, TINT_LIGHT, 1),
-    // The dark inside, seen through each open end.
-    ...[-1, 1].map((end) => paint(at(disc(radius * 0.85, sides), { p: [end * (length / 2 - 0.03), y, z], r: [0, 0, -end * (Math.PI / 2)] }), PIPES.inside)),
+    // The dark inside closes each open end right at its edge, so that nobody looks at the back of the pipe's wall.
+    ...[-1, 1].map((end) => paint(at(disc(radius, sides).rotateY(-Math.PI / 2), { p: [end * (length / 2), y, z], r: [0, 0, -end * (Math.PI / 2)] }), PIPES.inside)),
   ];
   const stack = merge([...pipe(radius, -radius), ...pipe(radius, radius), ...pipe(radius + radius * Math.sqrt(3), 0)]);
   // Down onto the ground, lowest corner first.

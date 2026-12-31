@@ -63,7 +63,7 @@ const towardsEdge = (p: Spot) => Math.hypot(p.x, p.z) / coastRadius(Math.atan2(p
 /** Everything small that lies or grows on the sand. */
 const groundCover = (s: Scenery) => [...s.shells, ...s.grass, ...s.rocks.filter((r) => !r.solid)];
 /** Everything Milo bumps into that came by itself: corals and big rocks. */
-const obstacles = (s: Scenery) => [...s.corals, ...s.rocks.filter((r) => r.solid)];
+const obstacles = (s: Scenery) => [...s.corals, ...s.sisters, ...s.rocks.filter((r) => r.solid)];
 /** Everything tall that came by itself: what could hide something, or get in the camera's way. */
 const tallThings = (s: Scenery) => [...obstacles(s), ...s.kelp];
 /** The clearings that stay bare: the four play mats and the singing shells. */
@@ -138,6 +138,45 @@ describe("reef scenery", () => {
     }
   });
 
+  it("gives nearly every coral a little garden: two or three small sisters of other kinds and colours close round it", () => {
+    for (const seed of SEEDS) {
+      const s = generateScenery(seed);
+      const gardens = s.corals.map((mother) => s.sisters.filter((c) => apart(c, mother) < 2.3));
+      expect(gardens.filter((g) => g.length >= 2).length / gardens.length, `seed ${seed}`).toBeGreaterThan(0.85);
+      expect(gardens.filter((g, i) => g.length > 0 && g.every((c) => c.kind === s.corals[i].kind || c.tint === s.corals[i].tint)), `seed ${seed}`).toEqual([]);
+      for (const sister of s.sisters) {
+        expect(Math.min(...s.gardens.map((garden) => apart(garden, sister))), `seed ${seed}: ${where(sister)}`).toBeLessThan(2.3);
+        // Milo sees over all of them.
+        expect(CORAL_SIZE[sister.kind].height * sister.scale).toBeLessThanOrEqual(1.5);
+        expect(sister.scale).toBeGreaterThanOrEqual(0.35);
+        expect(sister.scale).toBeLessThanOrEqual(0.6);
+        expect(sister.y).toBeCloseTo(terrainHeight(sister.x, sister.z), 5);
+      }
+    }
+  });
+
+  it("is a garden all over: from nearly everywhere on the open sand there is one within twelve steps", () => {
+    const floor = reefFloor().filter((p) => towardsEdge(p) < 0.85 && !inForest(p));
+    for (const seed of SEEDS) {
+      const { gardens } = generateScenery(seed);
+      const near = floor.filter((p) => gardens.some((garden) => apart(garden, p) < 12));
+      expect(near.length / floor.length, `seed ${seed}`).toBeGreaterThan(0.93);
+    }
+  });
+
+  it("lets no sister grow through another coral, a rock, a stalk of kelp or a shell", () => {
+    for (const seed of SEEDS) {
+      const s = generateScenery(seed);
+      const base = (c: CoralInstance) => CORAL_SIZE[c.kind].base * c.scale;
+      for (const [i, sister] of s.sisters.entries()) {
+        for (const other of [...s.corals, ...s.sisters.slice(i + 1)]) expect(apart(sister, other), `seed ${seed}: ${where(sister)}`).toBeGreaterThan(base(sister) + base(other));
+        for (const rock of s.rocks) expect(apart(sister, rock), `seed ${seed}: ${where(sister)}`).toBeGreaterThan(base(sister) + rock.scale);
+        for (const kelp of s.kelp) expect(apart(sister, kelp), `seed ${seed}: ${where(sister)}`).toBeGreaterThan(1);
+        for (const small of [...s.shells, ...s.grass]) expect(apart(sister, small), `seed ${seed}: ${where(sister)}`).toBeGreaterThan(base(sister) + 0.2);
+      }
+    }
+  });
+
   it("stays open: from most of the reef Milo sees far, with no coral nearby", () => {
     const floor = reefFloor();
     for (const seed of SEEDS) {
@@ -174,6 +213,7 @@ describe("reef scenery", () => {
         for (const zone of zones) expect(apart(thing, zone), `seed ${seed}: ${where(thing)}`).toBeGreaterThanOrEqual(zone.radius);
       }
       for (const coral of s.corals) expect(pathDistance(coral.x, coral.z), `seed ${seed}`).toBeGreaterThanOrEqual(3.2);
+      for (const sister of s.sisters) expect(pathDistance(sister.x, sister.z), `seed ${seed}`).toBeGreaterThanOrEqual(2.2);
       for (const rock of s.rocks.filter((r) => r.solid)) expect(pathDistance(rock.x, rock.z), `seed ${seed}`).toBeGreaterThanOrEqual(2.5);
       for (const kelp of s.kelp) expect(pathDistance(kelp.x, kelp.z), `seed ${seed}`).toBeGreaterThanOrEqual(2.1);
     }
@@ -214,7 +254,7 @@ describe("reef scenery", () => {
     for (const seed of [...SEEDS, 31337]) {
       const s = generateScenery(seed);
       for (const mat of mats) {
-        for (const coral of s.corals) expect(coversMat(mat, grownCoral(coral)), `seed ${seed}: the ${coral.kind} coral at ${where(coral)}`).toBe(false);
+        for (const coral of [...s.corals, ...s.sisters]) expect(coversMat(mat, grownCoral(coral)), `seed ${seed}: the ${coral.kind} coral at ${where(coral)}`).toBe(false);
         for (const kelp of s.kelp) expect(coversMat(mat, grownKelp(kelp)), `seed ${seed}: the kelp at ${where(kelp)}`).toBe(false);
         for (const rock of s.rocks.filter((r) => r.solid)) {
           expect(coversMat(mat, { x: rock.x, z: rock.z, reach: rock.scale, height: rock.scale * 1.4 }), `seed ${seed}: the rock at ${where(rock)}`).toBe(false);
@@ -232,6 +272,7 @@ describe("reef scenery", () => {
     for (let i = 0; i < rocks.length; i++) {
       for (let j = i + 1; j < rocks.length; j++) expect(apart(rocks[i], rocks[j])).toBeGreaterThanOrEqual(5);
       for (const tall of [...corals, ...scenery.kelp]) expect(apart(rocks[i], tall)).toBeGreaterThanOrEqual(2.4 + rocks[i].scale);
+      for (const sister of scenery.sisters) expect(apart(rocks[i], sister)).toBeGreaterThanOrEqual(1.4 + rocks[i].scale);
     }
   });
 
@@ -337,7 +378,7 @@ describe("reef scenery", () => {
     }
     // None half under a coral, a stalk of kelp or a big rock.
     for (const shell of scenery.shells) {
-      for (const thing of tallThings(scenery)) expect(apart(shell, thing), where(shell)).toBeGreaterThanOrEqual(thing.scale + 0.5);
+      for (const thing of tallThings(scenery).filter((t) => !scenery.sisters.includes(t as CoralInstance))) expect(apart(shell, thing), where(shell)).toBeGreaterThanOrEqual(thing.scale + 0.5);
     }
   });
 

@@ -12,9 +12,11 @@ import {
   type SmallPlantInstance,
   type WaterLilyInstance,
 } from "@/game/world/savanna/scenery";
+import { terrainHeight } from "@/game/world/savanna/terrain";
 import { Instanced } from "../../lib/Instanced";
 import { sceneryMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
+import { settle } from "../../lib/settle";
 import { buildBush, buildFlower, buildLilyFlower, buildLilyPad, buildReeds, buildRock, buildTallGrass, buildTuft } from "./models";
 import { BUSHES, FLOWERS, ROCK, TUFTS } from "./palette";
 
@@ -29,6 +31,7 @@ function placeBush(bush: BushInstance, object: THREE.Object3D, color: THREE.Colo
   object.rotation.y = bush.yaw;
   object.scale.setScalar(bush.scale);
   color.copy(bushTints[bush.tint % bushTints.length]);
+  settle(object, terrainHeight, 0.85 * bush.scale);
 }
 
 function placeTuft(tuft: SmallPlantInstance, object: THREE.Object3D, color: THREE.Color, index: number) {

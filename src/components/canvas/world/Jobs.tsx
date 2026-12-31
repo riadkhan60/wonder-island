@@ -14,7 +14,7 @@ import { getGlowTexture, sceneryMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
 import { FLAG_HOIST, FLAG_RISE, flagMatrix } from "./flag";
-import { buildJobModels, JOB_REACH, JOB_SOLIDS, placeColour, placeTurn, RACE_FLAG } from "./jobModels";
+import { buildJobModels, JOB_REACH, JOB_SOLIDS, placeColour, placeTurn, RACE_FLAG, stanceOf } from "./jobModels";
 import { KITE_LINE, KITE_RISE, placeKite } from "./kite";
 import { LAUNCH, launchLift, launchTremble, rocketShown, starGlow } from "./launch";
 import { PINWHEEL, PINWHEEL_SPIN, pinwheelAngle, pinwheelMatrix } from "./pinwheel";
@@ -124,6 +124,8 @@ export function Jobs() {
   const colouredBefore = flies || kites || flags || robots || kind === "paint" || kind === "pump";
   /** Which way each place is turned: the way the breeze blows, where there is one (see placeTurn). */
   const turnAt = (index: number) => placeTurn(job, index);
+  /** How each place stands: turned that way and, where it lies flat, leaning as its ground leans. */
+  const stances = useMemo(() => spots.map((spot, i) => stanceOf(kind, spot, placeTurn(job, i), world.terrainHeight)), [job, kind, spots, world]);
 
   const models = useMemo(() => buildJobModels(kind), [kind]);
   /**
@@ -179,7 +181,7 @@ export function Jobs() {
     if (!mesh || !waiting || !grown) return;
     spots.forEach((spot, i) => {
       dummy.position.set(spot.x, spot.y, spot.z);
-      dummy.rotation.set(0, placeTurn(job, i), 0);
+      dummy.quaternion.copy(stances[i]);
       dummy.scale.setScalar(1);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
@@ -189,7 +191,7 @@ export function Jobs() {
     mesh.instanceMatrix.needsUpdate = true;
     if (grown.instanceColor) grown.instanceColor.needsUpdate = true;
     if (waiting.instanceColor) waiting.instanceColor.needsUpdate = true;
-  }, [job, spots, kind, colouredBefore]);
+  }, [stances, spots, kind, colouredBefore]);
 
   useEffect(
     () =>
@@ -302,7 +304,7 @@ export function Jobs() {
       else {
         const tall = oldSize * (helped ? 1 + (1 - going) * 0.4 : 1);
         dummy.position.set(spot.x, spot.y + pivot * (1 - tall), spot.z);
-        dummy.rotation.set(0, turnAt(i), 0);
+        dummy.quaternion.copy(stances[i]);
         dummy.scale.set(oldSize, tall, oldSize);
         dummy.updateMatrix();
         old.setMatrixAt(i, dummy.matrix);
@@ -366,7 +368,7 @@ export function Jobs() {
       } else if (!helped || growing <= 0) hide(grown, i, spot);
       else {
         dummy.position.set(spot.x, spot.y + pivot * (1 - growing), spot.z);
-        dummy.rotation.set(0, turnAt(i), 0);
+        dummy.quaternion.copy(stances[i]);
         dummy.scale.setScalar(growing);
         // What he can bounce on gives under him, and wobbles.
         if (job.bounce) giveWay(dummy.scale, spot.id, t);

@@ -14,6 +14,8 @@ import {
   type TreeInstance,
   type TuftInstance,
 } from "@/game/world/town/scenery";
+import { terrainHeight } from "@/game/world/town/terrain";
+import { settle } from "../../lib/settle";
 import { PALLET_HEIGHT } from "./models";
 import { BUSHES, LEAVES, PIPES, ROCKS, TUFTS } from "./palette";
 
@@ -80,6 +82,7 @@ export function placeTree(tree: TreeInstance, object: THREE.Object3D, color: THR
 export function placeBush(bush: BushInstance, object: THREE.Object3D, color: THREE.Color): void {
   stand(bush, object);
   color.copy(bushGreens[bush.tint % bushGreens.length]);
+  settle(object, terrainHeight, 0.85 * bush.scale);
 }
 
 /** A boulder or a pebble: its model is widest through its middle, and lies there on the ground, as the round that stops the digger expects. Each is a grey of its own. */

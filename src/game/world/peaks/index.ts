@@ -6,6 +6,7 @@
  * round-up of lambs. A cable car carries Milo up to the summit.
  */
 import type { WorldDef } from "../types";
+import { looking } from "../looking";
 import { COURSES } from "./courses";
 import { WORLD } from "./config";
 import { BALLOON, BREEZE, BRIDGES, CHIMES, CUB_PLACES, CUBS, GEMS, HOME, KITES, MUSIC_BOX, NPCS, SIGNPOST, STARS, STEPS, TRAMPOLINES } from "./layout";
@@ -20,7 +21,10 @@ export const PEAKS: WorldDef = {
   // Green meadows below; groundAt says where the snow is.
   ground: "grass",
   groundAt,
-  spawn: SPAWN,
+  // Towards Lola.
+  spawn: looking(SPAWN, -23),
+  // The snowy summit, over the village.
+  firstLook: 0.2,
   terrainHeight,
   pathDistance,
   coastRadius,

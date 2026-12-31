@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { MAT_RADIUS } from "@/game/logic/minigames";
 import { apart } from "@/test/colours";
 import { PLAY_MATS } from "../lib/palette";
-import { buildRug, buildSewing, MAT_TOP, PLAIN_MAT } from "./playMat";
+import { buildPennants, buildRug, buildSewing, MAT_TOP, PENNANT_AT, PLAIN_MAT } from "./playMat";
 
 const ALL = [...Object.entries(PLAY_MATS), ["anybody else", PLAIN_MAT] as const];
 const corners = (geometry: THREE.BufferGeometry) => Array.from({ length: geometry.attributes.position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(geometry.attributes.position, i));
@@ -60,6 +60,23 @@ describe("the rug a game is played on", () => {
       expect(scallops.length, who).toBeGreaterThan(100);
       for (const { far } of scallops) expect(far, who).toBeGreaterThan(MAT_RADIUS - 0.85);
       expect(apart(colours[0], colours[1]), who).toBeGreaterThan(0.09);
+    }
+  });
+});
+
+describe("the pennants round a rug", () => {
+  it("stand off the rug and to either side of the friend, so that they hide neither a piece nor a face", () => {
+    for (const towards of [0, 2.1, -1.4]) {
+      const pennants = buildPennants(PLAIN_MAT, towards);
+      for (const { x, y, z } of corners(pennants)) {
+        expect(Math.hypot(x, z)).toBeGreaterThan(MAT_RADIUS);
+        expect(Math.hypot(x, z)).toBeLessThan(PENNANT_AT + 0.6);
+        const off = Math.abs(Math.atan2(Math.sin(Math.atan2(x, z) - towards), Math.cos(Math.atan2(x, z) - towards)));
+        expect(off * PENNANT_AT).toBeGreaterThan(2.5);
+        expect(off).toBeLessThan(1.4);
+        expect(y).toBeLessThan(1.4);
+      }
+      expect(pennants.index!.count / 3).toBeLessThan(300);
     }
   });
 });

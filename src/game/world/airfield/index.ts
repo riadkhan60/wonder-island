@@ -9,6 +9,7 @@
  * him to them, and a parachute to come down with.
  */
 import { AIRFIELD_GAMES, type WorldDef } from "../types";
+import { looking } from "../looking";
 import { WORLD } from "./config";
 import {
   BALLOON,
@@ -38,7 +39,8 @@ export const AIRFIELD: WorldDef = {
   unlockStars: 240,
   config: WORLD,
   ground: "grass",
-  spawn: SPAWN,
+  // Towards Yasmin.
+  spawn: looking(SPAWN, 20),
   terrainHeight,
   pathDistance,
   coastRadius,

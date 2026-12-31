@@ -7,6 +7,7 @@ import { BAMBOO_SIZE, TREE_SIZE, TREE_TRUNK } from "@/game/world/peaks/scenery";
 import { terrainHeight } from "@/game/world/peaks/terrain";
 import { CLIMB } from "@/game/logic/abcClimb";
 import { PLAYER } from "@/game/config/player";
+import { facesOf, insideOutPieces } from "@/test/models";
 import { topAt, type Vec3 } from "../../lib/geometry";
 import { GEM_RAINBOW } from "../../lib/palette";
 import {
@@ -361,6 +362,23 @@ describe("Gus's climbing rock", () => {
     expect(Math.max(...face.map((p) => p.x))).toBeGreaterThan(CLIMBING_WALL.width / 2);
     expect(Math.min(...face.map((p) => p.x))).toBeLessThan(-CLIMBING_WALL.width / 2);
     expect(Math.max(...face.map((p) => p.y))).toBeGreaterThan(CLIMBING_WALL.height);
+  });
+
+  it("shows a pale face to a climber, layer upon layer, each layer in one colour all the way across", () => {
+    const front = facesOf(crag).filter(({ corners: three }) => three.every((p) => Math.abs(p.z) < 1e-6));
+    expect(front.length).toBeGreaterThan(0);
+    for (const face of front) expect(face.looks.z, "the face looks at Milo").toBeGreaterThan(0.99);
+    expect(insideOutPieces(crag)).toEqual([]);
+    // No saw-teeth: faces side by side at one height are painted alike, on the face and round the back.
+    const layers = new Map<string, Set<string>>();
+    for (const face of facesOf(crag)) {
+      const [low, high] = [Math.min(...face.corners.map((p) => p.y)), Math.max(...face.corners.map((p) => p.y))];
+      if (high > LEDGE.y - LEDGE.thick + 1e-6 || high - low < 1e-6) continue;
+      const layer = `${low.toFixed(3)} ${face.middle.z > -0.01 ? "face" : "back"}`;
+      layers.set(layer, (layers.get(layer) ?? new Set()).add(face.colour.getHexString()));
+    }
+    expect(layers.size).toBeGreaterThan(10);
+    for (const [layer, colours] of layers) expect(colours.size, layer).toBe(1);
   });
 
   it("stands behind its face on its own patch of ground", () => {

@@ -215,8 +215,8 @@ describe("moon scenery", () => {
   it("presses little craters into the dust all over the plain: on level ground, clear of the trails and of each other", () => {
     for (const seed of SEEDS) {
       const s = generateScenery(seed);
-      expect(s.craterlets.length, `seed ${seed}`).toBeGreaterThanOrEqual(50);
-      expect(s.craterlets.length, `seed ${seed}`).toBeLessThanOrEqual(64);
+      expect(s.craterlets.length, `seed ${seed}`).toBeGreaterThanOrEqual(80);
+      expect(s.craterlets.length, `seed ${seed}`).toBeLessThanOrEqual(94);
       for (const [i, c] of s.craterlets.entries()) {
         const what = `seed ${seed}: the little crater at ${where(c)}`;
         expect(c.y, what).toBeCloseTo(terrainHeight(c.x, c.z), 5);

@@ -1,7 +1,7 @@
 /** The round rugs that games are played on: a rim in the friend's colour, and a flower sewn on in the middle. No React in here. */
 import * as THREE from "three";
 import { MAT_RADIUS } from "@/game/logic/minigames";
-import { cylinder, disc, merge, part, type Vec3 } from "../lib/geometry";
+import { ball, cylinder, disc, merge, part, type Vec3 } from "../lib/geometry";
 
 /** The colours of a rug: its rim, its cloth, and what is sewn on. */
 export type MatColours = readonly [rim: string, cloth: string, sewn: string];
@@ -48,4 +48,32 @@ export function buildSewing([rim, cloth, sewn]: MatColours): THREE.BufferGeometr
     ...Array.from({ length: SCALLOPS }, (_, n) => part(disc(0.4, 14), rim, { p: round(n, SCALLOPS, CLOTH - 0.06).p })),
     ...Array.from({ length: SCALLOPS }, (_, n) => part(disc(0.09, 8), sewn, { p: round(n + 0.5, SCALLOPS, CLOTH - 0.52).p })),
   ]);
+}
+
+/** Where the pennants stand along the rim, as turns away from the friend who waits there, and how high they fly. */
+const PENNANTS = [-1.12, -0.74, 0.74, 1.12] as const;
+const FLIES = 1.2;
+/** They stand just off the rug: whatever is played on it has all of it. */
+export const PENNANT_AT = MAT_RADIUS + 0.5;
+
+/** Every other pennant is sunny, the others are in the friend's colour. */
+const SUNNY = "#ffd04a";
+
+/** Little pennants on sticks round the far side of a rug, to the left and right of the friend at `towards` (a turn: sin, cos), all flying the same way: here something is going to be played. */
+export function buildPennants([rim, cloth]: MatColours, towards: number): THREE.BufferGeometry {
+  return merge(
+    PENNANTS.flatMap((off, i) => {
+      const [x, z] = [Math.sin(towards + off) * PENNANT_AT, Math.cos(towards + off) * PENNANT_AT];
+      return [
+        part(cylinder(0.028, 0.034, FLIES + 0.4, 5), "#b98a5e", { p: [x, FLIES / 2 - 0.2, z] }),
+        part(ball(0.07, 0), cloth, { p: [x, FLIES + 0.03, z] }),
+        // A flat stone of three corners, stood on its edge, is a pennant.
+        part(cylinder(0.33, 0.33, 0.025, 3).rotateX(Math.PI / 2).rotateZ(Math.PI), i % 2 === 0 ? rim : SUNNY, {
+          p: [x - Math.cos(towards) * 0.19, FLIES - 0.24, z + Math.sin(towards) * 0.19],
+          r: [0, towards, 0],
+          s: [1.15, 0.75, 1],
+        }),
+      ];
+    }),
+  );
 }

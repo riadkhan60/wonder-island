@@ -150,16 +150,16 @@ describe("how much there is to draw on Sparkle Reef", () => {
     expect(triangles(buildJelly())).toBeLessThanOrEqual(170);
   });
 
-  it("draws all of it in under 40,000 triangles: a phone has the fish and the ship to draw as well", () => {
+  it("draws all of it in under 110,000 triangles, the little gardens round the corals with it: a phone has the fish and the ship to draw as well", () => {
     const scenery = getScenery();
     let total = 0;
-    for (const coral of scenery.corals) total += triangles(buildCoral(coral.kind));
+    for (const coral of [...scenery.corals, ...scenery.sisters]) total += triangles(buildCoral(coral.kind));
     total += triangles(buildKelp()) * scenery.kelp.length;
     for (const rock of scenery.rocks) total += triangles(rock.solid ? buildRock() : buildPebble());
     for (const shell of scenery.shells) total += triangles(shell.kind === "shell" ? buildShell() : buildStarfish());
     total += triangles(buildSeaGrass()) * scenery.grass.length;
     total += triangles(buildJelly()) * scenery.jellies.length;
-    expect(total).toBeLessThan(40_000);
+    expect(total).toBeLessThan(110_000);
   });
 
   it("paints every model, ready for the materials", () => {
