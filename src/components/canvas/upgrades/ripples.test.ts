@@ -127,6 +127,30 @@ describe("the sparkles where the sun mirrors", () => {
   });
 });
 
+describe("the path of the sun on the water", () => {
+  /** What becomes of one of the three colours of the water under it: it is laid on in steps. */
+  const steps = Array.from(SUN_PATH.matchAll(/color = (mix\( color, [^;]+uRippling \));/g), (match) => match[1]).filter((step) => step.includes("sunny"));
+  const under = (water: number, shallow: number, foam: number, sunny: number) =>
+    steps.reduce((colour, step) => worksOut(step, "color", "uShallow", "uFoam", "sunny", "uRippling")(colour, shallow, foam, sunny, 1), water);
+
+  it("glows in the bright colour of the shallows, for white alone over blue would look lilac", () => {
+    // Red and green of a blue sea, of its turquoise shallows and of its foam.
+    const more = (sunny: number) => [under(0.02, 0.18, 1, sunny) - 0.02, under(0.24, 0.64, 1, sunny) - 0.24];
+    for (const sunny of [0.75, 0.85, 0.92]) {
+      const [red, green] = more(sunny);
+      expect(green).toBeGreaterThan(0.01);
+      expect(red).toBeLessThan(green * 0.6);
+    }
+  });
+
+  it("is white only in its middle, and never a hard white spot", () => {
+    const white = (sunny: number) => under(0, 0, 1, sunny);
+    expect(white(1)).toBeGreaterThan(0.25);
+    expect(white(1)).toBeLessThan(0.5);
+    expect(white(0.9)).toBeLessThan(0.02);
+  });
+});
+
 describe("the words for the graphics card", () => {
   it("know the sun of the game", () => {
     const long = Math.hypot(SUN.x, SUN.y, SUN.z);

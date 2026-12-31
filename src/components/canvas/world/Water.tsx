@@ -13,20 +13,13 @@ export function Water() {
   const world = useSceneWorld();
   const look = useWorldLook();
   const { ripples, mirror } = waterLookOf(look, useUpgrades());
-  const { geometry, depthMap } = useMemo(() => {
-    const geometry = new THREE.PlaneGeometry(1600, 1600);
-    geometry.rotateX(-Math.PI / 2);
-    return { geometry, depthMap: depthMapOf(world.heightGrid()) };
-  }, [world]);
+  const geometry = useMemo(() => new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), []);
+  const isNew = ripples > 0 || mirror > 0;
+  const depthMap = useMemo(() => depthMapOf(world.heightGrid(), isNew), [world, isNew]);
   const material = useMemo(() => waterMaterial(world, look, depthMap, { ripples, mirror }), [world, look, depthMap, ripples, mirror]);
 
-  useEffect(
-    () => () => {
-      geometry.dispose();
-      depthMap.dispose();
-    },
-    [geometry, depthMap],
-  );
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => depthMap.dispose(), [depthMap]);
   useEffect(() => () => material.dispose(), [material]);
 
   return (

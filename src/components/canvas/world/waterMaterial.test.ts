@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { NO_UPGRADES, STRENGTHS } from "@/game/config/graphics";
+import { buildHeightGrid } from "@/game/world/heights";
 import { WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { FIELD_LOOK } from "../chapter/fieldLook";
@@ -75,6 +76,48 @@ describe("the material of the water", () => {
   it("knows the wide sea", () => {
     expect(made(1).defines).toEqual({});
     expect(made(1, 1, { ...look, water: { ...look.water, wide: true } }).defines).toEqual({ WIDE_SEA: "" });
+  });
+});
+
+describe("the map of the land under the water", () => {
+  /** Ground with a corner every two metres. */
+  const ground = (height: (x: number, z: number) => number) => buildHeightGrid(height, 40, 20);
+  const corner = (x: number, z: number) => (z / 2 + 10) * 21 + x / 2 + 10;
+  /** How much the ground counts as coming up to a shore at one of them, from 0 to 1. */
+  const rises = (height: (x: number, z: number) => number, x: number, z: number) => (depthMapOf(ground(height), true).image.data as Uint8Array)[corner(x, z) * 2 + 1] / 255;
+
+  it("holds the heights and nothing else while the upgrades are off, and the same heights while they are on", () => {
+    const [old, risen] = [depthMapOf(forest.heightGrid()), depthMapOf(forest.heightGrid(), true)];
+    expect(old.format).toBe(THREE.RedFormat);
+    expect(risen.format).toBe(THREE.RGFormat);
+    const [heights, both] = [old.image.data as Uint8Array, risen.image.data as Uint8Array];
+    expect(heights).toHaveLength(forest.heightGrid().heights.length);
+    expect(both).toHaveLength(heights.length * 2);
+    expect(heights.every((height, i) => both[i * 2] === height)).toBe(true);
+    expect(risen.magFilter).toBe(THREE.LinearFilter);
+  });
+
+  it("says where the ground comes up to a shore, whichever way that lies, and where it is level", () => {
+    for (const slope of [(x: number) => x, (_: number, z: number) => -z, (x: number, z: number) => (x + z) * Math.SQRT1_2]) {
+      const at = (steep: number) => rises((x, z) => -0.4 + steep * slope(x, z), 4, -6);
+      expect(at(0)).toBe(0);
+      expect(at(0.02)).toBe(0);
+      expect(at(0.06)).toBeGreaterThan(0.2);
+      expect(at(0.06)).toBeLessThan(0.8);
+      expect(at(0.12)).toBe(1);
+    }
+  });
+
+  it("goes from the one to the other from corner to corner, so that nothing ends along the squares of the land", () => {
+    const shore = (_: number, z: number) => -0.4 + Math.max(0, z) * 0.12;
+    expect(rises(shore, 0, -2)).toBe(0);
+    expect(rises(shore, 0, 0)).toBeGreaterThan(0.1);
+    expect(rises(shore, 0, 0)).toBeLessThan(0.9);
+    expect(rises(shore, 0, 2)).toBe(1);
+  });
+
+  it("knows it at the edges of the land as well", () => {
+    for (const [x, z] of [[-20, -20], [20, 0], [0, 20], [20, 20]]) expect(rises((x) => x * 0.12, x, z)).toBe(1);
   });
 });
 

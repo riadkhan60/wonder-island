@@ -26,10 +26,12 @@ export const waterVertex = /* glsl */ `
   }
 `;
 
-/** Over level ground just as deep as the ring of foam lies it would fill the water in straight stripes. With ripples it is left out where the ground does not come up. */
-const SLOPING = /* glsl */ `
-    vec2 rises = vec2( dFdx( depth ), dFdy( depth ) ) / max( vec2( length( dFdx( vWorld.xz ) ), length( dFdy( vWorld.xz ) ) ), 1e-5 );
-    ring *= smoothstep( 0.03, 0.1, length( rises ) );`;
+/** What the map of the land says of a place: how high it lies, and with any of the upgrades how much it comes up to a shore (see waterMaterial.ts). */
+const HEIGHT = "float ground = texture2D( uDepthMap, uv ).r";
+const HEIGHT_AND_RISE = `vec2 land = texture2D( uDepthMap, uv ).rg;
+    float ground = land.r`;
+/** Over level ground just as deep as the ring of foam lies the ring would fill the water in straight stripes. The new water leaves it out there. */
+const SLOPING = "\n    ring *= land.g;";
 
 const GLINTS = /* glsl */ `
     // Slow, soft glints drifting across the surface.
@@ -52,7 +54,7 @@ export const waterFragment = ({ ripples, mirror }: WaterLook): string => /* glsl
 ${SEA_SUMS}${ripples ? RIPPLE_SUMS : ""}${mirror ? MIRROR_SUMS : ""}${mirror === 2 ? ISLAND_SUMS : ""}
   void main() {
     vec2 uv = ( vWorld.xz + uMapping.x ) / uMapping.y;
-    float ground = texture2D( uDepthMap, uv ).r * ( uHeightRange.y - uHeightRange.x ) + uHeightRange.x;
+    ${ripples || mirror ? HEIGHT_AND_RISE : HEIGHT} * ( uHeightRange.y - uHeightRange.x ) + uHeightRange.x;
     // The ground under the sea ends in a straight line. Before it gets there the water lets nothing of it through.
     float end = seaEnd( vWorld.xz );
     float depth = seaDepth( end, max( 0.0, -ground ) );
@@ -85,7 +87,7 @@ ${mirror ? mirrorOn(mirror) : ""}${ripples ? SUN_PATH : ""}
     float wobble = sin( time * 1.5 + vWorld.x * 1.3 + vWorld.z * 1.1 ) * 0.5 + 0.5;
     float edge = 0.09 + wobble * 0.07;
     float foam = 1.0 - smoothstep( edge, edge + 0.07, depth );
-    float ring = ( 1.0 - smoothstep( 0.0, 0.035, abs( depth - ( 0.34 + wobble * 0.1 ) ) ) ) * 0.45;${ripples ? SLOPING : ""}
+    float ring = ( 1.0 - smoothstep( 0.0, 0.035, abs( depth - ( 0.34 + wobble * 0.1 ) ) ) ) * 0.45;${ripples || mirror ? SLOPING : ""}
     float white = clamp( foam + ring, 0.0, 1.0 );
     color = mix( color, uFoam, white * 0.92 );
 

@@ -159,7 +159,9 @@ ${OVER}`;
 /** And then, over whatever else is mirrored: where the sun is lies a broad soft path of light, with a few slow sparkles on it. */
 export const SUN_PATH = /* glsl */ `
     float sunny = max( dot( over, LOW_SUN ), 0.0 );
-    color = mix( color, mix( uShallow, uFoam, 0.75 ), ( pow( sunny, 7.0 ) * 0.22 + pow( sunny, 40.0 ) * 0.33 ) * uRippling );
+    // It glows in the bright colour of the shallows and is white only in its middle: white alone over blue looks lilac.
+    color = mix( color, uShallow, pow( sunny, 7.0 ) * 0.34 * uRippling );
+    color = mix( color, uFoam, pow( sunny, 40.0 ) * 0.36 * uRippling );
     float sunward = smoothstep( 0.68, 0.9, dot( vec3( back.x, -back.y, back.z ), LOW_SUN ) );
     if ( sunward > 0.0 ) color = mix( color, uFoam, sparkleAt( vWorld.xz, back, far, time ) * sunward * 0.95 * uRippling );
 `;

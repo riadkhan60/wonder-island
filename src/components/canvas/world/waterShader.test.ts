@@ -1,7 +1,6 @@
 /** What the water is drawn with: with its upgrades off it is the old text letter for letter, and with them on every piece is in its place. */
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { worksOut } from "@/test/glsl";
 import { waterFragment, waterVertex, type WaterLook } from "./waterShader";
 
 const fingerprint = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -54,20 +53,18 @@ describe("the shaders of the water", () => {
     });
   });
 
-  it("keep the thin ring of foam to where the ground comes up to the shore, where there are ripples: over level ground it would lie in stripes", () => {
-    each((text, { ripples }) => {
-      expect(bare(text).includes("ring *= ")).toBe(ripples > 0);
-      if (!ripples) return;
-      const left = worksOut(/ring \*= (.+);/.exec(bare(text))![1], "length", "rises");
-      const at = (slope: number) => left(((value: number) => value) as never, slope);
-      expect(at(0)).toBe(0);
-      // The depths are known to 2 cm, so level ground may look as if it rose a little.
-      expect(at(0.02)).toBe(0);
-      expect(at(0.12)).toBe(1);
-      expect(at(0.06)).toBeGreaterThan(0.2);
-      expect(at(0.06)).toBeLessThan(0.8);
-      expect(text.indexOf("ring *= ")).toBeLessThan(text.indexOf("float white = "));
+  it("keep the thin ring of foam to where the ground comes up to the shore, whichever of the two is on: over level ground it would lie in stripes", () => {
+    each((text, { ripples, mirror }) => {
+      const isNew = ripples > 0 || mirror > 0;
+      expect(bare(text).includes("ring *= land.g;")).toBe(isNew);
+      if (isNew) expect(text.indexOf("ring *= land.g;")).toBeLessThan(text.indexOf("float white = "));
     });
+  });
+
+  it("find all they have to know about the land in one look at its map", () => {
+    each((text) => expect(text.split("texture2D( uDepthMap")).toHaveLength(2));
+    // The heights lie where they always did.
+    each((text) => expect(text).toMatch(/\.r \* \( uHeightRange\.y - uHeightRange\.x \) \+ uHeightRange\.x;/));
   });
 
   it("move by the game's own clock, which stands still while it is paused, and by nothing else", () => {

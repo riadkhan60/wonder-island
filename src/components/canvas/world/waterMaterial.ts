@@ -1,6 +1,7 @@
 /** The water of an island as a material: how deep it is everywhere, its colours, and whatever its upgrades add. */
 import * as THREE from "three";
 import type { Strengths } from "@/game/config/graphics";
+import { smoothstep } from "@/game/core/math";
 import type { HeightGrid } from "@/game/world/heights";
 import type { World } from "@/game/world/types";
 import { sharedUniforms } from "../lib/sharedUniforms";
@@ -15,19 +16,37 @@ import { waterFragment, waterVertex, type WaterLook } from "./waterShader";
 const HEIGHT_MIN = -4;
 const HEIGHT_MAX = 1.1;
 
+/** Ground that rises by less than the first of these in a metre counts as level, and from the second on as coming up to a shore. */
+const RISES = { from: 0.03, to: 0.1 } as const;
+
+/** How much the ground comes up to a shore at one of its corners, from 0 to 1. */
+function risesAt({ size, segments, heights }: HeightGrid, x: number, z: number): number {
+  const n = segments + 1;
+  const [left, right] = [Math.max(0, x - 1), Math.min(segments, x + 1)];
+  const [back, front] = [Math.max(0, z - 1), Math.min(segments, z + 1)];
+  const along = (heights[z * n + right] - heights[z * n + left]) / (right - left);
+  const across = (heights[front * n + x] - heights[back * n + x]) / (front - back);
+  return smoothstep(RISES.from, RISES.to, (Math.hypot(along, across) * segments) / size);
+}
+
 /**
  * Packs the terrain heights into a small texture. The water shader reads it to
  * know how deep the water is at every pixel, which gives soft shallows and
- * foam along every shore from just two triangles.
+ * foam along every shore from just two triangles. With `rises` it says as well
+ * where the ground comes up to a shore, and goes softly from there to where it
+ * is level.
  */
-export function depthMapOf({ segments, heights }: HeightGrid): THREE.DataTexture {
+export function depthMapOf(grid: HeightGrid, rises = false): THREE.DataTexture {
+  const { segments, heights } = grid;
   const n = segments + 1;
-  const data = new Uint8Array(n * n);
+  const each = rises ? 2 : 1;
+  const data = new Uint8Array(n * n * each);
   for (let i = 0; i < heights.length; i++) {
     const t = (heights[i] - HEIGHT_MIN) / (HEIGHT_MAX - HEIGHT_MIN);
-    data[i] = Math.round(Math.min(1, Math.max(0, t)) * 255);
+    data[i * each] = Math.round(Math.min(1, Math.max(0, t)) * 255);
+    if (rises) data[i * each + 1] = Math.round(risesAt(grid, i % n, Math.floor(i / n)) * 255);
   }
-  const texture = new THREE.DataTexture(data, n, n, THREE.RedFormat, THREE.UnsignedByteType);
+  const texture = new THREE.DataTexture(data, n, n, rises ? THREE.RGFormat : THREE.RedFormat, THREE.UnsignedByteType);
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearFilter;
   texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
