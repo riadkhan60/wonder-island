@@ -16,7 +16,7 @@ describe("the room each island has left for what the new look adds", () => {
   });
 
   it("goes no further than what each of them has a use for", () => {
-    // Moonbeam Moon has the lightest pictures there are: there is room for three times as much.
+    // Stardust Moon has the lightest pictures there are: there is room for three times as much.
     expect(roomFor("moon", "grass")).toBe(36_000);
     expect(roomFor("moon", "leaves")).toBe(44_000);
     expect(roomFor("funfair", "grass")).toBeLessThan(12_000);

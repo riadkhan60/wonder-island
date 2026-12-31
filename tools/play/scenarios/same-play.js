@@ -4,7 +4,7 @@
 //
 //   PLAY=foot node tools/play/play.js tools/play/scenarios/same-play.js 320 180 '?debug'
 //
-//   PLAY    foot (Rainbow Forest), race (a kart in the Canyon Cup) or swim (Lagoon Reef); foot unless said
+//   PLAY    foot (Rainbow Forest), race (a kart in the Canyon Cup) or swim (Sparkle Reef); foot unless said
 //   LEVEL   the quality of the picture: high unless said
 //   A, B    the two looks as JSON of the graphics setting, instead of the old and the new one
 //   URL_B   another copy of the game for the second of the two, to compare two builds

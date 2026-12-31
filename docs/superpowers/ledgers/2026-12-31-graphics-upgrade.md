@@ -14,7 +14,7 @@ Switches: Ruling: every shader of a kind is handed the uniforms of all the upgra
 Switches: Ruling: eight lit materials are not dressed (the bed of the sea, the gems and the star, the storybook's paints, the clouds, soap bubbles, the falls, the sleds in their race), each with its reason in `dressed.test.ts` — they are see-through, or a picture in a book, or have a light of their own — if wrong, one word each.
 Switches: Ruling: on Low the card shows the one switch and says that the new look begins with Medium, instead of hiding it — whoever looks for it finds out why nothing changes — if wrong, one condition in `NewLook.tsx`.
 Switches: Ruling: `tools/play/steady.js` stops the page's own clock and hands it frames of 16 ms — a play that is to come out the same twice cannot go by how fast this machine draws — if wrong, nothing: it is a check, not the game.
-Switches: checked: with everything off, ten seconds on foot in Rainbow Forest, in a kart in the Canyon Cup and swimming at Lagoon Reef came out the same as in the finished polish (9bff1b7) to the last of 3,338, 66,048 and 3,038 numbers on High, the race on Low as well; and of 129,600 dots of the picture at the end of each, none differs.
+Switches: checked: with everything off, ten seconds on foot in Rainbow Forest, in a kart in the Canyon Cup and swimming at Sparkle Reef came out the same as in the finished polish (9bff1b7) to the last of 3,338, 66,048 and 3,038 numbers on High, the race on Low as well; and of 129,600 dots of the picture at the end of each, none differs.
 
 ## What things are made of
 
