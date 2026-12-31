@@ -186,14 +186,14 @@ describe("the places in the sky", () => {
     // Every place the wrong way on the first lap round, then the right way.
     const closest = closestApproach(3, 5, steering(true));
     for (const i of indices) expect(closest[i], SKY_SITES[i].id).toBeGreaterThan(ROOM);
-  }, 15_000);
+  });
 
   it("never touches a place however a child pushes the stick about", () => {
     for (const seed of [11, 12]) {
       const closest = closestApproach(3, seed, wiggling(seed));
       for (const i of indices) expect(closest[i], `${SKY_SITES[i].id}, seed ${seed}`).toBeGreaterThan(ROOM);
     }
-  }, 15_000);
+  });
 
   it("hangs each hoop straight above or below the loop, where she flies through its middle", () => {
     for (const i of indices.filter((i) => SKY_SITES[i].kind === "hoops")) {
