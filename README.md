@@ -2655,7 +2655,7 @@ The target is a mid-range Android phone.
 
 ## Testing
 
-- `pnpm test` runs 18,693 unit tests in 694 files. Most of them cover the rules in `src/game`:
+- `pnpm test` runs 18,694 unit tests in 694 files. Most of them cover the rules in `src/game`:
   movement (how much higher Milo jumps where a world pulls less, and how he swims under the sea: a
   paddle up for as long as jump is held, never above the water's ceiling, and a slow sink when it is
   let go), the ground of all nineteen worlds and where everything stands on it, the hidden gems, the

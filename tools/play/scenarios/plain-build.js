@@ -53,6 +53,8 @@ module.exports = async (page, h) => {
 
     const race = RACES[id];
     if (!race) continue;
+    // In the canyon more than a hundred racers are got ready while Milo looks about. A race that is started sooner waits for them.
+    if (race === 'laps') should('the racers are ready', await until(() => window.__WONDER__.breakdown().some((m) => m.name.startsWith('the field (')), null, 120000), `${((Date.now() - began) / 1000).toFixed(1)} s after the balloon left`);
     await W((game) => window.__WONDER__.game.getState().startMinigame(game), race);
     should(`${race} starts`, await until((game) => !!document.querySelector(`.activity[data-game="${game}"]`), race, 20000));
     await h.wait(7000); // "Ready… Go!"

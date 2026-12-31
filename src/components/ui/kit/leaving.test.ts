@@ -54,7 +54,7 @@ class Thing {
   /** An animation of `target` has ended, which everything round it hears of as well. */
   ended = (target: Thing) => this.hear({ target });
   getElementsByTagName = (): Thing[] => this.childNodes.flatMap((child) => [child, ...child.getElementsByTagName()]);
-  querySelectorAll = (what: string) => this.getElementsByTagName().filter((thing) => (what === "[id]" ? thing.marks.has("id") : what.startsWith(".") ? thing.className === what.slice(1) : thing.kind === what));
+  querySelectorAll = (what: string) => this.getElementsByTagName().filter((thing) => (what.startsWith("[") ? thing.marks.has(what.slice(1, -1)) : what.startsWith(".") ? thing.className === what.slice(1) : thing.kind === what));
   querySelector = (what: string) => this.querySelectorAll(what)[0] ?? null;
   cloneNode = (): Thing => {
     const copy = new Thing(this.kind, this.childNodes.map((child) => child.cloneNode()));
@@ -96,6 +96,16 @@ describe("a card that goes", () => {
     expect(copy.marks.get("aria-hidden")).toBe("true");
     expect(copy.querySelector("[id]")).toBeNull();
     expect(heading.marks.get("id"), "the card itself keeps its name").toBe("card-title");
+  });
+
+  it("does not have its copy reach for the keyboard, which the button marked on the card would do as it is put into the page", () => {
+    const ready = new Thing("button");
+    ready.setAttribute("autofocus", "");
+    const { dialog } = card(new Thing("button"), ready);
+    leave(dialog);
+    expect(dialog.behind[0].getElementsByTagName().filter(({ kind }) => kind === "button")).toHaveLength(2);
+    expect(dialog.behind[0].querySelector("[autofocus]")).toBeNull();
+    expect(ready.marks.has("autofocus"), "the card itself keeps its mark").toBe(true);
   });
 
   it("goes from where it was rolled to", () => {

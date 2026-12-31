@@ -35,7 +35,8 @@ export function leaveSoftly(dialog: HTMLDialogElement): HTMLElement | null {
   copy.inert = true;
   copy.setAttribute("aria-hidden", "true");
   copy.append(...dialog.cloneNode(true).childNodes);
-  for (const named of copy.querySelectorAll("[id]")) named.removeAttribute("id");
+  // A name belongs to one thing on a page, and a button marked for the keyboard would reach for it once more.
+  for (const mark of ["id", "autofocus"]) for (const thing of copy.querySelectorAll(`[${mark}]`)) thing.removeAttribute(mark);
   dialog.after(copy);
   const rolled = dialog.querySelector(".sheet__body")?.scrollTop ?? 0;
   if (rolled > 0) copy.querySelector(".sheet__body")!.scrollTop = rolled;
