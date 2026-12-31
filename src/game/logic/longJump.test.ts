@@ -8,6 +8,7 @@ import {
   airTime,
   jumpResult,
   lineLook,
+  padGlance,
   padLabel,
   padLook,
   runTime,
@@ -541,7 +542,8 @@ describe("help for a pad that is missed", () => {
   const but = (all: string[], changes: Record<number, string>) => all.map((look, at) => changes[at] ?? look);
 
   it("is none at first: every line looks like every other, and every pad", () => {
-    expect(looks(begun())).toEqual(plain);
+    // Once the look at the pad that is asked for is over (see below).
+    expect(looks(play(begun(), idle, 5).state)).toEqual(plain);
   });
 
   it("shows the pad to land on after one miss, and marks the line that was tried: from the moment the kart is down", () => {
@@ -700,8 +702,26 @@ describe("a whole game of the Long Jump", () => {
   it("waits on the line for as long as a child likes: nothing happens by itself", () => {
     const start = begun();
     const left = play(start, idle, 300);
-    expect(left.events).toEqual([]);
-    expect(left.state).toEqual({ ...start, time: left.state.time, played: left.state.played });
+    // Only the help comes: the pad is shown and its line lights up, once.
+    expect(left.events).toEqual([{ type: "glow" }]);
+    expect(left.state).toEqual({ ...start, time: left.state.time, played: left.state.played, quiet: left.state.quiet, lit: true });
+    expect(lineLook(left.state, start.target)).toBe("glow");
+    expect(padLook(left.state, start.target)).toBe("target");
+    const early = play(start, idle, JUMP.glowTime - 1).state;
+    expect(lineLook(early, start.target)).toBe("plain");
+    expect(padLook(early, start.target)).toBe("plain");
+  });
+
+  it("counts the quiet while from the last press, and starts afresh with the next pad", () => {
+    const start = begun();
+    const early = play(start, idle, JUMP.glowTime - 5).state;
+    const pressed = tickJump(early, early.time + 1 / 60, { ...idle(early), steer: -1 }, CANYON_JUMP).state;
+    expect(play(pressed, idle, JUMP.glowTime - 1).events.filter((event) => event.type === "glow")).toEqual([]);
+    expect(play(pressed, idle, JUMP.glowTime + 1).events.filter((event) => event.type === "glow")).toHaveLength(1);
+    const lit = play(start, idle, JUMP.glowTime + 1).state;
+    const next = play({ ...lit, line: lit.target, kart: { ...lit.kart, x: CANYON_JUMP.lines[lit.target] } }, presser(), 30, (state) => state.right === 1 && state.phase === "aim").state;
+    expect(next.right).toBe(1);
+    expect(lineLook(next, next.target)).toBe("plain");
   });
 
   it("is the same game for the same seed, and another for another", () => {
@@ -783,5 +803,42 @@ describe("time in the Long Jump", () => {
     expect(earlier.events).toEqual([]);
     expect(earlier.state.kart).toEqual(start.kart);
     expect(earlier.state.phase).toBe("aim");
+  });
+});
+
+describe("the look at the pad that is asked for", () => {
+  const { go, rest, back } = JUMP.glance;
+
+  it("goes to the pad while it is asked for, lit up, and back again, each time a new one is", () => {
+    let state = begun();
+    for (let pad = 0; pad < 2; pad++) {
+      const seen: number[] = [];
+      const on = play(state, idle, go + rest + back + 0.2, undefined, (s) => {
+        seen.push(padGlance(s));
+        expect(padLook(s, s.target)).toBe(padGlance(s) > 0 ? "target" : "plain");
+      });
+      expect(Math.max(...seen)).toBe(1);
+      expect(seen.filter((share) => share === 1).length / FPS).toBeCloseTo(rest, 1);
+      expect(seen[seen.length - 1]).toBe(0);
+      // It never jumps: the camera glides.
+      for (let i = 1; i < seen.length; i++) expect(Math.abs(seen[i] - seen[i - 1])).toBeLessThan(0.03);
+      // On to the next pad: a line is no longer than its pad, so this one is hit.
+      state = play({ ...on.state, line: on.state.target, kart: { ...on.state.kart, x: lines[on.state.target] } }, (s) => (s.phase === "aim" ? GO : IDLE), 30, saw("back")).state;
+    }
+  });
+
+  it("is called back by the first press of anything, and never comes in the way of a run", () => {
+    const there = play(begun(), idle, go + 0.2).state;
+    expect(padGlance(there)).toBe(1);
+    for (const press of [GO, LEFT]) {
+      const pressed = play(there, () => press, 0.1).state;
+      expect(padGlance(pressed)).toBe(0);
+      expect(padGlance(play(pressed, idle, 0.5).state)).toBe(0);
+    }
+  });
+
+  it("does not come again after a miss: the words then say which way to go", () => {
+    const missed = { ...begun(), misses: 1 };
+    expect(padGlance(play(missed, idle, go).state)).toBe(0);
   });
 });

@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { viewAngle } from "@/game/config/player";
 import { DRUMMING, startDrumming } from "@/game/logic/beatAndRest";
@@ -211,40 +212,50 @@ describe("Milo at the garden's standing games", () => {
     expect(STAND.slicing.x).toBeGreaterThan(CAKE_TABLE.x + 2.4);
   });
 
-  it("keeps what is played with clear of the plate and the friend's card over it, and of the buttons under it", () => {
+  /** Where each sight of a game is on a screen, in pixels from its left and its top. */
+  const seen = (id: (typeof GAMES)[number], round: number, wide: number, high: number, planted?: Parameters<typeof gameShot>[4]) => {
+    const aspect = wide / high;
+    const shot = gameShot(id, round, aspect, newShot(), planted, high);
+    const camera = new THREE.PerspectiveCamera(viewAngle(aspect), aspect, 0.1, 400);
+    camera.position.set(shot.x, shot.y, shot.z);
+    camera.lookAt(shot.lookX, shot.lookY, shot.lookZ);
+    camera.updateMatrixWorld();
+    return sightsOf(id, round, planted).map((p) => {
+      const at = new THREE.Vector3(p.x, p.y, p.z).project(camera);
+      return { x: ((at.x + 1) / 2) * wide, y: ((1 - at.y) / 2) * high };
+    });
+  };
+
+  it("keeps what is played with clear of the plate, of the friend's card and words, and of the buttons", () => {
+    // Measured in the running game, in pixels: how far in from the left the words reach, how far down what is written, and where the buttons begin.
+    const screens = [[1280, 720, 396, 56, 617], [1024, 768, 381, 56, 665], [844, 390, 316, 56, 287], [667, 375, 252, 56, 272], [568, 320, 252, 56, 217], [360, 640, 0, 246, 448], [390, 664, 0, 246, 465]];
     for (const id of GAMES) {
-      const screens = [[1280, 720, 0.3, -0.66], [844, 390, 0.2, -0.86], [640, 360, 0.18, -0.86], [360, 640, 0.2, -0.4]];
-      for (const [round, wide, high, top, bottom] of [1, 2, 3].flatMap((r) => screens.map((screen) => [r, ...screen]))) {
-        const aspect = wide / high;
-        const shot = gameShot(id, round, aspect, newShot(), undefined, high);
-        const [dx, dy, dz] = [shot.lookX - shot.x, shot.lookY - shot.y, shot.lookZ - shot.z];
-        const far = Math.hypot(dx, dy, dz);
-        const flat = Math.hypot(dx, dz);
-        const tall = Math.tan((viewAngle(aspect) * Math.PI) / 360);
-        // How high on the screen each sight is, from -1 at the bottom to 1 at the top.
-        const heights = sightsOf(id, round).map((p) => {
-          const [x, y, z] = [p.x - shot.x, p.y - shot.y, p.z - shot.z];
-          const ahead = (x * dx + y * dy + z * dz) / far;
-          const up = (y * flat - ((x * dx + z * dz) / flat) * dy) / far;
-          return up / ahead / tall;
-        });
-        // The card that asks with a number under its words is the tallest of all: nothing to be counted may lie behind it.
-        const tallCard = round === 3 && high < 400 && (id === "planting" || id === "doubling");
-        expect(Math.max(...heights), `${id} ${round}`).toBeLessThan(tallCard ? 0.07 : top);
-        expect(Math.min(...heights), `${id} ${round}`).toBeGreaterThan(tallCard && id === "planting" ? -0.92 : bottom);
+      if (id === "drumming") continue;
+      for (const [round, wide, high, left, top, foot] of [1, 2, 3].flatMap((r) => screens.map((screen) => [r, ...screen]))) {
+        const what = `${id} ${round} on ${wide}x${high}`;
+        const at = seen(id, round, wide, high);
+        expect(Math.min(...at.map((p) => p.x)), what).toBeGreaterThan(left);
+        expect(Math.max(...at.map((p) => p.x)), what).toBeLessThan(wide);
+        expect(Math.min(...at.map((p) => p.y)), what).toBeGreaterThan(top);
+        // The butterfly's squares are tapped themselves: there are no buttons under them.
+        expect(Math.max(...at.map((p) => p.y)), what).toBeLessThan(id === "mirroring" ? high : foot);
       }
     }
   });
 
-  it("keeps the rows and the leaves over the numbers to choose from on a phone held sideways, and fills the screen where there are none", () => {
-    const farAway = (id: (typeof GAMES)[number], round: number, high: number) => {
-      const shot = gameShot(id, round, 844 / 390, newShot(), undefined, high);
-      return Math.hypot(shot.x - shot.lookX, shot.y - shot.lookY, shot.z - shot.lookZ);
-    };
-    // Drops may never lie behind a button: they are there to be counted.
-    for (const round of [1, 2, 3]) expect(farAway("doubling", round, 390)).toBeGreaterThan(farAway("doubling", round, 720) * 1.3);
-    expect(farAway("planting", 2, 390)).toBeGreaterThan(farAway("planting", 3, 390) * 1.3);
-    expect(farAway("planting", 1, 390)).toBeCloseTo(farAway("planting", 2, 390), 3);
+  it("keeps Griff's flowers and drum under the plate and his card, and over the button", () => {
+    for (const [round, wide, high, top, bottom] of [1, 2, 3].flatMap((r) => [[1280, 720, 0.3, -0.66], [844, 390, 0.2, -0.86], [640, 360, 0.18, -0.86], [360, 640, 0.2, -0.4]].map((screen) => [r, ...screen]))) {
+      const heights = seen("drumming", round, wide, high).map((p) => 1 - (2 * p.y) / high);
+      expect(Math.max(...heights), `${round}`).toBeLessThan(top);
+      expect(Math.min(...heights), `${round}`).toBeGreaterThan(bottom);
+    }
+  });
+
+  it("comes near enough for the seeds and the leaves to be counted on a phone held sideways", () => {
+    const wideOf = (at: { x: number }[]) => Math.max(...at.map((p) => p.x)) - Math.min(...at.map((p) => p.x));
+    // A small patch, five in a row, and Ember's two leaves of twelve drops each.
+    expect(wideOf(seen("planting", 1, 844, 390, { rows: 3, each: 5 })) / 5).toBeGreaterThan(38);
+    expect(wideOf(seen("doubling", 1, 844, 390))).toBeGreaterThan(330);
   });
 
   it("is watched from the south, from near enough that nothing is a speck on any screen", () => {

@@ -6,9 +6,9 @@ import { WHISTLE_BOARDS } from "@/game/logic/loopRace";
 import { YARD } from "@/game/logic/tenYard";
 import type { ShotRuntime } from "@/game/state/runtime";
 import { getScenery } from "@/game/world/railway/scenery";
-import { OPEN_VIEWS, PLATFORM } from "@/game/world/railway/sites";
+import { NUMBER_LINE, OPEN_VIEWS, PLATFORM } from "@/game/world/railway/sites";
 import { numberX, trackDistance } from "@/game/world/railway/tracks";
-import { outsideRect } from "@/game/world/railway/terrain";
+import { BASE_HEIGHT, outsideRect } from "@/game/world/railway/terrain";
 import { newShot } from "../peaks/shots";
 import {
   arrowPlaces,
@@ -208,7 +208,16 @@ describe("the cameras", () => {
     const x = numberX(50);
     const shot = lineShot(x, 0, aspect, newShot());
     const p = (n: number) => onScreen(shot, aspect, numberX(n), 1.6, -44).x;
-    expect(p(50)).toBeCloseTo(0, 1);
+    // On a wide screen the engine keeps to the left third, so that a number is long seen before it comes to the pedals at the right.
+    if (aspect > 1) {
+      expect(p(50)).toBeLessThan(-0.25);
+      expect(p(50)).toBeGreaterThan(-0.45);
+    } else expect(p(50)).toBeCloseTo(0, 1);
+    // Every sign is wholly over the brake, and the engine under the card.
+    if (aspect > 1) {
+      expect(onScreen(shot, aspect, x, BASE_HEIGHT, NUMBER_LINE.z + 2.4).y).toBeGreaterThan(-0.35);
+      expect(onScreen(shot, aspect, x, BASE_HEIGHT + 2.4, NUMBER_LINE.z).y).toBeLessThan(0.3);
+    }
     expect(p(55)).toBeGreaterThan(p(45));
     // The next number up is always in sight, so that there is something to brake for.
     expect(p(57)).toBeLessThan(1);

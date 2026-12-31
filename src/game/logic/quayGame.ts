@@ -5,11 +5,12 @@
  * lost, and a round always ends with everything done.
  */
 import { randInt, type Rng } from "@/game/core/rng";
+import { WAIT } from "./waiting";
 
 export const QUAY = {
   /** Tries at one thing that did not come out, and quiet seconds, that light the next step. */
   litAfter: 2,
-  litTime: 25,
+  litTime: WAIT.help,
   /** How long a turn's cheer lasts before the next turn, and the round's before the game is done. */
   rest: 2,
   cheer: 2.4,

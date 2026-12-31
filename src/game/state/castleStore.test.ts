@@ -308,13 +308,35 @@ describe("E while one of the castle's games is played", () => {
     expect(said).toEqual([{ text: readAloud(game().activity!.game)! }]);
   });
 
-  it("stays quiet where there is nothing to read: in the Gallop, and in the games of other worlds", () => {
+  it("says again what the friend asked for last where there is nothing to read: in the Gallop, and in the games of other worlds", () => {
     const said = record("say");
     for (const id of ["galloping", "planting"] as const) {
       begin(id);
       game().interact();
       game().leaveActivity();
     }
-    expect(said).toEqual([]);
+    expect(said).toEqual([{ text: "Domino is ready. Are you?" }, { text: expect.stringMatching(/^Plant /) }]);
+    // A new game begins with nothing asked yet.
+    game().startMinigame("planting");
+    game().interact();
+    expect(said).toHaveLength(2);
+  });
+
+  it("says what was asked by itself to a child who has gone quiet, and not while the game is stopped", () => {
+    const again = record("ask-again");
+    begin("planting");
+    const quiet = (seconds: number) => {
+      for (let t = 0; t < seconds; t += STEP) {
+        runtime.time += STEP;
+        game().tickActivity(runtime.time, { throttle: 0, brake: 0, steer: 0, jump: false } as never);
+      }
+    };
+    quiet(6);
+    game().pause();
+    quiet(20);
+    game().resume();
+    expect(again).toEqual([]);
+    quiet(4);
+    expect(again).toEqual([{ text: expect.stringMatching(/^Plant /) }]);
   });
 });

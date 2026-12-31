@@ -164,13 +164,18 @@ const ARM = 1.2;
 /** How near the digger's middle comes to something round, for the arm to reach it from a stop beside it. */
 const armsLength = (thing: { radius: number }) => thing.radius + KART.radius + ARM;
 
-/** Where the digger starts Digger Dig: on the quarry floor, well east of the sand pile. */
-const DIG_START = { x: -26, z: -6 };
+/**
+ * Where the digger starts Digger Dig: at the quarry's east edge, facing the
+ * sand pile but for a quarter of a radian to the truck's side. So the pile
+ * stands beside the cab and not behind it in the first picture, and on a wide
+ * screen the truck on its other side.
+ */
+const DIG_START = { x: -24.6, z: -5.5, aside: 0.26 };
 
-/** Digger Dig in the quarry: from its start the digger faces the sand pile, and the truck waits by the quarry's way out. */
+/** Digger Dig in the quarry. */
 export const TOWN_DIG: DigCourse = {
   world: TOWN_ROADS,
-  start: { ...DIG_START, yaw: Math.atan2(SAND_PILE.x - DIG_START.x, SAND_PILE.z - DIG_START.z) },
+  start: { x: DIG_START.x, z: DIG_START.z, yaw: Math.atan2(SAND_PILE.x - DIG_START.x, SAND_PILE.z - DIG_START.z) + DIG_START.aside },
   pile: { x: SAND_PILE.x, z: SAND_PILE.z, reach: armsLength(SAND_PILE) },
   truck: { x: TRUCK.x, z: TRUCK.z, yaw: QUARRY.truck.yaw, reach: armsLength(TRUCK) },
 };

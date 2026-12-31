@@ -7,6 +7,7 @@ import {
   carAt,
   coasterFree,
   coasterHelp,
+  hillShown,
   goLeft,
   lowestStart,
   pressCoaster,
@@ -289,14 +290,31 @@ describe("Build the Coaster", () => {
     expect(tapCoaster(state, 0).state.car).not.toBeNull();
   });
 
-  it("lights the help after two runs that did not come out", () => {
-    const once = sent(set(1, [2, 7, 4]));
+  it("lights the hill to begin with after one run that did not come out, and the start after two", () => {
+    for (const round of [1, 2]) {
+      const once = sent(set(round, [2, 7, 4]));
+      expect(once.state.lit, `round ${round}`).toBe(true);
+      expect(typesOf(once.events).filter((t) => t === "glow")).toHaveLength(1);
+      expect(coasterHelp(once.state)).toEqual({ do: "lift", at: 2 });
+    }
+    const once = sent(set(3, [2, 7, 4], 6));
     expect(once.state.lit).toBe(false);
-    const twice = sent(once.state);
-    expect(twice.state.lit).toBe(true);
-    expect(typesOf(twice.events).filter((t) => t === "glow")).toHaveLength(1);
-    expect(coasterHelp(twice.state)).toEqual({ do: "lift", at: 2 });
+    expect(sent(once.state).state.lit).toBe(true);
     expect(QUAY.litAfter).toBe(2);
+  });
+
+  it("lifts and settles the hills one after another as a round begins, where they can be moved, until something is pressed", () => {
+    for (const round of [1, 2, 3]) {
+      const begun = startCoaster(round, 3, 0);
+      const { events } = waitOn(tickCoaster, begun, 8);
+      const shown = (events as CoasterEvent[]).filter((e) => e.type === "show");
+      expect(shown, `round ${round}`).toEqual(round === 3 ? [] : begun.hills.map((height, i) => ({ type: "show", height, at: i + 1 })));
+    }
+    const at = (played: number): CoasterState => ({ ...set(1, [2, 7, 4]), played });
+    const middle = (hill: number) => COASTER.showAfter + (hill - 0.5) * COASTER.show;
+    for (const hill of [1, 2, 3]) expect([1, 2, 3].map((other) => hillShown(at(middle(hill)), other))).toEqual([1, 2, 3].map((other) => (other === hill ? 1 : 0)));
+    expect(hillShown({ ...at(middle(2)), since: 1 }, 2)).toBe(0);
+    expect(hillShown({ ...at(middle(2)), right: 1 }, 2)).toBe(0);
   });
 
   it("does nothing hard while the car is rolling: a press waits, and nothing changes under the car", () => {

@@ -53,3 +53,16 @@ export function buildPuffs(clouds: number, seed: number, ring: CloudRing = CLOUD
   }
   return puffs;
 }
+
+/** How steeply a view goes down, from which it is a look at the ground: the sine of thirty degrees. */
+const STEEP = 0.5;
+
+/**
+ * Whether the clouds are out of place in a view: from up among them or over
+ * them, looking well down, as at a map, they would drift between the camera
+ * and what it looks at. `down` is how much of the way the camera looks goes
+ * straight down, from 0 to 1.
+ */
+export function inTheWay(height: number, down: number, ring: CloudRing = CLOUD_RING): boolean {
+  return down > STEEP && height > ring.low - ring.big;
+}

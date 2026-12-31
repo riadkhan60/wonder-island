@@ -7,9 +7,12 @@ import { input } from "@/game/input/input";
 import { driveFor } from "@/game/logic/actionInput";
 import { CANYON_GATES, CANYON_JUMP, CANYON_PARK, CANYON_ROADS, CANYON_SKITTLES } from "@/game/logic/canyonDriving";
 import { KART, type Kart } from "@/game/logic/kart";
+import { padGlance } from "@/game/logic/longJump";
+import type { Sum } from "@/game/logic/sums";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { lessMotion } from "../../camera/CameraRig";
+import { inUsualLetters } from "../../lib/usualLetters";
 import { newCarry } from "../peaks/carry";
 import type { Place } from "../peaks/rides";
 import { dampShot, newShot } from "../peaks/shots";
@@ -69,6 +72,8 @@ export function DrivingGames() {
     shot: newShot(),
     /** Whether the camera chased the kart last frame; the first frame of a chase starts right behind it. */
     framed: false,
+    /** Kart Skittles' last question, the size of the screen it was framed for, and the camera there. */
+    asked: { sum: null as Sum | null, width: 0, height: 0, shot: newShot() },
     /** The way the chase camera looks, turning after the kart's. */
     heading: 0,
     drawn: new Map<Driver, DrawnKart>(),
@@ -121,17 +126,27 @@ export function DrivingGames() {
       carryInKart(karts[0].place, mine, h.carry);
       h.heading = h.framed ? followHeading(h.heading, mine.yaw, dt) : mine.yaw;
       // While Kart Skittles asks about the skittles, the camera rises behind them to show every one to count, Milo's kart beyond them.
-      const counted = played?.id === "skittles" && played.state.sum ? played.state.pins : null;
+      const asks = played?.id === "skittles" ? played.state.sum : null;
+      const counted = played?.id === "skittles" && asks ? played.state.pins : null;
       // While Park It!'s kart stands still, the camera rises over the apron to show the number on the floor of every bay.
       const overBays = played?.id === "parking" && showsBayRow(played.state);
       h.target.wider = 0;
-      if (played?.id === "jumps") jumpShot(mine, CANYON_JUMP, h.target);
-      else if (counted) skittleShot(counted, CANYON_SKITTLES, h.target);
+      // When a pad is asked for at the Long Jump, the camera goes to show it, and comes back.
+      const glance = played?.id === "jumps" ? padGlance(played.state) : 0;
+      if (played?.id === "jumps") jumpShot(mine, CANYON_JUMP, h.target, played.state.target, glance);
+      else if (counted) {
+        // Worked out once for each question and shape of screen: the skittles are framed where they were stood up.
+        const { width, height } = inUsualLetters(three.size);
+        if (h.asked.sum !== asks || h.asked.width !== width || h.asked.height !== height) {
+          h.asked = { sum: asks, width, height, shot: skittleShot(counted, CANYON_SKITTLES, width, height, newShot()) };
+        }
+        Object.assign(h.target, h.asked.shot);
+      }
       else if (overBays) bayRowShot(CANYON_PARK, three.size.width / three.size.height, h.target);
       else chaseShot(mine, h.heading, played?.id === "gates" ? CANYON_GATES.world : CANYON_ROADS, h.target, played?.id === "parking" ? PARK_SHOT : CHASE_SHOT, played?.id === "parking" ? 0 : fastShare(mine.speed, KART.top, calm));
       runtime.carry = h.carry;
       runtime.shot = dampShot(h.shot, h.target, dt, !h.framed);
-      runtime.shotKeepsMilo = counted === null && !overBays;
+      runtime.shotKeepsMilo = counted === null && !overBays && glance === 0;
     } else {
       runtime.carry = null;
       runtime.shot = null;

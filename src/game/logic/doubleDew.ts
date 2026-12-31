@@ -13,6 +13,7 @@
  * lights up to help.
  */
 import { createRng, randInt, shuffle } from "@/game/core/rng";
+import { WAIT } from "./waiting";
 
 /** How the game is played, in drops and seconds. */
 export const DOUBLING = {
@@ -27,7 +28,7 @@ export const DOUBLING = {
   shine: 2,
   cheer: 2.4,
   glowAfter: 2,
-  glowTime: 25,
+  glowTime: WAIT.help,
 } as const;
 
 export type DewPhase = "set" | "shine" | "finish" | "done";

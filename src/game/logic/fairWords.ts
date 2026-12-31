@@ -131,6 +131,7 @@ function coasterWords(event: CoasterEvent, state: CoasterState): ActionWords | n
     case "finish":
       return { line: "The coaster is ready! All aboard, Milo!", tone: "cheer" };
     case "swap":
+    case "show":
     case "drop":
     case "over":
     case "ride":

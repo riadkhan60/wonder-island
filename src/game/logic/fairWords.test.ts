@@ -122,7 +122,7 @@ const HEARD: {
   tiling: Record<StageEvent["type"], boolean>;
 } = {
   marbling: { ready: true, steady: true, go: true, lap: true, fork: true, way: true, still: true, fewer: true, quick: true, place: true, nudge: false, kart: false, home: true, waiting: true, finish: true, done: false },
-  coasting: { ask: true, lift: true, swap: false, drop: false, start: true, nudge: true, send: true, over: false, short: true, spare: true, right: true, ride: false, off: false, glow: false, remind: true, finish: true, done: false },
+  coasting: { ask: true, lift: true, swap: false, show: false, drop: false, start: true, nudge: true, send: true, over: false, short: true, spare: true, right: true, ride: false, off: false, glow: false, remind: true, finish: true, done: false },
   putting: { ask: true, aim: false, turn: false, strength: true, nudge: true, putt: false, wall: false, mill: true, out: false, short: true, past: true, wide: true, bump: true, along: true, side: true, right: true, glow: false, remind: true, finish: true, done: false },
   tossing: { ask: true, throw: false, land: true, take: true, nudge: true, over: true, short: true, count: true, same: true, right: true, glow: false, remind: true, finish: true, done: false },
   wheeling: { ask: true, turn: true, other: true, back: false, right: true, glow: false, remind: true, finish: true, done: false },

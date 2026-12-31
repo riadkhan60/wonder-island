@@ -28,7 +28,7 @@ import { buildHoopTent, buildWheelStand, buildWindmill, FELT, FLOOR } from "./la
 import { stringAt } from "./lanterns";
 import { PAINT } from "./palette";
 import { BADGE, CAR_SEAT, HOOP, mostOf, NUMBER_RADIUS, PEG, pieceOf, SQUARE, TILE_HIGH } from "./pieces";
-import { aboard, BOARDS, carryAtFair, fairShot, fairThings, isFairGame, lookOf, restingThings, rideShot, sightOf, standAt, TAPS, trackX, wheelRiders, type FairGame, type FairGameId, type Thing } from "./play";
+import { aboard, BOARDS, carryAtFair, fairShot, fairThings, isFairGame, lookOf, restingThings, rideShot, seatHop, sightOf, standAt, TAPS, trackX, wheelRiders, type FairGame, type FairGameId, type Thing } from "./play";
 import { screenOf, type Screen } from "./rooms";
 import type { Room } from "./rooms";
 import { CABIN, cabinAt } from "./turning";
@@ -528,9 +528,9 @@ describe("the big wheel", () => {
           const pin = cabinAt(i, wheelTurn(state));
           const rider = riders.find((r) => r.who === who)!;
           expect(rider.place).toBe("cabin");
-          expect(Math.hypot(rider.x - pin.x, rider.y - pin.y - CABIN.floor)).toBeLessThan(0.05);
+          expect(Math.hypot(rider.x - pin.x, rider.y - pin.y - CABIN.floor - seatHop(state, who))).toBeLessThan(0.05);
           const badge = badges.find((b) => b.kind === `badge-${who}`)!;
-          expect(Math.hypot(badge.x - pin.x, badge.y - pin.y)).toBeLessThan(0.05);
+          expect(Math.hypot(badge.x - pin.x, badge.y - pin.y - seatHop(state, who))).toBeLessThan(0.05);
           expect(badge.z).toBeGreaterThan(WHEEL.z + CABIN.radius);
           expect(badge.exact).toBe(true);
           if (!state.turning && spotOf(state, who) === "platform") expect(pin.y).toBeLessThan(WHEEL.y + 2.5);
@@ -540,6 +540,19 @@ describe("the big wheel", () => {
       }
       expect(turning).toBeGreaterThan(20);
     }
+  });
+
+  it("has the friend who is asked for hop in the seat, just then and nobody else", () => {
+    const state = first("wheeling", 1);
+    if (state.ask.kind === "tell") throw new Error("nobody is asked for");
+    const { who } = state.ask;
+    const at = (after: number) => ({ ...state, played: state.since + after });
+    const highest = (rider: typeof who) => Math.max(...Array.from({ length: 40 }, (_, i) => seatHop(at(i * 0.05), rider)));
+    expect(highest(who)).toBeGreaterThan(0.2);
+    for (const other of state.cabins) if (other !== who) expect(highest(other)).toBe(0);
+    for (const after of [0, 0.3, 3, 20]) expect(seatHop(at(after), who)).toBe(0);
+    expect(seatHop({ ...at(0.6), ask: { kind: "tell", turn: { quarters: 1, way: 1 }, spot: "top" } }, who)).toBe(0);
+    expect(seatHop({ ...at(0.6), turning: { since: 0, turn: { quarters: 1, way: 1 }, stage: "go" } }, who)).toBe(0);
   });
 
   it("frames the place that is asked about, and tips the lever while the wheel turns", () => {

@@ -45,10 +45,25 @@ export function stageOf(width: number, height: number, rows: 1 | 2 = 1): Stage {
   return { left: (px.left / width) * 2 - 1, right: 1 - (edge / width) * 2, top: 1 - (px.top / height) * 2, bottom: (px.foot / height) * 2 - 1 };
 }
 
+/** The same part of the screen for a game on another island whose buttons take `foot` pixels at the bottom. */
+export function stageOver(width: number, height: number, foot: number): Stage {
+  return { ...stageOf(width, height), bottom: (foot / height) * 2 - 1 };
+}
+
 /** Which way a camera looks: its heading over the ground, and how far down. */
 export interface Look {
   yaw: number;
   pitch: number;
+}
+
+/**
+ * How far a camera has to turn away from what it looks along for that to run
+ * straight up the middle of a stage that lies to one side of the screen: seen
+ * from aside, rows would lean, and one would stand in front of the next.
+ */
+export function turnFor(stage: Stage, aspect: number, pitch: number): number {
+  const wide = Math.tan((viewAngle(aspect) * Math.PI) / 360) * aspect;
+  return Math.atan(((stage.left + stage.right) / 2) * wide * Math.cos(pitch));
 }
 
 /** How far off the nearest thing that is played with is at least, in metres: what stands nearer than 3.4 begins to melt away as soon as the camera goes back to Milo (see `LENS`). */

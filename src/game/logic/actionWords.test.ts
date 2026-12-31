@@ -451,6 +451,8 @@ describe("Ozzie at the Sum Gates", () => {
     expect(say({ game: "gates", event: { type: "slip", row: 1, gate: 0, chosen } }, lit)).toEqual({ line: `That was ${chosen}. Find the glowing gate!`, tone: "oops" });
     // The gate lights up only ever with a slip, whose own words have said so.
     expect(say({ game: "gates", event: { type: "glow" } }, lit)).toBeNull();
+    // One that only a quiet while lit up has words of its own.
+    expect(say({ game: "gates", event: { type: "glow" } }, started("gates"))).toEqual({ line: "Look for the glowing gate!", tone: "help" });
   });
 
   it("asks a child who drove round the gates to steer through one", () => {
@@ -758,6 +760,7 @@ function everyDrivingEvent(): [ActivityEvent, ActivityGame][] {
     pairs.push([{ game: "gates", event: { type: "slip", row: 0, gate: 0, chosen: Math.max(0, answer - 2) } }, gates]);
     pairs.push([{ game: "gates", event: { type: "slip", row: 0, gate: 0, chosen: 110 } }, lit]);
     pairs.push([{ game: "gates", event: { type: "glow" } }, lit]);
+    pairs.push([{ game: "gates", event: { type: "glow" } }, gates]);
     pairs.push([{ game: "gates", event: { type: "missed", row: 0 } }, gates]);
     pairs.push([{ game: "gates", event: bump }, gates]);
     pairs.push([{ game: "gates", event: { type: "finish" } }, gates]);
@@ -779,6 +782,7 @@ function everyDrivingEvent(): [ActivityEvent, ActivityGame][] {
     }
     pairs.push([{ game: "jumps", event: { type: "show" } }, jump]);
     pairs.push([{ game: "jumps", event: { type: "glow" } }, jump]);
+    pairs.push([{ game: "jumps", event: { type: "glow" } }, { id: "jumps", state: { ...jump.state, misses: JUMP.glowAfter } }]);
     pairs.push([{ game: "jumps", event: { type: "back", line: 3, led: true } }, jump]);
     pairs.push([{ game: "jumps", event: { type: "back", line: 3, led: false } }, jump]);
     pairs.push([{ game: "jumps", event: { type: "finish" } }, jump]);
@@ -860,10 +864,8 @@ describe("the words of a driving game", () => {
     // Never said at all.
     expect([...quiet].filter((kind) => !spoken.has(kind)).sort()).toEqual([
       "gates done",
-      "gates glow",
       "gates kart",
       "jumps done",
-      "jumps glow",
       "jumps land",
       "jumps line",
       "jumps show",
@@ -883,7 +885,7 @@ describe("the words of a driving game", () => {
       "skittles kart",
     ]);
     // Said at some times and not at others.
-    expect([...quiet].filter((kind) => spoken.has(kind)).sort()).toEqual(["jumps back", "laps place", "parcels glow", "parcels lead", "parking glow", "skittles back", "skittles glow"]);
+    expect([...quiet].filter((kind) => spoken.has(kind)).sort()).toEqual(["gates glow", "jumps back", "jumps glow", "laps place", "parcels glow", "parcels lead", "parking glow", "skittles back", "skittles glow"]);
   });
 
   it("keeps every line short and kind, starting with a capital", () => {

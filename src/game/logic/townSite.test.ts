@@ -46,13 +46,16 @@ describe("Digger Dig at the quarry", () => {
     expect([TOWN_DIG.truck.x, TOWN_DIG.truck.z, TOWN_DIG.truck.yaw]).toEqual([TRUCK.x, TRUCK.z, QUARRY.truck.yaw]);
   });
 
-  it("starts the digger in the quarry on level road, clear of everything, facing the pile and out of reach of it and the truck", () => {
+  it("starts the digger in the quarry on level road, clear of everything, turned a little from the pile to the truck's side, and out of reach of both", () => {
     const { start } = TOWN_DIG;
     expect(inside(QUARRY.ground, start)).toBe(true);
     expect(TOWN_ROADS.surface(start.x, start.z)).toBe("road");
     expect(TOWN_ROADS.support(start.x, start.z)).toBeCloseTo(BASE_HEIGHT, 6);
     expect(room(start)).toBeGreaterThan(KART.radius + 0.5);
-    expect(offAhead(start, TOWN_DIG.pile)).toBeLessThan(0.01);
+    // The pile stands beside the cab: near enough to straight ahead for an upright phone, and not behind it.
+    expect(offAhead(start, TOWN_DIG.pile)).toBeGreaterThan(0.2);
+    expect(offAhead(start, TOWN_DIG.pile)).toBeLessThan(0.3);
+    expect(offAhead(start, TOWN_DIG.truck)).toBeLessThan(0.9);
     expect(apart(start, TOWN_DIG.pile)).toBeGreaterThan(TOWN_DIG.pile.reach + 4);
     expect(apart(start, TOWN_DIG.truck)).toBeGreaterThan(TOWN_DIG.truck.reach + 2);
   });
@@ -80,8 +83,9 @@ describe("Digger Dig at the quarry", () => {
     }
   });
 
-  it("drives the digger straight from the start to the pile, where it scoops", () => {
+  it("drives the digger from the start to the pile, once turned to it, where it scoops", () => {
     let state = startDig(1, 7, 0, TOWN_DIG);
+    state = { ...state, kart: { ...state.kart, yaw: Math.atan2(TOWN_DIG.pile.x - state.kart.x, TOWN_DIG.pile.z - state.kart.z) } };
     for (let now = STEP; apart(state.kart, TOWN_DIG.pile) > TOWN_DIG.pile.reach - 0.3 && now < 15; now += STEP) {
       state = tickDig(state, now, GO, TOWN_DIG).state;
     }

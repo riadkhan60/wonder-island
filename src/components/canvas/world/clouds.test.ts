@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL_WORLDS } from "@/game/world/worlds";
-import { buildPuffs, CLOUD_RING } from "./clouds";
+import { buildPuffs, CLOUD_RING, inTheWay } from "./clouds";
 
 describe("the clouds that drift round an island", () => {
   it("are each four or five balls in a row, the biggest in the middle, and always the same for the same island", () => {
@@ -35,5 +35,19 @@ describe("the clouds that drift round an island", () => {
       expect(puff.sx).toBeGreaterThan(20 * 0.6 * 1.25 * 0.64);
       expect(puff.sx).toBeLessThan(22 * 1.25 + 0.01);
     }
+  });
+});
+
+describe("the clouds in a view from above", () => {
+  it("are out of the way when the camera is up among them or over them and looks well down, and there whenever it looks across", () => {
+    expect(inTheWay(48, 0.95)).toBe(true);
+    expect(inTheWay(30, 0.7)).toBe(true);
+    expect(inTheWay(48, 0.2)).toBe(false);
+    expect(inTheWay(48, -0.4)).toBe(false);
+    expect(inTheWay(12, 0.95)).toBe(false);
+  });
+
+  it("are never between such a camera and the ground when they stay: every ball of every cloud is above a camera that keeps them", () => {
+    for (let seed = 1; seed < 40; seed++) for (const puff of buildPuffs(12, seed)) expect(puff.y - puff.sy).toBeGreaterThan(CLOUD_RING.low - CLOUD_RING.big);
   });
 });

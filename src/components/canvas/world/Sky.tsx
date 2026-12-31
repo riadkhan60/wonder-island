@@ -10,7 +10,7 @@ import { Instanced } from "../lib/Instanced";
 import { useSceneWorld, useWorldLook } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
 import { newClouds } from "./cloudLook";
-import { buildPuffs, type CloudRing, type Puff } from "./clouds";
+import { buildPuffs, inTheWay, type CloudRing, type Puff } from "./clouds";
 
 /** Direction towards the sun, of length one. */
 export const SUN_DIRECTION = new THREE.Vector3(SUN.x, SUN.y, SUN.z).normalize();
@@ -100,8 +100,11 @@ function Clouds({ colour, sky, ring }: { colour: string; sky: string; ring?: Clo
   useEffect(() => () => puffGeometry.dispose(), [puffGeometry]);
   useEffect(() => () => material.dispose(), [material]);
 
-  useFrame(() => {
-    if (group.current) group.current.rotation.y = runtime.time * 0.006;
+  useFrame(({ camera }) => {
+    if (!group.current) return;
+    group.current.rotation.y = runtime.time * 0.006;
+    // The third column of a camera's place in the world points back at it, so how far that rises is how far the view goes down.
+    group.current.visible = !inTheWay(camera.position.y, camera.matrixWorld.elements[9], ring);
   });
 
   return (

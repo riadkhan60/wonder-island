@@ -1147,6 +1147,38 @@
       0 12px 18px rgb(var(--shadow-ink) / 0.28);
   }
 
+  :is(.call, .task, .clue) {
+    position: relative;
+  }
+
+  /* All of a friend's card is the button that says it again; what is seen of it is a small speaker at the friend's ear. */
+  .say-again {
+    position: absolute;
+    inset: -0.25rem;
+    border: 0;
+    border-radius: 2.2rem;
+    background: none;
+    color: var(--color-ink);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .say-again .icon {
+    position: absolute;
+    inset-block-start: -0.2rem;
+    inset-inline-start: -0.2rem;
+    inline-size: 1.55rem;
+    block-size: 1.55rem;
+    padding: 0.2rem;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--color-sun, #ffc83d);
+  }
+
+  .say-again:active .icon {
+    scale: 0.9;
+  }
+
   .call__face {
     inline-size: 3.5rem;
     block-size: 3.5rem;
@@ -1778,6 +1810,49 @@
   }
 
   /*
+   * At the crane the hook swings from side to side right under the plate, and
+   * the row of blocks may take the whole width. So on a screen wider than it
+   * is tall the card with the picture stands at the foot of the screen,
+   * between the levers, as at the pipes; and what is said in the right
+   * corner, over the lever there (see FRAMES in playKit.ts).
+   */
+  @media (min-aspect-ratio: 1/1) {
+    .activity.activity.activity[data-machine="crane"] {
+      .activity__call {
+        grid-area: 3 / 1 / auto / -1;
+        align-self: end;
+        margin: 0 var(--clear-right) 0 var(--clear-left);
+      }
+
+      .task__picture {
+        --high: clamp(3.4rem, 16dvh, 6.5rem);
+      }
+
+      .said {
+        grid-area: 1 / 1 / 4 / -1;
+        align-self: start;
+        justify-self: end;
+        max-inline-size: 21vw;
+        margin: calc(var(--pause-size) + 0.6rem) 0 0;
+      }
+
+      .said span {
+        margin: 0;
+        padding: 0.4rem 0.8rem;
+        border-radius: 1.2rem;
+        font-size: clamp(0.95rem, 1.9vw, 1.35rem);
+      }
+    }
+  }
+
+  /* Where the plate has the game's name and what to do, what is said keeps under it. */
+  @media (min-aspect-ratio: 1/1) and (min-height: 45rem) and (min-width: 52rem) {
+    .activity.activity.activity[data-machine="crane"] .said {
+      margin-block-start: 10.5rem;
+    }
+  }
+
+  /*
    * Lower than a tablet held sideways (a phone, or a small laptop's window)
    * the plate with the game's name and what to do, and a card under that,
    * would take a third of the height before the machine began. So there the
@@ -2224,6 +2299,64 @@
     box-shadow: none;
   }
 
+  /* What is asked for, drawn. Each drawing is as high as the face beside it, and as wide as it comes out. */
+  .task__picture {
+    --high: 3.4rem;
+
+    display: flex;
+    flex: none;
+    gap: 0.3rem;
+    align-items: center;
+    font-family: inherit;
+  }
+
+  .task__picture > svg {
+    inline-size: var(--high);
+    block-size: var(--high);
+  }
+
+  .task__picture > :is(.picture__wide, .picture__tall) {
+    inline-size: auto;
+    max-inline-size: 8rem;
+  }
+
+  .task__picture text {
+    fill: #2b2738;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+
+  .picture__rose {
+    rotate: var(--north, 0rad);
+    transform-origin: 24px 24px;
+  }
+
+  /* The letters stay upright, whichever way the compass has turned. */
+  .picture__letter {
+    rotate: calc(-1 * var(--north, 0rad));
+  }
+
+  /* The towers are built from what is on the card: bigger than anything else on it. */
+  .task__picture[data-kind="towers"] {
+    --high: 5rem;
+  }
+
+  @media (max-height: 31rem), (max-width: 34rem) {
+    .task__picture {
+      --high: 2.6rem;
+    }
+
+    .task__picture[data-kind="towers"] {
+      --high: 4.2rem;
+    }
+
+    .task__picture > .face {
+      inline-size: 2.6rem;
+      block-size: 2.6rem;
+    }
+  }
+
   .task__what {
     display: flex;
     flex-direction: column;
@@ -2289,10 +2422,86 @@
     padding-inline-end: 0.35rem;
   }
 
+  /*
+   * On the smallest phones held sideways what is asked and what is said share
+   * one row, a little smaller, where the words would else come down over the
+   * numbers of the bays and the letters on the stones.
+   */
+  @media (min-aspect-ratio: 1/1) and (max-height: 31rem) and (max-width: 44rem) {
+    .activity:is([data-game="parking"], [data-game="spelling"]) .activity__talk {
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      max-inline-size: 100%;
+    }
+
+    .activity[data-game="parking"] .task {
+      flex: none;
+      padding-inline-end: 0.7rem;
+    }
+
+    .activity[data-game="parking"] .task__face {
+      inline-size: 2rem;
+      block-size: 2rem;
+    }
+
+    .activity[data-game="parking"] .task__sum {
+      white-space: nowrap;
+      font-size: 1.3rem;
+    }
+
+    /* The picture and the empty places say it: "Spell the word in the picture!" is heard, and there is no room to write it. */
+    .activity[data-game="spelling"] .castle-card__ask {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .activity:is([data-game="parking"], [data-game="spelling"]) .said span {
+      padding: 0.3rem 0.7rem;
+      border-radius: 1rem;
+      font-size: 0.9rem;
+      line-height: 1.15;
+    }
+  }
+
+  /* On a phone held upright the bays lie across the middle of it: the sum keeps to one line, and what is said ends above them. */
+  @media (max-aspect-ratio: 1/1) and (max-width: 34rem) {
+    .activity[data-game="parking"] .task__sum {
+      white-space: nowrap;
+      font-size: 1.45rem;
+    }
+
+    .activity[data-game="parking"] .said span {
+      padding: 0.3rem 0.9rem;
+      font-size: 1.05rem;
+    }
+  }
+
   /* Arlo's answers: big number buttons like the climb's letters, bright until tried, and green once right. */
   .answers {
     display: flex;
     gap: clamp(0.6rem, 3vw, 1.1rem);
+  }
+
+  /* The camera rises over the skittles first, so that they are counted before a number is pressed. */
+  .activity[data-game="skittles"] .answers {
+    animation: answers-wait 900ms step-end backwards;
+  }
+
+  /* On a wide screen Arlo's words are at the left, and his numbers under the skittles. */
+  @media (min-aspect-ratio: 1/1) {
+    .activity[data-game="skittles"] .answers {
+      margin-inline-start: var(--city-column);
+    }
+  }
+
+  @keyframes answers-wait {
+    from {
+      visibility: hidden;
+    }
   }
 
   .btn.answers__pick {

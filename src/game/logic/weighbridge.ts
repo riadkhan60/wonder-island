@@ -16,6 +16,7 @@
  * or a long while without a press, the button that brings it level lights up.
  */
 import { createRng, pick, type Rng } from "@/game/core/rng";
+import { WAIT } from "./waiting";
 
 /** How the game is played, in bricks and seconds. */
 export const WEIGHING = {
@@ -38,7 +39,7 @@ export const WEIGHING = {
   rest: 1.6,
   /** Presses without the scale coming level, and seconds without a press, that light the button that brings it level. */
   glowAfter: 6,
-  glowTime: 30,
+  glowTime: WAIT.help,
   /** How long the cheer lasts after the last load balances, before the game is done. */
   cheer: 2.4,
 } as const;

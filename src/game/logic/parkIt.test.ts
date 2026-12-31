@@ -534,8 +534,7 @@ describe("help with a sum", () => {
     const lit = play(early.state, idle, 2);
     expect(told(lit.events)).toEqual([{ type: "glow" }]);
     expect(bayLook(lit.state, answerBay(state))).toBe("glow");
-    expect(PARKING.glowTime).toBeGreaterThanOrEqual(45);
-    expect(PARKING.glowTime).toBeLessThanOrEqual(90);
+    expect(PARKING.glowTime).toBe(25);
     // And is told of once, however the two ways to it fall together.
     const slips = parkIn(out(parkIn(lit.state, otherBay(state, 1)).state), otherBay(state, 3));
     expect(of(slips.events, "glow")).toEqual([]);

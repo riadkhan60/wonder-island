@@ -22,6 +22,7 @@
  */
 import { createRng, pick } from "@/game/core/rng";
 import { KART, type Kart, type KartInput } from "./kart";
+import { WAIT } from "./waiting";
 
 /** A strip to jump on: it runs from west to east, so further along it is further east. */
 export interface JumpCourse {
@@ -57,6 +58,10 @@ export const JUMP = {
   showAfter: 1,
   glowAfter: 2,
   leadAfter: 3,
+  /** After this long on the lines with nothing pressed, the pad is shown and the right line lights up. */
+  glowTime: WAIT.help,
+  /** When a pad is asked for it is shown: the look goes there, rests on it and comes back to the kart, each for so long. */
+  glance: { go: 1.2, rest: 1, back: 1.2 },
   /** The game is done once there has been this long for a cheer. */
   cheer: 2.4,
 } as const;
@@ -84,6 +89,9 @@ export interface JumpState {
   /** The lines tried for this pad that came down on another, and how many misses that has been. */
   tried: readonly number[];
   misses: number;
+  /** How long nothing has been pressed on the lines, and whether that has lit the right one. */
+  quiet: number;
+  lit: boolean;
   /** How many pads have been landed on. */
   right: number;
   /** Which way the wheel was over a moment ago (-1 left, 1 right), and how long until the kart steps on a line if it stays there. */
@@ -214,6 +222,8 @@ export function startJump(round: number, seed: number, now: number, course: Jump
     asked: [target],
     tried: [],
     misses: 0,
+    quiet: 0,
+    lit: false,
     right: 0,
     wheel: 0,
     wait: 0,
@@ -228,13 +238,28 @@ export function jumpResult(state: JumpState): { right: number; need: number; pas
 
 /** How a start line looks: lit up to show the way, marked as one already tried, or plain. */
 export function lineLook(state: JumpState, line: number): "plain" | "glow" | "tried" {
-  if (line === state.target) return state.misses >= JUMP.glowAfter ? "glow" : "plain";
+  if (line === state.target) return state.lit || state.misses >= JUMP.glowAfter ? "glow" : "plain";
   return state.tried.includes(line) ? "tried" : "plain";
+}
+
+/**
+ * How far the look has gone from the kart to the pad just asked for, from 0
+ * to 1. It goes along the strip and back while the words are said, so that
+ * the child sees where the pad is before picking a line; the first press of
+ * anything calls it back.
+ */
+export function padGlance(state: JumpState): number {
+  const { go, rest, back } = JUMP.glance;
+  const after = state.played - state.since;
+  // `quiet` is as long as the wait itself only while nothing has been pressed.
+  if (state.phase !== "aim" || state.misses > 0 || !state.said || state.quiet < after - TICK || after >= go + rest + back) return 0;
+  const share = Math.max(0, Math.min(1, after / go, (go + rest + back - after) / back));
+  return share * share * (3 - 2 * share);
 }
 
 /** How a pad looks: shown as the one to land on, or plain. */
 export function padLook(state: JumpState, pad: number): "plain" | "target" {
-  return pad === state.target && state.misses >= JUMP.showAfter ? "target" : "plain";
+  return pad === state.target && (state.lit || state.misses >= JUMP.showAfter || padGlance(state) > 0) ? "target" : "plain";
 }
 
 /** Moves the game on to `now`, with the child's wheel and pedals as they are. */
@@ -273,11 +298,11 @@ function step(state: JumpState, dt: number, input: KartInput, course: JumpCourse
     const led = state.misses >= JUMP.leadAfter;
     const line = led ? state.target : state.line;
     events.push({ type: "back", line, led });
-    const back: JumpState = { ...moved, phase: "aim", since: played, line, kart: onGround(course, course.lines[line]), wheel: 0 };
+    const back: JumpState = { ...moved, phase: "aim", since: played, line, kart: onGround(course, course.lines[line]), wheel: 0, quiet: 0 };
     if (state.line !== state.target) return back;
     // It was the pad asked for: another is asked for.
     const target = posed(state.seed, state.asked, line, course);
-    const next: JumpState = { ...back, target, asked: [...state.asked, target] };
+    const next: JumpState = { ...back, target, lit: false, asked: [...state.asked, target] };
     events.push(asking(next, false));
     return next;
   }
@@ -290,7 +315,12 @@ function step(state: JumpState, dt: number, input: KartInput, course: JumpCourse
 /** A moment of picking a line: the wheel steps the kart from line to line, and a press of go starts the run once it stands on one. */
 function aimed(state: JumpState, dt: number, input: KartInput, course: JumpCourse, events: JumpEvent[]): JumpState {
   const wheel = input.steer <= -JUMP.press ? -1 : input.steer >= JUMP.press ? 1 : 0;
-  let { line, wait, pedal } = state;
+  let { line, wait, pedal, quiet, lit } = state;
+  quiet = wheel !== 0 || input.throttle >= JUMP.press ? 0 : quiet + dt;
+  if (!lit && quiet >= JUMP.glowTime) {
+    lit = true;
+    if (state.misses < JUMP.glowAfter) events.push({ type: "glow" });
+  }
   // A press steps one line at once; held over, the wheel steps on after a wait, and then at a steady tick.
   let stepped = false;
   if (wheel !== 0 && wheel !== state.wheel) {
@@ -325,9 +355,9 @@ function aimed(state: JumpState, dt: number, input: KartInput, course: JumpCours
 
   if (pedal === "pressed" && x === to) {
     events.push({ type: "go", line });
-    return { ...state, phase: "run", since: state.played, kart, line, wheel, wait, pedal };
+    return { ...state, phase: "run", since: state.played, kart, line, wheel, wait, pedal, quiet, lit };
   }
-  return { ...state, kart, line, wheel, wait, pedal };
+  return { ...state, kart, line, wheel, wait, pedal, quiet, lit };
 }
 
 /** The kart has come down on the pad of its line: the one asked for, or another. */

@@ -395,16 +395,16 @@ export function buildCable(): THREE.BufferGeometry {
 /** The hook: how far under the cable's end the top of what it lifts hangs. */
 export const HOOK = { drop: 0.5 } as const;
 
-/** The crane's hook, hanging from the end of the cable: a yellow block, a dark hook, and a lifting plate on two chains that sits on the block it carries. */
+/** The crane's hook, hanging from the end of the cable: a yellow block, a dark hook, and a yellow lifting plate on two chains that sits on the block it carries. Far bigger than a real one, for it is what the arrows move, and is seen from across the yard. */
 export function buildHook(): THREE.BufferGeometry {
-  const plate = { round: 0.25, thick: 0.06 };
+  const plate = { round: 0.46, thick: 0.1 };
   const eye = { round: 0.07, thick: 0.022, at: -0.27 };
   const top = -HOOK.drop + plate.thick;
   return merge([
-    part(box(0.16, 0.18, 0.1), MACHINE.steel, { p: [0, -0.09, 0] }),
+    part(box(0.44, 0.2, 0.3), MACHINE.steel, { p: [0, -0.1, 0] }),
     part(torus(eye.round, eye.thick, 10, 4, Math.PI * 1.5), MACHINE.weight, { r: [0, 0, Math.PI / 2], p: [0, eye.at, 0] }),
-    ...[-1, 1].map((side) => paint(rod([0, eye.at - eye.round, 0], [side * 0.16, top, 0], 0.012, 4), MACHINE.weight)),
-    part(cylinder(plate.round, plate.round, plate.thick, 12), MACHINE.weight, { p: [0, -HOOK.drop + plate.thick / 2, 0] }),
+    ...[-1, 1].map((side) => paint(rod([0, eye.at - eye.round, 0], [side * 0.36, top, 0], 0.025, 4), MACHINE.weight)),
+    part(cylinder(plate.round, plate.round, plate.thick, 12), MACHINE.steel, { p: [0, -HOOK.drop + plate.thick / 2, 0] }),
   ]);
 }
 

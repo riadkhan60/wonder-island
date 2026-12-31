@@ -5,11 +5,12 @@
  * always finishes, nothing in it is ever lost, and nothing hurries the child.
  */
 import { createRng, type Rng } from "@/game/core/rng";
+import { WAIT } from "./waiting";
 
 export const ROUND = {
   /** Slips, and seconds without a press, that light the help. */
   glowSlips: 2,
-  glowTime: 35,
+  glowTime: WAIT.help,
   /** How long the cheer lasts after the last one goes right, before the game is done. */
   cheer: 2.4,
 } as const;

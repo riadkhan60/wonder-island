@@ -28,6 +28,7 @@ import {
   padNow,
   shotHeading,
   standsBeside,
+  wordsAtTheSide,
   sumLine,
   talkByButtons,
   wayGuide,
@@ -45,12 +46,15 @@ import {
 } from "./actionPad";
 import { LowPad, PhotoAlbumView, PhotoCardView, PlanePad, PostCardView } from "./AirfieldPads";
 import { CityButtons, HoverPad } from "./CityPads";
+import type { CardPicture } from "./cardPicture";
+import { CardPictureView } from "./CardPictures";
 import { captions } from "./captions";
 import { CastleButtons, CastleCardView, PonyPad } from "./CastleButtons";
 import { FairButtons } from "./FairButtons";
 import { GardenButtons } from "./GardenButtons";
 import { QuayButtons, SeaChart } from "./HarbourPads";
 import { Lever, LeverPad, PlankButtons } from "./LeverPad";
+import { SayAgain } from "./SayAgain";
 import { DrivePad, SteerButton, WingsPad } from "./Steering";
 import { PressButtons, TrainPad } from "./TrainPad";
 
@@ -228,10 +232,12 @@ function LambCount({ lambs }: { lambs: LambToken[] }) {
  * find, on Digby's while the way to the sand pile or the truck is lit, and
  * on Hazel's while the way to a ditch is shown.
  */
-function TaskCardView({ task }: { task: TaskCard }) {
+function TaskCardView({ task, picture }: { task: TaskCard; picture?: CardPicture }) {
   return (
     <div className="task">
+      <SayAgain />
       <Face who={task.who} className="task__face" />
+      {picture && <CardPictureView picture={picture} />}
       <p className="task__what">
         {task.words && <span className="task__words">{task.words}</span>}
         {task.sum && <span className="task__sum">{sumLine(task.sum)}</span>}
@@ -343,6 +349,7 @@ function TallyStrip({ tally }: { tally: RoundCount }) {
 function CallCardView({ card }: { card: CallCard }) {
   return (
     <div className="call">
+      <SayAgain />
       <Face who={card.who} className="call__face" />
       <span className="call__word">{card.word}</span>
       {card.arrow && (
@@ -393,7 +400,7 @@ export function ActivityOverlay() {
     <div className="activity__talk">
       <div className="activity__call" aria-live="polite">
         {view.card && <CallCardView card={view.card} />}
-        {view.task && <TaskCardView task={view.task} />}
+        {view.task && <TaskCardView task={view.task} picture={view.picture} />}
         {view.low?.post && <PostCardView card={view.low.post} />}
         {view.low?.photo && <PhotoCardView card={view.low.photo} />}
         {view.castle?.card && <CastleCardView card={view.castle.card} arrow={view.castle.card.way && <WayArrow />} />}
@@ -422,8 +429,8 @@ export function ActivityOverlay() {
       // The digger's pad, the hover racer's, the plane's and Domino's reins take the room a kart's takes.
       data-steering={steering === "dig" || steering === "hover" || steering === "pony" || steering === "plane" ? "drive" : (steering ?? undefined)}
       data-machine={machine ?? undefined}
-      // At a bench of Cogwheel City the friend's card and words stand beside the game, after a round too.
-      data-bench={view.city ? "" : undefined}
+      // At a bench of Cogwheel City, and at Kart Skittles, the friend's card and words stand beside the game, after a round too.
+      data-bench={wordsAtTheSide(view) ? "" : undefined}
       // In these all the words are in a column at the left of the game, where the screen is wide enough for one.
       data-beside={standsBeside(view.id) ? "" : undefined}
     >

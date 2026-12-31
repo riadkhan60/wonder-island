@@ -5,6 +5,7 @@ import { useTouchMode } from "../hooks/useTouchMode";
 import { Button } from "../kit/Button";
 import { Key } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
+import { DoGlyph } from "./DoGlyph";
 import type { GardenPad, PadButton, Stepper } from "./gardenPad";
 import { leverHandlers } from "./LeverPad";
 
@@ -40,6 +41,7 @@ function Drum({ button }: { button: PadButton }) {
   const touch = useTouchMode();
   return (
     <button type="button" className="btn btn--leaf btn--xl garden-pad__go" aria-disabled={button.ready ? undefined : true} data-drum="" {...leverHandlers(button, pressActivity)}>
+      <DoGlyph word={button.label} />
       {button.label}
       {!touch && <Key wide={button.key.length > 1}>{button.key}</Key>}
     </button>
@@ -72,6 +74,7 @@ export function GardenButtons({ pad }: { pad: GardenPad }) {
       {go?.atOnce && <Drum button={go} />}
       {go && !go.atOnce && (
         <Button tone="leaf" size="xl" className="garden-pad__go" aria-disabled={!go.ready} data-hint={go.glow ? "" : undefined} onClick={() => pressActivity(go.press)}>
+          <DoGlyph word={go.label} />
           {go.label}
           {!touch && <Key wide={go.key.length > 1}>{go.key}</Key>}
         </Button>

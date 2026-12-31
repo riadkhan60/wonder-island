@@ -42,7 +42,8 @@ const told = (events: readonly DigEvent[]) => events.filter((event) => event.typ
 const asks = (events: readonly DigEvent[]) => events.filter((event): event is Extract<DigEvent, { type: "ask" }> => event.type === "ask");
 
 /** A game that has just begun: the first truck has been asked for, and nothing has been touched. */
-const begun = (round = 1, seed = 7): DigState => tickDig(startDig(round, seed, 0, COURSE), STEP, IDLE, COURSE).state;
+/** The second round, unless told otherwise: at the first scoop of the first, the way is lit from the start. */
+const begun = (round = 2, seed = 7): DigState => tickDig(startDig(round, seed, 0, COURSE), STEP, IDLE, COURSE).state;
 
 /** The digger standing still at a spot, as if the child had driven it there. */
 const at = (state: DigState, spot: { x: number; z: number }): DigState => ({
@@ -86,7 +87,7 @@ function playRound(round: number, seed: number): Played {
   s = first.state;
   events.push(...first.events);
   for (let trucks = 0; s.phase === "dig"; trucks++) {
-    if (trucks > DIGGING.trucks) throw new Error("the round never ends");
+    if (trucks > 3) throw new Error("the round never ends");
     const one = fillTruck(s);
     const wait = run(one.state, DIGGING.leave + 0.1);
     s = wait.state;
@@ -109,8 +110,10 @@ describe("Digger Dig", () => {
     expect(start.truck.load).toBe(start.truck.already);
     expect(start.truck.leaving).toBeNull();
     expect(start.right).toBe(0);
-    expect(start.need).toBe(DIGGING.trucks);
-    expect(digResult(start)).toEqual({ right: 0, need: DIGGING.trucks, passed: false });
+    expect(start.need).toBe(3);
+    expect(digResult(start)).toEqual({ right: 0, need: 3, passed: false });
+    // The later rounds ask for more scoops, and so of fewer trucks.
+    expect([2, 3].map((round) => startDig(round, 7, 0, COURSE).need)).toEqual([2, 2]);
     const first = tickDig(start, STEP, IDLE, COURSE);
     expect(first.events).toEqual([{ type: "ask", boxes: start.truck.boxes, already: start.truck.already, first: true }]);
     expect(tickDig(first.state, 2 * STEP, IDLE, COURSE).events).toEqual([]);
@@ -121,18 +124,18 @@ describe("Digger Dig", () => {
     expect(startDig(9, 7, 0, COURSE).round).toBe(3);
   });
 
-  it("asks for one to three scoops in the first round, four to six in the second, and fills a ten-box truck that already holds two to six in the third", () => {
+  it("asks for one to three scoops in the first round, four to six in the second, and fills a ten-box truck that already holds three to seven in the third", () => {
     const seen: Record<number, Set<number>> = { 1: new Set(), 2: new Set(), 3: new Set() };
     for (let seed = 1; seed <= 40; seed++) {
       for (const round of [1, 2, 3]) {
         const trucks = asks(playRound(round, seed).events);
-        expect(trucks, `seed ${seed}, round ${round}`).toHaveLength(DIGGING.trucks);
+        expect(trucks, `seed ${seed}, round ${round}`).toHaveLength(DIGGING.rounds[round - 1].trucks);
         trucks.forEach((ask, i) => {
           expect(ask.first).toBe(i === 0);
           if (round === 3) {
             expect(ask.boxes).toBe(10);
-            expect(ask.already).toBeGreaterThanOrEqual(2);
-            expect(ask.already).toBeLessThanOrEqual(6);
+            expect(ask.already).toBeGreaterThanOrEqual(3);
+            expect(ask.already).toBeLessThanOrEqual(7);
             seen[3].add(ask.already);
           } else {
             const [least, most] = round === 1 ? [1, 3] : [4, 6];
@@ -147,7 +150,7 @@ describe("Digger Dig", () => {
     // Every number in each round's range comes up.
     expect([...seen[1]].sort()).toEqual([1, 2, 3]);
     expect([...seen[2]].sort()).toEqual([4, 5, 6]);
-    expect([...seen[3]].sort()).toEqual([2, 3, 4, 5, 6]);
+    expect([...seen[3]].sort()).toEqual([3, 4, 5, 6, 7]);
   });
 
   it("never asks for the same number of scoops twice in a row", () => {
@@ -194,13 +197,13 @@ describe("Digger Dig", () => {
     expect(down.state.truck.load).toBe(already + 1);
   });
 
-  it("sends a full truck away and brings the next, three trucks a round", () => {
+  it("sends a full truck away and brings the next, as many as the round has", () => {
     const game = begun(2, 7);
     const first = game.truck;
     const one = fillTruck(game);
     const scoops: DigEvent[] = [];
     for (let load = 1; load <= first.boxes; load++) scoops.push({ type: "scoop" }, { type: "tip", load, boxes: first.boxes });
-    expect(told(one.events)).toEqual([...scoops, { type: "full", right: 1, need: DIGGING.trucks }]);
+    expect(told(one.events)).toEqual([...scoops, { type: "full", right: 1, need: one.state.need }]);
     expect(one.state.right).toBe(1);
     expect(one.state.truck.leaving).not.toBeNull();
     // It is a little while on its way, and then the next truck is there, empty.
@@ -210,8 +213,8 @@ describe("Digger Dig", () => {
     const truck = next.state.truck;
     expect(told(next.events)).toEqual([{ type: "ask", boxes: truck.boxes, already: 0, first: false }]);
     expect(truck).toEqual({ boxes: truck.boxes, already: 0, load: 0, leaving: null });
-    // Three trucks in all.
-    const round = told(playRound(2, 7).events);
+    // Three trucks in all in the first round.
+    const round = told(playRound(1, 7).events);
     expect(asks(round)).toHaveLength(3);
     expect(round.filter((event) => event.type === "full")).toEqual([1, 2, 3].map((right) => ({ type: "full", right, need: 3 })));
   });
@@ -286,6 +289,23 @@ describe("Digger Dig", () => {
     expect(after.kart.speed).toBeGreaterThan(1);
   });
 
+  it("lights the way to the pile from the start of the game, and to the truck once the bucket is full, for the first bucketful and no other", () => {
+    const start = startDig(1, 7, 0, COURSE);
+    expect(digGlow(start)).toBeNull();
+    const game = begun(1);
+    expect(digGlow(game)).toBe("pile");
+    // It is there without a word: Digby is just saying what he wants. His help comes when it always does.
+    expect(told(run(game, DIGGING.glowTime - 0.2).events)).toEqual([]);
+    expect(told(run(game, DIGGING.glowTime + 0.2).events)).toEqual([{ type: "glow" }]);
+    const full = filled(game);
+    expect(digGlow(full)).toBe("truck");
+    const tipped = press(at(full, COURSE.truck)).state;
+    expect(digGlow(run(tipped, DIGGING.tipTime + 0.05).state)).toBeNull();
+    // Not for a second truck either, before its first scoop.
+    expect(digGlow(run(fillTruck(game).state, DIGGING.leave + 0.1).state)).toBeNull();
+    for (const round of [2, 3]) expect(digGlow(begun(round)), `round ${round}`).toBeNull();
+  });
+
   it("lights the way to the pile or the truck after 25 seconds without a scoop, and again after two nudges", () => {
     const game = begun();
     const before = run(game, DIGGING.glowTime - 0.2);
@@ -338,7 +358,7 @@ describe("Digger Dig", () => {
 
   it("finishes after the last truck, cheers, and is done, passed", () => {
     let s = begun(1, 7);
-    for (let truck = 1; truck < DIGGING.trucks; truck++) s = run(fillTruck(s).state, DIGGING.leave + 0.1).state;
+    for (let truck = 1; truck < s.need; truck++) s = run(fillTruck(s).state, DIGGING.leave + 0.1).state;
     const last = fillTruck(s);
     expect(told(last.events).slice(-2)).toEqual([{ type: "full", right: 3, need: 3 }, { type: "finish" }]);
     expect(last.state.phase).toBe("finish");

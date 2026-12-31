@@ -34,6 +34,7 @@ import type { ActivitySession, PlayAction } from "@/game/state/gameStore";
 import type { ShotRuntime } from "@/game/state/runtime";
 import type { ActionGameId, NpcId } from "@/game/world/types";
 import { worldOfNpc } from "@/game/world/worlds";
+import { cardPicture, type CardPicture } from "./cardPicture";
 import { engineRace, leverGlow, pressPad, railwayKeys, railwayTask, type LeverKind, type PressPad } from "./railwayPad";
 import { chartView, harbourTask, harbourWay, quayKeys, quayPad, regattaCard, type ChartView, type QuayPad } from "./harbourPad";
 import { gardenAnswers, gardenPad, gardenTask, type GardenPad } from "./gardenPad";
@@ -424,6 +425,7 @@ export function taskCard(game: ActivityGame): TaskCard | null {
     }
     case "skittles": {
       const { state } = game;
+      if (state.phase === "go" && state.said) return { who: ACTIVITY_HOSTS.skittles, words: "Knock them down!", sum: null, way: false };
       if (!state.sum || (state.phase !== "ask" && state.phase !== "pause")) return null;
       const { about } = SKITTLES.rounds[state.round - 1];
       return { who: ACTIVITY_HOSTS.skittles, words: skittleAskLine(state.pins.length - state.sum.answer, about), sum: state.sum.text, way: false };
@@ -797,6 +799,8 @@ export interface ActivityView {
   strip: StripLetter[] | null;
   lambs: LambToken[] | null;
   task: TaskCard | null;
+  /** What is asked for, drawn on that card, where neither the scene nor a number shows it already. */
+  picture?: CardPicture;
   answers: AnswerButton[] | null;
   /** The buttons of the garden's standing games; nothing for the others. */
   pad?: GardenPad;
@@ -830,8 +834,13 @@ export interface ActivityView {
   choices: RoundChoice[];
 }
 
+/** Before the digger has been driven anywhere, Go glows: the first thing there is to press. */
+const goFirst = (game: ActivityGame): Pedal | undefined =>
+  game.id === "bridging" && game.state.phase === "drive" && Math.hypot(game.state.kart.x - TOWN_BRIDGE.start.x, game.state.kart.z - TOWN_BRIDGE.start.z) < 0.5 ? "go" : undefined;
+
 export function activityView(session: ActivitySession, voice: boolean): ActivityView {
   const { game } = session;
+  const task = taskCard(game);
   return {
     id: session.id,
     round: session.round,
@@ -843,7 +852,8 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
     holdRow: game.id === "climbing" ? game.state.row : 0,
     strip: game.id === "climbing" ? climbStrip(game.state) : null,
     lambs: game.id === "herding" ? lambTokens(game.state) : null,
-    task: taskCard(game),
+    task,
+    picture: (task && cardPicture(game)) ?? undefined,
     answers: game.id === "skittles" ? answerButtons(game.state) : gardenAnswers(game),
     pad: gardenPad(game) ?? undefined,
     city: cityPad(game) ?? undefined,
@@ -865,7 +875,7 @@ export function activityView(session: ActivitySession, voice: boolean): Activity
               : (engineRace(game) ?? fairRace(game) ?? airfieldRace(game)),
     // In Photo Flight the album on the card shows how many there are.
     tally: game.id === "galloping" || game.id === "spotting" ? null : roundCount(game),
-    pedal: (game.id === "laps" && cupGlow(game.state)) || (game.id === "sailing" && regattaGlow(game.state)) || fairPedal(game),
+    pedal: (game.id === "laps" && cupGlow(game.state)) || (game.id === "sailing" && regattaGlow(game.state)) || fairPedal(game) || goFirst(game),
     levers: leverButtons(game),
     planks: game.id === "bridging" ? plankButtons(game.state) : null,
     presses: pressPad(game) ?? undefined,
@@ -901,6 +911,18 @@ const BESIDE: ReadonlySet<ActionGameId> = new Set(["putting", "tossing", "wheeli
  */
 export function standsBeside(id: ActionGameId): boolean {
   return BESIDE.has(id);
+}
+
+/** Where something out in the world is counted, compared or measured while a friend asks: nothing may lie over any of it. */
+const COUNTED: ReadonlySet<ActionGameId> = new Set(["skittles", "paying", "sharing", "mooring", "tallying", "planting", "doubling", "slicing", "mirroring"]);
+
+/**
+ * Whether a game keeps the friend's card and words out of the picture as the
+ * benches of Cogwheel City do (see `stage.ts` there): in a column at the left
+ * of a wide screen, or under the plate of a phone held upright.
+ */
+export function wordsAtTheSide(view: ActivityView): boolean {
+  return view.city != null || COUNTED.has(view.id);
 }
 
 /**

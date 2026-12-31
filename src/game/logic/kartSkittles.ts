@@ -16,6 +16,7 @@
 import { createRng, shuffle } from "@/game/core/rng";
 import { KART, halting, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
 import { bondSum, type Sum } from "./sums";
+import { WAIT } from "./waiting";
 
 /** Where the game is played: a straight lane, seen from where the kart starts. */
 export interface SkittleCourse {
@@ -72,7 +73,7 @@ export const SKITTLES = {
   rest: 1.6,
   /** After this many other answers to a question, or this long with it, the right one lights up. */
   glowAfter: 2,
-  glowTime: 60,
+  glowTime: WAIT.help,
   /** The game is done only once there has been this long for a cheer. */
   cheer: 2.4,
 } as const;

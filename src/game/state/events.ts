@@ -151,6 +151,8 @@ export interface GameEventMap {
   tip: { line: string };
   /** Say something aloud (if voice is on). */
   say: { text: string };
+  /** What a friend asked for is said once more to a child who has gone quiet: only when nobody else is talking. */
+  "ask-again": { text: string };
 }
 
 type Handler<T> = (payload: T) => void;

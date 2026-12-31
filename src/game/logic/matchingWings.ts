@@ -14,6 +14,7 @@
  * lights up.
  */
 import { createRng, randInt, shuffle } from "@/game/core/rng";
+import { WAIT } from "./waiting";
 
 /** How the game is played. */
 export const MIRRORING = {
@@ -29,7 +30,7 @@ export const MIRRORING = {
   /** The light comes after this many strokes for each painted square, and a few more; and after this long without one. */
   strokes: 3,
   spare: 4,
-  glowTime: 25,
+  glowTime: WAIT.help,
 } as const;
 
 export type WingPhase = "paint" | "flap" | "finish" | "done";

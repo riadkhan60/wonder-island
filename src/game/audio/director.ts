@@ -1392,6 +1392,7 @@ export function connectAudio(): () => void {
     gameEvents.on("story-turn", () => audio.play("page")),
     gameEvents.on("story-hello", ({ who }) => sound(storyVoice(who))),
     // What a child asks to have read: in a game, and in the last chapter, it has its turn before all others.
+    gameEvents.on("ask-again", ({ text }) => turns.say(text, "aside")),
     gameEvents.on("say", ({ text }) => (inActionGame() || useGameStore.getState().chapter ? turns.say(text, "asked") : voice.speak(text))),
   ];
 

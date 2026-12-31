@@ -18,6 +18,8 @@ import { FairButtons } from "./FairButtons";
 import { push } from "./Steering";
 
 const touching = vi.hoisted(() => ({ now: false }));
+const speaking = vi.hoisted(() => ({ now: false }));
+vi.mock("../hooks/useCanSpeak", () => ({ useCanSpeak: () => speaking.now }));
 vi.mock("../hooks/useTouchMode", () => ({ useTouchMode: () => touching.now }));
 
 /** Every button's opening tag, and what a button is called: its name, or the word on it. */
@@ -36,6 +38,7 @@ function under(what: Parameters<typeof push>[0]) {
 
 afterEach(() => {
   touching.now = false;
+  speaking.now = false;
   for (const what of ["left", "right", "up", "back", "rise"] as const) push(what, false);
 });
 
@@ -122,6 +125,12 @@ describe("Stefan's card on the page", () => {
   const card = (round: number, change: object = {}) => renderToStaticMarkup(createElement(PostCardView, { card: lowView(asked("posting", round, change))!.post! }));
   const flight = (round: number) => (asked("posting", round) as Extract<ActivityGame, { id: "posting" }>).state.wanted;
 
+  it("is a button that says it again, where there is a voice to say it", () => {
+    expect(tags(card(1))).toEqual([]);
+    speaking.now = true;
+    for (const round of [1, 2, 3]) expect(tags(card(round))).toEqual([expect.stringMatching(/say-again.*aria-label="Say it again"/)]);
+  });
+
   it("shows the shape of the lawn with its name; then the animal and no lawn at all; and then nothing but names", () => {
     const [shape, animal, names] = [card(1), card(2), card(3)];
     expect(shape).toContain(`data-land="${flight(1)[0]}"`);
@@ -183,6 +192,12 @@ function paperKey(card: PhotoCard): string | null {
 describe("Quinn's card on the page", () => {
   const photo = (round: number, change: object = {}) => lowView(asked("spotting", round, change))!.photo!;
   const card = (round: number, change: object = {}) => renderToStaticMarkup(createElement(PhotoCardView, { card: photo(round, change) }));
+
+  it("is a button that says it again, where there is a voice to say it", () => {
+    expect(tags(card(1))).toEqual([]);
+    speaking.now = true;
+    for (const round of [1, 2, 3]) expect(tags(card(round))).toEqual([expect.stringMatching(/say-again.*aria-label="Say it again"/)]);
+  });
 
   it("shows the photo to find, turned as it is asked for", () => {
     const html = card(1);

@@ -818,15 +818,14 @@ const BESIDE_CARD = 0.55;
  * is tapped, not worked with buttons, so on a wide screen it may reach
  * further down.
  *
- * On a wide screen the crane and the barrel's run keep under the card: the
- * hook carries its block across the middle of the picture, where the card
- * is, and the far end of the run, where the cart may stand, reaches up
- * behind it. The scale's highest points are the two ends of its beam, out
- * to either side of the card, and the pipes' card is at the bottom, so
- * those two reach up as far as the plate and are drawn the bigger for it.
+ * On a wide screen the barrel's run keeps under the card, for its far end,
+ * where the cart may stand, reaches up behind it. The scale's highest points
+ * are the two ends of its beam, out to either side of the card, and the
+ * crane's and the pipes' cards are at the bottom, so those three reach up as
+ * far as the plate and are drawn the bigger for it.
  */
 const FRAMES: Readonly<Record<MachineGame, { wide: Frame; tall: Frame }>> = {
-  stacking: { wide: { yaw: Math.PI, pitch: 0.3, across: 0.9, ...BAND.wide }, tall: { yaw: Math.PI, pitch: 0.3, across: 0.92, ...BAND.tall } },
+  stacking: { wide: { yaw: Math.PI, pitch: 0.3, across: 0.9, top: BESIDE_CARD, bottom: BAND.wide.bottom }, tall: { yaw: Math.PI, pitch: 0.3, across: 0.92, ...BAND.tall } },
   weighing: { wide: { yaw: Math.PI, pitch: 0.3, across: 0.86, ...BAND.wide, top: BESIDE_CARD }, tall: { yaw: Math.PI, pitch: 0.3, across: 0.9, ...BAND.tall } },
   rolling: { wide: { yaw: RAMP_RUN.yaw + 1, pitch: 0.42, across: 0.9, ...BAND.wide }, tall: { yaw: RAMP_RUN.yaw + 0.3, pitch: 0.42, across: 0.9, ...BAND.tall } },
   piping: { wide: { yaw: Math.PI, pitch: 1, across: 0.9, top: BESIDE_CARD, bottom: -0.6 }, tall: { yaw: Math.PI, pitch: 1, across: 0.92, ...BAND.tall } },

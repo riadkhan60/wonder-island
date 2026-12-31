@@ -263,21 +263,22 @@ describe("tapping a boat at Fair Shares", () => {
 
 describe("how the quay's games are looked at", () => {
   /**
-   * Screens, and what is written on them in pixels: how far down the friend's
-   * words reach, and how far up from the bottom each game's buttons do. On a
-   * computer the card of keys lies under them, and takes the same room
-   * however small the window is.
+   * Screens, and what is written on them in pixels, measured in the running
+   * game: how far down the plate reaches and how far in from the left the
+   * friend's words do, which on a phone held upright are under the plate
+   * instead; and how far up from the bottom each game's buttons do.
    */
-  const keys = { words: 231, buttons: { paying: 219, sharing: 219, mooring: 190, tallying: 179 } } as const;
-  const touch = (words: number, buttons: number, two = buttons) => ({ words, buttons: { paying: two, sharing: two, mooring: buttons, tallying: buttons } });
+  const touch = (words: number, buttons: number, two = buttons, left = 0) => ({ words, left, buttons: { paying: two, sharing: two, mooring: buttons, tallying: buttons } });
+  const beside = (left: number, buttons: number) => touch(56, buttons, buttons, left);
   const SCREENS = [
-    { width: 1280, height: 720, ...keys },
-    { width: 1366, height: 650, ...keys },
-    { width: 1024, height: 600, ...keys },
-    { width: 1920, height: 1080, ...keys },
-    { width: 1024, height: 768, ...touch(231, 120) },
-    { width: 844, height: 390, ...touch(114, 98) },
-    { width: 640, height: 360, ...touch(114, 92) },
+    { width: 1280, height: 720, ...beside(396, 120) },
+    { width: 1366, height: 650, ...beside(396, 120) },
+    { width: 1024, height: 600, ...beside(381, 120) },
+    { width: 1920, height: 1080, ...beside(396, 120) },
+    { width: 1024, height: 768, ...beside(381, 120) },
+    { width: 844, height: 390, ...beside(316, 98) },
+    { width: 667, height: 375, ...beside(252, 96) },
+    { width: 568, height: 320, ...beside(252, 91) },
     { width: 360, height: 640, ...touch(206, 111, 192) },
     { width: 390, height: 844, ...touch(206, 111, 197) },
     { width: 768, height: 1024, ...touch(309, 120) },
@@ -309,7 +310,7 @@ describe("how the quay's games are looked at", () => {
           for (const p of sightsOf(game).played) {
             const at = pixel(camera, screen, p);
             const what = `${id} ${screen.width}x${screen.height}`;
-            expect(at.x, what).toBeGreaterThan(0);
+            expect(at.x, what).toBeGreaterThan(screen.left);
             expect(at.x, what).toBeLessThan(screen.width);
             expect(at.y, what).toBeGreaterThan(screen.words);
             expect(at.y, what).toBeLessThan(screen.height - screen.buttons[id]);
@@ -336,7 +337,7 @@ describe("how the quay's games are looked at", () => {
             const what = `${most} crates, ${screen.width}x${screen.height}`;
             expect(at.y, what).toBeLessThan(screen.height - screen.buttons.sharing);
             expect(at.y, what).toBeGreaterThan(screen.words);
-            expect(at.x, what).toBeGreaterThan(0);
+            expect(at.x, what).toBeGreaterThan(screen.left);
             expect(at.x, what).toBeLessThan(screen.width);
           }
         }

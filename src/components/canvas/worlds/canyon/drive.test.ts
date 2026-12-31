@@ -17,7 +17,6 @@ import { dampShot, newShot } from "../peaks/shots";
 import {
   AIR_TIP,
   CHASE_SHOT,
-  COUNT_SHOT,
   FAST,
   JUMP_SHOT,
   KART_SHADOW,
@@ -344,6 +343,17 @@ describe("the camera on the Long Jump", () => {
     }
   });
 
+  it("goes to the pad that is asked for and has it in view, half way there is half of the way, and otherwise it stays with the kart", () => {
+    for (const line of strip.lines) {
+      strip.pads.forEach((x, pad) => {
+        const at = (glance: number) => jumpShot(kartOn(line), strip, newShot(), pad, glance);
+        for (const screen of screens) expect(inView(new THREE.Vector3(x, strip.ground, strip.z), lens(at(1), screen), 0.6), `pad ${pad}`).toBe(true);
+        expect(at(0)).toEqual(shotOf(line));
+        expect(at(0.5).x).toBeCloseTo((at(0).x + at(1).x) / 2, 6);
+      });
+    }
+  });
+
   it("keeps a kart standing anywhere on the jump well in view, on a wide screen and an upright one: on a start line, on the ramp and on a pad", () => {
     const stands = [...strip.lines.map((x) => [x, 0]), [strip.lip - strip.rampLength / 2, strip.rampHeight / 2], [strip.lip, strip.rampHeight], ...strip.pads.map((x) => [x, 0])];
     for (const screen of screens) {
@@ -413,15 +423,35 @@ describe("the camera on the Long Jump", () => {
   });
 });
 
-// How far down each shape of screen the instruction card and the friend's words under it reach, as a share of its height,
-// measured in the running game; and the foot of it kept for buttons 110 px high.
+// How far down each shape of screen the instruction card and the friend's words under it reach at Park It!, as a share of its
+// height, measured in the running game; and the foot of it kept for buttons 110 px high.
 const SCREENS = [
-  { width: 1280, height: 720, words: 0.244 },
-  { width: 844, height: 390, words: 0.315 },
+  { width: 1280, height: 720, words: 0.321 },
+  { width: 1024, height: 768, words: 0.301 },
+  { width: 844, height: 390, words: 0.3 },
+  { width: 667, height: 375, words: 0.312 },
+  { width: 568, height: 320, words: 0.41 },
   { width: 768, height: 1024, words: 0.248 },
-  { width: 390, height: 844, words: 0.348 },
+  { width: 390, height: 844, words: 0.304 },
+  { width: 390, height: 664, words: 0.39 },
 ].map((screen) => ({ ...screen, foot: 110 / screen.height }));
 type Screen = (typeof SCREENS)[number];
+
+/**
+ * What lies over the picture while Arlo asks about his skittles, measured in the running game, in pixels: where the free
+ * part of the screen begins, right of his card and the words under it on a screen wider than high and under them on one
+ * held upright, and where his answers begin.
+ */
+const ASKING = [
+  { width: 844, height: 390, left: 316, top: 56, foot: 276 },
+  { width: 667, height: 375, left: 252, top: 56, foot: 265 },
+  { width: 568, height: 320, left: 252, top: 56, foot: 216 },
+  { width: 1024, height: 768, left: 381, top: 56, foot: 640 },
+  { width: 1280, height: 720, left: 396, top: 56, foot: 592 },
+  { width: 390, height: 664, left: 0, top: 242, foot: 539 },
+  { width: 390, height: 844, left: 0, top: 242, foot: 719 },
+  { width: 768, height: 1024, left: 0, top: 242, foot: 896 },
+];
 
 /** The game's camera at `shot` on a screen of this shape, widening its view on an upright screen as the game does. */
 const lens = (shot: ShotRuntime, width: number, height: number) => {
@@ -481,7 +511,7 @@ describe("the camera at Kart Skittles while a question about the skittles is ask
 
   it("looks straight down the lane from over it, behind the nearest skittle, tipped well down to see over the ones still standing", () => {
     for (const state of questions.flat()) {
-      const shot = skittleShot(state.pins, lane, newShot());
+      const shot = skittleShot(state.pins, lane, 390, 844, newShot());
       const look = { x: shot.lookX, z: shot.lookZ };
       expect(along(shot)).toBeGreaterThan(0);
       expect(along(shot)).toBeLessThan(Math.min(...state.pins.map(along)) - 2);
@@ -493,48 +523,67 @@ describe("the camera at Kart Skittles while a question about the skittles is ask
     }
   });
 
-  it("shows every skittle, standing or fallen, in the clear between the friend's words and the answer buttons, on a wide screen, a sideways phone, an upright tablet and an upright phone", () => {
+  /** Whether some of a skittle would be under Arlo's card, his words or his answers, or off the screen. */
+  const hidden = (shot: ShotRuntime, state: SkittlesState, { width, height, left, top, foot }: (typeof ASKING)[number]) => {
+    const camera = lens(shot, width, height);
+    return state.pins.filter((pin) =>
+      drawn(pin).some((point) => {
+        const seen = point.project(camera);
+        const [x, y] = [((seen.x + 1) / 2) * width, ((1 - seen.y) / 2) * height];
+        return x < left + 4 || x > width - 4 || y < top + 4 || y > foot - 4;
+      }),
+    );
+  };
+
+  it("shows every skittle, standing or fallen, clear of the friend's card, what he says, the plate and the answers, on every shape of screen", () => {
     for (const state of questions.flat()) {
-      const shot = skittleShot(state.pins, lane, newShot());
-      for (const { width, height, words, foot } of SCREENS) {
-        const camera = lens(shot, width, height);
-        for (const pin of state.pins) {
-          for (const point of drawn(pin)) {
-            const seen = point.project(camera);
-            const label = `round ${state.round}, seed ${state.seed}, on ${width}x${height}`;
-            expect(seen.y, `under the words in ${label}`).toBeLessThan(1 - 2 * words - 0.04);
-            expect(seen.y, `over the answers in ${label}`).toBeGreaterThan(-1 + 2 * foot + 0.04);
-            expect(Math.abs(seen.x), `across in ${label}`).toBeLessThan(0.9);
-          }
-        }
+      for (const screen of ASKING) {
+        const shot = skittleShot(state.pins, lane, screen.width, screen.height, newShot());
+        expect(hidden(shot, state, screen).length, `round ${state.round}, seed ${state.seed}, on ${screen.width}x${screen.height}`).toBe(0);
       }
     }
   });
 
-  it("stands back no further than it needs to: a seventh nearer, some skittle would be out of the clear", () => {
+  it("stands back no further than it needs to: a quarter nearer, some skittle would be out of the clear", () => {
     for (const asks of questions) {
-      const cramped = asks.some((state) => {
-        const shot = skittleShot(state.pins, lane, newShot());
-        const nearer = { ...shot };
-        for (const key of ["x", "y", "z"] as const) nearer[key] = shot[key] + (shot[key === "x" ? "lookX" : key === "y" ? "lookY" : "lookZ"] - shot[key]) / 7;
-        return SCREENS.some(({ width, height, words, foot }) => {
-          const camera = lens(nearer, width, height);
-          return state.pins.some((pin) =>
-            drawn(pin).some((point) => {
-              const seen = point.project(camera);
-              return seen.y > 1 - 2 * words - 0.04 || seen.y < -1 + 2 * foot + 0.04 || Math.abs(seen.x) > 0.9;
-            }),
-          );
+      for (const screen of ASKING) {
+        const cramped = asks.some((state) => {
+          const shot = skittleShot(state.pins, lane, screen.width, screen.height, newShot());
+          const nearer = { ...shot, x: shot.x + (shot.lookX - shot.x) / 4, y: shot.y + (shot.lookY - shot.y) / 4, z: shot.z + (shot.lookZ - shot.z) / 4 };
+          return hidden(nearer, state, screen).length > 0;
         });
-      });
-      expect(cramped).toBe(true);
+        expect(cramped, `round ${asks[0].round} on ${screen.width}x${screen.height}`).toBe(true);
+      }
+    }
+  });
+
+  it("shows the skittles as they stand, in a triangle upright on the screen, so that no row stands in front of the next", () => {
+    for (const { width, height } of ASKING) {
+      const standing = questions[0][0].pins;
+      const camera = lens(skittleShot(standing, lane, width, height, newShot()), width, height);
+      const across = (pin: { x: number; z: number }) => ((new THREE.Vector3(pin.x, ground, pin.z).project(camera).x + 1) / 2) * width;
+      const [front, back] = [across(standing[0]), standing.slice(-4).map(across)];
+      const middle = (Math.min(...back) + Math.max(...back)) / 2;
+      expect(Math.abs(front - middle), `on ${width}x${height}`).toBeLessThan((Math.max(...back) - Math.min(...back)) / 8);
+    }
+  });
+
+  it("shows a skittle big enough to be counted: at least 26 px high in the first two rounds, on every screen", () => {
+    for (const state of [...questions[0], ...questions[1]]) {
+      for (const { width, height } of ASKING) {
+        const camera = lens(skittleShot(state.pins, lane, width, height, newShot()), width, height);
+        for (const pin of state.pins) {
+          const [foot, top] = [0, skittleBox.max.y].map((up) => new THREE.Vector3(pin.x, ground + up, pin.z).project(camera).y);
+          expect(((top - foot) / 2) * height, `on ${width}x${height}`).toBeGreaterThan(26);
+        }
+      }
     }
   });
 
   it("frames a lane that runs any other way just the same, turned with it", () => {
     const flat = { ...lane, world: { ...lane.world, support: () => ground } };
     for (const state of [questions[0][0], questions[2][0], questions[2][5]]) {
-      const shot = skittleShot(state.pins, flat, newShot());
+      const shot = skittleShot(state.pins, flat, 844, 390, newShot());
       for (const turn of [0.4, 1.3, 2.5, -2, Math.PI]) {
         // Turned about where the kart starts, the way a kart turns as its yaw grows.
         const turned = (p: { x: number; z: number }) => {
@@ -542,7 +591,7 @@ describe("the camera at Kart Skittles while a question about the skittles is ask
           const dz = p.z - lane.start.z;
           return { x: lane.start.x + dx * Math.cos(turn) + dz * Math.sin(turn), z: lane.start.z + dz * Math.cos(turn) - dx * Math.sin(turn) };
         };
-        const other = skittleShot(state.pins.map(turned), { ...flat, start: { ...lane.start, yaw: lane.start.yaw + turn } }, newShot());
+        const other = skittleShot(state.pins.map(turned), { ...flat, start: { ...lane.start, yaw: lane.start.yaw + turn } }, 844, 390, newShot());
         const at = turned(shot);
         const look = turned({ x: shot.lookX, z: shot.lookZ });
         const label = `turned ${turn.toFixed(2)}`;
@@ -559,9 +608,8 @@ describe("the camera at Kart Skittles while a question about the skittles is ask
   it("frames the skittles where they were stood up, so that it holds still as they fall", () => {
     for (const state of questions.flat()) {
       const standing = state.pins.map((pin) => ({ ...pin, fell: 0 as const, yaw: 0 }));
-      expect(skittleShot(state.pins, lane, newShot())).toEqual(skittleShot(standing, lane, newShot()));
+      expect(skittleShot(state.pins, lane, 844, 390, newShot())).toEqual(skittleShot(standing, lane, 844, 390, newShot()));
     }
-    expect(COUNT_SHOT.lookUp).toBeGreaterThan(0);
   });
 });
 
@@ -610,7 +658,8 @@ describe("the camera at Park It! while the kart stands still", () => {
   });
 
   it("gives the patches shares of the view that fit between the friend's words and the foot of every screen, the most crowded included", () => {
-    for (const { width, height, words, foot } of SCREENS) {
+    // On a phone held upright, and on the small ones held sideways, the row is as wide as the screen and low, and takes far less than its share of the height.
+    for (const { width, height, words, foot } of SCREENS.filter((screen) => screen.width > 700)) {
       const label = `${width}x${height}`;
       expect(ROW_SHOT.top, label).toBeLessThanOrEqual(1 - 2 * words - 0.04);
       expect(ROW_SHOT.bottom, label).toBeGreaterThanOrEqual(-1 + 2 * foot + 0.04);
@@ -633,11 +682,11 @@ describe("the camera at Park It! while the kart stands still", () => {
   });
 
   it("stands further back on a narrower screen, to get the whole row across it", () => {
-    const back = (screen: Screen) => {
-      const shot = shotFor(screen);
+    const back = (width: number, height: number) => {
+      const shot = bayRowShot(course, width / height, newShot());
       return Math.hypot(shot.x - shot.lookX, shot.y - shot.lookY, shot.z - shot.lookZ);
     };
-    const [wide, sideways, tablet, upright] = SCREENS.map(back);
+    const [wide, sideways, tablet, upright] = [back(1280, 720), back(844, 390), back(768, 1024), back(390, 844)];
     expect(sideways).toBeLessThan(wide);
     expect(wide).toBeLessThan(tablet);
     expect(tablet).toBeLessThan(upright);

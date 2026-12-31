@@ -16,6 +16,7 @@
  * after two such tries, or a long quiet while, a button lights up to help.
  */
 import { createRng, pick, randInt, shuffle } from "@/game/core/rng";
+import { WAIT } from "./waiting";
 
 /** How the game is played, in seeds and seconds. */
 export const PLANTING = {
@@ -34,7 +35,7 @@ export const PLANTING = {
   cheer: 2.4,
   /** Tries, and seconds without a press, before a button lights up. */
   glowAfter: 2,
-  glowTime: 25,
+  glowTime: WAIT.help,
 } as const;
 
 /** Setting the rows or choosing a number; the rows being counted; the rest before the next ask, or before trying again; the cheer. */

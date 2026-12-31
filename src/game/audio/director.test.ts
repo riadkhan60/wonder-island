@@ -1718,6 +1718,14 @@ describe("the driving games", () => {
       expect(said()).toEqual(["What is 9 take away 4?", "What is 9 take away 4? Park in that bay!"]);
     });
 
+    it("say again what was asked only while nobody else is talking", () => {
+      playing("gates");
+      gameEvents.emit("ask-again", { text: "What is 2 plus 3?" });
+      expect(said()).toEqual(["What is 2 plus 3?"]);
+      gameEvents.emit("ask-again", { text: "What is 2 plus 3?" });
+      expect(said()).toEqual(["What is 2 plus 3?"]);
+    });
+
     it("leave out what passes quietly", () => {
       const quiet: ActivityEvent[] = [
         { game: "laps", event: { type: "mark", mark: 1 } },
@@ -1725,7 +1733,6 @@ describe("the driving games", () => {
         { game: "laps", event: { type: "nudge", racer: "skip", x: 0, z: 0, speed: 3 } },
         { game: "laps", event: { type: "home", racer: "skip", placing: 1 } },
         { game: "laps", event: { type: "done", placing: 2, passed: true } },
-        { game: "gates", event: { type: "glow" } },
         { game: "gates", event: { type: "kart", event: bump(3) } },
         { game: "jumps", event: { type: "line", line: 1 } },
         { game: "jumps", event: { type: "takeoff", line: 1, speed: 12 } },

@@ -399,7 +399,7 @@ describe("Bridge Builder", () => {
     expect(chooseBridge(measuring, measuring.ditches[0].width)).toEqual({ state: measuring, events: [] });
   });
 
-  it("lights the plank that fits after two slips or forty seconds", () => {
+  it("lights the plank that fits after two slips or a while", () => {
     const s = toChoose(begun(1, 7)).state;
     const gap = gapOf(s);
     const wrong = s.choices.filter((length) => length !== gap);
@@ -434,12 +434,15 @@ describe("Bridge Builder", () => {
 
   it("shows the way to the ditch after twenty-five seconds on the way to it, and once more on the way to each of the others", () => {
     const start = begun(1, 7);
-    expect(bridgeGuide(start, COURSE)).toBeNull();
+    // To the first of all it shows from the start, and to the others only then.
+    expect(bridgeGuide(start, COURSE)).not.toBeNull();
+    expect(bridgeGuide({ ...start, said: false }, COURSE)).toBeNull();
+    expect(bridgeGuide({ ...start, at: 1 }, COURSE)).toBeNull();
     // Off the road a little way, and standing about.
     const strayed = { ...start, kart: { ...start.kart, x: -9, z: 6, yaw: -1.5 } };
     const before = run(strayed, BRIDGING.wayTime - 0.2);
     expect(told(before.events)).toEqual([]);
-    expect(bridgeGuide(before.state, COURSE)).toBeNull();
+    expect(before.state.lit).toBe(false);
     const after = run(before.state, 0.4);
     expect(told(after.events)).toEqual([{ type: "way", ditch: 0, over: false }]);
     // The stub is open ground, so the way is straight to the middle of the road, just short of the ditch.
@@ -460,7 +463,22 @@ describe("Bridge Builder", () => {
     expect(offered.choices.map((length) => plankLook(offered, length))).toEqual(["plain", "plain", "plain"]);
     const over = until(bridgeIt(offered).state, GO, (_, events) => events.some((event) => event.type === "across")).state;
     expect(told(run(over, BRIDGING.wayTime - 0.2, BRAKE).events)).toEqual([]);
-    expect(told(run(over, BRIDGING.wayTime + 0.2, BRAKE).events)).toEqual([{ type: "way", ditch: 1, over: false }]);
+    expect(told(run(over, BRIDGING.wayTime + 2, BRAKE).events)).toEqual([{ type: "way", ditch: 1, over: false }]);
+  });
+
+  it("does not show the way to a digger that is on it: only the time it stands or goes back counts", () => {
+    const start = startBridge(1, 3, 0, COURSE);
+    const creeping = run(start, BRIDGING.wayTime + 6, IDLE);
+    expect(told(creeping.events).map((event) => event.type)).toContain("way");
+    // On and on along the road without ever being stopped, for as long as it is.
+    let s = start;
+    let shown = false;
+    for (let i = 0; i < 40; i++) {
+      const on = run({ ...s, kart: start.kart }, 1.5, GO);
+      s = on.state;
+      shown ||= on.events.some((event) => event.type === "way");
+    }
+    expect(shown).toBe(false);
   });
 
   it("has the way ready before it is wanted, a little of the work at a time, so that the digger never stops to think", () => {

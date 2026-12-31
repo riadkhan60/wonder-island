@@ -315,6 +315,16 @@ describe("the card of each of the castle's games", () => {
     }
   });
 
+  it("lights the speaker as soon as a picture's sentence is there to be read, all through a round's first story", () => {
+    for (const round of [1, 2, 3]) {
+      const speaker = (state: object) => card(game("telling", round, state)).speaker;
+      expect(speaker({}), `round ${round}`).toBe("plain");
+      expect(speaker({ chosen: 3 })).toBe("glow");
+      expect(speaker({ chosen: 3, right: 1 })).toBe("plain");
+      expect(speaker({ chosen: 3, lit: true })).toBe("plain");
+    }
+  });
+
   it("lights the speaker in a real round when the child has been asked again, and not before", () => {
     for (const play of WORD_GAMES) {
       const { heard } = playWords(play, 1, 9, "quiet", { most: 24 });

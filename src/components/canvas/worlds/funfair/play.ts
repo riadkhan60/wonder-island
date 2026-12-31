@@ -7,7 +7,7 @@
  */
 import type { ActivityGame } from "@/game/logic/activities";
 import { wheelTurn, type RiderId, type WheelState } from "@/game/logic/bigWheel";
-import { carAt, COASTER, coasterHelp, trackAt, type CoasterState } from "@/game/logic/coasterHills";
+import { carAt, COASTER, coasterHelp, hillShown, trackAt, type CoasterState } from "@/game/logic/coasterHills";
 import { HOOPS, hoopHelp, PEGS, type HoopState } from "@/game/logic/hoopToss";
 import { ballAt, golfHelp, GREEN, type GolfState, type Putt, type Spot } from "@/game/logic/lanternGolf";
 import { TURNS, tileSquares, WHOLE, hasRoom, type Lying, type TileKind } from "@/game/logic/stageShapes";
@@ -98,6 +98,9 @@ function carOn(state: CoasterState): { x: number; y: number; z: number; tip: num
   return { x: trackX(at), y: railY(state, Math.max(0, at)) + RAIL_TOP, z: DECK.z, tip: tipAt(state, at) };
 }
 
+/** How high a hill lifts by itself as a round begins, to show that it can be moved. */
+const SHOWN = 0.7;
+
 function coasterThings(state: CoasterState, { keys, screen = "wide" }: Drawing): Thing[] {
   const { hills, start, round, held, pick, tries, phase } = state;
   const size = BIGGER.number[screen];
@@ -114,12 +117,12 @@ function coasterThings(state: CoasterState, { keys, screen = "wide" }: Drawing):
   hills.forEach((height, i) => {
     const place = i + 1;
     const lifted = held && pick === place;
-    const at = { x: trackX(place), y: DECK.y + (lifted ? HELD.up : 0), z: DECK.z + (lifted ? HELD.out : 0) };
+    const at = { x: trackX(place), y: DECK.y + (lifted ? HELD.up : 0) + hillShown(state, place) * SHOWN, z: DECK.z + (lifted ? HELD.out : 0) };
     // Hills that change places are all of different heights; in the last round they stay where they are.
     const key = round === 3 ? `${turn}-${i}` : `${turn}-of-${height}`;
     things.push(
-      { key: `hill-${key}`, kind: `hill-${height}`, ...at },
-      { key: `number-${key}`, kind: `number-${height}`, x: at.x, y: at.y + height * step + GATE.high + 0.05, z: at.z, colour: HILL_COLOURS[height - 1], size },
+      { key: `hill-${key}`, kind: `hill-${height}`, ...at, exact: hillShown(state, place) > 0 },
+      { key: `number-${key}`, kind: `number-${height}`, x: at.x, y: at.y + height * step + GATE.high + 0.05, z: at.z, colour: HILL_COLOURS[height - 1], size, exact: hillShown(state, place) > 0 },
     );
   });
   // A golden line goes round the hill that is to be picked up, and shows where the one he holds belongs.
@@ -320,13 +323,23 @@ export interface Rider extends Point3 {
   yaw: number;
 }
 
+/** How the friend asked for shows who they are: up and down in the seat, so high, so often, each hop so long, a moment after the name begins. */
+const HOP = { high: 0.3, times: 3, long: 0.45, after: 0.4 } as const;
+
+/** How high somebody has hopped from their seat, just after they are asked for. */
+export function seatHop({ ask, turning, phase, played, since }: Pick<WheelState, "ask" | "turning" | "phase" | "played" | "since">, who: RiderId): number {
+  if (ask.kind === "tell" || ask.who !== who || turning || phase !== "play") return 0;
+  const beat = (played - since - HOP.after) / HOP.long;
+  return beat <= 0 || beat >= HOP.times ? 0 : HOP.high * Math.abs(Math.sin(beat * Math.PI));
+}
+
 /** Where the friends are in the wheel's game: four of them each in a cabin, and Wallace at the lever. */
 export function wheelRiders(state: WheelState, drawing: Drawing = { keys: false }): Rider[] {
   const pinOf = drawnAt(state, drawing);
   return [
     ...state.cabins.map((who, i): Rider => {
       const pin = pinOf(i);
-      return { who, place: "cabin", x: pin.x, y: pin.y + CABIN.floor, z: pin.z, yaw: 0 };
+      return { who, place: "cabin", x: pin.x, y: pin.y + CABIN.floor + seatHop(state, who), z: pin.z, yaw: 0 };
     }),
     { who: "wallace", place: "ball", x: WALLACE.x, y: supportHeight(WALLACE.x, WALLACE.z), z: WALLACE.z, yaw: WALLACE.yaw },
   ];
@@ -338,7 +351,7 @@ function wheelThings(state: WheelState, drawing: Drawing): Thing[] {
   const pinOf = drawnAt(state, drawing);
   const things = cabins.map((who, i): Thing => {
     const { x, y, z } = pinOf(i);
-    return { key: `badge-${who}`, kind: `badge-${who}`, x, y, z: z + BADGE_OUT, exact: true, size };
+    return { key: `badge-${who}`, kind: `badge-${who}`, x, y: y + seatHop(state, who), z: z + BADGE_OUT, exact: true, size };
   });
   const top = ask.kind === "tell" && ask.spot === "top";
   things.push({ key: `frame-${top}`, kind: "frame", x: WHEEL.x, y: WHEEL.y + WHEELWORK.hub + (top ? 1 : -1) * WHEELWORK.reach - FRAME.down, z: WHEEL.z + FRAME.out });

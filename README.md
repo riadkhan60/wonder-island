@@ -837,30 +837,35 @@ In every world:
     right answers finish a round. The other numbers on the gates are near misses, one or two out,
     a ten out or the answer to the other kind of sum, so the sum has to be worked out.
   - **The Long Jump**, with Roxy the kangaroo. Ten start lines are painted behind a ramp and ten
-    landing pads lie past it. Roxy asks for a pad, the child backs the kart to a start line, and
-    off it goes by itself, up the ramp and through the air: the further back the line, the
-    further it flies, and a run from line 7 comes down on pad 7. The pads count in ones in the
-    first round, in twos in the second and in tens in the third, so the line to pick is how many
-    twos, or tens, make the number asked for. Four landings on the right pad finish a round.
-  - **Parcel Post**, with Humphrey the camel. Humphrey hands Milo three parcels, one at a time,
-    each for a house named by where it stands from the post office, "the north-east house", and a
-    parcel is handed over by pulling up beside the mailbox of its house. The first round uses
-    north, east, south and west, the second all eight points of the compass, and in the third the
-    house is worked out from a turn: "from north, a quarter turn clockwise". A house pulled up at
-    by mistake is only marked. After two such stops, or a minute's driving about with the parcel,
-    the right house lights up, and after three, or two minutes, an arrow on Humphrey's card shows
-    the way there, a way a kart can drive, round the houses, rocks and tire walls in between. The
-    arrow turns as the kart turns, so it always points the way to go as the screen shows it.
+    landing pads lie past it. Roxy asks for a pad, the child backs the kart to a start line, and off
+    it goes by itself, up the ramp and through the air: the further back the line, the further it
+    flies, and a run from line 7 comes down on pad 7. The pads count in ones in the first round, in
+    twos in the second and in tens in the third, so the line to pick is how many twos, or tens, make
+    the number asked for. When Roxy asks for a pad, the camera glides along the strip to show it lit
+    up and comes back, at once if a button is pressed. Four landings on the right pad finish a
+    round.
+  - **Parcel Post**, with Humphrey the camel. Humphrey hands Milo three parcels, one at a time, each
+    for a house named by where it stands from the post office, "the north-east house", and a parcel
+    is handed over by pulling up beside the mailbox of its house. The first round uses north, east,
+    south and west, the second all eight points of the compass, and in the third the house is worked
+    out from a turn: "from north, a quarter turn clockwise". A house pulled up at by mistake is only
+    marked. A small compass on Humphrey's card turns with the kart, with the wanted letter lit, and
+    beside it the house is drawn in the color of its roof. After two such stops, or 25 seconds of
+    standing still or driving away, the right house lights up, and after three, or 40 seconds, an
+    arrow on Humphrey's card shows the way there, a way a kart can drive, round the houses, rocks
+    and tire walls in between. The arrow turns as the kart turns, so it always points the way to go
+    as the screen shows it.
   - **Park It!**, with Daisy the donkey. Five parking bays stand in a row, each with a number on
     the sign behind it. A question is asked, and Milo parks in the bay that shows its answer, nose
     in or backed in: tens and ones in the first round ("4 tens and 7 ones"), ten or one more or
     less in the second ("10 more than 35") and doubles and halves in the third. The kart is in a
     low gear here, and three right answers finish a round.
-  - **Kart Skittles**, with Arlo the armadillo. Ten big soft skittles stand in a triangle at the
-    end of a lane, and Milo drives at them: whatever the kart touches tips over. Each set gets two
-    goes, and after the first Arlo asks a question, answered with a button on the screen: how many
-    are left standing in the first round, how many fell in the second, and in the third, with two
-    sets of ten, how many of the twenty are left. Three questions answered finish a round.
+  - **Kart Skittles**, with Arlo the armadillo. Ten big soft skittles stand in a triangle at the end
+    of a lane, and Milo drives at them: whatever the kart touches tips over. Each set gets two goes,
+    and after the first Arlo asks a question, answered with a button on the screen: how many are
+    left standing in the first round, how many fell in the second, and in the third, with two sets
+    of ten, how many of the twenty are left. Three questions answered finish a round. While he asks,
+    every skittle is in the picture, and no card or button lies over any of them.
 - **Eight hidden gems**, part of the canyon from the start. One lies on top of the far wall of the
   canyon, another behind the start lines of the jump strip.
 - **Eight painted barrels** sunk in the sand in an arc west of the caravan, with the music box
@@ -895,23 +900,23 @@ In every world:
   Bea calls them into the lodge by the pond.
 - **Six games**, three rounds each, played with the builders' machines:
   - **Digger Dig**, with Digby the badger. A truck backs up with its boxes showing, and Milo fills
-    it with the digger: drive to the sand pile and press Scoop to fill the bucket, then drive to
-    the truck and press Scoop again to tip it in. The truck counts each scoop on from what it
-    held already and drives away the moment it is full, and three trucks make a round. The first
-    round's trucks take one to three scoops and the second's four to six; in the third a truck
-    with ten boxes comes already holding a few, so the counting goes on to ten, and Digby's card
-    shows it as a sum with a gap ("4 + ? = 10"). Scoop pressed in the wrong place only gets a
-    word about where to go. After two of those, or a while without a scoop, the pile or the
-    truck lights up and an arrow on Digby's card points the way to it, turning as the digger
-    turns.
-  - **Crane Stack**, with Nell the pelican. A picture shows what to build, and Milo works the
-    tower crane with three buttons: swing left, swing right and lower. The hook picks up the
-    block under it, or sets down the block it holds. One tower of three blocks in the first
-    round, towers of two and three in the second, and in the third a little house of seven, with
-    an arch for its door and a roof on top. A spare block or two wait in the yard as well. A
-    block the picture did not want next is carried back to its place in the yard, and Nell says
-    which one the picture wanted; what is built stays built. After two blocks carried back, or a
-    long quiet while, the next block and its place light up.
+    it with the digger: drive to the sand pile and press Scoop to fill the bucket, then drive to the
+    truck and press Scoop again to tip it in. The truck counts each scoop on from what it held
+    already and drives away the moment it is full, for the next one to come. The first round's three
+    trucks take one to three scoops and the second's two take four to six; in the third round two
+    trucks with ten boxes come already holding a few, so the counting goes on to ten, and Digby's
+    card shows it as a sum with a gap ("4 + ? = 10"). For the very first scoop the way is lit from
+    the start, first the pile and then the truck. Scoop pressed in the wrong place only gets a word
+    about where to go. After two of those, or a while without a scoop, the pile or the truck lights
+    up and an arrow on Digby's card points the way to it, turning as the digger turns.
+  - **Crane Stack**, with Nell the pelican. A picture in the yard and a small one on Nell's card
+    show what to build, and Milo works the tower crane with three buttons: swing left, swing right
+    and lower. The hook picks up the block under it, or sets down the block it holds. One tower of
+    three blocks in the first round, towers of two and three in the second, and in the third a
+    little house of seven, with an arch for its door and a roof on top. A spare block or two wait in
+    the yard as well. A block the picture did not want next is carried back to its place in the
+    yard, and Nell says which one the picture wanted; what is built stays built. After two blocks
+    carried back, or a long quiet while, the next block and its place light up.
   - **Bridge Builder**, with Hazel the woodpecker. Three ditches cross Hazel's new road. Milo
     drives the digger up to each, Hazel measures it, and three planks are offered: the child
     picks the one just as long as the gap, the digger lays it across, and on they drive. The
@@ -937,12 +942,12 @@ In every world:
     three notches in the first, with the distances painted on the ground, five in the second,
     painted too, and five in the third with nothing painted. After three barrels that miss one
     cart, the button that helps lights up.
-  - **Pipe Tunnels**, with Wilf the mole. A yard of pipe tiles lies between a tap and the
-    fountain. Tapping a pipe turns it a quarter turn, and the water runs from the tap as far as
-    the pipes are joined; join it all the way and the fountain sprays. Three yards of three by
-    two in the first round, three of three by three in the second and two of four by four in the
-    third. Forty seconds into a yard, the first pipe along the way that is turned wrong lights
-    up, and the light moves on as each is turned right.
+  - **Pipe Tunnels**, with Wilf the mole. A yard of pipe tiles lies between a tap and the fountain.
+    Tapping a pipe turns it a quarter turn, and the water runs from the tap as far as the pipes are
+    joined; join it all the way and the fountain sprays. Three yards of three by two in the first
+    round, three of three by three in the second and two of four by four in the third. Twenty-five
+    seconds into a yard, the first pipe along the way that is turned wrong lights up, and the light
+    moves on as each is turned right.
 - **Eight hidden gems**, part of the town from the start, most of them tucked behind something
   a child can name: Milo's hut, the digger shed, the fountain, Bea's lodge, the weighbridge, the
   brick stacks. One lies over the footbridge on the far bank, another at the foot of the sand
@@ -1229,6 +1234,8 @@ In every world:
   - **The Story Tapestry**, with Walter the wolf. The pictures of a little story hang mixed up, each
     with its sentence, three of them, then four, then five. The child hangs them in the order they
     happened, *first*, *then*, *after that* and *at last*, and the tapestry plays the story through.
+    In the first story of a round the speaker glows whenever there is a sentence to read, so a child
+    who cannot read yet knows where to hear it.
   - **The Castle Library**, with Pandora the panda. Books go on the shelf in the order of the
     alphabet: by their first letter, then one more in its place among four, then by the second
     letter.
@@ -1262,9 +1269,10 @@ In every world:
     once Milo has been both ways Paco says which was quicker for him, as it really was. Friends who
     get well ahead take it easy, and everybody is cheered home.
   - **Build the Coaster**, with Posy the possum. A car rolls over hill after hill with nothing to
-    push it, and every hill costs it a step. The child puts three hills in order, then five, and in
-    the third round the hills stand and the start is raised just high enough. Then Milo rides what
-    he has built.
+    push it, and every hill costs it a step. As a round begins, the hills lift one after another to
+    show that they can be moved. The child puts three hills in order, then five, and in the third
+    round the hills stand and the start is raised just high enough. Then Milo rides what he has
+    built.
   - **Lantern Golf**, with Kiri the kiwi. The child turns the arrow, counts the rings and pushes a
     glowing ball just as hard: straight, then off a wall, then into a windmill that makes a quarter
     turn before the ball comes out again.
@@ -1272,8 +1280,9 @@ In every world:
     the peg it is thrown at. The child makes the number Tulip says, with as many hoops as they like,
     then with just three, then the same number in two ways.
   - **The Big Wheel**, with Wallace the wombat. A quarter, a half, three quarters or right round?
-    The child turns the wheel to bring a friend to the platform, then thinks of the way round as
-    well, and in the third round says who will be at the platform or the top before it moves.
+    Wallace's card shows a friend, who hops in the seat, and the child turns the wheel to bring that
+    friend to the platform. Next comes the way round as well, and in the third round the child says
+    who will be at the platform or the top before it moves.
   - **Tile the Stage**, with Nina the nightingale. The child turns tiles and lays them with no gap
     and nothing over the edge, and counts the squares they cover. In the third round the very same
     tiles cover two floors that look quite different, and take just as many squares.
@@ -1537,6 +1546,11 @@ needed to finish them.
 - Hints name what a child can see, a thing and its color or a friend close by, and never a point of
   the compass. The friends speak in short sentences, fourteen words at most, and name each button
   just as it is written on it; whoever plays with keys hears the key instead.
+- Help comes by itself. In the action games the task is said again after about 12 quiet seconds, and
+  the next step lights up after about 25. At the wheel only standing still or driving away counts as
+  quiet, so a child on the long way round is left in peace. A touch on a friend's card says the task
+  again. Every big green button has a picture before its word, and the same word has the same
+  picture on every island, for a child who cannot read yet.
 - What is parked is solid, and a hop is a way in. Milo bumps softly into a parked kart, digger,
   engine or plane where he used to walk into the middle of it, and a hop at it, on it or across it,
   a step down into the boat, or floating down on the plane puts him in the seat just as the button

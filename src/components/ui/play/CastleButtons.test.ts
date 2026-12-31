@@ -21,6 +21,9 @@ const card = (...what: Parameters<typeof view>) => renderToStaticMarkup(createEl
 /** Every button of some markup, with its opening tag and what is inside. */
 const all = (html: string) => [...html.matchAll(/<button([^>]*)>(.*?)<\/button>/g)].map(([, tag, inside]) => ({ tag, inside, label: /aria-label="([^"]*)"/.exec(tag)?.[1] ?? null }));
 
+/** What is inside a button without the little picture before its word (see doPicture.test.ts). */
+const words = (inside: string) => inside.replace(/^<svg.*?<\/svg>/, "");
+
 const HANG = { task: "hang", family: "at", word: "cat", offers: ["dog", "hat", "sun", "bat"], done: [3], pick: 1 } as const;
 const SEED = { story: "seed", lines: ["First Hen put a seed in a pot.", "Then a green shoot came up.", "At last a big yellow flower opened."], laid: [1, 2, 0], hung: 0, pick: 0, chosen: 0 };
 const GAP = { task: "gap", shelf: ["apple", "cat", "fox", "sun"], trolley: ["dog"], pick: 0 } as const;
@@ -61,17 +64,17 @@ describe("the buttons of the castle's standing games", () => {
   it("have one big button where one is needed, with its key beside it for who has keys", () => {
     const big = (html: string) => all(html).filter((b) => /castle-pad__go/.test(b.tag));
     expect(big(buttons("rhyming", 1, HANG))).toHaveLength(0);
-    expect(big(buttons("telling", 1, SEED))[0].inside).toBe("Hang it up");
+    expect(big(buttons("telling", 1, SEED))[0].inside).toMatch(/^<svg.*<\/svg>Hang it up$/);
     // There is nothing to hang as long as no picture is picked out, and it says so.
     expect(big(buttons("telling", 1, SEED))[0].tag).not.toContain("aria-disabled");
     expect(big(buttons("telling", 1, { ...SEED, chosen: null }))[0].tag).toContain('aria-disabled="true"');
     shown.touch = false;
-    expect(big(buttons("telling", 1, SEED))[0].inside).toMatch(/^Hang it up<kbd[^>]*>Space/);
+    expect(words(big(buttons("telling", 1, SEED))[0].inside)).toMatch(/^Hang it up<kbd[^>]*>Space/);
   });
 
   it("go along the shelf with an arrow either side of the big button, each at rest at its own end", () => {
     const row = all(buttons("shelving", 2, GAP));
-    expect(row.map((b) => b.label ?? b.inside)).toEqual(["Further to the left", "Put it here", "Further to the right"]);
+    expect(row.map((b) => b.label ?? words(b.inside))).toEqual(["Further to the left", "Put it here", "Further to the right"]);
     expect(row.map((b) => b.tag.includes('aria-disabled="true"'))).toEqual([true, false, false]);
   });
 

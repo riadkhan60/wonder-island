@@ -17,6 +17,8 @@ import type { CompassPoint } from "@/game/world/compass";
 import { mooredBoat, stepBoat, type Boat, type BoatWater } from "./boat";
 import { IDLE, type KartEvent, type KartInput } from "./kart";
 import { readySea, seaYaw } from "./seaWay";
+import { onItsWay } from "./idling";
+import { WAIT } from "./waiting";
 
 /** A square of the chart: its column and its row, each counted from 0, from the west and from the south. */
 export interface Square {
@@ -54,9 +56,9 @@ export const COMPASS_GAME = {
   slow: 1,
   settle: 0.6,
   glowAfter: 2,
-  glowTime: 60,
+  glowTime: WAIT.help,
   leadAfter: 3,
-  leadTime: 110,
+  leadTime: 40,
   /** How near the middle of a square the arrow leads. */
   within: 4,
   cheer: 2.4,
@@ -254,10 +256,13 @@ function step(state: CompassState, dt: number, input: KartInput, course: Compass
     return { ...state, phase: "done", played, boat };
   }
 
+  const { square } = state.clue;
+  // The time counts only while the boat lies still, or sails away from the square.
+  const since = onItsWay(boat, { x: course.columns[square.col], z: course.rows[square.row] }) ? state.since + dt : state.since;
   const still = input.throttle <= 0 && Math.abs(boat.speed) < COMPASS_GAME.slow ? state.still + dt : 0;
   const at = nearestSquare(course, boat.x, boat.z);
   const spent = sameSquare(at, state.spent) ? state.spent : null;
-  const on: CompassState = { ...state, played, boat, still, spent };
+  const on: CompassState = { ...state, played, since, boat, still, spent };
   if (spent !== null || still < COMPASS_GAME.settle) return helped(state, on, events);
 
   if (!sameSquare(at, state.clue.square)) {

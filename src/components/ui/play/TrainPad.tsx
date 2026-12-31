@@ -12,6 +12,7 @@ import { useGameStore } from "@/game/state/gameStore";
 import { Button } from "../kit/Button";
 import { cx } from "../kit/cx";
 import { Icon } from "../kit/Icon";
+import { DoGlyph } from "./DoGlyph";
 import type { LeverKind, PressButton, PressPad as Pad } from "./railwayPad";
 import { useHold, type Push } from "./Steering";
 
@@ -23,18 +24,6 @@ const LEVERS: Record<LeverKind, { push: Push; word: string | null; name: string 
   left: { push: "left", word: null, name: "Take the track on the left" },
   right: { push: "right", word: null, name: "Take the track on the right" },
 };
-
-/** A whistle with its breath of steam. */
-function WhistleGlyph() {
-  return (
-    <svg className="icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="19.5" r="7.5" fill="currentColor" />
-      <path d="M12 12h16.5v5.5H18Z" fill="currentColor" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" />
-      <circle cx="12" cy="19.5" r="2.7" fill="var(--icon-cut, #fff)" />
-      <path d="M12 8.2V3.6M6.6 9.6 3.8 6M17.4 9.6 20.2 6" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" />
-    </svg>
-  );
-}
 
 function Lever({ kind, glow = false, set }: { kind: LeverKind; glow?: boolean; set?: boolean }) {
   const { push, word, name } = LEVERS[kind];
@@ -49,7 +38,7 @@ function Lever({ kind, glow = false, set }: { kind: LeverKind; glow?: boolean; s
       data-glow={glow ? "" : undefined}
       {...hold}
     >
-      {kind === "whistle" ? <WhistleGlyph /> : <Icon name="next" />}
+      {kind === "whistle" ? <DoGlyph word="Whistle!" /> : <Icon name="next" />}
       {word && <span className={pedal ? "pedal__word" : "steer__word"}>{word}</span>}
     </button>
   );
@@ -101,6 +90,7 @@ function Press({ button, ready, big = false }: { button: PressButton; ready: boo
           <Icon name={button.icon} />
         </span>
       )}
+      {big && button.text && <DoGlyph word={button.text} />}
       {button.text}
     </Button>
   );

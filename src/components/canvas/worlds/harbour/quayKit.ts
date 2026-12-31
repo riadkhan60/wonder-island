@@ -13,7 +13,8 @@ import type { ShotRuntime } from "@/game/state/runtime";
 import { supportHeight, SHOP, WHARF_EAST, WHARF_WEST } from "@/game/world/harbour/layout";
 import { terrainHeight } from "@/game/world/harbour/terrain";
 import type { Point3 } from "@/game/world/types";
-import { fitShot, type Frame } from "../town/playKit";
+import { stageOver, stageShot } from "../city/stage";
+import { fitShot } from "../town/playKit";
 import { BOAT_COLOURS, WHARF_BOAT } from "./boats";
 import { CATCH_TABLE, COIN_TRAY, PRICE_AT, TALLY_BOARD } from "./gamePieces";
 import { SIZES } from "./landmarks";
@@ -319,29 +320,21 @@ export function miloAt(game: QuayGame): Point3 & { yaw: number } {
   }
 }
 
-/** A screen no higher than this, in pixels, is a phone held sideways: what is written on it takes up more of it. */
-const SHORT = 500;
-/** Under the game's plate and what the friend asks, and over the row of buttons: on a phone held sideways, and on one held upright. */
-const BAND = { short: { top: 0.26, bottom: -0.47 }, tall: { top: 0.3, bottom: -0.34 } } as const;
+/** On a phone held upright: under the game's plate and what the friend asks, and over the buttons. */
+const BAND = { top: 0.3, bottom: -0.34 } as const;
 /**
- * On a wide screen, what is written takes the same room however high the
- * window is, and a laptop's is often not very high: so many pixels at the top
- * for the plate and what the friend asks, and so many at the bottom for each
- * game's buttons with the card of keys under them.
+ * On a screen wider than high all there is to read stands in a column at the
+ * left, as at the benches of Cogwheel City (`stage.ts`), so that nothing lies
+ * over what is counted and measured; and the buttons take so many pixels at
+ * the bottom, on a phone held sideways (up to so many pixels high) and on
+ * anything bigger.
  */
-const WORDS = 245;
-const BUTTONS: Readonly<Record<QuayGame["id"], number>> = { paying: 231, sharing: 231, mooring: 202, tallying: 191 };
-/** The part of the screen a game is seen in, from its middle at 0 to its edges at 1. */
-function bandOf(id: QuayGame["id"], aspect: number, height: number): { top: number; bottom: number } {
-  if (aspect < 1) return BAND.tall;
-  if (height < SHORT) return BAND.short;
-  return { top: 1 - (2 * WORDS) / height, bottom: (2 * BUTTONS[id]) / height - 1 };
-}
+const BUTTONS = { short: 106, tall: 130, upTo: 496 } as const;
 const FRAMES: Readonly<Record<QuayGame["id"], { yaw: number; pitch: number }>> = {
   paying: { yaw: 0, pitch: 0.36 },
   sharing: { yaw: NORTH, pitch: 0.98 },
   // From high up, so that the boat and the row beside it are measured by eye as truly as they lie.
-  mooring: { yaw: NORTH, pitch: 1.3 },
+  mooring: { yaw: NORTH, pitch: 1.36 },
   tallying: { yaw: 0, pitch: 0.16 },
 };
 
@@ -381,8 +374,6 @@ export function sightsOf(game: QuayGame): { played: Point3[]; also: Point3[] } {
 export function quayShot(game: QuayGame, width: number, height: number, out: ShotRuntime): ShotRuntime {
   const aspect = width / height;
   const { played, also } = sightsOf(game);
-  const tall = aspect < 1;
-  // The shop is looked at from a little further off: what is right in front of the lens melts away.
-  const frame: Frame = { ...FRAMES[game.id], across: game.id === "paying" && !tall ? 0.52 : 0.92, ...bandOf(game.id, aspect, height) };
-  return fitShot(played, tall ? [] : also, aspect, frame, out);
+  if (aspect < 1) return fitShot(played, [], aspect, { ...FRAMES[game.id], across: 0.92, ...BAND }, out);
+  return stageShot(played, also, aspect, stageOver(width, height, height > BUTTONS.upTo ? BUTTONS.tall : BUTTONS.short), FRAMES[game.id], out);
 }

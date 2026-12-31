@@ -5,17 +5,19 @@
  * the digger: drive to the sand pile and press Scoop to fill the bucket, then
  * drive to the truck and press Scoop again to tip it in. The truck counts each
  * scoop on from what it held already, and drives away the moment it is full;
- * then the next one comes. Three trucks make a round. The first round's trucks
- * take one to three scoops, the second's four to six, and in the third a
- * ten-box truck comes already holding a few, so the counting goes on to ten.
+ * then the next one comes. The first round's three trucks take one to three
+ * scoops, the second's two take four to six, and in the third two ten-box
+ * trucks come already holding a few, so the counting goes on to ten.
  *
  * There is no clock and nothing to lose. Scoop pressed away from the pile and
  * the truck, or with the bucket the wrong way for where it is, only nudges; a
- * full truck takes no more; and after two nudges, or a long while without a
- * scoop, the way to the pile or the truck lights up.
+ * full truck takes no more; and for the first scoop of all, after two nudges,
+ * or a long while without a scoop, the way to the pile or the truck lights up.
  */
 import { createRng, pick, type Rng } from "@/game/core/rng";
 import { halting, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
+import { onItsWay } from "./idling";
+import { WAIT } from "./waiting";
 
 /**
  * Where the game is played: ground to drive on, where the digger starts, the
@@ -31,14 +33,16 @@ export interface DigCourse {
 
 /** How the game is played, in scoops, metres and seconds. */
 export const DIGGING = {
-  /** Trucks filled that finish a round. */
-  trucks: 3,
   /**
-   * Each round's trucks: how many scoops an empty truck takes, from the first
+   * Each round's trucks: how many of them finish it, and how many scoops an empty truck takes, from the first
    * number to the second; or, in the last round, how many boxes the truck has
    * and how many of them hold sand when it comes.
    */
-  rounds: [{ need: [1, 3] }, { need: [4, 6] }, { fill: 10, already: [2, 6] }],
+  rounds: [
+    { trucks: 3, need: [1, 3] },
+    { trucks: 2, need: [4, 6] },
+    { trucks: 2, fill: 10, already: [3, 7] },
+  ],
   /** The digger's low gear: the share of the go pedal it passes on. */
   gear: 0.6,
   /** How long the bucket takes to come up full from the pile, and to tip into the truck. */
@@ -49,7 +53,7 @@ export const DIGGING = {
   /** How long a full truck takes to drive away before the next one is there. */
   leave: 2.2,
   /** How long without a scoop before the way lights up. */
-  glowTime: 25,
+  glowTime: WAIT.help,
   /** Nudges since the last scoop that light the way at once. */
   nudges: 2,
   /** How long the cheer lasts after the last truck, before the game is done. */
@@ -166,7 +170,7 @@ export function startDig(round: number, seed: number, now: number, course: DigCo
     busy: 0,
     truck: dealt(at, seed, 0, null),
     right: 0,
-    need: DIGGING.trucks,
+    need: DIGGING.rounds[at - 1].trucks,
     said: false,
     asked: 1,
     nudges: 0,
@@ -196,7 +200,10 @@ function step(state: DigState, dt: number, input: KartInput, course: DigCourse, 
   // At the pile with the bucket empty, or at the truck with it full, it is where it should be: its nose stays where it is, however long Go is held.
   const moved = stepKart(state.kart, hand, dt, course.world, free && scoopWould(state, course) === null);
   for (const event of moved.events) events.push({ type: "kart", event });
-  const on: DigState = { ...state, played, kart: moved.kart };
+  // The light waits while the digger is on its way to where it is wanted.
+  const goal = state.bucket === "full" ? course.truck : course.pile;
+  const since = free && onItsWay(moved.kart, goal) ? state.since + dt : state.since;
+  const on: DigState = { ...state, played, since, kart: moved.kart };
 
   if (state.phase === "finish") {
     if (played - state.since < DIGGING.cheer) return on;
@@ -289,9 +296,12 @@ export function digResult(state: DigState): { right: number; need: number; passe
   return { right: state.right, need: state.need, passed: state.right >= state.need };
 }
 
+/** The first bucketful of the game: the way lights from the start for it, to show once where the sand is and where it goes. */
+const isFirst = (state: DigState) => state.round === 1 && state.asked === 1 && state.truck.load === 0 && state.said;
+
 /** Where the light points while the way is lit: to the truck with the bucket full, and to the pile otherwise. */
 export function digGlow(state: DigState): "pile" | "truck" | null {
-  if (!state.lit || state.phase !== "dig") return null;
+  if (state.phase !== "dig" || !(state.lit || isFirst(state))) return null;
   return state.bucket === "full" ? "truck" : "pile";
 }
 

@@ -14,6 +14,7 @@ import { Icon } from "../kit/Icon";
 import type { Arrow } from "./actionPad";
 import { planeButtons, type LowButton, type PhotoAlbum, type PhotoCard, type PlaneButton, type PostCard } from "./airfieldPad";
 import { Joystick } from "./Joystick";
+import { SayAgain } from "./SayAgain";
 import { SteerButton, useHold, type Push } from "./Steering";
 
 // ---------------------------------------------------------------------------
@@ -121,6 +122,7 @@ export function PostCardView({ card }: { card: PostCard }) {
   const { who, ask, clue, parcels } = card;
   return (
     <div className="clue" data-clue={clue}>
+      <SayAgain />
       <Face who={who} className="clue__face" />
       <p className="clue__ask">{ask}</p>
       <ul className="clue__parcels">
@@ -164,6 +166,7 @@ export function PhotoCardView({ card }: { card: PhotoCard }) {
   const { who, ask, thing, turned, taken, other } = card;
   return (
     <div className="clue" data-clue="photo">
+      <SayAgain />
       <Face who={who} className="clue__face" />
       <p className="clue__ask">{ask}</p>
       <div className="clue__photos">

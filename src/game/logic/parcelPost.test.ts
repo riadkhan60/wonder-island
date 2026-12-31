@@ -558,7 +558,7 @@ describe("help with a parcel", () => {
     expect(asked).toBe(0);
   });
 
-  it("comes by itself to a child who has driven about with a parcel for a long while without pulling up anywhere", () => {
+  it("comes by itself to a child who has stood about with a parcel for a while", () => {
     const state = begun(2, 11);
     const early = play(state, idle, PARCELS.glowTime - 1);
     expect(told(early.events)).toEqual([]);
@@ -572,14 +572,32 @@ describe("help with a parcel", () => {
     const led = play(later.state, idle, 2);
     expect(told(led.events)).toEqual([{ type: "lead" }]);
     expect(postGuide(led.state, YARD)).not.toBeNull();
-    expect(PARCELS.glowTime).toBeGreaterThanOrEqual(45);
-    expect(PARCELS.leadTime).toBeGreaterThanOrEqual(PARCELS.glowTime + 30);
+    expect(PARCELS.glowTime).toBe(25);
+    expect(PARCELS.leadTime).toBe(40);
     // And says each thing once, however the two ways to it fall together.
     const stop = pullUpAt(led.state, another(state, 3));
     expect(told(stop.events)).toEqual([{ type: "other", house: another(state, 3), stops: 1 }]);
     const more = pullUpAt(pullUpAt(stop.state, another(state, 5)).state, another(state, 2));
     expect(of(more.events, "glow")).toEqual([]);
     expect(of(more.events, "lead")).toEqual([]);
+  });
+
+  it("does not come to a kart that is on its way: the time counts only while it stands or drives away from the house", () => {
+    const state = begun(2, 11);
+    const box = YARD.houses.find((house) => house.point === state.clue.house)!;
+    /** The kart so far from the mailbox, facing it or turned away, at full pace: put back there again and again. */
+    const spell = (yaw: number) => {
+      let s = state;
+      const seen: string[] = [];
+      for (let i = 0; i < (PARCELS.leadTime + 5) * 10; i++) {
+        const on = tickPost({ ...s, kart: { ...s.kart, x: box.x, z: box.z - 30, yaw, speed: 6 } }, s.time + 0.1, { steer: 0, throttle: 1, brake: 0 }, YARD);
+        s = on.state;
+        seen.push(...told(on.events).map((event) => event.type));
+      }
+      return seen;
+    };
+    expect(spell(0)).toEqual([]);
+    expect(spell(Math.PI)).toEqual(["glow", "lead"]);
   });
 
   it("is cleared away once the parcel is delivered, and its long while begins again: the house keeps its parcel, and nothing else is marked", () => {

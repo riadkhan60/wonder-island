@@ -13,6 +13,7 @@
  * more cake. After two tries, or a long quiet while, a button lights up.
  */
 import { createRng, pick, randInt, shuffle } from "@/game/core/rng";
+import { WAIT } from "./waiting";
 
 /** How the game is played. */
 export const SLICING = {
@@ -28,7 +29,7 @@ export const SLICING = {
   show: 2.4,
   cheer: 2.4,
   glowAfter: 2,
-  glowTime: 25,
+  glowTime: WAIT.help,
 } as const;
 
 export type CakeShape = (typeof SLICING.shapes)[number];

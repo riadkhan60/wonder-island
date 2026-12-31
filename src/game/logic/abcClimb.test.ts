@@ -162,9 +162,20 @@ describe("climbing", () => {
   it("waits for a pick for as long as it takes, with no clock", () => {
     const { state } = wait(startClimb(1, 4, 0), 0, CLIMB.startTime + 0.1);
     const { state: later, events } = wait(state, CLIMB.startTime + 0.1, 600);
-    expect(events).toEqual([]);
+    // Only the right hold begins to glow, once.
+    expect(events.map(({ type }) => type)).toEqual(["glow"]);
+    expect(events[0].at).toBeCloseTo(CLIMB.startTime + CLIMB.hintTime, 0);
+    expect(climbHint(later)).toBe(later.rows[0].answer);
+    expect(climbHint(state)).toBeNull();
     expect(later.phase).toBe("choose");
     expect(later.row).toBe(0);
+    // The next row starts afresh, and so does the quiet while with every pick.
+    const up = pickHold(later, later.rows[0].answer, 700).state;
+    expect(climbHint(wait(up, 700, 10).state)).toBeNull();
+    const tried = pickHold(wait(state, 1.3, 19).state, (state.rows[0].answer + 1) % 3, 20.3).state;
+    expect(climbHint(wait(tried, 20.3, 20).state)).toBeNull();
+    // A long pause is not a quiet while.
+    expect(climbHint(tickClimb(state, 500).state)).toBeNull();
   });
 
   it("asks for each letter by name", () => {

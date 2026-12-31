@@ -492,13 +492,13 @@ describe("Pipe Tunnels", () => {
     expect(startPipes(4, 1, 0).board).toMatchObject({ across: 4, down: 4 });
   });
 
-  it("lights a path pipe that is turned the wrong way after forty seconds", () => {
+  it("lights a path pipe that is turned the wrong way after a while", () => {
     const seed = seedWhere((s) => wrongCount(begun(2, s).board) >= 2);
     let state = begun(2, seed);
-    // presses do not put the light off: the cursor moved every ten seconds
+    // presses do not put the light off: the cursor moved every five seconds
     const quiet: PipeEvent[] = [];
     for (const press of ["right", "left", "right"] as const) {
-      const waited = run(state, 10);
+      const waited = run(state, 5);
       quiet.push(...waited.events);
       const moved = pressPipes(waited.state, press);
       expect(moved.events).toHaveLength(1);
@@ -512,7 +512,7 @@ describe("Pipe Tunnels", () => {
     expect(of(tapped.events, "turn")).toHaveLength(1);
     expect(tapped.state.phase).toBe("turn");
     quiet.push(...waited.events);
-    const early = run(tapped.state, PIPING.glowTime - 35 - 0.1);
+    const early = run(tapped.state, PIPING.glowTime - 20 - 0.1);
     expect([...quiet, ...early.events]).toEqual([]);
     expect(pipeGlow(early.state)).toBeNull();
     const lit = run(early.state, 0.2);
@@ -532,7 +532,7 @@ describe("Pipe Tunnels", () => {
     const done = solve(later.state);
     expect(done.state.lit).toBe(false);
     expect(pipeGlow(done.state)).toBeNull();
-    // the next board's light comes forty seconds after that board is dealt
+    // the next board's light comes as long after that board is dealt
     const next = until(done.state, "ask", 10);
     const quietAgain = run(next.state, PIPING.glowTime - 0.1);
     expect(of(quietAgain.events, "glow")).toEqual([]);
@@ -627,7 +627,7 @@ describe("how far the water has to run", () => {
 });
 
 describe("the button lit to help in the pipe yard", () => {
-  /** A yard with its light on, as after forty seconds. */
+  /** A yard with its light on, as after that while. */
   const lit = (round: number, seed = 7): PipeState => ({ ...tickPipes(startPipes(round, seed, 0), STEP).state, lit: true });
 
   it("is none until the light is on", () => {

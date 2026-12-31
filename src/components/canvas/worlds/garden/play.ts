@@ -15,7 +15,8 @@ import { CAKE_TABLE, DEW_LEAVES, DRUM, PAINTING, PATCH } from "@/game/world/gard
 import { terrainHeight } from "@/game/world/garden/terrain";
 import type { Point3 } from "@/game/world/types";
 import { carryInCabin } from "../peaks/carry";
-import { fitShot, type Frame } from "../town/playKit";
+import { stageOver, stageShot } from "../city/stage";
+import { fitShot } from "../town/playKit";
 import { THING_HEIGHT } from "./solids";
 
 export type StandingGame = "planting" | "doubling" | "mirroring" | "slicing" | "drumming";
@@ -215,26 +216,15 @@ export function carryAtGame(id: StandingGame, out: CarryRuntime): CarryRuntime {
   return carryInCabin({ x: spot.x, y: terrainHeight(spot.x, spot.z), z: spot.z, facing: spot.yaw }, out);
 }
 
-/** The band of the screen a game is seen in: under the plate, the friend's card and, on a phone held upright, the kind words under that, and over the buttons at the bottom. */
-export const BAND = { wide: { top: 0.27, bottom: -0.62 }, short: { top: 0.16, bottom: -0.82 }, shorter: { top: 0.16, bottom: -0.36 }, underTall: { top: 0.05, bottom: -0.88 }, underTallMiddle: { top: 0.05, bottom: -0.42 }, tall: { top: 0.18, bottom: -0.36 } } as const;
-type Screen = keyof typeof BAND;
+/** The band of the screen Griff's drum is seen in, in the middle, and on a phone held upright every game: under the plate, the friend's card and, upright, the kind words under that, and over the buttons at the bottom. */
+export const BAND = { wide: { top: 0.27, bottom: -0.62 }, short: { top: 0.16, bottom: -0.82 }, tall: { top: 0.18, bottom: -0.36 } } as const;
+/** How much a game's buttons take at the bottom of a screen wider than high, in pixels: all the rest of it is the game's, but for the column with the card and the words (see `stage.ts` of Cogwheel City). */
+const FOOT = 112;
+/** The squares of the butterfly are tapped themselves. */
+const NO_BUTTONS = 24;
 /** A phone held sideways, on which the card and the buttons take more of the screen: as high as this many pixels, as in the styles (31rem). */
 const SHORT = 496;
-const framed = (pitch: number, across = 0.9): Record<Screen, Frame> => ({
-  wide: { yaw: Math.PI, pitch, across: Math.min(across, 0.8), ...BAND.wide },
-  short: { yaw: Math.PI, pitch, across: Math.min(across, 0.8), ...BAND.short },
-  shorter: { yaw: Math.PI, pitch, across: Math.min(across, 0.8), ...BAND.shorter },
-  underTall: { yaw: Math.PI, pitch, across: Math.min(across, 0.8), ...BAND.underTall },
-  underTallMiddle: { yaw: Math.PI, pitch, across: Math.min(across, 0.8), ...BAND.underTallMiddle },
-  tall: { yaw: Math.PI, pitch, across, ...BAND.tall },
-});
-const FRAMES: Readonly<Record<StandingGame, Record<Screen, Frame>>> = {
-  planting: framed(0.85),
-  doubling: framed(0.85),
-  mirroring: framed(0.12),
-  slicing: framed(0.72),
-  drumming: framed(0.24),
-};
+const PITCH: Readonly<Record<StandingGame, number>> = { planting: 0.85, doubling: 0.85, mirroring: 0.12, slicing: 0.72, drumming: 0.24 };
 
 /** The corners of a box: what a shot has to show, in the least points. */
 function corners(west: number, east: number, low: number, high: number, north: number, south: number): Point3[] {
@@ -281,13 +271,12 @@ export function sightsOf(id: StandingGame, round: number, { rows, each }: Plante
 
 /** Where the camera is for a game on a screen of a shape, `high` pixels high. */
 export function gameShot(id: StandingGame, round: number, aspect: number, out: ShotRuntime, planted?: Planted, high = 720): ShotRuntime {
-  // On a phone held sideways the buttons stand in the two corners, out of the way, but for the numbers to choose from and a second pair of buttons; and Ember's two leaves are so wide that a corner would cover drops.
-  const middle = id === "doubling" || (id === "planting" && round < 3);
-  // The third rounds of the two games that ask for a number say it on a taller card, and what is counted stands clear under it.
-  const under = round === 3 && (id === "doubling" || id === "planting");
-  const sideways: Screen = under ? (middle ? "underTallMiddle" : "underTall") : middle ? "shorter" : "short";
-  const screen: Screen = aspect < 1 ? "tall" : high > SHORT ? "wide" : sideways;
-  return fitShot(sightsOf(id, round, planted), [], aspect, FRAMES[id][screen], out);
+  const look = { yaw: Math.PI, pitch: PITCH[id] };
+  const sights = sightsOf(id, round, planted);
+  if (aspect < 1) return fitShot(sights, [], aspect, { ...look, across: 0.9, ...BAND.tall }, out);
+  // Nothing is counted in Griff's game, and his row of flowers is as wide as the screen.
+  if (id === "drumming") return fitShot(sights, [], aspect, { ...look, across: 0.8, ...(high > SHORT ? BAND.wide : BAND.short) }, out);
+  return stageShot(sights, [], aspect, stageOver(high * aspect, high, id === "mirroring" ? NO_BUTTONS : FOOT), look, out);
 }
 
 /** How many squares a wing can have at the most. */

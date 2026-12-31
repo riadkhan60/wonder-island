@@ -581,7 +581,9 @@ describe("the crane's jib, trolley, cable and hook", () => {
     const hung = bounds(corners(hook));
     expect(hung.max.y).toBeCloseTo(0, 5);
     expect(hung.min.y).toBeCloseTo(-HOOK.drop, 5);
-    expect(reach(corners(hook))).toBeLessThan(0.35);
+    // Big enough to be seen from across the yard, and no wider than the block it lifts.
+    expect(reach(corners(hook))).toBeGreaterThan(0.4);
+    expect(reach(corners(hook))).toBeLessThan(BLOCK_SIZE.wide / 2);
     expect(paintedIn(hook, MACHINE.weight).length).toBeGreaterThan(0);
     // With the hook wound right up, a block swings clear over the tallest tower there can be.
     const tallest = Math.max(...STACKING.rounds.flatMap((round) => round.heights)) * Math.max(...SHAPES.map((shape) => BLOCK_SIZE.high[shape]));

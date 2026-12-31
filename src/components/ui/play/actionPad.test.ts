@@ -519,10 +519,13 @@ describe("the task on screen in a driving game", () => {
     expect(card(0, PARCELS.leadTime)?.way).toBe(true);
   });
 
-  it("is Arlo's question, with the number bond written big, while he asks it, and nothing while the skittles are bowled at", () => {
+  it("is Arlo's question, with the number bond written big, while he asks it, and to knock the skittles down while they are bowled at", () => {
     const { game: bowling } = begun("skittles", 1);
+    if (bowling.id !== "skittles") throw new Error("not the skittles");
     expect(bowling.state.phase).toBe("go");
-    expect(taskCard(bowling)).toBeNull();
+    expect(taskCard(bowling)).toEqual({ who: "arlo", words: "Knock them down!", sum: null, way: false });
+    // While the kart is brought to a stop there is nothing to do.
+    expect(taskCard({ ...bowling, state: { ...bowling.state, phase: "roll" } })).toBeNull();
     for (const round of [1, 2, 3]) {
       const { game } = asked(round);
       if (game.id !== "skittles" || !game.state.sum) throw new Error("no question");
@@ -1026,7 +1029,9 @@ describe("the lever buttons of the town's machines", () => {
 
   it("lights nothing until the rules light the way", () => {
     for (const id of [...LEVER_GAMES, "digging"] as const) expect(glowing(townGame(id)), id).toEqual([]);
-    const digger = townGame("digging");
+    // At the first scoop of all it is lit from the start; from then on, only once help is wanted.
+    expect(glowing(digAt(townGame("digging"), TOWN_DIG.pile))).toEqual(["scoop"]);
+    const digger = townGame("digging", 2);
     expect(glowing(digAt(digger, TOWN_DIG.pile))).toEqual([]);
   });
 
@@ -1198,7 +1203,7 @@ describe("the task on screen in a town game", () => {
   const TRUCK = { boxes: 3, already: 0, load: 0, leaving: null };
 
   it("is the truck to fill, with its scoops written big, and in the last round the sum that counts on to ten", () => {
-    const digger = townGame("digging");
+    const digger = townGame("digging", 2);
     expect(taskCard(withState(digger, { truck: TRUCK }))).toEqual({ who: "digby", words: "Fill the truck!", sum: "3 scoops", way: false });
     expect(taskCard(withState(digger, { truck: { ...TRUCK, boxes: 1 } }))?.sum).toBe("1 scoop");
     expect(taskCard(withState(digger, { truck: { boxes: 10, already: 4, load: 4, leaving: null } }))).toEqual({ who: "digby", words: "Fill the truck!", sum: "4 + ? = 10", way: false });
@@ -1213,13 +1218,13 @@ describe("the task on screen in a town game", () => {
   });
 
   it("keeps the truck's number as the scoops go in, for the boxes on the truck show how many are in", () => {
-    const digger = townGame("digging");
+    const digger = townGame("digging", 2);
     expect(taskCard(withState(digger, { truck: { ...TRUCK, load: 2 } }))?.sum).toBe("3 scoops");
     expect(taskCard(withState(digger, { truck: { boxes: 10, already: 4, load: 7, leaving: null } }))?.sum).toBe("4 + ? = 10");
   });
 
   it("gains the arrow that shows the way while the way to the sand pile or the truck is lit, and loses it when the light goes out", () => {
-    const digger = townGame("digging");
+    const digger = townGame("digging", 2);
     expect(taskCard(digger)?.way).toBe(false);
     // One press that can do nothing lights nothing; the second lights the way, and the arrow comes with it.
     const once = pressed(digAt(digger, NOWHERE), "scoop");
@@ -1235,7 +1240,7 @@ describe("the task on screen in a town game", () => {
   });
 
   it("goes while a full truck drives away, and is there again for the next", () => {
-    const digger = townGame("digging");
+    const digger = townGame("digging", 2);
     expect(taskCard(withState(digger, { truck: { ...TRUCK, load: 3, leaving: 2 } }))).toBeNull();
     expect(taskCard(withState(digger, { truck: { ...TRUCK, boxes: 2 } }))?.sum).toBe("2 scoops");
   });
@@ -1247,7 +1252,6 @@ describe("the task on screen in a town game", () => {
   });
 
   it("is how wide Hazel has measured the ditch, once she has, and after a first plank how much of it is left", () => {
-    expect(taskCard(townGame("bridging"))).toBeNull();
     const { game } = choosing(1);
     const ditch = game.state.ditches[game.state.at];
     expect(taskCard(game)).toEqual({ who: "hazel", words: null, sum: `${ditch.width} steps wide`, way: false });
@@ -1260,13 +1264,23 @@ describe("the task on screen in a town game", () => {
 
   it("goes while the digger drives to a ditch, lays a plank or crosses, when there is nothing to measure", () => {
     const { game } = choosing(1);
-    for (const phase of ["drive", "lay", "finish", "done"] as const) expect(taskCard(withState(game, { phase })), phase).toBeNull();
+    for (const phase of ["lay", "finish", "done"] as const) expect(taskCard(withState(game, { phase })), phase).toBeNull();
+    expect(taskCard(withState(game, { phase: "drive", at: 1 }))).toBeNull();
+  });
+
+  it("is there from the start of a round with the way to the first ditch, and Go glows until the digger is off", () => {
+    const start = townGame("bridging");
+    expect(taskCard(start)).toEqual({ who: "hazel", words: "Drive to the ditch!", sum: null, way: true });
+    const pedal = (game: ActivityGame) => activityView({ id: game.id, round: 1, game, status: "playing", leaving: false }, true).pedal;
+    expect(pedal(start)).toBe("go");
+    expect(pedal(withState(start, { kart: { ...start.state.kart, x: start.state.kart.x + 1 } }))).toBeUndefined();
+    expect(pedal(townGame("digging"))).toBeUndefined();
   });
 
   it("is back with the arrow on it while the way to the ditch is shown, and over the bridge once there is one", () => {
     const off = withState(townGame("bridging"), { lit: true });
     expect(taskCard(off)).toEqual({ who: "hazel", words: "Drive to the ditch!", sum: null, way: true });
-    expect(taskCard(withState(off, { lit: false }))).toBeNull();
+    expect(taskCard(withState(off, { lit: false, at: 1 }))).toBeNull();
     const bridged = withState(off, { ditches: off.state.ditches.map((ditch, i) => (i === 0 ? { ...ditch, laid: [ditch.width] } : ditch)) });
     expect(taskCard(bridged)).toEqual({ who: "hazel", words: "Drive across the bridge!", sum: null, way: true });
     // At the ditch the light is on a plank instead, and the card is what Hazel measured.
@@ -1336,7 +1350,7 @@ describe("the task on screen in a town game", () => {
 
 describe("the way the arrow on a card points", () => {
   it("is the way to the lit sand pile while the digger's bucket is empty, and to the lit truck once it is full", () => {
-    const digger = townGame("digging");
+    const digger = townGame("digging", 2);
     expect(wayGuide(digger)).toBeNull();
     for (const spot of [NOWHERE, { x: TOWN_DIG.pile.x - 9, z: TOWN_DIG.pile.z + 6 }]) {
       const toPile = digAt(digger, spot, { lit: true });
@@ -1348,15 +1362,15 @@ describe("the way the arrow on a card points", () => {
     }
   });
 
-  it("points straight up the card for a digger at its start, which faces the sand pile, and down it for the pile left behind", () => {
+  it("points up the card and a little aside for a digger at its start, beside whose cab the sand pile stands, and down it for the pile left behind", () => {
     const lit = withState(townGame("digging"), { lit: true });
     const { kart } = lit.state;
-    expect(wayTurn(wayGuide(lit)!.yaw, kart.yaw)).toBeCloseTo(0, 6);
-    expect(Math.abs(wayTurn(wayGuide(lit)!.yaw, kart.yaw + Math.PI))).toBeCloseTo(Math.PI, 6);
+    expect(Math.abs(wayTurn(wayGuide(lit)!.yaw, kart.yaw))).toBeLessThan(0.3);
+    expect(Math.abs(wayTurn(wayGuide(lit)!.yaw, kart.yaw + Math.PI))).toBeGreaterThan(Math.PI - 0.3);
   });
 
   it("is on the digger's card just when there is a way to point", () => {
-    const digger = townGame("digging");
+    const digger = townGame("digging", 2);
     for (const game of [digger, withState(digger, { lit: true }), withState(digger, { lit: true, bucket: "full" }), withState(digger, { lit: true, bucket: "scooping" })]) {
       expect(taskCard(game)?.way, `${game.state.bucket}, lit ${game.state.lit}`).toBe(wayGuide(game) !== null);
     }
@@ -1374,7 +1388,7 @@ describe("the way the arrow on a card points", () => {
 
   it("is the way up the new road to the ditch, or over it, while Hazel shows it, and up the card for a digger at its start", () => {
     const road = townGame("bridging");
-    expect(wayGuide(road)).toBeNull();
+    expect(wayGuide(withState(road, { at: 1 }))).toBeNull();
     const lit = withState(road, { lit: true });
     expect(wayGuide(lit)).toEqual(bridgeGuide(lit.state, TOWN_BRIDGE));
     expect(Math.abs(wayTurn(wayGuide(lit)!.yaw, lit.state.kart.yaw))).toBeLessThan(0.05);
@@ -1391,14 +1405,14 @@ describe("the way the arrow on a card points", () => {
       if (id === "parcels" || id === "digging") continue;
       expect(wayGuide(startActivity(id, 1, 4, 0)), id).toBeNull();
     }
-    for (const id of BUILDING_GAMES) if (id !== "digging") expect(wayGuide(townGame(id)), id).toBeNull();
+    for (const id of BUILDING_GAMES) if (id !== "digging" && id !== "bridging") expect(wayGuide(townGame(id)), id).toBeNull();
   });
 });
 
 describe("the count of what is done in a town game", () => {
   it("tallies trucks, blocks, ditches, loads, targets and yards, towards the number that finishes the round", () => {
     const need: Record<BuildingGameId, number> = {
-      digging: DIGGING.trucks,
+      digging: DIGGING.rounds[0].trucks,
       stacking: 3,
       bridging: TOWN_BRIDGE.ditches.length,
       weighing: WEIGHING.loads,
@@ -1467,6 +1481,7 @@ describe("everything the overlay shows at once in a town game", () => {
       strip: null,
       lambs: null,
       task: taskCard(game),
+      picture: { kind: "load", show: "bricks", count: game.id === "weighing" ? game.state.count : 0 },
       answers: null,
       race: null,
       tally: roundCount(game),
@@ -1483,7 +1498,7 @@ describe("everything the overlay shows at once in a town game", () => {
     const { game } = choosing(2);
     expect(activityView(session(game, 2), true)).toMatchObject({ task: taskCard(game), levers: null, planks: plankButtons(game.state), tally: roundCount(game) });
     expect(plankButtons(game.state)).toHaveLength(3);
-    const digger = townGame("digging");
+    const digger = townGame("digging", 2);
     expect(activityView(session(digger, 1), true)).toMatchObject({ levers: [{ press: "scoop", label: "Scoop", icon: "scoop", glow: false, ready: true }], planks: null });
   });
 
@@ -1499,11 +1514,13 @@ describe("everything the overlay shows at once in a town game", () => {
   it("stays the same, word for word, while the digger drives about the quarry and up the new road", () => {
     for (const id of ["digging", "bridging"] as const) {
       let game: ActivityGame = townGame(id);
-      const first = JSON.stringify(activityView(session(game, 1), true));
+      const seen = new Set([JSON.stringify(activityView(session(game, 1), true))]);
       for (let frame = 2; frame <= 60; frame++) {
         game = tickActivity(game, frame * STEP, { ...GO, milo: FAR }).game;
-        expect(JSON.stringify(activityView(session(game, 1), true)), `${id} frame ${frame}`).toBe(first);
+        seen.add(JSON.stringify(activityView(session(game, 1), true)));
       }
+      // On the new road Go glows until the digger is off: that is the one change.
+      expect(seen.size, id).toBe(id === "bridging" ? 2 : 1);
     }
   });
 });

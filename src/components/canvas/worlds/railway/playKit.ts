@@ -258,12 +258,17 @@ export function standingShot(game: ActivityGame, trains: TrainsMemory, aspect: n
   }
 }
 
+/** On a wide screen the pedals stand at the right, where the next number comes in: the engine keeps so many metres to the left of the middle, under the card, and the signs over them. */
+const LINE_VIEW = { aside: 3.2, top: 0.28, bottom: -0.3 } as const;
+
 /** The view along the numbers: from the south, level with the engine, so that they are read like a ruler, and a little ahead of it the way it goes. */
 export function lineShot(x: number, lead: number, aspect: number, out: ShotRuntime): ShotRuntime {
   const wide = aspect >= 1;
   const half = wide ? 9.5 : 6.2;
   const z = NUMBER_LINE.z;
-  return fitShot(boxed(x + lead - half, x + lead + half, z - 0.8, z + 2.4, 2.4), [], aspect, { yaw: NORTH, pitch: 0.34, across: 0.98, ...bandFor(aspect) }, out);
+  const middle = x + lead + (wide ? LINE_VIEW.aside : 0);
+  const band = wide ? LINE_VIEW : BAND.tall;
+  return fitShot(boxed(middle - half, middle + half, z - 0.8, z + 2.4, 2.4), [], aspect, { yaw: NORTH, pitch: 0.34, across: 0.98, top: band.top, bottom: band.bottom }, out);
 }
 
 /** The middle of the engine in Stop on the Number, on the map. */

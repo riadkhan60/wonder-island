@@ -21,6 +21,8 @@ import { createRng, pick, randInt } from "@/game/core/rng";
 import { MAIN_POINTS, turned, type CompassPoint } from "@/game/world/compass";
 import { IDLE, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
 import { aimAlong, wayMap, wayTo, type Way, type WayMap } from "./kartWay";
+import { onItsWay } from "./idling";
+import { WAIT } from "./waiting";
 
 /** A house to take a parcel to: the point of the compass it stands at, and where its mailbox is. */
 export interface PostHouse {
@@ -60,12 +62,12 @@ export const PARCELS = {
   /** It has pulled up there when it has gone slower than this for this long: longer than a kart is slow for when it only stops to back away. */
   slow: 1,
   settle: 0.6,
-  /** After this many stops at other houses with one parcel, or this long with it, the right house lights up. */
+  /** After this many stops at other houses with one parcel, or this long with it without getting nearer, the right house lights up. */
   glowAfter: 2,
-  glowTime: 60,
+  glowTime: WAIT.help,
   /** After this many, or this long, an arrow shows the way. */
   leadAfter: 3,
-  leadTime: 120,
+  leadTime: 40,
   /** The game is done only once there has been this long for a cheer. */
   cheer: 2.4,
 } as const;
@@ -261,12 +263,15 @@ function step(state: PostState, dt: number, input: KartInput, course: PostCourse
     return { ...state, phase: "done", played, kart };
   }
 
+  // The way there is as long as it is: the time counts only while the kart stands, or drives away from the house.
+  const box = course.houses.find((house) => house.point === state.clue.house);
+  const since = onItsWay(kart, box) ? state.since + dt : state.since;
   // Pulled up is as good as standing, whatever the pedals are doing: pushed against a house it keeps a crawl it cannot make.
   const pace = Math.hypot(kart.x - state.kart.x, kart.z - state.kart.z) / dt;
   const still = pace < PARCELS.slow ? state.still + dt : 0;
   const at = boxNear(kart, course);
   const spent = at && at.point === state.spent ? state.spent : null;
-  const on: PostState = { ...state, played, kart, still, spent };
+  const on: PostState = { ...state, played, since, kart, still, spent };
   if (!at || spent !== null || still < PARCELS.settle) return helped(state, on, events);
 
   if (at.point !== state.clue.house) {

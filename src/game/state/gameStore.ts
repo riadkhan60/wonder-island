@@ -38,6 +38,7 @@ import {
   type ActivityInput,
   type AnyPress,
 } from "@/game/logic/activities";
+import { heardAsked, nothingAsked, stirredAsked, tickAsked, type Asked } from "@/game/logic/askAgain";
 import { startCableRide, type CableRide, type CableStop } from "@/game/logic/cableRide";
 import { canHopIn, type BalloonRide } from "@/game/logic/balloonRide";
 import { bubbleStand, comeDown, earlyStop, startBubble, tickBubble, type BubbleRide, type BubbleStopId } from "@/game/logic/bubbleRide";
@@ -632,7 +633,11 @@ export const useGameStore = create<GameState>()((set, get) => {
 
   const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
+  /** What the friend of the action game being played asked for last, and how long it has been quiet since. Nobody watches it, so it is no part of the state. */
+  let asked: Asked = nothingAsked(0);
+
   function newActivity(id: ActionGameId, round: number): ActivitySession {
+    asked = nothingAsked(runtime.time);
     return { id, round, game: startActivity(id, round, newSeed(), runtime.time), status: "playing", leaving: false };
   }
 
@@ -932,8 +937,8 @@ export const useGameStore = create<GameState>()((set, get) => {
           state.nextActivity();
           return;
         }
-        // While one of the castle's games is played, it reads aloud what is there to be read.
-        const text = readAloud(state.activity.game);
+        // While one is played, it reads aloud what is there to be read, or says again what the friend asked for.
+        const text = readAloud(state.activity.game) ?? asked.say;
         if (text) gameEvents.emit("say", { text });
         return;
       }
@@ -1248,8 +1253,11 @@ export const useGameStore = create<GameState>()((set, get) => {
         return;
       }
       const { game, events } = tickActivity(session.game, now, input);
+      const quiet = tickAsked(heardAsked(asked, events, game), now, game, input.talking);
+      asked = quiet.asked;
       if (game !== session.game) set({ activity: { ...session, game } });
       announceActivity(events);
+      if (quiet.say) gameEvents.emit("ask-again", { text: quiet.say });
       keepWonRound();
       settleActivity();
     },
@@ -1259,6 +1267,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (!session || session.status !== "playing" || get().phase !== "playing") return;
       const { game, events } = pickActivityHold(session.game, column, runtime.time);
       if (game === session.game) return;
+      asked = stirredAsked(heardAsked(asked, events, game));
       set({ activity: { ...session, game } });
       announceActivity(events);
     },
@@ -1270,6 +1279,7 @@ export const useGameStore = create<GameState>()((set, get) => {
         endActivity();
       } else if (session.status === "again") {
         const game = tryActivityAgain(session.game, newSeed(), runtime.time);
+        asked = nothingAsked(runtime.time);
         set({ activity: { ...session, game, status: "playing", leaving: false } });
         gameEvents.emit("minigame-started", { id: session.id, round: session.round, instruction: MINIGAMES[session.id].instruction });
       } else if (session.status === "round-complete") {
@@ -1285,6 +1295,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (!session || session.status !== "playing" || get().phase !== "playing") return;
       const { game, events } = answerActivity(session.game, number);
       if (game === session.game) return;
+      asked = stirredAsked(heardAsked(asked, events, game));
       set({ activity: { ...session, game } });
       announceActivity(events);
     },
@@ -1295,6 +1306,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const session = get().activity;
       if (!session || session.status !== "playing" || get().phase !== "playing") return;
       const { game, events } = pressActivity(session.game, press);
+      asked = stirredAsked(heardAsked(asked, events, game));
       if (game !== session.game) set({ activity: { ...session, game } });
       announceActivity(events);
     },
@@ -1303,6 +1315,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const session = get().activity;
       if (!session || session.status !== "playing" || get().phase !== "playing") return;
       const { game, events } = tapActivity(session.game, cell);
+      asked = stirredAsked(heardAsked(asked, events, game));
       if (game !== session.game) set({ activity: { ...session, game } });
       announceActivity(events);
     },

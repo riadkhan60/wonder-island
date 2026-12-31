@@ -10,8 +10,10 @@
  *
  * A car that does not get over rolls gently back and rests in the dip, Posy
  * says how high it got and how tall the hill is, and it is sent again as often
- * as the child likes. After two such runs, or a quiet while, the next step
- * lights up. When the round is won Milo rides what he built, and can get off at
+ * as the child likes. After one such run while the hills are moved about, after
+ * two with the start, or after a quiet while, the next step lights up. When a
+ * round with hills to move begins, they lift and settle one after another, to
+ * show that they can be. When the round is won Milo rides what he built, and can get off at
  * any moment.
  */
 import { createRng, pick, randInt, shuffle, type Rng } from "@/game/core/rng";
@@ -40,6 +42,9 @@ export const COASTER = {
   /** How long it swings in the dip before it rests, and one swing to and fro. */
   settle: 2.6,
   swing: 2.1,
+  /** When a round begins, how long until the first hill lifts to show it can be moved, and how long each takes to lift and settle. */
+  showAfter: 1.2,
+  show: 0.7,
 } as const;
 
 /** What the car has left at a hill, in steps: `hill` counts from 1. */
@@ -152,6 +157,8 @@ export type CoasterEvent =
   /** A hill lifted, carried one place along, or put down. */
   | { type: "lift"; height: number; at: number }
   | { type: "swap"; height: number; at: number }
+  /** A hill lifts by itself as the round begins. */
+  | { type: "show"; height: number; at: number }
   | { type: "drop"; height: number; at: number }
   /** The start raised or lowered. */
   | { type: "start"; start: number }
@@ -224,6 +231,16 @@ const rolling = (state: CoasterState): boolean => state.car !== null && state.pl
 /** Whether the game is waiting for the child. */
 export const coasterFree = (state: CoasterState): boolean => state.phase === "play" && !state.car;
 
+/**
+ * How far each hill has lifted by itself, from 0 to 1, while a round begins:
+ * one after another, and no more once anything is pressed.
+ */
+export function hillShown(state: CoasterState, at: number): number {
+  if (state.round === 3 || state.right > 0 || state.since > 0 || state.phase !== "play") return 0;
+  const on = (state.played - COASTER.showAfter) / COASTER.show - (at - 1);
+  return on <= 0 || on >= 1 ? 0 : Math.sin(on * Math.PI);
+}
+
 export function tickCoaster(state: CoasterState, now: number): Played {
   const step = tickFair<CoasterState, CoasterEvent>(state, now, rolling(state), (s, first) => ({ type: "ask", round: s.round, first, hills: s.hills }), deal);
   const events: CoasterEvent[] = step.events;
@@ -233,6 +250,9 @@ export function tickCoaster(state: CoasterState, now: number): Played {
     events.push({ type: "ride" });
     s = { ...s, riding: true, car: { since: s.played, ride: rideOf(s.start, s.hills, true) }, over: 0, turned: false };
   }
+  s.hills.forEach((height, i) => {
+    if (hillShown(s, i + 1) > 0 && hillShown(state, i + 1) === 0) events.push({ type: "show", height, at: i + 1 });
+  });
   if (!s.car || (s.phase !== "play" && !s.riding)) return { state: s, events };
   const { ride } = s.car;
   const after = s.played - s.car.since;
@@ -253,7 +273,9 @@ export function tickCoaster(state: CoasterState, now: number): Played {
     return { state: s, events };
   }
   if (ride.stop === null) events.push({ type: "spare", start: s.start });
+  // The big button is all that looks like one, so most children send the car first: where hills are to be moved, the one to begin with is lit at once.
   const again = tried({ ...s, car: null, over: 0, turned: false });
+  if (s.round < 3 && !again.state.lit) return { state: { ...again.state, lit: true }, events: [...events, ...again.events, { type: "glow" }] };
   return { state: again.state, events: [...events, ...again.events] };
 }
 

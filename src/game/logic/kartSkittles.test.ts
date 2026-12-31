@@ -766,8 +766,7 @@ describe("the question", () => {
       expect(slipped.events.map((event) => event.type)).toEqual(["slip"]);
       state = slipped.state;
     }
-    expect(SKITTLES.glowTime).toBeGreaterThanOrEqual(45);
-    expect(SKITTLES.glowTime).toBeLessThanOrEqual(90);
+    expect(SKITTLES.glowTime).toBe(25);
   });
 
   it("counts the long while from when the question was asked, however long the go before it took", () => {

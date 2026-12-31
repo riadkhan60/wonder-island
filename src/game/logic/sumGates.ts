@@ -13,11 +13,12 @@
  * gate lights up. A gate counts whichever way a kart goes through it.
  */
 import { createRng, shuffle } from "@/game/core/rng";
-import { wrapAlong } from "@/game/world/track";
+import { aheadAlong, wrapAlong } from "@/game/world/track";
 import { halting, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
 import type { DriverRoad } from "./kartDriver";
 import { crossed, pastMarks, roadPlace, spotOn, type RoadSlot } from "./roadMarks";
 import { makeSum, type Sum, type SumKind } from "./sums";
+import { WAIT } from "./waiting";
 
 /** Where the game is played: a road to drive, and the rows of gates across it. */
 export interface GatesCourse {
@@ -46,8 +47,9 @@ export const GATES = {
   /** A row counts for a kart within this of the middle of the road, and a kart is at a row within this far along the road of it. */
   rowReach: 10,
   rowBand: 5,
-  /** After this many slips at one sum, the right gate lights up. */
+  /** After this many slips at one sum, or this long at it without getting on along the road, the right gate lights up. */
   glowAfter: 2,
+  glowTime: WAIT.help,
   /** The game is done only once there has been this long for a cheer; and after this long, whether the kart has stopped or not. */
   cheer: 2.4,
   giveUp: 8,
@@ -75,6 +77,8 @@ export interface GatesState {
   /** The wrong numbers driven through for this sum, and how many slips that has been. */
   tried: readonly number[];
   slips: number;
+  /** How long the kart has stood, or gone the wrong way round, since the sum was asked. */
+  waited: number;
   /** How many sums have been answered. */
   right: number;
   /** How far past each row the kart was a moment ago, for the rows it was at. */
@@ -130,6 +134,7 @@ export function startGates(round: number, seed: number, now: number, course: Gat
     shown,
     tried: [],
     slips: 0,
+    waited: 0,
     right: 0,
     near: course.rows.map(() => null),
     spent: null,
@@ -141,10 +146,13 @@ export function gatesResult(state: GatesState): { right: number; need: number; p
   return { right: state.right, need: GATES.need, passed: state.right >= GATES.need };
 }
 
+/** Whether the right gate is lit up. */
+const lit = (state: Pick<GatesState, "slips" | "waited">): boolean => state.slips >= GATES.glowAfter || state.waited >= GATES.glowTime;
+
 /** How a gate looks: lit up to show the way, marked as a number already tried, or plain. */
 export function gateLook(state: GatesState, row: number, gate: number): "plain" | "glow" | "tried" {
   const shows = state.shown[row][gate];
-  if (shows === state.sum.answer) return state.slips >= GATES.glowAfter ? "glow" : "plain";
+  if (shows === state.sum.answer) return lit(state) ? "glow" : "plain";
   return state.tried.includes(shows) ? "tried" : "plain";
 }
 
@@ -188,7 +196,12 @@ function step(state: GatesState, t: number, dt: number, input: KartInput, course
 
   const place = roadPlace(course.road, kart.x, kart.z, state.along);
   const near = pastMarks(course.road.track, course.rows, place, GATES.rowReach, GATES.rowBand);
-  let { phase, since, sum, asked, shown, tried, slips, right, spent } = state;
+  let { phase, since, sum, asked, shown, tried, slips, waited, right, spent } = state;
+  // Slower round the road than a metre in a second is standing, or going back.
+  if (aheadAlong(course.road.track, state.along, place.along) < dt) {
+    waited += dt;
+    if (!lit(state) && lit({ slips, waited })) events.push({ type: "glow" });
+  }
   if (spent && near[spent.row] === null) spent = null;
   for (let row = 0; row < near.length; row++) {
     if (crossed(state.near[row], near[row]) === 0) continue;
@@ -209,12 +222,13 @@ function step(state: GatesState, t: number, dt: number, input: KartInput, course
       slips++;
       if (!tried.includes(chosen)) tried = [...tried, chosen];
       events.push({ type: "slip", row, gate, chosen });
-      if (slips === GATES.glowAfter) events.push({ type: "glow" });
+      if (slips === GATES.glowAfter && waited < GATES.glowTime) events.push({ type: "glow" });
       continue;
     }
     right++;
     tried = [];
     slips = 0;
+    waited = 0;
     events.push({ type: "right", row, gate, answer: chosen, right, need: GATES.need });
     if (right >= GATES.need) {
       phase = "finish";
@@ -228,5 +242,5 @@ function step(state: GatesState, t: number, dt: number, input: KartInput, course
     asked = [...asked, sum.text];
     events.push({ type: "ask", sum, first: false });
   }
-  return { ...state, phase, since, kart, along: place.along, sum, asked, shown, tried, slips, right, near, spent };
+  return { ...state, phase, since, kart, along: place.along, sum, asked, shown, tried, slips, waited, right, near, spent };
 }

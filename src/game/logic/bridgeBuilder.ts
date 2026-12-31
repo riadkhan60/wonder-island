@@ -25,6 +25,8 @@
 import { createRng, pick, shuffle, type Rng } from "@/game/core/rng";
 import { KART, halting, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld, type Round } from "./kart";
 import { aimAlong, mapWays, wayTo, type Way, type WayArea, type WayMap } from "./kartWay";
+import { onItsWay } from "./idling";
+import { WAIT } from "./waiting";
 
 /**
  * Where the game is played: ground to drive on, where the digger starts, the
@@ -71,9 +73,9 @@ export const BRIDGING = {
   lands: 0.6,
   /** Planks tried that do not fit, and seconds with the planks offered, that light the plank that fits. */
   glowAfter: 2,
-  glowTime: 40,
+  glowTime: WAIT.help,
   /** How long on the way to a ditch, or to the far side of a bridged one, before the way is shown. */
-  wayTime: 25,
+  wayTime: WAIT.help,
   /** How long the cheer lasts after the last ditch is crossed, before the game is done. */
   cheer: 2.4,
 } as const;
@@ -154,6 +156,9 @@ const total = (lengths: readonly number[]) => lengths.reduce((sum, length) => su
 
 /** The part of a ditch still open. */
 const gapOf = (ditch: Ditch) => ditch.width - total(ditch.laid);
+
+/** How much of the ditch the digger has come to is still open. */
+export const bridgeGap = (state: BridgeState): number => gapOf(state.ditches[state.at]);
 
 /** How far along the road a place is from its start: less than nothing behind it. */
 export function along(course: BridgeCourse, x: number, z: number): number {
@@ -311,7 +316,10 @@ function step(state: BridgeState, dt: number, input: KartInput, course: BridgeCo
   for (const event of moved.events) events.push({ type: "kart", event });
   // Still is how little it moves, not the speed it is set at: pushed against the posts, it keeps a crawl it cannot make.
   const pace = Math.hypot(moved.kart.x - state.kart.x, moved.kart.z - state.kart.z) / dt;
-  const on: BridgeState = { ...state, played, kart: moved.kart, still: pace < BRIDGING.slow ? state.still + dt : 0 };
+  // The way is shown to a digger that stands or turns back, not to one that is on it.
+  const onward = state.phase === "drive" && onItsWay(moved.kart, wayEnd(course, gapOf(state.ditches[state.at]) > 0 ? state.at : state.at + 1));
+  const since = onward ? state.since + dt : state.since;
+  const on: BridgeState = { ...state, played, since, kart: moved.kart, still: pace < BRIDGING.slow ? state.still + dt : 0 };
   switch (on.phase) {
     case "measure":
       return measured(on, events);
@@ -451,15 +459,21 @@ function readied(course: BridgeCourse): Ways {
   return ways;
 }
 
+/** The widest ditch there is. */
+const WIDEST = Math.max(...BRIDGING.rounds.map((round) => round.widths[1]));
+
+/** Where the way to a ditch ends: just short of it, and past the last one, clear of its far side. */
+function wayEnd(course: BridgeCourse, ditch: number): { x: number; z: number } {
+  return spot(course, ditch < course.ditches.length ? course.ditches[ditch] - BRIDGING.edge / 2 : course.ditches[ditch - 1] + WIDEST + KART.radius + WAY_WITHIN, 0);
+}
+
 /** The way up the road to the edge of a ditch, or, for the one after the last, to where the digger is clear of the last however wide it was dug. */
 function wayUp(course: BridgeCourse, ditch: number): Way {
   let ways = readied(course);
   while (!ways.map) ways = readied(course);
   let way = ways.to.get(ditch);
   if (!way) {
-    const widest = Math.max(...BRIDGING.rounds.map((round) => round.widths[1]));
-    const end = ditch < course.ditches.length ? course.ditches[ditch] - BRIDGING.edge / 2 : course.ditches[ditch - 1] + widest + KART.radius + WAY_WITHIN;
-    way = wayTo(ways.map, spot(course, end, 0), WAY_WITHIN);
+    way = wayTo(ways.map, wayEnd(course, ditch), WAY_WITHIN);
     ways.to.set(ditch, way);
   }
   return way;
@@ -472,7 +486,9 @@ function wayUp(course: BridgeCourse, ditch: number): Way {
  * that is open, and once it is bridged, on its far side, short of the next.
  */
 export function bridgeGuide(state: BridgeState, course: BridgeCourse): { yaw: number; distance: number } | null {
-  if (!state.lit || state.phase !== "drive") return null;
+  // Up to the first ditch of a round it shows from the start: the road there goes round a bend, and everything begins with the drive.
+  const starting = state.said && state.at === 0 && state.ditches[0].laid.length === 0;
+  if (state.phase !== "drive" || !(state.lit || starting)) return null;
   const way = wayUp(course, gapOf(state.ditches[state.at]) > 0 ? state.at : state.at + 1);
   const { kart } = state;
   const aim = aimAlong(way, kart.x, kart.z);

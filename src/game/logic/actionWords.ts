@@ -41,7 +41,7 @@ import { PARCELS, houseLook, postGuide, type Clue, type Turn } from "./parcelPos
 import { PARKING, bayLook } from "./parkIt";
 import { railwayWords } from "./railwayWords";
 import { MARMOTS, type Side } from "./sledRace";
-import { gateLook } from "./sumGates";
+import { GATES, gateLook } from "./sumGates";
 import type { Sum } from "./sums";
 import type { LoadShow } from "./weighbridge";
 
@@ -316,6 +316,8 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
           return { line: `${event.letter}! Up you go!`, tone: "good" };
         case "nope":
           return { line: `That's ${event.letter}. Find ${event.want}!`, tone: "oops" };
+        case "glow":
+          return { line: "Look for the glowing letter!", tone: "help" };
         case "top":
           return { line: "Ding! You made it!", tone: "cheer" };
         case "down":
@@ -408,8 +410,9 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
           return { line: "Steer through a gate next time!", tone: "oops" };
         case "finish":
           return { line: "Every sum done! Hooray!", tone: "cheer" };
-        // The gate lights up only ever with a slip, whose own words tell of it.
+        // A gate that the second slip lit up is told of in the slip's own words.
         case "glow":
+          return state.slips < GATES.glowAfter ? { line: "Look for the glowing gate!", tone: "help" } : null;
         case "kart":
         case "done":
           return null;
@@ -434,13 +437,15 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
         }
         case "back":
           return event.led ? { line: "This is the line! Off you go!", tone: "help" } : null;
+        // A line that a miss lit up is told of in the miss's own words.
+        case "glow":
+          return game.state.misses < JUMP.glowAfter ? { line: "Try the glowing line!", tone: "help" } : null;
         case "finish":
           return { line: "What jumping! Hooray!", tone: "cheer" };
         case "line":
         case "takeoff":
         case "land":
         case "show":
-        case "glow":
         case "done":
           return null;
       }

@@ -527,11 +527,16 @@ describe("the kart in Sum Gates", () => {
     expect(moved).toBeLessThan(KART.top * 0.1 + 0.01);
   });
 
-  it("is never hurried: left standing for minutes, nothing is lost and nothing is said", () => {
+  it("is never hurried: left standing for minutes, nothing is lost, and all that comes is the light on the right gates", () => {
     const start = begun();
     const waited = play(start, idle, 240);
-    expect(waited.events).toEqual([]);
-    expect({ ...waited.state, time: 0 }).toEqual({ ...start, time: 0 });
+    expect(waited.events).toEqual([{ type: "glow" }]);
+    expect({ ...waited.state, time: 0, waited: 0 }).toEqual({ ...start, time: 0, waited: 0 });
+    const early = play(start, idle, GATES.glowTime - 1);
+    expect(early.events).toEqual([]);
+    const gate = start.shown[0].indexOf(start.sum.answer);
+    expect(gateLook(early.state, 0, gate)).toBe("plain");
+    expect(gateLook(waited.state, 0, gate)).toBe("glow");
   });
 });
 

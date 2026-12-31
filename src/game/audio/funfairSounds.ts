@@ -88,6 +88,8 @@ export function fairSounds(activity: FairEvent, knocks: { kart: (event: KartEven
           return [["pick", { rate: hillPitch(event.height) }]];
         case "swap":
           return [["tock", { rate: hillPitch(event.height), volume: 0.7 }]];
+        case "show":
+          return [["tock", { rate: hillPitch(event.height), volume: 0.35 }]];
         case "drop":
           return [["stack", { rate: hillPitch(event.height) }]];
         case "start":

@@ -13,6 +13,7 @@
  * once the ramp is set right.
  */
 import { createRng, pick } from "@/game/core/rng";
+import { WAIT } from "./waiting";
 
 /** How the game is played, in notches, metres and seconds. */
 export const ROLLING = {
@@ -35,7 +36,7 @@ export const ROLLING = {
   rest: 1.2,
   /** Misses at one cart, and seconds without a press, that light the button that brings the barrel to it. */
   glowAfter: 3,
-  glowTime: 30,
+  glowTime: WAIT.help,
   /** How long the cheer lasts after the last cart is hit, before the game is done. */
   cheer: 2.4,
 } as const;

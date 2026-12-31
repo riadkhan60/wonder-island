@@ -1206,17 +1206,16 @@ function mustSee(id: MachineGame, round: number): [number, number, number][] {
  * The part of the screen left clear for what is played with, the middle of
  * the screen at 0 and its edges at 1: under the game's plate and the
  * friend's card at the top, and over the buttons at the bottom. On a wide
- * screen the card is in the middle, under the plate. The crane's hook
- * carries its block across there and the barrel's run reaches up behind it,
- * so both keep below the card. The scale's highest points are the ends of
- * its beam, out to either side of the card, and the pipes' card is at the
- * bottom, so those two may reach up beside it, as far as the plate. The
+ * screen the card is in the middle, under the plate. The barrel's run
+ * reaches up behind it, and so keeps below the card. The scale's highest
+ * points are the ends of its beam, out to either side of the card, and the
+ * crane's and the pipes' cards are at the bottom, so those three may reach up beside it, as far as the plate. The
  * pipes are tapped, not worked with buttons, so on a wide screen they may
  * reach further down too.
  */
 function clear(id: MachineGame, aspect: number): { top: number; bottom: number } {
   if (aspect < 1) return { top: 0.32, bottom: -0.52 };
-  return { top: id === "stacking" || id === "rolling" ? 0.44 : 0.57, bottom: id === "piping" ? -0.62 : -0.47 };
+  return { top: id === "rolling" ? 0.44 : 0.57, bottom: id === "piping" ? -0.62 : -0.47 };
 }
 
 /**
@@ -1226,6 +1225,9 @@ function clear(id: MachineGame, aspect: number): { top: number; bottom: number }
  * plate with the game's name and what to do, on a higher one.
  */
 const cardFoot = (height: number) => (height < 720 ? 104 : 208);
+
+/** The foot of the plate itself, all there is over the crane: its card is at the bottom of the screen. */
+const plateFoot = (height: number) => (height < 720 ? 64 : 160);
 
 /**
  * On a screen held upright, where the friend's card ends and where the
@@ -1311,7 +1313,7 @@ describe("the cameras at the machines and the ditches", () => {
     }
   });
 
-  it("keeps the block the crane carries and the cart at the far end of the run out from behind the friend's card on a screen held sideways", () => {
+  it("keeps the block the crane carries out from behind the plate, and the cart at the far end of the run out from behind the friend's card on a screen held sideways", () => {
     // The sizes the game is looked at in, and two between them: a small laptop's window and a small tablet.
     for (const [width, height] of [...SCREENS, [1366, 650], [1024, 600]] as const) {
       if (width < height) continue;
@@ -1321,7 +1323,7 @@ describe("the cameras at the machines and the ditches", () => {
           const see = lens(machineShot(id, round, aspect, newShot()), aspect);
           // Down the screen from its top edge, in pixels.
           const highest = Math.min(...mustSee(id, round).map(([x, y, z]) => ((1 - see(x, y, z).y) / 2) * height));
-          expect(highest, `${id} round ${round} at ${width}x${height}`).toBeGreaterThanOrEqual(cardFoot(height));
+          expect(highest, `${id} round ${round} at ${width}x${height}`).toBeGreaterThanOrEqual(id === "stacking" ? plateFoot(height) : cardFoot(height));
         }
       }
     }

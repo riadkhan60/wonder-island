@@ -11,6 +11,7 @@
  * that is turned wrong lights up, and the light moves on along the way as each one is turned right.
  */
 import { createRng, pick, randInt, type Rng } from "@/game/core/rng";
+import { WAIT } from "./waiting";
 
 /** A side of a tile: north, east, south, west. */
 export type Side4 = 0 | 1 | 2 | 3;
@@ -51,7 +52,7 @@ export const PIPING = {
   /** How long the fountain sprays before the next yard is dealt. */
   rest: 1.8,
   /** Seconds into a yard before the first pipe turned the wrong way lights up. */
-  glowTime: 40,
+  glowTime: WAIT.help,
   /** How long the cheer lasts after the last yard is joined, before the game is done. */
   cheer: 2.4,
 } as const;

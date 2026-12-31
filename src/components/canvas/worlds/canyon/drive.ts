@@ -21,8 +21,9 @@ import type { Point2, Point3 } from "@/game/world/types";
 import { seatOn, type Place } from "../peaks/rides";
 import { BLOB_SHADOW_LIFT, blobSize } from "../../lib/materials";
 import { SHOT_DAMP } from "../peaks/shots";
+import { stageOver, stageShot, turnFor, type Stage } from "../city/stage";
 import { KART_HANDS, KART_SEAT, KART_WHEELS } from "./karts";
-import { BAY_FLOOR, BAY_FLOOR_RISE } from "./pieces";
+import { BAY_FLOOR, BAY_FLOOR_RISE, SKITTLE } from "./pieces";
 
 /** How far a kart tips at most in the air, and what share of the way it is flying it tips by. */
 export const AIR_TIP = 0.45;
@@ -277,15 +278,19 @@ export function chaseShot(
  * The camera glides after where it is to be, and so falls behind a kart on
  * the move by as far as the kart goes while the glide closes most of the gap:
  * both where it is and where it looks are set ahead of a moving kart by just
- * that much, so that they stay level with it as it goes.
+ * that much, so that they stay level with it as it goes. While a pad is shown
+ * (see `padGlance`), it is `glance` of the way from there to that pad.
  */
 export const JUMP_SHOT = { out: 10, up: 4.2, lookUp: 1.6, beyond: 1, lead: 1, margin: 6 } as const;
 
-export function jumpShot(kart: Pick<Kart, "x" | "yaw" | "speed">, course: JumpCourse, out: ShotRuntime): ShotRuntime {
+export function jumpShot(kart: Pick<Kart, "x" | "yaw" | "speed">, course: JumpCourse, out: ShotRuntime, pad = 0, glance = 0): ShotRuntime {
   const first = Math.min(...course.lines) - JUMP_SHOT.margin;
   const last = Math.max(...course.pads) + JUMP_SHOT.margin;
   const going = Math.sin(kart.yaw) * kart.speed;
-  const level = (glide: number) => clamp(kart.x + JUMP_SHOT.lead + going / glide, first, last);
+  const level = (glide: number) => {
+    const by = clamp(kart.x + JUMP_SHOT.lead + going / glide, first, last);
+    return by + (course.pads[pad] - by) * glance;
+  };
   out.x = level(SHOT_DAMP.position);
   out.y = course.ground + JUMP_SHOT.up;
   out.z = course.z + JUMP_SHOT.out;
@@ -297,45 +302,45 @@ export function jumpShot(kart: Pick<Kart, "x" | "yaw" | "speed">, course: JumpCo
 
 /**
  * How the camera at Kart Skittles shows the skittles while a question about
- * them is asked: looking straight down the lane at the middle of where they
- * were stood up, `lookUp` over the ground, tipped `pitch` radians down from
- * over the lane behind them; standing back `back`, and `perMetre` further for
- * every metre the skittles reach down the lane. So every one of them, standing
- * or fallen, is in the clear between the friend's words under the instruction
- * card and the answer buttons at the foot of the screen, on wide screens and
- * upright ones alike; and as it frames them where they stand, it holds still
- * as they fall.
+ * them is asked: straight down the lane, tipped `pitch` radians down from over
+ * it behind them, from as near as it can be for every one, standing or fallen,
+ * to be in the part of the screen that is free: beside Arlo's card and his
+ * words on a screen wider than high, and under them on one held upright (see
+ * `stageOf`), and over his answers. A child counts what is there to be seen,
+ * so not one may be under anything. It frames them where they were stood up,
+ * with room for each to lie down: `lies` to either side and beyond. So it
+ * holds still as they fall.
  */
-export const COUNT_SHOT = { pitch: 0.61, lookUp: 0.4, back: 3, perMetre: 2 } as const;
+export const COUNT_SHOT = { pitch: 0.61, stands: 0.3, lies: 1.4, beyond: 0.8 } as const;
 
-export function skittleShot(pins: readonly Pick<Skittle, "x" | "z">[], course: SkittleCourse, out: ShotRuntime): ShotRuntime {
+/** Arlo's answers at the foot of the screen, in pixels: as big as `hud.css` makes them (`.answers__pick`), and what is kept clear under and over them. */
+const ANSWERS = { least: 76, most: 100, wide: 0.25, high: 0.22, room: 38 } as const;
+
+function countStage(width: number, height: number): Stage {
+  const { least, most, wide, high, room } = ANSWERS;
+  return stageOver(width, height, clamp(Math.min(width * wide, height * high), least, most) + room);
+}
+
+export function skittleShot(pins: readonly Pick<Skittle, "x" | "z">[], course: SkittleCourse, width: number, height: number, out: ShotRuntime): ShotRuntime {
   const { start } = course;
   // Down the lane, and across it to the right.
   const downX = Math.sin(start.yaw);
   const downZ = Math.cos(start.yaw);
-  let near = pins.length > 0 ? Infinity : course.run;
-  let far = pins.length > 0 ? -Infinity : course.run;
-  let left = pins.length > 0 ? Infinity : 0;
-  let right = pins.length > 0 ? -Infinity : 0;
+  const { stands, lies, beyond } = COUNT_SHOT;
+  const played: Point3[] = [];
   for (const pin of pins) {
-    const along = (pin.x - start.x) * downX + (pin.z - start.z) * downZ;
-    const across = (pin.z - start.z) * downX - (pin.x - start.x) * downZ;
-    near = Math.min(near, along);
-    far = Math.max(far, along);
-    left = Math.min(left, across);
-    right = Math.max(right, across);
+    const y = course.world.support(pin.x, pin.z);
+    const spot = (along: number, across: number, up: number) => played.push({ x: pin.x + downX * along - downZ * across, y: y + up, z: pin.z + downZ * along + downX * across });
+    spot(-stands, 0, 0);
+    for (const side of [-1, 1]) {
+      spot(0, side * stands, SKITTLE.height);
+      spot(stands, side * lies, stands);
+    }
+    spot(beyond, 0, SKITTLE.height);
   }
-  const along = (near + far) / 2;
-  const across = (left + right) / 2;
-  out.lookX = start.x + downX * along - downZ * across;
-  out.lookZ = start.z + downZ * along + downX * across;
-  out.lookY = course.world.support(out.lookX, out.lookZ) + COUNT_SHOT.lookUp;
-  const distance = COUNT_SHOT.back + COUNT_SHOT.perMetre * (far - near);
-  const behind = distance * Math.cos(COUNT_SHOT.pitch);
-  out.x = out.lookX - downX * behind;
-  out.y = out.lookY + distance * Math.sin(COUNT_SHOT.pitch);
-  out.z = out.lookZ - downZ * behind;
-  return out;
+  const stage = countStage(width, height);
+  const { pitch } = COUNT_SHOT;
+  return stageShot(played, [], width / height, stage, { yaw: start.yaw + turnFor(stage, width / height, pitch), pitch }, out);
 }
 
 /**

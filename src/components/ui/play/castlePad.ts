@@ -303,7 +303,9 @@ export function castleView(game: ActivityGame, voice: boolean): CastleView | nul
   const card = said && (phase === "play" || phase === "rest") ? cardOf(game) : null;
   // It lights up when the child has been asked once more and has still done nothing; once the help is lit, that is the one thing that glows.
   const askedAgain = told - since > TOLD_AGAIN / 2;
-  const speaker = !voice ? null : phase === "play" && !lit && askedAgain ? "glow" : "plain";
+  // And in a round's first story whenever a sentence is there to be read: who cannot read yet has nothing else to go by.
+  const toHear = game.id === "telling" && game.state.right === 0 && lineAt(game.state) !== "";
+  const speaker = !voice ? null : phase === "play" && !lit && (askedAgain || toHear) ? "glow" : "plain";
   return { pad, card: card && { who: ACTIVITY_HOSTS[game.id], ...card, speaker }, rein, hints };
 }
 

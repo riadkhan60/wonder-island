@@ -16,6 +16,7 @@ import { useTouchMode } from "../hooks/useTouchMode";
 import { cx } from "../kit/cx";
 import { Key } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
+import { DoGlyph } from "./DoGlyph";
 import type { CardPart, CastleCard, CastlePad, CastlePick, Rein } from "./castlePad";
 import type { PadButton } from "./gardenPad";
 import { leverHandlers } from "./LeverPad";
@@ -67,7 +68,12 @@ function PadPress({ button, className, children }: { button: PadButton; classNam
       data-hint={button.glow ? "" : undefined}
       {...landing(() => pressActivity(button.press))}
     >
-      {children ?? button.label}
+      {children ?? (
+        <>
+          <DoGlyph word={button.label} />
+          {button.label}
+        </>
+      )}
       {!touch && <Key wide={button.key.length > 1}>{button.key}</Key>}
     </button>
   );

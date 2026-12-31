@@ -6,6 +6,7 @@ import { COIN_LOOK } from "../../canvas/worlds/harbour/palette";
 import { CatchArt, CrateArt } from "../art/harbourArt";
 import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
+import { DoGlyph } from "./DoGlyph";
 import { chartSpot, type ChartView, type QuayButton, type QuayPad } from "./harbourPad";
 
 /** What a button of the quay shows: a play coin, a picture, a crate more or less, an arrow, a number or its words. */
@@ -30,7 +31,12 @@ function Picture({ button }: { button: QuayButton }) {
     );
   }
   if (button.icon) return <Icon name={button.icon} />;
-  return button.label;
+  return (
+    <>
+      <DoGlyph word={button.label} />
+      {button.label}
+    </>
+  );
 }
 
 /** Whether a button has its words written on it, and so takes the room they need. */

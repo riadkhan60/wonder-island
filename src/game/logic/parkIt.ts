@@ -15,6 +15,8 @@
 import { createRng, pick } from "@/game/core/rng";
 import { IDLE, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
 import { makeSum, type Sum, type SumKind } from "./sums";
+import { onItsWay } from "./idling";
+import { WAIT } from "./waiting";
 
 /** A parking bay: its middle, the way a kart drives into it, and how far it reaches to either side and to the front and back. */
 export interface ParkBay {
@@ -51,7 +53,7 @@ export const PARKING = {
   neatIn: 0.9,
   /** After this many stops in other bays at one sum, or this long with it, the right bay lights up. */
   glowAfter: 2,
-  glowTime: 60,
+  glowTime: WAIT.help,
   /** The game is done only once there has been this long for a cheer. */
   cheer: 2.4,
 } as const;
@@ -215,12 +217,14 @@ function step(state: ParkState, dt: number, input: KartInput, course: ParkCourse
     return { ...state, phase: "done" };
   }
 
+  // The time counts only while the kart stands, or drives away from the bay.
+  const since = onItsWay(kart, course.bays[state.shown.indexOf(state.sum.answer)]) ? state.since + dt : state.since;
   // Pulled up is as good as standing, whatever the pedals are doing: a kart that the posts at the back of a bay are holding has pulled up there.
   const pace = Math.hypot(kart.x - state.kart.x, kart.z - state.kart.z) / dt;
   const still = pace < PARKING.slow ? state.still + dt : 0;
   const bay = course.bays.findIndex((each) => over(each, kart));
   const spent = bay === state.spent ? bay : null;
-  const on: ParkState = { ...state, played, kart, still, spent };
+  const on: ParkState = { ...state, played, since, kart, still, spent };
   if (bay < 0 || spent !== null || still < PARKING.settle) return helped(state, on, events);
 
   const number = state.shown[bay];

@@ -123,6 +123,11 @@
       padding-inline: 0.75rem;
     }
 
+    /* Beside a column of words too (see city.css). */
+    .activity[data-bench] .activity__foot:has(> .garden-pad) {
+      align-items: stretch;
+    }
+
     .garden-pad > * {
       pointer-events: auto;
     }

@@ -17,6 +17,7 @@
  */
 import { createRng, type Rng } from "@/game/core/rng";
 import type { CueLevel } from "./sledRace";
+import { WAIT } from "./waiting";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
@@ -33,6 +34,8 @@ export const CLIMB = {
   slideTime: 2.2,
   /** Wrong picks on a row before the right hold glows. */
   hintAfter: 2,
+  /** Quiet seconds on a row before it does. */
+  hintTime: WAIT.help,
   /** How far apart in the alphabet the other letters on a row may be from the right one. */
   near: 4,
 } as const;
@@ -54,6 +57,9 @@ export interface ClimbRow {
   answer: number;
 }
 
+/** The longest pause made up for, in seconds. */
+const MAX_GAP = 0.1;
+
 export type ClimbPhase = "ready" | "choose" | "climbing" | "top" | "down" | "done";
 
 export interface ClimbState {
@@ -69,6 +75,9 @@ export interface ClimbState {
   time: number;
   /** Wrong picks on this row. */
   wrongs: number;
+  /** How long nothing has been picked on this row, and whether that has made the right hold glow. */
+  quiet: number;
+  lit: boolean;
 }
 
 export type ClimbEvent =
@@ -78,6 +87,8 @@ export type ClimbEvent =
   | { type: "reach"; row: number; column: number; letter: string }
   /** The child picked another hold: it wobbles, and Gus names both letters. */
   | { type: "nope"; row: number; column: number; letter: string; want: string }
+  /** The right hold glows for a child who has gone quiet. */
+  | { type: "glow" }
   /** Milo is at the top, ringing the bell. */
   | { type: "top" }
   /** He slides back down. */
@@ -113,12 +124,12 @@ function makeRows(round: number, seed: number): ClimbRow[] {
 
 /** Sets up a climb: Milo at the foot of the rock, Gus beside it. */
 export function startClimb(round: number, seed: number, now: number): ClimbState {
-  return { phase: "ready", round, cue: climbCue(round), rows: makeRows(round, seed), row: 0, column: 1, since: now, time: now, wrongs: 0 };
+  return { phase: "ready", round, cue: climbCue(round), rows: makeRows(round, seed), row: 0, column: 1, since: now, time: now, wrongs: 0, quiet: 0, lit: false };
 }
 
 /** The hold that glows to help, after a few wrong picks on a row. */
 export function climbHint(state: ClimbState): number | null {
-  return state.phase === "choose" && state.wrongs >= CLIMB.hintAfter ? state.rows[state.row].answer : null;
+  return state.phase === "choose" && (state.lit || state.wrongs >= CLIMB.hintAfter) ? state.rows[state.row].answer : null;
 }
 
 /** The child picks a hold on the row Milo is reaching for. */
@@ -128,12 +139,12 @@ export function pickHold(state: ClimbState, column: number, now: number): { stat
   const letter = row.letters[column];
   if (column === row.answer) {
     return {
-      state: { ...state, phase: "climbing", column, since: now, time: now, wrongs: 0 },
+      state: { ...state, phase: "climbing", column, since: now, time: now, wrongs: 0, quiet: 0, lit: false },
       events: [{ type: "reach", row: state.row, column, letter }],
     };
   }
   return {
-    state: { ...state, wrongs: state.wrongs + 1, time: now },
+    state: { ...state, wrongs: state.wrongs + 1, quiet: 0, time: now },
     events: [{ type: "nope", row: state.row, column, letter, want: row.letters[row.answer] }],
   };
 }
@@ -157,7 +168,11 @@ export function tickClimb(state: ClimbState, now: number): { state: ClimbState; 
     case "down":
       if (now < state.since + CLIMB.slideTime) break;
       return { state: { ...state, phase: "done", since: now, time: now }, events: [{ type: "done" }] };
-    case "choose":
+    case "choose": {
+      const quiet = state.quiet + Math.min(Math.max(0, now - state.time), MAX_GAP);
+      const lit = state.lit || quiet >= CLIMB.hintTime;
+      return { state: { ...state, quiet, lit, time: now }, events: lit && !state.lit && state.wrongs < CLIMB.hintAfter ? [{ type: "glow" }] : [] };
+    }
     case "done":
       break;
   }

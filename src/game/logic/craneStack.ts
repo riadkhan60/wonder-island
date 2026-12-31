@@ -15,6 +15,7 @@
  * place light up.
  */
 import { createRng, pick, shuffle, type Rng } from "@/game/core/rng";
+import { WAIT } from "./waiting";
 
 export type BlockShape = "cube" | "brick" | "drum" | "arch" | "roof";
 export type BlockColour = "red" | "yellow" | "blue" | "green" | "orange";
@@ -39,7 +40,7 @@ export const STACKING = {
   back: 1.4,
   /** Blocks carried back since the last one placed, and the quiet while since then, that light the way. */
   glowAfter: 2,
-  glowTime: 30,
+  glowTime: WAIT.help,
   /** How long the cheer lasts after the last block, before the game is done. */
   cheer: 2.4,
 } as const;
