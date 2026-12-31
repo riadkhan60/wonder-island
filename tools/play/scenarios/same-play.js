@@ -57,7 +57,8 @@ module.exports = async (page, h) => {
       all.push(await one.kept());
     }
     const shot = path.join(__dirname, '..', 'shots', `same-play-${name}-${'ab'[side]}.png`);
-    if (process.env.SHOTS) fs.writeFileSync(shot, await one.page.screenshot());
+    // Without the buttons and signs over it: the browser moves those by its own clock, which nobody can stop.
+    if (process.env.SHOTS) fs.writeFileSync(shot, await one.page.screenshot({ style: 'body * { visibility: hidden !important } canvas { visibility: visible !important }' }));
     const { wrong } = one;
     await one.close();
     return { all, wrong, shot };

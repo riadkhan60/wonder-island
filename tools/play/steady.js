@@ -7,7 +7,10 @@
 //   await one.keys(['ArrowUp', 'ShiftLeft']);         these are held down from now on, and no others
 //   await one.kept();                                 everything the game keeps while it runs, as text
 //   await one.close();
+const fs = require('fs');
+const path = require('path');
 const FRAME = 16;
+const TAP = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'audio', 'tap.mp3'));
 module.exports = async (page, world, settings, url = page.url()) => {
   const context = await page.context().browser().newContext({ viewport: page.viewportSize() });
   const own = await context.newPage();
@@ -16,9 +19,9 @@ module.exports = async (page, world, settings, url = page.url()) => {
   own.on('pageerror', (e) => wrong.push(e.message));
   own.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });
   // What the page is still waiting for from the server.
-  let coming = 0;
-  own.on('request', () => coming++);
-  for (const over of ['requestfinished', 'requestfailed']) own.on(over, () => coming--);
+  const coming = new Set();
+  own.on('request', (request) => coming.add(request));
+  for (const over of ['requestfinished', 'requestfailed']) own.on(over, (request) => coming.delete(request));
   // And what the browser is still making ready beside the page: the physics and the simplifier are such modules.
   await own.addInitScript(() => {
     window.__making = 0;
@@ -37,12 +40,16 @@ module.exports = async (page, world, settings, url = page.url()) => {
     const body = text.replace(/\b(0xffffffff|4294967295)\*Math\.random\(\)/g, (_, most) => { named++; return `${most}*window.__name()`; });
     await route.fulfill({ response, body });
   });
+  // Nothing is heard here, and three hundred files of sound take their time on a busy machine: each of them is the shortest.
+  await own.route(/\/audio\/.*\.mp3(\?|$)/, (route) => route.fulfill({ status: 200, contentType: 'audio/mpeg', body: TAP }));
   /** Waits until everything is there that has been asked for, and the page has nothing left to do. */
   const quiet = async () => {
+    const since = Date.now();
     for (let still = 0; still < 3;) {
       const making = await W(() => new Promise((done) => scheduler.postTask(() => done(window.__making), { priority: 'background' })));
       await own.waitForTimeout(20);
-      still = coming > 0 || making > 0 ? 0 : still + 1;
+      still = coming.size > 0 || making > 0 ? 0 : still + 1;
+      if (Date.now() - since > 60000) throw new Error(`a minute has gone by, and still to come are ${making} modules and ${[...coming].map((request) => request.url()).join(', ') || 'no files'}`);
     }
   };
   await own.clock.install({ time: 0 });
@@ -55,7 +62,7 @@ module.exports = async (page, world, settings, url = page.url()) => {
     progress.getState().travel(world);
   }, { world, settings });
   await own.waitForTimeout(500);
-  coming = 0;
+  coming.clear();
   await own.reload({ waitUntil: 'load' });
   await own.clock.pauseAt(600000);
   /** Always the same numbers in the same order, from the beginning again. */
