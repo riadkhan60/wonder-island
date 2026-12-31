@@ -6,10 +6,10 @@ import * as THREE from "three";
 import { runtime } from "@/game/state/runtime";
 import { useWorldLook } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
+import { useUpgrades } from "../lib/useUpgrades";
+import { ShadeTops } from "../upgrades/shadeTops";
 import { SUN_DIRECTION } from "./Sky";
 import { shadowDot, SUN_SHADOW } from "./sunShadow";
-
-const SUN_DISTANCE = 80;
 
 // The shadow camera's own sideways and upward axes, used to move it in whole texels.
 const lightRight = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIRECTION).normalize();
@@ -26,6 +26,8 @@ export function Lights({ shadows = true }: { shadows?: boolean }) {
   const quality = useQuality();
   const { light } = useWorldLook();
   const sun = useRef<THREE.DirectionalLight>(null);
+  const { softShadows } = useUpgrades();
+  const tops = useRef<ShadeTops | null>(null);
   const camera = useThree((state) => state.camera);
 
   useEffect(() => {
@@ -37,20 +39,31 @@ export function Lights({ shadows = true }: { shadows?: boolean }) {
     shadow.map?.dispose();
     shadow.map = null;
     const frustum = shadow.camera;
-    const { extent, bias, normalBias, radius } = SUN_SHADOW;
+    const { extent, bias, normalBias, radius, distance, near } = SUN_SHADOW;
     frustum.left = -extent;
     frustum.right = extent;
     frustum.top = extent;
     frustum.bottom = -extent;
-    frustum.near = 1;
-    frustum.far = SUN_DISTANCE * 2;
+    frustum.near = near;
+    frustum.far = distance * 2;
     frustum.updateProjectionMatrix();
     shadow.bias = bias;
     shadow.normalBias = normalBias;
     shadow.radius = radius;
   }, [quality.shadowMapSize]);
 
-  useFrame(() => {
+  // On High the edge of a shade is softer the higher up the thing is that throws it.
+  useEffect(() => {
+    if (softShadows < 2) return;
+    const made = new ShadeTops();
+    tops.current = made;
+    return () => {
+      tops.current = null;
+      made.dispose();
+    };
+  }, [softShadows]);
+
+  useFrame(({ gl }) => {
     const light = sun.current;
     if (!light) return;
     // Centre the shadows a little ahead of the player, where the camera is looking.
@@ -63,12 +76,15 @@ export function Lights({ shadows = true }: { shadows?: boolean }) {
     const texel = shadowDot(quality.shadowMapSize);
     const alongRight = focus.dot(lightRight);
     const alongUp = focus.dot(lightUp);
-    focus.addScaledVector(lightRight, Math.round(alongRight / texel) * texel - alongRight);
-    focus.addScaledVector(lightUp, Math.round(alongUp / texel) * texel - alongUp);
+    const right = Math.round(alongRight / texel);
+    const up = Math.round(alongUp / texel);
+    focus.addScaledVector(lightRight, right * texel - alongRight);
+    focus.addScaledVector(lightUp, up * texel - alongUp);
 
     light.target.position.copy(focus);
     light.target.updateMatrixWorld();
-    light.position.copy(focus).addScaledVector(SUN_DIRECTION, SUN_DISTANCE);
+    light.position.copy(focus).addScaledVector(SUN_DIRECTION, SUN_SHADOW.distance);
+    tops.current?.follow(gl, light.shadow.map, right, up, focus.dot(SUN_DIRECTION));
   });
 
   return (

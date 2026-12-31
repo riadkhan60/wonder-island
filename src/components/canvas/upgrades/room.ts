@@ -59,8 +59,8 @@ export function roomFor(world: WorldId, what: Newcomer): number {
   return Math.min(most, Math.floor(own * (ALLOWED.triangles - SPARE - HEAVIEST[world].triangles)));
 }
 
-/** The grass takes one draw call, the soft shade at everybody's feet one, the leaves two with their shadows, and the light that spills over two. */
-const SPOKEN_FOR = 6;
+/** The grass takes one draw call, the soft shade at everybody's feet one and the small picture of what stands high another, the leaves two with their shadows, and the light that spills over two. */
+const SPOKEN_FOR = 7;
 
 /** How many draw calls the mirrored picture of an island may take: those that nothing else needs, and no more than it has a use for. */
 export const callsFor = (world: WorldId): number => Math.max(0, Math.min(14, ALLOWED.calls - SPOKEN_FOR - HEAVIEST[world].calls));

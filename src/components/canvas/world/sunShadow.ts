@@ -11,7 +11,14 @@ export const SUN_SHADOW = {
   normalBias: 0.2,
   /** How soft the edge of a shadow is: so many dots of the picture. */
   radius: 3,
+  /** The eye the picture is seen with stands so many metres before the middle of it, and sees as far again behind it... */
+  distance: 80,
+  /** ...from this near on. */
+  near: 1,
 } as const;
+
+/** How many metres lie between the nearest and the farthest the picture shows: all of its depth, which goes from 0 to 1. */
+export const SHADOW_DEPTH = SUN_SHADOW.distance * 2 - SUN_SHADOW.near;
 
 /** How wide one dot of the picture is on the ground, in metres, for a picture of so many dots each way. */
 export const shadowDot = (mapSize: number): number => (SUN_SHADOW.extent * 2) / mapSize;

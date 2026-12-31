@@ -33,10 +33,10 @@ describe("the room each island has left for what the new look adds", () => {
   it("leaves the mirror the draw calls that nothing else needs, and never less than none", () => {
     for (const id of WORLD_IDS) {
       expect(callsFor(id), id).toBeGreaterThanOrEqual(0);
-      expect(callsFor(id) + HEAVIEST[id].calls, id).toBeLessThanOrEqual(ALLOWED.calls - 6);
+      expect(callsFor(id) + HEAVIEST[id].calls, id).toBeLessThanOrEqual(ALLOWED.calls - 7);
       expect(callsFor(id), id).toBeLessThanOrEqual(14);
     }
     expect(callsFor("forest")).toBe(14);
-    expect(callsFor("peaks")).toBe(1);
+    expect(callsFor("peaks")).toBe(0);
   });
 });
