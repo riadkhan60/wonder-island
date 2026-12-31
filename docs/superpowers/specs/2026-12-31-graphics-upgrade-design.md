@@ -12,7 +12,8 @@ as they are until somebody who has tried both says otherwise.
 - The soft, clean toy look. Nothing gets photographs, dirt or sharp glitter.
 - Nothing flashes, nothing is sudden, nothing falls on anyone.
 - With every upgrade off, the game draws exactly what it drew before: the same shaders, letter for letter, the same shapes and
-  the same number of calls.
+  the same number of calls. (One thing is drawn in fewer calls: the gates of the lambs' pens on Breezy Peaks, whose two leaves
+  were two things each. The picture is the same.)
 
 ## Sizes to go by
 
