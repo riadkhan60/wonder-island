@@ -14,6 +14,7 @@ import { DETAIL_TOLERANCE, detailFor, sightScale } from "../../lib/detail";
 import { blobSize, getBlobShadowMaterial, getGlowTexture, solidMaterial } from "../../lib/materials";
 import { simplifierReady } from "../../lib/simplify";
 import { useQuality } from "../../lib/useQuality";
+import { NOT_IN_WATER } from "../../upgrades/mirrored/things";
 import { batchField, disposeShapes, FieldArrivals, newFieldShapes, type FieldBatch } from "../canyon/field";
 import { cityView } from "./cityView";
 import { keyTurn, liftGlow, liftLight, wayArrow } from "./hoverRide";
@@ -201,7 +202,7 @@ export function HoverField() {
     <>
       <mesh name="Milo's racer" ref={milo} geometry={made.milo} material={solidMaterial} visible={false} castShadow />
       <group name="the racers" ref={holder} />
-      <mesh name="the arrow back to the road" ref={way} geometry={made.way} material={solidMaterial} matrixAutoUpdate={false} frustumCulled={false} visible={false} />
+      <mesh name="the arrow back to the road" ref={way} geometry={made.way} material={solidMaterial} userData={NOT_IN_WATER} matrixAutoUpdate={false} frustumCulled={false} visible={false} />
       <instancedMesh name="racer keys" ref={keys} args={[made.key, solidMaterial, MOST]} frustumCulled={false} visible={false} />
       <instancedMesh name="joeys in the race" ref={joeys} args={[made.joey, solidMaterial, JOEY_SEATS.length]} frustumCulled={false} visible={false} castShadow />
       <instancedMesh name="lift lights" ref={lights} args={[getBlobGeometry(), light, MOST]} frustumCulled={false} visible={false} renderOrder={1} />

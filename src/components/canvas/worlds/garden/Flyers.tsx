@@ -9,6 +9,7 @@ import { shimmerNow, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { spawnBurst } from "../../effects/particleBus";
 import { sceneryMaterial } from "../../lib/materials";
+import { NOT_IN_WATER } from "../../upgrades/mirrored/things";
 import { CONFETTI, gameOn, GOLD } from "../canyon/inPlay";
 import type { Place } from "../peaks/rides";
 import { buildDragonflyBody, buildSaddle, buildWing, HINGES, wingLift } from "./dragonfly";
@@ -144,7 +145,7 @@ export function Flyers() {
       <instancedMesh ref={flaps} args={[kit.wing, sceneryMaterial, MOST * WINGS]} frustumCulled={false} castShadow />
       <instancedMesh ref={saddle} args={[kit.saddle, sceneryMaterial, 1]} frustumCulled={false} />
       <instancedMesh ref={rings} args={[kit.ring, sceneryMaterial, RING_COUNT]} frustumCulled={false} castShadow />
-      <instancedMesh ref={arrow} args={[kit.arrow, sceneryMaterial, 1]} frustumCulled={false} />
+      <instancedMesh ref={arrow} args={[kit.arrow, sceneryMaterial, 1]} userData={NOT_IN_WATER} frustumCulled={false} />
     </>
   );
 }

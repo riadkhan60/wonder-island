@@ -10,6 +10,7 @@ import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { CHART } from "@/game/world/harbour/sites";
 import { propMaterial, sceneryMaterial } from "../../lib/materials";
+import { NOT_IN_WATER } from "../../upgrades/mirrored/things";
 import type { Place } from "../peaks/rides";
 import { BOAT_COLOURS, boatPlace, buildBoat, buildGull, buildWake, wakeShare } from "./boats";
 import { BUOY_NUMBER, buildBuoy, buildBuoyNumber, buildChartLines, buildChartSign, buildPointer, chartSigns } from "./gamePieces";
@@ -151,7 +152,7 @@ function Buoys() {
       {numbers.map((geometry, i) => (
         <mesh key={i} name={`buoy ${i + 1}'s number`} ref={(mesh) => void (signs.current[i] = mesh)} geometry={geometry} material={propMaterial} />
       ))}
-      <mesh name="the arrow over the next buoy" ref={arrow} geometry={pointer} material={propMaterial} />
+      <mesh name="the arrow over the next buoy" ref={arrow} geometry={pointer} material={propMaterial} userData={NOT_IN_WATER} />
     </group>
   );
 }

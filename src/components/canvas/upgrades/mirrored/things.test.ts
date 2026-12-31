@@ -1,10 +1,12 @@
 /** What of an island is seen in its water at all, and how much of the water each thing would fill. */
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { buildHeightGrid } from "@/game/world/heights";
 import { shoreOf } from "./shore";
 import { coatsMaterial, propMaterial, roadMaterial, rugMaterial, solidMaterial } from "../../lib/materials";
-import { canBeSeen, fillerOf, isLand } from "./things";
+import { canBeSeen, fillerOf, isLand, NOT_IN_WATER } from "./things";
 
 /** Land 1 m high to the left of x = 0, water to the right of it. */
 const grid = buildHeightGrid((x) => (x < 0 ? 1 : -2), 120, 120);
@@ -99,5 +101,20 @@ describe("what can be seen in the water", () => {
     expect(isLand(ground)).toBe(true);
     expect(canBeSeen(ground)).toBe(false);
     expect(isLand(mesh(new THREE.MeshLambertMaterial()))).toBe(false);
+  });
+});
+
+describe("an arrow that shows a child the way", () => {
+  // In the water it would point the other way, and whoever looks for it would find two.
+  it("is never in the water, also where it is painted like a thing", () => {
+    const root = "src/components/canvas";
+    const tags = readdirSync(root, { recursive: true, encoding: "utf8" })
+      .filter((name) => name.endsWith(".tsx"))
+      .flatMap((name) => readFileSync(join(root, name), "utf8").match(/<(?:mesh|instancedMesh)\b[^>]*\barrow\b[^>]*>/g) ?? []);
+    // The others are signs, which are left out by themselves.
+    const painted = tags.filter((tag) => !/signMaterial|arrowMaterial/.test(tag));
+    expect(painted.length).toBeGreaterThanOrEqual(3);
+    for (const tag of painted) expect(tag).toContain("userData={NOT_IN_WATER}");
+    expect(canBeSeen(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(), propMaterial), { userData: NOT_IN_WATER }))).toBe(false);
   });
 });

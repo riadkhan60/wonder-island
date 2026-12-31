@@ -13,13 +13,16 @@ const FLIES = 4;
 /** What lies flat on the ground like paint, by the name of its material: the land under it is in the water already. */
 const FLAT: readonly string[] = ["road", "rug", "coats"];
 
+/** For the `userData` of whatever is to be left out though it looks like a thing: an arrow that shows a child the way would point another way in the water. */
+export const NOT_IN_WATER = { mirrored: false } as const;
+
 /** The land itself, which has a copy of its own for the water. */
 export const isLand = ({ geometry }: THREE.Mesh): boolean => geometry.hasAttribute("trail") && geometry.hasAttribute("under");
 
 /**
  * Whether a mesh is something that is seen in the water: a painted, solid
- * thing. Whatever is to be left out though it is one says so itself, with
- * `userData.mirrored = false`.
+ * thing. Whatever is to be left out though it is one says so itself (see
+ * `NOT_IN_WATER`).
  */
 export function canBeSeen(mesh: THREE.Mesh): boolean {
   const { geometry, userData } = mesh;
