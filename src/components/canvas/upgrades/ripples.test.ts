@@ -66,6 +66,19 @@ describe("how much is seen of them", () => {
     const card = worksOut(returned(RIPPLE_SUMS, "calmAt"), "far");
     for (const far of [3, 25, 60, 90, 300]) expect(card(far)).toBeCloseTo(calmAt(far), 3);
   });
+
+  it("loses the small waves first, and none of the big ones before all of them grow calm", () => {
+    const lean = worksOut(given(ripplesOn(1), "lean"), "big", "small", "far");
+    expect(lean({ xy: 0 }, { xy: 1 }, 5)).toBeCloseTo(SHARES.small, 4);
+    expect(lean({ xy: 0 }, { xy: 1 }, 60)).toBeLessThan(SHARES.small * 0.2);
+    for (const far of [5, 60, 300]) expect(lean({ xy: 1 }, { xy: 0 }, far)).toBeCloseTo(SHARES.big, 4);
+    // The third kind of a big screen goes later than the small ones, and less far down.
+    const more = worksOut(/ lean = (lean [^;]+);/.exec(ripplesOn(2))![1], "lean", "middle", "far");
+    const middle = (far: number) => more(0, { xy: 1 }, far) / more(0, { xy: 1 }, 5);
+    expect(middle(20)).toBeCloseTo(1, 6);
+    expect(middle(100)).toBeGreaterThan(0.25);
+    expect(middle(100)).toBeLessThan(0.6);
+  });
 });
 
 describe("the sparkles where the sun mirrors", () => {
@@ -90,6 +103,20 @@ describe("the sparkles where the sun mirrors", () => {
   it("are few", () => {
     // Even if all of them shone at once there would be no more than one in every ten square metres.
     expect(SPARKLES.share / SPARKLES.apart ** 2).toBeLessThan(0.1);
+  });
+
+  it("are fewer still far off, where one sees so much more of the water at once", () => {
+    const lives = worksOut(given(RIPPLE_SUMS, "lives"), "luck", "far");
+    const share = (far: number) => Array.from({ length: 1000 }, (_, i) => lives({ y: i / 1000 }, far)).filter((left) => left > 0).length / 1000;
+    expect(share(5)).toBeCloseTo(SPARKLES.share, 2);
+    expect(share(45)).toBeLessThan(SPARKLES.share * 0.3);
+    expect(share(45)).toBeGreaterThan(0);
+  });
+
+  it("go softly too when the eye moves away from them", () => {
+    const bright = worksOut(returned(RIPPLE_SUMS, "sparkleAt"), "star", "light", "lives", "far");
+    expect(bright(1, 1, 0.2, 10)).toBeCloseTo(1, 6);
+    expect(bright(1, 1, 0.001, 10)).toBeLessThan(0.05);
   });
 
   it("are worked out by the graphics card as they are here", () => {

@@ -8,6 +8,14 @@
 import { smoothstep } from "@/game/core/math";
 import { SUN } from "@/game/world/light";
 
+/** Between these distances from the eye, in metres, something goes down to so much of what it is near by. */
+interface Fading {
+  from: number;
+  to: number;
+  left: number;
+}
+const fadingAt = ({ from, to, left }: Fading, far: number): number => 1 - (1 - left) * smoothstep(from, to, far);
+
 /** One reading of the map. */
 interface Layer {
   /** So many metres of water are covered by it once. */
@@ -17,30 +25,33 @@ interface Layer {
   /** Which way it goes, in radians, and how fast, in metres a second. */
   way: number;
   pace: number;
+  /** How it goes far off: small waves are finer than a dot of the screen there, and seen from high up they would turn the sea to crumpled paper. */
+  fades?: Fading;
 }
 
 /** The big swells, the small waves on them, and a third kind in between for a big screen. */
 export const LAYERS: readonly Layer[] = [
   { size: 17, turned: 0.35, way: 0.6, pace: 0.34 },
-  { size: 5.3, turned: 2.2, way: 2.05, pace: 0.42 },
-  { size: 9.1, turned: 4.1, way: 4.4, pace: 0.38 },
+  { size: 5.3, turned: 2.2, way: 2.05, pace: 0.42, fades: { from: 12, to: 45, left: 0.15 } },
+  { size: 9.1, turned: 4.1, way: 4.4, pace: 0.38, fades: { from: 20, to: 80, left: 0.4 } },
 ];
 /** How much each of the first two adds to the way the water leans. */
 export const SHARES = { big: 0.62, small: 0.38 } as const;
 /** How steep the steepest place of the map is on the water. */
 export const STEEP = 0.8;
 
-/** Between these distances from the eye, in metres, the ripples go down to so much of what they are near by: finer than a dot of the screen they would shimmer. */
-export const CALM = { from: 20, to: 110, left: 0.3 } as const;
-export const calmAt = (far: number): number => 1 - (1 - CALM.left) * smoothstep(CALM.from, CALM.to, far);
+/** How all the ripples together grow calmer far off, where they would only shimmer. */
+export const CALM: Fading = { from: 15, to: 70, left: 0.3 };
+export const calmAt = (far: number): number => fadingAt(CALM, far);
 
 /**
  * Sparkles where the sun mirrors: in this share of all squares so many metres
  * wide lives one, which swells and fades again and is dark for as long. The
  * paces are in radians a second: a quarter of a turn, from dark to bright,
- * takes well over a second.
+ * takes well over a second. Far off there are fewer of them, because so much
+ * more of the water is seen there at once.
  */
-export const SPARKLES = { apart: 2.6, share: 0.5, slowest: 1.05, quicker: 0.15 } as const;
+export const SPARKLES = { apart: 2.6, share: 0.5, slowest: 1.05, quicker: 0.15, fewer: { from: 12, to: 40, left: 0.25 } } as const;
 /** How bright one of them is. `luck` and `begins` are its own, each from 0 to 1. */
 export const sparkleAt = (time: number, luck: number, begins: number): number =>
   Math.max(0, Math.sin(time * (SPARKLES.slowest + SPARKLES.quicker * luck) + begins * Math.PI * 2));
@@ -50,6 +61,7 @@ const LOWERED = 0.62;
 
 const real = (value: number) => value.toFixed(4);
 const towards = (way: number, long = 1) => `vec2( ${real(Math.cos(way) * long)}, ${real(Math.sin(way) * long)} )`;
+const fading = ({ from, to, left }: Fading) => `( 1.0 - ${real(1 - left)} * smoothstep( ${real(from)}, ${real(to)}, far ) )`;
 const unit = (x: number, y: number, z: number) => `vec3( ${[x, y, z].map((part) => real(part / Math.hypot(x, y, z))).join(", ")} )`;
 
 /** What has to stand before the sums of any water that ripples. `uRippling` goes from 0 to 1 once the map is there. */
@@ -67,7 +79,7 @@ export const RIPPLE_SUMS = /* glsl */ `
   }
 
   float calmAt( float far ) {
-    return 1.0 - ${real(1 - CALM.left)} * smoothstep( ${real(CALM.from)}, ${real(CALM.to)}, far );
+    return ${fading(CALM)};
   }
 
   // Few and slow, round in the middle with four soft points, and as large on the screen far off as near by.
@@ -75,7 +87,8 @@ export const RIPPLE_SUMS = /* glsl */ `
     vec2 square = at / ${real(SPARKLES.apart)};
     vec2 cell = floor( square );
     vec3 luck = fract( sin( vec3( dot( cell, vec2( 27.1, 61.7 ) ), dot( cell, vec2( 49.5, 33.3 ) ), dot( cell, vec2( 12.9, 78.2 ) ) ) ) * 4375.85 );
-    if ( luck.y > ${real(SPARKLES.share)} ) return 0.0;
+    float lives = ${real(SPARKLES.share)} * ${fading(SPARKLES.fewer)} - luck.y;
+    if ( lives <= 0.0 ) return 0.0;
     float light = max( 0.0, sin( time * ( ${real(SPARKLES.slowest)} + ${real(SPARKLES.quicker)} * luck.z ) + luck.x * 6.2832 ) );
     vec2 off = ( square - cell - 0.3 - 0.4 * luck.zx ) * ${real(SPARKLES.apart)};
     // Stood up from the water, on which it would lie flat.
@@ -83,7 +96,7 @@ export const RIPPLE_SUMS = /* glsl */ `
     vec2 arm = vec2( dot( off, vec2( -ahead.y, ahead.x ) ), dot( off, ahead ) * max( 0.4, -back.y ) );
     arm = abs( arm ) / ( max( 0.2, far * 0.011 ) * ( 0.45 + 0.55 * light ) );
     float star = max( 0.0, 1.0 - sqrt( arm.x ) - sqrt( arm.y ) ) * 1.6 + max( 0.0, 1.0 - 2.6 * length( arm ) );
-    return min( 1.0, star ) * light * ( 1.0 - smoothstep( 45.0, 90.0, far ) );
+    return min( 1.0, star ) * light * smoothstep( 0.0, 0.06, lives ) * ( 1.0 - smoothstep( 45.0, 90.0, far ) );
   }
 `;
 
@@ -92,10 +105,16 @@ const layer = (which: number, at: string) => {
   return `rippleOf( ${at}, ${towards(turned)}, ${real(size)}, time * ${towards(way, pace)} )`;
 };
 
+/** How much of a layer is left where the water is `far` from the eye. */
+const left = (which: number) => {
+  const { fades } = LAYERS[which];
+  return fades ? ` * ${fading(fades)}` : "";
+};
+
 /** The third layer, which only a big screen gets. */
 const MORE = /* glsl */ `
     vec3 middle = ${layer(2, "place")};
-    lean = lean * 0.8 + middle.xy * ${real(0.34)};`;
+    lean = lean * 0.8 + middle.xy * ${real(0.34)}${left(2)};`;
 
 /** The net of light under the water, from the same two readings: nothing that a phone has to look up. */
 const NET_FREE = /* glsl */ `
@@ -122,7 +141,7 @@ export const ripplesOn = (strength: 1 | 2): string => /* glsl */ `
     vec2 place = vWorld.xz + 0.15 * ( bent - vWorld.xz );
     vec3 big = ${layer(0, "place")};
     vec3 small = ${layer(1, "place")};
-    vec2 lean = big.xy * ${real(SHARES.big)} + small.xy * ${real(SHARES.small)};${strength === 2 ? MORE : ""}
+    vec2 lean = big.xy * ${real(SHARES.big)}${left(0)} + small.xy * ${real(SHARES.small)}${left(1)};${strength === 2 ? MORE : ""}
     float calm = uRippling * calmAt( far ) * ( 0.72 + 0.28 * clamp( patches, -1.0, 1.0 ) );
     lean *= calm;
 
