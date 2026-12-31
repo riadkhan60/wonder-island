@@ -39,6 +39,45 @@ const PLAYS = {
   },
 };
 
+/** Everything that is written down in such a text, by where it stands in it. */
+const written = (text) => {
+  const found = new Map();
+  const into = (value, at) => {
+    const names = value && typeof value === 'object' ? Object.keys(value) : [];
+    if (names.length) for (const name of names) into(value[name], at ? `${at}.${name}` : name);
+    else found.set(at, JSON.stringify(value));
+  };
+  into(JSON.parse(text), '');
+  return found;
+};
+
+/**
+ * In how many places what the first play kept is not what the second one did, and the first of them. A new look may note
+ * down more about somebody whom the old one knows as well; that is no difference, and is told by its names.
+ */
+const compared = (a, b) => {
+  const more = new Map();
+  let [differ, first] = [0, null];
+  const wrong = (i, at, x, y) => {
+    differ++;
+    first ??= `moment ${i}, ${at}: ${x} | ${y}`;
+  };
+  a.forEach((text, i) => {
+    if (text === b[i]) return;
+    const [x, y] = [written(text), written(b[i])];
+    const within = (at) => at.slice(0, at.lastIndexOf('.'));
+    const records = new Set([...x.keys()].map(within));
+    for (const [at, value] of x) if (y.get(at) !== value) wrong(i, at, value, y.get(at));
+    for (const [at, value] of y) {
+      if (x.has(at)) continue;
+      const name = at.slice(at.lastIndexOf('.') + 1);
+      if (/^\d+$/.test(name) || !records.has(within(at))) wrong(i, at, undefined, value);
+      else more.set(name, (more.get(name) ?? 0) + 1);
+    }
+  });
+  return { differ, first, more };
+};
+
 module.exports = async (page, h) => {
   const name = process.env.PLAY || 'foot';
   const play = PLAYS[name];
@@ -71,15 +110,11 @@ module.exports = async (page, h) => {
   };
   const [a, b] = await Promise.all([run(0), run(1)]);
   const digits = (text) => text.match(/\d+/g)?.length ?? 0;
-  const first = a.all.findIndex((text, i) => text !== b.all[i]);
+  const { differ, first, more } = compared(a.all, b.all);
   const last = JSON.parse(a.all[a.all.length - 1]).runtime;
   h.log(`${name}, ${quality}: ${a.all.length} moments, ${a.all.reduce((sum, text) => sum + digits(text), 0)} numbers; Milo walked ${last.player.distance.toFixed(2)} m, ends at ${[last.player.x, last.player.y, last.player.z].map((v) => v.toFixed(3)).join(', ')}`);
-  if (first < 0) h.log('SAME PLAY: every number of it, to the last digit');
-  else {
-    const [x, y] = [a.all[first].split('\n'), b.all[first].split('\n')];
-    const at = x.findIndex((line, i) => line !== y[i]);
-    h.log(`DIFFERENT PLAY from moment ${first} on, in ${x.filter((line, i) => line !== y[i]).length} lines, first: ${x.slice(Math.max(0, at - 4), at + 1).map((line) => line.trim()).join(' ')} | ${y[at]?.trim()}`);
-  }
+  h.log(first ? `DIFFERENT PLAY in ${differ} places, first: ${first}` : 'SAME PLAY: every number of it, to the last digit');
+  if (more.size) h.log(`the second one notes down more: ${[...more].map(([what, times]) => `${what} (${times} times)`).join(', ')}`);
   for (const [side, { wrong }] of [a, b].entries()) if (wrong.length) h.log(`errors on the page, look ${'ab'[side]}: ${wrong.slice(0, 5).join(' / ')}`);
   if (process.env.SHOTS) {
     await page.goto(urls[0]);
@@ -102,5 +137,5 @@ module.exports = async (page, h) => {
     }, [a, b].map(({ shot }) => fs.readFileSync(shot).toString('base64')));
     h.log(`pictures: ${dots.differ} of ${dots.of} dots differ, by ${dots.most} of 255 at most`);
   }
-  if (first >= 0) throw new Error('the play is not the same');
+  if (first) throw new Error('the play is not the same');
 };
