@@ -136,6 +136,20 @@ describe("the halos of an island", () => {
     expect(written()).toBe(before + 1);
   });
 
+  it("are sent off once for each picture, however many things move, and nothing is made anew for that", () => {
+    const boats = [0, 1, 2].map((z) => new THREE.Mesh(globe(0, 1, z), propMaterial));
+    const { halos, go, lamp, written } = over(...boats);
+    const before = written();
+    for (let n = 1; n <= 10; n++) {
+      for (const boat of boats) boat.position.x = n;
+      go(0.016);
+    }
+    expect([0, 1, 2].map((i) => lamp(i)[0])).toEqual([10, 10, 10]);
+    expect(written()).toBe(before + 10);
+    // three keeps one new thing for each part of an attribute that is to be sent, and none for all of it.
+    expect((halos.mesh.geometry.attributes.lamp as THREE.InstancedBufferAttribute).updateRanges).toEqual([]);
+  });
+
   it("of what moves are told how high the ground is only at first, for that takes its time", () => {
     let asked = 0;
     const boat = new THREE.Mesh(globe(0, 1, 0), propMaterial);

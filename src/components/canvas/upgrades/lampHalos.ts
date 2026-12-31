@@ -187,7 +187,9 @@ const SETTLED = 4;
 export class LampHalos {
   readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   private holders: Holder[] = [];
+  /** For how many halos there is room, and the numbers of all of them. */
   private room = 0;
+  private told: THREE.InstancedBufferAttribute[] = [];
   private readonly now = { value: 0 };
 
   /** `strength` is 1 by day, and more where it is dark. `ground` says how high the ground is at a place, if there is any. */
@@ -255,6 +257,7 @@ export class LampHalos {
     this.mesh.geometry.instanceCount = count;
     this.mesh.visible = count > 0;
     for (const holder of this.holders) this.put(holder);
+    this.send();
   }
 
   private makeRoom(count: number): void {
@@ -263,7 +266,13 @@ export class LampHalos {
     const { geometry } = this.mesh;
     // Gives back what the smaller ones had.
     geometry.dispose();
-    for (const [name, size] of Object.entries(TOLD)) geometry.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(this.room * size), size));
+    this.told = Object.values(TOLD).map((size) => new THREE.InstancedBufferAttribute(new Float32Array(this.room * size), size));
+    Object.keys(TOLD).forEach((name, i) => geometry.setAttribute(name, this.told[i]));
+  }
+
+  /** Has what has been written drawn from now on. All of it is sent, once for a picture: it is little, and three would keep something new for every part. */
+  private send(): void {
+    for (const numbers of this.told) numbers.needsUpdate = true;
   }
 
   /** Writes the halos of one thing, where it is now. */
@@ -300,15 +309,12 @@ export class LampHalos {
         i++;
       }
     }
-    for (const attribute of [lamp, facing, tones, build] as THREE.InstancedBufferAttribute[]) {
-      attribute.addUpdateRange(first * attribute.itemSize, (i - first) * attribute.itemSize);
-      attribute.needsUpdate = true;
-    }
   }
 
   /** Keeps every halo on its lamp. Only what has moved, come or gone since the last picture is written again. */
   follow(scene: THREE.Object3D, delta: number): void {
     this.now.value += delta;
+    let written = false;
     for (const holder of this.holders) {
       const { mesh } = holder;
       const shown = isShown(mesh, scene);
@@ -316,7 +322,9 @@ export class LampHalos {
       if (shown && !holder.shown) holder.since = this.now.value;
       holder.shown = shown;
       this.put(holder);
+      written = true;
     }
+    if (written) this.send();
   }
 
   dispose(): void {
