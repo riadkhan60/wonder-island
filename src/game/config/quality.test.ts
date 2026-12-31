@@ -60,6 +60,9 @@ describe("presets", () => {
     expect(low.shadows).toBe(false);
     expect(high.shadows).toBe(true);
     expect(medium.shadowMapSize).toBeLessThan(high.shadowMapSize);
+    expect(low.grainReads).toBe(1);
+    expect(low.grainReads).toBeLessThan(medium.grainReads);
+    expect(medium.grainReads).toBeLessThan(high.grainReads);
   });
 });
 

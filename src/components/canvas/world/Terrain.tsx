@@ -1,10 +1,11 @@
 "use client";
 
 import { HeightfieldCollider, RigidBody } from "@react-three/rapier";
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import { toRapierHeights } from "@/game/world/heights";
 import { useSceneWorld, useWorldLook } from "../lib/sceneWorld";
-import { newGround } from "./groundMaterial";
+import { useQuality } from "../lib/useQuality";
+import { newGround, readGrain } from "./groundMaterial";
 import { buildTerrainGeometry } from "./terrainGeometry";
 
 /** The island itself: one mesh to look at, one heightfield to walk on. */
@@ -16,6 +17,8 @@ export function Terrain() {
   // An island whose floor does more than lie there brings a material of its own, and keeps it.
   const own = useMemo(() => (look.groundMaterial ? null : newGround(look.soil, look.pathBorder)), [look]);
   useEffect(() => () => own?.dispose(), [own]);
+  const { grainReads } = useQuality();
+  useLayoutEffect(() => readGrain(grainReads), [grainReads]);
 
   const heightfield = useMemo(() => {
     const grid = world.heightGrid();

@@ -26,6 +26,10 @@ looks right.
   `start(gameId)`, `state(gameId)`, `tap(key)`, `teleport(x, z, yaw)`, `view()`.
 - `scenarios/` holds scenarios. Name yours `<world>-<what>.js`.
 - `sheet.py <out> <columns> <cell width> <name>...` pastes several pictures into one.
+- `readme-pictures.sh` takes the pictures of the main README (`docs/screenshots`) again: all 279, or
+  only some. `scenarios/readme-pictures.js` says what each of them shows, and `readme-hands.ts`
+  plays the games by their own rules up to that moment. All of them take a little over an hour and a
+  half in one browser after another; look at every one before you keep it.
 
 Sizes worth looking at every time: 1280×720 (laptop), 844×390 and 640×360 with `TOUCH=1` (phones
 held sideways), 360×640 with `TOUCH=1` (a phone held upright). A browser that keeps its own bars on
@@ -97,24 +101,24 @@ is run at 320×180, which draws the same as 1280×720 to within two percent and 
 WORLDS=garden,peaks ALL_OVER=14 node tools/play/play.js tools/play/scenarios/worlds-cost.js 320 180 '?debug'
 ```
 
-Cogwheel City was over the limit in one corner until it was measured like this (then with a script of
-its own, `scenarios/city-cost.js`).
+Cogwheel City was over the limit in one corner until it was measured like this (then with a script
+of its own, `scenarios/city-cost.js`).
 
 `scenarios/city-all.js` plays a whole world, from the balloon's card to the last sticker and on a
-flight there and back, and walks and hops to everything there is to find in it; with `TOUCH=1` it does
-so by finger. `fingers.js` holds several fingers down at once, on a wheel and a pedal for one, which
-Playwright's own `tap` cannot. Copy both for a new world.
+flight there and back, and walks and hops to everything there is to find in it; with `TOUCH=1` it
+does so by finger. `fingers.js` holds several fingers down at once, on a wheel and a pedal for one,
+which Playwright's own `tap` cannot. Copy both for a new world.
 
 `scenarios/mats-look.js` takes a picture of every game on a play mat (`WORLDS=forest,snow`, with
-`MISSES=2` after two misses), and `scenarios/mats-play.js` plays one of them (`WORLD=forest
-GAME=colors ROUND=1`), waits for the help that comes by itself, touches what a child might touch, and
-tells what was said and when. `KEYS=1` plays with the keyboard alone.
+`MISSES=2` after two misses) and says what each costs to draw, and `scenarios/mats-play.js` plays
+one of them (`WORLD=forest GAME=colors ROUND=1`), waits for the help that comes by itself, touches
+what a child might touch, and tells what was said and when. `KEYS=1` plays with the keyboard alone.
 
 `scenarios/funfair-hear.js`, `scenarios/airfield-hear.js` and `scenarios/rescue-hear.js` listen in,
-with `listen.js`: they write down every sound the browser really starts, when and how high, and every
-line that would be read aloud. They end with an error when something that should be heard is not, or
-when a sound comes so thick and fast that it rattles. Copy one for a new world: that is how a bonk
-thirty-six times in eight seconds was found. The last chapter is listened to in three parts,
+with `listen.js`: they write down every sound the browser really starts, when and how high, and
+every line that would be read aloud. They end with an error when something that should be heard is
+not, or when a sound comes so thick and fast that it rattles. Copy one for a new world: that is how
+a bonk thirty-six times in eight seconds was found. The last chapter is listened to in three parts,
 `PARTS=sea`, `PARTS=great` and `PARTS=party`. `airfield-places.json` says where everything is at
 Skylark Airfield.
 

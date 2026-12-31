@@ -1,9 +1,12 @@
 /** That the ground's shader is put together from three's own, and takes in what the ground is painted with. */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { QUALITY_PRESETS } from "@/game/config/quality";
 import { given, worksOut } from "@/test/glsl";
 import { GRAIN_SIZE } from "./groundGrain";
-import { BORDER, EDGE_REACH, grainTexture, insideTrail, newGround } from "./groundMaterial";
+import { BORDER, EDGE_REACH, grainTexture, insideTrail, newGround, readGrain } from "./groundMaterial";
 import { PATH_HALF } from "../worlds/layers";
 
 function build(material: THREE.MeshLambertMaterial) {
@@ -45,6 +48,26 @@ describe("what the ground is drawn with", () => {
     expect((texture.image as { width: number }).width).toBe(GRAIN_SIZE);
     // One for all the islands: it is made once.
     expect(grainTexture()).toBe(texture);
+  });
+
+  it("has its grain read once for each pixel on a weak phone, and more often at a slant only where there is strength for it, for that is most of what the ground costs", () => {
+    const texture = grainTexture();
+    for (const [tier, times] of [["low", 1], ["medium", 2], ["high", 4], ["low", 1]] as const) {
+      readGrain(QUALITY_PRESETS[tier].grainReads);
+      expect(texture.anisotropy, tier).toBe(times);
+    }
+    // The graphics card is told when that changes, and not every time an island is built.
+    const told = texture.version;
+    readGrain(1);
+    expect(texture.version).toBe(told);
+    readGrain(4);
+    expect(texture.version).toBe(told + 1);
+  });
+
+  it("is told by the island how often that is, there and then and whenever the graphics level changes", () => {
+    const terrain = readFileSync(join(__dirname, "Terrain.tsx"), "utf8");
+    expect(terrain).toContain("const { grainReads } = useQuality();");
+    expect(terrain).toContain("useLayoutEffect(() => readGrain(grainReads), [grainReads]);");
   });
 
   it("gives the footpaths a border in the colour each island asks for, and none where it asks for none", () => {

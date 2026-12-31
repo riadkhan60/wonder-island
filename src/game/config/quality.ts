@@ -21,6 +21,12 @@ export interface QualityPreset {
   shadowMapSize: number;
   /** Fraction of flowers, grass and pebbles that are drawn. */
   decorDensity: number;
+  /**
+   * How many times over the grain of the ground is read for one pixel, at the
+   * most, where it is seen at a slant. More keep it sharp further off, and are
+   * most of what the ground costs.
+   */
+  grainReads: number;
   /** Gentle waves on the water and swaying flowers. */
   animatedNature: boolean;
   /** Number of drifting clouds and butterflies. */
@@ -38,6 +44,7 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
     crowdShadows: false,
     shadowMapSize: 512,
     decorDensity: 0.35,
+    grainReads: 1,
     animatedNature: false,
     clouds: 5,
     butterflies: 3,
@@ -50,6 +57,7 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
     crowdShadows: false,
     shadowMapSize: 1024,
     decorDensity: 0.7,
+    grainReads: 2,
     animatedNature: true,
     clouds: 8,
     butterflies: 6,
@@ -62,6 +70,7 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
     crowdShadows: true,
     shadowMapSize: 2048,
     decorDensity: 1,
+    grainReads: 4,
     animatedNature: true,
     clouds: 11,
     butterflies: 9,

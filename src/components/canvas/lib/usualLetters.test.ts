@@ -62,7 +62,7 @@ describe("the window in letters of the usual size", () => {
     for (const file of files) {
       const code = readFileSync(`${folder}/${file}`, "utf8")
         .replace(/((three\.)?size)\.width \/ (Math\.max\(1, \1\.height\)|\1\.height)/g, "")
-        .replace(/sightScale\(three\.size\.height/g, "");
+        .replace(/sight(Scale|OfCrowd)\(three\.size\.height/g, "");
       expect(code.match(/\b(three\.size|size)\.(width|height)\b(?! [*+])/g) ?? [], file).toEqual([]);
       for (const [taken] of code.matchAll(/\{ width, height \} = [^;]+/g)) expect(taken, file).toMatch(/= inUsualLetters\((three\.)?size\)$/);
     }

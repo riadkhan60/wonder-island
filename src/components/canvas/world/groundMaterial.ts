@@ -46,10 +46,16 @@ export function grainTexture(): THREE.DataTexture {
   grain.magFilter = THREE.LinearFilter;
   grain.minFilter = THREE.LinearMipmapLinearFilter;
   grain.generateMipmaps = true;
-  // The ground is nearly always seen at a slant.
-  grain.anisotropy = 4;
   grain.needsUpdate = true;
   return grain;
+}
+
+/** Has the grain read so many times over where it is seen at a slant, as nearly all of the ground is (see `grainReads` in config/quality.ts). */
+export function readGrain(times: number): void {
+  const texture = grainTexture();
+  if (texture.anisotropy === times) return;
+  texture.anisotropy = times;
+  texture.needsUpdate = true;
 }
 
 type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
