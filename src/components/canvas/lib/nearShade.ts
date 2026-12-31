@@ -8,6 +8,8 @@
  * of one piece only the stretch is drawn that holds everything near.
  */
 import * as THREE from "three";
+import { SUN } from "@/game/world/light";
+import { SUN_SHADOW } from "../world/sunShadow";
 
 const seen = new THREE.Matrix4();
 const patch = new THREE.Frustum();
@@ -77,6 +79,30 @@ export function shadeNearOnly(mesh: THREE.InstancedMesh, cut?: Cut): void {
     mesh.count = all;
     cut?.onAfterShadow.apply(mesh, told);
   };
+}
+
+/** How the sun sees the world: so much of the way across its light, and up it, for each metre along the axes. */
+const LEVEL = Math.hypot(SUN.x, SUN.z);
+const LONG = Math.hypot(SUN.x, SUN.y, SUN.z);
+const ACROSS = { x: SUN.z / LEVEL, z: -SUN.x / LEVEL } as const;
+const UP = { x: (-SUN.x * SUN.y) / (LEVEL * LONG), y: LEVEL / LONG, z: (-SUN.z * SUN.y) / (LEVEL * LONG) } as const;
+/** The patch of real shadows is tried in places so many metres apart. */
+const STEP = 8;
+
+/** How many of a crowd are drawn for the patch of real shadows at the most, wherever Milo takes it: never fewer than really are. `radius` is how far each of them reaches round its middle. */
+export function mostShaded(crowd: readonly { x: number; y: number; z: number; radius: number }[]): number {
+  const seen = crowd.map(({ x, y, z, radius }) => ({ u: x * ACROSS.x + z * ACROSS.z, v: x * UP.x + y * UP.y + z * UP.z, reach: SUN_SHADOW.extent + radius + NEAR + STEP / 2 }));
+  const [left, right] = [Math.min(...seen.map(({ u }) => u)), Math.max(...seen.map(({ u }) => u))];
+  const [low, high] = [Math.min(...seen.map(({ v }) => v)), Math.max(...seen.map(({ v }) => v))];
+  let most = 0;
+  for (let u = left; u < right + STEP; u += STEP) {
+    for (let v = low; v < high + STEP; v += STEP) {
+      let near = 0;
+      for (const one of seen) if (Math.abs(one.u - u) < one.reach && Math.abs(one.v - v) < one.reach) near++;
+      most = Math.max(most, near);
+    }
+  }
+  return most;
 }
 
 /** So many corners of a piece are looked at together: a hundred and sixty triangles. */

@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import type { ShimmerState } from "@/game/logic/dragonflyFlight";
 import type { CarryRuntime, ShotRuntime } from "@/game/state/runtime";
-import { at, ball, capsule, merge, paint, paintGradient, part, rod, torus, tube, type Vec3 } from "../../lib/geometry";
+import { at, ball, capsule, merge, paint, paintGradient, part, rod, torus, tube, unmarked, type Vec3 } from "../../lib/geometry";
 import { seatOn, type Place } from "../peaks/rides";
 import { blade } from "./models";
 import { DRAGONFLY } from "./palette";
@@ -22,7 +22,9 @@ export const HINGES: readonly Vec3[] = [
 ];
 
 /** The body: a round head with big friendly eyes, a stout chest and a long ringed tail that curls up a little. */
-export function buildDragonflyBody(): THREE.BufferGeometry {
+export const buildDragonflyBody = (): THREE.BufferGeometry => unmarked(ringed);
+
+function ringed(): THREE.BufferGeometry {
   const tail: { p: Vec3; r: number }[] = [
     { p: [0, 0, -0.35], r: 0.3 },
     { p: [0, 0.0, -0.95], r: 0.19 },

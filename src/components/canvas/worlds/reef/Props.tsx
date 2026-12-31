@@ -33,6 +33,7 @@ import type { BouncerSpec, Point3 } from "@/game/world/types";
 import { spawnBurst } from "../../effects/particleBus";
 import { Instanced } from "../../lib/Instanced";
 import { propMaterial, sceneryMaterial } from "../../lib/materials";
+import { RockMesh } from "../../upgrades/RockMesh";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { StepCollider } from "../../world/Climbables";
 import {
@@ -89,7 +90,7 @@ function Landmark({ spec, build, children }: { spec: Point3 & { yaw?: number }; 
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <RigidBody type="fixed" colliders={false} position={[spec.x, spec.y, spec.z]} rotation={[0, spec.yaw ?? 0, 0]}>
-      <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
+      <RockMesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
       {children}
     </RigidBody>
   );
@@ -175,7 +176,7 @@ function Vent({ spec }: { spec: BouncerSpec }) {
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <RigidBody type="fixed" colliders={false} position={[spec.x, spec.y, spec.z]}>
-      <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
+      <RockMesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
       <CylinderCollider args={[0.25, spec.capRadius * 0.94]} position={[0, spec.capHeight - 0.25, 0]} />
     </RigidBody>
   );

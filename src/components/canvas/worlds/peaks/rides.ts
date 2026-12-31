@@ -20,6 +20,7 @@ import { homeShape, loopYaw, onLoop, pathAt, pathLengths, PERCH, PERCH_YAW, TAKE
 import { terrainHeight } from "@/game/world/peaks/terrain";
 import { poseAt } from "@/game/world/track";
 import type { Point3 } from "@/game/world/types";
+import type { Drawn } from "../../upgrades/useRugged";
 
 export interface Place extends Point3 {
   yaw: number;
@@ -332,6 +333,12 @@ export function onRock(x: number, y: number, out: number): Point3 {
 export function holdMiddle(row: number, column: number): [x: number, y: number, out: number] {
   return [(column - 1) * CLIMBING_WALL.columnGap, HOLDS.base + row * CLIMBING_WALL.rowGap, HOLDS.out];
 }
+
+/** Milo climbs the face, so close to it that nothing on it may stand out far; and round each hold the rock stays as it is, so that every letter sits on it as it should. */
+export const CLIMBED_FACE: Drawn = {
+  climbed: (_x, _y, z) => z > -0.6,
+  still: Array.from({ length: CLIMB.rows * CLIMB.columns }, (_, i) => holdMiddle(Math.floor(i / CLIMB.columns), i % CLIMB.columns)),
+};
 
 /** The middle of the hold in `row` and `column`, in the world. */
 export function holdPlace(row: number, column: number): Point3 {

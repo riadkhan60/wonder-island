@@ -8,6 +8,7 @@ import { runtime } from "@/game/state/runtime";
 import { BRIDGES, CHIMES, EAST_STUMPS, FLOWERS, HOME, HUT_STUMPS, KAPOK, MOSSY_BOULDERS, POOL_STONES, WARM_POOL } from "@/game/world/jungle/layout";
 import type { BouncerSpec } from "@/game/world/types";
 import { propMaterial } from "../../lib/materials";
+import { RockMesh } from "../../upgrades/RockMesh";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { singingLogBox } from "../../world/chimeModels";
 import { BoulderColliders } from "../../world/Colliders";
@@ -132,7 +133,7 @@ function MossyBoulders() {
   return (
     <>
       {MOSSY_BOULDERS.map((spec, i) => (
-        <mesh key={spec.id} geometry={geometries[i]} material={propMaterial} position={[spec.x, spec.y - 0.04, spec.z]} castShadow receiveShadow />
+        <RockMesh key={spec.id} geometry={geometries[i]} material={propMaterial} position={[spec.x, spec.y - 0.04, spec.z]} castShadow receiveShadow />
       ))}
       <BoulderColliders rocks={solids} />
     </>

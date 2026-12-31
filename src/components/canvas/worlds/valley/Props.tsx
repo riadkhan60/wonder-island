@@ -6,6 +6,7 @@ import { ARCH, BOULDERS, BRIDGES, EAST_PILLARS, FOUNTAINS, GIANT_EGGS, HOME, LAK
 import type { BridgeColors } from "../../lib/bridge";
 import { propMaterial } from "../../lib/materials";
 import { WOOD } from "../../lib/palette";
+import { RockMesh } from "../../upgrades/RockMesh";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, Step } from "../../world/Climbables";
 import { BoulderColliders } from "../../world/Colliders";
@@ -55,7 +56,7 @@ function StoneArch() {
   const legHeight = ARCH.height + 0.4;
   return (
     <RigidBody type="fixed" colliders={false} position={[ARCH.x, ARCH.y, ARCH.z]} rotation={[0, ARCH.yaw, 0]}>
-      <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
+      <RockMesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
       {/* Only the two legs are solid: the trail runs between them. */}
       {[-1, 1].map((side) => (
         <CylinderCollider key={side} args={[legHeight / 2, ARCH.legRadius]} position={[(side * ARCH.span) / 2, legHeight / 2 - 0.2, 0]} />

@@ -7,8 +7,11 @@ import { runtime } from "@/game/state/runtime";
 import { FALLS, SKY_POOL_WATER } from "@/game/world/jungle/layout";
 import { SKY_POOL } from "@/game/world/jungle/sites";
 import { terrainHeight } from "@/game/world/jungle/terrain";
+import type { Vec3 } from "../../lib/geometry";
 import { getGlowTexture, sharedUniforms, stillMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
+import { RockMesh } from "../../upgrades/RockMesh";
+import type { Drawn } from "../../upgrades/useRugged";
 import { buildFallsRock, buildFallsSheet, buildSkyPool } from "./models";
 import { FALLS as FALLS_COLOURS } from "./palette";
 
@@ -123,7 +126,7 @@ const blob = new THREE.Object3D();
 export function Falls() {
   const { butterflies } = useQuality();
   const mists = butterflies <= 3 ? 4 : 9;
-  const { cliff, sheet, stream, water, pool, poolMaterial, foam, foamMaterial, mist, mistMaterial } = useMemo(() => {
+  const { cliff, rock, sheet, stream, water, pool, poolMaterial, foam, foamMaterial, mist, mistMaterial } = useMemo(() => {
     const cliff = buildFallsRock();
     const sheet = buildFallsSheet();
     const length = sheet.attributes.uv.getY(sheet.attributes.uv.count - 1);
@@ -161,7 +164,11 @@ export function Falls() {
     const mist = new THREE.PlaneGeometry(1, 1);
     const mistMaterial = new THREE.MeshBasicMaterial({ map: getGlowTexture(), color: FALLS_COLOURS.mist, transparent: true, opacity: 0.3, depthWrite: false });
     mistMaterial.name = "falls-mist";
-    return { cliff, sheet, stream: buildStream(), water, pool, poolMaterial, foam, foamMaterial, mist, mistMaterial };
+    const stream = buildStream();
+    // The rock lies on the slope, and stays as it is wherever water runs over it.
+    const wet = [sheet, stream].flatMap(({ attributes: { position } }) => Array.from({ length: position.count }, (_, i): Vec3 => [position.getX(i), position.getY(i), position.getZ(i)]));
+    const rock: Drawn = { ground: terrainHeight, casts: false, still: wet };
+    return { cliff, rock, sheet, stream, water, pool, poolMaterial, foam, foamMaterial, mist, mistMaterial };
   }, []);
   useEffect(
     () => () => {
@@ -209,7 +216,7 @@ export function Falls() {
 
   return (
     <>
-      <mesh geometry={cliff} material={stillMaterial} receiveShadow />
+      <RockMesh geometry={cliff} drawn={rock} material={stillMaterial} receiveShadow />
       <mesh geometry={pool} material={poolMaterial} position={[SKY_POOL_WATER.x, SKY_POOL_WATER.y, SKY_POOL_WATER.z]} renderOrder={1} />
       <mesh geometry={stream} material={water} renderOrder={2} />
       <mesh geometry={sheet} material={water} position={[0, LIFT, 0]} renderOrder={2} />

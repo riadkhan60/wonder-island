@@ -24,6 +24,7 @@ import {
 import type { Point3, StepSpec } from "@/game/world/types";
 import { getGlowTexture, propMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
+import { RockMesh } from "../../upgrades/RockMesh";
 import { Bouncer, Step, StepCollider } from "../../world/Climbables";
 import {
   buildBuggy,
@@ -76,7 +77,7 @@ function Landmark({
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <RigidBody type="fixed" colliders={false} position={[spec.x, spec.y - sink, spec.z]} rotation={[0, spec.yaw ?? 0, 0]}>
-      <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
+      <RockMesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
       {children}
     </RigidBody>
   );
@@ -114,7 +115,7 @@ function BigRocks() {
   return (
     <>
       {MOON_ROCKS.map((spec, i) => (
-        <mesh
+        <RockMesh
           key={spec.id}
           geometry={geometries[i]}
           material={propMaterial}
@@ -143,7 +144,7 @@ function StandingStones() {
   return (
     <>
       {STANDING_STONES.map((spec, i) => (
-        <mesh
+        <RockMesh
           key={spec.id}
           geometry={geometries[i]}
           material={propMaterial}
@@ -238,6 +239,9 @@ function CrystalGarden() {
   );
 }
 
+/** Milo hops up a tower from ledge to ledge, and has all of it within his reach. */
+const CLIMBED = { climbed: true };
+
 /**
  * A moon tower: one model for all its tiers, and a solid drum for each tier,
  * so every ledge holds Milo up and every wall stops him.
@@ -248,7 +252,7 @@ function Tower({ tiers }: { tiers: readonly StepSpec[] }) {
   const [base] = tiers;
   return (
     <RigidBody type="fixed" colliders={false} position={[base.x, base.y, base.z]}>
-      <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
+      <RockMesh geometry={geometry} drawn={CLIMBED} material={propMaterial} castShadow receiveShadow />
       {tiers.map((tier) => (
         <StepCollider key={tier.id} step={tier} />
       ))}

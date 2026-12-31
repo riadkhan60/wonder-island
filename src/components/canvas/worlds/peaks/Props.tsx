@@ -25,6 +25,8 @@ import {
 import type { Point3 } from "@/game/world/types";
 import type { BridgeColors } from "../../lib/bridge";
 import { propMaterial } from "../../lib/materials";
+import { RockMesh } from "../../upgrades/RockMesh";
+import type { Drawn } from "../../upgrades/useRugged";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, Step } from "../../world/Climbables";
 import {
@@ -45,7 +47,7 @@ import {
   CRAG_DEPTH,
 } from "./models";
 import { JETTY as JETTY_COLOURS } from "./palette";
-import { LEDGE } from "./rides";
+import { CLIMBED_FACE, LEDGE } from "./rides";
 
 /** How far everything solid reaches down into the ground, so nothing has a gap under it on a slope. */
 const FOOT = 0.3;
@@ -60,19 +62,22 @@ function Landmark({
   spec,
   build,
   turn = 0,
+  drawn,
   children,
 }: {
   spec: Point3 & { yaw?: number };
   build: () => THREE.BufferGeometry;
   /** A turn on top of the way the spec faces, for a model that looks the other way. */
   turn?: number;
+  /** What to mind of the rock in it. */
+  drawn?: Drawn;
   children?: ReactNode;
 }) {
   const geometry = useMemo(() => build(), [build]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <RigidBody type="fixed" colliders={false} position={[spec.x, spec.y, spec.z]} rotation={[0, (spec.yaw ?? 0) + turn, 0]}>
-      <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
+      <RockMesh geometry={geometry} drawn={drawn} material={propMaterial} castShadow receiveShadow />
       {children}
     </RigidBody>
   );
@@ -104,7 +109,7 @@ function Crag() {
   const half = (CRAG_SOLID + FOOT) / 2;
   const y = (CRAG_SOLID - FOOT) / 2;
   return (
-    <Landmark spec={CLIMBING_WALL} build={buildClimbingRock}>
+    <Landmark spec={CLIMBING_WALL} build={buildClimbingRock} drawn={CLIMBED_FACE}>
       <CuboidCollider args={[3.05, half, 1.6]} position={[0, y, -1.6]} />
       <CylinderCollider args={[half, CRAG_DEPTH + 0.65]} position={[0, y, -(CRAG_DEPTH + 0.65)]} />
       {[-1, 1].map((side) => (

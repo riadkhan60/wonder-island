@@ -1,8 +1,11 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { describe, expect, it, vi } from "vitest";
+import { createRng, randRange } from "@/game/core/rng";
+import { SUN } from "@/game/world/light";
+import { SUN_SHADOW } from "../world/sunShadow";
 import { ball, part } from "./geometry";
-import { shadeNearOnly, shadeNearParts } from "./nearShade";
+import { mostShaded, shadeNearOnly, shadeNearParts } from "./nearShade";
 import { CHEAP_SHADOW, withSimpleShadow } from "./shadows";
 
 /** A row of balls along x, ten metres from one to the next, each in a grey of its own; of which only the first few may be drawn. */
@@ -138,6 +141,48 @@ describe("shadows of a crowd of things that stand still", () => {
       mesh.onAfterShadow(...told);
       expect([mesh.count, { ...model.drawRange }]).toEqual([3, seen]);
     }
+  });
+});
+
+describe("how many of a crowd can throw a shadow at one time", () => {
+  const stand = (x: number, z: number, y = 0, radius = 1) => ({ x, y, z, radius });
+  const cluster = (x: number, count: number) => Array.from({ length: count }, (_, i) => stand(x + (i % 5) * 3, Math.floor(i / 5) * 3));
+
+  it("is all of a small crowd, and of two far apart the bigger one", () => {
+    expect(mostShaded([])).toBe(0);
+    expect(mostShaded(cluster(0, 30))).toBe(30);
+    expect(mostShaded([...cluster(0, 12), ...cluster(300, 17)])).toBe(17);
+  });
+
+  it("is no more than find room where real shadows fall", () => {
+    // One every four metres, four hundred metres long, and straight across the sun's way.
+    const long = Math.hypot(SUN.x, SUN.z);
+    const across = Array.from({ length: 101 }, (_, i) => stand((i * 4 * SUN.z) / long, (-i * 4 * SUN.x) / long));
+    expect(mostShaded(across)).toBeGreaterThanOrEqual((SUN_SHADOW.extent * 2) / 4);
+    expect(mostShaded(across)).toBeLessThanOrEqual((SUN_SHADOW.extent * 2) / 4 + 5);
+  });
+
+  it("is never fewer than really are, wherever the shadows fall", () => {
+    const chance = createRng(7);
+    const crowd = Array.from({ length: 160 }, () => stand(randRange(chance, -90, 90), randRange(chance, -90, 90), randRange(chance, 0, 25), randRange(chance, 0.5, 6)));
+    const most = mostShaded(crowd);
+    const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshBasicMaterial(), crowd.length);
+    crowd.forEach(({ x, y, z, radius }, i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeScale(radius, radius, radius).setPosition(x, y, z)));
+    shadeNearOnly(mesh);
+    let found = 0;
+    for (let i = 0; i < 300; i++) {
+      const at = new THREE.Vector3(randRange(chance, -90, 90), randRange(chance, 0, 20), randRange(chance, -90, 90));
+      const { extent } = SUN_SHADOW;
+      const sun = new THREE.OrthographicCamera(-extent, extent, extent, -extent, 1, 400);
+      sun.position.set(SUN.x, SUN.y, SUN.z).multiplyScalar(200).add(at);
+      sun.lookAt(at);
+      sun.updateMatrixWorld(true);
+      shadows(mesh, sun);
+      const drawn = shadows(mesh, sun).length;
+      expect(drawn).toBeLessThanOrEqual(most);
+      found = Math.max(found, drawn);
+    }
+    expect(found).toBeGreaterThan(most * 0.8);
   });
 });
 

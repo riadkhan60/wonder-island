@@ -8,6 +8,7 @@ import { gameEvents } from "@/game/state/events";
 import { runtime } from "@/game/state/runtime";
 import type { BouncerSpec, StepSpec } from "@/game/world/types";
 import { propMaterial } from "../lib/materials";
+import { RockMesh } from "../upgrades/RockMesh";
 
 /**
  * What stops Milo at a step and holds him up on top of it: a drum as wide and
@@ -18,6 +19,9 @@ export function StepCollider({ step }: { step: StepSpec }) {
   return <CylinderCollider args={[(step.height + 0.5) / 2, step.radius]} position={[0, (step.height - 0.5) / 2, 0]} />;
 }
 
+/** Milo has all of a step within his reach, from the ones beside it. */
+const CLIMBED = { climbed: true };
+
 /**
  * Something round to hop onto: a tree stump, a block of ice. Each world models
  * its own; the model stands on the origin and its top is at the step's height.
@@ -27,7 +31,7 @@ export function Step({ step, build }: { step: StepSpec; build: (step: StepSpec) 
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <RigidBody type="fixed" colliders={false} position={[step.x, step.y, step.z]}>
-      <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
+      <RockMesh geometry={geometry} drawn={CLIMBED} material={propMaterial} castShadow receiveShadow />
       <StepCollider step={step} />
     </RigidBody>
   );

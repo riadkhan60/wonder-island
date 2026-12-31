@@ -1,8 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { shadeNearOnly, type Cut } from "./nearShade";
+import { useRugged, type Crowd, type Drawn } from "../upgrades/useRugged";
+import { mostShaded, shadeNearOnly, type Cut } from "./nearShade";
 import { CHEAP_SHADOW } from "./shadows";
 
 export interface InstancedProps<T> {
@@ -26,14 +27,31 @@ export interface InstancedProps<T> {
 const dummy = new THREE.Object3D();
 const tint = new THREE.Color();
 
+/** Stands the dummy and the tint for one of the copies. */
+function stand<T>(items: readonly T[], place: InstancedProps<T>["place"], i: number): void {
+  dummy.position.set(0, 0, 0);
+  dummy.rotation.set(0, 0, 0);
+  dummy.scale.set(1, 1, 1);
+  tint.set(0xffffff);
+  place(items[i], dummy, tint, i);
+}
+
+/** What there is of a crowd: how many are drawn, how many of those again for their shadows at the most, and how big the largest is along each axis of the model. */
+export function crowdOf<T>(items: readonly T[], place: InstancedProps<T>["place"], count: number, castShadow: boolean, radius: number): Crowd {
+  const largest = new THREE.Vector3();
+  const crowd = items.slice(0, count).map((_, i) => {
+    stand(items, place, i);
+    largest.max(dummy.scale);
+    const { x, y, z } = dummy.position;
+    return { x, y, z, radius: radius * Math.max(dummy.scale.x, dummy.scale.y, dummy.scale.z) };
+  });
+  return { copies: count, shaded: castShadow ? mostShaded(crowd) : 0, scale: [largest.x, largest.y, largest.z] };
+}
+
 /** Puts each copy in its place and its colour, of which the first `count` are drawn, and with a `cut` has those of them near Milo throw shadows. */
 export function putCopies<T>(mesh: THREE.InstancedMesh, items: readonly T[], place: InstancedProps<T>["place"], count: number, cut: Cut | null): void {
   for (let i = 0; i < items.length; i++) {
-    dummy.position.set(0, 0, 0);
-    dummy.rotation.set(0, 0, 0);
-    dummy.scale.set(1, 1, 1);
-    tint.set(0xffffff);
-    place(items[i], dummy, tint, i);
+    stand(items, place, i);
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
     mesh.setColorAt(i, tint);
@@ -61,16 +79,18 @@ export function Instanced<T>({
 }: InstancedProps<T>) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const count = Math.max(0, Math.min(items.length, Math.round(items.length * density)));
+  const drawn = useMemo<Drawn>(() => ({ crowd: (radius) => crowdOf(items, place, count, castShadow, radius) }), [items, place, count, castShadow]);
+  const shape = useRugged(geometry, drawn);
 
   useLayoutEffect(() => {
     if (ref.current) putCopies(ref.current, items, place, count, castShadow ? cut : null);
-  }, [items, place, count, castShadow, cut]);
+  }, [items, place, count, castShadow, cut, shape]);
 
   if (items.length === 0) return null;
   return (
     <instancedMesh
       ref={ref}
-      args={[geometry, material, items.length]}
+      args={[shape, material, items.length]}
       count={count}
       castShadow={castShadow}
       receiveShadow={receiveShadow}

@@ -3,9 +3,12 @@
 import { CylinderCollider, RigidBody } from "@react-three/rapier";
 import { useEffect, useMemo } from "react";
 import { BAOBAB, BRIDGES, DRUMS, EAST_ROCKS, HOLE_STONES, HOME, MUD_POOL, SOUTH_ROCKS, TERMITE_TOWERS } from "@/game/world/savanna/layout";
+import { terrainHeight } from "@/game/world/savanna/terrain";
 import type { BridgeColors } from "../../lib/bridge";
 import { propMaterial } from "../../lib/materials";
 import { WOOD } from "../../lib/palette";
+import { RockMesh } from "../../upgrades/RockMesh";
+import type { Drawn } from "../../upgrades/useRugged";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, Step } from "../../world/Climbables";
 import { buildBaobab, buildDrum, buildHoleStone, buildHut, buildMudPool, buildRockPile, buildTermiteTower, HUT_HEIGHT, HUT_WALL } from "./models";
@@ -45,11 +48,14 @@ function BigBaobab() {
   );
 }
 
+/** It lies on the ground wherever that is, and throws no shadow. */
+const ON_THE_SLOPES: Drawn = { ground: terrainHeight, casts: false };
+
 /** The stone on the slopes of Table Rock. Milo walks on the ground just under it. */
 function TableStone() {
   const geometry = useMemo(() => buildTableStone(), []);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} material={propMaterial} receiveShadow />;
+  return <RockMesh geometry={geometry} drawn={ON_THE_SLOPES} material={propMaterial} receiveShadow />;
 }
 
 /** Ellie's mud pool is soft: Milo and the calves walk right in. */

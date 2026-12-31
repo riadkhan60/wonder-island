@@ -17,6 +17,7 @@ import {
 import { HILLS } from "@/game/world/beach/sites";
 import { propMaterial } from "../../lib/materials";
 import { useSceneWorld } from "../../lib/sceneWorld";
+import { RockMesh } from "../../upgrades/RockMesh";
 import { DeckColliders } from "../../world/ArchedBridge";
 import { Bouncer, Step } from "../../world/Climbables";
 import { bridgeBoxes } from "../../world/deckBoxes";
@@ -141,7 +142,7 @@ function RockPool({ pool }: { pool: RockPoolSpec }) {
   const geometry = useMemo(() => buildRockPool(pool), [pool]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   // No collider: a puddle is for splashing through.
-  return <mesh geometry={geometry} material={propMaterial} position={[pool.x, pool.y, pool.z]} castShadow receiveShadow />;
+  return <RockMesh geometry={geometry} material={propMaterial} position={[pool.x, pool.y, pool.z]} castShadow receiveShadow />;
 }
 
 /**

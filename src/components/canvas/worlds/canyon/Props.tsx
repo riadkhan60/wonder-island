@@ -6,6 +6,7 @@ import { GARAGE_HOUSE, HOME, MESAS, POST, RAMP, ROCK_ARCH, STEPS, TYRE_BOUNCERS,
 import type { Point3 } from "@/game/world/types";
 import { Instanced } from "../../lib/Instanced";
 import { propMaterial, sceneryMaterial } from "../../lib/materials";
+import { RockMesh } from "../../upgrades/RockMesh";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, Step } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
@@ -23,7 +24,7 @@ function Model({ build, spec }: { build: () => THREE.BufferGeometry; spec?: Poin
   const geometry = useMemo(() => build(), [build]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
-    <mesh
+    <RockMesh
       geometry={geometry}
       material={propMaterial}
       position={spec ? [spec.x, spec.y, spec.z] : undefined}

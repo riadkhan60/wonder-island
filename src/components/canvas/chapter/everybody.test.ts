@@ -8,6 +8,7 @@ import { finish } from "../lib/background";
 import { FAR_DETAIL } from "../characters/farShapes";
 import { MILO } from "../lib/palette";
 import { simplifierReady } from "../lib/simplify";
+import { hasRock } from "../upgrades/rugged";
 import { DRAGONFLY, FLYERS } from "../worlds/garden/palette";
 import { LIFTED, lookKey, lookOf, limbAt, shapeSteps, wholeOf, type Look, type Shapes } from "./everybody";
 import { lidsOf } from "./lids";
@@ -32,6 +33,10 @@ const lookOfOne = (id: string) => looks.get(lookKey(passenger(id)))!;
 const boxOf = (who: Passenger) => bounds(corners(wholeOf(looks.get(lookKey(who))!)));
 
 describe("everybody as they are drawn in the last chapter", () => {
+  it("has nobody made of rock: a grey coat is no stone, and is given no dents", () => {
+    for (const [key, { body, limbs }] of looks) for (const shape of [body, ...limbs.map((limb) => limb.shape)]) expect(hasRock(shape), key).toBe(false);
+  });
+
   it("is there, whole, on their own feet or in the air, looking ahead", () => {
     const faults: string[] = [];
     for (const who of EACH) {

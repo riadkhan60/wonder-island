@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { putCopies } from "./Instanced";
+import { crowdOf, putCopies } from "./Instanced";
 import { CHEAP_SHADOW } from "./shadows";
 
 /** Twelve things in a row along x, ten metres from one to the next. */
@@ -67,5 +67,22 @@ describe("many copies of one thing", () => {
     expect(shadowed(copies, 80)).toEqual([80]);
     expect(standing(copies)).toEqual(ITEMS.map(({ x }) => x));
     expect(copies.boundingSphere!.radius).toBeGreaterThan(55);
+  });
+});
+
+describe("what there is of a crowd", () => {
+  it("is how many are drawn, how many of them throw a shadow at one time, and how big the largest is", () => {
+    const sized = (item: { x: number }, object: THREE.Object3D) => {
+      object.position.set(item.x, 0, 0);
+      object.scale.set(1 + item.x / 100, 0.5, item.x === 20 ? 3 : 1);
+    };
+    expect(crowdOf(ITEMS, sized, 12, true, 1)).toEqual({ copies: 12, shaded: expect.any(Number), scale: [2.1, 0.5, 3] });
+    // The first four, thirty metres apart at most.
+    expect(crowdOf(ITEMS, sized, 4, true, 1)).toEqual({ copies: 4, shaded: 4, scale: [1.3, 0.5, 3] });
+    expect(crowdOf(ITEMS, sized, 4, false, 1).shaded).toBe(0);
+    const far = ITEMS.map(({ x }) => ({ x: x * 20 }));
+    expect(crowdOf(far, place, 12, true, 1).shaded).toBe(1);
+    // Where they are wide, they reach where the shadows fall from further off.
+    expect(crowdOf(far, place, 12, true, 190).shaded).toBeGreaterThan(1);
   });
 });
