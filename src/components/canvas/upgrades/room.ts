@@ -11,7 +11,8 @@ export const ALLOWED = { calls: 150, triangles: 400_000 } as const;
 
 /**
  * The most that is drawn of each island before anything is added, from all over it, eight ways from every place, and in
- * its games (tools/play/scenarios/worlds-cost.js with ALL_OVER=14, and games-cost.js; December 2026).
+ * its games (tools/play/scenarios/worlds-cost.js with ALL_OVER=14, games-cost.js, and canyon-cup-field.js for the full
+ * grid of the Canyon Cup; December 2026).
  */
 export const HEAVIEST: Readonly<Record<WorldId, { calls: number; triangles: number }>> = {
   forest: { calls: 107, triangles: 232_582 },
@@ -24,7 +25,7 @@ export const HEAVIEST: Readonly<Record<WorldId, { calls: number; triangles: numb
   moon: { calls: 125, triangles: 134_590 },
   reef: { calls: 131, triangles: 258_099 },
   peaks: { calls: 143, triangles: 279_151 },
-  canyon: { calls: 127, triangles: 334_685 },
+  canyon: { calls: 127, triangles: 365_000 },
   town: { calls: 132, triangles: 190_902 },
   railway: { calls: 123, triangles: 324_312 },
   harbour: { calls: 104, triangles: 312_432 },
@@ -48,10 +49,14 @@ const SHARES = {
 
 export type Newcomer = keyof typeof SHARES;
 
+/** Turbo Canyon is all rock, with a few palms and hardly any grass: the rocks have most of what is left there. */
+const CANYON: Readonly<Record<Newcomer, number>> = { rocks: 0.6, grass: 0.12, leaves: 0.1, mirror: 0.18 };
+
 /** How many triangles one of them may add to any picture of an island. */
 export function roomFor(world: WorldId, what: Newcomer): number {
   const { share, most } = SHARES[what];
-  return Math.min(most, Math.floor(share * (ALLOWED.triangles - SPARE - HEAVIEST[world].triangles)));
+  const own = world === "canyon" ? CANYON[what] : share;
+  return Math.min(most, Math.floor(own * (ALLOWED.triangles - SPARE - HEAVIEST[world].triangles)));
 }
 
 /** The grass takes one draw call, the soft shade at everybody's feet one, the leaves two with their shadows, and the light that spills over two. */
