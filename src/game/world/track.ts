@@ -315,6 +315,7 @@ export interface TrackNearest {
 /** The best answer so far of a search along a track's stretches. */
 interface Search {
   distance: number;
+  square: number;
   along: number;
   side: number;
 }
@@ -330,8 +331,13 @@ function tryStretch(track: Track, i: number, x: number, z: number, best: Search)
   const t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / lengthSq));
   const px = ax + ex * t;
   const pz = az + ez * t;
+  // Most stretches are farther off by their squares already: Math.hypot makes a new number to throw away each time, and a race
+  // asks this many thousand times a second. It is asked only of one that is nearer, or as near but for the last digit.
+  const square = (x - px) * (x - px) + (z - pz) * (z - pz);
+  if (square > best.square * (1 + 1e-12)) return Math.sqrt(square);
   const d = Math.hypot(x - px, z - pz);
   if (d < best.distance) {
+    best.square = square;
     best.distance = d;
     best.along = along[i] + (along[i + 1] - along[i]) * t;
     // Right of the direction of travel: (-dirZ, dirX).
@@ -346,7 +352,7 @@ function tryStretch(track: Track, i: number, x: number, z: number, best: Search)
  */
 export function nearestOnTrack(track: Track, x: number, z: number, reach = Infinity): TrackNearest | null {
   if (x < track.minX - reach || x > track.maxX + reach || z < track.minZ - reach || z > track.maxZ + reach) return null;
-  const best: Search = { distance: Infinity, along: 0, side: 0 };
+  const best: Search = { distance: Infinity, square: Infinity, along: 0, side: 0 };
   for (let i = 0; i < track.xs.length - 1; i++) tryStretch(track, i, x, z, best);
   if (best.distance > reach) return null;
   return { along: best.along, distance: best.distance, side: best.side };
@@ -375,7 +381,7 @@ function stretchAt(track: Track, d: number): number {
  */
 export function nearestNear(track: Track, x: number, z: number, hint: number, window: number): TrackNearest {
   const stretches = track.xs.length - 1;
-  const best: Search = { distance: Infinity, along: 0, side: 0 };
+  const best: Search = { distance: Infinity, square: Infinity, along: 0, side: 0 };
   // The stretches looked at, in turn from the first, going round a loop past its end.
   const centre = wrapAlong(track, hint);
   let first = 0;
@@ -393,7 +399,7 @@ export function nearestNear(track: Track, x: number, z: number, hint: number, wi
   const longest = longestStretch(track);
   const middle = stretchAt(track, centre);
   const turn = track.closed ? (middle - first + stretches) % stretches : middle - first;
-  const bound = window >= 0 && turn >= 0 && turn < count ? tryStretch(track, middle, x, z, { distance: Infinity, along: 0, side: 0 }) : Infinity;
+  const bound = window >= 0 && turn >= 0 && turn < count ? tryStretch(track, middle, x, z, { distance: Infinity, square: Infinity, along: 0, side: 0 }) : Infinity;
   for (let k = 0; k < count; k++) {
     const i = track.closed ? (first + k) % stretches : first + k;
     const d = tryStretch(track, i, x, z, best);

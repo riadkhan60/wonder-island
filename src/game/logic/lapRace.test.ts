@@ -1531,6 +1531,89 @@ describe("the other racers' pace", () => {
   });
 });
 
+describe("how often the racers make up their minds", () => {
+  /** Races the whole field on for a second from the word go, and counts for each racer the steps at which it made up its mind anew, near Milo and far from him; and the most who did so far from him at one step, and of how many. */
+  function minds(from: CupState, child: Child) {
+    let before = from;
+    const near = { steps: 0, minds: 0 };
+    const far = { steps: 0, minds: 0 };
+    let longest = 0;
+    let busiest = 0;
+    const waits = from.rivals.map(() => 0);
+    play(from, child, 1, undefined, (state) => {
+      let at = 0;
+      let off = 0;
+      state.rivals.forEach((rival, i) => {
+        const was = before.rivals[i];
+        const anew = rival.hand !== was.hand;
+        waits[i] = anew ? 0 : waits[i] + 1;
+        longest = Math.max(longest, waits[i]);
+        // At the word go they all do, and whoever is on the brake does as well.
+        if (was.hand === null || was.hand.brake > 0) return;
+        const group = apart(was.kart, before.milo.kart) <= CUP.watched ? near : far;
+        group.steps++;
+        if (anew) group.minds++;
+        if (group === far) {
+          off++;
+          if (anew) at++;
+        }
+      });
+      if (off > 0) busiest = Math.max(busiest, at / off);
+      before = state;
+    });
+    return { near, far, longest, busiest };
+  }
+
+  it("is at every step near Milo, and every third step far from him, a third of them at a time: a phone has a third of the work with those nobody can watch", () => {
+    // Half a lap round from him, most of the field is far away.
+    const { near, far, longest, busiest } = minds(put(away(1, 1, 7, CUP_FIELD), GRID[0].along - 60, 0), idle);
+    expect(near.steps).toBeGreaterThan(600);
+    expect(near.minds).toBe(near.steps);
+    expect(far.steps).toBeGreaterThan(600);
+    expect(far.minds / far.steps).toBeGreaterThan(0.32);
+    expect(far.minds / far.steps).toBeLessThan(0.36);
+    expect(longest).toBe(2);
+    // One that comes off the brake takes another turn, so they are never a third to the head; all at one step would be 1.
+    expect(busiest).toBeLessThan(0.6);
+  });
+
+  it("is at once when one comes up against something or is on the brake, however far from Milo it is", () => {
+    const start = put(away(), LAP_LENGTH / 2, 0);
+    const pressed: CupState = { ...start, rivals: start.rivals.map((rival) => ({ ...rival, hand: rival.id === "pepper" ? BACK : GO, thought: 0, kart: { ...rival.kart, touching: rival.id === "skip" } })) };
+    const next = tickCup(pressed, pressed.time + 1 / FPS, IDLE, CANYON_CUP).state;
+    expect(next.rivals.map((rival, i) => rival.hand !== pressed.rivals[i].hand)).toEqual(pressed.rivals.map((rival) => rival.id !== "monty"));
+  });
+
+  it("counts all the time since it last did: one that comes up against something between two turns has been there since the last", () => {
+    const start = put(away(), LAP_LENGTH / 2, 0);
+    const pressed: CupState = { ...start, rivals: start.rivals.map((rival) => ({ ...rival, hand: GO, thought: 1 / FPS, kart: { ...rival.kart, touching: true } })) };
+    const next = tickCup(pressed, pressed.time + 1 / FPS, IDLE, CANYON_CUP).state;
+    for (const rival of next.rivals) expect(rival.driver.stuck, rival.id).toBeCloseTo(2 / FPS, 6);
+  });
+
+  it("lets a racer far off back away for as long as one beside Milo", () => {
+    const start = put(away(), LAP_LENGTH / 2, 0);
+    const backing: CupState = { ...start, rivals: start.rivals.map((rival) => ({ ...rival, driver: { ...rival.driver, backing: 1 } })) };
+    const { state, seconds } = play(backing, idle, 3, (now) => now.rivals.every((rival) => rival.driver.backing <= 0));
+    expect(state.rivals.every((rival) => apart(rival.kart, state.milo.kart) > CUP.watched)).toBe(true);
+    expect(seconds).toBeGreaterThan(0.93);
+    expect(seconds).toBeLessThan(1.07);
+  });
+
+  it("keeps the field on the road all the same, up against nothing and on its way", () => {
+    // Milo is behind the grid, out of everybody's way: nearly all of them drive far from him.
+    const start = put(away(1, 1, 3, CUP_FIELD), GRID[GRID.length - 1].along - 30, 0);
+    const { state } = play(start, idle, 30, undefined, (now) => {
+      for (const { id, kart, driver } of now.rivals) {
+        if (kart.touching || circuitPlace(kart.x, kart.z, driver.along).distance > CIRCUIT.halfWidth) expect.fail(`${id} left the road, or ran into something`);
+      }
+    });
+    const far = state.rivals.map((rival) => rival.progress).sort((a, b) => a - b);
+    expect(far[0]).toBeGreaterThan(0);
+    expect(far[Math.floor(far.length / 2)]).toBeGreaterThan(100);
+  });
+});
+
 describe("touching another racer", () => {
   it("is one soft nudge, as hard as the two were closing, when Milo drives into the back of the kart in front", () => {
     // A racer a little way up the road from Milo, in his lane, keeping to it: straight off the grid with no steering, he catches it.

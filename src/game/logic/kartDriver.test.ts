@@ -777,7 +777,7 @@ describe("a driver among other karts", () => {
       const mine = few ? 1 : 9;
       const everyone = [...crowd.slice(0, mine).map((thing) => thing.seen), me, ...crowd.slice(mine).map((thing) => thing.seen)];
       const across = [...crowd.slice(0, mine).map((thing) => thing.side), side, ...crowd.slice(mine).map((thing) => thing.side)];
-      const near = nearEnough(everyone.map((seen) => (seen === me ? kart : { ...kart, x: seen.x, z: seen.z })), everyone, across)(mine);
+      const near = nearEnough(everyone.map((seen) => ({ kart: seen === me ? kart : { ...kart, x: seen.x, z: seen.z } })), everyone, across)(mine);
       expect(near).not.toContain(mine);
       const plan: DriverPlan = { lane: randRange(rng, -3, 3), pace: randRange(rng, 0.4, 1) };
       const drive = (seen: readonly Seen[]) => driverInput(kart, newDriver(along), 1 / FPS, CIRCUIT_ROAD, plan, seen);
@@ -796,7 +796,7 @@ describe("a driver among other karts", () => {
     const [mine, other] = [roadSpot(20, -CIRCUIT.halfWidth), roadSpot(20, CIRCUIT.halfWidth + 3)];
     const karts = [mine, other].map((spot) => parkedKart(spot, CANYON_ROADS));
     const seen: Seen[] = karts.map(({ x, z }) => ({ x, z, reach: KART.radius, pace: 0 }));
-    const near = nearEnough(karts, seen, [-CIRCUIT.halfWidth, CIRCUIT.halfWidth + 3]);
+    const near = nearEnough(karts.map((kart) => ({ kart })), seen, [-CIRCUIT.halfWidth, CIRCUIT.halfWidth + 3]);
     expect(near(0)).toEqual([1]);
     expect(near(1)).toEqual([0]);
   });

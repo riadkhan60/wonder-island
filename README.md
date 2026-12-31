@@ -2246,6 +2246,9 @@ The target is a mid-range Android phone.
   about 83 ms over each frame of the canyon, the field was ready 31 to 33 seconds after landing;
   started the moment Milo landed, the Cup waited four seconds for them on Low and five on Medium.
   While the Cup is on, the friends who stand about the canyon are hidden: they are out racing.
+- Racers more than 40 meters from Milo make up their minds twenty times a second instead of sixty, a
+  third of them at a time. One that is near Milo, touches something or brakes still decides at every
+  step, so nothing close to him moves any differently.
 - Only the world Milo is in is built in 3D. Flying away releases the ground, water, trees,
   decorations and special effects of the world he leaves. The small models of the animal friends,
   their little ones and the game pieces are kept, so a return visit does not build them again.

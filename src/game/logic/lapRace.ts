@@ -155,6 +155,16 @@ export const CUP = {
   turned: 3,
   /** Told how to get on, or of a stripe they have missed, a child has this long before they are told again: some like to sit and watch. */
   again: 14,
+  /**
+   * A racer further than this from Milo makes up its mind this often, in
+   * seconds, and holds the wheel and the pedals as they are in between: from
+   * where he is nobody can tell, and it is most of what a race asks of a phone.
+   * One nearer to him, up against something or on the brake does so at every
+   * step: a brake held a moment too long, one behind another, would keep the
+   * back of the grid standing.
+   */
+  watched: 40,
+  thinkEvery: 0.05,
   /** How far a kart has to get in front of another to take its place. */
   swap: 0.5,
   /** The racer Milo gets past is named only if nobody has been for this long, in seconds: in a burst of overtakes, only the first. */
@@ -190,6 +200,9 @@ const LEAN = 0.5;
 const MAX_STEP = 1 / 60;
 const MAX_GAP = 0.1;
 
+/** Into how many groups the racers far from Milo are parted, who make up their minds one group after another. */
+const THINK_TURNS = 3;
+
 export type CupPhase = "ready" | "race" | "finish" | "done";
 
 /** A kart in the race, and what its driver remembers. */
@@ -219,6 +232,9 @@ export interface Rival extends Entrant {
   pace: number;
   lane: number;
   sway: Sway;
+  /** What it does with the wheel and the pedals, and how long ago it made up its mind to, in seconds: nothing yet, before the race. */
+  hand: KartInput | null;
+  thought: number;
   /** Its place at the finish, once it is home. */
   home: number | null;
   /** Whether it is ahead of Milo in the race. */
@@ -428,6 +444,8 @@ export function startCup(
         every: randRange(rng, CUP.swayFrom, CUP.swayTo),
         phase: randRange(rng, 0, 2 * Math.PI),
       },
+      hand: null,
+      thought: 0,
       home: null,
       ahead: places[i] < mine,
     };
@@ -554,6 +572,29 @@ export function tickCup(state: CupState, now: number, input: KartInput, course: 
   return { state: { ...s, time: now }, events };
 }
 
+/** Whether a kart is pulling up by the line: Milo once he is over it, and the first three home. */
+function pullingUp(state: CupState, who: number): boolean {
+  const home = who === 0 ? state.placing : state.rivals[who - 1].home;
+  return home !== null && (who === 0 || home <= CUP.podium);
+}
+
+/*
+ * What a step of the race works with and forgets: the same lists every time, so
+ * that a phone has not hundreds of new ones to clear away for every picture.
+ */
+const SIGHT: { -readonly [K in keyof Seen]: Seen[K] }[] = [];
+const SIDES: number[] = [];
+const NEAR: number[] = [];
+const SEEN: Seen[] = [];
+const POSE = { x: 0, y: 0, z: 0, dirX: 0, dirZ: 1, climb: 0 };
+
+/** Whether a racer makes up its mind anew at this step, `idle` seconds after it last did. */
+function thinks(rival: Rival, milo: Kart, idle: number): boolean {
+  if (rival.hand === null || idle >= CUP.thinkEvery - 1e-6 || rival.hand.brake > 0 || rival.kart.touching) return true;
+  const { x, z } = rival.kart;
+  return (x - milo.x) * (x - milo.x) + (z - milo.z) * (z - milo.z) <= CUP.watched * CUP.watched;
+}
+
 function step(state: CupState, t: number, dt: number, input: KartInput, course: CupCourse, events: CupEvent[], waiting: boolean): CupState {
   if (state.phase === "done") return state;
   if (state.phase === "ready") {
@@ -577,39 +618,54 @@ function step(state: CupState, t: number, dt: number, input: KartInput, course: 
   const { track, halfWidth } = course.road;
   const racing = state.phase === "race";
   const entrants: readonly Entrant[] = [state.milo, ...state.rivals];
-  // Those pulling up by the line: Milo once he is over it, and the first three home.
-  const parking = [state.placing !== null, ...state.rivals.map((rival) => rival.home !== null && rival.home <= CUP.podium)];
-
   // What each kart is to the drivers of the others: where it is, how fast it is going along the road, and, on the road, how far along and across it.
-  const sides: number[] = [];
-  const sight: Seen[] = entrants.map((entrant) => {
-    const { x, z, yaw, speed } = entrant.kart;
-    const along = entrant.driver.along;
-    const pose = poseAt(track, along);
+  for (let who = 0; who < entrants.length; who++) {
+    const { x, z, yaw, speed } = entrants[who].kart;
+    const along = entrants[who].driver.along;
+    const pose = poseAt(track, along, POSE);
     const withRoad = Math.sin(yaw) * pose.dirX + Math.cos(yaw) * pose.dirZ;
     // The right of the way the road runs is (-dirZ, dirX).
     const side = (z - pose.z) * pose.dirX - (x - pose.x) * pose.dirZ;
-    sides.push(side);
+    SIDES[who] = side;
     const known = Math.abs(side) <= halfWidth;
-    return { x, z, reach: KART.radius, pace: speed * withRoad, along: known ? along : undefined, side: known ? side : undefined };
-  });
+    const seen = (SIGHT[who] ??= { x: 0, z: 0, reach: KART.radius, pace: 0, along: undefined, side: undefined });
+    seen.x = x;
+    seen.z = z;
+    seen.pace = speed * withRoad;
+    seen.along = known ? along : undefined;
+    seen.side = known ? side : undefined;
+  }
+  SIDES.length = SIGHT.length = entrants.length;
   /** What the driver of a kart sees: whoever is near enough to matter to it. One that is pulling up takes no notice of the others pulling up. */
-  const mindedBy = nearEnough(entrants.map((entrant) => entrant.kart), sight, sides);
-  const seenBy = (who: number) => mindedBy(who).filter((other) => !(parking[who] && parking[other])).map((other) => sight[other]);
+  const mindedBy = nearEnough(entrants, SIGHT, SIDES);
+  const seenBy = (who: number): readonly Seen[] => {
+    const parks = pullingUp(state, who);
+    SEEN.length = 0;
+    for (const other of mindedBy(who, NEAR)) if (!(parks && pullingUp(state, other))) SEEN.push(SIGHT[other]);
+    return SEEN;
+  };
 
   // Every kart is driven on a moment: Milo's by the child until he is over the line, the others by themselves.
   const lead = leaderGap(state);
   const karts: Kart[] = [];
   const drivers: Driver[] = [];
   const pushing: boolean[] = [];
+  const hands: KartInput[] = [];
+  const thoughts: number[] = [];
   entrants.forEach((entrant, who) => {
-    let hand = input;
+    const rival = who > 0 ? state.rivals[who - 1] : null;
+    let hand = rival?.hand ?? input;
     let driver = entrant.driver;
-    if (who > 0 || !racing) {
-      const guide = driverInput(entrant.kart, driver, dt, course.road, planFor(state, who, t, course, lead), seenBy(who));
+    let idle = (rival?.thought ?? 0) + dt;
+    if (rival ? thinks(rival, state.milo.kart, idle) : !racing) {
+      const guide = driverInput(entrant.kart, driver, idle, course.road, planFor(state, who, t, course, lead), seenBy(who));
       hand = guide.input;
       driver = guide.driver;
+      // At the word go they all think at once, and from then on in turn.
+      idle = rival?.hand === null ? ((who % THINK_TURNS) / THINK_TURNS) * CUP.thinkEvery : 0;
     }
+    hands.push(hand);
+    thoughts.push(idle);
     const moved = stepKart(entrant.kart, hand, dt, course.world, who === 0 && racing);
     if (who === 0) for (const event of moved.events) events.push({ type: "kart", event });
     karts.push(moved.kart);
@@ -618,18 +674,18 @@ function step(state: CupState, t: number, dt: number, input: KartInput, course: 
   });
 
   // Karts that have come to overlap are put right, each for its own share of the closing and no more.
-  const touching: boolean[] = [];
+  // Which of them touch is written down anew only when it has changed: the whole field makes thousands of pairs.
+  let changed: boolean[] | null = null;
   const room = 2 * KART.radius;
+  let pair = -1;
   for (let a = 0; a < karts.length; a++) {
     for (let b = a + 1; b < karts.length; b++) {
+      pair++;
+      const before = state.touching[pair];
       // Two karts further apart than this, one way or the other, are not touching.
-      if (Math.abs(karts[b].x - karts[a].x) >= room || Math.abs(karts[b].z - karts[a].z) >= room) {
-        touching.push(false);
-        continue;
-      }
-      const before = state.touching[touching.length];
-      const met = meetKarts(karts[a], karts[b], dt, !before, [pushing[a], pushing[b]]);
-      touching.push(met !== null);
+      const apart = Math.abs(karts[b].x - karts[a].x) >= room || Math.abs(karts[b].z - karts[a].z) >= room;
+      const met = apart ? null : meetKarts(karts[a], karts[b], dt, !before, [pushing[a], pushing[b]]);
+      if (before !== (met !== null)) (changed ??= [...state.touching])[pair] = !before;
       if (!met) continue;
       karts[a] = met.a;
       karts[b] = met.b;
@@ -750,7 +806,7 @@ function step(state: CupState, t: number, dt: number, input: KartInput, course: 
       fell = rival.id;
       fallen++;
     } else if (!rival.ahead && ahead) rose++;
-    rivals.push({ ...rival, kart: karts[i + 1], driver: { ...drivers[i + 1], along: at.along }, progress: raced, home: placed, ahead });
+    rivals.push({ ...rival, hand: hands[i + 1], thought: thoughts[i + 1], kart: karts[i + 1], driver: { ...drivers[i + 1], along: at.along }, progress: raced, home: placed, ahead });
   }
   let named = state.named;
   if (standing !== state.place && phase === "race") {
@@ -768,5 +824,5 @@ function step(state: CupState, t: number, dt: number, input: KartInput, course: 
       events.push({ type: "done", placing: placing!, passed: true });
     }
   }
-  return { ...state, phase, since, milo, rivals, place: standing, named, homes, placing, took, touching };
+  return { ...state, phase, since, milo, rivals, place: standing, named, homes, placing, took, touching: changed ?? state.touching };
 }

@@ -184,10 +184,18 @@ interface Sighting {
   /** How far apart their middles must be for them not to touch. */
   reach: number;
   pace: number;
-  /** How far away it is as the crow flies, and how far off the kart's nose: more than nothing to the right. */
-  away: number;
-  off: number;
+  /** Where it is from the kart, as the crow flies. */
+  toX: number;
+  toZ: number;
+  /** Whether it is ahead and being caught; whether the kart goes round it; and whether the kart would run into it as it steers now. */
+  coming: boolean;
+  rounded: boolean;
+  inPath: boolean;
 }
+
+/** What the driver at work can see, nearest first. A race asks a hundred drivers many times a second, one after another, so they share one list and what is in it. */
+const IN_SIGHT: Sighting[] = [];
+const SPARE: Sighting[] = [];
 
 /** How far ahead, nose to tail, a driver takes notice of something going at `pace`: the further the faster it is catching it. */
 const noticed = (speed: number, pace: number) => Math.max(TAIL, (speed - pace) * REACT);
@@ -206,11 +214,11 @@ function mindsWithin(speed: number, side: number, pace: number, reach: number, o
 
 /**
  * Who could matter to each driver in a crowd of karts: for the kart at `who`,
- * those of the others near enough for it to take notice of. A race asks this
- * of every kart in it at every step, and most of them are nowhere near each
- * other, so it is quick to say so.
+ * those of the others near enough for it to take notice of, put into `near`.
+ * A race asks this again and again, and most of its karts are nowhere near
+ * each other, so it is quick to say so.
  */
-export function nearEnough(karts: readonly Kart[], seen: readonly Seen[], sides: readonly number[]): (who: number) => number[] {
+export function nearEnough(karts: readonly { readonly kart: Kart }[], seen: readonly Seen[], sides: readonly number[]): (who: number, near?: number[]) => number[] {
   let slowest = 0;
   let widest = 0;
   let reach = 0;
@@ -219,12 +227,12 @@ export function nearEnough(karts: readonly Kart[], seen: readonly Seen[], sides:
     widest = Math.max(widest, Math.abs(sides[i]));
     reach = Math.max(reach, seen[i].reach);
   }
-  return (who) => {
-    const { x, z, speed } = karts[who];
+  return (who, near = []) => {
+    const { x, z, speed } = karts[who].kart;
     const side = sides[who];
     // Nobody further off than this one way or the other matters to it, whoever they are.
     const most = mindsWithin(speed, side, slowest, reach, widest);
-    const near: number[] = [];
+    near.length = 0;
     for (let i = 0; i < seen.length; i++) {
       const toX = seen[i].x - x;
       const toZ = seen[i].z - z;
@@ -236,11 +244,10 @@ export function nearEnough(karts: readonly Kart[], seen: readonly Seen[], sides:
   };
 }
 
-/** Which of the things it can see matter just now: those close ahead, those it is catching, and those beside it. */
-function sightings(kart: Kart, along: number, track: Track, seen: readonly Seen[]): Sighting[] {
-  const out: Sighting[] = [];
-  const headX = Math.sin(kart.yaw);
-  const headZ = Math.cos(kart.yaw);
+/** Which of the things it can see matter just now: those close ahead, those it is catching, and those beside it. The list is good until the next driver looks. */
+function sightings(kart: Kart, along: number, track: Track, seen: readonly Seen[]): readonly Sighting[] {
+  const out = IN_SIGHT;
+  out.length = 0;
   for (const thing of seen) {
     const reach = thing.reach + KART.radius;
     const pace = thing.pace ?? 0;
@@ -248,20 +255,41 @@ function sightings(kart: Kart, along: number, track: Track, seen: readonly Seen[
     const at = thing.along !== undefined && thing.side !== undefined ? thing : nearestNear(track, thing.x, thing.z, along, SIGHT);
     const gap = aheadAlong(track, along, at.along!);
     if (gap < -(BESIDE + thing.reach) || gap - reach > sight) continue;
-    const toX = thing.x - kart.x;
-    const toZ = thing.z - kart.z;
-    const off = Math.atan2(toZ * headX - toX * headZ, toX * headX + toZ * headZ);
-    out.push({ gap, free: gap - reach, side: at.side!, reach, pace, away: Math.hypot(toX, toZ), off });
+    const count = out.length;
+    const one = (SPARE[count] ??= { gap: 0, free: 0, side: 0, reach: 0, pace: 0, toX: 0, toZ: 0, coming: false, rounded: false, inPath: false });
+    one.gap = gap;
+    one.free = gap - reach;
+    one.side = at.side!;
+    one.reach = reach;
+    one.pace = pace;
+    one.toX = thing.x - kart.x;
+    one.toZ = thing.z - kart.z;
+    one.coming = one.rounded = one.inPath = false;
+    // Into its place among them, the nearest first.
+    let k = count;
+    for (; k > 0 && out[k - 1].gap > gap; k--) out[k] = out[k - 1];
+    out[k] = one;
   }
-  return out.sort((a, b) => a.gap - b.gap);
+  return out;
 }
 
-/** A lane that keeps clear of what is seen, and what is being gone round on the way. */
+/** A lane that keeps clear of what is seen, and on which side of what it goes round: -1 on their left, 0 if it goes round nothing. */
 interface Line {
   want: number;
-  /** What it is going round, and on which side of them: -1 on their left. */
-  round: readonly Sighting[];
   side: number;
+}
+
+/** Whether something would be in the way of a kart in that lane. */
+const inWay = (thing: Sighting, lane: number) => Math.abs(thing.side - lane) < thing.reach + CLEAR - 1e-6;
+
+/** The lane that passes everything being gone round on its left, or on its right. */
+function pastAll(things: readonly Sighting[], side: number): number {
+  let lane = side < 0 ? Infinity : -Infinity;
+  for (const thing of things) {
+    if (!thing.rounded) continue;
+    lane = side < 0 ? Math.min(lane, thing.side - thing.reach - CLEAR) : Math.max(lane, thing.side + thing.reach + CLEAR);
+  }
+  return lane;
 }
 
 /**
@@ -280,11 +308,11 @@ function sideWithRoom(left: number, right: number, mine: number, room: number): 
  * The lane to steer for, starting from the one it would like. Whatever is
  * beside the kart is kept clear of, and whatever it has just gone past is not
  * cut in front of. Then the nearest thing in its way ahead is gone round, on
- * whichever side there is room, together with anything close beyond it.
+ * whichever side there is room, together with anything close beyond it: those
+ * are marked as `rounded`.
  */
 function line(base: number, mine: number, speed: number, things: readonly Sighting[], room: number): Line {
   let want = base;
-  const inWay = (thing: Sighting, lane: number) => Math.abs(thing.side - lane) < thing.reach + CLEAR - 1e-6;
   for (const thing of things) {
     if (thing.free > ALONGSIDE || !inWay(thing, want)) continue;
     const left = thing.side - thing.reach - CLEAR;
@@ -303,29 +331,31 @@ function line(base: number, mine: number, speed: number, things: readonly Sighti
     }
   }
   // Ahead, only what it is catching counts: something pulling away will not be there by the time the kart is.
-  const coming = things.filter((thing) => thing.free > ALONGSIDE && thing.pace - speed <= LEAVING);
-  const first = coming.find((thing) => inWay(thing, want));
-  if (!first) return { want, round: [], side: 0 };
-  // Going left of everything close beyond it, or right of everything, whichever is the smaller move.
-  let group = [first];
-  const lanes = (side: number) => {
-    let lane = side < 0 ? Infinity : -Infinity;
-    for (const thing of group) lane = side < 0 ? Math.min(lane, thing.side - thing.reach - CLEAR) : Math.max(lane, thing.side + thing.reach + CLEAR);
-    return lane;
-  };
-  for (let pass = 0; pass < 3; pass++) {
-    const left = lanes(-1);
-    const right = lanes(1);
-    const more = coming.filter((thing) => thing.gap - first.gap <= TOGETHER && !group.includes(thing) && (inWay(thing, left) || inWay(thing, right)));
-    if (more.length === 0) break;
-    group = [...group, ...more];
+  let first: Sighting | null = null;
+  for (const thing of things) {
+    thing.coming = thing.free > ALONGSIDE && thing.pace - speed <= LEAVING;
+    if (first === null && thing.coming && inWay(thing, want)) first = thing;
   }
-  const left = lanes(-1);
-  const right = lanes(1);
+  if (first === null) return { want, side: 0 };
+  // Going left of everything close beyond it, or right of everything, whichever is the smaller move.
+  first.rounded = true;
+  let left = pastAll(things, -1);
+  let right = pastAll(things, 1);
+  for (let pass = 0; pass < 3; pass++) {
+    let more = false;
+    for (const thing of things) {
+      if (!thing.coming || thing.rounded || thing.gap - first.gap > TOGETHER || !(inWay(thing, left) || inWay(thing, right))) continue;
+      thing.rounded = more = true;
+    }
+    if (!more) break;
+    left = pastAll(things, -1);
+    right = pastAll(things, 1);
+  }
   const side = sideWithRoom(left, right, mine, room);
+  if (side !== 0) return { want: side < 0 ? left : right, side };
   // No room on either side: it keeps its lane, and waits behind them.
-  if (side === 0) return { want, round: [], side };
-  return { want: side < 0 ? left : right, round: group, side };
+  for (const thing of things) thing.rounded = false;
+  return { want, side };
 }
 
 /**
@@ -375,8 +405,8 @@ export function driverInput(
   // The lane it wants, moved over for whatever is in its way. With no way round, it holds its lane and waits.
   const room = Math.max(0, road.halfWidth - KART.radius - EDGE);
   const base = clamp(plan.lane + dodge, -room, room);
-  const things = seen.length > 0 ? sightings(kart, place.along, track, seen) : [];
-  const { want, round, side: passing } = line(base, mine, speed, things, room);
+  const things = sightings(kart, place.along, track, seen);
+  const { want, side: passing } = line(base, mine, speed, things, room);
 
   // Which way the road runs here, and how the kart lies on it.
   const pace = Math.abs(speed);
@@ -397,15 +427,14 @@ export function driverInput(
 
   // What it would run into, or cannot get round, sets how fast it may close on it.
   let held = Infinity;
-  const inItsPath = new Set<Sighting>();
   for (const thing of things) {
     if (thing.gap <= 0) continue;
     // How far the kart goes before it is up with it.
     const catching = speed - thing.pace;
     const run = thing.pace === 0 ? thing.free : catching > 0.5 ? (thing.free * speed) / catching : Infinity;
     const onCourse = Math.abs((run === Infinity ? want : acrossAfter(run)) - thing.side) < thing.reach + SKIM;
-    const blocked = !round.includes(thing) && Math.abs(thing.side - want) < thing.reach + CLEAR - 1e-6 && thing.pace - speed <= LEAVING;
-    if (onCourse) inItsPath.add(thing);
+    const blocked = !thing.rounded && inWay(thing, want) && thing.pace - speed <= LEAVING;
+    thing.inPath = onCourse;
     if (!onCourse && !(blocked && thing.free > ALONGSIDE)) continue;
     // From far off it slows steadily; over the last few metres, more and more gently. Too close, it drops back.
     const spare = thing.free - STAND_OFF;
@@ -430,13 +459,16 @@ export function driverInput(
   const inLane = curve / Math.max(0.3, 1 - curve * want);
   let bend = mend + inLane * Math.max(0, withRoad);
   // Close to something it is going round and would not miss, it turns away at least hard enough to miss it.
-  for (const thing of round) {
+  for (const thing of things) {
+    if (!thing.rounded || !thing.inPath) continue;
     const keep = thing.reach + CLEAR;
-    if (!inItsPath.has(thing) || thing.away <= keep) continue;
-    // Going round on its left, the thing has to be this far off the nose to the right; on its right, to the left.
-    const short = Math.asin(keep / thing.away) + passing * thing.off;
+    const away = Math.hypot(thing.toX, thing.toZ);
+    if (away <= keep) continue;
+    // How far off the kart's nose it is: more than nothing to the right. Going round on its left, it has to be this far off to the right; on its right, to the left.
+    const off = Math.atan2(thing.toZ * headX - thing.toX * headZ, thing.toX * headX + thing.toZ * headZ);
+    const short = Math.asin(keep / away) + passing * off;
     if (short <= 0) continue;
-    const swerve = (SWERVE_GAIN * short) / (thing.away - keep);
+    const swerve = (SWERVE_GAIN * short) / (away - keep);
     bend = passing < 0 ? Math.min(bend, -swerve) : Math.max(bend, swerve);
   }
   const rolling = Math.max(pace, 0.5);
