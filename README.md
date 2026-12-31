@@ -2427,12 +2427,15 @@ The target is a mid-range Android phone.
 - **Auto** picks a level from what the device reports (touch screen, processor cores, memory).
   iPhones keep their memory to themselves and name few cores, however many they have, so few cores
   count as a sign of a weak phone only where the memory is named too. If the frame rate stays low it
-  steps down a level by itself, and Settings shows which level is in use. The next visits begin with
-  that level, so the picture does not jerk and change before a child's eyes every time; after three
-  of them, and after every ten from then on, it is tried one level higher. The few seconds in which
-  the racers of the Canyon Cup are got ready do not count, and neither do the balloon's flights,
-  when a whole island is put together behind the clouds. While the last chapter gets its friends
-  ready in the background it asks for fewer pictures a second.
+  steps down by itself, and two steps at once where there are fewer than half the frames there
+  should be. The new look goes first, its full version and then its light one, and only then the
+  level, so that no phone ends up with less than the game would give it without the new look.
+  Settings shows which level is in use, and says so where the new look has gone. The next visits
+  begin with that step, so the picture does not jerk and change before a child's eyes every time;
+  after three of them, and after every ten from then on, it is tried one step higher. The few
+  seconds in which the racers of the Canyon Cup are got ready do not count, and neither do the
+  balloon's flights, when a whole island is put together behind the clouds. While the last chapter
+  gets its friends ready in the background it asks for fewer pictures a second.
 - The first visit to the Next.js build downloads about 5.0 MB compressed. The largest part is the
   sounds of all nineteen worlds and of the last chapter with the tune of the world Milo is in (about
   2.3 MB), then Three.js, React, the framework and the game itself (about 1,790 kB, of which the
