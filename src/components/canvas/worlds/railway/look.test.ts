@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { polylineDistance } from "@/game/world/curves";
+import { pathsDistance, polylineDistance, waysTo } from "@/game/world/curves";
+import { NPCS } from "@/game/world/railway/layout";
 import { getScenery, TREE_SIZE } from "@/game/world/railway/scenery";
-import { FERN_BED, GOODS_YARD, HEATHER_HILL, NUMBER_LINE, PLATFORM, POND, STREAM, TURNTABLE, type LevelRect } from "@/game/world/railway/sites";
+import { FERN_BED, GOODS_YARD, HEATHER_HILL, NUMBER_LINE, PATHS, PLATFORM, POND, STREAM, TURNTABLE, type LevelRect } from "@/game/world/railway/sites";
 import { coastRadius, outsideRect, pathDistance, terrainHeight } from "@/game/world/railway/terrain";
 import { RAILS, trackDistance } from "@/game/world/railway/tracks";
 import { apart, blueness, lightness } from "@/test/colours";
@@ -27,11 +28,14 @@ function inside(rect: LevelRect, by: number): { x: number; z: number }[] {
   return points;
 }
 
+/** The little ways that lead from a path to a friend beside it. */
+const LITTLE_WAYS = waysTo(PATHS, NPCS);
+
 /** Open grass: level land away from everything laid, dug, planted or trodden. */
 const openGrass: { x: number; z: number }[] = [];
 for (let x = -90; x <= 90; x += 3.1) {
   for (let z = -90; z <= 90; z += 3.1) {
-    if (coastward(x, z) > 0.72 || trackDistance(x, z) < 2 || pathDistance(x, z) < 3 || YARDS.some((r) => outsideRect(r, x, z) < 2.6)) continue;
+    if (coastward(x, z) > 0.72 || trackDistance(x, z) < 2 || pathDistance(x, z) < 3 || pathsDistance(LITTLE_WAYS, x, z) < 3 || YARDS.some((r) => outsideRect(r, x, z) < 2.6)) continue;
     if (Math.hypot(x - HEATHER_HILL.x, z - HEATHER_HILL.z) < HEATHER_HILL.radius + 6 || Math.hypot(x - FERN_BED.x, z - FERN_BED.z) < 4 || Math.hypot(x - TURNTABLE.x, z - TURNTABLE.z) < 7.5) continue;
     if (Math.hypot(x - POND.x, z - POND.z) < POND.radius + POND.shore + 2 || polylineDistance(STREAM.points, x, z) < STREAM.halfWidth + STREAM.bank + 1.5) continue;
     openGrass.push({ x, z });

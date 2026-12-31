@@ -2,13 +2,13 @@
 import * as THREE from "three";
 import { lerp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
+import { waysTo } from "@/game/world/curves";
 import { WORLD } from "@/game/world/jungle/config";
-import { FALLS, KAPOK } from "@/game/world/jungle/layout";
+import { KAPOK, NPCS } from "@/game/world/jungle/layout";
 import { getScenery } from "@/game/world/jungle/scenery";
-import { PLATEAU, POOL, RIVER, SKY_POOL } from "@/game/world/jungle/sites";
+import { PATHS, PLATEAU, RIVER, SKY_POOL } from "@/game/world/jungle/sites";
 import {
   coastRadius,
-  pathDistance,
   plateauDistance,
   plateauRise,
   poolDistance,
@@ -16,7 +16,7 @@ import {
   riverDistance,
   skyPoolDistance,
 } from "@/game/world/jungle/terrain";
-import { PATH_HALF, inLayers, low, wear } from "../layers";
+import { inLayers, low, tread, wear } from "../layers";
 import type { ShadeSpot, WorldLook } from "../types";
 import { bareRock, TREE_CROWN } from "./models";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
@@ -33,14 +33,15 @@ const sand = new THREE.Color(GROUND.sand);
 const wetSand = new THREE.Color(GROUND.wetSand);
 const riverBed = new THREE.Color(GROUND.riverBed);
 const seaBed = new THREE.Color(GROUND.seaBed);
-const rockDeep = new THREE.Color(GROUND.rockDeep);
 const rockMoss = new THREE.Color(GROUND.rockMoss);
-const wetRock = new THREE.Color(GROUND.wetRock);
 const mixed = new THREE.Color();
 const path = new THREE.Color();
 
 /** How far the banks of the river reach from its middle line. */
 const RIVER_REACH = RIVER.halfWidth + RIVER.bank;
+
+/** The paths, and a little way from them to everybody who stands beside one. */
+const WAYS = [...PATHS, ...waysTo(PATHS, NPCS)];
 
 const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Lush green from shore to shore, with deeper patches and patches where the sun gets through.
@@ -60,21 +61,15 @@ const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, laye
   color.lerp(shadeGrass, Math.min(1, shade * 2.6));
 
   // The steep face under the waterfall is bare rock. The rock is a mesh of its own, in crisp ledges
-  // (see buildCliffFace); the ground under it is dark, and round its ragged edges it is mossy.
+  // (see buildCliffFace); the ground under it is mossy, and shows a little way round its ragged edges.
   const rise = plateauRise(x, z);
   const bare = bareRock(x, z);
   color.lerp(rockMoss, smoothstep(0.12, 0.42, bare) * 0.8);
-  color.lerp(rockDeep, smoothstep(0.42, 0.55, bare));
   layers.grass = 1 - smoothstep(0.3, 0.55, bare);
-
-  // Splashed by the falling water, the rock at the foot of the falls is dark and wet.
-  const underFalls = Math.abs(x - FALLS.x) < FALLS.width ? smoothstep(FALLS.width, FALLS.width * 0.4, Math.abs(x - FALLS.x)) : 0;
-  const nearFoot = smoothstep(POOL.radius + POOL.fallsBank + 3.5, POOL.radius, poolDistance(x, z)) * smoothstep(POOL.z - 2, POOL.z - POOL.radius, z);
-  color.lerp(wetRock, underFalls * nearFoot * 0.75);
 
   // Trails of trodden earth; up on the plateau they are worn pale.
   path.copy(trail).lerp(trailPale, smoothstep(0.6, 0.95, rise));
-  wear(layers, path, PATH_HALF - pathDistance(x, z));
+  tread(layers, path, WAYS, x, z);
 
   // The pool on the plateau has a bed of green pebbles.
   wear(layers, riverBed, SKY_POOL.radius - skyPoolDistance(x, z));
@@ -86,7 +81,6 @@ const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, laye
   const seaside = smoothstep(0.72, 0.88, coast);
   const bankTop = lerp(0.45, 1.05, seaside);
   mixed.copy(bank).lerp(sand, seaside);
-  mixed.lerp(rockDeep, bare);
   wear(layers, mixed, low(bankTop - 0.2, h));
   layers.under.lerp(wetSand, smoothstep(0.14, -0.08, h));
   layers.under.lerp(riverBed, smoothstep(-0.12, -0.45, h) * 0.65);
@@ -118,5 +112,6 @@ export const JUNGLE_LOOK: WorldLook = {
   blobShadow: "#2f5a2a",
   shadeSpots,
   paintGround,
+  pathBorder: GROUND.pathBorder,
   soil: { pebbles: 0.16 },
 };

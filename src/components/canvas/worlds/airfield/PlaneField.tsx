@@ -12,7 +12,6 @@ import { spawnBurst } from "../../effects/particleBus";
 import { inBackground, workFor } from "../../lib/background";
 import { DETAIL_TOLERANCE, detailFor, sightScale } from "../../lib/detail";
 import { BLOB_SHADOW_OPACITY, propMaterial, softMaterial, solidMaterial } from "../../lib/materials";
-import { useWorldLook } from "../../lib/sceneWorld";
 import { simplifierReady } from "../../lib/simplify";
 import { useQuality } from "../../lib/useQuality";
 import { rollWheel } from "../canyon/drive";
@@ -20,7 +19,7 @@ import { batchField, disposeShapes, FieldArrivals, newFieldShapes, type FieldBat
 import type { Place } from "../peaks/rides";
 import { airfieldView } from "./airfieldView";
 import { DISC, DUST, SPRAY } from "./palette";
-import { blade, discOf, discShade, planeShade, planeShadow, shadowSquare } from "./planeRide";
+import { blade, discOf, discShade, PLANE_SHADE, planeShade, planeShadow, shadowSquare, throwsShadow } from "./planeRide";
 import { buildGliderRider, buildNest, buildPlane, buildPropeller, buildWheel, GLIDER_SEATS, pilotSteps, PLANE_DETAIL, PLANE_WHEELS, planeSteps, PROPELLER, WHEEL, wholePlane } from "./planes";
 import { LOOP_RIBBON, smokeMaterial, Trail, WAKE, wakePlace } from "./trail";
 
@@ -130,7 +129,6 @@ function useField(): RefObject<Readying | null> {
  */
 export function PlaneField() {
   const { tier } = useQuality();
-  const { blobShadow } = useWorldLook();
   const field = useField();
   const made = useMemo(
     () => ({ milo: buildPlane("milo"), wheel: buildWheel(), propeller: buildPropeller(), cups: buildNest(), glider: buildGliderRider(), disc: new THREE.PlaneGeometry(2, 2), shade: shadowSquare() }),
@@ -139,10 +137,10 @@ export function PlaneField() {
   const materials = useMemo(
     () => ({
       disc: softMaterial("propeller disc", discShade, { color: DISC, side: THREE.DoubleSide }),
-      shade: softMaterial("plane shadow", planeShade, { color: blobShadow, opacity: BLOB_SHADOW_OPACITY, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+      shade: softMaterial("plane shadow", planeShade, { color: PLANE_SHADE, opacity: BLOB_SHADOW_OPACITY, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       smoke: smokeMaterial(),
     }),
-    [blobShadow],
+    [],
   );
   const ribbon = useMemo(() => new Trail(LOOP_RIBBON), []);
   const wake = useMemo(() => new Trail(WAKE), []);
@@ -213,6 +211,8 @@ export function PlaneField() {
           milo.current.position.copy(position);
           milo.current.quaternion.copy(quaternion);
           milo.current.scale.copy(scale);
+          // In the air the soft one straight under it tells where it is: with the sun's own beside it there would be two.
+          milo.current.castShadow = throwsShadow(place);
           rolled.current.round = rollWheel(rolled.current.round, rolls, since, WHEEL.radius) % (Math.PI * 2);
           PLANE_WHEELS.forEach((at, i) => wheels.current?.setMatrixAt(i, step.makeRotationX(rolled.current.round).setPosition(...at).premultiply(matrix)));
           wheels.current.instanceMatrix.needsUpdate = true;

@@ -2,27 +2,15 @@
 import * as THREE from "three";
 import { smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
+import { waysTo } from "@/game/world/curves";
 import { WORLD } from "@/game/world/reef/config";
-import {
-  ANCHOR,
-  ARCH_PILLARS,
-  BRAIN_CORALS,
-  CHEST,
-  DEN,
-  GANGPLANK,
-  GIANT_ANEMONES,
-  HELMET,
-  HOME,
-  SHIP,
-  STEPS,
-  VENTS,
-} from "@/game/world/reef/layout";
+import { ANCHOR, ARCH_PILLARS, BRAIN_CORALS, CHEST, DEN, GANGPLANK, GIANT_ANEMONES, HELMET, HOME, NPCS, SHIP, STEPS, VENTS } from "@/game/world/reef/layout";
 import { CORAL_SIZE, getScenery } from "@/game/world/reef/scenery";
-import { KELP_FOREST, RIDGE } from "@/game/world/reef/sites";
-import { pathDistance, ridgeLift } from "@/game/world/reef/terrain";
+import { KELP_FOREST, PATHS, RIDGE } from "@/game/world/reef/sites";
+import { ridgeLift } from "@/game/world/reef/terrain";
 import { sharedUniforms } from "../../lib/materials";
-import { addLayers } from "../../world/groundMaterial";
-import { PATH_HALF, inLayers, wear } from "../layers";
+import { addLayers, borderOf } from "../../world/groundMaterial";
+import { inLayers, tread } from "../layers";
 import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -37,6 +25,9 @@ const ridgeTop = new THREE.Color(GROUND.ridgeTop);
 const shelf = new THREE.Color(GROUND.shelf);
 const shallows = new THREE.Color(GROUND.shallows);
 const seaBed = new THREE.Color(GROUND.seaBed);
+
+/** The paths, and a little way from them to everybody who stands beside one. */
+const WAYS = [...PATHS, ...waysTo(PATHS, NPCS)];
 
 const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Pale sand: lighter where the current has washed it clean, a shade deeper in the hollows.
@@ -60,7 +51,7 @@ const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, laye
   color.lerp(shadeColour, Math.min(1, shade * 2));
 
   // Trails of pink coral sand.
-  wear(layers, trail, PATH_HALF - pathDistance(x, z));
+  tread(layers, trail, WAYS, x, z);
 
   // Where the sand slopes down into the deep it turns blue, then as blue as the water over it.
   for (const layer of [color, layers.under]) {
@@ -102,6 +93,7 @@ function shadeSpots(): ShadeSpot[] {
 const sandMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
 sandMaterial.name = "reef-sand";
 const soil = { value: new THREE.Vector3(0.12, 0, 0.24) };
+const border = { value: borderOf(GROUND.pathBorder) };
 sandMaterial.onBeforeCompile = (shader) => {
   shader.uniforms.uTime = sharedUniforms.uTime;
   shader.uniforms.uSway = sharedUniforms.uSway;
@@ -143,7 +135,7 @@ sandMaterial.onBeforeCompile = (shader) => {
       }`,
     );
   // The paint in its two layers goes in where the shared colour stood, before the light falls on it.
-  addLayers(shader, soil);
+  addLayers(shader, soil, border);
 };
 
 export const REEF_LOOK: WorldLook = {
@@ -163,5 +155,6 @@ export const REEF_LOOK: WorldLook = {
   blobShadow: "#4f7896",
   shadeSpots,
   paintGround,
+  pathBorder: GROUND.pathBorder,
   groundMaterial: sandMaterial,
 };

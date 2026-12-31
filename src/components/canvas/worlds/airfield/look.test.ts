@@ -10,7 +10,7 @@ import { HANGARS, HILLS, LAGOON, LAWNS, PATHS, ROCK, SPAWN } from "@/game/world/
 import { coastRadius, lagoonDistance, pathDistance, terrainHeight } from "@/game/world/airfield/terrain";
 import { SUN } from "@/game/world/light";
 import { WORLD_IDS } from "@/game/world/types";
-import { apart, blueness, lightness, shown } from "@/test/colours";
+import { apart, blueness, lightness } from "@/test/colours";
 import { MUSIC_BOX_COLOURS, MUSIC_GOLD, STAR } from "../../lib/palette";
 import { buildPuffs } from "../../world/clouds";
 import { MEADOW_LOOK } from "../meadow/look";
@@ -64,7 +64,6 @@ describe("the light and the sky of Skylark Airfield", () => {
     expect(lightness(SKY.middle)).toBeLessThan(lightness(SKY.horizon) - 0.1);
     expect(blueness(SKY.horizon)).toBeGreaterThan(0);
     // From up in the air the line where they meet is a long way down the picture, and the least step in it would show.
-    expect(apart(SKY.fog, shown(SKY.horizon))).toBeLessThan(0.004);
     expect(apart(WATER.deep, GROUND.grass)).toBeGreaterThan(0.12);
   });
 

@@ -26,7 +26,6 @@ const paint = (x: number, z: number, shade = 0) => {
 
 describe("the look of Cogwheel City", () => {
   it("is a bright morning whose far sea melts into the sky", () => {
-    expect(CITY_LOOK.sky.fog).toBe(CITY_LOOK.sky.horizon);
     expect(CITY_LOOK.light.sunStrength).toBeGreaterThanOrEqual(2);
     expect(CITY_LOOK.fogRange[1]).toBeGreaterThan(300);
     for (const colour of [SKY.top, SKY.middle, SKY.horizon]) expect(lightness(colour)).toBeGreaterThan(0.6);

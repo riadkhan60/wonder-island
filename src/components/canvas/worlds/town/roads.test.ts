@@ -355,6 +355,20 @@ describe("the streets", () => {
     expect(paint(LINE_AT, 60)!.height).toBeCloseTo(PAINT_TOP, 5);
   });
 
+  it("leaves no scrap of a kerb or a line lying about loose", () => {
+    const { position, color } = buildStreets().attributes;
+    const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    for (const [hex, wide] of [[ROAD.kerb, ROAD_MARKS.kerb], [ROAD.line, ROAD_MARKS.line]] as const) {
+      const tone = new THREE.Color(hex);
+      for (let i = 0; i < position.count; i += 3) {
+        if (Math.abs(color.getX(i) - tone.r) + Math.abs(color.getY(i) - tone.g) + Math.abs(color.getZ(i) - tone.b) > 1e-4) continue;
+        a.fromBufferAttribute(position, i);
+        const area = b.fromBufferAttribute(position, i + 1).sub(a).cross(c.fromBufferAttribute(position, i + 2).sub(a)).length();
+        expect(area / wide, `at ${a.x.toFixed(1)}, ${a.z.toFixed(1)}`).toBeGreaterThan(0.3);
+      }
+    }
+  });
+
   it("turns its kerbs and lines round the corners where two streets cross, and leaves the way through open", () => {
     for (const [cx, cz] of [
       [0, 26],

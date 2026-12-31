@@ -21,6 +21,7 @@ import { Player } from "../characters/Player";
 import { BlobShadow } from "../effects/BlobShadow";
 import { Particles } from "../effects/Particles";
 import { spawnBurst } from "../effects/particleBus";
+import { hazeOf } from "../lib/haze";
 import { FRAME } from "../lib/frameOrder";
 import { getBlobShadowMaterial, getGlowTexture, getHaloMaterial, propMaterial, softMaterial } from "../lib/materials";
 import { SceneWorldProvider } from "../lib/sceneWorld";
@@ -186,7 +187,7 @@ export function PartyScene({ stock }: { stock: ChapterStock }) {
   return (
     <SceneWorldProvider value={SCENE}>
       <color attach="background" args={[sky.horizon]} />
-      <fog attach="fog" args={[sky.fog, fogRange[0], fogRange[1]]} />
+      <fog attach="fog" args={[hazeOf(sky.horizon), fogRange[0], fogRange[1]]} />
       <Lights />
       <Sky />
       <Water />

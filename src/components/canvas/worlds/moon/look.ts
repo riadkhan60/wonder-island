@@ -2,12 +2,13 @@
 import * as THREE from "three";
 import { smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
+import { waysTo } from "@/game/world/curves";
 import { WORLD } from "@/game/world/moon/config";
-import { GARDEN, HOME, MOON_ROCKS, STONE_RING } from "@/game/world/moon/layout";
+import { GARDEN, HOME, MOON_ROCKS, NPCS, STONE_RING } from "@/game/world/moon/layout";
 import { getScenery, SPIRE_SIZE } from "@/game/world/moon/scenery";
-import { BIG_CRATER, CRATER_SKIRT, CRATERS } from "@/game/world/moon/sites";
-import { craterDistance, gateShare, pathDistance } from "@/game/world/moon/terrain";
-import { PATH_HALF, inLayers, low, wear } from "../layers";
+import { BIG_CRATER, CRATERS, CRATER_SKIRT, PATHS } from "@/game/world/moon/sites";
+import { craterDistance, gateShare } from "@/game/world/moon/terrain";
+import { inLayers, low, tread } from "../layers";
 import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -23,6 +24,9 @@ const wetShore = new THREE.Color(GROUND.wetShore);
 const shallows = new THREE.Color(GROUND.shallows);
 const seaBed = new THREE.Color(GROUND.seaBed);
 const gold = new THREE.Color();
+
+/** The paths, and a little way from them to everybody who stands beside one. */
+const WAYS = [...PATHS, ...waysTo(PATHS, NPCS)];
 
 const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Pale dust, with wide paler and deeper patches like the seas on the real moon, and a fine grain.
@@ -63,7 +67,7 @@ const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, laye
   // Trails of trodden dust, sprinkled with gold, down to where the sea of stars begins.
   const sprinkle = fbm2D(x * 0.45 + 31, z * 0.45 - 7, WORLD.seed + 27, 1);
   gold.copy(color).lerp(trail, 0.72 + 0.28 * sprinkle);
-  wear(layers, gold, Math.min(PATH_HALF - pathDistance(x, z), -low(0.6, h)));
+  tread(layers, gold, WAYS, x, z, -low(0.6, h));
 
   // Down at the sea of stars the dust turns lilac, then violet, then as deep as the sea.
   color.lerp(shore, smoothstep(0.8, 0.35, h));
@@ -102,5 +106,6 @@ export const MOON_LOOK: WorldLook = {
   blobShadow: "#55598f",
   shadeSpots,
   paintGround,
+  pathBorder: GROUND.pathBorder,
   soil: { pebbles: 0.2 },
 };

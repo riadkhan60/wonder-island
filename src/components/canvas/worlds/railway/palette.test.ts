@@ -69,7 +69,6 @@ describe("the colours of Whistle Junction", () => {
 
   it("has a soft blue sky over a warm sun, and a sea the same blue as its bed", () => {
     expect(blueness(SKY.top)).toBeGreaterThan(0.08);
-    expect(SKY.fog).toBe(SKY.horizon);
     expect(blueness(LIGHT.sun)).toBeLessThan(0);
     expect(apart(GROUND.seaBed, WATER.deep)).toBeLessThan(0.06);
   });

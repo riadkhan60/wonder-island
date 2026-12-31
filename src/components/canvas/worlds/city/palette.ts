@@ -10,8 +10,6 @@ export const SKY = {
   middle: "#a3d9d6",
   horizon: "#ffd9b3",
   sun: "#fff1cc",
-  // The same as the horizon, so the far sea melts into the sky.
-  fog: "#ffd9b3",
 } as const;
 
 export const LIGHT = {

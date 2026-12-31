@@ -7,6 +7,8 @@ import { plainGround } from "./plainGround";
 
 /** Further than so many metres inside or outside of an edge, it does not matter how far. */
 export const INSIDE_MOST = 3;
+/** Further than so many metres from any footpath, it does not matter how far. */
+const ACROSS_MOST = 8;
 
 /** Builds the island's mesh and paints both layers of its ground, corner by corner. */
 export function buildTerrainGeometry(world: World, look: WorldLook): THREE.BufferGeometry {
@@ -70,8 +72,9 @@ export function buildTerrainGeometry(world: World, look: WorldLook): THREE.Buffe
 
   const colors = new Float32Array(n * n * 4);
   const under = new Float32Array(n * n * 4);
+  const trail = new Float32Array(n * n * 4);
   const color = new THREE.Color();
-  const layers: GroundLayers = { under: new THREE.Color(), inside: -INSIDE_MOST, grass: 0 };
+  const layers: GroundLayers = { under: new THREE.Color(), inside: -INSIDE_MOST, trail: -INSIDE_MOST, across: { x: 0, z: 0 }, alone: 0, grass: 0 };
   const sample: GroundSample = { x: 0, z: 0, height: 0, steepness: 0, shade: 0 };
   for (let iz = 0; iz < n; iz++) {
     for (let ix = 0; ix < n; ix++) {
@@ -86,10 +89,17 @@ export function buildTerrainGeometry(world: World, look: WorldLook): THREE.Buffe
       colors[i * 4 + 3] = clamp(layers.grass, 0, 1);
       layers.under.toArray(under, i * 4);
       under[i * 4 + 3] = clamp(layers.inside, -INSIDE_MOST, INSIDE_MOST);
+      // Far from any path it does not matter which way it is, and small numbers are more exact on a phone.
+      const near = ACROSS_MOST / Math.max(ACROSS_MOST, Math.hypot(layers.across.x, layers.across.z));
+      trail[i * 4] = layers.across.x * near;
+      trail[i * 4 + 1] = layers.across.z * near;
+      trail[i * 4 + 2] = clamp(layers.trail, -INSIDE_MOST, INSIDE_MOST);
+      trail[i * 4 + 3] = layers.alone;
     }
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 4));
   geometry.setAttribute("under", new THREE.BufferAttribute(under, 4));
+  geometry.setAttribute("trail", new THREE.BufferAttribute(trail, 4));
   if (look.plainGround) geometry.setIndex(plainGround(geometry, segments, world.config.seaLevel));
   geometry.computeBoundingSphere();
   return geometry;

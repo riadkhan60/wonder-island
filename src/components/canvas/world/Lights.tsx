@@ -46,7 +46,8 @@ export function Lights({ shadows = true }: { shadows?: boolean }) {
     frustum.far = SUN_DISTANCE * 2;
     frustum.updateProjectionMatrix();
     shadow.bias = -0.0005;
-    shadow.normalBias = 0.06;
+    // So far from its own surface a spot asks for shadow: any less, and walls the sun only grazes are covered in fine dots.
+    shadow.normalBias = 0.2;
     shadow.radius = 3;
   }, [quality.shadowMapSize]);
 

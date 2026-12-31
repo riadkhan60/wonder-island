@@ -8,7 +8,7 @@ import { aheadAlong, bendAt, poseAt } from "@/game/world/track";
 import { getWorld } from "@/game/world/worlds";
 import { apart } from "@/test/colours";
 import { type Face, facesOf, lookingDownOn, runs, triangles } from "@/test/models";
-import { ARROWS, boardOf, buildLining, EDGE, edgeAt, PAINT, PATH_BAND } from "./lining";
+import { ARROWS, boardOf, buildLining, EDGE, edgeAt, PAINT, PATH_BAND, YARD } from "./lining";
 import { EDGES, GROUND, LINING, SHORT_WAY } from "./palette";
 
 const FAIR = getWorld("funfair");
@@ -32,7 +32,8 @@ function spotOn(track: typeof RUN_TRACK, along: number, side: number): [number, 
   return [p.x - p.dirZ * side, p.z + p.dirX * side];
 }
 /** Whether a face is the sand of a path, in the lanterns' light or out of it; and whether it is part of a path at all. */
-const sandy = (face: Face | null) => face !== null && Math.min(apart(colourOf(face), GROUND.path), apart(colourOf(face), GROUND.litPath)) < 0.035;
+const SANDS = [0, 0.25, 0.5, 0.75, 1].map((lit) => new THREE.Color(GROUND.path).lerp(new THREE.Color(GROUND.litPath), lit));
+const sandy = (face: Face | null) => face !== null && Math.min(...SANDS.map((sand) => apart(colourOf(face), sand))) < 0.035;
 const onPath = (face: Face) => face.is(GROUND.pathEdge) || sandy(face);
 const START = nearestOnRun(START_ARCH.x, (START_ARCH.north + START_ARCH.south) / 2)!.along;
 
@@ -181,12 +182,22 @@ describe("the lining of the marble run", () => {
             const beside = at(side * (PATH_HALF + PATH_BAND / 2));
             const face = paintAt(...beside);
             // Where another path comes in, its sand goes on over the band.
-            expect(face?.is(GROUND.pathEdge) || (sandy(face) && pathDistance(...beside) < PATH_HALF), `${beside}`).toBe(true);
+            expect(face?.is(GROUND.pathEdge) || (sandy(face) && (pathDistance(...beside) < PATH_HALF || Math.hypot(beside[0] - YARD.x, beside[1] - YARD.z) < YARD.radius)), `${beside}`).toBe(true);
           }
         }
       }
     }
     expect(looked).toBeGreaterThan(60);
+  });
+
+  it("leads the path to the helter-skelter into a round yard of sand, with the band all round it but where the path comes in", () => {
+    const end = PATHS[2][PATHS[2].length - 1];
+    for (let t = 0; t <= 1; t += 0.1) expect(sandy(paintAt(end.x + (YARD.x - end.x) * t, end.z + (YARD.z - end.z) * t)), `${t}`).toBe(true);
+    for (let k = 0; k < 24; k++) {
+      const [x, z] = [YARD.x + Math.cos((k / 12) * Math.PI) * (YARD.radius + PATH_BAND / 2), YARD.z + Math.sin((k / 12) * Math.PI) * (YARD.radius + PATH_BAND / 2)];
+      const face = paintAt(x, z);
+      expect(face?.is(GROUND.pathEdge) || (sandy(face) && pathDistance(x, z) < PATH_HALF), `${x}, ${z}`).toBe(true);
+    }
   });
 
   it("lays the boards of the run over the path that crosses it", () => {

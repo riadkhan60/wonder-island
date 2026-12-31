@@ -9,6 +9,7 @@ import { lerp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { pathsDistance, polylineDistance } from "../curves";
 import { slopeDegrees } from "../heights";
+import { streamCut } from "../streams";
 import { WORLD } from "./config";
 import { HILL, ISLET, LEVEL_DISCS, PAD_LINE, PATCH, PATHS, POND, STREAM } from "./sites";
 
@@ -78,11 +79,7 @@ export function terrainHeight(x: number, z: number): number {
 
   // The stream from the pond to the sea: a grassy bank sloping gently down to
   // the water's edge, then a channel too deep to wade. Carving only lowers the ground.
-  const fromStream = polylineDistance(STREAM.points, x, z);
-  const bank = smoothstep(STREAM.halfWidth + STREAM.bank, STREAM.halfWidth, fromStream);
-  if (bank > 0) h = Math.min(h, lerp(h, WORLD.seaLevel, bank));
-  const channel = smoothstep(STREAM.halfWidth, STREAM.halfWidth - 1, fromStream);
-  if (channel > 0) h = Math.min(h, lerp(h, STREAM.bed, channel));
+  h = streamCut(h, polylineDistance(STREAM.points, x, z), STREAM);
 
   // The pond, then what stands up out of its bed: the islet, and the bar under the lily pads.
   const pond = smoothstep(POND.radius + POND.shore, POND.radius - 3, Math.hypot(x - POND.x, z - POND.z));

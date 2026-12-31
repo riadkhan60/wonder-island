@@ -8,6 +8,7 @@ import { lerp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { pathsDistance, polylineDistance } from "../curves";
 import { slopeDegrees } from "../heights";
+import { streamCut } from "../streams";
 import { WORLD } from "./config";
 import { HEATHER_HILL, LEVEL_DISCS, LEVEL_RECTS, PATHS, POND, STREAM, type LevelRect } from "./sites";
 import { trackDistance } from "./tracks";
@@ -83,13 +84,10 @@ export function terrainHeight(x: number, z: number): number {
 
   // The pond and the stream only ever lower the ground.
   const pond = smoothstep(POND.radius + POND.shore, POND.radius - 2.4, Math.hypot(x - POND.x, z - POND.z));
+  const dry = h;
   if (pond > 0) h = Math.min(h, lerp(h, POND.bed, pond));
-  const fromStream = polylineDistance(STREAM.points, x, z);
-  const bank = smoothstep(STREAM.halfWidth + STREAM.bank, STREAM.halfWidth, fromStream);
-  if (bank > 0) h = Math.min(h, lerp(h, WORLD.seaLevel, bank));
-  const channel = smoothstep(STREAM.halfWidth, STREAM.halfWidth - 1.2, fromStream);
-  if (channel > 0) h = Math.min(h, lerp(h, STREAM.bed, channel));
-  return h;
+  // Each is cut into the dry ground for itself: one after the other they would make a steep corner where they meet.
+  return Math.min(h, streamCut(dry, polylineDistance(STREAM.points, x, z), STREAM));
 }
 
 /** Steepness of the ground in degrees (0 = flat). */

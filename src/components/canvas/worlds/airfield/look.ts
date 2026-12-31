@@ -88,7 +88,8 @@ export const AIRFIELD_LOOK: WorldLook = {
   // Clear air: from up in the plane the whole island is to be seen, and beyond it a pale blue haze.
   fogRange: [125, 500],
   light: { sun: LIGHT.sun, sunStrength: 2.45, skyBounce: LIGHT.skyBounce, groundBounce: LIGHT.groundBounce, bounceStrength: 2 },
-  water: WATER,
+  // Flown over, and seen from high up.
+  water: { ...WATER, wide: true },
   cloud: "#ffffff",
   // Beyond the edge of the plane's sky, low over the sea: never in her way, and never between her and the picture.
   cloudRing: { near: 236, far: 320, low: 18, high: 66, small: 12, big: 21 },

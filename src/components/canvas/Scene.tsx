@@ -24,6 +24,7 @@ import { Stars } from "./collectibles/Stars";
 import { Treasures } from "./collectibles/Treasures";
 import { BlobShadow } from "./effects/BlobShadow";
 import { Particles } from "./effects/Particles";
+import { hazeOf } from "./lib/haze";
 import { hasWorked } from "./lib/background";
 import { FRAME } from "./lib/frameOrder";
 import { sharedUniforms } from "./lib/materials";
@@ -192,7 +193,7 @@ function WorldScene({ view }: { view: WorldView }) {
   return (
     <>
       <color attach="background" args={[look.sky.horizon]} />
-      <fog attach="fog" args={[look.sky.fog, look.fogRange[0], look.fogRange[1]]} />
+      <fog attach="fog" args={[hazeOf(look.sky.horizon), look.fogRange[0], look.fogRange[1]]} />
       <Lights />
       <Sky />
       <Water />

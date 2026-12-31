@@ -9,8 +9,6 @@ export const SKY = {
   middle: "#c4e3f2",
   horizon: "#ffeed9",
   sun: "#fff1c9",
-  // The same as the horizon, so the far sea melts into the sky.
-  fog: "#ffeed9",
 } as const;
 
 export const LIGHT = {
@@ -29,6 +27,8 @@ export const GROUND = {
   moss: "#9ccb4f",
   /** The sandy bed the paving stones lie in. */
   path: "#dcc294",
+  /** The border along them. */
+  pathBorder: "#b4925e",
   /** Dug earth: the vegetable patch, and a ring of it under every game's ground. */
   soil: "#8a6243",
   soilLight: "#a57a55",

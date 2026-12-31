@@ -25,13 +25,14 @@ const UNSEEN = 2.4;
 
 /** Which corners to draw the ground with, three for each triangle, for a sheet of `segments` squares each way whose corners are painted in two layers. */
 export function plainGround(sheet: THREE.BufferGeometry, segments: number, seaLevel: number): THREE.BufferAttribute {
-  const { position, color, under } = sheet.attributes;
+  const { position, color, under, trail } = sheet.attributes;
   const n = segments + 1;
   const corner = (x: number, z: number) => z * n + x;
   const part = (paint: typeof color, k: number) => Float32Array.from({ length: n * n }, (_, i) => paint.getComponent(i, k));
   const heights = part(position, 1);
   const [tops, grass] = [[0, 1, 2].map((k) => part(color, k)), part(color, 3)];
   const [lows, inside] = [[0, 1, 2].map((k) => part(under, k)), part(under, 3)];
+  const paths = trail ? part(trail, 2) : null;
   const level = (drawn: number, real: number) => Math.abs(drawn - real) <= FLAT;
   // The eye tells dark shades apart better than bright ones, which a square root allows for closely enough.
   const alike = (drawn: number, real: number) => Math.abs(Math.sqrt(Math.max(0, drawn)) - Math.sqrt(real)) <= SAME;
@@ -68,6 +69,7 @@ export function plainGround(sheet: THREE.BufferGeometry, segments: number, seaLe
     // Only the layers that show matter: far from any edge there is but one, and by an edge the edge itself matters too.
     const [topShows, lowShows] = [least < EDGE_REACH, most > -EDGE_REACH];
     if (topShows && lowShows && !even(inside, x, z, wide, asFarInside)) return false;
+    if (topShows && lowShows && paths && span(paths, x, z, wide)[1] > -EDGE_REACH && !even(paths, x, z, wide, asFarInside)) return false;
     if (topShows && !(even(grass, x, z, wide, asGrassy) && tops.every((paint) => even(paint, x, z, wide, alike)))) return false;
     return !lowShows || lows.every((paint) => even(paint, x, z, wide, alike));
   };

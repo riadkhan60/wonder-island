@@ -12,8 +12,6 @@ export const SKY = {
   middle: "#b2dbf6",
   horizon: "#eaf4f8",
   sun: "#fff4d6",
-  // The same as the horizon, so the far sea melts into the sky.
-  fog: "#eaf4f8",
 } as const;
 
 export const LIGHT = {
@@ -36,6 +34,8 @@ export const GROUND = {
   dirtDark: "#9a7757",
   /** Footpaths of beaten earth. */
   path: "#d4b585",
+  /** The border along them. */
+  pathBorder: "#ab8453",
   /** The builders' sand, heaped up into the hill behind the quarry. */
   sand: "#ead7ae",
   /** The muddy edge of the pond and the stream, and the pond's bed under its water. */
@@ -117,7 +117,7 @@ export const SCAFFOLD = { pole: "#9aa3ad", plank: TIMBER.light } as const;
 export const CABIN = { wall: STEEL.light, shade: STEEL.dark, roof: "#5d6470", door: SITE.yellow, window: "#cfe9f5", sleeper: TIMBER.dark } as const;
 
 /** The digger's shed: concrete under an orange roof, its doorway framed in yellow, dark inside, with a grey shutter rolled up. */
-export const SHED = { wall: CONCRETE.light, shade: CONCRETE.dark, roof: SITE.orange, frame: SITE.yellow, shutter: "#c3c8cf", inside: "#3a3631" } as const;
+export const SHED = { wall: CONCRETE.light, shade: CONCRETE.dark, roof: SITE.orange, frame: SITE.yellow, shutter: "#c3c8cf", inside: "#8f8578", floor: "#a59c8e", shelf: "#9b7650", bucket: SITE.orange } as const;
 
 /** Bea's lodge and dam: mud packed round sticks of two browns, with a dark doorway. */
 export const STICKS = { mud: "#7b5a3c", light: "#9b7650", dark: "#6e5034", door: "#2f241a" } as const;

@@ -7,13 +7,15 @@ import { runtime } from "@/game/state/runtime";
 import { FALLS, SKY_POOL_WATER } from "@/game/world/jungle/layout";
 import { SKY_POOL } from "@/game/world/jungle/sites";
 import { terrainHeight } from "@/game/world/jungle/terrain";
-import { sharedUniforms, solidMaterial } from "../../lib/materials";
+import { getGlowTexture, sharedUniforms, solidMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
-import { buildCliffFace, buildFallsSheet } from "./models";
-import { FALLS as FALLS_COLOURS, WATER } from "./palette";
+import { buildFallsRock, buildFallsSheet, buildSkyPool } from "./models";
+import { FALLS as FALLS_COLOURS } from "./palette";
 
-/** The falling water floats this far above the curve it follows, so it never flickers into the rock at the rim. */
-const LIFT = 0.05;
+/** The falling water floats this far above the curve it follows, so that no rock at the rim ever comes up through it. */
+const LIFT = 0.15;
+/** Where the stream begins, in the pool on the plateau: this far before the rim, and it takes so many metres to be seen in full. */
+const STREAM = { from: SKY_POOL.z + SKY_POOL.radius * 0.2 - FALLS.z, fade: 1.6 } as const;
 
 const vertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -38,6 +40,8 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uWater;
   uniform vec3 uDeep;
   uniform vec3 uStreak;
+  uniform float uFrom;
+  uniform float uFade;
   varying vec2 vUv;
   #include <fog_pars_fragment>
 
@@ -59,7 +63,7 @@ const fragmentShader = /* glsl */ `
     color = mix( color, uStreak, smoothstep( 0.8, 1.0, fall ) * 0.55 );
 
     float edge = smoothstep( 0.0, 0.07, vUv.x ) * smoothstep( 1.0, 0.93, vUv.x );
-    gl_FragColor = vec4( color, ( 0.74 + streak * 0.22 ) * edge );
+    gl_FragColor = vec4( color, ( 0.74 + streak * 0.22 ) * edge * smoothstep( uFrom, uFrom + uFade, vUv.y ) );
 
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -74,7 +78,7 @@ const fragmentShader = /* glsl */ `
  * streaks race straight from one into the other.
  */
 function buildStream(): THREE.BufferGeometry {
-  const start = SKY_POOL.z + SKY_POOL.radius * 0.45;
+  const start = FALLS.z + STREAM.from;
   const rows = 6;
   const columns = 7;
   const positions: number[] = [];
@@ -86,7 +90,8 @@ function buildStream(): THREE.BufferGeometry {
     for (let j = 0; j < columns; j++) {
       const u = j / (columns - 1);
       const x = FALLS.x + (u * 2 - 1) * half;
-      positions.push(x, Math.max(terrainHeight(x, z), SKY_POOL_WATER.y) + LIFT, z);
+      // Just over the water of the pool where it begins, and as high as the falls where it runs into them.
+      positions.push(x, Math.max(terrainHeight(x, z), SKY_POOL_WATER.y) + 0.02 + (LIFT - 0.02) * t, z);
       uvs.push(u, z - FALLS.z);
     }
   }
@@ -111,14 +116,15 @@ const blob = new THREE.Object3D();
 /**
  * The waterfall: the pool on top of the plateau, the stream that spills over
  * its rim, the great curving sheet of water that falls into the plunge pool,
- * the white foam and drifting mist where it lands, and the ledges of bare
- * rock on the steep face behind it.
+ * the white foam and drifting mist where it lands, the ledges of bare rock
+ * on the steep face behind it, and the stones that lie round the pool and
+ * along the foot of the rock.
  */
 export function Falls() {
   const { butterflies } = useQuality();
   const mists = butterflies <= 3 ? 4 : 9;
   const { cliff, sheet, stream, water, pool, poolMaterial, foam, foamMaterial, mist, mistMaterial } = useMemo(() => {
-    const cliff = buildCliffFace();
+    const cliff = buildFallsRock();
     const sheet = buildFallsSheet();
     const length = sheet.attributes.uv.getY(sheet.attributes.uv.count - 1);
     const uniforms = THREE.UniformsUtils.merge([
@@ -128,6 +134,8 @@ export function Falls() {
         uWater: { value: new THREE.Color(FALLS_COLOURS.water) },
         uDeep: { value: new THREE.Color(FALLS_COLOURS.deep) },
         uStreak: { value: new THREE.Color(FALLS_COLOURS.streak) },
+        uFrom: { value: STREAM.from },
+        uFade: { value: STREAM.fade },
       },
     ]);
     uniforms.uTime = sharedUniforms.uTime;
@@ -141,16 +149,17 @@ export function Falls() {
       fog: true,
     });
     water.name = "falls";
-    const pool = new THREE.CircleGeometry(SKY_POOL_WATER.radius, 24).rotateX(-Math.PI / 2);
-    const poolMaterial = new THREE.MeshLambertMaterial({ color: WATER.shallow, transparent: true, opacity: 0.88, depthWrite: false });
+    const pool = buildSkyPool();
+    const poolMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false });
     poolMaterial.name = "sky-pool";
     // Round, puffy blobs of foam: rounder than a plain twenty-sided ball, so they read as froth and not as chips of ice.
     const foam = new THREE.IcosahedronGeometry(1, 1);
     // Smooth and a little aglow, so the froth looks soft and bright rather than like white stones.
     const foamMaterial = new THREE.MeshLambertMaterial({ color: FALLS_COLOURS.foam, emissive: FALLS_COLOURS.foam, emissiveIntensity: 0.45 });
     foamMaterial.name = "falls-foam";
-    const mist = new THREE.IcosahedronGeometry(1, 1);
-    const mistMaterial = new THREE.MeshBasicMaterial({ color: FALLS_COLOURS.mist, transparent: true, opacity: 0.28, depthWrite: false });
+    // Soft round glows that always face whoever looks: they have no outline, as a ball of mist would.
+    const mist = new THREE.PlaneGeometry(1, 1);
+    const mistMaterial = new THREE.MeshBasicMaterial({ map: getGlowTexture(), color: FALLS_COLOURS.mist, transparent: true, opacity: 0.3, depthWrite: false });
     mistMaterial.name = "falls-mist";
     return { cliff, sheet, stream: buildStream(), water, pool, poolMaterial, foam, foamMaterial, mist, mistMaterial };
   }, []);
@@ -164,7 +173,7 @@ export function Falls() {
   const foamMesh = useRef<THREE.InstancedMesh>(null);
   const mistMesh = useRef<THREE.InstancedMesh>(null);
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const t = runtime.time;
     const foamBlobs = foamMesh.current;
     if (foamBlobs) {
@@ -189,8 +198,8 @@ export function Falls() {
         const age = (t / 4 + i / mists) % 1;
         const across = Math.sin(i * 2.7) * FALLS.width * 0.45;
         blob.position.set(FALLS.x + across, 0.3 + age * 2.6, FALLS.landZ + 0.4 + age * 2.2);
-        blob.scale.setScalar(0.5 + Math.sin(age * Math.PI) * 0.9);
-        blob.rotation.set(0, 0, 0);
+        blob.scale.setScalar(1.6 + Math.sin(age * Math.PI) * 3);
+        blob.quaternion.copy(camera.quaternion);
         blob.updateMatrix();
         mistPuffs.setMatrixAt(i, blob.matrix);
       }

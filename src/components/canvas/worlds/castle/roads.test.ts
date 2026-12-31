@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { GREAT_BRIDGE, NORTH_BRIDGE, WELL } from "@/game/world/castle/layout";
-import { BROOKS, CASTLE, COURSE_HALF, HALL_SITE, PATHS } from "@/game/world/castle/sites";
+import { BROOKS, CASTLE, COURSE_HALF, HALL_SITE, HILL, PATHS } from "@/game/world/castle/sites";
 import { BASE_HEIGHT, COURSE, COURSE_LAP, brookDistance, courseDistance, pathDistance } from "@/game/world/castle/terrain";
 import { poseAt } from "@/game/world/track";
 import { getWorld } from "@/game/world/worlds";
@@ -120,6 +120,16 @@ describe("the paths, the yard and the floors", () => {
       const gaps = layers.slice(1).map((y, i) => layers[i] - y);
       for (const gap of gaps) expect(gap, `${x},${z}`).toBeGreaterThan(0.0015);
     }
+  });
+
+  it("arrive: at the hall's floor, at the library's, and in a round place on top of Orchard Hill", () => {
+    const flat = new THREE.Mesh(paths, new THREE.MeshBasicMaterial());
+    const laid = (x: number, z: number) => new THREE.Raycaster(new THREE.Vector3(x, 12, z), new THREE.Vector3(0, -1, 0)).intersectObject(flat).length > 0;
+    for (let t = 0; t <= 1; t += 0.05) {
+      expect(laid(HALL_SITE.x + 0.3, -17 - 4 * t), `hall ${t}`).toBe(true);
+      expect(laid(16 + t, -15 - 3 * t), `library ${t}`).toBe(true);
+    }
+    for (let k = 0; k < 12; k++) for (const r of [0.6, 1.7]) expect(laid(HILL.x + Math.cos(k * 0.52) * r, HILL.z + Math.sin(k * 0.52) * r)).toBe(true);
   });
 
   it("pave the ground round the well and in the hall", () => {

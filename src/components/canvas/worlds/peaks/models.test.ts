@@ -8,6 +8,7 @@ import { terrainHeight } from "@/game/world/peaks/terrain";
 import { CLIMB } from "@/game/logic/abcClimb";
 import { PLAYER } from "@/game/config/player";
 import { topAt, type Vec3 } from "../../lib/geometry";
+import { GEM_RAINBOW } from "../../lib/palette";
 import {
   BELL_HANG,
   BULL_WHEEL,
@@ -655,6 +656,20 @@ describe("the start gate and the finish arch", () => {
     for (const p of corners(arch)) if (Math.abs(p.x) < runHalfWidth(RUN_FINISH) - 0.8) expect(p.y).toBeGreaterThan(2.6);
     expect(reach(arch, (p) => p.y < 0.2)).toBeGreaterThan(runHalfWidth(RUN_FINISH) + GATE_OUT - 0.4);
     expect(triangles(arch)).toBeLessThan(1000);
+  });
+
+  it("goes over from one colour of the rainbow to the next straight across the tube, without teeth", () => {
+    const arch = buildFinishArch();
+    GEM_RAINBOW.slice(0, 7).forEach((hex, band) => {
+      const points = paintedIn(arch, hex).filter((p) => p.y > 0.6);
+      expect(points.length).toBeGreaterThan(0);
+      for (const p of points) {
+        // As round as it was before it was stretched: 0 at its right foot and 7 at its left one.
+        const at = (Math.atan2((p.y - 0.35) / 1.1, p.x) / Math.PI) * 7;
+        expect(at).toBeGreaterThan(band - 0.01);
+        expect(at).toBeLessThan(band + 1.01);
+      }
+    });
   });
 
   it("flies little flags on poles along the run, the flag taking its colour", () => {

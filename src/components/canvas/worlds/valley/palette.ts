@@ -9,8 +9,6 @@ export const SKY = {
   middle: "#b5ebdc",
   horizon: "#f3f6c6",
   sun: "#fff6c9",
-  // The same as the horizon, so the far sea melts into the sky.
-  fog: "#f3f6c6",
 } as const;
 
 export const LIGHT = {
@@ -29,6 +27,8 @@ export const GROUND = {
   moss: "#55b26c",
   /** Trails of trodden sand. */
   trail: "#f0d9a0",
+  /** The border along them. */
+  pathBorder: "#cb9d60",
   /** The banks of the river and the lake. */
   bank: "#e3d6a4",
   sand: "#f8e9bb",

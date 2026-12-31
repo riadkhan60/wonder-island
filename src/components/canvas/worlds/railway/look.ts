@@ -2,13 +2,14 @@
 import * as THREE from "three";
 import { clamp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
+import { waysTo } from "@/game/world/curves";
 import { WORLD } from "@/game/world/railway/config";
-import { HOME } from "@/game/world/railway/layout";
+import { HOME, NPCS } from "@/game/world/railway/layout";
 import { BUSH_SIZE, TREE_SIZE, getScenery } from "@/game/world/railway/scenery";
-import { CLOCK_TOWER, ENGINE_SHED, FERN_BED, GOODS_YARD, HEATHER_HILL, NUMBER_LINE, PLATFORM, SIGNAL_BOX, STATION, TURNTABLE, WATER_TOWER, type LevelRect } from "@/game/world/railway/sites";
-import { coastRadius, outsideRect, pathDistance } from "@/game/world/railway/terrain";
+import { CLOCK_TOWER, ENGINE_SHED, FERN_BED, GOODS_YARD, HEATHER_HILL, NUMBER_LINE, PATHS, PLATFORM, SIGNAL_BOX, STATION, TURNTABLE, WATER_TOWER, type LevelRect } from "@/game/world/railway/sites";
+import { coastRadius, outsideRect } from "@/game/world/railway/terrain";
 import { trackDistance } from "@/game/world/railway/tracks";
-import { PATH_HALF, inLayers, low, wear } from "../layers";
+import { inLayers, low, tread, wear } from "../layers";
 import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -36,6 +37,9 @@ function insideCinders(x: number, z: number): number {
   return 1 + Math.max(insideRect(GOODS_YARD.ground, x, z), CINDER_RING - Math.hypot(x - TURNTABLE.x, z - TURNTABLE.z));
 }
 
+/** The paths, and a little way from them to everybody who stands beside one. */
+const WAYS = [...PATHS, ...waysTo(PATHS, NPCS)];
+
 const paintGround = inLayers((color, { x, z, height: h, shade }, layers) => {
   // Grass: mown and light along the line, deeper and greener out in the
   // meadows, in soft patches either way.
@@ -53,7 +57,7 @@ const paintGround = inLayers((color, { x, z, height: h, shade }, layers) => {
   layers.grass = 1;
 
   // Footpaths of beaten earth.
-  wear(layers, paints.path, PATH_HALF - pathDistance(x, z));
+  tread(layers, paints.path, WAYS, x, z);
 
   // The bed of ferns lies in dark, leafy earth.
   wear(layers, paints.fern, FERN_BED.radius + 0.4 - Math.hypot(x - FERN_BED.x, z - FERN_BED.z));
@@ -101,4 +105,5 @@ export const RAILWAY_LOOK: WorldLook = {
   blobShadow: "#2c4838",
   shadeSpots,
   paintGround,
+  pathBorder: GROUND.pathBorder,
 };

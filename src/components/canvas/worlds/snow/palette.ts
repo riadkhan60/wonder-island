@@ -8,8 +8,6 @@ export const SKY = {
   middle: "#b9d2ff",
   horizon: "#ffe8f1",
   sun: "#fff4d6",
-  // The same as the horizon, so the far sea melts into the sky.
-  fog: "#ffe8f1",
 } as const;
 
 export const LIGHT = {
@@ -23,12 +21,14 @@ export const GROUND = {
   snow: "#eaf2fd",
   snowCool: "#cfdff5",
   snowWarm: "#fff7ee",
-  /** Trodden snow on the trails. */
-  trail: "#bfd0ea",
+  /** Trodden snow on the trails, warmer than the blue of the shade so that nobody takes it for that. */
+  trail: "#e2cfc6",
+  /** The snow that feet have pushed aside, along them. */
+  pathBorder: "#ffffff",
   shade: "#b3c8e8",
-  ice: "#a9dcf2",
-  iceLight: "#d9f3fc",
-  iceRim: "#8ccbe8",
+  ice: "#8fd0f0",
+  iceLight: "#c9eefb",
+  iceRim: "#62b3e0",
   shore: "#cfe6f4",
   wetShore: "#a3d3e8",
   seaBed: "#5f9fcf",

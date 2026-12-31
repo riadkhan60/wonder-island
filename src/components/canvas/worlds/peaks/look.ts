@@ -2,13 +2,14 @@
 import * as THREE from "three";
 import { smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
+import { waysTo } from "@/game/world/curves";
 import { WORLD } from "@/game/world/peaks/config";
-import { GROTTO, HOME } from "@/game/world/peaks/layout";
+import { GROTTO, HOME, NPCS } from "@/game/world/peaks/layout";
 import { runCover } from "@/game/world/peaks/run";
 import { BAMBOO_SIZE, getScenery, TREE_SIZE } from "@/game/world/peaks/scenery";
-import { LAKE, MEADOW } from "@/game/world/peaks/sites";
-import { lakeDistance, pathDistance, snowCover } from "@/game/world/peaks/terrain";
-import { PATH_HALF, inLayers, low, wear } from "../layers";
+import { LAKE, MEADOW, PATHS, STATIONS } from "@/game/world/peaks/sites";
+import { lakeDistance, snowCover } from "@/game/world/peaks/terrain";
+import { inLayers, low, tread, wear } from "../layers";
 import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -42,6 +43,9 @@ function insideMeadow(x: number, z: number): number {
   const out = Math.max(Math.abs(x - MEADOW.x) - MEADOW.halfWidth, Math.abs(z - MEADOW.z) - MEADOW.halfDepth);
   return smoothstep(0.6, -0.6, out);
 }
+
+/** The paths, and a little way from them to everybody who stands beside one and to the cable car. */
+const WAYS = [...PATHS, ...waysTo(PATHS, [...NPCS, STATIONS.cable])];
 
 const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Meadow grass: lighter patches in the sun, deeper ones where it grows thick.
@@ -81,7 +85,7 @@ const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, laye
   // Trails of trodden earth, and of trodden snow where they climb into the snow.
   // They stop at the sled run, whose snow lies over them.
   trail.copy(earth).lerp(trodden, smoothstep(0.3, 0.7, cover));
-  wear(layers, trail, Math.min(PATH_HALF - pathDistance(x, z), 2 - 4 * runCover(x, z)));
+  tread(layers, trail, WAYS, x, z, 2 - 4 * runCover(x, z));
 
   // Glittering lilac sand on the floor of the crystal grotto.
   const fromGrotto = Math.hypot(x - GROTTO.x, z - GROTTO.z);
@@ -125,5 +129,6 @@ export const PEAKS_LOOK: WorldLook = {
   blobShadow: "#4a6670",
   shadeSpots,
   paintGround,
+  pathBorder: GROUND.pathBorder,
   soil: { ripples: 0.05, pebbles: 0.1 },
 };

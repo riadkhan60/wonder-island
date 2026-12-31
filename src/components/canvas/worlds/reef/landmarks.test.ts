@@ -461,6 +461,15 @@ describe("Milo's submarine", () => {
     expect(along).toBeGreaterThan(across * 1.5);
   });
 
+  it("has its darker belly under one straight line from nose to tail", () => {
+    const round = (p: THREE.Vector3) => Math.atan2(p.y - SUB_SOLID.body.y, Math.abs(p.z));
+    // Not the very tips of the pill, where all the lines come together.
+    const [upper, belly] = [SUB.body, SUB.bodyShade].map((hex) => paintedIn(sub, hex).filter((p) => Math.abs(p.z) > 0.1 && p.y < SUB_SOLID.body.y));
+    expect(belly.length).toBeGreaterThan(20);
+    for (const p of belly) expect(round(p)).toBeLessThan(-Math.PI / 8 + 0.01);
+    for (const p of upper) expect(round(p)).toBeGreaterThan(-Math.PI / 8 - 0.01);
+  });
+
   it("has a round door at the front, low enough for a bunny, with a ramp up to it", () => {
     const door = paintedIn(sub, SUB.door, SUB.doorDark);
     expect(door.length).toBeGreaterThan(0);
@@ -852,6 +861,20 @@ describe("the brain corals", () => {
       expect(bounds(coral).min.y, spec.id).toBeLessThan(0);
       expect(paintedIn(coral, BRAIN_TINTS[i]).length, spec.id).toBeGreaterThan(0);
     });
+  });
+
+  it("have soft edges to their grooves: a corner has one colour, whichever face it belongs to", () => {
+    const coral = buildBrainCoral(BRAIN_CORALS[0], 0);
+    const colors = coral.attributes.color;
+    const seen = new Map<string, number>();
+    corners(coral).forEach((p, i) => {
+      const key = [p.x, p.y, p.z].map((v) => v.toFixed(3)).join();
+      const before = seen.get(key);
+      if (before !== undefined) expect(colors.getX(i)).toBeCloseTo(colors.getX(before), 3);
+      else seen.set(key, i);
+    });
+    // Between ridge and groove there are shades of both.
+    expect(new Set(Array.from({ length: colors.count }, (_, i) => colors.getX(i).toFixed(2))).size).toBeGreaterThan(5);
   });
 
   it("are grooved like a walnut: dark grooves sunk between pale ridges, all over", () => {

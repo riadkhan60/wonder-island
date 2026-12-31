@@ -308,6 +308,16 @@ export function planeShade(u: number, v: number): number {
   return dark;
 }
 
+/** The colour of it: a dark that suits grass, tarmac, sand and sea alike. */
+export const PLANE_SHADE = "#303a52";
+
+/**
+ * Whether she throws a shadow in the sun as well. In the air it would lie a
+ * long way from the soft one that shows where she is: there would be two of
+ * them, and only one of them true. On her wheels the two are one.
+ */
+export const throwsShadow = (place: Place): boolean => place.y - AIRFIELD_SKY.roads.support(place.x, place.z) < 0.5;
+
 /** The square it is drawn on, two metres across and face up, with the top of the picture of it towards her nose. */
 export const shadowSquare = (): THREE.BufferGeometry => new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2).rotateY(Math.PI);
 

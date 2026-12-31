@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { GRAIN_SIZE } from "./groundGrain";
-import { EDGE_REACH, grainTexture, newGround } from "./groundMaterial";
+import { BORDER, EDGE_REACH, grainTexture, newGround } from "./groundMaterial";
 import { PATH_HALF } from "../worlds/layers";
 
 function build(material: THREE.MeshLambertMaterial) {
@@ -44,5 +44,17 @@ describe("what the ground is drawn with", () => {
     expect((texture.image as { width: number }).width).toBe(GRAIN_SIZE);
     // One for all the islands: it is made once.
     expect(grainTexture()).toBe(texture);
+  });
+
+  it("gives the footpaths a border in the colour each island asks for, and none where it asks for none", () => {
+    const [snowy, bare] = [newGround({}, "#ffffff"), newGround()];
+    expect(build(snowy).uniforms.uBorder.value.toArray()).toEqual([1, 1, 1, BORDER]);
+    expect(build(bare).uniforms.uBorder.value.w).toBe(0);
+    expect(build(snowy).vertexShader).toContain("attribute vec4 trail;");
+    expect(build(snowy).fragmentShader).toBe(build(bare).fragmentShader);
+    expect(snowy.customProgramCacheKey()).toBe(bare.customProgramCacheKey());
+    // Wide enough to be seen as Milo stands on the path, and most of the path is path.
+    expect(BORDER).toBeGreaterThanOrEqual(0.18);
+    expect(BORDER).toBeLessThan(PATH_HALF / 4);
   });
 });

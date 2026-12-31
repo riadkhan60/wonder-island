@@ -19,6 +19,7 @@ import { Player } from "../characters/Player";
 import { BlobShadow } from "../effects/BlobShadow";
 import { Particles } from "../effects/Particles";
 import { spawnBurst } from "../effects/particleBus";
+import { hazeOf } from "../lib/haze";
 import { Crowd as Many } from "../lib/Crowd";
 import { FRAME } from "../lib/frameOrder";
 import { getBlobShadowMaterial } from "../lib/materials";
@@ -151,7 +152,7 @@ export function FieldScene({ stock }: { stock: ChapterStock }) {
   return (
     <SceneWorldProvider value={SCENE}>
       <color attach="background" args={[sky.horizon]} />
-      <fog attach="fog" args={[sky.fog, fogRange[0], fogRange[1]]} />
+      <fog attach="fog" args={[hazeOf(sky.horizon), fogRange[0], fogRange[1]]} />
       <Lights />
       <Sky />
       <Water />

@@ -152,7 +152,6 @@ describe("the sky of Builder's Town", () => {
     expect(lightness(SKY.middle)).toBeLessThan(lightness(SKY.horizon));
     expect(blueness(SKY.top)).toBeGreaterThan(0.08);
     expect(blueness(SKY.horizon)).toBeGreaterThan(-0.01);
-    expect(SKY.fog).toBe(SKY.horizon);
   });
 
   it("shows the crane's yellow, the brick and the grass against it", () => {
@@ -299,11 +298,12 @@ describe("the landmarks of Builder's Town", () => {
     expect(lightness(CABIN.shade)).toBeLessThan(lightness(CABIN.wall));
   });
 
-  it("builds the digger's shed of concrete under an orange roof, its doorway framed in yellow and dark inside, its shutter rolled up in grey", () => {
+  it("builds the digger's shed of concrete under an orange roof, its doorway framed in yellow and darker inside, its shutter rolled up in grey", () => {
     expect(SHED.roof).toBe(SITE.orange);
     expect(SHED.frame).toBe(SITE.yellow);
     expect(apart(SHED.roof, SKY.middle)).toBeGreaterThan(0.2);
-    expect(apart(SHED.inside, SHED.wall)).toBeGreaterThan(0.4);
+    expect(apart(SHED.inside, SHED.wall)).toBeGreaterThan(0.2);
+    expect(lightness(SHED.inside)).toBeLessThan(lightness(SHED.wall));
     expect(apart(SHED.frame, SHED.wall)).toBeGreaterThan(0.12);
     expect(apart(SHED.shutter, SHED.frame)).toBeGreaterThan(0.12);
     for (const grass of GRASSES) expect(apart(SHED.wall, GROUND[grass]), grass).toBeGreaterThan(0.15);

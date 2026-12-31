@@ -11,8 +11,6 @@ export const SKY = {
   middle: "#4cb9e8",
   horizon: "#2a8ed6",
   sun: "#f2feff",
-  // The same as the horizon, so far-off things melt into the blue.
-  fog: "#2a8ed6",
 } as const;
 
 export const LIGHT = {
@@ -30,6 +28,8 @@ export const GROUND = {
   sandDeep: "#ebdcc4",
   /** Trails of pink coral sand. */
   trail: "#ffbfae",
+  /** The border along them. */
+  pathBorder: "#ef9484",
   /** Soft shade round the foot of whatever stands on the sand. */
   shade: "#c6d0d2",
   /** The floor of the kelp forest, green with moss. */
@@ -173,7 +173,7 @@ export const FISH_PARTS = { belly: "#fff4dc", eye: "#2a2440", shine: "#eaf8ff" }
 export const RAY = { back: "#3d4f9a", spot: "#a9c2f4", belly: "#f3f6ff" } as const;
 
 /** The whale: blue-grey above, pale below, with grooves down its throat. */
-export const WHALE_SKIN = { back: "#476a9b", belly: "#e3eaf3", groove: "#b8c7db", eye: "#1f2540" } as const;
+export const WHALE_SKIN = { back: "#426495", belly: "#e3eaf3", groove: "#b8c7db", eye: "#1f2540" } as const;
 
 /** Bubbles: a bright rim round a faint middle, with a spot of shine. */
 export const BUBBLE = { rim: "#ffffff", fill: "#cdefff", shine: "#ffffff" } as const;

@@ -11,6 +11,7 @@ import { fbm2D } from "@/game/core/noise";
 import type { DriveSurface } from "@/game/logic/kart";
 import { pathsDistance, polylineDistance } from "../curves";
 import { slopeDegrees } from "../heights";
+import { streamCut } from "../streams";
 import { WORLD } from "./config";
 import { LEVEL_DISCS, PATHS, PAVED, POND, QUARRY, STREAM, STREET, STREETS, type LevelRect } from "./sites";
 
@@ -106,7 +107,7 @@ function groundHeight(x: number, z: number): number {
   if (coastT >= 1) {
     // The sea's bed, with the stream's channel running out over it: were it to end at the coast,
     // the bed would rise there like a wall, and throw a digger that comes down the stream into the air.
-    return channelled(Math.max(SEABED_MIN, SHELF_HEIGHT - (coastT - 1) * SEABED_FALLOFF), polylineDistance(STREAM.points, x, z));
+    return streamCut(Math.max(SEABED_MIN, SHELF_HEIGHT - (coastT - 1) * SEABED_FALLOFF), polylineDistance(STREAM.points, x, z), STREAM);
   }
 
   let h = BASE_HEIGHT;
@@ -129,16 +130,7 @@ function groundHeight(x: number, z: number): number {
 
   // The stream from the pond to the sea: a grassy bank sloping gently down to
   // the water's edge, then a channel too deep to wade.
-  const fromStream = polylineDistance(STREAM.points, x, z);
-  const bank = smoothstep(STREAM.halfWidth + STREAM.bank, STREAM.halfWidth, fromStream);
-  if (bank > 0) h = Math.min(h, lerp(h, WORLD.seaLevel, bank));
-  return channelled(h, fromStream);
-}
-
-/** Ground with the stream's channel cut into it, so far from the middle of the stream. Carving only ever lowers the ground. */
-function channelled(ground: number, fromStream: number): number {
-  const channel = smoothstep(STREAM.halfWidth, STREAM.halfWidth - 1, fromStream);
-  return channel > 0 ? Math.min(ground, lerp(ground, STREAM.bed, channel)) : ground;
+  return streamCut(h, polylineDistance(STREAM.points, x, z), STREAM);
 }
 
 /** Steepness of the ground in degrees (0 = flat). */

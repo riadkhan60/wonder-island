@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hazeOf } from "../../lib/haze";
 import { apart, blueness, lightness, strength } from "@/test/colours";
 import { FISH_TINTS } from "@/game/world/reef/life";
 import { FRIENDS } from "../../lib/palette";
@@ -82,8 +83,7 @@ describe("the water of Sparkle Reef", () => {
   });
 
   it("hides far-off things in the same blue the deep has", () => {
-    expect(SKY.fog).toBe(SKY.horizon);
-    expect(apart(SKY.fog, WATER.deep)).toBeLessThan(0.03);
+    expect(apart(hazeOf(SKY.horizon), WATER.deep)).toBeLessThan(0.03);
   });
 
   it("is light above, where the sun comes through, and deeper blue all round", () => {
@@ -242,7 +242,7 @@ describe("the sea life of Sparkle Reef", () => {
     expect(FISH.length).toBe(FISH_TINTS);
     for (let a = 0; a < FISH.length; a++) {
       for (let b = a + 1; b < FISH.length; b++) expect(apart(FISH[a], FISH[b]), `${FISH[a]} and ${FISH[b]}`).toBeGreaterThan(0.12);
-      for (const blue of [SKY.fog, SKY.middle, SKY.top, WATER.shallow]) expect(apart(FISH[a], blue), FISH[a]).toBeGreaterThan(0.2);
+      for (const blue of [hazeOf(SKY.horizon), SKY.middle, SKY.top, WATER.shallow]) expect(apart(FISH[a], blue), FISH[a]).toBeGreaterThan(0.2);
       expect(apart(FISH[a], FRIENDS.seafoal.body), FISH[a]).toBeGreaterThan(0.15);
     }
     // A pale belly and dark eyes, whatever the colour of the fish.
@@ -255,7 +255,7 @@ describe("the sea life of Sparkle Reef", () => {
       [RAY.back, RAY.belly],
       [WHALE_SKIN.back, WHALE_SKIN.belly],
     ]) {
-      expect(lightness(back)).toBeLessThan(lightness(SKY.fog) - 0.1);
+      expect(lightness(back)).toBeLessThan(lightness(hazeOf(SKY.horizon)) - 0.1);
       expect(lightness(belly)).toBeGreaterThan(lightness(SKY.top));
     }
     expect(apart(RAY.spot, RAY.back)).toBeGreaterThan(0.2);

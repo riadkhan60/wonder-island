@@ -35,6 +35,8 @@ import {
   Ridden,
   SEA,
   shadowSquare,
+  throwsShadow,
+  PLANE_SHADE,
   whirl,
   type Bearing,
 } from "./planeRide";
@@ -486,6 +488,20 @@ describe("the soft disc of a quick propeller", () => {
 });
 
 describe("her soft shadow", () => {
+  it("is the only one while she is in the air; on her wheels, anywhere she stands, she throws one in the sun as well", () => {
+    for (const { id: friend } of PARKED_PLANES) {
+      const stands = parkedPlace(friend);
+      expect(throwsShadow(stands), friend).toBe(true);
+      expect(throwsShadow({ ...stands, y: stands.y + 1 }), friend).toBe(false);
+    }
+  });
+
+  it("is dark and of no colour in particular", () => {
+    const { r, g, b } = new THREE.Color(PLANE_SHADE);
+    expect(Math.max(r, g, b)).toBeLessThan(0.1);
+    expect(g).toBeLessThanOrEqual(Math.max(r, b));
+  });
+
   it("lies right under her on whatever is there, turned as she is, and as wide as her wings", () => {
     for (const plane of [flying(0, 30, 0.6, 12), flying(-33, 90, 2, 9), flying(0, 125, 1, 8), standing(0, 22, 0.4), flying(-41, -17, 0, 30)]) {
       const at = drawn(plane);

@@ -948,7 +948,8 @@ export function buildFinishArch(): THREE.BufferGeometry {
   const tube = 0.38;
   const lift = 0.35;
   const arch = paintFaces(at(torus(span, tube, 28, 8, Math.PI), { p: [0, lift, 0], s: [1, 1.1, 1] }), (middle) => {
-    const angle = Math.atan2(middle.y - lift, middle.x);
+    // Undoing the stretch, or the seams between two colours would run along the slant of the faces, like teeth.
+    const angle = Math.atan2((middle.y - lift) / 1.1, middle.x);
     return GEM_RAINBOW[Math.min(6, Math.max(0, Math.floor((angle / Math.PI) * 7)))];
   });
   const parts = [arch];

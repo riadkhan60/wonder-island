@@ -9,8 +9,6 @@ export const SEA_LOOK: WorldLook = {
     middle: "#8cc9fa",
     horizon: "#d6eefc",
     sun: "#fff4d6",
-    // The horizon as the picture shows it, so that no line is seen where the sea ends.
-    fog: "#c8dfed",
   },
   // Below there is water, and no lawns: the undersides of the clouds are bluish from it.
   light: { ...AIRFIELD_LOOK.light, groundBounce: "#c4e6fb", bounceStrength: 2.3 },
@@ -37,8 +35,6 @@ export const PARTY_LOOK: WorldLook = {
     middle: "#f0a0ba",
     horizon: "#ffdc98",
     sun: "#fff0c8",
-    // The horizon as the picture shows it (see `WorldLook`).
-    fog: "#f0ce8b",
   },
   light: { sun: "#ffeed0", sunStrength: 2.5, skyBounce: "#ffecf4", groundBounce: "#ffeedc", bounceStrength: 2.05 },
   water: { shallow: "#a9c6ee", deep: "#6f84d6", foam: "#fff1dc" },

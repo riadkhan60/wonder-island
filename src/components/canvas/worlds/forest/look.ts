@@ -2,10 +2,13 @@
 import * as THREE from "three";
 import { lerp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
+import { waysTo } from "@/game/world/curves";
 import { WORLD } from "@/game/world/forest/config";
+import { PATHS } from "@/game/world/forest/sites";
+import { NPCS } from "@/game/world/forest/layout";
 import { getScenery } from "@/game/world/forest/scenery";
-import { coastRadius, pathDistance } from "@/game/world/forest/terrain";
-import { PATH_HALF, inLayers, low, wear } from "../layers";
+import { coastRadius } from "@/game/world/forest/terrain";
+import { inLayers, low, tread, wear } from "../layers";
 import type { WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -18,6 +21,9 @@ const wetSand = new THREE.Color(GROUND.wetSand);
 const riverBed = new THREE.Color(GROUND.riverBed);
 const seaBed = new THREE.Color(GROUND.seaBed);
 const shade = new THREE.Color(GROUND.shade);
+
+/** The paths, and a little way from them to everybody who stands beside one. */
+const WAYS = [...PATHS, ...waysTo(PATHS, NPCS)];
 
 const paintGround = inLayers((color, { x, z, height: h, steepness, shade: shadeAmount }, layers) => {
   // Meadow: patches of deeper and sunnier green.
@@ -35,7 +41,7 @@ const paintGround = inLayers((color, { x, z, height: h, steepness, shade: shadeA
   layers.grass = 1;
 
   // Sandy footpaths.
-  wear(layers, path, PATH_HALF - pathDistance(x, z));
+  tread(layers, path, WAYS, x, z);
 
   // Beaches are wide at the sea and narrow along the river.
   const coast = Math.hypot(x, z) / coastRadius(Math.atan2(z, x));
@@ -62,4 +68,5 @@ export const FOREST_LOOK: WorldLook = {
   // Soft shade under every tree: free at runtime, and it grounds the forest.
   shadeSpots: () => getScenery().trees.map((tree) => ({ x: tree.x, z: tree.z, radius: 1.9 * tree.scale })),
   paintGround,
+  pathBorder: GROUND.pathBorder,
 };

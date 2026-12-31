@@ -11,8 +11,6 @@ export const SKY = {
   middle: "#a9d6f5",
   horizon: "#eef5ee",
   sun: "#fff3cf",
-  // The same as the horizon, so the far sea melts into the sky.
-  fog: "#eef5ee",
 } as const;
 
 export const LIGHT = {
@@ -40,6 +38,8 @@ export const GROUND = {
   gravel: "#e2d2ae",
   /** Footpaths of beaten earth. */
   path: "#d9ba88",
+  /** The border along them. */
+  pathBorder: "#ac8757",
   /** Dark leafy earth under the ferns. */
   fern: "#6f8f4a",
   /** The muddy edge of the pond and the stream, and the pond's bed under its water. */

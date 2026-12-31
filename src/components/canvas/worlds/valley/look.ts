@@ -2,11 +2,13 @@
 import * as THREE from "three";
 import { lerp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
+import { waysTo } from "@/game/world/curves";
 import { WORLD } from "@/game/world/valley/config";
+import { NPCS } from "@/game/world/valley/layout";
 import { getScenery } from "@/game/world/valley/scenery";
-import { MOUNTAIN } from "@/game/world/valley/sites";
-import { coastRadius, mountainDistance, pathDistance } from "@/game/world/valley/terrain";
-import { PATH_HALF, inLayers, low, wear } from "../layers";
+import { MOUNTAIN, PATHS } from "@/game/world/valley/sites";
+import { coastRadius, mountainDistance } from "@/game/world/valley/terrain";
+import { inLayers, low, tread, wear } from "../layers";
 import type { ShadeSpot, WorldLook } from "../types";
 import { TREE_CROWN } from "./models";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
@@ -30,6 +32,9 @@ const shore = new THREE.Color();
 /** The valley floor is about this high; Bubble Mountain turns to bare rock some way above it. */
 const ROCK_FROM = 4.4;
 const ROCK_FULL = 6.3;
+
+/** The paths, and a little way from them to everybody who stands beside one. */
+const WAYS = [...PATHS, ...waysTo(PATHS, NPCS)];
 
 const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Lush grass, with deeper green patches and patches the sun has made bright.
@@ -61,7 +66,7 @@ const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, laye
   }
 
   // Sandy trails.
-  wear(layers, trail, PATH_HALF - pathDistance(x, z));
+  tread(layers, trail, WAYS, x, z);
 
   // The banks of the river and the lake are pebbly; down at the sea they turn to sand, and widen.
   const coast = Math.hypot(x, z) / coastRadius(Math.atan2(z, x));
@@ -96,5 +101,6 @@ export const VALLEY_LOOK: WorldLook = {
   blobShadow: "#2c5a3a",
   shadeSpots,
   paintGround,
+  pathBorder: GROUND.pathBorder,
   soil: { pebbles: 0.16 },
 };

@@ -6,6 +6,7 @@
  * knows about React; Props.tsx puts them into the world.
  */
 import * as THREE from "three";
+import { smoothstep } from "@/game/core/math";
 import { bridgeDeckHeight } from "@/game/world/props";
 import {
   ARCH,
@@ -656,7 +657,10 @@ export const SUB_SOLID: { body: { radius: number; halfLength: number; y: number 
 export function buildSubmarine(): THREE.BufferGeometry {
   const { radius: R, halfLength, y: Y } = SUB_BODY;
   const parts: THREE.BufferGeometry[] = [];
-  parts.push(paintFaces(at(capsule(R, halfLength * 2, 16, 5), { p: [0, Y, 0], r: [0, 0, Math.PI / 2] }), (m) => (m.y > Y - 0.35 ? SUB.body : SUB.bodyShade)));
+  parts.push(paintFaces(at(capsule(R, halfLength * 2, 16, 5), { p: [0, Y, 0], r: [0, 0, Math.PI / 2] }), (m) =>
+      // By the way round its length, along a row of its corners: by height alone the seam would have teeth.
+      Math.atan2(m.y - Y, Math.abs(m.z)) > -Math.PI / 8 ? SUB.body : SUB.bodyShade,
+    ));
   parts.push(part(cylinder(R + 0.02, R + 0.02, 0.26, 16, true), SUB.stripe, { p: [-0.8, Y, 0], r: [0, 0, Math.PI / 2] }));
   // The door: a round hatch standing out from the front, with a handle.
   const doorFace = SUB_DOOR.z + SUB_DOOR.depth / 2;
@@ -1226,6 +1230,8 @@ export function buildBrainCoral(spec: BrainCoralSpec, tint: number): THREE.Buffe
     n.multiplyScalar(1 - 0.22 * deep);
     positions.setXYZ(i, n.x, n.y, n.z);
   }
+  // How much of a groove each corner is, judged before the boulder is stretched to its size.
+  const depth = Array.from({ length: positions.count }, (_, i) => smoothstep(0.6, 0.25, Math.abs(wave(n.fromBufferAttribute(positions, i).normalize()))));
   // As tall as the layout says from just under the sand, and exactly as wide.
   let low = Infinity;
   let high = -Infinity;
@@ -1246,13 +1252,14 @@ export function buildBrainCoral(spec: BrainCoralSpec, tint: number): THREE.Buffe
   }
   geometry.computeVertexNormals();
   const ridge = BRAIN_TINTS[tint % BRAIN_TINTS.length];
-  const groove = `#${new THREE.Color(ridge).multiplyScalar(0.7).getHexString()}`;
-  // Which faces are grooves, judged where they were before the boulder was stretched to its size.
-  const unstretched = new THREE.Vector3();
-  return paintFaces(geometry, (m) => {
-    unstretched.set((m.x / spec.radius) * wide, low + ((m.y + SUNK) / (spec.height + SUNK)) * (high - low), (m.z / spec.radius) * wide).normalize();
-    return Math.abs(wave(unstretched)) < 0.42 ? groove : ridge;
-  });
+  // The corners are painted, not the faces: the grooves wind over the boulder with soft edges.
+  const coral = paint(geometry, ridge);
+  const { color } = coral.attributes;
+  for (let i = 0; i < color.count; i++) {
+    const share = depth[i] < 0.27 ? 1 : 1 - 0.38 * depth[i];
+    color.setXYZ(i, color.getX(i) * share, color.getY(i) * share, color.getZ(i) * share);
+  }
+  return coral;
 }
 
 // ---------------------------------------------------------------------------

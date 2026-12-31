@@ -9,11 +9,11 @@
 import * as THREE from "three";
 import { smoothstep } from "@/game/core/math";
 import { nearestOnRun, nearestOnWay, RUN_TRACK, runHalf, SHORT_TRACK } from "@/game/world/funfair/run";
-import { PATH_HALF, PATHS, START_ARCH } from "@/game/world/funfair/sites";
+import { HELTER_SITE, PATH_HALF, PATHS, START_ARCH } from "@/game/world/funfair/sites";
 import { bendAt, poseAt, wrapAlong, type Track } from "@/game/world/track";
 import type { Point2 } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import { Drape, wayPatches, type Corner, type Wash } from "../../lib/drape";
+import { Drape, roundness, wayPatches, type Corner, type Wash } from "../../lib/drape";
 import { EDGES, GROUND, LINING, SHORT_WAY } from "./palette";
 import { lanternLight } from "./pools";
 
@@ -187,6 +187,14 @@ function underRun(patch: readonly Corner[]): boolean {
   });
 }
 
+/** The round yard of sand the helter-skelter stands in: the path leads into it. */
+export const YARD = { x: HELTER_SITE.x, z: HELTER_SITE.z, radius: 5.4 } as const;
+/** The same as a patch to lay, reaching so far from its middle. */
+const yard = (reach: number): Corner[] => {
+  const corners = roundness(reach);
+  return Array.from({ length: corners }, (_, i): Corner => [YARD.x + Math.cos((i / corners) * Math.PI * 2) * reach, YARD.z + Math.sin((i / corners) * Math.PI * 2) * reach]);
+};
+
 /** The paths. The bands of all of them come first and the sand of all of them after, so that where two paths meet no band crosses the sand. */
 function layPaths(drape: Drape): void {
   const band = new THREE.Color(GROUND.pathEdge);
@@ -194,7 +202,9 @@ function layPaths(drape: Drape): void {
   const lit = new THREE.Color(GROUND.litPath);
   const wash: Wash = (out, x, z) => out.copy(sand).lerp(lit, lanternLight(x, z));
   for (const path of PATHS) for (const patch of pathPatches(path, PATH_HALF + PATH_BAND)) if (!underRun(patch)) drape.lay(patch, band, BAND_LIFT);
+  drape.lay(yard(YARD.radius + PATH_BAND), band, BAND_LIFT);
   for (const path of PATHS) for (const patch of pathPatches(path, PATH_HALF)) if (!underRun(patch)) drape.lay(patch, wash, SAND_LIFT);
+  drape.lay(yard(YARD.radius), wash, SAND_LIFT);
 }
 
 /** All the paint on the ground, in one piece, ready for the roads' material. */

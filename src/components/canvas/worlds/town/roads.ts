@@ -188,10 +188,13 @@ function tidy(corners: Point[]): Point[] {
   return list.length >= 3 ? list : [];
 }
 
-/** The part of a patch on one side of the line through two corners of a stop: inside the stop when `sense` is 1, outside it when -1. */
-function halve(corners: readonly Point[], p: Point, q: Point, sense: number): Point[] {
+/** How far two pieces of tarmac reach over one another where they meet: with only a shared edge, what lies under them shines through in a row of dots. */
+const LAP = 0.02;
+
+/** The part of a patch on one side of the line through two corners of a stop, or up to `more` past it: inside the stop when `sense` is 1, outside it when -1. */
+function halve(corners: readonly Point[], p: Point, q: Point, sense: number, more = 0): Point[] {
   const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
-  const side = (corner: Point) => (sense * upward(p, q, corner)) / length;
+  const side = (corner: Point) => (sense * upward(p, q, corner)) / length + more;
   const kept: Point[] = [];
   for (let i = 0; i < corners.length; i++) {
     const a = corners[i];
@@ -219,7 +222,7 @@ function cutOut(corners: Point[], s: Stop): Point[][] {
     const q = s.corners[(i + 1) % s.corners.length];
     const beyond = halve(rest, p, q, -1);
     if (beyond.length >= 3) left.push(beyond);
-    rest = halve(rest, p, q, 1);
+    rest = halve(rest, p, q, 1, LAP);
   }
   return left;
 }
@@ -255,8 +258,8 @@ const ROUND_STEP = (Math.PI * 2) / ROUND;
 /** How close together the spots are where a mark is tried along a street, and round a corner. */
 const STEP = 0.05;
 const ROUND_TRIES = 1440;
-/** A mark shorter than this is left out. */
-const SHORTEST = 0.05;
+/** A mark shorter than this is left out: it would lie about loose, like a scrap of paper. */
+const SHORTEST = 0.3;
 /** The slack allowed when two distances ought to be the same. */
 const HAIR = 1e-6;
 

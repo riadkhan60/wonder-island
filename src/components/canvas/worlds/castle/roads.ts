@@ -15,7 +15,7 @@ import { lerp, smoothstep } from "@/game/core/math";
 import { createRng } from "@/game/core/rng";
 import { WORLD } from "@/game/world/castle/config";
 import { WELL } from "@/game/world/castle/layout";
-import { BROOKS, type BrookLine, COURSE_HALF, HALL_SITE, LIBRARY_SITE, PATHS } from "@/game/world/castle/sites";
+import { BROOKS, type BrookLine, COURSE_HALF, HALL_SITE, HILL, LIBRARY_SITE, PATHS } from "@/game/world/castle/sites";
 import { BASE_HEIGHT, COURSE, COURSE_LAP, brookDistance, courseDistance, moatDistance } from "@/game/world/castle/terrain";
 import { poseAt } from "@/game/world/track";
 import type { Point2 } from "@/game/world/types";
@@ -34,6 +34,17 @@ type Flat = readonly Point2[];
 const ground = () => getWorld("castle");
 const CELL = WORLD.size / WORLD.segments;
 const EDGE = WORLD.size / 2;
+
+/** Where two of the paths go on to when they are laid: up to the steps of the great hall, and in under the edge of the library's floor. */
+const LEADS_ON: Partial<Record<number, Point2>> = {
+  4: { x: HALL_SITE.x, z: HALL_SITE.z + HALL_SITE.halfZ - 0.1 },
+  6: { x: LIBRARY_SITE.x, z: LIBRARY_SITE.z + LIBRARY_SITE.radius - 0.7 },
+};
+/** The paths as they are laid. */
+export const LAID: readonly Flat[] = PATHS.map((line, order) => {
+  const on = LEADS_ON[order];
+  return on ? [...line, on] : line;
+});
 
 /** What is left of a flat shape with straight sides, and no dent in it, on one side of a line: where `x * nx + z * nz` is at least `from`. */
 function keep(shape: Flat, nx: number, nz: number, from: number): Point2[] {
@@ -294,12 +305,15 @@ function layLibrary(brush: Brush): void {
   layRings(brush, at, [[0, 2.24, 16]], [PAVING.rug], 0, LIFT.rug);
 }
 
-/** Every path, the paving round the well, and the two floors. */
+/** Every path, the paving round the well and on top of the hill, and the two floors. */
 export function buildPaths(): THREE.BufferGeometry {
   const brush = new Brush();
-  PATHS.forEach((line, order) => layPath(brush, line, order, LEVELS[order] * UNDER));
+  LAID.forEach((line, order) => layPath(brush, line, order, LEVELS[order] * UNDER));
   layRings(brush, WELL, [[1.1, 4.3, 24]], [PAVING.bed], 0, LIFT.bed - WELL_LEVEL * UNDER);
   layRings(brush, WELL, [[1.2, 2.2, 10], [2.2, 3.2, 16], [3.2, 4.2, 22]], PAVING.stones, PATH.joint, LIFT.stone - WELL_LEVEL * UNDER);
+  // The way up Orchard Hill ends in a small round place on the top of it.
+  layRings(brush, HILL, [[0, 2.36, 14]], [PAVING.bed], 0, LIFT.bed + UNDER);
+  layRings(brush, HILL, [[0, 1.1, 6], [1.1, 2.24, 13]], PAVING.stones, PATH.joint, LIFT.stone + UNDER);
   layHall(brush);
   layLibrary(brush);
   return brush.build();

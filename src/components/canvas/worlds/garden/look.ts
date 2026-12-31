@@ -2,12 +2,13 @@
 import * as THREE from "three";
 import { clamp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
+import { waysTo } from "@/game/world/curves";
 import { WORLD } from "@/game/world/garden/config";
-import { APPLE, HOME, LEAF_HOUSE, POT_HOUSES, WATERING_CAN } from "@/game/world/garden/layout";
+import { APPLE, HOME, LEAF_HOUSE, NPCS, POT_HOUSES, WATERING_CAN } from "@/game/world/garden/layout";
 import { FLOWER_SIZE, getScenery } from "@/game/world/garden/scenery";
-import { CAKE_TABLE, DRUM, HILL, ISLET, PAINTING, PATCH, PATH_HALF_WIDTH } from "@/game/world/garden/sites";
-import { coastRadius, pathDistance } from "@/game/world/garden/terrain";
-import { inLayers, low, wear } from "../layers";
+import { CAKE_TABLE, DRUM, HILL, ISLET, PAINTING, PATCH, PATHS, PATH_HALF_WIDTH } from "@/game/world/garden/sites";
+import { coastRadius } from "@/game/world/garden/terrain";
+import { inLayers, low, tread, wear } from "../layers";
 import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -37,6 +38,9 @@ function insidePatch(x: number, z: number): number {
   return deep > 0 ? deep : -Math.hypot(Math.max(west - x, 0, x - east), Math.max(north - z, 0, z - south));
 }
 
+/** The paths, and a little way from them to everybody who stands beside one. */
+const WAYS = [...PATHS, ...waysTo(PATHS, NPCS)];
+
 const paintGround = inLayers((color, { x, z, height: h, shade }, layers) => {
   // Grass, in soft patches of two greens.
   const patch = fbm2D(x * 0.06 + 2, z * 0.06 - 9, WORLD.seed + 9, 2);
@@ -56,7 +60,7 @@ const paintGround = inLayers((color, { x, z, height: h, shade }, layers) => {
   color.lerp(soilLight, trodden * 0.5);
 
   // The sandy bed of the paving stones.
-  wear(layers, path, PATH_HALF_WIDTH - pathDistance(x, z));
+  tread(layers, path, WAYS, x, z, Infinity, PATH_HALF_WIDTH);
 
   // The dug earth of the vegetable patch.
   const dug = fbm2D(x * 0.3 - 3, z * 0.3 + 7, WORLD.seed + 31, 2);
@@ -91,4 +95,5 @@ export const GARDEN_LOOK: WorldLook = {
   blobShadow: "#2c4a3a",
   shadeSpots,
   paintGround,
+  pathBorder: GROUND.pathBorder,
 };

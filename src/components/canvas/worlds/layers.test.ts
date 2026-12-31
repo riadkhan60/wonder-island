@@ -1,13 +1,13 @@
 /** The two layers the ground of an island is painted in: what grows on top, and what shows where that is worn away. */
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { inLayers, low, wear } from "./layers";
+import { PATH_HALF, inLayers, low, tread, wear } from "./layers";
 import type { GroundLayers, GroundSample } from "./types";
 
 const grass = new THREE.Color("#5fc45a");
 const earth = new THREE.Color("#c99a62");
 const sand = new THREE.Color("#f2dfae");
-const layers = (): GroundLayers => ({ under: new THREE.Color(), inside: 0, grass: 0 });
+const layers = (): GroundLayers => ({ under: new THREE.Color(), inside: 0, trail: 0, across: { x: 0, z: 0 }, alone: 0, grass: 0 });
 const at = (x: number, height = 2): GroundSample => ({ x, z: 0, height, steepness: 0, shade: 0 });
 
 /** A lawn with a path along x = 0, a metre wide on either side of its middle, and a beach where it lies lower than 1. */
@@ -90,5 +90,33 @@ describe("a ground in two layers", () => {
     // It takes a few hands' breadths, and is no hard line.
     expect(sandy(0.4)).toBeGreaterThan(0.2);
     expect(sandy(0.6)).toBeLessThan(0.8);
+  });
+
+  /** One path from south to north. */
+  const NORTH = [[{ x: 0, z: 20 }, { x: 0, z: -20 }]];
+
+  it("knows where a point lies from the middle of its path, in halves of the path's width, and ends a path where it is told to", () => {
+    const into = layers();
+    tread(into, earth, NORTH, 1.7, 3, 9, 1.7);
+    expect([into.across.x, into.across.z]).toEqual([PATH_HALF, 0]);
+    expect(into.trail).toBeCloseTo(0, 9);
+    tread(into, earth, NORTH, 0, 3, 0.4);
+    expect(into.trail).toBe(0.4);
+  });
+
+  it("keeps a footpath apart from all else that is worn away, for it alone has a border", () => {
+    const crossing = inLayers((_, { x, height }, own) => {
+      tread(own, earth, NORTH, x, 0, 9, 1);
+      wear(own, sand, low(1, height));
+    });
+    const into = layers();
+    crossing(new THREE.Color(), at(0.4), into);
+    expect(into.trail).toBeCloseTo(0.6, 6);
+    expect(into.inside).toBeCloseTo(0.6, 6);
+    expect(into.under.equals(earth)).toBe(true);
+    // Down on the beach the ground is worn away as well, and yet that is no path.
+    crossing(new THREE.Color(), at(5, 0), into);
+    expect(into.inside).toBeCloseTo(4, 6);
+    expect(into.trail).toBeCloseTo(-4, 6);
   });
 });

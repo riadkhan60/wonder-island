@@ -18,6 +18,7 @@ import { lessMotion } from "../camera/CameraRig";
 import { Milo } from "../characters/Milo";
 import { Particles } from "../effects/Particles";
 import { spawnBurst } from "../effects/particleBus";
+import { hazeOf } from "../lib/haze";
 import { DETAIL_TOLERANCE, sightScale } from "../lib/detail";
 import { FRAME } from "../lib/frameOrder";
 import { sharedUniforms, softMaterial } from "../lib/materials";
@@ -178,7 +179,7 @@ export function SeaScene({ stock }: { stock: ChapterStock }) {
   return (
     <SceneWorldProvider value={SCENE}>
       <color attach="background" args={[sky.horizon]} />
-      <fog attach="fog" args={[sky.fog, fogRange[0], fogRange[1]]} />
+      <fog attach="fog" args={[hazeOf(sky.horizon), fogRange[0], fogRange[1]]} />
       <Lights shadows={false} />
       <Sky />
       <SeaBed />

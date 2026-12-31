@@ -95,9 +95,17 @@ const LAYERS = [
 /** How many metres of ground there are to a pixel where single blossoms begin to run together, and where nothing is left of them. */
 const FAR = { from: 0.045, to: 0.15 } as const;
 
+/** Farther off they are drawn as tufts, in two layers too: so many metres apart, and which way they lie. */
+const TUFTS = [
+  { apart: 0.83, turn: 0.54, salt: 91 },
+  { apart: 0.66, turn: 1.43, salt: 23 },
+] as const;
+/** Each tuft has the colour of a spot up to so many metres off: by a wave that a whole patch follows, and by chance. */
+const DRIFT = { near: 0.9, wide: 0.5 } as const;
+
 export const groundMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
 groundMaterial.name = "field-ground";
-groundMaterial.customProgramCacheKey = () => "field-ground-3";
+groundMaterial.customProgramCacheKey = () => "field-ground-5";
 groundMaterial.onBeforeCompile = (shader) => {
   shareFlowers(shader);
   shader.vertexShader = shader.vertexShader
@@ -122,6 +130,21 @@ groundMaterial.onBeforeCompile = (shader) => {
 
       vec3 chanceOf( vec2 id ) {
         return fract( sin( vec3( dot( id, vec2( 27.17, 61.73 ) ), dot( id, vec2( 49.51, 33.31 ) ), dot( id, vec2( 71.93, 18.47 ) ) ) ) * 4375.85 );
+      }
+
+      /**
+       * One layer of tufts, laid over a colour. Each asks for its flowers at a spot of its own a little way off, so that
+       * neither the squares they open in nor those of the picture show a straight edge.
+       */
+      vec3 tufts( vec3 under, vec2 at, float wide, vec2 along, float many, float salt, float wind ) {
+        vec2 square = vec2( dot( at, along ), dot( at, vec2( -along.y, along.x ) ) ) * many;
+        vec3 chance = chanceOf( floor( square ) + salt );
+        vec2 drift = ${real(DRIFT.near)} * ( chance.xy - 0.5 ) + ${real(DRIFT.wide)} * vec2( sin( at.y * 1.3 + 1.7 * sin( at.x * 0.7 ) ), sin( at.x * 1.1 + 1.9 * sin( at.y * 0.8 ) ) );
+        vec4 flowers = flowersAt( at + drift );
+        float full = 1.0 - smoothstep( 0.24, 0.42, length( fract( square ) - 0.5 - 0.34 * ( chance.yz - 0.5 ) ) );
+        // Where a whole tuft is smaller than a pixel, all of them run together.
+        full = mix( 0.16 + 0.8 * full, 0.6, smoothstep( 0.2, 0.55, wide ) );
+        return mix( under, flowers.rgb * ( 0.98 + 0.12 * ( chance.x - 0.5 ) + 0.025 * wind ), max( 0.0, flowers.a ) * full );
       }
 
       /** One layer of blossoms and buds, laid over a colour. A pixel is so many metres wide. */
@@ -177,7 +200,9 @@ groundMaterial.onBeforeCompile = (shader) => {
           vec3 sand = mix( ${SAND_DRY}, ${SAND_WET}, smoothstep( 0.16, -0.02, vFieldAt.y ) ) * ( 1.0 + 0.03 * dab );
           grass = mix( grass, sand, smoothstep( ${real(BEACH - 0.004)}, ${real(BEACH + 0.004)}, far / coast + 0.004 * sin( way * 61.0 ) + 0.002 * sin( way * 143.0 ) ) * smoothstep( -0.62, -0.5, vFieldAt.y ) );
         }
-        vec3 afar = mix( grass, flowers.rgb * ( 0.98 + 0.09 * dab + 0.025 * wind ), open * 0.92 );
+        // Afar the flowers stand in tufts, with green between them, in two layers as well: one alone lies there like a net.
+        vec3 afar = grass;
+${TUFTS.map(({ apart, turn, salt }) => `        afar = tufts( afar, at, wide, vec2( ${Math.cos(turn).toFixed(5)}, ${Math.sin(turn).toFixed(5)} ), ${real(1 / apart)}, ${real(salt)}, wind );`).join("\n")}
         float apart_ = 1.0 - smoothstep( ${real(FAR.from)}, ${real(FAR.to)}, wide );
         if ( apart_ > 0.0 ) {
           // Between the blossoms there are leaves.

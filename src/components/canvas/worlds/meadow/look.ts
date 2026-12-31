@@ -2,10 +2,13 @@
 import * as THREE from "three";
 import { lerp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
+import { waysTo } from "@/game/world/curves";
 import { WORLD } from "@/game/world/meadow/config";
+import { PATHS } from "@/game/world/meadow/sites";
+import { NPCS } from "@/game/world/meadow/layout";
 import { getScenery } from "@/game/world/meadow/scenery";
-import { coastRadius, pathDistance } from "@/game/world/meadow/terrain";
-import { PATH_HALF, inLayers, low, wear } from "../layers";
+import { coastRadius } from "@/game/world/meadow/terrain";
+import { inLayers, low, tread, wear } from "../layers";
 import type { ShadeSpot, WorldLook } from "../types";
 import { APPLE_CROWN, MAPLE_CROWN } from "./models";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
@@ -22,6 +25,9 @@ const brookBed = new THREE.Color(GROUND.brookBed);
 const seaBed = new THREE.Color(GROUND.seaBed);
 const shore = new THREE.Color();
 
+/** The paths, and a little way from them to everybody who stands beside one. */
+const WAYS = [...PATHS, ...waysTo(PATHS, NPCS)];
+
 const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Meadow: patches of deeper green, and patches the late sun has turned to gold.
   const patch = fbm2D(x * 0.07 + 11, z * 0.07 + 3, WORLD.seed + 9, 2);
@@ -37,7 +43,7 @@ const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, laye
   layers.grass = 1;
 
   // Trails of trodden earth.
-  wear(layers, trail, PATH_HALF - pathDistance(x, z));
+  tread(layers, trail, WAYS, x, z);
 
   // The banks of the brook and the pond are pebbly; down at the sea they turn to sand, and widen.
   const coast = Math.hypot(x, z) / coastRadius(Math.atan2(z, x));
@@ -74,4 +80,5 @@ export const MEADOW_LOOK: WorldLook = {
   blobShadow: "#6b5a2a",
   shadeSpots,
   paintGround,
+  pathBorder: GROUND.pathBorder,
 };

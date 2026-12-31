@@ -236,17 +236,23 @@ describe("the site hut, the digger's shed and Bea's lodge", () => {
     expect(paintedIn(hut, CABIN.window).length).toBeGreaterThan(0);
   });
 
-  it("opens the digger's shed onto its bay, its doorway wide and tall enough for the digger, dark inside under a rolled-up shutter", () => {
+  it("opens the digger's shed onto its bay, its doorway wide and tall enough for the digger, with a room behind it under a rolled-up shutter", () => {
     const shed = buildShed();
     expect(reach(corners(shed))).toBeLessThanOrEqual(DIGGER_SHED.radius);
-    const inside = paintedIn(shed, SHED.inside);
+    const inside = paintedIn(shed, SHED.inside).filter((p) => Math.abs(p.x) <= SHED_SIZE.door.half + 0.01 && p.y <= SHED_SIZE.door.height + 0.01);
     const box = bounds(inside);
     expect(box.max.x - box.min.x).toBeGreaterThanOrEqual(2 * SHED_SIZE.door.half - 0.05);
     expect(box.max.y).toBeGreaterThanOrEqual(SHED_SIZE.door.height - 0.05);
     expect(SHED_SIZE.door.half).toBeGreaterThanOrEqual(1.6);
     expect(SHED_SIZE.door.height).toBeGreaterThanOrEqual(2.6);
     // The doorway is in the front of the shed, which looks out over the bay where the digger waits.
-    expect(box.min.z).toBeGreaterThan(0);
+    expect(box.max.z).toBeGreaterThan(SHED_SIZE.halfDepth - 0.1);
+    // It is a room and not a black hole: it goes back a long way, and there is something in it, clear of the walls.
+    expect(box.max.z - box.min.z).toBeGreaterThan(3);
+    for (const thing of [SHED.shelf, SHED.bucket]) {
+      const there = paintedIn(shed, thing).filter((p) => p.y < SHED_SIZE.door.height && Math.abs(p.x) < SHED_SIZE.door.half && p.z < SHED_SIZE.halfDepth - 0.1);
+      expect(there.length, thing).toBeGreaterThan(0);
+    }
     // The shutter is rolled up over the doorway.
     const shutter = paintedIn(shed, SHED.shutter);
     expect(Math.min(...shutter.map((p) => p.y))).toBeGreaterThanOrEqual(SHED_SIZE.door.height - 0.05);

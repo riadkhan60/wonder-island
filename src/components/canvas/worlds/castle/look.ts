@@ -26,6 +26,9 @@ export function bankShare(x: number, z: number): number {
   return smoothstep(BANK.level + 0.6, 0.5, moatDistance(x, z));
 }
 
+/** Mud shows from this near the edge of the moat on down: half a step of it, and the water begins. */
+const MUD = 1;
+
 /** The shore of the park, as shares of the way out to the edge of the island: where the grass begins to turn to sand and where it has, then the same for wet sand, and for the bed of the sea. */
 const SHORE = { sand: [0.872, 0.93], wet: [0.932, 0.972], bed: [0.962, 1.03] } as const;
 
@@ -52,11 +55,11 @@ const paintGround = inLayers((color, { x, z, steepness, shade }, layers) => {
   color.lerp(colour.grassShade, Math.min(1, shade * 1.7));
   layers.grass = 1;
 
-  // Down to the moat: rushes, then mud, then the bed. The brooks have the same banks.
+  // Down to the moat: green rushes, a hand of mud, then the bed. The brooks have the same banks.
   const moat = moatDistance(x, z);
   const brook = within ? Infinity : brookDistance(x, z);
-  wear(layers, colour.bank, Math.max((bankShare(x, z) - 0.5) * BANK.level, 2.7 - brook));
-  layers.under.lerp(colour.mud, Math.max(smoothstep(1, -0.8, moat), smoothstep(2, 0.6, brook)));
+  color.lerp(colour.bank, Math.max(bankShare(x, z), smoothstep(3.2, 2.2, brook)));
+  wear(layers, colour.mud, Math.max(MUD - moat, 1.9 - brook));
   layers.under.lerp(colour.moatBed, smoothstep(-0.6, -3, moat));
 
   // And down to the sea: sand, wet sand and the sea bed.

@@ -16,6 +16,7 @@ import {
   POOL_STONES,
   PUP_BEDS,
   WARM_POOL,
+  SKY_POOL_WATER,
 } from "@/game/world/jungle/layout";
 import { BUSH_SIZE, getScenery, TREE_SIZE, TREE_TRUNK, type TreeKind } from "@/game/world/jungle/scenery";
 import { PATHS } from "@/game/world/jungle/sites";
@@ -25,7 +26,11 @@ import {
   buildBigFlower,
   buildBush,
   buildCliffFace,
+  buildFallsRock,
   buildFallsSheet,
+  buildRestingStones,
+  buildSkyPool,
+  restingPlaces,
   buildFern,
   buildFlower,
   buildHut,
@@ -559,5 +564,48 @@ describe("the rock face under the waterfall", () => {
       const normal = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
       expect(normal.y).toBeGreaterThan(0.2);
     }
+  });
+});
+
+describe("where the waterfall begins and ends", () => {
+  it("lets no rock come up through the falling water", () => {
+    // The water is drawn 15 cm above the curve it follows.
+    for (const p of corners(buildCliffFace())) {
+      if (Math.abs(p.x - FALLS.x) > FALLS.width / 2 || p.z < FALLS.z) continue;
+      expect(p.y, `${p.x}, ${p.z}`).toBeLessThan(fallsHeight(p.z) + 0.12);
+    }
+  });
+
+  it("has a pool on the plateau with an uneven rim of foam and deep water in the middle, in its basin and no wider", () => {
+    const pool = buildSkyPool();
+    const { position, color } = pool.attributes;
+    const far = Array.from({ length: position.count }, (_, i) => Math.hypot(position.getX(i), position.getZ(i)));
+    const rim = far.filter((f) => f > SKY_POOL_WATER.radius * 0.88);
+    expect(Math.max(...far)).toBeLessThanOrEqual(SKY_POOL_WATER.radius);
+    expect(Math.max(...rim) - Math.min(...rim)).toBeGreaterThan(0.15);
+    const light = (i: number) => color.getX(i) + color.getY(i) + color.getZ(i);
+    expect(light(far.indexOf(Math.max(...far)))).toBeGreaterThan(light(far.indexOf(Math.min(...far))) + 0.8);
+    const normals = pool.attributes.normal;
+    for (let i = 0; i < normals.count; i++) expect(normals.getY(i)).toBeGreaterThan(0.99);
+    // And every face looks up: seen from above, a face the other way round is not there at all.
+    const at = corners(pool.toNonIndexed());
+    for (let i = 0; i < at.length; i += 3) expect(at[i + 1].clone().sub(at[i]).cross(at[i + 2].clone().sub(at[i])).y).toBeGreaterThan(0);
+    expect(triangles(pool)).toBeLessThan(200);
+  });
+
+  it("lays stones round that pool but not in the stream, and along the foot of the rock but not on the trail", () => {
+    const places = restingPlaces();
+    const byPool = places.filter((p) => Math.hypot(p.x - SKY_POOL_WATER.x, p.z - SKY_POOL_WATER.z) < SKY_POOL_WATER.radius + 1);
+    expect(byPool.length).toBeGreaterThanOrEqual(8);
+    for (const p of byPool) expect(p.z < SKY_POOL_WATER.z || Math.abs(p.x - FALLS.x) > 2).toBe(true);
+    const byRock = places.filter((p) => !byPool.includes(p));
+    expect(byRock.length).toBeGreaterThanOrEqual(6);
+    for (const p of byRock) {
+      expect(pathDistance(p.x, p.z)).toBeGreaterThan(1.8);
+      expect(Math.abs(p.x - FALLS.x)).toBeGreaterThan(FALLS.width / 2 + 0.5);
+    }
+    expect(triangles(buildRestingStones())).toBeLessThan(600);
+    // They are drawn with the ledges, in one piece.
+    expect(triangles(buildFallsRock())).toBe(triangles(buildCliffFace()) + triangles(buildRestingStones()));
   });
 });

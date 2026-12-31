@@ -2,12 +2,13 @@
 import * as THREE from "three";
 import { lerp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
+import { waysTo } from "@/game/world/curves";
 import { WORLD } from "@/game/world/savanna/config";
-import { BAOBAB, TERMITE_TOWERS } from "@/game/world/savanna/layout";
+import { BAOBAB, NPCS, TERMITE_TOWERS } from "@/game/world/savanna/layout";
 import { getScenery } from "@/game/world/savanna/scenery";
-import { LAKE, RIVER, TABLE_ROCK } from "@/game/world/savanna/sites";
-import { coastRadius, lakeDistance, pathDistance, riverDistance, rockDistance, rockRise } from "@/game/world/savanna/terrain";
-import { PATH_HALF, inLayers, low, wear } from "../layers";
+import { LAKE, PATHS, RIVER, TABLE_ROCK } from "@/game/world/savanna/sites";
+import { coastRadius, lakeDistance, riverDistance, rockDistance, rockRise } from "@/game/world/savanna/terrain";
+import { inLayers, low, tread, wear } from "../layers";
 import type { ShadeSpot, WorldLook } from "../types";
 import { TREE_CROWN } from "./models";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
@@ -39,6 +40,9 @@ const TOWERS = {
   x: TERMITE_TOWERS.reduce((sum, tower) => sum + tower.x, 0) / TERMITE_TOWERS.length,
   z: TERMITE_TOWERS.reduce((sum, tower) => sum + tower.z, 0) / TERMITE_TOWERS.length,
 };
+
+/** The paths, and a little way from them to everybody who stands beside one. */
+const WAYS = [...PATHS, ...waysTo(PATHS, NPCS)];
 
 const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Golden grass, with deeper patches and patches the sun has bleached pale.
@@ -77,7 +81,7 @@ const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, laye
 
   // Trails of trodden red earth; up on the rock they are worn pale.
   path.copy(trail).lerp(rockTop, bare * 0.7);
-  wear(layers, path, PATH_HALF - pathDistance(x, z));
+  tread(layers, path, WAYS, x, z);
 
   // The banks of the river and the watering hole are sandy; down at the sea they turn to beach, and widen.
   const coast = Math.hypot(x, z) / coastRadius(Math.atan2(z, x));
@@ -115,5 +119,6 @@ export const SAVANNA_LOOK: WorldLook = {
   blobShadow: "#6a5426",
   shadeSpots,
   paintGround,
+  pathBorder: GROUND.pathBorder,
   soil: { pebbles: 0.16 },
 };

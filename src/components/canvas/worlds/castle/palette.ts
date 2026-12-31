@@ -10,8 +10,6 @@ export const SKY = {
   middle: "#b4d4ea",
   horizon: "#fdebc8",
   sun: "#ffe19a",
-  // The same as the horizon, so the far trees melt into the light.
-  fog: "#fdebc8",
 } as const;
 
 export const LIGHT = {
@@ -36,7 +34,7 @@ export const GROUND = {
   /** Dug soil in the kitchen garden. */
   soil: "#94694a",
   /** The banks of the moat and the brooks: rushes, then mud, then the green bed. */
-  bank: "#85a258",
+  bank: "#7aa552",
   mud: "#a18b61",
   moatBed: "#4b8a78",
   /** The shore. */

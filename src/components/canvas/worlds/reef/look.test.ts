@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { pathsDistance, waysTo } from "@/game/world/curves";
 import {
   ANCHOR,
   ARCH_PILLARS,
@@ -11,6 +12,7 @@ import {
   GIANT_CLAM,
   HELMET,
   HOME,
+  NPCS,
   SEAHORSES,
   SHIP,
   TABLE_CORALS,
@@ -44,11 +46,15 @@ function everywhere(): { x: number; z: number }[] {
   return points;
 }
 
+/** The little ways that lead from a trail to a friend beside it. */
+const LITTLE_WAYS = waysTo(PATHS, NPCS);
+
 /** Open sand: well inside the reef, away from the trails, the ridge and the kelp forest. */
 const openSand = everywhere().filter(
   ({ x, z }) =>
     Math.hypot(x, z) < coastRadius(Math.atan2(z, x)) * 0.72 &&
     pathDistance(x, z) > 4 &&
+    pathsDistance(LITTLE_WAYS, x, z) > 4 &&
     ridgeDistance(x, z) > RIDGE.footWidth + 2 &&
     fromForest(x, z) > KELP_FOREST.radius + 6,
 );
@@ -187,7 +193,7 @@ describe("the paint on the floor of Sparkle Reef", () => {
     for (const station of Object.values(STATIONS)) {
       for (const [dx, dz] of [[2.5, 2.5], [-2.5, 2], [2, -2.5], [-2.5, -2.5]]) {
         const at = { x: station.x + dx, z: station.z + dz };
-        if (pathDistance(at.x, at.z) < 3) continue;
+        if (pathDistance(at.x, at.z) < 3 || pathsDistance(LITTLE_WAYS, at.x, at.z) < 3) continue;
         expect(lightness(painted(at.x, at.z)), `${station.id} at ${at.x}, ${at.z}`).toBeGreaterThan(0.88);
         expect(apart(painted(at.x, at.z), GROUND.sand), `${station.id} at ${at.x}, ${at.z}`).toBeLessThan(0.06);
         checked += 1;

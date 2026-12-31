@@ -11,8 +11,6 @@ export const SKY = {
   middle: "#2a2d7c",
   horizon: "#6a5cc0",
   sun: "#fff2c4",
-  // The same as the horizon, so the far sea of stars melts into the sky.
-  fog: "#6a5cc0",
 } as const;
 
 export const LIGHT = {
@@ -35,6 +33,8 @@ export const GROUND = {
   crest: "#ecedf9",
   /** Trails of trodden dust, sprinkled with stardust. */
   trail: "#f2e3ae",
+  /** The border along them. */
+  pathBorder: "#d6ae62",
   /** The shore, where the dust runs down into the sea of stars... */
   shore: "#a79fdc",
   wetShore: "#8177c9",

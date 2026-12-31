@@ -20,6 +20,12 @@ export interface GroundLayers {
   under: THREE.Color;
   /** How many metres a point is inside the edge of that; less than nothing outside of it. */
   inside: number;
+  /** The same for footpaths alone. */
+  trail: number;
+  /** The way to a point from the middle of the nearest of them, where that is `PATH_HALF` long at the edge of the path. */
+  across: { x: number; z: number };
+  /** How far that way may be trusted, from 0 to 1: not at all in a fork, where from one corner of the ground to the next it leads from another path. */
+  alone: number;
   /** How much of the top is grass, from 0 to 1. Grass is drawn with blades, and all else as bare soil. */
   grass: number;
 }
@@ -45,15 +51,9 @@ export interface WorldLook {
   sky: {
     top: string;
     middle: string;
+    /** Where the sky meets the sea. The haze takes its colour from this (see lib/haze.ts). */
     horizon: string;
     sun: string;
-    /**
-     * The same as the horizon, so the far sea melts into the sky. The tone
-     * curve dims the sky a little and leaves the haze as it is: where the
-     * line between them is plain to see, as from a plane, this is the horizon
-     * as the picture shows it.
-     */
-    fog: string;
   };
   /** Where the haze starts, and where it hides everything. */
   fogRange: readonly [near: number, far: number];
@@ -68,7 +68,7 @@ export interface WorldLook {
     shallow: string;
     deep: string;
     foam: string;
-    /** Open sea out to the horizon, flown over and seen from high up: in patches, with small crests, and not an even pattern. */
+    /** Open sea that is flown over: with small white crests here and there, which also show how fast one is flying. */
     wide?: boolean;
   };
   /** The colour of the clouds that drift round the island, or null where the sky has none. */
@@ -80,6 +80,8 @@ export interface WorldLook {
   shadeSpots(): readonly ShadeSpot[];
   /** Colours one point of the ground. */
   paintGround(out: THREE.Color, sample: GroundSample, layers?: GroundLayers): void;
+  /** The colour of the narrow border along the footpaths that are painted on the ground. Leave it out where there are none. */
+  pathBorder?: string;
   /** What the soil is like between the grass, or where there is no grass at all. */
   soil?: Soil;
   /**

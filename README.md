@@ -1240,7 +1240,7 @@ In every world:
   the marble run stand a big wheel, a coaster, a golf green with a windmill, a tent of pegs for
   hoops, a shell stage, painted wagons and stalls, where nothing is sold and nothing is won or lost
   by luck. The sky is violet and peach and the ground as light as by day, so everything is as easy
-  to see as anywhere else.
+  to see as anywhere else, and the lanterns throw warm pools of light on the grass and the paths.
 - **Milo's ball**, big and clear, with Milo running along inside it. It is quicker down a slope and
   slower up one, and it is free to roll anywhere on the grass and round the marble run, a smooth
   lilac channel 431 meters round that dips and climbs over the hills. He can hop out at any moment.
@@ -1984,9 +1984,9 @@ A few choices worth knowing about:
   how far he has come, or he would run away from them all.
 - **The flowers are painted, not planted.** A field full of flowers would be a hundred thousand
   models. So the ground's own material paints them, pixel by pixel: a blossom with petals near by,
-  and only its color further off, where they run together into the picture. It reads two small
-  sheets that lie over the whole field, one with how far each of its patches is open and one with
-  the picture. Real little flowers stand only round Milo, in a carpet that moves along with him.
+  and further off soft tufts of its color with green between them. It reads two small sheets that
+  lie over the whole field, one with how far each of its patches is open and one with the picture.
+  Real little flowers stand only round Milo, in a carpet that moves along with him.
 - **A page of the storybook is a few lines of words.** Everything that is written on it, and what
   stands in its picture, is in `game/storybook/chapters`, an island to a file. A thing is named as
   it is on its island (`"tower"`), another animal by its name (`"@waffle"`), and what no island has
@@ -2199,8 +2199,10 @@ The target is a mid-range Android phone.
 - The ground of every island is one mesh, and its footpaths, yards and beaches have crisp, slightly
   ragged edges although its corners are about a meter apart: each corner knows what lies on top,
   what shows where that is worn away, and how far inside such a place it is, and the edge between
-  the two is worked out for each pixel (`worlds/layers.ts`, `world/groundMaterial.ts`), with a
-  fine grain over it. That needs no texture, and works the same on every level of quality.
+  the two is worked out for each pixel (`worlds/layers.ts`, `world/groundMaterial.ts`), with a fine
+  grain over it. A footpath gets a border in the island's own color, soft bends and round ends in
+  the same way, so they cost no draw call and no triangle. That needs no texture, and works the same
+  on every level of quality.
 - While the camera follows Milo, whatever stands within 2.6 meters of its lens is left out of the
   picture, with a soft rim, and what stands before him further off gets a round window to see him
   through. In a picture made for a game, where the camera looks at a stall or a board and not at

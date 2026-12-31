@@ -14,7 +14,7 @@ export function Terrain() {
   const geometry = useMemo(() => buildTerrainGeometry(world, look), [world, look]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   // An island whose floor does more than lie there brings a material of its own, and keeps it.
-  const own = useMemo(() => (look.groundMaterial ? null : newGround(look.soil)), [look]);
+  const own = useMemo(() => (look.groundMaterial ? null : newGround(look.soil, look.pathBorder)), [look]);
   useEffect(() => () => own?.dispose(), [own]);
 
   const heightfield = useMemo(() => {

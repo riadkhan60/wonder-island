@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { GROTTO, HOME } from "@/game/world/peaks/layout";
+import { pathsDistance, waysTo } from "@/game/world/curves";
+import { GROTTO, HOME, NPCS } from "@/game/world/peaks/layout";
 import { RUN_FINISH, RUN_TRACK, runCover } from "@/game/world/peaks/run";
 import { getScenery } from "@/game/world/peaks/scenery";
 import { LAKE, MEADOW, MOUNTAIN, PATHS, STATIONS } from "@/game/world/peaks/sites";
@@ -45,11 +46,15 @@ const onLand = everywhere().filter(({ x, z }) => Math.hypot(x, z) < coastRadius(
 
 const inMeadowField = (x: number, z: number, margin: number) => Math.abs(x - MEADOW.x) < MEADOW.halfWidth + margin && Math.abs(z - MEADOW.z) < MEADOW.halfDepth + margin;
 
+/** The little ways that lead from a trail to a friend beside it, and to the cable car. */
+const LITTLE_WAYS = waysTo(PATHS, [...NPCS, STATIONS.cable]);
+
 /** Open meadow: low down, away from the trails, the run, the lake, the lambs' meadow and the grotto. */
 const openMeadow = onLand.filter(
   ({ x, z }) =>
     mountainRise(x, z) < 0.05 &&
     pathDistance(x, z) > 4 &&
+    pathsDistance(LITTLE_WAYS, x, z) > 3 &&
     runCover(x, z) === 0 &&
     snowCover(x, z) === 0 &&
     lakeDistance(x, z) > LAKE.radius + LAKE.shore + 3 &&

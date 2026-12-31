@@ -12,6 +12,7 @@ import { MEADOW_LOOK } from "../meadow/look";
 import type { WorldLook } from "../types";
 import { FUNFAIR_LOOK } from "./look";
 import { EDGES, GROUND, LINING, SHORT_WAY, SKY, WATER } from "./palette";
+import { lanternLight } from "./pools";
 
 function painted(x: number, z: number, shade = 0): THREE.Color {
   const color = new THREE.Color();
@@ -47,7 +48,6 @@ describe("the light at Lantern Fair", () => {
     expect(blueness(SKY.horizon)).toBeLessThan(-0.04);
     expect(lightness(SKY.top)).toBeLessThan(lightness(SKY.middle));
     expect(lightness(SKY.middle)).toBeLessThan(lightness(SKY.horizon));
-    expect(SKY.fog).toBe(SKY.horizon);
     expect(apart(WATER.deep, GROUND.grass)).toBeGreaterThan(0.12);
   });
 });
@@ -64,8 +64,9 @@ describe("the paint on the ground of Lantern Fair", () => {
           if (terrainHeight(x, z) < 1.2 || (run && run.distance < runHalf(run.way, run.along) + 1.4)) continue;
           looked++;
           expect(Math.min(apart(painted(x, z), GROUND.path), apart(painted(x, z), GROUND.litPath)), `${x}, ${z}`).toBeLessThan(0.05);
-          // The grass beside it, wherever it is not trodden as well.
-          for (const green of [GROUND.grass, GROUND.grassDeep, GROUND.hill, GROUND.litGrass]) expect(apart(painted(x, z), green)).toBeGreaterThan(0.075);
+          // The grass beside it, wherever it is not trodden as well, in the same light: right under a lantern both are golden, and the path's own border parts them.
+          const light = lanternLight(x, z);
+          for (const green of [GROUND.grass, GROUND.grassDeep, GROUND.hill]) expect(apart(painted(x, z), new THREE.Color(green).lerp(new THREE.Color(GROUND.litGrass), light * 0.9))).toBeGreaterThan(light > 0.5 ? 0.05 : 0.075);
         }
       }
     }

@@ -11,8 +11,6 @@ export const SKY = {
   middle: "#8fc4f7",
   horizon: "#e4f2ff",
   sun: "#fffbea",
-  // The same as the horizon, so the far sea melts into the sky.
-  fog: "#e4f2ff",
 } as const;
 
 export const LIGHT = {
@@ -33,6 +31,8 @@ export const GROUND = {
   grassShade: "#5f9f58",
   /** Trails of trodden earth. */
   earth: "#e6d2ab",
+  /** The border along them, down in the meadow and up in the snow. */
+  pathBorder: "#b8986f",
   /** Bare rock on the steep slopes of the mountain. */
   rock: "#a8a3c4",
   rockDark: "#8d87a8",
@@ -43,7 +43,7 @@ export const GROUND = {
   /** Blue shade under the snowy trees. */
   snowShade: "#c3d4ee",
   /** Trodden snow where the trails climb up into the snow. */
-  trodden: "#b8c8e0",
+  trodden: "#e6d6c6",
   /** The packed snow of the sled run: a shade bluer than the snowfield, so a child can see where to race. */
   run: "#d3e2f6",
   /** The glittering lilac sand on the floor of the crystal grotto. */

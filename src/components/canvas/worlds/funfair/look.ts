@@ -64,7 +64,7 @@ const paintGround = inLayers((color, { x, z, height: h, shade }, layers) => {
 
   // The lanterns' light lies on the grass in warm pools, and on the sand of the paths.
   const light = lanternLight(x, z);
-  color.lerp(litGrass, light * 0.72);
+  color.lerp(litGrass, light * 0.9);
   under.copy(path).lerp(litPath, light);
   // The paths themselves are laid on the ground (see `lining.ts`); what is under them is painted like them, but not past their edges.
   color.lerp(under, smoothstep(PATH_HALF - 0.1, PATH_HALF - 0.9, pathDistance(x, z)));

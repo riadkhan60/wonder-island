@@ -2,13 +2,14 @@
 import * as THREE from "three";
 import { smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
+import { waysTo } from "@/game/world/curves";
 import { roadDistance } from "@/game/world/canyon/circuit";
 import { WORLD } from "@/game/world/canyon/config";
-import { GARAGE_HOUSE, GIANT_CACTUS, HOME, HOUSES, MESAS, POST } from "@/game/world/canyon/layout";
+import { GARAGE_HOUSE, GIANT_CACTUS, HOME, HOUSES, MESAS, NPCS, POST } from "@/game/world/canyon/layout";
 import { CACTUS_SIZE, CRAG_SIZE, PALM_SIZE, getScenery } from "@/game/world/canyon/scenery";
-import { CIRCUIT, OASIS, PAVED } from "@/game/world/canyon/sites";
-import { BASE_HEIGHT, pathDistance } from "@/game/world/canyon/terrain";
-import { PATH_HALF, inLayers, low, wear } from "../layers";
+import { CIRCUIT, OASIS, PATHS, PAVED } from "@/game/world/canyon/sites";
+import { BASE_HEIGHT } from "@/game/world/canyon/terrain";
+import { inLayers, low, tread } from "../layers";
 import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -48,6 +49,9 @@ function insidePaved(x: number, z: number): number {
   return best;
 }
 
+/** The paths, and a little way from them to everybody who stands beside one. */
+const WAYS = [...PATHS, ...waysTo(PATHS, NPCS)];
+
 const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, layers) => {
   // Sand: bleached lighter in patches, and deeper where it lies thick.
   const thick = fbm2D(x * 0.06 - 9, z * 0.06 + 23, WORLD.seed + 9, 2);
@@ -66,7 +70,7 @@ const paintGround = inLayers((color, { x, z, height: h, steepness, shade }, laye
   }
 
   // Trails of pale packed sand.
-  wear(layers, trail, Math.min(PATH_HALF - pathDistance(x, z), -low(0.6, h)));
+  tread(layers, trail, WAYS, x, z, -low(0.6, h));
 
   // Soft shade under the cacti, the palms and the rocks, and round the houses.
   color.lerp(sandShade, Math.min(1, shade * 1.6));
@@ -123,6 +127,7 @@ export const CANYON_LOOK: WorldLook = {
   blobShadow: "#2e2236",
   shadeSpots,
   paintGround,
+  pathBorder: GROUND.pathBorder,
   soil: { ripples: 0.1, pebbles: 0.05 },
   plainGround: true,
 };

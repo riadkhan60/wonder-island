@@ -83,7 +83,6 @@ describe("the ground of Breezy Peaks", () => {
 
 describe("the sky of Breezy Peaks", () => {
   it("is a deep mountain blue overhead, paling to the horizon, where far things melt into the haze", () => {
-    expect(SKY.fog).toBe(SKY.horizon);
     expect(lightness(SKY.horizon)).toBeGreaterThan(lightness(SKY.middle));
     expect(lightness(SKY.middle)).toBeGreaterThan(lightness(SKY.top));
     expect(blueness(SKY.top)).toBeGreaterThan(0.1);

@@ -13,8 +13,6 @@ export const SKY = {
   horizon: "#ffc9a6",
   // The moon, just risen, with a soft ring of light round it.
   sun: "#fff3d2",
-  // The same as the horizon, so the far sea melts into the sky.
-  fog: "#ffc9a6",
 } as const;
 
 export const LIGHT = {
@@ -28,8 +26,8 @@ export const WATER = { shallow: "#a7bdf2", deep: "#5f74cf", foam: "#fff3ea" } as
 
 export const GROUND = {
   /** Meadow grass in the evening: a cool green, in two tones. */
-  grass: "#7fc489",
-  grassDeep: "#63b07f",
+  grass: "#6fb486",
+  grassDeep: "#5dab72",
   /** Under the trees and round everything that stands. */
   grassShade: "#4d8f7c",
   /** On the hills, where the last light is. */
@@ -41,9 +39,9 @@ export const GROUND = {
   /** The band along either edge of a path. */
   pathEdge: "#e3b07c",
   /** What a pool of lantern light makes of the grass, and of the sand of a path. */
-  litGrass: "#d3e68a",
-  litPath: "#fff0cf",
-  lakeBank: "#cdb98a",
+  litGrass: "#f3d98a",
+  litPath: "#ffc070",
+  lakeBank: "#f7dfc0",
   lakeBed: "#6f86c4",
   shore: "#f7dfc0",
   wetShore: "#e0c3a8",
@@ -66,7 +64,7 @@ export const SHORT_WAY = { mown: "#bfe39a", mownDeep: "#a9d58c", dab: "#ffffff" 
 /** Leaves: the limes are the brightest green there is, the poplars a cool sea green, and the blossom is pink, peach and white. */
 export const LEAVES = {
   lime: ["#8fd64f", "#a5dd55", "#74c84a"],
-  poplar: ["#27a08a", "#2ba893", "#2f9a72"],
+  poplar: ["#1f8d7a", "#1c9282", "#268a64"],
   blossom: ["#ffb0cf", "#ffd3dd", "#ffc2a8"],
 } as const;
 export const BUSHES = ["#3fa66a", "#57b558", "#2f9474"] as const;

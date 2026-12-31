@@ -54,7 +54,6 @@ describe("the colours of Dewdrop Garden", () => {
   it("opens the sky blue above a warm horizon that the far sea melts into", () => {
     expect(blueness(SKY.top)).toBeGreaterThan(0.05);
     expect(blueness(SKY.horizon)).toBeLessThan(0);
-    expect(SKY.fog).toBe(SKY.horizon);
     expect(apart(WATER.deep, GROUND.grass)).toBeGreaterThan(0.12);
   });
 

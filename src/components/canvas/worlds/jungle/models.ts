@@ -13,10 +13,10 @@ import { lerp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { createRng } from "@/game/core/rng";
 import { WORLD } from "@/game/world/jungle/config";
-import { FALLS, fallsHeight, GEMS, type BoulderSpec, type KapokSpec } from "@/game/world/jungle/layout";
+import { FALLS, fallsHeight, GEMS, SKY_POOL_WATER, type BoulderSpec, type KapokSpec } from "@/game/world/jungle/layout";
 import { TREE_SIZE, TREE_TRUNK, type TreeKind } from "@/game/world/jungle/scenery";
 import { PLATEAU } from "@/game/world/jungle/sites";
-import { faceShare, plateauRise, terrainHeight } from "@/game/world/jungle/terrain";
+import { faceShare, pathDistance, plateauRise, terrainHeight } from "@/game/world/jungle/terrain";
 import { bridgeDeckHeight } from "@/game/world/props";
 import type { BouncerSpec, BridgeSpec, StepSpec } from "@/game/world/types";
 import {
@@ -64,6 +64,7 @@ import {
   TRUNKS,
   VINE,
   WARM_POOL,
+  WATER,
 } from "./palette";
 
 /** Leaves are painted in greys and take their green from the instance tint. */
@@ -1380,7 +1381,9 @@ const CLIFF_LIFT = 0.07;
 function cliffLift(x: number, z: number, ground: number): number {
   const wobble = (fbm2D(x * 0.21 - 5, z * 0.21 + 12, WORLD.seed + 47, 2) - 0.5) * 0.9;
   const up = ground / LEDGE.height + wobble;
-  return CLIFF_LIFT + LEDGE.lip * (1 - (up - Math.floor(up))) + scatter(x * 1.3, z * 0.7) * 0.02;
+  // Where the water has only just left the rim, it glides close over the rock: no ledge reaches up through it there.
+  const under = Math.abs(x - FALLS.x) < FALLS.width / 2 + 1 && z > FALLS.z - 1 ? smoothstep(0.3, 0.9, fallsHeight(z) - ground) : 1;
+  return CLIFF_LIFT + LEDGE.lip * (1 - (up - Math.floor(up))) * under + scatter(x * 1.3, z * 0.7) * 0.02;
 }
 
 /** The colour of one facet of the rock face, from its middle and how squarely it faces up. */
@@ -1457,6 +1460,82 @@ export function buildCliffFace(): THREE.BufferGeometry {
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
   geometry.setAttribute("traits", new THREE.Float32BufferAttribute(new Float32Array((positions.length / 3) * 2), 2));
   geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+/** A stone half sunk into the ground, with flat faces of one colour each like the rock of the face. */
+function restingStone(x: number, z: number, size: number): THREE.BufferGeometry {
+  const stone = faceted(new THREE.IcosahedronGeometry(1, 0).deleteAttribute("uv"));
+  stone.rotateY(scatter(x, z) * 6);
+  stone.scale(size * (1 + scatter(z, x) * 0.35), size * 0.62, size);
+  stone.translate(x, terrainHeight(x, z) + size * 0.12, z);
+  return paintFaces(stone, (middle) => (scatter(middle.x * 3.1, middle.z * 2.7) < 0.3 ? CLIFF.warm : scatter(middle.z, middle.x) < 0.5 ? CLIFF.stone : CLIFF.light));
+}
+
+/** Where stones lie round the pool on the plateau, but not where the stream runs out of it; and where they lie along the foot of the rock face, clear of the trail. */
+export function restingPlaces(): { x: number; z: number; size: number }[] {
+  const places: { x: number; z: number; size: number }[] = [];
+  for (let i = 0; i < 9; i++) {
+    // All the way round but the south, where the water leaves.
+    const angle = Math.PI * 0.8 + (i / 8) * Math.PI * 1.4;
+    const out = SKY_POOL_WATER.radius + 0.25 + scatter(i, 3) * 0.25;
+    places.push({ x: SKY_POOL_WATER.x + Math.cos(angle) * out, z: SKY_POOL_WATER.z + Math.sin(angle) * out, size: 0.26 + scatter(i * 2, 7) * 0.2 });
+  }
+  const reach = PLATEAU.topRadius + PLATEAU.faceRun;
+  for (let x = FALLS.x - reach; x <= FALLS.x + reach; x += 1.9) {
+    if (Math.abs(x - FALLS.x) < FALLS.width / 2 + 1) continue;
+    // Down the slope from the rim to where the bare rock ends.
+    let foot: number | null = null;
+    for (let z = PLATEAU.z; z < PLATEAU.z + reach; z += 0.25) if (bareRock(x, z) >= 0.5) foot = z;
+    if (foot === null || pathDistance(x, foot + 0.2) < 2) continue;
+    places.push({ x, z: foot + 0.2, size: 0.34 + scatter(x, 5) * 0.28 });
+  }
+  return places;
+}
+
+/** The stones round the pool on the plateau and along the foot of the rock face, in world space. */
+export const buildRestingStones = (): THREE.BufferGeometry => merge(restingPlaces().map(({ x, z, size }) => restingStone(x, z, size)));
+
+/** All the rock of the waterfall in one piece: the ledges behind it and the stones that lie about it. */
+export const buildFallsRock = (): THREE.BufferGeometry => merge([buildCliffFace(), buildRestingStones()]);
+
+/** The water of the pool on the plateau, round its own middle: an uneven rim with a thread of foam, pale water inside it, and deep water in the middle. */
+export function buildSkyPool(): THREE.BufferGeometry {
+  const around = 22;
+  const rings = [
+    { share: 0, colour: WATER.deep },
+    { share: 0.42, colour: WATER.deep },
+    { share: 0.74, colour: WATER.shallow },
+    { share: 0.94, colour: WATER.shallow },
+    { share: 1, colour: WATER.foam },
+  ];
+  const positions: number[] = [];
+  const colours: number[] = [];
+  const colour = new THREE.Color();
+  for (const ring of rings) {
+    colour.set(ring.colour);
+    for (let i = 0; i <= around; i++) {
+      const angle = (i / around) * Math.PI * 2;
+      const rim = SKY_POOL_WATER.radius * (0.95 + 0.032 * Math.sin(angle * 3 + 1) + 0.018 * Math.sin(angle * 5 + 4));
+      positions.push(Math.cos(angle) * rim * ring.share, 0, Math.sin(angle) * rim * ring.share);
+      colours.push(colour.r, colour.g, colour.b);
+    }
+  }
+  const index: number[] = [];
+  for (let ring = 0; ring + 1 < rings.length; ring++) {
+    for (let i = 0; i < around; i++) {
+      const a = ring * (around + 1) + i;
+      const b = a + around + 1;
+      if (ring > 0) index.push(a, a + 1, b);
+      index.push(a + 1, b + 1, b);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(positions.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  geometry.setIndex(index);
   geometry.computeBoundingSphere();
   return geometry;
 }

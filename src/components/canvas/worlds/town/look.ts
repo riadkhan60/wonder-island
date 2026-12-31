@@ -3,8 +3,9 @@ import * as THREE from "three";
 import { clamp, smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
 import { pathsDistance } from "@/game/world/curves";
+import { waysTo } from "@/game/world/curves";
 import { WORLD } from "@/game/world/town/config";
-import { DIGGER_SHED, HOME, HOUSES, LODGE } from "@/game/world/town/layout";
+import { DIGGER_SHED, HOME, HOUSES, LODGE, NPCS } from "@/game/world/town/layout";
 import { BUSH_SIZE, TREE_SIZE, getScenery } from "@/game/world/town/scenery";
 import {
   CRANE_PLOT,
@@ -21,7 +22,7 @@ import {
   type LevelRect,
 } from "@/game/world/town/sites";
 import { coastRadius } from "@/game/world/town/terrain";
-import { PATH_HALF, inLayers, low, wear } from "../layers";
+import { inLayers, low, tread, wear } from "../layers";
 import type { ShadeSpot, WorldLook } from "../types";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
 
@@ -66,6 +67,9 @@ const UNDER_TO = 0.7;
 /** Nothing is laid over the earth of a yard, so it reaches its edge, and so far beyond it. */
 const EARTH_REACH = 0.8;
 
+/** The slabs of the square lie on the ground round the pipe yard, so its earth may run on under them: what shows inside its yellow frame is earth right into the corners. */
+const UNDER_SLABS = 1;
+
 /** The grass is light and fresh up to `WORK_NEAR` from the building work, and at its deepest and greenest from `WORK_FAR`. */
 const WORK_NEAR = 8;
 const WORK_FAR = 28;
@@ -89,6 +93,9 @@ function fromWork(x: number, z: number): number {
   return Math.max(0, Math.min(pathsDistance(STREETS, x, z) - STREET.halfWidth, fromRects(PALE_GROUNDS, x, z), fromRects(DIRT_GROUNDS, x, z)));
 }
 
+/** The paths, and a little way from them to everybody who stands beside one. */
+const WAYS = [...PATHS, ...waysTo(PATHS, NPCS)];
+
 const paintGround = inLayers((color, { x, z, height: h, shade }, layers) => {
   // Grass: light and fresh by the building work, deeper and greener out in
   // the meadows away from it, in soft patches either way.
@@ -104,7 +111,7 @@ const paintGround = inLayers((color, { x, z, height: h, shade }, layers) => {
   wear(layers, sand, hill.radius * 0.75 - Math.hypot(x - hill.x, z - hill.z));
 
   // Footpaths of beaten earth.
-  wear(layers, path, PATH_HALF - pathsDistance(PATHS, x, z));
+  tread(layers, path, WAYS, x, z);
 
   // Pale under the streets, the square and the digger's bay.
   const pale = Math.max(
@@ -121,6 +128,7 @@ const paintGround = inLayers((color, { x, z, height: h, shade }, layers) => {
   const pressed = fbm2D(x * 0.15 - 3, z * 0.15 + 7, WORLD.seed + 31, 2);
   earth.copy(dirt).lerp(dirtDark, smoothstep(0.45, 0.6, pressed));
   wear(layers, earth, intoYard > 0 ? EARTH_REACH + intoYard : Math.min(EARTH_REACH - fromRects(DIRT_GROUNDS, x, z), 1 - 3 * pale));
+  wear(layers, earth, UNDER_SLABS - fromRects([PIPE_YARD.ground], x, z));
 
   // Down at the water: a muddy edge to the pond and the stream, a beach by
   // the sea, and the bed under the water, blue-green in the pond and deep
@@ -160,4 +168,5 @@ export const TOWN_LOOK: WorldLook = {
   blobShadow: "#2f4a3c",
   shadeSpots,
   paintGround,
+  pathBorder: GROUND.pathBorder,
 };

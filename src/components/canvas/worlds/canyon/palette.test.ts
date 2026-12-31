@@ -74,7 +74,6 @@ describe("the sky of Turbo Canyon", () => {
     expect(blueness(SKY.top)).toBeGreaterThan(0.12);
     // Warm, not blue, low down: the heat of the desert.
     expect(blueness(SKY.horizon)).toBeLessThan(0);
-    expect(SKY.fog).toBe(SKY.horizon);
   });
 
   it("shows the red rock of the mesas and the sand of the dunes against it", () => {

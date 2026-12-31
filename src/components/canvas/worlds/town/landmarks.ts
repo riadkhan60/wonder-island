@@ -279,22 +279,29 @@ export const SHED_SIZE = { halfWidth: 2.9, halfDepth: 2.3, wall: 3.3, ridge: 4.2
 
 /**
  * The digger's shed: concrete walls with a darker plinth and corner
- * pilasters, a wide doorway in its front, dark inside, framed in safety
- * yellow under a rolled-up shutter, and an orange roof up to its ridge.
+ * pilasters, a wide doorway in its front framed in safety yellow under a
+ * rolled-up shutter, and an orange roof up to its ridge. Inside it is a warm
+ * grey room, with a shelf along its back wall and a bucket on the floor.
  */
 export function buildShed(): THREE.BufferGeometry {
   const { halfWidth: wide, halfDepth: deep, wall, ridge, eave, door } = SHED_SIZE;
-  const front = deep - 0.3;
+  /** The room: where its back wall is, and how far in from the doorway's sides everything in it stands. */
+  const back = -deep + 0.3;
   const over = 0.15;
   // The roof's underside rests on the side walls' tops and rises to the ridge; its eaves reach out past the walls.
   const rise = (ridge - eave - wall) / wide;
   const low = wall - rise * over;
   return merge([
-    paint(boxBetween(-wide, wide, 0, wall, -deep, front), SHED.wall),
-    paint(boxBetween(door.half, wide, 0, wall, front, deep), SHED.wall),
-    paint(boxBetween(-wide, -door.half, 0, wall, front, deep), SHED.wall),
-    paint(boxBetween(-door.half, door.half, door.height, wall, front, deep), SHED.wall),
-    paint(boxBetween(-door.half, door.half, 0, door.height, front, front + 0.03), SHED.inside),
+    // Every face that looks into the room has the colour of the room.
+    ...[
+      boxBetween(-door.half, door.half, 0, door.height, -deep, back),
+      boxBetween(door.half, wide, 0, wall, -deep, deep),
+      boxBetween(-wide, -door.half, 0, wall, -deep, deep),
+      boxBetween(-door.half, door.half, door.height, wall, -deep, deep),
+    ].map((part) => paintFaces(part, ({ x, y, z }) => (Math.abs(x) < door.half + 0.01 && y < door.height + 0.01 && z > back - 0.01 && z < deep - 0.01 ? SHED.inside : SHED.wall))),
+    paint(boxBetween(-door.half, door.half, -0.1, 0.03, back, deep), SHED.floor),
+    paint(boxBetween(-door.half + 0.2, door.half - 0.2, 1.55, 1.65, back, back + 0.5), SHED.shelf),
+    paint(at(cylinder(0.24, 0.17, 0.42, 7), { p: [-1.15, 0.24, back + 0.9] }), SHED.bucket),
     paint(boxBetween(door.half, door.half + 0.12, 0, door.height, deep, deep + 0.04), SHED.frame),
     paint(boxBetween(-door.half - 0.12, -door.half, 0, door.height, deep, deep + 0.04), SHED.frame),
     paint(boxBetween(-door.half - 0.08, door.half + 0.08, door.height, door.height + 0.35, deep, deep + 0.18), SHED.shutter),
@@ -406,7 +413,7 @@ export function buildLodge(): THREE.BufferGeometry {
  * its foot, deep in the stream's bed; and how far its mud reaches either side
  * of its middle line at its top (its crest) and at its foot.
  */
-export const DAM_SIZE = { half: 3.2, top: 0.35, base: -1.3, crest: 0.35, spread: 1.0 } as const;
+export const DAM_SIZE = { half: 2.6, top: 0.35, base: -1.3, crest: 0.35, spread: 1.0 } as const;
 
 /** How far below the pond, down the stream, the dam lies. */
 const DAM_BELOW_POND = 4;
@@ -424,36 +431,36 @@ export const DAM_PLACE: Place = damPlace();
 /** The sticks on the dam: laid along its top and both its faces, and a few poking up out of them. */
 const DAM_STICKS: [Vec3, Vec3][] = [
   [
-    [-2.9, 0.39, -0.2],
-    [2.7, 0.41, -0.12],
+    [-2.36, 0.39, -0.2],
+    [2.19, 0.41, -0.12],
   ],
   [
-    [-2.6, 0.4, 0.12],
-    [2.95, 0.38, 0.22],
+    [-2.11, 0.4, 0.12],
+    [2.4, 0.38, 0.22],
   ],
   [
-    [-2.95, -0.1, 0.55],
-    [2.8, 0.0, 0.53],
+    [-2.4, -0.1, 0.55],
+    [2.27, 0.0, 0.53],
   ],
   [
-    [-2.8, -0.05, -0.55],
-    [2.9, -0.12, -0.58],
+    [-2.27, -0.05, -0.55],
+    [2.36, -0.12, -0.58],
   ],
   [
-    [-2.2, -0.5, 0.82],
-    [-0.9, 0.5, 0.2],
+    [-1.79, -0.5, 0.82],
+    [-0.73, 0.5, 0.2],
   ],
   [
-    [1.0, -0.45, -0.8],
-    [2.3, 0.45, -0.25],
+    [0.81, -0.45, -0.8],
+    [1.87, 0.45, -0.25],
   ],
   [
-    [0.3, -0.4, 0.8],
-    [1.4, 0.55, 0.3],
+    [0.24, -0.4, 0.8],
+    [1.14, 0.55, 0.3],
   ],
   [
-    [-1.6, -0.35, -0.78],
-    [-0.4, 0.6, -0.3],
+    [-1.3, -0.35, -0.78],
+    [-0.33, 0.6, -0.3],
   ],
 ];
 

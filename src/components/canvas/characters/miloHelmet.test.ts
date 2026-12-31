@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { hazeOf } from "../lib/haze";
 import { describe, expect, it } from "vitest";
 import { apart, blueness, lightness } from "@/test/colours";
 import { getGlassMaterial } from "../lib/materials";
@@ -116,7 +117,7 @@ describe("the helmet's glass", () => {
   it("has a white rim and window of light, which show against the blue of the sea", () => {
     expect(lightness(GLASS.rim)).toBeGreaterThan(0.95);
     expect(lightness(GLASS.shine)).toBeGreaterThan(0.98);
-    for (const water of [SKY.fog, SKY.middle, SKY.top, WATER.shallow]) expect(apart(GLASS.rim, water)).toBeGreaterThan(0.12);
+    for (const water of [hazeOf(SKY.horizon), SKY.middle, SKY.top, WATER.shallow]) expect(apart(GLASS.rim, water)).toBeGreaterThan(0.12);
   });
 
   it("has a blue outline, which shows against the pale sand and Milo's white fur", () => {

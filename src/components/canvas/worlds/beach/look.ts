@@ -2,12 +2,12 @@
 import * as THREE from "three";
 import { smoothstep } from "@/game/core/math";
 import { fbm2D } from "@/game/core/noise";
+import { waysTo } from "@/game/world/curves";
 import { WORLD } from "@/game/world/beach/config";
-import { PARASOLS, ROCK_POOLS } from "@/game/world/beach/layout";
+import { NPCS, PARASOLS, ROCK_POOLS } from "@/game/world/beach/layout";
 import { getScenery, type PalmKind } from "@/game/world/beach/scenery";
-import { HILLS } from "@/game/world/beach/sites";
-import { pathDistance } from "@/game/world/beach/terrain";
-import { PATH_HALF, inLayers, low, wear } from "../layers";
+import { HILLS, PATHS } from "@/game/world/beach/sites";
+import { inLayers, low, tread } from "../layers";
 import type { ShadeSpot, WorldLook } from "../types";
 import { PALM_LEAN } from "./models";
 import { GROUND, LIGHT, SKY, WATER } from "./palette";
@@ -26,6 +26,9 @@ const seaBed = new THREE.Color(GROUND.seaBed);
 const meadow = new THREE.Color();
 
 const lighthouseHill = HILLS[0];
+
+/** The paths, and a little way from them to everybody who stands beside one. */
+const WAYS = [...PATHS, ...waysTo(PATHS, NPCS)];
 
 const paintGround = inLayers((color, { x, z, height: h, steepness, shade: shadeAmount }, layers) => {
   // Sand: warmer hollows and sun-bleached patches.
@@ -50,7 +53,7 @@ const paintGround = inLayers((color, { x, z, height: h, steepness, shade: shadeA
   color.lerp(shade, shadeAmount);
 
   // Trails of crushed pink shells, down to where the waves come.
-  wear(layers, trail, Math.min(PATH_HALF - pathDistance(x, z), -low(0.5, h)));
+  tread(layers, trail, WAYS, x, z, -low(0.5, h));
 
   // The sand around a rock pool is damp.
   for (const pool of ROCK_POOLS) {
@@ -101,5 +104,6 @@ export const BEACH_LOOK: WorldLook = {
   blobShadow: "#7a5530",
   shadeSpots,
   paintGround,
+  pathBorder: GROUND.pathBorder,
   soil: { ripples: 0.13 },
 };

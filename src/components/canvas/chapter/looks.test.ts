@@ -44,7 +44,7 @@ describe("the evening of the party", () => {
   });
 
   it("has a sky that goes from gold through rose to blue, and the far sea melts into its foot", () => {
-    const { top, middle, horizon, fog } = PARTY_LOOK.sky;
+    const { top, middle, horizon } = PARTY_LOOK.sky;
     expect(blueness(horizon)).toBeLessThan(-0.06);
     expect(blueness(top)).toBeGreaterThan(0.08);
     // The rose in between is as strong as the two others, so that it is no grey.
@@ -56,7 +56,6 @@ describe("the evening of the party", () => {
     for (const part of ["top", "middle", "horizon"] as const) for (const day of [AIRFIELD_LOOK, SEA_LOOK]) expect(apart(PARTY_LOOK.sky[part], day.sky[part]), part).toBeGreaterThan(0.05);
     expect(lightness(top)).toBeLessThan(lightness(middle) - 0.05);
     expect(lightness(middle)).toBeLessThan(lightness(horizon) - 0.05);
-    expect(apart(fog, shown(horizon))).toBeLessThan(0.004);
   });
 
   it("is an evening of its own, and not the one of Lantern Fair", () => {
@@ -112,7 +111,6 @@ describe("the meadows round the party", () => {
 describe("the morning over the sea", () => {
   it("is brighter than the day on the airfield, and its sea has no edge", () => {
     for (const facing of FACING) expect(bright(lightOn(SEA_LOOK, facing))).toBeGreaterThan(bright(lightOn(AIRFIELD_LOOK, facing)));
-    expect(apart(SEA_LOOK.sky.fog, shown(SEA_LOOK.sky.horizon))).toBeLessThan(0.006);
     expect(SEA_LOOK.cloud).toBeNull();
     expect(SEA_LOOK.water.wide).toBe(true);
   });

@@ -8,8 +8,6 @@ export const SKY = {
   middle: "#96e0f2",
   horizon: "#fff4cf",
   sun: "#fff8d2",
-  // The same as the horizon, so the far sea melts into the sky.
-  fog: "#fff4cf",
 } as const;
 
 export const LIGHT = {
@@ -25,8 +23,10 @@ export const GROUND = {
   sandLight: "#fff4d6",
   /** Hollows and slopes. */
   sandWarm: "#f5d49a",
-  /** Trails of crushed pink shells. */
-  trail: "#f4bfa8",
+  /** Trails of crushed white shells... */
+  trail: "#fff6ea",
+  /** ...with pink ones laid along them. */
+  pathBorder: "#f2b39c",
   shade: "#dcbb84",
   /** Grass on top of the lighthouse hill. */
   grass: "#b9e08a",

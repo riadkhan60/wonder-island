@@ -3,7 +3,7 @@ import { smoothstep } from "@/game/core/math";
 import { LANTERN_POLES } from "@/game/world/funfair/layout";
 
 /** How far the light of a lantern pole reaches over the ground. */
-const POOL = 4.6;
+const POOL = 5.5;
 
 /** How much lantern light lies on a spot, from none to 1 right under a pole. */
 export function lanternLight(x: number, z: number): number {

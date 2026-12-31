@@ -11,7 +11,6 @@ export const SKY = {
   horizon: "#d8f0ff",
   sun: "#fff8dd",
   /** The horizon as the picture shows it: from up in the plane there is no line where the sea ends. */
-  fog: "#cae1f0",
 } as const;
 
 export const LIGHT = {

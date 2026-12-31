@@ -11,8 +11,6 @@ export const SKY = {
   middle: "#a3dbe6",
   horizon: "#e2f3df",
   sun: "#fff6cf",
-  // The same as the horizon, so the far sea melts into the sky. A little misty and green, as over a jungle.
-  fog: "#e2f3df",
 } as const;
 
 export const LIGHT = {
@@ -33,6 +31,8 @@ export const GROUND = {
   shade: "#3f8a44",
   /** Trails of trodden red earth. */
   trail: "#c48a57",
+  /** The border along them. */
+  pathBorder: "#9c6a43",
   /** Up on the plateau the trails are worn paler. */
   trailPale: "#d6a874",
   /** The muddy banks of the river and the pools. */
@@ -43,10 +43,7 @@ export const GROUND = {
   seaBed: "#6cc6b4",
   /** The rock of the cliff under the waterfall, in bands, with moss in its cracks. */
   rock: "#9aa59c",
-  rockDeep: "#77847d",
   rockMoss: "#6faa58",
-  /** The wet stones round the plunge pool, where the spray falls. */
-  wetRock: "#6f7f7a",
 } as const;
 
 export const WATER = {
