@@ -14,6 +14,8 @@ import { TOWN_ROADS } from "@/game/logic/townSite";
 import { shimmerNow, useGameStore } from "@/game/state/gameStore";
 import { carried, runtime } from "@/game/state/runtime";
 import { supportHeight as castleFloor } from "@/game/world/castle/layout";
+import { ROAD_HALF } from "@/game/world/harbour/sites";
+import { pathDistance as harbourRoad } from "@/game/world/harbour/terrain";
 import type { LittleKind, Species, World, WorldId } from "@/game/world/types";
 import { friendView } from "../characters/friendView";
 import { getFriendModel, getLittleOneGeometry, restingArm } from "../characters/friendParts";
@@ -25,25 +27,36 @@ import { castleView } from "../worlds/castle/castleView";
 import { PONY_SHADOW } from "../worlds/castle/riding";
 import { cityView } from "../worlds/city/cityView";
 import { gardenView } from "../worlds/garden/gardenView";
+import { ROAD_LIFT } from "../worlds/harbour/roads";
 import { actionView } from "../worlds/peaks/actionView";
+import { laidHigh } from "../worlds/railway/rails";
 import { DIGGER_SHADOW } from "../worlds/town/digger";
 import { townView } from "../worlds/town/townView";
 import type { FloorAt, SoftSpots, SpotSize } from "./softSpots";
 
 type Laying = Pick<SoftSpots, "lay">;
 
-/** A spot whose edge comes this near to a rug lies on it already, in metres: or a part of it would be hidden at the rug's edge. */
-const BY_A_RUG = 0.25;
+/** A spot whose edge comes this near to something that lies on the ground lies on it already, in metres: or a part of it would be hidden at its edge. */
+const BESIDE = 0.25;
 
-/** The ground, the decks, the steps and the clouds of an island, and the rugs that games are played on. */
+/** What an island has lying on its ground that Milo walks over as if it were not there: how high it is at a place, and so far round it. */
+const LAID: Partial<Record<WorldId, (x: number, z: number, room: number) => number>> = {
+  railway: laidHigh,
+  harbour: (x, z, room) => (harbourRoad(x, z) < ROAD_HALF + room ? ROAD_LIFT : 0),
+};
+
+/** The ground, the decks, the steps and the clouds of an island, what is laid over its ground, and the rugs that games are played on. */
 export function floorOf(world: World): FloorAt {
   const rugs = world.npcs.flatMap(({ stage }) => (stage ? [stage] : []));
+  const laid = LAID[world.id];
   return (at, out) => {
+    const { x, z } = at;
     shadowFloor(world, at, out);
-    for (const rug of rugs) {
-      const top = rug.y + MAT_TOP;
-      if (out.y < top && Math.hypot(at.x - rug.x, at.z - rug.z) < MAT_RADIUS + BY_A_RUG) out.y = top;
+    if (laid) {
+      const high = laid(x, z, BESIDE);
+      if (high > 0) out.y = Math.max(out.y, world.groundHeight(x, z) + high);
     }
+    for (const rug of rugs) if (Math.hypot(x - rug.x, z - rug.z) < MAT_RADIUS + BESIDE) out.y = Math.max(out.y, rug.y + MAT_TOP);
     return out;
   };
 }

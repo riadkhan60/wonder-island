@@ -9,7 +9,7 @@ import { BALLAST, GAUGE, INNER_LOOP, LOOP, OUTER_LOOP, RAILS, trackDistance } fr
 import { getWorld } from "@/game/world/worlds";
 import { topAt } from "../../lib/geometry";
 import { buildViaduct } from "./landmarks";
-import { buildRailway, buildTurntable, LAY, RAIL_TOP, spotOn, stations, trackMaterial, YARD_LINES, YARD_RUNS } from "./rails";
+import { buildRailway, buildTurntable, laidHigh, LAY, RAIL_TOP, spotOn, stations, trackMaterial, YARD_LINES, YARD_RUNS } from "./rails";
 import { TRACK } from "./palette";
 
 const railway = buildRailway();
@@ -111,6 +111,45 @@ describe("the tracks as they are laid", () => {
 
   it("costs no more than a small hill", () => {
     expect(railway.attributes.position.count / 3).toBeLessThan(45000);
+  });
+});
+
+describe("how high the tracks are laid at a place", () => {
+  it("is over the ballast, the sleepers and the boards that lie there, so that only the rails stand out of a soft shadow on them", () => {
+    let [tracks, boards, bare] = [0, 0, 0];
+    // Places spread evenly over the whole island, and closer together where most is laid.
+    const spread = (west: number, east: number, north: number, south: number, count: number) =>
+      Array.from({ length: count }, (_, i) => [west + (east - west) * ((i * 0.7549) % 1), north + (south - north) * ((i * 0.5698) % 1)] as const);
+    const { x: tableX, z: tableZ, radius } = TURNTABLE;
+    const { west, east, north, south } = GOODS_YARD.ground;
+    const places = [...spread(-60, 60, -52, 44, 900), ...spread(-2.4, 2.4, LOOP.south - 1.4, LOOP.south + LOOP.gap + 1.4, 120), ...spread(tableX - radius, tableX + radius, tableZ - radius, tableZ + radius, 60), ...spread(west, east, north, south, 200)];
+    for (const [x, z] of places) {
+      const found = under(x, z);
+      const high = laidHigh(x, z);
+      if (!found) {
+        // On the bare ground it is nothing.
+        expect(high === 0 || trackDistance(x, z) > 1, `${x.toFixed(2)},${z.toFixed(2)}`).toBe(true);
+        if (high === 0) bare++;
+        continue;
+      }
+      const top = found.y - BASE_HEIGHT;
+      // Rails, and the buffers at the ends.
+      if (top > LAY.rail - 0.01) continue;
+      tracks++;
+      expect(high, `${x.toFixed(2)},${z.toFixed(2)}`).toBeGreaterThanOrEqual(top - 0.002);
+      expect(high).toBeLessThan(LAY.rail);
+      if (high > LAY.sleeper) boards++;
+    }
+    expect(tracks).toBeGreaterThan(150);
+    expect(boards).toBeGreaterThan(80);
+    expect(bare).toBeGreaterThan(500);
+  });
+
+  it("is asked for a little further out by whoever wants to lie on it whole", () => {
+    const { x, z, yaw } = spotOn(INNER_LOOP, 30);
+    const beside = [x + Math.cos(yaw) * (BALLAST + 0.2), z - Math.sin(yaw) * (BALLAST + 0.2)] as const;
+    expect(laidHigh(...beside)).toBe(0);
+    expect(laidHigh(...beside, 0.4)).toBeGreaterThan(0);
   });
 });
 

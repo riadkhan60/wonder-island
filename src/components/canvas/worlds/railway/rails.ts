@@ -8,7 +8,8 @@
 import type * as THREE from "three";
 import { CROSSING, GOODS_YARD, TURNTABLE } from "@/game/world/railway/sites";
 import { BASE_HEIGHT } from "@/game/world/railway/terrain";
-import { BALLAST, BRANCH_EDGES, GAUGE, HALT_IDS, INNER_LOOP, LOOP, OUTER_LOOP, RAILS } from "@/game/world/railway/tracks";
+import { BALLAST, BRANCH_EDGES, GAUGE, HALT_IDS, INNER_LOOP, LOOP, OUTER_LOOP, RAILS, trackDistance } from "@/game/world/railway/tracks";
+import { polylineDistance } from "@/game/world/curves";
 import { groundTrack, poseAt, type Track } from "@/game/world/track";
 import { YARD } from "@/game/logic/tenYard";
 import { stillMaterial } from "../../lib/materials";
@@ -162,21 +163,27 @@ function buffer(mason: Mason, x: number, z: number, yaw: number): void {
 /** How far past the end of a line its buffer stands: just past where an engine stops by itself. */
 export const BUFFER_OUT = 0.5;
 
+/** The boards of the crossing: their top, a little under that of the rails, and how far out of the middle of a track they go. */
+const BOARDS = { high: LAY.rail - 0.02, out: GAUGE / 2 + LAY.railHalf + 0.75 } as const;
+
 /** The timber deck of the level crossing: boards between the rails of each track and up to them on both sides, wide enough for the path. */
 function crossing(mason: Mason): void {
   const half = CROSSING.halfWidth;
   const inner = GAUGE / 2 - LAY.railHalf - 0.05;
   const outer = GAUGE / 2 + LAY.railHalf + 0.05;
   for (const z of [LOOP.south, LOOP.south + LOOP.gap]) {
-    for (const [from, to] of [[-outer - 0.7, -outer], [-inner, 0], [0, inner], [outer, outer + 0.7]]) {
+    for (const [from, to] of [[-BOARDS.out, -outer], [-inner, 0], [0, inner], [outer, BOARDS.out]]) {
       const boards = 4;
       for (let i = 0; i < boards; i++) {
         const x = CROSSING.x - half + ((i + 0.5) * 2 * half) / boards;
-        mason.block(x, z + (from + to) / 2, half / boards - 0.02, (to - from) / 2 - 0.015, BASE_HEIGHT, BASE_HEIGHT + LAY.rail - 0.02, 0, TIMBER.dark, (i + (from < 0 ? 0 : 1)) % 2 ? TIMBER.light : "#a97546");
+        mason.block(x, z + (from + to) / 2, half / boards - 0.02, (to - from) / 2 - 0.015, BASE_HEIGHT, BASE_HEIGHT + BOARDS.high, 0, TIMBER.dark, (i + (from < 0 ? 0 : 1)) % 2 ? TIMBER.light : "#a97546");
       }
     }
   }
 }
+
+/** The stone rim of the turntable's pit: its top, and how wide it is. The beams of the table are as high. */
+const PIT = { high: 0.13, rim: 0.35 } as const;
 
 /** The turntable's round pit: a ring of brick with a stone rim, sunk to its top, for the table to turn in. */
 function pit(mason: Mason): void {
@@ -185,14 +192,34 @@ function pit(mason: Mason): void {
   const at = (k: number, r: number, y: number): [number, number, number] => [x + Math.sin((k / sides) * Math.PI * 2) * r, BASE_HEIGHT + y, z + Math.cos((k / sides) * Math.PI * 2) * r];
   for (let k = 0; k < sides; k++) {
     mason.face(at(k, 0, 0.03), at(k, radius, 0.03), at(k + 1, radius, 0.03), at(k + 1, 0, 0.03), "#8a7d74");
-    mason.face(at(k, radius, 0.12), at(k, radius + 0.35, 0.12), at(k + 1, radius + 0.35, 0.12), at(k + 1, radius, 0.12), k % 2 ? STONE.light : STONE.dark);
-    mason.face(at(k, radius + 0.35, -0.02), at(k + 1, radius + 0.35, -0.02), at(k + 1, radius + 0.35, 0.12), at(k, radius + 0.35, 0.12), BRICK.dark);
+    mason.face(at(k, radius, 0.12), at(k, radius + PIT.rim, 0.12), at(k + 1, radius + PIT.rim, 0.12), at(k + 1, radius, 0.12), k % 2 ? STONE.light : STONE.dark);
+    mason.face(at(k, radius + PIT.rim, -0.02), at(k + 1, radius + PIT.rim, -0.02), at(k + 1, radius + PIT.rim, 0.12), at(k, radius + PIT.rim, 0.12), BRICK.dark);
     mason.face(at(k + 1, radius, 0.03), at(k, radius, 0.03), at(k, radius, 0.12), at(k + 1, radius, 0.12), BRICK.dark);
   }
 }
 
 /** Whether a sleeper would lie where boards or the turntable are. */
 const taken = (x: number, z: number) => (Math.abs(x - CROSSING.x) < CROSSING.halfWidth + 0.15 && z > LOOP.south - 1 && z < LOOP.south + LOOP.gap + 1) || Math.hypot(x - TURNTABLE.x, z - TURNTABLE.z) < TURNTABLE.radius + 0.5;
+
+/** The tracks of the goods yard, on its own ground. */
+const YARD_TRACKS = [YARD_FRONT, ...YARD_SPURS].map((track) => ({ minX: track.minX, maxX: track.maxX, minZ: track.minZ, maxZ: track.maxZ, points: Array.from(track.xs, (x, i) => ({ x, z: track.zs[i] })) }));
+
+/**
+ * How high over the level ground the railway is laid at a place: the boards
+ * of the crossing, the turntable, the sleepers of a track, or nothing. Only
+ * the rails stand out of what lies on that. Whoever wants to lie on it whole
+ * asks for some room round the place, in metres.
+ */
+export function laidHigh(x: number, z: number, room = 0): number {
+  if (Math.abs(x - CROSSING.x) < CROSSING.halfWidth + room && z > LOOP.south - BOARDS.out - room && z < LOOP.south + LOOP.gap + BOARDS.out + room) return BOARDS.high;
+  if (Math.hypot(x - TURNTABLE.x, z - TURNTABLE.z) < TURNTABLE.radius + PIT.rim + room) return PIT.high;
+  const out = BALLAST + room;
+  if (trackDistance(x, z, out) < out) return LAY.sleeper;
+  for (const { minX, maxX, minZ, maxZ, points } of YARD_TRACKS) {
+    if (x > minX - out && x < maxX + out && z > minZ - out && z < maxZ + out && polylineDistance(points, x, z) < out) return LAY.sleeper;
+  }
+  return 0;
+}
 
 /** A track without its last few steps. */
 function shortened(track: Track, by: number): Track {

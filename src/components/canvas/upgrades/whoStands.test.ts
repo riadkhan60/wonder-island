@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MAT_RADIUS } from "@/game/logic/minigames";
 import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
+import { ROAD_HALF } from "@/game/world/harbour/sites";
 import { WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { friendView } from "../characters/friendView";
@@ -15,6 +16,8 @@ import { cityView, type DrawnRacer } from "../worlds/city/cityView";
 import { gardenView } from "../worlds/garden/gardenView";
 import { actionView, type DrawnSled } from "../worlds/peaks/actionView";
 import { townView } from "../worlds/town/townView";
+import { ROAD_LIFT } from "../worlds/harbour/roads";
+import { LAY } from "../worlds/railway/rails";
 import { MAT_TOP } from "../world/playMat";
 import { DARK, MOST, type FloorAt, type SpotSize } from "./softSpots";
 import { floorOf, layEverybody, layMilo } from "./whoStands";
@@ -114,6 +117,41 @@ describe("the floor of an island", () => {
     const [olive] = getWorld("forest").npcs.filter(({ stage }) => stage);
     const [x, z] = [olive.stage!.x, olive.stage!.z + MAT_RADIUS + 0.6];
     expect(lies("forest", x, getWorld("forest").groundHeight(x, z), z).y).toBeCloseTo(getWorld("forest").groundHeight(x, z), 6);
+  });
+});
+
+describe("the floor of Whistle Junction", () => {
+  it("is what the tracks are laid with, where one goes over the ground, and nothing of it on the platforms beside them", () => {
+    const railway = getWorld("railway");
+    const lies = (x: number, y: number, z: number) => floorOf(railway)({ x, y, z }, { y: 0, level: false }).y;
+    const ground = railway.groundHeight(0, 38);
+    // Milo's way over the crossing, from his door to the station.
+    expect(lies(0, ground, 38)).toBeGreaterThanOrEqual(ground + LAY.sleeper);
+    expect(lies(0, ground + 1.4, 38)).toBeGreaterThanOrEqual(ground + LAY.sleeper);
+    expect(lies(12, ground, 42)).toBeCloseTo(ground + LAY.sleeper, 5);
+    expect(lies(12, ground, 25)).toBeCloseTo(railway.groundHeight(12, 25), 5);
+  });
+});
+
+describe("the floor of Rainbow Harbour", () => {
+  it("is the setts of the road, where Milo starts too, and the ground beside them", () => {
+    const harbour = getWorld("harbour");
+    const lies = (x: number, y: number, z: number) => floorOf(harbour)({ x, y, z }, { y: 0, level: false }).y;
+    const { x, z } = harbour.spawn;
+    const ground = harbour.groundHeight(x, z);
+    expect(lies(x, ground, z)).toBeCloseTo(ground + ROAD_LIFT, 5);
+    expect(lies(x + ROAD_HALF + 2, ground, z)).toBeCloseTo(harbour.groundHeight(x + ROAD_HALF + 2, z), 5);
+    // A deck is no road.
+    let decks = 0;
+    for (let x = -50; x <= 50; x += 1.7) {
+      for (let z = -50; z <= 50; z += 1.7) {
+        const top = harbour.propHeight(x, z);
+        if (top < harbour.groundHeight(x, z) + 0.3) continue;
+        decks++;
+        expect(lies(x, top, z), `${x.toFixed(1)},${z.toFixed(1)}`).toBeCloseTo(top, 2);
+      }
+    }
+    expect(decks).toBeGreaterThan(20);
   });
 });
 
