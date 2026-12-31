@@ -3,10 +3,11 @@
  * as speech bubbles and read aloud to children who cannot read yet.
  */
 import { sukisScript } from "@/game/chapter/words";
-import type { NpcId, WorldId } from "@/game/world/types";
+import type { LittleOneSpec, NpcId, Point2, WorldId } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { minigameOfHost } from "./minigames";
-import { allFound, isChapterComplete, isPuzzleComplete, type Progress, type PuzzleId } from "./progression";
+import { isUnderWay } from "./nextThing";
+import { allFound, isChapterComplete, isPuzzleComplete, puzzleRounds, type Progress, type PuzzleId } from "./progression";
 
 export type DialogAction =
   /** The speaker's mission begins. */
@@ -22,6 +23,8 @@ export type DialogAction =
 export interface DialogScript {
   speaker: NpcId;
   lines: string[];
+  /** On the last line the friend and the picture look to a place that it tells of. */
+  looks?: Point2;
   /** What happens when the child finishes listening. */
   action?: DialogAction;
   /** Label of the big button on the last line. */
@@ -118,6 +121,8 @@ const HIDING_HINTS: Record<string, string> = {
   flit: "Flit plays by the sea, past the fields of flowers.",
   drift: "Drift plays under the white birch trees, near the big cargo plane.",
 };
+
+const NONE_BEGUN: ReadonlySet<PuzzleId> = new Set();
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five"] as const;
 
@@ -1041,6 +1046,16 @@ const PUZZLES: Partial<Record<NpcId, PuzzleLines>> = {
   },
 };
 
+/** The place that a friend tells of just now, on the last line of a talk that has one. */
+export const placeToldOf = (dialog: { script: DialogScript; index: number } | null): Point2 | null =>
+  dialog?.script.looks && dialog.index === dialog.script.lines.length - 1 ? dialog.script.looks : null;
+
+/** Where a little one hides, as its grown-up tells it. */
+export const hidingHint = (little: string): string => HIDING_HINTS[little];
+
+/** The little one that is to be looked for next: the first who is still hiding. */
+export const nextHiding = (world: WorldId, found: readonly string[]): LittleOneSpec | null => getWorld(world).mission.littleOnes.find(({ id }) => !found.includes(id)) ?? null;
+
 function missionDialog(speaker: NpcId, lines: MissionLines, world: WorldId, progress: Progress): DialogScript {
   const page = progress[world];
   if (page.mission === "complete") return typeof lines.thanks === "function" ? lines.thanks(progress) : { speaker, lines: lines.thanks };
@@ -1050,18 +1065,25 @@ function missionDialog(speaker: NpcId, lines: MissionLines, world: WorldId, prog
   if (page.mission === "active") {
     const littleOnes = getWorld(world).mission.littleOnes;
     const found = page.found.length;
-    const stillOut = littleOnes.find((little) => !page.found.includes(little.id));
+    const stillOut = nextHiding(world, page.found);
     const count =
       found === 0
         ? lines.stillOut
         : `You found ${NUMBER_WORDS[found]}! Only ${NUMBER_WORDS[littleOnes.length - found]} more to find.`;
-    return { speaker, lines: [count, stillOut ? HIDING_HINTS[stillOut.id] : "Keep looking, Milo!"] };
+    return { speaker, lines: [count, stillOut ? HIDING_HINTS[stillOut.id] : "Keep looking, Milo!"], looks: stillOut ?? undefined };
   }
-  return { speaker, lines: lines.ask, action: { type: "start-rescue" }, actionLabel: lines.askLabel };
+  // One of them to begin with: a small child cannot look for all of them at once.
+  const first = nextHiding(world, [])!;
+  return { speaker, lines: [...lines.ask, HIDING_HINTS[first.id]], looks: first, action: { type: "start-rescue" }, actionLabel: lines.askLabel };
 }
 
-/** What a friend says right now, given how far the player has come. */
-export function npcDialog(npc: NpcId, progress: Progress): DialogScript {
+/** The short words for a game that a child knows already: no introduction twice. */
+function goOnLine(rounds: number, begun: boolean): string {
+  return begun && rounds > 0 ? `On to round ${NUMBER_WORDS[rounds + 1]}!` : "Welcome back! Shall we go on?";
+}
+
+/** What a friend says right now, given how far the player has come, and which games were begun in this visit. */
+export function npcDialog(npc: NpcId, progress: Progress, begun: ReadonlySet<PuzzleId> = NONE_BEGUN): DialogScript {
   const mission = MISSIONS[npc];
   if (mission) return missionDialog(npc, mission, worldOfNpc(npc).id, progress);
 
@@ -1070,7 +1092,7 @@ export function npcDialog(npc: NpcId, progress: Progress): DialogScript {
   const done = isPuzzleComplete(progress, puzzle);
   return {
     speaker: npc,
-    lines: done ? lines.again : lines.invite,
+    lines: done ? lines.again : isUnderWay(progress, puzzle, begun.has(puzzle)) ? [goOnLine(puzzleRounds(progress, puzzle), begun.has(puzzle))] : lines.invite,
     action: { type: "start-puzzle", puzzle },
     actionLabel: done ? "Play again!" : "Let's play!",
   };

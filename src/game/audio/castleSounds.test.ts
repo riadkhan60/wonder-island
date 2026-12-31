@@ -95,6 +95,7 @@ describe("the sounds of Storybook Castle", () => {
 
   it("a window opens with a sound of its own, and the two halves of its word are said and joined before the count", () => {
     for (const spot of SHUTTERS) {
+      vi.advanceTimersByTime(20_000);
       play.mockClear();
       speak.mockClear();
       gameEvents.emit("job-done", { id: spot.id, kind: "open", count: 2, total: 6 });
@@ -106,6 +107,7 @@ describe("the sounds of Storybook Castle", () => {
     const counts = [1, 2, 3, 4, 5, 6].filter((count) => jobLine("open", count, 6));
     expect(counts.length).toBeGreaterThan(0);
     for (const count of counts) {
+      vi.advanceTimersByTime(20_000);
       gameEvents.emit("job-done", { id, kind: "open", count, total: 6 });
       expect(speak.mock.lastCall![0]).toBe(`${joinedLine(id)} ${jobLine("open", count, 6)}`);
     }

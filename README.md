@@ -460,6 +460,9 @@ In every world:
   boat, in the garden rides on a dragonfly, in the city hovers about in a racer with no wheels, at
   the castle rides a pony, at the fair runs along inside a big clear ball and at the airfield flies
   a plane of his own.
+- **Little ones to find.** The friend who misses them says where the first one is hiding and looks
+  that way, and one who is hiding peeps softly when Milo is near. When all of them are back they run
+  to their grown-up during the thank-you, where the picture shows them.
 - **Hidden gems** that float a little above the ground, with no beam of light to give them away. The
   sticker book has a clue for each one ("Behind the igloo.", "Beside the little rowboat.") and reads
   it aloud when it is pressed.
@@ -476,15 +479,17 @@ In every world:
   help is still needed, and the sticker book has a clue for each place.
 - **A music box** with five singing stones in an arc behind it (eight in Dino Valley, eight little
   drums in Sunny Savanna, eight hollow logs in Jungle Falls, eight crystals on Stardust Moon, eight
-  scallop shells in Sparkle Reef, eight round stones under cowbells on Breezy Peaks, eight
-  painted barrels in Turbo Canyon, eight concrete pipes in Builder's Town, eight sleepers at Whistle
+  scallop shells in Sparkle Reef, eight round stones under cowbells on Breezy Peaks, eight painted
+  barrels in Turbo Canyon, eight concrete pipes in Builder's Town, eight sleepers at Whistle
   Junction, eight glass floats in Puffin Harbour, eight toadstools in Dewdrop Garden, eight cogs in
   Cogwheel City, eight velvet cushions in Storybook Castle, eight lanterns at Lantern Fair and eight
   propellers at Skylark Airfield). It plays a short tune, lighting up each stone as its note sounds,
   and then it is Milo's turn: he walks or hops onto the same stones in the same order. A row of dots
-  on the screen shows the tune, and fills in with each right stone. There are three tunes, of two,
-  three and four notes, each starting like the one before. Copying all three earns the world's music
-  sticker; after that the box plays new tunes just for fun.
+  on the screen shows the tune, and fills in with each right stone. While a tune is going, the
+  picture shows all of the stones at once and keeps looking the same way, so every stone keeps its
+  side. There are three tunes, of two, three and four notes, each starting like the one before.
+  Copying all three earns the world's music sticker; after that the box plays new tunes just for
+  fun.
 - **Rewards**: two hundred and eight stickers, a hundred and five levels (Little Hopper to Hero of
   Wonder Island) and a sticker book with a page for each island. A sticker Milo has is there in
   color, hops when it is touched and says what it was for; one still to come shows its own shape in
@@ -1477,16 +1482,17 @@ six lambs come as well, but nobody has ever counted them without falling asleep.
 - The **Worlds** button on the title screen opens the same card as the balloon, a page of a sticker
   book with a place for every world. A world that is open is a sticker, with its picture, its name
   and the stars found there, and touching it flies there. One that is not open yet is the faint
-  outline its sticker will go in, with the number of stars it still wants. The world Milo is in is
-  golden, with his face in its corner, and stays put when it is touched, as the Stay here button
-  does. Once Suki has invited him, a last place on the card, Big Rescue, leads from any island
-  straight to the flight over the sea, to where he left off; when everybody is home it is called Big
-  Party, and leads there. The place after it is Friendship Field's, and opens with the photograph.
-  All twenty-one places are in view at once at every screen size measured, with nothing to scroll:
-  seven to a row on a wide screen or a phone held sideways, where the balloon and its question move
-  to the side, and four to a row on an upright one, with one for the last row. The rows share out
-  whatever height there is; on a small screen a sticker says only how many stars, "20" for
-  "20 / 20", and on the smallest phones the question is read aloud and not written.
+  outline its sticker will go in, with the number of stars it still wants. A tap on it shakes its
+  lock softly, and the voice says what opens it: "Find 7 more stars to fly to Seashell Bay." The
+  world Milo is in is golden, with his face in its corner, and stays put when it is touched, as the
+  Stay here button does. Once Suki has invited him, a last place on the card, Big Rescue, leads from
+  any island straight to the flight over the sea, to where he left off; when everybody is home it is
+  called Big Party, and leads there. The place after it is Friendship Field's, and opens with the
+  photograph. All twenty-one places are in view at once at every screen size measured, with nothing
+  to scroll: seven to a row on a wide screen or a phone held sideways, where the balloon and its
+  question move to the side, and four to a row on an upright one, with one for the last row. The
+  rows share out whatever height there is; on a small screen a sticker says only how many stars,
+  "20" for "20 / 20", and on the smallest phones the question is read aloud and not written.
 - Each world keeps its own stars, little ones, gems, game rounds, places helped at and tunes
   copied. Levels and stickers count for all of them.
 - The page for grown-ups has a switch, **Open every world now**, for a child who wants to start on
@@ -1551,6 +1557,15 @@ needed to finish them.
   quiet, so a child on the long way round is left in peace. A touch on a friend's card says the task
   again. Every big green button has a picture before its word, and the same word has the same
   picture on every island, for a child who cannot read yet.
+- Every start has a hello and one next thing to do: "Hello again! Two ducklings are still hiding." A
+  friend whose game is finished tells of the next one and looks to where it is, and a game that was
+  left half way is not explained all over again.
+- What a friend says can be heard again: a tap on the yellow speaker, the face, the name or the
+  words reads it once more. A friend's animal sound comes first and has a moment to itself, so that
+  it does not cover the first words.
+- A great moment comes first and its reward card after it, and each sentence is heard whole.
+  Whatever waits its turn also waits while the game is paused. Further stickers on a card are named
+  aloud too.
 - What is parked is solid, and a hop is a way in. Milo bumps softly into a parked kart, digger,
   engine or plane where he used to walk into the middle of it, and a hop at it, on it or across it,
   a step down into the boat, or floating down on the plane puts him in the seat just as the button

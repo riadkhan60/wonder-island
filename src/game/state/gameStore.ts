@@ -44,8 +44,10 @@ import { canHopIn, type BalloonRide } from "@/game/logic/balloonRide";
 import { bubbleStand, comeDown, earlyStop, startBubble, tickBubble, type BubbleRide, type BubbleStopId } from "@/game/logic/bubbleRide";
 import { readAloud } from "@/game/logic/castleWords";
 import { fairRideNear, fairRideOff, leaveCarousel, spinNow, startFairRide, tickFairRide, type CarouselSpin, type FairRide, type FairRideId } from "@/game/logic/fairRides";
-import { celebrationFromRewards, type Celebration } from "@/game/logic/celebrations";
+import { CARD_WAIT, mayComeUp, type CardWait } from "@/game/logic/cardWait";
+import { celebrationFromRewards, furtherStickers, withoutOpening, type Celebration } from "@/game/logic/celebrations";
 import { npcDialog, type DialogScript } from "@/game/logic/dialogs";
+import { nextThing } from "@/game/logic/nextThing";
 import { drivenKart, nearKart as withinReach, type DriveEvent, type DriveState } from "@/game/logic/freeDrive";
 import {
   hopOffShimmer,
@@ -65,6 +67,7 @@ import { PARTY } from "@/game/logic/matParty";
 import { newMatWait, passWait, touchWait } from "@/game/logic/matWait";
 import { MINIGAMES, buildRound, feedbackLine, lookLine, pickFirstLine, pickUpLine, showLine } from "@/game/logic/minigames";
 import {
+  BADGES,
   allFound,
   allTunesCopied,
   bringHome,
@@ -86,6 +89,8 @@ import {
   type Progress,
   type PuzzleId,
   type RewardEvent,
+  isPuzzleComplete,
+  worldOfPuzzle,
 } from "@/game/logic/progression";
 import { attemptPlace, correctTargetFor, createSortState, HINT_AFTER_MISSES, hintFor, isRoundComplete, remainingItems, type SortState } from "@/game/logic/sortingGame";
 import {
@@ -118,6 +123,7 @@ import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { gameEvents } from "./events";
 import { useProgressStore } from "./progressStore";
 import { placeAtSpawn, requestTeleport, runtime, type FieldRuntime } from "./runtime";
+import { forgetVisit, visit } from "./visit";
 import { useSettingsStore } from "./settingsStore";
 
 export type Phase = "menu" | "playing" | "paused";
@@ -125,7 +131,8 @@ export type Phase = "menu" | "playing" | "paused";
 /** "worlds" is the balloon's card: where shall we fly? */
 export type Panel = "settings" | "grownups" | "goals" | "storybook" | "confirm-reset" | "worlds";
 
-export interface QueuedCelebration extends Celebration {
+/** A card on its way to the screen. While it still waits (see `CARD_WAIT`) nothing of it is seen or heard. */
+export interface QueuedCelebration extends Celebration, CardWait {
   id: number;
 }
 
@@ -376,6 +383,8 @@ interface GameState {
   nextRound: () => void;
   exitMinigame: () => void;
 
+  /** Lets the card that is on its way come up once its moment is over (`now` is the game clock) and nothing else is on. */
+  tickCards: (now: number) => void;
   dismissCelebration: () => void;
   dismissToast: (id: number) => void;
   /** Starts over. The adventure so far is put aside: see `bringAdventureBack`. */
@@ -421,6 +430,8 @@ function canFlyTo(to: Destination): boolean {
 
 /** For so long after Milo gets on a ride at the fair a press does nothing: the second tap of a double tap is no wish to get off. */
 const RIDE_SETTLED = 0.5;
+/** So near to a friend whose game is finished Milo has to be, to be told what there is to do next. */
+const IN_EARSHOT = 14;
 
 /** So many seconds after they were last written down, the flowers of the field are written down again. */
 const FLOWERS_SAVED = 5;
@@ -452,23 +463,28 @@ export const useGameStore = create<GameState>()((set, get) => {
   /** The newest card whose fanfare and words have been played (cards are numbered in the order they come). */
   let cheered = 0;
 
-  function celebrate(rewards: RewardEvent[]): void {
-    queueCard(rewards);
+  function celebrate(rewards: RewardEvent[], wait?: CardWait): void {
+    // In the games out in the world a card waits for the end of the round anyway.
+    queueCard(rewards, get().activity ? undefined : wait);
     cheerCardUp();
   }
 
+  /** The card for something done out in the world: what has just been done is seen first. */
+  const afterMoment = (): CardWait => ({ from: runtime.time + CARD_WAIT.moment });
+
   /** Puts a card for these rewards behind those that wait already, if they are worth one. */
-  function queueCard(rewards: RewardEvent[]): void {
+  function queueCard(rewards: RewardEvent[], wait?: CardWait): void {
     // A world that was open anyway, or that Milo is standing in, is no news to him.
     const here = useProgressStore.getState().world;
     const everythingOpen = useSettingsStore.getState().openWorlds;
     const isNews = (reward: RewardEvent) => (reward.type === "world-open" ? !everythingOpen && reward.world !== here : reward.type !== "chapter-open" || !everythingOpen);
     const celebration = celebrationFromRewards(rewards.filter(isNews));
-    if (celebration) set((state) => ({ celebrations: [...state.celebrations, { ...celebration, id: nextId() }] }));
+    if (celebration) set((state) => ({ celebrations: [...state.celebrations, { ...celebration, ...wait, id: nextId() }] }));
   }
 
   /** Puts another adventure in the place of this one, and Milo where that one begins or was left. */
   function changeAdventure(change: () => void): void {
+    forgetVisit();
     const from = useProgressStore.getState().world;
     change();
     const home = currentWorld();
@@ -504,7 +520,13 @@ export const useGameStore = create<GameState>()((set, get) => {
     const card = state.celebrations[0];
     if (!card || card.id <= cheered || !celebrationUp(state)) return;
     cheered = card.id;
-    gameEvents.emit("celebration", { kind: card.kind, title: card.title, subtitle: card.subtitle });
+    gameEvents.emit("celebration", { kind: card.kind, title: card.title, subtitle: card.subtitle, stickers: furtherStickers(card).map((id) => BADGES[id].title) });
+  }
+
+  /** The card at the front waits no longer. */
+  function letCardUp(): void {
+    set(({ celebrations: [card, ...rest] }) => ({ celebrations: card ? [{ ...card, from: undefined, most: undefined }, ...rest] : [] }));
+    cheerCardUp();
   }
 
   function toast(icon: ToastIcon, text: string): void {
@@ -592,6 +614,20 @@ export const useGameStore = create<GameState>()((set, get) => {
     gameEvents.emit("dialog-line", { speaker: script.speaker, text: script.lines[0] });
   }
 
+  /** A friend whose game was finished for the first time tells of one thing to do next, once the game and its cards are over and Milo stands there free to go. */
+  function tellWhatIsNext(state: GameState): void {
+    const id = visit.playing;
+    if (id === null || state.phase !== "playing" || state.minigame || state.activity || state.celebrations.length > 0 || state.panel) return;
+    if (state.dialog || state.ride || state.bubble || state.fairRide) return;
+    visit.playing = null;
+    const world = currentWorld();
+    const progress = currentProgress();
+    if (state.flight || state.chapter || worldOfPuzzle(id) !== world.id || !isPuzzleComplete(progress, id)) return;
+    const friend = world.npc(MINIGAMES[id].host);
+    const next = nextThing(progress, world.id, friend);
+    if (next && Math.hypot(runtime.player.x - friend.x, runtime.player.z - friend.z) < IN_EARSHOT) gameEvents.emit("next-thing", { npc: friend.id, line: next.line, at: next.at });
+  }
+
   /** Tells everyone what the music box and Milo just did, and saves a copied tune. */
   function announceTune(events: readonly TuneEvent[], tune: TuneState | null): void {
     const world = currentWorld();
@@ -618,7 +654,7 @@ export const useGameStore = create<GameState>()((set, get) => {
           const count = currentProgress()[world.id].tunes;
           gameEvents.emit("tune-copied", { round: event.round, count, total: TUNE_ROUNDS, forFun });
           if (!forFun) toast("music", `${count} / ${TUNE_ROUNDS}`);
-          celebrate(rewards);
+          celebrate(rewards, afterMoment());
           break;
         }
         case "next":
@@ -948,7 +984,7 @@ export const useGameStore = create<GameState>()((set, get) => {
         if (action === "bubble-down") bringBubbleDown(state.bubble);
         return;
       }
-      if (action === "talk" && state.nearbyNpc) openDialog((state.chapter ? partyScript : npcDialog)(state.nearbyNpc, currentProgress()));
+      if (action === "talk" && state.nearbyNpc) openDialog((state.chapter ? partyScript : npcDialog)(state.nearbyNpc, currentProgress(), visit.begun));
       else if (action === "job" && state.nearbyJob) state.doJob(state.nearbyJob);
       else if (action === "music") state.playMusicBox(runtime.time);
       else if (action === "cable" && state.nearCable) boardCable(state.nearCable);
@@ -980,7 +1016,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       } else if (action.type === "complete-rescue") {
         const rewards = applyProgress((p) => completeMission(p, world));
         if (currentProgress()[world].mission === "complete") gameEvents.emit("rescue-complete", { world });
-        celebrate(rewards);
+        celebrate(rewards, { from: runtime.time + CARD_WAIT.home, most: runtime.time + CARD_WAIT.homeMost });
       } else if (action.type === "fly") {
         get().takeOff(action.to);
       } else if (action.type === "photograph") {
@@ -1000,7 +1036,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const total = world.stars.length;
       gameEvents.emit("star-collected", { id: starId, count, total });
       toast("star", `${count} / ${total}`);
-      celebrate(rewards);
+      celebrate(rewards, afterMoment());
     },
 
     collectTreasure: (treasureId) => {
@@ -1012,7 +1048,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const total = world.hunt.items.length;
       gameEvents.emit("treasure-collected", { id: treasureId, kind: world.hunt.kind, count, total });
       toast(world.hunt.kind, `${count} / ${total}`);
-      celebrate(rewards);
+      celebrate(rewards, afterMoment());
     },
 
     doJob: (spotId) => {
@@ -1026,7 +1062,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (get().nearbyJob === spotId) set({ nearbyJob: null });
       gameEvents.emit("job-done", { id: spotId, kind, count, total: spots.length });
       toast(kind, `${count} / ${spots.length}`);
-      celebrate(rewards);
+      celebrate(rewards, afterMoment());
     },
 
     findLittleOne: (littleId) => {
@@ -1040,7 +1076,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const name = littleOnes.find((little) => little.id === littleId)?.name ?? `A ${kind}`;
       gameEvents.emit("little-one-found", { id: littleId, name, kind, count, total });
       toast(kind, `${name} found!  ${count} / ${total}`);
-      celebrate(rewards);
+      celebrate(rewards, afterMoment());
     },
 
     playMusicBox: (now) => {
@@ -1119,6 +1155,8 @@ export const useGameStore = create<GameState>()((set, get) => {
       const chapter = isWorldPlace(to) ? null : newChapter(to, progress, runtime.time);
       // The new world has to be built before anyone can stand on it. The kart is back in its bay whenever Milo comes back.
       set({ ...NOTHING_IN_FLIGHT, chapter, worldReady: false, drive: null, shimmer: null });
+      // A card that was still on its way need not tell him that the island is open on which he lands.
+      set(({ celebrations }) => ({ celebrations: celebrations.flatMap((card) => withoutOpening(card, world) ?? []) }));
       if (isWorldPlace(to)) gameEvents.emit("travel", { world: to });
       else gameEvents.emit("chapter", { stage: to, again: { sea: isEverybodyHome(progress), party: isChapterComplete(progress), field: progress.chapter.field.followed }[to] });
       return true;
@@ -1228,6 +1266,8 @@ export const useGameStore = create<GameState>()((set, get) => {
     startMinigame: (id) => {
       const progress = currentProgress();
       const round = nextPuzzleRound(progress, id);
+      visit.begun.add(id);
+      visit.playing = isPuzzleComplete(progress, id) ? null : id;
       // A plane still on her way home without Milo is home at once: she flies through nobody's game.
       const { drive } = get();
       const vehicle = vehicleIn(currentWorld().id);
@@ -1622,9 +1662,21 @@ export const useGameStore = create<GameState>()((set, get) => {
       cheerCardUp();
     },
 
+    tickCards: (now) => {
+      const state = get();
+      tellWhatIsNext(state);
+      const [card] = state.celebrations;
+      if (card?.from === undefined || state.phase !== "playing" || !mayComeUp(card, now, runtime.homing)) return;
+      const busy =
+        state.panel !== null || state.flight !== null || state.dialog !== null || state.ride !== null || state.bubble !== null || state.fairRide !== null ||
+        state.minigame?.status === "playing" || (state.tune !== null && state.tune.phase !== "cheer");
+      if (!busy) letCardUp();
+    },
+
     dismissCelebration: () => {
       set((state) => ({ celebrations: state.celebrations.slice(1) }));
-      cheerCardUp();
+      // The game stays dimmed from one card to the next.
+      letCardUp();
     },
 
     dismissToast: (id) => set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
@@ -1650,8 +1702,11 @@ export function minigameWords(session: Pick<MinigameSession, "feedback" | "capti
   return feedback ? { serial: feedback.serial, line: feedback.line, tone: feedback.result } : null;
 }
 
+/** A card has been earned and still leaves the picture to the moment that earned it. */
+const isCardComing = ({ celebrations }: Pick<GameState, "celebrations">): boolean => celebrations[0]?.from !== undefined;
+
 /**
- * A card is up for the child to see: one is waiting, and no mountain game is
+ * A card is up for the child to see: one is waiting, its moment has come, and no mountain game is
  * on the move under it. A card found during a race, a flight, a climb or a
  * round-up waits, with its fanfare and words, until the round is over or Milo
  * is set down, so it never covers the game or talks over the friend playing it.
@@ -1659,7 +1714,7 @@ export function minigameWords(session: Pick<MinigameSession, "feedback" | "capti
  * one a round on a mat has earned, until the party at its end is over.
  */
 export function celebrationUp(state: Pick<GameState, "activity" | "celebrations" | "chapter"> & Partial<Pick<GameState, "minigame">>): boolean {
-  return state.celebrations.length > 0 && state.activity?.status !== "playing" && !state.minigame?.party && !cardsWait(state.chapter);
+  return state.celebrations.length > 0 && !isCardComing(state) && state.activity?.status !== "playing" && !state.minigame?.party && !cardsWait(state.chapter);
 }
 
 /** Whether the veil is before the world: while it is got ready, and on a flight whenever the balloon is not to be seen. */
@@ -1679,10 +1734,11 @@ export function mayPause(state: Pick<GameState, "phase" | "panel" | "activity" |
  * the screen: a menu, a card or a panel, or one of the mountain's games, whose
  * name plate stays up, round after round, just where a note would go. A star
  * found mid-race or flown past on Skye's back is cheered there and then; its
- * note comes up once Milo is set down, and after any card waiting for him.
+ * note comes up once Milo is set down, and after any card waiting for him or
+ * on its way.
  */
 export function notesWait(state: Pick<GameState, "phase" | "panel" | "activity" | "celebrations" | "chapter"> & Partial<Pick<GameState, "minigame">>): boolean {
-  return state.phase !== "playing" || state.panel !== null || state.activity !== null || celebrationUp(state);
+  return state.phase !== "playing" || state.panel !== null || state.activity !== null || celebrationUp(state) || isCardComing(state);
 }
 
 /** What Milo still sits in when he leaves a game: what it was driven in, unless his friend has him back on his feet. */

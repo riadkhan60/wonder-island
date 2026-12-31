@@ -430,6 +430,8 @@
   .world[data-state="closed"] .world__tile {
     border: 3px dashed #a3b4dc;
     background: transparent;
+    /* It lies flat on the page, tapped or not. */
+    box-shadow: none;
     color: var(--color-ink-soft);
   }
 
@@ -444,6 +446,30 @@
 
   .world__need {
     color: var(--color-ink);
+  }
+
+  /* A tap on a closed place: its lock is tried, softly, and stays shut. */
+  @media (prefers-reduced-motion: no-preference) {
+    .world__tile[data-asked] .world__need .icon {
+      animation: lock-tried 0.5s ease-in-out;
+    }
+  }
+
+  @keyframes lock-tried {
+    20% {
+      rotate: -16deg;
+      scale: 1.25;
+    }
+
+    50% {
+      rotate: 13deg;
+      scale: 1.25;
+    }
+
+    80% {
+      rotate: -7deg;
+      scale: 1.1;
+    }
   }
 
   /* The bigger the place, the bigger its words. */

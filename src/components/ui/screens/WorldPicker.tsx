@@ -3,7 +3,7 @@
 import { useEffect, useId, type CSSProperties, type ReactNode } from "react";
 import { isDestination, whereIs, type Destination } from "@/game/chapter/chapter";
 import { balloonPlaces, fieldPlace, rescuePlace, type BalloonPlace, type FieldPlace, type RescuePlace } from "@/game/logic/balloonCard";
-import { BALLOON_QUESTION, GLIDERS_FIRST, balloonLine, lockedNote } from "@/game/logic/narration";
+import { BALLOON_QUESTION, FIELD_LOCKED, GLIDERS_FIRST, RESCUE_LOCKED, balloonLine, lockedLine, lockedNote } from "@/game/logic/narration";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
@@ -31,7 +31,7 @@ import { useArmed } from "../kit/useArmed";
  * The balloon's card: a page of a sticker book with a place for every world.
  * A world that is open is a sticker to press, and the balloon flies there; a
  * closed one is the dotted place its sticker goes in, with the number of
- * stars it still wants. The last two places are the last chapter's: the Big
+ * stars it still wants, which it says aloud when it is tapped. The last two places are the last chapter's: the Big
  * Rescue, which becomes the party, and the big field where all of them play.
  */
 export function WorldPicker() {
@@ -133,18 +133,26 @@ function OpenTile({ name, picture, children, value, label, full, armed }: TilePr
   );
 }
 
-/** A place that wants something done first: nothing to press, only what that is. */
-function ClosedTile({ name, picture, children, wants }: TileProps & { wants: string }) {
+/** A place that wants something done first: a tap on it shakes its lock, and what opens it is said aloud. */
+export function ClosedTile({ name, picture, children, wants, says }: TileProps & { wants: string; says: string }) {
   return (
-    <div className="world__tile">
+    <Button
+      bare
+      className="world__tile"
+      aria-label={`${name}. ${wants}`}
+      onClick={(event) => {
+        event.currentTarget.setAttribute("data-asked", "");
+        gameEvents.emit("say", { text: says });
+      }}
+      onAnimationEnd={(event) => event.currentTarget.removeAttribute("data-asked")}
+    >
       <span className="world__scene">{picture}</span>
       <span className="world__need" aria-hidden="true">
         <Icon name="lock" />
         {children}
       </span>
       <span className="world__name">{name}</span>
-      <span className="sr-only">. {wants}</span>
-    </div>
+    </Button>
   );
 }
 
@@ -163,7 +171,7 @@ function WorldTile({ place, armed }: { place: BalloonPlace; armed: () => boolean
   const picture = <WorldSticker world={id} className="world__picture" />;
   if (state === "closed") {
     return (
-      <ClosedTile name={name} picture={picture} wants={`${lockedNote(need)} to fly here`}>
+      <ClosedTile name={name} picture={picture} wants={`${lockedNote(need)} to fly here`} says={lockedLine(id, need)}>
         {need}
         <span className="world__more"> more</span>
         <StarSticker />
@@ -192,7 +200,7 @@ function RescueTile({ place, armed }: { place: RescuePlace; armed: () => boolean
   const picture = <FriendsSticker className="world__picture" />;
   if (state === "closed") {
     return (
-      <ClosedTile name={name} picture={picture} wants={`${GLIDERS_FIRST} first`}>
+      <ClosedTile name={name} picture={picture} wants={`${GLIDERS_FIRST} first`} says={RESCUE_LOCKED}>
         <LittleSticker kind="glider" />
       </ClosedTile>
     );
@@ -220,7 +228,7 @@ function FieldTile({ place, armed }: { place: FieldPlace; armed: () => boolean }
   const picture = <FollowMeSticker className="world__picture" />;
   if (state === "closed") {
     return (
-      <ClosedTile name={name} picture={picture} wants="Take the big photograph with everybody first">
+      <ClosedTile name={name} picture={picture} wants="Take the big photograph with everybody first" says={FIELD_LOCKED}>
         <Icon name="camera" />
       </ClosedTile>
     );

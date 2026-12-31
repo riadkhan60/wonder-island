@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, type CSSProperties, type MouseEvent } from "react";
+import { furtherStickers } from "@/game/logic/celebrations";
 import { BADGES } from "@/game/logic/progression";
 import { useGameStore, type QueuedCelebration } from "@/game/state/gameStore";
 import { BadgeSticker, FRIENDS_TONE, FriendsSticker, MiloAloftSticker, WorldSticker, worldTone } from "../art/Stickers";
@@ -33,7 +34,7 @@ export function CelebrationCard({ celebration }: { celebration: QueuedCelebratio
   const armed = useArmed();
   const { kind, level, world } = celebration;
   // Stickers earned by the same deed, beyond what is already in the spotlight: a finished world shows its champion's sticker there.
-  const badges = kind === "badge" ? celebration.badges.slice(1) : celebration.badges.filter((id) => kind !== "world-complete" || id !== `${world}-champion`);
+  const badges = furtherStickers(celebration);
 
   const onClose = (choice: string, leaving?: HTMLElement | null) => {
     dismissCelebration();

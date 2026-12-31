@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GUEST_WORLDS } from "@/game/chapter/cast";
 import { BADGES, BADGE_ORDER, bringHome, collectStar, completePuzzleRound, createProgress, finishPicture, type BadgeId, type Progress } from "@/game/logic/progression";
+import { hidingHint } from "@/game/logic/dialogs";
 import { BOOK_PAGES, NO_NEWS, stickersOn, type StickerNews } from "@/game/logic/stickerBook";
 import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
@@ -123,10 +124,10 @@ describe("Milo's sticker book", () => {
     expect(tabs(stickerBook("forest")).some((one) => one.words.includes("not open"))).toBe(false);
   });
 
-  it("has a button with a hint for each gem, each place to help and the music box, and a check mark where that is done", () => {
+  it("has a button with a hint for each little one, each gem, each place to help and the music box, and a check mark where that is done", () => {
     for (const world of WORLD_IDS) {
-      const { hunt, job, music } = getWorld(world);
-      const hints = [...(hunt?.items ?? []), ...job.spots, music].map(({ hint }) => hint);
+      const { hunt, job, music, mission } = getWorld(world);
+      const hints = [...mission.littleOnes.map(({ id }) => hidingHint(id)), ...[...(hunt?.items ?? []), ...job.spots, music].map(({ hint }) => hint)];
       expect(clues(stickerBook(world)).map((one) => one.words), world).toEqual(hints);
     }
     expect(words(stickerBook("town"))).toContain("Where the new doors are bare");
@@ -134,7 +135,11 @@ describe("Milo's sticker book", () => {
     const { items } = getWorld("snow").hunt!;
     const some = createProgress();
     some.snow.treasures = [items[1].id];
-    const [first, second] = clues(stickerBook("snow", some));
+    const littleOnes = getWorld("snow").mission.littleOnes;
+    some.snow.found = [littleOnes[1].id];
+    const all = clues(stickerBook("snow", some));
+    expect(all.slice(0, littleOnes.length).map(({ tag }) => tag.includes("data-found"))).toEqual(littleOnes.map((_, i) => i === 1));
+    const [first, second] = all.slice(littleOnes.length);
     expect(second.tag).toContain("data-found");
     expect(second.words.startsWith(items[1].hint)).toBe(true);
     expect(second.words.length).toBeGreaterThan(items[1].hint.length);

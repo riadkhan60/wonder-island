@@ -11,6 +11,7 @@ import { FOLLOW, comesHome, heightToFollow, looksOver, looksUp } from "@/game/lo
 import { createMenuShot, menuShot } from "@/game/logic/menuShot";
 import { MINIGAMES, layoutStage, stageShape } from "@/game/logic/minigames";
 import { frameStage, STAGE_PITCH, stageReach, type StageFrame, type StageFrameInput } from "@/game/logic/stageShot";
+import { placeToldOf } from "@/game/logic/dialogs";
 import { sideOfTalk, talkShot, type TalkShot, type TalkShotInput } from "@/game/logic/talkShot";
 import { useGameStore } from "@/game/state/gameStore";
 import { carried, runtime } from "@/game/state/runtime";
@@ -22,7 +23,7 @@ import { setLens } from "./lens";
 import { talkerOf } from "./talkers";
 
 /** Seconds to glide from one kind of shot to the next, or longer where it is a long way round. */
-const BLEND_SECONDS: Record<Mode, number> = { menu: 1.2, follow: 1.4, dialog: 0.9, minigame: 1.1, ride: 1.0 };
+const BLEND_SECONDS: Record<Mode, number> = { menu: 1.2, follow: 1.4, dialog: 0.9, place: 1.4, minigame: 1.1, ride: 1.0 };
 
 /** How quickly it steps back from Milo and comes nearer again. */
 const STEPS_BACK = 1.5;
@@ -58,15 +59,21 @@ export const lessMotion =
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
     : null;
 
+/** How the picture looks to a place that a friend tells of: how far over Milo's feet, how steeply down, and how much nearer than it follows him. */
+const PLACE = { up: 0.6, down: 0.3, near: 0.9 } as const;
+
 const newShot = (): Shot => ({ x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 1 });
 /** The shot that is wanted in this frame, and what it is about where that is not Milo himself. */
 const want = newShot();
 const between = new THREE.Vector3();
+/** What a talk's picture shows, for those who want to be seen in it. */
+const talkView = { ...newShot(), fov: 1, aspect: 1, card: 0 };
 const focus = new THREE.Vector3();
 
 /**
- * One camera, five kinds of shot: a slow fly-around for the menu, a smooth
- * follow camera for play, a close picture of two from the side for talks, a fixed view
+ * One camera, six kinds of shot: a slow fly-around for the menu, a smooth
+ * follow camera for play, a close picture of two from the side for talks, a look
+ * from behind Milo to a place that a friend tells of, a fixed view
  * over the play mat for mini-games, and whatever shot a game played out in
  * the world asks for, as Milo races, flies or climbs. It glides between them,
  * going round Milo.
@@ -121,7 +128,7 @@ export function CameraRig() {
     const { lifted } = runtime;
     const shot = lifted ? null : runtime.shot;
     const mode: Mode =
-      game.phase === "menu" ? "menu" : game.minigame ? "minigame" : game.dialog ? "dialog" : shot ? "ride" : "follow";
+      game.phase === "menu" ? "menu" : game.minigame ? "minigame" : game.dialog ? (placeToldOf(game.dialog) ? "place" : "dialog") : shot ? "ride" : "follow";
     const playing = game.phase === "playing";
     const calm = lessMotion?.matches ?? false;
     const changed = mode !== r.mode;
@@ -131,6 +138,8 @@ export function CameraRig() {
       cam.yaw = r.yawTarget;
     }
     if (shot) r.leaves = shot.leaves;
+    // Where Milo stays on his own feet under a game's shot, the stick leads him as that picture shows it.
+    if (mode === "ride" && shot?.leaves !== undefined && runtime.carry === null) r.yawTarget = shot.leaves;
 
     // --- The follow target and orbit are kept up to date in every mode. ---
     const carry = carried();
@@ -235,6 +244,19 @@ export function CameraRig() {
       talkShot(talkInput, talk);
       between.set(lerp(view.x, friend.x, talk.along), Math.min(view.y, friend.y) + talk.up, lerp(view.z, friend.z, talk.along));
       aboveGround(world, orbit(between, towards + r.talkSide * talk.side, talk.down, talk.far, want));
+      Object.assign(talkView, want);
+      talkView.fov = talkInput.fov;
+      talkView.aspect = aspect;
+      talkView.card = runtime.talkCard;
+    } else if (mode === "place" && game.dialog) {
+      // From behind Milo to the place that is told of, and that way he looks on when the talk is over.
+      const place = placeToldOf(game.dialog)!;
+      const towards = Math.atan2(place.x - view.x, place.z - view.z);
+      r.yawTarget = towards;
+      cam.yaw = towards;
+      // The card covers what is low in the picture, so Milo stands higher in it than when he walks.
+      between.set(view.x + Math.sin(towards) * 1.5, view.y + PLACE.up, view.z + Math.cos(towards) * 1.5);
+      aboveGround(world, orbit(between, towards, PLACE.down, followDistance(cam, 0, aspect) * PLACE.near, want));
     } else {
       const far = followDistance(cam, r.back, aspect) + FOLLOW.back * r.home;
       between.set(r.target.x + r.aheadX, r.target.y, r.target.z + r.aheadZ);
@@ -245,6 +267,7 @@ export function CameraRig() {
     }
 
     runtime.talkTurn = mode === "dialog" ? r.talkSide * talk.turn : 0;
+    runtime.talkView = mode === "dialog" ? talkView : null;
 
     // --- Glide from the previous shot. ---
     const now = r.shot;
@@ -264,7 +287,7 @@ export function CameraRig() {
     setLens(mode === "ride" && !runtime.shotKeepsMilo, dt);
     let least = 0;
     if (mode !== "menu" && (mode !== "ride" || runtime.shotKeepsMilo)) {
-      if (mode === "follow" || mode === "ride") {
+      if (mode === "follow" || mode === "ride" || mode === "place") {
         focus.set(view.x, view.y + PLAYER.centerHeight + 0.15, view.z);
         sharedUniforms.uFocusFloor.value = view.y;
       } else {

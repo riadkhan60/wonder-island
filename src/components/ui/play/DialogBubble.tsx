@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { worldOfNpc } from "@/game/world/worlds";
@@ -8,17 +9,19 @@ import { Face } from "../art/Faces";
 import { Button } from "../kit/Button";
 import { Key } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
+import { useReadAloud } from "../hooks/useCanSpeak";
 import { useTouchMode } from "../hooks/useTouchMode";
 import { coveredByTalk } from "./talkCard";
 
 /** A second tap this soon after the last one is taken for a slip of the finger. */
 const DOUBLE_TAP_MS = 350;
 
-/** What a friend is saying, with one big button to hear the next line. */
+/** What a friend is saying, with one big button to hear the next line, and a small one to hear this one again. The friend's face, their name and the words themselves do the same as that one. */
 export function DialogBubble() {
   const dialog = useGameStore((state) => state.dialog);
   const advanceDialog = useGameStore((state) => state.advanceDialog);
   const touch = useTouchMode();
+  const speaks = useReadAloud();
   const lastTap = useRef(0);
   const cardRef = useRef<HTMLElement>(null);
   const open = dialog !== null;
@@ -52,15 +55,25 @@ export function DialogBubble() {
     advanceDialog();
   };
 
+  // The buttons do it for fingers and keys alike; the rest is there for small children, who press what they see.
+  const again = speaks ? () => gameEvents.emit("say", { text: script.lines[index] }) : undefined;
+
   return (
     <section ref={cardRef} className="bubble" aria-label={`${friend.name} says`}>
-      <Face who={script.speaker} className="bubble__face" />
-      <p className="bubble__name">{firstName}</p>
-      <p className="bubble__line" aria-live="polite">
+      <div className="bubble__who" onClick={again}>
+        <Face who={script.speaker} className="bubble__face" />
+        <p className="bubble__name">{firstName}</p>
+      </div>
+      <p className="bubble__line" aria-live="polite" onClick={again}>
         {/* The key replays the little entrance for every new line. */}
         <span key={index}>{script.lines[index]}</span>
       </p>
       <div className="bubble__foot">
+        {again && (
+          <Button round tone="sun" className="bubble__again" aria-label="Read it to me" onClick={again}>
+            <Icon name="sound" />
+          </Button>
+        )}
         <span className="pips" aria-hidden="true">
           {script.lines.map((_, i) => (
             <i key={i} data-on={i <= index || undefined} />

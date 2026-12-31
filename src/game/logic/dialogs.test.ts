@@ -5,7 +5,7 @@ import { BOATYARD, CHART_ROOM, DRAWBRIDGE, MUSIC_BOX, OFFICE, SHOP } from "@/gam
 import { DIGGER_SHED, HUT, MUSIC_CORNER, NEW_ROAD, QUARRY, SCALE_YARD, STREAM } from "@/game/world/town/sites";
 import { BUILDING_GAMES } from "@/game/world/types";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
-import { npcDialog, npcMood } from "./dialogs";
+import { hidingHint, placeToldOf, npcDialog, npcMood } from "./dialogs";
 import {
   BADGES,
   PUZZLE_ROUNDS,
@@ -581,7 +581,8 @@ describe("Juno the Fennec Fox", () => {
     expect(script.lines[0]).toMatch(/^Yap, yap! Hello, Milo!/);
     expect(script.lines[0]).toMatch(/Welcome to Turbo Canyon!/);
     // She asks; she does not tell. And the button answers in Milo's own words.
-    expect(script.lines.at(-1)).toMatch(/^Can you find .* and bring them home\?$/);
+    // What comes after is only where the first of them hides.
+    expect(script.lines.at(-2)).toMatch(/^Can you find .* and bring them home\?$/);
     expect(script.actionLabel).toBe("I will find them!");
   });
 
@@ -711,7 +712,8 @@ describe("Bea the Beaver", () => {
     expect(text).toMatch(/home/i);
     expect(script.lines[0]).toBe("Slap, slap! Hello, Milo! Welcome to Builder's Town!");
     // She asks; she does not tell. And the button answers in Milo's own words.
-    expect(script.lines.at(-1)).toMatch(/^Can you find .* and bring them home\?$/);
+    // What comes after is only where the first of them hides.
+    expect(script.lines.at(-2)).toMatch(/^Can you find .* and bring them home\?$/);
     expect(script.actionLabel).toBe("I will find them!");
     // Once they are all home, she counts them in and thanks Milo.
     const home = npcDialog("bea", allTownKits());
@@ -1319,10 +1321,45 @@ describe("every script", () => {
         const script = npcDialog(npc, state);
         expect(script.speaker).toBe(npc);
         expect(script.lines.length).toBeGreaterThan(0);
-        expect(script.lines.length).toBeLessThanOrEqual(3);
+        // One more where a friend asks for her little ones: it says where to begin.
+        expect(script.lines.length).toBeLessThanOrEqual(script.action?.type === "start-rescue" ? 4 : 3);
         for (const line of script.lines) expect(line.length, line).toBeLessThanOrEqual(90);
       }
     }
+  });
+});
+
+describe("where the little ones hide", () => {
+  it("is told of the first one as soon as a friend asks, on every island, and the picture looks there", () => {
+    for (const { id, mission } of ALL_WORLDS) {
+      const [first] = mission.littleOnes;
+      const script = npcDialog(mission.host, createProgress());
+      expect(script.lines.at(-1), id).toBe(hidingHint(first.id));
+      expect(script.looks, id).toMatchObject({ x: first.x, z: first.z });
+    }
+  });
+
+  it("is told of the next one who is still out, for as long as there is one", () => {
+    for (const { mission } of ALL_WORLDS) {
+      const ids = mission.littleOnes.map((one) => one.id);
+      let progress = createProgress();
+      for (const [i, id] of ids.slice(0, -1).entries()) {
+        progress = findLittleOne(progress, id);
+        const script = npcDialog(mission.host, progress);
+        expect(script.lines.at(-1)).toBe(hidingHint(ids[i + 1]));
+        expect(script.looks).toMatchObject({ x: mission.littleOnes[i + 1].x, z: mission.littleOnes[i + 1].z });
+      }
+      expect(npcDialog(mission.host, findLittleOne(progress, ids[ids.length - 1])).looks).toBeUndefined();
+    }
+  });
+
+  it("turns the picture there on the line that tells of it, and on no other", () => {
+    const script = npcDialog("dottie", createProgress());
+    const last = script.lines.length - 1;
+    expect(placeToldOf(null)).toBeNull();
+    for (let index = 0; index < last; index++) expect(placeToldOf({ script, index })).toBeNull();
+    expect(placeToldOf({ script, index: last })).toBe(script.looks);
+    expect(placeToldOf({ script: npcDialog("olive", createProgress()), index: 2 })).toBeNull();
   });
 });
 

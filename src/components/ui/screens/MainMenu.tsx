@@ -1,7 +1,7 @@
 "use client";
 
 import { insideAnotherPage } from "@/game/input/hostPage";
-import { welcomeLine } from "@/game/logic/narration";
+import { helloLine } from "@/game/logic/nextThing";
 import { computeXp, earnedBadges, levelProgress } from "@/game/logic/progression";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
@@ -26,8 +26,8 @@ export function MainMenu() {
   const stickers = earnedBadges(progress).length;
 
   const start = () => {
-    // Said aloud the very first time, for children who cannot read the screen yet.
-    if (!returning) gameEvents.emit("say", { text: welcomeLine(world.id, progress, touch) });
+    // Said aloud every time, for children who cannot read the screen yet: what to do here, or one thing to do next.
+    gameEvents.emit("say", { text: helloLine(progress, world.id, touch) });
     play();
   };
 

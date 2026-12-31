@@ -54,7 +54,8 @@ describe("the words of Skylark Airfield", () => {
   it("have Suki ask for her five gliders, count them, thank Milo, and then ask him to a party", () => {
     const ask = npcDialog("suki", createProgress());
     expect(ask.action).toEqual({ type: "start-rescue" });
-    expect(ask.lines).toHaveLength(3);
+    // The last line says where the first of them is hiding.
+    expect(ask.lines).toHaveLength(4);
     expect(ask.lines[0]).toMatch(/^[A-Z][a-z, -]+! Hello, Milo! .*Skylark Airfield/);
     expect(ask.lines.join(" ")).toMatch(/Puff, Gust, Breeze, Flit and Drift/);
     expect(npcDialog("suki", found([])).lines[0]).toMatch(/five gliders are still out/);

@@ -48,7 +48,11 @@ const happen = (event: ActivityEvent) => gameEvents.emit("activity-event", event
 /** A line as it is read aloud: a sum written in signs is said in words. */
 const spoken = (words: ActionWords) => words.say ?? words.line;
 
+/** So much later that everything has been said. */
+const later = () => vi.advanceTimersByTime(20_000);
+
 beforeEach(() => {
+  vi.useFakeTimers();
   gameEvents.clear();
   useProgressStore.setState({ progress: createProgress(), world: "forest" });
   play = vi.spyOn(audio, "play").mockImplementation(() => {});
@@ -62,6 +66,7 @@ beforeEach(() => {
 afterEach(() => {
   disconnect();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe("which sounds are asked for first, for as long as some are still on their way", () => {
@@ -195,6 +200,7 @@ describe("friends", () => {
 
   it("make their sound once, then every further line is a soft tap and is read aloud", () => {
     gameEvents.emit("dialog-line", { speaker: "penny", text: "Hello, Milo!" });
+    later();
     gameEvents.emit("dialog-line", { speaker: "penny", text: "Can you help me?" });
     expect(played()).toEqual(["honk", "tap"]);
     expect(said()).toEqual(["Hello, Milo!", "Can you help me?"]);
@@ -208,10 +214,10 @@ describe("finding things", () => {
     expect(said()).toEqual(["You found a star! Can you find all ten?"]);
   });
 
-  it("only chimes for the stars in between", () => {
+  it("only says the number of the stars in between", () => {
     gameEvents.emit("star-collected", { id: "s", count: 3, total: 10 });
     expect(played()).toEqual(["star"]);
-    expect(said()).toEqual([]);
+    expect(said()).toEqual(["Three!"]);
   });
 
   it("chimes one step higher with every star", () => {
@@ -223,6 +229,7 @@ describe("finding things", () => {
 
   it("peeps for a duckling, and a little higher for a chick", () => {
     gameEvents.emit("little-one-found", { id: "d", name: "Pip", kind: "duckling", count: 1, total: 3 });
+    later();
     gameEvents.emit("little-one-found", { id: "c", name: "Flip", kind: "chick", count: 1, total: 3 });
     expect(played()).toEqual(["peep", "peep"]);
     const duckRate = play.mock.calls[0][1]?.rate ?? 1;
@@ -233,6 +240,7 @@ describe("finding things", () => {
 
   it("peeps a little lower for a baby turtle", () => {
     gameEvents.emit("little-one-found", { id: "d", name: "Pip", kind: "duckling", count: 1, total: 3 });
+    later();
     gameEvents.emit("little-one-found", { id: "h", name: "Bubble", kind: "hatchling", count: 1, total: 3 });
     expect(played()).toEqual(["peep", "peep"]);
     const duckRate = play.mock.calls[0][1]?.rate ?? 1;
@@ -243,7 +251,9 @@ describe("finding things", () => {
 
   it("squeaks for a hoglet, a little higher than a duckling and lower than a chick", () => {
     gameEvents.emit("little-one-found", { id: "d", name: "Pip", kind: "duckling", count: 1, total: 3 });
+    later();
     gameEvents.emit("little-one-found", { id: "h", name: "Tickle", kind: "hoglet", count: 1, total: 3 });
+    later();
     gameEvents.emit("little-one-found", { id: "c", name: "Flip", kind: "chick", count: 1, total: 3 });
     expect(played()).toEqual(["peep", "peep", "peep"]);
     const [duckRate, hogletRate, chickRate] = play.mock.calls.map((call) => call[1]?.rate ?? 1);
@@ -335,7 +345,9 @@ describe("the helping jobs", () => {
 
   it("cheer for the first, the half-way one and the last", () => {
     done("water", 1);
+    later();
     done("water", 3);
+    later();
     done("water", 6);
     expect(said()).toEqual([
       "The flowers are blooming! Can you water all six beds?",
@@ -355,7 +367,9 @@ describe("the helping jobs", () => {
 describe("baby dinosaurs", () => {
   it("squeak a little lower than a duckling, but not as low as a baby turtle", () => {
     gameEvents.emit("little-one-found", { id: "d", name: "Pip", kind: "duckling", count: 1, total: 3 });
+    later();
     gameEvents.emit("little-one-found", { id: "t", name: "Zig", kind: "trike", count: 1, total: 5 });
+    later();
     gameEvents.emit("little-one-found", { id: "h", name: "Bubble", kind: "hatchling", count: 1, total: 3 });
     expect(played()).toEqual(["peep", "peep", "peep"]);
     const [duckRate, trikeRate, turtleRate] = play.mock.calls.map((call) => call[1]?.rate ?? 1);
@@ -368,6 +382,7 @@ describe("baby dinosaurs", () => {
 describe("elephant calves", () => {
   it("peep lowest of all the little ones: they are the biggest babies", () => {
     gameEvents.emit("little-one-found", { id: "h", name: "Bubble", kind: "hatchling", count: 1, total: 3 });
+    later();
     gameEvents.emit("little-one-found", { id: "p", name: "Peanut", kind: "calf", count: 1, total: 5 });
     expect(played()).toEqual(["peep", "peep"]);
     const [turtleRate, calfRate] = play.mock.calls.map((call) => call[1]?.rate ?? 1);
@@ -379,7 +394,9 @@ describe("elephant calves", () => {
 describe("capybara pups", () => {
   it("squeak higher than an elephant calf, but lower than a duckling", () => {
     gameEvents.emit("little-one-found", { id: "d", name: "Pip", kind: "duckling", count: 1, total: 3 });
+    later();
     gameEvents.emit("little-one-found", { id: "p", name: "Splish", kind: "pup", count: 1, total: 5 });
+    later();
     gameEvents.emit("little-one-found", { id: "c", name: "Peanut", kind: "calf", count: 1, total: 5 });
     expect(played()).toEqual(["peep", "peep", "peep"]);
     const [duckRate, pupRate, calfRate] = play.mock.calls.map((call) => call[1]?.rate ?? 1);
@@ -392,6 +409,7 @@ describe("capybara pups", () => {
 describe("baby mice", () => {
   it("squeak highest of all the little ones: they are the smallest", () => {
     gameEvents.emit("little-one-found", { id: "c", name: "Flip", kind: "chick", count: 1, total: 3 });
+    later();
     gameEvents.emit("little-one-found", { id: "m", name: "Nibble", kind: "mouseling", count: 1, total: 5 });
     expect(played()).toEqual(["peep", "peep"]);
     const [chickRate, mouseRate] = play.mock.calls.map((call) => call[1]?.rate ?? 1);
@@ -405,7 +423,9 @@ describe("baby mice", () => {
 describe("baby seahorses", () => {
   it("peep high, for they are tiny: above a chick, but not as high as a baby mouse", () => {
     gameEvents.emit("little-one-found", { id: "c", name: "Flip", kind: "chick", count: 1, total: 3 });
+    later();
     gameEvents.emit("little-one-found", { id: "s", name: "Fizz", kind: "seafoal", count: 1, total: 5 });
+    later();
     gameEvents.emit("little-one-found", { id: "m", name: "Nibble", kind: "mouseling", count: 1, total: 5 });
     expect(played()).toEqual(["peep", "peep", "peep"]);
     const [chickRate, seahorseRate, mouseRate] = play.mock.calls.map((call) => call[1]?.rate ?? 1);
@@ -418,7 +438,9 @@ describe("baby seahorses", () => {
 describe("red panda cubs", () => {
   it("squeak a little higher than a hoglet, but lower than a chick", () => {
     gameEvents.emit("little-one-found", { id: "h", name: "Tickle", kind: "hoglet", count: 1, total: 3 });
+    later();
     gameEvents.emit("little-one-found", { id: "r", name: "Maple", kind: "cub", count: 1, total: 5 });
+    later();
     gameEvents.emit("little-one-found", { id: "c", name: "Flip", kind: "chick", count: 1, total: 3 });
     expect(played()).toEqual(["peep", "peep", "peep"]);
     const [hogletRate, cubRate, chickRate] = play.mock.calls.map((call) => call[1]?.rate ?? 1);
@@ -431,7 +453,9 @@ describe("red panda cubs", () => {
 describe("fennec kits", () => {
   it("peep a shade higher than a red panda cub, but lower than a chick", () => {
     gameEvents.emit("little-one-found", { id: "r", name: "Maple", kind: "cub", count: 1, total: 5 });
+    later();
     gameEvents.emit("little-one-found", { id: "k", name: "Dash", kind: "kit", count: 1, total: 5 });
+    later();
     gameEvents.emit("little-one-found", { id: "c", name: "Flip", kind: "chick", count: 1, total: 3 });
     expect(played()).toEqual(["peep", "peep", "peep"]);
     const [cubRate, kitRate, chickRate] = rates();
@@ -444,7 +468,9 @@ describe("fennec kits", () => {
 describe("beaver kits", () => {
   it("peep a little higher than a capybara pup, but lower than a baby hedgehog", () => {
     gameEvents.emit("little-one-found", { id: "p", name: "Coco", kind: "pup", count: 1, total: 5 });
+    later();
     gameEvents.emit("little-one-found", { id: "b", name: "Twig", kind: "beaverkit", count: 1, total: 5 });
+    later();
     gameEvents.emit("little-one-found", { id: "h", name: "Pip", kind: "hoglet", count: 1, total: 3 });
     expect(played()).toEqual(["peep", "peep", "peep"]);
     const [pupRate, kitRate, hogletRate] = rates();
@@ -483,6 +509,7 @@ describe("the music box", () => {
     near();
     expect(said()).toEqual(["A music box! Can you copy its tune?"]);
     gameEvents.emit("travel", { world: "snow" });
+    later();
     speak.mockClear();
     gameEvents.emit("music-near", { world: "snow", done: true });
     expect(said()).toEqual(["The music box! Shall we play another tune?"]);
@@ -531,7 +558,9 @@ describe("the music box", () => {
 
   it("cheers a copied tune, and leaves the third to its sticker", () => {
     gameEvents.emit("tune-copied", { round: 0, count: 1, total: 3, forFun: false });
+    later();
     gameEvents.emit("tune-copied", { round: 2, count: 3, total: 3, forFun: false });
+    later();
     gameEvents.emit("tune-copied", { round: 3, count: 3, total: 3, forFun: true });
     expect(played()).toEqual(["correct", "correct", "correct"]);
     expect(said()).toEqual(["You played it!", "What a lovely tune!"]);
@@ -941,9 +970,11 @@ describe("reward cards", () => {
   it("that come up as a round ends are read once the round's own words are said", () => {
     gameEvents.emit("minigame-round-complete", { id: "racing", round: 1, finished: false });
     gameEvents.emit("celebration", level);
-    expect(played()).toEqual(["win", "levelup"]);
+    // The level's own fanfare follows the round's.
+    expect(played()).toEqual(["win"]);
     expect(said()).toEqual([round]);
     vi.advanceTimersByTime(sayingTime(round));
+    expect(played()).toEqual(["win", "levelup"]);
     expect(said()).toEqual([round, "Level 2! You are now a Helper!"]);
   });
 
@@ -1344,9 +1375,10 @@ describe("the mountain games", () => {
       expect(said()[1]).toBe(starLine(10, 10));
     });
 
-    it("leaves the rest of the island alone: a star found on foot is cheered whatever was said before", () => {
+    it("leaves the rest of the island alone: a star found on foot is always cheered, once what was being said is over", () => {
       gameEvents.emit("minigame-started", { id: "racing", round: 1, instruction });
       gameEvents.emit("star-collected", { id: "forest-star-1", count: 1, total: 10 });
+      vi.advanceTimersByTime(sayingTime(instruction));
       expect(said()).toEqual([instruction, starLine(1, 10)]);
     });
   });

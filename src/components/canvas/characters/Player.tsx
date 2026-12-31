@@ -59,7 +59,7 @@ export function Player() {
   const pushing = useRef(0);
   const deep = useRef(newDeep());
   const safe = useRef({ x: spawn.x, y: 0, z: spawn.z, timer: 0, rescuedAt: -10 });
-  const { world: physics } = useRapier();
+  const { world: physics, rapier } = useRapier();
 
   useEffect(() => {
     const created = physics.createCharacterController(SKIN);
@@ -71,6 +71,9 @@ export function Player() {
     created.setMinSlopeSlideAngle(THREE.MathUtils.degToRad(62));
     created.setApplyImpulsesToDynamicBodies(false);
     controller.current = created;
+    const small = new rapier.Ball(0.2);
+    const upright = { x: 0, y: 0, z: 0, w: 1 };
+    runtime.solidAt = (x, y, z) => physics.intersectionWithShape({ x, y, z }, upright, small) !== null;
 
     // Every visit to a world starts at its front door.
     placeAtSpawn(scene);
@@ -78,9 +81,10 @@ export function Player() {
 
     return () => {
       controller.current = null;
+      runtime.solidAt = null;
       physics.removeCharacterController(created);
     };
-  }, [physics, scene]);
+  }, [physics, rapier, scene]);
 
   // Colliders can only be felt once the world has stepped, so wait for that.
   useAfterPhysicsStep(() => {

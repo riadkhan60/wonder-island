@@ -5939,3 +5939,19 @@ export function getMarkerGeometries(): MarkerGeometries {
   };
   return markers;
 }
+
+let note: THREE.BufferGeometry | undefined;
+
+/** The small note that rises over a little one who calls from its hiding place: two heads and a beam, dark round the edge so that it shows before grass and sky alike. */
+export function getNoteGeometry(): THREE.BufferGeometry {
+  if (note) return note;
+  const shape = (color: string, more: number, z: number) => [
+    part(ball(0.13 + more, 1), color, { p: [-0.2, -0.22, z], s: [1.15, 0.85, 0.5] }),
+    part(ball(0.13 + more, 1), color, { p: [0.22, -0.14, z], s: [1.15, 0.85, 0.5] }),
+    part(capsule(0.035 + more, 0.44, 6, 3), color, { p: [-0.09, 0.02, z] }),
+    part(capsule(0.035 + more, 0.44, 6, 3), color, { p: [0.33, 0.1, z] }),
+    part(capsule(0.06 + more, 0.4, 6, 3), color, { p: [0.12, 0.29, z], r: [0, 0, -Math.PI / 2 + 0.19] }),
+  ];
+  note = merge([...shape("#ffffff", 0.05, -0.05), ...shape("#ff7a66", 0, 0.05)]);
+  return note;
+}

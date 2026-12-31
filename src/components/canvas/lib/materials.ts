@@ -209,6 +209,10 @@ sceneryMaterial.customProgramCacheKey = () => "scenery-tint-sway-see-through-2";
 export const signMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
 signMaterial.name = "sign";
 
+/** The note over a little one who calls is there to show the way to it, so it shows through whatever that one hides behind. */
+export const noteMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false, transparent: true });
+noteMaterial.name = "note";
+
 /** Stars glow a little even in the shade. */
 export const starMaterial = new THREE.MeshLambertMaterial({
   color: STAR.body,

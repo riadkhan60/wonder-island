@@ -1,25 +1,36 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { clamp, dampAngle, expDamp } from "@/game/core/math";
 import { isAloft } from "@/game/logic/aloft";
 import { cloudSpot, following, glideDown, restingSpot, ridesAlong, sailingSpot, sailOn, swimHeight, waitingSpot, type Following } from "@/game/logic/family";
+import { shareOut, wayRound, welcomeSpots } from "@/game/logic/homecoming";
+import { MILO_TALKS } from "@/game/logic/talkShot";
+import { CALLS, loudness, moveCalls, newCalls, noteSize } from "@/game/logic/softCalls";
+import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
+import type { Point2, Point3 } from "@/game/world/types";
+import { floorForWelcome } from "../camera/welcome";
 import { DETAIL_TOLERANCE, sightScale, type Sight } from "../lib/detail";
-import { solidMaterial } from "../lib/materials";
+import { noteMaterial, solidMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
 import { farLevel, useFarShapes } from "./farShapes";
-import { getLittleOneGeometry } from "./friendParts";
+import { getFriendModel, getLittleOneGeometry, getNoteGeometry } from "./friendParts";
 import { HANG_TIME, hangingAt } from "./hanging";
+
+/** The next point on the way of the one that is moved just now. */
+const next: Point2 = { x: 0, z: 0 };
 
 /** A little faster than Milo can run, so they always catch up. */
 const MAX_SPEED = 8;
+/** On their way home they are to be watched: they run no faster than this, and keep so far from Milo's middle and from their grown-up's side. */
+const HOMEWARDS = { speed: 5, milo: 0.75, grownUp: 0.3 } as const;
 /** How close the first little one follows Milo, and how close the others follow each other. */
 const FOLLOW_MILO = 1.25;
 const FOLLOW_SIBLING = 0.85;
@@ -54,8 +65,9 @@ interface LittleState {
 /**
  * The little ones of this world's rescue: Dottie's ducklings, or Penny's
  * chicks. Each waits at its hiding place until Milo finds it, then waddles
- * after him in a line, and finally settles down beside its mum, or in the
- * nest if there is one. Under the sea they swim instead: level with whoever
+ * after him in a line. While their mum says hello to them they stand round her
+ * where the talk's picture shows them, and finally they settle down beside
+ * her, or in the nest if there is one. Under the sea they swim instead: level with whoever
  * they follow, so the line rises with Milo when he swims up. Where he flies
  * they stretch out and sail behind him like geese, and sit round him on a cloud.
  */
@@ -74,6 +86,13 @@ export function LittleOnes() {
   );
   /** How they came along last frame, and where Milo was then. */
   const flock = useRef<{ how: Following; milo: { x: number; y: number; z: number } }>({ how: "walk", milo: { x: 0, y: 0, z: 0 } });
+
+  /** Where each of them stands while their grown-up says hello to them, from the moment that the picture of that talk is known. */
+  const welcome = useRef<(Point3 | null)[] | null>(null);
+  const calls = useRef(newCalls());
+  const note = useRef<THREE.Mesh>(null);
+  const stillHides = useCallback((i: number) => !useProgressStore.getState().progress[world.id].found.includes(littleOnes[i].id), [world, littleOnes]);
+  useEffect(() => () => void (runtime.homing = false), []);
 
   useFrame(({ camera, gl }, rawDelta) => {
     sight.current.scale = sightScale(gl.domElement.height, (camera as THREE.PerspectiveCamera).fov);
@@ -94,6 +113,35 @@ export function LittleOnes() {
     const was = flock.current.milo;
     const moved = { x: view.x - was.x, y: view.y - was.y, z: view.z - was.z };
     flock.current = { how, milo: { x: view.x, y: view.y, z: view.z } };
+    const grownUpWide = getFriendModel(home.species).radius;
+    if (game.dialog?.script.action?.type !== "complete-rescue") welcome.current = null;
+    else if (!welcome.current && runtime.talkView) {
+      const floorAt = floorForWelcome(world);
+      const standAt = (x: number, z: number) => {
+        const y = floorAt(x, z);
+        return y === null || runtime.solidAt?.(x, y + 0.45, z) ? null : y;
+      };
+      const spots = welcomeSpots(runtime.talkView, { x: home.x, y: home.y, z: home.z, wide: grownUpWide }, { x: view.x, y: view.y, z: view.z, wide: MILO_TALKS.side }, littleOnes.length, standAt);
+      welcome.current = shareOut(little.current, spots);
+    }
+    let homing = false;
+    // One of those who are still hiding calls when he is near, and a small note rises over it.
+    const free = game.phase === "playing" && progress.mission !== "complete" && !aloft && !game.dialog && !game.minigame && !game.activity && !game.tune && !game.panel && !game.flight;
+    if (moveCalls(calls.current, t, runtime.player, littleOnes, stillHides, free)) {
+      const { x, z } = littleOnes[calls.current.who];
+      gameEvents.emit("little-one-calls", { kind, volume: loudness(Math.hypot(x - runtime.player.x, z - runtime.player.z)) });
+    }
+    if (note.current) {
+      const caller = little.current[calls.current.who];
+      const since = t - calls.current.at;
+      const size = caller && stillHides(calls.current.who) ? noteSize(since) : 0;
+      note.current.visible = size > 0.01;
+      if (note.current.visible) {
+        note.current.position.set(caller.x, caller.y + CALLS.over + (CALLS.rise * since) / CALLS.note, caller.z);
+        note.current.scale.setScalar(size);
+        note.current.rotation.y = Math.atan2(camera.position.x - caller.x, camera.position.z - caller.z);
+      }
+    }
 
     for (let i = 0; i < littleOnes.length; i++) {
       const spec = littleOnes[i];
@@ -102,7 +150,8 @@ export function LittleOnes() {
       if (!mesh) continue;
 
       const order = followers.indexOf(spec.id);
-      const mode = progress.mission === "complete" ? "home" : order >= 0 ? "following" : "hiding";
+      const mode = progress.mission === "complete" || welcome.current ? "home" : order >= 0 ? "following" : "hiding";
+      const hello = mode === "home" ? (welcome.current?.[i] ?? null) : null;
       const inRow = waitingSpot(runtime.waitAt, order);
       // Home with their mum, they ride in her kart while everyone races.
       mesh.visible = !ridesAlong(mode, runtime);
@@ -118,7 +167,7 @@ export function LittleOnes() {
         targetX = spec.x;
         targetZ = spec.z;
       } else if (mode === "home") {
-        const spot = restingSpot(world.mission, home, i);
+        const spot = hello ?? restingSpot(world.mission, home, i);
         targetX = spot.x;
         targetZ = spot.z;
       } else if (how === "sail") {
@@ -173,8 +222,17 @@ export function LittleOnes() {
 
       let speed = 0;
       if (gap > keepBack + 0.02) {
-        speed = Math.min(MAX_SPEED, (gap - keepBack) * 5 + 0.5);
+        speed = Math.min(mode === "home" ? HOMEWARDS.speed : MAX_SPEED, (gap - keepBack) * 5 + 0.5);
         const step = Math.min(gap - keepBack, speed * dt);
+        if (mode === "home") {
+          next.x = targetX;
+          next.z = targetZ;
+          wayRound(d, next, view, HOMEWARDS.milo, next);
+          wayRound(d, next, home, grownUpWide + HOMEWARDS.grownUp, next);
+          dx = next.x - d.x;
+          dz = next.z - d.z;
+          gap = Math.max(step, 1e-4, Math.hypot(dx, dz));
+        }
         d.x += (dx / gap) * step;
         d.z += (dz / gap) * step;
         d.yaw = dampAngle(d.yaw, Math.atan2(dx, dz), 12, dt);
@@ -213,12 +271,16 @@ export function LittleOnes() {
         game.findLittleOne(spec.id);
       }
 
+      const there = Math.hypot(targetX - d.x, targetZ - d.z) < 0.1;
+      if (mode === "home" && !there) homing = true;
+
       // --- At home on a rail: up to it, over, and hang there swaying ---
       const { hang } = world.mission;
-      if (mode !== "home" || hang === undefined) d.up = 0;
+      if (mode !== "home" || hello || hang === undefined) d.up = 0;
       else if (appearing) d.up = 1;
-      else if (d.up > 0 || gap < 0.1) d.up = Math.min(1, d.up + dt / HANG_TIME);
+      else if (d.up > 0 || there) d.up = Math.min(1, d.up + dt / HANG_TIME);
       if (hang !== undefined && d.up > 0) {
+        if (d.up < 1) homing = true;
         const { y, tip, yaw } = hangingAt(d.up, floor, hang, t, d.offset);
         d.yaw = dampAngle(d.yaw, yaw, 8, dt);
         mesh.position.set(d.x, y, d.z);
@@ -227,7 +289,7 @@ export function LittleOnes() {
       }
 
       // --- Draw: waddle, paddle, swim, or hop with excitement ---
-      const excited = mode === "hiding" && toMilo < NOTICE_RANGE && game.phase !== "menu" ? 1 : 0;
+      const excited = hello || (mode === "hiding" && toMilo < NOTICE_RANGE && game.phase !== "menu") ? 1 : 0;
       if (swim) {
         // Upright like their dad, leaning into the way they swim, and bobbing for joy when Milo comes.
         const bob = Math.sin(t * 2.4 + d.offset) * 0.05 + Math.max(0, Math.sin(t * 7 + d.offset)) * 0.14 * excited * (1 - d.pace);
@@ -246,10 +308,12 @@ export function LittleOnes() {
       const feet = 1 - d.sails;
       mesh.rotation.set(BELLY_DOWN * d.sails + (swimming ? 0 : -0.12 * d.pace * feet), d.yaw, d.lean + waddle * 0.2 * d.pace * feet, d.sails > 0 ? "YZX" : "YXZ");
     }
+    runtime.homing = homing;
   });
 
   return (
     <>
+      <mesh ref={note} geometry={getNoteGeometry()} material={noteMaterial} renderOrder={5} visible={false} />
       {littleOnes.map((spec, i) => (
         <mesh
           key={spec.id}

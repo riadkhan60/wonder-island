@@ -73,19 +73,32 @@ export function numberWord(n: number): string {
   return NUMBER_WORDS[n] ?? String(n);
 }
 
-function capitalised(word: string): string {
+export function capitalised(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
 /**
  * A cheer for the first star of a world, the half-way star and the last one.
- * The stars in between only chime.
+ * The stars in between have only their number said, by the way.
  */
 export function starLine(count: number, total: number): string | null {
   if (count === total) return `All ${numberWord(total)} stars! You are a super star!`;
   if (count === 1) return `You found a star! Can you find all ${numberWord(total)}?`;
   if (count * 2 === total) return `${capitalised(numberWord(count))} stars! ${capitalised(numberWord(total - count))} more to go!`;
   return null;
+}
+
+/** Every other star says its number, if nobody is talking. */
+export function starCount(count: number): string {
+  return `${capitalised(numberWord(count))}!`;
+}
+
+/** What a card's words end with where it brings stickers that it is not called after; null where it brings none. */
+export function stickersLine(titles: readonly string[]): string | null {
+  if (titles.length === 0) return null;
+  if (titles.length > 2) return `And ${numberWord(titles.length)} new stickers!`;
+  const names = titles.map((title) => title.replace(/[.!?]+$/, "")).join(" and ");
+  return titles.length === 1 ? `And a new sticker: ${names}!` : `And two new stickers: ${names}!`;
 }
 
 /** What a hidden treasure is called: one of them, several, and the child who found them all. */
@@ -291,6 +304,11 @@ export function jobAsk(kind: JobKind): string {
   return JOB_WORDS[kind].ask;
 }
 
+/** So many places are still waiting for the job. */
+export function jobsWaiting(kind: JobKind, left: number): string {
+  return left === 1 ? "One more place needs your help." : JOB_WORDS[kind].waiting(capitalised(numberWord(left)));
+}
+
 /** What the button does there, in a few words. */
 export function jobAction(kind: JobKind): string {
   return JOB_WORDS[kind].action;
@@ -362,6 +380,10 @@ export const BALLOON_QUESTION = "Where shall we fly?";
 /** What the last chapter still wants, for its ticket: the ticket itself names it. */
 export const GLIDERS_FIRST = "Bring Suki's gliders home";
 
+/** Said at a tap on the closed places of the last chapter and of Friendship Field. */
+export const RESCUE_LOCKED = `${GLIDERS_FIRST}, and the Big Rescue opens!`;
+export const FIELD_LOCKED = "Take the big photograph with everybody, and Friendship Field opens!";
+
 /**
  * Read aloud when the balloon's card opens: the question as soon as there is
  * somewhere to fly, and what the next closed place still needs.
@@ -369,7 +391,7 @@ export const GLIDERS_FIRST = "Bring Suki's gliders home";
 export function balloonLine(progress: Progress, everythingOpen: boolean): string {
   const open = ALL_WORLDS.filter((world) => isWorldOpen(progress, world.id, everythingOpen));
   const closed = ALL_WORLDS.find((world) => !open.includes(world));
-  if (!closed) return isTicketOpen(progress, everythingOpen) ? BALLOON_QUESTION : `${BALLOON_QUESTION} ${GLIDERS_FIRST}, and the Big Rescue opens!`;
+  if (!closed) return isTicketOpen(progress, everythingOpen) ? BALLOON_QUESTION : `${BALLOON_QUESTION} ${RESCUE_LOCKED}`;
   const missing = lockedLine(closed.id, starsToOpen(progress, closed.id));
   // With only the first world open the balloon has nowhere to go yet.
   return open.length > 1 ? `${BALLOON_QUESTION} ${missing}` : missing;

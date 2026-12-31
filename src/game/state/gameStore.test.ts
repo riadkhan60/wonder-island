@@ -70,6 +70,12 @@ function record<K extends keyof GameEventMap>(type: K): GameEventMap[K][] {
   return seen;
 }
 
+/** The moment that earned a card has been seen: the card comes up. */
+function letCardUp(): void {
+  const [card] = game().celebrations;
+  game().tickCards(card.from!);
+}
+
 function talkThrough(): void {
   for (let i = 0; i < 10 && game().dialog; i++) game().advanceDialog();
 }
@@ -124,6 +130,7 @@ describe("phases", () => {
     expect(mayPause(game())).toBe(true);
     // A card for his very first star.
     game().collectStar(FOREST.stars[0].id);
+    letCardUp();
     expect(celebrationUp(game())).toBe(true);
     expect(mayPause(game())).toBe(false);
     game().dismissCelebration();
@@ -258,6 +265,7 @@ describe("stars", () => {
     const heard = record("celebration");
     game().play();
     game().collectStar(starIds[0]);
+    letCardUp();
     expect(heard.map((c) => c.title)).toEqual(["First Star"]);
     game().collectStar(starIds[1]);
     game().collectStar(starIds[2]);
@@ -2193,6 +2201,7 @@ describe("input blocking", () => {
     game().exitMinigame();
     expect(isInputBlocked(game())).toBe(false);
     game().collectStar(starIds[0]);
+    letCardUp();
     expect(isInputBlocked(game())).toBe(true);
     game().dismissCelebration();
     expect(isInputBlocked(game())).toBe(false);
@@ -3153,6 +3162,7 @@ describe("Milo's kart in Turbo Canyon", () => {
       expect(actionNow(game())).toBeNull();
       game().closePanel();
       game().collectStar(CANYON.stars[0].id);
+      letCardUp();
       expect(actionNow(game())).toBeNull();
       game().dismissCelebration();
       expect(actionNow(game())).toBe("kart-in");
@@ -3309,6 +3319,7 @@ describe("Milo's kart in Turbo Canyon", () => {
     hopInAtHome();
     driveOn(1.5, GO);
     game().collectStar(CANYON.stars[0].id);
+    letCardUp();
     expect(celebrationUp(game())).toBe(true);
     driveOn(3, GO);
     expect(game().drive!.kart.speed).toBe(0);
@@ -3330,6 +3341,7 @@ describe("Milo's kart in Turbo Canyon", () => {
     game().hopKart();
     expect(game().drive!.mode).toBe("driving");
     game().collectStar(CANYON.stars[0].id);
+    letCardUp();
     game().hopKart();
     expect(game().drive!.mode).toBe("driving");
     game().dismissCelebration();

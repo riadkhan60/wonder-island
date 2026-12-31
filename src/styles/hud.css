@@ -467,6 +467,11 @@
     pointer-events: auto;
   }
 
+  /* Only there to be touched as one: its face and its name have places of their own on the card. */
+  .bubble__who {
+    display: contents;
+  }
+
   .bubble__face {
     position: absolute;
     inset-block-start: -3.1rem;
@@ -517,6 +522,27 @@
 
   .bubble__next {
     min-inline-size: 9rem;
+  }
+
+  .btn.bubble__again {
+    --drop: 5px;
+
+    flex: none;
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  /* The way from the speaker to the big button is the dots'. */
+  .bubble__again + .pips {
+    flex: none;
+    flex-wrap: nowrap;
+    margin-inline-end: auto;
+  }
+
+  .bubble__foot:has(> .bubble__again) {
+    gap: 0.7rem;
   }
 
   /* ------------------------------------------------------------------------
@@ -3167,10 +3193,19 @@
     }
 
     .bubble__foot {
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 0.4rem;
+      flex-flow: row wrap;
+      justify-content: flex-end;
+      gap: 0.4rem 0.7rem;
+      max-inline-size: 21rem;
       margin-block-start: 0;
+    }
+
+    /* The dots have a line to themselves over the buttons. */
+    .bubble__foot .pips {
+      order: -1;
+      flex-basis: 100%;
+      justify-content: flex-end;
+      margin: 0;
     }
 
     .bubble__next {

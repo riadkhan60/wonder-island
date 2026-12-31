@@ -50,7 +50,8 @@ describe("the words of Lantern Fair", () => {
   it("have Vera ask for her five batlings, count them, and thank Milo", () => {
     const ask = npcDialog("vera", createProgress());
     expect(ask.action).toEqual({ type: "start-rescue" });
-    expect(ask.lines).toHaveLength(3);
+    // The last line says where the first of them is hiding.
+    expect(ask.lines).toHaveLength(4);
     expect(ask.lines[0]).toMatch(/^[A-Z][a-z, -]+! Hello, Milo! .*Lantern Fair/);
     expect(ask.lines.join(" ")).toMatch(/Dusky, Velvet, Echo, Inky and Tinsel/);
     expect(npcDialog("vera", found([])).lines[0]).toMatch(/five batlings are still out/);

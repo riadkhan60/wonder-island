@@ -27,7 +27,9 @@ import {
   joinedLine,
   littleOneLine,
   musicAsk,
+  starCount,
   starLine,
+  stickersLine,
   TUNE_OOPS,
   tuneTurnLine,
   treasureLine,
@@ -638,11 +640,24 @@ export function sayingTime(line: string): number {
   return 300 + 75 * hundreds.reduce((letters, n) => letters - n.length + (Number(n) % 100 === 0 ? 13 : 24), line.length);
 }
 
-/** What a line is: a quick word, what is said of the child's answer to a call, a friend's call to act on, something the child has asked to have read, the start of a round, the end of one, or a reward card's words. */
-type Turn = "aside" | "word" | "answer" | "call" | "asked" | "round" | "end" | "card";
+/** What a line is: a quick word, what is said of the child's answer to a call, a friend's call to act on, something the child has asked to have read, the start of a round, the end of one, or a reward card's words; and out on the island what is said of a great moment, a question asked in passing, and what a friend says in a talk. */
+type Turn = "aside" | "word" | "answer" | "call" | "asked" | "round" | "end" | "card" | "moment" | "passing" | "talk";
 
 /** How much each kind of line matters: one that matters as much or more may cut another off. */
-const WEIGHT: Record<Turn, number> = { aside: 0, word: 1, answer: 1, call: 2, asked: 3, round: 3, end: 3, card: 3 };
+const WEIGHT: Record<Turn, number> = { aside: 0, word: 1, answer: 1, passing: 1, call: 2, asked: 3, round: 3, end: 3, card: 3, moment: 3, talk: 3 };
+
+/** In which order they are said that are held until everything before them has been said. */
+const ORDER: Partial<Record<Turn, number>> = { moment: 0, end: 0, card: 1, passing: 2 };
+
+/** Voices differ: a line is let finish for so long after its reckoned end, in milliseconds, while the device says that it is still speaking; and so often is looked. */
+const SLOWER = { most: 3000, look: 150 } as const;
+
+interface Line {
+  line: string;
+  turn: Turn;
+  /** Whether it is still of use when its turn has come. */
+  still?: () => boolean;
+}
 
 /**
  * Who has the voice. It says one line at a time, and a new line cuts off the
@@ -676,18 +691,39 @@ const WEIGHT: Record<Turn, number> = { aside: 0, word: 1, answer: 1, call: 2, as
  * waiting to say, comes after it. So does what a friend was just saying is
  * to be done, once more and from its beginning: a child who cannot read
  * would never hear it otherwise.
+ *
+ * Out on the island nobody has to be quick, and what is said of a great moment
+ * (the first star, a little one found, the last flower bed) is heard whole: it
+ * waits for the welcome or for another such line, takes the place of a mere
+ * question, and the card that crowns the moment waits for it. A question asked
+ * in passing comes after all of these, and only if Milo is still there. A
+ * friend whom he talks with has the voice at once, and nothing that was
+ * waiting is said over the talk. While the game is paused, or a panel is open
+ * over it, only the line that is being said comes to its end: whatever waits
+ * its turn goes on waiting.
  */
 function speechTurns() {
   let busyUntil = 0;
   let busyWith: Turn = "word";
   let saying = "";
-  let waiting: { timer: ReturnType<typeof setTimeout>; line: string; turn: Turn } | undefined;
-  /** A round's end, then the card that came up with it, held until everything before them has been said. */
-  let held: { line: string; turn: Turn }[] = [];
+  let waiting: Line | undefined;
+  let waitingTimer: ReturnType<typeof setTimeout> | undefined;
+  /** A round's end or a great moment, then the card that came up with it, held until everything before them has been said. */
+  let held: Line[] = [];
   let heldTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The game stands still. */
+  let resting = false;
+
+  /** How long it is until the line being said is over, as far as anybody can tell. */
+  const toWait = () => {
+    const left = busyUntil - Date.now();
+    if (left > 0) return left;
+    return voice.talking && -left < SLOWER.most ? SLOWER.look : 0;
+  };
 
   const cancelWaiting = () => {
-    clearTimeout(waiting?.timer);
+    clearTimeout(waitingTimer);
+    waitingTimer = undefined;
     waiting = undefined;
   };
 
@@ -709,14 +745,23 @@ function speechTurns() {
   const sayHeld = () => {
     clearTimeout(heldTimer);
     heldTimer = undefined;
-    if (!held.length || waiting) return;
-    if (Date.now() < busyUntil) {
-      heldTimer = setTimeout(sayHeld, busyUntil - Date.now());
+    if (!held.length || waiting || resting) return;
+    const wait = toWait();
+    if (wait > 0) {
+      heldTimer = setTimeout(sayHeld, wait);
       return;
     }
     const [next, ...rest] = held;
     held = rest;
-    speak(next.line, next.turn);
+    if (next.still && !next.still()) sayHeld();
+    else speak(next.line, next.turn);
+  };
+
+  /** Holds a line until everything before it has been said. */
+  const hold = (next: Line) => {
+    const place = held.findIndex(({ turn }) => ORDER[turn]! > ORDER[next.turn]!);
+    held.splice(place < 0 ? held.length : place, 0, next);
+    sayHeld();
   };
 
   const sayNow = (line: string, turn: Turn) => {
@@ -727,32 +772,58 @@ function speechTurns() {
   /** Says `line` once what is being said now is over, in place of any line already waiting. */
   const sayAfter = (line: string, turn: Turn) => {
     cancelWaiting();
-    const timer = setTimeout(() => {
-      waiting = undefined;
-      speak(line, turn);
-    }, busyUntil - Date.now());
-    waiting = { timer, line, turn };
+    waiting = { line, turn };
+    sayWaiting();
+  };
+
+  const sayWaiting = () => {
+    clearTimeout(waitingTimer);
+    waitingTimer = undefined;
+    if (!waiting || resting) return;
+    const wait = toWait();
+    if (wait > 0) {
+      waitingTimer = setTimeout(sayWaiting, wait);
+      return;
+    }
+    const { line, turn } = waiting;
+    waiting = undefined;
+    speak(line, turn);
   };
 
   return {
-    say(line: string, turn: Turn): void {
+    say(line: string, turn: Turn, still?: () => boolean): void {
+      if (turn === "talk") {
+        cancelHeld();
+        sayNow(line, turn);
+        return;
+      }
+      if (turn === "moment" || turn === "passing") {
+        // Milo is at another place by now than the one that the last question was about.
+        if (turn === "passing") held = held.filter((other) => other.turn !== "passing");
+        if (WEIGHT[busyWith] < WEIGHT.call) busyUntil = 0;
+        if (held.length || waiting || resting || toWait() > 0) hold({ line, turn, still });
+        else sayNow(line, turn);
+        return;
+      }
       if (turn === "round") cancelHeld();
       else if (turn === "end") {
         if (waiting?.turn === "call") cancelWaiting();
         held = [{ line, turn }];
         sayHeld();
         return;
-      } else if (held.length) {
+      } else if (held.length && turn !== "asked") {
         // The round is over: a newer card's words take over from those of a card still held, and nothing else is said.
-        if (turn === "card") held = [...held.filter((h) => h.turn !== "card"), { line, turn }];
+        if (turn !== "card") return;
+        held = held.filter((other) => other.turn !== "card");
+        hold({ line, turn });
         return;
       }
       if (turn === "aside") {
-        if (Date.now() >= busyUntil) sayNow(line, turn);
+        if (!resting && toWait() === 0) sayNow(line, turn);
         return;
       }
       if (turn === "asked") {
-        const cutShort = Date.now() < busyUntil && (busyWith === "call" || busyWith === "round") ? { line: saying, turn: busyWith } : undefined;
+        const cutShort = Date.now() < busyUntil && (busyWith === "call" || busyWith === "round" || busyWith === "moment") ? { line: saying, turn: busyWith } : undefined;
         const next = waiting ?? cutShort;
         sayNow(line, turn);
         if (next) sayAfter(next.line, next.turn);
@@ -765,8 +836,8 @@ function speechTurns() {
         (busyWith === "asked" && turn !== "round") ||
         (turn === "answer" && (busyWith === "call" || busyWith === "answer")) ||
         (turn === "word" && busyWith === "answer") ||
-        (turn === "card" && (busyWith === "round" || busyWith === "end"));
-      if (Date.now() >= busyUntil) sayNow(line, turn);
+        (turn === "card" && (busyWith === "round" || busyWith === "end" || busyWith === "moment"));
+      if (toWait() === 0) sayNow(line, turn);
       else if (waits) sayAfter(line, turn);
       else if (WEIGHT[turn] >= WEIGHT[busyWith]) sayNow(line, turn);
     },
@@ -776,6 +847,13 @@ function speechTurns() {
     answered(giveWay: readonly Turn[]): void {
       if (waiting?.turn === "call") cancelWaiting();
       if (giveWay.includes(busyWith)) busyUntil = 0;
+    },
+    /** The game stands still, or goes on: what was waiting its turn waits meanwhile. */
+    rest(still: boolean): void {
+      if (still === resting) return;
+      resting = still;
+      sayWaiting();
+      sayHeld();
     },
     clear(): void {
       cancelWaiting();
@@ -991,9 +1069,16 @@ function givesWay(activity: ActivityEvent): readonly Turn[] {
   return isFunfairGame(activity.game) ? ["call", "round"] : [];
 }
 
-/** A card's words: its name, a pause, and what it is for. */
-function cardWords(title: string, subtitle: string): string {
-  return /[.!?]$/.test(title) ? `${title} ${subtitle}` : `${title}! ${subtitle}`;
+/** A friend's animal sound has so long for itself before the first words, in milliseconds. */
+export const CRY_FIRST = 450;
+
+/** For so many seconds a fanfare is to be heard: none other begins meanwhile. */
+const FANFARE_SECONDS = 2;
+
+/** A card's words: its name, a pause, what it is for, and what else it brings. */
+function cardWords(title: string, subtitle: string, stickers: readonly string[] = []): string {
+  const besides = stickersLine(stickers);
+  return `${title}${/[.!?]$/.test(title) ? "" : "!"} ${subtitle}${besides ? ` ${besides}` : ""}`;
 }
 
 /** What gives way to the news that everybody has been waiting for in the last chapter, a cloud that opens its eyes or a click of the camera: all there is to be said, but for what a child has asked to have read. (A remark by the way gives way to anything.) */
@@ -1022,6 +1107,8 @@ export function connectAudio(): () => void {
   const turns = speechTurns();
   live = turns;
   const later = soundsToCome();
+  /** The first words of a talk, while the friend's animal sound is heard. */
+  const opening = soundsToCome();
   /** How many rounds, and how many last rounds, have ended since the page was opened: their words take turns. */
   let roundsEnded = 0;
   let gamesEnded = 0;
@@ -1056,8 +1143,24 @@ export function connectAudio(): () => void {
     if (near === shy) tells(nameWords(shy).line, "aside");
     shy = null;
   };
-  /** Something found is cheered at once; during a game it is a quick word, which waits its turn behind the friends' words. */
-  const cheer = (line: string) => (inActionGame() ? turns.say(line, "word") : voice.speak(line));
+  /** Something found is a great moment; during a game it is a quick word, which waits its turn behind the friends' words. */
+  const cheer = (line: string) => turns.say(line, inActionGame() ? "word" : "moment");
+  /** Asks once as Milo comes to a place, and not again every time he steps away and back, nor as he passes it in a game. A question that has to wait is only asked while he is `there`. */
+  const ask = (place: string, line: string, there: () => boolean) => {
+    if (place === lastAsked || inActionGame()) return;
+    lastAsked = place;
+    turns.say(line, "passing", () => {
+      if (there()) return true;
+      if (lastAsked === place) lastAsked = null;
+      return false;
+    });
+  };
+  /** When the big fanfare was last played, by the game's clock. */
+  let fanfareAt = -Infinity;
+  const fanfare = () => {
+    fanfareAt = runtime.time;
+    audio.play("win");
+  };
 
   /**
    * The tune of where Milo is, and what else is heard there, for as long as sounds are still on their way. As the
@@ -1109,9 +1212,12 @@ export function connectAudio(): () => void {
       }
       audio.setQuiet(state.panel === "storybook");
       // Sounds still to come wait while the game is paused, and go with a game given up for the title screen.
-      if (state.phase === "paused") later.hold();
-      else if (state.phase === "playing") later.carryOn();
-      else later.clear();
+      for (const waits of [later, opening]) {
+        if (state.phase === "paused") waits.hold();
+        else if (state.phase === "playing") waits.carryOn();
+        else waits.clear();
+      }
+      turns.rest(state.phase === "paused" || state.panel !== null);
       for (const hoof of hooves.step(riddenNow(state), runtime.time)) sound(hoof);
       for (const snore of sleepers.step(overTheSea(state))) sound(snore);
       for (const breath of naps.step(inTheField(state))) sound(breath);
@@ -1123,59 +1229,57 @@ export function connectAudio(): () => void {
     }),
     // Whoever is talking is let finish: the words are on the screen all the same.
     gameEvents.on("tip", ({ line }) => {
-      if (!voice.talking && !turns.busy()) voice.speak(line);
+      if (!voice.talking) turns.say(line, "aside");
     }),
     gameEvents.on("star-collected", ({ count, total }) => {
       audio.play("star", { rate: starRate(count, total) });
       const line = starLine(count, total);
       if (line) cheer(line);
+      else turns.say(starCount(count), "aside");
     }),
     gameEvents.on("treasure-collected", ({ kind, count, total }) => {
       audio.play("gem");
       const line = treasureLine(kind, count, total);
       if (line) cheer(line);
     }),
-    // Asked once as Milo comes to a place: not again every time he steps away and back, nor as he passes it in a game.
-    gameEvents.on("job-near", ({ id, kind }) => {
-      if (id === lastAsked || inActionGame()) return;
-      lastAsked = id;
-      voice.speak(jobAsk(kind));
-    }),
+    gameEvents.on("job-near", ({ id, kind }) => ask(id, jobAsk(kind), () => useGameStore.getState().nearbyJob === id)),
     gameEvents.on("job-done", ({ id, kind, count, total }) => {
       audio.play(JOB_SOUNDS[kind]);
       // A window of the castle has a word to say first, in two halves and then whole.
       const line = [joinedLine(id), jobLine(kind, count, total)].filter(Boolean).join(" ");
-      if (line) voice.speak(line);
+      if (line) cheer(line);
     }),
     // The stones only sing: nothing is said, so a child can play a tune without being talked over.
     gameEvents.on("chime", ({ note }) => audio.play("chime", { rate: chimeRate(note) })),
-    // The music box asks once as Milo comes up to it, like a place with a job waiting.
-    gameEvents.on("music-near", ({ world, done }) => {
-      const key = `music-${world}`;
-      if (key === lastAsked || inActionGame()) return;
-      lastAsked = key;
-      voice.speak(musicAsk(done));
-    }),
-    gameEvents.on("tune-start", ({ round, again }) => voice.speak(tuneStartLine(round, again))),
+    // The music box asks as Milo comes up to it, like a place with a job waiting.
+    gameEvents.on("music-near", ({ world, done }) => ask(`music-${world}`, musicAsk(done), () => useGameStore.getState().nearMusic && useGameStore.getState().tune === null)),
+    // Once it plays it is listened to: what it says takes over from everything else.
+    // Said after everything else, and only while Milo is still there and has nothing else to do.
+    gameEvents.on("next-thing", ({ line }) => turns.say(line, "passing", () => {
+      const { phase, minigame, activity, flight } = useGameStore.getState();
+      return phase === "playing" && !minigame && !activity && !flight;
+    })),
+    gameEvents.on("tune-start", ({ round, again }) => turns.say(tuneStartLine(round, again), "round")),
     // The box rings the very bell of the stone it lights up.
     gameEvents.on("tune-note", ({ note }) => audio.play("chime", { rate: chimeRate(note) })),
-    gameEvents.on("tune-turn", ({ world }) => voice.speak(tuneTurnLine(world))),
+    gameEvents.on("tune-turn", ({ world }) => turns.say(tuneTurnLine(world), "round")),
     gameEvents.on("tune-wrong", () => {
       audio.play("tryagain");
-      voice.speak(TUNE_OOPS);
+      turns.say(TUNE_OOPS, "round");
     }),
     gameEvents.on("tune-copied", ({ round }) => {
       audio.play("correct");
       const line = tuneCopiedLine(round);
-      if (line) voice.speak(line);
+      if (line) cheer(line);
     }),
     gameEvents.on("little-one-found", ({ name, kind }) => {
       const options: PlayOptions = PEEPS[kind] === 1 ? {} : { rate: PEEPS[kind] };
       audio.play("peep", options);
       cheer(littleOneLine(name));
     }),
+    gameEvents.on("little-one-calls", ({ kind, volume }) => audio.play("peep", { rate: PEEPS[kind], volume })),
     gameEvents.on("rescue-complete", () => {
-      audio.play("win");
+      fanfare();
       audio.play("peep", { rate: 1.1 });
     }),
     gameEvents.on("balloon-ride", ({ moment }) => {
@@ -1190,7 +1294,7 @@ export function connectAudio(): () => void {
       // What was still to be said on the island he has left is old news: so is a card that sent him here.
       turns.clear();
       flyOff();
-      voice.speak(welcomeLine(world, useProgressStore.getState().progress, isTouchMode()));
+      turns.say(welcomeLine(world, useProgressStore.getState().progress, isTouchMode()), "round");
     }),
     // The last chapter: out over the wide sea, at the party, the names on its last card, and Friendship Field. What is said is what is shown.
     gameEvents.on("chapter", ({ again }) => {
@@ -1240,19 +1344,25 @@ export function connectAudio(): () => void {
       turns.say(line, "asked");
     }),
     gameEvents.on("dialog-line", ({ speaker, text }) => {
-      if (useGameStore.getState().chapter) turns.clear();
       shy = null;
       // The friend makes their animal sound once, when the chat begins.
+      opening.clear();
       if (speaker !== lastSpeaker) {
         audio.play(GREETINGS[worldOfNpc(speaker).npc(speaker).species]);
         lastSpeaker = speaker;
+        // The words often say the sound again, and would be lost under it: they follow it. Nobody else is heard meanwhile.
+        turns.clear();
+        voice.stop();
+        opening.add(() => turns.say(text, "talk"), CRY_FIRST);
       } else {
         audio.play("tap", { volume: 0.6 });
+        turns.say(text, "talk");
       }
-      voice.speak(text);
     }),
     gameEvents.on("dialog-closed", () => {
       lastSpeaker = null;
+      opening.clear();
+      turns.clear();
       voice.stop();
     }),
     gameEvents.on("minigame-started", ({ id, instruction }) => {
@@ -1284,14 +1394,14 @@ export function connectAudio(): () => void {
     }),
     gameEvents.on("minigame-party-over", () => {
       later.clear();
-      audio.play("win");
+      fanfare();
     }),
     gameEvents.on("minigame-round-complete", ({ finished }) => {
       const mat = useGameStore.getState().minigame;
       const pieces = mat?.party ? mat.sort.round.items.length : 0;
       // On a mat the pieces hop first, each with its own note, and the fanfare comes as the party is over.
       for (let order = 0; order < pieces; order++) later.add(() => audio.play("chime", { rate: chimeRate(order), volume: 0.6 }), partyHop(order, pieces) * 1000);
-      if (!pieces) audio.play("win");
+      if (!pieces) fanfare();
       turns.say(endLine(finished, finished ? gamesEnded++ : roundsEnded++), "end");
     }),
     // The action games: their sounds, and the very words shown on screen, read aloud as they are said.
@@ -1330,7 +1440,7 @@ export function connectAudio(): () => void {
     gameEvents.on("bubble-out", () => audio.play("bubbleoff")),
     gameEvents.on("engine-event", (event) => {
       for (const heard of engineSounds(event)) sound(heard);
-      if (event.type === "buffers") voice.speak(BUFFERS_LINE);
+      if (event.type === "buffers") turns.say(BUFFERS_LINE, "call");
     }),
     gameEvents.on("kart-event", (event) => {
       for (const heard of kartSounds(event)) sound(heard);
@@ -1362,9 +1472,12 @@ export function connectAudio(): () => void {
     }),
     gameEvents.on("cable-boarded", () => audio.play(rideSound("in"))),
     gameEvents.on("cable-arrived", () => audio.play(rideSound("out"))),
-    gameEvents.on("celebration", ({ kind, title, subtitle }) => {
-      audio.play(kind === "badge" ? "win" : "levelup");
-      turns.say(cardWords(title, subtitle), "card");
+    gameEvents.on("celebration", ({ kind, title, subtitle, stickers }) => {
+      // One fanfare at a time: a card that crowns a moment with a fanfare of its own leaves its out, and the one for a new level waits until that has died away.
+      const left = fanfareAt + FANFARE_SECONDS - runtime.time;
+      if (kind !== "badge") later.add(() => audio.play("levelup"), Math.max(0, left) * 1000);
+      else if (left <= 0) fanfare();
+      turns.say(cardWords(title, subtitle, stickers), "card");
     }),
     gameEvents.on("jump", () => {
       hop();
@@ -1391,9 +1504,13 @@ export function connectAudio(): () => void {
     gameEvents.on("ui-tap", () => audio.play("tap")),
     gameEvents.on("story-turn", () => audio.play("page")),
     gameEvents.on("story-hello", ({ who }) => sound(storyVoice(who))),
-    // What a child asks to have read: in a game, and in the last chapter, it has its turn before all others.
+    // A game that asks once more, by itself: only when nobody else is talking.
     gameEvents.on("ask-again", ({ text }) => turns.say(text, "aside")),
-    gameEvents.on("say", ({ text }) => (inActionGame() || useGameStore.getState().chapter ? turns.say(text, "asked") : voice.speak(text))),
+    // What a child asks to have read has its turn before all others.
+    gameEvents.on("say", ({ text }) => {
+      opening.clear();
+      turns.say(text, "asked");
+    }),
   ];
 
   return () => {
@@ -1401,6 +1518,7 @@ export function connectAudio(): () => void {
     turns.clear();
     if (live === turns) live = null;
     later.clear();
+    opening.clear();
     voice.stop();
     audio.setEngine(null);
   };

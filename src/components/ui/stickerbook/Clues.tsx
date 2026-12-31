@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+import { hidingHint } from "@/game/logic/dialogs";
+import { LITTLE_ONES } from "@/game/logic/nextThing";
 import { allTunesCopied, type Progress } from "@/game/logic/progression";
 import type { JobKind, TreasureKind, World } from "@/game/world/types";
 import { GEM_RAINBOW } from "../../canvas/lib/palette";
-import { GemMark, JobSticker, MusicSticker } from "../art/Stickers";
+import { GemMark, JobSticker, LittleSticker, MusicSticker } from "../art/Stickers";
 import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
 
@@ -89,13 +91,19 @@ function Clues({ words, clues, aloud, onSay }: CluesProps) {
 }
 
 /**
- * Where to look on an island: a hint for each hidden treasure, in the colour
+ * Where to look on an island: a hint for each of the little ones, for each hidden treasure, in the colour
  * it has out there, for each place that needs help, and for the music box.
  */
 export function IslandClues({ world, progress, ...rest }: { world: World; progress: Progress } & Pick<CluesProps, "aloud" | "onSay">) {
-  const { treasures, jobs } = progress[world.id];
+  const { treasures, jobs, found } = progress[world.id];
+  const { kind, littleOnes } = world.mission;
   return (
     <>
+      <Clues
+        words={{ heading: `Where the ${LITTLE_ONES[kind][1]} hide`, done: "You found this one!", mark: "Found" }}
+        clues={littleOnes.map(({ id }) => ({ id, hint: hidingHint(id), done: found.includes(id), picture: <LittleSticker kind={kind} /> }))}
+        {...rest}
+      />
       {world.hunt && (
         <Clues
           words={TREASURE_MAP[world.hunt.kind]}

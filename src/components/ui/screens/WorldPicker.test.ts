@@ -1,15 +1,16 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BALLOON_QUESTION } from "@/game/logic/narration";
+import { BALLOON_QUESTION, FIELD_LOCKED, RESCUE_LOCKED, lockedLine } from "@/game/logic/narration";
 import { GUEST_WORLDS } from "@/game/chapter/cast";
 import { bringHome, collectStar, createProgress, takePhotograph, type Progress } from "@/game/logic/progression";
 import type { WorldId } from "@/game/world/types";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
+import { gameEvents } from "@/game/state/events";
 import { invitedProgress } from "@/test/invited";
 import { LittleSticker, StarSticker } from "../art/Stickers";
 import { Icon } from "../kit/Icon";
-import { WorldPicker } from "./WorldPicker";
+import { ClosedTile, WorldPicker } from "./WorldPicker";
 
 /** Rendered to text, the stores answer with the state they started with, so the child's progress is handed to the card here instead. */
 const child = vi.hoisted(() => ({ progress: null as unknown, world: "forest" as WorldId, openWorlds: false, chapter: null as { stage: "sea" | "party" | "field" } | null }));
@@ -46,6 +47,14 @@ function heard(piece: string): string {
 /** The words that can be seen on a piece, beside its pictures. */
 const seen = (piece: string) => piece.replace(/<svg.*?<\/svg>/g, "").replace(/<(\w+)[^>]*class="sr-only"[^>]*>.*?<\/\1>/g, "").replace(/<[^>]*>/g, "").replace(/&#x27;/g, "'");
 
+/** A closed place is a button that only answers: a tap on it leaves the card where it is. */
+function answersOnly(piece: string): void {
+  expect(piece).toMatch(/^<li[^>]*><button.*<\/button><\/li>$/);
+  expect(piece).toContain('type="button"');
+  expect(piece).not.toContain("value=");
+  expect(piece).not.toContain("disabled");
+}
+
 /** A child who has found every star of the first so many worlds. */
 function finished(worlds: number): Progress {
   let progress = createProgress();
@@ -77,7 +86,7 @@ describe("the balloon's card", () => {
     }
   });
 
-  it("shows a closed world as a place with nothing to press, and says how many stars it still wants", () => {
+  it("shows a closed world as a place that answers a tap but flies nowhere, and says how many stars it still wants", () => {
     child.progress = finished(1);
     const all = places();
     const found = getWorld("forest").stars.length;
@@ -85,7 +94,7 @@ describe("the balloon's card", () => {
       const missing = world.unlockStars - found;
       if (world.id === "forest" || missing <= 0) continue;
       const piece = all[world.id];
-      expect(piece, world.id).not.toContain("<button");
+      answersOnly(piece);
       expect(heard(piece), world.id).toBe(`${world.name}. Find ${missing} more ${missing === 1 ? "star" : "stars"} to fly here`);
       expect(seen(piece), world.id).toContain(world.name);
       expect(seen(piece), world.id).toContain(`${missing} more`);
@@ -130,12 +139,29 @@ describe("the balloon's card", () => {
   });
 });
 
+describe("a tap on a closed place", () => {
+  it("says what opens it, and shakes its lock", () => {
+    const said: string[] = [];
+    const off = gameEvents.on("say", ({ text }) => said.push(text));
+    const shaken: string[] = [];
+    const currentTarget = { setAttribute: (name: string) => shaken.push(name), removeAttribute: (name: string) => shaken.push(`no ${name}`) };
+    for (const says of [lockedLine("beach", 7), RESCUE_LOCKED, FIELD_LOCKED]) {
+      const tile = ClosedTile({ name: "Somewhere", picture: null, children: null, wants: "Something first", says });
+      tile.props.onClick({ currentTarget });
+      tile.props.onAnimationEnd({ currentTarget });
+    }
+    off();
+    expect(said).toEqual(["Find 7 more stars to fly to Seashell Bay.", "Bring Suki's gliders home, and the Big Rescue opens!", "Take the big photograph with everybody, and Friendship Field opens!"]);
+    expect(shaken).toEqual(Array(3).fill(["data-asked", "no data-asked"]).flat());
+  });
+});
+
 describe("the last chapter's ticket", () => {
   const home = GUEST_WORLDS.reduce(bringHome, invitedProgress());
 
   it("is a place with a lock and a glider until Suki's gliders are home", () => {
     const { rescue } = places();
-    expect(rescue).not.toContain("<button");
+    answersOnly(rescue);
     expect(rescue).toContain('data-state="closed"');
     expect(rescue).toContain(renderToStaticMarkup(createElement(LittleSticker, { kind: "glider" })));
     // It wants no stars, however many a child has.
@@ -198,7 +224,7 @@ describe("the ticket to Friendship Field", () => {
     for (const progress of [createProgress(), invitedProgress(), home]) {
       child.progress = progress;
       const { field } = places();
-      expect(field).not.toContain("<button");
+      answersOnly(field);
       expect(field).toContain('data-state="closed"');
       expect(field).toContain(renderToStaticMarkup(createElement(Icon, { name: "camera" })));
       expect(field).not.toContain(renderToStaticMarkup(createElement(StarSticker)));

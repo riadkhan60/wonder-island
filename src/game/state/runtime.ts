@@ -6,6 +6,7 @@
 import type { FieldCrowd } from "@/game/chapter/fieldCrowd";
 import type { Meadow } from "@/game/chapter/flowers";
 import { CAMERA } from "@/game/config/player";
+import type { TalkView } from "@/game/logic/homecoming";
 import type { CameraRange, NpcId, World } from "@/game/world/types";
 import { activeWorld } from "@/game/world/worlds";
 
@@ -199,6 +200,8 @@ export const runtime = {
   racing: false,
   /** Whether those Milo has found, and who still follow him, ride along just now: in the Hover Cup with Kora, or with Milo himself in his plane. */
   foundRide: false,
+  /** Whether a little one is still on its way home to its grown-up, or not quite in its place there: whoever draws them says so. */
+  homing: false,
   /** Where the little ones who come along with Milo wait and watch while he is on a ride they cannot follow him onto, or busy with a game; null while they follow him. */
   waitAt: null as WaitRuntime | null,
   /** While Milo is in Friendship Field; null everywhere else. Whoever sends him from place to place sees to it. */
@@ -219,6 +222,10 @@ export const runtime = {
    * nobody talks it is 0.
    */
   talkTurn: 0,
+  /** What the picture of a talk shows, once the camera has framed it: where it goes on seeing the two from, and its lens. Null while nobody talks. The little ones who come home stand where it shows them. */
+  talkView: null as TalkView | null,
+  /** Whether there is something solid at a point that a little one could not stand in; null while no world is there. Whoever keeps what stops Milo answers it. */
+  solidAt: null as ((x: number, y: number, z: number) => boolean) | null,
   /**
    * The part of the screen in Friendship Field that no button stands in, as the
    * interface has measured it: the camera fits what everybody makes together
@@ -273,5 +280,6 @@ export function placeAtSpawn(world: World): void {
   runtime.away = [];
   runtime.racing = false;
   runtime.foundRide = false;
+  runtime.homing = false;
   runtime.waitAt = null;
 }

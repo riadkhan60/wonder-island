@@ -12,6 +12,7 @@ import {
   jumpHint,
   littleOneLine,
   lockedLine,
+  stickersLine,
   lockedNote,
   musicAction,
   musicAsk,
@@ -376,6 +377,15 @@ describe("lockedNote", () => {
 
   it("is how the line that is read aloud begins", () => {
     expect(lockedLine("meadow", 8)).toBe(`${lockedNote(8)} to fly to Maple Meadow.`);
+  });
+});
+
+describe("what else a card brings", () => {
+  it("is named, one or two by name and more by their number", () => {
+    expect(stickersLine([])).toBeNull();
+    expect(stickersLine(["Duckling Hero"])).toBe("And a new sticker: Duckling Hero!");
+    expect(stickersLine(["Gem Hunter", "All Aboard!"])).toBe("And two new stickers: Gem Hunter and All Aboard!");
+    expect(stickersLine(["A", "B", "C"])).toBe("And three new stickers!");
   });
 });
 

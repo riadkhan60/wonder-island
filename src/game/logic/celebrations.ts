@@ -102,3 +102,18 @@ export function celebrationFromRewards(rewards: readonly RewardEvent[]): Celebra
   }
   return null;
 }
+
+/** The stickers a card brings besides what it is called after. */
+export function furtherStickers({ kind, badges, world }: Pick<Celebration, "kind" | "badges" | "world">): BadgeId[] {
+  return kind === "badge" ? badges.slice(1) : badges.filter((id) => kind !== "world-complete" || id !== `${world}-champion`);
+}
+
+/** The card without the news that `world` is open: what else it brings, or null if that was all. */
+export function withoutOpening<Card extends Celebration>(card: Card, world: WorldId): Card | null {
+  if (card.kind !== "world-open" || card.world !== world) return card;
+  const rest = celebrationFromRewards([
+    ...card.badges.map((badge): RewardEvent => ({ type: "badge", badge })),
+    ...(card.level ? [{ type: "level-up", ...card.level } as const] : []),
+  ]);
+  return rest && { ...card, world: undefined, ...rest };
+}

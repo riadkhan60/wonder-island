@@ -17,7 +17,7 @@ import type { PonyEvent } from "@/game/logic/pony";
 import type { EngineEvent } from "@/game/logic/railEngine";
 import type { FairRideId, FairRidePart } from "@/game/logic/fairRides";
 import type { ShimmerEvent } from "@/game/logic/dragonflyFlight";
-import type { ActionGameId, JobKind, LittleKind, NpcId, PuzzleId, Surface, TreasureKind, WorldId } from "@/game/world/types";
+import type { ActionGameId, JobKind, LittleKind, NpcId, Point2, PuzzleId, Surface, TreasureKind, WorldId } from "@/game/world/types";
 
 export interface GameEventMap {
   /** `count` of `total` stars found in the star's own world. */
@@ -84,6 +84,10 @@ export interface GameEventMap {
   /** Milo has left the mat. */
   "minigame-left": Record<string, never>;
   "minigame-round-complete": { id: PuzzleId; round: number; finished: boolean };
+  /** One that is still hiding calls softly, so loud from where Milo is. */
+  "little-one-calls": { kind: LittleKind; volume: number };
+  /** A friend whose game was just finished tells of one thing to do next, and looks to where it is. */
+  "next-thing": { npc: NpcId; line: string; at: Point2 };
   /** Something happened in one of Breezy Peaks' games out in the world: a call, a whoosh, a lamb trotting in. */
   "activity-event": ActivityEvent;
   /** A mountain game's round is over without being done: it is played again, with nothing lost. */
@@ -128,7 +132,7 @@ export interface GameEventMap {
   "bubble-in": { from: BubbleStopId; to: BubbleStopId };
   "bubble-down": { to: BubbleStopId };
   "bubble-out": { at: BubbleStopId };
-  celebration: { kind: "badge" | "level-up" | "world-open" | "world-complete" | "chapter-open"; title: string; subtitle: string };
+  celebration: { kind: "badge" | "level-up" | "world-open" | "world-complete" | "chapter-open"; title: string; subtitle: string; /** The names of the stickers it brings besides. */ stickers?: readonly string[] };
   /** Physical things Milo does, reported by the character controller. */
   jump: Record<string, never>;
   /** Milo kicked upwards in the middle of the water. */

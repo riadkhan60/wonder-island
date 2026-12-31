@@ -48,7 +48,7 @@ import type { WorldView } from "./worlds/types";
 /** Physics runs at a fixed 60 steps per second, whatever the screen's refresh rate. */
 const PHYSICS_STEP = 1 / 60;
 
-/** Advances game time. Runs before everything else each frame, and stops while paused. */
+/** Advances game time, and with it a reward card that is on its way. Runs before everything else each frame, and stops while paused. */
 function GameClock() {
   const { animatedNature } = useQuality();
 
@@ -60,6 +60,7 @@ function GameClock() {
     if (useGameStore.getState().phase === "paused") return;
     runtime.time += Math.min(delta, 0.1);
     sharedUniforms.uTime.value = runtime.time;
+    useGameStore.getState().tickCards(runtime.time);
   }, FRAME.clock);
 
   return null;

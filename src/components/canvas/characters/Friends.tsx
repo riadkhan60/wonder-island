@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { clamp, dampAngle, expDamp } from "@/game/core/math";
-import { npcMood } from "@/game/logic/dialogs";
+import { npcMood, placeToldOf } from "@/game/logic/dialogs";
 import { MINIGAMES } from "@/game/logic/minigames";
 import type { Progress } from "@/game/logic/progression";
 import { nearestWithin } from "@/game/logic/proximity";
@@ -14,7 +14,7 @@ import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
-import type { NpcId, NpcSpec, Species } from "@/game/world/types";
+import type { NpcId, NpcSpec, Point2, Species } from "@/game/world/types";
 import { BlobShadow } from "../effects/BlobShadow";
 import { DETAIL_TOLERANCE, sightScale, type Sight } from "../lib/detail";
 import { capsule } from "../lib/geometry";
@@ -30,6 +30,8 @@ const isAway = (id: NpcId) => runtime.racing || runtime.away.includes(id);
 /** Friends turn to watch Milo when he is this close. */
 const LOOK_RANGE = 10;
 const WAVE_SECONDS = 1.3;
+/** For so long a friend looks to where the next thing to do is. */
+const LOOK_SECONDS = 4.5;
 const HOP_SECONDS = 0.45;
 /** How far a friend turns from side to side in the dance at the end of a round. */
 const PARTY_TURN = 0.7;
@@ -67,6 +69,9 @@ function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far:
     hops: 1,
     blinkAt: 1 + index * 0.9,
     markerScale: 0,
+    /** Where a friend looks who tells of the next thing to do, and until when. */
+    lookAt: null as Point2 | null,
+    lookTill: 0,
     /** So the three friends do not breathe in step. */
     offset: index * 3.7,
     /** How simply they are drawn: 0 with every part by itself, more in one piece (see `farShapes`). */
@@ -97,6 +102,12 @@ function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far:
       gameEvents.on("rescue-complete", (rescue) => {
         if (rescue.world === world.id && npc.id === world.mission.host) hop(3);
       }),
+      gameEvents.on("next-thing", (next) => {
+        if (next.npc !== npc.id) return;
+        pose.current.lookAt = next.at;
+        pose.current.lookTill = runtime.time + LOOK_SECONDS;
+        pose.current.waveAt = runtime.time + 0.6;
+      }),
     ];
     return () => unsubscribe.forEach((off) => off());
   }, [npc.id, world]);
@@ -122,7 +133,9 @@ function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far:
     const talking = game.dialog?.script.speaker === npc.id;
 
     // --- Turn to watch Milo (or the play mat while hosting a game) ---
-    const wantYaw = hosting ? (game.minigame?.party ? Math.sin(now * 7) * PARTY_TURN : 0) : inWorld && distance < LOOK_RANGE ? Math.atan2(dx, dz) + (talking ? runtime.talkTurn : 0) : npc.yaw;
+    if (a.lookAt && (now > a.lookTill || talking || hosting)) a.lookAt = null;
+    const looksTo = talking ? placeToldOf(game.dialog) : a.lookAt;
+    const wantYaw = looksTo ? Math.atan2(looksTo.x - npc.x, looksTo.z - npc.z) : hosting ? (game.minigame?.party ? Math.sin(now * 7) * PARTY_TURN : 0) : inWorld && distance < LOOK_RANGE ? Math.atan2(dx, dz) + (talking ? runtime.talkTurn : 0) : npc.yaw;
     a.yaw = dampAngle(a.yaw, wantYaw, 5, dt);
     turn.current.rotation.y = a.yaw;
 

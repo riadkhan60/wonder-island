@@ -1,10 +1,12 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { viewAngle } from "@/game/config/player";
 import { TUNE_ROUNDS } from "@/game/logic/tunes";
+import { staysInPicture, tuneShot, tuneYaw } from "@/game/logic/tuneShot";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
@@ -14,6 +16,7 @@ import { spawnBurst } from "../effects/particleBus";
 import { propMaterial } from "../lib/materials";
 import { GEM_RAINBOW } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
+import { inUsualLetters } from "../lib/usualLetters";
 import { useQuality } from "../lib/useQuality";
 import { MUSIC_BOX_SCALE, MUSIC_BOX_SIZE, buildMusicBox, buildNote } from "./musicBoxModel";
 
@@ -67,12 +70,14 @@ function noteScale(k: number): number {
  * it plays and a star that spins on top. Notes float up out of it now and then
  * to say "come and play me"; when it plays a tune, it hops on every note and a
  * note in the colour of that stone rises from it. It also notices when Milo is
- * close enough to play it, and moves the tune along.
+ * close enough to play it, and moves the tune along. While a tune is going, the
+ * picture shows all of its stones, so that none lights up unseen.
  */
 export function MusicBox() {
   const world = useSceneWorld();
   const { music } = world;
   const { sparkles } = useQuality();
+  const size = useThree((state) => state.size);
   const whole = useRef<THREE.Group>(null);
   const crank = useRef<THREE.Group>(null);
   const star = useRef<THREE.Group>(null);
@@ -105,6 +110,14 @@ export function MusicBox() {
   const lastTime = useRef(runtime.time);
   const crankTurn = useRef(0);
   const starTurn = useRef(0);
+
+  /** The picture while a tune is going, and the tunes it was turned for. */
+  const looks = useRef({
+    on: false,
+    seed: NaN,
+    shot: { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 1, leaves: 0 },
+    asks: { yaw: 0, fov: 1, aspect: 1, width: 1, box: music, stones: world.chimes, milo: runtime.view },
+  });
 
   /** Sends a note up out of the box. */
   const sendNote = useCallback(
@@ -155,7 +168,13 @@ export function MusicBox() {
   }, [world, music, sendNote]);
 
   // Nothing may still be "near" once this world has been left behind.
-  useEffect(() => () => useGameStore.getState().setNearMusic(false), []);
+  useEffect(
+    () => () => {
+      useGameStore.getState().setNearMusic(false);
+      if (runtime.shot === looks.current.shot) runtime.shot = null;
+    },
+    [],
+  );
 
   useFrame((state) => {
     const game = useGameStore.getState();
@@ -166,6 +185,25 @@ export function MusicBox() {
     game.setNearMusic(game.phase !== "menu" && nearMusicBox(p, music, game.tune ? world.chimes : null));
     if (game.phase === "playing" && game.tune) game.tickTune(t, Math.hypot(p.x - music.x, p.z - music.z));
     const tune = useGameStore.getState().tune;
+
+    // --- As long as a tune is going the picture shows all of the stones, unless Milo walks away from them. ---
+    const l = looks.current;
+    l.on = tune !== null && game.phase !== "menu" && staysInPicture(l.on, Math.hypot(p.x - music.x, p.z - music.z));
+    if (l.on) {
+      const { asks, shot } = l;
+      // It keeps looking the way it looked at first: a picture that turned with every tune would mix up left and right.
+      if (l.seed !== tune!.seed) {
+        l.seed = tune!.seed;
+        asks.yaw = shot.leaves = tuneYaw(music, world.chimes, p);
+      }
+      asks.aspect = size.width / Math.max(1, size.height);
+      asks.width = inUsualLetters(size).width;
+      asks.fov = THREE.MathUtils.degToRad(viewAngle(asks.aspect));
+      tuneShot(asks, shot);
+      runtime.shot = shot;
+    } else if (runtime.shot === l.shot) {
+      runtime.shot = null;
+    }
 
     // --- The crank turns while the box plays, the star spins, and the box hops on every note. ---
     const step = Math.max(0, Math.min(0.1, t - lastTime.current));
